@@ -4,12 +4,12 @@ Généré par `node scripts/mermaid-conformance.mjs --report` sur `mermaid@12.3.
 chaque bloc d'exemple des pages de syntaxe de la doc Mermaid passé dans `renderDiagram()`.
 Exemples © les auteurs de Mermaid, licence MIT (`LICENSE` dans ce dossier).
 
-**Total : 541 exemples — 510 sans avertissement (94 %), 31 avec avertissement, 0 de types pas encore dessinés (note à la place), 0 mal typés, 0 en échec.**
+**Total : 541 exemples — 514 sans avertissement (95 %), 27 avec avertissement, 0 de types pas encore dessinés (note à la place), 0 mal typés, 0 en échec.**
 
 | Page | Exemples | Sans avert. | Avec avert. | Type non dessiné | Mal typés | Échecs |
 |---|---:|---:|---:|---:|---:|---:|
 | agentflow | 12 | 8 | 4 | 0 | 0 | 0 |
-| architecture | 6 | 1 | 5 | 0 | 0 | 0 |
+| architecture | 6 | 5 | 1 | 0 | 0 | 0 |
 | block | 30 | 29 | 1 | 0 | 0 | 0 |
 | c4 | 6 | 6 | 0 | 0 | 0 | 0 |
 | classDiagram | 38 | 37 | 1 | 0 | 0 | 0 |
@@ -53,11 +53,7 @@ Exemples © les auteurs de Mermaid, licence MIT (`LICENSE` dans ce dossier).
 
 ### architecture
 
-- #0 warned: Group/parent containment ("in <id>") is not yet rendered as nested boxes; grouped nodes still render as standalone boxes at the top level.
-- #1 warned: Unsupported line ignored: align column db1 db2 db3 \| Group/parent containment ("in <id>") is not yet rendered as nested boxes; grouped nodes still render as standalone boxes at the top level.
-- #2 warned: Unsupported line ignored: align row src1 src2 src3
-- #3 warned: Unsupported line ignored: align row src_a src_b src_c \| Unsupported line ignored: align row db_one db_two db_three \| Unsupported line ignored: align row brief analyst delivery \| Unsupported line ignored: align column src_a db_one \| Unsupported line ignored: align column src_b db_two brief \| Unsupported line ignored: align column src_c db_three \| Group/parent containment ("in <id>"
-- #5 warned: Group/parent containment ("in <id>") is not yet rendered as nested boxes; grouped nodes still render as standalone boxes at the top level.
+- #5 warned: Icons outside Mermaid's built-in set (they come from an icon pack a web page loads) are drawn as "?", as Mermaid draws them without that pack: logos:aws-lambda, logos:aws-aurora, logos:aws-glacier, logos:aws-s3, logos:aws-ec2.
 
 ### block
 
@@ -113,7 +109,7 @@ Exemples © les auteurs de Mermaid, licence MIT (`LICENSE` dans ce dossier).
 - #10 warned: Properties set with `id@{ ... }` on a line of their own (type, animation...) are not drawn.
 - #14 warned: Properties set with `id@{ ... }` on a line of their own (type, animation...) are not drawn.
 - #16 warned: The content of `json` payload nodes is not drawn; only their name.
-- #17 warned: The content of `json` payload nodes is not drawn; only their name. \| classDef "data" referenced but not defined. \| classDef "data" referenced but not defined.
+- #17 warned: The content of `json` payload nodes is not drawn; only their name. \| classDef "data" referenced but not defined.
 - #22 warned: The content of `json` payload nodes is not drawn; only their name. \| Properties set with `id@{ ... }` on a line of their own (type, animation...) are not drawn.
 
 ### venn
