@@ -45,6 +45,7 @@ import {
   type CanvasOptions,
 } from '../../translator/canvas.js';
 import { connector, diamond, edgePoint, ellipse, parallelEdgeOffset, perpendicularUnit, rect, scalePt, shiftPoint, textBoxLines } from '../../translator/graph-shapes.js';
+import { segmentCrossesBox } from '../../translator/path-geometry.js';
 
 const LINE_COLOR = '2F5496';
 const FILL = 'D9E2F3';
@@ -575,35 +576,6 @@ function labelBeside(
   return { x: cx - width / 2, y: cy - LABEL_H / 2, align: side * nx > 0.9 ? 'l' : 'ctr' };
 }
 
-/**
- * Whether the segment `a`-`b` passes through the inside of `f` (shrunk by a pixel, so a line that only grazes
- * a box does not count). Liang-Barsky clipping.
- */
-function segmentCrosses(a: { x: number; y: number }, b: { x: number; y: number }, f: Frame): boolean {
-  const x0 = f.x + 1;
-  const x1 = f.x + f.width - 1;
-  const y0 = f.y + 1;
-  const y1 = f.y + f.height - 1;
-  if (x1 <= x0 || y1 <= y0) return false;
-  let t0 = 0;
-  let t1 = 1;
-  const clip = (p: number, q: number): boolean => {
-    if (p === 0) return q >= 0;
-    const r = q / p;
-    if (p < 0) {
-      if (r > t1) return false;
-      t0 = Math.max(t0, r);
-    } else {
-      if (r < t0) return false;
-      t1 = Math.min(t1, r);
-    }
-    return true;
-  };
-  const ddx = b.x - a.x;
-  const ddy = b.y - a.y;
-  return clip(-ddx, a.x - x0) && clip(ddx, x1 - a.x) && clip(-ddy, a.y - y0) && clip(ddy, y1 - a.y) && t0 < t1;
-}
-
 /** The segment of `path` nearest to `p`. */
 function nearestSegment(path: Array<{ x: number; y: number }>, p: { x: number; y: number }): [{ x: number; y: number }, { x: number; y: number }] {
   let best: [{ x: number; y: number }, { x: number; y: number }] = [path[0]!, path[1]!];
@@ -755,7 +727,7 @@ export function translateStateDiagramToOoxml(chart: StateDiagram, options: Canva
     const skip = new Set([t.from, t.to, ...nesting.ancestorsOf(t.from), ...nesting.ancestorsOf(t.to)]);
     const obstacles = [...[...frames].filter(([id]) => !skip.has(id)).map(([, f]) => f), ...laid.notes.values()];
     const route = laid.routes.get(transitionIndex);
-    const routed = route !== undefined && route.length >= 3 && obstacles.some((f) => segmentCrosses(p1, p2, f));
+    const routed = route !== undefined && route.length >= 3 && obstacles.some((f) => segmentCrossesBox(p1, p2, f));
     let path = [p1, p2];
     let away = { x: ux * offset, y: uy * offset };
     if (routed) {

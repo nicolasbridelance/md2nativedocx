@@ -58,6 +58,7 @@ import { HOLLOW_SIZE_PX, hollowMarker } from './graph-shapes.js';
 import { actorConnectBox, actorFigure, type FigurePoint } from './actor-figure.js';
 import { textColorFor } from './text-color.js';
 import { elbowConnectorGeometry, elbowRoute, type Direction, type ElbowRoute } from './elbow-connector.js';
+import { pointAlongPath } from './path-geometry.js';
 
 /** Pixels -> EMU (English Metric Units). Word uses 914400 EMU per inch; at 96
  * DPI that is 9525 EMU per pixel. */
@@ -1083,38 +1084,6 @@ const EXIT_BY_SITE: Readonly<Record<number, Direction>> = {
   [SITE.bottom]: { x: 0, y: 1 },
   [SITE.left]: { x: -1, y: 0 },
 };
-
-/**
- * The point at a given fraction (0..1) of the way along a polyline's total
- * length — used to place an edge label on a bent connector's actual path
- * instead of the straight-line midpoint between its two ends, which could
- * land on whatever the connector is routed around.
- */
-function pointAlongPath(points: { x: number; y: number }[], fraction: number): { x: number; y: number } {
-  const segments: number[] = [];
-  let total = 0;
-  for (let i = 1; i < points.length; i++) {
-    const dx = points[i]!.x - points[i - 1]!.x;
-    const dy = points[i]!.y - points[i - 1]!.y;
-    const length = Math.hypot(dx, dy);
-    segments.push(length);
-    total += length;
-  }
-  if (total === 0) return points[0]!;
-
-  let target = total * fraction;
-  for (let i = 0; i < segments.length; i++) {
-    const length = segments[i]!;
-    if (target <= length || i === segments.length - 1) {
-      const t = length === 0 ? 0 : target / length;
-      const a = points[i]!;
-      const b = points[i + 1]!;
-      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-    }
-    target -= length;
-  }
-  return points[points.length - 1]!;
-}
 
 /**
  * The `a:prstGeom`/`a:xfrm` for a straight two-point connector — the common
