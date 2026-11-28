@@ -23,7 +23,11 @@
  * group is laid out on its own, in its own direction, when no relationship crosses its border, and with the
  * rest of the diagram otherwise; a relationship to a group (`A ||--|| Group`) ends on its box. Groups are
  * drawn as flowchart subgraphs: a titled box, light grey, dashed. A diagram without groups keeps the single
- * Dagre graph it always had.
+ * Dagre graph it always had, each relationship label taking room in it too.
+ *
+ * A relationship is a straight line between its two boxes, as Mermaid draws most of them, unless that line
+ * would cross another box (an entity, or a group that holds neither end): it then follows the route the
+ * layout found around the boxes, and its label sits halfway along that route.
  */
 
 import dagre from 'dagre';
@@ -43,6 +47,7 @@ import { connector, edgePoint, rect, scalePt, textBoxLines, type ArrowMarker } f
 import { boxShape } from '../../translator/boxes.js';
 import { validateHexColor } from '../../translator/xml-escape.js';
 import { textColorFor } from '../../translator/text-color.js';
+import { pointAlongPath, segmentCrossesBox, type PathPoint } from '../../translator/path-geometry.js';
 
 const LINE_COLOR = '2F5496';
 const TITLE_FILL = 'D9E2F3';
@@ -144,18 +149,31 @@ interface Frame {
 const entityKey = (id: string): string => `e:${id}`;
 const groupKey = (id: string): string => `g:${id}`;
 
+/** Room a relationship label takes in the layout: its text, as drawn, and its white background. */
+function labelRoom(label: string): { width: number; height: number } {
+  return { width: estimateTextWidth(label, 8) + 12, height: 20 };
+}
+
+/** Where everything is: the frames, by {@link entityKey} or {@link groupKey}, and each relationship's route by its index. */
+interface ErLayout {
+  frames: Map<string, Frame>;
+  routes: Map<number, PathPoint[]>;
+}
+
 /** A diagram without groups: one Dagre graph, as ER diagrams have always been laid out. */
-function layoutFlat(chart: ErDiagram, sizes: Map<string, EntitySize>, options: CanvasOptions): Map<string, Frame> {
-  const g = new dagre.graphlib.Graph();
+function layoutFlat(chart: ErDiagram, sizes: Map<string, EntitySize>, options: CanvasOptions): ErLayout {
+  // A multigraph, so that two relationships between the same entities are two edges, each with its label.
+  const g = new dagre.graphlib.Graph({ multigraph: true });
   g.setGraph({ rankdir: chart.direction === undefined || chart.direction === 'TD' ? 'TB' : chart.direction, nodesep: 50, ranksep: 70, marginx: 0, marginy: 0 });
   g.setDefaultEdgeLabel(() => ({}));
   for (const entity of chart.entities) {
     const size = sizes.get(entity.id)!;
     g.setNode(nodeKey(entity.id), { width: size.width, height: size.height });
   }
-  for (const rel of chart.relationships) {
-    if (g.hasNode(nodeKey(rel.from)) && g.hasNode(nodeKey(rel.to))) g.setEdge(nodeKey(rel.from), nodeKey(rel.to));
-  }
+  chart.relationships.forEach((rel, i) => {
+    if (!g.hasNode(nodeKey(rel.from)) || !g.hasNode(nodeKey(rel.to))) return;
+    g.setEdge(nodeKey(rel.from), nodeKey(rel.to), rel.label ? { ...labelRoom(rel.label), labelpos: 'c' } : {}, String(i));
+  });
   layoutWithinLimits(g, options);
   const frames = new Map<string, Frame>();
   for (const entity of chart.entities) {
@@ -163,7 +181,12 @@ function layoutFlat(chart: ErDiagram, sizes: Map<string, EntitySize>, options: C
     const size = sizes.get(entity.id)!;
     frames.set(entityKey(entity.id), { x: n.x - size.width / 2, y: n.y - size.height / 2, width: size.width, height: size.height });
   }
-  return frames;
+  const routes = new Map<number, PathPoint[]>();
+  for (const e of g.edges()) {
+    const points = (g.edge(e) as { points?: PathPoint[] }).points;
+    if (points && points.length >= 2) routes.set(Number(e.name), points);
+  }
+  return { frames, routes };
 }
 
 /**
@@ -191,7 +214,7 @@ function drawableGroups(chart: ErDiagram): Map<string, string | undefined> {
 }
 
 /** A diagram with groups, laid out by the flowchart engine (see the module doc comment). */
-function layoutGrouped(chart: ErDiagram, sizes: Map<string, EntitySize>, parentOf: Map<string, string | undefined>, options: CanvasOptions): Map<string, Frame> {
+function layoutGrouped(chart: ErDiagram, sizes: Map<string, EntitySize>, parentOf: Map<string, string | undefined>, options: CanvasOptions): ErLayout {
   const labelOf = new Map((chart.groups ?? []).map((g) => [g.id, g.label] as const));
   const directionOf = new Map((chart.groups ?? []).map((g) => [g.id, g.direction] as const));
   const subgraphs: Subgraph[] = [...parentOf.keys()].map((id) => ({
@@ -227,7 +250,11 @@ function layoutGrouped(chart: ErDiagram, sizes: Map<string, EntitySize>, parentO
     const box = laid.subgraphs[id];
     if (box) frames.set(groupKey(id), box);
   }
-  return frames;
+  const routes = new Map<number, PathPoint[]>();
+  laid.edges.forEach((points, i) => {
+    if (points.length >= 2) routes.set(i, points);
+  });
+  return { frames, routes };
 }
 
 /** A group's dashed box and its title band, coloured by its `style` when it has one. */
@@ -262,7 +289,7 @@ export function translateErDiagramToOoxml(chart: ErDiagram, options: CanvasOptio
   const sizes = new Map<string, EntitySize>();
   for (const entity of chart.entities) sizes.set(entity.id, sizeForEntity(entity));
   const parentOf = drawableGroups(chart);
-  const frames = parentOf.size === 0 ? layoutFlat(chart, sizes, options) : layoutGrouped(chart, sizes, parentOf, options);
+  const { frames, routes } = parentOf.size === 0 ? layoutFlat(chart, sizes, options) : layoutGrouped(chart, sizes, parentOf, options);
   /** The frame a relationship end names: a group if one has that id, else an entity. */
   const frameOf = (id: string): Frame | undefined => frames.get(parentOf.has(id) ? groupKey(id) : entityKey(id));
 
@@ -298,53 +325,87 @@ export function translateErDiagramToOoxml(chart: ErDiagram, options: CanvasOptio
     if (f) parts.push(...groupShapes(nextId, byId.get(id)!, f, dx, dy, s));
   }
 
-  for (const rel of chart.relationships) {
+  /** The groups holding `id`, itself included when it is a group: a line to or from them does not cross them. */
+  const holders = (id: string): string[] => {
+    const out: string[] = [];
+    let at = parentOf.has(id) ? id : chart.entities.find((e) => e.id === id)?.group;
+    for (const seen = new Set<string>(); at !== undefined && parentOf.has(at) && !seen.has(at); at = parentOf.get(at)) {
+      seen.add(at);
+      out.push(at);
+    }
+    return out;
+  };
+  const lineWidth = scaledLineWidthEmu(9525, s);
+
+  chart.relationships.forEach((rel, i) => {
     const fFrom = frameOf(rel.from);
     const fTo = frameOf(rel.to);
-    if (!fFrom || !fTo) continue;
+    if (!fFrom || !fTo) return;
     const nFrom = { x: fFrom.x + fFrom.width / 2, y: fFrom.y + fFrom.height / 2 };
     const nTo = { x: fTo.x + fTo.width / 2, y: fTo.y + fTo.height / 2 };
     const p1 = edgePoint(nFrom.x, nFrom.y, fFrom.width / 2, fFrom.height / 2, nTo.x, nTo.y);
     const p2 = edgePoint(nTo.x, nTo.y, fTo.width / 2, fTo.height / 2, nFrom.x, nFrom.y);
-    parts.push(
-      connector(
-        nextId(),
-        scalePt(p1.x + dx, s),
-        scalePt(p1.y + dy, s),
-        scalePt(p2.x + dx, s),
-        scalePt(p2.y + dy, s),
-        LINE_COLOR,
-        scaledLineWidthEmu(9525, s),
-        rel.identifying ? 'solid' : 'dash',
-        MARKER_BY_CARDINALITY[rel.fromCardinality],
-        'lg',
-        MARKER_BY_CARDINALITY[rel.toCardinality],
-        'lg',
-      ),
-    );
+    // Straight, unless that crosses another box: then the layout's route, its ends brought onto the two boxes.
+    const own = new Set([rel.from, rel.to, ...holders(rel.from), ...holders(rel.to)]);
+    const obstacles = [
+      ...chart.entities.filter((e) => !own.has(e.id) && !parentOf.has(e.id)).map((e) => frames.get(entityKey(e.id))),
+      ...[...parentOf.keys()].filter((id) => !own.has(id)).map((id) => frames.get(groupKey(id))),
+    ].filter((f): f is Frame => f !== undefined);
+    const route = routes.get(i);
+    let path: PathPoint[] = [p1, p2];
+    if (route !== undefined && route.length >= 3 && obstacles.some((f) => segmentCrossesBox(p1, p2, f))) {
+      const inner = route.slice(1, -1);
+      const firstBend = inner[0]!;
+      const lastBend = inner[inner.length - 1]!;
+      path = [
+        edgePoint(nFrom.x, nFrom.y, fFrom.width / 2, fFrom.height / 2, firstBend.x, firstBend.y),
+        ...inner,
+        edgePoint(nTo.x, nTo.y, fTo.width / 2, fTo.height / 2, lastBend.x, lastBend.y),
+      ];
+    }
+    // One connector per segment, each cardinality marker on the segment at its end.
+    for (let k = 0; k + 1 < path.length; k++) {
+      const a = path[k]!;
+      const b = path[k + 1]!;
+      parts.push(
+        connector(
+          nextId(),
+          scalePt(a.x + dx, s),
+          scalePt(a.y + dy, s),
+          scalePt(b.x + dx, s),
+          scalePt(b.y + dy, s),
+          LINE_COLOR,
+          lineWidth,
+          rel.identifying ? 'solid' : 'dash',
+          k === 0 ? MARKER_BY_CARDINALITY[rel.fromCardinality] : 'none',
+          'lg',
+          k + 2 === path.length ? MARKER_BY_CARDINALITY[rel.toCardinality] : 'none',
+          'lg',
+        ),
+      );
+    }
     if (rel.label) {
-      const midX = (p1.x + p2.x) / 2;
-      const midY = (p1.y + p2.y) / 2;
-      const labelWidth = estimateTextWidth(rel.label, 8) + 12;
+      const mid = pointAlongPath(path, 0.5);
+      const { width: labelWidth, height: labelH } = labelRoom(rel.label);
       // A white background under the label, as Mermaid gives its relationship labels (`labelBkg`): without
       // it the line runs through the text, which then reads as struck through.
       parts.push(
-        rect(nextId(), scalePt(midX + dx - labelWidth / 2, s), scalePt(midY + dy - LABEL_BG_H / 2, s), scalePt(labelWidth, s), scalePt(LABEL_BG_H, s), 'FFFFFF', undefined, `${rel.label} background`),
+        rect(nextId(), scalePt(mid.x + dx - labelWidth / 2, s), scalePt(mid.y + dy - LABEL_BG_H / 2, s), scalePt(labelWidth, s), scalePt(LABEL_BG_H, s), 'FFFFFF', undefined, `${rel.label} background`),
       );
       parts.push(
         textBoxLines(
           nextId(),
-          scalePt(midX + dx - labelWidth / 2, s),
-          scalePt(midY + dy - 10, s),
+          scalePt(mid.x + dx - labelWidth / 2, s),
+          scalePt(mid.y + dy - labelH / 2, s),
           scalePt(labelWidth, s),
-          scalePt(20, s),
+          scalePt(labelH, s),
           [rel.label],
           scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s),
           { align: 'ctr' },
         ),
       );
     }
-  }
+  });
 
   for (const entity of chart.entities) {
     const f = parentOf.has(entity.id) ? undefined : frames.get(entityKey(entity.id));

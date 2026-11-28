@@ -297,10 +297,14 @@ Ensuite, dans l'ordre :
             - ~~**Vide sous les membres d'une classe**~~ (fait le 2026-11-27 : Word espace les lignes Aptos 9 pt
               de 11,83 pt, soit 15,8 px, mesuré par COM sur dix membres ; `ROW_H` passe de 22 à 16 px dans les
               classes et dans l'ER, qui avait le même défaut ; vérifié dans Word et LibreOffice) ;
-            - **Vu dans Word et LibreOffice le 2026-11-27, pas encore corrigé :** dans `test-corpus/visual/fixtures/
-              er-diagram.mmd`, le libellé `reviews` de la relation `CUSTOMER`–`LINE-ITEM` (en pointillé, qui longe
-              `ORDER`) se pose sur la boîte `ORDER` : la ligne droite traverse une boîte que Dagre a placée entre
-              les deux, et le libellé suit la ligne. Antérieur au changement de `ROW_H` ;
+            - ~~**Libellé ER posé sur une boîte**~~ (fait le 2026-11-28 : dans `test-corpus/visual/fixtures/er-diagram.mmd`,
+              la relation `CUSTOMER`–`LINE-ITEM` traversait `ORDER`, que Dagre place entre les deux, et son libellé
+              `reviews` s'y posait. Une relation reste droite, sauf si ce trait traverse une autre boîte (entité, ou
+              groupe qui ne contient aucune des deux extrémités) : elle suit alors la route de la mise en page, libellé
+              à mi-parcours, comme les transitions d'états. Le libellé réserve désormais sa place dans le graphe Dagre
+              sans groupes aussi (il la réservait déjà avec groupes), et deux relations entre les mêmes entités y sont
+              deux arêtes. Test d'intersection et point le long d'un tracé mis en commun : `translator/path-geometry.ts`.
+              Vu dans Word et LibreOffice) ;
             - **états** : ~~états composites en boîtes imbriquées, régions `--`~~ (faits le 2026-11-21 :
               `StateNode.parent` / `direction`, `StateDiagram.regions` ; un `[*]` de début et de fin par bloc comme
               Mermaid (avant : un nœud par occurrence) ; mise en page de l'intérieur vers l'extérieur, un graphe

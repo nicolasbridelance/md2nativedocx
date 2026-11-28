@@ -182,3 +182,40 @@ test('groups: a group no relationship crosses keeps its own direction; a crossed
   const crossed = translate('erDiagram\n  subgraph B1\n    direction RL\n    I1 ||--|| F1 : links\n  end\n  A ||--|| F1 : x');
   assert.notEqual(centreY(crossed, 'F1'), centreY(crossed, 'I1'));
 });
+
+test('a relationship whose straight line would cross another entity follows the route around it, its label off that entity', () => {
+  // Dagre puts ORDER between CUSTOMER and LINE-ITEM: a straight CUSTOMER–LINE-ITEM line ran through it, label included.
+  // The `test:visual` fixture `er-diagram.mmd`, where this was seen in Word and LibreOffice.
+  const xml = translate(`erDiagram
+  CUSTOMER {
+    int id PK
+    string email UK
+    string name
+  }
+  ORDER {
+    int id PK
+    int customer_id FK
+    string status
+  }
+  LINE-ITEM {
+    int id PK
+    int order_id FK
+    string product
+  }
+  CUSTOMER ||--o{ ORDER : places
+  ORDER ||--|{ LINE-ITEM : contains
+  CUSTOMER }|..|{ LINE-ITEM : "reviews"`);
+  const segments = xml.split('prst="line"').length - 1;
+  assert.ok(segments > 3, `expected the third relationship in several segments, got ${segments} segments in all`);
+  const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean =>
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  assert.ok(!overlap(frameOf(xml, 'reviews background'), frameOf(xml, 'ORDER')));
+  // Markers stay at the two ends only: one start marker and one end marker for that relationship.
+  assert.equal(xml.split('<a:headEnd type="triangle"').length - 1, 1);
+});
+
+test('two relationships between the same entities are both laid out and both labelled', () => {
+  const xml = translate('erDiagram\n  A ||--o{ B : owns\n  A ||--o{ B : rents');
+  assert.ok(xml.includes('name="owns background"'));
+  assert.ok(xml.includes('name="rents background"'));
+});
