@@ -58,21 +58,19 @@ après un espace, identifiants hors ASCII, liens à deux pointes, `@{…}` aprè
 qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. Restent, par ordre d'intérêt :
 
 - [ ] **Lisibilité, le plus fréquent** : 463 organigrammes sur 973 sont réduits sous 7 pt, dont 305 sous
-      5 pt et 100 sous 3 pt. Étude du 2026-11-30 sur les 677 dessinés en formes natives (470 sous 7 pt ;
-      l'illisible médian n'a que 12 nœuds), essais sur une copie jetable du moteur :
-  - Mise en page compacte, sans toucher à la direction ni à la page : `RANK_GAP`/`LEVEL_GAP` 60/80 → 30/40,
-    marge de sécurité 1,5 → 1,35 en largeur et 1,15 en hauteur. 470 → 364 sous 7 pt, 555 diagrammes sur 677
-    agrandis, 2 réduits de moins d'1 pt. **Pas sans les deux corrections suivantes** (en naïf, le texte est
-    coupé : 51 boîtes débordent dans Word sur 988, contre 38 aujourd'hui ; avec elles, 27) : caractères
-    CJK larges d'1 em et coupables entre eux (`estimateTextWidth`, `wrapEstimate`), interligne simple dans
-    les boîtes (elles héritent de 1,08). Débordement demandé à Word : `CanvasItems.TextFrame.Overflowing`.
-  - Avant livraison : `chooseSides` choisit les côtés d'après les centres ; avec des boîtes larges et des
-    rangs rapprochés, des flèches entrent par les côtés et traversent des boîtes (comparer les bords).
-  - Débordements restants : cylindres (hauteur du couvercle non réservée), libellés d'arête et titres de
-    sous-graphe quand le dessin est très réduit.
-  - En plus du compact (sous 7 pt) : page paysage quand elle aide 275 ; direction inversée 238 (contre le
-    choix de l'auteur) ; les deux 194. Le découpage (sous-graphes, parties disjointes) n'est pas essayé.
-  - Non mesuré : les autres types dessinés avec `layout()`, `.odt`, `.pptx`.
+      5 pt et 100 sous 3 pt (avant la mise en page compacte). Sur les 677 dessinés en formes natives :
+  - [x] Mise en page compacte (2026-11-30), direction et page inchangées : écarts 30/40, marges 1,35 en
+    largeur et 1,15 en hauteur, caractères CJK larges, interligne simple, cylindres agrandis. 470 → 366
+    sous 7 pt ; boîtes qui débordent dans Word sur 60 diagrammes : 38 → 25. Livré avec : côtés des liens
+    choisis d'après les bords et le sens du schéma (`facing-sides.ts`, `.docx` et `.odt`) et points de
+    détour de Dagre en deçà de ces côtés écartés (liens dessinés à travers une boîte : 529 → 0 sur 7 339,
+    mesuré sur le tracé `.docx`) ; place des titres de sous-groupe réservée par bandes (cadres qui se
+    chevauchent ou dépassent de leur parent : 46 diagrammes en défaut → 1).
+  - Débordements restants : libellés d'arête et titres de sous-graphe quand le dessin est très réduit.
+  - [ ] Page paysage quand elle aide (mesure de l'étude : 364 → 275) ; voir d'abord dans Word l'effet des
+    sauts de section (page à moitié vide).
+  - Écartée : direction inversée automatiquement (364 → 238, mais contre le choix de l'auteur ; la
+    notice le conseille déjà). Le découpage (sous-graphes, parties disjointes) n'est pas essayé.
 - [ ] 307 diagrammes gardent un écart avec Mermaid, surtout de texte : à trier entre choix assumés, artefacts
       du comparateur (identifiants `subGraphN` générés par Mermaid) et défauts (`<br>` visible dans les
       transitions d'état, HTML brut dans des libellés de nœud, `

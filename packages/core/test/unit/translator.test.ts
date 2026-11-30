@@ -273,7 +273,8 @@ test('node/subgraph-title/edge-label text overrides the inherited paragraph spac
   // off-center. Every w:pPr this translator emits for shape text must zero
   // both sides explicitly rather than trust the inherited default.
   const xml = translate('graph TD\n  subgraph S[Title]\n    A[A] -->|label| B[B]\n  end');
-  const spacingCount = (xml.match(/<w:spacing w:before="0" w:after="0"\/>/g) ?? []).length;
+  // Single line spacing too: the document's 1.08 would make a wrapped label taller than its box.
+  const spacingCount = (xml.match(/<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"\/>/g) ?? []).length;
   // One per w:p: the subgraph title, node A, node B, and the edge label.
   assert.equal(spacingCount, 4, `expected 4 zeroed paragraph spacings, found ${spacingCount}`);
 });
@@ -423,11 +424,12 @@ test('connector endpoints land on the box perimeter, not the box center', () => 
   );
   assert.ok(off, 'expected to find the connector xfrm');
   // A single-char label "A" is text-driven-sized (nodeDimensions: line
-  // height + padding + the wrap buffer, times SCALE_SAFETY_MARGIN) to 75px,
-  // above the 40px MIN_NODE_HEIGHT floor, so the text-driven value wins. A's
-  // bottom edge is at y=75 (714375 EMU). The connector's start y must be
-  // there, not at A's center.
-  assert.equal(Number(off[2]), 75 * 9525, 'connector must start at the box edge, not its center');
+  // height + wrap buffer + padding, times the height margin) to 57.5px, above
+  // the 40px minimum. The connector must start at A's bottom edge as drawn,
+  // not at A's center.
+  const nodeHeight = /descr="A"\/>[\s\S]*?<a:ext cx="\d+" cy="(\d+)"\/>/.exec(xml);
+  assert.ok(nodeHeight);
+  assert.equal(Number(off[2]), Number(nodeHeight[1]), 'connector must start at the box edge, not its center');
   assert.ok(Number(off[4]) > 0);
 });
 
@@ -464,9 +466,9 @@ test('an arrow head lands on the target box edge, not its center (would otherwis
     xml,
   );
   assert.ok(connector, 'expected to find the connector xfrm');
-  // cy must span exactly the gap between the two boxes (80px in the default
+  // cy must span exactly the gap between the two boxes (40px in the default
   // layout), not the shorter center-to-center distance minus half each box.
-  assert.equal(Number(connector[2]), 80 * 9525);
+  assert.ok(Math.abs(Number(connector[2]) - 40 * 9525) <= 1);
 });
 
 test('an edge label sits on the connector segment midpoint, not the node-center midpoint', () => {
@@ -478,14 +480,25 @@ test('an edge label sits on the connector segment midpoint, not the node-center 
   const label = /<wps:cNvPr id="\d+" name="EdgeLabel"\/>[\s\S]*?<a:off x="(-?\d+)" y="(-?\d+)"\/>/.exec(xml);
   assert.ok(label);
   const y = Number(label[2]);
-  // A[A] is 75px tall (see the connector-perimeter test above), so its
-  // bottom is at y=75px. B[B] sits LEVEL_GAP (80px) plus the label's own
-  // height (24px) lower, at y=179px: Dagre is told each label's size and
+  // A[A] is 57.5px tall (see the connector-perimeter test above), so its
+  // bottom is at y=57.5px. B[B] sits LEVEL_GAP (40px) plus the label's own
+  // height (24px) lower, at y=121.5px: Dagre is told each label's size and
   // reserves room for it between ranks (a label larger than the bare gap used
-  // to overhang the target box, 2026-11-18). Midpoint y=127px. What matters
+  // to overhang the target box, 2026-11-18). Midpoint y=89.5px. What matters
   // is the connector's real segment midpoint, not the node-center midpoint.
-  const midpointEmu = 127 * 9525;
+  const midpointEmu = 89.5 * 9525;
   assert.ok(Math.abs(y + 228600 / 2 - midpointEmu) < 9525, `label y=${y} not on the connector midpoint`);
+});
+
+test('wide boxes on close ranks are linked along the flow, not through their sides', () => {
+  // The two targets' centers are further from the source's sideways than down, while their boxes are only
+  // apart downwards: choosing the sides from the centers drew these links through both boxes (2026-11-30).
+  const wide = 'a label long enough to make a wide box';
+  const xml = translate(`flowchart TD
+  A[${wide}] --> B[${wide}]
+  A --> C[${wide}]`);
+  assert.equal((xml.match(/<a:stCxn id="\d+" idx="2"\/>/g) ?? []).length, 2, 'both leave by the bottom');
+  assert.equal((xml.match(/<a:endCxn id="\d+" idx="0"\/>/g) ?? []).length, 2, 'both arrive by the top');
 });
 
 test('an edge label wider than the rank gap does not overhang either end box (LR)', () => {

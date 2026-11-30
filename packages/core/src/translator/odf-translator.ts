@@ -26,6 +26,7 @@
 import type { EdgeType, FlowEdge, Flowchart, LabelToken, LayoutPoint, LayoutResult, NodeShape } from '../types.js';
 import { escapeXml, validateHexColor } from './xml-escape.js';
 import { SUBGRAPH_TITLE_HEIGHT } from '../layout/layout.js';
+import { facingSides } from './facing-sides.js';
 import { DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY, EMU_PER_PX, type CanvasOptions } from './canvas.js';
 import { actorFigure } from './actor-figure.js';
 import { textColorFor } from './text-color.js';
@@ -390,7 +391,7 @@ export function translateToOdf(flowchart: Flowchart, layout: LayoutResult, optio
     const obstacles = Object.entries(layout.nodes)
       .filter(([id]) => id !== edge.from && id !== edge.to)
       .map(([, box]) => place(box));
-    const { start, end } = chooseGluePoints(a, b, obstacles);
+    const { start, end } = chooseGluePoints(a, b, obstacles, flowchart.direction);
     const p1 = gluePoint(a, start);
     const p2 = gluePoint(b, end);
     parts.push(
@@ -478,16 +479,6 @@ function labelSpans(tokens: LabelToken[], sheet: StyleSheet): string {
     .join('');
 }
 
-/** Which side each end of a connector attaches to, from the relative position of the two boxes. */
-function defaultGluePoints(from: Box, to: Box): { start: number; end: number } {
-  const dx = to.x + to.width / 2 - (from.x + from.width / 2);
-  const dy = to.y + to.height / 2 - (from.y + from.height / 2);
-  if (Math.abs(dy) >= Math.abs(dx)) {
-    return dy > 0 ? { start: GLUE.bottom, end: GLUE.top } : { start: GLUE.top, end: GLUE.bottom };
-  }
-  return dx > 0 ? { start: GLUE.right, end: GLUE.left } : { start: GLUE.left, end: GLUE.right };
-}
-
 /** Outward direction of each glue point. */
 const OUTWARD: Readonly<Record<number, LayoutPoint>> = {
   [GLUE.top]: { x: 0, y: -1 },
@@ -528,15 +519,21 @@ function segmentCrossesBox(a: LayoutPoint, b: LayoutPoint, box: Box): boolean {
 /**
  * Glue points for a connector between `from` and `to`. LibreOffice routes a standard connector itself
  * and only steers clear of the two shapes it joins, so the sides picked from the boxes' relative
- * position alone can send it straight through a third node (seen in a render, 2026-10-08: a decision's
+ * position alone ({@link facingSides}) can send it straight through a third node (seen in a render, 2026-10-08: a decision's
  * "no" branch crossing the "yes" branch's first box). Every pair of sides is scored on its estimated
  * elbow route: crossings first, then a route leaving or reaching a box from the wrong side; the
  * position-based choice wins any tie on those two (a merely shorter route that enters a box from the
  * side reads worse in a top-down flow), then length decides among the others.
  */
-function chooseGluePoints(from: Box, to: Box, obstacles: Box[]): { start: number; end: number } {
-  const preferred = defaultGluePoints(from, to);
-  let best = preferred;
+function chooseGluePoints(
+  from: Box,
+  to: Box,
+  obstacles: Box[],
+  direction: Flowchart['direction'],
+): { start: number; end: number } {
+  const facing = facingSides(from, to, direction);
+  const preferred = { start: GLUE[facing.start], end: GLUE[facing.end] };
+  let best: { start: number; end: number } = preferred;
   let bestScore = Infinity;
   for (let start = 0; start < 4; start++) {
     for (let end = 0; end < 4; end++) {

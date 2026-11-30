@@ -5,7 +5,19 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Changed
+- **Flowcharts are laid out more compactly, so their text prints larger.** Nodes and ranks are closer and
+  boxes fit their label more tightly. Most flowcharts that did not fit the page now shrink less; direction
+  and page format are unchanged. Diagrams will look different from earlier versions. ER diagrams with
+  groups get the same spacing.
+
 ### Fixed
+- **Links no longer run through boxes**: they leave and arrive along the flow of the chart (bottom to top
+  in a top-down one), in `.docx` and in `.odt`.
+- **Nested subgraph frames stay inside their parent**, and neighbouring frames no longer overlap under
+  their titles.
+- Chinese, Japanese and Korean labels get boxes wide enough and wrap between characters; a cylinder's
+  label no longer runs into its lid.
 - **Flowchart lines found in real-world diagrams are no longer dropped**: a link label written after a space
   (`A --> |yes| B`); node ids with accents or other scripts, apostrophes, dots and other punctuation
   (`Rôles`, `ec2-1.web`, `embed&save`, `fa:fa-check`); links with a head at both ends (`<-- text -->`,

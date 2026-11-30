@@ -37,9 +37,9 @@ import { labelLines } from '../label-runs.js';
 export const NODE_WIDTH = 70;
 export const NODE_HEIGHT = 40;
 /** Horizontal gap between nodes in the same rank. */
-const RANK_GAP = 60;
+const RANK_GAP = 30;
 /** Vertical gap between ranks. */
-const LEVEL_GAP = 80;
+const LEVEL_GAP = 40;
 /**
  * Vertical space reserved at the top of every subgraph box for its title bar.
  * Dagre sizes a cluster tightly around its child nodes with no allowance for
@@ -124,8 +124,15 @@ const MAX_LINE_WIDTH_PX = 190;
  * compensation factor (the actual scale ratio isn't known until the whole
  * diagram's bounding box is computed, after node sizing), so this errs
  * generous rather than trying to predict it exactly.
+ *
+ * Width and height have their own margin (2026-11-30; both were 1.5). Every
+ * spare pixel shrinks the whole diagram on the page, and with it the text. On
+ * 60 real-world flowcharts (988 boxes), asking real Word which text frames
+ * overflow (`TextFrame.Overflowing`): 38 with 1.5, 27 with these two, once wide
+ * East Asian characters were counted and the boxes set to single line spacing.
  */
-const SCALE_SAFETY_MARGIN = 1.5;
+const WIDTH_SAFETY_MARGIN = 1.35;
+const HEIGHT_SAFETY_MARGIN = 1.15;
 
 /**
  * Per-character-class average glyph width, as a fraction of font size (em).
@@ -134,7 +141,7 @@ const SCALE_SAFETY_MARGIN = 1.5;
  * bisecting the real minimum non-wrapping box width for "Rectangle" (9
  * characters, no space to wrap at — the `shapes` fixture's worst case) in an
  * *unscaled* single-node diagram, isolating this baseline from the separate
- * `SCALE_SAFETY_MARGIN` effect: 120px fit, 80px didn't. A first pass at this
+ * safety-margin effect (above): 120px fit, 80px didn't. A first pass at this
  * table (0.52 em/char for lowercase) implied ~77px was enough — undershooting
  * by roughly a third even before any scale-down is in play.
  */
@@ -143,7 +150,14 @@ const AVG_CHAR_WIDTH_EM = {
   digit: 0.58,
   space: 0.3,
   other: 0.6,
+  /** East Asian wide characters ({@link WIDE_CHAR}) take a full em. */
+  wide: 1,
 } as const;
+
+/** CJK ideographs, kana, Hangul and full-width forms: one em wide, and Word breaks a line between any two. */
+const WIDE_CHAR = /[\u1100-\u115f\u2e80-\u303f\u3040-\u33ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7a3\uf900-\ufaff\uff00-\uff60]/;
+/** Splits a word before and after every wide character, keeping the others together. */
+const WIDE_CHAR_SPLIT = new RegExp(`(${WIDE_CHAR.source})`);
 
 /**
  * Estimate a label's single-line rendered width in pixels at `fontSizePx`
@@ -158,6 +172,7 @@ export function estimateTextWidth(text: string, fontSizePx: number = FONT_SIZE_P
   let em = 0;
   for (const ch of text) {
     if (ch === ' ') em += AVG_CHAR_WIDTH_EM.space;
+    else if (WIDE_CHAR.test(ch)) em += AVG_CHAR_WIDTH_EM.wide;
     else if (ch >= '0' && ch <= '9') em += AVG_CHAR_WIDTH_EM.digit;
     else if (ch === ch.toUpperCase() && ch !== ch.toLowerCase()) em += AVG_CHAR_WIDTH_EM.upper;
     else em += AVG_CHAR_WIDTH_EM.other;
@@ -219,7 +234,11 @@ export function edgeLabelSize(labelRuns: LabelToken[]): { width: number; height:
  * than force-broken — the resulting box is wider than `MAX_LINE_WIDTH_PX`
  * for that one case, which is a far smaller problem than a split word.
  *
- * `SCALE_SAFETY_MARGIN` is applied to the width each packing decision is
+ * A wide East Asian character ({@link WIDE_CHAR}) needs no space to break at:
+ * Chinese or Japanese text has none, and counting it as one word would make a
+ * box as wide as the whole sentence.
+ *
+ * `WIDTH_SAFETY_MARGIN` is applied to the width each packing decision is
  * based on, not just to the final box — seeding the *packing itself* with
  * the optimistic, un-margined estimate under-packed lines relative to what
  * Word's own (wider, in practice) wrapping produced, which is what caused
@@ -228,21 +247,30 @@ export function edgeLabelSize(labelRuns: LabelToken[]): { width: number; height:
  * reserved for the second.
  */
 function wrapEstimate(label: string): { lines: number; textWidth: number } {
-  const words = label.split(' ').filter((w) => w.length > 0);
-  if (words.length === 0) return { lines: 1, textWidth: 1 };
+  // The pieces a line may break between, each knowing whether a space preceded it.
+  const pieces = label
+    .split(' ')
+    .filter((word) => word.length > 0)
+    .flatMap((word) =>
+      word
+        .split(WIDE_CHAR_SPLIT)
+        .filter((part) => part.length > 0)
+        .map((text, i) => ({ text, spaced: i === 0 })),
+    );
+  if (pieces.length === 0) return { lines: 1, textWidth: 1 };
 
   const lineWidths: number[] = [];
-  let current = words[0]!;
-  for (const word of words.slice(1)) {
-    const candidate = `${current} ${word}`;
-    if (estimateTextWidth(candidate) * SCALE_SAFETY_MARGIN <= MAX_LINE_WIDTH_PX) {
+  let current = pieces[0]!.text;
+  for (const { text, spaced } of pieces.slice(1)) {
+    const candidate = `${current}${spaced ? ' ' : ''}${text}`;
+    if (estimateTextWidth(candidate) * WIDTH_SAFETY_MARGIN <= MAX_LINE_WIDTH_PX) {
       current = candidate;
     } else {
-      lineWidths.push(estimateTextWidth(current) * SCALE_SAFETY_MARGIN);
-      current = word;
+      lineWidths.push(estimateTextWidth(current) * WIDTH_SAFETY_MARGIN);
+      current = text;
     }
   }
-  lineWidths.push(estimateTextWidth(current) * SCALE_SAFETY_MARGIN);
+  lineWidths.push(estimateTextWidth(current) * WIDTH_SAFETY_MARGIN);
 
   return { lines: lineWidths.length, textWidth: Math.max(1, ...lineWidths) };
 }
@@ -267,9 +295,9 @@ function nodeDimensions(labelRuns: LabelToken[], shape: NodeShape): { width: num
   // reflow across — each forced line is wrapped independently and their line
   // counts summed, so a 2-line label that also wraps once still reports 3
   // lines rather than either line bleeding into the other's word-wrap.
-  // wrapEstimate's textWidth already has SCALE_SAFETY_MARGIN baked in (it
+  // wrapEstimate's textWidth already has WIDTH_SAFETY_MARGIN baked in (it
   // needs it before the 1-vs-2-line decision, see its own doc comment); only
-  // height still needs it applied here.
+  // height still needs its own margin applied here.
   let lines = 0;
   let textWidth = 1;
   for (const line of labelLines(labelRuns)) {
@@ -278,7 +306,7 @@ function nodeDimensions(labelRuns: LabelToken[], shape: NodeShape): { width: num
     textWidth = Math.max(textWidth, estimate.textWidth);
   }
   // A small fractional buffer, not a whole extra line: wrapEstimate's greedy
-  // word-packing (with the same SCALE_SAFETY_MARGIN already folded into its
+  // word-packing (with WIDTH_SAFETY_MARGIN already folded into its
   // own packing decisions) is the thing actually responsible for predicting
   // the right line count now: inflating every box's height by a full line
   // regardless of whether it needs one (an earlier version of this line)
@@ -286,14 +314,22 @@ function nodeDimensions(labelRuns: LabelToken[], shape: NodeShape): { width: num
   // labels that never wrap at all ("Fin" got a 96px-tall box for 3
   // characters) — which in turn made scaledExtent() shrink the whole
   // diagram more aggressively to fit the page, which made
-  // SCALE_SAFETY_MARGIN's job *harder*, not easier. This buffer only has to
+  // the safety margins' job *harder*, not easier. This buffer only has to
   // cover descender/rounding slack at a line boundary.
   const textHeight = (lines + 0.3) * LINE_HEIGHT_PX;
   const rectWidth = textWidth + 2 * PAD_X;
-  const rectHeight = (textHeight + 2 * PAD_Y) * SCALE_SAFETY_MARGIN;
+  const rectHeight = (textHeight + 2 * PAD_Y) * HEIGHT_SAFETY_MARGIN;
 
   // A circle with no text (an activity's start / stop / end point, a junction) is a small marker, not a box.
   if (lines === 0 && CIRCLE_SHAPES.has(shape)) return { width: MARKER_SIZE_PX, height: MARKER_SIZE_PX };
+  if (shape === 'cylinder') {
+    // The `can` preset keeps its text under the lid and above the bottom curve: in a box w by h, the text
+    // has h minus CAN_CAPS_RATIO times min(w, h). Grow h so that this is the height a rectangle would get.
+    const width = Math.max(NODE_WIDTH, rectWidth);
+    const tallerThanWide = rectHeight + CAN_CAPS_RATIO * width;
+    const height = Math.min(rectHeight / (1 - CAN_CAPS_RATIO), tallerThanWide);
+    return { width, height: Math.max(NODE_HEIGHT, height) };
+  }
   if (shape === 'actor') {
     // The figure takes the top share of the box; the label (and its padding) must fit in the rest.
     return {
@@ -323,6 +359,13 @@ function nodeDimensions(labelRuns: LabelToken[], shape: NodeShape): { width: num
     height: Math.max(NODE_HEIGHT, rectHeight),
   };
 }
+
+/**
+ * What the lid and bottom curve of Word's `can` preset take from its text area, as a share of the shorter
+ * side: at the default adjustment (25000), `presetShapeDefinitions.xml` puts the text between `ss/4` and
+ * `h - ss/8`.
+ */
+const CAN_CAPS_RATIO = 0.375;
 
 /** Share of an `actor` node's box height taken by the stick figure; the label is laid out in the rest. */
 export const ACTOR_FIGURE_RATIO = 0.6;
@@ -568,15 +611,8 @@ function layoutBase(
   const normalizedSubgraphs = shiftSubgraphs(subgraphs, minX, minY);
   const normalizedEdges = edges.map((points) => points.map((p) => ({ x: p.x - minX, y: p.y - minY })));
 
-  // Reserve title-bar space in every subgraph box (spec §6.1) — see
-  // reserveSubgraphTitleSpace for why this is safe to do once per subgraph,
-  // independent of nesting order. Edge routes are NOT shifted by this pass:
-  // the translator always re-derives an edge's actual start/end from the
-  // (already title-shifted) node boxes, so only an edge that both crosses a
-  // subgraph boundary AND routes around an intermediate rank could show a
-  // few-pixel seam at the boundary — accepted for now as a minor cosmetic
-  // gap, not a correctness one.
-  reserveSubgraphTitleSpace(flowchart, normalizedNodes, normalizedSubgraphs);
+  // Reserve title-bar space in every subgraph box (spec §6.1), moving nodes, boxes and routes together.
+  reserveSubgraphTitleSpace(normalizedNodes, normalizedSubgraphs, normalizedEdges);
 
   return { nodes: normalizedNodes, subgraphs: normalizedSubgraphs, edges: normalizedEdges, warnings };
 }
@@ -801,37 +837,36 @@ function descendantSubgraphIds(sg: Subgraph, flowchart: Flowchart): string[] {
 }
 
 /**
- * Grow every subgraph's box by `SUBGRAPH_TITLE_HEIGHT` and push its
- * descendants down by the same amount, mutating `nodes`/`subgraphs` in place.
+ * Make room for a title bar at the top of every subgraph box, mutating all three in place: Dagre knows
+ * nothing about titles, so a horizontal strip `SUBGRAPH_TITLE_HEIGHT` tall is inserted just under the
+ * top of each box (one strip for boxes whose tops coincide), and everything lower moves down by it.
  *
- * Order does not matter: each subgraph's adjustment only reads the flowchart's
- * static containment tree (`nodeIds`/`subgraphIds`), never another
- * subgraph's already-mutated box, so processing subgraphs in any order (or in
- * parallel, conceptually) yields the same final, self-consistent result. A
- * node nested two levels deep ends up shifted down by two title heights, one
- * per ancestor subgraph — correct, since there are two title bars stacked
- * above it.
+ * The move is monotonic in `y`, so it cannot create an overlap or push a box out of the one holding it:
+ * a box grows by the strips inside it, a node keeps its size and follows its center. Growing each
+ * subgraph's box alone (until 2026-11-30) relied on Dagre's margin around a cluster being taller than a
+ * title: with closer ranks, nested boxes stuck out of their parent (57 of 677 real-world flowcharts).
  */
 function reserveSubgraphTitleSpace(
-  flowchart: Flowchart,
   nodes: Layout,
   subgraphs: Record<string, SubgraphBox>,
+  edges: LayoutPoint[][],
 ): void {
-  for (const sg of flowchart.subgraphs) {
-    const box = subgraphs[sg.id];
-    if (!box) continue;
-
-    for (const nodeId of descendantNodeIds(sg, flowchart)) {
-      const n = nodes[nodeId];
-      if (n) n.y += SUBGRAPH_TITLE_HEIGHT;
-    }
-    for (const childId of descendantSubgraphIds(sg, flowchart)) {
-      const childBox = subgraphs[childId];
-      if (childBox) childBox.y += SUBGRAPH_TITLE_HEIGHT;
-    }
-    box.height += SUBGRAPH_TITLE_HEIGHT;
+  const cuts: number[] = [];
+  for (const top of Object.values(subgraphs).map((box) => box.y).sort((a, b) => a - b)) {
+    if (cuts.length === 0 || top - cuts[cuts.length - 1]! > SAME_TOP_PX) cuts.push(top);
   }
+  const moved = (y: number): number => y + SUBGRAPH_TITLE_HEIGHT * cuts.filter((c) => y > c + SAME_TOP_PX).length;
+  for (const box of Object.values(nodes)) box.y = moved(box.y + box.height / 2) - box.height / 2;
+  for (const box of Object.values(subgraphs)) {
+    const top = moved(box.y);
+    box.height = moved(box.y + box.height) - top;
+    box.y = top;
+  }
+  for (const points of edges) for (const point of points) point.y = moved(point.y);
 }
+
+/** Subgraph tops closer than this are one line (Dagre's coordinates are floating point). */
+const SAME_TOP_PX = 0.5;
 
 function shiftSubgraphs(
   subgraphs: Record<string, SubgraphBox>,

@@ -41,6 +41,7 @@
  */
 
 import { EDGE_LABEL_PAD_X_PX, SUBGRAPH_TITLE_HEIGHT, edgeLabelSize } from '../layout/layout.js';
+import { facingSides } from './facing-sides.js';
 import type {
   EdgeType,
   Flowchart,
@@ -330,6 +331,14 @@ function hexColor(value: string | undefined, fallback: string): string {
   return value !== undefined && /^[0-9A-Fa-f]{6}$/.test(value) ? value.toUpperCase() : fallback;
 }
 
+/**
+ * The paragraph of a text box drawn in the canvas (node, subgraph title, edge label): centered, no space
+ * around it, single line spacing. The document's own default (1.08 in Pandoc's reference.docx) would make
+ * a wrapped label taller than the box `layout.ts` sized for it.
+ */
+const CENTERED_BOX_PARAGRAPH =
+  '<w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>';
+
 /** Default node-text insets (EMU, unscaled): 0.1in left/right, 0.05in
  * top/bottom — Word's own defaults for a text-bearing shape. */
 const NODE_TEXT_INSET_X = 91440;
@@ -549,6 +558,7 @@ function renderContent(
         to,
         dagrePoints,
         otherBoxes,
+        flowchart.direction,
         edgeLine,
         edge.strokeWidth,
         nextId,
@@ -556,7 +566,7 @@ function renderContent(
       ),
     );
     if (edge.label && edge.labelRuns) {
-      parts.push(renderEdgeLabel(edge.labelRuns, from, to, dagrePoints, otherBoxes, nextId(), scale));
+      parts.push(renderEdgeLabel(edge.labelRuns, from, to, dagrePoints, otherBoxes, flowchart.direction, nextId(), scale));
     }
   });
 
@@ -728,7 +738,7 @@ function renderSubgraph(
   parts.push('    <wps:txbx>');
   parts.push('      <w:txbxContent>');
   parts.push('        <w:p>');
-  parts.push('          <w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr>');
+  parts.push(`          ${CENTERED_BOX_PARAGRAPH}`);
   parts.push('          <w:r>');
   parts.push(
     `            <w:rPr><w:color w:val="000000"/><w:sz w:val="${scaledFontSizeHalfPt(SUBGRAPH_TITLE_FONT_SIZE_HALFPT, scale)}"/></w:rPr>`,
@@ -862,7 +872,7 @@ function renderNode(
     // above it. No w:before default exists to match, so the extra space was
     // one-sided rather than at least being symmetric.
     '        <w:p>',
-    '          <w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr>',
+    `          ${CENTERED_BOX_PARAGRAPH}`,
     renderLabelRuns(labelRuns, textColor, scaledFontSizeHalfPt(NODE_FONT_SIZE_HALFPT, scale)),
     '        </w:p>',
     '      </w:txbxContent>',
@@ -939,17 +949,33 @@ function sitePoint(box: Box, side: number): { x: number; y: number } {
   }
 }
 
+/** Which connection sites a connector leaves and arrives by (spec §6.2 magnetic connectors). */
+function chooseSides(from: Box, to: Box, direction: Flowchart['direction']): { stSide: number; endSide: number } {
+  const { start, end } = facingSides(from, to, direction);
+  return { stSide: SITE[start], endSide: SITE[end] };
+}
+
 /**
- * Pick which side of each box a connector leaves/arrives from, based on the
- * relative position of the two boxes (spec §6.2 magnetic connectors).
+ * The waypoints of Dagre's route that lie between the two connection sites: past
+ * the side the link leaves by, and before the one it arrives at. Dagre computes
+ * its route from the box's outline, not from the middle of the side chosen here,
+ * so with close ranks its first or last points can sit level with the box, and
+ * a line through them would cross it.
  */
-function chooseSides(from: Box, to: Box): { stSide: number; endSide: number } {
-  const dx = to.x + to.width / 2 - (from.x + from.width / 2);
-  const dy = to.y + to.height / 2 - (from.y + from.height / 2);
-  if (Math.abs(dy) >= Math.abs(dx)) {
-    return dy > 0 ? { stSide: SITE.bottom, endSide: SITE.top } : { stSide: SITE.top, endSide: SITE.bottom };
-  }
-  return dx > 0 ? { stSide: SITE.right, endSide: SITE.left } : { stSide: SITE.left, endSide: SITE.right };
+function waypointsBetween(
+  waypoints: LayoutPoint[],
+  start: LayoutPoint,
+  exit: Direction,
+  end: LayoutPoint,
+  entry: Direction,
+): LayoutPoint[] {
+  const outside = (p: LayoutPoint, site: LayoutPoint, facing: Direction): boolean =>
+    (p.x - site.x) * facing.x + (p.y - site.y) * facing.y > 0;
+  const first = waypoints.findIndex((p) => outside(p, start, exit));
+  if (first < 0) return [];
+  let last = waypoints.length;
+  while (last > first && !outside(waypoints[last - 1]!, end, entry)) last--;
+  return waypoints.slice(first, last);
 }
 
 /**
@@ -1046,6 +1072,7 @@ function connectorGeometry(
   to: Box,
   dagrePoints: LayoutPoint[],
   otherBoxes: Box[],
+  direction: Flowchart['direction'],
 ): ConnectorGeometry {
   // A self-loop (`A --> A`): `from`/`to` are the exact same Box object here
   // (both looked up as `layout.nodes[edge.from]`/`layout.nodes[edge.to]` from
@@ -1070,14 +1097,15 @@ function connectorGeometry(
     };
   }
 
-  const { stSide, endSide } = chooseSides(from, to);
+  const { stSide, endSide } = chooseSides(from, to, direction);
   const start = sitePoint(from, stSide);
   const end = sitePoint(to, endSide);
-  const rawWaypoints = dagrePoints.length > 2 ? dagrePoints.slice(1, -1) : [];
+  const exit = EXIT_BY_SITE[stSide]!;
+  const rawWaypoints =
+    dagrePoints.length > 2 ? waypointsBetween(dagrePoints.slice(1, -1), start, exit, end, EXIT_BY_SITE[endSide]!) : [];
   const clear = (a: { x: number; y: number }, b: { x: number; y: number }): boolean =>
     !otherBoxes.some((box) => segmentIntersectsBox(a.x, a.y, b.x, b.y, box));
   if (rawWaypoints.length === 0 || clear(start, end)) return { stSide, endSide, points: [start, end] };
-  const exit = EXIT_BY_SITE[stSide]!;
   const elbow = elbowRoute(start, end, exit, rawWaypoints, clear);
   if (elbow) return { stSide, endSide, points: elbow, elbowExit: exit };
   return { stSide, endSide, points: [start, ...rawWaypoints, end] };
@@ -1198,6 +1226,7 @@ function renderEdge(
   to: Box,
   dagrePoints: LayoutPoint[],
   otherBoxes: Box[],
+  direction: Flowchart['direction'],
   line: string,
   strokeWidthPx: number | undefined,
   nextId: () => number,
@@ -1210,7 +1239,7 @@ function renderEdge(
   // diagram's overall `scale` uniformly to whichever width wins.
   const baseWidthEmu =
     strokeWidthPx !== undefined ? Math.max(1, Math.round(strokeWidthPx * EMU_PER_PX)) : lineStyle.width;
-  const { stSide, endSide, points, elbowExit } = connectorGeometry(from, to, dagrePoints, otherBoxes);
+  const { stSide, endSide, points, elbowExit } = connectorGeometry(from, to, dagrePoints, otherBoxes, direction);
   const emuPoints = points.map((p) => ({
     x: Math.round(p.x * EMU_PER_PX * scale),
     y: Math.round(p.y * EMU_PER_PX * scale),
@@ -1309,10 +1338,11 @@ function renderEdgeLabel(
   to: Box,
   dagrePoints: LayoutPoint[],
   otherBoxes: Box[],
+  direction: Flowchart['direction'],
   id: number,
   scale: number,
 ): string {
-  const { points } = connectorGeometry(from, to, dagrePoints, otherBoxes);
+  const { points } = connectorGeometry(from, to, dagrePoints, otherBoxes, direction);
   // The midpoint by arc length along the real (possibly bent) path, not the
   // straight line between the two ends — for a routed edge, that straight
   // line is exactly the segment the routing was drawn to avoid.
@@ -1340,7 +1370,7 @@ function renderEdgeLabel(
     '    <wps:txbx>',
     '      <w:txbxContent>',
     '        <w:p>',
-    '          <w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr>',
+    `          ${CENTERED_BOX_PARAGRAPH}`,
     renderLabelRuns(labelRuns, '000000', scaledFontSizeHalfPt(16, scale)),
     '        </w:p>',
     '      </w:txbxContent>',
