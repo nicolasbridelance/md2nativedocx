@@ -58,8 +58,21 @@ après un espace, identifiants hors ASCII, liens à deux pointes, `@{…}` aprè
 qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. Restent, par ordre d'intérêt :
 
 - [ ] **Lisibilité, le plus fréquent** : 463 organigrammes sur 973 sont réduits sous 7 pt, dont 305 sous
-      5 pt et 100 sous 3 pt. L'avertissement existe, le document reste illisible. À concevoir (page
-      paysage, repli des rangs, découpage…), pas un correctif d'analyseur.
+      5 pt et 100 sous 3 pt. Étude du 2026-11-30 sur les 677 dessinés en formes natives (470 sous 7 pt ;
+      l'illisible médian n'a que 12 nœuds), essais sur une copie jetable du moteur :
+  - Mise en page compacte, sans toucher à la direction ni à la page : `RANK_GAP`/`LEVEL_GAP` 60/80 → 30/40,
+    marge de sécurité 1,5 → 1,35 en largeur et 1,15 en hauteur. 470 → 364 sous 7 pt, 555 diagrammes sur 677
+    agrandis, 2 réduits de moins d'1 pt. **Pas sans les deux corrections suivantes** (en naïf, le texte est
+    coupé : 51 boîtes débordent dans Word sur 988, contre 38 aujourd'hui ; avec elles, 27) : caractères
+    CJK larges d'1 em et coupables entre eux (`estimateTextWidth`, `wrapEstimate`), interligne simple dans
+    les boîtes (elles héritent de 1,08). Débordement demandé à Word : `CanvasItems.TextFrame.Overflowing`.
+  - Avant livraison : `chooseSides` choisit les côtés d'après les centres ; avec des boîtes larges et des
+    rangs rapprochés, des flèches entrent par les côtés et traversent des boîtes (comparer les bords).
+  - Débordements restants : cylindres (hauteur du couvercle non réservée), libellés d'arête et titres de
+    sous-graphe quand le dessin est très réduit.
+  - En plus du compact (sous 7 pt) : page paysage quand elle aide 275 ; direction inversée 238 (contre le
+    choix de l'auteur) ; les deux 194. Le découpage (sous-graphes, parties disjointes) n'est pas essayé.
+  - Non mesuré : les autres types dessinés avec `layout()`, `.odt`, `.pptx`.
 - [ ] 307 diagrammes gardent un écart avec Mermaid, surtout de texte : à trier entre choix assumés, artefacts
       du comparateur (identifiants `subGraphN` générés par Mermaid) et défauts (`<br>` visible dans les
       transitions d'état, HTML brut dans des libellés de nœud, `
