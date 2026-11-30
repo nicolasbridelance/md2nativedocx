@@ -187,14 +187,14 @@ export const PRST_BY_SHAPE: Readonly<Record<NodeShape, string>> = {
   parallelogram: 'parallelogram',
   parallelogramAlt: 'parallelogram', // mirrored via flipH, see FLIP_BY_SHAPE
   trapezoid: 'trapezoid',
-  trapezoidAlt: 'trapezoid', // mirrored via flipV, see FLIP_BY_SHAPE
+  trapezoidAlt: 'flowChartManualOperation', // narrow at the bottom
   subroutine: 'flowChartPredefinedProcess', // rect with the two inset bars Mermaid draws
   doubleCircle: 'ellipse', // no double-ring preset exists; approximated by a single ellipse
   document: 'flowChartDocument',
   card: 'flowChartPunchedCard',
   delay: 'flowChartDelay',
   triangle: 'flowChartExtract',
-  triangleInverted: 'flowChartExtract', // mirrored via flipV, see FLIP_BY_SHAPE
+  triangleInverted: 'flowChartMerge', // point down
   windowPane: 'flowChartInternalStorage',
   hourglass: 'flowChartCollate',
   curvedTrapezoid: 'flowChartDisplay',
@@ -214,17 +214,12 @@ export const PRST_BY_SHAPE: Readonly<Record<NodeShape, string>> = {
 };
 
 /**
- * Preset geometries are directional (e.g. `trapezoid` is narrow-top/wide-bottom
- * by default): Mermaid's mirrored syntaxes (`[\Text\]`, `[\Text/]`) reuse the
- * same preset and flip it on one axis instead of needing a second preset.
- * Same idea for `triangleInverted` (Mermaid's "Manual File" shape, `@{shape:
- * flipped-triangle}`), which is `triangle` flipped vertically.
+ * Shapes drawn as their preset mirrored left to right (`[\Text\]`). Never mirror a shape top to bottom: Word
+ * turns its text upside down with it, and its "top" connection site ends up at the bottom (LibreOffice
+ * keeps the text upright, so only a Word render shows it, 2026-11-30). A shape that points down needs a
+ * preset of its own.
  */
-const FLIP_BY_SHAPE: Readonly<Partial<Record<NodeShape, 'flipH' | 'flipV'>>> = {
-  parallelogramAlt: 'flipH',
-  trapezoidAlt: 'flipV',
-  triangleInverted: 'flipV',
-};
+const MIRRORED_SHAPES: ReadonlySet<NodeShape> = new Set(['parallelogramAlt']);
 
 /**
  * Arrowhead marker at one connector end (`a:headEnd`/`a:tailEnd` `@type`).
@@ -836,8 +831,7 @@ function renderNode(
   const w = Math.max(1, Math.round(box.width * EMU_PER_PX * scale));
   const h = Math.max(1, Math.round(box.height * EMU_PER_PX * scale));
   const prst = PRST_BY_SHAPE[shape] ?? 'rect';
-  const flip = FLIP_BY_SHAPE[shape];
-  const flipAttr = flip === 'flipH' ? ' flipH="1"' : flip === 'flipV' ? ' flipV="1"' : '';
+  const flipAttr = MIRRORED_SHAPES.has(shape) ? ' flipH="1"' : '';
   const safeLabel = escapeXml(label);
   const safeMermaidId = escapeXml(mermaidId);
   // An actor's label sits below the figure, on the page: dark text whatever the figure's fill.

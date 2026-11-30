@@ -501,6 +501,13 @@ test('wide boxes on close ranks are linked along the flow, not through their sid
   assert.equal((xml.match(/<a:endCxn id="\d+" idx="0"\/>/g) ?? []).length, 2, 'both arrive by the top');
 });
 
+test('no node shape is flipped top to bottom: Word would turn its text upside down', () => {
+  const xml = translate('flowchart TD\n  A[\\inverted trapezoid/] --> B@{ shape: flipped-triangle, label: "file" }');
+  assert.match(xml, /prst="flowChartManualOperation"/);
+  assert.match(xml, /prst="flowChartMerge"/);
+  assert.doesNotMatch(xml, /flipV="1"[^>]*>(?:(?!<\/wps:wsp>)[\s\S])*<wps:txbx>/);
+});
+
 test('an edge label wider than the rank gap does not overhang either end box (LR)', () => {
   // Regression (2026-11-18, seen in PowerPoint): Dagre did not know label sizes, so a caption wider
   // than the 80px gap overhung the target box and its white fill cut a notch out of it.

@@ -7,7 +7,7 @@
  *
  * Plain boxes (`rect`, `roundRect`, `stadium`) get no override and keep the layout's own shape, so the
  * SmartArt styles keep applying to them as before. The preset comes from the shape translator's own table
- * (`PRST_BY_SHAPE`), never from user text. Mirrored variants (`[\Text\]`…) keep the unmirrored preset.
+ * (`PRST_BY_SHAPE`), never from user text. The mirrored `[\Text\]` keeps the unmirrored preset.
  */
 
 import type { FlowNode } from '../types.js';

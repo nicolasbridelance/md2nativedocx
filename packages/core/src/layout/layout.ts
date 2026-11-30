@@ -278,8 +278,8 @@ function wrapEstimate(label: string): { lines: number; textWidth: number } {
 /**
  * A node's box dimensions, sized to its label instead of a fixed constant.
  *
- * `diamond` doubles both axes over what a rectangle with the same label
- * would need: a rhombus's largest centered inscribed rectangle of half-width
+ * `diamond` (and the other {@link HALF_TEXT_SHAPES}) doubles both axes over
+ * what a rectangle with the same label would need: a rhombus's largest centered inscribed rectangle of half-width
  * x and half-height y, within a rhombus of half-diagonals a and b, must
  * satisfy x/a + y/b <= 1 — setting the rhombus's full width/height to twice
  * the text box's is a simple sufficient (not tightest) bound that guarantees
@@ -337,7 +337,7 @@ function nodeDimensions(labelRuns: LabelToken[], shape: NodeShape): { width: num
       height: Math.max(ACTOR_MIN_HEIGHT_PX, (textHeight + PAD_Y) / (1 - ACTOR_FIGURE_RATIO)),
     };
   }
-  if (shape === 'diamond') {
+  if (HALF_TEXT_SHAPES.has(shape)) {
     return {
       width: Math.max(NODE_WIDTH, 2 * rectWidth),
       height: Math.max(NODE_HEIGHT, 2 * rectHeight),
@@ -377,6 +377,13 @@ const ACTOR_MIN_HEIGHT_PX = 100;
 const CIRCLE_SHAPES: ReadonlySet<NodeShape> = new Set(['ellipse', 'doubleCircle', 'crossedCircle', 'filledCircle']);
 /** Side of a text-less circle marker, in logical pixels. */
 const MARKER_SIZE_PX = 26;
+
+/**
+ * Shapes whose Word preset gives its text half the width and half the height of the box: a diamond, a
+ * triangle either way up and an hourglass. Sized as rectangles, the last three cut their label short
+ * ("Fichier manuel" showed as "Fichier", 2026-11-30).
+ */
+const HALF_TEXT_SHAPES: ReadonlySet<NodeShape> = new Set(['diamond', 'triangle', 'triangleInverted', 'hourglass']);
 
 /** Node shapes whose sides slant inward, needing extra width so a label clears the corners. */
 const SLANTED_SHAPES: ReadonlySet<NodeShape> = new Set([

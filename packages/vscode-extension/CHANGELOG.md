@@ -16,6 +16,9 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   in a top-down one), in `.docx` and in `.odt`.
 - **Nested subgraph frames stay inside their parent**, and neighbouring frames no longer overlap under
   their titles.
+- **Downward trapezoids and triangles no longer show their text upside down** in Word (`[	ext/]`,
+  `manual`, `flipped-triangle`); they now use Word's own downward shapes, also in SmartArt.
+- **Triangles and hourglasses are large enough for their label**, which was cut short.
 - Chinese, Japanese and Korean labels get boxes wide enough and wrap between characters; a cylinder's
   label no longer runs into its lid.
 - **Flowchart lines found in real-world diagrams are no longer dropped**: a link label written after a space

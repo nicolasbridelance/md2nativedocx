@@ -217,7 +217,7 @@ interface Labelled {
 const SHAPED_TEXT_SHARE = 0.65;
 
 /** Presets whose text rectangle is only the middle half of the box (a diamond's is `w/4`..`3w/4`). */
-const HALF_TEXT_PRESETS = new Set(['diamond', 'flowChartExtract', 'flowChartCollate']);
+const HALF_TEXT_PRESETS = new Set(['diamond', 'flowChartExtract', 'flowChartMerge', 'flowChartCollate']);
 
 /** {@link fitFontSize} for node boxes, the shaped ones (`geom`) having less room for their text. */
 function fitNodeFont(nodes: Array<{ text: LabelToken[]; geom?: string }>, cx: number, cy: number, minPt = 10): number {
