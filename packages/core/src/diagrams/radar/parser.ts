@@ -9,6 +9,7 @@
  */
 
 import type { RadarAxis, RadarChart, RadarCurve, RadarGraticule } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface RadarParseResult {
   ast: RadarChart;
@@ -76,7 +77,9 @@ interface RawCurve {
   body: string;
 }
 
-export function parseRadar(text: string): RadarParseResult {
+export const parseRadar = withEntities(parseRadarSource);
+
+function parseRadarSource(text: string): RadarParseResult {
   const warnings: string[] = [];
   const axes: RadarAxis[] = [];
   const rawCurves: RawCurve[] = [];

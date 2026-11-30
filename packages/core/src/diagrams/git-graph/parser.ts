@@ -23,6 +23,7 @@
  */
 
 import type { GitBranch, GitCommit, GitCommitType, GitGraphDiagram, GitOrientation } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface GitGraphParseResult {
   ast: GitGraphDiagram;
@@ -81,7 +82,9 @@ interface BranchState {
   appearanceIndex: number;
 }
 
-export function parseGitGraphDiagram(text: string): GitGraphParseResult {
+export const parseGitGraphDiagram = withEntities(parseGitGraphDiagramSource);
+
+function parseGitGraphDiagramSource(text: string): GitGraphParseResult {
   const warnings: string[] = [];
   let orientation: GitOrientation = 'LR';
   let title: string | undefined;

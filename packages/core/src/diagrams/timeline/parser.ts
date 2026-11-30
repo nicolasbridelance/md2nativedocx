@@ -11,6 +11,7 @@
  */
 
 import type { TimelineChart, TimelinePeriod } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface TimelineParseResult {
   ast: TimelineChart;
@@ -26,7 +27,9 @@ function cleanText(text: string): string {
     .join('\n');
 }
 
-export function parseTimeline(text: string): TimelineParseResult {
+export const parseTimeline = withEntities(parseTimelineSource);
+
+function parseTimelineSource(text: string): TimelineParseResult {
   const warnings: string[] = [];
   const ast: TimelineChart = { sections: [], periods: [] };
   let currentSection = -1;

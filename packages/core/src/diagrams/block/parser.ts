@@ -11,6 +11,7 @@
  */
 
 import type { BlockCell, BlockDiagram, BlockLink, BlockShape, BlockStyle } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface BlockParseResult {
   ast: BlockDiagram;
@@ -128,7 +129,9 @@ function readToken(s: string, pos: number): { token: Token; next: number } | und
   return { token: { id, ...(label !== undefined ? { label } : {}), shape, span, ...(cls ? { cls } : {}) }, next: i };
 }
 
-export function parseBlock(text: string): BlockParseResult {
+export const parseBlock = withEntities(parseBlockSource, { html: true });
+
+function parseBlockSource(text: string): BlockParseResult {
   const warnings: string[] = [];
   const root: BlockCell = newCell('group', undefined, '', 'rect', 1);
   const links: BlockLink[] = [];

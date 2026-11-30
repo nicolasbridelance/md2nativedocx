@@ -8,6 +8,7 @@
  */
 
 import type { WardleyAnnotation, WardleyFlow, WardleyLink, WardleyMap, WardleyNode, WardleyPipeline, WardleyStage, WardleyStrategy } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface WardleyParseResult {
   ast: WardleyMap;
@@ -46,7 +47,9 @@ function flowOf(arrow: string): { flow?: WardleyFlow; label?: string } {
   return { flow, label };
 }
 
-export function parseWardley(text: string): WardleyParseResult {
+export const parseWardley = withEntities(parseWardleySource);
+
+function parseWardleySource(text: string): WardleyParseResult {
   const warnings: string[] = [];
   const ast: WardleyMap = {
     nodes: [],

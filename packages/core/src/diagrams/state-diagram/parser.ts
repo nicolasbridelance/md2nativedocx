@@ -25,6 +25,7 @@
 import { splitLines, splitStatements } from '../../parser/normalize-statements.js';
 import { extractNodeStyle, parseCssStyleProps, type NodeStylePatch } from '../../parser/css-style.js';
 import type { StateDiagram, StateNode, StateNodeKind, StateNote, StateRegion } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface StateDiagramParseResult {
   ast: StateDiagram;
@@ -117,7 +118,9 @@ interface Block {
  * `[*]` follows Mermaid: within one block (the diagram, a composite state or one of its regions), every `[*]`
  * used as a source is the same start node, and every `[*]` used as a target the same end node.
  */
-export function parseStateDiagram(text: string): StateDiagramParseResult {
+export const parseStateDiagram = withEntities(parseStateDiagramSource, { html: true });
+
+function parseStateDiagramSource(text: string): StateDiagramParseResult {
   const warnings: string[] = [];
   const states = new Map<string, StateNode>();
   const transitions: StateDiagram['transitions'] = [];

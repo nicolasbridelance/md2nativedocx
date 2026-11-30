@@ -10,6 +10,7 @@
  */
 
 import type { XyAxisX, XyAxisY, XyChart, XySeries } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface XyChartParseResult {
   ast: XyChart;
@@ -76,7 +77,9 @@ function bracketContent(text: string): string | undefined {
   return end < 1 ? text.slice(1) : text.slice(1, end);
 }
 
-export function parseXyChart(text: string): XyChartParseResult {
+export const parseXyChart = withEntities(parseXyChartSource);
+
+function parseXyChartSource(text: string): XyChartParseResult {
   const warnings: string[] = [];
   const xAxis: XyAxisX = {};
   const yAxis: XyAxisY = {};

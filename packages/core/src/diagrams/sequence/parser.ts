@@ -15,7 +15,7 @@
  */
 
 import { splitLines, splitStatements } from '../../parser/normalize-statements.js';
-import { decodeMermaidEntities } from '../../parser/entities.js';
+import { decodeMermaidEntities, withEntities } from '../../parser/entities.js';
 import { CSS_NAMED_COLORS } from '../../parser/css-named-colors.js';
 import { participantKind } from './participant-kind.js';
 import type { SequenceBlockKind, SequenceBox, SequenceDiagram, SequenceHead, SequenceItem, SequenceParticipant, SequenceParticipantKind } from './types.js';
@@ -29,6 +29,9 @@ const MAX_PARTICIPANTS = 50;
 const MAX_ITEMS = 500;
 const MAX_DEPTH = 20;
 const MAX_TEXT = 300;
+/** Mermaid rejects the whole diagram on `&amp;` (its `;` ends the statement); it is read here, with this warning. */
+const SEQUENCE_HTML_WARNING =
+  'Mermaid rejects HTML entities such as `&amp;` in a sequence diagram (their `;` ends the statement). They were read here; write `#amp;` so that Mermaid reads them too.';
 
 const BLOCKS: ReadonlySet<string> = new Set(['loop', 'alt', 'opt', 'par', 'critical', 'break', 'rect']);
 const DIVIDERS: ReadonlySet<string> = new Set(['else', 'and', 'option']);
@@ -109,7 +112,9 @@ function parseBoxHeader(rest: string): Omit<SequenceBox, 'participants'> {
   return { label: cleanText(text) };
 }
 
-export function parseSequence(text: string): SequenceParseResult {
+export const parseSequence = withEntities(parseSequenceSource, { html: true, htmlWarning: SEQUENCE_HTML_WARNING });
+
+function parseSequenceSource(text: string): SequenceParseResult {
   const warnings: string[] = [];
   const ast: SequenceDiagram = { participants: [], items: [] };
   const warned = new Set<string>();

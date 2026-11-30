@@ -14,6 +14,7 @@
 
 import type { Flowchart, NodeShape } from '../../types.js';
 import { buildFlowchart, FLOW_LIMITS, FlowSourceBuilder, isLabelOpener, isOperator, joinQuotedLines, mapOperator, tokenize, unquote } from '../flowchart-source.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface AgentflowParseResult {
   ast: Flowchart;
@@ -48,7 +49,9 @@ function prop(bag: string, key: string): string | undefined {
 }
 
 /** Parse `agentflow-beta` text into the flowchart AST. Never throws on malformed input. */
-export function parseAgentflow(source: string): AgentflowParseResult {
+export const parseAgentflow = withEntities(parseAgentflowSource, { html: true });
+
+function parseAgentflowSource(source: string): AgentflowParseResult {
   const b = new FlowSourceBuilder();
   const bodyLines = joinQuotedLines(source.split(/\r?\n/));
   let sawHeader = false;

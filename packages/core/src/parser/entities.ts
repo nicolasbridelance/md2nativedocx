@@ -1,7 +1,13 @@
-// Mermaid's entity syntax in label text: `#123;` (a code point) and `#name;` (an HTML named entity), which
-// Mermaid turns into `&123;`/`&name;` and lets the browser decode. This project draws into Word, with no browser,
-// so it decodes them itself. The names are HTML 4's 252 character entities plus `apos`: Latin-1, Greek, maths,
-// arrows, punctuation (`#infin;`, `#hearts;`, `#rarr;`...). An unknown name stays as written, as in a browser.
+// Entities in label text. Mermaid has its own syntax, `#123;` (a code point) and `#name;` (an HTML named
+// entity), which it reads in every diagram type; HTML's `&name;` is decoded only in the types whose labels
+// Mermaid hands to the browser as HTML. This project draws into Word, with no browser, so it decodes them
+// itself. The names are HTML 4's 252 character entities plus `apos`: Latin-1, Greek, maths, arrows,
+// punctuation (`#infin;`, `#hearts;`, `#rarr;`...). An unknown name stays as written, as in a browser.
+//
+// The `;` that ends an entity also ends a statement in several grammars, so decoding cannot wait for the label
+// to be read, and cannot come first either (`#59;` would become a real `;`). As Mermaid does, each entity is
+// swapped for a placeholder before the source is parsed and decoded in what the parser returns
+// ({@link withEntities}). Which type reads what was checked against Mermaid 12.3.0's rendering.
 
 /** HTML 4 character entity name -> code point (generated from a browser decoder, not typed by hand). */
 const NAMED_ENTITIES: Readonly<Record<string, number>> = {
@@ -41,28 +47,150 @@ const NAMED_ENTITIES: Readonly<Record<string, number>> = {
   euro: 0x20ac, apos: 0x27,
 };
 
-/**
- * Decode Mermaid's `#123;` and `#name;` entities in label text. A code point outside Unicode (or a lone
- * surrogate) and an unknown name are left as written.
- */
-export function decodeMermaidEntities(text: string): string {
-  return text.replace(/#(\d{1,7}|[A-Za-z][A-Za-z0-9]{1,8});/g, (whole, ref: string) => decodeReference(whole, ref));
-}
+const MERMAID_ENTITY = /#(\d{1,7}|[A-Za-z][A-Za-z0-9]{1,8});/g;
+const HTML_ENTITY = /&(#x[0-9A-Fa-f]{1,6}|#\d{1,7}|[A-Za-z][A-Za-z0-9]{1,8});/g;
+/** From here to the end of the line, `#` writes a colour (`style A fill:#123456;`), as Mermaid reads it. */
+const STYLE_COLOUR = /(?:style|classDef)\b.*:\S*#/i;
 
 /**
- * Decode HTML's `&name;`, `&#123;` and `&#x7b;` references, for a label Mermaid hands to a browser as it is.
- * Same names and same limits as {@link decodeMermaidEntities}. The result is plain text: it may hold `<` or
- * `&`, which the translators escape like any other character.
+ * Decode Mermaid's `#123;` and `#name;` entities in label text. A code point outside Unicode (or a lone
+ * surrogate) and an unknown name are left as written. The result is plain text: it may hold `<` or `&`, which
+ * the translators escape like any other character.
  */
-export function decodeHtmlEntities(text: string): string {
-  return text.replace(/&(#x[0-9A-Fa-f]{1,6}|#\d{1,7}|[A-Za-z][A-Za-z0-9]{1,8});/g, (whole, ref: string) => {
-    if (ref.startsWith('#x')) return decodeReference(whole, String(Number.parseInt(ref.slice(2), 16)));
-    return decodeReference(whole, ref.startsWith('#') ? ref.slice(1) : ref);
-  });
+export function decodeMermaidEntities(text: string): string {
+  return text.replace(MERMAID_ENTITY, (whole, ref: string) => decodeReference(whole, ref));
+}
+
+/** The character for HTML's `&name;`, `&#123;` or `&#x7b;` (`ref` is what stands between `&` and `;`). */
+function decodeHtmlReference(whole: string, ref: string): string {
+  if (ref.startsWith('#x')) return decodeReference(whole, String(Number.parseInt(ref.slice(2), 16)));
+  return decodeReference(whole, ref.startsWith('#') ? ref.slice(1) : ref);
 }
 
 /** The character for `ref` (a decimal code point or an entity name), or `whole` when it names none. */
 function decodeReference(whole: string, ref: string): string {
   const code = /^\d/.test(ref) ? Number(ref) : Object.hasOwn(NAMED_ENTITIES, ref) ? NAMED_ENTITIES[ref]! : -1;
   return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : whole;
+}
+
+/** How {@link withEntities} reads a diagram type's source. */
+export interface EntityOptions {
+  /** Also decode HTML's `&name;`: the types whose labels Mermaid renders as HTML. */
+  html?: boolean;
+  /** Warning to add when an HTML entity was read, for a type where Mermaid itself would not accept it. */
+  htmlWarning?: string;
+}
+
+interface Placeholder {
+  written: string;
+  decoded: string;
+}
+
+/**
+ * Make `parse` read entities: each one becomes a single private-use character while the source is parsed (so it
+ * cannot end a statement, open a bracket or count as several characters), then is decoded in every string of the
+ * result. A warning or an error message quotes the source, so there it is put back as written. Entities that
+ * name no character are not touched.
+ */
+export function withEntities<R extends { warnings: string[] }>(
+  parse: (text: string) => R,
+  options: EntityOptions = {},
+): (text: string) => R {
+  return (text) => {
+    const placeholders = new Map<string, Placeholder>();
+    const { source, readHtml } = protectEntities(text, options, placeholders);
+    if (placeholders.size === 0) return parse(text);
+    const pattern = new RegExp(`[${[...placeholders.keys()].join('')}]`, 'g');
+    const asWritten = (value: string): string => value.replace(pattern, (c) => placeholders.get(c)!.written);
+    const asShown = (value: string): string => value.replace(pattern, (c) => placeholders.get(c)!.decoded);
+    let result: R;
+    try {
+      result = parse(source);
+    } catch (err) {
+      if (err instanceof Error) err.message = asWritten(err.message);
+      throw err;
+    }
+    const warnings = result.warnings.map(asWritten);
+    if (readHtml && options.htmlWarning !== undefined) warnings.push(options.htmlWarning);
+    return { ...(replaceStrings(result, asShown, new Map()) as R), warnings };
+  };
+}
+
+/**
+ * `text` with every entity swapped for a private-use character it does not already hold, noted in `found`.
+ * Comment lines are left alone.
+ */
+function protectEntities(
+  text: string,
+  options: EntityOptions,
+  found: Map<string, Placeholder>,
+): { source: string; readHtml: boolean } {
+  let readHtml = false;
+  const byWritten = new Map<string, string>();
+  let next = 0xe000;
+  const hold = (written: string, decoded: string): string => {
+    if (decoded === written) return written;
+    let placeholder = byWritten.get(written);
+    if (placeholder === undefined) {
+      // Icon fonts live in this range too: a character the source uses is never taken.
+      while (next <= 0xf8ff && text.includes(String.fromCharCode(next))) next++;
+      if (next > 0xf8ff) return written;
+      placeholder = String.fromCharCode(next++);
+      byWritten.set(written, placeholder);
+      found.set(placeholder, { written, decoded });
+    }
+    return placeholder;
+  };
+  const source = text
+    .split('\n')
+    .map((line) => {
+      if (line.trimStart().startsWith('%%')) return line;
+      const style = STYLE_COLOUR.exec(line)?.index ?? line.length;
+      let head = line.slice(0, style).replace(MERMAID_ENTITY, (whole, ref: string) => hold(whole, decodeReference(whole, ref)));
+      if (options.html) {
+        head = head.replace(HTML_ENTITY, (whole, ref: string) => {
+          const held = hold(whole, decodeHtmlReference(whole, ref));
+          if (held !== whole) readHtml = true;
+          return held;
+        });
+      }
+      return head + line.slice(style);
+    })
+    .join('\n');
+  return { source, readHtml };
+}
+
+/** A copy of a parser result (plain objects, arrays, maps, sets) with `replace` applied to every string. */
+function replaceStrings(value: unknown, replace: (text: string) => string, copies: Map<object, unknown>): unknown {
+  if (typeof value === 'string') return replace(value);
+  if (typeof value !== 'object' || value === null) return value;
+  const known = copies.get(value);
+  if (known !== undefined) return known;
+  const walk = (inner: unknown): unknown => replaceStrings(inner, replace, copies);
+  if (Array.isArray(value)) {
+    const copy: unknown[] = [];
+    copies.set(value, copy);
+    for (const item of value) copy.push(walk(item));
+    return copy;
+  }
+  if (value instanceof Map) {
+    const copy = new Map<unknown, unknown>();
+    copies.set(value, copy);
+    for (const [key, item] of value) copy.set(walk(key), walk(item));
+    return copy;
+  }
+  if (value instanceof Set) {
+    const copy = new Set<unknown>();
+    copies.set(value, copy);
+    for (const item of value) copy.add(walk(item));
+    return copy;
+  }
+  const prototype: unknown = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return value;
+  const copy: Record<string, unknown> = {};
+  copies.set(value, copy);
+  for (const [key, item] of Object.entries(value)) {
+    Object.defineProperty(copy, replace(key), { value: walk(item), enumerable: true, writable: true, configurable: true });
+  }
+  return copy;
 }

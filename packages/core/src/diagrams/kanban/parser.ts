@@ -11,6 +11,7 @@
  */
 
 import type { KanbanBoard, KanbanCard, KanbanColumn, KanbanPriority } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface KanbanParseResult {
   ast: KanbanBoard;
@@ -74,7 +75,9 @@ function parseItem(line: string): Item | undefined {
   return { id: rest, title: rest, meta };
 }
 
-export function parseKanban(text: string): KanbanParseResult {
+export const parseKanban = withEntities(parseKanbanSource, { html: true });
+
+function parseKanbanSource(text: string): KanbanParseResult {
   const warnings: string[] = [];
   const columns: KanbanColumn[] = [];
   let columnIndent = -1;

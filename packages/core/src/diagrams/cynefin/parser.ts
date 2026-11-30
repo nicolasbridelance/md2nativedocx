@@ -18,6 +18,7 @@
  */
 
 import type { CynefinDiagram, CynefinDomain, CynefinTransition } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface CynefinParseResult {
   ast: CynefinDiagram;
@@ -41,7 +42,9 @@ function emptyItems(): Record<CynefinDomain, string[]> {
   return { complex: [], complicated: [], clear: [], chaotic: [], confusion: [] };
 }
 
-export function parseCynefinDiagram(text: string): CynefinParseResult {
+export const parseCynefinDiagram = withEntities(parseCynefinDiagramSource);
+
+function parseCynefinDiagramSource(text: string): CynefinParseResult {
   const warnings: string[] = [];
   let title: string | undefined;
   const items = emptyItems();

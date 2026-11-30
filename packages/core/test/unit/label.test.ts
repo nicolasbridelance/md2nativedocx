@@ -23,7 +23,3 @@ test('an underscore inside a word opens no emphasis (CommonMark), one at a word 
   assert.deepEqual(parseLabel('an _it_ word', { markdown: true }).runs, [{ text: 'an ' }, { text: 'it', italic: true }, { text: ' word' }]);
   assert.deepEqual(parseLabel('é_x_é', { markdown: true }).runs, [{ text: 'é_x_é' }]);
 });
-
-test('Mermaid entity codes are decoded; markup characters stay text for the translator to escape', () => {
-  assert.deepEqual(parseLabel('#quot;<x> & y#quot;').runs, [{ text: '"<x> & y"' }]);
-});

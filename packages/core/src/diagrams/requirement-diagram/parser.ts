@@ -32,6 +32,7 @@
 import { extractNodeStyle, parseCssStyleProps, type NodeStylePatch } from '../../parser/css-style.js';
 import { REQUIREMENT_TYPES } from './types.js';
 import type { RequirementBoxStyle, RequirementDiagram, RequirementElement, RequirementRelationType, Requirement } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface RequirementDiagramParseResult {
   ast: RequirementDiagram;
@@ -162,7 +163,9 @@ interface Box {
   inline: NodeStylePatch[];
 }
 
-export function parseRequirementDiagram(text: string): RequirementDiagramParseResult {
+export const parseRequirementDiagram = withEntities(parseRequirementDiagramSource, { html: true });
+
+function parseRequirementDiagramSource(text: string): RequirementDiagramParseResult {
   const warnings: string[] = [];
   const requirements = new Map<string, Requirement>();
   const elements = new Map<string, RequirementElement>();

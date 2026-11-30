@@ -15,7 +15,7 @@
  */
 
 import { parseHexColor } from '../../parser/css-style.js';
-import { decodeMermaidEntities } from '../../parser/entities.js';
+import { withEntities } from '../../parser/entities.js';
 import type {
   C4Boundary,
   C4Category,
@@ -129,9 +129,10 @@ function stripQuotes(value: string): string {
   return trimmed;
 }
 
-/** Display text: Mermaid's `<br/>` is a line break, `#name;` / `#123;` entities are decoded. */
+/** Display text: Mermaid's `<br/>` is a line break. */
 function displayText(value: string): string {
-  return decodeMermaidEntities(value.replace(/<br\s*\/?>/gi, '\n'))
+  return value
+    .replace(/<br\s*\/?>/gi, '\n')
     .split('\n')
     .map((line) => line.trim())
     .join('\n');
@@ -195,7 +196,9 @@ function readInteger(value: string | undefined): number | undefined {
   return Number.isSafeInteger(n) ? n : undefined;
 }
 
-export function parseC4Diagram(text: string): C4ParseResult {
+export const parseC4Diagram = withEntities(parseC4DiagramSource);
+
+function parseC4DiagramSource(text: string): C4ParseResult {
   const warnings: string[] = [];
   const elements = new Map<string, C4Element>();
   const boundaries = new Map<string, C4Boundary>();

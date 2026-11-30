@@ -21,7 +21,7 @@
  * group), the line or the part at fault is dropped with a warning and the rest is drawn.
  */
 
-import { decodeHtmlEntities } from '../../parser/entities.js';
+import { withEntities } from '../../parser/entities.js';
 import { parseLabel } from '../../parser/label.js';
 import type {
   ArchitectureAlignment,
@@ -224,13 +224,13 @@ function stripComment(text: string): string {
 /** `raw` as Mermaid shows it, one `\n` per line break; `emphasis` when it holds bold or italic spans. */
 function displayText(raw: string, markdown: boolean): { text: string; emphasis: boolean } {
   const { runs } = parseLabel(raw, { markdown });
-  // HTML entities are decoded run by run, after the line breaks and the Markdown are read, so that
-  // `&lt;br&gt;` or `&#42;` stay the characters they name.
-  const text = runs.map((r) => ('break' in r ? '\n' : decodeHtmlEntities(r.text))).join('').trim();
+  const text = runs.map((r) => ('break' in r ? '\n' : r.text)).join('').trim();
   return { text, emphasis: runs.some((r) => !('break' in r) && (r.bold === true || r.italic === true)) };
 }
 
-export function parseArchitectureDiagram(text: string): ArchitectureDiagramParseResult {
+export const parseArchitectureDiagram = withEntities(parseArchitectureDiagramSource, { html: true });
+
+function parseArchitectureDiagramSource(text: string): ArchitectureDiagramParseResult {
   const warnings: string[] = [];
   const ast: ArchitectureDiagram = { nodes: [], edges: [] };
   const nodes = new Map<string, ArchitectureNode>();

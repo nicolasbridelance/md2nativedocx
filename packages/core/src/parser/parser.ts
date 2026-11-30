@@ -23,6 +23,7 @@ import type {
   NodeShape,
   Subgraph,
 } from '../types.js';
+import { withEntities } from './entities.js';
 
 /** Shape of a node based on its bracket syntax (spec §6.1). */
 const SHAPE_BY_SYNTAX: ReadonlyArray<{ open: string; close: string; shape: NodeShape }> = [
@@ -518,7 +519,10 @@ export interface ParseResult {
  * Parse a Mermaid flowchart block into an intermediate AST.
  * Throws {@link MermaidParseError} on structurally invalid input.
  */
-export function parseMermaid(text: string): ParseResult {
+export const parseMermaid = withEntities(parseMermaidSource, { html: true });
+
+/** {@link parseMermaid}, before entities are read. */
+export function parseMermaidSource(text: string): ParseResult {
   const warnings: string[] = [];
   const nodes = new Map<string, FlowNode>();
   const edges: FlowEdge[] = [];

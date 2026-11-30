@@ -9,6 +9,7 @@
  */
 
 import type { IshikawaCategory, IshikawaDiagram } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface IshikawaParseResult {
   ast: IshikawaDiagram;
@@ -18,7 +19,9 @@ export interface IshikawaParseResult {
 const MAX_DEPTH = 8;
 const MAX_LINES = 500;
 
-export function parseIshikawa(text: string): IshikawaParseResult {
+export const parseIshikawa = withEntities(parseIshikawaSource);
+
+function parseIshikawaSource(text: string): IshikawaParseResult {
   const warnings: string[] = [];
   const categories: IshikawaCategory[] = [];
   let effect = '';

@@ -10,6 +10,7 @@
 
 import type { TreemapDiagram, TreemapNode, TreemapStyle } from './types.js';
 import { parseHexColor } from '../../parser/css-style.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface TreemapParseResult {
   ast: TreemapDiagram;
@@ -49,7 +50,9 @@ function parseClassDef(rest: string): { name: string; style: TreemapStyle } | un
   return { name, style };
 }
 
-export function parseTreemap(text: string): TreemapParseResult {
+export const parseTreemap = withEntities(parseTreemapSource);
+
+function parseTreemapSource(text: string): TreemapParseResult {
   const warnings: string[] = [];
   const ast: TreemapDiagram = { roots: [], classDefs: {} };
   const stack: { indent: number; node: TreemapNode }[] = [];

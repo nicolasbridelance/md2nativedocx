@@ -25,6 +25,7 @@
  */
 
 import type { TreeViewDiagram, TreeViewNode } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface TreeViewParseResult {
   ast: TreeViewDiagram;
@@ -62,7 +63,9 @@ interface Line {
   text: string;
 }
 
-export function parseTreeView(text: string): TreeViewParseResult {
+export const parseTreeView = withEntities(parseTreeViewSource);
+
+function parseTreeViewSource(text: string): TreeViewParseResult {
   const warnings: string[] = [];
   const ast: TreeViewDiagram = { nodes: [] };
   const lines = text.split(/\r?\n/);

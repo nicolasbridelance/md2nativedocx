@@ -10,6 +10,7 @@
  */
 
 import type { EventModelingDiagram, EventModelingFrame, EventModelingKind, EventModelingScenario, EventModelingStatement } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface EventModelingParseResult {
   ast: EventModelingDiagram;
@@ -56,7 +57,9 @@ function statements(text: string): EventModelingStatement[] {
   return out;
 }
 
-export function parseEventModeling(text: string): EventModelingParseResult {
+export const parseEventModeling = withEntities(parseEventModelingSource);
+
+function parseEventModelingSource(text: string): EventModelingParseResult {
   const warnings: string[] = [];
   const ast: EventModelingDiagram = { frames: [], data: new Map(), notes: [], scenarios: [] };
   const capped = new Set<string>();

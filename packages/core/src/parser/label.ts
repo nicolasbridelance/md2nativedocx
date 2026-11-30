@@ -3,7 +3,6 @@
  * conventions (flowchart, mindmap). Pure: untrusted text in, tokens out; escaping happens in the translators.
  */
 
-import { decodeMermaidEntities } from './entities.js';
 import type { LabelRun, LabelToken } from '../types.js';
 
 /** How {@link parseLabel} reads a label. */
@@ -22,9 +21,6 @@ export interface ParseLabelOptions {
  * and `layout.ts`'s width/height estimation — neither needs to know about a
  * bold/italic span) and a structured rich-text body (`runs`, `types.ts`'s
  * `LabelToken[]` — what the translator actually renders):
- *  - Mermaid's entity codes (`#quot;`, `#9829;`, `#infin;`, ...) are decoded to
- *    their character first ({@link decodeMermaidEntities}), regardless of the
- *    cases below.
  *  - `<br/>` (and `<br>`, `<br />`, case-insensitive) becomes a real line
  *    break: a `{ break: true }` token in `runs` (`text` flattens it to a
  *    single space instead — a fallback string has nowhere to put a second line).
@@ -36,7 +32,7 @@ export interface ParseLabelOptions {
  *    interprets it.
  */
 export function parseLabel(text: string, options: ParseLabelOptions = {}): { text: string; runs: LabelToken[] } {
-  let decoded = decodeMermaidEntities(text);
+  let decoded = text;
   const isMarkdownString = decoded.length >= 2 && decoded.startsWith('`') && decoded.endsWith('`');
   if (isMarkdownString) decoded = decoded.slice(1, -1);
   const markdown = isMarkdownString || options.markdown === true;

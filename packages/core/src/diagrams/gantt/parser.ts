@@ -54,6 +54,7 @@ import {
   type WeekdayName,
   type WeekendStart,
 } from './date-utils.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface GanttParseResult {
   ast: GanttChart;
@@ -115,7 +116,9 @@ interface PendingTask {
   resolved?: { start: Date; end: Date };
 }
 
-export function parseGanttChart(text: string): GanttParseResult {
+export const parseGanttChart = withEntities(parseGanttChartSource);
+
+function parseGanttChartSource(text: string): GanttParseResult {
   const warnings: string[] = [];
   const ast: GanttChart = { sections: [], tasks: [] };
 

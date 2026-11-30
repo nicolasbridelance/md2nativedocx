@@ -1,7 +1,7 @@
 /**
  * Shared back end of the diagram types that are flowcharts under another name (`agentflow-beta`,
  * `usecase-beta`): their parsers collect nodes, edges and containers in a {@link FlowSourceBuilder}, which
- * writes them out as Mermaid flowchart text for `parseMermaid()`. The layout, the drawing, SmartArt and the
+ * writes them out as Mermaid flowchart text for the flowchart parser. The layout, the drawing, SmartArt and the
  * `.odt`/`.pptx` outputs are then the flowchart's own, and so are its guarantees on untrusted text:
  * - every id written out is generated (`n0`, `s1`...), never taken from the source, so a hostile name can
  *   neither collide with a Mermaid keyword nor inject a statement;
@@ -11,7 +11,14 @@
  */
 
 import type { Flowchart, NodeShape } from '../types.js';
-import { parseMermaid } from '../parser/parser.js';
+import { parseMermaidSource } from '../parser/parser.js';
+import { withEntities } from '../parser/entities.js';
+
+/**
+ * The flowchart parser for text written here. It reads only `#name;` (the `#quot;` of {@link quoteLabel}): which
+ * entities of the source are read is the business of the source's own parser.
+ */
+const parseGenerated = withEntities(parseMermaidSource);
 
 /** Limits on what one diagram may declare; the rest is ignored with a warning. */
 export const FLOW_LIMITS = { nodes: 400, edges: 800, depth: 30, line: 2000 } as const;
@@ -308,7 +315,7 @@ function shapeKeyword(shape: NodeShape): string {
 
 /** Write the collected diagram as flowchart text, parse it, and type the hollow-triangle edges on the AST. */
 export function buildFlowchart(b: FlowSourceBuilder): { ast: Flowchart; warnings: string[] } {
-  const parsed = parseMermaid(b.toSource());
+  const parsed = parseGenerated(b.toSource());
   // One edge per written statement, in order; if the parser dropped or added one, the positions no longer
   // line up and the types are left as plain arrows rather than put on the wrong edge.
   if (parsed.ast.edges.length === b.emittedEdgeCount) {

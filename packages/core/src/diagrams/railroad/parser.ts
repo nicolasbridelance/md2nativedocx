@@ -20,6 +20,7 @@
  */
 
 import type { RailroadDiagram, RailroadDialect, RailroadNode, RailroadRule } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 /** What {@link parseRailroad} returns: the diagram and the problems it skipped over. */
 export interface RailroadParseResult {
@@ -531,7 +532,9 @@ function summary(node: RailroadNode): string {
  * Parse a railroad diagram in any of its four dialects (the header decides). Never throws: syntax errors and
  * the caps become warnings, see the module comment.
  */
-export function parseRailroad(text: string): RailroadParseResult {
+export const parseRailroad = withEntities(parseRailroadSource);
+
+function parseRailroadSource(text: string): RailroadParseResult {
   const warnings: string[] = [];
   const lines = text.split(/\r?\n/);
   let dialect: RailroadDialect = 'ir';

@@ -36,6 +36,7 @@ import { splitLines, splitStatements } from '../../parser/normalize-statements.j
 import { INTERACTIVE_DIRECTIVES_IGNORED, isInteractiveDirective } from '../../parser/interactive.js';
 import type { ClassBox, ClassDiagram, ClassInterface, ClassMember, ClassNamespace, ClassNote, ClassRelationType } from './types.js';
 import { extractNodeStyle, parseCssStyleProps, type NodeStylePatch } from '../../parser/css-style.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface ClassDiagramParseResult {
   ast: ClassDiagram;
@@ -203,7 +204,9 @@ function stripIdQuotes(id: string): string {
   return id.replace(/^`|`$/g, '').trim();
 }
 
-export function parseClassDiagram(text: string): ClassDiagramParseResult {
+export const parseClassDiagram = withEntities(parseClassDiagramSource, { html: true });
+
+function parseClassDiagramSource(text: string): ClassDiagramParseResult {
   const warnings: string[] = [];
   const classes = new Map<string, ClassBox>();
   const relationships: ClassDiagram['relationships'] = [];

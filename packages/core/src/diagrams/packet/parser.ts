@@ -9,6 +9,7 @@
  */
 
 import type { PacketDiagram } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface PacketParseResult {
   ast: PacketDiagram;
@@ -32,7 +33,9 @@ function parseLabel(rest: string): string | undefined {
   return close < 0 ? undefined : t.slice(1, close);
 }
 
-export function parsePacketDiagram(text: string): PacketParseResult {
+export const parsePacketDiagram = withEntities(parsePacketDiagramSource);
+
+function parsePacketDiagramSource(text: string): PacketParseResult {
   const warnings: string[] = [];
   const ast: PacketDiagram = { fields: [] };
   let nextBit = 0;

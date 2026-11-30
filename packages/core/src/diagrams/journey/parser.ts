@@ -8,6 +8,7 @@
  */
 
 import type { JourneyChart } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface JourneyParseResult {
   ast: JourneyChart;
@@ -16,7 +17,9 @@ export interface JourneyParseResult {
 
 const MAX_TASKS = 500;
 
-export function parseJourney(text: string): JourneyParseResult {
+export const parseJourney = withEntities(parseJourneySource);
+
+function parseJourneySource(text: string): JourneyParseResult {
   const warnings: string[] = [];
   const ast: JourneyChart = { sections: [], tasks: [], actors: [] };
   let currentSection = -1;

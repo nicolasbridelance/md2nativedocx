@@ -22,6 +22,7 @@
 
 import type { MindmapChart, MindmapNode, MindmapShape } from './types.js';
 import { parseLabel } from '../../parser/label.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface MindmapParseResult {
   ast: MindmapChart;
@@ -124,7 +125,9 @@ function classWarning(node: MindmapNode): string {
   return `Mindmap classes are not applied (they refer to the stylesheet of the page Mermaid runs in), ignored on "${node.label}": :::${node.className ?? ''}`;
 }
 
-export function parseMindmap(text: string): MindmapParseResult {
+export const parseMindmap = withEntities(parseMindmapSource, { html: true });
+
+function parseMindmapSource(text: string): MindmapParseResult {
   const warnings: string[] = [];
   let counter = 0;
   const autoId = () => `n${++counter}`;

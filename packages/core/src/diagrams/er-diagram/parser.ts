@@ -28,6 +28,7 @@
 import { splitLines, splitStatements } from '../../parser/normalize-statements.js';
 import { extractNodeStyle, parseCssStyleProps, type NodeStylePatch } from '../../parser/css-style.js';
 import type { ErAttribute, ErCardinality, ErDiagram, ErEntity, ErGroup } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface ErDiagramParseResult {
   ast: ErDiagram;
@@ -261,7 +262,9 @@ function readStatement(line: string): Statement | undefined {
   return { kind: 'relationship', from, to, fromCardinality, toCardinality, identifying, ...(label ? { label } : {}) };
 }
 
-export function parseErDiagram(text: string): ErDiagramParseResult {
+export const parseErDiagram = withEntities(parseErDiagramSource, { html: true });
+
+function parseErDiagramSource(text: string): ErDiagramParseResult {
   const warnings: string[] = [];
   const warned = new Set<string>();
   const warnOnce = (key: string, message: string): void => {

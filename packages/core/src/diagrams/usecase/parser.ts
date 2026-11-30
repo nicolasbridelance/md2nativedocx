@@ -18,6 +18,7 @@
 
 import type { Flowchart } from '../../types.js';
 import { buildFlowchart, FLOW_LIMITS, FlowSourceBuilder, isLabelOpener, isOperator, mapOperator, joinQuotedLines, tokenize, unquote } from '../flowchart-source.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface UseCaseParseResult {
   ast: Flowchart;
@@ -41,7 +42,9 @@ function withStereotype(label: string, stereotype: string | undefined): string {
 }
 
 /** Parse `usecase-beta` text into the flowchart AST. Never throws on malformed input. */
-export function parseUseCase(source: string): UseCaseParseResult {
+export const parseUseCase = withEntities(parseUseCaseSource);
+
+function parseUseCaseSource(source: string): UseCaseParseResult {
   const b = new FlowSourceBuilder();
   const names = new RegExp(`^(?:${ID}|"[^"]*")$`, 'u');
   /** Source name (or quoted text) to the name the builder knows, one namespace for actors and use cases. */

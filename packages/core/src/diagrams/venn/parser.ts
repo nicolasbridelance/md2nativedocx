@@ -21,6 +21,7 @@
  */
 
 import type { VennChart, VennSet, VennUnion } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface VennParseResult {
   ast: VennChart;
@@ -54,7 +55,9 @@ function stripSize(rest: string): string {
 
 const FILL_ATTR = /fill:\s*(#[0-9A-Fa-f]{6})/;
 
-export function parseVennChart(text: string): VennParseResult {
+export const parseVennChart = withEntities(parseVennChartSource);
+
+function parseVennChartSource(text: string): VennParseResult {
   const warnings: string[] = [];
   const ast: VennChart = { sets: [], unions: [] };
   const setById = new Map<string, VennSet>();

@@ -18,6 +18,7 @@
  */
 
 import type { QuadrantAxis, QuadrantChart, QuadrantPoint } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface QuadrantParseResult {
   ast: QuadrantChart;
@@ -52,7 +53,9 @@ const POINT_TAIL = /:\s*\[\s*([\d.]+)\s*,\s*([\d.]+)\s*\]\s*(.*)$/;
 const CLASS_SUFFIX = /:::[A-Za-z0-9_-]+$/;
 const COLOR_ATTR = /color:\s*(#[0-9A-Fa-f]{6})/;
 
-export function parseQuadrantChart(text: string): QuadrantParseResult {
+export const parseQuadrantChart = withEntities(parseQuadrantChartSource);
+
+function parseQuadrantChartSource(text: string): QuadrantParseResult {
   const warnings: string[] = [];
   const ast: QuadrantChart = { quadrants: {}, points: [] };
 

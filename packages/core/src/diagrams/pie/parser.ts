@@ -12,6 +12,7 @@
  */
 
 import type { PieChart } from './types.js';
+import { withEntities } from '../../parser/entities.js';
 
 export interface PieParseResult {
   ast: PieChart;
@@ -35,7 +36,9 @@ function parseSliceLine(line: string): { label: string; value: number } | undefi
   return { label: line.slice(1, close), value: Number(raw) };
 }
 
-export function parsePieChart(text: string): PieParseResult {
+export const parsePieChart = withEntities(parsePieChartSource);
+
+function parsePieChartSource(text: string): PieParseResult {
   const warnings: string[] = [];
   const ast: PieChart = { showData: false, slices: [] };
   let inFrontmatter = false;

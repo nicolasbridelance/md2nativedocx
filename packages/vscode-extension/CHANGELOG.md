@@ -6,6 +6,13 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ## [Unreleased]
 
 ### Fixed
+- **Entities in labels are read as Mermaid reads them, in every diagram type.** `#amp;`, `#quot;`, `#9829;`
+  and the like now give their character everywhere (they appeared as written, or cut the label, in most
+  types), and so does `&amp;` where Mermaid renders it: flowcharts, agent flows, state, class and ER
+  diagrams, mind maps, requirement, block, kanban and architecture diagrams. The `;` of an entity no longer
+  cuts a line: `A -->|R &amp; D| B` lost both its boxes and its arrow. In the types where Mermaid shows
+  `&amp;` as written, it still is. In a sequence diagram, which Mermaid rejects with `&amp;`, it is read,
+  with a warning.
 - **Architecture diagrams show their texts as Mermaid shows them.** In a title, a link label or an icon text,
   `&amp;`, `#amp;` and the like now give their character and `<br/>` a new line, where they appeared as
   written; a group's frame grows with a title on several lines. Bold and italic markers are removed, with a
