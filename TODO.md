@@ -71,8 +71,6 @@ qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. R
 - [ ] Liens vers un sous-graphe depuis son intérieur, ou vers un sous-graphe vide : ignorés avec avertissement.
 - [ ] États : `A --> B： texte` avec deux-points pleine chasse. C4 : un diagramme gagne un élément.
 - [ ] 494 diagrammes de types sans comparateur n'ont été vérifiés que par l'absence d'échec.
-- **Décision du mainteneur** : `EdgeType` (API publique de `core`) n'a pas de lien pointillé ou épais à deux
-  pointes. L'ajouter rendrait leur style au lieu du trait plein actuel.
 
 ## Retours du benchmark agents (projet séparé)
 

@@ -268,7 +268,7 @@ Le type historique du projet : nœuds et liens avec mise en page automatique (Da
 
 - Directions `TD`, `TB`, `LR`, `RL`, `BT`
 - Nœuds `A[texte]`, `A(arrondi)`, `A([stade])`, `A{losange}`, `A((cercle))`, `A[(base)]`, `A[/parallélogramme/]`, etc., et la forme générique `A@{ shape: nom, label: "…" }`
-- Liens `-->`, `---`, `-.->`, `==>`, `<-->`, `~~~`, avec libellé `-- texte -->`, chaînage `A --> B --> C` et groupes `A & B --> C`
+- Liens `-->`, `---`, `-.->`, `==>`, `<-->`, `~~~`, les liens à deux bouts en pointillé ou épais (`<-.->`, `<==>`, `o-.-o`, `x==x`), avec libellé `-- texte -->`, chaînage `A --> B --> C` et groupes `A & B --> C`
 - `subgraph … end` (imbriqués), liens vers un sous-graphe (`A --> S`, `S1 --> S2`) tracés jusqu’au bord de son cadre, sous-graphe replié (`S@{ view: collapsed }`) dessiné en une seule boîte grise (son titre puis « • • • »), son contenu caché et les liens vers ce contenu arrivant sur la boîte, `<br/>` et `**gras**`/`_italique_` dans un libellé entre accents graves
 
 **Pris en charge :** Couleurs : `classDef`, `class`, `:::nom`, `style`, `classDef default` (tous les nœuds), superposés comme Mermaid (`default`, puis chaque classe dans l’ordre, puis `style`), `linkStyle` (couleur, épaisseur) ; Auto-boucles `A --> A`, diagrammes très grands (réduits pour tenir dans la page, en gardant la place d'un titre au-dessus). Une flèche qui contourne un nœud est un connecteur coudé de Word, attaché à ses deux formes.

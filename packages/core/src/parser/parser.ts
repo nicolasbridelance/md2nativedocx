@@ -252,8 +252,6 @@ function parseAtShapeSyntax(
  */
 interface EdgeOperatorMatcher {
   type: EdgeType;
-  /** Set when `type` keeps the link and its two ends but not its line style (see {@link PLAIN_TWO_ENDED}). */
-  note?: string;
   /** Returns the matched length at `line[at..]`, or `null` if it doesn't match here. */
   match(line: string, at: number): number | null;
 }
@@ -262,10 +260,9 @@ function fixedOp(token: string, type: EdgeType): EdgeOperatorMatcher {
   return { type, match: (line, at) => (line.startsWith(token, at) ? token.length : null) };
 }
 
-function regexOp(regex: RegExp, type: EdgeType, note?: string): EdgeOperatorMatcher {
+function regexOp(regex: RegExp, type: EdgeType): EdgeOperatorMatcher {
   return {
     type,
-    ...(note ? { note } : {}),
     match: (line, at) => {
       const m = regex.exec(line.slice(at));
       return m ? m[0].length : null;
@@ -273,20 +270,14 @@ function regexOp(regex: RegExp, type: EdgeType, note?: string): EdgeOperatorMatc
   };
 }
 
-/**
- * {@link EdgeType} has no dotted or thick link with a head at both ends: such a link is drawn solid, with
- * both heads, and said so, rather than lost.
- */
-const PLAIN_TWO_ENDED = 'Dotted or thick links with a head at both ends are drawn as plain solid links, with both heads.';
-
 const EDGE_OPERATORS: ReadonlyArray<EdgeOperatorMatcher> = [
   regexOp(/^<-{2,}>/, 'bidirectional'), // <--> / <--->
-  regexOp(/^<-?\.+->/, 'bidirectional', PLAIN_TWO_ENDED), // <-.-> / <.->
-  regexOp(/^<={2,}>/, 'bidirectional', PLAIN_TWO_ENDED), // <==>
-  regexOp(/^o-\.+-o/, 'circleBoth', PLAIN_TWO_ENDED),
-  regexOp(/^o={2,}o/, 'circleBoth', PLAIN_TWO_ENDED),
-  regexOp(/^x-\.+-x/, 'crossBoth', PLAIN_TWO_ENDED),
-  regexOp(/^x={2,}x/, 'crossBoth', PLAIN_TWO_ENDED),
+  regexOp(/^<-?\.+->/, 'dottedBidirectional'), // <-.-> / <.->
+  regexOp(/^<={2,}>/, 'thickBidirectional'), // <==>
+  regexOp(/^o-\.+-o/, 'dottedCircleBoth'),
+  regexOp(/^o={2,}o/, 'thickCircleBoth'),
+  regexOp(/^x-\.+-x/, 'dottedCrossBoth'),
+  regexOp(/^x={2,}x/, 'thickCrossBoth'),
   fixedOp('o--o', 'circleBoth'),
   fixedOp('x--x', 'crossBoth'),
   regexOp(/^-\.+->/, 'dotted'), // -.-> / -..-> / -...->
@@ -316,11 +307,11 @@ const EDGE_OPERATORS: ReadonlyArray<EdgeOperatorMatcher> = [
  */
 const MID_LABEL_FAMILIES: ReadonlyArray<{
   open: string;
-  closings: ReadonlyArray<{ pattern: RegExp; type: EdgeType; note?: string }>;
+  closings: ReadonlyArray<{ pattern: RegExp; type: EdgeType }>;
 }> = [
   { open: '<--', closings: [{ pattern: /-{2,}>/y, type: 'bidirectional' }] },
-  { open: '<-.', closings: [{ pattern: /\.+->/y, type: 'bidirectional', note: PLAIN_TWO_ENDED }] },
-  { open: '<==', closings: [{ pattern: /={2,}>/y, type: 'bidirectional', note: PLAIN_TWO_ENDED }] },
+  { open: '<-.', closings: [{ pattern: /\.+->/y, type: 'dottedBidirectional' }] },
+  { open: '<==', closings: [{ pattern: /={2,}>/y, type: 'thickBidirectional' }] },
   {
     open: '--',
     closings: [
@@ -351,11 +342,11 @@ function matchClosing(
   line: string,
   at: number,
   family: (typeof MID_LABEL_FAMILIES)[number],
-): { length: number; type: EdgeType; note?: string } | null {
+): { length: number; type: EdgeType } | null {
   for (const closing of family.closings) {
     closing.pattern.lastIndex = at;
     const m = closing.pattern.exec(line);
-    if (m) return { length: m[0].length, type: closing.type, ...(closing.note ? { note: closing.note } : {}) };
+    if (m) return { length: m[0].length, type: closing.type };
   }
   return null;
 }
@@ -747,7 +738,6 @@ export function parseMermaidSource(text: string): ParseResult {
     const chainEdges = parseEdgeChain(line);
     if (chainEdges) {
       for (const edge of chainEdges) {
-        if (edge.note && !warnings.includes(edge.note)) warnings.push(edge.note);
         edges.push({
           from: edge.from,
           to: edge.to,
@@ -1089,8 +1079,6 @@ interface ChainEdge {
   fromClass: string | null;
   toClass: string | null;
   type: EdgeType;
-  /** What of the link's look is not kept, to be warned about once. */
-  note?: string;
   label: string | null;
   labelRuns: LabelToken[] | null;
 }
@@ -1106,7 +1094,7 @@ interface ChainEdge {
 function matchMidLabelEdge(
   line: string,
   start: number,
-): { type: EdgeType; note?: string; end: number; label: string; labelRuns: LabelToken[] } | null {
+): { type: EdgeType; end: number; label: string; labelRuns: LabelToken[] } | null {
   const family = MID_LABEL_FAMILIES.find((f) => line.startsWith(f.open, start));
   if (!family) return null;
   let depth = 0;
@@ -1116,8 +1104,8 @@ function matchMidLabelEdge(
       const closing = matchClosing(line, j, family);
       if (closing) {
         const parsed = parseLabel(stripQuotedLabel(line.slice(start + family.open.length, j).trim()));
-        const { type, note, length } = closing;
-        return { type, ...(note ? { note } : {}), end: j + length, label: parsed.text, labelRuns: parsed.runs };
+        const { type, length } = closing;
+        return { type, end: j + length, label: parsed.text, labelRuns: parsed.runs };
       }
     }
     const ch = line[j]!;
@@ -1143,7 +1131,6 @@ function matchMidLabelEdge(
 function parseEdgeChain(line: string): ChainEdge[] | null {
   const matches: Array<{
     type: EdgeType;
-    note?: string;
     start: number;
     end: number;
     label: string | null;
@@ -1153,11 +1140,11 @@ function parseEdgeChain(line: string): ChainEdge[] | null {
   let i = 0;
   while (i < line.length) {
     if (depth === 0) {
-      let op: { type: EdgeType; note?: string; length: number } | null = null;
+      let op: { type: EdgeType; length: number } | null = null;
       for (const matcher of EDGE_OPERATORS) {
         const length = matcher.match(line, i);
         if (length !== null) {
-          op = { type: matcher.type, ...(matcher.note ? { note: matcher.note } : {}), length };
+          op = { type: matcher.type, length };
           break;
         }
       }
@@ -1173,14 +1160,14 @@ function parseEdgeChain(line: string): ChainEdge[] | null {
           labelRuns = parsed.runs;
           end += labelMatch[0].length;
         }
-        matches.push({ type: op.type, ...(op.note ? { note: op.note } : {}), start: i, end, label, labelRuns });
+        matches.push({ type: op.type, start: i, end, label, labelRuns });
         i = end;
         continue;
       }
       const mid = matchMidLabelEdge(line, i);
       if (mid) {
-        const { type, note, end, label, labelRuns } = mid;
-        matches.push({ type, ...(note ? { note } : {}), start: i, end, label, labelRuns });
+        const { type, end, label, labelRuns } = mid;
+        matches.push({ type, start: i, end, label, labelRuns });
         i = mid.end;
         continue;
       }
@@ -1207,7 +1194,7 @@ function parseEdgeChain(line: string): ChainEdge[] | null {
   for (let k = 0; k < matches.length; k++) {
     const leftList = nodeLists[k]!;
     const rightList = nodeLists[k + 1]!;
-    const { type, note, label, labelRuns } = matches[k]!;
+    const { type, label, labelRuns } = matches[k]!;
     for (const left of leftList) {
       for (const right of rightList) {
         edges.push({
@@ -1222,7 +1209,6 @@ function parseEdgeChain(line: string): ChainEdge[] | null {
           fromClass: left.className,
           toClass: right.className,
           type,
-          ...(note ? { note } : {}),
           label,
           labelRuns,
         });

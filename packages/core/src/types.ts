@@ -62,6 +62,8 @@ export type NodeShape =
  *   arrow `-->` / line `---` / dotted `-.->` / dottedLine `-.-` /
  *   thick `==>` / thickLine `===` / bidirectional `<-->` /
  *   circle `--o` / cross `--x` / circleBoth `o--o` / crossBoth `x--x` /
+ *   the two-ended families dotted (`<-.->`, `o-.-o`, `x-.-x`) and thick
+ *   (`<==>`, `o==o`, `x==x`) /
  *   invisible `~~~` (no visible line; kept in the AST so layout still ranks
  *   on it, matching Mermaid's own behavior).
  */
@@ -77,6 +79,12 @@ export type EdgeType =
   | 'cross'
   | 'circleBoth'
   | 'crossBoth'
+  | 'dottedBidirectional'
+  | 'thickBidirectional'
+  | 'dottedCircleBoth'
+  | 'thickCircleBoth'
+  | 'dottedCrossBoth'
+  | 'thickCrossBoth'
   | 'invisible'
   /** UML generalization (`--|>`): a line ending in a hollow triangle at `to`. */
   | 'generalization'

@@ -869,13 +869,18 @@ test('still splits `&` lists, and still refuses `->`', () => {
   assert.match(parseMermaid('flowchart TD\n  A->B').warnings[0]!, /`->` is not a link/);
 });
 
-test('keeps links with a head at both ends, saying when the line style is not kept', () => {
+test('keeps links with a head at both ends, with their line style', () => {
   const plain = parseMermaid('flowchart LR\n  A <-- "reads" --> B\n  B <--> |writes| C');
   assert.deepEqual(plain.ast.edges.map((e) => [e.type, e.label]), [['bidirectional', 'reads'], ['bidirectional', 'writes']]);
   assert.deepEqual(plain.warnings, []);
-  const styled = parseMermaid('flowchart LR\n  A <-.-> B\n  B <==>|x| C\n  C <== "y" ==> D\n  D o-.-o E\n  E <.-> F');
-  assert.deepEqual(styled.ast.edges.map((e) => e.type), ['bidirectional', 'bidirectional', 'bidirectional', 'circleBoth', 'bidirectional']);
-  assert.equal(styled.warnings.length, 1);
+  const styled = parseMermaid(
+    'flowchart LR\n  A <-.-> B\n  B <==>|x| C\n  C <== "y" ==> D\n  D o-.-o E\n  E <.-> F\n  F o==o G\n  G x-.-x H\n  H x==x I\n  I <-. z .-> J',
+  );
+  assert.deepEqual(styled.ast.edges.map((e) => e.type), [
+    'dottedBidirectional', 'thickBidirectional', 'thickBidirectional', 'dottedCircleBoth', 'dottedBidirectional',
+    'thickCircleBoth', 'dottedCrossBoth', 'thickCrossBoth', 'dottedBidirectional',
+  ]);
+  assert.deepEqual(styled.warnings, []);
 });
 
 test('reads `@{ … }` after a bracketed label, and draws nothing for accessibility statements', () => {

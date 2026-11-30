@@ -258,6 +258,12 @@ const LINE_STYLE_BY_EDGE: Readonly<
   circleBoth: { dash: 'solid', width: 12700, headEnd: 'oval', tailEnd: 'oval' },
   crossBoth: { dash: 'solid', width: 12700, headEnd: 'diamond', tailEnd: 'diamond' },
   invisible: { dash: 'solid', width: 12700, headEnd: 'none', tailEnd: 'none', invisible: true },
+  dottedBidirectional: { dash: 'dash', width: 12700, headEnd: 'triangle', tailEnd: 'triangle' },
+  thickBidirectional: { dash: 'solid', width: 25400, headEnd: 'triangle', tailEnd: 'triangle' },
+  dottedCircleBoth: { dash: 'dash', width: 12700, headEnd: 'oval', tailEnd: 'oval' },
+  thickCircleBoth: { dash: 'solid', width: 25400, headEnd: 'oval', tailEnd: 'oval' },
+  dottedCrossBoth: { dash: 'dash', width: 12700, headEnd: 'diamond', tailEnd: 'diamond' },
+  thickCrossBoth: { dash: 'solid', width: 25400, headEnd: 'diamond', tailEnd: 'diamond' },
   // The hollow triangle is a separate polygon laid over the end of the line (see renderEdge).
   generalization: { dash: 'solid', width: 12700, headEnd: 'none', tailEnd: 'none' },
   realization: { dash: 'dash', width: 12700, headEnd: 'none', tailEnd: 'none' },
