@@ -67,6 +67,12 @@ qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. R
     mesuré sur le tracé `.docx`) ; place des titres de sous-groupe réservée par bandes (cadres qui se
     chevauchent ou dépassent de leur parent : 46 diagrammes en défaut → 1).
   - Débordements restants : libellés d'arête et titres de sous-graphe quand le dessin est très réduit.
+  - `.odt` : le libellé d'un lien détourné est centré par LibreOffice sur le rectangle du connecteur, donc à
+    côté du trait (`decision`, branche « non »).
+- [ ] **Forme `[	exte/]` (`trapezoidAlt`) : le texte s'affiche à l'envers dans Word** (le `flipV` de la forme
+      retourne son texte ; LibreOffice ne le fait pas, d'où des références visuelles muettes). Défaut
+      antérieur à la mise en page compacte, vu le 2026-11-30 ; `triangleInverted` utilise le même retournement,
+      à vérifier.
   - [ ] Page paysage quand elle aide (mesure de l'étude : 364 → 275) ; voir d'abord dans Word l'effet des
     sauts de section (page à moitié vide).
   - Écartée : direction inversée automatiquement (364 → 238, mais contre le choix de l'auteur ; la

@@ -39,7 +39,7 @@ export const NODE_HEIGHT = 40;
 /** Horizontal gap between nodes in the same rank. */
 const RANK_GAP = 30;
 /** Vertical gap between ranks. */
-const LEVEL_GAP = 40;
+export const LEVEL_GAP = 40;
 /**
  * Vertical space reserved at the top of every subgraph box for its title bar.
  * Dagre sizes a cluster tightly around its child nodes with no allowance for

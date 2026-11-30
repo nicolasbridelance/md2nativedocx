@@ -25,7 +25,7 @@
 
 import type { EdgeType, FlowEdge, Flowchart, LabelToken, LayoutPoint, LayoutResult, NodeShape } from '../types.js';
 import { escapeXml, validateHexColor } from './xml-escape.js';
-import { SUBGRAPH_TITLE_HEIGHT } from '../layout/layout.js';
+import { LEVEL_GAP, SUBGRAPH_TITLE_HEIGHT } from '../layout/layout.js';
 import { facingSides } from './facing-sides.js';
 import { DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY, EMU_PER_PX, type CanvasOptions } from './canvas.js';
 import { actorFigure } from './actor-figure.js';
@@ -434,11 +434,18 @@ function edgeGraphicProperties(edge: FlowEdge, linePt: (base: number) => number,
       ? ''
       : (kind.start !== 'none' ? ` draw:marker-start="${MARKER_NAMES[kind.start]}" draw:marker-start-width="${markerWidth}"` : '') +
         (kind.end !== 'none' ? ` draw:marker-end="${MARKER_NAMES[kind.end]}" draw:marker-end-width="${markerWidth}"` : '');
+  // How far LibreOffice's standard connector runs straight out of each shape before it may turn: 0.5cm
+  // by default, more than half the gap between two ranks once the diagram is scaled down, and it then
+  // went all the way round the boxes (seen in renders, 2026-11-30). A quarter of the rank gap instead.
+  const stub = cm((LEVEL_GAP / 4) * scale);
+  const stubs = ['start', 'end']
+    .flatMap((side) => [`draw:${side}-line-spacing-horizontal="${stub}"`, `draw:${side}-line-spacing-vertical="${stub}"`])
+    .join(' ');
   // Centred text area: without it LibreOffice draws a connector's label at the top left of its bounding
   // box, i.e. against the start shape, whatever the connector type (seen in renders, 2026-10-08).
   return (
     `<style:graphic-properties ${stroke} svg:stroke-color="#${color}" svg:stroke-width="${pt(widthPt)}"${markers} ` +
-    'draw:textarea-horizontal-align="center" draw:textarea-vertical-align="middle"/>'
+    `${stubs} draw:textarea-horizontal-align="center" draw:textarea-vertical-align="middle"/>`
   );
 }
 
