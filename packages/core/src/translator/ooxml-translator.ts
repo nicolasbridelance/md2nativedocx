@@ -205,8 +205,8 @@ export const PRST_BY_SHAPE: Readonly<Record<NodeShape, string>> = {
   crossedCircle: 'flowChartOr',
   filledCircle: 'flowChartSummingJunction', // no plain-filled-dot preset; closest built-in junction symbol
   paperTape: 'flowChartPunchedTape',
-  horizontalCylinder: 'flowChartMagneticDisk',
-  linedCylinder: 'flowChartMagneticDrum',
+  horizontalCylinder: 'flowChartMagneticDrum', // Word's "direct access storage", a cylinder on its side
+  linedCylinder: 'flowChartMagneticDisk', // Word's "magnetic disk", upright with a ring under the lid
   manualInput: 'flowChartManualInput',
   actor: 'rect', // drawn by actorGeometryXml (custom geometry), never as this preset
   collapsedGroup: 'roundRect', // a folded subgraph; subgraph colours, see renderContent

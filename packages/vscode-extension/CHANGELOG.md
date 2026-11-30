@@ -16,15 +16,17 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   in a top-down one), in `.docx` and in `.odt`.
 - **Nested subgraph frames stay inside their parent**, and neighbouring frames no longer overlap under
   their titles.
-- **Downward trapezoids and triangles no longer show their text upside down** in Word (`[	ext/]`,
+- **Downward trapezoids and triangles no longer show their text upside down** in Word (`[\text/]`,
   `manual`, `flipped-triangle`); they now use Word's own downward shapes, also in SmartArt.
-- **Triangles and hourglasses are large enough for their label**, which was cut short.
+- **Triangles, hourglasses, horizontal and lined cylinders and paper tapes are large enough for their label**, which was cut short.
+- **The two sideways and lined cylinders were swapped in `.docx`**: `das` / `h-cyl` now lies on its side, and
+  `disk` / `lin-cyl` stands upright.
 - Chinese, Japanese and Korean labels get boxes wide enough and wrap between characters; a cylinder's
   label no longer runs into its lid.
 - **Flowchart lines found in real-world diagrams are no longer dropped**: a link label written after a space
   (`A --> |yes| B`); node ids with accents or other scripts, apostrophes, dots and other punctuation
   (`Rôles`, `ec2-1.web`, `embed&save`, `fa:fa-check`); links with a head at both ends (`<-- text -->`,
-  `<-.->`, `<==>`, `o-.-o`; their dotted or thick style is drawn solid, with a warning); and
+  `<-.->`, `<==>`, `o-.-o`, drawn dotted or thick as written); and
   `A[Label]@{ shape: … }`. `accTitle` and `accDescr` no longer raise a warning.
 
 ## [0.14.1] — 2026-11-30

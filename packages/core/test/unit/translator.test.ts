@@ -508,6 +508,19 @@ test('no node shape is flipped top to bottom: Word would turn its text upside do
   assert.doesNotMatch(xml, /flipV="1"[^>]*>(?:(?!<\/wps:wsp>)[\s\S])*<wps:txbx>/);
 });
 
+test('a cylinder on its side and an upright disk are not swapped, and leave room for their label', () => {
+  const xml = translate('flowchart TD\n  A@{ shape: das, label: "OK" } --> B@{ shape: lin-cyl, label: "OK" }');
+  const box = (id: string): { prst: string; cx: number; cy: number } => {
+    const m = new RegExp(`descr="${id}"[\\s\\S]*?<a:ext cx="(\\d+)" cy="(\\d+)"[\\s\\S]*?prst="(\\w+)"`).exec(xml);
+    assert.ok(m);
+    return { cx: Number(m[1]), cy: Number(m[2]), prst: m[3]! };
+  };
+  assert.equal(box('A').prst, 'flowChartMagneticDrum');
+  assert.equal(box('B').prst, 'flowChartMagneticDisk');
+  assert.ok(box('A').cx > box('B').cx, 'the sideways cylinder is wider for the same label');
+  assert.ok(box('B').cy > box('A').cy, 'the disk is taller for the same label');
+});
+
 test('an edge label wider than the rank gap does not overhang either end box (LR)', () => {
   // Regression (2026-11-18, seen in PowerPoint): Dagre did not know label sizes, so a caption wider
   // than the 80px gap overhung the target box and its white fill cut a notch out of it.

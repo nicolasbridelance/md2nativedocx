@@ -337,6 +337,14 @@ function nodeDimensions(labelRuns: LabelToken[], shape: NodeShape): { width: num
       height: Math.max(ACTOR_MIN_HEIGHT_PX, (textHeight + PAD_Y) / (1 - ACTOR_FIGURE_RATIO)),
     };
   }
+  const share = TEXT_SHARE_BY_SHAPE[shape];
+  if (share) {
+    // The preset gives its text only this share of the box on one axis: grow the box along it.
+    return {
+      width: Math.max(NODE_WIDTH, share.width ? (textWidth + PAD_X) / share.width : rectWidth),
+      height: Math.max(NODE_HEIGHT, share.height ? (textHeight + PAD_Y) / share.height : rectHeight),
+    };
+  }
   if (HALF_TEXT_SHAPES.has(shape)) {
     return {
       width: Math.max(NODE_WIDTH, 2 * rectWidth),
@@ -377,6 +385,18 @@ const ACTOR_MIN_HEIGHT_PX = 100;
 const CIRCLE_SHAPES: ReadonlySet<NodeShape> = new Set(['ellipse', 'doubleCircle', 'crossedCircle', 'filledCircle']);
 /** Side of a text-less circle marker, in logical pixels. */
 const MARKER_SIZE_PX = 26;
+
+/**
+ * Shapes whose Word preset narrows its text area on one axis (`presetShapeDefinitions.xml`): a cylinder on
+ * its side keeps the text in the middle half of its width, a magnetic disk in the middle half of its
+ * height, a punched tape in the middle three fifths of its height. Sized as rectangles, their labels were
+ * cut off in Word (2026-11-30).
+ */
+const TEXT_SHARE_BY_SHAPE: Readonly<Partial<Record<NodeShape, { width?: number; height?: number }>>> = {
+  horizontalCylinder: { width: 0.5 },
+  linedCylinder: { height: 0.5 },
+  paperTape: { height: 0.6 },
+};
 
 /**
  * Shapes whose Word preset gives its text half the width and half the height of the box: a diamond, a

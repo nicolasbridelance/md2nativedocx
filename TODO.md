@@ -73,6 +73,9 @@ qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. R
     sauts de section (page à moitié vide).
   - Écartée : direction inversée automatiquement (364 → 238, mais contre le choix de l'auteur ; la
     notice le conseille déjà). Le découpage (sous-graphes, parties disjointes) n'est pas essayé.
+- [ ] Libellés encore coupés dans Word (anciens, vus le 2026-11-30) : éclair (`com-link`) et accolade
+      (`brace`), même courts ; une phrase en chinois sans espaces dans les ronds et la forme `delay` (zone de
+      texte plus étroite que la boîte, une ligne de trop non prévue).
 - [ ] 307 diagrammes gardent un écart avec Mermaid, surtout de texte : à trier entre choix assumés, artefacts
       du comparateur (identifiants `subGraphN` générés par Mermaid) et défauts (`<br>` visible dans les
       transitions d'état, HTML brut dans des libellés de nœud, `
