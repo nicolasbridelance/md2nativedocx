@@ -8,6 +8,7 @@
  *   npm ci --prefix tools/mermaid-differential
  *   npm run build -w packages/core
  *   node tools/mermaid-differential/differential.mjs [--report] [--write-baseline] [--check] [--page <name>] [--verbose]
+ *   node tools/mermaid-differential/differential.mjs --examples <file> [--verbose]
  *
  * Mermaid's side comes from its public API, `mermaid.mermaidAPI.getDiagramFromText()`, which parses into
  * the diagram's database without rendering. Mermaid needs a DOM even to parse (its text sanitizer), hence
@@ -42,6 +43,12 @@ const core = (path) => import(pathToFileURL(join(root, 'packages', 'core', 'dist
 const args = process.argv.slice(2);
 const onlyPage = args.includes('--page') ? args[args.indexOf('--page') + 1] : undefined;
 const verbose = args.includes('--verbose');
+// `--examples <file>`: compare another set (`{ pages: { name: [source] } }`, real-world diagrams kept outside
+// the repository) instead of the official one. Measurement only: the reports and the baseline stay official.
+const examplesPath = args.includes('--examples') ? args[args.indexOf('--examples') + 1] : undefined;
+if (examplesPath && ['--report', '--write-baseline', '--check'].some((flag) => args.includes(flag))) {
+  throw new Error('--examples only measures: it cannot be combined with --report, --write-baseline or --check');
+}
 
 // --- Mermaid, in a minimal DOM --------------------------------------------------------------------------
 
@@ -628,7 +635,7 @@ function ganttFact(id, text, section, start, end, tags) {
 
 // --- Run ------------------------------------------------------------------------------------------------
 
-const corpus = JSON.parse(readFileSync(join(corpusDir, 'examples.json'), 'utf8'));
+const corpus = JSON.parse(readFileSync(examplesPath ?? join(corpusDir, 'examples.json'), 'utf8'));
 const results = [];
 for (const [page, examples] of Object.entries(corpus.pages)) {
   if (onlyPage && page !== onlyPage) continue;
