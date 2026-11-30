@@ -29,6 +29,7 @@ $ErrorActionPreference = 'Stop'
 $msoCanvas = 20
 $wdFormatXMLDocument = 12
 $nudge = 12.0
+$minMove = 0.01
 
 function Get-Canvases($doc) {
   $canvases = @()
@@ -49,14 +50,16 @@ function Get-Connectors($canvas) {
 }
 
 # Right, else left, else down, else up: the first direction Word lets the shape go. A shape as wide as
-# its canvas cannot move sideways at all. Comparing Left/Top before and after is enough to see that
-# Word refused, whatever unit they are in.
+# its canvas cannot move sideways at all. Comparing Left/Top before and after shows that Word refused,
+# whatever unit they are in, as long as rounding noise is not read as a move: a shape already on the
+# canvas edge came out 1 EMU to the left of where it was, and no other direction was then tried (seen
+# 2026-11-30). A real 12 pt nudge changes these values by far more than MinMove.
 function Move-Shape($shape) {
   foreach ($step in @(@($nudge, 0), @(-$nudge, 0), @(0, $nudge), @(0, -$nudge))) {
     $left = [double]$shape.Left
     $top = [double]$shape.Top
     if ($step[0] -ne 0) { $shape.IncrementLeft($step[0]) } else { $shape.IncrementTop($step[1]) }
-    if ([double]$shape.Left -ne $left -or [double]$shape.Top -ne $top) { return }
+    if ([Math]::Abs([double]$shape.Left - $left) -gt $minMove -or [Math]::Abs([double]$shape.Top - $top) -gt $minMove) { return }
   }
 }
 
