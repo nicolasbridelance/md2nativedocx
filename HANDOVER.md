@@ -31,12 +31,9 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
 
 ## Versions and releases
 
-Latest release 2026-11-28. Extension **0.14.0** on the Marketplace and Open VSX (tag
-`vscode-v0.14.0`). npm: core 0.8.0, pandoc-filter 0.8.0, pptx 0.7.0, cli 0.8.0, mcp 0.6.0.
-
-On `main` since that release, not published: an ER relationship routed around a box its straight line
-would cross; architecture titles and link labels shown as Mermaid shows them; entities in labels read as
-Mermaid reads them in every type (see the extension's `CHANGELOG.md`, *Unreleased*).
+Latest release 2026-11-30. Extension **0.14.1** on the Marketplace and Open VSX (tag
+`vscode-v0.14.1`). npm: core 0.8.1, pandoc-filter 0.8.1, pptx 0.7.1, cli 0.8.1, mcp 0.6.1. Nothing on
+`main` waits for a release.
 
 How a release is run:
 
