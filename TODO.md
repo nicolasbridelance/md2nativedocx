@@ -47,6 +47,33 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
 
 Au second plan, sans date : V2 moteur (§2bis, seulement les ▶), pistes SmartArt (§3), idées (§4).
 
+## Retours d'usage : échantillon de diagrammes réels (2026-11-30)
+
+2 446 blocs Mermaid pris dans des fichiers Markdown publics de GitHub (recherche de code, au plus 2 fichiers
+par dépôt). Contenu de tiers : **jamais commité**, seuls des cas réécrits entrent dans les tests. Mesure :
+`renderDiagram()` sur chaque bloc, puis `tools/mermaid-differential/differential.mjs --examples <fichier>`.
+
+Aucun échec ni blocage (plus lent : 0,2 s). Corrigé le jour même dans l'analyseur d'organigrammes (libellé
+après un espace, identifiants hors ASCII, liens à deux pointes, `@{…}` après un libellé) : les diagrammes
+qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. Restent, par ordre d'intérêt :
+
+- [ ] **Lisibilité, le plus fréquent** : 463 organigrammes sur 973 sont réduits sous 7 pt, dont 305 sous
+      5 pt et 100 sous 3 pt. L'avertissement existe, le document reste illisible. À concevoir (page
+      paysage, repli des rangs, découpage…), pas un correctif d'analyseur.
+- [ ] 307 diagrammes gardent un écart avec Mermaid, surtout de texte : à trier entre choix assumés, artefacts
+      du comparateur (identifiants `subGraphN` générés par Mermaid) et défauts (`<br>` visible dans les
+      transitions d'état, HTML brut dans des libellés de nœud, `
+` dans les organigrammes).
+- [ ] Gantt : dates que Mermaid tolère et que nous refusons (`2025-12-4` pour `YYYY-MM-DD`) ; 12 diagrammes.
+- [ ] Classes : génériques complexes (`Functor~F~` devient une classe de plus), nom à point, `class X { }`.
+- [ ] Type non reconnu quand `%%{init}%%` tient sur plusieurs lignes ou quand `accTitle` précède l'en-tête
+      (à vérifier contre Mermaid) ; `erDiagram LR` crée une entité `LR` ; `accTitle` devient une classe.
+- [ ] Liens vers un sous-graphe depuis son intérieur, ou vers un sous-graphe vide : ignorés avec avertissement.
+- [ ] États : `A --> B： texte` avec deux-points pleine chasse. C4 : un diagramme gagne un élément.
+- [ ] 494 diagrammes de types sans comparateur n'ont été vérifiés que par l'absence d'échec.
+- **Décision du mainteneur** : `EdgeType` (API publique de `core`) n'a pas de lien pointillé ou épais à deux
+  pointes. L'ajouter rendrait leur style au lieu du trait plein actuel.
+
 ## Retours du benchmark agents (projet séparé)
 
 Le banc `md2nativedocx-agent-benchmark` mesure si un agent IA produit un meilleur DOCX avec ce moteur
