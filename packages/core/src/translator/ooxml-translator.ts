@@ -185,7 +185,7 @@ export const PRST_BY_SHAPE: Readonly<Record<NodeShape, string>> = {
   ellipse: 'ellipse',
   hexagon: 'hexagon',
   parallelogram: 'parallelogram',
-  parallelogramAlt: 'parallelogram', // mirrored via flipH, see FLIP_BY_SHAPE
+  parallelogramAlt: 'parallelogram', // mirrored via flipH, see MIRRORED_SHAPES
   trapezoid: 'trapezoid',
   trapezoidAlt: 'flowChartManualOperation', // narrow at the bottom
   subroutine: 'flowChartPredefinedProcess', // rect with the two inset bars Mermaid draws
