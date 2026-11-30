@@ -841,3 +841,46 @@ test('the unclosed-line warning carries the line as text, markup and all', () =>
   const { warnings } = parseMermaid(`flowchart LR\n  ${line}`);
   assert.deepEqual(warnings, [`Unsupported line ignored (unclosed bracket or quote): ${line}`]);
 });
+
+// The cases below come from a sample of real-world diagrams (2026-11-30) that the official examples never
+// exercised; each lost a whole line before.
+test('reads a link label written after a space', () => {
+  const { ast, warnings } = parseMermaid('flowchart TD\n  A --> |yes| B\n  B -.-> |"no way"| C');
+  assert.deepEqual(ast.edges.map((e) => [e.from, e.to, e.label]), [['A', 'B', 'yes'], ['B', 'C', 'no way']]);
+  assert.deepEqual(warnings, []);
+});
+
+test('reads node ids beyond ASCII, with punctuation that starts no link', () => {
+  const { ast, warnings } = parseMermaid(
+    "flowchart LR\n  Rôles --> S'inscrire\n  web.1-a --> cache*\n  prep-->embed&save(Save)-->db\n  fa:fa-check-->fa:fa-coffee:::hot\n  style Rôles fill:#ff0000\n  class web.1-a hot\n  classDef hot fill:#00ff00",
+  );
+  assert.deepEqual(
+    ast.nodes.map((n) => n.id),
+    ['Rôles', "S'inscrire", 'web.1-a', 'cache*', 'prep', 'embed&save', 'db', 'fa:fa-check', 'fa:fa-coffee'],
+  );
+  assert.equal(ast.nodes[0]!.fill?.toLowerCase(), 'ff0000');
+  assert.equal(ast.nodes[2]!.fill?.toLowerCase(), '00ff00');
+  assert.deepEqual(warnings, []);
+});
+
+test('still splits `&` lists, and still refuses `->`', () => {
+  assert.equal(parseMermaid('flowchart TD\n  A & B --> C&D').ast.nodes.length, 3);
+  assert.equal(parseMermaid('flowchart TD\n  A[x]&B[y] --> C').ast.edges.length, 2);
+  assert.match(parseMermaid('flowchart TD\n  A->B').warnings[0]!, /`->` is not a link/);
+});
+
+test('keeps links with a head at both ends, saying when the line style is not kept', () => {
+  const plain = parseMermaid('flowchart LR\n  A <-- "reads" --> B\n  B <--> |writes| C');
+  assert.deepEqual(plain.ast.edges.map((e) => [e.type, e.label]), [['bidirectional', 'reads'], ['bidirectional', 'writes']]);
+  assert.deepEqual(plain.warnings, []);
+  const styled = parseMermaid('flowchart LR\n  A <-.-> B\n  B <==>|x| C\n  C <== "y" ==> D\n  D o-.-o E\n  E <.-> F');
+  assert.deepEqual(styled.ast.edges.map((e) => e.type), ['bidirectional', 'bidirectional', 'bidirectional', 'circleBoth', 'bidirectional']);
+  assert.equal(styled.warnings.length, 1);
+});
+
+test('reads `@{ … }` after a bracketed label, and draws nothing for accessibility statements', () => {
+  const { ast, warnings } = parseMermaid('flowchart TD\n  accTitle: A drawing\n  accDescr { Two\n  lines }\n  A[New idea]@{ shape: circle } --> B');
+  assert.deepEqual(ast.nodes.map((n) => [n.id, n.label]), [['A', 'New idea'], ['B', 'B']]);
+  assert.equal(ast.nodes[0]!.shape, parseMermaid('flowchart TD\n  A((New idea))').ast.nodes[0]!.shape);
+  assert.deepEqual(warnings, []);
+});

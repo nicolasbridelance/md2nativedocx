@@ -252,6 +252,8 @@ function parseAtShapeSyntax(
  */
 interface EdgeOperatorMatcher {
   type: EdgeType;
+  /** Set when `type` keeps the link and its two ends but not its line style (see {@link PLAIN_TWO_ENDED}). */
+  note?: string;
   /** Returns the matched length at `line[at..]`, or `null` if it doesn't match here. */
   match(line: string, at: number): number | null;
 }
@@ -260,9 +262,10 @@ function fixedOp(token: string, type: EdgeType): EdgeOperatorMatcher {
   return { type, match: (line, at) => (line.startsWith(token, at) ? token.length : null) };
 }
 
-function regexOp(regex: RegExp, type: EdgeType): EdgeOperatorMatcher {
+function regexOp(regex: RegExp, type: EdgeType, note?: string): EdgeOperatorMatcher {
   return {
     type,
+    ...(note ? { note } : {}),
     match: (line, at) => {
       const m = regex.exec(line.slice(at));
       return m ? m[0].length : null;
@@ -270,8 +273,20 @@ function regexOp(regex: RegExp, type: EdgeType): EdgeOperatorMatcher {
   };
 }
 
+/**
+ * {@link EdgeType} has no dotted or thick link with a head at both ends: such a link is drawn solid, with
+ * both heads, and said so, rather than lost.
+ */
+const PLAIN_TWO_ENDED = 'Dotted or thick links with a head at both ends are drawn as plain solid links, with both heads.';
+
 const EDGE_OPERATORS: ReadonlyArray<EdgeOperatorMatcher> = [
-  fixedOp('<-->', 'bidirectional'),
+  regexOp(/^<-{2,}>/, 'bidirectional'), // <--> / <--->
+  regexOp(/^<-?\.+->/, 'bidirectional', PLAIN_TWO_ENDED), // <-.-> / <.->
+  regexOp(/^<={2,}>/, 'bidirectional', PLAIN_TWO_ENDED), // <==>
+  regexOp(/^o-\.+-o/, 'circleBoth', PLAIN_TWO_ENDED),
+  regexOp(/^o={2,}o/, 'circleBoth', PLAIN_TWO_ENDED),
+  regexOp(/^x-\.+-x/, 'crossBoth', PLAIN_TWO_ENDED),
+  regexOp(/^x={2,}x/, 'crossBoth', PLAIN_TWO_ENDED),
   fixedOp('o--o', 'circleBoth'),
   fixedOp('x--x', 'crossBoth'),
   regexOp(/^-\.+->/, 'dotted'), // -.-> / -..-> / -...->
@@ -301,8 +316,11 @@ const EDGE_OPERATORS: ReadonlyArray<EdgeOperatorMatcher> = [
  */
 const MID_LABEL_FAMILIES: ReadonlyArray<{
   open: string;
-  closings: ReadonlyArray<{ pattern: RegExp; type: EdgeType }>;
+  closings: ReadonlyArray<{ pattern: RegExp; type: EdgeType; note?: string }>;
 }> = [
+  { open: '<--', closings: [{ pattern: /-{2,}>/y, type: 'bidirectional' }] },
+  { open: '<-.', closings: [{ pattern: /\.+->/y, type: 'bidirectional', note: PLAIN_TWO_ENDED }] },
+  { open: '<==', closings: [{ pattern: /={2,}>/y, type: 'bidirectional', note: PLAIN_TWO_ENDED }] },
   {
     open: '--',
     closings: [
@@ -329,14 +347,30 @@ const MID_LABEL_FAMILIES: ReadonlyArray<{
 ];
 
 /** Length of a closing marker of `family` starting at `at`, and its edge type; `null` if none starts there. */
-function matchClosing(line: string, at: number, family: (typeof MID_LABEL_FAMILIES)[number]): { length: number; type: EdgeType } | null {
+function matchClosing(
+  line: string,
+  at: number,
+  family: (typeof MID_LABEL_FAMILIES)[number],
+): { length: number; type: EdgeType; note?: string } | null {
   for (const closing of family.closings) {
     closing.pattern.lastIndex = at;
     const m = closing.pattern.exec(line);
-    if (m) return { length: m[0].length, type: closing.type };
+    if (m) return { length: m[0].length, type: closing.type, ...(closing.note ? { note: closing.note } : {}) };
   }
   return null;
 }
+
+/**
+ * One character of a node id. Mermaid accepts far more than ASCII (`Rôles`, `ec2-1.web`, `S'enregistrer`,
+ * `embed&save`, `fa:fa-check`): letters and digits of any script, and the punctuation that cannot start a
+ * link or a shape. A `-` counts only when it does not start a link (`--`, `-.`, `->`), an `=` when not
+ * doubled, a `:` when it is not part of `:::`. Ids never reach the generated XML unescaped.
+ */
+const ID_CHAR = String.raw`(?:[\p{L}\p{M}\p{N}_.!#$%&'*+?\x60\\/]|-(?![>.\-])|=(?!=)|(?<!:):(?!:))`;
+const NODE_REF = new RegExp(String.raw`^((?:${ID_CHAR})+)\s*(.*)$`, 'u');
+/** `class A,B name` and `style A …`: the same ids, in a list. */
+const CLASS_ASSIGN = new RegExp(String.raw`^class\s+((?:${ID_CHAR}|[,\s])+?)\s+([A-Za-z0-9_-]+)\s*$`, 'iu');
+const STYLE_STATEMENT = new RegExp(String.raw`^style\s+((?:${ID_CHAR})+)\s+(.+)$`, 'iu');
 
 /**
  * Node ids that collide with Object.prototype members. Dagre stores nodes in a
@@ -593,6 +627,9 @@ export function parseMermaidSource(text: string): ParseResult {
 
     // Comments
     if (line.startsWith('%%')) continue;
+    // `accTitle: …`, `accDescr: …` and `accDescr { … }` describe the drawing for screen readers; nothing is
+    // drawn from them.
+    if (/^acc(?:Title|Descr)\s*[:{]/.test(line)) continue;
 
     // classDef Name1,Name2 fill:#XXX,stroke:#XXX,... (spec §6.3). Properties
     // are order-independent and multiple class names may share one
@@ -610,7 +647,7 @@ export function parseMermaidSource(text: string): ParseResult {
       continue;
     }
     // class A,B,C className — apply a defined class to nodes.
-    const classAssign = line.match(/^class\s+([A-Za-z0-9_,\s-]+)\s+([A-Za-z0-9_-]+)\s*$/i);
+    const classAssign = line.match(CLASS_ASSIGN);
     if (classAssign) {
       const className = classAssign[2]!;
       const ids = classAssign[1]!
@@ -624,7 +661,7 @@ export function parseMermaidSource(text: string): ParseResult {
 
     // style A fill:#XXX,stroke:#XXX,... (spec §6.3) — direct styling, no
     // classDef indirection, drawn over every class. Same property parser as classDef/linkStyle.
-    const styleStmt = line.match(/^style\s+([A-Za-z0-9_-]+)\s+(.+)$/i);
+    const styleStmt = line.match(STYLE_STATEMENT);
     if (styleStmt) {
       const id = styleStmt[1]!;
       inlineStyles.set(id, {
@@ -710,6 +747,7 @@ export function parseMermaidSource(text: string): ParseResult {
     const chainEdges = parseEdgeChain(line);
     if (chainEdges) {
       for (const edge of chainEdges) {
+        if (edge.note && !warnings.includes(edge.note)) warnings.push(edge.note);
         edges.push({
           from: edge.from,
           to: edge.to,
@@ -733,7 +771,8 @@ export function parseMermaidSource(text: string): ParseResult {
     }
 
     // Bare node definition: id[Text] or id
-    const node = parseNodeStatement(line);
+    // Also with an inline class (`A[Text]:::crit`, bare `A:::crit`).
+    const node = parseNodeRef(line);
     if (node) {
       if (!registerNode(nodes, node.id, node.label, node.labelRuns, node.shape)) {
         warnings.push(`Node id "${node.id}" is reserved and was ignored.`);
@@ -931,48 +970,6 @@ function registerNode(
 }
 
 /**
- * Parse a node statement like `A[Text]`, `B{Decision}`, or bare `C` —
- * including an optional inline class shorthand (`A[Text]:::crit` or bare
- * `A:::crit`), which {@link parseNodeRef} already handled at edge endpoints
- * but this standalone-declaration path did not (found via
- * `docs/markdown-mermaid-compliance-table.md` §5, logged in `TODO.md`).
- */
-function parseNodeStatement(
-  line: string,
-): { id: string; label: string; labelRuns: LabelToken[]; shape: NodeShape; className: string | null } | null {
-  const idMatch = line.match(/^([A-Za-z0-9_-]+)\s*(.*)$/);
-  if (!idMatch) return null;
-  const id = idMatch[1]!;
-  let rest = idMatch[2]!.trim();
-
-  // Optional inline class: `A[Text]:::crit` or `A:::crit`.
-  let className: string | null = null;
-  const classMatch = rest.match(/^(.*?):::\s*([A-Za-z0-9_-]+)\s*$/);
-  if (classMatch) {
-    className = classMatch[2]!;
-    rest = classMatch[1]!.trim();
-  }
-
-  if (rest.length === 0) {
-    return { id, label: id, labelRuns: [{ text: id }], shape: 'rect', className };
-  }
-
-  const atShape = parseAtShapeSyntax(rest);
-  if (atShape) {
-    return {
-      id,
-      label: atShape.label ?? id,
-      labelRuns: atShape.labelRuns ?? [{ text: id }],
-      shape: atShape.shape,
-      className,
-    };
-  }
-
-  const bracketed = matchShapeSyntax(rest);
-  return bracketed ? { id, ...bracketed, className } : null;
-}
-
-/**
  * Why a flowchart line could not be read, when the cause is one of the two mistakes seen most in
  * generated diagrams (agent benchmark, 2026-11): a bracket or quote left open, or `->`, which is not a
  * Mermaid link. `null` when neither applies. Text inside quotes and brackets is not looked at, so a label
@@ -1036,7 +1033,7 @@ function parseNodeRef(
   ref: string,
 ): { id: string; label: string; labelRuns: LabelToken[]; shape: NodeShape; className: string | null } | null {
   const trimmed = ref.trim();
-  const idMatch = trimmed.match(/^([A-Za-z0-9_-]+)\s*(.*)$/);
+  const idMatch = trimmed.match(NODE_REF);
   if (!idMatch) return null;
   const id = idMatch[1]!;
   let rest = idMatch[2]!.trim();
@@ -1063,7 +1060,21 @@ function parseNodeRef(
   }
 
   const bracketed = matchShapeSyntax(rest);
-  return bracketed ? { id, ...bracketed, className } : null;
+  if (bracketed) return { id, ...bracketed, className };
+
+  // `A[Label]@{ shape: circle }`: bracket syntax, then properties whose shape wins over the brackets'.
+  const withProps = rest.match(/^(.*[\])}])\s*(@\{[^{}]*\})$/);
+  if (!withProps) return null;
+  const base = matchShapeSyntax(withProps[1]!);
+  const props = parseAtShapeSyntax(withProps[2]!);
+  if (!base || !props) return null;
+  return {
+    id,
+    label: props.label ?? base.label,
+    labelRuns: props.labelRuns ?? base.labelRuns,
+    shape: props.shape,
+    className,
+  };
 }
 
 interface ChainEdge {
@@ -1078,6 +1089,8 @@ interface ChainEdge {
   fromClass: string | null;
   toClass: string | null;
   type: EdgeType;
+  /** What of the link's look is not kept, to be warned about once. */
+  note?: string;
   label: string | null;
   labelRuns: LabelToken[] | null;
 }
@@ -1093,7 +1106,7 @@ interface ChainEdge {
 function matchMidLabelEdge(
   line: string,
   start: number,
-): { type: EdgeType; end: number; label: string; labelRuns: LabelToken[] } | null {
+): { type: EdgeType; note?: string; end: number; label: string; labelRuns: LabelToken[] } | null {
   const family = MID_LABEL_FAMILIES.find((f) => line.startsWith(f.open, start));
   if (!family) return null;
   let depth = 0;
@@ -1103,7 +1116,8 @@ function matchMidLabelEdge(
       const closing = matchClosing(line, j, family);
       if (closing) {
         const parsed = parseLabel(stripQuotedLabel(line.slice(start + family.open.length, j).trim()));
-        return { type: closing.type, end: j + closing.length, label: parsed.text, labelRuns: parsed.runs };
+        const { type, note, length } = closing;
+        return { type, ...(note ? { note } : {}), end: j + length, label: parsed.text, labelRuns: parsed.runs };
       }
     }
     const ch = line[j]!;
@@ -1129,6 +1143,7 @@ function matchMidLabelEdge(
 function parseEdgeChain(line: string): ChainEdge[] | null {
   const matches: Array<{
     type: EdgeType;
+    note?: string;
     start: number;
     end: number;
     label: string | null;
@@ -1138,11 +1153,11 @@ function parseEdgeChain(line: string): ChainEdge[] | null {
   let i = 0;
   while (i < line.length) {
     if (depth === 0) {
-      let op: { type: EdgeType; length: number } | null = null;
+      let op: { type: EdgeType; note?: string; length: number } | null = null;
       for (const matcher of EDGE_OPERATORS) {
         const length = matcher.match(line, i);
         if (length !== null) {
-          op = { type: matcher.type, length };
+          op = { type: matcher.type, ...(matcher.note ? { note: matcher.note } : {}), length };
           break;
         }
       }
@@ -1150,20 +1165,22 @@ function parseEdgeChain(line: string): ChainEdge[] | null {
         let end = i + op.length;
         let label: string | null = null;
         let labelRuns: LabelToken[] | null = null;
-        const labelMatch = line.slice(end).match(/^\|([^|]*)\|/);
+        // `-->|label|` and `--> |label|` alike.
+        const labelMatch = line.slice(end).match(/^\s*\|([^|]*)\|/);
         if (labelMatch) {
           const parsed = parseLabel(stripQuotedLabel(labelMatch[1]!.trim()));
           label = parsed.text;
           labelRuns = parsed.runs;
           end += labelMatch[0].length;
         }
-        matches.push({ type: op.type, start: i, end, label, labelRuns });
+        matches.push({ type: op.type, ...(op.note ? { note: op.note } : {}), start: i, end, label, labelRuns });
         i = end;
         continue;
       }
       const mid = matchMidLabelEdge(line, i);
       if (mid) {
-        matches.push({ type: mid.type, start: i, end: mid.end, label: mid.label, labelRuns: mid.labelRuns });
+        const { type, note, end, label, labelRuns } = mid;
+        matches.push({ type, ...(note ? { note } : {}), start: i, end, label, labelRuns });
         i = mid.end;
         continue;
       }
@@ -1190,7 +1207,7 @@ function parseEdgeChain(line: string): ChainEdge[] | null {
   for (let k = 0; k < matches.length; k++) {
     const leftList = nodeLists[k]!;
     const rightList = nodeLists[k + 1]!;
-    const { type, label, labelRuns } = matches[k]!;
+    const { type, note, label, labelRuns } = matches[k]!;
     for (const left of leftList) {
       for (const right of rightList) {
         edges.push({
@@ -1205,6 +1222,7 @@ function parseEdgeChain(line: string): ChainEdge[] | null {
           fromClass: left.className,
           toClass: right.className,
           type,
+          ...(note ? { note } : {}),
           label,
           labelRuns,
         });
@@ -1238,10 +1256,12 @@ function splitTopLevelAmpersand(segment: string): string[] {
   const parts: string[] = [];
   let depth = 0;
   let current = '';
-  for (const ch of segment) {
+  for (let i = 0; i < segment.length; i++) {
+    const ch = segment[i]!;
     if (ch === '[' || ch === '(' || ch === '{') depth++;
     else if (ch === ']' || ch === ')' || ch === '}') depth = Math.max(0, depth - 1);
-    if (ch === '&' && depth === 0) {
+    // Glued between two id characters (`embed&save`), `&` is part of the id, as in Mermaid.
+    if (ch === '&' && depth === 0 && (/[\s\])}]/.test(segment[i - 1] ?? ' ') || /\s/.test(segment[i + 1] ?? ' '))) {
       parts.push(current);
       current = '';
     } else {

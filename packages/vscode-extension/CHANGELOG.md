@@ -5,6 +5,13 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+- **Flowchart lines found in real-world diagrams are no longer dropped**: a link label written after a space
+  (`A --> |yes| B`); node ids with accents or other scripts, apostrophes, dots and other punctuation
+  (`Rôles`, `ec2-1.web`, `embed&save`, `fa:fa-check`); links with a head at both ends (`<-- text -->`,
+  `<-.->`, `<==>`, `o-.-o`; their dotted or thick style is drawn solid, with a warning); and
+  `A[Label]@{ shape: … }`. `accTitle` and `accDescr` no longer raise a warning.
+
 ## [0.14.1] — 2026-11-30
 
 ### Fixed
