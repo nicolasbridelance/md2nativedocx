@@ -14,6 +14,18 @@ SmartArt is used only when the diagram's structure fits a SmartArt layout faithf
 falls back to shapes, which can draw anything. The VS Code extension tells you per diagram, before you
 export, which of the three you will get (CodeLens line, hover, status-bar tally).
 
+## Entities in labels
+
+As in Mermaid 12.3.0, checked against its rendering:
+
+| Written | Read in |
+|---|---|
+| `#amp;`, `#9829;` (Mermaid's syntax) | every type, except `sankey` (Mermaid rejects it there) |
+| `&amp;`, `&#9829;` (HTML) | flowchart, agentflow, state, class, ER, mindmap, requirement, block, kanban, architecture |
+
+Elsewhere `&amp;` stays as written, as Mermaid shows it or because Mermaid rejects the diagram. One
+exception: a sequence diagram reads it too, with a warning, because its `;` would otherwise cut the text.
+
 ## Settings
 
 | Switch | VS Code extension | CLI / Pandoc filter |

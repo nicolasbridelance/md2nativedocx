@@ -464,9 +464,12 @@ Ensuite, dans l'ordre :
             gitgraph, ishikawa, kanban, packet, pie, quadrantChart, radar, railroad, sankey, timeline, treemap,
             usecase, userJourney, venn, wardley, xyChart, zenuml).
             Rejouer à chaque montée de version de Mermaid, corpus et épingle ensemble.
-      - [ ] **Entités HTML dans les autres types** (vu le 2026-11-30) : un organigramme garde `&amp;` tel quel dans un
-            libellé, et `participant A as x &amp; y` (séquence) est coupé en `x &amp`. À comparer d'abord au rendu réel
-            de Mermaid, type par type ; `decodeHtmlEntities` (`parser/entities.ts`) existe.
+      - [x] **Entités dans les autres types** (2026-11-30). Comparé au rendu réel de Mermaid, type par type, avec les
+            mêmes entités des deux côtés. L'écart dépassait les deux cas notés : `#amp;` n'était pas lu dans la plupart
+            des types, et `A -->|R &amp; D| B` supprimait les deux boîtes et le lien. Corrigé en un seul endroit
+            (`withEntities()`, `parser/entities.ts`). Tableau par type : `docs/coverage.md` → *Entities in labels*. Vu
+            dans Word : `test-corpus/word-verification/label-entities.*`. Les comparateurs ne voient que ce que les
+            exemples officiels exercent : prévoir ces cas de texte pour chaque nouveau comparateur.
 
 - [ ] **Générateur du manuel dans `scripts/`.** `docs/manual/manuel-utilisateur.{md,docx}` a été
       produit par un script resté hors dépôt. Aujourd'hui le `.md` est la source à éditer à la main.

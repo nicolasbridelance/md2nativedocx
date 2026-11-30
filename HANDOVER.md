@@ -35,8 +35,8 @@ Latest release 2026-11-28. Extension **0.14.0** on the Marketplace and Open VSX 
 `vscode-v0.14.0`). npm: core 0.8.0, pandoc-filter 0.8.0, pptx 0.7.0, cli 0.8.0, mcp 0.6.0.
 
 On `main` since that release, not published: an ER relationship routed around a box its straight line
-would cross; architecture titles and link labels shown as Mermaid shows them (see the extension's
-`CHANGELOG.md`, *Unreleased*).
+would cross; architecture titles and link labels shown as Mermaid shows them; entities in labels read as
+Mermaid reads them in every type (see the extension's `CHANGELOG.md`, *Unreleased*).
 
 How a release is run:
 
@@ -69,7 +69,10 @@ as there is some), new PlantUML types, draw.io both directions, ODF phase 2 meas
   229 examples are of types with no comparator yet. Both stages are locked in CI.
 
 A comparator only sees what the official examples exercise: the architecture one matched 6/6 at once,
-and harder cases written for it then showed a real gap (entities and `<br/>` shown as written).
+and harder cases written for it then showed a real gap (entities and `<br/>` shown as written). The same
+gap was then measured on every type with the same entities on both sides, and fixed in one place
+(`withEntities()` in `packages/core/src/parser/entities.ts`: placeholders before parsing, decoding
+after); the table of which type reads what is in `docs/coverage.md` → *Entities in labels*.
 
 ## LibreOffice / ODF
 
