@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-11-30
+
 ### Changed
 - **Flowcharts are laid out more compactly, so their text prints larger.** Nodes and ranks are closer and
   boxes fit their label more tightly. Most flowcharts that did not fit the page now shrink less; direction
