@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.14.1] — 2026-11-30
+
 ### Fixed
 - **Entities in labels are read as Mermaid reads them, in every diagram type.** `#amp;`, `#quot;`, `#9829;`
   and the like now give their character everywhere (they appeared as written, or cut the label, in most
