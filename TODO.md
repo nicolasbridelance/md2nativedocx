@@ -43,8 +43,7 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    import ensuite.
 8. **ODF phase 2, mesure seulement** (§0) : convertir les formes déjà produites pour Word vers ODF sur
    trois types variés, puis décider. Ne pas étendre aux 28 types avant cette mesure.
-9. **Entretien au fil de l'eau** (§2) : exception d'audit `braces` le 2026-12-31, manuel, défaut
-   `crossing-stress-bipartite`.
+9. **Entretien au fil de l'eau** (§2) : manuel, défaut `crossing-stress-bipartite`.
 
 Au second plan, sans date : V2 moteur (§2bis, seulement les ▶), pistes SmartArt (§3), idées (§4).
 
@@ -354,7 +353,7 @@ Ensuite, dans l'ordre :
             - ~~**séquence (11)**~~ (fait : 36/38, les 2 restants voulus, voir plus haut), ~~**C4 (6)**~~ (fait le 2026-11-21, voir
               ci-dessous), ~~**architecture (5)**~~ (fait le 2026-11-24 : dessiné comme Mermaid 12.3, icônes intégrées, grille
               déduite des ports, `align`, groupes imbriqués, `{group}`, `-[label]-` ; vérifié dans Word et LibreOffice,
-              `test-corpus/word-verification/architecture.*` ; comparateur différentiel encore à écrire, voir plus bas ;
+              `test-corpus/word-verification/architecture.*` ; comparateur différentiel fait le 2026-11-30, voir plus bas ;
               à lui de dire si Mermaid fait aussi passer la flèche Gateway → Server sur le titre « Public API » du
               groupe, comme la baseline `test:visual` du 2026-11-24 : cytoscape exige un vrai canvas sous jsdom),
               ~~**Gantt (7)**~~ (fait), ~~**mindmap (4)**~~ (fait), ~~**requirement (4)**~~ (fait),
@@ -454,8 +453,20 @@ Ensuite, dans l'ordre :
             sous-graphe le même jour (#100 à #103) : **250/252**, étage 1 à **431 propres (80 %)**. Restent les
             « sucettes » `()--` / `--()` (#15, #16) : une interface dessinée en petit cercle, forme à ajouter au
             traducteur, pas une lecture à corriger.
-            Reste : comparateurs des autres types (architecture…). Au 2026-11-21 : **306/306 identiques**.
+            Architecture ajouté le 2026-11-30 (groupes, services, jonctions, ports, flèches, `{group}`, libellés,
+            `align`, titres) : **6/6** au premier passage, **312/312 au total**. Les exemples officiels n'exercent pas
+            les textes : des cas écrits pour le comparateur (non versés au corpus) ont montré qu'un `&amp;`, un
+            `#amp;` ou un `<br/>` s'affichait tel quel. Corrigé : titres, libellés de lien et `iconText` sont lus comme
+            Mermaid les affiche, et le cadre d'un groupe grandit avec son titre (vu dans Word,
+            `test-corpus/word-verification/architecture-labels.*`). Gras et italique : marqueurs retirés, avec
+            avertissement (les dessiner ajouterait un champ à l'API publique : décision du mainteneur).
+            Reste : comparateurs des 21 autres pages (229 exemples : agentflow, block, cynefin, eventmodeling,
+            gitgraph, ishikawa, kanban, packet, pie, quadrantChart, radar, railroad, sankey, timeline, treemap,
+            usecase, userJourney, venn, wardley, xyChart, zenuml).
             Rejouer à chaque montée de version de Mermaid, corpus et épingle ensemble.
+      - [ ] **Entités HTML dans les autres types** (vu le 2026-11-30) : un organigramme garde `&amp;` tel quel dans un
+            libellé, et `participant A as x &amp; y` (séquence) est coupé en `x &amp`. À comparer d'abord au rendu réel
+            de Mermaid, type par type ; `decodeHtmlEntities` (`parser/entities.ts`) existe.
 
 - [ ] **Générateur du manuel dans `scripts/`.** `docs/manual/manuel-utilisateur.{md,docx}` a été
       produit par un script resté hors dépôt. Aujourd'hui le `.md` est la source à éditer à la main.
@@ -467,8 +478,6 @@ Ensuite, dans l'ordre :
       - `crossing-stress-bipartite` : deux connecteurs (A1→B3, A3→B2) ne suivent pas leurs boîtes quand
         on les déplace dans Word. Fixture volontairement adversariale ; probablement un indice de site
         de connexion mal choisi dans un graphe très dense.
-- [ ] **Exception d'audit `braces` (GHSA-vfj7-8cjw-p6xm) : expire le 2026-12-31.** Vérifier alors si
-      une version corrigée existe ; sinon prolonger avec motif dans `audit-exceptions.json`.
 
 ## 2bis. Chantier V2 — moteur (ADR 0012 accepté le 2026-10-07)
 
