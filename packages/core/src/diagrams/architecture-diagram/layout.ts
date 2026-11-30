@@ -46,6 +46,8 @@ export interface ArchitectureMetrics {
   labelHeight(node: ArchitectureNode): number;
   /** Width of the label under a service (0 for none). */
   labelWidth(node: ArchitectureNode): number;
+  /** Height a group's frame needs above its padding, for the lines of its title after the first. */
+  headerExtraHeight(group: ArchitectureNode): number;
   /** Width a group's frame needs for its icon and title. */
   headerWidth(group: ArchitectureNode): number;
 }
@@ -362,11 +364,13 @@ export function layoutArchitecture(chart: ArchitectureDiagram, m: ArchitectureMe
       const hi = Math.ceil(Math.max(...values));
       const spans = partGroups.map((g) => {
         const inside = ids.filter((id) => ancestors(id).includes(g.id)).map((id) => grid.get(id)![axis]);
-        return { min: Math.min(...inside), max: Math.max(...inside) };
+        return { min: Math.min(...inside), max: Math.max(...inside), header: axis === 'y' ? m.headerExtraHeight(g) : 0 };
       });
       const pos = new Map<number, number>([[lo, 0]]);
       for (let k = lo; k < hi; k++) {
         const borders = spans.filter((s) => (s.max >= k && s.max < k + 1) || (s.min > k && s.min <= k + 1)).length;
+        // The taller titles of the frames that start before the next grid line.
+        const headers = spans.filter((s) => s.min > k && s.min <= k + 1).reduce((sum, s) => sum + s.header, 0);
         const row = ids.filter((id) => grid.get(id)![axis] >= k && grid.get(id)![axis] < k + 1);
         const next = ids.filter((id) => grid.get(id)![axis] > k && grid.get(id)![axis] <= k + 1);
         let step: number;
@@ -375,7 +379,7 @@ export function layoutArchitecture(chart: ArchitectureDiagram, m: ArchitectureMe
           step = Math.max(m.iconSize + Math.max(m.gap, borders * m.padding + (borders > 0 ? m.clearance : 0)), half(row) + half(next) + m.gap / 3);
         } else {
           const label = Math.max(0, ...row.map((id) => labelBelow(byId.get(id)!)));
-          step = m.iconSize + Math.max(m.gap, label + (borders > 0 ? borders * m.padding + m.clearance : m.gap / 3));
+          step = m.iconSize + Math.max(m.gap, label + (borders > 0 ? borders * m.padding + headers + m.clearance : m.gap / 3));
         }
         pos.set(k + 1, pos.get(k)! + step);
       }
@@ -400,7 +404,7 @@ export function layoutArchitecture(chart: ArchitectureDiagram, m: ArchitectureMe
       ].filter((b): b is Box => b !== undefined);
       if (boxes.length === 0) continue;
       const x = Math.min(...boxes.map((b) => b.x)) - m.padding;
-      const y = Math.min(...boxes.map((b) => b.y)) - m.padding;
+      const y = Math.min(...boxes.map((b) => b.y)) - m.padding - m.headerExtraHeight(g);
       const right = Math.max(...boxes.map((b) => b.x + b.w)) + m.padding;
       const bottom = Math.max(...boxes.map((b) => b.y + b.h)) + m.padding;
       partFrames.set(g.id, { x, y, w: Math.max(right - x, m.headerWidth(g)), h: bottom - y });

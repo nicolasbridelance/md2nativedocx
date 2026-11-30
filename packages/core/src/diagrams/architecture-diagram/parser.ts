@@ -13,10 +13,16 @@
  * tokens, `%%` starts a comment. Each line is read by a small scanner, token by token, rather than by one
  * regex over the line (no backtracking on untrusted text, and a title may contain ` in `).
  *
+ * A title or a link label is kept as Mermaid shows it: `#…;` and `&…;` entities decoded, `<br/>` a `\n`, and
+ * read as Markdown (bold and italic are not drawn yet: the markers are removed, with a warning). An
+ * `iconText` gets the same, without Markdown.
+ *
  * Where Mermaid stops with an error (an undeclared id, a parent that is not a group, an `align` naming a
  * group), the line or the part at fault is dropped with a warning and the rest is drawn.
  */
 
+import { decodeHtmlEntities } from '../../parser/entities.js';
+import { parseLabel } from '../../parser/label.js';
 import type {
   ArchitectureAlignment,
   ArchitectureDiagram,
@@ -215,6 +221,15 @@ function stripComment(text: string): string {
   return (at < 0 ? text : text.slice(0, at)).trim();
 }
 
+/** `raw` as Mermaid shows it, one `\n` per line break; `emphasis` when it holds bold or italic spans. */
+function displayText(raw: string, markdown: boolean): { text: string; emphasis: boolean } {
+  const { runs } = parseLabel(raw, { markdown });
+  // HTML entities are decoded run by run, after the line breaks and the Markdown are read, so that
+  // `&lt;br&gt;` or `&#42;` stay the characters they name.
+  const text = runs.map((r) => ('break' in r ? '\n' : decodeHtmlEntities(r.text))).join('').trim();
+  return { text, emphasis: runs.some((r) => !('break' in r) && (r.bold === true || r.italic === true)) };
+}
+
 export function parseArchitectureDiagram(text: string): ArchitectureDiagramParseResult {
   const warnings: string[] = [];
   const ast: ArchitectureDiagram = { nodes: [], edges: [] };
@@ -223,12 +238,20 @@ export function parseArchitectureDiagram(text: string): ArchitectureDiagramParse
   const lines = text.split(/\r?\n/);
   let headerSeen = false;
 
+  const shown = (raw: string, markdown: boolean, line: string): string => {
+    const { text, emphasis } = displayText(raw, markdown);
+    if (emphasis) warnings.push(`Bold and italic are not drawn in an architecture diagram; the text is kept without them: ${line}`);
+    return text;
+  };
+
   const declare = (kind: ArchitectureNodeKind, decl: Declaration, line: string): void => {
     if (nodes.has(decl.id)) {
       warnings.push(`"${decl.id}" is declared twice; the second declaration is ignored: ${line}`);
       return;
     }
     const node: ArchitectureNode = { ...decl, kind };
+    if (decl.title !== undefined) node.title = shown(decl.title, true, line);
+    if (decl.iconText !== undefined) node.iconText = shown(decl.iconText, false, line);
     if (decl.parent !== undefined) {
       const parent = nodes.get(decl.parent);
       if (decl.parent === decl.id || parent?.kind !== 'group') {
@@ -300,6 +323,7 @@ export function parseArchitectureDiagram(text: string): ArchitectureDiagramParse
 
     const edge = readEdge(new LineScanner(line));
     if (edge) {
+      if (edge.label !== undefined) edge.label = shown(edge.label, true, line);
       ast.edges.push(edge);
       continue;
     }

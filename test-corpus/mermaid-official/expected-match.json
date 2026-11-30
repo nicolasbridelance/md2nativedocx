@@ -1,6 +1,12 @@
 {
  "mermaid": "12.3.0",
  "match": [
+  "architecture#0",
+  "architecture#1",
+  "architecture#2",
+  "architecture#3",
+  "architecture#4",
+  "architecture#5",
   "c4#0",
   "c4#1",
   "c4#2",

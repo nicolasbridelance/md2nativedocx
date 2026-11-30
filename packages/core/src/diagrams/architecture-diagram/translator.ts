@@ -69,8 +69,15 @@ const METRICS: ArchitectureMetrics = {
     return lines.length > 0 ? LABEL_TOP + lines.length * lineH(LABEL_PT) : 0;
   },
   labelWidth: (node) => Math.max(0, ...labelLines(node).map((l) => estimateTextWidth(l, pxOf(LABEL_PT)))),
-  headerWidth: (group) => GROUP_ICON + 12 + (group.title ? estimateTextWidth(group.title, pxOf(GROUP_PT)) : 0) + 8,
+  headerExtraHeight: (group) => ((group.title?.split('\n').length ?? 1) - 1) * lineH(GROUP_PT),
+  headerWidth: (group) => GROUP_ICON + 12 + (group.title ? widest(group.title.split('\n'), pxOf(GROUP_PT)) : 0) + 8,
 };
+
+/** The width of the widest of `lines`. */
+const widest = (lines: string[], fontPx: number): number => Math.max(0, ...lines.map((l) => estimateTextWidth(l, fontPx)));
+
+/** A node's name in Word (Selection Pane): its title on one line, else its id. */
+const nameOf = (node: ArchitectureNode): string => node.title?.replace(/\n/g, ' ') || node.id;
 
 interface Paragraph {
   text: string;
@@ -205,11 +212,11 @@ export function translateArchitectureDiagramToOoxml(chart: ArchitectureDiagram, 
   for (const [id, frame] of laid.frames) {
     const group = byId.get(id)!;
     const inset = GROUP_ICON + 10;
-    const header: Paragraph[] = group.title ? [{ text: group.title, sizeHalfPt: sz(GROUP_PT), color: TEXT_COLOR }] : [];
+    const header: Paragraph[] = group.title ? group.title.split('\n').map((text) => ({ text, sizeHalfPt: sz(GROUP_PT), color: TEXT_COLOR })) : [];
     parts.push(
       shape(
         nextId(),
-        group.title || group.id,
+        nameOf(group),
         { x: S(frame.x), y: S(frame.y), w: L(frame.w), h: L(frame.h) },
         '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',
         undefined,
@@ -222,7 +229,7 @@ export function translateArchitectureDiagramToOoxml(chart: ArchitectureDiagram, 
       parts.push(
         shape(
           nextId(),
-          `${group.title || group.id} icon`,
+          `${nameOf(group)} icon`,
           { x: S(frame.x + 4), y: S(frame.y + 4), w: L(GROUP_ICON), h: L(GROUP_ICON) },
           customGeometry(GROUP_ICON, GROUP_ICON, iconPaths(group.icon, 0, 0, GROUP_ICON)),
           ICON_FILL,
@@ -260,7 +267,9 @@ export function translateArchitectureDiagramToOoxml(chart: ArchitectureDiagram, 
 
     if (!edge.label) return;
     const rowH = lineH(EDGE_PT);
-    const textW = estimateTextWidth(edge.label, pxOf(EDGE_PT)) + 8;
+    const labelRows = edge.label.split('\n');
+    const textH = labelRows.length * rowH;
+    const textW = widest(labelRows, pxOf(EDGE_PT)) + 8;
     let x: number;
     let y: number;
     let align: 'l' | 'ctr';
@@ -277,10 +286,10 @@ export function translateArchitectureDiagramToOoxml(chart: ArchitectureDiagram, 
     } else {
       // Right of the middle of a vertical line.
       x = (a.x + b.x) / 2 + 6;
-      y = (a.y + b.y) / 2 - rowH / 2;
+      y = (a.y + b.y) / 2 - textH / 2;
       align = 'l';
     }
-    edgeLabels.push(textBoxLines(nextId(), S(x), S(y), L(textW), L(rowH), [edge.label], sz(EDGE_PT), { align, color: TEXT_COLOR }));
+    edgeLabels.push(textBoxLines(nextId(), S(x), S(y), L(textW), L(textH), labelRows, sz(EDGE_PT), { align, color: TEXT_COLOR }));
   });
 
   // Services: icon and title in one shape, the title under the icon.
@@ -294,7 +303,7 @@ export function translateArchitectureDiagramToOoxml(chart: ArchitectureDiagram, 
     const iconX = (w - ICON) / 2;
     const paragraphs: Paragraph[] = lines.map((text) => ({ text, sizeHalfPt: sz(LABEL_PT), color: TEXT_COLOR }));
     const textInset = { t: L(ICON + LABEL_TOP), lr: 0, anchor: 't' as const, align: 'center' as const };
-    const name = node.title || node.id;
+    const name = nameOf(node);
     if (node.icon !== undefined || node.iconText !== undefined) {
       parts.push(
         shape(

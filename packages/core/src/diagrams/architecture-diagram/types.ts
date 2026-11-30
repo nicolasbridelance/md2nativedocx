@@ -32,7 +32,7 @@ export interface ArchitectureEdge {
   fromGroup?: boolean;
   /** `to{group}`: this end ends on the frame of `to`'s group. */
   toGroup?: boolean;
-  /** The `-[label]-` text, if any. */
+  /** The `-[label]-` text as Mermaid shows it, if any (`\n` between lines). */
   label?: string;
 }
 

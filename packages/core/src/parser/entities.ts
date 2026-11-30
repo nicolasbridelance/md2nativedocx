@@ -46,8 +46,23 @@ const NAMED_ENTITIES: Readonly<Record<string, number>> = {
  * surrogate) and an unknown name are left as written.
  */
 export function decodeMermaidEntities(text: string): string {
-  return text.replace(/#(\d{1,7}|[A-Za-z][A-Za-z0-9]{1,8});/g, (whole, ref: string) => {
-    const code = /^\d/.test(ref) ? Number(ref) : Object.hasOwn(NAMED_ENTITIES, ref) ? NAMED_ENTITIES[ref]! : -1;
-    return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : whole;
+  return text.replace(/#(\d{1,7}|[A-Za-z][A-Za-z0-9]{1,8});/g, (whole, ref: string) => decodeReference(whole, ref));
+}
+
+/**
+ * Decode HTML's `&name;`, `&#123;` and `&#x7b;` references, for a label Mermaid hands to a browser as it is.
+ * Same names and same limits as {@link decodeMermaidEntities}. The result is plain text: it may hold `<` or
+ * `&`, which the translators escape like any other character.
+ */
+export function decodeHtmlEntities(text: string): string {
+  return text.replace(/&(#x[0-9A-Fa-f]{1,6}|#\d{1,7}|[A-Za-z][A-Za-z0-9]{1,8});/g, (whole, ref: string) => {
+    if (ref.startsWith('#x')) return decodeReference(whole, String(Number.parseInt(ref.slice(2), 16)));
+    return decodeReference(whole, ref.startsWith('#') ? ref.slice(1) : ref);
   });
+}
+
+/** The character for `ref` (a decimal code point or an entity name), or `whole` when it names none. */
+function decodeReference(whole: string, ref: string): string {
+  const code = /^\d/.test(ref) ? Number(ref) : Object.hasOwn(NAMED_ENTITIES, ref) ? NAMED_ENTITIES[ref]! : -1;
+  return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : whole;
 }

@@ -69,6 +69,7 @@ const { parseMindmap } = await core('diagrams/mindmap/parser.js');
 const { parseRequirementDiagram } = await core('diagrams/requirement-diagram/parser.js');
 const { parseTreeView } = await core('diagrams/tree-view/parser.js');
 const { parseC4Diagram } = await core('diagrams/c4/parser.js');
+const { parseArchitectureDiagram } = await core('diagrams/architecture-diagram/parser.js');
 const { withImplicitRoot } = await core('diagrams/tree-view/implicit-root.js');
 const { parseLabel } = await core('parser/label.js');
 const { extractNodeStyle, parseCssStyleProps, parseHexColor } = await core('parser/css-style.js');
@@ -562,6 +563,64 @@ COMPARATORS.c4 = {
   },
 };
 
+/** One architecture node (group, service or junction) as a comparable fact. */
+function architectureNodeFact(kind, id, icon, iconText, title, parent) {
+  return `${kind} ${id} icon="${icon ?? ''}" iconText="${iconText}" title="${title}" in ${parent ?? '-'}`;
+}
+
+/** One architecture edge: its two ports, arrowheads, `{group}` ends and label. */
+function architectureEdgeFact(from, to, label) {
+  const end = (e) => `${e.id}${e.group ? '{group}' : ''}:${e.side}${e.arrow ? ' arrow' : ''}`;
+  return `edge ${end(from)} -- ${end(to)} "${label}"`;
+}
+
+/**
+ * An architecture diagram as facts: groups, services and junctions with their group, edges, `align` hints
+ * (members in order), then the title and accessibility texts. Positions are not compared: Mermaid only
+ * computes them while rendering.
+ */
+COMPARATORS.architecture = {
+  theirs(db) {
+    const t = (text) => normText(mermaidEntities(text));
+    const node = (kind, n) => architectureNodeFact(kind, n.id, n.icon, t(n.iconText), t(n.title), n.in);
+    const facts = [
+      ...db.getGroups().map((g) => node('group', g)),
+      ...db.getServices().map((s) => node('service', s)),
+      ...db.getJunctions().map((j) => node('junction', j)),
+    ];
+    for (const e of db.getEdges()) {
+      facts.push(
+        architectureEdgeFact(
+          { id: e.lhsId, side: e.lhsDir, arrow: e.lhsInto, group: e.lhsGroup },
+          { id: e.rhsId, side: e.rhsDir, arrow: e.rhsInto, group: e.rhsGroup },
+          t(e.title),
+        ),
+      );
+    }
+    for (const hint of db.getLayoutHints()) facts.push(`align ${hint.direction} ${hint.members.join(' ')}`);
+    for (const [key, value] of [['title', db.getDiagramTitle()], ['accTitle', db.getAccTitle()], ['accDescr', db.getAccDescription()]]) {
+      if (value) facts.push(`${key} "${value}"`);
+    }
+    return facts;
+  },
+  ours(source) {
+    const { ast } = parseArchitectureDiagram(source);
+    const facts = ast.nodes.map((n) => architectureNodeFact(n.kind, n.id, n.icon, ourText(n.iconText), ourText(n.title), n.parent));
+    for (const e of ast.edges) {
+      facts.push(
+        architectureEdgeFact(
+          { id: e.from, side: e.fromSide, arrow: e.arrowAtFrom, group: e.fromGroup },
+          { id: e.to, side: e.toSide, arrow: e.arrowAtTo, group: e.toGroup },
+          ourText(e.label),
+        ),
+      );
+    }
+    for (const alignment of ast.alignments ?? []) facts.push(`align ${alignment.direction} ${alignment.members.join(' ')}`);
+    for (const key of ['title', 'accTitle', 'accDescr']) if (ast[key]) facts.push(`${key} "${ast[key]}"`);
+    return facts;
+  },
+};
+
 /** One Gantt task as a comparable fact: id, text, section, resolved dates, tags. */
 function ganttFact(id, text, section, start, end, tags) {
   return `task ${id} "${text}" in "${section}" ${start} -> ${end} [${[...tags].sort().join(' ')}]`;
@@ -642,7 +701,7 @@ sans avertissement. Exemples © les auteurs de Mermaid, licence MIT (\`LICENSE\`
 **${compared.length} exemples comparés : ${count('match')} identiques, ${count('diff')} avec écart, dont ${silent.length} sans avertissement** (l'étage 1 les
 compte comme propres : nous dessinons autre chose que Mermaid sans le dire, à corriger en premier :
 ${silent.map((r) => `\`${r.id}\``).join(', ') || 'aucun'}). Hors comparaison : ${count('mermaid-rejects')} refusé(s) par Mermaid lui-même${rejected},
-${count('not-compared')} d'un type sans comparateur pour l'instant (organigrammes, séquence, classes, états, ER, Gantt, cartes mentales, exigences, arborescences et C4 en ont un).
+${count('not-compared')} d'un type sans comparateur pour l'instant (organigrammes, séquence, classes, états, ER, Gantt, cartes mentales, exigences, arborescences, C4 et architecture en ont un).
 
 | Page | Exemples | Identiques | Écarts | Refusés par Mermaid |
 |---|---:|---:|---:|---:|

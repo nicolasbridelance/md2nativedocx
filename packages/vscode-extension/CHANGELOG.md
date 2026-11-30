@@ -5,6 +5,14 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+- **Architecture diagrams show their texts as Mermaid shows them.** In a title, a link label or an icon text,
+  `&amp;`, `#amp;` and the like now give their character and `<br/>` a new line, where they appeared as
+  written; a group's frame grows with a title on several lines. Bold and italic markers are removed, with a
+  warning (not drawn yet).
+- **An ER relationship no longer runs through a box.** When its straight line would cross another entity or
+  group, it goes around, its label halfway along.
+
 ## [0.14.0] — 2026-11-28
 
 ### Added
