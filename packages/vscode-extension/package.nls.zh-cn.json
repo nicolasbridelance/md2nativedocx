@@ -43,6 +43,7 @@
   "configuration.typography.tableHeaderColor.markdownDescription": "表格标题行的背景色，6 位十六进制值，不带 `#`（例如 `4472C4`）。留空（默认）= 无填充（内置模板自身的朴素标题行）。设置了 `#md2nativedocx.referenceDocument#` 时将被忽略。",
   "configuration.layout.footerPageNumber.markdownDescription": "添加带居中页码的页脚。设置了 `#md2nativedocx.referenceDocument#` 时将被忽略。",
   "configuration.layout.landscapeTables.markdownDescription": "把每个表格连同其前面的标题放入单独的横向节，而不是使用文档的常规方向。设置了 `#md2nativedocx.referenceDocument#` 时将被忽略（除非你在下面选择其他页面格式，否则文档其余部分也会固定为 A4 和常规页边距，使横向和纵向节的页面格式一致）。",
+  "configuration.layout.landscapeDiagrams.markdownDescription": "当横向页面能让流程图的文字从小于 7 磅增大到 7 磅或以上时，把它连同前面的标题和简短段落放到横向页面上。之间文字很少的多个图表共用一个节。前一页可能会留下部分空白。仅适用于以形状绘制、且不在列表、引用和表格内的流程图。设置了 `#md2nativedocx.referenceDocument#` 或页面本来就是横向时将被忽略（除非你在上面选择其他页面格式，否则文档其余部分也会固定为 A4 和常规页边距）。关闭此选项时，警告会指出它能改善哪些图表。",
   "configuration.toc.enabled.markdownDescription": "在文档标题后插入自动目录。Word 在首次打开并更新域之前会显示为空 —— 此设置同时开启打开时更新，因此真正的 Word（不同于某些其他查看器）会自动填充目录。也适用于 `#md2nativedocx.referenceDocument#`。",
   "configuration.toc.depth.markdownDescription": "目录包含的标题级别数（H1-H4）。仅当开启 `#md2nativedocx.toc.enabled#` 时使用。",
   "configuration.emoji.forceColorFont.markdownDescription": "对象形字符强制使用“Segoe UI Emoji”字体，使大多数字符在 Word 中以彩色显示，而不是退化为灰色的平面字形。对少数旧式符号（✅ ❌ ✔ ✖ ⭐ ☑ 等）无效 —— 在 Word 中实测它们仍为单色。在 macOS、Linux 和 LibreOffice 上取决于本地字体替换 —— 如果效果比不开启更差，请关闭此项。",

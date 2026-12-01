@@ -378,6 +378,12 @@
             "default": false,
             "markdownDescription": "%configuration.layout.landscapeTables.markdownDescription%",
             "order": 8
+          },
+          "md2nativedocx.layout.landscapeDiagrams": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "%configuration.layout.landscapeDiagrams.markdownDescription%",
+            "order": 9
           }
         }
       },

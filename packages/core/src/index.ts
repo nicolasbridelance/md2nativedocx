@@ -123,7 +123,7 @@ export { translateCynefinToOoxml } from './diagrams/cynefin/translator.js';
 export { renderDiagram, DEFAULT_MAX_SOURCE_LENGTH } from './render-diagram.js';
 export { DiagramTooLargeError, DEFAULT_MAX_NODES, DEFAULT_MAX_EDGES, DEFAULT_MAX_WORK } from './layout/graph-limits.js';
 export type { DiagramLimit } from './layout/graph-limits.js';
-export type { RenderOptions, RenderResult, RenderMetadata, RenderedPart, SmartArtPart, ChartPart, NativeChartType } from './render-diagram.js';
+export type { RenderOptions, RenderResult, RenderMetadata, TextFit, RenderedPart, SmartArtPart, ChartPart, NativeChartType } from './render-diagram.js';
 export type { ChartWorkbook } from './translator/native-chart.js';
 
 // One diagram in, one ODF drawing out, for a `.odt` (ADR 0013 decision 1, spec 05). Flowcharts for now.

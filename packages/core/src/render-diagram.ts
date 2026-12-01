@@ -213,6 +213,21 @@ export interface RenderMetadata {
    * Plain text, no prefix.
    */
   notes: string[];
+  /**
+   * How readable the node text stays once the diagram is scaled to the drawing area. Set for flowcharts
+   * (and the types drawn as one) rendered as shapes; absent for every other result, which is not
+   * measured. A caller with a larger page to offer can render again with a larger drawing area and
+   * compare.
+   */
+  textFit?: TextFit;
+}
+
+/** See {@link RenderMetadata.textFit}. */
+export interface TextFit {
+  /** Node text size in points, after scaling. */
+  nodeTextPt: number;
+  /** `false` when it is too small to read comfortably (below 7 pt); a warning then says so. */
+  readable: boolean;
 }
 
 /** One rendered diagram. */
@@ -245,6 +260,8 @@ interface RenderContext {
   canvas: CanvasOptions;
   warnings: string[];
   notes: string[];
+  /** Set by a renderer that measures its text; copied into the metadata. */
+  textFit?: TextFit;
   /** Run a SmartArt generator; `null` when SmartArt is off, not applicable, or failed (warning added). */
   smartArt(generate: (options: SmartArtGenerateOptions) => GeneratedSmartArt | null): Rendered | null;
   /** Build a native chart; `null` when charts are off for `type` or the chart failed (warning added). */
@@ -408,7 +425,8 @@ const renderFlowchartWith = (parse: (source: string) => { ast: Flowchart; warnin
   ctx.warnings.push(...result.warnings);
   const fragment = translateToOoxml(ast, result, ctx.canvas);
   const { fontPt, tooTall } = nodeTextFit(result, ctx.canvas);
-  if (fontPt < MIN_READABLE_FONT_PT) {
+  ctx.textFit = { nodeTextPt: fontPt, readable: fontPt >= MIN_READABLE_FONT_PT };
+  if (!ctx.textFit.readable) {
     // The advice follows the axis that overflows: a vertical direction only helps a diagram too wide.
     ctx.warnings.push(
       `diagram scaled down to fit the page: node text is ${fontPt} pt (below ${MIN_READABLE_FONT_PT} pt, hard to read). ` +
@@ -662,5 +680,7 @@ export function renderDiagram(source: string, options: RenderOptions = {}): Rend
   warnings.push(...prepared.warnings);
   const rendered = RENDERERS[type].render(prepared.source, ctx);
   const fragment = titleParagraphXml(prepared.title, 'left') + rendered.fragment;
-  return { ...rendered, fragment, metadata: { diagramType: type, label, warnings, notes } };
+  const metadata: RenderMetadata = { diagramType: type, label, warnings, notes };
+  if (ctx.textFit) metadata.textFit = ctx.textFit;
+  return { ...rendered, fragment, metadata };
 }

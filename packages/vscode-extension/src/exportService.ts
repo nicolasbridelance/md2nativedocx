@@ -141,6 +141,8 @@ export interface LayoutOptions {
    * document's actual page geometry to build a correct "return to portrait"
    * section, which isn't known for a custom `referenceDocument` either. */
   landscapeTables?: boolean;
+  /** Mirrors `md2nativedocx.layout.landscapeDiagrams`: a landscape page for a flowchart it makes readable. */
+  landscapeDiagrams?: boolean;
 }
 
 /** Output format of an export: a Word document, a PowerPoint deck (one slide per diagram), or an
@@ -260,6 +262,7 @@ function runCli(input: string, output: string, cwd: string, options: RunCliOptio
     if (layout.tableHeaderColor) env.MD2NATIVEDOCX_TABLE_HEADER_COLOR = layout.tableHeaderColor;
     if (layout.footerPageNumber === true) env.MD2NATIVEDOCX_FOOTER_PAGE_NUMBER = '1';
     if (layout.landscapeTables === true) env.MD2NATIVEDOCX_LANDSCAPE_TABLES = '1';
+    if (layout.landscapeDiagrams === true) env.MD2NATIVEDOCX_LANDSCAPE_DIAGRAMS = '1';
   }
   if (options.toc === true) {
     env.MD2NATIVEDOCX_TOC = '1';

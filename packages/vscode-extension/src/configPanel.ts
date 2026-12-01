@@ -82,6 +82,7 @@ export class ConfigPanelProvider implements vscode.WebviewViewProvider {
       marginsCustomLeft: config.get<number>('layout.marginsCustomLeft', 2.5),
       footerPageNumber: config.get<boolean>('layout.footerPageNumber', false),
       landscapeTables: config.get<boolean>('layout.landscapeTables', false),
+      landscapeDiagrams: config.get<boolean>('layout.landscapeDiagrams', false),
       headingFont: config.get<string>('typography.headingFont', ''),
       bodyFont: config.get<string>('typography.bodyFont', ''),
       fontSize: config.get<number>('typography.fontSize', 11),

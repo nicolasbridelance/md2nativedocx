@@ -6,7 +6,7 @@
  * (docs/specs/01-v2-engine-spec.md §8); `convert()` itself never looks at the environment.
  *
  * Variables the CLI sets for the Lua filter and the bridge (`_SMARTART_DIR`, `_CHART_DIR`, `_NODE_BIN`,
- * `_PAGE_*_TWIPS`, `_MARGIN_*_TWIPS`) are not inputs and are not read here.
+ * `_PAGE_*_TWIPS`, `_MARGIN_*_TWIPS`, `_LANDSCAPE_CX`/`_CY`) are not inputs and are not read here.
  */
 
 import { existsSync } from 'node:fs';
@@ -56,6 +56,7 @@ export function readConvertOptionsFromEnv(env) {
     tableHeaderColor: str('MD2NATIVEDOCX_TABLE_HEADER_COLOR'),
     footerPageNumber: env.MD2NATIVEDOCX_FOOTER_PAGE_NUMBER === '1' ? true : undefined,
     landscapeTables: env.MD2NATIVEDOCX_LANDSCAPE_TABLES === '1' ? true : undefined,
+    landscapeDiagrams: env.MD2NATIVEDOCX_LANDSCAPE_DIAGRAMS === '1' ? true : undefined,
   };
 
   // Unset or `1`: every chartable type; `0`: none; otherwise a comma-separated list of types.

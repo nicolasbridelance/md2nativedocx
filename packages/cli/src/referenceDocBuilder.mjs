@@ -391,7 +391,7 @@ export function buildReferenceDoc(basePath, rawOptions = {}) {
   const {
     pageSize, orientation, margins, marginsCustomCm,
     headingFont, bodyFont, fontSizePt, lineSpacing, justify, accentColor, tableHeaderColor,
-    footerPageNumber, landscapeTables,
+    footerPageNumber, landscapeTables, landscapeDiagrams,
   } = rawOptions;
 
   const needsFooter = footerPageNumber === true;
@@ -410,8 +410,10 @@ export function buildReferenceDoc(basePath, rawOptions = {}) {
   // change flagged in TODO.md, not a silent one: a user who wants a
   // different page size must combine this toggle with the Lot 1 page size
   // setting, same as any other Lot 1 option already requires today.
+  // Landscape diagrams (below) need the same, for the same reason.
+  const landscapeSections = landscapeTables === true || landscapeDiagrams === true;
   const needsSectPr =
-    pageSize !== undefined || orientation !== undefined || margins !== undefined || needsFooter || landscapeTables === true;
+    pageSize !== undefined || orientation !== undefined || margins !== undefined || needsFooter || landscapeSections;
   const needsTheme = headingFont !== undefined || bodyFont !== undefined || accentColor !== undefined;
   const resolvedLineSpacing = resolveLineSpacing(lineSpacing);
   const needsStyles =
@@ -465,10 +467,10 @@ export function buildReferenceDoc(basePath, rawOptions = {}) {
     if (needsSectPr) {
       const documentXml = readZipEntry(zip, 'word/document.xml');
       const pgSize =
-        pageSize !== undefined || orientation !== undefined || landscapeTables === true
+        pageSize !== undefined || orientation !== undefined || landscapeSections
           ? resolvePageSize(pageSize, orientation)
           : null;
-      const mar = margins !== undefined || landscapeTables === true ? resolveMargins(margins, marginsCustomCm) : null;
+      const mar = margins !== undefined || landscapeSections ? resolveMargins(margins, marginsCustomCm) : null;
       setZipEntry(zip, 'word/document.xml', patchSectPr(documentXml, { pgSize, margins: mar, footerRId }));
     }
 
@@ -498,17 +500,39 @@ const HEADING_ROOM_EMU = 685800;
  * diagram sized for *some* explicit page area rather than silently keeping
  * the Letter-portrait default when they never touched Lot 1's settings at
  * all — so this only returns `null` (meaning "keep the translator's own
- * built-in default") when literally none of pageSize/orientation/margins
- * were set, same condition as `needsSectPr` above.
+ * built-in default") when nothing makes {@link buildReferenceDoc} write the
+ * page, same condition as `needsSectPr` above: a footer or a landscape
+ * option alone pins the page to A4, narrower than the built-in default.
  *
  * The height leaves {@link HEADING_ROOM_EMU} free, so a heading fits on the page above a page-tall diagram.
  */
-export function resolveMaxDrawingExtentEmu({ pageSize, orientation, margins, marginsCustomCm } = {}) {
-  if (pageSize === undefined && orientation === undefined && margins === undefined) return null;
-  const size = resolvePageSize(pageSize, orientation);
+export function resolveMaxDrawingExtentEmu(layout = {}) {
+  const { pageSize, orientation, margins, marginsCustomCm, footerPageNumber, landscapeTables, landscapeDiagrams } = layout;
+  const pinned = footerPageNumber === true || landscapeTables === true || landscapeDiagrams === true;
+  if (pageSize === undefined && orientation === undefined && margins === undefined && !pinned) return null;
+  return textAreaEmu(resolvePageSize(pageSize, orientation), margins, marginsCustomCm, HEADING_ROOM_EMU);
+}
+
+/**
+ * Height kept free above a diagram alone on a landscape page: the heading's room, and as much again for the
+ * short lead-in paragraph the Lua filter moves to that page with it (`md2nativedocx.lua`, three lines at most).
+ */
+const LANDSCAPE_ROOM_EMU = 2 * HEADING_ROOM_EMU;
+
+/**
+ * The area a diagram can take on a landscape page inserted in this layout: the same page and margins,
+ * turned. `null` when the document is already landscape, so there is no wider page to offer.
+ */
+export function resolveLandscapeExtentEmu({ pageSize, orientation, margins, marginsCustomCm } = {}) {
+  if (orientation === 'landscape') return null;
+  return textAreaEmu(resolvePageSize(pageSize, 'landscape'), margins, marginsCustomCm, LANDSCAPE_ROOM_EMU);
+}
+
+/** The text area of a page in EMU, less `reservedCy` of height. */
+function textAreaEmu(size, margins, marginsCustomCm, reservedCy) {
   const mar = margins !== undefined ? resolveMargins(margins, marginsCustomCm) : MARGIN_PRESETS_TWIPS.normal;
   const TWIP_TO_EMU = 635;
   const cx = (size.w - mar.left - mar.right) * TWIP_TO_EMU;
-  const cy = (size.h - mar.top - mar.bottom) * TWIP_TO_EMU - HEADING_ROOM_EMU;
+  const cy = (size.h - mar.top - mar.bottom) * TWIP_TO_EMU - reservedCy;
   return { cx: Math.max(1, cx), cy: Math.max(1, cy) };
 }

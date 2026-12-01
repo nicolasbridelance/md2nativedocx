@@ -29,6 +29,15 @@ export interface LayoutOptions {
   footerPageNumber?: boolean;
   /** Put each heading immediately followed by a table in its own landscape section. */
   landscapeTables?: boolean;
+  /**
+   * Put a flowchart on a landscape page when that takes its node text from below 7 pt to 7 pt or more,
+   * with the heading and the short paragraph before it. Diagrams separated by little text share one
+   * section. The page before may be left partly empty. Applies to flowcharts drawn as shapes, at the top
+   * level of the document (not in a list, a quote or a table). Ignored on a landscape document and with
+   * {@link ConvertOptions.maxDrawingCx} or `maxDrawingCy`. Default `false`; without it, a warning says
+   * when it would help.
+   */
+  landscapeDiagrams?: boolean;
 }
 
 /** How {@link convert} builds the document. Every field is optional; the defaults match the CLI's. */

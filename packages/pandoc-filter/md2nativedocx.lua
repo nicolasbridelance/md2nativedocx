@@ -42,20 +42,20 @@ local is_windows = package.config:sub(1, 1) == '\\'
 -- needed here since `node_bin` itself can contain spaces (e.g. "...\Microsoft
 -- VS Code\Code.exe" when it's the editor's own binary).
 --
--- `odf_prefix`, when set, is a prefix this filter generated itself
--- ('md2n' .. a counter), never document text.
-local function core_command(tmp, odf_prefix)
-  local odf_args = odf_prefix and (' --odf ' .. odf_prefix) or ''
+-- `flags` is a fixed string this filter builds itself ('--top-level', or
+-- '--odf md2n' .. a counter), never document text.
+local function core_command(tmp, flags)
+  local extra = flags and (' ' .. flags) or ''
   if not is_windows then
-    return core_bin .. ' ' .. tmp .. odf_args
+    return core_bin .. ' ' .. tmp .. extra
   end
   local node_bin = os.getenv('MD2NATIVEDOCX_NODE_BIN') or 'node'
-  return '""' .. node_bin .. '" "' .. core_bin .. '" "' .. tmp .. '"' .. odf_args .. '"'
+  return '""' .. node_bin .. '" "' .. core_bin .. '" "' .. tmp .. '"' .. extra .. '"'
 end
 
 -- File-based bridge: write the diagram to a temp file, invoke the core with a
 -- fixed argument array (no shell interpolation of the diagram), read the XML.
-local function run_core_file(mermaid_text, odf_prefix)
+local function run_core_file(mermaid_text, flags)
   local xml, err
   -- Deliberately not os.tmpname(): a real 2026-09-08 incident found it
   -- crashing pandoc 3.9.0.2 on Windows with an access violation inside its
@@ -78,7 +78,7 @@ local function run_core_file(mermaid_text, odf_prefix)
     -- only thing interpolated into the shell string is the trusted binary
     -- path and the temp file path (which we control), never the diagram
     -- text.
-    local p = io.popen(core_command(tmp, odf_prefix), 'r')
+    local p = io.popen(core_command(tmp, flags), 'r')
     if not p then
       err = 'md2nativedocx: could not start core bridge'
       return
@@ -108,6 +108,27 @@ local is_odt = FORMAT == 'odt' or FORMAT == 'opendocument'
 local odf_count = 0
 local odf_styles = pandoc.List()
 
+-- A flowchart may move to a landscape page only where a section break can go: a block of the document
+-- itself, not one in a list, a quote, a table or a div. This pass, run before the diagrams are drawn,
+-- marks those blocks; the bridge decides which of them gain from it.
+local TOP_LEVEL = 'md2n-top-level'
+
+local top_level_filter = {
+  Pandoc = function(doc)
+    if FORMAT ~= 'docx' then return nil end
+    local blocks = doc.blocks
+    for i = 1, #blocks do
+      local block = blocks[i]
+      if block.t == 'CodeBlock' then
+        block.attributes[TOP_LEVEL] = '1'
+        blocks[i] = block
+      end
+    end
+    doc.blocks = blocks
+    return doc
+  end,
+}
+
 -- The browser converter (packages/web/src/diagram-blocks.mjs) applies the same block selection and the
 -- same @startuml rule on Pandoc's JSON AST: keep the two in step.
 local diagram_count = 0
@@ -130,7 +151,7 @@ local mermaid_filter = {
     end
     if is_odt then
       odf_count = odf_count + 1
-      local out, err = run_core_file(source, 'md2n' .. odf_count)
+      local out, err = run_core_file(source, '--odf md2n' .. odf_count)
       if not out then
         io.stderr:write(err .. '\n')
         return nil
@@ -145,7 +166,7 @@ local mermaid_filter = {
       end
       return pandoc.RawBlock('opendocument', result.fragment)
     end
-    local xml, err = run_core_file(source)
+    local xml, err = run_core_file(source, el.attributes[TOP_LEVEL] == '1' and '--top-level' or nil)
     if not xml then
       io.stderr:write(err .. '\n')
       return nil
@@ -251,10 +272,88 @@ local landscape_table_filter = {
   end,
 }
 
+-- Filter 3: a landscape section around the flowcharts the bridge marked (option off by default; the bridge
+-- only marks a diagram that a landscape page makes readable). The section takes the headings before the
+-- diagram and one short lead-in paragraph with it, so none is left alone on the portrait page. Diagrams
+-- with only headings and short paragraphs between them share a section: apart, that text would sit alone on
+-- a page. Same sectPr pair as the tables above; postprocess.mjs removes the empty sections two adjacent
+-- pairs, or one at either end of the document, would leave.
+local LANDSCAPE_MARKER = '<!--md2n-landscape-->'
+-- About three lines of body text across a landscape page: the room referenceDocBuilder.mjs keeps for them.
+local SHORT_TEXT = 300
+
+local function is_landscape_diagram(block)
+  return block.t == 'RawBlock' and block.format == 'openxml' and block.text:sub(1, #LANDSCAPE_MARKER) == LANDSCAPE_MARKER
+end
+
+local function text_length(block)
+  return utf8.len(pandoc.utils.stringify(block)) or math.huge
+end
+
+-- The first block of the section around the diagram at `i`, never before `lowest`.
+local function section_start(blocks, i, lowest)
+  local first = i
+  local lead = blocks[first - 1]
+  if first > lowest and lead and lead.t == 'Para' and text_length(lead) <= SHORT_TEXT then
+    first = first - 1
+  end
+  while first > lowest and blocks[first - 1].t == 'Header' do
+    first = first - 1
+  end
+  return first
+end
+
+-- Whether the blocks strictly between two diagrams are little enough to stay on the landscape pages.
+local function little_text_between(blocks, a, b)
+  local length = 0
+  for i = a + 1, b - 1 do
+    if blocks[i].t ~= 'Header' and blocks[i].t ~= 'Para' then return false end
+    length = length + text_length(blocks[i])
+  end
+  return length <= SHORT_TEXT
+end
+
+local landscape_diagram_filter = {
+  Pandoc = function(doc)
+    local blocks = doc.blocks
+    local diagrams = {}
+    for i = 1, #blocks do
+      if is_landscape_diagram(blocks[i]) then
+        diagrams[#diagrams + 1] = i
+        blocks[i] = pandoc.RawBlock('openxml', blocks[i].text:sub(#LANDSCAPE_MARKER + 1))
+      end
+    end
+    if #diagrams == 0 then return nil end
+
+    local opens, closes = {}, {}
+    local previous_end = 0
+    local k = 1
+    while k <= #diagrams do
+      local first = section_start(blocks, diagrams[k], previous_end + 1)
+      while diagrams[k + 1] and little_text_between(blocks, diagrams[k], diagrams[k + 1]) do
+        k = k + 1
+      end
+      previous_end = diagrams[k]
+      opens[first] = true
+      closes[previous_end] = true
+      k = k + 1
+    end
+
+    local out = pandoc.List()
+    for i = 1, #blocks do
+      if opens[i] then out:insert(pandoc.RawBlock('openxml', CURRENT_SECTPR)) end
+      out:insert(blocks[i])
+      if closes[i] then out:insert(pandoc.RawBlock('openxml', LANDSCAPE_SECTPR)) end
+    end
+    doc.blocks = out
+    return doc
+  end,
+}
+
 -- Pandoc runs each table in this list as its own filter pass, in order. This
 -- has to be explicit (rather than the implicit single-filter table Pandoc
 -- builds from top-level global functions) because a `Pandoc(doc)` function
 -- present in the SAME filter table as element handlers like `CodeBlock`
 -- would make Pandoc ignore those element handlers entirely — two separate
 -- tables keep the mermaid conversion above completely unaffected.
-return { mermaid_filter, odf_styles_filter, landscape_table_filter }
+return { top_level_filter, mermaid_filter, odf_styles_filter, landscape_diagram_filter, landscape_table_filter }

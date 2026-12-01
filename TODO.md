@@ -69,15 +69,9 @@ qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. R
   - Débordements restants : libellés d'arête et titres de sous-graphe quand le dessin est très réduit.
   - `.odt` : le libellé d'un lien détourné est centré par LibreOffice sur le rectangle du connecteur, donc à
     côté du trait (`decision`, branche « non »).
-  - [ ] Page paysage quand elle aide (mesure de l'étude : 364 → 275, soit environ un diagramme illisible
-    sur quatre). **Essai dans Word fait le 2026-11-30**, sauts de section ajoutés à la main
-    (`test-corpus/word-verification/page-paysage-*.docx`) : texte des nœuds 5,5 pt en portrait, 7 pt ou
-    plus en paysage, mais la page d'avant reste coupée là où tombe le titre (jusqu'aux deux tiers vide),
-    la page paysage reste vide sous un diagramme large, et le texte reprend sur une nouvelle page : 1 → 3,
-    2 → 3 et 2 → 5 pages. Deux diagrammes séparés par une phrase la laissent seule sur une page. En
-    attente de la décision du mainteneur (option ou automatique). Si c'est fait : seulement quand le
-    diagramme passe ainsi de moins de 7 pt à 7 pt ou plus, et une seule section pour deux diagrammes que
-    sépare un texte court ; les pages blanches sont déjà traitées pour les tableaux (ADR 0005).
+  - Page paysage quand elle aide : livrée le 2026-11-30, option désactivée par défaut
+    (`layout.landscapeDiagrams` ; essai préalable dans Word, `test-corpus/word-verification/page-paysage-*`).
+    Restes : les types autres que l'organigramme ne mesurent pas leur texte ; `.odt` non concerné.
   - Écartée : direction inversée automatiquement (364 → 238, mais contre le choix de l'auteur ; la
     notice le conseille déjà). Le découpage (sous-graphes, parties disjointes) n'est pas essayé.
 - [ ] Libellés encore coupés dans Word (anciens, vus le 2026-11-30) : éclair (`com-link`) et accolade

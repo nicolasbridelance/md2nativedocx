@@ -675,3 +675,68 @@ test('cli keeps the document and exits 0 when only the log cannot be written', (
     assert.ok(existsSync(docx));
   });
 });
+
+// Landscape page for a flowchart too small to read (layout.landscapeDiagrams).
+const WIDE_CHART = [
+  '```mermaid',
+  'flowchart LR',
+  'A[Request received] --> B[Documents checked] --> C{File complete?}',
+  'C -->|yes| D[Technical review] --> H[Service started]',
+  'C -->|no| I[Applicant reminded] --> B',
+  '```',
+].join('\n');
+const LONG_TEXT = 'A paragraph long enough to stay where it is. '.repeat(10);
+
+/** Convert `markdown` with the CLI; the sections of `document.xml` in order, each with the text it holds. */
+function sectionsOf(markdown, env = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-cli-'));
+  const md = join(dir, 'doc.md');
+  const docx = join(dir, 'doc.docx');
+  writeFileSync(md, markdown);
+  try {
+    const { code, out, err } = runCli([md, '-o', docx], { env: { ...process.env, MD2NATIVEDOCX_ENABLE_SMARTART: '0', ...env } });
+    assert.equal(code, 0, out);
+    const xml = execFileSync('unzip', ['-p', docx, 'word/document.xml'], { encoding: 'utf8' });
+    assert.ok(!xml.includes('md2n-landscape'), 'the bridge marker must not reach the document');
+    const parts = xml.split(/(<w:sectPr>[\s\S]*?<\/w:sectPr>)/);
+    const sections = [];
+    for (let i = 1; i < parts.length; i += 2) sections.push({ content: parts[i - 1], landscape: parts[i].includes('w:orient="landscape"') });
+    return { sections, err };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+const ON = { MD2NATIVEDOCX_LANDSCAPE_DIAGRAMS: '1' };
+
+test('landscape diagrams: the heading and short lead-in move with the diagram; longer text stays', () => {
+  const { sections } = sectionsOf(`# Intro\n\n${LONG_TEXT}\n\n## Circuit\n\nThe circuit:\n\n${WIDE_CHART}\n\n## After\n\n${LONG_TEXT}\n`, ON);
+  assert.deepEqual(sections.map((s) => s.landscape), [false, true, false]);
+  assert.match(sections[1].content, /Circuit[\s\S]*The circuit:[\s\S]*<wp:inline/);
+  assert.ok(!sections[1].content.includes('A paragraph long enough'));
+});
+
+test('landscape diagrams: little text between two diagrams keeps one section, long text splits them', () => {
+  const together = sectionsOf(`${LONG_TEXT}\n\n${WIDE_CHART}\n\nOne short sentence.\n\n## Variant\n\n${WIDE_CHART}\n\n${LONG_TEXT}\n`, ON);
+  assert.deepEqual(together.sections.map((s) => s.landscape), [false, true, false]);
+  const apart = sectionsOf(`${LONG_TEXT}\n\n${WIDE_CHART}\n\n${LONG_TEXT}\n\n${WIDE_CHART}\n\n${LONG_TEXT}\n`, ON);
+  assert.deepEqual(apart.sections.map((s) => s.landscape), [false, true, false, true, false]);
+});
+
+test('landscape diagrams: a diagram in a list or a quote stays where it is', () => {
+  const indented = WIDE_CHART.replace(/\n/g, '\n  ');
+  const quoted = WIDE_CHART.replace(/\n/g, '\n> ');
+  const { sections } = sectionsOf(`- item\n\n  ${indented}\n\n> ${quoted}\n`, ON);
+  assert.equal(sections.length, 1);
+});
+
+test('landscape diagrams: off by default, with a warning that says when the option would help', () => {
+  const { sections, err } = sectionsOf(`${LONG_TEXT}\n\n${WIDE_CHART}\n`);
+  assert.equal(sections.length, 0, 'only the empty final section Pandoc writes');
+  assert.match(err, /A landscape page would make it readable \([\d.]+ pt\): turn on the landscapeDiagrams option/);
+});
+
+test('landscape diagrams: nothing to offer on a landscape document', () => {
+  const { sections, err } = sectionsOf(`${LONG_TEXT}\n\n${WIDE_CHART}\n`, { ...ON, MD2NATIVEDOCX_ORIENTATION: 'landscape' });
+  assert.equal(sections.length, 1);
+  assert.doesNotMatch(err, /landscapeDiagrams/);
+});

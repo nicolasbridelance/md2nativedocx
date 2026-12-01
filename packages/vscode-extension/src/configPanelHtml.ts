@@ -47,6 +47,7 @@ export interface ConfigState {
   marginsCustomLeft: number;
   footerPageNumber: boolean;
   landscapeTables: boolean;
+  landscapeDiagrams: boolean;
   headingFont: string;
   bodyFont: string;
   fontSize: number;
@@ -240,6 +241,7 @@ const GROUP_KEYS = {
     'layout.marginsCustomLeft',
     'layout.footerPageNumber',
     'layout.landscapeTables',
+    'layout.landscapeDiagrams',
   ],
   typography: [
     'typography.headingFont',
@@ -404,6 +406,14 @@ export function buildConfigPanelHtml(state: ConfigState, describe: Describe, non
       label: t('Tables in their own landscape section'),
       settingPath: 'layout.landscapeTables',
       control: checkbox('layout.landscapeTables', state.landscapeTables, hasCustomRef),
+      describe,
+      greyWhenCustomRef: true,
+      hasCustomRef,
+    }),
+    row({
+      label: t('Landscape page for diagrams too small to read'),
+      settingPath: 'layout.landscapeDiagrams',
+      control: checkbox('layout.landscapeDiagrams', state.landscapeDiagrams, hasCustomRef),
       describe,
       greyWhenCustomRef: true,
       hasCustomRef,

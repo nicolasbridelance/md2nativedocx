@@ -186,6 +186,7 @@ function layoutOptionsSetting(): LayoutOptions | undefined {
     tableHeaderColor: trimmedOrUndefined(explicitSetting<string>(config, 'typography.tableHeaderColor')),
     footerPageNumber: explicitSetting<boolean>(config, 'layout.footerPageNumber'),
     landscapeTables: explicitSetting<boolean>(config, 'layout.landscapeTables'),
+    landscapeDiagrams: explicitSetting<boolean>(config, 'layout.landscapeDiagrams'),
   };
   return Object.values(options).some((v) => v !== undefined) ? options : undefined;
 }

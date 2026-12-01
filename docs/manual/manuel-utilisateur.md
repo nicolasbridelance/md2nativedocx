@@ -88,6 +88,9 @@ Les réglages se passent par variables d'environnement (ou par le panneau de con
 | `MD2NATIVEDOCX_TOC_DEPTH` | Profondeur du sommaire | `2` |
 | `MD2NATIVEDOCX_FOOTER_PAGE_NUMBER` | Numéro de page en pied (1 = oui) | `1` |
 | `MD2NATIVEDOCX_LANDSCAPE_TABLES` | Tableaux larges en paysage (1 = oui) | `1` |
+| `MD2NATIVEDOCX_LANDSCAPE_DIAGRAMS` | Diagrammes trop petits en page paysage (1 = oui) | `1` |
+
+**Diagrammes trop petits en page paysage.** Désactivée par défaut ; dans l'extension, réglage `md2nativedocx.layout.landscapeDiagrams`, et paramètre `landscapeDiagrams` du serveur MCP. Un organigramme n'est déplacé que si le texte de ses nœuds passe ainsi de moins de 7 pt à 7 pt ou plus ; son titre et un court paragraphe d'introduction (trois lignes au plus) le suivent. Des diagrammes séparés par des titres et quelques lignes partagent les mêmes pages paysage. **Le prix :** un changement d'orientation commence toujours une nouvelle page, donc la page d'avant peut rester en partie vide, tout comme la page paysage. Sans l'option, l'avertissement « texte trop petit » dit quand elle aiderait. Elle ne concerne ni les diagrammes dessinés en SmartArt, ni les autres types, ni un diagramme placé dans une liste, une citation ou un tableau ; elle est sans effet sur un document déjà en paysage, avec un gabarit personnalisé ou en `.odt`. Comme pour les tableaux en paysage, elle fixe le document en A4 avec marges normales, sauf format choisi.
 
 Le sommaire est un champ Word : à l'ouverture, cliquer « Activer la modification » puis accepter la mise à jour des champs.
 

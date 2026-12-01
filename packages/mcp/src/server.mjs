@@ -120,14 +120,21 @@ export function createServer({
         outputPath: z.string().min(1).max(512).describe('Relative path of the .docx to create, inside the server root'),
         toc: z.boolean().optional().describe('Add a table of contents'),
         smartArt: z.boolean().optional().describe('SmartArt for diagrams that can be one (default true)'),
+        landscapeDiagrams: z
+          .boolean()
+          .optional()
+          .describe(
+            'Put a flowchart on a landscape page when that makes its text readable (7 pt or more). The page before may be left partly empty. Default false; a warning says when it would help',
+          ),
       },
     },
-    async ({ markdown, outputPath, toc, smartArt }) => {
+    async ({ markdown, outputPath, toc, smartArt, landscapeDiagrams }) => {
       try {
         const target = await resolveOutputPath(outputPath, root);
         const options = {
           ...(toc !== undefined ? { toc } : {}),
           ...(smartArt !== undefined ? { smartArt } : {}),
+          ...(landscapeDiagrams === true ? { layout: { landscapeDiagrams } } : {}),
         };
         const result = await runJob(
           { tool: 'convert_document', args: { markdown, outputPath: target, cwd: await realpath(root), options } },

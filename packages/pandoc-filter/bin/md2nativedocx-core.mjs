@@ -10,6 +10,7 @@
  * shell string.
  *
  * Usage: md2nativedocx-core.mjs <diagram.mmd> > diagram.xml
+ *        md2nativedocx-core.mjs <diagram.mmd> --top-level > diagram.xml
  *        md2nativedocx-core.mjs <diagram.mmd> --odf <idPrefix> > diagram.json
  *
  * With `--odf`, the diagram is rendered for a `.odt` by `renderDiagramOdf()` (ADR 0013) and stdout is
@@ -35,6 +36,13 @@
  *  - `MD2NATIVEDOCX_MAX_DRAWING_CX`/`_CY` (EMU) set the usable page size
  *    (export_customization_SPEC.md §2.4); absent or unparseable keeps the
  *    Letter-portrait default.
+ *  - `MD2NATIVEDOCX_LANDSCAPE_CX`/`_CY` (EMU) is the area a landscape page
+ *    would offer. A flowchart whose text is unreadable in portrait and
+ *    readable there gets, with `MD2NATIVEDOCX_LANDSCAPE_DIAGRAMS=1` and
+ *    `--top-level` (the filter's word that a section break can go around it),
+ *    the landscape rendering behind {@link LANDSCAPE_MARKER}, which the filter
+ *    removes and turns into section breaks. With the option off, the
+ *    readability warning says the option would help.
  *
  * `packages/cli/src/postprocess.mjs` (`injectSmartArtParts`) and
  * `chartParts.mjs` pick those directories up after Pandoc and replace the
@@ -69,7 +77,13 @@ import {
 /** Prefix of a `metadata.notes` line on stderr: read by the CLI, never counted as a warning. */
 const NOTE_PREFIX = 'md2nativedocx (info): ';
 
+/** Start of a fragment that wants a landscape page. Keep in step with `md2nativedocx.lua`. */
+const LANDSCAPE_MARKER = '<!--md2n-landscape-->';
+/** How the readability warning of `renderDiagram()` starts. */
+const SCALED_DOWN_WARNING = 'diagram scaled down to fit the page';
+
 const inputPath = process.argv[2];
+const topLevel = process.argv[3] === '--top-level';
 const odfPrefix = process.argv[3] === '--odf' ? process.argv[4] : undefined;
 const input = inputPath ? readFileSync(inputPath, 'utf8') : readFileSync(0, 'utf8');
 
@@ -138,16 +152,40 @@ function renderOdf() {
   }
 }
 
+/**
+ * The same diagram rendered for a landscape page, when its text is too small in portrait and readable
+ * there; `null` otherwise. Only a diagram drawn as shapes is measured, so no part is produced twice.
+ */
+function readableInLandscape(portrait) {
+  const cx = positiveIntFromEnv('MD2NATIVEDOCX_LANDSCAPE_CX');
+  const cy = positiveIntFromEnv('MD2NATIVEDOCX_LANDSCAPE_CY');
+  if (!topLevel || cx === undefined || cy === undefined || portrait.metadata.textFit?.readable !== false) return null;
+  const landscape = renderDiagram(input, { ...options, maxDrawingCx: cx, maxDrawingCy: cy });
+  return landscape.metadata.textFit?.readable ? landscape : null;
+}
+
 /** `.docx` mode: the WordprocessingML fragment, its SmartArt/chart parts written for the CLI. */
 function renderDocx() {
   try {
-    const result = renderDiagram(input, options);
+    let result = renderDiagram(input, options);
+    const landscape = readableInLandscape(result);
+    let marker = '';
+    if (landscape && process.env.MD2NATIVEDOCX_LANDSCAPE_DIAGRAMS === '1') {
+      result = landscape;
+      marker = LANDSCAPE_MARKER;
+    } else if (landscape) {
+      result.metadata.warnings = result.metadata.warnings.map((warning) =>
+        warning.startsWith(SCALED_DOWN_WARNING)
+          ? `${warning} A landscape page would make it readable (${landscape.metadata.textFit.nodeTextPt} pt): turn on the landscapeDiagrams option (CLI: MD2NATIVEDOCX_LANDSCAPE_DIAGRAMS=1).`
+          : warning,
+      );
+    }
     for (const warning of result.metadata.warnings) {
       process.stderr.write(`md2nativedocx: warning: ${warning}\n`);
     }
     for (const note of result.metadata.notes) process.stderr.write(`${NOTE_PREFIX}${note}\n`);
     for (const part of result.parts) writePart(part);
-    return result.fragment;
+    return marker + result.fragment;
   } catch (err) {
     if (!(err instanceof DiagramTooLargeError)) throw err;
     // Deliberate fallback: an oversized diagram becomes a visible note, the rest of the document converts.

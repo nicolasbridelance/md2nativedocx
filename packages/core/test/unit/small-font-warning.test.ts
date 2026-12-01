@@ -35,3 +35,13 @@ test('a very tall diagram is told to go horizontal, not vertical again', () => {
   assert.match(w, /horizontal direction \(LR\)/);
   assert.doesNotMatch(w, /TB/);
 });
+
+test('metadata.textFit says whether the node text stays readable, and a larger area can make it so', () => {
+  const source = 'flowchart LR\n' + Array.from({ length: 7 }, (_, i) => `N${i}[Processing step ${i}] --> N${i + 1}[Processing step ${i + 1}]`).join('\n');
+  const narrow = renderDiagram(source, { maxDrawingCx: 5_700_000 }).metadata.textFit;
+  const wide = renderDiagram(source, { maxDrawingCx: 40_000_000 }).metadata.textFit;
+  assert.equal(narrow?.readable, false);
+  assert.equal(wide?.readable, true);
+  assert.ok(wide.nodeTextPt > narrow.nodeTextPt);
+  assert.equal(renderDiagram('pie\n "a" : 1').metadata.textFit, undefined);
+});

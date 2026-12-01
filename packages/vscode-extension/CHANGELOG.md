@@ -5,10 +5,20 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **Landscape page for diagrams too small to read** (`md2nativedocx.layout.landscapeDiagrams`, CLI
+  `MD2NATIVEDOCX_LANDSCAPE_DIAGRAMS=1`, MCP `landscapeDiagrams`; off by default). A flowchart moves to a
+  landscape page, with its heading and short lead-in, only when its text goes from below 7 pt to 7 pt or
+  more. Diagrams separated by little text share the section. The page before may be left partly empty.
+  When the option is off, the "text too small" warning says when it would help. `renderDiagram()` now
+  reports the text size in `metadata.textFit`.
+
 ### Fixed
 - **Landscape sections no longer lose the page number.** With the page-number footer and tables in
   landscape both on, only the last section was numbered, and none when the document ended on such a table.
   A document opening on one also started with an empty section.
+- With only the page-number footer or a landscape option set, diagrams were sized for Letter on an A4 page,
+  slightly wider than the text.
 
 ## [0.15.0] — 2026-11-30
 

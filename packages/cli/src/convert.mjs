@@ -31,7 +31,13 @@ import { fileURLToPath } from 'node:url';
 import { postProcessDocx, injectSmartArtParts, injectChartParts } from './docxFiles.mjs';
 import { unclosedFenceDiagnostics } from './unclosedFences.mjs';
 import { diagramDiagnostics, formatDiagnostic } from './diagramWarnings.mjs';
-import { buildReferenceDoc, resolveMaxDrawingExtentEmu, resolvePageSize, resolveMargins } from './referenceDocBuilder.mjs';
+import {
+  buildReferenceDoc,
+  resolveMaxDrawingExtentEmu,
+  resolveLandscapeExtentEmu,
+  resolvePageSize,
+  resolveMargins,
+} from './referenceDocBuilder.mjs';
 
 /** A conversion that produced no document. `stage` says where it stopped. */
 export class ConversionError extends Error {
@@ -82,7 +88,7 @@ function nativeChartsEnv(setting) {
 }
 
 /** The environment Pandoc runs with: the caller's, minus `MD2NATIVEDOCX_*`, plus what `options` says. */
-function pandocEnvironment(options, { smartArtDir, chartDir, maxDrawingExtentEmu, landscapeGeometry }) {
+function pandocEnvironment(options, { smartArtDir, chartDir, maxDrawingExtentEmu, landscape }) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('MD2NATIVEDOCX_')));
   if (smartArtDir) env.MD2NATIVEDOCX_SMARTART_DIR = smartArtDir;
   if (options.smartArtStyle !== undefined) env.MD2NATIVEDOCX_SMARTART_STYLE = options.smartArtStyle;
@@ -99,8 +105,15 @@ function pandocEnvironment(options, { smartArtDir, chartDir, maxDrawingExtentEmu
   const cy = options.maxDrawingCy ?? (maxDrawingExtentEmu ? Math.round(maxDrawingExtentEmu.cy) : undefined);
   if (cx !== undefined) env.MD2NATIVEDOCX_MAX_DRAWING_CX = String(cx);
   if (cy !== undefined) env.MD2NATIVEDOCX_MAX_DRAWING_CY = String(cy);
+  // The bridge needs the landscape area even with the option off, to say when it would make text readable.
+  if (landscape?.diagramExtentEmu) {
+    env.MD2NATIVEDOCX_LANDSCAPE_CX = String(Math.round(landscape.diagramExtentEmu.cx));
+    env.MD2NATIVEDOCX_LANDSCAPE_CY = String(Math.round(landscape.diagramExtentEmu.cy));
+  }
+  if (landscape?.tables) env.MD2NATIVEDOCX_LANDSCAPE_TABLES = '1';
+  if (landscape?.diagrams && landscape.diagramExtentEmu) env.MD2NATIVEDOCX_LANDSCAPE_DIAGRAMS = '1';
+  const landscapeGeometry = landscape?.geometry;
   if (landscapeGeometry) {
-    env.MD2NATIVEDOCX_LANDSCAPE_TABLES = '1';
     env.MD2NATIVEDOCX_PAGE_W_TWIPS = String(landscapeGeometry.pgSize.w);
     env.MD2NATIVEDOCX_PAGE_H_TWIPS = String(landscapeGeometry.pgSize.h);
     env.MD2NATIVEDOCX_MARGIN_TOP_TWIPS = String(landscapeGeometry.margins.top);
@@ -109,6 +122,26 @@ function pandocEnvironment(options, { smartArtDir, chartDir, maxDrawingExtentEmu
     env.MD2NATIVEDOCX_MARGIN_LEFT_TWIPS = String(landscapeGeometry.margins.left);
   }
   return env;
+}
+
+/**
+ * What the filter and the bridge need for landscape sections. A caller's own drawing cap says where its
+ * diagrams go, so it also rules out moving them to a landscape page. The filter's "back to portrait"
+ * paragraphs need the document's actual page geometry.
+ */
+function landscapeSettings(options, layout) {
+  const capped = options.maxDrawingCx !== undefined || options.maxDrawingCy !== undefined;
+  const tables = layout.landscapeTables === true;
+  const diagrams = layout.landscapeDiagrams === true;
+  return {
+    tables,
+    diagrams,
+    diagramExtentEmu: capped ? null : resolveLandscapeExtentEmu(layout),
+    geometry:
+      tables || diagrams
+        ? { pgSize: resolvePageSize(layout.pageSize, layout.orientation), margins: resolveMargins(layout.margins, layout.marginsCustomCm) }
+        : null,
+  };
 }
 
 function runPandoc(bin, args, { cwd, env, timeoutMs }) {
@@ -216,7 +249,7 @@ async function convertOdt(source, options) {
     // a heading needs above a page-tall diagram.
     const env = pandocEnvironment(
       { ...options, smartArtStyle: undefined, smartArtDrawing: undefined },
-      { smartArtDir: null, chartDir: null, maxDrawingExtentEmu: resolveMaxDrawingExtentEmu({ pageSize: 'A4' }), landscapeGeometry: null },
+      { smartArtDir: null, chartDir: null, maxDrawingExtentEmu: resolveMaxDrawingExtentEmu({ pageSize: 'A4' }), landscape: null },
     );
     const pandocStderr = await runPandoc(options.pandocBin ?? 'pandoc', pandocArgs, { cwd, env, timeoutMs: options.timeoutMs });
     return { document: readFileSync(outputPath), ...conversionDiagnostics(source, pandocStderr, options), pandocStderr };
@@ -276,10 +309,7 @@ export async function convert(source, options = {}) {
       chartDir,
       // The page's drawing area for the translator, whether or not the reference document needed a patch.
       maxDrawingExtentEmu: customReferenceDoc ? null : resolveMaxDrawingExtentEmu(layout),
-      // The filter's "back to portrait" section needs the document's actual page geometry.
-      landscapeGeometry: layout.landscapeTables
-        ? { pgSize: resolvePageSize(layout.pageSize, layout.orientation), margins: resolveMargins(layout.margins, layout.marginsCustomCm) }
-        : null,
+      landscape: customReferenceDoc ? null : landscapeSettings(options, layout),
     });
 
     const pandocStderr = await runPandoc(options.pandocBin ?? 'pandoc', pandocArgs, { cwd, env, timeoutMs: options.timeoutMs });

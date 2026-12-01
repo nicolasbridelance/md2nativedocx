@@ -13,6 +13,7 @@ function baseState(overrides: Partial<ConfigState> = {}): ConfigState {
     marginsCustomLeft: 2.5,
     footerPageNumber: false,
     landscapeTables: false,
+    landscapeDiagrams: false,
     headingFont: '',
     bodyFont: '',
     fontSize: 11,
