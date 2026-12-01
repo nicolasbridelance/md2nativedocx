@@ -397,3 +397,29 @@ test('nodeSizes: a node takes the box it is given, inside a subgraph laid out on
   // A node absent from the map keeps its label-driven size.
   assert.deepEqual([result.nodes['B']?.width, result.nodes['B']?.height], [layout(ast).nodes['B']?.width, layout(ast).nodes['B']?.height]);
 });
+
+test("round shapes, single braces and delay are sized for their Word preset's text area, not as rectangles", () => {
+  // Word keeps the text of an ellipse in its inscribed rectangle, of a single brace on its open side (about a
+  // third of the width), of a delay short of its curve: sized as rectangles, these lost text (2026-11-30).
+  const label = '用户提交订单后系统自动校验库存';
+  const box = (shape: string): { width: number; height: number } => {
+    const { ast } = parseMermaid(`flowchart LR\n  A@{ shape: ${shape}, label: "${label}" }`);
+    return layout(ast).nodes['A']!;
+  };
+  const rect = box('rect');
+  for (const shape of ['circle', 'dbl-circ']) {
+    assert.ok(box(shape).width > rect.width * 1.15 && box(shape).height > rect.height, shape);
+  }
+  assert.ok(box('delay').width > rect.width && box('delay').height > rect.height, 'delay');
+  assert.ok(box('brace').width > rect.width * 2.5, 'brace');
+  assert.ok(box('brace-r').width > rect.width * 2.5, 'brace-r');
+});
+
+test('a lightning bolt is drawn without its label, at Mermaid’s fixed size, with a warning when one was written', () => {
+  const { ast, warnings } = parseMermaid('flowchart LR\n  A@{ shape: com-link, label: "Radio uplink" } --> B@{ shape: lightning-bolt }');
+  assert.deepEqual(ast.nodes.map((n) => n.label), ['', '']);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0]!, /Lightning bolt "A": its label "Radio uplink" is not drawn, as in Mermaid/);
+  const boxes = layout(ast).nodes;
+  assert.deepEqual(['A', 'B'].map((id) => [boxes[id]!.width, boxes[id]!.height]), [[35, 70], [35, 70]]);
+});

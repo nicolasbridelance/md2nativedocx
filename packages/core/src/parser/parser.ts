@@ -805,6 +805,15 @@ export function parseMermaidSource(text: string): ParseResult {
     for (const open of [...subgraphStack].reverse()) closeSubgraph(open, claimedBySubgraph);
   }
 
+  // A lightning bolt (`com-link`) carries no text: Mermaid clears its label and draws the bolt alone. Said
+  // when the author wrote one, since it does not show.
+  for (const node of nodes.values()) {
+    if (node.shape !== 'bolt' || node.label === '') continue;
+    if (node.label !== node.id) warnings.push(`Lightning bolt "${node.id}": its label "${node.label}" is not drawn, as in Mermaid.`);
+    node.label = '';
+    node.labelRuns = [];
+  }
+
   // Before the node list is taken: this removes the nodes registered under a subgraph's id.
   const keptEdges = linkSubgraphEndpoints(nodes, edges, subgraphs, collapsedViews, warnings);
   return {

@@ -74,18 +74,13 @@ qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. R
     Restes : les types autres que l'organigramme ne mesurent pas leur texte ; `.odt` non concerné.
   - Écartée : direction inversée automatiquement (364 → 238, mais contre le choix de l'auteur ; la
     notice le conseille déjà). Le découpage (sous-graphes, parties disjointes) n'est pas essayé.
-**Lot 0.16.0 (décidé le 2026-12-01 : les points 1 à 7 ci-dessous, sur plusieurs sessions).** Fait : 1, 5, 3, 4, 2. Reste
-6 et 7 (rendu,
+**Lot 0.16.0 (décidé le 2026-12-01 : les points 1 à 7 ci-dessous, sur plusieurs sessions).** Fait : 1, 5, 3, 4, 2, 6. Reste 7 (rendu,
 à vérifier dans Word et LibreOffice). Mesure de chaque point : l'échantillon réel (sa reconstruction est
 dans la mémoire de l'agent), `run.mjs` puis `differential.mjs --examples` ; avant le point 1 : 307 écarts,
 après : 222 ; après 5, 3 et 4 : 219 (officiels toujours 312/312).
 
-- [ ] **6.** Libellés encore coupés dans Word (anciens, vus le 2026-11-30) : éclair (`com-link`) et accolade
-      (`brace`), même courts ; une phrase en chinois sans espaces dans les ronds et la forme `delay` (zone de
-      texte plus étroite que la boîte, une ligne de trop non prévue). ~~Libellé de transition d'état en capitales
-      coupé~~ (fait le 2026-12-01 : les libellés de 7 à 8 pt étaient mesurés comme si leur taille en points était en
-      pixels, un quart trop étroits, dans les états, classes, ER, cynefin et gitGraph ; vérifié dans Word,
-      `test-corpus/word-verification/small-labels.*`).
+- [ ] SmartArt : des caractères chinois sortent dans une police plus grasse que leurs voisins (`等待支付服` dans
+      `等待支付服务商确认付款结果`, vu dans Word le 2026-12-01) ; repli de police est-asiatique à comprendre.
 - [ ] 222 diagrammes gardent un écart avec Mermaid, surtout de texte : à trier entre choix assumés, artefacts
       du comparateur (identifiants `subGraphN` générés par Mermaid) et défauts. ~~`<br>` visible dans les
       transitions d'état, HTML brut dans les libellés, `\n` dans les organigrammes~~ (point 1, fait le

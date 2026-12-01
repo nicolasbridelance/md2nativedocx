@@ -327,6 +327,7 @@ function nodeDimensions(labelRuns: LabelToken[], shape: NodeShape): { width: num
 
   // A circle with no text (an activity's start / stop / end point, a junction) is a small marker, not a box.
   if (lines === 0 && CIRCLE_SHAPES.has(shape)) return { width: MARKER_SIZE_PX, height: MARKER_SIZE_PX };
+  if (shape === 'bolt') return { width: BOLT_WIDTH_PX, height: BOLT_HEIGHT_PX };
   if (shape === 'cylinder') {
     // The `can` preset keeps its text under the lid and above the bottom curve: in a box w by h, the text
     // has h minus CAN_CAPS_RATIO times min(w, h). Grow h so that this is the height a rectangle would get.
@@ -401,7 +402,22 @@ const TEXT_SHARE_BY_SHAPE: Readonly<Partial<Record<NodeShape, { width?: number; 
   horizontalCylinder: { width: 0.5 },
   linedCylinder: { height: 0.5 },
   paperTape: { height: 0.6 },
+  // Round presets (`ellipse`, `flowChartOr`, `flowChartSummingJunction`) keep their text in the inscribed
+  // rectangle, cos 45° of each axis; a single brace keeps it on its open side, 1 - cos 45° / 2 of the width;
+  // `flowChartDelay` from its flat side to cos 45° into the curve. Sized as rectangles, their last line or
+  // last letters were cut off in Word (2026-11-30, a Chinese sentence in a circle; `brace`: "N o").
+  ellipse: { width: 0.707, height: 0.707 },
+  doubleCircle: { width: 0.707, height: 0.707 },
+  crossedCircle: { width: 0.707, height: 0.707 },
+  filledCircle: { width: 0.707, height: 0.707 },
+  braceLeft: { width: 0.35, height: 0.95 },
+  braceRight: { width: 0.35, height: 0.95 },
+  delay: { width: 0.85, height: 0.707 },
 };
+
+/** A lightning bolt (`com-link`), drawn without text as in Mermaid: its box, in logical pixels. */
+const BOLT_WIDTH_PX = 35;
+const BOLT_HEIGHT_PX = 70;
 
 /**
  * Shapes whose Word preset gives its text half the width and half the height of the box: a diamond, a
