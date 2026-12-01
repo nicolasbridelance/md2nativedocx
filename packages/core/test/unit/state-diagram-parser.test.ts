@@ -215,3 +215,20 @@ test('a label reads <br> as a line break and drops formatting tags, as Mermaid s
   assert.equal(ast.transitions[1]!.label, String.raw`a\nb`);
   assert.deepEqual(ast.notes?.[0]?.lines, ['n', 'm']);
 });
+
+test('a full-width colon (U+FF1A) separates a label as ":" does, with a warning since Mermaid reads it otherwise', () => {
+  const { ast, warnings } = parseStateDiagram(
+    'stateDiagram-v2\n  [*] --> 未开始\n  未开始 --> 专注中： 点击开始\n  专注中 --> 暂停中：点击暂停\n  专注中： 正在专注\n  A --> B : x：y\n  B --> 结束：',
+  );
+  const ids = ast.states.map((s) => s.id);
+  assert.ok(ids.includes('专注中') && ids.includes('暂停中'));
+  assert.ok(!ids.some((id) => id.includes('点击')), 'the label does not become a state');
+  assert.equal(ast.transitions.find((t) => t.to === '专注中')?.label, '点击开始');
+  assert.equal(ast.transitions.find((t) => t.to === '暂停中')?.label, '点击暂停');
+  assert.equal(ast.states.find((s) => s.id === '专注中')?.label, '正在专注');
+  // An ASCII colon wins; a full-width colon with nothing after it stays in the name, as in Mermaid.
+  assert.equal(ast.transitions.find((t) => t.to === 'B')?.label, 'x：y');
+  assert.ok(ids.includes('结束：'));
+  assert.equal(warnings.filter((w) => w.includes('Full-width colon')).length, 1);
+  assert.match(warnings.find((w) => w.includes('Full-width colon'))!, /\(3 lines\)/);
+});

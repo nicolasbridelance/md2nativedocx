@@ -37,6 +37,13 @@ export interface StateDiagramParseResult {
 const STATE_ALIAS = /^state\s+"([^"]*)"\s+as\s+(\S+?)\s*(\{)?\s*$/i;
 const STATE_DECL = /^state\s+(\S+)\s*(?:<<(choice|fork|join)>>)?\s*(\{)?\s*$/i;
 const DESCRIPTION = /^(\S+)\s*:\s*(.+)$/;
+/**
+ * `id： Description` with a full-width colon (U+FF1A), which a Chinese or Japanese keyboard types in place
+ * of `:`. Mermaid 12.3 reads it as part of the name (`A --> B： text` makes a state `B：` and a stray state
+ * `text`); this parser reads it as the separator the author meant, with a warning (`docs/coverage.md`).
+ */
+const FULL_WIDTH_COLON = '：';
+const FULL_WIDTH_DESCRIPTION = /^([^\s：]+)\s*：\s*(\S.*)$/;
 const BARE_STATE = /^[\p{L}\p{N}_][\p{L}\p{N}_-]*$/u;
 const NOTE_START = /^note\s+(left|right)\s+of\s+/i;
 
@@ -209,6 +216,21 @@ function parseStateDiagramSource(text: string): StateDiagramParseResult {
     block.scope = region().id;
   }
 
+  /** Lines where a full-width colon was read as the label separator (see {@link FULL_WIDTH_DESCRIPTION}). */
+  let fullWidthColons = 0;
+  /**
+   * Where a transition's target ends and its label starts: the first `:`, or failing one, the first
+   * full-width `：` that has text after it. -1 when there is no label.
+   */
+  function labelSeparator(right: string): number {
+    const colon = right.indexOf(':');
+    if (colon !== -1) return colon;
+    const fullWidth = right.indexOf(FULL_WIDTH_COLON);
+    if (fullWidth <= 0 || right.slice(fullWidth + 1).trim().length === 0) return -1;
+    fullWidthColons++;
+    return fullWidth;
+  }
+
   const notes: StateNote[] = [];
   /** A `note … of X` block being read, up to `end note`. */
   let openNote: StateNote | undefined;
@@ -346,7 +368,7 @@ function parseStateDiagramSource(text: string): StateDiagramParseResult {
     if (arrowIdx !== -1) {
       const fromToken = line.slice(0, arrowIdx).trim();
       const right = line.slice(arrowIdx + 3).trim();
-      const colonIdx = right.indexOf(':');
+      const colonIdx = labelSeparator(right);
       const toToken = (colonIdx === -1 ? right : right.slice(0, colonIdx)).trim();
       const label = colonIdx === -1 ? undefined : readLabel(right.slice(colonIdx + 1).trim());
       if (fromToken.length > 0 && toToken.length > 0) {
@@ -357,7 +379,9 @@ function parseStateDiagramSource(text: string): StateDiagramParseResult {
       }
     }
 
-    const descMatch = line.match(DESCRIPTION);
+    const fullWidthDesc = line.includes(':') ? null : line.match(FULL_WIDTH_DESCRIPTION);
+    if (fullWidthDesc) fullWidthColons++;
+    const descMatch = line.match(DESCRIPTION) ?? fullWidthDesc;
     if (descMatch) {
       const id = descMatch[1] ?? '';
       const node = getOrCreateState(id);
@@ -376,6 +400,12 @@ function parseStateDiagramSource(text: string): StateDiagramParseResult {
 
   if (blocks.length > 0) {
     warnings.push('One or more composite state blocks were not closed with a matching "}".');
+  }
+  if (fullWidthColons > 0) {
+    warnings.push(
+      `Full-width colon "${FULL_WIDTH_COLON}" read as the label separator ":" (${fullWidthColons} line${fullWidthColons > 1 ? 's' : ''}). ` +
+        'Mermaid reads it as part of the state name, so the diagram looks different there; write ":" to get the same result everywhere.',
+    );
   }
   if (openNote) {
     warnings.push(`A note for "${openNote.for}" was not closed with "end note"; it is kept up to the end of the diagram.`);

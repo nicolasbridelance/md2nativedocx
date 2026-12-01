@@ -74,8 +74,8 @@ qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. R
     Restes : les types autres que l'organigramme ne mesurent pas leur texte ; `.odt` non concerné.
   - Écartée : direction inversée automatiquement (364 → 238, mais contre le choix de l'auteur ; la
     notice le conseille déjà). Le découpage (sous-graphes, parties disjointes) n'est pas essayé.
-**Lot 0.16.0 (décidé le 2026-12-01 : les points 1 à 7 ci-dessous, sur plusieurs sessions).** Fait : 1. Reste,
-dans cet ordre : 5 (deux-points pleine chasse en état), 3 (`erDiagram LR`, `accTitle` en classe), 2 (dates
+**Lot 0.16.0 (décidé le 2026-12-01 : les points 1 à 7 ci-dessous, sur plusieurs sessions).** Fait : 1, 5. Reste,
+dans cet ordre : 3 (`erDiagram LR`, `accTitle` en classe), 2 (dates
 Gantt `2025-12-4`), 4 (`%%{init}%%` sur plusieurs lignes, `accTitle` avant l'en-tête), puis 6 et 7 (rendu,
 à vérifier dans Word et LibreOffice). Mesure de chaque point : l'échantillon réel (sa reconstruction est
 dans la mémoire de l'agent), `run.mjs` puis `differential.mjs --examples` ; avant le point 1 : 307 écarts,
@@ -96,7 +96,8 @@ après : 222.
 - [ ] Type non reconnu quand `%%{init}%%` tient sur plusieurs lignes ou quand `accTitle` précède l'en-tête
       (à vérifier contre Mermaid) ; `erDiagram LR` crée une entité `LR` ; `accTitle` devient une classe.
 - [ ] Liens vers un sous-graphe depuis son intérieur, ou vers un sous-graphe vide : ignorés avec avertissement.
-- [ ] États : `A --> B： texte` avec deux-points pleine chasse. C4 : un diagramme gagne un élément.
+- [ ] C4 : un diagramme gagne un élément. (~~États : `A --> B： texte`~~, point 5, fait le 2026-12-01 :
+      `：` lu comme `:` avec un avertissement ; Mermaid en fait un état parasite, écart assumé, `docs/coverage.md`.)
 - [ ] 494 diagrammes de types sans comparateur n'ont été vérifiés que par l'absence d'échec.
 
 ## Retours du benchmark agents (projet séparé)
