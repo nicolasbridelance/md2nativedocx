@@ -365,6 +365,39 @@ button, .download {
 .primary:active:not(:disabled) { transform: translateY(0); }
 .primary:disabled { opacity: 0.7; cursor: progress; }
 
+/* The page's two steps, numbered and in strong colours so they are found at a glance: 1 convert, 2 download.
+   The number is a pseudo-element: the label itself is replaced on each change of language. */
+#convert, #download {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 16px 20px;
+  font-size: 1.18rem;
+}
+#convert::before, #download::before {
+  content: '1';
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent-text);
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 800;
+}
+#convert { background: linear-gradient(100deg, var(--accent), var(--brand)); }
+#convert:hover:not(:disabled) { background: linear-gradient(100deg, var(--accent-strong), var(--brand)); }
+#download::before { content: '2'; color: var(--ok); }
+#download {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 85%, #ffffff), var(--ok));
+  box-shadow: 0 1px 0 rgb(255 255 255 / 25%) inset, 0 6px 18px color-mix(in srgb, var(--ok) 35%, transparent);
+}
+#download:hover { background: color-mix(in srgb, var(--ok) 82%, #000000); box-shadow: 0 10px 24px color-mix(in srgb, var(--ok) 40%, transparent); }
+
 .secondary {
   padding: 7px 12px;
   border: 1px solid var(--border);
