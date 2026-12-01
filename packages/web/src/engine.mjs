@@ -2,7 +2,8 @@
  * Markdown to `.docx` with `pandoc.wasm` and the core, without a server or a subprocess. No DOM here:
  * the page runs it in a Web Worker, the CI smoke test under Node.
  *
- * 1. Pandoc reads the Markdown into its JSON AST.
+ * 1. A diagram pasted without its fence, or fenced with apostrophes, is repaired (diagram-input.mjs);
+ *    Pandoc reads the Markdown into its JSON AST.
  * 2. Each diagram block is rendered by `renderDiagram()` and put back as a raw OOXML block.
  * 3. Pandoc writes the `.docx` from the AST, with the project's `reference.docx`.
  * 4. The CLI's own post-processing steps (namespaces, drawing ids, SmartArt and chart parts) run on the
@@ -17,6 +18,7 @@ import { injectChartsIntoPackage } from '../../cli/src/chartParts.mjs';
 import { memoryPartsSource } from '../../cli/src/docxPackage.mjs';
 import { unclosedFenceWarnings } from '../../cli/src/unclosedFences.mjs';
 import { countDiagramBlocks, replaceDiagramBlocks } from './diagram-blocks.mjs';
+import { repairDiagramInput } from './diagram-input.mjs';
 import { openZip, storedZip } from './zip.mjs';
 
 /**
@@ -48,13 +50,14 @@ function pandocWarnings(warnings) {
  */
 export function createConverter(pandoc, referenceDocx) {
   /**
-   * @param {string} markdown
+   * @param {string} input
    * @param {ConvertOptions} [options]
    * @param {ProgressListener} [onProgress]
    * @returns {Promise<ConvertResult>}
    */
-  return async function convertMarkdown(markdown, options = {}, onProgress = () => {}) {
-    const warnings = [...unclosedFenceWarnings(markdown)];
+  return async function convertMarkdown(input, options = {}, onProgress = () => {}) {
+    const { markdown, notes } = repairDiagramInput(input);
+    const warnings = [...notes, ...unclosedFenceWarnings(markdown)];
 
     onProgress('read');
     const read = pandoc.convert({ from: 'markdown', to: 'json' }, markdown);
