@@ -50,12 +50,12 @@ test('without the drawing option nothing changes: no drawing part and no dataMod
 
 test('node text is XML-escaped in the drawing (rule #2) and a light fill gets dark text', () => {
   const out = generateSmartArt(
-    flow('flowchart LR\n A["a & <b>"] --> B[B] --> C[C]\n style A fill:#FFE0B2'),
+    flow('flowchart LR\n A["a & <x>"] --> B[B] --> C[C]\n style A fill:#FFE0B2'),
     { drawing: true },
   );
   assert.ok(out?.drawingXml);
-  assert.match(out.drawingXml, /a &amp; &lt;b&gt;/);
-  assert.doesNotMatch(out.drawingXml, /<b>/);
+  assert.match(out.drawingXml, /a &amp; &lt;x&gt;/);
+  assert.doesNotMatch(out.drawingXml, /<x>/);
   assert.match(out.drawingXml, /<a:srgbClr val="FFE0B2"\/>/);
   assert.match(out.drawingXml, /<a:fontRef idx="minor"><a:schemeClr val="dk1"\/>/);
 });

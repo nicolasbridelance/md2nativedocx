@@ -204,3 +204,14 @@ test('a state declared by its name alone is kept (Mermaid official example state
   assert.ok(ast.states.some((s) => s.id === 'stateId'));
   assert.equal(warnings.length, 0);
 });
+
+test('a label reads <br> as a line break and drops formatting tags, as Mermaid shows it; \\n stays literal', () => {
+  const { ast } = parseStateDiagram(
+    'stateDiagram-v2\n  A --> B : one<br>two <code>c</code> <r>\n  B : desc<br/>more\n  state "x<b>y</b>" as C\n  C --> A : a\\nb\n  note right of A : n<br>m',
+  );
+  assert.equal(ast.transitions[0]!.label, 'one\ntwo c <r>');
+  assert.equal(ast.states.find((s) => s.id === 'B')!.label, 'desc\nmore');
+  assert.equal(ast.states.find((s) => s.id === 'C')!.label, 'xy');
+  assert.equal(ast.transitions[1]!.label, String.raw`a\nb`);
+  assert.deepEqual(ast.notes?.[0]?.lines, ['n', 'm']);
+});

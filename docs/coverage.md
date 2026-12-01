@@ -26,6 +26,18 @@ As in Mermaid 12.3.0, checked against its rendering:
 Elsewhere `&amp;` stays as written, as Mermaid shows it or because Mermaid rejects the diagram. One
 exception: a sequence diagram reads it too, with a warning, because its `;` would otherwise cut the text.
 
+## Line breaks and HTML tags in labels
+
+Checked against Mermaid 12.3.0's rendering (2026-12-01):
+
+| Written | Read in | Result |
+|---|---|---|
+| `<br>`, `<br/>` | flowchart, state, mindmap, requirement, architecture | line break |
+| `\n` (backslash, `n`) | flowchart: node and link labels, subgraph titles, outside a "`` `…` ``" string | line break; elsewhere it stays as written, as Mermaid shows it |
+| `<b>`, `<strong>` / `<i>`, `<em>` | flowchart, mindmap, requirement, architecture | bold / italic (a state label keeps the text, not the emphasis) |
+| `<code>`, `<small>`, `<span …>`, `<sub>`, `<a …>` and other formatting tags | same, and state | the tag goes, its text stays |
+| any other tag (`List<Item>`, `--profile <name>`) | everywhere | **kept as written**. Mermaid deletes an element it does not know, which is almost always text the author meant to show. |
+
 ## Settings
 
 | Switch | VS Code extension | CLI / Pandoc filter |

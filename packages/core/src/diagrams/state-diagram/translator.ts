@@ -86,6 +86,28 @@ const CHOICE_SIZE = 34;
 const FORK_LENGTH = 50;
 const FORK_THICKNESS = 8;
 
+/** A state or transition label's lines: the parser marks each line break (`<br>`) with a `\n`. */
+function lines(label: string): string[] {
+  return label.split('\n');
+}
+
+/** Width of `label`'s widest line. */
+function labelWidth(label: string, fontPx: number): number {
+  return Math.max(...lines(label).map((l) => estimateTextWidth(l, fontPx)));
+}
+
+/** Height of a transition label's text box. */
+function transitionLabelHeight(label: string): number {
+  return LABEL_H + (lines(label).length - 1) * LABEL_LINE_H;
+}
+
+/** Extra height a state's label needs past its first line. */
+function extraLabelHeight(label: string): number {
+  return (lines(label).length - 1) * LABEL_LINE_H_STATE;
+}
+/** Height of each further line of a state's label. */
+const LABEL_LINE_H_STATE = 15;
+
 const RANKDIR: Readonly<Record<StateDiagram['direction'], 'TB' | 'BT' | 'LR' | 'RL'>> = {
   TD: 'TB',
   BT: 'BT',
@@ -112,9 +134,12 @@ function sizeForNode(node: StateNode, direction: StateDiagram['direction']): Nod
         ? { width: FORK_THICKNESS, height: FORK_LENGTH }
         : { width: FORK_LENGTH, height: FORK_THICKNESS };
     default: {
-      const lines = node.description ?? [];
-      const widest = Math.max(estimateTextWidth(node.label, LABEL_FONT_PX), ...lines.map((l) => estimateTextWidth(l, DESC_FONT_PX)));
-      return { width: Math.max(70, widest + PAD_X * 2), height: NORMAL_H + (lines.length > 0 ? lines.length * DESC_LINE_H + DESC_PAD : 0) };
+      const description = node.description ?? [];
+      const widest = Math.max(labelWidth(node.label, LABEL_FONT_PX), ...description.map((l) => estimateTextWidth(l, DESC_FONT_PX)));
+      return {
+        width: Math.max(70, widest + PAD_X * 2),
+        height: NORMAL_H + extraLabelHeight(node.label) + (description.length > 0 ? description.length * DESC_LINE_H + DESC_PAD : 0),
+      };
     }
   }
 }
@@ -158,12 +183,12 @@ function nodeShapes(nextId: () => number, node: StateNode, size: NodeSize, x: nu
     case 'join':
       return [rect(nextId(), bx, by, w, h, '000000', undefined, node.id)];
     default: {
-      const lines = node.description ?? [];
+      const description = node.description ?? [];
       const look = stateLook(node);
-      if (lines.length === 0) {
+      if (description.length === 0) {
         return [
           rect(nextId(), bx, by, w, h, look.fill, look.line, node.label, true),
-          textBoxLines(nextId(), bx, by, w, h, [node.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), {
+          textBoxLines(nextId(), bx, by, w, h, lines(node.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), {
             align: 'ctr',
             color: look.text,
             bold: look.bold ?? false,
@@ -172,16 +197,16 @@ function nodeShapes(nextId: () => number, node: StateNode, size: NodeSize, x: nu
         ];
       }
       // Label in the top band (bold unless a style says otherwise), description lines below it, in the same box.
-      const titleH = scalePt(NORMAL_H, s);
+      const titleH = scalePt(NORMAL_H + extraLabelHeight(node.label), s);
       return [
         rect(nextId(), bx, by, w, h, look.fill, look.line, node.label, true),
-        textBoxLines(nextId(), bx, by, w, titleH, [node.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), {
+        textBoxLines(nextId(), bx, by, w, titleH, lines(node.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), {
           align: 'ctr',
           color: look.text,
           bold: look.bold ?? true,
           italic: look.italic ?? false,
         }),
-        textBoxLines(nextId(), bx + scalePt(PAD_X / 2, s), by + titleH, w - scalePt(PAD_X, s), h - titleH, lines, scaledFontSizeHalfPt(DESC_SIZE_HALFPT, s), {
+        textBoxLines(nextId(), bx + scalePt(PAD_X / 2, s), by + titleH, w - scalePt(PAD_X, s), h - titleH, description, scaledFontSizeHalfPt(DESC_SIZE_HALFPT, s), {
           color: look.text,
         }),
       ];
@@ -204,9 +229,9 @@ function selfLoop(nextId: () => number, cx: number, cy: number, size: NodeSize, 
     connector(nextId(), scalePt(ax, s), scalePt(ay, s), scalePt(bx, s), scalePt(by, s), LINE_COLOR, width, 'solid', 'none', MARKER_SIZE, head ? 'triangle' : 'none', MARKER_SIZE);
   const parts = [segment(x0, y1, x1, y1, false), segment(x1, y1, x1, y2, false), segment(x1, y2, x0, y2, true)];
   if (label) {
-    const labelWidth = estimateTextWidth(label, 8) + 12;
+    const height = transitionLabelHeight(label);
     parts.push(
-      textBoxLines(nextId(), scalePt(x1 + 4, s), scalePt(cy - 10, s), scalePt(labelWidth, s), scalePt(20, s), [label], scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
+      textBoxLines(nextId(), scalePt(x1 + 4, s), scalePt(cy - height / 2, s), scalePt(labelWidth(label, 8) + 12, s), scalePt(height, s), lines(label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
         align: 'l',
       }),
     );
@@ -336,7 +361,7 @@ function selfLoopRooms(chart: StateDiagram): Map<string, number> {
   const rooms = new Map<string, number>();
   for (const t of chart.transitions) {
     if (t.from !== t.to) continue;
-    const room = SELF_LOOP_W + (t.label ? estimateTextWidth(t.label, 8) + 8 : 0);
+    const room = SELF_LOOP_W + (t.label ? labelWidth(t.label, 8) + 8 : 0);
     rooms.set(t.from, Math.max(rooms.get(t.from) ?? 0, room));
   }
   return rooms;
@@ -465,7 +490,7 @@ class StateLayout {
       const a = this.nesting.memberOf(t.from, block);
       const b = this.nesting.memberOf(t.to, block);
       if (a === undefined || b === undefined || a === b) return;
-      const room = t.label ? { width: estimateTextWidth(t.label, 8) + 12, height: 20, labelpos: 'c' } : {};
+      const room = t.label ? { width: labelWidth(t.label, 8) + 12, height: transitionLabelHeight(t.label), labelpos: 'c' } : {};
       g.setEdge(nodeKey(a), nodeKey(b), room, String(i));
     });
     layoutWithinLimits(g, this.options);
@@ -500,11 +525,11 @@ class StateLayout {
     const direction = node.direction ?? 'TD';
     const regions = this.nesting.regions.get(node.id);
     const content = regions ? this.layoutRegions(regions, direction) : this.layoutBlock(node.id, direction);
-    const titleWidth = estimateTextWidth(node.label, LABEL_FONT_PX) + 2 * PAD_X;
+    const titleWidth = labelWidth(node.label, LABEL_FONT_PX) + 2 * PAD_X;
     const width = Math.max(content.width + 2 * COMPOSITE_PAD, titleWidth, 70);
-    const height = COMPOSITE_TITLE_H + content.height + 2 * COMPOSITE_PAD;
+    const height = COMPOSITE_TITLE_H + extraLabelHeight(node.label) + content.height + 2 * COMPOSITE_PAD;
     const out = emptyLayout();
-    mergeInto(out, content, (width - content.width) / 2, COMPOSITE_TITLE_H + COMPOSITE_PAD);
+    mergeInto(out, content, (width - content.width) / 2, COMPOSITE_TITLE_H + extraLabelHeight(node.label) + COMPOSITE_PAD);
     out.width = width;
     out.height = height;
     return out;
@@ -535,8 +560,9 @@ class StateLayout {
   }
 }
 
-/** Height of a transition label's text box. */
+/** Height of a transition label's text box, for one line; each further line adds {@link LABEL_LINE_H}. */
 const LABEL_H = 20;
+const LABEL_LINE_H = 12;
 /** Gap between a label and the line it names. */
 const LABEL_GAP = 4;
 
@@ -554,12 +580,13 @@ function labelBeside(
   p1: { x: number; y: number },
   p2: { x: number; y: number },
   width: number,
+  height: number,
   away: { x: number; y: number },
 ): { x: number; y: number; align: 'l' | 'ctr' } {
   const lx = p2.x - p1.x;
   const ly = p2.y - p1.y;
   const length = Math.hypot(lx, ly);
-  if (length === 0) return { x: kept.x - width / 2, y: kept.y - LABEL_H / 2, align: 'ctr' };
+  if (length === 0) return { x: kept.x - width / 2, y: kept.y - height / 2, align: 'ctr' };
   // Unit normal, turned to the right or, on a horizontal line, upwards: the default side.
   let nx = -ly / length;
   let ny = lx / length;
@@ -569,11 +596,11 @@ function labelBeside(
   const twin = away.x * nx + away.y * ny;
   const chosen = (kept.x - q.x) * nx + (kept.y - q.y) * ny;
   const side = Math.abs(twin) > 1 ? Math.sign(twin) : Math.abs(chosen) > 1 ? Math.sign(chosen) : 1;
-  const clearance = (width / 2) * Math.abs(nx) + (LABEL_H / 2) * Math.abs(ny) + LABEL_GAP;
+  const clearance = (width / 2) * Math.abs(nx) + (height / 2) * Math.abs(ny) + LABEL_GAP;
   const cx = q.x + side * nx * clearance;
   const cy = q.y + side * ny * clearance;
   // Right of a near-vertical line, the text starts at the line; elsewhere it is centred in a box sized to it.
-  return { x: cx - width / 2, y: cy - LABEL_H / 2, align: side * nx > 0.9 ? 'l' : 'ctr' };
+  return { x: cx - width / 2, y: cy - height / 2, align: side * nx > 0.9 ? 'l' : 'ctr' };
 }
 
 /** The segment of `path` nearest to `p`. */
@@ -601,7 +628,7 @@ function compositeShapes(nextId: () => number, node: StateNode, f: Frame, dx: nu
   const y = scalePt(f.y + dy, s);
   const w = scalePt(f.width, s);
   const h = scalePt(f.height, s);
-  const titleH = scalePt(COMPOSITE_TITLE_H, s);
+  const titleH = scalePt(COMPOSITE_TITLE_H + extraLabelHeight(node.label), s);
   const inset = scalePt(COMPOSITE_INSET, s);
   // A style colours the box and its title band; the content area stays white, so the states inside keep
   // their own look.
@@ -609,7 +636,7 @@ function compositeShapes(nextId: () => number, node: StateNode, f: Frame, dx: nu
   return [
     rect(nextId(), x, y, w, h, look.fill, look.line, node.label, true, (COMPOSITE_RADIUS / Math.max(1, Math.min(f.width, f.height))) * 100000),
     rect(nextId(), x + inset, y + titleH, w - 2 * inset, h - titleH - inset, 'FFFFFF', look.line, `${node.label} content`),
-    textBoxLines(nextId(), x, y, w, titleH, [node.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), {
+    textBoxLines(nextId(), x, y, w, titleH, lines(node.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), {
       align: 'ctr',
       color: look.text,
       bold: look.bold ?? true,
@@ -750,11 +777,12 @@ export function translateStateDiagramToOoxml(chart: StateDiagram, options: Canva
       // In the room Dagre kept for it, set against the drawn segment nearest to it (`labelBeside`). A transition
       // no single block laid out (between two regions of one composite) starts from the middle of its line.
       const kept = laid.labels.get(transitionIndex) ?? { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
-      const labelWidth = estimateTextWidth(t.label, 8) + 12;
+      const width = labelWidth(t.label, 8) + 12;
+      const height = transitionLabelHeight(t.label);
       const [segA, segB] = nearestSegment(path, kept);
-      const at = labelBeside(kept, segA, segB, labelWidth, away);
+      const at = labelBeside(kept, segA, segB, width, height, away);
       parts.push(
-        textBoxLines(nextId(), scalePt(at.x + dx, s), scalePt(at.y + dy, s), scalePt(labelWidth, s), scalePt(LABEL_H, s), [t.label], scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
+        textBoxLines(nextId(), scalePt(at.x + dx, s), scalePt(at.y + dy, s), scalePt(width, s), scalePt(height, s), lines(t.label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
           align: at.align,
         }),
       );

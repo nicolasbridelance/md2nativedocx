@@ -26,6 +26,8 @@ import { splitLines, splitStatements } from '../../parser/normalize-statements.j
 import { extractNodeStyle, parseCssStyleProps, type NodeStylePatch } from '../../parser/css-style.js';
 import type { StateDiagram, StateNode, StateNodeKind, StateNote, StateRegion } from './types.js';
 import { withEntities } from '../../parser/entities.js';
+import { parseLabel } from '../../parser/label.js';
+import { labelLines } from '../../label-runs.js';
 
 export interface StateDiagramParseResult {
   ast: StateDiagram;
@@ -54,11 +56,21 @@ function parseNoteStart(line: string): { side: 'left' | 'right'; for: string; te
   return colon === -1 ? { side, for: target } : { side, for: target, text: rest.slice(colon + 1) };
 }
 
-/** A note's text as lines: `<br>` breaks a line, as in Mermaid; each line trimmed, empty ones dropped. */
-function noteLines(text: string): string[] {
-  return text
-    .split(/<br\s*\/?>/i)
+/**
+ * A state's or a transition's label as Mermaid shows it: `<br>` breaks the line (written `\n` in the result,
+ * see `StateNode.label`), formatting tags (`<code>`, `<b>`…) are taken out, their text kept. A literal `\n`
+ * stays as written, as in Mermaid's state diagrams. Bold and italic are not kept.
+ */
+function readLabel(text: string): string {
+  return labelLines(parseLabel(text).runs)
     .map((l) => l.trim())
+    .join('\n');
+}
+
+/** A note's text as lines, read as {@link readLabel} reads a label; each line trimmed, empty ones dropped. */
+function noteLines(text: string): string[] {
+  return readLabel(text)
+    .split('\n')
     .filter((l) => l.length > 0);
 }
 /** `State:::className`: the state (anything up to the `:::`) and the class name. */
@@ -309,7 +321,7 @@ function parseStateDiagramSource(text: string): StateDiagramParseResult {
       const label = aliasMatch[1] ?? '';
       const id = aliasMatch[2] ?? '';
       const node = getOrCreateState(id);
-      node.label = label;
+      node.label = readLabel(label);
       if (aliasMatch[3] === '{') openBlock(id);
       continue;
     }
@@ -336,7 +348,7 @@ function parseStateDiagramSource(text: string): StateDiagramParseResult {
       const right = line.slice(arrowIdx + 3).trim();
       const colonIdx = right.indexOf(':');
       const toToken = (colonIdx === -1 ? right : right.slice(0, colonIdx)).trim();
-      const label = colonIdx === -1 ? undefined : right.slice(colonIdx + 1).trim();
+      const label = colonIdx === -1 ? undefined : readLabel(right.slice(colonIdx + 1).trim());
       if (fromToken.length > 0 && toToken.length > 0) {
         const from = resolveEndpoint(fromToken, 'from');
         const to = resolveEndpoint(toToken, 'to');
@@ -349,7 +361,7 @@ function parseStateDiagramSource(text: string): StateDiagramParseResult {
     if (descMatch) {
       const id = descMatch[1] ?? '';
       const node = getOrCreateState(id);
-      node.label = (descMatch[2] ?? '').trim();
+      node.label = readLabel((descMatch[2] ?? '').trim());
       continue;
     }
 

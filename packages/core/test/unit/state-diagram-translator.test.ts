@@ -236,3 +236,9 @@ test('a parent cycle in a hand-built AST is cut rather than recursing for ever',
   });
   assert.ok(xml.includes('<wpc:wpc'));
 });
+
+test('a <br> in a transition or a state label is drawn as a second line, never as a literal tag', () => {
+  const xml = translate('stateDiagram-v2\n  A --> B : first<br>second\n  B : top<br/>bottom');
+  for (const line of ['first', 'second', 'top', 'bottom']) assert.ok(xml.includes(`>${line}</w:t>`), line);
+  assert.ok(!xml.includes('&lt;br'));
+});

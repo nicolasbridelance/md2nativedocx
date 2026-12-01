@@ -889,3 +889,12 @@ test('reads `@{ … }` after a bracketed label, and draws nothing for accessibil
   assert.equal(ast.nodes[0]!.shape, parseMermaid('flowchart TD\n  A((New idea))').ast.nodes[0]!.shape);
   assert.deepEqual(warnings, []);
 });
+
+test('a literal \\n in a node or link label breaks the line, as Mermaid draws it; HTML tags are not shown', () => {
+  const { ast } = parseMermaid('flowchart TD\n  A["one\\ntwo"] -->|"x\\ny"| B(<b>bold</b> <code>c</code>)\n  C@{ label: "p\\nq" }');
+  const brk = { break: true };
+  assert.deepEqual(ast.nodes.find((n) => n.id === 'A')!.labelRuns, [{ text: 'one' }, brk, { text: 'two' }]);
+  assert.deepEqual(ast.edges[0]!.labelRuns, [{ text: 'x' }, brk, { text: 'y' }]);
+  assert.deepEqual(ast.nodes.find((n) => n.id === 'B')!.labelRuns, [{ text: 'bold', bold: true }, { text: ' c' }]);
+  assert.equal(ast.nodes.find((n) => n.id === 'C')!.label, 'p q');
+});

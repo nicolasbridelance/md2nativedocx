@@ -37,17 +37,17 @@ test('collapseSubgraphs folds into the outermost collapsed subgraph and leaves a
 
 test('a folded subgraph is drawn in the subgraph colours, its title escaped (.docx and .odt)', () => {
   // Injection case (AGENTS.md): the title becomes the folded node's text.
-  const src = 'flowchart TD\n  Start --> one\n  subgraph one ["a <b> & c"]\n    A --> B\n  end\n  one@{ view: collapsed }';
+  const src = 'flowchart TD\n  Start --> one\n  subgraph one ["a <x> & c"]\n    A --> B\n  end\n  one@{ view: collapsed }';
   const docx = renderDiagram(src);
   assert.deepEqual(docx.metadata.warnings, []);
   assert.ok(docx.fragment.includes('<a:prstGeom prst="roundRect">'));
   assert.ok(docx.fragment.includes('<a:srgbClr val="E8E8E8"/>'), 'subgraph fill');
-  assert.ok(docx.fragment.includes('a &lt;b&gt; &amp; c'));
-  assert.ok(!docx.fragment.includes('<b>'));
+  assert.ok(docx.fragment.includes('a &lt;x&gt; &amp; c'));
+  assert.ok(!docx.fragment.includes('<x>'));
   assert.ok(docx.fragment.includes(FOLDED_MARK));
   assert.ok(!docx.fragment.includes('>A</w:t>'), 'the contents are not drawn');
   const odt = renderDiagramOdf(src, { idPrefix: 'c1' });
   assert.ok(odt.fragment.includes('draw:type="round-rectangle"'));
   assert.ok(odt.automaticStyles.some((s) => s.includes('draw:fill-color="#E8E8E8"') && s.includes('svg:stroke-color="#999999"')));
-  assert.ok(odt.fragment.includes('a &lt;b&gt; &amp; c'));
+  assert.ok(odt.fragment.includes('a &lt;x&gt; &amp; c'));
 });

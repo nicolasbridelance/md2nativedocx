@@ -21,7 +21,8 @@ export type StateNodeKind = 'normal' | 'choice' | 'fork' | 'join' | 'start' | 'e
 export interface StateNode {
   id: string;
   /** Display label — from `state "Label" as id` or `id : Label`, `id`
-   * otherwise. Pseudo-states (`start`/`end`/`choice`/`fork`/`join`) ignore
+   * otherwise. A `\n` in it is a line break (`<br>` in Mermaid's source).
+   * Pseudo-states (`start`/`end`/`choice`/`fork`/`join`) ignore
    * this (no text is drawn inside their shape). */
   label: string;
   kind: StateNodeKind;
@@ -78,6 +79,7 @@ export interface StateNote {
 export interface StateTransition {
   from: string;
   to: string;
+  /** Text drawn beside the line; a `\n` in it is a line break (`<br>` in Mermaid's source). */
   label?: string;
 }
 

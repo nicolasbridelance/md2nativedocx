@@ -25,6 +25,9 @@ import type {
 } from '../types.js';
 import { withEntities } from './entities.js';
 
+/** How a flowchart's labels are read: a literal `\n` breaks the line, as Mermaid draws it. */
+const FLOWCHART_LABEL = { escapedNewlines: true } as const;
+
 /** Shape of a node based on its bracket syntax (spec §6.1). */
 const SHAPE_BY_SYNTAX: ReadonlyArray<{ open: string; close: string; shape: NodeShape }> = [
   // Longest/most specific patterns first, so e.g. `[[` matches subroutine
@@ -223,7 +226,7 @@ function parseAtShapeSyntax(
   if (!rest.startsWith('@{') || !rest.endsWith('}')) return null;
   const props = parseAtShapeProps(rest.slice(2, -1));
   const shape = props.has('shape') ? normalizeShapeAlias(props.get('shape')!) : 'rect';
-  const parsed = props.has('label') ? parseLabel(stripQuotedLabel(props.get('label')!.trim())) : null;
+  const parsed = props.has('label') ? parseLabel(stripQuotedLabel(props.get('label')!.trim()), FLOWCHART_LABEL) : null;
   return { shape, label: parsed?.text ?? null, labelRuns: parsed?.runs ?? null };
 }
 
@@ -890,7 +893,7 @@ function parseSubgraphHeader(line: string): Subgraph {
   const rest = line.replace(/^subgraph\b/i, '').trim();
   // A title is read like a node label (Markdown string, `#name;` entities, `<br>`): the reader sees its
   // text, never the syntax around it.
-  const title = (raw: string): string => parseLabel(raw).text;
+  const title = (raw: string): string => parseLabel(raw, FLOWCHART_LABEL).text;
   // subgraph id["Title"] or subgraph id[Title] or subgraph "Title" or subgraph id
   const withTitle = rest.match(/^([A-Za-z0-9_-]+)\s*\[\s*"([^"]*)"\s*\]/);
   if (withTitle) {
@@ -994,7 +997,7 @@ function matchShapeSyntax(rest: string): { label: string; labelRuns: LabelToken[
     if (!rest.startsWith(open) || !rest.endsWith(close)) continue;
     const inner = rest.slice(open.length, rest.length - close.length).trim();
     if (!closesOnlyAtEnd(inner, close[close.length - 1]!)) continue;
-    const parsed = parseLabel(stripQuotedLabel(inner));
+    const parsed = parseLabel(stripQuotedLabel(inner), FLOWCHART_LABEL);
     return { label: parsed.text, labelRuns: parsed.runs, shape };
   }
   return null;
@@ -1103,7 +1106,7 @@ function matchMidLabelEdge(
     if (depth === 0) {
       const closing = matchClosing(line, j, family);
       if (closing) {
-        const parsed = parseLabel(stripQuotedLabel(line.slice(start + family.open.length, j).trim()));
+        const parsed = parseLabel(stripQuotedLabel(line.slice(start + family.open.length, j).trim()), FLOWCHART_LABEL);
         const { type, length } = closing;
         return { type, end: j + length, label: parsed.text, labelRuns: parsed.runs };
       }
@@ -1155,7 +1158,7 @@ function parseEdgeChain(line: string): ChainEdge[] | null {
         // `-->|label|` and `--> |label|` alike.
         const labelMatch = line.slice(end).match(/^\s*\|([^|]*)\|/);
         if (labelMatch) {
-          const parsed = parseLabel(stripQuotedLabel(labelMatch[1]!.trim()));
+          const parsed = parseLabel(stripQuotedLabel(labelMatch[1]!.trim()), FLOWCHART_LABEL);
           label = parsed.text;
           labelRuns = parsed.runs;
           end += labelMatch[0].length;

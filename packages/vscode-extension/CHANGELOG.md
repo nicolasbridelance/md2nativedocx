@@ -22,6 +22,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   A "Saved" mark confirms each change.
 
 ### Fixed
+- **No more `\n`, `<br>` or HTML tags printed in diagram text.** In a flowchart, `\n` now breaks the line as
+  in Mermaid (1 flowchart in 20 of a sample of real diagrams showed it as written). In a state diagram, `<br>`
+  breaks a transition, state or composite label over several lines. HTML formatting tags (`<b>`, `<i>`,
+  `<code>`, `<small>`, `<span>`…) are read as Mermaid draws them; an unknown tag (`List<Item>`) stays as written.
 - **The settings panel no longer folds every section after each change.** It also keeps its scroll
   position, its search and the focus.
 - **Landscape sections no longer lose the page number.** With the page-number footer and tables in

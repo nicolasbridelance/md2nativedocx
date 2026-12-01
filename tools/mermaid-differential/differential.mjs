@@ -112,8 +112,12 @@ function mermaidEntities(text) {
   return String(text ?? '').replace(/ﬂ°°(\d+)¶ß/g, '&#$1;').replace(/ﬂ°(\w+)¶ß/g, '&$1;');
 }
 
-/** Mermaid's label text as its rendering shows it: tags and Markdown emphasis removed, HTML entities decoded, spaces collapsed. */
-export function normText(text, markdown = false) {
+/**
+ * Mermaid's label text as its rendering shows it: tags and Markdown emphasis removed, HTML entities decoded, spaces
+ * collapsed. A literal `\n` is a line break where Mermaid draws one (a flowchart); `escapedNewlines: false` keeps it,
+ * as a state diagram shows it (checked against Mermaid 12.3's rendering, 2026-12-01).
+ */
+export function normText(text, markdown = false, escapedNewlines = true) {
   if (text === undefined || text === null) return '';
   let value = String(text).trim();
   // Mermaid reads Markdown only inside a "`…`" string (a flowchart stores it without the backticks and says
@@ -124,10 +128,8 @@ export function normText(text, markdown = false) {
   }
   // `_` inside a word is a plain character for `marked` too (CommonMark), so `test_req` keeps its underscore.
   if (markdown) value = value.replace(/\*\*|\*|(?<![\p{L}\p{N}_])__?|__?(?![\p{L}\p{N}_])/gu, '');
-  return decodeEntities(value.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ''))
-    .replace(/\\n/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const shown = decodeEntities(value.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ''));
+  return (escapedNewlines ? shown.replace(/\\n/g, ' ') : shown).replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -281,11 +283,11 @@ const COMPARATORS = {
       for (const n of nodes.filter((p) => p.shape === 'note')) {
         const link = edges.find((e) => e.start === n.id || e.end === n.id);
         const target = link ? (link.start === n.id ? link.end : link.start) : '-';
-        facts.push(`note ${String(n.position).replace(/ of$/, '')} of ${target} "${normText(mermaidEntities(n.label))}"`);
+        facts.push(`note ${String(n.position).replace(/ of$/, '')} of ${target} "${normText(mermaidEntities(n.label), false, false)}"`);
       }
       for (const e of edges) {
         if (layoutOnly.has(e.start) || layoutOnly.has(e.end)) continue;
-        facts.push(`transition ${pseudo.get(e.start) ?? e.start} -> ${pseudo.get(e.end) ?? e.end}${e.label ? ` "${normText(mermaidEntities(e.label))}"` : ''}`);
+        facts.push(`transition ${pseudo.get(e.start) ?? e.start} -> ${pseudo.get(e.end) ?? e.end}${e.label ? ` "${normText(mermaidEntities(e.label), false, false)}"` : ''}`);
       }
       return facts;
     },

@@ -263,9 +263,9 @@ test('glue points: a connector whose direct elbow would cross a third node is at
 });
 
 test('a link to a subgraph glues its connector to the subgraph container', () => {
-  const { ast } = parseMermaid('graph TD\n  X --> S\n  subgraph S["a <b> & c"]\n    A --> B\n  end');
+  const { ast } = parseMermaid('graph TD\n  X --> S\n  subgraph S["a <x> & c"]\n    A --> B\n  end');
   const { fragment } = translateToOdf(ast, layout(ast), { idPrefix: 'v' });
-  const container = /<draw:custom-shape [^>]*draw:name="a &lt;b&gt; &amp; c" xml:id="([^"]+)" draw:id="\1"/.exec(fragment);
+  const container = /<draw:custom-shape [^>]*draw:name="a &lt;x&gt; &amp; c" xml:id="([^"]+)" draw:id="\1"/.exec(fragment);
   assert.ok(container, 'the container has an id, its title escaped');
   assert.ok(fragment.includes(`draw:end-shape="${container[1]}"`), 'X --> S ends on the container');
 });

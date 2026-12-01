@@ -12,6 +12,67 @@ export interface ParseLabelOptions {
    * string; a mindmap reads every label as Markdown (Mermaid gives all its nodes `labelType: 'markdown'`).
    */
   markdown?: boolean;
+  /**
+   * A literal `\n` (backslash, `n`) breaks the line, outside a Markdown string. Only a flowchart reads it so:
+   * Mermaid 12.3 draws `A[one\ntwo]` on two lines, but keeps `\n` as written in a state, sequence, class, ER
+   * or mindmap label (checked against its rendering, 2026-12-01).
+   */
+  escapedNewlines?: boolean;
+}
+
+/**
+ * The HTML elements a label may use for formatting, as Mermaid's HTML labels show them: the tag goes, its text
+ * stays, and `b`/`strong` make it bold, `i`/`em` italic. Any other tag (`List<Item>`, `--profile <name>`) stays
+ * as written: Mermaid's sanitizer deletes an unknown element, which is almost always text the author meant to
+ * show, and a document reader has no source to read it back from.
+ */
+const FORMATTING_TAGS: ReadonlySet<string> = new Set([
+  'a', 'abbr', 'b', 'big', 'center', 'cite', 'code', 'del', 'dfn', 'div', 'em', 'font', 'i', 'ins', 'kbd',
+  'mark', 'p', 'q', 's', 'samp', 'small', 'span', 'strike', 'strong', 'sub', 'sup', 'tt', 'u', 'var',
+]);
+const BOLD_TAGS: ReadonlySet<string> = new Set(['b', 'strong']);
+const ITALIC_TAGS: ReadonlySet<string> = new Set(['i', 'em']);
+/** A tag (`<b>`, `</span>`, `<a href='x'>`); its name is read apart, so the pattern stays linear. */
+const TAG = /<\/?[A-Za-z][^<>]*>/g;
+
+/** Bold and italic opened by HTML tags and not yet closed; shared by every segment of one label. */
+interface HtmlDepth {
+  bold: number;
+  italic: number;
+}
+
+/**
+ * `run` with its formatting tags taken out ({@link FORMATTING_TAGS}): the text between them, in runs that carry
+ * the bold or italic the open tags give. Unknown tags stay in the text.
+ */
+function applyHtml(run: LabelRun, depth: HtmlDepth): LabelRun[] {
+  const out: LabelRun[] = [];
+  const push = (text: string): void => {
+    if (text.length === 0) return;
+    const bold = run.bold === true || depth.bold > 0;
+    const italic = run.italic === true || depth.italic > 0;
+    out.push({ text, ...(bold ? { bold: true } : {}), ...(italic ? { italic: true } : {}) });
+  };
+  let last = 0;
+  let pending = '';
+  for (const m of run.text.matchAll(TAG)) {
+    const closing = m[0][1] === '/';
+    const name = /^[A-Za-z][A-Za-z0-9]*/.exec(m[0].slice(closing ? 2 : 1))![0].toLowerCase();
+    const after = m[0].slice((closing ? 2 : 1) + name.length, -1);
+    // `<code>` is a tag, `<codex>` or `<code-x>` is not; anything after the name starts with a space or `/`.
+    if (!FORMATTING_TAGS.has(name) || !(after === '' || /^[\s/]/.test(after))) continue;
+    pending += run.text.slice(last, m.index);
+    last = m.index + m[0].length;
+    const step = closing ? -1 : after.trimEnd().endsWith('/') ? 0 : 1;
+    // Only bold and italic change the run; any other formatting tag just goes.
+    if (step === 0 || !(BOLD_TAGS.has(name) || ITALIC_TAGS.has(name))) continue;
+    push(pending);
+    pending = '';
+    if (BOLD_TAGS.has(name)) depth.bold = Math.max(0, depth.bold + step);
+    if (ITALIC_TAGS.has(name)) depth.italic = Math.max(0, depth.italic + step);
+  }
+  push(pending + run.text.slice(last));
+  return out;
 }
 
 /**
@@ -30,6 +91,11 @@ export interface ParseLabelOptions {
  *    spans become real `LabelRun.bold`/`.italic` tokens. Outside Markdown, a
  *    literal `**` stays literal: Mermaid's classic label syntax never
  *    interprets it.
+ *  - With `options.escapedNewlines`, a literal `\n` outside a Markdown string
+ *    is a line break too (a flowchart's convention).
+ *  - HTML formatting tags (`<b>`, `<i>`, `<code>`, `<small>`…) are taken out,
+ *    their text kept, bold or italic where the tag says so; an unknown tag
+ *    stays as written (see {@link FORMATTING_TAGS}).
  */
 export function parseLabel(text: string, options: ParseLabelOptions = {}): { text: string; runs: LabelToken[] } {
   let decoded = text;
@@ -37,12 +103,14 @@ export function parseLabel(text: string, options: ParseLabelOptions = {}): { tex
   if (isMarkdownString) decoded = decoded.slice(1, -1);
   const markdown = isMarkdownString || options.markdown === true;
 
-  const segments = decoded.split(markdown ? /<br\s*\/?>|\r?\n/gi : /<br\s*\/?>/gi);
+  const breaks = markdown ? /<br\s*\/?>|\r?\n/gi : options.escapedNewlines === true ? /<br\s*\/?>|\\n/gi : /<br\s*\/?>/gi;
+  const segments = decoded.split(breaks);
   const runs: LabelToken[] = [];
   const plainSegments: string[] = [];
+  const depth: HtmlDepth = { bold: 0, italic: 0 };
   segments.forEach((segment, i) => {
     if (i > 0) runs.push({ break: true });
-    const segmentRuns = markdown ? parseEmphasis(segment) : segment.length > 0 ? [{ text: segment }] : [];
+    const segmentRuns = (markdown ? parseEmphasis(segment) : [{ text: segment }]).flatMap((run) => applyHtml(run, depth));
     runs.push(...segmentRuns);
     plainSegments.push(segmentRuns.map((r) => r.text).join(''));
   });

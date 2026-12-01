@@ -91,12 +91,12 @@ test('is a pure function: identical input produces byte-identical output', () =>
 });
 
 test('Markdown runs are drawn bold, italic and on separate lines, each run XML-escaped', () => {
-  const xml = translate('mindmap\n  root["`**<b>** & *x*\nnext`"]');
+  const xml = translate('mindmap\n  root["`**<x>** & *x*\nnext`"]');
   assert.ok(xml.includes('<w:b/>'));
   assert.ok(xml.includes('<w:i/>'));
   assert.ok(xml.includes('<w:br/>'));
-  assert.ok(xml.includes('&lt;b&gt;'));
-  assert.ok(!xml.includes('<b>'));
+  assert.ok(xml.includes('&lt;x&gt;'));
+  assert.ok(!xml.includes('<x>'));
   assert.ok(xml.includes('&amp;'));
 });
 

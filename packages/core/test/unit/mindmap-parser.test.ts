@@ -162,8 +162,8 @@ test('a node whose text starts with the word mindmap is a node, not a second hea
 });
 
 test('XML-special characters in a label stay plain text in the AST, for the translator to escape', () => {
-  const { ast } = parseMindmap(`mindmap\n  root["<a> & 'b'"]`);
-  assert.equal(ast.root?.label, "<a> & 'b'");
+  const { ast } = parseMindmap(`mindmap\n  root["<x> & 'b'"]`);
+  assert.equal(ast.root?.label, "<x> & 'b'");
 });
 
 test('a second top-level node is warned and ignored (mindmaps have exactly one root)', () => {
