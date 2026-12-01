@@ -13,7 +13,17 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   When the option is off, the "text too small" warning says when it would help. `renderDiagram()` now
   reports the text size in `metadata.textFit`.
 
+### Changed
+- **The settings panel is redesigned for the sidebar.** A search box finds a setting by its name or
+  description; each setting shows the first sentence of its description; a bar marks the settings changed
+  from their default and each section counts them. On/off settings are switches, short choices are
+  segmented buttons, and every choice is shown translated (`Portrait`, `Justified`, `Colourful`…) instead
+  of its raw value. A compact preview shows the page shape and a sample in the chosen fonts and colours.
+  A "Saved" mark confirms each change.
+
 ### Fixed
+- **The settings panel no longer folds every section after each change.** It also keeps its scroll
+  position, its search and the focus.
 - **Landscape sections no longer lose the page number.** With the page-number footer and tables in
   landscape both on, only the last section was numbered, and none when the document ended on such a table.
   A document opening on one also started with an empty section.

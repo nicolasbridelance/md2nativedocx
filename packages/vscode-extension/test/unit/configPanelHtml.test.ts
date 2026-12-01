@@ -39,6 +39,13 @@ function baseState(overrides: Partial<ConfigState> = {}): ConfigState {
 
 const describe = (key: string) => `description for ${key}`;
 
+/** The class list of the row whose description names `settingPath`. */
+function rowClasses(html: string, settingPath: string): string[] {
+  const match = new RegExp(`<div class="(row[^"]*)" title="description for ${settingPath.replace(/\./g, '\\.')}"`).exec(html);
+  assert.ok(match, `expected a row for ${settingPath}`);
+  return match[1]!.split(' ');
+}
+
 test('escapeHtmlAttr escapes the 5 XML/HTML-significant characters', () => {
   assert.equal(escapeHtmlAttr(`"><script>&'`), '&quot;&gt;&lt;script&gt;&amp;&#39;');
 });
@@ -53,7 +60,7 @@ test('stripLightMarkdown strips code spans, #setting# references, and markdown l
 
 test('buildConfigPanelHtml renders all 7 groups, Diagrams first', () => {
   const html = buildConfigPanelHtml(baseState(), describe, 'nonce123');
-  assert.ok(html.indexOf('<span>Diagrams</span>') < html.indexOf('<span>Page layout</span>'));
+  assert.ok(html.indexOf('<span class="title">Diagrams</span>') < html.indexOf('<span class="title">Page layout</span>'));
   for (const heading of ['Diagrams', 'Page layout', 'Typography', 'Document structure', 'Emoji', 'Output', 'Advanced']) {
     assert.ok(html.includes(heading), `missing group heading: ${heading}`);
   }
@@ -74,20 +81,16 @@ test('buildConfigPanelHtml escapes a free-text font/color value (XSS safety)', (
 
 test('buildConfigPanelHtml greys out Lot 1 layout/typography rows when a custom reference document is set, but not TOC/emoji', () => {
   const html = buildConfigPanelHtml(baseState({ referenceDocument: '/path/to/custom.docx' }), describe, 'n');
-  const rows = html.split('<div class="row').slice(1);
-  const pageSizeRow = rows.find((r) => r.includes('description for layout.pageSize'));
-  const tocRow = rows.find((r) => r.includes('description for toc.enabled'));
-  assert.ok(pageSizeRow?.startsWith(' greyed"'), 'layout.pageSize must be greyed when a custom reference doc is set');
-  assert.ok(!tocRow?.startsWith(' greyed"'), 'toc.enabled must stay active regardless of a custom reference doc');
+  assert.ok(rowClasses(html, 'layout.pageSize').includes('greyed'), 'layout.pageSize must be greyed when a custom reference doc is set');
+  assert.ok(!rowClasses(html, 'toc.enabled').includes('greyed'), 'toc.enabled must stay active regardless of a custom reference doc');
+  assert.ok(html.includes('class="notice"'), 'a notice says why the layout settings are greyed');
   assert.ok(html.includes('/path/to/custom.docx'), 'the effective reference document path must be shown');
 });
 
 test('buildConfigPanelHtml includes the Lot 5 landscape tables row, greyed with the rest of Lot 1 when a custom reference doc is set', () => {
   const html = buildConfigPanelHtml(baseState({ referenceDocument: '/path/to/custom.docx' }), describe, 'n');
-  const rows = html.split('<div class="row').slice(1);
-  const row = rows.find((r) => r.includes('description for layout.landscapeTables'));
-  assert.ok(row, 'expected a row for layout.landscapeTables');
-  assert.ok(row?.startsWith(' greyed"'), 'layout.landscapeTables must be greyed when a custom reference doc is set');
+  assert.ok(rowClasses(html, 'layout.landscapeTables').includes('greyed'));
+  assert.ok(rowClasses(html, 'layout.landscapeDiagrams').includes('greyed'));
 });
 
 test('buildConfigPanelHtml does not grey anything out when no custom reference document is set', () => {
@@ -102,18 +105,18 @@ test('buildConfigPanelHtml reflects the current value of every control', () => {
     describe,
     'n',
   );
-  assert.match(html, /<option value="Letter" selected>/);
-  assert.match(html, /<option value="landscape" selected>/);
+  assert.match(html, /data-key="layout\.pageSize" value="Letter" checked/);
+  assert.match(html, /data-key="layout\.orientation" value="landscape" checked/);
   assert.match(html, /data-key="typography\.fontSize" value="13"/);
-  assert.match(html, /data-key="toc\.depth" value="4"/);
+  assert.match(html, /data-key="toc\.depth" value="4" data-num checked/);
   assert.match(html, /data-key="typography\.headingFont" value="Georgia"/);
 });
 
 test('buildConfigPanelHtml hides the custom-margins grid unless margins is "custom"', () => {
   const hidden = buildConfigPanelHtml(baseState({ margins: 'normal' }), describe, 'n');
   const shown = buildConfigPanelHtml(baseState({ margins: 'custom' }), describe, 'n');
-  assert.match(hidden, /class="row custom-margins hidden/);
-  assert.doesNotMatch(shown, /class="row custom-margins hidden/);
+  assert.match(hidden, /class="row stacked custom-margins hidden/);
+  assert.doesNotMatch(shown, /custom-margins hidden/);
 });
 
 test('buildConfigPanelHtml reflects the scope toggle', () => {
@@ -125,18 +128,18 @@ test('buildConfigPanelHtml reflects the scope toggle', () => {
 
 test('buildConfigPanelHtml renders each group as a closed <details> with its own reset button', () => {
   const html = buildConfigPanelHtml(baseState(), describe, 'n');
-  const detailsCount = (html.match(/<details class="group">/g) || []).length;
-  assert.equal(detailsCount, 7, 'one <details> per group, none pre-opened');
-  assert.ok(!html.includes('<details class="group" open'), 'groups must be closed by default');
-  assert.equal((html.match(/class="reset-btn"/g) || []).length, 7, 'one reset button per group');
+  const detailsCount = (html.match(/<details class="group" data-group="\w+">/g) || []).length;
+  assert.equal(detailsCount, 7, 'one <details> per group, none pre-opened (the page script reopens the remembered ones)');
+  assert.ok(!/<details[^>]* open/.test(html), 'groups must be closed in the HTML');
+  assert.equal((html.match(/class="link-btn reset-btn/g) || []).length, 7, 'one reset button per group');
   assert.ok(html.includes('id="reset-all"'), 'a global reset-all button must exist');
 });
 
 test('buildConfigPanelHtml includes A3 in the page size options and right/center in justify', () => {
   const html = buildConfigPanelHtml(baseState(), describe, 'n');
-  assert.match(html, /<option value="A3">/);
-  assert.match(html, /<option value="right">/);
-  assert.match(html, /<option value="center">/);
+  assert.match(html, /data-key="layout\.pageSize" value="A3"/);
+  assert.match(html, /data-key="typography\.justify" value="right"/);
+  assert.match(html, /data-key="typography\.justify" value="center"/);
 });
 
 test('buildConfigPanelHtml includes the font preset macro, pre-selecting a match and falling back to custom', () => {
@@ -196,12 +199,12 @@ test('every tooltip is produced via the injected describe() function (single sou
 
 test('Diagrams section reflects the SmartArt / chart / PowerPoint settings; dependent controls are disabled when their switch is off', () => {
   const on = buildConfigPanelHtml(baseState({ smartArtStyle: 'intense', pptxShowSource: true }), describe, 'n');
-  assert.match(on, /data-key="smartArt\.enabled" checked/);
+  assert.match(on, /data-key="smartArt\.enabled"[^>]* checked/);
   assert.match(on, /<option value="intense" selected>/);
-  assert.match(on, /data-key="pptx\.showSource" checked/);
+  assert.match(on, /data-key="pptx\.showSource"[^>]* checked/);
   const off = buildConfigPanelHtml(baseState({ smartArtEnabled: false, nativeChartsEnabled: false }), describe, 'n');
   assert.match(off, /<select data-key="smartArt\.style" disabled>/);
-  assert.match(off, /data-key="nativeCharts\.enabled"\/>/, 'charts off');
+  assert.doesNotMatch(off, /data-key="nativeCharts\.enabled"[^>]* checked/, 'charts off');
 });
 
 test('Output section holds the output folder and the custom template, escaped', () => {
@@ -216,6 +219,44 @@ test('every visible label goes through the injected translate function (the pane
   const labels = [...html.matchAll(/<label(?: class="small")?>([^<]*)<\/label>/g)].map((m) => m[1]!.trim()).filter((l) => l !== '');
   assert.ok(labels.length > 20);
   for (const label of labels) assert.match(label, /^«.*»$/, `untranslated label: ${label}`);
-  for (const span of [...html.matchAll(/<summary><span>([^<]*)<\/span>/g)].map((m) => m[1]!)) assert.match(span, /^«.*»$/);
+  for (const span of [...html.matchAll(/<span class="title">([^<]*)<\/span>/g)].map((m) => m[1]!)) assert.match(span, /^«.*»$/);
+  for (const seg of [...html.matchAll(/<label class="seg">[^]*?<span>([^<]*)<\/span>/g)].map((m) => m[1]!)) {
+    if (!/^(A3|A4|Letter|Legal|\d)$/.test(seg)) assert.match(seg, /^«.*»$/, `untranslated choice: ${seg}`);
+  }
   assert.ok(!/[àéèù]/.test(html.replace(/<script[\s\S]*<\/script>/, '')), 'no French text hard-coded outside translations');
+});
+
+// --- 2026-11-30 overhaul: changed settings, hints, search ---
+
+test('a setting changed from its default marks its row, and its section counts it', () => {
+  const html = buildConfigPanelHtml(baseState({ accentColor: '70AD47', tocEnabled: true }), describe, 'n');
+  assert.ok(rowClasses(html, 'typography.accentColor').includes('modified'));
+  assert.ok(rowClasses(html, 'toc.enabled').includes('modified'));
+  assert.ok(!rowClasses(html, 'toc.depth').includes('modified'));
+  assert.match(html, /data-group="typography">[^]*?<span class="badge"[^>]*>1<\/span>/);
+  const clean = buildConfigPanelHtml(baseState(), describe, 'n');
+  assert.ok(!clean.includes('class="badge"'), 'nothing changed, no count');
+  assert.ok(!/class="row[^"]*modified/.test(clean));
+});
+
+test('custom margins mark their row when one side differs from the default', () => {
+  const html = buildConfigPanelHtml(baseState({ margins: 'custom', marginsCustomLeft: 4 }), describe, 'n');
+  assert.ok(rowClasses(html, 'layout.marginsCustomTop').includes('modified'));
+});
+
+test('each row shows the first sentence of its description, an abbreviation does not end it', () => {
+  const long = (key: string) => (key === 'typography.accentColor' ? 'Theme accent colour, without # (e.g. 2E7D32). Applies to headings.' : `About ${key}.`);
+  const html = buildConfigPanelHtml(baseState(), long, 'n');
+  assert.ok(html.includes('<span class="hint">Theme accent colour, without # (e.g. 2E7D32).</span>'));
+});
+
+test('each row carries its label and description, accent-free and lower-case, for the search box', () => {
+  const html = buildConfigPanelHtml(baseState(), (key) => (key === 'layout.landscapeTables' ? 'Section en Paysage dédiée' : ''), 'n');
+  assert.match(html, /data-search="tables in their own landscape section section en paysage dediee"/);
+  assert.ok(html.includes('id="search"') && html.includes('id="no-match"'));
+});
+
+test('the page remembers open sections, scroll, search and focus across re-renders (webview state)', () => {
+  const html = buildConfigPanelHtml(baseState(), describe, 'n');
+  assert.ok(html.includes('vscode.getState()') && html.includes('vscode.setState(ui)'));
 });

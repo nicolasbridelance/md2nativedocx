@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { buildConfigPanelHtml, type ConfigState, type Describe } from './configPanelHtml';
+import { buildConfigPanelHtml, PANEL_SETTINGS, type ConfigState, type Describe } from './configPanelHtml';
 import { sandboxEnabledSetting } from './settings';
 
 /** Must match `contributes.views`' view id in `package.json`. */
@@ -72,37 +72,11 @@ export class ConfigPanelProvider implements vscode.WebviewViewProvider {
 
   private readState(): ConfigState {
     const config = vscode.workspace.getConfiguration('md2nativedocx');
-    return {
-      pageSize: config.get<string>('layout.pageSize', 'A4'),
-      orientation: config.get<string>('layout.orientation', 'portrait'),
-      margins: config.get<string>('layout.margins', 'normal'),
-      marginsCustomTop: config.get<number>('layout.marginsCustomTop', 2.5),
-      marginsCustomRight: config.get<number>('layout.marginsCustomRight', 2.5),
-      marginsCustomBottom: config.get<number>('layout.marginsCustomBottom', 2.5),
-      marginsCustomLeft: config.get<number>('layout.marginsCustomLeft', 2.5),
-      footerPageNumber: config.get<boolean>('layout.footerPageNumber', false),
-      landscapeTables: config.get<boolean>('layout.landscapeTables', false),
-      landscapeDiagrams: config.get<boolean>('layout.landscapeDiagrams', false),
-      headingFont: config.get<string>('typography.headingFont', ''),
-      bodyFont: config.get<string>('typography.bodyFont', ''),
-      fontSize: config.get<number>('typography.fontSize', 11),
-      lineSpacing: config.get<string>('typography.lineSpacing', 'default'),
-      justify: config.get<string>('typography.justify', 'left'),
-      accentColor: config.get<string>('typography.accentColor', ''),
-      tableHeaderColor: config.get<string>('typography.tableHeaderColor', ''),
-      tocEnabled: config.get<boolean>('toc.enabled', false),
-      tocDepth: config.get<number>('toc.depth', 3),
-      emojiForceColorFont: config.get<boolean>('emoji.forceColorFont', true),
-      wordCompatibilityCheckEnabled: config.get<boolean>('wordCompatibilityCheck.enabled', true),
-      sandboxEnabled: sandboxEnabledSetting(),
-      referenceDocument: config.get<string>('referenceDocument', ''),
-      outputDirectory: config.get<string>('outputDirectory', ''),
-      smartArtEnabled: config.get<boolean>('smartArt.enabled', true),
-      smartArtStyle: config.get<string>('smartArt.style', 'colorful'),
-      nativeChartsEnabled: config.get<boolean>('nativeCharts.enabled', true),
-      pptxShowSource: config.get<boolean>('pptx.showSource', false),
-      scope: this.scope,
-    };
+    const values = Object.fromEntries(
+      Object.entries(PANEL_SETTINGS).map(([field, [path, fallback]]) => [field, config.get(path, fallback)]),
+    ) as Omit<ConfigState, 'scope'>;
+    // "On" at any scope wins for the sandbox, so a repository cannot turn it off (settings.ts).
+    return { ...values, sandboxEnabled: sandboxEnabledSetting(), scope: this.scope };
   }
 
   private render(): void {
