@@ -383,17 +383,48 @@ export function collapseAdjacentSectionBreaks(documentXml) {
  * paragraph's settings into the body-final `<w:sectPr>` and drop the
  * paragraph. The section it described (a matched Table with nothing after
  * it in the document) becomes the document's actual last section instead of
- * a separate, contentless one. Must run after {@link collapseAdjacentSectionBreaks}
+ * a separate, contentless one. Only the page size and margins come from our
+ * paragraph: everything else the final section carries (the page-number
+ * footer reference) stays. Must run after {@link collapseAdjacentSectionBreaks}
  * so a run of adjacent matches at the very end of the document is already
  * reduced to one paragraph by the time this looks for it.
  */
 export function collapseTrailingLandscapeSection(documentXml) {
   const re = new RegExp(
-    SECTPR_ONLY_PARA + BOOKMARK_GAP + '<w:sectPr(?:\\s*\\/>|>[\\s\\S]*?<\\/w:sectPr>)\\s*<\\/w:body>',
+    SECTPR_ONLY_PARA + BOOKMARK_GAP + '<w:sectPr(?:\\s*\\/>|>([\\s\\S]*?)<\\/w:sectPr>)\\s*<\\/w:body>',
   );
-  const match = documentXml.match(re);
-  if (!match) return documentXml;
-  return documentXml.replace(re, `$2<w:sectPr>$1</w:sectPr></w:body>`);
+  return documentXml.replace(re, (_match, ours, gap, final = '') => {
+    const references = final.match(HEADER_FOOTER_REFERENCE) ?? [];
+    const rest = final.replace(HEADER_FOOTER_REFERENCE, '').replace(/<w:pg(?:Sz|Mar)\b[^>]*\/>/g, '');
+    // Schema order (CT_SectPr): header and footer references, page size and margins, then the rest.
+    return `${gap}<w:sectPr>${references.join('')}${ours}${rest}</w:sectPr></w:body>`;
+  });
+}
+
+const HEADER_FOOTER_REFERENCE = /<w:(?:header|footer)Reference\b[^>]*\/>/g;
+
+/**
+ * A `<w:sectPr>`-only paragraph at the very start of the body closes a section with nothing in it: a blank
+ * first page. It comes from a document that opens on a landscape section. Drop it.
+ */
+export function collapseLeadingSectionBreak(documentXml) {
+  return documentXml.replace(new RegExp('(<w:body>)' + BOOKMARK_GAP + SECTPR_ONLY_PARA), '$1$2');
+}
+
+/**
+ * Give the first section the final section's header and footer references. Word takes a section's missing
+ * footer from the section before it, and the first has none to take: without this, the pages before this
+ * project's last section break lose the page number. Later sections inherit from the first. No-op without
+ * a section break or a reference.
+ */
+export function shareHeaderFooterReferences(documentXml) {
+  const first = new RegExp(SECTPR_ONLY_PARA).exec(documentXml);
+  if (!first || first[1].search(HEADER_FOOTER_REFERENCE) !== -1) return documentXml;
+  const final = /<w:sectPr>((?:(?!<w:sectPr)[\s\S])*?)<\/w:sectPr>\s*<\/w:body>/.exec(documentXml);
+  const references = final?.[1].match(HEADER_FOOTER_REFERENCE);
+  if (!references) return documentXml;
+  const shared = first[0].replace('<w:sectPr>', `<w:sectPr>${references.join('')}`);
+  return documentXml.slice(0, first.index) + shared + documentXml.slice(first.index + first[0].length);
 }
 
 /**
@@ -456,7 +487,8 @@ const SETTINGS_AFTER_UPDATE_FIELDS = new RegExp(
 export function postProcessPackage(pkg, { toc = false, emojiFont = true } = {}) {
   const originalDocument = pkg.readText('word/document.xml');
   let patchedDocument = repositionTocAfterTitle(renumberDrawingIds(injectNamespaces(originalDocument)));
-  patchedDocument = collapseTrailingLandscapeSection(collapseAdjacentSectionBreaks(patchedDocument));
+  patchedDocument = collapseLeadingSectionBreak(collapseAdjacentSectionBreaks(patchedDocument));
+  patchedDocument = shareHeaderFooterReferences(collapseTrailingLandscapeSection(patchedDocument));
   if (emojiFont) patchedDocument = forceEmojiColorFont(patchedDocument);
   let changed = false;
   if (patchedDocument !== originalDocument) {

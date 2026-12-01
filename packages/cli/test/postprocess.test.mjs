@@ -12,6 +12,8 @@ import {
   forceEmojiColorFont,
   collapseAdjacentSectionBreaks,
   collapseTrailingLandscapeSection,
+  collapseLeadingSectionBreak,
+  shareHeaderFooterReferences,
 } from '../src/postprocess.mjs';
 import { injectSmartArtParts, postProcessDocx, resolvePartDir } from '../src/docxFiles.mjs';
 
@@ -565,4 +567,37 @@ test('postProcessDocx: collapses a trailing landscape table section end to end (
     assert.equal((document.match(/<w:sectPr/g) ?? []).length, 1);
     assert.match(document, /orient="landscape"/);
   });
+});
+
+// A page-number footer is referenced by the body-final sectPr only (referenceDocBuilder.mjs's patchSectPr).
+const FOOTER_REF = '<w:footerReference r:id="rId9" w:type="default" />';
+const FINAL_WITH_FOOTER = `<w:sectPr>${FOOTER_REF}<w:pgSz w:w="11906" w:h="16838" /></w:sectPr>`;
+
+test('collapseTrailingLandscapeSection: keeps the footer reference of the final section it merges into', () => {
+  const out = collapseTrailingLandscapeSection(`<w:body>${HEADER_AND_TABLE}${LANDSCAPE_SECTPR_PARA}${FINAL_WITH_FOOTER}</w:body>`);
+  assert.equal((out.match(/<w:sectPr>/g) ?? []).length, 1);
+  assert.match(out, /<w:sectPr><w:footerReference r:id="rId9" w:type="default" \/><w:pgSz w:w="16838"[^>]*w:orient="landscape"\/><w:pgMar[^>]*\/><\/w:sectPr><\/w:body>/);
+});
+
+test('shareHeaderFooterReferences: the first section gets the final footer, so no page loses its number', () => {
+  const xml = `<w:body>${HEADER_AND_TABLE}${PORTRAIT_SECTPR_PARA}${HEADER_AND_TABLE}${LANDSCAPE_SECTPR_PARA}<w:p/>${FINAL_WITH_FOOTER}</w:body>`;
+  const out = shareHeaderFooterReferences(xml);
+  const sections = out.match(/<w:sectPr>[\s\S]*?<\/w:sectPr>/g);
+  assert.deepEqual(sections.map((s) => s.includes(FOOTER_REF)), [true, false, true]);
+  assert.ok(sections[0].startsWith(`<w:sectPr>${FOOTER_REF}<w:pgSz`), 'references come first in CT_SectPr');
+  assert.equal(shareHeaderFooterReferences(out), out, 'idempotent');
+});
+
+test('shareHeaderFooterReferences: no-op without a footer or without a section break', () => {
+  const noFooter = `<w:body>${PORTRAIT_SECTPR_PARA}<w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838" /></w:sectPr></w:body>`;
+  assert.equal(shareHeaderFooterReferences(noFooter), noFooter);
+  const noBreak = `<w:body><w:p/>${FINAL_WITH_FOOTER}</w:body>`;
+  assert.equal(shareHeaderFooterReferences(noBreak), noBreak);
+});
+
+test('collapseLeadingSectionBreak: a document opening on a landscape section gets no blank first page', () => {
+  const xml = `<w:body>${BOOKMARK_PAIR}${PORTRAIT_SECTPR_PARA}${HEADER_AND_TABLE}${LANDSCAPE_SECTPR_PARA}<w:p/><w:sectPr /></w:body>`;
+  assert.equal(collapseLeadingSectionBreak(xml), `<w:body>${BOOKMARK_PAIR}${HEADER_AND_TABLE}${LANDSCAPE_SECTPR_PARA}<w:p/><w:sectPr /></w:body>`);
+  const middle = `<w:body><w:p/>${PORTRAIT_SECTPR_PARA}<w:p/></w:body>`;
+  assert.equal(collapseLeadingSectionBreak(middle), middle);
 });

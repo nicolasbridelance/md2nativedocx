@@ -5,6 +5,11 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+- **Landscape sections no longer lose the page number.** With the page-number footer and tables in
+  landscape both on, only the last section was numbered, and none when the document ended on such a table.
+  A document opening on one also started with an empty section.
+
 ## [0.15.0] — 2026-11-30
 
 ### Changed
