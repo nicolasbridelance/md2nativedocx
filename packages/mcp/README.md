@@ -17,6 +17,10 @@ Send the whole Markdown document to `convert_document` in one call: it writes th
 tables and editable diagrams together. `render_diagram` is for checking one diagram; its fragment is not
 meant to be assembled into a document by hand.
 
+`convert_document` also takes `toc`, `smartArt` and `landscapeDiagrams` (off by default): a flowchart moves
+to a landscape page only when that takes its text from below 7 pt to 7 pt or more; the page before may be
+left partly empty. Without it, the "text too small" warning says when it would help.
+
 ````json
 { "markdown": "# Release report\n\n```mermaid\nflowchart LR\n  A --> B\n```\n...", "outputPath": "report.docx" }
 ````
