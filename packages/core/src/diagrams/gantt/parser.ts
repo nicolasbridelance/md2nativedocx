@@ -24,6 +24,12 @@
  * says). `includes` dates are never excluded; `weekend friday` makes `weekends` mean Friday and
  * Saturday. `inclusiveEndDates` adds a day to an end written as a date.
  *
+ * Dates are read with `dateFormat` as dayjs's strict mode reads it (`./date-utils.ts`). A start date that
+ * does not match it falls back, as in Mermaid, to what `new Date()` reads (`2025-12-4`, `3/5/2024`):
+ * first the author's own format with any padding, then a fixed subset of `new Date()`; when the two
+ * disagree (`5/3/2024` under `DD/MM/YYYY`), the format wins, with a warning. An end date has no fallback,
+ * in Mermaid either.
+ *
  * Axis directives (`axisFormat`, `tickInterval`, `weekday`) are carried to the translator.
  * `topAxis` needs nothing: the axis is always drawn at the top. `todayMarker off` needs nothing
  * either; any other `todayMarker` is reported, since a document must not depend on the day it is
@@ -43,8 +49,10 @@ import type { GanttChart, GanttTag, GanttTask, GanttTickInterval } from './types
 import {
   addDays,
   addDuration,
+  formatDate,
   isExcludedDay,
   isWeekend,
+  parseDateLoose,
   parseDateStrict,
   startOfDay,
   unsupportedAxisDirectives,
@@ -259,7 +267,16 @@ function parseGanttChartSource(text: string): GanttParseResult {
       const known = ids.filter((id) => knownIds.has(id));
       return known.length > 0 ? { kind: 'after', ids: known } : { kind: 'previous' };
     }
-    const date = parseDateStrict(raw.startRaw, dateFormat);
+    const strict = parseDateStrict(raw.startRaw, dateFormat);
+    if (strict) return { kind: 'date', date: strict };
+    // Mermaid then falls back to `new Date(str)` (`2025-12-4`, `3/5/2024`). The author's own format with any
+    // padding comes first, so that a day-first format keeps its order; a different reading is reported.
+    const lenient = parseDateStrict(raw.startRaw, dateFormat, { lenient: true });
+    const loose = parseDateLoose(raw.startRaw);
+    if (lenient && loose && lenient.getTime() !== loose.getTime()) {
+      warnings.push(`Start date "${raw.startRaw}" read with dateFormat "${dateFormat}" as ${formatDate(lenient, 'YYYY-MM-DD')}; Mermaid reads it as ${formatDate(loose, 'YYYY-MM-DD')}. Pad it to the format (${formatDate(lenient, dateFormat)}) to get the same date everywhere: ${raw.line}`);
+    }
+    const date = lenient ?? loose;
     if (date) return { kind: 'date', date };
     warnings.push(`Task ignored (invalid start date "${raw.startRaw}" for dateFormat "${dateFormat}"): ${raw.line}`);
     return undefined;

@@ -183,3 +183,37 @@ test('vert tasks keep their tag; a trailing %% comment in task data is ignored',
   assert.deepEqual(ast.tasks[0]!.tags, ['vert']);
   assert.equal(ast.tasks[0]!.end.getTime() - ast.tasks[0]!.start.getTime(), 1000);
 });
+
+test('dates as Mermaid 12.3 reads them: dayjs one-letter tokens and YY, then its new Date() fallback for a start', () => {
+  const iso = (source: string): string[] =>
+    parseGanttChart(source).ast.tasks.map((t) => `${t.start.toISOString().slice(0, 16)} ${t.end.toISOString().slice(0, 10)}`);
+  // `YY` puts 69..99 in the 1900s, the rest in the 2000s; `M`, `D` take one or two digits.
+  assert.deepEqual(iso('gantt\n  dateFormat YY-M-D\n  a :21-10-1, 7d\n  b :69-1-1, 1d\n  c :68-12-31, 1d'), [
+    '2021-10-01T00:00 2021-10-08',
+    '1969-01-01T00:00 1969-01-02',
+    '2068-12-31T00:00 2069-01-01',
+  ]);
+  // Fallback for a start: the format with any padding, or year-month-day, month-day-year, a year alone, a time.
+  const { ast, warnings } = parseGanttChart(
+    'gantt\n  dateFormat YYYY-MM-DD\n  a :2025-12-4, 2026-01-08\n  b :2026/2/3, 1d\n  c :03/5/2024, 1d\n  d :2024-3-5 10:30, 1d\n  e :2024, 1d\n  f :2024-02-30, 1d\n  g :March 5 2024, 1d',
+  );
+  assert.deepEqual(ast.tasks.map((t) => t.start.toISOString().slice(0, 16)), [
+    '2025-12-04T00:00',
+    '2026-02-03T00:00',
+    '2024-03-05T00:00',
+    '2024-03-05T10:30',
+    '2024-01-01T00:00',
+  ]);
+  // Not read (Chrome rolls 30 February over to 1 March, and reads month names): ignored with a warning.
+  assert.equal(warnings.filter((w) => w.includes('invalid start date')).length, 2);
+  // An end date has no fallback, in Mermaid either: `2026-1-8` is not a duration, so the task has none.
+  assert.ok(parseGanttChart('gantt\n  dateFormat YYYY-MM-DD\n  a :2026-01-01, 2026-1-8').warnings.some((w) => w.includes('Invalid end/duration')));
+});
+
+test('a day-first format keeps its order for an unpadded start, with a warning where Mermaid reads month first', () => {
+  const { ast, warnings } = parseGanttChart('gantt\n  dateFormat DD/MM/YYYY\n  a :5/3/2024, 1d\n  b :13/3/2024, 1d');
+  assert.deepEqual(ast.tasks.map((t) => t.start.toISOString().slice(0, 10)), ['2024-03-05', '2024-03-13']);
+  // 5/3 is 3 May for `new Date()`; 13/3 is no date at all there, so nothing to report.
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0]!, /Mermaid reads it as 2024-05-03\. Pad it to the format \(05\/03\/2024\)/);
+});

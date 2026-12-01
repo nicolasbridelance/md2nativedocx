@@ -74,8 +74,8 @@ qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. R
     Restes : les types autres que l'organigramme ne mesurent pas leur texte ; `.odt` non concerné.
   - Écartée : direction inversée automatiquement (364 → 238, mais contre le choix de l'auteur ; la
     notice le conseille déjà). Le découpage (sous-graphes, parties disjointes) n'est pas essayé.
-**Lot 0.16.0 (décidé le 2026-12-01 : les points 1 à 7 ci-dessous, sur plusieurs sessions).** Fait : 1, 5, 3, 4. Reste,
-dans cet ordre : 2 (dates Gantt `2025-12-4`), puis 6 et 7 (rendu,
+**Lot 0.16.0 (décidé le 2026-12-01 : les points 1 à 7 ci-dessous, sur plusieurs sessions).** Fait : 1, 5, 3, 4, 2. Reste
+6 et 7 (rendu,
 à vérifier dans Word et LibreOffice). Mesure de chaque point : l'échantillon réel (sa reconstruction est
 dans la mémoire de l'agent), `run.mjs` puis `differential.mjs --examples` ; avant le point 1 : 307 écarts,
 après : 222 ; après 5, 3 et 4 : 219 (officiels toujours 312/312).
@@ -90,7 +90,6 @@ après : 222 ; après 5, 3 et 4 : 219 (officiels toujours 312/312).
       transitions d'état, HTML brut dans les libellés, `\n` dans les organigrammes~~ (point 1, fait le
       2026-12-01 ; restent, voulus, les balises inconnues comme `List<Item>`, que Mermaid efface :
       `docs/coverage.md`).
-- [ ] Gantt : dates que Mermaid tolère et que nous refusons (`2025-12-4` pour `YYYY-MM-DD`) ; 12 diagrammes.
 - [ ] Classes : génériques complexes (`Functor~F~` devient une classe de plus), nom à point, `class X { }`.
 - [ ] Liens vers un sous-graphe depuis son intérieur, ou vers un sous-graphe vide : ignorés avec avertissement.
 - [ ] C4 : un diagramme gagne un élément. (~~États : `A --> B： texte`~~, point 5, fait le 2026-12-01 :

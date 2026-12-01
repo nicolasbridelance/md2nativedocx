@@ -20,20 +20,39 @@ export const MS_PER_MINUTE = 60_000;
 export const MS_PER_HOUR = 3_600_000;
 export const MS_PER_DAY = 86_400_000;
 
-const DATE_TOKEN = /YYYY|MM|DD|HH|mm|ss/g;
+/** dayjs parse tokens this module reads, longest first so that `YYYY` is not read as `YY` twice. */
+const DATE_TOKEN = /YYYY|YY|MM|M|DD|D|HH|H|mm|m|ss|s/g;
+/** Tokens written with two digits; the others take one or two, without a leading zero (dayjs strict). */
+const TWO_DIGITS: ReadonlySet<string> = new Set(['YY', 'MM', 'DD', 'HH', 'mm', 'ss']);
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/** A UTC date from its fields, or `null` when a field is out of range (no roll-over: 30 February is refused). */
+function utcDate(year: number, month: number, day: number, hours = 0, minutes = 0, seconds = 0): Date | null {
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hours > 23 || minutes > 59 || seconds > 59) return null;
+  // `Date.UTC` maps a two-digit year to 19xx; `setUTCFullYear` does not, and a year is always meant literally.
+  const date = new Date(Date.UTC(2000, month - 1, day, hours, minutes, seconds));
+  date.setUTCFullYear(year);
+  return date.getUTCDate() === day ? date : null;
+}
+
 /**
- * Strict parse of `str` against a `dateFormat`: either `X` (Unix seconds) or `x` (Unix
- * milliseconds), as in dayjs, or a string built from `YYYY`/`MM`/`DD`/`HH`/`mm`/`ss` tokens
- * (everything else is a literal separator, e.g. `-`/`/`). Returns `null` rather than throwing on a
- * mismatch — this module's callers all have a "warn and skip" fallback, never a hard failure, per
- * this project's existing parser convention (see `../quadrant/parser.ts`'s doc comment).
+ * Strict parse of `str` against a `dateFormat`, as dayjs's strict mode reads it: either `X` (Unix seconds) or
+ * `x` (Unix milliseconds), or a string built from `YYYY`, `YY` (69 to 99 in the 1900s, otherwise the 2000s),
+ * `MM`/`M`, `DD`/`D`, `HH`/`H`, `mm`/`m`, `ss`/`s` (everything else is a literal separator, e.g. `-`/`/`). A
+ * one-letter token takes one or two digits but no leading zero, a two-letter one exactly two.
+ *
+ * `lenient`: two-letter tokens also take one digit and one-letter tokens a leading zero (`2025-12-4` for
+ * `YYYY-MM-DD`). Mermaid gets there through its fallback, `new Date(str)` ({@link parseDateLoose}); reading
+ * the author's own format keeps the order of the fields they wrote.
+ *
+ * Returns `null` rather than throwing on a mismatch — this module's callers all have a "warn and skip"
+ * fallback, never a hard failure, per this project's existing parser convention (see
+ * `../quadrant/parser.ts`'s doc comment).
  */
-export function parseDateStrict(str: string, format: string): Date | null {
+export function parseDateStrict(str: string, format: string, options: { lenient?: boolean } = {}): Date | null {
   const text = str.trim();
   const fmt = format.trim();
   if (fmt === 'X' || fmt === 'x') {
@@ -48,28 +67,66 @@ export function parseDateStrict(str: string, format: string): Date | null {
   let match: RegExpExecArray | null;
   DATE_TOKEN.lastIndex = 0;
   while ((match = DATE_TOKEN.exec(fmt))) {
+    const field = match[0];
     pattern += escapeRegExp(fmt.slice(lastIndex, match.index));
-    order.push(match[0]);
-    pattern += match[0] === 'YYYY' ? '(\\d{4})' : '(\\d{2})';
-    lastIndex = match.index + match[0].length;
+    order.push(field);
+    if (field.startsWith('Y')) pattern += field.length === 4 ? '(\\d{4})' : '(\\d{2})';
+    else pattern += TWO_DIGITS.has(field) && !options.lenient ? '(\\d{2})' : '(\\d{1,2})';
+    lastIndex = match.index + field.length;
   }
   pattern += escapeRegExp(fmt.slice(lastIndex));
 
   const m = new RegExp(`^${pattern}$`).exec(text);
   if (!m) return null;
 
-  const parts = { YYYY: 1970, MM: 1, DD: 1, HH: 0, mm: 0, ss: 0 };
-  order.forEach((token, i) => {
-    (parts as Record<string, number>)[token] = Number(m[i + 1]);
-  });
-  if (parts.MM < 1 || parts.MM > 12 || parts.DD < 1 || parts.DD > 31) return null;
-  if (parts.HH > 23 || parts.mm > 59 || parts.ss > 59) return null;
+  const parts = { year: 1970, month: 1, day: 1, hours: 0, minutes: 0, seconds: 0 };
+  for (const [i, field] of order.entries()) {
+    const digits = m[i + 1]!;
+    if (field.length === 1 && !options.lenient && digits.length === 2 && digits.startsWith('0')) return null;
+    const value = Number(digits);
+    const kind = field[0];
+    if (kind === 'Y') parts.year = field.length === 4 ? value : value > 68 ? 1900 + value : 2000 + value;
+    else if (kind === 'M') parts.month = value;
+    else if (kind === 'D') parts.day = value;
+    else if (kind === 'H') parts.hours = value;
+    else if (kind === 'm') parts.minutes = value;
+    else parts.seconds = value;
+  }
+  return utcDate(parts.year, parts.month, parts.day, parts.hours, parts.minutes, parts.seconds);
+}
 
-  // `Date.UTC` maps a two-digit year to 19xx; `setUTCFullYear` does not, and a `YYYY` year is
-  // always meant literally.
-  const date = new Date(Date.UTC(2000, parts.MM - 1, parts.DD, parts.HH, parts.mm, parts.ss));
-  date.setUTCFullYear(parts.YYYY);
-  return date;
+/** `H:mm` or `H:mm:ss` after a date, as `new Date()` reads it: [hours, minutes, seconds], or `null`. */
+function looseTime(text: string): [number, number, number] | null {
+  const parts = text.split(':');
+  if (parts.length < 2 || parts.length > 3 || !/^\d{1,2}$/.test(parts[0]!)) return null;
+  if (!parts.slice(1).every((part) => /^\d{2}$/.test(part))) return null;
+  return [Number(parts[0]), Number(parts[1]), Number(parts[2] ?? 0)];
+}
+/** Year first: `2026-2-3`, `2026/2/3`. */
+const LOOSE_YEAR_FIRST = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/;
+/** Month first, as `new Date()` reads any other numeric date: `3/5/2024`, `3-5-2024`, `3.5.2024`. */
+const LOOSE_MONTH_FIRST = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/;
+
+/**
+ * The start date Mermaid falls back to when strict parsing fails: `new Date(str)`, whose reading of anything
+ * but ISO 8601 is left to the browser. Read here: a year alone (`2024`), year-month-day (`2026-2-3`,
+ * `2026/2/3`), month-day-year (`3/5/2024`, `3-5-2024`, `3.5.2024`, as Chrome reads them), each with an
+ * optional time (`10:30`, after a space or `T`), all UTC like the rest of this module. Not read: month names,
+ * time zones, and impossible dates, which Chrome rolls over (30 February to 1 March).
+ */
+export function parseDateLoose(str: string): Date | null {
+  const text = str.trim();
+  if (/^\d{4}$/.test(text)) return utcDate(Number(text), 1, 1);
+  const cut = text.search(/[ T]/);
+  const datePart = cut === -1 ? text : text.slice(0, cut);
+  const time = cut === -1 ? [0, 0, 0] : looseTime(text.slice(cut + 1).trim());
+  if (!time) return null;
+  const [hours, minutes, seconds] = time;
+  const ymd = LOOSE_YEAR_FIRST.exec(datePart);
+  if (ymd) return utcDate(Number(ymd[1]), Number(ymd[2]), Number(ymd[3]), hours, minutes, seconds);
+  const mdy = LOOSE_MONTH_FIRST.exec(datePart);
+  if (mdy) return utcDate(Number(mdy[3]), Number(mdy[1]), Number(mdy[2]), hours, minutes, seconds);
+  return null;
 }
 
 /** Inverse of {@link parseDateStrict} for the token formats — used to compare a `Date` against
@@ -81,16 +138,28 @@ export function formatDate(date: Date, format: string): string {
     switch (token) {
       case 'YYYY':
         return String(date.getUTCFullYear()).padStart(4, '0');
+      case 'YY':
+        return pad(date.getUTCFullYear() % 100);
       case 'MM':
         return pad(date.getUTCMonth() + 1);
+      case 'M':
+        return String(date.getUTCMonth() + 1);
       case 'DD':
         return pad(date.getUTCDate());
+      case 'D':
+        return String(date.getUTCDate());
       case 'HH':
         return pad(date.getUTCHours());
+      case 'H':
+        return String(date.getUTCHours());
       case 'mm':
         return pad(date.getUTCMinutes());
+      case 'm':
+        return String(date.getUTCMinutes());
       case 'ss':
         return pad(date.getUTCSeconds());
+      case 's':
+        return String(date.getUTCSeconds());
       default:
         return token;
     }
