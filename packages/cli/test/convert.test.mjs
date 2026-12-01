@@ -80,10 +80,11 @@ test('convert(): an unclosed fence is a diagnostic with its line and no diagram 
 });
 
 test('convert(): labels with XML metacharacters reach document.xml escaped', async () => {
-  const { document } = await convert('```mermaid\ngraph TD\n  A["<b>&\'x\'"] --> B\n```\n', { smartArt: false });
+  // An unknown tag is kept as written (`<b>` is now read as bold, as Mermaid does), so it must be escaped.
+  const { document } = await convert('```mermaid\ngraph TD\n  A["<x>&\'y\'"] --> B\n```\n', { smartArt: false });
   const xml = documentXml(document);
-  assert.ok(!xml.includes('<b>&'), 'raw label leaked into the XML');
-  assert.match(xml, /&lt;b&gt;&amp;/);
+  assert.ok(!xml.includes('<x>&'), 'raw label leaked into the XML');
+  assert.match(xml, /&lt;x&gt;&amp;/);
 });
 
 test('convert(): a missing Pandoc is a ConversionError at the pandoc stage', async () => {
