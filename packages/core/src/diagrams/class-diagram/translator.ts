@@ -46,7 +46,7 @@ import type { ClassBox, ClassDiagram, ClassMember, ClassNamespace, ClassRelation
 import { boxShape } from '../../translator/boxes.js';
 import { validateHexColor } from '../../translator/xml-escape.js';
 import { textColorFor } from '../../translator/text-color.js';
-import { estimateTextWidth } from '../../layout/layout.js';
+import { estimateTextWidth, pxFromHalfPt } from '../../layout/layout.js';
 import {
   createIdAllocator,
   scaledExtent,
@@ -65,6 +65,7 @@ const MEMBER_FONT_PX = 10;
 const TITLE_SIZE_HALFPT = 22;
 const MEMBER_SIZE_HALFPT = 18;
 const LABEL_SIZE_HALFPT = 16;
+const LABEL_FONT_PX = pxFromHalfPt(LABEL_SIZE_HALFPT);
 /** Height of the white background under a relationship label (8 pt text), as in the requirement diagram. */
 const LABEL_BG_H = 14;
 
@@ -249,8 +250,8 @@ function noteSize(text: string): { width: number; height: number } {
 function relationTextRoom(rel: ClassDiagram['relationships'][number]): { width: number; height: number } | undefined {
   const cards = [rel.fromCardinality, rel.toCardinality].filter((c): c is string => c !== undefined);
   if (!rel.label && cards.length === 0) return undefined;
-  const labelWidth = rel.label ? estimateTextWidth(rel.label, 8) + 12 : 0;
-  const cardWidth = cards.reduce((sum, c) => sum + estimateTextWidth(c, 8) + 8, 0);
+  const labelWidth = rel.label ? estimateTextWidth(rel.label, LABEL_FONT_PX) + 12 : 0;
+  const cardWidth = cards.reduce((sum, c) => sum + estimateTextWidth(c, LABEL_FONT_PX) + 8, 0);
   return {
     width: Math.max(labelWidth, cardWidth),
     height: (rel.label ? 20 : 0) + (cards.length > 0 ? 2 * CARDINALITY_ASIDE + 18 : 0),
@@ -421,6 +422,11 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
 
   const nextId = createIdAllocator();
   const parts: string[] = [];
+  /**
+   * Label texts, drawn after every line and label background: a background masks the lines under its label,
+   * never the text of a label beside it (two labels side by side, 2026-12-01).
+   */
+  const labelTexts: string[] = [];
 
   // Namespace boxes first, outer before inner (a parent is listed first), so they stay behind; then
   // relationships (z-order = emission order), so class boxes always render on top of the lines feeding into them.
@@ -546,8 +552,8 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
       const uy = (other.y - at.y) / length;
       const cx = at.x + ux * CARDINALITY_ALONG - uy * CARDINALITY_ASIDE;
       const cy = at.y + uy * CARDINALITY_ALONG + ux * CARDINALITY_ASIDE;
-      const width = estimateTextWidth(text, 8) + 8;
-      parts.push(
+      const width = estimateTextWidth(text, LABEL_FONT_PX) + 8;
+      labelTexts.push(
         textBoxLines(
           nextId(),
           scalePt(cx + dx - width / 2, s),
@@ -563,13 +569,13 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
     if (rel.label) {
       const midX = (p1.x + p2.x) / 2;
       const midY = (p1.y + p2.y) / 2;
-      const labelWidth = estimateTextWidth(rel.label, 8) + 12;
+      const labelWidth = estimateTextWidth(rel.label, LABEL_FONT_PX) + 12;
       // A white background under the label, as Mermaid gives its relationship labels (`labelBkg`): without
       // it the line runs through the text, which then reads as struck through.
       parts.push(
         rect(nextId(), scalePt(midX + dx - labelWidth / 2, s), scalePt(midY + dy - LABEL_BG_H / 2, s), scalePt(labelWidth, s), scalePt(LABEL_BG_H, s), 'FFFFFF', undefined, `${rel.label} background`),
       );
-      parts.push(
+      labelTexts.push(
         textBoxLines(
           nextId(),
           scalePt(midX + dx - labelWidth / 2, s),
@@ -583,6 +589,7 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
       );
     }
   }
+  parts.push(...labelTexts);
 
   for (const box of chart.classes) {
     const n = centres.get(box.id)!;

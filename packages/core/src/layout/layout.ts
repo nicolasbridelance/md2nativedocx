@@ -159,6 +159,11 @@ const WIDE_CHAR = /[\u1100-\u115f\u2e80-\u303f\u3040-\u33ff\u3400-\u4dbf\u4e00-\
 /** Splits a word before and after every wide character, keeping the others together. */
 const WIDE_CHAR_SPLIT = new RegExp(`(${WIDE_CHAR.source})`);
 
+/** Pixels (96 per inch, the unit of every layout here) of a font size given in half-points (`w:sz`). */
+export function pxFromHalfPt(halfPt: number): number {
+  return (halfPt / 2) * (96 / 72);
+}
+
 /**
  * Estimate a label's single-line rendered width in pixels at `fontSizePx`
  * (defaults to `FONT_SIZE_PX`, node/subgraph-title text's effective size —

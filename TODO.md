@@ -82,9 +82,10 @@ après : 222 ; après 5, 3 et 4 : 219 (officiels toujours 312/312).
 
 - [ ] **6.** Libellés encore coupés dans Word (anciens, vus le 2026-11-30) : éclair (`com-link`) et accolade
       (`brace`), même courts ; une phrase en chinois sans espaces dans les ronds et la forme `delay` (zone de
-      texte plus étroite que la boîte, une ligne de trop non prévue). Vu aussi le 2026-12-01 : un libellé de
-      transition d'état en capitales (`stop SIGTERM`) passe à la ligne et sa deuxième ligne est coupée ; la
-      largeur estimée est trop courte et la zone de texte est en `wrap="square"` (`textBoxLines`).
+      texte plus étroite que la boîte, une ligne de trop non prévue). ~~Libellé de transition d'état en capitales
+      coupé~~ (fait le 2026-12-01 : les libellés de 7 à 8 pt étaient mesurés comme si leur taille en points était en
+      pixels, un quart trop étroits, dans les états, classes, ER, cynefin et gitGraph ; vérifié dans Word,
+      `test-corpus/word-verification/small-labels.*`).
 - [ ] 222 diagrammes gardent un écart avec Mermaid, surtout de texte : à trier entre choix assumés, artefacts
       du comparateur (identifiants `subGraphN` générés par Mermaid) et défauts. ~~`<br>` visible dans les
       transitions d'état, HTML brut dans les libellés, `\n` dans les organigrammes~~ (point 1, fait le

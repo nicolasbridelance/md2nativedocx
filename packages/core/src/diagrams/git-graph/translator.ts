@@ -43,7 +43,7 @@
  */
 
 import type { GitBranch, GitCommit, GitCommitType, GitGraphDiagram, GitOrientation } from './types.js';
-import { estimateTextWidth } from '../../layout/layout.js';
+import { estimateTextWidth, pxFromHalfPt } from '../../layout/layout.js';
 import {
   createIdAllocator,
   scaledExtent,
@@ -148,9 +148,9 @@ export function translateGitGraphToOoxml(chart: GitGraphDiagram, options: Canvas
   // specific case — an accepted, documented cosmetic v1 trade-off, same
   // shape as this project's other "known but not fixed" rendering
   // simplifications (e.g. C4's rank-skipping relationship line).
-  const longestIdLabel = chart.commits.reduce((max, c) => Math.max(max, estimateTextWidth(c.id, 9)), 0);
+  const longestIdLabel = chart.commits.reduce((max, c) => Math.max(max, estimateTextWidth(c.id, pxFromHalfPt(ID_LABEL_SIZE_HALFPT))), 0);
   const commitGap = Math.max(MIN_COMMIT_GAP, longestIdLabel + 24);
-  const longestBranchLabel = chart.branches.reduce((max, b) => Math.max(max, estimateTextWidth(b.name, 11)), 0);
+  const longestBranchLabel = chart.branches.reduce((max, b) => Math.max(max, estimateTextWidth(b.name, pxFromHalfPt(BRANCH_LABEL_SIZE_HALFPT))), 0);
   const branchLabelRoom = Math.max(50, longestBranchLabel + 20);
 
   const hasTitle = Boolean(chart.title);
@@ -248,7 +248,7 @@ export function translateGitGraphToOoxml(chart: GitGraphDiagram, options: Canvas
     parts.push(...commitShapes(nextId, c.type, p.x, p.y, color, s));
 
     const label = idLabelText(c);
-    const labelW = estimateTextWidth(label, 9) + 8;
+    const labelW = estimateTextWidth(label, pxFromHalfPt(ID_LABEL_SIZE_HALFPT)) + 8;
     if (orientation === 'LR') {
       parts.push(
         textBoxLines(
@@ -278,7 +278,7 @@ export function translateGitGraphToOoxml(chart: GitGraphDiagram, options: Canvas
     }
 
     if (c.tag) {
-      const tagW = estimateTextWidth(c.tag, 8) + 14;
+      const tagW = estimateTextWidth(c.tag, pxFromHalfPt(TAG_LABEL_SIZE_HALFPT)) + 14;
       const tagH = 16;
       const tx = orientation === 'LR' ? p.x - tagW / 2 : p.x - NODE_R - LABEL_GAP - tagW;
       const ty = orientation === 'LR' ? p.y - NODE_R - LABEL_GAP - tagH : p.y - tagH / 2;
@@ -297,7 +297,7 @@ export function translateGitGraphToOoxml(chart: GitGraphDiagram, options: Canvas
     const labelSeq = maxSeq + 1;
     const p = place(labelSeq, laneIdx);
     const color = colorByBranch.get(b.name)!;
-    const labelW = estimateTextWidth(b.name, 11) + 8;
+    const labelW = estimateTextWidth(b.name, pxFromHalfPt(BRANCH_LABEL_SIZE_HALFPT)) + 8;
     parts.push(
       textBoxLines(nextId(), scalePt(p.x - labelW / 2, s), scalePt(p.y - 8, s), scalePt(labelW, s), scalePt(18, s), [b.name], scaledFontSizeHalfPt(BRANCH_LABEL_SIZE_HALFPT, s), {
         align: 'ctr',

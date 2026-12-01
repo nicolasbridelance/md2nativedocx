@@ -35,7 +35,7 @@ import type { StateDiagram, StateNode, StateNote, StateRegion } from './types.js
 import { boxShape } from '../../translator/boxes.js';
 import { validateHexColor } from '../../translator/xml-escape.js';
 import { textColorFor } from '../../translator/text-color.js';
-import { estimateTextWidth } from '../../layout/layout.js';
+import { estimateTextWidth, pxFromHalfPt } from '../../layout/layout.js';
 import {
   createIdAllocator,
   scaledExtent,
@@ -52,6 +52,7 @@ const FILL = 'D9E2F3';
 const LABEL_FONT_PX = 11;
 const LABEL_SIZE_HALFPT = 18;
 const EDGE_LABEL_SIZE_HALFPT = 16;
+const EDGE_LABEL_FONT_PX = pxFromHalfPt(EDGE_LABEL_SIZE_HALFPT);
 const NORMAL_H = 36;
 /** Description lines under a state's label (PlantUML `State : text`). */
 const DESC_FONT_PX = 10;
@@ -231,7 +232,7 @@ function selfLoop(nextId: () => number, cx: number, cy: number, size: NodeSize, 
   if (label) {
     const height = transitionLabelHeight(label);
     parts.push(
-      textBoxLines(nextId(), scalePt(x1 + 4, s), scalePt(cy - height / 2, s), scalePt(labelWidth(label, 8) + 12, s), scalePt(height, s), lines(label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
+      textBoxLines(nextId(), scalePt(x1 + 4, s), scalePt(cy - height / 2, s), scalePt(labelWidth(label, EDGE_LABEL_FONT_PX) + 12, s), scalePt(height, s), lines(label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
         align: 'l',
       }),
     );
@@ -361,7 +362,7 @@ function selfLoopRooms(chart: StateDiagram): Map<string, number> {
   const rooms = new Map<string, number>();
   for (const t of chart.transitions) {
     if (t.from !== t.to) continue;
-    const room = SELF_LOOP_W + (t.label ? labelWidth(t.label, 8) + 8 : 0);
+    const room = SELF_LOOP_W + (t.label ? labelWidth(t.label, EDGE_LABEL_FONT_PX) + 8 : 0);
     rooms.set(t.from, Math.max(rooms.get(t.from) ?? 0, room));
   }
   return rooms;
@@ -490,7 +491,7 @@ class StateLayout {
       const a = this.nesting.memberOf(t.from, block);
       const b = this.nesting.memberOf(t.to, block);
       if (a === undefined || b === undefined || a === b) return;
-      const room = t.label ? { width: labelWidth(t.label, 8) + 12, height: transitionLabelHeight(t.label), labelpos: 'c' } : {};
+      const room = t.label ? { width: labelWidth(t.label, EDGE_LABEL_FONT_PX) + 12, height: transitionLabelHeight(t.label), labelpos: 'c' } : {};
       g.setEdge(nodeKey(a), nodeKey(b), room, String(i));
     });
     layoutWithinLimits(g, this.options);
@@ -777,7 +778,7 @@ export function translateStateDiagramToOoxml(chart: StateDiagram, options: Canva
       // In the room Dagre kept for it, set against the drawn segment nearest to it (`labelBeside`). A transition
       // no single block laid out (between two regions of one composite) starts from the middle of its line.
       const kept = laid.labels.get(transitionIndex) ?? { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
-      const width = labelWidth(t.label, 8) + 12;
+      const width = labelWidth(t.label, EDGE_LABEL_FONT_PX) + 12;
       const height = transitionLabelHeight(t.label);
       const [segA, segB] = nearestSegment(path, kept);
       const at = labelBeside(kept, segA, segB, width, height, away);

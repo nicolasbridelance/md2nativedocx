@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { labelCenterAlongPath, pointAlongPath } from '../../src/translator/path-geometry.js';
+import { labelCenterAlongPath, pointAlongPath, segmentCrossesBox } from '../../src/translator/path-geometry.js';
 
 const LINE = [
   { x: 0, y: 0 },
@@ -32,4 +32,14 @@ test('a label in the middle of a node it passes moves to the nearest clear point
 test('when no point of the line is clear, the label keeps the middle', () => {
   const everywhere = { x: -50, y: -50, width: 100, height: 500 };
   assert.deepEqual(labelCenterAlongPath(LINE, 80, 20, [everywhere]), { x: 0, y: 200 });
+});
+
+test('segmentCrossesBox: a line through a box, or closer than the clearance, crosses it; one further off does not', () => {
+  const box = { x: 0, y: 100, width: 100, height: 50 };
+  assert.equal(segmentCrossesBox({ x: 50, y: 0 }, { x: 50, y: 300 }, box), true);
+  // Half a pixel past the right border: it runs along that border (ER fixture, 2026-12-01).
+  assert.equal(segmentCrossesBox({ x: 100.5, y: 0 }, { x: 100.5, y: 300 }, box), true);
+  assert.equal(segmentCrossesBox({ x: 110, y: 0 }, { x: 110, y: 300 }, box), false);
+  // Ending before the box: no crossing.
+  assert.equal(segmentCrossesBox({ x: 50, y: 0 }, { x: 50, y: 90 }, box), false);
 });

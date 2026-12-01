@@ -18,14 +18,20 @@ export interface PathBox {
 }
 
 /**
- * Whether the segment `a`-`b` passes through the inside of `box` (shrunk by a pixel, so a line that only
- * grazes a box does not count). Any slope; Liang-Barsky clipping.
+ * Clearance a line keeps from a box it does not join, in pixels: a line closer than this runs along the
+ * box's border and reads as touching it (an ER line half a pixel from an entity, 2026-12-01).
+ */
+const CLEARANCE_PX = 4;
+
+/**
+ * Whether the segment `a`-`b` passes through `box` or within {@link CLEARANCE_PX} of it. Any slope;
+ * Liang-Barsky clipping. For a box the line does not join: its own ends sit on their boxes' borders.
  */
 export function segmentCrossesBox(a: PathPoint, b: PathPoint, box: PathBox): boolean {
-  const x0 = box.x + 1;
-  const x1 = box.x + box.width - 1;
-  const y0 = box.y + 1;
-  const y1 = box.y + box.height - 1;
+  const x0 = box.x - CLEARANCE_PX;
+  const x1 = box.x + box.width + CLEARANCE_PX;
+  const y0 = box.y - CLEARANCE_PX;
+  const y1 = box.y + box.height + CLEARANCE_PX;
   if (x1 <= x0 || y1 <= y0) return false;
   let t0 = 0;
   let t1 = 1;

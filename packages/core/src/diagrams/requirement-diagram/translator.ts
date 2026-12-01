@@ -297,6 +297,11 @@ export function translateRequirementDiagramToOoxml(chart: RequirementDiagram, op
 
   const nextId = createIdAllocator();
   const parts: string[] = [];
+  /**
+   * Label texts, drawn after every line and label background: a background masks the lines under its label,
+   * never the text of a label beside it (two labels side by side, 2026-12-01).
+   */
+  const labelTexts: string[] = [];
 
   // Group relationships by their unordered node pair (`A - x -> B` and
   // `B <- y - A` sit on the same line regardless of direction) so 2+
@@ -389,7 +394,7 @@ export function translateRequirementDiagramToOoxml(chart: RequirementDiagram, op
     parts.push(
       rect(nextId(), scalePt(midX + dx - labelWidth / 2, s), scalePt(midY + dy - LABEL_BG_H / 2, s), scalePt(labelWidth, s), scalePt(LABEL_BG_H, s), 'FFFFFF', undefined, `${label} background`),
     );
-    parts.push(
+    labelTexts.push(
       textBoxLines(
         nextId(),
         scalePt(midX + dx - labelWidth / 2, s),
@@ -402,6 +407,7 @@ export function translateRequirementDiagramToOoxml(chart: RequirementDiagram, op
       ),
     );
   });
+  parts.push(...labelTexts);
 
   for (const [name, content] of boxContents) {
     const n = g.node(nodeKey(name)) as { x: number; y: number };

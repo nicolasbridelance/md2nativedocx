@@ -29,7 +29,7 @@
  */
 
 import type { CynefinDiagram, CynefinDomain } from './types.js';
-import { estimateTextWidth } from '../../layout/layout.js';
+import { estimateTextWidth, pxFromHalfPt } from '../../layout/layout.js';
 import {
   createIdAllocator,
   scaledExtent,
@@ -41,6 +41,9 @@ import {
 import { connector, edgePoint, ellipse, parallelEdgeOffset, perpendicularUnit, rect, scalePt, shiftPoint, textBoxLines } from '../../translator/graph-shapes.js';
 
 const GRID_SIZE = 480;
+/** Text sizes, in half-points: an item's badge, a transition's label. */
+const ITEM_SIZE_HALFPT = 13;
+const TRANSITION_LABEL_SIZE_HALFPT = 14;
 const MARGIN = 30;
 const MARGIN_BOTTOM = 20;
 const TITLE_H = 34;
@@ -101,12 +104,12 @@ function regionsFor(gridX0: number, gridY0: number): Record<CynefinDomain, Regio
 }
 
 function itemBadge(nextId: () => number, text: string, x: number, y: number, s: number): { xml: string[]; height: number } {
-  const w = estimateTextWidth(text, 8) + 12;
+  const w = estimateTextWidth(text, pxFromHalfPt(ITEM_SIZE_HALFPT)) + 12;
   const h = 16;
   return {
     xml: [
       rect(nextId(), scalePt(x, s), scalePt(y, s), scalePt(w, s), scalePt(h, s), 'FFFFFF', GRID_BORDER, `Item ${text}`, true),
-      textBoxLines(nextId(), scalePt(x, s), scalePt(y, s), scalePt(w, s), scalePt(h, s), [text], scaledFontSizeHalfPt(13, s), { align: 'ctr', color: '404040' }),
+      textBoxLines(nextId(), scalePt(x, s), scalePt(y, s), scalePt(w, s), scalePt(h, s), [text], scaledFontSizeHalfPt(ITEM_SIZE_HALFPT, s), { align: 'ctr', color: '404040' }),
     ],
     height: h,
   };
@@ -169,9 +172,9 @@ export function translateCynefinToOoxml(chart: CynefinDiagram, options: CanvasOp
     if (t.label) {
       const midX = (p1.x + p2.x) / 2;
       const midY = (p1.y + p2.y) / 2;
-      const labelW = estimateTextWidth(t.label, 8) + 12;
+      const labelW = estimateTextWidth(t.label, pxFromHalfPt(TRANSITION_LABEL_SIZE_HALFPT)) + 12;
       parts.push(
-        textBoxLines(nextId(), scalePt(midX - labelW / 2, s), scalePt(midY - 9, s), scalePt(labelW, s), scalePt(18, s), [t.label], scaledFontSizeHalfPt(14, s), {
+        textBoxLines(nextId(), scalePt(midX - labelW / 2, s), scalePt(midY - 9, s), scalePt(labelW, s), scalePt(18, s), [t.label], scaledFontSizeHalfPt(TRANSITION_LABEL_SIZE_HALFPT, s), {
           align: 'ctr',
           color: ARROW_COLOR,
         }),

@@ -34,7 +34,7 @@ import dagre from 'dagre';
 import { layoutWithinLimits, nodeKey } from '../../layout/graph-limits.js';
 import type { ErAttribute, ErCardinality, ErDiagram, ErEntity, ErGroup } from './types.js';
 import type { Flowchart, Subgraph } from '../../types.js';
-import { estimateTextWidth, layout, SUBGRAPH_TITLE_HEIGHT } from '../../layout/layout.js';
+import { estimateTextWidth, layout, pxFromHalfPt, SUBGRAPH_TITLE_HEIGHT } from '../../layout/layout.js';
 import {
   createIdAllocator,
   scaledExtent,
@@ -56,6 +56,7 @@ const ATTR_FONT_PX = 10;
 const TITLE_SIZE_HALFPT = 22;
 const ATTR_SIZE_HALFPT = 18;
 const LABEL_SIZE_HALFPT = 16;
+const LABEL_FONT_PX = pxFromHalfPt(LABEL_SIZE_HALFPT);
 /** Height of the white background under a relationship label (8 pt text), as in the requirement diagram. */
 const LABEL_BG_H = 14;
 const TITLE_H = 32;
@@ -151,7 +152,7 @@ const groupKey = (id: string): string => `g:${id}`;
 
 /** Room a relationship label takes in the layout: its text, as drawn, and its white background. */
 function labelRoom(label: string): { width: number; height: number } {
-  return { width: estimateTextWidth(label, 8) + 12, height: 20 };
+  return { width: estimateTextWidth(label, LABEL_FONT_PX) + 12, height: 20 };
 }
 
 /** Where everything is: the frames, by {@link entityKey} or {@link groupKey}, and each relationship's route by its index. */
@@ -312,6 +313,11 @@ export function translateErDiagramToOoxml(chart: ErDiagram, options: CanvasOptio
 
   const nextId = createIdAllocator();
   const parts: string[] = [];
+  /**
+   * Label texts, drawn after every line and label background: a background masks the lines under its label,
+   * never the text of a label beside it (two labels side by side, 2026-12-01).
+   */
+  const labelTexts: string[] = [];
 
   // Group boxes first, an enclosing group before the ones inside it, so they stay behind everything.
   const depth = (id: string): number => {
@@ -394,7 +400,7 @@ export function translateErDiagramToOoxml(chart: ErDiagram, options: CanvasOptio
       parts.push(
         rect(nextId(), scalePt(mid.x + dx - labelWidth / 2, s), scalePt(mid.y + dy - LABEL_BG_H / 2, s), scalePt(labelWidth, s), scalePt(LABEL_BG_H, s), 'FFFFFF', undefined, `${rel.label} background`),
       );
-      parts.push(
+      labelTexts.push(
         textBoxLines(
           nextId(),
           scalePt(mid.x + dx - labelWidth / 2, s),
@@ -408,6 +414,7 @@ export function translateErDiagramToOoxml(chart: ErDiagram, options: CanvasOptio
       );
     }
   });
+  parts.push(...labelTexts);
 
   for (const entity of chart.entities) {
     const f = parentOf.has(entity.id) ? undefined : frames.get(entityKey(entity.id));
