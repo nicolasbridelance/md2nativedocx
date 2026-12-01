@@ -182,6 +182,14 @@ landscape section does not hold the whole table between two portrait ones, or wh
 footnote or the caption is missing. `--keep <dir>` keeps each `.docx`, Word's PDF export and the
 measurements. Skips when Word is not installed; not in CI.
 
+`npm run test:word-overflow` (since 2026-12-01) draws every flowchart node shape (one Mermaid name each,
+from the parser's alias map) with a short word, a longer English sentence and a Chinese sentence, and has
+Word report every label that does not fit its shape (`TextFrame.Overflowing`, `scripts/word-overflow-check.ps1`).
+Word lays a shape's text out in its preset's own text rectangle, often far smaller than the box: run it
+after any change to node sizes, spacing or presets. Known failure until the template declares East Asian
+fonts (`TODO.md`): one Chinese label, in a double circle. `--keep <dir>` keeps the Markdown and the
+`.docx`. Skips when Word is not installed; not in CI.
+
 ## 7. Manual Word acceptance checklist
 
 `test-corpus/word-verification/` — a small hand-picked set of generated `.docx` files (6 flowchart:

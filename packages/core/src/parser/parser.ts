@@ -69,7 +69,7 @@ const SHAPE_BY_SYNTAX: ReadonlyArray<{ open: string; close: string; shape: NodeS
  * rule (see the mid-chain-label and multi-line-label fixes in TODO.md for
  * the two prior bugs in that same class).
  */
-const SHAPE_ALIAS_MAP: Readonly<Record<string, NodeShape>> = {
+export const SHAPE_ALIAS_MAP: Readonly<Record<string, NodeShape>> = {
   actor: 'actor',
   proc: 'rect',
   process: 'rect',

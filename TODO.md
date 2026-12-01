@@ -79,8 +79,14 @@ libellé d'un lien détourné dans le `.odt`, à côté du trait. Écarts avec M
 reconstruction est dans la mémoire de l'agent, `run.mjs` puis `differential.mjs --examples`) : 307 → 211 ;
 officiels toujours 312/312.
 
-- [ ] SmartArt : des caractères chinois sortent dans une police plus grasse que leurs voisins (`等待支付服` dans
-      `等待支付服务商确认付款结果`, vu dans Word le 2026-12-01) ; repli de police est-asiatique à comprendre.
+- [ ] **Gabarit sans police est-asiatique** (trouvé le 2026-12-01, à vérifier dans Word avant de changer, cf. R4) :
+      `theme1.xml` a `<a:ea typeface=""/>` sans la liste de polices par écriture du thème Office
+      (`<a:font script="Hans" …/>`, `Jpan`, `Hang`, `Hant`…) et les styles par défaut ont
+      `w:eastAsiaTheme="minorHAnsi"` : le chinois est en Aptos, sans ces glyphes, et Word choisit une police de repli
+      caractère par caractère (COM : `NameFarEast = +Corps`). Effets vus : en SmartArt des caractères plus gras
+      que leurs voisins (`等待支付服` dans `等待支付服务商确认付款结果`) ; des lignes plus hautes que prévu, d'où un
+      dernier débordement de `test:word-overflow` (libellé chinois dans un double cercle). Touche aussi le texte
+      courant en chinois, japonais, coréen.
 - [ ] 222 diagrammes gardent un écart avec Mermaid, surtout de texte : à trier entre choix assumés, artefacts
       du comparateur (identifiants `subGraphN` générés par Mermaid) et défauts. ~~`<br>` visible dans les
       transitions d'état, HTML brut dans les libellés, `\n` dans les organigrammes~~ (point 1, fait le

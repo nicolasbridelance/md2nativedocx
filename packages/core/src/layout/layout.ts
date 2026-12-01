@@ -340,15 +340,17 @@ function nodeDimensions(labelRuns: LabelToken[], shape: NodeShape): { width: num
     // The figure takes the top share of the box; the label (and its padding) must fit in the rest.
     return {
       width: Math.max(ACTOR_MIN_WIDTH_PX, textWidth + 8),
-      height: Math.max(ACTOR_MIN_HEIGHT_PX, (textHeight + PAD_Y) / (1 - ACTOR_FIGURE_RATIO)),
+      height: Math.max(ACTOR_MIN_HEIGHT_PX, ((textHeight + PAD_Y) * HEIGHT_SAFETY_MARGIN) / (1 - ACTOR_FIGURE_RATIO)),
     };
   }
   const share = TEXT_SHARE_BY_SHAPE[shape];
   if (share) {
-    // The preset gives its text only this share of the box on one axis: grow the box along it.
+    // The preset gives its text only this share of the box on one axis: grow the box along it. The height
+    // keeps a rectangle's safety margin: without it a Chinese label (taller lines than Latin text) still
+    // overflowed in eight round, brace, delay and actor shapes (Word's own `Overflowing`, 2026-12-01).
     return {
       width: Math.max(NODE_WIDTH, share.width ? (textWidth + PAD_X) / share.width : rectWidth),
-      height: Math.max(NODE_HEIGHT, share.height ? (textHeight + PAD_Y) / share.height : rectHeight),
+      height: Math.max(NODE_HEIGHT, share.height ? ((textHeight + PAD_Y) * HEIGHT_SAFETY_MARGIN) / share.height : rectHeight),
     };
   }
   if (HALF_TEXT_SHAPES.has(shape)) {
