@@ -30,14 +30,18 @@ test('classify: the recorded Pandoc signatures are known, anything else is an er
     err('/word/numbering.xml', '/w:numbering[1]/w:abstractNum[1]/w:nsid[1]', 'invalid value'),
     err('/word/settings.xml', '/w:settings[1]', "The element has unexpected child element '...:doNotTrackMoves'."),
     err('/word/document.xml', '/w:document[1]/w:body[1]/w:tbl[1]/w:tblPr[1]/w:jc[1]'),
+    err('/word/document.xml', '/w:document[1]/w:body[1]/w:p[94]/w:r[5]/w:rPr[1]', "The element has unexpected child element 'http://schemas.openxmlformats.org/wordprocessingml/2006/main:b'."),
+    err('/word/document.xml', '/w:document[1]/w:body[1]/w:p[124]/w:r[5]/w:rPr[1]', "The element has unexpected child element 'http://schemas.openxmlformats.org/wordprocessingml/2006/main:i'."),
+    // A run property other than b or i out of place is not that signature.
+    err('/word/document.xml', '/w:document[1]/w:body[1]/w:p[3]/w:r[1]/w:rPr[1]', "The element has unexpected child element 'http://schemas.openxmlformats.org/wordprocessingml/2006/main:color'."),
     // Same part as a known signature, but a different shape: must not be swallowed.
     err('/word/settings.xml', '/w:settings[1]', "The element has unexpected child element '...:somethingElse'."),
     err('/word/styles.xml', '/w:styles[1]/w:docDefaults[1]'),
     err('/word/footer1.xml', '/w:ftr[1]'),
   ]);
   assert.equal(own.length, 0);
-  assert.equal(pandoc.length, 4);
-  assert.equal(other.length, 3);
+  assert.equal(pandoc.length, 6);
+  assert.equal(other.length, 4);
 });
 
 test('format: says what was checked per part and never claims an effect on Word', () => {

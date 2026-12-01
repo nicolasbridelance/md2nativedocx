@@ -23,6 +23,8 @@ const PANDOC_SIGNATURES = [
   { name: 'settings (w:doNotTrackMoves)', part: '/word/settings.xml', path: /^\/w:settings\[1\]$/, description: /doNotTrackMoves/ },
   { name: 'table properties', part: '/word/document.xml', path: /\/w:tbl\[\d+\]\/(w:tblPr\[1\](\/w:jc\[1\])?|w:tr\[\d+\]\/w:trPr\[1\]\/w:tblHeader\[1\])$/ },
   { name: 'list paragraph properties', part: '/word/document.xml', path: /^\/w:document\[1\]\/w:body\[1\]\/w:p\[\d+\]\/w:pPr\[1\]$/, description: /unexpected child element .*pStyle/ },
+  // Strong and emphasis: `<w:bCs/><w:b/>`, `<w:iCs/><w:i/>`, the complex-script twin first (2026-12-01).
+  { name: 'bold and italic text (w:bCs, w:iCs order)', part: '/word/document.xml', path: /\/w:r\[\d+\]\/w:rPr\[1\]$/, description: /unexpected child element '[^']*:(?:b|i)'/ },
 ];
 
 /**
