@@ -279,7 +279,7 @@ Ensuite, dans l'ordre :
               **25/25**, étage 1 à **492 propres (91 %)** ;
             - ~~**Gantt (7)**~~ (fait le 2026-11-21) : dates résolues en passes comme Mermaid (références avant),
               `ms`/`s`/`m`, `dateFormat X`/`x`, `includes`, `weekend friday`, `inclusiveEndDates`, `vert` ; axe
-              continu borné à 880 px (`gantt/time-axis.ts`), `axisFormat` (sous-ensemble de `d3-time-format`),
+              continu borné à 880 px, puis à la largeur que la page laisse (2026-12-01, `gantt/time-axis.ts`), `axisFormat` (sous-ensemble de `d3-time-format`),
               `tickInterval`, `weekday` ; jours exclus grisés ; jalon centré comme dans Mermaid. **10/11**, le
               dernier garde volontairement son avertissement (`tickInterval 1decade`, que Mermaid ignore aussi) ;
               comparateur Gantt au différentiel : **11/11 identiques** ; étage 1 à **498 propres (92 %)**. Sortie

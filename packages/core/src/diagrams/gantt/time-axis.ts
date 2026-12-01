@@ -2,19 +2,21 @@
  * The Gantt time axis: where a date falls on the chart, and which dates get a tick.
  *
  * The scale is linear in time, {@link BASE_PX_PER_DAY} pixels per day, so the chart grows with the
- * span the way Mermaid's grows with the page; between {@link MIN_CHART_WIDTH} and
- * {@link MAX_CHART_WIDTH} the width follows the span, beyond that the span is fitted into the bound.
- * The upper bound keeps a long project (or the decades of a timeline drawn as a Gantt) from being a
- * huge drawing that Word then shrinks until the labels are unreadable.
+ * span the way Mermaid's grows with the page; between {@link MIN_CHART_WIDTH} and an upper bound the
+ * width follows the span, beyond that the span is fitted into the bound. The bound is the room the
+ * page leaves beside the task labels (at most {@link MAX_CHART_WIDTH}): a wider time area would only
+ * make Word shrink the whole drawing, labels included, until they are unreadable (a two-month plan of
+ * 28 tasks came out in 4 pt, 2026-12-01).
  *
  * Ticks follow the `tickInterval` directive when there is one (aligned like D3's `every`, which
- * Mermaid uses), otherwise the smallest step of {@link AUTO_STEPS} that leaves
- * {@link MIN_TICK_SPACING} pixels between two labels. Weekly ticks fall on `weekday` when it is
+ * Mermaid uses), otherwise the smallest step of {@link AUTO_STEPS} whose labels fit side by side, with
+ * {@link TICK_GAP} pixels between them. Weekly ticks fall on `weekday` when it is
  * given, otherwise on the chart's first day (more readable than D3's Sunday). Labels use
  * `axisFormat` when given, otherwise a format suited to the step.
  */
 
 import type { GanttTickInterval } from './types.js';
+import { estimateTextWidth } from '../../layout/layout.js';
 import {
   addDays,
   formatAxisDate,
@@ -31,8 +33,10 @@ export const BASE_PX_PER_DAY = 22;
 export const MIN_CHART_WIDTH = 220;
 /** 40 days at {@link BASE_PX_PER_DAY}. */
 export const MAX_CHART_WIDTH = 880;
-/** Room for one label: `2026-01` or `17:49` at the axis font size (about 40 px), with a gap. */
-const MIN_TICK_SPACING = 50;
+/** A tick label's font (7 pt) in pixels, to measure labels. */
+export const TICK_FONT_PX = 10;
+/** Pixels left between two tick labels. */
+const TICK_GAP = 10;
 /** Mermaid's own guard against a `tickInterval` far too small for the span. */
 const MAX_TICK_COUNT = 10_000;
 
@@ -46,12 +50,16 @@ export interface TimeScale {
   pxPerMs: number;
 }
 
-/** The scale for a chart running from `t0` to `t1` (an empty span counts as one day). */
-export function timeScale(t0: Date, t1: Date): TimeScale {
+/**
+ * The scale for a chart running from `t0` to `t1` (an empty span counts as one day), at most
+ * `maxWidth` pixels wide (never below {@link MIN_CHART_WIDTH}).
+ */
+export function timeScale(t0: Date, t1: Date, maxWidth = MAX_CHART_WIDTH): TimeScale {
   const start = t0.getTime();
   const end = t1.getTime() > start ? t1.getTime() : start + MS_PER_DAY;
   const natural = ((end - start) / MS_PER_DAY) * BASE_PX_PER_DAY;
-  const width = Math.min(MAX_CHART_WIDTH, Math.max(MIN_CHART_WIDTH, natural));
+  const bound = Math.max(MIN_CHART_WIDTH, Math.min(MAX_CHART_WIDTH, maxWidth));
+  const width = Math.min(bound, Math.max(MIN_CHART_WIDTH, natural));
   return { t0: start, t1: end, width, pxPerMs: width / (end - start) };
 }
 
@@ -178,7 +186,11 @@ export function buildTicks(scale: TimeScale, options: AxisOptions = {}): { date:
   let step: Step | undefined;
   const asked = options.tickInterval;
   if (asked && (scale.t1 - scale.t0) / stepMs(asked) <= MAX_TICK_COUNT) step = asked;
-  step ??= AUTO_STEPS.find((s) => stepMs(s) * scale.pxPerMs >= MIN_TICK_SPACING) ?? AUTO_STEPS[AUTO_STEPS.length - 1]!;
+  // A step fits when its labels do: `08/12` needs less room than `2026-12-08`.
+  const sample = new Date(scale.t0);
+  const fits = (s: Step): boolean =>
+    stepMs(s) * scale.pxPerMs >= estimateTextWidth(formatAxisDate(sample, options.axisFormat ?? defaultLabelFormat(s.unit)), TICK_FONT_PX) + TICK_GAP;
+  step ??= AUTO_STEPS.find(fits) ?? AUTO_STEPS[AUTO_STEPS.length - 1]!;
 
   const format = options.axisFormat ?? defaultLabelFormat(step.unit);
   const ticks: { date: Date; label: string }[] = [];

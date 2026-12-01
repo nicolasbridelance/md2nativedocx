@@ -53,13 +53,23 @@ function shapeX(xml: string, name: string): { x: number; cx: number } {
 
 test('ticks: automatic steps from minutes to years, axisFormat for the labels', () => {
   const minutes = texts(translateGanttToOoxml(chart('gantt\ndateFormat HH:mm\nA :a, 17:49, 23m')));
-  assert.deepEqual(minutes.slice(0, 3), ['17:50', '18:00', '18:10']);
+  assert.deepEqual(minutes.slice(0, 3), ['17:50', '17:55', '18:00']);
   const days = texts(translateGanttToOoxml(chart('gantt\nA :a, 2026-01-05, 20d')));
-  assert.deepEqual(days.slice(0, 3), ['01-05', '01-12', '01-19']);
+  assert.deepEqual(days.slice(0, 3), ['01-05', '01-07', '01-09']); // every 2 days, as D3 for 20 days
   const years = texts(translateGanttToOoxml(chart('gantt\ndateFormat YYYY\nA :a, 1990, 2030')));
   assert.deepEqual(years.slice(0, 2), ['1990', '1995']);
   const formatted = texts(translateGanttToOoxml(chart('gantt\naxisFormat %d %b\nA :a, 2026-01-05, 20d')));
-  assert.deepEqual(formatted.slice(0, 2), ['05 Jan', '12 Jan']);
+  assert.deepEqual(formatted.slice(0, 2), ['05 Jan', '07 Jan']);
+});
+
+test('a two-month plan fits the page: labels at full size, weekly ticks when the labels are short', () => {
+  // 2026-12-01: 28 tasks over two months came out in 4 pt, with the time area drawn 880 px wide and
+  // the whole drawing then scaled down to the page.
+  const lines = Array.from({ length: 28 }, (_, i) => `Task number ${i} with a long label :t${i}, 2026-11-28, ${i * 2 + 1}d`);
+  const xml = translateGanttToOoxml(chart(['gantt', 'dateFormat YYYY-MM-DD', 'axisFormat %d/%m', ...lines].join('\n')));
+  const sizes = [...xml.matchAll(/<w:sz w:val="(\d+)"\/>/g)].map((m) => Number(m[1]));
+  assert.ok(Math.min(...sizes) >= 14, `smallest text ${Math.min(...sizes) / 2} pt`);
+  assert.deepEqual(texts(xml).slice(0, 3), ['28/11', '05/12', '12/12']);
 });
 
 test('tickInterval and weekday set the ticks', () => {

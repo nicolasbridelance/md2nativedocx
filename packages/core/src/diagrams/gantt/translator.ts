@@ -27,6 +27,7 @@ import { estimateTextWidth } from '../../layout/layout.js';
 import { escapeXml } from '../../translator/xml-escape.js';
 import {
   createIdAllocator,
+  DEFAULT_MAX_DRAWING_CX,
   EMU_PER_PX,
   scaledExtent,
   scaledFontSizeHalfPt,
@@ -36,7 +37,7 @@ import {
   unwrappedTextFrame,
 } from '../../translator/canvas.js';
 import { addDays, isWeekend, MS_PER_DAY } from './date-utils.js';
-import { buildTicks, timeScale, xOf, type TimeScale } from './time-axis.js';
+import { buildTicks, TICK_FONT_PX, timeScale, xOf, type TimeScale } from './time-axis.js';
 
 const MIN_GUTTER = 140;
 const MAX_GUTTER = 260;
@@ -50,8 +51,7 @@ const BAR_VPAD = 4;
 const MIN_BAR_WIDTH = 6;
 /** Width of a tick label box (four days at the base scale, as before the scale became continuous). */
 const TICK_LABEL_WIDTH = 88;
-/** A tick label's font (7 pt) in pixels, to measure it, and the margin added to the measure. */
-const TICK_FONT_PX = 10;
+/** The margin added to a tick label's measure. */
 const LABEL_SLACK = 6;
 /** Below this many pixels a shaded day would be a sliver: no shading. */
 const MIN_SHADED_DAY_WIDTH = 4;
@@ -221,15 +221,17 @@ export function translateGanttToOoxml(chart: GanttChart, options: CanvasOptions 
     return wrapDrawingCanvas(parts.join('\n'), canvasW, canvasH, nextId(), chart.title ?? 'Gantt chart', options);
   }
 
-  const dateMin = chart.tasks.reduce((min, t) => (t.start < min ? t.start : min), chart.tasks[0]!.start);
-  const dateMax = chart.tasks.reduce((max, t) => (t.end > max ? t.end : max), chart.tasks[0]!.end);
-  const axis = timeScale(dateMin, dateMax);
-  const chartWidth = axis.width;
-
   const rows = buildRows(chart.tasks);
   const verts = chart.tasks.filter((t) => hasTag(t.tags, 'vert'));
   const longestLabel = rows.reduce((max, r) => Math.max(max, r.kind === 'task' ? estimateTextWidth(r.task.text, 12) : 0), 0);
   const gutterWidth = Math.min(MAX_GUTTER, Math.max(MIN_GUTTER, longestLabel + 16));
+
+  // The time area takes the width the page leaves beside the labels, so the drawing is not scaled down.
+  const pageWidth = (options.maxDrawingCx ?? DEFAULT_MAX_DRAWING_CX) / EMU_PER_PX;
+  const dateMin = chart.tasks.reduce((min, t) => (t.start < min ? t.start : min), chart.tasks[0]!.start);
+  const dateMax = chart.tasks.reduce((max, t) => (t.end > max ? t.end : max), chart.tasks[0]!.end);
+  const axis = timeScale(dateMin, dateMax, pageWidth - gutterWidth - RIGHT_MARGIN);
+  const chartWidth = axis.width;
 
   const rowsHeight = rows.reduce((sum, r) => sum + (r.kind === 'section' ? SECTION_ROW_HEIGHT : ROW_HEIGHT), 0);
   const vertLabelsHeight = verts.length > 0 ? VERT_LABEL_HEIGHT : 0;
