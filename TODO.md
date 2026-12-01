@@ -67,17 +67,17 @@ qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. R
     mesuré sur le tracé `.docx`) ; place des titres de sous-groupe réservée par bandes (cadres qui se
     chevauchent ou dépassent de leur parent : 46 diagrammes en défaut → 1).
   - Débordements restants : libellés d'arête et titres de sous-graphe quand le dessin est très réduit.
-  - `.odt` : le libellé d'un lien détourné est centré par LibreOffice sur le rectangle du connecteur, donc à
-    côté du trait (`decision`, branche « non »).
+  - `.odt` : deux liens opposés entre les mêmes boîtes (`A -->|paid| B`, `B -->|damaged| A`) se superposent,
+    et un libellé cache l'autre (`test-corpus/word-verification/odt-connector-labels.md`, vu le 2026-12-01).
   - Page paysage quand elle aide : livrée le 2026-11-30, option désactivée par défaut
     (`layout.landscapeDiagrams` ; essai préalable dans Word, `test-corpus/word-verification/page-paysage-*`).
     Restes : les types autres que l'organigramme ne mesurent pas leur texte ; `.odt` non concerné.
   - Écartée : direction inversée automatiquement (364 → 238, mais contre le choix de l'auteur ; la
     notice le conseille déjà). Le découpage (sous-graphes, parties disjointes) n'est pas essayé.
-**Lot 0.16.0 (décidé le 2026-12-01 : les points 1 à 7 ci-dessous, sur plusieurs sessions).** Fait : 1, 5, 3, 4, 2, 6. Reste 7 (rendu,
-à vérifier dans Word et LibreOffice). Mesure de chaque point : l'échantillon réel (sa reconstruction est
-dans la mémoire de l'agent), `run.mjs` puis `differential.mjs --examples` ; avant le point 1 : 307 écarts,
-après : 222 ; après 5, 3 et 4 : 219 (officiels toujours 312/312).
+**Lot 0.16.0 (décidé le 2026-12-01, points 1 à 7) : fait le même jour, à publier.** Le point 7 a été lu comme le
+libellé d'un lien détourné dans le `.odt`, à côté du trait. Écarts avec Mermaid sur l'échantillon réel (sa
+reconstruction est dans la mémoire de l'agent, `run.mjs` puis `differential.mjs --examples`) : 307 → 211 ;
+officiels toujours 312/312.
 
 - [ ] SmartArt : des caractères chinois sortent dans une police plus grasse que leurs voisins (`等待支付服` dans
       `等待支付服务商确认付款结果`, vu dans Word le 2026-12-01) ; repli de police est-asiatique à comprendre.

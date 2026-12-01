@@ -378,12 +378,12 @@ export function translateToOdf(flowchart: Flowchart, layout: LayoutResult, optio
     const fromId = shapeIds.get(edge.from);
     const toId = shapeIds.get(edge.to);
     if (!from || !to || fromId === undefined || toId === undefined) return;
-    const style = sheet.graphic(edgeGraphicProperties(edge, linePt, scale));
     const name = escapeXml(`${edge.from}--${edge.to}`);
     const labelStyle = (): string => shapeText(sheet, '000000', fontPt(EDGE_LABEL_FONT_PT), 'FFFFFF');
     const text = edge.labelRuns ? `<text:p text:style-name="${labelStyle()}">${labelSpans(edge.labelRuns, sheet)}</text:p>` : '';
     if (edge.from === edge.to) {
-      parts.push(selfLoop(style, name, (layout.edges[i] ?? []).map(placePoint), text));
+      const loopStyle = sheet.graphic(edgeGraphicProperties(edge, linePt, scale, { horizontal: 'center', vertical: 'middle' }));
+      parts.push(selfLoop(loopStyle, name, (layout.edges[i] ?? []).map(placePoint), text));
       return;
     }
     const a = place(from);
@@ -394,6 +394,7 @@ export function translateToOdf(flowchart: Flowchart, layout: LayoutResult, optio
     const { start, end } = chooseGluePoints(a, b, obstacles, flowchart.direction);
     const p1 = gluePoint(a, start);
     const p2 = gluePoint(b, end);
+    const style = sheet.graphic(edgeGraphicProperties(edge, linePt, scale, connectorLabelAnchor(p1, start, p2, end)));
     parts.push(
       `<draw:connector draw:style-name="${style}" draw:name="${name}" draw:type="standard" ` +
         `svg:x1="${cm(p1.x)}" svg:y1="${cm(p1.y)}" svg:x2="${cm(p2.x)}" svg:y2="${cm(p2.y)}" ` +
@@ -422,7 +423,7 @@ function padding(scale: number): string {
 }
 
 /** Graphic style of one edge: line, dash and markers. */
-function edgeGraphicProperties(edge: FlowEdge, linePt: (base: number) => number, scale: number): string {
+function edgeGraphicProperties(edge: FlowEdge, linePt: (base: number) => number, scale: number, anchor: LabelAnchor): string {
   const kind = LINE_BY_EDGE[edge.type] ?? LINE_BY_EDGE.arrow;
   const color = validateHexColor(edge.stroke, DEFAULT_LINE);
   const customPx = validStrokeWidthPx(edge.strokeWidth);
@@ -441,11 +442,11 @@ function edgeGraphicProperties(edge: FlowEdge, linePt: (base: number) => number,
   const stubs = ['start', 'end']
     .flatMap((side) => [`draw:${side}-line-spacing-horizontal="${stub}"`, `draw:${side}-line-spacing-vertical="${stub}"`])
     .join(' ');
-  // Centred text area: without it LibreOffice draws a connector's label at the top left of its bounding
-  // box, i.e. against the start shape, whatever the connector type (seen in renders, 2026-10-08).
+  // Text area aligned on the route ({@link connectorLabelAnchor}): left at its default, LibreOffice draws a
+  // connector's label at the top left of its bounding box, i.e. against the start shape (2026-10-08).
   return (
     `<style:graphic-properties ${stroke} svg:stroke-color="#${color}" svg:stroke-width="${pt(widthPt)}"${markers} ` +
-    `${stubs} draw:textarea-horizontal-align="center" draw:textarea-vertical-align="middle"/>`
+    `${stubs} draw:textarea-horizontal-align="${anchor.horizontal}" draw:textarea-vertical-align="${anchor.vertical}"/>`
   );
 }
 
@@ -509,6 +510,39 @@ function elbowRoute(p1: LayoutPoint, start: number, p2: LayoutPoint, end: number
   }
   const midX = (p1.x + p2.x) / 2;
   return [p1, { x: midX, y: p1.y }, { x: midX, y: p2.y }, p2];
+}
+
+/** Where a connector's label goes in the box around its route (`draw:textarea-*-align`). */
+interface LabelAnchor {
+  horizontal: 'left' | 'center' | 'right';
+  vertical: 'top' | 'middle' | 'bottom';
+}
+
+/**
+ * Where to put a connector's label so that it lands on the line. LibreOffice lays a connector's text out in
+ * the box around its route; centred, it sits on the line only when the route crosses the middle of that box
+ * (a straight line, or a Z whose middle stretch is there). Otherwise the label goes to the edge of the box
+ * that the longest stretch of the route runs along:
+ * - both ends on the same side (a U, the decision's "no" branch going round): that side;
+ * - an L, one end on a vertical side and the other on a horizontal side: the edge its longer leg runs along.
+ */
+function connectorLabelAnchor(p1: LayoutPoint, start: number, p2: LayoutPoint, end: number): LabelAnchor {
+  const vertical = (glue: number): boolean => glue === GLUE.top || glue === GLUE.bottom;
+  const centre: LabelAnchor = { horizontal: 'center', vertical: 'middle' };
+  if (start === end) {
+    if (start === GLUE.left) return { horizontal: 'left', vertical: 'middle' };
+    if (start === GLUE.right) return { horizontal: 'right', vertical: 'middle' };
+    return { horizontal: 'center', vertical: start === GLUE.top ? 'top' : 'bottom' };
+  }
+  if (vertical(start) === vertical(end)) return centre;
+  // An L: the leg leaving a top or bottom side is vertical, at that end's x; the other leg is horizontal.
+  const [up, across] = vertical(start) ? [p1, p2] : [p2, p1];
+  const legX = up.x;
+  const legY = across.y;
+  if (Math.abs(p2.y - p1.y) >= Math.abs(p2.x - p1.x)) {
+    return { horizontal: legX <= across.x ? 'left' : 'right', vertical: 'middle' };
+  }
+  return { horizontal: 'center', vertical: legY >= up.y ? 'bottom' : 'top' };
 }
 
 /** Whether an axis-aligned segment passes through the inside of a box (touching its edge does not count). */

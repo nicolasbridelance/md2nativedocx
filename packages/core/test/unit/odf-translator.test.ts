@@ -250,6 +250,24 @@ test('edge labels: the connector text area is centred, so the label sits mid-edg
   assert.ok(style.includes('draw:textarea-vertical-align="middle"'));
 });
 
+test('edge labels: a connector going round (both ends on one side) has its label on that side, on the line', () => {
+  // The decision's "non" branch leaves Choix and reaches Fin on their left sides; centred, LibreOffice put its
+  // label in the middle of the box around the route, away from the line (`test-corpus/word-verification/
+  // odt-connector-labels.md`, 2026-12-01).
+  const source = ['flowchart TD', 'A[Debut] --> B{Choix}', 'B -->|oui| C[Action]', 'B -->|non| D[Fin]', 'C --> D'].join('\n');
+  const { fragment, automaticStyles } = renderDiagramOdf(source, { idPrefix: 'k' });
+  const styleOf = (name: string): string => {
+    const connector = tags(fragment, 'draw:connector').find((c) => attr(c, 'draw:name') === name)!;
+    return automaticStyles.find((st) => st.includes(`style:name="${attr(connector, 'draw:style-name')}"`))!;
+  };
+  const non = styleOf('B--D');
+  const nonConnector = tags(fragment, 'draw:connector').find((c) => attr(c, 'draw:name') === 'B--D')!;
+  assert.equal(attr(nonConnector, 'draw:start-glue-point'), attr(nonConnector, 'draw:end-glue-point'), 'the "non" branch leaves and arrives on the same side');
+  assert.match(non, /draw:textarea-horizontal-align="(left|right)" draw:textarea-vertical-align="middle"/);
+  // A Z-shaped or straight route keeps its label centred: its middle stretch crosses the centre.
+  assert.match(styleOf('B--C'), /draw:textarea-horizontal-align="center" draw:textarea-vertical-align="middle"/);
+});
+
 test('glue points: a connector whose direct elbow would cross a third node is attached elsewhere', () => {
   // B's "no" branch goes down-left to E, past C (under B): bottom-to-top would run through C.
   const src = 'flowchart TD\n  A --> B{ok?}\n  B -->|yes| C[Reserve items]\n  C --> D\n  B -->|no| E[Notify]\n  D --> F\n  E --> F';
