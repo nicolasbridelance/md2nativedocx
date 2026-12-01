@@ -74,3 +74,24 @@ export function pointAlongPath(points: readonly PathPoint[], fraction: number): 
   }
   return points[points.length - 1]!;
 }
+
+/** Where {@link labelCenterAlongPath} tries a label, by distance from the middle of the route. */
+const LABEL_FRACTIONS = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82];
+
+function boxesOverlap(a: PathBox, b: PathBox): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+/**
+ * The centre of a `width` x `height` label on a route: the middle of the route when the label covers none of
+ * `obstacles` there, otherwise the point closest to the middle where it covers none, else the middle. A long
+ * edge crossing a cluster would otherwise put its label on a node it passes (seen 2026-12-01).
+ */
+export function labelCenterAlongPath(points: readonly PathPoint[], width: number, height: number, obstacles: readonly PathBox[]): PathPoint {
+  for (const fraction of LABEL_FRACTIONS) {
+    const center = pointAlongPath(points, fraction);
+    const label = { x: center.x - width / 2, y: center.y - height / 2, width, height };
+    if (!obstacles.some((box) => boxesOverlap(label, box))) return center;
+  }
+  return pointAlongPath(points, 0.5);
+}

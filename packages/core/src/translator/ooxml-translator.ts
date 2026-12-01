@@ -59,7 +59,7 @@ import { HOLLOW_SIZE_PX, hollowMarker } from './graph-shapes.js';
 import { actorConnectBox, actorFigure, type FigurePoint } from './actor-figure.js';
 import { textColorFor } from './text-color.js';
 import { elbowConnectorGeometry, elbowRoute, type Direction, type ElbowRoute } from './elbow-connector.js';
-import { pointAlongPath } from './path-geometry.js';
+import { labelCenterAlongPath } from './path-geometry.js';
 
 /** Pixels -> EMU (English Metric Units). Word uses 914400 EMU per inch; at 96
  * DPI that is 9525 EMU per pixel. */
@@ -1339,9 +1339,10 @@ function renderEdgeLabel(
   const { points } = connectorGeometry(from, to, dagrePoints, otherBoxes, direction);
   // The midpoint by arc length along the real (possibly bent) path, not the
   // straight line between the two ends — for a routed edge, that straight
-  // line is exactly the segment the routing was drawn to avoid.
-  const mid = pointAlongPath(points, 0.5);
+  // line is exactly the segment the routing was drawn to avoid. Moved along
+  // the path when it would cover a node, its own two ends included.
   const size = edgeLabelSizeEmu(labelRuns);
+  const mid = labelCenterAlongPath(points, size.cx / EMU_PER_PX, size.cy / EMU_PER_PX, [from, to, ...otherBoxes]);
   const cx = Math.round(size.cx * scale);
   const cy = Math.round(size.cy * scale);
   const x = Math.round(mid.x * EMU_PER_PX * scale - cx / 2);

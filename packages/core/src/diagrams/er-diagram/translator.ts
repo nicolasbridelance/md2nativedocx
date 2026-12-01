@@ -47,7 +47,7 @@ import { connector, edgePoint, rect, scalePt, textBoxLines, type ArrowMarker } f
 import { boxShape } from '../../translator/boxes.js';
 import { validateHexColor } from '../../translator/xml-escape.js';
 import { textColorFor } from '../../translator/text-color.js';
-import { pointAlongPath, segmentCrossesBox, type PathPoint } from '../../translator/path-geometry.js';
+import { labelCenterAlongPath, segmentCrossesBox, type PathPoint } from '../../translator/path-geometry.js';
 
 const LINE_COLOR = '2F5496';
 const TITLE_FILL = 'D9E2F3';
@@ -385,8 +385,10 @@ export function translateErDiagramToOoxml(chart: ErDiagram, options: CanvasOptio
       );
     }
     if (rel.label) {
-      const mid = pointAlongPath(path, 0.5);
       const { width: labelWidth, height: labelH } = labelRoom(rel.label);
+      // Along the line, off every entity box (a group frame may hold the label).
+      const entityBoxes = chart.entities.filter((e) => !parentOf.has(e.id)).map((e) => frames.get(entityKey(e.id))).filter((f): f is Frame => f !== undefined);
+      const mid = labelCenterAlongPath(path, labelWidth, LABEL_BG_H, entityBoxes);
       // A white background under the label, as Mermaid gives its relationship labels (`labelBkg`): without
       // it the line runs through the text, which then reads as struck through.
       parts.push(
