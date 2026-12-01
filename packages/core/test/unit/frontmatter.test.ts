@@ -60,3 +60,27 @@ test('frontmatter: a hostile title is plain text, never XML', () => {
   const r = renderDiagram('---\ntitle: "<w:p/>&\'"\n---\npie\n"a": 1');
   assert.ok(!r.fragment.includes('<w:p/>&'));
 });
+
+test('prepareSource: directives and accessibility statements are taken out, or moved after the header for a type that reads them', () => {
+  const flow = prepareSource('accTitle: T\n%%{init: {\n "theme": "dark"\n}}%%\ngraph TD\n  accDescr {\n  x\n  }\n  A --> B', 'flowchart');
+  assert.equal(flow.source.split('\n').filter((l) => l.trim() !== '').join('\n'), 'graph TD\n  A --> B');
+  assert.deepEqual(flow.warnings, []);
+  // Line positions kept: `A --> B` is still the ninth line.
+  assert.equal(flow.source.split('\n')[8], '  A --> B');
+  const tree = prepareSource('accTitle: Files\ntreeView-beta\n  accDescr: The tree\n  src', 'treeView');
+  assert.equal(tree.source, '\ntreeView-beta\naccTitle: Files\n  accDescr: The tree\n  src');
+});
+
+test('accTitle / accDescr draw nothing in any type, before or after the header (renderDiagram)', () => {
+  for (const source of [
+    'classDiagram\n  accTitle: Modules\n  accDescr: The pipeline\n  class A',
+    'accTitle: Modules\nclassDiagram\n  class A',
+    'gitGraph\n  accDescr {\n    multi\n  }\n  commit',
+    'erDiagram\n  accTitle: Data\n  A ||--o{ B : has',
+  ]) {
+    const result = renderDiagram(source, { smartArt: false });
+    assert.notEqual(result.metadata.diagramType, 'unknown', source);
+    assert.deepEqual(result.metadata.warnings.filter((w) => !/scaled down/.test(w)), [], source);
+    assert.ok(!/Modules|pipeline|multi|>Data</.test(JSON.stringify(result)), source);
+  }
+});

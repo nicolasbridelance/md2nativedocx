@@ -6,10 +6,12 @@
  * option). The parsers used to meet those lines as diagram statements and report them as unsupported.
  * {@link prepareSource} removes the block, turns `title:` into the type's own `title` statement when it
  * has one (otherwise returns it for the renderer to draw above the diagram), and reports what is not
- * applied.
+ * applied. It also takes out the `%%{init}%%` directives and the accessibility statements Mermaid reads
+ * for every type (`./metadata-statements.ts`).
  */
 
 import type { DiagramType } from './diagram-type.js';
+import { blankDirectives, splitAccessibilityStatements } from './metadata-statements.js';
 
 /** The frontmatter block split from the diagram. */
 export interface Frontmatter {
@@ -47,9 +49,24 @@ const TITLE_STATEMENT: ReadonlySet<DiagramType> = new Set<DiagramType>([
 ]);
 
 /**
+ * Types whose parser reads `accTitle` / `accDescr` (they name the drawing): the statements stay in their
+ * source, moved after the header when written before it. Every other type draws nothing from them.
+ */
+const KEEPS_ACCESSIBILITY: ReadonlySet<DiagramType> = new Set<DiagramType>(['architecture', 'railroad', 'treeView']);
+
+/** Index of the header line: the first one that is neither blank nor a `%%` comment. */
+function headerIndex(lines: readonly string[]): number {
+  return lines.findIndex((l) => l.trim() !== '' && !l.trim().startsWith('%%'));
+}
+
+/**
  * The source a parser should see for `type`, and the warnings frontmatter handling produced.
  *
- * - No frontmatter: `source` unchanged, no warning.
+ * - `%%{…}%%` directives are blanked out, on one line or several; accessibility statements (`accTitle`,
+ *   `accDescr`) are removed, or for a type that reads them ({@link KEEPS_ACCESSIBILITY}) moved after the
+ *   header when written before it. Other lines keep their positions. No warning: Mermaid draws nothing from
+ *   either, and the document keeps its own look.
+ * - No frontmatter: no other change.
  * - `title:` on a type with a `title` statement and none in the body: inserted after the header line.
  *   On another type, returned as `title`: the renderer draws it above the diagram, as Mermaid does.
  * - Any other key: a notice that frontmatter options (theme, colours, layout) are not applied; the
@@ -60,23 +77,27 @@ export function prepareSource(
   type: DiagramType,
 ): { source: string; warnings: string[]; title?: string } {
   const fm = splitFrontmatter(source);
-  if (fm.body === source) return { source, warnings: [] };
+  const { rest: lines, statements } = splitAccessibilityStatements(blankDirectives(fm.body));
+  if (KEEPS_ACCESSIBILITY.has(type)) {
+    // Each statement back in place, except those written before the header: right after it.
+    const header = headerIndex(lines);
+    const early = statements.filter((st) => header === -1 || st.start < header);
+    for (const st of statements) if (!early.includes(st)) lines.splice(st.start, st.lines.length, ...st.lines);
+    if (header !== -1) lines.splice(header + 1, 0, ...early.flatMap((st) => st.lines));
+  }
   const warnings: string[] = [];
-  let body = fm.body;
   let title: string | undefined;
   if (fm.title !== undefined) {
-    const lines = body.split(/\r?\n/);
-    const header = lines.findIndex((l) => l.trim() !== '' && !l.trim().startsWith('%%'));
+    const header = headerIndex(lines);
     const hasTitle = lines.some((l, i) => i > header && /^\s*title\b/i.test(l));
     if (!TITLE_STATEMENT.has(type)) {
       title = fm.title;
     } else if (header !== -1 && !hasTitle) {
       lines.splice(header + 1, 0, `title ${fm.title.replace(/[\r\n]+/g, ' ')}`);
-      body = lines.join('\n');
     }
   }
   if (fm.hasOptions) {
     warnings.push('Frontmatter options (theme, colours, layout) are not applied: the Word output uses the document\'s own look.');
   }
-  return { source: body, warnings, ...(title !== undefined ? { title } : {}) };
+  return { source: lines.join('\n'), warnings, ...(title !== undefined ? { title } : {}) };
 }

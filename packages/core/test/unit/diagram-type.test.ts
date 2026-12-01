@@ -71,3 +71,10 @@ test('an unterminated or late `---` is not treated as frontmatter', () => {
   assert.equal(detectDiagramType('---\npie').type, 'unknown');
   assert.equal(detectDiagramType('graph TD\n---\npie').type, 'flowchart');
 });
+
+test('a %%{init}%% directive over several lines, or accTitle / accDescr, before the header do not hide the type', () => {
+  assert.equal(detectDiagramType('%%{\n  init: { "theme": "dark" }\n}%%\nquadrantChart\n  x-axis a --> b').type, 'quadrant');
+  assert.equal(detectDiagramType('%%{init: {\n  "theme": "base"\n}}%%\ngraph TD\n  A --> B').type, 'flowchart');
+  assert.equal(detectDiagramType('accTitle: Login\naccDescr: From button to token\ngraph TD\n  A --> B').type, 'flowchart');
+  assert.equal(detectDiagramType('accDescr {\n  two\n  lines\n}\nsequenceDiagram\n  A->>B: hi').type, 'sequence');
+});

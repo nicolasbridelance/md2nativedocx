@@ -17,6 +17,8 @@
  * flowchart pipeline at all.
  */
 
+import { blankDirectives, splitAccessibilityStatements } from './metadata-statements.js';
+
 /** One of Mermaid's ~28 non-flowchart diagram types that this project does
  * not implement yet, or `'flowchart'`/`'unknown'`. See module doc comment. */
 export type DiagramType =
@@ -135,7 +137,9 @@ const NON_FLOWCHART_HEADERS: Array<{ type: DiagramType; label: string; pattern: 
  */
 export function detectDiagramType(text: string): DiagramTypeInfo {
   let inFrontmatter = false;
-  for (const rawLine of text.split(/\r?\n/)) {
+  // `%%{init}%%` directives (even over several lines) and `accTitle` / `accDescr` may precede the header,
+  // as in Mermaid: neither decides the type.
+  for (const rawLine of splitAccessibilityStatements(blankDirectives(text)).rest) {
     const line = rawLine.trim();
     if (line.length === 0 || line.startsWith('%%')) continue;
     if (/^@start\w+/i.test(line)) return detectPlantUmlType(line, text);
