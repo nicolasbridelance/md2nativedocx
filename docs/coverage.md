@@ -38,6 +38,13 @@ Checked against Mermaid 12.3.0's rendering (2026-12-01):
 | `<code>`, `<small>`, `<span …>`, `<sub>`, `<a …>` and other formatting tags | same, and state | the tag goes, its text stays |
 | any other tag (`List<Item>`, `--profile <name>`) | everywhere | **kept as written**. Mermaid deletes an element it does not know, which is almost always text the author meant to show. |
 
+## Directives and accessibility statements
+
+For every type, as in Mermaid: a `%%{init: …}%%` directive, on one line or several, and the accessibility
+statements (`accTitle: …`, `accDescr: …`, `accDescr { … }`) may come before or after the header and draw
+nothing. Their options are not applied (the document keeps its own look). Railroad, tree view and
+architecture diagrams take `accTitle` as the drawing's name.
+
 ## Settings
 
 | Switch | VS Code extension | CLI / Pandoc filter |
@@ -73,7 +80,7 @@ SmartArt and charts are `.docx`-only.
 | `radar-beta` | **Word chart** (radar) | Three axes or more. Confirmed (round 5). The grid is always a polygon. | Shapes for fewer than three axes. |
 | `sequenceDiagram` | Shapes | — | Lifelines and messages in time order have no SmartArt layout. |
 | `zenuml` | Shapes (as a sequence diagram) | — | Same as `sequenceDiagram`. |
-| `erDiagram` | Shapes | — | Crow's-foot cardinalities and labelled relations; SmartArt connectors carry neither. `subgraph` groups are titled dashed boxes, laid out by the flowchart engine (own `direction` when no relationship crosses the border); `style` / `classDef` / `:::` / `class` colour entities and groups. |
+| `erDiagram` | Shapes | — | Crow's-foot cardinalities and labelled relations; SmartArt connectors carry neither. `subgraph` groups are titled dashed boxes, laid out by the flowchart engine (own `direction` when no relationship crosses the border); `style` / `classDef` / `:::` / `class` colour entities and groups. Attributes are read as Mermaid reads them, a block written on one line (`USER { string email UK }`) or several attributes on a line included. `erDiagram LR` is read as `direction LR`, with a warning: Mermaid draws an entity named `LR` there. |
 | `requirementDiagram` | Shapes | — | Boxes drawn as Mermaid draws them: the stereotype (`«Functional Requirement»`, `«Element»`), the name in bold, then `ID:`, `Text:`, `Risk:`, `Verification:` (`Type:`, `Doc Ref:` for an element), each line read as Markdown. `contains` is a solid line with a circled cross at the containing end, the 6 other relations dashed with an open arrowhead; each carries its `«type»` label on a white background. `direction`, `style`, `classDef`, `class` and `:::` applied (fill, border, text colour, bold, italic). 9 of 9 official examples read exactly as Mermaid reads them (differential test) and convert with no warning. Tree-only case as SmartArt: see the backlog. |
 | `C4Context` … `C4Deployment` | Shapes | — | Drawn as Mermaid draws it: elements on a grid in declaration order (`UpdateLayoutConfig`: shapes and frames per row), boundaries as dashed frames and deployment nodes as solid ones around what they hold, nested; Mermaid's colours per category, a person with a head, `Db` as a cylinder, `Queue` as a lying cylinder; straight relations with their label and `[technology]`, numbered in a `C4Dynamic`; `UpdateElementStyle` / `UpdateRelStyle` applied. 6 of 6 official examples read exactly as Mermaid reads them (differential test) and convert with no warning. |
 | `architecture-beta` | Shapes | — | Drawn as Mermaid draws it: services as blue icons with a white drawing (`cloud`, `database`, `disk`, `internet`, `server`) and the title underneath, a quoted text in a blank icon, a dashed outline when there is no icon; junctions invisible, the edges meeting at their centre; groups as dashed frames with icon and title, nested. Placed on the grid the ports describe, `align row` / `column` applied; edges port to port, straight or right-angled, with `<` / `>` arrowheads, `-[label]-` and `{group}` ends on the group's frame. An icon from a pack (`logos:…`) is a `?`, as in Mermaid without that pack (warning). |

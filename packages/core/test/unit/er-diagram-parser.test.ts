@@ -208,3 +208,31 @@ test('a line that is not a statement is still warned, not guessed', () => {
   assert.equal(ast.relationships.length, 0);
   assert.equal(warnings.length, 2);
 });
+
+test('attributes read as Mermaid reads them: a block on one line, several attributes on a line, keys and comments', () => {
+  const { ast, warnings } = parseErDiagram(
+    'erDiagram\n  A { string email UK }\n  B { enum type string name }\n  C { int id PK, FK "the } id" decimal(10,2) price }\n  D {\n    int a string b\n    List~int, string~ items\n  }',
+  );
+  const attrs = (id: string) => ast.entities.find((e) => e.id === id)!.attributes.map((a) => [a.type, a.name, a.keys.join(','), a.comment ?? '']);
+  assert.deepEqual(attrs('A'), [['string', 'email', 'UK', '']]);
+  assert.deepEqual(attrs('B'), [['enum', 'type', '', ''], ['string', 'name', '', '']]);
+  assert.deepEqual(attrs('C'), [['int', 'id', 'PK,FK', 'the } id'], ['decimal(10,2)', 'price', '', '']]);
+  assert.deepEqual(attrs('D'), [['int', 'a', '', ''], ['string', 'b', '', ''], ['List~int, string~', 'items', '', '']]);
+  assert.deepEqual(warnings, []);
+  // A type alone on its line takes its name from the next line, as in Mermaid; a word left after an attribute,
+  // or one that cannot start an attribute (Mermaid rejects both), is warned, never read as a new attribute.
+  const split = parseErDiagram('erDiagram\n  R {\n    id\n    name\n    int a FK nullable\n    string b\n    enum t [x, y]\n  }');
+  assert.deepEqual(split.ast.entities[0]!.attributes.map((a) => `${a.type} ${a.name}`), ['id name', 'int a', 'string b', 'enum t']);
+  assert.deepEqual(split.warnings, ['Unsupported attribute line ignored: nullable', 'Unsupported attribute line ignored: [x, y]']);
+  // The block is closed: what follows is read as statements again.
+  assert.equal(parseErDiagram('erDiagram\n  A { int x }\n  A ||--o{ B : has').ast.relationships.length, 1);
+  assert.match(parseErDiagram('erDiagram\n  A {\n    int\n  }').warnings[0]!, /Unsupported attribute line ignored: int/);
+});
+
+test('"erDiagram LR" is read as the direction, with a warning (Mermaid draws an entity named LR)', () => {
+  const { ast, warnings } = parseErDiagram('erDiagram LR\n  A ||--o{ B : has');
+  assert.equal(ast.direction, 'LR');
+  assert.ok(!ast.entities.some((e) => e.id === 'LR'));
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0]!, /direction LR/);
+});

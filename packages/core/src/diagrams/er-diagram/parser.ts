@@ -75,25 +75,48 @@ const LINE_WORDS: ReadonlyArray<readonly [string, boolean]> = [
 const NAME = /[\p{L}\p{N}_][\p{L}\p{N}_-]*/uy;
 const CLASS_SUFFIX = /:::[\w,-]+/y;
 const MAX_GROUP_DEPTH = 20;
-const COMMENT_SUFFIX = /"([^"]*)"\s*$/;
-const KEY_WORDS = new Set(['PK', 'FK', 'UK']);
+/** Words of an attribute block: a quoted comment, or a run of anything else up to a space or a quote. */
+const ATTRIBUTE_TOKEN = /"[^"]*"|[^\s"]+/g;
+const KEYS: ReadonlySet<string> = new Set(['PK', 'FK', 'UK']);
 
-function parseAttributeLine(line: string): ErAttribute | null {
-  let rest = line;
-  let comment: string | undefined;
-  const commentMatch = rest.match(COMMENT_SUFFIX);
-  if (commentMatch) {
-    comment = commentMatch[1];
-    rest = rest.slice(0, commentMatch.index).trim();
+/** A word made of keys and commas only (`PK`, `PK,FK`, `,`), as Mermaid's lexer cuts keys before words, in any case. */
+function isKeyRun(word: string): boolean {
+  return word.split(',').every((part) => part === '' || KEYS.has(part.toUpperCase()));
+}
+
+/** First character of a type or a name, as Mermaid's attribute word starts. */
+const WORD_START = /^[*A-Za-z_\u00C0-\uFFFF]/;
+
+/**
+ * The attributes in a piece of an entity's block, read as Mermaid's lexer reads them, line breaks or not:
+ * `type name [key[,key…]] ["comment"]`, one after the other, so `int a string b` is two attributes. A generic
+ * type spread over spaces (`List~int, string~`) is one word. `leftover`: the words not read, from the first
+ * one that cannot be a type (`[hourly,`, which Mermaid rejects), or a last word with no name after it. A name is
+ * taken as written (`<tag>`, which Mermaid rejects too, is still drawn).
+ */
+function readAttributes(text: string): { attributes: ErAttribute[]; leftover: string[] } {
+  const words: string[] = [];
+  for (const [word] of text.matchAll(ATTRIBUTE_TOKEN)) {
+    const open = words[words.length - 1];
+    // Inside a `~…~` generic: an odd count of `~` so far.
+    if (open !== undefined && !open.startsWith('"') && (open.split('~').length - 1) % 2 === 1) words[words.length - 1] = `${open} ${word}`;
+    else words.push(word);
   }
-  const parts = rest.split(/\s+/).filter(Boolean);
-  if (parts.length < 2) return null;
-  const [type, name] = parts;
-  const keys = parts
-    .slice(2)
-    .map((p) => p.replace(/,/g, '').toUpperCase())
-    .filter((k) => KEY_WORDS.has(k));
-  return { type: type!, name: name!, keys, ...(comment !== undefined ? { comment } : {}) };
+  const attributes: ErAttribute[] = [];
+  let i = 0;
+  while (i + 1 < words.length && WORD_START.test(words[i]!)) {
+    const type = words[i]!;
+    const name = words[i + 1]!;
+    i += 2;
+    const keys: string[] = [];
+    while (i < words.length && isKeyRun(words[i]!)) {
+      for (const key of words[i]!.split(',')) if (key !== '') keys.push(key.toUpperCase());
+      i++;
+    }
+    const quoted = words[i]?.startsWith('"') ? words[i++]!.slice(1, -1) : undefined;
+    attributes.push({ type, name, keys, ...(quoted !== undefined ? { comment: quoted } : {}) });
+  }
+  return { attributes, leftover: words.slice(i) };
 }
 
 function stripQuotes(text: string): string {
@@ -230,7 +253,8 @@ class Cursor {
 
 type Statement =
   | { kind: 'relationship'; from: EntityRef; to: EntityRef; fromCardinality: ErCardinality; toCardinality: ErCardinality; identifying: boolean; label?: string }
-  | { kind: 'block'; entity: EntityRef }
+  /** `ENTITY {`, and what follows the brace on the same line (`ENTITY { string email UK }`). */
+  | { kind: 'block'; entity: EntityRef; rest: string }
   | { kind: 'entity'; entity: EntityRef };
 
 /** Read one statement made of entity references: a relationship, a block opening, or a bare declaration. */
@@ -240,10 +264,7 @@ function readStatement(line: string): Statement | undefined {
   if (!from) return undefined;
   c.skipSpaces();
   if (c.done) return { kind: 'entity', entity: from };
-  if (c.take('{', false)) {
-    c.skipSpaces();
-    return c.done ? { kind: 'block', entity: from } : undefined;
-  }
+  if (c.take('{', false)) return { kind: 'block', entity: from, rest: line.slice(c.at).trim() };
   const fromCardinality = c.readCardinality();
   if (!fromCardinality) return undefined;
   c.skipSpaces();
@@ -314,6 +335,35 @@ function parseErDiagramSource(text: string): ErDiagramParseResult {
     return found;
   }
 
+  /**
+   * A type written alone at the end of a block's line, waiting for its name on the next line (Mermaid's
+   * lexer does not see line breaks in a block: `id` then `name` is the attribute `id name`).
+   */
+  let pendingWord: string | undefined;
+  /** Text inside `owner`'s attribute block: its attributes, up to a `}` that closes the block. */
+  function readBlockText(owner: ErEntity, text: string): void {
+    // The first `}` outside a quoted comment.
+    let close = -1;
+    for (let i = 0, quoted = false; i < text.length && close === -1; i++) {
+      if (text[i] === '"') quoted = !quoted;
+      else if (text[i] === '}' && !quoted) close = i;
+    }
+    const inside = close === -1 ? text : text.slice(0, close);
+    const carried = pendingWord;
+    const { attributes, leftover } = readAttributes(carried === undefined ? inside : `${carried} ${inside}`);
+    pendingWord = undefined;
+    owner.attributes.push(...attributes);
+    // Only a word alone on its line waits: one left after an attribute (`int id FK nullable`) is not a type.
+    const alone = carried === undefined && attributes.length === 0 && leftover.length === 1;
+    if (close === -1 && alone && WORD_START.test(leftover[0]!)) pendingWord = leftover[0];
+    else if (leftover.length > 0) warnings.push(`Unsupported attribute line ignored: ${leftover.join(' ')}`);
+    if (close !== -1) {
+      openEntity = null;
+      const after = text.slice(close + 1).trim();
+      if (after !== '') warnings.push(`Unsupported line ignored: ${after}`);
+    }
+  }
+
   function closeGroup(): void {
     const top = openGroups.pop();
     if (!top) return;
@@ -335,19 +385,21 @@ function parseErDiagramSource(text: string): ErDiagramParseResult {
   for (const rawLine of splitLines(text).flatMap((l) => splitStatements(l, { brackets: false }))) {
     const line = rawLine.trim();
     if (line.length === 0 || line.startsWith('%%')) continue;
-    if (/^erDiagram\b/i.test(line)) continue;
+    const header = /^erDiagram\b\s*(.*)$/i.exec(line);
+    if (header) {
+      // `erDiagram LR`: Mermaid has no direction on this line and draws an entity named `LR`; the author
+      // meant the direction, so it is read as `direction LR`, with a warning.
+      const after = (header[1] ?? '').trim();
+      const asDirection = /^(TB|TD|BT|LR|RL)$/i.exec(after)?.[1]?.toUpperCase();
+      if (asDirection) {
+        direction = asDirection === 'TB' ? 'TD' : (asDirection as NonNullable<ErDiagram['direction']>);
+        warnings.push(`"erDiagram ${after}" read as "direction ${after}"; Mermaid draws an entity named ${after} instead. Write "direction ${after}" on its own line to get the same result everywhere.`);
+      } else if (after !== '') warnings.push(`Text after "erDiagram" ignored: ${after}`);
+      continue;
+    }
 
     if (openEntity) {
-      if (line === '}') {
-        openEntity = null;
-        continue;
-      }
-      const attr = parseAttributeLine(line);
-      if (attr) {
-        openEntity.attributes.push(attr);
-      } else {
-        warnings.push(`Unsupported attribute line ignored: ${line}`);
-      }
+      readBlockText(openEntity, line);
       continue;
     }
 
@@ -394,6 +446,7 @@ function parseErDiagramSource(text: string): ErDiagramParseResult {
     const statement = readStatement(line);
     if (statement?.kind === 'block') {
       openEntity = entity(statement.entity);
+      if (statement.rest !== '') readBlockText(openEntity, statement.rest);
       continue;
     }
     if (statement?.kind === 'entity') {
@@ -418,6 +471,7 @@ function parseErDiagramSource(text: string): ErDiagramParseResult {
   }
 
   if (openEntity) {
+    if (pendingWord !== undefined) warnings.push(`Unsupported attribute line ignored: ${pendingWord}`);
     warnings.push('One or more entity attribute blocks were not closed with a matching "}".');
   }
   if (openGroups.length > 0) {
