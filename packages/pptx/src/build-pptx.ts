@@ -1,8 +1,9 @@
 /**
- * Slide layout + OPC assembly: turns converted diagram fragments into a `.pptx` buffer.
+ * Slide layout + OPC assembly: turns converted diagram fragments into the parts of a `.pptx`. Pure
+ * functions without Node APIs, so the browser converter builds decks with them too; `write-pptx.ts`
+ * zips the parts in Node.
  */
 
-import AdmZip from 'adm-zip';
 import { escapeXml } from '@md2nativedocx/core';
 import { type ConvertedFragment, convertFragment } from './fragment-converter.js';
 import {
@@ -67,10 +68,16 @@ export interface SlideInput {
   source?: string;
 }
 
-/** Output of {@link buildPptx}. */
-export interface BuiltPptx {
-  /** The complete `.pptx` file. */
-  buffer: Buffer;
+/** One part of the package: its name in the archive and its XML text. */
+export interface PptxPart {
+  name: string;
+  content: string;
+}
+
+/** Output of {@link buildPptxParts}. */
+export interface PptxParts {
+  /** Every part of the package, `[Content_Types].xml` first, to be zipped as they are. */
+  parts: PptxPart[];
   /** Conversion warnings, deduplicated across slides. */
   warnings: string[];
 }
@@ -174,18 +181,18 @@ function buildSlide(input: SlideInput, warnings: Set<string>): string {
 }
 
 /**
- * Assemble a `.pptx` (one 16:9 slide per input).
+ * The parts of a `.pptx` (one 16:9 slide per input). `buildPptx()` zips them into a file.
  *
  * @param slides - Diagram fragments, in slide order.
  * @param options - `title` is the document title; `now` fixes the timestamp (tests).
  */
-export function buildPptx(slides: SlideInput[], options: { title?: string; now?: Date } = {}): BuiltPptx {
+export function buildPptxParts(slides: SlideInput[], options: { title?: string; now?: Date } = {}): PptxParts {
   const warnings = new Set<string>();
   const slideParts = slides.map((s) => buildSlide(s, warnings));
   const iso = (options.now ?? new Date()).toISOString().replace(/\.\d{3}Z$/, 'Z');
 
-  const zip = new AdmZip();
-  const add = (name: string, content: string): void => void zip.addFile(name, Buffer.from(content, 'utf8'));
+  const parts: PptxPart[] = [];
+  const add = (name: string, content: string): void => void parts.push({ name, content });
   add('[Content_Types].xml', contentTypesXml(slides.length));
   add('_rels/.rels', ROOT_RELS_XML);
   add('docProps/core.xml', coreXml(options.title ?? 'md2nativedocx', iso));
@@ -204,5 +211,5 @@ export function buildPptx(slides: SlideInput[], options: { title?: string; now?:
     add(`ppt/slides/slide${i + 1}.xml`, xml);
     add(`ppt/slides/_rels/slide${i + 1}.xml.rels`, SLIDE_RELS_XML);
   });
-  return { buffer: zip.toBuffer(), warnings: [...warnings] };
+  return { parts, warnings: [...warnings] };
 }

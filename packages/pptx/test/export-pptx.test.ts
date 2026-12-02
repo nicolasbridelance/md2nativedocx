@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import AdmZip from 'adm-zip';
 import { PptxConversionError } from '../src/errors.js';
-import { exportPptx } from '../src/export-pptx.js';
+import { exportPptx } from '../src/write-pptx.js';
 
 test('one slide per mermaid block, via the real core bridge', async () => {
   const md = '# Flow\n\n```mermaid\nflowchart LR\n A --> B\n```\n\n# Seq\n\n```mermaid\nsequenceDiagram\n A->>B: hi\n```\n';

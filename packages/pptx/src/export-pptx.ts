@@ -3,11 +3,12 @@
  *
  * Each block goes through core's `renderDiagram()`, the same entry point the Pandoc filter's bridge
  * calls, so every diagram type core supports is supported here with no per-type code. In process: no
- * subprocess, no temporary file (ADR 0012, spec 01 §6).
+ * subprocess, no temporary file (ADR 0012, spec 01 §6). This module ends at the package's parts and uses
+ * no Node API (the browser converter imports it); `exportPptx()` in `write-pptx.ts` zips them.
  */
 
 import { DiagramTooLargeError, buildDiagramTooLargeNoteXml, renderDiagram } from '@md2nativedocx/core';
-import { type DiagramArea, buildPptx, diagramAreaFor } from './build-pptx.js';
+import { type DiagramArea, type PptxPart, buildPptxParts, diagramAreaFor } from './build-pptx.js';
 import { PptxConversionError } from './errors.js';
 import { extractMermaidBlocks } from './markdown-blocks.js';
 
@@ -17,7 +18,7 @@ export type FragmentProvider = (
   area: DiagramArea,
 ) => Promise<{ fragmentXml: string; warnings: string[] }>;
 
-/** Options for {@link exportPptx}. */
+/** Options for {@link exportPptxParts} and `exportPptx()`. */
 export interface ExportPptxOptions {
   /** Replace the default core-bridge subprocess (tests, embedding). */
   fragmentProvider?: FragmentProvider;
@@ -29,10 +30,10 @@ export interface ExportPptxOptions {
   showSource?: boolean;
 }
 
-/** Result of {@link exportPptx}. */
-export interface ExportPptxResult {
-  /** The complete `.pptx` file. */
-  buffer: Buffer;
+/** Result of {@link exportPptxParts}. */
+export interface ExportPptxPartsResult {
+  /** Every part of the package, to be zipped as they are. */
+  parts: PptxPart[];
   /** Number of slides produced. */
   slideCount: number;
   /** Warnings from the bridge and the converter (the caller decides how to surface them). */
@@ -66,14 +67,14 @@ export const coreBridgeProvider: FragmentProvider = (mermaidText, area) => {
 };
 
 /**
- * Convert Markdown into a `.pptx` with one slide per Mermaid block.
+ * Convert Markdown into the parts of a `.pptx` with one slide per Mermaid block.
  *
  * Text outside Mermaid blocks is ignored (spec Google Slides §5). A slide is titled with the
  * nearest preceding Markdown heading.
  *
  * @throws {PptxConversionError} when the document has no Mermaid block, or a block cannot be rendered.
  */
-export async function exportPptx(markdown: string, options: ExportPptxOptions = {}): Promise<ExportPptxResult> {
+export async function exportPptxParts(markdown: string, options: ExportPptxOptions = {}): Promise<ExportPptxPartsResult> {
   const blocks = extractMermaidBlocks(markdown);
   if (blocks.length === 0) {
     throw new PptxConversionError('no ```mermaid block found: nothing to put on a slide');
@@ -91,10 +92,10 @@ export async function exportPptx(markdown: string, options: ExportPptxOptions = 
       ...(options.showSource === true ? { source: block.text } : {}),
     });
   }
-  const built = buildPptx(slides, {
+  const built = buildPptxParts(slides, {
     ...(options.title !== undefined ? { title: options.title } : {}),
     ...(options.now !== undefined ? { now: options.now } : {}),
   });
   warnings.push(...built.warnings);
-  return { buffer: built.buffer, slideCount: slides.length, warnings };
+  return { parts: built.parts, slideCount: slides.length, warnings };
 }
