@@ -74,7 +74,7 @@ qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. R
     Restes : les types autres que l'organigramme ne mesurent pas leur texte ; `.odt` non concerné.
   - Écartée : direction inversée automatiquement (364 → 238, mais contre le choix de l'auteur ; la
     notice le conseille déjà). Le découpage (sous-graphes, parties disjointes) n'est pas essayé.
-**Lot 0.16.0 (décidé le 2026-12-01, points 1 à 7) : fait le même jour, à publier.** Le point 7 a été lu comme le
+**Lot 0.16.0 (décidé le 2026-12-01, points 1 à 7) : fait le même jour, publié le 2026-12-02.** Le point 7 a été lu comme le
 libellé d'un lien détourné dans le `.odt`, à côté du trait. Écarts avec Mermaid sur l'échantillon réel (sa
 reconstruction est dans la mémoire de l'agent, `run.mjs` puis `differential.mjs --examples`) : 307 → 211 ;
 officiels toujours 312/312.
