@@ -255,8 +255,20 @@ Ensuite, dans l'ordre :
   compte rendu `docs/adr/spikes/spike-word-addin/spike.md`). Résultat : une *function command* n'a
   aucun accès au presse-papiers, donc Coller/Copier/Couper en MD passent par un volet ouvert par leur
   bouton (qui, lui, lit et écrit) ; `getOoxml()` est exploitable (styles à résoudre par leur nom) ;
-  `insertOoxml` accepte les schémas du moteur en formes natives. Reste à décider : reprendre la
-  construction (Coller du MD d'abord, ADR 0008 §4) ou garder l'add-in en pause.
+  `insertOoxml` accepte les schémas du moteur en formes natives. Construction reprise : **Coller du MD**
+  (volet `packages/word-addin/src/paste.*`, moteur du convertisseur web) insère tout le contenu, vérifié
+  par COM dans Word le 2026-12-02 ; le clic réel dans le volet reste à vérifier. Restes connus :
+  - les **SmartArt** gardent leur cadre de 6 in (432 pt) quelle que soit la zone de texte : les
+    générateurs (`packages/core/src/smartart/`) dessinent leur repli pour ce cadre et ignorent
+    `maxDrawingCx`. Tient en A4 et Letter aux marges normales, déborde en A5, marges larges ou colonnes ;
+    corriger dans le cœur (cadre et repli mis à l'échelle), à vérifier dans Word ;
+  - une section **en colonnes** n'est pas prise en compte : la zone vient de la page moins les marges
+    (`page-extent.mjs`), pas de la largeur d'une colonne ;
+  - Word avant WordApiDesktop 1.3 (Word sur le web) : pas de mise en page lisible, la taille par défaut
+    du moteur (Letter) s'applique ;
+  - les styles propres à Pandoc (« First Paragraph », « Compact »…) s'ajoutent à la liste de styles du
+    document collé. Pistes : les faire correspondre aux styles du document (Normal), ou les retirer du
+    `.docx` avant l'insertion ; à décider, rien n'est fait.
 - **Retours d'usage réels** (priorité 2 de l'ordre de travail). PlantUML : séquence, classes, états et
   activité sont livrés (0.9.0 à 0.12.0), tous les exemples officiels passent ; aucun vrai diagramme du
   mainteneur n'a encore été essayé. Restes connus : barres fork/join (activité), états composites en

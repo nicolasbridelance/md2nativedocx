@@ -10,11 +10,13 @@
  *
  * The conversion is the browser converter's (packages/web/src/worker.mjs: pandoc.wasm, the core and the
  * CLI's post-processing, in a worker served next to this pane); the `.docx` it writes becomes the flat OPC
- * document `insertOoxml()` takes (flat-opc.mjs). Nothing leaves the computer.
+ * document `insertOoxml()` takes (flat-opc.mjs). Diagrams are sized for the text area of the section the
+ * selection is in (page-extent.mjs), not for the bundled reference.docx's page. Nothing leaves the computer.
  */
 
 import { openZip } from '../../web/src/zip.mjs';
 import { flatOpcFromPackage } from './flat-opc.mjs';
+import { drawingExtentFromPageSetup } from './page-extent.mjs';
 
 const fr = {
   intro: 'Colle le Markdown du presse-papiers à la place de la sélection, avec ses schémas Mermaid et PlantUML en formes Word modifiables.',
@@ -101,12 +103,35 @@ worker.onerror = (event) => {
   pending.clear();
 };
 
-/** @param {string} markdown @returns {Promise<{ document: Uint8Array, warnings: string[], diagrams: number }>} */
-function convert(markdown) {
+/**
+ * @param {string} markdown
+ * @param {{ cx: number, cy: number } | null} drawingExtent
+ * @returns {Promise<{ document: Uint8Array, warnings: string[], diagrams: number }>}
+ */
+function convert(markdown, drawingExtent) {
   const id = nextId++;
+  // No "Copy for Word" form: the pane inserts the .docx itself.
+  const options = { format: 'docx', clipboardCopy: false, ...(drawingExtent ? { drawingExtent } : {}) };
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
-    worker.postMessage({ type: 'convert', id, markdown, options: { format: 'docx' } });
+    worker.postMessage({ type: 'convert', id, markdown, options });
+  });
+}
+
+/**
+ * The text area of the section the selection is in, in EMU. Word's page setup needs WordApiDesktop 1.3
+ * (current Word for Windows and Mac); elsewhere the core's default applies, the bundled reference.docx's
+ * Letter page, and a diagram may run past narrower margins. The selection's own `getOoxml()` is no help: it
+ * carries a default Letter `w:sectPr`, not the section's (spike 2 output, 2026-12-02).
+ * @returns {Promise<{ cx: number, cy: number } | null>}
+ */
+async function sectionDrawingExtent() {
+  if (!Office.context.requirements.isSetSupported('WordApiDesktop', '1.3')) return null;
+  return Word.run(async (context) => {
+    const page = context.document.getSelection().sections.getFirst().pageSetup;
+    page.load('pageWidth,pageHeight,leftMargin,rightMargin,topMargin,bottomMargin,gutter,gutterPosition');
+    await context.sync();
+    return drawingExtentFromPageSetup(page);
   });
 }
 
@@ -120,7 +145,7 @@ async function pasteMarkdown(markdown) {
   $('warnings').hidden = true;
   try {
     setStatus(t.converting);
-    const result = await convert(markdown);
+    const result = await convert(markdown, await sectionDrawingExtent());
     setStatus(t.inserting);
     const archive = await openZip(result.document);
     const flat = flatOpcFromPackage(archive.pkg, archive.bytes);

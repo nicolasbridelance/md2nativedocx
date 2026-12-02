@@ -50,6 +50,11 @@ export const ODT_DRAWING_EXTENT = Object.freeze({ cx: 5731510, cy: 8177530 });
  * @property {boolean} [smartArt] SmartArt where a diagram fits one (default `true`, as in the CLI).
  * @property {boolean} [nativeCharts] Word charts for pie, xychart and radar (default `true`).
  * @property {boolean} [toc] A table of contents after the title.
+ * @property {{ cx: number, cy: number }} [drawingExtent] For a `.docx`: the largest drawing, in EMU, when the
+ *   content goes into a page other than the bundled `reference.docx`'s (the Word add-in passes the text area
+ *   of the section it pastes into). Without it, the core's default, which is that page's.
+ * @property {boolean} [clipboardCopy] For a `.docx`: also write its "Copy for Word" form (default `true`).
+ *   The Word add-in, which inserts the `.docx` itself, turns it off.
  *
  * @typedef {'read' | 'diagrams' | 'write' | 'finish'} ConvertStep
  * @typedef {(step: ConvertStep, detail?: { done?: number, total?: number }) => void} ProgressListener
@@ -104,6 +109,7 @@ export function createConverter(pandoc, assets) {
       onProgress('diagrams', { done, total });
     };
     if (options.format === 'odt') return { ...writeOdt(ast, options, warnings, counted, onProgress), warnings };
+    if (options.clipboardCopy === false) return { ...(await writeDocx(ast, options, warnings, counted, onProgress)), warnings };
     const forCopy = structuredClone(ast);
     const docx = await writeDocx(ast, options, warnings, counted, onProgress);
     const copy = clipboardDocument(forCopy, (pandocOptions, stdin) => pandoc.convert(pandocOptions, stdin));
@@ -119,6 +125,7 @@ export function createConverter(pandoc, assets) {
       smartArt: options.smartArt !== false,
       nativeCharts: options.nativeCharts !== false,
       newPartId: () => crypto.randomUUID(),
+      ...(options.drawingExtent ? { maxDrawingCx: options.drawingExtent.cx, maxDrawingCy: options.drawingExtent.cy } : {}),
     };
     const found = replaceDiagramBlocks(ast, (source, block) => {
       let fragment;

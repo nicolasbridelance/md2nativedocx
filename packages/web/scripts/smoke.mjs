@@ -61,6 +61,22 @@ if (/<img|<script|<iframe|\ssrc=/i.test(copy.html)) fail('clipboard: an image, a
 if (copy.text !== markdown) fail('clipboard: the plain text is not the Markdown');
 if (process.argv[5]) writeFileSync(process.argv[5], copy.html);
 
+// The Word add-in's call: no clipboard form, and the drawings within the text area of the page it pastes
+// into, here a narrow one (300 pt) that every diagram of the fixture would overflow at the default size.
+// SmartArt frames keep their 6 in whatever the area (TODO.md, Word add-in).
+const narrow = { cx: 300 * 12700, cy: 600 * 12700 };
+const pasted = await convert(markdown, { clipboardCopy: false, drawingExtent: narrow });
+if (pasted.copy) fail('add-in: a clipboard form was written with clipboardCopy: false');
+const pastedXml = (await openZip(pasted.document)).pkg.readText('word/document.xml');
+const inlines = [...pastedXml.matchAll(/<wp:inline\b[\s\S]*?<\/wp:inline>/g)].map((m) => m[0]);
+const extents = inlines
+  .filter((xml) => !xml.includes('dgm:relIds'))
+  .map((xml) => /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(xml))
+  .map((m) => ({ cx: Number(m?.[1]), cy: Number(m?.[2]) }));
+if (extents.length < 3) fail(`add-in: expected at least 3 drawings other than SmartArt, got ${extents.length}`);
+const tooWide = extents.filter((e) => !(e.cx <= narrow.cx && e.cy <= narrow.cy));
+if (tooWide.length > 0) fail(`add-in: drawings larger than the area given: ${JSON.stringify(tooWide)}`);
+
 // .odt: the flowchart drawn as ODF shapes with its styles in content.xml, the other types left as a note.
 const t2 = performance.now();
 const odt = await convert(markdown, { format: 'odt' });
