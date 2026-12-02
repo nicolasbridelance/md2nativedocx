@@ -612,9 +612,10 @@ LibreOffice, `test:oxml-validate`, puis un fichier `smartart-vNN-*` ouvert dans 
 - **Gros diagrammes** (24 à 318 nœuds dans le corpus) : page de taille personnalisée par saut de
   section, seuil refusé explicitement, ou découpage du graphe. Jamais tranché. Le mécanisme de section
   existe déjà pour les tableaux en paysage (ADR 0005).
-- **« Copy as Word » depuis VS Code** : copier l'OOXML d'une sélection pour un collage natif dans Word.
-  Spike bloquant : `vscode.env.clipboard` ne fait que du texte ; il faudrait écrire du HTML/RTF dans le
-  presse-papiers système, et vérifier ce que Word en fait (formes natives ou image).
+- **« Copy as Word » (site et VS Code)** : spike fait le 2026-12-02
+  (`docs/history/spike-copy-as-word-2026-12.md`). Un HTML portant du VML, écrit par Chrome avec
+  `navigator.clipboard.write`, est collé par Word en formes natives ; SmartArt et graphiques ne passent
+  qu'en image ; le RTF est inaccessible depuis un navigateur. Choix de la voie à faire par le mainteneur.
 - **« Paste Word as MD »** et les boutons « Copier en MD » de l'add-in : demandent un convertisseur
   HTML/OOXML → Markdown qui n'existe pas. Le construire une seule fois pour les deux.
 - **Spike V3.0 — aller-retour Word** (`docs/specs/03-v3-human-editing-roundtrip-spec.md`) : générer
