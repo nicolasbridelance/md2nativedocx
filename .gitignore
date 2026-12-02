@@ -15,6 +15,8 @@ packages/*/reports/
 # Compiled JS/maps emitted into src/ by tsc (should not be committed)
 packages/**/src/**/*.js
 packages/**/src/**/*.js.map
+# ...except the Word add-in, whose src/ is hand-written browser JavaScript, not tsc output.
+!packages/word-addin/src/*.js
 
 # Real Word-generated SmartArt exports and their extracted parts (docs/adr/0004,
 # "Round 2-4"): contain verbatim Microsoft algorithm/style XML (layout1.xml,
