@@ -169,5 +169,13 @@
   "Intense accent": "强烈强调",
   "Colourful": "彩色",
   "Colourful, moderate": "彩色（中等）",
-  "Intense effect": "强烈效果"
+  "Intense effect": "强烈效果",
+  "Copy for Word": "复制到 Word",
+  "Puts this diagram on the clipboard: paste it into any Word document (Ctrl+V) as editable shapes, arrows attached.": "将此图表放入剪贴板：粘贴到任意 Word 文档（Ctrl+V），形状可编辑，箭头保持连接。",
+  "Copy for Word needs Windows or macOS. Export to Word instead.": "复制到 Word 需要 Windows 或 macOS。请改用导出到 Word。",
+  "Which diagram to copy?": "要复制哪个图表？",
+  "Diagram copied. Paste it into Word (Ctrl+V): its shapes stay editable.": "图表已复制。粘贴到 Word（Ctrl+V）：其形状仍可编辑。",
+  "Show notes": "显示说明",
+  "{0} note(s) in the log.": "日志中有 {0} 条说明。",
+  "Could not copy the diagram: {0}": "无法复制图表：{0}"
 }

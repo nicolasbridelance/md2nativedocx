@@ -68,6 +68,8 @@
   "command.exportBlockDocx.title": "Export this diagram to Word",
   "command.exportBlockPptx.title": "Export this diagram to PowerPoint",
   "command.exportBlockOdt.title": "Export this diagram to LibreOffice",
+  "command.copyBlockForWord.title": "Copy this diagram for Word",
+  "command.copyBlockForWord.shortTitle": "Copy for Word",
   "command.openSettings.title": "Settings",
   "configuration.pptx.showSource.markdownDescription": "PowerPoint export: put each diagram's Mermaid source in a panel beside it on its slide.",
   "command.enableSetting.title": "Enable a diagram setting",

@@ -173,5 +173,13 @@
   "Intense accent": "Accent intense",
   "Colourful": "Coloré",
   "Colourful, moderate": "Coloré, modéré",
-  "Intense effect": "Effet intense"
+  "Intense effect": "Effet intense",
+  "Copy for Word": "Copier pour Word",
+  "Puts this diagram on the clipboard: paste it into any Word document (Ctrl+V) as editable shapes, arrows attached.": "Met ce diagramme dans le presse-papiers : collez-le dans n’importe quel document Word (Ctrl+V), en formes modifiables, flèches attachées.",
+  "Copy for Word needs Windows or macOS. Export to Word instead.": "Copier pour Word demande Windows ou macOS. Exportez plutôt en Word.",
+  "Which diagram to copy?": "Quel diagramme copier ?",
+  "Diagram copied. Paste it into Word (Ctrl+V): its shapes stay editable.": "Diagramme copié. Collez-le dans Word (Ctrl+V) : ses formes restent modifiables.",
+  "Show notes": "Voir les remarques",
+  "{0} note(s) in the log.": "{0} remarque(s) dans le journal.",
+  "Could not copy the diagram: {0}": "Impossible de copier le diagramme : {0}"
 }

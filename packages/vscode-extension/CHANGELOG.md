@@ -5,6 +5,11 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **Copy for Word**, above each diagram and in the md2nativedocx menu: the diagram goes on the clipboard
+  and pastes into any Word document as editable shapes in a canvas, arrows attached. SmartArt and charts
+  arrive as shapes. Windows and macOS.
+
 ## [0.16.0] — 2026-12-02
 
 ### Added

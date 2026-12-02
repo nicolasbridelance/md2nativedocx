@@ -54,6 +54,8 @@ md2nativedocx transforme un document Markdown contenant des diagrammes Mermaid e
 
 Depuis le site, après une conversion en Word, le bouton « Copier pour Word » met le document dans le presse-papiers : collez-le (Ctrl+V) où vous voulez dans votre document. Texte, titres, tableaux et formes des diagrammes restent modifiables, flèches attachées ; les SmartArt et les graphiques arrivent en formes, et les images du Markdown sont laissées de côté.
 
+Dans VS Code, « Copier pour Word » au-dessus de chaque diagramme (et dans le menu md2nativedocx) fait de même pour ce diagramme seul (Windows et macOS).
+
 Pour tout garder, SmartArt et graphiques compris : ouvrez le `.docx` produit, sélectionnez tout (Ctrl+A), copiez (Ctrl+C) et collez dans votre document. Les formes, les SmartArt et les graphiques restent modifiables. Un diagramme seul se copie de la même façon : cliquez sur son cadre, copiez, collez.
 
 ## Principes

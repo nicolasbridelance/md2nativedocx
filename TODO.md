@@ -614,7 +614,9 @@ LibreOffice, `test:oxml-validate`, puis un fichier `smartart-vNN-*` ouvert dans 
   existe déjà pour les tableaux en paysage (ADR 0005).
 - **« Copy as Word » (site et VS Code)** : spike le 2026-12-02, voie VML retenue, émetteur fait
   (`packages/clipboard`, résultats dans `docs/history/spike-copy-as-word-2026-12.md`). Bouton du
-  site fait (« Copier pour Word » sous le téléchargement). Reste : la commande VS Code, l'essai sous Word
+  site fait (« Copier pour Word » sous le téléchargement). Commande VS Code
+  « Copier pour Word » par diagramme faite. Reste : la copie du document entier dans VS Code (le HTML de
+  Pandoc, comme le site ; mettre alors la logique AST du site dans `packages/clipboard`), l'essai sous Word
   pour Mac et Word en ligne, et un vrai Chrome (vérifié en Chrome sans interface + collage CF_HTML).
 - **« Paste Word as MD »** et les boutons « Copier en MD » de l'add-in : demandent un convertisseur
   HTML/OOXML → Markdown qui n'existe pas. Le construire une seule fois pour les deux.

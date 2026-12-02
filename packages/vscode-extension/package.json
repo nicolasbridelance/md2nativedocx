@@ -117,6 +117,12 @@
         "category": "md2nativedocx"
       },
       {
+        "command": "md2nativedocx.copyBlockForWord",
+        "title": "%command.copyBlockForWord.title%",
+        "shortTitle": "%command.copyBlockForWord.shortTitle%",
+        "category": "md2nativedocx"
+      },
+      {
         "command": "md2nativedocx.enableSetting",
         "title": "%command.enableSetting.title%",
         "category": "md2nativedocx"
@@ -173,6 +179,11 @@
           "command": "md2nativedocx.exportBlockOdt",
           "when": "md2nativedocx.cursorInMermaidBlock && editorFocus",
           "group": "2_diagram@3"
+        },
+        {
+          "command": "md2nativedocx.copyBlockForWord",
+          "when": "md2nativedocx.cursorInMermaidBlock && editorFocus",
+          "group": "2_diagram@4"
         },
         {
           "command": "md2nativedocx.openSettings",
@@ -584,7 +595,7 @@
     ]
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/bundle-analysis.mjs",
+    "build": "tsc -p tsconfig.json && node scripts/bundle-analysis.mjs && node scripts/bundle-clipboard.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "pretest": "tsc -p tsconfig.test.json",
     "test": "node --experimental-test-module-mocks --test dist-test/test/unit/*.test.js",

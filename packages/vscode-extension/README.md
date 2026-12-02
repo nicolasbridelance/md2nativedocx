@@ -66,6 +66,11 @@ shape editable. Text outside the diagrams is not exported.
 **Export this diagram…** exports that diagram alone, into its own Word document or a one-slide deck —
 handy to paste it into an existing document or presentation.
 
+**Copy for Word**, next to it, puts the diagram on the clipboard: paste it into any Word document with
+Ctrl+V and it arrives as editable shapes in a drawing canvas, arrows attached to their boxes. SmartArt and
+charts cannot travel through the clipboard this way, so those diagrams arrive as shapes. Windows and macOS
+(not yet checked with Word for Mac).
+
 **5. Straight from the file list**
 
 <img src="docs/demo-context-menu.gif" width="720" alt="Right-clicking a Markdown file in the Explorer, opening the md2nativedocx submenu and choosing Export to Word"/>

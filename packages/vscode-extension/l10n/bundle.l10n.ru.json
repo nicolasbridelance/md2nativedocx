@@ -169,5 +169,13 @@
   "Intense accent": "Яркий акцент",
   "Colourful": "Цветной",
   "Colourful, moderate": "Цветной, умеренный",
-  "Intense effect": "Яркий эффект"
+  "Intense effect": "Яркий эффект",
+  "Copy for Word": "Копировать для Word",
+  "Puts this diagram on the clipboard: paste it into any Word document (Ctrl+V) as editable shapes, arrows attached.": "Помещает эту диаграмму в буфер обмена: вставьте её в любой документ Word (Ctrl+V) как редактируемые фигуры со связанными стрелками.",
+  "Copy for Word needs Windows or macOS. Export to Word instead.": "Копирование для Word требует Windows или macOS. Используйте экспорт в Word.",
+  "Which diagram to copy?": "Какую диаграмму скопировать?",
+  "Diagram copied. Paste it into Word (Ctrl+V): its shapes stay editable.": "Диаграмма скопирована. Вставьте её в Word (Ctrl+V): фигуры останутся редактируемыми.",
+  "Show notes": "Показать примечания",
+  "{0} note(s) in the log.": "Примечаний в журнале: {0}.",
+  "Could not copy the diagram: {0}": "Не удалось скопировать диаграмму: {0}"
 }

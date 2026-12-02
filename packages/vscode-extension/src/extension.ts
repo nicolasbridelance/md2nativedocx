@@ -28,6 +28,7 @@ import { registerUnclosedFenceDiagnostics } from './unclosedFenceDiagnostics';
 import { ensurePandoc } from './pandocProvisioner';
 import { ensureDotnet } from './dotnetProvisioner';
 import { ConfigPanelProvider, CONFIG_VIEW_ID } from './configPanel';
+import { canWriteHtmlClipboard, writeHtmlClipboard } from './clipboardWriter';
 
 let outputChannel: vscode.OutputChannel;
 let extensionContext: vscode.ExtensionContext;
@@ -62,6 +63,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('md2nativedocx.exportBlockDocx', (uri?: vscode.Uri) => handleExportBlock(uri, undefined, 'docx')),
     vscode.commands.registerCommand('md2nativedocx.exportBlockPptx', (uri?: vscode.Uri) => handleExportBlock(uri, undefined, 'pptx')),
     vscode.commands.registerCommand('md2nativedocx.exportBlockOdt', (uri?: vscode.Uri) => handleExportBlock(uri, undefined, 'odt')),
+    vscode.commands.registerCommand('md2nativedocx.copyBlockForWord', (uri?: vscode.Uri, blockIndex?: number) =>
+      handleCopyBlock(uri, blockIndex),
+    ),
     vscode.commands.registerCommand('md2nativedocx.openSettings', () =>
       vscode.commands.executeCommand(`${CONFIG_VIEW_ID}.focus`),
     ),
@@ -363,34 +367,8 @@ async function handleExportBlock(
 
   const doc = await vscode.workspace.openTextDocument(uri);
   const text = doc.getText();
-  let blockIndex = blockIndexArg;
-
-  if (blockIndex === undefined) {
-    // Invoked from the Command Palette or the editor menu (no CodeLens argument): the block under the
-    // cursor, the sole block if unambiguous, or a picker.
-    const active = vscode.window.activeTextEditor;
-    const cursorLine = active && active.document.uri.toString() === uri.toString() ? active.selection.active.line : 0;
-    const resolved = resolveBlockForCursor(text, cursorLine);
-    if (resolved) {
-      blockIndex = resolved.index;
-    } else {
-      const blocks = parseMermaidBlocks(text);
-      if (blocks.length === 0) {
-        void vscode.window.showErrorMessage(vscode.l10n.t('No mermaid diagram found in this document.'));
-        return;
-      }
-      const pick = await vscode.window.showQuickPick(
-        blocks.map((b) => ({
-          label: b.precedingHeading ?? vscode.l10n.t('Diagram {0}', b.index + 1),
-          description: vscode.l10n.t('line {0}', b.fenceLine + 1),
-          block: b,
-        })),
-        { placeHolder: vscode.l10n.t('Which diagram to export?') },
-      );
-      if (!pick) return;
-      blockIndex = pick.block.index;
-    }
-  }
+  const blockIndex = await chooseBlockIndex(uri, text, blockIndexArg, vscode.l10n.t('Which diagram to export?'));
+  if (blockIndex === undefined) return;
 
   const format = formatArg ?? (await pickFormat());
   if (!format) return;
@@ -401,6 +379,77 @@ async function handleExportBlock(
     // with the same target URI + block index (missing_pandoc_bugfix.md §4).
     (newOutputPath) => handleExportBlock(uri, blockIndex, format, newOutputPath ?? outputPath),
   );
+}
+
+/**
+ * Which diagram a block command acts on: the CodeLens's own, else the block under the cursor, the sole
+ * block if unambiguous, or a picker. `undefined` when there is none or the picker was dismissed.
+ */
+async function chooseBlockIndex(uri: vscode.Uri, text: string, blockIndexArg: number | undefined, placeHolder: string): Promise<number | undefined> {
+  if (blockIndexArg !== undefined) return blockIndexArg;
+  const active = vscode.window.activeTextEditor;
+  const cursorLine = active && active.document.uri.toString() === uri.toString() ? active.selection.active.line : 0;
+  const resolved = resolveBlockForCursor(text, cursorLine);
+  if (resolved) return resolved.index;
+  const blocks = parseMermaidBlocks(text);
+  if (blocks.length === 0) {
+    void vscode.window.showErrorMessage(vscode.l10n.t('No mermaid diagram found in this document.'));
+    return undefined;
+  }
+  const pick = await vscode.window.showQuickPick(
+    blocks.map((b) => ({
+      label: b.precedingHeading ?? vscode.l10n.t('Diagram {0}', b.index + 1),
+      description: vscode.l10n.t('line {0}', b.fenceLine + 1),
+      block: b,
+    })),
+    { placeHolder },
+  );
+  return pick?.block.index;
+}
+
+/** What dist/clipboard.cjs exports (kept local, as for analysis.cjs: the extension depends on no workspace package). */
+interface ClipboardBundle {
+  diagramToClipboard(source: string): { html: string; text: string; warnings: string[] };
+}
+
+/**
+ * "Copy for Word": one diagram on the clipboard as HTML with VML (`@md2nativedocx/clipboard`, bundled in
+ * dist/clipboard.cjs), which Word pastes as native shapes in a canvas, arrows attached. SmartArt and
+ * charts cannot travel that way: those diagrams come as shapes. A `.mmd` file is one diagram.
+ */
+async function handleCopyBlock(uriArg?: vscode.Uri, blockIndexArg?: number): Promise<void> {
+  const uri = await resolveExportableUri(uriArg);
+  if (!uri) return;
+  if (!canWriteHtmlClipboard()) {
+    void vscode.window.showErrorMessage(vscode.l10n.t('Copy for Word needs Windows or macOS. Export to Word instead.'));
+    return;
+  }
+  const text = (await vscode.workspace.openTextDocument(uri)).getText();
+  let source = text;
+  if (!isMermaidFilePath(uri.fsPath)) {
+    const index = await chooseBlockIndex(uri, text, blockIndexArg, vscode.l10n.t('Which diagram to copy?'));
+    if (index === undefined) return;
+    const block = parseMermaidBlocks(text).find((b) => b.index === index);
+    if (!block) return;
+    source = block.source;
+  }
+  try {
+    // Built next to extension.js by scripts/bundle-clipboard.mjs, loaded on first use.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports, security/detect-non-literal-require -- CommonJS bundle loaded at runtime; the path is join(__dirname, a constant), never user input
+    const { diagramToClipboard } = require(join(__dirname, 'clipboard.cjs')) as ClipboardBundle;
+    const copy = diagramToClipboard(source);
+    await writeHtmlClipboard(copy.html, copy.text);
+    for (const warning of copy.warnings) outputChannel.appendLine(`Copy for Word: ${warning}`);
+    const done = vscode.l10n.t('Diagram copied. Paste it into Word (Ctrl+V): its shapes stay editable.');
+    if (copy.warnings.length === 0) {
+      void vscode.window.showInformationMessage(done);
+    } else {
+      const show = vscode.l10n.t('Show notes');
+      if ((await vscode.window.showInformationMessage(`${done} ${vscode.l10n.t('{0} note(s) in the log.', copy.warnings.length)}`, show)) === show) outputChannel.show(true);
+    }
+  } catch (err) {
+    void vscode.window.showErrorMessage(vscode.l10n.t('Could not copy the diagram: {0}', err instanceof Error ? err.message : String(err)));
+  }
 }
 
 /** Hover on a ```mermaid fence (or line 0 of a `.mmd`): what the diagram becomes in Word, and why. */
