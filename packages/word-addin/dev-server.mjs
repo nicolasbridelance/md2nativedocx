@@ -1,10 +1,13 @@
-// Dev server of the Word add-in spikes (ADR 0008 §5). Listens on https://localhost:3000 only, with
-// the self-signed certificate made by dev-cert.ps1, and:
-//   - serves src/ and assets/;
+// Dev server of the Word add-in. Listens on https://localhost:3000 only, with the self-signed
+// certificate made by dev-cert.ps1, and serves the add-in the way GitHub Pages would host it:
+//   - /word/: the add-in's pages (dist/, npm run build -w packages/word-addin);
+//   - everything else: the browser converter's site (packages/web/dist/, npm run build:site -w
+//     packages/web), whose worker, pandoc.wasm and reference.docx the paste pane uses;
+// and, for the ADR 0008 spike harness:
 //   - writes every POST /results/<name> to spike-output/<name>-<time>.json (gitignored);
 //   - serves /fixtures/<name>.xml: diagrams rendered by @md2nativedocx/core, wrapped in the flat
 //     OPC package that Word's insertOoxml() takes.
-// Zero dependencies: node:https and the workspace's own core build (npm run build -w packages/core).
+// Zero dependencies: node:https and the workspace's own core build.
 import { createServer } from 'node:https';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -15,8 +18,8 @@ import { renderDiagram } from '../core/dist/index.js';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const certDir = process.env.MD2N_ADDIN_CERT_DIR ?? join(process.env.LOCALAPPDATA ?? here, 'md2nativedocx-addin-dev');
 const outDir = join(here, 'spike-output');
-const roots = { '/assets/': join(here, 'assets'), '/': join(here, 'src') };
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.xml': 'application/xml' };
+const roots = { '/word/': join(here, 'dist'), '/': join(here, '..', 'web', 'dist') };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.docx': 'application/octet-stream', '.map': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.xml': 'application/xml' };
 
 const FIXTURES = {
   flowchart: `flowchart TD
@@ -82,7 +85,7 @@ async function handle(req, res) {
   const fx = /^\/fixtures\/([a-z]+)\.xml$/.exec(path);
   if (fx && fx[1] in FIXTURES) return send(res, 200, fixture(fx[1]), 'application/xml');
 
-  const prefix = path.startsWith('/assets/') ? '/assets/' : '/';
+  const prefix = path.startsWith('/word/') ? '/word/' : '/';
   const root = roots[prefix];
   const file = resolve(root, '.' + sep + path.slice(prefix.length));
   if (!file.startsWith(root + sep) || !existsSync(file)) return send(res, 404, 'not found');

@@ -1,23 +1,24 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <!--
-  Dev manifest of the Word add-in spikes (ADR 0008 §5). Served from https://localhost:3000 by
-  dev-server.mjs and sideloaded into the local Word desktop by sideload.ps1. Never published.
+  Dev manifest of the Word add-in (ADR 0008): "Coller du MD" and the spike harness. Pages served from
+  https://localhost:3000/word/ by dev-server.mjs, sideloaded into the local Word desktop by sideload.ps1.
+  Never published.
 -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
   <Id>4271efc9-4be5-4c0e-8c9f-07bb53564022</Id>
-  <Version>1.0.1.0</Version>
+  <Version>1.0.2.0</Version>
   <ProviderName>md2nativedocx</ProviderName>
   <DefaultLocale>fr-FR</DefaultLocale>
   <DisplayName DefaultValue="md2nativedocx (spikes)"/>
   <Description DefaultValue="Spikes de l'add-in Word (ADR 0008) : presse-papiers, getOoxml, insertion de schémas natifs."/>
-  <IconUrl DefaultValue="https://localhost:3000/assets/icon-32.png"/>
-  <HighResolutionIconUrl DefaultValue="https://localhost:3000/assets/icon-64.png"/>
+  <IconUrl DefaultValue="https://localhost:3000/word/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://localhost:3000/word/assets/icon-64.png"/>
   <SupportUrl DefaultValue="https://github.com/nicolasbridelance/md2nativedocx"/>
   <Hosts>
     <Host Name="Document"/>
   </Hosts>
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://localhost:3000/taskpane.html"/>
+    <SourceLocation DefaultValue="https://localhost:3000/word/paste.html"/>
   </DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
@@ -61,9 +62,13 @@
                 </Control>
                 <Control xsi:type="Button" id="PasteMdButton">
                   <Label resid="PasteMd.Label"/>
-                  <Supertip><Title resid="PasteMd.Label"/><Description resid="Stub.Tip"/></Supertip>
+                  <Supertip><Title resid="PasteMd.Label"/><Description resid="PasteMd.Tip"/></Supertip>
                   <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
-                  <Action xsi:type="ExecuteFunction"><FunctionName>pasteMarkdown</FunctionName></Action>
+                  <!-- A pane, not a function command: only a pane opened by its button can read the clipboard (spike 1). -->
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>Md2DocxPaste</TaskpaneId>
+                    <SourceLocation resid="Paste.Url"/>
+                  </Action>
                 </Control>
               </Group>
             </OfficeTab>
@@ -113,13 +118,14 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="Icon.16" DefaultValue="https://localhost:3000/assets/icon-16.png"/>
-        <bt:Image id="Icon.32" DefaultValue="https://localhost:3000/assets/icon-32.png"/>
-        <bt:Image id="Icon.80" DefaultValue="https://localhost:3000/assets/icon-80.png"/>
+        <bt:Image id="Icon.16" DefaultValue="https://localhost:3000/word/assets/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="https://localhost:3000/word/assets/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="https://localhost:3000/word/assets/icon-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Commands.Url" DefaultValue="https://localhost:3000/commands.html"/>
-        <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/taskpane.html"/>
+        <bt:Url id="Commands.Url" DefaultValue="https://localhost:3000/word/commands.html"/>
+        <bt:Url id="Paste.Url" DefaultValue="https://localhost:3000/word/paste.html"/>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/word/taskpane.html"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Group.Label" DefaultValue="Markdown"/>
@@ -136,6 +142,7 @@
         <bt:String id="SpikePane.Label" DefaultValue="Spike volet"/>
       </bt:ShortStrings>
       <bt:LongStrings>
+        <bt:String id="PasteMd.Tip" DefaultValue="Colle le Markdown du presse-papiers à la place de la sélection, schémas Mermaid et PlantUML compris, en formes Word modifiables."/>
         <bt:String id="Stub.Tip" DefaultValue="Pas encore implémenté (ADR 0008)."/>
         <bt:String id="Spike.Tip" DefaultValue="Exécute un spike de l'ADR 0008 et envoie le résultat au serveur de développement."/>
       </bt:LongStrings>

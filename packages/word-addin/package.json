@@ -1,0 +1,20 @@
+{
+  "name": "@md2nativedocx/word-addin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Word add-in (ADR 0008): paste Markdown with Mermaid and PlantUML diagrams into Word as native shapes, with the browser converter's engine. Not published yet.",
+  "license": "CC0-1.0",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "echo \"word-addin: no typecheck step\"",
+    "test": "node --test test/*.test.mjs",
+    "pretest:ci": "mkdir -p reports",
+    "test:ci": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml test/*.test.mjs",
+    "dev": "node dev-server.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "fast-xml-parser": "^5.12.1"
+  }
+}

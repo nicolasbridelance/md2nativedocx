@@ -71,7 +71,6 @@ Office.onReady((info) => {
   Office.actions.associate('saveAsMarkdown', stub('Enregistrer en .md'));
   Office.actions.associate('cutAsMarkdown', stub('Couper en MD'));
   Office.actions.associate('copyAsMarkdown', stub('Copier en MD'));
-  Office.actions.associate('pasteMarkdown', stub('Coller du MD'));
   Office.actions.associate('spikeClipboard', spikeClipboard);
   Office.actions.associate('spikeGetOoxml', spikeGetOoxml);
   Office.actions.associate('spikeInsertOoxml', spikeInsertOoxml);
