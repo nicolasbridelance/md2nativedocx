@@ -50,6 +50,10 @@ md2nativedocx transforme un document Markdown contenant des diagrammes Mermaid e
 - Présentation : `md2nativedocx deck.md -o deck.pptx` (une diapositive par bloc Mermaid, titrée avec le titre précédent). L'option `--show-source` affiche le code Mermaid à côté de chaque diagramme.
 - Les diagrammes s'écrivent dans un bloc de code `mermaid`.
 
+## Insérer dans un document existant
+
+Pour reprendre le contenu converti dans un document Word que vous avez déjà : ouvrez le `.docx` produit, sélectionnez tout (Ctrl+A), copiez (Ctrl+C) et collez dans votre document. Les formes, les SmartArt et les graphiques restent modifiables. Un diagramme seul se copie de la même façon : cliquez sur son cadre, copiez, collez.
+
 ## Principes
 
 - **Rien d'externe** : le fichier produit est autonome, sans aucune référence distante.

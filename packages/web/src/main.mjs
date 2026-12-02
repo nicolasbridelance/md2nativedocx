@@ -175,6 +175,7 @@ function convert() {
   status.className = 'status';
   download.hidden = true;
   $('open-hint').hidden = true;
+  $('into-hint').hidden = true;
   $('warnings').hidden = true;
   if (!markdown.trim()) {
     $('steps').replaceChildren();
@@ -249,6 +250,7 @@ worker.onmessage = (event) => {
     download.textContent = t.download(name);
     download.hidden = false;
     $('open-hint').hidden = false;
+    $('into-hint').hidden = false;
     const status = $('result-status');
     status.className = 'status ok';
     status.textContent = t.done((message.ms / 1000).toLocaleString(lang, { maximumFractionDigits: 1 }), message.diagrams);

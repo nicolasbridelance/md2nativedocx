@@ -83,6 +83,7 @@ const en = {
   done: (seconds, diagrams) => `Done in ${seconds} s${diagrams ? `, ${diagrams} diagram${diagrams > 1 ? 's' : ''}` : ''}.`,
   download: (name) => `Download ${name}`,
   openInWord: 'Open it in Word: click a box to retype it, drag it and its arrows follow.',
+  intoExisting: 'To put it into a document you already have: open it, press Ctrl+A then Ctrl+C, and paste. Shapes, SmartArt and charts stay editable.',
   warningsTitle: (n) => `${n} note${n > 1 ? 's' : ''} about this conversion`,
   failed: 'The conversion failed:',
 
@@ -174,6 +175,7 @@ const fr = {
   done: (seconds, diagrams) => `Terminé en ${seconds} s${diagrams ? `, ${diagrams} diagramme${diagrams > 1 ? 's' : ''}` : ''}.`,
   download: (name) => `Télécharger ${name}`,
   openInWord: 'Ouvrez-le dans Word : cliquez une boîte pour la retaper, déplacez-la, ses flèches suivent.',
+  intoExisting: 'Pour l’insérer dans un document existant : ouvrez-le, faites Ctrl+A puis Ctrl+C, et collez. Formes, SmartArt et graphiques restent modifiables.',
   warningsTitle: (n) => `${n} remarque${n > 1 ? 's' : ''} sur cette conversion`,
   failed: 'La conversion a échoué :',
 
