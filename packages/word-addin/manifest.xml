@@ -5,7 +5,7 @@
 -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
   <Id>4271efc9-4be5-4c0e-8c9f-07bb53564022</Id>
-  <Version>1.0.0.0</Version>
+  <Version>1.0.1.0</Version>
   <ProviderName>md2nativedocx</ProviderName>
   <DefaultLocale>fr-FR</DefaultLocale>
   <DisplayName DefaultValue="md2nativedocx (spikes)"/>
@@ -66,7 +66,10 @@
                   <Action xsi:type="ExecuteFunction"><FunctionName>pasteMarkdown</FunctionName></Action>
                 </Control>
               </Group>
-              <!-- Spike buttons: each runs one spike and posts its result to the dev server. -->
+            </OfficeTab>
+            <!-- Spike buttons on their own tab: on a full Home tab Word drops the group that does not fit
+                 (seen 2026-12-02). Each runs one spike and posts its result to the dev server. -->
+            <CustomTab id="Md2DocxSpikeTab">
               <Group id="Md2DocxSpikeGroup">
                 <Label resid="SpikeGroup.Label"/>
                 <Icon>
@@ -102,7 +105,8 @@
                   </Action>
                 </Control>
               </Group>
-            </OfficeTab>
+              <Label resid="SpikeTab.Label"/>
+            </CustomTab>
           </ExtensionPoint>
         </DesktopFormFactor>
       </Host>
@@ -120,6 +124,7 @@
       <bt:ShortStrings>
         <bt:String id="Group.Label" DefaultValue="Markdown"/>
         <bt:String id="SpikeGroup.Label" DefaultValue="Md2Docx spikes"/>
+        <bt:String id="SpikeTab.Label" DefaultValue="Spikes MD"/>
         <bt:String id="LoadMd.Label" DefaultValue="Charger .md"/>
         <bt:String id="SaveAsMd.Label" DefaultValue="Enregistrer en .md"/>
         <bt:String id="CutMd.Label" DefaultValue="Couper en MD"/>

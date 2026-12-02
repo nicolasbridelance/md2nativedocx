@@ -1,7 +1,7 @@
 /* global Office document */
 // Spike 1, task pane side: does navigator.clipboard work after a click inside a visible pane, and
 // does a manual Ctrl+V into a text area (the ADR 0008 §3 safety net) carry the text?
-import { clipboardProbe, report } from './commands.js';
+import { clipboardProbe, report } from './probe.js';
 
 Office.onReady(async () => {
   const status = document.getElementById('status');

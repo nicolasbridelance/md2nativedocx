@@ -1,5 +1,16 @@
 # ADR 0008 — Add-in Word : ruban dédié plutôt que menu contextuel natif, plan de spikes
 
+> **2026-12-02 : spikes faits** par l'agent dans le Word desktop local (harnais
+> `packages/word-addin/` sur la branche `feat/word-addin-spikes`), compte rendu
+> `docs/adr/spikes/spike-word-addin/spike.md`. Ce qui change dans les décisions ci-dessous :
+> une *function command* n'a accès au presse-papiers **ni en lecture ni en écriture** (« Document is not
+> focused »), donc Coller, Copier et Couper en MD ouvrent chacun un volet par leur bouton ; ce volet a
+> le focus et lit ou écrit le presse-papiers dès son chargement, après une permission demandée une fois.
+> La sélection du document reste intacte à l'ouverture du volet. `getOoxml()` renvoie des styles à
+> identifiant localisé (`Titre1`), à résoudre par leur nom dans `styles.xml`. `insertOoxml` accepte les
+> fragments du moteur et donne des formes natives. Ruban : un groupe de plus sur l'Accueil est masqué
+> quand l'onglet est plein.
+
 > **2026-10-06 :** le scaffold `packages/word-addin/` a été retiré de `main` pour alléger le dépôt avant la v1
 > (575 paquets npm de développement en moins). Il est conservé tel quel sur la branche
 > `word-addin-scaffold` ; pour reprendre les spikes, repartir de cette branche.

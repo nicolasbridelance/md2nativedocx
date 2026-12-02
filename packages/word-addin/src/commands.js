@@ -3,49 +3,7 @@
 // server (dev-server.mjs), which writes it under spike-output/: the agent running Word reads it
 // there, nobody has to copy a dialog by hand.
 
-/** Send one spike result to the dev server. Never throws: a failed report is logged only. */
-export async function report(name, result) {
-  try {
-    await fetch(`/results/${encodeURIComponent(name)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ at: new Date().toISOString(), ...result }),
-    });
-  } catch (error) {
-    console.error(`report ${name} failed: ${String(error)}`);
-  }
-}
-
-const describe = (error) => (error && error.name ? `${error.name}: ${error.message}` : String(error));
-
-/** Spike 1: navigator.clipboard read and write from wherever this runs. */
-export async function clipboardProbe(where) {
-  const out = { where, hasFocus: typeof document !== 'undefined' ? document.hasFocus() : null };
-  try {
-    out.permission = (await navigator.permissions.query({ name: 'clipboard-read' })).state;
-  } catch (error) {
-    out.permission = `query failed: ${describe(error)}`;
-  }
-  try {
-    out.readBefore = { ok: true, text: await navigator.clipboard.readText() };
-  } catch (error) {
-    out.readBefore = { ok: false, error: describe(error) };
-  }
-  const probe = `md2docx-probe-${Date.now()}`;
-  try {
-    await navigator.clipboard.writeText(probe);
-    out.write = { ok: true, probe };
-  } catch (error) {
-    out.write = { ok: false, error: describe(error) };
-  }
-  try {
-    const text = await navigator.clipboard.readText();
-    out.readAfter = { ok: text === probe, text };
-  } catch (error) {
-    out.readAfter = { ok: false, error: describe(error) };
-  }
-  return out;
-}
+import { clipboardProbe, describe, report } from './probe.js';
 
 async function spikeClipboard(event) {
   try {

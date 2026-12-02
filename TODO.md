@@ -250,10 +250,13 @@ Ensuite, dans l'ordre :
 
 ## 1. En attente du mainteneur
 
-- ⏸ **Add-in Word (Phase 4), en pause, hors de `main`** : le scaffold vit sur la branche
-  `word-addin-scaffold`. Les 3 spikes demandent un vrai Word desktop (presse-papiers depuis une
-  *function command*, forme de `getOoxml()`, rendu du ruban). Mode opératoire :
-  `docs/adr/0008-word-addin-ribbon-platform-spike.md` et la section Phase 4 de l'archive.
+- ⏸ **Add-in Word (Phase 4) : spikes faits le 2026-12-02, décision de reprise au mainteneur.** Les
+  4 spikes ont tourné dans le Word desktop local (harnais sur la branche `feat/word-addin-spikes`,
+  compte rendu `docs/adr/spikes/spike-word-addin/spike.md`). Résultat : une *function command* n'a
+  aucun accès au presse-papiers, donc Coller/Copier/Couper en MD passent par un volet ouvert par leur
+  bouton (qui, lui, lit et écrit) ; `getOoxml()` est exploitable (styles à résoudre par leur nom) ;
+  `insertOoxml` accepte les schémas du moteur en formes natives. Reste à décider : reprendre la
+  construction (Coller du MD d'abord, ADR 0008 §4) ou garder l'add-in en pause.
 - **Retours d'usage réels** (priorité 2 de l'ordre de travail). PlantUML : séquence, classes, états et
   activité sont livrés (0.9.0 à 0.12.0), tous les exemples officiels passent ; aucun vrai diagramme du
   mainteneur n'a encore été essayé. Restes connus : barres fork/join (activité), états composites en
@@ -261,6 +264,12 @@ Ensuite, dans l'ordre :
 
 ## 2. Faisable par l'agent
 
+- [ ] **Noms de formes uniques.** Le moteur donne des `id` de formes uniques mais pas des noms
+      (`Participant Alice` en haut et en bas d'une séquence, `EdgeLabel` sur chaque étiquette de lien).
+      Quand Word enregistre le document, il écrit un repli VML dont les `id` reprennent ces noms : le
+      validateur Open XML y voit des doublons (3 erreurs sémantiques sur deux schémas, spike add-in du
+      2026-12-02). Aucun effet visible à la réouverture ; vérifier qu'un `.docx` du CLI enregistré par
+      Word fait de même avant de corriger à la source (noms suffixés, ou dérivés de l'`id`).
 - [ ] **Conformité Mermaid, objectif 1:1** (décidé le 2026-11-19 ; proposé dès 2026-09 par
       `docs/adr/spikes/spike-gantt-parser/spike.md`, jamais fait). Le bug du `;` en séquence a été trouvé
       par un utilisateur, pas par un test : c'est ce que ce chantier doit rendre impossible.

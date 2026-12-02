@@ -109,7 +109,10 @@ API); Slides stays reachable through `.pptx`.
   revoked.
 - Word: look at `test-corpus/word-verification/routed-connectors.docx` after moving a shape.
 - Real PlantUML and Mermaid diagrams of your own to try.
-- The Word add-in stays paused on branch `word-addin-scaffold` (three spikes need Word desktop).
+- Word add-in: the ADR 0008 spikes ran in the local Word desktop on 2026-12-02 (harness on branch
+  `feat/word-addin-spikes`, report `docs/adr/spikes/spike-word-addin/spike.md`). Function commands get
+  no clipboard at all; a task pane opened by its ribbon button does. Resuming the build is the
+  maintainer's call.
 - API decisions listed in `TODO.md` (stable warning codes, among others).
 
 ## Related repository
