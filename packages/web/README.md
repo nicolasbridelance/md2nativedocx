@@ -19,17 +19,28 @@ on npm.
    the archive in memory, through this package's ZIP reader/writer on the browser's deflate
    (`src/zip.mjs`).
 
+The page also writes the CLI's two other formats, picked above the convert button:
+
+- **`.odt`** (ADR 0013): each diagram through `renderDiagramOdf()`, its styles handed to the CLI's
+  `opendocument` template, and Pandoc writes the package with the CLI's `reference.odt`; nothing touches
+  it afterwards. Flowcharts only, as in the CLI.
+- **`.pptx`** (ADR 0010): one slide per diagram, built by `@md2nativedocx/pptx`'s `exportPptxParts()`
+  (its Node-free half) and zipped by `src/zip.mjs`. No Pandoc.
+
+The default choice follows the text (`src/format-choice.mjs`): diagrams alone suggest a deck, anything
+else to read a Word document. The person's own choice wins for the rest of the visit.
+
 Same output as the CLI (AGENTS.md rule 7 holds: Pandoc writes the package), except what needs a file
 system or environment variables: no images from the Markdown, no page or typography options yet, no
-landscape tables, no `.odt` or `.pptx`.
+landscape tables.
 
 ## Commands
 
 ```bash
-npm run build -w packages/core          # the core first
-npm run build:site -w packages/web      # dist/: page, bundles, reference.docx, og-image.png, sitemap.xml, the IndexNow key file, pandoc/ (downloads Pandoc once into .cache/)
-npm test -w packages/web                # unit tests: ZIP, WASI host, diagram blocks
-npm run smoke -w packages/web           # a real conversion with pandoc.wasm under Node (Node 24+)
+npm run build -w packages/core -w packages/pptx   # the core and the deck builder first
+npm run build:site -w packages/web      # dist/: page, bundles, reference.docx/.odt, the .odt template, og-image.png, sitemap.xml, the IndexNow key file, pandoc/ (downloads Pandoc once into .cache/)
+npm test -w packages/web                # unit tests: ZIP, WASI host, diagram blocks, format choice
+npm run smoke -w packages/web           # real .docx, .odt and .pptx conversions with pandoc.wasm under Node (Node 24+)
 ```
 
 To try the site locally, serve `dist/` with any static server on `localhost` (the worker and the cache

@@ -177,6 +177,21 @@ export function storedZip(files) {
 }
 
 /**
+ * A new archive of text entries, each deflated: a whole document built here (a `.pptx`).
+ * @param {Array<[string, string]>} files
+ * @returns {Promise<Uint8Array>}
+ */
+export async function deflatedZip(files) {
+  const encoder = new TextEncoder();
+  const list = [];
+  for (const [name, text] of files) {
+    const data = encoder.encode(text);
+    list.push({ name, method: METHOD_DEFLATE, crc: crc32(data), size: data.length, compressed: await transform(data, new CompressionStream('deflate-raw')) });
+  }
+  return writeArchive(list);
+}
+
+/**
  * @param {Array<{ name: string, method: number, crc: number, size: number, compressed: Uint8Array }>} list
  * @returns {Uint8Array}
  */

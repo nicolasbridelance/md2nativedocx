@@ -6,6 +6,7 @@
 import { MESSAGES, preferredLanguage } from './i18n.mjs';
 import { EXAMPLES } from './examples.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
+import { suggestedFormat } from './format-choice.mjs';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const editor = /** @type {HTMLTextAreaElement} */ ($('markdown'));
@@ -17,6 +18,14 @@ const options = {
   smartArt: /** @type {HTMLInputElement} */ ($('opt-smartart')),
   nativeCharts: /** @type {HTMLInputElement} */ ($('opt-charts')),
   toc: /** @type {HTMLInputElement} */ ($('opt-toc')),
+};
+const formatInputs = /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('input[name="format"]')]);
+/** Which options mean something for each format (a deck has no SmartArt, charts or table of contents). */
+const OPTIONS_FOR = { docx: ['smartArt', 'nativeCharts', 'toc'], odt: ['toc'], pptx: [] };
+const MIME = {
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  odt: 'application/vnd.oasis.opendocument.text',
 };
 
 // --- per-viewer conveniences in localStorage (a draft, the options, the language) ------------------
@@ -45,11 +54,14 @@ let t = MESSAGES[lang];
 
 /** @type {{ phase: string, loaded?: number, total?: number, ms?: number, reason?: string }} */
 let engine = { phase: 'idle' };
-/** @type {null | { id: number, step: string, done?: number, total?: number, waiting: boolean }} total stays undefined until the diagrams are counted */
+/** @type {null | { id: number, format: Format, step: string, done?: number, total?: number, waiting: boolean }} total stays undefined until the diagrams are counted */
 let job = null;
 let nextJobId = 1;
 let sourceName = '';
 let downloadUrl = '';
+/** @typedef {'docx' | 'pptx' | 'odt'} Format */
+/** The format the person picked on this visit; until then the page suggests one from the text. @type {Format | null} */
+let chosenFormat = null;
 
 const worker = new Worker('worker.js', { type: 'module' });
 
@@ -70,7 +82,32 @@ function applyLanguage() {
   source.href = `pandoc/pandoc-${PANDOC_RELEASE.version}-source.tar.gz`;
   renderEngine();
   renderEditorMeta();
+  renderFormat();
   renderJob();
+}
+
+// --- output format -------------------------------------------------------------------------------
+
+/** @returns {Format} */
+function currentFormat() {
+  return chosenFormat ?? suggestedFormat(editor.value);
+}
+
+function renderFormat() {
+  const format = currentFormat();
+  for (const input of formatInputs) input.checked = input.value === format;
+  if (!convertButton.disabled) convertButton.textContent = t.convertTo[format];
+  const note = $('format-note');
+  note.textContent = t.formatNote[format];
+  note.hidden = !t.formatNote[format];
+  for (const [key, input] of Object.entries(options)) input.disabled = !OPTIONS_FOR[format].includes(key);
+}
+
+for (const input of formatInputs) {
+  input.addEventListener('change', () => {
+    chosenFormat = /** @type {Format} */ (input.value);
+    renderFormat();
+  });
 }
 
 /** Megabytes with `digits` decimals, in the page's language. */
@@ -161,7 +198,8 @@ function renderJob() {
   const current = job.waiting ? -1 : STEPS.indexOf(job.step);
   STEPS.forEach((step, index) => {
     const state = job?.step === 'done' || index < current ? 'done' : index === current ? 'active' : '';
-    let text = { read: t.stepRead, write: t.stepWrite, finish: t.stepFinish }[step];
+    const format = job?.format ?? 'docx';
+    let text = { read: t.stepRead, write: t.stepWrite[format], finish: t.stepFinish[format] }[step];
     if (step === 'diagrams') text = t.stepDiagrams(job?.done ?? 0, job?.total);
     add(/** @type {string} */ (text), state);
   });
@@ -185,7 +223,8 @@ function convert() {
   }
   if (engine.phase === 'failed' || engine.phase === 'idle' || engine.phase === 'saveData') startEngine();
   status.textContent = '';
-  job = { id: nextJobId++, step: 'read', done: 0, total: undefined, waiting: engine.phase !== 'ready' };
+  const format = currentFormat();
+  job = { id: nextJobId++, format, step: 'read', done: 0, total: undefined, waiting: engine.phase !== 'ready' };
   convertButton.disabled = true;
   convertButton.textContent = job.waiting ? t.convertQueued : t.converting;
   renderJob();
@@ -193,18 +232,21 @@ function convert() {
     type: 'convert',
     id: job.id,
     markdown,
-    options: { smartArt: options.smartArt.checked, nativeCharts: options.nativeCharts.checked, toc: options.toc.checked },
+    options: { format, title: outputName(''), smartArt: options.smartArt.checked, nativeCharts: options.nativeCharts.checked, toc: options.toc.checked },
   });
   if (window.matchMedia('(max-width: 860px)').matches) result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function finishJob() {
   convertButton.disabled = false;
-  convertButton.textContent = t.convert;
+  convertButton.textContent = t.convertTo[currentFormat()];
 }
 
-/** A file name for the result: the opened file's, else the document's title or first heading. */
-function outputName() {
+/**
+ * A file name for the result: the opened file's, else the document's title or first heading.
+ * @param {string} extension With its dot, or empty for the bare name.
+ */
+function outputName(extension) {
   let base = sourceName.replace(/\.[^.]+$/, '');
   if (!base) {
     const text = editor.value;
@@ -212,7 +254,7 @@ function outputName() {
     base = title;
   }
   base = base.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
-  return `${base || 'document'}.docx`;
+  return `${base || 'document'}${extension}`;
 }
 
 worker.onmessage = (event) => {
@@ -243,14 +285,16 @@ worker.onmessage = (event) => {
     renderJob();
     finishJob();
     if (downloadUrl) URL.revokeObjectURL(downloadUrl);
-    downloadUrl = URL.createObjectURL(new Blob([message.docx], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
-    const name = outputName();
+    const format = /** @type {Format} */ (message.format);
+    downloadUrl = URL.createObjectURL(new Blob([message.document], { type: MIME[format] }));
+    const name = outputName(`.${format}`);
     download.href = downloadUrl;
     download.download = name;
     download.textContent = t.download(name);
     download.hidden = false;
+    $('open-hint').textContent = t.openIn[format];
     $('open-hint').hidden = false;
-    $('into-hint').hidden = false;
+    $('into-hint').hidden = format !== 'docx';
     const status = $('result-status');
     status.className = 'status ok';
     status.textContent = t.done((message.ms / 1000).toLocaleString(lang, { maximumFractionDigits: 1 }), message.diagrams);
@@ -287,7 +331,10 @@ let saveTimer = 0;
 editor.addEventListener('input', () => {
   renderEditorMeta();
   clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(() => store.set('draft', editor.value), 400);
+  saveTimer = window.setTimeout(() => {
+    store.set('draft', editor.value);
+    if (!chosenFormat) renderFormat();
+  }, 400);
 });
 
 function setText(text, name = '') {
@@ -295,6 +342,7 @@ function setText(text, name = '') {
   sourceName = name;
   store.set('draft', text);
   renderEditorMeta();
+  if (!convertButton.disabled) renderFormat();
 }
 
 /** @param {File} file */
@@ -343,7 +391,6 @@ $('lang-switch').addEventListener('click', () => {
   lang = lang === 'fr' ? 'en' : 'fr';
   store.set('lang', lang);
   applyLanguage();
-  if (!job) convertButton.textContent = t.convert;
 });
 
 convertButton.addEventListener('click', convert);

@@ -655,7 +655,9 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   - options de page et de typographie (`referenceDocBuilder` à passer sur `DocxPackage`, comme le
     post-traitement), tableaux en paysage (le filtre lit `os.getenv`, absent de `pandoc.wasm` : passer
     par des métadonnées Pandoc, ce qui servirait aussi le CLI) ;
-  - images du Markdown (déposer les fichiers avec le `.md`, passés à `pandoc.wasm`) ; `.odt` ;
+  - images du Markdown (déposer les fichiers avec le `.md`, passés à `pandoc.wasm`) ;
+  - `.pptx` : le moteur attend `pandoc.wasm` alors que le deck s'en passe (un diagramme seul pourrait
+    partir sans les 17 Mo) ;
   - avertissements du moteur en anglais seulement, même sur la page en français ;
   - Pandoc 3.14 dans la page, 3.1.3 épinglé pour le CLI en CI : à rapprocher (§2bis « Pandoc comme contrat ») ;
   - la sélection des blocs de diagramme existe en Lua et en JS (`diagram-blocks.mjs`) : n'en garder qu'une

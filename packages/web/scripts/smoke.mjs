@@ -1,7 +1,7 @@
 // Smoke test of the browser converter's engine under Node, with the real pandoc.wasm: converts
 // test/fixtures/smoke.md and checks what Word needs (every diagram drawn, SmartArt and chart parts wired,
-// the archive readable). Needs Node 24+ with --experimental-wasm-exnref (pandoc.wasm uses WebAssembly
-// exception handling). Usage: node --experimental-wasm-exnref scripts/smoke.mjs [out.docx]
+// the archive readable), then the same Markdown as a .odt and as a .pptx. Needs Node 24+ with --experimental-wasm-exnref (pandoc.wasm uses WebAssembly
+// exception handling). Usage: node --experimental-wasm-exnref scripts/smoke.mjs [out.docx [out.odt [out.pptx]]]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startPandoc } from '../src/pandoc-wasm.mjs';
@@ -19,17 +19,21 @@ const module = await WebAssembly.compile(readFileSync(here('../dist/pandoc/pando
 const pandoc = await startPandoc(module);
 console.log(`smoke: pandoc.wasm ready in ${Math.round(performance.now() - t0)} ms`);
 
-const convert = createConverter(pandoc, readFileSync(here('../../cli/assets/reference.docx')));
+const convert = createConverter(pandoc, {
+  referenceDocx: readFileSync(here('../../cli/assets/reference.docx')),
+  referenceOdt: readFileSync(here('../../cli/assets/reference.odt')),
+  odtTemplate: readFileSync(here('../../cli/assets/md2nativedocx.opendocument'), 'utf8'),
+});
 const markdown = readFileSync(here('../test/fixtures/smoke.md'), 'utf8');
 const steps = [];
 const t1 = performance.now();
 const result = await convert(markdown, { toc: true }, (step) => steps.push(step));
-console.log(`smoke: converted in ${Math.round(performance.now() - t1)} ms, ${result.diagrams} diagrams, ${result.docx.length} bytes`);
+console.log(`smoke: converted in ${Math.round(performance.now() - t1)} ms, ${result.diagrams} diagrams, ${result.document.length} bytes`);
 for (const warning of result.warnings) console.log(`smoke: warning: ${warning}`);
 
 if (result.diagrams !== 5) fail(`expected 5 diagram blocks, got ${result.diagrams}`);
 for (const step of ['read', 'diagrams', 'write', 'finish']) if (!steps.includes(step)) fail(`no "${step}" progress step`);
-const archive = await openZip(result.docx);
+const archive = await openZip(result.document);
 const { pkg } = archive;
 const names = pkg.names();
 const documentXml = pkg.readText('word/document.xml');
@@ -45,5 +49,30 @@ if (!workbookBytes) fail('embedded workbook unreadable');
 const workbook = await openZip(/** @type {Uint8Array} */ (workbookBytes));
 if (!/<sheetData>.*<row r="2">/.test(workbook.pkg.readText('xl/worksheets/sheet1.xml'))) fail('embedded workbook has no data');
 
-if (process.argv[2]) writeFileSync(process.argv[2], result.docx);
+if (process.argv[2]) writeFileSync(process.argv[2], result.document);
+
+// .odt: the flowchart drawn as ODF shapes with its styles in content.xml, the other types left as a note.
+const t2 = performance.now();
+const odt = await convert(markdown, { format: 'odt' });
+console.log(`smoke: .odt in ${Math.round(performance.now() - t2)} ms, ${odt.document.length} bytes`);
+const odtArchive = await openZip(odt.document);
+const content = odtArchive.pkg.readText('content.xml');
+if (odtArchive.pkg.readText('mimetype') !== 'application/vnd.oasis.opendocument.text') fail('.odt: wrong mimetype');
+if (!/<draw:custom-shape[^>]*draw:id="md2n1-/.test(content)) fail('.odt: the flowchart was not drawn as shapes');
+if (!/<draw:connector/.test(content)) fail('.odt: no connector');
+if (!/<style:style style:name="md2n1/.test(content)) fail('.odt: diagram styles missing from office:automatic-styles');
+if (/```|flowchart LR/.test(content.replace(/<[^>]+>/g, ''))) fail('.odt: a diagram was left as code');
+if (/xlink:href="(?:https?|file):|office:scripts|script:event-listener/.test(content)) fail('.odt: link or script in content.xml');
+if (process.argv[3]) writeFileSync(process.argv[3], odt.document);
+
+// .pptx: one slide per diagram, each slide's shapes present, the package complete.
+const deck = await convert(markdown, { format: 'pptx', title: 'Smoke' });
+console.log(`smoke: .pptx with ${deck.diagrams} slides, ${deck.document.length} bytes`);
+for (const warning of deck.warnings) console.log(`smoke: warning: ${warning}`);
+if (deck.diagrams !== 5) fail(`.pptx: expected 5 slides, got ${deck.diagrams}`);
+const deckArchive = await openZip(deck.document);
+const deckNames = deckArchive.pkg.names();
+for (const part of ['[Content_Types].xml', 'ppt/presentation.xml', 'ppt/slides/slide5.xml']) if (!deckNames.includes(part)) fail(`.pptx: missing ${part}`);
+if (!/<p:sp>/.test(deckArchive.pkg.readText('ppt/slides/slide1.xml'))) fail('.pptx: no shape on the first slide');
+if (process.argv[4]) writeFileSync(process.argv[4], deck.document);
 console.log('smoke: OK');

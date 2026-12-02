@@ -10,6 +10,9 @@ on:
       - 'packages/core/src/**'
       - 'packages/cli/src/**'
       - 'packages/cli/assets/reference.docx'
+      - 'packages/cli/assets/reference.odt'
+      - 'packages/cli/assets/md2nativedocx.opendocument'
+      - 'packages/pptx/src/**'
       - 'packages/vscode-extension/icon.svg'
       - 'package-lock.json'
       - '.github/workflows/pages.yml'
@@ -39,8 +42,8 @@ jobs:
 
       - run: npm ci
 
-      - name: Build the core
-        run: npm run build -w packages/core
+      - name: Build the core and the deck builder
+        run: npm run build -w packages/core -w packages/pptx
 
       - name: Unit tests of the browser converter
         run: npm test -w packages/web

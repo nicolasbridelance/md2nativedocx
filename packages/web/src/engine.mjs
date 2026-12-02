@@ -1,6 +1,6 @@
 /**
- * Markdown to `.docx` with `pandoc.wasm` and the core, without a server or a subprocess. No DOM here:
- * the page runs it in a Web Worker, the CI smoke test under Node.
+ * Markdown to `.docx`, `.odt` or `.pptx` with `pandoc.wasm` and the core, without a server or a
+ * subprocess. No DOM here: the page runs it in a Web Worker, the CI smoke test under Node.
  *
  * 1. A diagram pasted without its fence, or fenced with apostrophes, is repaired (diagram-input.mjs);
  *    Pandoc reads the Markdown into its JSON AST.
@@ -8,9 +8,17 @@
  * 3. Pandoc writes the `.docx` from the AST, with the project's `reference.docx`.
  * 4. The CLI's own post-processing steps (namespaces, drawing ids, SmartArt and chart parts) run on the
  *    archive in memory (AGENTS.md rule 7: Pandoc writes the package, the steps stay on the allowlist).
+ *
+ * For a `.odt` (ADR 0013), as in the CLI: each diagram is rendered by `renderDiagramOdf()` as a raw
+ * `opendocument` block, its automatic styles go to the template through the `md2n-automatic-styles`
+ * metadata, and Pandoc writes the package with the project's template and `reference.odt`. Nothing touches
+ * the `.odt` afterwards (rule 7).
+ *
+ * A `.pptx` is the CLI's deck (ADR 0010): one slide per diagram, built by `@md2nativedocx/pptx` from the
+ * core's shapes, without Pandoc; this side only zips its parts.
  */
 
-import { renderDiagram, DiagramTooLargeError, buildDiagramTooLargeNoteXml } from '@md2nativedocx/core';
+import { renderDiagram, renderDiagramOdf, DiagramTooLargeError, buildDiagramTooLargeNoteXml, buildOdfDiagramTooLargeNote } from '@md2nativedocx/core';
 // Not exported by @md2nativedocx/cli (its public entry point is convert(), which runs Pandoc as a
 // process); the browser converter is built from the same monorepo, so it imports the modules directly.
 import { postProcessPackage, injectSmartArtIntoPackage } from '../../cli/src/postprocess.mjs';
@@ -19,10 +27,22 @@ import { memoryPartsSource } from '../../cli/src/docxPackage.mjs';
 import { unclosedFenceWarnings } from '../../cli/src/unclosedFences.mjs';
 import { countDiagramBlocks, replaceDiagramBlocks } from './diagram-blocks.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
-import { openZip, storedZip } from './zip.mjs';
+import { openZip, storedZip, deflatedZip } from './zip.mjs';
+// The deck builder without its Node zip writer (packages/pptx/src/write-pptx.ts), built before the site.
+import { exportPptxParts, coreBridgeProvider } from '../../pptx/dist/export-pptx.js';
+import { extractMermaidBlocks } from '../../pptx/dist/markdown-blocks.js';
+
+/**
+ * The text area of the bundled `reference.odt` (A4, 2.54 cm margins) less a heading's room, in EMU: what
+ * the CLI passes for a `.odt` (`resolveMaxDrawingExtentEmu({ pageSize: 'A4' })`, which reads files and so
+ * cannot run here). test/engine.test.mjs checks that the two agree.
+ */
+export const ODT_DRAWING_EXTENT = Object.freeze({ cx: 5731510, cy: 8177530 });
 
 /**
  * @typedef {object} ConvertOptions
+ * @property {'docx' | 'odt' | 'pptx'} [format] The document to write (default `docx`).
+ * @property {string} [title] The document title stored in a `.pptx`'s properties.
  * @property {boolean} [smartArt] SmartArt where a diagram fits one (default `true`, as in the CLI).
  * @property {boolean} [nativeCharts] Word charts for pie, xychart and radar (default `true`).
  * @property {boolean} [toc] A table of contents after the title.
@@ -31,9 +51,9 @@ import { openZip, storedZip } from './zip.mjs';
  * @typedef {(step: ConvertStep, detail?: { done?: number, total?: number }) => void} ProgressListener
  *
  * @typedef {object} ConvertResult
- * @property {Uint8Array} docx
+ * @property {Uint8Array} document The `.docx`, `.odt` or `.pptx` file.
  * @property {string[]} warnings For the person converting: diagrams drawn approximately, images left out…
- * @property {number} diagrams How many diagram blocks the document had.
+ * @property {number} diagrams How many diagram blocks the document had (slides, for a `.pptx`).
  */
 
 /** Pandoc's own messages worth showing: what it could not do, not what it loaded. */
@@ -46,9 +66,10 @@ function pandocWarnings(warnings) {
 /**
  * @param {{ convert: (options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string, warnings: any[], output?: Uint8Array } }} pandoc
  *   A started `pandoc.wasm` (pandoc-wasm.mjs).
- * @param {Uint8Array} referenceDocx The bundled `reference.docx` (packages/cli/assets).
+ * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string }} assets The CLI's bundled
+ *   `reference.docx`, `reference.odt` and `md2nativedocx.opendocument` template (packages/cli/assets).
  */
-export function createConverter(pandoc, referenceDocx) {
+export function createConverter(pandoc, assets) {
   /**
    * @param {string} input
    * @param {ConvertOptions} [options]
@@ -58,6 +79,10 @@ export function createConverter(pandoc, referenceDocx) {
   return async function convertMarkdown(input, options = {}, onProgress = () => {}) {
     const { markdown, notes } = repairDiagramInput(input);
     const warnings = [...notes, ...unclosedFenceWarnings(markdown)];
+    if (options.format === 'pptx') {
+      const deck = await writePptx(markdown, options, onProgress);
+      return { document: deck.document, diagrams: deck.diagrams, warnings: [...warnings, ...deck.warnings] };
+    }
 
     onProgress('read');
     const read = pandoc.convert({ from: 'markdown', to: 'json' }, markdown);
@@ -67,6 +92,17 @@ export function createConverter(pandoc, referenceDocx) {
 
     const total = countDiagramBlocks(ast);
     onProgress('diagrams', { done: 0, total });
+    let done = 0;
+    const counted = () => {
+      done += 1;
+      onProgress('diagrams', { done, total });
+    };
+    if (options.format === 'odt') return { ...writeOdt(ast, options, warnings, counted, onProgress), warnings };
+    return { ...(await writeDocx(ast, options, warnings, counted, onProgress)), warnings };
+  };
+
+  /** Diagrams as DrawingML, SmartArt and charts; Pandoc writes the `.docx`, the CLI's steps finish it. */
+  async function writeDocx(ast, options, warnings, counted, onProgress) {
     /** @type {Array<{ kind: 'smartart' | 'chart', id: string }>} */
     const parts = [];
     const renderOptions = {
@@ -74,7 +110,6 @@ export function createConverter(pandoc, referenceDocx) {
       nativeCharts: options.nativeCharts !== false,
       newPartId: () => crypto.randomUUID(),
     };
-    let done = 0;
     const found = replaceDiagramBlocks(ast, (source, block) => {
       let fragment;
       try {
@@ -93,8 +128,7 @@ export function createConverter(pandoc, referenceDocx) {
           return block;
         }
       } finally {
-        done += 1;
-        onProgress('diagrams', { done, total });
+        counted();
       }
       return { t: 'RawBlock', c: ['openxml', fragment] };
     });
@@ -102,7 +136,7 @@ export function createConverter(pandoc, referenceDocx) {
     onProgress('write');
     const pandocOptions = { from: 'json', to: 'docx', 'output-file': 'output.docx', 'reference-doc': 'reference.docx' };
     if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
-    const written = pandoc.convert(pandocOptions, JSON.stringify(ast), { 'reference.docx': referenceDocx });
+    const written = pandoc.convert(pandocOptions, JSON.stringify(ast), { 'reference.docx': assets.referenceDocx });
     if (!written.output || written.output.length === 0) throw new Error(written.stderr.trim() || 'Pandoc wrote no document');
     warnings.push(...pandocWarnings(written.warnings));
 
@@ -112,6 +146,74 @@ export function createConverter(pandoc, referenceDocx) {
     const source = memoryPartsSource(parts);
     injectSmartArtIntoPackage(archive.pkg, source);
     injectChartsIntoPackage(archive.pkg, source, storedZip);
-    return { docx: await archive.toBytes(), warnings, diagrams: found };
-  };
+    return { document: await archive.toBytes(), diagrams: found };
+  }
+
+  /**
+   * One slide per diagram, titled with the heading before it; the rest of the Markdown is left out, as in
+   * the CLI. Fails with the deck builder's message when there is no diagram to put on a slide.
+   */
+  async function writePptx(markdown, options, onProgress) {
+    onProgress('read');
+    const total = extractMermaidBlocks(markdown).length;
+    let done = 0;
+    onProgress('diagrams', { done, total });
+    const result = await exportPptxParts(markdown, {
+      title: options.title ?? 'md2nativedocx',
+      fragmentProvider: async (text, area) => {
+        try {
+          return await coreBridgeProvider(text, area);
+        } finally {
+          done += 1;
+          onProgress('diagrams', { done, total });
+        }
+      },
+    });
+    onProgress('write');
+    const document = await deflatedZip(result.parts.map((part) => [part.name, part.content]));
+    onProgress('finish');
+    return { document, diagrams: result.slideCount, warnings: result.warnings };
+  }
+
+  /** Flowcharts as ODF shapes (other types become a note, as in the CLI); Pandoc writes the whole `.odt`. */
+  function writeOdt(ast, options, warnings, counted, onProgress) {
+    /** @type {string[]} */
+    const styles = [];
+    let index = 0;
+    const found = replaceDiagramBlocks(ast, (source, block) => {
+      index += 1;
+      // The Lua filter's prefixes: unique per diagram, so their styles and shape names never collide.
+      const idPrefix = `md2n${index}`;
+      let rendered;
+      try {
+        const result = renderDiagramOdf(source, { idPrefix, maxDrawingCx: ODT_DRAWING_EXTENT.cx, maxDrawingCy: ODT_DRAWING_EXTENT.cy });
+        warnings.push(...result.metadata.warnings);
+        rendered = result;
+      } catch (err) {
+        if (err instanceof DiagramTooLargeError) {
+          warnings.push(err.message);
+          rendered = buildOdfDiagramTooLargeNote(err, idPrefix);
+        } else {
+          warnings.push(`diagram left as code: ${err instanceof Error ? err.message : String(err)}`);
+          return block;
+        }
+      } finally {
+        counted();
+      }
+      styles.push(...rendered.automaticStyles);
+      return { t: 'RawBlock', c: ['opendocument', rendered.fragment] };
+    });
+    if (styles.length > 0) {
+      ast.meta['md2n-automatic-styles'] = { t: 'MetaList', c: styles.map((style) => ({ t: 'MetaInlines', c: [{ t: 'RawInline', c: ['opendocument', style] }] })) };
+    }
+
+    onProgress('write');
+    const pandocOptions = { from: 'json', to: 'odt', 'output-file': 'output.odt', 'reference-doc': 'reference.odt', template: 'md2nativedocx.opendocument' };
+    if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
+    const written = pandoc.convert(pandocOptions, JSON.stringify(ast), { 'reference.odt': assets.referenceOdt, 'md2nativedocx.opendocument': assets.odtTemplate });
+    if (!written.output || written.output.length === 0) throw new Error(written.stderr.trim() || 'Pandoc wrote no document');
+    warnings.push(...pandocWarnings(written.warnings));
+    onProgress('finish');
+    return { document: written.output, diagrams: found };
+  }
 }

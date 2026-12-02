@@ -109,12 +109,16 @@ async function startEngine() {
   if (!WebAssembly.validate(EXCEPTION_HANDLING_PROBE)) {
     throw new EngineError('unsupported', 'this browser does not support WebAssembly exception handling');
   }
-  const [bytes, referenceDocx] = await Promise.all([
+  const asset = async (name) => {
+    const r = await fetch(name);
+    if (!r.ok) throw new EngineError('network', `${name}: HTTP ${r.status}`);
+    return new Uint8Array(await r.arrayBuffer());
+  };
+  const [bytes, referenceDocx, referenceOdt, odtTemplate] = await Promise.all([
     loadWasm(),
-    fetch('reference.docx').then(async (r) => {
-      if (!r.ok) throw new EngineError('network', `reference.docx: HTTP ${r.status}`);
-      return new Uint8Array(await r.arrayBuffer());
-    }),
+    asset('reference.docx'),
+    asset('reference.odt'),
+    asset('md2nativedocx.opendocument').then((b) => new TextDecoder().decode(b)),
   ]);
   post({ type: 'engine', phase: 'compile' });
   let module;
@@ -125,7 +129,7 @@ async function startEngine() {
   }
   const pandoc = await startPandoc(module);
   post({ type: 'engine', phase: 'ready', ms: Math.round(performance.now() - t0), pandocVersion: PANDOC_RELEASE.version });
-  return createConverter(pandoc, referenceDocx);
+  return createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate });
 }
 
 function ensureEngine() {
@@ -153,7 +157,7 @@ self.onmessage = (event) => {
         const convert = await ensureEngine();
         const t0 = performance.now();
         const result = await convert(String(markdown), options ?? {}, (step, detail) => post({ type: 'progress', id, step, ...detail }));
-        post({ type: 'done', id, docx: result.docx, warnings: result.warnings, diagrams: result.diagrams, ms: Math.round(performance.now() - t0) }, [result.docx.buffer]);
+        post({ type: 'done', id, format: options?.format ?? 'docx', document: result.document, warnings: result.warnings, diagrams: result.diagrams, ms: Math.round(performance.now() - t0) }, [result.document.buffer]);
       } catch (err) {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err) });
       }

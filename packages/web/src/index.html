@@ -126,7 +126,14 @@
 
     <aside class="side">
       <div class="convert-box">
-        <button type="button" class="primary" id="convert" data-text="convert">Convert to Word (.docx)</button>
+        <fieldset class="formats">
+          <legend data-text="formatLegend">Output</legend>
+          <label><input type="radio" name="format" value="docx" checked><span>Word</span></label>
+          <label><input type="radio" name="format" value="pptx"><span>PowerPoint</span></label>
+          <label><input type="radio" name="format" value="odt"><span>LibreOffice</span></label>
+        </fieldset>
+        <p class="format-note" id="format-note" hidden></p>
+        <button type="button" class="primary" id="convert">Convert to Word (.docx)</button>
         <p class="shortcut" data-text="convertShortcut">Shortcut: Ctrl+Enter (⌘+Enter on a Mac)</p>
       </div>
 
@@ -135,7 +142,7 @@
         <ol class="steps" id="steps"></ol>
         <p class="status" id="result-status" role="status" aria-live="polite"></p>
         <a class="primary download" id="download" hidden></a>
-        <p class="hint" id="open-hint" data-text="openInWord" hidden>Open it in Word: click a box to retype it, drag it and its arrows follow.</p>
+        <p class="hint" id="open-hint" hidden></p>
         <p class="hint" id="into-hint" data-text="intoExisting" hidden>To put it into a document you already have: open it, press Ctrl+A then Ctrl+C, and paste. Shapes, SmartArt and charts stay editable.</p>
         <details id="warnings" hidden>
           <summary id="warnings-title"></summary>

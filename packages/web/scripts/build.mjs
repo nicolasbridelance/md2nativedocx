@@ -1,6 +1,7 @@
 // Builds the static site into packages/web/dist/: the page, its two bundles (page and worker), the
-// project's reference.docx, the link-preview image, a sitemap, the IndexNow key file, and the pinned
-// Pandoc release (scripts/fetch-pandoc.mjs). Needs packages/core built first (npm run build -w packages/core).
+// project's reference.docx, reference.odt and .odt template, the link-preview image, a sitemap, the
+// IndexNow key file, and the pinned Pandoc release (scripts/fetch-pandoc.mjs). Needs packages/core built
+// first (npm run build -w packages/core).
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -30,7 +31,9 @@ writeFileSync(
   `${dist}/THIRD_PARTY_NOTICES.txt`,
   renderNotices(
     "Third-party code inside this page's scripts (app.js, worker.js). The page's own code is public domain (CC0 1.0).\n"
-      + 'Pandoc, which this page runs, has its own license and source next to it: pandoc/COPYING.md, pandoc/COPYRIGHT.',
+      + 'Pandoc, which this page runs, has its own license and source next to it: pandoc/COPYING.md, pandoc/COPYRIGHT.\n'
+      + "md2nativedocx.opendocument is Pandoc's opendocument template with one added loop: Copyright (c) 2014-2023,\n"
+      + "John MacFarlane, BSD-3-Clause (the license text, and the templates' dual license, are in pandoc/COPYRIGHT).",
     [...bundled.values()].sort((a, b) => a.name.localeCompare(b.name)),
   ),
 );
@@ -39,6 +42,9 @@ copyFileSync(here('../src/index.html'), `${dist}/index.html`);
 copyFileSync(here('../src/styles.css'), `${dist}/styles.css`);
 copyFileSync(here('../../vscode-extension/icon.svg'), `${dist}/icon.svg`);
 copyFileSync(here('../../cli/assets/reference.docx'), `${dist}/reference.docx`);
+// The .odt pair, as the CLI hands it to Pandoc (ADR 0013).
+copyFileSync(here('../../cli/assets/reference.odt'), `${dist}/reference.odt`);
+copyFileSync(here('../../cli/assets/md2nativedocx.opendocument'), `${dist}/md2nativedocx.opendocument`);
 // The link-preview image named by the page's og:image (assets/README.md says how it is made).
 copyFileSync(here('../assets/og-image.png'), `${dist}/og-image.png`);
 // Submitted to Google Search Console and Bing Webmaster Tools. No robots.txt here: one only counts at the
