@@ -59,6 +59,8 @@ let job = null;
 let nextJobId = 1;
 let sourceName = '';
 let downloadUrl = '';
+/** The last Word conversion's clipboard form. @type {{ html: string, text: string } | null} */
+let copyContent = null;
 /** @typedef {'docx' | 'pptx' | 'odt'} Format */
 /** The format the person picked on this visit; until then the page suggests one from the text. @type {Format | null} */
 let chosenFormat = null;
@@ -214,7 +216,8 @@ function convert() {
   status.className = 'status';
   download.hidden = true;
   $('open-hint').hidden = true;
-  $('into-hint').hidden = true;
+  $('copy-word').hidden = true;
+  copyContent = null;
   $('warnings').hidden = true;
   if (!markdown.trim()) {
     $('steps').replaceChildren();
@@ -295,7 +298,9 @@ worker.onmessage = (event) => {
     download.hidden = false;
     $('open-hint').textContent = t.openIn[format];
     $('open-hint').hidden = false;
-    $('into-hint').hidden = format !== 'docx';
+    copyContent = message.copy ?? null;
+    $('copy-word').hidden = !copyContent;
+    $('copy-status').textContent = t.copyHint;
     const status = $('result-status');
     status.className = 'status ok';
     status.textContent = t.done((message.ms / 1000).toLocaleString(lang, { maximumFractionDigits: 1 }), message.diagrams);
@@ -320,6 +325,29 @@ worker.onerror = (event) => {
   renderEngine();
   finishJob();
 };
+
+// --- copy for Word ---------------------------------------------------------------------------------
+
+/**
+ * Puts the last Word conversion on the clipboard as HTML (diagrams as VML shapes) and as plain text (the
+ * Markdown). Written within the click, so the browser treats it as the person's own copy.
+ */
+async function copyForWord() {
+  if (!copyContent) return;
+  const status = $('copy-status');
+  try {
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        'text/html': new Blob([copyContent.html], { type: 'text/html' }),
+        'text/plain': new Blob([copyContent.text], { type: 'text/plain' }),
+      }),
+    ]);
+    status.textContent = t.copied;
+  } catch (err) {
+    status.textContent = t.copyRefused(err instanceof Error ? err.message : String(err));
+  }
+}
+$('copy-button').addEventListener('click', copyForWord);
 
 // --- editor --------------------------------------------------------------------------------------
 

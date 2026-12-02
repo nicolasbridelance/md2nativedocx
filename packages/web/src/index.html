@@ -143,7 +143,11 @@
         <p class="status" id="result-status" role="status" aria-live="polite"></p>
         <a class="primary download" id="download" hidden></a>
         <p class="hint" id="open-hint" hidden></p>
-        <p class="hint" id="into-hint" data-text="intoExisting" hidden>To put it into a document you already have: open it, press Ctrl+A then Ctrl+C, and paste. Shapes, SmartArt and charts stay editable.</p>
+        <div class="copy-word" id="copy-word" hidden>
+          <button type="button" class="secondary" id="copy-button" data-text="copyForWord">Copy for Word</button>
+          <p class="hint" id="copy-status" role="status" aria-live="polite" data-text="copyHint">Then paste it into a document you already have (Ctrl+V). Text, tables and diagram shapes stay editable; SmartArt and charts arrive as shapes.</p>
+          <p class="hint" id="into-hint" data-text="intoExisting">To keep SmartArt and charts too: open the downloaded file, press Ctrl+A then Ctrl+C, and paste into your document.</p>
+        </div>
         <details id="warnings" hidden>
           <summary id="warnings-title"></summary>
           <ul id="warnings-list"></ul>

@@ -27,6 +27,12 @@ The page also writes the CLI's two other formats, picked above the convert butto
 - **`.pptx`** (ADR 0010): one slide per diagram, built by `@md2nativedocx/pptx`'s `exportPptxParts()`
   (its Node-free half) and zipped by `src/zip.mjs`. No Pandoc.
 
+With a `.docx` comes **Copy for Word** (`src/clipboard-document.mjs`): Pandoc writes the same AST as HTML,
+each diagram as the VML of its shapes (`@md2nativedocx/clipboard`, no SmartArt or charts, which pasted
+HTML cannot carry), and the result card's button puts it on the clipboard (`text/html` plus the Markdown
+as `text/plain`). Word pastes the text with its styles and the diagrams as native shapes in a canvas.
+Images and raw HTML are left out of that HTML, with a warning, so pasting never makes Word fetch anything.
+
 The default choice follows the text (`src/format-choice.mjs`): diagrams alone suggest a deck, anything
 else to read a Word document. The person's own choice wins for the rest of the visit.
 

@@ -1,7 +1,7 @@
 // Smoke test of the browser converter's engine under Node, with the real pandoc.wasm: converts
 // test/fixtures/smoke.md and checks what Word needs (every diagram drawn, SmartArt and chart parts wired,
 // the archive readable), then the same Markdown as a .odt and as a .pptx. Needs Node 24+ with --experimental-wasm-exnref (pandoc.wasm uses WebAssembly
-// exception handling). Usage: node --experimental-wasm-exnref scripts/smoke.mjs [out.docx [out.odt [out.pptx]]]
+// exception handling). Usage: node --experimental-wasm-exnref scripts/smoke.mjs [out.docx [out.odt [out.pptx [copy.html]]]]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startPandoc } from '../src/pandoc-wasm.mjs';
@@ -50,6 +50,16 @@ const workbook = await openZip(/** @type {Uint8Array} */ (workbookBytes));
 if (!/<sheetData>.*<row r="2">/.test(workbook.pkg.readText('xl/worksheets/sheet1.xml'))) fail('embedded workbook has no data');
 
 if (process.argv[2]) writeFileSync(process.argv[2], result.document);
+
+// Copy for Word: every diagram as a VML canvas, nothing Word could fetch when it pastes.
+const copy = result.copy;
+if (!copy) fail('no clipboard form with the .docx');
+const canvases = (copy.html.match(/<v:group id="md2n\d+" editas="canvas"/g) ?? []).length;
+if (canvases !== 5) fail(`clipboard: expected 5 diagram canvases, got ${canvases}`);
+if (!copy.html.includes('<!--StartFragment-->')) fail('clipboard: no fragment markers');
+if (/<img|<script|<iframe|\ssrc=/i.test(copy.html)) fail('clipboard: an image, a script or a source URL in the HTML');
+if (copy.text !== markdown) fail('clipboard: the plain text is not the Markdown');
+if (process.argv[5]) writeFileSync(process.argv[5], copy.html);
 
 // .odt: the flowchart drawn as ODF shapes with its styles in content.xml, the other types left as a note.
 const t2 = performance.now();

@@ -14,6 +14,9 @@
  * metadata, and Pandoc writes the package with the project's template and `reference.odt`. Nothing touches
  * the `.odt` afterwards (rule 7).
  *
+ * With a `.docx` comes its "Copy for Word" form (clipboard-document.mjs): the same AST written by Pandoc
+ * as HTML, diagrams as VML shapes, for pasting into a document the person already has.
+ *
  * A `.pptx` is the CLI's deck (ADR 0010): one slide per diagram, built by `@md2nativedocx/pptx` from the
  * core's shapes, without Pandoc; this side only zips its parts.
  */
@@ -27,6 +30,7 @@ import { memoryPartsSource } from '../../cli/src/docxPackage.mjs';
 import { unclosedFenceWarnings } from '../../cli/src/unclosedFences.mjs';
 import { countDiagramBlocks, replaceDiagramBlocks } from './diagram-blocks.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
+import { clipboardDocument } from './clipboard-document.mjs';
 import { openZip, storedZip, deflatedZip } from './zip.mjs';
 // The deck builder without its Node zip writer (packages/pptx/src/write-pptx.ts), built before the site.
 import { exportPptxParts, coreBridgeProvider } from '../../pptx/dist/export-pptx.js';
@@ -54,6 +58,8 @@ export const ODT_DRAWING_EXTENT = Object.freeze({ cx: 5731510, cy: 8177530 });
  * @property {Uint8Array} document The `.docx`, `.odt` or `.pptx` file.
  * @property {string[]} warnings For the person converting: diagrams drawn approximately, images left out…
  * @property {number} diagrams How many diagram blocks the document had (slides, for a `.pptx`).
+ * @property {{ html: string, text: string }} [copy] For a `.docx`: the clipboard form, `text/html` (diagrams
+ *   as native shapes) and `text/plain` (the Markdown).
  */
 
 /** Pandoc's own messages worth showing: what it could not do, not what it loaded. */
@@ -98,7 +104,11 @@ export function createConverter(pandoc, assets) {
       onProgress('diagrams', { done, total });
     };
     if (options.format === 'odt') return { ...writeOdt(ast, options, warnings, counted, onProgress), warnings };
-    return { ...(await writeDocx(ast, options, warnings, counted, onProgress)), warnings };
+    const forCopy = structuredClone(ast);
+    const docx = await writeDocx(ast, options, warnings, counted, onProgress);
+    const copy = clipboardDocument(forCopy, (pandocOptions, stdin) => pandoc.convert(pandocOptions, stdin));
+    warnings.push(...copy.warnings);
+    return { ...docx, copy: { html: copy.html, text: markdown }, warnings };
   };
 
   /** Diagrams as DrawingML, SmartArt and charts; Pandoc writes the `.docx`, the CLI's steps finish it. */

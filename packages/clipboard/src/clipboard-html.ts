@@ -8,6 +8,7 @@
  */
 
 import { DiagramTooLargeError, buildDiagramTooLargeNoteXml, renderDiagram } from '@md2nativedocx/core';
+import { ClipboardConversionError } from './errors.js';
 import { fragmentText, fragmentToVml } from './vml-converter.js';
 
 /** Clipboard content, in the two forms an application may read. */
@@ -34,8 +35,12 @@ const NO_SPACING_STYLE =
  *
  * @param body - HTML for the `<body>`, from `fragmentToVml()` results or Pandoc's HTML with them inside.
  * @param rules - Every diagram's connection rules, gathered.
+ * @param options - `css`: more style rules for the head (the caller's own, never user text), such as
+ *   table borders for a whole document.
  */
-export function clipboardHtml(body: string, rules: readonly string[]): string {
+export function clipboardHtml(body: string, rules: readonly string[], options: { css?: string } = {}): string {
+  const css = options.css ?? '';
+  if (/<\/?style|<!--|-->/i.test(css)) throw new ClipboardConversionError('css must be plain style rules');
   const layout = rules.length > 0
     ? `<!--[if gte mso 9]><xml><o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="1"/><o:rules v:ext="edit">${rules.join('')}</o:rules></o:shapelayout></xml><![endif]-->`
     : '';
@@ -43,7 +48,7 @@ export function clipboardHtml(body: string, rules: readonly string[]): string {
     '<html xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" ' +
     'xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
     '<head><meta http-equiv=Content-Type content="text/html; charset=utf-8"><meta name=Generator content="md2nativedocx">' +
-    `${NO_SPACING_STYLE}${layout}</head><body>\n<!--StartFragment-->\n${body}\n<!--EndFragment-->\n</body></html>`
+    `${NO_SPACING_STYLE}${css ? `<style>${css}</style>` : ''}${layout}</head><body>\n<!--StartFragment-->\n${body}\n<!--EndFragment-->\n</body></html>`
   );
 }
 

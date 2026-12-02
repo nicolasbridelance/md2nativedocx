@@ -2,7 +2,8 @@
  * The converter's worker: everything slow happens here, so the page stays responsive. It downloads
  * `pandoc.wasm` (or takes it from the browser's cache), checks its SHA-256, compiles it, then converts
  * on request. Messages, page to worker: `{ type: 'start' }`, `{ type: 'convert', id, markdown, options }`.
- * Worker to page: `engine` (phase updates), `engine-failed`, `progress`, `done`, `failed`.
+ * Worker to page: `engine` (phase updates), `engine-failed`, `progress`, `done` (with the document and,
+ * for a `.docx`, its clipboard form), `failed`.
  */
 
 import { startPandoc } from './pandoc-wasm.mjs';
@@ -157,7 +158,7 @@ self.onmessage = (event) => {
         const convert = await ensureEngine();
         const t0 = performance.now();
         const result = await convert(String(markdown), options ?? {}, (step, detail) => post({ type: 'progress', id, step, ...detail }));
-        post({ type: 'done', id, format: options?.format ?? 'docx', document: result.document, warnings: result.warnings, diagrams: result.diagrams, ms: Math.round(performance.now() - t0) }, [result.document.buffer]);
+        post({ type: 'done', id, format: options?.format ?? 'docx', document: result.document, copy: result.copy, warnings: result.warnings, diagrams: result.diagrams, ms: Math.round(performance.now() - t0) }, [result.document.buffer]);
       } catch (err) {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err) });
       }
