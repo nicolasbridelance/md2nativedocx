@@ -1,0 +1,40 @@
+{
+  "name": "@md2nativedocx/clipboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Copy for Word: a diagram from @md2nativedocx/core as HTML with VML that Word pastes as native, editable shapes in a drawing canvas, arrows attached. Used by the browser converter and the VS Code extension.",
+  "license": "CC0-1.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nicolasbridelance/md2nativedocx",
+    "directory": "packages/clipboard"
+  },
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "tsc -p tsconfig.test.json",
+    "test": "node --test dist-test/test/*.test.js",
+    "pretest:ci": "tsc -p tsconfig.test.json && mkdir -p reports",
+    "test:ci": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml dist-test/test/*.test.js"
+  },
+  "dependencies": {
+    "@md2nativedocx/core": "0.10.0",
+    "fast-xml-parser": "^5.12.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^5.5.4"
+  }
+}

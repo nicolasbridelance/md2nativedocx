@@ -61,3 +61,44 @@ Ce que ça montre :
   (COM, Word caché). Tout passe, mais Windows et Word requis, et c'est lent et fragile.
 - **Complément Word** (`insertOoxml`, branche `word-addin-scaffold`) : la seule voie qui insère
   directement l'OOXML du projet, SmartArt et graphiques compris.
+
+## Réalisation : `packages/clipboard` (2026-12-02)
+
+Voie retenue par le mainteneur : « Copy as Word » en VML, même code pour le site et VS Code. Le paquet
+réécrit le fragment DrawingML du cœur (rendu `smartArt: false`, `nativeCharts: false`) en VML dans du HTML.
+Vérifié en collant dans Word 365 (Windows) par CF_HTML, puis en relisant le `.docx` enregistré et un PDF
+exporté par Word, comparé au `.docx` natif du CLI pour les mêmes diagrammes (flowchart avec toutes les
+formes de nœud, séquence, classes, ER, camembert, mindmap, deux diagrammes dans un même collage).
+
+Ce que le lecteur de collage de Word attend ou fait, appris en route :
+
+- **Canevas** : `v:group editas="canvas"` dont la première forme est le fond `_x0000_t75`. Les règles de
+  connecteurs vont dans `o:shapelayout` de l'en-tête ; les connecteurs restent attachés.
+- **Ids de types de forme** : uniquement de la forme `_x0000_tN`. Avec un autre id, Word colle la
+  définition comme une forme cachée en plus.
+- **Préréglages reconnus** : `v:rect`, `v:roundrect`, `v:oval`, losange (`_x0000_t4`), `v:line`, coude
+  (`o:spt="34"` en ligne). Les autres formes deviennent des formes libres.
+- **`o:gfxdata` est ignoré** au collage : impossible de faire passer le DrawingML d'origine par là.
+- **`v:line` : Word ramène `to` au moins à `from` sur chaque axe.** Une ligne tracée de droite à gauche
+  devient de longueur nulle (le retour de message d'un diagramme de séquence n'avait plus que sa pointe).
+  Les extrémités sont donc écrites dans l'ordre de la boîte, le sens passe par `flip`.
+- **Sous-chemins** : Word fond tous les sous-chemins d'une forme en un seul chemin DrawingML, et un `nf`
+  retire le remplissage de toute la forme (cylindre collé en blanc). Un sous-chemin « contour seul » est
+  donc tracé aller-retour sur lui-même, sans surface à remplir.
+- **Connecteur tourné** : le coude à cinq segments du cœur a une boîte de 25 EMU tournée d'un quart de
+  tour, avec un `adj2` très grand. Arrondie en centièmes de point, la boîte s'écrasait. Les points sont
+  maintenant calculés en EMU, retournés puis tournés comme le fait DrawingML, et écrits sans rotation à
+  leur vraie place.
+- **Texte des formes** : Word laisse tomber une marge nulle sur un paragraphe `MsoNormal`. L'étiquette
+  héritait alors de l'espace après du style Normal et remontait dans sa boîte. Un `<p>` sans classe devient
+  « Normal (Web) », en Times. Le texte des formes utilise donc le style intégré « Sans interligne »
+  (`MsoNoSpacing`), défini dans l'en-tête par ses seules polices de thème ; sans cette définition, Word le
+  crée en Times New Roman.
+
+Écarts restants, connus :
+
+- Les connecteurs à plusieurs coudes collent en lignes libres, non attachées.
+- Les accolades (`braces`, `brace`) perdent leur remplissage intérieur : il faudrait un sous-chemin
+  « remplissage sans contour », que Word fond comme `nf`.
+- Formes exactes de Word (cylindre, hexagone, etc. en préréglages au lieu de formes libres) : demanderait
+  les définitions VML de Microsoft. Question de licence posée au mainteneur.

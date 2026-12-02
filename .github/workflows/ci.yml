@@ -143,8 +143,8 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Unit + golden tests (cli, core, pandoc-filter, pptx)
-        run: npm run test --workspace=@md2nativedocx/cli --workspace=@md2nativedocx/core --workspace=@md2nativedocx/pandoc-filter --workspace=@md2nativedocx/pptx
+      - name: Unit + golden tests (cli, core, pandoc-filter, pptx, clipboard)
+        run: npm run test --workspace=@md2nativedocx/cli --workspace=@md2nativedocx/core --workspace=@md2nativedocx/pandoc-filter --workspace=@md2nativedocx/pptx --workspace=@md2nativedocx/clipboard
 
       - name: Build the packaged extension (.vsix)
         # Exercises the esbuild bundling step end to end — the vendored CLI's
@@ -190,8 +190,8 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Unit + golden tests (cli, core, pandoc-filter, pptx)
-        run: npm run test --workspace=@md2nativedocx/cli --workspace=@md2nativedocx/core --workspace=@md2nativedocx/pandoc-filter --workspace=@md2nativedocx/pptx
+      - name: Unit + golden tests (cli, core, pandoc-filter, pptx, clipboard)
+        run: npm run test --workspace=@md2nativedocx/cli --workspace=@md2nativedocx/core --workspace=@md2nativedocx/pandoc-filter --workspace=@md2nativedocx/pptx --workspace=@md2nativedocx/clipboard
 
       - name: Build the packaged extension (.vsix)
         run: npm run package --workspace=md2nativedocx
