@@ -70,3 +70,6 @@ handmade_samples/
 # above: local research reference only, never committed.
 docs/adr/spikes/spike-smartart-connectors/round3-chain-conn-nested-foreach/chain-conn_to_processus_simple.docx
 packages/web/.cache/
+
+# Word add-in spike results (packages/word-addin/dev-server.mjs)
+packages/word-addin/spike-output/

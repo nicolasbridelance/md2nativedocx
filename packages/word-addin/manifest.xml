@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Dev manifest of the Word add-in spikes (ADR 0008 §5). Served from https://localhost:3000 by
+  dev-server.mjs and sideloaded into the local Word desktop by sideload.ps1. Never published.
+-->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
+  <Id>4271efc9-4be5-4c0e-8c9f-07bb53564022</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>md2nativedocx</ProviderName>
+  <DefaultLocale>fr-FR</DefaultLocale>
+  <DisplayName DefaultValue="md2nativedocx (spikes)"/>
+  <Description DefaultValue="Spikes de l'add-in Word (ADR 0008) : presse-papiers, getOoxml, insertion de schémas natifs."/>
+  <IconUrl DefaultValue="https://localhost:3000/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://localhost:3000/assets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://github.com/nicolasbridelance/md2nativedocx"/>
+  <Hosts>
+    <Host Name="Document"/>
+  </Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://localhost:3000/taskpane.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Document">
+        <DesktopFormFactor>
+          <FunctionFile resid="Commands.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <!-- The 5 buttons decided in ADR 0008, stubs: spike 3 checks how they render. -->
+              <Group id="Md2DocxGroup">
+                <Label resid="Group.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16"/>
+                  <bt:Image size="32" resid="Icon.32"/>
+                  <bt:Image size="80" resid="Icon.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="LoadMdButton">
+                  <Label resid="LoadMd.Label"/>
+                  <Supertip><Title resid="LoadMd.Label"/><Description resid="Stub.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>loadMarkdown</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="SaveAsMdButton">
+                  <Label resid="SaveAsMd.Label"/>
+                  <Supertip><Title resid="SaveAsMd.Label"/><Description resid="Stub.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>saveAsMarkdown</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="CutMdButton">
+                  <Label resid="CutMd.Label"/>
+                  <Supertip><Title resid="CutMd.Label"/><Description resid="Stub.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>cutAsMarkdown</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="CopyMdButton">
+                  <Label resid="CopyMd.Label"/>
+                  <Supertip><Title resid="CopyMd.Label"/><Description resid="Stub.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>copyAsMarkdown</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="PasteMdButton">
+                  <Label resid="PasteMd.Label"/>
+                  <Supertip><Title resid="PasteMd.Label"/><Description resid="Stub.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>pasteMarkdown</FunctionName></Action>
+                </Control>
+              </Group>
+              <!-- Spike buttons: each runs one spike and posts its result to the dev server. -->
+              <Group id="Md2DocxSpikeGroup">
+                <Label resid="SpikeGroup.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16"/>
+                  <bt:Image size="32" resid="Icon.32"/>
+                  <bt:Image size="80" resid="Icon.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="SpikeClipboardButton">
+                  <Label resid="SpikeClipboard.Label"/>
+                  <Supertip><Title resid="SpikeClipboard.Label"/><Description resid="Spike.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>spikeClipboard</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="SpikeOoxmlButton">
+                  <Label resid="SpikeOoxml.Label"/>
+                  <Supertip><Title resid="SpikeOoxml.Label"/><Description resid="Spike.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>spikeGetOoxml</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="SpikeInsertButton">
+                  <Label resid="SpikeInsert.Label"/>
+                  <Supertip><Title resid="SpikeInsert.Label"/><Description resid="Spike.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>spikeInsertOoxml</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="SpikePaneButton">
+                  <Label resid="SpikePane.Label"/>
+                  <Supertip><Title resid="SpikePane.Label"/><Description resid="Spike.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>Md2DocxSpikePane</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16" DefaultValue="https://localhost:3000/assets/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="https://localhost:3000/assets/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="https://localhost:3000/assets/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Commands.Url" DefaultValue="https://localhost:3000/commands.html"/>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/taskpane.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="Group.Label" DefaultValue="Markdown"/>
+        <bt:String id="SpikeGroup.Label" DefaultValue="Md2Docx spikes"/>
+        <bt:String id="LoadMd.Label" DefaultValue="Charger .md"/>
+        <bt:String id="SaveAsMd.Label" DefaultValue="Enregistrer en .md"/>
+        <bt:String id="CutMd.Label" DefaultValue="Couper en MD"/>
+        <bt:String id="CopyMd.Label" DefaultValue="Copier en MD"/>
+        <bt:String id="PasteMd.Label" DefaultValue="Coller du MD"/>
+        <bt:String id="SpikeClipboard.Label" DefaultValue="Spike presse-papiers"/>
+        <bt:String id="SpikeOoxml.Label" DefaultValue="Spike getOoxml"/>
+        <bt:String id="SpikeInsert.Label" DefaultValue="Spike insertOoxml"/>
+        <bt:String id="SpikePane.Label" DefaultValue="Spike volet"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="Stub.Tip" DefaultValue="Pas encore implémenté (ADR 0008)."/>
+        <bt:String id="Spike.Tip" DefaultValue="Exécute un spike de l'ADR 0008 et envoie le résultat au serveur de développement."/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

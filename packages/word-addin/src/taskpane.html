@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>md2nativedocx spikes</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script type="module" src="taskpane.js"></script>
+  <style>
+    body { font-family: Segoe UI, sans-serif; font-size: 13px; margin: 12px; }
+    button { display: block; margin: 0 0 8px; padding: 6px 12px; }
+    textarea { width: 100%; height: 120px; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <p>Spike 1, dans un volet : lecture du presse-papiers après un clic dans le volet, et collage manuel.</p>
+  <button id="read">Lire le presse-papiers</button>
+  <textarea id="paste" placeholder="Ctrl+V ici"></textarea>
+  <pre id="status"></pre>
+</body>
+</html>
