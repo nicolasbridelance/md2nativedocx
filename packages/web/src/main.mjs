@@ -96,6 +96,7 @@ function currentFormat() {
 function renderFormat() {
   const format = currentFormat();
   for (const input of formatInputs) input.checked = input.value === format;
+  $('convert-box').dataset.format = format;
   if (!convertButton.disabled) convertButton.textContent = t.convertTo[format];
   const note = $('format-note');
   note.textContent = t.formatNote[format];

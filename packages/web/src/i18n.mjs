@@ -51,7 +51,7 @@ const en = {
   optTocHint: 'Word fills it in when the document is opened.',
 
   convertTo: { docx: 'Convert to Word (.docx)', pptx: 'Convert to PowerPoint (.pptx)', odt: 'Convert to LibreOffice (.odt)' },
-  formatLegend: 'Output',
+  formatLegend: 'Choose what to make',
   formatNote: {
     docx: '',
     pptx: 'One slide per diagram, titled with the heading above it. The text around the diagrams is left out.',
@@ -153,7 +153,7 @@ const fr = {
   optTocHint: 'Word la remplit à l’ouverture du document.',
 
   convertTo: { docx: 'Convertir en Word (.docx)', pptx: 'Convertir en PowerPoint (.pptx)', odt: 'Convertir en LibreOffice (.odt)' },
-  formatLegend: 'Sortie',
+  formatLegend: 'Choisissez quoi produire',
   formatNote: {
     docx: '',
     pptx: 'Une diapositive par diagramme, titrée par le titre qui le précède. Le texte autour des diagrammes n’est pas repris.',

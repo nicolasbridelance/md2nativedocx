@@ -125,12 +125,12 @@
     </section>
 
     <aside class="side">
-      <div class="convert-box">
+      <div class="convert-box" id="convert-box" data-format="docx">
         <fieldset class="formats">
-          <legend data-text="formatLegend">Output</legend>
-          <label><input type="radio" name="format" value="docx" checked><span>Word</span></label>
-          <label><input type="radio" name="format" value="pptx"><span>PowerPoint</span></label>
-          <label><input type="radio" name="format" value="odt"><span>LibreOffice</span></label>
+          <legend data-text="formatLegend">Choose what to make</legend>
+          <label><input type="radio" name="format" value="docx" checked><span>Word<small>.docx</small></span></label>
+          <label><input type="radio" name="format" value="pptx"><span>PowerPoint<small>.pptx</small></span></label>
+          <label><input type="radio" name="format" value="odt"><span>LibreOffice<small>.odt</small></span></label>
         </fieldset>
         <p class="format-note" id="format-note" hidden></p>
         <button type="button" class="primary" id="convert">Convert to Word (.docx)</button>

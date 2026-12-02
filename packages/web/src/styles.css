@@ -7,8 +7,13 @@
   --text: #161b26;
   --muted: #586174;
   --border: #dde1ea;
-  --accent: #2b579a; /* Word blue */
-  --accent-strong: #1e3f73;
+  /* The three formats' hues: close enough to call Word, PowerPoint and LibreOffice to mind, never their
+     brands' own values. --accent is the Word-like one, the page's main colour. */
+  --fmt-docx: #2f5d9e;
+  --fmt-pptx: #c0532d;
+  --fmt-odt: #2c8a4b;
+  --accent: var(--fmt-docx);
+  --accent-strong: #213f6c;
   --accent-text: #ffffff;
   --brand: #6b4fe8; /* the icon's violet */
   --brand-soft: rgb(107 79 232 / 12%);
@@ -26,8 +31,8 @@
   --art-line: #e3e7ef;
   --art-line-strong: #c3cad8;
   --art-node: #dfe9f7;
-  --art-node-edge: #2b579a;
-  --art-node-text: #1e3f73;
+  --art-node-edge: #2f5d9e;
+  --art-node-text: #213f6c;
   --art-code: #1d1933;
   --art-code-text: #e7e3ff;
   --art-code-dim: #8f87b8;
@@ -42,8 +47,11 @@
     --text: #e8ebf1;
     --muted: #a2abbb;
     --border: #2d3441;
-    --accent: #6c9be0;
-    --accent-strong: #93b6ec;
+    --fmt-docx: #79a2e0;
+    --fmt-pptx: #ec9670;
+    --fmt-odt: #66c78c;
+    --accent: var(--fmt-docx);
+    --accent-strong: #9dbcec;
     --accent-text: #0d1117;
     --brand: #a08cff;
     --brand-soft: rgb(160 140 255 / 14%);
@@ -58,8 +66,8 @@
     --art-line: #d3d8e2;
     --art-line-strong: #aeb6c6;
     --art-node: #d5e2f5;
-    --art-node-edge: #2b579a;
-    --art-node-text: #1e3f73;
+    --art-node-edge: #2f5d9e;
+    --art-node-text: #213f6c;
     --art-code: #241f3d;
     --art-code-text: #ece8ff;
     --art-code-dim: #9a92c6;
@@ -308,37 +316,55 @@ textarea:focus-visible { outline: none; }
 .convert-box { display: flex; flex-direction: column; gap: 8px; }
 .shortcut { margin: 0; text-align: center; font-size: 0.82rem; color: var(--muted); }
 
-/* Word, PowerPoint or LibreOffice: a segmented control above the convert button. The radios stay in
-   the page (keyboard, screen readers); only their look is replaced. */
+/* Word, PowerPoint or LibreOffice: three large choices above the convert button, each in its format's
+   hue (a soft nudge: the colour says which application the file opens in). The radios stay in the page
+   (keyboard, screen readers); only their look is replaced. The chosen hue also colours the button. */
+.convert-box[data-format='docx'] { --format: var(--fmt-docx); }
+.convert-box[data-format='pptx'] { --format: var(--fmt-pptx); }
+.convert-box[data-format='odt'] { --format: var(--fmt-odt); }
 .formats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
   margin: 0;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-2);
+  padding: 0;
+  border: none;
 }
 .formats legend {
-  padding: 0 4px 4px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--muted);
+  padding: 0 0 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
 }
-.formats label { position: relative; display: block; }
+.formats label { position: relative; display: block; --hue: var(--fmt-docx); }
+.formats label:nth-of-type(2) { --hue: var(--fmt-pptx); }
+.formats label:nth-of-type(3) { --hue: var(--fmt-odt); }
 .formats input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .formats span {
-  display: block;
-  padding: 8px 6px;
-  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 6px 10px;
+  border: 2px solid var(--border);
+  border-top: 5px solid color-mix(in srgb, var(--hue) 55%, var(--border));
+  border-radius: 12px;
+  background: var(--surface);
   text-align: center;
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  transition: border-color 0.12s ease, background 0.12s ease;
 }
-.formats input:checked + span { background: var(--surface); color: var(--accent-strong); box-shadow: var(--shadow); }
-.formats input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 1px; }
-.formats label:hover input:not(:checked) + span { color: var(--text); }
+.formats small { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.formats input:checked + span {
+  border-color: var(--hue);
+  background: color-mix(in srgb, var(--hue) 12%, var(--surface));
+  color: color-mix(in srgb, var(--hue) 80%, var(--text));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--hue) 25%, transparent);
+}
+.formats input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.formats label:hover input:not(:checked) + span { border-color: color-mix(in srgb, var(--hue) 50%, var(--border)); }
 .format-note { margin: 0; font-size: 0.85rem; color: var(--muted); }
 /* An option that does not apply to the chosen format (SmartArt in a deck, for instance). */
 .option:has(input:disabled) { opacity: 0.45; }
@@ -424,8 +450,9 @@ button, .download {
   font-size: 1rem;
   font-weight: 800;
 }
-#convert { background: linear-gradient(100deg, var(--accent), var(--brand)); }
-#convert:hover:not(:disabled) { background: linear-gradient(100deg, var(--accent-strong), var(--brand)); }
+#convert { background: linear-gradient(100deg, var(--format, var(--accent)), color-mix(in srgb, var(--format, var(--accent)) 55%, var(--brand))); box-shadow: 0 6px 18px color-mix(in srgb, var(--format, var(--accent)) 35%, transparent); }
+#convert:hover:not(:disabled) { background: linear-gradient(100deg, color-mix(in srgb, var(--format, var(--accent)) 80%, #000000), color-mix(in srgb, var(--format, var(--accent)) 45%, var(--brand))); }
+#convert::before { color: var(--format, var(--accent)); }
 #download::before { content: '2'; color: var(--ok); }
 #download {
   background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 85%, #ffffff), var(--ok));
