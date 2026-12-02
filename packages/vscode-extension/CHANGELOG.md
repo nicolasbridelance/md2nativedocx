@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-02
+
 ### Added
 - **Landscape page for diagrams too small to read** (`md2nativedocx.layout.landscapeDiagrams`, CLI
   `MD2NATIVEDOCX_LANDSCAPE_DIAGRAMS=1`, MCP `landscapeDiagrams`; off by default). A flowchart moves to a
@@ -26,6 +28,28 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   in Mermaid (1 flowchart in 20 of a sample of real diagrams showed it as written). In a state diagram, `<br>`
   breaks a transition, state or composite label over several lines. HTML formatting tags (`<b>`, `<i>`,
   `<code>`, `<small>`, `<span>`…) are read as Mermaid draws them; an unknown tag (`List<Item>`) stays as written.
+- **Labels no longer cut off in Word.** Transition, relationship, cardinality and tag labels (state, class, ER,
+  gitGraph, cynefin) were measured a quarter too narrow and could lose their second line. Circles, single
+  braces and the `delay` shape are now sized for the area Word keeps for their text: a Chinese sentence in a
+  circle, or a short `brace` label, lost letters or a line. A lightning bolt (`com-link`) is drawn without its
+  label, as in Mermaid, with a warning when one was written.
+- **Labels stay readable where they meet.** In class, ER and requirement diagrams a label's white background
+  no longer covers the end of the label beside it; a line no longer runs along the border of a box it does
+  not join; a link's label no longer sits on a node its line passes.
+- **In the `.odt`, a link that goes round has its label on its line** (a decision's "no" branch), not floating
+  beside it.
+- **A Gantt chart fits the page instead of being shrunk to unreadable text**, and keeps weekly or daily ticks.
+- **Gantt dates that Mermaid accepts are no longer refused**: `dateFormat` tokens such as `YY-M-D`, and a start
+  date that does not match its format (`2025-12-4`, `3/5/2024`), which Mermaid reads anyway. A day-first
+  format keeps its order there, with a warning where Mermaid reads the month first.
+- **Diagrams opening with a `%%{init}%%` directive over several lines, or with `accTitle` / `accDescr`, are
+  recognised**, and those statements no longer turn into a class, a task or a warning in any type.
+- **ER diagrams**: an entity's attributes written on one line (`USER { string email UK }`) are read, as are
+  several attributes on a line. `erDiagram LR` is read as `direction LR`, with a warning (Mermaid draws an
+  entity named `LR` there).
+- **State diagrams**: a full-width colon (`A --> B： text`, as a Chinese or Japanese keyboard types it)
+  separates the label, with a warning since Mermaid reads it as part of the state name.
+- The export log no longer counts Pandoc's bold and italic runs as unknown schema errors.
 - **The settings panel no longer folds every section after each change.** It also keeps its scroll
   position, its search and the focus.
 - **Landscape sections no longer lose the page number.** With the page-number footer and tables in
