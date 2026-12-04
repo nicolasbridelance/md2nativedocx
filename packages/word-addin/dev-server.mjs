@@ -63,14 +63,22 @@ function fixture(name) {
   return flatOpc(result.fragment);
 }
 
+// A charset only on text: an image or a .wasm with one is not what GitHub Pages would serve.
+const TEXT = /^text\/|^application\/(json|xml)$/;
+
+// Images cacheable as GitHub Pages serves them (max-age=600): Word keeps ribbon icons in its own
+// cache. Everything else no-store, so a rebuild shows at the next reload of the pane.
 function send(res, status, body, type = 'text/plain') {
-  res.writeHead(status, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' });
+  const cache = status === 200 && type.startsWith('image/') ? 'max-age=600' : 'no-store';
+  res.writeHead(status, { 'Content-Type': TEXT.test(type) ? `${type}; charset=utf-8` : type, 'Cache-Control': cache });
   res.end(body);
 }
 
 async function handle(req, res) {
   const url = new URL(req.url, 'https://localhost');
   const path = decodeURIComponent(url.pathname);
+  // One line per request: shows what Word actually fetched (ribbon icons, pages) and when.
+  res.on('finish', () => console.log(`${res.statusCode} ${req.method} ${path}`));
   if (req.method === 'POST' && path.startsWith('/results/')) {
     const name = path.slice('/results/'.length).replace(/[^a-z0-9-]/gi, '_').slice(0, 60);
     const chunks = [];
