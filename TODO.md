@@ -258,12 +258,12 @@ Ensuite, dans l'ordre :
   `insertOoxml` accepte les schémas du moteur en formes natives. Construction reprise : **Coller du MD**
   (volet `packages/word-addin/src/paste.*`, moteur du convertisseur web) insère tout le contenu, vérifié
   par COM dans Word le 2026-12-02 ; le clic réel dans le volet reste à vérifier. Restes connus :
-  - les **SmartArt** gardent leur cadre de 6 in (432 pt) quelle que soit la zone de texte : les
-    générateurs (`packages/core/src/smartart/`) dessinent leur repli pour ce cadre et ignorent
-    `maxDrawingCx`. Tient en A4 et Letter aux marges normales, déborde en A5, marges larges ou colonnes ;
-    corriger dans le cœur (cadre et repli mis à l'échelle), à vérifier dans Word ;
-  - une section **en colonnes** n'est pas prise en compte : la zone vient de la page moins les marges
-    (`page-extent.mjs`), pas de la largeur d'une colonne ;
+  - ~~SmartArt au cadre fixe de 6 in~~ et ~~sections en colonnes~~ (faits le 2026-12-04) : un SmartArt plus
+    large que la zone de texte est réduit, cadre et dessin pré-rendu ensemble (`renderDiagram`,
+    `SmartArtGenerateOptions.drawingScale`), vu dans Word à 3 in de large
+    (`test-corpus/word-verification/smartart-narrow.*`) ; en colonnes, la zone prend la colonne la plus
+    étroite (`page-extent.mjs`, `PageSetup.textColumns`). L'appel `textColumns` reste à voir dans le vrai
+    volet, avec le clic ;
   - Word avant WordApiDesktop 1.3 (Word sur le web) : pas de mise en page lisible, la taille par défaut
     du moteur (Letter) s'applique ;
   - les styles propres à Pandoc (« First Paragraph », « Compact »…) s'ajoutent à la liste de styles du

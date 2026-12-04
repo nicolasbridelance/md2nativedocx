@@ -33,3 +33,13 @@ test('missing, non-numeric or impossible values keep the core default (null)', (
   assert.equal(drawingExtentFromPageSetup({ pageWidth: NaN, pageHeight: 792, leftMargin: 72, rightMargin: 72, topMargin: 72, bottomMargin: 72 }), null);
   assert.equal(drawingExtentFromPageSetup({ pageWidth: 100, pageHeight: 792, leftMargin: 60, rightMargin: 60, topMargin: 72, bottomMargin: 72 }), null);
 });
+
+test('a section in columns gives the narrowest column, never more than the text width', () => {
+  const page = { pageWidth: 612, pageHeight: 792, leftMargin: 72, rightMargin: 72, topMargin: 72, bottomMargin: 72 };
+  assert.equal(drawingExtentFromPageSetup(page, [216, 216])?.cx, 216 * 12700);
+  assert.equal(drawingExtentFromPageSetup(page, [300, 132])?.cx, 132 * 12700, 'unequal columns: the narrowest');
+  assert.equal(drawingExtentFromPageSetup(page, [468])?.cx, 468 * 12700, 'one column: the text width');
+  assert.equal(drawingExtentFromPageSetup(page, [600, 600])?.cx, 468 * 12700, 'never wider than the text area');
+  assert.equal(drawingExtentFromPageSetup(page, [216, NaN])?.cx, 468 * 12700, 'an unreadable width: the text width');
+  assert.equal(drawingExtentFromPageSetup(page, [216, 216])?.cy, 648 * 12700 - 685800, 'height unchanged');
+});

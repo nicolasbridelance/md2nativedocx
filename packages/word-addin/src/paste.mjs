@@ -119,7 +119,7 @@ function convert(markdown, drawingExtent) {
 }
 
 /**
- * The text area of the section the selection is in, in EMU. Word's page setup needs WordApiDesktop 1.3
+ * The text area of the section the selection is in (its narrowest column when it has several), in EMU. Word's page setup needs WordApiDesktop 1.3
  * (current Word for Windows and Mac); elsewhere the core's default applies, the bundled reference.docx's
  * Letter page, and a diagram may run past narrower margins. The selection's own `getOoxml()` is no help: it
  * carries a default Letter `w:sectPr`, not the section's (spike 2 output, 2026-12-02).
@@ -130,8 +130,9 @@ async function sectionDrawingExtent() {
   return Word.run(async (context) => {
     const page = context.document.getSelection().sections.getFirst().pageSetup;
     page.load('pageWidth,pageHeight,leftMargin,rightMargin,topMargin,bottomMargin,gutter,gutterPosition');
+    const columns = page.textColumns.load('items/width');
     await context.sync();
-    return drawingExtentFromPageSetup(page);
+    return drawingExtentFromPageSetup(page, columns.items.map((column) => column.width));
   });
 }
 
