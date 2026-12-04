@@ -225,7 +225,7 @@ Contenu au lot 1, dans cet ordre :
 
 | Contrôle | Type | Ce qu'il fait |
 |---|---|---|
-| **Coller du Markdown** | bouton, ouvre le volet | Lit le presse-papiers et colle à la place de la sélection |
+| **Coller du Markdown** | bouton, ouvre le volet | Lit le presse-papiers et colle à la place de la sélection ; si Word n'a pas donné le focus au volet, un clic sur le bouton du volet (D4) |
 | **Fichier .md** | menu | ▸ **Ouvrir un fichier .md…** : un nouveau document Word ; ▸ **Insérer un fichier .md…** : au curseur |
 | **Réglages** | bouton, ouvre le volet | Vue Réglages |
 
@@ -380,13 +380,16 @@ modèle d'entreprise serait un réglage du lot 3, seulement si quelqu'un le dema
 
 Chaque cas dit ce qui s'est passé et propose une seule action. Les codes d'erreur d'Office.js qui
 distinguent les cas marqués **à vérifier** seront relevés au lot 1, en provoquant chaque cas dans Word.
+Dans la vue Coller, l'action « Coller du Markdown » est le bouton principal, juste sous la carte : la
+carte ne le répète pas (vérifié dans Word le 2026-12-04, deux boutons identiques l'un sous l'autre).
 
 | Cas | Message | Action |
 |---|---|---|
-| Presse-papiers illisible (permission refusée, volet ouvert depuis le menu Compléments) | Pas un bandeau d'erreur : la zone de collage manuel s'ouvre avec « Collez le Markdown ici (Ctrl+V). » | — |
+| Volet ouvert par le bouton du ruban sans recevoir le focus (le cas courant : vérifié dans Word le 2026-12-04, Word garde le focus dans le document et `window.focus()` ne le prend pas) | Carte d'information : « Cliquez sur Coller du Markdown ci-dessous : Word ne laisse pas le volet lire le presse-papiers à son ouverture. » La zone manuelle ne s'ouvre pas : elle paraîtrait active alors qu'un Ctrl+V irait dans le document, en Markdown brut. | Coller du Markdown |
+| Presse-papiers illisible (permission refusée) | Pas un bandeau d'erreur : la zone de collage manuel s'ouvre avec « Collez le Markdown ici (Ctrl+V). » | — |
 | Presse-papiers vide ou sans texte (une image) | « Le presse-papiers ne contient pas de texte. Copiez du Markdown, puis recommencez. » | Coller du Markdown |
-| Document protégé ou en lecture seule (**à vérifier**) | « Ce document est protégé contre les modifications. » | — |
-| Curseur dans un en-tête, une note, une zone de texte, un commentaire ou un contrôle de contenu verrouillé (**à vérifier**) | « Word refuse le collage à cet endroit. Placez le curseur dans le corps du texte. » | Coller du Markdown |
+| Document protégé (Restreindre la modification). Vérifié le 2026-12-04 : Word renvoie `GeneralException` sur `insertOoxml`, le volet demande alors `Document.protectionType` (WordApiDesktop 1.4) | « Ce document est protégé contre les modifications. » | — |
+| Curseur hors du corps du document : en-tête, pied de page, note, zone de texte, commentaire. Vérifié le 2026-12-04 pour l'en-tête : Word refuse dès la lecture de la mise en page ; le volet regarde `Range.parentBody.type` (WordApi 1.3) avant de convertir, corps et cellules de tableau acceptés. Contrôle de contenu verrouillé : **à vérifier** | « Word refuse le collage à cet endroit. Placez le curseur dans le corps du texte. » | Coller du Markdown ; Réessayer dans la vue Fichier |
 | Moteur non téléchargeable (hors ligne au premier usage, proxy d'entreprise) | « Le moteur de conversion (63 Mo) n'a pas pu être téléchargé. Vérifiez la connexion. » | Réessayer |
 | Empreinte du moteur différente de celle attendue | « Le moteur téléchargé n'est pas celui attendu ; il n'a pas été lancé. » | Réessayer · Copier les détails techniques |
 | Word sans WordApiDesktop 1.3 (Word sur le web, Word ancien) | Pas une erreur : une note « Taille des diagrammes : page Letter supposée ». | — |
@@ -505,7 +508,7 @@ de la décision.
 | D1 | Groupe sur l'Accueil ou onglet « Markdown » à part ? | **Accueil** | Coller est quotidien : un onglet à part coûte un clic par collage et s'oublie. Le presse-papiers de Word y est, avec nos verbes. Un seul groupe (spike 3) dont l'icône se reconnaît repliée. Rouvrable au lot 2 si les commandes ne tiennent plus : c'est le manifeste seul. |
 | D2 | Montrer Copier, Couper et Enregistrer avant le lot 2 ? | **Non** | Aucun bouton qui ne marche pas. Les ajouter au lot 2 ne touche que le manifeste. |
 | D3 | « Ouvrir un fichier .md » crée-t-il un nouveau document ? | **Oui** | Le `.docx` complet de Pandoc est ouvert tel quel par `createDocument(base64).open()`, avec le modèle du projet, comme l'export de l'extension ; ouvrir ne touche jamais au document en cours. **À vérifier :** le focus passe au nouveau document, et le comportement de Word sur le web. Si `createDocument` échoue, « Ouvrir » sort du menu ; il n'insère jamais à sa place dans le document en cours. |
-| D4 | Le volet colle-t-il dès son ouverture ? | **Oui** | Un clic, un collage, comme Ctrl+V. Garde-fous : seule l'ouverture par le bouton Coller colle (pas Réglages, pas le menu Compléments, pas un rechargement du volet par Word) ; le collage est une seule opération, annulée par un seul Ctrl+Z (**à vérifier**). |
+| D4 | Le volet colle-t-il dès son ouverture ? | **Oui** | Un clic, un collage, comme Ctrl+V. Garde-fous : seule l'ouverture par le bouton Coller colle (pas Réglages, pas le menu Compléments, pas un rechargement du volet par Word) ; le collage est une seule opération, annulée par un seul Ctrl+Z (vérifié dans Word le 2026-12-04). **Constat du 2026-12-04, avec de vrais clics :** Word garde le plus souvent le focus dans le document à l'ouverture du volet, et le presse-papiers ne peut alors pas être lu (3 essais sur 3 ; 1 lecture réussie sur 5 au spike 1). Le volet le dit et demande un clic sur son propre bouton, qui colle du premier coup (§2.10). Le collage dès l'ouverture reste tenté quand le volet a le focus. |
 | D5 | Clic droit « Copier en Markdown » au lot 2 ? | **Oui, sur le principe** | Geste naturel de la copie sur une sélection (`ContextMenuText`). Coût connu : une *function command* n'a pas le presse-papiers (spike 1), donc le clic droit ouvre le volet, qui copie et dit « Copié ». Retour partiel sur l'ADR 0008, détaillé dans la spec du lot 2. |
 | D6 | Direction des icônes | **C sur le ruban** (planche du 2026-12-04, revenant sur la recommandation A) | Voir D9. |
 | D7 | « Diagramme » ou « schéma » | **Diagramme** | Le mot de l'extension, du site, du manuel et du core. |

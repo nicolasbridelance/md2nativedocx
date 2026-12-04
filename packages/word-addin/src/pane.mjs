@@ -3,9 +3,10 @@
  * The add-in's pane (ADR 0008, UX_SPEC Part 2): one page, three views, chosen by the address the ribbon
  * button opens (manifest.xml):
  *
- *   - `?action=paste`: Paste Markdown. The pane reads the clipboard as soon as it loads, which it can
- *     because the button gave it the focus (spike 1), and pastes in place of the selection taken at that
- *     moment. Only this address pastes on its own (D4): not Settings, not the Add-ins menu, not a reload.
+ *   - `?action=paste`: Paste Markdown. The pane reads the clipboard as soon as it loads when it has the
+ *     focus, and pastes in place of the selection taken at that moment. Word most often keeps the focus
+ *     in the document (spike 1, then real clicks on 2026-12-04): the pane then asks for one click on its
+ *     own Paste button. Only this address pastes on its own (D4): not Settings, the Add-ins menu, a reload.
  *   - `?view=file&action=open|insert`: a .md file opened in a new document, or inserted at the cursor.
  *   - `?view=settings`: diagram options and the pane's appearance (§2.8, D9).
  *
@@ -35,6 +36,21 @@ class ConversionError extends Error {
     this.reason = reason;
   }
 }
+
+/** The selection is outside the document's body (header, footer, note, text box): no paste there (§2.10). */
+class PlacementError extends Error {
+  /** @param {string} bodyType Word.BodyType of the selection */
+  constructor(bodyType) {
+    super(`selection in a ${bodyType} body`);
+    this.name = 'PlacementError';
+  }
+}
+
+/**
+ * Where a paste may go: the document's body and its table cells. Elsewhere Word refuses, and does so
+ * before the insertion, at the page setup read (verified in Word 2026-12-04, cursor in a header).
+ */
+const PASTE_BODIES = new Set(['MainDoc', 'TableCell']);
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const mb = (bytes) => (bytes / 1e6).toFixed(0);
@@ -139,8 +155,14 @@ function convert(markdown, drawingExtent) {
  */
 async function captureTarget() {
   const withPage = Office.context.requirements.isSetSupported('WordApiDesktop', '1.3');
+  const withBody = Office.context.requirements.isSetSupported('WordApi', '1.3'); // Range.parentBody
   return Word.run(async (context) => {
     const target = context.document.getSelection();
+    if (withBody) {
+      const body = target.parentBody.load('type');
+      await context.sync();
+      if (!PASTE_BODIES.has(body.type)) throw new PlacementError(body.type);
+    }
     context.trackedObjects.add(target);
     let page = null;
     let columns = null;
@@ -246,19 +268,44 @@ async function copyDetails(error) {
  * @param {unknown} err
  * @param {import('./pane-text.mjs').Action} action
  * @param {() => void} retry
+ * @param {boolean} [locked] The document is under Restrict Editing (isProtected())
  */
-function showFailure(err, action, retry) {
+function showFailure(err, action, retry, locked = false) {
   const error = /** @type {any} */ (err);
   const details = { label: t.copyDetails, run: () => void copyDetails(error) };
-  const again = { label: action === 'paste' ? t.verbs.paste.button : t.retry, run: retry };
+  // In the Paste view the action is the main Paste button just below the card: not repeated in it.
+  const again = action === 'paste' ? [] : [{ label: t.retry, run: retry }];
   if (error instanceof ConversionError && error.reason === 'network') return showCard('error', t.engineNetwork, { actions: [{ label: t.retry, run: retry }] });
   if (error instanceof ConversionError && error.reason === 'integrity') return showCard('error', t.engineIntegrity, { actions: [{ label: t.retry, run: retry }, details] });
   if (error instanceof ConversionError && error.reason === 'unsupported') return showCard('error', t.engineUnsupported, { actions: [details] });
-  // Office.js error codes (OfficeExtension.Error.code). Which code each case raises is to be checked in
-  // Word (§2.10, "à vérifier"); these are the documented ones.
-  if (error?.code === 'AccessDenied') return showCard('error', t.protectedDoc);
-  if (error?.code === 'InvalidArgument' || error?.code === 'NotAllowed') return showCard('error', t.refusedHere, { actions: [again] });
+  // Checked in Word 2026-12-04: a protected document and a cursor outside the body both come back as
+  // GeneralException, so they are recognised by `locked` (isProtected) and PlacementError. The documented
+  // codes are kept for the hosts that raise them.
+  if (locked || error?.code === 'AccessDenied') return showCard('error', t.protectedDoc);
+  if (error instanceof PlacementError) return showCard('error', t.refusedHere, { actions: again });
+  if (error?.code === 'InvalidArgument' || error?.code === 'NotAllowed') return showCard('error', t.refusedHere, { actions: again });
   return showCard('error', t.failed(action, error?.message ?? String(error)), { actions: [details] });
+}
+
+/**
+ * Whether the document is under Restrict Editing. Word reports an insertion into a protected document
+ * only as a GeneralException of insertOoxml (verified in Word 2026-12-04), so the pane asks for the
+ * cause once the insertion has failed. Without WordApiDesktop 1.4 the answer is unknown: false.
+ * @returns {Promise<boolean>}
+ */
+async function isProtected() {
+  if (!Office.context.requirements.isSetSupported('WordApiDesktop', '1.4')) return false;
+  try {
+    return await Word.run(async (context) => {
+      const doc = context.document;
+      doc.load('protectionType');
+      await context.sync();
+      return doc.protectionType !== 'NoProtection';
+    });
+  } catch {
+    // Asked only to word the failure better: the original error is still shown when this fails.
+    return false;
+  }
 }
 
 // --- Actions ------------------------------------------------------------------------------------------
@@ -294,7 +341,7 @@ async function convertInPlace(markdown, action) {
     showNotes([...(captured.extent || !result.diagrams ? [] : [t.letterAssumed]), ...result.warnings]);
   } catch (err) {
     if (target) await release(target);
-    showFailure(err, action, () => void (action === 'paste' ? pasteClipboard() : convertInPlace(markdown, action)));
+    showFailure(err, action, () => void (action === 'paste' ? pasteClipboard() : convertInPlace(markdown, action)), await isProtected());
   } finally {
     waiting = null;
     setBusy(false);
@@ -334,6 +381,15 @@ async function openAsDocument(markdown) {
 /** Reads the clipboard; when it cannot, offers the text box instead, without an error (§2.10). */
 async function pasteClipboard() {
   if (busy) return;
+  if (!document.hasFocus()) {
+    // Opened by the ribbon button, Word most often keeps the focus in the document (verified in Word
+    // 2026-12-04; window.focus() does not take it) and the clipboard cannot be read. The pane's own
+    // button works at the first click. Not the manual box: it would look focused while Ctrl+V goes to
+    // the document, as raw Markdown.
+    showCard('info', t.clickToPaste);
+    $('paste-btn').focus();
+    return;
+  }
   if (!flag.get('clipboardAsked')) {
     showCard('info', t.clipboardAsk);
     flag.set('clipboardAsked');
@@ -342,13 +398,13 @@ async function pasteClipboard() {
   try {
     text = await navigator.clipboard.readText();
   } catch {
-    // Permission refused or no focus (pane opened from the Add-ins menu): the manual box takes over.
+    // Permission refused (§2.9): the manual box takes over, without an error.
     showCard('idle', t.ready);
     openManual();
     return;
   }
   if (!text.trim()) {
-    showCard('error', t.emptyClipboard, { actions: [{ label: t.verbs.paste.button, run: () => void pasteClipboard() }] });
+    showCard('error', t.emptyClipboard); // its action is the main Paste button, just below
     return;
   }
   await convertInPlace(text, 'paste');

@@ -28,6 +28,7 @@ const fr = {
   manualLabel: 'Collez le Markdown ici (Ctrl+V).',
   clipboardAsk: 'Word va vous demander l’accès au presse-papiers : il sert seulement à lire ce que vous collez.',
   ready: 'Copiez du Markdown, puis cliquez sur Coller du Markdown.',
+  clickToPaste: 'Cliquez sur Coller du Markdown ci-dessous : Word ne laisse pas le volet lire le presse-papiers à son ouverture.',
 
   // First run.
   welcomeTitle: 'Bienvenue',
@@ -109,6 +110,7 @@ const en = {
   manualLabel: 'Paste the Markdown here (Ctrl+V).',
   clipboardAsk: 'Word will ask for access to the clipboard: it is only used to read what you paste.',
   ready: 'Copy some Markdown, then click Paste Markdown.',
+  clickToPaste: 'Click Paste Markdown below: Word does not let the pane read the clipboard as it opens.',
 
   welcomeTitle: 'Welcome',
   welcomeSteps: [

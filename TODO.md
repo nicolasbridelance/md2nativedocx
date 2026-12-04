@@ -39,11 +39,27 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    Décisions D1 à D9 de la spec (§2.14) tranchées le 2026-12-04 ; icônes : C sur le ruban, A et B en
    réglage du volet (D9). **Construits le 2026-12-04** : ruban final (`manifest.xml`, harnais des spikes
    à part dans `manifest-spikes.xml`), icônes C aux huit tailles (`scripts/build-icons.mjs`), volet à
-   trois vues (`src/pane.*`) avec réglages et apparence. **Reste : la vérification par de vrais clics dans
-   Word** (redémarrer Word avec `npm run dev -w packages/word-addin` lancé) : les codes d'erreur
-   d'Office.js par cas (§2.10), un seul Ctrl+Z par collage (D4), rechargement ou non du volet quand deux
-   boutons l'ouvrent (§2.4), focus et Word sur le web pour « Ouvrir » (D3), recherche Alt+Q, captures du
-   ruban en thèmes Couleur et Noir à 100 et 150 %.
+   trois vues (`src/pane.*`) avec réglages et apparence. **Vérifié par de vrais clics dans Word le
+   2026-12-04** (Word 16.0.20625, Windows) : icônes C affichées sur le ruban ; collage (titre, tableau,
+   flowchart en formes, graphique, SmartArt) et bilan ; un seul Ctrl+Z annule un collage ; le volet se
+   recharge quand un autre bouton l'ouvre ; « Ouvrir » crée un nouveau document ; presse-papiers vide,
+   document protégé, curseur dans un en-tête ; collage dans une cellule de tableau ; « Copier les détails
+   techniques ». Corrigé en route : le serveur de dev servait les images en `no-store` (Word les
+   télécharge mais ne les affiche pas ; GitHub Pages sert `max-age=600`) ; le bouton du ruban n'ouvre
+   presque jamais le volet avec le focus, d'où une carte qui demande un clic sur le bouton du volet (D4,
+   §2.10) ; protection et en-tête arrivent en `GeneralException`, reconnus par `protectionType` et
+   `parentBody.type` ; plus de bouton Coller en double dans la carte. **Reste :**
+   - captures du ruban en thèmes Couleur et Noir à 100 et 150 % (le thème d'Office suit le compte : au
+     mainteneur) ; recherche Alt+Q ; Word sur le web pour « Ouvrir » (D3) ;
+   - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis
+     Accueil > Compléments, à chaque démarrage de Word : à revérifier avec un add-in installé par
+     « Charger mon complément » ou par l'admin ;
+   - **« Ouvrir » donne un document en anglais (États-Unis)** pour la correction : `w:lang` vaut `en-US`
+     dans `packages/cli/reference-docx-src/word/styles.xml`. Touche aussi le CLI et l'extension. Piste :
+     passer la langue (métadonnée `lang` du Markdown, sinon `Office.context.contentLanguage`) à Pandoc ;
+   - **un diagramme collé dans une cellule de tableau déborde** de la cellule : la largeur vient de la
+     section (`page-extent.mjs`). Piste : `Range.parentTableCell` (WordApi 1.3) pour la largeur de la
+     cellule.
 4. **Conformité syntaxique Mermaid 1:1** (§2, « Conformité Mermaid ») : **en pause depuis le
    2026-12-04** (rendements décroissants : 407/407 au différentiel ; les 17 pages restantes sont des types
    rares). Reprend après l'add-in, ou plus tôt si un retour d'usage montre une erreur de lecture.
