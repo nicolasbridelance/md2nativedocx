@@ -2,8 +2,9 @@
 
 > **2026-12-04 : l'UX de l'add-in est spécifiée** dans `docs/specs/UX_SPEC.md` Partie 2, qui prime sur
 > ce document pour le ruban. Elle ne livre que les boutons qui marchent (Coller, Fichier .md, Réglages) ;
-> Copier, Couper et Enregistrer attendent le convertisseur inverse. Elle propose aussi le clic droit
-> « Copier en Markdown » en plus du ruban (décision D5, au mainteneur).
+> Copier, Couper et Enregistrer attendent le convertisseur inverse. **Retour partiel sur le §1 ci-dessous**
+> (décision D5 du mainteneur, 2026-12-04) : le clic droit « Copier en Markdown » sur une sélection est
+> adopté pour le lot 2, en plus du ruban. Il ouvre le volet, seul à avoir le presse-papiers.
 
 > **2026-12-02 : spikes faits** par l'agent dans le Word desktop local (harnais
 > `packages/word-addin/` sur la branche `feat/word-addin-spikes`), compte rendu

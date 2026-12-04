@@ -154,9 +154,8 @@ plupart des extensions markdown) sans se confondre avec la couleur de marque de 
 
 **Statut : réécrite le 2026-12-04, après les spikes** (ADR 0008, compte rendu
 `docs/adr/spikes/spike-word-addin/spike.md`) et le volet « Coller du MD » construit sur la branche
-`feat/word-addin-spikes`. Le lot 1 (§2.13) est prêt à implémenter. Les choix qui reviennent au
-mainteneur sont rassemblés au §2.14, chacun avec une recommandation. Tant qu'il n'a pas tranché, c'est
-la recommandation qui s'applique.
+`feat/word-addin-spikes`. Le lot 1 (§2.13) est prêt à implémenter. Les choix qui revenaient au
+mainteneur sont rassemblés au §2.14 : **tous tranchés le 2026-12-04**, comme recommandé.
 
 Les faits de plateforme cités ici ont été vérifiés : dans le Word desktop local par les spikes, sinon
 sur Microsoft Learn le 2026-12-04 (pages `add-in-icons`, `contextual-tabs`, `keyboard-shortcuts`,
@@ -491,20 +490,23 @@ tailles à 100 %) ; les autres servent aux écrans à 125-300 %. Au lot 1, cela 
   aura sa propre spec. Le même convertisseur sert à « Paste Word as MD » dans `TODO.md`.
 - **Lot 3, confort et diffusion :** *shared runtime* (raccourcis clavier, moteur gardé chargé entre deux
   ouvertures du volet), les quatre autres langues, vérification sur Word pour Mac et Word sur le web,
-  hébergement et distribution (§2.14, D8).
+  distribution (Marketplace) ; l'hébergement est tranché (§2.14, D8).
 
 ## 2.14 Décisions du mainteneur
 
-| # | Question | Recommandation |
-|---|---|---|
-| D1 | Groupe sur l'Accueil ou onglet « Markdown » à part ? | **Accueil**, près du presse-papiers de Word, avec nos mêmes verbes. Un onglet à part est un clic de plus pour chaque collage. |
-| D2 | Montrer Copier, Couper et Enregistrer avant le lot 2 ? | **Non**, aucun bouton qui ne marche pas. |
-| D3 | « Ouvrir un fichier .md » crée-t-il un nouveau document ? | **Oui**, avec le modèle du projet, comme l'export de l'extension. « Insérer un fichier .md » couvre le collage au curseur. `createDocument().open()` est **à vérifier**. |
-| D4 | Le volet colle-t-il dès son ouverture ? | **Oui**, comme Ctrl+V : un clic, un collage. |
-| D5 | Clic droit « Copier en Markdown » au lot 2 ? | **Oui.** L'ADR 0008 l'avait écarté pour garder un seul point d'entrée, mais le clic droit sur une sélection est le geste naturel de la copie, et il vient en plus du ruban. |
-| D6 | Direction des icônes | Après la planche (§2.12). Recommandation de départ : A. |
-| D7 | « Diagramme » ou « schéma » | **Diagramme**, comme partout ailleurs dans le projet. |
-| D8 | Où servir les pages de l'add-in ? | **Sur le même site GitHub Pages que le convertisseur** (`/word/`). C'est le même moteur et le même `pandoc.wasm` épinglé, sous la même CSP. Le document ne quitte jamais le poste ; seul le code de l'add-in est téléchargé. |
+**Tranchées le 2026-12-04**, toutes comme recommandé. Les garde-fous de la dernière colonne font partie
+de la décision.
+
+| # | Question | Décision | Pourquoi, et garde-fous |
+|---|---|---|---|
+| D1 | Groupe sur l'Accueil ou onglet « Markdown » à part ? | **Accueil** | Coller est quotidien : un onglet à part coûte un clic par collage et s'oublie. Le presse-papiers de Word y est, avec nos verbes. Un seul groupe (spike 3) dont l'icône se reconnaît repliée. Rouvrable au lot 2 si les commandes ne tiennent plus : c'est le manifeste seul. |
+| D2 | Montrer Copier, Couper et Enregistrer avant le lot 2 ? | **Non** | Aucun bouton qui ne marche pas. Les ajouter au lot 2 ne touche que le manifeste. |
+| D3 | « Ouvrir un fichier .md » crée-t-il un nouveau document ? | **Oui** | Le `.docx` complet de Pandoc est ouvert tel quel par `createDocument(base64).open()`, avec le modèle du projet, comme l'export de l'extension ; ouvrir ne touche jamais au document en cours. **À vérifier :** le focus passe au nouveau document, et le comportement de Word sur le web. Si `createDocument` échoue, « Ouvrir » sort du menu ; il n'insère jamais à sa place dans le document en cours. |
+| D4 | Le volet colle-t-il dès son ouverture ? | **Oui** | Un clic, un collage, comme Ctrl+V. Garde-fous : seule l'ouverture par le bouton Coller colle (pas Réglages, pas le menu Compléments, pas un rechargement du volet par Word) ; le collage est une seule opération, annulée par un seul Ctrl+Z (**à vérifier**). |
+| D5 | Clic droit « Copier en Markdown » au lot 2 ? | **Oui, sur le principe** | Geste naturel de la copie sur une sélection (`ContextMenuText`). Coût connu : une *function command* n'a pas le presse-papiers (spike 1), donc le clic droit ouvre le volet, qui copie et dit « Copié ». Retour partiel sur l'ADR 0008, détaillé dans la spec du lot 2. |
+| D6 | Direction des icônes | **A, à confirmer sur la planche** | La métaphore de Word se lit sans libellé ; la pastille losange fait la famille. B ne se devine pas à 16 px ; C contredit « pas de texte ». |
+| D7 | « Diagramme » ou « schéma » | **Diagramme** | Le mot de l'extension, du site, du manuel et du core. |
+| D8 | Où servir les pages de l'add-in ? | **GitHub Pages, sous `/word/`** | Même moteur, même `pandoc.wasm` épinglé, même déploiement. Seule différence de sécurité, limitée à `/word/` : Office.js chargé depuis `appsforoffice.microsoft.com`, exigé par Microsoft, autorisé par la CSP de ces seules pages (une CSP par page, en `<meta>`, puisque Pages ne règle pas les en-têtes) ; le convertisseur garde « aucun script tiers ». Ligne ajoutée au tableau Sécurité d'`AGENTS.md`. La diffusion (Marketplace) reste au lot 3. |
 
 ## 2.15 Ce que l'add-in ne fait pas
 

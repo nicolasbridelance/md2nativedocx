@@ -36,7 +36,8 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
 0. **Add-in Word, lot 1** (décision du mainteneur le 2026-12-04, passe devant le reste) : l'add-in livrable
    avec ce qui existe, selon `docs/specs/UX_SPEC.md` Partie 2 (réécrite le même jour) : ruban final,
    volet refait (états, textes, bilan, thème de Word), icônes, vérification par de vrais clics dans Word.
-   Décisions D1 à D8 de la spec (§2.14) ouvertes au mainteneur, recommandation appliquée en attendant.
+   Décisions D1 à D8 de la spec (§2.14) tranchées le 2026-12-04, comme recommandé. Prochaine étape :
+   planche d'icônes (D6), puis volet et ruban.
 4. **Conformité syntaxique Mermaid 1:1** (§2, « Conformité Mermaid ») : **en pause depuis le
    2026-12-04** (rendements décroissants : 407/407 au différentiel ; les 17 pages restantes sont des types
    rares). Reprend après l'add-in, ou plus tôt si un retour d'usage montre une erreur de lecture.
