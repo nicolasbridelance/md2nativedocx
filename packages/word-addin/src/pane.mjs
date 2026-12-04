@@ -121,9 +121,10 @@ worker.onerror = (event) => {
 /**
  * @param {string} markdown
  * @param {{ cx: number, cy: number } | null} drawingExtent
+ * @param {string} [lang] For a new document: its language (a BCP 47 tag), unless the Markdown sets one.
  * @returns {Promise<{ document: Uint8Array, warnings: string[], diagrams: number, kinds?: import('./pane-text.mjs').DiagramKinds }>}
  */
-function convert(markdown, drawingExtent) {
+function convert(markdown, drawingExtent, lang) {
   if (engine.failed) {
     // A failed start is retried by a new "start": the worker forgets the failure.
     engine.failed = undefined;
@@ -137,6 +138,7 @@ function convert(markdown, drawingExtent) {
     smartArtStyle: settings.smartArtStyle,
     nativeCharts: settings.nativeCharts,
     ...(drawingExtent ? { drawingExtent } : {}),
+    ...(lang ? { lang } : {}),
   };
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
@@ -369,7 +371,8 @@ async function openAsDocument(markdown) {
   showCard('busy', t.verbs.open.busy);
   try {
     // No drawing extent: the new document has the project's template and its page, as the CLI's export.
-    const result = await convert(markdown, null);
+    // Word's editing language, as a document made with File > New would have; the engine keeps only a tag.
+    const result = await convert(markdown, null, Office.context.contentLanguage);
     try {
       await Word.run(async (context) => {
         context.application.createDocument(base64(result.document)).open();

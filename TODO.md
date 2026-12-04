@@ -50,15 +50,21 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    §2.10) ; protection et en-tête arrivent en `GeneralException`, reconnus par `protectionType` et
    `parentBody.type` ; plus de bouton Coller en double dans la carte ; un diagramme collé dans une cellule
    de tableau en débordait (largeur de la section) : il prend la cellule moins ses marges, vérifié dans Word
-   (cellule de 226,8 pt, dessin de 219,8 pt). **Reste :**
+   (cellule de 226,8 pt, dessin de 219,8 pt) ; « Ouvrir » donnait un document en anglais (États-Unis) : il
+   prend la langue d'édition de Word (`Office.context.contentLanguage`) sauf `lang:` dans le Markdown,
+   vérifié dans Word (Français (France), 1036). En route : **Word ne soulignait aucune faute dans aucun
+   `.docx` du projet** (CLI, extension, site, add-in), car Pandoc écrit `w:proofState` « clean » dans
+   `settings.xml` ; `postProcessPackage` l'enlève (`withoutProofState`), vérifié dans Word (0 faute avec,
+   1 sans) et au validateur Open XML (mêmes 13 erreurs connues de Pandoc). **Reste :**
    - captures du ruban en thèmes Couleur et Noir à 100 et 150 % (le thème d'Office suit le compte : au
      mainteneur) ; recherche Alt+Q ; Word sur le web pour « Ouvrir » (D3) ;
    - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis
      Accueil > Compléments, à chaque démarrage de Word : à revérifier avec un add-in installé par
      « Charger mon complément » ou par l'admin ;
-   - **« Ouvrir » donne un document en anglais (États-Unis)** pour la correction : `w:lang` vaut `en-US`
-     dans `packages/cli/reference-docx-src/word/styles.xml`. Touche aussi le CLI et l'extension. Piste :
-     passer la langue (métadonnée `lang` du Markdown, sinon `Office.context.contentLanguage`) à Pandoc ;
+   - **langue par défaut du CLI, de l'extension et du site** : `en-US` (`w:lang` de
+     `packages/cli/reference-docx-src/word/styles.xml`) quand le Markdown n'a pas de `lang:`. L'add-in passe
+     déjà la langue d'édition de Word pour « Ouvrir » (option `lang` du moteur, `setDocumentLanguage`). À
+     décider : langue du système pour le CLI et l'extension, `navigator.language` pour le site ?
 4. **Conformité syntaxique Mermaid 1:1** (§2, « Conformité Mermaid ») : **en pause depuis le
    2026-12-04** (rendements décroissants : 407/407 au différentiel ; les 17 pages restantes sont des types
    rares). Reprend après l'add-in, ou plus tôt si un retour d'usage montre une erreur de lecture.

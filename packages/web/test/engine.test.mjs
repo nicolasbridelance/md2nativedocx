@@ -1,8 +1,32 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ODT_DRAWING_EXTENT } from '../src/engine.mjs';
+import { ODT_DRAWING_EXTENT, setDocumentLanguage } from '../src/engine.mjs';
 import { resolveMaxDrawingExtentEmu } from '../../cli/src/referenceDocBuilder.mjs';
 
 test('a .odt diagram gets the same room as in the CLI (A4, the bundled reference.odt)', () => {
   assert.deepEqual({ ...ODT_DRAWING_EXTENT }, resolveMaxDrawingExtentEmu({ pageSize: 'A4' }));
+});
+
+test('a language tag becomes the document language when the Markdown sets none', () => {
+  const ast = { meta: { title: { t: 'MetaInlines', c: [] } } };
+  setDocumentLanguage(ast, 'fr-FR');
+  assert.deepEqual(ast.meta.lang, { t: 'MetaString', c: 'fr-FR' });
+  assert.ok(ast.meta.title, 'other metadata kept');
+  const bare = {};
+  setDocumentLanguage(bare, 'zh-Hans-CN');
+  assert.deepEqual(bare, { meta: { lang: { t: 'MetaString', c: 'zh-Hans-CN' } } });
+});
+
+test("the Markdown's own lang wins", () => {
+  const ast = { meta: { lang: { t: 'MetaInlines', c: [{ t: 'Str', c: 'de-DE' }] } } };
+  setDocumentLanguage(ast, 'fr-FR');
+  assert.deepEqual(ast.meta.lang, { t: 'MetaInlines', c: [{ t: 'Str', c: 'de-DE' }] });
+});
+
+test('anything but a language tag is ignored', () => {
+  for (const value of [undefined, '', 'fr_FR', 'fr-FR"/><w:x', 'f', 'fr--FR', ' fr-FR', 42]) {
+    const ast = { meta: {} };
+    setDocumentLanguage(ast, /** @type {string} */ (value));
+    assert.deepEqual(ast.meta, {}, String(value));
+  }
 });
