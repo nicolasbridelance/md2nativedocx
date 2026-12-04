@@ -423,15 +423,15 @@ trop chargée ou d'un autre style s'y voit tout de suite.
 **Ce qu'il faut produire.** L'icône de l'add-in (liste des compléments, bulle d'installation), l'icône
 du groupe (affichée seule quand le groupe se replie) et une icône par commande : Coller du Markdown,
 Fichier .md, Ouvrir un fichier .md, Insérer un fichier .md, Réglages ; au lot 2 : Copier, Couper,
-Enregistrer. Chacune en 16, 20, 24, 32, 40, 48, 64, 80 et 96 px. Microsoft exige 16, 20 et 32 px (les
-tailles à 100 %) ; les autres servent aux écrans à 125-300 %. Au lot 1, cela fait 6 icônes × 9 tailles.
+Enregistrer. Chacune en 16, 20, 24, 32, 40, 48, 64 et 80 px, les tailles que le manifeste accepte (96 n'en fait
+pas partie). Le manifeste exige 16, 32 et 80 px ; les autres servent aux écrans à 125-300 %. Au lot 1,
+cela fait 6 icônes × 8 tailles.
 
 **La charte de Microsoft pour les icônes d'add-in**, à suivre parce que c'est ce qui fait qu'une icône
 « appartient » au ruban :
 
-- style *monoline* : contour de 1 px jusqu'à 32 px, 2 px de 40 à 80 px, 3 px à 96 px ;
-- marge intérieure : 0 px à 16, 1 px à 20 et 24, 2 px à 32 et 40, 3 px à 48, 4 px à 64, 5 px à 80,
-  6 px à 96 ;
+- style *monoline* : contour de 1 px jusqu'à 32 px, 2 px de 40 à 80 px ;
+- marge intérieure : 0 px à 16, 1 px à 20 et 24, 2 px à 32 et 40, 3 px à 48, 4 px à 64, 5 px à 80 ;
 - couleurs en aplat (ni dégradé ni ombre). Une palette restreinte : quatre gris, puis bleu, vert,
   jaune, rouge et violet. Une couleur en plus du contour et du remplissage, deux au plus ;
 - deux éléments au plus : un **sujet** centré et un **modificateur** en bas à droite. Les découpes ont
@@ -455,8 +455,8 @@ tailles à 100 %) ; les autres servent aux écrans à 125-300 %. Au lot 1, cela 
 
 1. **Les petites tailles.** Une icône réduite de 32 à 16 px devient floue. Les tailles 16 et 20 sont donc
    **dessinées à part, au pixel** : traits sur des coordonnées entières, et une pastille simplifiée à
-   16 px (losange plein, non scindé). On dessine quatre maîtres SVG par icône (16 ; 20-24 ; 32 ; 40-96),
-   pas un seul que l'on réduit.
+   16 px (losange plein, non scindé). Pour le ruban (style C), chaque taille est placée sur sa propre
+   grille de pixels (`assets/icons/icons.mjs`), pas réduite d'un seul dessin.
 2. **Les thèmes sombres.** Une icône d'add-in ne change pas avec le thème de Word, alors que celles de
    Microsoft le font. Un contour foncé sur fond clair reste lisible sur le ruban Noir de Word : c'est
    l'usage d'Office, et c'est pourquoi le remplissage clair est imposé. Chaque icône est vérifiée sur les

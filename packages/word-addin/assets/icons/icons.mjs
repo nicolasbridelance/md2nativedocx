@@ -176,12 +176,15 @@ function brandSubject(size, subjectArt, subjectBox) {
 
 // --- Direction C, drawn for every ribbon size ----------------------------------------------------
 
-/** Every size Microsoft asks of a ribbon icon: 16, 20 and 32 at 100 %, the rest for 125-300 %. */
-export const RIBBON_SIZES = [16, 20, 24, 32, 40, 48, 64, 80, 96];
+/**
+ * Every size a ribbon icon of the manifest takes: 16, 32 and 80 required, the others optional, for
+ * 125-300 % displays (Microsoft Learn, manifest `Image` element; 96 is not one of them).
+ */
+export const RIBBON_SIZES = [16, 20, 24, 32, 40, 48, 64, 80];
 
 /** Microsoft's add-in icon guidance: outline weight and inner padding at each size. */
-const OUTLINE = (s) => (s <= 32 ? 1 : s < 96 ? 2 : 3);
-const PADDING = { 16: 0, 20: 1, 24: 1, 32: 2, 40: 2, 48: 3, 64: 4, 80: 5, 96: 6 };
+const OUTLINE = (s) => (s <= 32 ? 1 : 2);
+const PADDING = { 16: 0, 20: 1, 24: 1, 32: 2, 40: 2, 48: 3, 64: 4, 80: 5 };
 
 /**
  * Snap a coordinate so a stroke of weight `w` lands on whole pixels: an odd weight is centred on a
