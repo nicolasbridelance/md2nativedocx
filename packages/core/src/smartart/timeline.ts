@@ -284,7 +284,7 @@ export function generateTimeline(chart: TimelineChart, options: SmartArtGenerate
     styleXml: buildStyleXml(style, STYLE_URN, LABELS),
     frame: g.frame,
   };
-  if (withDrawing) out.drawingXml = buildDiagramDrawingXml(timelineShapes(g, texts, { axis: pAxis, dot: pDot, text: pText }, style), style);
+  if (withDrawing) out.drawingXml = buildDiagramDrawingXml(timelineShapes(g, texts, { axis: pAxis, dot: pDot, text: pText }, style), style, options.drawingScale);
   return out;
 }
 

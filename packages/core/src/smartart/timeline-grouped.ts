@@ -344,6 +344,6 @@ export function generateGroupedTimeline(groups: TimeLineGroup[], options: SmartA
       });
     });
   });
-  out.drawingXml = buildDiagramDrawingXml(shapes, style);
+  out.drawingXml = buildDiagramDrawingXml(shapes, style, options.drawingScale);
   return out;
 }

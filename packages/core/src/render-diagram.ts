@@ -17,13 +17,13 @@ import { detectDiagramType, type DiagramType } from './parser/diagram-type.js';
 import { parseMermaid } from './parser/index.js';
 import { layout } from './layout/layout.js';
 import { nodeTextFit, translateToOoxml } from './translator/ooxml-translator.js';
-import type { CanvasOptions } from './translator/canvas.js';
+import { DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY, type CanvasOptions } from './translator/canvas.js';
 import { DiagramTooLargeError } from './layout/graph-limits.js';
 import { escapeXml } from './translator/xml-escape.js';
 import type { ChartWorkbook, NativeChart, NativeChartOptions } from './translator/native-chart.js';
 import { MAX_TREE_DEPTH, classifyTopology, flowchartTreeDepth, type SmartArtIneligible } from './smartart/classify.js';
 import { generateSmartArt, type SmartArtGenerated, type SmartArtGeneratedLayout } from './smartart/dispatch.js';
-import { DRAWING_REL_TOKEN } from './smartart/drawing.js';
+import { DRAWING_FRAME, DRAWING_REL_TOKEN } from './smartart/drawing.js';
 import { buildSmartArtDrawingXml, smartArtFallbackMessage } from './smartart/embed.js';
 import type { SmartArtGenerateOptions } from './smartart/generate-options.js';
 import { SMARTART_STYLES, type SmartArtStyle } from './smartart/styles.js';
@@ -126,6 +126,8 @@ export interface RenderOptions extends CanvasOptions {
    * Try SmartArt for the diagrams that can be one (flowchart chain/tree/cycle, mindmap, treeView,
    * timeline, journey, kanban, and the simple cases of gitGraph, state and class diagrams). Off by
    * default: a SmartArt result comes with {@link SmartArtPart}s the caller must add to the package.
+   * A SmartArt larger than `maxDrawingCx` x `maxDrawingCy` is shrunk to fit, frame and pre-rendered
+   * drawing alike, as shapes are.
    */
   smartArt?: boolean;
   /** SmartArt look (default `colorful`). An unknown value falls back to the default. */
@@ -638,8 +640,21 @@ export function renderDiagram(source: string, options: RenderOptions = {}): Rend
       const id = newPartId();
       try {
         const style = options.smartArtStyle && SMARTART_STYLES.includes(options.smartArtStyle) ? options.smartArtStyle : 'colorful';
-        const generated = generate({ drawing: options.smartArtDrawing !== false, style });
+        const drawing = options.smartArtDrawing !== false;
+        let generated = generate({ drawing, style });
         if (!generated) return null;
+        // The generators lay out in their own frame; a narrower text area shrinks frame and drawing alike.
+        const natural = generated.frame ?? DRAWING_FRAME;
+        const scale = Math.min(
+          1,
+          (options.maxDrawingCx ?? DEFAULT_MAX_DRAWING_CX) / natural.cx,
+          (options.maxDrawingCy ?? DEFAULT_MAX_DRAWING_CY) / natural.cy,
+        );
+        if (scale < 1 && drawing) {
+          generated = generate({ drawing, style, drawingScale: scale });
+          if (!generated) return null;
+        }
+        const frame = { cx: Math.round(natural.cx * scale), cy: Math.round(natural.cy * scale) };
         const placeholder = (rel: string): string => `SMARTART_PLACEHOLDER:${id}:${rel}`;
         const part: SmartArtPart = {
           kind: 'smartart',
@@ -652,7 +667,7 @@ export function renderDiagram(source: string, options: RenderOptions = {}): Rend
         };
         const fragment = buildSmartArtDrawingXml(
           { dm: placeholder('dm'), lo: placeholder('lo'), qs: placeholder('qs'), cs: placeholder('cs') },
-          generated.frame ? { widthEmu: generated.frame.cx, heightEmu: generated.frame.cy } : {},
+          { widthEmu: frame.cx, heightEmu: frame.cy },
         );
         return { kind: 'smartart', fragment, parts: [part] };
       } catch (err) {

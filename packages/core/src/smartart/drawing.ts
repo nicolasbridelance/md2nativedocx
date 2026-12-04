@@ -165,14 +165,36 @@ function shapeXml(shape: DrawingShape, style: SmartArtStyle): string {
   );
 }
 
-/** The complete `word/diagrams/drawingN.xml` part for `shapes`. */
-export function buildDiagramDrawingXml(shapes: DrawingShape[], style: SmartArtStyle = 'simple'): string {
+/**
+ * `shape` drawn `scale` times its size: position, size, connector path and font together, so a
+ * label still fits its box. Line widths stay as they are, like Word's own SmartArt at a smaller size.
+ */
+function scaleShape(shape: DrawingShape, scale: number): DrawingShape {
+  const s = (v: number): number => Math.round(v * scale);
+  return {
+    ...shape,
+    x: s(shape.x),
+    y: s(shape.y),
+    cx: s(shape.cx),
+    cy: s(shape.cy),
+    ...(shape.path ? { path: shape.path.map(([px, py]): [number, number] => [px * scale, py * scale]) } : {}),
+    // Word reads `sz` in whole hundredths of a point.
+    ...(shape.fontSize !== undefined || shape.text ? { fontSize: s(shape.fontSize ?? 1800) } : {}),
+  };
+}
+
+/**
+ * The complete `word/diagrams/drawingN.xml` part for `shapes`, drawn `scale` times the size they were
+ * laid out at (default 1; a scale below 1 fits the drawing into a frame narrower than the generator's).
+ */
+export function buildDiagramDrawingXml(shapes: DrawingShape[], style: SmartArtStyle = 'simple', scale = 1): string {
+  const drawn = scale === 1 ? shapes : shapes.map((shape) => scaleShape(shape, scale));
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<dsp:drawing xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" ' +
     'xmlns:dsp="http://schemas.microsoft.com/office/drawing/2008/diagram" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
     '<dsp:spTree><dsp:nvGrpSpPr><dsp:cNvPr id="0" name=""/><dsp:cNvGrpSpPr/></dsp:nvGrpSpPr><dsp:grpSpPr/>' +
-    shapes.map((shape) => shapeXml(shape, style)).join('') +
+    drawn.map((shape) => shapeXml(shape, style)).join('') +
     '</dsp:spTree></dsp:drawing>'
   );
 }

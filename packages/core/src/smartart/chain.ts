@@ -444,6 +444,7 @@ function buildChainDataXml(
   withDrawing: boolean,
   style: SmartArtStyle,
   aspect: number,
+  drawingScale = 1,
 ): { xml: string; drawingXml?: string } {
   const docId = '0';
   const nodeIds = nodes.map((_, i) => String(i + 1));
@@ -568,6 +569,7 @@ function buildChainDataXml(
       aspect,
     ),
     style,
+    drawingScale,
   );
   return { xml, drawingXml };
 }
@@ -627,7 +629,7 @@ export function generateChain(flowchart: Flowchart, options: SmartArtGenerateOpt
   const aspect = chainBoxAspect(flowchart, nodes);
   const base = CHAIN_LAYOUT_BY_DIRECTION[flowchart.direction];
   const { layoutXml, layoutUrn } = aspect === CHAIN_BOX_ASPECT ? base : tallChainLayout(base, aspect);
-  const data = buildChainDataXml(flowchart, nodes, layoutUrn, options.drawing === true, style, aspect);
+  const data = buildChainDataXml(flowchart, nodes, layoutUrn, options.drawing === true, style, aspect, options.drawingScale);
   return {
     dataXml: data.xml,
     layoutXml,

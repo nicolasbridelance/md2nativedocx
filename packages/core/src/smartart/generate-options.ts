@@ -10,4 +10,10 @@ export interface SmartArtGenerateOptions {
   drawing?: boolean;
   /** Look profile (default `simple`, the original flat single-accent look). See `styles.ts`. */
   style?: SmartArtStyle;
+  /**
+   * Factor the pre-rendered drawing is drawn at (default 1). The generator lays the diagram out in its
+   * own frame; a caller that embeds it in a frame `k` times smaller passes `k` here so the cached
+   * drawing matches that frame (`renderDiagram` does, from `maxDrawingCx`/`maxDrawingCy`).
+   */
+  drawingScale?: number;
 }

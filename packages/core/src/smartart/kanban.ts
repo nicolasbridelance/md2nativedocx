@@ -293,7 +293,7 @@ export function generateKanban(board: KanbanBoard, options: SmartArtGenerateOpti
       });
     });
   });
-  out.drawingXml = buildDiagramDrawingXml(shapes, style);
+  out.drawingXml = buildDiagramDrawingXml(shapes, style, options.drawingScale);
   return out;
 }
 

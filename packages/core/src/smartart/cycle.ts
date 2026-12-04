@@ -243,6 +243,7 @@ function buildCycleDataXml(
   nodes: FlowNode[],
   withDrawing: boolean,
   style: SmartArtStyle,
+  drawingScale = 1,
 ): { xml: string; drawingXml?: string } {
   const docId = '0';
   const layoutUrn = cycleLayoutUrn(nodes.length);
@@ -358,6 +359,7 @@ function buildCycleDataXml(
       style,
     ),
     style,
+    drawingScale,
   );
   return { xml, drawingXml };
 }
@@ -378,7 +380,7 @@ function buildCycleDataXml(
 export function generateCycle(flowchart: Flowchart, options: SmartArtGenerateOptions = {}): SmartArtCycleOutput {
   const style: SmartArtStyle = options.style ?? 'simple';
   const nodes = orderedCycleNodes(flowchart);
-  const data = buildCycleDataXml(flowchart, nodes, options.drawing === true, style);
+  const data = buildCycleDataXml(flowchart, nodes, options.drawing === true, style, options.drawingScale);
   return {
     dataXml: data.xml,
     layoutXml: cycleLayoutXml(nodes.length),

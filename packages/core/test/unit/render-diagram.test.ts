@@ -40,6 +40,29 @@ test('smartArtDrawing: false leaves the drawing part out', () => {
   assert.equal(part?.kind === 'smartart' ? part.drawingXml : 'x', undefined);
 });
 
+test('a SmartArt wider than maxDrawingCx shrinks, frame and cached drawing alike', () => {
+  const extent = (fragment: string): number[] => (/<wp:extent cx="(\d+)" cy="(\d+)"/.exec(fragment) ?? []).slice(1).map(Number);
+  const numbers = (xml: string, attr: string): number[] => [...xml.matchAll(new RegExp(` ${attr}="(\\d+)"`, 'g'))].map((m) => Number(m[1]));
+  for (const src of ['graph LR\n  A --> B --> C', 'graph TD\n  A --> B\n  A --> C', 'graph LR\n  A --> B --> C --> A', 'mindmap\n  root\n    a\n      a1\n    b']) {
+    const full = renderDiagram(src, { smartArt: true, newPartId: counter() });
+    const [cx, cy] = extent(full.fragment);
+    assert.ok(cx && cy, src);
+    const narrow = renderDiagram(src, { smartArt: true, newPartId: counter(), maxDrawingCx: Math.round(cx / 2) });
+    assert.deepEqual(extent(narrow.fragment), [Math.round(cx / 2), Math.round(cy / 2)], `${src}: frame at half size, same aspect`);
+    const [fullPart, narrowPart] = [full.parts[0], narrow.parts[0]];
+    assert.ok(fullPart?.kind === 'smartart' && narrowPart?.kind === 'smartart' && fullPart.drawingXml && narrowPart.drawingXml);
+    for (const attr of ['cx', 'sz']) {
+      const before = numbers(fullPart.drawingXml, attr);
+      const after = numbers(narrowPart.drawingXml, attr);
+      assert.equal(after.length, before.length, `${src}: ${attr}`);
+      after.forEach((v, i) => assert.ok(Math.abs(v - before[i]! / 2) <= 1, `${src}: ${attr} ${v} is half of ${before[i]}`));
+    }
+    assert.equal(narrowPart.dataXml, fullPart.dataXml, `${src}: data model untouched`);
+  }
+  const wide = renderDiagram('graph LR\n  A --> B --> C', { smartArt: true, newPartId: counter(), maxDrawingCx: 50_000_000 });
+  assert.deepEqual(extent(wide.fragment), extent(renderDiagram('graph LR\n  A --> B --> C', { smartArt: true }).fragment), 'never enlarged');
+});
+
 test('an unknown SmartArt style falls back to the default instead of failing', () => {
   const src = 'graph LR\n  A --> B --> C';
   const bogus = renderDiagram(src, { smartArt: true, smartArtStyle: 'nope' as never, newPartId: counter() });

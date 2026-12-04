@@ -421,6 +421,7 @@ function buildTreeDataXml(
   layoutUrn: string,
   withDrawing: boolean,
   style: SmartArtStyle,
+  drawingScale = 1,
 ): { xml: string; drawingXml?: string } {
   const docId = '0';
   const rootId = '1';
@@ -553,6 +554,7 @@ function buildTreeDataXml(
       style,
     ),
     style,
+    drawingScale,
   );
   return { xml, drawingXml };
 }
@@ -585,7 +587,7 @@ export function generateTree(flowchart: Flowchart, options: SmartArtGenerateOpti
   const style: SmartArtStyle = options.style ?? 'simple';
   const { root, children } = rootAndChildren(flowchart);
   const { layoutXml, layoutUrn } = TREE_LAYOUT_BY_DIRECTION[flowchart.direction];
-  const data = buildTreeDataXml(flowchart, root, children, layoutUrn, options.drawing === true, style);
+  const data = buildTreeDataXml(flowchart, root, children, layoutUrn, options.drawing === true, style, options.drawingScale);
   return {
     dataXml: data.xml,
     layoutXml,

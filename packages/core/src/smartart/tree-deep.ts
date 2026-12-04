@@ -356,7 +356,7 @@ export function generateDeepTree(flowchart: Flowchart, options: SmartArtGenerate
       style === 'simple'
         ? TREE_STYLE_XML
         : buildStyleXml(style, 'urn:md2nativedocx/smartart-quickstyle/tree1', ['node1', 'node2', 'parChTrans1D2']),
-    ...(withDrawing ? { drawingXml: buildDiagramDrawingXml(shapes, style) } : {}),
+    ...(withDrawing ? { drawingXml: buildDiagramDrawingXml(shapes, style, options.drawingScale) } : {}),
     frame,
   };
 }
