@@ -136,6 +136,56 @@ export function rect(
   ].join('\n');
 }
 
+/** How {@link presetShape} turns its preset: mirrored and/or rotated a quarter turn clockwise, n times. */
+export interface PresetTransform {
+  flipH?: boolean;
+  flipV?: boolean;
+  quarterTurns?: 0 | 1 | 2 | 3;
+}
+
+/**
+ * Any DrawingML preset (`prst`, never user text) filling the box `x, y, w, h`, with no text of its own: a caller
+ * that turns the shape draws its text in a separate box, since Word turns a shape's own text with it. A shape
+ * turned an odd number of quarter turns still covers the box: its unturned frame is the box swapped about its
+ * centre. `fill` / `line` undefined draw none.
+ */
+export function presetShape(
+  id: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  prst: string,
+  fill: string | undefined,
+  line: string | undefined,
+  name: string,
+  transform: PresetTransform = {},
+): string {
+  const turns = transform.quarterTurns ?? 0;
+  const swap = turns % 2 === 1;
+  const [fw, fh] = swap ? [h, w] : [w, h];
+  const fx = Math.round(x + (w - fw) / 2);
+  const fy = Math.round(y + (h - fh) / 2);
+  const attrs = `${turns ? ` rot="${turns * 5400000}"` : ''}${transform.flipH ? ' flipH="1"' : ''}${transform.flipV ? ' flipV="1"' : ''}`;
+  const fillXml = fill ? `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>` : '<a:noFill/>';
+  const lineXml = line
+    ? `<a:ln w="9525"><a:solidFill><a:srgbClr val="${line}"/></a:solidFill></a:ln>`
+    : '<a:ln><a:noFill/></a:ln>';
+  return [
+    '<wps:wsp>',
+    `  <wps:cNvPr id="${id}" name="${escapeXml(name)}"/>`,
+    '  <wps:cNvSpPr/>',
+    '  <wps:spPr>',
+    `    <a:xfrm${attrs}><a:off x="${fx}" y="${fy}"/><a:ext cx="${Math.max(1, fw)}" cy="${Math.max(1, fh)}"/></a:xfrm>`,
+    `    <a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>`,
+    fillXml,
+    lineXml,
+    '  </wps:spPr>',
+    '  <wps:bodyPr/>',
+    '</wps:wsp>',
+  ].join('\n');
+}
+
 export function ellipse(id: number, x: number, y: number, w: number, h: number, fill: string, line?: string): string {
   const lineXml = line
     ? `<a:ln w="9525"><a:solidFill><a:srgbClr val="${line}"/></a:solidFill></a:ln>`

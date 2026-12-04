@@ -803,15 +803,23 @@ Grille de blocs sur N colonnes avec liens.
 **Syntaxe**
 
 - `columns N`, blocs `id["texte"]` avec formes, `:span`, `space`
-- `block:id:span … end` imbriqués
-- Liens `-->`, `---`, `-.->`, `==>`, avec libellé
+- Toutes les formes de Mermaid : rectangle, arrondi, stade, cercle, double cercle, losange, hexagone,
+  sous-programme `[[ ]]`, cylindre `[( )]`, parallélogrammes, trapèzes, drapeau `> ]`
+- Flèches-blocs `id<["texte"]>(right)`, dans toutes les directions : `left`, `up`, `down`, `x` (gauche et
+  droite), `y` (haut et bas) et leurs combinaisons, comme `(x, down)`
+- `block:id:span … end` imbriqués, avec un titre : `block:id["Titre"]:2`
+- Liens `-->`, `---`, `-.->`, `==>` (épais), `--x`, `--o`, `<-->`, avec libellé `-- "texte" -->`
+- Libellés en HTML, comme chez Mermaid : `<br/>` pour un saut de ligne, `<b>`, `<i>`
 - `style`, `classDef`, `class`, `:::nom`
 
-**Pris en charge :** Couleurs de fond, de trait et de texte.
+**Pris en charge :** Couleurs de fond, de trait et de texte (hexadécimales ou noms CSS).
 
 **Limites**
 
-- Formes exotiques (cylindre, hexagone…) : rectangle avec le libellé
+- Une forme remplit sa case : un cercle y devient une ellipse
+- Le titre d'un groupe est placé en haut du groupe (Mermaid le centre, sous ses blocs)
+- Un libellé `-->|texte|` (syntaxe des organigrammes) est dessiné, avec un avertissement : Mermaid ne le lit pas
+  en type block
 - Plafonds : 500 blocs, 200 liens, 8 niveaux, 24 colonnes
 
 

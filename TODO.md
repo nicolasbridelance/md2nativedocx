@@ -546,7 +546,25 @@ Ensuite, dans l'ordre :
             Écarts connus, laissés : une balise HTML dans une étiquette git (Mermaid l'échappe à l'affichage, `<i>`
             montré `&lt;i&gt;`) et une entité `#…;` dans un `title:` d'en-tête YAML, que Mermaid affiche telle quelle
             pour tous les types.
-            Reste : comparateurs des 20 autres pages (194 exemples : agentflow, block, cynefin, eventmodeling,
+            Blocs ajoutés le 2026-12-04 (la grille dans l'ordre, chaque case à son rang avec forme, texte et largeur,
+            les `space:N` développés comme chez Mermaid, couleurs résolues, liens avec leurs deux extrémités, trait et
+            épaisseur) : **18/30** au premier passage, **30/30** après correction, **376/376 au total**. Écarts trouvés
+            sans avertissement, tous corrigés : toutes les formes sauf rectangle, arrondi, stade, cercle et losange
+            étaient dessinées en rectangle (cylindre, hexagone, sous-programme, parallélogrammes, trapèzes, double
+            cercle, drapeau, flèches-blocs) ; un `;` final perdait la couleur (`stroke:#333;`). Les cas écrits pour le
+            comparateur ont aussi montré : `<br/>` affiché tel quel, liens épais / croix / rond dessinés en flèche
+            simple, `<-->` en deux liens, titre de groupe `block:g["Titre"]` lu comme un bloc nommé « block ». Corrigés ;
+            les libellés sont lus comme du HTML (`parseLabel` pendant l'analyse, donc `&lt;b&gt;` reste du texte).
+            Les flèches-blocs prennent les prédéfinis de Word, retournés ou tournés pour les combinaisons sans
+            prédéfini (le texte est dans sa propre zone). Vu dans Word et LibreOffice,
+            `test-corpus/word-verification/block-shapes.*`. Ajouts d'API, optionnels : `BlockShape` (10 formes,
+            `blockArrow`), `BlockCell.arrowDirections` / `labelRuns`, `BlockLink.toMarker` / `arrowAtFrom` / `thick` /
+            `labelRuns`, type `BlockArrowDirection`. Laissé, avec avertissement : `-->|texte|`, que Mermaid ne lit pas
+            en type block (il en fait des blocs), dessiné comme le libellé voulu. Baseline `test:visual` `block` à
+            rafraîchir depuis la CI (cylindre et stade du fixture). Vu au passage, préexistant : entre deux blocs voisins
+            (12 px d'écart), la pastille d'un libellé de lien cache le lien entier. Au passage, `expected-clean.json` rattrape cinq
+            exemples déjà propres avant ce changement (`architecture#0-3`, `swimlanes#7`), jamais reportés.
+            Reste : comparateurs des 19 autres pages (164 exemples : agentflow, cynefin, eventmodeling,
             ishikawa, kanban, packet, pie, quadrantChart, radar, railroad, sankey, timeline, treemap,
             usecase, userJourney, venn, wardley, xyChart, zenuml).
             Rejouer à chaque montée de version de Mermaid, corpus et épingle ensemble.

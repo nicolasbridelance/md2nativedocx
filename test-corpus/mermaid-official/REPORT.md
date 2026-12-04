@@ -4,13 +4,13 @@ Généré par `node scripts/mermaid-conformance.mjs --report` sur `mermaid@12.3.
 chaque bloc d'exemple des pages de syntaxe de la doc Mermaid passé dans `renderDiagram()`.
 Exemples © les auteurs de Mermaid, licence MIT (`LICENSE` dans ce dossier).
 
-**Total : 541 exemples — 514 sans avertissement (95 %), 27 avec avertissement, 0 de types pas encore dessinés (note à la place), 0 mal typés, 0 en échec.**
+**Total : 541 exemples — 516 sans avertissement (95 %), 25 avec avertissement, 0 de types pas encore dessinés (note à la place), 0 mal typés, 0 en échec.**
 
 | Page | Exemples | Sans avert. | Avec avert. | Type non dessiné | Mal typés | Échecs |
 |---|---:|---:|---:|---:|---:|---:|
 | agentflow | 12 | 8 | 4 | 0 | 0 | 0 |
 | architecture | 6 | 5 | 1 | 0 | 0 | 0 |
-| block | 30 | 29 | 1 | 0 | 0 | 0 |
+| block | 30 | 30 | 0 | 0 | 0 | 0 |
 | c4 | 6 | 6 | 0 | 0 | 0 | 0 |
 | classDiagram | 38 | 37 | 1 | 0 | 0 | 0 |
 | cynefin | 3 | 3 | 0 | 0 | 0 | 0 |
@@ -31,7 +31,7 @@ Exemples © les auteurs de Mermaid, licence MIT (`LICENSE` dans ce dossier).
 | sankey | 8 | 8 | 0 | 0 | 0 | 0 |
 | sequenceDiagram | 38 | 36 | 2 | 0 | 0 | 0 |
 | stateDiagram | 22 | 22 | 0 | 0 | 0 | 0 |
-| swimlanes | 13 | 12 | 1 | 0 | 0 | 0 |
+| swimlanes | 13 | 13 | 0 | 0 | 0 | 0 |
 | timeline | 14 | 13 | 1 | 0 | 0 | 0 |
 | treemap | 8 | 8 | 0 | 0 | 0 | 0 |
 | treeView | 13 | 10 | 3 | 0 | 0 | 0 |
@@ -54,10 +54,6 @@ Exemples © les auteurs de Mermaid, licence MIT (`LICENSE` dans ce dossier).
 ### architecture
 
 - #5 warned: Icons outside Mermaid's built-in set (they come from an icon pack a web page loads) are drawn as "?", as Mermaid draws them without that pack: logos:aws-lambda, logos:aws-aurora, logos:aws-glacier, logos:aws-s3, logos:aws-ec2.
-
-### block
-
-- #17 warned: Unsupported text ignored: (x, down)
 
 ### classDiagram
 
@@ -89,10 +85,6 @@ Exemples © les auteurs de Mermaid, licence MIT (`LICENSE` dans ce dossier).
 
 - #36 warned: Actor menus (`link`, `links`, `properties`) are not supported and were ignored.
 - #37 warned: Actor menus (`link`, `links`, `properties`) are not supported and were ignored.
-
-### swimlanes
-
-- #7 warned: Unsupported line ignored: accTitle: Support escalation \| Unsupported line ignored: accDescr: A request starts with the customer, is triaged by support, and may be escalated to engineering.
 
 ### timeline
 

@@ -78,6 +78,7 @@ const { parseTreeView } = await core('diagrams/tree-view/parser.js');
 const { parseC4Diagram } = await core('diagrams/c4/parser.js');
 const { parseArchitectureDiagram } = await core('diagrams/architecture-diagram/parser.js');
 const { parseGitGraphDiagram } = await core('diagrams/git-graph/parser.js');
+const { parseBlock } = await core('diagrams/block/parser.js');
 const { withImplicitRoot } = await core('diagrams/tree-view/implicit-root.js');
 const { parseLabel } = await core('parser/label.js');
 const { extractNodeStyle, parseCssStyleProps, parseHexColor } = await core('parser/css-style.js');
@@ -687,6 +688,108 @@ COMPARATORS.gitGraph = {
   },
 };
 
+// Mermaid's block `type` (`typeStr2Type` in blockDB.ts), named as our `BlockShape`. `na` is a block written
+// without delimiters, which Mermaid draws as its `square`.
+const BLOCK_SHAPES = {
+  na: 'rect',
+  square: 'rect',
+  round: 'round',
+  circle: 'circle',
+  doublecircle: 'doubleCircle',
+  diamond: 'diamond',
+  hexagon: 'hexagon',
+  stadium: 'stadium',
+  subroutine: 'subroutine',
+  cylinder: 'cylinder',
+  lean_right: 'parallelogram',
+  lean_left: 'parallelogramAlt',
+  trapezoid: 'trapezoid',
+  inv_trapezoid: 'trapezoidAlt',
+  rect_left_inv_arrow: 'asymmetric',
+  block_arrow: 'blockArrow',
+};
+// An id Mermaid made up for an anonymous group or a `space` (`generateId` in blockDB.ts): random on every run.
+const MERMAID_AUTO_BLOCK_ID = /^id-[0-9a-z]+-\d+(?:-\d+)?$/;
+// Block arrow directions as Mermaid draws them (`expandAndDeduplicateDirections`): `x` is left and right, `y`
+// up and down, in a fixed order.
+const BLOCK_ARROW_ORDER = ['right', 'left', 'up', 'down'];
+function blockArrowDirections(directions) {
+  const set = new Set(directions.flatMap((d) => (d === 'x' ? ['right', 'left'] : d === 'y' ? ['up', 'down'] : [d])));
+  return BLOCK_ARROW_ORDER.filter((d) => set.has(d)).join('|');
+}
+
+/** One cell of a block grid as a comparable fact: its place, kind, id when written, shape, text and span. */
+function blockCellFact(index, parent, kind, id, shape, label, span, columns, arrow) {
+  const what = kind === 'space' ? 'space' : `${kind} ${id ?? '(anonymous)'} ${shape} "${label}" span=${span}`;
+  return `cell ${index} under ${parent} ${what}${kind === 'group' ? ` columns=${columns}` : ''}${arrow ? ` arrow=${arrow}` : ''}`;
+}
+
+/** A block link as a comparable fact: its ends (marker at each), line, and label. */
+function blockLinkFact(from, to, startEnd, endEnd, pattern, thickness, label) {
+  return `link ${from} ${startEnd}--${endEnd} ${to} ${pattern} ${thickness}${label ? ` "${label}"` : ''}`;
+}
+
+/**
+ * A block diagram as facts: the grid in tree order (each cell's place among its group's cells decides where it
+ * lands, so the order is the fact), the root's columns, each block's resolved colours, and the links. A
+ * `space:N` is N cells on Mermaid's side, as it lays them out.
+ */
+COMPARATORS.block = {
+  theirs(db) {
+    const facts = [];
+    const columns = (n) => (typeof n === 'number' && n > 0 ? String(n) : 'auto');
+    facts.push(`columns ${columns(db.getBlock('root')?.columns)}`);
+    const classes = db.getClasses();
+    const walk = (blocks, parent) => {
+      for (const b of blocks) {
+        const index = facts.filter((f) => f.startsWith('cell ')).length;
+        const kind = b.type === 'space' ? 'space' : b.type === 'composite' ? 'group' : 'block';
+        const id = MERMAID_AUTO_BLOCK_ID.test(b.id) ? undefined : b.id;
+        const shape = kind === 'group' ? 'group' : (BLOCK_SHAPES[b.type] ?? `type:${b.type}`);
+        const arrow = b.type === 'block_arrow' ? blockArrowDirections(b.directions ?? []) : '';
+        facts.push(blockCellFact(index, parent, kind, id, shape, normText(mermaidEntities(b.label ?? '')), b.widthInColumns ?? 1, columns(b.columns), arrow));
+        if (kind === 'block' || kind === 'group') {
+          // Classes in the order given, then the block's own `style` list (`getNodeFromBlock`).
+          const compiled = (b.classes ?? []).flatMap((c) => classes.get(c)?.styles ?? []);
+          const fact = styleFact(extractNodeStyle(parseCssStyleProps([...compiled, ...(b.styles ?? [])].join(','))));
+          if (fact) facts.push(`style ${id ?? `#${index}`} ${fact}`);
+        }
+        if (kind === 'group') walk(b.children ?? [], index);
+      }
+    };
+    walk(db.getBlocks(), '-');
+    const end = { arrow_point: 'arrow', arrow_cross: 'cross', arrow_circle: 'circle', arrow_open: 'none', '': 'none' };
+    for (const e of db.getEdges()) {
+      facts.push(blockLinkFact(e.start, e.end, end[e.arrowTypeStart] ?? e.arrowTypeStart, end[e.arrowTypeEnd] ?? e.arrowTypeEnd, e.pattern, e.thickness, normText(mermaidEntities(e.label ?? ''))));
+    }
+    return facts;
+  },
+  ours(source) {
+    const { ast } = parseBlock(source);
+    const shown = ourText;
+    const facts = [`columns ${ast.root.columns ?? 'auto'}`];
+    const walk = (cells, parent) => {
+      for (const c of cells) {
+        // A `space:N` is one cell of span N for us, N cells for Mermaid.
+        for (let k = 0; k < (c.kind === 'space' ? c.span : 1); k++) {
+          const index = facts.filter((f) => f.startsWith('cell ')).length;
+          const shape = c.kind === 'group' ? 'group' : c.shape;
+          facts.push(blockCellFact(index, parent, c.kind, c.id, shape, shown(c.label), c.span, c.columns ?? 'auto', c.arrowDirections?.join('|') ?? ''));
+          if (c.kind === 'space') continue;
+          const fact = styleFact({ fill: c.style.fill, stroke: c.style.stroke, color: c.style.color });
+          if (fact) facts.push(`style ${c.id ?? `#${index}`} ${fact}`);
+          if (c.kind === 'group') walk(c.children, index);
+        }
+      }
+    };
+    walk(ast.root.children, '-');
+    for (const l of ast.links) {
+      facts.push(blockLinkFact(l.from, l.to, l.arrowAtFrom ? 'arrow' : 'none', l.arrow ? (l.toMarker ?? 'arrow') : 'none', l.dashed ? 'dotted' : 'solid', l.thick ? 'thick' : 'normal', shown(l.label ?? '')));
+    }
+    return facts;
+  },
+};
+
 /** One Gantt task as a comparable fact: id, text, section, resolved dates, tags. */
 function ganttFact(id, text, section, start, end, tags) {
   return `task ${id} "${text}" in "${section}" ${start} -> ${end} [${[...tags].sort().join(' ')}]`;
@@ -781,7 +884,7 @@ sans avertissement. Exemples © les auteurs de Mermaid, licence MIT (\`LICENSE\`
 **${compared.length} exemples comparés : ${count('match')} identiques, ${count('diff')} avec écart, dont ${silent.length} sans avertissement** (l'étage 1 les
 compte comme propres : nous dessinons autre chose que Mermaid sans le dire, à corriger en premier :
 ${silent.map((r) => `\`${r.id}\``).join(', ') || 'aucun'}). Hors comparaison : ${count('mermaid-rejects')} refusé(s) par Mermaid lui-même${rejected},
-${count('not-compared')} d'un type sans comparateur pour l'instant (organigrammes, séquence, classes, états, ER, Gantt, cartes mentales, exigences, arborescences, C4, architecture et graphes git en ont un).
+${count('not-compared')} d'un type sans comparateur pour l'instant (organigrammes, séquence, classes, états, ER, Gantt, cartes mentales, exigences, arborescences, C4, architecture, graphes git et blocs en ont un).
 
 | Page | Exemples | Identiques | Écarts | Refusés par Mermaid |
 |---|---:|---:|---:|---:|
