@@ -4,6 +4,9 @@
 > septembre 2026. Le comportement actuel (CodeLens, survol, sous-menu Word/PowerPoint, réglages en
 > sections, SmartArt et graphiques activés par défaut) est décrit par `docs/specs/UX_REVIEW_2026-10.md`
 > §3, qui prime en cas de divergence.
+>
+> **2026-12-04 :** la Partie 2 (add-in Word) a été réécrite après les spikes de l'ADR 0008. Elle est
+> prête à implémenter pour son lot 1.
 
 Comportement à l'écran des composants utilisateur de `md2nativedocx` : l'extension VS Code
 (Partie 1) et l'add-in Word (Partie 2). Troisième pilier de la documentation du projet, à lire
@@ -15,10 +18,8 @@ avec les deux autres :
 Comme les deux autres, ce fichier fait autorité — une implémentation qui diverge de ce qui est
 décrit ici sans décision explicite documentée est un bug, pas une variante acceptable.
 
-**Maturité inégale, assumée :** la Partie 1 (VS Code, Phase 2) est prête à implémenter. La
-Partie 2 (Word, Phase 4) est volontairement moins détaillée — elle pose les principes et les
-questions ouvertes, pas une spec figée, parce que la Phase 4 est encore loin dans la roadmap et
-que la figer aujourd'hui gèlerait des décisions prématurément.
+La Partie 1 (VS Code) décrit une extension livrée. La Partie 2 (Word) décrit l'add-in à construire,
+lot par lot, et liste les décisions qui restent au mainteneur.
 
 ---
 
@@ -151,55 +152,366 @@ plupart des extensions markdown) sans se confondre avec la couleur de marque de 
 
 # Partie 2 — Add-in Word (Office.js)
 
-**Statut : Phase 4 (cahier des charges §11), bien après l'extension VS Code.** Section volontairement
-moins détaillée que la Partie 1 — à affiner juste avant le démarrage réel de la Phase 4, pas figée
-aujourd'hui. Ne pas la traiter comme une liste de tâches prête à implémenter.
+**Statut : réécrite le 2026-12-04, après les spikes** (ADR 0008, compte rendu
+`docs/adr/spikes/spike-word-addin/spike.md`) et le volet « Coller du MD » construit sur la branche
+`feat/word-addin-spikes`. Le lot 1 (§2.13) est prêt à implémenter. Les choix qui reviennent au
+mainteneur sont rassemblés au §2.14, chacun avec une recommandation. Tant qu'il n'a pas tranché, c'est
+la recommandation qui s'applique.
 
-## Ce qui change par rapport à la Partie 1
+Les faits de plateforme cités ici ont été vérifiés : dans le Word desktop local par les spikes, sinon
+sur Microsoft Learn le 2026-12-04 (pages `add-in-icons`, `contextual-tabs`, `keyboard-shortcuts`,
+`office.officetheme`, `getstarted`, `add-in-commands`). Ce qui reste à vérifier est marqué
+**à vérifier**.
 
-- **Persona différent.** Ici c'est le rédacteur technique/fonctionnel qui vit dans Word (persona 2,
-  cahier des charges §3), pas l'ingénieur docs-as-code. De toute façon Word n'a pas d'équivalent
-  CodeLens ni Palette de Commandes — les paradigmes de la Partie 1 ne se transposent pas tels quels.
-- **Le résultat est visible immédiatement.** Contrairement à VS Code, où l'utilisateur doit aller
-  ouvrir un `.docx` généré séparément, l'insertion Word se fait directement dans le document déjà
-  ouvert, sous les yeux de l'utilisateur. Ça change ce qui compte comme "retour visuel" — voir la
-  question ouverte sur l'aperçu ci-dessous.
+## 2.1 Pour qui, et la promesse
 
-## Point d'entrée (hypothèse de travail)
+La personne qui vit dans Word (persona 2, cahier des charges §3) reçoit du Markdown : d'une IA, d'un
+wiki, d'un collègue développeur. Aujourd'hui, elle le colle dans Word et obtient du texte brut avec
+des ` ``` ` et des `#`. L'add-in tient une promesse en une phrase :
 
-Un bouton de ruban personnalisé (onglet Insertion, ou onglet dédié) — c'est l'équivalent du
-CodeLens/pastille de statut de la Partie 1 : visible sans avoir à chercher dans un menu. Ouvre un
-taskpane (panneau latéral) avec une zone de texte pour coller/écrire du Mermaid et un bouton
-"Insérer".
+> **Coller du Markdown dans Word donne du vrai Word : des titres, des listes, des tableaux et des
+> diagrammes modifiables.**
 
-## Flux (hypothèse de travail)
+Tout le reste (ouvrir un `.md`, et plus tard copier ou enregistrer en Markdown) découle de cette
+promesse. Une fonction qui ne la sert pas n'entre pas dans le ruban.
 
-1. Ouvrir le taskpane (bouton de ruban).
-2. Coller ou écrire le Mermaid.
-3. Cliquer "Insérer" → traduction exécutée côté client (le module core bundlé navigateur, §5.4.c —
-   pas de Pandoc sur ce canal) → `insertOoxml` à la position du curseur.
-4. Les formes apparaissent directement dans le document — c'est la confirmation, pas besoin d'un
-   toast "Ouvrir dans Word" puisqu'on est déjà dedans.
+Deux différences avec VS Code commandent toute cette partie :
 
-## Question ouverte : la Partie 2 a-t-elle besoin d'un équivalent Phase 2.5 ?
+- **Le résultat se voit tout de suite.** Le contenu arrive sous les yeux de la personne, dans le
+  document ouvert. Pas de fichier à aller ouvrir, donc pas d'aperçu (la question ouverte de la version
+  précédente est close : pas d'équivalent de la Phase 2.5 ici).
+- **Word n'offre qu'une surface à un add-in : le volet.** Il n'y a ni barre d'état, ni CodeLens, ni
+  notification, ni palette de commandes. Tout retour passe par le volet. Il remplace à lui seul les
+  toasts, la barre de progression et le panneau de sortie de VS Code.
 
-Probablement pas sous la même forme. L'aperçu de la Partie 1 résout un problème précis : "je ne vois
-pas le résultat avant d'ouvrir le `.docx`." Ce problème n'existe pas ici — l'insertion est
-immédiatement visible dans le document déjà ouvert. **Ne pas porter Phase 2.5 telle quelle sur ce
-canal sans revalider d'abord que le problème qu'elle résout se pose réellement.**
+## 2.2 Ce que fait l'extension VS Code, et son équivalent dans Word
 
-## Ce qui reste vrai depuis la Partie 1
+Inventaire de l'extension 0.16 (`packages/vscode-extension/package.json` et `src/`), point d'intégration
+par point d'intégration :
 
-- Zéro configuration avant le premier usage (voir Partie 1).
-- Jamais d'édition de formes dans le taskpane lui-même — le taskpane insère, l'édition se fait
-  ensuite dans Word avec ses propres outils de dessin natifs. Reconstruire un mini-éditeur dans le
-  taskpane serait la même dérive que dans l'aperçu VS Code, sur une nouvelle surface.
-- Conventions de copy identiques (verbe cohérent du bouton à la confirmation, jamais de stack trace
-  brute).
+| Dans VS Code | Rôle | Dans Word | Lot |
+|---|---|---|---|
+| CodeLens en haut du fichier (Exporter en Word · PowerPoint · Réglages) | Point d'entrée visible sans chercher | **Groupe « Markdown » du ruban**, onglet Accueil (§2.3) | 1 |
+| CodeLens par bloc : ce que deviendra le diagramme (« SmartArt, arbre 3 niveaux ») | Annoncer le rendu | **Bilan après collage** dans le volet (« 3 diagrammes : 2 SmartArt, 1 graphique »), tiré de `planRendering()` du core. Pas d'annonce avant : le collage est immédiat. | 1 |
+| Survol de la clôture ` ```mermaid ` | Expliquer ce qui se perd | **Notes par diagramme** dans le volet (« Diagramme 2 (gantt) : … ») | 1 |
+| Pastille de la barre d'état | Second point d'entrée permanent | Aucun équivalent : la barre d'état de Word n'est pas extensible. Le ruban est déjà permanent. | — |
+| Sous-menu du clic droit (explorateur, éditeur, onglet) | Agir sans ouvrir le fichier | **Clic droit sur une sélection** (`ContextMenuText`) : « Copier en Markdown ». Word n'a pas de clic droit sans sélection pour un add-in, donc pas de « Coller » ici (ADR 0008 §1). | 2 |
+| Palette de commandes | Filet de sécurité du clavier | La recherche de Word (Alt+Q) : y trouve-t-on les boutons d'un add-in ? **À vérifier** au lot 1. | 1 (constat) |
+| Raccourcis clavier | — (l'extension n'en déclare pas) | Possibles dans Word (version 2408 et plus, Word sur le web, Mac 16.88), mais ils exigent le *shared runtime* (§2.13, lot 3). | 3 |
+| Walkthrough d'accueil (4 étapes) | Premier contact | **Bulle d'installation** de Word (`GetStarted` du manifeste) et **premier volet** avec trois étapes (§2.9) | 1 |
+| Toast « Export en cours » avec spinner | Pas de gel silencieux | **Ligne d'état du volet**, avec l'avancement (« diagrammes 2 sur 5 ») | 1 |
+| Toast de succès (Ouvrir dans Word · Révéler) | Fermer la boucle en un clic | Le contenu est déjà là. Le volet donne le bilan, le curseur se place après le contenu collé, comme pour un Ctrl+V. | 1 |
+| Toasts d'erreur avec action de réparation | Dire quoi faire | **Bandeau d'erreur du volet** avec son action (§2.10) | 1 |
+| Canal de sortie (« Voir les journaux ») | Détails techniques hors du toast | Bouton **« Copier les détails techniques »** du bandeau : un add-in n'a pas de fichier journal à montrer. | 1 |
+| Panneau de réglages (barre d'activité) et `settings.json` | Réglages en sections | **Vue « Réglages » du volet**, ouverte par son bouton (§2.8) | 1 |
+| Icône de la barre d'activité, icône de l'extension | Reconnaître l'outil | Icône de l'add-in (liste des compléments), icône du groupe et des boutons (§2.12) | 1 |
+| Six langues (en, fr, de, es, ru, zh-cn) | — | Mêmes six langues : `Override` du manifeste pour le ruban, chaînes du volet par langue | 1 : fr, en ; 3 : les autres |
+| « Copier pour Word » (presse-papiers CF_HTML) | Mettre un diagramme dans Word | Sans objet : on est déjà dans Word. | — |
+| Exporter en PowerPoint ou LibreOffice | Autres formats | Hors de cet add-in : il travaille dans le document Word ouvert. | — |
 
-## Erreurs spécifiques à ce canal — à cartographier avant la Phase 4, pas fait ici
+Ce que Word **ne permet pas**, vérifié : les onglets contextuels (« Format de l'image », etc.) sont
+réservés à Excel ; un add-in ne peut pas placer son groupe à un endroit choisi d'un onglet intégré (le
+groupe va à la fin de l'onglet) ; aucun ajout n'est possible dans « Enregistrer sous » ni dans le menu
+Fichier.
 
-- Mermaid mal formé (erreur de parsing) — pas de scénario "Pandoc introuvable" sur ce canal, ce mode
-  d'échec de la Partie 1 n'a pas d'équivalent ici.
-- Échec de `insertOoxml` (document protégé, restrictions de content control, incompatibilité de
-  version Office) — surface d'erreur propre à Office.js, non explorée à ce stade.
+## 2.3 Le ruban
+
+**Un seul groupe, « Markdown », à la fin de l'onglet Accueil.** C'est là que vit le presse-papiers de
+Word (Coller, Couper, Copier), et nos verbes sont les mêmes. Le spike 3 a montré qu'un second groupe
+sur l'Accueil est masqué sans avertissement quand l'onglet est plein, d'où un seul groupe. Quand la
+fenêtre est étroite, Word replie le groupe en un bouton unique qui porte l'icône du groupe : elle doit
+donc se reconnaître seule (§2.12).
+
+Contenu au lot 1, dans cet ordre :
+
+| Contrôle | Type | Ce qu'il fait |
+|---|---|---|
+| **Coller du Markdown** | bouton, ouvre le volet | Lit le presse-papiers et colle à la place de la sélection |
+| **Fichier .md** | menu | ▸ **Ouvrir un fichier .md…** : un nouveau document Word ; ▸ **Insérer un fichier .md…** : au curseur |
+| **Réglages** | bouton, ouvre le volet | Vue Réglages |
+
+Au lot 2, quand le convertisseur Word → Markdown existe : **Copier en Markdown** et **Couper en
+Markdown** (boutons, après « Coller »), **Enregistrer en .md…** (dans le menu « Fichier .md »).
+
+Règles :
+
+- **Aucun bouton qui ne marche pas.** Les quatre boutons de démonstration actuels (Charger, Enregistrer,
+  Couper, Copier) et le groupe « Spikes » sortent du manifeste livré. Ils restent seulement dans le
+  harnais de développement. Un bouton grisé ou qui dit « pas encore implémenté » abîme la confiance plus
+  qu'il n'informe.
+- **Libellés : le verbe de Word, puis « Markdown ».** « Coller du Markdown », pas « Coller du MD » :
+  « MD » n'évoque rien à cette personne. Le format de fichier garde son extension (« Fichier .md »), parce
+  que c'est ce qu'elle voit dans l'Explorateur.
+- **Infobulles (supertips), une phrase sur le résultat, pas sur le mécanisme :**
+  - Coller du Markdown : « Colle le Markdown copié avec des titres, des listes, des tableaux et des
+    diagrammes que vous pouvez modifier dans Word. »
+  - Ouvrir un fichier .md : « Ouvre un fichier Markdown dans un nouveau document Word, avec ses
+    diagrammes modifiables. »
+  - Insérer un fichier .md : « Insère le contenu d'un fichier Markdown à l'emplacement du curseur. »
+  - Réglages : « SmartArt, graphiques Word et style des diagrammes. »
+- **Touches d'accès (KeyTips) :** Word les attribue lui-même. On ne les force pas.
+- **Taille des boutons :** Word la choisit selon la place disponible (petite taille au spike 3). Le groupe
+  doit être lisible en petite comme en grande taille.
+
+## 2.4 Le volet
+
+**Rôle : le volet est le reçu de l'action, et sa seconde chance.** Le bouton du ruban fait l'action ; le
+volet dit ce qui s'est passé et permet de recommencer. On n'y lance pas un parcours en plusieurs
+étapes.
+
+- **Ouverture = action.** « Coller du Markdown » ouvre le volet, qui colle aussitôt, comme un Ctrl+V
+  (c'est déjà le comportement actuel). Si le volet est déjà ouvert, le bouton relance le collage.
+- **Emplacement de l'insertion :** le contenu va là où était le curseur **au moment du clic**, même si
+  la personne a cliqué ailleurs pendant la conversion. La sélection est lue au clic et suivie
+  (`trackedObjects`), puis remplacée à la fin de la conversion. Après l'insertion, le curseur se place
+  juste après le contenu collé, comme pour un Ctrl+V.
+- **Disposition**, de haut en bas, sur une seule colonne qui tient dans 320 px de large :
+  1. **Carte d'état** de la dernière action : une icône d'état, une phrase, puis le bilan (§2.5).
+  2. **Notes**, repliées sous la carte : « 2 notes » s'ouvre en liste. Une note par diagramme concerné,
+     dans le vocabulaire de l'utilisateur.
+  3. **Bouton principal** : « Coller du Markdown » (la même action que le ruban). En dessous, en lien
+     discret : « Coller dans une zone de texte » (la zone de collage manuel, qui fonctionne sans
+     permission).
+  4. **Pied de volet** : la ligne du moteur (« Pandoc 3.x, dans Word : rien n'est envoyé nulle
+     part »), puis les liens « Réglages » et « Aide ». L'aide renvoie au manuel en ligne.
+- **Pas d'en-tête dans le volet** : Word affiche déjà le nom de l'add-in en haut du volet. Le répéter
+  coûte une ligne sur une surface étroite.
+- **Vues :** une seule page avec trois vues, *Coller*, *Fichier* et *Réglages*. Le bouton du ruban
+  choisit la vue par l'adresse qu'il ouvre (`paste.html?view=settings`). **À vérifier au lot 1 :** si
+  Word recharge le volet quand deux boutons ouvrent le même `TaskpaneId` avec des adresses différentes.
+  Un rechargement relancerait la préparation du moteur, qui prend quelques secondes même depuis le
+  cache. Si c'est le cas, la vue passe par l'ancre de l'adresse sans recharger, ou on passe au *shared
+  runtime* plus tôt (§2.13).
+- **Jamais d'éditeur dans le volet** : pas de zone pour écrire du Mermaid avec un aperçu, pas de
+  retouche de diagramme. Le diagramme se modifie dans Word, avec les outils de Word (principe directeur
+  et cahier des charges §2). La zone de collage manuel reçoit un collage ; ce n'est pas un éditeur.
+
+## 2.5 Les états du volet
+
+Même schéma à quatre états que dans VS Code, sur la carte d'état :
+
+| État | Ce que montre le volet | Règle |
+|---|---|---|
+| **Premier usage** | « Première utilisation : téléchargement du moteur de conversion, 63 Mo, une seule fois », avec une barre en Mo | Le contenu du presse-papiers est lu tout de suite et gardé. Le collage se fait dès que le moteur est prêt, sans second clic. |
+| **En cours** | « Collage… », puis « Collage… diagrammes 2 sur 5 » ; le bouton principal est désactivé | Toujours un signe de vie : la conversion d'un long document prend plusieurs secondes. |
+| **Succès** | ✓ « Collé : 3 diagrammes (2 SmartArt, 1 graphique Word) » ; « 2 notes » en dessous s'il y en a | Le bilan reprend la répartition de `planRendering()`, avec le vocabulaire du CodeLens de VS Code. |
+| **Erreur** | Bandeau : ce qui s'est passé, puis une action (§2.10) | Pas de trace de pile. Les détails vont dans « Copier les détails techniques ». |
+
+L'état reste affiché jusqu'à l'action suivante. Un collage sans aucun diagramme dit seulement « Collé. ».
+
+Pour « Ouvrir un fichier .md » et « Insérer un fichier .md », la vue *Fichier* présente d'abord un
+choix de fichier (une grande zone « Choisir un fichier .md », qui accepte aussi le glisser-déposer).
+Les quatre états suivent ensuite, avec leur propre verbe.
+
+## 2.6 Vocabulaire et textes
+
+Les conventions de la Partie 1 s'appliquent telles quelles, en particulier **le même verbe du bouton à
+la confirmation** :
+
+| Bouton | En cours | Fait |
+|---|---|---|
+| Coller du Markdown | Collage… | Collé |
+| Ouvrir un fichier .md | Ouverture… | Ouvert dans un nouveau document |
+| Insérer un fichier .md | Insertion… | Inséré |
+| Copier en Markdown (lot 2) | Copie… | Copié |
+| Couper en Markdown (lot 2) | (comme Copier) | Coupé |
+| Enregistrer en .md (lot 2) | Enregistrement… | Enregistré |
+
+À corriger dans le volet actuel : « Conversion… » puis « Insertion dans le document… » cassent la
+règle. Ils deviennent « Collage… ».
+
+**« Diagramme », jamais « schéma ».** L'extension, le site et la documentation disent « diagramme » ;
+le volet actuel dit « schéma », il s'aligne. Les autres termes viennent de la revue UX de l'extension
+(`UX_REVIEW_2026-10.md` §3.1) : « SmartArt », « graphique Word », « formes modifiables ».
+
+## 2.7 Le texte collé
+
+Comportement déjà construit et vérifié, rappelé parce qu'il fait partie de l'expérience :
+
+- Le texte prend les styles **du document de destination** (Normal, Légende), pas ceux de Pandoc
+  (`destination-styles.mjs`). Coller dans un document en Times 14 donne du Times 14.
+- Les diagrammes prennent la largeur de la zone de texte de la section, ou de sa colonne la plus étroite
+  (`page-extent.mjs`). Les SmartArt trop larges sont réduits.
+- **Nouveau au lot 1 : du Mermaid seul**, sans clôture ` ```mermaid ` (la première ligne est un type de
+  diagramme connu, `flowchart`, `sequenceDiagram`…), est collé comme un diagramme. La règle est celle de
+  l'extension pour un fichier `.mmd` (`wrapMermaidSource`). C'est le cas le plus courant quand on copie
+  depuis mermaid.live ou une IA.
+- Un diagramme que le moteur ne sait pas dessiner reste un bloc de code, et une note le dit. Le reste
+  du document est collé quand même.
+- Une image à chemin relatif ne peut pas être lue depuis le presse-papiers. Elle est omise, et une note
+  le dit.
+
+## 2.8 Réglages
+
+Le document de destination décide de la mise en page et de la typographie. Les réglages de l'extension
+qui portent sur la page (format, marges, polices, table des matières, dossier de sortie, modèle) n'ont
+donc pas de sens ici. Il reste ceux des diagrammes, avec les **mêmes valeurs par défaut que
+l'extension** :
+
+| Réglage | Défaut | Note |
+|---|---|---|
+| SmartArt | activé | Même phrase d'aide que sur le site |
+| Style des SmartArt | coloré | Mêmes choix que `smartArt.style` |
+| Graphiques Word | activés | Même phrase d'aide que sur le site |
+
+Ils sont rangés dans le stockage local de l'add-in : par personne et par poste, jamais dans le
+document. Les *settings* d'Office écriraient des données de l'add-in dans le fichier de la personne,
+qui les enverrait sans le savoir à ses destinataires. Un lien « Rétablir les valeurs par défaut » est
+proposé. « Ouvrir un fichier .md » utilise le modèle du projet, comme l'export de l'extension. Un
+modèle d'entreprise serait un réglage du lot 3, seulement si quelqu'un le demande.
+
+## 2.9 Premier contact
+
+1. **À l'installation**, Word affiche une bulle sous le ruban (`GetStarted` du manifeste). Titre de
+   32 caractères au plus : « Collez du Markdown dans Word ». Description : « Accueil > Coller du
+   Markdown : titres, tableaux et diagrammes deviennent du vrai Word. » Le lien « En savoir plus »
+   n'est pas affiché par Word, donc on n'y met rien d'utile.
+2. **Au premier volet**, la carte d'état est remplacée par trois étapes courtes, illustrées : copier
+   du Markdown (d'une IA, d'un wiki) ; cliquer sur Coller du Markdown ; modifier les diagrammes comme
+   n'importe quelle forme Word. La personne la ferme par « Compris », et elle ne revient plus. Ce
+   premier volet coïncide avec le téléchargement du moteur, qui lui donne le temps d'être lu.
+3. **Permission du presse-papiers** : au premier collage, WebView2 demande l'accès au presse-papiers
+   (spike 1). Le volet l'annonce juste avant : « Word va vous demander l'accès au presse-papiers : il
+   sert seulement à lire ce que vous collez. » Si la personne refuse, la zone de collage manuel prend
+   le relais sans message d'erreur.
+
+## 2.10 Erreurs
+
+Chaque cas dit ce qui s'est passé et propose une seule action. Les codes d'erreur d'Office.js qui
+distinguent les cas marqués **à vérifier** seront relevés au lot 1, en provoquant chaque cas dans Word.
+
+| Cas | Message | Action |
+|---|---|---|
+| Presse-papiers illisible (permission refusée, volet ouvert depuis le menu Compléments) | Pas un bandeau d'erreur : la zone de collage manuel s'ouvre avec « Collez le Markdown ici (Ctrl+V). » | — |
+| Presse-papiers vide ou sans texte (une image) | « Le presse-papiers ne contient pas de texte. Copiez du Markdown, puis recommencez. » | Coller du Markdown |
+| Document protégé ou en lecture seule (**à vérifier**) | « Ce document est protégé contre les modifications. » | — |
+| Curseur dans un en-tête, une note, une zone de texte, un commentaire ou un contrôle de contenu verrouillé (**à vérifier**) | « Word refuse le collage à cet endroit. Placez le curseur dans le corps du texte. » | Coller du Markdown |
+| Moteur non téléchargeable (hors ligne au premier usage, proxy d'entreprise) | « Le moteur de conversion (63 Mo) n'a pas pu être téléchargé. Vérifiez la connexion. » | Réessayer |
+| Empreinte du moteur différente de celle attendue | « Le moteur téléchargé n'est pas celui attendu ; il n'a pas été lancé. » | Réessayer · Copier les détails techniques |
+| Word sans WordApiDesktop 1.3 (Word sur le web, Word ancien) | Pas une erreur : une note « Taille des diagrammes : page Letter supposée ». | — |
+| Toute autre erreur | « Le collage a échoué : <cause courte>. » | Copier les détails techniques |
+
+« Copier les détails techniques » met dans le presse-papiers la version de l'add-in, celle de Word, la
+plateforme, le message et la pile, prêts à coller dans un ticket. Le contenu de la personne n'y figure
+jamais.
+
+## 2.11 Thème, accessibilité, langues
+
+- **Le volet suit le thème de Word, pas celui de Windows.** `prefers-color-scheme` suit Windows : un
+  Word en thème Noir sur un Windows clair afficherait aujourd'hui un volet blanc. `Office.context.officeTheme`
+  est disponible dans Word sur Windows, Mac, le web et iOS (`bodyBackgroundColor`, `isDarkTheme`…). Le
+  volet en tire ses couleurs, et garde `prefers-color-scheme` en repli.
+- **Couleurs propres au projet**, jamais la valeur de marque de Word. L'accent du volet est le bleu
+  « docx » du site (`--fmt-docx` `#2f5d9e`, sombre `#79a2e0`), qui évoque Word sans être son bleu.
+- **Aspect :** celui de Fluent, la grammaire visuelle d'Office (Segoe UI, grille de 4 px, coins de
+  4 px, boutons pleins pour l'action principale), écrit dans notre propre CSS. Aucune bibliothèque Fluent
+  n'est ajoutée (règle 6 d'`AGENTS.md`), et rien n'est copié (CC0).
+- **Accessibilité :** tout se fait au clavier, le focus est toujours visible, la carte d'état est une
+  région `aria-live`. Le contraste élevé de Windows est respecté (`forced-colors`). Le volet reste
+  lisible à 320 px et à 200 % de zoom.
+- **Langues :** la langue de Word (`displayLanguage`) choisit les chaînes du volet ; le ruban est
+  traduit par les `Override` du manifeste. Le lot 1 couvre le français et l'anglais, le lot 3 les quatre
+  autres langues de l'extension.
+
+## 2.12 Icônes
+
+Un add-in se juge d'abord à son ruban, où ses icônes côtoient celles de Microsoft. Une icône floue,
+trop chargée ou d'un autre style s'y voit tout de suite.
+
+**Ce qu'il faut produire.** L'icône de l'add-in (liste des compléments, bulle d'installation), l'icône
+du groupe (affichée seule quand le groupe se replie) et une icône par commande : Coller du Markdown,
+Fichier .md, Ouvrir un fichier .md, Insérer un fichier .md, Réglages ; au lot 2 : Copier, Couper,
+Enregistrer. Chacune en 16, 20, 24, 32, 40, 48, 64, 80 et 96 px. Microsoft exige 16, 20 et 32 px (les
+tailles à 100 %) ; les autres servent aux écrans à 125-300 %. Au lot 1, cela fait 6 icônes × 9 tailles.
+
+**La charte de Microsoft pour les icônes d'add-in**, à suivre parce que c'est ce qui fait qu'une icône
+« appartient » au ruban :
+
+- style *monoline* : contour de 1 px jusqu'à 32 px, 2 px de 40 à 80 px, 3 px à 96 px ;
+- marge intérieure : 0 px à 16, 1 px à 20 et 24, 2 px à 32 et 40, 3 px à 48, 4 px à 64, 5 px à 80,
+  6 px à 96 ;
+- couleurs en aplat (ni dégradé ni ombre). Une palette restreinte : quatre gris, puis bleu, vert,
+  jaune, rouge et violet. Une couleur en plus du contour et du remplissage, deux au plus ;
+- deux éléments au plus : un **sujet** centré et un **modificateur** en bas à droite. Les découpes ont
+  l'épaisseur du trait ;
+- **pas de texte dans l'icône** ;
+- PNG 32 bits à fond transparent.
+
+**Notre langage, proposé :**
+
+- **Le sujet reprend la métaphore que Word utilise pour la même action** : presse-papiers pour Coller,
+  deux feuilles pour Copier, ciseaux pour Couper, dossier ouvert, document avec une flèche d'entrée,
+  disquette, engrenage. La personne reconnaît l'action sans lire. Le dessin est le nôtre : on ne reprend
+  aucun fichier d'icône Fluent, même sous licence MIT, pour rester entièrement CC0.
+- **Le modificateur est le même partout** : le losange de l'icône du projet (losange scindé, graphe |
+  texte), réduit en pastille en bas à droite. Il signifie « en Markdown, avec ses diagrammes », et c'est
+  lui qui fait la famille. L'icône du groupe et celle de l'add-in sont le losange seul.
+- **Couleur :** contour gris foncé, remplissage clair, et la pastille dans le violet du projet. La palette
+  de Microsoft compte un violet ; on prend une nuance à nous, proche de celle de l'icône de l'extension.
+
+**Les deux pièges, et comment on les traite :**
+
+1. **Les petites tailles.** Une icône réduite de 32 à 16 px devient floue. Les tailles 16 et 20 sont donc
+   **dessinées à part, au pixel** : traits sur des coordonnées entières, et une pastille simplifiée à
+   16 px (losange plein, non scindé). On dessine quatre maîtres SVG par icône (16 ; 20-24 ; 32 ; 40-96),
+   pas un seul que l'on réduit.
+2. **Les thèmes sombres.** Une icône d'add-in ne change pas avec le thème de Word, alors que celles de
+   Microsoft le font. Un contour foncé sur fond clair reste lisible sur le ruban Noir de Word : c'est
+   l'usage d'Office, et c'est pourquoi le remplissage clair est imposé. Chaque icône est vérifiée sur les
+   quatre thèmes de Word (Couleur, Gris foncé, Noir, Blanc) et en contraste élevé.
+
+**Comment on choisit (la beauté se juge, elle ne se spécifie pas) :**
+
+1. **Une planche de recherche** publiée en page partagée, avec deux ou trois directions : A, la
+   métaphore de Word avec la pastille losange (recommandée) ; B, le losange seul, décliné par action ;
+   C, la marque Markdown (le « M↓ », dans le domaine public), qui contredit la règle « pas de texte » et
+   n'est montrée qu'en comparaison. Chaque icône apparaît à 100, 150 et 200 %, sur les quatre fonds de
+   Word, **à côté d'une capture du vrai ruban de Word** : une icône se juge parmi ses voisines, pas
+   seule sur fond blanc.
+2. **Le mainteneur choisit une direction.** On n'itère ensuite que celle-là.
+3. **Un test sans libellé :** les icônes à 16 px, sans texte, doivent suffire à deviner l'action.
+4. **Fabrication :** maîtres SVG dans le dépôt (`packages/word-addin/assets/icons/`), PNG générés par un
+   script qui passe par le navigateur sans interface déjà utilisé pour les captures (aucune nouvelle
+   dépendance), PNG versionnés.
+5. **Vérification dans Word :** captures du ruban (PrintWindow) en thèmes Couleur et Noir, à 100 % et
+   150 % d'échelle d'affichage.
+
+## 2.13 Lots
+
+- **Lot 1, l'add-in livrable avec ce qui existe :**
+  - ruban final : groupe « Markdown » avec Coller, Fichier .md (Ouvrir, Insérer) et Réglages ;
+    harnais des spikes sorti du manifeste livré ; nom, description et `GetStarted` ;
+  - volet refait selon les §2.4 à 2.11 : états, textes, bilan, notes, thème de Word, insertion à la
+    sélection du clic, Mermaid seul, vue Réglages ;
+  - icônes (§2.12) ; français et anglais ;
+  - vérification dans Word avec de vrais clics : collage, refus de permission, chaque erreur du §2.10
+    provoquée, captures du volet et du ruban.
+- **Lot 2, le sens Word → Markdown :** Copier, Couper, Enregistrer en .md, et le clic droit « Copier en
+  Markdown ». Il dépend du convertisseur OOXML → Markdown (ADR 0008 §4, dimensionné par le spike 2), qui
+  aura sa propre spec. Le même convertisseur sert à « Paste Word as MD » dans `TODO.md`.
+- **Lot 3, confort et diffusion :** *shared runtime* (raccourcis clavier, moteur gardé chargé entre deux
+  ouvertures du volet), les quatre autres langues, vérification sur Word pour Mac et Word sur le web,
+  hébergement et distribution (§2.14, D8).
+
+## 2.14 Décisions du mainteneur
+
+| # | Question | Recommandation |
+|---|---|---|
+| D1 | Groupe sur l'Accueil ou onglet « Markdown » à part ? | **Accueil**, près du presse-papiers de Word, avec nos mêmes verbes. Un onglet à part est un clic de plus pour chaque collage. |
+| D2 | Montrer Copier, Couper et Enregistrer avant le lot 2 ? | **Non**, aucun bouton qui ne marche pas. |
+| D3 | « Ouvrir un fichier .md » crée-t-il un nouveau document ? | **Oui**, avec le modèle du projet, comme l'export de l'extension. « Insérer un fichier .md » couvre le collage au curseur. `createDocument().open()` est **à vérifier**. |
+| D4 | Le volet colle-t-il dès son ouverture ? | **Oui**, comme Ctrl+V : un clic, un collage. |
+| D5 | Clic droit « Copier en Markdown » au lot 2 ? | **Oui.** L'ADR 0008 l'avait écarté pour garder un seul point d'entrée, mais le clic droit sur une sélection est le geste naturel de la copie, et il vient en plus du ruban. |
+| D6 | Direction des icônes | Après la planche (§2.12). Recommandation de départ : A. |
+| D7 | « Diagramme » ou « schéma » | **Diagramme**, comme partout ailleurs dans le projet. |
+| D8 | Où servir les pages de l'add-in ? | **Sur le même site GitHub Pages que le convertisseur** (`/word/`). C'est le même moteur et le même `pandoc.wasm` épinglé, sous la même CSP. Le document ne quitte jamais le poste ; seul le code de l'add-in est téléchargé. |
+
+## 2.15 Ce que l'add-in ne fait pas
+
+- Pas d'éditeur de diagrammes ni d'aperçu dans le volet (principe directeur).
+- Pas d'export vers PowerPoint ou LibreOffice depuis Word.
+- Pas de lecture d'un `.docx` extérieur au pipeline avant la décision sur la ZIP bomb (règle 7
+  d'`AGENTS.md`). Copier en Markdown lit la sélection par `getOoxml()` : c'est du XML que Word fournit, pas
+  un paquet à décompresser, mais la question sera reposée dans la spec du lot 2.
+- Aucune relation externe dans ce qui est inséré (règle 3) : le flat OPC passé à `insertOoxml` ne porte
+  que des parties internes.

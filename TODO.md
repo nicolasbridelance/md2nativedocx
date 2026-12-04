@@ -33,8 +33,13 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    réécrits (canaux, licences par canal, flux réseau, CI, MCP, `.odt`/`.pptx`, PlantUML, OIDC). Trouvé au
    passage et corrigé : le `.vsix` et la page web embarquaient du code MIT sans ses notices ; elles sont
    désormais générées au build (`scripts/third-party-licenses.mjs`). Restes, §4 « Conformité, restes ».
-4. **Conformité syntaxique Mermaid 1:1** (§2, « Conformité Mermaid ») : étage 2 (différentiel contre
-   `mermaid`), puis les avertissements de l'étage 1 par rendement (classes, ER, états).
+0. **Add-in Word, lot 1** (décision du mainteneur le 2026-12-04, passe devant le reste) : l'add-in livrable
+   avec ce qui existe, selon `docs/specs/UX_SPEC.md` Partie 2 (réécrite le même jour) : ruban final,
+   volet refait (états, textes, bilan, thème de Word), icônes, vérification par de vrais clics dans Word.
+   Décisions D1 à D8 de la spec (§2.14) ouvertes au mainteneur, recommandation appliquée en attendant.
+4. **Conformité syntaxique Mermaid 1:1** (§2, « Conformité Mermaid ») : **en pause depuis le
+   2026-12-04** (rendements décroissants : 407/407 au différentiel ; les 17 pages restantes sont des types
+   rares). Reprend après l'add-in, ou plus tôt si un retour d'usage montre une erreur de lecture.
 5. **Retours d'usage réels** (§1) : les diagrammes PlantUML et Mermaid du mainteneur, et ceux des
    premiers utilisateurs. Tout ce qui en sort passe devant le reste de cette liste.
 6. **PlantUML, types suivants sur les moteurs existants** (§2) : use case, component (puis deployment),
@@ -250,7 +255,7 @@ Ensuite, dans l'ordre :
 
 ## 1. En attente du mainteneur
 
-- ⏸ **Add-in Word (Phase 4) : spikes faits le 2026-12-02, décision de reprise au mainteneur.** Les
+- **Add-in Word (Phase 4) : repris le 2026-12-04** (ordre de travail, item 0 ; spec UX : `docs/specs/UX_SPEC.md` Partie 2). Spikes faits le 2026-12-02. Les
   4 spikes ont tourné dans le Word desktop local (harnais sur la branche `feat/word-addin-spikes`,
   compte rendu `docs/adr/spikes/spike-word-addin/spike.md`). Résultat : une *function command* n'a
   aucun accès au presse-papiers, donc Coller/Copier/Couper en MD passent par un volet ouvert par leur
