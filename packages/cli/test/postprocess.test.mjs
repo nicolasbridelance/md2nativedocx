@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 import {
   injectNamespaces,
   renumberDrawingIds,
+  uniqueDrawingNames,
   repositionTocAfterTitle,
   forceEmojiColorFont,
   collapseAdjacentSectionBreaks,
@@ -124,6 +125,31 @@ test('renumbering keeps each connector attached to its own shapes', () => {
   // The two connectors must not end up pointing at the same shapes.
   const refs = [...out.matchAll(/<a:stCxn\s+id="(\d+)"/g)].map((m) => m[1]);
   assert.notEqual(refs[0], refs[1]);
+});
+
+test('every drawing object of the document ends up with its own name, the first of each keeping it', () => {
+  // Word writes these names as VML ids when it saves a drawing it can also express in VML; a repeat,
+  // in one drawing or across two, fails the Open XML validator (2026-12-04).
+  const xml = renumberDrawingIds(
+    drawing({ docPr: 1, group: 2, shapes: [3, 4], connector: 5 }) +
+      drawing({ docPr: 1, group: 2, shapes: [3, 4], connector: 5 }),
+  );
+  const out = uniqueDrawingNames(xml);
+  const names = [...out.matchAll(/\sid="\d+"\s+name="([^"]*)"/g)].map((m) => m[1]);
+  assert.equal(names.length, 10);
+  assert.equal(new Set(names).size, 10, names.join(' | '));
+  assert.deepEqual(names.slice(0, 5), ['Diagram', 'Group', 'Shape', 'Shape 4', 'Connector']);
+  // Only names change: ids and connector references are as renumbering left them.
+  assert.equal(out.replace(/ name="[^"]*"/g, ''), xml.replace(/ name="[^"]*"/g, ''));
+  assert.equal(uniqueDrawingNames(out), out);
+});
+
+test('a renamed object never lands on a name another object already has', () => {
+  const xml =
+    '<w:drawing><wps:cNvPr id="1" name="Same"/><wps:cNvPr id="2" name="Same 3"/>' +
+    '<wps:cNvPr id="3" name="Same" descr="C"/></w:drawing>';
+  const names = [...uniqueDrawingNames(xml).matchAll(/name="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(names, ['Same', 'Same 3', 'Same 3 3']);
 });
 
 test('renumbering leaves a document with no drawings untouched', () => {

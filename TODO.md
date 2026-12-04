@@ -282,12 +282,6 @@ Ensuite, dans l'ordre :
 
 ## 2. Faisable par l'agent
 
-- [ ] **Noms de formes uniques.** Le moteur donne des `id` de formes uniques mais pas des noms
-      (`Participant Alice` en haut et en bas d'une séquence, `EdgeLabel` sur chaque étiquette de lien).
-      Quand Word enregistre le document, il écrit un repli VML dont les `id` reprennent ces noms : le
-      validateur Open XML y voit des doublons (3 erreurs sémantiques sur deux schémas, spike add-in du
-      2026-12-02). Aucun effet visible à la réouverture ; vérifier qu'un `.docx` du CLI enregistré par
-      Word fait de même avant de corriger à la source (noms suffixés, ou dérivés de l'`id`).
 - [ ] **Conformité Mermaid, objectif 1:1** (décidé le 2026-11-19 ; proposé dès 2026-09 par
       `docs/adr/spikes/spike-gantt-parser/spike.md`, jamais fait). Le bug du `;` en séquence a été trouvé
       par un utilisateur, pas par un test : c'est ce que ce chantier doit rendre impossible.
