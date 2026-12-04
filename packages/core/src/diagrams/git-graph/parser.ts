@@ -54,16 +54,31 @@ const MERGE_RE = /^merge\s+(?:"([^"]*)"|(\S+))(.*)$/i;
 const CHERRY_PICK_RE = /^cherry-pick\b(.*)$/i;
 const ATTR_RE = /(\w+)\s*:\s*(?:"([^"]*)"|(\S+))/g;
 
+interface Attrs {
+  /** The last value of each key. */
+  values: Record<string, string>;
+  /** Every `tag:` value in order: Mermaid keeps them all (`tag: "a" tag: "b"`), not the last one. */
+  tags: string[];
+}
+
 /** Scan a trailing `key: value` / `key: "value"` attribute list (order-
  * independent, any subset present) — shared by `commit`/`merge`/
  * `cherry-pick`. */
-function parseAttrs(rest: string): Record<string, string> {
-  const attrs: Record<string, string> = {};
+function parseAttrs(rest: string): Attrs {
+  const values: Record<string, string> = {};
+  const tags: string[] = [];
   for (const match of rest.matchAll(ATTR_RE)) {
     const key = match[1]!.toLowerCase();
-    attrs[key] = match[2] !== undefined ? match[2] : (match[3] ?? '');
+    const value = match[2] !== undefined ? match[2] : (match[3] ?? '');
+    values[key] = value;
+    if (key === 'tag') tags.push(value);
   }
-  return attrs;
+  return { values, tags };
+}
+
+/** `tags` and its deprecated first-tag mirror `tag`, both left out when there is none. */
+function tagFields(tags: string[]): Pick<GitCommit, 'tag' | 'tags'> {
+  return tags.length > 0 ? { tag: tags[0], tags } : {};
 }
 
 function normalizeCommitType(raw: string | undefined): GitCommitType | undefined {
@@ -151,16 +166,17 @@ function parseGitGraphDiagramSource(text: string): GitGraphParseResult {
 
     const commitMatch = line.match(COMMIT_RE);
     if (commitMatch) {
-      const attrs = parseAttrs(commitMatch[1] ?? '');
+      const { values: attrs, tags } = parseAttrs(commitMatch[1] ?? '');
       const branchState = branches.get(currentBranch)!;
       const id = uniqueId(attrs.id, 'commit');
       pushCommit({
         id,
+        ...(attrs.id !== undefined ? { customId: true as const } : {}),
         branch: currentBranch,
         parents: branchState.head ? [branchState.head] : [],
         type: normalizeCommitType(attrs.type) ?? 'NORMAL',
         seq: seq++,
-        ...(attrs.tag ? { tag: attrs.tag } : {}),
+        ...tagFields(tags),
       });
       continue;
     }
@@ -201,31 +217,38 @@ function parseGitGraphDiagramSource(text: string): GitGraphParseResult {
         warnings.push(`Merge ignored (cannot merge a branch with itself): ${line}`);
         continue;
       }
-      const attrs = parseAttrs(mergeMatch[3] ?? '');
+      const { values: attrs, tags } = parseAttrs(mergeMatch[3] ?? '');
       const targetState = branches.get(currentBranch)!;
       const sourceState = branches.get(sourceName)!;
       const parents = [targetState.head, sourceState.head].filter((p): p is string => p !== undefined);
       const id = uniqueId(attrs.id, 'merge');
       pushCommit({
         id,
+        ...(attrs.id !== undefined ? { customId: true as const } : {}),
         branch: currentBranch,
         parents,
         type: normalizeCommitType(attrs.type) ?? 'MERGE',
         seq: seq++,
-        ...(attrs.tag ? { tag: attrs.tag } : {}),
+        ...tagFields(tags),
       });
       continue;
     }
 
     const cherryMatch = line.match(CHERRY_PICK_RE);
     if (cherryMatch) {
-      const attrs = parseAttrs(cherryMatch[1] ?? '');
+      const { values: attrs, tags } = parseAttrs(cherryMatch[1] ?? '');
       const sourceId = attrs.id;
       if (!sourceId || !commitsById.has(sourceId)) {
         warnings.push(`Cherry-pick ignored (unknown source commit id): ${line}`);
         continue;
       }
       const branchState = branches.get(currentBranch)!;
+      const parent = attrs.parent;
+      // Mermaid's own tag names the source (and the merge parent picked); a `tag:` replaces it, and empty
+      // `tag:` values are dropped, so `tag: ""` leaves the commit without one.
+      // A merge is known by its two parents: its `type` can be overridden (`merge dev type: HIGHLIGHT`).
+      const isMerge = commitsById.get(sourceId)!.parents.length > 1;
+      const ownTag = `cherry-pick:${sourceId}${isMerge && parent !== undefined ? `|parent:${parent}` : ''}`;
       pushCommit({
         id: `${sourceId}-cherry-pick-${++autoCherryCounter}`,
         branch: currentBranch,
@@ -233,6 +256,8 @@ function parseGitGraphDiagramSource(text: string): GitGraphParseResult {
         type: 'NORMAL',
         seq: seq++,
         cherryPickFrom: sourceId,
+        ...(parent !== undefined ? { cherryPickParent: parent } : {}),
+        ...tagFields(tags.length > 0 ? tags.filter((t) => t !== '') : [ownTag]),
       });
       continue;
     }

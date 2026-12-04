@@ -77,6 +77,7 @@ const { parseRequirementDiagram } = await core('diagrams/requirement-diagram/par
 const { parseTreeView } = await core('diagrams/tree-view/parser.js');
 const { parseC4Diagram } = await core('diagrams/c4/parser.js');
 const { parseArchitectureDiagram } = await core('diagrams/architecture-diagram/parser.js');
+const { parseGitGraphDiagram } = await core('diagrams/git-graph/parser.js');
 const { withImplicitRoot } = await core('diagrams/tree-view/implicit-root.js');
 const { parseLabel } = await core('parser/label.js');
 const { extractNodeStyle, parseCssStyleProps, parseHexColor } = await core('parser/css-style.js');
@@ -630,9 +631,79 @@ COMPARATORS.architecture = {
   },
 };
 
+// Mermaid's `commitType`, in the order of its enum.
+const GIT_COMMIT_TYPES = ['NORMAL', 'REVERSE', 'HIGHLIGHT', 'MERGE', 'CHERRY_PICK'];
+// An id Mermaid made up (`${seq}-${7 hex}`), random on every run: compared through the commit's position only.
+const MERMAID_AUTO_GIT_ID = /^\d+-[0-9a-f]{7}$/;
+
+/**
+ * One git commit as a comparable fact. Commits are keyed by their position in the history (`#seq`), since
+ * neither side's generated ids can be compared; an id the author wrote is compared as text.
+ */
+function gitCommitFact(seq, id, branch, type, tags, parents) {
+  return `commit #${seq}${id === undefined ? '' : ` id="${id}"`} on ${branch} ${type} tags=[${tags.join(' | ')}] parents=[${parents.join(' ')}]`;
+}
+
+/**
+ * Git graph text as Mermaid shows it: written with d3's `.text()`, so an HTML entity or tag stays as typed, and
+ * only Mermaid's own `#name;` / `#123;` entities are decoded (by the final pass over the SVG).
+ */
+function gitText(text) {
+  // A literal `&` escaped first, so the decoding below only turns Mermaid's own entities back into characters.
+  return decodeEntities(mermaidEntities(String(text ?? '').replace(/&/g, '&amp;')));
+}
+
+/**
+ * A git graph as facts: branches in the order they are drawn, commits (branch, type, tags, parents), direction
+ * and title. Not compared, as Mermaid draws neither: a commit message (`msg:`), `accTitle` / `accDescr`.
+ */
+COMPARATORS.gitGraph = {
+  theirs(db) {
+    const commits = [...db.getCommits().values()];
+    const seqOf = new Map(commits.map((c) => [c.id, c.seq]));
+    const facts = db.getBranchesAsObjArray().map((b, i) => `branch ${i} ${gitText(b.name)}`);
+    for (const c of commits) {
+      const type = GIT_COMMIT_TYPES[c.customType ?? c.type];
+      const id = MERMAID_AUTO_GIT_ID.test(c.id) ? undefined : gitText(c.id);
+      facts.push(gitCommitFact(c.seq, id, gitText(c.branch), type, c.tags.map(gitText), c.parents.map((p) => `#${seqOf.get(p)}`)));
+    }
+    facts.push(`direction ${db.getDirection()}`);
+    if (db.getDiagramTitle()) facts.push(`title "${gitText(db.getDiagramTitle())}"`);
+    return facts;
+  },
+  ours(source) {
+    const { ast } = parseGitGraphDiagram(source);
+    const seqOf = new Map(ast.commits.map((c) => [c.id, c.seq]));
+    const facts = ast.branches.map((b, i) => `branch ${i} ${b.name}`);
+    for (const c of ast.commits) {
+      const type = c.cherryPickFrom ? 'CHERRY_PICK' : c.type;
+      const id = c.customId ? c.id : undefined;
+      const parents = [...c.parents, ...(c.cherryPickFrom ? [c.cherryPickFrom] : [])];
+      facts.push(gitCommitFact(c.seq, id, c.branch, type, c.tags ?? [], parents.map((p) => `#${seqOf.get(p)}`)));
+    }
+    facts.push(`direction ${ast.orientation}`);
+    if (ast.title) facts.push(`title "${ast.title}"`);
+    return facts;
+  },
+};
+
 /** One Gantt task as a comparable fact: id, text, section, resolved dates, tags. */
 function ganttFact(id, text, section, start, end, tags) {
   return `task ${id} "${text}" in "${section}" ${start} -> ${end} [${[...tags].sort().join(' ')}]`;
+}
+
+/**
+ * The `title:` of a YAML header, which `mermaid.render()` hands to the diagram (`Diagram.fromText(code, { title })`)
+ * but `getDiagramFromText()` does not read by itself. Read here without a YAML parser: a one-line value, plain
+ * or quoted, which is what the official examples use. Kept apart from our own `prepareSource`, so a mistake there
+ * cannot hide on both sides.
+ */
+function frontmatterTitle(text) {
+  const header = /^\s*---[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*---/.exec(text);
+  const line = header && /^title:[ \t]*(.+?)[ \t]*$/m.exec(header[1]);
+  if (!line) return undefined;
+  const value = line[1];
+  return /^(["']).*\1$/.test(value) ? value.slice(1, -1) : value;
 }
 
 // --- Run ------------------------------------------------------------------------------------------------
@@ -651,7 +722,7 @@ for (const [page, examples] of Object.entries(corpus.pages)) {
     }
     let theirs;
     try {
-      const diagram = await mermaid.mermaidAPI.getDiagramFromText(text);
+      const diagram = await mermaid.mermaidAPI.getDiagramFromText(text, { title: frontmatterTitle(text) });
       theirs = comparator.theirs(diagram.db);
     } catch (error) {
       results.push({ id, page, status: 'mermaid-rejects', type, error: String(error?.message ?? error).split('\n')[0] });
@@ -710,7 +781,7 @@ sans avertissement. Exemples © les auteurs de Mermaid, licence MIT (\`LICENSE\`
 **${compared.length} exemples comparés : ${count('match')} identiques, ${count('diff')} avec écart, dont ${silent.length} sans avertissement** (l'étage 1 les
 compte comme propres : nous dessinons autre chose que Mermaid sans le dire, à corriger en premier :
 ${silent.map((r) => `\`${r.id}\``).join(', ') || 'aucun'}). Hors comparaison : ${count('mermaid-rejects')} refusé(s) par Mermaid lui-même${rejected},
-${count('not-compared')} d'un type sans comparateur pour l'instant (organigrammes, séquence, classes, états, ER, Gantt, cartes mentales, exigences, arborescences, C4 et architecture en ont un).
+${count('not-compared')} d'un type sans comparateur pour l'instant (organigrammes, séquence, classes, états, ER, Gantt, cartes mentales, exigences, arborescences, C4, architecture et graphes git en ont un).
 
 | Page | Exemples | Identiques | Écarts | Refusés par Mermaid |
 |---|---:|---:|---:|---:|

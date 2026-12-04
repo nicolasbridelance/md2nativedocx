@@ -33,12 +33,16 @@
  *   (a new branch's first commit back to the branch-off commit on another
  *   lane) visibly reads as forking from that other lane's color, and an
  *   ordinary same-branch continuation is just that branch's own color.
+ * - A merge has an id label only when the author gave its id, as in Mermaid.
  * - A `cherry-pick` commit renders as an ordinary (typed) commit plus a
- *   dashed gray traceability line back to its source commit, and its id
- *   label is suffixed `(cherry-pick of <source id>)` — no dedicated cherry
+ *   dashed gray traceability line back to its source commit. Like Mermaid,
+ *   it has no id label: its tag (`cherry-pick:<source id>` unless the
+ *   author gave one) says where it comes from. No dedicated cherry
  *   icon (no OOXML preset for one, same "no exact icon" precedent
  *   `architecture-beta`'s translator already sets for `cloud`/`database`
  *   icons it can't reproduce exactly either).
+ * - Every tag of a commit is drawn, as Mermaid does: stacked above the
+ *   commit in `LR`, side by side to its left in `TB`/`BT`.
  * - Commit id labels are never rotated 45° — see `types.ts`'s doc comment.
  */
 
@@ -83,8 +87,19 @@ function branchColor(branch: GitBranch): string {
   return PALETTE[branch.colorIndex % PALETTE.length]!;
 }
 
-function idLabelText(c: GitCommit): string {
-  return c.cherryPickFrom ? `${c.id} (cherry-pick of ${c.cherryPickFrom})` : c.id;
+/** A commit's id label, or none where Mermaid draws none: a cherry-pick (its tag names the source) and a merge
+ * whose id was made up. */
+function idLabelText(c: GitCommit): string | undefined {
+  if (c.cherryPickFrom) return undefined;
+  if (c.parents.length > 1 && !c.customId) return undefined;
+  return c.id;
+}
+
+const TAG_H = 16;
+const TAG_STACK_GAP = 2;
+
+function tagWidth(tag: string): number {
+  return estimateTextWidth(tag, pxFromHalfPt(TAG_LABEL_SIZE_HALFPT)) + 14;
 }
 
 /** A commit's fixed-shape marker, per `type` — see this module's doc
@@ -139,16 +154,11 @@ export function translateGitGraphToOoxml(chart: GitGraphDiagram, options: Canvas
   const colorByBranch = new Map<string, string>(chart.branches.map((b) => [b.name, branchColor(b)]));
   const maxSeq = chart.commits[chart.commits.length - 1]!.seq;
 
-  // Spacing is sized off each commit's *bare* id, not the full annotated
-  // label `idLabelText()` renders (which appends `(cherry-pick of <id>)` —
-  // see this module's doc comment) — a single verbose cherry-pick
-  // annotation would otherwise balloon the gap for every commit in the
-  // diagram. The annotated label is drawn centered on its own commit
-  // regardless, so it may overflow into the neighboring gap in that
-  // specific case — an accepted, documented cosmetic v1 trade-off, same
-  // shape as this project's other "known but not fixed" rendering
-  // simplifications (e.g. C4's rank-skipping relationship line).
-  const longestIdLabel = chart.commits.reduce((max, c) => Math.max(max, estimateTextWidth(c.id, pxFromHalfPt(ID_LABEL_SIZE_HALFPT))), 0);
+  // Spacing is sized off the id labels drawn (a cherry-pick has none).
+  const longestIdLabel = chart.commits.reduce((max, c) => {
+    const label = idLabelText(c);
+    return label === undefined ? max : Math.max(max, estimateTextWidth(label, pxFromHalfPt(ID_LABEL_SIZE_HALFPT)));
+  }, 0);
   const commitGap = Math.max(MIN_COMMIT_GAP, longestIdLabel + 24);
   const longestBranchLabel = chart.branches.reduce((max, b) => Math.max(max, estimateTextWidth(b.name, pxFromHalfPt(BRANCH_LABEL_SIZE_HALFPT))), 0);
   const branchLabelRoom = Math.max(50, longestBranchLabel + 20);
@@ -156,7 +166,18 @@ export function translateGitGraphToOoxml(chart: GitGraphDiagram, options: Canvas
   const hasTitle = Boolean(chart.title);
   const topPad = hasTitle ? TITLE_H : 0;
   const mainStart = MARGIN + branchLabelRoom;
-  const crossStart = CROSS_PAD;
+  // Room before the first lane for the tags drawn on that side of a commit: stacked above it in LR, side by
+  // side to its left otherwise. Never less than the fixed pad a single tag has always fitted in.
+  const tagsRoom = chart.commits.reduce((max, c) => {
+    const tags = c.tags ?? [];
+    if (tags.length === 0) return max;
+    const extent =
+      orientation === 'LR'
+        ? tags.length * TAG_H + (tags.length - 1) * TAG_STACK_GAP
+        : tags.reduce((sum, t) => sum + tagWidth(t), 0) + (tags.length - 1) * TAG_STACK_GAP;
+    return Math.max(max, NODE_R + LABEL_GAP + extent + 4);
+  }, 0);
+  const crossStart = Math.max(CROSS_PAD, tagsRoom);
 
   function mainAxisPx(seq: number): number {
     return orientation === 'BT' ? mainStart + (maxSeq - seq) * commitGap : mainStart + seq * commitGap;
@@ -248,43 +269,33 @@ export function translateGitGraphToOoxml(chart: GitGraphDiagram, options: Canvas
     parts.push(...commitShapes(nextId, c.type, p.x, p.y, color, s));
 
     const label = idLabelText(c);
-    const labelW = estimateTextWidth(label, pxFromHalfPt(ID_LABEL_SIZE_HALFPT)) + 8;
-    if (orientation === 'LR') {
+    if (label !== undefined) {
+      const labelW = estimateTextWidth(label, pxFromHalfPt(ID_LABEL_SIZE_HALFPT)) + 8;
+      const lr = orientation === 'LR';
       parts.push(
         textBoxLines(
           nextId(),
-          scalePt(p.x - labelW / 2, s),
-          scalePt(p.y + NODE_R + LABEL_GAP, s),
+          scalePt(lr ? p.x - labelW / 2 : p.x + NODE_R + LABEL_GAP, s),
+          scalePt(lr ? p.y + NODE_R + LABEL_GAP : p.y - 8, s),
           scalePt(labelW, s),
           scalePt(16, s),
           [label],
           scaledFontSizeHalfPt(ID_LABEL_SIZE_HALFPT, s),
-          { align: 'ctr', color: LINE_COLOR },
-        ),
-      );
-    } else {
-      parts.push(
-        textBoxLines(
-          nextId(),
-          scalePt(p.x + NODE_R + LABEL_GAP, s),
-          scalePt(p.y - 8, s),
-          scalePt(labelW, s),
-          scalePt(16, s),
-          [label],
-          scaledFontSizeHalfPt(ID_LABEL_SIZE_HALFPT, s),
-          { align: 'l', color: LINE_COLOR },
+          { align: lr ? 'ctr' : 'l', color: LINE_COLOR },
         ),
       );
     }
 
-    if (c.tag) {
-      const tagW = estimateTextWidth(c.tag, pxFromHalfPt(TAG_LABEL_SIZE_HALFPT)) + 14;
-      const tagH = 16;
-      const tx = orientation === 'LR' ? p.x - tagW / 2 : p.x - NODE_R - LABEL_GAP - tagW;
-      const ty = orientation === 'LR' ? p.y - NODE_R - LABEL_GAP - tagH : p.y - tagH / 2;
-      parts.push(rect(nextId(), scalePt(tx, s), scalePt(ty, s), scalePt(tagW, s), scalePt(tagH, s), TAG_FILL, TAG_LINE, `Tag ${c.tag}`, true));
+    // The first tag sits next to the commit, each further one beyond the previous.
+    let offset = NODE_R + LABEL_GAP;
+    for (const tag of c.tags ?? []) {
+      const tagW = tagWidth(tag);
+      const tx = orientation === 'LR' ? p.x - tagW / 2 : p.x - offset - tagW;
+      const ty = orientation === 'LR' ? p.y - offset - TAG_H : p.y - TAG_H / 2;
+      offset += (orientation === 'LR' ? TAG_H : tagW) + TAG_STACK_GAP;
+      parts.push(rect(nextId(), scalePt(tx, s), scalePt(ty, s), scalePt(tagW, s), scalePt(TAG_H, s), TAG_FILL, TAG_LINE, `Tag ${tag}`, true));
       parts.push(
-        textBoxLines(nextId(), scalePt(tx, s), scalePt(ty, s), scalePt(tagW, s), scalePt(tagH, s), [c.tag], scaledFontSizeHalfPt(TAG_LABEL_SIZE_HALFPT, s), {
+        textBoxLines(nextId(), scalePt(tx, s), scalePt(ty, s), scalePt(tagW, s), scalePt(TAG_H, s), [tag], scaledFontSizeHalfPt(TAG_LABEL_SIZE_HALFPT, s), {
           align: 'ctr',
           color: TAG_TEXT_COLOR,
         }),

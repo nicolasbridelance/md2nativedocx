@@ -51,12 +51,22 @@ export interface GitBranch {
 
 export interface GitCommit {
   id: string;
+  /** `true` when the author wrote the id (`id: "…"`); absent when it was made up. Mermaid labels a merge only
+   * when its id was given, and never a cherry-pick. */
+  customId?: true;
   branch: string;
   /** 0, 1 (normal commit/merge-from-checkout continuation), or 2 (merge)
    * parent commit ids. Empty for a branch's very first ever commit. */
   parents: string[];
   type: GitCommitType;
+  /** The first of {@link GitCommit.tags}.
+   * @deprecated Read `tags`: a commit can carry several (`tag: "a" tag: "b"`). Kept so existing readers keep
+   * working; to remove in a breaking release. */
   tag?: string;
+  /** Every tag, in source order, as Mermaid draws them (one label each). A cherry-pick without a `tag:` gets
+   * Mermaid's own, `cherry-pick:<source id>` (`|parent:<id>` added when the source is a merge); `tag: ""` on a
+   * cherry-pick removes it, as in Mermaid. Absent when the commit has none. */
+  tags?: string[];
   /** Global declaration-order index — drives this commit's position along
    * the diagram's main axis (see `types.ts`'s doc comment on why this isn't
    * Mermaid's real temporal-distance algorithm). */
@@ -64,6 +74,8 @@ export interface GitCommit {
   /** Set for a `cherry-pick`-created commit — the source commit's id, drawn
    * as a dashed connector back to it for traceability. */
   cherryPickFrom?: string;
+  /** For a cherry-pick of a merge commit: the merge's parent given by `parent:`, which Mermaid requires there. */
+  cherryPickParent?: string;
 }
 
 export interface GitGraphDiagram {

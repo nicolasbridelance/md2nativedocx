@@ -65,10 +65,27 @@ test('a tag renders a labeled pennant box', () => {
   assert.ok(xml.includes('<w:t xml:space="preserve">v1.0.0</w:t>'));
 });
 
-test('a cherry-pick commit draws a dashed traceability connector and an annotated id label', () => {
+test("a cherry-pick commit draws a dashed traceability connector and Mermaid's tag, no id label", () => {
   const xml = translate('gitGraph\n  commit id: "ZERO"\n  branch dev\n  commit id: "B"\n  checkout main\n  cherry-pick id: "B"');
   assert.ok(xml.includes('<a:prstDash val="dash"/>'));
-  assert.ok(xml.includes('(cherry-pick of B)'));
+  assert.ok(xml.includes('<w:t xml:space="preserve">cherry-pick:B</w:t>'));
+  assert.ok(!xml.includes('B-cherry-pick'));
+});
+
+test('every tag of a commit is drawn, each in its own box, with its text escaped', () => {
+  const xml = translate('gitGraph\n  commit tag: "v1" tag: "R & D <x>"');
+  assert.ok(xml.includes('<w:t xml:space="preserve">v1</w:t>'));
+  assert.ok(xml.includes('<w:t xml:space="preserve">R &amp; D &lt;x&gt;</w:t>'));
+  assert.equal(xml.match(/name="Tag /g)?.length, 2);
+});
+
+test('stacked tags stay inside the drawing, in every orientation', () => {
+  for (const dir of ['LR', 'TB', 'BT']) {
+    const xml = translate(`gitGraph ${dir}:\n  commit tag: "first" tag: "second" tag: "a much longer third tag"`);
+    for (const m of xml.matchAll(/<a:off x="(-?\d+)" y="(-?\d+)"\/>/g)) {
+      assert.ok(Number(m[1]) >= 0 && Number(m[2]) >= 0, `${dir}: shape at ${m[1]},${m[2]}`);
+    }
+  }
 });
 
 test('the diagram title renders as a bold banner and names the drawing frame', () => {
@@ -105,4 +122,10 @@ test('TB orientation produces a taller-than-wide canvas relative to LR for the s
 
 test('is a pure function: identical input produces byte-identical output', () => {
   assert.equal(translate(BASIC), translate(BASIC));
+});
+
+test('a merge is labeled only when its id was given, as in Mermaid', () => {
+  const history = (merge: string) => `gitGraph\n  commit id: "A"\n  branch dev\n  commit id: "B"\n  checkout main\n  ${merge}`;
+  assert.ok(!translate(history('merge dev')).includes('merge-1'));
+  assert.ok(translate(history('merge dev id: "Release"')).includes('<w:t xml:space="preserve">Release</w:t>'));
 });

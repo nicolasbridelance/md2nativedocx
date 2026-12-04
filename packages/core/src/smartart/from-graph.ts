@@ -3,7 +3,7 @@
  * into the {@link Flowchart} shape the validated generators read, then classified like a flowchart:
  *
  * - `gitGraph` with only the main branch (no branch, no cherry-pick): a process, one box per commit (its id in
- *   bold, its tag under it). Lost: the commit dots and their types (highlight, reverse).
+ *   bold, its tags under it). Lost: the commit dots and their types (highlight, reverse).
  * - `stateDiagram` whose states form a chain or a loop, once the `[*]` start/end markers are set aside (no
  *   choice/fork/join): a process or a cycle, transition labels folded into the box text (`label : state`).
  *   Lost: the start/end markers. A tree-shaped state machine is not turned into an org chart, and one with
@@ -44,7 +44,7 @@ export function gitGraphToFlowchart(diagram: GitGraphDiagram): Flowchart | null 
   if (diagram.branches.length !== 1 || diagram.commits.length < 2) return null;
   if (diagram.commits.some((c) => c.cherryPickFrom !== undefined || c.parents.length > 1)) return null;
   const commits = [...diagram.commits].sort((a, b) => a.seq - b.seq);
-  const nodes = commits.map((c, i) => node(`c${i}`, lines(c.id, c.tag ? [c.tag] : [])));
+  const nodes = commits.map((c, i) => node(`c${i}`, lines(c.id, c.tags ?? [])));
   const edges = nodes.slice(1).map((n, i) => edge(`c${i}`, n.id));
   const direction = diagram.orientation === 'TB' ? 'TD' : diagram.orientation;
   return { direction, nodes, edges, subgraphs: [] };

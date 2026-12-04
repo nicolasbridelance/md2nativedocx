@@ -532,8 +532,22 @@ Ensuite, dans l'ordre :
             Mermaid les affiche, et le cadre d'un groupe grandit avec son titre (vu dans Word,
             `test-corpus/word-verification/architecture-labels.*`). Gras et italique : marqueurs retirés, avec
             avertissement (les dessiner ajouterait un champ à l'API publique : décision du mainteneur).
-            Reste : comparateurs des 21 autres pages (229 exemples : agentflow, block, cynefin, eventmodeling,
-            gitgraph, ishikawa, kanban, packet, pie, quadrantChart, radar, railroad, sankey, timeline, treemap,
+            Graphes git ajoutés le 2026-12-04 (branches dans l'ordre de dessin, commits repérés par leur rang : branche,
+            type, étiquettes, parents ; id comparé seulement s'il est écrit, Mermaid tirant les autres au hasard) :
+            **34/34** (#14 refusé par Mermaid lui-même), **346/346 au total**. Le premier passage et des cas écrits pour
+            le comparateur ont montré, corrigé : plusieurs `tag:` sur un commit (seul le dernier était gardé), l'étiquette
+            `cherry-pick:<id>` (`|parent:<id>` pour une fusion) que Mermaid met sur un cherry-pick, son `tag:` et son
+            `parent:` ignorés, et un libellé d'id dessiné sur un cherry-pick et sur une fusion sans id donné, où Mermaid
+            n'en met pas (vu dans Word, `test-corpus/word-verification/git-graph-tags.*`). Ajouts d'API, optionnels :
+            `GitCommit.tags` / `customId` / `cherryPickParent` ; `GitCommit.tag` gardé, marqué déprécié (première
+            étiquette) : le retirer est une décision du mainteneur. Baseline `test:visual` `git-graph` à rafraîchir
+            depuis la CI (le cherry-pick du fixture perd son libellé, gagne son étiquette). Au passage, l'outil passe le
+            `title:` de l'en-tête YAML à Mermaid comme `mermaid.render()` le fait (`getDiagramFromText()` l'ignorait).
+            Écarts connus, laissés : une balise HTML dans une étiquette git (Mermaid l'échappe à l'affichage, `<i>`
+            montré `&lt;i&gt;`) et une entité `#…;` dans un `title:` d'en-tête YAML, que Mermaid affiche telle quelle
+            pour tous les types.
+            Reste : comparateurs des 20 autres pages (194 exemples : agentflow, block, cynefin, eventmodeling,
+            ishikawa, kanban, packet, pie, quadrantChart, radar, railroad, sankey, timeline, treemap,
             usecase, userJourney, venn, wardley, xyChart, zenuml).
             Rejouer à chaque montée de version de Mermaid, corpus et épingle ensemble.
       - [x] **Entités dans les autres types** (2026-11-30). Comparé au rendu réel de Mermaid, type par type, avec les

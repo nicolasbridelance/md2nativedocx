@@ -1755,7 +1755,9 @@ Historique de branches et de commits.
 - `commit`, `branch`, `checkout`/`switch`, `merge`, `cherry-pick`
 - Attributs `id:`, `type:`, `tag:`, `order:`, `parent:`
 
-**Pris en charge :** Branches, fusions, tags, cherry-pick.
+**Pris en charge :** Branches, fusions, tags, cherry-pick. Comme dans Mermaid, un commit peut porter
+plusieurs `tag:`, un cherry-pick est étiqueté `cherry-pick:<id>` (sauf `tag:` donné) sans libellé d'id, et
+une fusion n'affiche son id que s'il a été écrit.
 
 **Limites**
 

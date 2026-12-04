@@ -32,6 +32,40 @@ test('a custom commit id/type/tag is captured', () => {
   assert.equal(c.id, 'Alpha');
   assert.equal(c.type, 'HIGHLIGHT');
   assert.equal(c.tag, 'v1.0.0');
+  assert.deepEqual(c.tags, ['v1.0.0']);
+});
+
+test('every tag of a commit or merge is kept, in order, as Mermaid keeps them', () => {
+  const { ast } = parseGitGraphDiagram(
+    'gitGraph\n  commit tag: "v1" tag: "stable"\n  branch dev\n  commit\n  checkout main\n  merge dev tag: "m1" tag: "m2"\n  commit',
+  );
+  assert.deepEqual(ast.commits[0]?.tags, ['v1', 'stable']);
+  assert.equal(ast.commits[0]?.tag, 'v1');
+  assert.deepEqual(ast.commits[2]?.tags, ['m1', 'm2']);
+  assert.equal(ast.commits[3]?.tags, undefined);
+});
+
+test("a cherry-pick carries Mermaid's own tag naming its source, unless it is given one", () => {
+  const base = 'gitGraph\n  commit id: "A"\n  branch dev\n  commit id: "B"\n  checkout main\n';
+  assert.deepEqual(parseGitGraphDiagram(`${base}  cherry-pick id: "B"`).ast.commits[2]?.tags, ['cherry-pick:B']);
+  assert.deepEqual(parseGitGraphDiagram(`${base}  cherry-pick id: "B" tag: "picked"`).ast.commits[2]?.tags, ['picked']);
+  // An empty `tag:` is dropped, as in Mermaid: no tag at all.
+  assert.equal(parseGitGraphDiagram(`${base}  cherry-pick id: "B" tag: ""`).ast.commits[2]?.tags, undefined);
+});
+
+test('a cherry-pick of a merge names the parent picked, in its tag and in the AST', () => {
+  const { ast } = parseGitGraphDiagram(
+    'gitGraph\n  commit id: "A"\n  branch dev\n  commit id: "B"\n  checkout main\n  merge dev id: "M" type: HIGHLIGHT\n  branch r\n  cherry-pick id: "M" parent: "B"',
+  );
+  const cp = ast.commits[3]!;
+  assert.equal(cp.cherryPickParent, 'B');
+  // Still a merge for this purpose although its drawn type was overridden.
+  assert.deepEqual(cp.tags, ['cherry-pick:M|parent:B']);
+});
+
+test('tag text is kept as written, Mermaid entities decoded, so the translator escapes it once', () => {
+  const { ast } = parseGitGraphDiagram('gitGraph\n  commit tag: "R #amp; D <b>" tag: "a&b"');
+  assert.deepEqual(ast.commits[0]?.tags, ['R & D <b>', 'a&b']);
 });
 
 test('REVERSE and an unrecognized type both resolve correctly (unrecognized falls back to NORMAL)', () => {
@@ -159,4 +193,12 @@ test('a %% comment line is ignored', () => {
   const { ast, warnings } = parseGitGraphDiagram('gitGraph\n  %% a comment\n  commit');
   assert.equal(ast.commits.length, 1);
   assert.equal(warnings.length, 0);
+});
+
+test('customId marks the ids the author wrote, not the made-up ones', () => {
+  const { ast } = parseGitGraphDiagram('gitGraph\n  commit id: "A"\n  commit\n  branch dev\n  commit\n  checkout main\n  merge dev id: "M"\n  merge dev');
+  assert.deepEqual(
+    ast.commits.map((c) => c.customId ?? false),
+    [true, false, false, true, false],
+  );
 });

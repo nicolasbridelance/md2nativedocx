@@ -5,10 +5,10 @@ exemple de `examples.json`, ce que Mermaid a compris (sa base après analyse, sa
 analyseur a compris. Un écart est un nœud, un lien, un message ou un bloc qu'un seul des deux côtés voit, même
 sans avertissement. Exemples © les auteurs de Mermaid, licence MIT (`LICENSE` dans ce dossier).
 
-**312 exemples comparés : 312 identiques, 0 avec écart, dont 0 sans avertissement** (l'étage 1 les
+**346 exemples comparés : 346 identiques, 0 avec écart, dont 0 sans avertissement** (l'étage 1 les
 compte comme propres : nous dessinons autre chose que Mermaid sans le dire, à corriger en premier :
-aucun). Hors comparaison : 0 refusé(s) par Mermaid lui-même,
-229 d'un type sans comparateur pour l'instant (organigrammes, séquence, classes, états, ER, Gantt, cartes mentales, exigences, arborescences, C4 et architecture en ont un).
+aucun). Hors comparaison : 1 refusé(s) par Mermaid lui-même (`gitgraph#14` : Trying to checkout branch which is not yet created. (Help try using "branch MetroLine1")),
+194 d'un type sans comparateur pour l'instant (organigrammes, séquence, classes, états, ER, Gantt, cartes mentales, exigences, arborescences, C4, architecture et graphes git en ont un).
 
 | Page | Exemples | Identiques | Écarts | Refusés par Mermaid |
 |---|---:|---:|---:|---:|
@@ -18,6 +18,7 @@ aucun). Hors comparaison : 0 refusé(s) par Mermaid lui-même,
 | entityRelationshipDiagram | 25 | 25 | 0 | 0 |
 | flowchart | 116 | 116 | 0 | 0 |
 | gantt | 11 | 11 | 0 | 0 |
+| gitgraph | 35 | 34 | 0 | 1 |
 | mindmap | 15 | 15 | 0 | 0 |
 | requirementDiagram | 9 | 9 | 0 | 0 |
 | sequenceDiagram | 38 | 38 | 0 | 0 |
