@@ -10,7 +10,7 @@
  * anchors use a distinct filled dot, `config` / theme styling is ignored.
  */
 
-import type { WardleyMap, WardleyNode, WardleyStage } from './types.js';
+import type { WardleyMap, WardleyStage } from './types.js';
 import { estimateTextWidth } from '../../layout/layout.js';
 import { boxShape, noteParagraph, scalePt } from '../../translator/boxes.js';
 import {
@@ -77,17 +77,15 @@ export function translateWardleyToOoxml(map: WardleyMap, options: CanvasOptions 
     start = end;
   });
 
-  const byName = new Map<string, WardleyNode>(map.nodes.map((n) => [n.name, n]));
+  // Keyed by node id: a pipeline component may share its name with another node.
   const pos = new Map<string, { x: number; y: number; square: boolean }>();
-  for (const n of map.nodes) pos.set(n.name, { x: px(n.x), y: py(n.y), square: false });
+  for (const n of map.nodes) pos.set(n.id, { x: px(n.x), y: py(n.y), square: false });
 
   // Pipelines: outlined box around the components; the parent sits on its top edge.
-  const pipelineChildren = new Set<string>();
   for (const p of map.pipelines) {
     const kids = p.components.map((c) => pos.get(c)).filter((v): v is { x: number; y: number; square: boolean } => v !== undefined);
     const parent = pos.get(p.parent);
     if (kids.length === 0 || !parent) continue;
-    p.components.forEach((c) => pipelineChildren.add(`${c}\u0000${p.parent}`));
     const xs = kids.map((k) => k.x);
     const minX = Math.min(...xs) - 15;
     const maxX = Math.max(...xs) + 15;
@@ -108,7 +106,7 @@ export function translateWardleyToOoxml(map: WardleyMap, options: CanvasOptions 
   for (const l of map.links) {
     const a = pos.get(l.source);
     const b = pos.get(l.target);
-    if (!a || !b || pipelineChildren.has(`${l.source}\u0000${l.target}`)) continue;
+    if (!a || !b) continue;
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const d = Math.hypot(dx, dy);
@@ -131,9 +129,8 @@ export function translateWardleyToOoxml(map: WardleyMap, options: CanvasOptions 
 
   // Evolve arrows.
   for (const ev of map.evolves) {
-    const n = byName.get(ev.name);
     const p = pos.get(ev.name);
-    if (!n || !p) continue;
+    if (!p) continue;
     const x2 = px(ev.target);
     if (Math.abs(x2 - p.x) < R * 2) continue;
     const dir = x2 > p.x ? 1 : -1;
@@ -142,7 +139,7 @@ export function translateWardleyToOoxml(map: WardleyMap, options: CanvasOptions 
 
   // Nodes and their labels.
   for (const n of map.nodes) {
-    const p = pos.get(n.name) as { x: number; y: number; square: boolean };
+    const p = pos.get(n.id) as { x: number; y: number; square: boolean };
     const id = nextId();
     if (n.kind === 'anchor') {
       parts.push(ellipse(id, emu(p.x - R), emu(p.y - R), emu(2 * R), emu(2 * R), INK, INK));

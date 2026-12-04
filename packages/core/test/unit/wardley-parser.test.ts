@@ -33,7 +33,7 @@ test('parses every statement form like the real Mermaid parser', () => {
   assert.deepEqual([cup?.x, cup?.y, cup?.labelDx, cup?.labelDy], [61, 79, -85, 10]);
   assert.equal(ast.nodes.find((n) => n.name === 'Kettle')?.inertia, true);
   assert.equal(ast.nodes.find((n) => n.name === 'Water')?.strategy, 'buy');
-  assert.deepEqual(ast.pipelines, [{ parent: 'Kettle', components: ['Electric Kettle'] }]);
+  assert.deepEqual(ast.pipelines, [{ parent: 'Kettle', components: ['Kettle_Electric Kettle'] }]);
   assert.equal(ast.nodes.find((n) => n.name === 'Electric Kettle')?.y, 43);
   assert.deepEqual(ast.links.map((l) => [l.dashed, l.flow, l.label]), [
     [false, undefined, undefined],
@@ -46,6 +46,53 @@ test('parses every statement form like the real Mermaid parser', () => {
   assert.equal(ast.annotations[0]?.text, 'S');
   assert.deepEqual(ast.annotationsBox, { x: 1, y: 1 });
   assert.deepEqual(ast.stages.map((s) => s.boundary), [20, 40, 75, 100]);
+});
+
+test('reads a sourcing strategy and inertia together, and warns on an unknown decorator', () => {
+  const { ast, warnings } = parseWardley(
+    'wardley-beta\ncomponent "Database" [0.50, 0.45] (buy) (inertia)\ncomponent B [0.5, 0.5] label [-5, 10] (inertia) (market)\ncomponent C [0.5, 0.5] (ecosystem)',
+  );
+  assert.deepEqual(ast.nodes.map((n) => [n.name, n.strategy, n.inertia]), [
+    ['Database', 'buy', true],
+    ['B', 'market', true],
+    ['C', undefined, undefined],
+  ]);
+  assert.equal(ast.nodes[1]?.labelDx, -5);
+  assert.deepEqual(warnings, ['Unknown decorator (ecosystem) ignored: component C [0.5, 0.5] (ecosystem)']);
+});
+
+test('resolves links, pipelines and evolve arrows after every declaration, as Mermaid does', () => {
+  const { ast, warnings } = parseWardley(
+    'wardley-beta\nA -> B\nevolve A 0.9\npipeline B {\n  component "Q" [0.3]\n}\ncomponent A [0.5, 0.5]\ncomponent B [0.4, 0.4]\nQ -> B\nA -> Q',
+  );
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(ast.nodes.map((n) => [n.id, n.name, n.kind, n.x, n.y]), [
+    ['A', 'A', 'component', 50, 50],
+    ['B', 'B', 'component', 40, 40],
+    ['B_Q', 'Q', 'pipeline-component', 30, 40],
+  ]);
+  assert.deepEqual(ast.pipelines, [{ parent: 'B', components: ['B_Q'] }]);
+  // `Q -> B` is a pipeline component's link to its own parent: the box says it, no line (Mermaid).
+  assert.deepEqual(ast.links.map((l) => [l.source, l.target]), [['A', 'B'], ['A', 'B_Q']]);
+  assert.deepEqual(ast.evolves, [{ name: 'A', target: 90 }]);
+});
+
+test('a name declared twice is one node, its last declaration winning; a component beats an anchor', () => {
+  const { ast, warnings } = parseWardley(
+    'wardley-beta\nanchor A [0.9, 0.9]\ncomponent A [0.5, 0.5] label [3, 4]\ncomponent A [0.6, 0.6] (inertia)\ncomponent B [0.5, 0.5] (buy)\nanchor B [0.9, 0.9]\nevolve A 0.7\nevolve A 0.8',
+  );
+  assert.deepEqual(ast.nodes.map((n) => [n.id, n.kind, n.x, n.labelDx, n.inertia, n.strategy]), [
+    ['A', 'component', 60, 3, true, undefined],
+    ['B', 'component', 50, undefined, undefined, 'buy'],
+  ]);
+  assert.deepEqual(ast.evolves, [{ name: 'A', target: 80 }]);
+  assert.equal(warnings.length, 4);
+});
+
+test('a pipeline component is its own node, even with the name of a component; a link names the component', () => {
+  const { ast } = parseWardley('wardley-beta\ncomponent X [0.5, 0.5]\ncomponent P [0.4, 0.4]\npipeline P {\n  component "X" [0.3]\n}\nP -> X');
+  assert.deepEqual(ast.nodes.map((n) => n.id), ['X', 'P', 'P_X']);
+  assert.deepEqual(ast.links.map((l) => [l.source, l.target]), [['P', 'X']]);
 });
 
 test('accepts 0-100 coordinates; skips out-of-range and unknown references with warnings', () => {

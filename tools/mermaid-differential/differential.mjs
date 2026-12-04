@@ -80,6 +80,7 @@ const { parseArchitectureDiagram } = await core('diagrams/architecture-diagram/p
 const { parseGitGraphDiagram } = await core('diagrams/git-graph/parser.js');
 const { parseBlock } = await core('diagrams/block/parser.js');
 const { parseAgentflow } = await core('diagrams/agentflow/parser.js');
+const { parseWardley } = await core('diagrams/wardley/parser.js');
 const { collapseSubgraphs } = await core('layout/collapse-subgraphs.js');
 const { withImplicitRoot } = await core('diagrams/tree-view/implicit-root.js');
 const { parseLabel } = await core('parser/label.js');
@@ -859,6 +860,82 @@ COMPARATORS.agentflow = {
   },
 };
 
+// A Wardley coordinate as both sides compare it: percent, rounded so `0.29 * 100` is `29`.
+const wardleyNum = (value) => (value === undefined ? '' : String(Number(Number(value).toFixed(4))));
+
+/**
+ * Mermaid draws Wardley text with `.text()`: a tag stays literal, only its own `#name;` entities are decoded.
+ */
+const wardleyText = (text) => ourText(decodeEntities(mermaidEntities(text)));
+
+function wardleyNodeFact(kind, label, parent, x, y, dx, dy, inertia, strategy) {
+  return `node ${kind} "${label}"${parent ? ` in "${parent}"` : ''} at ${wardleyNum(x)},${wardleyNum(y)} label=${wardleyNum(dx)},${wardleyNum(dy)}${inertia ? ' inertia' : ''}${strategy ? ` ${strategy}` : ''}`;
+}
+
+function wardleyLinkFact(from, to, dashed, flow, label) {
+  return `link "${from}" -> "${to}"${dashed ? ' dashed' : ''}${flow ? ` ${flow}` : ''}${label !== undefined ? ` "${label}"` : ''}`;
+}
+
+/**
+ * A Wardley map as facts: every element Mermaid's renderer draws (`getWardleyData()`), each named by its label
+ * since Mermaid keys a pipeline component `Parent_Child`. Only the links and evolve arrows it actually draws:
+ * both ends known, a component's link to its own pipeline parent left out, one evolve arrow per component.
+ * Stage boundaries are fractions on Mermaid's side (`@0.2` is drawn at 20 %), percent on ours. Not compared, as
+ * Mermaid draws neither: `accTitle` / `accDescr` (`prepareSource` removes them).
+ */
+COMPARATORS.wardley = {
+  theirs(db) {
+    const data = db.getWardleyData();
+    const facts = [];
+    const byId = new Map(data.nodes.map((n) => [n.id, n]));
+    const parentOf = new Map(data.pipelines.flatMap((p) => p.componentIds.map((c) => [c, p.nodeId])));
+    const label = (id) => wardleyText(byId.get(id)?.label);
+    for (const n of data.nodes) {
+      const parent = parentOf.get(n.id);
+      facts.push(wardleyNodeFact(n.className, label(n.id), parent && label(parent), n.x, n.y, n.labelOffsetX, n.labelOffsetY, n.inertia, n.sourceStrategy));
+    }
+    for (const l of data.links) {
+      if (!byId.has(l.source) || !byId.has(l.target) || parentOf.get(l.source) === l.target) continue;
+      facts.push(wardleyLinkFact(label(l.source), label(l.target), l.dashed, l.flow, l.label === undefined ? undefined : wardleyText(l.label)));
+    }
+    for (const t of data.trends) if (byId.has(t.nodeId)) facts.push(`evolve "${label(t.nodeId)}" to ${wardleyNum(t.targetX)}`);
+    for (const n of data.notes) facts.push(`note "${wardleyText(n.text)}" at ${wardleyNum(n.x)},${wardleyNum(n.y)}`);
+    if (data.annotationsBox) facts.push(`annotations box at ${wardleyNum(data.annotationsBox.x)},${wardleyNum(data.annotationsBox.y)}`);
+    for (const a of data.annotations) for (const c of a.coordinates) facts.push(`annotation ${a.number} at ${wardleyNum(c.x)},${wardleyNum(c.y)}${a.text === undefined ? '' : ` "${wardleyText(a.text)}"`}`);
+    for (const a of data.accelerators) facts.push(`accelerator "${wardleyText(a.name)}" at ${wardleyNum(a.x)},${wardleyNum(a.y)}`);
+    for (const a of data.deaccelerators) facts.push(`deaccelerator "${wardleyText(a.name)}" at ${wardleyNum(a.x)},${wardleyNum(a.y)}`);
+    for (const s of data.axes.stages ?? []) facts.push(`stage "${wardleyText(s)}"`);
+    for (const b of data.axes.stageBoundaries ?? []) facts.push(`stage boundary ${wardleyNum(b * 100)}`);
+    if (data.size) facts.push(`size ${data.size.width}x${data.size.height}`);
+    const title = db.getDiagramTitle();
+    if (title) facts.push(`title "${wardleyText(title)}"`);
+    return facts;
+  },
+  ours(source) {
+    const { ast } = parseWardley(source);
+    const facts = [];
+    const byId = new Map(ast.nodes.map((n) => [n.id, n]));
+    const parentOf = new Map(ast.pipelines.flatMap((p) => p.components.map((c) => [c, p.parent])));
+    const label = (id) => ourText(byId.get(id)?.name);
+    for (const n of ast.nodes) {
+      const parent = parentOf.get(n.id);
+      facts.push(wardleyNodeFact(n.kind, label(n.id), parent && label(parent), n.x, n.y, n.labelDx, n.labelDy, n.inertia, n.strategy));
+    }
+    for (const l of ast.links) facts.push(wardleyLinkFact(label(l.source), label(l.target), l.dashed, l.flow, l.label === undefined ? undefined : ourText(l.label)));
+    for (const e of ast.evolves) facts.push(`evolve "${label(e.name)}" to ${wardleyNum(e.target)}`);
+    for (const n of ast.notes) facts.push(`note "${ourText(n.text)}" at ${wardleyNum(n.x)},${wardleyNum(n.y)}`);
+    if (ast.annotationsBox) facts.push(`annotations box at ${wardleyNum(ast.annotationsBox.x)},${wardleyNum(ast.annotationsBox.y)}`);
+    for (const a of ast.annotations) facts.push(`annotation ${a.number} at ${wardleyNum(a.x)},${wardleyNum(a.y)}${a.text === undefined ? '' : ` "${ourText(a.text)}"`}`);
+    for (const a of ast.accelerators) facts.push(`accelerator "${ourText(a.text)}" at ${wardleyNum(a.x)},${wardleyNum(a.y)}`);
+    for (const a of ast.deaccelerators) facts.push(`deaccelerator "${ourText(a.text)}" at ${wardleyNum(a.x)},${wardleyNum(a.y)}`);
+    for (const s of ast.stages) facts.push(`stage "${ourText(s.name)}"`);
+    for (const s of ast.stages) if (s.boundary !== undefined) facts.push(`stage boundary ${wardleyNum(s.boundary)}`);
+    if (ast.size) facts.push(`size ${ast.size.width}x${ast.size.height}`);
+    if (ast.title) facts.push(`title "${ourText(ast.title)}"`);
+    return facts;
+  },
+};
+
 /** One Gantt task as a comparable fact: id, text, section, resolved dates, tags. */
 function ganttFact(id, text, section, start, end, tags) {
   return `task ${id} "${text}" in "${section}" ${start} -> ${end} [${[...tags].sort().join(' ')}]`;
@@ -953,7 +1030,7 @@ sans avertissement. Exemples © les auteurs de Mermaid, licence MIT (\`LICENSE\`
 **${compared.length} exemples comparés : ${count('match')} identiques, ${count('diff')} avec écart, dont ${silent.length} sans avertissement** (l'étage 1 les
 compte comme propres : nous dessinons autre chose que Mermaid sans le dire, à corriger en premier :
 ${silent.map((r) => `\`${r.id}\``).join(', ') || 'aucun'}). Hors comparaison : ${count('mermaid-rejects')} refusé(s) par Mermaid lui-même${rejected},
-${count('not-compared')} d'un type sans comparateur pour l'instant (organigrammes, séquence, classes, états, ER, Gantt, cartes mentales, exigences, arborescences, C4, architecture, graphes git, blocs et flux d'agents en ont un).
+${count('not-compared')} d'un type sans comparateur pour l'instant (organigrammes, séquence, classes, états, ER, Gantt, cartes mentales, exigences, arborescences, C4, architecture, graphes git, blocs, flux d'agents et cartes de Wardley en ont un).
 
 | Page | Exemples | Identiques | Écarts | Refusés par Mermaid |
 |---|---:|---:|---:|---:|

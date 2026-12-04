@@ -10,7 +10,9 @@ export type WardleyFlow = 'forward' | 'backward' | 'bidirectional';
 export type WardleyNodeKind = 'anchor' | 'component' | 'pipeline-component';
 
 export interface WardleyNode {
-  /** Unique name (pipeline components are keyed `Parent_Child` internally by Mermaid; here the plain label). */
+  /** Unique key, as Mermaid's: the name, or `Parent_Child` for a pipeline component. */
+  id: string;
+  /** The label drawn. A pipeline component may share it with another node. */
   name: string;
   kind: WardleyNodeKind;
   x: number;
@@ -23,6 +25,7 @@ export interface WardleyNode {
 }
 
 export interface WardleyLink {
+  /** Node ids ({@link WardleyNode.id}). */
   source: string;
   target: string;
   dashed: boolean;
@@ -31,9 +34,9 @@ export interface WardleyLink {
 }
 
 export interface WardleyPipeline {
-  /** Name of the parent component. */
+  /** Id of the parent component. */
   parent: string;
-  /** Names of its pipeline components. */
+  /** Ids of its pipeline components. */
   components: string[];
 }
 
@@ -62,7 +65,7 @@ export interface WardleyMap {
   nodes: WardleyNode[];
   links: WardleyLink[];
   pipelines: WardleyPipeline[];
-  /** Evolve arrows: component name -> target x (0-100). */
+  /** Evolve arrows, one per component: its id (always its name: a pipeline component has none) -> target x (0-100). */
   evolves: Array<{ name: string; target: number }>;
   notes: WardleyPositioned[];
   annotations: WardleyAnnotation[];

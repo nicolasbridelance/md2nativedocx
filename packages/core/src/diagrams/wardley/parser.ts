@@ -5,6 +5,15 @@
  * percent) or 0-100; an out-of-range entity is skipped with a warning (Mermaid
  * itself throws). Capped (hostile input) at 200 nodes, 500 links and 100 each
  * of the other entity kinds; frontmatter is skipped with one warning.
+ *
+ * Two passes, as Mermaid builds its map (`wardleyParser.ts`, checked against
+ * Mermaid 12.3): every statement is read first, then the anchors and
+ * components are declared, then the pipelines, links and evolve arrows are
+ * resolved against them. A link, a pipeline or an evolve arrow may therefore
+ * name a component declared further down. A name declared twice is one node,
+ * its last declaration winning (a component over an anchor); a pipeline
+ * component is its own node, keyed `Parent_Child` like Mermaid's, so it may
+ * share its name with a component.
  */
 
 import type { WardleyAnnotation, WardleyFlow, WardleyLink, WardleyMap, WardleyNode, WardleyPipeline, WardleyStage, WardleyStrategy } from './types.js';
@@ -25,6 +34,8 @@ const STRATEGIES: readonly string[] = ['build', 'buy', 'outsource', 'market'];
 const NUM = String.raw`-?\d+(?:\.\d+)?`;
 const PAIR = new RegExp(String.raw`\[\s*(${NUM})\s*,\s*(${NUM})\s*\]`);
 const SINGLE = new RegExp(String.raw`\[\s*(${NUM})\s*\]`);
+/** The last decorator of a component line: `(build)`, `(inertia)`. */
+const LAST_DECORATOR = /\(\s*(\w+)\s*\)$/;
 const LABEL_OFFSET = new RegExp(String.raw`\blabel\s*\[\s*(${NUM})\s*,\s*(${NUM})\s*\]`);
 const ARROW = /-\.->|-->|->|\+'[^']*'(?:<>|<|>)|\+<>|\+<|\+>/;
 
@@ -47,6 +58,17 @@ function flowOf(arrow: string): { flow?: WardleyFlow; label?: string } {
   return { flow, label };
 }
 
+/** A statement as read, before the names it uses are resolved; `line` is kept for its warning. */
+interface Read<T> {
+  value: T;
+  line: string;
+}
+
+interface PipelineStatement {
+  parent: string;
+  components: Array<Read<Omit<WardleyNode, 'id' | 'y'>>>;
+}
+
 export const parseWardley = withEntities(parseWardleySource);
 
 function parseWardleySource(text: string): WardleyParseResult {
@@ -62,12 +84,13 @@ function parseWardleySource(text: string): WardleyParseResult {
     deaccelerators: [],
     stages: [],
   };
-  const byName = new Map<string, WardleyNode>();
+  const declared: Array<Read<WardleyNode>> = [];
+  const pipelineStatements: Array<Read<PipelineStatement>> = [];
+  const linkStatements: Array<Read<{ from: string; to: string; link: Omit<WardleyLink, 'source' | 'target'> }>> = [];
+  const evolveStatements: Array<Read<{ name: string; target: number }>> = [];
   let inFrontmatter = false;
   let sawHeader = false;
-  let pipeline: WardleyPipeline | undefined;
-  let skipPipeline = false;
-  let pipelineY = 0;
+  let pipeline: PipelineStatement | undefined;
   const capped = new Set<string>();
 
   const full = (kind: string, count: number, max: number): boolean => {
@@ -75,16 +98,6 @@ function parseWardleySource(text: string): WardleyParseResult {
     if (!capped.has(kind)) warnings.push(`Wardley map limited to ${max} ${kind}; the rest were ignored.`);
     capped.add(kind);
     return true;
-  };
-
-  const addNode = (node: WardleyNode, line: string): void => {
-    if (byName.has(node.name)) {
-      warnings.push(`Duplicate name ignored: ${line}`);
-      return;
-    }
-    if (full('components', ast.nodes.length, MAX_NODES)) return;
-    byName.set(node.name, node);
-    ast.nodes.push(node);
   };
 
   const pair = (line: string, context: string): { v: number; e: number } | undefined => {
@@ -103,6 +116,7 @@ function parseWardleySource(text: string): WardleyParseResult {
     return m ? { labelDx: Number(m[1]), labelDy: Number(m[2]) } : {};
   };
 
+  // --- Pass 1: read every statement -------------------------------------------------------------------
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (line.length === 0 || line.startsWith('%%')) continue;
@@ -121,13 +135,11 @@ function parseWardleySource(text: string): WardleyParseResult {
 
     let m: RegExpMatchArray | null;
 
-    if (pipeline || skipPipeline) {
+    if (pipeline) {
       if (line.startsWith('}')) {
         pipeline = undefined;
-        skipPipeline = false;
         continue;
       }
-      if (!pipeline) continue;
       if ((m = line.match(/^component\s+(.+)$/i))) {
         const body = m[1] ?? '';
         const open = body.indexOf('[');
@@ -138,9 +150,7 @@ function parseWardleySource(text: string): WardleyParseResult {
           warnings.push(`Pipeline component ignored (bad or out-of-range [evolution]): ${line}`);
           continue;
         }
-        const before = ast.nodes.length;
-        addNode({ name, kind: 'pipeline-component', x: e, y: pipelineY, ...labelOffset(body) }, line);
-        if (ast.nodes.length > before) pipeline.components.push(name);
+        pipeline.components.push({ value: { name, kind: 'pipeline-component', x: e, ...labelOffset(body) }, line });
         continue;
       }
       warnings.push(`Unsupported line ignored in pipeline: ${line}`);
@@ -162,28 +172,28 @@ function parseWardleySource(text: string): WardleyParseResult {
         if (name === '') warnings.push(`Unsupported line ignored: ${line}`);
         continue;
       }
-      const node: WardleyNode = { name, kind, x: p.e, y: p.v, ...labelOffset(body) };
-      const decorator = /\(\s*(\w+)\s*\)\s*$/.exec(body)?.[1]?.toLowerCase();
-      if (decorator === 'inertia') node.inertia = true;
-      else if (decorator && STRATEGIES.includes(decorator)) node.strategy = decorator as WardleyStrategy;
-      addNode(node, line);
-    } else if ((m = line.match(/^pipeline\s+(.+?)\s*\{\s*$/i))) {
-      const parent = byName.get(unquote(m[1] ?? ''));
-      if (!parent) {
-        warnings.push(`Pipeline ignored (unknown component): ${line}`);
-        skipPipeline = true;
-        continue;
+      const node: WardleyNode = { id: name, name, kind, x: p.e, y: p.v, ...labelOffset(body) };
+      // Mermaid writes `(strategy) (inertia)` together; every trailing decorator is read, in any order.
+      let rest = body.trimEnd();
+      for (let d = LAST_DECORATOR.exec(rest); d; d = LAST_DECORATOR.exec(rest)) {
+        rest = rest.slice(0, d.index).trimEnd();
+        const word = d[1] ?? '';
+        const decorator = word.toLowerCase();
+        if (decorator === 'inertia') node.inertia = true;
+        else if (STRATEGIES.includes(decorator)) node.strategy = decorator as WardleyStrategy;
+        else warnings.push(`Unknown decorator (${word}) ignored: ${line}`);
       }
-      pipeline = { parent: parent.name, components: [] };
-      pipelineY = parent.y;
-      ast.pipelines.push(pipeline);
+      declared.push({ value: node, line });
+    } else if ((m = line.match(/^pipeline\s+(.+?)\s*\{\s*$/i))) {
+      pipeline = { parent: unquote(m[1] ?? ''), components: [] };
+      pipelineStatements.push({ value: pipeline, line });
     } else if ((m = line.match(/^evolve\s+(.+)$/i))) {
       const body = (m[1] ?? '').trim();
       const cut = body.search(/\s\S+$/);
       const name = unquote(cut === -1 ? body : body.slice(0, cut));
       const target = cut === -1 ? undefined : toPercent(Number(body.slice(cut).trim()));
-      if (!byName.has(name) || target === undefined) warnings.push(`Evolve ignored (unknown component or bad target): ${line}`);
-      else if (!full('evolve arrows', ast.evolves.length, MAX_OTHER)) ast.evolves.push({ name, target });
+      if (target === undefined) warnings.push(`Evolve ignored (bad target): ${line}`);
+      else evolveStatements.push({ value: { name, target }, line });
     } else if ((m = line.match(/^note\s+"([^"]*)"\s*(\[.*)$/i))) {
       const p = pair(m[2] ?? '', 'Note');
       if (p && !full('notes', ast.notes.length, MAX_OTHER)) ast.notes.push({ text: m[1] ?? '', x: p.e, y: p.v });
@@ -217,7 +227,7 @@ function parseWardleySource(text: string): WardleyParseResult {
       ast.stages = stages.slice(0, 12);
     } else if ((m = ARROW.exec(line))) {
       const arrow = m[0];
-      const left = unquote(line.slice(0, m.index ?? 0).trim());
+      const from = unquote(line.slice(0, m.index ?? 0).trim());
       let right = line.slice((m.index ?? 0) + arrow.length);
       let annotation: string | undefined;
       const semi = right.indexOf(';');
@@ -225,17 +235,89 @@ function parseWardleySource(text: string): WardleyParseResult {
         annotation = right.slice(semi + 1).trim();
         right = right.slice(0, semi);
       }
-      const target = unquote(right.trim());
       const { flow, label } = flowOf(arrow);
-      const link: WardleyLink = { source: left, target, dashed: arrow === '-.->', ...(flow ? { flow } : {}) };
+      const link: Omit<WardleyLink, 'source' | 'target'> = { dashed: arrow === '-.->', ...(flow ? { flow } : {}) };
       const lbl = label ?? (annotation === '' ? undefined : annotation);
       if (lbl !== undefined) link.label = lbl;
-      if (!byName.has(left) || !byName.has(target)) warnings.push(`Link ignored (unknown component): ${line}`);
-      else if (!full('links', ast.links.length, MAX_LINKS)) ast.links.push(link);
+      linkStatements.push({ value: { from, to: unquote(right.trim()), link }, line });
     } else {
       warnings.push(`Unsupported line ignored: ${line}`);
     }
   }
 
+  // --- Pass 2: declare the nodes, then resolve what names them ----------------------------------------
+  const nodes = new Map<string, WardleyNode>();
+  const declare = (node: WardleyNode, line: string): boolean => {
+    const existing = nodes.get(node.id);
+    if (existing) {
+      // Mermaid declares every anchor before any component, so a component is never replaced by an anchor.
+      if (existing.kind === 'component' && node.kind === 'anchor') {
+        warnings.push(`Anchor ignored (a component has this name, as in Mermaid): ${line}`);
+        return false;
+      }
+      warnings.push(`Name declared twice; the last declaration is used, as in Mermaid: ${line}`);
+      // In place, so the node keeps the position of its first declaration; a label offset not repeated is kept.
+      const merged: WardleyNode = { ...node };
+      const labelDx = node.labelDx ?? existing.labelDx;
+      const labelDy = node.labelDy ?? existing.labelDy;
+      if (labelDx !== undefined) merged.labelDx = labelDx;
+      if (labelDy !== undefined) merged.labelDy = labelDy;
+      nodes.set(node.id, merged);
+      return true;
+    }
+    if (full('components', nodes.size, MAX_NODES)) return false;
+    nodes.set(node.id, node);
+    return true;
+  };
+  for (const { value, line } of declared) declare(value, line);
+
+  const pipelines = new Map<string, WardleyPipeline>();
+  for (const { value, line } of pipelineStatements) {
+    const parent = nodes.get(value.parent);
+    if (!parent) {
+      warnings.push(`Pipeline ignored (unknown component): ${line}`);
+      continue;
+    }
+    // A second pipeline for the same parent replaces the first as Mermaid does: the first one's
+    // components stay on the map, outside any box.
+    if (pipelines.has(parent.id)) warnings.push(`Second pipeline for the same component; the last one is used, as in Mermaid: ${line}`);
+    const p: WardleyPipeline = { parent: parent.id, components: [] };
+    pipelines.set(parent.id, p);
+    for (const c of value.components) {
+      const id = `${parent.id}_${c.value.name}`;
+      if (declare({ ...c.value, id, y: parent.y }, c.line) && !p.components.includes(id)) p.components.push(id);
+    }
+  }
+
+  // A name resolves to the node of that id, else to the first node of that name (a pipeline component).
+  const resolve = (name: string): WardleyNode | undefined => nodes.get(name) ?? [...nodes.values()].find((n) => n.name === name);
+  const parentOf = new Map([...pipelines.values()].flatMap((p) => p.components.map((c): [string, string] => [c, p.parent])));
+  for (const { value, line } of linkStatements) {
+    const source = resolve(value.from);
+    const target = resolve(value.to);
+    if (!source || !target) {
+      warnings.push(`Link ignored (unknown component): ${line}`);
+      continue;
+    }
+    // A pipeline component's link to its own parent: the box already says it, Mermaid draws no line.
+    if (parentOf.get(source.id) === target.id) continue;
+    if (!full('links', ast.links.length, MAX_LINKS)) ast.links.push({ source: source.id, target: target.id, ...value.link });
+  }
+
+  const evolves = new Map<string, number>();
+  for (const { value, line } of evolveStatements) {
+    // By id only, as Mermaid: a pipeline component (`Parent_Child`) is not reached by its name.
+    if (!nodes.has(value.name)) {
+      warnings.push(`Evolve ignored (unknown component): ${line}`);
+      continue;
+    }
+    if (evolves.has(value.name)) warnings.push(`Second evolve for the same component; the last one is used, as in Mermaid: ${line}`);
+    else if (full('evolve arrows', evolves.size, MAX_OTHER)) continue;
+    evolves.set(value.name, value.target);
+  }
+
+  ast.nodes = [...nodes.values()];
+  ast.pipelines = [...pipelines.values()];
+  ast.evolves = [...evolves].map(([name, target]) => ({ name, target }));
   return { ast, warnings };
 }

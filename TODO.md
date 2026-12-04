@@ -578,9 +578,24 @@ Ensuite, dans l'ordre :
             `agentflow#7` devient propre à l'étage 1. Vu au passage, préexistant : une flèche qui entre dans un cadre
             par le haut passe sur son titre (organigrammes aussi) ; LibreOffice Impress raccroche les flèches du
             `.pptx` à d'autres points du parallélogramme et de l'hexagone (PowerPoint les dessine justes).
-            Reste : comparateurs des 18 autres pages (152 exemples : cynefin, eventmodeling, ishikawa, kanban, packet,
-            pie, quadrantChart, radar, railroad, sankey, timeline, treemap, usecase, userJourney, venn, wardley,
-            xyChart, zenuml). zenuml : Mermaid 12.3 ne le lit pas sans son module externe, pas de comparaison possible
+            Cartes de Wardley ajoutées le 2026-12-04, contre `getWardleyData()` (chaque élément désigné par son texte,
+            Mermaid nommant un composant de pipeline `Parent_Enfant` ; seuls les liens et flèches d'évolution que son
+            rendu dessine) : **18/19** au premier passage, **19/19** après correction, **407/407 au total**. Écart
+            trouvé sans avertissement, corrigé : `(buy) (inertia)` perdait la stratégie (seul le dernier décorateur
+            était lu). Cas écrits pour le comparateur, corrigés aussi : l'analyseur résolvait chaque ligne là où il la
+            lisait, alors que Mermaid déclare tous les nœuds d'abord puis résout pipelines, liens et `evolve` (un lien
+            ou un pipeline peut donc nommer un composant déclaré plus bas) ; un nom déclaré deux fois garde sa dernière
+            déclaration (un composant l'emporte sur une ancre), un second `evolve` remplace le premier ; un composant
+            de pipeline est un nœud à part, même s'il porte le nom d'un composant. Avertissement pour un décorateur
+            inconnu, ignoré jusque-là sans rien dire. Texte (entités, balises laissées telles quelles : Mermaid dessine
+            par `.text()`) : identique. Vu dans Word, LibreOffice et PowerPoint,
+            `test-corpus/word-verification/wardley-mermaid.*` ; validateur Open XML : aucune erreur dans les dessins.
+            `wardley#18` était propre à l'étage 1. Vu au passage, préexistant : dans Word, une note près du bord droit
+            (`Build mobile-first experience`, `wardley#18`) passe à la ligne et sa seconde ligne est coupée ; LibreOffice
+            l'écrit en entier sur une ligne.
+            Reste : comparateurs des 17 autres pages (133 exemples : cynefin, eventmodeling, ishikawa, kanban, packet,
+            pie, quadrantChart, radar, railroad, sankey, timeline, treemap, usecase, userJourney, venn, xyChart,
+            zenuml). zenuml : Mermaid 12.3 ne le lit pas sans son module externe, pas de comparaison possible
             en l'état. usecase : Mermaid appelle `Object.groupBy`, absent de Node 20 (le CI est en Node 22) ; le
             comparer demande Node ≥ 21 en local.
             Rejouer à chaque montée de version de Mermaid, corpus et épingle ensemble.
