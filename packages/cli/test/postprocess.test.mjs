@@ -15,6 +15,7 @@ import {
   collapseTrailingLandscapeSection,
   collapseLeadingSectionBreak,
   shareHeaderFooterReferences,
+  withoutProofState,
 } from '../src/postprocess.mjs';
 import { injectSmartArtParts, postProcessDocx, resolvePartDir } from '../src/docxFiles.mjs';
 
@@ -394,7 +395,7 @@ const MINIMAL_SETTINGS =
   '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
   '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"></w:settings>';
 
-test('postProcessDocx: without toc, settings.xml is left untouched (not even read)', () => {
+test('postProcessDocx: without toc, a settings.xml with nothing to remove is left untouched', () => {
   withTempFiles((dir) => {
     const docx = join(dir, 'doc.docx');
     buildMinimalDocx(docx, `<w:document><w:body>${HEADING1}</w:body></w:document>`, MINIMAL_SETTINGS);
@@ -417,6 +418,29 @@ test('postProcessDocx: with toc, settings.xml gets w:updateFields and the TOC fi
     const document = execFileSync('unzip', ['-p', docx, 'word/document.xml'], { encoding: 'utf8' });
     assert.ok(document.indexOf('Heading1') < document.indexOf('docPartGallery'));
   });
+});
+
+test("postProcessDocx: Pandoc's w:proofState goes, so Word checks spelling and grammar on opening", () => {
+  withTempFiles((dir) => {
+    const docx = join(dir, 'doc.docx');
+    const pandocSettings = MINIMAL_SETTINGS.replace('></w:settings>', '><w:zoom w:percent="100" /><w:proofState w:spelling="clean" w:grammar="clean" /><w:defaultTabStop w:val="720" /></w:settings>');
+    buildMinimalDocx(docx, `<w:document><w:body>${HEADING1}</w:body></w:document>`, pandocSettings);
+    postProcessDocx(docx);
+    const settings = execFileSync('unzip', ['-p', docx, 'word/settings.xml'], { encoding: 'utf8' });
+    assert.doesNotMatch(settings, /proofState/);
+    assert.match(settings, /<w:zoom w:percent="100" \/><w:defaultTabStop w:val="720" \/>/, 'the other settings stay, in order');
+  });
+});
+
+// --- withoutProofState ---
+
+test('withoutProofState: removes the element in its empty and its open/close forms, nothing else', () => {
+  const open = '<w:settings xmlns:w="w">';
+  assert.equal(withoutProofState(`${open}<w:proofState w:spelling="clean" w:grammar="clean"/><w:x/></w:settings>`), `${open}<w:x/></w:settings>`);
+  assert.equal(withoutProofState(`${open}<w:proofState w:spelling="clean"></w:proofState></w:settings>`), `${open}</w:settings>`);
+  assert.equal(withoutProofState(`${open}<w:proofStateX/></w:settings>`), `${open}<w:proofStateX/></w:settings>`);
+  const none = `${open}<w:zoom w:percent="100"/></w:settings>`;
+  assert.equal(withoutProofState(none), none);
 });
 
 // --- forceEmojiColorFont (spec §1.15/§2.5, "Lot 2") ---

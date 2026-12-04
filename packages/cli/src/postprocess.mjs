@@ -502,6 +502,20 @@ export function patchSettings(settingsXml, { toc } = {}) {
   return settingsXml.replace(/<\/w:settings>/, `${element}</w:settings>`);
 }
 
+/**
+ * Remove `<w:proofState w:spelling="clean" w:grammar="clean"/>` from `word/settings.xml`. Pandoc writes it in
+ * every `.docx`, telling Word that spelling and grammar were already checked: Word then underlines nothing,
+ * whatever the text, until it is edited (seen 2026-12-04 in Word 16.0.20625: a misspelt word gives 0
+ * spelling errors with the element, 1 without). Without it Word checks the document when it opens it. The
+ * element is optional (`CT_Settings`), so removing it keeps the part schema-valid.
+ *
+ * @param {string} settingsXml
+ * @returns {string}
+ */
+export function withoutProofState(settingsXml) {
+  return settingsXml.replace(/<w:proofState\b[^>]*?(?:\/>|>\s*<\/w:proofState>)/g, '');
+}
+
 /** The `CT_Settings` children that come after `w:updateFields`, in schema order. */
 const SETTINGS_AFTER_UPDATE_FIELDS = new RegExp(
   '<(?:w:(?:hdrShapeDefaults|footnotePr|endnotePr|compat|docVars|rsids|attachedSchema|themeFontLang|clrSchemeMapping|' +
@@ -518,6 +532,8 @@ const SETTINGS_AFTER_UPDATE_FIELDS = new RegExp(
  * reference doc (`referenceDocBuilder.mjs`'s `buildReferenceDoc`): Pandoc
  * synthesizes its own `word/settings.xml` from scratch and does not carry
  * over the reference document's, unlike `sectPr`/`theme1.xml`/`styles.xml`.
+ * Always removes Pandoc's `w:proofState` from `word/settings.xml`, so Word checks spelling and grammar
+ * ({@link withoutProofState}).
  * When `emojiFont` is true (default — spec §1.15/§2.5, "Lot 2"), also forces
  * the emoji color font onto any run containing a pictographic character.
  *
@@ -539,13 +555,11 @@ export function postProcessPackage(pkg, { toc = false, emojiFont = true } = {}) 
     changed = true;
   }
 
-  if (toc) {
-    const originalSettings = pkg.readText('word/settings.xml');
-    const patchedSettings = patchSettings(originalSettings, { toc });
-    if (patchedSettings !== originalSettings) {
-      pkg.write('word/settings.xml', patchedSettings);
-      changed = true;
-    }
+  const originalSettings = pkg.readText('word/settings.xml');
+  const patchedSettings = patchSettings(withoutProofState(originalSettings), { toc });
+  if (patchedSettings !== originalSettings) {
+    pkg.write('word/settings.xml', patchedSettings);
+    changed = true;
   }
   return changed;
 }

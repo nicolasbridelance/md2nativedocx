@@ -10,6 +10,11 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   and pastes into any Word document as editable shapes in a canvas, arrows attached. SmartArt and charts
   arrive as shapes. Windows and macOS.
 
+### Fixed
+- **Word underlines spelling and grammar mistakes again.** Pandoc marks every `.docx` as already checked
+  (`w:proofState` in `settings.xml`), so Word showed no mistake until the text was edited. The mark is now
+  removed; the document's language still comes from `lang:` in the front matter, `en-US` otherwise.
+
 ## [0.16.0] — 2026-12-02
 
 ### Added
