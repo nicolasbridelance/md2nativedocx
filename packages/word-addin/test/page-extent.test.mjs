@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drawingExtentFromPageSetup } from '../src/page-extent.mjs';
+import { DEFAULT_DRAWING_EXTENT, drawingExtentFromPageSetup, drawingExtentInCell } from '../src/page-extent.mjs';
 import { resolveMaxDrawingExtentEmu } from '../../cli/src/referenceDocBuilder.mjs';
 
 const twips = (t) => t / 20; // Word gives points; the CLI's presets are in twips.
@@ -42,4 +42,22 @@ test('a section in columns gives the narrowest column, never more than the text 
   assert.equal(drawingExtentFromPageSetup(page, [600, 600])?.cx, 468 * 12700, 'never wider than the text area');
   assert.equal(drawingExtentFromPageSetup(page, [216, NaN])?.cx, 468 * 12700, 'an unreadable width: the text width');
   assert.equal(drawingExtentFromPageSetup(page, [216, 216])?.cy, 648 * 12700 - 685800, 'height unchanged');
+});
+
+test('a table cell narrows the area to its width less its padding, height unchanged', () => {
+  const page = { cx: 468 * 12700, cy: 648 * 12700 - 685800 };
+  assert.deepEqual(drawingExtentInCell(page, { width: 200, paddingLeft: 5.4, paddingRight: 5.4 }), { cx: Math.round(189.2 * 12700), cy: page.cy });
+  assert.deepEqual(drawingExtentInCell(page, { width: 600 }), page, 'never wider than the section');
+  assert.deepEqual(drawingExtentInCell(null, { width: 200 }), { cx: 200 * 12700, cy: DEFAULT_DRAWING_EXTENT.cy }, 'unknown page: the core default, narrowed');
+});
+
+test('an unreadable or empty cell width keeps the section area', () => {
+  const page = { cx: 5943600, cy: 7543800 };
+  assert.equal(drawingExtentInCell(page, { width: NaN }), page);
+  assert.equal(drawingExtentInCell(page, { width: 8, paddingLeft: 5.4, paddingRight: 5.4 }), page);
+  assert.equal(drawingExtentInCell(null, { width: NaN }), null);
+});
+
+test('the default area is the core default (Letter, 1 in margins)', () => {
+  assert.deepEqual(DEFAULT_DRAWING_EXTENT, drawingExtentFromPageSetup({ pageWidth: 612, pageHeight: 792, leftMargin: 72, rightMargin: 72, topMargin: 72, bottomMargin: 72 }));
 });

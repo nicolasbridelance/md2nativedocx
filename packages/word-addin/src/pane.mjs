@@ -20,7 +20,7 @@
 import { openZip } from '../../web/src/zip.mjs';
 import { flatOpcFromPackage } from './flat-opc.mjs';
 import { withDestinationStyles } from './destination-styles.mjs';
-import { drawingExtentFromPageSetup } from './page-extent.mjs';
+import { drawingExtentFromPageSetup, drawingExtentInCell } from './page-extent.mjs';
 import { ICON_STYLES, SMARTART_STYLES, THEMES, DEFAULTS, loadSettings, saveSettings } from './settings.mjs';
 import { summary, textFor } from './pane-text.mjs';
 
@@ -149,9 +149,10 @@ function convert(markdown, drawingExtent) {
 /**
  * The selection at the moment of the click, tracked so the content lands there even if the person clicks
  * elsewhere during the conversion (§2.4), and the text area of its section in EMU (its narrowest column
- * when it has several). The page setup needs WordApiDesktop 1.3 (current Word for Windows and Mac);
- * elsewhere the core's default applies, the bundled reference.docx's Letter page, and a note says so.
- * @returns {Promise<{ target: Word.Range, extent: { cx: number, cy: number } | null }>}
+ * when it has several; in a table cell, the cell less its padding). The page setup needs WordApiDesktop 1.3
+ * (current Word for Windows and Mac); elsewhere the core's default applies, the bundled reference.docx's
+ * Letter page, and a note says so (`pageKnown`). The cell needs WordApi 1.3.
+ * @returns {Promise<{ target: Word.Range, extent: { cx: number, cy: number } | null, pageKnown: boolean }>}
  */
 async function captureTarget() {
   const withPage = Office.context.requirements.isSetSupported('WordApiDesktop', '1.3');
@@ -171,9 +172,20 @@ async function captureTarget() {
       page.load('pageWidth,pageHeight,leftMargin,rightMargin,topMargin,bottomMargin,gutter,gutterPosition');
       columns = page.textColumns.load('items/width');
     }
+    let cell = null;
+    let padding = null;
+    if (withBody) {
+      // The innermost cell when tables are nested: the one the drawing lands in.
+      cell = target.parentTableCellOrNullObject.load('columnWidth');
+      padding = { left: cell.getCellPadding(Word.CellPaddingLocation.left), right: cell.getCellPadding(Word.CellPaddingLocation.right) };
+    }
     await context.sync();
-    const extent = page && columns ? drawingExtentFromPageSetup(page, columns.items.map((column) => column.width)) : null;
-    return { target, extent };
+    const pageExtent = page && columns ? drawingExtentFromPageSetup(page, columns.items.map((column) => column.width)) : null;
+    const extent =
+      cell && padding && !cell.isNullObject
+        ? drawingExtentInCell(pageExtent, { width: cell.columnWidth, paddingLeft: padding.left.value, paddingRight: padding.right.value })
+        : pageExtent;
+    return { target, extent, pageKnown: pageExtent !== null };
   });
 }
 
@@ -338,7 +350,7 @@ async function convertInPlace(markdown, action) {
     await insertAt(target, result.document);
     target = null;
     showCard('ok', summary(t, action, result.kinds, result.diagrams));
-    showNotes([...(captured.extent || !result.diagrams ? [] : [t.letterAssumed]), ...result.warnings]);
+    showNotes([...(captured.pageKnown || !result.diagrams ? [] : [t.letterAssumed]), ...result.warnings]);
   } catch (err) {
     if (target) await release(target);
     showFailure(err, action, () => void (action === 'paste' ? pasteClipboard() : convertInPlace(markdown, action)), await isProtected());

@@ -48,7 +48,9 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    télécharge mais ne les affiche pas ; GitHub Pages sert `max-age=600`) ; le bouton du ruban n'ouvre
    presque jamais le volet avec le focus, d'où une carte qui demande un clic sur le bouton du volet (D4,
    §2.10) ; protection et en-tête arrivent en `GeneralException`, reconnus par `protectionType` et
-   `parentBody.type` ; plus de bouton Coller en double dans la carte. **Reste :**
+   `parentBody.type` ; plus de bouton Coller en double dans la carte ; un diagramme collé dans une cellule
+   de tableau en débordait (largeur de la section) : il prend la cellule moins ses marges, vérifié dans Word
+   (cellule de 226,8 pt, dessin de 219,8 pt). **Reste :**
    - captures du ruban en thèmes Couleur et Noir à 100 et 150 % (le thème d'Office suit le compte : au
      mainteneur) ; recherche Alt+Q ; Word sur le web pour « Ouvrir » (D3) ;
    - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis
@@ -57,9 +59,6 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    - **« Ouvrir » donne un document en anglais (États-Unis)** pour la correction : `w:lang` vaut `en-US`
      dans `packages/cli/reference-docx-src/word/styles.xml`. Touche aussi le CLI et l'extension. Piste :
      passer la langue (métadonnée `lang` du Markdown, sinon `Office.context.contentLanguage`) à Pandoc ;
-   - **un diagramme collé dans une cellule de tableau déborde** de la cellule : la largeur vient de la
-     section (`page-extent.mjs`). Piste : `Range.parentTableCell` (WordApi 1.3) pour la largeur de la
-     cellule.
 4. **Conformité syntaxique Mermaid 1:1** (§2, « Conformité Mermaid ») : **en pause depuis le
    2026-12-04** (rendements décroissants : 407/407 au différentiel ; les 17 pages restantes sont des types
    rares). Reprend après l'add-in, ou plus tôt si un retour d'usage montre une erreur de lecture.

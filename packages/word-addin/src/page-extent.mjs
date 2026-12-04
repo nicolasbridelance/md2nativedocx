@@ -47,3 +47,25 @@ export function drawingExtentFromPageSetup(page, columnWidths = []) {
   if (cx <= 0 || cy <= 0) return null;
   return { cx, cy };
 }
+
+/** The core's default area, the bundled reference.docx's Letter page with 1 in margins, in EMU. */
+export const DEFAULT_DRAWING_EXTENT = { cx: 5943600, cy: 8229600 - HEADING_ROOM_EMU };
+
+/**
+ * The area of a table cell the person pastes into: the cell's width less its left and right padding, in EMU,
+ * never wider than `extent`, the area of its section (or the core's default when the page is unknown). The
+ * height stays the section's: a row grows with its content.
+ * @param {{ cx: number, cy: number } | null} extent
+ * @param {{ width: number, paddingLeft?: number, paddingRight?: number }} cell In points (`TableCell.columnWidth`,
+ *   `TableCell.getCellPadding`).
+ * @returns {{ cx: number, cy: number } | null} `extent` unchanged when the cell's width is unreadable or leaves
+ *   no room.
+ */
+export function drawingExtentInCell(extent, cell) {
+  const pad = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
+  if (!(typeof cell.width === 'number' && Number.isFinite(cell.width))) return extent;
+  const cx = Math.round((cell.width - pad(cell.paddingLeft) - pad(cell.paddingRight)) * EMU_PER_PT);
+  if (cx <= 0) return extent;
+  const area = extent ?? DEFAULT_DRAWING_EXTENT;
+  return { cx: Math.min(area.cx, cx), cy: area.cy };
+}

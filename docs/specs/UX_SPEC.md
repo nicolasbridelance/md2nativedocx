@@ -329,8 +329,9 @@ Comportement déjà construit et vérifié, rappelé parce qu'il fait partie de 
 
 - Le texte prend les styles **du document de destination** (Normal, Légende), pas ceux de Pandoc
   (`destination-styles.mjs`). Coller dans un document en Times 14 donne du Times 14.
-- Les diagrammes prennent la largeur de la zone de texte de la section, ou de sa colonne la plus étroite
-  (`page-extent.mjs`). Les SmartArt trop larges sont réduits.
+- Les diagrammes prennent la largeur de la zone de texte de la section, ou de sa colonne la plus étroite,
+  et dans une cellule de tableau la largeur de la cellule moins ses marges intérieures (`page-extent.mjs`,
+  `Range.parentTableCellOrNullObject`, WordApi 1.3). Les SmartArt trop larges sont réduits.
 - **Nouveau au lot 1 : du Mermaid seul**, sans clôture ` ```mermaid ` (la première ligne est un type de
   diagramme connu, `flowchart`, `sequenceDiagram`…), est collé comme un diagramme. La règle est celle de
   l'extension pour un fichier `.mmd` (`wrapMermaidSource`). C'est le cas le plus courant quand on copie
