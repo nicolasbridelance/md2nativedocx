@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Manifest of the Word add-in, lot 1 (UX_SPEC Part 2): one "Markdown" group at the end of the Home tab,
+  with Paste Markdown, a ".md file" menu (Open, Insert) and Settings. Every button opens the one pane
+  (pane.html), on the view its address names. Icons: style C at every size the manifest takes (D9).
+
+  Pages served from https://localhost:3000/word/ by dev-server.mjs and sideloaded by sideload.ps1 while
+  the add-in is built; the published manifest will point at the GitHub Pages site (D8).
+  The ADR 0008 spike harness is a separate add-in: manifest-spikes.xml.
+-->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
+  <Id>4271efc9-4be5-4c0e-8c9f-07bb53564022</Id>
+  <Version>1.1.0.0</Version>
+  <ProviderName>md2nativedocx</ProviderName>
+  <DefaultLocale>fr-FR</DefaultLocale>
+  <DisplayName DefaultValue="md2nativedocx">
+    <Override Locale="en-US" Value="md2nativedocx"/>
+  </DisplayName>
+  <Description DefaultValue="Collez du Markdown dans Word : titres, listes, tableaux et diagrammes Mermaid ou PlantUML deviennent du vrai Word, modifiable. Rien n’est envoyé nulle part.">
+    <Override Locale="en-US" Value="Paste Markdown into Word: headings, lists, tables and Mermaid or PlantUML diagrams become real, editable Word content. Nothing is sent anywhere."/>
+  </Description>
+  <IconUrl DefaultValue="https://localhost:3000/word/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://localhost:3000/word/assets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://github.com/nicolasbridelance/md2nativedocx"/>
+  <Hosts>
+    <Host Name="Document"/>
+  </Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://localhost:3000/word/pane.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Document">
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GetStarted.Title"/>
+            <Description resid="GetStarted.Description"/>
+            <LearnMoreUrl resid="Help.Url"/>
+          </GetStarted>
+          <FunctionFile resid="Functions.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="Md2DocxGroup">
+                <Label resid="Group.Label"/>
+                <Icon><bt:Image size="16" resid="Group.16"/><bt:Image size="20" resid="Group.20"/><bt:Image size="24" resid="Group.24"/><bt:Image size="32" resid="Group.32"/><bt:Image size="40" resid="Group.40"/><bt:Image size="48" resid="Group.48"/><bt:Image size="64" resid="Group.64"/><bt:Image size="80" resid="Group.80"/></Icon>
+                <Control xsi:type="Button" id="PasteMdButton">
+                  <Label resid="Paste.Label"/>
+                  <Supertip><Title resid="Paste.Label"/><Description resid="Paste.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Paste.16"/><bt:Image size="20" resid="Paste.20"/><bt:Image size="24" resid="Paste.24"/><bt:Image size="32" resid="Paste.32"/><bt:Image size="40" resid="Paste.40"/><bt:Image size="48" resid="Paste.48"/><bt:Image size="64" resid="Paste.64"/><bt:Image size="80" resid="Paste.80"/></Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>Md2DocxPane</TaskpaneId>
+                    <SourceLocation resid="Pane.Paste.Url"/>
+                  </Action>
+                </Control>
+                <Control xsi:type="Menu" id="MdFileMenu">
+                  <Label resid="File.Label"/>
+                  <Supertip><Title resid="File.Label"/><Description resid="File.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="File.16"/><bt:Image size="20" resid="File.20"/><bt:Image size="24" resid="File.24"/><bt:Image size="32" resid="File.32"/><bt:Image size="40" resid="File.40"/><bt:Image size="48" resid="File.48"/><bt:Image size="64" resid="File.64"/><bt:Image size="80" resid="File.80"/></Icon>
+                  <Items>
+                    <Item id="OpenMdItem">
+                      <Label resid="Open.Label"/>
+                      <Supertip><Title resid="Open.Label"/><Description resid="Open.Tip"/></Supertip>
+                      <Icon><bt:Image size="16" resid="Open.16"/><bt:Image size="20" resid="Open.20"/><bt:Image size="24" resid="Open.24"/><bt:Image size="32" resid="Open.32"/><bt:Image size="40" resid="Open.40"/><bt:Image size="48" resid="Open.48"/><bt:Image size="64" resid="Open.64"/><bt:Image size="80" resid="Open.80"/></Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Md2DocxPane</TaskpaneId>
+                        <SourceLocation resid="Pane.Open.Url"/>
+                      </Action>
+                    </Item>
+                    <Item id="InsertMdItem">
+                      <Label resid="Insert.Label"/>
+                      <Supertip><Title resid="Insert.Label"/><Description resid="Insert.Tip"/></Supertip>
+                      <Icon><bt:Image size="16" resid="Insert.16"/><bt:Image size="20" resid="Insert.20"/><bt:Image size="24" resid="Insert.24"/><bt:Image size="32" resid="Insert.32"/><bt:Image size="40" resid="Insert.40"/><bt:Image size="48" resid="Insert.48"/><bt:Image size="64" resid="Insert.64"/><bt:Image size="80" resid="Insert.80"/></Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Md2DocxPane</TaskpaneId>
+                        <SourceLocation resid="Pane.Insert.Url"/>
+                      </Action>
+                    </Item>
+                  </Items>
+                </Control>
+                <Control xsi:type="Button" id="SettingsButton">
+                  <Label resid="Settings.Label"/>
+                  <Supertip><Title resid="Settings.Label"/><Description resid="Settings.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Settings.16"/><bt:Image size="20" resid="Settings.20"/><bt:Image size="24" resid="Settings.24"/><bt:Image size="32" resid="Settings.32"/><bt:Image size="40" resid="Settings.40"/><bt:Image size="48" resid="Settings.48"/><bt:Image size="64" resid="Settings.64"/><bt:Image size="80" resid="Settings.80"/></Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>Md2DocxPane</TaskpaneId>
+                    <SourceLocation resid="Pane.Settings.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Group.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-16.png"/>
+        <bt:Image id="Group.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-20.png"/>
+        <bt:Image id="Group.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-24.png"/>
+        <bt:Image id="Group.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-32.png"/>
+        <bt:Image id="Group.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-40.png"/>
+        <bt:Image id="Group.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-48.png"/>
+        <bt:Image id="Group.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-64.png"/>
+        <bt:Image id="Group.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-80.png"/>
+        <bt:Image id="Paste.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-16.png"/>
+        <bt:Image id="Paste.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-20.png"/>
+        <bt:Image id="Paste.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-24.png"/>
+        <bt:Image id="Paste.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-32.png"/>
+        <bt:Image id="Paste.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-40.png"/>
+        <bt:Image id="Paste.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-48.png"/>
+        <bt:Image id="Paste.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-64.png"/>
+        <bt:Image id="Paste.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-80.png"/>
+        <bt:Image id="File.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-16.png"/>
+        <bt:Image id="File.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-20.png"/>
+        <bt:Image id="File.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-24.png"/>
+        <bt:Image id="File.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-32.png"/>
+        <bt:Image id="File.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-40.png"/>
+        <bt:Image id="File.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-48.png"/>
+        <bt:Image id="File.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-64.png"/>
+        <bt:Image id="File.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-80.png"/>
+        <bt:Image id="Open.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-16.png"/>
+        <bt:Image id="Open.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-20.png"/>
+        <bt:Image id="Open.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-24.png"/>
+        <bt:Image id="Open.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-32.png"/>
+        <bt:Image id="Open.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-40.png"/>
+        <bt:Image id="Open.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-48.png"/>
+        <bt:Image id="Open.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-64.png"/>
+        <bt:Image id="Open.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-80.png"/>
+        <bt:Image id="Insert.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-16.png"/>
+        <bt:Image id="Insert.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-20.png"/>
+        <bt:Image id="Insert.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-24.png"/>
+        <bt:Image id="Insert.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-32.png"/>
+        <bt:Image id="Insert.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-40.png"/>
+        <bt:Image id="Insert.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-48.png"/>
+        <bt:Image id="Insert.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-64.png"/>
+        <bt:Image id="Insert.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-80.png"/>
+        <bt:Image id="Settings.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-16.png"/>
+        <bt:Image id="Settings.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-20.png"/>
+        <bt:Image id="Settings.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-24.png"/>
+        <bt:Image id="Settings.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-32.png"/>
+        <bt:Image id="Settings.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-40.png"/>
+        <bt:Image id="Settings.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-48.png"/>
+        <bt:Image id="Settings.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-64.png"/>
+        <bt:Image id="Settings.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Functions.Url" DefaultValue="https://localhost:3000/word/functions.html"/>
+        <bt:Url id="Pane.Paste.Url" DefaultValue="https://localhost:3000/word/pane.html?action=paste"/>
+        <bt:Url id="Pane.Open.Url" DefaultValue="https://localhost:3000/word/pane.html?view=file&amp;action=open"/>
+        <bt:Url id="Pane.Insert.Url" DefaultValue="https://localhost:3000/word/pane.html?view=file&amp;action=insert"/>
+        <bt:Url id="Pane.Settings.Url" DefaultValue="https://localhost:3000/word/pane.html?view=settings"/>
+        <bt:Url id="Help.Url" DefaultValue="https://nicolasbridelance.github.io/md2nativedocx/"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="Group.Label" DefaultValue="Markdown">
+          <bt:Override Locale="en-US" Value="Markdown"/>
+        </bt:String>
+        <bt:String id="Paste.Label" DefaultValue="Coller du Markdown">
+          <bt:Override Locale="en-US" Value="Paste Markdown"/>
+        </bt:String>
+        <bt:String id="File.Label" DefaultValue="Fichier .md">
+          <bt:Override Locale="en-US" Value=".md file"/>
+        </bt:String>
+        <bt:String id="Open.Label" DefaultValue="Ouvrir un fichier .md…">
+          <bt:Override Locale="en-US" Value="Open a .md file…"/>
+        </bt:String>
+        <bt:String id="Insert.Label" DefaultValue="Insérer un fichier .md…">
+          <bt:Override Locale="en-US" Value="Insert a .md file…"/>
+        </bt:String>
+        <bt:String id="Settings.Label" DefaultValue="Réglages">
+          <bt:Override Locale="en-US" Value="Settings"/>
+        </bt:String>
+        <bt:String id="GetStarted.Title" DefaultValue="Collez du Markdown dans Word">
+          <bt:Override Locale="en-US" Value="Paste Markdown into Word"/>
+        </bt:String>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="Paste.Tip" DefaultValue="Colle le Markdown copié avec des titres, des listes, des tableaux et des diagrammes que vous pouvez modifier dans Word.">
+          <bt:Override Locale="en-US" Value="Pastes the Markdown you copied as headings, lists, tables and diagrams you can edit in Word."/>
+        </bt:String>
+        <bt:String id="File.Tip" DefaultValue="Ouvrir ou insérer un fichier Markdown, avec ses diagrammes modifiables.">
+          <bt:Override Locale="en-US" Value="Open or insert a Markdown file, with diagrams you can edit."/>
+        </bt:String>
+        <bt:String id="Open.Tip" DefaultValue="Ouvre un fichier Markdown dans un nouveau document Word, avec ses diagrammes modifiables.">
+          <bt:Override Locale="en-US" Value="Opens a Markdown file in a new Word document, with diagrams you can edit."/>
+        </bt:String>
+        <bt:String id="Insert.Tip" DefaultValue="Insère le contenu d’un fichier Markdown à l’emplacement du curseur.">
+          <bt:Override Locale="en-US" Value="Inserts the content of a Markdown file at the cursor."/>
+        </bt:String>
+        <bt:String id="Settings.Tip" DefaultValue="SmartArt, graphiques Word, thème et icônes du volet.">
+          <bt:Override Locale="en-US" Value="SmartArt, Word charts, pane theme and icons."/>
+        </bt:String>
+        <bt:String id="GetStarted.Description" DefaultValue="Accueil &gt; Coller du Markdown : titres, tableaux et diagrammes deviennent du vrai Word.">
+          <bt:Override Locale="en-US" Value="Home &gt; Paste Markdown: headings, tables and diagrams become real Word content."/>
+        </bt:String>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

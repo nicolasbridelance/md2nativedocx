@@ -1,0 +1,578 @@
+/* global Office Word */
+/**
+ * The add-in's pane (ADR 0008, UX_SPEC Part 2): one page, three views, chosen by the address the ribbon
+ * button opens (manifest.xml):
+ *
+ *   - `?action=paste`: Paste Markdown. The pane reads the clipboard as soon as it loads, which it can
+ *     because the button gave it the focus (spike 1), and pastes in place of the selection taken at that
+ *     moment. Only this address pastes on its own (D4): not Settings, not the Add-ins menu, not a reload.
+ *   - `?view=file&action=open|insert`: a .md file opened in a new document, or inserted at the cursor.
+ *   - `?view=settings`: diagram options and the pane's appearance (§2.8, D9).
+ *
+ * The conversion is the browser converter's (packages/web/src/worker.mjs: pandoc.wasm, the core and the
+ * CLI's post-processing, in a worker served next to this pane); the `.docx` it writes becomes the flat OPC
+ * document `insertOoxml()` takes (flat-opc.mjs). Diagrams are sized for the text area of the section the
+ * selection is in (page-extent.mjs), and body text and captions take the document's own Normal and Caption
+ * styles (destination-styles.mjs). Nothing leaves the computer.
+ */
+
+import { openZip } from '../../web/src/zip.mjs';
+import { flatOpcFromPackage } from './flat-opc.mjs';
+import { withDestinationStyles } from './destination-styles.mjs';
+import { drawingExtentFromPageSetup } from './page-extent.mjs';
+import { ICON_STYLES, SMARTART_STYLES, THEMES, DEFAULTS, loadSettings, saveSettings } from './settings.mjs';
+import { summary, textFor } from './pane-text.mjs';
+
+/** Where "Help" leads: the converter's site, whose page explains the tool and links the manual. */
+const HELP_URL = 'https://nicolasbridelance.github.io/md2nativedocx/';
+const ADDIN_VERSION = '0.1.0';
+
+class ConversionError extends Error {
+  /** @param {string} message @param {string} [reason] the engine's failure reason, when it is one */
+  constructor(message, reason) {
+    super(message);
+    this.name = 'ConversionError';
+    this.reason = reason;
+  }
+}
+
+const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const mb = (bytes) => (bytes / 1e6).toFixed(0);
+const params = new URLSearchParams(location.search);
+
+/** @type {ReturnType<typeof textFor>} */
+let t = textFor(undefined);
+/** @type {import('./settings.mjs').Settings} */
+let settings = { ...DEFAULTS };
+const storage = (() => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null; // storage blocked: settings and first-run flags hold for this pane only
+  }
+})();
+const flag = {
+  get: (name) => { try { return storage?.getItem(`md2nativedocx.word.${name}`) === '1'; } catch { return false; } },
+  set: (name) => { try { storage?.setItem(`md2nativedocx.word.${name}`, '1'); } catch { /* not kept: shown again next time, harmless */ } },
+};
+
+// --- The converter's worker ---------------------------------------------------------------------------
+
+// At the root of the site this pane is served under (/word/).
+const worker = new Worker(new URL('../worker.js', document.baseURI), { type: 'module' });
+/** @type {Map<number, { resolve: (r: any) => void, reject: (e: Error) => void }>} */
+const pending = new Map();
+let nextId = 1;
+/** @type {{ ready: boolean, version?: string, failed?: { reason: string, message: string } }} */
+const engine = { ready: false };
+/** The action waiting on the engine, to show its first-use download in the card. */
+let waiting = /** @type {null | import('./pane-text.mjs').Action} */ (null);
+
+worker.onmessage = (event) => {
+  const m = event.data;
+  if (m.type === 'engine') {
+    if (m.phase === 'download') {
+      $('engine').textContent = t.engineFirst(mb(m.loaded), mb(m.total));
+      if (waiting) showCard('busy', t.engineFirst(mb(m.loaded), mb(m.total)), { progress: m.loaded / m.total });
+    } else if (m.phase === 'ready') {
+      engine.ready = true;
+      engine.version = m.pandocVersion;
+      $('engine').textContent = t.engineReady(m.pandocVersion);
+    } else {
+      $('engine').textContent = t.engineLoading;
+    }
+  } else if (m.type === 'engine-failed') {
+    engine.failed = { reason: m.reason, message: m.message };
+    $('engine').textContent = '';
+    for (const job of pending.values()) job.reject(new ConversionError(m.message, m.reason));
+    pending.clear();
+  } else if (m.type === 'progress') {
+    if (m.step === 'diagrams' && m.total && waiting) showCard('busy', t.progress(t.verbs[waiting].busy, m.done, m.total), { progress: m.done / m.total });
+  } else if (m.type === 'done' || m.type === 'failed') {
+    const job = pending.get(m.id);
+    if (!job) return;
+    pending.delete(m.id);
+    if (m.type === 'done') job.resolve(m);
+    else job.reject(new ConversionError(m.message));
+  }
+};
+worker.onerror = (event) => {
+  // The worker itself failed to load or crashed: every waiting conversion fails with its message.
+  for (const job of pending.values()) job.reject(new ConversionError(event.message || 'worker error'));
+  pending.clear();
+};
+
+/**
+ * @param {string} markdown
+ * @param {{ cx: number, cy: number } | null} drawingExtent
+ * @returns {Promise<{ document: Uint8Array, warnings: string[], diagrams: number, kinds?: import('./pane-text.mjs').DiagramKinds }>}
+ */
+function convert(markdown, drawingExtent) {
+  if (engine.failed) {
+    // A failed start is retried by a new "start": the worker forgets the failure.
+    engine.failed = undefined;
+    worker.postMessage({ type: 'start' });
+  }
+  const id = nextId++;
+  const options = {
+    format: 'docx',
+    clipboardCopy: false, // the pane inserts the .docx itself
+    smartArt: settings.smartArt,
+    smartArtStyle: settings.smartArtStyle,
+    nativeCharts: settings.nativeCharts,
+    ...(drawingExtent ? { drawingExtent } : {}),
+  };
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    worker.postMessage({ type: 'convert', id, markdown, options });
+  });
+}
+
+// --- Word ---------------------------------------------------------------------------------------------
+
+/**
+ * The selection at the moment of the click, tracked so the content lands there even if the person clicks
+ * elsewhere during the conversion (§2.4), and the text area of its section in EMU (its narrowest column
+ * when it has several). The page setup needs WordApiDesktop 1.3 (current Word for Windows and Mac);
+ * elsewhere the core's default applies, the bundled reference.docx's Letter page, and a note says so.
+ * @returns {Promise<{ target: Word.Range, extent: { cx: number, cy: number } | null }>}
+ */
+async function captureTarget() {
+  const withPage = Office.context.requirements.isSetSupported('WordApiDesktop', '1.3');
+  return Word.run(async (context) => {
+    const target = context.document.getSelection();
+    context.trackedObjects.add(target);
+    let page = null;
+    let columns = null;
+    if (withPage) {
+      page = target.sections.getFirst().pageSetup;
+      page.load('pageWidth,pageHeight,leftMargin,rightMargin,topMargin,bottomMargin,gutter,gutterPosition');
+      columns = page.textColumns.load('items/width');
+    }
+    await context.sync();
+    const extent = page && columns ? drawingExtentFromPageSetup(page, columns.items.map((column) => column.width)) : null;
+    return { target, extent };
+  });
+}
+
+/** Puts the converted `.docx` in place of `target`, then the cursor after it, as a Ctrl+V does. */
+async function insertAt(target, docx) {
+  const archive = await openZip(docx);
+  const flat = flatOpcFromPackage(withDestinationStyles(archive.pkg), archive.bytes);
+  await Word.run(target, async (context) => {
+    const inserted = target.insertOoxml(flat, Word.InsertLocation.replace);
+    inserted.select(Word.SelectionMode.end);
+    context.trackedObjects.remove(target);
+    await context.sync();
+  });
+}
+
+/** Forgets a tracked selection that will not be used (failed conversion). */
+async function release(target) {
+  try {
+    await Word.run(target, async (context) => {
+      context.trackedObjects.remove(target);
+      await context.sync();
+    });
+  } catch {
+    // Already released or its context gone: nothing left to free.
+  }
+}
+
+/** @param {Uint8Array} bytes */
+function base64(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+// --- Status card --------------------------------------------------------------------------------------
+
+/**
+ * @param {'idle' | 'busy' | 'ok' | 'error' | 'info'} state
+ * @param {string} text
+ * @param {{ progress?: number, actions?: Array<{ label: string, run: () => void }> }} [extra]
+ */
+function showCard(state, text, extra = {}) {
+  $('card').dataset.state = state;
+  $('card').hidden = state === 'idle' && !text; // nothing to say yet (the File view before a file)
+  $('card-text').textContent = text;
+  const bar = /** @type {HTMLProgressElement} */ ($('card-progress'));
+  bar.hidden = extra.progress === undefined;
+  if (extra.progress !== undefined) bar.value = extra.progress;
+  const actions = $('card-actions');
+  actions.replaceChildren(...(extra.actions ?? []).map(({ label, run }) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'btn secondary', textContent: label });
+    b.addEventListener('click', run);
+    return b;
+  }));
+  actions.hidden = !extra.actions?.length;
+}
+
+/** @param {string[]} notes */
+function showNotes(notes) {
+  $('notes-list').replaceChildren(...notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
+  $('notes-summary').textContent = t.notes(notes.length);
+  $('notes').hidden = notes.length === 0;
+}
+
+/** For a ticket: versions, platform, the error. Never the person's content. */
+function technicalDetails(error) {
+  const diag = Office.context.diagnostics;
+  return [
+    `md2nativedocx Word add-in ${ADDIN_VERSION}`,
+    `Word ${diag?.version ?? '?'} (${diag?.platform ?? '?'})`,
+    `Engine: ${engine.version ? `Pandoc ${engine.version}` : 'not ready'}`,
+    `Error: ${error?.name ?? 'Error'}${error?.code ? ` [${error.code}]` : ''}: ${error?.message ?? String(error)}`,
+    error?.debugInfo ? `Debug: ${JSON.stringify(error.debugInfo)}` : '',
+    error?.stack ? `Stack:\n${error.stack}` : '',
+  ].filter(Boolean).join('\n');
+}
+
+async function copyDetails(error) {
+  try {
+    await navigator.clipboard.writeText(technicalDetails(error));
+    showCard('error', `${$('card-text').textContent} ${t.detailsCopied}`, { actions: [] });
+  } catch {
+    // The clipboard refused: show the details in the manual box, where they can be selected and copied.
+    showView('paste');
+    $('manual').hidden = false;
+    /** @type {HTMLTextAreaElement} */ ($('manual-text')).value = technicalDetails(error);
+  }
+}
+
+/**
+ * The card for a failure (§2.10): what happened, then one action.
+ * @param {unknown} err
+ * @param {import('./pane-text.mjs').Action} action
+ * @param {() => void} retry
+ */
+function showFailure(err, action, retry) {
+  const error = /** @type {any} */ (err);
+  const details = { label: t.copyDetails, run: () => void copyDetails(error) };
+  const again = { label: action === 'paste' ? t.verbs.paste.button : t.retry, run: retry };
+  if (error instanceof ConversionError && error.reason === 'network') return showCard('error', t.engineNetwork, { actions: [{ label: t.retry, run: retry }] });
+  if (error instanceof ConversionError && error.reason === 'integrity') return showCard('error', t.engineIntegrity, { actions: [{ label: t.retry, run: retry }, details] });
+  if (error instanceof ConversionError && error.reason === 'unsupported') return showCard('error', t.engineUnsupported, { actions: [details] });
+  // Office.js error codes (OfficeExtension.Error.code). Which code each case raises is to be checked in
+  // Word (§2.10, "à vérifier"); these are the documented ones.
+  if (error?.code === 'AccessDenied') return showCard('error', t.protectedDoc);
+  if (error?.code === 'InvalidArgument' || error?.code === 'NotAllowed') return showCard('error', t.refusedHere, { actions: [again] });
+  return showCard('error', t.failed(action, error?.message ?? String(error)), { actions: [details] });
+}
+
+// --- Actions ------------------------------------------------------------------------------------------
+
+let busy = false;
+
+function setBusy(value) {
+  busy = value;
+  for (const id of ['paste-btn', 'file-input']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
+}
+
+/**
+ * Converts `markdown` and puts it in place of the selection taken now (paste, insert).
+ * @param {string} markdown
+ * @param {'paste' | 'insert'} action
+ */
+async function convertInPlace(markdown, action) {
+  if (busy) return;
+  setBusy(true);
+  waiting = action;
+  $('notes').hidden = true;
+  showCard('busy', t.verbs[action].busy);
+  /** @type {Word.Range | null} */
+  let target = null;
+  try {
+    const captured = await captureTarget();
+    target = captured.target;
+    const result = await convert(markdown, captured.extent);
+    showCard('busy', t.verbs[action].busy);
+    await insertAt(target, result.document);
+    target = null;
+    showCard('ok', summary(t, action, result.kinds, result.diagrams));
+    showNotes([...(captured.extent || !result.diagrams ? [] : [t.letterAssumed]), ...result.warnings]);
+  } catch (err) {
+    if (target) await release(target);
+    showFailure(err, action, () => void (action === 'paste' ? pasteClipboard() : convertInPlace(markdown, action)));
+  } finally {
+    waiting = null;
+    setBusy(false);
+  }
+}
+
+/** Converts `markdown` into a new Word document, opened next to this one (D3). */
+async function openAsDocument(markdown) {
+  if (busy) return;
+  setBusy(true);
+  waiting = 'open';
+  $('notes').hidden = true;
+  showCard('busy', t.verbs.open.busy);
+  try {
+    // No drawing extent: the new document has the project's template and its page, as the CLI's export.
+    const result = await convert(markdown, null);
+    try {
+      await Word.run(async (context) => {
+        context.application.createDocument(base64(result.document)).open();
+        await context.sync();
+      });
+    } catch (err) {
+      // Never falls back to inserting into the current document (D3).
+      showCard('error', t.openFailed, { actions: [{ label: t.copyDetails, run: () => void copyDetails(err) }] });
+      return;
+    }
+    showCard('ok', summary(t, 'open', result.kinds, result.diagrams));
+    showNotes(result.warnings);
+  } catch (err) {
+    showFailure(err, 'open', () => void openAsDocument(markdown));
+  } finally {
+    waiting = null;
+    setBusy(false);
+  }
+}
+
+/** Reads the clipboard; when it cannot, offers the text box instead, without an error (§2.10). */
+async function pasteClipboard() {
+  if (busy) return;
+  if (!flag.get('clipboardAsked')) {
+    showCard('info', t.clipboardAsk);
+    flag.set('clipboardAsked');
+  }
+  let text;
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    // Permission refused or no focus (pane opened from the Add-ins menu): the manual box takes over.
+    showCard('idle', t.ready);
+    openManual();
+    return;
+  }
+  if (!text.trim()) {
+    showCard('error', t.emptyClipboard, { actions: [{ label: t.verbs.paste.button, run: () => void pasteClipboard() }] });
+    return;
+  }
+  await convertInPlace(text, 'paste');
+}
+
+function openManual() {
+  $('manual').hidden = false;
+  $('manual-text').focus();
+}
+
+/** @param {File} file */
+async function takeFile(file) {
+  const text = await file.text();
+  if (!text.trim() || text.includes('\u0000')) {
+    showCard('error', t.fileNotText);
+    return;
+  }
+  if (fileMode() === 'open') await openAsDocument(text);
+  else await convertInPlace(text, 'insert');
+}
+
+// --- Views --------------------------------------------------------------------------------------------
+
+const canOpen = () => Office.context.requirements.isSetSupported('WordApi', '1.3');
+const fileMode = () => /** @type {'open' | 'insert'} */ ((/** @type {HTMLInputElement | null} */ (document.querySelector('input[name="file-mode"]:checked')))?.value ?? 'insert');
+
+/** @param {'paste' | 'file' | 'settings'} view */
+function showView(view) {
+  $('view-paste').hidden = view !== 'paste';
+  $('view-file').hidden = view !== 'file';
+  $('view-settings').hidden = view !== 'settings';
+  $('result').hidden = view === 'settings';
+  $('nav-settings').hidden = view === 'settings';
+  $('welcome').hidden = view === 'settings' || flag.get('welcomed');
+  // Back from Settings to Paste before any action: the card says what to do, as on a first opening.
+  if (view === 'paste' && $('card').dataset.state === 'idle') showCard('idle', t.ready);
+}
+
+function setFileMode(mode) {
+  const input = /** @type {HTMLInputElement} */ (document.querySelector(`input[name="file-mode"][value="${mode}"]`));
+  input.checked = true;
+  $('file-hint').textContent = mode === 'open' ? t.fileOpenHint : t.fileInsertHint;
+}
+
+// --- Appearance ---------------------------------------------------------------------------------------
+
+/** Points every `img[data-icon]` at the chosen style's SVG, 16 px at 1x and 32 px at 2x. */
+function applyIcons() {
+  for (const img of /** @type {NodeListOf<HTMLImageElement>} */ (document.querySelectorAll('img[data-icon]'))) {
+    const name = img.dataset.icon;
+    const style = img.dataset.style ?? settings.iconStyle;
+    img.src = `assets/icons/pane/${style}-${name}-16.svg`;
+    img.srcset = `assets/icons/pane/${style}-${name}-32.svg 2x`;
+  }
+}
+
+/** Relative luminance of a `#rrggbb` colour, 0 (black) to 1 (white). */
+function luminance(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? '');
+  if (!m) return null;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * Light, dark, or Word's own: Word's Office theme rather than Windows' (§2.11), its pane colours laid over
+ * ours so the pane sits in Word like its own; Windows' scheme when Word gives no theme.
+ */
+function applyTheme() {
+  const root = document.documentElement;
+  for (const p of ['--bg', '--text']) root.style.removeProperty(p);
+  if (settings.theme !== 'word') {
+    root.dataset.theme = settings.theme;
+    return;
+  }
+  const theme = Office.context.officeTheme;
+  const bg = theme?.bodyBackgroundColor;
+  const fg = theme?.bodyForegroundColor;
+  const lum = luminance(bg);
+  if (!theme || lum === null) {
+    root.dataset.theme = 'auto';
+    return;
+  }
+  root.dataset.theme = (theme.isDarkTheme ?? lum < 0.4) ? 'dark' : 'light';
+  // Word's colours, checked like any value that reaches a style: a #rrggbb colour or nothing.
+  root.style.setProperty('--bg', bg);
+  if (luminance(fg) !== null) root.style.setProperty('--text', fg);
+}
+
+function persist() {
+  $('not-saved').hidden = saveSettings(storage, settings);
+}
+
+// --- Settings view ------------------------------------------------------------------------------------
+
+function renderSettings() {
+  const smartArt = /** @type {HTMLInputElement} */ ($('opt-smartart'));
+  const style = /** @type {HTMLSelectElement} */ ($('opt-style'));
+  const charts = /** @type {HTMLInputElement} */ ($('opt-charts'));
+  smartArt.checked = settings.smartArt;
+  style.value = settings.smartArtStyle;
+  style.disabled = !settings.smartArt;
+  charts.checked = settings.nativeCharts;
+  for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('input[name="theme"]'))) input.checked = input.value === settings.theme;
+  for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('input[name="icons"]'))) input.checked = input.value === settings.iconStyle;
+}
+
+function buildSettings() {
+  const style = /** @type {HTMLSelectElement} */ ($('opt-style'));
+  style.replaceChildren(...SMARTART_STYLES.map((s) => Object.assign(document.createElement('option'), { value: s, textContent: t.smartArtStyles[s] })));
+
+  $('opt-theme').replaceChildren(...THEMES.map((value) => {
+    const label = document.createElement('label');
+    const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'theme', value });
+    const span = Object.assign(document.createElement('span'), { textContent: t.themes[value] });
+    label.append(input, span);
+    return label;
+  }));
+
+  $('opt-icons').replaceChildren(...ICON_STYLES.map((value) => {
+    const label = Object.assign(document.createElement('label'), { className: 'tile', title: t.iconStyles[value].hint });
+    const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'icons', value });
+    input.setAttribute('aria-describedby', 's-icons-note');
+    const span = document.createElement('span');
+    const icons = Object.assign(document.createElement('span'), { className: 'tile-icons' });
+    for (const name of ['paste', 'file', 'settings']) {
+      const img = Object.assign(document.createElement('img'), { className: 'ico', alt: '' });
+      img.dataset.icon = name;
+      img.dataset.style = value; // each tile shows its own style, whatever is chosen
+      icons.append(img);
+    }
+    span.append(icons, Object.assign(document.createElement('strong'), { textContent: t.iconStyles[value].name }), Object.assign(document.createElement('small'), { textContent: t.iconStyles[value].hint }));
+    label.append(input, span);
+    return label;
+  }));
+
+  $('opt-smartart').addEventListener('change', (e) => { settings.smartArt = /** @type {HTMLInputElement} */ (e.target).checked; renderSettings(); persist(); });
+  style.addEventListener('change', () => { settings.smartArtStyle = /** @type {any} */ (style.value); persist(); });
+  $('opt-charts').addEventListener('change', (e) => { settings.nativeCharts = /** @type {HTMLInputElement} */ (e.target).checked; persist(); });
+  $('opt-theme').addEventListener('change', (e) => { settings.theme = /** @type {any} */ (/** @type {HTMLInputElement} */ (e.target).value); applyTheme(); persist(); });
+  $('opt-icons').addEventListener('change', (e) => { settings.iconStyle = /** @type {any} */ (/** @type {HTMLInputElement} */ (e.target).value); applyIcons(); persist(); });
+  $('reset').addEventListener('click', () => { settings = { ...DEFAULTS }; renderSettings(); applyTheme(); applyIcons(); persist(); });
+}
+
+// --- Start --------------------------------------------------------------------------------------------
+
+function fillText() {
+  document.documentElement.lang = t.lang;
+  const text = {
+    'welcome-title': t.welcomeTitle, 'welcome-done': t.welcomeDone,
+    'paste-label': t.verbs.paste.button, 'manual-toggle': t.manualToggle, 'manual-label': t.manualLabel,
+    'file-open-label': t.fileOpen, 'file-insert-label': t.fileInsert, 'file-choose': t.fileChoose, 'file-drop': t.fileDrop,
+    'back-label': t.back, 's-diagrams': t.sectionDiagrams, 's-smartart': t.smartArt, 's-smartart-hint': t.smartArtHint,
+    's-style': t.smartArtStyle, 's-charts': t.charts, 's-charts-hint': t.chartsHint, 's-look': t.sectionLook,
+    's-theme': t.theme, 's-icons': t.iconStyle, 's-icons-note': t.iconRibbonNote, reset: t.reset, 'not-saved': t.notSaved,
+    'nav-settings-label': t.settings, 'nav-help': t.help,
+  };
+  for (const [id, value] of Object.entries(text)) $(id).textContent = value;
+  $('welcome-steps').replaceChildren(...t.welcomeSteps.map((s) => Object.assign(document.createElement('li'), { textContent: s })));
+}
+
+function wire() {
+  $('paste-btn').addEventListener('click', () => void pasteClipboard());
+  $('manual-toggle').addEventListener('click', openManual);
+  $('manual-text').addEventListener('paste', (event) => {
+    const text = event.clipboardData?.getData('text/plain') ?? '';
+    event.preventDefault(); // the text goes into the document, not into the box
+    if (text.trim()) void convertInPlace(text, 'paste');
+  });
+  $('welcome-done').addEventListener('click', () => { flag.set('welcomed'); $('welcome').hidden = true; });
+  $('nav-settings').addEventListener('click', () => showView('settings'));
+  $('back').addEventListener('click', () => showView(params.get('view') === 'file' ? 'file' : 'paste'));
+  $('nav-help').addEventListener('click', () => {
+    if (Office.context.ui?.openBrowserWindow) Office.context.ui.openBrowserWindow(HELP_URL);
+    else window.open(HELP_URL, '_blank', 'noopener');
+  });
+
+  $('file-mode').addEventListener('change', () => setFileMode(fileMode()));
+  const input = /** @type {HTMLInputElement} */ ($('file-input'));
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+    input.value = ''; // the same file can be chosen again
+    if (file) void takeFile(file);
+  });
+  const drop = $('drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    const file = e.dataTransfer?.files?.[0];
+    if (file && !busy) void takeFile(file);
+  });
+}
+
+/** Whether this load is Word reloading the pane rather than a button opening it (D4: no paste then). */
+const isReload = () => /** @type {PerformanceNavigationTiming | undefined} */ (performance.getEntriesByType('navigation')[0])?.type === 'reload';
+
+Office.onReady(() => {
+  t = textFor(Office.context.displayLanguage);
+  settings = loadSettings(storage);
+  fillText();
+  buildSettings();
+  renderSettings();
+  applyTheme();
+  applyIcons();
+  wire();
+
+  if (!canOpen()) {
+    // createDocument needs WordApi 1.3: without it, "Open" is not offered at all (D3).
+    /** @type {HTMLElement} */ (document.querySelector('input[name="file-mode"][value="open"]')?.closest('label')).hidden = true;
+  }
+  const view = params.get('view');
+  const action = params.get('action');
+  showCard('idle', view === 'file' || view === 'settings' ? '' : t.ready);
+  worker.postMessage({ type: 'start' });
+
+  if (view === 'settings') {
+    showView('settings');
+  } else if (view === 'file') {
+    showView('file');
+    setFileMode(action === 'open' && canOpen() ? 'open' : 'insert');
+  } else {
+    showView('paste');
+    if (action === 'paste' && !isReload()) void pasteClipboard();
+  }
+});

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="auto">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- The site's policy (packages/web/src/index.html) plus Office.js, which an add-in must load from Microsoft. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://appsforoffice.microsoft.com; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>md2nativedocx</title>
+  <link rel="stylesheet" href="pane.css" />
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script type="module" src="pane.js"></script>
+</head>
+<body>
+  <!--
+    One page, three views (UX_SPEC §2.4): Paste and File share the status card and its notes; Settings
+    replaces them. Every string is set by pane.mjs in Word's language; the text here is never shown.
+  -->
+  <main>
+    <section id="welcome" class="welcome" hidden aria-labelledby="welcome-title">
+      <h2 id="welcome-title"></h2>
+      <ol id="welcome-steps"></ol>
+      <button id="welcome-done" type="button" class="btn secondary"></button>
+    </section>
+
+    <div id="result" class="result">
+      <div id="card" class="card" data-state="idle" role="status" aria-live="polite">
+        <span class="card-icon" aria-hidden="true"></span>
+        <div class="card-body">
+          <p id="card-text"></p>
+          <progress id="card-progress" max="1" value="0" hidden></progress>
+          <div id="card-actions" class="card-actions" hidden></div>
+        </div>
+      </div>
+      <details id="notes" class="notes" hidden>
+        <summary id="notes-summary"></summary>
+        <ul id="notes-list"></ul>
+      </details>
+    </div>
+
+    <section id="view-paste" class="view" hidden>
+      <button id="paste-btn" type="button" class="btn primary"><img class="ico" data-icon="paste" alt="" /><span id="paste-label"></span></button>
+      <button id="manual-toggle" type="button" class="link"></button>
+      <div id="manual" class="manual" hidden>
+        <label id="manual-label" for="manual-text"></label>
+        <textarea id="manual-text" spellcheck="false" rows="7"></textarea>
+      </div>
+    </section>
+
+    <section id="view-file" class="view" hidden>
+      <div class="segmented" role="radiogroup" id="file-mode">
+        <label><input type="radio" name="file-mode" value="open" /><span><img class="ico" data-icon="open" alt="" /><span id="file-open-label"></span></span></label>
+        <label><input type="radio" name="file-mode" value="insert" /><span><img class="ico" data-icon="insert" alt="" /><span id="file-insert-label"></span></span></label>
+      </div>
+      <p id="file-hint" class="hint"></p>
+      <label id="drop" class="drop" for="file-input">
+        <img class="ico ico-lg" data-icon="file" alt="" />
+        <strong id="file-choose"></strong>
+        <span id="file-drop" class="hint"></span>
+        <input id="file-input" type="file" accept=".md,.markdown,.mdown,.mkd,.mmd,.puml,.plantuml,.txt,text/markdown,text/plain" />
+      </label>
+    </section>
+
+    <section id="view-settings" class="view settings" hidden>
+      <button id="back" type="button" class="link back"><span aria-hidden="true">←</span> <span id="back-label"></span></button>
+
+      <h2 id="s-diagrams"></h2>
+      <div class="group">
+        <label class="row switch">
+          <span class="row-text"><strong id="s-smartart"></strong><small id="s-smartart-hint"></small></span>
+          <input type="checkbox" role="switch" id="opt-smartart" />
+        </label>
+        <label class="row">
+          <span class="row-text"><strong id="s-style"></strong></span>
+          <select id="opt-style"></select>
+        </label>
+        <label class="row switch">
+          <span class="row-text"><strong id="s-charts"></strong><small id="s-charts-hint"></small></span>
+          <input type="checkbox" role="switch" id="opt-charts" />
+        </label>
+      </div>
+
+      <h2 id="s-look"></h2>
+      <div class="group">
+        <div class="row column">
+          <span class="row-text"><strong id="s-theme"></strong></span>
+          <div class="segmented" role="radiogroup" id="opt-theme" aria-labelledby="s-theme"></div>
+        </div>
+        <div class="row column">
+          <span class="row-text"><strong id="s-icons"></strong></span>
+          <div class="tiles" role="radiogroup" id="opt-icons" aria-labelledby="s-icons"></div>
+          <small id="s-icons-note" class="hint"></small>
+        </div>
+      </div>
+
+      <button id="reset" type="button" class="link"></button>
+      <p id="not-saved" class="hint warn" hidden></p>
+    </section>
+  </main>
+
+  <footer>
+    <p id="engine" class="engine"></p>
+    <nav>
+      <button id="nav-settings" type="button" class="link"><img class="ico" data-icon="settings" alt="" /><span id="nav-settings-label"></span></button>
+      <button id="nav-help" type="button" class="link"></button>
+    </nav>
+  </footer>
+</body>
+</html>

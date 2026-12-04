@@ -1,5 +1,5 @@
 // Builds the Word add-in's pages into packages/word-addin/dist/, served under /word/ next to the browser
-// converter's site (packages/web/dist/), whose worker, pandoc.wasm and reference.docx the paste pane uses.
+// converter's site (packages/web/dist/), whose worker, pandoc.wasm and reference.docx the pane uses.
 // Needs packages/core built first, and packages/web built (npm run build:site -w packages/web) to run it.
 import { copyFileSync, cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +14,7 @@ mkdirSync(dist, { recursive: true });
 
 const common = { bundle: true, format: 'esm', platform: 'browser', target: 'es2022', minify: true, sourcemap: true, legalComments: 'none', logLevel: 'warning', metafile: true };
 const bundles = [
-  await build({ ...common, entryPoints: [here('../src/paste.mjs')], outfile: `${dist}/paste.js` }),
+  await build({ ...common, entryPoints: [here('../src/pane.mjs')], outfile: `${dist}/pane.js` }),
   // The ADR 0008 spike harness (function commands and their pane), kept while the add-in is built.
   await build({ ...common, entryPoints: [here('../src/commands.js')], outfile: `${dist}/commands.js` }),
   await build({ ...common, entryPoints: [here('../src/taskpane.js')], outfile: `${dist}/taskpane.js` }),
@@ -26,6 +26,6 @@ writeFileSync(
   renderNotices("Third-party code inside the add-in's scripts. The add-in's own code is public domain (CC0 1.0).", [...bundled.values()].sort((a, b) => a.name.localeCompare(b.name))),
 );
 
-for (const file of ['paste.html', 'paste.css', 'commands.html', 'taskpane.html']) copyFileSync(here(`../src/${file}`), `${dist}/${file}`);
+for (const file of ['pane.html', 'pane.css', 'functions.html', 'commands.html', 'taskpane.html']) copyFileSync(here(`../src/${file}`), `${dist}/${file}`);
 cpSync(here('../assets'), `${dist}/assets`, { recursive: true });
 console.log('word-addin: built dist/');

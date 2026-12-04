@@ -276,7 +276,7 @@ volet dit ce qui s'est passé et permet de recommencer. On n'y lance pas un parc
 - **Pas d'en-tête dans le volet** : Word affiche déjà le nom de l'add-in en haut du volet. Le répéter
   coûte une ligne sur une surface étroite.
 - **Vues :** une seule page avec trois vues, *Coller*, *Fichier* et *Réglages*. Le bouton du ruban
-  choisit la vue par l'adresse qu'il ouvre (`paste.html?view=settings`). **À vérifier au lot 1 :** si
+  choisit la vue par l'adresse qu'il ouvre (`pane.html?view=settings`). **À vérifier au lot 1 :** si
   Word recharge le volet quand deux boutons ouvrent le même `TaskpaneId` avec des adresses différentes.
   Un rechargement relancerait la préparation du moteur, qui prend quelques secondes même depuis le
   cache. Si c'est le cas, la vue passe par l'ancre de l'adresse sans recharger, ou on passe au *shared

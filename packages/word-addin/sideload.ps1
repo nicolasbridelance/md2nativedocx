@@ -1,17 +1,23 @@
-# Sideload the spike add-in into Word desktop for the current user: the registry value Word reads
-# for developer add-ins (what Microsoft's office-addin-dev-settings writes). Word picks it up at its
-# next start. Remove with: sideload.ps1 -Remove
-param([switch]$Remove)
+# Sideload the Word add-in into Word desktop for the current user: the registry value Word reads for
+# developer add-ins (what Microsoft's office-addin-dev-settings writes). Word picks it up at its next
+# start. -Spikes loads the ADR 0008 spike harness instead (manifest-spikes.xml, an add-in of its own).
+# Remove with: sideload.ps1 [-Spikes] -Remove
+param([switch]$Spikes, [switch]$Remove)
 $ErrorActionPreference = 'Stop'
 $key = 'HKCU:\Software\Microsoft\Office\16.0\WEF\Developer'
-$id = '4271efc9-4be5-4c0e-8c9f-07bb53564022'
+if ($Spikes) {
+  $id = '8652c17d-51d3-4e0b-950f-159418d9fda2'
+  $manifest = Join-Path $PSScriptRoot 'manifest-spikes.xml'
+} else {
+  $id = '4271efc9-4be5-4c0e-8c9f-07bb53564022'
+  $manifest = Join-Path $PSScriptRoot 'manifest.xml'
+}
 if ($Remove) {
   Remove-ItemProperty -Path $key -Name $id -ErrorAction SilentlyContinue
-  'removed'
+  "removed $manifest"
   return
 }
 # Not New-Item -Force: on an existing registry key it would wipe other sideloaded add-ins.
 if (-not (Test-Path $key)) { New-Item $key | Out-Null }
-$manifest = Join-Path $PSScriptRoot 'manifest.xml'
 Set-ItemProperty -Path $key -Name $id -Value $manifest
 "sideloaded $manifest"

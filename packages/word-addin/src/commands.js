@@ -1,5 +1,5 @@
 /* global Office Word navigator fetch */
-// Function commands of the spike add-in (ADR 0008 §5). Each spike posts its result to the dev
+// Function commands of the spike harness (ADR 0008 §5, manifest-spikes.xml). Each spike posts its result to the dev
 // server (dev-server.mjs), which writes it under spike-output/: the agent running Word reads it
 // there, nobody has to copy a dialog by hand.
 
@@ -59,18 +59,7 @@ async function spikeInsertOoxml(event) {
   }
 }
 
-function stub(label) {
-  return async (event) => {
-    await report('stub', { label });
-    event.completed();
-  };
-}
-
 Office.onReady((info) => {
-  Office.actions.associate('loadMarkdown', stub('Charger .md'));
-  Office.actions.associate('saveAsMarkdown', stub('Enregistrer en .md'));
-  Office.actions.associate('cutAsMarkdown', stub('Couper en MD'));
-  Office.actions.associate('copyAsMarkdown', stub('Copier en MD'));
   Office.actions.associate('spikeClipboard', spikeClipboard);
   Office.actions.associate('spikeGetOoxml', spikeGetOoxml);
   Office.actions.associate('spikeInsertOoxml', spikeInsertOoxml);
