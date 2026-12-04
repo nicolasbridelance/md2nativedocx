@@ -8,17 +8,15 @@
  * made by `capture-ribbon.ps1`. It is Microsoft's UI, so it is read from outside the repository and
  * never committed; the sheet built from it goes to `icon-sheet/` (ignored by git) for the maintainer.
  *
- * Rasterising and compositing happen in headless Chrome (already used for the site's captures, no new
- * dependency): one page draws every icon at its exact pixel size on a canvas, and our "Markdown" group
- * into the real ribbon where Word puts an add-in's group, then prints the PNGs as data URLs.
+ * Rasterising and compositing happen in headless Chrome (headless-canvas.mjs): one page draws every
+ * icon at its exact pixel size on a canvas, and our "Markdown" group into the real ribbon where Word
+ * puts an add-in's group, then prints the PNGs as data URLs.
  */
-import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { promisify } from 'node:util';
-import { COMMANDS, DIRECTIONS } from '../assets/icons/drafts.mjs';
+import { fileURLToPath } from 'node:url';
+import { COMMANDS, DIRECTIONS } from '../assets/icons/icons.mjs';
+import { dataUrlBytes, runInChrome } from './headless-canvas.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -30,22 +28,14 @@ if (!ribbonPath || !existsSync(ribbonPath)) {
   process.exit(2);
 }
 
-const CHROME = [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-].find((p) => existsSync(p));
-if (!CHROME) { console.error('no Chrome or Edge found'); process.exit(2); }
-
 const SIZES = [16, 24, 32, 48, 64];
-/** The 16 px master draws 16; every other size comes from the 32 px master. */
-const master = (size) => (size === 16 ? 16 : 32);
+/** A size's own master when the style has one (C has them all), else 16 for 16 and 32 for the rest. */
+const master = (d, size) => (d.icons[size] ? size : size === 16 ? 16 : 32);
 
 const icons = {};
 for (const d of DIRECTIONS) {
   for (const c of COMMANDS) {
-    for (const s of SIZES) icons[`${d.id}-${c.id}-${s}`] = { svg: d.icons[master(s)][c.id], size: s };
+    for (const s of SIZES) icons[`${d.id}-${c.id}-${s}`] = { svg: d.icons[master(d, s)][c.id], size: s };
   }
 }
 
@@ -57,13 +47,11 @@ const THEMES = [
   { id: 'contrast', name: 'Contraste élevé', panel: '#000000', ink: '#ffffff', sep: '#ffffff' },
 ];
 
-const page = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><pre id="out"></pre><script>
+const script = `
 const ICONS = ${JSON.stringify(icons)};
 const DIRS = ${JSON.stringify(DIRECTIONS.map((d) => d.id))};
 const THEMES = ${JSON.stringify(THEMES)};
 const RIBBON = 'data:image/png;base64,${readFileSync(ribbonPath).toString('base64')}';
-const load = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
-const svgUrl = (svg) => 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
 const out = {};
 (async () => {
   const img = {};
@@ -148,7 +136,7 @@ const out = {};
   }
   document.getElementById('out').textContent = JSON.stringify(out);
 })().catch((e) => { document.getElementById('out').textContent = 'ERROR ' + e; });
-</script></body></html>`;
+`;
 
 /** Pixel size of a PNG data URL, read from its IHDR chunk. */
 function pngSize(url) {
@@ -227,8 +215,7 @@ nav{display:flex;flex-wrap:wrap;gap:8px 20px}nav a{color:var(--violet);font-weig
 </style></head><body>
 <header class="band">
   <h1>Icônes de l’add-in Word : trois directions</h1>
-  <p class="lead">Je recommande <strong>A</strong> : on reconnaît l’action sans lire, et le losange montre que les icônes vont ensemble. B ne se devine pas à 16 px. C met du texte dans l’icône, ce que la charte de Microsoft exclut.</p>
-  <p>Ton choix : une lettre, plus ce que tu changerais. On ne retravaille ensuite que cette direction : maîtres à part pour 20-24 et 40-96 px, puis vérification dans Word, en thème Couleur et Noir, à 100 et 150 %.</p>
+  <p class="lead">Choix du 2026-12-04 (D9) : <strong>C</strong> sur le ruban, dessiné à chacune des neuf tailles. <strong>A</strong> et <strong>B</strong> restent proposés dans le volet, en réglage : Word ne laisse pas un add-in changer ses icônes de ruban pendant qu’il tourne.</p>
   <nav>${DIRECTIONS.map((d) => `<a href="#dir-${d.id}">Direction ${d.id}</a>`).join('')}<a href="#blind">Test sans libellé</a><a href="#method">Comment c’est fait</a></nav>
 </header>
 ${dirs}
@@ -243,42 +230,28 @@ ${dirs}
   <ul>
     <li><strong>Ruban :</strong> vraie capture de Word à 100 %, thème Couleur, document vide. Le groupe d’un add-in tiers installé a été remplacé par le nôtre, à la même place. Les libellés sont en Segoe UI 12 px, comme ceux de Word.</li>
     <li><strong>Autres thèmes :</strong> fonds de Word approchés, notre groupe seul. Je n’ai pas changé le thème de ton Word, parce que ce réglage suit ton compte Microsoft sur tous tes postes. Le vrai contrôle se fait dans Word, après le choix.</li>
-    <li><strong>Tailles :</strong> 16 px vient de son propre maître ; 24, 32, 48 et 64 px viennent du maître de 32 px. 24 et 48 sont donc un peu flous : ils auront leurs propres maîtres dans la direction choisie.</li>
+    <li><strong>Tailles :</strong> C a un dessin propre à chaque taille. A et B ont leurs maîtres de 16 et 32 px ; leurs 24, 48 et 64 px sont le maître de 32 px redimensionné, donc un peu flous, ce qui ne les concerne pas dans le volet (SVG à 1x et 2x).</li>
     <li><strong>Écran :</strong> sur un écran à 150 ou 200 %, ton navigateur agrandit les images de cette page. La section « À 150 et 200 % » montre ce que Word affiche vraiment sur ces écrans.</li>
-    <li><strong>Charte suivie :</strong> trait de 1 px jusqu’à 32 px, deux éléments au plus (sujet, pastille en bas à droite), découpe de l’épaisseur du trait, aplats sans dégradé, pas de texte (sauf C). Dessins à nous (CC0), aucun fichier d’icône de Microsoft repris.</li>
+    <li><strong>Charte suivie :</strong> trait de 1 px jusqu’à 32 px, deux éléments au plus (sujet, pastille en bas à droite), découpe de l’épaisseur du trait, aplats sans dégradé, pas de texte (sauf C, dont le « M↓ » est un symbole et non un mot). Dessins à nous (CC0), aucun fichier d’icône de Microsoft repris.</li>
   </ul>
 </section>
 </body></html>`;
 }
 
-const work = mkdtempSync(join(tmpdir(), 'icon-sheet-'));
-try {
-  const htmlPath = join(work, 'raster.html');
-  writeFileSync(htmlPath, page);
-  const { stdout } = await promisify(execFile)(CHROME, [
-    '--headless=new', '--disable-gpu', '--hide-scrollbars', `--user-data-dir=${join(work, 'profile')}`,
-    '--virtual-time-budget=20000', '--dump-dom', pathToFileURL(htmlPath).href,
-  ], { maxBuffer: 256 * 1024 * 1024 });
-  const m = stdout.match(/<pre id="out">([\s\S]*?)<\/pre>/);
-  const text = m ? m[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') : '';
-  if (!text.startsWith('{')) throw new Error(`rasterising failed: ${text.slice(0, 300) || 'no output'}`);
-  const files = JSON.parse(text);
-  for (const [name, url] of Object.entries(files)) {
-    const file = join(outDir, name);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
-  }
-  for (const d of DIRECTIONS) {
-    for (const s of [16, 32]) {
-      for (const c of COMMANDS) {
-        const file = join(outDir, 'svg', `${d.id}-${c.id}-${s}.svg`);
-        mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, d.icons[s][c.id]);
-      }
+const files = await runInChrome(script);
+for (const [name, url] of Object.entries(files)) {
+  const file = join(outDir, name);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, dataUrlBytes(url));
+}
+for (const d of DIRECTIONS) {
+  for (const s of [16, 32]) {
+    for (const c of COMMANDS) {
+      const file = join(outDir, 'svg', `${d.id}-${c.id}-${s}.svg`);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, d.icons[s][c.id]);
     }
   }
-  writeFileSync(join(outDir, 'index.html'), sheet(files));
-  console.log(`${Object.keys(files).length} PNG and index.html written to ${outDir}`);
-} finally {
-  rmSync(work, { recursive: true, force: true });
 }
+writeFileSync(join(outDir, 'index.html'), sheet(files));
+console.log(`${Object.keys(files).length} PNG and index.html written to ${outDir}`);

@@ -155,7 +155,7 @@ plupart des extensions markdown) sans se confondre avec la couleur de marque de 
 **Statut : réécrite le 2026-12-04, après les spikes** (ADR 0008, compte rendu
 `docs/adr/spikes/spike-word-addin/spike.md`) et le volet « Coller du MD » construit sur la branche
 `feat/word-addin-spikes`. Le lot 1 (§2.13) est prêt à implémenter. Les choix qui revenaient au
-mainteneur sont rassemblés au §2.14 : **tous tranchés le 2026-12-04**, comme recommandé.
+mainteneur sont rassemblés au §2.14 : **tous tranchés le 2026-12-04**, comme recommandé sauf les icônes (D9).
 
 Les faits de plateforme cités ici ont été vérifiés : dans le Word desktop local par les spikes, sinon
 sur Microsoft Learn le 2026-12-04 (pages `add-in-icons`, `contextual-tabs`, `keyboard-shortcuts`,
@@ -352,6 +352,8 @@ l'extension** :
 | SmartArt | activé | Même phrase d'aide que sur le site |
 | Style des SmartArt | coloré | Mêmes choix que `smartArt.style` |
 | Graphiques Word | activés | Même phrase d'aide que sur le site |
+| Thème du volet | comme Word | Clair, Sombre ou « Comme Word » (§2.11) |
+| Style d'icônes | Markdown (C) | Markdown (C), Geste de Word (A), Losange (B), montrés en vignettes. Le ruban reste en C (D9) : le réglage l'annonce. |
 
 Ils sont rangés dans le stockage local de l'add-in : par personne et par poste, jamais dans le
 document. Les *settings* d'Office écriraient des données de l'add-in dans le fichier de la personne,
@@ -396,8 +398,9 @@ jamais.
 
 ## 2.11 Thème, accessibilité, langues
 
-- **Le volet suit le thème de Word, pas celui de Windows.** `prefers-color-scheme` suit Windows : un
-  Word en thème Noir sur un Windows clair afficherait aujourd'hui un volet blanc. `Office.context.officeTheme`
+- **Le volet suit le thème de Word, pas celui de Windows**, sauf si la personne choisit Clair ou Sombre
+  dans les réglages (D9). `prefers-color-scheme` suit Windows : un
+  Word en thème Noir sur un Windows clair afficherait sinon un volet blanc. `Office.context.officeTheme`
   est disponible dans Word sur Windows, Mac, le web et iOS (`bodyBackgroundColor`, `isDarkTheme`…). Le
   volet en tire ses couleurs, et garde `prefers-color-scheme` en repli.
 - **Couleurs propres au projet**, jamais la valeur de marque de Word. L'accent du volet est le bleu
@@ -494,7 +497,7 @@ tailles à 100 %) ; les autres servent aux écrans à 125-300 %. Au lot 1, cela 
 
 ## 2.14 Décisions du mainteneur
 
-**Tranchées le 2026-12-04**, toutes comme recommandé. Les garde-fous de la dernière colonne font partie
+**Tranchées le 2026-12-04**, toutes comme recommandé, sauf les icônes (D6, D9 : C plutôt que A, choisi sur la planche). Les garde-fous de la dernière colonne font partie
 de la décision.
 
 | # | Question | Décision | Pourquoi, et garde-fous |
@@ -504,8 +507,9 @@ de la décision.
 | D3 | « Ouvrir un fichier .md » crée-t-il un nouveau document ? | **Oui** | Le `.docx` complet de Pandoc est ouvert tel quel par `createDocument(base64).open()`, avec le modèle du projet, comme l'export de l'extension ; ouvrir ne touche jamais au document en cours. **À vérifier :** le focus passe au nouveau document, et le comportement de Word sur le web. Si `createDocument` échoue, « Ouvrir » sort du menu ; il n'insère jamais à sa place dans le document en cours. |
 | D4 | Le volet colle-t-il dès son ouverture ? | **Oui** | Un clic, un collage, comme Ctrl+V. Garde-fous : seule l'ouverture par le bouton Coller colle (pas Réglages, pas le menu Compléments, pas un rechargement du volet par Word) ; le collage est une seule opération, annulée par un seul Ctrl+Z (**à vérifier**). |
 | D5 | Clic droit « Copier en Markdown » au lot 2 ? | **Oui, sur le principe** | Geste naturel de la copie sur une sélection (`ContextMenuText`). Coût connu : une *function command* n'a pas le presse-papiers (spike 1), donc le clic droit ouvre le volet, qui copie et dit « Copié ». Retour partiel sur l'ADR 0008, détaillé dans la spec du lot 2. |
-| D6 | Direction des icônes | **A, à confirmer sur la planche** | La métaphore de Word se lit sans libellé ; la pastille losange fait la famille. B ne se devine pas à 16 px ; C contredit « pas de texte ». |
+| D6 | Direction des icônes | **C sur le ruban** (planche du 2026-12-04, revenant sur la recommandation A) | Voir D9. |
 | D7 | « Diagramme » ou « schéma » | **Diagramme** | Le mot de l'extension, du site, du manuel et du core. |
+| D9 | Icônes et apparence (2026-12-04, après la planche) | **C par défaut ; A et B proposés comme styles dans le volet ; thème du volet réglable** | Le « M↓ » est un symbole reconnu, pas un mot : l'écart avec « pas de texte » de la charte de Microsoft est assumé. Word ne laisse pas un add-in changer les icônes de son ruban pendant qu'il tourne (`Office.ribbon.requestUpdate` ne change que `enabled` et `visible` ; les onglets contextuels, qui prennent des icônes à la volée, n'existent que dans Excel ; Microsoft Learn, 2026-12-04) : le ruban est donc toujours en C. Le réglage « Style d'icônes » change les icônes du volet. L'icône de l'add-in (liste des compléments, bulle d'installation) reste le losange du projet, comme sur la Marketplace de VS Code. |
 | D8 | Où servir les pages de l'add-in ? | **GitHub Pages, sous `/word/`** | Même moteur, même `pandoc.wasm` épinglé, même déploiement. Seule différence de sécurité, limitée à `/word/` : Office.js chargé depuis `appsforoffice.microsoft.com`, exigé par Microsoft, autorisé par la CSP de ces seules pages (une CSP par page, en `<meta>`, puisque Pages ne règle pas les en-têtes) ; le convertisseur garde « aucun script tiers ». Ligne ajoutée au tableau Sécurité d'`AGENTS.md`. La diffusion (Marketplace) reste au lot 3. |
 
 ## 2.15 Ce que l'add-in ne fait pas
