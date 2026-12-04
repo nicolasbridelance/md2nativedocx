@@ -266,9 +266,15 @@ Ensuite, dans l'ordre :
     volet, avec le clic ;
   - Word avant WordApiDesktop 1.3 (Word sur le web) : pas de mise en page lisible, la taille par défaut
     du moteur (Letter) s'applique ;
-  - les styles propres à Pandoc (« First Paragraph », « Compact »…) s'ajoutent à la liste de styles du
-    document collé. Pistes : les faire correspondre aux styles du document (Normal), ou les retirer du
-    `.docx` avant l'insertion ; à décider, rien n'est fait.
+  - ~~styles propres à Pandoc ajoutés au document collé~~ (fait le 2026-12-04,
+    `destination-styles.mjs`) : texte, listes et cellules prennent le Normal du document, les légendes sa
+    Légende (avec « paragraphe solidaire » gardé) ; `styles.xml` du collage perd Body Text et ses dérivés,
+    qui revenaient sinon par les `next`/`basedOn` des titres et de Hyperlink. Mesuré par COM : 16 styles
+    ajoutés à un document vierge avant, 11 après (restent ceux de Word et Source Code, coloration,
+    Definition, Table) ; collé dans un document en Times 14, le texte est en Times 14. Reste : Word donne aux
+    éléments de liste, en mise en forme directe, l'espacement qu'ils avaient dans la source (8 pt après au
+    lieu de l'espacement du Normal du document ; 1,8 pt avant ce changement, via Compact). Le corriger
+    demanderait de lire le Normal du document (`Word.Style.paragraphFormat`) : à faire seulement si ça gêne.
 - **Retours d'usage réels** (priorité 2 de l'ordre de travail). PlantUML : séquence, classes, états et
   activité sont livrés (0.9.0 à 0.12.0), tous les exemples officiels passent ; aucun vrai diagramme du
   mainteneur n'a encore été essayé. Restes connus : barres fork/join (activité), états composites en

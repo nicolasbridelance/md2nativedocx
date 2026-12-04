@@ -11,11 +11,13 @@
  * The conversion is the browser converter's (packages/web/src/worker.mjs: pandoc.wasm, the core and the
  * CLI's post-processing, in a worker served next to this pane); the `.docx` it writes becomes the flat OPC
  * document `insertOoxml()` takes (flat-opc.mjs). Diagrams are sized for the text area of the section the
- * selection is in (page-extent.mjs), not for the bundled reference.docx's page. Nothing leaves the computer.
+ * selection is in (page-extent.mjs), not for the bundled reference.docx's page, and body text and captions
+ * take the document's own Normal and Caption styles (destination-styles.mjs). Nothing leaves the computer.
  */
 
 import { openZip } from '../../web/src/zip.mjs';
 import { flatOpcFromPackage } from './flat-opc.mjs';
+import { withDestinationStyles } from './destination-styles.mjs';
 import { drawingExtentFromPageSetup } from './page-extent.mjs';
 
 const fr = {
@@ -149,7 +151,7 @@ async function pasteMarkdown(markdown) {
     const result = await convert(markdown, await sectionDrawingExtent());
     setStatus(t.inserting);
     const archive = await openZip(result.document);
-    const flat = flatOpcFromPackage(archive.pkg, archive.bytes);
+    const flat = flatOpcFromPackage(withDestinationStyles(archive.pkg), archive.bytes);
     await Word.run(async (context) => {
       context.document.getSelection().insertOoxml(flat, Word.InsertLocation.replace);
       await context.sync();
