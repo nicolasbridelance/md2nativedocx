@@ -4,11 +4,11 @@ Généré par `node scripts/mermaid-conformance.mjs --report` sur `mermaid@12.3.
 chaque bloc d'exemple des pages de syntaxe de la doc Mermaid passé dans `renderDiagram()`.
 Exemples © les auteurs de Mermaid, licence MIT (`LICENSE` dans ce dossier).
 
-**Total : 541 exemples — 516 sans avertissement (95 %), 25 avec avertissement, 0 de types pas encore dessinés (note à la place), 0 mal typés, 0 en échec.**
+**Total : 541 exemples — 517 sans avertissement (96 %), 24 avec avertissement, 0 de types pas encore dessinés (note à la place), 0 mal typés, 0 en échec.**
 
 | Page | Exemples | Sans avert. | Avec avert. | Type non dessiné | Mal typés | Échecs |
 |---|---:|---:|---:|---:|---:|---:|
-| agentflow | 12 | 8 | 4 | 0 | 0 | 0 |
+| agentflow | 12 | 9 | 3 | 0 | 0 | 0 |
 | architecture | 6 | 5 | 1 | 0 | 0 | 0 |
 | block | 30 | 30 | 0 | 0 | 0 | 0 |
 | c4 | 6 | 6 | 0 | 0 | 0 | 0 |
@@ -46,10 +46,9 @@ Exemples © les auteurs de Mermaid, licence MIT (`LICENSE` dans ce dossier).
 
 ### agentflow
 
-- #7 warned: Properties set with `id@{ ... }` on a line of their own (instruction, view, protocol...) are not drawn.
-- #8 warned: Properties set with `id@{ ... }` on a line of their own (instruction, view, protocol...) are not drawn.
-- #9 warned: Properties set with `id@{ ... }` on a line of their own (instruction, view, protocol...) are not drawn.
-- #11 warned: Properties set with `id@{ ... }` on a line of their own (instruction, view, protocol...) are not drawn.
+- #8 warned: Properties set with `id@{ ... }` (instruction, protocol, endpoint...) are not drawn.
+- #9 warned: Properties set with `id@{ ... }` (instruction, protocol, endpoint...) are not drawn.
+- #11 warned: Properties set with `id@{ ... }` (instruction, protocol, endpoint...) are not drawn.
 
 ### architecture
 

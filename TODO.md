@@ -564,9 +564,25 @@ Ensuite, dans l'ordre :
             rafraîchir depuis la CI (cylindre et stade du fixture). Vu au passage, préexistant : entre deux blocs voisins
             (12 px d'écart), la pastille d'un libellé de lien cache le lien entier. Au passage, `expected-clean.json` rattrape cinq
             exemples déjà propres avant ce changement (`architecture#0-3`, `swimlanes#7`), jamais reportés.
-            Reste : comparateurs des 19 autres pages (164 exemples : agentflow, cynefin, eventmodeling,
-            ishikawa, kanban, packet, pie, quadrantChart, radar, railroad, sankey, timeline, treemap,
-            usecase, userJourney, venn, wardley, xyChart, zenuml).
+            Flux d'agents ajoutés le 2026-12-04, contre `getData()` de Mermaid (ce que son rendu reçoit, flows repliés
+            déjà appliqués ; chaque élément désigné par son texte, nos identifiants étant générés) : **3/12** au premier
+            passage, **12/12** après correction, **388/388 au total**. Écarts trouvés sans avertissement, corrigés :
+            `action` dessiné en stade (Mermaid : hexagone), un nœud sans forme, un `connector` et une forme inconnue en
+            rectangle (Mermaid : rectangle arrondi) ; une flèche vers un `flow` allait à son premier nœud (Mermaid : au
+            cadre) ; `flow@{ view: "collapsed" }` ignoré (Mermaid replie le flow en une boîte, fait par le
+            `collapseSubgraphs` des organigrammes) ; un nœud déclaré dans un flow mais relié dans un flow imbriqué
+            restait dans le premier (Mermaid : règle des sous-graphes, le premier flow fermé qui le nomme, sauf
+            `global`) ; `id@{ shape: … }` seul sur sa ligne ignoré. Cas de texte écrits pour le comparateur (entités,
+            `<br/>`, balises, Markdown, flows repliés imbriqués) : identiques. Vu dans Word, LibreOffice et PowerPoint,
+            `test-corpus/word-verification/agentflow-mermaid.*` ; validateur Open XML : aucune erreur dans les dessins.
+            `agentflow#7` devient propre à l'étage 1. Vu au passage, préexistant : une flèche qui entre dans un cadre
+            par le haut passe sur son titre (organigrammes aussi) ; LibreOffice Impress raccroche les flèches du
+            `.pptx` à d'autres points du parallélogramme et de l'hexagone (PowerPoint les dessine justes).
+            Reste : comparateurs des 18 autres pages (152 exemples : cynefin, eventmodeling, ishikawa, kanban, packet,
+            pie, quadrantChart, radar, railroad, sankey, timeline, treemap, usecase, userJourney, venn, wardley,
+            xyChart, zenuml). zenuml : Mermaid 12.3 ne le lit pas sans son module externe, pas de comparaison possible
+            en l'état. usecase : Mermaid appelle `Object.groupBy`, absent de Node 20 (le CI est en Node 22) ; le
+            comparer demande Node ≥ 21 en local.
             Rejouer à chaque montée de version de Mermaid, corpus et épingle ensemble.
       - [x] **Entités dans les autres types** (2026-11-30). Comparé au rendu réel de Mermaid, type par type, avec les
             mêmes entités des deux côtés. L'écart dépassait les deux cas notés : `#amp;` n'était pas lu dans la plupart

@@ -37,8 +37,12 @@ interface SourceContainer {
   id: string;
   title: string;
   nodes: string[];
+  /** Nodes declared elsewhere but named inside this container (see {@link FlowSourceBuilder.mention}). */
+  mentions: string[];
   subs: SourceContainer[];
   parent?: SourceContainer;
+  /** Drawn folded into one box (`view: collapsed`), as the flowchart's `S@{ view: collapsed }`. */
+  collapsed?: boolean;
 }
 
 interface SourceEdge {
@@ -149,6 +153,7 @@ export class FlowSourceBuilder {
   private readonly roots: SourceContainer[] = [];
   private readonly containerByName = new Map<string, SourceContainer>();
   private readonly nodeContainer = new Map<string, SourceContainer>();
+  private readonly pinned = new Set<string>();
   private current: SourceContainer | undefined;
   private containerCount = 0;
   /** `classDef` / `style` lines to write after the graph, already rewritten to generated ids. */
@@ -203,7 +208,7 @@ export class FlowSourceBuilder {
       this.warnOnce('depth', `Containers nested deeper than ${FLOW_LIMITS.depth} levels were ignored.`);
       return false;
     }
-    const container: SourceContainer = { id: `s${this.containerCount++}`, title, nodes: [], subs: [], ...(this.current ? { parent: this.current } : {}) };
+    const container: SourceContainer = { id: `s${this.containerCount++}`, title, nodes: [], mentions: [], subs: [], ...(this.current ? { parent: this.current } : {}) };
     (this.current ? this.current.subs : this.roots).push(container);
     this.containerByName.set(name, container);
     this.current = container;
@@ -227,7 +232,32 @@ export class FlowSourceBuilder {
     return this.containerByName.has(name);
   }
 
-  /** Connect two names (nodes or containers; a container stands for its first / last node). */
+  /**
+   * Say that node `name` is named inside the open container. Written out as a bare id in that container, so the
+   * flowchart parser places the node as Mermaid's flowchart rule does: in the first container to close that
+   * names it. For a source whose own Mermaid parser follows that rule (agentflow); a no-op outside a container
+   * and for a node {@link pin}ned to the top level.
+   */
+  mention(name: string): void {
+    const c = this.current;
+    if (!c || this.pinned.has(name) || !this.nodes.has(name) || c.nodes.includes(name) || c.mentions.includes(name)) return;
+    c.mentions.push(name);
+  }
+
+  /** Keep node `name` at the top level whatever container names it (agentflow's `global` block). */
+  pin(name: string): void {
+    this.pinned.add(name);
+  }
+
+  /** Fold container `name` into one box, as Mermaid's `view: collapsed`; `false` when `name` is no container. */
+  collapse(name: string): boolean {
+    const container = this.containerByName.get(name);
+    if (!container) return false;
+    container.collapsed = true;
+    return true;
+  }
+
+  /** Connect two names (nodes or containers; an arrow to a container ends on its frame, as in a flowchart). */
   edge(from: string, to: string, op: string, label?: string, hollow?: 'generalization' | 'realization'): void {
     if (this.edges.length >= FLOW_LIMITS.edges) {
       this.warnOnce('edges', `Diagram limited to ${FLOW_LIMITS.edges} arrows; the rest were ignored.`);
@@ -246,15 +276,12 @@ export class FlowSourceBuilder {
     return [...c.nodes, ...c.subs.flatMap((s) => this.members(s))];
   }
 
-  /** Node ids an edge endpoint stands for: the node itself, or a container's first / last node. */
-  private endpoint(name: string, end: 'first' | 'last'): string | undefined {
+  /** The generated id an edge endpoint is written with: the node's, or the container's (its frame); undefined for an empty container. */
+  private endpoint(name: string): string | undefined {
     const direct = this.nodes.get(name);
     if (direct) return direct.id;
     const container = this.containerByName.get(name);
-    if (!container) return undefined;
-    const names = this.members(container);
-    const pick = end === 'first' ? names[0] : names[names.length - 1];
-    return pick === undefined ? undefined : this.nodes.get(pick)?.id;
+    return container && this.members(container).length > 0 ? container.id : undefined;
   }
 
   /** Flowchart text for everything collected. */
@@ -268,8 +295,10 @@ export class FlowSourceBuilder {
     const writeContainer = (c: SourceContainer): void => {
       lines.push(`subgraph ${c.id}[${quoteLabel(c.title)}]`);
       c.nodes.forEach(writeNode);
+      for (const name of c.mentions) lines.push(this.nodes.get(name)!.id);
       c.subs.forEach(writeContainer);
       lines.push('end');
+      if (c.collapsed) lines.push(`${c.id}@{ view: collapsed }`);
     };
     const rootNodes = [...this.nodes.keys()].filter((name) => !this.nodeContainer.has(name));
     rootNodes.forEach(writeNode);
@@ -277,8 +306,8 @@ export class FlowSourceBuilder {
     this.hollowEdges.clear();
     let emitted = 0;
     for (const e of this.edges) {
-      const from = this.endpoint(e.from, 'last');
-      const to = this.endpoint(e.to, 'first');
+      const from = this.endpoint(e.from);
+      const to = this.endpoint(e.to);
       if (from === undefined || to === undefined) {
         this.warnOnce('emptyEdge', 'An arrow to or from an empty container was ignored.');
         continue;

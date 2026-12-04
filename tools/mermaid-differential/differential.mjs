@@ -79,6 +79,8 @@ const { parseC4Diagram } = await core('diagrams/c4/parser.js');
 const { parseArchitectureDiagram } = await core('diagrams/architecture-diagram/parser.js');
 const { parseGitGraphDiagram } = await core('diagrams/git-graph/parser.js');
 const { parseBlock } = await core('diagrams/block/parser.js');
+const { parseAgentflow } = await core('diagrams/agentflow/parser.js');
+const { collapseSubgraphs } = await core('layout/collapse-subgraphs.js');
 const { withImplicitRoot } = await core('diagrams/tree-view/implicit-root.js');
 const { parseLabel } = await core('parser/label.js');
 const { extractNodeStyle, parseCssStyleProps, parseHexColor } = await core('parser/css-style.js');
@@ -790,6 +792,73 @@ COMPARATORS.block = {
   },
 };
 
+// Mermaid's agentflow shapes (`getData()`, after its alias table) as our flowchart shapes. `lin-doc` is a lined
+// document, drawn as a plain one (no Word preset has the line).
+const AGENTFLOW_SHAPES = {
+  roundedRect: 'roundRect',
+  subroutine: 'subroutine',
+  'lean-right': 'parallelogram',
+  diamond: 'diamond',
+  'lin-doc': 'document',
+  hexagon: 'hexagon',
+  collapsedGroup: 'collapsedGroup',
+};
+// Our flowchart edge types as their ends and line: [start, end, stroke], in Mermaid's words.
+const FLOW_EDGE_ENDS = {
+  arrow: ['none', 'arrow_point', 'normal'],
+  line: ['none', 'none', 'normal'],
+  dotted: ['none', 'arrow_point', 'dotted'],
+  dottedLine: ['none', 'none', 'dotted'],
+  thick: ['none', 'arrow_point', 'thick'],
+  thickLine: ['none', 'none', 'thick'],
+  cross: ['none', 'arrow_cross', 'normal'],
+  circle: ['none', 'arrow_circle', 'normal'],
+  bidirectional: ['arrow_point', 'arrow_point', 'normal'],
+};
+
+/** An agent flow element as a comparable fact: what it is, its text, shape, and the flow it sits in. */
+function agentflowNodeFact(kind, label, shape, parent) {
+  return `${kind} "${label}"${shape ? ` ${shape}` : ''} in ${parent === undefined ? '-' : `"${parent}"`}`;
+}
+
+/**
+ * An agent flow as Mermaid draws it: `getData()`, which has already folded a `view: "collapsed"` flow into one box
+ * and moved the arrows onto it. Our identifiers are generated (`flowchart-source.ts`), so every element is named
+ * by its text on both sides; our side is folded the same way the renderers fold it (`collapseSubgraphs`).
+ */
+COMPARATORS.agentflow = {
+  theirs(db) {
+    const data = db.getData();
+    const md = (item) => item.labelType === 'markdown';
+    const label = new Map(data.nodes.map((n) => [n.id, normText(mermaidEntities(n.label ?? n.id), md(n))]));
+    const direction = db.getDirection();
+    const facts = [`direction ${direction === 'TD' ? 'TB' : direction}`];
+    for (const n of data.nodes) {
+      const kind = n.isGroup ? 'flow' : 'node';
+      const shape = n.isGroup ? '' : (AGENTFLOW_SHAPES[n.shape] ?? `shape:${n.shape}`);
+      facts.push(agentflowNodeFact(kind, label.get(n.id), shape, n.parentId === undefined ? undefined : label.get(n.parentId)));
+    }
+    for (const e of data.edges) {
+      facts.push(`link "${label.get(e.start)}" ${e.arrowTypeStart}--${e.arrowTypeEnd} "${label.get(e.end)}" ${e.thickness}${e.label ? ` "${normText(mermaidEntities(e.label), md(e))}"` : ''}`);
+    }
+    return facts;
+  },
+  ours(source) {
+    const ast = collapseSubgraphs(parseAgentflow(source).ast);
+    const label = new Map([...ast.nodes.map((n) => [n.id, ourText(n.label)]), ...ast.subgraphs.map((s) => [s.id, ourText(s.title)])]);
+    const parent = new Map();
+    for (const s of ast.subgraphs) for (const id of [...s.nodeIds, ...s.subgraphIds]) parent.set(id, label.get(s.id));
+    const facts = [`direction ${ast.direction === 'TD' ? 'TB' : ast.direction}`];
+    for (const s of ast.subgraphs) facts.push(agentflowNodeFact('flow', label.get(s.id), '', parent.get(s.id)));
+    for (const n of ast.nodes) facts.push(agentflowNodeFact('node', label.get(n.id), n.shape, parent.get(n.id)));
+    for (const e of ast.edges) {
+      const [start, end, stroke] = FLOW_EDGE_ENDS[e.type] ?? ['?', `type:${e.type}`, '?'];
+      facts.push(`link "${label.get(e.from)}" ${start}--${end} "${label.get(e.to)}" ${stroke}${e.label ? ` "${ourText(e.label)}"` : ''}`);
+    }
+    return facts;
+  },
+};
+
 /** One Gantt task as a comparable fact: id, text, section, resolved dates, tags. */
 function ganttFact(id, text, section, start, end, tags) {
   return `task ${id} "${text}" in "${section}" ${start} -> ${end} [${[...tags].sort().join(' ')}]`;
@@ -884,7 +953,7 @@ sans avertissement. Exemples © les auteurs de Mermaid, licence MIT (\`LICENSE\`
 **${compared.length} exemples comparés : ${count('match')} identiques, ${count('diff')} avec écart, dont ${silent.length} sans avertissement** (l'étage 1 les
 compte comme propres : nous dessinons autre chose que Mermaid sans le dire, à corriger en premier :
 ${silent.map((r) => `\`${r.id}\``).join(', ') || 'aucun'}). Hors comparaison : ${count('mermaid-rejects')} refusé(s) par Mermaid lui-même${rejected},
-${count('not-compared')} d'un type sans comparateur pour l'instant (organigrammes, séquence, classes, états, ER, Gantt, cartes mentales, exigences, arborescences, C4, architecture, graphes git et blocs en ont un).
+${count('not-compared')} d'un type sans comparateur pour l'instant (organigrammes, séquence, classes, états, ER, Gantt, cartes mentales, exigences, arborescences, C4, architecture, graphes git, blocs et flux d'agents en ont un).
 
 | Page | Exemples | Identiques | Écarts | Refusés par Mermaid |
 |---|---:|---:|---:|---:|

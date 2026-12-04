@@ -3,12 +3,15 @@
  * into the flowchart AST (`../../types.ts`) through flowchart text (see `../flowchart-source.ts`), so
  * layout, drawing, SmartArt and the `.odt`/`.pptx` outputs are the flowchart's own.
  *
- * - `flow id["Title"]` ... `end` is a subgraph (they nest); `global` ... `end` holds shared nodes, drawn at
- *   the top level; `connector id["Label"]` is a hexagon;
- * - `id["Label"]@{ shape: task|tool|decision|input|refdoc|action|... }` is a node, with the matching shape;
- * - `a --> b --> c`, `a -- yes --> b`, `a -.- b`, `a --x b` are arrows; an arrow to or from a `flow` is drawn
- *   to its first / from its last node;
- * - `id@{ ... }` on a line of its own (instructions, view, protocol, endpoint...) is not drawn.
+ * - `flow id["Title"]` ... `end` is a subgraph (they nest); a node named inside a flow belongs to the first
+ *   flow to close that names it, as in Mermaid; `global` ... `end` holds shared nodes, kept at the top level; `connector id["Label"]` is a node, a rounded rectangle as in Mermaid;
+ * - `id["Label"]@{ shape: task|tool|decision|input|refdoc|action }` is a node, with Mermaid's shape for it
+ *   ({@link SHAPES}); a node without a shape is a rounded rectangle;
+ * - `a --> b --> c`, `a -- yes --> b`, `a -.- b`, `a --x b` are arrows; an arrow to or from a `flow` ends on
+ *   its frame, as in Mermaid;
+ * - `flowId@{ view: "collapsed" }` folds the flow into one box, arrows to its nodes ending on that box;
+ *   `id@{ shape: ... }` sets a node's shape; the other properties (instruction, protocol, endpoint...) are
+ *   not drawn.
  * Lenient like the other parsers: a line it does not understand is a warning, never a throw.
  */
 
@@ -21,26 +24,41 @@ export interface AgentflowParseResult {
   warnings: string[];
 }
 
-/** Agentflow `shape:` names to flowchart shapes. Unknown names stay plain rectangles. */
+/**
+ * Agentflow `shape:` names to flowchart shapes, as Mermaid 12.3 resolves them (`shapes.ts` of its agentflow diagram):
+ * the kind names, their canonical shape names and aliases. Mermaid draws a `refdoc` as a lined document, drawn
+ * here as a plain document (no Word preset has the line). Any other name, and no shape at all, is Mermaid's default,
+ * a rounded rectangle.
+ */
 const SHAPES: ReadonlyMap<string, NodeShape> = new Map([
   ['task', 'roundRect'],
+  ['roundedrect', 'roundRect'],
   ['tool', 'subroutine'],
+  ['subroutine', 'subroutine'],
+  ['subprocess', 'subroutine'],
+  ['subproc', 'subroutine'],
+  ['framed-rectangle', 'subroutine'],
   ['decision', 'diamond'],
+  ['diamond', 'diamond'],
   ['input', 'parallelogram'],
-  ['output', 'parallelogramAlt'],
+  ['lean-right', 'parallelogram'],
+  ['lean_right', 'parallelogram'],
   ['refdoc', 'document'],
-  ['action', 'stadium'],
-  ['connector', 'hexagon'],
-  ['agent', 'roundRect'],
-  ['memory', 'cylinder'],
-  ['database', 'cylinder'],
+  ['lin-doc', 'document'],
+  ['lined-document', 'document'],
+  ['action', 'hexagon'],
+  ['hexagon', 'hexagon'],
+  ['hex', 'hexagon'],
 ]);
+/** Names Mermaid reads as its default rounded rectangle without a word. */
+const DEFAULT_NAMES = new Set(['rect', 'squarerect', 'round', 'connector']);
+const DEFAULT_SHAPE: NodeShape = 'roundRect';
 
 const ID = String.raw`[\p{L}_][\p{L}\p{N}_]*`;
 const NODE = new RegExp(String.raw`^(${ID})\s*(?:\[\s*("(?:[^"]*)"|[^\]]*)\s*\])?\s*(?:@\{(.*)\})?\s*(?::::?(${ID}))?$`, 'u');
 const FLOW = new RegExp(String.raw`^flow\s+(${ID})\s*(?:\[\s*("(?:[^"]*)"|[^\]]*)\s*\])?$`, 'u');
 const CONNECTOR = new RegExp(String.raw`^connector\s+(${ID})\s*(?:\[\s*("(?:[^"]*)"|[^\]]*)\s*\])?$`, 'u');
-const PROPS_ONLY = new RegExp(String.raw`^(${ID})\s*@\{.*\}$`, 'u');
+const PROPS_ONLY = new RegExp(String.raw`^(${ID})\s*@\{(.*)\}$`, 'u');
 
 /** The value of `key:` in the body of an `@{ ... }` property bag, unquoted. */
 function prop(bag: string, key: string): string | undefined {
@@ -55,14 +73,41 @@ function parseAgentflowSource(source: string): AgentflowParseResult {
   const b = new FlowSourceBuilder();
   const bodyLines = joinQuotedLines(source.split(/\r?\n/));
   let sawHeader = false;
-  /** Open blocks, innermost last: whether each one is a drawn container (`flow`) or not (`global`). */
-  const blocks: boolean[] = [];
+  /** Open blocks, innermost last: a drawn `flow`, a `global` block, or a `flow` nested too deep to be drawn. */
+  const blocks: Array<'flow' | 'global' | 'skipped'> = [];
+
+  /** Mermaid's shape for a `shape:` name; a warning when it has none. */
+  const shapeOf = (kind: string): NodeShape => {
+    const name = kind.toLowerCase();
+    const shape = SHAPES.get(name);
+    if (shape !== undefined) return shape;
+    if (!DEFAULT_NAMES.has(name)) b.warnOnce(`shape:${name}`, `Node shape \`${kind}\` is not an agent flow shape; drawn as a rounded rectangle, as Mermaid does.`);
+    return DEFAULT_SHAPE;
+  };
 
   /** A node declared by name, label and `@{ ... }` property bag. */
   const declare = (name: string, label: string | undefined, bag: string | undefined): void => {
-    const kind = bag === undefined ? undefined : prop(bag, 'shape')?.toLowerCase();
-    if (kind !== undefined && !SHAPES.has(kind)) b.warnOnce(`shape:${kind}`, `Node shape \`${kind}\` is drawn as a plain rectangle.`);
-    b.node(name, label === undefined ? name : unquote(label), (kind !== undefined ? SHAPES.get(kind) : undefined) ?? 'rect');
+    const kind = bag === undefined ? undefined : prop(bag, 'shape');
+    b.node(name, label === undefined ? name : unquote(label), kind === undefined ? DEFAULT_SHAPE : shapeOf(kind));
+    if (blocks[blocks.length - 1] === 'global') b.pin(name);
+    b.mention(name);
+  };
+
+  /** `id@{ ... }` on a line of its own: a flow folded, a node's shape, the rest not drawn. */
+  const properties = (name: string, bag: string): void => {
+    const keys = [...bag.matchAll(/(?:^|,)\s*([\w-]+)\s*:/g)].map((k) => (k[1] as string).toLowerCase());
+    if (b.isContainer(name)) {
+      if (prop(bag, 'view')?.toLowerCase() === 'collapsed') b.collapse(name);
+    } else {
+      const kind = prop(bag, 'shape');
+      const existing = b.nodes.get(name);
+      if (kind !== undefined) b.node(name, existing?.label ?? name, shapeOf(kind));
+      else if (!existing) b.node(name, name, DEFAULT_SHAPE);
+      b.mention(name);
+    }
+    if (keys.some((k) => k !== 'view' && k !== 'shape')) {
+      b.warnOnce('props', 'Properties set with `id@{ ... }` (instruction, protocol, endpoint...) are not drawn.');
+    }
   };
 
   for (const raw of bodyLines) {
@@ -78,26 +123,26 @@ function parseAgentflowSource(source: string): AgentflowParseResult {
     }
     let m: RegExpExecArray | null;
     if (/^end$/i.test(line)) {
-      const drawn = blocks.pop();
-      if (drawn === undefined) b.warnings.push('`end` without an open `flow` ignored.');
-      else if (drawn) b.close();
+      const block = blocks.pop();
+      if (block === undefined) b.warnings.push('`end` without an open `flow` ignored.');
+      else if (block === 'flow') b.close();
     } else if (/^global$/i.test(line)) {
       // Shared nodes: no frame, they sit at the top level.
-      blocks.push(false);
+      blocks.push('global');
     } else if ((m = FLOW.exec(line))) {
       const name = m[1] as string;
       const title = m[2] === undefined ? name : unquote(m[2]);
-      blocks.push(b.open(name, title === '' ? name : title));
+      blocks.push(b.open(name, title === '' ? name : title) ? 'flow' : 'skipped');
     } else if ((m = CONNECTOR.exec(line))) {
       const name = m[1] as string;
-      b.node(name, m[2] === undefined ? name : unquote(m[2]), 'hexagon');
+      b.node(name, m[2] === undefined ? name : unquote(m[2]), DEFAULT_SHAPE);
     } else if (/^direction\s/i.test(line)) {
       const d = /^direction\s+(TB|TD|BT|LR|RL)\b/i.exec(line);
       if (d) b.direction = (d[1] as string).toUpperCase();
     } else if (/^(?:classDef|class|style|linkStyle|click)\b/i.test(line)) {
       b.warnOnce('style', 'Styling and links (`classDef`, `style`, `click`...) are not applied to agent flows.');
-    } else if (PROPS_ONLY.test(line)) {
-      b.warnOnce('props', 'Properties set with `id@{ ... }` on a line of their own (instruction, view, protocol...) are not drawn.');
+    } else if ((m = PROPS_ONLY.exec(line))) {
+      properties(m[1] as string, m[2] as string);
     } else if (readEdges(line, b, declare)) {
       // Drawn as arrows.
     } else if ((m = NODE.exec(line))) {
@@ -139,7 +184,10 @@ function readEdges(line: string, b: FlowSourceBuilder, declare: (name: string, l
     from = to;
   }
   for (const s of steps) {
-    for (const name of [s.from, s.to]) if (!b.has(name) && !b.isContainer(name)) b.node(name, name, 'rect');
+    for (const name of [s.from, s.to]) {
+      if (!b.has(name) && !b.isContainer(name)) b.node(name, name, DEFAULT_SHAPE);
+      b.mention(name);
+    }
     if (s.swap) b.edge(s.to, s.from, s.op, s.label, s.hollow);
     else b.edge(s.from, s.to, s.op, s.label, s.hollow);
   }

@@ -5,13 +5,14 @@ exemple de `examples.json`, ce que Mermaid a compris (sa base après analyse, sa
 analyseur a compris. Un écart est un nœud, un lien, un message ou un bloc qu'un seul des deux côtés voit, même
 sans avertissement. Exemples © les auteurs de Mermaid, licence MIT (`LICENSE` dans ce dossier).
 
-**376 exemples comparés : 376 identiques, 0 avec écart, dont 0 sans avertissement** (l'étage 1 les
+**388 exemples comparés : 388 identiques, 0 avec écart, dont 0 sans avertissement** (l'étage 1 les
 compte comme propres : nous dessinons autre chose que Mermaid sans le dire, à corriger en premier :
 aucun). Hors comparaison : 1 refusé(s) par Mermaid lui-même (`gitgraph#14` : Trying to checkout branch which is not yet created. (Help try using "branch MetroLine1")),
-164 d'un type sans comparateur pour l'instant (organigrammes, séquence, classes, états, ER, Gantt, cartes mentales, exigences, arborescences, C4, architecture, graphes git et blocs en ont un).
+152 d'un type sans comparateur pour l'instant (organigrammes, séquence, classes, états, ER, Gantt, cartes mentales, exigences, arborescences, C4, architecture, graphes git, blocs et flux d'agents en ont un).
 
 | Page | Exemples | Identiques | Écarts | Refusés par Mermaid |
 |---|---:|---:|---:|---:|
+| agentflow | 12 | 12 | 0 | 0 |
 | architecture | 6 | 6 | 0 | 0 |
 | block | 30 | 30 | 0 | 0 |
 | c4 | 6 | 6 | 0 | 0 |

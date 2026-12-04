@@ -7,9 +7,9 @@ import { renderDiagram } from '../../src/render-diagram.js';
 import { renderDiagramOdf } from '../../src/render-diagram-odf.js';
 import type { Flowchart } from '../../src/types.js';
 
-/** Edges as `from -[label]-> to`, nodes named by label. */
+/** Edges as `from -[label]-> to`, nodes and subgraphs named by label. */
 const edges = (ast: Flowchart): string[] => {
-  const name = new Map(ast.nodes.map((n) => [n.id, n.label]));
+  const name = new Map([...ast.nodes.map((n) => [n.id, n.label] as const), ...ast.subgraphs.map((s) => [s.id, `[${s.title}]`] as const)]);
   return ast.edges.map((e) => `${name.get(e.from)} -${e.label ? `[${e.label}]` : ''}${e.type}-> ${name.get(e.to)}`);
 };
 
@@ -19,7 +19,7 @@ test('detection: agentflow-beta and usecase-beta are their own types', () => {
   assert.equal(detectDiagramType('railroad-beta\n x').type, 'railroad');
 });
 
-test('agentflow: flows are subgraphs, shapes follow the node kind, arrows to a flow reach its nodes', () => {
+test('agentflow: flows are subgraphs, shapes follow the node kind, arrows to a flow end on its frame', () => {
   const { ast, warnings } = parseAgentflow(`agentflow-beta LR
   brief["Release brief"]@{ shape: input }
   flow writer["Drafting Agent"]
@@ -45,9 +45,68 @@ test('agentflow: flows are subgraphs, shapes follow the node kind, arrows to a f
     'Draft -arrow-> search',
     'search -[yes]arrow-> Good?',
     'Draft -dottedLine-> Good?',
-    'Release brief -arrow-> Draft',
-    'Good? -arrow-> Check',
+    'Release brief -arrow-> [Drafting Agent]',
+    '[Drafting Agent] -arrow-> [Review Agent]',
   ]);
+});
+
+test('agentflow: shapes as Mermaid resolves them; a node without one, or with another, is a rounded rectangle', () => {
+  const { ast, warnings } = parseAgentflow(`agentflow-beta TB
+  a["A"]@{ shape: action }
+  b["B"]@{ shape: hex }
+  c["C"]@{ shape: lin-doc }
+  d["D"]
+  e["E"]@{ shape: cylinder }
+  connector f["F"]
+  g["G"]
+  g@{ shape: tool }
+  a --> h`);
+  assert.deepEqual(
+    ast.nodes.map((n) => [n.label, n.shape]),
+    [['A', 'hexagon'], ['B', 'hexagon'], ['C', 'document'], ['D', 'roundRect'], ['E', 'roundRect'], ['F', 'roundRect'], ['G', 'subroutine'], ['h', 'roundRect']],
+  );
+  assert.deepEqual(warnings, ['Node shape `cylinder` is not an agent flow shape; drawn as a rounded rectangle, as Mermaid does.']);
+});
+
+test('agentflow: a node named in a flow belongs to the first flow to close that names it, a global one stays out', () => {
+  const { ast } = parseAgentflow(`agentflow-beta TB
+  global
+    shared["Shared"]
+  end
+  loose["Loose"]
+  flow outer["Outer"]
+    city["City"]@{ shape: input }
+    flow inner["Inner"]
+      city --> research["Research"]
+      research -.- shared
+    end
+    loose --> city
+  end`);
+  const members = (title: string): string[] => {
+    const sg = ast.subgraphs.find((s) => s.title === title)!;
+    return sg.nodeIds.map((id) => ast.nodes.find((n) => n.id === id)!.label).sort();
+  };
+  assert.deepEqual(members('Inner'), ['City', 'Research']);
+  assert.deepEqual(members('Outer'), ['Loose']);
+  assert.ok(!ast.subgraphs.some((s) => s.nodeIds.includes(ast.nodes.find((n) => n.label === 'Shared')!.id)));
+});
+
+test('agentflow: a collapsed flow is folded into one box, arrows to its nodes ending on it', () => {
+  const source = `agentflow-beta TB
+  in["In"]
+  flow work["Work"]
+    a["A"] --> b["B"]
+  end
+  work@{ view: "collapsed" }
+  out["Out"]
+  in --> a
+  b --> out`;
+  const { ast, warnings } = parseAgentflow(source);
+  assert.deepEqual(warnings, []);
+  assert.equal(ast.subgraphs[0]?.collapsed, true);
+  const { fragment } = renderDiagram(source);
+  // Three boxes (In, the folded Work, Out) and the two arrows moved onto Work; A, B and A --> B are not drawn.
+  assert.deepEqual(fragment.match(/(?<=<wps:cNvPr id="\d+" name=")[^"]+/g), ['In', 'Out', 'Work', 'n0--s0', 's0--n3']);
 });
 
 test('agentflow: nested flows, global block, inline node declarations, properties on their own line', () => {
@@ -64,7 +123,7 @@ test('agentflow: nested flows, global block, inline node declarations, propertie
   b -.- corpus`);
   assert.equal(ast.subgraphs.length, 2);
   assert.deepEqual(ast.subgraphs[0]?.subgraphIds.length, 1);
-  assert.ok(warnings.some((w) => /on a line of their own/.test(w)));
+  assert.ok(warnings.some((w) => /instruction, protocol, endpoint/.test(w)));
   assert.deepEqual(edges(ast), ['A -arrow-> B', 'B -dottedLine-> Shared']);
 });
 
