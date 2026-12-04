@@ -48,6 +48,8 @@ export const ODT_DRAWING_EXTENT = Object.freeze({ cx: 5731510, cy: 8177530 });
  * @property {'docx' | 'odt' | 'pptx'} [format] The document to write (default `docx`).
  * @property {string} [title] The document title stored in a `.pptx`'s properties.
  * @property {boolean} [smartArt] SmartArt where a diagram fits one (default `true`, as in the CLI).
+ * @property {string} [smartArtStyle] The SmartArt look (`colorful` by default, as in the CLI); the core
+ *   checks it against its list and falls back to the default for any other value.
  * @property {boolean} [nativeCharts] Word charts for pie, xychart and radar (default `true`).
  * @property {boolean} [toc] A table of contents after the title.
  * @property {{ cx: number, cy: number }} [drawingExtent] For a `.docx`: the largest drawing, in EMU, when the
@@ -123,6 +125,7 @@ export function createConverter(pandoc, assets) {
     const parts = [];
     const renderOptions = {
       smartArt: options.smartArt !== false,
+      ...(options.smartArtStyle ? { smartArtStyle: options.smartArtStyle } : {}),
       nativeCharts: options.nativeCharts !== false,
       newPartId: () => crypto.randomUUID(),
       ...(options.drawingExtent ? { maxDrawingCx: options.drawingExtent.cx, maxDrawingCy: options.drawingExtent.cy } : {}),
