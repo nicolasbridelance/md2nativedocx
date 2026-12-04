@@ -65,6 +65,14 @@ export const ODT_DRAWING_EXTENT = Object.freeze({ cx: 5731510, cy: 8177530 });
  * @property {Uint8Array} document The `.docx`, `.odt` or `.pptx` file.
  * @property {string[]} warnings For the person converting: diagrams drawn approximately, images left out…
  * @property {number} diagrams How many diagram blocks the document had (slides, for a `.pptx`).
+ * @property {DiagramKinds} [kinds] For a `.docx`: what those blocks became, for a summary such as the Word
+ *   add-in's "3 diagrams (2 SmartArt, 1 Word chart)".
+ *
+ * @typedef {object} DiagramKinds
+ * @property {number} shapes Editable Word shapes (and a too-large diagram's note).
+ * @property {number} smartart SmartArt graphics.
+ * @property {number} chart Native Word charts.
+ * @property {number} code Left as source code: the core could not read them.
  * @property {{ html: string, text: string }} [copy] For a `.docx`: the clipboard form, `text/html` (diagrams
  *   as native shapes) and `text/plain` (the Markdown).
  */
@@ -123,6 +131,8 @@ export function createConverter(pandoc, assets) {
   async function writeDocx(ast, options, warnings, counted, onProgress) {
     /** @type {Array<{ kind: 'smartart' | 'chart', id: string }>} */
     const parts = [];
+    /** @type {DiagramKinds} */
+    const kinds = { shapes: 0, smartart: 0, chart: 0, code: 0 };
     const renderOptions = {
       smartArt: options.smartArt !== false,
       ...(options.smartArtStyle ? { smartArtStyle: options.smartArtStyle } : {}),
@@ -136,15 +146,18 @@ export function createConverter(pandoc, assets) {
         const result = renderDiagram(source, renderOptions);
         warnings.push(...result.metadata.warnings);
         parts.push(...result.parts);
+        kinds[result.kind] += 1;
         fragment = result.fragment;
       } catch (err) {
         if (err instanceof DiagramTooLargeError) {
           // Deliberate fallback, as in the CLI: a visible note, the rest of the document converts.
           warnings.push(err.message);
+          kinds.shapes += 1;
           fragment = buildDiagramTooLargeNoteXml(err);
         } else {
           // As in the CLI, a diagram the core cannot read stays as its source code, with a warning.
           warnings.push(`diagram left as code: ${err instanceof Error ? err.message : String(err)}`);
+          kinds.code += 1;
           return block;
         }
       } finally {
@@ -166,7 +179,7 @@ export function createConverter(pandoc, assets) {
     const source = memoryPartsSource(parts);
     injectSmartArtIntoPackage(archive.pkg, source);
     injectChartsIntoPackage(archive.pkg, source, storedZip);
-    return { document: await archive.toBytes(), diagrams: found };
+    return { document: await archive.toBytes(), diagrams: found, kinds };
   }
 
   /**
