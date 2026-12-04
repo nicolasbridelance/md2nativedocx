@@ -36,9 +36,14 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
 0. **Add-in Word, lot 1** (décision du mainteneur le 2026-12-04, passe devant le reste) : l'add-in livrable
    avec ce qui existe, selon `docs/specs/UX_SPEC.md` Partie 2 (réécrite le même jour) : ruban final,
    volet refait (états, textes, bilan, thème de Word), icônes, vérification par de vrais clics dans Word.
-   Décisions D1 à D8 de la spec (§2.14) tranchées le 2026-12-04, comme recommandé. Planche d'icônes
-   publiée le 2026-12-04 (`packages/word-addin/scripts/icon-sheet.mjs`, brouillons dans
-   `assets/icons/drafts.mjs`), direction à choisir (D6) ; en parallèle, volet et ruban.
+   Décisions D1 à D9 de la spec (§2.14) tranchées le 2026-12-04 ; icônes : C sur le ruban, A et B en
+   réglage du volet (D9). **Construits le 2026-12-04** : ruban final (`manifest.xml`, harnais des spikes
+   à part dans `manifest-spikes.xml`), icônes C aux huit tailles (`scripts/build-icons.mjs`), volet à
+   trois vues (`src/pane.*`) avec réglages et apparence. **Reste : la vérification par de vrais clics dans
+   Word** (redémarrer Word avec `npm run dev -w packages/word-addin` lancé) : les codes d'erreur
+   d'Office.js par cas (§2.10), un seul Ctrl+Z par collage (D4), rechargement ou non du volet quand deux
+   boutons l'ouvrent (§2.4), focus et Word sur le web pour « Ouvrir » (D3), recherche Alt+Q, captures du
+   ruban en thèmes Couleur et Noir à 100 et 150 %.
 4. **Conformité syntaxique Mermaid 1:1** (§2, « Conformité Mermaid ») : **en pause depuis le
    2026-12-04** (rendements décroissants : 407/407 au différentiel ; les 17 pages restantes sont des types
    rares). Reprend après l'add-in, ou plus tôt si un retour d'usage montre une erreur de lecture.
@@ -263,7 +268,7 @@ Ensuite, dans l'ordre :
   aucun accès au presse-papiers, donc Coller/Copier/Couper en MD passent par un volet ouvert par leur
   bouton (qui, lui, lit et écrit) ; `getOoxml()` est exploitable (styles à résoudre par leur nom) ;
   `insertOoxml` accepte les schémas du moteur en formes natives. Construction reprise : **Coller du MD**
-  (volet `packages/word-addin/src/paste.*`, moteur du convertisseur web) insère tout le contenu, vérifié
+  (volet `packages/word-addin/src/pane.*`, ex-`paste.*`, moteur du convertisseur web) insère tout le contenu, vérifié
   par COM dans Word le 2026-12-02 ; le clic réel dans le volet reste à vérifier. Restes connus :
   - ~~SmartArt au cadre fixe de 6 in~~ et ~~sections en colonnes~~ (faits le 2026-12-04) : un SmartArt plus
     large que la zone de texte est réduit, cadre et dessin pré-rendu ensemble (`renderDiagram`,
