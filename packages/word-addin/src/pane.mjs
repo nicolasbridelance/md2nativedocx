@@ -196,17 +196,26 @@ function toMarkdown(flatOpc, allowLarge) {
 /**
  * The selection as a flat OPC document, or null when nothing is selected. Read when the person clicks: the
  * content copied is what was selected then.
+ *
+ * A selection that covers the whole text of its last paragraph but stops before its paragraph mark (a
+ * drag to the end of a line does) is read up to that mark: Word keeps a paragraph's properties in its mark,
+ * and without it `getOoxml()` gives that paragraph as bare text (16.0.20625: the last item of a list lost
+ * its bullet, a heading its level). A selection ending inside a paragraph's text is read as it is.
  * @returns {Promise<string | null>}
  */
 async function selectionOoxml() {
-  const canTell = Office.context.requirements.isSetSupported('WordApi', '1.3'); // Range.isEmpty
+  const canTell = Office.context.requirements.isSetSupported('WordApi', '1.3'); // isEmpty, compareLocationWith
   return Word.run(async (context) => {
-    const selection = context.document.getSelection();
+    let selection = context.document.getSelection();
     if (canTell) {
       selection.load('isEmpty');
       await context.sync();
       // Word throws GeneralException on getOoxml() of a collapsed selection (16.0.20625, see destinationLanguage).
       if (selection.isEmpty) return null;
+      const last = selection.paragraphs.getLast();
+      const relation = selection.compareLocationWith(last.getRange('Content'));
+      await context.sync();
+      if (relation.value === 'Equal' || relation.value === 'ContainsEnd') selection = selection.expandTo(last.getRange('Whole'));
     }
     const ooxml = selection.getOoxml();
     await context.sync();
