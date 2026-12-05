@@ -26,13 +26,16 @@ const DIAGRAM_ID_SHIFT = 10;
 
 /** Result of converting one diagram fragment. */
 export interface ConvertedFragment {
-  /** `p:sp`/`p:cxnSp` XML, positioned relative to the diagram's own top-left corner (0, 0). */
+  /**
+   * The diagram as one `p:grpSp` of `p:sp`/`p:cxnSp` shapes (none when the fragment has no drawing),
+   * placed as asked; the group carries the drawing's alternative text.
+   */
   shapesXml: string[];
   /** Drawing extent in EMU, from `wp:extent` (0 when the fragment has no drawing). */
   extent: { cx: number; cy: number };
   /** Paragraphs found outside the drawing (e.g. fallback notes), as `a:p` XML. */
   notesXml: string[];
-  /** Highest shape id used (already shifted). */
+  /** Highest shape id used, the group's included (already shifted). */
   maxId: number;
   /** Deduplicated conversion warnings. */
   warnings: string[];
@@ -74,11 +77,20 @@ export function convertFragment(
   }
 
   let maxId = DIAGRAM_ID_SHIFT;
-  const shapesXml: string[] = [];
+  const converted: string[] = [];
   for (const wsp of shapes) {
-    const converted = convertShape(wsp, offset, scale, warn);
-    maxId = Math.max(maxId, converted.id);
-    shapesXml.push(converted.xml);
+    const shape = convertShape(wsp, offset, scale, warn);
+    maxId = Math.max(maxId, shape.id);
+    converted.push(shape.xml);
+  }
+  // The diagram's shapes form one group, which carries the drawing's alternative text (`wp:docPr`
+  // `descr`/`title`, written by core): what PowerPoint's accessibility checker and screen readers read.
+  // Each shape stays editable inside it; connectors keep their attachments within a group.
+  const shapesXml: string[] = [];
+  if (converted.length > 0) {
+    maxId += 1;
+    const docPr = descendants(root, 'wp:docPr')[0];
+    shapesXml.push(groupXml(converted, maxId, docPr ? attrsOf(docPr) : {}, offset, { cx: extent.cx * scale, cy: extent.cy * scale }));
   }
 
   // `w:p` siblings of the drawing paragraph (SmartArt/unsupported-type notes) become slide notes.
@@ -87,6 +99,32 @@ export function convertFragment(
     .map((n) => convertParagraph(n, warn, 1));
 
   return { shapesXml, extent, notesXml, maxId, warnings: [...warnings] };
+}
+
+/**
+ * One `p:grpSp` around the shapes, its child space equal to its own (the shapes keep their slide
+ * coordinates). `name`, `descr` and `title` come from the drawing's `wp:docPr`, still escaped as the
+ * producer wrote them.
+ */
+function groupXml(
+  shapes: string[],
+  id: number,
+  docPr: Record<string, string>,
+  offset: { x: number; y: number },
+  size: { cx: number; cy: number },
+): string {
+  // Already escaped, read from a well-formed attribute; `"` and `<` are escaped again all the same, as
+  // `serialize` does, so nothing can leave the attribute (AGENTS.md rule 2).
+  const attr = (key: string): string =>
+    docPr[key] ? ` ${key}="${docPr[key].replace(/"/g, '&quot;').replace(/</g, '&lt;')}"` : '';
+  const name = docPr['name'] ? attr('name') : ' name="Diagram"';
+  const off = `x="${Math.round(offset.x)}" y="${Math.round(offset.y)}"`;
+  const ext = `cx="${Math.round(size.cx)}" cy="${Math.round(size.cy)}"`;
+  return (
+    `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="${id}"${name}${attr('descr')}${attr('title')}/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>` +
+    `<p:grpSpPr><a:xfrm><a:off ${off}/><a:ext ${ext}/><a:chOff ${off}/><a:chExt ${ext}/></a:xfrm></p:grpSpPr>` +
+    `${shapes.join('')}</p:grpSp>`
+  );
 }
 
 function toInt(value: string | undefined): number {

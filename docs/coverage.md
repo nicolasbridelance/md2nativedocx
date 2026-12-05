@@ -49,7 +49,8 @@ Every drawing carries alternative text (`wp:docPr` `descr`, and `title` when the
 screen readers and Word's accessibility checker: `accDescr` (and `accTitle`) when the diagram has them, as
 Mermaid makes them its SVG's description; otherwise the diagram's title and its labels in drawing order (a
 chart: its title, its series when it has several, its categories). In a `.odt`, the same text is the
-diagram group's `svg:title` and `svg:desc` (LibreOffice's Title and Description). Not in `.pptx` yet.
+diagram group's `svg:title` and `svg:desc` (LibreOffice's Title and Description). In a `.pptx`, the diagram's shapes form one group that carries
+that text (PowerPoint's Alt Text); each shape stays editable inside it.
 
 ## Settings
 

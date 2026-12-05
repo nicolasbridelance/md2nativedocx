@@ -19,7 +19,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 - **Alternative text on every diagram.** Word's accessibility checker no longer reports "Missing
   alternative text": each SmartArt, chart and drawing describes itself, with the diagram's own
   `accDescr` / `accTitle` when it has them, otherwise its title and labels in drawing order. In a `.odt`,
-  the same text is the diagram's title and description in LibreOffice.
+  the same text is the diagram's title and description in LibreOffice; in a `.pptx`, the diagram's
+  shapes form one group that carries it, each shape still editable.
 
 ### Fixed
 - **Word underlines spelling and grammar mistakes again.** Pandoc marks every `.docx` as already checked

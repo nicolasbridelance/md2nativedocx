@@ -68,7 +68,7 @@ Done on 2026-12-05, each checked by real clicks in Word 16.0.20625:
 - **Alternative text on every diagram** (`1653e85`, core, decided with the maintainer): `wp:docPr`
   `descr`/`title` from Mermaid's `accDescr`/`accTitle`, else the title and labels in drawing order
   (`packages/core/src/translator/alt-text.ts`). Word's accessibility checker no longer reports
-  "Missing alternative text". Same text on `.odt` as the group's `svg:title`/`svg:desc`; not yet for `.pptx` (TODO).
+  "Missing alternative text". Same text on `.odt` as the group's `svg:title`/`svg:desc`; on `.pptx` the diagram's shapes form one group carrying it (checked in PowerPoint).
 - **Neutral pane** (`2f6b16d`, decided with the maintainer): no violet in the pane (welcome card on the
   neutral surface, accent blue for spinner and progress), 4 px corners, drawn thumbs instead of emoji.
   Before/after: `packages/word-addin/icon-sheet/volet/volet-neutre-avant-apres.png` (gitignored folder).

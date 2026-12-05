@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { layout, parseMermaid, translateToOoxml } from '@md2nativedocx/core';
+import { layout, parseMermaid, renderDiagram, translateToOoxml } from '@md2nativedocx/core';
 import { PptxConversionError } from '../src/errors.js';
 import { convertFragment } from '../src/fragment-converter.js';
 
@@ -103,4 +103,28 @@ test('a routed (custGeom) edge is a p:sp, never a p:cxnSp: PowerPoint repairs a 
   for (const m of xml.matchAll(/<p:cxnSp>.*?<\/p:cxnSp>/gs)) {
     assert.doesNotMatch(m[0], /custGeom/);
   }
+});
+
+test("one group around the diagram's shapes, carrying the drawing's alternative text", () => {
+  const fragment = renderDiagram('---\ntitle: Release\n---\nflowchart LR\n  A[Request] --> B[Deploy]').fragment;
+  const out = convertFragment(fragment, { x: 1000, y: 2000, scale: 2 });
+  assert.equal(out.shapesXml.length, 1);
+  const xml = out.shapesXml[0] ?? '';
+  const head = /^<p:grpSp><p:nvGrpSpPr><p:cNvPr id="(\d+)" name="[^"]+" descr="([^"]*)" title="([^"]*)"\/>/.exec(xml);
+  assert.ok(head, xml.slice(0, 300));
+  assert.equal(head[2], 'Release: Request, Deploy');
+  assert.equal(head[3], 'Release');
+  assert.equal(Number(head[1]), out.maxId, 'the group takes the highest id');
+  const ids = [...xml.matchAll(/<p:cNvPr id="(\d+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(ids).size, ids.length, 'ids stay unique');
+  const off = `x="1000" y="2000"`;
+  const ext = `cx="${out.extent.cx * 2}" cy="${out.extent.cy * 2}"`;
+  assert.ok(xml.includes(`<a:off ${off}/><a:ext ${ext}/><a:chOff ${off}/><a:chExt ${ext}/>`), 'child space equals the group (no transform)');
+  assert.match(xml, /<\/p:grpSp>$/);
+});
+
+test('text from the source cannot break out of the group attributes (rule 2)', () => {
+  const fragment = renderDiagram('flowchart LR\n  accDescr: x" onload="y <a:t>&\n  A --> B').fragment;
+  const tag = /<p:cNvPr id="\d+" name="[^"]*" descr="[^"]*"\/>/.exec(convertFragment(fragment, { x: 0, y: 0 }).shapesXml[0] ?? '')?.[0] ?? '';
+  assert.ok(tag.includes('&quot; onload=&quot;y &lt;a:t&gt;&amp;'), tag);
 });
