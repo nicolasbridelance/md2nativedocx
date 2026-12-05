@@ -30,6 +30,14 @@ heading of every converter page, "Get it on…" badges (VS Code Marketplace, Ope
 pages rather than to the stores; the tool pages link the stores. Badges and drawings are this project's
 own: no store's or vendor's logo or colours.
 
+A commitments page (`src/commitments.mjs`, template `src/commitments.html`; `commitments/`,
+`fr/engagements/`…), linked from every page's footer, says what is checked before a release, the standards
+followed (Markdown through Pandoc, Mermaid's official examples, Office Open XML, OpenDocument), what never
+goes into a file, and what happens when something is wrong. Each sentence is a promise the code and CI keep
+today; one they stop keeping comes off the page in the same change. Its Mermaid figures
+(`src/mermaid-conformance.mjs`) are tested against the baseline the core's CI locks
+(`test-corpus/mermaid-official/expected-clean.json`).
+
 A page promises only what its example gives: `npm run check:examples` converts each one in its page's
 format with the real `pandoc.wasm` and fails on a missing diagram, a warning, or code left in the output.
 

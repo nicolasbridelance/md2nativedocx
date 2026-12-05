@@ -1,5 +1,6 @@
 // Builds the static site into packages/web/dist/: its pages (one per entry of src/site-pages.mjs and
-// language, from the src/index.html template; one per tool of src/tools.mjs, from src/tool.html), their
+// language, from the src/index.html template; one per tool of src/tools.mjs, from src/tool.html; the
+// commitments page of src/commitments.mjs, from src/commitments.html), their
 // bundles (page, worker, tool page), the project's reference.docx, reference.odt and .odt template, the
 // link-preview image and the tool pages' pictures, a sitemap, the IndexNow key file, and the pinned Pandoc
 // release (scripts/fetch-pandoc.mjs). Needs packages/core built first (npm run build -w packages/core).
@@ -8,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { fetchPandoc } from './fetch-pandoc.mjs';
 import { npmPackagesInBundle, renderNotices } from '../../../scripts/third-party-licenses.mjs';
-import { renderPage, renderSitemap, renderToolPage } from './render-page.mjs';
+import { renderCommitmentsPage, renderPage, renderSitemap, renderToolPage } from './render-page.mjs';
 import { LANGUAGES, PAGES } from '../src/site-pages.mjs';
 import { TOOLS } from '../src/tools.mjs';
+import { COMMITMENTS } from '../src/commitments.mjs';
 import { PANDOC_RELEASE } from '../src/pandoc-release.mjs';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -29,7 +31,7 @@ const common = { bundle: true, format: 'esm', platform: 'browser', target: 'es20
 const bundles = [
   await build({ ...common, entryPoints: [here('../src/main.mjs')], outfile: `${dist}/app.js` }),
   await build({ ...common, entryPoints: [here('../src/worker.mjs')], outfile: `${dist}/worker.js` }),
-  // The tool pages' script: only the language menu.
+  // The script of the tool pages and the commitments page: only the language menu.
   await build({ ...common, entryPoints: [here('../src/tool-page.mjs')], outfile: `${dist}/tool.js` }),
 ];
 const bundled = new Map();
@@ -60,6 +62,12 @@ for (const tool of TOOLS) {
     mkdirSync(folder, { recursive: true });
     writeFileSync(`${folder}index.html`, renderToolPage(toolTemplate, tool, lang, { siteUrl: SITE_URL }));
   }
+}
+const commitmentsTemplate = readFileSync(here('../src/commitments.html'), 'utf8');
+for (const lang of LANGUAGES) {
+  const folder = `${dist}/${COMMITMENTS.path[lang]}`;
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(`${folder}index.html`, renderCommitmentsPage(commitmentsTemplate, lang, { siteUrl: SITE_URL }));
 }
 // The tool pages' pictures (tools.mjs), from where they are made.
 mkdirSync(`${dist}/tools`, { recursive: true });

@@ -1,9 +1,12 @@
 /**
- * The site in English: the texts every page shares, each page's own (site-pages.mjs), and each page's
- * example. Every other language's file has the same three exports with the same keys
+ * The site in English: the texts every page shares, each page's own (site-pages.mjs), each tool page's
+ * (tools.mjs), the commitments page's (commitments.mjs) and each page's example. Every other language's
+ * file has the same exports with the same keys
  * (test/site-pages.test.mjs checks it), so a translator works in one file. English is also what a
  * search engine reads first: the English pages never redirect (main.mjs).
  */
+
+import { MERMAID_CONFORMANCE as C, MERMAID_CLEAN_PERCENT as P } from '../mermaid-conformance.mjs';
 
 export const messages = {
   lang: 'en',
@@ -141,6 +144,8 @@ export const messages = {
   footerLicense: 'License',
   footerSource: 'Source code',
   footerProject: 'md2nativedocx on GitHub (public domain, CC0)',
+  footerCommitments: 'Our commitments',
+  commitmentsOthersTitle: 'Where to use md2nativedocx',
 };
 
 /** Each page's own text (site-pages.mjs, PageText). */
@@ -255,6 +260,51 @@ export const toolText = {
       'Copy Markdown, then click Paste Markdown.',
     ],
   },
+};
+
+/** The commitments page (commitments.mjs, CommitmentsText). */
+export const commitmentsText = {
+  title: 'Our commitments: quality, standards and safety',
+  description: 'What md2nativedocx checks before every release (Word’s own schema, real Word, three operating systems), the standards it follows (Markdown through Pandoc, Mermaid’s official examples, Office Open XML, OpenDocument) and what it never puts in a document.',
+  titleLead: 'What we promise,',
+  titleAccent: 'and how we check it',
+  tagline: 'A document you hand on has to open, look right and be safe. Here is what md2nativedocx checks before any version is released, the standards it follows, and what it never does.',
+  sections: [
+    {
+      title: 'What we check before anything ships',
+      items: [
+        { title: 'Word’s own rules', text: 'Every change converts a set of sample documents and checks them with Microsoft’s Open XML SDK, against the schema Word enforces; .odt files are checked against the OpenDocument schema. The diagrams md2nativedocx draws must pass without a single error.' },
+        { title: 'Opened in real Word', text: 'A change to how a diagram looks is opened in desktop Word, and in LibreOffice for .odt, before it is released. The two do not always agree, so passing tests is not enough.' },
+        { title: 'Windows, macOS and Linux', text: 'The tests run on all three systems on every change, with the same pinned version of Pandoc everywhere.' },
+        { title: 'Text from anyone', text: 'Labels may come from anyone, an AI assistant included. Each one is escaped before it enters the document, and the diagram reader is tested with masses of random input, not only with examples.' },
+      ],
+    },
+    {
+      title: 'The standards we follow',
+      items: [
+        { title: 'Markdown, read by Pandoc', text: 'md2nativedocx does not write its own Markdown reader. Pandoc, the reference document converter, reads headings, lists, tables, footnotes, task lists, LaTeX formulas and YAML front matter, and writes them as Word styles and equations.' },
+        { title: 'Mermaid, measured against Mermaid', text: `Of the ${C.examples} official examples of Mermaid ${C.version}, ${C.clean} (${P}%) convert without a single remark, and none fails. On every change, each one is also compared with what Mermaid itself reads, node by node and link by link.` },
+        { title: 'Office files by the standard', text: '.docx and .pptx follow Office Open XML (ECMA-376), .odt follows OpenDocument 1.3 (OASIS). Diagrams become what Word and PowerPoint make themselves: shapes with attached connectors, SmartArt, and charts with their data.' },
+        { title: 'Every language, every script', text: 'The site and the VS Code extension speak six languages. Labels in any script, accented, Cyrillic or Chinese, are measured to fit their boxes, Chinese characters at their full width, and checked in desktop Word.' },
+      ],
+    },
+    {
+      title: 'What we never do',
+      items: [
+        { title: 'Send your text anywhere', text: 'This site converts in your browser, and its pages are not allowed to contact any other site. The VS Code extension, the command line and the MCP server convert on your own machine.' },
+        { title: 'Put anything active in a file', text: 'No macro, no script, no link that Word or LibreOffice would follow to fetch something: the mechanism behind the Follina attack is left out of every file md2nativedocx writes.' },
+        { title: 'Run what was not checked', text: 'Pandoc is the official release of its authors, checked against its published fingerprint before it runs, on this site and in the VS Code extension. PlantUML is never run: its text is read by md2nativedocx’s own code, and an !include is not followed.' },
+        { title: 'Hide the code', text: 'All of md2nativedocx is public domain (CC0) and on GitHub. Its npm packages are published by GitHub Actions with provenance, never from someone’s computer.' },
+      ],
+    },
+    {
+      title: 'When something is not right',
+      items: [
+        { title: 'Nothing disappears silently', text: 'A diagram type not drawn yet becomes a visible note in the document, and each conversion lists its remarks: an option ignored, an icon a document cannot show.' },
+        { title: 'A reported problem becomes a test', text: 'Tell us on GitHub. A diagram that came out wrong becomes a test, so the same mistake cannot come back unnoticed.' },
+      ],
+    },
+  ],
 };
 
 const FENCE = '```';

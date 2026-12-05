@@ -1,5 +1,7 @@
 /** The site in French: same keys as en.mjs. */
 
+import { MERMAID_CONFORMANCE as C, MERMAID_CLEAN_PERCENT as P } from '../mermaid-conformance.mjs';
+
 /** @type {import('./en.mjs').Messages} */
 export const messages = {
   lang: 'fr',
@@ -137,6 +139,8 @@ export const messages = {
   footerLicense: 'Licence',
   footerSource: 'Code source',
   footerProject: 'md2nativedocx sur GitHub (domaine public, CC0)',
+  footerCommitments: 'Nos engagements',
+  commitmentsOthersTitle: 'Où utiliser md2nativedocx',
 };
 
 /** Each page's own text (site-pages.mjs, PageText). */
@@ -250,6 +254,51 @@ export const toolText = {
       'Copiez du Markdown, puis cliquez sur Coller du Markdown.',
     ],
   },
+};
+
+/** The commitments page (commitments.mjs, CommitmentsText). */
+export const commitmentsText = {
+  title: 'Nos engagements : qualité, standards et sécurité',
+  description: 'Ce que md2nativedocx vérifie avant chaque version (le schéma de Word lui-même, le vrai Word, trois systèmes d’exploitation), les standards qu’il suit (Markdown par Pandoc, exemples officiels de Mermaid, Office Open XML, OpenDocument) et ce qu’il ne met jamais dans un document.',
+  titleLead: 'Ce que nous promettons,',
+  titleAccent: 'et comment nous le vérifions',
+  tagline: 'Un document que l’on transmet doit s’ouvrir, s’afficher correctement et ne faire courir aucun risque. Voici ce que md2nativedocx vérifie avant chaque version, les standards qu’il suit et ce qu’il ne fait jamais.',
+  sections: [
+    {
+      title: 'Ce que nous vérifions avant chaque version',
+      items: [
+        { title: 'Les règles de Word lui-même', text: 'Chaque modification convertit une série de documents d’essai et les fait contrôler par l’Open XML SDK de Microsoft, selon le schéma qu’applique Word ; les fichiers .odt sont contrôlés selon le schéma OpenDocument. Les diagrammes que dessine md2nativedocx doivent passer sans une seule erreur.' },
+        { title: 'Ouvert dans le vrai Word', text: 'Une modification de l’apparence d’un diagramme est ouverte dans Word pour ordinateur, et dans LibreOffice pour le .odt, avant d’être publiée. Les deux ne s’accordent pas toujours : réussir les tests ne suffit pas.' },
+        { title: 'Windows, macOS et Linux', text: 'Les tests tournent sur les trois systèmes à chaque modification, avec partout la même version de Pandoc, fixée.' },
+        { title: 'Du texte venu de n’importe qui', text: 'Les libellés peuvent venir de n’importe qui, y compris d’un assistant IA. Chacun est neutralisé avant d’entrer dans le document, et le lecteur de diagrammes est testé avec des masses de saisies aléatoires, pas seulement avec des exemples.' },
+      ],
+    },
+    {
+      title: 'Les standards que nous suivons',
+      items: [
+        { title: 'Le Markdown, lu par Pandoc', text: 'md2nativedocx n’écrit pas son propre lecteur de Markdown. Pandoc, le convertisseur de documents de référence, lit titres, listes, tableaux, notes de bas de page, listes de tâches, formules LaTeX et en-tête YAML, et les écrit en styles et en équations Word.' },
+        { title: 'Mermaid, mesuré à Mermaid', text: `Sur les ${C.examples} exemples officiels de Mermaid ${C.version}, ${C.clean} (${P}\u00a0%) se convertissent sans la moindre remarque, et aucun n’échoue. À chaque modification, chacun est aussi comparé à ce que Mermaid lui-même en lit, nœud par nœud et lien par lien.` },
+        { title: 'Des fichiers Office conformes', text: 'Les .docx et .pptx suivent Office Open XML (ECMA-376), les .odt OpenDocument 1.3 (OASIS). Les diagrammes deviennent ce que Word et PowerPoint créent eux-mêmes : des formes aux connecteurs attachés, des SmartArt et des graphiques avec leurs données.' },
+        { title: 'Toutes les langues, toutes les écritures', text: 'Le site et l’extension VS Code parlent six langues. Les libellés dans toute écriture, accentuée, cyrillique ou chinoise, sont mesurés pour tenir dans leurs boîtes, les caractères chinois à leur pleine largeur, et vérifiés dans Word pour ordinateur.' },
+      ],
+    },
+    {
+      title: 'Ce que nous ne faisons jamais',
+      items: [
+        { title: 'Envoyer votre texte quelque part', text: 'Ce site convertit dans votre navigateur, et ses pages n’ont le droit de contacter aucun autre site. L’extension VS Code, la ligne de commande et le serveur MCP convertissent sur votre propre machine.' },
+        { title: 'Mettre quoi que ce soit d’actif dans un fichier', text: 'Ni macro, ni script, ni lien que Word ou LibreOffice suivrait pour aller chercher quelque chose : le mécanisme de l’attaque Follina est exclu de tous les fichiers qu’écrit md2nativedocx.' },
+        { title: 'Exécuter ce qui n’a pas été vérifié', text: 'Pandoc est la version officielle publiée par ses auteurs, contrôlée par son empreinte publiée avant de s’exécuter, sur ce site comme dans l’extension VS Code. PlantUML n’est jamais exécuté : son texte est lu par le code de md2nativedocx, et un !include n’est pas suivi.' },
+        { title: 'Cacher le code', text: 'Tout md2nativedocx est dans le domaine public (CC0) et sur GitHub. Ses paquets npm sont publiés par GitHub Actions avec leur provenance, jamais depuis l’ordinateur de quelqu’un.' },
+      ],
+    },
+    {
+      title: 'Quand quelque chose ne va pas',
+      items: [
+        { title: 'Rien ne disparaît en silence', text: 'Un type de diagramme pas encore dessiné devient une note visible dans le document, et chaque conversion liste ses remarques : une option ignorée, une icône qu’un document ne peut pas afficher.' },
+        { title: 'Un problème signalé devient un test', text: 'Signalez-le sur GitHub. Un diagramme mal rendu devient un test, pour que la même erreur ne puisse pas revenir sans qu’on le voie.' },
+      ],
+    },
+  ],
 };
 
 const FENCE = '```';

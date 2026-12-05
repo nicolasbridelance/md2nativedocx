@@ -5,14 +5,18 @@ import { fileURLToPath } from 'node:url';
 import { LANGUAGES, PAGES, rootFrom } from '../src/site-pages.mjs';
 import { EXAMPLES } from '../src/examples.mjs';
 import { LANGUAGE_INFO, MESSAGES, languageOfTag } from '../src/i18n.mjs';
-import { renderPage, renderSitemap, renderToolPage } from '../scripts/render-page.mjs';
+import { renderCommitmentsPage, renderPage, renderSitemap, renderToolPage } from '../scripts/render-page.mjs';
 import { TOOLS } from '../src/tools.mjs';
+import { COMMITMENTS } from '../src/commitments.mjs';
+import { MERMAID_CONFORMANCE } from '../src/mermaid-conformance.mjs';
 
 const SITE = 'https://example.test/site/';
 const template = readFileSync(fileURLToPath(new URL('../src/index.html', import.meta.url)), 'utf8');
 const render = (page, lang) => renderPage(template, page, lang, { siteUrl: SITE, pandocVersion: '9.9' });
 const toolTemplate = readFileSync(fileURLToPath(new URL('../src/tool.html', import.meta.url)), 'utf8');
 const renderTool = (tool, lang) => renderToolPage(toolTemplate, tool, lang, { siteUrl: SITE });
+const commitmentsTemplate = readFileSync(fileURLToPath(new URL('../src/commitments.html', import.meta.url)), 'utf8');
+const renderCommitments = (lang) => renderCommitmentsPage(commitmentsTemplate, lang, { siteUrl: SITE });
 
 /** A value's shape: its keys, and theirs for nested objects (convertTo, formatNote…), functions as such. */
 const shape = (value) =>
@@ -38,9 +42,9 @@ test('every page has an address per language, none shared, and an example in eac
   }
   assert.equal(PAGES[0]?.path.en, '', 'the first page is the home page');
   // The tool pages too, and none at a converter page's address.
-  const toolPaths = TOOLS.flatMap((tool) => LANGUAGES.map((lang) => tool.path[lang]));
+  const toolPaths = [...TOOLS, COMMITMENTS].flatMap((tool) => LANGUAGES.map((lang) => tool.path[lang]));
   assert.equal(new Set([...paths, ...toolPaths]).size, paths.length + toolPaths.length);
-  for (const tool of TOOLS) {
+  for (const tool of [...TOOLS, COMMITMENTS]) {
     for (const lang of LANGUAGES) {
       assert.match(tool.path[lang], /^(?:[a-z0-9-]+\/)+$/);
       if (lang !== 'en') assert.ok(tool.path[lang].startsWith(`${lang}/`), `${tool.id} ${lang}`);
@@ -58,6 +62,12 @@ test('the shared texts and each page’s own exist in every language, with the s
   }
   // A tool page's text: same keys, same number of features and steps, in every language.
   for (const tool of TOOLS) for (const lang of LANGUAGES) assert.deepEqual(shape(tool.text[lang]), shape(tool.text.en), `${tool.id} ${lang}`);
+  // The commitments page: the same sections, each with as many commitments, in every language.
+  const counts = (/** @type {import('../src/commitments.mjs').CommitmentsText} */ text) => text.sections.map((section) => section.items.length);
+  for (const lang of LANGUAGES) {
+    assert.deepEqual(shape(COMMITMENTS.text[lang]), shape(COMMITMENTS.text.en), `commitments ${lang}`);
+    assert.deepEqual(counts(COMMITMENTS.text[lang]), counts(COMMITMENTS.text.en), `commitments ${lang}`);
+  }
 });
 
 test('the counting texts agree with their number in every language', () => {
@@ -162,10 +172,45 @@ for (const tool of TOOLS) {
   }
 }
 
-test('the tool pages keep the converter pages’ security policy', () => {
+for (const lang of LANGUAGES) {
+  test(`commitments (${lang}): its language, every section, every field filled, linked from every page`, () => {
+    const html = renderCommitments(lang);
+    const text = COMMITMENTS.text[lang];
+    const root = rootFrom(COMMITMENTS.path[lang]);
+    assert.doesNotMatch(html, /\{\{\w+\}\}/);
+    assert.doesNotMatch(html, /data-text="\w+"[^>]*><\//, 'an empty data-text element');
+    assert.match(html, new RegExp(`<html lang="${LANGUAGE_INFO[lang].tag}">`));
+    assert.ok(html.includes(`<link rel="canonical" href="${SITE}${COMMITMENTS.path[lang]}">`));
+    for (const l of LANGUAGES) assert.ok(html.includes(`hreflang="${LANGUAGE_INFO[l].tag}" href="${SITE}${COMMITMENTS.path[l]}"`), `alternate ${l}`);
+    assert.ok(html.includes(`<script type="module" src="${root}tool.js"></script>`));
+    assert.ok(html.includes(`<title>md2nativedocx: ${text.title}</title>`));
+    assert.equal((html.match(/<h3>/g) ?? []).length, text.sections.flatMap((s) => s.items).length);
+    assert.ok(html.includes(`<li><a href="${`${root}${PAGES[0].path[lang]}` || './'}"><strong>`), 'converter tile');
+    for (const tool of TOOLS) assert.ok(html.includes(`<li><a href="${root}${tool.path[lang]}">`), tool.id);
+    // The footer of every converter and tool page links it.
+    const link = (/** @type {string} */ from) => `<a href="${rootFrom(from)}${COMMITMENTS.path[lang]}" data-text="footerCommitments">${MESSAGES[lang].footerCommitments}</a>`;
+    for (const page of PAGES) assert.ok(render(page, lang).includes(link(page.path[lang])), page.id);
+    for (const tool of TOOLS) assert.ok(renderTool(tool, lang).includes(link(tool.path[lang])), tool.id);
+  });
+}
+
+test('the commitments page quotes the Mermaid figures the core’s CI locks', () => {
+  const corpus = (/** @type {string} */ name) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../../test-corpus/mermaid-official/${name}`, import.meta.url)), 'utf8'));
+  const examples = corpus('examples.json');
+  assert.equal(`mermaid@${MERMAID_CONFORMANCE.version}`, examples.tag);
+  assert.equal(MERMAID_CONFORMANCE.examples, Object.values(examples.pages).flat().length);
+  assert.equal(MERMAID_CONFORMANCE.clean, corpus('expected-clean.json').clean.length);
+  for (const lang of LANGUAGES) {
+    const said = COMMITMENTS.text[lang].sections.flatMap((s) => s.items).map((i) => i.text).join(' ');
+    for (const n of [MERMAID_CONFORMANCE.examples, MERMAID_CONFORMANCE.clean]) assert.ok(said.includes(String(n)), `${lang}: ${n}`);
+  }
+});
+
+test('the tool and commitments pages keep the converter pages’ security policy', () => {
   const policy = (/** @type {string} */ html) => html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1];
   assert.ok(policy(template));
   assert.equal(policy(toolTemplate), policy(template));
+  assert.equal(policy(commitmentsTemplate), policy(template));
 });
 
 test('the drawing’s source line fits its box in every language', () => {
@@ -185,9 +230,9 @@ test('text is escaped on its way into the HTML', () => {
   assert.ok(!html.includes('<b>"x"'));
 });
 
-test('the sitemap lists every page and tool page in every language, each with its alternates', () => {
+test('the sitemap lists every page, tool page and the commitments page in every language, each with its alternates', () => {
   const xml = renderSitemap(SITE, '2026-12-05');
-  const all = [...PAGES, ...TOOLS];
+  const all = [...PAGES, ...TOOLS, COMMITMENTS];
   assert.equal((xml.match(/<loc>/g) ?? []).length, all.length * LANGUAGES.length);
   assert.equal((xml.match(/hreflang="x-default"/g) ?? []).length, all.length * LANGUAGES.length);
   assert.equal((xml.match(/hreflang="zh-CN"/g) ?? []).length, all.length * LANGUAGES.length);

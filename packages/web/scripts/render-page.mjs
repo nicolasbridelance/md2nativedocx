@@ -1,10 +1,12 @@
 // Writes one page of the site: a converter page from src/index.html (its language's text in every data-text
-// element, its own heading, questions and format) or a tool page from src/tool.html, with the links to its
+// element, its own heading, questions and format), a tool page from src/tool.html or the commitments page
+// from src/commitments.html, with the links to its
 // other languages (hreflang, the language menu) and to the other pages. Search engines read this HTML as
 // served, so each page carries its own language's words, not the English copy a script would replace.
 import { LANGUAGE_INFO, MESSAGES } from '../src/i18n.mjs';
 import { LANGUAGES, PAGES, rootFrom } from '../src/site-pages.mjs';
 import { TOOLS } from '../src/tools.mjs';
+import { COMMITMENTS } from '../src/commitments.mjs';
 import { wordAddInArt } from './tool-art.mjs';
 
 /** @typedef {import('../src/site-pages.mjs').Page} Page */
@@ -162,6 +164,7 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
       catalog,
       getIt,
       elsewhere: toolTiles(lang, href, { converter: false }),
+      commitments: href(COMMITMENTS.path[lang]),
     },
     t,
     lang,
@@ -212,6 +215,55 @@ export function renderToolPage(template, tool, lang, { siteUrl }) {
       features: own.features.map((f) => `      <li><h3>${escapeHtml(f.title)}</h3><p>${escapeHtml(f.text)}</p></li>`).join('\n'),
       steps: own.steps.map((s) => `      <li><p>${escapeHtml(s)}</p></li>`).join('\n'),
       others: toolTiles(lang, href, { converter: true, except: tool }),
+      commitments: href(COMMITMENTS.path[lang]),
+    },
+    t,
+    lang,
+  );
+}
+
+/**
+ * @param {string} template src/commitments.html
+ * @param {Language} lang
+ * @param {{ siteUrl: string }} site siteUrl ends with '/'.
+ * @returns {string}
+ */
+export function renderCommitmentsPage(template, lang, { siteUrl }) {
+  const own = COMMITMENTS.text[lang];
+  const t = { ...MESSAGES[lang], ...own };
+  const path = COMMITMENTS.path[lang];
+  const root = rootFrom(path);
+  const href = (/** @type {string} */ target) => (root + target) || './';
+
+  // One band per group of commitments, each commitment a card, as the tool pages show what a tool does.
+  const sections = own.sections
+    .map((section, i) =>
+      [
+        `  <section class="band features" aria-labelledby="commitments-${i + 1}">`,
+        `    <h2 id="commitments-${i + 1}">${escapeHtml(section.title)}</h2>`,
+        '    <ul class="feature-list">',
+        ...section.items.map((item) => `      <li><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p></li>`),
+        '    </ul>',
+        '  </section>',
+      ].join('\n'),
+    )
+    .join('\n\n');
+
+  return fill(
+    template,
+    {
+      lang: LANGUAGE_INFO[lang].tag,
+      title: escapeHtml(`md2nativedocx: ${own.title}`),
+      description: escapeHtml(own.description),
+      url: `${siteUrl}${path}`,
+      ...languageParts(COMMITMENTS.path, lang, siteUrl, href),
+      ogLocale: LANGUAGE_INFO[lang].ogLocale,
+      ogImageAlt: escapeHtml(t.ogImageAlt),
+      root,
+      home: href(PAGES[0]?.path[lang] ?? ''),
+      languageName: escapeHtml(LANGUAGE_INFO[lang].name),
+      sections,
+      others: toolTiles(lang, href, { converter: true }),
     },
     t,
     lang,
@@ -224,7 +276,7 @@ export function renderToolPage(template, tool, lang, { siteUrl }) {
  * @param {string} lastmod YYYY-MM-DD
  */
 export function renderSitemap(siteUrl, lastmod) {
-  const urls = [...PAGES, ...TOOLS].flatMap(({ path }) =>
+  const urls = [...PAGES, ...TOOLS, COMMITMENTS].flatMap(({ path }) =>
     LANGUAGES.map((lang) =>
       [
         `  <url><loc>${siteUrl}${path[lang]}</loc><lastmod>${lastmod}</lastmod>`,
