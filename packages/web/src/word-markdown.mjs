@@ -21,7 +21,7 @@
  *   HTML is never written. Both are counted and reported to the person.
  */
 
-import { storedZip } from '../../web/src/zip.mjs';
+import { storedZip } from './zip.mjs';
 
 /** Sizes, in characters of the flat OPC text (Word's XML, images in base64). */
 export const WORD_CONTENT_LIMITS = Object.freeze({
@@ -180,25 +180,39 @@ function elementEnd(xml, tag, from) {
 }
 
 /**
- * `document.xml` with every drawing that holds no picture (`pic:pic`, which Pandoc reads) replaced by a
- * text placeholder carrying its alternative text (`wp:docPr` `title`, else `descr`). The outermost
- * `mc:AlternateContent` around such a drawing goes with it, its VML fallback included.
+ * `document.xml` with every drawing that holds no picture replaced by a text placeholder carrying its
+ * alternative text. Two forms, both met in what Word gives:
+ * - DrawingML, `w:drawing`: a picture is a `pic:pic`, which Pandoc reads; anything else takes `wp:docPr`'s
+ *   `title`, else its `descr`. The outermost `mc:AlternateContent` around such a drawing goes with it, its
+ *   VML fallback included.
+ * - VML, `w:pict`: a picture is a `v:imagedata`, which Pandoc reads; anything else (shapes, a group,
+ *   a drawing canvas) takes the `alt` of its first shape or group. Word writes this form for a drawing canvas
+ *   in a document in compatibility mode (verified 2026-12-05: a `.docx` written by Pandoc, opened in Word
+ *   16.0.20625, our flowchart and sequence diagram came back from `WordOpenXML` as `v:group`), and Pandoc
+ *   drops such a group without a trace.
  * @param {string} xml @param {WordMarkdownReport} report
  */
 function withDrawingPlaceholders(xml, report) {
   let out = '';
   let at = 0;
-  const start = /<mc:AlternateContent[\s>]|<w:drawing[\s>]/g;
+  const start = /<mc:AlternateContent[\s>]|<w:drawing[\s>]|<w:pict[\s>]/g;
   for (let m = start.exec(xml); m; m = start.exec(xml)) {
-    const tag = m[0].startsWith('<mc:') ? 'mc:AlternateContent' : 'w:drawing';
+    const tag = m[0].startsWith('<mc:') ? 'mc:AlternateContent' : m[0].startsWith('<w:drawing') ? 'w:drawing' : 'w:pict';
     const end = elementEnd(xml, tag, m.index);
     if (end < 0) break;
     const block = xml.slice(m.index, end);
     start.lastIndex = end;
-    if (block.includes('<pic:pic') || !block.includes('<w:drawing')) continue;
+    const drawingML = block.includes('<w:drawing');
+    if (drawingML ? block.includes('<pic:pic') : !block.includes('<w:pict') || block.includes('<v:imagedata')) continue;
     report.drawings++;
-    const docPr = /<wp:docPr\b[^>]*>/.exec(block)?.[0] ?? '';
-    const alt = / title="([^"]*)"/.exec(docPr)?.[1] || / descr="([^"]*)"/.exec(docPr)?.[1] || '';
+    let alt = '';
+    if (drawingML) {
+      const docPr = /<wp:docPr\b[^>]*>/.exec(block)?.[0] ?? '';
+      alt = / title="([^"]*)"/.exec(docPr)?.[1] || / descr="([^"]*)"/.exec(docPr)?.[1] || '';
+    } else {
+      const shape = /<v:(?:group|shape|rect|roundrect|oval|line|polyline|arc|curve)\b[^>]*>/.exec(block)?.[0] ?? '';
+      alt = / alt="([^"]*)"/.exec(shape)?.[1] || '';
+    }
     // `alt` is still escaped XML text: it goes back into XML as it is.
     const text = alt ? `[drawing: ${alt.replace(/&#x?[0-9a-fA-F]+;/g, ' ')}]` : '[drawing]';
     out += xml.slice(at, m.index) + `<w:t xml:space="preserve">${text}</w:t>`;

@@ -11,7 +11,7 @@ import {
   docxFromParts,
   markdownFromWord,
   partsFromFlatOpc,
-} from '../src/word-markdown.mjs';
+} from '../../web/src/word-markdown.mjs';
 
 const REFERENCE_DOCX = fileURLToPath(new URL('../../cli/assets/reference.docx', import.meta.url));
 const PKG = 'xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage"';
@@ -125,4 +125,19 @@ test('a drawing Pandoc does not read leaves its alternative text in place, escap
   assert.match(xml, /\[drawing: Flow\]/);
   assert.doesNotMatch(xml, /mc:AlternateContent|w:pict/);
   assert.match(xml, /<pic:pic/);
+});
+
+test('a VML drawing (Word’s form for a drawing canvas in compatibility mode) is counted too, a VML picture is left to Pandoc', async () => {
+  // As Word 16.0.20625 gave our flowchart back through WordOpenXML (2026-12-05), trimmed.
+  const group = '<w:p><w:r><w:pict><v:group xmlns:v="urn:v" id="Diagram 1" editas="canvas" alt="Début, Choix &amp; Fin"><v:shape id="s1"><v:textbox><w:txbxContent><w:p><w:r><w:t>Début</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></v:group></w:pict></w:r></w:p>';
+  const unnamed = '<w:p><w:r><w:pict><v:rect xmlns:v="urn:v" style="width:10pt"/></w:pict></w:r></w:p>';
+  const picture = '<w:p><w:r><w:pict><v:shape xmlns:v="urn:v" alt="photo"><v:imagedata r:id="rId9"/></v:shape></w:pict></w:r></w:p>';
+  const { convert, calls } = fakePandoc(doc([]));
+  const { report } = markdownFromWord(convert, flat(group + unnamed + picture));
+  assert.equal(report.drawings, 2);
+  const xml = (await openZip(calls[0].files['input.docx'])).pkg.readText('word/document.xml');
+  assert.match(xml, /<w:t xml:space="preserve">\[drawing: Début, Choix &amp; Fin\]<\/w:t>/);
+  assert.match(xml, /<w:t xml:space="preserve">\[drawing\]<\/w:t>/);
+  assert.doesNotMatch(xml, /v:group|v:rect/);
+  assert.match(xml, /<v:imagedata r:id="rId9"\/>/);
 });
