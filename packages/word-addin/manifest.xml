@@ -2,7 +2,7 @@
 <!--
   Manifest of the Word add-in (UX_SPEC Part 2): one "Markdown" group at the end of the Home tab, with
   Paste Markdown, Copy as Markdown (also on the right-click menu of a selection, D5), Cut as Markdown, a ".md file" menu
-  (Open, Insert) and Settings. Every button opens the one pane
+  (Open, Insert, Save as .md) and Settings. Every button opens the one pane
   (pane.html), on the view its address names. Icons: style C at every size the manifest takes (D9).
   Words: English by default, and an Override for each Office display language of the extension's five
   others, one per region (Office does not fall back from fr-CA to fr-FR); test/pane-text.test.mjs checks
@@ -102,6 +102,15 @@
                         <SourceLocation resid="Pane.Insert.Url"/>
                       </Action>
                     </Item>
+                    <Item id="SaveMdItem">
+                      <Label resid="Save.Label"/>
+                      <Supertip><Title resid="Save.Label"/><Description resid="Save.Tip"/></Supertip>
+                      <Icon><bt:Image size="16" resid="Save.16"/><bt:Image size="20" resid="Save.20"/><bt:Image size="24" resid="Save.24"/><bt:Image size="32" resid="Save.32"/><bt:Image size="40" resid="Save.40"/><bt:Image size="48" resid="Save.48"/><bt:Image size="64" resid="Save.64"/><bt:Image size="80" resid="Save.80"/></Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Md2DocxPane</TaskpaneId>
+                        <SourceLocation resid="Pane.Save.Url"/>
+                      </Action>
+                    </Item>
                   </Items>
                 </Control>
                 <Control xsi:type="Button" id="SettingsButton">
@@ -167,6 +176,14 @@
         <bt:Image id="Cut.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-48.png"/>
         <bt:Image id="Cut.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-64.png"/>
         <bt:Image id="Cut.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-80.png"/>
+        <bt:Image id="Save.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-16.png"/>
+        <bt:Image id="Save.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-20.png"/>
+        <bt:Image id="Save.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-24.png"/>
+        <bt:Image id="Save.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-32.png"/>
+        <bt:Image id="Save.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-40.png"/>
+        <bt:Image id="Save.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-48.png"/>
+        <bt:Image id="Save.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-64.png"/>
+        <bt:Image id="Save.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-80.png"/>
         <bt:Image id="File.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-16.png"/>
         <bt:Image id="File.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-20.png"/>
         <bt:Image id="File.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-24.png"/>
@@ -205,6 +222,7 @@
         <bt:Url id="Pane.Paste.Url" DefaultValue="https://localhost:3000/word/pane.html?action=paste"/>
         <bt:Url id="Pane.Copy.Url" DefaultValue="https://localhost:3000/word/pane.html?action=copy"/>
         <bt:Url id="Pane.Cut.Url" DefaultValue="https://localhost:3000/word/pane.html?action=cut"/>
+        <bt:Url id="Pane.Save.Url" DefaultValue="https://localhost:3000/word/pane.html?action=save"/>
         <bt:Url id="Pane.Open.Url" DefaultValue="https://localhost:3000/word/pane.html?view=file&amp;action=open"/>
         <bt:Url id="Pane.Insert.Url" DefaultValue="https://localhost:3000/word/pane.html?view=file&amp;action=insert"/>
         <bt:Url id="Pane.Settings.Url" DefaultValue="https://localhost:3000/word/pane.html?view=settings"/>
@@ -265,6 +283,15 @@
           <bt:Override Locale="ru-RU" Value="Открыть файл .md…"/>
           <bt:Override Locale="zh-CN" Value="打开 .md 文件…"/>
         </bt:String>
+        <bt:String id="Save.Label" DefaultValue="Save as .md…">
+          <bt:Override Locale="fr-FR" Value="Enregistrer en .md…"/>
+          <bt:Override Locale="fr-CA" Value="Enregistrer en .md…"/>
+          <bt:Override Locale="de-DE" Value="Als .md speichern…"/>
+          <bt:Override Locale="es-ES" Value="Guardar como .md…"/>
+          <bt:Override Locale="es-MX" Value="Guardar como .md…"/>
+          <bt:Override Locale="ru-RU" Value="Сохранить как .md…"/>
+          <bt:Override Locale="zh-CN" Value="另存为 .md…"/>
+        </bt:String>
         <bt:String id="Insert.Label" DefaultValue="Insert a .md file…">
           <bt:Override Locale="fr-FR" Value="Insérer un fichier .md…"/>
           <bt:Override Locale="fr-CA" Value="Insérer un fichier .md…"/>
@@ -321,14 +348,14 @@
           <bt:Override Locale="ru-RU" Value="Копирует выделенный фрагмент как Markdown, затем удаляет его из документа."/>
           <bt:Override Locale="zh-CN" Value="将所选内容复制为 Markdown，然后将其从文档中删除。"/>
         </bt:String>
-        <bt:String id="File.Tip" DefaultValue="Open or insert a Markdown file, with diagrams you can edit.">
-          <bt:Override Locale="fr-FR" Value="Ouvrir ou insérer un fichier Markdown, avec ses diagrammes modifiables."/>
-          <bt:Override Locale="fr-CA" Value="Ouvrir ou insérer un fichier Markdown, avec ses diagrammes modifiables."/>
-          <bt:Override Locale="de-DE" Value="Eine Markdown-Datei öffnen oder einfügen, mit bearbeitbaren Diagrammen."/>
-          <bt:Override Locale="es-ES" Value="Abrir o insertar un archivo Markdown, con diagramas editables."/>
-          <bt:Override Locale="es-MX" Value="Abrir o insertar un archivo Markdown, con diagramas editables."/>
-          <bt:Override Locale="ru-RU" Value="Открыть или вставить файл Markdown с редактируемыми диаграммами."/>
-          <bt:Override Locale="zh-CN" Value="打开或插入 Markdown 文件，图表可编辑。"/>
+        <bt:String id="File.Tip" DefaultValue="Open or insert a Markdown file, with diagrams you can edit, or save the document as one.">
+          <bt:Override Locale="fr-FR" Value="Ouvrir ou insérer un fichier Markdown, avec ses diagrammes modifiables, ou y enregistrer le document."/>
+          <bt:Override Locale="fr-CA" Value="Ouvrir ou insérer un fichier Markdown, avec ses diagrammes modifiables, ou y enregistrer le document."/>
+          <bt:Override Locale="de-DE" Value="Eine Markdown-Datei öffnen oder einfügen, mit bearbeitbaren Diagrammen, oder das Dokument als solche speichern."/>
+          <bt:Override Locale="es-ES" Value="Abrir o insertar un archivo Markdown, con diagramas editables, o guardar el documento como tal."/>
+          <bt:Override Locale="es-MX" Value="Abrir o insertar un archivo Markdown, con diagramas editables, o guardar el documento como tal."/>
+          <bt:Override Locale="ru-RU" Value="Открыть или вставить файл Markdown с редактируемыми диаграммами либо сохранить в нём документ."/>
+          <bt:Override Locale="zh-CN" Value="打开或插入 Markdown 文件，图表可编辑；或将文档保存为 Markdown 文件。"/>
         </bt:String>
         <bt:String id="Open.Tip" DefaultValue="Opens a Markdown file in a new Word document, with diagrams you can edit.">
           <bt:Override Locale="fr-FR" Value="Ouvre un fichier Markdown dans un nouveau document Word, avec ses diagrammes modifiables."/>
@@ -338,6 +365,15 @@
           <bt:Override Locale="es-MX" Value="Abre un archivo Markdown en un documento de Word nuevo, con diagramas editables."/>
           <bt:Override Locale="ru-RU" Value="Открывает файл Markdown в новом документе Word с редактируемыми диаграммами."/>
           <bt:Override Locale="zh-CN" Value="在新的 Word 文档中打开 Markdown 文件，图表可编辑。"/>
+        </bt:String>
+        <bt:String id="Save.Tip" DefaultValue="Saves the whole document as a Markdown file.">
+          <bt:Override Locale="fr-FR" Value="Enregistre tout le document dans un fichier Markdown."/>
+          <bt:Override Locale="fr-CA" Value="Enregistre tout le document dans un fichier Markdown."/>
+          <bt:Override Locale="de-DE" Value="Speichert das gesamte Dokument als Markdown-Datei."/>
+          <bt:Override Locale="es-ES" Value="Guarda todo el documento como archivo Markdown."/>
+          <bt:Override Locale="es-MX" Value="Guarda todo el documento como archivo Markdown."/>
+          <bt:Override Locale="ru-RU" Value="Сохраняет весь документ в файл Markdown."/>
+          <bt:Override Locale="zh-CN" Value="将整个文档保存为 Markdown 文件。"/>
         </bt:String>
         <bt:String id="Insert.Tip" DefaultValue="Inserts the content of a Markdown file at the cursor.">
           <bt:Override Locale="fr-FR" Value="Insère le contenu d’un fichier Markdown à l’emplacement du curseur."/>

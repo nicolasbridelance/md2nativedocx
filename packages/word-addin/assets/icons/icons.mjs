@@ -9,7 +9,7 @@
  * hand-placed masters of the review sheet, 16 and 32 px, which the pane shows at 1x and 2x.
  *
  * Drawn for this project (CC0): no Fluent icon file is copied or traced. The subjects are the
- * everyday metaphors Word uses for the same actions (clipboard, scissors, folder, document, gear); the Markdown
+ * everyday metaphors Word uses for the same actions (clipboard, scissors, folder, document, floppy disk, gear); the Markdown
  * mark is in the public domain.
  */
 
@@ -123,6 +123,12 @@ const scissorsSubject = {
   16: scissors(6, 8, DIAG, -DIAG, 4.6, 7, 2.1, 1.8, 1),
   32: scissors(13.5, 15.5, DIAG, -DIAG, 9, 14, 3.4, 3, 1),
 };
+/** A floppy disk: Word's Save. Shutter at the top, label at the bottom, the top right corner cut. */
+const floppy = {
+  16: stroke('M2.5 2.5H11.5L13.5 4.5V13.5H2.5Z') + `<path d="M5.5 2.5V5.5H10.5V2.5M4.5 13.5V9.5H11.5V13.5" stroke="${C.line}"/>`,
+  32: stroke('M4.5 4.5H22.5L26.5 8.5V26.5H4.5Z') + `<path d="M9.5 4.5V11.5H20.5V4.5M8.5 26.5V17.5H22.5V26.5" stroke="${C.line}"/>` +
+    lines([20.5, 23.5], 11, 20),
+};
 const documentPage = {
   16: stroke('M3.5 1.5H9.5L12.5 4.5V14.5H3.5Z') + `<path d="M9.5 1.5V4.5H12.5" stroke="${C.line}"/>` +
     lines([7.5, 10.5], 6, 10),
@@ -170,6 +176,10 @@ const glyph = {
     16: scissors(12, 11.5, 0, -1, 2.2, 3.5, 1.8, 1.4, 1),
     32: scissors(24, 22.5, 0, -1, 4.2, 5.5, 3.2, 2.4, 1),
   },
+  save: {
+    16: stroke('M8.5 8.5H14L15.5 10V15.5H8.5Z') + `<path d="M10.5 8.5V10.5H13.5V8.5" stroke="${C.line}"/>`,
+    32: stroke('M17.5 17.5H28L30.5 20V30.5H17.5Z') + `<path d="M20.5 17.5V21.5H26.5V17.5M20.5 30.5V25.5H27.5V30.5" stroke="${C.line}"/>`,
+  },
   file: {
     16: stroke('M9.5 8.5H13L15.5 11V15.5H9.5Z'),
     32: stroke('M19.5 17.5H25.5L29.5 21.5V30.5H19.5Z') + `<path d="M25.5 17.5V21.5H29.5" stroke="${C.line}"/>`,
@@ -188,8 +198,8 @@ const glyph = {
   },
 };
 
-const ACTIONS = ['paste', 'copy', 'cut', 'file', 'open', 'insert', 'settings'];
-const SUBJECT_A = { paste: clipboard, copy: twoSheets, cut: scissorsSubject, file: documentPage, open: folderOpen, insert: insertFile, settings: cog };
+const ACTIONS = ['paste', 'copy', 'cut', 'file', 'open', 'insert', 'save', 'settings'];
+const SUBJECT_A = { paste: clipboard, copy: twoSheets, cut: scissorsSubject, save: floppy, file: documentPage, open: folderOpen, insert: insertFile, settings: cog };
 
 /** Command names and labels, in ribbon order (UX_SPEC §2.3). `addin` is the group and add-in icon. */
 export const COMMANDS = [
@@ -200,6 +210,7 @@ export const COMMANDS = [
   { id: 'file', label: 'Fichier .md (menu)' },
   { id: 'open', label: 'Ouvrir un fichier .md' },
   { id: 'insert', label: 'Insérer un fichier .md' },
+  { id: 'save', label: 'Enregistrer en .md' },
   { id: 'settings', label: 'Réglages' },
 ];
 
@@ -275,7 +286,7 @@ const gearIn = (x, y, m, teeth) => gear(x + m / 2, y + m / 2, m / 2, m * 0.34, t
 
 /**
  * The action modifiers of direction C, each in a square box (x, y) of side m at the icon's bottom
- * right, outline weight w. Same subjects as the ribbon actions of Word: clipboard, scissors, document, open
+ * right, outline weight w. Same subjects as the ribbon actions of Word: clipboard, scissors, document, floppy disk, open
  * folder, arrow in, gear.
  */
 const MODIFIERS = {
@@ -327,6 +338,14 @@ const MODIFIERS = {
     // a white edge as thick as the outline does that job and vanishes on a light ribbon.
     return `<path d="${d}" fill="none" stroke="${C.fill}" stroke-width="${wa + 2 * w}" stroke-linecap="square" stroke-linejoin="miter"/>` +
       `<path d="${d}" fill="none" stroke="${C.line}" stroke-width="${wa}" stroke-linecap="square" stroke-linejoin="miter"/>`;
+  },
+  save(x, y, m, w) {
+    const s = (v) => snap(v, w);
+    const l = s(x + w / 2), t = s(y + w / 2), r = s(x + m - w / 2), b = s(y + m - w / 2), notch = Math.round(m * 0.2);
+    const shutter = `M${s(x + m * 0.28)} ${t}V${s(y + m * 0.34)}H${s(x + m * 0.7)}V${t}`;
+    const label = m >= 10 ? `M${s(x + m * 0.22)} ${b}V${s(y + m * 0.58)}H${s(x + m * 0.78)}V${b}` : '';
+    return `<path d="M${l} ${t}H${r - notch}L${r} ${t + notch}V${b}H${l}Z" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}" stroke-linejoin="round"/>` +
+      `<path d="${shutter}${label}" fill="none" stroke="${C.line}" stroke-width="${w}"/>`;
   },
   settings(x, y, m, w) {
     const cx = x + m / 2, cy = y + m / 2;

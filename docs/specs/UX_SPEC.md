@@ -244,6 +244,18 @@ la puce du dernier élément, vérifié par COM). Document protégé : « Copié
 retirer la sélection du document. » Pas dans le clic droit : Word y a déjà son Couper, et D5 ne prévoit
 que Copier.
 
+**Enregistrer en .md…** (fait le 2026-12-05, vrais clics dans Word 16.0.20625), dans le menu « Fichier
+.md » : **tout le document**, pas la sélection (Copier et Couper servent à la sélection). Le volet
+s'ouvre sur `?action=save` et attend un clic sur son bouton : la boîte « Enregistrer sous » exige un geste
+de la personne. Le document est converti d'abord, la boîte vient ensuite : Chromium crée le fichier dès
+qu'on la valide, et une conversion ratée après coup laisserait un fichier vide. Si la conversion a duré
+trop longtemps pour que le geste compte encore (premier téléchargement du moteur), la carte demande un
+clic de plus (« Le Markdown est prêt… »). Nom proposé : celui du document, en `.md` ; « Document.md » pour
+un document jamais enregistré. Boîte annulée : « Rien n'a été enregistré. » La boîte est celle de Windows
+(`showSaveFilePicker` de WebView2) ; elle refuse les dossiers système comme `AppData`, comme Edge. Là où
+le volet n'a pas cette boîte (Word pour Mac, Word sur le web dans Firefox ou Safari), un téléchargement,
+puis, s'il n'y en a pas non plus, le Markdown à copier à la main : non essayé sur ces plateformes.
+
 Règles :
 
 - **Aucun bouton qui ne marche pas.** Les quatre boutons de démonstration actuels (Charger, Enregistrer,

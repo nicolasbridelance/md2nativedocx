@@ -12,6 +12,8 @@
  *     to the clipboard; same focus rule as Paste.
  *   - `?action=cut`: Cut as Markdown, from the ribbon: the same, then the selection is removed from the
  *     document, only once the Markdown is on the clipboard.
+ *   - `?action=save`: Save as .md, from the ".md file" menu: the whole document to Markdown, then to a file
+ *     the person chooses in the system's Save As dialog (a download where the pane has none).
  *   - `?view=file&action=open|insert`: a .md file opened in a new document, or inserted at the cursor.
  *   - `?view=settings`: diagram options and the pane's appearance (§2.8, D9).
  *
@@ -28,7 +30,7 @@ import { withDestinationStyles } from './destination-styles.mjs';
 import { documentLanguage } from './destination-language.mjs';
 import { drawingExtentFromPageSetup, drawingExtentInCell } from './page-extent.mjs';
 import { ICON_STYLES, SMARTART_STYLES, THEMES, DEFAULTS, loadSettings, saveSettings } from './settings.mjs';
-import { summary, textFor, wayBackNotes } from './pane-text.mjs';
+import { markdownFileName, savedLine, summary, textFor, wayBackNotes } from './pane-text.mjs';
 import { feedbackIssueUrl } from '../../web/src/feedback-report.mjs';
 import { BUILD_INFO } from '../../web/src/build-info.mjs';
 
@@ -432,11 +434,13 @@ const mib = (n) => Math.round(n / (1024 * 1024));
  * @param {RefusalError} error
  */
 function showRefusal(error) {
+  // Save as .md reads the whole document, Copy and Cut the selection: each card names what it read.
+  const whole = wayBack === 'save';
   if (error.refusal === 'size' && error.canOverride) {
-    return showCard('info', t.tooLarge(mib(error.size)), { actions: [{ label: t.convertAnyway, run: () => void copyAsMarkdown(true) }] });
+    return showCard('info', (whole ? t.docTooLarge : t.tooLarge)(mib(error.size)), { actions: [{ label: t.convertAnyway, run: () => void runWayBack(true) }] });
   }
-  if (error.refusal === 'size') return showCard('error', t.tooLargeNever(mib(error.size), mib(error.limit)));
-  return showCard('error', t.unreadable, { actions: [{ label: t.copyDetails, run: () => void copyDetails(error) }] });
+  if (error.refusal === 'size') return showCard('error', (whole ? t.docTooLargeNever : t.tooLargeNever)(mib(error.size), mib(error.limit)));
+  return showCard('error', whole ? t.docUnreadable : t.unreadable, { actions: [{ label: t.copyDetails, run: () => void copyDetails(error) }] });
 }
 
 /**
@@ -476,7 +480,7 @@ function feedbackFacts(action, facts) {
     ...facts,
     surface: /** @type {const} */ ('word-addin'),
     action,
-    format: action === 'copy' || action === 'cut' ? /** @type {const} */ ('md') : /** @type {const} */ ('docx'),
+    format: action === 'copy' || action === 'cut' || action === 'save' ? /** @type {const} */ ('md') : /** @type {const} */ ('docx'),
     versions: { ...BUILD_INFO, pandoc: engine.version ?? 'not ready' },
     environment: `Word ${diag?.version ?? '?'} (${diag?.platform ?? '?'}), add-in ${ADDIN_VERSION}, ${navigator.userAgent}`,
   };
@@ -611,8 +615,14 @@ async function pasteClipboard() {
   await convertInPlace(text, 'paste');
 }
 
-/** What the Copy view does: Copy as Markdown, or Cut as Markdown when the ribbon's Cut opened the pane. */
-const wayBack = /** @type {'copy' | 'cut'} */ (params.get('action') === 'cut' ? 'cut' : 'copy');
+/**
+ * What the way-back view does (Word → Markdown): Copy as Markdown, Cut as Markdown when the ribbon's Cut
+ * opened the pane, Save as .md when the ".md file" menu's Save did.
+ */
+const wayBack = /** @type {'copy' | 'cut' | 'save'} */ (['cut', 'save'].includes(params.get('action') ?? '') ? params.get('action') : 'copy');
+
+/** The view's main button, and "Convert anyway" above the size asked about. */
+const runWayBack = (allowLarge = false) => (wayBack === 'save' ? saveAsMarkdown(allowLarge) : copyAsMarkdown(allowLarge));
 
 /**
  * Copy (or Cut) as Markdown (UX_SPEC §2.13, lot 2 brought forward; ADR 0014): the selection taken now,
@@ -656,12 +666,7 @@ async function copyAsMarkdown(allowLarge = false) {
       // Focus lost during the conversion, or writing refused: the Markdown is there to copy by hand, and
       // a cut leaves the selection where it is.
       written = false;
-      const out = /** @type {HTMLTextAreaElement} */ ($('copy-out-text'));
-      out.value = result.markdown;
-      $('copy-out').hidden = false;
-      out.focus();
-      out.select();
-      showCard('info', action === 'cut' ? t.cutByHand : t.copyByHand);
+      showByHand(result.markdown, t.copyOutLabel, action === 'cut' ? t.cutByHand : t.copyByHand);
     }
     if (written && selection) {
       const removing = selection;
@@ -685,6 +690,127 @@ async function copyAsMarkdown(allowLarge = false) {
     waiting = null;
     setBusy(false);
   }
+}
+
+/** The whole document as a flat OPC document, as `getOoxml()` gives it. */
+async function documentOoxml() {
+  return Word.run(async (context) => {
+    const ooxml = context.document.body.getOoxml();
+    await context.sync();
+    return ooxml.value;
+  });
+}
+
+/**
+ * Save as .md (UX_SPEC §2.3, lot 2): the whole document converted first, then written to a file. The save
+ * dialog comes after the conversion, not before: Chromium creates the file as soon as the person confirms
+ * the dialog, and a conversion that failed then would leave an empty file behind.
+ * @param {boolean} [allowLarge] The person chose "Convert anyway" above the size asked about.
+ */
+async function saveAsMarkdown(allowLarge = false) {
+  if (busy) return;
+  $('copy-out').hidden = true;
+  setBusy(true);
+  waiting = 'save';
+  $('notes').hidden = true;
+  showFeedback(null);
+  showCard('busy', t.verbs.save.busy);
+  try {
+    const result = await toMarkdown(await documentOoxml(), allowLarge);
+    if (!result.markdown.trim()) {
+      showCard('info', t.emptyDocument);
+      return;
+    }
+    const notes = wayBackNotes(t, result.report);
+    const name = markdownFileName(Office.context.document.url, t.untitled);
+    showNotes(notes);
+    showFeedback(feedbackFacts('save', { types: {}, warnings: notes, ms: result.ms }));
+    await writeMarkdownFile(result.markdown, name);
+  } catch (err) {
+    showFailure(err, 'save', () => void saveAsMarkdown(allowLarge));
+  } finally {
+    waiting = null;
+    setBusy(false);
+  }
+}
+
+/**
+ * Writes the Markdown to a file. The system's Save As dialog where the pane has it (`showSaveFilePicker`:
+ * Word for Windows, verified 2026-12-05 in 16.0.20625); it needs the click that started the save to be
+ * recent, so after a long conversion (the engine's first download) one more click asks for it. Elsewhere a
+ * download; and where the pane cannot even download, the Markdown to copy by hand. Never "Saved" for a
+ * file that was not written.
+ * @param {string} markdown
+ * @param {string} name
+ */
+async function writeMarkdownFile(markdown, name) {
+  const picker = /** @type {any} */ (window).showSaveFilePicker;
+  if (typeof picker === 'function') {
+    if (navigator.userActivation && !navigator.userActivation.isActive) {
+      showCard('info', t.saveChoose, { actions: [{ label: t.verbs.save.button, run: () => void pickAndWrite(markdown, name) }] });
+      return;
+    }
+    await pickAndWrite(markdown, name);
+    return;
+  }
+  if ('download' in HTMLAnchorElement.prototype) {
+    const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }));
+    const link = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000); // after the download has read it
+    showCard('ok', savedLine(t, name, true));
+    return;
+  }
+  showByHand(markdown, t.documentOutLabel, t.saveByHand);
+}
+
+/**
+ * The Save As dialog, then the file written. Cancelling the dialog writes nothing and says so; a refusal
+ * other than a cancel (a policy, a folder the browser protects) falls back to the Markdown by hand.
+ * @param {string} markdown
+ * @param {string} name
+ */
+async function pickAndWrite(markdown, name) {
+  let handle;
+  try {
+    handle = await /** @type {any} */ (window).showSaveFilePicker({
+      suggestedName: name,
+      types: [{ description: 'Markdown', accept: { 'text/markdown': ['.md'] } }],
+    });
+  } catch (err) {
+    if (/** @type {any} */ (err)?.name === 'AbortError') {
+      showCard('info', t.saveCancelled); // its action is the main Save button, just below
+      return;
+    }
+    showByHand(markdown, t.documentOutLabel, t.saveByHand);
+    return;
+  }
+  try {
+    const writable = await handle.createWritable();
+    await writable.write(markdown);
+    await writable.close();
+    showCard('ok', savedLine(t, handle.name, false));
+  } catch (err) {
+    showFailure(err, 'save', () => void pickAndWrite(markdown, name));
+  }
+}
+
+/**
+ * The Markdown shown selected in the view's box, for a Ctrl+C, when it could not go where it was meant to.
+ * @param {string} markdown
+ * @param {string} label What the box holds.
+ * @param {string} message
+ */
+function showByHand(markdown, label, message) {
+  const out = /** @type {HTMLTextAreaElement} */ ($('copy-out-text'));
+  $('copy-out-label').textContent = label;
+  out.value = markdown;
+  $('copy-out').hidden = false;
+  out.focus();
+  out.select();
+  showCard('info', message);
 }
 
 function openManual() {
@@ -719,11 +845,14 @@ function showView(view) {
   $('welcome').hidden = view === 'settings' || flag.get('welcomed');
   // Back from Settings to Paste before any action: the card says what to do, as on a first opening.
   if (view === 'paste' && $('card').dataset.state === 'idle') showCard('idle', t.ready);
-  if (view === 'copy' && $('card').dataset.state === 'idle') showCard('idle', wayBack === 'cut' ? t.cutReady : t.copyReady);
+  if (view === 'copy' && $('card').dataset.state === 'idle') showCard('idle', wayBackReady());
 }
 
 /** The view an address opens, and the one Settings goes back to. */
-const homeView = () => (params.get('view') === 'file' ? 'file' : params.get('action') === 'copy' || params.get('action') === 'cut' ? 'copy' : 'paste');
+const homeView = () => (params.get('view') === 'file' ? 'file' : ['copy', 'cut', 'save'].includes(params.get('action') ?? '') ? 'copy' : 'paste');
+
+/** The way-back view's first words: what to select, or for Save, what the button does. */
+const wayBackReady = () => (wayBack === 'save' ? t.saveReady : wayBack === 'cut' ? t.cutReady : t.copyReady);
 
 function setFileMode(mode) {
   const input = /** @type {HTMLInputElement} */ (document.querySelector(`input[name="file-mode"][value="${mode}"]`));
@@ -863,7 +992,7 @@ function wire() {
   $('welcome-done').addEventListener('click', () => { flag.set('welcomed'); $('welcome').hidden = true; });
   $('nav-settings').addEventListener('click', () => showView('settings'));
   $('back').addEventListener('click', () => showView(homeView()));
-  $('copy-btn').addEventListener('click', () => void copyAsMarkdown());
+  $('copy-btn').addEventListener('click', () => void runWayBack());
   $('nav-help').addEventListener('click', () => openInBrowser(HELP_URL));
   for (const verdict of /** @type {const} */ (['good', 'bad', 'problem'])) $(`feedback-${verdict}`).addEventListener('click', () => sendFeedback(verdict));
 
@@ -904,7 +1033,7 @@ Office.onReady(() => {
   }
   const view = params.get('view');
   const action = params.get('action');
-  showCard('idle', view === 'file' || view === 'settings' ? '' : action === 'copy' ? t.copyReady : action === 'cut' ? t.cutReady : t.ready);
+  showCard('idle', view === 'file' || view === 'settings' ? '' : homeView() === 'copy' ? wayBackReady() : t.ready);
   worker.postMessage({ type: 'start' });
 
   if (view === 'settings') {
@@ -912,10 +1041,11 @@ Office.onReady(() => {
   } else if (view === 'file') {
     showView('file');
     setFileMode(action === 'open' && canOpen() ? 'open' : 'insert');
-  } else if (action === 'copy' || action === 'cut') {
-    // The ribbon's Copy as Markdown and the right-click menu's (D5) open this address; the ribbon's Cut too.
+  } else if (homeView() === 'copy') {
+    // The ribbon's Copy as Markdown and the right-click menu's (D5) open this address; the ribbon's Cut and
+    // the ".md file" menu's Save as .md too. Save waits for its button: the Save As dialog needs a click.
     showView('copy');
-    if (!isReload()) void copyAsMarkdown();
+    if (wayBack !== 'save' && !isReload()) void copyAsMarkdown();
   } else {
     showView('paste');
     if (action === 'paste' && !isReload()) void pasteClipboard();

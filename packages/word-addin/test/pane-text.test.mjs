@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PANE_TEXTS, summary, textFor, wayBackNotes } from '../src/pane-text.mjs';
+import { PANE_TEXTS, markdownFileName, savedLine, summary, textFor, wayBackNotes } from '../src/pane-text.mjs';
 
 /** A value's shape: its keys, and theirs for nested objects, functions and arrays (with their length) as such. */
 const shape = (value) =>
@@ -54,6 +54,19 @@ test('copy as Markdown: "Copied." alone, then one note per kind of thing not kep
     assert.equal(wayBackNotes(t, { unsafeLinks: 2, images: 2, drawings: 2 }).length, 3, t.lang);
     assert.match(t.tooLargeNever(250, 200), /250.*200/, t.lang);
   }
+});
+
+test('save as .md: the document’s name with .md, "Saved" or "Downloaded" with it', () => {
+  assert.equal(markdownFileName('C:\\Users\\x\\smoke.docx', 'Document'), 'smoke.md');
+  assert.equal(markdownFileName('https://d.docs.live.net/abc/Mon%20rapport.docx?web=1', 'Document'), 'Mon rapport.md');
+  assert.equal(markdownFileName('/Users/x/Notes.DOCM', 'Document'), 'Notes.md');
+  assert.equal(markdownFileName('', 'Document'), 'Document.md', 'a document never saved has no address');
+  assert.equal(markdownFileName(undefined, 'Dokument'), 'Dokument.md');
+  assert.equal(markdownFileName('https://x/a%3Ab%22c.docx', 'Document'), 'a_b_c.md', 'characters Windows refuses');
+  assert.equal(markdownFileName('https://x/%E0%A4%A.docx', 'Document'), '%E0%A4%A.md', 'a bad escape is kept as it is');
+  assert.equal(savedLine(textFor('fr-FR'), 'smoke.md', false), `Enregistré${textFor('fr-FR').colon}smoke.md.`);
+  assert.equal(savedLine(textFor('en-US'), 'smoke.md', true), 'Downloaded: smoke.md.');
+  assert.equal(savedLine(textFor('zh-CN'), 'smoke.md', false), '已保存：smoke.md。');
 });
 
 test('cut as Markdown: its own verb from the button to "Cut." and in a failure', () => {

@@ -112,7 +112,9 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      sort en liens imbriqués (`[Titre [1](#titre)](#titre)`, champ TOC lu par Pandoc) : à écarter ou
      aplatir ; **Couper en Markdown** fait (2026-12-05, vrais clics : « Coupé. », presse-papiers, coupe
      annulable par Ctrl+Z, même résultat que le Couper de Word, document protégé dit « Copié, mais… ») ;
-     **Enregistrer en .md…** (`UX_SPEC.md` §2.3, lot 2) pas encore fait. **Palier 2** : nos diagrammes redeviennent du Mermaid au lieu de
+     **Enregistrer en .md…** fait (2026-12-05, vrais clics : boîte « Enregistrer sous » de Windows, nom
+     du document en `.md`, annulation sans fichier) ; reste à l'essayer sur Word pour Mac et Word sur le
+     web (repli téléchargement, puis Markdown à copier à la main). **Palier 2** : nos diagrammes redeviennent du Mermaid au lieu de
      `[drawing: …]` : SmartArt depuis ses données (arbre → `mindmap`, chaîne → `flowchart`), graphique
      depuis son classeur intégré (`pie`, `xychart`), formes et connecteurs → `flowchart` même retouchés,
      ce qui demande l'identité des objets (§2bis). **Palier 3** : images et formes étrangères, aujourd'hui

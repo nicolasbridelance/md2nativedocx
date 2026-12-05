@@ -8,7 +8,7 @@
 
 /**
  * @typedef {{ shapes: number, smartart: number, chart: number, code: number }} DiagramKinds
- * @typedef {'paste' | 'open' | 'insert' | 'copy' | 'cut'} Action
+ * @typedef {'paste' | 'open' | 'insert' | 'copy' | 'cut' | 'save'} Action
  */
 
 const fr = {
@@ -25,6 +25,7 @@ const fr = {
     insert: { button: 'Insérer un fichier .md', busy: 'Insertion…', done: 'Inséré' },
     copy: { button: 'Copier en Markdown', busy: 'Copie…', done: 'Copié' },
     cut: { button: 'Couper en Markdown', busy: 'Copie…', done: 'Coupé' },
+    save: { button: 'Enregistrer en .md…', busy: 'Enregistrement…', done: 'Enregistré' },
   },
   progress: (busy, done, total) => `${busy} diagramme ${done} sur ${total}`,
   diagrams: (n) => (n === 1 ? '1 diagramme' : `${n} diagrammes`),
@@ -69,7 +70,7 @@ const fr = {
   engineIntegrity: 'Le moteur téléchargé n’est pas celui attendu ; il n’a pas été lancé.',
   engineUnsupported: 'Cette version de Word ne peut pas faire tourner le moteur de conversion.',
   openFailed: 'Word n’a pas pu ouvrir de nouveau document. Le document en cours n’a pas été modifié.',
-  failed: (verb, cause) => `${verb === 'paste' ? 'Le collage' : verb === 'open' ? 'L’ouverture' : verb === 'copy' ? 'La copie' : verb === 'cut' ? 'La coupe' : 'L’insertion'} a échoué : ${cause}`,
+  failed: (verb, cause) => `${verb === 'paste' ? 'Le collage' : verb === 'open' ? 'L’ouverture' : verb === 'copy' ? 'La copie' : verb === 'save' ? 'L’enregistrement' : verb === 'cut' ? 'La coupe' : 'L’insertion'} a échoué : ${cause}`,
   retry: 'Réessayer',
   copyDetails: 'Copier les détails techniques',
   detailsCopied: 'Détails copiés.',
@@ -93,6 +94,12 @@ const fr = {
   clickToCut: 'Cliquez sur Couper en Markdown ci-dessous : Word ne laisse pas le volet écrire dans le presse-papiers à son ouverture.',
   cutByHand: 'Word n’a pas laissé le volet écrire dans le presse-papiers : la sélection est restée dans le document. Le Markdown est ci-dessous, sélectionné : copiez-le avec Ctrl+C.',
   cutKept: 'Copié, mais Word n’a pas laissé retirer la sélection du document.',
+  saveReady: 'Cliquez sur Enregistrer en .md… pour choisir où enregistrer tout le document en Markdown.',
+  downloaded: 'Téléchargé',
+  saveByHand: 'Word n’a pas laissé le volet enregistrer de fichier. Le Markdown est ci-dessous, sélectionné : copiez-le avec Ctrl+C.',
+  emptyDocument: 'Le document est vide : rien à enregistrer.',
+  documentOutLabel: 'Markdown du document',
+  untitled: 'Document',
   wayBack: {
     links: (n) => (n === 1 ? '1 lien a gardé son texte sans sa cible : seuls http, https, mailto et tel sont gardés.' : `${n} liens ont gardé leur texte sans leur cible : seuls http, https, mailto et tel sont gardés.`),
     images: (n) => (n === 1 ? '1 image est devenue [image: …], avec son texte de remplacement.' : `${n} images sont devenues [image: …], avec leur texte de remplacement.`),
@@ -102,6 +109,11 @@ const fr = {
   convertAnyway: 'Convertir quand même',
   tooLargeNever: (size, limit) => `La sélection fait ${size} Mo de contenu Word, au-delà des ${limit} Mo que le volet peut lire. Copiez-la en plusieurs fois.`,
   unreadable: 'Ce contenu n’a pas pu être lu ; rien n’a été copié.',
+  docTooLarge: (size) => `Le document fait ${size} Mo de contenu Word : le convertir peut bloquer le volet un moment.`,
+  docTooLargeNever: (size, limit) => `Le document fait ${size} Mo de contenu Word, au-delà des ${limit} Mo que le volet peut lire. Copiez-le en plusieurs fois avec Copier en Markdown.`,
+  docUnreadable: 'Ce contenu n’a pas pu être lu ; rien n’a été enregistré.',
+  saveChoose: 'Le Markdown est prêt. Cliquez sur Enregistrer en .md… pour choisir où l’enregistrer.',
+  saveCancelled: 'Rien n’a été enregistré.',
 
   // Settings (§2.8, D9).
   settings: 'Réglages',
@@ -143,6 +155,7 @@ const en = {
     insert: { button: 'Insert a .md file', busy: 'Inserting…', done: 'Inserted' },
     copy: { button: 'Copy as Markdown', busy: 'Copying…', done: 'Copied' },
     cut: { button: 'Cut as Markdown', busy: 'Copying…', done: 'Cut' },
+    save: { button: 'Save as .md…', busy: 'Saving…', done: 'Saved' },
   },
   progress: (busy, done, total) => `${busy} diagram ${done} of ${total}`,
   diagrams: (n) => (n === 1 ? '1 diagram' : `${n} diagrams`),
@@ -182,7 +195,7 @@ const en = {
   engineIntegrity: 'The downloaded engine is not the expected one; it was not run.',
   engineUnsupported: 'This version of Word cannot run the conversion engine.',
   openFailed: 'Word could not open a new document. The current document was not changed.',
-  failed: (verb, cause) => `${verb === 'paste' ? 'Pasting' : verb === 'open' ? 'Opening' : verb === 'copy' ? 'Copying' : verb === 'cut' ? 'Cutting' : 'Inserting'} failed: ${cause}`,
+  failed: (verb, cause) => `${verb === 'paste' ? 'Pasting' : verb === 'open' ? 'Opening' : verb === 'copy' ? 'Copying' : verb === 'save' ? 'Saving' : verb === 'cut' ? 'Cutting' : 'Inserting'} failed: ${cause}`,
   retry: 'Try again',
   copyDetails: 'Copy technical details',
   detailsCopied: 'Details copied.',
@@ -205,6 +218,12 @@ const en = {
   clickToCut: 'Click Cut as Markdown below: Word does not let the pane write to the clipboard as it opens.',
   cutByHand: 'Word did not let the pane write to the clipboard, so the selection stays in the document. The Markdown is below, selected: copy it with Ctrl+C.',
   cutKept: 'Copied, but Word did not let the selection be removed from the document.',
+  saveReady: 'Click Save as .md… to choose where to save the whole document as Markdown.',
+  downloaded: 'Downloaded',
+  saveByHand: 'Word did not let the pane save a file. The Markdown is below, selected: copy it with Ctrl+C.',
+  emptyDocument: 'The document is empty: nothing to save.',
+  documentOutLabel: 'Markdown of the document',
+  untitled: 'Document',
   wayBack: {
     links: (n) => (n === 1 ? '1 link kept its text without its target: only http, https, mailto and tel are kept.' : `${n} links kept their text without their target: only http, https, mailto and tel are kept.`),
     images: (n) => (n === 1 ? '1 picture became [image: …], with its alternative text.' : `${n} pictures became [image: …], with their alternative text.`),
@@ -214,6 +233,11 @@ const en = {
   convertAnyway: 'Convert anyway',
   tooLargeNever: (size, limit) => `The selection is ${size} MB of Word content, above the ${limit} MB the pane can read. Copy it in several parts.`,
   unreadable: 'This content could not be read; nothing was copied.',
+  docTooLarge: (size) => `The document is ${size} MB of Word content: converting it may freeze the pane for a while.`,
+  docTooLargeNever: (size, limit) => `The document is ${size} MB of Word content, above the ${limit} MB the pane can read. Copy it in several parts with Copy as Markdown.`,
+  docUnreadable: 'This content could not be read; nothing was saved.',
+  saveChoose: 'The Markdown is ready. Click Save as .md… to choose where to save it.',
+  saveCancelled: 'Nothing was saved.',
 
   settings: 'Settings',
   back: 'Back',
@@ -252,6 +276,7 @@ const de = {
     insert: { button: '.md-Datei einfügen', busy: 'Wird eingefügt…', done: 'Eingefügt' },
     copy: { button: 'Als Markdown kopieren', busy: 'Wird kopiert…', done: 'Kopiert' },
     cut: { button: 'Als Markdown ausschneiden', busy: 'Wird kopiert…', done: 'Ausgeschnitten' },
+    save: { button: 'Als .md speichern…', busy: 'Wird gespeichert…', done: 'Gespeichert' },
   },
   progress: (busy, done, total) => `${busy} Diagramm ${done} von ${total}`,
   diagrams: (n) => (n === 1 ? '1 Diagramm' : `${n} Diagramme`),
@@ -291,7 +316,7 @@ const de = {
   engineIntegrity: 'Die heruntergeladene Engine ist nicht die erwartete; sie wurde nicht ausgeführt.',
   engineUnsupported: 'Diese Word-Version kann die Konvertierungs-Engine nicht ausführen.',
   openFailed: 'Word konnte kein neues Dokument öffnen. Das aktuelle Dokument wurde nicht geändert.',
-  failed: (verb, cause) => `${verb === 'open' ? 'Öffnen' : verb === 'copy' ? 'Kopieren' : verb === 'cut' ? 'Ausschneiden' : 'Einfügen'} fehlgeschlagen: ${cause}`,
+  failed: (verb, cause) => `${verb === 'open' ? 'Öffnen' : verb === 'copy' ? 'Kopieren' : verb === 'save' ? 'Speichern' : verb === 'cut' ? 'Ausschneiden' : 'Einfügen'} fehlgeschlagen: ${cause}`,
   retry: 'Erneut versuchen',
   copyDetails: 'Technische Details kopieren',
   detailsCopied: 'Details kopiert.',
@@ -314,6 +339,12 @@ const de = {
   clickToCut: 'Klicken Sie unten auf „Als Markdown ausschneiden“: Word lässt den Aufgabenbereich beim Öffnen nicht in die Zwischenablage schreiben.',
   cutByHand: 'Word hat den Aufgabenbereich nicht in die Zwischenablage schreiben lassen; die Markierung bleibt im Dokument. Das Markdown steht unten und ist markiert: Kopieren Sie es mit Strg+C.',
   cutKept: 'Kopiert, aber Word hat das Entfernen der Markierung aus dem Dokument nicht zugelassen.',
+  saveReady: 'Klicken Sie auf „Als .md speichern…“, um zu wählen, wo das ganze Dokument als Markdown gespeichert wird.',
+  downloaded: 'Heruntergeladen',
+  saveByHand: 'Word hat den Aufgabenbereich keine Datei speichern lassen. Das Markdown steht unten und ist markiert: Kopieren Sie es mit Strg+C.',
+  emptyDocument: 'Das Dokument ist leer: nichts zu speichern.',
+  documentOutLabel: 'Markdown des Dokuments',
+  untitled: 'Dokument',
   wayBack: {
     links: (n) => (n === 1 ? '1 Link hat seinen Text ohne sein Ziel behalten: Nur http, https, mailto und tel bleiben erhalten.' : `${n} Links haben ihren Text ohne ihr Ziel behalten: Nur http, https, mailto und tel bleiben erhalten.`),
     images: (n) => (n === 1 ? '1 Bild wurde zu [image: …], mit seinem Alternativtext.' : `${n} Bilder wurden zu [image: …], mit ihrem Alternativtext.`),
@@ -323,6 +354,11 @@ const de = {
   convertAnyway: 'Trotzdem konvertieren',
   tooLargeNever: (size, limit) => `Die Markierung umfasst ${size} MB Word-Inhalt, mehr als die ${limit} MB, die der Aufgabenbereich lesen kann. Kopieren Sie sie in mehreren Teilen.`,
   unreadable: 'Dieser Inhalt konnte nicht gelesen werden; nichts wurde kopiert.',
+  docTooLarge: (size) => `Das Dokument umfasst ${size} MB Word-Inhalt: Die Konvertierung kann den Aufgabenbereich eine Weile blockieren.`,
+  docTooLargeNever: (size, limit) => `Das Dokument umfasst ${size} MB Word-Inhalt, mehr als die ${limit} MB, die der Aufgabenbereich lesen kann. Kopieren Sie es mit „Als Markdown kopieren“ in mehreren Teilen.`,
+  docUnreadable: 'Dieser Inhalt konnte nicht gelesen werden; nichts wurde gespeichert.',
+  saveChoose: 'Das Markdown ist bereit. Klicken Sie auf „Als .md speichern…“, um den Speicherort zu wählen.',
+  saveCancelled: 'Nichts wurde gespeichert.',
 
   settings: 'Einstellungen',
   back: 'Zurück',
@@ -361,6 +397,7 @@ const es = {
     insert: { button: 'Insertar un archivo .md', busy: 'Insertando…', done: 'Insertado' },
     copy: { button: 'Copiar como Markdown', busy: 'Copiando…', done: 'Copiado' },
     cut: { button: 'Cortar como Markdown', busy: 'Copiando…', done: 'Cortado' },
+    save: { button: 'Guardar como .md…', busy: 'Guardando…', done: 'Guardado' },
   },
   progress: (busy, done, total) => `${busy} diagrama ${done} de ${total}`,
   diagrams: (n) => (n === 1 ? '1 diagrama' : `${n} diagramas`),
@@ -400,7 +437,7 @@ const es = {
   engineIntegrity: 'El motor descargado no es el esperado; no se ejecutó.',
   engineUnsupported: 'Esta versión de Word no puede ejecutar el motor de conversión.',
   openFailed: 'Word no pudo abrir un documento nuevo. El documento actual no se modificó.',
-  failed: (verb, cause) => `No se pudo ${verb === 'paste' ? 'pegar' : verb === 'open' ? 'abrir' : verb === 'copy' ? 'copiar' : verb === 'cut' ? 'cortar' : 'insertar'}: ${cause}`,
+  failed: (verb, cause) => `No se pudo ${verb === 'paste' ? 'pegar' : verb === 'open' ? 'abrir' : verb === 'copy' ? 'copiar' : verb === 'save' ? 'guardar' : verb === 'cut' ? 'cortar' : 'insertar'}: ${cause}`,
   retry: 'Reintentar',
   copyDetails: 'Copiar los detalles técnicos',
   detailsCopied: 'Detalles copiados.',
@@ -423,6 +460,12 @@ const es = {
   clickToCut: 'Haga clic en Cortar como Markdown, abajo: Word no deja que el panel escriba en el portapapeles al abrirse.',
   cutByHand: 'Word no dejó que el panel escribiera en el portapapeles; la selección sigue en el documento. El Markdown está abajo, seleccionado: cópielo con Ctrl+C.',
   cutKept: 'Copiado, pero Word no dejó quitar la selección del documento.',
+  saveReady: 'Haga clic en Guardar como .md… para elegir dónde guardar todo el documento en Markdown.',
+  downloaded: 'Descargado',
+  saveByHand: 'Word no dejó que el panel guardara un archivo. El Markdown está abajo, seleccionado: cópielo con Ctrl+C.',
+  emptyDocument: 'El documento está vacío: no hay nada que guardar.',
+  documentOutLabel: 'Markdown del documento',
+  untitled: 'Documento',
   wayBack: {
     links: (n) => (n === 1 ? '1 vínculo conservó su texto sin su destino: solo se conservan http, https, mailto y tel.' : `${n} vínculos conservaron su texto sin su destino: solo se conservan http, https, mailto y tel.`),
     images: (n) => (n === 1 ? '1 imagen se convirtió en [image: …], con su texto alternativo.' : `${n} imágenes se convirtieron en [image: …], con su texto alternativo.`),
@@ -432,6 +475,11 @@ const es = {
   convertAnyway: 'Convertir de todos modos',
   tooLargeNever: (size, limit) => `La selección tiene ${size} MB de contenido de Word, más de los ${limit} MB que el panel puede leer. Cópiela en varias partes.`,
   unreadable: 'No se pudo leer este contenido; no se copió nada.',
+  docTooLarge: (size) => `El documento tiene ${size} MB de contenido de Word: convertirlo puede bloquear el panel un rato.`,
+  docTooLargeNever: (size, limit) => `El documento tiene ${size} MB de contenido de Word, más de los ${limit} MB que el panel puede leer. Cópielo en varias partes con Copiar como Markdown.`,
+  docUnreadable: 'No se pudo leer este contenido; no se guardó nada.',
+  saveChoose: 'El Markdown está listo. Haga clic en Guardar como .md… para elegir dónde guardarlo.',
+  saveCancelled: 'No se guardó nada.',
 
   settings: 'Configuración',
   back: 'Volver',
@@ -484,6 +532,7 @@ const ru = {
     insert: { button: 'Вставить файл .md', busy: 'Вставка…', done: 'Вставлено' },
     copy: { button: 'Копировать как Markdown', busy: 'Копирование…', done: 'Скопировано' },
     cut: { button: 'Вырезать как Markdown', busy: 'Копирование…', done: 'Вырезано' },
+    save: { button: 'Сохранить как .md…', busy: 'Сохранение…', done: 'Сохранено' },
   },
   progress: (busy, done, total) => `${busy} диаграмма ${done} из ${total}`,
   diagrams: (n) => `${n} ${russianPlural(n, ['диаграмма', 'диаграммы', 'диаграмм'])}`,
@@ -524,7 +573,7 @@ const ru = {
   engineIntegrity: 'Загруженный движок не совпадает с ожидаемым; он не был запущен.',
   engineUnsupported: 'Эта версия Word не может запустить движок преобразования.',
   openFailed: 'Word не смог открыть новый документ. Текущий документ не изменён.',
-  failed: (verb, cause) => `Не удалось ${verb === 'open' ? 'открыть' : verb === 'copy' ? 'скопировать' : verb === 'cut' ? 'вырезать' : 'вставить'}: ${cause}`,
+  failed: (verb, cause) => `Не удалось ${verb === 'open' ? 'открыть' : verb === 'copy' ? 'скопировать' : verb === 'save' ? 'сохранить' : verb === 'cut' ? 'вырезать' : 'вставить'}: ${cause}`,
   retry: 'Повторить',
   copyDetails: 'Копировать технические сведения',
   detailsCopied: 'Сведения скопированы.',
@@ -547,6 +596,12 @@ const ru = {
   clickToCut: 'Нажмите «Вырезать как Markdown» ниже: Word не позволяет панели записывать в буфер обмена при открытии.',
   cutByHand: 'Word не позволил панели записать в буфер обмена, поэтому выделенный фрагмент остался в документе. Markdown ниже, он выделен: скопируйте его клавишами Ctrl+C.',
   cutKept: 'Скопировано, но Word не позволил удалить выделенный фрагмент из документа.',
+  saveReady: 'Нажмите «Сохранить как .md…», чтобы выбрать, куда сохранить весь документ в формате Markdown.',
+  downloaded: 'Загружено',
+  saveByHand: 'Word не позволил панели сохранить файл. Markdown ниже, он выделен: скопируйте его клавишами Ctrl+C.',
+  emptyDocument: 'Документ пуст: сохранять нечего.',
+  documentOutLabel: 'Markdown документа',
+  untitled: 'Документ',
   // "label: count", as for the diagram kinds.
   wayBack: {
     links: (n) => `Ссылки, сохранившие только текст, без адреса: ${n}. Сохраняются только http, https, mailto и tel.`,
@@ -557,6 +612,11 @@ const ru = {
   convertAnyway: 'Всё равно преобразовать',
   tooLargeNever: (size, limit) => `Выделенный фрагмент содержит ${size} МБ данных Word, больше ${limit} МБ, которые может прочитать панель. Скопируйте его по частям.`,
   unreadable: 'Не удалось прочитать это содержимое; ничего не скопировано.',
+  docTooLarge: (size) => `Документ содержит ${size} МБ данных Word: преобразование может на время заблокировать панель.`,
+  docTooLargeNever: (size, limit) => `Документ содержит ${size} МБ данных Word, больше ${limit} МБ, которые может прочитать панель. Скопируйте его по частям командой «Копировать как Markdown».`,
+  docUnreadable: 'Не удалось прочитать это содержимое; ничего не сохранено.',
+  saveChoose: 'Markdown готов. Нажмите «Сохранить как .md…», чтобы выбрать, куда его сохранить.',
+  saveCancelled: 'Ничего не сохранено.',
 
   settings: 'Параметры',
   back: 'Назад',
@@ -595,6 +655,7 @@ const zh = {
     insert: { button: '插入 .md 文件', busy: '正在插入…', done: '已插入' },
     copy: { button: '复制为 Markdown', busy: '正在复制…', done: '已复制' },
     cut: { button: '剪切为 Markdown', busy: '正在复制…', done: '已剪切' },
+    save: { button: '另存为 .md…', busy: '正在保存…', done: '已保存' },
   },
   progress: (busy, done, total) => `${busy} 图表 ${done} / ${total}`,
   diagrams: (n) => `${n} 个图表`,
@@ -634,7 +695,7 @@ const zh = {
   engineIntegrity: '下载的引擎与预期不符，未运行。',
   engineUnsupported: '此版本的 Word 无法运行转换引擎。',
   openFailed: 'Word 无法打开新文档。当前文档未被修改。',
-  failed: (verb, cause) => `${verb === 'paste' ? '粘贴' : verb === 'open' ? '打开' : verb === 'copy' ? '复制' : verb === 'cut' ? '剪切' : '插入'}失败：${cause}`,
+  failed: (verb, cause) => `${verb === 'paste' ? '粘贴' : verb === 'open' ? '打开' : verb === 'copy' ? '复制' : verb === 'save' ? '保存' : verb === 'cut' ? '剪切' : '插入'}失败：${cause}`,
   retry: '重试',
   copyDetails: '复制技术详细信息',
   detailsCopied: '已复制详细信息。',
@@ -657,6 +718,12 @@ const zh = {
   clickToCut: '请单击下方的“剪切为 Markdown”：Word 不允许窗格在打开时写入剪贴板。',
   cutByHand: 'Word 不允许窗格写入剪贴板，因此所选内容仍保留在文档中。Markdown 在下方，已选中：请按 Ctrl+C 复制。',
   cutKept: '已复制，但 Word 不允许从文档中删除所选内容。',
+  saveReady: '单击“另存为 .md…”，选择将整个文档保存为 Markdown 的位置。',
+  downloaded: '已下载',
+  saveByHand: 'Word 不允许窗格保存文件。Markdown 在下方，已选中：请按 Ctrl+C 复制。',
+  emptyDocument: '文档为空：没有可保存的内容。',
+  documentOutLabel: '文档的 Markdown',
+  untitled: '文档',
   wayBack: {
     links: (n) => `${n} 个链接只保留了文字，没有保留目标：仅保留 http、https、mailto 和 tel。`,
     images: (n) => `${n} 张图片变为 [image: …]，附带其替代文字。`,
@@ -666,6 +733,11 @@ const zh = {
   convertAnyway: '仍然转换',
   tooLargeNever: (size, limit) => `所选内容包含 ${size} MB 的 Word 数据，超过窗格可读取的 ${limit} MB。请分几次复制。`,
   unreadable: '无法读取此内容；未复制任何内容。',
+  docTooLarge: (size) => `文档包含 ${size} MB 的 Word 数据：转换可能使窗格暂时无响应。`,
+  docTooLargeNever: (size, limit) => `文档包含 ${size} MB 的 Word 数据，超过窗格可读取的 ${limit} MB。请使用“复制为 Markdown”分几次复制。`,
+  docUnreadable: '无法读取此内容；未保存任何内容。',
+  saveChoose: 'Markdown 已准备好。请单击“另存为 .md…”选择保存位置。',
+  saveCancelled: '未保存任何内容。',
 
   settings: '设置',
   back: '返回',
@@ -723,6 +795,38 @@ export function summary(t, action, kinds, diagrams) {
     : [];
   const onlyShapes = kinds ? kinds.shapes === diagrams : true;
   return `${done}${t.colon}${t.diagrams(diagrams)}${parts.length && !onlyShapes ? t.aside(parts.join(t.list)) : ''}${t.stop}`;
+}
+
+/**
+ * The status line after Save as .md: the file's name, after "Saved" when the person chose where (the save
+ * dialog), after "Downloaded" when the browser put it in its downloads folder (no save dialog there).
+ * @param {PaneText} t
+ * @param {string} name
+ * @param {boolean} downloaded
+ */
+export function savedLine(t, name, downloaded) {
+  return `${downloaded ? t.downloaded : t.verbs.save.done}${t.colon}${name}${t.stop}`;
+}
+
+/**
+ * The name offered for the saved file: the document's own, its extension replaced by `.md`; `untitled`
+ * when the document has not been saved yet (Word gives no address then). Characters Windows refuses in a
+ * file name are replaced.
+ * @param {string | undefined} url `Office.context.document.url`: a path, or an address for a cloud document.
+ * @param {string} untitled
+ */
+export function markdownFileName(url, untitled) {
+  const path = (url ?? '').replace(/[?#].*$/, '');
+  const last = path.split(/[\\/]/).pop() ?? '';
+  let base = last;
+  try {
+    base = decodeURIComponent(last);
+  } catch {
+    // Not percent-encoded as an address would be: a plain path, kept as it is.
+  }
+  // eslint-disable-next-line no-control-regex -- control characters are exactly what Windows refuses
+  base = base.replace(/\.(docx|docm|doc|dotx|dotm|odt|rtf)$/i, '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim();
+  return `${base || untitled}.md`;
 }
 
 /**
