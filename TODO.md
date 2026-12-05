@@ -825,8 +825,9 @@ LibreOffice, `test:oxml-validate`, puis un fichier `smartart-vNN-*` ouvert dans 
   page, pour que l'aperçu montre les formes que Word recevra.
 - **Spike V3.0 — aller-retour Word** (`docs/specs/03-v3-human-editing-roundtrip-spec.md`) : générer
   quelques flowcharts et SmartArt, les retoucher dans un vrai Word, relever ce qui survit (ids,
-  connecteurs, points SmartArt). Pas avant que V2 ait fixé l'identité des objets ; lire un `.docx`
-  extérieur fait entrer la ZIP bomb dans le tableau de sécurité d'`AGENTS.md` (escalade).
+  connecteurs, points SmartArt). Engagé le 2026-12-05 comme palier 2 de l'aller-retour de l'add-in
+  (§0) : à faire avec l'identité des objets (§2bis). La lecture du contenu Word est encadrée par
+  l'ADR 0014 (plus une escalade) ; un `.docx` ouvert depuis le disque suit son §B.
 - **Provisioning Pandoc dans le CLI** : seule l'extension télécharge Pandoc ; le CLI exige Pandoc ≥ 3.1.3
   sur le `PATH`. À partager si le public CI/scripts le demande.
 - **Contribuer à Pandoc en amont** : Pandoc est en Haskell, une PR ne serait pas un portage. Remonter
