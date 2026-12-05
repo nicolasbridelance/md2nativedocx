@@ -18,6 +18,9 @@
  *   - `open`, `insert`: a .md file opened in a new document, or inserted at the cursor.
  *   - `settings`: diagram options and the pane's appearance (§2.8, D9).
  *
+ * Between actions, the pane shows the whole document's Markdown beside the page (D11): the cursor's line
+ * marked and kept in view, a click on a line taking Word's cursor to its paragraph (live-map.mjs).
+ *
  * Ctrl+Shift+Alt+V, C and X run paste, copy and cut. Started with the pane closed, a shortcut closes it
  * again when all went well and there is nothing to read, which gives the focus back to the document; when
  * there is something to say (a note, an error) the pane stays open.
@@ -36,6 +39,7 @@ import { documentLanguage } from './destination-language.mjs';
 import { drawingExtentFromPageSetup, drawingExtentInCell } from './page-extent.mjs';
 import { ICON_STYLES, SMARTART_STYLES, THEMES, DEFAULTS, loadSettings, saveSettings } from './settings.mjs';
 import { markdownFileName, savedLine, summary, textFor, wayBackNotes } from './pane-text.mjs';
+import { lineOfParagraph, mapParagraphs, paragraphOfLine } from './live-map.mjs';
 import { feedbackIssueUrl } from '../../web/src/feedback-report.mjs';
 import { BUILD_INFO } from '../../web/src/build-info.mjs';
 
@@ -125,6 +129,7 @@ worker.onmessage = (event) => {
       engine.ready = true;
       engine.version = m.pandocVersion;
       $('engine').textContent = t.engineReady(m.pandocVersion);
+      scheduleLive();
     } else {
       $('engine').textContent = t.engineLoading;
     }
@@ -218,25 +223,35 @@ function toMarkdown(flatOpc, allowLarge) {
  * @returns {Promise<{ flatOpc: string, selection: Word.Range | null } | null>}
  */
 async function selectionOoxml(track) {
-  const canTell = Office.context.requirements.isSetSupported('WordApi', '1.3'); // isEmpty, compareLocationWith
   return Word.run(async (context) => {
     const selection = context.document.getSelection();
-    let read = selection;
-    if (canTell) {
-      selection.load('isEmpty');
-      await context.sync();
-      // Word throws GeneralException on getOoxml() of a collapsed selection (16.0.20625, see destinationLanguage).
-      if (selection.isEmpty) return null;
-      const last = selection.paragraphs.getLast();
-      const relation = selection.compareLocationWith(last.getRange('Content'));
-      await context.sync();
-      if (relation.value === 'Equal' || relation.value === 'ContainsEnd') read = selection.expandTo(last.getRange('Whole'));
-    }
+    const read = await rangeToRead(context, selection);
+    if (read === null) return null;
     const ooxml = read.getOoxml();
     if (track) context.trackedObjects.add(selection);
     await context.sync();
     return { flatOpc: ooxml.value, selection: track ? selection : null };
   });
+}
+
+/**
+ * The range to read for a selection (see selectionOoxml): null when it is collapsed, the selection up to
+ * its last paragraph's mark when it covers that paragraph's whole text, else the selection itself. Without
+ * WordApi 1.3 (isEmpty, compareLocationWith) the selection as it is.
+ * @param {Word.RequestContext} context
+ * @param {Word.Range} selection
+ * @returns {Promise<Word.Range | null>}
+ */
+async function rangeToRead(context, selection) {
+  if (!Office.context.requirements.isSetSupported('WordApi', '1.3')) return selection;
+  selection.load('isEmpty');
+  await context.sync();
+  // Word throws GeneralException on getOoxml() of a collapsed selection (16.0.20625, see destinationLanguage).
+  if (selection.isEmpty) return null;
+  const last = selection.paragraphs.getLast();
+  const relation = selection.compareLocationWith(last.getRange('Content'));
+  await context.sync();
+  return relation.value === 'Equal' || relation.value === 'ContainsEnd' ? selection.expandTo(last.getRange('Whole')) : selection;
 }
 
 /** Removes a tracked selection from the document (a cut), and stops tracking it. */
@@ -519,6 +534,7 @@ let busy = false;
 function setBusy(value) {
   busy = value;
   for (const id of ['paste-btn', 'copy-btn', 'file-input']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
+  if (!value) scheduleLive(); // the action may have changed the document or the selection
 }
 
 /**
@@ -854,11 +870,13 @@ function showView(view) {
   $('view-file').hidden = view !== 'file';
   $('view-settings').hidden = view !== 'settings';
   $('result').hidden = view === 'settings';
+  $('live').hidden = view === 'settings';
   $('nav-settings').hidden = view === 'settings';
   $('welcome').hidden = view === 'settings' || flag.get('welcomed');
   // Back from Settings to Paste before any action: the card says what to do, as on a first opening.
   if (view === 'paste' && $('card').dataset.state === 'idle') showCard('idle', t.ready);
   if (view === 'copy' && $('card').dataset.state === 'idle') showCard('idle', wayBackReady());
+  scheduleLive();
 }
 
 /** The way-back view's first words: what to select, or for Save, what the button does. */
@@ -888,6 +906,186 @@ function setFileMode(mode) {
   const input = /** @type {HTMLInputElement} */ (document.querySelector(`input[name="file-mode"][value="${mode}"]`));
   input.checked = true;
   $('file-hint').textContent = mode === 'open' ? t.fileOpenHint : t.fileInsertHint;
+}
+
+// --- Live Markdown (UX_SPEC §2.4, D11) ------------------------------------------------------------------
+
+/** Quiet time after the last change to the document before its Markdown is redone. */
+const LIVE_DOCUMENT_DELAY_MS = 800;
+/** Quiet time after the last selection change before the cursor's line is marked. */
+const LIVE_CURSOR_DELAY_MS = 150;
+/**
+ * Above this much Word content (the flat OPC's characters, pictures included), the live block points to
+ * Save as .md instead of converting: a conversion holds the worker, and an action clicked meanwhile waits
+ * behind it. Well under ADR 0014's first limit (50 MB), so the live block never asks the size question.
+ */
+const LIVE_MAX_CHARS = 5_000_000;
+let documentTimer = 0;
+let cursorTimer = 0;
+/** Bumped by each document refresh: an answer that is not the latest one is dropped. */
+let documentRun = 0;
+/** The Markdown shown, and the line each of the document's paragraphs became (live-map.mjs). */
+const live = { markdown: '', lines: /** @type {number[]} */ ([]), here: -1 };
+
+/** Converting is worth it only when the block can be seen and the engine is up, between actions. */
+const liveWanted = () => !$('live').hidden && document.visibilityState === 'visible' && engine.ready && !busy;
+
+/** The document changed, or the block came into view: its Markdown is redone once things are quiet. */
+function scheduleLive() {
+  clearTimeout(documentTimer);
+  documentTimer = window.setTimeout(() => void refreshLive(), LIVE_DOCUMENT_DELAY_MS);
+}
+
+/** The selection moved: the cursor's line is marked once things are quiet. */
+function scheduleCursor() {
+  clearTimeout(cursorTimer);
+  cursorTimer = window.setTimeout(() => void followCursor(), LIVE_CURSOR_DELAY_MS);
+}
+
+/** @param {string} hint Shown alone, in place of the Markdown. */
+function showLiveHint(hint) {
+  live.markdown = '';
+  live.lines = [];
+  live.here = -1;
+  $('live-text').replaceChildren();
+  $('live-text').hidden = true;
+  $('live-copy').hidden = true;
+  $('live-hint').textContent = hint;
+}
+
+/**
+ * @param {string} markdown
+ * @param {number[]} lines
+ * @param {string} notes What the Markdown does not keep as it was, as Copy as Markdown's notes say it.
+ */
+function showLiveMarkdown(markdown, lines, notes) {
+  const box = $('live-text');
+  const scroll = box.scrollTop;
+  box.replaceChildren(...markdown.split('\n').map((line, index) => {
+    const div = Object.assign(document.createElement('div'), { className: 'ln', textContent: line });
+    div.dataset.line = String(index);
+    div.setAttribute('role', 'listitem');
+    return div;
+  }));
+  box.hidden = false;
+  box.scrollTop = scroll; // a redo after typing keeps the place; the cursor's line follows below
+  live.markdown = markdown;
+  live.lines = lines;
+  live.here = -1;
+  $('live-copy').hidden = false;
+  $('live-hint').textContent = notes;
+}
+
+async function refreshLive() {
+  if (!liveWanted()) return;
+  const run = ++documentRun;
+  try {
+    const read = await Word.run(async (context) => {
+      const body = context.document.body;
+      const ooxml = body.getOoxml();
+      const paragraphs = body.paragraphs.load('text');
+      await context.sync();
+      return { flatOpc: ooxml.value, texts: paragraphs.items.map((p) => p.text) };
+    });
+    if (run !== documentRun) return;
+    if (read.flatOpc.length > LIVE_MAX_CHARS) return showLiveHint(t.live.tooLarge);
+    const result = await toMarkdown(read.flatOpc, false);
+    if (run !== documentRun) return;
+    const markdown = result.markdown.replace(/\s+$/, '');
+    if (!markdown) return showLiveHint(t.live.empty);
+    showLiveMarkdown(markdown, mapParagraphs(read.texts, markdown), wayBackNotes(t, result.report).join(' '));
+    await followCursor();
+  } catch {
+    // A document Word will not give now (closing, a dialog open) or content the way back refuses: the
+    // block says so, and the next change tries again. Nothing else depends on it.
+    if (run === documentRun) showLiveHint(t.live.unavailable);
+  }
+}
+
+/**
+ * Marks the line of the paragraph the cursor is in and scrolls it into view: the paragraph's index is the
+ * number of paragraphs from the start of the body to the end of that paragraph, less one. Counting only up
+ * to the cursor misses its paragraph when the cursor is at its very start (16.0.20625).
+ */
+async function followCursor() {
+  if (!live.markdown || !liveWanted()) return;
+  try {
+    const index = await Word.run(async (context) => {
+      const body = context.document.body;
+      const here = context.document.getSelection().paragraphs.getFirst().getRange('Whole');
+      const before = body.getRange('Start').expandTo(here).paragraphs;
+      before.load('$none');
+      await context.sync();
+      return before.items.length - 1;
+    });
+    const line = lineOfParagraph(live.lines, index);
+    if (line === live.here) return;
+    const box = $('live-text');
+    box.querySelector('.ln.here')?.classList.remove('here');
+    live.here = line;
+    const div = /** @type {HTMLElement | null} */ (box.querySelector(`.ln[data-line="${line}"]`));
+    if (!div) return;
+    div.classList.add('here');
+    const top = div.offsetTop - box.offsetTop;
+    if (top < box.scrollTop || top + div.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top - box.clientHeight / 3;
+  } catch {
+    // The selection is somewhere Word does not count from the body (a header, a note): nothing to mark.
+  }
+}
+
+/** A click on a line: the cursor to the start of its paragraph in Word, which scrolls there. */
+async function goToLine(event) {
+  const div = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest('.ln'));
+  if (!div || busy) return;
+  const index = paragraphOfLine(live.lines, Number(div.dataset.line));
+  if (index < 0) return;
+  try {
+    await Word.run(async (context) => {
+      const paragraphs = context.document.body.paragraphs;
+      paragraphs.load('$none');
+      await context.sync();
+      paragraphs.items[index]?.getRange('Start').select();
+      await context.sync();
+    });
+  } catch {
+    // The document changed under the click (a paragraph gone): the next refresh lines things up again.
+  }
+}
+
+/** The live block's Copy: the whole Markdown to the clipboard; when Word refuses, selected for a Ctrl+C. */
+async function copyLive() {
+  try {
+    await navigator.clipboard.writeText(live.markdown);
+    $('live-copy').textContent = t.live.copied;
+    setTimeout(() => { $('live-copy').textContent = t.live.copy; }, 1500);
+  } catch {
+    // Writing refused: the Markdown selected in the block, for Ctrl+C.
+    window.getSelection()?.selectAllChildren($('live-text'));
+  }
+}
+
+/**
+ * Follows the document: each selection change marks the cursor's line; each change to a paragraph, where
+ * Word signals it (WordApi 1.6), redoes the Markdown. Without that event, the Markdown is redone when the
+ * pane is shown again and after each action of the pane.
+ */
+function followDocument() {
+  Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, scheduleCursor);
+  if (Office.context.requirements.isSetSupported('WordApi', '1.6')) {
+    const changed = async () => scheduleLive();
+    Word.run(async (context) => {
+      context.document.onParagraphChanged.add(changed);
+      context.document.onParagraphAdded.add(changed);
+      context.document.onParagraphDeleted.add(changed);
+      await context.sync();
+    }).catch(() => {
+      // Not offered in this Word after all: the Markdown is redone on showing the pane and after actions.
+    });
+  }
+  document.addEventListener('visibilitychange', scheduleLive);
+  $('live-copy').textContent = t.live.copy;
+  $('live-copy').addEventListener('click', () => void copyLive());
+  $('live-text').addEventListener('click', (event) => void goToLine(event));
 }
 
 // --- Appearance ---------------------------------------------------------------------------------------
@@ -1121,6 +1319,9 @@ Office.onReady(() => {
   }
   setWayBack('copy');
   setFileMode('insert');
+  $('live-title').textContent = t.documentOutLabel;
+  showLiveHint(t.engineLoading);
+  followDocument();
   worker.postMessage({ type: 'start' });
   // Opened from the Add-ins menu, or loaded hidden for a command that runs next: Paste, idle (D4).
   showView('paste');

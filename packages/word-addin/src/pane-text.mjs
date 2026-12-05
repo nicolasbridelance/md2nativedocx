@@ -99,6 +99,14 @@ const fr = {
   saveByHand: 'Word n’a pas laissé le volet enregistrer de fichier. Le Markdown est ci-dessous, sélectionné : copiez-le avec Ctrl+C.',
   emptyDocument: 'Le document est vide : rien à enregistrer.',
   documentOutLabel: 'Markdown du document',
+  // Live Markdown (D11), under documentOutLabel as its title.
+  live: {
+    copy: 'Copier',
+    copied: 'Copié',
+    empty: 'Le document est vide.',
+    tooLarge: 'Document trop grand pour le Markdown en direct : utilisez Enregistrer en .md.',
+    unavailable: 'Le Markdown du document ne peut pas être montré pour l’instant.',
+  },
   untitled: 'Document',
   wayBack: {
     links: (n) => (n === 1 ? '1 lien a gardé son texte sans sa cible : seuls http, https, mailto et tel sont gardés.' : `${n} liens ont gardé leur texte sans leur cible : seuls http, https, mailto et tel sont gardés.`),
@@ -223,6 +231,13 @@ const en = {
   saveByHand: 'Word did not let the pane save a file. The Markdown is below, selected: copy it with Ctrl+C.',
   emptyDocument: 'The document is empty: nothing to save.',
   documentOutLabel: 'Markdown of the document',
+  live: {
+    copy: 'Copy',
+    copied: 'Copied',
+    empty: 'The document is empty.',
+    tooLarge: 'Document too large for live Markdown: use Save as .md.',
+    unavailable: 'The document’s Markdown cannot be shown for now.',
+  },
   untitled: 'Document',
   wayBack: {
     links: (n) => (n === 1 ? '1 link kept its text without its target: only http, https, mailto and tel are kept.' : `${n} links kept their text without their target: only http, https, mailto and tel are kept.`),
@@ -344,6 +359,13 @@ const de = {
   saveByHand: 'Word hat den Aufgabenbereich keine Datei speichern lassen. Das Markdown steht unten und ist markiert: Kopieren Sie es mit Strg+C.',
   emptyDocument: 'Das Dokument ist leer: nichts zu speichern.',
   documentOutLabel: 'Markdown des Dokuments',
+  live: {
+    copy: 'Kopieren',
+    copied: 'Kopiert',
+    empty: 'Das Dokument ist leer.',
+    tooLarge: 'Dokument zu groß für Markdown live: Verwenden Sie „Als .md speichern“.',
+    unavailable: 'Das Markdown des Dokuments kann gerade nicht angezeigt werden.',
+  },
   untitled: 'Dokument',
   wayBack: {
     links: (n) => (n === 1 ? '1 Link hat seinen Text ohne sein Ziel behalten: Nur http, https, mailto und tel bleiben erhalten.' : `${n} Links haben ihren Text ohne ihr Ziel behalten: Nur http, https, mailto und tel bleiben erhalten.`),
@@ -465,6 +487,13 @@ const es = {
   saveByHand: 'Word no dejó que el panel guardara un archivo. El Markdown está abajo, seleccionado: cópielo con Ctrl+C.',
   emptyDocument: 'El documento está vacío: no hay nada que guardar.',
   documentOutLabel: 'Markdown del documento',
+  live: {
+    copy: 'Copiar',
+    copied: 'Copiado',
+    empty: 'El documento está vacío.',
+    tooLarge: 'Documento demasiado grande para el Markdown en directo: use Guardar como .md.',
+    unavailable: 'Ahora no se puede mostrar el Markdown del documento.',
+  },
   untitled: 'Documento',
   wayBack: {
     links: (n) => (n === 1 ? '1 vínculo conservó su texto sin su destino: solo se conservan http, https, mailto y tel.' : `${n} vínculos conservaron su texto sin su destino: solo se conservan http, https, mailto y tel.`),
@@ -601,6 +630,13 @@ const ru = {
   saveByHand: 'Word не позволил панели сохранить файл. Markdown ниже, он выделен: скопируйте его клавишами Ctrl+C.',
   emptyDocument: 'Документ пуст: сохранять нечего.',
   documentOutLabel: 'Markdown документа',
+  live: {
+    copy: 'Копировать',
+    copied: 'Скопировано',
+    empty: 'Документ пуст.',
+    tooLarge: 'Документ слишком большой для Markdown в реальном времени: используйте «Сохранить как .md».',
+    unavailable: 'Markdown документа сейчас показать нельзя.',
+  },
   untitled: 'Документ',
   // "label: count", as for the diagram kinds.
   wayBack: {
@@ -723,6 +759,13 @@ const zh = {
   saveByHand: 'Word 不允许窗格保存文件。Markdown 在下方，已选中：请按 Ctrl+C 复制。',
   emptyDocument: '文档为空：没有可保存的内容。',
   documentOutLabel: '文档的 Markdown',
+  live: {
+    copy: '复制',
+    copied: '已复制',
+    empty: '文档为空。',
+    tooLarge: '文档太大，无法实时显示 Markdown：请使用“另存为 .md”。',
+    unavailable: '暂时无法显示文档的 Markdown。',
+  },
   untitled: '文档',
   wayBack: {
     links: (n) => `${n} 个链接只保留了文字，没有保留目标：仅保留 http、https、mailto 和 tel。`,

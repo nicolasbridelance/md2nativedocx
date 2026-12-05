@@ -13,7 +13,8 @@
 </head>
 <body>
   <!--
-    One page, four views (UX_SPEC §2.4): Paste, Copy and File share the status card and its notes; Settings
+    One page, four views (UX_SPEC §2.4): Paste, Copy and File share the status card, its notes and the live
+    Markdown (D11); Settings
     replaces them. Every string is set by pane.mjs in Word's language; the text here is never shown.
   -->
   <main>
@@ -76,6 +77,17 @@
         <span id="file-drop" class="hint"></span>
         <input id="file-input" type="file" accept=".md,.markdown,.mdown,.mkd,.mmd,.puml,.plantuml,.txt,text/markdown,text/plain" />
       </label>
+    </section>
+
+    <!--
+      Live Markdown (UX_SPEC §2.4, D11): the whole document's Markdown, the cursor's line marked and kept in
+      view, a click on a line taking Word to its paragraph. Read-only, every line set by textContent: Word
+      content is untrusted text here too.
+    -->
+    <section id="live" class="live" hidden>
+      <div class="live-head"><h2 id="live-title"></h2><button id="live-copy" type="button" class="link" hidden></button></div>
+      <div id="live-text" class="live-text" role="list" hidden></div>
+      <p id="live-hint" class="hint" aria-live="polite"></p>
     </section>
 
     <section id="view-settings" class="view settings" hidden>

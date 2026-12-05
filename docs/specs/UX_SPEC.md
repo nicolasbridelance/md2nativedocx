@@ -278,9 +278,10 @@ Règles :
 
 ## 2.4 Le volet
 
-**Rôle : le volet est le reçu de l'action, et sa seconde chance.** Le bouton du ruban fait l'action ; le
-volet dit ce qui s'est passé et permet de recommencer. On n'y lance pas un parcours en plusieurs
-étapes.
+**Rôle : le volet est le reçu de l'action, sa seconde chance, et le Markdown de ce qu'on regarde.** Le
+bouton du ruban fait l'action ; le volet dit ce qui s'est passé et permet de recommencer. On n'y lance pas
+un parcours en plusieurs étapes. Entre deux actions, il montre en direct le Markdown du document, qui suit
+le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sens.
 
 - **Ouverture = action.** « Coller du Markdown » ouvre le volet, qui colle aussitôt, comme un Ctrl+V.
   Si le volet est déjà ouvert, le bouton relance le collage. Depuis le runtime partagé (2026-12-05),
@@ -307,6 +308,19 @@ volet dit ce qui s'est passé et permet de recommencer. On n'y lance pas un parc
   Un rechargement relancerait la préparation du moteur, qui prend quelques secondes même depuis le
   cache. Si c'est le cas, la vue passe par l'ancre de l'adresse sans recharger, ou on passe au *shared
   runtime* plus tôt (§2.13).
+- **Markdown en direct (D11)**, sous les boutons de la vue, dans les vues *Coller*, *Copier* et *Fichier*,
+  sur toute la hauteur qui reste : le Markdown de **tout le document**, côte à côte avec la page, comme
+  la source à côté de l'aperçu dans VS Code. La ligne du paragraphe où est le curseur est marquée et
+  gardée visible ; un clic sur une ligne amène le curseur de Word au début de son paragraphe, et Word y
+  défile. Word ne donne pas aux compléments sa position de défilement : c'est le curseur qu'on suit, pas
+  le défilement. Le Markdown est refait à chaque modification d'un paragraphe (WordApi 1.6 ; sinon à
+  l'affichage du volet et après chaque action), 800 ms après la dernière ; la ligne du curseur, 150 ms
+  après le dernier changement de sélection. Les paragraphes sont retrouvés dans le Markdown par leur
+  texte, dans l'ordre (`live-map.mjs`). Un lien « Copier » met tout le Markdown dans le presse-papiers. En
+  lecture seule : c'est le texte qu'« Enregistrer en .md » écrirait, avec les mêmes notes (liens, images,
+  dessins). Garde-fous : rien n'est converti quand le volet est caché ou pendant une action ; au-delà de 5
+  millions de caractères de contenu Word (images comprises), le bloc renvoie à « Enregistrer en .md » au
+  lieu de convertir ; seule la dernière conversion s'affiche.
 - **Jamais d'éditeur dans le volet** : pas de zone pour écrire du Mermaid avec un aperçu, pas de
   retouche de diagramme. Le diagramme se modifie dans Word, avec les outils de Word (principe directeur
   et cahier des charges §2). La zone de collage manuel reçoit un collage ; ce n'est pas un éditeur.
@@ -574,11 +588,13 @@ de la décision.
 | D7 | « Diagramme » ou « schéma » | **Diagramme** | Le mot de l'extension, du site, du manuel et du core. |
 | D9 | Icônes et apparence (2026-12-04, après la planche) | **C par défaut ; A et B proposés comme styles dans le volet ; thème du volet réglable** | Le « M↓ » est un symbole reconnu, pas un mot : l'écart avec « pas de texte » de la charte de Microsoft est assumé. Word ne laisse pas un add-in changer les icônes de son ruban pendant qu'il tourne (`Office.ribbon.requestUpdate` ne change que `enabled` et `visible` ; les onglets contextuels, qui prennent des icônes à la volée, n'existent que dans Excel ; Microsoft Learn, 2026-12-04) : le ruban est donc toujours en C. Le réglage « Style d'icônes » change les icônes du volet. L'icône de l'add-in (liste des compléments, bulle d'installation) reste le losange du projet, comme sur la Marketplace de VS Code. |
 | D8 | Où servir les pages de l'add-in ? | **GitHub Pages, sous `/word/`** | Même moteur, même `pandoc.wasm` épinglé, même déploiement. Seule différence de sécurité, limitée à `/word/` : Office.js chargé depuis `appsforoffice.microsoft.com`, exigé par Microsoft, autorisé par la CSP de ces seules pages (une CSP par page, en `<meta>`, puisque Pages ne règle pas les en-têtes) ; le convertisseur garde « aucun script tiers ». Ligne ajoutée au tableau Sécurité d'`AGENTS.md`. La diffusion (Marketplace) reste au lot 3. |
+| D11 | Le volet sert-il entre deux actions ? (2026-12-05) | **Oui : le Markdown en direct du document, côte à côte avec la page** | Le ruban et le clic droit font les actions ; le volet reste (il donne le presse-papiers aux commandes, porte les notes, les erreurs et les secours) et devient utile en permanence : Word montre le rendu, le volet la source, comme l'aperçu de VS Code à l'envers, chacun suivant l'autre (curseur → ligne, clic sur une ligne → paragraphe). Revient sur « pas d'aperçu dans le volet » (§2.15) pour le seul Markdown, en lecture seule. Garde-fous : jamais éditable, rien n'en revient vers le document (un aller-retour de mise en forme serait un éditeur, et perdrait ce que Markdown ne porte pas) ; un diagramme y apparaît comme `[drawing: …]`, sa source Mermaid n'étant pas gardée dans le `.docx`. |
 | D10 | Ctrl+Maj+Alt+V pour Coller, alors que Word l'a pour « Insertion automatique » (2026-12-05) | **Garder V** | C, X, V : les trois raccourcis restent ceux du presse-papiers. Office demande une fois, à la première frappe, laquelle des deux actions garder ; le choix est par personne et s'annule par « Réinitialiser les préférences de raccourci des compléments Office ». |
 
 ## 2.15 Ce que l'add-in ne fait pas
 
-- Pas d'éditeur de diagrammes ni d'aperçu dans le volet (principe directeur).
+- Pas d'éditeur de diagrammes dans le volet (principe directeur). Le Markdown en direct (D11) se lit et se
+  copie, il ne s'édite pas, et rien n'en revient vers le document.
 - Pas d'export vers PowerPoint ou LibreOffice depuis Word.
 - Pas de lecture d'un `.docx` extérieur au pipeline avant la décision sur la ZIP bomb (règle 7
   d'`AGENTS.md`). Copier en Markdown lit la sélection par `getOoxml()` : c'est du XML que Word fournit, pas

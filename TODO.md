@@ -131,6 +131,12 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      conflit d'Office est en anglais (« Paste Markdown ») ; les traduire par `ResourcesUrl` de
      `ExtendedOverrides`, dont la page Microsoft ne précise pas la forme par langue (à essayer en vrai) ;
      raccourcis sur Mac (`Ctrl` ou `Command` ?) et Word sur le web, à essayer ;
+   - **Markdown en direct dans le volet** (`UX_SPEC.md` D11, fait le 2026-12-05, vrais clics dans Word
+     16.0.20625) : tout le document en Markdown à côté de la page, la ligne du curseur marquée, un clic sur
+     une ligne amène Word au paragraphe, refait pendant la frappe. Reste : un document long (temps de
+     conversion pendant la frappe, à mesurer vers 50 pages) ; Word pour Mac et Word sur le web
+     (`onParagraphChanged` y existe-t-il ?) ; un paragraphe que Pandoc réécrit au point de ne plus être
+     retrouvé prend la ligne du précédent (`live-map.mjs`) ;
    - captures du ruban en thèmes Couleur et Noir à 100 et 150 % (le thème d'Office suit le compte : au
      mainteneur) ; recherche Alt+Q à revoir avec un add-in installé ; Word sur le web pour « Ouvrir » (D3) ;
    - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis
