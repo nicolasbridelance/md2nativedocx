@@ -3,7 +3,8 @@
  * worker (worker.mjs); this side only shows what is going on, so the page never freezes.
  */
 
-import { MESSAGES, languageOfTag, preferredLanguage } from './i18n.mjs';
+import { MESSAGES, languageOfTag } from './i18n.mjs';
+import { setUpLanguageMenu, store } from './site-nav.mjs';
 import { EXAMPLES } from './examples.mjs';
 import { pageById } from './site-pages.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
@@ -29,53 +30,12 @@ const MIME = {
   odt: 'application/vnd.oasis.opendocument.text',
 };
 
-// --- per-viewer conveniences in localStorage (a draft per page, the options, the language picked) ---
-
-const store = {
-  get(key) {
-    try {
-      return localStorage.getItem(`md2nativedocx.${key}`);
-    } catch {
-      return null; // storage blocked (private window, site data off): the page works without it
-    }
-  },
-  set(key, value) {
-    try {
-      localStorage.setItem(`md2nativedocx.${key}`, value);
-    } catch {
-      // same as above: nothing is remembered, nothing breaks
-    }
-  },
-};
-
 // The page's language is its address's (/fr/… is French, /zh/… Chinese), written into the HTML by the build.
 const lang = languageOfTag(document.documentElement.lang) ?? 'en';
 const page = pageById(document.body.dataset.page);
 const t = { ...MESSAGES[lang], ...page.text[lang] };
-const languageMenu = /** @type {HTMLDetailsElement} */ ($('lang-menu'));
-/** This page in each language, from the menu the build wrote. @type {Map<string, HTMLAnchorElement>} */
-const languageLinks = new Map(
-  /** @type {HTMLAnchorElement[]} */ ([...languageMenu.querySelectorAll('a[data-lang]')]).map((a) => [a.dataset.lang ?? '', a]),
-);
+const redirecting = setUpLanguageMenu(lang);
 
-// A reader of another language landing on an English page goes to its twin in that language: someone who
-// picked it on this site before, or whose browser asks for it and who has not picked a language here yet.
-// Only from English, so a link in any other language shared with anyone stays in that language, and a
-// crawler (which reads in English) never sees a page redirect.
-const picked = store.get('lang');
-const wanted = picked !== null && languageLinks.has(picked) ? picked : preferredLanguage();
-const redirecting = lang === 'en' && wanted !== 'en';
-if (redirecting) location.replace(/** @type {HTMLAnchorElement} */ (languageLinks.get(wanted)).href);
-for (const [code, link] of languageLinks) link.addEventListener('click', () => store.set('lang', code));
-// The menu closes as menus do: Escape, or a click anywhere else.
-languageMenu.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape' || !languageMenu.open) return;
-  languageMenu.open = false;
-  languageMenu.querySelector('summary')?.focus();
-});
-document.addEventListener('click', (event) => {
-  if (languageMenu.open && !languageMenu.contains(/** @type {Node} */ (event.target))) languageMenu.open = false;
-});
 /** Each page keeps its own draft, so a page reached from a search opens on its own example. */
 const DRAFT_KEY = page.id === 'markdown-to-word' ? 'draft' : `draft.${page.id}`;
 

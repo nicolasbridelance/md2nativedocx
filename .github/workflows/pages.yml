@@ -15,6 +15,7 @@ on:
       - 'packages/pptx/src/**'
       - 'packages/clipboard/src/**'
       - 'packages/vscode-extension/icon.svg'
+      - 'packages/vscode-extension/docs/demo-vscode.gif'
       - 'package-lock.json'
       - '.github/workflows/pages.yml'
   workflow_dispatch:

@@ -5,11 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { LANGUAGES, PAGES, rootFrom } from '../src/site-pages.mjs';
 import { EXAMPLES } from '../src/examples.mjs';
 import { LANGUAGE_INFO, MESSAGES, languageOfTag } from '../src/i18n.mjs';
-import { renderPage, renderSitemap } from '../scripts/render-page.mjs';
+import { renderPage, renderSitemap, renderToolPage } from '../scripts/render-page.mjs';
+import { TOOLS } from '../src/tools.mjs';
 
 const SITE = 'https://example.test/site/';
 const template = readFileSync(fileURLToPath(new URL('../src/index.html', import.meta.url)), 'utf8');
 const render = (page, lang) => renderPage(template, page, lang, { siteUrl: SITE, pandocVersion: '9.9' });
+const toolTemplate = readFileSync(fileURLToPath(new URL('../src/tool.html', import.meta.url)), 'utf8');
+const renderTool = (tool, lang) => renderToolPage(toolTemplate, tool, lang, { siteUrl: SITE });
 
 /** A value's shape: its keys, and theirs for nested objects (convertTo, formatNote…), functions as such. */
 const shape = (value) =>
@@ -34,6 +37,15 @@ test('every page has an address per language, none shared, and an example in eac
     }
   }
   assert.equal(PAGES[0]?.path.en, '', 'the first page is the home page');
+  // The tool pages too, and none at a converter page's address.
+  const toolPaths = TOOLS.flatMap((tool) => LANGUAGES.map((lang) => tool.path[lang]));
+  assert.equal(new Set([...paths, ...toolPaths]).size, paths.length + toolPaths.length);
+  for (const tool of TOOLS) {
+    for (const lang of LANGUAGES) {
+      assert.match(tool.path[lang], /^(?:[a-z0-9-]+\/)+$/);
+      if (lang !== 'en') assert.ok(tool.path[lang].startsWith(`${lang}/`), `${tool.id} ${lang}`);
+    }
+  }
 });
 
 test('the shared texts and each page’s own exist in every language, with the same keys', () => {
@@ -44,6 +56,8 @@ test('the shared texts and each page’s own exist in every language, with the s
     // Any other key replaces a shared text, so it must name one: a typo would silently change nothing.
     for (const key of Object.keys(page.text.en)) if (!own.has(key)) assert.ok(key in MESSAGES.en, `${page.id}: ${key}`);
   }
+  // A tool page's text: same keys, same number of features and steps, in every language.
+  for (const tool of TOOLS) for (const lang of LANGUAGES) assert.deepEqual(shape(tool.text[lang]), shape(tool.text.en), `${tool.id} ${lang}`);
 });
 
 test('the counting texts agree with their number in every language', () => {
@@ -114,6 +128,46 @@ for (const page of PAGES) {
   }
 }
 
+test('a converter page leads to each tool’s page on this site, a tool page to the stores', () => {
+  const html = render(PAGES[1], 'fr');
+  const root = rootFrom(PAGES[1].path.fr);
+  for (const tool of TOOLS) {
+    const badges = html.split(`<a class="badge" data-store="`).slice(1).map((b) => b.slice(0, b.indexOf('</a>'))).filter((b) => b.includes(`href="${root}${tool.path.fr}"`));
+    assert.equal(badges.length, Math.max(tool.stores.length, 1), tool.id);
+    assert.ok(html.includes(`<li><a href="${root}${tool.path.fr}"><strong>${tool.text.fr.catalog}</strong>`), `${tool.id} tile`);
+  }
+  assert.doesNotMatch(html, /marketplace\.visualstudio\.com|open-vsx\.org/, 'the stores are linked from the tool pages only');
+  const vscode = renderTool(TOOLS.find((t) => t.id === 'vscode-extension'), 'fr');
+  for (const store of TOOLS[0].stores) assert.ok(vscode.includes(`href="${store.href}"`), store.name);
+});
+
+for (const tool of TOOLS) {
+  for (const lang of LANGUAGES) {
+    test(`tool ${tool.id} (${lang}): its language, its own heading, every field filled`, () => {
+      const html = renderTool(tool, lang);
+      const { tag } = LANGUAGE_INFO[lang];
+      const root = rootFrom(tool.path[lang]);
+      assert.doesNotMatch(html, /\{\{\w+\}\}/);
+      assert.doesNotMatch(html, /data-text="\w+"[^>]*><\//, 'an empty data-text element');
+      assert.match(html, new RegExp(`<html lang="${tag}">`));
+      assert.ok(html.includes(`<link rel="canonical" href="${SITE}${tool.path[lang]}">`));
+      for (const l of LANGUAGES) assert.ok(html.includes(`hreflang="${LANGUAGE_INFO[l].tag}" href="${SITE}${tool.path[l]}"`), `alternate ${l}`);
+      assert.ok(html.includes(`<script type="module" src="${root}tool.js"></script>`));
+      assert.ok(html.includes(`<title>md2nativedocx: ${tool.text[lang].title}</title>`));
+      assert.equal((html.match(/<h3>/g) ?? []).length, tool.text[lang].features.length);
+      // The converter, the other tools and the two packages, never itself.
+      assert.ok(html.includes(`<li><a href="${`${root}${PAGES[0].path[lang]}` || './'}"><strong>`), 'converter tile');
+      for (const other of TOOLS) assert.equal(html.includes(`<li><a href="${root}${other.path[lang]}">`), other !== tool, other.id);
+    });
+  }
+}
+
+test('the tool pages keep the converter pages’ security policy', () => {
+  const policy = (/** @type {string} */ html) => html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1];
+  assert.ok(policy(template));
+  assert.equal(policy(toolTemplate), policy(template));
+});
+
 test('the drawing’s source line fits its box in every language', () => {
   // The box leaves 27 monospace cells after its margin (12 px type in a 214-unit box); a CJK character takes two.
   for (const lang of LANGUAGES) {
@@ -131,10 +185,11 @@ test('text is escaped on its way into the HTML', () => {
   assert.ok(!html.includes('<b>"x"'));
 });
 
-test('the sitemap lists every page in every language, each with its alternates', () => {
+test('the sitemap lists every page and tool page in every language, each with its alternates', () => {
   const xml = renderSitemap(SITE, '2026-12-05');
-  assert.equal((xml.match(/<loc>/g) ?? []).length, PAGES.length * LANGUAGES.length);
-  assert.equal((xml.match(/hreflang="x-default"/g) ?? []).length, PAGES.length * LANGUAGES.length);
-  assert.equal((xml.match(/hreflang="zh-CN"/g) ?? []).length, PAGES.length * LANGUAGES.length);
-  for (const page of PAGES) for (const lang of LANGUAGES) assert.ok(xml.includes(`<loc>${SITE}${page.path[lang]}</loc>`));
+  const all = [...PAGES, ...TOOLS];
+  assert.equal((xml.match(/<loc>/g) ?? []).length, all.length * LANGUAGES.length);
+  assert.equal((xml.match(/hreflang="x-default"/g) ?? []).length, all.length * LANGUAGES.length);
+  assert.equal((xml.match(/hreflang="zh-CN"/g) ?? []).length, all.length * LANGUAGES.length);
+  for (const { path } of all) for (const lang of LANGUAGES) assert.ok(xml.includes(`<loc>${SITE}${path[lang]}</loc>`));
 });

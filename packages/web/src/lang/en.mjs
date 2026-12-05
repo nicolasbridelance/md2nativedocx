@@ -101,8 +101,13 @@ export const messages = {
   catalogTitle: 'Other conversions',
 
   elsewhereTitle: 'Also where you already work',
-  vscodeTitle: 'VS Code extension',
-  vscodeText: 'Export the Markdown you are editing in one click. Also on Open VSX for VSCodium, Cursor and Windsurf.',
+  getItOn: 'Get it on',
+  comingSoonTo: 'Coming soon to',
+  featuresTitle: 'What it does',
+  toolOthersTitle: 'Other ways to use md2nativedocx',
+  converterTile: 'In your browser',
+  converterTileText: 'Convert right here, nothing to install, nothing sent anywhere.',
+  followGithub: 'Follow it on GitHub',
   cliTitle: 'Command line',
   cliText: 'npx @md2nativedocx/cli report.md, with your Word template, page setup, .pptx and .odt output.',
   mcpTitle: 'MCP server',
@@ -196,6 +201,59 @@ export const pageText = {
     how2Text: 'Pandoc, the standard document converter, runs inside this page. The flowcharts are drawn as native LibreOffice shapes, not as pictures.',
     how3Title: 'Edit everything in LibreOffice',
     how3Text: 'Click a box to retype it, drag it and its connectors follow; the rest is ordinary Writer text.',
+  },
+};
+
+/** Each tool page’s own text (tools.mjs, ToolText). */
+export const toolText = {
+  'vscode-extension': {
+    title: 'VS Code extension: Markdown to Word, diagrams as editable shapes',
+    description: 'Free VS Code extension that exports Markdown to Word (.docx), PowerPoint and LibreOffice, Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts. On the VS Code Marketplace and on Open VSX for VSCodium, Cursor and Windsurf.',
+    titleLead: 'Export to Word',
+    titleAccent: 'without leaving VS Code',
+    tagline: 'One click turns the Markdown you are editing into a complete Word document, its diagrams as shapes, SmartArt and charts your readers can edit. For VS Code, and through Open VSX for VSCodium, Cursor and Windsurf.',
+    catalog: 'VS Code extension',
+    catalogText: 'Export the Markdown you are editing in one click. Also on Open VSX.',
+    imageAlt: 'A Markdown file in VS Code with three diagrams; above each one, a line says what it becomes in Word: SmartArt, Word shapes or a Word chart',
+    features: [
+      { title: 'One click, from where you are', text: 'Export to Word at the top of every Markdown file, in the status bar and in the file list’s right-click menu, several files at once.' },
+      { title: 'Know what each diagram becomes', text: 'Above each diagram, a line says whether it will be SmartArt, a Word chart or Word shapes, and why. Hover it for the details.' },
+      { title: 'Your company’s look', text: 'Your Word template, page size, margins, fonts, page numbers and a table of contents: the document comes out ready to hand over.' },
+      { title: 'PowerPoint, LibreOffice, one diagram', text: 'A deck with one slide per diagram, an .odt for LibreOffice, or a single diagram; Copy for Word puts it on the clipboard.' },
+    ],
+    stepsTitle: 'Install it',
+    steps: [
+      'In VS Code, install md2nativedocx from the VS Code Marketplace; in VSCodium, Cursor or Windsurf, from Open VSX.',
+      'Open a Markdown file and click Export to Word at the top of it.',
+      'On the first export, if Pandoc is not installed, the extension downloads its official release once and checks its fingerprint.',
+    ],
+  },
+  'word-add-in': {
+    title: 'Word add-in: paste Markdown into Word, diagrams as editable shapes',
+    description: 'The md2nativedocx add-in for Microsoft Word, in preparation: paste Markdown or open a .md file, its Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts. Converted inside Word, nothing sent anywhere.',
+    titleLead: 'Markdown in Word,',
+    titleAccent: 'in one paste',
+    tagline: 'Copy Markdown from anywhere, an AI assistant’s answer or a README, and paste it into your Word document: headings, tables and lists as Word styles, diagrams as shapes, SmartArt and charts you can edit.',
+    catalog: 'Word add-in',
+    catalogText: 'Paste Markdown straight into Word. Coming soon.',
+    badge: 'Word',
+    status: 'In preparation: the add-in is not in Microsoft’s add-in store yet.',
+    artHome: 'Home',
+    artPaste: 'Paste Markdown',
+    artFile: '.md file',
+    artSettings: 'Settings',
+    features: [
+      { title: 'Paste Markdown', text: 'Click Paste Markdown on the Home tab: the Markdown you copied arrives at the cursor, converted, its diagrams drawn.' },
+      { title: 'Open or insert a .md file', text: 'As a new Word document, or at the cursor in the document you are writing.' },
+      { title: 'Diagrams you can edit', text: 'Shapes with attached arrows, SmartArt and Word charts with Edit Data, as with the converter on this site.' },
+      { title: 'Nothing leaves Word', text: 'Pandoc runs inside the add-in itself: your text is never sent anywhere.' },
+    ],
+    stepsTitle: 'How it will work',
+    steps: [
+      'Add md2nativedocx from Word’s Add-ins button.',
+      'A Markdown group appears on the Home tab.',
+      'Copy Markdown, then click Paste Markdown.',
+    ],
   },
 };
 

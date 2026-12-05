@@ -1,8 +1,8 @@
 /**
  * The site's languages, the six of the VS Code extension. Each one's words live in its own file under
- * src/lang/ (the texts every page shares, each page's own, each page's example); every page exists in
- * every language at its own address (site-pages.mjs). The build writes the texts into the HTML, and
- * main.mjs uses the rest for what it shows while it works.
+ * src/lang/ (the texts every page shares, each page's own, each page's example, each tool page's); every
+ * page exists in every language at its own address (site-pages.mjs, tools.mjs). The build writes the texts
+ * into the HTML, and main.mjs uses the rest for what it shows while it works.
  */
 
 import * as en from './lang/en.mjs';
@@ -43,6 +43,15 @@ export const MESSAGES = { en: en.messages, fr: fr.messages, de: de.messages, es:
  */
 export function pageTextOf(id) {
   return /** @type {Record<Language, Record<string, string>>} */ (Object.fromEntries(LANGUAGES.map((l) => [l, FILES[l].pageText[/** @type {keyof typeof en.pageText} */ (id)]])));
+}
+
+/**
+ * One tool page's own text in every language.
+ * @param {string} id A tool id (tools.mjs).
+ * @returns {Record<Language, import('./tools.mjs').ToolText>}
+ */
+export function toolTextOf(id) {
+  return /** @type {Record<Language, import('./tools.mjs').ToolText>} */ (Object.fromEntries(LANGUAGES.map((l) => [l, FILES[l].toolText[/** @type {keyof typeof en.toolText} */ (id)]])));
 }
 
 /**
