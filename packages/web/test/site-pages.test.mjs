@@ -4,29 +4,69 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LANGUAGES, PAGES, rootFrom } from '../src/site-pages.mjs';
 import { EXAMPLES } from '../src/examples.mjs';
-import { MESSAGES } from '../src/i18n.mjs';
+import { LANGUAGE_INFO, MESSAGES, languageOfTag } from '../src/i18n.mjs';
 import { renderPage, renderSitemap } from '../scripts/render-page.mjs';
 
 const SITE = 'https://example.test/site/';
 const template = readFileSync(fileURLToPath(new URL('../src/index.html', import.meta.url)), 'utf8');
 const render = (page, lang) => renderPage(template, page, lang, { siteUrl: SITE, pandocVersion: '9.9' });
 
+/** A value's shape: its keys, and theirs for nested objects (convertTo, formatNote…), functions as such. */
+const shape = (value) =>
+  typeof value === 'function' ? 'function'
+  : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map((k) => [k, shape(value[k])]))
+  : typeof value;
+
+test('the six languages of the VS Code extension, English first', () => {
+  assert.deepEqual(LANGUAGES, ['en', 'fr', 'de', 'es', 'ru', 'zh']);
+  for (const lang of LANGUAGES) assert.equal(MESSAGES[lang].lang, lang);
+});
+
 test('every page has an address per language, none shared, and an example in each language', () => {
   const paths = PAGES.flatMap((page) => LANGUAGES.map((lang) => page.path[lang]));
   assert.equal(new Set(paths).size, paths.length);
   for (const path of paths) assert.match(path, /^(?:[a-z0-9-]+\/)*$/);
-  for (const page of PAGES) for (const lang of LANGUAGES) assert.ok(EXAMPLES[page.id]?.[lang], `${page.id} ${lang}`);
+  for (const page of PAGES) {
+    for (const lang of LANGUAGES) {
+      assert.ok(EXAMPLES[page.id]?.[lang], `${page.id} ${lang}`);
+      // Each language's pages live in its own folder, so a crawler sees one tree per language.
+      if (lang !== 'en') assert.ok(page.path[lang].startsWith(`${lang}/`), `${page.id} ${lang}`);
+    }
+  }
   assert.equal(PAGES[0]?.path.en, '', 'the first page is the home page');
 });
 
-test('the shared texts and each page’s own exist in both languages, with the same keys', () => {
-  assert.deepEqual(Object.keys(MESSAGES.fr).sort(), Object.keys(MESSAGES.en).sort());
+test('the shared texts and each page’s own exist in every language, with the same keys', () => {
+  for (const lang of LANGUAGES) assert.deepEqual(shape(MESSAGES[lang]), shape(MESSAGES.en), lang);
   const own = new Set(['title', 'description', 'titleLead', 'titleAccent', 'tagline', 'catalog', 'catalogText']);
   for (const page of PAGES) {
-    assert.deepEqual(Object.keys(page.text.fr).sort(), Object.keys(page.text.en).sort(), page.id);
+    for (const lang of LANGUAGES) assert.deepEqual(Object.keys(page.text[lang]).sort(), Object.keys(page.text.en).sort(), `${page.id} ${lang}`);
     // Any other key replaces a shared text, so it must name one: a typo would silently change nothing.
     for (const key of Object.keys(page.text.en)) if (!own.has(key)) assert.ok(key in MESSAGES.en, `${page.id}: ${key}`);
   }
+});
+
+test('the counting texts agree with their number in every language', () => {
+  assert.equal(MESSAGES.ru.done('1,2', 1), 'Готово за 1,2 с, 1 диаграмма.');
+  assert.equal(MESSAGES.ru.done('1,2', 3), 'Готово за 1,2 с, 3 диаграммы.');
+  assert.equal(MESSAGES.ru.done('1,2', 5), 'Готово за 1,2 с, 5 диаграмм.');
+  assert.equal(MESSAGES.ru.done('1,2', 11), 'Готово за 1,2 с, 11 диаграмм.');
+  assert.equal(MESSAGES.ru.done('1,2', 21), 'Готово за 1,2 с, 21 диаграмма.');
+  assert.equal(MESSAGES.de.warningsTitle(1), '1 Hinweis zu dieser Konvertierung');
+  assert.equal(MESSAGES.de.warningsTitle(2), '2 Hinweise zu dieser Konvertierung');
+  for (const lang of LANGUAGES) assert.doesNotMatch(MESSAGES[lang].done('1', 0), /\d+\D+\d/, `${lang}: no diagram count without diagrams`);
+});
+
+test('a browser language leads to one of the six, Traditional Chinese to none', () => {
+  assert.equal(languageOfTag('de-AT'), 'de');
+  assert.equal(languageOfTag('es-419'), 'es');
+  assert.equal(languageOfTag('zh-CN'), 'zh');
+  assert.equal(languageOfTag('zh-Hans-SG'), 'zh');
+  assert.equal(languageOfTag('zh'), 'zh');
+  assert.equal(languageOfTag('zh-TW'), null);
+  assert.equal(languageOfTag('zh-Hant-HK'), null);
+  assert.equal(languageOfTag('it-IT'), null);
+  for (const lang of LANGUAGES) assert.equal(languageOfTag(LANGUAGE_INFO[lang].tag), lang, 'each page’s own <html lang> reads back');
 });
 
 test('rootFrom climbs one folder per path segment', () => {
@@ -39,20 +79,24 @@ for (const page of PAGES) {
   for (const lang of LANGUAGES) {
     test(`${page.id} (${lang}): its language, its own heading and questions, every field filled`, () => {
       const html = render(page, lang);
+      const { tag } = LANGUAGE_INFO[lang];
       assert.doesNotMatch(html, /\{\{\w+\}\}/);
       assert.doesNotMatch(html, /data-text="\w+"[^>]*><\//, 'an empty data-text element');
-      assert.match(html, new RegExp(`<html lang="${lang}">`));
+      assert.match(html, new RegExp(`<html lang="${tag}">`));
       assert.ok(html.includes(`<link rel="canonical" href="${SITE}${page.path[lang]}">`));
-      for (const l of LANGUAGES) assert.ok(html.includes(`hreflang="${l}" href="${SITE}${page.path[l]}"`), `alternate ${l}`);
+      for (const l of LANGUAGES) assert.ok(html.includes(`hreflang="${LANGUAGE_INFO[l].tag}" href="${SITE}${page.path[l]}"`), `alternate ${l}`);
       assert.ok(html.includes(`hreflang="x-default" href="${SITE}${page.path.en}"`));
       const root = rootFrom(page.path[lang]);
       assert.ok(html.includes(`<script type="module" src="${root}app.js"></script>`));
       assert.ok(html.includes(`href="${root}styles.css"`));
       assert.ok(html.includes(`<body data-page="${page.id}">`));
       assert.equal((html.match(/<dt>/g) ?? []).length, page.faq.length);
-      // The French page links to the English one and the other way round.
-      const other = LANGUAGES.find((l) => l !== lang);
-      assert.ok(html.includes(`id="lang-switch" href="${`${root}${page.path[other]}` || './'}" hreflang="${other}"`));
+      // The language menu links this page in every language, the current one marked.
+      for (const l of LANGUAGES) {
+        const { tag: lTag, name } = LANGUAGE_INFO[l];
+        const current = l === lang ? ' aria-current="page"' : '';
+        assert.ok(html.includes(`<a href="${`${root}${page.path[l]}` || './'}" hreflang="${lTag}" lang="${lTag}" data-lang="${l}"${current}>${name}</a>`), `menu ${l}`);
+      }
       // Every other page is linked once, none twice, not itself.
       for (const p of PAGES) {
         const href = `${root}${p.path[lang]}` || './';
@@ -61,9 +105,24 @@ for (const page of PAGES) {
       }
       assert.ok(html.includes(`<span class="accent" data-text="titleAccent">${page.text[lang].titleAccent}</span>`));
       assert.ok(html.includes(`<title>md2nativedocx: ${page.text[lang].title}</title>`));
+      // The drawing beside the heading speaks the page's language, boxes and source alike.
+      const t = MESSAGES[lang];
+      assert.ok(html.includes(`data-text="heroReview">${t.heroReview}</text>`));
+      assert.ok(html.includes(`>  A[${t.heroDraft}] --&gt; B{${t.heroReview}}</text>`));
+      assert.ok(html.includes(`<meta property="og:image:alt" content="${t.ogImageAlt}">`));
     });
   }
 }
+
+test('the drawing’s source line fits its box in every language', () => {
+  // The box leaves 27 monospace cells after its margin (12 px type in a 214-unit box); a CJK character takes two.
+  for (const lang of LANGUAGES) {
+    const t = MESSAGES[lang];
+    const line = `  A[${t.heroDraft}] --> B{${t.heroReview}}`;
+    const cells = [...line].reduce((n, ch) => n + (/[　-鿿＀-￯]/.test(ch) ? 2 : 1), 0);
+    assert.ok(cells <= 27, `${lang}: "${line}" takes ${cells} cells`);
+  }
+});
 
 test('text is escaped on its way into the HTML', () => {
   const page = { ...PAGES[0], text: { ...PAGES[0].text, en: { ...PAGES[0].text.en, tagline: '<b>"x" & y</b>' } } };
@@ -76,5 +135,6 @@ test('the sitemap lists every page in every language, each with its alternates',
   const xml = renderSitemap(SITE, '2026-12-05');
   assert.equal((xml.match(/<loc>/g) ?? []).length, PAGES.length * LANGUAGES.length);
   assert.equal((xml.match(/hreflang="x-default"/g) ?? []).length, PAGES.length * LANGUAGES.length);
+  assert.equal((xml.match(/hreflang="zh-CN"/g) ?? []).length, PAGES.length * LANGUAGES.length);
   for (const page of PAGES) for (const lang of LANGUAGES) assert.ok(xml.includes(`<loc>${SITE}${page.path[lang]}</loc>`));
 });

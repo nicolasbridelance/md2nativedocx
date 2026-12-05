@@ -1,0 +1,371 @@
+/**
+ * The site in English: the texts every page shares, each page's own (site-pages.mjs), and each page's
+ * example. Every other language's file has the same three exports with the same keys
+ * (test/site-pages.test.mjs checks it), so a translator works in one file. English is also what a
+ * search engine reads first: the English pages never redirect (main.mjs).
+ */
+
+export const messages = {
+  lang: 'en',
+  eyebrow: 'Free and open source · public domain',
+  proofShapes: 'Every box is a Word shape you can retype and move',
+  proofSmartArt: 'SmartArt and Word charts with editable data',
+  // The drawing beside the heading: a flowchart's three boxes, and their Mermaid source.
+  heroDraft: 'Draft',
+  heroReview: 'Review',
+  heroPublish: 'Publish',
+  // The link-preview image's description.
+  ogImageAlt: 'Mermaid code turned into a Word page whose flowchart boxes are editable shapes',
+  navGithub: 'GitHub',
+  privacy: 'Everything happens in your browser: your text is never sent anywhere.',
+  languageMenu: 'Language',
+  editorLabel: 'Your Markdown',
+  openFile: 'Open a .md file',
+  loadExample: 'Load an example',
+  clear: 'Clear',
+  dropHint: 'Drop a Markdown file here',
+  placeholder: '# Title\n\nWrite or paste Markdown here, with ```mermaid diagrams…',
+  loadedFrom: (name) => `From ${name}`,
+  charCount: (n) => `${n.toLocaleString('en')} characters`,
+
+  engineTitle: 'Conversion engine',
+  engineWhy: 'Why wait?',
+  engineWhyText: (mb, version) =>
+    `The document is converted by Pandoc ${version}, the standard document converter, running here in your browser rather than on a server: that is how your text stays with you. Its engine is a ${mb} MB file (about a quarter of that to download). Your browser keeps it, so next time the page is ready almost at once.`,
+  engineIdle: 'Not loaded yet.',
+  engineSaveData: 'Your browser asks to save data, so the engine (about 17 MB) was not downloaded automatically.',
+  engineLoadNow: 'Download the engine',
+  engineDownload: (done, total) => `Downloading the engine: ${done} of ${total} MB. Only this once.`,
+  engineCache: 'Loading the engine from your browser’s storage…',
+  engineVerify: 'Checking that the engine file is the published one…',
+  engineCompile: 'Preparing the engine (a few seconds, once per visit)…',
+  engineReady: (seconds) => `Ready (${seconds} s). A conversion now takes a few seconds at most.`,
+  engineUnsupported: 'This browser is too old to run the converter. Use a recent version of Chrome, Edge, Firefox or Safari.',
+  engineNetwork: 'The engine could not be downloaded. Check your connection, then retry.',
+  engineIntegrity: 'The engine file did not match its published fingerprint, so it was not run. Retry; if it happens again, please report it.',
+  engineInternal: 'The engine could not start.',
+  retry: 'Retry',
+
+  optionsTitle: 'Options',
+  optSmartArt: 'SmartArt',
+  optSmartArtHint: 'Processes, cycles, trees, mind maps and timelines become SmartArt you can restyle in Word.',
+  optCharts: 'Word charts',
+  optChartsHint: 'Pie, bar, line and radar charts become Word charts with editable data.',
+  optToc: 'Table of contents',
+  optTocHint: 'Word fills it in when the document is opened.',
+
+  convertTo: { docx: 'Convert to Word (.docx)', pptx: 'Convert to PowerPoint (.pptx)', odt: 'Convert to LibreOffice (.odt)' },
+  formatLegend: 'Choose what to make',
+  formatNote: {
+    docx: '',
+    pptx: 'One slide per diagram, titled with the heading above it. The text around the diagrams is left out.',
+    odt: 'For LibreOffice Writer. Flowcharts are drawn as shapes; the other diagram types are not drawn yet.',
+  },
+  convertQueued: 'Will convert as soon as the engine is ready…',
+  converting: 'Converting…',
+  emptyInput: 'There is nothing to convert yet: write or paste some Markdown first.',
+  convertShortcut: 'Shortcut: Ctrl+Enter (⌘+Enter on a Mac)',
+
+  howTitle: 'How it works',
+  how1Title: 'Write or paste Markdown',
+  how1Text: 'Headings, tables, lists, code, maths, and diagrams in ```mermaid or ```plantuml blocks. Or open a .md file.',
+  how2Title: 'Converted in your browser',
+  how2Text: 'Pandoc, the standard document converter, runs inside this page. The diagrams are drawn as native Word objects, not as pictures.',
+  how3Title: 'Edit everything in Word',
+  how3Text: 'Click a box to retype it, drag it and its arrows follow, restyle a SmartArt, change a chart’s figures with Edit Data.',
+
+  faqTitle: 'Questions',
+  faqNativeQ: 'Can Mermaid diagrams become editable shapes in Word, rather than images?',
+  faqNativeA: 'Yes, that is what this converter is for. Most Markdown to Word converters, and Pandoc with a Mermaid filter, insert each diagram as a PNG or SVG picture. Here every box is a Word shape you can retype, move or recolour, and its arrows are connectors that stay attached when the box moves. Processes, cycles, org charts and mind maps become SmartArt; pie, bar, line and radar charts become Word charts with Edit Data.',
+  faqTypesQ: 'Which diagram types are supported?',
+  faqTypesA: 'All 32 Mermaid diagram types, among them flowchart, sequence, class, state, entity-relationship, Gantt, pie, mind map, timeline, C4, git graph, kanban and XY chart. PlantUML sequence, class, state and activity diagrams too.',
+  faqOneQ: 'I only have one Mermaid diagram. Can I convert just that?',
+  faqOneA: 'Yes. Paste the Mermaid code alone, with or without its ```mermaid fence, or open a .mmd file. You get a Word document holding that diagram; Copy for Word puts it on the clipboard instead, to paste into a document you already have.',
+  faqPrivateQ: 'Is my document sent to a server?',
+  faqPrivateA: 'No. The page downloads Pandoc and the diagram engine once, then converts on your computer. Your text never leaves the browser, which you can check in its developer tools: the page is not allowed to contact any other site.',
+  faqFormatsQ: 'Can I get PowerPoint or LibreOffice instead of Word?',
+  faqFormatsA: 'Yes. PowerPoint (.pptx) gives one slide per diagram, made of editable shapes. LibreOffice (.odt) draws flowcharts as native LibreOffice shapes; the other diagram types are not drawn there yet.',
+  faqDocumentQ: 'Does the rest of the document convert properly?',
+  faqDocumentA: 'Yes, Pandoc converts it: headings as Word heading styles, tables, lists, footnotes, code, and LaTeX maths as Word equations. The VS Code extension and the command line also apply your company’s Word template and page setup.',
+
+  faqPasteQ: 'How do I put the diagram into a document I already have?',
+  faqPasteA: 'Convert, then press Copy for Word and paste with Ctrl+V: the boxes and arrows arrive as Word shapes in a drawing canvas, still editable. SmartArt and charts arrive as shapes too; to keep them as SmartArt and charts, open the downloaded file and copy the diagram from there.',
+  faqPlantUmlQ: 'Do I need Java or a PlantUML server?',
+  faqPlantUmlA: 'No. md2nativedocx reads the PlantUML text with its own code and draws the diagram itself: PlantUML is never run and nothing is sent anywhere. An !include is not followed; the page tells you instead.',
+  faqPlantUmlTypesQ: 'Which PlantUML diagrams are supported?',
+  faqPlantUmlTypesA: 'Sequence, class, state and activity diagrams, drawn as Word shapes you can retype and move. The other PlantUML diagram types are not drawn yet. Mermaid diagrams can sit in the same document.',
+  faqSlidesQ: 'What goes on each slide?',
+  faqSlidesA: 'One diagram per slide, titled with the Markdown heading just above it, its boxes and arrows as PowerPoint shapes. The text between the diagrams is left out: for a whole document, choose Word.',
+  faqOdtQ: 'Which diagrams are drawn in LibreOffice?',
+  faqOdtA: 'Flowcharts, as native LibreOffice shapes whose connectors stay attached when a box moves. The other Mermaid diagram types are not drawn in .odt yet: each is left as a note. The rest of the document (headings, tables, lists, maths) converts as usual.',
+  catalogTitle: 'Other conversions',
+
+  elsewhereTitle: 'Also where you already work',
+  vscodeTitle: 'VS Code extension',
+  vscodeText: 'Export the Markdown you are editing in one click. Also on Open VSX for VSCodium, Cursor and Windsurf.',
+  cliTitle: 'Command line',
+  cliText: 'npx @md2nativedocx/cli report.md, with your Word template, page setup, .pptx and .odt output.',
+  mcpTitle: 'MCP server',
+  mcpText: 'Let an AI assistant hand you a finished Word document, diagrams editable, from a conversation.',
+
+  stepsTitle: 'Conversion',
+  stepWait: 'Waiting for the engine',
+  stepWaitDownload: (percent) => `Waiting for the engine (downloaded ${percent} %)`,
+  stepWaitPrepare: 'Waiting for the engine (being prepared)',
+  stepRead: 'Reading the Markdown',
+  stepDiagrams: (done, total) => (total === undefined ? 'Drawing the diagrams' : total === 0 ? 'No diagram in this document' : `Drawing the diagrams (${done} of ${total})`),
+  stepWrite: { docx: 'Writing the Word document', pptx: 'Putting the slides together', odt: 'Writing the LibreOffice document' },
+  stepFinish: { docx: 'Adding SmartArt and charts, final checks', pptx: 'Final checks', odt: 'Final checks' },
+  done: (seconds, diagrams) => `Done in ${seconds} s${diagrams ? `, ${diagrams} diagram${diagrams > 1 ? 's' : ''}` : ''}.`,
+  download: (name) => `Download ${name}`,
+  openIn: {
+    docx: 'Open it in Word: click a box to retype it, drag it and its arrows follow.',
+    pptx: 'Open it in PowerPoint: every box is a shape you can retype, move and restyle.',
+    odt: 'Open it in LibreOffice Writer: click a box to retype it, drag it and its arrows follow.',
+  },
+  copyForWord: 'Copy for Word',
+  copyHint: 'Then paste it into a document you already have (Ctrl+V). Text, tables and diagram shapes stay editable; SmartArt and charts arrive as shapes.',
+  copied: 'Copied. Paste it into your Word document with Ctrl+V (⌘+V on a Mac).',
+  copyRefused: (reason) => `The browser did not allow the copy (${reason}). Use the download instead.`,
+  intoExisting: 'To keep SmartArt and charts too: open the downloaded file, press Ctrl+A then Ctrl+C, and paste into your document.',
+  warningsTitle: (n) => `${n} note${n > 1 ? 's' : ''} about this conversion`,
+  failed: 'The conversion failed:',
+
+  footerPandoc: (version) => `Converter: Pandoc ${version} (GPL-2.0-or-later).`,
+  footerNotices: 'Third-party notices',
+  footerLicense: 'License',
+  footerSource: 'Source code',
+  footerProject: 'md2nativedocx on GitHub (public domain, CC0)',
+};
+
+/** Each page's own text (site-pages.mjs, PageText). */
+export const pageText = {
+  'markdown-to-word': {
+    title: 'Markdown to Word, Mermaid diagrams as editable shapes',
+    description: 'Free Markdown to Word (.docx) converter that turns Mermaid and PlantUML diagrams into editable Word shapes, SmartArt and charts, not images. Runs entirely in your browser: nothing is sent anywhere.',
+    titleLead: 'Markdown to Word,',
+    titleAccent: 'diagrams included',
+    tagline: 'Paste Markdown with Mermaid or PlantUML diagrams, get a Word document where every diagram is real, editable shapes, SmartArt or charts. Not pictures.',
+    catalog: 'Markdown → Word',
+    catalogText: 'A whole document, its diagrams as Word shapes, SmartArt and charts.',
+  },
+  'mermaid-to-word': {
+    title: 'Mermaid to Word, as editable shapes instead of an image',
+    description: 'Convert a Mermaid diagram to Word (.docx) as native shapes with attached arrows, SmartArt or Word charts, instead of a PNG. Or copy it straight into your document. Free, in your browser.',
+    titleLead: 'Mermaid to Word,',
+    titleAccent: 'as shapes you can edit',
+    tagline: 'Paste a Mermaid diagram, get a Word document where every box is a real Word shape and every arrow stays attached. Or copy it straight into the document you are writing. Not a picture.',
+    catalog: 'Mermaid → Word',
+    catalogText: 'One diagram, downloaded as .docx or copied into your document.',
+  },
+  'plantuml-to-word': {
+    title: 'PlantUML to Word, as editable shapes',
+    description: 'Convert PlantUML sequence, class, state and activity diagrams to Word (.docx) as native, editable shapes. No Java, no PlantUML server: it runs in your browser.',
+    titleLead: 'PlantUML to Word,',
+    titleAccent: 'as shapes you can edit',
+    tagline: 'Paste PlantUML sequence, class, state or activity diagrams, get a Word document where every element is an editable Word shape. No Java, no PlantUML server: it all runs in your browser.',
+    catalog: 'PlantUML → Word',
+    catalogText: 'Sequence, class, state and activity diagrams as Word shapes.',
+  },
+  'mermaid-to-powerpoint': {
+    title: 'Mermaid to PowerPoint, one editable slide per diagram',
+    description: 'Turn Mermaid diagrams into a PowerPoint deck (.pptx): one slide per diagram, every box a shape you can retype, move and restyle. Free, in your browser, nothing sent anywhere.',
+    titleLead: 'Mermaid to PowerPoint,',
+    titleAccent: 'one slide per diagram',
+    tagline: 'Paste Mermaid diagrams, get a PowerPoint deck with one slide per diagram, titled with the heading above it. Every box is a shape you can retype, move and restyle.',
+    catalog: 'Mermaid → PowerPoint',
+    catalogText: 'One editable slide per diagram.',
+    how1Title: 'Write or paste diagrams',
+    how1Text: 'Mermaid diagrams in ```mermaid blocks, each under a heading that becomes its slide’s title. Or open a .md or .mmd file.',
+    proofShapes: 'Every box is a PowerPoint shape you can retype and move',
+    proofSmartArt: 'One slide per diagram, titled with the heading above it',
+    how2Text: 'Pandoc, the standard document converter, runs inside this page. The diagrams are drawn as native PowerPoint shapes, not as pictures.',
+    how3Title: 'Edit everything in PowerPoint',
+    how3Text: 'Click a box to retype it, move it or restyle it like any other PowerPoint shape.',
+  },
+  'markdown-to-libreoffice': {
+    title: 'Markdown to LibreOffice (.odt), flowcharts as native shapes',
+    description: 'Convert Markdown to an OpenDocument text (.odt) for LibreOffice Writer, with Mermaid flowcharts drawn as native LibreOffice shapes and connectors. Free, in your browser.',
+    titleLead: 'Markdown to LibreOffice,',
+    titleAccent: 'flowcharts included',
+    tagline: 'Paste Markdown, get an OpenDocument text (.odt) for LibreOffice Writer, where Mermaid flowcharts are native LibreOffice shapes with attached connectors.',
+    catalog: 'Markdown → LibreOffice',
+    catalogText: 'An .odt for Writer, flowcharts as LibreOffice shapes.',
+    proofShapes: 'Every flowchart box is a LibreOffice shape you can retype and move',
+    proofSmartArt: 'Headings, tables, lists and maths as an ordinary Writer document',
+    how2Text: 'Pandoc, the standard document converter, runs inside this page. The flowcharts are drawn as native LibreOffice shapes, not as pictures.',
+    how3Title: 'Edit everything in LibreOffice',
+    how3Text: 'Click a box to retype it, drag it and its connectors follow; the rest is ordinary Writer text.',
+  },
+};
+
+const FENCE = '```';
+
+/** The example each page loads: it produces what that page announces (scripts/check-examples.mjs). */
+export const examples = {
+  'markdown-to-word': `---
+title: Release review
+---
+
+# Where we are
+
+The release went out on time. This report covers **how it flows**, who talks to whom, and what is next.
+
+## How a change ships
+
+${FENCE}mermaid
+flowchart TD
+  A[Pull request] --> B{Review}
+  B -- approved --> C[Merge]
+  B -- changes --> A
+  C --> D[(Release)]
+${FENCE}
+
+## Who calls whom
+
+${FENCE}mermaid
+sequenceDiagram
+  participant U as User
+  participant A as App
+  participant S as Server
+  U->>A: Export
+  A->>S: Convert
+  S-->>A: Document
+  A-->>U: Download
+${FENCE}
+
+## Where the time went
+
+${FENCE}mermaid
+pie title Time spent
+  "Build" : 45
+  "Tests" : 30
+  "Review" : 25
+${FENCE}
+
+## Next steps
+
+${FENCE}mermaid
+mindmap
+  root((Next release))
+    Quality
+      More tests
+      Faster CI
+    Users
+      Feedback
+      Documentation
+${FENCE}
+
+## Data model
+
+${FENCE}plantuml
+class Document
+class Diagram
+class Shape
+Document <|-- Report
+Diagram <|-- Flowchart
+Diagram <|-- Sequence
+${FENCE}
+
+| Item | Owner | Status |
+|------|-------|--------|
+| Tests | Ana | Done |
+| Docs | Lee | In progress |
+`,
+  'mermaid-to-word': `${FENCE}mermaid
+flowchart TD
+  A[Incident reported] --> B{Severity?}
+  B -- high --> C[Call the on-duty engineer]
+  B -- low --> D[Open a ticket]
+  C --> E[Post-mortem]
+${FENCE}
+`,
+  'plantuml-to-word': `# Saving a report
+
+${FENCE}plantuml
+@startuml
+actor User
+participant App
+database Store
+User -> App: Save report
+App -> Store: Write
+Store --> App: OK
+App --> User: Saved
+@enduml
+${FENCE}
+
+# Review workflow
+
+${FENCE}plantuml
+@startuml
+start
+:Write the draft;
+if (Reviewed?) then (yes)
+  :Publish;
+else (no)
+  :Revise;
+endif
+stop
+@enduml
+${FENCE}
+`,
+  'mermaid-to-powerpoint': `# How a request is handled
+
+${FENCE}mermaid
+flowchart LR
+  A[Request] --> B{Complete?}
+  B -- yes --> C[Process]
+  B -- no --> D[Ask for details]
+  D --> A
+${FENCE}
+
+# Who talks to whom
+
+${FENCE}mermaid
+sequenceDiagram
+  participant C as Customer
+  participant S as Support
+  participant T as Team
+  C->>S: Open a ticket
+  S->>T: Escalate
+  T-->>S: Fix
+  S-->>C: Answer
+${FENCE}
+
+# Where the time goes
+
+${FENCE}mermaid
+pie
+  "Support" : 40
+  "Development" : 45
+  "Meetings" : 15
+${FENCE}
+`,
+  'markdown-to-libreoffice': `---
+title: Onboarding procedure
+---
+
+# First day
+
+Every new colleague follows the same path. The flowchart below is made of **LibreOffice shapes**: move a box and its arrows follow.
+
+${FENCE}mermaid
+flowchart TD
+  A[Arrival] --> B{Laptop ready?}
+  B -- yes --> C[Accounts and access]
+  B -- no --> D[Loan laptop]
+  D --> C
+  C --> E[Team introduction]
+${FENCE}
+
+## Who does what
+
+| Step | Owner |
+|------|-------|
+| Laptop | IT |
+| Accounts | IT |
+| Introduction | Manager |
+`,
+};
+
+/** @typedef {typeof messages} Messages */

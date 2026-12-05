@@ -1,0 +1,365 @@
+/** The site in French: same keys as en.mjs. */
+
+/** @type {import('./en.mjs').Messages} */
+export const messages = {
+  lang: 'fr',
+  eyebrow: 'Gratuit et open source · domaine public',
+  proofShapes: 'Chaque boîte est une forme Word que l’on retape et déplace',
+  proofSmartArt: 'SmartArt et graphiques Word aux données modifiables',
+  // The drawing beside the heading: a flowchart's three boxes, and their Mermaid source.
+  heroDraft: 'Rédiger',
+  heroReview: 'Relire',
+  heroPublish: 'Publier',
+  // The link-preview image's description.
+  ogImageAlt: 'Du code Mermaid devenu une page Word dont les boîtes d’organigramme sont des formes modifiables',
+  navGithub: 'GitHub',
+  privacy: 'Tout se passe dans votre navigateur : votre texte n’est envoyé nulle part.',
+  languageMenu: 'Langue',
+  editorLabel: 'Votre Markdown',
+  openFile: 'Ouvrir un fichier .md',
+  loadExample: 'Charger un exemple',
+  clear: 'Effacer',
+  dropHint: 'Déposez un fichier Markdown ici',
+  placeholder: '# Titre\n\nÉcrivez ou collez du Markdown ici, avec des diagrammes ```mermaid…',
+  loadedFrom: (name) => `Depuis ${name}`,
+  charCount: (n) => `${n.toLocaleString('fr')} caractères`,
+
+  engineTitle: 'Moteur de conversion',
+  engineWhy: 'Pourquoi attendre ?',
+  engineWhyText: (mb, version) =>
+    `Le document est converti par Pandoc ${version}, le convertisseur de documents de référence, qui tourne ici dans votre navigateur et non sur un serveur : c’est ce qui garde votre texte chez vous. Son moteur est un fichier de ${mb} Mo (environ quatre fois moins à télécharger). Votre navigateur le garde : la prochaine fois, la page est prête presque tout de suite.`,
+  engineIdle: 'Pas encore chargé.',
+  engineSaveData: 'Votre navigateur demande d’économiser les données : le moteur (environ 17 Mo) n’a pas été téléchargé automatiquement.',
+  engineLoadNow: 'Télécharger le moteur',
+  engineDownload: (done, total) => `Téléchargement du moteur : ${done} sur ${total} Mo. Une seule fois.`,
+  engineCache: 'Chargement du moteur depuis votre navigateur…',
+  engineVerify: 'Vérification que le moteur est bien celui publié…',
+  engineCompile: 'Préparation du moteur (quelques secondes, une fois par visite)…',
+  engineReady: (seconds) => `Prêt (${seconds} s). Une conversion prend maintenant quelques secondes au plus.`,
+  engineUnsupported: 'Ce navigateur est trop ancien pour le convertisseur. Utilisez une version récente de Chrome, Edge, Firefox ou Safari.',
+  engineNetwork: 'Le moteur n’a pas pu être téléchargé. Vérifiez votre connexion, puis réessayez.',
+  engineIntegrity: 'Le fichier du moteur ne correspond pas à son empreinte publiée : il n’a pas été exécuté. Réessayez ; si cela se reproduit, merci de le signaler.',
+  engineInternal: 'Le moteur n’a pas pu démarrer.',
+  retry: 'Réessayer',
+
+  optionsTitle: 'Options',
+  optSmartArt: 'SmartArt',
+  optSmartArtHint: 'Processus, cycles, arbres, cartes mentales et frises deviennent des SmartArt que Word sait restyler.',
+  optCharts: 'Graphiques Word',
+  optChartsHint: 'Camemberts, barres, courbes et radars deviennent des graphiques Word aux données modifiables.',
+  optToc: 'Table des matières',
+  optTocHint: 'Word la remplit à l’ouverture du document.',
+
+  convertTo: { docx: 'Convertir en Word (.docx)', pptx: 'Convertir en PowerPoint (.pptx)', odt: 'Convertir en LibreOffice (.odt)' },
+  formatLegend: 'Choisissez quoi produire',
+  formatNote: {
+    docx: '',
+    pptx: 'Une diapositive par diagramme, titrée par le titre qui le précède. Le texte autour des diagrammes n’est pas repris.',
+    odt: 'Pour LibreOffice Writer. Les organigrammes sont dessinés en formes ; les autres types de diagrammes ne le sont pas encore.',
+  },
+  convertQueued: 'La conversion partira dès que le moteur sera prêt…',
+  converting: 'Conversion…',
+  emptyInput: 'Rien à convertir pour l’instant : écrivez ou collez d’abord du Markdown.',
+  convertShortcut: 'Raccourci : Ctrl+Entrée (⌘+Entrée sur Mac)',
+
+  howTitle: 'Comment ça marche',
+  how1Title: 'Écrivez ou collez du Markdown',
+  how1Text: 'Titres, tableaux, listes, code, formules, et diagrammes dans des blocs ```mermaid ou ```plantuml. Ou ouvrez un fichier .md.',
+  how2Title: 'Converti dans votre navigateur',
+  how2Text: 'Pandoc, le convertisseur de documents de référence, tourne dans cette page. Les diagrammes deviennent des objets Word natifs, pas des images.',
+  how3Title: 'Modifiez tout dans Word',
+  how3Text: 'Cliquez une boîte pour la retaper, déplacez-la et ses flèches suivent, restylez un SmartArt, changez les chiffres d’un graphique avec Modifier les données.',
+
+  faqTitle: 'Questions',
+  faqNativeQ: 'Les diagrammes Mermaid peuvent-ils devenir des formes modifiables dans Word, plutôt que des images ?',
+  faqNativeA: 'Oui, c’est la raison d’être de ce convertisseur. La plupart des convertisseurs Markdown vers Word, et Pandoc avec un filtre Mermaid, insèrent chaque diagramme comme une image PNG ou SVG. Ici, chaque boîte est une forme Word que l’on retape, déplace ou recolore, et ses flèches sont des connecteurs qui restent attachés quand la boîte bouge. Processus, cycles, organigrammes hiérarchiques et cartes mentales deviennent des SmartArt ; les graphiques en secteurs, barres, courbes et radar deviennent des graphiques Word avec Modifier les données.',
+  faqTypesQ: 'Quels types de diagrammes sont pris en charge ?',
+  faqTypesA: 'Les 32 types de diagrammes Mermaid, dont organigramme (flowchart), séquence, classes, états, entité-association, Gantt, secteurs, carte mentale, frise chronologique, C4, git graph, kanban et graphique XY. Et les diagrammes PlantUML de séquence, de classes, d’états et d’activité.',
+  faqOneQ: 'Je n’ai qu’un diagramme Mermaid. Puis-je convertir juste celui-là ?',
+  faqOneA: 'Oui. Collez le code Mermaid seul, avec ou sans sa clôture ```mermaid, ou ouvrez un fichier .mmd. Vous obtenez un document Word qui contient ce diagramme ; Copier pour Word le place plutôt dans le presse-papiers, à coller dans un document existant.',
+  faqPrivateQ: 'Mon document est-il envoyé à un serveur ?',
+  faqPrivateA: 'Non. La page télécharge une fois Pandoc et le moteur de diagrammes, puis convertit sur votre ordinateur. Votre texte ne quitte pas le navigateur, ce que ses outils de développement permettent de vérifier : la page n’a le droit de contacter aucun autre site.',
+  faqFormatsQ: 'Puis-je obtenir du PowerPoint ou du LibreOffice plutôt que du Word ?',
+  faqFormatsA: 'Oui. PowerPoint (.pptx) donne une diapositive par diagramme, faite de formes modifiables. LibreOffice (.odt) dessine les organigrammes en formes LibreOffice natives ; les autres types de diagrammes n’y sont pas encore dessinés.',
+  faqDocumentQ: 'Le reste du document est-il bien converti ?',
+  faqDocumentA: 'Oui, par Pandoc : titres en styles de titre Word, tableaux, listes, notes de bas de page, code, et formules LaTeX en équations Word. L’extension VS Code et la ligne de commande appliquent aussi le modèle Word de votre entreprise et sa mise en page.',
+
+  faqPasteQ: 'Comment mettre le diagramme dans un document que j’ai déjà ?',
+  faqPasteA: 'Convertissez, puis cliquez sur Copier pour Word et collez avec Ctrl+V : boîtes et flèches arrivent en formes Word dans une zone de dessin, toujours modifiables. SmartArt et graphiques arrivent aussi en formes ; pour les garder en SmartArt et en graphiques, ouvrez le fichier téléchargé et copiez-y le diagramme.',
+  faqPlantUmlQ: 'Faut-il Java ou un serveur PlantUML ?',
+  faqPlantUmlA: 'Non. md2nativedocx lit le texte PlantUML avec son propre code et dessine lui-même le diagramme : PlantUML n’est jamais exécuté et rien n’est envoyé. Un !include n’est pas suivi ; la page vous le signale.',
+  faqPlantUmlTypesQ: 'Quels diagrammes PlantUML sont pris en charge ?',
+  faqPlantUmlTypesA: 'Les diagrammes de séquence, de classes, d’états et d’activité, dessinés en formes Word que l’on retape et déplace. Les autres types PlantUML ne sont pas encore dessinés. Des diagrammes Mermaid peuvent figurer dans le même document.',
+  faqSlidesQ: 'Que contient chaque diapositive ?',
+  faqSlidesA: 'Un diagramme par diapositive, titrée par l’intertitre Markdown qui le précède, ses boîtes et flèches en formes PowerPoint. Le texte entre les diagrammes est laissé de côté : pour un document entier, choisissez Word.',
+  faqOdtQ: 'Quels diagrammes sont dessinés dans LibreOffice ?',
+  faqOdtA: 'Les organigrammes (flowcharts), en formes LibreOffice natives dont les connecteurs restent attachés quand une boîte bouge. Les autres types de diagrammes Mermaid ne sont pas encore dessinés en .odt : chacun est remplacé par une note. Le reste du document (titres, tableaux, listes, formules) se convertit normalement.',
+  catalogTitle: 'Autres conversions',
+
+  elsewhereTitle: 'Aussi là où vous travaillez déjà',
+  vscodeTitle: 'Extension VS Code',
+  vscodeText: 'Exportez en un clic le Markdown que vous éditez. Aussi sur Open VSX pour VSCodium, Cursor et Windsurf.',
+  cliTitle: 'Ligne de commande',
+  cliText: 'npx @md2nativedocx/cli rapport.md, avec votre modèle Word, la mise en page, la sortie .pptx et .odt.',
+  mcpTitle: 'Serveur MCP',
+  mcpText: 'Un assistant IA vous remet un document Word fini, diagrammes modifiables, depuis une conversation.',
+
+  stepsTitle: 'Conversion',
+  stepWait: 'En attente du moteur',
+  stepWaitDownload: (percent) => `En attente du moteur (téléchargé à ${percent} %)`,
+  stepWaitPrepare: 'En attente du moteur (en préparation)',
+  stepRead: 'Lecture du Markdown',
+  stepDiagrams: (done, total) => (total === undefined ? 'Dessin des diagrammes' : total === 0 ? 'Aucun diagramme dans ce document' : `Dessin des diagrammes (${done} sur ${total})`),
+  stepWrite: { docx: 'Écriture du document Word', pptx: 'Assemblage des diapositives', odt: 'Écriture du document LibreOffice' },
+  stepFinish: { docx: 'Ajout des SmartArt et graphiques, vérifications', pptx: 'Vérifications', odt: 'Vérifications' },
+  done: (seconds, diagrams) => `Terminé en ${seconds} s${diagrams ? `, ${diagrams} diagramme${diagrams > 1 ? 's' : ''}` : ''}.`,
+  download: (name) => `Télécharger ${name}`,
+  openIn: {
+    docx: 'Ouvrez-le dans Word : cliquez une boîte pour la retaper, déplacez-la, ses flèches suivent.',
+    pptx: 'Ouvrez-la dans PowerPoint : chaque boîte est une forme que l’on retape, déplace et restyle.',
+    odt: 'Ouvrez-le dans LibreOffice Writer : cliquez une boîte pour la retaper, déplacez-la, ses flèches suivent.',
+  },
+  copyForWord: 'Copier pour Word',
+  copyHint: 'Puis collez-le dans un document existant (Ctrl+V). Texte, tableaux et formes des diagrammes restent modifiables ; SmartArt et graphiques arrivent en formes.',
+  copied: 'Copié. Collez-le dans votre document Word avec Ctrl+V (⌘+V sur Mac).',
+  copyRefused: (reason) => `Le navigateur n’a pas permis la copie (${reason}). Utilisez plutôt le téléchargement.`,
+  intoExisting: 'Pour garder aussi SmartArt et graphiques : ouvrez le fichier téléchargé, faites Ctrl+A puis Ctrl+C, et collez dans votre document.',
+  warningsTitle: (n) => `${n} remarque${n > 1 ? 's' : ''} sur cette conversion`,
+  failed: 'La conversion a échoué :',
+
+  footerPandoc: (version) => `Convertisseur : Pandoc ${version} (GPL-2.0-or-later).`,
+  footerNotices: 'Licences des bibliothèques incluses',
+  footerLicense: 'Licence',
+  footerSource: 'Code source',
+  footerProject: 'md2nativedocx sur GitHub (domaine public, CC0)',
+};
+
+/** Each page's own text (site-pages.mjs, PageText). */
+export const pageText = {
+  'markdown-to-word': {
+    title: 'Markdown vers Word, diagrammes Mermaid en formes modifiables',
+    description: 'Convertisseur gratuit de Markdown vers Word (.docx) qui transforme les diagrammes Mermaid et PlantUML en formes Word, SmartArt et graphiques modifiables, pas en images. Tout se passe dans votre navigateur : rien n’est envoyé.',
+    titleLead: 'Markdown vers Word,',
+    titleAccent: 'diagrammes compris',
+    tagline: 'Collez du Markdown avec des diagrammes Mermaid ou PlantUML, obtenez un document Word où chaque diagramme est fait de vraies formes, de SmartArt ou de graphiques modifiables. Pas d’images.',
+    catalog: 'Markdown → Word',
+    catalogText: 'Un document entier, ses diagrammes en formes Word, SmartArt et graphiques.',
+  },
+  'mermaid-to-word': {
+    title: 'Mermaid vers Word, en formes modifiables plutôt qu’en image',
+    description: 'Convertissez un diagramme Mermaid en Word (.docx) sous forme de formes natives aux flèches attachées, de SmartArt ou de graphiques Word, plutôt qu’en PNG. Ou copiez-le directement dans votre document. Gratuit, dans votre navigateur.',
+    titleLead: 'Mermaid vers Word,',
+    titleAccent: 'en formes modifiables',
+    tagline: 'Collez un diagramme Mermaid, obtenez un document Word où chaque boîte est une vraie forme Word et chaque flèche reste attachée. Ou copiez-le directement dans le document que vous rédigez. Pas une image.',
+    catalog: 'Mermaid → Word',
+    catalogText: 'Un diagramme, téléchargé en .docx ou copié dans votre document.',
+  },
+  'plantuml-to-word': {
+    title: 'PlantUML vers Word, en formes modifiables',
+    description: 'Convertissez des diagrammes PlantUML de séquence, de classes, d’états et d’activité en Word (.docx), en formes natives modifiables. Ni Java ni serveur PlantUML : tout se passe dans votre navigateur.',
+    titleLead: 'PlantUML vers Word,',
+    titleAccent: 'en formes modifiables',
+    tagline: 'Collez des diagrammes PlantUML de séquence, de classes, d’états ou d’activité, obtenez un document Word où chaque élément est une forme Word modifiable. Ni Java ni serveur PlantUML : tout se passe dans votre navigateur.',
+    catalog: 'PlantUML → Word',
+    catalogText: 'Séquence, classes, états et activité en formes Word.',
+  },
+  'mermaid-to-powerpoint': {
+    title: 'Mermaid vers PowerPoint, une diapositive modifiable par diagramme',
+    description: 'Transformez des diagrammes Mermaid en présentation PowerPoint (.pptx) : une diapositive par diagramme, chaque boîte une forme que l’on retape, déplace et restyle. Gratuit, dans votre navigateur, rien n’est envoyé.',
+    titleLead: 'Mermaid vers PowerPoint,',
+    titleAccent: 'une diapositive par diagramme',
+    tagline: 'Collez des diagrammes Mermaid, obtenez une présentation PowerPoint avec une diapositive par diagramme, titrée par l’intertitre qui le précède. Chaque boîte est une forme que l’on retape, déplace et restyle.',
+    catalog: 'Mermaid → PowerPoint',
+    catalogText: 'Une diapositive modifiable par diagramme.',
+    how1Title: 'Écrivez ou collez des diagrammes',
+    how1Text: 'Des diagrammes Mermaid dans des blocs ```mermaid, chacun sous un intertitre qui devient le titre de sa diapositive. Ou ouvrez un fichier .md ou .mmd.',
+    proofShapes: 'Chaque boîte est une forme PowerPoint que l’on retape et déplace',
+    proofSmartArt: 'Une diapositive par diagramme, titrée par l’intertitre qui le précède',
+    how2Text: 'Pandoc, le convertisseur de documents de référence, tourne dans cette page. Les diagrammes deviennent des formes PowerPoint natives, pas des images.',
+    how3Title: 'Modifiez tout dans PowerPoint',
+    how3Text: 'Cliquez une boîte pour la retaper, la déplacer ou la restyler comme toute autre forme PowerPoint.',
+  },
+  'markdown-to-libreoffice': {
+    title: 'Markdown vers LibreOffice (.odt), organigrammes en formes natives',
+    description: 'Convertissez du Markdown en texte OpenDocument (.odt) pour LibreOffice Writer, avec les organigrammes Mermaid dessinés en formes et connecteurs LibreOffice natifs. Gratuit, dans votre navigateur.',
+    titleLead: 'Markdown vers LibreOffice,',
+    titleAccent: 'organigrammes compris',
+    tagline: 'Collez du Markdown, obtenez un texte OpenDocument (.odt) pour LibreOffice Writer, où les organigrammes Mermaid sont des formes LibreOffice natives aux connecteurs attachés.',
+    catalog: 'Markdown → LibreOffice',
+    catalogText: 'Un .odt pour Writer, organigrammes en formes LibreOffice.',
+    proofShapes: 'Chaque boîte d’organigramme est une forme LibreOffice que l’on retape et déplace',
+    proofSmartArt: 'Titres, tableaux, listes et formules, comme dans tout document Writer',
+    how2Text: 'Pandoc, le convertisseur de documents de référence, tourne dans cette page. Les organigrammes deviennent des formes LibreOffice natives, pas des images.',
+    how3Title: 'Modifiez tout dans LibreOffice',
+    how3Text: 'Cliquez une boîte pour la retaper, déplacez-la et ses connecteurs suivent ; le reste est du texte Writer ordinaire.',
+  },
+};
+
+const FENCE = '```';
+
+/** The example each page loads: it produces what that page announces (scripts/check-examples.mjs). */
+export const examples = {
+  'markdown-to-word': `---
+title: Revue de version
+---
+
+# Où en est-on
+
+La version est sortie à l’heure. Ce rapport montre **comment elle circule**, qui parle à qui, et la suite.
+
+## Comment un changement est livré
+
+${FENCE}mermaid
+flowchart TD
+  A[Demande de fusion] --> B{Relecture}
+  B -- acceptée --> C[Fusion]
+  B -- corrections --> A
+  C --> D[(Version)]
+${FENCE}
+
+## Qui appelle qui
+
+${FENCE}mermaid
+sequenceDiagram
+  participant U as Utilisateur
+  participant A as Application
+  participant S as Serveur
+  U->>A: Exporter
+  A->>S: Convertir
+  S-->>A: Document
+  A-->>U: Téléchargement
+${FENCE}
+
+## Où est passé le temps
+
+${FENCE}mermaid
+pie title Temps passé
+  "Construction" : 45
+  "Tests" : 30
+  "Relecture" : 25
+${FENCE}
+
+## La suite
+
+${FENCE}mermaid
+mindmap
+  root((Prochaine version))
+    Qualité
+      Plus de tests
+      CI plus rapide
+    Utilisateurs
+      Retours
+      Documentation
+${FENCE}
+
+## Modèle de données
+
+${FENCE}plantuml
+class Document
+class Diagramme
+class Forme
+Document <|-- Rapport
+Diagramme <|-- Organigramme
+Diagramme <|-- Sequence
+${FENCE}
+
+| Sujet | Responsable | État |
+|-------|-------------|------|
+| Tests | Ana | Fait |
+| Documentation | Léo | En cours |
+`,
+  'mermaid-to-word': `${FENCE}mermaid
+flowchart TD
+  A[Incident signalé] --> B{Gravité ?}
+  B -- haute --> C[Appeler l’astreinte]
+  B -- basse --> D[Ouvrir un ticket]
+  C --> E[Retour d’expérience]
+${FENCE}
+`,
+  'plantuml-to-word': `# Enregistrer un rapport
+
+${FENCE}plantuml
+@startuml
+actor Utilisateur
+participant Application
+database Stockage
+Utilisateur -> Application: Enregistrer
+Application -> Stockage: Écrire
+Stockage --> Application: OK
+Application --> Utilisateur: Enregistré
+@enduml
+${FENCE}
+
+# Circuit de relecture
+
+${FENCE}plantuml
+@startuml
+start
+:Rédiger le brouillon;
+if (Relu ?) then (oui)
+  :Publier;
+else (non)
+  :Corriger;
+endif
+stop
+@enduml
+${FENCE}
+`,
+  'mermaid-to-powerpoint': `# Traitement d’une demande
+
+${FENCE}mermaid
+flowchart LR
+  A[Demande] --> B{Complète ?}
+  B -- oui --> C[Traitement]
+  B -- non --> D[Demande de précisions]
+  D --> A
+${FENCE}
+
+# Qui parle à qui
+
+${FENCE}mermaid
+sequenceDiagram
+  participant C as Client
+  participant S as Support
+  participant E as Équipe
+  C->>S: Ouvre un ticket
+  S->>E: Transmet
+  E-->>S: Corrige
+  S-->>C: Répond
+${FENCE}
+
+# Où passe le temps
+
+${FENCE}mermaid
+pie
+  "Support" : 40
+  "Développement" : 45
+  "Réunions" : 15
+${FENCE}
+`,
+  'markdown-to-libreoffice': `---
+title: Procédure d’accueil
+---
+
+# Premier jour
+
+Chaque nouvel arrivant suit le même parcours. L’organigramme ci-dessous est fait de **formes LibreOffice** : déplacez une boîte, ses flèches suivent.
+
+${FENCE}mermaid
+flowchart TD
+  A[Arrivée] --> B{Ordinateur prêt ?}
+  B -- oui --> C[Comptes et accès]
+  B -- non --> D[Ordinateur de prêt]
+  D --> C
+  C --> E[Présentation à l’équipe]
+${FENCE}
+
+## Qui fait quoi
+
+| Étape | Responsable |
+|-------|-------------|
+| Ordinateur | Informatique |
+| Comptes | Informatique |
+| Présentation | Responsable |
+`,
+};

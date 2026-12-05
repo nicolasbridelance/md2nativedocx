@@ -3,7 +3,7 @@
  * worker (worker.mjs); this side only shows what is going on, so the page never freezes.
  */
 
-import { MESSAGES, preferredLanguage } from './i18n.mjs';
+import { MESSAGES, languageOfTag, preferredLanguage } from './i18n.mjs';
 import { EXAMPLES } from './examples.mjs';
 import { pageById } from './site-pages.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
@@ -48,20 +48,34 @@ const store = {
   },
 };
 
-// The page's language is its address's (/fr/… is French), written into the HTML by the build.
-const lang = /** @type {'en' | 'fr'} */ (document.documentElement.lang === 'fr' ? 'fr' : 'en');
+// The page's language is its address's (/fr/… is French, /zh/… Chinese), written into the HTML by the build.
+const lang = languageOfTag(document.documentElement.lang) ?? 'en';
 const page = pageById(document.body.dataset.page);
 const t = { ...MESSAGES[lang], ...page.text[lang] };
-const languageSwitch = /** @type {HTMLAnchorElement} */ ($('lang-switch'));
+const languageMenu = /** @type {HTMLDetailsElement} */ ($('lang-menu'));
+/** This page in each language, from the menu the build wrote. @type {Map<string, HTMLAnchorElement>} */
+const languageLinks = new Map(
+  /** @type {HTMLAnchorElement[]} */ ([...languageMenu.querySelectorAll('a[data-lang]')]).map((a) => [a.dataset.lang ?? '', a]),
+);
 
-// A French reader landing on an English page goes to its French twin: someone who picked French on this
-// site before, or whose browser asks for French and who has not picked a language here yet. Never the
-// other way round, so a French link shared with anyone stays French, and a crawler (which reads in
-// English) never sees a French page redirect.
+// A reader of another language landing on an English page goes to its twin in that language: someone who
+// picked it on this site before, or whose browser asks for it and who has not picked a language here yet.
+// Only from English, so a link in any other language shared with anyone stays in that language, and a
+// crawler (which reads in English) never sees a page redirect.
 const picked = store.get('lang');
-const redirecting = lang === 'en' && (picked === 'fr' || (picked === null && preferredLanguage() === 'fr'));
-if (redirecting) location.replace(languageSwitch.href);
-languageSwitch.addEventListener('click', () => store.set('lang', lang === 'fr' ? 'en' : 'fr'));
+const wanted = picked !== null && languageLinks.has(picked) ? picked : preferredLanguage();
+const redirecting = lang === 'en' && wanted !== 'en';
+if (redirecting) location.replace(/** @type {HTMLAnchorElement} */ (languageLinks.get(wanted)).href);
+for (const [code, link] of languageLinks) link.addEventListener('click', () => store.set('lang', code));
+// The menu closes as menus do: Escape, or a click anywhere else.
+languageMenu.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !languageMenu.open) return;
+  languageMenu.open = false;
+  languageMenu.querySelector('summary')?.focus();
+});
+document.addEventListener('click', (event) => {
+  if (languageMenu.open && !languageMenu.contains(/** @type {Node} */ (event.target))) languageMenu.open = false;
+});
 /** Each page keeps its own draft, so a page reached from a search opens on its own example. */
 const DRAFT_KEY = page.id === 'markdown-to-word' ? 'draft' : `draft.${page.id}`;
 
@@ -264,7 +278,10 @@ function outputName(extension) {
     const title = /^---\s*\n[\s\S]*?^title:\s*["']?(.+?)["']?\s*$/m.exec(text)?.[1] ?? /^#\s+(.+)$/m.exec(text)?.[1] ?? '';
     base = title;
   }
-  base = base.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+  // Letters and digits of any script stay as they are (Отчёт, 版本回顾, Procédure); spaces and punctuation,
+  // which some systems refuse in a file name, become hyphens.
+  base = base.normalize('NFC').replace(/[^\p{L}\p{M}\p{N}_.-]+/gu, '-').replace(/^[-.]+|[-.]+$/g, '');
+  base = [...base].slice(0, 60).join('');
   return `${base || 'document'}${extension}`;
 }
 
@@ -432,8 +449,8 @@ engineAction.addEventListener('click', startEngine);
 
 // --- start -------------------------------------------------------------------------------------------
 
-// A page making way for its French twin does nothing more: above all, it saves no draft the French page
-// would then open on.
+// A page making way for its twin in another language does nothing more: above all, it saves no draft the
+// other page would then open on.
 if (!redirecting) {
   // First visit: the example, so there is something to convert; afterwards, the last draft (even empty).
   setText(store.get(DRAFT_KEY) ?? EXAMPLES[page.id][lang]);
