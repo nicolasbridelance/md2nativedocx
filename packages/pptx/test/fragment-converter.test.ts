@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { layout, parseMermaid, renderDiagram, translateToOoxml } from '@md2nativedocx/core';
 import { PptxConversionError } from '../src/errors.js';
-import { convertFragment } from '../src/fragment-converter.js';
+import { convertFragment, fragmentTitle } from '../src/fragment-converter.js';
 
 function flowchartFragment(source: string): string {
   const { ast } = parseMermaid(source);
@@ -127,4 +127,18 @@ test('text from the source cannot break out of the group attributes (rule 2)', (
   const fragment = renderDiagram('flowchart LR\n  accDescr: x" onload="y <a:t>&\n  A --> B').fragment;
   const tag = /<p:cNvPr id="\d+" name="[^"]*" descr="[^"]*"\/>/.exec(convertFragment(fragment, { x: 0, y: 0 }).shapesXml[0] ?? '')?.[0] ?? '';
   assert.ok(tag.includes('&quot; onload=&quot;y &lt;a:t&gt;&amp;'), tag);
+});
+
+test('a title paragraph before the drawing is the diagram title, not a note', () => {
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const fragment =
+    `<w:p ${W}><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">Release &amp; &lt;deploy&gt;</w:t></w:r></w:p>` +
+    flowchartFragment('flowchart LR\n A') +
+    `<w:p ${W}><w:r><w:t>after</w:t></w:r></w:p>`;
+  const out = convertFragment(fragment, { x: 0, y: 0 });
+  assert.equal(out.title, 'Release & <deploy>');
+  assert.equal(out.notesXml.length, 1);
+  assert.match(out.notesXml[0] ?? '', /after/);
+  assert.equal(fragmentTitle(fragment), 'Release & <deploy>');
+  assert.equal(fragmentTitle(flowchartFragment('flowchart LR\n A')), undefined);
 });

@@ -7,7 +7,8 @@ individually editable PowerPoint/Google Slides shapes (no pictures).
 md2nativedocx deck.md -o deck.pptx   # CLI from npm: @md2nativedocx/cli
 ```
 
-- A slide is titled with the nearest preceding Markdown heading.
+- A slide is titled with the nearest preceding Markdown heading, else with the diagram's own title
+  (frontmatter `title:`); with both, the diagram's title goes under the heading when it differs.
 - Text outside Mermaid blocks (prose, lists, tables) is **not** exported (docs/specs/cahier_des_charges_google_slides.md §5).
 - All diagram types supported by the core are supported: the package does not translate diagrams itself,
   it rewrites the DrawingML shapes `@md2nativedocx/core` already emits (`wps:wsp` → `p:sp`/`p:cxnSp`,

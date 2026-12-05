@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import AdmZip from 'adm-zip';
 import { PptxConversionError } from '../src/errors.js';
 import { exportPptx } from '../src/write-pptx.js';
+import { type FragmentProvider, coreBridgeProvider } from '../src/export-pptx.js';
 
 test('one slide per mermaid block, via the real core bridge', async () => {
   const md = '# Flow\n\n```mermaid\nflowchart LR\n A --> B\n```\n\n# Seq\n\n```mermaid\nsequenceDiagram\n A->>B: hi\n```\n';
@@ -54,4 +55,35 @@ test('a block over the size limits becomes a note on its slide instead of failin
   assert.ok(result.warnings.some((w) => w.startsWith('slide 1: warning:')));
   const slide1 = new AdmZip(result.buffer).readAsText('ppt/slides/slide1.xml');
   assert.match(slide1, /This diagram was not converted/);
+});
+
+test("a diagram's frontmatter title is the slide title, never a note at the bottom", async () => {
+  const md = '```mermaid\n---\ntitle: Release <&> plan\n---\nflowchart LR\n A --> B\n```\n';
+  const zip = new AdmZip((await exportPptx(md, { now: new Date('2026-10-02T00:00:00Z') })).buffer);
+  const slide = zip.readAsText('ppt/slides/slide1.xml');
+  assert.match(slide, /name="Title"[\s\S]*<a:t>Release &lt;&amp;&gt; plan<\/a:t>/);
+  assert.doesNotMatch(slide, /name="Notes"/);
+  assert.doesNotMatch(slide, /&amp;amp;/);
+});
+
+test('with a heading too, the diagram title goes under it, unless it repeats it', async () => {
+  const now = new Date('2026-10-02T00:00:00Z');
+  const fm = (title: string): string => `\`\`\`mermaid\n---\ntitle: ${title}\n---\nflowchart LR\n A --> B\n\`\`\`\n`;
+  const both = new AdmZip((await exportPptx(`# Architecture\n\n${fm('System overview')}`, { now })).buffer);
+  const slide = both.readAsText('ppt/slides/slide1.xml');
+  assert.match(slide, /<a:t>Architecture<\/a:t>[\s\S]*sz="1600"[^>]*>[\s\S]*<a:t>System overview<\/a:t>/);
+  const same = new AdmZip((await exportPptx(`# Overview\n\n${fm('overview')}`, { now })).buffer);
+  assert.doesNotMatch(same.readAsText('ppt/slides/slide1.xml'), /<a:t>overview<\/a:t>/);
+});
+
+test('a diagram titled only by its frontmatter is laid out for the area under the title band', async () => {
+  const areas: number[] = [];
+  const md = '```mermaid\n---\ntitle: T\n---\nflowchart LR\n A --> B\n```\n';
+  const fragmentProvider: FragmentProvider = (text, area) => {
+    areas.push(area.cy);
+    return coreBridgeProvider(text, area);
+  };
+  await exportPptx(md, { fragmentProvider });
+  assert.equal(areas.length, 2);
+  assert.ok((areas[1] ?? 0) < (areas[0] ?? 0));
 });

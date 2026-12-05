@@ -26,6 +26,9 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 - **Word underlines spelling and grammar mistakes again.** Pandoc marks every `.docx` as already checked
   (`w:proofState` in `settings.xml`), so Word showed no mistake until the text was edited. The mark is now
   removed.
+- **A diagram's `title:` titles its slide.** In a `.pptx`, a frontmatter `title:` used to sit at the
+  bottom of the slide as a note. It is now the slide's title, or a second line under the Markdown heading
+  that introduces the diagram, when it says something else.
 
 ## [0.16.0] — 2026-12-02
 
