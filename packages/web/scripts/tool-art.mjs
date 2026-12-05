@@ -53,33 +53,16 @@ export function wordAddInArt(text, escapeHtml) {
     </figure>`;
 }
 
-// The MCP server page's drawing: a conversation where someone asks for a Word document, the assistant calls
-// convert_document (the server's own tool name, packages/mcp) and hands over the file, its flowchart drawn
-// as shapes. No assistant's or client's look: a neutral chat.
-
-/**
- * @param {{ artAsk?: string }} text
- * @param {(text: string) => string} escapeHtml
- * @returns {string}
- */
-export function mcpServerArt(text, escapeHtml) {
-  return `    <figure class="hero-art" aria-hidden="true">
-      <svg viewBox="0 0 460 316" width="460" height="316" focusable="false">
-        <defs>
+// The defs every drawing with a flowchart needs: its arrowhead.
+const ARROW_DEFS = `        <defs>
           <marker id="art-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M0 0 L10 5 L0 10 z" class="art-tip"/>
           </marker>
-        </defs>
-        <rect class="art-window" x="0" y="0" width="460" height="316" rx="12"/>
-        <rect class="art-button" x="130" y="20" width="310" height="36" rx="12"/>
-        <text class="art-button-text" x="285" y="42">${escapeHtml(text.artAsk ?? '')}</text>
-        <rect class="art-line" x="20" y="72" width="250" height="6" rx="3"/>
-        <rect class="art-line" x="20" y="84" width="190" height="6" rx="3"/>
-        <rect class="art-code" x="20" y="102" width="270" height="30" rx="6"/>
-        <text class="art-code-name" x="32" y="121">md2nativedocx</text>
-        <text class="art-code-text" x="124" y="121">convert_document</text>
-        <path class="art-button-icon" d="M262 117 l5 5 l9 -10"/>
-        <rect class="art-page" x="20" y="148" width="320" height="150" rx="6"/>
+        </defs>`;
+
+// The document a conversion hands over, in the lower part of a drawing: report.docx, a heading, a line of
+// text and its flowchart drawn as shapes.
+const DOCX_PAGE = `        <rect class="art-page" x="20" y="148" width="320" height="150" rx="6"/>
         <path class="art-small-icon" d="M34 160 h10 l5 5 v14 h-15 z M44 160 v5 h5"/>
         <text class="art-ribbon-text" x="58" y="174">report.docx</text>
         <rect class="art-line strong" x="34" y="192" width="110" height="7" rx="3.5"/>
@@ -89,7 +72,57 @@ export function mcpServerArt(text, escapeHtml) {
         <polygon class="art-node decision" points="180,226 218,244 180,262 142,244"/>
         <path class="art-edge" d="M218 244 H248" marker-end="url(#art-tip)"/>
         <rect class="art-node" x="250" y="230" width="70" height="28" rx="6"/>
-        <rect class="art-line" x="34" y="276" width="240" height="5" rx="2.5"/>
+        <rect class="art-line" x="34" y="276" width="240" height="5" rx="2.5"/>`;
+
+// The MCP server and skill pages' drawing: a conversation where someone asks for a Word document, the
+// assistant calls md2nativedocx (the MCP server's convert_document tool, packages/mcp, or the command the
+// skill runs, plugin/skills/md2nativedocx) and hands over the file, its flowchart drawn as shapes. No
+// assistant's or client's look: a neutral chat.
+
+/**
+ * @param {{ artAsk?: string }} text
+ * @param {{ name: string, call: string, width: number }} step What the assistant runs, the same in every
+ *   language, and the width of its dark band (the call is 12 px monospace, from x = 124).
+ * @param {(text: string) => string} escapeHtml
+ * @returns {string}
+ */
+export function assistantArt(text, step, escapeHtml) {
+  return `    <figure class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 460 316" width="460" height="316" focusable="false">
+${ARROW_DEFS}
+        <rect class="art-window" x="0" y="0" width="460" height="316" rx="12"/>
+        <rect class="art-button" x="130" y="20" width="310" height="36" rx="12"/>
+        <text class="art-button-text" x="285" y="42">${escapeHtml(text.artAsk ?? '')}</text>
+        <rect class="art-line" x="20" y="72" width="250" height="6" rx="3"/>
+        <rect class="art-line" x="20" y="84" width="190" height="6" rx="3"/>
+        <rect class="art-code" x="20" y="102" width="${step.width}" height="30" rx="6"/>
+        <text class="art-code-name" x="32" y="121">${escapeHtml(step.name)}</text>
+        <text class="art-code-text" x="124" y="121">${escapeHtml(step.call)}</text>
+        <path class="art-button-icon" d="M${step.width - 8} 117 l5 5 l9 -10"/>
+${DOCX_PAGE}
+      </svg>
+    </figure>`;
+}
+
+// The command line and developers pages' drawing: a terminal or an editor running md2nativedocx, above the
+// document it writes. The lines are code, the same in every language.
+
+/**
+ * @param {{ text: string, dim?: boolean }[]} lines At most five, 56 characters each.
+ * @param {(text: string) => string} escapeHtml
+ * @returns {string}
+ */
+export function terminalArt(lines, escapeHtml) {
+  const rows = lines
+    .map((line, i) => `        <text class="art-code-text${line.dim ? ' dim' : ''}" x="36" y="${44 + 20 * i}">${escapeHtml(line.text)}</text>`)
+    .join('\n');
+  return `    <figure class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 460 316" width="460" height="316" focusable="false">
+${ARROW_DEFS}
+        <rect class="art-window" x="0" y="0" width="460" height="316" rx="12"/>
+        <rect class="art-code" x="20" y="20" width="420" height="${20 * lines.length + 20}" rx="8"/>
+${rows}
+${DOCX_PAGE}
       </svg>
     </figure>`;
 }

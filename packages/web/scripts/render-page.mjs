@@ -7,7 +7,7 @@ import { LANGUAGE_INFO, MESSAGES } from '../src/i18n.mjs';
 import { LANGUAGES, PAGES, rootFrom } from '../src/site-pages.mjs';
 import { TOOLS } from '../src/tools.mjs';
 import { TEXT_PAGES } from '../src/text-pages.mjs';
-import { mcpServerArt, wordAddInArt } from './tool-art.mjs';
+import { assistantArt, terminalArt, wordAddInArt } from './tool-art.mjs';
 
 /** @typedef {import('../src/site-pages.mjs').Page} Page */
 /** @typedef {import('../src/site-pages.mjs').Language} Language */
@@ -27,11 +27,6 @@ export function pageMessages(page, lang) {
   return { ...MESSAGES[lang], ...page.text[lang] };
 }
 
-/** The command line: on npm, no page of its own here. */
-const PACKAGES = [
-  { href: 'https://www.npmjs.com/package/@md2nativedocx/cli', title: 'cliTitle', text: 'cliText' },
-];
-
 /**
  * The badge icons: drawn here, no store's or vendor's logo. `soon` is a page waiting for its tool.
  * @type {Record<string, string>}
@@ -40,6 +35,7 @@ const BADGE_ICONS = {
   marketplace: '<path d="M8 6 3 11l5 5M14 6l5 5-5 5"/>',
   openvsx: '<path d="M8 6 3 11l5 5M14 6l5 5-5 5M12.5 4.5l-3 13"/>',
   npm: '<path d="M3.5 7 11 3l7.5 4v8L11 19l-7.5-4z M3.5 7 11 11l7.5-4 M11 11v8"/>',
+  source: '<path d="M6 7.5v7 M16 10.5c0 3.5-10 1.5-10 4 M8 5.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M8 16.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M18 8.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0"/>',
   soon: '<path d="M6 2.5h7l4 4V19.5H6z M13 2.5v4h4 M8.5 11h6 M8.5 14h6 M8.5 17h4"/>',
 };
 
@@ -84,7 +80,6 @@ function toolTiles(lang, href, { converter, except }) {
   return [
     ...(converter ? [tile(href(PAGES[0]?.path[lang] ?? ''), t.converterTile, t.converterTileText)] : []),
     ...TOOLS.filter((tool) => tool !== except).map((tool) => tile(href(tool.path[lang]), tool.text[lang].catalog, tool.text[lang].catalogText)),
-    ...PACKAGES.map((p) => tile(p.href, t[/** @type {'cliTitle'} */ (p.title)], t[/** @type {'cliText'} */ (p.text)])),
   ].join('\n');
 }
 
@@ -146,10 +141,11 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
     .map((p) => `      <li><a href="${href(p.path[lang])}"><strong>${escapeHtml(p.text[lang].catalog)}</strong><span>${escapeHtml(p.text[lang].catalogText)}</span></a></li>`)
     .join('\n');
   // Under the heading, a badge per store, each leading to the tool's page on this site rather than to the
-  // store: that page says what the tool does before anyone installs it, and links the stores itself.
+  // store: that page says what the tool does before anyone installs it, and links the stores itself. The
+  // tools for integrators and agents keep to their tile (Store.toolPageOnly).
   const getIt = TOOLS.flatMap((tool) =>
     tool.stores.length > 0
-      ? tool.stores.map((store) => badge({ icon: store.id, kicker: t.getItOn, name: store.name, href: href(tool.path[lang]) }))
+      ? tool.stores.filter((store) => !store.toolPageOnly).map((store) => badge({ icon: store.id, kicker: t.getItOn, name: store.name, href: href(tool.path[lang]) }))
       : [badge({ icon: 'soon', kicker: t.comingSoonTo, name: tool.text[lang].badge ?? '', href: href(tool.path[lang]) })],
   ).join('\n');
 
@@ -200,15 +196,18 @@ export function renderToolPage(template, tool, lang, { siteUrl }) {
 
   // Here the badges lead to the stores themselves; a tool in no store yet points to its progress instead.
   const stores = tool.stores.length > 0
-    ? tool.stores.map((store) => badge({ icon: store.id, kicker: t.getItOn, name: store.name, href: store.href })).join('\n')
+    ? tool.stores.map((store) => badge({ icon: store.id, kicker: store.kicker ?? t.getItOn, name: store.name, href: store.href })).join('\n')
     : `        <li><a class="secondary follow" href="https://github.com/nicolasbridelance/md2nativedocx">${escapeHtml(t.followGithub)}</a></li>`;
+  const art = tool.art;
   const visual = tool.image
     ? `    <figure class="tool-shot"><img src="${root}${tool.image.src}" width="${tool.image.width}" height="${tool.image.height}" alt="${escapeHtml(own.imageAlt ?? '')}"></figure>`
-    : tool.id === 'word-add-in'
+    : art?.kind === 'word'
       ? wordAddInArt(own, escapeHtml)
-      : tool.id === 'mcp-server'
-        ? mcpServerArt(own, escapeHtml)
-        : '';
+      : art?.kind === 'assistant'
+        ? assistantArt(own, art, escapeHtml)
+        : art?.kind === 'terminal'
+          ? terminalArt(art.lines, escapeHtml)
+          : '';
 
   return fill(
     template,

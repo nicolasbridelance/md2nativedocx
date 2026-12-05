@@ -13,6 +13,17 @@ import { LANGUAGES, toolTextOf } from './i18n.mjs';
  * @property {string} name The store's own name, the same in every language.
  * @property {string} href
  * @property {string} id The badge's icon and colour (styles.css .badge[data-store]).
+ * @property {string} [kicker] The badge's first line, the same in every language, in place of "Get it on":
+ *   for a tool on several packages of one store, the store's name above each package's.
+ * @property {true} [toolPageOnly] Not repeated under the converter pages' heading: those badges are for
+ *   the tools most readers install, the others have their tile.
+ */
+/**
+ * @typedef {{ kind: 'word' }
+ *   | { kind: 'assistant', name: string, call: string, width: number }
+ *   | { kind: 'terminal', lines: { text: string, dim?: boolean }[] }} Art
+ * A drawing in place of an image (scripts/tool-art.mjs): Word's ribbon, a conversation with an assistant,
+ * or a terminal.
  */
 /**
  * @typedef {object} ToolText
@@ -36,6 +47,7 @@ import { LANGUAGES, toolTextOf } from './i18n.mjs';
  * @property {Record<Language, string>} path Below the site's root, ending with '/'.
  * @property {Store[]} stores Empty while the tool cannot be installed yet.
  * @property {{ src: string, width: number, height: number } | null} image Below the site's root.
+ * @property {Art} [art] Drawn when there is no image.
  * @property {string} [snippet] Shown under the steps as code, the same in every language: what the steps
  *   ask to paste somewhere.
  * @property {Record<Language, ToolText>} text
@@ -61,12 +73,14 @@ export const TOOLS = [
     path: { en: 'word-add-in/', fr: 'fr/complement-word/', de: 'de/word-add-in/', es: 'es/complemento-word/', ru: 'ru/word-add-in/', zh: 'zh/word-add-in/' },
     stores: [],
     image: null,
+    art: { kind: 'word' },
   }),
   withText({
     id: 'mcp-server',
     path: { en: 'mcp-server/', fr: 'fr/serveur-mcp/', de: 'de/mcp-server/', es: 'es/servidor-mcp/', ru: 'ru/mcp-server/', zh: 'zh/mcp-server/' },
     stores: [{ id: 'npm', name: 'npm', href: 'https://www.npmjs.com/package/@md2nativedocx/mcp' }],
     image: null,
+    art: { kind: 'assistant', name: 'md2nativedocx', call: 'convert_document', width: 270 },
     // packages/mcp/README.md's configuration, the one every MCP client reads in some form.
     snippet: [
       '{',
@@ -77,6 +91,80 @@ export const TOOLS = [
       '    }',
       '  }',
       '}',
+    ].join('\n'),
+  }),
+  withText({
+    id: 'command-line',
+    path: { en: 'command-line/', fr: 'fr/ligne-de-commande/', de: 'de/kommandozeile/', es: 'es/linea-de-comandos/', ru: 'ru/command-line/', zh: 'zh/command-line/' },
+    stores: [{ id: 'npm', name: 'npm', href: 'https://www.npmjs.com/package/@md2nativedocx/cli', toolPageOnly: true }],
+    image: null,
+    art: {
+      kind: 'terminal',
+      lines: [
+        { text: '$ npx @md2nativedocx/cli report.md -o report.docx' },
+        { text: 'Wrote report.docx', dim: true },
+        { text: '$ npx @md2nativedocx/cli report.md -o report.odt' },
+        { text: 'Wrote report.odt', dim: true },
+      ],
+    },
+    // packages/cli/README.md's usage: the plain run, the options people ask for first, the other formats.
+    snippet: [
+      'npx @md2nativedocx/cli report.md -o report.docx',
+      'npx @md2nativedocx/cli report.md -o report.docx --reference-doc template.docx --toc',
+      'npx @md2nativedocx/cli report.md -o report.odt',
+      'npx @md2nativedocx/cli deck.md -o deck.pptx',
+    ].join('\n'),
+  }),
+  withText({
+    id: 'skill',
+    path: { en: 'skill/', fr: 'fr/skill/', de: 'de/skill/', es: 'es/skill/', ru: 'ru/skill/', zh: 'zh/skill/' },
+    stores: [{ id: 'source', name: 'GitHub', href: 'https://github.com/nicolasbridelance/md2nativedocx/tree/main/plugin/skills/md2nativedocx', toolPageOnly: true }],
+    image: null,
+    art: { kind: 'assistant', name: 'md2nativedocx', call: 'npx @md2nativedocx/cli report.md', width: 362 },
+    // plugin/README.md: the plugin for Claude Code (.claude-plugin/marketplace.json at the repository's
+    // root), the skills CLI for the other agents (it finds plugin/skills/md2nativedocx/SKILL.md).
+    snippet: [
+      '# Claude Code',
+      '/plugin install md2nativedocx --marketplace nicolasbridelance/md2nativedocx',
+      '',
+      '# Codex, Cursor, GitHub Copilot, Gemini CLI…',
+      'npx skills add nicolasbridelance/md2nativedocx',
+    ].join('\n'),
+  }),
+  withText({
+    id: 'developers',
+    path: { en: 'developers/', fr: 'fr/developpeurs/', de: 'de/entwickler/', es: 'es/desarrolladores/', ru: 'ru/developers/', zh: 'zh/developers/' },
+    stores: [
+      { id: 'npm', kicker: 'npm', name: '@md2nativedocx/core', href: 'https://www.npmjs.com/package/@md2nativedocx/core', toolPageOnly: true },
+      { id: 'npm', kicker: 'npm', name: '@md2nativedocx/cli', href: 'https://www.npmjs.com/package/@md2nativedocx/cli', toolPageOnly: true },
+      { id: 'npm', kicker: 'npm', name: '@md2nativedocx/pptx', href: 'https://www.npmjs.com/package/@md2nativedocx/pptx', toolPageOnly: true },
+      { id: 'npm', kicker: 'npm', name: '@md2nativedocx/pandoc-filter', href: 'https://www.npmjs.com/package/@md2nativedocx/pandoc-filter', toolPageOnly: true },
+    ],
+    image: null,
+    art: {
+      kind: 'terminal',
+      lines: [
+        { text: "import { renderDiagram } from '@md2nativedocx/core';" },
+        { text: '' },
+        { text: "const r = renderDiagram('flowchart LR\\n  A --> B');" },
+        { text: "// r.kind: 'shapes', r.fragment: '<w:p>…'", dim: true },
+      ],
+    },
+    // Each package's public entry point, as its README and TSDoc describe it (renderDiagram in
+    // packages/core/src/render-diagram.ts, convert in packages/cli/README.md, exportPptx in
+    // packages/pptx/src/write-pptx.ts).
+    snippet: [
+      "// One diagram, no Pandoc: a Word fragment and the parts it needs",
+      "import { renderDiagram } from '@md2nativedocx/core';",
+      "const { kind, fragment, parts } = renderDiagram('flowchart LR\\n  A --> B');",
+      '',
+      '// A whole document, Pandoc installed: the .docx as a Buffer',
+      "import { convert } from '@md2nativedocx/cli';",
+      "const { document, warnings } = await convert('# Report\\n\\n…');",
+      '',
+      '// One slide per Mermaid block: the .pptx as a Buffer',
+      "import { exportPptx } from '@md2nativedocx/pptx';",
+      'const { buffer } = await exportPptx(markdown);',
     ].join('\n'),
   }),
 ];

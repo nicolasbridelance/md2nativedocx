@@ -155,7 +155,9 @@ test('a converter page leads to each tool’s page on this site, a tool page to 
   const root = rootFrom(PAGES[1].path.fr);
   for (const tool of TOOLS) {
     const badges = html.split(`<a class="badge" data-store="`).slice(1).map((b) => b.slice(0, b.indexOf('</a>'))).filter((b) => b.includes(`href="${root}${tool.path.fr}"`));
-    assert.equal(badges.length, Math.max(tool.stores.length, 1), tool.id);
+    // A tool in no store yet has its "coming soon" badge; the tools for integrators and agents, none.
+    const shown = tool.stores.length === 0 ? 1 : tool.stores.filter((store) => !store.toolPageOnly).length;
+    assert.equal(badges.length, shown, tool.id);
     assert.ok(html.includes(`<li><a href="${root}${tool.path.fr}"><strong>${tool.text.fr.catalog}</strong>`), `${tool.id} tile`);
   }
   assert.doesNotMatch(html, /marketplace\.visualstudio\.com|open-vsx\.org/, 'the stores are linked from the tool pages only');
@@ -177,11 +179,19 @@ for (const tool of TOOLS) {
       assert.ok(html.includes(`<script type="module" src="${root}tool.js"></script>`));
       assert.ok(html.includes(`<title>md2nativedocx: ${tool.text[lang].title}</title>`));
       assert.equal((html.match(/<h3>/g) ?? []).length, tool.text[lang].features.length);
-      // The converter, the other tools and the two packages, never itself.
+      // The converter and the other tools, never itself.
       assert.ok(html.includes(`<li><a href="${`${root}${PAGES[0].path[lang]}` || './'}"><strong>`), 'converter tile');
       for (const other of TOOLS) assert.equal(html.includes(`<li><a href="${root}${other.path[lang]}">`), other !== tool, other.id);
-      // The configuration to paste, escaped, on the page of the tool that has one only.
-      assert.equal(html.includes('<pre class="tool-snippet"><code>{\n  &quot;mcpServers&quot;'), tool.snippet !== undefined);
+      // What to paste or run, escaped, on the page of a tool that has some only.
+      assert.equal(html.includes('<pre class="tool-snippet"><code>'), tool.snippet !== undefined);
+      if (tool.id === 'mcp-server') assert.ok(html.includes('<pre class="tool-snippet"><code>{\n  &quot;mcpServers&quot;'));
+      // A badge per store, leading to the store, under its own first line when it has one.
+      for (const store of tool.stores) {
+        assert.ok(html.includes(`href="${store.href}"><svg`), store.name);
+        if (store.kicker) assert.ok(html.includes(`<small>${store.kicker}</small> <strong>${store.name}</strong>`), store.name);
+      }
+      // A drawing when there is no recording.
+      assert.equal(html.includes('<figure class="hero-art"'), tool.image === null && tool.art !== undefined);
     });
   }
 }

@@ -80,9 +80,11 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    - **site : MCP au même niveau que l'extension VS Code et l'add-in** (demande du mainteneur, 2026-12-05) :
      ~~page outil pour `@md2nativedocx/mcp`~~ (fait le 2026-12-05 : `mcp-server/`, `fr/serveur-mcp/`… en six
      langues, badge « Disponible sur npm » sur chaque page du convertisseur, dessin d'une conversation,
-     configuration à coller ; la tuile npm « Serveur MCP » est remplacée par la page). Reste : un `.mcpb`
-     pour Claude Desktop (pas encore construit, son badge viendra avec), et **créer une skill** (Claude)
-     qui fait la conversion, présentée au même niveau ;
+     configuration à coller ; la tuile npm « Serveur MCP » est remplacée par la page). ~~Skill~~ (fait le
+     2026-12-05 : `plugin/skills/md2nativedocx/SKILL.md`, plugin Claude Code par
+     `.claude-plugin/marketplace.json`, `npx skills add` pour les autres agents ; pages `skill/`,
+     `command-line/` et `developers/` en six langues, sans badge sous le titre du convertisseur). Reste :
+     un `.mcpb` pour Claude Desktop (pas encore construit, son badge viendra avec) ;
 4. **Conformité syntaxique Mermaid 1:1** (§2, « Conformité Mermaid ») : **en pause depuis le
    2026-12-04** (rendements décroissants : 407/407 au différentiel ; les 17 pages restantes sont des types
    rares). Reprend après l'add-in, ou plus tôt si un retour d'usage montre une erreur de lecture.
