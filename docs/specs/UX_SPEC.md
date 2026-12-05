@@ -412,6 +412,10 @@ jamais.
 - **Aspect :** celui de Fluent, la grammaire visuelle d'Office (Segoe UI, grille de 4 px, coins de
   4 px, boutons pleins pour l'action principale), écrit dans notre propre CSS. Aucune bibliothèque Fluent
   n'est ajoutée (règle 6 d'`AGENTS.md`), et rien n'est copié (CC0).
+- **Surfaces neutres**, comme les volets de Word (décision du mainteneur, 2026-12-05) : la carte d'accueil,
+  la roue d'attente et la barre de progression n'ont que le gris des surfaces et le bleu de l'accent ; le
+  violet du projet reste sur la pastille des icônes du ruban. Icônes du volet au trait et monochromes
+  (pouces de « Résultat correct ? » dessinés par nous), jamais d'emoji.
 - **Accessibilité :** tout se fait au clavier, le focus est toujours visible, la carte d'état est une
   région `aria-live`. Le contraste élevé de Windows est respecté (`forced-colors`). Le volet reste
   lisible à 320 px et à 200 % de zoom.

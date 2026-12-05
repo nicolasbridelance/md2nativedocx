@@ -358,7 +358,7 @@ async function isProtected() {
 
 // --- Feedback -----------------------------------------------------------------------------------------
 
-/** The last conversion, for 👍, 👎 and "Report a problem"; null hides them. @type {Omit<import('../../web/src/feedback-report.mjs').FeedbackFacts, 'verdict'> | null} */
+/** The last conversion, for the Yes and No thumbs and "Report a problem"; null hides them. @type {Omit<import('../../web/src/feedback-report.mjs').FeedbackFacts, 'verdict'> | null} */
 let lastConversion = null;
 
 /**
@@ -658,7 +658,7 @@ function fillText() {
     's-style': t.smartArtStyle, 's-charts': t.charts, 's-charts-hint': t.chartsHint, 's-look': t.sectionLook,
     's-theme': t.theme, 's-icons': t.iconStyle, 's-icons-note': t.iconRibbonNote, reset: t.reset, 'not-saved': t.notSaved,
     'nav-settings-label': t.settings, 'nav-help': t.help,
-    'feedback-question': t.feedbackQuestion, 'feedback-good': t.feedbackGood, 'feedback-bad': t.feedbackBad, 'feedback-problem': t.feedbackProblem,
+    'feedback-question': t.feedbackQuestion, 'feedback-good-text': t.feedbackGood, 'feedback-bad-text': t.feedbackBad, 'feedback-problem': t.feedbackProblem,
   };
   for (const [id, value] of Object.entries(text)) $(id).textContent = value;
   for (const id of ['feedback-good', 'feedback-bad', 'feedback-problem']) $(id).title = t.feedbackHint;
