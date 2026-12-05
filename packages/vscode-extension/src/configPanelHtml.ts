@@ -53,6 +53,8 @@ export interface ConfigState {
   wordCompatibilityCheckEnabled: boolean;
   /** `md2nativedocx.sandbox.enabled`: Markdown you did not write, no image, file or URL read. */
   sandboxEnabled: boolean;
+  /** `md2nativedocx.document.language`, `''` = VS Code's display language. */
+  documentLanguage: string;
   /** `md2nativedocx.outputDirectory`, `''` = next to the source file. */
   outputDirectory: string;
   smartArtEnabled: boolean;
@@ -96,6 +98,7 @@ export const PANEL_SETTINGS: Readonly<Record<SettingField, readonly [path: strin
   emojiForceColorFont: ['emoji.forceColorFont', true],
   wordCompatibilityCheckEnabled: ['wordCompatibilityCheck.enabled', true],
   sandboxEnabled: ['sandbox.enabled', false],
+  documentLanguage: ['document.language', ''],
   referenceDocument: ['referenceDocument', ''],
   outputDirectory: ['outputDirectory', ''],
   smartArtEnabled: ['smartArt.enabled', true],
@@ -295,7 +298,7 @@ const GROUP_KEYS = {
   structure: ['toc.enabled', 'toc.depth'],
   emoji: ['emoji.forceColorFont'],
   output: ['outputDirectory', 'referenceDocument'],
-  advanced: ['wordCompatibilityCheck.enabled', 'sandbox.enabled'],
+  advanced: ['wordCompatibilityCheck.enabled', 'sandbox.enabled', 'document.language'],
 } as const;
 
 type GroupId = keyof typeof GROUP_KEYS;
@@ -567,6 +570,18 @@ export function buildConfigPanelHtml(state: ConfigState, describe: Describe, non
   const advancedGroup = [
     toggleRow(ctx, t('Word compatibility check'), 'wordCompatibilityCheck.enabled', state.wordCompatibilityCheckEnabled, false),
     toggleRow(ctx, t('Markdown from someone else: read no image, file or link'), 'sandbox.enabled', state.sandboxEnabled, false),
+    row(ctx, {
+      label: t('Document language'),
+      settingPath: 'document.language',
+      control: textInput(
+        'document.language',
+        state.documentLanguage,
+        false,
+        ` placeholder="${escapeHtmlAttr(t("(VS Code's language)"))}" maxlength="35" spellcheck="false"`,
+      ),
+      layoutSetting: false,
+      shape: 'stacked',
+    }),
   ].join('\n');
 
   const scopeSelector =

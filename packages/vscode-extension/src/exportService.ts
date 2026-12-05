@@ -190,6 +190,9 @@ export interface RunCliOptions {
    * the Markdown (the CLI's `--sandbox`). Images are left out, each with a warning. For `.docx` and `.odt`; a
    * `.pptx` deck reads no image anyway. */
   sandbox?: boolean;
+  /** Mirrors `md2nativedocx.document.language`, or VS Code's language when it is empty: the document's
+   * language when the Markdown sets no `lang:` (the CLI's `MD2NATIVEDOCX_LANG`). For `.docx` and `.odt`. */
+  lang?: string;
   /** `dotnet` executable to run the Word-compatibility check with (ADR 0007
    * part D) — resolved by `dotnetProvisioner.ts`, mirroring `pandocBin`
    * above. Omitted when `md2nativedocx.wordCompatibilityCheck.enabled` is
@@ -270,6 +273,7 @@ function runCli(input: string, output: string, cwd: string, options: RunCliOptio
   }
   if (options.emojiFont === false) env.MD2NATIVEDOCX_EMOJI_FONT = '0';
   if (options.sandbox === true) env.MD2NATIVEDOCX_SANDBOX = '1';
+  if (options.lang) env.MD2NATIVEDOCX_LANG = options.lang;
   if (options.oxmlValidatorDll) {
     env.MD2NATIVEDOCX_OXML_VALIDATOR_DLL = options.oxmlValidatorDll;
     if (options.dotnetBin) env.MD2NATIVEDOCX_DOTNET_BIN = options.dotnetBin;

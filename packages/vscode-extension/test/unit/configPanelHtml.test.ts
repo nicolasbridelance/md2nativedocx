@@ -26,6 +26,7 @@ function baseState(overrides: Partial<ConfigState> = {}): ConfigState {
     emojiForceColorFont: true,
     wordCompatibilityCheckEnabled: true,
     sandboxEnabled: false,
+    documentLanguage: '',
     referenceDocument: '',
     outputDirectory: '',
     smartArtEnabled: true,
@@ -259,4 +260,13 @@ test('each row carries its label and description, accent-free and lower-case, fo
 test('the page remembers open sections, scroll, search and focus across re-renders (webview state)', () => {
   const html = buildConfigPanelHtml(baseState(), describe, 'n');
   assert.ok(html.includes('vscode.getState()') && html.includes('vscode.setState(ui)'));
+});
+
+test('the document language is a text field in Advanced, empty meaning VS Code’s, escaped and marked once set', () => {
+  const unset = buildConfigPanelHtml(baseState(), describe, 'n');
+  assert.match(unset, /<input type="text" data-key="document\.language" value="" placeholder="\(VS Code&#39;s language\)"/);
+  const set = buildConfigPanelHtml(baseState({ documentLanguage: 'fr-FR"><b>' }), describe, 'n');
+  assert.ok(set.includes('value="fr-FR&quot;&gt;&lt;b&gt;"'));
+  assert.ok(!set.includes('fr-FR"><b>'));
+  assert.match(set, /class="row stacked modified"[^>]*title="description for document\.language"/);
 });

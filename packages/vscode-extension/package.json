@@ -515,31 +515,39 @@
             "markdownDescription": "%configuration.sandbox.enabled.markdownDescription%",
             "order": 1
           },
+          "md2nativedocx.document.language": {
+            "type": "string",
+            "default": "",
+            "pattern": "^$|^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$",
+            "patternErrorMessage": "%configuration.document.language.patternErrorMessage%",
+            "markdownDescription": "%configuration.document.language.markdownDescription%",
+            "order": 2
+          },
           "md2nativedocx.pandoc.downloadUrl": {
             "type": "string",
             "default": "",
             "markdownDescription": "%configuration.pandoc.downloadUrl.markdownDescription%",
-            "order": 2
+            "order": 3
           },
           "md2nativedocx.pandoc.sha256": {
             "type": "string",
             "default": "",
             "pattern": "^$|^[0-9a-f]{64}$",
             "markdownDescription": "%configuration.pandoc.sha256.markdownDescription%",
-            "order": 3
+            "order": 4
           },
           "md2nativedocx.dotnet.downloadUrl": {
             "type": "string",
             "default": "",
             "markdownDescription": "%configuration.dotnet.downloadUrl.markdownDescription%",
-            "order": 4
+            "order": 5
           },
           "md2nativedocx.dotnet.sha512": {
             "type": "string",
             "default": "",
             "pattern": "^$|^[0-9a-f]{128}$",
             "markdownDescription": "%configuration.dotnet.sha512.markdownDescription%",
-            "order": 5
+            "order": 6
           }
         }
       }

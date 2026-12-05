@@ -133,6 +133,8 @@
   "Word 2025 / 365 (Aptos) — default": "Word 2025 / 365 (Aptos) — Standard",
   "Word compatibility check": "Word-Kompatibilitätsprüfung",
   "Markdown from someone else: read no image, file or link": "Fremdes Markdown: kein Bild, keine Datei, keinen Link lesen",
+  "Document language": "Dokumentsprache",
+  "(VS Code's language)": "(Sprache von VS Code)",
   "Word document": "Word-Dokument",
   "Workspace": "Arbeitsbereich",
   "e.g. {0}": "z. B. {0}",
