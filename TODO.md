@@ -79,6 +79,21 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    route et corrigé le même jour : le `title:` de frontmatter d'un diagramme arrivait en bas de la
    diapositive comme note ; il titre désormais la diapositive, ou passe sous le titre Markdown quand il
    en diffère (vérifié dans PowerPoint). **Reste :**
+   - **aller-retour Word → Markdown livré avec l'add-in** (souhait du mainteneur, 2026-12-05 : le lot 2 de
+     `UX_SPEC.md` §2.13 passe dans la première version publique). Limites de sécurité décidées le même jour,
+     sur délégation : ADR 0014 (demander au-delà de 50 Mo, refuser au-delà de 200 Mo, pas de DTD, liens
+     dangereux et HTML brut écartés, rien de silencieux). **Palier 1, moteur fait** (même jour) :
+     `packages/word-addin/src/word-markdown.mjs`, flat OPC → archive stockée → `pandoc.wasm` → GFM, essayé
+     avec le vrai `pandoc.wasm` sur un `.docx` du CLI (titres, listes imbriquées, tableau, note, liens ;
+     ~10 s à la première conversion, 0,2 à 0,7 s ensuite). Reste du palier 1 : le volet (bouton « Copier
+     en Markdown » du ruban, clic droit `ContextMenuText` sur une sélection qui ouvre le volet, D5 ; bilan
+     avec les liens, images et dessins retirés ; carte de refus avec sa raison et, pour 50 Mo, « Convertir
+     quand même »), un essai sur le `getOoxml()` d'un vrai Word (Word y met des parties que le CLI n'écrit
+     pas), puis de vrais clics. **Palier 2** : nos diagrammes redeviennent du Mermaid au lieu de
+     `[drawing: …]` : SmartArt depuis ses données (arbre → `mindmap`, chaîne → `flowchart`), graphique
+     depuis son classeur intégré (`pie`, `xychart`), formes et connecteurs → `flowchart` même retouchés,
+     ce qui demande l'identité des objets (§2bis). **Palier 3** : images et formes étrangères, aujourd'hui
+     `[image: …]` / `[drawing: …]` avec leur texte de remplacement ; mieux si un usage le demande ;
    - captures du ruban en thèmes Couleur et Noir à 100 et 150 % (le thème d'Office suit le compte : au
      mainteneur) ; recherche Alt+Q à revoir avec un add-in installé ; Word sur le web pour « Ouvrir » (D3) ;
    - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis
@@ -737,7 +752,7 @@ annexe A). Chaque étape laisse le dépôt vert ; les sorties actuelles ne chang
 - [ ] ▶ **Pandoc comme contrat** : plage supportée testée en CI (`ci.yml`, revue humaine) ; post-traitement
       XML au lieu de regex là où ça renforce vraiment, en réutilisant `fast-xml-parser` déjà présent
       dans `packages/pptx` (nouvelle dépendance pour `cli` : escalade).
-- [ ] ▶ **Identité des objets** (spec 01 §5, spec 04 §5.2 ; ADR 0012 règle 7, précisée : seulement pour
+- [ ] ▶ **Identité des objets** (prérequis du palier 2 de l'aller-retour, §0 ci-dessus ; spec 01 §5, spec 04 §5.2 ; ADR 0012 règle 7, précisée : seulement pour
       les types qui ont un vrai id source, et rien de plus dans `descr` d'ici là) : l'id Mermaid des nœuds de flowchart est dans
       `cNvPr/@descr`, qui est le **texte de remplacement lu par les lecteurs d'écran** (bruit
       d'accessibilité). Choisir un autre emplacement, vérifié dans un vrai Word, avant le spike V3.0, et
@@ -791,8 +806,23 @@ LibreOffice, `test:oxml-validate`, puis un fichier `smartart-vNN-*` ouvert dans 
   « Copier pour Word » par diagramme faite. Reste : la copie du document entier dans VS Code (le HTML de
   Pandoc, comme le site ; mettre alors la logique AST du site dans `packages/clipboard`), l'essai sous Word
   pour Mac et Word en ligne, et un vrai Chrome (vérifié en Chrome sans interface + collage CF_HTML).
-- **« Paste Word as MD »** et les boutons « Copier en MD » de l'add-in : demandent un convertisseur
-  HTML/OOXML → Markdown qui n'existe pas. Le construire une seule fois pour les deux.
+- **« Paste Word as MD »** (site, VS Code) : le convertisseur existe désormais, celui de l'add-in
+  (`packages/word-addin/src/word-markdown.mjs`, ADR 0014) ; le partager quand ce chemin se fera. Le
+  presse-papiers donne du HTML, pas du flat OPC : passer par Pandoc `html → gfm` avec le même nettoyage.
+- **Add-in PowerPoint** (question du mainteneur, 2026-12-05) : faisable, le même manifeste peut viser Word
+  et PowerPoint ; « Coller du Markdown » → diapositives natives par `insertSlidesFromBase64` et le `.pptx`
+  que le projet sait déjà écrire. Spike d'abord pour un diagramme seul sur la diapositive en cours (l'API
+  PowerPoint sait-elle attacher les connecteurs ?). Après l'add-in Word.
+- **Add-in Outlook** : possible mais moins utile : l'API n'insère que du HTML, les diagrammes y seraient
+  des images. Pas avant un besoin réel.
+- **HTML** (question du mainteneur, 2026-12-05, sens à préciser) : en sortie, Pandoc écrit le HTML mais
+  les diagrammes demanderaient un traducteur SVG (extension de périmètre, à décider) ; en entrée, Pandoc
+  lit le HTML, ce serait surtout un point d'entrée de plus dans le CLI et le site.
+- **Aperçu en direct sur le site** (demandé par le mainteneur le 2026-12-05, jugé faisable, en attente de
+  son feu vert ; oublié de cette liste jusqu'au même soir) : un aperçu fidèle au document téléchargé et
+  copiable, mis à jour pendant la frappe : HTML de Pandoc pour le texte, et pour les diagrammes un rendu
+  SVG jumeau du convertisseur VML de « Copier pour Word » (`packages/clipboard`), depuis la même mise en
+  page, pour que l'aperçu montre les formes que Word recevra.
 - **Spike V3.0 — aller-retour Word** (`docs/specs/03-v3-human-editing-roundtrip-spec.md`) : générer
   quelques flowcharts et SmartArt, les retoucher dans un vrai Word, relever ce qui survit (ids,
   connecteurs, points SmartArt). Pas avant que V2 ait fixé l'identité des objets ; lire un `.docx`

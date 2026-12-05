@@ -161,16 +161,18 @@ export async function openZip(bytes) {
 }
 
 /**
- * An archive of stored (uncompressed) text entries, written synchronously: the workbook behind a native
- * chart, a few kilobytes. Matches the `ZipWriter` that `buildWorkbookXlsx` (packages/cli) expects.
- * @param {Array<[string, string]>} files
+ * An archive of stored (uncompressed) entries, written synchronously: the workbook behind a native chart
+ * (a few kilobytes, matching the `ZipWriter` that `buildWorkbookXlsx` in packages/cli expects), and the
+ * `.docx` the Word add-in builds from Word's own content for Pandoc to read (nothing compressed, so
+ * nothing for Pandoc to inflate beyond the bytes Word gave).
+ * @param {Array<[string, string | Uint8Array]>} files Text is written as UTF-8, bytes as they are.
  * @returns {Uint8Array}
  */
 export function storedZip(files) {
   const encoder = new TextEncoder();
   return writeArchive(
-    files.map(([name, text]) => {
-      const data = encoder.encode(text);
+    files.map(([name, content]) => {
+      const data = typeof content === 'string' ? encoder.encode(content) : content;
       return { name, method: METHOD_STORED, crc: crc32(data), size: data.length, compressed: data };
     }),
   );

@@ -1,0 +1,86 @@
+# ADR 0014 — Lire du contenu Word (Word → Markdown) : limites de sécurité
+
+- **Statut :** **Accepté** (2026-12-05). Le mainteneur a délégué les décisions à l'agent (« prends les
+  décisions nécessaires pour la sécurité, en expliquant les choix, pas d'échec silencieux ; l'utilisateur
+  peut passer outre une limite par un choix explicite, et par défaut on ne fait rien de non sûr »).
+- **Lié :** `AGENTS.md` règle 7 et tableau de sécurité ; ADR 0008 §4 (convertisseur inverse) ;
+  `docs/specs/UX_SPEC.md` §2.13 (lot 2) ; code : `packages/word-addin/src/word-markdown.mjs`.
+
+## Contexte
+
+Le mainteneur veut que l'add-in Word sorte avec un retour vers le Markdown (lot 2 avancé au premier
+lancement public). C'est la première fois que le projet lit un document Word qu'il n'a pas écrit, ce
+que la règle 7 interdisait « jusqu'à ce qu'une décision séparée fixe des plafonds de taille
+décompressée et de taux ». Cette décision-là, c'est cet ADR.
+
+Le chemin choisi (essai du 2026-12-05) : `getOoxml()` rend la sélection en *flat OPC* (un seul document
+XML, chaque partie en ligne, les images en base64) ; l'add-in en refait une archive `.docx` et la donne
+au `pandoc.wasm` déjà chargé dans le volet (`docx → json`), nettoie l'arbre, puis le fait écrire en
+GFM. Sur un document de test (titres, gras, italique, code, liens, listes imbriquées, tableau,
+citation, note de bas de page), tout passe ; la première conversion prend ~10 s (compilation du
+WebAssembly), les suivantes 0,2 à 0,7 s.
+
+## Principes
+
+1. **Par défaut, rien de non sûr.** Une limite atteinte arrête la conversion.
+2. **Jamais d'échec silencieux.** Chaque refus dit quelle limite, la taille mesurée, pourquoi la limite
+   existe, et s'il est possible de passer outre. Chaque élément retiré en route (lien, image, dessin)
+   est compté et affiché dans le bilan.
+3. **Passer outre est un choix explicite de la personne, à chaque fois**, jamais un réglage mémorisé
+   ni une valeur par défaut, et seulement pour les limites qui protègent des *ressources* (temps,
+   mémoire). Les refus qui protègent de *code ou de données hostiles* n'ont pas de dérogation : aucun
+   document légitime n'en a besoin.
+
+## Décisions
+
+### A. Contenu Word lu par l'add-in (la sélection ou le document ouvert)
+
+| Contrôle | Valeur | Dérogation | Pourquoi |
+|---|---|---|---|
+| Taille du flat OPC | au-delà de **50 Mo** : demander | **Oui** : bouton « Convertir quand même », pour cette conversion seulement | Pandoc tient tout le document en mémoire, plusieurs fois (XML, archive, arbre JSON). Un rapport de 300 pages sans image pèse quelques Mo ; 50 Mo se rencontre surtout avec beaucoup d'images. Le risque est un volet figé, pas une fuite : la personne peut l'accepter. |
+| Taille du flat OPC | au-delà de **200 Mo** : refuser | **Non** | Dans la vue web de Word, quelques centaines de Mo multipliés par les copies successives peuvent faire tomber le volet et perdre le travail en cours. Conseil affiché : convertir une partie de la sélection à la fois. |
+| Déclaration `<!DOCTYPE` ou `<!ENTITY` | refus | **Non** | Règle 5 (XXE). Word n'en écrit jamais : leur présence veut dire que le contenu n'est pas ce que Word a produit. |
+| Nom de partie | `/chemin` simple, sans `..`, `.`, `\`, `//` | **Non** | Le nom devient une entrée d'archive : un nom qui sort du paquet est une traversée de chemin. Word ne nomme jamais une partie ainsi. |
+| Nombre de parties | **10 000** au plus | **Non** | Même plafond que le lecteur ZIP du projet ; un document réel en a quelques dizaines. |
+| Données binaires | base64 strict | **Non** | Autre chose n'est pas ce que Word écrit. |
+
+**Pas de taux de compression à plafonner ici, et c'est voulu :** l'archive donnée à Pandoc est construite
+par l'add-in, ses entrées *stockées* (non compressées). Pandoc n'a rien à décompresser au-delà des
+octets que Word a donnés, déjà mesurés. La bombe ZIP ne peut pas venir de ce chemin.
+
+**Pandoc lui-même :** il tourne dans `pandoc.wasm` (ADR du convertisseur navigateur) : pas de réseau, pas
+de fichier hors de son système de fichiers en mémoire. Une image liée par URL (`TargetMode="External"`)
+n'est donc jamais chargée ; de toute façon les images ne sont pas reprises (ci-dessous).
+
+**Ce que le Markdown produit ne contient pas**, parce qu'il sera affiché ailleurs (GitHub, un wiki, un
+outil d'IA) où il pourrait s'exécuter :
+
+| Élément | Traitement | Signalé |
+|---|---|---|
+| Lien dont le schéma n'est pas `http`, `https`, `mailto`, `tel` (`javascript:`, `data:`, `vbscript:`, `file:`…) ; relatif ou `#ancre` gardé | le texte reste, la cible disparaît | oui, compté |
+| HTML brut | jamais écrit (`gfm-raw_html`) | — (rien de visible ne se perd) |
+| Image | remplacée par `[image: texte de remplacement]` (le fichier n'existe pas à côté du Markdown) | oui, compté |
+| Dessin que Pandoc ne lit pas (formes, SmartArt, graphique) | remplacé à sa place par `[drawing: texte de remplacement]` | oui, compté |
+
+Le palier 2 (reconvertir nos propres diagrammes en Mermaid) remplacera la marque `[drawing: …]` par
+le bloc de code quand le dessin vient de nous.
+
+### B. Un fichier `.docx` ouvert depuis le disque (site, CLI ; pas encore construit)
+
+Décidé maintenant pour que la règle soit connue avant le code :
+
+- l'archive est lue par le lecteur ZIP du projet, qui **compte les octets réellement décompressés**
+  pendant la décompression et s'arrête à la limite : la taille annoncée dans l'en-tête peut mentir,
+  le taux de compression n'a alors plus besoin d'un plafond à part, puisque le total est borné ;
+- au-delà de **50 Mo** décompressés au total : demander (site : bouton ; CLI : option
+  `--allow-large-input`, refus sinon avec un message qui la nomme) ; au-delà de **200 Mo** : refuser ;
+- 10 000 entrées au plus ; ZIP64, chiffrement, archive multi-volume : refusés (déjà le cas) ;
+- puis exactement le même chemin que A (flat OPC, mêmes contrôles et même nettoyage).
+
+## Conséquences
+
+- `AGENTS.md` : la règle 7 permet désormais de lire le contenu Word dans les conditions de cet ADR ; la
+  ligne « Zip bomb » du tableau de sécurité y renvoie, et une ligne nouvelle décrit A.
+- Le volet de l'add-in affiche chaque refus avec sa raison ; pour la limite de 50 Mo, le bouton de
+  dérogation, une conversion à la fois.
+- Changer une valeur de cet ADR, ou ajouter une dérogation à une ligne « Non », reste une escalade.
