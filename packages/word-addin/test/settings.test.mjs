@@ -51,9 +51,3 @@ test('summary: the button’s verb, the count, and the breakdown when it says so
   assert.equal(summary(en, 'open', { ...none, chart: 2 }, 2), 'Opened in a new document: 2 diagrams (2 Word charts).');
   assert.equal(summary(en, 'paste', undefined, 1), 'Pasted: 1 diagram.');
 });
-
-test('Word’s display language picks French for any fr-*, English otherwise', () => {
-  assert.equal(textFor('fr-CA').lang, 'fr');
-  assert.equal(textFor('de-DE').lang, 'en');
-  assert.equal(textFor(undefined).lang, 'en');
-});

@@ -204,7 +204,7 @@ par point d'intégration :
 | Canal de sortie (« Voir les journaux ») | Détails techniques hors du toast | Bouton **« Copier les détails techniques »** du bandeau : un add-in n'a pas de fichier journal à montrer. | 1 |
 | Panneau de réglages (barre d'activité) et `settings.json` | Réglages en sections | **Vue « Réglages » du volet**, ouverte par son bouton (§2.8) | 1 |
 | Icône de la barre d'activité, icône de l'extension | Reconnaître l'outil | Icône de l'add-in (liste des compléments), icône du groupe et des boutons (§2.12) | 1 |
-| Six langues (en, fr, de, es, ru, zh-cn) | — | Mêmes six langues : `Override` du manifeste pour le ruban, chaînes du volet par langue | 1 : fr, en ; 3 : les autres |
+| Six langues (en, fr, de, es, ru, zh-cn) | — | Mêmes six langues : `Override` du manifeste pour le ruban, chaînes du volet par langue | 1 (avancé du lot 3 le 2026-12-05) |
 | « Copier pour Word » (presse-papiers CF_HTML) | Mettre un diagramme dans Word | Sans objet : on est déjà dans Word. | — |
 | Exporter en PowerPoint ou LibreOffice | Autres formats | Hors de cet add-in : il travaille dans le document Word ouvert. | — |
 
@@ -416,8 +416,10 @@ jamais.
   région `aria-live`. Le contraste élevé de Windows est respecté (`forced-colors`). Le volet reste
   lisible à 320 px et à 200 % de zoom.
 - **Langues :** la langue de Word (`displayLanguage`) choisit les chaînes du volet ; le ruban est
-  traduit par les `Override` du manifeste. Le lot 1 couvre le français et l'anglais, le lot 3 les quatre
-  autres langues de l'extension.
+  traduit par les `Override` du manifeste. Les six langues de l'extension sont là dès le lot 1 (décision
+  du 2026-12-05) : l'anglais par défaut, un `Override` par langue d'affichage d'Office pour les cinq autres
+  (fr-FR, fr-CA, de-DE, es-ES, es-MX, ru-RU, zh-CN ; Office ne retombe pas d'une région sur l'autre). Word
+  en chinois traditionnel reçoit l'anglais, pas le chinois simplifié.
 
 ## 2.12 Icônes
 
@@ -496,7 +498,7 @@ cela fait 6 icônes × 8 tailles.
   Markdown ». Il dépend du convertisseur OOXML → Markdown (ADR 0008 §4, dimensionné par le spike 2), qui
   aura sa propre spec. Le même convertisseur sert à « Paste Word as MD » dans `TODO.md`.
 - **Lot 3, confort et diffusion :** *shared runtime* (raccourcis clavier, moteur gardé chargé entre deux
-  ouvertures du volet), les quatre autres langues, vérification sur Word pour Mac et Word sur le web,
+  ouvertures du volet), vérification sur Word pour Mac et Word sur le web,
   distribution (Marketplace) ; l'hébergement est tranché (§2.14, D8).
 
 ## 2.14 Décisions du mainteneur

@@ -1,7 +1,9 @@
 /**
- * The pane's words, in French and English (UX_SPEC §2.6, §2.11: the other four languages come in lot 3).
- * Same verb from the button to the confirmation (Coller du Markdown, Collage…, Collé), "diagramme" never
- * "schéma", and the SmartArt look names of the VS Code extension.
+ * The pane's words, in the six languages of the VS Code extension (UX_SPEC §2.6, §2.11): French, English,
+ * German, Spanish, Russian and Simplified Chinese; the ribbon's are the manifest's Overrides. Same verb
+ * from the button to the confirmation (Coller du Markdown, Collage…, Collé), "diagramme" never "schéma",
+ * the names Word gives its own tabs and commands in each language (Accueil, Start, Inicio, Главная, 开始),
+ * and the sentence's punctuation with its words (French spaces, Chinese full-width marks).
  */
 
 /**
@@ -11,14 +13,18 @@
 
 const fr = {
   lang: 'fr',
+  // Punctuation of the sentences built from parts (summary below).
   colon: ' : ', // French typography: a no-break space before the colon
+  stop: '.',
+  list: ', ',
+  aside: (/** @type {string} */ text) => ` (${text})`,
   // Actions: button, in progress, done.
   verbs: {
     paste: { button: 'Coller du Markdown', busy: 'Collage…', done: 'Collé' },
     open: { button: 'Ouvrir un fichier .md', busy: 'Ouverture…', done: 'Ouvert dans un nouveau document' },
     insert: { button: 'Insérer un fichier .md', busy: 'Insertion…', done: 'Inséré' },
   },
-  progress: (busy, done, total) => `${busy} diagrammes ${done} sur ${total}`,
+  progress: (busy, done, total) => `${busy} diagramme ${done} sur ${total}`,
   diagrams: (n) => (n === 1 ? '1 diagramme' : `${n} diagrammes`),
   kinds: { shapes: (n) => `${n} en formes`, smartart: (n) => `${n} SmartArt`, chart: (n) => (n === 1 ? '1 graphique Word' : `${n} graphiques Word`), code: (n) => `${n} laissé${n > 1 ? 's' : ''} en code` },
   notes: (n) => (n === 1 ? '1 note' : `${n} notes`),
@@ -92,10 +98,15 @@ const fr = {
   notSaved: 'Ces réglages ne peuvent pas être enregistrés sur ce poste : ils valent jusqu’à la fermeture du volet.',
 };
 
-/** @type {typeof fr} */
+/** @typedef {typeof fr} PaneText */
+
+/** @type {PaneText} */
 const en = {
   lang: 'en',
   colon: ': ',
+  stop: '.',
+  list: ', ',
+  aside: (text) => ` (${text})`,
   verbs: {
     paste: { button: 'Paste Markdown', busy: 'Pasting…', done: 'Pasted' },
     open: { button: 'Open a .md file', busy: 'Opening…', done: 'Opened in a new document' },
@@ -169,26 +180,371 @@ const en = {
   notSaved: 'These settings cannot be saved on this computer: they hold until the pane closes.',
 };
 
+/** @type {PaneText} */
+const de = {
+  lang: 'de',
+  colon: ': ',
+  stop: '.',
+  list: ', ',
+  aside: (text) => ` (${text})`,
+  verbs: {
+    paste: { button: 'Markdown einfügen', busy: 'Wird eingefügt…', done: 'Eingefügt' },
+    open: { button: '.md-Datei öffnen', busy: 'Wird geöffnet…', done: 'In einem neuen Dokument geöffnet' },
+    insert: { button: '.md-Datei einfügen', busy: 'Wird eingefügt…', done: 'Eingefügt' },
+  },
+  progress: (busy, done, total) => `${busy} Diagramm ${done} von ${total}`,
+  diagrams: (n) => (n === 1 ? '1 Diagramm' : `${n} Diagramme`),
+  kinds: { shapes: (n) => `${n} als Formen`, smartart: (n) => `${n} SmartArt`, chart: (n) => (n === 1 ? '1 Word-Diagramm' : `${n} Word-Diagramme`), code: (n) => `${n} als Code belassen` },
+  notes: (n) => (n === 1 ? '1 Hinweis' : `${n} Hinweise`),
+
+  manualToggle: 'In ein Textfeld einfügen',
+  manualLabel: 'Fügen Sie das Markdown hier ein (Strg+V).',
+  clipboardAsk: 'Word fragt nach Zugriff auf die Zwischenablage: Er dient nur dazu, zu lesen, was Sie einfügen.',
+  ready: 'Kopieren Sie Markdown und klicken Sie dann auf „Markdown einfügen“.',
+  clickToPaste: 'Klicken Sie unten auf „Markdown einfügen“: Word lässt den Aufgabenbereich beim Öffnen nicht auf die Zwischenablage zugreifen.',
+
+  welcomeTitle: 'Willkommen',
+  welcomeSteps: [
+    'Kopieren Sie Markdown: eine KI-Antwort, eine Wiki-Seite, eine .md-Datei.',
+    'Klicken Sie auf der Registerkarte „Start“ auf „Markdown einfügen“.',
+    'Bearbeiten Sie die Diagramme wie jede andere Word-Form.',
+  ],
+  welcomeDone: 'Verstanden',
+
+  fileOpen: 'Öffnen',
+  fileInsert: 'Einfügen',
+  fileOpenHint: 'In einem neuen Word-Dokument.',
+  fileInsertHint: 'An der Cursorposition.',
+  fileChoose: '.md-Datei auswählen',
+  fileDrop: 'oder hier ablegen',
+  fileNotText: 'Diese Datei enthält keinen lesbaren Text.',
+
+  engineFirst: (done, total) => `Erste Verwendung: Die Konvertierungs-Engine wird heruntergeladen, ${done} von ${total} MB, nur einmal.`,
+  engineLoading: 'Die Konvertierungs-Engine wird vorbereitet…',
+  engineReady: (version) => `Pandoc ${version}, in Word: Nichts wird gesendet.`,
+
+  emptyClipboard: 'Die Zwischenablage enthält keinen Text. Kopieren Sie Markdown und versuchen Sie es erneut.',
+  protectedDoc: 'Dieses Dokument ist vor Änderungen geschützt.',
+  refusedHere: 'Word lässt hier kein Einfügen zu. Setzen Sie den Cursor in den Fließtext.',
+  engineNetwork: 'Die Konvertierungs-Engine (63 MB) konnte nicht heruntergeladen werden. Prüfen Sie die Verbindung.',
+  engineIntegrity: 'Die heruntergeladene Engine ist nicht die erwartete; sie wurde nicht ausgeführt.',
+  engineUnsupported: 'Diese Word-Version kann die Konvertierungs-Engine nicht ausführen.',
+  openFailed: 'Word konnte kein neues Dokument öffnen. Das aktuelle Dokument wurde nicht geändert.',
+  failed: (verb, cause) => `${verb === 'open' ? 'Öffnen' : 'Einfügen'} fehlgeschlagen: ${cause}`,
+  retry: 'Erneut versuchen',
+  copyDetails: 'Technische Details kopieren',
+  detailsCopied: 'Details kopiert.',
+  letterAssumed: 'Diagrammgröße: Letter-Seite angenommen (diese Word-Version gibt das Seitenlayout nicht an).',
+
+  settings: 'Einstellungen',
+  back: 'Zurück',
+  help: 'Hilfe',
+  sectionDiagrams: 'Diagramme',
+  smartArt: 'SmartArt',
+  smartArtHint: 'Prozesse, Zyklen, Bäume, Mindmaps und Zeitachsen werden zu SmartArt-Grafiken, die Sie in Word neu gestalten können.',
+  smartArtStyle: 'SmartArt-Aussehen',
+  smartArtStyles: { simple: 'Einfach', subtle: 'Dezent', moderate: 'Mäßiger Effekt', 'intense-accent': 'Intensiver Akzent', colorful: 'Farbig', 'colorful-moderate': 'Farbig, mäßig', intense: 'Intensiver Effekt' },
+  charts: 'Word-Diagramme',
+  chartsHint: 'Kreis-, Balken-, Linien- und Netzdiagramme werden zu Word-Diagrammen mit bearbeitbaren Daten.',
+  sectionLook: 'Darstellung',
+  theme: 'Design des Aufgabenbereichs',
+  themes: { word: 'Wie Word', light: 'Hell', dark: 'Dunkel' },
+  iconStyle: 'Symbolstil',
+  iconStyles: {
+    C: { name: 'Markdown', hint: 'Das Zeichen M↓, die Aktion unten rechts.' },
+    A: { name: 'Word-Geste', hint: 'Die Zeichnung von Word für jede Aktion, mit der Raute des Projekts.' },
+    B: { name: 'Raute', hint: 'Die Raute des Projekts, die Aktion unten rechts.' },
+  },
+  iconRibbonNote: 'Das Menüband behält den Markdown-Stil: Word erlaubt einem Add-In nicht, seine Symbole zu ändern.',
+  reset: 'Standardwerte wiederherstellen',
+  notSaved: 'Diese Einstellungen können auf diesem Computer nicht gespeichert werden: Sie gelten, bis der Aufgabenbereich geschlossen wird.',
+};
+
+/** @type {PaneText} */
+const es = {
+  lang: 'es',
+  colon: ': ',
+  stop: '.',
+  list: ', ',
+  aside: (text) => ` (${text})`,
+  verbs: {
+    paste: { button: 'Pegar Markdown', busy: 'Pegando…', done: 'Pegado' },
+    open: { button: 'Abrir un archivo .md', busy: 'Abriendo…', done: 'Abierto en un documento nuevo' },
+    insert: { button: 'Insertar un archivo .md', busy: 'Insertando…', done: 'Insertado' },
+  },
+  progress: (busy, done, total) => `${busy} diagrama ${done} de ${total}`,
+  diagrams: (n) => (n === 1 ? '1 diagrama' : `${n} diagramas`),
+  kinds: { shapes: (n) => `${n} como formas`, smartart: (n) => `${n} SmartArt`, chart: (n) => (n === 1 ? '1 gráfico de Word' : `${n} gráficos de Word`), code: (n) => (n === 1 ? '1 dejado como código' : `${n} dejados como código`) },
+  notes: (n) => (n === 1 ? '1 nota' : `${n} notas`),
+
+  manualToggle: 'Pegar en un cuadro de texto',
+  manualLabel: 'Pegue aquí el Markdown (Ctrl+V).',
+  clipboardAsk: 'Word le pedirá acceso al portapapeles: solo se usa para leer lo que pega.',
+  ready: 'Copie Markdown y luego haga clic en Pegar Markdown.',
+  clickToPaste: 'Haga clic en Pegar Markdown, abajo: Word no deja que el panel lea el portapapeles al abrirse.',
+
+  welcomeTitle: 'Le damos la bienvenida',
+  welcomeSteps: [
+    'Copie Markdown: una respuesta de IA, una página de wiki, un archivo .md.',
+    'Haga clic en Pegar Markdown, en la pestaña Inicio.',
+    'Edite los diagramas como cualquier otra forma de Word.',
+  ],
+  welcomeDone: 'Entendido',
+
+  fileOpen: 'Abrir',
+  fileInsert: 'Insertar',
+  fileOpenHint: 'En un documento de Word nuevo.',
+  fileInsertHint: 'En la posición del cursor.',
+  fileChoose: 'Elegir un archivo .md',
+  fileDrop: 'o soltarlo aquí',
+  fileNotText: 'Este archivo no contiene texto legible.',
+
+  engineFirst: (done, total) => `Primer uso: descargando el motor de conversión, ${done} de ${total} MB, solo una vez.`,
+  engineLoading: 'Preparando el motor de conversión…',
+  engineReady: (version) => `Pandoc ${version}, dentro de Word: no se envía nada a ninguna parte.`,
+
+  emptyClipboard: 'El portapapeles no contiene texto. Copie Markdown y vuelva a intentarlo.',
+  protectedDoc: 'Este documento está protegido contra cambios.',
+  refusedHere: 'Word no permite pegar aquí. Coloque el cursor en el cuerpo del texto.',
+  engineNetwork: 'No se pudo descargar el motor de conversión (63 MB). Compruebe la conexión.',
+  engineIntegrity: 'El motor descargado no es el esperado; no se ejecutó.',
+  engineUnsupported: 'Esta versión de Word no puede ejecutar el motor de conversión.',
+  openFailed: 'Word no pudo abrir un documento nuevo. El documento actual no se modificó.',
+  failed: (verb, cause) => `No se pudo ${verb === 'paste' ? 'pegar' : verb === 'open' ? 'abrir' : 'insertar'}: ${cause}`,
+  retry: 'Reintentar',
+  copyDetails: 'Copiar los detalles técnicos',
+  detailsCopied: 'Detalles copiados.',
+  letterAssumed: 'Tamaño de los diagramas: se supone una página Carta (esta versión de Word no indica el diseño de página).',
+
+  settings: 'Configuración',
+  back: 'Volver',
+  help: 'Ayuda',
+  sectionDiagrams: 'Diagramas',
+  smartArt: 'SmartArt',
+  smartArtHint: 'Procesos, ciclos, árboles, mapas mentales y cronologías se convierten en SmartArt que puede cambiar de estilo en Word.',
+  smartArtStyle: 'Aspecto de los SmartArt',
+  smartArtStyles: { simple: 'Simple', subtle: 'Sutil', moderate: 'Efecto moderado', 'intense-accent': 'Énfasis intenso', colorful: 'Multicolor', 'colorful-moderate': 'Multicolor, moderado', intense: 'Efecto intenso' },
+  charts: 'Gráficos de Word',
+  chartsHint: 'Los gráficos circulares, de barras, de líneas y radiales se convierten en gráficos de Word con datos editables.',
+  sectionLook: 'Apariencia',
+  theme: 'Tema del panel',
+  themes: { word: 'Como Word', light: 'Claro', dark: 'Oscuro' },
+  iconStyle: 'Estilo de iconos',
+  iconStyles: {
+    C: { name: 'Markdown', hint: 'La marca M↓, la acción abajo a la derecha.' },
+    A: { name: 'Gesto de Word', hint: 'El dibujo de Word para cada acción, con el rombo del proyecto.' },
+    B: { name: 'Rombo', hint: 'El rombo del proyecto, la acción abajo a la derecha.' },
+  },
+  iconRibbonNote: 'La cinta mantiene el estilo Markdown: Word no deja que un complemento cambie sus iconos.',
+  reset: 'Restablecer los valores predeterminados',
+  notSaved: 'Esta configuración no se puede guardar en este equipo: vale hasta que se cierre el panel.',
+};
+
 /**
- * The pane's words for Word's display language: French for any `fr-*`, English otherwise.
- * @param {string | undefined} displayLanguage e.g. `fr-FR`
+ * The Russian plural: one form for 1, 21, 31…, another for 2–4, 22–24…, a third for the rest.
+ * @param {number} n
+ * @param {[string, string, string]} forms e.g. ['диаграмма', 'диаграммы', 'диаграмм']
  */
-export const textFor = (displayLanguage) => ((displayLanguage ?? '').toLowerCase().startsWith('fr') ? fr : en);
+function russianPlural(n, [one, few, many]) {
+  const tens = n % 100;
+  const units = n % 10;
+  if (tens >= 11 && tens <= 14) return many;
+  if (units === 1) return one;
+  if (units >= 2 && units <= 4) return few;
+  return many;
+}
+
+/** @type {PaneText} */
+const ru = {
+  lang: 'ru',
+  colon: ': ',
+  stop: '.',
+  list: ', ',
+  aside: (text) => ` (${text})`,
+  verbs: {
+    paste: { button: 'Вставить Markdown', busy: 'Вставка…', done: 'Вставлено' },
+    open: { button: 'Открыть файл .md', busy: 'Открытие…', done: 'Открыто в новом документе' },
+    insert: { button: 'Вставить файл .md', busy: 'Вставка…', done: 'Вставлено' },
+  },
+  progress: (busy, done, total) => `${busy} диаграмма ${done} из ${total}`,
+  diagrams: (n) => `${n} ${russianPlural(n, ['диаграмма', 'диаграммы', 'диаграмм'])}`,
+  // "label: count" rather than "count label", which would need each label's three plural forms.
+  kinds: { shapes: (n) => `фигурами: ${n}`, smartart: (n) => `SmartArt: ${n}`, chart: (n) => `диаграммами Word: ${n}`, code: (n) => `оставлено кодом: ${n}` },
+  notes: (n) => `${n} ${russianPlural(n, ['примечание', 'примечания', 'примечаний'])}`,
+
+  manualToggle: 'Вставить в текстовое поле',
+  manualLabel: 'Вставьте Markdown сюда (Ctrl+V).',
+  clipboardAsk: 'Word запросит доступ к буферу обмена: он нужен только для того, чтобы прочитать то, что вы вставляете.',
+  ready: 'Скопируйте Markdown, затем нажмите «Вставить Markdown».',
+  clickToPaste: 'Нажмите «Вставить Markdown» ниже: Word не позволяет панели читать буфер обмена при открытии.',
+
+  welcomeTitle: 'Добро пожаловать',
+  welcomeSteps: [
+    'Скопируйте Markdown: ответ ИИ, страницу вики, файл .md.',
+    'Нажмите «Вставить Markdown» на вкладке «Главная».',
+    'Редактируйте диаграммы как любую другую фигуру Word.',
+  ],
+  welcomeDone: 'Понятно',
+
+  fileOpen: 'Открыть',
+  fileInsert: 'Вставить',
+  fileOpenHint: 'В новом документе Word.',
+  fileInsertHint: 'В позицию курсора.',
+  fileChoose: 'Выбрать файл .md',
+  fileDrop: 'или перетащить его сюда',
+  fileNotText: 'В этом файле нет читаемого текста.',
+
+  engineFirst: (done, total) => `Первый запуск: загрузка движка преобразования, ${done} из ${total} МБ, только один раз.`,
+  engineLoading: 'Подготовка движка преобразования…',
+  engineReady: (version) => `Pandoc ${version} внутри Word: ничего никуда не отправляется.`,
+
+  emptyClipboard: 'В буфере обмена нет текста. Скопируйте Markdown и повторите попытку.',
+  protectedDoc: 'Этот документ защищён от изменений.',
+  refusedHere: 'Word не позволяет вставить сюда. Поместите курсор в основной текст.',
+  engineNetwork: 'Не удалось загрузить движок преобразования (63 МБ). Проверьте подключение.',
+  engineIntegrity: 'Загруженный движок не совпадает с ожидаемым; он не был запущен.',
+  engineUnsupported: 'Эта версия Word не может запустить движок преобразования.',
+  openFailed: 'Word не смог открыть новый документ. Текущий документ не изменён.',
+  failed: (verb, cause) => `Не удалось ${verb === 'open' ? 'открыть' : 'вставить'}: ${cause}`,
+  retry: 'Повторить',
+  copyDetails: 'Копировать технические сведения',
+  detailsCopied: 'Сведения скопированы.',
+  letterAssumed: 'Размер диаграмм: предполагается страница Letter (эта версия Word не сообщает параметры страницы).',
+
+  settings: 'Параметры',
+  back: 'Назад',
+  help: 'Справка',
+  sectionDiagrams: 'Диаграммы',
+  smartArt: 'SmartArt',
+  smartArtHint: 'Процессы, циклы, деревья, интеллект-карты и временные шкалы становятся рисунками SmartArt, которые можно переоформить в Word.',
+  smartArtStyle: 'Вид SmartArt',
+  smartArtStyles: { simple: 'Простой', subtle: 'Сдержанный', moderate: 'Умеренный эффект', 'intense-accent': 'Яркий акцент', colorful: 'Цветной', 'colorful-moderate': 'Цветной, умеренный', intense: 'Сильный эффект' },
+  charts: 'Диаграммы Word',
+  chartsHint: 'Круговые, линейчатые, графики и лепестковые диаграммы становятся диаграммами Word с редактируемыми данными.',
+  sectionLook: 'Оформление',
+  theme: 'Тема панели',
+  themes: { word: 'Как в Word', light: 'Светлая', dark: 'Тёмная' },
+  iconStyle: 'Стиль значков',
+  iconStyles: {
+    C: { name: 'Markdown', hint: 'Знак M↓, действие справа внизу.' },
+    A: { name: 'Жест Word', hint: 'Рисунок Word для каждого действия, с ромбом проекта.' },
+    B: { name: 'Ромб', hint: 'Ромб проекта, действие справа внизу.' },
+  },
+  iconRibbonNote: 'Лента сохраняет стиль Markdown: Word не позволяет надстройке менять её значки.',
+  reset: 'Восстановить значения по умолчанию',
+  notSaved: 'Эти параметры нельзя сохранить на этом компьютере: они действуют, пока панель открыта.',
+};
+
+/** @type {PaneText} */
+const zh = {
+  lang: 'zh-CN', // <html lang>: Simplified glyphs, not Japanese ones, from a CJK font
+  colon: '：',
+  stop: '。',
+  list: '，',
+  aside: (text) => `（${text}）`,
+  verbs: {
+    paste: { button: '粘贴 Markdown', busy: '正在粘贴…', done: '已粘贴' },
+    open: { button: '打开 .md 文件', busy: '正在打开…', done: '已在新文档中打开' },
+    insert: { button: '插入 .md 文件', busy: '正在插入…', done: '已插入' },
+  },
+  progress: (busy, done, total) => `${busy} 图表 ${done} / ${total}`,
+  diagrams: (n) => `${n} 个图表`,
+  kinds: { shapes: (n) => `${n} 个为形状`, smartart: (n) => `${n} 个 SmartArt`, chart: (n) => `${n} 个 Word 图表`, code: (n) => `${n} 个保留为代码` },
+  notes: (n) => `${n} 条说明`,
+
+  manualToggle: '粘贴到文本框',
+  manualLabel: '在此粘贴 Markdown (Ctrl+V)。',
+  clipboardAsk: 'Word 会请求访问剪贴板：仅用于读取您粘贴的内容。',
+  ready: '复制一些 Markdown，然后单击“粘贴 Markdown”。',
+  clickToPaste: '请单击下方的“粘贴 Markdown”：Word 不允许窗格在打开时读取剪贴板。',
+
+  welcomeTitle: '欢迎',
+  welcomeSteps: [
+    '复制 Markdown：AI 的回答、维基页面、.md 文件均可。',
+    '在“开始”选项卡中单击“粘贴 Markdown”。',
+    '像编辑其他 Word 形状一样编辑图表。',
+  ],
+  welcomeDone: '知道了',
+
+  fileOpen: '打开',
+  fileInsert: '插入',
+  fileOpenHint: '在新的 Word 文档中。',
+  fileInsertHint: '在光标处。',
+  fileChoose: '选择 .md 文件',
+  fileDrop: '或拖放到此处',
+  fileNotText: '此文件不包含可读的文本。',
+
+  engineFirst: (done, total) => `首次使用：正在下载转换引擎，${done} / ${total} MB，仅此一次。`,
+  engineLoading: '正在准备转换引擎…',
+  engineReady: (version) => `Pandoc ${version}，在 Word 中运行：不发送任何内容。`,
+
+  emptyClipboard: '剪贴板中没有文本。请复制 Markdown 后重试。',
+  protectedDoc: '此文档受保护，无法修改。',
+  refusedHere: 'Word 不允许在此处粘贴。请将光标放在正文中。',
+  engineNetwork: '无法下载转换引擎 (63 MB)。请检查网络连接。',
+  engineIntegrity: '下载的引擎与预期不符，未运行。',
+  engineUnsupported: '此版本的 Word 无法运行转换引擎。',
+  openFailed: 'Word 无法打开新文档。当前文档未被修改。',
+  failed: (verb, cause) => `${verb === 'paste' ? '粘贴' : verb === 'open' ? '打开' : '插入'}失败：${cause}`,
+  retry: '重试',
+  copyDetails: '复制技术详细信息',
+  detailsCopied: '已复制详细信息。',
+  letterAssumed: '图表尺寸：假定为 Letter 页面（此版本的 Word 不提供页面设置）。',
+
+  settings: '设置',
+  back: '返回',
+  help: '帮助',
+  sectionDiagrams: '图表',
+  smartArt: 'SmartArt',
+  smartArtHint: '流程、循环、树、思维导图和时间线会变成 SmartArt，可在 Word 中重新设置样式。',
+  smartArtStyle: 'SmartArt 外观',
+  smartArtStyles: { simple: '简单', subtle: '细微', moderate: '中等效果', 'intense-accent': '强烈强调', colorful: '彩色', 'colorful-moderate': '彩色，中等', intense: '强烈效果' },
+  charts: 'Word 图表',
+  chartsHint: '饼图、条形图、折线图和雷达图会变成数据可编辑的 Word 图表。',
+  sectionLook: '外观',
+  theme: '窗格主题',
+  themes: { word: '跟随 Word', light: '浅色', dark: '深色' },
+  iconStyle: '图标样式',
+  iconStyles: {
+    C: { name: 'Markdown', hint: 'M↓ 标记，操作在右下角。' },
+    A: { name: 'Word 手势', hint: '每个操作使用 Word 的图示，并带有项目的菱形。' },
+    B: { name: '菱形', hint: '项目的菱形，操作在右下角。' },
+  },
+  iconRibbonNote: '功能区保持 Markdown 样式：Word 不允许加载项更改其图标。',
+  reset: '恢复默认设置',
+  notSaved: '无法在此电脑上保存这些设置：它们在窗格关闭前有效。',
+};
+
+/** Every language of the pane, by the first part of Word's display language. */
+export const PANE_TEXTS = { fr, en, de, es, ru, zh };
+
+/**
+ * The pane's words for Word's display language: its language when the pane has it, English otherwise.
+ * Chinese means Simplified: Word in Traditional Chinese (zh-TW, zh-HK) gets English rather than a script
+ * its reader did not ask for.
+ * @param {string | undefined} displayLanguage e.g. `fr-FR`, `zh-CN`
+ * @returns {PaneText}
+ */
+export function textFor(displayLanguage) {
+  const parts = (displayLanguage ?? '').toLowerCase().split('-');
+  if (parts[0] === 'zh') return parts.some((p) => p === 'tw' || p === 'hk' || p === 'mo' || p === 'hant') ? en : zh;
+  return PANE_TEXTS[/** @type {keyof typeof PANE_TEXTS} */ (parts[0] ?? '')] ?? en;
+}
 
 /**
  * The status line after an action: "Collé." alone without diagrams, otherwise the count and, when the
  * diagrams did not all become the same thing, or became something other than shapes, the breakdown.
- * @param {typeof fr} t
+ * @param {PaneText} t
  * @param {Action} action
  * @param {DiagramKinds | undefined} kinds
  * @param {number} diagrams
  */
 export function summary(t, action, kinds, diagrams) {
   const done = t.verbs[action].done;
-  if (!diagrams) return `${done}.`;
+  if (!diagrams) return `${done}${t.stop}`;
   const parts = kinds
     ? /** @type {(keyof DiagramKinds)[]} */ (['smartart', 'chart', 'shapes', 'code']).filter((k) => kinds[k] > 0).map((k) => t.kinds[k](kinds[k]))
     : [];
   const onlyShapes = kinds ? kinds.shapes === diagrams : true;
-  return `${done}${t.colon}${t.diagrams(diagrams)}${parts.length && !onlyShapes ? ` (${parts.join(', ')})` : ''}.`;
+  return `${done}${t.colon}${t.diagrams(diagrams)}${parts.length && !onlyShapes ? t.aside(parts.join(t.list)) : ''}${t.stop}`;
 }

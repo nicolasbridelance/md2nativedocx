@@ -3,6 +3,9 @@
   Manifest of the Word add-in, lot 1 (UX_SPEC Part 2): one "Markdown" group at the end of the Home tab,
   with Paste Markdown, a ".md file" menu (Open, Insert) and Settings. Every button opens the one pane
   (pane.html), on the view its address names. Icons: style C at every size the manifest takes (D9).
+  Words: English by default, and an Override for each Office display language of the extension's five
+  others, one per region (Office does not fall back from fr-CA to fr-FR); test/pane-text.test.mjs checks
+  that none is missing. The pane's own words are in src/pane-text.mjs.
 
   Pages served from https://localhost:3000/word/ by dev-server.mjs and sideloaded by sideload.ps1 while
   the add-in is built; the published manifest will point at the GitHub Pages site (D8).
@@ -12,12 +15,16 @@
   <Id>4271efc9-4be5-4c0e-8c9f-07bb53564022</Id>
   <Version>1.1.0.0</Version>
   <ProviderName>md2nativedocx</ProviderName>
-  <DefaultLocale>fr-FR</DefaultLocale>
-  <DisplayName DefaultValue="md2nativedocx">
-    <Override Locale="en-US" Value="md2nativedocx"/>
-  </DisplayName>
-  <Description DefaultValue="Collez du Markdown dans Word : titres, listes, tableaux et diagrammes Mermaid ou PlantUML deviennent du vrai Word, modifiable. Rien n’est envoyé nulle part.">
-    <Override Locale="en-US" Value="Paste Markdown into Word: headings, lists, tables and Mermaid or PlantUML diagrams become real, editable Word content. Nothing is sent anywhere."/>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="md2nativedocx"/>
+  <Description DefaultValue="Paste Markdown into Word: headings, lists, tables and Mermaid or PlantUML diagrams become real, editable Word content. Nothing is sent anywhere.">
+    <Override Locale="fr-FR" Value="Collez du Markdown dans Word : titres, listes, tableaux et diagrammes Mermaid ou PlantUML deviennent du vrai Word, modifiable. Rien n’est envoyé nulle part."/>
+    <Override Locale="fr-CA" Value="Collez du Markdown dans Word : titres, listes, tableaux et diagrammes Mermaid ou PlantUML deviennent du vrai Word, modifiable. Rien n’est envoyé nulle part."/>
+    <Override Locale="de-DE" Value="Fügen Sie Markdown in Word ein: Überschriften, Listen, Tabellen und Mermaid- oder PlantUML-Diagramme werden zu echtem, bearbeitbarem Word-Inhalt. Nichts wird gesendet."/>
+    <Override Locale="es-ES" Value="Pegue Markdown en Word: títulos, listas, tablas y diagramas Mermaid o PlantUML se convierten en contenido de Word real y editable. No se envía nada."/>
+    <Override Locale="es-MX" Value="Pegue Markdown en Word: títulos, listas, tablas y diagramas Mermaid o PlantUML se convierten en contenido de Word real y editable. No se envía nada."/>
+    <Override Locale="ru-RU" Value="Вставляйте Markdown в Word: заголовки, списки, таблицы и диаграммы Mermaid или PlantUML становятся настоящим редактируемым содержимым Word. Ничего никуда не отправляется."/>
+    <Override Locale="zh-CN" Value="将 Markdown 粘贴到 Word：标题、列表、表格以及 Mermaid 或 PlantUML 图表都会变成真正可编辑的 Word 内容。不会发送任何内容。"/>
   </Description>
   <IconUrl DefaultValue="https://localhost:3000/word/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/word/assets/icon-64.png"/>
@@ -154,45 +161,123 @@
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Group.Label" DefaultValue="Markdown">
-          <bt:Override Locale="en-US" Value="Markdown"/>
+          <bt:Override Locale="fr-FR" Value="Markdown"/>
+          <bt:Override Locale="fr-CA" Value="Markdown"/>
+          <bt:Override Locale="de-DE" Value="Markdown"/>
+          <bt:Override Locale="es-ES" Value="Markdown"/>
+          <bt:Override Locale="es-MX" Value="Markdown"/>
+          <bt:Override Locale="ru-RU" Value="Markdown"/>
+          <bt:Override Locale="zh-CN" Value="Markdown"/>
         </bt:String>
-        <bt:String id="Paste.Label" DefaultValue="Coller du Markdown">
-          <bt:Override Locale="en-US" Value="Paste Markdown"/>
+        <bt:String id="Paste.Label" DefaultValue="Paste Markdown">
+          <bt:Override Locale="fr-FR" Value="Coller du Markdown"/>
+          <bt:Override Locale="fr-CA" Value="Coller du Markdown"/>
+          <bt:Override Locale="de-DE" Value="Markdown einfügen"/>
+          <bt:Override Locale="es-ES" Value="Pegar Markdown"/>
+          <bt:Override Locale="es-MX" Value="Pegar Markdown"/>
+          <bt:Override Locale="ru-RU" Value="Вставить Markdown"/>
+          <bt:Override Locale="zh-CN" Value="粘贴 Markdown"/>
         </bt:String>
-        <bt:String id="File.Label" DefaultValue="Fichier .md">
-          <bt:Override Locale="en-US" Value=".md file"/>
+        <bt:String id="File.Label" DefaultValue=".md file">
+          <bt:Override Locale="fr-FR" Value="Fichier .md"/>
+          <bt:Override Locale="fr-CA" Value="Fichier .md"/>
+          <bt:Override Locale="de-DE" Value=".md-Datei"/>
+          <bt:Override Locale="es-ES" Value="Archivo .md"/>
+          <bt:Override Locale="es-MX" Value="Archivo .md"/>
+          <bt:Override Locale="ru-RU" Value="Файл .md"/>
+          <bt:Override Locale="zh-CN" Value=".md 文件"/>
         </bt:String>
-        <bt:String id="Open.Label" DefaultValue="Ouvrir un fichier .md…">
-          <bt:Override Locale="en-US" Value="Open a .md file…"/>
+        <bt:String id="Open.Label" DefaultValue="Open a .md file…">
+          <bt:Override Locale="fr-FR" Value="Ouvrir un fichier .md…"/>
+          <bt:Override Locale="fr-CA" Value="Ouvrir un fichier .md…"/>
+          <bt:Override Locale="de-DE" Value=".md-Datei öffnen…"/>
+          <bt:Override Locale="es-ES" Value="Abrir un archivo .md…"/>
+          <bt:Override Locale="es-MX" Value="Abrir un archivo .md…"/>
+          <bt:Override Locale="ru-RU" Value="Открыть файл .md…"/>
+          <bt:Override Locale="zh-CN" Value="打开 .md 文件…"/>
         </bt:String>
-        <bt:String id="Insert.Label" DefaultValue="Insérer un fichier .md…">
-          <bt:Override Locale="en-US" Value="Insert a .md file…"/>
+        <bt:String id="Insert.Label" DefaultValue="Insert a .md file…">
+          <bt:Override Locale="fr-FR" Value="Insérer un fichier .md…"/>
+          <bt:Override Locale="fr-CA" Value="Insérer un fichier .md…"/>
+          <bt:Override Locale="de-DE" Value=".md-Datei einfügen…"/>
+          <bt:Override Locale="es-ES" Value="Insertar un archivo .md…"/>
+          <bt:Override Locale="es-MX" Value="Insertar un archivo .md…"/>
+          <bt:Override Locale="ru-RU" Value="Вставить файл .md…"/>
+          <bt:Override Locale="zh-CN" Value="插入 .md 文件…"/>
         </bt:String>
-        <bt:String id="Settings.Label" DefaultValue="Réglages">
-          <bt:Override Locale="en-US" Value="Settings"/>
+        <bt:String id="Settings.Label" DefaultValue="Settings">
+          <bt:Override Locale="fr-FR" Value="Réglages"/>
+          <bt:Override Locale="fr-CA" Value="Réglages"/>
+          <bt:Override Locale="de-DE" Value="Einstellungen"/>
+          <bt:Override Locale="es-ES" Value="Configuración"/>
+          <bt:Override Locale="es-MX" Value="Configuración"/>
+          <bt:Override Locale="ru-RU" Value="Параметры"/>
+          <bt:Override Locale="zh-CN" Value="设置"/>
         </bt:String>
-        <bt:String id="GetStarted.Title" DefaultValue="Collez du Markdown dans Word">
-          <bt:Override Locale="en-US" Value="Paste Markdown into Word"/>
+        <bt:String id="GetStarted.Title" DefaultValue="Paste Markdown into Word">
+          <bt:Override Locale="fr-FR" Value="Collez du Markdown dans Word"/>
+          <bt:Override Locale="fr-CA" Value="Collez du Markdown dans Word"/>
+          <bt:Override Locale="de-DE" Value="Markdown in Word einfügen"/>
+          <bt:Override Locale="es-ES" Value="Pegue Markdown en Word"/>
+          <bt:Override Locale="es-MX" Value="Pegue Markdown en Word"/>
+          <bt:Override Locale="ru-RU" Value="Вставляйте Markdown в Word"/>
+          <bt:Override Locale="zh-CN" Value="将 Markdown 粘贴到 Word"/>
         </bt:String>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="Paste.Tip" DefaultValue="Colle le Markdown copié avec des titres, des listes, des tableaux et des diagrammes que vous pouvez modifier dans Word.">
-          <bt:Override Locale="en-US" Value="Pastes the Markdown you copied as headings, lists, tables and diagrams you can edit in Word."/>
+        <bt:String id="Paste.Tip" DefaultValue="Pastes the Markdown you copied as headings, lists, tables and diagrams you can edit in Word.">
+          <bt:Override Locale="fr-FR" Value="Colle le Markdown copié avec des titres, des listes, des tableaux et des diagrammes que vous pouvez modifier dans Word."/>
+          <bt:Override Locale="fr-CA" Value="Colle le Markdown copié avec des titres, des listes, des tableaux et des diagrammes que vous pouvez modifier dans Word."/>
+          <bt:Override Locale="de-DE" Value="Fügt das kopierte Markdown als Überschriften, Listen, Tabellen und Diagramme ein, die Sie in Word bearbeiten können."/>
+          <bt:Override Locale="es-ES" Value="Pega el Markdown copiado como títulos, listas, tablas y diagramas que puede editar en Word."/>
+          <bt:Override Locale="es-MX" Value="Pega el Markdown copiado como títulos, listas, tablas y diagramas que puede editar en Word."/>
+          <bt:Override Locale="ru-RU" Value="Вставляет скопированный Markdown в виде заголовков, списков, таблиц и диаграмм, которые можно редактировать в Word."/>
+          <bt:Override Locale="zh-CN" Value="将复制的 Markdown 粘贴为可在 Word 中编辑的标题、列表、表格和图表。"/>
         </bt:String>
-        <bt:String id="File.Tip" DefaultValue="Ouvrir ou insérer un fichier Markdown, avec ses diagrammes modifiables.">
-          <bt:Override Locale="en-US" Value="Open or insert a Markdown file, with diagrams you can edit."/>
+        <bt:String id="File.Tip" DefaultValue="Open or insert a Markdown file, with diagrams you can edit.">
+          <bt:Override Locale="fr-FR" Value="Ouvrir ou insérer un fichier Markdown, avec ses diagrammes modifiables."/>
+          <bt:Override Locale="fr-CA" Value="Ouvrir ou insérer un fichier Markdown, avec ses diagrammes modifiables."/>
+          <bt:Override Locale="de-DE" Value="Eine Markdown-Datei öffnen oder einfügen, mit bearbeitbaren Diagrammen."/>
+          <bt:Override Locale="es-ES" Value="Abrir o insertar un archivo Markdown, con diagramas editables."/>
+          <bt:Override Locale="es-MX" Value="Abrir o insertar un archivo Markdown, con diagramas editables."/>
+          <bt:Override Locale="ru-RU" Value="Открыть или вставить файл Markdown с редактируемыми диаграммами."/>
+          <bt:Override Locale="zh-CN" Value="打开或插入 Markdown 文件，图表可编辑。"/>
         </bt:String>
-        <bt:String id="Open.Tip" DefaultValue="Ouvre un fichier Markdown dans un nouveau document Word, avec ses diagrammes modifiables.">
-          <bt:Override Locale="en-US" Value="Opens a Markdown file in a new Word document, with diagrams you can edit."/>
+        <bt:String id="Open.Tip" DefaultValue="Opens a Markdown file in a new Word document, with diagrams you can edit.">
+          <bt:Override Locale="fr-FR" Value="Ouvre un fichier Markdown dans un nouveau document Word, avec ses diagrammes modifiables."/>
+          <bt:Override Locale="fr-CA" Value="Ouvre un fichier Markdown dans un nouveau document Word, avec ses diagrammes modifiables."/>
+          <bt:Override Locale="de-DE" Value="Öffnet eine Markdown-Datei in einem neuen Word-Dokument, mit bearbeitbaren Diagrammen."/>
+          <bt:Override Locale="es-ES" Value="Abre un archivo Markdown en un documento de Word nuevo, con diagramas editables."/>
+          <bt:Override Locale="es-MX" Value="Abre un archivo Markdown en un documento de Word nuevo, con diagramas editables."/>
+          <bt:Override Locale="ru-RU" Value="Открывает файл Markdown в новом документе Word с редактируемыми диаграммами."/>
+          <bt:Override Locale="zh-CN" Value="在新的 Word 文档中打开 Markdown 文件，图表可编辑。"/>
         </bt:String>
-        <bt:String id="Insert.Tip" DefaultValue="Insère le contenu d’un fichier Markdown à l’emplacement du curseur.">
-          <bt:Override Locale="en-US" Value="Inserts the content of a Markdown file at the cursor."/>
+        <bt:String id="Insert.Tip" DefaultValue="Inserts the content of a Markdown file at the cursor.">
+          <bt:Override Locale="fr-FR" Value="Insère le contenu d’un fichier Markdown à l’emplacement du curseur."/>
+          <bt:Override Locale="fr-CA" Value="Insère le contenu d’un fichier Markdown à l’emplacement du curseur."/>
+          <bt:Override Locale="de-DE" Value="Fügt den Inhalt einer Markdown-Datei an der Cursorposition ein."/>
+          <bt:Override Locale="es-ES" Value="Inserta el contenido de un archivo Markdown en la posición del cursor."/>
+          <bt:Override Locale="es-MX" Value="Inserta el contenido de un archivo Markdown en la posición del cursor."/>
+          <bt:Override Locale="ru-RU" Value="Вставляет содержимое файла Markdown в позицию курсора."/>
+          <bt:Override Locale="zh-CN" Value="在光标处插入 Markdown 文件的内容。"/>
         </bt:String>
-        <bt:String id="Settings.Tip" DefaultValue="SmartArt, graphiques Word, thème et icônes du volet.">
-          <bt:Override Locale="en-US" Value="SmartArt, Word charts, pane theme and icons."/>
+        <bt:String id="Settings.Tip" DefaultValue="SmartArt, Word charts, pane theme and icons.">
+          <bt:Override Locale="fr-FR" Value="SmartArt, graphiques Word, thème et icônes du volet."/>
+          <bt:Override Locale="fr-CA" Value="SmartArt, graphiques Word, thème et icônes du volet."/>
+          <bt:Override Locale="de-DE" Value="SmartArt, Word-Diagramme, Design und Symbole des Aufgabenbereichs."/>
+          <bt:Override Locale="es-ES" Value="SmartArt, gráficos de Word, tema e iconos del panel."/>
+          <bt:Override Locale="es-MX" Value="SmartArt, gráficos de Word, tema e iconos del panel."/>
+          <bt:Override Locale="ru-RU" Value="SmartArt, диаграммы Word, тема и значки панели."/>
+          <bt:Override Locale="zh-CN" Value="SmartArt、Word 图表、窗格主题和图标。"/>
         </bt:String>
-        <bt:String id="GetStarted.Description" DefaultValue="Accueil &gt; Coller du Markdown : titres, tableaux et diagrammes deviennent du vrai Word.">
-          <bt:Override Locale="en-US" Value="Home &gt; Paste Markdown: headings, tables and diagrams become real Word content."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Home &gt; Paste Markdown: headings, tables and diagrams become real Word content.">
+          <bt:Override Locale="fr-FR" Value="Accueil &gt; Coller du Markdown : titres, tableaux et diagrammes deviennent du vrai Word."/>
+          <bt:Override Locale="fr-CA" Value="Accueil &gt; Coller du Markdown : titres, tableaux et diagrammes deviennent du vrai Word."/>
+          <bt:Override Locale="de-DE" Value="Start &gt; Markdown einfügen: Überschriften, Tabellen und Diagramme werden zu echtem Word-Inhalt."/>
+          <bt:Override Locale="es-ES" Value="Inicio &gt; Pegar Markdown: títulos, tablas y diagramas se convierten en contenido real de Word."/>
+          <bt:Override Locale="es-MX" Value="Inicio &gt; Pegar Markdown: títulos, tablas y diagramas se convierten en contenido real de Word."/>
+          <bt:Override Locale="ru-RU" Value="Главная &gt; Вставить Markdown: заголовки, таблицы и диаграммы становятся настоящим содержимым Word."/>
+          <bt:Override Locale="zh-CN" Value="开始 &gt; 粘贴 Markdown：标题、表格和图表变成真正的 Word 内容。"/>
         </bt:String>
       </bt:LongStrings>
     </Resources>
