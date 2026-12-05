@@ -6,7 +6,7 @@
  * that they still match it. Their own module so each language file can import them without a cycle
  * through i18n.mjs.
  */
-export const MERMAID_CONFORMANCE = { version: '12.3.0', examples: 541, clean: 515 };
+export const MERMAID_CONFORMANCE = { version: '12.3.0', examples: 541, clean: 517 };
 
 /** The clean share, rounded down so the page never rounds up a promise. */
 export const MERMAID_CLEAN_PERCENT = Math.floor((MERMAID_CONFORMANCE.clean / MERMAID_CONFORMANCE.examples) * 100);
