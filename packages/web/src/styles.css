@@ -269,6 +269,19 @@ h1 .accent {
   background: color-mix(in srgb, var(--warn) 10%, transparent);
   font-weight: 600;
 }
+/* A configuration the steps ask to paste (tools.mjs snippet): kept as written, scrolled on a narrow screen. */
+.tool-snippet {
+  margin: 24px auto 0;
+  width: fit-content;
+  max-width: 100%;
+  padding: 14px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--art-code);
+  color: var(--art-code-text);
+  font: 0.9rem/1.5 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  white-space: pre;
+  overflow-x: auto;
+}
 .tool-shot { margin: 0; }
 .tool-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lift); }
 .feature-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }

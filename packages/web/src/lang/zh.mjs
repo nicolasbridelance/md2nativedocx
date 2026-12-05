@@ -114,8 +114,6 @@ export const messages = {
   followGithub: '在 GitHub 上关注进展',
   cliTitle: '命令行',
   cliText: 'npx @md2nativedocx/cli report.md，可使用您的 Word 模板和页面设置，并输出 .pptx 和 .odt。',
-  mcpTitle: 'MCP 服务器',
-  mcpText: '让 AI 助手直接从对话中交给您一份完整的 Word 文档，图表均可编辑。',
 
   stepsTitle: '转换',
   stepWait: '等待引擎',
@@ -270,6 +268,28 @@ export const toolText = {
       '通过 Word 的“加载项”按钮添加 md2nativedocx。',
       '“开始”选项卡上会出现 Markdown 组。',
       '复制 Markdown，然后点击“粘贴 Markdown”。',
+    ],
+  },
+  'mcp-server': {
+    title: 'MCP 服务器：AI 助手交给您一份 Word 文档，图表均可编辑',
+    description: '免费的 MCP 服务器，适用于 Claude、Cursor、VS Code 及任何 MCP 客户端：助手把它编写的 Markdown 转换为完整的 Word 文档（.docx），Mermaid 和 PlantUML 图表成为可编辑的形状、SmartArt 和图表。在您的电脑上运行。',
+    titleLead: '从一段对话',
+    titleAccent: '到一份 Word 文档',
+    tagline: '让您的 AI 助手把报告、规格说明或操作流程做成 Word 文件：它编写 Markdown，调用 md2nativedocx，交给您一个 .docx，其中的图表都是可编辑的形状、SmartArt 和图表。',
+    catalog: 'MCP 服务器',
+    catalogText: '让 AI 助手直接从对话中交给您一份完整的 Word 文档。',
+    artAsk: '请把它做成 Word 文档',
+    features: [
+      { title: '一次调用，整份文档', text: '助手只需发送一次 Markdown；返回的 .docx 包含标题、表格、列表和每一个图表，可直接交付。' },
+      { title: '可据以修正的警告', text: '每条警告都指出是哪个图表、在 Markdown 的哪一行：助手会自行修正该代码块并重新转换。' },
+      { title: '可以放心常开', text: '它不读取文本中提到的任何图片、文件或网址，只在自己的文件夹内写入 .docx 文件，从不覆盖已有文件，并会终止耗时过长的调用。' },
+      { title: '任何 MCP 客户端', text: 'Claude Desktop、Claude Code、Cursor、VS Code、Windsurf 等：这是一个标准 MCP 服务器，用 Node.js 在您的电脑上运行。' },
+    ],
+    stepsTitle: '设置',
+    steps: [
+      '如果电脑上还没有 Node.js 和 Pandoc（pandoc.org），请先安装：服务器用 Pandoc 写出文档。',
+      '按下方所示，把服务器添加到助手的 MCP 设置中。',
+      '请助手生成 Word 文档。文件写入服务器运行时所在的文件夹，或 MD2NATIVEDOCX_MCP_ROOT 指定的文件夹。',
     ],
   },
 };

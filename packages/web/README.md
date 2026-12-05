@@ -25,8 +25,9 @@ language, so a crawler reading in English never sees a redirect. Each page keeps
 
 Each tool also has its page (`src/tools.mjs`, template `src/tool.html`, no converter on it): the VS Code
 extension (`vscode-extension/`, `fr/extension-vscode/`…) and the Word add-in (`word-add-in/`,
-`fr/complement-word/`…), which says it is in preparation until it is in Microsoft's store. Under the
-heading of every converter page, "Get it on…" badges (VS Code Marketplace, Open VSX, Word) lead to these
+`fr/complement-word/`…), which says it is in preparation until it is in Microsoft's store, and the MCP
+server (`mcp-server/`, `fr/serveur-mcp/`…), with the configuration to paste into an MCP client. Under the
+heading of every converter page, "Get it on…" badges (VS Code Marketplace, Open VSX, Word, npm) lead to these
 pages rather than to the stores; the tool pages link the stores. Badges and drawings are this project's
 own: no store's or vendor's logo or colours.
 

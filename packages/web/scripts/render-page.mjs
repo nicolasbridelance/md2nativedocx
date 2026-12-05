@@ -7,7 +7,7 @@ import { LANGUAGE_INFO, MESSAGES } from '../src/i18n.mjs';
 import { LANGUAGES, PAGES, rootFrom } from '../src/site-pages.mjs';
 import { TOOLS } from '../src/tools.mjs';
 import { TEXT_PAGES } from '../src/text-pages.mjs';
-import { wordAddInArt } from './tool-art.mjs';
+import { mcpServerArt, wordAddInArt } from './tool-art.mjs';
 
 /** @typedef {import('../src/site-pages.mjs').Page} Page */
 /** @typedef {import('../src/site-pages.mjs').Language} Language */
@@ -27,10 +27,9 @@ export function pageMessages(page, lang) {
   return { ...MESSAGES[lang], ...page.text[lang] };
 }
 
-/** The command line and the MCP server: on npm, no page of their own here. */
+/** The command line: on npm, no page of its own here. */
 const PACKAGES = [
   { href: 'https://www.npmjs.com/package/@md2nativedocx/cli', title: 'cliTitle', text: 'cliText' },
-  { href: 'https://www.npmjs.com/package/@md2nativedocx/mcp', title: 'mcpTitle', text: 'mcpText' },
 ];
 
 /**
@@ -40,6 +39,7 @@ const PACKAGES = [
 const BADGE_ICONS = {
   marketplace: '<path d="M8 6 3 11l5 5M14 6l5 5-5 5"/>',
   openvsx: '<path d="M8 6 3 11l5 5M14 6l5 5-5 5M12.5 4.5l-3 13"/>',
+  npm: '<path d="M3.5 7 11 3l7.5 4v8L11 19l-7.5-4z M3.5 7 11 11l7.5-4 M11 11v8"/>',
   soon: '<path d="M6 2.5h7l4 4V19.5H6z M13 2.5v4h4 M8.5 11h6 M8.5 14h6 M8.5 17h4"/>',
 };
 
@@ -206,7 +206,9 @@ export function renderToolPage(template, tool, lang, { siteUrl }) {
     ? `    <figure class="tool-shot"><img src="${root}${tool.image.src}" width="${tool.image.width}" height="${tool.image.height}" alt="${escapeHtml(own.imageAlt ?? '')}"></figure>`
     : tool.id === 'word-add-in'
       ? wordAddInArt(own, escapeHtml)
-      : '';
+      : tool.id === 'mcp-server'
+        ? mcpServerArt(own, escapeHtml)
+        : '';
 
   return fill(
     template,
@@ -227,6 +229,7 @@ export function renderToolPage(template, tool, lang, { siteUrl }) {
       visual,
       features: own.features.map((f) => `      <li><h3>${escapeHtml(f.title)}</h3><p>${escapeHtml(f.text)}</p></li>`).join('\n'),
       steps: own.steps.map((s) => `      <li><p>${escapeHtml(s)}</p></li>`).join('\n'),
+      snippet: tool.snippet ? `    <pre class="tool-snippet"><code>${escapeHtml(tool.snippet)}</code></pre>` : '',
       others: toolTiles(lang, href, { converter: true, except: tool }),
       textLinks: textLinks(lang, href),
     },

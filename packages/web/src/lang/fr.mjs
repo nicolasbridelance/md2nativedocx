@@ -111,8 +111,6 @@ export const messages = {
   followGithub: 'Suivre son avancement sur GitHub',
   cliTitle: 'Ligne de commande',
   cliText: 'npx @md2nativedocx/cli rapport.md, avec votre modèle Word, la mise en page, la sortie .pptx et .odt.',
-  mcpTitle: 'Serveur MCP',
-  mcpText: 'Un assistant IA vous remet un document Word fini, diagrammes modifiables, depuis une conversation.',
 
   stepsTitle: 'Conversion',
   stepWait: 'En attente du moteur',
@@ -267,6 +265,28 @@ export const toolText = {
       'Ajoutez md2nativedocx depuis le bouton Compléments de Word.',
       'Un groupe Markdown apparaît dans l’onglet Accueil.',
       'Copiez du Markdown, puis cliquez sur Coller du Markdown.',
+    ],
+  },
+  'mcp-server': {
+    title: 'Serveur MCP : un assistant IA vous remet un document Word, diagrammes modifiables',
+    description: 'Serveur MCP gratuit pour Claude, Cursor, VS Code et tout client MCP : l’assistant convertit le Markdown qu’il écrit en un document Word (.docx) fini, ses diagrammes Mermaid et PlantUML en formes, SmartArt et graphiques modifiables. Tourne sur votre ordinateur.',
+    titleLead: 'D’une conversation',
+    titleAccent: 'à un document Word',
+    tagline: 'Demandez à votre assistant IA un rapport, une spécification ou une procédure en fichier Word : il écrit le Markdown, appelle md2nativedocx et vous remet un .docx dont les diagrammes sont des formes, des SmartArt et des graphiques modifiables.',
+    catalog: 'Serveur MCP',
+    catalogText: 'Un assistant IA vous remet un document Word fini depuis une conversation.',
+    artAsk: 'Fais-en un document Word, s’il te plaît',
+    features: [
+      { title: 'Tout le document en un appel', text: 'L’assistant envoie son Markdown une fois ; le .docx revient avec titres, tableaux, listes et chaque diagramme, prêt à transmettre.' },
+      { title: 'Des avertissements exploitables', text: 'Chaque avertissement nomme le diagramme et sa ligne dans le Markdown : l’assistant corrige ce bloc et relance la conversion de lui-même.' },
+      { title: 'Sûr à laisser branché', text: 'Il ne lit aucune image, aucun fichier ni aucune adresse web cités dans le texte, n’écrit que des fichiers .docx dans son dossier, n’en écrase jamais un et arrête tout appel trop long.' },
+      { title: 'Tout client MCP', text: 'Claude Desktop, Claude Code, Cursor, VS Code, Windsurf et d’autres : c’est un serveur MCP standard, lancé sur votre ordinateur avec Node.js.' },
+    ],
+    stepsTitle: 'L’installer',
+    steps: [
+      'Installez Node.js et Pandoc (pandoc.org) s’ils ne sont pas encore sur votre ordinateur : le serveur écrit le document avec Pandoc.',
+      'Ajoutez le serveur aux réglages MCP de votre assistant, comme ci-dessous.',
+      'Demandez un document Word. Le fichier est écrit dans le dossier où tourne le serveur, ou dans celui que nomme MD2NATIVEDOCX_MCP_ROOT.',
     ],
   },
 };

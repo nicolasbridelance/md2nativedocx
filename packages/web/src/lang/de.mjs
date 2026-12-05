@@ -111,8 +111,6 @@ export const messages = {
   followGithub: 'Den Fortschritt auf GitHub verfolgen',
   cliTitle: 'Kommandozeile',
   cliText: 'npx @md2nativedocx/cli bericht.md, mit Ihrer Word-Vorlage, Ihrem Seitenlayout und Ausgabe als .pptx und .odt.',
-  mcpTitle: 'MCP-Server',
-  mcpText: 'Ein KI-Assistent übergibt Ihnen aus einem Gespräch heraus ein fertiges Word-Dokument mit bearbeitbaren Diagrammen.',
 
   stepsTitle: 'Konvertierung',
   stepWait: 'Warten auf die Engine',
@@ -267,6 +265,28 @@ export const toolText = {
       'Fügen Sie md2nativedocx über die Schaltfläche Add-Ins von Word hinzu.',
       'Auf der Registerkarte Start erscheint eine Gruppe Markdown.',
       'Kopieren Sie Markdown und klicken Sie auf Markdown einfügen.',
+    ],
+  },
+  'mcp-server': {
+    title: 'MCP-Server: Ein KI-Assistent übergibt Ihnen ein Word-Dokument mit bearbeitbaren Diagrammen',
+    description: 'Kostenloser MCP-Server für Claude, Cursor, VS Code und jeden MCP-Client: Der Assistent wandelt das Markdown, das er schreibt, in ein fertiges Word-Dokument (.docx) um, Mermaid- und PlantUML-Diagramme als bearbeitbare Formen, SmartArt und Diagramme. Läuft auf Ihrem Rechner.',
+    titleLead: 'Vom Gespräch',
+    titleAccent: 'zum Word-Dokument',
+    tagline: 'Bitten Sie Ihren KI-Assistenten um einen Bericht, eine Spezifikation oder eine Anleitung als Word-Datei: Er schreibt das Markdown, ruft md2nativedocx auf und übergibt Ihnen eine .docx, deren Diagramme bearbeitbare Formen, SmartArt und Diagramme sind.',
+    catalog: 'MCP-Server',
+    catalogText: 'Ein KI-Assistent übergibt Ihnen aus einem Gespräch ein fertiges Word-Dokument.',
+    artAsk: 'Mach bitte ein Word-Dokument daraus',
+    features: [
+      { title: 'Das ganze Dokument in einem Aufruf', text: 'Der Assistent sendet sein Markdown einmal; die .docx kommt mit Überschriften, Tabellen, Listen und allen Diagrammen zurück, bereit zur Weitergabe.' },
+      { title: 'Warnungen, die er nutzen kann', text: 'Jede Warnung nennt das Diagramm und seine Zeile im Markdown: Der Assistent korrigiert diesen Block und konvertiert selbstständig erneut.' },
+      { title: 'Bedenkenlos eingeschaltet', text: 'Er liest kein Bild, keine Datei und keine Webadresse, die im Text genannt werden, schreibt nur .docx-Dateien in seinen Ordner, überschreibt nie eine und bricht jeden zu langen Aufruf ab.' },
+      { title: 'Jeder MCP-Client', text: 'Claude Desktop, Claude Code, Cursor, VS Code, Windsurf und andere: ein gewöhnlicher MCP-Server, der mit Node.js auf Ihrem Rechner läuft.' },
+    ],
+    stepsTitle: 'Einrichten',
+    steps: [
+      'Installieren Sie Node.js und Pandoc (pandoc.org), falls sie noch nicht auf Ihrem Rechner sind: Der Server schreibt das Dokument mit Pandoc.',
+      'Tragen Sie den Server wie unten gezeigt in die MCP-Einstellungen Ihres Assistenten ein.',
+      'Bitten Sie um ein Word-Dokument. Die Datei wird in den Ordner geschrieben, in dem der Server läuft, oder in den, den MD2NATIVEDOCX_MCP_ROOT nennt.',
     ],
   },
 };

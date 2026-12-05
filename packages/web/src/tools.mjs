@@ -36,6 +36,8 @@ import { LANGUAGES, toolTextOf } from './i18n.mjs';
  * @property {Record<Language, string>} path Below the site's root, ending with '/'.
  * @property {Store[]} stores Empty while the tool cannot be installed yet.
  * @property {{ src: string, width: number, height: number } | null} image Below the site's root.
+ * @property {string} [snippet] Shown under the steps as code, the same in every language: what the steps
+ *   ask to paste somewhere.
  * @property {Record<Language, ToolText>} text
  */
 
@@ -59,6 +61,23 @@ export const TOOLS = [
     path: { en: 'word-add-in/', fr: 'fr/complement-word/', de: 'de/word-add-in/', es: 'es/complemento-word/', ru: 'ru/word-add-in/', zh: 'zh/word-add-in/' },
     stores: [],
     image: null,
+  }),
+  withText({
+    id: 'mcp-server',
+    path: { en: 'mcp-server/', fr: 'fr/serveur-mcp/', de: 'de/mcp-server/', es: 'es/servidor-mcp/', ru: 'ru/mcp-server/', zh: 'zh/mcp-server/' },
+    stores: [{ id: 'npm', name: 'npm', href: 'https://www.npmjs.com/package/@md2nativedocx/mcp' }],
+    image: null,
+    // packages/mcp/README.md's configuration, the one every MCP client reads in some form.
+    snippet: [
+      '{',
+      '  "mcpServers": {',
+      '    "md2nativedocx": {',
+      '      "command": "npx",',
+      '      "args": ["-y", "@md2nativedocx/mcp"]',
+      '    }',
+      '  }',
+      '}',
+    ].join('\n'),
   }),
 ];
 

@@ -180,6 +180,8 @@ for (const tool of TOOLS) {
       // The converter, the other tools and the two packages, never itself.
       assert.ok(html.includes(`<li><a href="${`${root}${PAGES[0].path[lang]}` || './'}"><strong>`), 'converter tile');
       for (const other of TOOLS) assert.equal(html.includes(`<li><a href="${root}${other.path[lang]}">`), other !== tool, other.id);
+      // The configuration to paste, escaped, on the page of the tool that has one only.
+      assert.equal(html.includes('<pre class="tool-snippet"><code>{\n  &quot;mcpServers&quot;'), tool.snippet !== undefined);
     });
   }
 }
