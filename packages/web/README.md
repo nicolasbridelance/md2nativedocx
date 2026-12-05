@@ -8,16 +8,20 @@ on npm.
 ## Pages
 
 One converter, several ways in (`src/site-pages.mjs`): Markdown → Word (the home page), Mermaid → Word,
-PlantUML → Word, Mermaid → PowerPoint and Markdown → LibreOffice, each in English and in French at its own
-address (`mermaid-to-word/`, `fr/mermaid-vers-word/`…). A page has its own heading, example
-(`src/examples.mjs`), output format and questions; everything else is shared.
+PlantUML → Word, Mermaid → PowerPoint and Markdown → LibreOffice, each in the six languages of the VS Code
+extension (English, French, German, Spanish, Russian, Simplified Chinese) at its own address
+(`mermaid-to-word/`, `fr/mermaid-vers-word/`, `de/mermaid-in-word/`, `zh/mermaid-to-word/`…). A page has
+its own heading, example, output format and questions; everything else is shared. All the words of one
+language, examples included, are in one file, `src/lang/<language>.mjs`; `src/i18n.mjs` lists the
+languages.
 
 The build writes each page from the `src/index.html` template with its language's text already in the
 HTML (`scripts/render-page.mjs`), its `hreflang` links, and a sitemap listing every page with its
-alternates. The script reads the page and its language from the HTML. A visitor whose browser asks for
-French (or who picked French here before) and who lands on an English page goes to its French twin;
-never the other way round, so a crawler reading in English never sees a redirect. Each page keeps its
-own draft in `localStorage`.
+alternates. The script reads the page and its language from the HTML. A language menu links each page to
+its twins. A visitor whose browser asks for one of the other five languages (or who picked one in the
+menu before) and who lands on an English page goes to its twin in that language; never from another
+language, so a crawler reading in English never sees a redirect. Each page keeps its own draft in
+`localStorage`.
 
 A page promises only what its example gives: `npm run check:examples` converts each one in its page's
 format with the real `pandoc.wasm` and fails on a missing diagram, a warning, or code left in the output.

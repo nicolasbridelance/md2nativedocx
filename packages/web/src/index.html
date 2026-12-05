@@ -27,7 +27,7 @@
   <meta property="og:image" content="https://nicolasbridelance.github.io/md2nativedocx/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Mermaid code turned into a Word page whose flowchart boxes are editable shapes">
+  <meta property="og:image:alt" content="{{ogImageAlt}}">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="{{root}}icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="{{root}}styles.css">
@@ -41,7 +41,13 @@
     </a>
     <nav class="topnav">
       <a href="https://github.com/nicolasbridelance/md2nativedocx" data-text="navGithub"></a>
-      <a class="lang-switch" id="lang-switch" href="{{switchHref}}" hreflang="{{otherLang}}" lang="{{otherLang}}" data-text="switchLanguage"></a>
+      <!-- Every language of this page; works without the script, which only remembers the choice (main.mjs). -->
+      <details class="lang-menu" id="lang-menu">
+        <summary><svg class="globe" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c-2.2 2.4-2.2 10.6 0 13M8 1.5c2.2 2.4 2.2 10.6 0 13"/></svg><span class="visually-hidden" data-text="languageMenu"></span> <span>{{languageName}}</span></summary>
+        <ul>
+{{languageLinks}}
+        </ul>
+      </details>
     </nav>
   </header>
 
@@ -76,13 +82,13 @@
         <rect class="art-line" x="232" y="61" width="168" height="5" rx="2.5"/>
 
         <rect class="art-node" x="300" y="88" width="90" height="32" rx="6"/>
-        <text class="art-label" x="345" y="104">Draft</text>
+        <text class="art-label" x="345" y="104" data-text="heroDraft"></text>
         <path class="art-edge" d="M345 120 V141" marker-end="url(#art-tip)"/>
         <polygon class="art-node decision" points="345,144 393,166 345,188 297,166"/>
-        <text class="art-label" x="345" y="166">Review</text>
+        <text class="art-label" x="345" y="166" data-text="heroReview"></text>
         <path class="art-edge" d="M345 188 V211" marker-end="url(#art-tip)"/>
         <rect class="art-node" x="300" y="214" width="90" height="32" rx="6"/>
-        <text class="art-label" x="345" y="230">Publish</text>
+        <text class="art-label" x="345" y="230" data-text="heroPublish"></text>
 
         <rect class="art-selection" x="296" y="210" width="98" height="40"/>
         <g class="art-handle">
@@ -101,8 +107,8 @@
         <text class="art-code-name" x="16" y="172">report.md</text>
         <text class="art-code-text dim" x="16" y="198">```mermaid</text>
         <text class="art-code-text" x="16" y="215">flowchart TD</text>
-        <text class="art-code-text" x="16" y="232">  A[Draft] --&gt; B{Review}</text>
-        <text class="art-code-text" x="16" y="249">  B --&gt; C[Publish]</text>
+        <text class="art-code-text" x="16" y="232">{{heroCode1}}</text>
+        <text class="art-code-text" x="16" y="249">{{heroCode2}}</text>
         <text class="art-code-text dim" x="16" y="266">```</text>
       </svg>
     </figure>

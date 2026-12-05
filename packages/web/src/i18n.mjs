@@ -1,278 +1,78 @@
 /**
- * The site's text, in English and French. Each page exists in both languages at its own address
- * (site-pages.mjs, which also holds each page's own heading); the build writes these texts into the HTML,
- * and main.mjs uses the rest for what it shows while it works.
+ * The site's languages, the six of the VS Code extension. Each one's words live in its own file under
+ * src/lang/ (the texts every page shares, each page's own, each page's example); every page exists in
+ * every language at its own address (site-pages.mjs). The build writes the texts into the HTML, and
+ * main.mjs uses the rest for what it shows while it works.
  */
 
-const en = {
-  lang: 'en',
-  eyebrow: 'Free and open source · public domain',
-  proofShapes: 'Every box is a Word shape you can retype and move',
-  proofSmartArt: 'SmartArt and Word charts with editable data',
-  navGithub: 'GitHub',
-  privacy: 'Everything happens in your browser: your text is never sent anywhere.',
-  switchLanguage: 'Français',
-  editorLabel: 'Your Markdown',
-  openFile: 'Open a .md file',
-  loadExample: 'Load an example',
-  clear: 'Clear',
-  dropHint: 'Drop a Markdown file here',
-  placeholder: '# Title\n\nWrite or paste Markdown here, with ```mermaid diagrams…',
-  loadedFrom: (name) => `From ${name}`,
-  charCount: (n) => `${n.toLocaleString('en')} characters`,
+import * as en from './lang/en.mjs';
+import * as fr from './lang/fr.mjs';
+import * as de from './lang/de.mjs';
+import * as es from './lang/es.mjs';
+import * as ru from './lang/ru.mjs';
+import * as zh from './lang/zh.mjs';
 
-  engineTitle: 'Conversion engine',
-  engineWhy: 'Why wait?',
-  engineWhyText: (mb, version) =>
-    `The document is converted by Pandoc ${version}, the standard document converter, running here in your browser rather than on a server: that is how your text stays with you. Its engine is a ${mb} MB file (about a quarter of that to download). Your browser keeps it, so next time the page is ready almost at once.`,
-  engineIdle: 'Not loaded yet.',
-  engineSaveData: 'Your browser asks to save data, so the engine (about 17 MB) was not downloaded automatically.',
-  engineLoadNow: 'Download the engine',
-  engineDownload: (done, total) => `Downloading the engine: ${done} of ${total} MB. Only this once.`,
-  engineCache: 'Loading the engine from your browser’s storage…',
-  engineVerify: 'Checking that the engine file is the published one…',
-  engineCompile: 'Preparing the engine (a few seconds, once per visit)…',
-  engineReady: (seconds) => `Ready (${seconds} s). A conversion now takes a few seconds at most.`,
-  engineUnsupported: 'This browser is too old to run the converter. Use a recent version of Chrome, Edge, Firefox or Safari.',
-  engineNetwork: 'The engine could not be downloaded. Check your connection, then retry.',
-  engineIntegrity: 'The engine file did not match its published fingerprint, so it was not run. Retry; if it happens again, please report it.',
-  engineInternal: 'The engine could not start.',
-  retry: 'Retry',
+/** @typedef {'en' | 'fr' | 'de' | 'es' | 'ru' | 'zh'} Language */
 
-  optionsTitle: 'Options',
-  optSmartArt: 'SmartArt',
-  optSmartArtHint: 'Processes, cycles, trees, mind maps and timelines become SmartArt you can restyle in Word.',
-  optCharts: 'Word charts',
-  optChartsHint: 'Pie, bar, line and radar charts become Word charts with editable data.',
-  optToc: 'Table of contents',
-  optTocHint: 'Word fills it in when the document is opened.',
-  optLang: 'Document language',
-  optLangHint: (tag) => `Word checks spelling and grammar in it. Empty: your browser’s, ${tag}. A lang: in the Markdown wins.`,
-  optLangInvalid: (tag) => `Not a language tag such as fr-FR or en-GB: your browser’s, ${tag}, is used.`,
+/** English first: it is the x-default, the home page at the site's root, and what crawlers read. @type {Language[]} */
+export const LANGUAGES = ['en', 'fr', 'de', 'es', 'ru', 'zh'];
 
-  convertTo: { docx: 'Convert to Word (.docx)', pptx: 'Convert to PowerPoint (.pptx)', odt: 'Convert to LibreOffice (.odt)' },
-  formatLegend: 'Choose what to make',
-  formatNote: {
-    docx: '',
-    pptx: 'One slide per diagram, titled with the heading above it. The text around the diagrams is left out.',
-    odt: 'For LibreOffice Writer. Flowcharts are drawn as shapes; the other diagram types are not drawn yet.',
-  },
-  convertQueued: 'Will convert as soon as the engine is ready…',
-  converting: 'Converting…',
-  emptyInput: 'There is nothing to convert yet: write or paste some Markdown first.',
-  convertShortcut: 'Shortcut: Ctrl+Enter (⌘+Enter on a Mac)',
-
-  howTitle: 'How it works',
-  how1Title: 'Write or paste Markdown',
-  how1Text: 'Headings, tables, lists, code, maths, and diagrams in ```mermaid or ```plantuml blocks. Or open a .md file.',
-  how2Title: 'Converted in your browser',
-  how2Text: 'Pandoc, the standard document converter, runs inside this page. The diagrams are drawn as native Word objects, not as pictures.',
-  how3Title: 'Edit everything in Word',
-  how3Text: 'Click a box to retype it, drag it and its arrows follow, restyle a SmartArt, change a chart’s figures with Edit Data.',
-
-  faqTitle: 'Questions',
-  faqNativeQ: 'Can Mermaid diagrams become editable shapes in Word, rather than images?',
-  faqNativeA: 'Yes, that is what this converter is for. Most Markdown to Word converters, and Pandoc with a Mermaid filter, insert each diagram as a PNG or SVG picture. Here every box is a Word shape you can retype, move or recolour, and its arrows are connectors that stay attached when the box moves. Processes, cycles, org charts and mind maps become SmartArt; pie, bar, line and radar charts become Word charts with Edit Data.',
-  faqTypesQ: 'Which diagram types are supported?',
-  faqTypesA: 'All 32 Mermaid diagram types, among them flowchart, sequence, class, state, entity-relationship, Gantt, pie, mind map, timeline, C4, git graph, kanban and XY chart. PlantUML sequence, class, state and activity diagrams too.',
-  faqOneQ: 'I only have one Mermaid diagram. Can I convert just that?',
-  faqOneA: 'Yes. Paste the Mermaid code alone, with or without its ```mermaid fence, or open a .mmd file. You get a Word document holding that diagram; Copy for Word puts it on the clipboard instead, to paste into a document you already have.',
-  faqPrivateQ: 'Is my document sent to a server?',
-  faqPrivateA: 'No. The page downloads Pandoc and the diagram engine once, then converts on your computer. Your text never leaves the browser, which you can check in its developer tools: the page is not allowed to contact any other site.',
-  faqFormatsQ: 'Can I get PowerPoint or LibreOffice instead of Word?',
-  faqFormatsA: 'Yes. PowerPoint (.pptx) gives one slide per diagram, made of editable shapes. LibreOffice (.odt) draws flowcharts as native LibreOffice shapes; the other diagram types are not drawn there yet.',
-  faqDocumentQ: 'Does the rest of the document convert properly?',
-  faqDocumentA: 'Yes, Pandoc converts it: headings as Word heading styles, tables, lists, footnotes, code, and LaTeX maths as Word equations. The VS Code extension and the command line also apply your company’s Word template and page setup.',
-
-  faqPasteQ: 'How do I put the diagram into a document I already have?',
-  faqPasteA: 'Convert, then press Copy for Word and paste with Ctrl+V: the boxes and arrows arrive as Word shapes in a drawing canvas, still editable. SmartArt and charts arrive as shapes too; to keep them as SmartArt and charts, open the downloaded file and copy the diagram from there.',
-  faqPlantUmlQ: 'Do I need Java or a PlantUML server?',
-  faqPlantUmlA: 'No. md2nativedocx reads the PlantUML text with its own code and draws the diagram itself: PlantUML is never run and nothing is sent anywhere. An !include is not followed; the page tells you instead.',
-  faqPlantUmlTypesQ: 'Which PlantUML diagrams are supported?',
-  faqPlantUmlTypesA: 'Sequence, class, state and activity diagrams, drawn as Word shapes you can retype and move. The other PlantUML diagram types are not drawn yet. Mermaid diagrams can sit in the same document.',
-  faqSlidesQ: 'What goes on each slide?',
-  faqSlidesA: 'One diagram per slide, titled with the Markdown heading just above it, its boxes and arrows as PowerPoint shapes. The text between the diagrams is left out: for a whole document, choose Word.',
-  faqOdtQ: 'Which diagrams are drawn in LibreOffice?',
-  faqOdtA: 'Flowcharts, as native LibreOffice shapes whose connectors stay attached when a box moves. The other Mermaid diagram types are not drawn in .odt yet: each is left as a note. The rest of the document (headings, tables, lists, maths) converts as usual.',
-  catalogTitle: 'Other conversions',
-
-  elsewhereTitle: 'Also where you already work',
-  vscodeTitle: 'VS Code extension',
-  vscodeText: 'Export the Markdown you are editing in one click. Also on Open VSX for VSCodium, Cursor and Windsurf.',
-  cliTitle: 'Command line',
-  cliText: 'npx @md2nativedocx/cli report.md, with your Word template, page setup, .pptx and .odt output.',
-  mcpTitle: 'MCP server',
-  mcpText: 'Let an AI assistant hand you a finished Word document, diagrams editable, from a conversation.',
-
-  stepsTitle: 'Conversion',
-  stepWait: 'Waiting for the engine',
-  stepWaitDownload: (percent) => `Waiting for the engine (downloaded ${percent} %)`,
-  stepWaitPrepare: 'Waiting for the engine (being prepared)',
-  stepRead: 'Reading the Markdown',
-  stepDiagrams: (done, total) => (total === undefined ? 'Drawing the diagrams' : total === 0 ? 'No diagram in this document' : `Drawing the diagrams (${done} of ${total})`),
-  stepWrite: { docx: 'Writing the Word document', pptx: 'Putting the slides together', odt: 'Writing the LibreOffice document' },
-  stepFinish: { docx: 'Adding SmartArt and charts, final checks', pptx: 'Final checks', odt: 'Final checks' },
-  done: (seconds, diagrams) => `Done in ${seconds} s${diagrams ? `, ${diagrams} diagram${diagrams > 1 ? 's' : ''}` : ''}.`,
-  download: (name) => `Download ${name}`,
-  openIn: {
-    docx: 'Open it in Word: click a box to retype it, drag it and its arrows follow.',
-    pptx: 'Open it in PowerPoint: every box is a shape you can retype, move and restyle.',
-    odt: 'Open it in LibreOffice Writer: click a box to retype it, drag it and its arrows follow.',
-  },
-  copyForWord: 'Copy for Word',
-  copyHint: 'Then paste it into a document you already have (Ctrl+V). Text, tables and diagram shapes stay editable; SmartArt and charts arrive as shapes.',
-  copied: 'Copied. Paste it into your Word document with Ctrl+V (⌘+V on a Mac).',
-  copyRefused: (reason) => `The browser did not allow the copy (${reason}). Use the download instead.`,
-  intoExisting: 'To keep SmartArt and charts too: open the downloaded file, press Ctrl+A then Ctrl+C, and paste into your document.',
-  warningsTitle: (n) => `${n} note${n > 1 ? 's' : ''} about this conversion`,
-  failed: 'The conversion failed:',
-
-  footerPandoc: (version) => `Converter: Pandoc ${version} (GPL-2.0-or-later).`,
-  footerNotices: 'Third-party notices',
-  footerLicense: 'License',
-  footerSource: 'Source code',
-  footerProject: 'md2nativedocx on GitHub (public domain, CC0)',
+/**
+ * How each language is written in the page: its BCP 47 tag (<html lang>, hreflang), its own name for the
+ * language menu, and its Open Graph locale. Chinese is Simplified, as in the extension (zh-cn).
+ * @type {Record<Language, { tag: string, name: string, ogLocale: string }>}
+ */
+export const LANGUAGE_INFO = {
+  en: { tag: 'en', name: 'English', ogLocale: 'en_US' },
+  fr: { tag: 'fr', name: 'Français', ogLocale: 'fr_FR' },
+  de: { tag: 'de', name: 'Deutsch', ogLocale: 'de_DE' },
+  es: { tag: 'es', name: 'Español', ogLocale: 'es_ES' },
+  ru: { tag: 'ru', name: 'Русский', ogLocale: 'ru_RU' },
+  zh: { tag: 'zh-CN', name: '简体中文', ogLocale: 'zh_CN' },
 };
 
-/** @type {typeof en} */
-const fr = {
-  lang: 'fr',
-  eyebrow: 'Gratuit et open source · domaine public',
-  proofShapes: 'Chaque boîte est une forme Word que l’on retape et déplace',
-  proofSmartArt: 'SmartArt et graphiques Word aux données modifiables',
-  navGithub: 'GitHub',
-  privacy: 'Tout se passe dans votre navigateur : votre texte n’est envoyé nulle part.',
-  switchLanguage: 'English',
-  editorLabel: 'Votre Markdown',
-  openFile: 'Ouvrir un fichier .md',
-  loadExample: 'Charger un exemple',
-  clear: 'Effacer',
-  dropHint: 'Déposez un fichier Markdown ici',
-  placeholder: '# Titre\n\nÉcrivez ou collez du Markdown ici, avec des diagrammes ```mermaid…',
-  loadedFrom: (name) => `Depuis ${name}`,
-  charCount: (n) => `${n.toLocaleString('fr')} caractères`,
+const FILES = { en, fr, de, es, ru, zh };
 
-  engineTitle: 'Moteur de conversion',
-  engineWhy: 'Pourquoi attendre ?',
-  engineWhyText: (mb, version) =>
-    `Le document est converti par Pandoc ${version}, le convertisseur de documents de référence, qui tourne ici dans votre navigateur et non sur un serveur : c’est ce qui garde votre texte chez vous. Son moteur est un fichier de ${mb} Mo (environ quatre fois moins à télécharger). Votre navigateur le garde : la prochaine fois, la page est prête presque tout de suite.`,
-  engineIdle: 'Pas encore chargé.',
-  engineSaveData: 'Votre navigateur demande d’économiser les données : le moteur (environ 17 Mo) n’a pas été téléchargé automatiquement.',
-  engineLoadNow: 'Télécharger le moteur',
-  engineDownload: (done, total) => `Téléchargement du moteur : ${done} sur ${total} Mo. Une seule fois.`,
-  engineCache: 'Chargement du moteur depuis votre navigateur…',
-  engineVerify: 'Vérification que le moteur est bien celui publié…',
-  engineCompile: 'Préparation du moteur (quelques secondes, une fois par visite)…',
-  engineReady: (seconds) => `Prêt (${seconds} s). Une conversion prend maintenant quelques secondes au plus.`,
-  engineUnsupported: 'Ce navigateur est trop ancien pour le convertisseur. Utilisez une version récente de Chrome, Edge, Firefox ou Safari.',
-  engineNetwork: 'Le moteur n’a pas pu être téléchargé. Vérifiez votre connexion, puis réessayez.',
-  engineIntegrity: 'Le fichier du moteur ne correspond pas à son empreinte publiée : il n’a pas été exécuté. Réessayez ; si cela se reproduit, merci de le signaler.',
-  engineInternal: 'Le moteur n’a pas pu démarrer.',
-  retry: 'Réessayer',
+/** @type {Record<Language, import('./lang/en.mjs').Messages>} */
+export const MESSAGES = { en: en.messages, fr: fr.messages, de: de.messages, es: es.messages, ru: ru.messages, zh: zh.messages };
 
-  optionsTitle: 'Options',
-  optSmartArt: 'SmartArt',
-  optSmartArtHint: 'Processus, cycles, arbres, cartes mentales et frises deviennent des SmartArt que Word sait restyler.',
-  optCharts: 'Graphiques Word',
-  optChartsHint: 'Camemberts, barres, courbes et radars deviennent des graphiques Word aux données modifiables.',
-  optToc: 'Table des matières',
-  optTocHint: 'Word la remplit à l’ouverture du document.',
-  optLang: 'Langue du document',
-  optLangHint: (tag) => `Word y vérifie l’orthographe et la grammaire. Vide : celle du navigateur, ${tag}. Un lang: dans le Markdown l’emporte.`,
-  optLangInvalid: (tag) => `Ce n’est pas une langue comme fr-FR ou en-GB : celle du navigateur, ${tag}, est utilisée.`,
+/**
+ * One page's own text in every language.
+ * @param {string} id A page id (site-pages.mjs).
+ * @returns {Record<Language, Record<string, string>>}
+ */
+export function pageTextOf(id) {
+  return /** @type {Record<Language, Record<string, string>>} */ (Object.fromEntries(LANGUAGES.map((l) => [l, FILES[l].pageText[/** @type {keyof typeof en.pageText} */ (id)]])));
+}
 
-  convertTo: { docx: 'Convertir en Word (.docx)', pptx: 'Convertir en PowerPoint (.pptx)', odt: 'Convertir en LibreOffice (.odt)' },
-  formatLegend: 'Choisissez quoi produire',
-  formatNote: {
-    docx: '',
-    pptx: 'Une diapositive par diagramme, titrée par le titre qui le précède. Le texte autour des diagrammes n’est pas repris.',
-    odt: 'Pour LibreOffice Writer. Les organigrammes sont dessinés en formes ; les autres types de diagrammes ne le sont pas encore.',
-  },
-  convertQueued: 'La conversion partira dès que le moteur sera prêt…',
-  converting: 'Conversion…',
-  emptyInput: 'Rien à convertir pour l’instant : écrivez ou collez d’abord du Markdown.',
-  convertShortcut: 'Raccourci : Ctrl+Entrée (⌘+Entrée sur Mac)',
+/**
+ * One page's example in every language.
+ * @param {string} id A page id (site-pages.mjs).
+ * @returns {Record<Language, string>}
+ */
+export function examplesOf(id) {
+  return /** @type {Record<Language, string>} */ (Object.fromEntries(LANGUAGES.map((l) => [l, FILES[l].examples[/** @type {keyof typeof en.examples} */ (id)]])));
+}
 
-  howTitle: 'Comment ça marche',
-  how1Title: 'Écrivez ou collez du Markdown',
-  how1Text: 'Titres, tableaux, listes, code, formules, et diagrammes dans des blocs ```mermaid ou ```plantuml. Ou ouvrez un fichier .md.',
-  how2Title: 'Converti dans votre navigateur',
-  how2Text: 'Pandoc, le convertisseur de documents de référence, tourne dans cette page. Les diagrammes deviennent des objets Word natifs, pas des images.',
-  how3Title: 'Modifiez tout dans Word',
-  how3Text: 'Cliquez une boîte pour la retaper, déplacez-la et ses flèches suivent, restylez un SmartArt, changez les chiffres d’un graphique avec Modifier les données.',
+/**
+ * The site's language for a browser's language tag, or null when it has none of the six. Chinese
+ * means Simplified Chinese: a reader asking for Traditional (zh-TW, zh-HK, zh-Hant) is not sent to it.
+ * @param {string} tag e.g. `de-AT`, `zh-Hans-CN`
+ * @returns {Language | null}
+ */
+export function languageOfTag(tag) {
+  const parts = String(tag).toLowerCase().split('-');
+  const base = parts[0];
+  if (base === 'zh') return parts.some((p) => p === 'hant' || p === 'tw' || p === 'hk' || p === 'mo') ? null : 'zh';
+  return LANGUAGES.find((l) => l === base) ?? null;
+}
 
-  faqTitle: 'Questions',
-  faqNativeQ: 'Les diagrammes Mermaid peuvent-ils devenir des formes modifiables dans Word, plutôt que des images ?',
-  faqNativeA: 'Oui, c’est la raison d’être de ce convertisseur. La plupart des convertisseurs Markdown vers Word, et Pandoc avec un filtre Mermaid, insèrent chaque diagramme comme une image PNG ou SVG. Ici, chaque boîte est une forme Word que l’on retape, déplace ou recolore, et ses flèches sont des connecteurs qui restent attachés quand la boîte bouge. Processus, cycles, organigrammes hiérarchiques et cartes mentales deviennent des SmartArt ; les graphiques en secteurs, barres, courbes et radar deviennent des graphiques Word avec Modifier les données.',
-  faqTypesQ: 'Quels types de diagrammes sont pris en charge ?',
-  faqTypesA: 'Les 32 types de diagrammes Mermaid, dont organigramme (flowchart), séquence, classes, états, entité-association, Gantt, secteurs, carte mentale, frise chronologique, C4, git graph, kanban et graphique XY. Et les diagrammes PlantUML de séquence, de classes, d’états et d’activité.',
-  faqOneQ: 'Je n’ai qu’un diagramme Mermaid. Puis-je convertir juste celui-là ?',
-  faqOneA: 'Oui. Collez le code Mermaid seul, avec ou sans sa clôture ```mermaid, ou ouvrez un fichier .mmd. Vous obtenez un document Word qui contient ce diagramme ; Copier pour Word le place plutôt dans le presse-papiers, à coller dans un document existant.',
-  faqPrivateQ: 'Mon document est-il envoyé à un serveur ?',
-  faqPrivateA: 'Non. La page télécharge une fois Pandoc et le moteur de diagrammes, puis convertit sur votre ordinateur. Votre texte ne quitte pas le navigateur, ce que ses outils de développement permettent de vérifier : la page n’a le droit de contacter aucun autre site.',
-  faqFormatsQ: 'Puis-je obtenir du PowerPoint ou du LibreOffice plutôt que du Word ?',
-  faqFormatsA: 'Oui. PowerPoint (.pptx) donne une diapositive par diagramme, faite de formes modifiables. LibreOffice (.odt) dessine les organigrammes en formes LibreOffice natives ; les autres types de diagrammes n’y sont pas encore dessinés.',
-  faqDocumentQ: 'Le reste du document est-il bien converti ?',
-  faqDocumentA: 'Oui, par Pandoc : titres en styles de titre Word, tableaux, listes, notes de bas de page, code, et formules LaTeX en équations Word. L’extension VS Code et la ligne de commande appliquent aussi le modèle Word de votre entreprise et sa mise en page.',
-
-  faqPasteQ: 'Comment mettre le diagramme dans un document que j’ai déjà ?',
-  faqPasteA: 'Convertissez, puis cliquez sur Copier pour Word et collez avec Ctrl+V : boîtes et flèches arrivent en formes Word dans une zone de dessin, toujours modifiables. SmartArt et graphiques arrivent aussi en formes ; pour les garder en SmartArt et en graphiques, ouvrez le fichier téléchargé et copiez-y le diagramme.',
-  faqPlantUmlQ: 'Faut-il Java ou un serveur PlantUML ?',
-  faqPlantUmlA: 'Non. md2nativedocx lit le texte PlantUML avec son propre code et dessine lui-même le diagramme : PlantUML n’est jamais exécuté et rien n’est envoyé. Un !include n’est pas suivi ; la page vous le signale.',
-  faqPlantUmlTypesQ: 'Quels diagrammes PlantUML sont pris en charge ?',
-  faqPlantUmlTypesA: 'Les diagrammes de séquence, de classes, d’états et d’activité, dessinés en formes Word que l’on retape et déplace. Les autres types PlantUML ne sont pas encore dessinés. Des diagrammes Mermaid peuvent figurer dans le même document.',
-  faqSlidesQ: 'Que contient chaque diapositive ?',
-  faqSlidesA: 'Un diagramme par diapositive, titrée par l’intertitre Markdown qui le précède, ses boîtes et flèches en formes PowerPoint. Le texte entre les diagrammes est laissé de côté : pour un document entier, choisissez Word.',
-  faqOdtQ: 'Quels diagrammes sont dessinés dans LibreOffice ?',
-  faqOdtA: 'Les organigrammes (flowcharts), en formes LibreOffice natives dont les connecteurs restent attachés quand une boîte bouge. Les autres types de diagrammes Mermaid ne sont pas encore dessinés en .odt : chacun est remplacé par une note. Le reste du document (titres, tableaux, listes, formules) se convertit normalement.',
-  catalogTitle: 'Autres conversions',
-
-  elsewhereTitle: 'Aussi là où vous travaillez déjà',
-  vscodeTitle: 'Extension VS Code',
-  vscodeText: 'Exportez en un clic le Markdown que vous éditez. Aussi sur Open VSX pour VSCodium, Cursor et Windsurf.',
-  cliTitle: 'Ligne de commande',
-  cliText: 'npx @md2nativedocx/cli rapport.md, avec votre modèle Word, la mise en page, la sortie .pptx et .odt.',
-  mcpTitle: 'Serveur MCP',
-  mcpText: 'Un assistant IA vous remet un document Word fini, diagrammes modifiables, depuis une conversation.',
-
-  stepsTitle: 'Conversion',
-  stepWait: 'En attente du moteur',
-  stepWaitDownload: (percent) => `En attente du moteur (téléchargé à ${percent} %)`,
-  stepWaitPrepare: 'En attente du moteur (en préparation)',
-  stepRead: 'Lecture du Markdown',
-  stepDiagrams: (done, total) => (total === undefined ? 'Dessin des diagrammes' : total === 0 ? 'Aucun diagramme dans ce document' : `Dessin des diagrammes (${done} sur ${total})`),
-  stepWrite: { docx: 'Écriture du document Word', pptx: 'Assemblage des diapositives', odt: 'Écriture du document LibreOffice' },
-  stepFinish: { docx: 'Ajout des SmartArt et graphiques, vérifications', pptx: 'Vérifications', odt: 'Vérifications' },
-  done: (seconds, diagrams) => `Terminé en ${seconds} s${diagrams ? `, ${diagrams} diagramme${diagrams > 1 ? 's' : ''}` : ''}.`,
-  download: (name) => `Télécharger ${name}`,
-  openIn: {
-    docx: 'Ouvrez-le dans Word : cliquez une boîte pour la retaper, déplacez-la, ses flèches suivent.',
-    pptx: 'Ouvrez-la dans PowerPoint : chaque boîte est une forme que l’on retape, déplace et restyle.',
-    odt: 'Ouvrez-le dans LibreOffice Writer : cliquez une boîte pour la retaper, déplacez-la, ses flèches suivent.',
-  },
-  copyForWord: 'Copier pour Word',
-  copyHint: 'Puis collez-le dans un document existant (Ctrl+V). Texte, tableaux et formes des diagrammes restent modifiables ; SmartArt et graphiques arrivent en formes.',
-  copied: 'Copié. Collez-le dans votre document Word avec Ctrl+V (⌘+V sur Mac).',
-  copyRefused: (reason) => `Le navigateur n’a pas permis la copie (${reason}). Utilisez plutôt le téléchargement.`,
-  intoExisting: 'Pour garder aussi SmartArt et graphiques : ouvrez le fichier téléchargé, faites Ctrl+A puis Ctrl+C, et collez dans votre document.',
-  warningsTitle: (n) => `${n} remarque${n > 1 ? 's' : ''} sur cette conversion`,
-  failed: 'La conversion a échoué :',
-
-  footerPandoc: (version) => `Convertisseur : Pandoc ${version} (GPL-2.0-or-later).`,
-  footerNotices: 'Licences des bibliothèques incluses',
-  footerLicense: 'Licence',
-  footerSource: 'Code source',
-  footerProject: 'md2nativedocx sur GitHub (domaine public, CC0)',
-};
-
-export const MESSAGES = { en, fr };
-
-/** The browser's preferred language among those the page has. */
+/** The browser's preferred language among the site's. */
 export function preferredLanguage() {
   const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
   for (const tag of languages) {
-    const base = String(tag).toLowerCase().split('-')[0];
-    if (base === 'fr' || base === 'en') return base;
+    const lang = languageOfTag(tag);
+    if (lang) return lang;
   }
   return 'en';
 }
