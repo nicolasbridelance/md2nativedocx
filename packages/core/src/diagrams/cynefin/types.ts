@@ -23,9 +23,9 @@
  *   `padding`/`boundaryAmplitude`/`seed`/`*Bg`/... ) — same project-wide
  *   scope boundary as every other module here (grep confirms zero
  *   frontmatter precedent anywhere in this codebase).
- * - `accTitle`/`accDescr` are recognized and warned once, never silently
- *   dropped, but have no OOXML equivalent (same treatment `../gantt/
- *   parser.ts` gives `accTitle`/`accDescription`).
+ * - `accTitle`/`accDescr` are recognized and warned once by the parser on
+ *   its own; renderDiagram() takes them out first and makes them the drawing's alternative text
+ *   (same treatment `../gantt/parser.ts` gives `accTitle`/`accDescription`).
  * - All 5 domains are always rendered as fixed regions regardless of
  *   whether the source ever mentions them (matches the docs' own "Empty
  *   framework" example: "the domains themselves render even with no

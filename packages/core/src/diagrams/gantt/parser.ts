@@ -33,8 +33,8 @@
  * Axis directives (`axisFormat`, `tickInterval`, `weekday`) are carried to the translator.
  * `topAxis` needs nothing: the axis is always drawn at the top. `todayMarker off` needs nothing
  * either; any other `todayMarker` is reported, since a document must not depend on the day it is
- * generated. Still unsupported, each reported: `click` (no OOXML equivalent), `accTitle`/
- * `accDescription`.
+ * generated. Still unsupported, each reported: `click` (no OOXML equivalent). `accTitle`/
+ * `accDescription` are reported by this parser on its own; renderDiagram() takes them out first and makes them the drawing's alternative text.
  *
  * **Deliberate deviations from Mermaid**, both for determinism (Mermaid uses wall-clock "today"):
  * an `after` naming no known task chains from the previous task, with a warning; an `until` naming
@@ -221,7 +221,7 @@ function parseGanttChartSource(text: string): GanttParseResult {
       continue;
     }
     if (/^(accTitle|accDescr|accDescription)\b/i.test(line)) {
-      warnings.push(`Unsupported directive ignored (accessibility text has no OOXML equivalent here): ${line}`);
+      warnings.push(`Accessibility statement ignored by this parser (renderDiagram() makes it the drawing's alternative text): ${line}`);
       continue;
     }
 

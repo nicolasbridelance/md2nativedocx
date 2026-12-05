@@ -71,7 +71,7 @@ function parseCynefinDiagramSource(text: string): CynefinParseResult {
     if (/^(?:accTitle|accDescr)\b/i.test(line)) {
       if (!warnedAccessibility) {
         warnedAccessibility = true;
-        warnings.push('accTitle/accDescr accessibility directives are recognized but have no OOXML equivalent, ignored.');
+        warnings.push("accTitle/accDescr are ignored by this parser: renderDiagram() makes them the drawing's alternative text.");
       }
       continue;
     }

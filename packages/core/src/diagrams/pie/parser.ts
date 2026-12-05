@@ -8,7 +8,8 @@
  * NOT implemented (v1): `config:` frontmatter (`textPosition`, `donutHole`,
  * `legendPosition`, `highlightSlice`) and theme variables — no precedent for
  * frontmatter handling anywhere else in this project. `accTitle`/`accDescr`
- * are recognized and warned once (no OOXML equivalent).
+ * are recognized and warned once by the parser on its own; renderDiagram()
+ * takes them out first and makes them the drawing's alternative text.
  */
 
 import type { PieChart } from './types.js';
@@ -84,7 +85,7 @@ function parsePieChartSource(text: string): PieParseResult {
 
     if (/^(accTitle|accDescr)\b/i.test(line)) {
       if (!sawAccNote) {
-        warnings.push('accTitle/accDescr have no OOXML equivalent and were ignored.');
+        warnings.push("accTitle/accDescr are ignored by this parser: renderDiagram() makes them the drawing's alternative text.");
         sawAccNote = true;
       }
       continue;
