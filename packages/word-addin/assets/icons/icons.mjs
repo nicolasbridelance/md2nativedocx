@@ -86,6 +86,11 @@ const clipboard = {
   16: stroke('M2.5 2.5H12.5V14.5H2.5Z') + stroke('M5.5 1.5H9.5V3.5H5.5Z') + lines([6.5, 9.5], 5, 10),
   32: stroke('M5.5 5.5H24.5V28.5H5.5Z') + stroke('M10.5 3.5H19.5V7.5H10.5Z') + lines([12.5, 16.5, 20.5], 9, 21),
 };
+/** Two sheets, the back one up and left: Word's Copy. */
+const twoSheets = {
+  16: stroke('M1.5 1.5H8.5V10.5H1.5Z') + stroke('M5.5 4.5H12.5V14.5H5.5Z') + lines([8.5, 11.5], 7, 11),
+  32: stroke('M3.5 3.5H17.5V20.5H3.5Z') + stroke('M10.5 9.5H24.5V28.5H10.5Z') + lines([15.5, 19.5, 23.5], 13, 22),
+};
 const documentPage = {
   16: stroke('M3.5 1.5H9.5L12.5 4.5V14.5H3.5Z') + `<path d="M9.5 1.5V4.5H12.5" stroke="${C.line}"/>` +
     lines([7.5, 10.5], 6, 10),
@@ -125,6 +130,10 @@ const glyph = {
     16: stroke('M9.5 9.5H15.5V15.5H9.5Z') + stroke('M11.5 8.5H13.5V10.5H11.5Z'),
     32: stroke('M18.5 19.5H29.5V30.5H18.5Z') + stroke('M21.5 17.5H26.5V20.5H21.5Z') + lines([24.5, 27.5], 21, 27),
   },
+  copy: {
+    16: stroke('M8.5 8.5H12.5V12.5H8.5Z') + stroke('M10.5 10.5H15.5V15.5H10.5Z'),
+    32: stroke('M17.5 17.5H25.5V25.5H17.5Z') + stroke('M21.5 21.5H30.5V30.5H21.5Z'),
+  },
   file: {
     16: stroke('M9.5 8.5H13L15.5 11V15.5H9.5Z'),
     32: stroke('M19.5 17.5H25.5L29.5 21.5V30.5H19.5Z') + `<path d="M25.5 17.5V21.5H29.5" stroke="${C.line}"/>`,
@@ -143,13 +152,14 @@ const glyph = {
   },
 };
 
-const ACTIONS = ['paste', 'file', 'open', 'insert', 'settings'];
-const SUBJECT_A = { paste: clipboard, file: documentPage, open: folderOpen, insert: insertFile, settings: cog };
+const ACTIONS = ['paste', 'copy', 'file', 'open', 'insert', 'settings'];
+const SUBJECT_A = { paste: clipboard, copy: twoSheets, file: documentPage, open: folderOpen, insert: insertFile, settings: cog };
 
 /** Command names and labels, in ribbon order (UX_SPEC §2.3). `addin` is the group and add-in icon. */
 export const COMMANDS = [
   { id: 'addin', label: 'Add-in et groupe' },
   { id: 'paste', label: 'Coller du Markdown' },
+  { id: 'copy', label: 'Copier en Markdown' },
   { id: 'file', label: 'Fichier .md (menu)' },
   { id: 'open', label: 'Ouvrir un fichier .md' },
   { id: 'insert', label: 'Insérer un fichier .md' },
@@ -239,6 +249,17 @@ const MODIFIERS = {
     const inner = m >= 14 ? [0.55, 0.75].map((f) => `M${s(x + m * 0.28)} ${s(y + m * f)}H${s(x + m * 0.72)}`).join('') : '';
     return `<path d="M${l} ${t}H${r}V${b}H${l}Z" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}"/>` +
       `<path d="M${cl} ${ct}H${cr}V${cb}H${cl}Z" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}"/>` +
+      (inner ? `<path d="${inner}" stroke="${C.detail}" stroke-width="${w}"/>` : '');
+  },
+  copy(x, y, m, w) {
+    // Two sheets: the back one top left, the front one bottom right over it, each about two thirds of the box.
+    const s = (v) => snap(v, w);
+    const k = 0.62;
+    const bl = s(x + w / 2), bt = s(y + w / 2), br = s(x + m * k), bb = s(y + m * k);
+    const fl = s(x + m * (1 - k)), ft = s(y + m * (1 - k)), fr = s(x + m - w / 2), fb = s(y + m - w / 2);
+    const inner = m >= 14 ? [0.62, 0.8].map((f) => `M${s(fl + (fr - fl) * 0.25)} ${s(y + m * f)}H${s(fr - (fr - fl) * 0.25)}`).join('') : '';
+    return `<path d="M${bl} ${bt}H${br}V${bb}H${bl}Z" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}"/>` +
+      `<path d="M${fl} ${ft}H${fr}V${fb}H${fl}Z" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}"/>` +
       (inner ? `<path d="${inner}" stroke="${C.detail}" stroke-width="${w}"/>` : '');
   },
   file(x, y, m, w) {

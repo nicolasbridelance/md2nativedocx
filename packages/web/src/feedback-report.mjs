@@ -29,7 +29,7 @@ const MAX_NOTE_LENGTH = 300;
  * @property {Verdict} verdict
  * @property {'site' | 'word-addin'} surface Where the conversion ran.
  * @property {string} [action] What was done there, when the surface has several ("paste", "open").
- * @property {'docx' | 'pptx' | 'odt'} format
+ * @property {'docx' | 'pptx' | 'odt' | 'md'} format The document written: `md` for the add-in's way back (Word to Markdown).
  * @property {Record<string, number>} types Diagram blocks per `detectDiagramType` type.
  * @property {Record<string, number>} [kinds] For a `.docx`: what the diagrams became (engine.mjs `kinds`).
  * @property {string[]} warnings The conversion's notes, as shown to the person.
@@ -48,7 +48,7 @@ const MAX_NOTE_LENGTH = 300;
  */
 
 const VERDICT = { good: { emoji: '👍', label: 'works' }, bad: { emoji: '👎', label: 'not right' }, problem: { emoji: '⚠️', label: 'problem' } };
-const FORMAT = { docx: 'Word', pptx: 'PowerPoint', odt: 'LibreOffice' };
+const FORMAT = { docx: 'Word', pptx: 'PowerPoint', odt: 'LibreOffice', md: 'Markdown' };
 const SURFACE = { site: 'browser converter', 'word-addin': 'Word add-in' };
 
 /** `flowchart ×2, sequence` from `{ flowchart: 2, sequence: 1 }`, most frequent first. */

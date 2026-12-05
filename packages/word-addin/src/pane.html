@@ -13,7 +13,7 @@
 </head>
 <body>
   <!--
-    One page, three views (UX_SPEC §2.4): Paste and File share the status card and its notes; Settings
+    One page, four views (UX_SPEC §2.4): Paste, Copy and File share the status card and its notes; Settings
     replaces them. Every string is set by pane.mjs in Word's language; the text here is never shown.
   -->
   <main>
@@ -52,6 +52,15 @@
       <div id="manual" class="manual" hidden>
         <label id="manual-label" for="manual-text"></label>
         <textarea id="manual-text" spellcheck="false" rows="7"></textarea>
+      </div>
+    </section>
+
+    <section id="view-copy" class="view" hidden>
+      <button id="copy-btn" type="button" class="btn primary"><img class="ico" data-icon="copy" alt="" /><span id="copy-label"></span></button>
+      <!-- Shown only when Word did not let the pane write to the clipboard: the Markdown, selected, for a Ctrl+C. -->
+      <div id="copy-out" class="manual" hidden>
+        <label id="copy-out-label" for="copy-out-text"></label>
+        <textarea id="copy-out-text" spellcheck="false" rows="7" readonly></textarea>
       </div>
     </section>
 

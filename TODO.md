@@ -83,13 +83,24 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      `UX_SPEC.md` §2.13 passe dans la première version publique). Limites de sécurité décidées le même jour,
      sur délégation : ADR 0014 (demander au-delà de 50 Mo, refuser au-delà de 200 Mo, pas de DTD, liens
      dangereux et HTML brut écartés, rien de silencieux). **Palier 1, moteur fait** (même jour) :
-     `packages/word-addin/src/word-markdown.mjs`, flat OPC → archive stockée → `pandoc.wasm` → GFM, essayé
+     `packages/web/src/word-markdown.mjs`, flat OPC → archive stockée → `pandoc.wasm` → GFM, essayé
      avec le vrai `pandoc.wasm` sur un `.docx` du CLI (titres, listes imbriquées, tableau, note, liens ;
-     ~10 s à la première conversion, 0,2 à 0,7 s ensuite). Reste du palier 1 : le volet (bouton « Copier
-     en Markdown » du ruban, clic droit `ContextMenuText` sur une sélection qui ouvre le volet, D5 ; bilan
-     avec les liens, images et dessins retirés ; carte de refus avec sa raison et, pour 50 Mo, « Convertir
-     quand même »), un essai sur le `getOoxml()` d'un vrai Word (Word y met des parties que le CLI n'écrit
-     pas), puis de vrais clics. **Palier 2** : nos diagrammes redeviennent du Mermaid au lieu de
+     ~10 s à la première conversion, 0,2 à 0,7 s ensuite). **Volet fait** (même jour) : « Copier en
+     Markdown » sur le ruban et au clic droit d'une sélection (`ContextMenuText`, D5), qui ouvrent le volet
+     sur `?action=copy` ; conversion dans le worker du convertisseur (message `to-markdown`, même
+     `pandoc.wasm`) ; bilan « Copié. » avec une note par sorte d'élément non gardé tel quel (liens sans
+     cible, images, dessins) ; au-delà de 50 Mo « Convertir quand même », au-delà de 200 Mo ou contenu
+     refusé, la raison et rien d'autre ; presse-papiers refusé : le Markdown affiché sélectionné, pour un
+     Ctrl+C ; six langues ; icône « Copier » (deux feuilles) aux trois styles. **Essai sur le flat OPC d'un
+     vrai Word** (`Range.WordOpenXML` par COM, même forme que `getOoxml()`, Word 16.0.20625) : le `.docx` du
+     test de fumée, plus un lien `javascript:`, un lien https et une image ajoutés dans Word ; tout est
+     rendu ou compté, mais **Word avait réécrit nos zones de dessin en VML** (`w:pict`/`v:group`, document en
+     mode de compatibilité) et le flowchart et la séquence disparaissaient sans trace : corrigé, un `w:pict`
+     sans image donne aussi `[drawing: …]` (3d987f1). Reste du palier 1 : **de vrais clics** (ruban, clic
+     droit, focus, permission d'écriture, cas d'erreur provoqués) ; la table des matières d'un document Word
+     sort en liens imbriqués (`[Titre [1](#titre)](#titre)`, champ TOC lu par Pandoc) : à écarter ou
+     aplatir ; **Couper en Markdown** et **Enregistrer en .md…** (`UX_SPEC.md` §2.3, lot 2), pas encore
+     faits. **Palier 2** : nos diagrammes redeviennent du Mermaid au lieu de
      `[drawing: …]` : SmartArt depuis ses données (arbre → `mindmap`, chaîne → `flowchart`), graphique
      depuis son classeur intégré (`pie`, `xychart`), formes et connecteurs → `flowchart` même retouchés,
      ce qui demande l'identité des objets (§2bis). **Palier 3** : images et formes étrangères, aujourd'hui
@@ -807,7 +818,7 @@ LibreOffice, `test:oxml-validate`, puis un fichier `smartart-vNN-*` ouvert dans 
   Pandoc, comme le site ; mettre alors la logique AST du site dans `packages/clipboard`), l'essai sous Word
   pour Mac et Word en ligne, et un vrai Chrome (vérifié en Chrome sans interface + collage CF_HTML).
 - **« Paste Word as MD »** (site, VS Code) : le convertisseur existe désormais, celui de l'add-in
-  (`packages/word-addin/src/word-markdown.mjs`, ADR 0014) ; le partager quand ce chemin se fera. Le
+  (`packages/web/src/word-markdown.mjs`, ADR 0014) ; le partager quand ce chemin se fera. Le
   presse-papiers donne du HTML, pas du flat OPC : passer par Pandoc `html → gfm` avec le même nettoyage.
 - **Add-in PowerPoint** (question du mainteneur, 2026-12-05) : faisable, le même manifeste peut viser Word
   et PowerPoint ; « Coller du Markdown » → diapositives natives par `insertSlidesFromBase64` et le `.pptx`

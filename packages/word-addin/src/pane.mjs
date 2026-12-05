@@ -1,12 +1,15 @@
 /* global Office Word */
 /**
- * The add-in's pane (ADR 0008, UX_SPEC Part 2): one page, three views, chosen by the address the ribbon
+ * The add-in's pane (ADR 0008, UX_SPEC Part 2): one page, four views, chosen by the address the ribbon
  * button opens (manifest.xml):
  *
  *   - `?action=paste`: Paste Markdown. The pane reads the clipboard as soon as it loads when it has the
  *     focus, and pastes in place of the selection taken at that moment. Word most often keeps the focus
  *     in the document (spike 1, then real clicks on 2026-12-04): the pane then asks for one click on its
  *     own Paste button. Only this address pastes on its own (D4): not Settings, the Add-ins menu, a reload.
+ *   - `?action=copy`: Copy as Markdown, from the ribbon or the right-click menu (D5): the selection to
+ *     Markdown (Word → Markdown, ADR 0014, `packages/web/src/word-markdown.mjs` in the same worker), then
+ *     to the clipboard; same focus rule as Paste.
  *   - `?view=file&action=open|insert`: a .md file opened in a new document, or inserted at the cursor.
  *   - `?view=settings`: diagram options and the pane's appearance (§2.8, D9).
  *
@@ -23,7 +26,7 @@ import { withDestinationStyles } from './destination-styles.mjs';
 import { documentLanguage } from './destination-language.mjs';
 import { drawingExtentFromPageSetup, drawingExtentInCell } from './page-extent.mjs';
 import { ICON_STYLES, SMARTART_STYLES, THEMES, DEFAULTS, loadSettings, saveSettings } from './settings.mjs';
-import { summary, textFor } from './pane-text.mjs';
+import { summary, textFor, wayBackNotes } from './pane-text.mjs';
 import { feedbackIssueUrl } from '../../web/src/feedback-report.mjs';
 import { BUILD_INFO } from '../../web/src/build-info.mjs';
 
@@ -37,6 +40,22 @@ class ConversionError extends Error {
     super(message);
     this.name = 'ConversionError';
     this.reason = reason;
+  }
+}
+
+/**
+ * Word content the way back would not read (ADR 0014), as the worker reported it: too large (`size`), the
+ * person may then go on when `canOverride`; or refused for what it holds (`content`), with no way round.
+ */
+class RefusalError extends Error {
+  /** @param {{ message: string, refusal: 'size' | 'content', size?: number, limit?: number, canOverride?: boolean, reason?: string }} m */
+  constructor(m) {
+    super(m.message);
+    this.name = 'RefusalError';
+    this.refusal = m.refusal;
+    this.size = m.size ?? 0;
+    this.limit = m.limit ?? 0;
+    this.canOverride = m.canOverride === true;
   }
 }
 
@@ -107,11 +126,12 @@ worker.onmessage = (event) => {
     pending.clear();
   } else if (m.type === 'progress') {
     if (m.step === 'diagrams' && m.total && waiting) showCard('busy', t.progress(t.verbs[waiting].busy, m.done, m.total), { progress: m.done / m.total });
-  } else if (m.type === 'done' || m.type === 'failed') {
+  } else if (m.type === 'done' || m.type === 'markdown' || m.type === 'failed') {
     const job = pending.get(m.id);
     if (!job) return;
     pending.delete(m.id);
-    if (m.type === 'done') job.resolve(m);
+    if (m.type !== 'failed') job.resolve(m);
+    else if (m.refusal) job.reject(new RefusalError(m));
     else job.reject(new ConversionError(m.message));
   }
 };
@@ -152,7 +172,47 @@ function convert(markdown, drawingExtent, language = {}) {
   });
 }
 
+/**
+ * Word content, as the flat OPC `getOoxml()` gives, to Markdown in the worker (word-markdown.mjs, under
+ * ADR 0014's limits).
+ * @param {string} flatOpc
+ * @param {boolean} allowLarge The person chose to go on above the size asked about.
+ * @returns {Promise<{ markdown: string, report: { unsafeLinks: number, images: number, drawings: number }, ms: number }>}
+ */
+function toMarkdown(flatOpc, allowLarge) {
+  if (engine.failed) {
+    engine.failed = undefined;
+    worker.postMessage({ type: 'start' });
+  }
+  const id = nextId++;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    worker.postMessage({ type: 'to-markdown', id, flatOpc, allowLarge });
+  });
+}
+
 // --- Word ---------------------------------------------------------------------------------------------
+
+/**
+ * The selection as a flat OPC document, or null when nothing is selected. Read when the person clicks: the
+ * content copied is what was selected then.
+ * @returns {Promise<string | null>}
+ */
+async function selectionOoxml() {
+  const canTell = Office.context.requirements.isSetSupported('WordApi', '1.3'); // Range.isEmpty
+  return Word.run(async (context) => {
+    const selection = context.document.getSelection();
+    if (canTell) {
+      selection.load('isEmpty');
+      await context.sync();
+      // Word throws GeneralException on getOoxml() of a collapsed selection (16.0.20625, see destinationLanguage).
+      if (selection.isEmpty) return null;
+    }
+    const ooxml = selection.getOoxml();
+    await context.sync();
+    return ooxml.value;
+  });
+}
 
 /**
  * The selection at the moment of the click, tracked so the content lands there even if the person clicks
@@ -330,9 +390,26 @@ function showFailure(err, action, retry, locked = false) {
   if (locked || error?.code === 'AccessDenied') return showCard('error', t.protectedDoc);
   if (error instanceof PlacementError) return showCard('error', t.refusedHere, { actions: again });
   if (error?.code === 'InvalidArgument' || error?.code === 'NotAllowed') return showCard('error', t.refusedHere, { actions: again });
+  if (error instanceof RefusalError) return showRefusal(error);
   const facts = feedbackFacts(action, { types: {}, warnings: [], error: errorLine(error) });
   const report = { label: t.feedbackProblem, run: () => openInBrowser(feedbackIssueUrl({ ...facts, verdict: 'problem' }, feedbackText())) };
   return showCard('error', t.failed(action, error?.message ?? String(error)), { actions: [details, report] });
+}
+
+/** In MB as the limits are set (word-markdown.mjs: 50 and 200 × 1024 × 1024). */
+const mib = (n) => Math.round(n / (1024 * 1024));
+
+/**
+ * The card for content the way back refused (ADR 0014): above the size asked about, the choice to go on;
+ * above the hard limit or for what it holds, the reason, and nothing to override it.
+ * @param {RefusalError} error
+ */
+function showRefusal(error) {
+  if (error.refusal === 'size' && error.canOverride) {
+    return showCard('info', t.tooLarge(mib(error.size)), { actions: [{ label: t.convertAnyway, run: () => void copyAsMarkdown(true) }] });
+  }
+  if (error.refusal === 'size') return showCard('error', t.tooLargeNever(mib(error.size), mib(error.limit)));
+  return showCard('error', t.unreadable, { actions: [{ label: t.copyDetails, run: () => void copyDetails(error) }] });
 }
 
 /**
@@ -372,7 +449,7 @@ function feedbackFacts(action, facts) {
     ...facts,
     surface: /** @type {const} */ ('word-addin'),
     action,
-    format: /** @type {const} */ ('docx'),
+    format: action === 'copy' ? /** @type {const} */ ('md') : /** @type {const} */ ('docx'),
     versions: { ...BUILD_INFO, pandoc: engine.version ?? 'not ready' },
     environment: `Word ${diag?.version ?? '?'} (${diag?.platform ?? '?'}), add-in ${ADDIN_VERSION}, ${navigator.userAgent}`,
   };
@@ -405,7 +482,7 @@ let busy = false;
 
 function setBusy(value) {
   busy = value;
-  for (const id of ['paste-btn', 'file-input']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
+  for (const id of ['paste-btn', 'copy-btn', 'file-input']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
 }
 
 /**
@@ -507,6 +584,57 @@ async function pasteClipboard() {
   await convertInPlace(text, 'paste');
 }
 
+/**
+ * Copy as Markdown (UX_SPEC §2.13, lot 2 brought forward; ADR 0014): the selection taken now, converted in
+ * the worker, written to the clipboard as text. When Word does not let the pane write there, the Markdown
+ * is shown selected, for a Ctrl+C. Nothing it did not keep as it was goes unsaid: the notes list it.
+ * @param {boolean} [allowLarge] The person chose "Convert anyway" above the size asked about.
+ */
+async function copyAsMarkdown(allowLarge = false) {
+  if (busy) return;
+  $('copy-out').hidden = true;
+  if (!document.hasFocus()) {
+    // As for Paste: opened by the ribbon or the right-click menu, the pane most often has no focus, and
+    // the clipboard cannot be written. Its own button works at the first click.
+    showCard('info', t.clickToCopy);
+    $('copy-btn').focus();
+    return;
+  }
+  setBusy(true);
+  waiting = 'copy';
+  $('notes').hidden = true;
+  showFeedback(null);
+  showCard('busy', t.verbs.copy.busy);
+  try {
+    const flatOpc = await selectionOoxml();
+    if (flatOpc === null) {
+      showCard('info', t.emptySelection);
+      return;
+    }
+    const result = await toMarkdown(flatOpc, allowLarge);
+    const notes = wayBackNotes(t, result.report);
+    try {
+      await navigator.clipboard.writeText(result.markdown);
+      showCard('ok', summary(t, 'copy', undefined, 0));
+    } catch {
+      // Focus lost during the conversion, or writing refused: the Markdown is there to copy by hand.
+      const out = /** @type {HTMLTextAreaElement} */ ($('copy-out-text'));
+      out.value = result.markdown;
+      $('copy-out').hidden = false;
+      out.focus();
+      out.select();
+      showCard('info', t.copyByHand);
+    }
+    showNotes(notes);
+    showFeedback(feedbackFacts('copy', { types: {}, warnings: notes, ms: result.ms }));
+  } catch (err) {
+    showFailure(err, 'copy', () => void copyAsMarkdown(allowLarge));
+  } finally {
+    waiting = null;
+    setBusy(false);
+  }
+}
+
 function openManual() {
   $('manual').hidden = false;
   $('manual-text').focus();
@@ -528,9 +656,10 @@ async function takeFile(file) {
 const canOpen = () => Office.context.requirements.isSetSupported('WordApi', '1.3');
 const fileMode = () => /** @type {'open' | 'insert'} */ ((/** @type {HTMLInputElement | null} */ (document.querySelector('input[name="file-mode"]:checked')))?.value ?? 'insert');
 
-/** @param {'paste' | 'file' | 'settings'} view */
+/** @param {'paste' | 'copy' | 'file' | 'settings'} view */
 function showView(view) {
   $('view-paste').hidden = view !== 'paste';
+  $('view-copy').hidden = view !== 'copy';
   $('view-file').hidden = view !== 'file';
   $('view-settings').hidden = view !== 'settings';
   $('result').hidden = view === 'settings';
@@ -538,7 +667,11 @@ function showView(view) {
   $('welcome').hidden = view === 'settings' || flag.get('welcomed');
   // Back from Settings to Paste before any action: the card says what to do, as on a first opening.
   if (view === 'paste' && $('card').dataset.state === 'idle') showCard('idle', t.ready);
+  if (view === 'copy' && $('card').dataset.state === 'idle') showCard('idle', t.copyReady);
 }
+
+/** The view an address opens, and the one Settings goes back to. */
+const homeView = () => (params.get('view') === 'file' ? 'file' : params.get('action') === 'copy' ? 'copy' : 'paste');
 
 function setFileMode(mode) {
   const input = /** @type {HTMLInputElement} */ (document.querySelector(`input[name="file-mode"][value="${mode}"]`));
@@ -652,7 +785,7 @@ function fillText() {
   document.documentElement.lang = t.lang;
   const text = {
     'welcome-title': t.welcomeTitle, 'welcome-done': t.welcomeDone,
-    'paste-label': t.verbs.paste.button, 'manual-toggle': t.manualToggle, 'manual-label': t.manualLabel,
+    'paste-label': t.verbs.paste.button, 'copy-label': t.verbs.copy.button, 'copy-out-label': t.copyOutLabel, 'manual-toggle': t.manualToggle, 'manual-label': t.manualLabel,
     'file-open-label': t.fileOpen, 'file-insert-label': t.fileInsert, 'file-choose': t.fileChoose, 'file-drop': t.fileDrop,
     'back-label': t.back, 's-diagrams': t.sectionDiagrams, 's-smartart': t.smartArt, 's-smartart-hint': t.smartArtHint,
     's-style': t.smartArtStyle, 's-charts': t.charts, 's-charts-hint': t.chartsHint, 's-look': t.sectionLook,
@@ -675,7 +808,8 @@ function wire() {
   });
   $('welcome-done').addEventListener('click', () => { flag.set('welcomed'); $('welcome').hidden = true; });
   $('nav-settings').addEventListener('click', () => showView('settings'));
-  $('back').addEventListener('click', () => showView(params.get('view') === 'file' ? 'file' : 'paste'));
+  $('back').addEventListener('click', () => showView(homeView()));
+  $('copy-btn').addEventListener('click', () => void copyAsMarkdown());
   $('nav-help').addEventListener('click', () => openInBrowser(HELP_URL));
   for (const verdict of /** @type {const} */ (['good', 'bad', 'problem'])) $(`feedback-${verdict}`).addEventListener('click', () => sendFeedback(verdict));
 
@@ -716,7 +850,7 @@ Office.onReady(() => {
   }
   const view = params.get('view');
   const action = params.get('action');
-  showCard('idle', view === 'file' || view === 'settings' ? '' : t.ready);
+  showCard('idle', view === 'file' || view === 'settings' ? '' : action === 'copy' ? t.copyReady : t.ready);
   worker.postMessage({ type: 'start' });
 
   if (view === 'settings') {
@@ -724,6 +858,10 @@ Office.onReady(() => {
   } else if (view === 'file') {
     showView('file');
     setFileMode(action === 'open' && canOpen() ? 'open' : 'insert');
+  } else if (action === 'copy') {
+    // The ribbon's Copy as Markdown and the right-click menu's (D5) open this address.
+    showView('copy');
+    if (!isReload()) void copyAsMarkdown();
   } else {
     showView('paste');
     if (action === 'paste' && !isReload()) void pasteClipboard();

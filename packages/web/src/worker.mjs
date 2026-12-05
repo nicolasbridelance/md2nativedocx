@@ -1,13 +1,16 @@
 /**
  * The converter's worker: everything slow happens here, so the page stays responsive. It downloads
  * `pandoc.wasm` (or takes it from the browser's cache), checks its SHA-256, compiles it, then converts
- * on request. Messages, page to worker: `{ type: 'start' }`, `{ type: 'convert', id, markdown, options }`.
+ * on request. Messages, page to worker: `{ type: 'start' }`, `{ type: 'convert', id, markdown, options }`, and
+ * for the Word add-in's way back `{ type: 'to-markdown', id, flatOpc, allowLarge }` (word-markdown.mjs, ADR 0014).
  * Worker to page: `engine` (phase updates), `engine-failed`, `progress`, `done` (with the document, its diagrams
- * per type (`types`), and, for a `.docx`, what those diagrams became (`kinds`) and its clipboard form), `failed`.
+ * per type (`types`), and, for a `.docx`, what those diagrams became (`kinds`) and its clipboard form),
+ * `markdown` (with what the way back changed, `report`), `failed` (with `refusal` when ADR 0014 refused it).
  */
 
 import { startPandoc } from './pandoc-wasm.mjs';
 import { createConverter } from './engine.mjs';
+import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from './word-markdown.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
 
 const WASM_URL = `pandoc/pandoc.wasm?v=${PANDOC_RELEASE.version}`;
@@ -102,7 +105,7 @@ async function loadWasm() {
   return bytes;
 }
 
-/** @type {Promise<ReturnType<typeof createConverter>> | null} */
+/** @type {Promise<{ convert: ReturnType<typeof createConverter>, pandoc: Awaited<ReturnType<typeof startPandoc>> }> | null} */
 let converter = null;
 
 async function startEngine() {
@@ -130,7 +133,8 @@ async function startEngine() {
   }
   const pandoc = await startPandoc(module);
   post({ type: 'engine', phase: 'ready', ms: Math.round(performance.now() - t0), pandocVersion: PANDOC_RELEASE.version });
-  return createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate });
+  // The converter, and Pandoc itself for the add-in's way back, which needs no core.
+  return { convert: createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate }), pandoc };
 }
 
 function ensureEngine() {
@@ -155,12 +159,30 @@ self.onmessage = (event) => {
     const { id, markdown, options } = message;
     queue = queue.then(async () => {
       try {
-        const convert = await ensureEngine();
+        const { convert } = await ensureEngine();
         const t0 = performance.now();
         const result = await convert(String(markdown), options ?? {}, (step, detail) => post({ type: 'progress', id, step, ...detail }));
         post({ type: 'done', id, format: options?.format ?? 'docx', document: result.document, copy: result.copy, warnings: result.warnings, diagrams: result.diagrams, types: result.types, kinds: result.kinds, ms: Math.round(performance.now() - t0) }, [result.document.buffer]);
       } catch (err) {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err) });
+      }
+    });
+  } else if (message?.type === 'to-markdown') {
+    const { id, flatOpc, allowLarge } = message;
+    queue = queue.then(async () => {
+      try {
+        const { pandoc } = await ensureEngine();
+        const t0 = performance.now();
+        const { markdown, report } = markdownFromWord(pandoc.convert, String(flatOpc), { allowLarge: allowLarge === true });
+        post({ type: 'markdown', id, markdown, report, ms: Math.round(performance.now() - t0) });
+      } catch (err) {
+        // A size or content refusal (ADR 0014) keeps what the pane needs to say why and, for a size the
+        // person may accept, to offer going on.
+        const refusal =
+          err instanceof WordContentTooLargeError ? { refusal: 'size', size: err.size, limit: err.limit, canOverride: err.canOverride }
+          : err instanceof WordContentRefusedError ? { refusal: 'content', reason: err.reason }
+          : {};
+        post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusal });
       }
     });
   }

@@ -8,7 +8,7 @@
 
 /**
  * @typedef {{ shapes: number, smartart: number, chart: number, code: number }} DiagramKinds
- * @typedef {'paste' | 'open' | 'insert'} Action
+ * @typedef {'paste' | 'open' | 'insert' | 'copy'} Action
  */
 
 const fr = {
@@ -23,6 +23,7 @@ const fr = {
     paste: { button: 'Coller du Markdown', busy: 'Collage…', done: 'Collé' },
     open: { button: 'Ouvrir un fichier .md', busy: 'Ouverture…', done: 'Ouvert dans un nouveau document' },
     insert: { button: 'Insérer un fichier .md', busy: 'Insertion…', done: 'Inséré' },
+    copy: { button: 'Copier en Markdown', busy: 'Copie…', done: 'Copié' },
   },
   progress: (busy, done, total) => `${busy} diagramme ${done} sur ${total}`,
   diagrams: (n) => (n === 1 ? '1 diagramme' : `${n} diagrammes`),
@@ -67,7 +68,7 @@ const fr = {
   engineIntegrity: 'Le moteur téléchargé n’est pas celui attendu ; il n’a pas été lancé.',
   engineUnsupported: 'Cette version de Word ne peut pas faire tourner le moteur de conversion.',
   openFailed: 'Word n’a pas pu ouvrir de nouveau document. Le document en cours n’a pas été modifié.',
-  failed: (verb, cause) => `${verb === 'paste' ? 'Le collage' : verb === 'open' ? 'L’ouverture' : 'L’insertion'} a échoué : ${cause}`,
+  failed: (verb, cause) => `${verb === 'paste' ? 'Le collage' : verb === 'open' ? 'L’ouverture' : verb === 'copy' ? 'La copie' : 'L’insertion'} a échoué : ${cause}`,
   retry: 'Réessayer',
   copyDetails: 'Copier les détails techniques',
   detailsCopied: 'Détails copiés.',
@@ -80,6 +81,22 @@ const fr = {
   feedbackComment: 'Qu’attendiez-vous, et qu’avez-vous obtenu ? Un petit extrait de Markdown qui le montre aide le plus, si vous pouvez le partager.',
   feedbackNotesCaution: 'Les remarques ci-dessous peuvent citer votre document (un libellé, un chemin d’image) : retirez ce que vous ne voulez pas rendre public avant d’envoyer.',
   letterAssumed: 'Taille des diagrammes : page Letter supposée (cette version de Word ne donne pas la mise en page).',
+
+  // Word → Markdown (ADR 0014)
+  copyReady: 'Sélectionnez ce que vous voulez copier, puis cliquez sur Copier en Markdown.',
+  clickToCopy: 'Cliquez sur Copier en Markdown ci-dessous : Word ne laisse pas le volet écrire dans le presse-papiers à son ouverture.',
+  emptySelection: 'Rien n’est sélectionné. Sélectionnez du contenu dans le document, puis recommencez.',
+  copyByHand: 'Word n’a pas laissé le volet écrire dans le presse-papiers. Le Markdown est ci-dessous, sélectionné : copiez-le avec Ctrl+C.',
+  copyOutLabel: 'Markdown de la sélection',
+  wayBack: {
+    links: (n) => (n === 1 ? '1 lien a gardé son texte sans sa cible : seuls http, https, mailto et tel sont gardés.' : `${n} liens ont gardé leur texte sans leur cible : seuls http, https, mailto et tel sont gardés.`),
+    images: (n) => (n === 1 ? '1 image est devenue [image: …], avec son texte de remplacement.' : `${n} images sont devenues [image: …], avec leur texte de remplacement.`),
+    drawings: (n) => (n === 1 ? '1 dessin (formes, SmartArt ou graphique) est devenu [drawing: …], avec son texte de remplacement.' : `${n} dessins (formes, SmartArt ou graphiques) sont devenus [drawing: …], avec leur texte de remplacement.`),
+  },
+  tooLarge: (size) => `La sélection fait ${size} Mo de contenu Word : la convertir peut bloquer le volet un moment.`,
+  convertAnyway: 'Convertir quand même',
+  tooLargeNever: (size, limit) => `La sélection fait ${size} Mo de contenu Word, au-delà des ${limit} Mo que le volet peut lire. Copiez-la en plusieurs fois.`,
+  unreadable: 'Ce contenu n’a pas pu être lu ; rien n’a été copié.',
 
   // Settings (§2.8, D9).
   settings: 'Réglages',
@@ -119,6 +136,7 @@ const en = {
     paste: { button: 'Paste Markdown', busy: 'Pasting…', done: 'Pasted' },
     open: { button: 'Open a .md file', busy: 'Opening…', done: 'Opened in a new document' },
     insert: { button: 'Insert a .md file', busy: 'Inserting…', done: 'Inserted' },
+    copy: { button: 'Copy as Markdown', busy: 'Copying…', done: 'Copied' },
   },
   progress: (busy, done, total) => `${busy} diagram ${done} of ${total}`,
   diagrams: (n) => (n === 1 ? '1 diagram' : `${n} diagrams`),
@@ -158,7 +176,7 @@ const en = {
   engineIntegrity: 'The downloaded engine is not the expected one; it was not run.',
   engineUnsupported: 'This version of Word cannot run the conversion engine.',
   openFailed: 'Word could not open a new document. The current document was not changed.',
-  failed: (verb, cause) => `${verb === 'paste' ? 'Pasting' : verb === 'open' ? 'Opening' : 'Inserting'} failed: ${cause}`,
+  failed: (verb, cause) => `${verb === 'paste' ? 'Pasting' : verb === 'open' ? 'Opening' : verb === 'copy' ? 'Copying' : 'Inserting'} failed: ${cause}`,
   retry: 'Try again',
   copyDetails: 'Copy technical details',
   detailsCopied: 'Details copied.',
@@ -171,6 +189,21 @@ const en = {
   feedbackComment: 'What did you expect, and what did you get? A small Markdown sample that shows it helps most, if you can share it.',
   feedbackNotesCaution: 'The notes below can quote your document (a label, an image path): remove anything you do not want public before sending.',
   letterAssumed: 'Diagram size: Letter page assumed (this version of Word does not give the page layout).',
+
+  copyReady: 'Select what you want to copy, then click Copy as Markdown.',
+  clickToCopy: 'Click Copy as Markdown below: Word does not let the pane write to the clipboard as it opens.',
+  emptySelection: 'Nothing is selected. Select some content in the document, then try again.',
+  copyByHand: 'Word did not let the pane write to the clipboard. The Markdown is below, selected: copy it with Ctrl+C.',
+  copyOutLabel: 'Markdown of the selection',
+  wayBack: {
+    links: (n) => (n === 1 ? '1 link kept its text without its target: only http, https, mailto and tel are kept.' : `${n} links kept their text without their target: only http, https, mailto and tel are kept.`),
+    images: (n) => (n === 1 ? '1 picture became [image: …], with its alternative text.' : `${n} pictures became [image: …], with their alternative text.`),
+    drawings: (n) => (n === 1 ? '1 drawing (shapes, SmartArt or chart) became [drawing: …], with its alternative text.' : `${n} drawings (shapes, SmartArt or charts) became [drawing: …], with their alternative text.`),
+  },
+  tooLarge: (size) => `The selection is ${size} MB of Word content: converting it may freeze the pane for a while.`,
+  convertAnyway: 'Convert anyway',
+  tooLargeNever: (size, limit) => `The selection is ${size} MB of Word content, above the ${limit} MB the pane can read. Copy it in several parts.`,
+  unreadable: 'This content could not be read; nothing was copied.',
 
   settings: 'Settings',
   back: 'Back',
@@ -207,6 +240,7 @@ const de = {
     paste: { button: 'Markdown einfügen', busy: 'Wird eingefügt…', done: 'Eingefügt' },
     open: { button: '.md-Datei öffnen', busy: 'Wird geöffnet…', done: 'In einem neuen Dokument geöffnet' },
     insert: { button: '.md-Datei einfügen', busy: 'Wird eingefügt…', done: 'Eingefügt' },
+    copy: { button: 'Als Markdown kopieren', busy: 'Wird kopiert…', done: 'Kopiert' },
   },
   progress: (busy, done, total) => `${busy} Diagramm ${done} von ${total}`,
   diagrams: (n) => (n === 1 ? '1 Diagramm' : `${n} Diagramme`),
@@ -246,7 +280,7 @@ const de = {
   engineIntegrity: 'Die heruntergeladene Engine ist nicht die erwartete; sie wurde nicht ausgeführt.',
   engineUnsupported: 'Diese Word-Version kann die Konvertierungs-Engine nicht ausführen.',
   openFailed: 'Word konnte kein neues Dokument öffnen. Das aktuelle Dokument wurde nicht geändert.',
-  failed: (verb, cause) => `${verb === 'open' ? 'Öffnen' : 'Einfügen'} fehlgeschlagen: ${cause}`,
+  failed: (verb, cause) => `${verb === 'open' ? 'Öffnen' : verb === 'copy' ? 'Kopieren' : 'Einfügen'} fehlgeschlagen: ${cause}`,
   retry: 'Erneut versuchen',
   copyDetails: 'Technische Details kopieren',
   detailsCopied: 'Details kopiert.',
@@ -259,6 +293,21 @@ const de = {
   feedbackComment: 'Was haben Sie erwartet, und was kam heraus? Ein kleines Markdown-Beispiel, das es zeigt, hilft am meisten, wenn Sie es teilen können.',
   feedbackNotesCaution: 'Die Hinweise unten können Ihr Dokument zitieren (eine Beschriftung, einen Bildpfad): Entfernen Sie vor dem Absenden, was nicht öffentlich sein soll.',
   letterAssumed: 'Diagrammgröße: Letter-Seite angenommen (diese Word-Version gibt das Seitenlayout nicht an).',
+
+  copyReady: 'Markieren Sie, was Sie kopieren möchten, und klicken Sie dann auf „Als Markdown kopieren“.',
+  clickToCopy: 'Klicken Sie unten auf „Als Markdown kopieren“: Word lässt den Aufgabenbereich beim Öffnen nicht in die Zwischenablage schreiben.',
+  emptySelection: 'Nichts ist markiert. Markieren Sie Inhalt im Dokument und versuchen Sie es erneut.',
+  copyByHand: 'Word hat den Aufgabenbereich nicht in die Zwischenablage schreiben lassen. Das Markdown steht unten und ist markiert: Kopieren Sie es mit Strg+C.',
+  copyOutLabel: 'Markdown der Markierung',
+  wayBack: {
+    links: (n) => (n === 1 ? '1 Link hat seinen Text ohne sein Ziel behalten: Nur http, https, mailto und tel bleiben erhalten.' : `${n} Links haben ihren Text ohne ihr Ziel behalten: Nur http, https, mailto und tel bleiben erhalten.`),
+    images: (n) => (n === 1 ? '1 Bild wurde zu [image: …], mit seinem Alternativtext.' : `${n} Bilder wurden zu [image: …], mit ihrem Alternativtext.`),
+    drawings: (n) => (n === 1 ? '1 Zeichnung (Formen, SmartArt oder Diagramm) wurde zu [drawing: …], mit ihrem Alternativtext.' : `${n} Zeichnungen (Formen, SmartArt oder Diagramme) wurden zu [drawing: …], mit ihrem Alternativtext.`),
+  },
+  tooLarge: (size) => `Die Markierung umfasst ${size} MB Word-Inhalt: Die Konvertierung kann den Aufgabenbereich eine Weile blockieren.`,
+  convertAnyway: 'Trotzdem konvertieren',
+  tooLargeNever: (size, limit) => `Die Markierung umfasst ${size} MB Word-Inhalt, mehr als die ${limit} MB, die der Aufgabenbereich lesen kann. Kopieren Sie sie in mehreren Teilen.`,
+  unreadable: 'Dieser Inhalt konnte nicht gelesen werden; nichts wurde kopiert.',
 
   settings: 'Einstellungen',
   back: 'Zurück',
@@ -295,6 +344,7 @@ const es = {
     paste: { button: 'Pegar Markdown', busy: 'Pegando…', done: 'Pegado' },
     open: { button: 'Abrir un archivo .md', busy: 'Abriendo…', done: 'Abierto en un documento nuevo' },
     insert: { button: 'Insertar un archivo .md', busy: 'Insertando…', done: 'Insertado' },
+    copy: { button: 'Copiar como Markdown', busy: 'Copiando…', done: 'Copiado' },
   },
   progress: (busy, done, total) => `${busy} diagrama ${done} de ${total}`,
   diagrams: (n) => (n === 1 ? '1 diagrama' : `${n} diagramas`),
@@ -334,7 +384,7 @@ const es = {
   engineIntegrity: 'El motor descargado no es el esperado; no se ejecutó.',
   engineUnsupported: 'Esta versión de Word no puede ejecutar el motor de conversión.',
   openFailed: 'Word no pudo abrir un documento nuevo. El documento actual no se modificó.',
-  failed: (verb, cause) => `No se pudo ${verb === 'paste' ? 'pegar' : verb === 'open' ? 'abrir' : 'insertar'}: ${cause}`,
+  failed: (verb, cause) => `No se pudo ${verb === 'paste' ? 'pegar' : verb === 'open' ? 'abrir' : verb === 'copy' ? 'copiar' : 'insertar'}: ${cause}`,
   retry: 'Reintentar',
   copyDetails: 'Copiar los detalles técnicos',
   detailsCopied: 'Detalles copiados.',
@@ -347,6 +397,21 @@ const es = {
   feedbackComment: '¿Qué esperaba y qué obtuvo? Un pequeño ejemplo de Markdown que lo muestre es lo que más ayuda, si puede compartirlo.',
   feedbackNotesCaution: 'Los avisos de abajo pueden citar su documento (una etiqueta, la ruta de una imagen): quite lo que no quiera hacer público antes de enviar.',
   letterAssumed: 'Tamaño de los diagramas: se supone una página Carta (esta versión de Word no indica el diseño de página).',
+
+  copyReady: 'Seleccione lo que quiere copiar y haga clic en Copiar como Markdown.',
+  clickToCopy: 'Haga clic en Copiar como Markdown, abajo: Word no deja que el panel escriba en el portapapeles al abrirse.',
+  emptySelection: 'No hay nada seleccionado. Seleccione contenido del documento y vuelva a intentarlo.',
+  copyByHand: 'Word no dejó que el panel escribiera en el portapapeles. El Markdown está abajo, seleccionado: cópielo con Ctrl+C.',
+  copyOutLabel: 'Markdown de la selección',
+  wayBack: {
+    links: (n) => (n === 1 ? '1 vínculo conservó su texto sin su destino: solo se conservan http, https, mailto y tel.' : `${n} vínculos conservaron su texto sin su destino: solo se conservan http, https, mailto y tel.`),
+    images: (n) => (n === 1 ? '1 imagen se convirtió en [image: …], con su texto alternativo.' : `${n} imágenes se convirtieron en [image: …], con su texto alternativo.`),
+    drawings: (n) => (n === 1 ? '1 dibujo (formas, SmartArt o gráfico) se convirtió en [drawing: …], con su texto alternativo.' : `${n} dibujos (formas, SmartArt o gráficos) se convirtieron en [drawing: …], con su texto alternativo.`),
+  },
+  tooLarge: (size) => `La selección tiene ${size} MB de contenido de Word: convertirla puede bloquear el panel un rato.`,
+  convertAnyway: 'Convertir de todos modos',
+  tooLargeNever: (size, limit) => `La selección tiene ${size} MB de contenido de Word, más de los ${limit} MB que el panel puede leer. Cópiela en varias partes.`,
+  unreadable: 'No se pudo leer este contenido; no se copió nada.',
 
   settings: 'Configuración',
   back: 'Volver',
@@ -397,6 +462,7 @@ const ru = {
     paste: { button: 'Вставить Markdown', busy: 'Вставка…', done: 'Вставлено' },
     open: { button: 'Открыть файл .md', busy: 'Открытие…', done: 'Открыто в новом документе' },
     insert: { button: 'Вставить файл .md', busy: 'Вставка…', done: 'Вставлено' },
+    copy: { button: 'Копировать как Markdown', busy: 'Копирование…', done: 'Скопировано' },
   },
   progress: (busy, done, total) => `${busy} диаграмма ${done} из ${total}`,
   diagrams: (n) => `${n} ${russianPlural(n, ['диаграмма', 'диаграммы', 'диаграмм'])}`,
@@ -437,7 +503,7 @@ const ru = {
   engineIntegrity: 'Загруженный движок не совпадает с ожидаемым; он не был запущен.',
   engineUnsupported: 'Эта версия Word не может запустить движок преобразования.',
   openFailed: 'Word не смог открыть новый документ. Текущий документ не изменён.',
-  failed: (verb, cause) => `Не удалось ${verb === 'open' ? 'открыть' : 'вставить'}: ${cause}`,
+  failed: (verb, cause) => `Не удалось ${verb === 'open' ? 'открыть' : verb === 'copy' ? 'скопировать' : 'вставить'}: ${cause}`,
   retry: 'Повторить',
   copyDetails: 'Копировать технические сведения',
   detailsCopied: 'Сведения скопированы.',
@@ -450,6 +516,22 @@ const ru = {
   feedbackComment: 'Что вы ожидали и что получили? Больше всего поможет небольшой пример Markdown, который это показывает, если вы можете им поделиться.',
   feedbackNotesCaution: 'Замечания ниже могут цитировать ваш документ (подпись, путь к изображению): перед отправкой уберите то, что не должно стать публичным.',
   letterAssumed: 'Размер диаграмм: предполагается страница Letter (эта версия Word не сообщает параметры страницы).',
+
+  copyReady: 'Выделите то, что нужно скопировать, и нажмите «Копировать как Markdown».',
+  clickToCopy: 'Нажмите «Копировать как Markdown» ниже: Word не позволяет панели записывать в буфер обмена при открытии.',
+  emptySelection: 'Ничего не выделено. Выделите содержимое документа и повторите попытку.',
+  copyByHand: 'Word не позволил панели записать в буфер обмена. Markdown ниже, он выделен: скопируйте его клавишами Ctrl+C.',
+  copyOutLabel: 'Markdown выделенного фрагмента',
+  // "label: count", as for the diagram kinds.
+  wayBack: {
+    links: (n) => `Ссылки, сохранившие только текст, без адреса: ${n}. Сохраняются только http, https, mailto и tel.`,
+    images: (n) => `Рисунки, ставшие [image: …] с замещающим текстом: ${n}.`,
+    drawings: (n) => `Графические объекты (фигуры, SmartArt, диаграммы), ставшие [drawing: …] с замещающим текстом: ${n}.`,
+  },
+  tooLarge: (size) => `Выделенный фрагмент содержит ${size} МБ данных Word: преобразование может на время заблокировать панель.`,
+  convertAnyway: 'Всё равно преобразовать',
+  tooLargeNever: (size, limit) => `Выделенный фрагмент содержит ${size} МБ данных Word, больше ${limit} МБ, которые может прочитать панель. Скопируйте его по частям.`,
+  unreadable: 'Не удалось прочитать это содержимое; ничего не скопировано.',
 
   settings: 'Параметры',
   back: 'Назад',
@@ -486,6 +568,7 @@ const zh = {
     paste: { button: '粘贴 Markdown', busy: '正在粘贴…', done: '已粘贴' },
     open: { button: '打开 .md 文件', busy: '正在打开…', done: '已在新文档中打开' },
     insert: { button: '插入 .md 文件', busy: '正在插入…', done: '已插入' },
+    copy: { button: '复制为 Markdown', busy: '正在复制…', done: '已复制' },
   },
   progress: (busy, done, total) => `${busy} 图表 ${done} / ${total}`,
   diagrams: (n) => `${n} 个图表`,
@@ -525,7 +608,7 @@ const zh = {
   engineIntegrity: '下载的引擎与预期不符，未运行。',
   engineUnsupported: '此版本的 Word 无法运行转换引擎。',
   openFailed: 'Word 无法打开新文档。当前文档未被修改。',
-  failed: (verb, cause) => `${verb === 'paste' ? '粘贴' : verb === 'open' ? '打开' : '插入'}失败：${cause}`,
+  failed: (verb, cause) => `${verb === 'paste' ? '粘贴' : verb === 'open' ? '打开' : verb === 'copy' ? '复制' : '插入'}失败：${cause}`,
   retry: '重试',
   copyDetails: '复制技术详细信息',
   detailsCopied: '已复制详细信息。',
@@ -538,6 +621,21 @@ const zh = {
   feedbackComment: '您期望得到什么，实际得到了什么？如果可以分享，一小段能重现问题的 Markdown 最有帮助。',
   feedbackNotesCaution: '下面的提示可能引用您的文档（某个标签、某个图片路径）：提交前请删除您不想公开的内容。',
   letterAssumed: '图表尺寸：假定为 Letter 页面（此版本的 Word 不提供页面设置）。',
+
+  copyReady: '选择要复制的内容，然后单击“复制为 Markdown”。',
+  clickToCopy: '请单击下方的“复制为 Markdown”：Word 不允许窗格在打开时写入剪贴板。',
+  emptySelection: '未选择任何内容。请在文档中选择内容，然后重试。',
+  copyByHand: 'Word 不允许窗格写入剪贴板。Markdown 在下方，已选中：请按 Ctrl+C 复制。',
+  copyOutLabel: '所选内容的 Markdown',
+  wayBack: {
+    links: (n) => `${n} 个链接只保留了文字，没有保留目标：仅保留 http、https、mailto 和 tel。`,
+    images: (n) => `${n} 张图片变为 [image: …]，附带其替代文字。`,
+    drawings: (n) => `${n} 个绘图（形状、SmartArt 或图表）变为 [drawing: …]，附带其替代文字。`,
+  },
+  tooLarge: (size) => `所选内容包含 ${size} MB 的 Word 数据：转换可能使窗格暂时无响应。`,
+  convertAnyway: '仍然转换',
+  tooLargeNever: (size, limit) => `所选内容包含 ${size} MB 的 Word 数据，超过窗格可读取的 ${limit} MB。请分几次复制。`,
+  unreadable: '无法读取此内容；未复制任何内容。',
 
   settings: '设置',
   back: '返回',
@@ -595,4 +693,19 @@ export function summary(t, action, kinds, diagrams) {
     : [];
   const onlyShapes = kinds ? kinds.shapes === diagrams : true;
   return `${done}${t.colon}${t.diagrams(diagrams)}${parts.length && !onlyShapes ? t.aside(parts.join(t.list)) : ''}${t.stop}`;
+}
+
+/**
+ * The notes of a copy as Markdown: one for each kind of thing the way back did not keep as it was in
+ * Word (ADR 0014: nothing dropped silently), none when it kept everything.
+ * @param {PaneText} t
+ * @param {{ unsafeLinks: number, images: number, drawings: number }} report What `markdownFromWord()` counted.
+ * @returns {string[]}
+ */
+export function wayBackNotes(t, report) {
+  return [
+    ...(report.unsafeLinks ? [t.wayBack.links(report.unsafeLinks)] : []),
+    ...(report.images ? [t.wayBack.images(report.images)] : []),
+    ...(report.drawings ? [t.wayBack.drawings(report.drawings)] : []),
+  ];
 }

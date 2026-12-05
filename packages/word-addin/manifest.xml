@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <!--
-  Manifest of the Word add-in, lot 1 (UX_SPEC Part 2): one "Markdown" group at the end of the Home tab,
-  with Paste Markdown, a ".md file" menu (Open, Insert) and Settings. Every button opens the one pane
+  Manifest of the Word add-in (UX_SPEC Part 2): one "Markdown" group at the end of the Home tab, with
+  Paste Markdown, Copy as Markdown (also on the right-click menu of a selection, D5), a ".md file" menu
+  (Open, Insert) and Settings. Every button opens the one pane
   (pane.html), on the view its address names. Icons: style C at every size the manifest takes (D9).
   Words: English by default, and an Override for each Office display language of the extension's five
   others, one per region (Office does not fall back from fr-CA to fr-FR); test/pane-text.test.mjs checks
@@ -60,6 +61,15 @@
                     <SourceLocation resid="Pane.Paste.Url"/>
                   </Action>
                 </Control>
+                <Control xsi:type="Button" id="CopyMdButton">
+                  <Label resid="Copy.Label"/>
+                  <Supertip><Title resid="Copy.Label"/><Description resid="Copy.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Copy.16"/><bt:Image size="20" resid="Copy.20"/><bt:Image size="24" resid="Copy.24"/><bt:Image size="32" resid="Copy.32"/><bt:Image size="40" resid="Copy.40"/><bt:Image size="48" resid="Copy.48"/><bt:Image size="64" resid="Copy.64"/><bt:Image size="80" resid="Copy.80"/></Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>Md2DocxPane</TaskpaneId>
+                    <SourceLocation resid="Pane.Copy.Url"/>
+                  </Action>
+                </Control>
                 <Control xsi:type="Menu" id="MdFileMenu">
                   <Label resid="File.Label"/>
                   <Supertip><Title resid="File.Label"/><Description resid="File.Tip"/></Supertip>
@@ -97,6 +107,20 @@
               </Group>
             </OfficeTab>
           </ExtensionPoint>
+          <!-- Right-click on a selection (D5): a function command has no clipboard (spike 1), so it opens the pane, which copies. -->
+          <ExtensionPoint xsi:type="ContextMenu">
+            <OfficeMenu id="ContextMenuText">
+              <Control xsi:type="Button" id="CopyMdContextItem">
+                <Label resid="Copy.Label"/>
+                <Supertip><Title resid="Copy.Label"/><Description resid="Copy.Tip"/></Supertip>
+                <Icon><bt:Image size="16" resid="Copy.16"/><bt:Image size="20" resid="Copy.20"/><bt:Image size="24" resid="Copy.24"/><bt:Image size="32" resid="Copy.32"/><bt:Image size="40" resid="Copy.40"/><bt:Image size="48" resid="Copy.48"/><bt:Image size="64" resid="Copy.64"/><bt:Image size="80" resid="Copy.80"/></Icon>
+                <Action xsi:type="ShowTaskpane">
+                  <TaskpaneId>Md2DocxPane</TaskpaneId>
+                  <SourceLocation resid="Pane.Copy.Url"/>
+                </Action>
+              </Control>
+            </OfficeMenu>
+          </ExtensionPoint>
         </DesktopFormFactor>
       </Host>
     </Hosts>
@@ -118,6 +142,14 @@
         <bt:Image id="Paste.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-48.png"/>
         <bt:Image id="Paste.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-64.png"/>
         <bt:Image id="Paste.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-80.png"/>
+        <bt:Image id="Copy.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-16.png"/>
+        <bt:Image id="Copy.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-20.png"/>
+        <bt:Image id="Copy.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-24.png"/>
+        <bt:Image id="Copy.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-32.png"/>
+        <bt:Image id="Copy.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-40.png"/>
+        <bt:Image id="Copy.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-48.png"/>
+        <bt:Image id="Copy.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-64.png"/>
+        <bt:Image id="Copy.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-80.png"/>
         <bt:Image id="File.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-16.png"/>
         <bt:Image id="File.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-20.png"/>
         <bt:Image id="File.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-24.png"/>
@@ -154,6 +186,7 @@
       <bt:Urls>
         <bt:Url id="Functions.Url" DefaultValue="https://localhost:3000/word/functions.html"/>
         <bt:Url id="Pane.Paste.Url" DefaultValue="https://localhost:3000/word/pane.html?action=paste"/>
+        <bt:Url id="Pane.Copy.Url" DefaultValue="https://localhost:3000/word/pane.html?action=copy"/>
         <bt:Url id="Pane.Open.Url" DefaultValue="https://localhost:3000/word/pane.html?view=file&amp;action=open"/>
         <bt:Url id="Pane.Insert.Url" DefaultValue="https://localhost:3000/word/pane.html?view=file&amp;action=insert"/>
         <bt:Url id="Pane.Settings.Url" DefaultValue="https://localhost:3000/word/pane.html?view=settings"/>
@@ -177,6 +210,15 @@
           <bt:Override Locale="es-MX" Value="Pegar Markdown"/>
           <bt:Override Locale="ru-RU" Value="Вставить Markdown"/>
           <bt:Override Locale="zh-CN" Value="粘贴 Markdown"/>
+        </bt:String>
+        <bt:String id="Copy.Label" DefaultValue="Copy as Markdown">
+          <bt:Override Locale="fr-FR" Value="Copier en Markdown"/>
+          <bt:Override Locale="fr-CA" Value="Copier en Markdown"/>
+          <bt:Override Locale="de-DE" Value="Als Markdown kopieren"/>
+          <bt:Override Locale="es-ES" Value="Copiar como Markdown"/>
+          <bt:Override Locale="es-MX" Value="Copiar como Markdown"/>
+          <bt:Override Locale="ru-RU" Value="Копировать как Markdown"/>
+          <bt:Override Locale="zh-CN" Value="复制为 Markdown"/>
         </bt:String>
         <bt:String id="File.Label" DefaultValue=".md file">
           <bt:Override Locale="fr-FR" Value="Fichier .md"/>
@@ -233,6 +275,15 @@
           <bt:Override Locale="es-MX" Value="Pega el Markdown copiado como títulos, listas, tablas y diagramas que puede editar en Word."/>
           <bt:Override Locale="ru-RU" Value="Вставляет скопированный Markdown в виде заголовков, списков, таблиц и диаграмм, которые можно редактировать в Word."/>
           <bt:Override Locale="zh-CN" Value="将复制的 Markdown 粘贴为可在 Word 中编辑的标题、列表、表格和图表。"/>
+        </bt:String>
+        <bt:String id="Copy.Tip" DefaultValue="Copies the selection as Markdown, ready to paste into a chat, a wiki or a .md file.">
+          <bt:Override Locale="fr-FR" Value="Copie la sélection en Markdown, prête à coller dans une conversation, un wiki ou un fichier .md."/>
+          <bt:Override Locale="fr-CA" Value="Copie la sélection en Markdown, prête à coller dans une conversation, un wiki ou un fichier .md."/>
+          <bt:Override Locale="de-DE" Value="Kopiert die Markierung als Markdown, bereit zum Einfügen in einen Chat, ein Wiki oder eine .md-Datei."/>
+          <bt:Override Locale="es-ES" Value="Copia la selección como Markdown, lista para pegar en un chat, una wiki o un archivo .md."/>
+          <bt:Override Locale="es-MX" Value="Copia la selección como Markdown, lista para pegar en un chat, una wiki o un archivo .md."/>
+          <bt:Override Locale="ru-RU" Value="Копирует выделенный фрагмент как Markdown, готовый для вставки в чат, вики или файл .md."/>
+          <bt:Override Locale="zh-CN" Value="将所选内容复制为 Markdown，可直接粘贴到聊天、维基或 .md 文件中。"/>
         </bt:String>
         <bt:String id="File.Tip" DefaultValue="Open or insert a Markdown file, with diagrams you can edit.">
           <bt:Override Locale="fr-FR" Value="Ouvrir ou insérer un fichier Markdown, avec ses diagrammes modifiables."/>

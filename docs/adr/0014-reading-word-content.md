@@ -4,7 +4,7 @@
   décisions nécessaires pour la sécurité, en expliquant les choix, pas d'échec silencieux ; l'utilisateur
   peut passer outre une limite par un choix explicite, et par défaut on ne fait rien de non sûr »).
 - **Lié :** `AGENTS.md` règle 7 et tableau de sécurité ; ADR 0008 §4 (convertisseur inverse) ;
-  `docs/specs/UX_SPEC.md` §2.13 (lot 2) ; code : `packages/word-addin/src/word-markdown.mjs`.
+  `docs/specs/UX_SPEC.md` §2.13 (lot 2) ; code : `packages/web/src/word-markdown.mjs`.
 
 ## Contexte
 

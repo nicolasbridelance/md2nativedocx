@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PANE_TEXTS, summary, textFor } from '../src/pane-text.mjs';
+import { PANE_TEXTS, summary, textFor, wayBackNotes } from '../src/pane-text.mjs';
 
 /** A value's shape: its keys, and theirs for nested objects, functions and arrays (with their length) as such. */
 const shape = (value) =>
@@ -40,6 +40,20 @@ test('summary: each language’s own punctuation and plurals', () => {
   assert.equal(ru.notes(12), '12 примечаний');
   assert.equal(summary(textFor('de-DE'), 'open', { ...none, chart: 2 }, 2), 'In einem neuen Dokument geöffnet: 2 Diagramme (2 Word-Diagramme).');
   assert.equal(summary(textFor('es-ES'), 'insert', { ...none, shapes: 1, code: 1 }, 2), 'Insertado: 2 diagramas (1 como formas, 1 dejado como código).');
+});
+
+test('copy as Markdown: "Copied." alone, then one note per kind of thing not kept as it was', () => {
+  const none = { shapes: 0, smartart: 0, chart: 0, code: 0 };
+  assert.equal(summary(textFor('fr-FR'), 'copy', none, 0), 'Copié.');
+  assert.deepEqual(wayBackNotes(textFor('en-US'), { unsafeLinks: 0, images: 0, drawings: 0 }), []);
+  const notes = wayBackNotes(textFor('en-US'), { unsafeLinks: 1, images: 0, drawings: 3 });
+  assert.equal(notes.length, 2);
+  assert.match(notes[0], /^1 link kept its text/);
+  assert.match(notes[1], /^3 drawings .* became \[drawing: …\]/);
+  for (const t of Object.values(PANE_TEXTS)) {
+    assert.equal(wayBackNotes(t, { unsafeLinks: 2, images: 2, drawings: 2 }).length, 3, t.lang);
+    assert.match(t.tooLargeNever(250, 200), /250.*200/, t.lang);
+  }
 });
 
 test('the ribbon: English by default, an Override for every Office display language of the other five', () => {
