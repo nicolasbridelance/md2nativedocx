@@ -180,19 +180,22 @@ const DOCUMENT_RELS =
   '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml" />' +
   '</Relationships>';
 
+const MINIMAL_SETTINGS =
+  '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"></w:settings>';
+
 /** Build a minimal but valid-enough .docx at `docxPath`, with `documentXml` as
- * `word/document.xml`. An optional `settingsXml` also writes `word/settings.xml`
- * (needed only by tests exercising the `toc` option of `postProcessDocx`). */
-function buildMinimalDocx(docxPath, documentXml, settingsXml) {
+ * `word/document.xml` and `settingsXml` as `word/settings.xml`. Pandoc always
+ * writes a settings part and `postProcessDocx` always reads it (it removes
+ * `w:proofState`), so the fixture always has one: an empty `w:settings` by default. */
+function buildMinimalDocx(docxPath, documentXml, settingsXml = MINIMAL_SETTINGS) {
   const work = mkdtempSync(join(tmpdir(), 'md2nativedocx-post-fixture-'));
   try {
     mkdirSync(join(work, 'word', '_rels'), { recursive: true });
     writeFileSync(join(work, '[Content_Types].xml'), CONTENT_TYPES, 'utf8');
     writeFileSync(join(work, 'word', 'document.xml'), documentXml, 'utf8');
     writeFileSync(join(work, 'word', '_rels', 'document.xml.rels'), DOCUMENT_RELS, 'utf8');
-    if (settingsXml !== undefined) {
-      writeFileSync(join(work, 'word', 'settings.xml'), settingsXml, 'utf8');
-    }
+    writeFileSync(join(work, 'word', 'settings.xml'), settingsXml, 'utf8');
     execFileSync('zip', ['-q', '-X', '-r', docxPath, '.'], { cwd: work, stdio: 'pipe' });
   } finally {
     rmSync(work, { recursive: true, force: true });
@@ -390,10 +393,6 @@ test('repositionTocAfterTitle: leaves the TOC at the top (not dropped) when ther
 });
 
 // --- postProcessDocx({ toc }) (spec §1.10/§2.2, "Lot 3") ---
-
-const MINIMAL_SETTINGS =
-  '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-  '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"></w:settings>';
 
 test('postProcessDocx: without toc, a settings.xml with nothing to remove is left untouched', () => {
   withTempFiles((dir) => {
