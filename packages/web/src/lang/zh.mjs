@@ -236,7 +236,7 @@ export const toolText = {
     ],
     stepsTitle: '安装',
     steps: [
-      '在 VS Code 中从 VS Code Marketplace 安装 md2nativedocx；在 VSCodium、Cursor 或 Windsurf 中从 Open VSX 安装。',
+      '在 VS Code 中从 VS Code Marketplace 安装 md2nativedocx；在 VSCodium、Cursor 或 Windsurf 中从 Open VSX 安装。如果您的电脑无法访问这两个商店，请从 GitHub 下载 .vsix，并在“扩展”视图中选择“从 VSIX 安装”。',
       '打开一个 Markdown 文件，点击文件顶部的“导出到 Word”。',
       '首次导出时，如果未安装 Pandoc，扩展会下载一次其官方版本并校验其指纹。',
     ],

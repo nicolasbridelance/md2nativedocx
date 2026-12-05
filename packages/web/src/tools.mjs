@@ -64,6 +64,8 @@ export const TOOLS = [
     stores: [
       { id: 'marketplace', name: 'VS Code Marketplace', href: 'https://marketplace.visualstudio.com/items?itemName=md2nativedocx.md2nativedocx' },
       { id: 'openvsx', name: 'Open VSX', href: 'https://open-vsx.org/extension/md2nativedocx/md2nativedocx' },
+      // The same .vsix, attached to each vscode-v* release: for a computer that reaches neither store.
+      { id: 'source', name: 'GitHub (.vsix)', href: 'https://github.com/nicolasbridelance/md2nativedocx/releases/latest', toolPageOnly: true },
     ],
     // Recorded in a real VS Code window by packages/vscode-extension/scripts/record-demos.py.
     image: { src: 'tools/vscode-export.gif', width: 960, height: 600 },

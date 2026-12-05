@@ -247,7 +247,7 @@ export const toolText = {
     ],
     stepsTitle: 'Установка',
     steps: [
-      'В VS Code установите md2nativedocx из VS Code Marketplace, в VSCodium, Cursor или Windsurf — из Open VSX.',
+      'В VS Code установите md2nativedocx из VS Code Marketplace, в VSCodium, Cursor или Windsurf — из Open VSX. Если ни один из них недоступен с вашего компьютера, скачайте .vsix с GitHub и выберите «Установить из VSIX» в представлении «Расширения».',
       'Откройте файл Markdown и нажмите «Экспорт в Word» вверху файла.',
       'При первом экспорте, если Pandoc не установлен, расширение один раз скачивает его официальную версию и проверяет её отпечаток.',
     ],

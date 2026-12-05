@@ -46,7 +46,11 @@ How a release is run:
 4. Extension, from a clean tree (the `.vsix` ships the local build): `npm run publish`, then
    `npm run publish:ovsx`, in `packages/vscode-extension`.
 5. A GitHub Release on the `vscode-v*` tag, its notes being that version's `CHANGELOG.md` section plus
-   the install line (`gh release create vscode-vX.Y.Z --verify-tag --notes-file …`); nothing creates
+   the install line, **with the published `.vsix` attached** (the site's extension page links
+   `releases/latest` for computers that reach neither store): download it from Open VSX
+   (`https://open-vsx.org/api/md2nativedocx/md2nativedocx/X.Y.Z/file/md2nativedocx.md2nativedocx-X.Y.Z.vsix`),
+   so the asset is the bytes the stores serve, then
+   `gh release create vscode-vX.Y.Z md2nativedocx-X.Y.Z.vsix --verify-tag --notes-file …`. Nothing creates
    it automatically.
 
 ## Current priority
