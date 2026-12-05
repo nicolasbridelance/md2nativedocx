@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderDiagram } from '../../src/index.js';
-import { MAX_ALT_TEXT, diagramAltText, withAltText } from '../../src/translator/alt-text.js';
+import { renderDiagram, renderDiagramOdf } from '../../src/index.js';
+import { MAX_ALT_TEXT, diagramAltText, withAltText, withOdfAltText } from '../../src/translator/alt-text.js';
 import { accessibilityText, splitAccessibilityStatements } from '../../src/parser/metadata-statements.js';
 
 /** The attributes of every `wp:docPr` in `xml`. */
@@ -84,4 +84,27 @@ test('accessibilityText: first of each, trimmed, trailing %% comment dropped, em
   assert.deepEqual(read('accDescr {\n  a\n\n  b'), { description: 'a\nb' });
   assert.deepEqual(read('gantt\naccDescription: Plan'), { description: 'Plan' });
   assert.deepEqual(read('flowchart LR\n  A --> B'), {});
+});
+
+test('.odt: the same text as svg:title and svg:desc, first in the diagram group', () => {
+  const source = '---\ntitle: Release\n---\nflowchart LR\n  A[Request] --> B["`Approved?\nby **QA**`"]\n  B -- yes --> C[Deploy]';
+  const fragment = renderDiagramOdf(source).fragment;
+  const head = /<draw:g\b[^>]*>(<svg:title>[^<]*<\/svg:title>)(<svg:desc>[^<]*<\/svg:desc>)/.exec(fragment);
+  assert.ok(head, 'title then desc, right after the group opens');
+  assert.equal(head[1], '<svg:title>Release</svg:title>');
+  assert.equal(head[2], '<svg:desc>Release: Request, Approved? by QA, Deploy, yes</svg:desc>', 'line break read as a space, spans as text');
+  assert.equal(fragment.match(/<svg:desc>/g)?.length, 1, 'one description, on the group only');
+});
+
+test('.odt: accDescr wins, and text from the source cannot break out of the element (rule 2)', () => {
+  const fragment = renderDiagramOdf('flowchart LR\n  accDescr: a</svg:desc><draw:a xlink:href="x">&\n  A --> B').fragment;
+  assert.match(fragment, /<svg:desc>a&lt;\/svg:desc&gt;&lt;draw:a xlink:href=&quot;x&quot;&gt;&amp;<\/svg:desc>/);
+  assert.ok(!fragment.includes('<draw:a'), 'no link element reaches the drawing');
+});
+
+test('withOdfAltText: a group that already has a title is left alone; nothing to say, nothing written', () => {
+  const titled = '<text:p><draw:g draw:name="g"><svg:title>Mine</svg:title></draw:g></text:p>';
+  assert.equal(withOdfAltText(titled, { descr: 'x', title: 'y' }), titled);
+  const bare = '<text:p><draw:g draw:name="g"></draw:g></text:p>';
+  assert.equal(withOdfAltText(bare, {}), bare);
 });

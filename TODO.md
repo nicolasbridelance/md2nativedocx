@@ -71,8 +71,9 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    chaque SmartArt, graphique et dessin, dans tous les canaux ; `renderDiagram()` écrit désormais `descr`
    (et `title`) sur chaque `wp:docPr` : `accDescr`/`accTitle` de Mermaid s'il y en a, sinon le titre et les
    libellés dans l'ordre du dessin (`translator/alt-text.ts`). Vérifié dans Word : plus aucun signalement
-   (collage par l'add-in) ; le texte se lit dans « Texte de remplacement » de chaque objet. Reste pour la
-   même chose : `.odt` (`svg:title`/`svg:desc` du `draw:frame`) et `.pptx` (`p:cNvPr`). **Reste :**
+   (collage par l'add-in) ; le texte se lit dans « Texte de remplacement » de chaque objet. Le `.odt` porte le
+   même texte en `svg:title`/`svg:desc` du `draw:g` (2026-12-05 ; validateur ODF sans erreur, relu par
+   LibreOffice comme titre et description du groupe). Reste pour la même chose : `.pptx` (`p:cNvPr`). **Reste :**
    - captures du ruban en thèmes Couleur et Noir à 100 et 150 % (le thème d'Office suit le compte : au
      mainteneur) ; recherche Alt+Q à revoir avec un add-in installé ; Word sur le web pour « Ouvrir » (D3) ;
    - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis

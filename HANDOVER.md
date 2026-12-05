@@ -23,11 +23,12 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   day: a spell-check fix reached `main` without the commit creating `documentLanguage.mjs`; the branch
   merge fixed it, then `6149cbe` fixed the two failures that had been hidden behind it (a postprocess
   test fixture without `word/settings.xml`, and the `git-graph` visual baseline moved by `a8691c0`).
-- **`feat/word-addin-spikes` has 4 commits not on `main`** (`d703a07`, `7a8a5f8`, `1653e85`,
-  `2f6b16d`, listed below). **CI does not run on this branch** (`ci.yml`: pushes to `main` and
-  `release/**`, PRs): that is how the morning breakage reached `main`. Before merging, run the CLI
-  tests (a local run was started at handover time, not read: on this Windows machine 11 CLI tests always
-  fail for lack of `zip`, anything else is real), then merge and watch CI on `main`.
+- **`feat/word-addin-spikes` is merged into `main` as it goes** (last merge `f8f438d`, green). **CI does
+  not run on this branch** (`ci.yml`: pushes to `main` and `release/**`, PRs): run the tests locally before
+  each merge, then watch CI on `main`. On this Windows machine, run them with
+  `npm_config_script_shell=bash` (cmd.exe does not expand the test globs); 11 CLI tests (no `zip`) and 2
+  extension tests (Git Bash's `tar`) always fail here, and Node 20's coverage report makes core exit 1
+  with every test passing: anything else is real.
 
 ## Versions and releases
 
@@ -67,7 +68,7 @@ Done on 2026-12-05, each checked by real clicks in Word 16.0.20625:
 - **Alternative text on every diagram** (`1653e85`, core, decided with the maintainer): `wp:docPr`
   `descr`/`title` from Mermaid's `accDescr`/`accTitle`, else the title and labels in drawing order
   (`packages/core/src/translator/alt-text.ts`). Word's accessibility checker no longer reports
-  "Missing alternative text". Not yet for `.odt` and `.pptx` (TODO).
+  "Missing alternative text". Same text on `.odt` as the group's `svg:title`/`svg:desc`; not yet for `.pptx` (TODO).
 - **Neutral pane** (`2f6b16d`, decided with the maintainer): no violet in the pane (welcome card on the
   neutral surface, accent blue for spinner and progress), 4 px corners, drawn thumbs instead of emoji.
   Before/after: `packages/word-addin/icon-sheet/volet/volet-neutre-avant-apres.png` (gitignored folder).

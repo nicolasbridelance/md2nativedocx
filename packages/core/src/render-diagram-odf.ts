@@ -11,6 +11,7 @@
 
 import { prepareSource } from './parser/frontmatter.js';
 import { escapeXml } from './translator/xml-escape.js';
+import { diagramAltText, withOdfAltText } from './translator/alt-text.js';
 import { detectDiagramType } from './parser/diagram-type.js';
 import { parseMermaid } from './parser/index.js';
 import { parsePlantUmlActivity } from './diagrams/plantuml/activity-parser.js';
@@ -41,7 +42,8 @@ export interface OdfRenderOptions extends CanvasOptions {
 export interface OdfRenderResult {
   /**
    * One `<text:p>` holding one `draw:g` anchored as a character (after a title paragraph when the
-   * source has a frontmatter `title:`), or a note paragraph. Not a
+   * source has a frontmatter `title:`), or a note paragraph. The group starts with `svg:title` and
+   * `svg:desc`: the diagram's alternative text, as `renderDiagram()` writes it for Word. Not a
    * standalone document: it uses the `text:`, `draw:`, `svg:` and `xml:` prefixes the enclosing
    * `office:document-content` declares (Pandoc's `opendocument` writer declares them all).
    */
@@ -110,7 +112,10 @@ export function renderDiagramOdf(source: string, options: OdfRenderOptions = {})
   if (options.maxWork !== undefined) canvas.maxWork = options.maxWork;
   const result = layout(flowchart, canvas);
   warnings.push(...result.warnings);
-  const drawing = translateToOdf(flowchart, result, { ...canvas, idPrefix });
+  const translated = translateToOdf(flowchart, result, { ...canvas, idPrefix });
+  // The same alternative text as in a .docx, for screen readers and LibreOffice's accessibility check.
+  const alt = diagramAltText(translated.fragment, [], prepared.accessibility, prepared.title);
+  const drawing = { ...translated, fragment: withOdfAltText(translated.fragment, alt) };
   if (prepared.title === undefined) return { ...drawing, metadata: { diagramType: type, label, warnings, notes: [] } };
   // A frontmatter `title:` is drawn above the diagram, as in the .docx: bold, aligned with the drawing's
   // left edge, kept with it.
