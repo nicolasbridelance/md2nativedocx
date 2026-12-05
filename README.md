@@ -33,7 +33,7 @@ All 32 Mermaid diagram types are covered (flowchart, sequence, class, state, ER,
 graph, railroad, …), plus PlantUML sequence, class, state and activity diagrams. A document without any diagram converts just as well.
 
 **Try it in your browser, nothing to install:** <https://nicolasbridelance.github.io/md2nativedocx/>. Paste
-Markdown, get the `.docx`; the conversion runs in the page and your text is never sent anywhere.
+Markdown, or a single Mermaid diagram, and get the `.docx`; the conversion runs in the page and your text is never sent anywhere.
 
 Use it from the
 [VS Code extension](https://marketplace.visualstudio.com/items?itemName=md2nativedocx.md2nativedocx) (also on [Open VSX](https://open-vsx.org/extension/md2nativedocx/md2nativedocx) for VSCodium, Cursor, Windsurf…; one
