@@ -1,16 +1,20 @@
-// Builds the static site into packages/web/dist/: the page, its two bundles (page and worker), the
+// Builds the static site into packages/web/dist/: its pages (one per entry of src/site-pages.mjs and
+// language, from the src/index.html template), their two bundles (page and worker), the
 // project's reference.docx, reference.odt and .odt template, the link-preview image, a sitemap, the
 // IndexNow key file, and the pinned Pandoc release (scripts/fetch-pandoc.mjs). Needs packages/core built
 // first (npm run build -w packages/core).
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { fetchPandoc } from './fetch-pandoc.mjs';
 import { npmPackagesInBundle, renderNotices } from '../../../scripts/third-party-licenses.mjs';
+import { renderPage, renderSitemap } from './render-page.mjs';
+import { LANGUAGES, PAGES } from '../src/site-pages.mjs';
+import { PANDOC_RELEASE } from '../src/pandoc-release.mjs';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const dist = here('../dist');
-/** Where GitHub Pages serves the site; also the page's canonical and og:url. */
+/** Where GitHub Pages serves the site; the pages' canonical and og:url start with it. */
 const SITE_URL = 'https://nicolasbridelance.github.io/md2nativedocx/';
 /** IndexNow key; .github/workflows/pages.yml sends the same value. */
 const INDEXNOW_KEY = 'e8b16ea04357be7051163c9957036b89'; // gitleaks:allow (public by design, served by the site)
@@ -38,7 +42,14 @@ writeFileSync(
   ),
 );
 
-copyFileSync(here('../src/index.html'), `${dist}/index.html`);
+const template = readFileSync(here('../src/index.html'), 'utf8');
+for (const page of PAGES) {
+  for (const lang of LANGUAGES) {
+    const folder = `${dist}/${page.path[lang]}`;
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(`${folder}index.html`, renderPage(template, page, lang, { siteUrl: SITE_URL, pandocVersion: PANDOC_RELEASE.version }));
+  }
+}
 copyFileSync(here('../src/styles.css'), `${dist}/styles.css`);
 copyFileSync(here('../../vscode-extension/icon.svg'), `${dist}/icon.svg`);
 copyFileSync(here('../../cli/assets/reference.docx'), `${dist}/reference.docx`);
@@ -49,16 +60,7 @@ copyFileSync(here('../../cli/assets/md2nativedocx.opendocument'), `${dist}/md2na
 copyFileSync(here('../assets/og-image.png'), `${dist}/og-image.png`);
 // Submitted to Google Search Console and Bing Webmaster Tools. No robots.txt here: one only counts at the
 // root of the host, so it lives in the nicolasbridelance.github.io repository and points to this sitemap.
-writeFileSync(
-  `${dist}/sitemap.xml`,
-  [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    `  <url><loc>${SITE_URL}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>`,
-    '</urlset>',
-    '',
-  ].join('\n'),
-);
+writeFileSync(`${dist}/sitemap.xml`, renderSitemap(SITE_URL, new Date().toISOString().slice(0, 10)));
 // IndexNow (Bing, Yandex, Seznam, Naver…): the site proves it owns its URLs by serving this key, and the
 // Pages workflow announces each deployment with it. Not a secret: anyone can read it from the site.
 // Served under the site's path, so it only vouches for URLs below SITE_URL (keyLocation in pages.yml).

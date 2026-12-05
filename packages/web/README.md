@@ -5,6 +5,23 @@ editable diagrams, entirely in the visitor's browser: <https://nicolasbridelance
 Nothing is sent to a server. Private package, published as a site by `.github/workflows/pages.yml`, not
 on npm.
 
+## Pages
+
+One converter, several ways in (`src/site-pages.mjs`): Markdown → Word (the home page), Mermaid → Word,
+PlantUML → Word, Mermaid → PowerPoint and Markdown → LibreOffice, each in English and in French at its own
+address (`mermaid-to-word/`, `fr/mermaid-vers-word/`…). A page has its own heading, example
+(`src/examples.mjs`), output format and questions; everything else is shared.
+
+The build writes each page from the `src/index.html` template with its language's text already in the
+HTML (`scripts/render-page.mjs`), its `hreflang` links, and a sitemap listing every page with its
+alternates. The script reads the page and its language from the HTML. A visitor whose browser asks for
+French (or who picked French here before) and who lands on an English page goes to its French twin;
+never the other way round, so a crawler reading in English never sees a redirect. Each page keeps its
+own draft in `localStorage`.
+
+A page promises only what its example gives: `npm run check:examples` converts each one in its page's
+format with the real `pandoc.wasm` and fails on a missing diagram, a warning, or code left in the output.
+
 ## How it works
 
 1. A Web Worker (`src/worker.mjs`) downloads Pandoc's official `pandoc.wasm` (62.5 MB, about 17 MB
@@ -33,8 +50,9 @@ HTML cannot carry), and the result card's button puts it on the clipboard (`text
 as `text/plain`). Word pastes the text with its styles and the diagrams as native shapes in a canvas.
 Images and raw HTML are left out of that HTML, with a warning, so pasting never makes Word fetch anything.
 
-The default choice follows the text (`src/format-choice.mjs`): diagrams alone suggest a deck, anything
-else to read a Word document. The person's own choice wins for the rest of the visit.
+On the home page the default choice follows the text (`src/format-choice.mjs`): diagrams alone suggest a
+deck, anything else to read a Word document. The other pages start on their own format. The person's own
+choice wins for the rest of the visit.
 
 Same output as the CLI (AGENTS.md rule 7 holds: Pandoc writes the package), except what needs a file
 system or environment variables: no images from the Markdown, no page or typography options yet, no
@@ -43,10 +61,11 @@ landscape tables.
 ## Commands
 
 ```bash
-npm run build -w packages/core -w packages/pptx   # the core and the deck builder first
-npm run build:site -w packages/web      # dist/: page, bundles, reference.docx/.odt, the .odt template, og-image.png, sitemap.xml, the IndexNow key file, pandoc/ (downloads Pandoc once into .cache/)
-npm test -w packages/web                # unit tests: ZIP, WASI host, diagram blocks, format choice
+npm run build -w packages/core -w packages/pptx -w packages/clipboard   # the core, the deck builder and the clipboard writer first
+npm run build:site -w packages/web      # dist/: the pages, bundles, reference.docx/.odt, the .odt template, og-image.png, sitemap.xml, the IndexNow key file, pandoc/ (downloads Pandoc once into .cache/)
+npm test -w packages/web                # unit tests: ZIP, WASI host, diagram blocks, format choice, the pages
 npm run smoke -w packages/web           # real .docx, .odt and .pptx conversions with pandoc.wasm under Node (Node 24+)
+npm run check:examples -w packages/web  # every page's example in its page's format (Node 24+)
 ```
 
 To try the site locally, serve `dist/` with any static server on `localhost` (the worker and the cache

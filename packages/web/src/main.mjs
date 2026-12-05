@@ -5,6 +5,7 @@
 
 import { MESSAGES, preferredLanguage } from './i18n.mjs';
 import { EXAMPLES } from './examples.mjs';
+import { pageById } from './site-pages.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
 import { suggestedFormat } from './format-choice.mjs';
 
@@ -28,7 +29,7 @@ const MIME = {
   odt: 'application/vnd.oasis.opendocument.text',
 };
 
-// --- per-viewer conveniences in localStorage (a draft, the options, the language) ------------------
+// --- per-viewer conveniences in localStorage (a draft per page, the options, the language picked) ---
 
 const store = {
   get(key) {
@@ -47,8 +48,22 @@ const store = {
   },
 };
 
-let lang = /** @type {'en' | 'fr'} */ (store.get('lang') === 'fr' || store.get('lang') === 'en' ? store.get('lang') : preferredLanguage());
-let t = MESSAGES[lang];
+// The page's language is its address's (/fr/… is French), written into the HTML by the build.
+const lang = /** @type {'en' | 'fr'} */ (document.documentElement.lang === 'fr' ? 'fr' : 'en');
+const page = pageById(document.body.dataset.page);
+const t = { ...MESSAGES[lang], ...page.text[lang] };
+const languageSwitch = /** @type {HTMLAnchorElement} */ ($('lang-switch'));
+
+// A French reader landing on an English page goes to its French twin: someone who picked French on this
+// site before, or whose browser asks for French and who has not picked a language here yet. Never the
+// other way round, so a French link shared with anyone stays French, and a crawler (which reads in
+// English) never sees a French page redirect.
+const picked = store.get('lang');
+const redirecting = lang === 'en' && (picked === 'fr' || (picked === null && preferredLanguage() === 'fr'));
+if (redirecting) location.replace(languageSwitch.href);
+languageSwitch.addEventListener('click', () => store.set('lang', lang === 'fr' ? 'en' : 'fr'));
+/** Each page keeps its own draft, so a page reached from a search opens on its own example. */
+const DRAFT_KEY = page.id === 'markdown-to-word' ? 'draft' : `draft.${page.id}`;
 
 // --- state ---------------------------------------------------------------------------------------
 
@@ -62,26 +77,18 @@ let downloadUrl = '';
 /** The last Word conversion's clipboard form. @type {{ html: string, text: string } | null} */
 let copyContent = null;
 /** @typedef {'docx' | 'pptx' | 'odt'} Format */
-/** The format the person picked on this visit; until then the page suggests one from the text. @type {Format | null} */
-let chosenFormat = null;
+/** The format the person picked on this visit, or the page's own (Mermaid → PowerPoint…); until then the page suggests one from the text. @type {Format | null} */
+let chosenFormat = page.format;
 
-const worker = new Worker('worker.js', { type: 'module' });
+// Next to app.js at the site's root, whichever page loaded it.
+const worker = new Worker(new URL('worker.js', import.meta.url), { type: 'module' });
 
 // --- text ----------------------------------------------------------------------------------------
 
+/** The texts the script writes itself; the page's HTML already holds the rest, in its language. */
 function applyLanguage() {
-  t = MESSAGES[lang];
-  document.documentElement.lang = t.lang;
-  document.title = `md2nativedocx: ${t.title}`;
-  for (const el of document.querySelectorAll('[data-text]')) {
-    const value = t[/** @type {keyof typeof t} */ (el.getAttribute('data-text'))];
-    if (typeof value === 'string') el.textContent = value;
-  }
   editor.placeholder = t.placeholder;
   $('engine-why-text').textContent = t.engineWhyText(mb(PANDOC_RELEASE.wasmBytes, 1), PANDOC_RELEASE.version);
-  $('footer-pandoc').textContent = t.footerPandoc(PANDOC_RELEASE.version);
-  const source = /** @type {HTMLAnchorElement} */ ($('footer-source'));
-  source.href = `pandoc/pandoc-${PANDOC_RELEASE.version}-source.tar.gz`;
   renderEngine();
   renderEditorMeta();
   renderFormat();
@@ -361,7 +368,7 @@ editor.addEventListener('input', () => {
   renderEditorMeta();
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
-    store.set('draft', editor.value);
+    store.set(DRAFT_KEY, editor.value);
     if (!chosenFormat) renderFormat();
   }, 400);
 });
@@ -369,7 +376,7 @@ editor.addEventListener('input', () => {
 function setText(text, name = '') {
   editor.value = text;
   sourceName = name;
-  store.set('draft', text);
+  store.set(DRAFT_KEY, text);
   renderEditorMeta();
   if (!convertButton.disabled) renderFormat();
 }
@@ -387,7 +394,7 @@ fileInput.addEventListener('change', () => {
   if (file) openFile(file);
   fileInput.value = '';
 });
-$('load-example').addEventListener('click', () => setText(EXAMPLES[lang]));
+$('load-example').addEventListener('click', () => setText(EXAMPLES[page.id][lang]));
 $('clear').addEventListener('click', () => {
   setText('');
   editor.focus();
@@ -408,7 +415,7 @@ wrap.addEventListener('drop', (event) => {
   openFile(file);
 });
 
-// --- options and language --------------------------------------------------------------------------
+// --- options -----------------------------------------------------------------------------------------
 
 for (const [key, input] of Object.entries(options)) {
   const saved = store.get(`option.${key}`);
@@ -416,11 +423,6 @@ for (const [key, input] of Object.entries(options)) {
   input.addEventListener('change', () => store.set(`option.${key}`, String(input.checked)));
 }
 
-$('lang-switch').addEventListener('click', () => {
-  lang = lang === 'fr' ? 'en' : 'fr';
-  store.set('lang', lang);
-  applyLanguage();
-});
 
 convertButton.addEventListener('click', convert);
 editor.addEventListener('keydown', (event) => {
@@ -430,15 +432,19 @@ engineAction.addEventListener('click', startEngine);
 
 // --- start -------------------------------------------------------------------------------------------
 
-// First visit: the example, so there is something to convert; afterwards, the last draft (even empty).
-setText(store.get('draft') ?? EXAMPLES[lang]);
-applyLanguage();
-// Start downloading the engine right away (it is what the page is for), unless the browser asks to save
-// data: then the person decides.
-const connection = /** @type {{ saveData?: boolean } | undefined} */ (/** @type {any} */ (navigator).connection); // not in every browser's types
-if (connection?.saveData) {
-  engine = { phase: 'saveData' };
-  renderEngine();
-} else {
-  startEngine();
+// A page making way for its French twin does nothing more: above all, it saves no draft the French page
+// would then open on.
+if (!redirecting) {
+  // First visit: the example, so there is something to convert; afterwards, the last draft (even empty).
+  setText(store.get(DRAFT_KEY) ?? EXAMPLES[page.id][lang]);
+  applyLanguage();
+  // Start downloading the engine right away (it is what the page is for), unless the browser asks to save
+  // data: then the person decides.
+  const connection = /** @type {{ saveData?: boolean } | undefined} */ (/** @type {any} */ (navigator).connection); // not in every browser's types
+  if (connection?.saveData) {
+    engine = { phase: 'saveData' };
+    renderEngine();
+  } else {
+    startEngine();
+  }
 }

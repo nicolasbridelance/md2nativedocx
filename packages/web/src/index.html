@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="en">
+<!-- The template of every page of the site: scripts/build.mjs fills the {{…}} fields and the
+     data-text elements for each page of src/site-pages.mjs and each language. -->
+<html lang="{{lang}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,50 +10,50 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
-  <title>md2nativedocx: Markdown to Word, Mermaid diagrams as editable shapes</title>
-  <meta name="description" content="Free Markdown to Word (.docx) converter that turns Mermaid and PlantUML diagrams into editable Word shapes, SmartArt and charts, not images. Runs entirely in your browser: nothing is sent anywhere.">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
   <!-- Ownership proofs for Google Search Console and Bing Webmaster Tools; removing one unverifies that property. -->
   <meta name="google-site-verification" content="69uRBbIzIdp7fPseDFO6oivFrTCQDcj7pdWNicM58tI">
   <meta name="msvalidate.01" content="5F5FC162C7CC95F06364ECB16A63C21A">
   <!-- How the page shows in search results and in link previews (LinkedIn, Slack, Discord…). -->
-  <link rel="canonical" href="https://nicolasbridelance.github.io/md2nativedocx/">
+  <link rel="canonical" href="{{url}}">
+{{alternates}}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="md2nativedocx">
-  <meta property="og:url" content="https://nicolasbridelance.github.io/md2nativedocx/">
-  <meta property="og:title" content="md2nativedocx: Markdown to Word, diagrams included">
-  <meta property="og:description" content="Paste Markdown with Mermaid or PlantUML diagrams, get a Word document where every diagram is real, editable shapes, SmartArt or charts. Free, in your browser, nothing sent anywhere.">
+  <meta property="og:locale" content="{{ogLocale}}">
+  <meta property="og:url" content="{{url}}">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{description}}">
   <meta property="og:image" content="https://nicolasbridelance.github.io/md2nativedocx/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Mermaid code turned into a Word page whose flowchart boxes are editable shapes">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
-  <script type="module" src="app.js"></script>
+  <link rel="icon" href="{{root}}icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{root}}styles.css">
+  <script type="module" src="{{root}}app.js"></script>
 </head>
-<body>
-  <!-- The English text written here is the page before its script runs, and what search engines read;
-       i18n.mjs holds the same text (and the French) and replaces it on load. -->
+<body data-page="{{page}}">
   <header class="topbar">
-    <a class="brand" href="./">
-      <img src="icon.svg" alt="" width="32" height="32">
+    <a class="brand" href="{{home}}">
+      <img src="{{root}}icon.svg" alt="" width="32" height="32">
       <span class="name">md2nativedocx</span>
     </a>
     <nav class="topnav">
-      <a href="https://github.com/nicolasbridelance/md2nativedocx" data-text="navGithub">GitHub</a>
-      <button type="button" class="lang-switch" id="lang-switch" data-text="switchLanguage">Français</button>
+      <a href="https://github.com/nicolasbridelance/md2nativedocx" data-text="navGithub"></a>
+      <a class="lang-switch" id="lang-switch" href="{{switchHref}}" hreflang="{{otherLang}}" lang="{{otherLang}}" data-text="switchLanguage"></a>
     </nav>
   </header>
 
   <section class="hero">
     <div class="hero-text">
-      <p class="eyebrow" data-text="eyebrow">Free and open source · public domain</p>
-      <h1><span data-text="titleLead">Markdown to Word,</span> <span class="accent" data-text="titleAccent">diagrams included</span></h1>
-      <p class="tagline" data-text="tagline">Paste Markdown with Mermaid or PlantUML diagrams, get a Word document where every diagram is real, editable shapes, SmartArt or charts. Not pictures.</p>
+      <p class="eyebrow" data-text="eyebrow"></p>
+      <h1><span data-text="titleLead"></span> <span class="accent" data-text="titleAccent"></span></h1>
+      <p class="tagline" data-text="tagline"></p>
       <ul class="proof">
-        <li data-text="proofShapes">Every box is a Word shape you can retype and move</li>
-        <li data-text="proofSmartArt">SmartArt and Word charts with editable data</li>
-        <li class="privacy" data-text="privacy">Everything happens in your browser: your text is never sent anywhere.</li>
+        <li data-text="proofShapes"></li>
+        <li data-text="proofSmartArt"></li>
+        <li class="privacy" data-text="privacy"></li>
       </ul>
     </div>
 
@@ -109,17 +111,17 @@
   <main class="layout">
     <section class="editor-panel" aria-labelledby="editor-label">
       <div class="editor-bar">
-        <label id="editor-label" for="markdown" data-text="editorLabel">Your Markdown</label>
+        <label id="editor-label" for="markdown" data-text="editorLabel"></label>
         <div class="editor-actions">
-          <button type="button" class="secondary" id="open-file" data-text="openFile">Open a .md file</button>
-          <button type="button" class="secondary" id="load-example" data-text="loadExample">Load an example</button>
-          <button type="button" class="link-button" id="clear" data-text="clear">Clear</button>
+          <button type="button" class="secondary" id="open-file" data-text="openFile"></button>
+          <button type="button" class="secondary" id="load-example" data-text="loadExample"></button>
+          <button type="button" class="link-button" id="clear" data-text="clear"></button>
         </div>
         <input type="file" id="file-input" accept=".md,.markdown,.mmd,.txt,.qmd,text/markdown,text/plain" hidden>
       </div>
       <div class="editor-wrap" id="editor-wrap">
         <textarea id="markdown" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-        <div class="drop-hint" aria-hidden="true"><span data-text="dropHint">Drop a Markdown file here</span></div>
+        <div class="drop-hint" aria-hidden="true"><span data-text="dropHint"></span></div>
       </div>
       <p class="editor-meta"><span id="source-name"></span><span id="char-count"></span></p>
     </section>
@@ -127,26 +129,26 @@
     <aside class="side">
       <div class="convert-box" id="convert-box" data-format="docx">
         <fieldset class="formats">
-          <legend data-text="formatLegend">Choose what to make</legend>
+          <legend data-text="formatLegend"></legend>
           <label><input type="radio" name="format" value="docx" checked><span>Word<small>.docx</small></span></label>
           <label><input type="radio" name="format" value="pptx"><span>PowerPoint<small>.pptx</small></span></label>
           <label><input type="radio" name="format" value="odt"><span>LibreOffice<small>.odt</small></span></label>
         </fieldset>
         <p class="format-note" id="format-note" hidden></p>
-        <button type="button" class="primary" id="convert">Convert to Word (.docx)</button>
-        <p class="shortcut" data-text="convertShortcut">Shortcut: Ctrl+Enter (⌘+Enter on a Mac)</p>
+        <button type="button" class="primary" id="convert">{{convertLabel}}</button>
+        <p class="shortcut" data-text="convertShortcut"></p>
       </div>
 
       <section class="card result" id="result" aria-labelledby="result-title" hidden>
-        <h2 id="result-title" data-text="stepsTitle">Conversion</h2>
+        <h2 id="result-title" data-text="stepsTitle"></h2>
         <ol class="steps" id="steps"></ol>
         <p class="status" id="result-status" role="status" aria-live="polite"></p>
         <a class="primary download" id="download" hidden></a>
         <p class="hint" id="open-hint" hidden></p>
         <div class="copy-word" id="copy-word" hidden>
-          <button type="button" class="secondary" id="copy-button" data-text="copyForWord">Copy for Word</button>
-          <p class="hint" id="copy-status" role="status" aria-live="polite" data-text="copyHint">Then paste it into a document you already have (Ctrl+V). Text, tables and diagram shapes stay editable; SmartArt and charts arrive as shapes.</p>
-          <p class="hint" id="into-hint" data-text="intoExisting">To keep SmartArt and charts too: open the downloaded file, press Ctrl+A then Ctrl+C, and paste into your document.</p>
+          <button type="button" class="secondary" id="copy-button" data-text="copyForWord"></button>
+          <p class="hint" id="copy-status" role="status" aria-live="polite" data-text="copyHint"></p>
+          <p class="hint" id="into-hint" data-text="intoExisting"></p>
         </div>
         <details id="warnings" hidden>
           <summary id="warnings-title"></summary>
@@ -155,59 +157,62 @@
       </section>
 
       <section class="card engine" aria-labelledby="engine-title">
-        <h2 id="engine-title" data-text="engineTitle">Conversion engine</h2>
+        <h2 id="engine-title" data-text="engineTitle"></h2>
         <p class="status" id="engine-status" role="status" aria-live="polite"></p>
         <progress id="engine-progress" max="100" value="0" hidden></progress>
         <button type="button" class="secondary" id="engine-action" hidden></button>
         <details id="engine-why">
-          <summary data-text="engineWhy">Why wait?</summary>
+          <summary data-text="engineWhy"></summary>
           <p id="engine-why-text"></p>
         </details>
       </section>
 
       <section class="card options" aria-labelledby="options-title">
-        <h2 id="options-title" data-text="optionsTitle">Options</h2>
-        <label class="option"><input type="checkbox" id="opt-smartart" checked><span><strong data-text="optSmartArt">SmartArt</strong><small data-text="optSmartArtHint">Processes, cycles, trees, mind maps and timelines become SmartArt you can restyle in Word.</small></span></label>
-        <label class="option"><input type="checkbox" id="opt-charts" checked><span><strong data-text="optCharts">Word charts</strong><small data-text="optChartsHint">Pie, bar, line and radar charts become Word charts with editable data.</small></span></label>
-        <label class="option"><input type="checkbox" id="opt-toc"><span><strong data-text="optToc">Table of contents</strong><small data-text="optTocHint">Word fills it in when the document is opened.</small></span></label>
+        <h2 id="options-title" data-text="optionsTitle"></h2>
+        <label class="option"><input type="checkbox" id="opt-smartart" checked><span><strong data-text="optSmartArt"></strong><small data-text="optSmartArtHint"></small></span></label>
+        <label class="option"><input type="checkbox" id="opt-charts" checked><span><strong data-text="optCharts"></strong><small data-text="optChartsHint"></small></span></label>
+        <label class="option"><input type="checkbox" id="opt-toc"><span><strong data-text="optToc"></strong><small data-text="optTocHint"></small></span></label>
       </section>
     </aside>
   </main>
 
   <section class="band how" aria-labelledby="how-title">
-    <h2 id="how-title" data-text="howTitle">How it works</h2>
+    <h2 id="how-title" data-text="howTitle"></h2>
     <ol class="how-steps">
-      <li><h3 data-text="how1Title">Write or paste Markdown</h3><p data-text="how1Text">Headings, tables, lists, code, maths, and diagrams in ```mermaid or ```plantuml blocks. Or open a .md file.</p></li>
-      <li><h3 data-text="how2Title">Converted in your browser</h3><p data-text="how2Text">Pandoc, the standard document converter, runs inside this page. The diagrams are drawn as native Word objects, not as pictures.</p></li>
-      <li><h3 data-text="how3Title">Edit everything in Word</h3><p data-text="how3Text">Click a box to retype it, drag it and its arrows follow, restyle a SmartArt, change a chart’s figures with Edit Data.</p></li>
+      <li><h3 data-text="how1Title"></h3><p data-text="how1Text"></p></li>
+      <li><h3 data-text="how2Title"></h3><p data-text="how2Text"></p></li>
+      <li><h3 data-text="how3Title"></h3><p data-text="how3Text"></p></li>
     </ol>
   </section>
 
   <!-- The questions people ask a search engine or an AI assistant before they find this page (survey of
-       2026-12-05 in docs/specs/carnet-idees-produit.md), answered in the words they use. -->
+       2026-12-05 in docs/specs/carnet-idees-produit.md), answered in the words they use; each page picks
+       its own (site-pages.mjs). -->
   <section class="band faq" aria-labelledby="faq-title">
-    <h2 id="faq-title" data-text="faqTitle">Questions</h2>
+    <h2 id="faq-title" data-text="faqTitle"></h2>
     <dl class="faq-list">
-      <div><dt data-text="faqNativeQ">Can Mermaid diagrams become editable shapes in Word, rather than images?</dt><dd data-text="faqNativeA">Yes, that is what this converter is for. Most Markdown to Word converters, and Pandoc with a Mermaid filter, insert each diagram as a PNG or SVG picture. Here every box is a Word shape you can retype, move or recolour, and its arrows are connectors that stay attached when the box moves. Processes, cycles, org charts and mind maps become SmartArt; pie, bar, line and radar charts become Word charts with Edit Data.</dd></div>
-      <div><dt data-text="faqTypesQ">Which diagram types are supported?</dt><dd data-text="faqTypesA">All 32 Mermaid diagram types, among them flowchart, sequence, class, state, entity-relationship, Gantt, pie, mind map, timeline, C4, git graph, kanban and XY chart. PlantUML sequence, class, state and activity diagrams too.</dd></div>
-      <div><dt data-text="faqOneQ">I only have one Mermaid diagram. Can I convert just that?</dt><dd data-text="faqOneA">Yes. Paste the Mermaid code alone, with or without its ```mermaid fence, or open a .mmd file. You get a Word document holding that diagram; Copy for Word puts it on the clipboard instead, to paste into a document you already have.</dd></div>
-      <div><dt data-text="faqPrivateQ">Is my document sent to a server?</dt><dd data-text="faqPrivateA">No. The page downloads Pandoc and the diagram engine once, then converts on your computer. Your text never leaves the browser, which you can check in its developer tools: the page is not allowed to contact any other site.</dd></div>
-      <div><dt data-text="faqFormatsQ">Can I get PowerPoint or LibreOffice instead of Word?</dt><dd data-text="faqFormatsA">Yes. PowerPoint (.pptx) gives one slide per diagram, made of editable shapes. LibreOffice (.odt) draws flowcharts as native LibreOffice shapes; the other diagram types are not drawn there yet.</dd></div>
-      <div><dt data-text="faqDocumentQ">Does the rest of the document convert properly?</dt><dd data-text="faqDocumentA">Yes, Pandoc converts it: headings as Word heading styles, tables, lists, footnotes, code, and LaTeX maths as Word equations. The VS Code extension and the command line also apply your company’s Word template and page setup.</dd></div>
+{{faq}}
     </dl>
   </section>
-  <section class="band elsewhere" aria-labelledby="elsewhere-title">
-    <h2 id="elsewhere-title" data-text="elsewhereTitle">Also where you already work</h2>
+  <section class="band catalog" aria-labelledby="catalog-title">
+    <h2 id="catalog-title" data-text="catalogTitle"></h2>
     <ul class="tiles">
-      <li><a href="https://marketplace.visualstudio.com/items?itemName=md2nativedocx.md2nativedocx"><strong data-text="vscodeTitle">VS Code extension</strong><span data-text="vscodeText">Export the Markdown you are editing in one click. Also on Open VSX for VSCodium, Cursor and Windsurf.</span></a></li>
-      <li><a href="https://www.npmjs.com/package/@md2nativedocx/cli"><strong data-text="cliTitle">Command line</strong><span data-text="cliText">npx @md2nativedocx/cli report.md, with your Word template, page setup, .pptx and .odt output.</span></a></li>
-      <li><a href="https://www.npmjs.com/package/@md2nativedocx/mcp"><strong data-text="mcpTitle">MCP server</strong><span data-text="mcpText">Let an AI assistant hand you a finished Word document, diagrams editable, from a conversation.</span></a></li>
+{{catalog}}
+    </ul>
+  </section>
+
+  <section class="band elsewhere" aria-labelledby="elsewhere-title">
+    <h2 id="elsewhere-title" data-text="elsewhereTitle"></h2>
+    <ul class="tiles">
+      <li><a href="https://marketplace.visualstudio.com/items?itemName=md2nativedocx.md2nativedocx"><strong data-text="vscodeTitle"></strong><span data-text="vscodeText"></span></a></li>
+      <li><a href="https://www.npmjs.com/package/@md2nativedocx/cli"><strong data-text="cliTitle"></strong><span data-text="cliText"></span></a></li>
+      <li><a href="https://www.npmjs.com/package/@md2nativedocx/mcp"><strong data-text="mcpTitle"></strong><span data-text="mcpText"></span></a></li>
     </ul>
   </section>
 
   <footer class="site-footer">
-    <p><a href="https://github.com/nicolasbridelance/md2nativedocx" data-text="footerProject">md2nativedocx on GitHub (public domain, CC0)</a>. <a href="THIRD_PARTY_NOTICES.txt" data-text="footerNotices">Third-party notices</a></p>
-    <p><span id="footer-pandoc"></span> <a href="pandoc/COPYING.md" data-text="footerLicense">License</a> · <a href="pandoc/COPYRIGHT">COPYRIGHT</a> · <a id="footer-source" data-text="footerSource">Source code</a></p>
+    <p><a href="https://github.com/nicolasbridelance/md2nativedocx" data-text="footerProject"></a>. <a href="{{root}}THIRD_PARTY_NOTICES.txt" data-text="footerNotices"></a></p>
+    <p><span id="footer-pandoc">{{footerPandoc}}</span> <a href="{{root}}pandoc/COPYING.md" data-text="footerLicense"></a> · <a href="{{root}}pandoc/COPYRIGHT">COPYRIGHT</a> · <a id="footer-source" href="{{root}}pandoc/pandoc-{{pandocVersion}}-source.tar.gz" data-text="footerSource"></a></p>
   </footer>
 </body>
 </html>
