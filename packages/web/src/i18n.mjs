@@ -5,7 +5,7 @@
 
 const en = {
   lang: 'en',
-  title: 'Markdown to Word, diagrams included',
+  title: 'Markdown to Word, Mermaid diagrams as editable shapes',
   eyebrow: 'Free and open source · public domain',
   titleLead: 'Markdown to Word,',
   titleAccent: 'diagrams included',
@@ -73,6 +73,20 @@ const en = {
   how3Title: 'Edit everything in Word',
   how3Text: 'Click a box to retype it, drag it and its arrows follow, restyle a SmartArt, change a chart’s figures with Edit Data.',
 
+  faqTitle: 'Questions',
+  faqNativeQ: 'Can Mermaid diagrams become editable shapes in Word, rather than images?',
+  faqNativeA: 'Yes, that is what this converter is for. Most Markdown to Word converters, and Pandoc with a Mermaid filter, insert each diagram as a PNG or SVG picture. Here every box is a Word shape you can retype, move or recolour, and its arrows are connectors that stay attached when the box moves. Processes, cycles, org charts and mind maps become SmartArt; pie, bar, line and radar charts become Word charts with Edit Data.',
+  faqTypesQ: 'Which diagram types are supported?',
+  faqTypesA: 'All 32 Mermaid diagram types, among them flowchart, sequence, class, state, entity-relationship, Gantt, pie, mind map, timeline, C4, git graph, kanban and XY chart. PlantUML sequence, class, state and activity diagrams too.',
+  faqOneQ: 'I only have one Mermaid diagram. Can I convert just that?',
+  faqOneA: 'Yes. Paste the Mermaid code alone, with or without its ```mermaid fence, or open a .mmd file. You get a Word document holding that diagram; Copy for Word puts it on the clipboard instead, to paste into a document you already have.',
+  faqPrivateQ: 'Is my document sent to a server?',
+  faqPrivateA: 'No. The page downloads Pandoc and the diagram engine once, then converts on your computer. Your text never leaves the browser, which you can check in its developer tools: the page is not allowed to contact any other site.',
+  faqFormatsQ: 'Can I get PowerPoint or LibreOffice instead of Word?',
+  faqFormatsA: 'Yes. PowerPoint (.pptx) gives one slide per diagram, made of editable shapes. LibreOffice (.odt) draws flowcharts as native LibreOffice shapes; the other diagram types are not drawn there yet.',
+  faqDocumentQ: 'Does the rest of the document convert properly?',
+  faqDocumentA: 'Yes, Pandoc converts it: headings as Word heading styles, tables, lists, footnotes, code, and LaTeX maths as Word equations. The VS Code extension and the command line also apply your company’s Word template and page setup.',
+
   elsewhereTitle: 'Also where you already work',
   vscodeTitle: 'VS Code extension',
   vscodeText: 'Export the Markdown you are editing in one click. Also on Open VSX for VSCodium, Cursor and Windsurf.',
@@ -114,7 +128,7 @@ const en = {
 /** @type {typeof en} */
 const fr = {
   lang: 'fr',
-  title: 'Markdown vers Word, diagrammes compris',
+  title: 'Markdown vers Word, diagrammes Mermaid en formes modifiables',
   eyebrow: 'Gratuit et open source · domaine public',
   titleLead: 'Markdown vers Word,',
   titleAccent: 'diagrammes compris',
@@ -181,6 +195,20 @@ const fr = {
   how2Text: 'Pandoc, le convertisseur de documents de référence, tourne dans cette page. Les diagrammes deviennent des objets Word natifs, pas des images.',
   how3Title: 'Modifiez tout dans Word',
   how3Text: 'Cliquez une boîte pour la retaper, déplacez-la et ses flèches suivent, restylez un SmartArt, changez les chiffres d’un graphique avec Modifier les données.',
+
+  faqTitle: 'Questions',
+  faqNativeQ: 'Les diagrammes Mermaid peuvent-ils devenir des formes modifiables dans Word, plutôt que des images ?',
+  faqNativeA: 'Oui, c’est la raison d’être de ce convertisseur. La plupart des convertisseurs Markdown vers Word, et Pandoc avec un filtre Mermaid, insèrent chaque diagramme comme une image PNG ou SVG. Ici, chaque boîte est une forme Word que l’on retape, déplace ou recolore, et ses flèches sont des connecteurs qui restent attachés quand la boîte bouge. Processus, cycles, organigrammes hiérarchiques et cartes mentales deviennent des SmartArt ; les graphiques en secteurs, barres, courbes et radar deviennent des graphiques Word avec Modifier les données.',
+  faqTypesQ: 'Quels types de diagrammes sont pris en charge ?',
+  faqTypesA: 'Les 32 types de diagrammes Mermaid, dont organigramme (flowchart), séquence, classes, états, entité-association, Gantt, secteurs, carte mentale, frise chronologique, C4, git graph, kanban et graphique XY. Et les diagrammes PlantUML de séquence, de classes, d’états et d’activité.',
+  faqOneQ: 'Je n’ai qu’un diagramme Mermaid. Puis-je convertir juste celui-là ?',
+  faqOneA: 'Oui. Collez le code Mermaid seul, avec ou sans sa clôture ```mermaid, ou ouvrez un fichier .mmd. Vous obtenez un document Word qui contient ce diagramme ; Copier pour Word le place plutôt dans le presse-papiers, à coller dans un document existant.',
+  faqPrivateQ: 'Mon document est-il envoyé à un serveur ?',
+  faqPrivateA: 'Non. La page télécharge une fois Pandoc et le moteur de diagrammes, puis convertit sur votre ordinateur. Votre texte ne quitte pas le navigateur, ce que ses outils de développement permettent de vérifier : la page n’a le droit de contacter aucun autre site.',
+  faqFormatsQ: 'Puis-je obtenir du PowerPoint ou du LibreOffice plutôt que du Word ?',
+  faqFormatsA: 'Oui. PowerPoint (.pptx) donne une diapositive par diagramme, faite de formes modifiables. LibreOffice (.odt) dessine les organigrammes en formes LibreOffice natives ; les autres types de diagrammes n’y sont pas encore dessinés.',
+  faqDocumentQ: 'Le reste du document est-il bien converti ?',
+  faqDocumentA: 'Oui, par Pandoc : titres en styles de titre Word, tableaux, listes, notes de bas de page, code, et formules LaTeX en équations Word. L’extension VS Code et la ligne de commande appliquent aussi le modèle Word de votre entreprise et sa mise en page.',
 
   elsewhereTitle: 'Aussi là où vous travaillez déjà',
   vscodeTitle: 'Extension VS Code',
