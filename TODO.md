@@ -58,7 +58,12 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    est complétée (`zh` lu en anglais par Word), décidé et fait le 2026-12-05. En route : **Word ne soulignait aucune faute dans aucun
    `.docx` du projet** (CLI, extension, site, add-in), car Pandoc écrit `w:proofState` « clean » dans
    `settings.xml` ; `postProcessPackage` l'enlève (`withoutProofState`), vérifié dans Word (0 faute avec,
-   1 sans) et au validateur Open XML (mêmes 13 erreurs connues de Pandoc). **Reste :**
+   1 sans) et au validateur Open XML (mêmes 13 erreurs connues de Pandoc). Puis le 2026-12-05 : le texte des SmartArt
+   était marqué `fr-FR` et le titre des graphiques `en-US`, en dur dans core, quelle que soit la langue du
+   document (sans marque, Word prend sa langue d'édition, pas celle du document) : l'assemblage du paquet
+   reprend la langue de `styles.xml` sur chaque run des parties ajoutées (`drawingLanguage.mjs`, CLI, site
+   et add-in), vérifié dans Word (document `de-DE` : nœuds et titre en 1031 ; `ja-JP` : 1041). Le `.pptx`
+   reste en `en-US` (pas de langue de document dans cet export) : à reprendre avec la langue du `.pptx`. **Reste :**
    - captures du ruban en thèmes Couleur et Noir à 100 et 150 % (le thème d'Office suit le compte : au
      mainteneur) ; recherche Alt+Q ; Word sur le web pour « Ouvrir » (D3) ;
    - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis

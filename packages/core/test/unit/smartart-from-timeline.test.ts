@@ -34,7 +34,7 @@ test('timeline SmartArt: one content point per period under the doc, dot + box p
   assert.equal((data.match(/presName="axis"/g) ?? []).length, 1);
   assert.ok(data.includes('loTypeId="urn:md2nativedocx/smartart-layout/timeline1-n3"'));
   assert.ok(out?.layoutXml.includes('uniqueId="urn:md2nativedocx/smartart-layout/timeline1-n3"'));
-  assert.ok(data.includes('<a:rPr lang="fr-FR" b="1"/><a:t>2004</a:t>'));
+  assert.ok(data.includes('<a:rPr lang="en-US" b="1"/><a:t>2004</a:t>'));
   assert.ok(!data.includes('Réseaux'), 'the title is not part of the SmartArt');
   assert.ok(!data.includes('TargetMode'), 'no external relationship');
   // Cached drawing: one arrow (axis), three dots, three boxes; boxes alternate above/below.

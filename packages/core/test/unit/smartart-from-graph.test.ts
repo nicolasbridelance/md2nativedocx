@@ -22,7 +22,7 @@ test('gitGraph: main branch only -> process (commit id in bold, tag under it); a
   assert.equal(gitGraphSmartArtLayout(linear), 'chain');
   const out = generateGitGraphSmartArt(linear, { drawing: true });
   assert.equal(out?.layout, 'chain');
-  assert.ok(out?.dataXml.includes('<a:rPr lang="fr-FR" b="1"/><a:t>Fix</a:t>'));
+  assert.ok(out?.dataXml.includes('<a:rPr lang="en-US" b="1"/><a:t>Fix</a:t>'));
   assert.ok(out?.dataXml.includes('<a:t>v1.0</a:t>'));
   assert.equal(gitGraphSmartArtLayout(git('gitGraph\n  commit\n  branch dev\n  commit\n  checkout main\n  merge dev')), null);
   assert.equal(gitGraphSmartArtLayout(git('gitGraph\n  commit')), null);
