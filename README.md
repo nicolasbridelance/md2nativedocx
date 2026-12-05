@@ -172,6 +172,16 @@ Working in LibreOffice? `md2nativedocx report.md -o report.odt` writes an OpenDo
 flowchart is a group of native LibreOffice shapes, connectors attached to them (other diagram types become a
 note in `.odt` for now; see [`docs/specs/05-libreoffice-odf-spec.md`](docs/specs/05-libreoffice-odf-spec.md)).
 
+## Skill for AI agents
+
+A skill teaches a coding agent to write Word documents this way, and to fix the diagrams the warnings point
+at ([`plugin/`](plugin/README.md); it runs the CLI, so Node.js and Pandoc are needed):
+
+```text
+/plugin install md2nativedocx --marketplace nicolasbridelance/md2nativedocx   # Claude Code
+npx skills add nicolasbridelance/md2nativedocx                                # Codex, Cursor, Copilot…
+```
+
 ## FAQ
 
 **How do I convert a Mermaid diagram to an editable Word document?**

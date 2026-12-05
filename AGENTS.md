@@ -107,6 +107,8 @@ md2nativedocx/
 │   ├── mcp/                      # MCP server: convert_document, render_diagram (stdio)
 │   ├── web/                      # browser converter on GitHub Pages: pandoc.wasm + core, nothing sent anywhere (private, not on npm)
 │   └── vscode-extension/         # spec §5.4.b (the Word add-in, on hold, lives on branch word-addin-scaffold)
+├── .claude-plugin/              # marketplace.json: lists plugin/ for Claude Code's /plugin install
+├── plugin/                       # the skill for AI agents (skills/md2nativedocx/SKILL.md); runs the CLI
 └── docs/
     ├── specs/                     # product specs: cahier_des_charges.md (what/why), UX_SPEC.md,
     │                              # cahier_des_charges_google_slides.md, FUTURE_*_SPEC.md,

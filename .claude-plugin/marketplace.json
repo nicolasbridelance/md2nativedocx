@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "md2nativedocx",
+  "description": "The md2nativedocx skill: Markdown to Word with editable diagrams.",
+  "owner": { "name": "Nicolas Bridelance" },
+  "plugins": [
+    {
+      "name": "md2nativedocx",
+      "description": "Markdown to Word (.docx), LibreOffice (.odt) and PowerPoint (.pptx), Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts.",
+      "source": "./plugin",
+      "category": "productivity"
+    }
+  ]
+}

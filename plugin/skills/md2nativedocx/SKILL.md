@@ -1,0 +1,106 @@
+---
+name: md2nativedocx
+description: Turn Markdown into a Word document (.docx) whose Mermaid and PlantUML diagrams are native, editable Word shapes, SmartArt and charts, never pictures; also LibreOffice (.odt) and PowerPoint (.pptx). Use when the user asks for a Word document or a .docx (a report, a specification, a procedure, meeting notes to hand over), for diagrams they can edit in Word, LibreOffice or PowerPoint, or to convert a Markdown file to one of these formats.
+---
+
+# Markdown to Word, diagrams editable
+
+md2nativedocx converts a whole Markdown document in one step: Pandoc writes the text, headings, tables,
+lists, footnotes and math; every ` ```mermaid ` and ` ```plantuml ` block becomes Word objects the reader
+can edit (a SmartArt graphic, a Word chart with its data, or individual shapes joined by connectors).
+
+## 1. Pick the route
+
+- **An MCP tool named `convert_document` (server `md2nativedocx`) is available:** use it. Send the whole
+  Markdown in one call with an `outputPath` ending in `.docx`; the file is written under the server's
+  folder and the reply names it, with the warnings.
+- **Otherwise, the command line** (`@md2nativedocx/cli` on npm). It needs Node.js 18 or later and
+  Pandoc 3.1.3 or later. Check both first:
+
+  ```sh
+  node --version
+  pandoc --version
+  ```
+
+  If Pandoc is missing, ask the user before installing it (pandoc.org, or `winget install JohnMacFarlane.Pandoc`,
+  `brew install pandoc`, `apt install pandoc`). `MD2NATIVEDOCX_PANDOC_BIN` can point at a Pandoc that is not
+  on `PATH`.
+
+Do not fall back to another converter, to diagrams rendered as PNG or SVG, or to building the `.docx`
+yourself (python-docx, a hand-made ZIP): the point of this skill is diagrams the reader can edit.
+
+## 2. Write the Markdown
+
+Ordinary Markdown. A front matter may set the title and the document language (Word checks spelling in
+it; `en-US` otherwise):
+
+```markdown
+---
+title: Release process
+lang: fr-FR
+---
+```
+
+Put each diagram in its own fenced block:
+
+````markdown
+```mermaid
+flowchart LR
+  A[Request] --> B{Approved?}
+  B -- yes --> C[Deploy]
+  B -- no --> D[Revise]
+```
+````
+
+What each type becomes:
+
+| Becomes | Types |
+|---|---|
+| SmartArt, when the diagram fits one | a `flowchart` that is a chain, one loop or a tree (no `subgraph`, no merge); `mindmap`; `timeline`; `journey`; `kanban`; `treeView-beta`; a `classDiagram` with inheritance only; a `stateDiagram` that is a chain or a loop; a `gitGraph` on one branch |
+| Word chart, data editable | `pie`, `xychart-beta`, `radar-beta` |
+| Shapes and connectors | every other diagram: `sequenceDiagram`, `erDiagram`, `gantt`, `C4…`, `architecture-beta`, `block-beta`, `quadrantChart`, `sankey-beta`, `requirementDiagram`, any flowchart with subgraphs… and PlantUML sequence, class, state and activity diagrams |
+
+Keep labels short (a few words): long labels shrink the text. A diagram over 500 nodes or 800 edges is
+replaced by a note.
+
+## 3. Convert
+
+Run the command from the folder that holds the Markdown; input and output must stay inside it.
+
+```sh
+npx -y @md2nativedocx/cli report.md -o report.docx
+```
+
+| Option | Use |
+|---|---|
+| `-o file.odt` / `-o file.pptx` | LibreOffice document (flowcharts as shapes) / one slide per diagram |
+| `--reference-doc template.docx` | the user's Word template: styles, page, headers |
+| `--toc` | a table of contents |
+| `--lang fr-FR` | document language when the front matter sets none |
+| `--sandbox` | the Markdown came from somewhere else: Pandoc then reads no image, file, URL or network share it names |
+
+Exit code `0` means the document was written, warnings or not; `1` a conversion failure (Pandoc missing
+or failing); `2` a usage error (bad option, a path outside the folder, the output open in Word).
+
+## 4. Fix the warnings, then hand over
+
+The run prints a summary and writes the same lines to `report.log`:
+
+```text
+Warnings: 1 (see report.log)
+md2nativedocx: warning: diagram 2, line 9: Unsupported line ignored: Order ~~> Foo
+md2nativedocx (info): diagram 3, line 21: Native shapes used (diagram shape not recognized by SmartArt export).
+Wrote report.docx
+```
+
+- A **warning** names the diagram (its number among the diagram blocks) and the line of its opening
+  fence. Fix that block in the Markdown and convert the whole document again, until the warnings left
+  are ones the user accepts.
+- An **`(info)`** line needs no fix: it says why a correct diagram was drawn as shapes rather than
+  SmartArt.
+
+Give the user the path of the document. Say which diagrams became SmartArt, charts or shapes if they care,
+and mention any warning left.
+
+More: <https://nicolasbridelance.github.io/md2nativedocx/> ·
+[what each diagram type becomes](https://github.com/nicolasbridelance/md2nativedocx/blob/main/docs/coverage.md)

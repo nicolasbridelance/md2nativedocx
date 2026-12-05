@@ -1,0 +1,37 @@
+# md2nativedocx skill
+
+A skill that teaches an AI coding agent to write Word documents with md2nativedocx: Markdown in, a
+`.docx` (or `.odt`, `.pptx`) out, Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts.
+The agent converts the whole document in one step, then fixes the diagrams the warnings point at.
+The skill itself is [`skills/md2nativedocx/SKILL.md`](skills/md2nativedocx/SKILL.md).
+
+The skill runs the command line (`npx @md2nativedocx/cli`), so the machine needs **Node.js 18+** and
+**Pandoc 3.1.3+**. When the [MCP server](../packages/mcp) is installed, the agent calls it instead.
+
+## Install
+
+Claude Code, as a plugin (`.claude-plugin/marketplace.json` at the repository's root lists it):
+
+```text
+/plugin install md2nativedocx --marketplace nicolasbridelance/md2nativedocx
+```
+
+On a Claude Code older than 2.1.275, in two steps: `/plugin marketplace add nicolasbridelance/md2nativedocx`,
+then `/plugin install md2nativedocx@md2nativedocx`.
+
+Codex, Cursor, GitHub Copilot, Gemini CLI and the other agents the [`skills`](https://www.npmjs.com/package/skills)
+command knows:
+
+```sh
+npx skills add nicolasbridelance/md2nativedocx
+```
+
+Or copy `skills/md2nativedocx/` into the agent's skills folder (`~/.claude/skills/` for Claude Code).
+
+## Checks
+
+`claude plugin validate .` (marketplace) and `claude plugin validate ./plugin` pass; `npx skills add <clone>
+--list` finds the skill. Keep the options and exit codes in `SKILL.md` in step with
+[`packages/cli/README.md`](../packages/cli/README.md).
+
+CC0-1.0, like the rest of the repository.
