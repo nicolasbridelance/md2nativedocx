@@ -93,11 +93,30 @@ test('a link that could run code keeps its text and loses its target; raw HTML i
   const { report } = markdownFromWord(convert, flat(''));
   assert.equal(report.unsafeLinks, 2);
   const written = calls[1];
-  assert.equal(written.options.to, 'gfm-raw_html');
+  assert.equal(written.options.to, 'gfm-raw_html+yaml_metadata_block');
   assert.match(written.stdin, /https:\/\/example.com/);
   assert.match(written.stdin, /#part/);
   assert.doesNotMatch(written.stdin, /javascript|data:text|<script>/i);
   assert.match(written.stdin, /"bad"/);
+});
+
+test('a Title paragraph (metadata for Pandoc) is written as front matter; other metadata is left out, links in it sanitized', () => {
+  const ast = {
+    ...doc([str('body')]),
+    meta: {
+      title: { t: 'MetaInlines', c: [{ t: 'Link', c: [['', [], []], [str('Report')], ['javascript:x', '']] }] },
+      subtitle: { t: 'MetaInlines', c: [str('Draft')] },
+      creator: { t: 'MetaInlines', c: [str('Someone')] },
+    },
+  };
+  const { convert, calls } = fakePandoc(ast);
+  const { report } = markdownFromWord(convert, flat(''));
+  const written = calls[1];
+  assert.equal(written.options.standalone, true);
+  const meta = JSON.parse(written.stdin).meta;
+  assert.deepEqual(Object.keys(meta).sort(), ['subtitle', 'title']);
+  assert.deepEqual(meta.title.c, [str('Report')]);
+  assert.equal(report.unsafeLinks, 1);
 });
 
 test('a picture becomes its alternative text, counted', () => {

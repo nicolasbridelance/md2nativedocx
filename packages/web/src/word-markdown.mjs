@@ -18,7 +18,9 @@
  *   where it was, and is counted, instead of vanishing;
  * - links whose target could run code when the Markdown is shown elsewhere (`javascript:`, `data:`,
  *   `vbscript:`, any scheme not in {@link SAFE_SCHEMES}) keep their text and lose their target; raw
- *   HTML is never written. Both are counted and reported to the person.
+ *   HTML is never written. Both are counted and reported to the person;
+ * - a title, subtitle, author, date or abstract paragraph comes back as YAML front matter, the form the
+ *   Markdown → Word direction turns into those paragraphs again ({@link BODY_METADATA}).
  */
 
 import { storedZip } from './zip.mjs';
@@ -43,6 +45,14 @@ export const WORD_CONTENT_LIMITS = Object.freeze({
 
 /** URL schemes a link keeps. Anything else keeps its text only. */
 export const SAFE_SCHEMES = Object.freeze(['http', 'https', 'mailto', 'tel']);
+
+/**
+ * Metadata written back as YAML front matter. Pandoc's docx reader takes paragraphs styled Title, Subtitle,
+ * Author, Date and Abstract out of the body into these fields; without them the document's title would
+ * vanish from the Markdown. Any other field is left out, so that nothing but the selected text (no file
+ * property, should a package ever carry `docProps`) can reach the clipboard.
+ */
+const BODY_METADATA = new Set(['title', 'subtitle', 'author', 'date', 'abstract']);
 
 /** The content is larger than a limit: `canOverride` says whether the person may choose to go on. */
 export class WordContentTooLargeError extends Error {
@@ -280,8 +290,13 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const docx = docxFromParts(parts);
   const read = convert({ from: 'docx', to: 'json', 'input-files': ['input.docx'] }, '', { 'input.docx': docx });
   if (!read.stdout) throw new WordContentRefusedError(`Pandoc could not read it (${read.stderr.trim() || 'no detail'})`);
-  const ast = sanitize(JSON.parse(read.stdout), report);
-  // `-raw_html`: Markdown that stays Markdown, no HTML a viewer could run; `wrap: none`: one line per paragraph.
-  const written = convert({ from: 'json', to: 'gfm-raw_html', wrap: 'none' }, JSON.stringify(ast));
+  const ast = /** @type {{ meta: Record<string, unknown> }} */ (sanitize(JSON.parse(read.stdout), report));
+  ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
+  // `-raw_html`: Markdown that stays Markdown, no HTML a viewer could run; `wrap: none`: one line per paragraph;
+  // `standalone` with `yaml_metadata_block`: the metadata kept above as front matter, nothing when there is none.
+  const written = convert(
+    { from: 'json', to: 'gfm-raw_html+yaml_metadata_block', wrap: 'none', standalone: true },
+    JSON.stringify(ast),
+  );
   return { markdown: written.stdout, report };
 }
