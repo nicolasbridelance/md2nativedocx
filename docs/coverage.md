@@ -48,8 +48,8 @@ architecture diagrams take `accTitle` as the drawing's name.
 Every drawing carries alternative text (`wp:docPr` `descr`, and `title` when there is a short name), for
 screen readers and Word's accessibility checker: `accDescr` (and `accTitle`) when the diagram has them, as
 Mermaid makes them its SVG's description; otherwise the diagram's title and its labels in drawing order (a
-chart: its title, its series when it has several, its categories). `.docx` only for now (not `.odt`, not
-`.pptx`).
+chart: its title, its series when it has several, its categories). In a `.odt`, the same text is the
+diagram group's `svg:title` and `svg:desc` (LibreOffice's Title and Description). Not in `.pptx` yet.
 
 ## Settings
 

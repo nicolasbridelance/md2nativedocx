@@ -1,7 +1,8 @@
 /**
  * The alternative text of a rendered diagram: Word's "Alt Text", read by screen readers and required by
  * Word's accessibility checker ("Missing alternative text"), written as `descr` (and `title`) on each
- * `wp:docPr` of the fragment, whatever the diagram became (shapes, SmartArt, chart).
+ * `wp:docPr` of the fragment, whatever the diagram became (shapes, SmartArt, chart). In a `.odt`, the same
+ * text goes in the diagram group's `svg:title` and `svg:desc` (LibreOffice's "Title" and "Description").
  *
  * The author's own words first: Mermaid's `accDescr` (and `accTitle`), the statements Mermaid itself
  * turns into the SVG's description. Without them, the diagram's title and its text in the order it is
@@ -55,10 +56,28 @@ export function withAltText(fragment: string, alt: { descr?: string; title?: str
   );
 }
 
-/** Text runs of WordprocessingML (`w:t`) and DrawingML (`a:t`), in document order. */
+/**
+ * `fragment` (an ODF drawing: one `draw:g`) with `svg:title` and `svg:desc` first in its group, where the
+ * ODF schema places them, unless the group already has either.
+ */
+export function withOdfAltText(fragment: string, alt: { descr?: string; title?: string }): string {
+  if (!alt.descr && !alt.title) return fragment;
+  const elements =
+    (alt.title ? `<svg:title>${escapeXml(alt.title)}</svg:title>` : '') +
+    (alt.descr ? `<svg:desc>${escapeXml(alt.descr)}</svg:desc>` : '');
+  return fragment.replace(/<draw:g\b[^>]*>(?!<svg:(?:title|desc)>)/, (open) => open + elements);
+}
+
+/**
+ * Text runs of WordprocessingML (`w:t`) and DrawingML (`a:t`), and ODF paragraphs (`text:p`) holding no
+ * other paragraph (a shape's text, not the paragraph anchoring the drawing), in document order.
+ */
 function textsOf(xml: string): string[] {
   // `\b` after the `t`: `<w:t>` and `<w:t xml:space=…>`, never `<w:tab/>` or `<a:tbl>`.
-  return [...xml.matchAll(/<([wa]):t\b[^>]*>([^<]*)<\/\1:t>/g)].map((m) => clean(m[2] ?? ''));
+  const runs = /<([wa]):t\b[^>]*>([^<]*)<\/\1:t>|<text:p\b[^>]*>((?:(?!<text:p\b|<\/text:p>)[\s\S])*)<\/text:p>/g;
+  return [...xml.matchAll(runs)].map((m) =>
+    m[3] === undefined ? clean(m[2] ?? '') : clean(m[3].replace(/<text:line-break\/>/g, ' ').replace(/<[^>]*>/g, '')),
+  );
 }
 
 function partTexts(part: AltTextPart): string[] {
