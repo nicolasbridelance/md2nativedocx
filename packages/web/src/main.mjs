@@ -7,6 +7,7 @@ import { MESSAGES, preferredLanguage } from './i18n.mjs';
 import { EXAMPLES } from './examples.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
 import { suggestedFormat } from './format-choice.mjs';
+import { documentLanguageTag } from '../../cli/src/documentLanguage.mjs';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const editor = /** @type {HTMLTextAreaElement} */ ($('markdown'));
@@ -19,6 +20,8 @@ const options = {
   nativeCharts: /** @type {HTMLInputElement} */ ($('opt-charts')),
   toc: /** @type {HTMLInputElement} */ ($('opt-toc')),
 };
+/** The document language: empty for the browser's, else a tag the person typed (`.docx` and `.odt`). */
+const languageInput = /** @type {HTMLInputElement} */ ($('opt-lang'));
 const formatInputs = /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('input[name="format"]')]);
 /** Which options mean something for each format (a deck has no SmartArt, charts or table of contents). */
 const OPTIONS_FOR = { docx: ['smartArt', 'nativeCharts', 'toc'], odt: ['toc'], pptx: [] };
@@ -85,7 +88,31 @@ function applyLanguage() {
   renderEngine();
   renderEditorMeta();
   renderFormat();
+  renderLanguageOption();
   renderJob();
+}
+
+// --- document language ---------------------------------------------------------------------------
+
+/**
+ * The browser's first language, as the document's by default: the person converts for themselves, as in the
+ * Word add-in, which takes Word's. `en-US` (the template's) if the browser gives none.
+ */
+function browserDocumentLanguage() {
+  return documentLanguageTag(navigator.languages?.[0] ?? navigator.language) ?? 'en-US';
+}
+
+/** The language the document gets when the Markdown sets none: the one typed, if it is a tag, else the browser's. */
+function documentLanguage() {
+  return documentLanguageTag(languageInput.value) ?? browserDocumentLanguage();
+}
+
+function renderLanguageOption() {
+  const browserTag = browserDocumentLanguage();
+  const invalid = languageInput.value.trim() !== '' && documentLanguageTag(languageInput.value) === undefined;
+  languageInput.placeholder = browserTag;
+  languageInput.setAttribute('aria-invalid', String(invalid));
+  $('opt-lang-hint').textContent = invalid ? t.optLangInvalid(browserTag) : t.optLangHint(browserTag);
 }
 
 // --- output format -------------------------------------------------------------------------------
@@ -104,6 +131,7 @@ function renderFormat() {
   note.textContent = t.formatNote[format];
   note.hidden = !t.formatNote[format];
   for (const [key, input] of Object.entries(options)) input.disabled = !OPTIONS_FOR[format].includes(key);
+  languageInput.disabled = format === 'pptx';
 }
 
 for (const input of formatInputs) {
@@ -236,7 +264,14 @@ function convert() {
     type: 'convert',
     id: job.id,
     markdown,
-    options: { format, title: outputName(''), smartArt: options.smartArt.checked, nativeCharts: options.nativeCharts.checked, toc: options.toc.checked },
+    options: {
+      format,
+      title: outputName(''),
+      smartArt: options.smartArt.checked,
+      nativeCharts: options.nativeCharts.checked,
+      toc: options.toc.checked,
+      ...(format === 'pptx' ? {} : { lang: documentLanguage() }),
+    },
   });
   if (window.matchMedia('(max-width: 860px)').matches) result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
@@ -415,6 +450,11 @@ for (const [key, input] of Object.entries(options)) {
   if (saved === 'true' || saved === 'false') input.checked = saved === 'true';
   input.addEventListener('change', () => store.set(`option.${key}`, String(input.checked)));
 }
+languageInput.value = store.get('option.lang') ?? '';
+languageInput.addEventListener('input', () => {
+  store.set('option.lang', languageInput.value.trim());
+  renderLanguageOption();
+});
 
 $('lang-switch').addEventListener('click', () => {
   lang = lang === 'fr' ? 'en' : 'fr';

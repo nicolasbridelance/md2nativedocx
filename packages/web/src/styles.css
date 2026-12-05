@@ -397,6 +397,22 @@ details p { margin: 6px 0 0; color: var(--muted); }
 .option input { width: 18px; height: 18px; margin: 3px 0 0; flex: none; accent-color: var(--accent); }
 .option span { display: flex; flex-direction: column; }
 .option small { color: var(--muted); font-size: 0.85rem; }
+/* An option typed rather than ticked: label, field, then the hint. */
+.option-field { flex-direction: column; gap: 4px; cursor: default; }
+.option-field input {
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.option-field input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.option-field input[aria-invalid="true"] { border-color: var(--error); }
+.option-field input[aria-invalid="true"] ~ small { color: var(--error); }
 
 /* --- buttons --- */
 

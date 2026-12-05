@@ -28,6 +28,7 @@ import { postProcessPackage, injectSmartArtIntoPackage } from '../../cli/src/pos
 import { injectChartsIntoPackage } from '../../cli/src/chartParts.mjs';
 import { memoryPartsSource } from '../../cli/src/docxPackage.mjs';
 import { unclosedFenceWarnings } from '../../cli/src/unclosedFences.mjs';
+import { documentLanguageTag } from '../../cli/src/documentLanguage.mjs';
 import { countDiagramBlocks, replaceDiagramBlocks } from './diagram-blocks.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
 import { clipboardDocument } from './clipboard-document.mjs';
@@ -43,20 +44,19 @@ import { extractMermaidBlocks } from '../../pptx/dist/markdown-blocks.js';
  */
 export const ODT_DRAWING_EXTENT = Object.freeze({ cx: 5731510, cy: 8177530 });
 
-/** A BCP 47 language tag as Office gives one (`fr-FR`, `zh-Hans-CN`): letters and digits, hyphen-separated. */
-const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$/;
-
 /**
  * `ast` with `lang` in its metadata when the Markdown sets none: Pandoc's `.docx` writer puts it in the
- * document's default run properties, the language Word checks the text in. A value that is not a language
- * tag is ignored, so nothing but a tag reaches Pandoc.
+ * document's default run properties, the language Word checks the text in (and the `.odt` writer in the
+ * default style's). The tag goes through the CLI's rule ({@link documentLanguageTag}: `fr` becomes `fr-FR`);
+ * a value that is not a language tag is ignored, so nothing but a tag reaches Pandoc.
  * @param {{ meta?: Record<string, unknown> }} ast Pandoc's JSON AST, changed in place.
  * @param {string | undefined} lang
  */
 export function setDocumentLanguage(ast, lang) {
-  if (typeof lang !== 'string' || !LANGUAGE_TAG.test(lang)) return;
+  const tag = documentLanguageTag(lang);
+  if (tag === undefined) return;
   if (ast.meta && Object.prototype.hasOwnProperty.call(ast.meta, 'lang')) return;
-  ast.meta = { ...ast.meta, lang: { t: 'MetaString', c: lang } };
+  ast.meta = { ...ast.meta, lang: { t: 'MetaString', c: tag } };
 }
 
 /**
@@ -73,9 +73,10 @@ export function setDocumentLanguage(ast, lang) {
  *   of the section it pastes into). Without it, the core's default, which is that page's.
  * @property {boolean} [clipboardCopy] For a `.docx`: also write its "Copy for Word" form (default `true`).
  *   The Word add-in, which inserts the `.docx` itself, turns it off.
- * @property {string} [lang] For a `.docx`: the document's language (a BCP 47 tag such as `fr-FR`) when the
- *   Markdown sets none in its metadata, for Word's spelling and grammar; otherwise the bundled
- *   `reference.docx`'s, `en-US`. The Word add-in passes Word's editing language for a new document.
+ * @property {string} [lang] For a `.docx` or `.odt`: the document's language (a BCP 47 tag such as `fr-FR`)
+ *   when the Markdown sets none in its metadata, for Word's spelling and grammar; otherwise the bundled
+ *   reference document's, `en-US`. The page passes the browser's language or the one chosen in its options,
+ *   the Word add-in Word's editing language for a new document.
  *
  * @typedef {'read' | 'diagrams' | 'write' | 'finish'} ConvertStep
  * @typedef {(step: ConvertStep, detail?: { done?: number, total?: number }) => void} ProgressListener
@@ -137,6 +138,7 @@ export function createConverter(pandoc, assets) {
       done += 1;
       onProgress('diagrams', { done, total });
     };
+    setDocumentLanguage(ast, options.lang);
     if (options.format === 'odt') return { ...writeOdt(ast, options, warnings, counted, onProgress), warnings };
     if (options.clipboardCopy === false) return { ...(await writeDocx(ast, options, warnings, counted, onProgress)), warnings };
     const forCopy = structuredClone(ast);
@@ -186,7 +188,6 @@ export function createConverter(pandoc, assets) {
     });
 
     onProgress('write');
-    setDocumentLanguage(ast, options.lang);
     const pandocOptions = { from: 'json', to: 'docx', 'output-file': 'output.docx', 'reference-doc': 'reference.docx' };
     if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
     const written = pandoc.convert(pandocOptions, JSON.stringify(ast), { 'reference.docx': assets.referenceDocx });

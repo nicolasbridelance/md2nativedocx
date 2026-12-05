@@ -49,6 +49,9 @@ const en = {
   optChartsHint: 'Pie, bar, line and radar charts become Word charts with editable data.',
   optToc: 'Table of contents',
   optTocHint: 'Word fills it in when the document is opened.',
+  optLang: 'Document language',
+  optLangHint: (tag) => `Word checks spelling and grammar in it. Empty: your browser’s, ${tag}. A lang: in the Markdown wins.`,
+  optLangInvalid: (tag) => `Not a language tag such as fr-FR or en-GB: your browser’s, ${tag}, is used.`,
 
   convertTo: { docx: 'Convert to Word (.docx)', pptx: 'Convert to PowerPoint (.pptx)', odt: 'Convert to LibreOffice (.odt)' },
   formatLegend: 'Choose what to make',
@@ -155,6 +158,9 @@ const fr = {
   optChartsHint: 'Camemberts, barres, courbes et radars deviennent des graphiques Word aux données modifiables.',
   optToc: 'Table des matières',
   optTocHint: 'Word la remplit à l’ouverture du document.',
+  optLang: 'Langue du document',
+  optLangHint: (tag) => `Word y vérifie l’orthographe et la grammaire. Vide : celle du navigateur, ${tag}. Un lang: dans le Markdown l’emporte.`,
+  optLangInvalid: (tag) => `Ce n’est pas une langue comme fr-FR ou en-GB : celle du navigateur, ${tag}, est utilisée.`,
 
   convertTo: { docx: 'Convertir en Word (.docx)', pptx: 'Convertir en PowerPoint (.pptx)', odt: 'Convertir en LibreOffice (.odt)' },
   formatLegend: 'Choisissez quoi produire',

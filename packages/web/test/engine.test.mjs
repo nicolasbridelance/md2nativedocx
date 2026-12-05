@@ -17,6 +17,14 @@ test('a language tag becomes the document language when the Markdown sets none',
   assert.deepEqual(bare, { meta: { lang: { t: 'MetaString', c: 'zh-Hans-CN' } } });
 });
 
+test('a tag without a region gets its likely one, as in the CLI (Word reads zh as English)', () => {
+  for (const [given, written] of [['fr', 'fr-FR'], ['zh', 'zh-CN'], ['en-gb', 'en-GB']]) {
+    const ast = { meta: {} };
+    setDocumentLanguage(ast, given);
+    assert.deepEqual(ast.meta.lang, { t: 'MetaString', c: written }, given);
+  }
+});
+
 test("the Markdown's own lang wins", () => {
   const ast = { meta: { lang: { t: 'MetaInlines', c: [{ t: 'Str', c: 'de-DE' }] } } };
   setDocumentLanguage(ast, 'fr-FR');
@@ -24,7 +32,7 @@ test("the Markdown's own lang wins", () => {
 });
 
 test('anything but a language tag is ignored', () => {
-  for (const value of [undefined, '', 'fr_FR', 'fr-FR"/><w:x', 'f', 'fr--FR', ' fr-FR', 42]) {
+  for (const value of [undefined, '', 'fr_FR', 'fr-FR"/><w:x', 'f', 'fr--FR', 'fr FR', 42]) {
     const ast = { meta: {} };
     setDocumentLanguage(ast, /** @type {string} */ (value));
     assert.deepEqual(ast.meta, {}, String(value));
