@@ -23,6 +23,21 @@ menu before) and who lands on an English page goes to its twin in that language;
 language, so a crawler reading in English never sees a redirect. Each page keeps its own draft in
 `localStorage`.
 
+Each tool also has its page (`src/tools.mjs`, template `src/tool.html`, no converter on it): the VS Code
+extension (`vscode-extension/`, `fr/extension-vscode/`…) and the Word add-in (`word-add-in/`,
+`fr/complement-word/`…), which says it is in preparation until it is in Microsoft's store. Under the
+heading of every converter page, "Get it on…" badges (VS Code Marketplace, Open VSX, Word) lead to these
+pages rather than to the stores; the tool pages link the stores. Badges and drawings are this project's
+own: no store's or vendor's logo or colours.
+
+A commitments page (`src/commitments.mjs`, template `src/commitments.html`; `commitments/`,
+`fr/engagements/`…), linked from every page's footer, says what is checked before a release, the standards
+followed (Markdown through Pandoc, Mermaid's official examples, Office Open XML, OpenDocument), what never
+goes into a file, and what happens when something is wrong. Each sentence is a promise the code and CI keep
+today; one they stop keeping comes off the page in the same change. Its Mermaid figures
+(`src/mermaid-conformance.mjs`) are tested against the baseline the core's CI locks
+(`test-corpus/mermaid-official/expected-clean.json`).
+
 A page promises only what its example gives: `npm run check:examples` converts each one in its page's
 format with the real `pandoc.wasm` and fails on a missing diagram, a warning, or code left in the output.
 
@@ -66,7 +81,7 @@ landscape tables.
 
 ```bash
 npm run build -w packages/core -w packages/pptx -w packages/clipboard   # the core, the deck builder and the clipboard writer first
-npm run build:site -w packages/web      # dist/: the pages, bundles, reference.docx/.odt, the .odt template, og-image.png, sitemap.xml, the IndexNow key file, pandoc/ (downloads Pandoc once into .cache/)
+npm run build:site -w packages/web      # dist/: the pages and tool pages, bundles, reference.docx/.odt, the .odt template, og-image.png, sitemap.xml, the IndexNow key file, pandoc/ (downloads Pandoc once into .cache/)
 npm test -w packages/web                # unit tests: ZIP, WASI host, diagram blocks, format choice, the pages
 npm run smoke -w packages/web           # real .docx, .odt and .pptx conversions with pandoc.wasm under Node (Node 24+)
 npm run check:examples -w packages/web  # every page's example in its page's format (Node 24+)

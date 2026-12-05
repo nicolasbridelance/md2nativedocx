@@ -1,15 +1,18 @@
 // Builds the static site into packages/web/dist/: its pages (one per entry of src/site-pages.mjs and
-// language, from the src/index.html template), their two bundles (page and worker), the
-// project's reference.docx, reference.odt and .odt template, the link-preview image, a sitemap, the
-// IndexNow key file, and the pinned Pandoc release (scripts/fetch-pandoc.mjs). Needs packages/core built
-// first (npm run build -w packages/core).
+// language, from the src/index.html template; one per tool of src/tools.mjs, from src/tool.html; the
+// commitments page of src/commitments.mjs, from src/commitments.html), their
+// bundles (page, worker, tool page), the project's reference.docx, reference.odt and .odt template, the
+// link-preview image and the tool pages' pictures, a sitemap, the IndexNow key file, and the pinned Pandoc
+// release (scripts/fetch-pandoc.mjs). Needs packages/core built first (npm run build -w packages/core).
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { fetchPandoc } from './fetch-pandoc.mjs';
 import { npmPackagesInBundle, renderNotices } from '../../../scripts/third-party-licenses.mjs';
-import { renderPage, renderSitemap } from './render-page.mjs';
+import { renderCommitmentsPage, renderPage, renderSitemap, renderToolPage } from './render-page.mjs';
 import { LANGUAGES, PAGES } from '../src/site-pages.mjs';
+import { TOOLS } from '../src/tools.mjs';
+import { COMMITMENTS } from '../src/commitments.mjs';
 import { PANDOC_RELEASE } from '../src/pandoc-release.mjs';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -28,13 +31,15 @@ const common = { bundle: true, format: 'esm', platform: 'browser', target: 'es20
 const bundles = [
   await build({ ...common, entryPoints: [here('../src/main.mjs')], outfile: `${dist}/app.js` }),
   await build({ ...common, entryPoints: [here('../src/worker.mjs')], outfile: `${dist}/worker.js` }),
+  // The script of the tool pages and the commitments page: only the language menu.
+  await build({ ...common, entryPoints: [here('../src/tool-page.mjs')], outfile: `${dist}/tool.js` }),
 ];
 const bundled = new Map();
 for (const { metafile } of bundles) for (const p of npmPackagesInBundle(metafile, process.cwd())) bundled.set(`${p.name}@${p.version}`, p);
 writeFileSync(
   `${dist}/THIRD_PARTY_NOTICES.txt`,
   renderNotices(
-    "Third-party code inside this page's scripts (app.js, worker.js). The page's own code is public domain (CC0 1.0).\n"
+    "Third-party code inside this site's scripts (app.js, worker.js, tool.js). The page's own code is public domain (CC0 1.0).\n"
       + 'Pandoc, which this page runs, has its own license and source next to it: pandoc/COPYING.md, pandoc/COPYRIGHT.\n'
       + "md2nativedocx.opendocument is Pandoc's opendocument template with one added loop: Copyright (c) 2014-2023,\n"
       + "John MacFarlane, BSD-3-Clause (the license text, and the templates' dual license, are in pandoc/COPYRIGHT).",
@@ -50,6 +55,23 @@ for (const page of PAGES) {
     writeFileSync(`${folder}index.html`, renderPage(template, page, lang, { siteUrl: SITE_URL, pandocVersion: PANDOC_RELEASE.version }));
   }
 }
+const toolTemplate = readFileSync(here('../src/tool.html'), 'utf8');
+for (const tool of TOOLS) {
+  for (const lang of LANGUAGES) {
+    const folder = `${dist}/${tool.path[lang]}`;
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(`${folder}index.html`, renderToolPage(toolTemplate, tool, lang, { siteUrl: SITE_URL }));
+  }
+}
+const commitmentsTemplate = readFileSync(here('../src/commitments.html'), 'utf8');
+for (const lang of LANGUAGES) {
+  const folder = `${dist}/${COMMITMENTS.path[lang]}`;
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(`${folder}index.html`, renderCommitmentsPage(commitmentsTemplate, lang, { siteUrl: SITE_URL }));
+}
+// The tool pages' pictures (tools.mjs), from where they are made.
+mkdirSync(`${dist}/tools`, { recursive: true });
+copyFileSync(here('../../vscode-extension/docs/demo-vscode.gif'), `${dist}/tools/vscode-export.gif`);
 copyFileSync(here('../src/styles.css'), `${dist}/styles.css`);
 copyFileSync(here('../../vscode-extension/icon.svg'), `${dist}/icon.svg`);
 copyFileSync(here('../../cli/assets/reference.docx'), `${dist}/reference.docx`);

@@ -111,6 +111,10 @@ libellé d'un lien détourné dans le `.odt`, à côté du trait. Écarts avec M
 reconstruction est dans la mémoire de l'agent, `run.mjs` puis `differential.mjs --examples`) : 307 → 211 ;
 officiels toujours 312/312.
 
+- [ ] **Langue de vérification du `.pptx`** : `packages/pptx` marque tout texte `lang="en-US"`, cet export
+      n'ayant pas de langue de document. Pour le `.docx`, fait le 2026-12-05 : SmartArt (`fr-FR` en dur) et
+      graphiques (`en-US`) prennent la langue de `styles.xml` à l'assemblage (`drawingLanguage.mjs`) ; sans
+      marque, Word aurait pris sa langue d'édition (essayé). Vérifié dans Word : `de-DE` 1031, `ja-JP` 1041.
 - [ ] **Gabarit sans police est-asiatique** (trouvé le 2026-12-01, à vérifier dans Word avant de changer, cf. R4) :
       `theme1.xml` a `<a:ea typeface=""/>` sans la liste de polices par écriture du thème Office
       (`<a:font script="Hans" …/>`, `Jpan`, `Hang`, `Hant`…) et les styles par défaut ont

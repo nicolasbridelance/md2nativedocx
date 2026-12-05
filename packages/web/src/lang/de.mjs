@@ -1,5 +1,7 @@
 /** The site in German: same keys as en.mjs. Word's own German names where the page points to them (Daten bearbeiten, Zeichenbereich). */
 
+import { MERMAID_CONFORMANCE as C, MERMAID_CLEAN_PERCENT as P } from '../mermaid-conformance.mjs';
+
 /** @type {import('./en.mjs').Messages} */
 export const messages = {
   lang: 'de',
@@ -100,8 +102,13 @@ export const messages = {
   catalogTitle: 'Weitere Konvertierungen',
 
   elsewhereTitle: 'Auch dort, wo Sie schon arbeiten',
-  vscodeTitle: 'VS-Code-Erweiterung',
-  vscodeText: 'Exportieren Sie das Markdown, das Sie gerade bearbeiten, mit einem Klick. Auch auf Open VSX für VSCodium, Cursor und Windsurf.',
+  getItOn: 'Erhältlich im',
+  comingSoonTo: 'Bald in',
+  featuresTitle: 'Was sie kann',
+  toolOthersTitle: 'Weitere Wege, md2nativedocx zu nutzen',
+  converterTile: 'Im Browser',
+  converterTileText: 'Direkt hier konvertieren: nichts zu installieren, nichts wird irgendwohin gesendet.',
+  followGithub: 'Den Fortschritt auf GitHub verfolgen',
   cliTitle: 'Kommandozeile',
   cliText: 'npx @md2nativedocx/cli bericht.md, mit Ihrer Word-Vorlage, Ihrem Seitenlayout und Ausgabe als .pptx und .odt.',
   mcpTitle: 'MCP-Server',
@@ -135,6 +142,8 @@ export const messages = {
   footerLicense: 'Lizenz',
   footerSource: 'Quellcode',
   footerProject: 'md2nativedocx auf GitHub (gemeinfrei, CC0)',
+  footerCommitments: 'Unsere Grundsätze',
+  commitmentsOthersTitle: 'Wo Sie md2nativedocx nutzen',
 };
 
 /** Each page's own text (site-pages.mjs, PageText). */
@@ -196,6 +205,103 @@ export const pageText = {
     how3Title: 'Alles in LibreOffice bearbeiten',
     how3Text: 'Klicken Sie auf ein Feld, um es neu zu beschriften, ziehen Sie es und seine Verbinder folgen; der Rest ist gewöhnlicher Writer-Text.',
   },
+};
+
+export const toolText = {
+  'vscode-extension': {
+    title: 'VS-Code-Erweiterung: Markdown in Word, Diagramme als bearbeitbare Formen',
+    description: 'Kostenlose VS-Code-Erweiterung, die Markdown nach Word (.docx), PowerPoint und LibreOffice exportiert, Mermaid- und PlantUML-Diagramme als bearbeitbare Formen, SmartArt und Diagramme. Im VS Code Marketplace und auf Open VSX für VSCodium, Cursor und Windsurf.',
+    titleLead: 'Nach Word exportieren,',
+    titleAccent: 'ohne VS Code zu verlassen',
+    tagline: 'Ein Klick macht aus dem Markdown, das Sie bearbeiten, ein vollständiges Word-Dokument, seine Diagramme als Formen, SmartArt und Diagramme, die Ihre Leser bearbeiten können. Für VS Code und über Open VSX für VSCodium, Cursor und Windsurf.',
+    catalog: 'VS-Code-Erweiterung',
+    catalogText: 'Exportieren Sie das Markdown, das Sie bearbeiten, mit einem Klick. Auch auf Open VSX.',
+    imageAlt: 'Eine Markdown-Datei in VS Code mit drei Diagrammen; über jedem sagt eine Zeile, was in Word daraus wird: SmartArt, Word-Formen oder ein Word-Diagramm',
+    features: [
+      { title: 'Ein Klick, dort wo Sie sind', text: 'Nach Word exportieren oben in jeder Markdown-Datei, in der Statusleiste und im Kontextmenü der Dateiliste, mehrere Dateien auf einmal.' },
+      { title: 'Wissen, was aus jedem Diagramm wird', text: 'Über jedem Diagramm sagt eine Zeile, ob es SmartArt, ein Word-Diagramm oder Word-Formen wird, und warum. Mit der Maus darauf zeigen für die Details.' },
+      { title: 'Das Erscheinungsbild Ihres Unternehmens', text: 'Ihre Word-Vorlage, Seitenformat, Ränder, Schriften, Seitenzahlen und ein Inhaltsverzeichnis: Das Dokument ist bereit zur Weitergabe.' },
+      { title: 'PowerPoint, LibreOffice, ein einzelnes Diagramm', text: 'Eine Präsentation mit einer Folie pro Diagramm, eine .odt für LibreOffice oder ein einzelnes Diagramm; Für Word kopieren legt es in die Zwischenablage.' },
+    ],
+    stepsTitle: 'Installieren',
+    steps: [
+      'In VS Code installieren Sie md2nativedocx aus dem VS Code Marketplace, in VSCodium, Cursor oder Windsurf aus Open VSX.',
+      'Öffnen Sie eine Markdown-Datei und klicken Sie oben auf Nach Word exportieren.',
+      'Beim ersten Export lädt die Erweiterung, falls Pandoc nicht installiert ist, einmalig dessen offizielle Version herunter und prüft ihren Fingerabdruck.',
+    ],
+  },
+  'word-add-in': {
+    title: 'Word-Add-in: Markdown in Word einfügen, Diagramme als bearbeitbare Formen',
+    description: 'Das md2nativedocx-Add-in für Microsoft Word, in Vorbereitung: Markdown einfügen oder eine .md-Datei öffnen, Mermaid- und PlantUML-Diagramme als bearbeitbare Formen, SmartArt und Diagramme. In Word konvertiert, nichts wird irgendwohin gesendet.',
+    titleLead: 'Markdown in Word,',
+    titleAccent: 'mit einem Einfügen',
+    tagline: 'Kopieren Sie Markdown von überall, die Antwort eines KI-Assistenten oder eine README, und fügen Sie es in Ihr Word-Dokument ein: Überschriften, Tabellen und Listen als Word-Formatvorlagen, Diagramme als bearbeitbare Formen, SmartArt und Diagramme.',
+    catalog: 'Word-Add-in',
+    catalogText: 'Markdown direkt in Word einfügen. Bald verfügbar.',
+    badge: 'Word',
+    status: 'In Vorbereitung: Das Add-in ist noch nicht im Add-in-Store von Microsoft.',
+    artHome: 'Start',
+    artPaste: 'Markdown einfügen',
+    artFile: '.md-Datei',
+    artSettings: 'Einstellungen',
+    features: [
+      { title: 'Markdown einfügen', text: 'Klicken Sie auf der Registerkarte Start auf Markdown einfügen: Das kopierte Markdown erscheint am Cursor, konvertiert, mit gezeichneten Diagrammen.' },
+      { title: 'Eine .md-Datei öffnen oder einfügen', text: 'Als neues Word-Dokument oder am Cursor des Dokuments, an dem Sie schreiben.' },
+      { title: 'Bearbeitbare Diagramme', text: 'Formen mit verbundenen Pfeilen, SmartArt und Word-Diagramme mit Daten bearbeiten, wie mit dem Konverter dieser Seite.' },
+      { title: 'Nichts verlässt Word', text: 'Pandoc läuft im Add-in selbst: Ihr Text wird nie irgendwohin gesendet.' },
+    ],
+    stepsTitle: 'So wird es funktionieren',
+    steps: [
+      'Fügen Sie md2nativedocx über die Schaltfläche Add-Ins von Word hinzu.',
+      'Auf der Registerkarte Start erscheint eine Gruppe Markdown.',
+      'Kopieren Sie Markdown und klicken Sie auf Markdown einfügen.',
+    ],
+  },
+};
+
+/** The commitments page (commitments.mjs, CommitmentsText). */
+export const commitmentsText = {
+  title: 'Unsere Grundsätze: Qualität, Standards und Sicherheit',
+  description: 'Was md2nativedocx vor jeder Version prüft (das Schema von Word selbst, echtes Word, drei Betriebssysteme), welchen Standards es folgt (Markdown über Pandoc, die offiziellen Mermaid-Beispiele, Office Open XML, OpenDocument) und was es nie in ein Dokument schreibt.',
+  titleLead: 'Was wir versprechen',
+  titleAccent: 'und wie wir es prüfen',
+  tagline: 'Ein Dokument, das Sie weitergeben, muss sich öffnen lassen, richtig aussehen und sicher sein. Hier steht, was md2nativedocx vor jeder Version prüft, welchen Standards es folgt und was es nie tut.',
+  sections: [
+    {
+      title: 'Was wir vor jeder Version prüfen',
+      items: [
+        { title: 'Die Regeln von Word selbst', text: 'Jede Änderung konvertiert eine Reihe von Testdokumenten und lässt sie vom Open XML SDK von Microsoft gegen das Schema prüfen, das Word durchsetzt; .odt-Dateien werden gegen das OpenDocument-Schema geprüft. Die Diagramme, die md2nativedocx zeichnet, müssen ohne einen einzigen Fehler bestehen.' },
+        { title: 'In echtem Word geöffnet', text: 'Eine Änderung am Aussehen eines Diagramms wird vor der Veröffentlichung in Word für den Desktop geöffnet, bei .odt in LibreOffice. Die beiden sind sich nicht immer einig, bestandene Tests reichen also nicht.' },
+        { title: 'Windows, macOS und Linux', text: 'Die Tests laufen bei jeder Änderung auf allen drei Systemen, überall mit derselben festgelegten Pandoc-Version.' },
+        { title: 'Text von irgendwem', text: 'Beschriftungen können von jedem stammen, auch von einem KI-Assistenten. Jede wird maskiert, bevor sie ins Dokument gelangt, und der Diagrammleser wird mit Unmengen zufälliger Eingaben getestet, nicht nur mit Beispielen.' },
+      ],
+    },
+    {
+      title: 'Die Standards, denen wir folgen',
+      items: [
+        { title: 'Markdown, gelesen von Pandoc', text: 'md2nativedocx schreibt keinen eigenen Markdown-Leser. Pandoc, der Referenz-Dokumentkonverter, liest Überschriften, Listen, Tabellen, Fußnoten, Aufgabenlisten, LaTeX-Formeln und YAML-Kopfdaten und schreibt sie als Word-Formatvorlagen und -Formeln.' },
+        { title: 'Mermaid, an Mermaid gemessen', text: `Von den ${C.examples} offiziellen Beispielen von Mermaid ${C.version} werden ${C.clean} (${P}\u00a0%) ohne einen einzigen Hinweis konvertiert, und keines schlägt fehl. Bei jeder Änderung wird jedes außerdem mit dem verglichen, was Mermaid selbst daraus liest, Knoten für Knoten und Verbindung für Verbindung.` },
+        { title: 'Office-Dateien nach Norm', text: '.docx und .pptx folgen Office Open XML (ECMA-376), .odt folgt OpenDocument 1.3 (OASIS). Diagramme werden zu dem, was Word und PowerPoint selbst erzeugen: Formen mit verbundenen Verbindern, SmartArt und Word-Diagramme mit ihren Daten.' },
+        { title: 'Jede Sprache, jede Schrift', text: 'Die Website und die VS-Code-Erweiterung sprechen sechs Sprachen. Beschriftungen in jeder Schrift, mit Akzenten, kyrillisch oder chinesisch, werden so vermessen, dass sie in ihre Kästen passen, chinesische Zeichen in voller Breite, und in Word für den Desktop geprüft.' },
+      ],
+    },
+    {
+      title: 'Was wir nie tun',
+      items: [
+        { title: 'Ihren Text irgendwohin senden', text: 'Diese Website konvertiert in Ihrem Browser, und ihre Seiten dürfen keine andere Website kontaktieren. Die VS-Code-Erweiterung, die Kommandozeile und der MCP-Server konvertieren auf Ihrem eigenen Rechner.' },
+        { title: 'Etwas Aktives in eine Datei schreiben', text: 'Kein Makro, kein Skript, kein Link, dem Word oder LibreOffice folgen würde, um etwas abzurufen: Der Mechanismus hinter dem Follina-Angriff bleibt aus jeder Datei heraus, die md2nativedocx schreibt.' },
+        { title: 'Ungeprüftes ausführen', text: 'Pandoc ist die offizielle Version seiner Autoren, vor dem Start anhand ihres veröffentlichten Fingerabdrucks geprüft, auf dieser Website wie in der VS-Code-Erweiterung. PlantUML wird nie ausgeführt: Sein Text wird vom eigenen Code von md2nativedocx gelesen, und einem !include wird nicht gefolgt.' },
+        { title: 'Den Code verbergen', text: 'md2nativedocx ist vollständig gemeinfrei (CC0) und auf GitHub. Seine npm-Pakete werden von GitHub Actions mit Herkunftsnachweis veröffentlicht, nie vom Rechner einer Person.' },
+      ],
+    },
+    {
+      title: 'Wenn etwas nicht stimmt',
+      items: [
+        { title: 'Nichts verschwindet stillschweigend', text: 'Ein noch nicht gezeichneter Diagrammtyp wird zu einem sichtbaren Hinweis im Dokument, und jede Konvertierung listet ihre Hinweise auf: eine ignorierte Option, ein Symbol, das ein Dokument nicht zeigen kann.' },
+        { title: 'Ein gemeldetes Problem wird zum Test', text: 'Melden Sie es auf GitHub. Ein falsch dargestelltes Diagramm wird zu einem Test, damit derselbe Fehler nicht unbemerkt wiederkommt.' },
+      ],
+    },
+  ],
 };
 
 const FENCE = '```';

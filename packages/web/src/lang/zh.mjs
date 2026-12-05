@@ -3,6 +3,8 @@
  * them (编辑数据, 绘图画布); 图表 for a diagram, as in the VS Code extension, and "Word 图表" for a chart.
  */
 
+import { MERMAID_CONFORMANCE as C, MERMAID_CLEAN_PERCENT as P } from '../mermaid-conformance.mjs';
+
 /** @type {import('./en.mjs').Messages} */
 export const messages = {
   lang: 'zh',
@@ -103,8 +105,13 @@ export const messages = {
   catalogTitle: '其他转换',
 
   elsewhereTitle: '也可以在您常用的工具中使用',
-  vscodeTitle: 'VS Code 扩展',
-  vscodeText: '一键导出您正在编辑的 Markdown。也可在 Open VSX 上用于 VSCodium、Cursor 和 Windsurf。',
+  getItOn: '获取自',
+  comingSoonTo: '即将登陆',
+  featuresTitle: '功能',
+  toolOthersTitle: '使用 md2nativedocx 的其他方式',
+  converterTile: '在浏览器中',
+  converterTileText: '就在这里转换：无需安装，不向任何地方发送内容。',
+  followGithub: '在 GitHub 上关注进展',
   cliTitle: '命令行',
   cliText: 'npx @md2nativedocx/cli report.md，可使用您的 Word 模板和页面设置，并输出 .pptx 和 .odt。',
   mcpTitle: 'MCP 服务器',
@@ -138,6 +145,8 @@ export const messages = {
   footerLicense: '许可证',
   footerSource: '源代码',
   footerProject: 'GitHub 上的 md2nativedocx（公有领域，CC0）',
+  footerCommitments: '我们的承诺',
+  commitmentsOthersTitle: '在哪里使用 md2nativedocx',
 };
 
 /** Each page's own text (site-pages.mjs, PageText). */
@@ -199,6 +208,103 @@ export const pageText = {
     how3Title: '在 LibreOffice 中编辑一切',
     how3Text: '单击方框即可改写文字，拖动它时连接符随之移动；其余部分是普通的 Writer 文本。',
   },
+};
+
+export const toolText = {
+  'vscode-extension': {
+    title: 'VS Code 扩展：Markdown 转 Word，图表为可编辑形状',
+    description: '免费的 VS Code 扩展，将 Markdown 导出为 Word (.docx)、PowerPoint 和 LibreOffice，Mermaid 和 PlantUML 图表成为可编辑的形状、SmartArt 和图表。可从 VS Code Marketplace 获取，也可通过 Open VSX 用于 VSCodium、Cursor 和 Windsurf。',
+    titleLead: '导出到 Word，',
+    titleAccent: '无需离开 VS Code',
+    tagline: '一键将您正在编辑的 Markdown 变成完整的 Word 文档，其中的图表成为读者可以编辑的形状、SmartArt 和图表。适用于 VS Code，并可通过 Open VSX 用于 VSCodium、Cursor 和 Windsurf。',
+    catalog: 'VS Code 扩展',
+    catalogText: '一键导出您正在编辑的 Markdown。也可在 Open VSX 上获取。',
+    imageAlt: 'VS Code 中一个包含三个图表的 Markdown 文件；每个图表上方有一行说明它在 Word 中会变成什么：SmartArt、Word 形状或 Word 图表',
+    features: [
+      { title: '随处一键导出', text: '每个 Markdown 文件顶部、状态栏以及文件列表的右键菜单中都有“导出到 Word”，可一次导出多个文件。' },
+      { title: '清楚每个图表会变成什么', text: '每个图表上方有一行说明它将成为 SmartArt、Word 图表还是 Word 形状，以及原因。将鼠标悬停其上可查看详情。' },
+      { title: '贵公司的样式', text: '您的 Word 模板、页面大小、页边距、字体、页码和目录：导出的文档可直接交付。' },
+      { title: 'PowerPoint、LibreOffice、单个图表', text: '每个图表一张幻灯片的演示文稿、LibreOffice 的 .odt，或单个图表；“复制到 Word”将其放入剪贴板。' },
+    ],
+    stepsTitle: '安装',
+    steps: [
+      '在 VS Code 中从 VS Code Marketplace 安装 md2nativedocx；在 VSCodium、Cursor 或 Windsurf 中从 Open VSX 安装。',
+      '打开一个 Markdown 文件，点击文件顶部的“导出到 Word”。',
+      '首次导出时，如果未安装 Pandoc，扩展会下载一次其官方版本并校验其指纹。',
+    ],
+  },
+  'word-add-in': {
+    title: 'Word 加载项：将 Markdown 粘贴到 Word，图表为可编辑形状',
+    description: '适用于 Microsoft Word 的 md2nativedocx 加载项，正在准备中：粘贴 Markdown 或打开 .md 文件，其中的 Mermaid 和 PlantUML 图表成为可编辑的形状、SmartArt 和图表。在 Word 内部转换，不向任何地方发送内容。',
+    titleLead: 'Markdown 进入 Word，',
+    titleAccent: '只需一次粘贴',
+    tagline: '从任何地方复制 Markdown，例如 AI 助手的回答或 README，然后粘贴到 Word 文档中：标题、表格和列表成为 Word 样式，图表成为可编辑的形状、SmartArt 和图表。',
+    catalog: 'Word 加载项',
+    catalogText: '将 Markdown 直接粘贴到 Word。即将推出。',
+    badge: 'Word',
+    status: '准备中：该加载项尚未上架 Microsoft 加载项商店。',
+    artHome: '开始',
+    artPaste: '粘贴 Markdown',
+    artFile: '.md 文件',
+    artSettings: '设置',
+    features: [
+      { title: '粘贴 Markdown', text: '在“开始”选项卡中点击“粘贴 Markdown”：复制的 Markdown 会出现在光标处，已转换完毕，图表已绘制。' },
+      { title: '打开或插入 .md 文件', text: '作为新的 Word 文档打开，或插入到您正在编写的文档的光标处。' },
+      { title: '可编辑的图表', text: '箭头相连的形状、SmartArt，以及可“编辑数据”的 Word 图表，与本网站的转换器相同。' },
+      { title: '内容不离开 Word', text: 'Pandoc 在加载项内部运行：您的文本绝不会发送到任何地方。' },
+    ],
+    stepsTitle: '使用方式',
+    steps: [
+      '通过 Word 的“加载项”按钮添加 md2nativedocx。',
+      '“开始”选项卡上会出现 Markdown 组。',
+      '复制 Markdown，然后点击“粘贴 Markdown”。',
+    ],
+  },
+};
+
+/** The commitments page (commitments.mjs, CommitmentsText). */
+export const commitmentsText = {
+  title: '我们的承诺：质量、标准与安全',
+  description: 'md2nativedocx 在每次发布前检查什么（Word 自身的架构、真实的 Word、三种操作系统），遵循哪些标准（经由 Pandoc 的 Markdown、Mermaid 官方示例、Office Open XML、OpenDocument），以及它绝不会放进文档的东西。',
+  titleLead: '我们承诺什么，',
+  titleAccent: '以及如何验证',
+  tagline: '交给别人的文档必须能打开、显示正确并且安全。以下是 md2nativedocx 在每个版本发布前检查的内容、遵循的标准，以及它绝不会做的事。',
+  sections: [
+    {
+      title: '每个版本发布前的检查',
+      items: [
+        { title: 'Word 自身的规则', text: '每次修改都会转换一组示例文档，并用 Microsoft 的 Open XML SDK 按 Word 实际执行的架构进行校验；.odt 文件按 OpenDocument 架构校验。md2nativedocx 绘制的图表必须零错误通过。' },
+        { title: '在真实的 Word 中打开', text: '改变图表外观的修改在发布前会在桌面版 Word 中打开查看，.odt 则在 LibreOffice 中查看。两者并不总是一致，所以仅通过测试还不够。' },
+        { title: 'Windows、macOS 和 Linux', text: '每次修改都会在三个系统上运行测试，并且都使用同一个固定版本的 Pandoc。' },
+        { title: '来自任何人的文本', text: '标签可能来自任何人，包括 AI 助手。每个标签在进入文档前都会被转义，图表解析器也会用大量随机输入进行测试，而不仅仅是示例。' },
+      ],
+    },
+    {
+      title: '我们遵循的标准',
+      items: [
+        { title: '由 Pandoc 读取 Markdown', text: 'md2nativedocx 不自己编写 Markdown 解析器。由权威文档转换器 Pandoc 读取标题、列表、表格、脚注、任务列表、LaTeX 公式和 YAML 头信息，并写成 Word 样式和公式。' },
+        { title: '以 Mermaid 为标尺', text: `Mermaid ${C.version} 的 ${C.examples} 个官方示例中，${C.clean} 个（${P}%）转换时没有任何提示，且没有一个失败。每次修改时，每个示例还会与 Mermaid 自身的解析结果逐个节点、逐条连线地比对。` },
+        { title: '符合标准的 Office 文件', text: '.docx 和 .pptx 遵循 Office Open XML（ECMA-376），.odt 遵循 OpenDocument 1.3（OASIS）。图表会变成 Word 和 PowerPoint 自己创建的对象：带粘附连接线的形状、SmartArt，以及带数据的 Word 图表。' },
+        { title: '任何语言，任何文字', text: '本站和 VS Code 扩展支持六种语言。任何文字的标签，无论带重音、西里尔文还是中文，都会经过测量以放入其方框，中文字符按全角计算，并在桌面版 Word 中检查。' },
+      ],
+    },
+    {
+      title: '我们绝不会做的事',
+      items: [
+        { title: '把您的文本发送到任何地方', text: '本站在您的浏览器中完成转换，其页面不允许连接任何其他网站。VS Code 扩展、命令行和 MCP 服务器都在您自己的电脑上转换。' },
+        { title: '在文件中放入任何主动内容', text: '没有宏，没有脚本，也没有 Word 或 LibreOffice 会跟随去获取内容的链接：Follina 攻击所利用的机制被排除在 md2nativedocx 写出的每个文件之外。' },
+        { title: '运行未经验证的程序', text: 'Pandoc 是其作者发布的官方版本，在运行前按其公布的指纹进行校验，本站和 VS Code 扩展都是如此。PlantUML 从不运行：其文本由 md2nativedocx 自己的代码读取，!include 不会被跟随。' },
+        { title: '隐藏代码', text: 'md2nativedocx 的全部内容都属于公有领域（CC0）并公开在 GitHub 上。其 npm 包由 GitHub Actions 发布并附带来源证明，绝不从某个人的电脑上发布。' },
+      ],
+    },
+    {
+      title: '出现问题时',
+      items: [
+        { title: '没有什么会悄悄消失', text: '尚未绘制的图表类型会在文档中变成一条可见的说明，每次转换都会列出其提示：被忽略的选项、文档无法显示的图标。' },
+        { title: '报告的问题会变成测试', text: '请在 GitHub 上告诉我们。转换出错的图表会变成一项测试，同样的错误不会在无人察觉时重现。' },
+      ],
+    },
+  ],
 };
 
 const FENCE = '```';

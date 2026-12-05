@@ -1,0 +1,86 @@
+<!doctype html>
+<!-- The template of the tool pages (src/tools.mjs): scripts/build.mjs fills it as it fills index.html. Its
+     <head> and top bar are index.html's; test/site-pages.test.mjs checks that both carry the same policy. -->
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- index.html's policy: nothing here may load or send anything outside this site. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <link rel="canonical" href="{{url}}">
+{{alternates}}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="md2nativedocx">
+  <meta property="og:locale" content="{{ogLocale}}">
+  <meta property="og:url" content="{{url}}">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:image" content="https://nicolasbridelance.github.io/md2nativedocx/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ogImageAlt}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="{{root}}icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{root}}styles.css">
+  <script type="module" src="{{root}}tool.js"></script>
+</head>
+<body data-tool="{{tool}}">
+  <header class="topbar">
+    <a class="brand" href="{{home}}">
+      <img src="{{root}}icon.svg" alt="" width="32" height="32">
+      <span class="name">md2nativedocx</span>
+    </a>
+    <nav class="topnav">
+      <a href="https://github.com/nicolasbridelance/md2nativedocx" data-text="navGithub"></a>
+      <details class="lang-menu" id="lang-menu">
+        <summary><svg class="globe" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c-2.2 2.4-2.2 10.6 0 13M8 1.5c2.2 2.4 2.2 10.6 0 13"/></svg><span class="visually-hidden" data-text="languageMenu"></span> <span>{{languageName}}</span></summary>
+        <ul>
+{{languageLinks}}
+        </ul>
+      </details>
+    </nav>
+  </header>
+
+  <section class="hero tool-hero">
+    <div class="hero-text">
+      <p class="eyebrow" data-text="eyebrow"></p>
+      <h1><span data-text="titleLead"></span> <span class="accent" data-text="titleAccent"></span></h1>
+      <p class="tagline" data-text="tagline"></p>
+{{status}}
+      <ul class="get-it">
+{{stores}}
+      </ul>
+    </div>
+{{visual}}
+  </section>
+
+  <section class="band features" aria-labelledby="features-title">
+    <h2 id="features-title" data-text="featuresTitle"></h2>
+    <ul class="feature-list">
+{{features}}
+    </ul>
+  </section>
+
+  <section class="band how" aria-labelledby="steps-title">
+    <h2 id="steps-title" data-text="stepsTitle"></h2>
+    <ol class="how-steps">
+{{steps}}
+    </ol>
+  </section>
+
+  <section class="band elsewhere" aria-labelledby="others-title">
+    <h2 id="others-title" data-text="toolOthersTitle"></h2>
+    <ul class="tiles">
+{{others}}
+    </ul>
+  </section>
+
+  <footer class="site-footer">
+    <p><a href="https://github.com/nicolasbridelance/md2nativedocx" data-text="footerProject"></a>. <a href="{{commitments}}" data-text="footerCommitments"></a></p>
+  </footer>
+</body>
+</html>

@@ -1,12 +1,17 @@
-// Writes one page of the site from src/index.html: its language's text in every data-text element, its
-// own heading, questions and format, the links to its other languages (hreflang, the language menu) and
-// to the other pages. Search engines read this HTML as served, so each page carries its own language's
-// words, not the English copy a script would replace.
+// Writes one page of the site: a converter page from src/index.html (its language's text in every data-text
+// element, its own heading, questions and format), a tool page from src/tool.html or the commitments page
+// from src/commitments.html, with the links to its
+// other languages (hreflang, the language menu) and to the other pages. Search engines read this HTML as
+// served, so each page carries its own language's words, not the English copy a script would replace.
 import { LANGUAGE_INFO, MESSAGES } from '../src/i18n.mjs';
 import { LANGUAGES, PAGES, rootFrom } from '../src/site-pages.mjs';
+import { TOOLS } from '../src/tools.mjs';
+import { COMMITMENTS, REFERENCES } from '../src/commitments.mjs';
+import { wordAddInArt } from './tool-art.mjs';
 
 /** @typedef {import('../src/site-pages.mjs').Page} Page */
 /** @typedef {import('../src/site-pages.mjs').Language} Language */
+/** @typedef {import('../src/tools.mjs').Tool} Tool */
 
 /** @param {string} text */
 export function escapeHtml(text) {
@@ -22,6 +27,87 @@ export function pageMessages(page, lang) {
   return { ...MESSAGES[lang], ...page.text[lang] };
 }
 
+/** The command line and the MCP server: on npm, no page of their own here. */
+const PACKAGES = [
+  { href: 'https://www.npmjs.com/package/@md2nativedocx/cli', title: 'cliTitle', text: 'cliText' },
+  { href: 'https://www.npmjs.com/package/@md2nativedocx/mcp', title: 'mcpTitle', text: 'mcpText' },
+];
+
+/**
+ * The badge icons: drawn here, no store's or vendor's logo. `soon` is a page waiting for its tool.
+ * @type {Record<string, string>}
+ */
+const BADGE_ICONS = {
+  marketplace: '<path d="M8 6 3 11l5 5M14 6l5 5-5 5"/>',
+  openvsx: '<path d="M8 6 3 11l5 5M14 6l5 5-5 5M12.5 4.5l-3 13"/>',
+  soon: '<path d="M6 2.5h7l4 4V19.5H6z M13 2.5v4h4 M8.5 11h6 M8.5 14h6 M8.5 17h4"/>',
+};
+
+/**
+ * One "Get it on…" badge.
+ * @param {{ icon: string, kicker: string, name: string, href: string }} badge
+ */
+function badge({ icon, kicker, name, href }) {
+  return `        <li><a class="badge" data-store="${icon}" href="${href}"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true" focusable="false">${BADGE_ICONS[icon]}</svg><span><small>${escapeHtml(kicker)}</small> <strong>${escapeHtml(name)}</strong></span></a></li>`;
+}
+
+/**
+ * A page's links to its own twins: hreflang alternates, and the language menu (each name in its own language).
+ * @param {Record<Language, string>} paths
+ * @param {Language} lang
+ * @param {string} siteUrl
+ * @param {(target: string) => string} href
+ */
+function languageParts(paths, lang, siteUrl, href) {
+  const alternates = [
+    ...LANGUAGES.map((l) => `  <link rel="alternate" hreflang="${LANGUAGE_INFO[l].tag}" href="${siteUrl}${paths[l]}">`),
+    `  <link rel="alternate" hreflang="x-default" href="${siteUrl}${paths.en}">`,
+  ].join('\n');
+  const languageLinks = LANGUAGES.map((l) => {
+    const { tag, name } = LANGUAGE_INFO[l];
+    const current = l === lang ? ' aria-current="page"' : '';
+    return `          <li><a href="${href(paths[l])}" hreflang="${tag}" lang="${tag}" data-lang="${l}"${current}>${escapeHtml(name)}</a></li>`;
+  }).join('\n');
+  return { alternates, languageLinks };
+}
+
+/**
+ * Tiles to the tools, the converter's home page and the npm packages, except the page they are on.
+ * @param {Language} lang
+ * @param {(target: string) => string} href
+ * @param {{ converter: boolean, except?: Tool }} what converter: lead with a tile to the converter.
+ */
+function toolTiles(lang, href, { converter, except }) {
+  const t = MESSAGES[lang];
+  const tile = (/** @type {string} */ link, /** @type {string} */ title, /** @type {string} */ text) =>
+    `      <li><a href="${link}"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(text)}</span></a></li>`;
+  return [
+    ...(converter ? [tile(href(PAGES[0]?.path[lang] ?? ''), t.converterTile, t.converterTileText)] : []),
+    ...TOOLS.filter((tool) => tool !== except).map((tool) => tile(href(tool.path[lang]), tool.text[lang].catalog, tool.text[lang].catalogText)),
+    ...PACKAGES.map((p) => tile(p.href, t[/** @type {'cliTitle'} */ (p.title)], t[/** @type {'cliText'} */ (p.text)])),
+  ].join('\n');
+}
+
+/**
+ * Fills the {{fields}} of a template, then the data-text elements from `t`.
+ * @param {string} template
+ * @param {Record<string, string>} fields Raw HTML, already escaped where it holds text.
+ * @param {Record<string, unknown>} t
+ * @param {Language} lang
+ */
+function fill(template, fields, t, lang) {
+  let html = template.replace(/\{\{(\w+)\}\}/g, (_, name) => {
+    if (!(name in fields)) throw new Error(`site: unknown field {{${name}}} in the template`);
+    return fields[name];
+  });
+  html = html.replace(/(<(\w+)\b[^>]*\sdata-text="(\w+)"[^>]*>)(<\/\2>)/g, (_, open, _tag, key, close) => {
+    const value = t[key];
+    if (typeof value !== 'string') throw new Error(`site: no text "${key}" in ${lang}`);
+    return open + escapeHtml(value) + close;
+  });
+  return html;
+}
+
 /**
  * @param {string} template src/index.html
  * @param {Page} page
@@ -35,10 +121,6 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
   const root = rootFrom(path);
   const href = (/** @type {string} */ target) => (root + target) || './';
 
-  const alternates = [
-    ...LANGUAGES.map((l) => `  <link rel="alternate" hreflang="${LANGUAGE_INFO[l].tag}" href="${siteUrl}${page.path[l]}">`),
-    `  <link rel="alternate" hreflang="x-default" href="${siteUrl}${page.path.en}">`,
-  ].join('\n');
   const faq = page.faq
     .map((key) => {
       const q = t[/** @type {keyof typeof t} */ (`faq${key}Q`)];
@@ -50,46 +132,147 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
   const catalog = PAGES.filter((p) => p !== page)
     .map((p) => `      <li><a href="${href(p.path[lang])}"><strong>${escapeHtml(p.text[lang].catalog)}</strong><span>${escapeHtml(p.text[lang].catalogText)}</span></a></li>`)
     .join('\n');
-  // The language menu: this page in every language, each name written in its own language.
-  const languageLinks = LANGUAGES.map((l) => {
-    const { tag, name } = LANGUAGE_INFO[l];
-    const current = l === lang ? ' aria-current="page"' : '';
-    return `          <li><a href="${href(page.path[l])}" hreflang="${tag}" lang="${tag}" data-lang="${l}"${current}>${escapeHtml(name)}</a></li>`;
-  }).join('\n');
+  // Under the heading, a badge per store, each leading to the tool's page on this site rather than to the
+  // store: that page says what the tool does before anyone installs it, and links the stores itself.
+  const getIt = TOOLS.flatMap((tool) =>
+    tool.stores.length > 0
+      ? tool.stores.map((store) => badge({ icon: store.id, kicker: t.getItOn, name: store.name, href: href(tool.path[lang]) }))
+      : [badge({ icon: 'soon', kicker: t.comingSoonTo, name: tool.text[lang].badge ?? '', href: href(tool.path[lang]) })],
+  ).join('\n');
 
-  /** @type {Record<string, string>} Raw HTML, already escaped where it holds text. */
-  const fields = {
-    lang: LANGUAGE_INFO[lang].tag,
-    title: escapeHtml(`md2nativedocx: ${t.title}`),
-    description: escapeHtml(t.description),
-    url: `${siteUrl}${path}`,
-    alternates,
-    ogLocale: LANGUAGE_INFO[lang].ogLocale,
-    ogImageAlt: escapeHtml(t.ogImageAlt),
-    root,
-    home: href(PAGES[0]?.path[lang] ?? ''),
-    page: page.id,
-    languageName: escapeHtml(LANGUAGE_INFO[lang].name),
-    languageLinks,
-    // The drawing's Mermaid source, with the words of its boxes.
-    heroCode1: escapeHtml(`  A[${t.heroDraft}] --> B{${t.heroReview}}`),
-    heroCode2: escapeHtml(`  B --> C[${t.heroPublish}]`),
-    convertLabel: escapeHtml(t.convertTo[page.format ?? 'docx']),
-    footerPandoc: escapeHtml(t.footerPandoc(pandocVersion)),
-    pandocVersion,
-    faq,
-    catalog,
-  };
-  let html = template.replace(/\{\{(\w+)\}\}/g, (_, name) => {
-    if (!(name in fields)) throw new Error(`site: unknown field {{${name}}} in index.html`);
-    return fields[name];
-  });
-  html = html.replace(/(<(\w+)\b[^>]*\sdata-text="(\w+)"[^>]*>)(<\/\2>)/g, (_, open, _tag, key, close) => {
-    const value = t[/** @type {keyof typeof t} */ (key)];
-    if (typeof value !== 'string') throw new Error(`site: no text "${key}" in ${lang}`);
-    return open + escapeHtml(value) + close;
-  });
-  return html;
+  return fill(
+    template,
+    {
+      lang: LANGUAGE_INFO[lang].tag,
+      title: escapeHtml(`md2nativedocx: ${t.title}`),
+      description: escapeHtml(t.description),
+      url: `${siteUrl}${path}`,
+      ...languageParts(page.path, lang, siteUrl, href),
+      ogLocale: LANGUAGE_INFO[lang].ogLocale,
+      ogImageAlt: escapeHtml(t.ogImageAlt),
+      root,
+      home: href(PAGES[0]?.path[lang] ?? ''),
+      page: page.id,
+      languageName: escapeHtml(LANGUAGE_INFO[lang].name),
+      // The drawing's Mermaid source, with the words of its boxes.
+      heroCode1: escapeHtml(`  A[${t.heroDraft}] --> B{${t.heroReview}}`),
+      heroCode2: escapeHtml(`  B --> C[${t.heroPublish}]`),
+      convertLabel: escapeHtml(t.convertTo[page.format ?? 'docx']),
+      footerPandoc: escapeHtml(t.footerPandoc(pandocVersion)),
+      pandocVersion,
+      faq,
+      catalog,
+      getIt,
+      elsewhere: toolTiles(lang, href, { converter: false }),
+      commitments: href(COMMITMENTS.path[lang]),
+    },
+    t,
+    lang,
+  );
+}
+
+/**
+ * @param {string} template src/tool.html
+ * @param {Tool} tool
+ * @param {Language} lang
+ * @param {{ siteUrl: string }} site siteUrl ends with '/'.
+ * @returns {string}
+ */
+export function renderToolPage(template, tool, lang, { siteUrl }) {
+  const own = tool.text[lang];
+  const t = { ...MESSAGES[lang], ...own };
+  const path = tool.path[lang];
+  const root = rootFrom(path);
+  const href = (/** @type {string} */ target) => (root + target) || './';
+
+  // Here the badges lead to the stores themselves; a tool in no store yet points to its progress instead.
+  const stores = tool.stores.length > 0
+    ? tool.stores.map((store) => badge({ icon: store.id, kicker: t.getItOn, name: store.name, href: store.href })).join('\n')
+    : `        <li><a class="secondary follow" href="https://github.com/nicolasbridelance/md2nativedocx">${escapeHtml(t.followGithub)}</a></li>`;
+  const visual = tool.image
+    ? `    <figure class="tool-shot"><img src="${root}${tool.image.src}" width="${tool.image.width}" height="${tool.image.height}" alt="${escapeHtml(own.imageAlt ?? '')}"></figure>`
+    : tool.id === 'word-add-in'
+      ? wordAddInArt(own, escapeHtml)
+      : '';
+
+  return fill(
+    template,
+    {
+      lang: LANGUAGE_INFO[lang].tag,
+      title: escapeHtml(`md2nativedocx: ${own.title}`),
+      description: escapeHtml(own.description),
+      url: `${siteUrl}${path}`,
+      ...languageParts(tool.path, lang, siteUrl, href),
+      ogLocale: LANGUAGE_INFO[lang].ogLocale,
+      ogImageAlt: escapeHtml(t.ogImageAlt),
+      root,
+      home: href(PAGES[0]?.path[lang] ?? ''),
+      tool: tool.id,
+      languageName: escapeHtml(LANGUAGE_INFO[lang].name),
+      status: own.status ? `      <p class="tool-status">${escapeHtml(own.status)}</p>` : '',
+      stores,
+      visual,
+      features: own.features.map((f) => `      <li><h3>${escapeHtml(f.title)}</h3><p>${escapeHtml(f.text)}</p></li>`).join('\n'),
+      steps: own.steps.map((s) => `      <li><p>${escapeHtml(s)}</p></li>`).join('\n'),
+      others: toolTiles(lang, href, { converter: true, except: tool }),
+      commitments: href(COMMITMENTS.path[lang]),
+    },
+    t,
+    lang,
+  );
+}
+
+/**
+ * @param {string} template src/commitments.html
+ * @param {Language} lang
+ * @param {{ siteUrl: string }} site siteUrl ends with '/'.
+ * @returns {string}
+ */
+export function renderCommitmentsPage(template, lang, { siteUrl }) {
+  const own = COMMITMENTS.text[lang];
+  const t = { ...MESSAGES[lang], ...own };
+  const path = COMMITMENTS.path[lang];
+  const root = rootFrom(path);
+  const href = (/** @type {string} */ target) => (root + target) || './';
+
+  // One band per group of commitments, each commitment a card, as the tool pages show what a tool does.
+  const sections = own.sections
+    .map((section, i) =>
+      [
+        `  <section class="band features" aria-labelledby="commitments-${i + 1}">`,
+        `    <h2 id="commitments-${i + 1}">${escapeHtml(section.title)}</h2>`,
+        '    <ul class="feature-list">',
+        ...section.items.map((item, j) => {
+          // The standard or record the commitment rests on, below it (commitments.mjs, REFERENCES).
+          const refs = (REFERENCES[i]?.[j] ?? []).map((ref) => `<li><a href="${escapeHtml(ref.href)}">${escapeHtml(ref.label)}</a></li>`);
+          const list = refs.length > 0 ? `<ul class="refs">${refs.join('')}</ul>` : '';
+          return `      <li><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p>${list}</li>`;
+        }),
+        '    </ul>',
+        '  </section>',
+      ].join('\n'),
+    )
+    .join('\n\n');
+
+  return fill(
+    template,
+    {
+      lang: LANGUAGE_INFO[lang].tag,
+      title: escapeHtml(`md2nativedocx: ${own.title}`),
+      description: escapeHtml(own.description),
+      url: `${siteUrl}${path}`,
+      ...languageParts(COMMITMENTS.path, lang, siteUrl, href),
+      ogLocale: LANGUAGE_INFO[lang].ogLocale,
+      ogImageAlt: escapeHtml(t.ogImageAlt),
+      root,
+      home: href(PAGES[0]?.path[lang] ?? ''),
+      languageName: escapeHtml(LANGUAGE_INFO[lang].name),
+      sections,
+      others: toolTiles(lang, href, { converter: true }),
+    },
+    t,
+    lang,
+  );
 }
 
 /**
@@ -98,12 +281,12 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
  * @param {string} lastmod YYYY-MM-DD
  */
 export function renderSitemap(siteUrl, lastmod) {
-  const urls = PAGES.flatMap((page) =>
+  const urls = [...PAGES, ...TOOLS, COMMITMENTS].flatMap(({ path }) =>
     LANGUAGES.map((lang) =>
       [
-        `  <url><loc>${siteUrl}${page.path[lang]}</loc><lastmod>${lastmod}</lastmod>`,
-        ...LANGUAGES.map((l) => `    <xhtml:link rel="alternate" hreflang="${LANGUAGE_INFO[l].tag}" href="${siteUrl}${page.path[l]}"/>`),
-        `    <xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}${page.path.en}"/>`,
+        `  <url><loc>${siteUrl}${path[lang]}</loc><lastmod>${lastmod}</lastmod>`,
+        ...LANGUAGES.map((l) => `    <xhtml:link rel="alternate" hreflang="${LANGUAGE_INFO[l].tag}" href="${siteUrl}${path[l]}"/>`),
+        `    <xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}${path.en}"/>`,
         '  </url>',
       ].join('\n'),
     ),

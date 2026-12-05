@@ -1,9 +1,12 @@
 /**
- * The site in English: the texts every page shares, each page's own (site-pages.mjs), and each page's
- * example. Every other language's file has the same three exports with the same keys
+ * The site in English: the texts every page shares, each page's own (site-pages.mjs), each tool page's
+ * (tools.mjs), the commitments page's (commitments.mjs) and each page's example. Every other language's
+ * file has the same exports with the same keys
  * (test/site-pages.test.mjs checks it), so a translator works in one file. English is also what a
  * search engine reads first: the English pages never redirect (main.mjs).
  */
+
+import { MERMAID_CONFORMANCE as C, MERMAID_CLEAN_PERCENT as P } from '../mermaid-conformance.mjs';
 
 export const messages = {
   lang: 'en',
@@ -104,8 +107,13 @@ export const messages = {
   catalogTitle: 'Other conversions',
 
   elsewhereTitle: 'Also where you already work',
-  vscodeTitle: 'VS Code extension',
-  vscodeText: 'Export the Markdown you are editing in one click. Also on Open VSX for VSCodium, Cursor and Windsurf.',
+  getItOn: 'Get it on',
+  comingSoonTo: 'Coming soon to',
+  featuresTitle: 'What it does',
+  toolOthersTitle: 'Other ways to use md2nativedocx',
+  converterTile: 'In your browser',
+  converterTileText: 'Convert right here, nothing to install, nothing sent anywhere.',
+  followGithub: 'Follow it on GitHub',
   cliTitle: 'Command line',
   cliText: 'npx @md2nativedocx/cli report.md, with your Word template, page setup, .pptx and .odt output.',
   mcpTitle: 'MCP server',
@@ -139,6 +147,8 @@ export const messages = {
   footerLicense: 'License',
   footerSource: 'Source code',
   footerProject: 'md2nativedocx on GitHub (public domain, CC0)',
+  footerCommitments: 'Our commitments',
+  commitmentsOthersTitle: 'Where to use md2nativedocx',
 };
 
 /** Each page's own text (site-pages.mjs, PageText). */
@@ -200,6 +210,104 @@ export const pageText = {
     how3Title: 'Edit everything in LibreOffice',
     how3Text: 'Click a box to retype it, drag it and its connectors follow; the rest is ordinary Writer text.',
   },
+};
+
+/** Each tool page’s own text (tools.mjs, ToolText). */
+export const toolText = {
+  'vscode-extension': {
+    title: 'VS Code extension: Markdown to Word, diagrams as editable shapes',
+    description: 'Free VS Code extension that exports Markdown to Word (.docx), PowerPoint and LibreOffice, Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts. On the VS Code Marketplace and on Open VSX for VSCodium, Cursor and Windsurf.',
+    titleLead: 'Export to Word',
+    titleAccent: 'without leaving VS Code',
+    tagline: 'One click turns the Markdown you are editing into a complete Word document, its diagrams as shapes, SmartArt and charts your readers can edit. For VS Code, and through Open VSX for VSCodium, Cursor and Windsurf.',
+    catalog: 'VS Code extension',
+    catalogText: 'Export the Markdown you are editing in one click. Also on Open VSX.',
+    imageAlt: 'A Markdown file in VS Code with three diagrams; above each one, a line says what it becomes in Word: SmartArt, Word shapes or a Word chart',
+    features: [
+      { title: 'One click, from where you are', text: 'Export to Word at the top of every Markdown file, in the status bar and in the file list’s right-click menu, several files at once.' },
+      { title: 'Know what each diagram becomes', text: 'Above each diagram, a line says whether it will be SmartArt, a Word chart or Word shapes, and why. Hover it for the details.' },
+      { title: 'Your company’s look', text: 'Your Word template, page size, margins, fonts, page numbers and a table of contents: the document comes out ready to hand over.' },
+      { title: 'PowerPoint, LibreOffice, one diagram', text: 'A deck with one slide per diagram, an .odt for LibreOffice, or a single diagram; Copy for Word puts it on the clipboard.' },
+    ],
+    stepsTitle: 'Install it',
+    steps: [
+      'In VS Code, install md2nativedocx from the VS Code Marketplace; in VSCodium, Cursor or Windsurf, from Open VSX.',
+      'Open a Markdown file and click Export to Word at the top of it.',
+      'On the first export, if Pandoc is not installed, the extension downloads its official release once and checks its fingerprint.',
+    ],
+  },
+  'word-add-in': {
+    title: 'Word add-in: paste Markdown into Word, diagrams as editable shapes',
+    description: 'The md2nativedocx add-in for Microsoft Word, in preparation: paste Markdown or open a .md file, its Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts. Converted inside Word, nothing sent anywhere.',
+    titleLead: 'Markdown in Word,',
+    titleAccent: 'in one paste',
+    tagline: 'Copy Markdown from anywhere, an AI assistant’s answer or a README, and paste it into your Word document: headings, tables and lists as Word styles, diagrams as shapes, SmartArt and charts you can edit.',
+    catalog: 'Word add-in',
+    catalogText: 'Paste Markdown straight into Word. Coming soon.',
+    badge: 'Word',
+    status: 'In preparation: the add-in is not in Microsoft’s add-in store yet.',
+    artHome: 'Home',
+    artPaste: 'Paste Markdown',
+    artFile: '.md file',
+    artSettings: 'Settings',
+    features: [
+      { title: 'Paste Markdown', text: 'Click Paste Markdown on the Home tab: the Markdown you copied arrives at the cursor, converted, its diagrams drawn.' },
+      { title: 'Open or insert a .md file', text: 'As a new Word document, or at the cursor in the document you are writing.' },
+      { title: 'Diagrams you can edit', text: 'Shapes with attached arrows, SmartArt and Word charts with Edit Data, as with the converter on this site.' },
+      { title: 'Nothing leaves Word', text: 'Pandoc runs inside the add-in itself: your text is never sent anywhere.' },
+    ],
+    stepsTitle: 'How it will work',
+    steps: [
+      'Add md2nativedocx from Word’s Add-ins button.',
+      'A Markdown group appears on the Home tab.',
+      'Copy Markdown, then click Paste Markdown.',
+    ],
+  },
+};
+
+/** The commitments page (commitments.mjs, CommitmentsText). */
+export const commitmentsText = {
+  title: 'Our commitments: quality, standards and safety',
+  description: 'What md2nativedocx checks before every release (Word’s own schema, real Word, three operating systems), the standards it follows (Markdown through Pandoc, Mermaid’s official examples, Office Open XML, OpenDocument) and what it never puts in a document.',
+  titleLead: 'What we promise,',
+  titleAccent: 'and how we check it',
+  tagline: 'A document you hand on has to open, look right and be safe. Here is what md2nativedocx checks before any version is released, the standards it follows, and what it never does.',
+  sections: [
+    {
+      title: 'What we check before anything ships',
+      items: [
+        { title: 'Word’s own rules', text: 'Every change converts a set of sample documents and checks them with Microsoft’s Open XML SDK, against the schema Word enforces; .odt files are checked against the OpenDocument schema. The diagrams md2nativedocx draws must pass without a single error.' },
+        { title: 'Opened in real Word', text: 'A change to how a diagram looks is opened in desktop Word, and in LibreOffice for .odt, before it is released. The two do not always agree, so passing tests is not enough.' },
+        { title: 'Windows, macOS and Linux', text: 'The tests run on all three systems on every change, with the same pinned version of Pandoc everywhere.' },
+        { title: 'Text from anyone', text: 'Labels may come from anyone, an AI assistant included. Each one is escaped before it enters the document, and the diagram reader is tested with masses of random input, not only with examples.' },
+      ],
+    },
+    {
+      title: 'The standards we follow',
+      items: [
+        { title: 'Markdown, read by Pandoc', text: 'md2nativedocx does not write its own Markdown reader. Pandoc, the reference document converter, reads headings, lists, tables, footnotes, task lists, LaTeX formulas and YAML front matter, and writes them as Word styles and equations.' },
+        { title: 'Mermaid, measured against Mermaid', text: `Of the ${C.examples} official examples of Mermaid ${C.version}, ${C.clean} (${P}%) convert without a single remark, and none fails. On every change, each one is also compared with what Mermaid itself reads, node by node and link by link.` },
+        { title: 'Office files by the standard', text: '.docx and .pptx follow Office Open XML (ECMA-376), .odt follows OpenDocument 1.3 (OASIS). Diagrams become what Word and PowerPoint make themselves: shapes with attached connectors, SmartArt, and charts with their data.' },
+        { title: 'Every language, every script', text: 'The site and the VS Code extension speak six languages. Labels in any script, accented, Cyrillic or Chinese, are measured to fit their boxes, Chinese characters at their full width, and checked in desktop Word.' },
+      ],
+    },
+    {
+      title: 'What we never do',
+      items: [
+        { title: 'Send your text anywhere', text: 'This site converts in your browser, and its pages are not allowed to contact any other site. The VS Code extension, the command line and the MCP server convert on your own machine.' },
+        { title: 'Put anything active in a file', text: 'No macro, no script, no link that Word or LibreOffice would follow to fetch something: the mechanism behind the Follina attack is left out of every file md2nativedocx writes.' },
+        { title: 'Run what was not checked', text: 'Pandoc is the official release of its authors, checked against its published fingerprint before it runs, on this site and in the VS Code extension. PlantUML is never run: its text is read by md2nativedocx’s own code, and an !include is not followed.' },
+        { title: 'Hide the code', text: 'All of md2nativedocx is public domain (CC0) and on GitHub. Its npm packages are published by GitHub Actions with provenance, never from someone’s computer.' },
+      ],
+    },
+    {
+      title: 'When something is not right',
+      items: [
+        { title: 'Nothing disappears silently', text: 'A diagram type not drawn yet becomes a visible note in the document, and each conversion lists its remarks: an option ignored, an icon a document cannot show.' },
+        { title: 'A reported problem becomes a test', text: 'Tell us on GitHub. A diagram that came out wrong becomes a test, so the same mistake cannot come back unnoticed.' },
+      ],
+    },
+  ],
 };
 
 const FENCE = '```';
