@@ -1,12 +1,12 @@
 {
   "actions": [
-    { "id": "spikeShortcutCopy", "type": "ExecuteFunction", "name": "Spike: copy as Markdown" },
-    { "id": "spikeShortcutCut", "type": "ExecuteFunction", "name": "Spike: cut as Markdown" },
-    { "id": "spikeShortcutPaste", "type": "ExecuteFunction", "name": "Spike: paste Markdown" }
+    { "id": "pasteShortcut", "type": "ExecuteFunction", "name": "Paste Markdown" },
+    { "id": "copyShortcut", "type": "ExecuteFunction", "name": "Copy as Markdown" },
+    { "id": "cutShortcut", "type": "ExecuteFunction", "name": "Cut as Markdown" }
   ],
   "shortcuts": [
-    { "action": "spikeShortcutCopy", "key": { "default": "Ctrl+Alt+Shift+C" } },
-    { "action": "spikeShortcutCut", "key": { "default": "Ctrl+Alt+Shift+X" } },
-    { "action": "spikeShortcutPaste", "key": { "default": "Ctrl+Alt+Shift+V" } }
+    { "action": "pasteShortcut", "key": { "default": "Ctrl+Alt+Shift+V" } },
+    { "action": "copyShortcut", "key": { "default": "Ctrl+Alt+Shift+C" } },
+    { "action": "cutShortcut", "key": { "default": "Ctrl+Alt+Shift+X" } }
   ]
 }

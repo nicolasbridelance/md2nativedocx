@@ -131,3 +131,7 @@ de Word ; Ctrl+Maj+Alt+V est « Insertion automatique » : Office a demandé à 
 garder (choisi ici : l'add-in, sur le poste du mainteneur ; réversible par « Réinitialiser les
 préférences de raccourci des compléments Office »). Résultats bruts : `spike-output/shortcut-*`
 (non versionnés).
+
+Mis en œuvre le même jour dans l'add-in lui-même (`UX_SPEC.md` §2.13, lot 3) ; l'add-in d'essai
+(`manifest-spike-shortcuts.xml`, `src/shortcuts.js`, `src/shortcuts.html`, `sideload.ps1 -Shortcuts`) a
+alors été retiré du dépôt, son historique reste dans Git.

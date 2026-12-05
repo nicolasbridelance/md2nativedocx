@@ -123,11 +123,14 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      depuis son classeur intégré (`pie`, `xychart`), formes et connecteurs → `flowchart` même retouchés,
      ce qui demande l'identité des objets (§2bis). **Palier 3** : images et formes étrangères, aujourd'hui
      `[image: …]` / `[drawing: …]` avec leur texte de remplacement ; mieux si un usage le demande ;
-   - **raccourcis clavier** (lot 3) : essai du 2026-12-05 concluant en vrais appuis (Ctrl+Maj+Alt+C/X/V,
-     presse-papiers écrit et lu, focus rendu au document quand le volet était fermé ; détail : `UX_SPEC.md`
-     §2.13, lot 3). **Décision au mainteneur** : Ctrl+Maj+Alt+V est déjà « Insertion automatique » dans
-     Word (Office demande à la première frappe), garder V ou prendre une autre lettre. À construire
-     ensuite : le volet devient la page du *shared runtime* (une adresse pour tous les boutons) ;
+   - ~~**raccourcis clavier** (lot 3)~~ (fait le 2026-12-05, branche `feat/word-addin-shared-runtime`, vrais
+     clics et vrais appuis dans Word 16.0.20625 ; détail : `UX_SPEC.md` §2.13, lot 3) : le volet est la page
+     du *shared runtime*, chaque bouton, le clic droit et Ctrl+Maj+Alt+V/C/X y sont des commandes ; Coller,
+     Copier et le clic droit marchent désormais du premier clic. Ctrl+Maj+Alt+V gardé malgré « Insertion
+     automatique » (décision du mainteneur, `UX_SPEC.md` D10). Reste : le nom des actions dans la boîte de
+     conflit d'Office est en anglais (« Paste Markdown ») ; les traduire par `ResourcesUrl` de
+     `ExtendedOverrides`, dont la page Microsoft ne précise pas la forme par langue (à essayer en vrai) ;
+     raccourcis sur Mac (`Ctrl` ou `Command` ?) et Word sur le web, à essayer ;
    - captures du ruban en thèmes Couleur et Noir à 100 et 150 % (le thème d'Office suit le compte : au
      mainteneur) ; recherche Alt+Q à revoir avec un add-in installé ; Word sur le web pour « Ouvrir » (D3) ;
    - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis

@@ -20,8 +20,6 @@ const bundles = [
   // The ADR 0008 spike harness (function commands and their pane), kept while the add-in is built.
   await build({ ...common, entryPoints: [here('../src/commands.js')], outfile: `${dist}/commands.js` }),
   await build({ ...common, entryPoints: [here('../src/taskpane.js')], outfile: `${dist}/taskpane.js` }),
-  // The keyboard-shortcut spike (manifest-spike-shortcuts.xml).
-  await build({ ...common, entryPoints: [here('../src/shortcuts.js')], outfile: `${dist}/shortcuts.js` }),
 ];
 const bundled = new Map();
 for (const { metafile } of bundles) for (const p of npmPackagesInBundle(metafile, process.cwd())) bundled.set(`${p.name}@${p.version}`, p);
@@ -30,6 +28,6 @@ writeFileSync(
   renderNotices("Third-party code inside the add-in's scripts. The add-in's own code is public domain (CC0 1.0).", [...bundled.values()].sort((a, b) => a.name.localeCompare(b.name))),
 );
 
-for (const file of ['pane.html', 'pane.css', 'functions.html', 'commands.html', 'taskpane.html', 'shortcuts.html', 'shortcuts.json']) copyFileSync(here(`../src/${file}`), `${dist}/${file}`);
+for (const file of ['pane.html', 'pane.css', 'shortcuts.json', 'commands.html', 'taskpane.html']) copyFileSync(here(`../src/${file}`), `${dist}/${file}`);
 cpSync(here('../assets'), `${dist}/assets`, { recursive: true });
 console.log('word-addin: built dist/');

@@ -2,8 +2,10 @@
 <!--
   Manifest of the Word add-in (UX_SPEC Part 2): one "Markdown" group at the end of the Home tab, with
   Paste Markdown, Copy as Markdown (also on the right-click menu of a selection, D5), Cut as Markdown, a ".md file" menu
-  (Open, Insert, Save as .md) and Settings. Every button opens the one pane
-  (pane.html), on the view its address names. Icons: style C at every size the manifest takes (D9).
+  (Open, Insert, Save as .md) and Settings. Every button runs a command in the one shared runtime, the
+  pane page (pane.html), which shows the pane and picks the view (UX_SPEC §2.13, lot 3); Ctrl+Shift+Alt+V, C
+  and X run Paste, Copy and Cut (shortcuts.json). SharedRuntime 1.1 is required: Word 2205 or later on
+  Windows, 16.61 on Mac, Word on the web; the shortcuts need Word 2408, 16.88 on Mac. Icons: style C at every size the manifest takes (D9).
   Words: English by default, and an Override for each Office display language of the extension's five
   others, one per region (Office does not fall back from fr-CA to fr-FR); test/pane-text.test.mjs checks
   that none is missing. The pane's own words are in src/pane-text.mjs.
@@ -14,7 +16,7 @@
 -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
   <Id>4271efc9-4be5-4c0e-8c9f-07bb53564022</Id>
-  <Version>1.1.0.0</Version>
+  <Version>1.2.0.0</Version>
   <ProviderName>md2nativedocx</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="md2nativedocx"/>
@@ -33,6 +35,11 @@
   <Hosts>
     <Host Name="Document"/>
   </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.1">
+      <Set Name="SharedRuntime" MinVersion="1.1"/>
+    </Sets>
+  </Requirements>
   <DefaultSettings>
     <SourceLocation DefaultValue="https://localhost:3000/word/pane.html"/>
   </DefaultSettings>
@@ -40,13 +47,17 @@
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
     <Hosts>
       <Host xsi:type="Document">
+        <!-- One long-lived runtime: the pane page, where every command and shortcut runs (pane.mjs). -->
+        <Runtimes>
+          <Runtime resid="Pane.Url" lifetime="long"/>
+        </Runtimes>
         <DesktopFormFactor>
           <GetStarted>
             <Title resid="GetStarted.Title"/>
             <Description resid="GetStarted.Description"/>
             <LearnMoreUrl resid="Help.Url"/>
           </GetStarted>
-          <FunctionFile resid="Functions.Url"/>
+          <FunctionFile resid="Pane.Url"/>
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
             <OfficeTab id="TabHome">
               <Group id="Md2DocxGroup">
@@ -56,28 +67,19 @@
                   <Label resid="Paste.Label"/>
                   <Supertip><Title resid="Paste.Label"/><Description resid="Paste.Tip"/></Supertip>
                   <Icon><bt:Image size="16" resid="Paste.16"/><bt:Image size="20" resid="Paste.20"/><bt:Image size="24" resid="Paste.24"/><bt:Image size="32" resid="Paste.32"/><bt:Image size="40" resid="Paste.40"/><bt:Image size="48" resid="Paste.48"/><bt:Image size="64" resid="Paste.64"/><bt:Image size="80" resid="Paste.80"/></Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Md2DocxPane</TaskpaneId>
-                    <SourceLocation resid="Pane.Paste.Url"/>
-                  </Action>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>paste</FunctionName></Action>
                 </Control>
                 <Control xsi:type="Button" id="CopyMdButton">
                   <Label resid="Copy.Label"/>
                   <Supertip><Title resid="Copy.Label"/><Description resid="Copy.Tip"/></Supertip>
                   <Icon><bt:Image size="16" resid="Copy.16"/><bt:Image size="20" resid="Copy.20"/><bt:Image size="24" resid="Copy.24"/><bt:Image size="32" resid="Copy.32"/><bt:Image size="40" resid="Copy.40"/><bt:Image size="48" resid="Copy.48"/><bt:Image size="64" resid="Copy.64"/><bt:Image size="80" resid="Copy.80"/></Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Md2DocxPane</TaskpaneId>
-                    <SourceLocation resid="Pane.Copy.Url"/>
-                  </Action>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>copy</FunctionName></Action>
                 </Control>
                 <Control xsi:type="Button" id="CutMdButton">
                   <Label resid="Cut.Label"/>
                   <Supertip><Title resid="Cut.Label"/><Description resid="Cut.Tip"/></Supertip>
                   <Icon><bt:Image size="16" resid="Cut.16"/><bt:Image size="20" resid="Cut.20"/><bt:Image size="24" resid="Cut.24"/><bt:Image size="32" resid="Cut.32"/><bt:Image size="40" resid="Cut.40"/><bt:Image size="48" resid="Cut.48"/><bt:Image size="64" resid="Cut.64"/><bt:Image size="80" resid="Cut.80"/></Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Md2DocxPane</TaskpaneId>
-                    <SourceLocation resid="Pane.Cut.Url"/>
-                  </Action>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>cut</FunctionName></Action>
                 </Control>
                 <Control xsi:type="Menu" id="MdFileMenu">
                   <Label resid="File.Label"/>
@@ -88,28 +90,19 @@
                       <Label resid="Open.Label"/>
                       <Supertip><Title resid="Open.Label"/><Description resid="Open.Tip"/></Supertip>
                       <Icon><bt:Image size="16" resid="Open.16"/><bt:Image size="20" resid="Open.20"/><bt:Image size="24" resid="Open.24"/><bt:Image size="32" resid="Open.32"/><bt:Image size="40" resid="Open.40"/><bt:Image size="48" resid="Open.48"/><bt:Image size="64" resid="Open.64"/><bt:Image size="80" resid="Open.80"/></Icon>
-                      <Action xsi:type="ShowTaskpane">
-                        <TaskpaneId>Md2DocxPane</TaskpaneId>
-                        <SourceLocation resid="Pane.Open.Url"/>
-                      </Action>
+                      <Action xsi:type="ExecuteFunction"><FunctionName>open</FunctionName></Action>
                     </Item>
                     <Item id="InsertMdItem">
                       <Label resid="Insert.Label"/>
                       <Supertip><Title resid="Insert.Label"/><Description resid="Insert.Tip"/></Supertip>
                       <Icon><bt:Image size="16" resid="Insert.16"/><bt:Image size="20" resid="Insert.20"/><bt:Image size="24" resid="Insert.24"/><bt:Image size="32" resid="Insert.32"/><bt:Image size="40" resid="Insert.40"/><bt:Image size="48" resid="Insert.48"/><bt:Image size="64" resid="Insert.64"/><bt:Image size="80" resid="Insert.80"/></Icon>
-                      <Action xsi:type="ShowTaskpane">
-                        <TaskpaneId>Md2DocxPane</TaskpaneId>
-                        <SourceLocation resid="Pane.Insert.Url"/>
-                      </Action>
+                      <Action xsi:type="ExecuteFunction"><FunctionName>insert</FunctionName></Action>
                     </Item>
                     <Item id="SaveMdItem">
                       <Label resid="Save.Label"/>
                       <Supertip><Title resid="Save.Label"/><Description resid="Save.Tip"/></Supertip>
                       <Icon><bt:Image size="16" resid="Save.16"/><bt:Image size="20" resid="Save.20"/><bt:Image size="24" resid="Save.24"/><bt:Image size="32" resid="Save.32"/><bt:Image size="40" resid="Save.40"/><bt:Image size="48" resid="Save.48"/><bt:Image size="64" resid="Save.64"/><bt:Image size="80" resid="Save.80"/></Icon>
-                      <Action xsi:type="ShowTaskpane">
-                        <TaskpaneId>Md2DocxPane</TaskpaneId>
-                        <SourceLocation resid="Pane.Save.Url"/>
-                      </Action>
+                      <Action xsi:type="ExecuteFunction"><FunctionName>save</FunctionName></Action>
                     </Item>
                   </Items>
                 </Control>
@@ -117,15 +110,12 @@
                   <Label resid="Settings.Label"/>
                   <Supertip><Title resid="Settings.Label"/><Description resid="Settings.Tip"/></Supertip>
                   <Icon><bt:Image size="16" resid="Settings.16"/><bt:Image size="20" resid="Settings.20"/><bt:Image size="24" resid="Settings.24"/><bt:Image size="32" resid="Settings.32"/><bt:Image size="40" resid="Settings.40"/><bt:Image size="48" resid="Settings.48"/><bt:Image size="64" resid="Settings.64"/><bt:Image size="80" resid="Settings.80"/></Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Md2DocxPane</TaskpaneId>
-                    <SourceLocation resid="Pane.Settings.Url"/>
-                  </Action>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>settings</FunctionName></Action>
                 </Control>
               </Group>
             </OfficeTab>
           </ExtensionPoint>
-          <!-- Right-click on a selection (D5): a function command has no clipboard (spike 1), so it opens the pane, which copies.
+          <!-- Right-click on a selection (D5): the Copy command, which shows the pane to have the clipboard (spike 5).
                Named after the add-in, because recent Word has its own "Copy as Markdown" on the same menu. -->
           <ExtensionPoint xsi:type="ContextMenu">
             <OfficeMenu id="ContextMenuText">
@@ -133,10 +123,7 @@
                 <Label resid="ContextCopy.Label"/>
                 <Supertip><Title resid="ContextCopy.Label"/><Description resid="Copy.Tip"/></Supertip>
                 <Icon><bt:Image size="16" resid="Copy.16"/><bt:Image size="20" resid="Copy.20"/><bt:Image size="24" resid="Copy.24"/><bt:Image size="32" resid="Copy.32"/><bt:Image size="40" resid="Copy.40"/><bt:Image size="48" resid="Copy.48"/><bt:Image size="64" resid="Copy.64"/><bt:Image size="80" resid="Copy.80"/></Icon>
-                <Action xsi:type="ShowTaskpane">
-                  <TaskpaneId>Md2DocxPane</TaskpaneId>
-                  <SourceLocation resid="Pane.Copy.Url"/>
-                </Action>
+                <Action xsi:type="ExecuteFunction"><FunctionName>copy</FunctionName></Action>
               </Control>
             </OfficeMenu>
           </ExtensionPoint>
@@ -219,14 +206,7 @@
         <bt:Image id="Settings.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Functions.Url" DefaultValue="https://localhost:3000/word/functions.html"/>
-        <bt:Url id="Pane.Paste.Url" DefaultValue="https://localhost:3000/word/pane.html?action=paste"/>
-        <bt:Url id="Pane.Copy.Url" DefaultValue="https://localhost:3000/word/pane.html?action=copy"/>
-        <bt:Url id="Pane.Cut.Url" DefaultValue="https://localhost:3000/word/pane.html?action=cut"/>
-        <bt:Url id="Pane.Save.Url" DefaultValue="https://localhost:3000/word/pane.html?action=save"/>
-        <bt:Url id="Pane.Open.Url" DefaultValue="https://localhost:3000/word/pane.html?view=file&amp;action=open"/>
-        <bt:Url id="Pane.Insert.Url" DefaultValue="https://localhost:3000/word/pane.html?view=file&amp;action=insert"/>
-        <bt:Url id="Pane.Settings.Url" DefaultValue="https://localhost:3000/word/pane.html?view=settings"/>
+        <bt:Url id="Pane.Url" DefaultValue="https://localhost:3000/word/pane.html"/>
         <bt:Url id="Help.Url" DefaultValue="https://nicolasbridelance.github.io/md2nativedocx/"/>
       </bt:Urls>
       <bt:ShortStrings>
@@ -415,4 +395,5 @@
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>
+  <ExtendedOverrides Url="https://localhost:3000/word/shortcuts.json"></ExtendedOverrides>
 </OfficeApp>

@@ -1,21 +1,26 @@
 /* global Office Word */
 /**
- * The add-in's pane (ADR 0008, UX_SPEC Part 2): one page, four views, chosen by the address the ribbon
- * button opens (manifest.xml):
+ * The add-in's pane (ADR 0008, UX_SPEC Part 2) and its shared runtime (UX_SPEC §2.13, lot 3): one page,
+ * loaded once and kept, that every ribbon button, the right-click item and the keyboard shortcuts reach as
+ * a command (manifest.xml, shortcuts.json; `COMMANDS` below). A command shows the pane, which gives it the
+ * focus and with it the clipboard (spike 5), then picks the view and acts:
  *
- *   - `?action=paste`: Paste Markdown. The pane reads the clipboard as soon as it loads when it has the
- *     focus, and pastes in place of the selection taken at that moment. Word most often keeps the focus
- *     in the document (spike 1, then real clicks on 2026-12-04): the pane then asks for one click on its
- *     own Paste button. Only this address pastes on its own (D4): not Settings, the Add-ins menu, a reload.
- *   - `?action=copy`: Copy as Markdown, from the ribbon or the right-click menu (D5): the selection to
- *     Markdown (Word → Markdown, ADR 0014, `packages/web/src/word-markdown.mjs` in the same worker), then
- *     to the clipboard; same focus rule as Paste.
- *   - `?action=cut`: Cut as Markdown, from the ribbon: the same, then the selection is removed from the
- *     document, only once the Markdown is on the clipboard.
- *   - `?action=save`: Save as .md, from the ".md file" menu: the whole document to Markdown, then to a file
- *     the person chooses in the system's Save As dialog (a download where the pane has none).
- *   - `?view=file&action=open|insert`: a .md file opened in a new document, or inserted at the cursor.
- *   - `?view=settings`: diagram options and the pane's appearance (§2.8, D9).
+ *   - `paste`: Paste Markdown, in place of the selection taken at that moment. Only this command pastes on
+ *     its own (D4): not Settings, the Add-ins menu, Word reloading the pane.
+ *   - `copy`: Copy as Markdown, from the ribbon or the right-click menu (D5): the selection to Markdown
+ *     (Word → Markdown, ADR 0014, `packages/web/src/word-markdown.mjs` in the same worker), then to the
+ *     clipboard.
+ *   - `cut`: Cut as Markdown: the same, then the selection is removed from the document, only once the
+ *     Markdown is on the clipboard.
+ *   - `save`: Save as .md, from the ".md file" menu: the whole document to Markdown, then to a file the
+ *     person chooses in the system's Save As dialog (a download where the pane has none). It waits for its
+ *     button: the dialog needs a click.
+ *   - `open`, `insert`: a .md file opened in a new document, or inserted at the cursor.
+ *   - `settings`: diagram options and the pane's appearance (§2.8, D9).
+ *
+ * Ctrl+Shift+Alt+V, C and X run paste, copy and cut. Started with the pane closed, a shortcut closes it
+ * again when all went well and there is nothing to read, which gives the focus back to the document; when
+ * there is something to say (a note, an error) the pane stays open.
  *
  * The conversion is the browser converter's (packages/web/src/worker.mjs: pandoc.wasm, the core and the
  * CLI's post-processing, in a worker served next to this pane); the `.docx` it writes becomes the flat OPC
@@ -80,7 +85,7 @@ const PASTE_BODIES = new Set(['MainDoc', 'TableCell']);
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const mb = (bytes) => (bytes / 1e6).toFixed(0);
-const params = new URLSearchParams(location.search);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** @type {ReturnType<typeof textFor>} */
 let t = textFor(undefined);
@@ -587,10 +592,10 @@ async function openAsDocument(markdown) {
 async function pasteClipboard() {
   if (busy) return;
   if (!document.hasFocus()) {
-    // Opened by the ribbon button, Word most often keeps the focus in the document (verified in Word
-    // 2026-12-04; window.focus() does not take it) and the clipboard cannot be read. The pane's own
-    // button works at the first click. Not the manual box: it would look focused while Ctrl+V goes to
-    // the document, as raw Markdown.
+    // The command's showAsTaskpane() did not bring the focus (showPane), or the person clicked back into
+    // the document: the clipboard cannot be read (window.focus() does not take the focus, verified in
+    // Word 2026-12-04). The pane's own button works at the first click. Not the manual box: it would look
+    // focused while Ctrl+V goes to the document, as raw Markdown.
     showCard('info', t.clickToPaste);
     $('paste-btn').focus();
     return;
@@ -616,10 +621,11 @@ async function pasteClipboard() {
 }
 
 /**
- * What the way-back view does (Word → Markdown): Copy as Markdown, Cut as Markdown when the ribbon's Cut
- * opened the pane, Save as .md when the ".md file" menu's Save did.
+ * What the way-back view does (Word → Markdown): Copy as Markdown, Cut as Markdown after the Cut command,
+ * Save as .md after the ".md file" menu's Save. Set by `setWayBack()`.
+ * @type {'copy' | 'cut' | 'save'}
  */
-const wayBack = /** @type {'copy' | 'cut' | 'save'} */ (['cut', 'save'].includes(params.get('action') ?? '') ? params.get('action') : 'copy');
+let wayBack = 'copy';
 
 /** The view's main button, and "Convert anyway" above the size asked about. */
 const runWayBack = (allowLarge = false) => (wayBack === 'save' ? saveAsMarkdown(allowLarge) : copyAsMarkdown(allowLarge));
@@ -637,8 +643,8 @@ async function copyAsMarkdown(allowLarge = false) {
   const action = wayBack;
   $('copy-out').hidden = true;
   if (!document.hasFocus()) {
-    // As for Paste: opened by the ribbon or the right-click menu, the pane most often has no focus, and
-    // the clipboard cannot be written. Its own button works at the first click.
+    // As for Paste: without the focus the clipboard cannot be written. Its own button works at the first
+    // click.
     showCard('info', action === 'cut' ? t.clickToCut : t.clickToCopy);
     $('copy-btn').focus();
     return;
@@ -834,8 +840,15 @@ async function takeFile(file) {
 const canOpen = () => Office.context.requirements.isSetSupported('WordApi', '1.3');
 const fileMode = () => /** @type {'open' | 'insert'} */ ((/** @type {HTMLInputElement | null} */ (document.querySelector('input[name="file-mode"]:checked')))?.value ?? 'insert');
 
+/**
+ * The view Settings goes back to: the last one a command or the Add-ins menu showed.
+ * @type {'paste' | 'copy' | 'file'}
+ */
+let home = 'paste';
+
 /** @param {'paste' | 'copy' | 'file' | 'settings'} view */
 function showView(view) {
+  if (view !== 'settings') home = view;
   $('view-paste').hidden = view !== 'paste';
   $('view-copy').hidden = view !== 'copy';
   $('view-file').hidden = view !== 'file';
@@ -848,11 +861,28 @@ function showView(view) {
   if (view === 'copy' && $('card').dataset.state === 'idle') showCard('idle', wayBackReady());
 }
 
-/** The view an address opens, and the one Settings goes back to. */
-const homeView = () => (params.get('view') === 'file' ? 'file' : ['copy', 'cut', 'save'].includes(params.get('action') ?? '') ? 'copy' : 'paste');
-
 /** The way-back view's first words: what to select, or for Save, what the button does. */
 const wayBackReady = () => (wayBack === 'save' ? t.saveReady : wayBack === 'cut' ? t.cutReady : t.copyReady);
+
+/**
+ * Sets what the way-back view does, with its button's words and icon: Cut's scissors, not the two sheets.
+ * @param {'copy' | 'cut' | 'save'} mode
+ */
+function setWayBack(mode) {
+  wayBack = mode;
+  $('copy-label').textContent = t.verbs[mode].button;
+  /** @type {HTMLImageElement} */ ($('copy-btn').querySelector('img')).dataset.icon = mode;
+  applyIcons();
+}
+
+/** Clears the last action's card, notes, thanks and by-hand boxes: a new command starts afresh. */
+function clearResult() {
+  showCard('idle', '');
+  $('notes').hidden = true;
+  showFeedback(null);
+  $('copy-out').hidden = true;
+  $('manual').hidden = true;
+}
 
 function setFileMode(mode) {
   const input = /** @type {HTMLInputElement} */ (document.querySelector(`input[name="file-mode"][value="${mode}"]`));
@@ -975,8 +1005,6 @@ function fillText() {
     'feedback-question': t.feedbackQuestion, 'feedback-good-text': t.feedbackGood, 'feedback-bad-text': t.feedbackBad, 'feedback-problem': t.feedbackProblem,
   };
   for (const [id, value] of Object.entries(text)) $(id).textContent = value;
-  // The Copy view's button is Cut's when the ribbon's Cut opened the pane: its scissors, not the two sheets.
-  /** @type {HTMLImageElement} */ ($('copy-btn').querySelector('img')).dataset.icon = wayBack;
   for (const id of ['feedback-good', 'feedback-bad', 'feedback-problem']) $(id).title = t.feedbackHint;
   $('welcome-steps').replaceChildren(...t.welcomeSteps.map((s) => Object.assign(document.createElement('li'), { textContent: s })));
 }
@@ -991,7 +1019,7 @@ function wire() {
   });
   $('welcome-done').addEventListener('click', () => { flag.set('welcomed'); $('welcome').hidden = true; });
   $('nav-settings').addEventListener('click', () => showView('settings'));
-  $('back').addEventListener('click', () => showView(homeView()));
+  $('back').addEventListener('click', () => showView(home));
   $('copy-btn').addEventListener('click', () => void runWayBack());
   $('nav-help').addEventListener('click', () => openInBrowser(HELP_URL));
   for (const verdict of /** @type {const} */ (['good', 'bad', 'problem'])) $(`feedback-${verdict}`).addEventListener('click', () => sendFeedback(verdict));
@@ -1014,8 +1042,68 @@ function wire() {
   });
 }
 
-/** Whether this load is Word reloading the pane rather than a button opening it (D4: no paste then). */
-const isReload = () => /** @type {PerformanceNavigationTiming | undefined} */ (performance.getEntriesByType('navigation')[0])?.type === 'reload';
+// --- Commands -----------------------------------------------------------------------------------------
+
+/**
+ * Shows the pane and waits, up to a second, for it to have the focus: Word gives the clipboard to a page
+ * only then, and `showAsTaskpane()` is what gives it the focus (spike 5, 2026-12-05; `window.focus()` and
+ * focusing a field do not). Without the focus, each action says which button to click.
+ */
+async function showPane() {
+  await Office.addin.showAsTaskpane();
+  for (let i = 0; i < 20 && !document.hasFocus(); i++) await sleep(50);
+}
+
+/** All went well and there is nothing to read: a shortcut may close the pane it opened. */
+const nothingToSay = () => $('card').dataset.state === 'ok' && $('notes').hidden;
+
+/**
+ * What each command does once the pane is shown. Save, Open and Insert wait in their view: the Save As
+ * dialog and the file chooser need a click in the pane.
+ * @type {Record<'paste' | 'copy' | 'cut' | 'save' | 'open' | 'insert' | 'settings', () => Promise<void> | void>}
+ */
+const COMMANDS = {
+  paste: () => { showView('paste'); return pasteClipboard(); },
+  copy: () => { setWayBack('copy'); showView('copy'); return copyAsMarkdown(); },
+  cut: () => { setWayBack('cut'); showView('copy'); return copyAsMarkdown(); },
+  save: () => { setWayBack('save'); showView('copy'); },
+  open: () => { showView('file'); setFileMode(canOpen() ? 'open' : 'insert'); },
+  insert: () => { showView('file'); setFileMode('insert'); },
+  settings: () => showView('settings'),
+};
+
+/**
+ * Runs a command from the ribbon, the right-click menu or a keyboard shortcut.
+ * @param {keyof typeof COMMANDS} name
+ * @param {boolean} shortcut Started by a key: the pane closes again when it was closed and has nothing to say.
+ * @param {{ completed?: () => void } | undefined} event A ribbon command's, to tell Word it was taken.
+ */
+async function runCommand(name, shortcut, event) {
+  const wasShown = document.visibilityState === 'visible';
+  try {
+    await showPane();
+  } catch {
+    // The pane cannot be shown: nothing to say it in, and acting unseen on the clipboard or the document
+    // would be worse. The command does nothing; the button or key can be tried again.
+    event?.completed?.();
+    return;
+  }
+  event?.completed?.();
+  if (busy) return; // the card already says what is under way
+  if (name !== 'settings') clearResult();
+  await COMMANDS[name]();
+  if (shortcut && !wasShown && nothingToSay()) await Office.addin.hide();
+}
+
+/** Ribbon and right-click ids (manifest.xml), then shortcut ids (shortcuts.json). */
+function associateCommands() {
+  for (const name of /** @type {Array<keyof typeof COMMANDS>} */ (Object.keys(COMMANDS))) {
+    Office.actions.associate(name, (event) => void runCommand(name, false, event));
+  }
+  for (const name of /** @type {const} */ (['paste', 'copy', 'cut'])) {
+    Office.actions.associate(`${name}Shortcut`, () => void runCommand(name, true, undefined));
+  }
+}
 
 Office.onReady(() => {
   t = textFor(Office.context.displayLanguage);
@@ -1031,23 +1119,10 @@ Office.onReady(() => {
     // createDocument needs WordApi 1.3: without it, "Open" is not offered at all (D3).
     /** @type {HTMLElement} */ (document.querySelector('input[name="file-mode"][value="open"]')?.closest('label')).hidden = true;
   }
-  const view = params.get('view');
-  const action = params.get('action');
-  showCard('idle', view === 'file' || view === 'settings' ? '' : homeView() === 'copy' ? wayBackReady() : t.ready);
+  setWayBack('copy');
+  setFileMode('insert');
   worker.postMessage({ type: 'start' });
-
-  if (view === 'settings') {
-    showView('settings');
-  } else if (view === 'file') {
-    showView('file');
-    setFileMode(action === 'open' && canOpen() ? 'open' : 'insert');
-  } else if (homeView() === 'copy') {
-    // The ribbon's Copy as Markdown and the right-click menu's (D5) open this address; the ribbon's Cut and
-    // the ".md file" menu's Save as .md too. Save waits for its button: the Save As dialog needs a click.
-    showView('copy');
-    if (wayBack !== 'save' && !isReload()) void copyAsMarkdown();
-  } else {
-    showView('paste');
-    if (action === 'paste' && !isReload()) void pasteClipboard();
-  }
+  // Opened from the Add-ins menu, or loaded hidden for a command that runs next: Paste, idle (D4).
+  showView('paste');
+  associateCommands();
 });

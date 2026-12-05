@@ -225,7 +225,7 @@ Contenu au lot 1, dans cet ordre :
 
 | Contrôle | Type | Ce qu'il fait |
 |---|---|---|
-| **Coller du Markdown** | bouton, ouvre le volet | Lit le presse-papiers et colle à la place de la sélection ; si Word n'a pas donné le focus au volet, un clic sur le bouton du volet (D4) |
+| **Coller du Markdown** | bouton, ouvre le volet | Lit le presse-papiers et colle à la place de la sélection, en un clic depuis le runtime partagé (lot 3) ; si Word n'a pas donné le focus au volet malgré tout, un clic sur le bouton du volet (D4) |
 | **Fichier .md** | menu | ▸ **Ouvrir un fichier .md…** : un nouveau document Word ; ▸ **Insérer un fichier .md…** : au curseur |
 | **Réglages** | bouton, ouvre le volet | Vue Réglages |
 
@@ -236,7 +236,7 @@ Accueil, après « Compléments » ; le manifeste XML ne place pas un groupe dan
 « Coller » » vaut donc à l'intérieur du groupe Markdown.
 
 **Couper en Markdown** (fait le 2026-12-05, essayé en vrais clics dans Word 16.0.20625) : le même volet
-que Copier, ouvert sur `?action=cut`. La sélection n'est retirée du document qu'une fois le Markdown
+que Copier, ouvert par la commande `cut`. La sélection n'est retirée du document qu'une fois le Markdown
 écrit dans le presse-papiers : si Word refuse l'écriture, le Markdown s'affiche à copier à la main et
 la sélection reste en place. La plage retirée est la sélection telle que la personne l'a faite, pas celle
 lue jusqu'à la marque de paragraphe : le résultat est celui du Couper de Word (paragraphe vide qui garde
@@ -246,7 +246,7 @@ que Copier.
 
 **Enregistrer en .md…** (fait le 2026-12-05, vrais clics dans Word 16.0.20625), dans le menu « Fichier
 .md » : **tout le document**, pas la sélection (Copier et Couper servent à la sélection). Le volet
-s'ouvre sur `?action=save` et attend un clic sur son bouton : la boîte « Enregistrer sous » exige un geste
+s'ouvre par la commande `save` et attend un clic sur son bouton : la boîte « Enregistrer sous » exige un geste
 de la personne. Le document est converti d'abord, la boîte vient ensuite : Chromium crée le fichier dès
 qu'on la valide, et une conversion ratée après coup laisserait un fichier vide. Si la conversion a duré
 trop longtemps pour que le geste compte encore (premier téléchargement du moteur), la carte demande un
@@ -282,8 +282,10 @@ Règles :
 volet dit ce qui s'est passé et permet de recommencer. On n'y lance pas un parcours en plusieurs
 étapes.
 
-- **Ouverture = action.** « Coller du Markdown » ouvre le volet, qui colle aussitôt, comme un Ctrl+V
-  (c'est déjà le comportement actuel). Si le volet est déjà ouvert, le bouton relance le collage.
+- **Ouverture = action.** « Coller du Markdown » ouvre le volet, qui colle aussitôt, comme un Ctrl+V.
+  Si le volet est déjà ouvert, le bouton relance le collage. Depuis le runtime partagé (2026-12-05),
+  chaque bouton est une commande de la page du volet, qui affiche le volet puis agit : le volet a alors
+  le focus, et le presse-papiers avec lui (§2.13, lot 3).
 - **Emplacement de l'insertion :** le contenu va là où était le curseur **au moment du clic**, même si
   la personne a cliqué ailleurs pendant la conversion. La sélection est lue au clic et suivie
   (`trackedObjects`), puis remplacée à la fin de la conversion. Après l'insertion, le curseur se place
@@ -545,6 +547,16 @@ cela fait 6 icônes × 8 tailles.
   raccourci des compléments Office »). Conséquence pour la mise en œuvre : le volet (`pane.html`) devient
   la page du runtime partagé, une seule adresse pour tous les boutons, la vue choisie par la commande et
   non plus par l'adresse.
+  **Fait le 2026-12-05** (branche `feat/word-addin-shared-runtime`, Word 16.0.20625, vrais clics et vrais
+  appuis) : `pane.html` est le seul runtime (`lifetime="long"`, `SharedRuntime 1.1` exigé : Word 2205 et
+  plus sous Windows, 16.61 sur Mac, Word sur le web) ; chaque bouton, l'entrée du clic droit et les
+  raccourcis sont des `ExecuteFunction` associées dans `pane.mjs`, qui affichent le volet puis agissent.
+  Coller, Copier et le clic droit réussissent du premier coup, y compris comme toute première commande
+  (runtime chargé à ce moment) ; Ctrl+Maj+Alt+C, X et V avec le volet fermé le referment quand tout s'est
+  bien passé sans rien à lire, et la frappe suivante va au document ; avec le volet ouvert, il reste
+  ouvert, le focus dedans. Raccourcis dans `src/shortcuts.json` (D10 : V gardé). Constats : le nom de
+  l'action dans la boîte de conflit d'Office est en anglais (« Paste Markdown ») ; l'entrée du clic droit
+  n'a reparu qu'après un redémarrage de Word, quand le manifeste a changé.
 
 ## 2.14 Décisions du mainteneur
 
@@ -556,12 +568,13 @@ de la décision.
 | D1 | Groupe sur l'Accueil ou onglet « Markdown » à part ? | **Accueil** | Coller est quotidien : un onglet à part coûte un clic par collage et s'oublie. Le presse-papiers de Word y est, avec nos verbes. Un seul groupe (spike 3) dont l'icône se reconnaît repliée. Rouvrable au lot 2 si les commandes ne tiennent plus : c'est le manifeste seul. |
 | D2 | Montrer Copier, Couper et Enregistrer avant le lot 2 ? | **Non** | Aucun bouton qui ne marche pas. Les ajouter au lot 2 ne touche que le manifeste. |
 | D3 | « Ouvrir un fichier .md » crée-t-il un nouveau document ? | **Oui** | Le `.docx` complet de Pandoc est ouvert tel quel par `createDocument(base64).open()`, avec le modèle du projet, comme l'export de l'extension ; ouvrir ne touche jamais au document en cours. **À vérifier :** le focus passe au nouveau document, et le comportement de Word sur le web. Si `createDocument` échoue, « Ouvrir » sort du menu ; il n'insère jamais à sa place dans le document en cours. |
-| D4 | Le volet colle-t-il dès son ouverture ? | **Oui** | Un clic, un collage, comme Ctrl+V. Garde-fous : seule l'ouverture par le bouton Coller colle (pas Réglages, pas le menu Compléments, pas un rechargement du volet par Word) ; le collage est une seule opération, annulée par un seul Ctrl+Z (vérifié dans Word le 2026-12-04). **Constat du 2026-12-04, avec de vrais clics :** Word garde le plus souvent le focus dans le document à l'ouverture du volet, et le presse-papiers ne peut alors pas être lu (3 essais sur 3 ; 1 lecture réussie sur 5 au spike 1). Le volet le dit et demande un clic sur son propre bouton, qui colle du premier coup (§2.10). Le collage dès l'ouverture reste tenté quand le volet a le focus. |
-| D5 | Clic droit « Copier en Markdown » au lot 2 ? | **Oui, sur le principe** | Geste naturel de la copie sur une sélection (`ContextMenuText`). Coût connu : une *function command* n'a pas le presse-papiers (spike 1), donc le clic droit ouvre le volet, qui copie et dit « Copié ». Retour partiel sur l'ADR 0008, détaillé dans la spec du lot 2. |
+| D4 | Le volet colle-t-il dès son ouverture ? | **Oui** | Un clic, un collage, comme Ctrl+V. Garde-fous : seule l'ouverture par le bouton Coller colle (pas Réglages, pas le menu Compléments, pas un rechargement du volet par Word) ; le collage est une seule opération, annulée par un seul Ctrl+Z (vérifié dans Word le 2026-12-04). **Constat du 2026-12-04, avec de vrais clics :** Word garde le plus souvent le focus dans le document à l'ouverture du volet, et le presse-papiers ne peut alors pas être lu (3 essais sur 3 ; 1 lecture réussie sur 5 au spike 1). Le volet le dit et demande un clic sur son propre bouton, qui colle du premier coup (§2.10). Le collage dès l'ouverture reste tenté quand le volet a le focus. **Depuis le runtime partagé (2026-12-05, vrais clics)** : le bouton du ruban est une commande qui affiche le volet avec le focus, et le collage réussit du premier coup ; le clic sur le bouton du volet n'est plus qu'un repli. |
+| D5 | Clic droit « Copier en Markdown » au lot 2 ? | **Oui, sur le principe** | Geste naturel de la copie sur une sélection (`ContextMenuText`). Coût connu : une *function command* n'a pas le presse-papiers (spike 1), donc le clic droit ouvre le volet, qui copie et dit « Copié ». Retour partiel sur l'ADR 0008, détaillé dans la spec du lot 2. **Depuis le runtime partagé (2026-12-05, vrais clics)** : l'entrée du clic droit copie du premier coup, comme le bouton du ruban. |
 | D6 | Direction des icônes | **C sur le ruban** (planche du 2026-12-04, revenant sur la recommandation A) | Voir D9. |
 | D7 | « Diagramme » ou « schéma » | **Diagramme** | Le mot de l'extension, du site, du manuel et du core. |
 | D9 | Icônes et apparence (2026-12-04, après la planche) | **C par défaut ; A et B proposés comme styles dans le volet ; thème du volet réglable** | Le « M↓ » est un symbole reconnu, pas un mot : l'écart avec « pas de texte » de la charte de Microsoft est assumé. Word ne laisse pas un add-in changer les icônes de son ruban pendant qu'il tourne (`Office.ribbon.requestUpdate` ne change que `enabled` et `visible` ; les onglets contextuels, qui prennent des icônes à la volée, n'existent que dans Excel ; Microsoft Learn, 2026-12-04) : le ruban est donc toujours en C. Le réglage « Style d'icônes » change les icônes du volet. L'icône de l'add-in (liste des compléments, bulle d'installation) reste le losange du projet, comme sur la Marketplace de VS Code. |
 | D8 | Où servir les pages de l'add-in ? | **GitHub Pages, sous `/word/`** | Même moteur, même `pandoc.wasm` épinglé, même déploiement. Seule différence de sécurité, limitée à `/word/` : Office.js chargé depuis `appsforoffice.microsoft.com`, exigé par Microsoft, autorisé par la CSP de ces seules pages (une CSP par page, en `<meta>`, puisque Pages ne règle pas les en-têtes) ; le convertisseur garde « aucun script tiers ». Ligne ajoutée au tableau Sécurité d'`AGENTS.md`. La diffusion (Marketplace) reste au lot 3. |
+| D10 | Ctrl+Maj+Alt+V pour Coller, alors que Word l'a pour « Insertion automatique » (2026-12-05) | **Garder V** | C, X, V : les trois raccourcis restent ceux du presse-papiers. Office demande une fois, à la première frappe, laquelle des deux actions garder ; le choix est par personne et s'annule par « Réinitialiser les préférences de raccourci des compléments Office ». |
 
 ## 2.15 Ce que l'add-in ne fait pas
 
