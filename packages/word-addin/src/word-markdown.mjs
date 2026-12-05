@@ -1,0 +1,273 @@
+/**
+ * Word → Markdown, the add-in's way back (ADR 0014): Word's own content, as the *flat OPC* document
+ * `getOoxml()` returns, becomes GitHub-flavoured Markdown through the same `pandoc.wasm` that writes the
+ * other direction.
+ *
+ * This is the one place where the project reads a Word document it did not write, so every step below is
+ * a decision of ADR 0014, and nothing is dropped or refused without saying so:
+ * - the flat OPC text is measured before anything else: above {@link WORD_CONTENT_LIMITS}`.confirmAbove`
+ *   it is read only once the person has said so (default: not read); above `refuseAbove`, never;
+ * - a document type or entity declaration anywhere is refused, with no way round it (AGENTS.md rule 5):
+ *   Word never writes one, so its presence means the content is not what Word produced;
+ * - part names are checked (no `..`, no backslash, no absolute path) before they become archive entries;
+ * - the archive handed to Pandoc is built here, entries *stored*: Pandoc inflates nothing, so no ratio
+ *   or decompressed-size attack is possible from this input (the zip bomb row of AGENTS.md's table
+ *   concerns a `.docx` opened from a file, which this module never does);
+ * - Pandoc runs in `pandoc.wasm`: no network, no file outside its in-memory file system;
+ * - a drawing Pandoc does not read (shapes, SmartArt, charts) leaves `[drawing: its alternative text]`
+ *   where it was, and is counted, instead of vanishing;
+ * - links whose target could run code when the Markdown is shown elsewhere (`javascript:`, `data:`,
+ *   `vbscript:`, any scheme not in {@link SAFE_SCHEMES}) keep their text and lose their target; raw
+ *   HTML is never written. Both are counted and reported to the person.
+ */
+
+import { storedZip } from '../../web/src/zip.mjs';
+
+/** Sizes, in characters of the flat OPC text (Word's XML, images in base64). */
+export const WORD_CONTENT_LIMITS = Object.freeze({
+  /**
+   * Above this, the person is asked before the content is read: converting it may slow or freeze the pane
+   * for a while (Pandoc holds the whole document in memory). 50 MB is far above a long text document
+   * (a 300-page report without images is a few MB) and reached mostly by documents full of images.
+   */
+  confirmAbove: 50 * 1024 * 1024,
+  /**
+   * Never read above this, whatever the person says: the pane runs in Word's web view, where a few
+   * hundred MB of text, decoded and handed to Pandoc several times over, can crash the pane and lose the
+   * person's work in progress.
+   */
+  refuseAbove: 200 * 1024 * 1024,
+  /** Parts in one package (same cap as the project's ZIP reader). */
+  maxParts: 10_000,
+});
+
+/** URL schemes a link keeps. Anything else keeps its text only. */
+export const SAFE_SCHEMES = Object.freeze(['http', 'https', 'mailto', 'tel']);
+
+/** The content is larger than a limit: `canOverride` says whether the person may choose to go on. */
+export class WordContentTooLargeError extends Error {
+  /**
+   * @param {number} size
+   * @param {number} limit
+   * @param {boolean} canOverride
+   */
+  constructor(size, limit, canOverride) {
+    super(
+      `md2nativedocx: the selection is ${megabytes(size)} MB of Word content, above the ${megabytes(limit)} MB ` +
+        (canOverride ? 'read without asking' : 'that can ever be read'),
+    );
+    this.name = 'WordContentTooLargeError';
+    this.size = size;
+    this.limit = limit;
+    this.canOverride = canOverride;
+  }
+}
+
+/** The content is refused for what it holds, not its size; no choice of the person changes that. */
+export class WordContentRefusedError extends Error {
+  /** @param {string} reason */
+  constructor(reason) {
+    super(`md2nativedocx: this Word content is refused: ${reason}`);
+    this.name = 'WordContentRefusedError';
+    this.reason = reason;
+  }
+}
+
+/** @param {number} n */
+function megabytes(n) {
+  return Math.round((n / (1024 * 1024)) * 10) / 10;
+}
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+/** An attribute value back to text (Word escapes `&` and `<` in part names). @param {string} value */
+function decodeAttribute(value) {
+  return value.replace(/&(amp|lt|gt|quot|apos);/g, (_, name) => ENTITIES[/** @type {keyof typeof ENTITIES} */ (name)]);
+}
+
+/** Base64 to bytes, refusing anything else. @param {string} text @param {string} name */
+function fromBase64(text, name) {
+  const clean = text.replace(/\s+/g, '');
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean)) throw new WordContentRefusedError(`the part ${name} is not valid base64`);
+  const binary = atob(clean);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+/**
+ * The parts of a flat OPC document, checked.
+ *
+ * @param {string} flatOpc What `getOoxml()` returned.
+ * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS }} [options] `allowLarge`: the
+ *   person chose to read content above `confirmAbove` (never above `refuseAbove`); `limits`: for tests.
+ * @returns {Array<{ name: string, contentType: string, data: string | Uint8Array }>} Names without the
+ *   leading `/`, XML parts as text, binary parts as bytes.
+ * @throws {WordContentTooLargeError | WordContentRefusedError}
+ */
+export function partsFromFlatOpc(flatOpc, { allowLarge = false, limits = WORD_CONTENT_LIMITS } = {}) {
+  const size = flatOpc.length;
+  if (size > limits.refuseAbove) throw new WordContentTooLargeError(size, limits.refuseAbove, false);
+  if (size > limits.confirmAbove && !allowLarge) throw new WordContentTooLargeError(size, limits.confirmAbove, true);
+  if (/<!DOCTYPE|<!ENTITY/i.test(flatOpc)) {
+    throw new WordContentRefusedError('it declares a document type or entities, which Word never writes (XML external entity risk)');
+  }
+  if (!/<pkg:package\b/.test(flatOpc)) throw new WordContentRefusedError('it is not a Word package (no pkg:package)');
+
+  const parts = [];
+  for (const m of flatOpc.matchAll(/<pkg:part\b([^>]*)>([\s\S]*?)<\/pkg:part>/g)) {
+    if (parts.length >= limits.maxParts) {
+      throw new WordContentRefusedError(`it has more than ${limits.maxParts} parts`);
+    }
+    const attrs = Object.fromEntries([...m[1].matchAll(/([\w:]+)\s*=\s*"([^"]*)"/g)].map((a) => [a[1], decodeAttribute(a[2])]));
+    const rawName = attrs['pkg:name'] ?? '';
+    const contentType = attrs['pkg:contentType'] ?? '';
+    if (!/^\/[^\\]+$/.test(rawName) || rawName.split('/').some((s) => s === '..' || s === '.') || rawName.includes('//')) {
+      throw new WordContentRefusedError(`the part name ${JSON.stringify(rawName)} is not a plain path inside the package`);
+    }
+    if (contentType === '') throw new WordContentRefusedError(`the part ${rawName} has no content type`);
+    const name = rawName.slice(1);
+    const body = m[2];
+    const xml = /^\s*<pkg:xmlData>([\s\S]*)<\/pkg:xmlData>\s*$/.exec(body);
+    const binary = /^\s*<pkg:binaryData>([\s\S]*)<\/pkg:binaryData>\s*$/.exec(body);
+    if (xml) parts.push({ name, contentType, data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n${xml[1]}` });
+    else if (binary) parts.push({ name, contentType, data: fromBase64(binary[1], rawName) });
+    else throw new WordContentRefusedError(`the part ${rawName} holds neither XML nor binary data`);
+  }
+  if (!parts.some((p) => p.name === '_rels/.rels')) throw new WordContentRefusedError('it has no package relationships (_rels/.rels)');
+  return parts;
+}
+
+/** @param {string} s */
+const attr = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+/**
+ * A `.docx` archive of the parts, every entry stored (not compressed), with the `[Content_Types].xml`
+ * the flat form leaves implicit.
+ * @param {Array<{ name: string, contentType: string, data: string | Uint8Array }>} parts
+ * @returns {Uint8Array}
+ */
+export function docxFromParts(parts) {
+  const overrides = parts.map((p) => `<Override PartName="/${attr(p.name)}" ContentType="${attr(p.contentType)}"/>`).join('');
+  const types =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">${overrides}</Types>`;
+  return storedZip([['[Content_Types].xml', types], ...parts.map((p) => /** @type {[string, string | Uint8Array]} */ ([p.name, p.data]))]);
+}
+
+/**
+ * What the conversion changed on the way, for the pane's summary: nothing is dropped silently.
+ * @typedef {object} WordMarkdownReport
+ * @property {number} unsafeLinks Links that kept their text but lost a target outside {@link SAFE_SCHEMES}.
+ * @property {number} images Pictures written as `[image: …]`.
+ * @property {number} drawings Drawings Pandoc does not read (shapes, SmartArt, charts) written as
+ *   `[drawing: …]`.
+ */
+
+/**
+ * The end of the element whose start tag begins at `from` (same tag name, nesting counted), or -1.
+ * @param {string} xml @param {string} tag @param {number} from
+ */
+function elementEnd(xml, tag, from) {
+  const open = new RegExp(`<${tag}[\\s>]|</${tag}>`, 'g');
+  open.lastIndex = from;
+  let depth = 0;
+  for (let m = open.exec(xml); m; m = open.exec(xml)) {
+    depth += m[0].startsWith('</') ? -1 : 1;
+    if (depth === 0) return m.index + m[0].length;
+  }
+  return -1;
+}
+
+/**
+ * `document.xml` with every drawing that holds no picture (`pic:pic`, which Pandoc reads) replaced by a
+ * text placeholder carrying its alternative text (`wp:docPr` `title`, else `descr`). The outermost
+ * `mc:AlternateContent` around such a drawing goes with it, its VML fallback included.
+ * @param {string} xml @param {WordMarkdownReport} report
+ */
+function withDrawingPlaceholders(xml, report) {
+  let out = '';
+  let at = 0;
+  const start = /<mc:AlternateContent[\s>]|<w:drawing[\s>]/g;
+  for (let m = start.exec(xml); m; m = start.exec(xml)) {
+    const tag = m[0].startsWith('<mc:') ? 'mc:AlternateContent' : 'w:drawing';
+    const end = elementEnd(xml, tag, m.index);
+    if (end < 0) break;
+    const block = xml.slice(m.index, end);
+    start.lastIndex = end;
+    if (block.includes('<pic:pic') || !block.includes('<w:drawing')) continue;
+    report.drawings++;
+    const docPr = /<wp:docPr\b[^>]*>/.exec(block)?.[0] ?? '';
+    const alt = / title="([^"]*)"/.exec(docPr)?.[1] || / descr="([^"]*)"/.exec(docPr)?.[1] || '';
+    // `alt` is still escaped XML text: it goes back into XML as it is.
+    const text = alt ? `[drawing: ${alt.replace(/&#x?[0-9a-fA-F]+;/g, ' ')}]` : '[drawing]';
+    out += xml.slice(at, m.index) + `<w:t xml:space="preserve">${text}</w:t>`;
+    at = end;
+  }
+  return out + xml.slice(at);
+}
+
+/** @param {string} url */
+function isSafeTarget(url) {
+  const trimmed = url.trim();
+  const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(trimmed);
+  if (!scheme) return true; // relative, `#anchor`
+  return SAFE_SCHEMES.includes(scheme[1].toLowerCase());
+}
+
+/**
+ * Rewrites the Pandoc AST in place: unsafe link targets removed, pictures as their alternative text.
+ * @param {unknown} node
+ * @param {WordMarkdownReport} report
+ * @returns {unknown}
+ */
+function sanitize(node, report) {
+  if (Array.isArray(node)) {
+    return node.flatMap((item) => {
+      const out = sanitize(item, report);
+      return out && typeof out === 'object' && '__splice' in out ? /** @type {{ __splice: unknown[] }} */ (out).__splice : [out];
+    });
+  }
+  if (!node || typeof node !== 'object') return node;
+  const el = /** @type {{ t?: string, c?: any }} */ (node);
+  if (el.t === 'Link') {
+    const [, content, [url]] = el.c;
+    if (!isSafeTarget(String(url))) {
+      report.unsafeLinks++;
+      return { __splice: /** @type {unknown[]} */ (sanitize(content, report)) };
+    }
+  }
+  if (el.t === 'Image') {
+    report.images++;
+    const alt = /** @type {unknown[]} */ (sanitize(el.c[1], report));
+    return { __splice: [{ t: 'Str', c: '[image' }, ...(alt.length ? [{ t: 'Str', c: ':' }, { t: 'Space' }, ...alt] : []), { t: 'Str', c: ']' }] };
+  }
+  if (el.t === 'RawInline' || el.t === 'RawBlock') return { __splice: [] };
+  for (const key of Object.keys(el)) /** @type {any} */ (el)[key] = sanitize(/** @type {any} */ (el)[key], report);
+  return el;
+}
+
+/**
+ * Word content to Markdown.
+ *
+ * @param {(options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string }} convert
+ *   One `pandoc.wasm` run (`startPandoc(...).convert`).
+ * @param {string} flatOpc What `getOoxml()` returned for the selection or the document.
+ * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS }} [options] See {@link partsFromFlatOpc}.
+ * @returns {{ markdown: string, report: WordMarkdownReport }}
+ * @throws {WordContentTooLargeError | WordContentRefusedError}
+ */
+export function markdownFromWord(convert, flatOpc, options = {}) {
+  /** @type {WordMarkdownReport} */
+  const report = { unsafeLinks: 0, images: 0, drawings: 0 };
+  const parts = partsFromFlatOpc(flatOpc, options).map((p) =>
+    p.name === 'word/document.xml' && typeof p.data === 'string' ? { ...p, data: withDrawingPlaceholders(p.data, report) } : p,
+  );
+  const docx = docxFromParts(parts);
+  const read = convert({ from: 'docx', to: 'json', 'input-files': ['input.docx'] }, '', { 'input.docx': docx });
+  if (!read.stdout) throw new WordContentRefusedError(`Pandoc could not read it (${read.stderr.trim() || 'no detail'})`);
+  const ast = sanitize(JSON.parse(read.stdout), report);
+  // `-raw_html`: Markdown that stays Markdown, no HTML a viewer could run; `wrap: none`: one line per paragraph.
+  const written = convert({ from: 'json', to: 'gfm-raw_html', wrap: 'none' }, JSON.stringify(ast));
+  return { markdown: written.stdout, report };
+}

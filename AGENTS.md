@@ -56,9 +56,13 @@ Operating instructions for any AI coding agent (Claude Code, Cursor, Codex, or s
      matching entries in their `.rels` files and in `[Content_Types].xml`.
 
    No relationship may ever be `External` (rule 3). Any operation on the package outside this list
-   is an escalation, not an agent decision. **Reading a `.docx` that came from outside this
-   pipeline** (the V3 round-trip) stays forbidden until a separate decision adds decompressed-size
-   and ratio caps (zip bomb row of the Security table). The `.pptx` package is assembled by
+   is an escalation, not an agent decision. **Reading Word content this pipeline did not write**
+   (Word → Markdown, the round trip) is allowed only on the terms of ADR 0014 (2026-12-05): size
+   measured first (asked above 50 MB, refused above 200 MB), no DTD, checked part names, the archive
+   handed to Pandoc built here with stored entries, unsafe links and raw HTML kept out of the Markdown,
+   every refusal and every dropped element told to the person. A `.docx` file opened from disk adds the
+   counted-decompression caps of ADR 0014 §B, not built yet. Changing a value there, or adding an
+   override where ADR 0014 has none, is an escalation. The `.pptx` package is assembled by
    `packages/pptx` itself under ADR 0010; the same "no `External`" rule applies there.
 
    **ODF (`.odt`, ADR 0013):** Pandoc writes the package and **no** operation is allowed on an `.odt`
@@ -303,7 +307,8 @@ checklist tacked on at the end, it's load-bearing for the architecture itself.
 | Tampered or substituted downloaded binary | VS Code extension (Pandoc, .NET runtime) | Official publisher only, pinned SHA-256 (Pandoc) or SHA-512 (.NET) checked before extraction or execution; a mirror URL may replace the source, never the hash check |
 | Tampered npm release | npm packages | Published only by `publish.yml` with npm trusted publishing (OIDC, no stored token) and provenance |
 | Third-party code shipped without its license notice, or under a license the project does not accept | Bundles of the extension and the browser converter | Notices generated at build from what was bundled (`scripts/third-party-licenses.mjs`); a license outside its allowlist, or no notice, fails the build |
-| Zip bomb / decompression ratio | Out of direct scope today: Pandoc writes both `.docx` and `.odt`, and nothing reads an outside package yet | Cap decompressed size/ratio before any code reads a `.docx`/`.odt` from outside this pipeline (V3 round-trip) |
+| Hostile or oversized Word content read back (Word → Markdown) | Word add-in (`packages/word-addin/src/word-markdown.mjs`, ADR 0014 §A) | Flat OPC measured before parsing (person asked above 50 MB, one conversion at a time; refused above 200 MB, no override); `<!DOCTYPE`/`<!ENTITY` refused; part names checked; archive for Pandoc built here with stored entries (nothing to inflate); links outside `http`/`https`/`mailto`/`tel` lose their target and raw HTML is never written (the Markdown is shown elsewhere); each refusal and each dropped link, image or drawing reported, never silent |
+| Zip bomb / decompression ratio | A `.docx`/`.odt` opened from disk (V3 round-trip; not built yet). Not the add-in path above, which inflates nothing | ADR 0014 §B: decompressed bytes counted while inflating (declared sizes not trusted), person asked above 50 MB total (`--allow-large-input` in the CLI), refused above 200 MB, 10 000 entries, no ZIP64/encryption/multi-disk |
 | Supply chain | Whole repo | `npm audit` + Dependabot/Renovate in CI; every new dependency justified in the PR (rule 6 above) |
 | Secret leakage | Whole repo, public from commit #1 | `gitleaks` on staged changes in a pre-commit hook (`scripts/git-hooks/pre-commit`, installed by `npm run hooks:install` as a copy, never through `core.hooksPath`) and on every push and PR in CI |
 | Untested untrusted input | Mermaid parser — the most exposed boundary, since input may be AI-generated on someone else's behalf | Property-based / fuzz testing (e.g. `fast-check`) specifically on this boundary, not just example-based unit tests |
