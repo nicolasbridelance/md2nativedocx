@@ -55,6 +55,9 @@ jobs:
       - name: Smoke test with the real pandoc.wasm
         run: npm run smoke -w packages/web
 
+      - name: Every page's example gives what its page announces
+        run: npm run check:examples -w packages/web
+
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5
@@ -75,8 +78,8 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 
-      # Tells IndexNow search engines (Bing and the others sharing it) that the page changed, so they
-      # recrawl it within days instead of whenever they next pass. The key file is the one build.mjs
+      # Tells IndexNow search engines (Bing and the others sharing it) that the pages changed, so they
+      # recrawl them within days instead of whenever they next pass. The list is the deployed sitemap's. The key file is the one build.mjs
       # writes (same INDEXNOW_KEY). A refusal or outage there must not mark a good deployment as failed,
       # hence continue-on-error; the HTTP status stays visible in the step log.
       - name: Announce the deployment to IndexNow
@@ -85,8 +88,9 @@ jobs:
           SITE_URL: https://nicolasbridelance.github.io/md2nativedocx/
           INDEXNOW_KEY: e8b16ea04357be7051163c9957036b89 # gitleaks:allow (public by design, served by the site)
         run: |
-          body=$(printf '{"host":"nicolasbridelance.github.io","key":"%s","keyLocation":"%s%s.txt","urlList":["%s"]}' \
-            "$INDEXNOW_KEY" "$SITE_URL" "$INDEXNOW_KEY" "$SITE_URL")
+          urls=$(curl -sSf "${SITE_URL}sitemap.xml" | grep -o '<loc>[^<]*</loc>' | sed -e 's/<loc>/"/' -e 's#</loc>#"#' | paste -sd, -)
+          body=$(printf '{"host":"nicolasbridelance.github.io","key":"%s","keyLocation":"%s%s.txt","urlList":[%s]}' \
+            "$INDEXNOW_KEY" "$SITE_URL" "$INDEXNOW_KEY" "$urls")
           status=$(curl -sS -o /dev/stderr -w '%{http_code}' -X POST https://api.indexnow.org/indexnow \
             -H 'Content-Type: application/json; charset=utf-8' --data "$body")
           echo "IndexNow answered HTTP $status"

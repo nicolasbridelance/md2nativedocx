@@ -1,18 +1,15 @@
 /**
- * The page's text, in English and French. The language follows the browser (`fr*` gives French) and can
- * be switched on the page.
+ * The site's text, in English and French. Each page exists in both languages at its own address
+ * (site-pages.mjs, which also holds each page's own heading); the build writes these texts into the HTML,
+ * and main.mjs uses the rest for what it shows while it works.
  */
 
 const en = {
   lang: 'en',
-  title: 'Markdown to Word, Mermaid diagrams as editable shapes',
   eyebrow: 'Free and open source · public domain',
-  titleLead: 'Markdown to Word,',
-  titleAccent: 'diagrams included',
   proofShapes: 'Every box is a Word shape you can retype and move',
   proofSmartArt: 'SmartArt and Word charts with editable data',
   navGithub: 'GitHub',
-  tagline: 'Paste Markdown with Mermaid or PlantUML diagrams, get a Word document where every diagram is real, editable shapes, SmartArt or charts. Not pictures.',
   privacy: 'Everything happens in your browser: your text is never sent anywhere.',
   switchLanguage: 'Français',
   editorLabel: 'Your Markdown',
@@ -87,6 +84,18 @@ const en = {
   faqDocumentQ: 'Does the rest of the document convert properly?',
   faqDocumentA: 'Yes, Pandoc converts it: headings as Word heading styles, tables, lists, footnotes, code, and LaTeX maths as Word equations. The VS Code extension and the command line also apply your company’s Word template and page setup.',
 
+  faqPasteQ: 'How do I put the diagram into a document I already have?',
+  faqPasteA: 'Convert, then press Copy for Word and paste with Ctrl+V: the boxes and arrows arrive as Word shapes in a drawing canvas, still editable. SmartArt and charts arrive as shapes too; to keep them as SmartArt and charts, open the downloaded file and copy the diagram from there.',
+  faqPlantUmlQ: 'Do I need Java or a PlantUML server?',
+  faqPlantUmlA: 'No. md2nativedocx reads the PlantUML text with its own code and draws the diagram itself: PlantUML is never run and nothing is sent anywhere. An !include is not followed; the page tells you instead.',
+  faqPlantUmlTypesQ: 'Which PlantUML diagrams are supported?',
+  faqPlantUmlTypesA: 'Sequence, class, state and activity diagrams, drawn as Word shapes you can retype and move. The other PlantUML diagram types are not drawn yet. Mermaid diagrams can sit in the same document.',
+  faqSlidesQ: 'What goes on each slide?',
+  faqSlidesA: 'One diagram per slide, titled with the Markdown heading just above it, its boxes and arrows as PowerPoint shapes. The text between the diagrams is left out: for a whole document, choose Word.',
+  faqOdtQ: 'Which diagrams are drawn in LibreOffice?',
+  faqOdtA: 'Flowcharts, as native LibreOffice shapes whose connectors stay attached when a box moves. The other Mermaid diagram types are not drawn in .odt yet: each is left as a note. The rest of the document (headings, tables, lists, maths) converts as usual.',
+  catalogTitle: 'Other conversions',
+
   elsewhereTitle: 'Also where you already work',
   vscodeTitle: 'VS Code extension',
   vscodeText: 'Export the Markdown you are editing in one click. Also on Open VSX for VSCodium, Cursor and Windsurf.',
@@ -128,14 +137,10 @@ const en = {
 /** @type {typeof en} */
 const fr = {
   lang: 'fr',
-  title: 'Markdown vers Word, diagrammes Mermaid en formes modifiables',
   eyebrow: 'Gratuit et open source · domaine public',
-  titleLead: 'Markdown vers Word,',
-  titleAccent: 'diagrammes compris',
   proofShapes: 'Chaque boîte est une forme Word que l’on retape et déplace',
   proofSmartArt: 'SmartArt et graphiques Word aux données modifiables',
   navGithub: 'GitHub',
-  tagline: 'Collez du Markdown avec des diagrammes Mermaid ou PlantUML, obtenez un document Word où chaque diagramme est fait de vraies formes, de SmartArt ou de graphiques modifiables. Pas d’images.',
   privacy: 'Tout se passe dans votre navigateur : votre texte n’est envoyé nulle part.',
   switchLanguage: 'English',
   editorLabel: 'Votre Markdown',
@@ -209,6 +214,18 @@ const fr = {
   faqFormatsA: 'Oui. PowerPoint (.pptx) donne une diapositive par diagramme, faite de formes modifiables. LibreOffice (.odt) dessine les organigrammes en formes LibreOffice natives ; les autres types de diagrammes n’y sont pas encore dessinés.',
   faqDocumentQ: 'Le reste du document est-il bien converti ?',
   faqDocumentA: 'Oui, par Pandoc : titres en styles de titre Word, tableaux, listes, notes de bas de page, code, et formules LaTeX en équations Word. L’extension VS Code et la ligne de commande appliquent aussi le modèle Word de votre entreprise et sa mise en page.',
+
+  faqPasteQ: 'Comment mettre le diagramme dans un document que j’ai déjà ?',
+  faqPasteA: 'Convertissez, puis cliquez sur Copier pour Word et collez avec Ctrl+V : boîtes et flèches arrivent en formes Word dans une zone de dessin, toujours modifiables. SmartArt et graphiques arrivent aussi en formes ; pour les garder en SmartArt et en graphiques, ouvrez le fichier téléchargé et copiez-y le diagramme.',
+  faqPlantUmlQ: 'Faut-il Java ou un serveur PlantUML ?',
+  faqPlantUmlA: 'Non. md2nativedocx lit le texte PlantUML avec son propre code et dessine lui-même le diagramme : PlantUML n’est jamais exécuté et rien n’est envoyé. Un !include n’est pas suivi ; la page vous le signale.',
+  faqPlantUmlTypesQ: 'Quels diagrammes PlantUML sont pris en charge ?',
+  faqPlantUmlTypesA: 'Les diagrammes de séquence, de classes, d’états et d’activité, dessinés en formes Word que l’on retape et déplace. Les autres types PlantUML ne sont pas encore dessinés. Des diagrammes Mermaid peuvent figurer dans le même document.',
+  faqSlidesQ: 'Que contient chaque diapositive ?',
+  faqSlidesA: 'Un diagramme par diapositive, titrée par l’intertitre Markdown qui le précède, ses boîtes et flèches en formes PowerPoint. Le texte entre les diagrammes est laissé de côté : pour un document entier, choisissez Word.',
+  faqOdtQ: 'Quels diagrammes sont dessinés dans LibreOffice ?',
+  faqOdtA: 'Les organigrammes (flowcharts), en formes LibreOffice natives dont les connecteurs restent attachés quand une boîte bouge. Les autres types de diagrammes Mermaid ne sont pas encore dessinés en .odt : chacun est remplacé par une note. Le reste du document (titres, tableaux, listes, formules) se convertit normalement.',
+  catalogTitle: 'Autres conversions',
 
   elsewhereTitle: 'Aussi là où vous travaillez déjà',
   vscodeTitle: 'Extension VS Code',
