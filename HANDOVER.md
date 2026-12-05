@@ -1,39 +1,40 @@
-# Handover — 2026-11-30
+# Handover — 2026-12-05
 
 One entry point for picking this project back up. It is a single snapshot of the project on this
 date; `git log` has anything newer. Earlier handovers live in this file's git history.
 
 ## Where the project stands
 
-- **The product works end to end and is published.** Markdown with Mermaid becomes a `.docx` where
-  every diagram is editable in Word, from the VS Code extension (Marketplace and Open VSX), the CLI,
-  the Pandoc filter, the MCP server (`packages/mcp`) or the browser converter. The same source can
-  become a `.pptx` deck (`packages/pptx`), which opens in PowerPoint and imports into Google Slides,
-  or an `.odt` editable in LibreOffice (flowcharts, and what is drawn through the flowchart engine;
-  other types become a note).
-- **Diagram types.** Every type of the official Mermaid examples is drawn, plus PlantUML sequence,
-  class, state and activity diagrams. What each type becomes (SmartArt, Word chart or shapes), under
-  which conditions, and what was ruled out with evidence: [`docs/coverage.md`](docs/coverage.md).
-- **Verified in real Word.** SmartArt and Word charts round by round by the maintainer
-  ([`test-corpus/word-verification/CHECKLIST.md`](test-corpus/word-verification/CHECKLIST.md), rounds
-  4-20); later rendering changes through Word driven by COM, with their fixtures in the same folder.
-  Two Windows-only manual tests: `test:word-connectors` and `test:word-pagination`.
-- **Public entry points (V2, ADR 0012).** `renderDiagram()`, `renderDiagramOdf()` and
-  `planRendering()` in `core`; `convert()` as the library entry point of `@md2nativedocx/cli`; size
-  limits on every Dagre layout (`DiagramTooLargeError`, a visible note instead of a failed export); the
-  MCP server runs each call in a child process killed at its deadline.
-- **Browser converter.** `packages/web` on GitHub Pages
-  (<https://nicolasbridelance.github.io/md2nativedocx/>, deployed by `.github/workflows/pages.yml`
-  after a smoke test with the real `pandoc.wasm`): official `pandoc.wasm` on the project's own WASI
-  host and ZIP code, nothing sent anywhere. The site is verified in Google Search Console and Bing
-  Webmaster Tools by `<meta>` tags in `packages/web/src/index.html` (removing one unverifies it); each
-  deployment is announced to IndexNow. Yandex verification is still to be retried.
+- **The product works end to end and is published.** Markdown with Mermaid (and PlantUML sequence,
+  class, state, activity) becomes a `.docx` where every diagram is editable in Word: VS Code extension
+  (Marketplace, Open VSX, and the `.vsix` on GitHub Releases), CLI, Pandoc filter, MCP server, browser
+  converter on GitHub Pages, and now a **skill for AI agents** (`plugin/`, installable by
+  `/plugin install md2nativedocx --marketplace nicolasbridelance/md2nativedocx` or
+  `npx skills add nicolasbridelance/md2nativedocx`; both checked from GitHub on 2026-12-05 in isolated
+  configs). Same source to `.pptx` and `.odt`. What each type becomes: `docs/coverage.md`.
+- **Site:** <https://nicolasbridelance.github.io/md2nativedocx/>, six languages, one page per tool
+  (extension, Word add-in, MCP server, command line, skill, developers), commitments, privacy, terms and
+  support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
+- **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
+
+## Branches
+
+- `main` is green (CI, CodeQL, Pages) since `6149cbe` (2026-12-05). It had been red since 08:45 that
+  day: a spell-check fix reached `main` without the commit creating `documentLanguage.mjs`; the branch
+  merge fixed it, then `6149cbe` fixed the two failures that had been hidden behind it (a postprocess
+  test fixture without `word/settings.xml`, and the `git-graph` visual baseline moved by `a8691c0`).
+- **`feat/word-addin-spikes` has 4 commits not on `main`** (`d703a07`, `7a8a5f8`, `1653e85`,
+  `2f6b16d`, listed below). **CI does not run on this branch** (`ci.yml`: pushes to `main` and
+  `release/**`, PRs): that is how the morning breakage reached `main`. Before merging, run the CLI
+  tests (a local run was started at handover time, not read: on this Windows machine 11 CLI tests always
+  fail for lack of `zip`, anything else is real), then merge and watch CI on `main`.
 
 ## Versions and releases
 
-Latest release 2026-11-30. Extension **0.14.1** on the Marketplace and Open VSX (tag
-`vscode-v0.14.1`). npm: core 0.8.1, pandoc-filter 0.8.1, pptx 0.7.1, cli 0.8.1, mcp 0.6.1. Nothing on
-`main` waits for a release.
+Latest release 2026-12-02: extension **0.16.0** (tag `vscode-v0.16.0`, `.vsix` attached); npm core
+0.10.0, cli 0.10.0, pandoc-filter 0.10.0, pptx 0.9.0, mcp 0.8.0. `main` and the branch hold unreleased
+work (extension changelog *Unreleased*: Copy for Word, document language, alternative text, spelling
+checked again).
 
 How a release is run:
 
@@ -47,77 +48,80 @@ How a release is run:
    `npm run publish:ovsx`, in `packages/vscode-extension`.
 5. A GitHub Release on the `vscode-v*` tag, its notes being that version's `CHANGELOG.md` section plus
    the install line, **with the published `.vsix` attached** (the site's extension page links
-   `releases/latest` for computers that reach neither store): download it from Open VSX
+   `releases/latest`): download it from Open VSX
    (`https://open-vsx.org/api/md2nativedocx/md2nativedocx/X.Y.Z/file/md2nativedocx.md2nativedocx-X.Y.Z.vsix`),
-   so the asset is the bytes the stores serve, then
-   `gh release create vscode-vX.Y.Z md2nativedocx-X.Y.Z.vsix --verify-tag --notes-file …`. Nothing creates
-   it automatically.
+   then `gh release create vscode-vX.Y.Z md2nativedocx-X.Y.Z.vsix --verify-tag --notes-file …`.
 
-## Current priority
+## Current priority: the Word add-in, until it is beyond reproach, then PowerPoint
 
-The robustness work (`TODO.md` §R) is closed. The order of work approved on 2026-11-20 is in
-`TODO.md` → « Ordre de travail »: showcase cleanup, browser converter and compliance documents are
-done; Mermaid conformance (step 4) is in progress; then real usage feedback (which goes first as soon
-as there is some), new PlantUML types, draw.io both directions, ODF phase 2 measurement.
+Decided 2026-12-04/05 (`TODO.md` item 0, `docs/specs/UX_SPEC.md` Part 2). The test for every choice:
+*could a user believe this is a built-in Word feature?* After Word: a PowerPoint add-in (it reuses
+`packages/pptx` and the pane code; keep the pane code shared). Visio: not now. Excel: no.
 
-**Mermaid conformance** (`test-corpus/mermaid-official/`, `mermaid@12.3.0`, 541 official examples):
+Done on 2026-12-05, each checked by real clicks in Word 16.0.20625:
 
-- stage 1 ([`REPORT.md`](test-corpus/mermaid-official/REPORT.md)): 514 render with no warning (95 %),
-  27 with one, none fails or is mistaken for another type;
-- stage 2 ([`DIFFERENTIAL.md`](test-corpus/mermaid-official/DIFFERENTIAL.md),
-  `tools/mermaid-differential/`): 312 of 312 compared examples read as Mermaid reads them
-  (flowchart, sequence, class, state, ER, Gantt, mindmap, requirement, tree view, C4, architecture).
-  229 examples are of types with no comparator yet. Both stages are locked in CI.
+- **A paste takes the destination document's language** (`d703a07`). Pasting into a French document
+  gave a table and SmartArt checked in English (Word bakes the package's `en-US` default into imported
+  styles). The pane reads the destination's default-style / `docDefaults` language from `getOoxml()`
+  (`src/destination-language.mjs`) and converts with the engine's new `destinationLang` option.
+- **Alternative text on every diagram** (`1653e85`, core, decided with the maintainer): `wp:docPr`
+  `descr`/`title` from Mermaid's `accDescr`/`accTitle`, else the title and labels in drawing order
+  (`packages/core/src/translator/alt-text.ts`). Word's accessibility checker no longer reports
+  "Missing alternative text". Not yet for `.odt` and `.pptx` (TODO).
+- **Neutral pane** (`2f6b16d`, decided with the maintainer): no violet in the pane (welcome card on the
+  neutral surface, accent blue for spinner and progress), 4 px corners, drawn thumbs instead of emoji.
+  Before/after: `packages/word-addin/icon-sheet/volet/volet-neutre-avant-apres.png` (gitignored folder).
+- Feedback link clicked in Word: opens the prefilled issue in the default browser (`7a8a5f8`).
+- Word's search box (Alt+Q) does not find the add-in's buttons when it is sideloaded in developer mode.
 
-A comparator only sees what the official examples exercise: the architecture one matched 6/6 at once,
-and harder cases written for it then showed a real gap (entities and `<br/>` shown as written). The same
-gap was then measured on every type with the same entities on both sides, and fixed in one place
-(`withEntities()` in `packages/core/src/parser/entities.ts`: placeholders before parsing, decoding
-after); the table of which type reads what is in `docs/coverage.md` → *Entities in labels*.
+Still open for the add-in (`TODO.md` item 0): ribbon captures in the Colorful and Black themes at
+100/150 % (the maintainer's account theme); Alt+Q and the ribbon group with an add-in installed by
+"Upload my add-in" or by an admin; Word on the web for "Open"; store submission (domain
+`md2nativedocx.com`, Partner Center account, listing screenshots); a `.mcpb` for Claude Desktop.
+
+Noticed, not yet looked into: edge labels inside shape drawings ("oui", "identifiants") get Word's
+blue double underline.
+
+Paused behind the add-in: Mermaid conformance stage 2 (407/407, rare types left), then real usage
+feedback, new PlantUML types, draw.io, ODF phase 2.
+
+## Driving Word from this machine
+
+- `npm run dev -w packages/word-addin` (https://localhost:3000; it serves `/word/` from
+  `packages/word-addin/dist` and the rest, `worker.js` included, from `packages/web/dist`). After an
+  engine or core change, rebuild the worker: `npm run build:site -w packages/web`, or, if `web/dist` is
+  locked, esbuild `src/worker.mjs` to `dist/worker.js` alone. At handover a stray `python -m http.server
+  8765` started in `packages/web/dist` by an earlier session still held that folder.
+- Start Word with `WINWORD.EXE /w`; Home > Compléments > md2nativedocx at every start (dev sideload);
+  real mouse clicks (`SetCursorPos` + `mouse_event`), captures with `CopyFromScreen`; Word COM for
+  state (languages, `AlternativeText`, styles). F5 after a click in the pane reloads it.
+- A `.docx` from the CLI opens in **compatibility mode** (no `w:compat`, R4.2 not adopted): Word's
+  accessibility checker does not run there. New argument for R4.2, the maintainer's call.
 
 ## LibreOffice / ODF
 
-LibreOffice 26.2 and Google Docs both shipped native Markdown in 2026, and neither renders Mermaid as
-editable shapes. Google itself is out of reach (proprietary format, no shape primitive in the Docs
-API); Slides stays reachable through `.pptx`.
+- Phase 0 closed by ADR 0013; phase 1 (flowcharts to `.odt`) done and published. Pandoc writes the
+  `.odt`, nothing touches it afterwards.
+- Next: phase 2 as a measurement only, later door B (a LibreOffice extension rendering Mermaid when a
+  `.md` is opened; upstream WONTFIX bug 172530). Hold the comment on bug 172531 until there is something
+  to show.
 
-- **Phase 0 (reconnaissance) is closed** by [ADR 0013](docs/adr/0013-odf-output-phase-0.md), with
-  the spikes under `docs/adr/spikes/spike-odf-*`. Pandoc writes the `.odt` and nothing touches it
-  afterwards; one diagram is one `draw:g` anchored as a character, so connectors stay attached; the
-  project ships its own `reference.odt` and a template derived from Pandoc's (BSD-3-Clause).
-- **Phase 1 (flowcharts to `.odt`) is done and published**, including the export in the VS Code
-  extension. Known limits: `TODO.md` §0.
-- **Next:** phase 2 as a measurement only (three varied types, then decide), later door B, a
-  LibreOffice extension that renders Mermaid when a `.md` is opened (LibreOffice drops the code-fence
-  language and upstream closed keeping it as WONTFIX, bug 172530).
-- **Hold until there is something to show:** a comment on LibreOffice bug 172531 presenting the
-  extension.
+## Health (2026-12-05)
 
-## Health (2026-11-30)
-
-- Tests, as of the last CI run on `main` (2026-11-30, green on Linux, macOS and Windows): core 1149,
-  cli 203, vscode-extension 80, pptx 28, pandoc-filter 16, web 15, mcp 8, no failure. `core` has 1154
-  with the architecture label tests (run locally). Typecheck and lint clean.
-- `test:visual` 103/103. `test:oxml-validate`: 0 schema errors under `word/diagrams/`; the others are
-  the closed list from Pandoc's own `.docx` writer. `test:odf-validate`: zero errors.
-  `test:odf-connectors`: 221 connectors in 32 flowcharts attached and following a moved shape.
-- The `visual` CI job runs weekly (Monday cron), on `release/**` pushes and on demand.
-- `audit-exceptions.json` is empty: no npm audit exception.
-- Local Windows machine: no `pandoc` on `PATH` (set `MD2NATIVEDOCX_PANDOC_BIN` to the one the
-  extension downloaded); `npm run test:ci` fails on its `mkdir -p` under `cmd` (compile with
-  `tsc -p tsconfig.test.json`, then `node --test` from bash). CI is the reference.
+- CI on `main` green on Linux, macOS, Windows, visual included (an `odfvalidator` download hit HTTP 429
+  once: transient, rerun). Locally on the branch: core 1232 + fuzz 13, web 142, word-addin 34, pptx 28,
+  clipboard 15, pandoc-filter 16, mcp 8; typecheck and lint clean. Open XML validator on a CLI `.docx`:
+  the 13 known Pandoc errors only.
+- Local Windows quirks: npm test scripts using globs fail under `cmd` (run `node --test` from bash with
+  `shopt -s globstar`); no `zip` (11 CLI tests); no `pandoc` on `PATH`. CI is the reference.
 
 ## Waiting for the maintainer
 
-- npm: require 2FA and disallow tokens bypassing it on the 5 packages; check the old classic token is
-  revoked.
-- Word: look at `test-corpus/word-verification/routed-connectors.docx` after moving a shape.
+- Merge `feat/word-addin-spikes` into `main` (or let the next session do it after the CLI tests).
+- R4.2 (compatibility mode) in the light of the accessibility checker.
+- Add-in: theme captures, domain, Partner Center account.
+- npm: require 2FA on the packages; check the old classic token is revoked.
 - Real PlantUML and Mermaid diagrams of your own to try.
-- Word add-in: the ADR 0008 spikes ran in the local Word desktop on 2026-12-02 (harness on branch
-  `feat/word-addin-spikes`, report `docs/adr/spikes/spike-word-addin/spike.md`). Function commands get
-  no clipboard at all; a task pane opened by its ribbon button does. Resuming the build is the
-  maintainer's call.
-- API decisions listed in `TODO.md` (stable warning codes, among others).
 
 ## Related repository
 
@@ -159,4 +163,6 @@ du benchmark agents »).
 | Decisions | `docs/adr/` (0006 SmartArt corruption, 0010 pptx, 0011 charts, 0012 evolution, 0013 ODF) |
 | Bundled Word template | `packages/cli/assets/README.md`, `packages/cli/reference-docx-src/` |
 | Real-Word verification log | `test-corpus/word-verification/CHECKLIST.md` |
+| Word add-in | `packages/word-addin/`, `docs/specs/UX_SPEC.md` Part 2, ADR 0008 |
+| Skill for AI agents | `plugin/skills/md2nativedocx/SKILL.md`, `.claude-plugin/marketplace.json` |
 | Closed work, incidents, old TODO | `docs/history/` |

@@ -20,6 +20,7 @@
 import { openZip } from '../../web/src/zip.mjs';
 import { flatOpcFromPackage } from './flat-opc.mjs';
 import { withDestinationStyles } from './destination-styles.mjs';
+import { documentLanguage } from './destination-language.mjs';
 import { drawingExtentFromPageSetup, drawingExtentInCell } from './page-extent.mjs';
 import { ICON_STYLES, SMARTART_STYLES, THEMES, DEFAULTS, loadSettings, saveSettings } from './settings.mjs';
 import { summary, textFor } from './pane-text.mjs';
@@ -123,10 +124,12 @@ worker.onerror = (event) => {
 /**
  * @param {string} markdown
  * @param {{ cx: number, cy: number } | null} drawingExtent
- * @param {string} [lang] For a new document: its language (a BCP 47 tag), unless the Markdown sets one.
+ * @param {{ lang?: string, destinationLang?: string }} [language] A BCP 47 tag: `lang` for a new document,
+ *   unless the Markdown sets one; `destinationLang` for a paste, the destination document's, whatever the
+ *   Markdown says (the engine's options of the same names).
  * @returns {Promise<{ document: Uint8Array, warnings: string[], diagrams: number, types: Record<string, number>, kinds?: import('./pane-text.mjs').DiagramKinds, ms: number }>}
  */
-function convert(markdown, drawingExtent, lang) {
+function convert(markdown, drawingExtent, language = {}) {
   if (engine.failed) {
     // A failed start is retried by a new "start": the worker forgets the failure.
     engine.failed = undefined;
@@ -140,7 +143,8 @@ function convert(markdown, drawingExtent, lang) {
     smartArtStyle: settings.smartArtStyle,
     nativeCharts: settings.nativeCharts,
     ...(drawingExtent ? { drawingExtent } : {}),
-    ...(lang ? { lang } : {}),
+    ...(language.lang ? { lang: language.lang } : {}),
+    ...(language.destinationLang ? { destinationLang: language.destinationLang } : {}),
   };
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
@@ -191,6 +195,27 @@ async function captureTarget() {
         : pageExtent;
     return { target, extent, pageKnown: pageExtent !== null };
   });
+}
+
+/**
+ * The language of the document `target` is in (`destination-language.mjs`), so the pasted content is in
+ * it; Word's editing language when Word does not give the OOXML of `target`'s paragraph.
+ * @param {Word.Range} target A tracked range.
+ * @returns {Promise<string | undefined>}
+ */
+async function destinationLanguage(target) {
+  try {
+    const language = await Word.run(target, async (context) => {
+      // Not target.getOoxml(): Word 16.0.20625 throws GeneralException for a collapsed selection.
+      const ooxml = target.paragraphs.getFirst().getOoxml();
+      await context.sync();
+      return documentLanguage(ooxml.value);
+    });
+    return language ?? Office.context.contentLanguage;
+  } catch {
+    // The paragraph could not be read: the language Word types new text in instead.
+    return Office.context.contentLanguage;
+  }
 }
 
 /** Puts the converted `.docx` in place of `target`, then the cursor after it, as a Ctrl+V does. */
@@ -333,7 +358,7 @@ async function isProtected() {
 
 // --- Feedback -----------------------------------------------------------------------------------------
 
-/** The last conversion, for 👍, 👎 and "Report a problem"; null hides them. @type {Omit<import('../../web/src/feedback-report.mjs').FeedbackFacts, 'verdict'> | null} */
+/** The last conversion, for the Yes and No thumbs and "Report a problem"; null hides them. @type {Omit<import('../../web/src/feedback-report.mjs').FeedbackFacts, 'verdict'> | null} */
 let lastConversion = null;
 
 /**
@@ -400,7 +425,7 @@ async function convertInPlace(markdown, action) {
   try {
     const captured = await captureTarget();
     target = captured.target;
-    const result = await convert(markdown, captured.extent);
+    const result = await convert(markdown, captured.extent, { destinationLang: await destinationLanguage(target) });
     showCard('busy', t.verbs[action].busy);
     await insertAt(target, result.document);
     target = null;
@@ -428,7 +453,7 @@ async function openAsDocument(markdown) {
   try {
     // No drawing extent: the new document has the project's template and its page, as the CLI's export.
     // Word's editing language, as a document made with File > New would have; the engine keeps only a tag.
-    const result = await convert(markdown, null, Office.context.contentLanguage);
+    const result = await convert(markdown, null, { lang: Office.context.contentLanguage });
     try {
       await Word.run(async (context) => {
         context.application.createDocument(base64(result.document)).open();
@@ -633,7 +658,7 @@ function fillText() {
     's-style': t.smartArtStyle, 's-charts': t.charts, 's-charts-hint': t.chartsHint, 's-look': t.sectionLook,
     's-theme': t.theme, 's-icons': t.iconStyle, 's-icons-note': t.iconRibbonNote, reset: t.reset, 'not-saved': t.notSaved,
     'nav-settings-label': t.settings, 'nav-help': t.help,
-    'feedback-question': t.feedbackQuestion, 'feedback-good': t.feedbackGood, 'feedback-bad': t.feedbackBad, 'feedback-problem': t.feedbackProblem,
+    'feedback-question': t.feedbackQuestion, 'feedback-good-text': t.feedbackGood, 'feedback-bad-text': t.feedbackBad, 'feedback-problem': t.feedbackProblem,
   };
   for (const [id, value] of Object.entries(text)) $(id).textContent = value;
   for (const id of ['feedback-good', 'feedback-bad', 'feedback-problem']) $(id).title = t.feedbackHint;

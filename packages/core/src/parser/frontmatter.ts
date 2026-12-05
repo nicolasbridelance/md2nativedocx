@@ -11,7 +11,7 @@
  */
 
 import type { DiagramType } from './diagram-type.js';
-import { blankDirectives, splitAccessibilityStatements } from './metadata-statements.js';
+import { accessibilityText, blankDirectives, splitAccessibilityStatements, type AccessibilityText } from './metadata-statements.js';
 
 /** The frontmatter block split from the diagram. */
 export interface Frontmatter {
@@ -65,7 +65,8 @@ function headerIndex(lines: readonly string[]): number {
  * - `%%{…}%%` directives are blanked out, on one line or several; accessibility statements (`accTitle`,
  *   `accDescr`) are removed, or for a type that reads them ({@link KEEPS_ACCESSIBILITY}) moved after the
  *   header when written before it. Other lines keep their positions. No warning: Mermaid draws nothing from
- *   either, and the document keeps its own look.
+ *   either, and the document keeps its own look. What the accessibility statements say is returned as
+ *   `accessibility`, the drawing's alternative text in Word.
  * - No frontmatter: no other change.
  * - `title:` on a type with a `title` statement and none in the body: inserted after the header line.
  *   On another type, returned as `title`: the renderer draws it above the diagram, as Mermaid does.
@@ -75,7 +76,7 @@ function headerIndex(lines: readonly string[]): number {
 export function prepareSource(
   source: string,
   type: DiagramType,
-): { source: string; warnings: string[]; title?: string } {
+): { source: string; warnings: string[]; title?: string; accessibility: AccessibilityText } {
   const fm = splitFrontmatter(source);
   const { rest: lines, statements } = splitAccessibilityStatements(blankDirectives(fm.body));
   if (KEEPS_ACCESSIBILITY.has(type)) {
@@ -99,5 +100,10 @@ export function prepareSource(
   if (fm.hasOptions) {
     warnings.push('Frontmatter options (theme, colours, layout) are not applied: the Word output uses the document\'s own look.');
   }
-  return { source: lines.join('\n'), warnings, ...(title !== undefined ? { title } : {}) };
+  return {
+    source: lines.join('\n'),
+    warnings,
+    ...(title !== undefined ? { title } : {}),
+    accessibility: accessibilityText(statements),
+  };
 }

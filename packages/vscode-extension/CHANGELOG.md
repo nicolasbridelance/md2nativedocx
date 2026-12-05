@@ -16,6 +16,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   The CLI keeps `en-US`, for the same document on every machine, and gains `--lang` and
   `MD2NATIVEDOCX_LANG`.
 
+- **Alternative text on every diagram.** Word's accessibility checker no longer reports "Missing
+  alternative text": each SmartArt, chart and drawing describes itself, with the diagram's own
+  `accDescr` / `accTitle` when it has them, otherwise its title and labels in drawing order.
+
 ### Fixed
 - **Word underlines spelling and grammar mistakes again.** Pandoc marks every `.docx` as already checked
   (`w:proofState` in `settings.xml`), so Word showed no mistake until the text was edited. The mark is now

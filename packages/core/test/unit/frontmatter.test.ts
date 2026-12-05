@@ -71,16 +71,18 @@ test('prepareSource: directives and accessibility statements are taken out, or m
   assert.equal(tree.source, '\ntreeView-beta\naccTitle: Files\n  accDescr: The tree\n  src');
 });
 
-test('accTitle / accDescr draw nothing in any type, before or after the header (renderDiagram)', () => {
-  for (const source of [
-    'classDiagram\n  accTitle: Modules\n  accDescr: The pipeline\n  class A',
-    'accTitle: Modules\nclassDiagram\n  class A',
-    'gitGraph\n  accDescr {\n    multi\n  }\n  commit',
-    'erDiagram\n  accTitle: Data\n  A ||--o{ B : has',
-  ]) {
+test('accTitle / accDescr draw nothing in any type, before or after the header, and become the alt text (renderDiagram)', () => {
+  for (const [source, alt] of [
+    ['classDiagram\n  accTitle: Modules\n  accDescr: The pipeline\n  class A', ' descr="The pipeline" title="Modules"'],
+    ['accTitle: Modules\nclassDiagram\n  class A', ' descr="Modules: A" title="Modules"'],
+    ['gitGraph\n  accDescr {\n    multi\n  }\n  commit', ' descr="multi"'],
+    ['erDiagram\n  accTitle: Data\n  A ||--o{ B : has', ' title="Data"'],
+  ] as const) {
     const result = renderDiagram(source, { smartArt: false });
     assert.notEqual(result.metadata.diagramType, 'unknown', source);
     assert.deepEqual(result.metadata.warnings.filter((w) => !/scaled down/.test(w)), [], source);
-    assert.ok(!/Modules|pipeline|multi|>Data</.test(JSON.stringify(result)), source);
+    const drawn = result.fragment.replace(/<wp:docPr\b[^>]*>/g, '');
+    assert.ok(!/Modules|pipeline|multi|>Data</.test(drawn), `drawn: ${source}`);
+    assert.ok(/<wp:docPr\b[^>]*>/.exec(result.fragment)?.[0].includes(alt), `alt text: ${source}`);
   }
 });

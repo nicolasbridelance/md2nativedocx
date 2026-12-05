@@ -31,6 +31,16 @@ test("the Markdown's own lang wins", () => {
   assert.deepEqual(ast.meta.lang, { t: 'MetaInlines', c: [{ t: 'Str', c: 'de-DE' }] });
 });
 
+test("with override (a paste into a document), the destination's language replaces the Markdown's", () => {
+  const ast = { meta: { lang: { t: 'MetaInlines', c: [{ t: 'Str', c: 'de-DE' }] }, title: { t: 'MetaInlines', c: [] } } };
+  setDocumentLanguage(ast, 'fr', { override: true });
+  assert.deepEqual(ast.meta.lang, { t: 'MetaString', c: 'fr-FR' });
+  assert.ok(ast.meta.title, 'other metadata kept');
+  const kept = { meta: { lang: { t: 'MetaString', c: 'de-DE' } } };
+  setDocumentLanguage(kept, 'fr-FR"/><w:x', { override: true });
+  assert.deepEqual(kept.meta.lang, { t: 'MetaString', c: 'de-DE' }, 'a value that is not a tag replaces nothing');
+});
+
 test('anything but a language tag is ignored', () => {
   for (const value of [undefined, '', 'fr_FR', 'fr-FR"/><w:x', 'f', 'fr--FR', 'fr FR', 42]) {
     const ast = { meta: {} };

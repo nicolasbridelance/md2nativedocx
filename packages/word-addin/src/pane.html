@@ -39,8 +39,9 @@
       <!-- Feedback without tracking: a prefilled GitHub issue the person sends or not (packages/web/src/feedback-report.mjs). -->
       <p id="feedback" class="feedback" hidden>
         <span id="feedback-question"></span>
-        <button id="feedback-good" type="button" class="link"></button>
-        <button id="feedback-bad" type="button" class="link"></button>
+        <!-- Thumbs drawn here (CC0), not emoji: Word's own panes use monochrome outline icons. -->
+        <button id="feedback-good" type="button" class="link"><svg class="thumb" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M2 7h2.5v7H2zM4.5 7.5 7.4 2.6c.9-.2 1.8.5 1.6 1.5L8.6 6.5h4c.9 0 1.6.8 1.4 1.7l-1 4.6c-.2.7-.8 1.2-1.5 1.2H4.5"/></svg><span id="feedback-good-text"></span></button>
+        <button id="feedback-bad" type="button" class="link"><svg class="thumb" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M2 7h2.5v7H2zM4.5 7.5 7.4 2.6c.9-.2 1.8.5 1.6 1.5L8.6 6.5h4c.9 0 1.6.8 1.4 1.7l-1 4.6c-.2.7-.8 1.2-1.5 1.2H4.5"/></svg><span id="feedback-bad-text"></span></button>
         <button id="feedback-problem" type="button" class="link"></button>
       </p>
     </div>

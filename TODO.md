@@ -58,9 +58,23 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    est complétée (`zh` lu en anglais par Word), décidé et fait le 2026-12-05. En route : **Word ne soulignait aucune faute dans aucun
    `.docx` du projet** (CLI, extension, site, add-in), car Pandoc écrit `w:proofState` « clean » dans
    `settings.xml` ; `postProcessPackage` l'enlève (`withoutProofState`), vérifié dans Word (0 faute avec,
-   1 sans) et au validateur Open XML (mêmes 13 erreurs connues de Pandoc). **Reste :**
+   1 sans) et au validateur Open XML (mêmes 13 erreurs connues de Pandoc). Trouvé le 2026-12-05 par de vrais
+   clics : **un collage dans un document français donnait un tableau et des SmartArt en anglais** (Word
+   intègre au style de tableau importé la langue par défaut du paquet, `en-US`, et les SmartArt la
+   recevaient aussi) ; le volet convertit désormais un collage dans la langue du document de destination
+   (style par défaut, sinon `w:docDefaults`, lus par `getOoxml()` : `destination-language.mjs`, option
+   `destinationLang` du moteur, qui l'emporte sur `lang:` du Markdown comme le texte collé prend les styles de
+   la destination), vérifié dans Word (document français : tout en 1036 ; document anglais (R.-U.) dans un Word
+   français : tout en 2057). La recherche de Word (Alt+Q) ne trouve pas les boutons d'un add-in chargé en mode
+   développeur (même vérification). Même jour, **texte de remplacement sur chaque diagramme** (accord du
+   mainteneur) : le vérificateur d'accessibilité de Word signalait « Texte de remplacement manquant » sur
+   chaque SmartArt, graphique et dessin, dans tous les canaux ; `renderDiagram()` écrit désormais `descr`
+   (et `title`) sur chaque `wp:docPr` : `accDescr`/`accTitle` de Mermaid s'il y en a, sinon le titre et les
+   libellés dans l'ordre du dessin (`translator/alt-text.ts`). Vérifié dans Word : plus aucun signalement
+   (collage par l'add-in) ; le texte se lit dans « Texte de remplacement » de chaque objet. Reste pour la
+   même chose : `.odt` (`svg:title`/`svg:desc` du `draw:frame`) et `.pptx` (`p:cNvPr`). **Reste :**
    - captures du ruban en thèmes Couleur et Noir à 100 et 150 % (le thème d'Office suit le compte : au
-     mainteneur) ; recherche Alt+Q ; Word sur le web pour « Ouvrir » (D3) ;
+     mainteneur) ; recherche Alt+Q à revoir avec un add-in installé ; Word sur le web pour « Ouvrir » (D3) ;
    - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis
      Accueil > Compléments, à chaque démarrage de Word : à revérifier avec un add-in installé par
      « Charger mon complément » ou par l'admin ;
@@ -75,8 +89,8 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      (`packages/web/src/feedback-report.mjs` : types de diagrammes par `detectDiagramType`, ce qu'ils sont
      devenus, remarques, durée, versions core/commit/Pandoc, navigateur ou Word ; jamais le document), que
      la personne relit et envoie ou non. Les remarques peuvent citer le document : le ticket le dit
-     au-dessus d'elles. Vérifié sur le site construit (navigateur sans interface) ; reste à cliquer dans
-     Word pour le volet (`openBrowserWindow`) ;
+     au-dessus d'elles. Vérifié sur le site construit (navigateur sans interface) et, le 2026-12-05, par un
+     vrai clic dans Word : le volet ouvre le ticket prérempli dans le navigateur par défaut (`openBrowserWindow`) ;
    - **site : MCP au même niveau que l'extension VS Code et l'add-in** (demande du mainteneur, 2026-12-05) :
      ~~page outil pour `@md2nativedocx/mcp`~~ (fait le 2026-12-05 : `mcp-server/`, `fr/serveur-mcp/`… en six
      langues, badge « Disponible sur npm » sur chaque page du convertisseur, dessin d'une conversation,
@@ -255,6 +269,9 @@ Restes de R1 à R3 :
       l'utilisateur à l'aspect actuel, plus de mention « Mode de compatibilité ») inférieur à ce coût. À
       rouvrir seulement si les tableaux reçoivent des largeurs fixes, ce qui touche les propriétés de
       tableau de `document.xml`, hors de la liste de la règle 7 : **escalade**.
+      **Fait nouveau (2026-12-05)** : en mode de compatibilité, le vérificateur d'accessibilité de Word ne
+      s'exécute pas (« Accessibilité : non disponible » dans la barre d'état, vu sur une sortie du CLI) : un
+      argument de plus pour rouvrir R4.2, au mainteneur.
 - [ ] **R4.3 Formes de sous-graphe** (`<wps:bodyPr/>` nu, sans `wps:style`) : valides au schéma.
       Les aligner sur les nœuds seulement si un round Word montre une différence.
 - [x] **R4.4 Titre de sous-graphe à l'échelle 1** *(mergé `9dfdb65`, publié en 0.8.3 ; correctif écrit 2026-11-16 sur `fix/subgraph-title-font` : titre 10 pt, marges verticales à 0, en OOXML et ODF ; rendu Word vérifié 2026-11-16 par pilotage COM : le titre tient sur une ligne ; à confirmer à l'œil par le mainteneur, `titre-sousgraphe-avant/apres.docx`). **Bug trouvé au passage et corrigé** : un sous-graphe listé avant celui qu'il contient perdait l'imbrication (`buildGraph` rattachait l'enfant avant de l'avoir créé) : cadre extérieur écrasé à 0 de large, ou niveaux empilés (`nested-3-levels`)* *(constaté dans Word le 2026-11-16, sur `subgraph-direction.docx`, mais pas dû à R2.4 : `nested-3-levels.docx`, réduit à ~50 %, est correct)* : la barre de titre fait `SUBGRAPH_TITLE_HEIGHT` = 24 px (≈ 18 pt) pour un texte de 12 pt (`NODE_FONT_SIZE_HALFPT`), plus les marges `tIns`/`bIns` : à l'échelle 1, le titre touche ou mord la bordure. Piste : police du titre plus petite (ou barre plus haute), mais cela déplace tous les diagrammes à sous-graphes et leurs golden : round Word avant adoption. Contrôle de non-régression : `nested-3-levels.docx` et `swimlane.docx`.

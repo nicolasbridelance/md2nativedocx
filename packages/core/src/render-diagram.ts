@@ -112,6 +112,7 @@ import { buildUnsupportedDiagramTypeNoteXml } from './translator/unsupported-dia
 import { parseAgentflow } from './diagrams/agentflow/parser.js';
 import { parseUseCase } from './diagrams/usecase/parser.js';
 import { prepareSource } from './parser/frontmatter.js';
+import { diagramAltText, withAltText } from './translator/alt-text.js';
 import { collapseSubgraphs } from './layout/collapse-subgraphs.js';
 import { translateSequenceToOoxml } from './diagrams/sequence/translator.js';
 import { parseZenuml } from './diagrams/zenuml/parser.js';
@@ -605,6 +606,10 @@ function errorMessage(err: unknown): string {
  * Every label, title and other text from `source` is XML-escaped before it reaches the fragment or a
  * part. No external relationship is ever produced.
  *
+ * Each drawing carries alternative text (`wp:docPr` `descr`, and `title` when there is a short name), for
+ * screen readers and Word's accessibility checker: the source's `accDescr` / `accTitle` when it has them,
+ * otherwise the diagram's title and its text in drawing order.
+ *
  * The parsers are lenient: syntax they do not understand becomes a warning, not an error.
  *
  * @throws {DiagramTooLargeError} when the source or the graph exceeds the limits in {@link RenderOptions}.
@@ -694,7 +699,9 @@ export function renderDiagram(source: string, options: RenderOptions = {}): Rend
   const prepared = prepareSource(source, type);
   warnings.push(...prepared.warnings);
   const rendered = RENDERERS[type].render(prepared.source, ctx);
-  const fragment = titleParagraphXml(prepared.title, 'left') + rendered.fragment;
+  // Word's alternative text, on the drawing whatever it became: the accessibility checker asks for it.
+  const alt = diagramAltText(rendered.fragment, rendered.parts, prepared.accessibility, prepared.title);
+  const fragment = titleParagraphXml(prepared.title, 'left') + withAltText(rendered.fragment, alt);
   const metadata: RenderMetadata = { diagramType: type, label, warnings, notes };
   if (ctx.textFit) metadata.textFit = ctx.textFit;
   return { ...rendered, fragment, metadata };
