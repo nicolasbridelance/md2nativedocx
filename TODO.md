@@ -105,7 +105,8 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      sa puce ou son niveau de titre (Word ne donne pas ses propriétés sans sa marque de paragraphe ; le
      volet lit alors jusqu'à la marque). Constats : Word a désormais son propre « Copier en tant que
      Markdown » au clic droit (grisé sur ce poste), juste sous « Copier », alors que le nôtre est en bas du
-     menu : à comparer et à positionner ; le groupe Markdown arrive en fin d'onglet Accueil, après
+     menu : le nôtre s'appelle désormais « md2nativedocx : Copier en Markdown » (décision du 2026-12-05 ; « avec
+     les diagrammes » attendra le palier 2, quand ils redeviendront du Mermaid), à revoir en vrais clics ; le groupe Markdown arrive en fin d'onglet Accueil, après
      Compléments, pas après « Coller » comme le prévoit `UX_SPEC.md` §2.3 (un groupe d'add-in dans un onglet
      natif n'est pas positionnable par le manifeste XML). Reste du palier 1 : permission d'écriture refusée
      et cas d'erreur provoqués (au-delà de 50 Mo, contenu refusé) en vrais clics ; ~~la table des matières

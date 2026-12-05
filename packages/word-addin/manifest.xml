@@ -125,12 +125,13 @@
               </Group>
             </OfficeTab>
           </ExtensionPoint>
-          <!-- Right-click on a selection (D5): a function command has no clipboard (spike 1), so it opens the pane, which copies. -->
+          <!-- Right-click on a selection (D5): a function command has no clipboard (spike 1), so it opens the pane, which copies.
+               Named after the add-in, because recent Word has its own "Copy as Markdown" on the same menu. -->
           <ExtensionPoint xsi:type="ContextMenu">
             <OfficeMenu id="ContextMenuText">
               <Control xsi:type="Button" id="CopyMdContextItem">
-                <Label resid="Copy.Label"/>
-                <Supertip><Title resid="Copy.Label"/><Description resid="Copy.Tip"/></Supertip>
+                <Label resid="ContextCopy.Label"/>
+                <Supertip><Title resid="ContextCopy.Label"/><Description resid="Copy.Tip"/></Supertip>
                 <Icon><bt:Image size="16" resid="Copy.16"/><bt:Image size="20" resid="Copy.20"/><bt:Image size="24" resid="Copy.24"/><bt:Image size="32" resid="Copy.32"/><bt:Image size="40" resid="Copy.40"/><bt:Image size="48" resid="Copy.48"/><bt:Image size="64" resid="Copy.64"/><bt:Image size="80" resid="Copy.80"/></Icon>
                 <Action xsi:type="ShowTaskpane">
                   <TaskpaneId>Md2DocxPane</TaskpaneId>
@@ -255,6 +256,15 @@
           <bt:Override Locale="es-MX" Value="Copiar como Markdown"/>
           <bt:Override Locale="ru-RU" Value="Копировать как Markdown"/>
           <bt:Override Locale="zh-CN" Value="复制为 Markdown"/>
+        </bt:String>
+        <bt:String id="ContextCopy.Label" DefaultValue="md2nativedocx: Copy as Markdown">
+          <bt:Override Locale="fr-FR" Value="md2nativedocx : Copier en Markdown"/>
+          <bt:Override Locale="fr-CA" Value="md2nativedocx : Copier en Markdown"/>
+          <bt:Override Locale="de-DE" Value="md2nativedocx: Als Markdown kopieren"/>
+          <bt:Override Locale="es-ES" Value="md2nativedocx: Copiar como Markdown"/>
+          <bt:Override Locale="es-MX" Value="md2nativedocx: Copiar como Markdown"/>
+          <bt:Override Locale="ru-RU" Value="md2nativedocx: копировать как Markdown"/>
+          <bt:Override Locale="zh-CN" Value="md2nativedocx：复制为 Markdown"/>
         </bt:String>
         <bt:String id="Cut.Label" DefaultValue="Cut as Markdown">
           <bt:Override Locale="fr-FR" Value="Couper en Markdown"/>
