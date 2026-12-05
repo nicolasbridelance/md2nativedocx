@@ -108,9 +108,12 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      menu : à comparer et à positionner ; le groupe Markdown arrive en fin d'onglet Accueil, après
      Compléments, pas après « Coller » comme le prévoit `UX_SPEC.md` §2.3 (un groupe d'add-in dans un onglet
      natif n'est pas positionnable par le manifeste XML). Reste du palier 1 : permission d'écriture refusée
-     et cas d'erreur provoqués (au-delà de 50 Mo, contenu refusé) en vrais clics ; la table des matières d'un document Word
-     sort en liens imbriqués (`[Titre [1](#titre)](#titre)`, champ TOC lu par Pandoc) : à écarter ou
-     aplatir ; **Couper en Markdown** fait (2026-12-05, vrais clics : « Coupé. », presse-papiers, coupe
+     et cas d'erreur provoqués (au-delà de 50 Mo, contenu refusé) en vrais clics ; ~~la table des matières
+     d'un document Word sort en liens imbriqués~~ (corrigé le 2026-12-05 : chaque `PAGEREF` du champ `TOC`
+     devenait un lien sur le numéro de page, dans le lien de l'entrée quand la table a `\h` ; les entrées
+     deviennent une liste à puces imbriquée par niveau `toc N`, un lien vers le titre chacune, sans numéro
+     de page : `packages/web/src/word-toc.mjs` ; vrais clics dans Word avec et sans `\h` ; recollée, la
+     liste reste une liste de liens, pas un champ TOC) ; **Couper en Markdown** fait (2026-12-05, vrais clics : « Coupé. », presse-papiers, coupe
      annulable par Ctrl+Z, même résultat que le Couper de Word, document protégé dit « Copié, mais… ») ;
      **Enregistrer en .md…** fait (2026-12-05, vrais clics : boîte « Enregistrer sous » de Windows, nom
      du document en `.md`, annulation sans fichier) ; reste à l'essayer sur Word pour Mac et Word sur le

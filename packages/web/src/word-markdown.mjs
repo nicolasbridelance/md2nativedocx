@@ -19,10 +19,13 @@
  * - links whose target could run code when the Markdown is shown elsewhere (`javascript:`, `data:`,
  *   `vbscript:`, any scheme not in {@link SAFE_SCHEMES}) keep their text and lose their target; raw
  *   HTML is never written. Both are counted and reported to the person;
+ * - a table of contents comes back as a nested list of links to the headings, without page numbers
+ *   (`word-toc.mjs`);
  * - a title, subtitle, author, date or abstract paragraph comes back as YAML front matter, the form the
  *   Markdown → Word direction turns into those paragraphs again ({@link BODY_METADATA}).
  */
 
+import { withTableOfContentsAsList } from './word-toc.mjs';
 import { storedZip } from './zip.mjs';
 
 /** Sizes, in characters of the flat OPC text (Word's XML, images in base64). */
@@ -284,7 +287,7 @@ function sanitize(node, report) {
 export function markdownFromWord(convert, flatOpc, options = {}) {
   /** @type {WordMarkdownReport} */
   const report = { unsafeLinks: 0, images: 0, drawings: 0 };
-  const parts = partsFromFlatOpc(flatOpc, options).map((p) =>
+  const parts = withTableOfContentsAsList(partsFromFlatOpc(flatOpc, options)).map((p) =>
     p.name === 'word/document.xml' && typeof p.data === 'string' ? { ...p, data: withDrawingPlaceholders(p.data, report) } : p,
   );
   const docx = docxFromParts(parts);
