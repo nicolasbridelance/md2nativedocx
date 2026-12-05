@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 import { postProcessDocx, injectSmartArtParts, injectChartParts } from './docxFiles.mjs';
 import { unclosedFenceDiagnostics } from './unclosedFences.mjs';
 import { diagramDiagnostics, formatDiagnostic } from './diagramWarnings.mjs';
+import { documentLanguageTag } from './documentLanguage.mjs';
 import {
   buildReferenceDoc,
   resolveMaxDrawingExtentEmu,
@@ -200,14 +201,36 @@ function inputFile(source, work) {
   return inputPath;
 }
 
-/** Pandoc's reader and table-of-contents arguments, shared by both formats. */
-function commonPandocArgs(inputPath, options) {
+/**
+ * `options.lang` as the tag to write, `undefined` when unset. A value that is not a language tag stops the
+ * conversion: the caller asked for something this cannot honour.
+ */
+function requestedLanguage(options) {
+  if (options.lang === undefined) return undefined;
+  const tag = documentLanguageTag(options.lang);
+  if (tag === undefined) {
+    throw new ConversionError(`invalid document language ${JSON.stringify(options.lang)}; expected a language tag such as fr-FR`, { stage: 'setup' });
+  }
+  return tag;
+}
+
+/** Pandoc's reader, table-of-contents and language arguments, shared by both formats. */
+function commonPandocArgs(inputPath, work, options) {
   const args = [];
   // Pandoc picks its reader from the extension and does not know `.qmd`; Quarto Markdown is Pandoc
   // Markdown plus front matter and code chunks, so naming the reader is correct and drops its warning.
   if (extname(inputPath).toLowerCase() === '.qmd') args.push('--from', 'markdown');
   const tocDepth = Math.min(4, Math.max(2, Math.round(options.tocDepth ?? 3)));
   if (options.toc) args.push('--toc', `--toc-depth=${tocDepth}`);
+  // The document language when the Markdown sets none: Pandoc lets the document's own `lang:` (and `-M`)
+  // win over a metadata file, which `-M lang=` would not. The tag is validated, so it needs no YAML quoting
+  // beyond the double quotes. Under `--sandbox` Pandoc still reads it: it is named on the command line.
+  const lang = requestedLanguage(options);
+  if (lang !== undefined) {
+    const metadataPath = join(work, 'language.yaml');
+    writeFileSync(metadataPath, `lang: "${lang}"\n`, 'utf8');
+    args.push('--metadata-file', metadataPath);
+  }
   // Pandoc reads only the files named on its command line (input, reference document, template): no image,
   // no URL, no network share. Filters are not restricted by it; this project's filter reads no file.
   if (options.sandbox) args.push('--sandbox');
@@ -244,7 +267,7 @@ async function convertOdt(source, options) {
     const inputPath = inputFile(source, work);
     const outputPath = join(work, 'output.odt');
     const pandocArgs = [inputPath, '-o', outputPath, '--lua-filter', filterPath, '--template', ODT_TEMPLATE, '--reference-doc', referenceDoc];
-    pandocArgs.push(...commonPandocArgs(inputPath, options));
+    pandocArgs.push(...commonPandocArgs(inputPath, work, options));
     // Diagrams are scaled to fit the bundled reference.odt's text area (A4, 2.54 cm margins), less the room
     // a heading needs above a page-tall diagram.
     const env = pandocEnvironment(
@@ -272,6 +295,7 @@ export async function convert(source, options = {}) {
   if (format !== 'docx' && format !== 'odt') {
     throw new ConversionError(`unknown format ${JSON.stringify(format)}; expected "docx" or "odt"`, { stage: 'setup' });
   }
+  requestedLanguage(options); // before any work: a bad tag fails at setup, not after the reference document
   if (format === 'odt') return convertOdt(source, options);
   const filterPath = resolveFilterPath();
   const cwd = options.cwd ?? process.cwd();
@@ -298,7 +322,7 @@ export async function convert(source, options = {}) {
 
     const pandocArgs = [inputPath, '-o', outputPath, '--lua-filter', filterPath];
     if (existsSync(referenceDoc)) pandocArgs.push('--reference-doc', referenceDoc);
-    pandocArgs.push(...commonPandocArgs(inputPath, options));
+    pandocArgs.push(...commonPandocArgs(inputPath, work, options));
 
     // The bridge (one run per ```mermaid block, spawned by the Lua filter) hands SmartArt and chart parts
     // back through these directories: a Lua filter cannot add package parts itself.

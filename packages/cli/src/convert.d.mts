@@ -53,6 +53,14 @@ export interface ConvertOptions {
   /** A `.docx` template to use instead of the bundled one (Pandoc's `--reference-doc`). Must exist. */
   referenceDoc?: string;
   layout?: LayoutOptions;
+  /**
+   * The document's language when the Markdown's metadata sets no `lang`: a BCP 47 tag such as `fr-FR`, which
+   * Word checks spelling and grammar in. A tag without a region gets its likely one (`fr` becomes `fr-FR`,
+   * `zh` becomes `zh-CN`). A value that is not a language tag makes `convert()` reject with a
+   * `ConversionError` (`stage: 'setup'`). Default: the reference document's language, `en-US` for the
+   * bundled one, so the same Markdown gives the same document on every machine.
+   */
+  lang?: string;
   /** A table of contents after the title, refreshed when Word opens the file. Default `false`. */
   toc?: boolean;
   /** Heading levels in the table of contents, 2 to 4. Default 3. */

@@ -26,6 +26,7 @@ import { basename, extname } from 'node:path';
 import { existsSync } from 'node:fs';
 import { CliError, assertNotSameFile, cliVersion, resolveSafePath } from '../src/cliSupport.mjs';
 import { ConversionError, convert } from '../src/convert.mjs';
+import { documentLanguageTag } from '../src/documentLanguage.mjs';
 import { placedMessage } from '../src/diagramWarnings.mjs';
 import { writeOutputSafely } from '../src/writeOutputSafely.mjs';
 import { formatWordCompatibility, runWordCompatibilityCheck } from '../src/wordCheck.mjs';
@@ -64,6 +65,9 @@ Options:
                         (a .odt template for a .odt output). The export fails if it is missing.
                         Overrides MD2NATIVEDOCX_REFERENCE_DOC
   --toc                 Add a table of contents. Same as MD2NATIVEDOCX_TOC=1
+  --lang <tag>          Document language when the Markdown sets no lang: (a BCP 47 tag such
+                        as fr-FR), for Word's spelling and grammar check. Default en-US.
+                        Overrides MD2NATIVEDOCX_LANG
   --sandbox             For Markdown you did not write: Pandoc reads no image, local file,
                         URL or network share (images are left out, with a warning). It does
                         not isolate the process or restrict the -o path.
@@ -85,6 +89,9 @@ function parseArgs(argv) {
       args.sandbox = true;
     } else if (a === '--toc') {
       args.toc = true;
+    } else if (a === '--lang') {
+      args.lang = argv[++i];
+      if (!args.lang) throw new CliError('Missing value for --lang', 2);
     } else if (a === '--reference-doc') {
       args.referenceDoc = argv[++i];
       if (!args.referenceDoc) throw new CliError('Missing value for --reference-doc', 2);
@@ -118,10 +125,16 @@ async function main() {
   }
   if (args.sandbox) options.sandbox = true;
   if (args.toc) options.toc = true;
+  if (args.lang !== undefined) options.lang = args.lang;
 
   if (args.help) {
     process.stdout.write(USAGE);
     process.exit(0);
+  }
+  // A usage error, like an unknown option: refused before anything is read or written.
+  if (options.lang !== undefined && documentLanguageTag(options.lang) === undefined) {
+    process.stderr.write(`Invalid document language "${options.lang}" (--lang or MD2NATIVEDOCX_LANG): expected a language tag such as fr-FR.\n`);
+    process.exit(2);
   }
   if (!args.input) {
     process.stderr.write(`Missing input file.\n${USAGE}`);

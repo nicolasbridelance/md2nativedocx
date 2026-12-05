@@ -740,3 +740,24 @@ test('landscape diagrams: nothing to offer on a landscape document', () => {
   assert.equal(sections.length, 1);
   assert.doesNotMatch(err, /landscapeDiagrams/);
 });
+
+test('--lang sets the document language; a value that is not a tag is a usage error (exit 2), nothing written', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-cli-'));
+  const md = join(dir, 'doc.md');
+  const docx = join(dir, 'doc.docx');
+  writeFileSync(md, 'Bonjour.\n');
+  try {
+    const bad = runCli([md, '-o', docx, '--lang', 'fr_FR']);
+    assert.equal(bad.code, 2, bad.err);
+    assert.match(bad.err, /Invalid document language "fr_FR"/);
+    assert.ok(!existsSync(docx));
+    const badEnv = runCli([md, '-o', docx], { env: { ...process.env, MD2NATIVEDOCX_LANG: 'x' } });
+    assert.equal(badEnv.code, 2, badEnv.err);
+
+    const { code, err } = runCli([md, '-o', docx, '--lang', 'fr-FR'], { env: { ...process.env, MD2NATIVEDOCX_LANG: 'de-DE' } });
+    assert.equal(code, 0, err);
+    assert.match(new AdmZip(docx).readAsText('word/styles.xml'), /<w:lang [^>]*\sw:val="fr-FR"/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

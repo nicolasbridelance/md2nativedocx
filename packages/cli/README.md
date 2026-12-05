@@ -57,6 +57,7 @@ Options:
                         (a .odt template for a .odt output). The export fails if it is missing.
                         Overrides MD2NATIVEDOCX_REFERENCE_DOC
   --toc                 Add a table of contents. Same as MD2NATIVEDOCX_TOC=1
+  --lang <tag>          Document language when the Markdown sets none (see Configuration)
   --sandbox             For Markdown you did not write (see Requirements)
   --version             Print the CLI version
   -h, --help            Show this help
@@ -108,7 +109,7 @@ as it is.
 |---|---|
 | `0` | The document was written. Warnings, if any, are on stderr and in `<output>.log` |
 | `1` | Conversion failed (Pandoc error, unreadable input); no document written |
-| `2` | Usage error: unknown option, unsupported output extension, `-o` naming the input, missing `--reference-doc`, output locked by Word |
+| `2` | Usage error: unknown option, a `--lang` that is not a language tag, unsupported output extension, `-o` naming the input, missing `--reference-doc`, output locked by Word |
 
 What exit `0` does **not** tell you:
 
@@ -159,6 +160,18 @@ Page layout, typography, table of contents, and other export options are set via
 variables (the same ones the VS Code extension's settings map to) — see
 [`docs/specs/export_customization_SPEC.md`](https://github.com/nicolasbridelance/md2nativedocx/blob/main/docs/specs/export_customization_SPEC.md)
 in the main repository for the full list.
+
+### Document language
+
+Word checks spelling and grammar in the document's language. It is `en-US`, the bundled template's,
+unless you choose another, so the same Markdown gives the same document on every machine, your own and
+the CI's alike. To choose one, either:
+
+- put `lang: fr-FR` in the Markdown's front matter, which always wins;
+- or pass `--lang fr-FR`, `MD2NATIVEDOCX_LANG=fr-FR` or `convert(markdown, { lang: 'fr-FR' })`, used when
+  the Markdown sets none.
+
+A tag without a region gets its likely one (`fr` becomes `fr-FR`, `zh` becomes `zh-CN`).
 
 ## Exit codes
 

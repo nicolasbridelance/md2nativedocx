@@ -235,3 +235,49 @@ test('MD2NATIVEDOCX_SANDBOX=1 turns sandbox on; anything else leaves it off', ()
   assert.equal(readConvertOptionsFromEnv({}).sandbox, undefined);
   assert.equal(readConvertOptionsFromEnv({ MD2NATIVEDOCX_SANDBOX: '0' }).sandbox, undefined);
 });
+
+// --- document language: the language Word checks spelling in, when the Markdown sets none. ---
+
+/**
+ * An attribute of the `w:lang` in the document's default run properties (word/styles.xml), where Pandoc writes
+ * `lang`: `val`, or `eastAsia` for Chinese, Japanese and Korean.
+ */
+function defaultLanguage(document, attribute = 'val') {
+  const styles = new AdmZip(document).readAsText('word/styles.xml');
+  const lang = /<w:rPrDefault>[\s\S]*?(<w:lang [^>]*>)/.exec(styles)?.[1] ?? '';
+  return new RegExp(`\\sw:${attribute}="([^"]+)"`).exec(lang)?.[1];
+}
+
+test('lang: the bundled en-US by default, so every machine gives the same document', async () => {
+  const { document } = await convert('Hello.\n');
+  assert.equal(defaultLanguage(document), 'en-US');
+});
+
+test('lang: becomes the document language, a tag without a region gets its likely one', async () => {
+  assert.equal(defaultLanguage((await convert('Bonjour.\n', { lang: 'fr-FR' })).document), 'fr-FR');
+  assert.equal(defaultLanguage((await convert('你好。\n', { lang: 'zh' })).document, 'eastAsia'), 'zh-CN');
+});
+
+test("lang: the Markdown's own lang wins", async () => {
+  const { document } = await convert('---\nlang: de-DE\n---\n\nHallo.\n', { lang: 'fr-FR' });
+  assert.equal(defaultLanguage(document), 'de-DE');
+});
+
+test('lang: applies to .odt too', async () => {
+  const { document } = await convert('Bonjour.\n', { lang: 'fr-FR', format: 'odt' });
+  const styles = new AdmZip(document).readAsText('styles.xml');
+  assert.match(styles, /fo:language="fr"/);
+  assert.match(styles, /fo:country="FR"/);
+});
+
+test('lang: a value that is not a language tag is a setup error, before Pandoc runs', async () => {
+  for (const lang of ['', 'fr_FR', 'fr"\n- x', '../etc']) {
+    await assert.rejects(convert('x\n', { lang, pandocBin: 'no-such-pandoc' }), (err) => err instanceof ConversionError && err.stage === 'setup', lang);
+  }
+});
+
+test('MD2NATIVEDOCX_LANG sets lang; unset or blank leaves the default', () => {
+  assert.equal(readConvertOptionsFromEnv({ MD2NATIVEDOCX_LANG: ' fr-FR ' }).lang, 'fr-FR');
+  assert.equal(readConvertOptionsFromEnv({}).lang, undefined);
+  assert.equal(readConvertOptionsFromEnv({ MD2NATIVEDOCX_LANG: ' ' }).lang, undefined);
+});

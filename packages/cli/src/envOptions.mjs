@@ -89,5 +89,7 @@ export function readConvertOptionsFromEnv(env) {
   options.timeoutMs = timeoutMs ?? (env.MD2NATIVEDOCX_TIMEOUT_MS === '0' ? 0 : 600000);
   if (env.MD2NATIVEDOCX_PANDOC_BIN) options.pandocBin = env.MD2NATIVEDOCX_PANDOC_BIN;
   if (env.MD2NATIVEDOCX_SANDBOX === '1') options.sandbox = true;
+  const lang = str('MD2NATIVEDOCX_LANG');
+  if (lang !== undefined) options.lang = lang;
   return options;
 }
