@@ -83,8 +83,8 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      (`packages/web/src/feedback-report.mjs` : types de diagrammes par `detectDiagramType`, ce qu'ils sont
      devenus, remarques, durée, versions core/commit/Pandoc, navigateur ou Word ; jamais le document), que
      la personne relit et envoie ou non. Les remarques peuvent citer le document : le ticket le dit
-     au-dessus d'elles. Vérifié sur le site construit (navigateur sans interface) ; reste à cliquer dans
-     Word pour le volet (`openBrowserWindow`) ;
+     au-dessus d'elles. Vérifié sur le site construit (navigateur sans interface) et, le 2026-12-05, par un
+     vrai clic dans Word : le volet ouvre le ticket prérempli dans le navigateur par défaut (`openBrowserWindow`) ;
    - **site : MCP au même niveau que l'extension VS Code et l'add-in** (demande du mainteneur, 2026-12-05) :
      ~~page outil pour `@md2nativedocx/mcp`~~ (fait le 2026-12-05 : `mcp-server/`, `fr/serveur-mcp/`… en six
      langues, badge « Disponible sur npm » sur chaque page du convertisseur, dessin d'une conversation,
