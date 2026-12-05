@@ -96,8 +96,19 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      test de fumée, plus un lien `javascript:`, un lien https et une image ajoutés dans Word ; tout est
      rendu ou compté, mais **Word avait réécrit nos zones de dessin en VML** (`w:pict`/`v:group`, document en
      mode de compatibilité) et le flowchart et la séquence disparaissaient sans trace : corrigé, un `w:pict`
-     sans image donne aussi `[drawing: …]` (3d987f1). Reste du palier 1 : **de vrais clics** (ruban, clic
-     droit, focus, permission d'écriture, cas d'erreur provoqués) ; la table des matières d'un document Word
+     sans image donne aussi `[drawing: …]` (3d987f1). **Vrais clics dans Word** (même jour, 16.0.20625) :
+     ruban et clic droit ouvrent le volet, qui demande un second clic (Word refuse l'écriture du
+     presse-papiers à l'ouverture du volet), puis « Copié. » et la note des 5 dessins. Deux pertes
+     silencieuses trouvées et corrigées : le paragraphe « Titre » de Word disparaissait (Pandoc en fait la
+     métadonnée `title`, que `gfm` sans `standalone` jette ; il revient en front matter YAML, seuls
+     title/subtitle/author/date/abstract) ; le dernier paragraphe d'une sélection tirée à la souris perdait
+     sa puce ou son niveau de titre (Word ne donne pas ses propriétés sans sa marque de paragraphe ; le
+     volet lit alors jusqu'à la marque). Constats : Word a désormais son propre « Copier en tant que
+     Markdown » au clic droit (grisé sur ce poste), juste sous « Copier », alors que le nôtre est en bas du
+     menu : à comparer et à positionner ; le groupe Markdown arrive en fin d'onglet Accueil, après
+     Compléments, pas après « Coller » comme le prévoit `UX_SPEC.md` §2.3 (un groupe d'add-in dans un onglet
+     natif n'est pas positionnable par le manifeste XML). Reste du palier 1 : permission d'écriture refusée
+     et cas d'erreur provoqués (au-delà de 50 Mo, contenu refusé) en vrais clics ; la table des matières d'un document Word
      sort en liens imbriqués (`[Titre [1](#titre)](#titre)`, champ TOC lu par Pandoc) : à écarter ou
      aplatir ; **Couper en Markdown** et **Enregistrer en .md…** (`UX_SPEC.md` §2.3, lot 2), pas encore
      faits. **Palier 2** : nos diagrammes redeviennent du Mermaid au lieu de

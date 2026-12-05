@@ -231,6 +231,9 @@ Contenu au lot 1, dans cet ordre :
 
 Au lot 2, quand le convertisseur Word → Markdown existe : **Copier en Markdown** et **Couper en
 Markdown** (boutons, après « Coller »), **Enregistrer en .md…** (dans le menu « Fichier .md »).
+Constaté en vrais clics (Word 16.0.20625, 2026-12-05) : le groupe de l'add-in arrive en fin d'onglet
+Accueil, après « Compléments » ; le manifeste XML ne place pas un groupe dans un onglet natif. « Après
+« Coller » » vaut donc à l'intérieur du groupe Markdown.
 
 Règles :
 
