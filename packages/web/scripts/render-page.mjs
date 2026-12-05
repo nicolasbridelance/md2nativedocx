@@ -6,7 +6,7 @@
 import { LANGUAGE_INFO, MESSAGES } from '../src/i18n.mjs';
 import { LANGUAGES, PAGES, rootFrom } from '../src/site-pages.mjs';
 import { TOOLS } from '../src/tools.mjs';
-import { COMMITMENTS } from '../src/commitments.mjs';
+import { COMMITMENTS, REFERENCES } from '../src/commitments.mjs';
 import { wordAddInArt } from './tool-art.mjs';
 
 /** @typedef {import('../src/site-pages.mjs').Page} Page */
@@ -242,7 +242,12 @@ export function renderCommitmentsPage(template, lang, { siteUrl }) {
         `  <section class="band features" aria-labelledby="commitments-${i + 1}">`,
         `    <h2 id="commitments-${i + 1}">${escapeHtml(section.title)}</h2>`,
         '    <ul class="feature-list">',
-        ...section.items.map((item) => `      <li><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p></li>`),
+        ...section.items.map((item, j) => {
+          // The standard or record the commitment rests on, below it (commitments.mjs, REFERENCES).
+          const refs = (REFERENCES[i]?.[j] ?? []).map((ref) => `<li><a href="${escapeHtml(ref.href)}">${escapeHtml(ref.label)}</a></li>`);
+          const list = refs.length > 0 ? `<ul class="refs">${refs.join('')}</ul>` : '';
+          return `      <li><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p>${list}</li>`;
+        }),
         '    </ul>',
         '  </section>',
       ].join('\n'),

@@ -275,6 +275,8 @@ h1 .accent {
 .feature-list li { padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
 .feature-list h3 { margin: 0 0 6px; font-size: 1.05rem; }
 .feature-list p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.feature-list .refs { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.85rem; }
+.feature-list .refs li { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .how-steps li p { margin: 0; }
 
 /* --- the commitments page (src/commitments.html): text only, no drawing beside the heading --- */

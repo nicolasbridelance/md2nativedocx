@@ -7,7 +7,7 @@ import { EXAMPLES } from '../src/examples.mjs';
 import { LANGUAGE_INFO, MESSAGES, languageOfTag } from '../src/i18n.mjs';
 import { renderCommitmentsPage, renderPage, renderSitemap, renderToolPage } from '../scripts/render-page.mjs';
 import { TOOLS } from '../src/tools.mjs';
-import { COMMITMENTS } from '../src/commitments.mjs';
+import { COMMITMENTS, REFERENCES } from '../src/commitments.mjs';
 import { MERMAID_CONFORMANCE } from '../src/mermaid-conformance.mjs';
 
 const SITE = 'https://example.test/site/';
@@ -68,6 +68,9 @@ test('the shared texts and each page’s own exist in every language, with the s
     assert.deepEqual(shape(COMMITMENTS.text[lang]), shape(COMMITMENTS.text.en), `commitments ${lang}`);
     assert.deepEqual(counts(COMMITMENTS.text[lang]), counts(COMMITMENTS.text.en), `commitments ${lang}`);
   }
+  // Each commitment's references, item for item, as https links to a page outside this site.
+  assert.deepEqual(REFERENCES.map((refs) => refs.length), counts(COMMITMENTS.text.en), 'references');
+  for (const ref of REFERENCES.flat(2)) assert.match(ref.href, /^https:\/\/[^/]+\//, ref.label);
 });
 
 test('the counting texts agree with their number in every language', () => {
