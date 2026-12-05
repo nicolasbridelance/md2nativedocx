@@ -46,17 +46,19 @@ import { extractMermaidBlocks } from '../../pptx/dist/markdown-blocks.js';
 export const ODT_DRAWING_EXTENT = Object.freeze({ cx: 5731510, cy: 8177530 });
 
 /**
- * `ast` with `lang` in its metadata when the Markdown sets none: Pandoc's `.docx` writer puts it in the
- * document's default run properties, the language Word checks the text in (and the `.odt` writer in the
- * default style's). The tag goes through the CLI's rule ({@link documentLanguageTag}: `fr` becomes `fr-FR`);
- * a value that is not a language tag is ignored, so nothing but a tag reaches Pandoc.
+ * `ast` with `lang` in its metadata when the Markdown sets none, or whatever it sets when `override`:
+ * Pandoc's `.docx` writer puts it in the document's default run properties, the language Word checks the
+ * text in (and the `.odt` writer in the default style's). The tag goes through the CLI's rule
+ * ({@link documentLanguageTag}: `fr` becomes `fr-FR`); a value that is not a language tag is ignored, so
+ * nothing but a tag reaches Pandoc.
  * @param {{ meta?: Record<string, unknown> }} ast Pandoc's JSON AST, changed in place.
  * @param {string | undefined} lang
+ * @param {{ override?: boolean }} [how] `override`: replace the Markdown's own `lang`.
  */
-export function setDocumentLanguage(ast, lang) {
+export function setDocumentLanguage(ast, lang, { override = false } = {}) {
   const tag = documentLanguageTag(lang);
   if (tag === undefined) return;
-  if (ast.meta && Object.prototype.hasOwnProperty.call(ast.meta, 'lang')) return;
+  if (!override && ast.meta && Object.prototype.hasOwnProperty.call(ast.meta, 'lang')) return;
   ast.meta = { ...ast.meta, lang: { t: 'MetaString', c: tag } };
 }
 
@@ -78,6 +80,11 @@ export function setDocumentLanguage(ast, lang) {
  *   when the Markdown sets none in its metadata, for Word's spelling and grammar; otherwise the bundled
  *   reference document's, `en-US`. The page passes the browser's language or the one chosen in its options,
  *   the Word add-in Word's editing language for a new document.
+ * @property {string} [destinationLang] For a `.docx` inserted into an existing document (the Word add-in's
+ *   paste): that document's language, which wins over `lang` and over the Markdown's own. The
+ *   pasted text takes it from the destination's styles anyway; with it, so do the styles the paste brings
+ *   in (Word bakes the package's default language into them: a table came out in English in a French
+ *   document) and the text of SmartArt graphics and charts.
  *
  * @typedef {'read' | 'diagrams' | 'write' | 'finish'} ConvertStep
  * @typedef {(step: ConvertStep, detail?: { done?: number, total?: number }) => void} ProgressListener
@@ -143,7 +150,8 @@ export function createConverter(pandoc, assets) {
       done += 1;
       onProgress('diagrams', { done, total });
     };
-    setDocumentLanguage(ast, options.lang);
+    if (options.destinationLang) setDocumentLanguage(ast, options.destinationLang, { override: true });
+    else setDocumentLanguage(ast, options.lang);
     if (options.format === 'odt') return { ...writeOdt(ast, options, warnings, counted, onProgress), types, warnings };
     if (options.clipboardCopy === false) return { ...(await writeDocx(ast, options, warnings, counted, onProgress)), types, warnings };
     const forCopy = structuredClone(ast);

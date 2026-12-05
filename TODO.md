@@ -58,9 +58,17 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    est complétée (`zh` lu en anglais par Word), décidé et fait le 2026-12-05. En route : **Word ne soulignait aucune faute dans aucun
    `.docx` du projet** (CLI, extension, site, add-in), car Pandoc écrit `w:proofState` « clean » dans
    `settings.xml` ; `postProcessPackage` l'enlève (`withoutProofState`), vérifié dans Word (0 faute avec,
-   1 sans) et au validateur Open XML (mêmes 13 erreurs connues de Pandoc). **Reste :**
+   1 sans) et au validateur Open XML (mêmes 13 erreurs connues de Pandoc). Trouvé le 2026-12-05 par de vrais
+   clics : **un collage dans un document français donnait un tableau et des SmartArt en anglais** (Word
+   intègre au style de tableau importé la langue par défaut du paquet, `en-US`, et les SmartArt la
+   recevaient aussi) ; le volet convertit désormais un collage dans la langue du document de destination
+   (style par défaut, sinon `w:docDefaults`, lus par `getOoxml()` : `destination-language.mjs`, option
+   `destinationLang` du moteur, qui l'emporte sur `lang:` du Markdown comme le texte collé prend les styles de
+   la destination), vérifié dans Word (document français : tout en 1036 ; document anglais (R.-U.) dans un Word
+   français : tout en 2057). La recherche de Word (Alt+Q) ne trouve pas les boutons d'un add-in chargé en mode
+   développeur (même vérification). **Reste :**
    - captures du ruban en thèmes Couleur et Noir à 100 et 150 % (le thème d'Office suit le compte : au
-     mainteneur) ; recherche Alt+Q ; Word sur le web pour « Ouvrir » (D3) ;
+     mainteneur) ; recherche Alt+Q à revoir avec un add-in installé ; Word sur le web pour « Ouvrir » (D3) ;
    - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis
      Accueil > Compléments, à chaque démarrage de Word : à revérifier avec un add-in installé par
      « Charger mon complément » ou par l'admin ;
