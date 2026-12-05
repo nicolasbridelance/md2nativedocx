@@ -349,6 +349,15 @@ Ensuite, dans l'ordre :
     éléments de liste, en mise en forme directe, l'espacement qu'ils avaient dans la source (8 pt après au
     lieu de l'espacement du Normal du document ; 1,8 pt avant ce changement, via Compact). Le corriger
     demanderait de lire le Normal du document (`Word.Style.paragraphFormat`) : à faire seulement si ça gêne.
+- **Annonces du convertisseur dans le navigateur, restes** (2026-12-05). Règle retenue : on corrige
+  toujours un ancien post devenu faux (exactitude : il reste trouvable par recherche, lien ou épingle,
+  mais ne notifie personne) ; on publie un nouveau message seulement pour une vraie nouveauté
+  (visibilité), un seul par serveur ou communauté. Prochaine nouveauté qui le justifie : l'add-in Word.
+  - Discord Mermaid : fait (#showcase : intro corrigée et réponse en bas du salon, qui cite l'ancien
+    post ; #plugins : intro corrigée seulement, pas de second message le même jour) ;
+  - Slack Write the Docs : un **nouveau message** dans #community-showcase (une réponse dans l'ancien fil
+    n'est vue que de ceux qui le suivent) ; brouillon prêt, à envoyer par le mainteneur ;
+  - LinkedIn : un nouveau post (français) ; brouillon prêt, à publier par le mainteneur.
 - **Retours d'usage réels** (priorité 2 de l'ordre de travail). PlantUML : séquence, classes, états et
   activité sont livrés (0.9.0 à 0.12.0), tous les exemples officiels passent ; aucun vrai diagramme du
   mainteneur n'a encore été essayé. Restes connus : barres fork/join (activité), états composites en
