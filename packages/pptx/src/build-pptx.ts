@@ -62,7 +62,7 @@ export function diagramAreaFor(hasTitle: boolean, hasNotes: boolean, hasSource =
 export interface SlideInput {
   /** The `<w:p>` drawing fragment emitted by a core translator for one Mermaid block. */
   fragmentXml: string;
-  /** Slide title (plain text, escaped here). */
+  /** Slide title (plain text, escaped here): the Markdown heading. Without it, the diagram's own title is used. */
   title?: string;
   /** Mermaid source to show in a panel beside the diagram (plain text, escaped here). */
   source?: string;
@@ -129,21 +129,38 @@ function sourcePanel(source: string, box: DiagramArea): string {
   );
 }
 
-function titleShape(title: string): string {
+/**
+ * The title band: the slide's title, and under it, smaller, the diagram's own title when it says something
+ * else (a heading introduces the diagram, its frontmatter `title:` names it).
+ */
+function titleShape(title: string, subtitle?: string): string {
   const run = `<a:r><a:rPr lang="en-US" sz="2800" b="1" dirty="0"><a:solidFill><a:srgbClr val="1F2937"/></a:solidFill></a:rPr><a:t>${escapeXml(title)}</a:t></a:r>`;
+  const second =
+    subtitle === undefined
+      ? ''
+      : `<a:p><a:pPr algn="l"/><a:r><a:rPr lang="en-US" sz="1600" dirty="0"><a:solidFill><a:srgbClr val="4B5563"/></a:solidFill></a:rPr><a:t>${escapeXml(subtitle)}</a:t></a:r></a:p>`;
   return textBox(
     TITLE_ID,
     'Title',
     { x: MARGIN, y: TITLE_Y, cx: SLIDE_WIDTH - 2 * MARGIN, cy: TITLE_HEIGHT },
-    `<a:p><a:pPr algn="l"/>${run}</a:p>`,
+    `<a:p><a:pPr algn="l"/>${run}</a:p>${second}`,
     'ctr',
   );
 }
 
+/** The slide's title and subtitle: the Markdown heading first, else the diagram's own title. */
+function slideTitles(heading: string | undefined, diagramTitle: string | undefined): { title?: string; subtitle?: string } {
+  const h = heading === '' ? undefined : heading;
+  if (h === undefined) return diagramTitle === undefined ? {} : { title: diagramTitle };
+  const differs = diagramTitle !== undefined && diagramTitle.toLowerCase() !== h.toLowerCase();
+  return differs ? { title: h, subtitle: diagramTitle } : { title: h };
+}
+
 function buildSlide(input: SlideInput, warnings: Set<string>): string {
-  const hasTitle = input.title !== undefined && input.title !== '';
-  // First pass measures the drawing and any notes; the area then decides scale and offset.
+  // First pass measures the drawing, finds its own title and any notes; the area then decides scale and offset.
   const probe: ConvertedFragment = convertFragment(input.fragmentXml, { x: 0, y: 0 });
+  const titles = slideTitles(input.title, probe.title);
+  const hasTitle = titles.title !== undefined;
   const hasNotes = probe.notesXml.length > 0;
   const hasSource = input.source !== undefined && input.source !== '';
   const area = diagramAreaFor(hasTitle, hasNotes, hasSource);
@@ -159,7 +176,7 @@ function buildSlide(input: SlideInput, warnings: Set<string>): string {
   });
   for (const w of placed.warnings) warnings.add(w);
   const parts: string[] = [];
-  if (hasTitle) parts.push(titleShape(input.title ?? ''));
+  if (titles.title !== undefined) parts.push(titleShape(titles.title, titles.subtitle));
   parts.push(...placed.shapesXml);
   if (hasSource) {
     const full = SLIDE_WIDTH - 2 * MARGIN;

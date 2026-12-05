@@ -8,11 +8,12 @@
  */
 
 import { PptxConversionError } from './errors.js';
-import { convertParagraph } from './text-conversion.js';
+import { convertParagraph, plainText } from './text-conversion.js';
 import {
   type XNode,
   attrsOf,
   child,
+  decodeXmlText,
   childrenNamed,
   descendants,
   kids,
@@ -33,7 +34,12 @@ export interface ConvertedFragment {
   shapesXml: string[];
   /** Drawing extent in EMU, from `wp:extent` (0 when the fragment has no drawing). */
   extent: { cx: number; cy: number };
-  /** Paragraphs found outside the drawing (e.g. fallback notes), as `a:p` XML. */
+  /**
+   * The diagram's own title (a frontmatter `title:`, or a title core sets above a drawing that does not
+   * draw it), as plain text: the paragraphs core puts before the drawing. `undefined` when there is none.
+   */
+  title?: string;
+  /** Paragraphs found after the drawing, or in a fragment with no drawing (fallback notes), as `a:p` XML. */
   notesXml: string[];
   /** Highest shape id used, the group's included (already shifted). */
   maxId: number;
@@ -93,12 +99,35 @@ export function convertFragment(
     shapesXml.push(groupXml(converted, maxId, docPr ? attrsOf(docPr) : {}, offset, { cx: extent.cx * scale, cy: extent.cy * scale }));
   }
 
-  // `w:p` siblings of the drawing paragraph (SmartArt/unsupported-type notes) become slide notes.
-  const notesXml = kids(root)
-    .filter((n) => tagOf(n) === 'w:p' && descendants(n, 'w:drawing').length === 0)
-    .map((n) => convertParagraph(n, warn, 1));
+  // `w:p` siblings of the drawing paragraph: before it, the diagram's title (the slide's title band takes
+  // it); after it, or with no drawing at all, notes (too-large and unsupported-type fallbacks).
+  const { title, others } = splitParagraphs(root);
+  const notesXml = others.map((n) => convertParagraph(n, warn, 1));
 
-  return { shapesXml, extent, notesXml, maxId, warnings: [...warnings] };
+  return { shapesXml, extent, ...(title !== undefined ? { title } : {}), notesXml, maxId, warnings: [...warnings] };
+}
+
+/**
+ * The diagram title core put above the drawing, as plain text, or `undefined`: lets the caller size the
+ * drawing for a slide with a title band before converting it.
+ */
+export function fragmentTitle(fragmentXml: string): string | undefined {
+  const root = parseFragment(fragmentXml)[0];
+  return root ? splitParagraphs(root).title : undefined;
+}
+
+/** The paragraphs before the drawing (their plain text joined as the title) and the others (notes). */
+function splitParagraphs(root: XNode): { title?: string; others: XNode[] } {
+  const paragraphs = kids(root).filter((n) => tagOf(n) === 'w:p');
+  const drawingAt = paragraphs.findIndex((n) => descendants(n, 'w:drawing').length > 0);
+  if (drawingAt <= 0) return { others: paragraphs.filter((_, i) => i !== drawingAt) };
+  const title = paragraphs
+    .slice(0, drawingAt)
+    .map((n) => decodeXmlText(plainText(n)).replace(/\s+/g, ' ').trim())
+    .filter((t) => t !== '')
+    .join(' ');
+  const others = paragraphs.slice(drawingAt + 1);
+  return title === '' ? { others } : { title, others };
 }
 
 /**

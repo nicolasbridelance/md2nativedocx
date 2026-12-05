@@ -10,6 +10,7 @@
 import { DiagramTooLargeError, buildDiagramTooLargeNoteXml, renderDiagram } from '@md2nativedocx/core';
 import { type DiagramArea, type PptxPart, buildPptxParts, diagramAreaFor } from './build-pptx.js';
 import { PptxConversionError } from './errors.js';
+import { fragmentTitle } from './fragment-converter.js';
 import { extractMermaidBlocks } from './markdown-blocks.js';
 
 /** Turns Mermaid text into a core `<w:p>` fragment (and any warnings). Injectable for tests. */
@@ -70,7 +71,8 @@ export const coreBridgeProvider: FragmentProvider = (mermaidText, area) => {
  * Convert Markdown into the parts of a `.pptx` with one slide per Mermaid block.
  *
  * Text outside Mermaid blocks is ignored (spec Google Slides §5). A slide is titled with the
- * nearest preceding Markdown heading.
+ * nearest preceding Markdown heading, else with the diagram's own title (frontmatter `title:`); with
+ * both, the diagram's title goes under the heading when it differs.
  *
  * @throws {PptxConversionError} when the document has no Mermaid block, or a block cannot be rendered.
  */
@@ -83,13 +85,18 @@ export async function exportPptxParts(markdown: string, options: ExportPptxOptio
   const warnings: string[] = [];
   const slides = [];
   for (const [index, block] of blocks.entries()) {
-    const area = diagramAreaFor(block.title !== undefined, false, options.showSource === true);
-    const { fragmentXml, warnings: blockWarnings } = await provider(block.text, area);
+    const showSource = options.showSource === true;
+    let { fragmentXml, warnings: blockWarnings } = await provider(block.text, diagramAreaFor(block.title !== undefined, false, showSource));
+    // A diagram with its own title (frontmatter `title:`) and no heading gets a title band all the same:
+    // drawn again for the smaller area, so it is laid out for the space it gets rather than shrunk into it.
+    if (block.title === undefined && fragmentTitle(fragmentXml) !== undefined) {
+      ({ fragmentXml, warnings: blockWarnings } = await provider(block.text, diagramAreaFor(true, false, showSource)));
+    }
     warnings.push(...blockWarnings.map((w) => `slide ${index + 1}: ${w}`));
     slides.push({
       fragmentXml,
       ...(block.title !== undefined ? { title: block.title } : {}),
-      ...(options.showSource === true ? { source: block.text } : {}),
+      ...(showSource ? { source: block.text } : {}),
     });
   }
   const built = buildPptxParts(slides, {

@@ -84,6 +84,20 @@ export function rawText(node: XNode): string {
     .join('');
 }
 
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+/**
+ * Escaped XML text (as {@link rawText} returns it) back to plain text, for a value that is escaped again
+ * when written (a slide title): decoding first keeps `&amp;` from becoming `&amp;amp;`.
+ */
+export function decodeXmlText(xmlText: string): string {
+  return xmlText.replace(/&(?:#x([0-9a-fA-F]+)|#(\d+)|(amp|lt|gt|quot|apos));/g, (whole, hex?: string, dec?: string, name?: string) => {
+    if (name) return ENTITIES[name] ?? whole;
+    const code = hex ? parseInt(hex, 16) : Number(dec);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
+}
+
 function escapeAttr(value: string): string {
   return value.replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }

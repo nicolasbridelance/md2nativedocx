@@ -47,7 +47,7 @@ md2nativedocx transforme un document Markdown contenant des diagrammes Mermaid e
 ## Utilisation en ligne de commande
 
 - Word : `md2nativedocx document.md -o document.docx`
-- Présentation : `md2nativedocx deck.md -o deck.pptx` (une diapositive par bloc Mermaid, titrée avec le titre précédent). L'option `--show-source` affiche le code Mermaid à côté de chaque diagramme.
+- Présentation : `md2nativedocx deck.md -o deck.pptx` (une diapositive par bloc Mermaid, titrée avec le titre précédent, sinon avec le `title:` du diagramme ; avec les deux, le `title:` s'affiche sous le titre s'il en diffère). L'option `--show-source` affiche le code Mermaid à côté de chaque diagramme.
 - Les diagrammes s'écrivent dans un bloc de code `mermaid`.
 
 ## Insérer dans un document existant
