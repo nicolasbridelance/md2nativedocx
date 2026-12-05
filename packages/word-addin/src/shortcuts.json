@@ -1,0 +1,12 @@
+{
+  "actions": [
+    { "id": "spikeShortcutCopy", "type": "ExecuteFunction", "name": "Spike: copy as Markdown" },
+    { "id": "spikeShortcutCut", "type": "ExecuteFunction", "name": "Spike: cut as Markdown" },
+    { "id": "spikeShortcutPaste", "type": "ExecuteFunction", "name": "Spike: paste Markdown" }
+  ],
+  "shortcuts": [
+    { "action": "spikeShortcutCopy", "key": { "default": "Ctrl+Alt+Shift+C" } },
+    { "action": "spikeShortcutCut", "key": { "default": "Ctrl+Alt+Shift+X" } },
+    { "action": "spikeShortcutPaste", "key": { "default": "Ctrl+Alt+Shift+V" } }
+  ]
+}

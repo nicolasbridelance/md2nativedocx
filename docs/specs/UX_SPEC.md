@@ -196,7 +196,7 @@ par point d'intégration :
 | Pastille de la barre d'état | Second point d'entrée permanent | Aucun équivalent : la barre d'état de Word n'est pas extensible. Le ruban est déjà permanent. | — |
 | Sous-menu du clic droit (explorateur, éditeur, onglet) | Agir sans ouvrir le fichier | **Clic droit sur une sélection** (`ContextMenuText`) : « Copier en Markdown ». Word n'a pas de clic droit sans sélection pour un add-in, donc pas de « Coller » ici (ADR 0008 §1). | 2 |
 | Palette de commandes | Filet de sécurité du clavier | La recherche de Word (Alt+Q) : y trouve-t-on les boutons d'un add-in ? **À vérifier** au lot 1. | 1 (constat) |
-| Raccourcis clavier | — (l'extension n'en déclare pas) | Possibles dans Word (version 2408 et plus, Word sur le web, Mac 16.88), mais ils exigent le *shared runtime* (§2.13, lot 3). | 3 |
+| Raccourcis clavier | — (l'extension n'en déclare pas) | Possibles dans Word (version 2408 et plus, Word sur le web, Mac 16.88), mais ils exigent le *shared runtime* (§2.13, lot 3). Essai du 2026-12-05 en vrais appuis : ils marchent, presse-papiers compris (§2.13, lot 3). | 3 |
 | Walkthrough d'accueil (4 étapes) | Premier contact | **Bulle d'installation** de Word (`GetStarted` du manifeste) et **premier volet** avec trois étapes (§2.9) | 1 |
 | Toast « Export en cours » avec spinner | Pas de gel silencieux | **Ligne d'état du volet**, avec l'avancement (« diagrammes 2 sur 5 ») | 1 |
 | Toast de succès (Ouvrir dans Word · Révéler) | Fermer la boucle en un clic | Le contenu est déjà là. Le volet donne le bilan, le curseur se place après le contenu collé, comme pour un Ctrl+V. | 1 |
@@ -532,6 +532,19 @@ cela fait 6 icônes × 8 tailles.
   ouvertures du volet), vérification sur Word pour Mac et Word sur le web,
   distribution (Marketplace) ; l'hébergement est tranché (§2.14, D8). **La soumission à la boutique est
   avancée au lot 1 le 2026-12-05** (son examen prend des semaines) ; le reste du lot 3 ne bouge pas.
+  **Raccourcis, essai du 2026-12-05** (Word 16.0.20625 sur Windows, add-in d'essai à part :
+  `manifest-spike-shortcuts.xml`, `src/shortcuts.js`, vrais appuis de touches). Ctrl+Maj+Alt+C, X et V
+  déclenchent bien une action du *shared runtime*. L'action trouve la page sans focus, et Word refuse alors
+  le presse-papiers (« Document is not focused »). `focus()` sur la page ou sur un champ n'y change rien.
+  `Office.addin.showAsTaskpane()` donne le focus au volet, et l'écriture comme la lecture réussissent alors.
+  Si le volet était fermé, `Office.addin.hide()` juste après rend le focus au document : la frappe
+  suivante y arrive, et le volet n'a fait qu'apparaître un instant. S'il était ouvert, le focus reste
+  dans le volet (resélectionner par l'API Word ne le rend pas). C et X sont libres dans Word ; **V ne
+  l'est pas** : Ctrl+Maj+Alt+V est « Insertion automatique », et Office demande à la première frappe
+  laquelle des deux actions garder (choix par personne, annulable par « Réinitialiser les préférences de
+  raccourci des compléments Office »). Conséquence pour la mise en œuvre : le volet (`pane.html`) devient
+  la page du runtime partagé, une seule adresse pour tous les boutons, la vue choisie par la commande et
+  non plus par l'adresse.
 
 ## 2.14 Décisions du mainteneur
 

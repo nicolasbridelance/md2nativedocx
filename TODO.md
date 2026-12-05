@@ -123,6 +123,11 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      depuis son classeur intégré (`pie`, `xychart`), formes et connecteurs → `flowchart` même retouchés,
      ce qui demande l'identité des objets (§2bis). **Palier 3** : images et formes étrangères, aujourd'hui
      `[image: …]` / `[drawing: …]` avec leur texte de remplacement ; mieux si un usage le demande ;
+   - **raccourcis clavier** (lot 3) : essai du 2026-12-05 concluant en vrais appuis (Ctrl+Maj+Alt+C/X/V,
+     presse-papiers écrit et lu, focus rendu au document quand le volet était fermé ; détail : `UX_SPEC.md`
+     §2.13, lot 3). **Décision au mainteneur** : Ctrl+Maj+Alt+V est déjà « Insertion automatique » dans
+     Word (Office demande à la première frappe), garder V ou prendre une autre lettre. À construire
+     ensuite : le volet devient la page du *shared runtime* (une adresse pour tous les boutons) ;
    - captures du ruban en thèmes Couleur et Noir à 100 et 150 % (le thème d'Office suit le compte : au
      mainteneur) ; recherche Alt+Q à revoir avec un add-in installé ; Word sur le web pour « Ouvrir » (D3) ;
    - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Keyboard-shortcut spike (2026-12-05), an add-in of its own like manifest-spikes.xml: a shared runtime
+  (shortcuts.html), Ctrl+Alt+Shift+C / X / V declared in shortcuts.json, and one button that opens the
+  pane. Question: can an action started by a shortcut write or read the clipboard? Results go to
+  spike-output/ through dev-server.mjs. Sideloaded by sideload.ps1 -Shortcuts.
+-->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
+  <Id>0f3a9c62-7d1e-4b8a-9e55-2c6b1d4f8a17</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>md2nativedocx</ProviderName>
+  <DefaultLocale>fr-FR</DefaultLocale>
+  <DisplayName DefaultValue="md2nativedocx spike raccourcis"/>
+  <Description DefaultValue="Spike : raccourcis clavier et presse-papiers."/>
+  <IconUrl DefaultValue="https://localhost:3000/word/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://localhost:3000/word/assets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://github.com/nicolasbridelance/md2nativedocx"/>
+  <Hosts>
+    <Host Name="Document"/>
+  </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.1">
+      <Set Name="SharedRuntime" MinVersion="1.1"/>
+    </Sets>
+  </Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://localhost:3000/word/shortcuts.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Document">
+        <Runtimes>
+          <Runtime resid="Shortcuts.Url" lifetime="long"/>
+        </Runtimes>
+        <DesktopFormFactor>
+          <FunctionFile resid="Shortcuts.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <CustomTab id="Md2DocxShortcutTab">
+              <Group id="Md2DocxShortcutGroup">
+                <Label resid="Group.Label"/>
+                <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
+                <Control xsi:type="Button" id="ShortcutPaneButton">
+                  <Label resid="Pane.Label"/>
+                  <Supertip><Title resid="Pane.Label"/><Description resid="Pane.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>Md2DocxShortcutPane</TaskpaneId>
+                    <SourceLocation resid="Shortcuts.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+              <Label resid="Tab.Label"/>
+            </CustomTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16" DefaultValue="https://localhost:3000/word/assets/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="https://localhost:3000/word/assets/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="https://localhost:3000/word/assets/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Shortcuts.Url" DefaultValue="https://localhost:3000/word/shortcuts.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="Group.Label" DefaultValue="Raccourcis"/>
+        <bt:String id="Tab.Label" DefaultValue="Spike raccourcis"/>
+        <bt:String id="Pane.Label" DefaultValue="Volet raccourcis"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="Pane.Tip" DefaultValue="Ouvre le volet du spike raccourcis."/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+  <ExtendedOverrides Url="https://localhost:3000/word/shortcuts.json"></ExtendedOverrides>
+</OfficeApp>

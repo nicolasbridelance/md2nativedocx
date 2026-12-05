@@ -108,3 +108,26 @@ validateur Open XML, sans effet visible à la réouverture. Hors du périmètre 
 La sélection du document reste intacte quand un bouton de ruban ouvre le volet (mot « gras »,
 positions 47-51 avant et après), comme le §2 de l'ADR le supposait. Non mesuré : ce que `getOoxml()`
 renvoie pour une sélection qui contient un dessin.
+
+## Spike 5 — raccourcis clavier (2026-12-05)
+
+Add-in d'essai à part : `manifest-spike-shortcuts.xml` (*shared runtime*, `ExtendedOverrides` vers
+`shortcuts.json`), `src/shortcuts.js`, chargé par `sideload.ps1 -Shortcuts`. Word 16.0.20625,
+`SharedRuntime 1.1` et `KeyboardShortcuts 1.1` présents. Touches envoyées par `keybd_event` **avec les
+codes de scan** : sans eux, Word ignorait le raccourci. Une seule façon de faire par appui, le focus remis
+dans le document avant chaque appui, puis un « z » tapé pour voir où va la frappe.
+
+| Avant d'écrire ou de lire | `document.hasFocus()` | Presse-papiers | La frappe suivante va dans |
+|---|---|---|---|
+| rien | non | refusé (« Document is not focused ») | le document |
+| `focus()` d'un champ de la page | non | refusé | le document |
+| `window.focus()` | non | refusé | le document |
+| `Office.addin.showAsTaskpane()`, volet ouvert | oui | écrit / lu | le volet |
+| idem, puis resélection par `Word.run` | oui | écrit | le volet |
+| volet fermé : `showAsTaskpane()`, puis `Office.addin.hide()` | oui | écrit / lu | **le document** |
+
+`execCommand('copy')` a renvoyé `false` dans tous les cas. Ctrl+Maj+Alt+C et X ne gênent aucun raccourci
+de Word ; Ctrl+Maj+Alt+V est « Insertion automatique » : Office a demandé à la première frappe laquelle
+garder (choisi ici : l'add-in, sur le poste du mainteneur ; réversible par « Réinitialiser les
+préférences de raccourci des compléments Office »). Résultats bruts : `spike-output/shortcut-*`
+(non versionnés).
