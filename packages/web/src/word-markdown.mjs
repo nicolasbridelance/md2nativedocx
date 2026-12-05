@@ -25,6 +25,7 @@
  *   Markdown → Word direction turns into those paragraphs again ({@link BODY_METADATA}).
  */
 
+import { bodyParagraphTexts } from './word-paragraphs.mjs';
 import { withTableOfContentsAsList } from './word-toc.mjs';
 import { storedZip } from './zip.mjs';
 
@@ -280,14 +281,19 @@ function sanitize(node, report) {
  * @param {(options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string }} convert
  *   One `pandoc.wasm` run (`startPandoc(...).convert`).
  * @param {string} flatOpc What `getOoxml()` returned for the selection or the document.
- * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS }} [options] See {@link partsFromFlatOpc}.
- * @returns {{ markdown: string, report: WordMarkdownReport }}
+ * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean }} [options]
+ *   `allowLarge`, `limits`: see {@link partsFromFlatOpc}; `paragraphs`: also return the text of each body
+ *   paragraph as Word counts them (`word-paragraphs.mjs`), for the add-in's live Markdown.
+ * @returns {{ markdown: string, report: WordMarkdownReport, paragraphs?: string[] }}
  * @throws {WordContentTooLargeError | WordContentRefusedError}
  */
 export function markdownFromWord(convert, flatOpc, options = {}) {
   /** @type {WordMarkdownReport} */
   const report = { unsafeLinks: 0, images: 0, drawings: 0 };
-  const parts = withTableOfContentsAsList(partsFromFlatOpc(flatOpc, options)).map((p) =>
+  const given = partsFromFlatOpc(flatOpc, options);
+  const main = given.find((p) => p.name === 'word/document.xml');
+  const paragraphs = options.paragraphs && typeof main?.data === 'string' ? bodyParagraphTexts(main.data) : undefined;
+  const parts = withTableOfContentsAsList(given).map((p) =>
     p.name === 'word/document.xml' && typeof p.data === 'string' ? { ...p, data: withDrawingPlaceholders(p.data, report) } : p,
   );
   const docx = docxFromParts(parts);
@@ -301,5 +307,5 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     { from: 'json', to: 'gfm-raw_html+yaml_metadata_block', wrap: 'none', standalone: true },
     JSON.stringify(ast),
   );
-  return { markdown: written.stdout, report };
+  return { markdown: written.stdout, report, ...(paragraphs ? { paragraphs } : {}) };
 }

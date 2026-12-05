@@ -314,13 +314,18 @@ le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sen
   gardée visible ; un clic sur une ligne amène le curseur de Word au début de son paragraphe, et Word y
   défile. Word ne donne pas aux compléments sa position de défilement : c'est le curseur qu'on suit, pas
   le défilement. Le Markdown est refait à chaque modification d'un paragraphe (WordApi 1.6 ; sinon à
-  l'affichage du volet et après chaque action), 800 ms après la dernière ; la ligne du curseur, 150 ms
-  après le dernier changement de sélection. Les paragraphes sont retrouvés dans le Markdown par leur
-  texte, dans l'ordre (`live-map.mjs`). Un lien « Copier » met tout le Markdown dans le presse-papiers. En
+  l'affichage du volet et après chaque action), 800 ms après la dernière, ou quatre fois le temps que Word a
+  mis à donner le document la fois précédente si c'est plus long ; la ligne du curseur, 150 ms après le
+  dernier changement de sélection. Word est figé pendant qu'il donne le document (`getOoxml()`, ~0,45 s pour
+  53 pages) : sur un long document, qui tape avec de courtes pauses ne le sent pas, la mise à jour vient à
+  l'arrêt. Une seule mise à jour à la fois : une modification pendant l'une en demande une autre après,
+  au lieu d'une seconde conversion en file dans le worker. Les paragraphes sont retrouvés dans le Markdown
+  par leur texte, dans l'ordre (`live-map.mjs`), texte lu dans le flat OPC par le worker
+  (`word-paragraphs.mjs`) plutôt que demandé à Word, qui en était figé deux fois plus longtemps. Un lien « Copier » met tout le Markdown dans le presse-papiers. En
   lecture seule : c'est le texte qu'« Enregistrer en .md » écrirait, avec les mêmes notes (liens, images,
   dessins). Garde-fous : rien n'est converti quand le volet est caché ou pendant une action ; au-delà de 5
   millions de caractères de contenu Word (images comprises), le bloc renvoie à « Enregistrer en .md » au
-  lieu de convertir ; seule la dernière conversion s'affiche.
+  lieu de convertir.
 - **Jamais d'éditeur dans le volet** : pas de zone pour écrire du Mermaid avec un aperçu, pas de
   retouche de diagramme. Le diagramme se modifie dans Word, avec les outils de Word (principe directeur
   et cahier des charges §2). La zone de collage manuel reçoit un collage ; ce n'est pas un éditeur.

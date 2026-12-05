@@ -191,9 +191,10 @@ function convert(markdown, drawingExtent, language = {}) {
  * ADR 0014's limits).
  * @param {string} flatOpc
  * @param {boolean} allowLarge The person chose to go on above the size asked about.
- * @returns {Promise<{ markdown: string, report: { unsafeLinks: number, images: number, drawings: number }, ms: number }>}
+ * @param {boolean} [paragraphs] Also the text of each body paragraph, as Word counts them (live Markdown).
+ * @returns {Promise<{ markdown: string, report: { unsafeLinks: number, images: number, drawings: number }, paragraphs?: string[], ms: number }>}
  */
-function toMarkdown(flatOpc, allowLarge) {
+function toMarkdown(flatOpc, allowLarge, paragraphs = false) {
   if (engine.failed) {
     engine.failed = undefined;
     worker.postMessage({ type: 'start' });
@@ -201,7 +202,7 @@ function toMarkdown(flatOpc, allowLarge) {
   const id = nextId++;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
-    worker.postMessage({ type: 'to-markdown', id, flatOpc, allowLarge });
+    worker.postMessage({ type: 'to-markdown', id, flatOpc, allowLarge, paragraphs });
   });
 }
 
@@ -910,8 +911,14 @@ function setFileMode(mode) {
 
 // --- Live Markdown (UX_SPEC §2.4, D11) ------------------------------------------------------------------
 
-/** Quiet time after the last change to the document before its Markdown is redone. */
+/** Quiet time after the last change to the document before its Markdown is redone, at the least. */
 const LIVE_DOCUMENT_DELAY_MS = 800;
+/**
+ * Word is frozen while it hands the document over (`getOoxml()`: ~0.45 s for 53 pages, 16.0.20625). The quiet
+ * time is also at least this many times the last hand-over: someone typing with pauses shorter than that never
+ * has Word freeze under their fingers, and with longer ones Word spends at most a fifth of the time on it.
+ */
+const LIVE_READ_SPACING = 4;
 /** Quiet time after the last selection change before the cursor's line is marked. */
 const LIVE_CURSOR_DELAY_MS = 150;
 /**
@@ -922,8 +929,11 @@ const LIVE_CURSOR_DELAY_MS = 150;
 const LIVE_MAX_CHARS = 5_000_000;
 let documentTimer = 0;
 let cursorTimer = 0;
-/** Bumped by each document refresh: an answer that is not the latest one is dropped. */
-let documentRun = 0;
+/**
+ * One refresh at a time: a change during a refresh asks for another once it is done, instead of a second
+ * hand-over by Word and a second conversion queued in the worker (where a click on Paste would wait behind them).
+ */
+const refresh = { running: false, again: false, lastReadMs: 0 };
 /** The Markdown shown, and the line each of the document's paragraphs became (live-map.mjs). */
 const live = { markdown: '', lines: /** @type {number[]} */ ([]), here: -1 };
 
@@ -933,7 +943,12 @@ const liveWanted = () => !$('live').hidden && document.visibilityState === 'visi
 /** The document changed, or the block came into view: its Markdown is redone once things are quiet. */
 function scheduleLive() {
   clearTimeout(documentTimer);
-  documentTimer = window.setTimeout(() => void refreshLive(), LIVE_DOCUMENT_DELAY_MS);
+  if (refresh.running) {
+    refresh.again = true;
+    return;
+  }
+  const delay = Math.max(LIVE_DOCUMENT_DELAY_MS, LIVE_READ_SPACING * refresh.lastReadMs);
+  documentTimer = window.setTimeout(() => void refreshLive(), delay);
 }
 
 /** The selection moved: the cursor's line is marked once things are quiet. */
@@ -976,29 +991,36 @@ function showLiveMarkdown(markdown, lines, notes) {
   $('live-hint').textContent = notes;
 }
 
+/**
+ * Reads the document from Word and redoes its Markdown. Word hands over only the flat OPC: the paragraphs'
+ * texts, which find each paragraph's line, are read from it in the worker (word-paragraphs.mjs), because
+ * asking Word for them froze it twice as long as `getOoxml()` itself (~0.85 s for 53 pages, 16.0.20625).
+ */
 async function refreshLive() {
   if (!liveWanted()) return;
-  const run = ++documentRun;
+  refresh.running = true;
+  refresh.again = false;
   try {
-    const read = await Word.run(async (context) => {
-      const body = context.document.body;
-      const ooxml = body.getOoxml();
-      const paragraphs = body.paragraphs.load('text');
+    const started = performance.now();
+    const flatOpc = await Word.run(async (context) => {
+      const ooxml = context.document.body.getOoxml();
       await context.sync();
-      return { flatOpc: ooxml.value, texts: paragraphs.items.map((p) => p.text) };
+      return ooxml.value;
     });
-    if (run !== documentRun) return;
-    if (read.flatOpc.length > LIVE_MAX_CHARS) return showLiveHint(t.live.tooLarge);
-    const result = await toMarkdown(read.flatOpc, false);
-    if (run !== documentRun) return;
+    refresh.lastReadMs = performance.now() - started;
+    if (flatOpc.length > LIVE_MAX_CHARS) return showLiveHint(t.live.tooLarge);
+    const result = await toMarkdown(flatOpc, false, true);
     const markdown = result.markdown.replace(/\s+$/, '');
     if (!markdown) return showLiveHint(t.live.empty);
-    showLiveMarkdown(markdown, mapParagraphs(read.texts, markdown), wayBackNotes(t, result.report).join(' '));
+    showLiveMarkdown(markdown, mapParagraphs(result.paragraphs ?? [], markdown), wayBackNotes(t, result.report).join(' '));
     await followCursor();
   } catch {
     // A document Word will not give now (closing, a dialog open) or content the way back refuses: the
     // block says so, and the next change tries again. Nothing else depends on it.
-    if (run === documentRun) showLiveHint(t.live.unavailable);
+    showLiveHint(t.live.unavailable);
+  } finally {
+    refresh.running = false;
+    if (refresh.again) scheduleLive();
   }
 }
 

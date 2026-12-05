@@ -2,7 +2,8 @@
  * The converter's worker: everything slow happens here, so the page stays responsive. It downloads
  * `pandoc.wasm` (or takes it from the browser's cache), checks its SHA-256, compiles it, then converts
  * on request. Messages, page to worker: `{ type: 'start' }`, `{ type: 'convert', id, markdown, options }`, and
- * for the Word add-in's way back `{ type: 'to-markdown', id, flatOpc, allowLarge }` (word-markdown.mjs, ADR 0014).
+ * for the Word add-in's way back `{ type: 'to-markdown', id, flatOpc, allowLarge, paragraphs }`
+ * (word-markdown.mjs, ADR 0014; with `paragraphs`, the body's paragraph texts as well, word-paragraphs.mjs).
  * Worker to page: `engine` (phase updates), `engine-failed`, `progress`, `done` (with the document, its diagrams
  * per type (`types`), and, for a `.docx`, what those diagrams became (`kinds`) and its clipboard form),
  * `markdown` (with what the way back changed, `report`), `failed` (with `refusal` when ADR 0014 refused it).
@@ -168,13 +169,13 @@ self.onmessage = (event) => {
       }
     });
   } else if (message?.type === 'to-markdown') {
-    const { id, flatOpc, allowLarge } = message;
+    const { id, flatOpc, allowLarge, paragraphs } = message;
     queue = queue.then(async () => {
       try {
         const { pandoc } = await ensureEngine();
         const t0 = performance.now();
-        const { markdown, report } = markdownFromWord(pandoc.convert, String(flatOpc), { allowLarge: allowLarge === true });
-        post({ type: 'markdown', id, markdown, report, ms: Math.round(performance.now() - t0) });
+        const result = markdownFromWord(pandoc.convert, String(flatOpc), { allowLarge: allowLarge === true, paragraphs: paragraphs === true });
+        post({ type: 'markdown', id, ...result, ms: Math.round(performance.now() - t0) });
       } catch (err) {
         // A size or content refusal (ADR 0014) keeps what the pane needs to say why and, for a size the
         // person may accept, to offer going on.

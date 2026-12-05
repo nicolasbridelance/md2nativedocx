@@ -116,6 +116,12 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      de page : `packages/web/src/word-toc.mjs` ; vrais clics dans Word avec et sans `\h` ; recollée, la
      liste reste une liste de liens, pas un champ TOC) ; **Couper en Markdown** fait (2026-12-05, vrais clics : « Coupé. », presse-papiers, coupe
      annulable par Ctrl+Z, même résultat que le Couper de Word, document protégé dit « Copié, mais… ») ;
+     **perte silencieuse trouvée le 2026-12-05** (mesure du Markdown en direct) : un tableau dont une
+     cellule a plusieurs paragraphes, une liste ou un tableau imbriqué sort en `[TABLE]`, tout son contenu
+     perdu et rien dans les notes (le writer `gfm` de Pandoc ne sait pas l'écrire en tableau à barres et,
+     sans `raw_html`, met ce mot à la place ; vérifié avec Pandoc 3.1.3 et 3.14) ; les cellules fusionnées
+     passent. À corriger dans `sanitize` de `word-markdown.mjs` (cellule ramenée à une ligne, compté et dit)
+     ou à défaut compté et dit ; c'est une décision de rendu à prendre ;
      **Enregistrer en .md…** fait (2026-12-05, vrais clics : boîte « Enregistrer sous » de Windows, nom
      du document en `.md`, annulation sans fichier) ; reste à l'essayer sur Word pour Mac et Word sur le
      web (repli téléchargement, puis Markdown à copier à la main). **Palier 2** : nos diagrammes redeviennent du Mermaid au lieu de
@@ -133,8 +139,14 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      raccourcis sur Mac (`Ctrl` ou `Command` ?) et Word sur le web, à essayer ;
    - **Markdown en direct dans le volet** (`UX_SPEC.md` D11, fait le 2026-12-05, vrais clics dans Word
      16.0.20625) : tout le document en Markdown à côté de la page, la ligne du curseur marquée, un clic sur
-     une ligne amène Word au paragraphe, refait pendant la frappe. Reste : un document long (temps de
-     conversion pendant la frappe, à mesurer vers 50 pages) ; Word pour Mac et Word sur le web
+     une ligne amène Word au paragraphe, refait pendant la frappe. **Document long mesuré** (même jour,
+     53 pages, 1 650 paragraphes, 1 Mo de flat OPC) : Word se figeait ~1,4 s à chaque mise à jour, soit
+     toutes les ~2 s en tapant par à-coups (`getOoxml()` ~0,45 s, texte des paragraphes ~0,85 s) et les
+     conversions (~1,7 s) s'empilaient dans le worker ; corrigé : texte des paragraphes lu dans le flat OPC
+     par le worker (`word-paragraphs.mjs`, mêmes paragraphes que Word sur table des matières, zone de texte,
+     tableau imbriqué, note, contrôle de contenu, champ), une mise à jour à la fois, attente d'au moins
+     quatre fois la dernière lecture ; revérifié en vraie frappe au milieu et en fin de document : aucun
+     gel pendant la frappe, un seul de ~0,4 s à l'arrêt. Reste : Word pour Mac et Word sur le web
      (`onParagraphChanged` y existe-t-il ?) ; un paragraphe que Pandoc réécrit au point de ne plus être
      retrouvé prend la ligne du précédent (`live-map.mjs`) ;
    - captures du ruban en thèmes Couleur et Noir à 100 et 150 % (le thème d'Office suit le compte : au

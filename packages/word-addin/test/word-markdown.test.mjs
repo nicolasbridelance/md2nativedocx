@@ -160,3 +160,10 @@ test('a VML drawing (Word’s form for a drawing canvas in compatibility mode) i
   assert.doesNotMatch(xml, /v:group|v:rect/);
   assert.match(xml, /<v:imagedata r:id="rId9"\/>/);
 });
+
+test('the body paragraphs’ texts come back only when asked, read from Word’s XML as it was', () => {
+  const body = '<w:p><w:r><w:t>One</w:t></w:r></w:p><w:p><w:r><w:t>Two</w:t></w:r></w:p>';
+  const { convert } = fakePandoc(doc([str('x')]));
+  assert.equal(markdownFromWord(convert, flat(body)).paragraphs, undefined);
+  assert.deepEqual(markdownFromWord(convert, flat(body), { paragraphs: true }).paragraphs, ['One', 'Two']);
+});
