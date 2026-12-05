@@ -97,12 +97,15 @@ Les réglages se passent par variables d'environnement (ou par le panneau de con
 | `MD2NATIVEDOCX_FOOTER_PAGE_NUMBER` | Numéro de page en pied (1 = oui) | `1` |
 | `MD2NATIVEDOCX_LANDSCAPE_TABLES` | Tableaux larges en paysage (1 = oui) | `1` |
 | `MD2NATIVEDOCX_LANDSCAPE_DIAGRAMS` | Diagrammes trop petits en page paysage (1 = oui) | `1` |
+| `MD2NATIVEDOCX_LANG` | Langue du document si le Markdown n'en donne pas | `fr-FR` |
 
 **Diagrammes trop petits en page paysage.** Désactivée par défaut ; dans l'extension, réglage `md2nativedocx.layout.landscapeDiagrams`, et paramètre `landscapeDiagrams` du serveur MCP. Un organigramme n'est déplacé que si le texte de ses nœuds passe ainsi de moins de 7 pt à 7 pt ou plus ; son titre et un court paragraphe d'introduction (trois lignes au plus) le suivent. Des diagrammes séparés par des titres et quelques lignes partagent les mêmes pages paysage. **Le prix :** un changement d'orientation commence toujours une nouvelle page, donc la page d'avant peut rester en partie vide, tout comme la page paysage. Sans l'option, l'avertissement « texte trop petit » dit quand elle aiderait. Elle ne concerne ni les diagrammes dessinés en SmartArt, ni les autres types, ni un diagramme placé dans une liste, une citation ou un tableau ; elle est sans effet sur un document déjà en paysage, avec un gabarit personnalisé ou en `.odt`. Comme pour les tableaux en paysage, elle fixe le document en A4 avec marges normales, sauf format choisi.
 
 Le sommaire est un champ Word : à l'ouverture, cliquer « Activer la modification » puis accepter la mise à jour des champs.
 
 **Markdown venu d'ailleurs.** Pour un document que vous n'avez pas écrit (généré par une IA, reçu par mail, téléchargé), activez le mode sandbox : option `--sandbox` du CLI, variable `MD2NATIVEDOCX_SANDBOX=1`, ou réglage « Markdown venu d'ailleurs » (`md2nativedocx.sandbox.enabled`) de l'extension. Pandoc ne lit alors aucune image, aucun fichier, aucune adresse web ni aucun partage réseau cité par le document : il ne peut pas glisser un de vos fichiers dans l'export ni envoyer votre identité Windows vers un chemin `\\serveur\partage`. Les images sont omises, chacune signalée dans le `.log`. Le serveur MCP fonctionne toujours ainsi.
+
+**Langue du document.** Word vérifie l'orthographe et la grammaire dans la langue du document. Un `lang: fr-FR` dans l'en-tête du Markdown l'emporte toujours. Sinon, le site prend la langue du navigateur, l'extension celle de VS Code et le complément Word la langue d'édition de Word ; on en impose une autre par le champ « Langue du document » des options du site ou par le réglage `md2nativedocx.document.language` de l'extension (section Avancé). Le CLI et le serveur MCP restent en anglais (États-Unis), pour qu'un même Markdown donne le même document sur toutes les machines, CI comprise : `--lang fr-FR` ou `MD2NATIVEDOCX_LANG=fr-FR` pour une autre langue. Une langue donnée sans pays reçoit le plus courant (`fr` devient `fr-FR`, `zh` devient `zh-CN`).
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>

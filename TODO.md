@@ -52,7 +52,10 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    de tableau en débordait (largeur de la section) : il prend la cellule moins ses marges, vérifié dans Word
    (cellule de 226,8 pt, dessin de 219,8 pt) ; « Ouvrir » donnait un document en anglais (États-Unis) : il
    prend la langue d'édition de Word (`Office.context.contentLanguage`) sauf `lang:` dans le Markdown,
-   vérifié dans Word (Français (France), 1036). En route : **Word ne soulignait aucune faute dans aucun
+   vérifié dans Word (Français (France), 1036) ; même règle pour le site (langue du navigateur, champ
+   « Langue du document ») et l'extension (langue de VS Code, réglage `md2nativedocx.document.language`), le
+   CLI restant en `en-US` pour la reproductibilité (`--lang`, `MD2NATIVEDOCX_LANG`) ; une étiquette sans pays
+   est complétée (`zh` lu en anglais par Word), décidé et fait le 2026-12-05. En route : **Word ne soulignait aucune faute dans aucun
    `.docx` du projet** (CLI, extension, site, add-in), car Pandoc écrit `w:proofState` « clean » dans
    `settings.xml` ; `postProcessPackage` l'enlève (`withoutProofState`), vérifié dans Word (0 faute avec,
    1 sans) et au validateur Open XML (mêmes 13 erreurs connues de Pandoc). **Reste :**
@@ -61,10 +64,6 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis
      Accueil > Compléments, à chaque démarrage de Word : à revérifier avec un add-in installé par
      « Charger mon complément » ou par l'admin ;
-   - **langue par défaut du CLI, de l'extension et du site** : `en-US` (`w:lang` de
-     `packages/cli/reference-docx-src/word/styles.xml`) quand le Markdown n'a pas de `lang:`. L'add-in passe
-     déjà la langue d'édition de Word pour « Ouvrir » (option `lang` du moteur, `setDocumentLanguage`). À
-     décider : langue du système pour le CLI et l'extension, `navigator.language` pour le site ?
 4. **Conformité syntaxique Mermaid 1:1** (§2, « Conformité Mermaid ») : **en pause depuis le
    2026-12-04** (rendements décroissants : 407/407 au différentiel ; les 17 pages restantes sont des types
    rares). Reprend après l'add-in, ou plus tôt si un retour d'usage montre une erreur de lecture.

@@ -10,10 +10,16 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   and pastes into any Word document as editable shapes in a canvas, arrows attached. SmartArt and charts
   arrive as shapes. Windows and macOS.
 
+- **Document language.** With no `lang:` in the Markdown, an export takes VS Code's display language
+  instead of English (United States), so Word checks a French text in French. The new setting
+  `md2nativedocx.document.language` (Advanced) sets another one; the Markdown's own `lang:` still wins.
+  The CLI keeps `en-US`, for the same document on every machine, and gains `--lang` and
+  `MD2NATIVEDOCX_LANG`.
+
 ### Fixed
 - **Word underlines spelling and grammar mistakes again.** Pandoc marks every `.docx` as already checked
   (`w:proofState` in `settings.xml`), so Word showed no mistake until the text was edited. The mark is now
-  removed; the document's language still comes from `lang:` in the front matter, `en-US` otherwise.
+  removed.
 
 ## [0.16.0] — 2026-12-02
 
