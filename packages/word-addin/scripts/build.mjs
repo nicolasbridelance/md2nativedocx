@@ -3,6 +3,7 @@
 // Needs packages/core built first, and packages/web built (npm run build:site -w packages/web) to run it.
 import { copyFileSync, cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { buildInfoDefine } from '../../web/scripts/build-info-define.mjs';
 import { build } from 'esbuild';
 import { npmPackagesInBundle, renderNotices } from '../../../scripts/third-party-licenses.mjs';
 
@@ -12,7 +13,8 @@ const dist = here('../dist');
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
-const common = { bundle: true, format: 'esm', platform: 'browser', target: 'es2022', minify: true, sourcemap: true, legalComments: 'none', logLevel: 'warning', metafile: true };
+// define: the core's version and the commit, for the feedback report (packages/web/src/build-info.mjs).
+const common = { bundle: true, format: 'esm', platform: 'browser', target: 'es2022', minify: true, sourcemap: true, legalComments: 'none', logLevel: 'warning', metafile: true, define: buildInfoDefine() };
 const bundles = [
   await build({ ...common, entryPoints: [here('../src/pane.mjs')], outfile: `${dist}/pane.js` }),
   // The ADR 0008 spike harness (function commands and their pane), kept while the add-in is built.

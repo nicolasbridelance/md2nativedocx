@@ -55,22 +55,26 @@ export function replaceDiagramBlocks(ast, render) {
 }
 
 /**
- * Counts the diagram blocks without changing anything (to show progress before rendering).
+ * The diagram sources, in order, without changing anything: how many there are (to show progress before
+ * rendering) and which types (for the feedback report, feedback-report.mjs).
  * @param {{ blocks: unknown[] }} ast
+ * @returns {string[]}
  */
-export function countDiagramBlocks(ast) {
-  let count = 0;
+export function diagramSourcesOf(ast) {
+  /** @type {string[]} */
+  const sources = [];
   const visit = (node) => {
     if (Array.isArray(node)) node.forEach(visit);
     else if (node !== null && typeof node === 'object') {
       if (node.t === 'CodeBlock' && Array.isArray(node.c)) {
         const [attr, text] = node.c;
-        if (typeof text === 'string' && Array.isArray(attr) && diagramSource(attr[1]?.[0], text) !== null) count += 1;
+        const source = typeof text === 'string' && Array.isArray(attr) ? diagramSource(attr[1]?.[0], text) : null;
+        if (source !== null) sources.push(source);
         return;
       }
       Object.values(node).forEach(visit);
     }
   };
   visit(ast.blocks);
-  return count;
+  return sources;
 }

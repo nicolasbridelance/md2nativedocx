@@ -69,10 +69,17 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      de confidentialité, de conditions d'utilisation et d'assistance en six langues
      (`packages/web/src/text-pages.mjs`), liées depuis le pied de chaque page. Reste : URL publiques du
      manifeste (domaine `md2nativedocx.com`), compte Partner Center (au mainteneur), captures de la fiche ;
-   - **mesure sans pistage** (décision du mainteneur, 2026-12-05 : la promesse « aucun contact avec un
-     autre site » est gardée) : sous chaque conversion, 👍 / 👎 / « Signaler un problème » ouvrent un
-     ticket GitHub prérempli (types de diagrammes, avertissements, durée, version ; jamais le document),
-     que la personne voit et choisit d'envoyer ;
+   - ~~**mesure sans pistage**~~ (décision du mainteneur, 2026-12-05 : la promesse « aucun contact avec un
+     autre site » est gardée ; fait le même jour) : sous chaque conversion du site et du volet de l'add-in,
+     👍 / 👎 / « Signaler un problème » sont de simples liens vers un ticket GitHub prérempli
+     (`packages/web/src/feedback-report.mjs` : types de diagrammes par `detectDiagramType`, ce qu'ils sont
+     devenus, remarques, durée, versions core/commit/Pandoc, navigateur ou Word ; jamais le document), que
+     la personne relit et envoie ou non. Les remarques peuvent citer le document : le ticket le dit
+     au-dessus d'elles. Vérifié sur le site construit (navigateur sans interface) ; reste à cliquer dans
+     Word pour le volet (`openBrowserWindow`) ;
+   - **site : MCP au même niveau que l'extension VS Code et l'add-in** (demande du mainteneur, 2026-12-05) :
+     une page outil pour `@md2nativedocx/mcp` (`packages/web/src/tools.mjs`, six langues, badges « Get it »
+     npm et `.mcpb`), et **créer une skill** (Claude) qui fait la conversion, présentée au même niveau ;
 4. **Conformité syntaxique Mermaid 1:1** (§2, « Conformité Mermaid ») : **en pause depuis le
    2026-12-04** (rendements décroissants : 407/407 au différentiel ; les 17 pages restantes sont des types
    rares). Reprend après l'add-in, ou plus tôt si un retour d'usage montre une erreur de lecture.
@@ -795,8 +802,8 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
     si le CLI passe un jour par l'AST JSON.
 - **Conformité, restes** : le hook gitleaks n'est pas installé d'office dans un Codespace (installer gitleaks et
   lancer `npm run hooks:install` depuis `.devcontainer/setup.sh` touche `.devcontainer/`, donc escalade).
-- **Mesure d'usage** (seulement si le site navigateur existe) : compteurs agrégés sans cookie
-  (`page_view`, `docx_generated`, `docx_generated_with_native_diagram`), jamais de contenu.
+- ~~**Mesure d'usage**~~ par compteurs : écartée par le mainteneur le 2026-12-05 (aucun compteur de visites) ;
+  remplacée par le ticket GitHub prérempli que la personne envoie elle-même (ordre de travail, point 0).
 - **draw.io, dans les deux sens : décidé par le mainteneur le 2026-11-20** (point 7 de l'ordre de
   travail ; extension du périmètre de la règle 1 accordée). Sortie `.drawio` par diagramme d'abord
   (depuis le modèle positionné, avant DrawingML), import `.drawio` → formes Word ensuite. L'import lit un

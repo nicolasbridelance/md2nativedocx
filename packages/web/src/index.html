@@ -164,6 +164,16 @@
           <summary id="warnings-title"></summary>
           <ul id="warnings-list"></ul>
         </details>
+        <!-- Feedback without tracking: links to a prefilled GitHub issue the person sends or not (feedback-report.mjs). -->
+        <div class="feedback" id="feedback" hidden>
+          <p class="feedback-question" id="feedback-question" data-text="feedbackQuestion"></p>
+          <p class="feedback-actions">
+            <a class="secondary" id="feedback-good" target="_blank" rel="noopener" data-text="feedbackGood"></a>
+            <a class="secondary" id="feedback-bad" target="_blank" rel="noopener" data-text="feedbackBad"></a>
+            <a class="link-button" id="feedback-problem" target="_blank" rel="noopener" data-text="feedbackProblem"></a>
+          </p>
+          <p class="hint" data-text="feedbackHint"></p>
+        </div>
       </section>
 
       <section class="card engine" aria-labelledby="engine-title">

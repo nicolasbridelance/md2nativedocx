@@ -5,6 +5,7 @@
 // link-preview image and the tool pages' pictures, a sitemap, the IndexNow key file, and the pinned Pandoc
 // release (scripts/fetch-pandoc.mjs). Needs packages/core built first (npm run build -w packages/core).
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { buildInfoDefine } from './build-info-define.mjs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { fetchPandoc } from './fetch-pandoc.mjs';
@@ -27,7 +28,8 @@ mkdirSync(dist, { recursive: true });
 
 // legalComments 'none': the license notices of the bundled packages go, whole, into THIRD_PARTY_NOTICES.txt
 // below rather than as scattered comments some packages carry and others do not.
-const common = { bundle: true, format: 'esm', platform: 'browser', target: 'es2022', minify: true, sourcemap: true, legalComments: 'none', logLevel: 'warning', metafile: true };
+// define: the core's version and the commit, for the feedback report (src/build-info.mjs).
+const common = { bundle: true, format: 'esm', platform: 'browser', target: 'es2022', minify: true, sourcemap: true, legalComments: 'none', logLevel: 'warning', metafile: true, define: buildInfoDefine() };
 const bundles = [
   await build({ ...common, entryPoints: [here('../src/main.mjs')], outfile: `${dist}/app.js` }),
   await build({ ...common, entryPoints: [here('../src/worker.mjs')], outfile: `${dist}/worker.js` }),

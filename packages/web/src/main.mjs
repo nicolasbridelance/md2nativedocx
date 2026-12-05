@@ -10,6 +10,8 @@ import { pageById } from './site-pages.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
 import { suggestedFormat } from './format-choice.mjs';
 import { documentLanguageTag } from '../../cli/src/documentLanguage.mjs';
+import { feedbackIssueUrl } from './feedback-report.mjs';
+import { BUILD_INFO } from './build-info.mjs';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const editor = /** @type {HTMLTextAreaElement} */ ($('markdown'));
@@ -228,6 +230,7 @@ function convert() {
   $('copy-word').hidden = true;
   copyContent = null;
   $('warnings').hidden = true;
+  $('feedback').hidden = true;
   if (!markdown.trim()) {
     $('steps').replaceChildren();
     status.textContent = t.emptyInput;
@@ -327,6 +330,7 @@ worker.onmessage = (event) => {
     $('warnings').hidden = warnings.length === 0;
     $('warnings-title').textContent = t.warningsTitle(warnings.length);
     $('warnings-list').replaceChildren(...warnings.map((w) => Object.assign(document.createElement('li'), { textContent: w })));
+    showFeedback({ format, types: message.types ?? {}, kinds: message.kinds, warnings, ms: message.ms });
     download.focus();
   } else if (message.type === 'failed' && job && message.id === job.id) {
     finishJob();
@@ -334,6 +338,7 @@ worker.onmessage = (event) => {
     const status = $('result-status');
     status.className = 'status error';
     status.textContent = `${t.failed} ${message.message}`;
+    showFeedback({ format: job.format, types: {}, warnings: [], error: String(message.message) });
     job = null;
   }
 };
@@ -344,6 +349,26 @@ worker.onerror = (event) => {
   renderEngine();
   finishJob();
 };
+
+// --- feedback ------------------------------------------------------------------------------------------
+
+/**
+ * Points 👍, 👎 and "Report a problem" at a GitHub issue prefilled with what this conversion was (never the
+ * document): plain links, so the page itself sends nothing. After a failure, only the problem link.
+ * @param {Omit<import('./feedback-report.mjs').FeedbackFacts, 'verdict' | 'surface' | 'versions' | 'environment'>} facts
+ */
+function showFeedback(facts) {
+  const text = { commentPrompt: t.feedbackComment, notesCaution: t.feedbackNotesCaution };
+  const common = { ...facts, surface: /** @type {const} */ ('site'), versions: { ...BUILD_INFO, pandoc: PANDOC_RELEASE.version }, environment: navigator.userAgent };
+  const failed = facts.error !== undefined;
+  for (const verdict of /** @type {const} */ (['good', 'bad', 'problem'])) {
+    const link = /** @type {HTMLAnchorElement} */ ($(`feedback-${verdict}`));
+    link.href = feedbackIssueUrl({ ...common, verdict }, text);
+    link.hidden = failed && verdict !== 'problem';
+  }
+  $('feedback-question').hidden = failed;
+  $('feedback').hidden = false;
+}
 
 // --- copy for Word ---------------------------------------------------------------------------------
 

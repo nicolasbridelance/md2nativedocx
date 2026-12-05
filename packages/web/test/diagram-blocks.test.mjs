@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { countDiagramBlocks, diagramSource, replaceDiagramBlocks } from '../src/diagram-blocks.mjs';
+import { diagramSource, diagramSourcesOf, replaceDiagramBlocks } from '../src/diagram-blocks.mjs';
 
 const code = (classes, text) => ({ t: 'CodeBlock', c: [['', classes, []], text] });
 
@@ -21,7 +21,7 @@ test('replaceDiagramBlocks reaches blocks nested in lists and quotes, and leaves
       code(['js'], 'let x = 1'),
     ],
   };
-  assert.equal(countDiagramBlocks(ast), 3);
+  assert.deepEqual(diagramSourcesOf(ast), ['flowchart LR\nA-->B', '@startuml\nA -> B\n@enduml', 'pie\n"a":1']);
   const seen = [];
   const found = replaceDiagramBlocks(ast, (source) => {
     seen.push(source);

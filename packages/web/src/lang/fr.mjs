@@ -136,6 +136,14 @@ export const messages = {
   intoExisting: 'Pour garder aussi SmartArt et graphiques : ouvrez le fichier téléchargé, faites Ctrl+A puis Ctrl+C, et collez dans votre document.',
   warningsTitle: (n) => `${n} remarque${n > 1 ? 's' : ''} sur cette conversion`,
   failed: 'La conversion a échoué :',
+  feedbackQuestion: 'Le résultat est-il bon ?',
+  feedbackGood: '👍 Oui',
+  feedbackBad: '👎 Non',
+  feedbackProblem: 'Signaler un problème',
+  feedbackHint: 'Chacun ouvre un ticket GitHub que vous relisez, modifiez et envoyez vous-même (compte GitHub nécessaire). Il donne les types de diagrammes, les remarques ci-dessus et les versions ; votre document n’y est pas.',
+  /** In the issue GitHub opens (feedback-report.mjs): the person reads it there, in their language. */
+  feedbackComment: 'Qu’attendiez-vous, et qu’avez-vous obtenu ? Un petit extrait de Markdown qui le montre aide le plus, si vous pouvez le partager.',
+  feedbackNotesCaution: 'Les remarques ci-dessous peuvent citer votre document (un libellé, un chemin d’image) : retirez ce que vous ne voulez pas rendre public avant d’envoyer.',
 
   footerPandoc: (version) => `Convertisseur : Pandoc ${version} (GPL-2.0-or-later).`,
   footerNotices: 'Licences des bibliothèques incluses',
@@ -506,7 +514,7 @@ export const policyText = {
       {
         title: 'Ce que vous choisissez de partager',
         items: [
-          { title: 'Signaler un problème', text: 'Si vous ouvrez un ticket sur GitHub, ce que vous y écrivez est public et relève des conditions de GitHub. Rien n’y est joint à votre place : vous voyez chaque mot avant de l’envoyer. Retirez tout ce qui est confidentiel.' },
+          { title: 'Signaler un problème', text: 'Si vous ouvrez un ticket sur GitHub, ce que vous y écrivez est public et relève des conditions de GitHub. Les liens 👍, 👎 et « Signaler un problème » sous une conversion ne font qu’ouvrir un tel ticket, prérempli avec les types de diagrammes, les remarques de la conversion, les versions et votre navigateur ou votre version de Word ; jamais votre document. Rien ne part avant que vous l’envoyiez, et vous voyez chaque mot avant. Les remarques peuvent citer votre document : retirez tout ce qui est confidentiel.' },
           { title: 'Les failles de sécurité', text: 'Une faille de sécurité se signale en privé, par le signalement privé de vulnérabilités de GitHub, que seul le mainteneur voit.' },
         ],
       },

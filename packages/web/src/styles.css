@@ -627,6 +627,14 @@ button, .download {
 #warnings li { overflow-wrap: anywhere; }
 #warnings summary { color: var(--warn); }
 
+/* Feedback: links styled as the card's buttons (a link, so the page sends nothing itself). */
+.feedback { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.feedback-question { margin: 0; font-weight: 600; }
+.feedback-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; }
+.feedback-actions a { display: inline-flex; align-items: center; min-height: 40px; border-radius: var(--radius-sm); text-decoration-thickness: 1px; }
+.feedback-actions a.secondary { text-decoration: none; }
+.card .feedback-actions .secondary { margin-top: 0; }
+
 /* --- explanation bands below the converter --- */
 
 .band { padding-bottom: 48px; }

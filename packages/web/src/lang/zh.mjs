@@ -139,6 +139,14 @@ export const messages = {
   intoExisting: '若要同时保留 SmartArt 和图表：打开下载的文件，按 Ctrl+A 再按 Ctrl+C，然后粘贴到您的文档中。',
   warningsTitle: (n) => `关于本次转换的 ${n} 条说明`,
   failed: '转换失败：',
+  feedbackQuestion: '结果正确吗？',
+  feedbackGood: '👍 是',
+  feedbackBad: '👎 否',
+  feedbackProblem: '报告问题',
+  feedbackHint: '每个按钮都会打开一个 GitHub 议题，由您自己阅读、修改并提交（需要 GitHub 账号）。其中列出图表类型、上方的提示和版本；不包含您的文档。',
+  /** In the issue GitHub opens (feedback-report.mjs): the person reads it there, in their language. */
+  feedbackComment: '您期望得到什么，实际得到了什么？如果可以分享，一小段能重现问题的 Markdown 最有帮助。',
+  feedbackNotesCaution: '下面的提示可能引用您的文档（某个标签、某个图片路径）：提交前请删除您不想公开的内容。',
 
   footerPandoc: (version) => `转换器：Pandoc ${version} (GPL-2.0-or-later)。`,
   footerNotices: '第三方代码声明',
@@ -509,7 +517,7 @@ export const policyText = {
       {
         title: '您选择分享的内容',
         items: [
-          { title: '报告问题', text: '如果您在 GitHub 上提交 issue，您写的内容是公开的，并受 GitHub 条款约束。不会替您附加任何内容：发送前您能看到每一个字。请勿包含任何机密信息。' },
+          { title: '报告问题', text: '如果您在 GitHub 上提交 issue，您写的内容是公开的，并受 GitHub 条款约束。转换下方的 👍、👎 和“报告问题”链接只会打开这样一个 issue，其中预先填好图表类型、转换提示、版本以及您的浏览器或 Word 版本；从不包含您的文档。在您提交之前不会发送任何内容，您事先能看到每一个字。提示可能引用您的文档：请勿包含任何机密信息。' },
           { title: '安全问题', text: '安全问题请通过 GitHub 的私密漏洞报告私下报告，只有维护者能看到。' },
         ],
       },

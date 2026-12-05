@@ -141,6 +141,14 @@ export const messages = {
   intoExisting: 'To keep SmartArt and charts too: open the downloaded file, press Ctrl+A then Ctrl+C, and paste into your document.',
   warningsTitle: (n) => `${n} note${n > 1 ? 's' : ''} about this conversion`,
   failed: 'The conversion failed:',
+  feedbackQuestion: 'Is the result right?',
+  feedbackGood: '👍 Yes',
+  feedbackBad: '👎 No',
+  feedbackProblem: 'Report a problem',
+  feedbackHint: 'Each one opens a GitHub issue that you read, edit and send yourself (GitHub account needed). It lists the diagram types, the notes above and the versions; your document is not included.',
+  /** In the issue GitHub opens (feedback-report.mjs): the person reads it there, in their language. */
+  feedbackComment: 'What did you expect, and what did you get? A small Markdown sample that shows it helps most, if you can share it.',
+  feedbackNotesCaution: 'The notes below can quote your document (a label, an image path): remove anything you do not want public before sending.',
 
   footerPandoc: (version) => `Converter: Pandoc ${version} (GPL-2.0-or-later).`,
   footerNotices: 'Third-party notices',
@@ -514,7 +522,7 @@ export const policyText = {
       {
         title: 'What you choose to share',
         items: [
-          { title: 'Reporting a problem', text: 'If you open an issue on GitHub, what you write there is public and handled under GitHub’s terms. Nothing is attached for you: you see every word before you send it. Leave out anything confidential.' },
+          { title: 'Reporting a problem', text: 'If you open an issue on GitHub, what you write there is public and handled under GitHub’s terms. The 👍, 👎 and “Report a problem” links under a conversion only open such an issue, prefilled with the diagram types, the conversion’s notes, the versions and your browser or Word version; never your document. Nothing leaves until you send it, and you see every word first. The notes can quote your document: leave out anything confidential.' },
           { title: 'Security reports', text: 'A security problem is reported privately, through GitHub’s private vulnerability reporting, and seen only by the maintainer.' },
         ],
       },

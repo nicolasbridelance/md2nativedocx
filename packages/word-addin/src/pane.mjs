@@ -23,6 +23,8 @@ import { withDestinationStyles } from './destination-styles.mjs';
 import { drawingExtentFromPageSetup, drawingExtentInCell } from './page-extent.mjs';
 import { ICON_STYLES, SMARTART_STYLES, THEMES, DEFAULTS, loadSettings, saveSettings } from './settings.mjs';
 import { summary, textFor } from './pane-text.mjs';
+import { feedbackIssueUrl } from '../../web/src/feedback-report.mjs';
+import { BUILD_INFO } from '../../web/src/build-info.mjs';
 
 /** Where "Help" leads: the converter's site, whose page explains the tool and links the manual. */
 const HELP_URL = 'https://nicolasbridelance.github.io/md2nativedocx/';
@@ -122,7 +124,7 @@ worker.onerror = (event) => {
  * @param {string} markdown
  * @param {{ cx: number, cy: number } | null} drawingExtent
  * @param {string} [lang] For a new document: its language (a BCP 47 tag), unless the Markdown sets one.
- * @returns {Promise<{ document: Uint8Array, warnings: string[], diagrams: number, kinds?: import('./pane-text.mjs').DiagramKinds }>}
+ * @returns {Promise<{ document: Uint8Array, warnings: string[], diagrams: number, types: Record<string, number>, kinds?: import('./pane-text.mjs').DiagramKinds, ms: number }>}
  */
 function convert(markdown, drawingExtent, lang) {
   if (engine.failed) {
@@ -252,6 +254,11 @@ function showNotes(notes) {
   $('notes').hidden = notes.length === 0;
 }
 
+/** An error's name, Office code and message on one line. */
+function errorLine(error) {
+  return `${error?.name ?? 'Error'}${error?.code ? ` [${error.code}]` : ''}: ${error?.message ?? String(error)}`;
+}
+
 /** For a ticket: versions, platform, the error. Never the person's content. */
 function technicalDetails(error) {
   const diag = Office.context.diagnostics;
@@ -259,7 +266,7 @@ function technicalDetails(error) {
     `md2nativedocx Word add-in ${ADDIN_VERSION}`,
     `Word ${diag?.version ?? '?'} (${diag?.platform ?? '?'})`,
     `Engine: ${engine.version ? `Pandoc ${engine.version}` : 'not ready'}`,
-    `Error: ${error?.name ?? 'Error'}${error?.code ? ` [${error.code}]` : ''}: ${error?.message ?? String(error)}`,
+    `Error: ${errorLine(error)}`,
     error?.debugInfo ? `Debug: ${JSON.stringify(error.debugInfo)}` : '',
     error?.stack ? `Stack:\n${error.stack}` : '',
   ].filter(Boolean).join('\n');
@@ -298,7 +305,9 @@ function showFailure(err, action, retry, locked = false) {
   if (locked || error?.code === 'AccessDenied') return showCard('error', t.protectedDoc);
   if (error instanceof PlacementError) return showCard('error', t.refusedHere, { actions: again });
   if (error?.code === 'InvalidArgument' || error?.code === 'NotAllowed') return showCard('error', t.refusedHere, { actions: again });
-  return showCard('error', t.failed(action, error?.message ?? String(error)), { actions: [details] });
+  const facts = feedbackFacts(action, { types: {}, warnings: [], error: errorLine(error) });
+  const report = { label: t.feedbackProblem, run: () => openInBrowser(feedbackIssueUrl({ ...facts, verdict: 'problem' }, feedbackText())) };
+  return showCard('error', t.failed(action, error?.message ?? String(error)), { actions: [details, report] });
 }
 
 /**
@@ -322,6 +331,49 @@ async function isProtected() {
   }
 }
 
+// --- Feedback -----------------------------------------------------------------------------------------
+
+/** The last conversion, for 👍, 👎 and "Report a problem"; null hides them. @type {Omit<import('../../web/src/feedback-report.mjs').FeedbackFacts, 'verdict'> | null} */
+let lastConversion = null;
+
+/**
+ * What the feedback issue says about a conversion here: never the document (feedback-report.mjs).
+ * @param {import('./pane-text.mjs').Action} action
+ * @param {Pick<import('../../web/src/feedback-report.mjs').FeedbackFacts, 'types' | 'warnings'> & Partial<import('../../web/src/feedback-report.mjs').FeedbackFacts>} facts
+ */
+function feedbackFacts(action, facts) {
+  const diag = Office.context.diagnostics;
+  return {
+    ...facts,
+    surface: /** @type {const} */ ('word-addin'),
+    action,
+    format: /** @type {const} */ ('docx'),
+    versions: { ...BUILD_INFO, pandoc: engine.version ?? 'not ready' },
+    environment: `Word ${diag?.version ?? '?'} (${diag?.platform ?? '?'}), add-in ${ADDIN_VERSION}, ${navigator.userAgent}`,
+  };
+}
+
+function feedbackText() {
+  return { commentPrompt: t.feedbackComment, notesCaution: t.feedbackNotesCaution };
+}
+
+/** @param {Omit<import('../../web/src/feedback-report.mjs').FeedbackFacts, 'verdict'> | null} facts */
+function showFeedback(facts) {
+  lastConversion = facts;
+  $('feedback').hidden = !facts;
+}
+
+/** @param {import('../../web/src/feedback-report.mjs').Verdict} verdict */
+function sendFeedback(verdict) {
+  if (lastConversion) openInBrowser(feedbackIssueUrl({ ...lastConversion, verdict }, feedbackText()));
+}
+
+/** In the person's browser: Word's own window when the host offers it (desktop), else a new tab. */
+function openInBrowser(url) {
+  if (Office.context.ui?.openBrowserWindow) Office.context.ui.openBrowserWindow(url);
+  else window.open(url, '_blank', 'noopener');
+}
+
 // --- Actions ------------------------------------------------------------------------------------------
 
 let busy = false;
@@ -341,6 +393,7 @@ async function convertInPlace(markdown, action) {
   setBusy(true);
   waiting = action;
   $('notes').hidden = true;
+  showFeedback(null);
   showCard('busy', t.verbs[action].busy);
   /** @type {Word.Range | null} */
   let target = null;
@@ -352,7 +405,9 @@ async function convertInPlace(markdown, action) {
     await insertAt(target, result.document);
     target = null;
     showCard('ok', summary(t, action, result.kinds, result.diagrams));
-    showNotes([...(captured.pageKnown || !result.diagrams ? [] : [t.letterAssumed]), ...result.warnings]);
+    const notes = [...(captured.pageKnown || !result.diagrams ? [] : [t.letterAssumed]), ...result.warnings];
+    showNotes(notes);
+    showFeedback(feedbackFacts(action, { types: result.types, kinds: result.kinds, warnings: notes, ms: result.ms }));
   } catch (err) {
     if (target) await release(target);
     showFailure(err, action, () => void (action === 'paste' ? pasteClipboard() : convertInPlace(markdown, action)), await isProtected());
@@ -368,6 +423,7 @@ async function openAsDocument(markdown) {
   setBusy(true);
   waiting = 'open';
   $('notes').hidden = true;
+  showFeedback(null);
   showCard('busy', t.verbs.open.busy);
   try {
     // No drawing extent: the new document has the project's template and its page, as the CLI's export.
@@ -385,6 +441,7 @@ async function openAsDocument(markdown) {
     }
     showCard('ok', summary(t, 'open', result.kinds, result.diagrams));
     showNotes(result.warnings);
+    showFeedback(feedbackFacts('open', { types: result.types, kinds: result.kinds, warnings: result.warnings, ms: result.ms }));
   } catch (err) {
     showFailure(err, 'open', () => void openAsDocument(markdown));
   } finally {
@@ -576,8 +633,10 @@ function fillText() {
     's-style': t.smartArtStyle, 's-charts': t.charts, 's-charts-hint': t.chartsHint, 's-look': t.sectionLook,
     's-theme': t.theme, 's-icons': t.iconStyle, 's-icons-note': t.iconRibbonNote, reset: t.reset, 'not-saved': t.notSaved,
     'nav-settings-label': t.settings, 'nav-help': t.help,
+    'feedback-question': t.feedbackQuestion, 'feedback-good': t.feedbackGood, 'feedback-bad': t.feedbackBad, 'feedback-problem': t.feedbackProblem,
   };
   for (const [id, value] of Object.entries(text)) $(id).textContent = value;
+  for (const id of ['feedback-good', 'feedback-bad', 'feedback-problem']) $(id).title = t.feedbackHint;
   $('welcome-steps').replaceChildren(...t.welcomeSteps.map((s) => Object.assign(document.createElement('li'), { textContent: s })));
 }
 
@@ -592,10 +651,8 @@ function wire() {
   $('welcome-done').addEventListener('click', () => { flag.set('welcomed'); $('welcome').hidden = true; });
   $('nav-settings').addEventListener('click', () => showView('settings'));
   $('back').addEventListener('click', () => showView(params.get('view') === 'file' ? 'file' : 'paste'));
-  $('nav-help').addEventListener('click', () => {
-    if (Office.context.ui?.openBrowserWindow) Office.context.ui.openBrowserWindow(HELP_URL);
-    else window.open(HELP_URL, '_blank', 'noopener');
-  });
+  $('nav-help').addEventListener('click', () => openInBrowser(HELP_URL));
+  for (const verdict of /** @type {const} */ (['good', 'bad', 'problem'])) $(`feedback-${verdict}`).addEventListener('click', () => sendFeedback(verdict));
 
   $('file-mode').addEventListener('change', () => setFileMode(fileMode()));
   const input = /** @type {HTMLInputElement} */ ($('file-input'));

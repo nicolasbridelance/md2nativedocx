@@ -136,6 +136,14 @@ export const messages = {
   intoExisting: 'Damit auch SmartArt und Diagramme erhalten bleiben: Öffnen Sie die heruntergeladene Datei, drücken Sie Strg+A und dann Strg+C, und fügen Sie in Ihr Dokument ein.',
   warningsTitle: (n) => `${n} ${n > 1 ? 'Hinweise' : 'Hinweis'} zu dieser Konvertierung`,
   failed: 'Die Konvertierung ist fehlgeschlagen:',
+  feedbackQuestion: 'Ist das Ergebnis richtig?',
+  feedbackGood: '👍 Ja',
+  feedbackBad: '👎 Nein',
+  feedbackProblem: 'Problem melden',
+  feedbackHint: 'Jede Schaltfläche öffnet ein GitHub-Issue, das Sie selbst lesen, bearbeiten und absenden (GitHub-Konto nötig). Es nennt die Diagrammtypen, die Hinweise oben und die Versionen; Ihr Dokument ist nicht enthalten.',
+  /** In the issue GitHub opens (feedback-report.mjs): the person reads it there, in their language. */
+  feedbackComment: 'Was haben Sie erwartet, und was kam heraus? Ein kleines Markdown-Beispiel, das es zeigt, hilft am meisten, wenn Sie es teilen können.',
+  feedbackNotesCaution: 'Die Hinweise unten können Ihr Dokument zitieren (eine Beschriftung, einen Bildpfad): Entfernen Sie vor dem Absenden, was nicht öffentlich sein soll.',
 
   footerPandoc: (version) => `Konverter: Pandoc ${version} (GPL-2.0-or-later).`,
   footerNotices: 'Hinweise zu Drittanbieter-Code',
@@ -506,7 +514,7 @@ export const policyText = {
       {
         title: 'Was Sie selbst teilen',
         items: [
-          { title: 'Ein Problem melden', text: 'Wenn Sie ein Issue auf GitHub eröffnen, ist das, was Sie schreiben, öffentlich und unterliegt den Bedingungen von GitHub. Nichts wird für Sie angehängt: Sie sehen jedes Wort, bevor Sie es senden. Lassen Sie Vertrauliches weg.' },
+          { title: 'Ein Problem melden', text: 'Wenn Sie ein Issue auf GitHub eröffnen, ist das, was Sie schreiben, öffentlich und unterliegt den Bedingungen von GitHub. Die Links 👍, 👎 und „Problem melden“ unter einer Konvertierung öffnen nur ein solches Issue, vorausgefüllt mit den Diagrammtypen, den Hinweisen der Konvertierung, den Versionen und Ihrem Browser oder Ihrer Word-Version; nie Ihr Dokument. Nichts wird übertragen, bevor Sie es senden, und Sie sehen vorher jedes Wort. Die Hinweise können Ihr Dokument zitieren: Lassen Sie Vertrauliches weg.' },
           { title: 'Sicherheitsmeldungen', text: 'Ein Sicherheitsproblem wird vertraulich gemeldet, über GitHubs private Meldung von Schwachstellen, die nur der Maintainer sieht.' },
         ],
       },

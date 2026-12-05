@@ -36,6 +36,13 @@
         <summary id="notes-summary"></summary>
         <ul id="notes-list"></ul>
       </details>
+      <!-- Feedback without tracking: a prefilled GitHub issue the person sends or not (packages/web/src/feedback-report.mjs). -->
+      <p id="feedback" class="feedback" hidden>
+        <span id="feedback-question"></span>
+        <button id="feedback-good" type="button" class="link"></button>
+        <button id="feedback-bad" type="button" class="link"></button>
+        <button id="feedback-problem" type="button" class="link"></button>
+      </p>
     </div>
 
     <section id="view-paste" class="view" hidden>

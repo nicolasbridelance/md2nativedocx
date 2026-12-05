@@ -136,6 +136,14 @@ export const messages = {
   intoExisting: 'Para conservar también SmartArt y gráficos: abra el archivo descargado, pulse Ctrl+E y luego Ctrl+C, y pegue en su documento.',
   warningsTitle: (n) => `${n} nota${n > 1 ? 's' : ''} sobre esta conversión`,
   failed: 'La conversión falló:',
+  feedbackQuestion: '¿El resultado es correcto?',
+  feedbackGood: '👍 Sí',
+  feedbackBad: '👎 No',
+  feedbackProblem: 'Informar de un problema',
+  feedbackHint: 'Cada uno abre una incidencia de GitHub que usted lee, edita y envía (se necesita una cuenta de GitHub). Indica los tipos de diagrama, los avisos de arriba y las versiones; su documento no se incluye.',
+  /** In the issue GitHub opens (feedback-report.mjs): the person reads it there, in their language. */
+  feedbackComment: '¿Qué esperaba y qué obtuvo? Un pequeño ejemplo de Markdown que lo muestre es lo que más ayuda, si puede compartirlo.',
+  feedbackNotesCaution: 'Los avisos de abajo pueden citar su documento (una etiqueta, la ruta de una imagen): quite lo que no quiera hacer público antes de enviar.',
 
   footerPandoc: (version) => `Conversor: Pandoc ${version} (GPL-2.0-or-later).`,
   footerNotices: 'Avisos de código de terceros',
@@ -506,7 +514,7 @@ export const policyText = {
       {
         title: 'Lo que usted decide compartir',
         items: [
-          { title: 'Informar de un problema', text: 'Si abre una incidencia en GitHub, lo que escriba es público y se rige por las condiciones de GitHub. No se adjunta nada por usted: ve cada palabra antes de enviarla. Omita todo lo confidencial.' },
+          { title: 'Informar de un problema', text: 'Si abre una incidencia en GitHub, lo que escriba es público y se rige por las condiciones de GitHub. Los enlaces 👍, 👎 e «Informar de un problema» bajo una conversión solo abren una incidencia así, rellenada con los tipos de diagrama, los avisos de la conversión, las versiones y su navegador o versión de Word; nunca su documento. Nada sale hasta que usted lo envía, y ve cada palabra antes. Los avisos pueden citar su documento: omita todo lo confidencial.' },
           { title: 'Fallos de seguridad', text: 'Un fallo de seguridad se comunica en privado, mediante el informe privado de vulnerabilidades de GitHub, que solo ve el mantenedor.' },
         ],
       },

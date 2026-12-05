@@ -21,7 +21,7 @@
  * core's shapes, without Pandoc; this side only zips its parts.
  */
 
-import { renderDiagram, renderDiagramOdf, DiagramTooLargeError, buildDiagramTooLargeNoteXml, buildOdfDiagramTooLargeNote } from '@md2nativedocx/core';
+import { detectDiagramType, renderDiagram, renderDiagramOdf, DiagramTooLargeError, buildDiagramTooLargeNoteXml, buildOdfDiagramTooLargeNote } from '@md2nativedocx/core';
 // Not exported by @md2nativedocx/cli (its public entry point is convert(), which runs Pandoc as a
 // process); the browser converter is built from the same monorepo, so it imports the modules directly.
 import { postProcessPackage, injectSmartArtIntoPackage } from '../../cli/src/postprocess.mjs';
@@ -29,7 +29,8 @@ import { injectChartsIntoPackage } from '../../cli/src/chartParts.mjs';
 import { memoryPartsSource } from '../../cli/src/docxPackage.mjs';
 import { unclosedFenceWarnings } from '../../cli/src/unclosedFences.mjs';
 import { documentLanguageTag } from '../../cli/src/documentLanguage.mjs';
-import { countDiagramBlocks, replaceDiagramBlocks } from './diagram-blocks.mjs';
+import { diagramSourcesOf, replaceDiagramBlocks } from './diagram-blocks.mjs';
+import { diagramTypeCounts } from './feedback-report.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
 import { clipboardDocument } from './clipboard-document.mjs';
 import { openZip, storedZip, deflatedZip } from './zip.mjs';
@@ -85,6 +86,7 @@ export function setDocumentLanguage(ast, lang) {
  * @property {Uint8Array} document The `.docx`, `.odt` or `.pptx` file.
  * @property {string[]} warnings For the person converting: diagrams drawn approximately, images left out…
  * @property {number} diagrams How many diagram blocks the document had (slides, for a `.pptx`).
+ * @property {Record<string, number>} types Those blocks per type (`detectDiagramType`), for the feedback report.
  * @property {DiagramKinds} [kinds] For a `.docx`: what those blocks became, for a summary such as the Word
  *   add-in's "3 diagrams (2 SmartArt, 1 Word chart)".
  *
@@ -121,8 +123,9 @@ export function createConverter(pandoc, assets) {
     const { markdown, notes } = repairDiagramInput(input);
     const warnings = [...notes, ...unclosedFenceWarnings(markdown)];
     if (options.format === 'pptx') {
-      const deck = await writePptx(markdown, options, onProgress);
-      return { document: deck.document, diagrams: deck.diagrams, warnings: [...warnings, ...deck.warnings] };
+      const sources = extractMermaidBlocks(markdown).map((block) => block.text);
+      const deck = await writePptx(markdown, options, sources.length, onProgress);
+      return { document: deck.document, diagrams: deck.diagrams, types: diagramTypeCounts(sources, detectDiagramType), warnings: [...warnings, ...deck.warnings] };
     }
 
     onProgress('read');
@@ -131,7 +134,9 @@ export function createConverter(pandoc, assets) {
     const ast = JSON.parse(read.stdout);
     warnings.push(...pandocWarnings(read.warnings));
 
-    const total = countDiagramBlocks(ast);
+    const sources = diagramSourcesOf(ast);
+    const types = diagramTypeCounts(sources, detectDiagramType);
+    const total = sources.length;
     onProgress('diagrams', { done: 0, total });
     let done = 0;
     const counted = () => {
@@ -139,13 +144,13 @@ export function createConverter(pandoc, assets) {
       onProgress('diagrams', { done, total });
     };
     setDocumentLanguage(ast, options.lang);
-    if (options.format === 'odt') return { ...writeOdt(ast, options, warnings, counted, onProgress), warnings };
-    if (options.clipboardCopy === false) return { ...(await writeDocx(ast, options, warnings, counted, onProgress)), warnings };
+    if (options.format === 'odt') return { ...writeOdt(ast, options, warnings, counted, onProgress), types, warnings };
+    if (options.clipboardCopy === false) return { ...(await writeDocx(ast, options, warnings, counted, onProgress)), types, warnings };
     const forCopy = structuredClone(ast);
     const docx = await writeDocx(ast, options, warnings, counted, onProgress);
     const copy = clipboardDocument(forCopy, (pandocOptions, stdin) => pandoc.convert(pandocOptions, stdin));
     warnings.push(...copy.warnings);
-    return { ...docx, copy: { html: copy.html, text: markdown }, warnings };
+    return { ...docx, types, copy: { html: copy.html, text: markdown }, warnings };
   };
 
   /** Diagrams as DrawingML, SmartArt and charts; Pandoc writes the `.docx`, the CLI's steps finish it. */
@@ -207,9 +212,8 @@ export function createConverter(pandoc, assets) {
    * One slide per diagram, titled with the heading before it; the rest of the Markdown is left out, as in
    * the CLI. Fails with the deck builder's message when there is no diagram to put on a slide.
    */
-  async function writePptx(markdown, options, onProgress) {
+  async function writePptx(markdown, options, total, onProgress) {
     onProgress('read');
-    const total = extractMermaidBlocks(markdown).length;
     let done = 0;
     onProgress('diagrams', { done, total });
     const result = await exportPptxParts(markdown, {

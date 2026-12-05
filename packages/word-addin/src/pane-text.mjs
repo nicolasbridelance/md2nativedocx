@@ -71,6 +71,14 @@ const fr = {
   retry: 'Réessayer',
   copyDetails: 'Copier les détails techniques',
   detailsCopied: 'Détails copiés.',
+  // Feedback without tracking: a prefilled GitHub issue (packages/web/src/feedback-report.mjs).
+  feedbackQuestion: 'Résultat correct ?',
+  feedbackGood: '👍 Oui',
+  feedbackBad: '👎 Non',
+  feedbackProblem: 'Signaler un problème',
+  feedbackHint: 'Ouvre un ticket GitHub que vous relisez et envoyez vous-même (compte GitHub nécessaire). Votre document n’y est pas.',
+  feedbackComment: 'Qu’attendiez-vous, et qu’avez-vous obtenu ? Un petit extrait de Markdown qui le montre aide le plus, si vous pouvez le partager.',
+  feedbackNotesCaution: 'Les remarques ci-dessous peuvent citer votre document (un libellé, un chemin d’image) : retirez ce que vous ne voulez pas rendre public avant d’envoyer.',
   letterAssumed: 'Taille des diagrammes : page Letter supposée (cette version de Word ne donne pas la mise en page).',
 
   // Settings (§2.8, D9).
@@ -154,6 +162,14 @@ const en = {
   retry: 'Try again',
   copyDetails: 'Copy technical details',
   detailsCopied: 'Details copied.',
+  // Feedback without tracking: a prefilled GitHub issue (packages/web/src/feedback-report.mjs).
+  feedbackQuestion: 'Is the result right?',
+  feedbackGood: '👍 Yes',
+  feedbackBad: '👎 No',
+  feedbackProblem: 'Report a problem',
+  feedbackHint: 'Opens a GitHub issue that you read and send yourself (GitHub account needed). Your document is not included.',
+  feedbackComment: 'What did you expect, and what did you get? A small Markdown sample that shows it helps most, if you can share it.',
+  feedbackNotesCaution: 'The notes below can quote your document (a label, an image path): remove anything you do not want public before sending.',
   letterAssumed: 'Diagram size: Letter page assumed (this version of Word does not give the page layout).',
 
   settings: 'Settings',
@@ -234,6 +250,14 @@ const de = {
   retry: 'Erneut versuchen',
   copyDetails: 'Technische Details kopieren',
   detailsCopied: 'Details kopiert.',
+  // Feedback without tracking: a prefilled GitHub issue (packages/web/src/feedback-report.mjs).
+  feedbackQuestion: 'Ist das Ergebnis richtig?',
+  feedbackGood: '👍 Ja',
+  feedbackBad: '👎 Nein',
+  feedbackProblem: 'Problem melden',
+  feedbackHint: 'Öffnet ein GitHub-Issue, das Sie selbst lesen und absenden (GitHub-Konto nötig). Ihr Dokument ist nicht enthalten.',
+  feedbackComment: 'Was haben Sie erwartet, und was kam heraus? Ein kleines Markdown-Beispiel, das es zeigt, hilft am meisten, wenn Sie es teilen können.',
+  feedbackNotesCaution: 'Die Hinweise unten können Ihr Dokument zitieren (eine Beschriftung, einen Bildpfad): Entfernen Sie vor dem Absenden, was nicht öffentlich sein soll.',
   letterAssumed: 'Diagrammgröße: Letter-Seite angenommen (diese Word-Version gibt das Seitenlayout nicht an).',
 
   settings: 'Einstellungen',
@@ -314,6 +338,14 @@ const es = {
   retry: 'Reintentar',
   copyDetails: 'Copiar los detalles técnicos',
   detailsCopied: 'Detalles copiados.',
+  // Feedback without tracking: a prefilled GitHub issue (packages/web/src/feedback-report.mjs).
+  feedbackQuestion: '¿El resultado es correcto?',
+  feedbackGood: '👍 Sí',
+  feedbackBad: '👎 No',
+  feedbackProblem: 'Informar de un problema',
+  feedbackHint: 'Abre una incidencia de GitHub que usted lee y envía (se necesita una cuenta de GitHub). Su documento no se incluye.',
+  feedbackComment: '¿Qué esperaba y qué obtuvo? Un pequeño ejemplo de Markdown que lo muestre es lo que más ayuda, si puede compartirlo.',
+  feedbackNotesCaution: 'Los avisos de abajo pueden citar su documento (una etiqueta, la ruta de una imagen): quite lo que no quiera hacer público antes de enviar.',
   letterAssumed: 'Tamaño de los diagramas: se supone una página Carta (esta versión de Word no indica el diseño de página).',
 
   settings: 'Configuración',
@@ -409,6 +441,14 @@ const ru = {
   retry: 'Повторить',
   copyDetails: 'Копировать технические сведения',
   detailsCopied: 'Сведения скопированы.',
+  // Feedback without tracking: a prefilled GitHub issue (packages/web/src/feedback-report.mjs).
+  feedbackQuestion: 'Результат верный?',
+  feedbackGood: '👍 Да',
+  feedbackBad: '👎 Нет',
+  feedbackProblem: 'Сообщить о проблеме',
+  feedbackHint: 'Открывает задачу на GitHub, которую вы сами читаете и отправляете (нужна учётная запись GitHub). Ваш документ в неё не входит.',
+  feedbackComment: 'Что вы ожидали и что получили? Больше всего поможет небольшой пример Markdown, который это показывает, если вы можете им поделиться.',
+  feedbackNotesCaution: 'Замечания ниже могут цитировать ваш документ (подпись, путь к изображению): перед отправкой уберите то, что не должно стать публичным.',
   letterAssumed: 'Размер диаграмм: предполагается страница Letter (эта версия Word не сообщает параметры страницы).',
 
   settings: 'Параметры',
@@ -489,6 +529,14 @@ const zh = {
   retry: '重试',
   copyDetails: '复制技术详细信息',
   detailsCopied: '已复制详细信息。',
+  // Feedback without tracking: a prefilled GitHub issue (packages/web/src/feedback-report.mjs).
+  feedbackQuestion: '结果正确吗？',
+  feedbackGood: '👍 是',
+  feedbackBad: '👎 否',
+  feedbackProblem: '报告问题',
+  feedbackHint: '打开一个由您自己阅读并提交的 GitHub 议题（需要 GitHub 账号）。不包含您的文档。',
+  feedbackComment: '您期望得到什么，实际得到了什么？如果可以分享，一小段能重现问题的 Markdown 最有帮助。',
+  feedbackNotesCaution: '下面的提示可能引用您的文档（某个标签、某个图片路径）：提交前请删除您不想公开的内容。',
   letterAssumed: '图表尺寸：假定为 Letter 页面（此版本的 Word 不提供页面设置）。',
 
   settings: '设置',
