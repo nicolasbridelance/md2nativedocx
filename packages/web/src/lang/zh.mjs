@@ -147,6 +147,10 @@ export const messages = {
   footerProject: 'GitHub 上的 md2nativedocx（公有领域，CC0）',
   footerCommitments: '我们的承诺',
   commitmentsOthersTitle: '在哪里使用 md2nativedocx',
+  footerPrivacy: '隐私',
+  footerTerms: '使用条款',
+  footerSupport: '支持',
+  updatedOn: (date) => `最后更新：${date}`,
 };
 
 /** Each page's own text (site-pages.mjs, PageText). */
@@ -291,7 +295,7 @@ export const commitmentsText = {
     {
       title: '我们绝不会做的事',
       items: [
-        { title: '把您的文本发送到任何地方', text: '本站在您的浏览器中完成转换，其页面不允许连接任何其他网站。VS Code 扩展、命令行和 MCP 服务器都在您自己的电脑上转换。' },
+        { title: '把您的文本发送到任何地方', text: '本站在您的浏览器中完成转换，其页面不允许连接任何其他网站。Word 加载项在 Word 内部完成转换；其页面除 Microsoft 要求每个加载项使用的 Office.js 外，不从其他地方加载任何内容。VS Code 扩展、命令行和 MCP 服务器都在您自己的电脑上转换。' },
         { title: '在文件中放入任何主动内容', text: '没有宏，没有脚本，也没有 Word 或 LibreOffice 会跟随去获取内容的链接：Follina 攻击所利用的机制被排除在 md2nativedocx 写出的每个文件之外。' },
         { title: '运行未经验证的程序', text: 'Pandoc 是其作者发布的官方版本，在运行前按其公布的指纹进行校验，本站和 VS Code 扩展都是如此。PlantUML 从不运行：其文本由 md2nativedocx 自己的代码读取，!include 不会被跟随。' },
         { title: '隐藏代码', text: 'md2nativedocx 的全部内容都属于公有领域（CC0）并公开在 GitHub 上。其 npm 包由 GitHub Actions 发布并附带来源证明，绝不从某个人的电脑上发布。' },
@@ -474,4 +478,117 @@ ${FENCE}
 | 账号 | IT 部门 |
 | 介绍 | 经理 |
 `,
+};
+
+/** 隐私政策、使用条款和支持页面（text-pages.mjs，TextPageText）。 */
+export const policyText = {
+  privacy: {
+    title: '隐私政策',
+    description: 'md2nativedocx 不收集任何信息：没有账户、没有 Cookie、没有统计分析。您的文档在您自己的电脑上转换——在浏览器、Word 或您的机器中——绝不会发送到任何地方。',
+    titleLead: '您的文档',
+    titleAccent: '始终留在您手中',
+    tagline: '本政策适用于 md2nativedocx 的所有形式：本网站、Word 加载项、VS Code 扩展、命令行和 MCP 服务器。简而言之：我们不收集任何信息，您的文档也从不离开您的电脑。',
+    sections: [
+      {
+        title: '我们收集什么',
+        items: [
+          { title: '什么也不收集', text: '没有账户、没有 Cookie、没有统计分析、没有广告，也没有任何形式的跟踪。md2nativedocx 没有自己的服务器，无从接收任何关于您的信息。' },
+          { title: '您的文档', text: '转换在您自己的电脑上进行：本网站在浏览器中，加载项在 Word 中，扩展、命令行和 MCP 服务器在您的机器上。您粘贴或打开的 Markdown 以及生成的文档从不上传。' },
+          { title: '您的设置', text: '加载项将其设置（SmartArt、图表、外观、图标样式）保存在您电脑上 Word 自己的存储中，既不同步，也不发送。' },
+        ],
+      },
+      {
+        title: '仍会经过网络的内容',
+        items: [
+          { title: '加载页面', text: '本网站和加载项的页面由 GitHub Pages 提供。与任何网站托管商一样，GitHub 会收到每个请求的技术数据（例如您的 IP 地址），并按其自己的隐私声明处理。我们不会从中获得任何日志、统计或数据。' },
+          { title: '加载项中的 Microsoft 脚本', text: 'Microsoft 要求每个 Word 加载项从 Microsoft 的服务器加载其 Office.js 库。Word 在打开加载项时完成加载，适用 Microsoft 的隐私声明，该声明也涵盖您对 Word 的使用。加载项页面不加载任何其他外部脚本，本网站则一个都不加载。' },
+          { title: 'VS Code 扩展的下载', text: '当缺少 Pandoc 或 .NET 运行时时，扩展会从其官方发布方下载，并在运行前用预先固定的指纹校验。只请求该文件：不会发送任何关于您或您文档的信息。' },
+          { title: 'Markdown 中引用的图片', text: '使用扩展或命令行时，如果您的 Markdown 显示一张来自网址的图片，Pandoc 会像任何转换器一样下载它放入文档。沙盒设置可禁止这一行为；MCP 服务器始终如此运行，本网站和加载项则从不下载任何内容。' },
+        ],
+      },
+      {
+        title: '您选择分享的内容',
+        items: [
+          { title: '报告问题', text: '如果您在 GitHub 上提交 issue，您写的内容是公开的，并受 GitHub 条款约束。不会替您附加任何内容：发送前您能看到每一个字。请勿包含任何机密信息。' },
+          { title: '安全问题', text: '安全问题请通过 GitHub 的私密漏洞报告私下报告，只有维护者能看到。' },
+        ],
+      },
+      {
+        title: '关于本政策',
+        items: [
+          { title: '变更', text: '本政策的任何变更都会在本页以新日期发布，其完整历史在项目仓库中公开。md2nativedocx 如要开始收集任何信息，必先在此说明。' },
+          { title: '问题', text: 'md2nativedocx 是一个开源项目，背后没有公司。关于本政策的任何问题，请在 GitHub issue 中提出。' },
+        ],
+      },
+    ],
+  },
+  terms: {
+    title: '使用条款',
+    description: 'md2nativedocx 免费且属于公共领域（CC0 1.0）：可用于任何用途，包括商业用途。它不附带任何担保：在依赖其生成的文档之前，请先检查。',
+    titleLead: '免费使用，',
+    titleAccent: '用途不限',
+    tagline: '本条款适用于 md2nativedocx 的所有形式：本网站、Word 加载项、VS Code 扩展、命令行和 MCP 服务器。',
+    sections: [
+      {
+        title: '您的权利',
+        items: [
+          { title: '公共领域', text: 'md2nativedocx 依据 CC0 1.0 通用协议贡献给公共领域。您可以出于任何目的（包括商业目的）使用、复制、修改和分享它，无需许可，也无需付费。' },
+          { title: '您的文档归您所有', text: 'md2nativedocx 对您所写的内容及其为您生成的文档不主张任何权利。' },
+        ],
+      },
+      {
+        title: '他人的软件',
+        items: [
+          { title: 'Pandoc', text: '转换本身由 Pandoc 完成，它是采用 GNU GPL 第 2 版或更高版本的自由软件，未经修改使用。其许可证和源代码在其提供之处一并提供。' },
+          { title: 'Microsoft Word 和 Office.js', text: '加载项在 Word 中运行并使用 Microsoft 的 Office.js。您对 Word 和 Office 的使用仍受 Microsoft 自己的条款约束。' },
+          { title: '其他组件', text: '网站、加载项和扩展中包含的其他第三方代码保留其各自的开源许可证；相关声明随各自一同提供。' },
+        ],
+      },
+      {
+        title: '不提供担保',
+        items: [
+          { title: '按原样提供', text: 'md2nativedocx 按原样提供，不附带任何明示或默示的担保，包括对特定用途适用性的担保。在依赖或转交其生成的任何文档之前，请先检查。' },
+          { title: '责任', text: '在法律允许的最大范围内，其作者对使用它所造成的任何损害概不负责，包括数据或文档的丢失。本条款不限制法律赋予您且不允许放弃的任何权利。' },
+        ],
+      },
+      {
+        title: '名称与变更',
+        items: [
+          { title: '商标', text: 'Microsoft、Word、PowerPoint 和 Office 是 Microsoft Corporation 的商标；LibreOffice、Mermaid、PlantUML 和 Pandoc 归其各自所有者所有。md2nativedocx 是独立项目，与上述任何一方均无关联，也未获其认可。' },
+          { title: '变更', text: '本条款的任何变更都会在本页以新日期发布，其完整历史在项目仓库中公开。' },
+        ],
+      },
+    ],
+  },
+  support: {
+    title: '支持',
+    description: 'md2nativedocx 帮助：用户手册、每种图表会变成什么、如何在 GitHub 上报告问题，以及如何私下报告安全问题。',
+    titleLead: '需要帮助？',
+    titleAccent: '请看这里',
+    tagline: 'md2nativedocx 免费，并在 GitHub 上公开开发。这里告诉您在哪里找到答案，以及如何报告问题以便修复。',
+    sections: [
+      {
+        title: '查找答案',
+        items: [
+          { title: '用户手册', text: '每个选项、每种图表类型和每项设置，附有示例。目前仅有法语版。' },
+          { title: '每种图表会变成什么', text: 'Mermaid 和 PlantUML 的每种图表类型、它在 Word、PowerPoint 和 LibreOffice 中会变成什么，以及已知限制。' },
+          { title: '已有的问题', text: '搜索项目的 GitHub issues：您的问题可能已有答案。' },
+        ],
+      },
+      {
+        title: '报告问题',
+        items: [
+          { title: '提交 issue', text: '说明您做了什么、期望什么以及发生了什么，并附上能重现问题的最短 Markdown。issue 是公开的：请先删除任何机密内容。' },
+          { title: '从 Word 加载项报告', text: '转换失败时，加载项窗格中的“复制技术详细信息”会复制版本信息和错误消息，绝不包括您的文档。请将其粘贴到 issue 中。' },
+          { title: '提出改进建议', text: '也欢迎以 issue 的形式提出想法，以及您需要的图表类型。' },
+        ],
+      },
+      {
+        title: '安全',
+        items: [
+          { title: '私下报告', text: '请勿为安全问题提交公开 issue：请按 SECURITY.md 的说明，使用 GitHub 的私密漏洞报告。' },
+        ],
+      },
+    ],
+  },
 };

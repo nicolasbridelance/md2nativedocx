@@ -1,6 +1,7 @@
 <!doctype html>
-<!-- The template of the commitments page (src/commitments.mjs): scripts/build.mjs fills it as it fills
-     index.html. Its <head> and top bar are tool.html's; test/site-pages.test.mjs checks the same policy. -->
+<!-- The template of the text pages (src/text-pages.mjs: commitments, privacy, terms, support):
+     scripts/build.mjs fills it as it fills index.html. Its <head> and top bar are tool.html's;
+     test/site-pages.test.mjs checks the same policy. -->
 <html lang="{{lang}}">
 <head>
   <meta charset="utf-8">
@@ -28,7 +29,7 @@
   <link rel="stylesheet" href="{{root}}styles.css">
   <script type="module" src="{{root}}tool.js"></script>
 </head>
-<body data-page="commitments">
+<body data-page="{{page}}">
   <header class="topbar">
     <a class="brand" href="{{home}}">
       <img src="{{root}}icon.svg" alt="" width="32" height="32">
@@ -45,11 +46,12 @@
     </nav>
   </header>
 
-  <section class="hero commitments-hero">
+  <section class="hero text-hero">
     <div class="hero-text">
       <p class="eyebrow" data-text="eyebrow"></p>
       <h1><span data-text="titleLead"></span> <span class="accent" data-text="titleAccent"></span></h1>
       <p class="tagline" data-text="tagline"></p>
+{{updated}}
     </div>
   </section>
 
@@ -63,7 +65,7 @@
   </section>
 
   <footer class="site-footer">
-    <p><a href="https://github.com/nicolasbridelance/md2nativedocx" data-text="footerProject"></a>.</p>
+    <p><a href="https://github.com/nicolasbridelance/md2nativedocx" data-text="footerProject"></a>. {{textLinks}}</p>
   </footer>
 </body>
 </html>

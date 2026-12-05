@@ -1,6 +1,6 @@
 /**
  * The site's languages, the six of the VS Code extension. Each one's words live in its own file under
- * src/lang/ (the texts every page shares, each page's own, each page's example, each tool page's, the commitments page's); every
+ * src/lang/ (the texts every page shares, each page's own, each page's example, each tool page's, the text pages'); every
  * page exists in every language at its own address (site-pages.mjs, tools.mjs). The build writes the texts
  * into the HTML, and main.mjs uses the rest for what it shows while it works.
  */
@@ -56,10 +56,19 @@ export function toolTextOf(id) {
 
 /**
  * The commitments page's text in every language.
- * @returns {Record<Language, import('./commitments.mjs').CommitmentsText>}
+ * @returns {Record<Language, import('./text-pages.mjs').TextPageText>}
  */
 export function commitmentsTextOf() {
-  return /** @type {Record<Language, import('./commitments.mjs').CommitmentsText>} */ (Object.fromEntries(LANGUAGES.map((l) => [l, FILES[l].commitmentsText])));
+  return /** @type {Record<Language, import('./text-pages.mjs').TextPageText>} */ (Object.fromEntries(LANGUAGES.map((l) => [l, FILES[l].commitmentsText])));
+}
+
+/**
+ * One text page's text in every language: the privacy policy, the terms of use or the support page.
+ * @param {'privacy' | 'terms' | 'support'} id
+ * @returns {Record<Language, import('./text-pages.mjs').TextPageText>}
+ */
+export function policyTextOf(id) {
+  return /** @type {Record<Language, import('./text-pages.mjs').TextPageText>} */ (Object.fromEntries(LANGUAGES.map((l) => [l, FILES[l].policyText[id]])));
 }
 
 /**

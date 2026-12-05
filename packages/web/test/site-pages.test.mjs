@@ -5,9 +5,10 @@ import { fileURLToPath } from 'node:url';
 import { LANGUAGES, PAGES, rootFrom } from '../src/site-pages.mjs';
 import { EXAMPLES } from '../src/examples.mjs';
 import { LANGUAGE_INFO, MESSAGES, languageOfTag } from '../src/i18n.mjs';
-import { renderCommitmentsPage, renderPage, renderSitemap, renderToolPage } from '../scripts/render-page.mjs';
+import { renderPage, renderSitemap, renderTextPage, renderToolPage } from '../scripts/render-page.mjs';
 import { TOOLS } from '../src/tools.mjs';
-import { COMMITMENTS, REFERENCES } from '../src/commitments.mjs';
+import { COMMITMENTS } from '../src/commitments.mjs';
+import { TEXT_PAGES } from '../src/text-pages.mjs';
 import { MERMAID_CONFORMANCE } from '../src/mermaid-conformance.mjs';
 
 const SITE = 'https://example.test/site/';
@@ -15,8 +16,8 @@ const template = readFileSync(fileURLToPath(new URL('../src/index.html', import.
 const render = (page, lang) => renderPage(template, page, lang, { siteUrl: SITE, pandocVersion: '9.9' });
 const toolTemplate = readFileSync(fileURLToPath(new URL('../src/tool.html', import.meta.url)), 'utf8');
 const renderTool = (tool, lang) => renderToolPage(toolTemplate, tool, lang, { siteUrl: SITE });
-const commitmentsTemplate = readFileSync(fileURLToPath(new URL('../src/commitments.html', import.meta.url)), 'utf8');
-const renderCommitments = (lang) => renderCommitmentsPage(commitmentsTemplate, lang, { siteUrl: SITE });
+const textTemplate = readFileSync(fileURLToPath(new URL('../src/text-page.html', import.meta.url)), 'utf8');
+const renderText = (page, lang) => renderTextPage(textTemplate, page, lang, { siteUrl: SITE });
 
 /** A value's shape: its keys, and theirs for nested objects (convertTo, formatNote…), functions as such. */
 const shape = (value) =>
@@ -62,15 +63,23 @@ test('the shared texts and each page’s own exist in every language, with the s
   }
   // A tool page's text: same keys, same number of features and steps, in every language.
   for (const tool of TOOLS) for (const lang of LANGUAGES) assert.deepEqual(shape(tool.text[lang]), shape(tool.text.en), `${tool.id} ${lang}`);
-  // The commitments page: the same sections, each with as many commitments, in every language.
-  const counts = (/** @type {import('../src/commitments.mjs').CommitmentsText} */ text) => text.sections.map((section) => section.items.length);
-  for (const lang of LANGUAGES) {
-    assert.deepEqual(shape(COMMITMENTS.text[lang]), shape(COMMITMENTS.text.en), `commitments ${lang}`);
-    assert.deepEqual(counts(COMMITMENTS.text[lang]), counts(COMMITMENTS.text.en), `commitments ${lang}`);
+  // A text page: the same sections, each with as many paragraphs, in every language.
+  const counts = (/** @type {import('../src/text-pages.mjs').TextPageText} */ text) => text.sections.map((section) => section.items.length);
+  for (const page of TEXT_PAGES) {
+    for (const lang of LANGUAGES) {
+      assert.deepEqual(shape(page.text[lang]), shape(page.text.en), `${page.id} ${lang}`);
+      assert.deepEqual(counts(page.text[lang]), counts(page.text.en), `${page.id} ${lang}`);
+    }
+    // Each paragraph's references, item for item, as https links to a page outside this site.
+    assert.deepEqual(page.references.map((refs) => refs.length), counts(page.text.en), `${page.id} references`);
+    for (const ref of page.references.flat(2)) assert.match(ref.href, /^https:\/\/[^/]+\//, ref.label);
   }
-  // Each commitment's references, item for item, as https links to a page outside this site.
-  assert.deepEqual(REFERENCES.map((refs) => refs.length), counts(COMMITMENTS.text.en), 'references');
-  for (const ref of REFERENCES.flat(2)) assert.match(ref.href, /^https:\/\/[^/]+\//, ref.label);
+});
+
+test('every page of the site has an address of its own, in every language', () => {
+  const paths = [...PAGES, ...TOOLS, ...TEXT_PAGES].flatMap((p) => LANGUAGES.map((lang) => p.path[lang]));
+  assert.equal(new Set(paths).size, paths.length);
+  for (const page of TEXT_PAGES) for (const lang of LANGUAGES) assert.match(page.path[lang], lang === 'en' ? /^[a-z-]+\/$/ : new RegExp(`^${lang}/[a-z-]+/$`), `${page.id} ${lang}`);
 });
 
 test('the counting texts agree with their number in every language', () => {
@@ -175,26 +184,34 @@ for (const tool of TOOLS) {
   }
 }
 
-for (const lang of LANGUAGES) {
-  test(`commitments (${lang}): its language, every section, every field filled, linked from every page`, () => {
-    const html = renderCommitments(lang);
-    const text = COMMITMENTS.text[lang];
-    const root = rootFrom(COMMITMENTS.path[lang]);
-    assert.doesNotMatch(html, /\{\{\w+\}\}/);
-    assert.doesNotMatch(html, /data-text="\w+"[^>]*><\//, 'an empty data-text element');
-    assert.match(html, new RegExp(`<html lang="${LANGUAGE_INFO[lang].tag}">`));
-    assert.ok(html.includes(`<link rel="canonical" href="${SITE}${COMMITMENTS.path[lang]}">`));
-    for (const l of LANGUAGES) assert.ok(html.includes(`hreflang="${LANGUAGE_INFO[l].tag}" href="${SITE}${COMMITMENTS.path[l]}"`), `alternate ${l}`);
-    assert.ok(html.includes(`<script type="module" src="${root}tool.js"></script>`));
-    assert.ok(html.includes(`<title>md2nativedocx: ${text.title}</title>`));
-    assert.equal((html.match(/<h3>/g) ?? []).length, text.sections.flatMap((s) => s.items).length);
-    assert.ok(html.includes(`<li><a href="${`${root}${PAGES[0].path[lang]}` || './'}"><strong>`), 'converter tile');
-    for (const tool of TOOLS) assert.ok(html.includes(`<li><a href="${root}${tool.path[lang]}">`), tool.id);
-    // The footer of every converter and tool page links it.
-    const link = (/** @type {string} */ from) => `<a href="${rootFrom(from)}${COMMITMENTS.path[lang]}" data-text="footerCommitments">${MESSAGES[lang].footerCommitments}</a>`;
-    for (const page of PAGES) assert.ok(render(page, lang).includes(link(page.path[lang])), page.id);
-    for (const tool of TOOLS) assert.ok(renderTool(tool, lang).includes(link(tool.path[lang])), tool.id);
-  });
+for (const page of TEXT_PAGES) {
+  for (const lang of LANGUAGES) {
+    test(`${page.id} (${lang}): its language, every section, every field filled, linked from every page`, () => {
+      const html = renderText(page, lang);
+      const text = page.text[lang];
+      const root = rootFrom(page.path[lang]);
+      assert.doesNotMatch(html, /\{\{\w+\}\}/);
+      assert.doesNotMatch(html, /data-text="\w+"[^>]*><\//, 'an empty data-text element');
+      assert.match(html, new RegExp(`<html lang="${LANGUAGE_INFO[lang].tag}">`));
+      assert.ok(html.includes(`<body data-page="${page.id}">`));
+      assert.ok(html.includes(`<link rel="canonical" href="${SITE}${page.path[lang]}">`));
+      for (const l of LANGUAGES) assert.ok(html.includes(`hreflang="${LANGUAGE_INFO[l].tag}" href="${SITE}${page.path[l]}"`), `alternate ${l}`);
+      assert.ok(html.includes(`<script type="module" src="${root}tool.js"></script>`));
+      assert.ok(html.includes(`<title>md2nativedocx: ${text.title}</title>`));
+      assert.equal((html.match(/<h3>/g) ?? []).length, text.sections.flatMap((s) => s.items).length);
+      // A policy says when it last changed, in the page's language.
+      assert.equal(html.includes('<p class="updated">'), Boolean(page.updated));
+      if (page.updated) assert.ok(html.includes(new Intl.DateTimeFormat(LANGUAGE_INFO[lang].tag, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(page.updated))));
+      assert.ok(html.includes(`<li><a href="${`${root}${PAGES[0].path[lang]}` || './'}"><strong>`), 'converter tile');
+      for (const tool of TOOLS) assert.ok(html.includes(`<li><a href="${root}${tool.path[lang]}">`), tool.id);
+      // The footer of every page of the site links it.
+      const key = /** @type {const} */ ({ commitments: 'footerCommitments', privacy: 'footerPrivacy', terms: 'footerTerms', support: 'footerSupport' })[page.id];
+      const link = (/** @type {string} */ from) => `<a href="${rootFrom(from)}${page.path[lang]}" data-text="${key}">${MESSAGES[lang][key]}</a>`;
+      for (const p of PAGES) assert.ok(render(p, lang).includes(link(p.path[lang])), p.id);
+      for (const tool of TOOLS) assert.ok(renderTool(tool, lang).includes(link(tool.path[lang])), tool.id);
+      for (const other of TEXT_PAGES) assert.ok(renderText(other, lang).includes(link(other.path[lang])), other.id);
+    });
+  }
 }
 
 test('the commitments page quotes the Mermaid figures the core’s CI locks', () => {
@@ -209,11 +226,11 @@ test('the commitments page quotes the Mermaid figures the core’s CI locks', ()
   }
 });
 
-test('the tool and commitments pages keep the converter pages’ security policy', () => {
+test('the tool and text pages keep the converter pages’ security policy', () => {
   const policy = (/** @type {string} */ html) => html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1];
   assert.ok(policy(template));
   assert.equal(policy(toolTemplate), policy(template));
-  assert.equal(policy(commitmentsTemplate), policy(template));
+  assert.equal(policy(textTemplate), policy(template));
 });
 
 test('the drawing’s source line fits its box in every language', () => {
@@ -233,9 +250,9 @@ test('text is escaped on its way into the HTML', () => {
   assert.ok(!html.includes('<b>"x"'));
 });
 
-test('the sitemap lists every page, tool page and the commitments page in every language, each with its alternates', () => {
+test('the sitemap lists every page, tool page and text page in every language, each with its alternates', () => {
   const xml = renderSitemap(SITE, '2026-12-05');
-  const all = [...PAGES, ...TOOLS, COMMITMENTS];
+  const all = [...PAGES, ...TOOLS, ...TEXT_PAGES];
   assert.equal((xml.match(/<loc>/g) ?? []).length, all.length * LANGUAGES.length);
   assert.equal((xml.match(/hreflang="x-default"/g) ?? []).length, all.length * LANGUAGES.length);
   assert.equal((xml.match(/hreflang="zh-CN"/g) ?? []).length, all.length * LANGUAGES.length);

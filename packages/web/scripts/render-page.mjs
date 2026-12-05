@@ -1,12 +1,12 @@
 // Writes one page of the site: a converter page from src/index.html (its language's text in every data-text
-// element, its own heading, questions and format), a tool page from src/tool.html or the commitments page
-// from src/commitments.html, with the links to its
+// element, its own heading, questions and format), a tool page from src/tool.html or a text page
+// (commitments, privacy, terms, support) from src/text-page.html, with the links to its
 // other languages (hreflang, the language menu) and to the other pages. Search engines read this HTML as
 // served, so each page carries its own language's words, not the English copy a script would replace.
 import { LANGUAGE_INFO, MESSAGES } from '../src/i18n.mjs';
 import { LANGUAGES, PAGES, rootFrom } from '../src/site-pages.mjs';
 import { TOOLS } from '../src/tools.mjs';
-import { COMMITMENTS, REFERENCES } from '../src/commitments.mjs';
+import { TEXT_PAGES } from '../src/text-pages.mjs';
 import { wordAddInArt } from './tool-art.mjs';
 
 /** @typedef {import('../src/site-pages.mjs').Page} Page */
@@ -88,6 +88,19 @@ function toolTiles(lang, href, { converter, except }) {
   ].join('\n');
 }
 
+/** The data-text key of each text page's footer link. */
+const FOOTER_KEYS = { commitments: 'footerCommitments', privacy: 'footerPrivacy', terms: 'footerTerms', support: 'footerSupport' };
+
+/**
+ * The footer's links to the text pages, on every page of the site: the store asks a privacy policy, terms
+ * and support to be one click from the add-in's pages, and a reader of any page may look for them.
+ * @param {Language} lang
+ * @param {(target: string) => string} href
+ */
+function textLinks(lang, href) {
+  return TEXT_PAGES.map((p) => `<a href="${href(p.path[lang])}" data-text="${FOOTER_KEYS[p.id]}"></a>`).join(' · ');
+}
+
 /**
  * Fills the {{fields}} of a template, then the data-text elements from `t`.
  * @param {string} template
@@ -164,7 +177,7 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
       catalog,
       getIt,
       elsewhere: toolTiles(lang, href, { converter: false }),
-      commitments: href(COMMITMENTS.path[lang]),
+      textLinks: textLinks(lang, href),
     },
     t,
     lang,
@@ -215,7 +228,7 @@ export function renderToolPage(template, tool, lang, { siteUrl }) {
       features: own.features.map((f) => `      <li><h3>${escapeHtml(f.title)}</h3><p>${escapeHtml(f.text)}</p></li>`).join('\n'),
       steps: own.steps.map((s) => `      <li><p>${escapeHtml(s)}</p></li>`).join('\n'),
       others: toolTiles(lang, href, { converter: true, except: tool }),
-      commitments: href(COMMITMENTS.path[lang]),
+      textLinks: textLinks(lang, href),
     },
     t,
     lang,
@@ -223,28 +236,29 @@ export function renderToolPage(template, tool, lang, { siteUrl }) {
 }
 
 /**
- * @param {string} template src/commitments.html
+ * @param {string} template src/text-page.html
+ * @param {import('../src/text-pages.mjs').TextPage} page
  * @param {Language} lang
  * @param {{ siteUrl: string }} site siteUrl ends with '/'.
  * @returns {string}
  */
-export function renderCommitmentsPage(template, lang, { siteUrl }) {
-  const own = COMMITMENTS.text[lang];
+export function renderTextPage(template, page, lang, { siteUrl }) {
+  const own = page.text[lang];
   const t = { ...MESSAGES[lang], ...own };
-  const path = COMMITMENTS.path[lang];
+  const path = page.path[lang];
   const root = rootFrom(path);
   const href = (/** @type {string} */ target) => (root + target) || './';
 
-  // One band per group of commitments, each commitment a card, as the tool pages show what a tool does.
+  // One band per group, each paragraph a card, as the tool pages show what a tool does.
   const sections = own.sections
     .map((section, i) =>
       [
-        `  <section class="band features" aria-labelledby="commitments-${i + 1}">`,
-        `    <h2 id="commitments-${i + 1}">${escapeHtml(section.title)}</h2>`,
+        `  <section class="band features" aria-labelledby="${page.id}-${i + 1}">`,
+        `    <h2 id="${page.id}-${i + 1}">${escapeHtml(section.title)}</h2>`,
         '    <ul class="feature-list">',
         ...section.items.map((item, j) => {
-          // The standard or record the commitment rests on, below it (commitments.mjs, REFERENCES).
-          const refs = (REFERENCES[i]?.[j] ?? []).map((ref) => `<li><a href="${escapeHtml(ref.href)}">${escapeHtml(ref.label)}</a></li>`);
+          // What the paragraph rests on, below it (text-pages.mjs, references).
+          const refs = (page.references[i]?.[j] ?? []).map((ref) => `<li><a href="${escapeHtml(ref.href)}">${escapeHtml(ref.label)}</a></li>`);
           const list = refs.length > 0 ? `<ul class="refs">${refs.join('')}</ul>` : '';
           return `      <li><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p>${list}</li>`;
         }),
@@ -261,14 +275,20 @@ export function renderCommitmentsPage(template, lang, { siteUrl }) {
       title: escapeHtml(`md2nativedocx: ${own.title}`),
       description: escapeHtml(own.description),
       url: `${siteUrl}${path}`,
-      ...languageParts(COMMITMENTS.path, lang, siteUrl, href),
+      ...languageParts(page.path, lang, siteUrl, href),
       ogLocale: LANGUAGE_INFO[lang].ogLocale,
       ogImageAlt: escapeHtml(t.ogImageAlt),
       root,
       home: href(PAGES[0]?.path[lang] ?? ''),
+      page: page.id,
       languageName: escapeHtml(LANGUAGE_INFO[lang].name),
+      // A policy's date, written the language's own way.
+      updated: page.updated
+        ? `      <p class="updated">${escapeHtml(t.updatedOn(new Intl.DateTimeFormat(LANGUAGE_INFO[lang].tag, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(page.updated))))}</p>`
+        : '',
       sections,
       others: toolTiles(lang, href, { converter: true }),
+      textLinks: textLinks(lang, href),
     },
     t,
     lang,
@@ -281,7 +301,7 @@ export function renderCommitmentsPage(template, lang, { siteUrl }) {
  * @param {string} lastmod YYYY-MM-DD
  */
 export function renderSitemap(siteUrl, lastmod) {
-  const urls = [...PAGES, ...TOOLS, COMMITMENTS].flatMap(({ path }) =>
+  const urls = [...PAGES, ...TOOLS, ...TEXT_PAGES].flatMap(({ path }) =>
     LANGUAGES.map((lang) =>
       [
         `  <url><loc>${siteUrl}${path[lang]}</loc><lastmod>${lastmod}</lastmod>`,

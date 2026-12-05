@@ -279,10 +279,11 @@ h1 .accent {
 .feature-list .refs li { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .how-steps li p { margin: 0; }
 
-/* --- the commitments page (src/commitments.html): text only, no drawing beside the heading --- */
+/* --- the text pages (src/text-page.html): text only, no drawing beside the heading --- */
 
-.commitments-hero { grid-template-columns: minmax(0, 1fr); }
-.commitments-hero .tagline { max-width: 68ch; }
+.text-hero { grid-template-columns: minmax(0, 1fr); }
+.text-hero .tagline { max-width: 68ch; }
+.text-hero .updated { color: var(--muted); font-size: 0.9rem; margin: 0.75rem 0 0; }
 
 /* The Word add-in page's drawing (scripts/tool-art.mjs). */
 .art-window { fill: var(--surface); stroke: var(--border); }

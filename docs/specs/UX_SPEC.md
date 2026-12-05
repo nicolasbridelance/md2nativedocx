@@ -499,7 +499,8 @@ cela fait 6 icônes × 8 tailles.
   aura sa propre spec. Le même convertisseur sert à « Paste Word as MD » dans `TODO.md`.
 - **Lot 3, confort et diffusion :** *shared runtime* (raccourcis clavier, moteur gardé chargé entre deux
   ouvertures du volet), vérification sur Word pour Mac et Word sur le web,
-  distribution (Marketplace) ; l'hébergement est tranché (§2.14, D8).
+  distribution (Marketplace) ; l'hébergement est tranché (§2.14, D8). **La soumission à la boutique est
+  avancée au lot 1 le 2026-12-05** (son examen prend des semaines) ; le reste du lot 3 ne bouge pas.
 
 ## 2.14 Décisions du mainteneur
 

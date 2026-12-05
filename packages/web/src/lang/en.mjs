@@ -149,6 +149,10 @@ export const messages = {
   footerProject: 'md2nativedocx on GitHub (public domain, CC0)',
   footerCommitments: 'Our commitments',
   commitmentsOthersTitle: 'Where to use md2nativedocx',
+  footerPrivacy: 'Privacy',
+  footerTerms: 'Terms of use',
+  footerSupport: 'Support',
+  updatedOn: (date) => `Last updated: ${date}`,
 };
 
 /** Each page's own text (site-pages.mjs, PageText). */
@@ -294,7 +298,7 @@ export const commitmentsText = {
     {
       title: 'What we never do',
       items: [
-        { title: 'Send your text anywhere', text: 'This site converts in your browser, and its pages are not allowed to contact any other site. The VS Code extension, the command line and the MCP server convert on your own machine.' },
+        { title: 'Send your text anywhere', text: 'This site converts in your browser, and its pages are not allowed to contact any other site. The Word add-in converts inside Word; its pages load nothing from elsewhere but Microsoft’s Office.js, which Microsoft requires of every add-in. The VS Code extension, the command line and the MCP server convert on your own machine.' },
         { title: 'Put anything active in a file', text: 'No macro, no script, no link that Word or LibreOffice would follow to fetch something: the mechanism behind the Follina attack is left out of every file md2nativedocx writes.' },
         { title: 'Run what was not checked', text: 'Pandoc is the official release of its authors, checked against its published fingerprint before it runs, on this site and in the VS Code extension. PlantUML is never run: its text is read by md2nativedocx’s own code, and an !include is not followed.' },
         { title: 'Hide the code', text: 'All of md2nativedocx is public domain (CC0) and on GitHub. Its npm packages are published by GitHub Actions with provenance, never from someone’s computer.' },
@@ -480,3 +484,116 @@ ${FENCE}
 };
 
 /** @typedef {typeof messages} Messages */
+
+/** The privacy policy, the terms of use and the support page (text-pages.mjs, TextPageText). */
+export const policyText = {
+  privacy: {
+    title: 'Privacy policy',
+    description: 'md2nativedocx collects nothing: no account, no cookie, no analytics. Your documents are converted on your own computer, in your browser, in Word or on your machine, and never sent anywhere.',
+    titleLead: 'Your documents',
+    titleAccent: 'stay with you',
+    tagline: 'This policy covers every form of md2nativedocx: this website, the Word add-in, the VS Code extension, the command line and the MCP server. In short, we collect nothing, and your documents never leave your computer.',
+    sections: [
+      {
+        title: 'What we collect',
+        items: [
+          { title: 'Nothing', text: 'No account, no cookie, no analytics, no advertising, no tracking of any kind. md2nativedocx has no server of its own that could receive anything about you.' },
+          { title: 'Your documents', text: 'The conversion runs on your own computer: in your browser for this website, inside Word for the add-in, on your machine for the extension, the command line and the MCP server. The Markdown you paste or open and the document you get are never uploaded.' },
+          { title: 'Your settings', text: 'The add-in remembers its settings (SmartArt, charts, appearance, icon style) in Word’s own storage on your computer. They are not synchronised or sent anywhere.' },
+        ],
+      },
+      {
+        title: 'What does travel over the network',
+        items: [
+          { title: 'Loading the pages', text: 'This website and the add-in’s pages are served by GitHub Pages. Like any web host, GitHub receives the technical data of each request, such as your IP address, and handles it under its own privacy statement. We receive no logs, statistics or data from it.' },
+          { title: 'Microsoft’s script in the add-in', text: 'Microsoft requires every Word add-in to load its Office.js library from Microsoft’s servers. Word does so when the add-in opens, under Microsoft’s privacy statement, which also covers your use of Word. The add-in’s pages load no other outside script, and this website none at all.' },
+          { title: 'Downloads by the VS Code extension', text: 'When Pandoc or the .NET runtime is missing, the extension downloads it from its official publisher and checks it against a pinned fingerprint before running it. Only the file is requested: nothing about you or your documents is sent.' },
+          { title: 'Images your Markdown points to', text: 'With the extension or the command line, if your Markdown shows an image from a web address, Pandoc fetches it to put it in the document, as any converter would. The sandbox setting forbids it; the MCP server always runs that way, and this website and the add-in never fetch anything.' },
+        ],
+      },
+      {
+        title: 'What you choose to share',
+        items: [
+          { title: 'Reporting a problem', text: 'If you open an issue on GitHub, what you write there is public and handled under GitHub’s terms. Nothing is attached for you: you see every word before you send it. Leave out anything confidential.' },
+          { title: 'Security reports', text: 'A security problem is reported privately, through GitHub’s private vulnerability reporting, and seen only by the maintainer.' },
+        ],
+      },
+      {
+        title: 'This policy',
+        items: [
+          { title: 'Changes', text: 'A change to this policy is published on this page with a new date, and its whole history is public in the project’s repository. md2nativedocx will not start collecting anything without saying so here first.' },
+          { title: 'Questions', text: 'md2nativedocx is an open-source project with no company behind it. Ask any question about this policy in a GitHub issue.' },
+        ],
+      },
+    ],
+  },
+  terms: {
+    title: 'Terms of use',
+    description: 'md2nativedocx is free and in the public domain (CC0 1.0): use it for anything, including commercial work. It comes with no warranty: check the documents it makes before you rely on them.',
+    titleLead: 'Free to use,',
+    titleAccent: 'for any purpose',
+    tagline: 'These terms cover every form of md2nativedocx: this website, the Word add-in, the VS Code extension, the command line and the MCP server.',
+    sections: [
+      {
+        title: 'Your rights',
+        items: [
+          { title: 'Public domain', text: 'md2nativedocx is dedicated to the public domain under CC0 1.0 Universal. You may use, copy, change and share it, for any purpose, commercial ones included, without asking and without paying.' },
+          { title: 'Your documents are yours', text: 'md2nativedocx claims no right over what you write or over the documents it makes for you.' },
+        ],
+      },
+      {
+        title: 'Other people’s software',
+        items: [
+          { title: 'Pandoc', text: 'The conversion itself is done by Pandoc, free software under the GNU GPL, version 2 or later, used unmodified. Its license and its source code are offered where it is served.' },
+          { title: 'Microsoft Word and Office.js', text: 'The add-in runs inside Word and uses Microsoft’s Office.js. Your use of Word and of Office stays under Microsoft’s own terms.' },
+          { title: 'Other components', text: 'The other third-party code included in the website, the add-in and the extension keeps its own open-source license; its notices ship with each of them.' },
+        ],
+      },
+      {
+        title: 'No warranty',
+        items: [
+          { title: 'As is', text: 'md2nativedocx is provided as is, without warranty of any kind, express or implied, including fitness for a particular purpose. Check every document it makes before you rely on it or hand it on.' },
+          { title: 'Liability', text: 'As far as the law allows, its authors are not liable for any damage arising from its use, including the loss of data or of documents. Nothing here limits a right the law gives you and does not let you waive.' },
+        ],
+      },
+      {
+        title: 'Names and changes',
+        items: [
+          { title: 'Trademarks', text: 'Microsoft, Word, PowerPoint and Office are trademarks of Microsoft Corporation; LibreOffice, Mermaid, PlantUML and Pandoc belong to their owners. md2nativedocx is an independent project, not affiliated with or endorsed by any of them.' },
+          { title: 'Changes', text: 'A change to these terms is published on this page with a new date, and its whole history is public in the project’s repository.' },
+        ],
+      },
+    ],
+  },
+  support: {
+    title: 'Support',
+    description: 'Help with md2nativedocx: the user manual, what each diagram becomes, how to report a problem on GitHub and how to report a security issue privately.',
+    titleLead: 'Need help?',
+    titleAccent: 'Here is where to look',
+    tagline: 'md2nativedocx is free, and maintained in the open on GitHub. Here is where to find an answer, and how to report a problem so that it can be fixed.',
+    sections: [
+      {
+        title: 'Find an answer',
+        items: [
+          { title: 'The user manual', text: 'Every option, diagram type and setting, with examples. It is in French for now.' },
+          { title: 'What each diagram becomes', text: 'Every Mermaid and PlantUML diagram type, what it becomes in Word, PowerPoint and LibreOffice, and its known limits.' },
+          { title: 'Questions already asked', text: 'Search the project’s GitHub issues: your question may already have an answer.' },
+        ],
+      },
+      {
+        title: 'Report a problem',
+        items: [
+          { title: 'Open an issue', text: 'Say what you did, what you expected and what happened, with the smallest piece of Markdown that shows the problem. Issues are public: take out anything confidential first.' },
+          { title: 'From the Word add-in', text: 'When a conversion fails, “Copy technical details” in the add-in’s pane copies the versions and the error message, never your document. Paste them into the issue.' },
+          { title: 'Suggest an improvement', text: 'Ideas, and the diagram types you miss, are welcome as issues too.' },
+        ],
+      },
+      {
+        title: 'Security',
+        items: [
+          { title: 'Report it privately', text: 'Do not open a public issue for a security problem: use GitHub’s private vulnerability reporting, as SECURITY.md explains.' },
+        ],
+      },
+    ],
+  },
+};

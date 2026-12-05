@@ -64,6 +64,15 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis
      Accueil > Compléments, à chaque démarrage de Word : à revérifier avec un add-in installé par
      « Charger mon complément » ou par l'admin ;
+   - **soumission à la boutique de Microsoft avancée du lot 3 au lot 1** (proposé et accepté le
+     2026-12-05 : l'examen prend des semaines, les derniers réglages se finissent pendant). Fait : pages
+     de confidentialité, de conditions d'utilisation et d'assistance en six langues
+     (`packages/web/src/text-pages.mjs`), liées depuis le pied de chaque page. Reste : URL publiques du
+     manifeste (domaine `md2nativedocx.com`), compte Partner Center (au mainteneur), captures de la fiche ;
+   - **mesure sans pistage** (décision du mainteneur, 2026-12-05 : la promesse « aucun contact avec un
+     autre site » est gardée) : sous chaque conversion, 👍 / 👎 / « Signaler un problème » ouvrent un
+     ticket GitHub prérempli (types de diagrammes, avertissements, durée, version ; jamais le document),
+     que la personne voit et choisit d'envoyer ;
 4. **Conformité syntaxique Mermaid 1:1** (§2, « Conformité Mermaid ») : **en pause depuis le
    2026-12-04** (rendements décroissants : 407/407 au différentiel ; les 17 pages restantes sont des types
    rares). Reprend après l'add-in, ou plus tôt si un retour d'usage montre une erreur de lecture.

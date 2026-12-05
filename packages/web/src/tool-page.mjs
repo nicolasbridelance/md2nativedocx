@@ -1,5 +1,5 @@
 /**
- * The script of a tool page (VS Code extension, Word add-in) and of the commitments page: only the top
+ * The script of a tool page (VS Code extension, Word add-in) and of the text pages: only the top
  * bar's language menu. No engine, no worker: these pages convert nothing.
  */
 

@@ -144,6 +144,10 @@ export const messages = {
   footerProject: 'md2nativedocx en GitHub (dominio público, CC0)',
   footerCommitments: 'Nuestros compromisos',
   commitmentsOthersTitle: 'Dónde usar md2nativedocx',
+  footerPrivacy: 'Privacidad',
+  footerTerms: 'Condiciones de uso',
+  footerSupport: 'Soporte',
+  updatedOn: (date) => `Última actualización: ${date}`,
 };
 
 /** Each page's own text (site-pages.mjs, PageText). */
@@ -288,7 +292,7 @@ export const commitmentsText = {
     {
       title: 'Lo que nunca hacemos',
       items: [
-        { title: 'Enviar su texto a ninguna parte', text: 'Este sitio convierte en su navegador, y sus páginas no pueden contactar con ningún otro sitio. La extensión de VS Code, la línea de comandos y el servidor MCP convierten en su propio equipo.' },
+        { title: 'Enviar su texto a ninguna parte', text: 'Este sitio convierte en su navegador, y sus páginas no pueden contactar con ningún otro sitio. El complemento de Word convierte dentro de Word; sus páginas no cargan nada de fuera salvo Office.js de Microsoft, que Microsoft exige a todo complemento. La extensión de VS Code, la línea de comandos y el servidor MCP convierten en su propio equipo.' },
         { title: 'Poner algo activo en un archivo', text: 'Ni macros, ni scripts, ni enlaces que Word o LibreOffice seguirían para descargar algo: el mecanismo del ataque Follina queda fuera de todos los archivos que escribe md2nativedocx.' },
         { title: 'Ejecutar lo que no se ha comprobado', text: 'Pandoc es la versión oficial de sus autores, comprobada con su huella publicada antes de ejecutarse, en este sitio y en la extensión de VS Code. PlantUML nunca se ejecuta: su texto lo lee el propio código de md2nativedocx, y un !include no se sigue.' },
         { title: 'Ocultar el código', text: 'Todo md2nativedocx es de dominio público (CC0) y está en GitHub. Sus paquetes npm los publica GitHub Actions con su procedencia, nunca desde el ordenador de nadie.' },
@@ -471,4 +475,117 @@ ${FENCE}
 | Cuentas | Informática |
 | Presentación | Responsable |
 `,
+};
+
+/** La política de privacidad, las condiciones de uso y la página de soporte (text-pages.mjs, TextPageText). */
+export const policyText = {
+  privacy: {
+    title: 'Política de privacidad',
+    description: 'md2nativedocx no recopila nada: ni cuenta, ni cookies, ni analítica. Sus documentos se convierten en su propio ordenador, en el navegador, en Word o en su equipo, y nunca se envían a ninguna parte.',
+    titleLead: 'Sus documentos',
+    titleAccent: 'se quedan con usted',
+    tagline: 'Esta política cubre todas las formas de md2nativedocx: este sitio, el complemento de Word, la extensión de VS Code, la línea de comandos y el servidor MCP. En resumen, no recopilamos nada y sus documentos nunca salen de su ordenador.',
+    sections: [
+      {
+        title: 'Qué recopilamos',
+        items: [
+          { title: 'Nada', text: 'Ni cuenta, ni cookies, ni analítica, ni publicidad, ni seguimiento de ningún tipo. md2nativedocx no tiene servidor propio que pueda recibir nada sobre usted.' },
+          { title: 'Sus documentos', text: 'La conversión se hace en su propio ordenador: en el navegador para este sitio, dentro de Word para el complemento, en su equipo para la extensión, la línea de comandos y el servidor MCP. El Markdown que pega o abre y el documento que obtiene nunca se suben.' },
+          { title: 'Sus ajustes', text: 'El complemento guarda sus ajustes (SmartArt, gráficos, apariencia, estilo de iconos) en el almacenamiento de Word, en su ordenador. No se sincronizan ni se envían.' },
+        ],
+      },
+      {
+        title: 'Lo que sí pasa por la red',
+        items: [
+          { title: 'La carga de las páginas', text: 'Este sitio y las páginas del complemento los sirve GitHub Pages. Como cualquier alojamiento, GitHub recibe los datos técnicos de cada petición, como su dirección IP, y los trata según su propia declaración de privacidad. No recibimos de él registros, estadísticas ni datos.' },
+          { title: 'El script de Microsoft en el complemento', text: 'Microsoft exige que todo complemento de Word cargue su biblioteca Office.js desde los servidores de Microsoft. Word lo hace al abrir el complemento, según la declaración de privacidad de Microsoft, que cubre también su uso de Word. Las páginas del complemento no cargan ningún otro script externo, y este sitio ninguno.' },
+          { title: 'Las descargas de la extensión de VS Code', text: 'Si falta Pandoc o el runtime de .NET, la extensión lo descarga de su editor oficial y comprueba su huella, fijada de antemano, antes de ejecutarlo. Solo se pide el archivo: no se envía nada sobre usted ni sobre sus documentos.' },
+          { title: 'Las imágenes que indica su Markdown', text: 'Con la extensión o la línea de comandos, si su Markdown muestra una imagen de una dirección web, Pandoc la descarga para ponerla en el documento, como cualquier conversor. El ajuste de entorno aislado lo impide; el servidor MCP funciona siempre así, y este sitio y el complemento nunca descargan nada.' },
+        ],
+      },
+      {
+        title: 'Lo que usted decide compartir',
+        items: [
+          { title: 'Informar de un problema', text: 'Si abre una incidencia en GitHub, lo que escriba es público y se rige por las condiciones de GitHub. No se adjunta nada por usted: ve cada palabra antes de enviarla. Omita todo lo confidencial.' },
+          { title: 'Fallos de seguridad', text: 'Un fallo de seguridad se comunica en privado, mediante el informe privado de vulnerabilidades de GitHub, que solo ve el mantenedor.' },
+        ],
+      },
+      {
+        title: 'Esta política',
+        items: [
+          { title: 'Cambios', text: 'Todo cambio de esta política se publica en esta página con una nueva fecha, y su historial completo es público en el repositorio del proyecto. md2nativedocx no empezará a recopilar nada sin decirlo antes aquí.' },
+          { title: 'Preguntas', text: 'md2nativedocx es un proyecto de código abierto, sin empresa detrás. Haga cualquier pregunta sobre esta política en una incidencia de GitHub.' },
+        ],
+      },
+    ],
+  },
+  terms: {
+    title: 'Condiciones de uso',
+    description: 'md2nativedocx es gratuito y de dominio público (CC0 1.0): úselo para lo que quiera, también para fines comerciales. Se ofrece sin garantía: revise los documentos que genera antes de confiar en ellos.',
+    titleLead: 'Libre de usar,',
+    titleAccent: 'para cualquier fin',
+    tagline: 'Estas condiciones cubren todas las formas de md2nativedocx: este sitio, el complemento de Word, la extensión de VS Code, la línea de comandos y el servidor MCP.',
+    sections: [
+      {
+        title: 'Sus derechos',
+        items: [
+          { title: 'Dominio público', text: 'md2nativedocx está dedicado al dominio público con CC0 1.0 Universal. Puede usarlo, copiarlo, modificarlo y compartirlo, para cualquier fin, incluso comercial, sin pedir permiso y sin pagar.' },
+          { title: 'Sus documentos son suyos', text: 'md2nativedocx no reclama ningún derecho sobre lo que usted escribe ni sobre los documentos que genera para usted.' },
+        ],
+      },
+      {
+        title: 'Software de terceros',
+        items: [
+          { title: 'Pandoc', text: 'La conversión en sí la hace Pandoc, software libre bajo la GNU GPL, versión 2 o posterior, usado sin modificar. Su licencia y su código fuente se ofrecen allí donde se sirve.' },
+          { title: 'Microsoft Word y Office.js', text: 'El complemento funciona dentro de Word y usa Office.js de Microsoft. Su uso de Word y de Office sigue sujeto a las condiciones de Microsoft.' },
+          { title: 'Otros componentes', text: 'El resto del código de terceros incluido en el sitio, el complemento y la extensión conserva su propia licencia de código abierto; sus avisos se entregan con cada uno.' },
+        ],
+      },
+      {
+        title: 'Sin garantía',
+        items: [
+          { title: 'Tal cual', text: 'md2nativedocx se ofrece tal cual, sin garantía de ningún tipo, expresa ni implícita, incluida la de idoneidad para un fin concreto. Revise cada documento que genera antes de confiar en él o de entregarlo.' },
+          { title: 'Responsabilidad', text: 'En la medida en que la ley lo permita, sus autores no responden de ningún daño derivado de su uso, incluida la pérdida de datos o de documentos. Nada de esto limita un derecho que la ley le otorga y que no permite renunciar.' },
+        ],
+      },
+      {
+        title: 'Nombres y cambios',
+        items: [
+          { title: 'Marcas', text: 'Microsoft, Word, PowerPoint y Office son marcas de Microsoft Corporation; LibreOffice, Mermaid, PlantUML y Pandoc pertenecen a sus titulares. md2nativedocx es un proyecto independiente, sin afiliación con ninguno de ellos ni respaldo suyo.' },
+          { title: 'Cambios', text: 'Todo cambio de estas condiciones se publica en esta página con una nueva fecha, y su historial completo es público en el repositorio del proyecto.' },
+        ],
+      },
+    ],
+  },
+  support: {
+    title: 'Soporte',
+    description: 'Ayuda con md2nativedocx: el manual, en qué se convierte cada diagrama, cómo informar de un problema en GitHub y cómo comunicar un fallo de seguridad en privado.',
+    titleLead: '¿Necesita ayuda?',
+    titleAccent: 'Aquí puede buscarla',
+    tagline: 'md2nativedocx es gratuito y se desarrolla en abierto en GitHub. Aquí encontrará respuestas, y cómo informar de un problema para que se pueda corregir.',
+    sections: [
+      {
+        title: 'Encontrar una respuesta',
+        items: [
+          { title: 'El manual de usuario', text: 'Cada opción, tipo de diagrama y ajuste, con ejemplos. Por ahora solo está en francés.' },
+          { title: 'En qué se convierte cada diagrama', text: 'Cada tipo de diagrama de Mermaid y PlantUML, en qué se convierte en Word, PowerPoint y LibreOffice, y sus límites conocidos.' },
+          { title: 'Preguntas ya hechas', text: 'Busque en las incidencias de GitHub del proyecto: puede que su pregunta ya tenga respuesta.' },
+        ],
+      },
+      {
+        title: 'Informar de un problema',
+        items: [
+          { title: 'Abrir una incidencia', text: 'Diga qué hizo, qué esperaba y qué pasó, con el fragmento de Markdown más pequeño que muestre el problema. Las incidencias son públicas: quite antes todo lo confidencial.' },
+          { title: 'Desde el complemento de Word', text: 'Cuando una conversión falla, «Copiar los detalles técnicos» en el panel del complemento copia las versiones y el mensaje de error, nunca su documento. Péguelos en la incidencia.' },
+          { title: 'Proponer una mejora', text: 'Las ideas, y los tipos de diagrama que echa en falta, también son bienvenidos como incidencias.' },
+        ],
+      },
+      {
+        title: 'Seguridad',
+        items: [
+          { title: 'Comuníquelo en privado', text: 'No abra una incidencia pública por un fallo de seguridad: use el informe privado de vulnerabilidades de GitHub, como explica SECURITY.md.' },
+        ],
+      },
+    ],
+  },
 };

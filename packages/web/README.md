@@ -30,8 +30,11 @@ heading of every converter page, "Get it on…" badges (VS Code Marketplace, Ope
 pages rather than to the stores; the tool pages link the stores. Badges and drawings are this project's
 own: no store's or vendor's logo or colours.
 
-A commitments page (`src/commitments.mjs`, template `src/commitments.html`; `commitments/`,
-`fr/engagements/`…), linked from every page's footer, says what is checked before a release, the standards
+Text pages (`src/text-pages.mjs`, template `src/text-page.html`), each linked from every page's footer:
+the privacy policy, the terms of use and the support page the Microsoft store asks of the Word add-in
+(`privacy/`, `terms/`, `support/`…), which hold for every form of md2nativedocx and change, with a new
+date, in the same commit as what they describe; and a commitments page (`src/commitments.mjs`;
+`commitments/`, `fr/engagements/`…), which says what is checked before a release, the standards
 followed (Markdown through Pandoc, Mermaid's official examples, Office Open XML, OpenDocument), what never
 goes into a file, and what happens when something is wrong. Each sentence is a promise the code and CI keep
 today; one they stop keeping comes off the page in the same change. Its Mermaid figures
