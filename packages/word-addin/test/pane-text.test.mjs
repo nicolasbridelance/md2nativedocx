@@ -56,6 +56,17 @@ test('copy as Markdown: "Copied." alone, then one note per kind of thing not kep
   }
 });
 
+test('cut as Markdown: its own verb from the button to "Cut." and in a failure', () => {
+  const none = { shapes: 0, smartart: 0, chart: 0, code: 0 };
+  assert.equal(summary(textFor('fr-FR'), 'cut', none, 0), 'Coupé.');
+  assert.equal(summary(textFor('en-US'), 'cut', none, 0), 'Cut.');
+  for (const t of Object.values(PANE_TEXTS)) {
+    assert.notEqual(t.verbs.cut.button, t.verbs.copy.button, t.lang);
+    assert.notEqual(t.failed('cut', 'x'), t.failed('insert', 'x'), t.lang);
+    assert.notEqual(t.failed('cut', 'x'), t.failed('copy', 'x'), t.lang);
+  }
+});
+
 test('the ribbon: English by default, an Override for every Office display language of the other five', () => {
   const manifest = readFileSync(fileURLToPath(new URL('../manifest.xml', import.meta.url)), 'utf8');
   assert.match(manifest, /<DefaultLocale>en-US<\/DefaultLocale>/);

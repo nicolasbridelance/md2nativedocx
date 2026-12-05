@@ -10,6 +10,8 @@
  *   - `?action=copy`: Copy as Markdown, from the ribbon or the right-click menu (D5): the selection to
  *     Markdown (Word → Markdown, ADR 0014, `packages/web/src/word-markdown.mjs` in the same worker), then
  *     to the clipboard; same focus rule as Paste.
+ *   - `?action=cut`: Cut as Markdown, from the ribbon: the same, then the selection is removed from the
+ *     document, only once the Markdown is on the clipboard.
  *   - `?view=file&action=open|insert`: a .md file opened in a new document, or inserted at the cursor.
  *   - `?view=settings`: diagram options and the pane's appearance (§2.8, D9).
  *
@@ -195,18 +197,24 @@ function toMarkdown(flatOpc, allowLarge) {
 
 /**
  * The selection as a flat OPC document, or null when nothing is selected. Read when the person clicks: the
- * content copied is what was selected then.
+ * content copied is what was selected then. With `track`, the selection itself is also kept, tracked, for
+ * a cut to remove it later even if the person has clicked elsewhere in the meantime.
  *
  * A selection that covers the whole text of its last paragraph but stops before its paragraph mark (a
  * drag to the end of a line does) is read up to that mark: Word keeps a paragraph's properties in its mark,
  * and without it `getOoxml()` gives that paragraph as bare text (16.0.20625: the last item of a list lost
  * its bullet, a heading its level). A selection ending inside a paragraph's text is read as it is.
- * @returns {Promise<string | null>}
+ *
+ * A cut removes the selection as the person made it, not the range read: Word's own Cut of the same
+ * selection leaves the last paragraph's mark, and so does this one.
+ * @param {boolean} track
+ * @returns {Promise<{ flatOpc: string, selection: Word.Range | null } | null>}
  */
-async function selectionOoxml() {
+async function selectionOoxml(track) {
   const canTell = Office.context.requirements.isSetSupported('WordApi', '1.3'); // isEmpty, compareLocationWith
   return Word.run(async (context) => {
-    let selection = context.document.getSelection();
+    const selection = context.document.getSelection();
+    let read = selection;
     if (canTell) {
       selection.load('isEmpty');
       await context.sync();
@@ -215,11 +223,21 @@ async function selectionOoxml() {
       const last = selection.paragraphs.getLast();
       const relation = selection.compareLocationWith(last.getRange('Content'));
       await context.sync();
-      if (relation.value === 'Equal' || relation.value === 'ContainsEnd') selection = selection.expandTo(last.getRange('Whole'));
+      if (relation.value === 'Equal' || relation.value === 'ContainsEnd') read = selection.expandTo(last.getRange('Whole'));
     }
-    const ooxml = selection.getOoxml();
+    const ooxml = read.getOoxml();
+    if (track) context.trackedObjects.add(selection);
     await context.sync();
-    return ooxml.value;
+    return { flatOpc: ooxml.value, selection: track ? selection : null };
+  });
+}
+
+/** Removes a tracked selection from the document (a cut), and stops tracking it. */
+async function removeSelection(selection) {
+  await Word.run(selection, async (context) => {
+    selection.delete();
+    context.trackedObjects.remove(selection);
+    await context.sync();
   });
 }
 
@@ -458,7 +476,7 @@ function feedbackFacts(action, facts) {
     ...facts,
     surface: /** @type {const} */ ('word-addin'),
     action,
-    format: action === 'copy' ? /** @type {const} */ ('md') : /** @type {const} */ ('docx'),
+    format: action === 'copy' || action === 'cut' ? /** @type {const} */ ('md') : /** @type {const} */ ('docx'),
     versions: { ...BUILD_INFO, pandoc: engine.version ?? 'not ready' },
     environment: `Word ${diag?.version ?? '?'} (${diag?.platform ?? '?'}), add-in ${ADDIN_VERSION}, ${navigator.userAgent}`,
   };
@@ -593,52 +611,77 @@ async function pasteClipboard() {
   await convertInPlace(text, 'paste');
 }
 
+/** What the Copy view does: Copy as Markdown, or Cut as Markdown when the ribbon's Cut opened the pane. */
+const wayBack = /** @type {'copy' | 'cut'} */ (params.get('action') === 'cut' ? 'cut' : 'copy');
+
 /**
- * Copy as Markdown (UX_SPEC §2.13, lot 2 brought forward; ADR 0014): the selection taken now, converted in
- * the worker, written to the clipboard as text. When Word does not let the pane write there, the Markdown
- * is shown selected, for a Ctrl+C. Nothing it did not keep as it was goes unsaid: the notes list it.
+ * Copy (or Cut) as Markdown (UX_SPEC §2.13, lot 2 brought forward; ADR 0014): the selection taken now,
+ * converted in the worker, written to the clipboard as text. When Word does not let the pane write there,
+ * the Markdown is shown selected, for a Ctrl+C. Nothing it did not keep as it was goes unsaid: the notes
+ * list it. A cut removes the selection only once the Markdown is on the clipboard: never content gone
+ * from the document without being anywhere else.
  * @param {boolean} [allowLarge] The person chose "Convert anyway" above the size asked about.
  */
 async function copyAsMarkdown(allowLarge = false) {
   if (busy) return;
+  const action = wayBack;
   $('copy-out').hidden = true;
   if (!document.hasFocus()) {
     // As for Paste: opened by the ribbon or the right-click menu, the pane most often has no focus, and
     // the clipboard cannot be written. Its own button works at the first click.
-    showCard('info', t.clickToCopy);
+    showCard('info', action === 'cut' ? t.clickToCut : t.clickToCopy);
     $('copy-btn').focus();
     return;
   }
   setBusy(true);
-  waiting = 'copy';
+  waiting = action;
   $('notes').hidden = true;
   showFeedback(null);
-  showCard('busy', t.verbs.copy.busy);
+  showCard('busy', t.verbs[action].busy);
+  /** @type {Word.Range | null} */
+  let selection = null;
   try {
-    const flatOpc = await selectionOoxml();
-    if (flatOpc === null) {
+    const taken = await selectionOoxml(action === 'cut');
+    if (taken === null) {
       showCard('info', t.emptySelection);
       return;
     }
-    const result = await toMarkdown(flatOpc, allowLarge);
+    selection = taken.selection;
+    const result = await toMarkdown(taken.flatOpc, allowLarge);
     const notes = wayBackNotes(t, result.report);
+    let written = true;
     try {
       await navigator.clipboard.writeText(result.markdown);
-      showCard('ok', summary(t, 'copy', undefined, 0));
     } catch {
-      // Focus lost during the conversion, or writing refused: the Markdown is there to copy by hand.
+      // Focus lost during the conversion, or writing refused: the Markdown is there to copy by hand, and
+      // a cut leaves the selection where it is.
+      written = false;
       const out = /** @type {HTMLTextAreaElement} */ ($('copy-out-text'));
       out.value = result.markdown;
       $('copy-out').hidden = false;
       out.focus();
       out.select();
-      showCard('info', t.copyByHand);
+      showCard('info', action === 'cut' ? t.cutByHand : t.copyByHand);
+    }
+    if (written && selection) {
+      const removing = selection;
+      selection = null; // removed or failed, either way no longer to release
+      try {
+        await removeSelection(removing);
+        showCard('ok', summary(t, 'cut', undefined, 0));
+      } catch {
+        // Restrict Editing, a content control locked against deletion: the Markdown is copied all the same.
+        showCard('info', t.cutKept);
+      }
+    } else if (written) {
+      showCard('ok', summary(t, 'copy', undefined, 0));
     }
     showNotes(notes);
-    showFeedback(feedbackFacts('copy', { types: {}, warnings: notes, ms: result.ms }));
+    showFeedback(feedbackFacts(action, { types: {}, warnings: notes, ms: result.ms }));
   } catch (err) {
-    showFailure(err, 'copy', () => void copyAsMarkdown(allowLarge));
+    showFailure(err, action, () => void copyAsMarkdown(allowLarge));
   } finally {
+    if (selection) await release(selection);
     waiting = null;
     setBusy(false);
   }
@@ -676,11 +719,11 @@ function showView(view) {
   $('welcome').hidden = view === 'settings' || flag.get('welcomed');
   // Back from Settings to Paste before any action: the card says what to do, as on a first opening.
   if (view === 'paste' && $('card').dataset.state === 'idle') showCard('idle', t.ready);
-  if (view === 'copy' && $('card').dataset.state === 'idle') showCard('idle', t.copyReady);
+  if (view === 'copy' && $('card').dataset.state === 'idle') showCard('idle', wayBack === 'cut' ? t.cutReady : t.copyReady);
 }
 
 /** The view an address opens, and the one Settings goes back to. */
-const homeView = () => (params.get('view') === 'file' ? 'file' : params.get('action') === 'copy' ? 'copy' : 'paste');
+const homeView = () => (params.get('view') === 'file' ? 'file' : params.get('action') === 'copy' || params.get('action') === 'cut' ? 'copy' : 'paste');
 
 function setFileMode(mode) {
   const input = /** @type {HTMLInputElement} */ (document.querySelector(`input[name="file-mode"][value="${mode}"]`));
@@ -794,7 +837,7 @@ function fillText() {
   document.documentElement.lang = t.lang;
   const text = {
     'welcome-title': t.welcomeTitle, 'welcome-done': t.welcomeDone,
-    'paste-label': t.verbs.paste.button, 'copy-label': t.verbs.copy.button, 'copy-out-label': t.copyOutLabel, 'manual-toggle': t.manualToggle, 'manual-label': t.manualLabel,
+    'paste-label': t.verbs.paste.button, 'copy-label': t.verbs[wayBack].button, 'copy-out-label': t.copyOutLabel, 'manual-toggle': t.manualToggle, 'manual-label': t.manualLabel,
     'file-open-label': t.fileOpen, 'file-insert-label': t.fileInsert, 'file-choose': t.fileChoose, 'file-drop': t.fileDrop,
     'back-label': t.back, 's-diagrams': t.sectionDiagrams, 's-smartart': t.smartArt, 's-smartart-hint': t.smartArtHint,
     's-style': t.smartArtStyle, 's-charts': t.charts, 's-charts-hint': t.chartsHint, 's-look': t.sectionLook,
@@ -803,6 +846,8 @@ function fillText() {
     'feedback-question': t.feedbackQuestion, 'feedback-good-text': t.feedbackGood, 'feedback-bad-text': t.feedbackBad, 'feedback-problem': t.feedbackProblem,
   };
   for (const [id, value] of Object.entries(text)) $(id).textContent = value;
+  // The Copy view's button is Cut's when the ribbon's Cut opened the pane: its scissors, not the two sheets.
+  /** @type {HTMLImageElement} */ ($('copy-btn').querySelector('img')).dataset.icon = wayBack;
   for (const id of ['feedback-good', 'feedback-bad', 'feedback-problem']) $(id).title = t.feedbackHint;
   $('welcome-steps').replaceChildren(...t.welcomeSteps.map((s) => Object.assign(document.createElement('li'), { textContent: s })));
 }
@@ -859,7 +904,7 @@ Office.onReady(() => {
   }
   const view = params.get('view');
   const action = params.get('action');
-  showCard('idle', view === 'file' || view === 'settings' ? '' : action === 'copy' ? t.copyReady : t.ready);
+  showCard('idle', view === 'file' || view === 'settings' ? '' : action === 'copy' ? t.copyReady : action === 'cut' ? t.cutReady : t.ready);
   worker.postMessage({ type: 'start' });
 
   if (view === 'settings') {
@@ -867,8 +912,8 @@ Office.onReady(() => {
   } else if (view === 'file') {
     showView('file');
     setFileMode(action === 'open' && canOpen() ? 'open' : 'insert');
-  } else if (action === 'copy') {
-    // The ribbon's Copy as Markdown and the right-click menu's (D5) open this address.
+  } else if (action === 'copy' || action === 'cut') {
+    // The ribbon's Copy as Markdown and the right-click menu's (D5) open this address; the ribbon's Cut too.
     showView('copy');
     if (!isReload()) void copyAsMarkdown();
   } else {

@@ -235,6 +235,15 @@ Constaté en vrais clics (Word 16.0.20625, 2026-12-05) : le groupe de l'add-in a
 Accueil, après « Compléments » ; le manifeste XML ne place pas un groupe dans un onglet natif. « Après
 « Coller » » vaut donc à l'intérieur du groupe Markdown.
 
+**Couper en Markdown** (fait le 2026-12-05, essayé en vrais clics dans Word 16.0.20625) : le même volet
+que Copier, ouvert sur `?action=cut`. La sélection n'est retirée du document qu'une fois le Markdown
+écrit dans le presse-papiers : si Word refuse l'écriture, le Markdown s'affiche à copier à la main et
+la sélection reste en place. La plage retirée est la sélection telle que la personne l'a faite, pas celle
+lue jusqu'à la marque de paragraphe : le résultat est celui du Couper de Word (paragraphe vide qui garde
+la puce du dernier élément, vérifié par COM). Document protégé : « Copié, mais Word n'a pas laissé
+retirer la sélection du document. » Pas dans le clic droit : Word y a déjà son Couper, et D5 ne prévoit
+que Copier.
+
 Règles :
 
 - **Aucun bouton qui ne marche pas.** Les quatre boutons de démonstration actuels (Charger, Enregistrer,

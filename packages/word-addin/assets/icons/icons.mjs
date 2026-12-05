@@ -9,7 +9,7 @@
  * hand-placed masters of the review sheet, 16 and 32 px, which the pane shows at 1x and 2x.
  *
  * Drawn for this project (CC0): no Fluent icon file is copied or traced. The subjects are the
- * everyday metaphors Word uses for the same actions (clipboard, folder, document, gear); the Markdown
+ * everyday metaphors Word uses for the same actions (clipboard, scissors, folder, document, gear); the Markdown
  * mark is in the public domain.
  */
 
@@ -80,6 +80,33 @@ function compose(size, subject, modifier, cutPath) {
     `${modifier ?? ''}</svg>`;
 }
 
+/**
+ * Scissors, Word's Cut: two rings behind the pivot, two blades crossing at it. `px, py` is the pivot,
+ * `dx, dy` the unit direction the blades point to, `a` the rings' distance behind the pivot, `b` the
+ * blades' length past it, `s` the rings' offset from the axis, `r` their radius, `w` the outline weight.
+ * Each blade runs from its ring through the pivot to the far side, so the two cross there. The blades
+ * get a white edge first, as the insert arrow does, so they still read on a dark ribbon.
+ */
+function scissors(px, py, dx, dy, a, b, s, r, w) {
+  const nx = -dy, ny = dx; // normal to the axis
+  const t = (s * b) / a; // tip offset that keeps each blade straight through the pivot
+  const pt = (along, across) => [r2(px + along * dx + across * nx), r2(py + along * dy + across * ny)];
+  const blades = [1, -1].map((side) => {
+    const [cx, cy] = pt(-a, side * s);
+    const [tx, ty] = pt(b, -side * t);
+    // From the ring's edge toward the pivot, not from its centre: the ring stays empty.
+    const len = Math.hypot(tx - cx, ty - cy);
+    return `M${r2(cx + ((tx - cx) * r) / len)} ${r2(cy + ((ty - cy) * r) / len)}L${tx} ${ty}`;
+  }).join('');
+  const rings = [1, -1].map((side) => {
+    const [cx, cy] = pt(-a, side * s);
+    return `<circle cx="${cx}" cy="${cy}" r="${r2(r)}" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}"/>`;
+  }).join('');
+  return `<path d="${blades}" fill="none" stroke="${C.fill}" stroke-width="${3 * w}" stroke-linecap="round"/>` +
+    `<path d="${blades}" fill="none" stroke="${C.line}" stroke-width="${w}" stroke-linecap="round"/>` + rings;
+}
+const DIAG = Math.SQRT1_2;
+
 // --- Subjects, at 16 and 32 px -------------------------------------------------------------------
 
 const clipboard = {
@@ -90,6 +117,11 @@ const clipboard = {
 const twoSheets = {
   16: stroke('M1.5 1.5H8.5V10.5H1.5Z') + stroke('M5.5 4.5H12.5V14.5H5.5Z') + lines([8.5, 11.5], 7, 11),
   32: stroke('M3.5 3.5H17.5V20.5H3.5Z') + stroke('M10.5 9.5H24.5V28.5H10.5Z') + lines([15.5, 19.5, 23.5], 13, 22),
+};
+/** Scissors pointing to the top right, rings bottom left, clear of the badge: Word's Cut. */
+const scissorsSubject = {
+  16: scissors(6, 8, DIAG, -DIAG, 4.6, 7, 2.1, 1.8, 1),
+  32: scissors(13.5, 15.5, DIAG, -DIAG, 9, 14, 3.4, 3, 1),
 };
 const documentPage = {
   16: stroke('M3.5 1.5H9.5L12.5 4.5V14.5H3.5Z') + `<path d="M9.5 1.5V4.5H12.5" stroke="${C.line}"/>` +
@@ -134,6 +166,10 @@ const glyph = {
     16: stroke('M8.5 8.5H12.5V12.5H8.5Z') + stroke('M10.5 10.5H15.5V15.5H10.5Z'),
     32: stroke('M17.5 17.5H25.5V25.5H17.5Z') + stroke('M21.5 21.5H30.5V30.5H21.5Z'),
   },
+  cut: {
+    16: scissors(12, 11.5, 0, -1, 2.2, 3.5, 1.8, 1.4, 1),
+    32: scissors(24, 22.5, 0, -1, 4.2, 5.5, 3.2, 2.4, 1),
+  },
   file: {
     16: stroke('M9.5 8.5H13L15.5 11V15.5H9.5Z'),
     32: stroke('M19.5 17.5H25.5L29.5 21.5V30.5H19.5Z') + `<path d="M25.5 17.5V21.5H29.5" stroke="${C.line}"/>`,
@@ -152,14 +188,15 @@ const glyph = {
   },
 };
 
-const ACTIONS = ['paste', 'copy', 'file', 'open', 'insert', 'settings'];
-const SUBJECT_A = { paste: clipboard, copy: twoSheets, file: documentPage, open: folderOpen, insert: insertFile, settings: cog };
+const ACTIONS = ['paste', 'copy', 'cut', 'file', 'open', 'insert', 'settings'];
+const SUBJECT_A = { paste: clipboard, copy: twoSheets, cut: scissorsSubject, file: documentPage, open: folderOpen, insert: insertFile, settings: cog };
 
 /** Command names and labels, in ribbon order (UX_SPEC §2.3). `addin` is the group and add-in icon. */
 export const COMMANDS = [
   { id: 'addin', label: 'Add-in et groupe' },
   { id: 'paste', label: 'Coller du Markdown' },
   { id: 'copy', label: 'Copier en Markdown' },
+  { id: 'cut', label: 'Couper en Markdown' },
   { id: 'file', label: 'Fichier .md (menu)' },
   { id: 'open', label: 'Ouvrir un fichier .md' },
   { id: 'insert', label: 'Insérer un fichier .md' },
@@ -238,7 +275,7 @@ const gearIn = (x, y, m, teeth) => gear(x + m / 2, y + m / 2, m / 2, m * 0.34, t
 
 /**
  * The action modifiers of direction C, each in a square box (x, y) of side m at the icon's bottom
- * right, outline weight w. Same subjects as the ribbon actions of Word: clipboard, document, open
+ * right, outline weight w. Same subjects as the ribbon actions of Word: clipboard, scissors, document, open
  * folder, arrow in, gear.
  */
 const MODIFIERS = {
@@ -261,6 +298,10 @@ const MODIFIERS = {
     return `<path d="M${bl} ${bt}H${br}V${bb}H${bl}Z" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}"/>` +
       `<path d="M${fl} ${ft}H${fr}V${fb}H${fl}Z" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}"/>` +
       (inner ? `<path d="${inner}" stroke="${C.detail}" stroke-width="${w}"/>` : '');
+  },
+  cut(x, y, m, w) {
+    // Upright scissors filling the box: rings at the bottom, blade tips at the top corners.
+    return scissors(x + m / 2, y + m * 0.56, 0, -1, m * 0.22, m * 0.46, m * 0.25, m * 0.17, w);
   },
   file(x, y, m, w) {
     const s = (v) => snap(v, w);
