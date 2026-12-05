@@ -11,6 +11,7 @@
  */
 
 import { UUID_SOURCE, isPartId } from './placeholderIds.mjs';
+import { packageLanguage, withChartLanguage } from './drawingLanguage.mjs';
 
 /** @typedef {import('./docxPackage.mjs').DocxPackage} DocxPackage */
 /** @typedef {import('./docxPackage.mjs').DiagramPartsSource} DiagramPartsSource */
@@ -147,12 +148,14 @@ export function injectChartsIntoPackage(pkg, parts, zipWriter, where = 'the rend
   let relsXml = pkg.readText('word/_rels/document.xml.rels');
   let n = nextChartNumber(pkg);
   const newParts = [];
+  // The document language on the chart text, for Word's spelling check (drawingLanguage.mjs).
+  const language = packageLanguage(pkg);
 
   for (const id of ids) {
     // The id comes from document.xml, which holds author text too: only a generated id is looked up.
     const source = isPartId(id) ? parts.chart(id) : null;
     if (!source) throw new Error(`md2nativedocx: no chart parts found for "${id}" in ${where}`);
-    const chartXml = source.chartXml;
+    const chartXml = language ? withChartLanguage(source.chartXml, language) : source.chartXml;
     const chartPath = `word/charts/chart${n}.xml`;
     const relId = `rIdChart${n}`;
     relsXml = relsXml.replace(

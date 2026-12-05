@@ -47,7 +47,7 @@ export function textColorOnFill(fill: string | undefined): 'dk1' | 'lt1' {
  */
 export function paragraphRunsXml(text: LabelToken[], rPrAttrs = '', color?: 'dk1' | 'lt1'): string {
   const fill = color ? `<a:solidFill><a:schemeClr val="${color}"/></a:solidFill>` : '';
-  const rPr = (style: string): string => (fill ? `<a:rPr lang="fr-FR"${rPrAttrs}${style}>${fill}</a:rPr>` : `<a:rPr lang="fr-FR"${rPrAttrs}${style}/>`);
+  const rPr = (style: string): string => (fill ? `<a:rPr lang="en-US"${rPrAttrs}${style}>${fill}</a:rPr>` : `<a:rPr lang="en-US"${rPrAttrs}${style}/>`);
   return text
     .map((token) => {
       if ('break' in token) return `<a:br>${rPr('')}</a:br>`;

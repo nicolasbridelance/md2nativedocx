@@ -43,6 +43,7 @@
 // runs them unchanged. The file-based entry points (`postProcessDocx`, `injectSmartArtParts`) live in
 // docxFiles.mjs.
 import { UUID_SOURCE, isPartId } from './placeholderIds.mjs';
+import { packageLanguage, withDrawingLanguage } from './drawingLanguage.mjs';
 
 /** @typedef {import('./docxPackage.mjs').DocxPackage} DocxPackage */
 /** @typedef {import('./docxPackage.mjs').DiagramPartsSource} DiagramPartsSource */
@@ -688,8 +689,10 @@ export function injectSmartArtIntoPackage(pkg, parts, where = 'the rendered part
   pkg.write('word/document.xml', documentXml);
   pkg.write('[Content_Types].xml', contentTypes);
   pkg.write('word/_rels/document.xml.rels', relsXml);
+  // The document language on the diagram text, for Word's spelling check (drawingLanguage.mjs).
+  const language = packageLanguage(pkg);
   for (const [partPath, xml] of newParts) {
-    pkg.write(partPath, xml);
+    pkg.write(partPath, language ? withDrawingLanguage(xml, language) : xml);
   }
   return true;
 }
