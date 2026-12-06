@@ -135,12 +135,13 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      `[drawing: …]` : ~~SmartArt depuis ses données~~ (fait le 2026-12-06 : `packages/web/src/word-smartart.mjs`,
      `UX_SPEC.md` §2.3 ; les 8 mises en page, retouches dans Word comprises, vérifiées sur le `WordOpenXML` de
      Word 16.0.20625, et recollées elles redonnent le même SmartArt ; un arbre revient en `flowchart` dans son
-     sens, pas en `mindmap`, qui ne redonnerait que la gauche-droite ; reste à le voir en vrais clics dans
-     l'add-in), ~~graphiques~~ (fait le 2026-12-06 : `packages/web/src/word-chart.mjs`, `UX_SPEC.md` §2.3 ;
+     sens, pas en `mindmap`, qui ne redonnerait que la gauche-droite ; vu en vrais clics dans l'add-in le
+     2026-12-06 : processus et arbre collés reviennent en `flowchart` dans « Tout copier » et le Markdown en direct), ~~graphiques~~ (fait le 2026-12-06 : `packages/web/src/word-chart.mjs`, `UX_SPEC.md` §2.3 ;
      `pie`, `xychart-beta`, `radar-beta` lus dans le cache de la partie graphique, pas dans le classeur, qui
      demanderait de décompresser ; données retouchées par « Modifier les données » vérifiées sur le
      `WordOpenXML` de Word 16.0.20625, et le Markdown reconverti redonne les mêmes graphiques ; reconnus par
-     leur forme, donc ceux faits dans Word aussi ; reste à le voir en vrais clics dans l'add-in), ~~formes et
+     leur forme, donc ceux faits dans Word aussi ; vu en vrais clics dans l'add-in le 2026-12-06 : un `pie` collé
+     revient en `pie`), ~~formes et
      connecteurs~~ (fait le 2026-12-06 : `packages/web/src/word-flowchart.mjs`, `UX_SPEC.md` §2.3, ADR 0014 ;
      un canevas dont chaque connecteur est attaché revient en `flowchart`, retouché ou non, lu dans le VML du mode
      de compatibilité, extrémités dans les règles `o:r` de `settings.xml`, comme dans le DrawingML ; id Mermaid
@@ -172,6 +173,15 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      gel pendant la frappe, un seul de ~0,4 s à l'arrêt. Reste : Word pour Mac et Word sur le web
      (`onParagraphChanged` y existe-t-il ?) ; un paragraphe que Pandoc réécrit au point de ne plus être
      retrouvé prend la ligne du précédent (`live-map.mjs`) ;
+   - **décision du mainteneur : style SmartArt par défaut et vérificateur d'accessibilité** (vu le 2026-12-06,
+     Word 16.0.20625) : après un collage, la barre d'état de Word dit « Accessibilité : consultez nos
+     recommandations », « Contraste de texte dur à lire » sur chaque SmartArt en style « colorful » (texte blanc
+     sur orange `accent2` ou bleu clair `accent5` du thème Office 2023, contraste ~3:1 pour 4,5:1 demandé sous
+     18 pt). Ce n'est pas notre XML : un SmartArt fait dans Word, couleurs « Coloré - Couleurs vives », texte
+     blanc 12 pt, inséré dans un document neuf, est signalé pareil (le vérificateur ne réanalyse pas tout de
+     suite un objet modifié par COM : un « rien à signaler » après recoloriage était un faux négatif). Choix
+     possibles : garder « colorful » (comme Word le propose) ; passer le défaut à un style d'une couleur foncée
+     (`accent1` du thème, contraste élevé) ; ou garder la variété en ne prenant que des accents assez foncés ;
    - captures du ruban en thèmes Couleur et Noir à 100 et 150 % (le thème d'Office suit le compte : au
      mainteneur) ; recherche Alt+Q à revoir avec un add-in installé ; Word sur le web pour « Ouvrir » (D3) ;
    - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis
@@ -187,8 +197,8 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      l'équipe de validation : `docs/store/appsource.md`. Reste, **bloquant pour la validation** (politique
      1120 : partout où `SharedRuntime 1.1` existe) : essais dans Word sur le web (Edge, Chrome, Firefox,
      Safari) et Word pour Mac, avec le volet refait le 2026-12-06 (une zone par sens, titres de zone au style
-     des volets de Word, « Tout copier », UX_SPEC §2.4 ; vu seulement dans Edge headless avec Office simulé,
-     pas encore dans Word) ; essai du manifeste publié chargé
+     des volets de Word, « Tout copier », « Enregistrer en .md… », mention « Lecture seule », UX_SPEC §2.4 ; vu
+     dans Word 16.0.20625 le 2026-12-06, avec les icônes colorées du ruban) ; essai du manifeste publié chargé
      par « Charger mon complément » ; captures
      1280 × 720 ; compte Partner Center (au mainteneur) ;
    - ~~**mesure sans pistage**~~ (décision du mainteneur, 2026-12-05 : la promesse « aucun contact avec un
