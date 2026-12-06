@@ -35,6 +35,8 @@ import { withTableOfContentsAsList } from './word-toc.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
 import { mermaidFromSmartArt } from './word-smartart.mjs';
 import { mermaidFromChart } from './word-chart.mjs';
+import { connectorRules, mermaidFromCanvas } from './word-flowchart.mjs';
+import { elementEnd } from './mermaid-text.mjs';
 import { storedZip } from './zip.mjs';
 
 /** Sizes, in characters of the flat OPC text (Word's XML, images in base64). */
@@ -183,26 +185,11 @@ export function docxFromParts(parts) {
  * @property {number} unsafeLinks Links that kept their text but lost a target outside {@link SAFE_SCHEMES}.
  * @property {number} images Pictures written as `[image: …]`.
  * @property {number} drawings Drawings Pandoc does not read (shapes, charts Mermaid cannot draw, SmartArt not
- *   drawn by this project) written as `[drawing: …]`. A SmartArt this project wrote and a pie, bar, line or
- *   radar chart come back as Mermaid, not counted.
+ *   drawn by this project) written as `[drawing: …]`. A SmartArt this project wrote, a pie, bar, line or radar
+ *   chart and a canvas of shapes and connectors that reads as a flowchart come back as Mermaid, not counted.
  * @property {number} tablesFlattened Tables with a cell of several lines (paragraphs, a list, a nested
  *   table…) brought to one line each (`word-table-cells.mjs`), which Markdown would otherwise lose whole.
  */
-
-/**
- * The end of the element whose start tag begins at `from` (same tag name, nesting counted), or -1.
- * @param {string} xml @param {string} tag @param {number} from
- */
-function elementEnd(xml, tag, from) {
-  const open = new RegExp(`<${tag}[\\s>]|</${tag}>`, 'g');
-  open.lastIndex = from;
-  let depth = 0;
-  for (let m = open.exec(xml); m; m = open.exec(xml)) {
-    depth += m[0].startsWith('</') ? -1 : 1;
-    if (depth === 0) return m.index + m[0].length;
-  }
-  return -1;
-}
 
 /**
  * `document.xml` with every drawing that holds no picture replaced by a text placeholder carrying its
@@ -216,9 +203,9 @@ function elementEnd(xml, tag, from) {
  *   16.0.20625, our flowchart and sequence diagram came back from `WordOpenXML` as `v:group`), and Pandoc
  *   drops such a group without a trace.
  *
- * A drawing for which `diagramSource` gives a Mermaid source (our SmartArt, a chart) is not counted: it leaves
- * a marker instead, a word found nowhere in the document, which {@link withMermaidBlocks} turns into the
- * diagram's block once Pandoc has read the paragraphs.
+ * A drawing for which `diagramSource` gives a Mermaid source (our SmartArt, a chart, a flowchart drawn as shapes)
+ * is not counted: it leaves a marker instead, a word found nowhere in the document, which
+ * {@link withMermaidBlocks} turns into the diagram's block once Pandoc has read the paragraphs.
  * @param {string} xml @param {WordMarkdownReport} report
  * @param {(block: string) => string | null} diagramSource
  * @returns {{ xml: string, diagrams: Map<string, Diagram> }}
@@ -249,7 +236,7 @@ function withDrawingPlaceholders(xml, report, diagramSource) {
     }
     // `alt` is still escaped XML text: it goes back into XML as it is.
     const text = alt ? `[drawing: ${alt.replace(/&#x?[0-9a-fA-F]+;/g, ' ')}]` : '[drawing]';
-    const source = drawingML ? diagramSource(block) : null;
+    const source = diagramSource(block);
     let replacement = text;
     if (source) {
       // Ended by a letter, so that no marker begins another (`…1Z`, `…11Z`) and digits after it stay text.
@@ -271,13 +258,16 @@ function withDrawingPlaceholders(xml, report, diagramSource) {
  */
 
 /**
- * A function giving the Mermaid source of a drawing block when it is a SmartArt this project wrote or a chart
- * Mermaid can draw again: its data part (`r:dm`) or chart part (`c:chart`'s `r:id`) is found through the main
- * document's relationships, never outside the package.
+ * A function giving the Mermaid source of a drawing block when it is a SmartArt this project wrote, a chart
+ * Mermaid can draw again or a canvas of shapes and connectors that reads as a flowchart: its data part (`r:dm`)
+ * or chart part (`c:chart`'s `r:id`) is found through the main document's relationships, never outside the
+ * package; a VML canvas's connectors are found in the settings part's connector rules.
  * @param {Array<{ name: string, data: string | Uint8Array }>} parts
  * @returns {(block: string) => string | null}
  */
 function diagramSources(parts) {
+  const settings = parts.find((p) => p.name === 'word/settings.xml')?.data;
+  const rules = connectorRules(typeof settings === 'string' ? settings : undefined);
   const rels = parts.find((p) => p.name === 'word/_rels/document.xml.rels')?.data;
   /** @type {Map<string, { type: string, name: string }>} */
   const targets = new Map();
@@ -300,7 +290,8 @@ function diagramSources(parts) {
     const smartArt = part(/<dgm:relIds\b[^>]*\br:dm="([^"]+)"/.exec(block)?.[1], 'diagramData');
     if (smartArt !== undefined) return mermaidFromSmartArt(smartArt);
     const chart = part(/<c:chart\b[^>]*\br:id="([^"]+)"/.exec(block)?.[1], 'chart');
-    return chart === undefined ? null : mermaidFromChart(chart);
+    if (chart !== undefined) return mermaidFromChart(chart);
+    return mermaidFromCanvas(block, rules);
   };
 }
 

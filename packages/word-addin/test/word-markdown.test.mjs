@@ -271,6 +271,25 @@ test('a chart Mermaid can draw comes back as a ```mermaid block; a doughnut stay
   assert.deepEqual(blocks[0].c, ['gfm', '```mermaid\npie\n  "Yes" : 3\n  "No" : 1\n```\n']);
 });
 
+test('a flowchart canvas of a compatibility-mode document comes back as a ```mermaid block, found through the settings part', () => {
+  const fixture = readFileSync(new URL('fixtures/flowchart-compat-mode.xml', import.meta.url), 'utf8');
+  const canvas = /<w:pict>[\s\S]*<\/w:pict>/.exec(fixture)[0];
+  const settings =
+    '<pkg:part pkg:name="/word/settings.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"><pkg:xmlData>' +
+    `<w:settings xmlns:w="urn:w" xmlns:o="urn:o" xmlns:v="urn:v"><w:shapeDefaults>${/<o:shapelayout[\s\S]*<\/o:shapelayout>/.exec(fixture)[0]}</w:shapeDefaults></w:settings>` +
+    '</pkg:xmlData></pkg:part>';
+  const body = `<w:p><w:r>${canvas}</w:r></w:p>`;
+  const { convert, calls } = paragraphPandoc();
+  const { report } = markdownFromWord(convert, flat(body).replace('</pkg:package>', `${settings}</pkg:package>`));
+  assert.equal(report.drawings, 0);
+  const blocks = JSON.parse(calls[1].stdin).blocks;
+  assert.deepEqual(blocks.map((b) => b.t), ['RawBlock']);
+  assert.match(blocks[0].c[1], /^```mermaid\nflowchart LR\n {2}start\("Start"\)\n[\s\S]* {2}pay ==> done\n```\n$/);
+  // The same canvas without the settings part: its connectors are attached to nothing known, a counted drawing.
+  const alone = paragraphPandoc();
+  assert.equal(markdownFromWord(alone.convert, flat(body)).report.drawings, 1);
+});
+
 test('the body paragraphs’ texts come back only when asked, read from Word’s XML as it was', () => {
   const body = '<w:p><w:r><w:t>One</w:t></w:r></w:p><w:p><w:r><w:t>Two</w:t></w:r></w:p>';
   const { convert } = fakePandoc(doc([str('x')]));

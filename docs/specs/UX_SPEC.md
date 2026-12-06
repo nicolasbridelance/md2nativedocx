@@ -265,8 +265,7 @@ Enregistrer en .md et Markdown en direct) : un SmartArt écrit par le projet rev
 `flowchart` est la seule source qui redonne chaque sens) ; un libellé de flèche reste dans sa boîte
 (`oui : Étape`), comme il est dessiné ; le titre d'une frise reste le paragraphe au-dessus d'elle. Pas de note :
 rien n'est perdu de ce que le SmartArt montre. Un SmartArt de Word (ou dont la personne a changé la mise en
-page) reste `[drawing: …]`, compté, comme les formes (palier 3 pour les formes et connecteurs, qui
-demandent l'identité des objets).
+page) reste `[drawing: …]`, compté.
 
 **Les graphiques redeviennent du Mermaid** (palier 2, fait le 2026-12-06, mêmes canaux) : un graphique en
 secteurs revient en `pie` (`showData` si les secteurs montrent leurs valeurs), des barres groupées et des
@@ -282,6 +281,25 @@ Mermaid ne porte pas ; une valeur vide en fin de série, laissée de côté ; un
 dessine pas. Reste `[drawing: …]`, compté : tout graphique que Mermaid ne redessine pas (aires, nuages de
 points, anneau, 3D, barres empilées, second axe des valeurs, secteurs à plusieurs séries, secteur négatif,
 valeur manquante au milieu d'une série).
+
+**Les formes et connecteurs redeviennent un `flowchart`** (palier 2, fait le 2026-12-06, mêmes canaux) : un
+canevas dont chaque connecteur est attaché à deux formes revient en `flowchart`, retouché ou non. Ce qui y est
+maintenant est lu : texte changé, forme ajoutée, flèche supprimée. Chaque forme garde son id Mermaid (le core
+l'écrit dans le nom de la forme, spec 04 §5.2) et sa forme Mermaid ; une forme sans syntaxe Mermaid revient en
+rectangle. Une forme qui en contient d'autres est un sous-graphe, son titre gardé. Une flèche garde son
+libellé, ses pointes (flèche, cercle, croix, aux deux bouts), son pointillé, son épaisseur ; une boucle sur un
+nœud revient aussi. Des couleurs qui diffèrent de celles de la plupart des nœuds deviennent une ligne `style`.
+Le sens (`TD`, `LR`…) est celui où vont la plupart des flèches. Vérifié dans Word 16.0.20625 : les 33
+flowcharts du corpus visuel reviennent, lus dans le VML que Word donne pour un document du CLI (mode de
+compatibilité) comme dans le DrawingML d'un document récent ; un flowchart retouché (texte, déplacement,
+flèche et libellé supprimés, rectangle ajouté) revient avec ses retouches, et ce Markdown reconverti, rouvert
+et relu redonne exactement le même texte. Un flowchart fait à la main dans Word revient de même si ses
+connecteurs sont attachés. Ce qui ne revient pas tel quel, sans note : la mise en page (Mermaid la recalcule) ;
+un stade revient en rectangle arrondi et un double cercle en cercle, parce que le core les dessine ainsi ; une
+épaisseur ou une couleur de `linkStyle` devient `==>` ou se perd ; un `swimlane-beta`, un `agentflow-beta` ou
+un `usecase-beta`, dessinés par le même moteur, reviennent en `flowchart`. Reste `[drawing: …]`, compté :
+tout autre diagramme dessiné en formes (séquence, classes, C4… : aucun de leurs traits n'est attaché), et un
+canevas avec une extrémité libre, une image, un groupe, ou deux pointes différentes que Mermaid n'écrit pas.
 
 **Enregistrer en .md…** (fait le 2026-12-05, vrais clics dans Word 16.0.20625), dans le menu « Fichier
 .md » : **tout le document**, pas la sélection (Copier et Couper servent à la sélection). Le volet

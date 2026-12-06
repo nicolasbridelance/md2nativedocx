@@ -1,6 +1,7 @@
 /**
  * Text taken out of Word's XML and written into a Mermaid source, for the add-in's way back (ADR 0014): shared
- * by the readers of our SmartArt (`word-smartart.mjs`) and of Word charts (`word-chart.mjs`).
+ * by the readers of our SmartArt (`word-smartart.mjs`), of Word charts (`word-chart.mjs`) and of flowcharts drawn
+ * as shapes (`word-flowchart.mjs`), and by `word-markdown.mjs`.
  */
 
 const XML_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
@@ -12,6 +13,28 @@ export function xmlText(s) {
     const code = dec ? Number(dec) : Number.parseInt(hex, 16);
     return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
   });
+}
+
+/** Attributes of a start tag, their values as text. @param {string} tag @returns {Record<string, string>} */
+export function attributes(tag) {
+  return Object.fromEntries([...tag.matchAll(/([\w:]+)\s*=\s*"([^"]*)"/g)].map((a) => [a[1], xmlText(a[2])]));
+}
+
+/**
+ * The end of the element whose start tag begins at `from` (same tag name, nesting counted, a start tag closed by
+ * `/>` being the whole element), or -1.
+ * @param {string} xml @param {string} tag @param {number} from
+ */
+export function elementEnd(xml, tag, from) {
+  const tags = new RegExp(`<${tag}(?=[\\s>/])[^>]*>|</${tag}>`, 'g');
+  tags.lastIndex = from;
+  let depth = 0;
+  for (let m = tags.exec(xml); m; m = tags.exec(xml)) {
+    if (m[0].startsWith('</')) depth--;
+    else if (!m[0].endsWith('/>')) depth++;
+    if (depth === 0) return m.index + m[0].length;
+  }
+  return -1;
 }
 
 /** Characters written by name rather than code point, for a source people read. */

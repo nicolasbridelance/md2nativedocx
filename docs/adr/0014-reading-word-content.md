@@ -63,12 +63,13 @@ outil d'IA) où il pourrait s'exécuter :
 | Dessin que Pandoc ne lit pas (formes, SmartArt, graphique) | remplacé à sa place par `[drawing: texte de remplacement]` | oui, compté |
 | SmartArt écrit par le projet (URN `urn:md2nativedocx/smartart-layout/…`) | bloc ```` ```mermaid ```` à sa place, lu dans sa partie de données (`packages/web/src/word-smartart.mjs`) | non : rien de ce qu'il montre ne se perd |
 | Graphique en secteurs, barres groupées, courbes ou radar (le nôtre ou celui de Word) | bloc ```` ```mermaid ```` (`pie`, `xychart-beta`, `radar-beta`) à sa place, lu dans le cache de sa partie graphique (`packages/web/src/word-chart.mjs`) | non : seule la mise en forme, que Mermaid ne porte pas, se perd |
+| Canevas de formes dont chaque connecteur est attaché à deux formes (notre flowchart, retouché ou non, ou celui fait dans Word) | bloc ```` ```mermaid ```` `flowchart` à sa place (`packages/web/src/word-flowchart.mjs`) | non : seules la mise en page et les formes sans syntaxe Mermaid (un rectangle) changent |
 
 Palier 2 (2026-12-06) : nos SmartArt redeviennent du Mermaid. La partie de données est trouvée par
 `r:dm` et les relations du document (aucune relation `External` suivie), lue avec les mêmes expressions
 que le reste du module (aucun DTD : refusé plus haut) ; chaque texte est échappé en entités Mermaid
 (`#quot;`, `#58;`…) là où il fermerait un libellé ou une instruction, pour qu'un libellé ne devienne jamais
-de la syntaxe. Les formes et les connecteurs gardent `[drawing: …]` jusqu'à l'identité des objets.
+de la syntaxe.
 
 Palier 2, graphiques (2026-12-06) : la partie graphique est trouvée par le `r:id` de `c:chart` et les relations
 du document, du type `…/chart` seulement (aucune relation `External` suivie). Les valeurs viennent du cache
@@ -76,6 +77,16 @@ du document, du type `…/chart` seulement (aucune relation `External` suivie). 
 c'est une archive compressée, et la lire demanderait de décompresser un contenu étranger, ce que le §A exclut.
 Un nombre est réécrit comme Mermaid le lit (sans exposant) ; un nombre de points annoncé au-delà de 10 000 est
 ignoré. Tout graphique que Mermaid ne redessine pas fidèlement reste `[drawing: …]`, compté.
+
+Palier 2, formes et connecteurs (2026-12-06) : un canevas (`wpc:wpc`, ou le `v:group` que Word donne en mode de
+compatibilité) dont chaque connecteur est attaché à deux de ses formes redevient un `flowchart`. Les extrémités
+viennent de `a:stCxn`/`a:endCxn`, ou en VML des règles de connecteurs de la partie `word/settings.xml` (`o:r`),
+qui désignent les formes par leur nom : un nom ambigu dans le canevas (forme dupliquée), une extrémité libre,
+une image, un groupe ou un trait libre dans le canevas, et le canevas reste `[drawing: …]`, compté. L'id d'un
+nœud vient du `name` de sa forme, où le core écrit l'id Mermaid depuis le 2026-12-06 (spec 04 §5.2), accepté
+seulement s'il est un identifiant sûr (lettres, chiffres, `_`, pas un mot réservé de Mermaid ni d'objet
+JavaScript), sinon `n1`, `n2`… ; chaque texte est échappé en entités Mermaid comme pour les SmartArt. Au plus
+2 000 éléments par canevas.
 
 ### B. Un fichier `.docx` ouvert depuis le disque (site, CLI ; pas encore construit)
 

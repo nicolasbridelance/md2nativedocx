@@ -140,9 +140,17 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      `pie`, `xychart-beta`, `radar-beta` lus dans le cache de la partie graphique, pas dans le classeur, qui
      demanderait de décompresser ; données retouchées par « Modifier les données » vérifiées sur le
      `WordOpenXML` de Word 16.0.20625, et le Markdown reconverti redonne les mêmes graphiques ; reconnus par
-     leur forme, donc ceux faits dans Word aussi ; reste à le voir en vrais clics dans l'add-in), formes et
-     connecteurs → `flowchart` même retouchés (l'identité des objets est faite, §2bis : id Mermaid dans
-     `name`, lu dans le VML que Word donne en mode de compatibilité). **Palier 3** : images et formes étrangères, aujourd'hui
+     leur forme, donc ceux faits dans Word aussi ; reste à le voir en vrais clics dans l'add-in), ~~formes et
+     connecteurs~~ (fait le 2026-12-06 : `packages/web/src/word-flowchart.mjs`, `UX_SPEC.md` §2.3, ADR 0014 ;
+     un canevas dont chaque connecteur est attaché revient en `flowchart`, retouché ou non, lu dans le VML du mode
+     de compatibilité, extrémités dans les règles `o:r` de `settings.xml`, comme dans le DrawingML ; id Mermaid
+     dans `name`, §2bis ; les 33 flowcharts du corpus visuel reviennent, aucun autre type ; retouches faites par
+     COM dans Word 16.0.20625 relues, Markdown reconverti stable, aussi collé dans un document récent ; reste à
+     le voir en vrais clics, et à y attacher un nouveau connecteur à la main : `BeginConnect` refuse par COM,
+     « type incompatible », en PowerShell comme en VBScript ; vu au passage : un stade revient en arrondi, car
+     `PRST_BY_SHAPE` annonce « roundRect with max adj » mais n'écrit aucun `adj`, si bien que Word dessine un
+     rectangle à coins de 1/6 et non la pilule de Mermaid ; écrire `adj` 50000 corrigerait le dessin et
+     distinguerait stade et arrondi au retour, mais change le rendu : round Word et baselines). **Palier 3** : images et formes étrangères, aujourd'hui
      `[image: …]` / `[drawing: …]` avec leur texte de remplacement ; mieux si un usage le demande ;
    - ~~**raccourcis clavier** (lot 3)~~ (fait le 2026-12-05, branche `feat/word-addin-shared-runtime`, vrais
      clics et vrais appuis dans Word 16.0.20625 ; détail : `UX_SPEC.md` §2.13, lot 3) : le volet est la page

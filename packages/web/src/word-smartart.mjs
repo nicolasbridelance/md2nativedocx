@@ -24,56 +24,17 @@
  * otherwise end a label or a statement, so a label can never become syntax.
  */
 
-import { escapeMermaid, xmlText } from './mermaid-text.mjs';
+import { attributes, escapeMermaid, xmlText } from './mermaid-text.mjs';
+import { flowchartNode, flowLabel } from './mermaid-flowchart.mjs';
 
 const LAYOUT = /^urn:md2nativedocx\/smartart-layout\/(chain1|tree-deep1|tree1|cycle1|timeline1-grouped|timeline1|kanban1)(.*)$/;
-
-/** Mermaid flowchart syntax for each preset our generators write on a box (inverse of `PRST_BY_SHAPE`). */
-const SHAPE_BY_PRST = Object.freeze({
-  diamond: ['{', '}'],
-  can: ['[(', ')]'],
-  ellipse: ['((', '))'],
-  hexagon: ['{{', '}}'],
-  parallelogram: ['[/', '/]'],
-  trapezoid: ['[/', '\\]'],
-  flowChartManualOperation: ['[\\', '/]'],
-  flowChartPredefinedProcess: ['[[', ']]'],
-  homePlate: ['>', ']'],
-});
-
-/** Presets with no bracket syntax, by the `@{ shape: … }` name Mermaid and our parser both read. */
-const SHAPE_NAME_BY_PRST = Object.freeze({
-  flowChartDocument: 'doc',
-  flowChartPunchedCard: 'card',
-  flowChartDelay: 'delay',
-  flowChartExtract: 'tri',
-  flowChartMerge: 'flip-tri',
-  flowChartInternalStorage: 'win-pane',
-  flowChartCollate: 'hourglass',
-  flowChartDisplay: 'curv-trap',
-  lightningBolt: 'bolt',
-  leftBrace: 'brace',
-  rightBrace: 'brace-r',
-  bracePair: 'braces',
-  flowChartOr: 'cross-circ',
-  flowChartSummingJunction: 'f-circ',
-  flowChartPunchedTape: 'flag',
-  flowChartMagneticDrum: 'h-cyl',
-  flowChartMagneticDisk: 'lin-cyl',
-  flowChartManualInput: 'sl-rect',
-});
 
 const KANBAN_PRIORITIES = ['Very High', 'High', 'Low', 'Very Low'];
 
 /**
- * @typedef {{ text: string, bold?: boolean, italic?: boolean } | { break: true }} Token
+ * @typedef {import('./mermaid-flowchart.mjs').Token} Token
  * @typedef {{ id: string, text: Token[], geom?: string, fill?: string, children: Point[] }} Point
  */
-
-/** Attributes of a start tag. @param {string} tag @returns {Record<string, string>} */
-function attributes(tag) {
-  return Object.fromEntries([...tag.matchAll(/([\w:]+)\s*=\s*"([^"]*)"/g)].map((a) => [a[1], xmlText(a[2])]));
-}
 
 /**
  * A point's text: its paragraphs' runs, bold and italic kept, line breaks and paragraph ends as breaks.
@@ -160,29 +121,9 @@ function readDataModel(dataXml) {
   return roots.length ? { layout: layout[1], variant: layout[2], roots } : null;
 }
 
-/** A flowchart label (inside `"…"`): bold, italic and line breaks as Mermaid's HTML tags. @param {Token[]} tokens */
-function flowLabel(tokens) {
-  const label = tokens
-    .map((t) => {
-      if ('break' in t) return '<br/>';
-      const text = escapeMermaid(t.text, '"<>`');
-      if (!text.trim()) return text;
-      const open = (t.bold ? '<b>' : '') + (t.italic ? '<i>' : '');
-      const close = (t.italic ? '</i>' : '') + (t.bold ? '</b>' : '');
-      return open + text + close;
-    })
-    .join('')
-    .replace(/^(<br\/>)+|(<br\/>)+$/g, '');
-  return label.trim() ? label : ' ';
-}
-
 /** @param {Point} p @param {string} id */
 function flowNode(p, id) {
-  const label = `"${flowLabel(p.text)}"`;
-  const name = p.geom ? SHAPE_NAME_BY_PRST[/** @type {keyof typeof SHAPE_NAME_BY_PRST} */ (p.geom)] : undefined;
-  if (name) return `${id}@{ shape: ${name}, label: ${label} }`;
-  const [open, close] = (p.geom && SHAPE_BY_PRST[/** @type {keyof typeof SHAPE_BY_PRST} */ (p.geom)]) || ['[', ']'];
-  return `${id}${open}${label}${close}`;
+  return flowchartNode(id, flowLabel(p.text), p.geom);
 }
 
 /**
