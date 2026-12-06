@@ -395,7 +395,9 @@ le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sen
   zone dit alors où va son Markdown ; « Enregistrer en .md » convertit aussitôt, la carte demandant le clic
   qu'exige la boîte Enregistrer sous quand celui du ruban est trop ancien.
 - **Markdown en direct (D11)**, dans la zone Word → Markdown, sur toute la hauteur qui reste : le Markdown de **tout le document**, côte à côte avec la page, comme
-  la source à côté de l'aperçu dans VS Code. La ligne du paragraphe où est le curseur est marquée et
+  la source à côté de l'aperçu dans VS Code. Il est en lecture seule et le dit en mots au-dessus du texte,
+  comme la barre de titre de Word dit « Lecture seule » : « modifiez le document dans Word, ce Markdown
+  suit » (2026-12-06, retour du mainteneur : rien ne montrait que taper ici ne changeait pas Word). La ligne du paragraphe où est le curseur est marquée et
   gardée visible ; un clic sur une ligne amène le curseur de Word au début de son paragraphe, et Word y
   défile. Word ne donne pas aux compléments sa position de défilement : c'est le curseur qu'on suit, pas
   le défilement. Le Markdown est refait à chaque modification d'un paragraphe (WordApi 1.6 ; sinon à

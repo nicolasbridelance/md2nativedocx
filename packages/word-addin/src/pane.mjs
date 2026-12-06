@@ -849,6 +849,7 @@ function showByHand(markdown, label, message) {
   out.hidden = false;
   $('live-text').hidden = true;
   $('live-copy').hidden = true;
+  $('live-readonly').hidden = false;
   $('live-hint').textContent = label;
   placeResult('to-md');
   showCard('info', message);
@@ -1009,6 +1010,7 @@ function showLiveHint(hint) {
   $('live-text').replaceChildren();
   $('live-text').hidden = true;
   $('live-copy').hidden = true;
+  $('live-readonly').hidden = true;
   $('live-hint').textContent = hint;
 }
 
@@ -1032,6 +1034,7 @@ function showLiveMarkdown(markdown, lines, notes) {
   live.lines = lines;
   live.here = -1;
   $('live-copy').hidden = false;
+  $('live-readonly').hidden = false;
   $('live-hint').textContent = notes;
 }
 
@@ -1157,6 +1160,7 @@ function followDocument() {
   }
   document.addEventListener('visibilitychange', scheduleLive);
   $('live-copy-label').textContent = t.live.copy;
+  $('live-readonly').textContent = t.live.readOnly;
   $('live-copy').addEventListener('click', () => void copyLive());
   // Save as .md, as the ribbon's: the click is the gesture the save dialog needs.
   $('live-save-label').textContent = t.verbs.save.button;

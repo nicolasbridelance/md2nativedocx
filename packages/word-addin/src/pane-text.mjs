@@ -101,6 +101,7 @@ const fr = {
     empty: 'Le document est vide.',
     tooLarge: 'Document trop grand pour le Markdown en direct : utilisez Enregistrer en .md.',
     unavailable: 'Le Markdown du document ne peut pas être montré pour l’instant.',
+    readOnly: 'Lecture seule : modifiez le document dans Word, ce Markdown suit. Un clic sur une ligne y mène.',
   },
   untitled: 'Document',
   wayBack: {
@@ -226,6 +227,7 @@ const en = {
     empty: 'The document is empty.',
     tooLarge: 'Document too large for live Markdown: use Save as .md.',
     unavailable: 'The document’s Markdown cannot be shown for now.',
+    readOnly: 'Read-only: edit the document in Word, this Markdown follows. Click a line to go there.',
   },
   untitled: 'Document',
   wayBack: {
@@ -348,6 +350,7 @@ const de = {
     empty: 'Das Dokument ist leer.',
     tooLarge: 'Dokument zu groß für Markdown live: Verwenden Sie „Als .md speichern“.',
     unavailable: 'Das Markdown des Dokuments kann gerade nicht angezeigt werden.',
+    readOnly: 'Schreibgeschützt: Bearbeiten Sie das Dokument in Word, dieses Markdown folgt. Ein Klick auf eine Zeile führt dorthin.',
   },
   untitled: 'Dokument',
   wayBack: {
@@ -470,6 +473,7 @@ const es = {
     empty: 'El documento está vacío.',
     tooLarge: 'Documento demasiado grande para el Markdown en directo: use Guardar como .md.',
     unavailable: 'Ahora no se puede mostrar el Markdown del documento.',
+    readOnly: 'Solo lectura: edite el documento en Word, este Markdown lo sigue. Un clic en una línea lleva a ella.',
   },
   untitled: 'Documento',
   wayBack: {
@@ -607,6 +611,7 @@ const ru = {
     empty: 'Документ пуст.',
     tooLarge: 'Документ слишком большой для Markdown в реальном времени: используйте «Сохранить как .md».',
     unavailable: 'Markdown документа сейчас показать нельзя.',
+    readOnly: 'Только для чтения: редактируйте документ в Word, этот Markdown следует за ним. Щелчок по строке переводит к ней.',
   },
   untitled: 'Документ',
   // "label: count", as for the diagram kinds.
@@ -730,6 +735,7 @@ const zh = {
     empty: '文档为空。',
     tooLarge: '文档太大，无法实时显示 Markdown：请使用“另存为 .md”。',
     unavailable: '暂时无法显示文档的 Markdown。',
+    readOnly: '只读：请在 Word 中编辑文档，此 Markdown 随之更新。单击某一行即可跳转到该处。',
   },
   untitled: '文档',
   wayBack: {

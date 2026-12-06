@@ -64,8 +64,11 @@
         </div>
       </div>
       <div id="to-md-result" class="slot"></div>
-      <div id="live-text" class="live-text" role="list" hidden></div>
-      <textarea id="out-text" class="live-text" spellcheck="false" readonly hidden></textarea>
+      <!-- Said in words, as Word's title bar says "Read-Only": the Markdown is a view, typing here would change
+           nothing in Word. Shown with the Markdown only. -->
+      <p id="live-readonly" class="hint" hidden></p>
+      <div id="live-text" class="live-text" role="list" aria-describedby="live-readonly" hidden></div>
+      <textarea id="out-text" class="live-text" spellcheck="false" readonly aria-describedby="live-readonly" hidden></textarea>
       <p id="live-hint" class="hint" aria-live="polite"></p>
     </section>
 
