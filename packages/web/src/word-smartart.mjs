@@ -24,6 +24,8 @@
  * otherwise end a label or a statement, so a label can never become syntax.
  */
 
+import { escapeMermaid, xmlText } from './mermaid-text.mjs';
+
 const LAYOUT = /^urn:md2nativedocx\/smartart-layout\/(chain1|tree-deep1|tree1|cycle1|timeline1-grouped|timeline1|kanban1)(.*)$/;
 
 /** Mermaid flowchart syntax for each preset our generators write on a box (inverse of `PRST_BY_SHAPE`). */
@@ -67,17 +69,6 @@ const KANBAN_PRIORITIES = ['Very High', 'High', 'Low', 'Very Low'];
  * @typedef {{ text: string, bold?: boolean, italic?: boolean } | { break: true }} Token
  * @typedef {{ id: string, text: Token[], geom?: string, fill?: string, children: Point[] }} Point
  */
-
-const XML_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
-
-/** XML character data back to text. @param {string} s */
-function xmlText(s) {
-  return s.replace(/&(?:(amp|lt|gt|quot|apos)|#(\d+)|#x([0-9a-fA-F]+));/g, (whole, name, dec, hex) => {
-    if (name) return XML_ENTITIES[/** @type {keyof typeof XML_ENTITIES} */ (name)];
-    const code = dec ? Number(dec) : Number.parseInt(hex, 16);
-    return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
-  });
-}
 
 /** Attributes of a start tag. @param {string} tag @returns {Record<string, string>} */
 function attributes(tag) {
@@ -168,21 +159,6 @@ function readDataModel(dataXml) {
   const roots = tree(doc[0]);
   return roots.length ? { layout: layout[1], variant: layout[2], roots } : null;
 }
-
-/**
- * Text made safe for a Mermaid source: a `#` or `&` that would start an entity, and the characters in
- * `special`, written as Mermaid entities (decoded back by Mermaid and by this project's parsers).
- * @param {string} text @param {string} special
- */
-function escapeMermaid(text, special) {
-  const escaped = text
-    .replace(/#(?=(?:\d{1,7}|[A-Za-z][A-Za-z0-9]{1,8});)/g, '#35;')
-    .replace(/&(?=(?:#x?[0-9A-Fa-f]{1,7}|[A-Za-z][A-Za-z0-9]{1,8});)/g, '#38;');
-  return [...escaped].map((c) => (special.includes(c) && c !== '#' ? `#${ENTITY_NAMES[/** @type {keyof typeof ENTITY_NAMES} */ (c)] ?? c.codePointAt(0)};` : c)).join('');
-}
-
-/** Characters written by name rather than code point, for a source people read. */
-const ENTITY_NAMES = Object.freeze({ '"': 'quot', '<': 'lt', '>': 'gt' });
 
 /** A flowchart label (inside `"…"`): bold, italic and line breaks as Mermaid's HTML tags. @param {Token[]} tokens */
 function flowLabel(tokens) {
