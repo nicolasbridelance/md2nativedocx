@@ -30,10 +30,10 @@
     <!-- Markdown → Word: the only way in, a paste or a dropped .md file, on the web as on Windows. -->
     <section id="to-word" class="way" aria-labelledby="to-word-title">
       <h2 id="to-word-title"></h2>
-      <!-- Shown by the Open and Insert commands: where the Markdown goes. -->
+      <!-- Shown by the Open and Insert commands: where the Markdown goes. Words only, as Word's own choices. -->
       <div class="segmented" role="radiogroup" id="file-mode" hidden>
-        <label><input type="radio" name="file-mode" value="insert" /><span><img class="ico" data-icon="insert" alt="" /><span id="file-insert-label"></span></span></label>
-        <label><input type="radio" name="file-mode" value="open" /><span><img class="ico" data-icon="open" alt="" /><span id="file-open-label"></span></span></label>
+        <label><input type="radio" name="file-mode" value="insert" /><span id="file-insert-label"></span></label>
+        <label><input type="radio" name="file-mode" value="open" /><span id="file-open-label"></span></label>
       </div>
       <!-- Receives a paste or a drop, never typing: not an editor (§2.4). -->
       <textarea id="entry" class="entry" spellcheck="false" rows="3"></textarea>
@@ -51,7 +51,7 @@
       text, selected, for a Ctrl+C (out-text).
     -->
     <section id="live" class="way live" aria-labelledby="live-title">
-      <div class="live-head"><h2 id="live-title"></h2><button id="live-copy" type="button" class="btn secondary small" hidden></button></div>
+      <div class="live-head"><h2 id="live-title"></h2><button id="live-copy" type="button" class="btn secondary small" hidden><img class="ico" data-icon="copy" alt="" /><span id="live-copy-label"></span></button></div>
       <div id="to-md-result" class="slot"></div>
       <div id="live-text" class="live-text" role="list" hidden></div>
       <textarea id="out-text" class="live-text" spellcheck="false" readonly hidden></textarea>
@@ -123,7 +123,7 @@
   <footer>
     <p id="engine" class="engine"></p>
     <nav>
-      <button id="nav-settings" type="button" class="link"><img class="ico" data-icon="settings" alt="" /><span id="nav-settings-label"></span></button>
+      <button id="nav-settings" type="button" class="link"></button>
       <button id="nav-help" type="button" class="link"></button>
     </nav>
   </footer>

@@ -328,7 +328,7 @@ Règles :
   - Ouvrir un fichier .md : « Ouvre un fichier Markdown dans un nouveau document Word, avec ses
     diagrammes modifiables. »
   - Insérer un fichier .md : « Insère le contenu d'un fichier Markdown à l'emplacement du curseur. »
-  - Réglages : « SmartArt, graphiques Word et style des diagrammes. »
+  - Réglages : « SmartArt, graphiques Word, thème et icônes du volet. »
 - **Touches d'accès (KeyTips) :** Word les attribue lui-même. On ne les force pas.
 - **Taille des boutons :** Word la choisit selon la place disponible (petite taille au spike 3). Le groupe
   doit être lisible en petite comme en grande taille.
@@ -362,9 +362,17 @@ le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sen
      bouton « Insérer » serait un clic de plus à chaque fois) et ne prend pas la frappe (ce n'est pas un
      éditeur). En dessous, un lien « Choisir un fichier .md ». Plus de bouton « Coller du Markdown » dans
      le volet : il doublait la zone, et dans Word sur le web il ne pouvait pas aboutir. Le bouton du ruban
-     reste le raccourci.
-  2. **Word → Markdown.** Le Markdown en direct du document (ci-dessous), avec un seul bouton « Copier »
-     dans son titre.
+     reste le raccourci, sur le web aussi (décidé le 2026-12-06) : il y ouvre le volet sur la zone, avec la
+     consigne de coller ; le masquer là demanderait un second manifeste ou `Office.ribbon` au démarrage, pour
+     un bouton qui mène quand même au bon geste.
+  2. **Word → Markdown.** Le Markdown en direct du document (ci-dessous), avec un seul bouton « Tout
+     copier » dans son titre : « tout », parce que « Copier en Markdown » du ruban et du clic droit prend la
+     sélection (décidé le 2026-12-06).
+
+  Les titres des deux zones sont écrits comme ceux des volets de Word (Fluent « Body 1 Strong » : taille et
+  couleur du texte, semi-gras), pas en petites capitales grises : ce sont eux qui nomment le sens. Une icône
+  par geste du volet, du style choisi dans les Réglages : « Choisir un fichier .md » et « Tout copier ». Le
+  choix « Au curseur | Nouveau document » et les liens du pied sont en mots seuls, comme les choix de Word.
   3. **Carte d'état** de la dernière action (une icône d'état, une phrase, puis le bilan, §2.5), avec ses
      **notes** repliées (« 2 notes » s'ouvre en liste, une note par diagramme concerné, dans le
      vocabulaire de l'utilisateur). Elle se place **sous la zone du sens de l'action** : sous la zone
@@ -391,7 +399,7 @@ le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sen
   l'arrêt. Une seule mise à jour à la fois : une modification pendant l'une en demande une autre après,
   au lieu d'une seconde conversion en file dans le worker. Les paragraphes sont retrouvés dans le Markdown
   par leur texte, dans l'ordre (`live-map.mjs`), texte lu dans le flat OPC par le worker
-  (`word-paragraphs.mjs`) plutôt que demandé à Word, qui en était figé deux fois plus longtemps. Le bouton « Copier » met tout le Markdown dans le presse-papiers. Quand Word refuse
+  (`word-paragraphs.mjs`) plutôt que demandé à Word, qui en était figé deux fois plus longtemps. Le bouton « Tout copier » met tout le Markdown dans le presse-papiers. Quand Word refuse
   l'écriture dans le presse-papiers (Copier, Copier en Markdown, Couper en Markdown, ou Enregistrer en .md
   sans fichier possible), la même zone montre le Markdown en texte simple, sélectionné, et la carte dit
   « Ctrl+C » : pas de seconde zone. Elle revient au document dès que la sélection ou le contenu de Word

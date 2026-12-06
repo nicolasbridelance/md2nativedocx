@@ -186,8 +186,9 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      `office-addin-manifest validate`). Dossier de la fiche, textes en anglais et en français, notes pour
      l'équipe de validation : `docs/store/appsource.md`. Reste, **bloquant pour la validation** (politique
      1120 : partout où `SharedRuntime 1.1` existe) : essais dans Word sur le web (Edge, Chrome, Firefox,
-     Safari) et Word pour Mac, avec le volet refait le 2026-12-06 (une zone par sens, UX_SPEC §2.4 ; vu
-     seulement dans Edge headless avec Office simulé, pas encore dans Word) ; essai du manifeste publié chargé
+     Safari) et Word pour Mac, avec le volet refait le 2026-12-06 (une zone par sens, titres de zone au style
+     des volets de Word, « Tout copier », UX_SPEC §2.4 ; vu seulement dans Edge headless avec Office simulé,
+     pas encore dans Word) ; essai du manifeste publié chargé
      par « Charger mon complément » ; captures
      1280 × 720 ; compte Partner Center (au mainteneur) ;
    - ~~**mesure sans pistage**~~ (décision du mainteneur, 2026-12-05 : la promesse « aucun contact avec un

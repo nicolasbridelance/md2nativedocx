@@ -17,18 +17,18 @@
 -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
   <Id>4271efc9-4be5-4c0e-8c9f-07bb53564022</Id>
-  <Version>1.2.0.0</Version>
+  <Version>1.2.1.0</Version>
   <ProviderName>md2nativedocx</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="md2nativedocx"/>
-  <Description DefaultValue="Paste Markdown into Word: headings, lists, tables and Mermaid or PlantUML diagrams become real, editable Word content. Nothing is sent anywhere.">
-    <Override Locale="fr-FR" Value="Collez du Markdown dans Word : titres, listes, tableaux et diagrammes Mermaid ou PlantUML deviennent du vrai Word, modifiable. Rien n’est envoyé nulle part."/>
-    <Override Locale="fr-CA" Value="Collez du Markdown dans Word : titres, listes, tableaux et diagrammes Mermaid ou PlantUML deviennent du vrai Word, modifiable. Rien n’est envoyé nulle part."/>
-    <Override Locale="de-DE" Value="Fügen Sie Markdown in Word ein: Überschriften, Listen, Tabellen und Mermaid- oder PlantUML-Diagramme werden zu echtem, bearbeitbarem Word-Inhalt. Nichts wird gesendet."/>
-    <Override Locale="es-ES" Value="Pegue Markdown en Word: títulos, listas, tablas y diagramas Mermaid o PlantUML se convierten en contenido de Word real y editable. No se envía nada."/>
-    <Override Locale="es-MX" Value="Pegue Markdown en Word: títulos, listas, tablas y diagramas Mermaid o PlantUML se convierten en contenido de Word real y editable. No se envía nada."/>
-    <Override Locale="ru-RU" Value="Вставляйте Markdown в Word: заголовки, списки, таблицы и диаграммы Mermaid или PlantUML становятся настоящим редактируемым содержимым Word. Ничего никуда не отправляется."/>
-    <Override Locale="zh-CN" Value="将 Markdown 粘贴到 Word：标题、列表、表格以及 Mermaid 或 PlantUML 图表都会变成真正可编辑的 Word 内容。不会发送任何内容。"/>
+  <Description DefaultValue="Paste Markdown into Word: headings, lists, tables and Mermaid or PlantUML diagrams become real, editable Word content. Copy or save it back as Markdown. Nothing is sent anywhere.">
+    <Override Locale="fr-FR" Value="Collez du Markdown dans Word : titres, listes, tableaux et diagrammes Mermaid ou PlantUML deviennent du vrai Word, modifiable. Copiez-le ou enregistrez-le de nouveau en Markdown. Rien n’est envoyé nulle part."/>
+    <Override Locale="fr-CA" Value="Collez du Markdown dans Word : titres, listes, tableaux et diagrammes Mermaid ou PlantUML deviennent du vrai Word, modifiable. Copiez-le ou enregistrez-le de nouveau en Markdown. Rien n’est envoyé nulle part."/>
+    <Override Locale="de-DE" Value="Fügen Sie Markdown in Word ein: Überschriften, Listen, Tabellen und Mermaid- oder PlantUML-Diagramme werden zu echtem, bearbeitbarem Word-Inhalt. Als Markdown zurück kopieren oder speichern. Nichts wird gesendet."/>
+    <Override Locale="es-ES" Value="Pegue Markdown en Word: títulos, listas, tablas y diagramas Mermaid o PlantUML se convierten en contenido de Word real y editable. Cópielo o guárdelo de nuevo como Markdown. No se envía nada."/>
+    <Override Locale="es-MX" Value="Pegue Markdown en Word: títulos, listas, tablas y diagramas Mermaid o PlantUML se convierten en contenido de Word real y editable. Cópielo o guárdelo de nuevo como Markdown. No se envía nada."/>
+    <Override Locale="ru-RU" Value="Вставляйте Markdown в Word: заголовки, списки, таблицы и диаграммы Mermaid или PlantUML становятся настоящим редактируемым содержимым Word. Копируйте или сохраняйте его обратно в Markdown. Ничего никуда не отправляется."/>
+    <Override Locale="zh-CN" Value="将 Markdown 粘贴到 Word：标题、列表、表格以及 Mermaid 或 PlantUML 图表都会变成真正可编辑的 Word 内容。也可将其复制或保存回 Markdown。不会发送任何内容。"/>
   </Description>
   <IconUrl DefaultValue="https://localhost:3000/word/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/word/assets/icon-64.png"/>

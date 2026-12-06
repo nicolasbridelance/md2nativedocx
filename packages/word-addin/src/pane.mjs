@@ -21,7 +21,7 @@
  * The pane has one section per direction, each named by it and with one gesture (UX_SPEC §2.4): Markdown →
  * Word, a box that takes a paste (Ctrl+V) or a dropped .md file and puts it at the cursor; Word → Markdown,
  * the whole document's Markdown beside the page (D11), the cursor's line marked and kept in view, a click
- * on a line taking Word's cursor to its paragraph (live-map.mjs), with one Copy button. Each action's
+ * on a line taking Word's cursor to its paragraph (live-map.mjs), with one "Copy all" button. Each action's
  * receipt (card, notes, feedback) sits under the section of its direction.
  *
  * Ctrl+Shift+Alt+V, C and X run paste, copy and cut. Started with the pane closed, a shortcut closes it
@@ -539,7 +539,9 @@ let busy = false;
 
 function setBusy(value) {
   busy = value;
+  // Every way to start another action, so none looks clickable while it would do nothing.
   for (const id of ['entry', 'file-input', 'live-copy']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
+  for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('input[name="file-mode"]'))) input.disabled = value;
   if (!value) scheduleLive(); // the action may have changed the document or the selection
 }
 
@@ -1116,13 +1118,16 @@ async function goToLine(event) {
   }
 }
 
-/** The live block's Copy: the whole Markdown to the clipboard; when Word refuses, selected for a Ctrl+C. */
+/**
+ * The live block's "Copy all": the whole document's Markdown to the clipboard (the ribbon's Copy as Markdown
+ * takes the selection); when Word refuses, selected for a Ctrl+C.
+ */
 async function copyLive() {
   clearResult();
   try {
     await navigator.clipboard.writeText(live.markdown);
-    $('live-copy').textContent = t.live.copied;
-    setTimeout(() => { $('live-copy').textContent = t.live.copy; }, 1500);
+    $('live-copy-label').textContent = t.live.copied;
+    setTimeout(() => { $('live-copy-label').textContent = t.live.copy; }, 1500);
   } catch {
     // Writing refused (Word on the web, the focus elsewhere): the Markdown selected, for a Ctrl+C.
     showByHand(live.markdown, t.documentOutLabel, t.copyByHand);
@@ -1151,7 +1156,7 @@ function followDocument() {
     });
   }
   document.addEventListener('visibilitychange', scheduleLive);
-  $('live-copy').textContent = t.live.copy;
+  $('live-copy-label').textContent = t.live.copy;
   $('live-copy').addEventListener('click', () => void copyLive());
   $('live-text').addEventListener('click', (event) => void goToLine(event));
 }
@@ -1267,7 +1272,7 @@ function fillText() {
     'back-label': t.back, 's-diagrams': t.sectionDiagrams, 's-smartart': t.smartArt, 's-smartart-hint': t.smartArtHint,
     's-style': t.smartArtStyle, 's-charts': t.charts, 's-charts-hint': t.chartsHint, 's-look': t.sectionLook,
     's-theme': t.theme, 's-icons': t.iconStyle, 's-icons-note': t.iconRibbonNote, reset: t.reset, 'not-saved': t.notSaved,
-    'nav-settings-label': t.settings, 'nav-help': t.help,
+    'nav-settings': t.settings, 'nav-help': t.help,
     'feedback-question': t.feedbackQuestion, 'feedback-good-text': t.feedbackGood, 'feedback-bad-text': t.feedbackBad, 'feedback-problem': t.feedbackProblem,
   };
   for (const [id, value] of Object.entries(text)) $(id).textContent = value;

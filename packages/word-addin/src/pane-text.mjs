@@ -84,7 +84,7 @@ const fr = {
 
   // Word → Markdown (ADR 0014)
   clickToCopy: 'Cliquez sur Copier en Markdown ci-dessous : Word ne laisse pas le volet écrire dans le presse-papiers à son ouverture.',
-  emptySelection: 'Rien n’est sélectionné. Sélectionnez du contenu dans le document, puis recommencez.',
+  emptySelection: 'Rien n’est sélectionné. Sélectionnez du contenu dans le document, ou prenez-le en entier avec Tout copier.',
   copyByHand: 'Word n’a pas laissé le volet écrire dans le presse-papiers. Le Markdown est ci-dessous, sélectionné : copiez-le avec Ctrl+C.',
   copyOutLabel: 'Markdown de la sélection',
   clickToCut: 'Cliquez sur Couper en Markdown ci-dessous : Word ne laisse pas le volet écrire dans le presse-papiers à son ouverture.',
@@ -97,7 +97,7 @@ const fr = {
   // Live Markdown (D11), under toMarkdown as its title. documentOutLabel and copyOutLabel say what it holds
   // when it shows Markdown to copy by hand.
   live: {
-    copy: 'Copier',
+    copy: 'Tout copier',
     copied: 'Copié',
     empty: 'Le document est vide.',
     tooLarge: 'Document trop grand pour le Markdown en direct : utilisez Enregistrer en .md.',
@@ -213,7 +213,7 @@ const en = {
   letterAssumed: 'Diagram size: Letter page assumed (this version of Word does not give the page layout).',
 
   clickToCopy: 'Click Copy as Markdown below: Word does not let the pane write to the clipboard as it opens.',
-  emptySelection: 'Nothing is selected. Select some content in the document, then try again.',
+  emptySelection: 'Nothing is selected. Select some content in the document, or take all of it with Copy all.',
   copyByHand: 'Word did not let the pane write to the clipboard. The Markdown is below, selected: copy it with Ctrl+C.',
   copyOutLabel: 'Markdown of the selection',
   clickToCut: 'Click Cut as Markdown below: Word does not let the pane write to the clipboard as it opens.',
@@ -224,7 +224,7 @@ const en = {
   emptyDocument: 'The document is empty: nothing to save.',
   documentOutLabel: 'Markdown of the document',
   live: {
-    copy: 'Copy',
+    copy: 'Copy all',
     copied: 'Copied',
     empty: 'The document is empty.',
     tooLarge: 'Document too large for live Markdown: use Save as .md.',
@@ -337,7 +337,7 @@ const de = {
   letterAssumed: 'Diagrammgröße: Letter-Seite angenommen (diese Word-Version gibt das Seitenlayout nicht an).',
 
   clickToCopy: 'Klicken Sie unten auf „Als Markdown kopieren“: Word lässt den Aufgabenbereich beim Öffnen nicht in die Zwischenablage schreiben.',
-  emptySelection: 'Nichts ist markiert. Markieren Sie Inhalt im Dokument und versuchen Sie es erneut.',
+  emptySelection: 'Nichts ist markiert. Markieren Sie Inhalt im Dokument, oder übernehmen Sie alles mit „Alles kopieren“.',
   copyByHand: 'Word hat den Aufgabenbereich nicht in die Zwischenablage schreiben lassen. Das Markdown steht unten und ist markiert: Kopieren Sie es mit Strg+C.',
   copyOutLabel: 'Markdown der Markierung',
   clickToCut: 'Klicken Sie unten auf „Als Markdown ausschneiden“: Word lässt den Aufgabenbereich beim Öffnen nicht in die Zwischenablage schreiben.',
@@ -348,7 +348,7 @@ const de = {
   emptyDocument: 'Das Dokument ist leer: nichts zu speichern.',
   documentOutLabel: 'Markdown des Dokuments',
   live: {
-    copy: 'Kopieren',
+    copy: 'Alles kopieren',
     copied: 'Kopiert',
     empty: 'Das Dokument ist leer.',
     tooLarge: 'Dokument zu groß für Markdown live: Verwenden Sie „Als .md speichern“.',
@@ -461,7 +461,7 @@ const es = {
   letterAssumed: 'Tamaño de los diagramas: se supone una página Carta (esta versión de Word no indica el diseño de página).',
 
   clickToCopy: 'Haga clic en Copiar como Markdown, abajo: Word no deja que el panel escriba en el portapapeles al abrirse.',
-  emptySelection: 'No hay nada seleccionado. Seleccione contenido del documento y vuelva a intentarlo.',
+  emptySelection: 'No hay nada seleccionado. Seleccione contenido del documento, o tómelo entero con Copiar todo.',
   copyByHand: 'Word no dejó que el panel escribiera en el portapapeles. El Markdown está abajo, seleccionado: cópielo con Ctrl+C.',
   copyOutLabel: 'Markdown de la selección',
   clickToCut: 'Haga clic en Cortar como Markdown, abajo: Word no deja que el panel escriba en el portapapeles al abrirse.',
@@ -472,7 +472,7 @@ const es = {
   emptyDocument: 'El documento está vacío: no hay nada que guardar.',
   documentOutLabel: 'Markdown del documento',
   live: {
-    copy: 'Copiar',
+    copy: 'Copiar todo',
     copied: 'Copiado',
     empty: 'El documento está vacío.',
     tooLarge: 'Documento demasiado grande para el Markdown en directo: use Guardar como .md.',
@@ -600,7 +600,7 @@ const ru = {
   letterAssumed: 'Размер диаграмм: предполагается страница Letter (эта версия Word не сообщает параметры страницы).',
 
   clickToCopy: 'Нажмите «Копировать как Markdown» ниже: Word не позволяет панели записывать в буфер обмена при открытии.',
-  emptySelection: 'Ничего не выделено. Выделите содержимое документа и повторите попытку.',
+  emptySelection: 'Ничего не выделено. Выделите содержимое документа или возьмите его целиком кнопкой «Копировать всё».',
   copyByHand: 'Word не позволил панели записать в буфер обмена. Markdown ниже, он выделен: скопируйте его клавишами Ctrl+C.',
   copyOutLabel: 'Markdown выделенного фрагмента',
   clickToCut: 'Нажмите «Вырезать как Markdown» ниже: Word не позволяет панели записывать в буфер обмена при открытии.',
@@ -611,7 +611,7 @@ const ru = {
   emptyDocument: 'Документ пуст: сохранять нечего.',
   documentOutLabel: 'Markdown документа',
   live: {
-    copy: 'Копировать',
+    copy: 'Копировать всё',
     copied: 'Скопировано',
     empty: 'Документ пуст.',
     tooLarge: 'Документ слишком большой для Markdown в реальном времени: используйте «Сохранить как .md».',
@@ -725,7 +725,7 @@ const zh = {
   letterAssumed: '图表尺寸：假定为 Letter 页面（此版本的 Word 不提供页面设置）。',
 
   clickToCopy: '请单击下方的“复制为 Markdown”：Word 不允许窗格在打开时写入剪贴板。',
-  emptySelection: '未选择任何内容。请在文档中选择内容，然后重试。',
+  emptySelection: '未选择任何内容。请在文档中选择内容，或用“全部复制”获取整个文档。',
   copyByHand: 'Word 不允许窗格写入剪贴板。Markdown 在下方，已选中：请按 Ctrl+C 复制。',
   copyOutLabel: '所选内容的 Markdown',
   clickToCut: '请单击下方的“剪切为 Markdown”：Word 不允许窗格在打开时写入剪贴板。',
@@ -736,7 +736,7 @@ const zh = {
   emptyDocument: '文档为空：没有可保存的内容。',
   documentOutLabel: '文档的 Markdown',
   live: {
-    copy: '复制',
+    copy: '全部复制',
     copied: '已复制',
     empty: '文档为空。',
     tooLarge: '文档太大，无法实时显示 Markdown：请使用“另存为 .md”。',
