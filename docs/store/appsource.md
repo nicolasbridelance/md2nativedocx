@@ -11,16 +11,46 @@ Center), et ce qui reste à faire avant. Préparé le 2026-12-06 (TODO §0, « s
 | Pages du complément en ligne | **Fait.** `https://md2nativedocx.com/word/pane.html` et ses icônes ; le harnais des spikes n'est pas publié. |
 | Confidentialité, conditions, assistance | **Fait.** Six langues, `packages/web/src/text-pages.mjs`. URL ci-dessous. |
 | Compte Partner Center | **Au mainteneur.** Inscription au programme « Microsoft 365 et Copilot » de la place de marché commerciale. |
-| Essais Word sur le web | **À faire, bloquant.** Politique 1120 : le complément doit marcher partout où ses ensembles requis existent. `SharedRuntime 1.1` existe sur Word pour Windows, Mac et le web : les trois seront testés par l'équipe de validation. |
+| Essais Word sur le web | **Commencé le 2026-12-06 (Chrome).** Politique 1120 : le complément doit marcher partout où ses ensembles requis existent. `SharedRuntime 1.1` existe sur Word pour Windows, Mac et le web : les trois seront testés par l'équipe de validation. Résultats et points ouverts : « Essai dans Word sur le web » plus bas. |
 | Essais navigateurs | **À faire, bloquant.** Dernières versions d'Edge, Chrome, Firefox et Safari (macOS), dans Word sur le web. |
 | Essais Word pour Mac | **À faire, bloquant.** Il faut un Mac (ou un Mac loué à l'heure). |
 | Essai sans clavier | **À vérifier.** Toute fonction doit marcher au toucher seul. Les raccourcis Ctrl+Maj+Alt sont un plus ; chaque action a aussi son bouton. |
 | Captures de la fiche | **À faire.** Voir plus bas. |
-| Essai du manifeste de production dans un vrai Word | **À faire.** Charger `word/manifest.xml` par « Charger mon complément » (pas le registre de développement), refaire un collage et une copie. Vérifie aussi le point du TODO sur le groupe qui n'apparaît qu'après un passage par Compléments. |
+| Essai du manifeste de production dans un vrai Word | **Fait sur le web, à faire sous Windows.** Word sur le web : chargé par « Charger mon complément », le groupe Markdown est apparu tout de suite dans l'onglet Accueil ; collage et copie faits. Sous Windows : à refaire avec ce manifeste (pas le registre de développement), et vérifier le point du TODO sur le groupe qui n'apparaît qu'après un passage par Compléments. |
 
 Politique de référence : [Microsoft Marketplace certification policies, section 1120](https://learn.microsoft.com/en-us/legal/marketplace/certification-policies).
 Conseils de fiche : [Create effective listings](https://learn.microsoft.com/en-us/partner-center/marketplace-offers/create-effective-office-store-listings).
 Les tailles ci-dessous sont celles de ces pages au 2026-12-06 : les revérifier dans le formulaire de Partner Center au moment du dépôt.
+
+## Essai dans Word sur le web (2026-12-06)
+
+Chrome sous Windows, compte Microsoft personnel, document vide neuf, manifeste publié chargé par
+« Compléments › Autres compléments › Mes compléments › Gérer mes compléments › Charger mon complément ».
+
+Ce qui marche :
+
+- Le groupe Markdown est dans l'onglet Accueil dès le chargement, avec ses cinq boutons ; le volet s'ouvre.
+- **Collage** par la zone de texte du volet (Ctrl+V) : titre, gras, lien, tableau et flowchart en formes
+  Word. Le volet dit « Collé : 1 diagramme » et une note : « page Letter supposée », Word sur le web ne
+  donnant pas la mise en page.
+- **Copie** de tout le document : le Markdown revient identique à celui de Word pour Windows, le flowchart
+  en Mermaid (libellés entre guillemets), copié par Ctrl+C depuis le texte que le volet sélectionne.
+
+Points ouverts :
+
+1. **Le presse-papiers n'a jamais été lu ni écrit directement par le volet.** Le bouton du ruban, puis le
+   bouton « Coller du Markdown » du volet, ont chaque fois mené au repli (zone de texte ; texte sélectionné
+   pour Ctrl+C), qui fonctionne. Chrome était presque tout le temps derrière une autre fenêtre pendant
+   l'essai, ce qui suffit à faire refuser le presse-papiers. Mais il y a peut-être une cause de fond : le
+   cadre de Word sur le web ne délègue `clipboard-read` et `clipboard-write` qu'à
+   `word-edit.officeapps.live.com`, et le volet est un cadre d'une autre origine, logé dans celui-là. À
+   confirmer par un clic d'une personne, Chrome au premier plan. Si c'est structurel, le volet devrait
+   proposer d'emblée la zone de texte sur le web, au lieu d'un bouton qui n'aboutit jamais. Il faudrait aussi
+   adapter les notes pour l'équipe de validation (étape 2) et le message « Word ne laisse pas le volet lire
+   le presse-papiers à son ouverture », qui ne dit pas vrai dans ce cas.
+2. **Tableau trop étroit** : dans le tableau collé, les colonnes coupent les mots (« Owne/r », « Revie/w »).
+   À comparer avec le même collage dans Word pour Windows avant de chercher la cause.
+3. Restent Edge, Firefox et Safari, et Word pour Mac.
 
 ## Ce que Partner Center demande
 
