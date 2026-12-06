@@ -59,6 +59,16 @@ jobs:
       - name: Every page's example gives what its page announces
         run: npm run check:examples -w packages/web
 
+      # The Word add-in is served under /word/ of the same site (UX_SPEC D8): its pane uses the site's
+      # worker, pandoc.wasm and reference.docx, and its manifest (word/manifest.xml) points at these pages.
+      - name: Unit tests of the Word add-in
+        run: npm test -w packages/word-addin
+
+      - name: Build the Word add-in into the site
+        run: |
+          npm run build:site -w packages/word-addin
+          cp -r packages/word-addin/dist packages/web/dist/word
+
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5

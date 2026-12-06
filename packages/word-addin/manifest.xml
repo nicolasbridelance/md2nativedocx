@@ -10,8 +10,9 @@
   others, one per region (Office does not fall back from fr-CA to fr-FR); test/pane-text.test.mjs checks
   that none is missing. The pane's own words are in src/pane-text.mjs.
 
-  Pages served from https://localhost:3000/word/ by dev-server.mjs and sideloaded by sideload.ps1 while
-  the add-in is built; the published manifest will point at the GitHub Pages site (D8).
+  Pages served from https://localhost:3000/word/ by dev-server.mjs and sideloaded by sideload.ps1 for
+  development. The published manifest is this one with those URLs moved to https://md2nativedocx.com/word/
+  (D8), written by npm run build:site and served at https://md2nativedocx.com/word/manifest.xml.
   The ADR 0008 spike harness is a separate add-in: manifest-spikes.xml.
 -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
@@ -31,7 +32,15 @@
   </Description>
   <IconUrl DefaultValue="https://localhost:3000/word/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/word/assets/icon-64.png"/>
-  <SupportUrl DefaultValue="https://github.com/nicolasbridelance/md2nativedocx"/>
+  <SupportUrl DefaultValue="https://md2nativedocx.com/support/">
+    <Override Locale="fr-FR" Value="https://md2nativedocx.com/fr/assistance/"/>
+    <Override Locale="fr-CA" Value="https://md2nativedocx.com/fr/assistance/"/>
+    <Override Locale="de-DE" Value="https://md2nativedocx.com/de/hilfe/"/>
+    <Override Locale="es-ES" Value="https://md2nativedocx.com/es/soporte/"/>
+    <Override Locale="es-MX" Value="https://md2nativedocx.com/es/soporte/"/>
+    <Override Locale="ru-RU" Value="https://md2nativedocx.com/ru/support/"/>
+    <Override Locale="zh-CN" Value="https://md2nativedocx.com/zh/support/"/>
+  </SupportUrl>
   <Hosts>
     <Host Name="Document"/>
   </Hosts>

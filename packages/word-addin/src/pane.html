@@ -6,6 +6,8 @@
   <!-- The site's policy (packages/web/src/index.html) plus Office.js, which an add-in must load from Microsoft. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://appsforoffice.microsoft.com; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
+  <!-- Served on the public site under /word/, but a page that only works inside Word: kept out of search results. -->
+  <meta name="robots" content="noindex">
   <title>md2nativedocx</title>
   <link rel="stylesheet" href="pane.css" />
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>

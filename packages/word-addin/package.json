@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:site": "node scripts/build.mjs --site",
     "typecheck": "echo \"word-addin: no typecheck step\"",
     "test": "node --test test/*.test.mjs",
     "pretest:ci": "mkdir -p reports",
