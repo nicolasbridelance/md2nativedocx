@@ -92,6 +92,8 @@ copyFileSync(here('../assets/og-image.png'), `${dist}/og-image.png`);
 writeFileSync(`${dist}/sitemap.xml`, renderSitemap(SITE_URL, new Date().toISOString().slice(0, 10)));
 // The site owns the root of its host, so its robots.txt counts: everything may be crawled, here is the map.
 writeFileSync(`${dist}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`);
+// What the site is and where to go, in plain Markdown for AI assistants (llmstxt.org).
+copyFileSync(here('../src/llms.txt'), `${dist}/llms.txt`);
 // IndexNow (Bing, Yandex, Seznam, Naver…): the site proves it owns its URLs by serving this key, and the
 // Pages workflow announces each deployment with it. Not a secret: anyone can read it from the site.
 // Served under the site's path, so it only vouches for URLs below SITE_URL (keyLocation in pages.yml).

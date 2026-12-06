@@ -129,14 +129,13 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
   const root = rootFrom(path);
   const href = (/** @type {string} */ target) => (root + target) || './';
 
-  const faq = page.faq
-    .map((key) => {
-      const q = t[/** @type {keyof typeof t} */ (`faq${key}Q`)];
-      const a = t[/** @type {keyof typeof t} */ (`faq${key}A`)];
-      if (typeof q !== 'string' || typeof a !== 'string') throw new Error(`site: no question "${key}" in ${lang}`);
-      return `      <div><dt>${escapeHtml(q)}</dt><dd>${escapeHtml(a)}</dd></div>`;
-    })
-    .join('\n');
+  const questions = page.faq.map((key) => {
+    const q = t[/** @type {keyof typeof t} */ (`faq${key}Q`)];
+    const a = t[/** @type {keyof typeof t} */ (`faq${key}A`)];
+    if (typeof q !== 'string' || typeof a !== 'string') throw new Error(`site: no question "${key}" in ${lang}`);
+    return { q, a };
+  });
+  const faq = questions.map(({ q, a }) => `      <div><dt>${escapeHtml(q)}</dt><dd>${escapeHtml(a)}</dd></div>`).join('\n');
   const catalog = PAGES.filter((p) => p !== page)
     .map((p) => `      <li><a href="${href(p.path[lang])}"><strong>${escapeHtml(p.text[lang].catalog)}</strong><span>${escapeHtml(p.text[lang].catalogText)}</span></a></li>`)
     .join('\n');
@@ -174,10 +173,49 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
       getIt,
       elsewhere: toolTiles(lang, href, { converter: false }),
       textLinks: textLinks(lang, href),
+      structuredData: structuredData({ url: `${siteUrl}${path}`, lang, name: `md2nativedocx: ${t.title}`, description: t.description, questions }),
     },
     t,
     lang,
   );
+}
+
+/**
+ * The page described for search engines and AI assistants (schema.org JSON-LD): a free web application, and
+ * the page's questions with their answers, the same words the reader sees. Every `<` is written as <,
+ * so no text can close the script element.
+ * @param {{ url: string, lang: Language, name: string, description: string, questions: { q: string, a: string }[] }} page
+ */
+function structuredData({ url, lang, name, description, questions }) {
+  const tag = LANGUAGE_INFO[lang].tag;
+  const graph = [
+    {
+      '@type': 'WebApplication',
+      '@id': `${url}#app`,
+      name,
+      url,
+      description,
+      inLanguage: tag,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Any (web browser)',
+      browserRequirements: 'Requires JavaScript and WebAssembly',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      license: 'https://creativecommons.org/publicdomain/zero/1.0/',
+      // The repository only: a converter page links the stores through the tool pages, never directly.
+      sameAs: ['https://github.com/nicolasbridelance/md2nativedocx'],
+    },
+    ...(questions.length > 0
+      ? [{
+          '@type': 'FAQPage',
+          '@id': `${url}#faq`,
+          inLanguage: tag,
+          mainEntity: questions.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+        }]
+      : []),
+  ];
+  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+  return `  <script type="application/ld+json">${json}</script>`;
 }
 
 /**

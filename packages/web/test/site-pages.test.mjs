@@ -262,6 +262,29 @@ test('text is escaped on its way into the HTML', () => {
   assert.ok(!html.includes('<b>"x"'));
 });
 
+test('each converter page describes itself as JSON-LD, its questions as the reader sees them', () => {
+  const jsonLd = (/** @type {string} */ html) => {
+    const found = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s);
+    assert.ok(found, 'no JSON-LD block');
+    return JSON.parse(found[1]);
+  };
+  for (const page of PAGES) {
+    for (const lang of LANGUAGES) {
+      const data = jsonLd(render(page, lang));
+      const app = data['@graph'].find((node) => node['@type'] === 'WebApplication');
+      assert.equal(app.url, `${SITE}${page.path[lang]}`);
+      assert.equal(app.inLanguage, LANGUAGE_INFO[lang].tag);
+      const faq = data['@graph'].find((node) => node['@type'] === 'FAQPage');
+      assert.equal(faq?.mainEntity.length ?? 0, page.faq.length, `${page.id} ${lang}`);
+    }
+  }
+  // A question that tries to close the script element stays inside it.
+  const hostile = { ...PAGES[0], text: { ...PAGES[0].text, en: { ...PAGES[0].text.en, description: '</script><script>alert(1)</script>' } } };
+  const html = render(hostile, 'en');
+  assert.ok(!html.includes('</script><script>alert(1)'));
+  assert.equal(jsonLd(html)['@graph'][0].description, '</script><script>alert(1)</script>');
+});
+
 test('the sitemap lists every page, tool page and text page in every language, each with its alternates', () => {
   const xml = renderSitemap(SITE, '2026-12-05');
   const all = [...PAGES, ...TOOLS, ...TEXT_PAGES];
