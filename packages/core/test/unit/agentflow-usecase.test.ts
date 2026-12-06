@@ -106,7 +106,8 @@ test('agentflow: a collapsed flow is folded into one box, arrows to its nodes en
   assert.equal(ast.subgraphs[0]?.collapsed, true);
   const { fragment } = renderDiagram(source);
   // Three boxes (In, the folded Work, Out) and the two arrows moved onto Work; A, B and A --> B are not drawn.
-  assert.deepEqual(fragment.match(/(?<=<wps:cNvPr id="\d+" name=")[^"]+/g), ['In', 'Out', 'Work', 'n0--s0', 's0--n3']);
+  assert.deepEqual(fragment.match(/(?<=<wps:cNvPr id="\d+" name="[^"]+" descr=")[^"]+/g), ['In', 'Out', 'Work']);
+  assert.deepEqual(fragment.match(/(?<=<wps:cNvPr id="\d+" name=")[^"]+--[^"]+/g), ['n0--s0', 's0--n3']);
 });
 
 test('agentflow: nested flows, global block, inline node declarations, properties on their own line', () => {
@@ -223,7 +224,7 @@ test('actor: one custom-geometry shape per format, label area below the figure, 
   const source = 'usecase-beta\nactor Customer("Buyer")\nCustomer --> Login';
   const docx = renderDiagram(source);
   // One wsp for the actor with a custom geometry (head arc + strokes) and four connection sites.
-  assert.match(docx.fragment, /name="Buyer"[\s\S]*?<a:custGeom>[\s\S]*?<a:arcTo[\s\S]*?<\/a:custGeom>/);
+  assert.match(docx.fragment, /descr="Buyer"\/>[\s\S]*?<a:custGeom>[\s\S]*?<a:arcTo[\s\S]*?<\/a:custGeom>/);
   assert.equal((docx.fragment.match(/<a:cxn /g) ?? []).length, 4);
   assert.match(docx.fragment, /<a:stCxn id="\d+" idx="\d"\/>/);
   assert.doesNotMatch(docx.fragment, /TargetMode="External"/);

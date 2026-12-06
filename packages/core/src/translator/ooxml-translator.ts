@@ -697,11 +697,12 @@ function renderSubgraph(
   // default subgraph border style. Rendered first (behind, per emission
   // order = z-order in this format) so it never occludes member nodes/edges,
   // which are drawn later in `renderContent`.
-  // Its shape id is kept: a link to the subgraph (`A --> S`) attaches its connector to this box.
+  // Its shape id is kept: a link to the subgraph (`A --> S`) attaches its connector to this box. Like a
+  // node, it carries the subgraph's Mermaid id in `name` and its title as alt text (see renderNode).
   const containerId = nextId();
   containerIds.set(sg.id, containerId);
   parts.push('  <wps:wsp>');
-  parts.push(`    <wps:cNvPr id="${containerId}" name="${safeTitle} (container)"/>`);
+  parts.push(`    <wps:cNvPr id="${containerId}" name="${escapeXml(sg.id)}"${safeTitle ? ` descr="${safeTitle}"` : ''}/>`);
   parts.push('    <wps:cNvSpPr/>');
   parts.push('    <wps:spPr>');
   parts.push('      <a:xfrm>');

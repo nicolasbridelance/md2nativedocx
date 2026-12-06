@@ -200,7 +200,8 @@ Requirements:
 
 > **Décidé le 2026-12-06** (mesuré dans Word 16.0.20625 par COM, document du CLI) : l'id Mermaid d'un
 > nœud de flowchart va dans `wps:cNvPr/@name`, son libellé dans `descr` (le texte de remplacement, lu par
-> les lecteurs d'écran, dit enfin ce que dit la forme) ; une arête garde `name` = `"<from>--<to>"`.
+> les lecteurs d'écran, dit enfin ce que dit la forme), de même pour le cadre d'un sous-graphe (son id,
+> son titre) ; une arête garde `name` = `"<from>--<to>"`.
 > Les candidats comparés, chacun après un enregistrement, une retouche du texte, une duplication de la
 > forme et un collage dans un autre document :
 >

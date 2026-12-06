@@ -549,8 +549,13 @@ test('every node cNvPr carries its Mermaid id in name and its label as alt text'
   }
 });
 
+test('a subgraph frame carries the subgraph id in name and its title as alt text', () => {
+  const xml = translate('flowchart TD\n  subgraph s1 [North side]\n    A\n  end\n  B --> s1');
+  assert.match(xml, /<wps:cNvPr id="\d+" name="s1" descr="North side"\/>/);
+});
+
 test('a node without a label gets no alt text of its own', () => {
-  const xml = translate('flowchart TD\n  A@{ shape: sm-circ } --> B');
+  const xml = translate('flowchart TD\n  A[""] --> B');
   assert.match(xml, /<wps:cNvPr id="\d+" name="A"\/>/);
 });
 
@@ -715,10 +720,10 @@ test('a labeled self-loop still positions its edge label near the loop, not at t
 });
 
 test('a link to a subgraph attaches its connector to the subgraph container, title escaped', () => {
-  // Injection case (AGENTS.md): the title is user text, and the container a link now attaches to is
-  // named after it.
+  // Injection case (AGENTS.md): the title is user text, and the container a link now attaches to has
+  // it as alt text.
   const xml = translate(`graph TD\n  X[Before] --> S\n  subgraph S["a <x> & 'c'"]\n    A --> B\n  end\n  S --> Y[After]`);
-  const container = /<wps:cNvPr id="(\d+)" name="([^"]*) \(container\)"\/>/.exec(xml);
+  const container = /<wps:cNvPr id="(\d+)" name="S" descr="([^"]*)"\/>/.exec(xml);
   assert.ok(container, 'a container shape is emitted');
   assert.equal(container[2], escapeXml("a <x> & 'c'"));
   assert.ok(!xml.includes('<x>'));
