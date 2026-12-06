@@ -14,6 +14,8 @@ on:
       - 'packages/cli/assets/md2nativedocx.opendocument'
       - 'packages/pptx/src/**'
       - 'packages/clipboard/src/**'
+      # The Word add-in is built into /word/ of the same site (step below): its changes deploy too.
+      - 'packages/word-addin/**'
       - 'packages/vscode-extension/icon.svg'
       - 'packages/vscode-extension/docs/demo-vscode.gif'
       - 'package-lock.json'
