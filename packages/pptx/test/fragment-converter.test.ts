@@ -23,7 +23,7 @@ test('rewrites shapes and connectors into p:sp / p:cxnSp with no WordprocessingM
 test('connector endpoints keep pointing at the shapes they connected', () => {
   const out = convertFragment(flowchartFragment('flowchart LR\n A --> B'), { x: 0, y: 0 });
   const xml = out.shapesXml.join('');
-  const shapeIds = [...xml.matchAll(/<p:cNvPr id="(\d+)" name="[^"]*" descr="[AB]"/g)].map((m) => m[1]);
+  const shapeIds = [...xml.matchAll(/<p:cNvPr id="(\d+)" name="[^"]*" descr="[^"]*"/g)].map((m) => m[1]);
   const st = /<a:stCxn id="(\d+)"/.exec(xml)?.[1];
   const end = /<a:endCxn id="(\d+)"/.exec(xml)?.[1];
   assert.deepEqual([st, end], shapeIds);

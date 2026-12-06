@@ -16,7 +16,7 @@
               <wpc:bg><a:solidFill><a:prstClr val="white"/></a:solidFill></wpc:bg>
               <wpc:whole/>
   <wps:wsp>
-    <wps:cNvPr id="3" name="Start" descr="A"/>
+    <wps:cNvPr id="3" name="A" descr="Start"/>
     <wps:cNvSpPr/>
     <wps:spPr>
       <a:xfrm>
@@ -58,7 +58,7 @@
 </wps:bodyPr>
   </wps:wsp>
   <wps:wsp>
-    <wps:cNvPr id="4" name="End" descr="B"/>
+    <wps:cNvPr id="4" name="B" descr="End"/>
     <wps:cNvSpPr/>
     <wps:spPr>
       <a:xfrm>

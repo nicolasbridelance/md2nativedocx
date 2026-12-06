@@ -141,8 +141,8 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      demanderait de décompresser ; données retouchées par « Modifier les données » vérifiées sur le
      `WordOpenXML` de Word 16.0.20625, et le Markdown reconverti redonne les mêmes graphiques ; reconnus par
      leur forme, donc ceux faits dans Word aussi ; reste à le voir en vrais clics dans l'add-in), formes et
-     connecteurs → `flowchart` même retouchés,
-     ce qui demande l'identité des objets (§2bis). **Palier 3** : images et formes étrangères, aujourd'hui
+     connecteurs → `flowchart` même retouchés (l'identité des objets est faite, §2bis : id Mermaid dans
+     `name`, lu dans le VML que Word donne en mode de compatibilité). **Palier 3** : images et formes étrangères, aujourd'hui
      `[image: …]` / `[drawing: …]` avec leur texte de remplacement ; mieux si un usage le demande ;
    - ~~**raccourcis clavier** (lot 3)~~ (fait le 2026-12-05, branche `feat/word-addin-shared-runtime`, vrais
      clics et vrais appuis dans Word 16.0.20625 ; détail : `UX_SPEC.md` §2.13, lot 3) : le volet est la page
@@ -822,12 +822,13 @@ annexe A). Chaque étape laisse le dépôt vert ; les sorties actuelles ne chang
 - [ ] ▶ **Pandoc comme contrat** : plage supportée testée en CI (`ci.yml`, revue humaine) ; post-traitement
       XML au lieu de regex là où ça renforce vraiment, en réutilisant `fast-xml-parser` déjà présent
       dans `packages/pptx` (nouvelle dépendance pour `cli` : escalade).
-- [ ] ▶ **Identité des objets** (prérequis du palier 2 de l'aller-retour, §0 ci-dessus ; spec 01 §5, spec 04 §5.2 ; ADR 0012 règle 7, précisée : seulement pour
-      les types qui ont un vrai id source, et rien de plus dans `descr` d'ici là) : l'id Mermaid des nœuds de flowchart est dans
-      `cNvPr/@descr`, qui est le **texte de remplacement lu par les lecteurs d'écran** (bruit
-      d'accessibilité). Choisir un autre emplacement, vérifié dans un vrai Word, avant le spike V3.0, et
-      le choisir avec son équivalent ODF (`draw:id` / `xml:id`, renommés par LibreOffice à
-      l'enregistrement : spike S1).
+- [x] ▶ **Identité des objets** (prérequis du palier 2 de l'aller-retour, §0 ci-dessus ; spec 04 §5.2) :
+      fait le 2026-12-06. L'id Mermaid d'un nœud de flowchart passe de `cNvPr/@descr` (le texte de
+      remplacement, lu par les lecteurs d'écran) à `cNvPr/@name` ; `descr` reçoit le libellé. Mesuré dans
+      Word 16.0.20625 par COM : `a:extLst` et `title` survivent à l'enregistrement mais n'arrivent pas à
+      l'add-in, qui reçoit du VML dans un document en mode de compatibilité ; `name` arrive (l'`id` VML).
+      Équivalent ODF retenu, `draw:name`, à adopter avec un lecteur ODF après vérification dans LibreOffice
+      (spike S1).
 - ⏸ Puis, adaptateurs minces sur l'API publique : documentation SDK Node, ~~serveur MCP~~ (fait :
   `@md2nativedocx/mcp`, publié le 2026-11-19), Quarto (vérifier d'abord : le filtre lance `node`, absent de
   Quarto, et l'injection SmartArt/graphiques vit dans le CLI, pas dans le filtre). Puis la sonde draw.io (cahier §11) ; celle de

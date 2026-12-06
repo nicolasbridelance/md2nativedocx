@@ -806,13 +806,13 @@ function actorGeometryXml(w: number, h: number): string {
 /**
  * Render a single node as a `wps:wsp` (wordprocessing shape).
  *
- * `mermaidId` is stored in `cNvPr/descr` (not `name`): `name` stays the human
- * label, which is what Word shows in its Selection Pane (a friendlier UX than
- * a raw Mermaid id like "A" or "decision1"), while `descr` carries the original
- * id so a future docx2mermaid reader can recover it (`docs/specs/FUTURE_docx2mermaid_SPEC.md`
- * §4). Caveat: `descr` is the shape's Alt Text in Word, which screen readers
- * announce, so this is not an invisible field; where the id should live is an
- * open V2 decision (`docs/specs/04-roadmap-and-open-decisions.md` §5.2).
+ * `mermaidId` is stored in `cNvPr/name`, the label in `cNvPr/descr`. `descr` is the shape's Alt Text,
+ * which screen readers announce, so it gets what the shape says. `name` is the one other place that
+ * reaches the Word add-in reading the shape back: a `.docx` from the CLI opens in compatibility mode,
+ * where Word gives a drawing canvas as VML with only `name` (the shape's `id`) and `descr` (its `alt`);
+ * `title` and an `a:extLst` survive a save but not that form (measured on Word 16.0.20625, 2026-12-06,
+ * `docs/specs/04-roadmap-and-open-decisions.md` §5.2). The CLI makes names unique across the document
+ * by appending the shape's id (`A`, then `A 12`), as Word names its own shapes.
  */
 function renderNode(
   id: number,
@@ -840,7 +840,7 @@ function renderNode(
 
   return [
     '  <wps:wsp>',
-    `    <wps:cNvPr id="${id}" name="${safeLabel}" descr="${safeMermaidId}"/>`,
+    `    <wps:cNvPr id="${id}" name="${safeMermaidId}"${safeLabel ? ` descr="${safeLabel}"` : ''}/>`,
     '    <wps:cNvSpPr/>',
     '    <wps:spPr>',
     `      <a:xfrm${flipAttr}>`,

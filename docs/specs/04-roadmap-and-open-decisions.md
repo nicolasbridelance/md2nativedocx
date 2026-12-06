@@ -198,14 +198,26 @@ Requirements:
 - be inspectable by the engine;
 - not expose fragile implementation assumptions unnecessarily.
 
-> **État connu.** Aujourd'hui : `wps:cNvPr/@descr` pour les nœuds de flowchart, `cNvPr/@name`
-> `"<from>--<to>"` pour leurs arêtes. Or `descr` est le **texte de remplacement** (Alt Text) de la
-> forme dans Word, lu par les lecteurs d'écran : un id comme `A` ou `decision1` y est du bruit
-> d'accessibilité. Pistes à comparer pendant le spike V3.0 : un `<a:extLst>` avec un URI propre au
-> projet (prévu par DrawingML pour les données d'extension, mais à vérifier : Word le conserve-t-il
-> à l'enregistrement ?), le `name` (visible dans le volet Sélection), ou une partie XML personnalisée
-> qui associe des ids de forme à des ids source. Le critère « survit à un enregistrement Word » ne se
-> vérifie que dans un vrai Word.
+> **Décidé le 2026-12-06** (mesuré dans Word 16.0.20625 par COM, document du CLI) : l'id Mermaid d'un
+> nœud de flowchart va dans `wps:cNvPr/@name`, son libellé dans `descr` (le texte de remplacement, lu par
+> les lecteurs d'écran, dit enfin ce que dit la forme) ; une arête garde `name` = `"<from>--<to>"`.
+> Les candidats comparés, chacun après un enregistrement, une retouche du texte, une duplication de la
+> forme et un collage dans un autre document :
+>
+> | Emplacement | Survit dans le `.docx` enregistré (DrawingML) | Arrive à l'add-in (`getOoxml()` en mode de compatibilité, VML) |
+> |---|---|---|
+> | `a:extLst` à URI propre | oui | non (seulement dans `o:gfxdata`, compressé) |
+> | `title` | oui | non |
+> | `name` | oui | oui (l'`id` VML, auquel se réfèrent les connexions) |
+> | `descr` | oui | oui (`alt`, lu par les lecteurs d'écran) |
+>
+> Un `.docx` du CLI s'ouvre en mode de compatibilité (R4.2 non adopté), où Word rend un canevas en VML :
+> seul `name` est à la fois lisible par l'add-in et neutre pour l'accessibilité. Coût : le volet
+> Sélection de Word montre `check` au lieu de « Valid? ». Une forme dupliquée garde le même `name` ; le
+> CLI rend déjà les noms uniques dans le document (`A`, puis `A 12`, comme Word nomme les siennes), donc
+> le lecteur retire un suffixe numérique et rend l'id unique dans son diagramme. Équivalent ODF retenu :
+> `draw:name` (aujourd'hui le libellé), à adopter quand un lecteur ODF existera et après avoir vérifié
+> que LibreOffice le garde ; `xml:id`/`draw:id` restent les références des connecteurs (spike S1).
 
 ### 5.3 Pandoc dependency model
 

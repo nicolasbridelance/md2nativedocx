@@ -9,7 +9,7 @@
 > interface avec le LLM (§8-9), la séparation sens / présentation (§6), d'autres surfaces d'édition
 > que Word (§3-4, §10). Ce qu'elle garde de l'ancienne spec : le périmètre réduit aux documents
 > produits par ce projet. Ce qui existe déjà : l'id Mermaid de chaque nœud de flowchart dans
-> `cNvPr/@descr` (voir `01-v2-engine-spec.md`, annexe A, pour la limite de ce choix).
+> `cNvPr/@name`, depuis le 2026-12-06 (`04-roadmap-and-open-decisions.md` §5.2).
 >
 > Deux points à connaître avant le spike V3.0 :
 > - **Sécurité.** Lire un `.docx` venu d'ailleurs fait entrer dans le périmètre des risques

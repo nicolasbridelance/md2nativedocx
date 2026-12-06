@@ -511,7 +511,7 @@ test('no node shape is flipped top to bottom: Word would turn its text upside do
 test('a cylinder on its side and an upright disk are not swapped, and leave room for their label', () => {
   const xml = translate('flowchart TD\n  A@{ shape: das, label: "OK" } --> B@{ shape: lin-cyl, label: "OK" }');
   const box = (id: string): { prst: string; cx: number; cy: number } => {
-    const m = new RegExp(`descr="${id}"[\\s\\S]*?<a:ext cx="(\\d+)" cy="(\\d+)"[\\s\\S]*?prst="(\\w+)"`).exec(xml);
+    const m = new RegExp(`name="${id}"[\\s\\S]*?<a:ext cx="(\\d+)" cy="(\\d+)"[\\s\\S]*?prst="(\\w+)"`).exec(xml);
     assert.ok(m);
     return { cx: Number(m[1]), cy: Number(m[2]), prst: m[3]! };
   };
@@ -531,26 +531,27 @@ test('an edge label wider than the rank gap does not overhang either end box (LR
     return { left: Number(m[1]), right: Number(m[1]) + Number(m[2]) };
   };
   const label = span(/name="EdgeLabel"\/>[\s\S]*?<a:off x="(-?\d+)" y="-?\d+"\/>\s*<a:ext cx="(\d+)"/);
-  const a = span(/descr="A"\/>[\s\S]*?<a:off x="(-?\d+)" y="-?\d+"\/>\s*<a:ext cx="(\d+)"/);
-  const b = span(/descr="B"\/>[\s\S]*?<a:off x="(-?\d+)" y="-?\d+"\/>\s*<a:ext cx="(\d+)"/);
+  const a = span(/name="A" descr="[^"]*"\/>[\s\S]*?<a:off x="(-?\d+)" y="-?\d+"\/>\s*<a:ext cx="(\d+)"/);
+  const b = span(/name="B" descr="[^"]*"\/>[\s\S]*?<a:off x="(-?\d+)" y="-?\d+"\/>\s*<a:ext cx="(\d+)"/);
   assert.ok(label.left >= a.right, `label starts at ${label.left}, inside A (ends ${a.right})`);
   assert.ok(label.right <= b.left, `label ends at ${label.right}, inside B (starts ${b.left})`);
 });
 
-// --- Future-proofing (docs/specs/FUTURE_docx2mermaid_SPEC.md §4): retain the original
-// Mermaid id on every emitted shape/connector, cheap now while the output
-// format is still actively changing, expensive to retrofit once it's frozen.
-// `descr` carries the id (not `name`, which stays the human label Word shows
-// in its Selection Pane — a decision, not an oversight).
+// --- Identity (docs/specs/04-roadmap-and-open-decisions.md §5.2): every node keeps its Mermaid id in
+// `name`, the one place besides the Alt Text (`descr`) that reaches the Word add-in reading the shape
+// back from a compatibility-mode document (Word 16.0.20625, 2026-12-06). `descr` gets the label, which
+// is what a screen reader should say.
 
-test('every node cNvPr carries its original Mermaid id in descr', () => {
+test('every node cNvPr carries its Mermaid id in name and its label as alt text', () => {
   const xml = translate('graph TD\n  start[Start] --> decision1{Decision?}\n  decision1 --> theEnd[End]');
-  for (const id of ['start', 'decision1', 'theEnd']) {
-    assert.ok(
-      xml.includes(`descr="${id}"`),
-      `expected a cNvPr descr="${id}" for Mermaid node "${id}"`,
-    );
+  for (const [id, label] of [['start', 'Start'], ['decision1', 'Decision?'], ['theEnd', 'End']]) {
+    assert.ok(xml.includes(`name="${id}" descr="${label}"/>`), `expected name="${id}" descr="${label}"`);
   }
+});
+
+test('a node without a label gets no alt text of its own', () => {
+  const xml = translate('flowchart TD\n  A@{ shape: sm-circ } --> B');
+  assert.match(xml, /<wps:cNvPr id="\d+" name="A"\/>/);
 });
 
 test('every connector cNvPr name is "{source}--{target}" in Mermaid ids', () => {
@@ -559,7 +560,7 @@ test('every connector cNvPr name is "{source}--{target}" in Mermaid ids', () => 
   assert.ok(xml.includes('name="decision1--theEnd"'));
 });
 
-test('the Mermaid id in descr is XML-escaped (rule #2)', () => {
+test('the Mermaid id in name is XML-escaped (rule #2)', () => {
   // Mermaid ids are normally simple identifiers, but nothing stops a hostile
   // source file from trying to break out via the id itself.
   const { ast } = parseMermaid('graph TD\n  A["a"] --> B["b"]');
@@ -589,7 +590,7 @@ test('a rank-skipping edge is routed around the intermediate node as an elbow co
   assert.ok(!xml.includes('<a:custGeom>'));
 
   // No segment of the path Word draws crosses Action's (C's) box.
-  const actionBox = /<wps:cNvPr id="(\d+)" name="Action longue a faire" descr="C"\/>[\s\S]*?<a:off x="(\d+)" y="(\d+)"\/>\s*<a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(
+  const actionBox = /<wps:cNvPr id="(\d+)" name="C" descr="Action longue a faire"\/>[\s\S]*?<a:off x="(\d+)" y="(\d+)"\/>\s*<a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(
     xml,
   );
   assert.ok(actionBox, 'expected to find Action\'s own box');
@@ -608,7 +609,7 @@ test('a label on a routed edge sits on the real path, not inside the node it rou
   const xml = translate(
     'flowchart TD\n  A[Debut] --> B{Choix}\n  B -->|oui| C[Action longue a faire]\n  B -->|non| D[Fin]\n  C --> D',
   );
-  const actionBox = /<wps:cNvPr id="(\d+)" name="Action longue a faire" descr="C"\/>[\s\S]*?<a:off x="(\d+)" y="(\d+)"\/>\s*<a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(
+  const actionBox = /<wps:cNvPr id="(\d+)" name="C" descr="Action longue a faire"\/>[\s\S]*?<a:off x="(\d+)" y="(\d+)"\/>\s*<a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(
     xml,
   );
   assert.ok(actionBox);
