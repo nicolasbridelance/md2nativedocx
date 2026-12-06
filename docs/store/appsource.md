@@ -1,0 +1,171 @@
+# Dossier AppSource : le complément Word
+
+Tout ce qu'il faut pour déposer le complément Word dans la boutique de Microsoft (AppSource, Partner
+Center), et ce qui reste à faire avant. Préparé le 2026-12-06 (TODO §0, « soumission à la boutique »).
+
+## État
+
+| Élément | État |
+|---|---|
+| Manifeste de production | **Fait.** `https://md2nativedocx.com/word/manifest.xml`, écrit par `npm run build:site -w packages/word-addin` et déployé par `pages.yml` (39d88d0). `office-addin-manifest validate` (service de Microsoft) : « The manifest is valid », 2026-12-06. |
+| Pages du complément en ligne | **Fait.** `https://md2nativedocx.com/word/pane.html` et ses icônes ; le harnais des spikes n'est pas publié. |
+| Confidentialité, conditions, assistance | **Fait.** Six langues, `packages/web/src/text-pages.mjs`. URL ci-dessous. |
+| Compte Partner Center | **Au mainteneur.** Inscription au programme « Microsoft 365 et Copilot » de la place de marché commerciale. |
+| Essais Word sur le web | **À faire, bloquant.** Politique 1120 : le complément doit marcher partout où ses ensembles requis existent. `SharedRuntime 1.1` existe sur Word pour Windows, Mac et le web : les trois seront testés par l'équipe de validation. |
+| Essais navigateurs | **À faire, bloquant.** Dernières versions d'Edge, Chrome, Firefox et Safari (macOS), dans Word sur le web. |
+| Essais Word pour Mac | **À faire, bloquant.** Il faut un Mac (ou un Mac loué à l'heure). |
+| Essai sans clavier | **À vérifier.** Toute fonction doit marcher au toucher seul. Les raccourcis Ctrl+Maj+Alt sont un plus ; chaque action a aussi son bouton. |
+| Captures de la fiche | **À faire.** Voir plus bas. |
+| Essai du manifeste de production dans un vrai Word | **À faire.** Charger `word/manifest.xml` par « Charger mon complément » (pas le registre de développement), refaire un collage et une copie. Vérifie aussi le point du TODO sur le groupe qui n'apparaît qu'après un passage par Compléments. |
+
+Politique de référence : [Microsoft Marketplace certification policies, section 1120](https://learn.microsoft.com/en-us/legal/marketplace/certification-policies).
+Conseils de fiche : [Create effective listings](https://learn.microsoft.com/en-us/partner-center/marketplace-offers/create-effective-office-store-listings).
+Les tailles ci-dessous sont celles de ces pages au 2026-12-06 : les revérifier dans le formulaire de Partner Center au moment du dépôt.
+
+## Ce que Partner Center demande
+
+| Champ | Valeur |
+|---|---|
+| Type d'offre | Complément Office (Office add-in) |
+| Manifeste | `https://md2nativedocx.com/word/manifest.xml` (le télécharger et le déposer) |
+| Nom | md2nativedocx |
+| Prix | Gratuit |
+| Catégories (jusqu'à 3) | Dans la liste de Partner Center, au plus près de : productivité, gestion de contenu, outils de développement |
+| Mots-clés de recherche | Markdown ; Mermaid ; diagram |
+| Politique de confidentialité | `https://md2nativedocx.com/privacy/` (fr : `/fr/confidentialite/`) |
+| Conditions d'utilisation | `https://md2nativedocx.com/terms/` (fr : `/fr/conditions/`) |
+| Assistance | `https://md2nativedocx.com/support/` (fr : `/fr/assistance/`) |
+| Logo de la fiche | PNG entre 216 et 350 px de côté : `packages/word-addin/assets/icon.svg` exporté en 300 × 300 |
+| Captures | PNG 1280 × 720, jusqu'à 5 |
+| Langues de la fiche | Anglais d'abord, puis français ; allemand, espagnol, russe, chinois ensuite (le manifeste et le volet les ont déjà) |
+| Pays | Tous |
+
+## Textes de la fiche
+
+Limites : nom 50 caractères (30 conseillés), résumé 100 caractères (70 conseillés, le message dans les 30
+premiers), description 4 000 caractères.
+
+### English
+
+**Summary (≤ 100):**
+Paste Markdown into Word: Mermaid diagrams become shapes and charts you can edit.
+
+**Description:**
+
+Paste Markdown into Word and get real Word content: headings, lists, tables, footnotes, code, equations, and
+diagrams you can edit.
+
+Most converters turn a Mermaid diagram into a picture. md2nativedocx turns it into Word objects: flowcharts
+become shapes joined by connectors that stay attached when you move a box; processes, cycles, org charts and
+timelines become SmartArt; pie, bar, line and radar charts become Word charts with Edit Data. The people who
+get the document can fix a label or recolour a diagram in Word, without Markdown or the source file.
+
+What the add-in does, from the Home tab:
+• Paste Markdown: Markdown from an AI assistant, a README or a wiki becomes formatted Word text, in the styles
+  and language of your document.
+• Copy as Markdown and Cut as Markdown, also on the right-click menu: a selection becomes Markdown, and the
+  diagrams this add-in made come back as Mermaid.
+• Open, insert or save a .md file.
+• Live Markdown: the whole document as Markdown beside the page, following the cursor.
+
+All 32 Mermaid diagram types are covered, plus PlantUML sequence, class, state and activity diagrams.
+
+Private by design: the conversion runs inside Word, on your computer. Your text is never sent anywhere, there
+is no account and no tracking.
+
+Free and open source (CC0, public domain). The same engine powers the md2nativedocx web converter, VS Code
+extension and command line.
+
+### Français
+
+**Résumé (≤ 100) :**
+Collez du Markdown dans Word : les diagrammes Mermaid deviennent des formes modifiables.
+
+**Description :**
+
+Collez du Markdown dans Word et obtenez du vrai Word : titres, listes, tableaux, notes, code, équations, et des
+diagrammes que l'on peut modifier.
+
+La plupart des convertisseurs font d'un diagramme Mermaid une image. md2nativedocx en fait des objets Word :
+un organigramme de flux devient des formes reliées par des connecteurs, qui suivent quand on déplace une
+case ; processus, cycles, organigrammes et frises deviennent des SmartArt ; les graphiques en secteurs, barres,
+courbes et radar deviennent des graphiques Word, avec « Modifier les données ». Les personnes qui reçoivent le
+document corrigent un libellé ou changent les couleurs dans Word, sans Markdown ni fichier source.
+
+Ce que fait le complément, depuis l'onglet Accueil :
+• Coller du Markdown : le Markdown d'un assistant IA, d'un README ou d'un wiki devient du texte Word mis en
+  forme, dans les styles et la langue de votre document.
+• Copier et Couper en Markdown, aussi au clic droit : la sélection devient du Markdown, et les diagrammes
+  faits par le complément redeviennent du Mermaid.
+• Ouvrir, insérer ou enregistrer un fichier .md.
+• Markdown en direct : tout le document en Markdown à côté de la page, qui suit le curseur.
+
+Les 32 types de diagrammes Mermaid sont pris en charge, ainsi que les diagrammes PlantUML de séquence, de
+classes, d'états et d'activité.
+
+Confidentiel par construction : la conversion se fait dans Word, sur votre ordinateur. Votre texte n'est
+envoyé nulle part, sans compte ni pistage.
+
+Gratuit et libre (CC0, domaine public). Le même moteur fait tourner le convertisseur en ligne md2nativedocx,
+l'extension VS Code et la ligne de commande.
+
+## Captures (1280 × 720, PNG)
+
+Prises dans un vrai Word, thème clair, à 100 %, document de démonstration sans donnée personnelle. Une
+légende courte par capture (la fiche l'affiche).
+
+1. **Coller du Markdown** : à gauche le volet avec son bilan, sur la page un titre, un tableau et un flowchart
+   en formes Word. Légende : « Markdown in, real Word out. »
+2. **Le diagramme se modifie** : une case du flowchart sélectionnée et déplacée, ses connecteurs qui suivent.
+   Légende : « Move a box, the arrows follow. »
+3. **SmartArt et graphique** : un cycle en SmartArt et un graphique en secteurs avec « Modifier les données ».
+   Légende : « SmartArt and charts you can restyle and update. »
+4. **Copier en Markdown** : le clic droit d'une sélection avec l'entrée du complément, et le Markdown obtenu,
+   diagramme compris. Légende : « Copy back to Markdown, diagrams included. »
+5. **Markdown en direct** : le volet avec tout le document en Markdown, la ligne du curseur marquée.
+   Légende : « See your document as Markdown while you write. »
+
+Elles se prennent comme les vidéos de démonstration (`docs/showcase/wow-src/`) : Word piloté par COM,
+capture par `PrintWindow`, puis recadrage à 1280 × 720.
+
+## Notes pour l'équipe de validation (à coller dans Partner Center)
+
+> md2nativedocx needs no account, no sign-in and no licence key. It works offline once loaded; the conversion
+> runs in the task pane (WebAssembly), and nothing is sent to any server.
+>
+> To test:
+> 1. Open a blank document. On the Home tab, in the Markdown group, choose **Paste Markdown**.
+> 2. Copy the sample below to the clipboard, then choose **Paste** in the pane (Word asks the pane for the
+>    clipboard; the first use may show Word's permission prompt).
+> 3. The document gets a heading, a table and a flowchart made of Word shapes. Click a box and move it: the
+>    connectors stay attached.
+> 4. Select the whole document and choose **Copy as Markdown** (Home tab, or right-click). The pane says
+>    "Copied." and the clipboard holds Markdown, with the flowchart back as Mermaid.
+>
+> Sample:
+>
+> ````markdown
+> # Release checklist
+>
+> | Step | Owner |
+> |---|---|
+> | Build | CI |
+> | Review | Team |
+>
+> ```mermaid
+> flowchart LR
+>   A[Build] --> B{Tests pass?}
+>   B -- yes --> C[Release]
+>   B -- no --> A
+> ```
+> ````
+>
+> Keyboard shortcuts (Ctrl+Shift+Alt+V, C, X) are optional: every action also has a ribbon button.
+> Support: https://md2nativedocx.com/support/ · Source code: https://github.com/nicolasbridelance/md2nativedocx
+
+## Après l'acceptation
+
+- Ajouter le badge « Get it from Microsoft AppSource » sur la page de l'outil Word du site et dans le README.
+- Ajouter le lien AppSource à `llms.txt` et aux données structurées de la page de l'outil.
+- Annoncer (une fois, par canal : TODO §1 visibilité) ; c'est aussi le moment de publier l'article
+  `docs/outreach/devto-markdown-to-word.md` s'il ne l'est pas déjà.

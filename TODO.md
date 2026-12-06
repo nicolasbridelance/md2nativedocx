@@ -180,8 +180,14 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
    - **soumission à la boutique de Microsoft avancée du lot 3 au lot 1** (proposé et accepté le
      2026-12-05 : l'examen prend des semaines, les derniers réglages se finissent pendant). Fait : pages
      de confidentialité, de conditions d'utilisation et d'assistance en six langues
-     (`packages/web/src/text-pages.mjs`), liées depuis le pied de chaque page. Reste : URL publiques du
-     manifeste (domaine `md2nativedocx.com`), compte Partner Center (au mainteneur), captures de la fiche ;
+     (`packages/web/src/text-pages.mjs`), liées depuis le pied de chaque page. ~~URL publiques du
+     manifeste~~ (fait le 2026-12-06 : `https://md2nativedocx.com/word/manifest.xml`, écrit par
+     `npm run build:site -w packages/word-addin`, publié par `pages.yml`, déclaré valide par
+     `office-addin-manifest validate`). Dossier de la fiche, textes en anglais et en français, notes pour
+     l'équipe de validation : `docs/store/appsource.md`. Reste, **bloquant pour la validation** (politique
+     1120 : partout où `SharedRuntime 1.1` existe) : essais dans Word sur le web (Edge, Chrome, Firefox,
+     Safari) et Word pour Mac ; essai du manifeste publié chargé par « Charger mon complément » ; captures
+     1280 × 720 ; compte Partner Center (au mainteneur) ;
    - ~~**mesure sans pistage**~~ (décision du mainteneur, 2026-12-05 : la promesse « aucun contact avec un
      autre site » est gardée ; fait le même jour) : sous chaque conversion du site et du volet de l'add-in,
      👍 / 👎 / « Signaler un problème » sont de simples liens vers un ticket GitHub prérempli
