@@ -341,32 +341,45 @@ un parcours en plusieurs étapes. Entre deux actions, il montre en direct le Mar
 le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sens.
 
 - **Ouverture = action.** « Coller du Markdown » ouvre le volet, qui colle aussitôt, comme un Ctrl+V.
-  Si le volet est déjà ouvert, le bouton relance le collage. Depuis le runtime partagé (2026-12-05),
+  Si le volet est déjà ouvert, le bouton relance le collage. Quand le volet ne peut pas lire le
+  presse-papiers (pas de focus, permission refusée, et toujours dans Word sur le web : vérifié le
+  2026-12-06, volet cliqué à la main, rien n'a été collé), la carte renvoie à la zone Markdown → Word :
+  « Word ne laisse pas le volet lire le presse-papiers : cliquez dans la zone ci-dessus, puis Ctrl+V. » Depuis le runtime partagé (2026-12-05),
   chaque bouton est une commande de la page du volet, qui affiche le volet puis agit : le volet a alors
   le focus, et le presse-papiers avec lui (§2.13, lot 3).
 - **Emplacement de l'insertion :** le contenu va là où était le curseur **au moment du clic**, même si
   la personne a cliqué ailleurs pendant la conversion. La sélection est lue au clic et suivie
   (`trackedObjects`), puis remplacée à la fin de la conversion. Après l'insertion, le curseur se place
   juste après le contenu collé, comme pour un Ctrl+V.
-- **Disposition**, de haut en bas, sur une seule colonne qui tient dans 320 px de large :
-  1. **Carte d'état** de la dernière action : une icône d'état, une phrase, puis le bilan (§2.5).
-  2. **Notes**, repliées sous la carte : « 2 notes » s'ouvre en liste. Une note par diagramme concerné,
-     dans le vocabulaire de l'utilisateur.
-  3. **Bouton principal** : « Coller du Markdown » (la même action que le ruban). En dessous, en lien
-     discret : « Coller dans une zone de texte » (la zone de collage manuel, qui fonctionne sans
-     permission).
+- **Une zone par sens, nommée par son sens, et un seul geste par zone** (décision du mainteneur,
+  2026-12-06). Avant, la vue de collage disait « coller » cinq fois pour deux gestes (le bouton qui lit le
+  presse-papiers, la zone où l'on colle soi-même), sans dire lequel prendre ; le sens n'était jamais
+  montré, et la seule zone qui gardait du texte était la sortie. **Disposition**, de haut en bas, sur une
+  seule colonne qui tient dans 320 px de large :
+  1. **Markdown → Word.** Une zone en pointillés : « Collez du Markdown ici (Ctrl+V) ou déposez un fichier
+     .md ». C'est la seule entrée du volet, la même sur le web et sous Windows. Ce qu'on y colle ou dépose
+     va au curseur ; la zone ne garde rien (pas de tampon : Word sait annuler un collage par Ctrl+Z, un
+     bouton « Insérer » serait un clic de plus à chaque fois) et ne prend pas la frappe (ce n'est pas un
+     éditeur). En dessous, un lien « Choisir un fichier .md ». Plus de bouton « Coller du Markdown » dans
+     le volet : il doublait la zone, et dans Word sur le web il ne pouvait pas aboutir. Le bouton du ruban
+     reste le raccourci.
+  2. **Word → Markdown.** Le Markdown en direct du document (ci-dessous), avec un seul bouton « Copier »
+     dans son titre.
+  3. **Carte d'état** de la dernière action (une icône d'état, une phrase, puis le bilan, §2.5), avec ses
+     **notes** repliées (« 2 notes » s'ouvre en liste, une note par diagramme concerné, dans le
+     vocabulaire de l'utilisateur). Elle se place **sous la zone du sens de l'action** : sous la zone
+     d'entrée pour Coller, Ouvrir et Insérer ; sous le titre Word → Markdown pour Copier, Couper et
+     Enregistrer en .md. Sans action, pas de carte : les mots de chaque zone disent quoi faire.
   4. **Pied de volet** : la ligne du moteur (« Pandoc 3.x, dans Word : rien n'est envoyé nulle
      part »), puis les liens « Réglages » et « Aide ». L'aide renvoie au manuel en ligne.
 - **Pas d'en-tête dans le volet** : Word affiche déjà le nom de l'add-in en haut du volet. Le répéter
   coûte une ligne sur une surface étroite.
-- **Vues :** une seule page avec trois vues, *Coller*, *Fichier* et *Réglages*. Le bouton du ruban
-  choisit la vue par l'adresse qu'il ouvre (`pane.html?view=settings`). **À vérifier au lot 1 :** si
-  Word recharge le volet quand deux boutons ouvrent le même `TaskpaneId` avec des adresses différentes.
-  Un rechargement relancerait la préparation du moteur, qui prend quelques secondes même depuis le
-  cache. Si c'est le cas, la vue passe par l'ancre de l'adresse sans recharger, ou on passe au *shared
-  runtime* plus tôt (§2.13).
-- **Markdown en direct (D11)**, sous les boutons de la vue, dans les vues *Coller*, *Copier* et *Fichier*,
-  sur toute la hauteur qui reste : le Markdown de **tout le document**, côte à côte avec la page, comme
+- **Vues :** une seule page avec deux vues, la vue principale (les deux zones) et *Réglages*. Les boutons
+  du ruban sont des commandes de la page (runtime partagé) : « Ouvrir un fichier .md » et « Insérer un
+  fichier .md » affichent au-dessus de la zone d'entrée le choix « Au curseur | Nouveau document », et la
+  zone dit alors où va son Markdown ; « Enregistrer en .md » convertit aussitôt, la carte demandant le clic
+  qu'exige la boîte Enregistrer sous quand celui du ruban est trop ancien.
+- **Markdown en direct (D11)**, dans la zone Word → Markdown, sur toute la hauteur qui reste : le Markdown de **tout le document**, côte à côte avec la page, comme
   la source à côté de l'aperçu dans VS Code. La ligne du paragraphe où est le curseur est marquée et
   gardée visible ; un clic sur une ligne amène le curseur de Word au début de son paragraphe, et Word y
   défile. Word ne donne pas aux compléments sa position de défilement : c'est le curseur qu'on suit, pas
@@ -378,14 +391,19 @@ le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sen
   l'arrêt. Une seule mise à jour à la fois : une modification pendant l'une en demande une autre après,
   au lieu d'une seconde conversion en file dans le worker. Les paragraphes sont retrouvés dans le Markdown
   par leur texte, dans l'ordre (`live-map.mjs`), texte lu dans le flat OPC par le worker
-  (`word-paragraphs.mjs`) plutôt que demandé à Word, qui en était figé deux fois plus longtemps. Un lien « Copier » met tout le Markdown dans le presse-papiers. En
+  (`word-paragraphs.mjs`) plutôt que demandé à Word, qui en était figé deux fois plus longtemps. Le bouton « Copier » met tout le Markdown dans le presse-papiers. Quand Word refuse
+  l'écriture dans le presse-papiers (Copier, Copier en Markdown, Couper en Markdown, ou Enregistrer en .md
+  sans fichier possible), la même zone montre le Markdown en texte simple, sélectionné, et la carte dit
+  « Ctrl+C » : pas de seconde zone. Elle revient au document dès que la sélection ou le contenu de Word
+  change. En
   lecture seule : c'est le texte qu'« Enregistrer en .md » écrirait, avec les mêmes notes (liens, images,
   dessins, tableaux). Garde-fous : rien n'est converti quand le volet est caché ou pendant une action ; au-delà de 5
   millions de caractères de contenu Word (images comprises), le bloc renvoie à « Enregistrer en .md » au
   lieu de convertir.
 - **Jamais d'éditeur dans le volet** : pas de zone pour écrire du Mermaid avec un aperçu, pas de
   retouche de diagramme. Le diagramme se modifie dans Word, avec les outils de Word (principe directeur
-  et cahier des charges §2). La zone de collage manuel reçoit un collage ; ce n'est pas un éditeur.
+  et cahier des charges §2). La zone Markdown → Word reçoit un collage ou un fichier ; la frappe n'y fait
+  rien.
 
 ## 2.5 Les états du volet
 
@@ -400,9 +418,9 @@ Même schéma à quatre états que dans VS Code, sur la carte d'état :
 
 L'état reste affiché jusqu'à l'action suivante. Un collage sans aucun diagramme dit seulement « Collé. ».
 
-Pour « Ouvrir un fichier .md » et « Insérer un fichier .md », la vue *Fichier* présente d'abord un
-choix de fichier (une grande zone « Choisir un fichier .md », qui accepte aussi le glisser-déposer).
-Les quatre états suivent ensuite, avec leur propre verbe.
+Pour « Ouvrir un fichier .md » et « Insérer un fichier .md », la zone Markdown → Word attend un fichier
+(déposé, ou par le lien « Choisir un fichier .md ») ou un collage, avec le choix « Au curseur | Nouveau
+document » au-dessus. Les quatre états suivent ensuite, avec leur propre verbe.
 
 ## 2.6 Vocabulaire et textes
 
@@ -471,28 +489,28 @@ modèle d'entreprise serait un réglage du lot 3, seulement si quelqu'un le dema
    Markdown : titres, tableaux et diagrammes deviennent du vrai Word. » Le lien « En savoir plus »
    n'est pas affiché par Word, donc on n'y met rien d'utile.
 2. **Au premier volet**, la carte d'état est remplacée par trois étapes courtes, illustrées : copier
-   du Markdown (d'une IA, d'un wiki) ; cliquer sur Coller du Markdown ; modifier les diagrammes comme
+   du Markdown (d'une IA, d'un wiki) ; le coller dans la zone Markdown → Word du volet (Ctrl+V), sans
+   renvoyer au ruban puisqu'on est déjà dans le volet ; modifier les diagrammes comme
    n'importe quelle forme Word. La personne la ferme par « Compris », et elle ne revient plus. Ce
    premier volet coïncide avec le téléchargement du moteur, qui lui donne le temps d'être lu.
 3. **Permission du presse-papiers** : au premier collage, WebView2 demande l'accès au presse-papiers
    (spike 1). Le volet l'annonce juste avant : « Word va vous demander l'accès au presse-papiers : il
-   sert seulement à lire ce que vous collez. » Si la personne refuse, la zone de collage manuel prend
-   le relais sans message d'erreur.
+   sert seulement à lire ce que vous collez. » Si la personne refuse, la carte renvoie à la zone
+   Markdown → Word, sans message d'erreur.
 
 ## 2.10 Erreurs
 
 Chaque cas dit ce qui s'est passé et propose une seule action. Les codes d'erreur d'Office.js qui
 distinguent les cas marqués **à vérifier** seront relevés au lot 1, en provoquant chaque cas dans Word.
-Dans la vue Coller, l'action « Coller du Markdown » est le bouton principal, juste sous la carte : la
-carte ne le répète pas (vérifié dans Word le 2026-12-04, deux boutons identiques l'un sous l'autre).
+La zone Markdown → Word est toujours là, juste au-dessus de la carte : les cas du presse-papiers y
+renvoient au lieu d'ajouter un bouton.
 
 | Cas | Message | Action |
 |---|---|---|
-| Volet ouvert par le bouton du ruban sans recevoir le focus (le cas courant : vérifié dans Word le 2026-12-04, Word garde le focus dans le document et `window.focus()` ne le prend pas) | Carte d'information : « Cliquez sur Coller du Markdown ci-dessous : Word ne laisse pas le volet lire le presse-papiers à son ouverture. » La zone manuelle ne s'ouvre pas : elle paraîtrait active alors qu'un Ctrl+V irait dans le document, en Markdown brut. | Coller du Markdown |
-| Presse-papiers illisible (permission refusée) | Pas un bandeau d'erreur : la zone de collage manuel s'ouvre avec « Collez le Markdown ici (Ctrl+V). » | — |
-| Presse-papiers vide ou sans texte (une image) | « Le presse-papiers ne contient pas de texte. Copiez du Markdown, puis recommencez. » | Coller du Markdown |
+| Presse-papiers illisible : volet sans focus après le bouton du ruban (Word garde le focus dans le document, `window.focus()` ne le prend pas, vérifié le 2026-12-04), permission refusée, ou Word sur le web | Carte d'information : « Word ne laisse pas le volet lire le presse-papiers : cliquez dans la zone ci-dessus, puis Ctrl+V. » Il faut un clic dans la zone : sans focus, un Ctrl+V irait dans le document, en Markdown brut. | — (la zone, juste au-dessus) |
+| Presse-papiers vide ou sans texte (une image) | « Le presse-papiers ne contient pas de texte. Copiez du Markdown, puis recommencez. » | Réessayer |
 | Document protégé (Restreindre la modification). Vérifié le 2026-12-04 : Word renvoie `GeneralException` sur `insertOoxml`, le volet demande alors `Document.protectionType` (WordApiDesktop 1.4) | « Ce document est protégé contre les modifications. » | — |
-| Curseur hors du corps du document : en-tête, pied de page, note, zone de texte, commentaire. Vérifié le 2026-12-04 pour l'en-tête : Word refuse dès la lecture de la mise en page ; le volet regarde `Range.parentBody.type` (WordApi 1.3) avant de convertir, corps et cellules de tableau acceptés. Contrôle de contenu verrouillé : **à vérifier** | « Word refuse le collage à cet endroit. Placez le curseur dans le corps du texte. » | Coller du Markdown ; Réessayer dans la vue Fichier |
+| Curseur hors du corps du document : en-tête, pied de page, note, zone de texte, commentaire. Vérifié le 2026-12-04 pour l'en-tête : Word refuse dès la lecture de la mise en page ; le volet regarde `Range.parentBody.type` (WordApi 1.3) avant de convertir, corps et cellules de tableau acceptés. Contrôle de contenu verrouillé : **à vérifier** | « Word refuse le collage à cet endroit. Placez le curseur dans le corps du texte. » | Réessayer |
 | Moteur non téléchargeable (hors ligne au premier usage, proxy d'entreprise) | « Le moteur de conversion (63 Mo) n'a pas pu être téléchargé. Vérifiez la connexion. » | Réessayer |
 | Empreinte du moteur différente de celle attendue | « Le moteur téléchargé n'est pas celui attendu ; il n'a pas été lancé. » | Réessayer · Copier les détails techniques |
 | Word sans WordApiDesktop 1.3 (Word sur le web, Word ancien) | Pas une erreur : une note « Taille des diagrammes : page Letter supposée ». | — |

@@ -18,8 +18,11 @@
  *   - `open`, `insert`: a .md file opened in a new document, or inserted at the cursor.
  *   - `settings`: diagram options and the pane's appearance (§2.8, D9).
  *
- * Between actions, the pane shows the whole document's Markdown beside the page (D11): the cursor's line
- * marked and kept in view, a click on a line taking Word's cursor to its paragraph (live-map.mjs).
+ * The pane has one section per direction, each named by it and with one gesture (UX_SPEC §2.4): Markdown →
+ * Word, a box that takes a paste (Ctrl+V) or a dropped .md file and puts it at the cursor; Word → Markdown,
+ * the whole document's Markdown beside the page (D11), the cursor's line marked and kept in view, a click
+ * on a line taking Word's cursor to its paragraph (live-map.mjs), with one Copy button. Each action's
+ * receipt (card, notes, feedback) sits under the section of its direction.
  *
  * Ctrl+Shift+Alt+V, C and X run paste, copy and cut. Started with the pane closed, a shortcut closes it
  * again when all went well and there is nothing to read, which gives the focus back to the document; when
@@ -368,8 +371,9 @@ function base64(bytes) {
  */
 function showCard(state, text, extra = {}) {
   $('card').dataset.state = state;
-  $('card').hidden = state === 'idle' && !text; // nothing to say yet (the File view before a file)
+  $('card').hidden = state === 'idle'; // nothing to say yet: the section's own words say what to do
   $('card-text').textContent = text;
+  $('card-details').hidden = true;
   const bar = /** @type {HTMLProgressElement} */ ($('card-progress'));
   bar.hidden = extra.progress === undefined;
   if (extra.progress !== undefined) bar.value = extra.progress;
@@ -412,10 +416,12 @@ async function copyDetails(error) {
     await navigator.clipboard.writeText(technicalDetails(error));
     showCard('error', `${$('card-text').textContent} ${t.detailsCopied}`, { actions: [] });
   } catch {
-    // The clipboard refused: show the details in the manual box, where they can be selected and copied.
-    showView('paste');
-    $('manual').hidden = false;
-    /** @type {HTMLTextAreaElement} */ ($('manual-text')).value = technicalDetails(error);
+    // The clipboard refused: the details in the card, selected, for a Ctrl+C.
+    const box = /** @type {HTMLTextAreaElement} */ ($('card-details'));
+    box.value = technicalDetails(error);
+    box.hidden = false;
+    box.focus();
+    box.select();
   }
 }
 
@@ -429,8 +435,7 @@ async function copyDetails(error) {
 function showFailure(err, action, retry, locked = false) {
   const error = /** @type {any} */ (err);
   const details = { label: t.copyDetails, run: () => void copyDetails(error) };
-  // In the Paste view the action is the main Paste button just below the card: not repeated in it.
-  const again = action === 'paste' ? [] : [{ label: t.retry, run: retry }];
+  const again = [{ label: t.retry, run: retry }];
   if (error instanceof ConversionError && error.reason === 'network') return showCard('error', t.engineNetwork, { actions: [{ label: t.retry, run: retry }] });
   if (error instanceof ConversionError && error.reason === 'integrity') return showCard('error', t.engineIntegrity, { actions: [{ label: t.retry, run: retry }, details] });
   if (error instanceof ConversionError && error.reason === 'unsupported') return showCard('error', t.engineUnsupported, { actions: [details] });
@@ -534,7 +539,7 @@ let busy = false;
 
 function setBusy(value) {
   busy = value;
-  for (const id of ['paste-btn', 'copy-btn', 'file-input']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
+  for (const id of ['entry', 'file-input', 'live-copy']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
   if (!value) scheduleLive(); // the action may have changed the document or the selection
 }
 
@@ -547,6 +552,7 @@ async function convertInPlace(markdown, action) {
   if (busy) return;
   setBusy(true);
   waiting = action;
+  placeResult('to-word');
   $('notes').hidden = true;
   showFeedback(null);
   showCard('busy', t.verbs[action].busy);
@@ -565,7 +571,7 @@ async function convertInPlace(markdown, action) {
     showFeedback(feedbackFacts(action, { types: result.types, kinds: result.kinds, warnings: notes, ms: result.ms }));
   } catch (err) {
     if (target) await release(target);
-    showFailure(err, action, () => void (action === 'paste' ? pasteClipboard() : convertInPlace(markdown, action)), await isProtected());
+    showFailure(err, action, () => void convertInPlace(markdown, action), await isProtected());
   } finally {
     waiting = null;
     setBusy(false);
@@ -577,6 +583,7 @@ async function openAsDocument(markdown) {
   if (busy) return;
   setBusy(true);
   waiting = 'open';
+  placeResult('to-word');
   $('notes').hidden = true;
   showFeedback(null);
   showCard('busy', t.verbs.open.busy);
@@ -605,16 +612,18 @@ async function openAsDocument(markdown) {
   }
 }
 
-/** Reads the clipboard; when it cannot, offers the text box instead, without an error (§2.10). */
+/**
+ * Paste Markdown from the ribbon: reads the clipboard and puts its Markdown at the cursor. When the pane
+ * cannot read it, the card points to the Markdown → Word box, without an error (§2.10): no focus (the
+ * command's showAsTaskpane() did not bring it, or the person clicked back into the document; window.focus()
+ * does not take it, verified in Word 2026-12-04), permission refused, or Word on the web, where the pane
+ * never reads the clipboard (verified 2026-12-06 with the pane clicked by hand: nothing was pasted).
+ */
 async function pasteClipboard() {
   if (busy) return;
-  if (!document.hasFocus()) {
-    // The command's showAsTaskpane() did not bring the focus (showPane), or the person clicked back into
-    // the document: the clipboard cannot be read (window.focus() does not take the focus, verified in
-    // Word 2026-12-04). The pane's own button works at the first click. Not the manual box: it would look
-    // focused while Ctrl+V goes to the document, as raw Markdown.
-    showCard('info', t.clickToPaste);
-    $('paste-btn').focus();
+  placeResult('to-word');
+  if (!document.hasFocus() || Office.context.platform === Office.PlatformType.OfficeOnline) {
+    pointToEntry();
     return;
   }
   if (!flag.get('clipboardAsked')) {
@@ -625,26 +634,31 @@ async function pasteClipboard() {
   try {
     text = await navigator.clipboard.readText();
   } catch {
-    // Permission refused (§2.9): the manual box takes over, without an error.
-    showCard('idle', t.ready);
-    openManual();
+    // Permission refused (§2.9): the box takes over, without an error.
+    pointToEntry();
     return;
   }
   if (!text.trim()) {
-    showCard('error', t.emptyClipboard); // its action is the main Paste button, just below
+    showCard('error', t.emptyClipboard, { actions: [{ label: t.retry, run: () => void pasteClipboard() }] });
     return;
   }
   await convertInPlace(text, 'paste');
 }
 
+/** The clipboard could not be read: the card says to paste into the box, which takes the focus if it can. */
+function pointToEntry() {
+  showCard('info', t.pasteInEntry);
+  $('entry').focus();
+}
+
 /**
- * What the way-back view does (Word → Markdown): Copy as Markdown, Cut as Markdown after the Cut command,
- * Save as .md after the ".md file" menu's Save. Set by `setWayBack()`.
+ * The last Word → Markdown command: Copy as Markdown, Cut as Markdown, or Save as .md from the ".md file"
+ * menu. Its card's buttons ("Convert anyway", the click Word asks for) run it again.
  * @type {'copy' | 'cut' | 'save'}
  */
 let wayBack = 'copy';
 
-/** The view's main button, and "Convert anyway" above the size asked about. */
+/** "Convert anyway" above the size asked about, and the card's button when the clipboard needs a click. */
 const runWayBack = (allowLarge = false) => (wayBack === 'save' ? saveAsMarkdown(allowLarge) : copyAsMarkdown(allowLarge));
 
 /**
@@ -658,12 +672,10 @@ const runWayBack = (allowLarge = false) => (wayBack === 'save' ? saveAsMarkdown(
 async function copyAsMarkdown(allowLarge = false) {
   if (busy) return;
   const action = wayBack;
-  $('copy-out').hidden = true;
+  placeResult('to-md');
   if (!document.hasFocus()) {
-    // As for Paste: without the focus the clipboard cannot be written. Its own button works at the first
-    // click.
-    showCard('info', action === 'cut' ? t.clickToCut : t.clickToCopy);
-    $('copy-btn').focus();
+    // As for Paste: without the focus the clipboard cannot be written. A click in the pane gives it.
+    showCard('info', action === 'cut' ? t.clickToCut : t.clickToCopy, { actions: [{ label: t.verbs[action].button, run: () => void copyAsMarkdown() }] });
     return;
   }
   setBusy(true);
@@ -732,7 +744,7 @@ async function documentOoxml() {
  */
 async function saveAsMarkdown(allowLarge = false) {
   if (busy) return;
-  $('copy-out').hidden = true;
+  placeResult('to-md');
   setBusy(true);
   waiting = 'save';
   $('notes').hidden = true;
@@ -804,7 +816,7 @@ async function pickAndWrite(markdown, name) {
     });
   } catch (err) {
     if (/** @type {any} */ (err)?.name === 'AbortError') {
-      showCard('info', t.saveCancelled); // its action is the main Save button, just below
+      showCard('info', t.saveCancelled, { actions: [{ label: t.verbs.save.button, run: () => void pickAndWrite(markdown, name) }] });
       return;
     }
     showByHand(markdown, t.documentOutLabel, t.saveByHand);
@@ -821,92 +833,118 @@ async function pickAndWrite(markdown, name) {
 }
 
 /**
- * The Markdown shown selected in the view's box, for a Ctrl+C, when it could not go where it was meant to.
+ * The Markdown shown selected in the Word → Markdown frame, for a Ctrl+C, when it could not go where it was
+ * meant to: plain text in place of the live lines (a selection across them would lose the blank lines), kept
+ * until Word's selection or content changes (`unpinLive`).
  * @param {string} markdown
- * @param {string} label What the box holds.
+ * @param {string} label What the frame holds now.
  * @param {string} message
  */
 function showByHand(markdown, label, message) {
-  const out = /** @type {HTMLTextAreaElement} */ ($('copy-out-text'));
-  $('copy-out-label').textContent = label;
+  const out = /** @type {HTMLTextAreaElement} */ ($('out-text'));
+  live.pinned = true;
   out.value = markdown;
-  $('copy-out').hidden = false;
+  out.hidden = false;
+  $('live-text').hidden = true;
+  $('live-copy').hidden = true;
+  $('live-hint').textContent = label;
+  placeResult('to-md');
+  showCard('info', message);
   out.focus();
   out.select();
-  showCard('info', message);
 }
 
-function openManual() {
-  $('manual').hidden = false;
-  $('manual-text').focus();
+/** Back from the Markdown shown by hand to the document's live Markdown. */
+function unpinLive() {
+  if (!live.pinned) return;
+  live.pinned = false;
+  const out = /** @type {HTMLTextAreaElement} */ ($('out-text'));
+  out.hidden = true;
+  out.value = '';
+  scheduleLive();
+}
+
+/**
+ * Markdown that came into the box (a paste, a drop): at the cursor, or in a new document when the Open
+ * command chose that.
+ * @param {string} text
+ * @param {'paste' | 'insert'} action
+ */
+function enter(text, action) {
+  if (busy || !text.trim()) return;
+  if (!$('file-mode').hidden && fileMode() === 'open') void openAsDocument(text);
+  else void convertInPlace(text, action);
 }
 
 /** @param {File} file */
 async function takeFile(file) {
   const text = await file.text();
   if (!text.trim() || text.includes('\u0000')) {
+    placeResult('to-word');
     showCard('error', t.fileNotText);
     return;
   }
-  if (fileMode() === 'open') await openAsDocument(text);
-  else await convertInPlace(text, 'insert');
+  enter(text, 'insert');
 }
 
-// --- Views --------------------------------------------------------------------------------------------
+// --- Views ---------------------------------------------------------------------------------------------
 
 const canOpen = () => Office.context.requirements.isSetSupported('WordApi', '1.3');
 const fileMode = () => /** @type {'open' | 'insert'} */ ((/** @type {HTMLInputElement | null} */ (document.querySelector('input[name="file-mode"]:checked')))?.value ?? 'insert');
 
-/**
- * The view Settings goes back to: the last one a command or the Add-ins menu showed.
- * @type {'paste' | 'copy' | 'file'}
- */
-let home = 'paste';
-
-/** @param {'paste' | 'copy' | 'file' | 'settings'} view */
+/** @param {'main' | 'settings'} view */
 function showView(view) {
-  if (view !== 'settings') home = view;
-  $('view-paste').hidden = view !== 'paste';
-  $('view-copy').hidden = view !== 'copy';
-  $('view-file').hidden = view !== 'file';
-  $('view-settings').hidden = view !== 'settings';
-  $('result').hidden = view === 'settings';
-  $('live').hidden = view === 'settings';
-  $('nav-settings').hidden = view === 'settings';
-  $('welcome').hidden = view === 'settings' || flag.get('welcomed');
-  // Back from Settings to Paste before any action: the card says what to do, as on a first opening.
-  if (view === 'paste' && $('card').dataset.state === 'idle') showCard('idle', t.ready);
-  if (view === 'copy' && $('card').dataset.state === 'idle') showCard('idle', wayBackReady());
+  const main = view === 'main';
+  $('to-word').hidden = !main;
+  $('live').hidden = !main;
+  $('result').hidden = !main;
+  $('view-settings').hidden = main;
+  $('nav-settings').hidden = !main;
+  $('welcome').hidden = !main || flag.get('welcomed');
   scheduleLive();
 }
 
-/** The way-back view's first words: what to select, or for Save, what the button does. */
-const wayBackReady = () => (wayBack === 'save' ? t.saveReady : wayBack === 'cut' ? t.cutReady : t.copyReady);
+/**
+ * Puts the card, its notes and the feedback line under the section of the action's direction.
+ * @param {'to-word' | 'to-md'} where
+ */
+function placeResult(where) {
+  const slot = $(`${where}-result`);
+  if ($('result').parentElement !== slot) slot.append($('result'));
+}
 
 /**
- * Sets what the way-back view does, with its button's words and icon: Cut's scissors, not the two sheets.
+ * Sets the last Word → Markdown command, for the card's buttons that run it again.
  * @param {'copy' | 'cut' | 'save'} mode
  */
 function setWayBack(mode) {
   wayBack = mode;
-  $('copy-label').textContent = t.verbs[mode].button;
-  /** @type {HTMLImageElement} */ ($('copy-btn').querySelector('img')).dataset.icon = mode;
-  applyIcons();
 }
 
-/** Clears the last action's card, notes, thanks and by-hand boxes: a new command starts afresh. */
+/** Clears the last action's card, notes, thanks and Markdown shown by hand: a new command starts afresh. */
 function clearResult() {
   showCard('idle', '');
   $('notes').hidden = true;
   showFeedback(null);
-  $('copy-out').hidden = true;
-  $('manual').hidden = true;
+  unpinLive();
 }
 
+/**
+ * Where the box's Markdown goes, shown by the Open and Insert commands only: at the cursor otherwise.
+ * @param {'open' | 'insert' | null} mode null hides the choice.
+ */
 function setFileMode(mode) {
-  const input = /** @type {HTMLInputElement} */ (document.querySelector(`input[name="file-mode"][value="${mode}"]`));
-  input.checked = true;
-  $('file-hint').textContent = mode === 'open' ? t.fileOpenHint : t.fileInsertHint;
+  // Without "New document" (no WordApi 1.3, D3) there is nothing to choose: the Markdown goes to the cursor.
+  $('file-mode').hidden = mode === null || !canOpen();
+  const chosen = mode ?? 'insert';
+  /** @type {HTMLInputElement} */ (document.querySelector(`input[name="file-mode"][value="${chosen}"]`)).checked = true;
+  setEntryWords(chosen);
+}
+
+/** The box's words follow where its Markdown goes. @param {'open' | 'insert'} mode */
+function setEntryWords(mode) {
+  /** @type {HTMLTextAreaElement} */ ($('entry')).placeholder = mode === 'open' ? t.entryOpen : t.entry;
+  $('entry').setAttribute('aria-label', mode === 'open' ? t.entryOpen : t.entry);
 }
 
 // --- Live Markdown (UX_SPEC §2.4, D11) ------------------------------------------------------------------
@@ -935,10 +973,13 @@ let cursorTimer = 0;
  */
 const refresh = { running: false, again: false, lastReadMs: 0 };
 /** The Markdown shown, and the line each of the document's paragraphs became (live-map.mjs). */
-const live = { markdown: '', lines: /** @type {number[]} */ ([]), here: -1 };
+const live = { markdown: '', lines: /** @type {number[]} */ ([]), here: -1, pinned: false };
 
-/** Converting is worth it only when the block can be seen and the engine is up, between actions. */
-const liveWanted = () => !$('live').hidden && document.visibilityState === 'visible' && engine.ready && !busy;
+/**
+ * Converting is worth it only when the block can be seen and the engine is up, between actions, and not
+ * while it holds Markdown shown by hand for a Ctrl+C.
+ */
+const liveWanted = () => !$('live').hidden && document.visibilityState === 'visible' && engine.ready && !busy && !live.pinned;
 
 /** The document changed, or the block came into view: its Markdown is redone once things are quiet. */
 function scheduleLive() {
@@ -953,6 +994,7 @@ function scheduleLive() {
 
 /** The selection moved: the cursor's line is marked once things are quiet. */
 function scheduleCursor() {
+  unpinLive(); // back in the document: the Markdown shown by hand gives way to the document's
   clearTimeout(cursorTimer);
   cursorTimer = window.setTimeout(() => void followCursor(), LIVE_CURSOR_DELAY_MS);
 }
@@ -1076,13 +1118,14 @@ async function goToLine(event) {
 
 /** The live block's Copy: the whole Markdown to the clipboard; when Word refuses, selected for a Ctrl+C. */
 async function copyLive() {
+  clearResult();
   try {
     await navigator.clipboard.writeText(live.markdown);
     $('live-copy').textContent = t.live.copied;
     setTimeout(() => { $('live-copy').textContent = t.live.copy; }, 1500);
   } catch {
-    // Writing refused: the Markdown selected in the block, for Ctrl+C.
-    window.getSelection()?.selectAllChildren($('live-text'));
+    // Writing refused (Word on the web, the focus elsewhere): the Markdown selected, for a Ctrl+C.
+    showByHand(live.markdown, t.documentOutLabel, t.copyByHand);
   }
 }
 
@@ -1094,7 +1137,10 @@ async function copyLive() {
 function followDocument() {
   Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, scheduleCursor);
   if (Office.context.requirements.isSetSupported('WordApi', '1.6')) {
-    const changed = async () => scheduleLive();
+    const changed = async () => {
+      unpinLive();
+      scheduleLive();
+    };
     Word.run(async (context) => {
       context.document.onParagraphChanged.add(changed);
       context.document.onParagraphAdded.add(changed);
@@ -1216,8 +1262,8 @@ function fillText() {
   document.documentElement.lang = t.lang;
   const text = {
     'welcome-title': t.welcomeTitle, 'welcome-done': t.welcomeDone,
-    'paste-label': t.verbs.paste.button, 'copy-label': t.verbs[wayBack].button, 'copy-out-label': t.copyOutLabel, 'manual-toggle': t.manualToggle, 'manual-label': t.manualLabel,
-    'file-open-label': t.fileOpen, 'file-insert-label': t.fileInsert, 'file-choose': t.fileChoose, 'file-drop': t.fileDrop,
+    'to-word-title': t.toWord, 'live-title': t.toMarkdown,
+    'file-open-label': t.fileOpen, 'file-insert-label': t.fileInsert, 'file-choose': t.fileChoose,
     'back-label': t.back, 's-diagrams': t.sectionDiagrams, 's-smartart': t.smartArt, 's-smartart-hint': t.smartArtHint,
     's-style': t.smartArtStyle, 's-charts': t.charts, 's-charts-hint': t.chartsHint, 's-look': t.sectionLook,
     's-theme': t.theme, 's-icons': t.iconStyle, 's-icons-note': t.iconRibbonNote, reset: t.reset, 'not-saved': t.notSaved,
@@ -1230,35 +1276,38 @@ function fillText() {
 }
 
 function wire() {
-  $('paste-btn').addEventListener('click', () => void pasteClipboard());
-  $('manual-toggle').addEventListener('click', openManual);
-  $('manual-text').addEventListener('paste', (event) => {
-    const text = event.clipboardData?.getData('text/plain') ?? '';
-    event.preventDefault(); // the text goes into the document, not into the box
-    if (text.trim()) void convertInPlace(text, 'paste');
+  const entry = /** @type {HTMLTextAreaElement} */ ($('entry'));
+  entry.addEventListener('paste', (event) => {
+    event.preventDefault(); // the Markdown goes into the document, not into the box
+    enter(event.clipboardData?.getData('text/plain') ?? '', 'paste');
   });
+  // Not an editor (§2.4): typing, deleting and the like do nothing; a paste or a drop is taken above.
+  entry.addEventListener('beforeinput', (event) => event.preventDefault());
+  entry.addEventListener('dragover', (e) => { e.preventDefault(); entry.classList.add('over'); });
+  entry.addEventListener('dragleave', () => entry.classList.remove('over'));
+  entry.addEventListener('drop', (e) => {
+    e.preventDefault();
+    entry.classList.remove('over');
+    const file = e.dataTransfer?.files?.[0];
+    if (file) {
+      if (!busy) void takeFile(file);
+    } else {
+      enter(e.dataTransfer?.getData('text/plain') ?? '', 'paste');
+    }
+  });
+
   $('welcome-done').addEventListener('click', () => { flag.set('welcomed'); $('welcome').hidden = true; });
   $('nav-settings').addEventListener('click', () => showView('settings'));
-  $('back').addEventListener('click', () => showView(home));
-  $('copy-btn').addEventListener('click', () => void runWayBack());
+  $('back').addEventListener('click', () => showView('main'));
   $('nav-help').addEventListener('click', () => openInBrowser(HELP_URL));
   for (const verdict of /** @type {const} */ (['good', 'bad', 'problem'])) $(`feedback-${verdict}`).addEventListener('click', () => sendFeedback(verdict));
 
-  $('file-mode').addEventListener('change', () => setFileMode(fileMode()));
+  $('file-mode').addEventListener('change', () => setEntryWords(fileMode()));
   const input = /** @type {HTMLInputElement} */ ($('file-input'));
   input.addEventListener('change', () => {
     const file = input.files?.[0];
     input.value = ''; // the same file can be chosen again
     if (file) void takeFile(file);
-  });
-  const drop = $('drop');
-  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
-  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-  drop.addEventListener('drop', (e) => {
-    e.preventDefault();
-    drop.classList.remove('over');
-    const file = e.dataTransfer?.files?.[0];
-    if (file && !busy) void takeFile(file);
   });
 }
 
@@ -1278,17 +1327,18 @@ async function showPane() {
 const nothingToSay = () => $('card').dataset.state === 'ok' && $('notes').hidden;
 
 /**
- * What each command does once the pane is shown. Save, Open and Insert wait in their view: the Save As
- * dialog and the file chooser need a click in the pane.
+ * What each command does once the pane is shown. Open and Insert wait in the Markdown → Word section: the
+ * file chooser needs a click in the pane. Save converts at once; the card asks for the click the Save As
+ * dialog needs when the command's own is too old (writeMarkdownFile).
  * @type {Record<'paste' | 'copy' | 'cut' | 'save' | 'open' | 'insert' | 'settings', () => Promise<void> | void>}
  */
 const COMMANDS = {
-  paste: () => { showView('paste'); return pasteClipboard(); },
-  copy: () => { setWayBack('copy'); showView('copy'); return copyAsMarkdown(); },
-  cut: () => { setWayBack('cut'); showView('copy'); return copyAsMarkdown(); },
-  save: () => { setWayBack('save'); showView('copy'); },
-  open: () => { showView('file'); setFileMode(canOpen() ? 'open' : 'insert'); },
-  insert: () => { showView('file'); setFileMode('insert'); },
+  paste: () => { showView('main'); setFileMode(null); return pasteClipboard(); },
+  copy: () => { setWayBack('copy'); showView('main'); return copyAsMarkdown(); },
+  cut: () => { setWayBack('cut'); showView('main'); return copyAsMarkdown(); },
+  save: () => { setWayBack('save'); showView('main'); return saveAsMarkdown(); },
+  open: () => { showView('main'); setFileMode(canOpen() ? 'open' : 'insert'); $('entry').focus(); },
+  insert: () => { showView('main'); setFileMode('insert'); $('entry').focus(); },
   settings: () => showView('settings'),
 };
 
@@ -1335,17 +1385,11 @@ Office.onReady(() => {
   applyIcons();
   wire();
 
-  if (!canOpen()) {
-    // createDocument needs WordApi 1.3: without it, "Open" is not offered at all (D3).
-    /** @type {HTMLElement} */ (document.querySelector('input[name="file-mode"][value="open"]')?.closest('label')).hidden = true;
-  }
-  setWayBack('copy');
-  setFileMode('insert');
-  $('live-title').textContent = t.documentOutLabel;
+  setFileMode(null);
   showLiveHint(t.engineLoading);
   followDocument();
   worker.postMessage({ type: 'start' });
-  // Opened from the Add-ins menu, or loaded hidden for a command that runs next: Paste, idle (D4).
-  showView('paste');
+  // Opened from the Add-ins menu, or loaded hidden for a command that runs next: idle (D4).
+  showView('main');
   associateCommands();
 });

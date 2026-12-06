@@ -15,9 +15,10 @@
 </head>
 <body>
   <!--
-    One page, four views (UX_SPEC §2.4): Paste, Copy and File share the status card, its notes and the live
-    Markdown (D11); Settings
-    replaces them. Every string is set by pane.mjs in Word's language; the text here is never shown.
+    One page, two views (UX_SPEC §2.4): the main view, one section per direction, each named by its
+    direction and with one gesture; and Settings, which replaces it. The status card, its notes and the
+    feedback line sit under the section of the last action (pane.mjs moves them). Every string is set by
+    pane.mjs in Word's language; the text here is never shown.
   -->
   <main>
     <section id="welcome" class="welcome" hidden aria-labelledby="welcome-title">
@@ -26,12 +27,45 @@
       <button id="welcome-done" type="button" class="btn secondary"></button>
     </section>
 
+    <!-- Markdown → Word: the only way in, a paste or a dropped .md file, on the web as on Windows. -->
+    <section id="to-word" class="way" aria-labelledby="to-word-title">
+      <h2 id="to-word-title"></h2>
+      <!-- Shown by the Open and Insert commands: where the Markdown goes. -->
+      <div class="segmented" role="radiogroup" id="file-mode" hidden>
+        <label><input type="radio" name="file-mode" value="insert" /><span><img class="ico" data-icon="insert" alt="" /><span id="file-insert-label"></span></span></label>
+        <label><input type="radio" name="file-mode" value="open" /><span><img class="ico" data-icon="open" alt="" /><span id="file-open-label"></span></span></label>
+      </div>
+      <!-- Receives a paste or a drop, never typing: not an editor (§2.4). -->
+      <textarea id="entry" class="entry" spellcheck="false" rows="3"></textarea>
+      <label id="file-pick" class="link" for="file-input">
+        <img class="ico" data-icon="file" alt="" /><span id="file-choose"></span>
+        <input id="file-input" type="file" accept=".md,.markdown,.mdown,.mkd,.mmd,.puml,.plantuml,.txt,text/markdown,text/plain" />
+      </label>
+      <div id="to-word-result" class="slot"></div>
+    </section>
+
+    <!--
+      Word → Markdown (D11): the whole document's Markdown, the cursor's line marked and kept in view, a
+      click on a line taking Word to its paragraph. Read-only, every line set by textContent: Word content is
+      untrusted text here too. When the clipboard refuses the Markdown, the same frame shows it as plain
+      text, selected, for a Ctrl+C (out-text).
+    -->
+    <section id="live" class="way live" aria-labelledby="live-title">
+      <div class="live-head"><h2 id="live-title"></h2><button id="live-copy" type="button" class="btn secondary small" hidden></button></div>
+      <div id="to-md-result" class="slot"></div>
+      <div id="live-text" class="live-text" role="list" hidden></div>
+      <textarea id="out-text" class="live-text" spellcheck="false" readonly hidden></textarea>
+      <p id="live-hint" class="hint" aria-live="polite"></p>
+    </section>
+
     <div id="result" class="result">
-      <div id="card" class="card" data-state="idle" role="status" aria-live="polite">
+      <div id="card" class="card" data-state="idle" role="status" aria-live="polite" hidden>
         <span class="card-icon" aria-hidden="true"></span>
         <div class="card-body">
           <p id="card-text"></p>
           <progress id="card-progress" max="1" value="0" hidden></progress>
+          <!-- Technical details, selected for a Ctrl+C, when the clipboard refuses them. -->
+          <textarea id="card-details" spellcheck="false" rows="5" readonly hidden></textarea>
           <div id="card-actions" class="card-actions" hidden></div>
         </div>
       </div>
@@ -48,49 +82,6 @@
         <button id="feedback-problem" type="button" class="link"></button>
       </p>
     </div>
-
-    <section id="view-paste" class="view" hidden>
-      <button id="paste-btn" type="button" class="btn primary"><img class="ico" data-icon="paste" alt="" /><span id="paste-label"></span></button>
-      <button id="manual-toggle" type="button" class="link"></button>
-      <div id="manual" class="manual" hidden>
-        <label id="manual-label" for="manual-text"></label>
-        <textarea id="manual-text" spellcheck="false" rows="7"></textarea>
-      </div>
-    </section>
-
-    <section id="view-copy" class="view" hidden>
-      <button id="copy-btn" type="button" class="btn primary"><img class="ico" data-icon="copy" alt="" /><span id="copy-label"></span></button>
-      <!-- Shown only when Word did not let the pane write to the clipboard: the Markdown, selected, for a Ctrl+C. -->
-      <div id="copy-out" class="manual" hidden>
-        <label id="copy-out-label" for="copy-out-text"></label>
-        <textarea id="copy-out-text" spellcheck="false" rows="7" readonly></textarea>
-      </div>
-    </section>
-
-    <section id="view-file" class="view" hidden>
-      <div class="segmented" role="radiogroup" id="file-mode">
-        <label><input type="radio" name="file-mode" value="open" /><span><img class="ico" data-icon="open" alt="" /><span id="file-open-label"></span></span></label>
-        <label><input type="radio" name="file-mode" value="insert" /><span><img class="ico" data-icon="insert" alt="" /><span id="file-insert-label"></span></span></label>
-      </div>
-      <p id="file-hint" class="hint"></p>
-      <label id="drop" class="drop" for="file-input">
-        <img class="ico ico-lg" data-icon="file" alt="" />
-        <strong id="file-choose"></strong>
-        <span id="file-drop" class="hint"></span>
-        <input id="file-input" type="file" accept=".md,.markdown,.mdown,.mkd,.mmd,.puml,.plantuml,.txt,text/markdown,text/plain" />
-      </label>
-    </section>
-
-    <!--
-      Live Markdown (UX_SPEC §2.4, D11): the whole document's Markdown, the cursor's line marked and kept in
-      view, a click on a line taking Word to its paragraph. Read-only, every line set by textContent: Word
-      content is untrusted text here too.
-    -->
-    <section id="live" class="live" hidden>
-      <div class="live-head"><h2 id="live-title"></h2><button id="live-copy" type="button" class="link" hidden></button></div>
-      <div id="live-text" class="live-text" role="list" hidden></div>
-      <p id="live-hint" class="hint" aria-live="polite"></p>
-    </section>
 
     <section id="view-settings" class="view settings" hidden>
       <button id="back" type="button" class="link back"><span aria-hidden="true">←</span> <span id="back-label"></span></button>

@@ -38,16 +38,15 @@ Ce qui marche :
 
 Points ouverts :
 
-1. **Le presse-papiers n'a jamais été lu ni écrit directement par le volet.** Le bouton du ruban, puis le
+1. **Le presse-papiers n'est jamais lu par le volet dans Word sur le web.** Le bouton du ruban, puis le
    bouton « Coller du Markdown » du volet, ont chaque fois mené au repli (zone de texte ; texte sélectionné
-   pour Ctrl+C), qui fonctionne. Chrome était presque tout le temps derrière une autre fenêtre pendant
-   l'essai, ce qui suffit à faire refuser le presse-papiers. Mais il y a peut-être une cause de fond : le
-   cadre de Word sur le web ne délègue `clipboard-read` et `clipboard-write` qu'à
-   `word-edit.officeapps.live.com`, et le volet est un cadre d'une autre origine, logé dans celui-là. À
-   confirmer par un clic d'une personne, Chrome au premier plan. Si c'est structurel, le volet devrait
-   proposer d'emblée la zone de texte sur le web, au lieu d'un bouton qui n'aboutit jamais. Il faudrait aussi
-   adapter les notes pour l'équipe de validation (étape 2) et le message « Word ne laisse pas le volet lire
-   le presse-papiers à son ouverture », qui ne dit pas vrai dans ce cas.
+   pour Ctrl+C), qui fonctionne. Confirmé par un clic du mainteneur, Chrome au premier plan (2026-12-06) :
+   rien n'a été collé. Cause probable : le cadre de Word sur le web ne délègue `clipboard-read` et
+   `clipboard-write` qu'à `word-edit.officeapps.live.com`, et le volet est un cadre d'une autre origine.
+   **Réglé par la refonte du volet** (UX_SPEC §2.4, 2026-12-06) : une zone par sens, la zone
+   Markdown → Word (Ctrl+V ou fichier déposé) est la seule entrée du volet, sur le web comme sous Windows ;
+   le bouton du ruban, sur le web, renvoie directement à cette zone. Notes pour l'équipe de validation
+   adaptées. À refaire dans Word sur le web avec la version publiée.
 2. **Tableau trop étroit** : dans le tableau collé, les colonnes coupent les mots (« Owne/r », « Revie/w »).
    À comparer avec le même collage dans Word pour Windows avant de chercher la cause.
 3. Restent Edge, Firefox et Safari, et Word pour Mac.
@@ -165,12 +164,14 @@ capture par `PrintWindow`, puis recadrage à 1280 × 720.
 >
 > To test:
 > 1. Open a blank document. On the Home tab, in the Markdown group, choose **Paste Markdown**.
-> 2. Copy the sample below to the clipboard, then choose **Paste** in the pane (Word asks the pane for the
->    clipboard; the first use may show Word's permission prompt).
+> 2. Copy the sample below, click in the pane's **Markdown → Word** box and press Ctrl+V. (In Word for
+>    Windows, the ribbon's Paste Markdown also reads the clipboard itself; Word on the web does not let a
+>    pane read it, so there the box is the way in.)
 > 3. The document gets a heading, a table and a flowchart made of Word shapes. Click a box and move it: the
 >    connectors stay attached.
 > 4. Select the whole document and choose **Copy as Markdown** (Home tab, or right-click). The pane says
->    "Copied." and the clipboard holds Markdown, with the flowchart back as Mermaid.
+>    "Copied." and the clipboard holds Markdown, with the flowchart back as Mermaid. Where Word does not let
+>    the pane write to the clipboard, the pane shows the Markdown selected instead: press Ctrl+C.
 >
 > Sample:
 >
