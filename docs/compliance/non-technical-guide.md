@@ -33,7 +33,7 @@ None of this is possible with a picture. The same document can also be produced 
 **You want to make the `.docx` yourself**, from a Markdown document a colleague or an AI gave you:
 
 - **In your web browser, nothing to install:** open
-  <https://nicolasbridelance.github.io/md2nativedocx/>, paste or drop your Markdown file, click
+  <https://md2nativedocx.com/>, paste or drop your Markdown file, click
   **Convert**, and the Word file downloads. The first visit downloads the conversion engine (about 17 MB,
   once); the page explains the wait. Your text stays in your browser: the page cannot send it anywhere.
   This version has no page-layout options and leaves out images.

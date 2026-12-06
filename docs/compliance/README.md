@@ -28,7 +28,7 @@ anything. It also writes `.odt` for LibreOffice and `.pptx` decks from the same 
 
 | Channel | What it is | Runs where |
 |---|---|---|
-| [Browser converter](https://nicolasbridelance.github.io/md2nativedocx/) | A static web page on GitHub Pages | Entirely in the visitor's browser; nothing is sent to a server |
+| [Browser converter](https://md2nativedocx.com/) | A static web page on GitHub Pages | Entirely in the visitor's browser; nothing is sent to a server |
 | VS Code extension | VS Code Marketplace and Open VSX | The user's machine |
 | `@md2nativedocx/cli` | Command-line tool on npm | The user's machine or a CI runner |
 | `@md2nativedocx/mcp` | MCP server for AI assistants, over stdio | The user's machine, started by the assistant |

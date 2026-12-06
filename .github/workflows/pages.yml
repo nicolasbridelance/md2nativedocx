@@ -86,11 +86,11 @@ jobs:
       - name: Announce the deployment to IndexNow
         continue-on-error: true
         env:
-          SITE_URL: https://nicolasbridelance.github.io/md2nativedocx/
+          SITE_URL: https://md2nativedocx.com/
           INDEXNOW_KEY: e8b16ea04357be7051163c9957036b89 # gitleaks:allow (public by design, served by the site)
         run: |
           urls=$(curl -sSf "${SITE_URL}sitemap.xml" | grep -o '<loc>[^<]*</loc>' | sed -e 's/<loc>/"/' -e 's#</loc>#"#' | paste -sd, -)
-          body=$(printf '{"host":"nicolasbridelance.github.io","key":"%s","keyLocation":"%s%s.txt","urlList":[%s]}' \
+          body=$(printf '{"host":"md2nativedocx.com","key":"%s","keyLocation":"%s%s.txt","urlList":[%s]}' \
             "$INDEXNOW_KEY" "$SITE_URL" "$INDEXNOW_KEY" "$urls")
           status=$(curl -sS -o /dev/stderr -w '%{http_code}' -X POST https://api.indexnow.org/indexnow \
             -H 'Content-Type: application/json; charset=utf-8' --data "$body")

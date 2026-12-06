@@ -37,7 +37,7 @@ No library under a copyleft license (GPL, AGPL, LGPL) is included in any channel
 **Notices.** The npm packages are installed by npm with each dependency's own `LICENSE` file. Where this
 project bundles third-party code into its own files, the build writes the notices next to it:
 `dist/licenses/` inside the `.vsix`, and
-[`THIRD_PARTY_NOTICES.txt`](https://nicolasbridelance.github.io/md2nativedocx/THIRD_PARTY_NOTICES.txt) on
+[`THIRD_PARTY_NOTICES.txt`](https://md2nativedocx.com/THIRD_PARTY_NOTICES.txt) on
 the site, linked from the page footer. Those files are generated from what the build really bundled
 (`scripts/third-party-licenses.mjs`), and the build fails if a bundled package has a license outside MIT,
 ISC, BSD or Apache-2.0, or no notice to copy. The extension's

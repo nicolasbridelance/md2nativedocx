@@ -12,7 +12,7 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   `/plugin install md2nativedocx --marketplace nicolasbridelance/md2nativedocx` or
   `npx skills add nicolasbridelance/md2nativedocx`; both checked from GitHub on 2026-12-05 in isolated
   configs). Same source to `.pptx` and `.odt`. What each type becomes: `docs/coverage.md`.
-- **Site:** <https://nicolasbridelance.github.io/md2nativedocx/>, six languages, one page per tool
+- **Site:** <https://md2nativedocx.com/>, six languages, one page per tool
   (extension, Word add-in, MCP server, command line, skill, developers), commitments, privacy, terms and
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.

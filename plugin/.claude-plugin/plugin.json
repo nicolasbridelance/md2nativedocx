@@ -3,7 +3,7 @@
   "description": "Markdown to Word (.docx), LibreOffice (.odt) and PowerPoint (.pptx), Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts.",
   "version": "0.1.0",
   "author": { "name": "Nicolas Bridelance" },
-  "homepage": "https://nicolasbridelance.github.io/md2nativedocx/",
+  "homepage": "https://md2nativedocx.com/",
   "repository": "https://github.com/nicolasbridelance/md2nativedocx",
   "license": "CC0-1.0",
   "keywords": ["markdown", "word", "docx", "mermaid", "plantuml", "smartart"]

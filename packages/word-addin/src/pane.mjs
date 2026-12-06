@@ -44,7 +44,7 @@ import { feedbackIssueUrl } from '../../web/src/feedback-report.mjs';
 import { BUILD_INFO } from '../../web/src/build-info.mjs';
 
 /** Where "Help" leads: the converter's site, whose page explains the tool and links the manual. */
-const HELP_URL = 'https://nicolasbridelance.github.io/md2nativedocx/';
+const HELP_URL = 'https://md2nativedocx.com/';
 const ADDIN_VERSION = '0.1.0';
 
 class ConversionError extends Error {

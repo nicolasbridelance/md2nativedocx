@@ -1,7 +1,7 @@
 # md2nativedocx in the browser
 
 A static page that converts Markdown with Mermaid and PlantUML diagrams to a Word document with
-editable diagrams, entirely in the visitor's browser: <https://nicolasbridelance.github.io/md2nativedocx/>.
+editable diagrams, entirely in the visitor's browser: <https://md2nativedocx.com/>.
 Nothing is sent to a server. Private package, published as a site by `.github/workflows/pages.yml`, not
 on npm.
 

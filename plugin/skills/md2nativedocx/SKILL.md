@@ -102,5 +102,5 @@ Wrote report.docx
 Give the user the path of the document. Say which diagrams became SmartArt, charts or shapes if they care,
 and mention any warning left.
 
-More: <https://nicolasbridelance.github.io/md2nativedocx/> ·
+More: <https://md2nativedocx.com/> ·
 [what each diagram type becomes](https://github.com/nicolasbridelance/md2nativedocx/blob/main/docs/coverage.md)

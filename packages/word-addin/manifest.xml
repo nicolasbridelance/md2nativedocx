@@ -207,7 +207,7 @@
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Pane.Url" DefaultValue="https://localhost:3000/word/pane.html"/>
-        <bt:Url id="Help.Url" DefaultValue="https://nicolasbridelance.github.io/md2nativedocx/"/>
+        <bt:Url id="Help.Url" DefaultValue="https://md2nativedocx.com/"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Group.Label" DefaultValue="Markdown">

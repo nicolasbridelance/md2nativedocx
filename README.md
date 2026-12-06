@@ -32,7 +32,7 @@ so the people who own the document after you can change it in Word, without Mark
 All 32 Mermaid diagram types are covered (flowchart, sequence, class, state, ER, Gantt, mindmap, C4, git
 graph, railroad, …), plus PlantUML sequence, class, state and activity diagrams. A document without any diagram converts just as well.
 
-**Try it in your browser, nothing to install:** <https://nicolasbridelance.github.io/md2nativedocx/>. Paste
+**Try it in your browser, nothing to install:** <https://md2nativedocx.com/>. Paste
 Markdown, or a single Mermaid diagram, and get the `.docx`; the conversion runs in the page and your text is never sent anywhere.
 
 Use it from the
@@ -133,7 +133,7 @@ validator was used) and `docs/adr/0007-openxml-validator-adoption.md` for how it
 
 ## Installation
 
-Nothing to install for the [browser converter](https://nicolasbridelance.github.io/md2nativedocx/) (a recent
+Nothing to install for the [browser converter](https://md2nativedocx.com/) (a recent
 Chrome, Edge, Firefox or Safari; it downloads Pandoc's engine once, about 17 MB, and keeps it). It has no
 page or typography options and leaves out images; the extension and the CLI do everything below.
 

@@ -18,8 +18,12 @@ import { PANDOC_RELEASE } from '../src/pandoc-release.mjs';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const dist = here('../dist');
-/** Where GitHub Pages serves the site; the pages' canonical and og:url start with it. */
-const SITE_URL = 'https://nicolasbridelance.github.io/md2nativedocx/';
+/**
+ * Where GitHub Pages serves the site (custom domain, set in the repository's Pages settings; the old
+ * nicolasbridelance.github.io/md2nativedocx/ address redirects here). The pages' canonical and og:url
+ * start with it; .github/workflows/pages.yml repeats it for IndexNow.
+ */
+const SITE_URL = 'https://md2nativedocx.com/';
 /** IndexNow key; .github/workflows/pages.yml sends the same value. */
 const INDEXNOW_KEY = 'e8b16ea04357be7051163c9957036b89'; // gitleaks:allow (public by design, served by the site)
 
@@ -84,9 +88,10 @@ copyFileSync(here('../../cli/assets/reference.odt'), `${dist}/reference.odt`);
 copyFileSync(here('../../cli/assets/md2nativedocx.opendocument'), `${dist}/md2nativedocx.opendocument`);
 // The link-preview image named by the page's og:image (assets/README.md says how it is made).
 copyFileSync(here('../assets/og-image.png'), `${dist}/og-image.png`);
-// Submitted to Google Search Console and Bing Webmaster Tools. No robots.txt here: one only counts at the
-// root of the host, so it lives in the nicolasbridelance.github.io repository and points to this sitemap.
+// Submitted to Google Search Console and Bing Webmaster Tools.
 writeFileSync(`${dist}/sitemap.xml`, renderSitemap(SITE_URL, new Date().toISOString().slice(0, 10)));
+// The site owns the root of its host, so its robots.txt counts: everything may be crawled, here is the map.
+writeFileSync(`${dist}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`);
 // IndexNow (Bing, Yandex, Seznam, Naver…): the site proves it owns its URLs by serving this key, and the
 // Pages workflow announces each deployment with it. Not a secret: anyone can read it from the site.
 // Served under the site's path, so it only vouches for URLs below SITE_URL (keyLocation in pages.yml).
