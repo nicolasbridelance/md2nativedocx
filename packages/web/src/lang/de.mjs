@@ -239,8 +239,8 @@ export const toolText = {
     ],
   },
   'word-add-in': {
-    title: 'Word-Add-in: Markdown in Word einfügen, Diagramme als bearbeitbare Formen',
-    description: 'Das md2nativedocx-Add-in für Microsoft Word, in Vorbereitung: Markdown einfügen oder eine .md-Datei öffnen, Mermaid- und PlantUML-Diagramme als bearbeitbare Formen, SmartArt und Diagramme. In Word konvertiert, nichts wird irgendwohin gesendet.',
+    title: 'Word-Add-in: Markdown in Word und zurück, Diagramme als bearbeitbare Formen',
+    description: 'Das md2nativedocx-Add-in für Microsoft Word, in Vorbereitung: Markdown einfügen oder eine .md-Datei öffnen, Mermaid- und PlantUML-Diagramme als bearbeitbare Formen, SmartArt und Diagramme; Word als Markdown kopieren, diese Diagramme wieder als Mermaid. In Word konvertiert, nichts wird irgendwohin gesendet.',
     titleLead: 'Markdown in Word,',
     titleAccent: 'mit einem Einfügen',
     tagline: 'Kopieren Sie Markdown von überall, die Antwort eines KI-Assistenten oder eine README, und fügen Sie es in Ihr Word-Dokument ein: Überschriften, Tabellen und Listen als Word-Formatvorlagen, Diagramme als bearbeitbare Formen, SmartArt und Diagramme.',
@@ -254,8 +254,10 @@ export const toolText = {
     artSettings: 'Einstellungen',
     features: [
       { title: 'Markdown einfügen', text: 'Klicken Sie auf der Registerkarte Start auf Markdown einfügen: Das kopierte Markdown erscheint am Cursor, konvertiert, mit gezeichneten Diagrammen.' },
-      { title: 'Eine .md-Datei öffnen oder einfügen', text: 'Als neues Word-Dokument oder am Cursor des Dokuments, an dem Sie schreiben.' },
+      { title: 'Als Markdown kopieren', text: 'Markieren Sie einen Teil des Dokuments und klicken Sie auf Als Markdown kopieren, oder per Rechtsklick: Sie erhalten Markdown, und die vom Add-in gezeichneten Diagramme werden wieder zu Mermaid.' },
+      { title: 'Eine .md-Datei öffnen, einfügen oder speichern', text: 'Als neues Word-Dokument, am Cursor des Dokuments, an dem Sie schreiben, oder das ganze Dokument als Markdown gespeichert.' },
       { title: 'Bearbeitbare Diagramme', text: 'Formen mit verbundenen Pfeilen, SmartArt und Word-Diagramme mit Daten bearbeiten, wie mit dem Konverter dieser Seite.' },
+      { title: 'Markdown neben der Seite', text: 'Das ganze Dokument als Markdown im Aufgabenbereich, das dem Cursor folgt: Ein Klick auf eine Zeile führt zu ihrem Absatz.' },
       { title: 'Nichts verlässt Word', text: 'Pandoc läuft im Add-in selbst: Ihr Text wird nie irgendwohin gesendet.' },
     ],
     stepsTitle: 'So wird es funktionieren',

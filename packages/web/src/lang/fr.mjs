@@ -239,8 +239,8 @@ export const toolText = {
     ],
   },
   'word-add-in': {
-    title: 'Complément Word : collez du Markdown dans Word, diagrammes en formes modifiables',
-    description: 'Le complément md2nativedocx pour Microsoft Word, en préparation : collez du Markdown ou ouvrez un fichier .md, ses diagrammes Mermaid et PlantUML en formes, SmartArt et graphiques modifiables. Converti dans Word, rien n’est envoyé nulle part.',
+    title: 'Complément Word : du Markdown dans Word et retour, diagrammes en formes modifiables',
+    description: 'Le complément md2nativedocx pour Microsoft Word, en préparation : collez du Markdown ou ouvrez un fichier .md, ses diagrammes Mermaid et PlantUML en formes, SmartArt et graphiques modifiables ; copiez Word en Markdown, ces diagrammes redevenus du Mermaid. Converti dans Word, rien n’est envoyé nulle part.',
     titleLead: 'Du Markdown dans Word,',
     titleAccent: 'en un collage',
     tagline: 'Copiez du Markdown d’où vous voulez, la réponse d’un assistant IA ou un README, et collez-le dans votre document Word : titres, tableaux et listes en styles Word, diagrammes en formes, SmartArt et graphiques modifiables.',
@@ -254,8 +254,10 @@ export const toolText = {
     artSettings: 'Réglages',
     features: [
       { title: 'Coller du Markdown', text: 'Cliquez sur Coller du Markdown dans l’onglet Accueil : le Markdown copié arrive au curseur, converti, ses diagrammes dessinés.' },
-      { title: 'Ouvrir ou insérer un fichier .md', text: 'Dans un nouveau document Word, ou au curseur du document que vous écrivez.' },
+      { title: 'Copier en Markdown', text: 'Sélectionnez une partie du document et cliquez sur Copier en Markdown, ou faites un clic droit : vous obtenez du Markdown, et les diagrammes dessinés par le complément redeviennent du Mermaid.' },
+      { title: 'Ouvrir, insérer ou enregistrer un fichier .md', text: 'Dans un nouveau document Word, au curseur du document que vous écrivez, ou tout le document enregistré en Markdown.' },
       { title: 'Des diagrammes modifiables', text: 'Des formes aux flèches attachées, des SmartArt et des graphiques Word avec Modifier les données, comme avec le convertisseur de ce site.' },
+      { title: 'Le Markdown à côté de la page', text: 'Tout le document en Markdown dans le volet, qui suit le curseur : un clic sur une ligne amène à son paragraphe.' },
       { title: 'Rien ne sort de Word', text: 'Pandoc tourne dans le complément lui-même : votre texte n’est jamais envoyé nulle part.' },
     ],
     stepsTitle: 'Comment il fonctionnera',

@@ -245,8 +245,8 @@ export const toolText = {
     ],
   },
   'word-add-in': {
-    title: 'Word add-in: paste Markdown into Word, diagrams as editable shapes',
-    description: 'The md2nativedocx add-in for Microsoft Word, in preparation: paste Markdown or open a .md file, its Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts. Converted inside Word, nothing sent anywhere.',
+    title: 'Word add-in: Markdown into Word and back, diagrams as editable shapes',
+    description: 'The md2nativedocx add-in for Microsoft Word, in preparation: paste Markdown or open a .md file, its Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts; copy Word back as Markdown, those diagrams back as Mermaid. Converted inside Word, nothing sent anywhere.',
     titleLead: 'Markdown in Word,',
     titleAccent: 'in one paste',
     tagline: 'Copy Markdown from anywhere, an AI assistant’s answer or a README, and paste it into your Word document: headings, tables and lists as Word styles, diagrams as shapes, SmartArt and charts you can edit.',
@@ -260,8 +260,10 @@ export const toolText = {
     artSettings: 'Settings',
     features: [
       { title: 'Paste Markdown', text: 'Click Paste Markdown on the Home tab: the Markdown you copied arrives at the cursor, converted, its diagrams drawn.' },
-      { title: 'Open or insert a .md file', text: 'As a new Word document, or at the cursor in the document you are writing.' },
+      { title: 'Copy as Markdown', text: 'Select part of the document and click Copy as Markdown, or right-click it: you get Markdown, and the diagrams the add-in drew come back as Mermaid.' },
+      { title: 'Open, insert or save a .md file', text: 'As a new Word document, at the cursor in the document you are writing, or the whole document saved as Markdown.' },
       { title: 'Diagrams you can edit', text: 'Shapes with attached arrows, SmartArt and Word charts with Edit Data, as with the converter on this site.' },
+      { title: 'Markdown beside the page', text: 'The whole document as Markdown in the pane, following the cursor: click a line to reach its paragraph.' },
       { title: 'Nothing leaves Word', text: 'Pandoc runs inside the add-in itself: your text is never sent anywhere.' },
     ],
     stepsTitle: 'How it will work',

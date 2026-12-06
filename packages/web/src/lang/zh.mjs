@@ -242,8 +242,8 @@ export const toolText = {
     ],
   },
   'word-add-in': {
-    title: 'Word 加载项：将 Markdown 粘贴到 Word，图表为可编辑形状',
-    description: '适用于 Microsoft Word 的 md2nativedocx 加载项，正在准备中：粘贴 Markdown 或打开 .md 文件，其中的 Mermaid 和 PlantUML 图表成为可编辑的形状、SmartArt 和图表。在 Word 内部转换，不向任何地方发送内容。',
+    title: 'Word 加载项：Markdown 进出 Word，图表为可编辑形状',
+    description: '适用于 Microsoft Word 的 md2nativedocx 加载项，正在准备中：粘贴 Markdown 或打开 .md 文件，其中的 Mermaid 和 PlantUML 图表成为可编辑的形状、SmartArt 和图表；将 Word 复制为 Markdown，这些图表重新变回 Mermaid。在 Word 内部转换，不向任何地方发送内容。',
     titleLead: 'Markdown 进入 Word，',
     titleAccent: '只需一次粘贴',
     tagline: '从任何地方复制 Markdown，例如 AI 助手的回答或 README，然后粘贴到 Word 文档中：标题、表格和列表成为 Word 样式，图表成为可编辑的形状、SmartArt 和图表。',
@@ -257,8 +257,10 @@ export const toolText = {
     artSettings: '设置',
     features: [
       { title: '粘贴 Markdown', text: '在“开始”选项卡中点击“粘贴 Markdown”：复制的 Markdown 会出现在光标处，已转换完毕，图表已绘制。' },
-      { title: '打开或插入 .md 文件', text: '作为新的 Word 文档打开，或插入到您正在编写的文档的光标处。' },
+      { title: '复制为 Markdown', text: '选择文档的一部分，点击“复制为 Markdown”或右键单击：您会得到 Markdown，加载项绘制的图表也会变回 Mermaid。' },
+      { title: '打开、插入或保存 .md 文件', text: '作为新的 Word 文档打开，插入到您正在编写的文档的光标处，或将整个文档另存为 Markdown。' },
       { title: '可编辑的图表', text: '箭头相连的形状、SmartArt，以及可“编辑数据”的 Word 图表，与本网站的转换器相同。' },
+      { title: '页面旁的 Markdown', text: '整个文档以 Markdown 显示在任务窗格中，跟随光标：点击某一行即可跳到对应段落。' },
       { title: '内容不离开 Word', text: 'Pandoc 在加载项内部运行：您的文本绝不会发送到任何地方。' },
     ],
     stepsTitle: '使用方式',
