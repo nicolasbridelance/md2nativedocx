@@ -252,6 +252,22 @@ Le tableau reste un tableau et une note le dit (« 1 tableau avait des cellules 
 Sans cela, Pandoc écrivait `[TABLE]` à la place du tableau entier, sans rien dire. Écarté : garder
 `[TABLE]` en le signalant (perte de tout le contenu, alors qu'une ligne par cellule en garde le texte).
 
+**Nos SmartArt redeviennent du Mermaid** (palier 2 de l'aller-retour, fait le 2026-12-06 ; Copier, Couper,
+Enregistrer en .md et Markdown en direct) : un SmartArt écrit par le projet revient en bloc ```` ```mermaid ````
+à sa place, lu dans ses données (`word/diagrams/dataN.xml`), donc avec ce que la personne y a changé dans Word
+(étape ajoutée, branche déplacée, libellé retapé). Notre mise en page se reconnaît à son URN
+(`urn:md2nativedocx/smartart-layout/…`), que Word garde. Processus, hiérarchie et cycle reviennent en
+`flowchart` dans le sens de la mise en page, chaque boîte avec sa forme et sa couleur propre ; frise en
+`timeline` ; frise groupée en `journey` (cartes à étoiles) ou `timeline` à sections ; liste groupée en
+`kanban`. Recollé, ce Markdown redonne le même SmartArt (vérifié sur les 8 mises en page, dans Word
+16.0.20625). Ce qui ne revient pas tel quel : un `mindmap`, un `treeView`, un `classDiagram`, un
+`stateDiagram` ou un `gitGraph` revient en `flowchart` (la mise en page ne dit pas lequel c'était, et le
+`flowchart` est la seule source qui redonne chaque sens) ; un libellé de flèche reste dans sa boîte
+(`oui : Étape`), comme il est dessiné ; le titre d'une frise reste le paragraphe au-dessus d'elle. Pas de note :
+rien n'est perdu de ce que le SmartArt montre. Un SmartArt de Word (ou dont la personne a changé la mise en
+page) reste `[drawing: …]`, compté, comme les formes et les graphiques (palier 3 pour les formes et
+connecteurs, qui demandent l'identité des objets).
+
 **Enregistrer en .md…** (fait le 2026-12-05, vrais clics dans Word 16.0.20625), dans le menu « Fichier
 .md » : **tout le document**, pas la sélection (Copier et Couper servent à la sélection). Le volet
 s'ouvre par la commande `save` et attend un clic sur son bouton : la boîte « Enregistrer sous » exige un geste

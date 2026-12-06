@@ -161,6 +161,87 @@ test('a VML drawing (Word’s form for a drawing canvas in compatibility mode) i
   assert.match(xml, /<v:imagedata r:id="rId9"\/>/);
 });
 
+/**
+ * A fake pandoc that reads the paragraphs it is given: each `w:p` of the archive's `document.xml` (stored, so
+ * readable as it is) becomes a `Para` of its words.
+ */
+function paragraphPandoc() {
+  const calls = [];
+  const convert = (options, stdin, files) => {
+    calls.push({ options, stdin, files });
+    if (options.from !== 'docx') return { stdout: 'md', stderr: '' };
+    const xml = new TextDecoder().decode(files['input.docx']);
+    const body = /<w:body>([\s\S]*?)<\/w:body>/.exec(xml)[1];
+    const blocks = [...body.matchAll(/<w:p\b[\s\S]*?<\/w:p>/g)].map((p) => {
+      const words = [...p[0].matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((t) => t[1]).join('').split(' ');
+      return { t: 'Para', c: words.flatMap((w, i) => [...(i ? [{ t: 'Space' }] : []), str(w)]) };
+    });
+    return { stdout: JSON.stringify({ 'pandoc-api-version': [1, 23], meta: {}, blocks }), stderr: '' };
+  };
+  return { convert, calls };
+}
+
+const DIAGRAM_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramData';
+/** A SmartArt's data part, with `loTypeId` and a two-step content. */
+const dataPart = (n, loTypeId) =>
+  `<pkg:part pkg:name="/word/diagrams/data${n}.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.drawingml.diagramData+xml"><pkg:xmlData>` +
+  '<dgm:dataModel xmlns:dgm="urn:dgm" xmlns:a="urn:a"><dgm:ptLst>' +
+  `<dgm:pt modelId="0" type="doc"><dgm:prSet loTypeId="${loTypeId}"/></dgm:pt>` +
+  '<dgm:pt modelId="1"><dgm:t><a:p><a:r><a:t>Plan</a:t></a:r></a:p></dgm:t></dgm:pt>' +
+  '<dgm:pt modelId="2"><dgm:t><a:p><a:r><a:t>Do</a:t></a:r></a:p></dgm:t></dgm:pt>' +
+  '</dgm:ptLst><dgm:cxnLst><dgm:cxn modelId="3" srcId="0" destId="1" srcOrd="0"/><dgm:cxn modelId="4" srcId="0" destId="2" srcOrd="1"/></dgm:cxnLst></dgm:dataModel>' +
+  '</pkg:xmlData></pkg:part>';
+const smartArt = (rId, descr) =>
+  `<w:drawing><wp:inline xmlns:wp="urn:wp"><wp:docPr id="1" name="SmartArt" descr="${descr}"/><a:graphic xmlns:a="urn:a"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/diagram">` +
+  `<dgm:relIds xmlns:dgm="urn:dgm" xmlns:r="urn:r" r:dm="${rId}" r:lo="x" r:qs="x" r:cs="x"/></a:graphicData></a:graphic></wp:inline></w:drawing>`;
+
+test('a SmartArt we wrote comes back as a ```mermaid block cutting its paragraph; another SmartArt stays a counted placeholder', () => {
+  const rels =
+    '<pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml"><pkg:xmlData>' +
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId7" Type="${DIAGRAM_REL}" Target="diagrams/data1.xml"/><Relationship Id="rId9" Type="${DIAGRAM_REL}" Target="/word/diagrams/data2.xml"/></Relationships>` +
+    '</pkg:xmlData></pkg:part>';
+  const body =
+    `<w:p><w:r><w:t xml:space="preserve">Before </w:t></w:r><w:r>${smartArt('rId7', 'Plan, Do')}</w:r><w:r><w:t xml:space="preserve"> after</w:t></w:r></w:p>` +
+    `<w:p><w:r>${smartArt('rId9', 'Word own')}</w:r></w:p>`;
+  const package_ = flat(body).replace('</pkg:package>', `${rels}${dataPart(1, 'urn:md2nativedocx/smartart-layout/cycle1-n2')}${dataPart(2, 'urn:microsoft.com/office/officeart/2005/8/layout/process1')}</pkg:package>`);
+  const { convert, calls } = paragraphPandoc();
+  const { report } = markdownFromWord(convert, package_);
+  assert.equal(report.drawings, 1);
+  const blocks = JSON.parse(calls[1].stdin).blocks;
+  assert.deepEqual(blocks.map((b) => b.t), ['Para', 'RawBlock', 'Para', 'Para']);
+  assert.deepEqual(blocks[0].c, [str('Before')]);
+  assert.deepEqual(blocks[1].c, ['gfm', '```mermaid\nflowchart LR\n  n1["Plan"]\n  n2["Do"]\n  n1 --> n2\n  n2 --> n1\n```']);
+  assert.deepEqual(blocks[2].c, [str('after')]);
+  assert.deepEqual(blocks[3].c, [str('[drawing:'), { t: 'Space' }, str('Word'), { t: 'Space' }, str('own]')]);
+});
+
+test('a SmartArt inside a table cell is read into the cell’s line, and the table counted', () => {
+  const rels =
+    '<pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml"><pkg:xmlData>' +
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId7" Type="${DIAGRAM_REL}" Target="diagrams/data1.xml"/></Relationships>` +
+    '</pkg:xmlData></pkg:part>';
+  const package_ = flat(`<w:p><w:r>${smartArt('rId7', 'x')}</w:r></w:p>`).replace(
+    '</pkg:package>',
+    `${rels}${dataPart(1, 'urn:md2nativedocx/smartart-layout/chain1')}</pkg:package>`,
+  );
+  // Pandoc reads the paragraph; put it in a one-cell table, as it would for a SmartArt in a cell.
+  const inner = paragraphPandoc();
+  const convert = (options, stdin, files) => {
+    const out = inner.convert(options, stdin, files);
+    if (options.from !== 'docx') return out;
+    const ast = JSON.parse(out.stdout);
+    const cell = [['', [], []], { t: 'AlignDefault' }, 1, 1, ast.blocks];
+    const table = { t: 'Table', c: [['', [], []], [null, []], [], [['', [], []], []], [[['', [], []], 0, [], [[['', [], []], [cell]]]]], [['', [], []], []]] };
+    return { stdout: JSON.stringify({ ...ast, blocks: [table] }), stderr: '' };
+  };
+  const { report } = markdownFromWord(convert, package_);
+  assert.equal(report.tablesFlattened, 1);
+  assert.equal(report.drawings, 0);
+  const written = inner.calls[1].stdin;
+  assert.doesNotMatch(written, /RawBlock|MDNDXDIAGRAM/);
+  assert.match(written, /"Code".*"flowchart LR"/);
+});
+
 test('the body paragraphs’ texts come back only when asked, read from Word’s XML as it was', () => {
   const body = '<w:p><w:r><w:t>One</w:t></w:r></w:p><w:p><w:r><w:t>Two</w:t></w:r></w:p>';
   const { convert } = fakePandoc(doc([str('x')]));

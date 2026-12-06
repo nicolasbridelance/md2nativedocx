@@ -61,9 +61,14 @@ outil d'IA) où il pourrait s'exécuter :
 | HTML brut | jamais écrit (`gfm-raw_html`) | — (rien de visible ne se perd) |
 | Image | remplacée par `[image: texte de remplacement]` (le fichier n'existe pas à côté du Markdown) | oui, compté |
 | Dessin que Pandoc ne lit pas (formes, SmartArt, graphique) | remplacé à sa place par `[drawing: texte de remplacement]` | oui, compté |
+| SmartArt écrit par le projet (URN `urn:md2nativedocx/smartart-layout/…`) | bloc ```` ```mermaid ```` à sa place, lu dans sa partie de données (`packages/web/src/word-smartart.mjs`) | non : rien de ce qu'il montre ne se perd |
 
-Le palier 2 (reconvertir nos propres diagrammes en Mermaid) remplacera la marque `[drawing: …]` par
-le bloc de code quand le dessin vient de nous.
+Palier 2 (2026-12-06) : nos SmartArt redeviennent du Mermaid. La partie de données est trouvée par
+`r:dm` et les relations du document (aucune relation `External` suivie), lue avec les mêmes expressions
+que le reste du module (aucun DTD : refusé plus haut) ; chaque texte est échappé en entités Mermaid
+(`#quot;`, `#58;`…) là où il fermerait un libellé ou une instruction, pour qu'un libellé ne devienne jamais
+de la syntaxe. Les formes, les connecteurs et les graphiques gardent `[drawing: …]` jusqu'à l'identité des
+objets.
 
 ### B. Un fichier `.docx` ouvert depuis le disque (site, CLI ; pas encore construit)
 

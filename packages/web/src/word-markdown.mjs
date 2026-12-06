@@ -14,8 +14,10 @@
  *   or decompressed-size attack is possible from this input (the zip bomb row of AGENTS.md's table
  *   concerns a `.docx` opened from a file, which this module never does);
  * - Pandoc runs in `pandoc.wasm`: no network, no file outside its in-memory file system;
- * - a drawing Pandoc does not read (shapes, SmartArt, charts) leaves `[drawing: its alternative text]`
- *   where it was, and is counted, instead of vanishing;
+ * - a SmartArt this project wrote comes back as a ```` ```mermaid ```` block, read from its data, edits made in
+ *   Word included (`word-smartart.mjs`);
+ * - any other drawing Pandoc does not read (shapes, other SmartArt, charts) leaves
+ *   `[drawing: its alternative text]` where it was, and is counted, instead of vanishing;
  * - links whose target could run code when the Markdown is shown elsewhere (`javascript:`, `data:`,
  *   `vbscript:`, any scheme not in {@link SAFE_SCHEMES}) keep their text and lose their target; raw
  *   HTML is never written. Both are counted and reported to the person;
@@ -30,6 +32,7 @@
 import { bodyParagraphTexts } from './word-paragraphs.mjs';
 import { withTableOfContentsAsList } from './word-toc.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
+import { mermaidFromSmartArt } from './word-smartart.mjs';
 import { storedZip } from './zip.mjs';
 
 /** Sizes, in characters of the flat OPC text (Word's XML, images in base64). */
@@ -177,8 +180,8 @@ export function docxFromParts(parts) {
  * @typedef {object} WordMarkdownReport
  * @property {number} unsafeLinks Links that kept their text but lost a target outside {@link SAFE_SCHEMES}.
  * @property {number} images Pictures written as `[image: …]`.
- * @property {number} drawings Drawings Pandoc does not read (shapes, SmartArt, charts) written as
- *   `[drawing: …]`.
+ * @property {number} drawings Drawings Pandoc does not read (shapes, charts, SmartArt not drawn by this
+ *   project) written as `[drawing: …]`. A SmartArt this project wrote comes back as Mermaid, not counted.
  * @property {number} tablesFlattened Tables with a cell of several lines (paragraphs, a list, a nested
  *   table…) brought to one line each (`word-table-cells.mjs`), which Markdown would otherwise lose whole.
  */
@@ -209,9 +212,19 @@ function elementEnd(xml, tag, from) {
  *   in a document in compatibility mode (verified 2026-12-05: a `.docx` written by Pandoc, opened in Word
  *   16.0.20625, our flowchart and sequence diagram came back from `WordOpenXML` as `v:group`), and Pandoc
  *   drops such a group without a trace.
+ *
+ * A SmartArt for which `diagramSource` gives a Mermaid source is not counted: it leaves a marker instead, a
+ * word found nowhere in the document, which {@link withMermaidBlocks} turns into the diagram's block once
+ * Pandoc has read the paragraphs.
  * @param {string} xml @param {WordMarkdownReport} report
+ * @param {(block: string) => string | null} diagramSource
+ * @returns {{ xml: string, diagrams: Map<string, Diagram> }}
  */
-function withDrawingPlaceholders(xml, report) {
+function withDrawingPlaceholders(xml, report, diagramSource) {
+  let prefix = 'MDNDXDIAGRAM';
+  while (xml.includes(prefix)) prefix += 'X';
+  /** @type {Map<string, Diagram>} */
+  const diagrams = new Map();
   let out = '';
   let at = 0;
   const start = /<mc:AlternateContent[\s>]|<w:drawing[\s>]|<w:pict[\s>]/g;
@@ -223,7 +236,6 @@ function withDrawingPlaceholders(xml, report) {
     start.lastIndex = end;
     const drawingML = block.includes('<w:drawing');
     if (drawingML ? block.includes('<pic:pic') : !block.includes('<w:pict') || block.includes('<v:imagedata')) continue;
-    report.drawings++;
     let alt = '';
     if (drawingML) {
       const docPr = /<wp:docPr\b[^>]*>/.exec(block)?.[0] ?? '';
@@ -234,10 +246,136 @@ function withDrawingPlaceholders(xml, report) {
     }
     // `alt` is still escaped XML text: it goes back into XML as it is.
     const text = alt ? `[drawing: ${alt.replace(/&#x?[0-9a-fA-F]+;/g, ' ')}]` : '[drawing]';
-    out += xml.slice(at, m.index) + `<w:t xml:space="preserve">${text}</w:t>`;
+    const source = drawingML ? diagramSource(block) : null;
+    let replacement = text;
+    if (source) {
+      // Ended by a letter, so that no marker begins another (`…1Z`, `…11Z`) and digits after it stay text.
+      replacement = `${prefix}${diagrams.size}Z`;
+      diagrams.set(replacement, { source, placeholder: decodeAttribute(text) });
+    } else {
+      report.drawings++;
+    }
+    out += xml.slice(at, m.index) + `<w:t xml:space="preserve">${replacement}</w:t>`;
     at = end;
   }
-  return out + xml.slice(at);
+  return { xml: out + xml.slice(at), diagrams };
+}
+
+/**
+ * A diagram found in the document: its Mermaid source, and the placeholder it falls back to where a block
+ * cannot go (a heading, a link's text).
+ * @typedef {{ source: string, placeholder: string }} Diagram
+ */
+
+/**
+ * A function giving the Mermaid source of a drawing block when it is a SmartArt this project wrote: its data
+ * part is found through `r:dm` and the main document's relationships.
+ * @param {Array<{ name: string, data: string | Uint8Array }>} parts
+ * @returns {(block: string) => string | null}
+ */
+function smartArtSources(parts) {
+  const rels = parts.find((p) => p.name === 'word/_rels/document.xml.rels')?.data;
+  /** @type {Map<string, string>} */
+  const targets = new Map();
+  if (typeof rels === 'string') {
+    for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) {
+      const a = Object.fromEntries([...m[0].matchAll(/(\w+)="([^"]*)"/g)].map((v) => [v[1], decodeAttribute(v[2])]));
+      if (a.Id && a.Target && a.TargetMode !== 'External' && a.Type?.endsWith('/diagramData')) {
+        targets.set(a.Id, a.Target.startsWith('/') ? a.Target.slice(1) : `word/${a.Target}`);
+      }
+    }
+  }
+  return (block) => {
+    const relId = /<dgm:relIds\b[^>]*\br:dm="([^"]+)"/.exec(block)?.[1];
+    const name = relId ? targets.get(decodeAttribute(relId)) : undefined;
+    const data = name ? parts.find((p) => p.name === name)?.data : undefined;
+    return typeof data === 'string' ? mermaidFromSmartArt(data) : null;
+  };
+}
+
+/**
+ * Rewrites the Pandoc AST: each paragraph holding a diagram's marker is cut there, the diagram becoming a
+ * ```` ```mermaid ```` code block between the two halves. A marker anywhere else (a heading, a link's text)
+ * becomes the diagram's placeholder text and is counted as a drawing.
+ * @param {unknown} node @param {Map<string, Diagram>} diagrams @param {WordMarkdownReport} report
+ * @param {Set<unknown>} created Receives the code blocks made here.
+ * @returns {unknown}
+ */
+function withMermaidBlocks(node, diagrams, report, created) {
+  if (diagrams.size === 0) return node;
+  const pattern = [...diagrams.keys()].join('|');
+  const marker = new RegExp(pattern, 'g');
+  const hasMarker = (/** @type {unknown} */ text) => typeof text === 'string' && new RegExp(pattern).test(text);
+  /** @param {unknown} n @returns {unknown} */
+  const walk = (n) => {
+    if (Array.isArray(n)) {
+      return n.flatMap((item) => {
+        const el = /** @type {{ t?: string, c?: any }} */ (item);
+        if ((el?.t === 'Para' || el?.t === 'Plain') && el.c.some((/** @type {any} */ i) => i.t === 'Str' && hasMarker(i.c))) {
+          return splitAtMarkers(el.t, el.c);
+        }
+        return [walk(item)];
+      });
+    }
+    if (n && typeof n === 'object') {
+      const el = /** @type {{ t?: string, c?: any }} */ (n);
+      if (el.t === 'Str' && hasMarker(el.c)) {
+        return { t: 'Str', c: el.c.replace(marker, (key) => (report.drawings++, diagrams.get(key)?.placeholder ?? '')) };
+      }
+      for (const key of Object.keys(el)) /** @type {any} */ (el)[key] = walk(/** @type {any} */ (el)[key]);
+    }
+    return n;
+  };
+  /** @param {string} t @param {any[]} inlines @returns {unknown[]} */
+  const splitAtMarkers = (t, inlines) => {
+    /** @type {unknown[]} */
+    const blocks = [];
+    /** @type {any[]} */
+    let current = [];
+    const flush = () => {
+      while (current.length && ['Space', 'SoftBreak', 'LineBreak'].includes(current[current.length - 1].t)) current.pop();
+      while (current.length && ['Space', 'SoftBreak', 'LineBreak'].includes(current[0].t)) current.shift();
+      if (current.length) blocks.push({ t, c: walk(current) });
+      current = [];
+    };
+    for (const inline of inlines) {
+      if (inline.t !== 'Str' || !hasMarker(inline.c)) {
+        current.push(inline);
+        continue;
+      }
+      let last = 0;
+      for (const m of /** @type {string} */ (inline.c).matchAll(marker)) {
+        if (m.index > last) current.push({ t: 'Str', c: inline.c.slice(last, m.index) });
+        flush();
+        const block = { t: 'CodeBlock', c: [['', ['mermaid'], []], diagrams.get(m[0])?.source ?? ''] };
+        created.add(block);
+        blocks.push(block);
+        last = m.index + m[0].length;
+      }
+      if (last < inline.c.length) current.push({ t: 'Str', c: inline.c.slice(last) });
+    }
+    flush();
+    return blocks;
+  };
+  return walk(node);
+}
+
+/**
+ * Each code block made by {@link withMermaidBlocks} that is still a block (not read into a table cell) as raw
+ * Markdown: Pandoc's `gfm` writer would put a space in ```` ``` mermaid ````, which is not how people write it.
+ * The fence is longer than any run of backticks in the source.
+ * @param {unknown} node @param {Set<unknown>} created @returns {unknown}
+ */
+function withRawMermaidFences(node, created) {
+  if (Array.isArray(node)) return node.map((item) => withRawMermaidFences(item, created));
+  if (!node || typeof node !== 'object') return node;
+  if (created.has(node)) {
+    const source = /** @type {{ c: [unknown, string] }} */ (node).c[1];
+    const fence = '`'.repeat(Math.max(3, ...[...source.matchAll(/`+/g)].map((m) => m[0].length + 1)));
+    return { t: 'RawBlock', c: ['gfm', `${fence}mermaid\n${source}\n${fence}`] };
+  }
+  for (const key of Object.keys(node)) /** @type {any} */ (node)[key] = withRawMermaidFences(/** @type {any} */ (node)[key], created);
+  return node;
 }
 
 /** @param {string} url */
@@ -298,13 +436,24 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const given = partsFromFlatOpc(flatOpc, options);
   const main = given.find((p) => p.name === 'word/document.xml');
   const paragraphs = options.paragraphs && typeof main?.data === 'string' ? bodyParagraphTexts(main.data) : undefined;
-  const parts = withTableOfContentsAsList(given).map((p) =>
-    p.name === 'word/document.xml' && typeof p.data === 'string' ? { ...p, data: withDrawingPlaceholders(p.data, report) } : p,
-  );
+  const diagramSource = smartArtSources(given);
+  /** @type {Map<string, Diagram>} */
+  let diagrams = new Map();
+  const parts = withTableOfContentsAsList(given).map((p) => {
+    if (p.name !== 'word/document.xml' || typeof p.data !== 'string') return p;
+    const placed = withDrawingPlaceholders(p.data, report, diagramSource);
+    diagrams = placed.diagrams;
+    return { ...p, data: placed.xml };
+  });
   const docx = docxFromParts(parts);
   const read = convert({ from: 'docx', to: 'json', 'input-files': ['input.docx'] }, '', { 'input.docx': docx });
   if (!read.stdout) throw new WordContentRefusedError(`Pandoc could not read it (${read.stderr.trim() || 'no detail'})`);
-  const ast = /** @type {{ meta: Record<string, unknown> }} */ (withSingleLineCells(sanitize(JSON.parse(read.stdout), report), report));
+  // Diagram blocks go in after `sanitize` (which drops raw blocks) and before the cells are flattened, so that a
+  // diagram inside a table cell is read into its line, and the table counted, like any other block there.
+  /** @type {Set<unknown>} */
+  const created = new Set();
+  const withDiagrams = withMermaidBlocks(sanitize(JSON.parse(read.stdout), report), diagrams, report, created);
+  const ast = /** @type {{ meta: Record<string, unknown> }} */ (withRawMermaidFences(withSingleLineCells(withDiagrams, report), created));
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   // `-raw_html`: Markdown that stays Markdown, no HTML a viewer could run; `wrap: none`: one line per paragraph;
   // `standalone` with `yaml_metadata_block`: the metadata kept above as front matter, nothing when there is none.

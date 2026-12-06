@@ -132,7 +132,11 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      **Enregistrer en .md…** fait (2026-12-05, vrais clics : boîte « Enregistrer sous » de Windows, nom
      du document en `.md`, annulation sans fichier) ; reste à l'essayer sur Word pour Mac et Word sur le
      web (repli téléchargement, puis Markdown à copier à la main). **Palier 2** : nos diagrammes redeviennent du Mermaid au lieu de
-     `[drawing: …]` : SmartArt depuis ses données (arbre → `mindmap`, chaîne → `flowchart`), graphique
+     `[drawing: …]` : ~~SmartArt depuis ses données~~ (fait le 2026-12-06 : `packages/web/src/word-smartart.mjs`,
+     `UX_SPEC.md` §2.3 ; les 8 mises en page, retouches dans Word comprises, vérifiées sur le `WordOpenXML` de
+     Word 16.0.20625, et recollées elles redonnent le même SmartArt ; un arbre revient en `flowchart` dans son
+     sens, pas en `mindmap`, qui ne redonnerait que la gauche-droite ; reste à le voir en vrais clics dans
+     l'add-in), graphique
      depuis son classeur intégré (`pie`, `xychart`), formes et connecteurs → `flowchart` même retouchés,
      ce qui demande l'identité des objets (§2bis). **Palier 3** : images et formes étrangères, aujourd'hui
      `[image: …]` / `[drawing: …]` avec leur texte de remplacement ; mieux si un usage le demande ;
