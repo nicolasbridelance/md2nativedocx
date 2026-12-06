@@ -252,6 +252,14 @@ Le tableau reste un tableau et une note le dit (« 1 tableau avait des cellules 
 Sans cela, Pandoc écrivait `[TABLE]` à la place du tableau entier, sans rien dire. Écarté : garder
 `[TABLE]` en le signalant (perte de tout le contenu, alors qu'une ligne par cellule en garde le texte).
 
+**Listes** (mêmes gestes ; décidé le 2026-12-06) : une liste dont chaque élément est un seul paragraphe
+(suivi ou non d'une sous-liste) revient serrée, une puce par ligne, comme on l'écrit en Markdown. Word ne
+distingue pas liste serrée et liste aérée (l'espace entre éléments est celui du style), et Pandoc ne rend
+serrée que la liste en style `Compact`, le sien : une liste faite dans Word, ou collée par l'add-in (styles du
+document de destination), revenait avec une ligne vide entre chaque puce (vu en vrais clics dans Word
+16.0.20625). Une liste dont un élément a deux paragraphes, un bloc de code ou un tableau reste aérée : le
+Markdown en a besoin. `packages/web/src/word-lists.mjs`.
+
 **Nos SmartArt redeviennent du Mermaid** (palier 2 de l'aller-retour, fait le 2026-12-06 ; Copier, Couper,
 Enregistrer en .md et Markdown en direct) : un SmartArt écrit par le projet revient en bloc ```` ```mermaid ````
 à sa place, lu dans ses données (`word/diagrams/dataN.xml`), donc avec ce que la personne y a changé dans Word

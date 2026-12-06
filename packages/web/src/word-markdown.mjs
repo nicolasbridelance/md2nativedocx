@@ -26,6 +26,8 @@
  *   (`word-toc.mjs`);
  * - a table whose cells hold more than a line (paragraphs, a list, a nested table) stays a table, each
  *   such cell brought to one line, and is counted (`word-table-cells.mjs`), instead of becoming `[TABLE]`;
+ * - a list of one-paragraph items comes back tight, one item per line, not with a blank line between
+ *   items as Pandoc reads every list Word made (`word-lists.mjs`);
  * - a title, subtitle, author, date or abstract paragraph comes back as YAML front matter, the form the
  *   Markdown → Word direction turns into those paragraphs again ({@link BODY_METADATA}).
  */
@@ -33,6 +35,7 @@
 import { bodyParagraphTexts } from './word-paragraphs.mjs';
 import { withTableOfContentsAsList } from './word-toc.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
+import { withTightLists } from './word-lists.mjs';
 import { mermaidFromSmartArt } from './word-smartart.mjs';
 import { mermaidFromChart } from './word-chart.mjs';
 import { connectorRules, mermaidFromCanvas } from './word-flowchart.mjs';
@@ -457,7 +460,10 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   /** @type {Set<unknown>} */
   const created = new Set();
   const withDiagrams = withMermaidBlocks(sanitize(JSON.parse(read.stdout), report), diagrams, report, created);
-  const ast = /** @type {{ meta: Record<string, unknown> }} */ (withRawMermaidFences(withSingleLineCells(withDiagrams, report), created));
+  // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
+  const ast = /** @type {{ meta: Record<string, unknown> }} */ (
+    withTightLists(withRawMermaidFences(withSingleLineCells(withDiagrams, report), created))
+  );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   // `-raw_html`: Markdown that stays Markdown, no HTML a viewer could run; `wrap: none`: one line per paragraph;
   // `standalone` with `yaml_metadata_block`: the metadata kept above as front matter, nothing when there is none.
