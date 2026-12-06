@@ -147,8 +147,10 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 2px
 .notes summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 .notes ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; line-height: 16px; display: flex; flex-direction: column; gap: 4px; }
 
-/* Live Markdown (D11): the document's source beside Word's page, taking the height left under the view. */
-main { min-height: 0; }
+/* Live Markdown (D11): the document's source beside Word's page, taking the height left under the view.
+ * `main` may shrink below its content for that; what does not fit then scrolls inside it, never under the
+ * footer (the Settings view is taller than a short pane). */
+main { min-height: 0; overflow-y: auto; }
 .live { flex: 1 1 0; min-height: 160px; display: flex; flex-direction: column; gap: 6px; }
 .live-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .live-head h2 { margin: 0; }
