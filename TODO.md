@@ -116,12 +116,12 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      de page : `packages/web/src/word-toc.mjs` ; vrais clics dans Word avec et sans `\h` ; recollée, la
      liste reste une liste de liens, pas un champ TOC) ; **Couper en Markdown** fait (2026-12-05, vrais clics : « Coupé. », presse-papiers, coupe
      annulable par Ctrl+Z, même résultat que le Couper de Word, document protégé dit « Copié, mais… ») ;
-     **perte silencieuse trouvée le 2026-12-05** (mesure du Markdown en direct) : un tableau dont une
-     cellule a plusieurs paragraphes, une liste ou un tableau imbriqué sort en `[TABLE]`, tout son contenu
-     perdu et rien dans les notes (le writer `gfm` de Pandoc ne sait pas l'écrire en tableau à barres et,
-     sans `raw_html`, met ce mot à la place ; vérifié avec Pandoc 3.1.3 et 3.14) ; les cellules fusionnées
-     passent. À corriger dans `sanitize` de `word-markdown.mjs` (cellule ramenée à une ligne, compté et dit)
-     ou à défaut compté et dit ; c'est une décision de rendu à prendre ;
+     ~~**perte silencieuse trouvée le 2026-12-05** : un tableau dont une cellule a plusieurs paragraphes,
+     une liste, un saut de ligne ou un tableau imbriqué sortait en `[TABLE]`, tout son contenu perdu sans
+     note~~ (corrigé le 2026-12-06 : chaque cellule ramenée à une ligne, parties séparées par « ; », le
+     tableau compté et dit dans les notes ; `packages/web/src/word-table-cells.mjs`, `UX_SPEC.md` §2.3
+     *Tableaux* ; vérifié avec Pandoc 3.1.3 sur un `.docx` enregistré par Word 16.0.20625 : `[TABLE]` avant,
+     tableau après) ;
      **Enregistrer en .md…** fait (2026-12-05, vrais clics : boîte « Enregistrer sous » de Windows, nom
      du document en `.md`, annulation sans fichier) ; reste à l'essayer sur Word pour Mac et Word sur le
      web (repli téléchargement, puis Markdown à copier à la main). **Palier 2** : nos diagrammes redeviennent du Mermaid au lieu de

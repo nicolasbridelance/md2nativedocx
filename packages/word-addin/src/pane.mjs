@@ -192,7 +192,7 @@ function convert(markdown, drawingExtent, language = {}) {
  * @param {string} flatOpc
  * @param {boolean} allowLarge The person chose to go on above the size asked about.
  * @param {boolean} [paragraphs] Also the text of each body paragraph, as Word counts them (live Markdown).
- * @returns {Promise<{ markdown: string, report: { unsafeLinks: number, images: number, drawings: number }, paragraphs?: string[], ms: number }>}
+ * @returns {Promise<{ markdown: string, report: import('../../web/src/word-markdown.mjs').WordMarkdownReport, paragraphs?: string[], ms: number }>}
  */
 function toMarkdown(flatOpc, allowLarge, paragraphs = false) {
   if (engine.failed) {

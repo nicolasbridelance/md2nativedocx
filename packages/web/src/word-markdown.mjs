@@ -21,12 +21,15 @@
  *   HTML is never written. Both are counted and reported to the person;
  * - a table of contents comes back as a nested list of links to the headings, without page numbers
  *   (`word-toc.mjs`);
+ * - a table whose cells hold more than a line (paragraphs, a list, a nested table) stays a table, each
+ *   such cell brought to one line, and is counted (`word-table-cells.mjs`), instead of becoming `[TABLE]`;
  * - a title, subtitle, author, date or abstract paragraph comes back as YAML front matter, the form the
  *   Markdown → Word direction turns into those paragraphs again ({@link BODY_METADATA}).
  */
 
 import { bodyParagraphTexts } from './word-paragraphs.mjs';
 import { withTableOfContentsAsList } from './word-toc.mjs';
+import { withSingleLineCells } from './word-table-cells.mjs';
 import { storedZip } from './zip.mjs';
 
 /** Sizes, in characters of the flat OPC text (Word's XML, images in base64). */
@@ -176,6 +179,8 @@ export function docxFromParts(parts) {
  * @property {number} images Pictures written as `[image: …]`.
  * @property {number} drawings Drawings Pandoc does not read (shapes, SmartArt, charts) written as
  *   `[drawing: …]`.
+ * @property {number} tablesFlattened Tables with a cell of several lines (paragraphs, a list, a nested
+ *   table…) brought to one line each (`word-table-cells.mjs`), which Markdown would otherwise lose whole.
  */
 
 /**
@@ -289,7 +294,7 @@ function sanitize(node, report) {
  */
 export function markdownFromWord(convert, flatOpc, options = {}) {
   /** @type {WordMarkdownReport} */
-  const report = { unsafeLinks: 0, images: 0, drawings: 0 };
+  const report = { unsafeLinks: 0, images: 0, drawings: 0, tablesFlattened: 0 };
   const given = partsFromFlatOpc(flatOpc, options);
   const main = given.find((p) => p.name === 'word/document.xml');
   const paragraphs = options.paragraphs && typeof main?.data === 'string' ? bodyParagraphTexts(main.data) : undefined;
@@ -299,7 +304,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const docx = docxFromParts(parts);
   const read = convert({ from: 'docx', to: 'json', 'input-files': ['input.docx'] }, '', { 'input.docx': docx });
   if (!read.stdout) throw new WordContentRefusedError(`Pandoc could not read it (${read.stderr.trim() || 'no detail'})`);
-  const ast = /** @type {{ meta: Record<string, unknown> }} */ (sanitize(JSON.parse(read.stdout), report));
+  const ast = /** @type {{ meta: Record<string, unknown> }} */ (withSingleLineCells(sanitize(JSON.parse(read.stdout), report), report));
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   // `-raw_html`: Markdown that stays Markdown, no HTML a viewer could run; `wrap: none`: one line per paragraph;
   // `standalone` with `yaml_metadata_block`: the metadata kept above as front matter, nothing when there is none.

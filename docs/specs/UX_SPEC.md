@@ -244,6 +244,14 @@ la puce du dernier élément, vérifié par COM). Document protégé : « Copié
 retirer la sélection du document. » Pas dans le clic droit : Word y a déjà son Couper, et D5 ne prévoit
 que Copier.
 
+**Tableaux** (Copier, Couper, Enregistrer en .md et Markdown en direct ; décidé le 2026-12-06) : un tableau
+Markdown n'a qu'une ligne par cellule. Une cellule Word de plusieurs paragraphes, d'une liste, d'un saut de
+ligne ou d'un tableau imbriqué est ramenée à une ligne : ses parties séparées par « ; » (une espace seule
+après une fin de phrase), une liste numérotée garde ses numéros, un tableau imbriqué donne « a, b ; c, d ».
+Le tableau reste un tableau et une note le dit (« 1 tableau avait des cellules de plusieurs lignes… »).
+Sans cela, Pandoc écrivait `[TABLE]` à la place du tableau entier, sans rien dire. Écarté : garder
+`[TABLE]` en le signalant (perte de tout le contenu, alors qu'une ligne par cellule en garde le texte).
+
 **Enregistrer en .md…** (fait le 2026-12-05, vrais clics dans Word 16.0.20625), dans le menu « Fichier
 .md » : **tout le document**, pas la sélection (Copier et Couper servent à la sélection). Le volet
 s'ouvre par la commande `save` et attend un clic sur son bouton : la boîte « Enregistrer sous » exige un geste
@@ -323,7 +331,7 @@ le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sen
   par leur texte, dans l'ordre (`live-map.mjs`), texte lu dans le flat OPC par le worker
   (`word-paragraphs.mjs`) plutôt que demandé à Word, qui en était figé deux fois plus longtemps. Un lien « Copier » met tout le Markdown dans le presse-papiers. En
   lecture seule : c'est le texte qu'« Enregistrer en .md » écrirait, avec les mêmes notes (liens, images,
-  dessins). Garde-fous : rien n'est converti quand le volet est caché ou pendant une action ; au-delà de 5
+  dessins, tableaux). Garde-fous : rien n'est converti quand le volet est caché ou pendant une action ; au-delà de 5
   millions de caractères de contenu Word (images comprises), le bloc renvoie à « Enregistrer en .md » au
   lieu de convertir.
 - **Jamais d'éditeur dans le volet** : pas de zone pour écrire du Mermaid avec un aperçu, pas de
