@@ -365,9 +365,11 @@ le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sen
      reste le raccourci, sur le web aussi (décidé le 2026-12-06) : il y ouvre le volet sur la zone, avec la
      consigne de coller ; le masquer là demanderait un second manifeste ou `Office.ribbon` au démarrage, pour
      un bouton qui mène quand même au bon geste.
-  2. **Word → Markdown.** Le Markdown en direct du document (ci-dessous), avec un seul bouton « Tout
-     copier » dans son titre : « tout », parce que « Copier en Markdown » du ruban et du clic droit prend la
-     sélection (décidé le 2026-12-06).
+  2. **Word → Markdown.** Le Markdown en direct du document (ci-dessous), avec deux boutons à son titre,
+     qui portent sur tout le document : « Tout copier » (« tout », parce que « Copier en Markdown » du ruban
+     et du clic droit prend la sélection) et « Enregistrer en .md… », la même commande que dans le menu
+     Fichier .md du ruban (décidés le 2026-12-06). « Enregistrer » reste visible quand le document est trop
+     grand pour le direct : c'est justement ce que l'indication propose alors.
 
   Les deux zones se distinguent d'un coup d'œil, à la manière des volets de Word (décision du 2026-12-06) :
   un filet les sépare, leur titre a un cran de plus que le texte (Fluent « Subtitle 2 » : 16 px, semi-gras,

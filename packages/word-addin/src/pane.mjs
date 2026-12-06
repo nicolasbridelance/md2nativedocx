@@ -540,7 +540,7 @@ let busy = false;
 function setBusy(value) {
   busy = value;
   // Every way to start another action, so none looks clickable while it would do nothing.
-  for (const id of ['entry', 'file-input', 'live-copy']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
+  for (const id of ['entry', 'file-input', 'live-copy', 'live-save']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
   for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('input[name="file-mode"]'))) input.disabled = value;
   if (!value) scheduleLive(); // the action may have changed the document or the selection
 }
@@ -1158,6 +1158,9 @@ function followDocument() {
   document.addEventListener('visibilitychange', scheduleLive);
   $('live-copy-label').textContent = t.live.copy;
   $('live-copy').addEventListener('click', () => void copyLive());
+  // Save as .md, as the ribbon's: the click is the gesture the save dialog needs.
+  $('live-save-label').textContent = t.verbs.save.button;
+  $('live-save').addEventListener('click', () => { setWayBack('save'); void saveAsMarkdown(); });
   $('live-text').addEventListener('click', (event) => void goToLine(event));
 }
 

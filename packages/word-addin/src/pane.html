@@ -55,7 +55,14 @@
     -->
     <section id="live" class="way live" aria-labelledby="live-title">
       <div class="way-head">
-        <h2 id="live-title"><img class="ico" data-style="mark" data-icon="document" alt="" />Word<span class="way-arrow">→</span><img class="ico" data-style="mark" data-icon="markdown" alt="" />Markdown</h2><button id="live-copy" type="button" class="btn secondary small" hidden><img class="ico" data-icon="copy" alt="" /><span id="live-copy-label"></span></button></div>
+        <h2 id="live-title"><img class="ico" data-style="mark" data-icon="document" alt="" />Word<span class="way-arrow">→</span><img class="ico" data-style="mark" data-icon="markdown" alt="" />Markdown</h2>
+        <!-- The whole document out: copied (when the live Markdown is there), or saved as a .md file (always,
+             even when the document is too large to show live: the save converts it itself). -->
+        <div class="way-actions">
+          <button id="live-copy" type="button" class="btn secondary small" hidden><img class="ico" data-icon="copy" alt="" /><span id="live-copy-label"></span></button>
+          <button id="live-save" type="button" class="btn secondary small"><img class="ico" data-icon="save" alt="" /><span id="live-save-label"></span></button>
+        </div>
+      </div>
       <div id="to-md-result" class="slot"></div>
       <div id="live-text" class="live-text" role="list" hidden></div>
       <textarea id="out-text" class="live-text" spellcheck="false" readonly hidden></textarea>

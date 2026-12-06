@@ -101,7 +101,8 @@ small, .hint { color: var(--muted); font-size: 12px; line-height: 16px; }
 /* The title keeps its line; when a language leaves no room for it and the button, the button moves under it, to the right. */
 .way-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 28px; }
 .way-head h2 { flex: 1 1 auto; display: flex; align-items: center; gap: 4px; margin: 0; font-size: 16px; line-height: 22px; white-space: nowrap; }
-.way-head .btn { flex: none; margin-left: auto; white-space: nowrap; }
+.way-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.way-actions .btn { flex: none; white-space: nowrap; }
 .way-head .way-arrow { margin: 0 4px; }
 .way-arrow { color: var(--muted); font-size: 12px; line-height: 16px; }
 .slot:empty { display: none; }
