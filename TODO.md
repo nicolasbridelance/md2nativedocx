@@ -106,10 +106,15 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      volet lit alors jusqu'à la marque). Constats : Word a désormais son propre « Copier en tant que
      Markdown » au clic droit (grisé sur ce poste), juste sous « Copier », alors que le nôtre est en bas du
      menu : le nôtre s'appelle désormais « md2nativedocx : Copier en Markdown » (décision du 2026-12-05 ; « avec
-     les diagrammes » attendra le palier 2, quand ils redeviendront du Mermaid), à revoir en vrais clics ; le groupe Markdown arrive en fin d'onglet Accueil, après
+     les diagrammes » attendra le palier 2, quand ils redeviendront du Mermaid), vu en vrais clics le 2026-12-06 (en bas du menu, copie du premier clic) ; le groupe Markdown arrive en fin d'onglet Accueil, après
      Compléments, pas après « Coller » comme le prévoit `UX_SPEC.md` §2.3 (un groupe d'add-in dans un onglet
-     natif n'est pas positionnable par le manifeste XML). Reste du palier 1 : permission d'écriture refusée
-     et cas d'erreur provoqués (au-delà de 50 Mo, contenu refusé) en vrais clics ; ~~la table des matières
+     natif n'est pas positionnable par le manifeste XML). **Au-delà de 50 Mo
+     en vrais clics** (2026-12-06, Word 16.0.20625 : six images de bruit distinctes, 55 Mo de flat OPC ; Word
+     partage une image copiée, d'où des images distinctes) : la carte « La sélection fait 55 Mo… », le Markdown en
+     direct qui se retire, puis « Convertir quand même » → « Copié. » et les notes images et tableau. Reste du
+     palier 1, sans moyen de le provoquer depuis Word : permission d'écriture refusée (Word l'accorde depuis le
+     *shared runtime*), au-delà de 200 Mo (même chemin que 50 Mo, autre seuil, couvert par les tests) et contenu
+     refusé (`<!DOCTYPE`, nom de partie : Word ne les écrit pas ; couverts par les tests) ; ~~la table des matières
      d'un document Word sort en liens imbriqués~~ (corrigé le 2026-12-05 : chaque `PAGEREF` du champ `TOC`
      devenait un lien sur le numéro de page, dans le lien de l'entrée quand la table a `\h` ; les entrées
      deviennent une liste à puces imbriquée par niveau `toc N`, un lien vers le titre chacune, sans numéro
@@ -121,7 +126,9 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      note~~ (corrigé le 2026-12-06 : chaque cellule ramenée à une ligne, parties séparées par « ; », le
      tableau compté et dit dans les notes ; `packages/web/src/word-table-cells.mjs`, `UX_SPEC.md` §2.3
      *Tableaux* ; vérifié avec Pandoc 3.1.3 sur un `.docx` enregistré par Word 16.0.20625 : `[TABLE]` avant,
-     tableau après) ;
+     tableau après ; note du volet et Copier au ruban et au clic droit revus en vrais clics le 2026-12-06. Une
+     table sans « Ligne d'en-tête » cochée sort avec un en-tête vide : fidèle, GFM en exige un ; cochée, comme
+     par défaut avec Insertion > Tableau, la première ligne est l'en-tête) ;
      **Enregistrer en .md…** fait (2026-12-05, vrais clics : boîte « Enregistrer sous » de Windows, nom
      du document en `.md`, annulation sans fichier) ; reste à l'essayer sur Word pour Mac et Word sur le
      web (repli téléchargement, puis Markdown à copier à la main). **Palier 2** : nos diagrammes redeviennent du Mermaid au lieu de
