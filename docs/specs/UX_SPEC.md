@@ -369,8 +369,13 @@ le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sen
      copier » dans son titre : « tout », parce que « Copier en Markdown » du ruban et du clic droit prend la
      sélection (décidé le 2026-12-06).
 
-  Les titres des deux zones sont écrits comme ceux des volets de Word (Fluent « Body 1 Strong » : taille et
-  couleur du texte, semi-gras), pas en petites capitales grises : ce sont eux qui nomment le sens. Une icône
+  Les deux zones se distinguent d'un coup d'œil, à la manière des volets de Word (décision du 2026-12-06) :
+  un filet les sépare, leur titre a un cran de plus que le texte (Fluent « Subtitle 2 » : 16 px, semi-gras,
+  couleur du texte) et chaque nom y porte devant lui l'icône du complément : le « M↓ » devant Markdown, une
+  page devant Word. Ce titre est le même dans les six langues (deux noms de produit) : il est écrit dans la
+  page, pas traduit. Ni carte ni titre colorés : un essai le même jour avec un bandeau et un titre de couleur
+  par sens faisait page web, pas Word. Si la langue ne laisse pas la place au titre et au bouton « Tout
+  copier » sur une ligne, le bouton passe dessous, à droite ; le titre ne se coupe pas. Une icône
   par geste du volet, du style choisi dans les Réglages : « Choisir un fichier .md » et « Tout copier ». Le
   choix « Au curseur | Nouveau document » et les liens du pied sont en mots seuls, comme les choix de Word.
   3. **Carte d'état** de la dernière action (une icône d'état, une phrase, puis le bilan, §2.5), avec ses
@@ -542,8 +547,9 @@ jamais.
   n'est ajoutée (règle 6 d'`AGENTS.md`), et rien n'est copié (CC0).
 - **Surfaces neutres**, comme les volets de Word (décision du mainteneur, 2026-12-05) : la carte d'accueil,
   la roue d'attente et la barre de progression n'ont que le gris des surfaces et le bleu de l'accent ; le
-  violet du projet reste sur la pastille des icônes du ruban. Icônes du volet au trait et monochromes
-  (pouces de « Résultat correct ? » dessinés par nous), jamais d'emoji.
+  violet du projet reste sur la pastille des icônes A et B. La couleur n'est que dans les icônes du
+  complément (§2.12), comme dans Word ; les icônes d'interface du volet (pouces de « Résultat correct ? »,
+  dessinés par nous) restent au trait et monochromes, jamais d'emoji.
 - **Accessibilité :** tout se fait au clavier, le focus est toujours visible, la carte d'état est une
   région `aria-live`. Le contraste élevé de Windows est respecté (`forced-colors`). Le volet reste
   lisible à 320 px et à 200 % de zoom.
@@ -588,6 +594,12 @@ cela fait 6 icônes × 8 tailles.
   lui qui fait la famille. L'icône du groupe et celle de l'add-in sont le losange seul.
 - **Couleur :** contour gris foncé, remplissage clair, et la pastille dans le violet du projet. La palette
   de Microsoft compte un violet ; on prend une nuance à nous, proche de celle de l'icône de l'extension.
+- **Couleur du style C (ruban, décision du 2026-12-06) :** la couleur aide à lire. Le « M↓ » est dans le
+  bleu de l'accent du volet (`#2f5d9e`), et chaque action dans la couleur que Word lui donne
+  traditionnellement, en nuances à nous : presse-papiers fauve (Coller), feuille bleu clair à lignes
+  bleues (Copier), anneaux bleus (Couper), dossier jaune (Ouvrir), disquette bleue (Enregistrer), flèche
+  bleue (Insérer), lignes bleues (Fichier .md), engrenage gris (Réglages). Deux couleurs au plus par
+  icône, le contour reste gris foncé, et les aplats restent assez clairs pour le ruban Noir.
 
 **Les deux pièges, et comment on les traite :**
 

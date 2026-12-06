@@ -29,7 +29,10 @@
 
     <!-- Markdown → Word: the only way in, a paste or a dropped .md file, on the web as on Windows. -->
     <section id="to-word" class="way" aria-labelledby="to-word-title">
-      <h2 id="to-word-title"></h2>
+      <!-- The title is the same in every language (two product names): each icon stands before its word. -->
+      <div class="way-head">
+        <h2 id="to-word-title"><img class="ico" data-style="mark" data-icon="markdown" alt="" />Markdown<span class="way-arrow">→</span><img class="ico" data-style="mark" data-icon="document" alt="" />Word</h2>
+      </div>
       <!-- Shown by the Open and Insert commands: where the Markdown goes. Words only, as Word's own choices. -->
       <div class="segmented" role="radiogroup" id="file-mode" hidden>
         <label><input type="radio" name="file-mode" value="insert" /><span id="file-insert-label"></span></label>
@@ -51,7 +54,8 @@
       text, selected, for a Ctrl+C (out-text).
     -->
     <section id="live" class="way live" aria-labelledby="live-title">
-      <div class="live-head"><h2 id="live-title"></h2><button id="live-copy" type="button" class="btn secondary small" hidden><img class="ico" data-icon="copy" alt="" /><span id="live-copy-label"></span></button></div>
+      <div class="way-head">
+        <h2 id="live-title"><img class="ico" data-style="mark" data-icon="document" alt="" />Word<span class="way-arrow">→</span><img class="ico" data-style="mark" data-icon="markdown" alt="" />Markdown</h2><button id="live-copy" type="button" class="btn secondary small" hidden><img class="ico" data-icon="copy" alt="" /><span id="live-copy-label"></span></button></div>
       <div id="to-md-result" class="slot"></div>
       <div id="live-text" class="live-text" role="list" hidden></div>
       <textarea id="out-text" class="live-text" spellcheck="false" readonly hidden></textarea>

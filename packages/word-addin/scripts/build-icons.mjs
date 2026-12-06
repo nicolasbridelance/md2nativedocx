@@ -3,7 +3,8 @@
  * Writes the add-in's icons from their masters (assets/icons/icons.mjs, UX_SPEC §2.12, D9):
  *
  *   - assets/icons/ribbon/<command>-<size>.png: style C at every ribbon size, for the manifest;
- *   - assets/icons/pane/<style>-<command>-<16|32>.svg: styles A, B and C for the pane, shown at 1x and 2x.
+ *   - assets/icons/pane/<style>-<command>-<16|32>.svg: styles A, B and C for the pane, shown at 1x and 2x;
+ *   - assets/icons/pane/mark-<markdown|document>-<16|32>.svg: the two ends of a direction in the pane's titles.
  *
  * Both are committed: the build copies them, it does not redraw them. Run again after a change to the
  * masters, and look at the result first:
@@ -16,7 +17,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COMMANDS, DIRECTIONS, RIBBON_SIZES } from '../assets/icons/icons.mjs';
+import { COMMANDS, DIRECTIONS, PANE_MARKS, RIBBON_SIZES } from '../assets/icons/icons.mjs';
 import { dataUrlBytes, runInChrome } from './headless-canvas.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -83,8 +84,11 @@ for (const [name, url] of Object.entries(files)) {
 for (const d of DIRECTIONS) {
   for (const s of [16, 32]) for (const c of COMMANDS) writeFileSync(join(paneDir, `${d.id}-${c.id}-${s}.svg`), d.icons[s][c.id]);
 }
+for (const [name, sizes] of Object.entries(PANE_MARKS)) {
+  for (const s of [16, 32]) writeFileSync(join(paneDir, `mark-${name}-${s}.svg`), sizes[s]);
+}
 if (previewAt) {
   mkdirSync(dirname(previewAt), { recursive: true });
   writeFileSync(previewAt, dataUrlBytes(files.preview));
 }
-console.log(`ribbon: ${Object.keys(files).length - (previewAt ? 1 : 0)} PNG; pane: ${DIRECTIONS.length * 2 * COMMANDS.length} SVG${previewAt ? `; preview: ${previewAt}` : ''}`);
+console.log(`ribbon: ${Object.keys(files).length - (previewAt ? 1 : 0)} PNG; pane: ${(DIRECTIONS.length * COMMANDS.length + Object.keys(PANE_MARKS).length) * 2} SVG${previewAt ? `; preview: ${previewAt}` : ''}`);

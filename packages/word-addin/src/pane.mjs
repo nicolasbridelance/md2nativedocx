@@ -1267,7 +1267,6 @@ function fillText() {
   document.documentElement.lang = t.lang;
   const text = {
     'welcome-title': t.welcomeTitle, 'welcome-done': t.welcomeDone,
-    'to-word-title': t.toWord, 'live-title': t.toMarkdown,
     'file-open-label': t.fileOpen, 'file-insert-label': t.fileInsert, 'file-choose': t.fileChoose,
     'back-label': t.back, 's-diagrams': t.sectionDiagrams, 's-smartart': t.smartArt, 's-smartart-hint': t.smartArtHint,
     's-style': t.smartArtStyle, 's-charts': t.charts, 's-charts-hint': t.chartsHint, 's-look': t.sectionLook,

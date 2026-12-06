@@ -32,10 +32,9 @@ const fr = {
   kinds: { shapes: (n) => `${n} en formes`, smartart: (n) => `${n} SmartArt`, chart: (n) => (n === 1 ? '1 graphique Word' : `${n} graphiques Word`), code: (n) => `${n} laissé${n > 1 ? 's' : ''} en code` },
   notes: (n) => (n === 1 ? '1 note' : `${n} notes`),
 
-  // Markdown → Word: the box that takes a paste or a dropped file (UX_SPEC §2.4).
+  // Markdown → Word: the box that takes a paste or a dropped file (UX_SPEC §2.4). The two sections' titles,
+  // the same in every language (two product names), are written in pane.html with their icons.
   clipboardAsk: 'Word va vous demander l’accès au presse-papiers : il sert seulement à lire ce que vous collez.',
-  toWord: 'Markdown → Word',
-  toMarkdown: 'Word → Markdown',
   entry: 'Collez du Markdown ici (Ctrl+V)\nou déposez un fichier .md',
   entryOpen: 'Collez du Markdown ici (Ctrl+V)\nou déposez un fichier .md : il s’ouvre dans un nouveau document',
   pasteInEntry: 'Word ne laisse pas le volet lire le presse-papiers : cliquez dans la zone ci-dessus, puis Ctrl+V.',
@@ -94,7 +93,7 @@ const fr = {
   saveByHand: 'Word n’a pas laissé le volet enregistrer de fichier. Le Markdown est ci-dessous, sélectionné : copiez-le avec Ctrl+C.',
   emptyDocument: 'Le document est vide : rien à enregistrer.',
   documentOutLabel: 'Markdown du document',
-  // Live Markdown (D11), under toMarkdown as its title. documentOutLabel and copyOutLabel say what it holds
+  // Live Markdown (D11), under the Word → Markdown title. documentOutLabel and copyOutLabel say what it holds
   // when it shows Markdown to copy by hand.
   live: {
     copy: 'Tout copier',
@@ -168,8 +167,6 @@ const en = {
   notes: (n) => (n === 1 ? '1 note' : `${n} notes`),
 
   clipboardAsk: 'Word will ask for access to the clipboard: it is only used to read what you paste.',
-  toWord: 'Markdown → Word',
-  toMarkdown: 'Word → Markdown',
   entry: 'Paste Markdown here (Ctrl+V)\nor drop a .md file',
   entryOpen: 'Paste Markdown here (Ctrl+V)\nor drop a .md file: it opens in a new document',
   pasteInEntry: 'Word does not let the pane read the clipboard: click in the box above, then press Ctrl+V.',
@@ -292,8 +289,6 @@ const de = {
   notes: (n) => (n === 1 ? '1 Hinweis' : `${n} Hinweise`),
 
   clipboardAsk: 'Word fragt nach Zugriff auf die Zwischenablage: Er dient nur dazu, zu lesen, was Sie einfügen.',
-  toWord: 'Markdown → Word',
-  toMarkdown: 'Word → Markdown',
   entry: 'Markdown hier einfügen (Strg+V)\noder eine .md-Datei ablegen',
   entryOpen: 'Markdown hier einfügen (Strg+V)\noder eine .md-Datei ablegen: Sie wird in einem neuen Dokument geöffnet',
   pasteInEntry: 'Word lässt den Aufgabenbereich nicht auf die Zwischenablage zugreifen: Klicken Sie in das Feld oben und drücken Sie dann Strg+V.',
@@ -416,8 +411,6 @@ const es = {
   notes: (n) => (n === 1 ? '1 nota' : `${n} notas`),
 
   clipboardAsk: 'Word le pedirá acceso al portapapeles: solo se usa para leer lo que pega.',
-  toWord: 'Markdown → Word',
-  toMarkdown: 'Word → Markdown',
   entry: 'Pegue Markdown aquí (Ctrl+V)\no suelte un archivo .md',
   entryOpen: 'Pegue Markdown aquí (Ctrl+V)\no suelte un archivo .md: se abre en un documento nuevo',
   pasteInEntry: 'Word no deja que el panel lea el portapapeles: haga clic en el cuadro de arriba y pulse Ctrl+V.',
@@ -555,8 +548,6 @@ const ru = {
   notes: (n) => `${n} ${russianPlural(n, ['примечание', 'примечания', 'примечаний'])}`,
 
   clipboardAsk: 'Word запросит доступ к буферу обмена: он нужен только для того, чтобы прочитать то, что вы вставляете.',
-  toWord: 'Markdown → Word',
-  toMarkdown: 'Word → Markdown',
   entry: 'Вставьте Markdown сюда (Ctrl+V)\nили перетащите файл .md',
   entryOpen: 'Вставьте Markdown сюда (Ctrl+V)\nили перетащите файл .md: он откроется в новом документе',
   pasteInEntry: 'Word не позволяет панели читать буфер обмена: щёлкните в поле выше и нажмите Ctrl+V.',
@@ -680,8 +671,6 @@ const zh = {
   notes: (n) => `${n} 条说明`,
 
   clipboardAsk: 'Word 会请求访问剪贴板：仅用于读取您粘贴的内容。',
-  toWord: 'Markdown → Word',
-  toMarkdown: 'Word → Markdown',
   entry: '在此粘贴 Markdown (Ctrl+V)\n或拖放 .md 文件',
   entryOpen: '在此粘贴 Markdown (Ctrl+V)\n或拖放 .md 文件：将在新文档中打开',
   pasteInEntry: 'Word 不允许窗格读取剪贴板：请单击上方的框，然后按 Ctrl+V。',
