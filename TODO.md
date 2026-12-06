@@ -136,8 +136,12 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      `UX_SPEC.md` §2.3 ; les 8 mises en page, retouches dans Word comprises, vérifiées sur le `WordOpenXML` de
      Word 16.0.20625, et recollées elles redonnent le même SmartArt ; un arbre revient en `flowchart` dans son
      sens, pas en `mindmap`, qui ne redonnerait que la gauche-droite ; reste à le voir en vrais clics dans
-     l'add-in), graphique
-     depuis son classeur intégré (`pie`, `xychart`), formes et connecteurs → `flowchart` même retouchés,
+     l'add-in), ~~graphiques~~ (fait le 2026-12-06 : `packages/web/src/word-chart.mjs`, `UX_SPEC.md` §2.3 ;
+     `pie`, `xychart-beta`, `radar-beta` lus dans le cache de la partie graphique, pas dans le classeur, qui
+     demanderait de décompresser ; données retouchées par « Modifier les données » vérifiées sur le
+     `WordOpenXML` de Word 16.0.20625, et le Markdown reconverti redonne les mêmes graphiques ; reconnus par
+     leur forme, donc ceux faits dans Word aussi ; reste à le voir en vrais clics dans l'add-in), formes et
+     connecteurs → `flowchart` même retouchés,
      ce qui demande l'identité des objets (§2bis). **Palier 3** : images et formes étrangères, aujourd'hui
      `[image: …]` / `[drawing: …]` avec leur texte de remplacement ; mieux si un usage le demande ;
    - ~~**raccourcis clavier** (lot 3)~~ (fait le 2026-12-05, branche `feat/word-addin-shared-runtime`, vrais

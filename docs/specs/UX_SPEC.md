@@ -265,8 +265,23 @@ Enregistrer en .md et Markdown en direct) : un SmartArt écrit par le projet rev
 `flowchart` est la seule source qui redonne chaque sens) ; un libellé de flèche reste dans sa boîte
 (`oui : Étape`), comme il est dessiné ; le titre d'une frise reste le paragraphe au-dessus d'elle. Pas de note :
 rien n'est perdu de ce que le SmartArt montre. Un SmartArt de Word (ou dont la personne a changé la mise en
-page) reste `[drawing: …]`, compté, comme les formes et les graphiques (palier 3 pour les formes et
-connecteurs, qui demandent l'identité des objets).
+page) reste `[drawing: …]`, compté, comme les formes (palier 3 pour les formes et connecteurs, qui
+demandent l'identité des objets).
+
+**Les graphiques redeviennent du Mermaid** (palier 2, fait le 2026-12-06, mêmes canaux) : un graphique en
+secteurs revient en `pie` (`showData` si les secteurs montrent leurs valeurs), des barres groupées et des
+courbes sur les mêmes axes en `xychart-beta` (`horizontal` pour des barres couchées, titres d'axes et bornes
+de l'axe des valeurs gardés), un radar en `radar-beta` (bornes, anneaux, légende). Les valeurs sont lues dans
+le cache que la partie graphique garde de son classeur, que Word réécrit à chaque « Modifier les données »
+(vérifié dans Word 16.0.20625 : valeur changée, secteur renommé, secteur ajouté, titre retapé), jamais dans le
+classeur intégré lui-même, qui est une archive compressée (ADR 0014 : rien n'est décompressé). Un graphique
+se reconnaît à sa forme, pas à une marque du projet : un secteur, des barres, des courbes ou un radar faits
+dans Word disent la même chose en Mermaid et reviennent de même. Recollé, ce Markdown redonne les mêmes
+graphiques. Ce qui ne revient pas tel quel, sans note : la mise en forme du graphique (couleurs, styles), que
+Mermaid ne porte pas ; une valeur vide en fin de série, laissée de côté ; un secteur vide ou nul, que Word ne
+dessine pas. Reste `[drawing: …]`, compté : tout graphique que Mermaid ne redessine pas (aires, nuages de
+points, anneau, 3D, barres empilées, second axe des valeurs, secteurs à plusieurs séries, secteur négatif,
+valeur manquante au milieu d'une série).
 
 **Enregistrer en .md…** (fait le 2026-12-05, vrais clics dans Word 16.0.20625), dans le menu « Fichier
 .md » : **tout le document**, pas la sélection (Copier et Couper servent à la sélection). Le volet

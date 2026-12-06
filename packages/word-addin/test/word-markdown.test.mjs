@@ -210,7 +210,7 @@ test('a SmartArt we wrote comes back as a ```mermaid block cutting its paragraph
   const blocks = JSON.parse(calls[1].stdin).blocks;
   assert.deepEqual(blocks.map((b) => b.t), ['Para', 'RawBlock', 'Para', 'Para']);
   assert.deepEqual(blocks[0].c, [str('Before')]);
-  assert.deepEqual(blocks[1].c, ['gfm', '```mermaid\nflowchart LR\n  n1["Plan"]\n  n2["Do"]\n  n1 --> n2\n  n2 --> n1\n```']);
+  assert.deepEqual(blocks[1].c, ['gfm', '```mermaid\nflowchart LR\n  n1["Plan"]\n  n2["Do"]\n  n1 --> n2\n  n2 --> n1\n```\n']);
   assert.deepEqual(blocks[2].c, [str('after')]);
   assert.deepEqual(blocks[3].c, [str('[drawing:'), { t: 'Space' }, str('Word'), { t: 'Space' }, str('own]')]);
 });
@@ -240,6 +240,35 @@ test('a SmartArt inside a table cell is read into the cell’s line, and the tab
   const written = inner.calls[1].stdin;
   assert.doesNotMatch(written, /RawBlock|MDNDXDIAGRAM/);
   assert.match(written, /"Code".*"flowchart LR"/);
+});
+
+const CHART_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart';
+/** A chart part holding one pie or doughnut series. */
+const chartPart = (n, kind) =>
+  `<pkg:part pkg:name="/word/charts/chart${n}.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"><pkg:xmlData>` +
+  `<c:chartSpace xmlns:c="urn:c"><c:chart><c:plotArea><c:${kind}Chart><c:ser><c:idx val="0"/><c:order val="0"/>` +
+  '<c:cat><c:strRef><c:strCache><c:ptCount val="2"/><c:pt idx="0"><c:v>Yes</c:v></c:pt><c:pt idx="1"><c:v>No</c:v></c:pt></c:strCache></c:strRef></c:cat>' +
+  '<c:val><c:numRef><c:numCache><c:ptCount val="2"/><c:pt idx="0"><c:v>3</c:v></c:pt><c:pt idx="1"><c:v>1</c:v></c:pt></c:numCache></c:numRef></c:val>' +
+  `</c:ser></c:${kind}Chart></c:plotArea></c:chart></c:chartSpace></pkg:xmlData></pkg:part>`;
+const chartDrawing = (rId, descr) =>
+  `<w:drawing><wp:inline xmlns:wp="urn:wp"><wp:docPr id="1" name="Chart" descr="${descr}"/><a:graphic xmlns:a="urn:a"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">` +
+  `<c:chart xmlns:c="urn:c" xmlns:r="urn:r" r:id="${rId}"/></a:graphicData></a:graphic></wp:inline></w:drawing>`;
+
+test('a chart Mermaid can draw comes back as a ```mermaid block; a doughnut stays a counted placeholder', () => {
+  const rels =
+    '<pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml"><pkg:xmlData>' +
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId4" Type="${CHART_REL}" Target="charts/chart1.xml"/>` +
+    `<Relationship Id="rId5" Type="${CHART_REL}" Target="charts/chart2.xml"/><Relationship Id="rId6" Type="${DIAGRAM_REL}" Target="charts/chart1.xml"/></Relationships>` +
+    '</pkg:xmlData></pkg:part>';
+  // rId6 points at a chart part with the SmartArt data type: a drawing never reads a part of another kind.
+  const body = `<w:p><w:r>${chartDrawing('rId4', 'Votes')}</w:r></w:p><w:p><w:r>${chartDrawing('rId5', 'Ring')}</w:r></w:p><w:p><w:r>${smartArt('rId6', 'Odd')}</w:r></w:p>`;
+  const package_ = flat(body).replace('</pkg:package>', `${rels}${chartPart(1, 'pie')}${chartPart(2, 'doughnut')}</pkg:package>`);
+  const { convert, calls } = paragraphPandoc();
+  const { report } = markdownFromWord(convert, package_);
+  assert.equal(report.drawings, 2);
+  const blocks = JSON.parse(calls[1].stdin).blocks;
+  assert.deepEqual(blocks.map((b) => b.t), ['RawBlock', 'Para', 'Para']);
+  assert.deepEqual(blocks[0].c, ['gfm', '```mermaid\npie\n  "Yes" : 3\n  "No" : 1\n```\n']);
 });
 
 test('the body paragraphs’ texts come back only when asked, read from Word’s XML as it was', () => {

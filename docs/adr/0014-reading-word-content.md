@@ -62,13 +62,20 @@ outil d'IA) où il pourrait s'exécuter :
 | Image | remplacée par `[image: texte de remplacement]` (le fichier n'existe pas à côté du Markdown) | oui, compté |
 | Dessin que Pandoc ne lit pas (formes, SmartArt, graphique) | remplacé à sa place par `[drawing: texte de remplacement]` | oui, compté |
 | SmartArt écrit par le projet (URN `urn:md2nativedocx/smartart-layout/…`) | bloc ```` ```mermaid ```` à sa place, lu dans sa partie de données (`packages/web/src/word-smartart.mjs`) | non : rien de ce qu'il montre ne se perd |
+| Graphique en secteurs, barres groupées, courbes ou radar (le nôtre ou celui de Word) | bloc ```` ```mermaid ```` (`pie`, `xychart-beta`, `radar-beta`) à sa place, lu dans le cache de sa partie graphique (`packages/web/src/word-chart.mjs`) | non : seule la mise en forme, que Mermaid ne porte pas, se perd |
 
 Palier 2 (2026-12-06) : nos SmartArt redeviennent du Mermaid. La partie de données est trouvée par
 `r:dm` et les relations du document (aucune relation `External` suivie), lue avec les mêmes expressions
 que le reste du module (aucun DTD : refusé plus haut) ; chaque texte est échappé en entités Mermaid
 (`#quot;`, `#58;`…) là où il fermerait un libellé ou une instruction, pour qu'un libellé ne devienne jamais
-de la syntaxe. Les formes, les connecteurs et les graphiques gardent `[drawing: …]` jusqu'à l'identité des
-objets.
+de la syntaxe. Les formes et les connecteurs gardent `[drawing: …]` jusqu'à l'identité des objets.
+
+Palier 2, graphiques (2026-12-06) : la partie graphique est trouvée par le `r:id` de `c:chart` et les relations
+du document, du type `…/chart` seulement (aucune relation `External` suivie). Les valeurs viennent du cache
+(`c:strCache`, `c:numCache`) que Word tient à jour, **jamais du classeur intégré** (`word/embeddings/*.xlsx`) :
+c'est une archive compressée, et la lire demanderait de décompresser un contenu étranger, ce que le §A exclut.
+Un nombre est réécrit comme Mermaid le lit (sans exposant) ; un nombre de points annoncé au-delà de 10 000 est
+ignoré. Tout graphique que Mermaid ne redessine pas fidèlement reste `[drawing: …]`, compté.
 
 ### B. Un fichier `.docx` ouvert depuis le disque (site, CLI ; pas encore construit)
 

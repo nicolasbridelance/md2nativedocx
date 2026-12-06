@@ -15,8 +15,9 @@
  *   concerns a `.docx` opened from a file, which this module never does);
  * - Pandoc runs in `pandoc.wasm`: no network, no file outside its in-memory file system;
  * - a SmartArt this project wrote comes back as a ```` ```mermaid ```` block, read from its data, edits made in
- *   Word included (`word-smartart.mjs`);
- * - any other drawing Pandoc does not read (shapes, other SmartArt, charts) leaves
+ *   Word included (`word-smartart.mjs`); so does a pie, bar, line or radar chart, read from the values its chart
+ *   part keeps (`word-chart.mjs`);
+ * - any other drawing Pandoc does not read (shapes, other SmartArt, other charts) leaves
  *   `[drawing: its alternative text]` where it was, and is counted, instead of vanishing;
  * - links whose target could run code when the Markdown is shown elsewhere (`javascript:`, `data:`,
  *   `vbscript:`, any scheme not in {@link SAFE_SCHEMES}) keep their text and lose their target; raw
@@ -33,6 +34,7 @@ import { bodyParagraphTexts } from './word-paragraphs.mjs';
 import { withTableOfContentsAsList } from './word-toc.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
 import { mermaidFromSmartArt } from './word-smartart.mjs';
+import { mermaidFromChart } from './word-chart.mjs';
 import { storedZip } from './zip.mjs';
 
 /** Sizes, in characters of the flat OPC text (Word's XML, images in base64). */
@@ -180,8 +182,9 @@ export function docxFromParts(parts) {
  * @typedef {object} WordMarkdownReport
  * @property {number} unsafeLinks Links that kept their text but lost a target outside {@link SAFE_SCHEMES}.
  * @property {number} images Pictures written as `[image: …]`.
- * @property {number} drawings Drawings Pandoc does not read (shapes, charts, SmartArt not drawn by this
- *   project) written as `[drawing: …]`. A SmartArt this project wrote comes back as Mermaid, not counted.
+ * @property {number} drawings Drawings Pandoc does not read (shapes, charts Mermaid cannot draw, SmartArt not
+ *   drawn by this project) written as `[drawing: …]`. A SmartArt this project wrote and a pie, bar, line or
+ *   radar chart come back as Mermaid, not counted.
  * @property {number} tablesFlattened Tables with a cell of several lines (paragraphs, a list, a nested
  *   table…) brought to one line each (`word-table-cells.mjs`), which Markdown would otherwise lose whole.
  */
@@ -213,9 +216,9 @@ function elementEnd(xml, tag, from) {
  *   16.0.20625, our flowchart and sequence diagram came back from `WordOpenXML` as `v:group`), and Pandoc
  *   drops such a group without a trace.
  *
- * A SmartArt for which `diagramSource` gives a Mermaid source is not counted: it leaves a marker instead, a
- * word found nowhere in the document, which {@link withMermaidBlocks} turns into the diagram's block once
- * Pandoc has read the paragraphs.
+ * A drawing for which `diagramSource` gives a Mermaid source (our SmartArt, a chart) is not counted: it leaves
+ * a marker instead, a word found nowhere in the document, which {@link withMermaidBlocks} turns into the
+ * diagram's block once Pandoc has read the paragraphs.
  * @param {string} xml @param {WordMarkdownReport} report
  * @param {(block: string) => string | null} diagramSource
  * @returns {{ xml: string, diagrams: Map<string, Diagram> }}
@@ -268,28 +271,36 @@ function withDrawingPlaceholders(xml, report, diagramSource) {
  */
 
 /**
- * A function giving the Mermaid source of a drawing block when it is a SmartArt this project wrote: its data
- * part is found through `r:dm` and the main document's relationships.
+ * A function giving the Mermaid source of a drawing block when it is a SmartArt this project wrote or a chart
+ * Mermaid can draw again: its data part (`r:dm`) or chart part (`c:chart`'s `r:id`) is found through the main
+ * document's relationships, never outside the package.
  * @param {Array<{ name: string, data: string | Uint8Array }>} parts
  * @returns {(block: string) => string | null}
  */
-function smartArtSources(parts) {
+function diagramSources(parts) {
   const rels = parts.find((p) => p.name === 'word/_rels/document.xml.rels')?.data;
-  /** @type {Map<string, string>} */
+  /** @type {Map<string, { type: string, name: string }>} */
   const targets = new Map();
   if (typeof rels === 'string') {
     for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) {
       const a = Object.fromEntries([...m[0].matchAll(/(\w+)="([^"]*)"/g)].map((v) => [v[1], decodeAttribute(v[2])]));
-      if (a.Id && a.Target && a.TargetMode !== 'External' && a.Type?.endsWith('/diagramData')) {
-        targets.set(a.Id, a.Target.startsWith('/') ? a.Target.slice(1) : `word/${a.Target}`);
+      const type = /\/(diagramData|chart)$/.exec(a.Type ?? '')?.[1];
+      if (a.Id && a.Target && a.TargetMode !== 'External' && type) {
+        targets.set(a.Id, { type, name: a.Target.startsWith('/') ? a.Target.slice(1) : `word/${a.Target}` });
       }
     }
   }
+  /** @param {string | undefined} relId @param {string} type */
+  const part = (relId, type) => {
+    const target = relId ? targets.get(decodeAttribute(relId)) : undefined;
+    const data = target?.type === type ? parts.find((p) => p.name === target.name)?.data : undefined;
+    return typeof data === 'string' ? data : undefined;
+  };
   return (block) => {
-    const relId = /<dgm:relIds\b[^>]*\br:dm="([^"]+)"/.exec(block)?.[1];
-    const name = relId ? targets.get(decodeAttribute(relId)) : undefined;
-    const data = name ? parts.find((p) => p.name === name)?.data : undefined;
-    return typeof data === 'string' ? mermaidFromSmartArt(data) : null;
+    const smartArt = part(/<dgm:relIds\b[^>]*\br:dm="([^"]+)"/.exec(block)?.[1], 'diagramData');
+    if (smartArt !== undefined) return mermaidFromSmartArt(smartArt);
+    const chart = part(/<c:chart\b[^>]*\br:id="([^"]+)"/.exec(block)?.[1], 'chart');
+    return chart === undefined ? null : mermaidFromChart(chart);
   };
 }
 
@@ -363,7 +374,9 @@ function withMermaidBlocks(node, diagrams, report, created) {
 /**
  * Each code block made by {@link withMermaidBlocks} that is still a block (not read into a table cell) as raw
  * Markdown: Pandoc's `gfm` writer would put a space in ```` ``` mermaid ````, which is not how people write it.
- * The fence is longer than any run of backticks in the source.
+ * The fence is longer than any run of backticks in the source. The block ends with a line break: without it,
+ * Pandoc writes two raw blocks in a row with no blank line between them (seen with Pandoc 3.1.3, two charts in
+ * consecutive paragraphs).
  * @param {unknown} node @param {Set<unknown>} created @returns {unknown}
  */
 function withRawMermaidFences(node, created) {
@@ -372,7 +385,7 @@ function withRawMermaidFences(node, created) {
   if (created.has(node)) {
     const source = /** @type {{ c: [unknown, string] }} */ (node).c[1];
     const fence = '`'.repeat(Math.max(3, ...[...source.matchAll(/`+/g)].map((m) => m[0].length + 1)));
-    return { t: 'RawBlock', c: ['gfm', `${fence}mermaid\n${source}\n${fence}`] };
+    return { t: 'RawBlock', c: ['gfm', `${fence}mermaid\n${source}\n${fence}\n`] };
   }
   for (const key of Object.keys(node)) /** @type {any} */ (node)[key] = withRawMermaidFences(/** @type {any} */ (node)[key], created);
   return node;
@@ -436,7 +449,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const given = partsFromFlatOpc(flatOpc, options);
   const main = given.find((p) => p.name === 'word/document.xml');
   const paragraphs = options.paragraphs && typeof main?.data === 'string' ? bodyParagraphTexts(main.data) : undefined;
-  const diagramSource = smartArtSources(given);
+  const diagramSource = diagramSources(given);
   /** @type {Map<string, Diagram>} */
   let diagrams = new Map();
   const parts = withTableOfContentsAsList(given).map((p) => {
