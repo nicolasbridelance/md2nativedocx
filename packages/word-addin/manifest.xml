@@ -30,8 +30,8 @@
     <Override Locale="ru-RU" Value="Вставляйте Markdown в Word: заголовки, списки, таблицы и диаграммы Mermaid или PlantUML становятся настоящим редактируемым содержимым Word. Копируйте или сохраняйте его обратно в Markdown. Ничего никуда не отправляется."/>
     <Override Locale="zh-CN" Value="将 Markdown 粘贴到 Word：标题、列表、表格以及 Mermaid 或 PlantUML 图表都会变成真正可编辑的 Word 内容。也可将其复制或保存回 Markdown。不会发送任何内容。"/>
   </Description>
-  <IconUrl DefaultValue="https://localhost:3000/word/assets/icon-32.png"/>
-  <HighResolutionIconUrl DefaultValue="https://localhost:3000/word/assets/icon-64.png"/>
+  <IconUrl DefaultValue="https://localhost:3000/word/assets/icon-32.png?v=fa9214c9"/>
+  <HighResolutionIconUrl DefaultValue="https://localhost:3000/word/assets/icon-64.png?v=80bdd114"/>
   <SupportUrl DefaultValue="https://md2nativedocx.com/support/">
     <Override Locale="fr-FR" Value="https://md2nativedocx.com/fr/assistance/"/>
     <Override Locale="fr-CA" Value="https://md2nativedocx.com/fr/assistance/"/>
@@ -141,78 +141,78 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="Group.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-16.png"/>
-        <bt:Image id="Group.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-20.png"/>
-        <bt:Image id="Group.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-24.png"/>
-        <bt:Image id="Group.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-32.png"/>
-        <bt:Image id="Group.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-40.png"/>
-        <bt:Image id="Group.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-48.png"/>
-        <bt:Image id="Group.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-64.png"/>
-        <bt:Image id="Group.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-80.png"/>
-        <bt:Image id="Paste.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-16.png"/>
-        <bt:Image id="Paste.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-20.png"/>
-        <bt:Image id="Paste.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-24.png"/>
-        <bt:Image id="Paste.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-32.png"/>
-        <bt:Image id="Paste.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-40.png"/>
-        <bt:Image id="Paste.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-48.png"/>
-        <bt:Image id="Paste.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-64.png"/>
-        <bt:Image id="Paste.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-80.png"/>
-        <bt:Image id="Copy.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-16.png"/>
-        <bt:Image id="Copy.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-20.png"/>
-        <bt:Image id="Copy.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-24.png"/>
-        <bt:Image id="Copy.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-32.png"/>
-        <bt:Image id="Copy.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-40.png"/>
-        <bt:Image id="Copy.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-48.png"/>
-        <bt:Image id="Copy.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-64.png"/>
-        <bt:Image id="Copy.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-80.png"/>
-        <bt:Image id="Cut.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-16.png"/>
-        <bt:Image id="Cut.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-20.png"/>
-        <bt:Image id="Cut.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-24.png"/>
-        <bt:Image id="Cut.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-32.png"/>
-        <bt:Image id="Cut.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-40.png"/>
-        <bt:Image id="Cut.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-48.png"/>
-        <bt:Image id="Cut.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-64.png"/>
-        <bt:Image id="Cut.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-80.png"/>
-        <bt:Image id="Save.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-16.png"/>
-        <bt:Image id="Save.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-20.png"/>
-        <bt:Image id="Save.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-24.png"/>
-        <bt:Image id="Save.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-32.png"/>
-        <bt:Image id="Save.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-40.png"/>
-        <bt:Image id="Save.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-48.png"/>
-        <bt:Image id="Save.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-64.png"/>
-        <bt:Image id="Save.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-80.png"/>
-        <bt:Image id="File.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-16.png"/>
-        <bt:Image id="File.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-20.png"/>
-        <bt:Image id="File.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-24.png"/>
-        <bt:Image id="File.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-32.png"/>
-        <bt:Image id="File.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-40.png"/>
-        <bt:Image id="File.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-48.png"/>
-        <bt:Image id="File.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-64.png"/>
-        <bt:Image id="File.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-80.png"/>
-        <bt:Image id="Open.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-16.png"/>
-        <bt:Image id="Open.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-20.png"/>
-        <bt:Image id="Open.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-24.png"/>
-        <bt:Image id="Open.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-32.png"/>
-        <bt:Image id="Open.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-40.png"/>
-        <bt:Image id="Open.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-48.png"/>
-        <bt:Image id="Open.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-64.png"/>
-        <bt:Image id="Open.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-80.png"/>
-        <bt:Image id="Insert.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-16.png"/>
-        <bt:Image id="Insert.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-20.png"/>
-        <bt:Image id="Insert.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-24.png"/>
-        <bt:Image id="Insert.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-32.png"/>
-        <bt:Image id="Insert.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-40.png"/>
-        <bt:Image id="Insert.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-48.png"/>
-        <bt:Image id="Insert.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-64.png"/>
-        <bt:Image id="Insert.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-80.png"/>
-        <bt:Image id="Settings.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-16.png"/>
-        <bt:Image id="Settings.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-20.png"/>
-        <bt:Image id="Settings.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-24.png"/>
-        <bt:Image id="Settings.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-32.png"/>
-        <bt:Image id="Settings.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-40.png"/>
-        <bt:Image id="Settings.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-48.png"/>
-        <bt:Image id="Settings.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-64.png"/>
-        <bt:Image id="Settings.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-80.png"/>
+        <bt:Image id="Group.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-16.png?v=5fdfedf2"/>
+        <bt:Image id="Group.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-20.png?v=43aaef14"/>
+        <bt:Image id="Group.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-24.png?v=c45e0a71"/>
+        <bt:Image id="Group.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-32.png?v=7872d85f"/>
+        <bt:Image id="Group.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-40.png?v=6f9e032b"/>
+        <bt:Image id="Group.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-48.png?v=622a96d9"/>
+        <bt:Image id="Group.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-64.png?v=d7c882c6"/>
+        <bt:Image id="Group.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/addin-80.png?v=1e8270ca"/>
+        <bt:Image id="Paste.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-16.png?v=2a722f6e"/>
+        <bt:Image id="Paste.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-20.png?v=53ba58a4"/>
+        <bt:Image id="Paste.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-24.png?v=04e4432f"/>
+        <bt:Image id="Paste.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-32.png?v=dc59ef02"/>
+        <bt:Image id="Paste.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-40.png?v=88afef95"/>
+        <bt:Image id="Paste.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-48.png?v=adcffc01"/>
+        <bt:Image id="Paste.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-64.png?v=08c416b5"/>
+        <bt:Image id="Paste.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/paste-80.png?v=4f7c6214"/>
+        <bt:Image id="Copy.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-16.png?v=142df608"/>
+        <bt:Image id="Copy.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-20.png?v=cb2e8b7b"/>
+        <bt:Image id="Copy.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-24.png?v=c6be8b32"/>
+        <bt:Image id="Copy.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-32.png?v=8c4cd316"/>
+        <bt:Image id="Copy.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-40.png?v=daff9db5"/>
+        <bt:Image id="Copy.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-48.png?v=5544ddac"/>
+        <bt:Image id="Copy.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-64.png?v=fc8e176b"/>
+        <bt:Image id="Copy.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/copy-80.png?v=5b34c52b"/>
+        <bt:Image id="Cut.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-16.png?v=912b735f"/>
+        <bt:Image id="Cut.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-20.png?v=0bdcab81"/>
+        <bt:Image id="Cut.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-24.png?v=fe0ba310"/>
+        <bt:Image id="Cut.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-32.png?v=348c5eed"/>
+        <bt:Image id="Cut.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-40.png?v=b3020e43"/>
+        <bt:Image id="Cut.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-48.png?v=cc0a14e3"/>
+        <bt:Image id="Cut.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-64.png?v=b3fd594f"/>
+        <bt:Image id="Cut.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/cut-80.png?v=e1c87c47"/>
+        <bt:Image id="Save.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-16.png?v=ceb641a1"/>
+        <bt:Image id="Save.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-20.png?v=028ef9ba"/>
+        <bt:Image id="Save.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-24.png?v=211eea0a"/>
+        <bt:Image id="Save.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-32.png?v=f1cd9303"/>
+        <bt:Image id="Save.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-40.png?v=d1f5ab1b"/>
+        <bt:Image id="Save.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-48.png?v=22194e49"/>
+        <bt:Image id="Save.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-64.png?v=cd6460c9"/>
+        <bt:Image id="Save.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/save-80.png?v=935ff3d0"/>
+        <bt:Image id="File.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-16.png?v=d7bde973"/>
+        <bt:Image id="File.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-20.png?v=7fec4746"/>
+        <bt:Image id="File.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-24.png?v=5acbcc20"/>
+        <bt:Image id="File.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-32.png?v=d55fad65"/>
+        <bt:Image id="File.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-40.png?v=529e4a19"/>
+        <bt:Image id="File.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-48.png?v=53397750"/>
+        <bt:Image id="File.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-64.png?v=7bd606a6"/>
+        <bt:Image id="File.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/file-80.png?v=25dbdce9"/>
+        <bt:Image id="Open.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-16.png?v=f06e2670"/>
+        <bt:Image id="Open.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-20.png?v=e7f2c0e5"/>
+        <bt:Image id="Open.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-24.png?v=83ce04de"/>
+        <bt:Image id="Open.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-32.png?v=4c701f31"/>
+        <bt:Image id="Open.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-40.png?v=ce52dde5"/>
+        <bt:Image id="Open.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-48.png?v=6f5c54c5"/>
+        <bt:Image id="Open.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-64.png?v=951fd239"/>
+        <bt:Image id="Open.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/open-80.png?v=952f9b60"/>
+        <bt:Image id="Insert.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-16.png?v=e8443901"/>
+        <bt:Image id="Insert.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-20.png?v=2b29cc56"/>
+        <bt:Image id="Insert.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-24.png?v=8e8fbf3d"/>
+        <bt:Image id="Insert.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-32.png?v=21f5e163"/>
+        <bt:Image id="Insert.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-40.png?v=0390c487"/>
+        <bt:Image id="Insert.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-48.png?v=79a5ade8"/>
+        <bt:Image id="Insert.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-64.png?v=0ab3926f"/>
+        <bt:Image id="Insert.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/insert-80.png?v=d6c51c03"/>
+        <bt:Image id="Settings.16" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-16.png?v=b0e6fbe4"/>
+        <bt:Image id="Settings.20" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-20.png?v=5c1f08ce"/>
+        <bt:Image id="Settings.24" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-24.png?v=209324aa"/>
+        <bt:Image id="Settings.32" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-32.png?v=73176bc5"/>
+        <bt:Image id="Settings.40" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-40.png?v=eb72297b"/>
+        <bt:Image id="Settings.48" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-48.png?v=2ffdcc78"/>
+        <bt:Image id="Settings.64" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-64.png?v=a098fb1b"/>
+        <bt:Image id="Settings.80" DefaultValue="https://localhost:3000/word/assets/icons/ribbon/settings-80.png?v=933b97d3"/>
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Pane.Url" DefaultValue="https://localhost:3000/word/pane.html"/>
