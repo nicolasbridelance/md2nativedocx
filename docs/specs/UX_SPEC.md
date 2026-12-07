@@ -655,7 +655,7 @@ cela fait 6 icônes × 8 tailles.
   aura sa propre spec. Le même convertisseur sert à « Paste Word as MD » dans `TODO.md`.
   **Avancé au premier lancement public le 2026-12-05** (souhait du mainteneur : l'add-in sort avec un
   aller-retour). Convertisseur : Pandoc (`pandoc.wasm`) sur le flat OPC de `getOoxml()`, dans les limites
-  de l'ADR 0014 (`packages/web/src/word-markdown.mjs`) ; suite et paliers dans `TODO.md` §0.
+  de l'ADR 0014 (`packages/web/src/word-markdown.mjs`) ; suite et paliers dans `TODO.md`, ordre de travail, point 0, et §5.2.
 - **Lot 3, confort et diffusion :** *shared runtime* (raccourcis clavier, moteur gardé chargé entre deux
   ouvertures du volet), vérification sur Word pour Mac et Word sur le web,
   distribution (Marketplace) ; l'hébergement est tranché (§2.14, D8). **La soumission à la boutique est

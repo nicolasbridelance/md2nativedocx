@@ -3659,3 +3659,269 @@ résumé d'un sous-agent, page non relue par le mainteneur). On passe donc à la
   Word 16.0.20625. Le contrôle a fait apparaître deux défauts : le conseil de l'avertissement de
   lisibilité proposait `TB` à un diagramme déjà vertical (corrigé : il suit l'axe qui déborde,
   `nodeTextFit`), et le carré imposé aux diagrammes hauts (resté ouvert dans `TODO.md`).
+
+---
+
+# Instantané de l'ordre de travail au 2026-12-08
+
+> Recopié de `TODO.md` lors de sa réorganisation du 2026-12-08 (décision du mainteneur : viser tout le
+> champ Markdown ⇄ Word, `TODO.md` §5). Les restes ouverts sont dans l'ordre de travail de `TODO.md`,
+> point 0 ; les deux entrées du §4 ci-dessous y sont reprises au §5.
+
+### Ordre de travail (validé par le mainteneur le 2026-11-20)
+
+Le produit est complet pour son usage principal (Markdown + Mermaid/PlantUML → Word éditable) et
+publié partout (npm, Marketplace, Open VSX, MCP). Ce qui limite le projet aujourd'hui, ce n'est plus la
+couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le chantier robustesse
+(§R) est clos. D'où cet ordre :
+
+1. ~~**Ménage de la vitrine**~~ (fait le 2026-11-20) : releases GitHub 0.8.3 à 0.13.0 créées depuis le
+   CHANGELOG (étape ajoutée à la procédure de release, `HANDOVER.md`), Discussions activées, Dependabot
+   #39 mergé.
+2. ~~**Convertisseur dans le navigateur**~~ (fait le 2026-11-20 : `packages/web`, publié sur GitHub Pages
+   par `.github/workflows/pages.yml` ; spike : `docs/adr/spikes/spike-browser-converter/spike.md`).
+   Décisions du mainteneur du même jour : héberger `pandoc.wasm`, ZIP et WASI écrits par le projet. Le
+   post-traitement du CLI travaille désormais sur un paquet en mémoire (`docxPackage.mjs`). Restes, §4
+   « Convertisseur navigateur ».
+3. ~~**Documents de conformité à jour**~~ (fait le 2026-11-20) : `docs/compliance/*` et `SECURITY.md`
+   réécrits (canaux, licences par canal, flux réseau, CI, MCP, `.odt`/`.pptx`, PlantUML, OIDC). Trouvé au
+   passage et corrigé : le `.vsix` et la page web embarquaient du code MIT sans ses notices ; elles sont
+   désormais générées au build (`scripts/third-party-licenses.mjs`). Restes, §4 « Conformité, restes ».
+0. **Add-in Word, lot 1** (décision du mainteneur le 2026-12-04, passe devant le reste) : l'add-in livrable
+   avec ce qui existe, selon `docs/specs/UX_SPEC.md` Partie 2 (réécrite le même jour) : ruban final,
+   volet refait (états, textes, bilan, thème de Word), icônes, vérification par de vrais clics dans Word.
+   Décisions D1 à D9 de la spec (§2.14) tranchées le 2026-12-04 ; icônes : C sur le ruban, A et B en
+   réglage du volet (D9). **Construits le 2026-12-04** : ruban final (`manifest.xml`, harnais des spikes
+   à part dans `manifest-spikes.xml`), icônes C aux huit tailles (`scripts/build-icons.mjs`), volet à
+   trois vues (`src/pane.*`) avec réglages et apparence. **Vérifié par de vrais clics dans Word le
+   2026-12-04** (Word 16.0.20625, Windows) : icônes C affichées sur le ruban ; collage (titre, tableau,
+   flowchart en formes, graphique, SmartArt) et bilan ; un seul Ctrl+Z annule un collage ; le volet se
+   recharge quand un autre bouton l'ouvre ; « Ouvrir » crée un nouveau document ; presse-papiers vide,
+   document protégé, curseur dans un en-tête ; collage dans une cellule de tableau ; « Copier les détails
+   techniques ». Corrigé en route : le serveur de dev servait les images en `no-store` (Word les
+   télécharge mais ne les affiche pas ; GitHub Pages sert `max-age=600`) ; le bouton du ruban n'ouvre
+   presque jamais le volet avec le focus, d'où une carte qui demande un clic sur le bouton du volet (D4,
+   §2.10) ; protection et en-tête arrivent en `GeneralException`, reconnus par `protectionType` et
+   `parentBody.type` ; plus de bouton Coller en double dans la carte ; un diagramme collé dans une cellule
+   de tableau en débordait (largeur de la section) : il prend la cellule moins ses marges, vérifié dans Word
+   (cellule de 226,8 pt, dessin de 219,8 pt) ; « Ouvrir » donnait un document en anglais (États-Unis) : il
+   prend la langue d'édition de Word (`Office.context.contentLanguage`) sauf `lang:` dans le Markdown,
+   vérifié dans Word (Français (France), 1036) ; même règle pour le site (langue du navigateur, champ
+   « Langue du document ») et l'extension (langue de VS Code, réglage `md2nativedocx.document.language`), le
+   CLI restant en `en-US` pour la reproductibilité (`--lang`, `MD2NATIVEDOCX_LANG`) ; une étiquette sans pays
+   est complétée (`zh` lu en anglais par Word), décidé et fait le 2026-12-05. En route : **Word ne soulignait aucune faute dans aucun
+   `.docx` du projet** (CLI, extension, site, add-in), car Pandoc écrit `w:proofState` « clean » dans
+   `settings.xml` ; `postProcessPackage` l'enlève (`withoutProofState`), vérifié dans Word (0 faute avec,
+   1 sans) et au validateur Open XML (mêmes 13 erreurs connues de Pandoc). Trouvé le 2026-12-05 par de vrais
+   clics : **un collage dans un document français donnait un tableau et des SmartArt en anglais** (Word
+   intègre au style de tableau importé la langue par défaut du paquet, `en-US`, et les SmartArt la
+   recevaient aussi) ; le volet convertit désormais un collage dans la langue du document de destination
+   (style par défaut, sinon `w:docDefaults`, lus par `getOoxml()` : `destination-language.mjs`, option
+   `destinationLang` du moteur, qui l'emporte sur `lang:` du Markdown comme le texte collé prend les styles de
+   la destination), vérifié dans Word (document français : tout en 1036 ; document anglais (R.-U.) dans un Word
+   français : tout en 2057). La recherche de Word (Alt+Q) ne trouve pas les boutons d'un add-in chargé en mode
+   développeur (même vérification). Même jour, **texte de remplacement sur chaque diagramme** (accord du
+   mainteneur) : le vérificateur d'accessibilité de Word signalait « Texte de remplacement manquant » sur
+   chaque SmartArt, graphique et dessin, dans tous les canaux ; `renderDiagram()` écrit désormais `descr`
+   (et `title`) sur chaque `wp:docPr` : `accDescr`/`accTitle` de Mermaid s'il y en a, sinon le titre et les
+   libellés dans l'ordre du dessin (`translator/alt-text.ts`). Vérifié dans Word : plus aucun signalement
+   (collage par l'add-in) ; le texte se lit dans « Texte de remplacement » de chaque objet. Le `.odt` porte le
+   même texte en `svg:title`/`svg:desc` du `draw:g` (2026-12-05 ; validateur ODF sans erreur, relu par
+   LibreOffice comme titre et description du groupe). Le `.pptx` aussi (même jour) : les formes du
+   diagramme forment un groupe qui porte le texte, vérifié dans PowerPoint (titre et description du groupe,
+   connecteurs toujours attachés après un déplacement, un enregistrement et une réouverture). Vu en
+   route et corrigé le même jour : le `title:` de frontmatter d'un diagramme arrivait en bas de la
+   diapositive comme note ; il titre désormais la diapositive, ou passe sous le titre Markdown quand il
+   en diffère (vérifié dans PowerPoint). **Reste :**
+   - **aller-retour Word → Markdown livré avec l'add-in** (souhait du mainteneur, 2026-12-05 : le lot 2 de
+     `UX_SPEC.md` §2.13 passe dans la première version publique). Limites de sécurité décidées le même jour,
+     sur délégation : ADR 0014 (demander au-delà de 50 Mo, refuser au-delà de 200 Mo, pas de DTD, liens
+     dangereux et HTML brut écartés, rien de silencieux). **Palier 1, moteur fait** (même jour) :
+     `packages/web/src/word-markdown.mjs`, flat OPC → archive stockée → `pandoc.wasm` → GFM, essayé
+     avec le vrai `pandoc.wasm` sur un `.docx` du CLI (titres, listes imbriquées, tableau, note, liens ;
+     ~10 s à la première conversion, 0,2 à 0,7 s ensuite). **Volet fait** (même jour) : « Copier en
+     Markdown » sur le ruban et au clic droit d'une sélection (`ContextMenuText`, D5), qui ouvrent le volet
+     sur `?action=copy` ; conversion dans le worker du convertisseur (message `to-markdown`, même
+     `pandoc.wasm`) ; bilan « Copié. » avec une note par sorte d'élément non gardé tel quel (liens sans
+     cible, images, dessins) ; au-delà de 50 Mo « Convertir quand même », au-delà de 200 Mo ou contenu
+     refusé, la raison et rien d'autre ; presse-papiers refusé : le Markdown affiché sélectionné, pour un
+     Ctrl+C ; six langues ; icône « Copier » (deux feuilles) aux trois styles. **Essai sur le flat OPC d'un
+     vrai Word** (`Range.WordOpenXML` par COM, même forme que `getOoxml()`, Word 16.0.20625) : le `.docx` du
+     test de fumée, plus un lien `javascript:`, un lien https et une image ajoutés dans Word ; tout est
+     rendu ou compté, mais **Word avait réécrit nos zones de dessin en VML** (`w:pict`/`v:group`, document en
+     mode de compatibilité) et le flowchart et la séquence disparaissaient sans trace : corrigé, un `w:pict`
+     sans image donne aussi `[drawing: …]` (3d987f1). **Vrais clics dans Word** (même jour, 16.0.20625) :
+     ruban et clic droit ouvrent le volet, qui demande un second clic (Word refuse l'écriture du
+     presse-papiers à l'ouverture du volet), puis « Copié. » et la note des 5 dessins. Deux pertes
+     silencieuses trouvées et corrigées : le paragraphe « Titre » de Word disparaissait (Pandoc en fait la
+     métadonnée `title`, que `gfm` sans `standalone` jette ; il revient en front matter YAML, seuls
+     title/subtitle/author/date/abstract) ; le dernier paragraphe d'une sélection tirée à la souris perdait
+     sa puce ou son niveau de titre (Word ne donne pas ses propriétés sans sa marque de paragraphe ; le
+     volet lit alors jusqu'à la marque). Constats : Word a désormais son propre « Copier en tant que
+     Markdown » au clic droit (grisé sur ce poste), juste sous « Copier », alors que le nôtre est en bas du
+     menu : le nôtre s'appelle désormais « md2nativedocx : Copier en Markdown » (décision du 2026-12-05 ; « avec
+     les diagrammes » attendra le palier 2, quand ils redeviendront du Mermaid), vu en vrais clics le 2026-12-06 (en bas du menu, copie du premier clic) ; le groupe Markdown arrive en fin d'onglet Accueil, après
+     Compléments, pas après « Coller » comme le prévoit `UX_SPEC.md` §2.3 (un groupe d'add-in dans un onglet
+     natif n'est pas positionnable par le manifeste XML). **Au-delà de 50 Mo
+     en vrais clics** (2026-12-06, Word 16.0.20625 : six images de bruit distinctes, 55 Mo de flat OPC ; Word
+     partage une image copiée, d'où des images distinctes) : la carte « La sélection fait 55 Mo… », le Markdown en
+     direct qui se retire, puis « Convertir quand même » → « Copié. » et les notes images et tableau. Reste du
+     palier 1, sans moyen de le provoquer depuis Word : permission d'écriture refusée (Word l'accorde depuis le
+     *shared runtime*), au-delà de 200 Mo (même chemin que 50 Mo, autre seuil, couvert par les tests) et contenu
+     refusé (`<!DOCTYPE`, nom de partie : Word ne les écrit pas ; couverts par les tests) ; ~~la table des matières
+     d'un document Word sort en liens imbriqués~~ (corrigé le 2026-12-05 : chaque `PAGEREF` du champ `TOC`
+     devenait un lien sur le numéro de page, dans le lien de l'entrée quand la table a `\h` ; les entrées
+     deviennent une liste à puces imbriquée par niveau `toc N`, un lien vers le titre chacune, sans numéro
+     de page : `packages/web/src/word-toc.mjs` ; vrais clics dans Word avec et sans `\h` ; recollée, la
+     liste reste une liste de liens, pas un champ TOC) ; **Couper en Markdown** fait (2026-12-05, vrais clics : « Coupé. », presse-papiers, coupe
+     annulable par Ctrl+Z, même résultat que le Couper de Word, document protégé dit « Copié, mais… ») ;
+     ~~**perte silencieuse trouvée le 2026-12-05** : un tableau dont une cellule a plusieurs paragraphes,
+     une liste, un saut de ligne ou un tableau imbriqué sortait en `[TABLE]`, tout son contenu perdu sans
+     note~~ (corrigé le 2026-12-06 : chaque cellule ramenée à une ligne, parties séparées par « ; », le
+     tableau compté et dit dans les notes ; `packages/web/src/word-table-cells.mjs`, `UX_SPEC.md` §2.3
+     *Tableaux* ; vérifié avec Pandoc 3.1.3 sur un `.docx` enregistré par Word 16.0.20625 : `[TABLE]` avant,
+     tableau après ; note du volet et Copier au ruban et au clic droit revus en vrais clics le 2026-12-06. Une
+     table sans « Ligne d'en-tête » cochée sort avec un en-tête vide : fidèle, GFM en exige un ; cochée, comme
+     par défaut avec Insertion > Tableau, la première ligne est l'en-tête) ;
+     **Enregistrer en .md…** fait (2026-12-05, vrais clics : boîte « Enregistrer sous » de Windows, nom
+     du document en `.md`, annulation sans fichier) ; reste à l'essayer sur Word pour Mac et Word sur le
+     web (repli téléchargement, puis Markdown à copier à la main). **Palier 2** : nos diagrammes redeviennent du Mermaid au lieu de
+     `[drawing: …]` : ~~SmartArt depuis ses données~~ (fait le 2026-12-06 : `packages/web/src/word-smartart.mjs`,
+     `UX_SPEC.md` §2.3 ; les 8 mises en page, retouches dans Word comprises, vérifiées sur le `WordOpenXML` de
+     Word 16.0.20625, et recollées elles redonnent le même SmartArt ; un arbre revient en `flowchart` dans son
+     sens, pas en `mindmap`, qui ne redonnerait que la gauche-droite ; vu en vrais clics dans l'add-in le
+     2026-12-06 : processus et arbre collés reviennent en `flowchart` dans « Tout copier » et le Markdown en direct), ~~graphiques~~ (fait le 2026-12-06 : `packages/web/src/word-chart.mjs`, `UX_SPEC.md` §2.3 ;
+     `pie`, `xychart-beta`, `radar-beta` lus dans le cache de la partie graphique, pas dans le classeur, qui
+     demanderait de décompresser ; données retouchées par « Modifier les données » vérifiées sur le
+     `WordOpenXML` de Word 16.0.20625, et le Markdown reconverti redonne les mêmes graphiques ; reconnus par
+     leur forme, donc ceux faits dans Word aussi ; vu en vrais clics dans l'add-in le 2026-12-06 : un `pie` collé
+     revient en `pie`), ~~formes et
+     connecteurs~~ (fait le 2026-12-06 : `packages/web/src/word-flowchart.mjs`, `UX_SPEC.md` §2.3, ADR 0014 ;
+     un canevas dont chaque connecteur est attaché revient en `flowchart`, retouché ou non, lu dans le VML du mode
+     de compatibilité, extrémités dans les règles `o:r` de `settings.xml`, comme dans le DrawingML ; id Mermaid
+     dans `name`, §2bis ; les 33 flowcharts du corpus visuel reviennent, aucun autre type ; retouches faites par
+     COM dans Word 16.0.20625 relues, Markdown reconverti stable, aussi collé dans un document récent ; reste à
+     le voir en vrais clics, et à y attacher un nouveau connecteur à la main : `BeginConnect` refuse par COM,
+     « type incompatible », en PowerShell comme en VBScript ; vu au passage : un stade revient en arrondi, car
+     `PRST_BY_SHAPE` annonce « roundRect with max adj » mais n'écrit aucun `adj`, si bien que Word dessine un
+     rectangle à coins de 1/6 et non la pilule de Mermaid ; écrire `adj` 50000 corrigerait le dessin et
+     distinguerait stade et arrondi au retour, mais change le rendu : round Word et baselines). **Palier 3** : images et formes étrangères, aujourd'hui
+     `[image: …]` / `[drawing: …]` avec leur texte de remplacement ; mieux si un usage le demande ;
+   - ~~**raccourcis clavier** (lot 3)~~ (fait le 2026-12-05, branche `feat/word-addin-shared-runtime`, vrais
+     clics et vrais appuis dans Word 16.0.20625 ; détail : `UX_SPEC.md` §2.13, lot 3) : le volet est la page
+     du *shared runtime*, chaque bouton, le clic droit et Ctrl+Maj+Alt+V/C/X y sont des commandes ; Coller,
+     Copier et le clic droit marchent désormais du premier clic. Ctrl+Maj+Alt+V gardé malgré « Insertion
+     automatique » (décision du mainteneur, `UX_SPEC.md` D10). Reste : le nom des actions dans la boîte de
+     conflit d'Office est en anglais (« Paste Markdown ») ; les traduire par `ResourcesUrl` de
+     `ExtendedOverrides`, dont la page Microsoft ne précise pas la forme par langue (à essayer en vrai) ;
+     raccourcis sur Mac (`Ctrl` ou `Command` ?) et Word sur le web, à essayer ;
+   - **Markdown en direct dans le volet** (`UX_SPEC.md` D11, fait le 2026-12-05, vrais clics dans Word
+     16.0.20625) : tout le document en Markdown à côté de la page, la ligne du curseur marquée, un clic sur
+     une ligne amène Word au paragraphe, refait pendant la frappe. **Document long mesuré** (même jour,
+     53 pages, 1 650 paragraphes, 1 Mo de flat OPC) : Word se figeait ~1,4 s à chaque mise à jour, soit
+     toutes les ~2 s en tapant par à-coups (`getOoxml()` ~0,45 s, texte des paragraphes ~0,85 s) et les
+     conversions (~1,7 s) s'empilaient dans le worker ; corrigé : texte des paragraphes lu dans le flat OPC
+     par le worker (`word-paragraphs.mjs`, mêmes paragraphes que Word sur table des matières, zone de texte,
+     tableau imbriqué, note, contrôle de contenu, champ), une mise à jour à la fois, attente d'au moins
+     quatre fois la dernière lecture ; revérifié en vraie frappe au milieu et en fin de document : aucun
+     gel pendant la frappe, un seul de ~0,4 s à l'arrêt. Reste : Word pour Mac et Word sur le web
+     (`onParagraphChanged` y existe-t-il ?) ; un paragraphe que Pandoc réécrit au point de ne plus être
+     retrouvé prend la ligne du précédent (`live-map.mjs`) ;
+   - **décision du mainteneur : style SmartArt par défaut et vérificateur d'accessibilité** (vu le 2026-12-06,
+     Word 16.0.20625) : après un collage, la barre d'état de Word dit « Accessibilité : consultez nos
+     recommandations », « Contraste de texte dur à lire » sur chaque SmartArt en style « colorful » (texte blanc
+     sur orange `accent2` ou bleu clair `accent5` du thème Office 2023, contraste ~3:1 pour 4,5:1 demandé sous
+     18 pt). Ce n'est pas notre XML : un SmartArt fait dans Word, couleurs « Coloré - Couleurs vives », texte
+     blanc 12 pt, inséré dans un document neuf, est signalé pareil (le vérificateur ne réanalyse pas tout de
+     suite un objet modifié par COM : un « rien à signaler » après recoloriage était un faux négatif). Choix
+     possibles : garder « colorful » (comme Word le propose) ; passer le défaut à un style d'une couleur foncée
+     (`accent1` du thème, contraste élevé) ; ou garder la variété en ne prenant que des accents assez foncés ;
+   - captures du ruban en thèmes Couleur et Noir à 100 et 150 % (le thème d'Office suit le compte : au
+     mainteneur) ; recherche Alt+Q à revoir avec un add-in installé ; Word sur le web pour « Ouvrir » (D3) ;
+   - un add-in chargé en mode développeur (registre) n'affiche son groupe qu'après un lancement depuis
+     Accueil > Compléments, à chaque démarrage de Word : à revérifier avec un add-in installé par
+     « Charger mon complément » ou par l'admin ;
+   - **soumission à la boutique de Microsoft avancée du lot 3 au lot 1** (proposé et accepté le
+     2026-12-05 : l'examen prend des semaines, les derniers réglages se finissent pendant). Fait : pages
+     de confidentialité, de conditions d'utilisation et d'assistance en six langues
+     (`packages/web/src/text-pages.mjs`), liées depuis le pied de chaque page. ~~URL publiques du
+     manifeste~~ (fait le 2026-12-06 : `https://md2nativedocx.com/word/manifest.xml`, écrit par
+     `npm run build:site -w packages/word-addin`, publié par `pages.yml`, déclaré valide par
+     `office-addin-manifest validate`). Dossier de la fiche, textes en anglais et en français, notes pour
+     l'équipe de validation : `docs/store/appsource.md`. Reste, **bloquant pour la validation** (politique
+     1120 : partout où `SharedRuntime 1.1` existe) : essais dans Word sur le web (Edge, Firefox,
+     Safari ; Chrome fait le 2026-12-07 sur la version publiée, collage et copie identiques, résultats et
+     tableau trop étroit à trancher dans `docs/store/appsource.md`) et Word pour Mac, avec le volet refait le 2026-12-06 (une zone par sens, titres de zone au style
+     des volets de Word, « Tout copier », « Enregistrer en .md… », mention « Lecture seule », UX_SPEC §2.4 ; vu
+     dans Word 16.0.20625 le 2026-12-06, avec les icônes colorées du ruban) ; essai du manifeste publié chargé
+     par « Charger mon complément » ; captures
+     1280 × 720 ; compte Partner Center (au mainteneur) ;
+   - ~~**mesure sans pistage**~~ (décision du mainteneur, 2026-12-05 : la promesse « aucun contact avec un
+     autre site » est gardée ; fait le même jour) : sous chaque conversion du site et du volet de l'add-in,
+     👍 / 👎 / « Signaler un problème » sont de simples liens vers un ticket GitHub prérempli
+     (`packages/web/src/feedback-report.mjs` : types de diagrammes par `detectDiagramType`, ce qu'ils sont
+     devenus, remarques, durée, versions core/commit/Pandoc, navigateur ou Word ; jamais le document), que
+     la personne relit et envoie ou non. Les remarques peuvent citer le document : le ticket le dit
+     au-dessus d'elles. Vérifié sur le site construit (navigateur sans interface) et, le 2026-12-05, par un
+     vrai clic dans Word : le volet ouvre le ticket prérempli dans le navigateur par défaut (`openBrowserWindow`) ;
+   - **site : MCP au même niveau que l'extension VS Code et l'add-in** (demande du mainteneur, 2026-12-05) :
+     ~~page outil pour `@md2nativedocx/mcp`~~ (fait le 2026-12-05 : `mcp-server/`, `fr/serveur-mcp/`… en six
+     langues, badge « Disponible sur npm » sur chaque page du convertisseur, dessin d'une conversation,
+     configuration à coller ; la tuile npm « Serveur MCP » est remplacée par la page). ~~Skill~~ (fait le
+     2026-12-05 : `plugin/skills/md2nativedocx/SKILL.md`, plugin Claude Code par
+     `.claude-plugin/marketplace.json`, `npx skills add` pour les autres agents ; pages `skill/`,
+     `command-line/` et `developers/` en six langues, sans badge sous le titre du convertisseur). Reste :
+     un `.mcpb` pour Claude Desktop (pas encore construit, son badge viendra avec) ;
+4. **Conformité syntaxique Mermaid 1:1** (§2, « Conformité Mermaid ») : **en pause depuis le
+   2026-12-04** (rendements décroissants : 407/407 au différentiel ; les 17 pages restantes sont des types
+   rares). Reprend après l'add-in, ou plus tôt si un retour d'usage montre une erreur de lecture.
+5. **Retours d'usage réels** (§1) : les diagrammes PlantUML et Mermaid du mainteneur, et ceux des
+   premiers utilisateurs. Tout ce qui en sort passe devant le reste de cette liste.
+6. **PlantUML, types suivants sur les moteurs existants** (§2) : use case, component (puis deployment),
+   mindmap / WBS ; ensuite object, gantt.
+7. **draw.io dans les deux sens** (§4, décision du mainteneur le 2026-11-20) : sortie `.drawio` d'abord,
+   import ensuite.
+8. **ODF phase 2, mesure seulement** (§0) : convertir les formes déjà produites pour Word vers ODF sur
+   trois types variés, puis décider. Ne pas étendre aux 28 types avant cette mesure.
+9. **Entretien au fil de l'eau** (§2) : manuel, défaut `crossing-stress-bipartite`.
+
+Au second plan, sans date : V2 moteur (§2bis, seulement les ▶), pistes SmartArt (§3), idées (§4).
+
+### Ancienne entrée « Add-in Word (Phase 4) » de `TODO.md` §1
+
+- **Add-in Word (Phase 4) : repris le 2026-12-04** (ordre de travail, item 0 ; spec UX : `docs/specs/UX_SPEC.md` Partie 2). Spikes faits le 2026-12-02. Les
+  4 spikes ont tourné dans le Word desktop local (harnais sur la branche `feat/word-addin-spikes`,
+  compte rendu `docs/adr/spikes/spike-word-addin/spike.md`). Résultat : une *function command* n'a
+  aucun accès au presse-papiers, donc Coller/Copier/Couper en MD passent par un volet ouvert par leur
+  bouton (qui, lui, lit et écrit) ; `getOoxml()` est exploitable (styles à résoudre par leur nom) ;
+  `insertOoxml` accepte les schémas du moteur en formes natives. Construction reprise : **Coller du MD**
+  (volet `packages/word-addin/src/pane.*`, ex-`paste.*`, moteur du convertisseur web) insère tout le contenu, vérifié
+  par COM dans Word le 2026-12-02 ; le clic réel dans le volet reste à vérifier. Restes connus :
+  - ~~SmartArt au cadre fixe de 6 in~~ et ~~sections en colonnes~~ (faits le 2026-12-04) : un SmartArt plus
+    large que la zone de texte est réduit, cadre et dessin pré-rendu ensemble (`renderDiagram`,
+    `SmartArtGenerateOptions.drawingScale`), vu dans Word à 3 in de large
+    (`test-corpus/word-verification/smartart-narrow.*`) ; en colonnes, la zone prend la colonne la plus
+    étroite (`page-extent.mjs`, `PageSetup.textColumns`). L'appel `textColumns` reste à voir dans le vrai
+    volet, avec le clic ;
+  - Word avant WordApiDesktop 1.3 (Word sur le web) : pas de mise en page lisible, la taille par défaut
+    du moteur (Letter) s'applique ;
+  - ~~styles propres à Pandoc ajoutés au document collé~~ (fait le 2026-12-04,
+    `destination-styles.mjs`) : texte, listes et cellules prennent le Normal du document, les légendes sa
+    Légende (avec « paragraphe solidaire » gardé) ; `styles.xml` du collage perd Body Text et ses dérivés,
+    qui revenaient sinon par les `next`/`basedOn` des titres et de Hyperlink. Mesuré par COM : 16 styles
+    ajoutés à un document vierge avant, 11 après (restent ceux de Word et Source Code, coloration,
+    Definition, Table) ; collé dans un document en Times 14, le texte est en Times 14. Reste : Word donne aux
+    éléments de liste, en mise en forme directe, l'espacement qu'ils avaient dans la source (8 pt après au
+    lieu de l'espacement du Normal du document ; 1,8 pt avant ce changement, via Compact). Le corriger
+    demanderait de lire le Normal du document (`Word.Style.paragraphFormat`) : à faire seulement si ça gêne.
+
+### Anciennes entrées de `TODO.md` §4 reprises au §5
+
+- **« Paste Word as MD »** (site, VS Code) : le convertisseur existe désormais, celui de l'add-in
+  (`packages/web/src/word-markdown.mjs`, ADR 0014) ; le partager quand ce chemin se fera. Le
+  presse-papiers donne du HTML, pas du flat OPC : passer par Pandoc `html → gfm` avec le même nettoyage.
+- **Spike V3.0 — aller-retour Word** (`docs/specs/03-v3-human-editing-roundtrip-spec.md`) : générer
+  quelques flowcharts et SmartArt, les retoucher dans un vrai Word, relever ce qui survit (ids,
+  connecteurs, points SmartArt). Engagé le 2026-12-05 comme palier 2 de l'aller-retour de l'add-in
+  (§0) : à faire avec l'identité des objets (§2bis). La lecture du contenu Word est encadrée par
+  l'ADR 0014 (plus une escalade) ; un `.docx` ouvert depuis le disque suit son §B.
