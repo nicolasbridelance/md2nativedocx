@@ -195,8 +195,9 @@ couverture mais la fiabilité dans un vrai Word et le nombre d'utilisateurs. Le 
      `npm run build:site -w packages/word-addin`, publié par `pages.yml`, déclaré valide par
      `office-addin-manifest validate`). Dossier de la fiche, textes en anglais et en français, notes pour
      l'équipe de validation : `docs/store/appsource.md`. Reste, **bloquant pour la validation** (politique
-     1120 : partout où `SharedRuntime 1.1` existe) : essais dans Word sur le web (Edge, Chrome, Firefox,
-     Safari) et Word pour Mac, avec le volet refait le 2026-12-06 (une zone par sens, titres de zone au style
+     1120 : partout où `SharedRuntime 1.1` existe) : essais dans Word sur le web (Edge, Firefox,
+     Safari ; Chrome fait le 2026-12-07 sur la version publiée, collage et copie identiques, résultats et
+     tableau trop étroit à trancher dans `docs/store/appsource.md`) et Word pour Mac, avec le volet refait le 2026-12-06 (une zone par sens, titres de zone au style
      des volets de Word, « Tout copier », « Enregistrer en .md… », mention « Lecture seule », UX_SPEC §2.4 ; vu
      dans Word 16.0.20625 le 2026-12-06, avec les icônes colorées du ruban) ; essai du manifeste publié chargé
      par « Charger mon complément » ; captures

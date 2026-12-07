@@ -11,7 +11,7 @@ Center), et ce qui reste à faire avant. Préparé le 2026-12-06 (TODO §0, « s
 | Pages du complément en ligne | **Fait.** `https://md2nativedocx.com/word/pane.html` et ses icônes ; le harnais des spikes n'est pas publié. |
 | Confidentialité, conditions, assistance | **Fait.** Six langues, `packages/web/src/text-pages.mjs`. URL ci-dessous. |
 | Compte Partner Center | **Au mainteneur.** Inscription au programme « Microsoft 365 et Copilot » de la place de marché commerciale. |
-| Essais Word sur le web | **Commencé le 2026-12-06 (Chrome).** Politique 1120 : le complément doit marcher partout où ses ensembles requis existent. `SharedRuntime 1.1` existe sur Word pour Windows, Mac et le web : les trois seront testés par l'équipe de validation. Résultats et points ouverts : « Essai dans Word sur le web » plus bas. |
+| Essais Word sur le web | **Chrome fait (2026-12-06, version publiée le 2026-12-07) ; collage et copie marchent.** Politique 1120 : le complément doit marcher partout où ses ensembles requis existent. `SharedRuntime 1.1` existe sur Word pour Windows, Mac et le web : les trois seront testés par l'équipe de validation. Résultats et points ouverts : « Essai dans Word sur le web » plus bas. |
 | Essais navigateurs | **À faire, bloquant.** Dernières versions d'Edge, Chrome, Firefox et Safari (macOS), dans Word sur le web. |
 | Essais Word pour Mac | **À faire, bloquant.** Il faut un Mac (ou un Mac loué à l'heure). |
 | Essai sans clavier | **À vérifier.** Toute fonction doit marcher au toucher seul. Les raccourcis Ctrl+Maj+Alt sont un plus ; chaque action a aussi son bouton. |
@@ -48,8 +48,31 @@ Points ouverts :
    le bouton du ruban, sur le web, renvoie directement à cette zone. Notes pour l'équipe de validation
    adaptées. À refaire dans Word sur le web avec la version publiée.
 2. **Tableau trop étroit** : dans le tableau collé, les colonnes coupent les mots (« Owne/r », « Revie/w »).
-   À comparer avec le même collage dans Word pour Windows avant de chercher la cause.
+   Comparé le 2026-12-07 : Pandoc écrit le tableau en largeur automatique (`w:tblW w:type="auto"`, une
+   `w:gridCol` par colonne, pas de `w:tcW`) ; Word pour Windows l'ajuste au contenu (« Colonne » : 52,8 pt,
+   sur une ligne), Word sur le web le réduit au minimum et coupe le mot (« Colonn/e »). C'est donc la mise en
+   page de Word sur le web, pas un XML invalide. Le corriger demanderait de réécrire les tableaux dans
+   `document.xml` (largeur fixée ou en pourcentage), hors de la liste de la règle 7 d'AGENTS.md : **décision
+   du mainteneur**. Pas bloquant pour la validation a priori (le tableau reste lisible et modifiable).
 3. Restent Edge, Firefox et Safari, et Word pour Mac.
+
+## Essai dans Word sur le web, version publiée (2026-12-07)
+
+Chrome sous Windows, version déployée depuis `main` (5c94653 : retour Word → Markdown et volet refait),
+complément déjà présent dans le ruban depuis le chargement de la veille.
+
+- **Collage** : bouton « Coller du Markdown » du ruban → le volet s'ouvre sur sa zone Markdown → Word et le
+  dit (« Word ne laisse pas le volet lire le presse-papiers ») ; Ctrl+V dans la zone : titre, gras, liste,
+  flowchart et tableau collés, « Collé : 1 diagramme (1 SmartArt) », note « page Letter supposée ». Le
+  point 1 ci-dessus est donc réglé dans la version publiée.
+- **Copie** : tout sélectionné, « Copier en Markdown » du ruban → le volet propose son propre bouton
+  (« Word ne laisse pas le volet écrire dans le presse-papiers à son ouverture ») ; un clic dessus copie. Le
+  Markdown obtenu est **identique** au Markdown collé, le SmartArt redevenu le même `flowchart`.
+- **Défaut trouvé et corrigé** (3ec3fa1) : dans un volet court, la carte d'état recouvrait les boutons
+  « Tout copier » et « Enregistrer en .md… » et le Markdown en direct était réduit à un trait (la section
+  avait une hauteur minimale fixe et tous ses éléments pouvaient rétrécir). À revoir dans Word sur le web
+  après le déploiement.
+- Le tableau reste trop étroit (point 2).
 
 ## Ce que Partner Center demande
 
