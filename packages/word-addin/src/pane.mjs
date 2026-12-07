@@ -412,10 +412,9 @@ function technicalDetails(error) {
 }
 
 async function copyDetails(error) {
-  try {
-    await navigator.clipboard.writeText(technicalDetails(error));
+  if (await writeClipboard(technicalDetails(error))) {
     showCard('error', `${$('card-text').textContent} ${t.detailsCopied}`, { actions: [] });
-  } catch {
+  } else {
     // The clipboard refused: the details in the card, selected, for a Ctrl+C.
     const box = /** @type {HTMLTextAreaElement} */ ($('card-details'));
     box.value = technicalDetails(error);
@@ -696,13 +695,10 @@ async function copyAsMarkdown(allowLarge = false) {
     selection = taken.selection;
     const result = await toMarkdown(taken.flatOpc, allowLarge);
     const notes = wayBackNotes(t, result.report);
-    let written = true;
-    try {
-      await navigator.clipboard.writeText(result.markdown);
-    } catch {
+    const written = await writeClipboard(result.markdown);
+    if (!written) {
       // Focus lost during the conversion, or writing refused: the Markdown is there to copy by hand, and
       // a cut leaves the selection where it is.
-      written = false;
       showByHand(result.markdown, t.copyOutLabel, action === 'cut' ? t.cutByHand : t.copyByHand);
     }
     if (written && selection) {
@@ -832,6 +828,41 @@ async function pickAndWrite(markdown, name) {
   } catch (err) {
     showFailure(err, 'save', () => void pickAndWrite(markdown, name));
   }
+}
+
+/**
+ * Puts text on the clipboard; false when nothing was written (the caller then shows it for a Ctrl+C).
+ * The Clipboard API first. Where the host's permissions policy refuses it to the pane's frame (Word on the
+ * web in Edge does not delegate `clipboard-write` to the pane, where it does in Chrome; seen 2026-12-07),
+ * the copy command on a text area made for it: that policy does not cover it, but it needs a recent click,
+ * so after a long conversion it fails too, and says so by returning false.
+ * @param {string} text
+ * @returns {Promise<boolean>}
+ */
+async function writeClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Refused (policy, focus): the copy command below is the other way in.
+  }
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.readOnly = true;
+  area.setAttribute('aria-hidden', 'true');
+  area.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+  const previous = document.activeElement;
+  document.body.append(area);
+  area.select();
+  let copied = false;
+  try {
+    copied = document.execCommand('copy');
+  } catch {
+    // Some engines throw rather than return false when copying is not allowed: the same answer.
+  }
+  area.remove();
+  if (previous instanceof HTMLElement) previous.focus();
+  return copied;
 }
 
 /**
@@ -1127,12 +1158,11 @@ async function goToLine(event) {
  */
 async function copyLive() {
   clearResult();
-  try {
-    await navigator.clipboard.writeText(live.markdown);
+  if (await writeClipboard(live.markdown)) {
     $('live-copy-label').textContent = t.live.copied;
     setTimeout(() => { $('live-copy-label').textContent = t.live.copy; }, 1500);
-  } catch {
-    // Writing refused (Word on the web, the focus elsewhere): the Markdown selected, for a Ctrl+C.
+  } else {
+    // Writing refused (the focus elsewhere, the click too long ago): the Markdown selected, for a Ctrl+C.
     showByHand(live.markdown, t.documentOutLabel, t.copyByHand);
   }
 }
