@@ -12,7 +12,7 @@ Center), et ce qui reste à faire avant. Préparé le 2026-12-06 (TODO §0, « s
 | Confidentialité, conditions, assistance | **Fait.** Six langues, `packages/web/src/text-pages.mjs`. URL ci-dessous. |
 | Compte Partner Center | **Au mainteneur.** Inscription au programme « Microsoft 365 et Copilot » de la place de marché commerciale. |
 | Essais Word sur le web | **Chrome fait (2026-12-06, version publiée le 2026-12-07) ; collage et copie marchent.** Politique 1120 : le complément doit marcher partout où ses ensembles requis existent. `SharedRuntime 1.1` existe sur Word pour Windows, Mac et le web : les trois seront testés par l'équipe de validation. Résultats et points ouverts : « Essai dans Word sur le web » plus bas. |
-| Essais navigateurs | **À faire, bloquant.** Dernières versions d'Edge, Chrome, Firefox et Safari (macOS), dans Word sur le web. |
+| Essais navigateurs | **En cours, bloquant.** Chrome fait ; Edge fait (2026-12-07, copie du volet corrigée, à revérifier déployée) ; Firefox installé, connexion au compte à faire par le mainteneur ; Safari (macOS) à faire. |
 | Essais Word pour Mac | **À faire, bloquant.** Il faut un Mac (ou un Mac loué à l'heure). |
 | Essai sans clavier | **À vérifier.** Toute fonction doit marcher au toucher seul. Les raccourcis Ctrl+Maj+Alt sont un plus ; chaque action a aussi son bouton. |
 | Captures de la fiche | **À faire.** Voir plus bas. |
@@ -73,6 +73,25 @@ complément déjà présent dans le ruban depuis le chargement de la veille.
   avait une hauteur minimale fixe et tous ses éléments pouvaient rétrécir). À revoir dans Word sur le web
   après le déploiement.
 - Le tableau reste trop étroit (point 2).
+
+## Essai dans Word sur le web, Edge (2026-12-07)
+
+Edge 158 sous Windows, même compte, document vide neuf. Les compléments chargés par « Charger mon
+complément » le sont par navigateur : manifeste publié rechargé dans Edge, groupe Markdown aussitôt présent.
+
+- **Collage** : comme sous Chrome (le volet ne lit pas le presse-papiers et le dit ; Ctrl+V dans la zone
+  colle titre, gras, liste, SmartArt et tableau ; même tableau trop étroit).
+- **Copie** : le retour en Markdown marche, mais **le bouton de copie du volet était refusé lui aussi**,
+  « Tout copier » compris : le volet passait chaque fois au texte sélectionné pour Ctrl+C. Console d'Edge :
+  « Permissions policy violation: The Clipboard API has been blocked » ; dans le cadre du volet,
+  `document.featurePolicy.allowsFeature('clipboard-write')` vaut `false`. Word sur le web délègue donc
+  `clipboard-write` au volet sous Chrome, pas sous Edge. Au vrai clic dans le volet, `execCommand('copy')`
+  sur une zone de texte écrit bien le presse-papiers (vérifié, le Markdown y était).
+- **Corrigé** (1f8d4c5) : les trois copies du volet passent par `writeClipboard` (API du presse-papiers,
+  puis la commande de copie, puis le texte sélectionné si les deux échouent). À revérifier dans Edge une fois
+  déployé.
+- Markdown obtenu : même contenu que la source ; les libellés de liens du flowchart (`|oui|`) reviennent
+  dans les nœuds du SmartArt (`"oui : Traitement"`), le SmartArt ne portant pas de libellé de lien.
 
 ## Ce que Partner Center demande
 
