@@ -41,7 +41,7 @@
  */
 
 import { EDGE_LABEL_PAD_X_PX, SUBGRAPH_TITLE_HEIGHT, edgeLabelSize } from '../layout/layout.js';
-import { facingSides } from './facing-sides.js';
+import { facingSides, type BoxSide } from './facing-sides.js';
 import type {
   EdgeType,
   Flowchart,
@@ -60,6 +60,8 @@ import { actorConnectBox, actorFigure, type FigurePoint } from './actor-figure.j
 import { textColorFor } from './text-color.js';
 import { elbowConnectorGeometry, elbowRoute, type Direction, type ElbowRoute } from './elbow-connector.js';
 import { labelCenterAlongPath } from './path-geometry.js';
+import { LANE_GAP_PX, lateralRoutes, withLateralRoutes, type LateralRoute } from './parallel-edges.js';
+import { uTurnConnectorGeometry, type UTurnRoute } from './u-turn-connector.js';
 
 /** Pixels -> EMU (English Metric Units). Word uses 914400 EMU per inch; at 96
  * DPI that is 9525 EMU per pixel. */
@@ -406,12 +408,13 @@ export function translateToOoxml(
   // `wp:docPr` shares its id space with the shapes below it, so it draws from
   // the same allocator and must be taken before the group is rendered.
   const docPrId = nextId();
-  const bb = computeBoundingBox(layout);
+  const routed = withLateralRoutes(layout, lateralRoutesOf(flowchart, layout));
+  const bb = computeBoundingBox(routed.layout);
   // Every child coordinate is pre-multiplied by this factor (see
   // `renderContent`'s doc comment) instead of relying on an enclosing
   // group's chOff/chExt-vs-ext transform to apply it implicitly.
   const { scale } = scaledExtent(bb, maxExtent);
-  const content = renderContent(flowchart, layout, fill, line, nextId, scale);
+  const content = renderContent(flowchart, routed.layout, routed.routes, fill, line, nextId, scale);
   return wrapInParagraph(content, bb, docPrId, maxExtent);
 }
 
@@ -426,6 +429,8 @@ function maxExtentOf(options: TranslateOptions): { cx: number; cy: number } {
  * than in width.
  */
 export function nodeTextFit(layout: LayoutResult, options: TranslateOptions = {}): { fontPt: number; tooTall: boolean } {
+  // Without the flowchart, lanes of a second link between two nodes (`lateralRoutesOf`) are not counted:
+  // at most a few lane widths, which moves the scale by a hair.
   const bb = computeBoundingBox(layout);
   const maxExtent = maxExtentOf(options);
   const { scale } = scaledExtent(bb, maxExtent);
@@ -461,6 +466,7 @@ export function nodeTextFit(layout: LayoutResult, options: TranslateOptions = {}
 function renderContent(
   flowchart: Flowchart,
   layout: LayoutResult,
+  lateral: Map<number, LateralRoute>,
   fill: string,
   line: string,
   nextId: () => number,
@@ -509,12 +515,41 @@ function renderContent(
     );
   }
 
-  // Connectors attach to an actor's figure, not to the wider box that also holds its label.
+  const attachBox = attachBoxResolver(flowchart, layout);
+  flowchart.edges.forEach((edge, i) => {
+    const from = attachBox(edge.from);
+    const to = attachBox(edge.to);
+    if (!from || !to) return;
+    const fromId = nodeIds.get(edge.from) ?? containerIds.get(edge.from);
+    const toId = nodeIds.get(edge.to) ?? containerIds.get(edge.to);
+    if (fromId === undefined || toId === undefined) return;
+    const otherBoxes = otherBoxesOf(layout, edge);
+    const around = lateral.get(i);
+    const geometry: ConnectorGeometry = around
+      ? { stSide: SITE[around.side], endSide: SITE[around.side], points: around.points, uTurnExit: OUTWARD_BY_SIDE[around.side] }
+      : connectorGeometry(from, to, layout.edges[i] ?? [], otherBoxes, flowchart.direction);
+    // Per-edge stroke color/width from `linkStyle` takes priority over the
+    // global default (spec §6.3).
+    const edgeLine = hexColor(edge.stroke, line);
+    parts.push(renderEdge(fromId, toId, edge.from, edge.to, edge.type, geometry, edgeLine, edge.strokeWidth, nextId, scale));
+    if (edge.label && edge.labelRuns) {
+      parts.push(renderEdgeLabel(edge.labelRuns, geometry.points, [from, to, ...otherBoxes], nextId(), scale));
+    }
+  });
+
+  return parts.join('\n');
+}
+
+/**
+ * The box each link end attaches to, by Mermaid id. An end that is no node is a subgraph (`A --> S`): the
+ * connector stops at its container's border. Connectors attach to an actor's figure, not to the wider box
+ * that also holds its label. One object per node (cached): a self-loop is recognised by its two ends being
+ * the same Box object.
+ */
+function attachBoxResolver(flowchart: Flowchart, layout: LayoutResult): (id: string) => Box | undefined {
   const actorIds = new Set(flowchart.nodes.filter((n) => n.shape === 'actor').map((n) => n.id));
-  // One object per node (cached): a self-loop is recognised by its two ends being the same Box object.
   const attachBoxes = new Map<string, Box>();
-  // An end that is no node is a subgraph (`A --> S`): the connector stops at its container's border.
-  const attachBox = (id: string): Box | undefined => {
+  return (id) => {
     const box = layout.nodes[id];
     if (!box) return layout.subgraphs[id];
     if (!actorIds.has(id)) return box;
@@ -525,47 +560,44 @@ function renderContent(
     }
     return attach;
   };
-  flowchart.edges.forEach((edge, i) => {
-    const from = attachBox(edge.from);
-    const to = attachBox(edge.to);
-    if (!from || !to) return;
-    const fromId = nodeIds.get(edge.from) ?? containerIds.get(edge.from);
-    const toId = nodeIds.get(edge.to) ?? containerIds.get(edge.to);
-    if (fromId === undefined || toId === undefined) return;
-    const dagrePoints = layout.edges[i] ?? [];
-    // Every other node's box, i.e. what this connector must NOT be drawn
-    // through — see connectorGeometry's doc comment for why this is checked
-    // geometrically rather than trusted from Dagre's point count.
-    const otherBoxes = Object.entries(layout.nodes)
-      .filter(([id]) => id !== edge.from && id !== edge.to)
-      .map(([, box]) => box);
-    // Per-edge stroke color/width from `linkStyle` takes priority over the
-    // global default (spec §6.3).
-    const edgeLine = hexColor(edge.stroke, line);
-    parts.push(
-      renderEdge(
-        fromId,
-        toId,
-        edge.from,
-        edge.to,
-        edge.type,
-        from,
-        to,
-        dagrePoints,
-        otherBoxes,
-        flowchart.direction,
-        edgeLine,
-        edge.strokeWidth,
-        nextId,
-        scale,
-      ),
-    );
-    if (edge.label && edge.labelRuns) {
-      parts.push(renderEdgeLabel(edge.labelRuns, from, to, dagrePoints, otherBoxes, flowchart.direction, nextId(), scale));
-    }
-  });
+}
 
-  return parts.join('\n');
+/**
+ * Every node's box but the link's own two, i.e. what its connector must NOT be drawn through — see
+ * connectorGeometry's doc comment for why this is checked geometrically rather than trusted from Dagre's
+ * point count.
+ */
+function otherBoxesOf(layout: LayoutResult, edge: { from: string; to: string }): Box[] {
+  return Object.entries(layout.nodes)
+    .filter(([id]) => id !== edge.from && id !== edge.to)
+    .map(([, box]) => box);
+}
+
+/** The direction a connector leaves a box by each side. */
+const OUTWARD_BY_SIDE: Readonly<Record<BoxSide, Direction>> = {
+  top: { x: 0, y: -1 },
+  right: { x: 1, y: 0 },
+  bottom: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+};
+
+/** The links drawn round their two nodes because an earlier link already joins them (`parallel-edges.ts`). */
+function lateralRoutesOf(flowchart: Flowchart, layout: LayoutResult): Map<number, LateralRoute> {
+  const attachBox = attachBoxResolver(flowchart, layout);
+  return lateralRoutes({
+    edges: flowchart.edges,
+    box: (id) => (layout.nodes[id] ? attachBox(id) : undefined),
+    obstacles: Object.values(layout.nodes),
+    direction: flowchart.direction,
+    routeOf: (i) => {
+      const edge = flowchart.edges[i]!;
+      const from = attachBox(edge.from);
+      const to = attachBox(edge.to);
+      if (!from || !to) return [];
+      return connectorGeometry(from, to, layout.edges[i] ?? [], otherBoxesOf(layout, edge), flowchart.direction).points;
+    },
+    gap: LANE_GAP_PX,
+  });
 }
 
 /**
@@ -1002,6 +1034,11 @@ interface ConnectorGeometry {
    * ({@link elbowRoute}): the direction it leaves its source.
    */
   elbowExit?: Direction;
+  /**
+   * Set when `points` is a U leaving and entering by the same side ({@link lateralRoutesOf}), drawn as
+   * Word's own `bentConnector3` ({@link uTurnConnectorGeometry}): the direction it leaves its source.
+   */
+  uTurnExit?: Direction;
 }
 
 /** Whether point (x,y) falls within (or on the boundary of) a box. */
@@ -1217,11 +1254,7 @@ function renderEdge(
   mermaidFromId: string,
   mermaidToId: string,
   type: EdgeType,
-  from: Box,
-  to: Box,
-  dagrePoints: LayoutPoint[],
-  otherBoxes: Box[],
-  direction: Flowchart['direction'],
+  geometry: ConnectorGeometry,
   line: string,
   strokeWidthPx: number | undefined,
   nextId: () => number,
@@ -1234,19 +1267,21 @@ function renderEdge(
   // diagram's overall `scale` uniformly to whichever width wins.
   const baseWidthEmu =
     strokeWidthPx !== undefined ? Math.max(1, Math.round(strokeWidthPx * EMU_PER_PX)) : lineStyle.width;
-  const { stSide, endSide, points, elbowExit } = connectorGeometry(from, to, dagrePoints, otherBoxes, direction);
+  const { stSide, endSide, points, elbowExit, uTurnExit } = geometry;
   const emuPoints = points.map((p) => ({
     x: Math.round(p.x * EMU_PER_PX * scale),
     y: Math.round(p.y * EMU_PER_PX * scale),
   }));
 
   // Rounding each coordinate the same way keeps an elbow route's segments axis-aligned in EMU.
-  const geometry =
+  const shapeGeometry =
     emuPoints.length === 2
       ? straightConnectorGeometry(emuPoints[0]!.x, emuPoints[0]!.y, emuPoints[1]!.x, emuPoints[1]!.y)
-      : elbowExit
-        ? elbowConnectorGeometry(emuPoints as ElbowRoute, elbowExit)
-        : bentConnectorGeometry(emuPoints);
+      : uTurnExit
+        ? uTurnConnectorGeometry(emuPoints as UTurnRoute, uTurnExit)
+        : elbowExit
+          ? elbowConnectorGeometry(emuPoints as ElbowRoute, elbowExit)
+          : bentConnectorGeometry(emuPoints);
   const markerSize = arrowMarkerSize(baseWidthEmu, scale);
   const headEnd =
     lineStyle.headEnd !== 'none'
@@ -1272,7 +1307,7 @@ function renderEdge(
     `    <wps:cNvPr id="${nextId()}" name="${safeName}"/>`,
     connectionProps,
     '    <wps:spPr>',
-    geometry,
+    shapeGeometry,
     `      <a:ln w="${scaledLineWidth(baseWidthEmu, scale)}" cap="flat" cmpd="sng" algn="ctr">`,
     lineStyle.invisible
       ? '        <a:noFill/>'
@@ -1329,21 +1364,17 @@ function edgeLabelSizeEmu(labelRuns: LabelToken[]): { cx: number; cy: number } {
  */
 function renderEdgeLabel(
   labelRuns: LabelToken[],
-  from: Box,
-  to: Box,
-  dagrePoints: LayoutPoint[],
-  otherBoxes: Box[],
-  direction: Flowchart['direction'],
+  points: { x: number; y: number }[],
+  boxes: Box[],
   id: number,
   scale: number,
 ): string {
-  const { points } = connectorGeometry(from, to, dagrePoints, otherBoxes, direction);
   // The midpoint by arc length along the real (possibly bent) path, not the
   // straight line between the two ends — for a routed edge, that straight
   // line is exactly the segment the routing was drawn to avoid. Moved along
   // the path when it would cover a node, its own two ends included.
   const size = edgeLabelSizeEmu(labelRuns);
-  const mid = labelCenterAlongPath(points, size.cx / EMU_PER_PX, size.cy / EMU_PER_PX, [from, to, ...otherBoxes]);
+  const mid = labelCenterAlongPath(points, size.cx / EMU_PER_PX, size.cy / EMU_PER_PX, boxes);
   const cx = Math.round(size.cx * scale);
   const cy = Math.round(size.cy * scale);
   const x = Math.round(mid.x * EMU_PER_PX * scale - cx / 2);

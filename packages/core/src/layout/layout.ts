@@ -37,7 +37,7 @@ import { labelLines } from '../label-runs.js';
 export const NODE_WIDTH = 70;
 export const NODE_HEIGHT = 40;
 /** Horizontal gap between nodes in the same rank. */
-const RANK_GAP = 30;
+export const RANK_GAP = 30;
 /** Vertical gap between ranks. */
 export const LEVEL_GAP = 40;
 /**
