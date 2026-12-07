@@ -96,8 +96,16 @@ function runAlong(a1: LayoutPoint, a2: LayoutPoint, b1: LayoutPoint, b2: LayoutP
   return false;
 }
 
+/** Whether two points are the same, give or take rounding. */
+function samePoint(p: LayoutPoint, q: LayoutPoint): boolean {
+  return Math.abs(p.x - q.x) < 0.5 && Math.abs(p.y - q.y) < 0.5;
+}
+
+/** One straight stretch of a route. */
+type Segment = [LayoutPoint, LayoutPoint];
+
 /** The segments of a polyline. */
-function segments(points: ReadonlyArray<LayoutPoint>): Array<[LayoutPoint, LayoutPoint]> {
+function segments(points: ReadonlyArray<LayoutPoint>): Segment[] {
   return points.slice(1).map((p, i) => [points[i]!, p]);
 }
 
@@ -134,17 +142,31 @@ export function lateralRoutes(input: LateralInput): Map<number, LateralRoute> {
   for (const i of extra) {
     const from = box(edges[i]!.from)!;
     const to = box(edges[i]!.to)!;
-    for (let lane = 1; lane <= MAX_LANES && !routes.has(i); lane++) {
-      for (const side of sides) {
-        const points = uRoute(from, to, side, gap * lane);
-        const clear = segments(points).every(
-          ([a, b]) => !obstacles.some((o) => crossesBox(a, b, o)) && !taken.some(([c, d]) => runAlong(a, b, c, d)),
-        );
-        if (!clear) continue;
-        routes.set(i, { side, points, gap: gap * lane });
-        taken.push(...segments(points));
-        break;
+    // A lane clear of every other route first, on either side; failing that, one that only shares its stub
+    // with a link glued to the same point of a box. Such links run along each other out of that point,
+    // wherever they go: two links merging into one point always do, but one arriving where the other leaves
+    // reads as one line through the box, so it is a last resort before the shared line (`bidirectional.mmd`,
+    // 2026-12-07: D --> B arrives on the top of B where the only lane of B --> A leaves). The two must then
+    // part clearly apart: turning off within SAME_LINE of each other, they read as one corner.
+    for (const shareStubs of [false, true]) {
+      for (let lane = 1; lane <= MAX_LANES && !routes.has(i); lane++) {
+        for (const side of sides) {
+          const points = uRoute(from, to, side, gap * lane);
+          const glued = [points[0], points[3]];
+          const touches = ([p, q]: Segment, g: LayoutPoint): boolean => samePoint(p, g) || samePoint(q, g);
+          const length = ([p, q]: Segment): number => Math.abs(q.x - p.x) + Math.abs(q.y - p.y);
+          const sharedStub = (s: Segment, t: Segment): boolean =>
+            shareStubs && glued.some((g) => touches(s, g) && touches(t, g)) && Math.abs(length(s) - length(t)) >= SAME_LINE;
+          const clear = segments(points).every(
+            (s) => !obstacles.some((o) => crossesBox(s[0], s[1], o)) && !taken.some((t) => runAlong(s[0], s[1], t[0], t[1]) && !sharedStub(s, t)),
+          );
+          if (!clear) continue;
+          routes.set(i, { side, points, gap: gap * lane });
+          taken.push(...segments(points));
+          break;
+        }
       }
+      if (routes.has(i)) break;
     }
   }
   return routes;

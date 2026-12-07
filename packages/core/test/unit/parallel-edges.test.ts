@@ -100,6 +100,68 @@ test('a link already running where the lane would go pushes the lane out', () =>
   assert.equal(routes.get(2)?.gap, 2 * LANE_GAP_PX);
 });
 
+test('another link glued to the same point of a box does not block the lane: they share that stretch, as a merge does', () => {
+  // As in `bidirectional.mmd` (2026-12-07): D -> B arrives on the middle of B's right side, where the lane of
+  // C -> B reaches B too. Both end on that point, so they share their last stretch into it, as two links
+  // merging into one point always do; that alone must not push C -> B back onto the line of B -> C. A wall on
+  // the left closes the other side.
+  const D: LayoutBox = { x: 200, y: 0, width: 70, height: 40 };
+  const wall: LayoutBox = { x: -200, y: -50, width: 195, height: 250 };
+  const dToB = [{ x: 200, y: 20 }, { x: 70, y: 20 }];
+  const routes = routesOf(
+    [
+      { from: 'B', to: 'C' },
+      { from: 'D', to: 'B' },
+      { from: 'C', to: 'B' },
+    ],
+    { B, C, D, W: wall },
+    'TD',
+    (i) => (i === 1 ? dToB : straight),
+  );
+  assert.equal(routes.get(2)?.side, 'right');
+  assert.equal(routes.get(2)?.gap, LANE_GAP_PX);
+});
+
+test('a lane sharing a glue point must part from the other link clearly apart, not within one line width', () => {
+  // D -> B comes down and turns into the middle of B's right side 16 px out, one pixel from where the first
+  // lane (15 px) would turn: the two would read as one corner, so the second lane is taken. Wall on the left.
+  const D: LayoutBox = { x: 200, y: -100, width: 70, height: 40 };
+  const wall: LayoutBox = { x: -200, y: -50, width: 195, height: 250 };
+  const dToB = [{ x: 86, y: -50 }, { x: 86, y: 20 }, { x: 70, y: 20 }];
+  const routes = routesOf(
+    [
+      { from: 'B', to: 'C' },
+      { from: 'D', to: 'B' },
+      { from: 'C', to: 'B' },
+    ],
+    { B, C, D, W: wall },
+    'TD',
+    (i) => (i === 1 ? dToB : straight),
+  );
+  assert.equal(routes.get(2)?.side, 'right');
+  assert.equal(routes.get(2)?.gap, 2 * LANE_GAP_PX);
+});
+
+test('a lane clear on the other side wins over one sharing a glue point', () => {
+  // The same D -> B into the middle of B's right side, but nothing on the left: one link arriving where the
+  // other leaves reads as one line through B, so the left lane, clear of everything, is taken instead
+  // (`odt-connector-labels.md`, left to right: "damaged" above Pack rather than out of Order's bottom with
+  // "cancelled").
+  const D: LayoutBox = { x: 200, y: 0, width: 70, height: 40 };
+  const routes = routesOf(
+    [
+      { from: 'B', to: 'C' },
+      { from: 'D', to: 'B' },
+      { from: 'C', to: 'B' },
+    ],
+    { B, C, D },
+    'TD',
+    (i) => (i === 1 ? [{ x: 200, y: 20 }, { x: 70, y: 20 }] : straight),
+  );
+  assert.equal(routes.get(2)?.side, 'left');
+  assert.equal(routes.get(2)?.gap, LANE_GAP_PX);
+});
+
 test('self-loops, links to a subgraph and single links are left alone', () => {
   const boxes: Record<string, LayoutBox> = { B, C };
   assert.equal(routesOf([{ from: 'B', to: 'C' }], boxes).size, 0);
