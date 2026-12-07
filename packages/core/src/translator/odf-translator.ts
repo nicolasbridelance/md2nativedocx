@@ -27,6 +27,7 @@ import type { EdgeType, FlowEdge, Flowchart, LabelToken, LayoutPoint, LayoutResu
 import { escapeXml, validateHexColor } from './xml-escape.js';
 import { LEVEL_GAP, SUBGRAPH_TITLE_HEIGHT } from '../layout/layout.js';
 import { facingSides } from './facing-sides.js';
+import { LANE_GAP_PX, lateralRoutes, withLateralRoutes, type LateralRoute } from './parallel-edges.js';
 import { DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY, EMU_PER_PX, type CanvasOptions } from './canvas.js';
 import { actorFigure } from './actor-figure.js';
 import { textColorFor } from './text-color.js';
@@ -290,9 +291,12 @@ function shapeText(sheet: StyleSheet, color: string, fontPt: number, background?
  * Coordinates are scaled down uniformly (never up) so the drawing fits `maxDrawingCx` x
  * `maxDrawingCy`, like the `.docx` output; text and strokes scale with it.
  */
-export function translateToOdf(flowchart: Flowchart, layout: LayoutResult, options: OdfTranslateOptions): OdfDrawing {
+export function translateToOdf(flowchart: Flowchart, dagreLayout: LayoutResult, options: OdfTranslateOptions): OdfDrawing {
   const prefix = options.idPrefix;
   const sheet = new StyleSheet(prefix);
+  // A further link between two nodes already joined goes round them (`parallel-edges.ts`); its route takes
+  // the place of Dagre's so that the drawing's extent includes its lane.
+  const { layout, routes: lateral } = withLateralRoutes(dagreLayout, lateralRoutesOf(flowchart, dagreLayout));
   const origin = boundsOf(layout);
   const widthEmu = Math.max(1, (origin.maxX - origin.minX) * EMU_PER_PX);
   const heightEmu = Math.max(1, (origin.maxY - origin.minY) * EMU_PER_PX);
@@ -388,13 +392,16 @@ export function translateToOdf(flowchart: Flowchart, layout: LayoutResult, optio
     }
     const a = place(from);
     const b = place(to);
-    const obstacles = Object.entries(layout.nodes)
-      .filter(([id]) => id !== edge.from && id !== edge.to)
-      .map(([, box]) => place(box));
-    const { start, end } = chooseGluePoints(a, b, obstacles, flowchart.direction);
+    const around = lateral.get(i);
+    const { start, end } = around
+      ? { start: GLUE[around.side], end: GLUE[around.side] }
+      : chooseGluePoints(a, b, otherBoxesOf(layout, edge).map(place), flowchart.direction);
     const p1 = gluePoint(a, start);
     const p2 = gluePoint(b, end);
-    const style = sheet.graphic(edgeGraphicProperties(edge, linePt, scale, connectorLabelAnchor(p1, start, p2, end)));
+    // LibreOffice routes the connector itself: a U runs out past the outer of its two sides by the
+    // connector's line spacing, so the lane chosen for it is given as that spacing.
+    const stubPx = around ? around.gap * scale : undefined;
+    const style = sheet.graphic(edgeGraphicProperties(edge, linePt, scale, connectorLabelAnchor(p1, start, p2, end), stubPx));
     parts.push(
       `<draw:connector draw:style-name="${style}" draw:name="${name}" draw:type="standard" ` +
         `svg:x1="${cm(p1.x)}" svg:y1="${cm(p1.y)}" svg:x2="${cm(p2.x)}" svg:y2="${cm(p2.y)}" ` +
@@ -422,8 +429,17 @@ function padding(scale: number): string {
   return `fo:padding-left="${x}" fo:padding-right="${x}" fo:padding-top="${y}" fo:padding-bottom="${y}"`;
 }
 
-/** Graphic style of one edge: line, dash and markers. */
-function edgeGraphicProperties(edge: FlowEdge, linePt: (base: number) => number, scale: number, anchor: LabelAnchor): string {
+/**
+ * Graphic style of one edge: line, dash and markers. `stubPx` is how far the connector runs straight out
+ * of each shape (placed px), when it is not the default.
+ */
+function edgeGraphicProperties(
+  edge: FlowEdge,
+  linePt: (base: number) => number,
+  scale: number,
+  anchor: LabelAnchor,
+  stubPx?: number,
+): string {
   const kind = LINE_BY_EDGE[edge.type] ?? LINE_BY_EDGE.arrow;
   const color = validateHexColor(edge.stroke, DEFAULT_LINE);
   const customPx = validStrokeWidthPx(edge.strokeWidth);
@@ -438,7 +454,7 @@ function edgeGraphicProperties(edge: FlowEdge, linePt: (base: number) => number,
   // How far LibreOffice's standard connector runs straight out of each shape before it may turn: 0.5cm
   // by default, more than half the gap between two ranks once the diagram is scaled down, and it then
   // went all the way round the boxes (seen in renders, 2026-11-30). A quarter of the rank gap instead.
-  const stub = cm((LEVEL_GAP / 4) * scale);
+  const stub = cm(stubPx ?? (LEVEL_GAP / 4) * scale);
   const stubs = ['start', 'end']
     .flatMap((side) => [`draw:${side}-line-spacing-horizontal="${stub}"`, `draw:${side}-line-spacing-vertical="${stub}"`])
     .join(' ');
@@ -614,6 +630,36 @@ function gluePoint(box: Box, glue: number): LayoutPoint {
     default:
       return { x: box.x + box.width / 2, y: box.y };
   }
+}
+
+/** Every node's box but the link's own two: what its connector must not be drawn through. */
+function otherBoxesOf(layout: LayoutResult, edge: { from: string; to: string }): Box[] {
+  return Object.entries(layout.nodes)
+    .filter(([id]) => id !== edge.from && id !== edge.to)
+    .map(([, box]) => box);
+}
+
+/**
+ * The links drawn round their two nodes because an earlier link already joins them (`parallel-edges.ts`),
+ * the others' routes estimated as LibreOffice draws them ({@link elbowRoute} between the glue points
+ * {@link chooseGluePoints} picks: its scores do not change with the uniform scale `place` applies).
+ */
+function lateralRoutesOf(flowchart: Flowchart, layout: LayoutResult): Map<number, LateralRoute> {
+  return lateralRoutes({
+    edges: flowchart.edges,
+    box: (id) => layout.nodes[id],
+    obstacles: Object.values(layout.nodes),
+    direction: flowchart.direction,
+    routeOf: (i) => {
+      const edge = flowchart.edges[i]!;
+      const from = layout.nodes[edge.from] ?? layout.subgraphs[edge.from];
+      const to = layout.nodes[edge.to] ?? layout.subgraphs[edge.to];
+      if (!from || !to || edge.from === edge.to) return [];
+      const { start, end } = chooseGluePoints(from, to, otherBoxesOf(layout, edge), flowchart.direction);
+      return elbowRoute(gluePoint(from, start), start, gluePoint(to, end), end);
+    },
+    gap: LANE_GAP_PX,
+  });
 }
 
 /** Subgraphs ordered so that a parent always precedes its children. */

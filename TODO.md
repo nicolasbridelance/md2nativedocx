@@ -252,13 +252,19 @@ qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. R
     mesuré sur le tracé `.docx`) ; place des titres de sous-groupe réservée par bandes (cadres qui se
     chevauchent ou dépassent de leur parent : 46 diagrammes en défaut → 1).
   - Débordements restants : libellés d'arête et titres de sous-graphe quand le dessin est très réduit.
-  - `.odt` : deux liens opposés entre les mêmes boîtes (`A -->|paid| B`, `B -->|damaged| A`) se superposent,
-    et un libellé cache l'autre (`test-corpus/word-verification/odt-connector-labels.md`, vu le 2026-12-01).
-  - `.docx` : un second lien entre deux nœuds déjà reliés part et revient par le même côté, sur un couloir
-    à côté d'eux (`parallel-edges.ts`, `u-turn-connector.ts`, `bentConnector3` comme Office), commité le
-    2026-12-07. Reste : tests unitaires des deux modules, branchement dans `odf-translator.ts` (le point
-    `.odt` ci-dessus), `test:oxml-validate` et vérification dans un vrai Word (connecteurs qui suivent un
-    déplacement), échantillon `test-corpus/word-verification/`.
+  - ~~Second lien entre deux nœuds déjà reliés posé sur le premier (`.docx` et `.odt`, vu le 2026-12-01)~~ :
+    fait le 2026-12-07. Il part et revient par le même côté, sur le premier couloir libre à côté d'eux
+    (`parallel-edges.ts` ; `.docx` : `bentConnector3` comme Office, `u-turn-connector.ts` ; `.odt` : connecteur
+    de LibreOffice, couloir donné par son espacement de ligne). Vu dans Word (PDF) et LibreOffice,
+    `test:oxml-validate`, `test:odf-validate`, `test:word-connectors` et `test:odf-connectors` verts
+    (`test-corpus/word-verification/parallel-links.md`). Restes :
+    - Lignes de base visuelles à rafraîchir au prochain passage du job visuel (`bidirectional`,
+      `direction-and-asymmetric-shape`, `medium-realistic`, `order-flow`, `.docx` et `.odt`).
+    - `.odt`, LR de `odt-connector-labels.md` : « cancelled » (Order → Deliver) est routé par LibreOffice
+      sous Order, pas en L comme l'estime `elbowRoute` ; le couloir de « damaged » passe alors à ~10 px de
+      lui. Cause : l'estimation du tracé de LibreOffice quand une extrémité est prise du mauvais côté.
+    - Une paire seule `A -->|x| B`, `B -->|y| A` devient un cycle SmartArt à deux nœuds : libellés de lien
+      collés aux nœuds, boîtes empilées malgré `LR`, flèche double. À juger : formes plutôt que SmartArt ?
   - Page paysage quand elle aide : livrée le 2026-11-30, option désactivée par défaut
     (`layout.landscapeDiagrams` ; essai préalable dans Word, `test-corpus/word-verification/page-paysage-*`).
     Restes : les types autres que l'organigramme ne mesurent pas leur texte ; `.odt` non concerné.

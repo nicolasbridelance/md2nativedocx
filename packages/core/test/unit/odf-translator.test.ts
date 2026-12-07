@@ -287,3 +287,23 @@ test('a link to a subgraph glues its connector to the subgraph container', () =>
   assert.ok(container, 'the container has an id, its title escaped');
   assert.ok(fragment.includes(`draw:end-shape="${container[1]}"`), 'X --> S ends on the container');
 });
+
+test('a second link between two joined nodes is glued to the same side of both, its lane given as line spacing', () => {
+  const { ast } = parseMermaid('graph TD\n  A --> B\n  B --> C\n  C -->|non| B');
+  const flowchart = ast as Flowchart;
+  const { fragment, automaticStyles } = translateToOdf(flowchart, layout(flowchart), { idPrefix: 'd1' });
+  const connectors = tags(fragment, 'draw:connector');
+  assert.equal(connectors.length, 3);
+  const back = connectors.find((c) => attr(c, 'draw:name') === 'C--B')!;
+  // Glue point 1 is the right side: out of C and into B by their right sides.
+  assert.equal(attr(back, 'draw:start-glue-point'), '1');
+  assert.equal(attr(back, 'draw:end-glue-point'), '1');
+  // The first two keep the default stub; the U's own style spaces its lane further out.
+  const stubOf = (c: string): string | undefined => {
+    const style = automaticStyles.find((s) => s.includes(`style:name="${attr(c, 'draw:style-name')}"`))!;
+    return /draw:start-line-spacing-horizontal="([^"]+)"/.exec(style)?.[1];
+  };
+  const first = connectors.find((c) => attr(c, 'draw:name') === 'B--C')!;
+  assert.notEqual(stubOf(back), stubOf(first));
+  assert.ok(parseFloat(stubOf(back)!) > parseFloat(stubOf(first)!));
+});
