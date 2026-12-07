@@ -167,11 +167,16 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 2px
 
 /* Live Markdown (D11): the document's source beside Word's page, taking the height left under the view.
  * `main` may shrink below its content for that; what does not fit then scrolls inside it, never under the
- * footer (the Settings view is taller than a short pane). */
+ * footer (the Settings view is taller than a short pane).
+ * Only the Markdown itself gives up height: the section's other parts (its title and buttons, the status
+ * card, the read-only line) keep theirs, and the section is never smaller than they are plus a few lines
+ * of Markdown (its automatic minimum). A fixed minimum here let a short pane (Word on the web, with the
+ * welcome open) squeeze the title row to one line, so the status card covered the buttons. */
 main { min-height: 0; overflow-y: auto; }
-.live { flex: 1 1 0; min-height: 160px; display: flex; flex-direction: column; gap: 6px; }
+.live { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; }
+.live > :not(.live-text) { flex: none; }
 .live-text {
-  flex: 1 1 0; min-height: 0; overflow: auto; padding: 4px 0; border-radius: 4px;
+  flex: 1 1 0; min-height: 96px; overflow: auto; padding: 4px 0; border-radius: 4px;
   border: 1px solid var(--border); background: var(--surface); color: var(--text);
   font: 12px/16px Consolas, 'Cascadia Mono', monospace;
 }
