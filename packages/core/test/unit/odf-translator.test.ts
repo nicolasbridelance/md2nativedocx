@@ -4,6 +4,7 @@ import { renderDiagramOdf, buildOdfDiagramTooLargeNote } from '../../src/render-
 import { translateToOdf, ODF_GRAPHIC_DEFINITIONS, ODF_STYLE_NAMES } from '../../src/translator/odf-translator.js';
 import { layout } from '../../src/layout/layout.js';
 import { parseMermaid } from '../../src/parser/index.js';
+import { LANE_GAP_PX } from '../../src/translator/parallel-edges.js';
 import { DiagramTooLargeError } from '../../src/layout/graph-limits.js';
 import type { Flowchart } from '../../src/types.js';
 
@@ -298,12 +299,15 @@ test('a second link between two joined nodes is glued to the same side of both, 
   // Glue point 1 is the right side: out of C and into B by their right sides.
   assert.equal(attr(back, 'draw:start-glue-point'), '1');
   assert.equal(attr(back, 'draw:end-glue-point'), '1');
-  // The first two keep the default stub; the U's own style spaces its lane further out.
+  // The first two keep the default stub; the U's own style places its lane. Writer draws a line spacing
+  // 2540/1440 times the length written (read as twips, measured 2026-12-07), so the value written is the
+  // lane's distance divided by that, and Writer draws the U on the lane the planner chose.
   const stubOf = (c: string): string | undefined => {
     const style = automaticStyles.find((s) => s.includes(`style:name="${attr(c, 'draw:style-name')}"`))!;
     return /draw:start-line-spacing-horizontal="([^"]+)"/.exec(style)?.[1];
   };
   const first = connectors.find((c) => attr(c, 'draw:name') === 'B--C')!;
   assert.notEqual(stubOf(back), stubOf(first));
-  assert.ok(parseFloat(stubOf(back)!) > parseFloat(stubOf(first)!));
+  const drawnCm = parseFloat(stubOf(back)!) * (2540 / 1440);
+  assert.ok(Math.abs(drawnCm - (LANE_GAP_PX * 2.54) / 96) < 0.002, `lane drawn at ${drawnCm} cm`);
 });

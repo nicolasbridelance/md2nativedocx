@@ -259,10 +259,19 @@ qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. R
     `test:oxml-validate`, `test:odf-validate`, `test:word-connectors` et `test:odf-connectors` verts
     (`test-corpus/word-verification/parallel-links.md`). Restes :
     - Lignes de base visuelles à rafraîchir au prochain passage du job visuel (`bidirectional`,
-      `direction-and-asymmetric-shape`, `medium-realistic`, `order-flow`, `.docx` et `.odt`).
-    - `.odt`, LR de `odt-connector-labels.md` : « cancelled » (Order → Deliver) est routé par LibreOffice
-      sous Order, pas en L comme l'estime `elbowRoute` ; le couloir de « damaged » passe alors à ~10 px de
-      lui. Cause : l'estimation du tracé de LibreOffice quand une extrémité est prise du mauvais côté.
+      `direction-and-asymmetric-shape`, `medium-realistic`, `order-flow`, `.docx` et `.odt` ; `swimlane`,
+      `.odt` seul, depuis la correction du 2026-12-07 ci-dessous).
+    - ~~`.odt`, LR de `odt-connector-labels.md` : « cancelled » mal estimé, couloir de « damaged » à ~10 px~~ :
+      fait le 2026-12-07. Deux causes, mesurées sur les tracés que LibreOffice réécrit (`svg:d`) : Writer
+      dessine l'espacement de ligne d'un connecteur 2540/1440 fois trop loin (il le lit en twips ; de 0,1 à
+      2 cm, et il réécrit la même valeur), si bien que chaque couloir `.odt` était à 1,76 fois sa place ;
+      et `elbowRoute` faisait remonter un L à travers sa propre boîte, là où LibreOffice sort d'abord droit
+      puis passe au milieu de l'écart entre les boîtes. Estimation déplacée dans `odf-connector-route.ts`,
+      testée contre ces tracés ; espacement du couloir écrit divisé d'autant ; ancre du libellé tirée du
+      tracé estimé ; entre deux côtés à égalité, celui qui ne frôle pas une boîte. Couloirs
+      (`parallel-edges.ts`, `.docx` aussi, sans effet sur le corpus) : un couloir entièrement libre d'abord,
+      sinon un qui partage le départ d'un point de collage avec un autre lien, s'ils s'écartent nettement.
+      Vu dans LibreOffice (PDF), `test:odf-validate` et `test:odf-connectors` verts.
     - Une paire seule `A -->|x| B`, `B -->|y| A` devient un cycle SmartArt à deux nœuds : libellés de lien
       collés aux nœuds, boîtes empilées malgré `LR`, flèche double. À juger : formes plutôt que SmartArt ?
   - Page paysage quand elle aide : livrée le 2026-11-30, option désactivée par défaut
