@@ -252,6 +252,14 @@ Le tableau reste un tableau et une note le dit (« 1 tableau avait des cellules 
 Sans cela, Pandoc écrivait `[TABLE]` à la place du tableau entier, sans rien dire. Écarté : garder
 `[TABLE]` en le signalant (perte de tout le contenu, alors qu'une ligne par cellule en garde le texte).
 
+**Listes** (mêmes gestes ; décidé le 2026-12-06) : une liste dont chaque élément est un seul paragraphe
+(suivi ou non d'une sous-liste) revient serrée, une puce par ligne, comme on l'écrit en Markdown. Word ne
+distingue pas liste serrée et liste aérée (l'espace entre éléments est celui du style), et Pandoc ne rend
+serrée que la liste en style `Compact`, le sien : une liste faite dans Word, ou collée par l'add-in (styles du
+document de destination), revenait avec une ligne vide entre chaque puce (vu en vrais clics dans Word
+16.0.20625). Une liste dont un élément a deux paragraphes, un bloc de code ou un tableau reste aérée : le
+Markdown en a besoin. `packages/web/src/word-lists.mjs`.
+
 **Nos SmartArt redeviennent du Mermaid** (palier 2 de l'aller-retour, fait le 2026-12-06 ; Copier, Couper,
 Enregistrer en .md et Markdown en direct) : un SmartArt écrit par le projet revient en bloc ```` ```mermaid ````
 à sa place, lu dans ses données (`word/diagrams/dataN.xml`), donc avec ce que la personne y a changé dans Word
@@ -365,12 +373,19 @@ le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sen
      reste le raccourci, sur le web aussi (décidé le 2026-12-06) : il y ouvre le volet sur la zone, avec la
      consigne de coller ; le masquer là demanderait un second manifeste ou `Office.ribbon` au démarrage, pour
      un bouton qui mène quand même au bon geste.
-  2. **Word → Markdown.** Le Markdown en direct du document (ci-dessous), avec un seul bouton « Tout
-     copier » dans son titre : « tout », parce que « Copier en Markdown » du ruban et du clic droit prend la
-     sélection (décidé le 2026-12-06).
+  2. **Word → Markdown.** Le Markdown en direct du document (ci-dessous), avec deux boutons à son titre,
+     qui portent sur tout le document : « Tout copier » (« tout », parce que « Copier en Markdown » du ruban
+     et du clic droit prend la sélection) et « Enregistrer en .md… », la même commande que dans le menu
+     Fichier .md du ruban (décidés le 2026-12-06). « Enregistrer » reste visible quand le document est trop
+     grand pour le direct : c'est justement ce que l'indication propose alors.
 
-  Les titres des deux zones sont écrits comme ceux des volets de Word (Fluent « Body 1 Strong » : taille et
-  couleur du texte, semi-gras), pas en petites capitales grises : ce sont eux qui nomment le sens. Une icône
+  Les deux zones se distinguent d'un coup d'œil, à la manière des volets de Word (décision du 2026-12-06) :
+  un filet les sépare, leur titre a un cran de plus que le texte (Fluent « Subtitle 2 » : 16 px, semi-gras,
+  couleur du texte) et chaque nom y porte devant lui l'icône du complément : le « M↓ » devant Markdown, une
+  page devant Word. Ce titre est le même dans les six langues (deux noms de produit) : il est écrit dans la
+  page, pas traduit. Ni carte ni titre colorés : un essai le même jour avec un bandeau et un titre de couleur
+  par sens faisait page web, pas Word. Si la langue ne laisse pas la place au titre et au bouton « Tout
+  copier » sur une ligne, le bouton passe dessous, à droite ; le titre ne se coupe pas. Une icône
   par geste du volet, du style choisi dans les Réglages : « Choisir un fichier .md » et « Tout copier ». Le
   choix « Au curseur | Nouveau document » et les liens du pied sont en mots seuls, comme les choix de Word.
   3. **Carte d'état** de la dernière action (une icône d'état, une phrase, puis le bilan, §2.5), avec ses
@@ -388,7 +403,9 @@ le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sen
   zone dit alors où va son Markdown ; « Enregistrer en .md » convertit aussitôt, la carte demandant le clic
   qu'exige la boîte Enregistrer sous quand celui du ruban est trop ancien.
 - **Markdown en direct (D11)**, dans la zone Word → Markdown, sur toute la hauteur qui reste : le Markdown de **tout le document**, côte à côte avec la page, comme
-  la source à côté de l'aperçu dans VS Code. La ligne du paragraphe où est le curseur est marquée et
+  la source à côté de l'aperçu dans VS Code. Il est en lecture seule et le dit en mots au-dessus du texte,
+  comme la barre de titre de Word dit « Lecture seule » : « modifiez le document dans Word, ce Markdown
+  suit » (2026-12-06, retour du mainteneur : rien ne montrait que taper ici ne changeait pas Word). La ligne du paragraphe où est le curseur est marquée et
   gardée visible ; un clic sur une ligne amène le curseur de Word au début de son paragraphe, et Word y
   défile. Word ne donne pas aux compléments sa position de défilement : c'est le curseur qu'on suit, pas
   le défilement. Le Markdown est refait à chaque modification d'un paragraphe (WordApi 1.6 ; sinon à
@@ -542,8 +559,9 @@ jamais.
   n'est ajoutée (règle 6 d'`AGENTS.md`), et rien n'est copié (CC0).
 - **Surfaces neutres**, comme les volets de Word (décision du mainteneur, 2026-12-05) : la carte d'accueil,
   la roue d'attente et la barre de progression n'ont que le gris des surfaces et le bleu de l'accent ; le
-  violet du projet reste sur la pastille des icônes du ruban. Icônes du volet au trait et monochromes
-  (pouces de « Résultat correct ? » dessinés par nous), jamais d'emoji.
+  violet du projet reste sur la pastille des icônes A et B. La couleur n'est que dans les icônes du
+  complément (§2.12), comme dans Word ; les icônes d'interface du volet (pouces de « Résultat correct ? »,
+  dessinés par nous) restent au trait et monochromes, jamais d'emoji.
 - **Accessibilité :** tout se fait au clavier, le focus est toujours visible, la carte d'état est une
   région `aria-live`. Le contraste élevé de Windows est respecté (`forced-colors`). Le volet reste
   lisible à 320 px et à 200 % de zoom.
@@ -588,6 +606,12 @@ cela fait 6 icônes × 8 tailles.
   lui qui fait la famille. L'icône du groupe et celle de l'add-in sont le losange seul.
 - **Couleur :** contour gris foncé, remplissage clair, et la pastille dans le violet du projet. La palette
   de Microsoft compte un violet ; on prend une nuance à nous, proche de celle de l'icône de l'extension.
+- **Couleur du style C (ruban, décision du 2026-12-06) :** la couleur aide à lire. Le « M↓ » est dans le
+  bleu de l'accent du volet (`#2f5d9e`), et chaque action dans la couleur que Word lui donne
+  traditionnellement, en nuances à nous : presse-papiers fauve (Coller), feuille bleu clair à lignes
+  bleues (Copier), anneaux bleus (Couper), dossier jaune (Ouvrir), disquette bleue (Enregistrer), flèche
+  bleue (Insérer), lignes bleues (Fichier .md), engrenage gris (Réglages). Deux couleurs au plus par
+  icône, le contour reste gris foncé, et les aplats restent assez clairs pour le ruban Noir.
 
 **Les deux pièges, et comment on les traite :**
 

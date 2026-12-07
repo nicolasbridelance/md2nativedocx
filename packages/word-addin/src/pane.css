@@ -1,8 +1,8 @@
 /*
  * The add-in's pane (UX_SPEC §2.4, §2.11): Fluent's grammar (Segoe UI, 4 px grid, 4 px corners, filled
- * primary button) in our own CSS, our own hue (the site's Word-like blue; the icon's violet stays on the
- * ribbon), never a vendor's brand value. Neutral surfaces, as Word's own panes. One column that holds at
- * 320 px and at 200 % zoom.
+ * primary button) in our own CSS, our own hue (the site's Word-like blue), never a vendor's brand value.
+ * Neutral surfaces, as Word's own panes: colour only in the icons. One column that holds at 320 px and at
+ * 200 % zoom.
  *
  * Theme: `data-theme` on <html> is `light`, `dark`, or `auto` (Windows' scheme, the fallback when Word
  * gives no Office theme). When the setting is "Like Word", pane.mjs sets light or dark from Word's Office
@@ -90,9 +90,21 @@ p { margin: 0; }
 small, .hint { color: var(--muted); font-size: 12px; line-height: 16px; }
 .warn { color: var(--warn); }
 .view { display: flex; flex-direction: column; gap: 12px; }
-/* One section per direction (UX_SPEC §2.4): its title names the direction, then its one gesture. */
+/*
+ * One section per direction (UX_SPEC §2.4), told apart at a glance and still as Word's own panes do it
+ * (maintainer, 2026-12-06): a rule between the two, a title a step larger than the text (Fluent "Subtitle
+ * 2", semibold, the text's colour) in which each name has the add-in's coloured icon before it (the
+ * Markdown mark before Markdown, a page before Word). No coloured card or title: colour stays in the icons.
+ */
 .way { display: flex; flex-direction: column; gap: 8px; }
-.way > h2, .live-head h2 { margin: 0; }
+.way + .way { border-top: 1px solid var(--border); padding-top: 16px; }
+/* The title keeps its line; when a language leaves no room for it and the button, the button moves under it, to the right. */
+.way-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 28px; }
+.way-head h2 { flex: 1 1 auto; display: flex; align-items: center; gap: 4px; margin: 0; font-size: 16px; line-height: 22px; white-space: nowrap; }
+.way-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.way-actions .btn { flex: none; white-space: nowrap; }
+.way-head .way-arrow { margin: 0 4px; }
+.way-arrow { color: var(--muted); font-size: 12px; line-height: 16px; }
 .slot:empty { display: none; }
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
@@ -158,8 +170,6 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 2px
  * footer (the Settings view is taller than a short pane). */
 main { min-height: 0; overflow-y: auto; }
 .live { flex: 1 1 0; min-height: 160px; display: flex; flex-direction: column; gap: 6px; }
-.live-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.live-head h2 { margin: 0; }
 .live-text {
   flex: 1 1 0; min-height: 0; overflow: auto; padding: 4px 0; border-radius: 4px;
   border: 1px solid var(--border); background: var(--surface); color: var(--text);

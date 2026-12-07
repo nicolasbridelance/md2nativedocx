@@ -731,3 +731,25 @@ test('a link to a subgraph attaches its connector to the subgraph container, tit
   assert.ok(xml.includes(`<a:endCxn id="${id}" idx="0"/>`), 'X --> S ends on the top of the container');
   assert.ok(xml.includes(`<a:stCxn id="${id}" idx="2"/>`), 'S --> Y starts from the bottom of the container');
 });
+
+test('a second link between two joined nodes goes round them as a bentConnector3, attached by the same side', () => {
+  const xml = translate('graph TD\n  A --> B\n  B --> C\n  C -->|non| B');
+  const connectors = [...xml.matchAll(/<wps:wsp>[\s\S]*?<\/wps:wsp>/g)].map((m) => m[0]).filter((s) => s.includes('<a:stCxn'));
+  assert.equal(connectors.length, 3);
+  // The first two keep their straight route; the third leaves C's right side and enters B's.
+  assert.equal(connectors.filter((s) => s.includes('prst="line"')).length, 2);
+  const back = connectors.find((s) => s.includes('prst="bentConnector3"'));
+  assert.ok(back, 'expected a bentConnector3');
+  assert.match(back, /<a:stCxn id="\d+" idx="3"\/>/);
+  assert.match(back, /<a:endCxn id="\d+" idx="3"\/>/);
+  assert.notEqual(/<a:stCxn id="(\d+)"/.exec(back)![1], /<a:endCxn id="(\d+)"/.exec(back)![1]);
+});
+
+test('a link repeated in a left-right chart goes round below its two nodes', () => {
+  const xml = translate('graph LR\n  A --> B\n  A --> B');
+  const back = [...xml.matchAll(/<wps:wsp>[\s\S]*?<\/wps:wsp>/g)].map((m) => m[0]).find((s) => s.includes('bentConnector3'));
+  assert.ok(back);
+  assert.match(back, /<a:stCxn id="\d+" idx="2"\/>/);
+  assert.match(back, /<a:endCxn id="\d+" idx="2"\/>/);
+  assert.match(back, /rot="5400000"/);
+});

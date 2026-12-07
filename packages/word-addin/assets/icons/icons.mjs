@@ -13,11 +13,23 @@
  * mark is in the public domain.
  */
 
-/** Colours: neutral greys for the subject, the project's violet for the badge (never a vendor hue). */
+/**
+ * Colours, never a vendor hue. Neutral greys for the outlines; the project's violet for the badge of
+ * styles A and B. In style C (the ribbon's) colour helps reading (maintainer, 2026-12-06): the Markdown
+ * mark in blue, the pane's accent (UX_SPEC §2.11), and each action in the colour Word traditionally gives
+ * it: a tan clipboard, a yellow folder, a blue floppy disk, blue sheets and scissors, a grey gear. One
+ * colour for the mark and one for the action: Microsoft's guidance allows two besides outline and fill.
+ */
 export const C = {
   line: '#3d3d3d',
   fill: '#ffffff',
   detail: '#8c8c8c',
+  blue: '#2f5d9e',
+  blueLight: '#d5e3f6',
+  blueMid: '#5b86c9',
+  tan: '#d6ae78',
+  yellow: '#f2c75c',
+  gearGrey: '#dadada',
   violetDark: '#2c2149',
   violet: '#7558ef',
   violetLight: '#b9a8ff',
@@ -87,7 +99,7 @@ function compose(size, subject, modifier, cutPath) {
  * Each blade runs from its ring through the pivot to the far side, so the two cross there. The blades
  * get a white edge first, as the insert arrow does, so they still read on a dark ribbon.
  */
-function scissors(px, py, dx, dy, a, b, s, r, w) {
+function scissors(px, py, dx, dy, a, b, s, r, w, ring = C.fill) {
   const nx = -dy, ny = dx; // normal to the axis
   const t = (s * b) / a; // tip offset that keeps each blade straight through the pivot
   const pt = (along, across) => [r2(px + along * dx + across * nx), r2(py + along * dy + across * ny)];
@@ -100,7 +112,7 @@ function scissors(px, py, dx, dy, a, b, s, r, w) {
   }).join('');
   const rings = [1, -1].map((side) => {
     const [cx, cy] = pt(-a, side * s);
-    return `<circle cx="${cx}" cy="${cy}" r="${r2(r)}" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}"/>`;
+    return `<circle cx="${cx}" cy="${cy}" r="${r2(r)}" fill="${ring}" stroke="${C.line}" stroke-width="${w}"/>`;
   }).join('');
   return `<path d="${blades}" fill="none" stroke="${C.fill}" stroke-width="${3 * w}" stroke-linecap="round"/>` +
     `<path d="${blades}" fill="none" stroke="${C.line}" stroke-width="${w}" stroke-linecap="round"/>` + rings;
@@ -278,7 +290,7 @@ function markdownMark(size, box) {
   const head = Math.max(2, Math.round(width * 0.13));
   return `<rect x="${x0}" y="${y0}" width="${width}" height="${height}" rx="${radius}" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}"/>` +
     `<path d="M${mLeft} ${bottom}V${top}L${mMid} ${mDip}L${mRight} ${top}V${bottom}M${ax} ${top}V${bottom}M${ax - head} ${bottom - head}L${ax} ${bottom}L${ax + head} ${bottom - head}" ` +
-    `fill="none" stroke="${C.line}" stroke-width="${wi}" stroke-linejoin="miter" stroke-linecap="square"/>`;
+    `fill="none" stroke="${C.blue}" stroke-width="${wi}" stroke-linejoin="miter" stroke-linecap="square"/>`;
 }
 
 /** Gear path for the settings modifier, in the box (x, y, m). */
@@ -295,9 +307,9 @@ const MODIFIERS = {
     const l = s(x + m * 0.08), r = s(x + m * 0.92), t = s(y + m * 0.16), b = s(y + m - w / 2);
     const cl = s(x + m * 0.3), cr = s(x + m * 0.7), ct = s(y), cb = s(y + m * 0.3);
     const inner = m >= 14 ? [0.55, 0.75].map((f) => `M${s(x + m * 0.28)} ${s(y + m * f)}H${s(x + m * 0.72)}`).join('') : '';
-    return `<path d="M${l} ${t}H${r}V${b}H${l}Z" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}"/>` +
+    return `<path d="M${l} ${t}H${r}V${b}H${l}Z" fill="${C.tan}" stroke="${C.line}" stroke-width="${w}"/>` +
       `<path d="M${cl} ${ct}H${cr}V${cb}H${cl}Z" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}"/>` +
-      (inner ? `<path d="${inner}" stroke="${C.detail}" stroke-width="${w}"/>` : '');
+      (inner ? `<path d="${inner}" stroke="${C.fill}" stroke-width="${w}"/>` : '');
   },
   copy(x, y, m, w) {
     // Two sheets: the back one top left, the front one bottom right over it, each about two thirds of the box.
@@ -307,12 +319,12 @@ const MODIFIERS = {
     const fl = s(x + m * (1 - k)), ft = s(y + m * (1 - k)), fr = s(x + m - w / 2), fb = s(y + m - w / 2);
     const inner = m >= 14 ? [0.62, 0.8].map((f) => `M${s(fl + (fr - fl) * 0.25)} ${s(y + m * f)}H${s(fr - (fr - fl) * 0.25)}`).join('') : '';
     return `<path d="M${bl} ${bt}H${br}V${bb}H${bl}Z" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}"/>` +
-      `<path d="M${fl} ${ft}H${fr}V${fb}H${fl}Z" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}"/>` +
-      (inner ? `<path d="${inner}" stroke="${C.detail}" stroke-width="${w}"/>` : '');
+      `<path d="M${fl} ${ft}H${fr}V${fb}H${fl}Z" fill="${C.blueLight}" stroke="${C.line}" stroke-width="${w}"/>` +
+      (inner ? `<path d="${inner}" stroke="${C.blue}" stroke-width="${w}"/>` : '');
   },
   cut(x, y, m, w) {
     // Upright scissors filling the box: rings at the bottom, blade tips at the top corners.
-    return scissors(x + m / 2, y + m * 0.56, 0, -1, m * 0.22, m * 0.46, m * 0.25, m * 0.17, w);
+    return scissors(x + m / 2, y + m * 0.56, 0, -1, m * 0.22, m * 0.46, m * 0.25, m * 0.17, w, C.blueMid);
   },
   file(x, y, m, w) {
     const s = (v) => snap(v, w);
@@ -321,13 +333,13 @@ const MODIFIERS = {
     const inner = m >= 14 ? [0.55, 0.75].map((k) => `M${s(x + m * 0.3)} ${s(y + m * k)}H${s(x + m * 0.7)}`).join('') : '';
     return `<path d="M${l} ${t}H${f}L${r} ${t + fold}V${b}H${l}Z" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}" stroke-linejoin="round"/>` +
       `<path d="M${f} ${t}V${t + fold}H${r}" fill="none" stroke="${C.line}" stroke-width="${w}" stroke-linejoin="round"/>` +
-      (inner ? `<path d="${inner}" stroke="${C.detail}" stroke-width="${w}"/>` : '');
+      (inner ? `<path d="${inner}" stroke="${C.blue}" stroke-width="${w}"/>` : '');
   },
   open(x, y, m, w) {
     const s = (v) => snap(v, w);
     const l = s(x), b = s(y + m - w / 2), t = s(y + m * 0.1), tab = s(x + m * 0.38), r = s(x + m * 0.82), mid = s(y + m * 0.42), rr = s(x + m - w / 2);
-    return `<path d="M${l} ${b}V${t}H${tab}L${tab + Math.round(m * 0.1)} ${t + Math.round(m * 0.1)}H${r}V${mid}" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}" stroke-linejoin="round"/>` +
-      `<path d="M${l} ${b}L${s(x + m * 0.2)} ${mid}H${rr}L${s(x + m * 0.8)} ${b}Z" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}" stroke-linejoin="round"/>`;
+    return `<path d="M${l} ${b}V${t}H${tab}L${tab + Math.round(m * 0.1)} ${t + Math.round(m * 0.1)}H${r}V${mid}" fill="${C.yellow}" stroke="${C.line}" stroke-width="${w}" stroke-linejoin="round"/>` +
+      `<path d="M${l} ${b}L${s(x + m * 0.2)} ${mid}H${rr}L${s(x + m * 0.8)} ${b}Z" fill="${C.yellow}" stroke="${C.line}" stroke-width="${w}" stroke-linejoin="round"/>`;
   },
   insert(x, y, m, w) {
     const wa = Math.max(w, Math.round(m / 8)); // the arrow alone carries the action: one weight up
@@ -337,20 +349,20 @@ const MODIFIERS = {
     // A bare arrow has no fill to carry it on a dark ribbon, where the other modifiers show their white:
     // a white edge as thick as the outline does that job and vanishes on a light ribbon.
     return `<path d="${d}" fill="none" stroke="${C.fill}" stroke-width="${wa + 2 * w}" stroke-linecap="square" stroke-linejoin="miter"/>` +
-      `<path d="${d}" fill="none" stroke="${C.line}" stroke-width="${wa}" stroke-linecap="square" stroke-linejoin="miter"/>`;
+      `<path d="${d}" fill="none" stroke="${C.blue}" stroke-width="${wa}" stroke-linecap="square" stroke-linejoin="miter"/>`;
   },
   save(x, y, m, w) {
     const s = (v) => snap(v, w);
     const l = s(x + w / 2), t = s(y + w / 2), r = s(x + m - w / 2), b = s(y + m - w / 2), notch = Math.round(m * 0.2);
     const shutter = `M${s(x + m * 0.28)} ${t}V${s(y + m * 0.34)}H${s(x + m * 0.7)}V${t}`;
     const label = m >= 10 ? `M${s(x + m * 0.22)} ${b}V${s(y + m * 0.58)}H${s(x + m * 0.78)}V${b}` : '';
-    return `<path d="M${l} ${t}H${r - notch}L${r} ${t + notch}V${b}H${l}Z" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}" stroke-linejoin="round"/>` +
-      `<path d="${shutter}${label}" fill="none" stroke="${C.line}" stroke-width="${w}"/>`;
+    return `<path d="M${l} ${t}H${r - notch}L${r} ${t + notch}V${b}H${l}Z" fill="${C.blueMid}" stroke="${C.line}" stroke-width="${w}" stroke-linejoin="round"/>` +
+      `<path d="${shutter}${label}" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}"/>`;
   },
   settings(x, y, m, w) {
     const cx = x + m / 2, cy = y + m / 2;
     const hole = m >= 14 ? `<circle cx="${cx}" cy="${cy}" r="${r2(m * 0.14)}" fill="none" stroke="${C.line}" stroke-width="${w}"/>` : '';
-    return `<path d="${gearIn(x, y, m, m >= 14 ? 8 : 6)}" fill="${C.fill}" stroke="${C.line}" stroke-width="${w}" stroke-linejoin="round"/>` + hole;
+    return `<path d="${gearIn(x, y, m, m >= 14 ? 8 : 6)}" fill="${C.gearGrey}" stroke="${C.line}" stroke-width="${w}" stroke-linejoin="round"/>` + hole;
   },
 };
 
@@ -399,3 +411,18 @@ export const DIRECTIONS = [
     icons: Object.fromEntries(RIBBON_SIZES.map((s) => [s, directionC(s)])),
   },
 ];
+
+/**
+ * The two ends of a direction in the pane's section titles (UX_SPEC §2.4): the Markdown mark and a Word
+ * document page, set side by side with an arrow ("M↓ → page", "page → M↓"). Not commands, so not in
+ * `COMMANDS`; written as `pane/mark-<name>-<16|32>.svg`, whatever the icon style.
+ */
+export const PANE_MARKS = {
+  markdown: Object.fromEntries([16, 32].map((s) => [s, directionC(s).addin])),
+  document: {
+    16: compose(16, stroke('M3.5 1.5H9.5L12.5 4.5V14.5H3.5Z') + `<path d="M9.5 1.5V4.5H12.5" stroke="${C.line}"/>` +
+      lines([7.5, 9.5, 11.5], 5, 11, C.blue)),
+    32: compose(32, stroke('M7.5 3.5H19.5L25.5 9.5V28.5H7.5Z') + `<path d="M19.5 3.5V9.5H25.5" stroke="${C.line}"/>` +
+      lines([14.5, 18.5, 22.5], 11, 22, C.blue)),
+  },
+};

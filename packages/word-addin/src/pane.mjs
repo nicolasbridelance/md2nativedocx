@@ -540,7 +540,7 @@ let busy = false;
 function setBusy(value) {
   busy = value;
   // Every way to start another action, so none looks clickable while it would do nothing.
-  for (const id of ['entry', 'file-input', 'live-copy']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
+  for (const id of ['entry', 'file-input', 'live-copy', 'live-save']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
   for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('input[name="file-mode"]'))) input.disabled = value;
   if (!value) scheduleLive(); // the action may have changed the document or the selection
 }
@@ -849,6 +849,7 @@ function showByHand(markdown, label, message) {
   out.hidden = false;
   $('live-text').hidden = true;
   $('live-copy').hidden = true;
+  $('live-readonly').hidden = false;
   $('live-hint').textContent = label;
   placeResult('to-md');
   showCard('info', message);
@@ -1009,6 +1010,7 @@ function showLiveHint(hint) {
   $('live-text').replaceChildren();
   $('live-text').hidden = true;
   $('live-copy').hidden = true;
+  $('live-readonly').hidden = true;
   $('live-hint').textContent = hint;
 }
 
@@ -1032,6 +1034,7 @@ function showLiveMarkdown(markdown, lines, notes) {
   live.lines = lines;
   live.here = -1;
   $('live-copy').hidden = false;
+  $('live-readonly').hidden = false;
   $('live-hint').textContent = notes;
 }
 
@@ -1157,7 +1160,11 @@ function followDocument() {
   }
   document.addEventListener('visibilitychange', scheduleLive);
   $('live-copy-label').textContent = t.live.copy;
+  $('live-readonly').textContent = t.live.readOnly;
   $('live-copy').addEventListener('click', () => void copyLive());
+  // Save as .md, as the ribbon's: the click is the gesture the save dialog needs.
+  $('live-save-label').textContent = t.verbs.save.button;
+  $('live-save').addEventListener('click', () => { setWayBack('save'); void saveAsMarkdown(); });
   $('live-text').addEventListener('click', (event) => void goToLine(event));
 }
 
@@ -1267,7 +1274,6 @@ function fillText() {
   document.documentElement.lang = t.lang;
   const text = {
     'welcome-title': t.welcomeTitle, 'welcome-done': t.welcomeDone,
-    'to-word-title': t.toWord, 'live-title': t.toMarkdown,
     'file-open-label': t.fileOpen, 'file-insert-label': t.fileInsert, 'file-choose': t.fileChoose,
     'back-label': t.back, 's-diagrams': t.sectionDiagrams, 's-smartart': t.smartArt, 's-smartart-hint': t.smartArtHint,
     's-style': t.smartArtStyle, 's-charts': t.charts, 's-charts-hint': t.chartsHint, 's-look': t.sectionLook,

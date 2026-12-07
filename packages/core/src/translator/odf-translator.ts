@@ -27,6 +27,16 @@ import type { EdgeType, FlowEdge, Flowchart, LabelToken, LayoutPoint, LayoutResu
 import { escapeXml, validateHexColor } from './xml-escape.js';
 import { LEVEL_GAP, SUBGRAPH_TITLE_HEIGHT } from '../layout/layout.js';
 import { facingSides } from './facing-sides.js';
+import { LANE_GAP_PX, lateralRoutes, withLateralRoutes, type LateralRoute } from './parallel-edges.js';
+import {
+  GLUE,
+  OUTWARD,
+  WRITER_LINE_SPACING_DRAWN,
+  connectorLabelAnchor,
+  elbowRoute,
+  gluePoint,
+  type LabelAnchor,
+} from './odf-connector-route.js';
 import { DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY, EMU_PER_PX, type CanvasOptions } from './canvas.js';
 import { actorFigure } from './actor-figure.js';
 import { textColorFor } from './text-color.js';
@@ -205,8 +215,13 @@ const LINE_BY_EDGE: Readonly<Record<EdgeType, { dash: boolean; widthPt: number; 
   realization: { dash: true, widthPt: LINE_PT, start: 'none', end: 'arrow' },
 };
 
-/** LibreOffice's four default glue points of every shape. Not the OOXML numbering. */
-const GLUE = { top: 0, right: 1, bottom: 2, left: 3 } as const;
+/**
+ * Line spacing written on every connector but a lane (layout px, before scaling): a quarter of the rank gap,
+ * drawn by Writer at about 0.44 of it ({@link WRITER_LINE_SPACING_DRAWN}). At Writer's default, 500 written,
+ * a connector ran out further than half the rank gap once the diagram was scaled down, and then went all the
+ * way round the boxes (seen in renders, 2026-11-30).
+ */
+const STUB_PX = LEVEL_GAP / 4;
 
 interface Box {
   x: number;
@@ -290,9 +305,12 @@ function shapeText(sheet: StyleSheet, color: string, fontPt: number, background?
  * Coordinates are scaled down uniformly (never up) so the drawing fits `maxDrawingCx` x
  * `maxDrawingCy`, like the `.docx` output; text and strokes scale with it.
  */
-export function translateToOdf(flowchart: Flowchart, layout: LayoutResult, options: OdfTranslateOptions): OdfDrawing {
+export function translateToOdf(flowchart: Flowchart, dagreLayout: LayoutResult, options: OdfTranslateOptions): OdfDrawing {
   const prefix = options.idPrefix;
   const sheet = new StyleSheet(prefix);
+  // A further link between two nodes already joined goes round them (`parallel-edges.ts`); its route takes
+  // the place of Dagre's so that the drawing's extent includes its lane.
+  const { layout, routes: lateral } = withLateralRoutes(dagreLayout, lateralRoutesOf(flowchart, dagreLayout));
   const origin = boundsOf(layout);
   const widthEmu = Math.max(1, (origin.maxX - origin.minX) * EMU_PER_PX);
   const heightEmu = Math.max(1, (origin.maxY - origin.minY) * EMU_PER_PX);
@@ -388,13 +406,19 @@ export function translateToOdf(flowchart: Flowchart, layout: LayoutResult, optio
     }
     const a = place(from);
     const b = place(to);
-    const obstacles = Object.entries(layout.nodes)
-      .filter(([id]) => id !== edge.from && id !== edge.to)
-      .map(([, box]) => place(box));
-    const { start, end } = chooseGluePoints(a, b, obstacles, flowchart.direction);
+    const around = lateral.get(i);
+    const escape = STUB_PX * scale * WRITER_LINE_SPACING_DRAWN;
+    const { start, end } = around
+      ? { start: GLUE[around.side], end: GLUE[around.side] }
+      : chooseGluePoints(a, b, otherBoxesOf(layout, edge).map(place), flowchart.direction, escape);
     const p1 = gluePoint(a, start);
     const p2 = gluePoint(b, end);
-    const style = sheet.graphic(edgeGraphicProperties(edge, linePt, scale, connectorLabelAnchor(p1, start, p2, end)));
+    // LibreOffice routes the connector itself: a U runs out past the outer of its two sides by the
+    // connector's line spacing, so the lane chosen for it is given as that spacing, written so that Writer
+    // draws it at the lane's distance.
+    const stubPx = around ? (around.gap * scale) / WRITER_LINE_SPACING_DRAWN : undefined;
+    const route = around ? around.points.map(placePoint) : elbowRoute(a, start, b, end, escape);
+    const style = sheet.graphic(edgeGraphicProperties(edge, linePt, scale, connectorLabelAnchor(route), stubPx));
     parts.push(
       `<draw:connector draw:style-name="${style}" draw:name="${name}" draw:type="standard" ` +
         `svg:x1="${cm(p1.x)}" svg:y1="${cm(p1.y)}" svg:x2="${cm(p2.x)}" svg:y2="${cm(p2.y)}" ` +
@@ -422,8 +446,17 @@ function padding(scale: number): string {
   return `fo:padding-left="${x}" fo:padding-right="${x}" fo:padding-top="${y}" fo:padding-bottom="${y}"`;
 }
 
-/** Graphic style of one edge: line, dash and markers. */
-function edgeGraphicProperties(edge: FlowEdge, linePt: (base: number) => number, scale: number, anchor: LabelAnchor): string {
+/**
+ * Graphic style of one edge: line, dash and markers. `stubPx` is how far the connector runs straight out
+ * of each shape (placed px), when it is not the default.
+ */
+function edgeGraphicProperties(
+  edge: FlowEdge,
+  linePt: (base: number) => number,
+  scale: number,
+  anchor: LabelAnchor,
+  stubPx?: number,
+): string {
   const kind = LINE_BY_EDGE[edge.type] ?? LINE_BY_EDGE.arrow;
   const color = validateHexColor(edge.stroke, DEFAULT_LINE);
   const customPx = validStrokeWidthPx(edge.strokeWidth);
@@ -435,10 +468,8 @@ function edgeGraphicProperties(edge: FlowEdge, linePt: (base: number) => number,
       ? ''
       : (kind.start !== 'none' ? ` draw:marker-start="${MARKER_NAMES[kind.start]}" draw:marker-start-width="${markerWidth}"` : '') +
         (kind.end !== 'none' ? ` draw:marker-end="${MARKER_NAMES[kind.end]}" draw:marker-end-width="${markerWidth}"` : '');
-  // How far LibreOffice's standard connector runs straight out of each shape before it may turn: 0.5cm
-  // by default, more than half the gap between two ranks once the diagram is scaled down, and it then
-  // went all the way round the boxes (seen in renders, 2026-11-30). A quarter of the rank gap instead.
-  const stub = cm((LEVEL_GAP / 4) * scale);
+  // How far LibreOffice's standard connector runs straight out of each shape before it may turn ({@link STUB_PX}).
+  const stub = cm(stubPx ?? STUB_PX * scale);
   const stubs = ['start', 'end']
     .flatMap((side) => [`draw:${side}-line-spacing-horizontal="${stub}"`, `draw:${side}-line-spacing-vertical="${stub}"`])
     .join(' ');
@@ -487,64 +518,6 @@ function labelSpans(tokens: LabelToken[], sheet: StyleSheet): string {
     .join('');
 }
 
-/** Outward direction of each glue point. */
-const OUTWARD: Readonly<Record<number, LayoutPoint>> = {
-  [GLUE.top]: { x: 0, y: -1 },
-  [GLUE.right]: { x: 1, y: 0 },
-  [GLUE.bottom]: { x: 0, y: 1 },
-  [GLUE.left]: { x: -1, y: 0 },
-};
-
-/**
- * The elbow route LibreOffice's standard connector takes between two glue points, approximately: one
- * bend when one end leaves vertically and the other horizontally, two bends (through the middle) when
- * both ends share an orientation.
- */
-function elbowRoute(p1: LayoutPoint, start: number, p2: LayoutPoint, end: number): LayoutPoint[] {
-  const vertical = (glue: number): boolean => glue === GLUE.top || glue === GLUE.bottom;
-  if (vertical(start) && !vertical(end)) return [p1, { x: p1.x, y: p2.y }, p2];
-  if (!vertical(start) && vertical(end)) return [p1, { x: p2.x, y: p1.y }, p2];
-  if (vertical(start)) {
-    const midY = (p1.y + p2.y) / 2;
-    return [p1, { x: p1.x, y: midY }, { x: p2.x, y: midY }, p2];
-  }
-  const midX = (p1.x + p2.x) / 2;
-  return [p1, { x: midX, y: p1.y }, { x: midX, y: p2.y }, p2];
-}
-
-/** Where a connector's label goes in the box around its route (`draw:textarea-*-align`). */
-interface LabelAnchor {
-  horizontal: 'left' | 'center' | 'right';
-  vertical: 'top' | 'middle' | 'bottom';
-}
-
-/**
- * Where to put a connector's label so that it lands on the line. LibreOffice lays a connector's text out in
- * the box around its route; centred, it sits on the line only when the route crosses the middle of that box
- * (a straight line, or a Z whose middle stretch is there). Otherwise the label goes to the edge of the box
- * that the longest stretch of the route runs along:
- * - both ends on the same side (a U, the decision's "no" branch going round): that side;
- * - an L, one end on a vertical side and the other on a horizontal side: the edge its longer leg runs along.
- */
-function connectorLabelAnchor(p1: LayoutPoint, start: number, p2: LayoutPoint, end: number): LabelAnchor {
-  const vertical = (glue: number): boolean => glue === GLUE.top || glue === GLUE.bottom;
-  const centre: LabelAnchor = { horizontal: 'center', vertical: 'middle' };
-  if (start === end) {
-    if (start === GLUE.left) return { horizontal: 'left', vertical: 'middle' };
-    if (start === GLUE.right) return { horizontal: 'right', vertical: 'middle' };
-    return { horizontal: 'center', vertical: start === GLUE.top ? 'top' : 'bottom' };
-  }
-  if (vertical(start) === vertical(end)) return centre;
-  // An L: the leg leaving a top or bottom side is vertical, at that end's x; the other leg is horizontal.
-  const [up, across] = vertical(start) ? [p1, p2] : [p2, p1];
-  const legX = up.x;
-  const legY = across.y;
-  if (Math.abs(p2.y - p1.y) >= Math.abs(p2.x - p1.x)) {
-    return { horizontal: legX <= across.x ? 'left' : 'right', vertical: 'middle' };
-  }
-  return { horizontal: 'center', vertical: legY >= up.y ? 'bottom' : 'top' };
-}
-
 /** Whether an axis-aligned segment passes through the inside of a box (touching its edge does not count). */
 function segmentCrossesBox(a: LayoutPoint, b: LayoutPoint, box: Box): boolean {
   const inset = 1;
@@ -562,39 +535,56 @@ function segmentCrossesBox(a: LayoutPoint, b: LayoutPoint, box: Box): boolean {
  * and only steers clear of the two shapes it joins, so the sides picked from the boxes' relative
  * position alone ({@link facingSides}) can send it straight through a third node (seen in a render, 2026-10-08: a decision's
  * "no" branch crossing the "yes" branch's first box). Every pair of sides is scored on its estimated
- * elbow route: crossings first, then a route leaving or reaching a box from the wrong side; the
+ * route ({@link elbowRoute}): crossings first, then a route leaving or reaching a box from the wrong side; the
  * position-based choice wins any tie on those two (a merely shorter route that enters a box from the
- * side reads worse in a top-down flow), then length decides among the others.
+ * side reads worse in a top-down flow); then the boxes the route passes closer than `escape` (how far a
+ * connector runs out of its own shapes: a label centred on such a stretch covers the box's edge, the
+ * decision's "non" branch beside Action in `odt-connector-labels.md`, 2026-12-07), then length.
  */
 function chooseGluePoints(
   from: Box,
   to: Box,
   obstacles: Box[],
   direction: Flowchart['direction'],
+  escape: number,
 ): { start: number; end: number } {
   const facing = facingSides(from, to, direction);
   const preferred = { start: GLUE[facing.start], end: GLUE[facing.end] };
+  const near = obstacles.map((box) => ({
+    x: box.x - escape,
+    y: box.y - escape,
+    width: box.width + 2 * escape,
+    height: box.height + 2 * escape,
+  }));
   let best: { start: number; end: number } = preferred;
-  let bestScore = Infinity;
+  let bestScore: number[] | undefined;
   for (let start = 0; start < 4; start++) {
     for (let end = 0; end < 4; end++) {
       const p1 = gluePoint(from, start);
       const p2 = gluePoint(to, end);
-      const route = elbowRoute(p1, start, p2, end);
+      const route = elbowRoute(from, start, to, end, escape);
+      const crossed = new Set<number>();
+      const passed = new Set<number>();
       let crossings = 0;
       let length = 0;
       for (let i = 1; i < route.length; i++) {
         const a = route[i - 1]!;
         const b = route[i]!;
         length += Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
-        crossings += obstacles.filter((box) => segmentCrossesBox(a, b, box)).length;
+        obstacles.forEach((box, k) => {
+          if (segmentCrossesBox(a, b, box)) {
+            crossings += 1;
+            crossed.add(k);
+          } else if (segmentCrossesBox(a, b, near[k]!)) passed.add(k);
+        });
       }
       const out = OUTWARD[start]!;
       const back = OUTWARD[end]!;
       const wrongSide = (p2.x - p1.x) * out.x + (p2.y - p1.y) * out.y < 0 || (p1.x - p2.x) * back.x + (p1.y - p2.y) * back.y < 0;
       const isPreferred = start === preferred.start && end === preferred.end;
-      const score = crossings * 1e6 + (wrongSide ? 1e4 : 0) + (isPreferred ? 0 : 1e3) + length;
-      if (score < bestScore) {
+      const closeBy = [...passed].filter((k) => !crossed.has(k)).length;
+      const score = [crossings, wrongSide ? 1 : 0, isPreferred ? 0 : 1, closeBy, length];
+      if (!bestScore || isLess(score, bestScore)) {
         bestScore = score;
         best = { start, end };
       }
@@ -603,17 +593,44 @@ function chooseGluePoints(
   return best;
 }
 
-function gluePoint(box: Box, glue: number): LayoutPoint {
-  switch (glue) {
-    case GLUE.right:
-      return { x: box.x + box.width, y: box.y + box.height / 2 };
-    case GLUE.bottom:
-      return { x: box.x + box.width / 2, y: box.y + box.height };
-    case GLUE.left:
-      return { x: box.x, y: box.y + box.height / 2 };
-    default:
-      return { x: box.x + box.width / 2, y: box.y };
+/** Whether score `a` comes before score `b`, compared criterion by criterion. */
+function isLess(a: ReadonlyArray<number>, b: ReadonlyArray<number>): boolean {
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return a[i]! < b[i]!;
   }
+  return false;
+}
+
+/** Every node's box but the link's own two: what its connector must not be drawn through. */
+function otherBoxesOf(layout: LayoutResult, edge: { from: string; to: string }): Box[] {
+  return Object.entries(layout.nodes)
+    .filter(([id]) => id !== edge.from && id !== edge.to)
+    .map(([, box]) => box);
+}
+
+/**
+ * The links drawn round their two nodes because an earlier link already joins them (`parallel-edges.ts`),
+ * the others' routes estimated as LibreOffice draws them ({@link elbowRoute} between the glue points
+ * {@link chooseGluePoints} picks: with the escape scaled too, its scores do not change with the uniform scale
+ * `place` applies).
+ */
+function lateralRoutesOf(flowchart: Flowchart, layout: LayoutResult): Map<number, LateralRoute> {
+  return lateralRoutes({
+    edges: flowchart.edges,
+    box: (id) => layout.nodes[id],
+    obstacles: Object.values(layout.nodes),
+    direction: flowchart.direction,
+    routeOf: (i) => {
+      const edge = flowchart.edges[i]!;
+      const from = layout.nodes[edge.from] ?? layout.subgraphs[edge.from];
+      const to = layout.nodes[edge.to] ?? layout.subgraphs[edge.to];
+      if (!from || !to || edge.from === edge.to) return [];
+      const escape = STUB_PX * WRITER_LINE_SPACING_DRAWN;
+      const { start, end } = chooseGluePoints(from, to, otherBoxesOf(layout, edge), flowchart.direction, escape);
+      return elbowRoute(from, start, to, end, escape);
+    },
+    gap: LANE_GAP_PX,
+  });
 }
 
 /** Subgraphs ordered so that a parent always precedes its children. */
