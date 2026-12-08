@@ -245,7 +245,8 @@ diagrammes s'y écrivent comme ailleurs. Un mot-clé inconnu laisse une citation
 Une image, un diagramme ou un tableau qui porte une étiquette `fig:…` ou `tbl:…` reçoit une légende
 numérotée, et `@fig:…` y renvoie. C'est la syntaxe de pandoc-crossref ; celle de Quarto (`#fig-…`, `@fig-…`,
 et pour un diagramme les lignes `%%| label: fig-…` et `%%| fig-cap: "…"`) marche aussi, et les deux se
-mélangent.
+mélangent. Les cellules Quarto ```` ```{mermaid} ```` (sans point) sont lues comme des diagrammes, si bien
+qu'un fichier `.qmd` se convertit tel quel.
 
 | Markdown | Résultat |
 |---|---|

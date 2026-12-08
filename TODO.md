@@ -858,10 +858,6 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
   - [ ] avec les citations (item suivant) : `crossrefs.lua` doit passer avant `--citeproc`, qui prendrait
         sinon `@fig:x` pour une clé de bibliographie ;
   - [ ] `odfvalidator` sur `test-corpus/word-verification/crossrefs.odt` (pas de Java sur ce poste ; la CI).
-- [ ] **Blocs Quarto ```` ```{mermaid} ````** (sans point) : Pandoc les lit comme du code en ligne, pas comme
-      un bloc, donc un `.qmd` perd ses diagrammes (constaté le 2026-12-08, avant cette branche). À traiter
-      comme la réparation des clôtures (`diagram-input.mjs`, `unclosedFences.mjs`) : réécrire `{mermaid}` en
-      `{.mermaid}` avant Pandoc, dans le CLI et le site.
 - [ ] **Citations et bibliographie** (lot A) : `[@clé]` et une bibliographie `.bib`/CSL JSON, par
       `--citeproc` de Pandoc, à exposer dans le CLI (`--bibliography`, `--csl`), l'extension, le site
       (fichier déposé avec le `.md`, comme les images) et le MCP. **Sécurité** : un fichier lu de plus et un

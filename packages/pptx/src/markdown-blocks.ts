@@ -42,7 +42,8 @@ export function extractMermaidBlocks(markdown: string): MermaidBlock[] {
     const open = FENCE_OPEN.exec(line);
     if (open) {
       const fence = open[1] ?? '```';
-      const lang = (open[2] ?? '').toLowerCase();
+      // ```mermaid, Pandoc's ```{.mermaid #fig:x} and Quarto's ```{mermaid} all name the language first.
+      const lang = (open[2] ?? '').toLowerCase().replace(/^\{\.?/, '').replace(/\}$/, '');
       const body: string[] = [];
       i++;
       while (i < lines.length && !isClosingFence(lines[i] ?? '', fence)) {
