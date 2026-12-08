@@ -865,9 +865,25 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
   - [ ] `odfvalidator` sur `test-corpus/word-verification/crossrefs.odt` (pas de Java sur ce poste ; la CI).
 - [ ] **Citations et bibliographie** (lot A) : `[@clé]` et une bibliographie `.bib`/CSL JSON, par
       `--citeproc` de Pandoc, à exposer dans le CLI (`--bibliography`, `--csl`), l'extension, le site
-      (fichier déposé avec le `.md`, comme les images) et le MCP. **Sécurité** : un fichier lu de plus et un
-      style CSL qui pourrait désigner une URL ; avec `--sandbox`, vérifier que seuls les fichiers nommés
-      sont lus, et ajouter la ligne au tableau de sécurité d'`AGENTS.md` (escalade) avant de livrer.
+      (fichier déposé avec le `.md`, comme les images) et le MCP. **Bloqué sur une décision du mainteneur**
+      (escalade, tableau de sécurité d'`AGENTS.md`). Constaté le 2026-12-08 avec Pandoc 3.1.3 (celui du CLI et
+      de la CI) : **`--sandbox` n'arrête pas `--citeproc`**. Un en-tête `csl: https://www.zotero.org/styles/apa`
+      a été téléchargé sous `--sandbox` (le style APA s'est appliqué), et `bibliography: refs.bib` lu sans être
+      sur la ligne de commande. Activer les citations ouvrirait donc une lecture de fichier et un accès réseau
+      au Markdown, y compris dans le serveur MCP « toujours en sandbox ». Autres constats : `--citeproc` doit
+      passer après `md2nativedocx.lua` (sinon `@fig:x` devient « (fig:x?) ») ; sans bibliographie, `--citeproc`
+      change `@mot` en « (mot?) », donc ne l'activer que si le document en a une. Proposition :
+  - citeproc seulement si `--bibliography` est donné ou si l'en-tête a `bibliography:` / `references:` ;
+  - **hors sandbox** (CLI par défaut, extension) : comme les images, Pandoc lit ce que le document nomme ;
+  - **sous sandbox** (option du CLI et de l'extension, toujours dans le MCP) : le filtre, qui passe avant
+    citeproc, remplace `bibliography` et `csl` de l'en-tête par ceux de la ligne de commande seulement (passés
+    par variable d'environnement), donc rien que le document nomme n'est lu ni téléchargé ; `references:`
+    écrites dans l'en-tête restent utilisables ;
+  - site et add-in : `pandoc.wasm` n'a ni réseau ni fichier ; `references:` dans l'en-tête, et plus tard un
+    `.bib` déposé avec le `.md` ;
+  - ligne à ajouter au tableau de sécurité : « Markdown qui nomme une bibliographie ou un style CSL (fichier,
+    URL), lu par `--citeproc` hors de `--sandbox` (Pandoc 3.1.3) », mesure ci-dessus, test qui vérifie qu'un
+    `csl:` URL n'est pas téléchargé sous sandbox.
 - [x] **Commentaires et révisions depuis CriticMarkup** (lot B) : fait le 2026-12-08 (branche
       `feat/criticmarkup`). Les délimiteurs d'une construction complète deviennent des caractères à usage
       privé avant Pandoc (`packages/cli/src/criticMarkup.mjs` ; `{--` deviendrait sinon `{–` et `~~` un
