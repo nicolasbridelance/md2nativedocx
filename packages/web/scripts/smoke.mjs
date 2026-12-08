@@ -23,6 +23,7 @@ const convert = createConverter(pandoc, {
   referenceDocx: readFileSync(here('../../cli/assets/reference.docx')),
   referenceOdt: readFileSync(here('../../cli/assets/reference.odt')),
   odtTemplate: readFileSync(here('../../cli/assets/md2nativedocx.opendocument'), 'utf8'),
+  calloutsFilter: readFileSync(here('../../pandoc-filter/callouts.lua'), 'utf8'),
 });
 const markdown = readFileSync(here('../test/fixtures/smoke.md'), 'utf8');
 const steps = [];

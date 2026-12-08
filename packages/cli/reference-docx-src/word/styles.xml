@@ -262,4 +262,74 @@
       </w:tcPr>
     </w:tblStylePr>
   </w:style>
+  <!-- Callouts (TODO.md §5.1): the title paragraph, and one table style per kind. The filter writes a
+       one-column table, header row for the title; rule, fills and title colour come from here, so Word's
+       Table Design tab restyles a callout. Title colours keep a 4.5:1 contrast on their header fill. -->
+  <w:style w:type="paragraph" w:customStyle="1" w:styleId="CalloutTitle">
+    <w:name w:val="Callout Title"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="BodyText"/>
+    <w:qFormat/>
+    <w:pPr><w:keepNext/><w:spacing w:before="80" w:after="80"/></w:pPr>
+  </w:style>
+  <w:style w:type="table" w:customStyle="1" w:styleId="CalloutNote">
+    <w:name w:val="Callout Note"/>
+    <w:tblPr>
+      <w:tblBorders><w:left w:val="single" w:sz="24" w:space="0" w:color="1F5FAD"/></w:tblBorders>
+      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="170" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="170" w:type="dxa"/></w:tblCellMar>
+    </w:tblPr>
+    <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F0F5FC"/></w:tcPr>
+    <w:tblStylePr w:type="firstRow">
+      <w:rPr><w:b/><w:bCs/><w:color w:val="1F5FAD"/></w:rPr>
+      <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="DCE8F7"/></w:tcPr>
+    </w:tblStylePr>
+  </w:style>
+  <w:style w:type="table" w:customStyle="1" w:styleId="CalloutTip">
+    <w:name w:val="Callout Tip"/>
+    <w:tblPr>
+      <w:tblBorders><w:left w:val="single" w:sz="24" w:space="0" w:color="25703A"/></w:tblBorders>
+      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="170" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="170" w:type="dxa"/></w:tblCellMar>
+    </w:tblPr>
+    <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F1F8F2"/></w:tcPr>
+    <w:tblStylePr w:type="firstRow">
+      <w:rPr><w:b/><w:bCs/><w:color w:val="25703A"/></w:rPr>
+      <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="DDF0E1"/></w:tcPr>
+    </w:tblStylePr>
+  </w:style>
+  <w:style w:type="table" w:customStyle="1" w:styleId="CalloutImportant">
+    <w:name w:val="Callout Important"/>
+    <w:tblPr>
+      <w:tblBorders><w:left w:val="single" w:sz="24" w:space="0" w:color="6B3FA0"/></w:tblBorders>
+      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="170" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="170" w:type="dxa"/></w:tblCellMar>
+    </w:tblPr>
+    <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F6F2FB"/></w:tcPr>
+    <w:tblStylePr w:type="firstRow">
+      <w:rPr><w:b/><w:bCs/><w:color w:val="6B3FA0"/></w:rPr>
+      <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="E9E0F5"/></w:tcPr>
+    </w:tblStylePr>
+  </w:style>
+  <w:style w:type="table" w:customStyle="1" w:styleId="CalloutWarning">
+    <w:name w:val="Callout Warning"/>
+    <w:tblPr>
+      <w:tblBorders><w:left w:val="single" w:sz="24" w:space="0" w:color="8A5A00"/></w:tblBorders>
+      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="170" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="170" w:type="dxa"/></w:tblCellMar>
+    </w:tblPr>
+    <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="FCF7EA"/></w:tcPr>
+    <w:tblStylePr w:type="firstRow">
+      <w:rPr><w:b/><w:bCs/><w:color w:val="8A5A00"/></w:rPr>
+      <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F8EBCB"/></w:tcPr>
+    </w:tblStylePr>
+  </w:style>
+  <w:style w:type="table" w:customStyle="1" w:styleId="CalloutCaution">
+    <w:name w:val="Callout Caution"/>
+    <w:tblPr>
+      <w:tblBorders><w:left w:val="single" w:sz="24" w:space="0" w:color="B3261E"/></w:tblBorders>
+      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="170" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="170" w:type="dxa"/></w:tblCellMar>
+    </w:tblPr>
+    <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="FCF1F0"/></w:tcPr>
+    <w:tblStylePr w:type="firstRow">
+      <w:rPr><w:b/><w:bCs/><w:color w:val="B3261E"/></w:rPr>
+      <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F8DEDC"/></w:tcPr>
+    </w:tblStylePr>
+  </w:style>
 </w:styles>

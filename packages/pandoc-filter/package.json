@@ -24,6 +24,7 @@
   "type": "module",
   "files": [
     "md2nativedocx.lua",
+    "callouts.lua",
     "bin"
   ],
   "scripts": {

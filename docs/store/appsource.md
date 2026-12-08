@@ -1,7 +1,7 @@
 # Dossier AppSource : le complément Word
 
 Tout ce qu'il faut pour déposer le complément Word dans la boutique de Microsoft (AppSource, Partner
-Center), et ce qui reste à faire avant. Préparé le 2026-12-06 (TODO §0, « soumission à la boutique »).
+Center), et ce qui reste à faire avant. Préparé le 2026-12-06 (`TODO.md`, ordre de travail, point 0).
 
 ## État
 
