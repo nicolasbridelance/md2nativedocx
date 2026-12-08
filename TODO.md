@@ -830,7 +830,8 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
       `oxml-validator` sans erreur à nous, `odfvalidator` sans erreur, mêmes tableaux par `pandoc.wasm` 3.14.
       Restes :
   - [ ] vrais clics dans Word : changer le style depuis Création de tableau, et collage par l'add-in ;
-  - [ ] « Copier pour Word » (HTML du presse-papiers) : l'encadré y reste une citation `[!NOTE]` ;
+  - [x] « Copier pour Word » : fait le 2026-12-08, tableau aux couleurs des styles en styles en ligne (filet sur
+        chaque cellule, que Word lit au collage), vérifié par un vrai collage CF_HTML dans Word (COM, PDF) ;
   - [ ] LibreOffice, `.odt` : un diagramme dans un encadré qui passe à la page suivante y laisse un blanc au-
         dessus de lui (seul sur sa page, rendu correct) ; à isoler avant de le signaler ;
   - [ ] ajouter un encadré au corpus visuel (`test-corpus/visual/fixtures`), donc une baseline à valider.

@@ -8,7 +8,9 @@
 -- packages/cli/reference-docx-src/word/styles.xml), restyled from Word's Table Design tab; the header row
 -- makes the title a table header for Word's accessibility checker. In a .odt (no table style to rely on) the
 -- cell styles are automatic styles, added to the `md2n-automatic-styles` list the derived template writes
--- (the diagrams' list, packages/cli/assets/md2nativedocx.opendocument). Other formats: unchanged.
+-- (the diagrams' list, packages/cli/assets/md2nativedocx.opendocument). In HTML, the form "Copy for Word" puts
+-- on the clipboard, the same table with its colours as inline styles, which Word keeps when it pastes. Other
+-- formats: unchanged.
 --
 -- One filter for every channel: md2nativedocx.lua runs it in the CLI (and so the VS Code extension and the
 -- MCP server), and the browser converter hands this very file to pandoc.wasm (packages/web/src/engine.mjs):
@@ -19,6 +21,9 @@
 -- never the keyword as written.
 
 local is_odt = FORMAT == 'odt' or FORMAT == 'opendocument'
+-- HTML: "Copy for Word" (packages/web/src/clipboard-document.mjs), pasted by Word, which keeps a table's cell
+-- colours and borders from inline styles.
+local is_html = FORMAT == 'html' or FORMAT == 'html5' or FORMAT == 'html4'
 local odf_styles = pandoc.List()
 
 local CALLOUT_FAMILY = {
@@ -67,6 +72,26 @@ local function callout_docx_open(family)
     '<w:tblW w:w="5000" w:type="pct"/><w:tblLook w:val="0020" w:firstRow="1" w:lastRow="0" w:firstColumn="0" ' ..
     'w:lastColumn="0" w:noHBand="1" w:noVBand="1"/></w:tblPr><w:tblGrid><w:gridCol w:w="9026"/></w:tblGrid>' ..
     '<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr><w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/></w:tcPr>'
+end
+
+-- The HTML table: a rule on the left, the title row and the body row filled, as the .docx table styles draw it.
+-- Fixed text and colours from the constant table above.
+-- How a callout's raw HTML blocks are told apart, as for the .docx above.
+local CALLOUT_START_HTML = '<table style="border-collapse:collapse;width:100%"><tr>'
+local CALLOUT_END_HTML = '</td></tr></table>'
+
+-- The rule is on each cell: Word reads a pasted table's borders from its cells.
+local function callout_html_cell(family, fill)
+  return '<td style="border:none;border-left:3pt solid ' .. CALLOUT_ODF_COLOURS[family][1] .. ';background:' ..
+    CALLOUT_ODF_COLOURS[family][fill] .. ';padding:3pt 6pt">'
+end
+
+local function callout_html_open(family)
+  return CALLOUT_START_HTML .. callout_html_cell(family, 2)
+end
+
+local function callout_html_middle(family)
+  return '</td></tr><tr>' .. callout_html_cell(family, 3)
 end
 
 local CALLOUT_DOCX_MIDDLE = '</w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/></w:tcPr>'
@@ -210,6 +235,14 @@ local function callout_blocks(family, keyword, title, body, lang)
     out:insert(pandoc.RawBlock('opendocument', CALLOUT_END_ODF))
     return out
   end
+  if is_html then
+    out:insert(pandoc.RawBlock('html', callout_html_open(family)))
+    out:insert(pandoc.Para({ pandoc.Strong(title) }))
+    out:insert(pandoc.RawBlock('html', callout_html_middle(family)))
+    out:extend(body)
+    out:insert(pandoc.RawBlock('html', CALLOUT_END_HTML))
+    return out
+  end
   out:insert(pandoc.RawBlock('openxml', callout_docx_open(family)))
   out:insert(pandoc.Div({ pandoc.Para(title) }, pandoc.Attr('', {}, { { 'custom-style', 'Callout Title' } })))
   out:insert(pandoc.RawBlock('openxml', CALLOUT_DOCX_MIDDLE))
@@ -227,14 +260,18 @@ end
 
 -- Word draws two tables with nothing between them as one: an empty paragraph keeps a callout apart from a
 -- table or a callout right after it.
+-- Word pastes HTML tables the same way, so "Copy for Word" gets the empty paragraph too.
 local function separate_callouts(blocks)
+  local format, start_text, end_text = 'openxml', CALLOUT_START_DOCX, CALLOUT_END_DOCX
+  if is_html then format, start_text, end_text = 'html', CALLOUT_START_HTML, CALLOUT_END_HTML end
   local out = pandoc.Blocks({})
   for i, block in ipairs(blocks) do
     out:insert(block)
     local next_block = blocks[i + 1]
-    if block.t == 'RawBlock' and block.format == 'openxml' and block.text:sub(-#CALLOUT_END_DOCX) == CALLOUT_END_DOCX and next_block
-      and (next_block.t == 'Table' or (next_block.t == 'RawBlock' and next_block.text:sub(1, #CALLOUT_START_DOCX) == CALLOUT_START_DOCX)) then
-      out:insert(pandoc.RawBlock('openxml', '<w:p/>'))
+    if block.t == 'RawBlock' and block.format == format and block.text:sub(-#end_text) == end_text and next_block
+      and (next_block.t == 'Table' or (next_block.t == 'RawBlock' and next_block.text:sub(1, #start_text) == start_text)) then
+      -- Pandoc writes no empty HTML paragraph: Word's own form for one.
+      out:insert(is_html and pandoc.RawBlock('html', '<p class=MsoNormal>&nbsp;</p>') or pandoc.RawBlock('openxml', '<w:p/>'))
     end
   end
   return out
@@ -242,7 +279,7 @@ end
 
 local callout_filter = {
   Pandoc = function(doc)
-    if FORMAT ~= 'docx' and not is_odt then return nil end
+    if FORMAT ~= 'docx' and not is_odt and not is_html then return nil end
     callout_count = 0
     local lang = document_language(doc.meta)
     doc = doc:walk({

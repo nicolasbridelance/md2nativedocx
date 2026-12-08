@@ -66,6 +66,8 @@ if (canvases !== 5) fail(`clipboard: expected 5 diagram canvases, got ${canvases
 if (!copy.html.includes('<!--StartFragment-->')) fail('clipboard: no fragment markers');
 if (/<img|<script|<iframe|\ssrc=/i.test(copy.html)) fail('clipboard: an image, a script or a source URL in the HTML');
 if (copy.text !== markdown) fail('clipboard: the plain text is not the Markdown');
+if (!/border-left:3pt solid #1F5FAD;background:#DCE8F7/.test(copy.html) || copy.html.includes('[!NOTE]')) fail('clipboard: the callout is not a coloured table');
+if (!/<w:tblStyle w:val="CalloutNote"\/>/.test(documentXml)) fail('callout: no callout table in the .docx');
 if (!/<u>ajout<\/u>/.test(copy.html) || !/<del>retrait<\/del>|<s>retrait<\/s>/.test(copy.html)) fail('clipboard: CriticMarkup not shown as underline and strike-through');
 if (process.argv[5]) writeFileSync(process.argv[5], copy.html);
 
