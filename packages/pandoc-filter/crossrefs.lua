@@ -1,0 +1,437 @@
+-- crossrefs.lua — Pandoc Lua filter for numbered captions and cross-references (TODO.md §5.1).
+--
+-- Syntax: pandoc-crossref's, the most widespread, and Quarto's. A figure, a diagram or a table labelled
+-- `fig:x` / `tbl:x` (or `fig-x` / `tbl-x`) gets a numbered caption, and `@fig:x` refers to it:
+--   ![A cat](cat.png){#fig:cat}           an image
+--   ```{.mermaid #fig:flow caption="…"}   a diagram (also `fig-cap="…"`, or Quarto's `%%| label: fig-flow`
+--                                         and `%%| fig-cap: "…"` lines at the top of the diagram)
+--   : Caption {#tbl:data}                 a table (Pandoc 3.1.3 leaves the attribute in the caption text,
+--                                         later versions read it into the table's identifier: both handled)
+--   @fig:cat → "figure 1"   @Fig:cat → "Figure 1"   [-@fig:cat] → "1"   [@fig:a; @fig:b] → "figures 1 and 2"
+-- Only labelled items are numbered, as pandoc-crossref does: a document without labels is left as it was.
+--
+-- In a .docx the numbers are Word's own fields, as Insert Caption and Insert Cross-reference write them: a
+-- `SEQ Figure` field in the caption, inside a hidden bookmark, and a `REF` field to that bookmark for each
+-- reference. Word renumbers them (F9) and lists them in a table of figures. The label is the document
+-- language's word (`Tableau` in French), the one Word itself uses, so a caption added later in Word continues
+-- the same sequence. In a .odt they are LibreOffice's sequence fields (`text:sequence`, `text:sequence-ref`).
+-- Other formats get the same text, without fields. The cached field results are the numbers computed here, so
+-- the document reads right before any update.
+--
+-- Two passes. `wrap` runs before the diagrams are drawn and needs no output format: a captioned diagram block
+-- becomes a `Div` with class `md2n-figure` holding the block, so the label and caption survive the block being
+-- replaced by its drawing (by md2nativedocx.lua in the CLI, or by the browser converter, which runs this file
+-- on its first `markdown → json` pass). `number` runs on the final pass: it numbers, writes the captions and
+-- replaces the references.
+--
+-- Security (AGENTS.md rule 2): document text (captions, labels) only ever goes through Pandoc's writer. The raw
+-- XML here is fixed text, numbers, bookmark names built from a counter, and labels from the constant table
+-- below, escaped all the same. A label (`fig:cat`) never enters the XML; it is only a key. Rule 3: the
+-- references are fields to a bookmark or a sequence inside the document, never a link out of it.
+
+local DIAGRAM_LANGUAGES = { mermaid = true, plantuml = true, puml = true }
+local FIGURE_CLASS = 'md2n-figure'
+-- Marks the caption paragraph of a diagram, for md2nativedocx.lua's landscape sections (a caption stays with
+-- its diagram).
+local CAPTION_ATTRIBUTE = 'md2n-caption'
+
+-- The words of a caption and a reference, per language (Pandoc's `lang`, else English). `lower`: whether a
+-- reference in running text writes the label in lower case (`see figure 2`), which German nouns and Chinese do
+-- not. `sep`: between the number and the caption text (French puts a no-break space before the colon,
+-- Russian GOST a dash).
+local WORDS = {
+  en = { fig = 'Figure', tbl = 'Table', figs = 'figures', tbls = 'tables', ['and'] = 'and', sep = ': ', lower = true },
+  fr = { fig = 'Figure', tbl = 'Tableau', figs = 'figures', tbls = 'tableaux', ['and'] = 'et', sep = '\u{A0}: ', lower = true },
+  de = { fig = 'Abbildung', tbl = 'Tabelle', figs = 'Abbildungen', tbls = 'Tabellen', ['and'] = 'und', sep = ': ', lower = false },
+  es = { fig = 'Figura', tbl = 'Tabla', figs = 'figuras', tbls = 'tablas', ['and'] = 'y', sep = ': ', lower = true },
+  ru = { fig = 'Рисунок', tbl = 'Таблица', figs = 'рисунки', tbls = 'таблицы', ['and'] = 'и', sep = ' – ', lower = true },
+  zh = { fig = '图', tbl = '表', figs = '图', tbls = '表', ['and'] = '和', sep = ' ', lower = false },
+}
+
+-- `fig:x`, `fig-x`, `Fig:x` → 'fig', 'fig:x' (the key: either separator, first letter in lower case, so the two
+-- syntaxes can be mixed), capitalised; nil otherwise.
+local function parse_label(id)
+  if type(id) ~= 'string' then return nil end
+  local kind = id:match('^([FfTt][ib][gl])[:%-]')
+  if not kind then return nil end
+  local lower = kind:lower()
+  if lower ~= 'fig' and lower ~= 'tbl' then return nil end
+  if #id <= 4 then return nil end
+  return lower, lower .. ':' .. id:sub(5), kind:sub(1, 1) ~= lower:sub(1, 1)
+end
+
+local function escape_xml(s)
+  return (s:gsub('&', '&amp;'):gsub('<', '&lt;'):gsub('>', '&gt;'):gsub('"', '&quot;'):gsub("'", '&apos;'))
+end
+
+local function capitalised(word)
+  local first = utf8.offset(word, 2)
+  if not first then return word:upper() end
+  return word:sub(1, first - 1):upper() .. word:sub(first)
+end
+
+-- Lower case of a label word: ASCII and the Cyrillic and Latin-1 letters these labels use.
+local function lowered(word)
+  local out = {}
+  for _, code in utf8.codes(word) do
+    if code >= 0x41 and code <= 0x5A then code = code + 32
+    elseif code >= 0x410 and code <= 0x42F then code = code + 32
+    elseif code >= 0xC0 and code <= 0xDE and code ~= 0xD7 then code = code + 32 end
+    out[#out + 1] = utf8.char(code)
+  end
+  return table.concat(out)
+end
+
+-- Pass 1: wrap -----------------------------------------------------------------------------------------------
+
+-- Quarto's chunk options at the top of a diagram: `%%| label: fig-x`, `%%| fig-cap: "…"` (`'| ` in PlantUML).
+local function chunk_options(text)
+  local options = {}
+  for line in text:gmatch('[^\n]+') do
+    local key, value = line:match("^%s*[%%']%%?|%s*([%w%-]+)%s*:%s*(.-)%s*$")
+    if not key then break end
+    value = value:match('^"(.*)"$') or value:match("^'(.*)'$") or value
+    options[key] = value
+  end
+  return options
+end
+
+local function wrap_diagram(block)
+  if not DIAGRAM_LANGUAGES[block.classes[1]] then return nil end
+  local options = chunk_options(block.text)
+  local id = block.identifier ~= '' and block.identifier or options.label or ''
+  local caption = block.attributes.caption or block.attributes['fig-cap'] or options['fig-cap']
+  if not parse_label(id) and not caption then return nil end
+  local attributes = {}
+  if caption then attributes.caption = caption end
+  local inner = block:clone()
+  inner.identifier = ''
+  inner.attributes.caption = nil
+  inner.attributes['fig-cap'] = nil
+  return pandoc.Div({ inner }, pandoc.Attr(id, { FIGURE_CLASS }, attributes))
+end
+
+local wrap_filter = {
+  CodeBlock = wrap_diagram,
+}
+
+-- Pass 2: number ---------------------------------------------------------------------------------------------
+
+local is_docx = FORMAT == 'docx'
+local is_odt = FORMAT == 'odt' or FORMAT == 'opendocument'
+
+-- Pandoc's own bookmark ids are small counters; these start far above them.
+local BOOKMARK_ID_BASE = 900000
+
+local words
+local targets -- key → { kind, number, index }
+local counters
+local target_count
+local missing -- labels already reported as missing
+
+local function warn(message)
+  -- pandoc.wasm (the browser converter) has no stderr a filter can write to: there, Pandoc's own log, which the
+  -- page shows with the other warnings.
+  if pandoc.system.os == 'wasi' and pandoc.log then
+    pandoc.log.warn(message)
+    return
+  end
+  -- After the diagrams' markers on the same stream: this line resets the attribution (diagramWarnings.mjs).
+  io.stderr:write('md2nativedocx-document:\n')
+  io.stderr:write('md2nativedocx: ' .. message .. '\n')
+  io.stderr:flush()
+end
+
+-- A table caption's trailing `{#tbl:x}`, as Pandoc 3.1.3 leaves it: the label, and the caption without it.
+local function caption_label(caption)
+  local block = caption.long[#caption.long]
+  if not block or (block.t ~= 'Plain' and block.t ~= 'Para') then return nil end
+  local last = block.content[#block.content]
+  if not last or last.t ~= 'Str' then return nil end
+  local id = last.text:match('^{#([^%s}]+)}$')
+  if not id or not parse_label(id) then return nil end
+  return id, function()
+    block.content:remove(#block.content)
+    while #block.content > 0 and (block.content[#block.content].t == 'Space' or block.content[#block.content].t == 'SoftBreak') do
+      block.content:remove(#block.content)
+    end
+  end
+end
+
+local function block_label(block)
+  if block.t == 'Figure' then return block.identifier end
+  if block.t == 'Div' and block.classes:includes(FIGURE_CLASS) then return block.identifier end
+  if block.t == 'Table' then
+    if parse_label(block.identifier) then return block.identifier end
+    return (caption_label(block.caption))
+  end
+  return nil
+end
+
+local function collect(doc)
+  doc:walk({
+    traverse = 'topdown',
+    Block = function(block)
+      local kind, key = parse_label(block_label(block))
+      if not kind then return nil end
+      if (kind == 'tbl') ~= (block.t == 'Table') then
+        warn('label ' .. key .. ' is on a ' .. (block.t == 'Table' and 'table' or 'figure') .. ': ignored')
+        return nil
+      end
+      if targets[key] then
+        warn('label ' .. key .. ' is used twice: references point to the first one')
+        return nil
+      end
+      counters[kind] = counters[kind] + 1
+      target_count = target_count + 1
+      targets[key] = { kind = kind, number = counters[kind], index = target_count }
+    end,
+  })
+end
+
+local function raw(text)
+  return pandoc.RawInline(is_docx and 'openxml' or 'opendocument', text)
+end
+
+local function docx_text_run(text)
+  return '<w:r><w:t xml:space="preserve">' .. escape_xml(text) .. '</w:t></w:r>'
+end
+
+local function docx_field(instruction, result)
+  return '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ' .. escape_xml(instruction) ..
+    ' </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>' .. docx_text_run(result) ..
+    '<w:r><w:fldChar w:fldCharType="end"/></w:r>'
+end
+
+-- Two hidden bookmarks per target, as Word's cross-references use: label and number, and the number alone.
+local function bookmark_name(target, number_only)
+  return '_Ref_md2n_' .. target.index .. (number_only and '_n' or '')
+end
+
+local function odf_ref_name(target)
+  return 'md2nRef' .. target.index
+end
+
+-- The inlines that open a numbered caption: "Figure 3" and the separator.
+local function caption_prefix(target)
+  local label = words[target.kind]
+  local number = tostring(target.number)
+  if is_docx then
+    local full, digits = bookmark_name(target, false), bookmark_name(target, true)
+    local full_id, digits_id = BOOKMARK_ID_BASE + 2 * target.index, BOOKMARK_ID_BASE + 2 * target.index + 1
+    -- The word as text, not raw XML, so that Pandoc's plain-text forms of the caption (a table's `w:tblCaption`,
+    -- read by accessibility tools) keep it.
+    return pandoc.Inlines({
+      raw('<w:bookmarkStart w:id="' .. full_id .. '" w:name="' .. full .. '"/>'),
+      pandoc.Str(label .. ' '),
+      raw('<w:bookmarkStart w:id="' .. digits_id .. '" w:name="' .. digits .. '"/>' ..
+        docx_field('SEQ ' .. label .. ' \\* ARABIC', number) ..
+        '<w:bookmarkEnd w:id="' .. digits_id .. '"/><w:bookmarkEnd w:id="' .. full_id .. '"/>'),
+      pandoc.Str(words.sep),
+    })
+  end
+  if is_odt then
+    local name = escape_xml(label)
+    return pandoc.Inlines({
+      pandoc.Str(label .. ' '),
+      raw('<text:sequence text:ref-name="' .. odf_ref_name(target) .. '" text:name="' .. name .. '" text:formula="ooow:' ..
+        name .. '+1" style:num-format="1">' .. number .. '</text:sequence>'),
+      pandoc.Str(words.sep),
+    })
+  end
+  return pandoc.Inlines({ pandoc.Str(label .. ' ' .. number .. words.sep) })
+end
+
+local function prepend_caption(blocks, target)
+  local first = blocks[1]
+  if not first or (first.t ~= 'Plain' and first.t ~= 'Para') then
+    first = pandoc.Plain({})
+    blocks:insert(1, first)
+  end
+  local prefix = caption_prefix(target)
+  if #first.content == 0 then
+    -- No caption text: "Figure 3" alone, without the separator.
+    prefix:remove(#prefix)
+  end
+  prefix:extend(first.content)
+  first.content = prefix
+end
+
+-- One reference: "figure 3", "Figure 3", or "3".
+local function reference_inlines(target, capital, number_only)
+  local label = words[target.kind]
+  local number = tostring(target.number)
+  local text = number
+  if not number_only then
+    text = (capital or not words.lower) and label .. ' ' .. number or lowered(label) .. ' ' .. number
+  end
+  if is_docx then
+    if number_only then
+      return pandoc.Inlines({ raw(docx_field('REF ' .. bookmark_name(target, true) .. ' \\h', number)) })
+    end
+    local switch = (capital or not words.lower) and '' or ' \\* Lower'
+    return pandoc.Inlines({ raw(docx_field('REF ' .. bookmark_name(target, false) .. switch .. ' \\h', text)) })
+  end
+  if is_odt then
+    local ref = '<text:sequence-ref text:reference-format="%s" text:ref-name="' .. odf_ref_name(target) .. '">%s</text:sequence-ref>'
+    if number_only then return pandoc.Inlines({ raw(ref:format('value', number)) }) end
+    if capital or not words.lower then return pandoc.Inlines({ raw(ref:format('category-and-value', escape_xml(text))) }) end
+    -- LibreOffice has no lower-case switch: the word as text, the number as the field.
+    return pandoc.Inlines({ pandoc.Str(lowered(label) .. ' '), raw(ref:format('value', number)) })
+  end
+  return pandoc.Inlines({ pandoc.Str(text) })
+end
+
+-- Several references in one citation: "figures 1 and 2", "figure 1 and table 2".
+local function joined(parts, conjunction)
+  local out = pandoc.Inlines({})
+  for i, part in ipairs(parts) do
+    if i > 1 then
+      if i == #parts then
+        out:extend({ pandoc.Space(), pandoc.Str(conjunction), pandoc.Space() })
+      else
+        out:extend({ pandoc.Str(','), pandoc.Space() })
+      end
+    end
+    out:extend(part)
+  end
+  return out
+end
+
+local function group_inlines(group, capital)
+  if #group == 1 then return reference_inlines(group[1].target, capital, group[1].number_only) end
+  local numbers = {}
+  for _, entry in ipairs(group) do numbers[#numbers + 1] = reference_inlines(entry.target, false, true) end
+  local plural = words[group[1].target.kind .. 's']
+  if capital then plural = capitalised(plural) end
+  local out = pandoc.Inlines({ pandoc.Str(plural), pandoc.Space() })
+  out:extend(joined(numbers, words['and']))
+  return out
+end
+
+local function cite_references(cite)
+  local entries = {}
+  for _, citation in ipairs(cite.citations) do
+    local kind, key, capital = parse_label(citation.id)
+    if not kind then return nil end -- not ours: a bibliography citation (citeproc's), or mixed
+    local target = targets[key]
+    if not target then
+      if not missing[key] then
+        missing[key] = true
+        warn('no figure or table is labelled ' .. key .. ': reference left as written')
+      end
+      return nil
+    end
+    entries[#entries + 1] = { target = target, capital = capital, number_only = citation.mode == 'SuppressAuthor', citation = citation }
+  end
+  -- Consecutive references to the same kind share one label: "figures 1 and 2".
+  local groups = {}
+  for _, entry in ipairs(entries) do
+    local last = groups[#groups]
+    if last and not entry.number_only and not last[1].number_only and last[1].target.kind == entry.target.kind
+      and #entry.citation.prefix == 0 and #last[#last].citation.suffix == 0 then
+      last[#last + 1] = entry
+    else
+      groups[#groups + 1] = { entry }
+    end
+  end
+  local parts = {}
+  for _, group in ipairs(groups) do
+    local part = pandoc.Inlines({})
+    local first, last = group[1].citation, group[#group].citation
+    if #first.prefix > 0 then
+      part:extend(first.prefix)
+      part:insert(pandoc.Space())
+    end
+    part:extend(group_inlines(group, group[1].capital))
+    part:extend(last.suffix)
+    parts[#parts + 1] = part
+  end
+  return joined(parts, words['and'])
+end
+
+local function document_language(meta)
+  local lang = meta.lang and pandoc.utils.stringify(meta.lang) or ''
+  return (lang:match('^(%a+)') or 'en'):lower()
+end
+
+-- The diagram's drawing in the paragraph style Pandoc gives a captioned image, which keeps it with its caption
+-- on the same page (`Captioned Figure` in the reference .docx, `FigureWithCaption` in the reference .odt). The
+-- core writes each diagram as one paragraph without properties, after md2nativedocx.lua's optional landscape
+-- marker; anything else is left as it is.
+local LANDSCAPE_MARKER = '<!--md2n-landscape-->'
+
+local function captioned_drawing(block)
+  if block.t ~= 'RawBlock' then return block end
+  local text = block.text
+  local marker = ''
+  if text:sub(1, #LANDSCAPE_MARKER) == LANDSCAPE_MARKER then
+    marker, text = LANDSCAPE_MARKER, text:sub(#LANDSCAPE_MARKER + 1)
+  end
+  if block.format == 'openxml' then
+    local open, rest = text:match('^(<w:p[^>]*>)(.*)$')
+    if open and open:sub(-2) ~= '/>' and not rest:match('^%s*<w:pPr') then
+      return pandoc.RawBlock('openxml', marker .. open .. '<w:pPr><w:pStyle w:val="CaptionedFigure"/></w:pPr>' .. rest)
+    end
+  elseif block.format == 'opendocument' then
+    local rest = text:match('^<text:p>(.*)$')
+    if rest then return pandoc.RawBlock('opendocument', '<text:p text:style-name="FigureWithCaption">' .. rest) end
+  end
+  return block
+end
+
+-- A wrapped diagram: its drawing (or its code, when the core could not read it), then its caption paragraph.
+local function unwrap_figure(div)
+  local target = targets[select(2, parse_label(div.identifier)) or '']
+  local caption = pandoc.Blocks({})
+  if div.attributes.caption then
+    -- Read here, after the walk over the document's inlines: references in it are replaced on the spot.
+    local inlines = pandoc.utils.blocks_to_inlines(pandoc.read(div.attributes.caption, 'markdown').blocks)
+    caption = pandoc.Blocks({ pandoc.Plain(inlines:walk({ Cite = cite_references })) })
+  end
+  if target then prepend_caption(caption, target) end
+  local out = pandoc.Blocks({})
+  for _, block in ipairs(div.content) do out:insert((is_docx or is_odt) and captioned_drawing(block) or block) end
+  if #caption > 0 then
+    local style = (is_docx and 'Image Caption') or (is_odt and 'FigureCaption') or nil
+    local attributes = { [CAPTION_ATTRIBUTE] = '1' }
+    if style then attributes['custom-style'] = style end
+    out:insert(pandoc.Div({ pandoc.Para(caption[1].content) }, pandoc.Attr('', {}, attributes)))
+  end
+  return out
+end
+
+local number_filter = {
+  Pandoc = function(doc)
+    -- The browser converter's first pass writes JSON for its own next step: number on the final pass only.
+    if FORMAT == 'json' or FORMAT == 'native' then return nil end
+    words = WORDS[document_language(doc.meta)] or WORDS.en
+    targets, counters, target_count, missing = {}, { fig = 0, tbl = 0 }, 0, {}
+    collect(doc)
+    return doc:walk({
+      Figure = function(figure)
+        local target = targets[select(2, parse_label(figure.identifier)) or '']
+        if not target or target.kind ~= 'fig' then return nil end
+        prepend_caption(figure.caption.long, target)
+        return figure
+      end,
+      Table = function(tbl)
+        local id = tbl.identifier
+        local strip
+        if not parse_label(id) then id, strip = caption_label(tbl.caption) end
+        local target = targets[select(2, parse_label(id)) or '']
+        if not target or target.kind ~= 'tbl' then return nil end
+        if strip then strip() end
+        prepend_caption(tbl.caption.long, target)
+        return tbl
+      end,
+      Div = function(div)
+        if not div.classes:includes(FIGURE_CLASS) then return nil end
+        return unwrap_figure(div)
+      end,
+      Cite = cite_references,
+    })
+  end,
+}
+
+return { wrap_filter, number_filter }

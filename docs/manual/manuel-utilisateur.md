@@ -240,6 +240,44 @@ diagrammes s'y écrivent comme ailleurs. Un mot-clé inconnu laisse une citation
 > [!WARNING] Titre choisi
 > Un avertissement dont le titre est écrit dans le Markdown.
 
+### Légendes et renvois
+
+Une image, un diagramme ou un tableau qui porte une étiquette `fig:…` ou `tbl:…` reçoit une légende
+numérotée, et `@fig:…` y renvoie. C'est la syntaxe de pandoc-crossref ; celle de Quarto (`#fig-…`, `@fig-…`,
+et pour un diagramme les lignes `%%| label: fig-…` et `%%| fig-cap: "…"`) marche aussi, et les deux se
+mélangent.
+
+| Markdown | Résultat |
+|---|---|
+| `![Légende](image.png){#fig:chat}` | « Figure 1 : Légende » sous l'image |
+| ```` ```{.mermaid #fig:flux caption="Légende"} ```` | la même chose sous un diagramme |
+| `: Légende {#tbl:donnees}` sous un tableau | « Tableau 1 : Légende » au-dessus |
+| `@fig:chat` | « figure 1 » |
+| `@Fig:chat` | « Figure 1 », en début de phrase |
+| `[-@fig:chat]` | « 1 », le numéro seul |
+| `[@fig:chat; @fig:flux]` | « figures 1 et 2 » |
+
+Dans Word, ce sont les champs que posent Insérer une légende et Insérer un renvoi : F9 les renumérote après
+un déplacement, Références › Insérer une table des illustrations les liste, et Ctrl+clic sur un renvoi mène
+à sa figure. Le mot (« Figure », « Tableau ») suit la langue du document, comme dans Word, si bien qu'une
+légende ajoutée ensuite dans Word continue la même numérotation. LibreOffice reçoit ses propres champs de
+numérotation. Seuls les éléments étiquetés sont numérotés ; un renvoi vers une étiquette qui n'existe pas
+reste écrit tel quel, avec un avertissement.
+
+```{.mermaid #fig:demande caption="Le circuit d'une demande, détaillé au @tbl:durees"}
+flowchart LR
+  A[Demande] --> B[Traitement] --> C[Réponse]
+```
+
+| Étape | Durée |
+|---|---:|
+| Traitement | 3 j |
+| Réponse | 1 j |
+
+: Durées par étape {#tbl:durees}
+
+La @fig:demande et le @tbl:durees sont numérotés par Word.
+
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>

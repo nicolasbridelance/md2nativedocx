@@ -73,6 +73,12 @@ test('diagramDiagnostics: no line when the source fences do not match what the f
   assert.equal(diagramDiagnostics(STDERR, undefined).warnings[0]?.line, undefined);
 });
 
+test('diagramDiagnostics: after the document marker, a warning belongs to no diagram', () => {
+  // crossrefs.lua warns after every diagram was drawn; its marker keeps the warning off the last one.
+  const stderr = 'md2nativedocx-diagram: 1 mermaid\nmd2nativedocx-document:\nmd2nativedocx: no figure or table is labelled fig:x\n';
+  assert.deepEqual(diagramDiagnostics(stderr, '```mermaid\ngraph TD\n```\n').warnings, [{ message: 'no figure or table is labelled fig:x' }]);
+});
+
 test('diagramDiagnostics: a line of ours before any marker has no diagram', () => {
   assert.deepEqual(diagramDiagnostics('md2nativedocx: could not start core bridge\n', ''), {
     warnings: [{ message: 'could not start core bridge' }],

@@ -53,8 +53,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
            par défaut ; espacement des éléments de liste collés (celui de la source, pas du Normal du
            document) : seulement si ça gêne ;
      - [ ] `.mcpb` pour Claude Desktop (son badge sur le site viendra avec).
-1. **§5.1, lot A — ce que tout document attend** : ~~encadrés~~ (faits le 2026-12-08, restes au §5.1), légendes et
-   renvois en vrais champs Word, citations et bibliographie. Coût faible, touche tout le monde.
+1. **§5.1, lot A — ce que tout document attend** : ~~encadrés~~, ~~légendes et renvois en vrais champs Word~~
+   (faits le 2026-12-08, restes au §5.1), citations et bibliographie. Coût faible, touche tout le monde.
 2. **§5.1 et §5.2, lot B — le cycle de relecture** : CriticMarkup ⇄ commentaires et révisions de Word,
    dans les deux sens.
 3. **§5.3 — plugin Obsidian** : le plus gros réservoir de Markdown + Mermaid qui doit finir en Word.
@@ -835,12 +835,33 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
         dessus de lui (seul sur sa page, rendu correct) ; à isoler avant de le signaler ;
   - [ ] retour en Markdown (§5.2, « Encadrés au retour ») ;
   - [ ] ajouter un encadré au corpus visuel (`test-corpus/visual/fixtures`), donc une baseline à valider.
-- [ ] **Légendes et renvois** (lot A) : « Figure 3 », « Tableau 2 », « voir la figure 3 » en vrais champs
-      Word (`SEQ`, `REF` sur un signet), mis à jour par Word et repris dans une table des figures.
-      Syntaxe à choisir (celle de `pandoc-crossref`, `{#fig:x}` et `@fig:x`, est la plus répandue ;
-      `pandoc-crossref` lui-même est un binaire Haskell à part, donc une dépendance : escalade, à
-      comparer avec un filtre Lua du projet qui écrit les champs en `RawInline openxml`). Les diagrammes
-      ont déjà un titre : il deviendrait la légende numérotée.
+- [x] **Légendes et renvois** (lot A) : fait le 2026-12-08 (branche `feat/captions-crossrefs`). Syntaxe de
+      pandoc-crossref (`{#fig:x}`, `: Légende {#tbl:x}`, `@fig:x`, `@Fig:x`, `[-@fig:x]`, `[@fig:a; @fig:b]`)
+      et de Quarto (`#fig-x`, `%%| label:` / `%%| fig-cap:`), mêlables ; un diagramme prend sa légende de
+      `caption=` ou `fig-cap=` (le `title:` reste dessiné dans le diagramme). Filtre du projet,
+      `packages/pandoc-filter/crossrefs.lua`, pas pandoc-crossref (binaire à part, donc une dépendance) : pandoc
+      3.1.3 laisse `{#tbl:x}` dans la légende et ne fait aucun renvoi, `native_numbering` écrit « Table » en
+      français et des liens vers un signet absent. Champs `SEQ` dans un signet caché `_Ref_md2n_n` (et `_n`
+      pour le numéro seul), `REF … \* Lower \h` ; mot de la langue du document (`Tableau`), comme les légendes
+      de Word ; diagramme en style `Captioned Figure` (gardé avec sa légende), légende dans sa section paysage.
+      `.odt` : `text:sequence` et `text:sequence-ref`. Autres formats (dont « Copier pour Word ») : le même
+      texte, sans champ. Vérifié : Word (COM) met à jour les 16 champs sans rien changer et en tire une table
+      des figures et une des tableaux ; PDF Word et LibreOffice ; LibreOffice reconnaît séquences et renvois
+      (il les réexporte en `SEQ`/`REF`) ; `oxml-validator` sans erreur à nous ; mêmes champs par `pandoc.wasm`
+      3.14. Restes :
+  - [ ] vrais clics dans un Word en français : Insérer une légende « Tableau » continue-t-elle notre
+        numérotation, Insérer un renvoi propose-t-il nos légendes ;
+  - [ ] renvois aux sections (`@sec:x`) et aux équations (`@eq:x`) : non traités, laissés tels quels ;
+  - [ ] `w:tblCaption` (texte de remplacement du tableau, tiré par Pandoc de la légende) n'a pas le numéro,
+        qui est dans un champ ;
+  - [ ] retour en Markdown : `SEQ`/`REF` vers `{#fig:x}`/`@fig:x` (§5.2) ;
+  - [ ] avec les citations (item suivant) : `crossrefs.lua` doit passer avant `--citeproc`, qui prendrait
+        sinon `@fig:x` pour une clé de bibliographie ;
+  - [ ] `odfvalidator` sur `test-corpus/word-verification/crossrefs.odt` (pas de Java sur ce poste ; la CI).
+- [ ] **Blocs Quarto ```` ```{mermaid} ````** (sans point) : Pandoc les lit comme du code en ligne, pas comme
+      un bloc, donc un `.qmd` perd ses diagrammes (constaté le 2026-12-08, avant cette branche). À traiter
+      comme la réparation des clôtures (`diagram-input.mjs`, `unclosedFences.mjs`) : réécrire `{mermaid}` en
+      `{.mermaid}` avant Pandoc, dans le CLI et le site.
 - [ ] **Citations et bibliographie** (lot A) : `[@clé]` et une bibliographie `.bib`/CSL JSON, par
       `--citeproc` de Pandoc, à exposer dans le CLI (`--bibliography`, `--csl`), l'extension, le site
       (fichier déposé avec le `.md`, comme les images) et le MCP. **Sécurité** : un fichier lu de plus et un

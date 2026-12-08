@@ -2,9 +2,12 @@
 // stderr before it runs the bridge on the n-th diagram block, and the bridge's own warnings and notes follow on the
 // same stream; this module reads that back into one diagnostic per warning or note, with the diagram's number and,
 // when it can be found for certain, the line of its fence in the Markdown. An agent repairing a document
-// then knows which block to change (TODO, « Rapport de conversion exploitable par un agent »).
+// then knows which block to change (TODO, « Rapport de conversion exploitable par un agent »). A later pass
+// that warns about the document as a whole (crossrefs.lua) writes `md2nativedocx-document:` first, so its
+// warnings are not taken for the last diagram's.
 
 const MARKER = /^md2nativedocx-diagram: (\d+) (\S+)\s*$/;
+const DOCUMENT_MARKER = /^md2nativedocx-document:\s*$/;
 const OURS = 'md2nativedocx: ';
 /** A bridge note (`RenderMetadata.notes`): a rendering choice to report, not a warning to count. */
 const NOTE = 'md2nativedocx (info): ';
@@ -69,6 +72,10 @@ export function diagramDiagnostics(stderrText, sourceText) {
     if (marker) {
       current = { index: Number(marker[1]), language: marker[2] ?? '' };
       seen.push(current);
+      continue;
+    }
+    if (DOCUMENT_MARKER.test(raw)) {
+      current = undefined;
       continue;
     }
     const isNote = raw.startsWith(NOTE);

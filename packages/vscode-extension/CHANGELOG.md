@@ -12,6 +12,15 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   the title, with the `Callout Note`… table styles of the bundled reference document. Lists, code, tables and
   diagrams stay inside the box. Same result in the CLI, the MCP server and the browser converter.
 
+- **Numbered captions and cross-references.** An image, a diagram or a table labelled `{#fig:x}` /
+  `{#tbl:x}` gets a numbered caption ("Figure 1: …", "Table 2: …"), and `@fig:x` refers to it: pandoc-crossref's
+  syntax, Quarto's (`#fig-x`, `%%| label:` and `%%| fig-cap:` in a diagram) too. In Word they are real
+  caption and cross-reference fields (`SEQ`, `REF` to a bookmark): F9 renumbers them, a table of figures
+  lists them, Ctrl+click follows them. The label word follows the document language (`Tableau` in French),
+  as Word's own captions do. LibreOffice gets its sequence fields. `@Fig:x` capitalises, `[-@fig:x]` gives the
+  number alone, `[@fig:a; @fig:b]` gives "figures 1 and 2"; a reference to a missing label is left as
+  written, with a warning. Same result in the CLI, the MCP server and the browser converter.
+
 - **Copy for Word**, above each diagram and in the md2nativedocx menu: the diagram goes on the clipboard
   and pastes into any Word document as editable shapes in a canvas, arrows attached. SmartArt and charts
   arrive as shapes. Windows and macOS.

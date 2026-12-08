@@ -120,8 +120,8 @@ const coreBridgeBundle = await build({
 
 mkdirSync(pandocFilterDir, { recursive: true });
 copyFileSync(luaFilter, luaOut);
-// md2nativedocx.lua loads callouts.lua from its own directory.
-copyFileSync(join(dirname(luaFilter), 'callouts.lua'), join(dirname(luaOut), 'callouts.lua'));
+// md2nativedocx.lua loads callouts.lua and crossrefs.lua from its own directory.
+for (const name of ['callouts.lua', 'crossrefs.lua']) copyFileSync(join(dirname(luaFilter), name), join(dirname(luaOut), name));
 
 mkdirSync(dirname(referenceDocOut), { recursive: true });
 copyFileSync(referenceDoc, referenceDocOut);

@@ -286,6 +286,11 @@ local function is_landscape_diagram(block)
   return block.t == 'RawBlock' and block.format == 'openxml' and block.text:sub(1, #LANDSCAPE_MARKER) == LANDSCAPE_MARKER
 end
 
+-- A diagram's caption paragraph, as crossrefs.lua writes it: it goes in the diagram's section.
+local function is_diagram_caption(block)
+  return block ~= nil and block.t == 'Div' and block.attributes['md2n-caption'] == '1'
+end
+
 local function text_length(block)
   return utf8.len(pandoc.utils.stringify(block)) or math.huge
 end
@@ -316,10 +321,12 @@ end
 local landscape_diagram_filter = {
   Pandoc = function(doc)
     local blocks = doc.blocks
-    local diagrams = {}
+    -- Each diagram's first block, and its last: its caption when it has one.
+    local diagrams, ends = {}, {}
     for i = 1, #blocks do
       if is_landscape_diagram(blocks[i]) then
         diagrams[#diagrams + 1] = i
+        ends[#ends + 1] = is_diagram_caption(blocks[i + 1]) and i + 1 or i
         blocks[i] = pandoc.RawBlock('openxml', blocks[i].text:sub(#LANDSCAPE_MARKER + 1))
       end
     end
@@ -330,10 +337,10 @@ local landscape_diagram_filter = {
     local k = 1
     while k <= #diagrams do
       local first = section_start(blocks, diagrams[k], previous_end + 1)
-      while diagrams[k + 1] and little_text_between(blocks, diagrams[k], diagrams[k + 1]) do
+      while diagrams[k + 1] and little_text_between(blocks, ends[k], diagrams[k + 1]) do
         k = k + 1
       end
-      previous_end = diagrams[k]
+      previous_end = ends[k]
       opens[first] = true
       closes[previous_end] = true
       k = k + 1
@@ -355,6 +362,10 @@ local landscape_diagram_filter = {
 -- the ODF styles above, to whose list it adds its own.
 local filter_dir = debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or ''
 local callout_filters = dofile(filter_dir .. 'callouts.lua')
+-- Numbered captions and cross-references, crossrefs.lua, also run as is by the browser converter. Its first
+-- pass wraps a captioned diagram block before the diagrams are drawn (after the top-level marking, which the
+-- wrapped block keeps); its second numbers and unwraps it, back at the top level, before the landscape sections.
+local crossref_filters = dofile(filter_dir .. 'crossrefs.lua')
 
 -- Pandoc runs each table in this list as its own filter pass, in order. This
 -- has to be explicit (rather than the implicit single-filter table Pandoc
@@ -362,4 +373,7 @@ local callout_filters = dofile(filter_dir .. 'callouts.lua')
 -- present in the SAME filter table as element handlers like `CodeBlock`
 -- would make Pandoc ignore those element handlers entirely — two separate
 -- tables keep the mermaid conversion above completely unaffected.
-return { top_level_filter, mermaid_filter, odf_styles_filter, callout_filters[1], landscape_diagram_filter, landscape_table_filter }
+return {
+  top_level_filter, crossref_filters[1], mermaid_filter, odf_styles_filter, callout_filters[1], crossref_filters[2],
+  landscape_diagram_filter, landscape_table_filter,
+}

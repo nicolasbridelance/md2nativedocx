@@ -120,12 +120,13 @@ async function startEngine() {
     return new Uint8Array(await r.arrayBuffer());
   };
   const text = (b) => new TextDecoder().decode(b);
-  const [bytes, referenceDocx, referenceOdt, odtTemplate, calloutsFilter] = await Promise.all([
+  const [bytes, referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter] = await Promise.all([
     loadWasm(),
     asset('reference.docx'),
     asset('reference.odt'),
     asset('md2nativedocx.opendocument').then(text),
     asset('callouts.lua').then(text),
+    asset('crossrefs.lua').then(text),
   ]);
   post({ type: 'engine', phase: 'compile' });
   let module;
@@ -137,7 +138,7 @@ async function startEngine() {
   const pandoc = await startPandoc(module);
   post({ type: 'engine', phase: 'ready', ms: Math.round(performance.now() - t0), pandocVersion: PANDOC_RELEASE.version });
   // The converter, and Pandoc itself for the add-in's way back, which needs no core.
-  return { convert: createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate, calloutsFilter }), pandoc };
+  return { convert: createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter }), pandoc };
 }
 
 function ensureEngine() {
