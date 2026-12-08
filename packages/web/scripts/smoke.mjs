@@ -25,6 +25,7 @@ const convert = createConverter(pandoc, {
   odtTemplate: readFileSync(here('../../cli/assets/md2nativedocx.opendocument'), 'utf8'),
   calloutsFilter: readFileSync(here('../../pandoc-filter/callouts.lua'), 'utf8'),
   crossrefsFilter: readFileSync(here('../../pandoc-filter/crossrefs.lua'), 'utf8'),
+  criticFilter: readFileSync(here('../../pandoc-filter/criticmarkup.lua'), 'utf8'),
 });
 const markdown = readFileSync(here('../test/fixtures/smoke.md'), 'utf8');
 const steps = [];
@@ -46,6 +47,10 @@ if (!names.some((n) => /^word\/charts\/chart\d+\.xml$/.test(n))) fail('no chart 
 if (!names.some((n) => /^word\/embeddings\/.+\.xlsx$/.test(n))) fail('no embedded workbook');
 if (!/<w:updateFields/.test(pkg.readText('word/settings.xml'))) fail('table of contents not wired');
 if (/TargetMode="External"/.test(pkg.readText('word/_rels/document.xml.rels'))) fail('external relationship');
+// CriticMarkup: Word revisions and a comment, the delimiters gone.
+if (!/<w:ins [^>]*w:author=/.test(documentXml) || !/<w:del [^>]*w:author=/.test(documentXml)) fail('CriticMarkup: no Word revision');
+if (!names.includes('word/comments.xml') || !pkg.readText('word/comments.xml').includes('À revoir.')) fail('CriticMarkup: no Word comment');
+if (/\{\+\+|\{--|\{==|\{>>/.test(documentXml)) fail('CriticMarkup: a delimiter was left in the text');
 const workbookBytes = archive.bytes(/** @type {string} */ (names.find((n) => n.endsWith('.xlsx'))));
 if (!workbookBytes) fail('embedded workbook unreadable');
 const workbook = await openZip(/** @type {Uint8Array} */ (workbookBytes));
@@ -61,6 +66,7 @@ if (canvases !== 5) fail(`clipboard: expected 5 diagram canvases, got ${canvases
 if (!copy.html.includes('<!--StartFragment-->')) fail('clipboard: no fragment markers');
 if (/<img|<script|<iframe|\ssrc=/i.test(copy.html)) fail('clipboard: an image, a script or a source URL in the HTML');
 if (copy.text !== markdown) fail('clipboard: the plain text is not the Markdown');
+if (!/<u>ajout<\/u>/.test(copy.html) || !/<del>retrait<\/del>|<s>retrait<\/s>/.test(copy.html)) fail('clipboard: CriticMarkup not shown as underline and strike-through');
 if (process.argv[5]) writeFileSync(process.argv[5], copy.html);
 
 // The Word add-in's call: no clipboard form, and the drawings within the text area of the page it pastes
@@ -91,6 +97,7 @@ if (!/<draw:connector/.test(content)) fail('.odt: no connector');
 if (!/<style:style style:name="md2n1/.test(content)) fail('.odt: diagram styles missing from office:automatic-styles');
 if (/```|flowchart LR/.test(content.replace(/<[^>]+>/g, ''))) fail('.odt: a diagram was left as code');
 if (/xlink:href="(?:https?|file):|office:scripts|script:event-listener/.test(content)) fail('.odt: link or script in content.xml');
+if (!/<office:annotation office:name="md2n-comment-1">[\s\S]*À revoir\.[\s\S]*<office:annotation-end office:name="md2n-comment-1"\/>/.test(content)) fail('.odt: CriticMarkup comment not an annotation');
 if (process.argv[3]) writeFileSync(process.argv[3], odt.document);
 
 // .pptx: one slide per diagram, each slide's shapes present, the package complete.

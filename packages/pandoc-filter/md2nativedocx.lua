@@ -366,6 +366,10 @@ local callout_filters = dofile(filter_dir .. 'callouts.lua')
 -- pass wraps a captioned diagram block before the diagrams are drawn (after the top-level marking, which the
 -- wrapped block keeps); its second numbers and unwraps it, back at the top level, before the landscape sections.
 local crossref_filters = dofile(filter_dir .. 'crossrefs.lua')
+-- CriticMarkup, criticmarkup.lua, also run as is by the browser converter. Its first pass turns the marked
+-- delimiters into revision and comment spans before anything else reads the text (and puts them back in
+-- code, so no diagram source ever holds one); its second, last, writes them for formats Pandoc does not.
+local critic_filters = dofile(filter_dir .. 'criticmarkup.lua')
 
 -- Pandoc runs each table in this list as its own filter pass, in order. This
 -- has to be explicit (rather than the implicit single-filter table Pandoc
@@ -374,6 +378,6 @@ local crossref_filters = dofile(filter_dir .. 'crossrefs.lua')
 -- would make Pandoc ignore those element handlers entirely — two separate
 -- tables keep the mermaid conversion above completely unaffected.
 return {
-  top_level_filter, crossref_filters[1], mermaid_filter, odf_styles_filter, callout_filters[1], crossref_filters[2],
-  landscape_diagram_filter, landscape_table_filter,
+  critic_filters[1], top_level_filter, crossref_filters[1], mermaid_filter, odf_styles_filter, callout_filters[1],
+  crossref_filters[2], landscape_diagram_filter, landscape_table_filter, critic_filters[2],
 }

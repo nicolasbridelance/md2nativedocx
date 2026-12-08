@@ -3,7 +3,8 @@
  * subprocess. No DOM here: the page runs it in a Web Worker, the CI smoke test under Node.
  *
  * 1. A diagram pasted without its fence, or fenced with apostrophes, is repaired (diagram-input.mjs), and
- *    Quarto's ```{mermaid} cells become Pandoc's ```{.mermaid} (cli/src/quartoFences.mjs); Pandoc reads the Markdown into its JSON AST.
+ *    Quarto's ```{mermaid} cells become Pandoc's ```{.mermaid} (cli/src/quartoFences.mjs), CriticMarkup
+ *    delimiters are marked for criticmarkup.lua (cli/src/criticMarkup.mjs); Pandoc reads the Markdown into its JSON AST.
  * 2. Each diagram block is rendered by `renderDiagram()` and put back as a raw OOXML block.
  * 3. Pandoc writes the `.docx` from the AST, with the project's `reference.docx`.
  * 4. The CLI's own post-processing steps (namespaces, drawing ids, SmartArt and chart parts) run on the
@@ -27,6 +28,7 @@ import { detectDiagramType, renderDiagram, renderDiagramOdf, DiagramTooLargeErro
 import { postProcessPackage, injectSmartArtIntoPackage } from '../../cli/src/postprocess.mjs';
 import { injectChartsIntoPackage } from '../../cli/src/chartParts.mjs';
 import { memoryPartsSource } from '../../cli/src/docxPackage.mjs';
+import { markCriticMarkup } from '../../cli/src/criticMarkup.mjs';
 import { rewriteQuartoDiagramCells } from '../../cli/src/quartoFences.mjs';
 import { unclosedFenceWarnings } from '../../cli/src/unclosedFences.mjs';
 import { documentLanguageTag } from '../../cli/src/documentLanguage.mjs';
@@ -114,6 +116,11 @@ const CALLOUTS_FILTER = 'callouts.lua';
  * captioned diagram block so that its label and caption outlive the block's replacement by its drawing.
  */
 const CROSSREFS_FILTER = 'crossrefs.lua';
+/**
+ * The CriticMarkup filter, the CLI's `criticmarkup.lua`. On the first pass it turns the delimiters
+ * `markCriticMarkup` marked into revision and comment spans; on the others it writes them for the format.
+ */
+const CRITIC_FILTER = 'criticmarkup.lua';
 
 /**
  * Pandoc's own messages worth showing: what it could not do, not what it loaded. A Lua filter's warning (a
@@ -133,9 +140,10 @@ function pandocWarnings(warnings) {
 /**
  * @param {{ convert: (options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string, warnings: any[], output?: Uint8Array } }} pandoc
  *   A started `pandoc.wasm` (pandoc-wasm.mjs).
- * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string, calloutsFilter: string, crossrefsFilter: string }} assets
+ * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string, calloutsFilter: string, crossrefsFilter: string, criticFilter: string }} assets
  *   The CLI's bundled `reference.docx`, `reference.odt` and `md2nativedocx.opendocument` template (packages/cli/assets),
- *   and the callout and cross-reference filters the CLI runs (`packages/pandoc-filter/callouts.lua`, `crossrefs.lua`),
+ *   and the callout, cross-reference and CriticMarkup filters the CLI runs (`packages/pandoc-filter/callouts.lua`,
+ *   `crossrefs.lua`, `criticmarkup.lua`),
  *   run here as is by pandoc.wasm.
  */
 export function createConverter(pandoc, assets) {
@@ -157,7 +165,11 @@ export function createConverter(pandoc, assets) {
     }
 
     onProgress('read');
-    const read = pandoc.convert({ from: 'markdown', to: 'json', filters: [CROSSREFS_FILTER] }, markdown, { [CROSSREFS_FILTER]: assets.crossrefsFilter });
+    const read = pandoc.convert(
+      { from: 'markdown', to: 'json', filters: [CRITIC_FILTER, CROSSREFS_FILTER] },
+      markCriticMarkup(markdown),
+      { [CRITIC_FILTER]: assets.criticFilter, [CROSSREFS_FILTER]: assets.crossrefsFilter },
+    );
     if (!read.stdout) throw new Error(read.stderr.trim() || 'Pandoc could not read the Markdown');
     const ast = JSON.parse(read.stdout);
     warnings.push(...pandocWarnings(read.warnings));
@@ -179,7 +191,10 @@ export function createConverter(pandoc, assets) {
     const docx = await writeDocx(ast, options, warnings, counted, onProgress);
     // Captions and references as text in the clipboard's HTML (crossrefs.lua writes no field there).
     const copy = clipboardDocument(forCopy, (pandocOptions, stdin) =>
-      pandoc.convert({ ...pandocOptions, filters: [CROSSREFS_FILTER] }, stdin, { [CROSSREFS_FILTER]: assets.crossrefsFilter }),
+      pandoc.convert({ ...pandocOptions, filters: [CROSSREFS_FILTER, CRITIC_FILTER] }, stdin, {
+        [CROSSREFS_FILTER]: assets.crossrefsFilter,
+        [CRITIC_FILTER]: assets.criticFilter,
+      }),
     );
     warnings.push(...copy.warnings);
     return { ...docx, types, copy: { html: copy.html, text: markdown }, warnings };
@@ -225,12 +240,13 @@ export function createConverter(pandoc, assets) {
     });
 
     onProgress('write');
-    const pandocOptions = { from: 'json', to: 'docx', 'output-file': 'output.docx', 'reference-doc': 'reference.docx', filters: [CALLOUTS_FILTER, CROSSREFS_FILTER] };
+    const pandocOptions = { from: 'json', to: 'docx', 'output-file': 'output.docx', 'reference-doc': 'reference.docx', filters: [CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER] };
     if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
     const written = pandoc.convert(pandocOptions, JSON.stringify(ast), {
       'reference.docx': assets.referenceDocx,
       [CALLOUTS_FILTER]: assets.calloutsFilter,
       [CROSSREFS_FILTER]: assets.crossrefsFilter,
+      [CRITIC_FILTER]: assets.criticFilter,
     });
     if (!written.output || written.output.length === 0) throw new Error(written.stderr.trim() || 'Pandoc wrote no document');
     warnings.push(...pandocWarnings(written.warnings));
@@ -308,7 +324,7 @@ export function createConverter(pandoc, assets) {
       'output-file': 'output.odt',
       'reference-doc': 'reference.odt',
       template: 'md2nativedocx.opendocument',
-      filters: [CALLOUTS_FILTER, CROSSREFS_FILTER],
+      filters: [CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER],
     };
     if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
     const written = pandoc.convert(pandocOptions, JSON.stringify(ast), {
@@ -316,6 +332,7 @@ export function createConverter(pandoc, assets) {
       'md2nativedocx.opendocument': assets.odtTemplate,
       [CALLOUTS_FILTER]: assets.calloutsFilter,
       [CROSSREFS_FILTER]: assets.crossrefsFilter,
+      [CRITIC_FILTER]: assets.criticFilter,
     });
     if (!written.output || written.output.length === 0) throw new Error(written.stderr.trim() || 'Pandoc wrote no document');
     warnings.push(...pandocWarnings(written.warnings));
