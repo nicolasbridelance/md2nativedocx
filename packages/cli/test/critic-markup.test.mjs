@@ -61,13 +61,19 @@ test('.docx: Word revisions and comments, author and date from the metadata, cod
   assert.doesNotMatch(xml, /[\u{FFF80}-\u{FFF8A}]/u, 'no mark left');
 });
 
-test('.odt: annotations with escaped text, highlight style, underline and strike-through', { skip: !hasPandoc && 'pandoc not on PATH' }, async () => {
+test('.odt: tracked changes first in office:text, annotations with escaped text, highlight style', { skip: !hasPandoc && 'pandoc not on PATH' }, async () => {
   const xml = new AdmZip((await convert(SAMPLE, { format: 'odt' })).document).readAsText('content.xml');
+  // ODF puts the tracked-changes block before any paragraph; recording stays off, as in the .docx.
+  assert.match(xml, /<office:text>\s*<text:tracked-changes text:track-changes="false"><text:changed-region /);
+  assert.equal(xml.match(/<text:changed-region /g)?.length, 5, 'ajout, un retrait, avant, après, gras');
+  const info = '<office:change-info><dc:creator>Ana &lt; B &amp; Co</dc:creator><dc:date>2026-12-08T00:00:00Z</dc:date></office:change-info>';
+  assert.ok(xml.includes(`<text:changed-region xml:id="md2n-change-1" text:id="md2n-change-1"><text:insertion>${info}</text:insertion></text:changed-region>`));
+  assert.ok(xml.includes(`<text:changed-region xml:id="md2n-change-2" text:id="md2n-change-2"><text:deletion>${info}<text:p>un retrait</text:p></text:deletion></text:changed-region>`));
+  assert.match(xml, /Un <text:change-start text:change-id="md2n-change-1"\/>ajout<text:change-end text:change-id="md2n-change-1"\/> et <text:change text:change-id="md2n-change-2"\/>,/);
+  assert.doesNotMatch(xml, /style:text-underline-style|style:text-line-through-style/, 'revisions are real ones, not underline and strike-through');
   assert.match(xml, /<office:annotation office:name="md2n-comment-1"><dc:creator>Ana &lt; B &amp; Co<\/dc:creator><dc:date>2026-12-08T00:00:00Z<\/dc:date><text:p>À revoir si a &lt; b &amp; c<\/text:p><\/office:annotation>ce passage<office:annotation-end office:name="md2n-comment-1"\/>/);
   assert.match(xml, /<style:style style:name="md2n-mark" style:family="text">/);
   assert.match(xml, /<text:span text:style-name="md2n-mark">jaune<\/text:span>/);
-  assert.match(xml, /style:text-underline-style="solid"/);
-  assert.match(xml, /style:text-line-through-style="solid"/);
   assert.doesNotMatch(xml, /[\u{FFF80}-\u{FFF8A}]/u, 'no mark left');
 });
 

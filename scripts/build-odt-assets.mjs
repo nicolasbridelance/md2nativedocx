@@ -6,9 +6,10 @@
  *   `packages/cli/reference-odt-src/` (CC0, written by this project, never Pandoc's own reference.odt,
  *   which is GPL-2+). Its `styles.xml` carries the arrow markers and dash pattern the diagram styles
  *   refer to (`ODF_GRAPHIC_DEFINITIONS` in `@md2nativedocx/core`, checked by the CLI tests).
- * - `packages/cli/assets/md2nativedocx.opendocument`, Pandoc's `opendocument` template with one
- *   variable added inside `office:automatic-styles`, which the Lua filter fills with the diagram
- *   styles. Pandoc's templates are dual-licensed GPL-2+ or BSD-3-Clause; this derived one ships under
+ * - `packages/cli/assets/md2nativedocx.opendocument`, Pandoc's `opendocument` template with two
+ *   variables added, both filled by the Lua filter: one inside `office:automatic-styles`, for the
+ *   diagram styles; one at the start of `office:text`, for the `text:tracked-changes` block of
+ *   CriticMarkup's revisions, which ODF puts before any paragraph (the title included). Pandoc's templates are dual-licensed GPL-2+ or BSD-3-Clause; this derived one ships under
  *   BSD-3-Clause with Pandoc's notice (packages/cli/THIRD_PARTY_NOTICES.md). Derived from the Pandoc
  *   version the project pins (3.1.3); refused with any other.
  *
@@ -32,24 +33,33 @@ const templateOut = join(cli, 'assets', 'md2nativedocx.opendocument');
 const PANDOC_VERSION = '3.1.3';
 const FIXED_DATE = new Date('2026-10-08T00:00:00Z');
 
-/** The line of Pandoc's template after which the diagram styles go. */
-const ANCHOR = '    $automatic-styles$\n';
-const ADDED = '$for(md2n-automatic-styles)$\n    $md2n-automatic-styles$\n$endfor$\n';
+/** The lines of Pandoc's template after which each addition goes, and the addition. */
+const ADDITIONS = [
+  // The diagram (and highlight) styles.
+  { anchor: '    $automatic-styles$\n', added: '$for(md2n-automatic-styles)$\n    $md2n-automatic-styles$\n$endfor$\n' },
+  // CriticMarkup's revisions: their `text:tracked-changes` block comes first in `office:text`, as ODF requires.
+  { anchor: '<office:text>\n', added: '$if(md2n-tracked-changes)$\n$md2n-tracked-changes$\n$endif$\n' },
+];
 const HEADER = [
-  '$-- md2nativedocx: Pandoc\'s opendocument template (Pandoc 3.1.3), with one addition: the',
-  '$-- md2n-automatic-styles loop in office:automatic-styles, filled by the md2nativedocx Lua filter.',
+  '$-- md2nativedocx: Pandoc\'s opendocument template (Pandoc 3.1.3), with two additions, both filled',
+  '$-- by the md2nativedocx Lua filter: the md2n-automatic-styles loop in office:automatic-styles, and',
+  '$-- md2n-tracked-changes at the start of office:text.',
   '$-- Copyright (c) 2014-2023, John MacFarlane. BSD-3-Clause, see THIRD_PARTY_NOTICES.md.',
   '',
 ].join('\n');
 
 /** The derived template text, from Pandoc's own (exported so the CLI tests can compare). */
 export function deriveTemplate(pandocTemplate) {
-  const at = pandocTemplate.indexOf(ANCHOR);
-  if (at < 0 || pandocTemplate.indexOf(ANCHOR, at + 1) >= 0) {
-    throw new Error('Pandoc template layout changed: the $automatic-styles$ line is not found exactly once');
+  let template = pandocTemplate;
+  for (const { anchor, added } of ADDITIONS) {
+    const at = template.indexOf(anchor);
+    if (at < 0 || template.indexOf(anchor, at + 1) >= 0) {
+      throw new Error(`Pandoc template layout changed: ${JSON.stringify(anchor.trim())} is not found exactly once`);
+    }
+    const end = at + anchor.length;
+    template = template.slice(0, end) + added + template.slice(end);
   }
-  const end = at + ANCHOR.length;
-  return HEADER + pandocTemplate.slice(0, end) + ADDED + pandocTemplate.slice(end);
+  return HEADER + template;
 }
 
 function listFiles(dir) {
@@ -83,10 +93,12 @@ function buildReference() {
 
 function buildTemplate() {
   const version = execFileSync('pandoc', ['--version'], { encoding: 'utf8' }).split('\n')[0];
-  if (version.trim() !== `pandoc ${PANDOC_VERSION}`) {
+  // `pandoc.exe 3.1.3` on Windows.
+  if (version.trim().replace(/^pandoc\.exe /, 'pandoc ') !== `pandoc ${PANDOC_VERSION}`) {
     throw new Error(`template must be derived from pandoc ${PANDOC_VERSION}, found "${version.trim()}"`);
   }
-  const pandocTemplate = execFileSync('pandoc', ['-D', 'opendocument'], { encoding: 'utf8' });
+  // Pandoc writes CRLF on Windows; the committed template is LF everywhere.
+  const pandocTemplate = execFileSync('pandoc', ['-D', 'opendocument'], { encoding: 'utf8' }).replace(/\r\n/g, '\n');
   writeFileSync(templateOut, deriveTemplate(pandocTemplate));
   console.log(`Wrote ${relative(process.cwd(), templateOut)}`);
 }

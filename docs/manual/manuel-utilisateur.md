@@ -331,9 +331,10 @@ s'ouvrir et se fermer dans le même paragraphe et au même niveau de mise en for
 une insertion en gras, mais `**{++ gras** ++}` reste écrit tel quel. Dans le code, les marques restent du
 texte.
 
-Dans un `.odt`, les commentaires et le surlignage sont ceux de LibreOffice ; les ajouts y sont soulignés et
-les suppressions barrées, sans être des modifications suivies. « Copier pour Word » fait de même, chaque
-commentaire devenant une note de bas de page. Le filtre Pandoc seul (`pandoc --lua-filter
+Dans un `.odt`, révisions, commentaires et surlignage sont ceux de LibreOffice : Édition > Suivi des
+modifications > Gérer liste les révisions, Accepter et Rejeter marchent comme dans Word (le texte d'une
+suppression y perd sa mise en forme, gras ou italique). « Copier pour Word » souligne les ajouts et barre
+les suppressions, chaque commentaire devenant une note de bas de page. Le filtre Pandoc seul (`pandoc --lua-filter
 md2nativedocx.lua`) ne lit pas CriticMarkup : il faut le CLI, l'extension, le site ou l'add-in.
 
 Dans l'autre sens, « Copier en Markdown » du complément Word écrit les modifications suivies et les

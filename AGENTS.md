@@ -67,8 +67,9 @@ Operating instructions for any AI coding agent (Claude Code, Cursor, Codex, or s
 
    **ODF (`.odt`, ADR 0013):** Pandoc writes the package and **no** operation is allowed on an `.odt`
    Pandoc produced. The only project files handed to Pandoc are the derived `opendocument` template
-   (its one difference from Pandoc's: a variable inside `office:automatic-styles` for the diagram
-   styles) and the project's own `reference.odt` (arrow `draw:marker` definitions; never Pandoc's
+   (its two differences from Pandoc's: a variable inside `office:automatic-styles` for the diagram
+   styles, and one at the start of `office:text` for the `text:tracked-changes` block of CriticMarkup's
+   revisions, added 2026-12-08 with the maintainer's sign-off) and the project's own `reference.odt` (arrow `draw:marker` definitions; never Pandoc's
    `reference.odt`). Anything beyond that is an escalation.
 
 ---

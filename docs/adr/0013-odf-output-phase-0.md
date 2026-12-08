@@ -18,7 +18,9 @@ tient pour un `.odt`, et par où passe l'intégration dans LibreOffice.
 1. **Pandoc écrit le `.odt`, sans post-traitement.** Un bloc brut `{=opendocument}` passe tel quel
    (S0). Les styles qu'un bloc brut ne peut pas déclarer arrivent par une variable ajoutée au
    gabarit `opendocument` de Pandoc, dans `office:automatic-styles`, remplie par le filtre ; les
-   flèches (`draw:marker`) vivent dans le `reference.odt` (S2).
+   flèches (`draw:marker`) vivent dans le `reference.odt` (S2). *Ajout du 2026-12-08, accord du
+   mainteneur : une seconde variable, en tête de `office:text`, reçoit le bloc `text:tracked-changes`
+   des révisions CriticMarkup, qu'ODF veut avant tout paragraphe (règle 7 d'`AGENTS.md`).*
 2. **Un diagramme = un `draw:g` ancré comme caractère.** Formes ancrées une à une : le connecteur se
    détache à l'ouverture. Dans le groupe : connecteur juste, attaché, qui suit une forme déplacée
    (S1, S2), texte suivant placé dessous.
@@ -74,7 +76,7 @@ Vérifié dans le fichier `copyright` du paquet Debian de Pandoc 3.1.3 : les gab
 
 - **Gabarit `opendocument` dérivé : livré sous BSD-3-Clause**, avec la notice de copyright de
   Pandoc (John MacFarlane) et le texte de la licence dans un `THIRD_PARTY_NOTICES.md` du paquet qui
-  le livre. Notre modification (une variable) reste dans le gabarit, sous la même licence.
+  le livre. Notre modification (une variable, deux depuis le 2026-12-08) reste dans le gabarit, sous la même licence.
 - **`reference.odt` : le nôtre, pas celui de Pandoc.** Écrit à la main et minimal (les `draw:marker`
   et ce qui doit différer des styles par défaut de LibreOffice), sous CC0 comme le reste du dépôt.
   À vérifier en phase 1 : que Pandoc s'en contente pour les titres, le code et les tableaux. Repli :

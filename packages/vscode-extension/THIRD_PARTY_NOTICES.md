@@ -27,9 +27,10 @@ Shipped as `dist/vendor/assets/md2nativedocx.opendocument`, used for the `.odt` 
 
 Derived from Pandoc's `opendocument` template (Pandoc 3.1.3, `data/templates/default.opendocument`).
 Pandoc's templates are dual-licensed under the GNU GPL (version 2 or later) and the BSD 3-Clause
-license; this derived file is distributed under the BSD 3-Clause license. The only change is a loop
+license; this derived file is distributed under the BSD 3-Clause license. The only changes are a loop
 added inside `office:automatic-styles`, filled by this project's Lua filter with the styles of the
-diagrams it draws. That change is distributed under the same license.
+diagrams it draws, and a variable at the start of `office:text`, filled by the same filter with the
+document's tracked changes. These changes are distributed under the same license.
 
 ```
 Copyright (c) 2014-2023, John MacFarlane <jgm@berkeley.edu>
