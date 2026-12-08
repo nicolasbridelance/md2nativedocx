@@ -833,7 +833,6 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
   - [ ] « Copier pour Word » (HTML du presse-papiers) : l'encadré y reste une citation `[!NOTE]` ;
   - [ ] LibreOffice, `.odt` : un diagramme dans un encadré qui passe à la page suivante y laisse un blanc au-
         dessus de lui (seul sur sa page, rendu correct) ; à isoler avant de le signaler ;
-  - [ ] retour en Markdown (§5.2, « Encadrés au retour ») ;
   - [ ] ajouter un encadré au corpus visuel (`test-corpus/visual/fixtures`), donc une baseline à valider.
 - [x] **Légendes et renvois** (lot A) : fait le 2026-12-08 (branche `feat/captions-crossrefs`). Syntaxe de
       pandoc-crossref (`{#fig:x}`, `: Légende {#tbl:x}`, `@fig:x`, `@Fig:x`, `[-@fig:x]`, `[@fig:a; @fig:b]`)
@@ -917,8 +916,11 @@ aujourd'hui que l'add-in.
   - [ ] le CLI n'a pas encore de Word → Markdown (item suivant) : il prendra ce passage tel quel ;
   - [ ] vrais clics : Copier en Markdown sur une sélection qui coupe un commentaire, Markdown en direct d'un
         document en suivi des modifications (`live-map.mjs` retrouve-t-il ses lignes ?).
-- [ ] **Encadrés au retour** : un tableau au style « Callout … » du projet redevient `> [!NOTE]` (ou
-      `> [!NOTE] Titre` quand le titre n'est pas celui par défaut).
+- [x] **Encadrés au retour** : fait le 2026-12-08 (`packages/web/src/word-callouts.mjs`) : le style du tableau,
+      que Pandoc ne donne pas, est lu dans le XML et marqué sur le titre ; le tableau redevient `> [!NOTE]`, ou
+      `> [!NOTE] Titre` hors titre par défaut (toutes les langues de `callouts.lua`). Vérifié : aller-retour
+      exact, aussi après un enregistrement par Word (COM). Reste : vrais clics après un collage par l'add-in
+      (les id de style restent-ils `CalloutNote` dans un document qui a déjà un style de ce nom ?).
 
 ### 5.3 Là où l'on écrit du Markdown (points d'entrée)
 
