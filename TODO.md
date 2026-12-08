@@ -58,7 +58,7 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
 2. **§5.1 et §5.2, lot B — le cycle de relecture** : CriticMarkup ⇄ commentaires et révisions de Word,
    dans les deux sens (fait le 2026-12-08 ; restes au §5.1 et au §5.2).
 3. **§5.3 — plugin Obsidian** : le plus gros réservoir de Markdown + Mermaid qui doit finir en Word
-   (commencé le 2026-12-08, reste l'essai dans un vrai Obsidian ; détail au §5.3).
+   (commencé le 2026-12-08, essayé dans un vrai Obsidian le même jour ; restes au §5.3).
 4. **Retours d'usage réels** (§1, « Retours d'usage » ; échantillon réel plus bas) : tout ce qui en sort
    passe devant le reste de cette liste.
 5. **§5.2 — Word → Markdown hors de l'add-in** : `.docx` ouvert depuis le disque (CLI, VS Code ; ADR 0014
@@ -996,8 +996,14 @@ aujourd'hui que l'add-in.
       `resources`), `%%commentaires%%` et identifiants `^bloc` écartés, rien de changé dans le code (les `%%` de
       Mermaid restent). Vérifié hors d'Obsidian (`scripts/smoke.mjs`, vrai `pandoc.wasm`) : rendu dans Word (COM)
       et LibreOffice conforme, validateur Open XML à 0 erreur. Restes :
-  - [ ] **essai dans un vrai Obsidian** (pas installé sur la machine de développement) : worker lancé depuis
-        une URL Blob, Cache Storage, `fetch` du moteur, boîtes de dialogue, menu du fichier ;
+  - [x] **essai dans un vrai Obsidian** (1.15.1, Windows, 2026-12-08, piloté par CDP) : commandes et menu
+        clic droit, accord puis téléchargement (refus : rien de chargé), moteur repris du cache après
+        redémarrage sans rien demander, cache abîmé rejeté et retéléchargé, garder les deux / remplacer /
+        annuler, dossier de sortie enregistré, `.docx` (validateur à 0 erreur, rendu Word conforme) et `.odt`
+        (rendu LibreOffice conforme). Corrigé : la progression du téléchargement ne s'affichait pas (avis
+        masqué avant la question puis réutilisé). À savoir pour un essai automatisé : une fenêtre Obsidian
+        cachée ne dessine ni avis ni boîte de dialogue (Chromium suspend l'affichage) ; la lancer avec
+        `--disable-backgrounding-occluded-windows --disable-renderer-backgrounding` ;
   - [ ] `[[#titre]]` de la même note en vrai renvoi Word plutôt qu'en texte ;
   - [ ] images WebP et AVIF (écartées pour l'instant : Word ne les affiche pas partout) ;
   - [ ] interface en six langues comme le site (anglais seulement pour l'instant) ;

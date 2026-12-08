@@ -214,10 +214,12 @@ export default class Md2NativeDocxPlugin extends Plugin {
     if (!this.engine) {
       this.engine = (async () => {
         checkEngineSupport();
-        const notice = new Notice('md2nativedocx: preparing the conversion engine…', 0);
+        let notice = new Notice('md2nativedocx: preparing the conversion engine…', 0);
         try {
           const wasm = await loadEngine(cacheStorageStore(), {
             confirmDownload: async () => {
+              // Hidden while the question is open; a hidden Notice cannot be shown again, so the download gets
+              // a new one for its progress.
               notice.hide();
               const choice = await new ChoiceModal(
                 this.app,
@@ -231,7 +233,7 @@ export default class Md2NativeDocxPlugin extends Plugin {
                   { label: 'Cancel', value: 'no' },
                 ],
               ).ask();
-              if (choice === 'yes') notice.setMessage('md2nativedocx: downloading the engine…');
+              if (choice === 'yes') notice = new Notice('md2nativedocx: downloading the engine…', 0);
               return choice === 'yes';
             },
             onProgress: (loaded, total) => notice.setMessage(`md2nativedocx: downloading the engine… ${Math.floor((100 * loaded) / total)} %`),
