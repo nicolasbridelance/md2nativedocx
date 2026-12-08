@@ -106,6 +106,9 @@ export function setDocumentLanguage(ast, lang, { override = false } = {}) {
  *   as native shapes) and `text/plain` (the Markdown).
  */
 
+/** The callout filter's name in pandoc.wasm's file system: the CLI's `callouts.lua`, the same file. */
+const CALLOUTS_FILTER = 'callouts.lua';
+
 /** Pandoc's own messages worth showing: what it could not do, not what it loaded. */
 function pandocWarnings(warnings) {
   return warnings
@@ -116,8 +119,9 @@ function pandocWarnings(warnings) {
 /**
  * @param {{ convert: (options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string, warnings: any[], output?: Uint8Array } }} pandoc
  *   A started `pandoc.wasm` (pandoc-wasm.mjs).
- * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string }} assets The CLI's bundled
- *   `reference.docx`, `reference.odt` and `md2nativedocx.opendocument` template (packages/cli/assets).
+ * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string, calloutsFilter: string }} assets The
+ *   CLI's bundled `reference.docx`, `reference.odt` and `md2nativedocx.opendocument` template (packages/cli/assets), and
+ *   the callout filter the CLI runs (`packages/pandoc-filter/callouts.lua`), run here as is by pandoc.wasm.
  */
 export function createConverter(pandoc, assets) {
   /**
@@ -201,9 +205,9 @@ export function createConverter(pandoc, assets) {
     });
 
     onProgress('write');
-    const pandocOptions = { from: 'json', to: 'docx', 'output-file': 'output.docx', 'reference-doc': 'reference.docx' };
+    const pandocOptions = { from: 'json', to: 'docx', 'output-file': 'output.docx', 'reference-doc': 'reference.docx', filters: [CALLOUTS_FILTER] };
     if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
-    const written = pandoc.convert(pandocOptions, JSON.stringify(ast), { 'reference.docx': assets.referenceDocx });
+    const written = pandoc.convert(pandocOptions, JSON.stringify(ast), { 'reference.docx': assets.referenceDocx, [CALLOUTS_FILTER]: assets.calloutsFilter });
     if (!written.output || written.output.length === 0) throw new Error(written.stderr.trim() || 'Pandoc wrote no document');
     warnings.push(...pandocWarnings(written.warnings));
 
@@ -274,9 +278,9 @@ export function createConverter(pandoc, assets) {
     }
 
     onProgress('write');
-    const pandocOptions = { from: 'json', to: 'odt', 'output-file': 'output.odt', 'reference-doc': 'reference.odt', template: 'md2nativedocx.opendocument' };
+    const pandocOptions = { from: 'json', to: 'odt', 'output-file': 'output.odt', 'reference-doc': 'reference.odt', template: 'md2nativedocx.opendocument', filters: [CALLOUTS_FILTER] };
     if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
-    const written = pandoc.convert(pandocOptions, JSON.stringify(ast), { 'reference.odt': assets.referenceOdt, 'md2nativedocx.opendocument': assets.odtTemplate });
+    const written = pandoc.convert(pandocOptions, JSON.stringify(ast), { 'reference.odt': assets.referenceOdt, 'md2nativedocx.opendocument': assets.odtTemplate, [CALLOUTS_FILTER]: assets.calloutsFilter });
     if (!written.output || written.output.length === 0) throw new Error(written.stderr.trim() || 'Pandoc wrote no document');
     warnings.push(...pandocWarnings(written.warnings));
     onProgress('finish');

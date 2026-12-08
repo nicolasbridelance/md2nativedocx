@@ -222,6 +222,24 @@ Ligne HTML brute : <span>texte dans un span</span> et un commentaire <!-- invisi
 
 Texte avec emojis : ✅ ❌ ⚠️ 🚀 ⭐.
 
+### Encadrés
+
+Les encadrés de GitHub (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), ceux d'Obsidian
+(`> [!info] Titre`, le repli `+`/`-` est ignoré) et ceux de Quarto (`::: {.callout-tip title="…"}`, ou un
+simple `::: warning`) deviennent un encadré de Word : un tableau d'une colonne, le titre en ligne d'en-tête,
+aux styles de tableau « Callout Note », « Callout Tip »… que l'onglet Création de tableau change d'un clic.
+Sans titre, l'encadré prend le nom de sa sorte dans la langue du document. Listes, code, tableaux et
+diagrammes s'y écrivent comme ailleurs. Un mot-clé inconnu laisse une citation ordinaire.
+
+> [!TIP]
+> Un conseil, avec une liste :
+>
+> - premier point
+> - second point
+
+> [!WARNING] Titre choisi
+> Un avertissement dont le titre est écrit dans le Markdown.
+
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>

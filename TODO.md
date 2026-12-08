@@ -53,7 +53,7 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
            par défaut ; espacement des éléments de liste collés (celui de la source, pas du Normal du
            document) : seulement si ça gêne ;
      - [ ] `.mcpb` pour Claude Desktop (son badge sur le site viendra avec).
-1. **§5.1, lot A — ce que tout document attend** : encadrés (`> [!NOTE]`, callouts), légendes et
+1. **§5.1, lot A — ce que tout document attend** : ~~encadrés~~ (faits le 2026-12-08, restes au §5.1), légendes et
    renvois en vrais champs Word, citations et bibliographie. Coût faible, touche tout le monde.
 2. **§5.1 et §5.2, lot B — le cycle de relecture** : CriticMarkup ⇄ commentaires et révisions de Word,
    dans les deux sens.
@@ -822,13 +822,19 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
 
 ### 5.1 Markdown → Word : ce qu'un document attend autour des diagrammes
 
-- [ ] **Encadrés** (lot A) : `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` de GitHub,
-      callouts d'Obsidian (`> [!info] Titre`, repliables `+`/`-`). Fréquents dans le Markdown écrit par
-      les IA ; aujourd'hui une simple citation. Piste : le filtre les reconnaît et les met en `Div` à
-      `custom-style` ; un style d'encadré par sorte dans le `reference.docx` du projet (bordure, couleur
-      du thème, titre localisé), ce que la règle 7 permet (`styles.xml` du gabarit). Vérifier d'abord
-      l'extension `alerts` de Pandoc (3.1.3 du CLI contre 3.14 de la page). `.odt` : même chose dans le
-      `reference.odt`. Vérification dans Word et LibreOffice, et retour en Markdown (§5.2).
+- [x] **Encadrés** (lot A) : fait le 2026-12-08 (branche `feat/callouts`). GitHub, Obsidian, Quarto et
+      `::: note` deviennent un tableau d'une colonne, titre en ligne d'en-tête, styles de tableau « Callout
+      Note »… du `reference.docx` (cellules en styles automatiques dans le `.odt`) ; un seul filtre,
+      `packages/pandoc-filter/callouts.lua`, chargé par `md2nativedocx.lua` et passé tel quel à `pandoc.wasm`
+      par le site et l'add-in. Vérifié : rendu Word (COM, PDF) et LibreOffice (`.docx` et `.odt`),
+      `oxml-validator` sans erreur à nous, `odfvalidator` sans erreur, mêmes tableaux par `pandoc.wasm` 3.14.
+      Restes :
+  - [ ] vrais clics dans Word : changer le style depuis Création de tableau, et collage par l'add-in ;
+  - [ ] « Copier pour Word » (HTML du presse-papiers) : l'encadré y reste une citation `[!NOTE]` ;
+  - [ ] LibreOffice, `.odt` : un diagramme dans un encadré qui passe à la page suivante y laisse un blanc au-
+        dessus de lui (seul sur sa page, rendu correct) ; à isoler avant de le signaler ;
+  - [ ] retour en Markdown (§5.2, « Encadrés au retour ») ;
+  - [ ] ajouter un encadré au corpus visuel (`test-corpus/visual/fixtures`), donc une baseline à valider.
 - [ ] **Légendes et renvois** (lot A) : « Figure 3 », « Tableau 2 », « voir la figure 3 » en vrais champs
       Word (`SEQ`, `REF` sur un signet), mis à jour par Word et repris dans une table des figures.
       Syntaxe à choisir (celle de `pandoc-crossref`, `{#fig:x}` et `@fig:x`, est la plus répandue ;
@@ -870,7 +876,8 @@ aujourd'hui que l'add-in.
       les donne avec `--track-changes=all` ; les écrire en CriticMarkup au lieu de les perdre, dans
       l'add-in comme dans le CLI. Avec l'aller simple du §5.1, cela boucle le cycle « j'écris en Markdown,
       on me relit dans Word, je récupère les remarques ».
-- [ ] **Encadrés au retour** : un paragraphe au style d'encadré du projet redevient `> [!NOTE]`.
+- [ ] **Encadrés au retour** : un tableau au style « Callout … » du projet redevient `> [!NOTE]` (ou
+      `> [!NOTE] Titre` quand le titre n'est pas celui par défaut).
 
 ### 5.3 Là où l'on écrit du Markdown (points d'entrée)
 

@@ -350,10 +350,16 @@ local landscape_diagram_filter = {
   end,
 }
 
+-- Callouts (`> [!NOTE]`, Quarto and Obsidian callouts) live in their own filter, callouts.lua, which the
+-- browser converter runs as is in pandoc.wasm: it needs no system command, unlike the diagrams. Run after
+-- the ODF styles above, to whose list it adds its own.
+local filter_dir = debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or ''
+local callout_filters = dofile(filter_dir .. 'callouts.lua')
+
 -- Pandoc runs each table in this list as its own filter pass, in order. This
 -- has to be explicit (rather than the implicit single-filter table Pandoc
 -- builds from top-level global functions) because a `Pandoc(doc)` function
 -- present in the SAME filter table as element handlers like `CodeBlock`
 -- would make Pandoc ignore those element handlers entirely — two separate
 -- tables keep the mermaid conversion above completely unaffected.
-return { top_level_filter, mermaid_filter, odf_styles_filter, landscape_diagram_filter, landscape_table_filter }
+return { top_level_filter, mermaid_filter, odf_styles_filter, callout_filters[1], landscape_diagram_filter, landscape_table_filter }

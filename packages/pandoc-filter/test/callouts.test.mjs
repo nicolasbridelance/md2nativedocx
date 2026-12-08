@@ -1,0 +1,83 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// callouts.lua alone, as the browser converter runs it; md2nativedocx.lua loads the same file.
+const here = dirname(fileURLToPath(import.meta.url));
+const filter = join(here, '..', 'callouts.lua');
+
+const odtTemplate = join(here, '..', '..', 'cli', 'assets', 'md2nativedocx.opendocument');
+
+function convert(markdown, format = 'docx') {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-callouts-'));
+  const md = join(dir, 'doc.md');
+  const out = join(dir, `doc.${format}`);
+  writeFileSync(md, markdown);
+  try {
+    // A .odt needs the CLI's derived template, which writes the automatic styles the filter adds.
+    const template = format === 'odt' ? ['--template', odtTemplate] : [];
+    execFileSync('pandoc', [md, '-o', out, '--lua-filter', filter, ...template]);
+    return execFileSync('unzip', ['-p', out, format === 'docx' ? 'word/document.xml' : 'content.xml'], { encoding: 'utf8' });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('a GitHub alert becomes a callout table: style, header row, default title in the document language', () => {
+  const xml = convert('---\nlang: fr-FR\n---\n\n> [!NOTE]\n> Corps.\n');
+  assert.ok(xml.includes('<w:tblStyle w:val="CalloutNote"/>'));
+  assert.ok(xml.includes('<w:tblHeader/>'), 'the title row is a table header');
+  assert.ok(xml.includes('<w:pStyle w:val="CalloutTitle" />'));
+  assert.ok(xml.includes('>Remarque<'));
+  assert.ok(xml.includes('>Corps.<'));
+  assert.ok(!xml.includes('[!NOTE]'));
+});
+
+test('English without lang; Obsidian keywords map to the five families, a custom title is kept', () => {
+  assert.ok(convert('> [!TIP]\n> x\n').includes('>Tip<'));
+  const xml = convert('> [!bug]- My *own* title\n> x\n');
+  assert.ok(xml.includes('CalloutCaution'));
+  assert.ok(xml.includes('>My<') && xml.includes('>own<'));
+  assert.ok(convert('> [!info]\n> x\n').includes('>Info<'), 'other keywords are titled with the keyword');
+});
+
+test('Quarto and fenced-div callouts: title= attribute, leading heading as title, plain ::: warning', () => {
+  const quarto = convert('::: {.callout-tip title="Quarto title"}\nx\n:::\n');
+  assert.ok(quarto.includes('CalloutTip') && quarto.includes('Quarto title'));
+  const heading = convert('::: {.callout-important}\n## Heading title\nx\n:::\n');
+  assert.ok(heading.includes('CalloutImportant') && heading.includes('Heading title'));
+  assert.ok(!heading.includes('Heading1'), 'the heading became the title, not a heading');
+  assert.ok(convert('::: warning\nx\n:::\n').includes('CalloutWarning'));
+});
+
+test('an unknown keyword or a plain quote stays a quotation', () => {
+  const xml = convert('> [!unknown]\n> x\n\n> plain\n');
+  assert.ok(!xml.includes('Callout'));
+  assert.ok(xml.includes('[!unknown]'));
+});
+
+test('hostile text in a title or a body is escaped by Pandoc (rule 2)', () => {
+  // Pandoc's Markdown reads a bare tag as raw HTML, which a .docx drops: escaped here with backslashes.
+  const xml = convert('> [!note] \\<w:p\\> & "x"\n> \\</w:tc\\>\\</w:tbl\\> body\n');
+  assert.ok(xml.includes('&lt;w:p&gt; &amp;'));
+  assert.ok(xml.includes('&lt;/w:tc&gt;&lt;/w:tbl&gt;'));
+  assert.equal(xml.split('<w:tbl>').length, 2, 'one table only');
+});
+
+test('a cell never ends without a paragraph, and adjacent callouts are kept apart', () => {
+  const xml = convert('> [!NOTE]\n>\n> | a |\n> |---|\n> | 1 |\n\n> [!TIP]\n> x\n');
+  assert.ok(xml.includes('</w:tbl><w:p/></w:tc></w:tr></w:tbl>'), 'empty paragraph after the inner table');
+  assert.ok(xml.includes('</w:tc></w:tr></w:tbl><w:p/><w:tbl>'), 'empty paragraph between two callouts');
+});
+
+test('in a .odt the callout is a table with automatic cell styles and a coloured title', () => {
+  const xml = convert('> [!WARNING]\n> x\n', 'odt');
+  assert.ok(xml.includes('table:style-name="md2nCalloutTable"'));
+  assert.ok(xml.includes('style:name="md2nCalloutWarningHead"'));
+  assert.ok(xml.includes('<table:table-header-rows>'));
+  assert.ok(xml.includes('text:style-name="md2nCalloutWarningTitle">Warning'));
+});

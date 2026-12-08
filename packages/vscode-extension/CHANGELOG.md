@@ -6,6 +6,12 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ## [Unreleased]
 
 ### Added
+- **Callouts.** GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), Obsidian
+  callouts (`> [!info] Title`) and Quarto callouts (`::: {.callout-tip title="…"}`, `::: warning`) become a
+  coloured box in Word and LibreOffice instead of a plain quotation: a one-column table whose header row is
+  the title, with the `Callout Note`… table styles of the bundled reference document. Lists, code, tables and
+  diagrams stay inside the box. Same result in the CLI, the MCP server and the browser converter.
+
 - **Copy for Word**, above each diagram and in the md2nativedocx menu: the diagram goes on the clipboard
   and pastes into any Word document as editable shapes in a canvas, arrows attached. SmartArt and charts
   arrive as shapes. Windows and macOS.
