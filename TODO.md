@@ -27,7 +27,7 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    direct, raccourcis, aller-retour paliers 1 et 2 (SmartArt, graphiques, flowcharts). Reste :
    - **Bloquant pour la validation** (politique 1120 : partout où `SharedRuntime 1.1` existe) :
      - [ ] Word pour Mac : confié à un proche équipé d'un Mac (Word ≥ 16.61 et abonnement Microsoft 365) ;
-           fiche d'essai pas à pas à rédiger (chargement par le dossier `wef`, gestes, résultat attendu) ;
+           fiche d'essai à lui envoyer : `docs/store/essai-mac.md` (Mac et Safari ; raccourcis : Word ≥ 16.88) ;
      - [ ] Word sur le web dans Safari (même personne), Firefox (connexion du mainteneur), Edge
            (copie du volet corrigée, à revérifier une fois déployée) ; Chrome fait le 2026-12-07 ;
      - [ ] tableau trop étroit sur le web, à trancher (`docs/store/appsource.md`) ;
