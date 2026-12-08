@@ -83,6 +83,11 @@ export function setDocumentLanguage(ast, lang, { override = false } = {}) {
  *   when the Markdown sets none in its metadata, for Word's spelling and grammar; otherwise the bundled
  *   reference document's, `en-US`. The page passes the browser's language or the one chosen in its options,
  *   the Word add-in Word's editing language for a new document.
+ * @property {Record<string, Uint8Array>} [resources] Files the Markdown's images name, put at the root of
+ *   pandoc.wasm's file system for the write pass, under the names the Markdown uses (plain names, see
+ *   wasi.mjs). Only what the caller chose to hand over: the Obsidian plugin reads them from the vault. A name
+ *   taken by the converter's own files is refused.
+ * @property {boolean} [mark] Read `==text==` as highlighted text (Pandoc's `mark` extension), as Obsidian writes it.
  * @property {string} [destinationLang] For a `.docx` inserted into an existing document (the Word add-in's
  *   paste): that document's language, which wins over `lang` and over the Markdown's own. The
  *   pasted text takes it from the destination's styles anyway; with it, so do the styles the paste brings
@@ -127,6 +132,23 @@ const CRITIC_FILTER = 'criticmarkup.lua';
  */
 const CITATIONS_FILTER = 'citations.lua';
 
+/** The names of the converter's own files in pandoc.wasm's file system, which no resource may take. */
+const OWN_FILES = new Set(['reference.docx', 'reference.odt', 'md2nativedocx.opendocument', 'output.docx', 'output.odt', CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER]);
+
+/**
+ * The caller's resources, checked: a name of the converter's own files would replace a filter or the reference
+ * document, so it is refused rather than silently overwritten.
+ * @param {ConvertOptions} options
+ * @returns {Record<string, Uint8Array>}
+ */
+export function resourceFiles(options) {
+  const resources = options.resources ?? {};
+  for (const name of Object.keys(resources)) {
+    if (OWN_FILES.has(name)) throw new Error(`resource name reserved by the converter: ${name}`);
+  }
+  return resources;
+}
+
 /**
  * Pandoc's own messages worth showing: what it could not do, not what it loaded. A Lua filter's warning (a
  * reference to a missing label, from crossrefs.lua, which has no stderr in pandoc.wasm) is shown as the filter
@@ -136,7 +158,7 @@ function pandocWarnings(warnings) {
   return warnings
     .filter((w) => w.verbosity === 'WARNING' || w.verbosity === 'ERROR')
     .map((w) => {
-      if (w.type === 'CouldNotFetchResource') return `image not included (this page reads no file or URL): ${w.resource ?? w.pretty ?? ''}`;
+      if (w.type === 'CouldNotFetchResource') return `image not included (no file or URL is read here): ${w.resource ?? w.pretty ?? ''}`;
       if (w.type === 'ScriptingWarning' && typeof w.message === 'string') return w.message;
       return w.pretty ?? String(w.type);
     });
@@ -171,7 +193,7 @@ export function createConverter(pandoc, assets) {
 
     onProgress('read');
     const read = pandoc.convert(
-      { from: 'markdown', to: 'json', filters: [CRITIC_FILTER, CROSSREFS_FILTER] },
+      { from: options.mark ? 'markdown+mark' : 'markdown', to: 'json', filters: [CRITIC_FILTER, CROSSREFS_FILTER] },
       markCriticMarkup(markdown),
       { [CRITIC_FILTER]: assets.criticFilter, [CROSSREFS_FILTER]: assets.crossrefsFilter },
     );
@@ -251,6 +273,7 @@ export function createConverter(pandoc, assets) {
     const pandocOptions = { from: 'json', to: 'docx', 'output-file': 'output.docx', 'reference-doc': 'reference.docx', filters: [CALLOUTS_FILTER, CROSSREFS_FILTER, CITATIONS_FILTER, CRITIC_FILTER] };
     if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
     const written = pandoc.convert(pandocOptions, JSON.stringify(ast), {
+      ...resourceFiles(options),
       'reference.docx': assets.referenceDocx,
       [CALLOUTS_FILTER]: assets.calloutsFilter,
       [CROSSREFS_FILTER]: assets.crossrefsFilter,
@@ -337,6 +360,7 @@ export function createConverter(pandoc, assets) {
     };
     if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
     const written = pandoc.convert(pandocOptions, JSON.stringify(ast), {
+      ...resourceFiles(options),
       'reference.odt': assets.referenceOdt,
       'md2nativedocx.opendocument': assets.odtTemplate,
       [CALLOUTS_FILTER]: assets.calloutsFilter,

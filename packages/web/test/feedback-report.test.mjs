@@ -11,7 +11,7 @@ const facts = {
   format: 'docx',
   types: { sequence: 1, flowchart: 2 },
   kinds: { shapes: 2, smartart: 1, chart: 0, code: 0 },
-  warnings: ['image not included (this page reads no file or URL): secret-plan.png'],
+  warnings: ['image not included (no file or URL is read here): secret-plan.png'],
   ms: 1432,
   versions: { core: '0.10.0', commit: 'a598ac2', pandoc: '3.8.3' },
   environment: 'Mozilla/5.0 (Windows NT 10.0) | test',

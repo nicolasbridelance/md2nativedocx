@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ODT_DRAWING_EXTENT, setDocumentLanguage } from '../src/engine.mjs';
+import { ODT_DRAWING_EXTENT, setDocumentLanguage, resourceFiles } from '../src/engine.mjs';
 import { resolveMaxDrawingExtentEmu } from '../../cli/src/referenceDocBuilder.mjs';
 
 test('a .odt diagram gets the same room as in the CLI (A4, the bundled reference.odt)', () => {
@@ -46,5 +46,14 @@ test('anything but a language tag is ignored', () => {
     const ast = { meta: {} };
     setDocumentLanguage(ast, /** @type {string} */ (value));
     assert.deepEqual(ast.meta, {}, String(value));
+  }
+});
+
+test("a caller's resources go to Pandoc, never under the name of one of the converter's own files", () => {
+  const png = new Uint8Array([1, 2, 3]);
+  assert.deepEqual(resourceFiles({ resources: { 'md2n-image-1.png': png } }), { 'md2n-image-1.png': png });
+  assert.deepEqual(resourceFiles({}), {});
+  for (const name of ['reference.docx', 'reference.odt', 'callouts.lua', 'citations.lua', 'output.docx', 'md2nativedocx.opendocument']) {
+    assert.throws(() => resourceFiles({ resources: { [name]: png } }), /reserved/, name);
   }
 });
