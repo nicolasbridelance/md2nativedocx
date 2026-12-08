@@ -56,10 +56,12 @@ node scripts/build-odt-assets.mjs
   `test/odt.test.mjs`). LibreOffice does **not** supply its built-in look for a style a document
   references without defining (headings came out as plain text with a minimal `styles.xml`,
   2026-10-08), so each one is written here.
-- **`md2nativedocx.opendocument`**, Pandoc 3.1.3's `opendocument` template plus one loop inside
-  `office:automatic-styles` for the diagram styles. BSD-3-Clause, see `../THIRD_PARTY_NOTICES.md`.
-  The build refuses any other Pandoc version, and `test/odt.test.mjs` checks the file still differs
-  from `pandoc -D opendocument` by that loop only.
+- **`md2nativedocx.opendocument`**, Pandoc 3.1.3's `opendocument` template plus two additions: a loop
+  inside `office:automatic-styles` for the diagram styles, and a variable at the start of `office:text`
+  for the `text:tracked-changes` block of CriticMarkup's revisions (ODF wants it before any paragraph,
+  the title included). BSD-3-Clause, see `../THIRD_PARTY_NOTICES.md`. The build refuses any other
+  Pandoc version, and `test/odt.test.mjs` checks the file still differs from `pandoc -D opendocument`
+  by those additions only.
 
 Known Pandoc 3.1.3 limitation, not ours: a front-matter `abstract` is written as bare text outside
 any paragraph, which the ODF validator rejects (same with Pandoc's own reference document).

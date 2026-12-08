@@ -898,10 +898,15 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
       commentaires, Accepter tout et Refuser tout donnent les deux textes ; LibreOffice relit les annotations
       du `.odt` ; `oxml-validator` sans erreur sur la sortie de `pandoc.wasm` 3.14 ; test de fumée du site.
       Restes :
-  - [ ] **`.odt` : vraies modifications suivies** (escalade, règle 7) : ODF veut `text:tracked-changes` en
-        tête de `office:text`, avant le titre que le gabarit écrit ; il faudrait une seconde variable dans
-        le gabarit dérivé (`md2nativedocx.opendocument`), qui n'en a qu'une. D'ici là, ajout souligné et
-        suppression barrée ; commentaires (`office:annotation`) et surlignage sont déjà les vrais ;
+  - [x] **`.odt` : vraies modifications suivies** : fait le 2026-12-08 (accord du mainteneur, règle 7 d'`AGENTS.md`
+        reformulée). Seconde variable du gabarit dérivé, `md2n-tracked-changes`, en tête de `office:text` ;
+        `criticmarkup.lua` y met les `text:changed-region` (insertion entre `text:change-start` et
+        `text:change-end`, suppression en `text:change`, auteur et date), enregistrement coupé comme dans le
+        `.docx`. Vérifié : `odfvalidator` sans erreur (nouveau document dans `test:odf-validate`) ; LibreOffice
+        lit les 4 révisions et le commentaire (réexport en `.docx`), et Word (COM) sur ce réexport : Accepter tout
+        et Refuser tout donnent les deux textes ; même gabarit pour le site (`pandoc.wasm`, test de fumée).
+        Reste : le texte d'une suppression perd sa mise en forme dans sa région (texte brut, Pandoc n'écrit pas
+        le contenu des régions) ; vrais clics dans LibreOffice (Gérer les modifications, une à une) ;
   - [ ] Pandoc 3.1.3 (CLI, CI) écrit `w:annotationRef` dans le `w:rPr` des commentaires, erreur de schéma
         que Word accepte ; corrigé en amont (`pandoc.wasm` 3.14 : aucune erreur). Tombera avec la montée de
         version de Pandoc ;

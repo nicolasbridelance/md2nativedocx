@@ -115,7 +115,8 @@ l'ADR 0012 attendaient avant toute abstraction : `.pptx` réutilise le DrawingML
   connecteur suit et reste attaché, y compris après enregistrement ; les trois objets sont distincts.
 - **S2 (fait, 2026-10-08).** Couleurs, hauteur, texte centré et flèches sans post-traitement du
   paquet : gabarit `opendocument` dérivé avec une variable dans `office:automatic-styles`, remplie
-  par le filtre ; `draw:marker` dans le `reference.odt` ; diagramme dans un `draw:g` ancré comme
+  par le filtre (une seconde, en tête de `office:text`, pour les révisions CriticMarkup, depuis le
+  2026-12-08) ; `draw:marker` dans le `reference.odt` ; diagramme dans un `draw:g` ancré comme
   caractère (`docs/adr/spikes/spike-odf-styles/`).
 - **S3 (fait, 2026-10-08).** LibreOffice 26.2.6 officiel, extrait dans le Codespace sans toucher à
   `.devcontainer/` : le bloc Mermaid devient du texte préformaté sans son info-string, les tableaux

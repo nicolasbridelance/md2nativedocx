@@ -13,9 +13,10 @@
 --    commented text, `mark` for a highlight. A construct that does not close in the same run of text (it
 --    crosses a bold, a link) keeps its delimiters as text, and code gets its delimiters back.
 -- 2. `critic_write`, by format. `.docx`: nothing to do, Pandoc writes `w:ins`, `w:del` and comments itself.
---    `.odt`: comments become ODF annotations and a highlight a text style; Pandoc's ODF writer has no
---    revisions, and real ODF ones need a `text:tracked-changes` block before the title, a template change
---    (AGENTS.md rule 7, pending), so an insertion is shown underlined and a deletion struck through. HTML
+--    `.odt`: Pandoc's ODF writer has no revisions or comments, so this filter writes LibreOffice's own:
+--    revisions as `text:changed-region`s in a `text:tracked-changes` block, which the derived template
+--    writes first in `office:text` (`md2n-tracked-changes`, AGENTS.md rule 7), comments as ODF annotations,
+--    a highlight as a text style. HTML
 --    and other outputs: the same underline and strike-through, a comment as a footnote after the text it is
 --    on. Pandoc's own JSON and Markdown outputs keep the spans, so the browser converter's read pass hands
 --    them on.
@@ -24,7 +25,8 @@
 -- `revision-date`, else `SOURCE_DATE_EPOCH`, else now (UTC).
 --
 -- Security (AGENTS.md rule 2): text inside the constructs goes through Pandoc's writers; the only raw XML
--- here is the ODF annotation, whose author, date and comment text are escaped first.
+-- here is ODF's: the annotations and the tracked changes, whose author, date, comment text and deleted text
+-- are escaped first, and whose ids come from counters, never from the document.
 
 local FIRST_MARK = 0xFFF80
 local DELIMITERS = { '{++', '++}', '{--', '--}', '{~~', '~>', '~~}', '{>>', '<<}', '{==', '==}' }
@@ -240,13 +242,45 @@ local function odf_annotation(start)
     xml_escape(pandoc.utils.stringify(start.content)) .. '</text:p></office:annotation>'
 end
 
+-- An ODF revision's author and date (`office:change-info`).
+local function odf_change_info(span)
+  return '<office:change-info><dc:creator>' .. xml_escape(span.attributes.author or '') .. '</dc:creator><dc:date>' ..
+    xml_escape(span.attributes.date or '') .. '</dc:date></office:change-info>'
+end
+
+-- A revision as ODF writes it: a `text:changed-region` in the `text:tracked-changes` block (returned second),
+-- and in the text the marks that point to it (returned first). An insertion stays in the text between
+-- `text:change-start` and `text:change-end`; a deletion leaves the text and lives in its region, as plain
+-- text (its formatting is not kept there; Pandoc's writer, which escapes the rest, never sees it).
+local function odf_revision(span, id)
+  local ref = 'text:change-id="' .. id .. '"'
+  local region_open = '<text:changed-region xml:id="' .. id .. '" text:id="' .. id .. '">'
+  if span.classes:includes('insertion') then
+    local out = pandoc.List({ pandoc.RawInline('opendocument', '<text:change-start ' .. ref .. '/>') })
+    out:extend(span.content)
+    out:insert(pandoc.RawInline('opendocument', '<text:change-end ' .. ref .. '/>'))
+    return out, region_open .. '<text:insertion>' .. odf_change_info(span) .. '</text:insertion></text:changed-region>'
+  end
+  return pandoc.RawInline('opendocument', '<text:change ' .. ref .. '/>'),
+    region_open .. '<text:deletion>' .. odf_change_info(span) .. '<text:p>' ..
+    xml_escape(pandoc.utils.stringify(span.content)) .. '</text:p></text:deletion></text:changed-region>'
+end
+
 local critic_write = {
   Pandoc = function(doc)
     if KEEP_SPANS[FORMAT] then return nil end
     local highlighted = false
     local comments = {} -- outside a .odt, each comment's text until its end, where its footnote goes
+    local regions = {} -- in a .odt, the revisions' `text:changed-region`s
     doc = doc:walk({
       Span = function(el)
+        local revision = el.classes:includes('insertion') or el.classes:includes('deletion')
+        if revision and is_odt then
+          -- Ids from a counter, never from the document (rule 2).
+          local text, region = odf_revision(el, 'md2n-change-' .. (#regions + 1))
+          regions[#regions + 1] = region
+          return text
+        end
         if el.classes:includes('insertion') then return pandoc.Underline(el.content) end
         if el.classes:includes('deletion') then return pandoc.Strikeout(el.content) end
         if el.classes:includes('comment-start') then
@@ -277,6 +311,14 @@ local critic_write = {
       local list = styles and pandoc.MetaList(styles) or pandoc.MetaList({})
       list:insert(pandoc.MetaInlines({ pandoc.RawInline('opendocument', ODF_MARK_STYLE) }))
       doc.meta['md2n-automatic-styles'] = list
+    end
+    -- Written first in `office:text` by the derived template (packages/cli/assets/md2nativedocx.opendocument);
+    -- recording stays off, as in the `.docx`, so further edits are not tracked unless the reader turns it on.
+    if #regions > 0 then
+      doc.meta['md2n-tracked-changes'] = pandoc.MetaInlines({ pandoc.RawInline('opendocument',
+        '<text:tracked-changes text:track-changes="false">' .. table.concat(regions) .. '</text:tracked-changes>') })
+    else
+      doc.meta['md2n-tracked-changes'] = nil
     end
     return doc
   end,

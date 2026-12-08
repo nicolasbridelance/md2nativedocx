@@ -80,6 +80,16 @@ const ALL_STYLES_MD = [
   'Term', ':   Definition.', '', '[^1]: The note.', '',
 ].join('\n');
 
+/** CriticMarkup (revisions in `text:tracked-changes`, a comment, a highlight) and citations, which the filter
+ * writes into the derived template's variables. */
+const REVIEW_MD = [
+  '---', 'title: Review', 'revision-author: Ana', 'revision-date: 2026-12-08', 'references:', '- id: lamport',
+  '  type: book', '  author: [{family: Lamport, given: Leslie}]', '  title: A Document Preparation System',
+  '  issued: {date-parts: [[1986]]}', '---', '',
+  'Text {++ added **bold** ++}, {-- removed --}, {~~ before ~> after ~~}, {== seen ==}{>> a note <<} and {== marked ==}.', '',
+  'As shown [@lamport].', '',
+].join('\n');
+
 /** Every flowchart of the visual corpus in one document, rendered by the real CLI. */
 function flowchartCorpusMd() {
   const dir = join(repoRoot, 'test-corpus', 'visual', 'fixtures');
@@ -109,6 +119,7 @@ function buildFixtures(workDir) {
     { name: 'plain Pandoc document', path: plain },
     { name: 'CLI: every Pandoc style, bundled reference.odt and template', path: viaCli('styles', ALL_STYLES_MD) },
     { name: 'CLI: every flowchart of the visual corpus', path: viaCli('flowcharts', flowchartCorpusMd()) },
+    { name: 'CLI: CriticMarkup revisions, comment and highlight, citations', path: viaCli('review', REVIEW_MD) },
   ];
 }
 
