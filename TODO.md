@@ -853,7 +853,13 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
   - [ ] renvois aux sections (`@sec:x`) et aux équations (`@eq:x`) : non traités, laissés tels quels ;
   - [ ] `w:tblCaption` (texte de remplacement du tableau, tiré par Pandoc de la légende) n'a pas le numéro,
         qui est dans un champ ;
-  - [ ] retour en Markdown : `SEQ`/`REF` vers `{#fig:x}`/`@fig:x` (§5.2) ;
+  - [x] retour en Markdown (fait le 2026-12-08, `packages/web/src/word-crossrefs.mjs`) : légende d'un diagramme
+        dans son bloc (`{.mermaid #fig:x caption="…"}`), d'un tableau en `: … {#tbl:x}`, renvois en `@fig:x`,
+        `@Fig:x`, `[-@fig:x]` ; étiquettes tirées des trois premiers mots de la légende (les nôtres ne sont pas
+        dans le `.docx`, les signets étant des compteurs, règle 2). Vérifié : le Markdown revenu se reconvertit
+        sans avertissement et revient identique au tour suivant. Restes : une image (pas reprise, palier 3)
+        garde sa légende en texte et ses renvois en texte, ce qui décale la numérotation au tour suivant ; les
+        légendes faites dans Word (Insérer une légende, signets `_Ref123…`) ne sont pas reconnues ;
   - [ ] avec les citations (item suivant) : `crossrefs.lua` doit passer avant `--citeproc`, qui prendrait
         sinon `@fig:x` pour une clé de bibliographie ;
   - [ ] `odfvalidator` sur `test-corpus/word-verification/crossrefs.odt` (pas de Java sur ce poste ; la CI).

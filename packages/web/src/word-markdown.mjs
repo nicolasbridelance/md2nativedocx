@@ -31,6 +31,8 @@
  * - a title, subtitle, author, date or abstract paragraph comes back as YAML front matter, the form the
  *   Markdown → Word direction turns into those paragraphs again ({@link BODY_METADATA});
  * - a callout table this project wrote comes back as a GitHub alert, `> [!NOTE]` (`word-callouts.mjs`);
+ * - this project's numbered captions and cross-references come back in crossrefs.lua's syntax, `@fig:x`
+ *   (`word-crossrefs.mjs`);
  * - tracked changes and comments come back as CriticMarkup (`{++ ++}`, `{-- --}`, `{>> <<}`), counted, the
  *   form the Markdown → Word direction turns into revisions and comments again (`word-critic.mjs`).
  */
@@ -41,6 +43,7 @@ import { withSingleLineCells } from './word-table-cells.mjs';
 import { withTightLists } from './word-lists.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
 import { withCalloutMarkers, withCallouts } from './word-callouts.mjs';
+import { withCrossReferences } from './word-crossrefs.mjs';
 import { mermaidFromSmartArt } from './word-smartart.mjs';
 import { mermaidFromChart } from './word-chart.mjs';
 import { connectorRules, mermaidFromCanvas } from './word-flowchart.mjs';
@@ -385,9 +388,13 @@ function withRawMermaidFences(node, created) {
   if (Array.isArray(node)) return node.map((item) => withRawMermaidFences(item, created));
   if (!node || typeof node !== 'object') return node;
   if (created.has(node)) {
-    const source = /** @type {{ c: [unknown, string] }} */ (node).c[1];
+    const [[id, , attributes], source] = /** @type {{ c: [[string, string[], Array<[string, string]>], string] }} */ (node).c;
     const fence = '`'.repeat(Math.max(3, ...[...source.matchAll(/`+/g)].map((m) => m[0].length + 1)));
-    return { t: 'RawBlock', c: ['gfm', `${fence}mermaid\n${source}\n${fence}\n`] };
+    // A numbered diagram (word-crossrefs.mjs): its label and caption as Pandoc attributes, the caption's
+    // backslashes and quotes escaped inside its quoted value.
+    const caption = attributes.find(([key]) => key === 'caption')?.[1];
+    const info = id ? `{.mermaid #${id}${caption ? ` caption="${caption.replace(/[\\"]/g, '\\$&')}"` : ''}}` : 'mermaid';
+    return { t: 'RawBlock', c: ['gfm', `${fence}${info}\n${source}\n${fence}\n`] };
   }
   for (const key of Object.keys(node)) /** @type {any} */ (node)[key] = withRawMermaidFences(/** @type {any} */ (node)[key], created);
   return node;
@@ -476,9 +483,18 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   // before the cells are flattened, which would otherwise count each callout as a table of several lines.
   const read_ = withCriticMarkup(sanitize(JSON.parse(read.stdout), report), report);
   const withDiagrams = withMermaidBlocks(calloutPrefix ? withCallouts(read_, calloutPrefix) : read_, diagrams, report, created);
+  // Captions and references once the diagrams are blocks, each caption written as one line of Markdown by Pandoc.
+  /** @param {unknown[][]} captions @returns {string[]} */
+  const renderCaptions = (captions) => {
+    if (captions.length === 0) return [];
+    const doc = { ...JSON.parse(read.stdout), meta: {}, blocks: captions.map((c) => ({ t: 'Para', c })) };
+    const md = convert({ from: 'json', to: 'gfm-raw_html', wrap: 'none' }, JSON.stringify(doc)).stdout;
+    return md.replace(/\r\n/g, '\n').trimEnd().split('\n\n');
+  };
+  const numbered = withCrossReferences(withDiagrams, created, renderCaptions);
   // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
   const ast = /** @type {{ meta: Record<string, unknown> }} */ (
-    withTightLists(withRawMermaidFences(withSingleLineCells(withDiagrams, report), created))
+    withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report), created))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   // `-raw_html`: Markdown that stays Markdown, no HTML a viewer could run; `wrap: none`: one line per paragraph;
