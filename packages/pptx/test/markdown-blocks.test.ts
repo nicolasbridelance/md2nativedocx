@@ -38,3 +38,7 @@ test('plantuml/puml blocks become slides; a missing @startuml header is added', 
     { text: '@startuml\nC -> D\n@enduml', title: 'S' },
   ]);
 });
+
+test('Pandoc attribute fences and Quarto cells are diagrams too', () => {
+  assert.deepEqual(extractMermaidBlocks('```{.mermaid #fig:a}\nA-->B\n```\n\n```{mermaid}\nC-->D\n```\n'), [{ text: 'A-->B' }, { text: 'C-->D' }]);
+});

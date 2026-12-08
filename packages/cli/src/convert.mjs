@@ -29,6 +29,7 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { postProcessDocx, injectSmartArtParts, injectChartParts } from './docxFiles.mjs';
+import { rewriteQuartoDiagramCells } from './quartoFences.mjs';
 import { unclosedFenceDiagnostics } from './unclosedFences.mjs';
 import { diagramDiagnostics, formatDiagnostic } from './diagramWarnings.mjs';
 import { documentLanguageTag } from './documentLanguage.mjs';
@@ -193,11 +194,23 @@ function sourceText(source) {
   }
 }
 
-/** Where Pandoc reads from: the given file, or the text written to `work/input.md`. */
+/**
+ * Where Pandoc reads from: the given file, or the text written to `work/input.md`. A file holding Quarto
+ * diagram cells (```` ```{mermaid} ````) is read and rewritten into `work/` under the same extension, so the
+ * reader chosen from it does not change; image paths are resolved from `cwd`, not from the input's folder,
+ * so moving the text does not move them.
+ */
 function inputFile(source, work) {
-  if (typeof source !== 'string') return source.path;
+  if (typeof source !== 'string') {
+    const text = sourceText(source);
+    const rewritten = text === undefined ? text : rewriteQuartoDiagramCells(text);
+    if (rewritten === text) return source.path;
+    const copyPath = join(work, `input${extname(source.path)}`);
+    writeFileSync(copyPath, rewritten, 'utf8');
+    return copyPath;
+  }
   const inputPath = join(work, 'input.md');
-  writeFileSync(inputPath, source, 'utf8');
+  writeFileSync(inputPath, rewriteQuartoDiagramCells(source), 'utf8');
   return inputPath;
 }
 
