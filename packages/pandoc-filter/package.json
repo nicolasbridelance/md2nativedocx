@@ -26,6 +26,7 @@
     "md2nativedocx.lua",
     "callouts.lua",
     "crossrefs.lua",
+    "criticmarkup.lua",
     "bin"
   ],
   "scripts": {

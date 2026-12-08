@@ -4,7 +4,7 @@ title: Browser converter smoke test
 
 # Un rapport
 
-Texte avec **gras**, une liste :
+Texte avec **gras**, une relecture : {++ ajout ++}, {-- retrait --}, {== ce passage ==}{>> À revoir. <<}, et une liste :
 
 - un
 - deux

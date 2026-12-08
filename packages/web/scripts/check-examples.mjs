@@ -21,6 +21,7 @@ const convert = createConverter(pandoc, {
   odtTemplate: readFileSync(here('../../cli/assets/md2nativedocx.opendocument'), 'utf8'),
   calloutsFilter: readFileSync(here('../../pandoc-filter/callouts.lua'), 'utf8'),
   crossrefsFilter: readFileSync(here('../../pandoc-filter/crossrefs.lua'), 'utf8'),
+  criticFilter: readFileSync(here('../../pandoc-filter/criticmarkup.lua'), 'utf8'),
 });
 
 /** The text a reader sees in each format's main XML parts, tags removed. */

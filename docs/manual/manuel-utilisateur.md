@@ -279,6 +279,31 @@ flowchart LR
 
 La @fig:demande et le @tbl:durees sont numérotés par Word.
 
+### Relecture : ajouts, suppressions, commentaires (CriticMarkup)
+
+Les marques de relecture CriticMarkup deviennent les vraies révisions et les vrais commentaires de Word :
+le volet Révisions les liste, Accepter et Refuser marchent comme sur une modification faite dans Word.
+
+| Markdown | Dans Word |
+|---|---|
+| `{++ texte ajouté ++}` | une insertion suivie |
+| `{-- texte supprimé --}` | une suppression suivie |
+| `{~~ avant ~> après ~~}` | une suppression puis une insertion |
+| `{== passage ==}{>> remarque <<}` | un commentaire sur « passage » |
+| `{>> remarque <<}` | un commentaire à cet endroit |
+| `{== passage ==}` | un surlignage jaune |
+
+L'auteur des révisions est `revision-author` dans l'en-tête YAML, sinon le premier `author`, sinon
+« Markdown » ; leur date, `revision-date` (`2026-12-08`), sinon le moment de la conversion. Une marque doit
+s'ouvrir et se fermer dans le même paragraphe et au même niveau de mise en forme : `{++ **gras** ++}` est
+une insertion en gras, mais `**{++ gras** ++}` reste écrit tel quel. Dans le code, les marques restent du
+texte.
+
+Dans un `.odt`, les commentaires et le surlignage sont ceux de LibreOffice ; les ajouts y sont soulignés et
+les suppressions barrées, sans être des modifications suivies. « Copier pour Word » fait de même, chaque
+commentaire devenant une note de bas de page. Le filtre Pandoc seul (`pandoc --lua-filter
+md2nativedocx.lua`) ne lit pas CriticMarkup : il faut le CLI, l'extension, le site ou l'add-in.
+
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>

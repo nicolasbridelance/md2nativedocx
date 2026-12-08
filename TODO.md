@@ -56,7 +56,7 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
 1. **§5.1, lot A — ce que tout document attend** : ~~encadrés~~, ~~légendes et renvois en vrais champs Word~~
    (faits le 2026-12-08, restes au §5.1), citations et bibliographie. Coût faible, touche tout le monde.
 2. **§5.1 et §5.2, lot B — le cycle de relecture** : CriticMarkup ⇄ commentaires et révisions de Word,
-   dans les deux sens.
+   dans les deux sens (~~aller~~ fait le 2026-12-08 ; reste le retour).
 3. **§5.3 — plugin Obsidian** : le plus gros réservoir de Markdown + Mermaid qui doit finir en Word.
 4. **Retours d'usage réels** (§1, « Retours d'usage » ; échantillon réel plus bas) : tout ce qui en sort
    passe devant le reste de cette liste.
@@ -863,11 +863,28 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
       (fichier déposé avec le `.md`, comme les images) et le MCP. **Sécurité** : un fichier lu de plus et un
       style CSL qui pourrait désigner une URL ; avec `--sandbox`, vérifier que seuls les fichiers nommés
       sont lus, et ajouter la ligne au tableau de sécurité d'`AGENTS.md` (escalade) avant de livrer.
-- [ ] **Commentaires et révisions depuis CriticMarkup** (lot B) : `{>> commentaire <<}`, `{++ ajout ++}`,
-      `{-- suppression --}`, `{~~ avant ~> après ~~}`, `{== surligné ==}{>> … <<}` deviennent de vrais
-      commentaires et de vraies révisions Word. Pandoc les écrit déjà à partir de `Span` `comment-start` /
-      `insertion` / `deletion` : le filtre traduit, rien ne touche le paquet. Auteur et date : métadonnées
-      ou réglage. Vérifier dans Word (volet Révisions, accepter/refuser) et LibreOffice.
+- [x] **Commentaires et révisions depuis CriticMarkup** (lot B) : fait le 2026-12-08 (branche
+      `feat/criticmarkup`). Les délimiteurs d'une construction complète deviennent des caractères à usage
+      privé avant Pandoc (`packages/cli/src/criticMarkup.mjs` ; `{--` deviendrait sinon `{–` et `~~` un
+      barré), puis `packages/pandoc-filter/criticmarkup.lua` en fait les `Span` `insertion`, `deletion`,
+      `comment-start`/`comment-end` et `mark` que le writer `docx` de Pandoc change en `w:ins`, `w:del`,
+      commentaires et surlignage ; rien ne touche le paquet. Auteur `revision-author`, sinon `author` ; date
+      `revision-date`, sinon `SOURCE_DATE_EPOCH`, sinon maintenant. Vérifié : Word (COM) voit 5 révisions et 2
+      commentaires, Accepter tout et Refuser tout donnent les deux textes ; LibreOffice relit les annotations
+      du `.odt` ; `oxml-validator` sans erreur sur la sortie de `pandoc.wasm` 3.14 ; test de fumée du site.
+      Restes :
+  - [ ] **`.odt` : vraies modifications suivies** (escalade, règle 7) : ODF veut `text:tracked-changes` en
+        tête de `office:text`, avant le titre que le gabarit écrit ; il faudrait une seconde variable dans
+        le gabarit dérivé (`md2nativedocx.opendocument`), qui n'en a qu'une. D'ici là, ajout souligné et
+        suppression barrée ; commentaires (`office:annotation`) et surlignage sont déjà les vrais ;
+  - [ ] Pandoc 3.1.3 (CLI, CI) écrit `w:annotationRef` dans le `w:rPr` des commentaires, erreur de schéma
+        que Word accepte ; corrigé en amont (`pandoc.wasm` 3.14 : aucune erreur). Tombera avec la montée de
+        version de Pandoc ;
+  - [ ] Pandoc numérote `w:ins` et `w:del` chacun depuis 1 (même `w:id` pour un ajout et une suppression) ;
+        Word et le validateur l'acceptent, à surveiller ;
+  - [ ] vrais clics : volet Révisions, accepter une à une, répondre à un commentaire ; et collage par
+        l'add-in (Office.js insère-t-il les révisions ?) ;
+  - [ ] retour en Markdown (§5.2, « Commentaires et révisions → CriticMarkup »).
 - [ ] **Cases à cocher** des listes de tâches : aujourd'hui des glyphes ☐/☒ (`postprocess.mjs`, police).
       De vraies cases cliquables seraient des contrôles de contenu (`w14:checkbox`) : réécriture de
       `document.xml` hors de la liste de la règle 7, donc escalade ; à proposer seulement si un usage le
