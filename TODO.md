@@ -57,7 +57,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    ~~citations et bibliographie~~ (faits le 2026-12-08, restes au §5.1). Coût faible, touche tout le monde.
 2. **§5.1 et §5.2, lot B — le cycle de relecture** : CriticMarkup ⇄ commentaires et révisions de Word,
    dans les deux sens (fait le 2026-12-08 ; restes au §5.1 et au §5.2).
-3. **§5.3 — plugin Obsidian** : le plus gros réservoir de Markdown + Mermaid qui doit finir en Word.
+3. **§5.3 — plugin Obsidian** : le plus gros réservoir de Markdown + Mermaid qui doit finir en Word
+   (commencé le 2026-12-08, reste l'essai dans un vrai Obsidian ; détail au §5.3).
 4. **Retours d'usage réels** (§1, « Retours d'usage » ; échantillon réel plus bas) : tout ce qui en sort
    passe devant le reste de cette liste.
 5. **§5.2 — Word → Markdown hors de l'add-in** : `.docx` ouvert depuis le disque (CLI, VS Code ; ADR 0014
@@ -983,13 +984,27 @@ aujourd'hui que l'add-in.
 
 ### 5.3 Là où l'on écrit du Markdown (points d'entrée)
 
-- [ ] **Plugin Obsidian** (lot C). Obsidian est une application Electron : le plugin peut embarquer le
-      moteur du site (`pandoc.wasm` + core, rien à installer, rien envoyé) plutôt que de télécharger
-      Pandoc comme l'extension VS Code. Syntaxe propre à Obsidian à traiter : callouts (§5.1), liens
-      `[[note]]` (texte, ou renvoi si la note est dans le même export), inclusions `![[note]]` et
-      `![[image.png]]`, surlignage `==…==`, commentaires `%%…%%` (écartés). Avant d'écrire : nouveau
-      canal de distribution, donc sa ligne au tableau de sécurité d'`AGENTS.md` et ses licences
-      (escalade) ; règles de publication du dépôt de plugins d'Obsidian (revue, pas de télémétrie).
+- [ ] **Plugin Obsidian** (lot C), commencé le 2026-12-08 (branche `feat/obsidian`, `packages/obsidian`).
+      Ligne du tableau de sécurité d'`AGENTS.md` approuvée avant le code. Fait : la note → `.docx` ou `.odt`
+      dans le coffre, à côté de la note ou dans un dossier choisi, jamais sur un fichier existant sans demander
+      (garder les deux / remplacer) ; le moteur du site (`pandoc.wasm` + core) dans un worker, `pandoc.wasm`
+      téléchargé une fois depuis md2nativedocx.com après accord, empreinte vérifiée, gardé dans le cache du
+      navigateur d'Obsidian (pas dans le coffre, qu'un service de synchronisation copierait) ; syntaxe Obsidian
+      (`obsidian-markdown.mjs`) : `[[liens]]` en texte, `![[image]]` et `![](image)` lus par l'API du coffre
+      (taille `|300`), `![[note]]`, `![[note#titre]]`, `![[note#^bloc]]` insérés (aussi dans un encadré ou une
+      liste, boucles écartées), `==surlignage==` (extension `mark` de Pandoc, nouvelle option du moteur avec
+      `resources`), `%%commentaires%%` et identifiants `^bloc` écartés, rien de changé dans le code (les `%%` de
+      Mermaid restent). Vérifié hors d'Obsidian (`scripts/smoke.mjs`, vrai `pandoc.wasm`) : rendu dans Word (COM)
+      et LibreOffice conforme, validateur Open XML à 0 erreur. Restes :
+  - [ ] **essai dans un vrai Obsidian** (pas installé sur la machine de développement) : worker lancé depuis
+        une URL Blob, Cache Storage, `fetch` du moteur, boîtes de dialogue, menu du fichier ;
+  - [ ] `[[#titre]]` de la même note en vrai renvoi Word plutôt qu'en texte ;
+  - [ ] images WebP et AVIF (écartées pour l'instant : Word ne les affiche pas partout) ;
+  - [ ] interface en six langues comme le site (anglais seulement pour l'instant) ;
+  - [ ] mobile (`isDesktopOnly` tant que non essayé) ;
+  - [ ] « Copier pour Word » depuis Obsidian (la forme presse-papiers existe déjà dans le moteur) ;
+  - [ ] publication : dépôt de plugins d'Obsidian (revue de leur équipe, release GitHub avec les trois
+        fichiers, `versions.json`), puis badge sur le site.
 - [ ] **GitHub Action** : générer le `.docx` (et l'`.odt`) d'une doc à chaque release ou PR, mince
       couche sur le CLI (`npx md2nativedocx`), Pandoc épinglé. À faire avec `--fail-on-warning` (§4) si le
       premier pipeline le demande.

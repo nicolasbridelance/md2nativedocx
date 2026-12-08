@@ -1,0 +1,5 @@
+/* md2nativedocx: the list of remarks after an export. */
+.md2nativedocx-warnings li {
+  margin-bottom: var(--size-4-1);
+  user-select: text;
+}

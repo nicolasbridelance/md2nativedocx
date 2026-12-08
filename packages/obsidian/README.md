@@ -1,0 +1,71 @@
+# md2nativedocx for Obsidian
+
+Export a note to **Word (`.docx`)** or **LibreOffice (`.odt`)**. Mermaid and PlantUML diagrams become real
+shapes, SmartArt graphics and charts that readers can edit in Word. They are not pictures.
+
+The conversion runs on your computer. Your notes are never sent anywhere.
+
+## Use
+
+- Command palette: **Export current note to Word (.docx)** or **Export current note to OpenDocument (.odt)**.
+- Or right-click a note in the file explorer: **Export to Word (.docx)**.
+
+The document is written next to the note, under the note's name. You can choose another folder in the
+settings. If a document with that name already exists, the plugin asks whether to replace it or keep both.
+
+When something could not go into the document, a list says what and why. For example, a missing image or a
+note embedded inside a sentence.
+
+## What becomes what
+
+| In the note | In the document |
+|---|---|
+| ` ```mermaid ` and ` ```plantuml ` blocks | Editable shapes, SmartArt or native charts (`.odt`: flowcharts as shapes) |
+| Callouts `> [!info] Title` | Coloured boxes with their title |
+| `==highlight==` | Highlighted text |
+| `[[Note]]`, `[[Note\|alias]]`, `[[Note#Heading]]` | The link's text, as Obsidian shows it |
+| `![[image.png]]`, `![[image.png\|300]]`, `![](image.png)` | The image, from the vault (PNG, JPEG, GIF, BMP, SVG) |
+| `![[Note]]`, `![[Note#Heading]]`, `![[Note#^block]]` on a line of its own | The note, section or block, in its place |
+| `%% comments %%`, block ids `^abc` | Left out |
+| Front matter (`title`, `author`, `lang`…) | The document's title block and properties |
+
+## Network use
+
+The plugin needs its conversion engine: Pandoc compiled to WebAssembly (`pandoc.wasm`, about 63 MB).
+Obsidian only installs a plugin's `main.js`, `manifest.json` and `styles.css`, so the engine cannot ship
+with the plugin. On your first export, the plugin asks before downloading it. It downloads it **once**
+from `https://md2nativedocx.com/pandoc/pandoc.wasm` and checks it against its pinned SHA-256 fingerprint
+before running it. It is kept in Obsidian's browser cache, not in your vault.
+
+This is the plugin's **only** network access. No telemetry, no account, no analytics. Your notes and images
+are read from the vault and converted in memory on your computer.
+
+## Files read and written
+
+- **Read**: the exported note, the notes it embeds, and the images it shows. Only through Obsidian's vault
+  API: a path that leads outside the vault is not read, and the list after the export says so.
+- **Written**: the `.docx` or `.odt` you asked for, in the vault. An existing file is never replaced
+  without asking.
+
+## Licences
+
+The plugin's own code is public domain ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). The
+notices of the third-party code it contains are at the top of `main.js`. Pandoc is GPL-2.0-or-later. It is
+not part of the plugin: its licence and source are served next to the engine on md2nativedocx.com.
+
+## Desktop only
+
+The engine is large (63 MB) and has not been tested on phones and tablets yet, so the plugin is marked
+desktop-only for now.
+
+## Build (contributors)
+
+```bash
+npm run build -w packages/core && npm run build -w packages/pptx
+npm run build:plugin -w packages/obsidian      # dist/main.js, manifest.json, styles.css
+npm test -w packages/obsidian
+node --experimental-wasm-exnref packages/obsidian/scripts/smoke.mjs   # real pandoc.wasm, Node 24+
+```
+
+To try it, copy the three files of `dist/` into `<vault>/.obsidian/plugins/md2nativedocx/` and enable the plugin
+under *Settings → Community plugins*.
