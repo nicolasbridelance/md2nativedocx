@@ -304,6 +304,10 @@ les suppressions barrées, sans être des modifications suivies. « Copier pour 
 commentaire devenant une note de bas de page. Le filtre Pandoc seul (`pandoc --lua-filter
 md2nativedocx.lua`) ne lit pas CriticMarkup : il faut le CLI, l'extension, le site ou l'add-in.
 
+Dans l'autre sens, « Copier en Markdown » du complément Word écrit les modifications suivies et les
+commentaires du document dans cette même notation (sans leur auteur, que CriticMarkup ne porte pas) : on
+relit dans Word, on récupère les remarques dans le Markdown.
+
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>

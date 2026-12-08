@@ -64,6 +64,7 @@ outil d'IA) où il pourrait s'exécuter :
 | SmartArt écrit par le projet (URN `urn:md2nativedocx/smartart-layout/…`) | bloc ```` ```mermaid ```` à sa place, lu dans sa partie de données (`packages/web/src/word-smartart.mjs`) | non : rien de ce qu'il montre ne se perd |
 | Graphique en secteurs, barres groupées, courbes ou radar (le nôtre ou celui de Word) | bloc ```` ```mermaid ```` (`pie`, `xychart-beta`, `radar-beta`) à sa place, lu dans le cache de sa partie graphique (`packages/web/src/word-chart.mjs`) | non : seule la mise en forme, que Mermaid ne porte pas, se perd |
 | Canevas de formes dont chaque connecteur est attaché à deux formes (notre flowchart, retouché ou non, ou celui fait dans Word) | bloc ```` ```mermaid ```` `flowchart` à sa place (`packages/web/src/word-flowchart.mjs`) | non : seules la mise en page et les formes sans syntaxe Mermaid (un rectangle) changent |
+| Modification suivie, commentaire, surlignage | CriticMarkup à sa place (`{++ ++}`, `{-- --}`, `{~~ ~> ~~}`, `{== ==}{>> <<}`), lu avec `track-changes: all` (`packages/web/src/word-critic.mjs`, 2026-12-08) ; avant, Pandoc acceptait les modifications et perdait les commentaires sans le dire | oui, compté ; l'auteur et la date ne sont pas écrits |
 
 Palier 2 (2026-12-06) : nos SmartArt redeviennent du Mermaid. La partie de données est trouvée par
 `r:dm` et les relations du document (aucune relation `External` suivie), lue avec les mêmes expressions

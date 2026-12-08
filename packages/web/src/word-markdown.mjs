@@ -29,13 +29,16 @@
  * - a list of one-paragraph items comes back tight, one item per line, not with a blank line between
  *   items as Pandoc reads every list Word made (`word-lists.mjs`);
  * - a title, subtitle, author, date or abstract paragraph comes back as YAML front matter, the form the
- *   Markdown → Word direction turns into those paragraphs again ({@link BODY_METADATA}).
+ *   Markdown → Word direction turns into those paragraphs again ({@link BODY_METADATA});
+ * - tracked changes and comments come back as CriticMarkup (`{++ ++}`, `{-- --}`, `{>> <<}`), counted, the
+ *   form the Markdown → Word direction turns into revisions and comments again (`word-critic.mjs`).
  */
 
 import { bodyParagraphTexts } from './word-paragraphs.mjs';
 import { withTableOfContentsAsList } from './word-toc.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
 import { withTightLists } from './word-lists.mjs';
+import { withCriticMarkup } from './word-critic.mjs';
 import { mermaidFromSmartArt } from './word-smartart.mjs';
 import { mermaidFromChart } from './word-chart.mjs';
 import { connectorRules, mermaidFromCanvas } from './word-flowchart.mjs';
@@ -192,6 +195,9 @@ export function docxFromParts(parts) {
  *   chart and a canvas of shapes and connectors that reads as a flowchart come back as Mermaid, not counted.
  * @property {number} tablesFlattened Tables with a cell of several lines (paragraphs, a list, a nested
  *   table…) brought to one line each (`word-table-cells.mjs`), which Markdown would otherwise lose whole.
+ * @property {number} revisions Tracked insertions, deletions and replacements written as CriticMarkup
+ *   (`word-critic.mjs`), instead of accepted without a word.
+ * @property {number} comments Comments written as CriticMarkup, instead of dropped.
  */
 
 /**
@@ -439,7 +445,7 @@ function sanitize(node, report) {
  */
 export function markdownFromWord(convert, flatOpc, options = {}) {
   /** @type {WordMarkdownReport} */
-  const report = { unsafeLinks: 0, images: 0, drawings: 0, tablesFlattened: 0 };
+  const report = { unsafeLinks: 0, images: 0, drawings: 0, tablesFlattened: 0, revisions: 0, comments: 0 };
   const given = partsFromFlatOpc(flatOpc, options);
   const main = given.find((p) => p.name === 'word/document.xml');
   const paragraphs = options.paragraphs && typeof main?.data === 'string' ? bodyParagraphTexts(main.data) : undefined;
@@ -453,13 +459,16 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     return { ...p, data: placed.xml };
   });
   const docx = docxFromParts(parts);
-  const read = convert({ from: 'docx', to: 'json', 'input-files': ['input.docx'] }, '', { 'input.docx': docx });
+  // `track-changes: all`: revisions and comments come as spans, written as CriticMarkup below (Pandoc's default
+  // would accept every revision and drop every comment, silently).
+  const read = convert({ from: 'docx', to: 'json', 'input-files': ['input.docx'], 'track-changes': 'all' }, '', { 'input.docx': docx });
   if (!read.stdout) throw new WordContentRefusedError(`Pandoc could not read it (${read.stderr.trim() || 'no detail'})`);
   // Diagram blocks go in after `sanitize` (which drops raw blocks) and before the cells are flattened, so that a
   // diagram inside a table cell is read into its line, and the table counted, like any other block there.
   /** @type {Set<unknown>} */
   const created = new Set();
-  const withDiagrams = withMermaidBlocks(sanitize(JSON.parse(read.stdout), report), diagrams, report, created);
+  // CriticMarkup after `sanitize`, which drops raw inlines: its delimiters are raw Markdown.
+  const withDiagrams = withMermaidBlocks(withCriticMarkup(sanitize(JSON.parse(read.stdout), report), report), diagrams, report, created);
   // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
   const ast = /** @type {{ meta: Record<string, unknown> }} */ (
     withTightLists(withRawMermaidFences(withSingleLineCells(withDiagrams, report), created))

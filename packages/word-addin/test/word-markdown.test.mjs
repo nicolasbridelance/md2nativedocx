@@ -100,6 +100,16 @@ test('a link that could run code keeps its text and loses its target; raw HTML i
   assert.match(written.stdin, /"bad"/);
 });
 
+test('tracked changes are asked of Pandoc and written as CriticMarkup, counted', () => {
+  const insertion = { t: 'Span', c: [['', ['insertion'], [['author', 'Ana']]], [str('x')]] };
+  const { convert, calls } = fakePandoc(doc([insertion]));
+  const { report } = markdownFromWord(convert, flat(''));
+  assert.equal(calls[0].options['track-changes'], 'all');
+  assert.equal(report.revisions, 1);
+  assert.equal(report.comments, 0);
+  assert.match(calls[1].stdin, /"RawInline","c":\["gfm","\{\+\+ "\]/);
+});
+
 test('a Title paragraph (metadata for Pandoc) is written as front matter; other metadata is left out, links in it sanitized', () => {
   const ast = {
     ...doc([str('body')]),

@@ -56,7 +56,7 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
 1. **§5.1, lot A — ce que tout document attend** : ~~encadrés~~, ~~légendes et renvois en vrais champs Word~~
    (faits le 2026-12-08, restes au §5.1), citations et bibliographie. Coût faible, touche tout le monde.
 2. **§5.1 et §5.2, lot B — le cycle de relecture** : CriticMarkup ⇄ commentaires et révisions de Word,
-   dans les deux sens (~~aller~~ fait le 2026-12-08 ; reste le retour).
+   dans les deux sens (fait le 2026-12-08 ; restes au §5.1 et au §5.2).
 3. **§5.3 — plugin Obsidian** : le plus gros réservoir de Markdown + Mermaid qui doit finir en Word.
 4. **Retours d'usage réels** (§1, « Retours d'usage » ; échantillon réel plus bas) : tout ce qui en sort
    passe devant le reste de cette liste.
@@ -906,10 +906,17 @@ aujourd'hui que l'add-in.
 - [ ] **Images** (palier 3 de l'aller-retour) : sorties en fichiers à côté du `.md` (CLI, VS Code) ou
       dans une archive (site), au lieu de `[image: …]` ; dans l'add-in, le presse-papiers ne porte que du
       texte : garder la note.
-- [ ] **Commentaires et révisions → CriticMarkup** (lot B, pendant du §5.1) : le lecteur `docx` de Pandoc
-      les donne avec `--track-changes=all` ; les écrire en CriticMarkup au lieu de les perdre, dans
-      l'add-in comme dans le CLI. Avec l'aller simple du §5.1, cela boucle le cycle « j'écris en Markdown,
-      on me relit dans Word, je récupère les remarques ».
+- [x] **Commentaires et révisions → CriticMarkup** (lot B, pendant du §5.1) : fait le 2026-12-08 dans le moteur
+      de l'add-in (`packages/web/src/word-critic.mjs`, lecture avec `track-changes: all` ; avant, Pandoc
+      acceptait tout et perdait les commentaires sans le dire). Ajout, suppression, remplacement (dans les deux
+      ordres, Word écrit l'ajout d'abord), commentaire sur un passage ou en un point, surlignage ; comptés et
+      signalés dans le volet (six langues). Vérifié : aller-retour Markdown → `.docx` → Markdown identique, et
+      révisions faites par Word lui-même (COM) relues. Restes :
+  - [ ] auteur des commentaires perdu (CriticMarkup n'en a pas) : une convention (`{>> Ana : … <<}`) à
+        décider si un relecteur à plusieurs voix le demande ;
+  - [ ] le CLI n'a pas encore de Word → Markdown (item suivant) : il prendra ce passage tel quel ;
+  - [ ] vrais clics : Copier en Markdown sur une sélection qui coupe un commentaire, Markdown en direct d'un
+        document en suivi des modifications (`live-map.mjs` retrouve-t-il ses lignes ?).
 - [ ] **Encadrés au retour** : un tableau au style « Callout … » du projet redevient `> [!NOTE]` (ou
       `> [!NOTE] Titre` quand le titre n'est pas celui par défaut).
 
