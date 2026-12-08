@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.17.0] — 2026-12-08
+
 ### Added
 - **Callouts.** GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), Obsidian
   callouts (`> [!info] Title`) and Quarto callouts (`::: {.callout-tip title="…"}`, `::: warning`) become a
@@ -37,7 +39,42 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   the same text is the diagram's title and description in LibreOffice; in a `.pptx`, the diagram's
   shapes form one group that carries it, each shape still editable.
 
+- **Citations and bibliography.** `[@key]` citations are formatted and a bibliography is added when the
+  document has a `bibliography:` file or `references:` in its front matter, in the style a `csl:` names.
+  Under the sandbox (`md2nativedocx.sandbox.enabled`, CLI `--sandbox`, always in the MCP server and the
+  browser converter), a bibliography or style the document itself names is ignored with a warning, since
+  Pandoc's citation processor would read that file or download that URL anyway; `references:` written in the
+  document still work. The CLI gains `--bibliography` and `--csl` for the caller's own files.
+
+- **CriticMarkup becomes tracked changes.** `{++added++}`, `{--deleted--}`, `{~~old~>new~~}`,
+  `{>>comment<<}` and `{==highlight==}` become revisions and comments in Word (accept or reject them in the
+  Review tab) and real tracked changes and comments in LibreOffice. Author and date come from
+  `revision-author` / `author` and `revision-date`. Delimiters inside code stay as written.
+
+- **Flowcharts: a second link between two joined nodes goes round them** (`B --> C` then `C --> B`) instead
+  of lying on the first one, where both read as a single double-headed arrow. It stays attached in Word and
+  in LibreOffice.
+
+- **Each flowchart shape is named after its Mermaid node id** (Word's Selection Pane), and its label is its
+  alternative text.
+
+### Changed
+- **PlantUML is named in the Marketplace and Open VSX description.** The extension has converted PlantUML
+  sequence, class, state and activity diagrams since 0.12.0; the listing said only Mermaid.
+
 ### Fixed
+- **Quarto ```` ```{mermaid} ```` cells are converted.** Pandoc read them as inline code, and the diagram was
+  lost without a warning.
+- **Block, gitGraph, agentflow and Wardley diagrams drawn as Mermaid draws them**, after a comparison with
+  Mermaid's own reading of its official examples: block cylinders, hexagons, trapezoids, flags and block
+  arrows were drawn as rectangles; gitGraph tags and cherry-pick tags were missing; agentflow shapes and
+  arrows to a flow's frame differed; a Wardley component lost its strategy when it also had inertia.
+- **SmartArt fits narrow pages.** On an A5 page, with wide margins or in columns, a SmartArt used to run
+  past the margins; it now shrinks to the text area, text included.
+- **A document Word has saved passes the Open XML validator again**: shape names repeated across drawings
+  became duplicate ids when Word saved them.
+- **In the `.odt`, links that go round sit where LibreOffice draws them**, no longer 1.76 times further out
+  than planned, and their labels follow.
 - **Word underlines spelling and grammar mistakes again.** Pandoc marks every `.docx` as already checked
   (`w:proofState` in `settings.xml`), so Word showed no mistake until the text was edited. The mark is now
   removed.

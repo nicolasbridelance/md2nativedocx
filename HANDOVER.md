@@ -32,10 +32,10 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
 
 ## Versions and releases
 
-Latest release 2026-12-02: extension **0.16.0** (tag `vscode-v0.16.0`, `.vsix` attached); npm core
-0.10.0, cli 0.10.0, pandoc-filter 0.10.0, pptx 0.9.0, mcp 0.8.0. `main` and the branch hold unreleased
-work (extension changelog *Unreleased*: Copy for Word, document language, alternative text, spelling
-checked again).
+Latest release 2026-12-08: extension **0.17.0** (tag `vscode-v0.17.0`, `.vsix` attached); npm core
+0.11.0, cli 0.11.0, pandoc-filter 0.11.0, pptx 0.10.0, mcp 0.9.0: callouts, captions and
+cross-references, citations, CriticMarkup as tracked changes, Copy for Word, document language,
+alternative text (extension changelog 0.17.0).
 
 How a release is run:
 
