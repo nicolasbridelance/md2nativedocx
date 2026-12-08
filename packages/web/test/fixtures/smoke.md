@@ -1,10 +1,17 @@
 ---
 title: Browser converter smoke test
+bibliography: not-read.bib
+references:
+- id: lamport
+  type: book
+  author: [{family: Lamport, given: Leslie}]
+  title: A Document Preparation System
+  issued: {date-parts: [[1986]]}
 ---
 
 # Un rapport
 
-Texte avec **gras**, une relecture : {++ ajout ++}, {-- retrait --}, {== ce passage ==}{>> À revoir. <<}, et une liste :
+Texte avec **gras**, une relecture : {++ ajout ++}, {-- retrait --}, {== ce passage ==}{>> À revoir. <<}, une citation [@lamport], et une liste :
 
 - un
 - deux

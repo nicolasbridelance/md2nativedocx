@@ -104,7 +104,7 @@ Les réglages se passent par variables d'environnement (ou par le panneau de con
 
 Le sommaire est un champ Word : à l'ouverture, cliquer « Activer la modification » puis accepter la mise à jour des champs.
 
-**Markdown venu d'ailleurs.** Pour un document que vous n'avez pas écrit (généré par une IA, reçu par mail, téléchargé), activez le mode sandbox : option `--sandbox` du CLI, variable `MD2NATIVEDOCX_SANDBOX=1`, ou réglage « Markdown venu d'ailleurs » (`md2nativedocx.sandbox.enabled`) de l'extension. Pandoc ne lit alors aucune image, aucun fichier, aucune adresse web ni aucun partage réseau cité par le document : il ne peut pas glisser un de vos fichiers dans l'export ni envoyer votre identité Windows vers un chemin `\\serveur\partage`. Les images sont omises, chacune signalée dans le `.log`. Le serveur MCP fonctionne toujours ainsi.
+**Markdown venu d'ailleurs.** Pour un document que vous n'avez pas écrit (généré par une IA, reçu par mail, téléchargé), activez le mode sandbox : option `--sandbox` du CLI, variable `MD2NATIVEDOCX_SANDBOX=1`, ou réglage « Markdown venu d'ailleurs » (`md2nativedocx.sandbox.enabled`) de l'extension. Pandoc ne lit alors aucune image, aucun fichier, aucune adresse web ni aucun partage réseau cité par le document : il ne peut pas glisser un de vos fichiers dans l'export ni envoyer votre identité Windows vers un chemin `\\serveur\partage`. Les images sont omises, chacune signalée dans le `.log`, et la bibliographie ou le style de citation que nomme le document ne sont pas lus (voir « Citations et bibliographie »). Le serveur MCP fonctionne toujours ainsi.
 
 **Langue du document.** Word vérifie l'orthographe et la grammaire dans la langue du document. Un `lang: fr-FR` dans l'en-tête du Markdown l'emporte toujours. Sinon, le site prend la langue du navigateur, l'extension celle de VS Code et le complément Word la langue d'édition de Word ; on en impose une autre par le champ « Langue du document » des options du site ou par le réglage `md2nativedocx.document.language` de l'extension (section Avancé). Le CLI et le serveur MCP restent en anglais (États-Unis), pour qu'un même Markdown donne le même document sur toutes les machines, CI comprise : `--lang fr-FR` ou `MD2NATIVEDOCX_LANG=fr-FR` pour une autre langue. Une langue donnée sans pays reçoit le plus courant (`fr` devient `fr-FR`, `zh` devient `zh-CN`).
 
@@ -278,6 +278,38 @@ flowchart LR
 : Durées par étape {#tbl:durees}
 
 La @fig:demande et le @tbl:durees sont numérotés par Word.
+
+### Citations et bibliographie
+
+Les citations de Pandoc (`[@clé]`, `@clé`, `[-@clé]`, `[@a; @b, p. 12]`) deviennent des appels formatés et
+une bibliographie en fin de document (ou à l'endroit d'un bloc `::: {#refs}`), dans le style Chicago
+auteur-date par défaut. Les références viennent :
+
+- d'un fichier de bibliographie (BibTeX `.bib`, BibLaTeX, CSL JSON ou YAML, l'export de Zotero par
+  exemple) : `bibliography: refs.bib` dans l'en-tête YAML, ou `--bibliography refs.bib` au CLI ;
+- ou de l'en-tête lui-même, sous `references:` (rien d'autre à fournir, et c'est la seule façon sur le
+  site et dans le serveur MCP).
+
+Un autre style se donne par `csl: style.csl` dans l'en-tête ou `--csl style.csl` au CLI (des milliers de
+styles sur le dépôt de Zotero). Sans bibliographie ni `references:`, rien n'est fait : un `@nom` du texte
+reste tel quel. Une clé absente de la bibliographie est signalée dans le `.log`.
+
+En mode sandbox (voir « Markdown venu d'ailleurs »), sur le site et dans le serveur MCP, la bibliographie et
+le style que nomme le document ne sont pas lus, avec un avertissement : seuls comptent ceux donnés au CLI
+par `--bibliography` et `--csl`, et les `references:` de l'en-tête.
+
+```markdown
+---
+references:
+- id: lamport
+  type: book
+  author: [{family: Lamport, given: Leslie}]
+  title: A Document Preparation System
+  issued: {date-parts: [[1986]]}
+---
+
+Le livre de référence [@lamport].
+```
 
 ### Relecture : ajouts, suppressions, commentaires (CriticMarkup)
 

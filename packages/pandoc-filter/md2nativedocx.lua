@@ -370,6 +370,10 @@ local crossref_filters = dofile(filter_dir .. 'crossrefs.lua')
 -- delimiters into revision and comment spans before anything else reads the text (and puts them back in
 -- code, so no diagram source ever holds one); its second, last, writes them for formats Pandoc does not.
 local critic_filters = dofile(filter_dir .. 'criticmarkup.lua')
+-- Citations and the bibliography, citations.lua, also run as is by the browser converter: Pandoc's citeproc,
+-- with what it may read limited under the sandbox. After the references are numbered, so that `@fig:x` is no
+-- longer a citation when citeproc looks for its key.
+local citation_filters = dofile(filter_dir .. 'citations.lua')
 
 -- Pandoc runs each table in this list as its own filter pass, in order. This
 -- has to be explicit (rather than the implicit single-filter table Pandoc
@@ -379,5 +383,5 @@ local critic_filters = dofile(filter_dir .. 'criticmarkup.lua')
 -- tables keep the mermaid conversion above completely unaffected.
 return {
   critic_filters[1], top_level_filter, crossref_filters[1], mermaid_filter, odf_styles_filter, callout_filters[1],
-  crossref_filters[2], landscape_diagram_filter, landscape_table_filter, critic_filters[2],
+  crossref_filters[2], citation_filters[1], landscape_diagram_filter, landscape_table_filter, critic_filters[2],
 }

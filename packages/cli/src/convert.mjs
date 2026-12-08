@@ -20,13 +20,15 @@
  * Security (AGENTS.md): Pandoc runs through `execFile` with an argument array (rule 4); every file is written
  * in a fresh temporary directory removed afterwards; the post-processing is the rule 7 allowlist.
  * For Markdown from an untrusted source, `sandbox` stops Pandoc from reading images, local files, URLs and
- * network shares (a network-share image can leak the Windows user's NTLM hash; TODO R3.5).
+ * network shares (a network-share image can leak the Windows user's NTLM hash; TODO R3.5). Pandoc 3.1.3's
+ * `--sandbox` does not stop citeproc, so under it the filter (citations.lua) also drops the bibliography and
+ * citation style the document names, keeping only `bibliography` and `csl` given here.
  */
 
 import { execFile } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { extname, join } from 'node:path';
+import { delimiter, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { postProcessDocx, injectSmartArtParts, injectChartParts } from './docxFiles.mjs';
 import { markCriticMarkup } from './criticMarkup.mjs';
@@ -91,8 +93,12 @@ function nativeChartsEnv(setting) {
 }
 
 /** The environment Pandoc runs with: the caller's, minus `MD2NATIVEDOCX_*`, plus what `options` says. */
-function pandocEnvironment(options, { smartArtDir, chartDir, maxDrawingExtentEmu, landscape }) {
+function pandocEnvironment(options, { smartArtDir, chartDir, maxDrawingExtentEmu, landscape, citations }) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('MD2NATIVEDOCX_')));
+  // citations.lua reads it: under the sandbox, no bibliography or style the document names is read.
+  if (options.sandbox) env.MD2NATIVEDOCX_SANDBOX = '1';
+  if (citations.bibliography.length > 0) env.MD2NATIVEDOCX_BIBLIOGRAPHY = citations.bibliography.join(delimiter);
+  if (citations.csl !== undefined) env.MD2NATIVEDOCX_CSL = citations.csl;
   if (smartArtDir) env.MD2NATIVEDOCX_SMARTART_DIR = smartArtDir;
   if (options.smartArtStyle !== undefined) env.MD2NATIVEDOCX_SMARTART_STYLE = options.smartArtStyle;
   if (options.smartArtDrawing === false) env.MD2NATIVEDOCX_SMARTART_DRAWING = '0';
@@ -125,6 +131,31 @@ function pandocEnvironment(options, { smartArtDir, chartDir, maxDrawingExtentEmu
     env.MD2NATIVEDOCX_MARGIN_LEFT_TWIPS = String(landscapeGeometry.margins.left);
   }
   return env;
+}
+
+/**
+ * `options.bibliography` and `options.csl` as absolute paths (relative ones resolve from `cwd`, like Pandoc's
+ * own). A file that does not exist, or a path holding the separator the filter splits the list on, stops the
+ * conversion: the caller asked for something this cannot honour.
+ * @returns {{ bibliography: string[], csl: string | undefined }}
+ */
+function citationFiles(options, cwd) {
+  const given = options.bibliography === undefined ? [] : [options.bibliography].flat();
+  const check = (path, what) => {
+    if (typeof path !== 'string' || path === '') {
+      throw new ConversionError(`invalid ${what} path ${JSON.stringify(path)}`, { stage: 'setup' });
+    }
+    const absolute = resolve(cwd, path);
+    if (absolute.includes(delimiter)) {
+      throw new ConversionError(`${what} path must not contain "${delimiter}": ${path}`, { stage: 'setup' });
+    }
+    if (!existsSync(absolute)) throw new ConversionError(`${what} not found: ${path}`, { stage: 'setup' });
+    return absolute;
+  };
+  return {
+    bibliography: given.map((path) => check(path, 'bibliography')),
+    csl: options.csl === undefined ? undefined : check(options.csl, 'citation style'),
+  };
 }
 
 /**
@@ -181,6 +212,7 @@ function conversionDiagnostics(source, pandocStderr, options) {
     ...(text === undefined ? [] : unclosedFenceDiagnostics(text)),
     ...fromDiagrams.warnings,
     ...sandboxWarnings(pandocStderr, options).map((message) => ({ message })),
+    ...citationWarnings(pandocStderr).map((message) => ({ message })),
   ];
   return { diagnostics, warnings: diagnostics.map(formatDiagnostic), notes: fromDiagrams.notes };
 }
@@ -274,6 +306,19 @@ function sandboxWarnings(stderrText, options) {
   return [...seen].map((src) => `image not embedded (sandbox mode reads no image, file or URL): ${src}`);
 }
 
+/**
+ * One warning per citation key citeproc found in no bibliography. Pandoc says `[WARNING] Citeproc: citation
+ * <key> not found`; the key comes from the Markdown and is only echoed.
+ */
+function citationWarnings(stderrText) {
+  const seen = new Set();
+  for (const line of stderrText.split(/\r?\n/)) {
+    const m = /^\[WARNING\] Citeproc: citation (.+) not found$/.exec(line.trim());
+    if (m && m[1]) seen.add(m[1]);
+  }
+  return [...seen].map((key) => `citation not found in the bibliography: ${key}`);
+}
+
 /** The `.odt` path: Pandoc writes the whole package, nothing is done to it afterwards (rule 7). */
 async function convertOdt(source, options) {
   const filterPath = resolveFilterPath();
@@ -285,6 +330,7 @@ async function convertOdt(source, options) {
   if (extname(referenceDoc).toLowerCase() !== '.odt') {
     throw new ConversionError(`a .odt output needs a .odt reference document, got ${referenceDoc}`, { stage: 'setup' });
   }
+  const citations = citationFiles(options, cwd);
   const work = mkdtempSync(join(tmpdir(), 'md2nativedocx-convert-'));
   try {
     const inputPath = inputFile(source, work);
@@ -295,7 +341,7 @@ async function convertOdt(source, options) {
     // a heading needs above a page-tall diagram.
     const env = pandocEnvironment(
       { ...options, smartArtStyle: undefined, smartArtDrawing: undefined },
-      { smartArtDir: null, chartDir: null, maxDrawingExtentEmu: resolveMaxDrawingExtentEmu({ pageSize: 'A4' }), landscape: null },
+      { smartArtDir: null, chartDir: null, maxDrawingExtentEmu: resolveMaxDrawingExtentEmu({ pageSize: 'A4' }), landscape: null, citations },
     );
     const pandocStderr = await runPandoc(options.pandocBin ?? 'pandoc', pandocArgs, { cwd, env, timeoutMs: options.timeoutMs });
     return { document: readFileSync(outputPath), ...conversionDiagnostics(source, pandocStderr, options), pandocStderr };
@@ -329,6 +375,7 @@ export async function convert(source, options = {}) {
   // A custom reference document wins outright: its page setup is unknown, so page/typography options are
   // not patched into it (spec §2.1, option (a)).
   const layout = customReferenceDoc ? {} : (options.layout ?? {});
+  const citations = citationFiles(options, cwd);
 
   const work = mkdtempSync(join(tmpdir(), 'md2nativedocx-convert-'));
   let generatedReferenceDoc = null;
@@ -357,6 +404,7 @@ export async function convert(source, options = {}) {
       // The page's drawing area for the translator, whether or not the reference document needed a patch.
       maxDrawingExtentEmu: customReferenceDoc ? null : resolveMaxDrawingExtentEmu(layout),
       landscape: customReferenceDoc ? null : landscapeSettings(options, layout),
+      citations,
     });
 
     const pandocStderr = await runPandoc(options.pandocBin ?? 'pandoc', pandocArgs, { cwd, env, timeoutMs: options.timeoutMs });
