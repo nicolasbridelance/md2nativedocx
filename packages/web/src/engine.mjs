@@ -108,20 +108,34 @@ export function setDocumentLanguage(ast, lang, { override = false } = {}) {
 
 /** The callout filter's name in pandoc.wasm's file system: the CLI's `callouts.lua`, the same file. */
 const CALLOUTS_FILTER = 'callouts.lua';
+/**
+ * The caption and cross-reference filter, the CLI's `crossrefs.lua`. Run on the first pass too, where it wraps a
+ * captioned diagram block so that its label and caption outlive the block's replacement by its drawing.
+ */
+const CROSSREFS_FILTER = 'crossrefs.lua';
 
-/** Pandoc's own messages worth showing: what it could not do, not what it loaded. */
+/**
+ * Pandoc's own messages worth showing: what it could not do, not what it loaded. A Lua filter's warning (a
+ * reference to a missing label, from crossrefs.lua, which has no stderr in pandoc.wasm) is shown as the filter
+ * wrote it, without Pandoc's "Scripting warning at <file> line…" prefix.
+ */
 function pandocWarnings(warnings) {
   return warnings
     .filter((w) => w.verbosity === 'WARNING' || w.verbosity === 'ERROR')
-    .map((w) => (w.type === 'CouldNotFetchResource' ? `image not included (this page reads no file or URL): ${w.resource ?? w.pretty ?? ''}` : w.pretty ?? String(w.type)));
+    .map((w) => {
+      if (w.type === 'CouldNotFetchResource') return `image not included (this page reads no file or URL): ${w.resource ?? w.pretty ?? ''}`;
+      if (w.type === 'ScriptingWarning' && typeof w.message === 'string') return w.message;
+      return w.pretty ?? String(w.type);
+    });
 }
 
 /**
  * @param {{ convert: (options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string, warnings: any[], output?: Uint8Array } }} pandoc
  *   A started `pandoc.wasm` (pandoc-wasm.mjs).
- * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string, calloutsFilter: string }} assets The
- *   CLI's bundled `reference.docx`, `reference.odt` and `md2nativedocx.opendocument` template (packages/cli/assets), and
- *   the callout filter the CLI runs (`packages/pandoc-filter/callouts.lua`), run here as is by pandoc.wasm.
+ * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string, calloutsFilter: string, crossrefsFilter: string }} assets
+ *   The CLI's bundled `reference.docx`, `reference.odt` and `md2nativedocx.opendocument` template (packages/cli/assets),
+ *   and the callout and cross-reference filters the CLI runs (`packages/pandoc-filter/callouts.lua`, `crossrefs.lua`),
+ *   run here as is by pandoc.wasm.
  */
 export function createConverter(pandoc, assets) {
   /**
@@ -140,7 +154,7 @@ export function createConverter(pandoc, assets) {
     }
 
     onProgress('read');
-    const read = pandoc.convert({ from: 'markdown', to: 'json' }, markdown);
+    const read = pandoc.convert({ from: 'markdown', to: 'json', filters: [CROSSREFS_FILTER] }, markdown, { [CROSSREFS_FILTER]: assets.crossrefsFilter });
     if (!read.stdout) throw new Error(read.stderr.trim() || 'Pandoc could not read the Markdown');
     const ast = JSON.parse(read.stdout);
     warnings.push(...pandocWarnings(read.warnings));
@@ -160,7 +174,10 @@ export function createConverter(pandoc, assets) {
     if (options.clipboardCopy === false) return { ...(await writeDocx(ast, options, warnings, counted, onProgress)), types, warnings };
     const forCopy = structuredClone(ast);
     const docx = await writeDocx(ast, options, warnings, counted, onProgress);
-    const copy = clipboardDocument(forCopy, (pandocOptions, stdin) => pandoc.convert(pandocOptions, stdin));
+    // Captions and references as text in the clipboard's HTML (crossrefs.lua writes no field there).
+    const copy = clipboardDocument(forCopy, (pandocOptions, stdin) =>
+      pandoc.convert({ ...pandocOptions, filters: [CROSSREFS_FILTER] }, stdin, { [CROSSREFS_FILTER]: assets.crossrefsFilter }),
+    );
     warnings.push(...copy.warnings);
     return { ...docx, types, copy: { html: copy.html, text: markdown }, warnings };
   };
@@ -205,9 +222,13 @@ export function createConverter(pandoc, assets) {
     });
 
     onProgress('write');
-    const pandocOptions = { from: 'json', to: 'docx', 'output-file': 'output.docx', 'reference-doc': 'reference.docx', filters: [CALLOUTS_FILTER] };
+    const pandocOptions = { from: 'json', to: 'docx', 'output-file': 'output.docx', 'reference-doc': 'reference.docx', filters: [CALLOUTS_FILTER, CROSSREFS_FILTER] };
     if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
-    const written = pandoc.convert(pandocOptions, JSON.stringify(ast), { 'reference.docx': assets.referenceDocx, [CALLOUTS_FILTER]: assets.calloutsFilter });
+    const written = pandoc.convert(pandocOptions, JSON.stringify(ast), {
+      'reference.docx': assets.referenceDocx,
+      [CALLOUTS_FILTER]: assets.calloutsFilter,
+      [CROSSREFS_FILTER]: assets.crossrefsFilter,
+    });
     if (!written.output || written.output.length === 0) throw new Error(written.stderr.trim() || 'Pandoc wrote no document');
     warnings.push(...pandocWarnings(written.warnings));
 
@@ -278,9 +299,21 @@ export function createConverter(pandoc, assets) {
     }
 
     onProgress('write');
-    const pandocOptions = { from: 'json', to: 'odt', 'output-file': 'output.odt', 'reference-doc': 'reference.odt', template: 'md2nativedocx.opendocument', filters: [CALLOUTS_FILTER] };
+    const pandocOptions = {
+      from: 'json',
+      to: 'odt',
+      'output-file': 'output.odt',
+      'reference-doc': 'reference.odt',
+      template: 'md2nativedocx.opendocument',
+      filters: [CALLOUTS_FILTER, CROSSREFS_FILTER],
+    };
     if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
-    const written = pandoc.convert(pandocOptions, JSON.stringify(ast), { 'reference.odt': assets.referenceOdt, 'md2nativedocx.opendocument': assets.odtTemplate, [CALLOUTS_FILTER]: assets.calloutsFilter });
+    const written = pandoc.convert(pandocOptions, JSON.stringify(ast), {
+      'reference.odt': assets.referenceOdt,
+      'md2nativedocx.opendocument': assets.odtTemplate,
+      [CALLOUTS_FILTER]: assets.calloutsFilter,
+      [CROSSREFS_FILTER]: assets.crossrefsFilter,
+    });
     if (!written.output || written.output.length === 0) throw new Error(written.stderr.trim() || 'Pandoc wrote no document');
     warnings.push(...pandocWarnings(written.warnings));
     onProgress('finish');

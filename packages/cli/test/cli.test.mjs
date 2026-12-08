@@ -722,6 +722,19 @@ test('landscape diagrams: little text between two diagrams keeps one section, lo
   assert.deepEqual(apart.sections.map((s) => s.landscape), [false, true, false, true, false]);
 });
 
+test('landscape diagrams: a captioned diagram takes its caption into its landscape section', () => {
+  const captioned = WIDE_CHART.replace('```mermaid', '```{.mermaid #fig:circuit caption="The circuit"}');
+  const { sections } = sectionsOf(`${LONG_TEXT}
+
+${captioned}
+
+${LONG_TEXT}
+`, ON);
+  assert.deepEqual(sections.map((s) => s.landscape), [false, true, false]);
+  assert.match(sections[1].content, /<wp:inline[\s\S]*SEQ Figure[\s\S]*The circuit/);
+  assert.ok(!sections[2].content.includes('The circuit'));
+});
+
 test('landscape diagrams: a diagram in a list or a quote stays where it is', () => {
   const indented = WIDE_CHART.replace(/\n/g, '\n  ');
   const quoted = WIDE_CHART.replace(/\n/g, '\n> ');

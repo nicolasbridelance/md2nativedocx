@@ -25,6 +25,7 @@
   "files": [
     "md2nativedocx.lua",
     "callouts.lua",
+    "crossrefs.lua",
     "bin"
   ],
   "scripts": {
