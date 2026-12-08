@@ -75,6 +75,34 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
 Au second plan, sans date : V2 moteur (§2bis, seulement les ▶), pistes SmartArt (§3), idées (§4),
 aller-retour V3 avec retouches gardées (§5.4).
 
+## Référencement naturel de Word et PowerPoint
+
+Objectif du 2026-12-08 pour chacune des requêtes exactes `md word`, `md docx`, `md pptx` et
+`mmd pptx` : atteindre la première place organique, sans publicité, et figurer parmi les trois outils
+que l’IA de Google recommande dès sa première réponse. Premier marché proposé : France, en français.
+
+- [ ] **Établir le point de départ.** Pour chaque requête, relever dans Search Console la page affichée,
+  les impressions, les clics et la position moyenne en France sur 28 jours. Comparer à la période
+  suivante. Tester aussi chaque requête en français dans une conversation neuve, sans nom de marque ni
+  relance. Dater le relevé, noter si une réponse IA apparaît, les outils cités et leur ordre. Le
+  [relevé du 5 décembre](docs/specs/carnet-idees-produit.md#ce-que-répond-lia-de-google-relevé-du-5-décembre-2026)
+  fournit le premier témoin pour `md docx`.
+- [ ] **`md word` et `md docx` — une même page.** Sur l’[accueil français](https://md2nativedocx.com/fr/),
+  essayer le titre « Convertir Markdown en Word (.docx) gratuitement | md2nativedocx ». Mettre en avant
+  l’ouverture d’un fichier Markdown ordinaire. Proposer un exemple Markdown et son Word téléchargeable
+  où le lecteur peut modifier un libellé Mermaid et un message de séquence PlantUML.
+- [ ] **`mmd pptx` — première cible PowerPoint.** Sur la [page Mermaid vers PowerPoint](https://md2nativedocx.com/fr/mermaid-vers-powerpoint/),
+  nommer les deux formats dans le titre. Fournir un fichier `.mmd` à ouvrir et le `.pptx` correspondant
+  pour que le visiteur puisse déplacer une forme dans PowerPoint.
+- [ ] **`md pptx` — décision produit.** L’export actuel crée une diapositive par diagramme et laisse
+  de côté le texte qui l’entoure. Décider si l’on couvre le cas général avant de le promettre. Essai
+  proposé : convertir un compte rendu Markdown et retrouver ses intertitres, ses puces et ses
+  diagrammes modifiables dans PowerPoint.
+- [ ] **Distribution sans publicité.** Proposer à des mainteneurs de manuels Markdown un bouton
+  « Télécharger ce guide en Word » lié au DOCX de leur version publiée. Viser dix manuels qui
+  l’adoptent et documentent leur conversion. Proposer aussi le convertisseur au
+  [répertoire des intégrations communautaires Mermaid](https://mermaid.js.org/ecosystem/integrations-community.html).
+
 ## Retours d'usage : échantillon de diagrammes réels (2026-11-30)
 
 2 446 blocs Mermaid pris dans des fichiers Markdown publics de GitHub (recherche de code, au plus 2 fichiers
