@@ -189,9 +189,11 @@ export function createConverter(pandoc, assets) {
     if (options.clipboardCopy === false) return { ...(await writeDocx(ast, options, warnings, counted, onProgress)), types, warnings };
     const forCopy = structuredClone(ast);
     const docx = await writeDocx(ast, options, warnings, counted, onProgress);
-    // Captions and references as text in the clipboard's HTML (crossrefs.lua writes no field there).
+    // Captions and references as text in the clipboard's HTML (crossrefs.lua writes no field there), callouts as
+    // coloured tables (callouts.lua), revisions as underline and strike-through (criticmarkup.lua).
     const copy = clipboardDocument(forCopy, (pandocOptions, stdin) =>
-      pandoc.convert({ ...pandocOptions, filters: [CROSSREFS_FILTER, CRITIC_FILTER] }, stdin, {
+      pandoc.convert({ ...pandocOptions, filters: [CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER] }, stdin, {
+        [CALLOUTS_FILTER]: assets.calloutsFilter,
         [CROSSREFS_FILTER]: assets.crossrefsFilter,
         [CRITIC_FILTER]: assets.criticFilter,
       }),

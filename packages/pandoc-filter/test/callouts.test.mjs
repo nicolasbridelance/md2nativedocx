@@ -81,3 +81,19 @@ test('in a .odt the callout is a table with automatic cell styles and a coloured
   assert.ok(xml.includes('<table:table-header-rows>'));
   assert.ok(xml.includes('text:style-name="md2nCalloutWarningTitle">Warning'));
 });
+
+test('HTML ("Copy for Word"): a coloured one-column table, the title in bold, consecutive callouts kept apart', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-callouts-'));
+  const md = join(dir, 'doc.md');
+  writeFileSync(md, '---\nlang: fr-FR\n---\n\n> [!CAUTION]\n> Corps <b>x</b>.\n\n> [!TIP] Mon titre\n> Deux.\n');
+  try {
+    const html = execFileSync('pandoc', [md, '-t', 'html', '--lua-filter', filter], { encoding: 'utf8' });
+    assert.match(html, /<table style="border-collapse:collapse;width:100%"><tr><td style="border:none;border-left:3pt solid #B3261E;background:#F8DEDC;padding:3pt 6pt">\s*<p><strong>Attention<\/strong><\/p>/);
+    assert.match(html, /background:#FCF1F0;padding:3pt 6pt">\s*<p>Corps/);
+    assert.match(html, /<\/table>\s*<p class=MsoNormal>&nbsp;<\/p>\s*<table/, 'an empty paragraph between two callouts');
+    assert.match(html, /<strong>Mon titre<\/strong>/);
+    assert.doesNotMatch(html, /\[!CAUTION\]|\[!TIP\]/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

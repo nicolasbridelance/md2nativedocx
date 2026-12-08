@@ -9,6 +9,9 @@ Texte avec **gras**, une relecture : {++ ajout ++}, {-- retrait --}, {== ce pass
 - un
 - deux
 
+> [!NOTE]
+> Une remarque.
+
 | A | B |
 |---|---|
 | 1 | 2 |
