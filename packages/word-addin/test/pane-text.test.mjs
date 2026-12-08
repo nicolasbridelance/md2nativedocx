@@ -45,14 +45,16 @@ test('summary: each language’s own punctuation and plurals', () => {
 test('copy as Markdown: "Copied." alone, then one note per kind of thing not kept as it was', () => {
   const none = { shapes: 0, smartart: 0, chart: 0, code: 0 };
   assert.equal(summary(textFor('fr-FR'), 'copy', none, 0), 'Copié.');
-  assert.deepEqual(wayBackNotes(textFor('en-US'), { unsafeLinks: 0, images: 0, drawings: 0, tablesFlattened: 0 }), []);
-  const notes = wayBackNotes(textFor('en-US'), { unsafeLinks: 1, images: 0, drawings: 3, tablesFlattened: 1 });
-  assert.equal(notes.length, 3);
+  assert.deepEqual(wayBackNotes(textFor('en-US'), { unsafeLinks: 0, images: 0, drawings: 0, tablesFlattened: 0, revisions: 0, comments: 0 }), []);
+  const notes = wayBackNotes(textFor('en-US'), { unsafeLinks: 1, images: 0, drawings: 3, tablesFlattened: 1, revisions: 2, comments: 1 });
+  assert.equal(notes.length, 5);
   assert.match(notes[0], /^1 link kept its text/);
   assert.match(notes[1], /^3 drawings .* became \[drawing: …\]/);
   assert.match(notes[2], /^1 table had cells of several lines/);
+  assert.match(notes[3], /^2 tracked changes are written as CriticMarkup/);
+  assert.match(notes[4], /^1 comment is written as CriticMarkup/);
   for (const t of Object.values(PANE_TEXTS)) {
-    assert.equal(wayBackNotes(t, { unsafeLinks: 2, images: 2, drawings: 2, tablesFlattened: 2 }).length, 4, t.lang);
+    assert.equal(wayBackNotes(t, { unsafeLinks: 2, images: 2, drawings: 2, tablesFlattened: 2, revisions: 2, comments: 2 }).length, 6, t.lang);
     assert.match(t.tooLargeNever(250, 200), /250.*200/, t.lang);
   }
 });
