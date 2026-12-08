@@ -13,6 +13,9 @@ on:
       - 'packages/cli/assets/reference.odt'
       - 'packages/cli/assets/md2nativedocx.opendocument'
       - 'packages/pptx/src/**'
+      # The Lua filters the site hands to pandoc.wasm as they are (scripts/build.mjs copies them).
+      - 'packages/pandoc-filter/callouts.lua'
+      - 'packages/pandoc-filter/crossrefs.lua'
       - 'packages/clipboard/src/**'
       # The Word add-in is built into /word/ of the same site (step below): its changes deploy too.
       - 'packages/word-addin/**'
