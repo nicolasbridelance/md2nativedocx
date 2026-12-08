@@ -19,8 +19,11 @@ Full project: <https://github.com/nicolasbridelance/md2nativedocx>
   `file://` and `http(s)` URLs. On Windows a share path can leak the user's NTLM hash to that server.
   For Markdown you did not write, pass `--sandbox` (or `MD2NATIVEDOCX_SANDBOX=1`, or `convert()`'s
   `sandbox: true`): Pandoc then reads no image, local file, URL or network share, and each image left
-  out is reported as a warning. `--sandbox` only stops Pandoc from fetching resources the Markdown
-  points at: it does not isolate the process and does not restrict the `-o` path.
+  out is reported as a warning. Under `--sandbox` a bibliography or citation style the Markdown names
+  (`bibliography:`, `csl:`) is not read either, with a warning: give it with `--bibliography` and
+  `--csl` instead (Pandoc's own sandbox does not stop citeproc). `--sandbox` only stops the conversion
+  from fetching resources the Markdown points at: it does not isolate the process and does not restrict
+  the `-o` path.
 
 ## Install
 
@@ -58,6 +61,9 @@ Options:
                         Overrides MD2NATIVEDOCX_REFERENCE_DOC
   --toc                 Add a table of contents. Same as MD2NATIVEDOCX_TOC=1
   --lang <tag>          Document language when the Markdown sets none (see Configuration)
+  --bibliography <file> Bibliography (.bib, CSL JSON or YAML) for [@key] citations; replaces
+                        any the Markdown names. Repeat it for several files
+  --csl <file>          Citation style (.csl). Default: Chicago author-date
   --sandbox             For Markdown you did not write (see Requirements)
   --version             Print the CLI version
   -h, --help            Show this help

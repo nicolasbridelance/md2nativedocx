@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import AdmZip from 'adm-zip';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { JobTimeoutError, runJob } from '../src/run-job.mjs';
@@ -112,4 +113,33 @@ test('convert_document is always sandboxed: an image under the root is not read'
   const info = JSON.parse(res.content[0].text);
   assert.ok(info.warnings.some((w) => w.includes('image not embedded (sandbox')), info.warnings.join('\n'));
   assert.ok(!(await readFile(info.outputPath)).includes(Buffer.from('word/media/')));
+});
+
+test('convert_document is always sandboxed: a bibliography the Markdown names is not read; references: still cite', { skip: !hasPandoc }, async () => {
+  const root = await tmpRoot();
+  // Pandoc 3.1.3's own --sandbox lets citeproc read this file (and download a csl: URL); the filter must not.
+  await writeFile(join(root, 'secret.bib'), '@misc{secret, title={Secret title}, year={2026}}\n');
+  const client = await connect({ root });
+  const markdown = [
+    '---',
+    'bibliography: secret.bib',
+    'references:',
+    '- id: lamport',
+    '  type: book',
+    '  author: [{family: Lamport, given: Leslie}]',
+    '  title: A Document Preparation System',
+    '  issued: {date-parts: [[1986]]}',
+    '---',
+    '',
+    'See [@secret] and [@lamport].',
+    '',
+  ].join('\n');
+  const res = await client.callTool({ name: 'convert_document', arguments: { markdown, outputPath: 'cite.docx' } });
+  assert.notEqual(res.isError, true, res.content[0].text);
+  const info = JSON.parse(res.content[0].text);
+  assert.ok(info.warnings.some((w) => w.includes('sandbox mode reads no bibliography') && w.includes('secret.bib')), info.warnings.join('\n'));
+  const docx = await readFile(info.outputPath);
+  const documentXml = new AdmZip(docx).readAsText('word/document.xml');
+  assert.ok(!documentXml.includes('Secret title'));
+  assert.ok(documentXml.includes('(Lamport 1986)'));
 });

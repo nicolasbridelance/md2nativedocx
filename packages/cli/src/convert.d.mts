@@ -91,9 +91,20 @@ export interface ConvertOptions {
    * Run Pandoc with `--sandbox`: it reads only the input and the reference document, never an image, a local
    * file, a URL or a network share named in the Markdown. Images are left out, each with a warning. Use it for
    * Markdown you did not write: a network-share image can leak the Windows user's NTLM hash, a local path can
-   * copy a file into the document, a URL makes the machine fetch it. Default `false`.
+   * copy a file into the document, a URL makes the machine fetch it. Citations still work from `references:`
+   * written in the document and from {@link bibliography} and {@link csl}; a bibliography or style the document
+   * names is not read, with a warning. Default `false`.
    */
   sandbox?: boolean;
+  /**
+   * Bibliography files (BibTeX, BibLaTeX, CSL JSON or YAML) that `[@key]` citations resolve from, as Pandoc's
+   * `--bibliography`: they replace any the document names. Relative paths resolve from {@link cwd}. A file
+   * that does not exist makes `convert()` reject with a `ConversionError` (`stage: 'setup'`). Citations are
+   * resolved only when a bibliography is given here or in the document, or the document has `references:`.
+   */
+  bibliography?: string | readonly string[];
+  /** A CSL style file for the citations and the bibliography, as Pandoc's `--csl`. Default: Chicago author-date. */
+  csl?: string;
   /** Node executable the Lua filter runs the diagram bridge with. Default: `process.execPath`. */
   nodeBin?: string;
 }

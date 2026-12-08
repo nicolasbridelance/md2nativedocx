@@ -68,9 +68,13 @@ Options:
   --lang <tag>          Document language when the Markdown sets no lang: (a BCP 47 tag such
                         as fr-FR), for Word's spelling and grammar check. Default en-US.
                         Overrides MD2NATIVEDOCX_LANG
+  --bibliography <file> Bibliography (.bib, CSL JSON or YAML) for [@key] citations; replaces
+                        any the Markdown names. Repeat it for several files
+  --csl <file>          Citation style (.csl). Default: Chicago author-date
   --sandbox             For Markdown you did not write: Pandoc reads no image, local file,
-                        URL or network share (images are left out, with a warning). It does
-                        not isolate the process or restrict the -o path.
+                        URL or network share (images are left out, with a warning), nor a
+                        bibliography or style the Markdown names (only --bibliography and
+                        --csl). It does not isolate the process or restrict the -o path.
                         Same as MD2NATIVEDOCX_SANDBOX=1
   --version             Print the CLI version
   -h, --help            Show this help
@@ -80,7 +84,7 @@ Exit codes: 0 written (warnings, if any, are in the .log); 1 conversion failed;
 `;
 
 function parseArgs(argv) {
-  const args = { input: null, output: null };
+  const args = { input: null, output: null, bibliography: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help') {
@@ -92,6 +96,13 @@ function parseArgs(argv) {
     } else if (a === '--lang') {
       args.lang = argv[++i];
       if (!args.lang) throw new CliError('Missing value for --lang', 2);
+    } else if (a === '--bibliography') {
+      const path = argv[++i];
+      if (!path) throw new CliError('Missing value for --bibliography', 2);
+      args.bibliography.push(path);
+    } else if (a === '--csl') {
+      args.csl = argv[++i];
+      if (!args.csl) throw new CliError('Missing value for --csl', 2);
     } else if (a === '--reference-doc') {
       args.referenceDoc = argv[++i];
       if (!args.referenceDoc) throw new CliError('Missing value for --reference-doc', 2);
@@ -188,6 +199,19 @@ async function main() {
       // The variable stays lenient (the VS Code extension sets it from a setting that may be stale),
       // but never silently.
       cliWarnings.push(`reference document not found, the bundled template was used instead: ${process.env.MD2NATIVEDOCX_REFERENCE_DOC}`);
+    }
+    // Like the template: inside the working directory, and an export fails rather than ship without it.
+    if (args.bibliography.length > 0) {
+      options.bibliography = args.bibliography.map((path) => {
+        const resolved = resolveSafePath(path, cwd);
+        if (!existsSync(resolved)) throw new CliError(`Bibliography not found: ${path}`, 2);
+        return resolved;
+      });
+    }
+    if (args.csl !== undefined) {
+      const csl = resolveSafePath(args.csl, cwd);
+      if (!existsSync(csl)) throw new CliError(`Citation style not found: ${args.csl}`, 2);
+      options.csl = csl;
     }
   } catch (err) {
     if (err instanceof CliError) {

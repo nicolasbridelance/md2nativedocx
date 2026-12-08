@@ -114,7 +114,8 @@ export function createServer({
         'Convert a whole Markdown document, in one call, to the final .docx where every ```mermaid (or ```plantuml sequence, class, state or activity) block is an editable Word diagram. ' +
         'Writes the file under the server root (never overwrites) and returns its path, with each warning tied to its diagram (number and Markdown line) ' +
         'so the right block can be fixed before converting the whole document again. Notes, placed the same way, need no fix: ' +
-        'they say why a correct flowchart was drawn as shapes rather than SmartArt. Needs Pandoc on the server.',
+        'they say why a correct flowchart was drawn as shapes rather than SmartArt. Citations ([@key]) resolve from references: written in the ' +
+        'front matter; a bibliography or citation style file the Markdown names is not read. Needs Pandoc on the server.',
       inputSchema: {
         markdown: z.string().min(1).max(MAX_MARKDOWN_LENGTH).describe('The Markdown document'),
         outputPath: z.string().min(1).max(512).describe('Relative path of the .docx to create, inside the server root'),

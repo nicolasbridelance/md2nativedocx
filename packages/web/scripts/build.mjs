@@ -87,7 +87,7 @@ copyFileSync(here('../../cli/assets/reference.docx'), `${dist}/reference.docx`);
 copyFileSync(here('../../cli/assets/reference.odt'), `${dist}/reference.odt`);
 copyFileSync(here('../../cli/assets/md2nativedocx.opendocument'), `${dist}/md2nativedocx.opendocument`);
 // The callout and cross-reference filters the CLI runs, run as is by pandoc.wasm (engine.mjs).
-for (const name of ['callouts.lua', 'crossrefs.lua', 'criticmarkup.lua']) copyFileSync(here(`../../pandoc-filter/${name}`), `${dist}/${name}`);
+for (const name of ['callouts.lua', 'crossrefs.lua', 'criticmarkup.lua', 'citations.lua']) copyFileSync(here(`../../pandoc-filter/${name}`), `${dist}/${name}`);
 // The link-preview image named by the page's og:image (assets/README.md says how it is made).
 copyFileSync(here('../assets/og-image.png'), `${dist}/og-image.png`);
 // Submitted to Google Search Console and Bing Webmaster Tools.

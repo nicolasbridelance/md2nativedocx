@@ -236,6 +236,53 @@ test('MD2NATIVEDOCX_SANDBOX=1 turns sandbox on; anything else leaves it off', ()
   assert.equal(readConvertOptionsFromEnv({ MD2NATIVEDOCX_SANDBOX: '0' }).sandbox, undefined);
 });
 
+// --- citations: Pandoc 3.1.3's --sandbox does not stop citeproc, so the filter keeps the document's own files out. ---
+
+const KNUTH_BIB = '@book{knuth, author={Donald Knuth}, title={The Art of Computer Programming}, year={1968}}\n';
+
+/** The body text of a converted document, tags dropped. */
+function bodyText(document) {
+  return documentXml(document).replace(/<[^>]+>/g, '');
+}
+
+test('citations: the bibliography the document names is read without sandbox, and not under it (with a warning)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2n-cite-'));
+  try {
+    writeFileSync(join(dir, 'refs.bib'), KNUTH_BIB);
+    const markdown = '---\nbibliography: refs.bib\n---\n\nSee [@knuth] and [@nobody].\n';
+    const open = await convert(markdown, { cwd: dir });
+    assert.match(bodyText(open.document), /See \(Knuth 1968\) and/);
+    assert.deepEqual(open.warnings, ['warning: citation not found in the bibliography: nobody']);
+    const sandboxed = await convert(markdown, { cwd: dir, sandbox: true });
+    // Nothing left to cite from: citeproc does not run, the citations stay as written.
+    assert.match(bodyText(sandboxed.document), /See \[@knuth\] and \[@nobody\]\./);
+    assert.ok(sandboxed.warnings.some((w) => w.includes('sandbox mode reads no bibliography') && w.includes('refs.bib')), sandboxed.warnings.join('\n'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("citations: the caller's bibliography, relative to cwd, is used under the sandbox, in .docx and .odt", async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2n-cite-'));
+  try {
+    writeFileSync(join(dir, 'refs.bib'), KNUTH_BIB);
+    const markdown = 'See [@knuth].\n';
+    const docx = await convert(markdown, { cwd: dir, sandbox: true, bibliography: 'refs.bib' });
+    assert.match(bodyText(docx.document), /See \(Knuth 1968\)\./);
+    assert.deepEqual(docx.warnings, []);
+    const odt = await convert(markdown, { cwd: dir, sandbox: true, bibliography: ['refs.bib'], format: 'odt' });
+    assert.match(new AdmZip(odt.document).readAsText('content.xml'), /\(Knuth 1968\)/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('citations: a bibliography or style that does not exist is a setup error, before Pandoc runs', async () => {
+  for (const options of [{ bibliography: 'missing.bib' }, { csl: 'missing.csl' }]) {
+    await assert.rejects(convert('[@x]\n', { ...options, pandocBin: 'no-such-pandoc' }), (err) => err instanceof ConversionError && err.stage === 'setup');
+  }
+});
+
 // --- document language: the language Word checks spelling in, when the Markdown sets none. ---
 
 /**

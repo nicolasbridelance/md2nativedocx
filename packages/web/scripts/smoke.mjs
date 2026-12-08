@@ -26,6 +26,7 @@ const convert = createConverter(pandoc, {
   calloutsFilter: readFileSync(here('../../pandoc-filter/callouts.lua'), 'utf8'),
   crossrefsFilter: readFileSync(here('../../pandoc-filter/crossrefs.lua'), 'utf8'),
   criticFilter: readFileSync(here('../../pandoc-filter/criticmarkup.lua'), 'utf8'),
+  citationsFilter: readFileSync(here('../../pandoc-filter/citations.lua'), 'utf8'),
 });
 const markdown = readFileSync(here('../test/fixtures/smoke.md'), 'utf8');
 const steps = [];
@@ -51,6 +52,9 @@ if (/TargetMode="External"/.test(pkg.readText('word/_rels/document.xml.rels'))) 
 if (!/<w:ins [^>]*w:author=/.test(documentXml) || !/<w:del [^>]*w:author=/.test(documentXml)) fail('CriticMarkup: no Word revision');
 if (!names.includes('word/comments.xml') || !pkg.readText('word/comments.xml').includes('À revoir.')) fail('CriticMarkup: no Word comment');
 if (/\{\+\+|\{--|\{==|\{>>/.test(documentXml)) fail('CriticMarkup: a delimiter was left in the text');
+// Citations: citeproc from `references:`, the bibliography file the document names not read (with a warning).
+if (!documentXml.includes('(Lamport 1986)') || !documentXml.includes('A Document Preparation System')) fail('citation not resolved');
+if (!result.warnings.some((w) => w.includes('not-read.bib'))) fail('no warning for the bibliography file not read');
 const workbookBytes = archive.bytes(/** @type {string} */ (names.find((n) => n.endsWith('.xlsx'))));
 if (!workbookBytes) fail('embedded workbook unreadable');
 const workbook = await openZip(/** @type {Uint8Array} */ (workbookBytes));

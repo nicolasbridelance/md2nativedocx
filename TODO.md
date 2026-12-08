@@ -53,8 +53,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
            par défaut ; espacement des éléments de liste collés (celui de la source, pas du Normal du
            document) : seulement si ça gêne ;
      - [ ] `.mcpb` pour Claude Desktop (son badge sur le site viendra avec).
-1. **§5.1, lot A — ce que tout document attend** : ~~encadrés~~, ~~légendes et renvois en vrais champs Word~~
-   (faits le 2026-12-08, restes au §5.1), citations et bibliographie. Coût faible, touche tout le monde.
+1. **§5.1, lot A — ce que tout document attend** : ~~encadrés~~, ~~légendes et renvois en vrais champs Word~~,
+   ~~citations et bibliographie~~ (faits le 2026-12-08, restes au §5.1). Coût faible, touche tout le monde.
 2. **§5.1 et §5.2, lot B — le cycle de relecture** : CriticMarkup ⇄ commentaires et révisions de Word,
    dans les deux sens (fait le 2026-12-08 ; restes au §5.1 et au §5.2).
 3. **§5.3 — plugin Obsidian** : le plus gros réservoir de Markdown + Mermaid qui doit finir en Word.
@@ -861,30 +861,33 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
         sans avertissement et revient identique au tour suivant. Restes : une image (pas reprise, palier 3)
         garde sa légende en texte et ses renvois en texte, ce qui décale la numérotation au tour suivant ; les
         légendes faites dans Word (Insérer une légende, signets `_Ref123…`) ne sont pas reconnues ;
-  - [ ] avec les citations (item suivant) : `crossrefs.lua` doit passer avant `--citeproc`, qui prendrait
-        sinon `@fig:x` pour une clé de bibliographie ;
+  - [x] avec les citations : `citations.lua` passe après `crossrefs.lua`, donc `@fig:x` n'est jamais pris pour
+        une clé de bibliographie (test) ;
   - [ ] `odfvalidator` sur `test-corpus/word-verification/crossrefs.odt` (pas de Java sur ce poste ; la CI).
-- [ ] **Citations et bibliographie** (lot A) : `[@clé]` et une bibliographie `.bib`/CSL JSON, par
-      `--citeproc` de Pandoc, à exposer dans le CLI (`--bibliography`, `--csl`), l'extension, le site
-      (fichier déposé avec le `.md`, comme les images) et le MCP. **Bloqué sur une décision du mainteneur**
-      (escalade, tableau de sécurité d'`AGENTS.md`). Constaté le 2026-12-08 avec Pandoc 3.1.3 (celui du CLI et
-      de la CI) : **`--sandbox` n'arrête pas `--citeproc`**. Un en-tête `csl: https://www.zotero.org/styles/apa`
-      a été téléchargé sous `--sandbox` (le style APA s'est appliqué), et `bibliography: refs.bib` lu sans être
-      sur la ligne de commande. Activer les citations ouvrirait donc une lecture de fichier et un accès réseau
-      au Markdown, y compris dans le serveur MCP « toujours en sandbox ». Autres constats : `--citeproc` doit
-      passer après `md2nativedocx.lua` (sinon `@fig:x` devient « (fig:x?) ») ; sans bibliographie, `--citeproc`
-      change `@mot` en « (mot?) », donc ne l'activer que si le document en a une. Proposition :
-  - citeproc seulement si `--bibliography` est donné ou si l'en-tête a `bibliography:` / `references:` ;
-  - **hors sandbox** (CLI par défaut, extension) : comme les images, Pandoc lit ce que le document nomme ;
-  - **sous sandbox** (option du CLI et de l'extension, toujours dans le MCP) : le filtre, qui passe avant
-    citeproc, remplace `bibliography` et `csl` de l'en-tête par ceux de la ligne de commande seulement (passés
-    par variable d'environnement), donc rien que le document nomme n'est lu ni téléchargé ; `references:`
-    écrites dans l'en-tête restent utilisables ;
-  - site et add-in : `pandoc.wasm` n'a ni réseau ni fichier ; `references:` dans l'en-tête, et plus tard un
-    `.bib` déposé avec le `.md` ;
-  - ligne à ajouter au tableau de sécurité : « Markdown qui nomme une bibliographie ou un style CSL (fichier,
-    URL), lu par `--citeproc` hors de `--sandbox` (Pandoc 3.1.3) », mesure ci-dessus, test qui vérifie qu'un
-    `csl:` URL n'est pas téléchargé sous sandbox.
+- [x] **Citations et bibliographie** (lot A) : fait le 2026-12-08 (branche `feat/citations`), après accord du
+      mainteneur sur la règle de sandbox (escalade, ligne ajoutée au tableau de sécurité d'`AGENTS.md`). Constat
+      à l'origine : avec Pandoc 3.1.3, **`--sandbox` n'arrête pas citeproc** (un `csl:` URL téléchargé, un
+      `bibliography:` lu, sandbox active ; `pandoc.utils.citeproc` pareil). Filtre du projet,
+      `packages/pandoc-filter/citations.lua`, qui appelle `pandoc.utils.citeproc` après `crossrefs.lua`, et
+      seulement si le document a une bibliographie ou des `references:` (sinon `@mot` deviendrait « (mot?) »).
+      Sous sandbox (`MD2NATIVEDOCX_SANDBOX=1` : `--sandbox` du CLI, réglage de l'extension, toujours dans le MCP)
+      et toujours dans `pandoc.wasm` (site, add-in), `bibliography`, `csl`, `citation-style` et
+      `citation-abbreviations` de l'en-tête sont retirés, avec un avertissement ; seuls comptent ceux de
+      l'appelant (`convert()` : `bibliography`, `csl` ; CLI : `--bibliography`, répétable, `--csl`, dans le
+      dossier courant comme `--reference-doc`), passés par variable d'environnement. Une bibliographie illisible
+      laisse les citations telles quelles, avec un avertissement ; une clé introuvable est signalée
+      (`citation not found in the bibliography`). Vérifié : tests du filtre (9), de `convert()` (`.docx` et
+      `.odt`), du MCP (un `.bib` sous la racine n'est pas lu) ; test de fumée du site avec `pandoc.wasm` 3.14.
+      Restes :
+  - [ ] VS Code : réglages `md2nativedocx.citations.bibliography` / `.csl` (aujourd'hui, hors sandbox, le
+        document lit ce qu'il nomme ; sous sandbox, seules les `references:` de l'en-tête) ;
+  - [ ] site : un `.bib` déposé avec le `.md`, comme les images (§4, « Convertisseur navigateur, restes ») ;
+  - [ ] MCP : un paramètre de bibliographie (un fichier sous la racine) serait une nouvelle lecture de fichier
+        demandée par la requête : à décider avant de l'ajouter ;
+  - [ ] retour en Markdown : une bibliographie de Pandoc revient en texte, ses appels aussi (pas de champ
+        Zotero ni de source Word à relire) ;
+  - [ ] vraies citations de Word (`CITATION`, sources `customXml`) : hors de la liste de la règle 7, à ne
+        proposer que si un usage le demande.
 - [x] **Commentaires et révisions depuis CriticMarkup** (lot B) : fait le 2026-12-08 (branche
       `feat/criticmarkup`). Les délimiteurs d'une construction complète deviennent des caractères à usage
       privé avant Pandoc (`packages/cli/src/criticMarkup.mjs` ; `{--` deviendrait sinon `{–` et `~~` un

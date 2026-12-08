@@ -27,6 +27,7 @@
     "callouts.lua",
     "crossrefs.lua",
     "criticmarkup.lua",
+    "citations.lua",
     "bin"
   ],
   "scripts": {
