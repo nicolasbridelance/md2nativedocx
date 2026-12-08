@@ -12,7 +12,7 @@ Center), et ce qui reste à faire avant. Préparé le 2026-12-06 (`TODO.md`, ord
 | Confidentialité, conditions, assistance | **Fait.** Six langues, `packages/web/src/text-pages.mjs`. URL ci-dessous. |
 | Compte Partner Center | **Au mainteneur.** Inscription au programme « Microsoft 365 et Copilot » de la place de marché commerciale. |
 | Essais Word sur le web | **Chrome fait (2026-12-06, version publiée le 2026-12-07) ; collage et copie marchent.** Politique 1120 : le complément doit marcher partout où ses ensembles requis existent. `SharedRuntime 1.1` existe sur Word pour Windows, Mac et le web : les trois seront testés par l'équipe de validation. Résultats et points ouverts : « Essai dans Word sur le web » plus bas. |
-| Essais navigateurs | **En cours, bloquant.** Chrome fait ; Edge fait (2026-12-07, copie du volet corrigée, à revérifier déployée) ; Firefox installé, connexion au compte à faire par le mainteneur ; Safari (macOS) à faire. |
+| Essais navigateurs | **En cours, bloquant.** Chrome fait ; Edge fait (2026-12-07 ; copie du volet corrigée, vérifiée en ligne le 2026-12-08) ; Firefox installé, à faire (WebDriver BiDi) ; Safari (macOS) à faire. |
 | Essais Word pour Mac | **À faire, bloquant.** Il faut un Mac (ou un Mac loué à l'heure). |
 | Essai sans clavier | **À vérifier.** Toute fonction doit marcher au toucher seul. Les raccourcis Ctrl+Maj+Alt sont un plus ; chaque action a aussi son bouton. |
 | Captures de la fiche | **À faire.** Voir plus bas. |
@@ -88,8 +88,12 @@ complément » le sont par navigateur : manifeste publié rechargé dans Edge, g
   `clipboard-write` au volet sous Chrome, pas sous Edge. Au vrai clic dans le volet, `execCommand('copy')`
   sur une zone de texte écrit bien le presse-papiers (vérifié, le Markdown y était).
 - **Corrigé** (1f8d4c5) : les trois copies du volet passent par `writeClipboard` (API du presse-papiers,
-  puis la commande de copie, puis le texte sélectionné si les deux échouent). À revérifier dans Edge une fois
-  déployé.
+  puis la commande de copie, puis le texte sélectionné si les deux échouent). **Vérifié en ligne le
+  2026-12-08** : `clipboard-write` toujours refusé au volet, mais « Tout copier » et le bouton « Copier en
+  Markdown » du volet (après la conversion) écrivent le Markdown dans le presse-papiers, carte « Copié. ».
+- Essai refait par `scripts/word-web-cdp.mjs` : un Edge à part (profil dédié, port de débogage), piloté par
+  le protocole du navigateur, sans toucher à l'écran ni à la souris de la personne ; les éléments sont trouvés
+  par leur nom dans tous les cadres, le manifeste donné au champ fichier sans boîte de dialogue.
 - Markdown obtenu : même contenu que la source ; les libellés de liens du flowchart (`|oui|`) reviennent
   dans les nœuds du SmartArt (`"oui : Traitement"`), le SmartArt ne portant pas de libellé de lien.
 
