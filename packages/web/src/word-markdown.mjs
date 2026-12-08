@@ -30,6 +30,7 @@
  *   items as Pandoc reads every list Word made (`word-lists.mjs`);
  * - a title, subtitle, author, date or abstract paragraph comes back as YAML front matter, the form the
  *   Markdown → Word direction turns into those paragraphs again ({@link BODY_METADATA});
+ * - a callout table this project wrote comes back as a GitHub alert, `> [!NOTE]` (`word-callouts.mjs`);
  * - tracked changes and comments come back as CriticMarkup (`{++ ++}`, `{-- --}`, `{>> <<}`), counted, the
  *   form the Markdown → Word direction turns into revisions and comments again (`word-critic.mjs`).
  */
@@ -39,6 +40,7 @@ import { withTableOfContentsAsList } from './word-toc.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
 import { withTightLists } from './word-lists.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
+import { withCalloutMarkers, withCallouts } from './word-callouts.mjs';
 import { mermaidFromSmartArt } from './word-smartart.mjs';
 import { mermaidFromChart } from './word-chart.mjs';
 import { connectorRules, mermaidFromCanvas } from './word-flowchart.mjs';
@@ -452,11 +454,14 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const diagramSource = diagramSources(given);
   /** @type {Map<string, Diagram>} */
   let diagrams = new Map();
+  let calloutPrefix = '';
   const parts = withTableOfContentsAsList(given).map((p) => {
     if (p.name !== 'word/document.xml' || typeof p.data !== 'string') return p;
     const placed = withDrawingPlaceholders(p.data, report, diagramSource);
     diagrams = placed.diagrams;
-    return { ...p, data: placed.xml };
+    const marked = withCalloutMarkers(placed.xml);
+    calloutPrefix = marked.prefix;
+    return { ...p, data: marked.xml };
   });
   const docx = docxFromParts(parts);
   // `track-changes: all`: revisions and comments come as spans, written as CriticMarkup below (Pandoc's default
@@ -467,8 +472,10 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   // diagram inside a table cell is read into its line, and the table counted, like any other block there.
   /** @type {Set<unknown>} */
   const created = new Set();
-  // CriticMarkup after `sanitize`, which drops raw inlines: its delimiters are raw Markdown.
-  const withDiagrams = withMermaidBlocks(withCriticMarkup(sanitize(JSON.parse(read.stdout), report), report), diagrams, report, created);
+  // CriticMarkup and callouts after `sanitize`, which drops raw inlines: their delimiters are raw Markdown. Callouts
+  // before the cells are flattened, which would otherwise count each callout as a table of several lines.
+  const read_ = withCriticMarkup(sanitize(JSON.parse(read.stdout), report), report);
+  const withDiagrams = withMermaidBlocks(calloutPrefix ? withCallouts(read_, calloutPrefix) : read_, diagrams, report, created);
   // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
   const ast = /** @type {{ meta: Record<string, unknown> }} */ (
     withTightLists(withRawMermaidFences(withSingleLineCells(withDiagrams, report), created))
