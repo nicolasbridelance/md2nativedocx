@@ -60,7 +60,8 @@ export function pandocRunner(pandocBin, timeoutMs) {
       if (run.error) {
         const missing = /** @type {{ code?: string }} */ (run.error).code === 'ENOENT';
         throw new ConversionError(
-          missing ? `Pandoc was not found (${pandocBin}); install Pandoc 3.1.3 or later, or set MD2NATIVEDOCX_PANDOC_BIN` : `Pandoc could not run: ${run.error.message}`,
+          // Same wording as convert()'s, which the VS Code extension recognises (`Pandoc failed (exit ENOENT)`).
+          missing ? `Pandoc failed (exit ENOENT): ${pandocBin} was not found; install Pandoc 3.1.3 or later, or set MD2NATIVEDOCX_PANDOC_BIN` : `Pandoc could not run: ${run.error.message}`,
           { stage: 'pandoc', cause: run.error },
         );
       }

@@ -58,10 +58,11 @@ suite('md2nativedocx extension host', () => {
     const top = lenses.filter((l) => l.range.start.line === 0).map((l) => l.command?.command).sort();
     assert.deepEqual(top, ['md2nativedocx.exportDocument', 'md2nativedocx.exportDocumentPptx', 'md2nativedocx.openSettings']);
     const onBlock = lenses.filter((l) => l.range.start.line > 0);
-    assert.equal(onBlock.length, 2, 'what the diagram becomes + Export this diagram…');
+    assert.equal(onBlock.length, 3, 'what the diagram becomes + Export this diagram… + Copy for Word');
     assert.ok(onBlock.some((l) => l.command?.command === 'md2nativedocx.exportBlock'));
+    assert.ok(onBlock.some((l) => l.command?.command === 'md2nativedocx.copyBlockForWord'));
     // Default settings (SmartArt on since the UX review, D1) on `A --> B`: a SmartArt process, plain text.
-    const plan = onBlock.find((l) => l.command?.command !== 'md2nativedocx.exportBlock');
+    const plan = onBlock.find((l) => l.command?.command === '');
     assert.match(plan?.command?.title ?? '', /SmartArt/);
     assert.equal(plan?.command?.command, '');
   });
@@ -136,8 +137,12 @@ suite('md2nativedocx extension host', () => {
       'md2nativedocx.exportBlockDocx',
       'md2nativedocx.exportBlockPptx',
       'md2nativedocx.exportBlockOdt',
+      'md2nativedocx.copyBlockForWord',
       'md2nativedocx.openSettings',
     ]);
+    // A .docx gets its own entry, the way back to Markdown, not the export submenu.
+    const back = contributes.menus?.['explorer/context']?.find((e) => e.command === 'md2nativedocx.wordToMarkdown');
+    assert.equal(back?.when, 'resourceExtname == .docx');
   });
 
   test('exportDocumentPptx command writes a real deck for a Markdown file with a diagram', async () => {
@@ -165,6 +170,35 @@ suite('md2nativedocx extension host', () => {
       const out = path.join(outDir, 'report.odt');
       for (let i = 0; i < 100 && !fs.existsSync(out); i++) await new Promise((r) => setTimeout(r, 250));
       assert.ok(fs.existsSync(out), 'expected report.odt next to the source');
+    } finally {
+      fs.rmSync(outDir, { recursive: true, force: true });
+    }
+  });
+
+  test('wordToMarkdown opens a .docx as Markdown in a new, unsaved editor, and writes no file', async function () {
+    this.timeout(120_000); // an export to .docx, then the way back: two Pandoc runs
+    const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'md2nativedocx-back-suite-'));
+    const mdCopy = path.join(outDir, 'report.md');
+    fs.copyFileSync(FIXTURE, mdCopy);
+    try {
+      void vscode.commands.executeCommand('md2nativedocx.exportDocument', vscode.Uri.file(mdCopy));
+      const docx = path.join(outDir, 'report.docx');
+      for (let i = 0; i < 100 && !fs.existsSync(docx); i++) await new Promise((r) => setTimeout(r, 250));
+      assert.ok(fs.existsSync(docx), 'expected report.docx to be exported first');
+      const before = fs.readdirSync(outDir).sort();
+
+      void vscode.commands.executeCommand('md2nativedocx.wordToMarkdown', vscode.Uri.file(docx));
+      let editor: vscode.TextEditor | undefined;
+      for (let i = 0; i < 100; i++) {
+        editor = vscode.window.activeTextEditor;
+        if (editor?.document.isUntitled && editor.document.languageId === 'markdown') break;
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      assert.ok(editor?.document.isUntitled, 'expected a new, unsaved editor');
+      assert.equal(editor.document.languageId, 'markdown');
+      assert.match(editor.document.getText(), /```mermaid/);
+      assert.deepEqual(fs.readdirSync(outDir).sort(), before, 'nothing written next to the .docx');
+      await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
     } finally {
       fs.rmSync(outDir, { recursive: true, force: true });
     }

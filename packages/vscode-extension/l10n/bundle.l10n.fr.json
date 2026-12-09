@@ -183,5 +183,10 @@
   "Diagram copied. Paste it into Word (Ctrl+V): its shapes stay editable.": "Diagramme copié. Collez-le dans Word (Ctrl+V) : ses formes restent modifiables.",
   "Show notes": "Voir les remarques",
   "{0} note(s) in the log.": "{0} remarque(s) dans le journal.",
-  "Could not copy the diagram: {0}": "Impossible de copier le diagramme : {0}"
+  "Could not copy the diagram: {0}": "Impossible de copier le diagramme : {0}",
+  "Converting to Markdown…": "Conversion en Markdown…",
+  "Read anyway": "Lire quand même",
+  "{0} is more than 50 MB once decompressed, mostly pictures as a rule. Reading it can take a while. Read it anyway?": "{0} dépasse 50 Mo une fois décompressé, le plus souvent à cause des images. La lecture peut prendre du temps. Le lire quand même ?",
+  "View details": "Voir le détail",
+  "Converted to Markdown, with {0} warning(s): some content could not be kept as it was.": "Converti en Markdown, avec {0} avertissement(s) : une partie du contenu n'a pas pu être gardée telle quelle."
 }

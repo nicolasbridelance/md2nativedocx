@@ -126,6 +126,12 @@
         "category": "md2nativedocx"
       },
       {
+        "command": "md2nativedocx.wordToMarkdown",
+        "title": "%command.wordToMarkdown.title%",
+        "shortTitle": "%command.wordToMarkdown.shortTitle%",
+        "category": "md2nativedocx"
+      },
+      {
         "command": "md2nativedocx.enableSetting",
         "title": "%command.enableSetting.title%",
         "category": "md2nativedocx"
@@ -194,6 +200,11 @@
         }
       ],
       "explorer/context": [
+        {
+          "command": "md2nativedocx.wordToMarkdown",
+          "when": "resourceExtname == .docx",
+          "group": "7_modification"
+        },
         {
           "submenu": "md2nativedocx.submenu",
           "when": "resourceExtname == .md || resourceExtname == .mmd || resourceExtname == .qmd",

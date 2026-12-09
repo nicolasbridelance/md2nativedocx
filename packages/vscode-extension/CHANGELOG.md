@@ -5,6 +5,20 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **Open a Word document as Markdown.** Right-click a `.docx` in the Explorer, **Open Word Document as
+  Markdown** (or the command palette): the document opens as Markdown in a new, unsaved editor, so no file
+  next to it, often the very `.md` it was exported from, is overwritten. Tracked changes and comments come
+  back as CriticMarkup, callouts as `> [!NOTE]`, the title block as front matter, and the diagrams
+  md2nativedocx wrote (flowcharts, SmartArt, charts) as their Mermaid source. Pictures and other drawings
+  leave a placeholder, each counted in a warning. A document above 50 MB once decompressed is read only once
+  you say so; above 200 MB, never (the CLI's `md2nativedocx doc.docx -o doc.md`, below).
+- **CLI: `md2nativedocx report.docx -o report.md`**, and `docxToMarkdown()` from `@md2nativedocx/cli`: the
+  same way back, from a file. The archive is read by the project's own ZIP reader, which counts the bytes
+  really decompressed (`--allow-large-input` above 50 MB, refused above 200 MB) and refuses encrypted, ZIP64
+  and multi-disk archives, odd entry names and XML declarations. With Pandoc 3.1.3, captions and
+  cross-references come back as text, with a warning (Pandoc 3.14 reads them).
+
 ## [0.17.0] — 2026-12-08
 
 ### Added

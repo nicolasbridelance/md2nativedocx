@@ -17,6 +17,9 @@ import {
   OutputLockedError,
   BlockNotFoundError,
   ExportFailedError,
+  WordFileTooLargeError,
+  wordToMarkdown,
+  type WordToMarkdownResult,
   type ExportFormat,
   type ExportResult,
   type LayoutOptions,
@@ -66,6 +69,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('md2nativedocx.copyBlockForWord', (uri?: vscode.Uri, blockIndex?: number) =>
       handleCopyBlock(uri, blockIndex),
     ),
+    vscode.commands.registerCommand('md2nativedocx.wordToMarkdown', (uri?: vscode.Uri) => handleWordToMarkdown(uri)),
     vscode.commands.registerCommand('md2nativedocx.openSettings', () =>
       vscode.commands.executeCommand(`${CONFIG_VIEW_ID}.focus`),
     ),
@@ -644,6 +648,62 @@ async function runExportFlow(
   } else if (choice === viewWarnings) {
     const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(outcome.logPath));
     await vscode.window.showTextDocument(doc);
+  }
+}
+
+/**
+ * "Open Word Document as Markdown" (ADR 0014 §B): the `.docx` goes through the CLI's way back and the Markdown
+ * opens in a new, unsaved editor, so no file next to the document (its original `.md`, often) is ever
+ * overwritten. Above 50 MB decompressed the person is asked first; above 200 MB the CLI refuses.
+ */
+async function handleWordToMarkdown(uriArg?: vscode.Uri, allowLarge = false): Promise<void> {
+  let uri = uriArg;
+  if (!uri) {
+    const picked = await vscode.window.showOpenDialog({
+      canSelectMany: false,
+      filters: { [vscode.l10n.t('Word document')]: ['docx'] },
+    });
+    uri = picked?.[0];
+  }
+  if (!uri) return;
+  const target = uri;
+  const outcome = await vscode.window.withProgress<{ ok: true; result: WordToMarkdownResult } | { ok: false; error: unknown }>(
+    { location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Converting to Markdown…'), cancellable: false },
+    async (progress) => {
+      try {
+        const pandocBin = await resolvePandocBin(progress);
+        return { ok: true, result: await wordToMarkdown(target.fsPath, { pandocBin, allowLarge }) };
+      } catch (error) {
+        return { ok: false, error };
+      }
+    },
+  );
+  if (!outcome.ok) {
+    if (outcome.error instanceof WordFileTooLargeError) {
+      outputChannel.appendLine(outcome.error.details || outcome.error.message);
+      const readAnyway = vscode.l10n.t('Read anyway');
+      const choice = await vscode.window.showWarningMessage(
+        vscode.l10n.t('{0} is more than 50 MB once decompressed, mostly pictures as a rule. Reading it can take a while. Read it anyway?', basename(target.fsPath)),
+        { modal: true },
+        readAnyway,
+      );
+      if (choice === readAnyway) await handleWordToMarkdown(target, true);
+      return;
+    }
+    await handleExportError(outcome.error, () => handleWordToMarkdown(target, allowLarge));
+    return;
+  }
+  const { markdown, warnings, notes } = outcome.result;
+  const doc = await vscode.workspace.openTextDocument({ language: 'markdown', content: markdown });
+  await vscode.window.showTextDocument(doc);
+  for (const line of [...warnings, ...notes]) outputChannel.appendLine(`${basename(target.fsPath)}: ${line}`);
+  if (warnings.length > 0) {
+    const viewDetails = vscode.l10n.t('View details');
+    const choice = await vscode.window.showWarningMessage(
+      vscode.l10n.t('Converted to Markdown, with {0} warning(s): some content could not be kept as it was.', warnings.length),
+      viewDetails,
+    );
+    if (choice === viewDetails) outputChannel.show();
   }
 }
 

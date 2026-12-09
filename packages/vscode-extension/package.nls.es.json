@@ -67,6 +67,8 @@
   "command.exportDocumentPptx.shortTitle": "Exportar a PowerPoint",
   "command.exportDocumentOdt.title": "Exportar a LibreOffice (.odt)",
   "command.exportDocumentOdt.shortTitle": "Exportar a LibreOffice",
+  "command.wordToMarkdown.title": "Abrir documento de Word como Markdown",
+  "command.wordToMarkdown.shortTitle": "Abrir como Markdown",
   "command.exportBlockDocx.title": "Exportar este diagrama a Word",
   "command.exportBlockPptx.title": "Exportar este diagrama a PowerPoint",
   "command.exportBlockOdt.title": "Exportar este diagrama a LibreOffice",

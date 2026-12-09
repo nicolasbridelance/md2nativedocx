@@ -113,6 +113,13 @@ LibreOffice shapes whose connectors stay attached when you move a box (*F3* ente
 diagram types are not drawn in `.odt` yet: a note says so in their place. Page and typography settings,
 SmartArt and charts apply to Word only.
 
+**8. And back: a Word document as Markdown**
+
+Right-click a `.docx` in the file list, **Open Word Document as Markdown**: it opens as Markdown in a new,
+unsaved editor. A reviewer's tracked changes and comments come back as CriticMarkup (`{++…++}`, `{>>…<<}`),
+callouts as `> [!NOTE]`, and the diagrams md2nativedocx wrote as their Mermaid source, edits made in Word
+included. Nothing next to the document is overwritten.
+
 **The result, opened**
 
 <img src="docs/demo-word.png" width="480" alt="The resulting .docx: title, box and diamond shapes, and labeled arrows — every one of them an individually selectable native Word shape, not a flattened image"/>

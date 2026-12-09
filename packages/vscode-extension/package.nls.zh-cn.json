@@ -67,6 +67,8 @@
   "command.exportDocumentPptx.shortTitle": "导出为 PowerPoint",
   "command.exportDocumentOdt.title": "导出为 LibreOffice (.odt)",
   "command.exportDocumentOdt.shortTitle": "导出为 LibreOffice",
+  "command.wordToMarkdown.title": "将 Word 文档打开为 Markdown",
+  "command.wordToMarkdown.shortTitle": "打开为 Markdown",
   "command.exportBlockDocx.title": "将此图表导出为 Word",
   "command.exportBlockPptx.title": "将此图表导出为 PowerPoint",
   "command.exportBlockOdt.title": "将此图表导出为 LibreOffice",

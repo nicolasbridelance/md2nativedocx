@@ -80,6 +80,9 @@ export class OutputLockedError extends ExportFailedError {
  * English fallback below — this module stays free of the `vscode` import on
  * purpose (see resolveCliBin), so it cannot call vscode.l10n.t() itself. */
 export class BlockNotFoundError extends ExportFailedError {}
+/** A Word document that decompresses to more than the size read without asking (ADR 0014 §B, 50 MB): the
+ * person may choose to read it anyway, up to the hard limit. */
+export class WordFileTooLargeError extends ExportFailedError {}
 
 /** Resolve the real CLI's bin script (rule #4, AGENTS.md: fixed subprocess
  * argument array, no shell interpolation) — the extension bundles no logic
@@ -286,47 +289,48 @@ function runCli(input: string, output: string, cwd: string, options: RunCliOptio
         resolve();
         return;
       }
-      const stderr = String(stderrRaw ?? '');
-      // Match the CLI's own controlled marker (bin/md2nativedocx.mjs's
-      // `execFile(pandocBin, ...)` callback writes exactly this line, with
-      // `err.code` substituted, when spawning `pandoc` itself throws) rather
-      // than a bare `stderr.includes('ENOENT')` substring search. A plain
-      // substring match also fires on any *other* ENOENT inside the CLI —
-      // found 2026-09-08 on a from-scratch Windows machine: buildReferenceDoc()
-      // shelling out to a missing `unzip` produced `spawnSync unzip ENOENT`,
-      // misclassified as "Pandoc missing" even though Pandoc was fully
-      // provisioned (confirmed via the disk cache) and had never even run yet.
-      if (stderr.includes('md2nativedocx: Pandoc failed (exit ENOENT)')) {
-        // English fallback text — extension.ts shows its own localized string
-        // for this specific, fixed-meaning error instead of err.message. The
-        // full stderr is carried as `details` so the output channel can log
-        // the real cause (missing binary, blocked by policy, ...) rather than
-        // a diagnostic black hole.
-        reject(new PandocMissingError('Pandoc could not be found on this machine.', stderr));
-        return;
-      }
-      // A binary that exists but is blocked by a security policy (AppLocker /
-      // WDAC / SmartScreen) fails with a different signal than ENOENT: on
-      // Windows, exit code 1260 ("This program is blocked by group policy"),
-      // or an EACCES/EPERM in the error message. Retrying won't help here —
-      // the user must contact IT (missing_pandoc_bugfix.md §6).
-      if (isBlockedByPolicy(err, stderr)) {
-        reject(new PandocBlockedByPolicyError('Pandoc execution was blocked by a security policy.', stderr));
-        return;
-      }
-      // Exit code 2 plus the CLI's own R1.1 wording: the output file is open in Word / locked. Exit code
-      // 2 alone is also a usage error, so the message is matched too.
-      if (err.code === 2 && /is open in Word|cannot be overwritten/.test(stderr)) {
-        reject(new OutputLockedError(stderr.trim().split('\n')[0] ?? err.message, stderr, output));
-        return;
-      }
-      // The reason (raw Pandoc/CLI stderr) can't be translated — it's
-      // external tool output. extension.ts prepends a localized "Export
-      // failed: " prefix when displaying it.
-      const firstLine = stderr.trim().split('\n')[0] || err.message;
-      reject(new ExportFailedError(firstLine, stderr || err.message));
+      reject(cliFailure(err, String(stderrRaw ?? ''), output));
     });
   });
+}
+
+/** The typed error for a failed CLI run, from its exit code and stderr. */
+function cliFailure(err: Error & { code?: string | number | null }, stderr: string, output: string): Error {
+  // Match the CLI's own controlled marker (bin/md2nativedocx.mjs's
+  // `execFile(pandocBin, ...)` callback writes exactly this line, with
+  // `err.code` substituted, when spawning `pandoc` itself throws) rather
+  // than a bare `stderr.includes('ENOENT')` substring search. A plain
+  // substring match also fires on any *other* ENOENT inside the CLI —
+  // found 2026-09-08 on a from-scratch Windows machine: buildReferenceDoc()
+  // shelling out to a missing `unzip` produced `spawnSync unzip ENOENT`,
+  // misclassified as "Pandoc missing" even though Pandoc was fully
+  // provisioned (confirmed via the disk cache) and had never even run yet.
+  if (stderr.includes('md2nativedocx: Pandoc failed (exit ENOENT)')) {
+    // English fallback text — extension.ts shows its own localized string
+    // for this specific, fixed-meaning error instead of err.message. The
+    // full stderr is carried as `details` so the output channel can log
+    // the real cause (missing binary, blocked by policy, ...) rather than
+    // a diagnostic black hole.
+    return new PandocMissingError('Pandoc could not be found on this machine.', stderr);
+  }
+  // A binary that exists but is blocked by a security policy (AppLocker /
+  // WDAC / SmartScreen) fails with a different signal than ENOENT: on
+  // Windows, exit code 1260 ("This program is blocked by group policy"),
+  // or an EACCES/EPERM in the error message. Retrying won't help here —
+  // the user must contact IT (missing_pandoc_bugfix.md §6).
+  if (isBlockedByPolicy(err, stderr)) {
+    return new PandocBlockedByPolicyError('Pandoc execution was blocked by a security policy.', stderr);
+  }
+  // Exit code 2 plus the CLI's own R1.1 wording: the output file is open in Word / locked. Exit code
+  // 2 alone is also a usage error, so the message is matched too.
+  if (err.code === 2 && /is open in Word|cannot be overwritten/.test(stderr)) {
+    return new OutputLockedError(stderr.trim().split('\n')[0] ?? err.message, stderr, output);
+  }
+  // The reason (raw Pandoc/CLI stderr) can't be translated — it's
+  // external tool output. extension.ts prepends a localized "Export
+  // failed: " prefix when displaying it.
+  const firstLine = stderr.trim().split('\n')[0] || err.message;
+  return new ExportFailedError(firstLine, stderr || err.message);
 }
 
 /** Path to the `.log` file `md2nativedocx.mjs` writes next to `output` —
@@ -447,4 +451,54 @@ export function resolveBlockForCursor(sourceText: string, cursorLine: number): M
   const atCursor = blockAtLine(blocks, cursorLine);
   if (atCursor) return atCursor;
   return blocks.length === 1 ? (blocks[0] ?? null) : null;
+}
+
+/** What the way back from Word gives: the Markdown, and what was changed on the way (the CLI's lines). */
+export interface WordToMarkdownResult {
+  markdown: string;
+  /** Things the Markdown could not keep as they were (pictures, foreign drawings, unsafe links…). */
+  warnings: string[];
+  /** Things kept in another form (tracked changes and comments as CriticMarkup). */
+  notes: string[];
+}
+
+/**
+ * A `.docx` to Markdown through the real CLI (`md2nativedocx doc.docx -o doc.md`, ADR 0014 §B), written to a
+ * temporary file and read back, so that nothing next to the source is created or overwritten: the caller shows
+ * the Markdown in a new, unsaved editor.
+ */
+export async function wordToMarkdown(
+  sourcePath: string,
+  options: { pandocBin?: string; allowLarge?: boolean } = {},
+): Promise<WordToMarkdownResult> {
+  const cliBin = resolveCliBin();
+  const env: NodeJS.ProcessEnv = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
+  if (options.pandocBin) env.MD2NATIVEDOCX_PANDOC_BIN = options.pandocBin;
+  const tmpDir = mkdtempSync(join(tmpdir(), 'md2nativedocx-word-'));
+  const output = join(tmpDir, `${basename(sourcePath, extname(sourcePath))}.md`);
+  try {
+    const stderr = await new Promise<string>((resolve, reject) => {
+      const args = [cliBin, sourcePath, '-o', output, ...(options.allowLarge ? ['--allow-large-input'] : [])];
+      execFile(process.execPath, args, { cwd: dirname(sourcePath), encoding: 'utf8', env }, (err, _stdout, stderrRaw) => {
+        const text = String(stderrRaw ?? '');
+        if (!err) {
+          resolve(text);
+          return;
+        }
+        if (text.includes('--allow-large-input')) {
+          reject(new WordFileTooLargeError(text.trim().split('\n')[0] ?? err.message, text));
+          return;
+        }
+        reject(cliFailure(err, text, output));
+      });
+    });
+    const lines = stderr.split(/\r?\n/);
+    return {
+      markdown: readFileSync(output, 'utf8'),
+      warnings: lines.filter((l) => l.startsWith('md2nativedocx: ')).map((l) => l.slice('md2nativedocx: '.length)),
+      notes: lines.filter((l) => l.startsWith('md2nativedocx (info): ')).map((l) => l.slice('md2nativedocx (info): '.length)),
+    };
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
 }
