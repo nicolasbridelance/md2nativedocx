@@ -94,7 +94,7 @@ export function pandocRunner(pandocBin, timeoutMs) {
  *   that decompresses to more than 50 MB (never more than 200 MB).
  * @returns {Promise<{ markdown: string, report: WordMarkdownReport, warnings: string[] }>} `warnings`: what the
  *   installed Pandoc could not read that a newer one does (today: captions and cross-references, which Pandoc
- *   3.1.3 reads without the bookmarks they hang on, so they come back as their text).
+ *   before 3.8.3 read without the bookmarks they hang on, so they come back as their text).
  * @throws {ConversionError} `stage: 'setup'` when the file is refused or too large (`cause` says which), `pandoc`
  *   when Pandoc fails.
  */
@@ -118,7 +118,7 @@ export async function docxToMarkdown(source, options = {}) {
     if (!bookmarksRead && /w:name="_Ref_md2n_\d+"/.test(flatOpc)) {
       warnings.push(
         'captions and cross-references came back as text: this Pandoc does not read the bookmarks they point to ' +
-          '(Pandoc 3.14 does)',
+          '(Pandoc 3.8.3 and later do)',
       );
     }
     return { ...result, warnings };

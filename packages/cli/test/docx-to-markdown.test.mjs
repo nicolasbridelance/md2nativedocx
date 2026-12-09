@@ -186,7 +186,7 @@ test('docxToMarkdown: captions come back as cross-references, or a warning says 
     assert.deepEqual(warnings, []);
     assert.match(markdown, /: Costs \{#tbl:costs\}/);
   } else {
-    // Pandoc 3.1.3 (the CLI's minimum, CI's) reads the .docx without the caption bookmarks.
+    // Pandoc before 3.8.3 (3.1.3 is the CLI's minimum and CI's) reads the .docx without the caption bookmarks.
     assert.equal(warnings.length, 1);
     assert.match(warnings[0], /captions and cross-references came back as text/);
   }

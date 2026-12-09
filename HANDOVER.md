@@ -38,8 +38,9 @@ Open, in order:
    `versions.json`, network disclosure in the root README, `obsidian-release.yml` on a bare `x.y.z` tag
    (never marked latest). Release `0.1.0` done (built by the workflow, three assets). Left: submit at
    community.obsidian.md, signed in with the maintainer's GitHub account (not something an agent does for him). Before any site `pandoc.wasm` bump: versioned engine path (TODO §5.3), or installed plugins break.
-2. Pandoc 3.1.3 drops the `_Ref_md2n_*` bookmarks when reading a `.docx`: captions and cross-references
-   come back as text (warning); pandoc.wasm 3.14 is fine. Find the first Pandoc version that keeps them.
+2. ~~First Pandoc that keeps the `_Ref_md2n_*` bookmarks on the way back~~: **3.8.3** (jgm/pandoc#11296;
+   3.8.2.1 drops them), found 2026-12-09 by bisecting official binaries. Minimum not raised; the warning and
+   docs name 3.8.3. Aim at least that when the pinned Pandoc moves (TODO §2bis).
 3. Release (extension 0.18.0, cli minor) once the above is checked in real Word/VS Code by hand.
 4. Then TODO order: Obsidian `[[#heading]]` as Word cross-references, site `.docx` drop (same reader on
    `DecompressionStream`), images on the way back (palier 3).

@@ -16,8 +16,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 - **CLI: `md2nativedocx report.docx -o report.md`**, and `docxToMarkdown()` from `@md2nativedocx/cli`: the
   same way back, from a file. The archive is read by the project's own ZIP reader, which counts the bytes
   really decompressed (`--allow-large-input` above 50 MB, refused above 200 MB) and refuses encrypted, ZIP64
-  and multi-disk archives, odd entry names and XML declarations. With Pandoc 3.1.3, captions and
-  cross-references come back as text, with a warning (Pandoc 3.14 reads them).
+  and multi-disk archives, odd entry names and XML declarations. With a Pandoc older than 3.8.3
+  (3.1.3 included), captions and cross-references come back as text, with a warning (3.8.3 and later read them).
 
 ## [0.17.0] — 2026-12-08
 

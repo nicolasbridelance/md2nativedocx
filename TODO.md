@@ -823,6 +823,7 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
     partir sans les 17 Mo) ;
   - avertissements du moteur en anglais seulement, même sur la page en français ;
   - Pandoc 3.14 dans la page, 3.1.3 épinglé pour le CLI en CI : à rapprocher (§2bis « Pandoc comme contrat ») ;
+    viser au moins 3.8.3, première version qui relit légendes et renvois d'un `.docx` ;
   - la sélection des blocs de diagramme existe en Lua et en JS (`diagram-blocks.mjs`) : n'en garder qu'une
     si le CLI passe un jour par l'AST JSON.
 - **Conformité, restes** : le hook gitleaks n'est pas installé d'office dans un Codespace (installer gitleaks et
@@ -963,9 +964,11 @@ aujourd'hui que l'add-in.
       l'importent de là). Pandoc installé lancé avec `--sandbox`. Vérifié : aller-retour Markdown → `.docx` →
       Markdown (diagramme, encadré, CriticMarkup, note, en-tête), refus testés (taille comptée et non
       annoncée, chiffrement, ZIP64, multi-volume, noms, DTD). Restes :
-  - [ ] **Pandoc 3.1.3 perd les signets** `_Ref_md2n_*` à la lecture : légendes et renvois reviennent en texte
-        (avertissement) ; avec `pandoc.wasm` 3.14 ils reviennent en `{#tbl:x}` / `@tbl:x`. Trouver la première
-        version qui les garde, puis relever le minimum du CLI ou le dire ;
+  - [x] **Pandoc avant 3.8.3 perd les signets** `_Ref_md2n_*` à la lecture (2026-12-09) : dichotomie sur les
+        binaires officiels, 3.8.2.1 les perd, 3.8.3 les garde (« Docx reader: Handle REF link instruction »,
+        jgm/pandoc#11296) ; légendes et renvois reviennent en `{#tbl:x}` / `@tbl:x` par le CLI avec 3.8.3. Minimum
+        non relevé (3.1.3 suffit au reste) : l'avertissement, le README du CLI, le manuel et le changelog nomment
+        3.8.3. Tombera avec la montée de version de Pandoc (§2bis) ;
   - [x] VS Code : « Ouvrir un document Word en Markdown » (2026-12-09 ; clic droit sur un `.docx`, résultat dans
         un éditeur sans titre, rien d'écrasé ; demande au-delà de 50 Mo ; test dans l'hôte d'extension) ;
   - [ ] site : déposer un `.docx` (même lecteur, sur `DecompressionStream`, en comptant pendant le flux).

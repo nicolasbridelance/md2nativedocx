@@ -197,8 +197,8 @@ inflating (the sizes an archive announces are not trusted); above 50 MB the CLI 
 10 000 entries, odd entry names and any XML document type or entity declaration are refused. Pandoc runs
 with `--sandbox`, and links other than `http`, `https`, `mailto` and `tel` keep their text only.
 
-With Pandoc 3.1.3, captions and cross-references come back as their text, with a warning: that version does
-not read the Word bookmarks they point to (Pandoc 3.14 does).
+With a Pandoc older than 3.8.3 (3.1.3 included), captions and cross-references come back as their text, with a
+warning: those versions do not read the Word bookmarks they point to (3.8.3 and later do).
 
 From code: `docxToMarkdown(bytesOrPath, { allowLarge })` resolves to `{ markdown, report, warnings }`.
 
