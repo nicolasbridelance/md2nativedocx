@@ -1,7 +1,7 @@
 # @md2nativedocx/core
 
-The Mermaid engine of `md2nativedocx` (**Markdown → native Word `.docx`, Mermaid diagrams included**). Pure TypeScript: Mermaid diagram text → intermediate AST → layout coordinates →
-OOXML/DrawingML XML string. No Pandoc, VS Code, or Office.js knowledge — a dependency of
+The diagram engine of `md2nativedocx` (**Markdown → native Word, diagrams included**). Pure TypeScript: Mermaid or PlantUML diagram text → intermediate AST → layout coordinates →
+OOXML/DrawingML XML string (shapes, SmartArt, charts), or ODF drawing XML. Entry point: `renderDiagram()`. No Pandoc, VS Code, or Office.js knowledge — a dependency of
 [`@md2nativedocx/pandoc-filter`](https://www.npmjs.com/package/@md2nativedocx/pandoc-filter), not
 meant to be installed directly by most users.
 

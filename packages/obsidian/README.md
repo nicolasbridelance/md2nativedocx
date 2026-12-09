@@ -32,6 +32,11 @@ Simplified Chinese, and English otherwise.
 | `%% comments %%`, block ids `^abc` | Left out |
 | Front matter (`title`, `author`, `lang`…) | The document's title block and properties |
 
+The engine is the one of the [browser converter](https://md2nativedocx.com/), so the rest of what
+md2nativedocx does works in a note too: LaTeX math as Word equations, `{#fig:x}` captions and `@fig:x`
+cross-references as Word fields, `[@key]` citations from `references:` in the front matter, and CriticMarkup
+(`{++…++}`, `{--…--}`, `{>>…<<}`) as tracked changes and comments.
+
 ## Network use
 
 The plugin needs its conversion engine: Pandoc compiled to WebAssembly (`pandoc.wasm`, about 63 MB).

@@ -1,8 +1,10 @@
 # @md2nativedocx/cli
 
-Convert **Markdown to native Word (`.docx`)** — a complete document conversion (text, tables, footnotes, math)
-in which every embedded **Mermaid** diagram becomes real Word objects (editable OOXML shapes, SmartArt, charts),
-not flattened PNGs. (`md` = Markdown, the input; *native* describes the Word output.) Standalone CLI counterpart to the
+Convert **Markdown to native Word (`.docx`)**, LibreOffice (`.odt`) or PowerPoint (`.pptx`). Each element
+becomes the Word feature it stands for: styles, footnotes and Word equations; **Mermaid and PlantUML
+diagrams as editable shapes, SmartArt and charts**, not pictures; numbered captions and cross-references as
+Word fields; formatted citations; CriticMarkup as tracked changes and comments; callouts as styled boxes.
+(`md` = Markdown, the input; *native* describes the Word output.) Standalone CLI counterpart to the
 [md2nativedocx VS Code extension](https://marketplace.visualstudio.com/items?itemName=md2nativedocx.md2nativedocx),
 useful for CI pipelines, scripts, Git hooks, or any editor other than VS Code.
 
@@ -131,12 +133,25 @@ What exit `0` does **not** tell you:
 Keep the document and its `.log` as job artifacts. If only the `.log` cannot be written, the document is
 kept, the problem is reported on stderr, and the exit code stays `0`.
 
-Every ` ```mermaid ` code block in the Markdown becomes native, editable Word objects, never an embedded
-image: a SmartArt graphic when the diagram fits one (processes, cycles, org charts, mindmaps, timelines,
-kanban boards…), a Word chart with editable data for `pie`, `xychart` and `radar`, and individually
-selectable shapes otherwise. Everything else (headings, tables, lists, LaTeX math, ...) is handled by
-Pandoc as usual. Per-type detail:
-[`docs/coverage.md`](https://github.com/nicolasbridelance/md2nativedocx/blob/main/docs/coverage.md).
+## What the document gets
+
+Pandoc reads the Markdown and writes headings, lists, tables, footnotes, code and LaTeX math (as Word
+equations). On top of that:
+
+| In the Markdown | In the `.docx` |
+|---|---|
+| ` ```mermaid `, ` ```plantuml ` / ` ```puml ` | A SmartArt graphic when the diagram fits one (processes, cycles, org charts, mindmaps, timelines, kanban boards…), a Word chart with editable data for `pie`, `xychart` and `radar`, individually selectable shapes with attached connectors otherwise |
+| `![…](a.png){#fig:a}`, `: Caption {#tbl:b}`, a diagram's `caption="…"` | Numbered captions in `SEQ` fields (pandoc-crossref and Quarto syntaxes) |
+| `@fig:a`, `@Fig:a`, `[-@tbl:b]`, `[@fig:a; @fig:c]` | Cross-references as `REF` fields to the caption |
+| `[@key]` with `bibliography:` / `references:` or `--bibliography` | Citations and a bibliography in the `--csl` style (Chicago author-date by default) |
+| `{++…++}`, `{--…--}`, `{~~a~>b~~}`, `{>>…<<}`, `{==…==}` | Tracked changes, comments and highlight; author from `revision-author:` or `author:` |
+| `> [!NOTE]`…, `> [!info] Title`, `::: {.callout-tip}` | A one-column table in the `Callout Note`… table styles of the template |
+| `--toc` | A table of contents field, refreshed when Word opens the file |
+
+The `.odt` gets the callouts, caption and reference fields, citations and real tracked changes too. Per
+diagram type: [`docs/coverage.md`](https://github.com/nicolasbridelance/md2nativedocx/blob/main/docs/coverage.md).
+
+### Diagram settings
 
 | Variable | Effect |
 |---|---|
