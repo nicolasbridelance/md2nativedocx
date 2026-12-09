@@ -1,4 +1,4 @@
-# Handover — 2026-12-05
+# Handover — 2026-12-09
 
 One entry point for picking this project back up. It is a single snapshot of the project on this
 date; `git log` has anything newer. Earlier handovers live in this file's git history.
@@ -17,7 +17,32 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
-## Branches
+## Session 2026-12-09 (latest; read this first)
+
+All pushed, `main` = `feat/obsidian` = `3442d39`. Done:
+- **READMEs** (root, extension, CLI, core, filter, Obsidian) lead with the whole Markdown ⇄ native Word
+  field (fields, citations, revisions, callouts, way back), diagrams one section among others.
+- **Word → Markdown from a file**: the add-in's engine moved `packages/web/src/word-*.mjs` →
+  `packages/cli/src/word/` (site and add-in import it from there; shared `stored-zip.mjs`). New counted ZIP
+  reader `word/docx-file.mjs` (ADR 0014 §B, zlib `maxOutputLength`), `docxToMarkdown()` exported by the
+  CLI, `md2nativedocx doc.docx -o doc.md [--allow-large-input]`. CI green on it.
+- **VS Code**: right-click a `.docx` → *Open Word Document as Markdown* (untitled editor, nothing
+  overwritten, modal above 50 MB). Extension-host suite runs on Windows with `npx vscode-test` (the npm
+  script skips without DISPLAY); run `node scripts/bundle-cli.mjs` first, the extension uses `dist/vendor`.
+  Only the pptx test fails there, intermittently (Windows `rmSync` lock). Not released yet (CHANGELOG
+  *Unreleased*).
+
+Open, in order:
+1. **Obsidian publication — maintainer decision needed**: Obsidian wants `manifest.json` + `versions.json`
+   at the repo root, releases tagged exactly `0.1.0` with `main.js`/`manifest.json`/`styles.css`, and shows
+   the root README. Recommended: a dedicated public repo (`md2nativedocx-obsidian`) fed from the monorepo
+   build; then a PR to `obsidianmd/obsidian-releases` under the maintainer's account. Neither done.
+2. Pandoc 3.1.3 drops the `_Ref_md2n_*` bookmarks when reading a `.docx`: captions and cross-references
+   come back as text (warning); pandoc.wasm 3.14 is fine. Find the first Pandoc version that keeps them.
+3. Release (extension 0.18.0, cli minor) once the above is checked in real Word/VS Code by hand.
+4. Then TODO order: Obsidian `[[#heading]]` as Word cross-references, site `.docx` drop (same reader on
+   `DecompressionStream`), images on the way back (palier 3).
+
 
 - `main` is green (CI, CodeQL, Pages) since `6149cbe` (2026-12-05). It had been red since 08:45 that
   day: a spell-check fix reached `main` without the commit creating `documentLanguage.mjs`; the branch
