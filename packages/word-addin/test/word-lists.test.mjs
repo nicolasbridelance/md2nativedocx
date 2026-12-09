@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withTightLists } from '../../web/src/word-lists.mjs';
+import { withTightLists } from '../../cli/src/word/word-lists.mjs';
 
 const str = (c) => ({ t: 'Str', c });
 const para = (text) => ({ t: 'Para', c: [str(text)] });

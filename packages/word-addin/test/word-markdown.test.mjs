@@ -11,7 +11,7 @@ import {
   docxFromParts,
   markdownFromWord,
   partsFromFlatOpc,
-} from '../../web/src/word-markdown.mjs';
+} from '../../cli/src/word/word-markdown.mjs';
 
 const REFERENCE_DOCX = fileURLToPath(new URL('../../cli/assets/reference.docx', import.meta.url));
 const PKG = 'xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage"';

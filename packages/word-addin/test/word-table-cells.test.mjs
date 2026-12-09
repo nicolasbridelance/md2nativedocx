@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withSingleLineCells } from '../../web/src/word-table-cells.mjs';
+import { withSingleLineCells } from '../../cli/src/word/word-table-cells.mjs';
 
 const A = ['', [], []];
 const str = (c) => ({ t: 'Str', c });

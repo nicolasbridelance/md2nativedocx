@@ -48,7 +48,7 @@ import { mermaidFromSmartArt } from './word-smartart.mjs';
 import { mermaidFromChart } from './word-chart.mjs';
 import { connectorRules, mermaidFromCanvas } from './word-flowchart.mjs';
 import { elementEnd } from './mermaid-text.mjs';
-import { storedZip } from './zip.mjs';
+import { storedZip } from './stored-zip.mjs';
 
 /** Sizes, in characters of the flat OPC text (Word's XML, images in base64). */
 export const WORD_CONTENT_LIMITS = Object.freeze({

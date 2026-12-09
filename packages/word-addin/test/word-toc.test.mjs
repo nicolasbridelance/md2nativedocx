@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withTableOfContentsAsList } from '../../web/src/word-toc.mjs';
+import { withTableOfContentsAsList } from '../../cli/src/word/word-toc.mjs';
 
 const R = (inner) => `<w:r><w:rPr><w:noProof/></w:rPr>${inner}</w:r>`;
 const field = (instr, result) =>

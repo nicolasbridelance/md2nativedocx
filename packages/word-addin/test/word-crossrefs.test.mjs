@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withCrossReferences } from '../../web/src/word-crossrefs.mjs';
+import { withCrossReferences } from '../../cli/src/word/word-crossrefs.mjs';
 
 const str = (c) => ({ t: 'Str', c });
 const sp = { t: 'Space' };

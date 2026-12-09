@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withCriticMarkup } from '../../web/src/word-critic.mjs';
+import { withCriticMarkup } from '../../cli/src/word/word-critic.mjs';
 
 const str = (c) => ({ t: 'Str', c });
 const space = { t: 'Space' };

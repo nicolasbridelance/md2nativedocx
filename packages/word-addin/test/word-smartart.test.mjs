@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderDiagram } from '@md2nativedocx/core';
-import { mermaidFromSmartArt } from '../../web/src/word-smartart.mjs';
+import { mermaidFromSmartArt } from '../../cli/src/word/word-smartart.mjs';
 
 /** The data part, layout URN and box texts of `source` drawn as SmartArt by the core. */
 function smartArtOf(source) {

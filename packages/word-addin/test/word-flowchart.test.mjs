@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseMermaid, renderDiagram } from '@md2nativedocx/core';
-import { connectorRules, mermaidFromCanvas } from '../../web/src/word-flowchart.mjs';
+import { connectorRules, mermaidFromCanvas } from '../../cli/src/word/word-flowchart.mjs';
 
 /**
  * Shapes the core draws with the preset of another (core's `PRST_BY_SHAPE`), so that Word holds no trace of the

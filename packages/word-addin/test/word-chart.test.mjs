@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderDiagram } from '@md2nativedocx/core';
-import { mermaidFromChart } from '../../web/src/word-chart.mjs';
+import { mermaidFromChart } from '../../cli/src/word/word-chart.mjs';
 
 /** The chart part of `source` drawn as a native Word chart by the core. */
 function chartOf(source) {

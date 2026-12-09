@@ -8,7 +8,7 @@
  *   - `paste`: Paste Markdown, in place of the selection taken at that moment. Only this command pastes on
  *     its own (D4): not Settings, the Add-ins menu, Word reloading the pane.
  *   - `copy`: Copy as Markdown, from the ribbon or the right-click menu (D5): the selection to Markdown
- *     (Word → Markdown, ADR 0014, `packages/web/src/word-markdown.mjs` in the same worker), then to the
+ *     (Word → Markdown, ADR 0014, `packages/cli/src/word/word-markdown.mjs` in the same worker), then to the
  *     clipboard.
  *   - `cut`: Cut as Markdown: the same, then the selection is removed from the document, only once the
  *     Markdown is on the clipboard.
@@ -195,7 +195,7 @@ function convert(markdown, drawingExtent, language = {}) {
  * @param {string} flatOpc
  * @param {boolean} allowLarge The person chose to go on above the size asked about.
  * @param {boolean} [paragraphs] Also the text of each body paragraph, as Word counts them (live Markdown).
- * @returns {Promise<{ markdown: string, report: import('../../web/src/word-markdown.mjs').WordMarkdownReport, paragraphs?: string[], ms: number }>}
+ * @returns {Promise<{ markdown: string, report: import('../../cli/src/word/word-markdown.mjs').WordMarkdownReport, paragraphs?: string[], ms: number }>}
  */
 function toMarkdown(flatOpc, allowLarge, paragraphs = false) {
   if (engine.failed) {

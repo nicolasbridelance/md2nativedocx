@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bodyParagraphTexts } from '../../web/src/word-paragraphs.mjs';
+import { bodyParagraphTexts } from '../../cli/src/word/word-paragraphs.mjs';
 
 /** @param {string} text */
 const p = (text) => `<w:p w:rsidR="00A1"><w:pPr><w:pStyle w:val="Normal"/></w:pPr><w:r><w:t xml:space="preserve">${text}</w:t></w:r></w:p>`;

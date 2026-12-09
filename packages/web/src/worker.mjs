@@ -11,7 +11,7 @@
 
 import { startPandoc } from './pandoc-wasm.mjs';
 import { createConverter } from './engine.mjs';
-import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from './word-markdown.mjs';
+import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from '../../cli/src/word/word-markdown.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
 
 const WASM_URL = `pandoc/pandoc.wasm?v=${PANDOC_RELEASE.version}`;

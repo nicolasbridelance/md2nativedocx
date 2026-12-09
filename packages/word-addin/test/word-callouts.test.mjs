@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withCalloutMarkers, withCallouts } from '../../web/src/word-callouts.mjs';
+import { withCalloutMarkers, withCallouts } from '../../cli/src/word/word-callouts.mjs';
 
 const callout = (style, title, body = '<w:p><w:r><w:t>Corps</w:t></w:r></w:p>') =>
   `<w:tbl><w:tblPr><w:tblStyle w:val="${style}"/></w:tblPr><w:tr><w:tc><w:p><w:r><w:t xml:space="preserve">${title}</w:t></w:r></w:p></w:tc></w:tr>` +
