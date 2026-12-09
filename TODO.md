@@ -61,8 +61,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    (commencé le 2026-12-08, essayé dans un vrai Obsidian le même jour ; restes au §5.3).
 4. **Retours d'usage réels** (§1, « Retours d'usage » ; échantillon réel plus bas) : tout ce qui en sort
    passe devant le reste de cette liste.
-5. **§5.2 — Word → Markdown hors de l'add-in** : `.docx` ouvert depuis le disque (CLI fait le 2026-12-09 ;
-   VS Code, site), « Coller du Word en Markdown » (site, VS Code), images (palier 3).
+5. **§5.2 — Word → Markdown hors de l'add-in** : `.docx` ouvert depuis le disque (CLI et VS Code faits le
+   2026-12-09 ; site), « Coller du Word en Markdown » (site, VS Code), images (palier 3).
 6. **Conformité syntaxique Mermaid 1:1** (§2) : en pause depuis le 2026-12-04 (407/407 au différentiel ;
    les 17 pages restantes sont des types rares). Plus tôt si un retour d'usage montre une erreur de lecture.
 7. **PlantUML, types suivants sur les moteurs existants** (§2) : use case, component (puis deployment),
@@ -966,7 +966,8 @@ aujourd'hui que l'add-in.
   - [ ] **Pandoc 3.1.3 perd les signets** `_Ref_md2n_*` à la lecture : légendes et renvois reviennent en texte
         (avertissement) ; avec `pandoc.wasm` 3.14 ils reviennent en `{#tbl:x}` / `@tbl:x`. Trouver la première
         version qui les garde, puis relever le minimum du CLI ou le dire ;
-  - [ ] VS Code : « Ouvrir un document Word en Markdown » (appelle `docxToMarkdown()`) ;
+  - [x] VS Code : « Ouvrir un document Word en Markdown » (2026-12-09 ; clic droit sur un `.docx`, résultat dans
+        un éditeur sans titre, rien d'écrasé ; demande au-delà de 50 Mo ; test dans l'hôte d'extension) ;
   - [ ] site : déposer un `.docx` (même lecteur, sur `DecompressionStream`, en comptant pendant le flux).
 - [ ] **« Coller du Word en Markdown »** (site, VS Code ; ex-§4) : le presse-papiers donne du HTML, pas
       du flat OPC ; passer par Pandoc `html → gfm` avec le même nettoyage que l'add-in.

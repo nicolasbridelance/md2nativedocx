@@ -91,7 +91,7 @@ seulement s'il est un identifiant sûr (lettres, chiffres, `_`, pas un mot rése
 JavaScript), sinon `n1`, `n2`… ; chaque texte est échappé en entités Mermaid comme pour les SmartArt. Au plus
 2 000 éléments par canevas.
 
-### B. Un fichier `.docx` ouvert depuis le disque (CLI : construit le 2026-12-09 ; site, VS Code : pas encore)
+### B. Un fichier `.docx` ouvert depuis le disque (CLI et VS Code : construit le 2026-12-09 ; site : pas encore)
 
 Décidé avant le code, pour que la règle soit connue. Construit dans le CLI le 2026-12-09
 (`packages/cli/src/word/docx-file.mjs`, lecteur ZIP propre au projet, décompression par `zlib` avec

@@ -62,7 +62,7 @@ Operating instructions for any AI coding agent (Claude Code, Cursor, Codex, or s
    handed to Pandoc built here with stored entries, unsafe links and raw HTML kept out of the Markdown,
    every refusal and every dropped element told to the person. A `.docx` file opened from disk adds the
    counted-decompression caps of ADR 0014 §B (built in the CLI, `packages/cli/src/word/docx-file.mjs`,
-   2026-12-09; not yet on the site or in VS Code). Changing a value there, or adding an
+   2026-12-09, and used by VS Code through it; not yet on the site). Changing a value there, or adding an
    override where ADR 0014 has none, is an escalation. The `.pptx` package is assembled by
    `packages/pptx` itself under ADR 0010; the same "no `External`" rule applies there.
 
@@ -312,7 +312,7 @@ checklist tacked on at the end, it's load-bearing for the architecture itself.
 | Tampered npm release | npm packages | Published only by `publish.yml` with npm trusted publishing (OIDC, no stored token) and provenance |
 | Third-party code shipped without its license notice, or under a license the project does not accept | Bundles of the extension and the browser converter | Notices generated at build from what was bundled (`scripts/third-party-licenses.mjs`); a license outside its allowlist, or no notice, fails the build |
 | Hostile or oversized Word content read back (Word → Markdown) | Word add-in (`packages/web/src/word-markdown.mjs`, ADR 0014 §A) | Flat OPC measured before parsing (person asked above 50 MB, one conversion at a time; refused above 200 MB, no override); `<!DOCTYPE`/`<!ENTITY` refused; part names checked; archive for Pandoc built here with stored entries (nothing to inflate); links outside `http`/`https`/`mailto`/`tel` lose their target and raw HTML is never written (the Markdown is shown elsewhere); each refusal and each dropped link, image or drawing reported, never silent |
-| Zip bomb / decompression ratio | A `.docx` opened from disk: the CLI's `md2nativedocx doc.docx -o doc.md` and `docxToMarkdown()` (`packages/cli/src/word/docx-file.mjs`); the site and VS Code, not built yet. Not the add-in path above, which inflates nothing | ADR 0014 §B: decompressed bytes counted while inflating (declared sizes not trusted), person asked above 50 MB total (`--allow-large-input` in the CLI), refused above 200 MB, 10 000 entries, no ZIP64/encryption/multi-disk |
+| Zip bomb / decompression ratio | A `.docx` opened from disk: the CLI's `md2nativedocx doc.docx -o doc.md` and `docxToMarkdown()` (`packages/cli/src/word/docx-file.mjs`), and VS Code through the CLI; the site, not built yet. Not the add-in path above, which inflates nothing | ADR 0014 §B: decompressed bytes counted while inflating (declared sizes not trusted), person asked above 50 MB total (`--allow-large-input` in the CLI), refused above 200 MB, 10 000 entries, no ZIP64/encryption/multi-disk |
 | Supply chain | Whole repo | `npm audit` + Dependabot/Renovate in CI; every new dependency justified in the PR (rule 6 above) |
 | Secret leakage | Whole repo, public from commit #1 | `gitleaks` on staged changes in a pre-commit hook (`scripts/git-hooks/pre-commit`, installed by `npm run hooks:install` as a copy, never through `core.hooksPath`) and on every push and PR in CI |
 | Untested untrusted input | Mermaid parser — the most exposed boundary, since input may be AI-generated on someone else's behalf | Property-based / fuzz testing (e.g. `fast-check`) specifically on this boundary, not just example-based unit tests |
