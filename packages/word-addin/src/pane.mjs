@@ -21,7 +21,8 @@
  * The pane has one section per direction, each named by it and with one gesture (UX_SPEC §2.4): Markdown →
  * Word, a box that takes a paste (Ctrl+V) or a dropped .md file and puts it at the cursor; Word → Markdown,
  * the whole document's Markdown beside the page (D11), the cursor's line marked and kept in view, a click
- * on a line taking Word's cursor to its paragraph (live-map.mjs), with one "Copy all" button. Each action's
+ * on a line taking Word's cursor to its paragraph (live-map.mjs), with one "Copy all" button; the line typed in
+ * follows the typing (live-edit.mjs), the whole is reconciled when the typing stops. Each action's
  * receipt (card, notes, feedback) sits under the section of its direction.
  *
  * Ctrl+Shift+Alt+V, C and X run paste, copy and cut. Started with the pane closed, a shortcut closes it
@@ -43,6 +44,7 @@ import { drawingExtentFromPageSetup, drawingExtentInCell } from './page-extent.m
 import { ICON_STYLES, SMARTART_STYLES, THEMES, DEFAULTS, loadSettings, saveSettings } from './settings.mjs';
 import { markdownFileName, savedLine, summary, textFor, wayBackNotes } from './pane-text.mjs';
 import { lineOfParagraph, mapParagraphs, paragraphOfLine } from './live-map.mjs';
+import { codeLines, exactLine, lineDelta, splicedLine } from './live-edit.mjs';
 import { feedbackIssueUrl } from '../../web/src/feedback-report.mjs';
 import { BUILD_INFO } from '../../web/src/build-info.mjs';
 
@@ -133,6 +135,8 @@ worker.onmessage = (event) => {
       engine.version = m.pandocVersion;
       $('engine').textContent = t.engineReady(m.pandocVersion);
       scheduleLive();
+      // Shown, the live block's first conversion warms the reading itself; hidden, nothing will before an action.
+      if (!liveWanted()) warmUp(true);
     } else {
       $('engine').textContent = t.engineLoading;
     }
@@ -194,7 +198,8 @@ function convert(markdown, drawingExtent, language = {}) {
  * ADR 0014's limits).
  * @param {string} flatOpc
  * @param {boolean} allowLarge The person chose to go on above the size asked about.
- * @param {boolean} [paragraphs] Also the text of each body paragraph, as Word counts them (live Markdown).
+ * @param {boolean} [paragraphs] The live Markdown's reading of the whole document: also the text of each
+ *   body paragraph, as Word counts them, and the sections read kept in the worker for its next reading.
  * @returns {Promise<{ markdown: string, report: import('../../cli/src/word/word-markdown.mjs').WordMarkdownReport, paragraphs?: string[], ms: number }>}
  */
 function toMarkdown(flatOpc, allowLarge, paragraphs = false) {
@@ -983,8 +988,14 @@ function setEntryWords(mode) {
 
 // --- Live Markdown (UX_SPEC §2.4, D11) ------------------------------------------------------------------
 
-/** Quiet time after the last change to the document before its Markdown is redone, at the least. */
+/** Quiet time after a paragraph was added or removed (or the block shown) before the Markdown is redone, at the least. */
 const LIVE_DOCUMENT_DELAY_MS = 800;
+/**
+ * Quiet time after typing before the whole document is read again: the line typed in already follows the
+ * typing ({@link updateParagraphs}), the whole reading only reconciles what a single line cannot show
+ * (numbering, notes, cross-references, a paragraph Pandoc writes differently in context).
+ */
+const LIVE_RECONCILE_DELAY_MS = 3000;
 /**
  * Word is frozen while it hands the document over (`getOoxml()`: ~0.45 s for 53 pages, 16.0.20625). The quiet
  * time is also at least this many times the last hand-over: someone typing with pauses shorter than that never
@@ -993,6 +1004,8 @@ const LIVE_DOCUMENT_DELAY_MS = 800;
 const LIVE_READ_SPACING = 4;
 /** Quiet time after the last selection change before the cursor's line is marked. */
 const LIVE_CURSOR_DELAY_MS = 150;
+/** More paragraphs changed at once than this (a replace all, a paste): the reconciliation does it. */
+const LIVE_LINE_UPDATES_MAX = 3;
 /**
  * Above this much Word content (the flat OPC's characters, pictures included), the live block points to
  * Save as .md instead of converting: a conversion holds the worker, and an action clicked meanwhile waits
@@ -1005,9 +1018,22 @@ let cursorTimer = 0;
  * One refresh at a time: a change during a refresh asks for another once it is done, instead of a second
  * hand-over by Word and a second conversion queued in the worker (where a click on Paste would wait behind them).
  */
-const refresh = { running: false, again: false, lastReadMs: 0 };
-/** The Markdown shown, and the line each of the document's paragraphs became (live-map.mjs). */
-const live = { markdown: '', lines: /** @type {number[]} */ ([]), here: -1, pinned: false };
+const refresh = { running: false, again: false, lastReadMs: 0, done: 0 };
+/**
+ * The Markdown shown, as lines (`rows`) and whole; the line each of the document's paragraphs became
+ * (live-map.mjs) and the text that line was written from (`texts`); the lines of code blocks; whether a
+ * paragraph was added or removed since (`moved`: the paragraphs' lines no longer known until the next refresh).
+ */
+const live = {
+  markdown: '',
+  rows: /** @type {string[]} */ ([]),
+  lines: /** @type {number[]} */ ([]),
+  texts: /** @type {string[]} */ ([]),
+  code: /** @type {Set<number>} */ (new Set()),
+  moved: false,
+  here: -1,
+  pinned: false,
+};
 
 /**
  * Converting is worth it only when the block can be seen and the engine is up, between actions, and not
@@ -1015,14 +1041,17 @@ const live = { markdown: '', lines: /** @type {number[]} */ ([]), here: -1, pinn
  */
 const liveWanted = () => !$('live').hidden && document.visibilityState === 'visible' && engine.ready && !busy && !live.pinned;
 
-/** The document changed, or the block came into view: its Markdown is redone once things are quiet. */
-function scheduleLive() {
+/**
+ * The document changed, or the block came into view: its Markdown is redone once things are quiet.
+ * @param {number} [quiet] The quiet time asked for: shorter when the paragraphs moved, whatever is asked.
+ */
+function scheduleLive(quiet = LIVE_DOCUMENT_DELAY_MS) {
   clearTimeout(documentTimer);
   if (refresh.running) {
     refresh.again = true;
     return;
   }
-  const delay = Math.max(LIVE_DOCUMENT_DELAY_MS, LIVE_READ_SPACING * refresh.lastReadMs);
+  const delay = Math.max(live.moved ? LIVE_DOCUMENT_DELAY_MS : quiet, LIVE_READ_SPACING * refresh.lastReadMs);
   documentTimer = window.setTimeout(() => void refreshLive(), delay);
 }
 
@@ -1033,11 +1062,22 @@ function scheduleCursor() {
   cursorTimer = window.setTimeout(() => void followCursor(), LIVE_CURSOR_DELAY_MS);
 }
 
+let warmed = false;
+/**
+ * Pandoc's first run after the start is slow (~2.5 s on its own, measured 2026-12-09, while the browser
+ * compiles it fully), whatever its size: done once, at a quiet time, so that the person's first action does
+ * not pay for it. The live block's first reading warms the reading; this warms the rest.
+ * @param {boolean} read Also the reading of a Word document (nothing has read one yet).
+ */
+function warmUp(read) {
+  if (warmed) return;
+  warmed = true;
+  worker.postMessage({ type: 'warm', read });
+}
+
 /** @param {string} hint Shown alone, in place of the Markdown. */
 function showLiveHint(hint) {
-  live.markdown = '';
-  live.lines = [];
-  live.here = -1;
+  Object.assign(live, { markdown: '', rows: [], lines: [], texts: [], code: new Set(), here: -1 });
   $('live-text').replaceChildren();
   $('live-text').hidden = true;
   $('live-copy').hidden = true;
@@ -1045,34 +1085,47 @@ function showLiveHint(hint) {
   $('live-hint').textContent = hint;
 }
 
+/** @param {string} line */
+function lineElement(line) {
+  const div = Object.assign(document.createElement('div'), { className: 'ln', textContent: line });
+  div.setAttribute('role', 'listitem');
+  return div;
+}
+
 /**
+ * Shows the document's Markdown: only the lines that differ from those shown are replaced, so the box neither
+ * jumps nor flickers, and a long document costs no more than the lines that changed.
  * @param {string} markdown
- * @param {number[]} lines
+ * @param {string[]} paragraphs Each body paragraph's text, as the Markdown was written from it.
  * @param {string} notes What the Markdown does not keep as it was, as Copy as Markdown's notes say it.
  */
-function showLiveMarkdown(markdown, lines, notes) {
+function showLiveMarkdown(markdown, paragraphs, notes) {
   const box = $('live-text');
-  const scroll = box.scrollTop;
-  box.replaceChildren(...markdown.split('\n').map((line, index) => {
-    const div = Object.assign(document.createElement('div'), { className: 'ln', textContent: line });
-    div.dataset.line = String(index);
-    div.setAttribute('role', 'listitem');
-    return div;
-  }));
+  const rows = markdown.split('\n');
+  const { start, removed, added } = lineDelta(box.hidden ? [] : live.rows, rows);
+  if (box.hidden) box.replaceChildren();
+  box.querySelector('.ln.here')?.classList.remove('here');
+  for (let i = 0; i < removed; i++) box.children[start]?.remove();
+  box.insertBefore(fragmentOf(added), box.children[start] ?? null);
   box.hidden = false;
-  box.scrollTop = scroll; // a redo after typing keeps the place; the cursor's line follows below
-  live.markdown = markdown;
-  live.lines = lines;
-  live.here = -1;
+  Object.assign(live, { markdown, rows, lines: mapParagraphs(paragraphs, markdown), texts: paragraphs, code: codeLines(rows), moved: false, here: -1 });
   $('live-copy').hidden = false;
   $('live-readonly').hidden = false;
   $('live-hint').textContent = notes;
+}
+
+/** @param {string[]} lines */
+function fragmentOf(lines) {
+  const fragment = document.createDocumentFragment();
+  fragment.append(...lines.map(lineElement));
+  return fragment;
 }
 
 /**
  * Reads the document from Word and redoes its Markdown. Word hands over only the flat OPC: the paragraphs'
  * texts, which find each paragraph's line, are read from it in the worker (word-paragraphs.mjs), because
  * asking Word for them froze it twice as long as `getOoxml()` itself (~0.85 s for 53 pages, 16.0.20625).
+ * The worker reads again only the sections of the document that changed (word-read-cache.mjs).
  */
 async function refreshLive() {
   if (!liveWanted()) return;
@@ -1088,9 +1141,10 @@ async function refreshLive() {
     refresh.lastReadMs = performance.now() - started;
     if (flatOpc.length > LIVE_MAX_CHARS) return showLiveHint(t.live.tooLarge);
     const result = await toMarkdown(flatOpc, false, true);
+    refresh.done++;
     const markdown = result.markdown.replace(/\s+$/, '');
     if (!markdown) return showLiveHint(t.live.empty);
-    showLiveMarkdown(markdown, mapParagraphs(result.paragraphs ?? [], markdown), wayBackNotes(t, result.report).join(' '));
+    showLiveMarkdown(markdown, result.paragraphs ?? [], wayBackNotes(t, result.report).join(' '));
     await followCursor();
   } catch {
     // A document Word will not give now (closing, a dialog open) or content the way back refuses: the
@@ -1098,7 +1152,92 @@ async function refreshLive() {
     showLiveHint(t.live.unavailable);
   } finally {
     refresh.running = false;
+    warmUp(false);
     if (refresh.again) scheduleLive();
+  }
+}
+
+/**
+ * The line a paragraph can be brought up to date on, alone: its own (no other paragraph shares it, as
+ * the cells of a table row do), not code, not a table row; -1 otherwise.
+ * @param {number} index
+ */
+function ownLine(index) {
+  const line = live.lines[index] ?? -1;
+  if (line < 0 || live.code.has(line) || /^\s*\|/.test(live.rows[line] ?? '|')) return -1;
+  if (live.lines.some((other, j) => other === line && j !== index)) return -1;
+  return line;
+}
+
+/** @param {number} line @param {string} text */
+function setRow(line, text) {
+  live.rows[line] = text;
+  live.markdown = live.rows.join('\n');
+  const div = $('live-text').children[line];
+  if (div) div.textContent = text;
+}
+
+/** Paragraphs Word said changed, not yet brought up to date; and whether that is under way. */
+const lineUpdates = { ids: /** @type {Set<string>} */ (new Set()), running: false, seq: 0, latest: /** @type {Map<number, number>} */ (new Map()) };
+
+/**
+ * Brings the lines of the paragraphs Word says changed up to date, without reading the whole document:
+ * each paragraph's text is read (a small read, Word is not held), the change made in its line at once
+ * (live-edit.mjs `splicedLine`), then the paragraph alone goes through Pandoc and its exact line replaces
+ * that (`exactLine`). A paragraph this cannot do exactly is left to the reconciliation.
+ * @param {string[]} ids The paragraphs' `uniqueLocalId`s, as the event gives them.
+ */
+async function updateParagraphs(ids) {
+  for (const id of ids) lineUpdates.ids.add(id);
+  if (lineUpdates.running) return;
+  lineUpdates.running = true;
+  try {
+    while (lineUpdates.ids.size) {
+      const batch = [...lineUpdates.ids];
+      lineUpdates.ids.clear();
+      if (!live.markdown || live.moved || !liveWanted() || batch.length > LIVE_LINE_UPDATES_MAX) continue;
+      for (const id of batch) await updateParagraph(id);
+    }
+  } finally {
+    lineUpdates.running = false;
+  }
+}
+
+/** @param {string} id */
+async function updateParagraph(id) {
+  const seq = ++lineUpdates.seq;
+  const generation = refresh.done;
+  try {
+    const exact = await Word.run(async (context) => {
+      const paragraph = context.document.getParagraphByUniqueLocalId(id);
+      paragraph.load('text');
+      // The paragraph's index in the body, counted as followCursor counts the cursor's.
+      const before = context.document.body.getRange('Start').expandTo(paragraph.getRange('Whole')).paragraphs;
+      before.load('$none');
+      await context.sync();
+      const index = before.items.length - 1;
+      const line = ownLine(index);
+      if (line < 0 || live.moved) return null;
+      lineUpdates.latest.set(index, seq);
+      const spliced = splicedLine(live.rows[line], live.texts[index] ?? '', paragraph.text);
+      if (spliced !== null) {
+        setRow(line, spliced);
+        live.texts[index] = paragraph.text;
+      }
+      const ooxml = paragraph.getOoxml();
+      await context.sync();
+      return { index, line, text: paragraph.text, ooxml: ooxml.value };
+    });
+    if (!exact) return;
+    const { markdown } = await toMarkdown(exact.ooxml, false);
+    // Applied only if nothing newer came: no later change to this paragraph, no reading of the whole since.
+    if (lineUpdates.latest.get(exact.index) !== seq || refresh.done !== generation || live.moved) return;
+    const row = exactLine(live.rows[exact.line], markdown);
+    if (row === null) return;
+    setRow(exact.line, row);
+    live.texts[exact.index] = exact.text;
+  } catch {
+    // The paragraph is gone, or Word would not give it now: the reconciliation brings the line up to date.
   }
 }
 
@@ -1123,7 +1262,7 @@ async function followCursor() {
     const box = $('live-text');
     box.querySelector('.ln.here')?.classList.remove('here');
     live.here = line;
-    const div = /** @type {HTMLElement | null} */ (box.querySelector(`.ln[data-line="${line}"]`));
+    const div = /** @type {HTMLElement | undefined} */ (box.children[line]);
     if (!div) return;
     div.classList.add('here');
     const top = div.offsetTop - box.offsetTop;
@@ -1137,7 +1276,7 @@ async function followCursor() {
 async function goToLine(event) {
   const div = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest('.ln'));
   if (!div || busy) return;
-  const index = paragraphOfLine(live.lines, Number(div.dataset.line));
+  const index = paragraphOfLine(live.lines, Array.prototype.indexOf.call($('live-text').children, div));
   if (index < 0) return;
   try {
     await Word.run(async (context) => {
@@ -1168,21 +1307,29 @@ async function copyLive() {
 }
 
 /**
- * Follows the document: each selection change marks the cursor's line; each change to a paragraph, where
- * Word signals it (WordApi 1.6), redoes the Markdown. Without that event, the Markdown is redone when the
- * pane is shown again and after each action of the pane.
+ * Follows the document: each selection change marks the cursor's line; where Word signals changes to
+ * paragraphs (WordApi 1.6), a changed paragraph's line follows at once and the whole is reconciled once the
+ * typing stops; a paragraph added or removed moves the lines after it, so the whole is redone sooner.
+ * Without those events, the Markdown is redone when the pane is shown again and after each action of the pane.
  */
 function followDocument() {
   Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, scheduleCursor);
   if (Office.context.requirements.isSetSupported('WordApi', '1.6')) {
-    const changed = async () => {
+    /** @param {{ uniqueLocalIds?: string[] }} event */
+    const changed = async (event) => {
       unpinLive();
+      scheduleLive(LIVE_RECONCILE_DELAY_MS);
+      void updateParagraphs(event.uniqueLocalIds ?? []);
+    };
+    const moved = async () => {
+      unpinLive();
+      live.moved = true;
       scheduleLive();
     };
     Word.run(async (context) => {
       context.document.onParagraphChanged.add(changed);
-      context.document.onParagraphAdded.add(changed);
-      context.document.onParagraphDeleted.add(changed);
+      context.document.onParagraphAdded.add(moved);
+      context.document.onParagraphDeleted.add(moved);
       await context.sync();
     }).catch(() => {
       // Not offered in this Word after all: the Markdown is redone on showing the pane and after actions.
