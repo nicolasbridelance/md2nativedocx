@@ -86,6 +86,7 @@ md2nativedocx/
 ├── CODE_OF_CONDUCT.md           # Contributor Covenant — generate via contributor-covenant.org
 ├── SECURITY.md                 # vulnerability disclosure process
 ├── package.json                 # npm workspaces monorepo root
+├── manifest.json, versions.json # the Obsidian plugin's, at the root where Obsidian reads them
 ├── .github/
 │   ├── ISSUE_TEMPLATE/
 │   │   ├── bug_report.md

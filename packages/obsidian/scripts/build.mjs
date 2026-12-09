@@ -68,6 +68,6 @@ const bundled = new Map();
 for (const { metafile } of [worker, main]) for (const p of npmPackagesInBundle(metafile, process.cwd())) bundled.set(`${p.name}@${p.version}`, p);
 const banner = notices([...bundled.values()].sort((a, b) => a.name.localeCompare(b.name)));
 writeFileSync(`${dist}/main.js`, `${banner}\n${main.outputFiles[0].text}`);
-copyFileSync(here('../manifest.json'), `${dist}/manifest.json`);
+copyFileSync(here('../../../manifest.json'), `${dist}/manifest.json`);
 copyFileSync(here('../styles.css'), `${dist}/styles.css`);
 console.log(`obsidian: dist/main.js ${Math.round((banner.length + main.outputFiles[0].contents.length) / 1024)} KB, ${bundled.size} third-party packages noticed`);

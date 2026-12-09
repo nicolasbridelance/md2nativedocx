@@ -75,5 +75,9 @@ npm test -w packages/obsidian
 node --experimental-wasm-exnref packages/obsidian/scripts/smoke.mjs   # real pandoc.wasm, Node 24+
 ```
 
+`manifest.json` and `versions.json` live at the repository root, where Obsidian reads them; the build copies
+the manifest into `dist/`. A release is a tag `x.y.z` equal to the manifest's version, pushed on `main`:
+`.github/workflows/obsidian-release.yml` builds the three files and attaches them to the release.
+
 To try it, copy the three files of `dist/` into `<vault>/.obsidian/plugins/md2nativedocx/` and enable the plugin
 under *Settings → Community plugins*.

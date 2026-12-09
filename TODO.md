@@ -1021,8 +1021,21 @@ aujourd'hui que l'add-in.
         (commandes, accord de téléchargement, remplacer, remarques, réglages) ;
   - [ ] mobile (`isDesktopOnly` tant que non essayé) ;
   - [ ] « Copier pour Word » depuis Obsidian (la forme presse-papiers existe déjà dans le moteur) ;
-  - [ ] publication : dépôt de plugins d'Obsidian (revue de leur équipe, release GitHub avec les trois
-        fichiers, `versions.json`), puis badge sur le site.
+  - [ ] publication : décidé le 2026-12-09, **dans le monorepo** et non dans un dépôt dédié (Obsidian veut
+        lire le source sur GitHub pour sa revue automatique, et le plugin importe le moteur du site et le
+        core). `manifest.json` et `versions.json` sont à la racine (source unique, la build les copie) ; le
+        README racine porte la déclaration d'accès réseau exigée par leur politique ; une étiquette `x.y.z`
+        poussée sur `main` lance `.github/workflows/obsidian-release.yml` (build, tests, release jamais
+        « latest », le badge `.vsix` du site visant `releases/latest`). Reste : l'étiquette `0.1.0`, puis la
+        soumission sur community.obsidian.md (compte GitHub du mainteneur), puis badge sur le site.
+        Point de revue prévisible : leur politique interdit d'« installer ou mettre à jour […] leurs
+        dépendances » ; notre téléchargement unique, consenti, à empreinte figée par version, est déclaré
+        comme tel dans le README racine.
+  - [ ] **avant toute montée de `pandoc.wasm` sur le site** : le plugin télécharge
+        `/pandoc/pandoc.wasm` (le `?v=` est ignoré par Pages) et le compare à l'empreinte figée dans sa
+        version ; dès que le site sert un autre Pandoc, les plugins déjà installés échouent au contrôle
+        d'intégrité jusqu'à leur mise à jour. Servir le moteur sous un chemin versionné
+        (`/pandoc/<version>/pandoc.wasm`) et garder les versions qu'un plugin publié attend encore.
 - [ ] **GitHub Action** : générer le `.docx` (et l'`.odt`) d'une doc à chaque release ou PR, mince
       couche sur le CLI (`npx md2nativedocx`), Pandoc épinglé. À faire avec `--fail-on-warning` (§4) si le
       premier pipeline le demande.

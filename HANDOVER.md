@@ -19,7 +19,7 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
 
 ## Session 2026-12-09 (latest; read this first)
 
-All pushed, `main` = `feat/obsidian` = `3442d39`. Done:
+All pushed. Done:
 - **READMEs** (root, extension, CLI, core, filter, Obsidian) lead with the whole Markdown ⇄ native Word
   field (fields, citations, revisions, callouts, way back), diagrams one section among others.
 - **Word → Markdown from a file**: the add-in's engine moved `packages/web/src/word-*.mjs` →
@@ -33,10 +33,11 @@ All pushed, `main` = `feat/obsidian` = `3442d39`. Done:
   *Unreleased*).
 
 Open, in order:
-1. **Obsidian publication — maintainer decision needed**: Obsidian wants `manifest.json` + `versions.json`
-   at the repo root, releases tagged exactly `0.1.0` with `main.js`/`manifest.json`/`styles.css`, and shows
-   the root README. Recommended: a dedicated public repo (`md2nativedocx-obsidian`) fed from the monorepo
-   build; then a PR to `obsidianmd/obsidian-releases` under the maintainer's account. Neither done.
+1. **Obsidian publication** (decided 2026-12-09: in the monorepo, not a dedicated repo, since Obsidian reviews
+   the source on GitHub and the plugin imports the site's engine and the core). Root `manifest.json` +
+   `versions.json`, network disclosure in the root README, `obsidian-release.yml` on a bare `x.y.z` tag
+   (never marked latest). Left: tag `0.1.0`, then submit at community.obsidian.md with the maintainer's GitHub
+   account. Before any site `pandoc.wasm` bump: versioned engine path (TODO §5.3), or installed plugins break.
 2. Pandoc 3.1.3 drops the `_Ref_md2n_*` bookmarks when reading a `.docx`: captions and cross-references
    come back as text (warning); pandoc.wasm 3.14 is fine. Find the first Pandoc version that keeps them.
 3. Release (extension 0.18.0, cli minor) once the above is checked in real Word/VS Code by hand.

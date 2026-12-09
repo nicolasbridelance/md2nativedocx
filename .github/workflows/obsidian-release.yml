@@ -1,0 +1,67 @@
+name: Obsidian plugin release
+
+# Obsidian installs a plugin from the GitHub release whose tag is exactly the `version` of the manifest.json at
+# the root of the repository's default branch (x.y.z, no prefix), taking main.js, manifest.json and styles.css
+# from its assets. This workflow builds those three files from the tagged source, so what Obsidian's reviewers
+# read on GitHub is what users install.
+#
+# Release: bump `version` in manifest.json (and add it to versions.json with its minAppVersion), merge to main,
+# then `git tag 0.1.1 && git push origin 0.1.1`.
+#
+# The release is never marked "latest": the site's ".vsix on GitHub" badge links releases/latest, which must keep
+# pointing at the VS Code extension's vscode-v* release.
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build and release the Obsidian plugin
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and upload its three assets
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag against main, manifest.json and versions.json
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG is not on main"; exit 1; }
+          version=$(node -p "require('./manifest.json').version")
+          [ "$version" = "$TAG" ] || { echo "::error::tag $TAG but manifest.json says $version"; exit 1; }
+          node -e "const v=require('./versions.json'), m=require('./manifest.json'); if (v[m.version] !== m.minAppVersion) { console.error('::error::versions.json has no entry ' + m.version + ': ' + m.minAppVersion); process.exit(1); }"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: |
+          npm run build -w packages/core
+          npm run build -w packages/pptx
+          npm run build:plugin -w packages/obsidian
+
+      - name: Test
+        run: npm test -w packages/obsidian
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" \
+            packages/obsidian/dist/main.js packages/obsidian/dist/manifest.json packages/obsidian/dist/styles.css \
+            --verify-tag --latest=false \
+            --title "Obsidian plugin $TAG" \
+            --notes "md2nativedocx for Obsidian $TAG. Install it from Obsidian's community plugins, or copy these three files into \`<vault>/.obsidian/plugins/md2nativedocx/\`. What it does: [packages/obsidian/README.md](https://github.com/nicolasbridelance/md2nativedocx/blob/$TAG/packages/obsidian/README.md)."

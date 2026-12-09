@@ -178,6 +178,22 @@ at ([`plugin/`](plugin/README.md); it runs the CLI, so Node.js and Pandoc are ne
 npx skills add nicolasbridelance/md2nativedocx                                # Codex, Cursor, Copilot…
 ```
 
+### Obsidian plugin
+
+Exports the current note to `.docx` or `.odt` from the command palette or the file menu: embeds, images,
+callouts, highlights, wikilinks and diagrams included. Desktop only for now. Details:
+[`packages/obsidian/README.md`](packages/obsidian/README.md).
+
+**Network use.** The plugin's conversion engine is Pandoc compiled to WebAssembly (`pandoc.wasm`, about
+63 MB), too large to ship among the three files Obsidian installs. On the first export the plugin asks, then
+downloads it **once** from `https://md2nativedocx.com/pandoc/pandoc.wasm` (the project's own site, where
+Pandoc's license and source are served next to it) and checks it against a SHA-256 fingerprint written in
+the plugin before running it. The fingerprint is fixed for each plugin version: the plugin never updates
+itself or its engine; a new engine comes only with a new plugin release. That download is its only network
+access: no telemetry, no account, no analytics. Notes and images are read through Obsidian's vault API and
+converted in memory; only the `.docx` or `.odt` you asked for is written, never replacing a file without
+asking.
+
 > **Deploying this in a company?** License, dependencies, IT risk analysis, real cost, and a jargon-free
 > guide for non-technical readers are in [`docs/compliance/`](docs/compliance/README.md).
 
