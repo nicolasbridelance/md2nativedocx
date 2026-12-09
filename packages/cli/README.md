@@ -53,6 +53,7 @@ md2nativedocx report.md -o report.docx --reference-doc corporate.docx --toc
 
 ```
 Usage: md2nativedocx <input.md> -o <output.docx|output.odt|output.pptx> [options]
+       md2nativedocx <input.docx> -o <output.md> [--allow-large-input]
 
 Options:
   -o, --output <file>   Output .docx, .odt or .pptx path (required)
@@ -67,6 +68,8 @@ Options:
                         any the Markdown names. Repeat it for several files
   --csl <file>          Citation style (.csl). Default: Chicago author-date
   --sandbox             For Markdown you did not write (see Requirements)
+  --allow-large-input   .docx to .md only: read a document that decompresses to more than
+                        50 MB (never more than 200 MB)
   --version             Print the CLI version
   -h, --help            Show this help
 ```
@@ -174,6 +177,30 @@ writes the whole file, with a reference document and template shipped in `assets
 `THIRD_PARTY_NOTICES.md` for the template's BSD-3 notice).
 
 From code: `convert(markdown, { format: 'odt' })`.
+
+## From Word back to Markdown
+
+```sh
+md2nativedocx report.docx -o report.md
+```
+
+A `.docx` input with a `.md` output goes the other way, with the engine of the Word add-in: the title block
+becomes YAML front matter, tracked changes and comments become CriticMarkup, callouts `> [!NOTE]`, numbered
+captions and cross-references `{#fig:x}` and `@fig:x`, and the diagrams md2nativedocx wrote (flowcharts,
+SmartArt, charts) their ```` ```mermaid ```` source, edits made in Word included. Markdown that comes back
+converts to the same document again. Nothing is dropped silently: pictures (not exported yet) leave
+`[image: …]`, other drawings `[drawing: …]` with their alternative text, and each is counted in a warning.
+
+The file is read with care, since it may come from anyone: the bytes actually decompressed are counted while
+inflating (the sizes an archive announces are not trusted); above 50 MB the CLI stops unless you pass
+`--allow-large-input`, and above 200 MB it refuses; encrypted, ZIP64 and multi-disk archives, more than
+10 000 entries, odd entry names and any XML document type or entity declaration are refused. Pandoc runs
+with `--sandbox`, and links other than `http`, `https`, `mailto` and `tel` keep their text only.
+
+With Pandoc 3.1.3, captions and cross-references come back as their text, with a warning: that version does
+not read the Word bookmarks they point to (Pandoc 3.14 does).
+
+From code: `docxToMarkdown(bytesOrPath, { allowLarge })` resolves to `{ markdown, report, warnings }`.
 
 ## Configuration
 

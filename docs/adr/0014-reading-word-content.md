@@ -91,9 +91,12 @@ seulement s'il est un identifiant sûr (lettres, chiffres, `_`, pas un mot rése
 JavaScript), sinon `n1`, `n2`… ; chaque texte est échappé en entités Mermaid comme pour les SmartArt. Au plus
 2 000 éléments par canevas.
 
-### B. Un fichier `.docx` ouvert depuis le disque (site, CLI ; pas encore construit)
+### B. Un fichier `.docx` ouvert depuis le disque (CLI : construit le 2026-12-09 ; site, VS Code : pas encore)
 
-Décidé maintenant pour que la règle soit connue avant le code :
+Décidé avant le code, pour que la règle soit connue. Construit dans le CLI le 2026-12-09
+(`packages/cli/src/word/docx-file.mjs`, lecteur ZIP propre au projet, décompression par `zlib` avec
+`maxOutputLength` : l'arrêt a lieu pendant la décompression ; `md2nativedocx doc.docx -o doc.md`,
+`docxToMarkdown()`), puis le moteur de l'add-in, déplacé dans `packages/cli/src/word/` pour servir aux deux :
 
 - l'archive est lue par le lecteur ZIP du projet, qui **compte les octets réellement décompressés**
   pendant la décompression et s'arrête à la limite : la taille annoncée dans l'en-tête peut mentir,

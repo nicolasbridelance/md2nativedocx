@@ -424,3 +424,7 @@ export async function convert(source, options = {}) {
     if (generatedReferenceDoc) rmSync(generatedReferenceDoc.dir, { recursive: true, force: true });
   }
 }
+
+// The way back, Word to Markdown (ADR 0014 §B), from the same entry point. Its module imports
+// ConversionError from this one and uses it only inside its functions, so the cycle is harmless.
+export { docxToMarkdown } from './docxToMarkdown.mjs';

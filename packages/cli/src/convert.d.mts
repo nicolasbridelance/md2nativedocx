@@ -162,3 +162,42 @@ export declare class ConversionError extends Error {
  * @throws {ConversionError} when no document could be produced.
  */
 export declare function convert(source: string | { path: string }, options?: ConvertOptions): Promise<ConvertResult>;
+
+/** What {@link docxToMarkdown} changed on the way: nothing is dropped without being counted. */
+export interface WordMarkdownReport {
+  /** Links that kept their text but lost a target other than `http`, `https`, `mailto` or `tel`. */
+  unsafeLinks: number;
+  /** Pictures written as `[image: …]` (pictures are not exported yet). */
+  images: number;
+  /** Drawings md2nativedocx did not write, kept as `[drawing: …]` with their alternative text. */
+  drawings: number;
+  /** Tables with a cell of several lines, each such cell brought to one line. */
+  tablesFlattened: number;
+  /** Tracked insertions, deletions and replacements written as CriticMarkup. */
+  revisions: number;
+  /** Comments written as CriticMarkup. */
+  comments: number;
+}
+
+/**
+ * Convert a Word document to Markdown (GitHub-flavoured, title block as YAML front matter): tracked changes
+ * and comments as CriticMarkup, callouts as `> [!NOTE]`, captions and cross-references as `{#fig:x}` and
+ * `@fig:x`, and the diagrams md2nativedocx wrote as ```mermaid blocks. Needs Pandoc installed; it runs with
+ * `--sandbox`.
+ *
+ * The file is read under ADR 0014 §B: decompressed bytes counted while inflating; above 50 MB only with
+ * `allowLarge`, above 200 MB never; at most 10 000 entries; no ZIP64, encryption or multi-disk archive; no
+ * document type or entity declaration.
+ *
+ * @param source The `.docx` bytes, or `{ path }` of the file.
+ * @throws {ConversionError} `stage: 'setup'` when the file is refused or too large, `pandoc` when Pandoc fails.
+ */
+export declare function docxToMarkdown(
+  source: Uint8Array | { path: string },
+  options?: { allowLarge?: boolean; pandocBin?: string; timeoutMs?: number },
+): Promise<{
+  markdown: string;
+  report: WordMarkdownReport;
+  /** What the installed Pandoc could not read that a newer one does (today: captions with Pandoc 3.1.3). */
+  warnings: string[];
+}>;

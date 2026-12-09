@@ -38,8 +38,8 @@ if (process.argv.slice(2).includes('--version')) {
   process.exit(0);
 }
 
-// `-o something.pptx` takes the Pandoc-free deck path (packages/pptx), dispatched before anything a
-// .docx export needs.
+// `-o something.pptx` takes the Pandoc-free deck path (packages/pptx), and `-o something.md` the way back
+// from Word (ADR 0014 §B), both dispatched before anything a .docx export needs.
 {
   const argv = process.argv.slice(2);
   const outIndex = argv.findIndex((a) => a === '-o' || a === '--output');
@@ -47,9 +47,15 @@ if (process.argv.slice(2).includes('--version')) {
     const { runPptxCli } = await import('../src/pptxExport.mjs');
     process.exit(await runPptxCli(argv, process.cwd()));
   }
+  if (outIndex !== -1 && /\.md$/i.test(argv[outIndex + 1] ?? '') && !argv.includes('-h') && !argv.includes('--help')) {
+    const { runDocxToMarkdownCli } = await import('../src/docxToMarkdown.mjs');
+    const { pandocBin, timeoutMs } = readConvertOptionsFromEnv(process.env);
+    process.exit(await runDocxToMarkdownCli(argv, process.cwd(), { pandocBin, timeoutMs }));
+  }
 }
 
 const USAGE = `Usage: md2nativedocx <input.md> -o <output.docx|output.odt|output.pptx> [options]
+       md2nativedocx <input.docx> -o <output.md> [--allow-large-input]
 
 A .odt output is for LibreOffice: flowcharts become native, editable shapes and connectors;
 other diagram types become a note for now.
@@ -57,8 +63,13 @@ other diagram types become a note for now.
 A .pptx output is a slide deck: one slide per \`\`\`mermaid block, titled with the nearest
 preceding heading (text outside diagrams is not exported).
 
+A .docx input with a .md output goes the other way, Word to Markdown: tracked changes and
+comments become CriticMarkup, and the diagrams md2nativedocx wrote their Mermaid source.
+A document that decompresses to more than 50 MB needs --allow-large-input; above 200 MB
+it is refused.
+
 Options:
-  -o, --output <file>   Output .docx, .odt or .pptx path (required)
+  -o, --output <file>   Output .docx, .odt, .pptx or (from a .docx) .md path (required)
   --show-source         .pptx only: show each diagram's Mermaid source beside it
   --reference-doc <file>
                         Word template (.docx) whose styles, page and headers the export uses
@@ -76,6 +87,8 @@ Options:
                         bibliography or style the Markdown names (only --bibliography and
                         --csl). It does not isolate the process or restrict the -o path.
                         Same as MD2NATIVEDOCX_SANDBOX=1
+  --allow-large-input   .docx to .md only: read a document that decompresses to more than
+                        50 MB (never more than 200 MB)
   --version             Print the CLI version
   -h, --help            Show this help
 

@@ -1,0 +1,225 @@
+/**
+ * Word → Markdown from a `.docx` on disk (ADR 0014 §B): `md2nativedocx report.docx -o report.md`, and
+ * `docxToMarkdown()` for code.
+ *
+ * The file is read under the counted-decompression limits of `word/docx-file.mjs`, made into flat OPC, then
+ * takes the Word add-in's own way (`word/word-markdown.mjs`): same checks, same cleaning, same report. Only
+ * the Pandoc differs: the installed one, run by {@link pandocRunner}, instead of `pandoc.wasm`.
+ *
+ * Security (AGENTS.md): Pandoc runs through `spawnSync` with an argument array (rule 4), with `--sandbox`
+ * (it reads only the files written for it in a temporary folder), and no XML of the file is parsed with a
+ * DTD (rule 5: declarations are refused before anything reads them).
+ */
+
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, extname, join } from 'node:path';
+import { ConversionError } from './convert.mjs';
+import { CliError, assertNotSameFile, resolveSafePath } from './cliSupport.mjs';
+import { writeOutputSafely } from './writeOutputSafely.mjs';
+import { flatOpcFromDocx, WordFileRefusedError, WordFileTooLargeError } from './word/docx-file.mjs';
+import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from './word/word-markdown.mjs';
+
+/** Pandoc's output can be the whole document as JSON: far above `spawnSync`'s 1 MB default. */
+const MAX_PANDOC_OUTPUT = 1024 * 1024 * 1024;
+
+/**
+ * One Pandoc run in the form `markdownFromWord()` expects of `pandoc.wasm`: options as Pandoc's long option
+ * names, standard input, and the files Pandoc may read, written for it in a temporary folder it runs in.
+ * Always `--sandbox`. Synchronous, as `pandoc.wasm` is, and with the same LF line ends.
+ *
+ * @param {string} pandocBin
+ * @param {number} [timeoutMs] Longest run; `0` or none for no limit.
+ * @returns {(options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string }}
+ */
+export function pandocRunner(pandocBin, timeoutMs) {
+  return (options, stdin, files = {}) => {
+    const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-'));
+    try {
+      for (const [name, data] of Object.entries(files)) {
+        // Names come from word-markdown.mjs (`input.docx`), never from the document; checked all the same.
+        if (basename(name) !== name) throw new ConversionError(`unexpected Pandoc input name ${name}`, { stage: 'setup' });
+        writeFileSync(join(dir, name), data);
+      }
+      const args = ['--sandbox'];
+      const inputs = [];
+      for (const [key, value] of Object.entries(options)) {
+        if (key === 'input-files') inputs.push(.../** @type {string[]} */ (value));
+        else if (value === true) args.push(`--${key}`);
+        else if (value !== false && value !== undefined) args.push(`--${key}=${String(value)}`);
+      }
+      const run = spawnSync(pandocBin, [...args, ...inputs], {
+        cwd: dir,
+        input: stdin,
+        encoding: 'utf8',
+        maxBuffer: MAX_PANDOC_OUTPUT,
+        timeout: timeoutMs || undefined,
+        windowsHide: true,
+      });
+      if (run.error) {
+        const missing = /** @type {{ code?: string }} */ (run.error).code === 'ENOENT';
+        throw new ConversionError(
+          missing ? `Pandoc was not found (${pandocBin}); install Pandoc 3.1.3 or later, or set MD2NATIVEDOCX_PANDOC_BIN` : `Pandoc could not run: ${run.error.message}`,
+          { stage: 'pandoc', cause: run.error },
+        );
+      }
+      if (run.status !== 0) {
+        throw new ConversionError(`Pandoc failed (exit ${run.status ?? run.signal})`, { stage: 'pandoc', pandocStderr: run.stderr });
+      }
+      // Pandoc on Windows ends its text lines with CRLF, pandoc.wasm with LF, which the engine expects.
+      return { stdout: run.stdout.replace(/\r\n/g, '\n'), stderr: run.stderr };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+}
+
+/**
+ * What the conversion changed on the way, as `markdownFromWord()` counts it.
+ * @typedef {import('./word/word-markdown.mjs').WordMarkdownReport} WordMarkdownReport
+ */
+
+/**
+ * A Word document to Markdown (GitHub-flavoured, with YAML front matter for its title block). Tracked changes
+ * and comments come back as CriticMarkup, callouts as `> [!NOTE]`, captions and cross-references as `{#fig:x}`
+ * and `@fig:x`, and the diagrams md2nativedocx wrote (flowcharts, SmartArt, charts) as ```` ```mermaid ````
+ * blocks. Pictures become `[image: …]` and other drawings `[drawing: …]`, counted in `report`.
+ *
+ * Synchronous inside (Pandoc runs to completion before it returns), like the add-in's engine.
+ *
+ * @param {Uint8Array | { path: string }} source The `.docx` bytes, or its path.
+ * @param {{ allowLarge?: boolean, pandocBin?: string, timeoutMs?: number }} [options] `allowLarge`: read a file
+ *   that decompresses to more than 50 MB (never more than 200 MB).
+ * @returns {Promise<{ markdown: string, report: WordMarkdownReport, warnings: string[] }>} `warnings`: what the
+ *   installed Pandoc could not read that a newer one does (today: captions and cross-references, which Pandoc
+ *   3.1.3 reads without the bookmarks they hang on, so they come back as their text).
+ * @throws {ConversionError} `stage: 'setup'` when the file is refused or too large (`cause` says which), `pandoc`
+ *   when Pandoc fails.
+ */
+export async function docxToMarkdown(source, options = {}) {
+  const bytes = 'path' in source ? readFileSync(source.path) : source;
+  try {
+    const flatOpc = flatOpcFromDocx(bytes, { allowLarge: options.allowLarge });
+    const run = pandocRunner(options.pandocBin ?? 'pandoc', options.timeoutMs);
+    let bookmarksRead = true;
+    /** @type {typeof run} */
+    const watched = (pandocOptions, stdin, files) => {
+      const out = run(pandocOptions, stdin, files);
+      // The one run that reads the .docx: did the caption bookmarks (word-crossrefs.mjs) survive it?
+      if (pandocOptions.from === 'docx') bookmarksRead = out.stdout.includes('_Ref_md2n_');
+      return out;
+    };
+    // The file's own limits are the ones that apply (ADR 0014 §B): the flat text's, made for the add-in's
+    // selections, is passed (base64 makes pictures a third larger), within its own hard ceiling.
+    const result = markdownFromWord(watched, flatOpc, { allowLarge: true });
+    const warnings = [];
+    if (!bookmarksRead && /w:name="_Ref_md2n_\d+"/.test(flatOpc)) {
+      warnings.push(
+        'captions and cross-references came back as text: this Pandoc does not read the bookmarks they point to ' +
+          '(Pandoc 3.14 does)',
+      );
+    }
+    return { ...result, warnings };
+  } catch (err) {
+    if (err instanceof WordFileTooLargeError || err instanceof WordFileRefusedError) {
+      throw new ConversionError(err.message, { stage: 'setup', cause: err });
+    }
+    if (err instanceof WordContentTooLargeError) {
+      // Within the file's limit, but its pictures in base64 take the flat text above the add-in's hard ceiling.
+      throw new ConversionError(`the document, its pictures included, is more than ${Math.round(err.limit / (1024 * 1024))} MB of Word content, which is never read`, { stage: 'setup', cause: err });
+    }
+    if (err instanceof WordContentRefusedError) {
+      throw new ConversionError(`this file is refused: ${err.reason}`, { stage: 'setup', cause: err });
+    }
+    throw err;
+  }
+}
+
+/** One line per thing the conversion changed, for the console and the log. @param {WordMarkdownReport} report */
+export function reportLines(report) {
+  /** @type {Array<[number, string]>} */
+  const counts = [
+    [report.images, 'picture(s) written as [image: …] (pictures are not exported yet)'],
+    [report.drawings, 'drawing(s) md2nativedocx did not write, kept as [drawing: …] with their alternative text'],
+    [report.unsafeLinks, 'link(s) kept as text: their target was not http, https, mailto or tel'],
+    [report.tablesFlattened, 'table(s) with cells of several lines, each cell brought to one line'],
+  ];
+  /** @type {Array<[number, string]>} */
+  const kept = [
+    [report.revisions, 'tracked change(s) written as CriticMarkup'],
+    [report.comments, 'comment(s) written as CriticMarkup'],
+  ];
+  return {
+    warnings: counts.filter(([n]) => n > 0).map(([n, what]) => `${n} ${what}`),
+    notes: kept.filter(([n]) => n > 0).map(([n, what]) => `${n} ${what}`),
+  };
+}
+
+/**
+ * `md2nativedocx <input.docx> -o <output.md> [--allow-large-input]`.
+ * @param {string[]} argv
+ * @param {string} cwd
+ * @param {{ pandocBin?: string, timeoutMs?: number }} envOptions From the `MD2NATIVEDOCX_*` variables.
+ * @returns {Promise<number>} The exit code.
+ */
+export async function runDocxToMarkdownCli(argv, cwd, envOptions) {
+  let input;
+  let output;
+  let allowLarge = false;
+  try {
+    for (let i = 0; i < argv.length; i++) {
+      const a = argv[i];
+      if (a === '-o' || a === '--output') {
+        output = argv[++i];
+        if (!output) throw new CliError('Missing value for --output', 2);
+      } else if (a === '--allow-large-input') allowLarge = true;
+      else if (a.startsWith('-')) throw new CliError(`Unknown option for a .docx input: ${a}`, 2);
+      else if (input === undefined) input = a;
+      else throw new CliError(`Unexpected argument: ${a}`, 2);
+    }
+    if (!input || !output) throw new CliError('Usage: md2nativedocx <input.docx> -o <output.md> [--allow-large-input]', 2);
+    if (extname(input).toLowerCase() !== '.docx') throw new CliError(`A Markdown output (-o ${basename(output)}) needs a .docx input, not ${basename(input)}`, 2);
+    input = resolveSafePath(input, cwd);
+    output = resolveSafePath(output, cwd);
+    assertNotSameFile(input, output);
+  } catch (err) {
+    if (err instanceof CliError) {
+      process.stderr.write(`${err.message}\n`);
+      return err.exitCode;
+    }
+    throw err;
+  }
+  let result;
+  try {
+    result = await docxToMarkdown({ path: input }, { ...envOptions, allowLarge });
+  } catch (err) {
+    if (/** @type {{ code?: string }} */ (err)?.code === 'ENOENT') {
+      process.stderr.write(`Input file not found: ${basename(input)}\n`);
+      return 1;
+    }
+    if (err instanceof ConversionError) {
+      process.stderr.write(`md2nativedocx: ${err.message}\n`);
+      if (err.pandocStderr) process.stderr.write(err.pandocStderr);
+      return 1;
+    }
+    throw err;
+  }
+  try {
+    writeOutputSafely(output, result.markdown);
+  } catch (err) {
+    if (err instanceof ConversionError) {
+      process.stderr.write(`md2nativedocx: ${err.message}\n`);
+      return 2;
+    }
+    throw err;
+  }
+  const lines = reportLines(result.report);
+  const warnings = [...result.warnings, ...lines.warnings];
+  const notes = lines.notes;
+  if (warnings.length > 0) process.stdout.write(`Warnings: ${warnings.length}\n`);
+  for (const warning of warnings) process.stderr.write(`md2nativedocx: ${warning}\n`);
+  for (const note of notes) process.stderr.write(`md2nativedocx (info): ${note}\n`);
+  process.stdout.write(`Wrote ${basename(output)}\n`);
+  return 0;
+}

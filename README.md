@@ -50,6 +50,7 @@ a SmartArt restyled from Word's own tab.*
 | Scripts, CI, build tools | [CLI and `convert()`](packages/cli/README.md) (`@md2nativedocx/cli` on npm) | `md2nativedocx report.md -o report.docx` |
 | An AI assistant | [MCP server](packages/mcp/README.md), [skill for coding agents](plugin/README.md) | The agent writes Markdown, the person gets an editable Word file |
 | Word itself | Word add-in (in preparation for Microsoft's store) | Paste Markdown as Word, copy Word as Markdown, save a document as `.md` |
+| A `.docx` you received | CLI: `md2nativedocx report.docx -o report.md` | The way back: Markdown, with its revisions, comments and diagrams |
 | An existing Pandoc pipeline | [Lua filter](packages/pandoc-filter/README.md) | The diagrams, callouts, captions, cross-references and citations, in your own `pandoc` call |
 
 ## Diagrams: real Word objects
@@ -103,7 +104,8 @@ A document rarely goes out once. Someone reads it in Word, suggests changes, com
 - **Out:** CriticMarkup in the Markdown (`{++…++}`, `{--…--}`, `{~~old~>new~~}`, `{>>…<<}`, `{==…==}`) becomes
   revisions and comments in Word, with their author (`revision-author:` or `author:`) and date. Accept All and
   Reject All give the two versions of the text. In LibreOffice, real tracked changes too.
-- **Back:** in the Word add-in, *Copy as Markdown* and *Save as .md* turn the reviewer's tracked changes and
+- **Back:** `md2nativedocx reviewed.docx -o reviewed.md`, or in the Word add-in *Copy as Markdown* and
+  *Save as .md*, turn the reviewer's tracked changes and
   comments into CriticMarkup, callouts back into `> [!NOTE]`, captions and cross-references back into
   `{#fig:x}` and `@fig:x`, and the diagrams md2nativedocx wrote (flowcharts, SmartArt, charts) back into
   their Mermaid source. The Markdown that comes back converts to the same document again.
