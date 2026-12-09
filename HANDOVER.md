@@ -42,8 +42,11 @@ Open, in order:
    3.8.2.1 drops them), found 2026-12-09 by bisecting official binaries. Minimum not raised; the warning and
    docs name 3.8.3. Aim at least that when the pinned Pandoc moves (TODO §2bis).
 3. Release (extension 0.18.0, cli minor) once the above is checked in real Word/VS Code by hand.
-4. Then TODO order: Obsidian `[[#heading]]` as Word cross-references, site `.docx` drop (same reader on
-   `DecompressionStream`), images on the way back (palier 3).
+4. ~~Site `.docx` drop~~: done 2026-12-09. One platform-free reader (`docx-file.mjs`), inflater injected (zlib in
+   Node, `DecompressionStream` in the site's worker, counted per chunk); open or drop a `.docx`, its Markdown lands
+   in the editor with the way-back notes underneath (`packages/web/src/way-back-notes.mjs`, now shared with the
+   add-in). Checked in headless Chrome. Goes live with the next Pages deploy from `main`.
+5. Then TODO order: Obsidian `[[#heading]]` as Word cross-references, images on the way back (palier 3).
 
 
 - `main` is green (CI, CodeQL, Pages) since `6149cbe` (2026-12-05). It had been red since 08:45 that

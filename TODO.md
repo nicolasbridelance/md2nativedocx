@@ -954,8 +954,8 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
 
 ### 5.2 Word → Markdown hors de l'add-in
 
-Le moteur existe (`packages/web/src/word-markdown.mjs`, paliers 1 et 2, ADR 0014 §A) ; il ne sert
-aujourd'hui que l'add-in.
+Le moteur (`packages/cli/src/word/word-markdown.mjs`, paliers 1 et 2, ADR 0014 §A) sert l'add-in, le CLI,
+VS Code et le site.
 
 - [ ] **`.docx` ouvert depuis le disque.** CLI fait le 2026-12-09 : `md2nativedocx doc.docx -o doc.md`,
       `--allow-large-input`, et `docxToMarkdown()` exporté par `@md2nativedocx/cli`. Lecteur ZIP à
@@ -971,7 +971,13 @@ aujourd'hui que l'add-in.
         3.8.3. Tombera avec la montée de version de Pandoc (§2bis) ;
   - [x] VS Code : « Ouvrir un document Word en Markdown » (2026-12-09 ; clic droit sur un `.docx`, résultat dans
         un éditeur sans titre, rien d'écrasé ; demande au-delà de 50 Mo ; test dans l'hôte d'extension) ;
-  - [ ] site : déposer un `.docx` (même lecteur, sur `DecompressionStream`, en comptant pendant le flux).
+  - [x] site : ouvrir ou déposer un `.docx` (2026-12-09) : le Markdown arrive dans l'éditeur. Même lecteur que le
+        CLI, sans API de plateforme (`docx-file.mjs`), la décompression injectée : `zlib` dans Node
+        (`docx-file-node.mjs`), `DecompressionStream` dans le worker, comptée par morceau et annulée à la limite ;
+        tests passés aux deux. Demande au-delà de 50 Mo (« L'ouvrir quand même »), refus au-delà de 200 Mo, bilan
+        sous l'éditeur (`way-back-notes.mjs`, six langues, partagé avec l'add-in). Vérifié dans Chrome sans
+        interface : document écrit par md2nativedocx et le même réenregistré par Word, faux `.docx`, bombes de 60 et
+        250 Mo.
 - [ ] **« Coller du Word en Markdown »** (site, VS Code ; ex-§4) : le presse-papiers donne du HTML, pas
       du flat OPC ; passer par Pandoc `html → gfm` avec le même nettoyage que l'add-in.
 - [ ] **Images** (palier 3 de l'aller-retour) : sorties en fichiers à côté du `.md` (CLI, VS Code) ou

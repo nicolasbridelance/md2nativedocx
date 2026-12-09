@@ -91,17 +91,22 @@ seulement s'il est un identifiant sûr (lettres, chiffres, `_`, pas un mot rése
 JavaScript), sinon `n1`, `n2`… ; chaque texte est échappé en entités Mermaid comme pour les SmartArt. Au plus
 2 000 éléments par canevas.
 
-### B. Un fichier `.docx` ouvert depuis le disque (CLI et VS Code : construit le 2026-12-09 ; site : pas encore)
+### B. Un fichier `.docx` ouvert depuis le disque (CLI, VS Code et site : construit le 2026-12-09)
 
 Décidé avant le code, pour que la règle soit connue. Construit dans le CLI le 2026-12-09
-(`packages/cli/src/word/docx-file.mjs`, lecteur ZIP propre au projet, décompression par `zlib` avec
-`maxOutputLength` : l'arrêt a lieu pendant la décompression ; `md2nativedocx doc.docx -o doc.md`,
-`docxToMarkdown()`), puis le moteur de l'add-in, déplacé dans `packages/cli/src/word/` pour servir aux deux :
+(`packages/cli/src/word/docx-file.mjs`, lecteur ZIP propre au projet ; `md2nativedocx doc.docx -o doc.md`,
+`docxToMarkdown()`), puis le moteur de l'add-in, déplacé dans `packages/cli/src/word/` pour servir aux deux.
+Le même jour, le site : un `.docx` ouvert ou déposé sur la page est lu par **le même lecteur**, sans aucune
+API propre à une plateforme ; seule la décompression change, injectée par l'appelant : `zlib` avec
+`maxOutputLength` dans Node (`docx-file-node.mjs`), `DecompressionStream('deflate-raw')` dans le worker du site
+(`streamInflater`), qui compte morceau par morceau et annule le flux dès la limite passée. Dans les deux cas
+l'arrêt a lieu pendant la décompression, et les tests passent chaque cas aux deux. Le site refuse aussi, sans
+le charger, un fichier dont la taille dépasse déjà 200 Mo.
 
 - l'archive est lue par le lecteur ZIP du projet, qui **compte les octets réellement décompressés**
   pendant la décompression et s'arrête à la limite : la taille annoncée dans l'en-tête peut mentir,
   le taux de compression n'a alors plus besoin d'un plafond à part, puisque le total est borné ;
-- au-delà de **50 Mo** décompressés au total : demander (site : bouton ; CLI : option
+- au-delà de **50 Mo** décompressés au total : demander (site : bouton « L'ouvrir quand même » ; CLI : option
   `--allow-large-input`, refus sinon avec un message qui la nomme) ; au-delà de **200 Mo** : refuser ;
 - 10 000 entrées au plus ; ZIP64, chiffrement, archive multi-volume : refusés (déjà le cas) ;
 - puis exactement le même chemin que A (flat OPC, mêmes contrôles et même nettoyage).

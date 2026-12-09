@@ -350,6 +350,12 @@ fois décompressé demande `--allow-large-input` ; au-delà de 200 Mo, il est re
 (dont 3.1.3), les légendes et renvois reviennent en texte (Pandoc ne lit pas les signets dont ils dépendent ;
 il les lit depuis 3.8.3), et un avertissement le dit.
 
+Le site fait de même dans le navigateur : « Ouvrir un fichier .md ou .docx », ou un `.docx` déposé sur
+l'éditeur, met le Markdown du document dans l'éditeur, sans rien envoyer nulle part. Sous l'éditeur, une note
+dit ce qui n'a pas été gardé tel quel (liens, images, dessins, révisions…). Au-delà de 50 Mo une fois
+décompressé, la page demande avant de lire (« L'ouvrir quand même ») ; au-delà de 200 Mo, elle refuse. Son
+Pandoc lit les légendes et les renvois.
+
 
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>

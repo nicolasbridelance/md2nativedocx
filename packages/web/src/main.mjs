@@ -12,6 +12,8 @@ import { suggestedFormat } from './format-choice.mjs';
 import { documentLanguageTag } from '../../cli/src/documentLanguage.mjs';
 import { feedbackIssueUrl } from './feedback-report.mjs';
 import { BUILD_INFO } from './build-info.mjs';
+import { WAY_BACK_NOTES, wayBackNotes } from './way-back-notes.mjs';
+import { WORD_FILE_LIMITS } from '../../cli/src/word/docx-file.mjs';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const editor = /** @type {HTMLTextAreaElement} */ ($('markdown'));
@@ -55,6 +57,8 @@ let sourceName = '';
 let downloadUrl = '';
 /** The last Word conversion's clipboard form. @type {{ html: string, text: string } | null} */
 let copyContent = null;
+/** The Word document being read into the editor, if any; the last one opened wins. @type {null | { id: number, file: File }} */
+let wordJob = null;
 /** @typedef {'docx' | 'pptx' | 'odt'} Format */
 /** The format the person picked on this visit, or the page's own (Mermaid → PowerPoint…); until then the page suggests one from the text. @type {Format | null} */
 let chosenFormat = page.format;
@@ -285,7 +289,9 @@ function outputName(extension) {
 
 worker.onmessage = (event) => {
   const message = event.data;
-  if (message.type === 'engine') {
+  if (wordJob && message.id === wordJob.id && (message.type === 'markdown' || message.type === 'failed')) {
+    wordFileDone(message);
+  } else if (message.type === 'engine') {
     engine = { ...engine, ...message };
     renderEngine();
     if (message.phase === 'ready' && job?.waiting) {
@@ -420,9 +426,78 @@ function setText(text, name = '') {
 
 /** @param {File} file */
 async function openFile(file) {
+  if (/\.docx$/i.test(file.name) || file.type === MIME.docx) return openWordFile(file);
+  hideWordNote();
   setText(await file.text(), file.name);
   editor.focus();
 }
+
+// --- a Word document into the editor (ADR 0014 §B) --------------------------------------------------------
+
+/** In MB as the limits are set (docx-file.mjs: 50 and 200 × 1024 × 1024). @param {number} n */
+const mib = (n) => Math.round(n / (1024 * 1024));
+
+/**
+ * The note under the editor about a Word document.
+ * @param {'' | 'ok' | 'error'} kind
+ * @param {string} text
+ * @param {{ notes?: string[], anyway?: boolean }} [more] What the way back changed; the choice to go on.
+ */
+function showWordNote(kind, text, { notes = [], anyway = false } = {}) {
+  const status = $('docx-status');
+  status.className = kind ? `status ${kind}` : 'status';
+  status.textContent = text;
+  $('docx-notes').replaceChildren(...notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
+  $('docx-notes').hidden = notes.length === 0;
+  $('docx-anyway').hidden = !anyway;
+  $('docx-note').hidden = false;
+}
+
+function hideWordNote() {
+  wordJob = null;
+  $('docx-note').hidden = true;
+}
+
+/**
+ * Reads a `.docx` into the editor, in the worker: the archive under the counted-decompression limits, then the
+ * Word add-in's way to Markdown. Above 50 MB decompressed the person is asked, for this file only.
+ * @param {File} file
+ * @param {boolean} [allowLarge]
+ */
+async function openWordFile(file, allowLarge = false) {
+  const id = nextJobId++;
+  wordJob = { id, file };
+  // The archive's own bytes count too: past the hard limit it is not even loaded into memory. (A ZIP can
+  // hold bytes no entry uses, but a Word document never does.)
+  if (file.size > WORD_FILE_LIMITS.refuseAbove) return showWordNote('error', t.docxTooLargeNever(mib(WORD_FILE_LIMITS.refuseAbove)));
+  showWordNote('', t.docxReading(file.name));
+  const bytes = await file.arrayBuffer();
+  if (wordJob?.id !== id) return; // another file was opened meanwhile
+  worker.postMessage({ type: 'docx-to-markdown', id, bytes, allowLarge }, [bytes]);
+}
+
+/** The worker's answer for the Word document being read. @param {{ type: string, [key: string]: any }} message */
+function wordFileDone(message) {
+  const file = /** @type {{ id: number, file: File }} */ (wordJob).file;
+  if (message.type === 'markdown') {
+    wordJob = null;
+    setText(message.markdown, file.name);
+    showWordNote('ok', t.docxDone(file.name), { notes: wayBackNotes({ wayBack: WAY_BACK_NOTES[lang] }, message.report) });
+    editor.focus();
+  } else if (message.refusal === 'size' && message.canOverride) {
+    showWordNote('', t.docxTooLarge(mib(message.limit)), { anyway: true });
+  } else if (message.refusal === 'size') {
+    wordJob = null;
+    showWordNote('error', t.docxTooLargeNever(mib(message.limit)));
+  } else {
+    wordJob = null;
+    showWordNote('error', `${message.refusal === 'content' ? t.docxUnreadable : t.docxFailed} ${message.reason ?? message.message}`);
+  }
+}
+
+$('docx-anyway').addEventListener('click', () => {
+  if (wordJob) openWordFile(wordJob.file, true);
+});
 
 const fileInput = /** @type {HTMLInputElement} */ ($('file-input'));
 $('open-file').addEventListener('click', () => fileInput.click());
@@ -431,8 +506,12 @@ fileInput.addEventListener('change', () => {
   if (file) openFile(file);
   fileInput.value = '';
 });
-$('load-example').addEventListener('click', () => setText(EXAMPLES[page.id][lang]));
+$('load-example').addEventListener('click', () => {
+  hideWordNote();
+  setText(EXAMPLES[page.id][lang]);
+});
 $('clear').addEventListener('click', () => {
+  hideWordNote();
   setText('');
   editor.focus();
 });

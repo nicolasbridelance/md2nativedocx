@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
 import { convert } from '@md2nativedocx/cli';
 import { crc32, storedZip, writeArchive } from '../src/word/stored-zip.mjs';
-import { flatOpcFromDocx, readDocxEntries, WordFileRefusedError, WordFileTooLargeError, WORD_FILE_LIMITS } from '../src/word/docx-file.mjs';
+import { flatOpcFromDocx, readDocxEntries, streamInflater, WordFileRefusedError, WordFileTooLargeError, WORD_FILE_LIMITS } from '../src/word/docx-file.mjs';
+import { zlibInflater } from '../src/word/docx-file-node.mjs';
 import { docxToMarkdown } from '../src/docxToMarkdown.mjs';
 
 const CLI = fileURLToPath(new URL('../bin/md2nativedocx.mjs', import.meta.url));
@@ -32,79 +33,100 @@ const pkg = (extra = []) =>
 /** Offset of the first central directory header of an archive written by `writeArchive`. @param {Uint8Array} zip */
 const centralAt = (zip) => new DataView(zip.buffer, zip.byteOffset).getUint32(zip.length - 22 + 16, true);
 
-test('readDocxEntries: reads a plain archive, directories left out', () => {
-  const entries = readDocxEntries(pkg([['word/media/', '']]));
-  assert.deepEqual([...entries.keys()].sort(), ['[Content_Types].xml', '_rels/.rels', 'word/document.xml']);
-});
+// The reader is the same on both sides; only the inflating differs: zlib in Node, DecompressionStream in the
+// browser (the site's .docx drop). Every case runs with both.
+const INFLATERS = /** @type {const} */ ([['zlib', zlibInflater], ['stream', streamInflater]]);
+const SMALL = { confirmAbove: 100, refuseAbove: 150, maxEntries: 10 };
 
-test('readDocxEntries: above confirmAbove, refused unless allowed; above refuseAbove, refused for good', () => {
-  const zip = storedZip([['a.xml', 'x'.repeat(120)]]);
-  assert.throws(
-    () => readDocxEntries(zip, { limits: { confirmAbove: 100, refuseAbove: 150, maxEntries: 10 } }),
-    (err) => err instanceof WordFileTooLargeError && err.canOverride && /--allow-large-input/.test(err.message),
-  );
-  assert.equal(readDocxEntries(zip, { allowLarge: true, limits: { confirmAbove: 100, refuseAbove: 150, maxEntries: 10 } }).size, 1);
-  const big = storedZip([['a.xml', 'x'.repeat(200)]]);
-  assert.throws(
-    () => readDocxEntries(big, { allowLarge: true, limits: { confirmAbove: 100, refuseAbove: 150, maxEntries: 10 } }),
-    (err) => err instanceof WordFileTooLargeError && !err.canOverride,
-  );
-});
+for (const [side, inflate] of INFLATERS) {
+  /** @param {Uint8Array} bytes @param {Omit<Parameters<typeof readDocxEntries>[1], 'inflate'>} [options] */
+  const read = (bytes, options = {}) => readDocxEntries(bytes, { inflate, ...options });
+  /** @param {Uint8Array} bytes */
+  const flat = (bytes) => flatOpcFromDocx(bytes, { inflate });
+  /** A deflated entry. @param {string} name @param {Uint8Array} content @param {number} [size] the size the header announces */
+  const deflated = (name, content, size = content.length) =>
+    writeArchive([{ name, method: 8, crc: crc32(content), size, compressed: deflateRawSync(content) }]);
 
-test('readDocxEntries: counts the bytes really inflated, not the size the header announces', () => {
-  const content = new Uint8Array(1024 * 1024); // 1 MB of zeros deflates to about a kilobyte
-  const zip = writeArchive([{ name: 'bomb.xml', method: 8, crc: crc32(content), size: 10, compressed: deflateRawSync(content) }]);
-  assert.ok(zip.length < 4096);
-  assert.throws(
-    () => readDocxEntries(zip, { limits: { confirmAbove: 64 * 1024, refuseAbove: 128 * 1024, maxEntries: 10 } }),
-    WordFileTooLargeError,
-  );
-  // Within the limits, a header that lies about the size is a damaged entry.
-  assert.throws(() => readDocxEntries(zip), (err) => err instanceof WordFileRefusedError && /damaged/.test(err.message));
-});
+  test(`readDocxEntries (${side}): reads stored and deflated entries, directories left out`, async () => {
+    const entries = await read(pkg([['word/media/', '']]));
+    assert.deepEqual([...entries.keys()].sort(), ['[Content_Types].xml', '_rels/.rels', 'word/document.xml']);
+    const text = enc.encode('<w:p>deflated</w:p>'.repeat(100));
+    assert.deepEqual(new Uint8Array(/** @type {Uint8Array} */ ((await read(deflated('word/document.xml', text))).get('word/document.xml'))), text);
+  });
+
+  test(`readDocxEntries (${side}): above confirmAbove, refused unless allowed; above refuseAbove, refused for good`, async () => {
+    for (const make of [(/** @type {string} */ x) => storedZip([['a.xml', x]]), (/** @type {string} */ x) => deflated('a.xml', enc.encode(x))]) {
+      await assert.rejects(
+        read(make('x'.repeat(120)), { limits: SMALL }),
+        (err) => err instanceof WordFileTooLargeError && err.canOverride && /--allow-large-input/.test(err.message),
+      );
+      assert.equal((await read(make('x'.repeat(120)), { allowLarge: true, limits: SMALL })).size, 1);
+      await assert.rejects(read(make('x'.repeat(200)), { allowLarge: true, limits: SMALL }), (err) => err instanceof WordFileTooLargeError && !err.canOverride);
+    }
+  });
+
+  test(`readDocxEntries (${side}): counts the bytes really inflated, not the size the header announces`, async () => {
+    const zip = deflated('bomb.xml', new Uint8Array(1024 * 1024), 10); // 1 MB of zeros deflates to about a kilobyte
+    assert.ok(zip.length < 4096);
+    await assert.rejects(read(zip, { limits: { confirmAbove: 64 * 1024, refuseAbove: 128 * 1024, maxEntries: 10 } }), WordFileTooLargeError);
+    // Within the limits, a header that lies about the size is a damaged entry.
+    await assert.rejects(read(zip), (err) => err instanceof WordFileRefusedError && /damaged/.test(err.message));
+  });
+
+  test(`readDocxEntries (${side}): data that is not deflate is a damaged entry`, async () => {
+    const zip = writeArchive([{ name: 'a.xml', method: 8, crc: 0, size: 4, compressed: new Uint8Array([0xff, 0xff, 0xff, 0xff]) }]);
+    await assert.rejects(read(zip), (err) => err instanceof WordFileRefusedError && /cannot be decompressed/.test(err.message));
+  });
+
+  test(`readDocxEntries (${side}): refuses encryption, ZIP64, multi-disk, too many entries, bad names, non-ZIP input`, async () => {
+    const encrypted = pkg();
+    encrypted[centralAt(encrypted) + 8] |= 0x01;
+    await assert.rejects(read(encrypted), /encrypted/);
+
+    const zip64 = pkg();
+    new DataView(zip64.buffer).setUint32(centralAt(zip64) + 24, 0xffffffff, true);
+    await assert.rejects(read(zip64), /ZIP64/);
+
+    const multiDisk = pkg();
+    new DataView(multiDisk.buffer).setUint16(multiDisk.length - 22 + 4, 1, true);
+    await assert.rejects(read(multiDisk), /multi-disk/);
+
+    await assert.rejects(read(pkg(), { limits: { ...WORD_FILE_LIMITS, maxEntries: 2 } }), /more than 2 entries/);
+    for (const name of ['../evil.xml', '/abs.xml', 'word\\x.xml', 'word/./x.xml', 'C:/x.xml', 'word//x.xml']) {
+      await assert.rejects(read(storedZip([[name, 'x']])), WordFileRefusedError, name);
+    }
+    await assert.rejects(read(storedZip([['a.xml', 'x'], ['a.xml', 'y']])), /twice/);
+    await assert.rejects(read(enc.encode('# not a zip')), /not a ZIP archive/);
+  });
+
+  test(`flatOpcFromDocx (${side}): XML parts as XML, others in base64, content types from overrides then defaults`, async () => {
+    const out = await flat(pkg([['word/media/a.png', new Uint8Array([1, 2, 3])], ['stray.bin', 'not a part']]));
+    assert.match(out, /<pkg:part pkg:name="\/word\/document.xml" pkg:contentType="application\/vnd.openxmlformats-officedocument.wordprocessingml.document.main\+xml"><pkg:xmlData><w:document /);
+    assert.match(out, /pkg:name="\/word\/media\/a.png" pkg:contentType="image\/png"><pkg:binaryData>AQID<\/pkg:binaryData>/);
+    assert.doesNotMatch(out, /stray\.bin/);
+    assert.doesNotMatch(out, /<pkg:xmlData><\?xml/);
+  });
+
+  test(`flatOpcFromDocx (${side}): refuses declarations, missing parts and non-UTF-8 XML`, async () => {
+    const doctype = storedZip([
+      ['[Content_Types].xml', TYPES],
+      ['word/document.xml', '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><x>&e;</x>'],
+    ]);
+    await assert.rejects(flat(doctype), /document type or entities/);
+    await assert.rejects(flat(storedZip([['word/document.xml', '<x/>']])), /no \[Content_Types\]\.xml/);
+    await assert.rejects(flat(storedZip([['[Content_Types].xml', TYPES]])), /no word\/document\.xml/);
+    await assert.rejects(flat(pkg([['word/styles.xml', new Uint8Array([0x3c, 0xff, 0xfe])]])), /not UTF-8/);
+  });
+}
 
 test('readDocxEntries: the default limits are ADR 0014 §B', () => {
   assert.deepEqual({ ...WORD_FILE_LIMITS }, { confirmAbove: 50 * 1024 * 1024, refuseAbove: 200 * 1024 * 1024, maxEntries: 10_000 });
 });
 
-test('readDocxEntries: refuses encryption, ZIP64, multi-disk, too many entries, bad names, non-ZIP input', () => {
-  const encrypted = pkg();
-  encrypted[centralAt(encrypted) + 8] |= 0x01;
-  assert.throws(() => readDocxEntries(encrypted), /encrypted/);
-
-  const zip64 = pkg();
-  new DataView(zip64.buffer).setUint32(centralAt(zip64) + 24, 0xffffffff, true);
-  assert.throws(() => readDocxEntries(zip64), /ZIP64/);
-
-  const multiDisk = pkg();
-  new DataView(multiDisk.buffer).setUint16(multiDisk.length - 22 + 4, 1, true);
-  assert.throws(() => readDocxEntries(multiDisk), /multi-disk/);
-
-  assert.throws(() => readDocxEntries(pkg(), { limits: { ...WORD_FILE_LIMITS, maxEntries: 2 } }), /more than 2 entries/);
-  for (const name of ['../evil.xml', '/abs.xml', 'word\\x.xml', 'word/./x.xml', 'C:/x.xml', 'word//x.xml']) {
-    assert.throws(() => readDocxEntries(storedZip([[name, 'x']])), WordFileRefusedError, name);
-  }
-  assert.throws(() => readDocxEntries(storedZip([['a.xml', 'x'], ['a.xml', 'y']])), /twice/);
-  assert.throws(() => readDocxEntries(enc.encode('# not a zip')), /not a ZIP archive/);
-});
-
-test('flatOpcFromDocx: XML parts as XML, others in base64, content types from overrides then defaults', () => {
-  const flat = flatOpcFromDocx(pkg([['word/media/a.png', new Uint8Array([1, 2, 3])], ['stray.bin', 'not a part']]));
-  assert.match(flat, /<pkg:part pkg:name="\/word\/document.xml" pkg:contentType="application\/vnd.openxmlformats-officedocument.wordprocessingml.document.main\+xml"><pkg:xmlData><w:document /);
-  assert.match(flat, /pkg:name="\/word\/media\/a.png" pkg:contentType="image\/png"><pkg:binaryData>AQID<\/pkg:binaryData>/);
-  assert.doesNotMatch(flat, /stray\.bin/);
-  assert.doesNotMatch(flat, /<pkg:xmlData><\?xml/);
-});
-
-test('flatOpcFromDocx: refuses declarations, missing parts and non-UTF-8 XML', () => {
-  const doctype = storedZip([
-    ['[Content_Types].xml', TYPES],
-    ['word/document.xml', '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><x>&e;</x>'],
-  ]);
-  assert.throws(() => flatOpcFromDocx(doctype), /document type or entities/);
-  assert.throws(() => flatOpcFromDocx(storedZip([['word/document.xml', '<x/>']])), /no \[Content_Types\]\.xml/);
-  assert.throws(() => flatOpcFromDocx(storedZip([['[Content_Types].xml', TYPES]])), /no word\/document\.xml/);
-  assert.throws(() => flatOpcFromDocx(pkg([['word/styles.xml', new Uint8Array([0x3c, 0xff, 0xfe])]])), /not UTF-8/);
+test('flatOpcFromDocx: base64 of a picture larger than one slice matches Node\'s', async () => {
+  const picture = new Uint8Array(200_000).map((_, i) => (i * 7919) % 256);
+  const out = await flatOpcFromDocx(pkg([['word/media/a.png', picture]]), { inflate: zlibInflater });
+  assert.ok(out.includes(`<pkg:binaryData>${Buffer.from(picture).toString('base64')}</pkg:binaryData>`));
 });
 
 const RICH = [

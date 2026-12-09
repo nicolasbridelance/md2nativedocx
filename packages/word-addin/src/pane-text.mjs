@@ -11,6 +11,10 @@
  * @typedef {'paste' | 'open' | 'insert' | 'copy' | 'cut' | 'save'} Action
  */
 
+import { WAY_BACK_NOTES } from '../../web/src/way-back-notes.mjs';
+
+export { wayBackNotes } from '../../web/src/way-back-notes.mjs';
+
 const fr = {
   lang: 'fr',
   // Punctuation of the sentences built from parts (summary below).
@@ -104,14 +108,7 @@ const fr = {
     readOnly: 'Lecture seule : modifiez le document dans Word, ce Markdown suit. Un clic sur une ligne y mène.',
   },
   untitled: 'Document',
-  wayBack: {
-    links: (n) => (n === 1 ? '1 lien a gardé son texte sans sa cible : seuls http, https, mailto et tel sont gardés.' : `${n} liens ont gardé leur texte sans leur cible : seuls http, https, mailto et tel sont gardés.`),
-    images: (n) => (n === 1 ? '1 image est devenue [image: …], avec son texte de remplacement.' : `${n} images sont devenues [image: …], avec leur texte de remplacement.`),
-    drawings: (n) => (n === 1 ? '1 dessin (formes, SmartArt ou graphique) est devenu [drawing: …], avec son texte de remplacement.' : `${n} dessins (formes, SmartArt ou graphiques) sont devenus [drawing: …], avec leur texte de remplacement.`),
-    tables: (n) => (n === 1 ? '1 tableau avait des cellules de plusieurs lignes (paragraphes, liste, tableau imbriqué) : chacune tient sur une ligne, ses parties séparées par « ; ».' : `${n} tableaux avaient des cellules de plusieurs lignes (paragraphes, liste, tableau imbriqué) : chacune tient sur une ligne, ses parties séparées par « ; ».`),
-    revisions: (n) => (n === 1 ? '1 modification suivie est écrite en CriticMarkup ({++ ajout ++}, {-- retrait --}, {~~ avant ~> après ~~}), sans son auteur.' : `${n} modifications suivies sont écrites en CriticMarkup ({++ ajout ++}, {-- retrait --}, {~~ avant ~> après ~~}), sans leur auteur.`),
-    comments: (n) => (n === 1 ? '1 commentaire est écrit en CriticMarkup ({== passage ==}{>> commentaire <<}), sans son auteur.' : `${n} commentaires sont écrits en CriticMarkup ({== passage ==}{>> commentaire <<}), sans leur auteur.`),
-  },
+  wayBack: WAY_BACK_NOTES.fr,
   tooLarge: (size) => `La sélection fait ${size} Mo de contenu Word : la convertir peut bloquer le volet un moment.`,
   convertAnyway: 'Convertir quand même',
   tooLargeNever: (size, limit) => `La sélection fait ${size} Mo de contenu Word, au-delà des ${limit} Mo que le volet peut lire. Copiez-la en plusieurs fois.`,
@@ -232,14 +229,7 @@ const en = {
     readOnly: 'Read-only: edit the document in Word, this Markdown follows. Click a line to go there.',
   },
   untitled: 'Document',
-  wayBack: {
-    links: (n) => (n === 1 ? '1 link kept its text without its target: only http, https, mailto and tel are kept.' : `${n} links kept their text without their target: only http, https, mailto and tel are kept.`),
-    images: (n) => (n === 1 ? '1 picture became [image: …], with its alternative text.' : `${n} pictures became [image: …], with their alternative text.`),
-    drawings: (n) => (n === 1 ? '1 drawing (shapes, SmartArt or chart) became [drawing: …], with its alternative text.' : `${n} drawings (shapes, SmartArt or charts) became [drawing: …], with their alternative text.`),
-    tables: (n) => (n === 1 ? '1 table had cells of several lines (paragraphs, a list, a nested table): each now fits on one line, its parts separated by “;”.' : `${n} tables had cells of several lines (paragraphs, a list, a nested table): each now fits on one line, its parts separated by “;”.`),
-    revisions: (n) => (n === 1 ? '1 tracked change is written as CriticMarkup ({++ added ++}, {-- deleted --}, {~~ old ~> new ~~}), without its author.' : `${n} tracked changes are written as CriticMarkup ({++ added ++}, {-- deleted --}, {~~ old ~> new ~~}), without their authors.`),
-    comments: (n) => (n === 1 ? '1 comment is written as CriticMarkup ({== passage ==}{>> comment <<}), without its author.' : `${n} comments are written as CriticMarkup ({== passage ==}{>> comment <<}), without their authors.`),
-  },
+  wayBack: WAY_BACK_NOTES.en,
   tooLarge: (size) => `The selection is ${size} MB of Word content: converting it may freeze the pane for a while.`,
   convertAnyway: 'Convert anyway',
   tooLargeNever: (size, limit) => `The selection is ${size} MB of Word content, above the ${limit} MB the pane can read. Copy it in several parts.`,
@@ -357,14 +347,7 @@ const de = {
     readOnly: 'Schreibgeschützt: Bearbeiten Sie das Dokument in Word, dieses Markdown folgt. Ein Klick auf eine Zeile führt dorthin.',
   },
   untitled: 'Dokument',
-  wayBack: {
-    links: (n) => (n === 1 ? '1 Link hat seinen Text ohne sein Ziel behalten: Nur http, https, mailto und tel bleiben erhalten.' : `${n} Links haben ihren Text ohne ihr Ziel behalten: Nur http, https, mailto und tel bleiben erhalten.`),
-    images: (n) => (n === 1 ? '1 Bild wurde zu [image: …], mit seinem Alternativtext.' : `${n} Bilder wurden zu [image: …], mit ihrem Alternativtext.`),
-    drawings: (n) => (n === 1 ? '1 Zeichnung (Formen, SmartArt oder Diagramm) wurde zu [drawing: …], mit ihrem Alternativtext.' : `${n} Zeichnungen (Formen, SmartArt oder Diagramme) wurden zu [drawing: …], mit ihrem Alternativtext.`),
-    tables: (n) => (n === 1 ? '1 Tabelle hatte mehrzeilige Zellen (Absätze, eine Liste, eine verschachtelte Tabelle): Jede steht jetzt in einer Zeile, ihre Teile durch „;“ getrennt.' : `${n} Tabellen hatten mehrzeilige Zellen (Absätze, eine Liste, eine verschachtelte Tabelle): Jede steht jetzt in einer Zeile, ihre Teile durch „;“ getrennt.`),
-    revisions: (n) => (n === 1 ? '1 nachverfolgte Änderung ist als CriticMarkup geschrieben ({++ eingefügt ++}, {-- gelöscht --}, {~~ alt ~> neu ~~}), ohne ihren Autor.' : `${n} nachverfolgte Änderungen sind als CriticMarkup geschrieben ({++ eingefügt ++}, {-- gelöscht --}, {~~ alt ~> neu ~~}), ohne ihre Autoren.`),
-    comments: (n) => (n === 1 ? '1 Kommentar ist als CriticMarkup geschrieben ({== Stelle ==}{>> Kommentar <<}), ohne seinen Autor.' : `${n} Kommentare sind als CriticMarkup geschrieben ({== Stelle ==}{>> Kommentar <<}), ohne ihre Autoren.`),
-  },
+  wayBack: WAY_BACK_NOTES.de,
   tooLarge: (size) => `Die Markierung umfasst ${size} MB Word-Inhalt: Die Konvertierung kann den Aufgabenbereich eine Weile blockieren.`,
   convertAnyway: 'Trotzdem konvertieren',
   tooLargeNever: (size, limit) => `Die Markierung umfasst ${size} MB Word-Inhalt, mehr als die ${limit} MB, die der Aufgabenbereich lesen kann. Kopieren Sie sie in mehreren Teilen.`,
@@ -482,14 +465,7 @@ const es = {
     readOnly: 'Solo lectura: edite el documento en Word, este Markdown lo sigue. Un clic en una línea lleva a ella.',
   },
   untitled: 'Documento',
-  wayBack: {
-    links: (n) => (n === 1 ? '1 vínculo conservó su texto sin su destino: solo se conservan http, https, mailto y tel.' : `${n} vínculos conservaron su texto sin su destino: solo se conservan http, https, mailto y tel.`),
-    images: (n) => (n === 1 ? '1 imagen se convirtió en [image: …], con su texto alternativo.' : `${n} imágenes se convirtieron en [image: …], con su texto alternativo.`),
-    drawings: (n) => (n === 1 ? '1 dibujo (formas, SmartArt o gráfico) se convirtió en [drawing: …], con su texto alternativo.' : `${n} dibujos (formas, SmartArt o gráficos) se convirtieron en [drawing: …], con su texto alternativo.`),
-    tables: (n) => (n === 1 ? '1 tabla tenía celdas de varias líneas (párrafos, una lista, una tabla anidada): cada una cabe ahora en una línea, sus partes separadas por «;».' : `${n} tablas tenían celdas de varias líneas (párrafos, una lista, una tabla anidada): cada una cabe ahora en una línea, sus partes separadas por «;».`),
-    revisions: (n) => (n === 1 ? '1 cambio con seguimiento se escribe en CriticMarkup ({++ añadido ++}, {-- eliminado --}, {~~ antes ~> después ~~}), sin su autor.' : `${n} cambios con seguimiento se escriben en CriticMarkup ({++ añadido ++}, {-- eliminado --}, {~~ antes ~> después ~~}), sin sus autores.`),
-    comments: (n) => (n === 1 ? '1 comentario se escribe en CriticMarkup ({== pasaje ==}{>> comentario <<}), sin su autor.' : `${n} comentarios se escriben en CriticMarkup ({== pasaje ==}{>> comentario <<}), sin sus autores.`),
-  },
+  wayBack: WAY_BACK_NOTES.es,
   tooLarge: (size) => `La selección tiene ${size} MB de contenido de Word: convertirla puede bloquear el panel un rato.`,
   convertAnyway: 'Convertir de todos modos',
   tooLargeNever: (size, limit) => `La selección tiene ${size} MB de contenido de Word, más de los ${limit} MB que el panel puede leer. Cópiela en varias partes.`,
@@ -623,14 +599,7 @@ const ru = {
   },
   untitled: 'Документ',
   // "label: count", as for the diagram kinds.
-  wayBack: {
-    links: (n) => `Ссылки, сохранившие только текст, без адреса: ${n}. Сохраняются только http, https, mailto и tel.`,
-    images: (n) => `Рисунки, ставшие [image: …] с замещающим текстом: ${n}.`,
-    drawings: (n) => `Графические объекты (фигуры, SmartArt, диаграммы), ставшие [drawing: …] с замещающим текстом: ${n}.`,
-    tables: (n) => `Таблицы с многострочными ячейками (абзацы, список, вложенная таблица), где каждая ячейка теперь в одну строку, части разделены «;»: ${n}.`,
-    revisions: (n) => `Записанные в CriticMarkup исправления ({++ добавлено ++}, {-- удалено --}, {~~ было ~> стало ~~}), без авторов: ${n}.`,
-    comments: (n) => `Записанные в CriticMarkup примечания ({== фрагмент ==}{>> примечание <<}), без авторов: ${n}.`,
-  },
+  wayBack: WAY_BACK_NOTES.ru,
   tooLarge: (size) => `Выделенный фрагмент содержит ${size} МБ данных Word: преобразование может на время заблокировать панель.`,
   convertAnyway: 'Всё равно преобразовать',
   tooLargeNever: (size, limit) => `Выделенный фрагмент содержит ${size} МБ данных Word, больше ${limit} МБ, которые может прочитать панель. Скопируйте его по частям.`,
@@ -748,14 +717,7 @@ const zh = {
     readOnly: '只读：请在 Word 中编辑文档，此 Markdown 随之更新。单击某一行即可跳转到该处。',
   },
   untitled: '文档',
-  wayBack: {
-    links: (n) => `${n} 个链接只保留了文字，没有保留目标：仅保留 http、https、mailto 和 tel。`,
-    images: (n) => `${n} 张图片变为 [image: …]，附带其替代文字。`,
-    drawings: (n) => `${n} 个绘图（形状、SmartArt 或图表）变为 [drawing: …]，附带其替代文字。`,
-    tables: (n) => `${n} 个表格含有多行单元格（多个段落、列表或嵌套表格）：每个单元格现在只占一行，各部分以“;”分隔。`,
-    revisions: (n) => `${n} 处修订已写成 CriticMarkup（{++ 新增 ++}、{-- 删除 --}、{~~ 原文 ~> 新文 ~~}），不含作者。`,
-    comments: (n) => `${n} 条批注已写成 CriticMarkup（{== 段落 ==}{>> 批注 <<}），不含作者。`,
-  },
+  wayBack: WAY_BACK_NOTES.zh,
   tooLarge: (size) => `所选内容包含 ${size} MB 的 Word 数据：转换可能使窗格暂时无响应。`,
   convertAnyway: '仍然转换',
   tooLargeNever: (size, limit) => `所选内容包含 ${size} MB 的 Word 数据，超过窗格可读取的 ${limit} MB。请分几次复制。`,
@@ -854,23 +816,4 @@ export function markdownFileName(url, untitled) {
   // eslint-disable-next-line no-control-regex -- control characters are exactly what Windows refuses
   base = base.replace(/\.(docx|docm|doc|dotx|dotm|odt|rtf)$/i, '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim();
   return `${base || untitled}.md`;
-}
-
-/**
- * The notes of a copy (or a cut) as Markdown: one for each kind of thing the way back did not keep as it was in
- * Word (ADR 0014: nothing dropped silently), none when it kept everything.
- * @param {PaneText} t
- * @param {{ unsafeLinks: number, images: number, drawings: number, tablesFlattened: number, revisions: number, comments: number }} report What
- *   `markdownFromWord()` counted.
- * @returns {string[]}
- */
-export function wayBackNotes(t, report) {
-  return [
-    ...(report.unsafeLinks ? [t.wayBack.links(report.unsafeLinks)] : []),
-    ...(report.images ? [t.wayBack.images(report.images)] : []),
-    ...(report.drawings ? [t.wayBack.drawings(report.drawings)] : []),
-    ...(report.tablesFlattened ? [t.wayBack.tables(report.tablesFlattened)] : []),
-    ...(report.revisions ? [t.wayBack.revisions(report.revisions)] : []),
-    ...(report.comments ? [t.wayBack.comments(report.comments)] : []),
-  ];
 }

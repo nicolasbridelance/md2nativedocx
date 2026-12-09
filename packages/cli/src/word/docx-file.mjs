@@ -1,10 +1,11 @@
 /**
- * A `.docx` opened from disk, made into the flat OPC text the Word add-in gets from `getOoxml()`, so that it
- * takes exactly the add-in's way to Markdown afterwards (`word-markdown.mjs`). ADR 0014 §B:
+ * A `.docx` opened from disk (CLI, VS Code) or dropped on the site, made into the flat OPC text the Word add-in
+ * gets from `getOoxml()`, so that it takes exactly the add-in's way to Markdown afterwards (`word-markdown.mjs`).
+ * ADR 0014 §B:
  *
  * - the archive is read here, by this project's code, which counts the bytes **actually decompressed** and
- *   stops at the limit while inflating (`zlib`'s `maxOutputLength`): the size an entry's header announces is
- *   never trusted, so no compression ratio needs a cap of its own, the total being bounded;
+ *   stops at the limit while inflating: the size an entry's header announces is never trusted, so no
+ *   compression ratio needs a cap of its own, the total being bounded;
  * - above {@link WORD_FILE_LIMITS}`.confirmAbove` decompressed bytes in all, the file is read only when the
  *   person said so (`allowLarge`, the CLI's `--allow-large-input`); above `refuseAbove`, never;
  * - at most `maxEntries` entries; ZIP64, encryption and multi-disk archives are refused;
@@ -12,12 +13,23 @@
  *   names again in `partsFromFlatOpc()`; a document type or entity declaration in any XML part is refused
  *   (AGENTS.md rule 5), here and again there.
  *
- * Node only (`node:zlib`). Format: PKWARE APPNOTE.TXT, sections 4.3.7 (local file header), 4.3.12 (central
- * directory header), 4.3.15 (ZIP64 end of central directory locator), 4.3.16 (end of central directory).
+ * Free of any platform API, so that the CLI and the browser read a file with the same code: only the
+ * inflating is the caller's, an {@link Inflater} that stops as soon as it has produced more than it was
+ * allowed (`zlibInflater` in `docx-file-node.mjs` for Node, {@link streamInflater} for the browser). Format:
+ * PKWARE APPNOTE.TXT, sections 4.3.7 (local file header), 4.3.12 (central directory header), 4.3.15 (ZIP64
+ * end of central directory locator), 4.3.16 (end of central directory).
  */
 
-import { inflateRawSync } from 'node:zlib';
 import { crc32 } from './stored-zip.mjs';
+
+/**
+ * Inflates raw deflate data, stopping once more than `limit` bytes have come out.
+ * @callback Inflater
+ * @param {Uint8Array} data The entry's bytes as stored in the archive.
+ * @param {number} limit The most bytes it may produce.
+ * @returns {Uint8Array | null | Promise<Uint8Array | null>} The bytes, or `null` when there would be more than
+ *   `limit`; throws when the data is not valid deflate.
+ */
 
 const SIG_LOCAL = 0x04034b50;
 const SIG_CENTRAL = 0x02014b50;
@@ -82,11 +94,11 @@ function isPlainEntryName(name) {
 /**
  * The entries of a `.docx` archive, decompressed under the limits.
  * @param {Uint8Array} bytes
- * @param {{ allowLarge?: boolean, limits?: typeof WORD_FILE_LIMITS }} [options]
- * @returns {Map<string, Uint8Array>} Entry name → bytes; directory entries left out.
+ * @param {{ inflate: Inflater, allowLarge?: boolean, limits?: typeof WORD_FILE_LIMITS }} options
+ * @returns {Promise<Map<string, Uint8Array>>} Entry name → bytes; directory entries left out.
  * @throws {WordFileTooLargeError | WordFileRefusedError}
  */
-export function readDocxEntries(bytes, { allowLarge = false, limits = WORD_FILE_LIMITS } = {}) {
+export async function readDocxEntries(bytes, { inflate, allowLarge = false, limits = WORD_FILE_LIMITS }) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const u32 = (/** @type {number} */ at) => {
     if (at < 0 || at + 4 > bytes.length) throw new WordFileRefusedError('it is not a complete ZIP archive (truncated)');
@@ -158,20 +170,34 @@ export function readDocxEntries(bytes, { allowLarge = false, limits = WORD_FILE_
       if (stored.length > left) throw tooLarge();
       content = stored;
     } else {
+      /** @type {Uint8Array | null} */
+      let inflated;
       try {
-        // One byte more than what is left: reaching it means the limit is passed, whatever the header said.
-        content = inflateRawSync(stored, { maxOutputLength: left + 1 });
-      } catch (err) {
-        if (/** @type {{ code?: string }} */ (err)?.code === 'ERR_BUFFER_TOO_LARGE') throw tooLarge();
+        // Stopped as soon as it passes what is left, whatever the header said.
+        inflated = await inflate(stored, left);
+      } catch {
+        // Not valid deflate: the entry is damaged, which is all the person needs to know.
         throw new WordFileRefusedError(`the entry ${name} cannot be decompressed`);
       }
-      if (content.length > left) throw tooLarge();
+      if (inflated === null || inflated.length > left) throw tooLarge();
+      content = inflated;
     }
     total += content.length;
     if (content.length !== size || crc32(content) !== crc) throw new WordFileRefusedError(`the entry ${name} is damaged (size or checksum)`);
     entries.set(name, content);
   }
   return entries;
+}
+
+/**
+ * Base64 of `bytes`, with what both Node and browsers have (`btoa`), a slice at a time so that no call gets
+ * more arguments than an engine accepts.
+ * @param {Uint8Array} bytes
+ */
+function base64(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
 }
 
 /** @param {string} s */
@@ -216,12 +242,13 @@ function contentTypes(xml) {
  * could not even be opened as one) and is left out.
  *
  * @param {Uint8Array} bytes
- * @param {{ allowLarge?: boolean, limits?: typeof WORD_FILE_LIMITS }} [options] See {@link readDocxEntries}.
- * @returns {string}
+ * @param {{ inflate: Inflater, allowLarge?: boolean, limits?: typeof WORD_FILE_LIMITS }} options See
+ *   {@link readDocxEntries}.
+ * @returns {Promise<string>}
  * @throws {WordFileTooLargeError | WordFileRefusedError}
  */
-export function flatOpcFromDocx(bytes, options = {}) {
-  const entries = readDocxEntries(bytes, options);
+export async function flatOpcFromDocx(bytes, options) {
+  const entries = await readDocxEntries(bytes, options);
   const text = new TextDecoder('utf-8', { fatal: true });
   /** @param {string} name @param {Uint8Array} data */
   const asText = (name, data) => {
@@ -248,11 +275,41 @@ export function flatOpcFromDocx(bytes, options = {}) {
       refuseDeclarations(xml, name);
       parts.push(`${head}<pkg:xmlData>${xml.replace(/^\s*<\?xml\b[^>]*\?>/, '')}</pkg:xmlData></pkg:part>`);
     } else {
-      parts.push(`${head}<pkg:binaryData>${Buffer.from(data).toString('base64')}</pkg:binaryData></pkg:part>`);
+      parts.push(`${head}<pkg:binaryData>${base64(data)}</pkg:binaryData></pkg:part>`);
     }
   }
   return (
     '<?xml version="1.0" standalone="yes"?>\n<?mso-application progid="Word.Document"?>\n' +
     `<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">${parts.join('')}</pkg:package>`
   );
+}
+
+/**
+ * An {@link Inflater} on the platform's `DecompressionStream` (`deflate-raw`): browsers, and Node 20.12 and
+ * later. It counts what comes out chunk by chunk and cancels the stream once past the limit, so no more than
+ * one chunk beyond it is ever held.
+ * @type {Inflater}
+ */
+export async function streamInflater(data, limit) {
+  const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  /** @type {Uint8Array[]} */
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, at);
+    at += chunk.length;
+  }
+  return out;
 }

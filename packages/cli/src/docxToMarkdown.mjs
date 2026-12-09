@@ -19,6 +19,7 @@ import { ConversionError } from './convert.mjs';
 import { CliError, assertNotSameFile, resolveSafePath } from './cliSupport.mjs';
 import { writeOutputSafely } from './writeOutputSafely.mjs';
 import { flatOpcFromDocx, WordFileRefusedError, WordFileTooLargeError } from './word/docx-file.mjs';
+import { zlibInflater } from './word/docx-file-node.mjs';
 import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from './word/word-markdown.mjs';
 
 /** Pandoc's output can be the whole document as JSON: far above `spawnSync`'s 1 MB default. */
@@ -101,7 +102,7 @@ export function pandocRunner(pandocBin, timeoutMs) {
 export async function docxToMarkdown(source, options = {}) {
   const bytes = 'path' in source ? readFileSync(source.path) : source;
   try {
-    const flatOpc = flatOpcFromDocx(bytes, { allowLarge: options.allowLarge });
+    const flatOpc = await flatOpcFromDocx(bytes, { inflate: zlibInflater, allowLarge: options.allowLarge });
     const run = pandocRunner(options.pandocBin ?? 'pandoc', options.timeoutMs);
     let bookmarksRead = true;
     /** @type {typeof run} */

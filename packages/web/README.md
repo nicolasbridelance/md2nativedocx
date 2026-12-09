@@ -76,6 +76,13 @@ HTML cannot carry), and the result card's button puts it on the clipboard (`text
 as `text/plain`). Word pastes the text with its styles and the diagrams as native shapes in a canvas.
 Images and raw HTML are left out of that HTML, with a warning, so pasting never makes Word fetch anything.
 
+The way back: a `.docx` opened or dropped on the editor becomes its Markdown there, in the worker. The
+archive is read by the CLI's reader (`packages/cli/src/word/docx-file.mjs`, ADR 0014 §B), inflated by
+`DecompressionStream` and counted while inflating: above 50 MB decompressed the page asks (*Open it anyway*,
+for that file only), above 200 MB it refuses. Then the Word add-in's way to Markdown (`word-markdown.mjs`)
+with the same `pandoc.wasm`. What it did not keep as it was is listed under the editor
+(`src/way-back-notes.mjs`, shared with the add-in). `src/zip.mjs` never reads an archive from outside.
+
 On the home page the default choice follows the text (`src/format-choice.mjs`): diagrams alone suggest a
 deck, anything else to read a Word document. The other pages start on their own format. The person's own
 choice wins for the rest of the visit.

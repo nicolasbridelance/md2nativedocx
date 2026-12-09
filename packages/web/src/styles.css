@@ -412,6 +412,11 @@ textarea:focus-visible { outline: none; }
 .editor-meta:not(:has(span:not(:empty))) { display: none; }
 .editor-meta span:empty { display: none; }
 
+.docx-note { padding: 10px 16px 12px; border-top: 1px solid var(--border); font-size: 0.9rem; }
+.docx-note ul { margin: 6px 0 0; padding-left: 20px; color: var(--muted); }
+.docx-note li { overflow-wrap: anywhere; }
+.docx-note button { margin-top: 10px; }
+
 /* --- side column --- */
 
 .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; position: sticky; top: 16px; }

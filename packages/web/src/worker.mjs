@@ -3,15 +3,18 @@
  * `pandoc.wasm` (or takes it from the browser's cache), checks its SHA-256, compiles it, then converts
  * on request. Messages, page to worker: `{ type: 'start' }`, `{ type: 'convert', id, markdown, options }`, and
  * for the Word add-in's way back `{ type: 'to-markdown', id, flatOpc, allowLarge, paragraphs }`
- * (word-markdown.mjs, ADR 0014; with `paragraphs`, the body's paragraph texts as well, word-paragraphs.mjs).
+ * (word-markdown.mjs, ADR 0014; with `paragraphs`, the body's paragraph texts as well, word-paragraphs.mjs), and
+ * for a `.docx` dropped on the page `{ type: 'docx-to-markdown', id, bytes, allowLarge }` (docx-file.mjs, ADR 0014 §B).
  * Worker to page: `engine` (phase updates), `engine-failed`, `progress`, `done` (with the document, its diagrams
  * per type (`types`), and, for a `.docx`, what those diagrams became (`kinds`) and its clipboard form),
- * `markdown` (with what the way back changed, `report`), `failed` (with `refusal` when ADR 0014 refused it).
+ * `markdown` (with what the way back changed, `report`), `failed` (with `refusal` when ADR 0014 refused it:
+ * `size`, with `limit` and `canOverride`, or `content`, with `reason`).
  */
 
 import { startPandoc } from './pandoc-wasm.mjs';
 import { createConverter } from './engine.mjs';
 import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from '../../cli/src/word/word-markdown.mjs';
+import { flatOpcFromDocx, streamInflater, WordFileRefusedError, WordFileTooLargeError } from '../../cli/src/word/docx-file.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
 
 const WASM_URL = `pandoc/pandoc.wasm?v=${PANDOC_RELEASE.version}`;
@@ -182,14 +185,36 @@ self.onmessage = (event) => {
         const result = markdownFromWord(pandoc.convert, String(flatOpc), { allowLarge: allowLarge === true, paragraphs: paragraphs === true });
         post({ type: 'markdown', id, ...result, ms: Math.round(performance.now() - t0) });
       } catch (err) {
-        // A size or content refusal (ADR 0014) keeps what the pane needs to say why and, for a size the
-        // person may accept, to offer going on.
-        const refusal =
-          err instanceof WordContentTooLargeError ? { refusal: 'size', size: err.size, limit: err.limit, canOverride: err.canOverride }
-          : err instanceof WordContentRefusedError ? { refusal: 'content', reason: err.reason }
-          : {};
-        post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusal });
+        post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusalOf(err) });
+      }
+    });
+  } else if (message?.type === 'docx-to-markdown') {
+    const { id, bytes, allowLarge } = message;
+    queue = queue.then(async () => {
+      try {
+        const t0 = performance.now();
+        // The archive first, under its own limits (ADR 0014 §B): a refusal comes before the engine is awaited.
+        const flatOpc = await flatOpcFromDocx(new Uint8Array(bytes), { inflate: streamInflater, allowLarge: allowLarge === true });
+        const { pandoc } = await ensureEngine();
+        // The file's limits are the ones that apply: the flat text's, made for the add-in's selections, is
+        // passed (base64 makes pictures a third larger), within its own hard ceiling, as in the CLI.
+        const result = markdownFromWord(pandoc.convert, flatOpc, { allowLarge: true });
+        post({ type: 'markdown', id, ...result, ms: Math.round(performance.now() - t0) });
+      } catch (err) {
+        post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusalOf(err) });
       }
     });
   }
 };
+
+/**
+ * What the page needs to say why ADR 0014 refused something and, for a size the person may accept, to offer
+ * going on; nothing for any other failure.
+ * @param {unknown} err
+ */
+function refusalOf(err) {
+  if (err instanceof WordContentTooLargeError) return { refusal: 'size', size: err.size, limit: err.limit, canOverride: err.canOverride };
+  if (err instanceof WordFileTooLargeError) return { refusal: 'size', limit: err.limit, canOverride: err.canOverride };
+  if (err instanceof WordContentRefusedError || err instanceof WordFileRefusedError) return { refusal: 'content', reason: err.reason };
+  return {};
+}
