@@ -16,6 +16,9 @@ settings. If a document with that name already exists, the plugin asks whether t
 When something could not go into the document, a list says what and why. For example, a missing image or a
 note embedded inside a sentence.
 
+The plugin speaks the language Obsidian is set to when it is English, French, German, Spanish, Russian or
+Simplified Chinese, and English otherwise.
+
 ## What becomes what
 
 | In the note | In the document |

@@ -9,8 +9,10 @@
  * plugin puts there.
  */
 
+import * as obsidian from 'obsidian';
 import { Modal, Notice, Plugin, PluginSettingTab, Setting, TFile, normalizePath } from 'obsidian';
 import { prepareNote } from './obsidian-markdown.mjs';
+import { MESSAGES, pluginLanguage } from './i18n.mjs';
 import { loadEngine, cacheStorageStore, checkEngineSupport, EngineLoadError } from './engine-loader.mjs';
 import { vaultRelativePath } from './vault-path.mjs';
 import { PANDOC_RELEASE } from '../../web/src/pandoc-release.mjs';
@@ -18,7 +20,36 @@ import { PANDOC_RELEASE } from '../../web/src/pandoc-release.mjs';
 import { workerSource } from 'md2nativedocx:worker-source';
 
 /** @typedef {'docx' | 'odt'} Format */
+/** The same in every language: the formats' own names. */
 const FORMAT_NAMES = { docx: 'Word (.docx)', odt: 'OpenDocument (.odt)' };
+
+/** @typedef {import('./lang/en.mjs').Messages} Messages */
+
+/**
+ * The language Obsidian is set to: `getLanguage()` since Obsidian 1.8.7, before that the setting Obsidian keeps in
+ * its local storage (absent for English).
+ * @returns {string | null}
+ */
+function obsidianLanguage() {
+  // A namespace import, so that an Obsidian older than 1.8.7 yields undefined here instead of failing to load.
+  const getLanguage = /** @type {{ getLanguage?: () => string }} */ (obsidian).getLanguage;
+  if (typeof getLanguage === 'function') return getLanguage();
+  return window.localStorage.getItem('language');
+}
+
+/**
+ * What to tell the person about a failed export, in their language.
+ * @param {unknown} err
+ * @param {Messages} t
+ */
+function failureText(err, t) {
+  if (err instanceof EngineLoadError) {
+    if (err.reason === 'unsupported') return t.engineUnsupported;
+    if (err.reason === 'integrity') return t.engineIntegrity;
+    if (err.reason === 'network') return t.engineNetwork(err.detail ?? err.message);
+  }
+  return err instanceof Error ? err.message : String(err);
+}
 
 /**
  * @typedef {object} Settings
@@ -33,9 +64,10 @@ const DEFAULT_SETTINGS = { outputFolder: '', toc: false, smartArt: true };
 class EngineClient {
   /**
    * @param {Uint8Array} wasm The checked engine.
+   * @param {Messages} t
    * @param {() => void} onBroken Called when the worker stops: the next export starts a new one.
    */
-  constructor(wasm, onBroken) {
+  constructor(wasm, t, onBroken) {
     this.onBroken = onBroken;
     const url = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
     this.worker = new Worker(url);
@@ -49,7 +81,7 @@ class EngineClient {
     this.worker.onmessage = (event) => this.receive(event.data);
     this.worker.onerror = (event) => {
       event.preventDefault();
-      this.fail(new Error(event.message || 'the conversion engine stopped'));
+      this.fail(new Error(event.message || t.engineStopped));
     };
     this.worker.postMessage({ type: 'start', wasm: wasm.buffer }, [wasm.buffer]);
   }
@@ -146,15 +178,17 @@ class ChoiceModal extends Modal {
 
 /** What the conversion left out or drew approximately, listed after the export. */
 class WarningsModal extends Modal {
-  constructor(app, path, warnings) {
+  /** @param {import('obsidian').App} app @param {Messages} t @param {string} path @param {string[]} warnings */
+  constructor(app, t, path, warnings) {
     super(app);
+    this.t = t;
     this.path = path;
     this.warnings = warnings;
   }
 
   onOpen() {
-    this.setTitle('Exported, with remarks');
-    this.contentEl.createEl('p', { text: `${this.path} was written. Some things need a look:` });
+    this.setTitle(this.t.warningsTitle);
+    this.contentEl.createEl('p', { text: this.t.warningsIntro(this.path) });
     const list = this.contentEl.createEl('ul', { cls: 'md2nativedocx-warnings' });
     for (const warning of this.warnings) list.createEl('li', { text: warning });
   }
@@ -170,13 +204,16 @@ export default class Md2NativeDocxPlugin extends Plugin {
   async onload() {
     /** @type {Settings} */
     this.settings = { ...DEFAULT_SETTINGS, ...(await this.loadData()) };
+    /** @type {Messages} Obsidian's language, read once: Obsidian restarts when it changes. */
+    this.t = MESSAGES[pluginLanguage(obsidianLanguage())];
+    const t = this.t;
     /** @type {Promise<EngineClient> | null} */
     this.engine = null;
 
     for (const format of /** @type {Format[]} */ (['docx', 'odt'])) {
       this.addCommand({
         id: `export-${format}`,
-        name: `Export current note to ${FORMAT_NAMES[format]}`,
+        name: t.commandExport(FORMAT_NAMES[format]),
         checkCallback: (checking) => {
           const file = this.app.workspace.getActiveFile();
           if (!file || file.extension !== 'md') return false;
@@ -191,7 +228,7 @@ export default class Md2NativeDocxPlugin extends Plugin {
         for (const format of /** @type {Format[]} */ (['docx', 'odt'])) {
           menu.addItem((item) =>
             item
-              .setTitle(`Export to ${FORMAT_NAMES[format]}`)
+              .setTitle(t.menuExport(FORMAT_NAMES[format]))
               .setIcon('file-output')
               .onClick(() => void this.exportNote(file, format)),
           );
@@ -212,9 +249,10 @@ export default class Md2NativeDocxPlugin extends Plugin {
   /** The started engine; downloaded and checked the first time (engine-loader.mjs). */
   startEngine() {
     if (!this.engine) {
+      const t = this.t;
       this.engine = (async () => {
         checkEngineSupport();
-        let notice = new Notice('md2nativedocx: preparing the conversion engine…', 0);
+        let notice = new Notice(t.preparing, 0);
         try {
           const wasm = await loadEngine(cacheStorageStore(), {
             confirmDownload: async () => {
@@ -223,23 +261,20 @@ export default class Md2NativeDocxPlugin extends Plugin {
               notice.hide();
               const choice = await new ChoiceModal(
                 this.app,
-                'Download the conversion engine?',
+                t.downloadTitle,
+                [t.downloadWhy(PANDOC_RELEASE.version, Math.round(PANDOC_RELEASE.wasmBytes / 1e6)), t.downloadPrivacy],
                 [
-                  `md2nativedocx converts with Pandoc ${PANDOC_RELEASE.version} compiled to WebAssembly (${Math.round(PANDOC_RELEASE.wasmBytes / 1e6)} MB). It is downloaded once from md2nativedocx.com and checked against its published fingerprint before it runs.`,
-                  'Nothing else goes over the network: your notes are converted on this computer and are never sent anywhere.',
-                ],
-                [
-                  { label: 'Download', value: 'yes', cta: true },
-                  { label: 'Cancel', value: 'no' },
+                  { label: t.download, value: 'yes', cta: true },
+                  { label: t.cancel, value: 'no' },
                 ],
               ).ask();
-              if (choice === 'yes') notice = new Notice('md2nativedocx: downloading the engine…', 0);
+              if (choice === 'yes') notice = new Notice(t.downloading, 0);
               return choice === 'yes';
             },
-            onProgress: (loaded, total) => notice.setMessage(`md2nativedocx: downloading the engine… ${Math.floor((100 * loaded) / total)} %`),
+            onProgress: (loaded, total) => notice.setMessage(t.downloadingPercent(Math.floor((100 * loaded) / total))),
           });
-          notice.setMessage('md2nativedocx: starting the engine…');
-          const client = new EngineClient(wasm, () => {
+          notice.setMessage(t.starting);
+          const client = new EngineClient(wasm, t, () => {
             this.engine = null;
           });
           await client.ready;
@@ -261,22 +296,23 @@ export default class Md2NativeDocxPlugin extends Plugin {
    * @param {Format} format
    */
   async exportNote(file, format) {
+    const t = this.t;
     try {
       const vault = this.app.vault;
       const prepared = await prepareNote(await vault.cachedRead(file), file.path, {
         resolve: (link, from) => this.resolveLink(link, from),
         readText: (target) => vault.cachedRead(/** @type {TFile} */ (vault.getFileByPath(target.path))),
         readBinary: async (target) => new Uint8Array(await vault.readBinary(/** @type {TFile} */ (vault.getFileByPath(target.path)))),
-      });
+      }, t.noteWarnings);
       const client = await this.startEngine();
-      const notice = new Notice(`md2nativedocx: converting ${file.basename}…`, 0);
+      const notice = new Notice(t.converting(file.basename), 0);
       let result;
       try {
         result = await client.convert(
           prepared.markdown,
           { format, mark: true, resources: prepared.resources, clipboardCopy: false, toc: this.settings.toc, smartArt: this.settings.smartArt, lang: navigator.language },
           (progress) => {
-            if (progress.step === 'diagrams' && progress.total) notice.setMessage(`md2nativedocx: diagram ${progress.done} of ${progress.total}…`);
+            if (progress.step === 'diagrams' && progress.total) notice.setMessage(t.diagramProgress(progress.done, progress.total));
           },
         );
       } finally {
@@ -289,11 +325,11 @@ export default class Md2NativeDocxPlugin extends Plugin {
       if (existing) await vault.modifyBinary(existing, data);
       else await vault.createBinary(path, data);
       const warnings = [...prepared.warnings, ...result.warnings];
-      if (warnings.length > 0) new WarningsModal(this.app, path, warnings).open();
-      else new Notice(`md2nativedocx: ${path} written.`);
+      if (warnings.length > 0) new WarningsModal(this.app, t, path, warnings).open();
+      else new Notice(t.written(path));
     } catch (err) {
       if (err instanceof EngineLoadError && err.reason === 'declined') return;
-      new Notice(`md2nativedocx: the export failed: ${err instanceof Error ? err.message : String(err)}`, 10000);
+      new Notice(t.failed(failureText(err, t)), 10000);
     }
   }
 
@@ -323,14 +359,15 @@ export default class Md2NativeDocxPlugin extends Plugin {
     if (dir && !this.app.vault.getFolderByPath(folder)) await this.app.vault.createFolder(folder);
     const path = `${dir}${file.basename}.${format}`;
     if (!this.app.vault.getAbstractFileByPath(path)) return path;
+    const t = this.t;
     const choice = await new ChoiceModal(
       this.app,
-      'Replace the existing document?',
-      [`${path} already exists. Changes made to it in Word or LibreOffice would be lost.`],
+      t.replaceTitle,
+      [t.replaceWhy(path)],
       [
-        { label: 'Keep both', value: 'both', cta: true },
-        { label: 'Replace', value: 'replace' },
-        { label: 'Cancel', value: 'cancel' },
+        { label: t.keepBoth, value: 'both', cta: true },
+        { label: t.replace, value: 'replace' },
+        { label: t.cancel, value: 'cancel' },
       ],
     ).ask();
     if (choice === 'replace') return path;
@@ -351,13 +388,14 @@ class Md2NativeDocxSettingTab extends PluginSettingTab {
 
   display() {
     const { containerEl } = this;
+    const t = this.plugin.t;
     containerEl.empty();
     new Setting(containerEl)
-      .setName('Output folder')
-      .setDesc('Vault folder for the exported documents. Empty: next to the note.')
+      .setName(t.outputFolder)
+      .setDesc(t.outputFolderDesc)
       .addText((text) =>
         text
-          .setPlaceholder('Exports')
+          .setPlaceholder(t.outputFolderPlaceholder)
           .setValue(this.plugin.settings.outputFolder)
           .onChange(async (value) => {
             this.plugin.settings.outputFolder = value;
@@ -365,8 +403,8 @@ class Md2NativeDocxSettingTab extends PluginSettingTab {
           }),
       );
     new Setting(containerEl)
-      .setName('Table of contents')
-      .setDesc('Add a table of contents after the title.')
+      .setName(t.toc)
+      .setDesc(t.tocDesc)
       .addToggle((toggle) =>
         toggle.setValue(this.plugin.settings.toc).onChange(async (value) => {
           this.plugin.settings.toc = value;
@@ -374,8 +412,8 @@ class Md2NativeDocxSettingTab extends PluginSettingTab {
         }),
       );
     new Setting(containerEl)
-      .setName('SmartArt')
-      .setDesc('In Word, draw lists, cycles and trees as SmartArt graphics where a diagram fits one.')
+      .setName(t.smartArt)
+      .setDesc(t.smartArtDesc)
       .addToggle((toggle) =>
         toggle.setValue(this.plugin.settings.smartArt).onChange(async (value) => {
           this.plugin.settings.smartArt = value;

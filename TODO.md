@@ -1006,7 +1006,10 @@ aujourd'hui que l'add-in.
         `--disable-backgrounding-occluded-windows --disable-renderer-backgrounding` ;
   - [ ] `[[#titre]]` de la même note en vrai renvoi Word plutôt qu'en texte ;
   - [ ] images WebP et AVIF (écartées pour l'instant : Word ne les affiche pas partout) ;
-  - [ ] interface en six langues comme le site (anglais seulement pour l'instant) ;
+  - [x] **interface en six langues** comme le site (2026-12-09, `src/i18n.mjs`, une table par langue sous
+        `src/lang/`, test des clés et des arguments) : la langue d'Obsidian (`getLanguage()`, sinon son réglage
+        enregistré), anglais sinon (chinois traditionnel compris) ; vérifié en français dans le vrai Obsidian
+        (commandes, accord de téléchargement, remplacer, remarques, réglages) ;
   - [ ] mobile (`isDesktopOnly` tant que non essayé) ;
   - [ ] « Copier pour Word » depuis Obsidian (la forme presse-papiers existe déjà dans le moteur) ;
   - [ ] publication : dépôt de plugins d'Obsidian (revue de leur équipe, release GitHub avec les trois

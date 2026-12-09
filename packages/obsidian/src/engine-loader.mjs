@@ -15,13 +15,21 @@ import { PANDOC_RELEASE } from '../../web/src/pandoc-release.mjs';
 export const ENGINE_URL = `https://md2nativedocx.com/pandoc/pandoc.wasm?v=${PANDOC_RELEASE.version}`;
 const CACHE_NAME = 'md2nativedocx-obsidian-engine';
 
-/** Why the engine could not be had: the plugin says so in words the person can act on. */
+/**
+ * Why the engine could not be had. The message, in English, is for logs; the plugin tells the person by `reason`
+ * in their language (src/lang/), with `detail` (the network's own error or the HTTP status) where there is one.
+ */
 export class EngineLoadError extends Error {
-  /** @param {'declined' | 'network' | 'integrity' | 'unsupported'} reason @param {string} message */
-  constructor(reason, message) {
+  /**
+   * @param {'declined' | 'network' | 'integrity' | 'unsupported'} reason
+   * @param {string} message
+   * @param {string} [detail]
+   */
+  constructor(reason, message, detail) {
     super(message);
     this.name = 'EngineLoadError';
     this.reason = reason;
+    this.detail = detail;
   }
 }
 
@@ -92,9 +100,10 @@ async function download(hooks) {
   try {
     response = await (hooks.fetch ?? fetch)(ENGINE_URL);
   } catch (err) {
-    throw new EngineLoadError('network', `the engine could not be downloaded: ${err instanceof Error ? err.message : String(err)}`);
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new EngineLoadError('network', `the engine could not be downloaded: ${detail}`, detail);
   }
-  if (!response.ok || !response.body) throw new EngineLoadError('network', `the engine could not be downloaded (HTTP ${response.status})`);
+  if (!response.ok || !response.body) throw new EngineLoadError('network', `the engine could not be downloaded (HTTP ${response.status})`, `HTTP ${response.status}`);
   const bytes = new Uint8Array(total);
   let loaded = 0;
   const reader = response.body.getReader();

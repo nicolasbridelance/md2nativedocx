@@ -17,6 +17,8 @@
  * plugin builds on Obsidian's vault API, so a path that is not in the vault is not found, and is reported.
  */
 
+import { messages as english } from './lang/en.mjs';
+
 /**
  * The plugin's way into the vault.
  * @typedef {object} VaultAccess
@@ -34,6 +36,8 @@
  * @property {string} markdown
  * @property {Record<string, Uint8Array>} resources The images, by the name the Markdown gives them.
  * @property {string[]} warnings For the person exporting: what was left out, and why.
+ *
+ * @typedef {import('./lang/en.mjs').Messages['noteWarnings']} NoteWarnings
  */
 
 /** Images Word and LibreOffice both show, as Pandoc embeds them. */
@@ -127,9 +131,10 @@ function sectionOf(text, anchor) {
  * @param {string} text The note's Markdown, front matter included (it stays the document's metadata).
  * @param {string} notePath The note's path in the vault, which relative links start from.
  * @param {VaultAccess} vault
+ * @param {NoteWarnings} [words] The warnings' wording, in the plugin's language (src/lang/); English by default.
  * @returns {Promise<PreparedNote>}
  */
-export async function prepareNote(text, notePath, vault) {
+export async function prepareNote(text, notePath, vault, words = english.noteWarnings) {
   /** @type {Record<string, Uint8Array>} */
   const resources = {};
   /** @type {Map<string, string>} vault path -> resource name */
@@ -169,7 +174,7 @@ export async function prepareNote(text, notePath, vault) {
     const label = literalMarkdown(wikilinkText(inner));
     const file = link === '' ? null : vault.resolve(link, from);
     if (file === null) {
-      warn(link === '' ? `embed of a part of the same note left as its name: ![[${inner}]]` : `not found in the vault, left as its name: ![[${inner}]]`);
+      warn(link === '' ? words.embedSameNote(`![[${inner}]]`) : words.notFound(`![[${inner}]]`));
       return label;
     }
     if (IMAGE_EXTENSIONS.has(file.extension)) {
@@ -178,26 +183,26 @@ export async function prepareNote(text, notePath, vault) {
       return image(file, alt, size);
     }
     if (file.extension !== 'md') {
-      warn(`a .${file.extension} file cannot go into the document, its name is written instead: ${file.path}`);
+      warn(words.fileType(file.extension, file.path));
       return label;
     }
     if (blockPrefix === null) {
-      warn(`a note embedded inside a line is written as its name; put it on a line of its own: ![[${inner}]]`);
+      warn(words.inlineNote(`![[${inner}]]`));
       return label;
     }
     if (stack.includes(file.path)) {
-      warn(`a note that embeds itself is written once: ${file.path}`);
+      warn(words.selfEmbed(file.path));
       return label;
     }
     if (stack.length > MAX_EMBED_DEPTH) {
-      warn(`embeds nested more than ${MAX_EMBED_DEPTH} deep are written as their name: ${file.path}`);
+      warn(words.tooDeep(MAX_EMBED_DEPTH, file.path));
       return label;
     }
     let body = withoutFrontMatter(await vault.readText(file));
     if (anchor !== '') {
       const section = sectionOf(body, anchor);
       if (section === null) {
-        warn(`not found in ${file.path}, left as its name: #${anchor}`);
+        warn(words.anchorNotFound(file.path, `#${anchor}`));
         return label;
       }
       body = section;
@@ -297,7 +302,7 @@ export async function prepareNote(text, notePath, vault) {
     }
     const file = vault.resolve(decoded, from);
     if (file === null || !IMAGE_EXTENSIONS.has(file.extension)) {
-      warn(file === null ? `image not found in the vault, left out: ${decoded}` : `not an image Word can show, left out: ${file.path}`);
+      warn(file === null ? words.imageNotFound(decoded) : words.notImage(file.path));
       return literalMarkdown(alt);
     }
     return image(file, alt, undefined);
@@ -349,7 +354,7 @@ export async function prepareNote(text, notePath, vault) {
       if (hadComment && kept.trim() === '') continue;
       out.push(kept);
     }
-    if (state.comment) warn(`a %% comment is not closed: the rest of ${from} is left out`);
+    if (state.comment) warn(words.commentNotClosed(from));
     return out.join('\n');
   }
 
