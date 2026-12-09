@@ -1026,8 +1026,8 @@ aujourd'hui que l'add-in.
         core). `manifest.json` et `versions.json` sont à la racine (source unique, la build les copie) ; le
         README racine porte la déclaration d'accès réseau exigée par leur politique ; une étiquette `x.y.z`
         poussée sur `main` lance `.github/workflows/obsidian-release.yml` (build, tests, release jamais
-        « latest », le badge `.vsix` du site visant `releases/latest`). Reste : l'étiquette `0.1.0`, puis la
-        soumission sur community.obsidian.md (compte GitHub du mainteneur), puis badge sur le site.
+        « latest », le badge `.vsix` du site visant `releases/latest`). Release `0.1.0` faite le 2026-12-09 par
+        le workflow. Reste : la soumission sur community.obsidian.md (compte GitHub du mainteneur), puis badge sur le site.
         Point de revue prévisible : leur politique interdit d'« installer ou mettre à jour […] leurs
         dépendances » ; notre téléchargement unique, consenti, à empreinte figée par version, est déclaré
         comme tel dans le README racine.
