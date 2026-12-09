@@ -47,9 +47,10 @@ jobs:
         run: npm ci
 
       - name: Build
+        # Every workspace first, as publish.yml does: the plugin bundles built output of several packages
+        # (core, pptx, clipboard, through the site's engine), and a list kept here would go stale.
         run: |
-          npm run build -w packages/core
-          npm run build -w packages/pptx
+          npm run build
           npm run build:plugin -w packages/obsidian
 
       - name: Test

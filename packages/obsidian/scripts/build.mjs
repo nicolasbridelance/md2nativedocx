@@ -6,7 +6,7 @@
 // Obsidian installs nothing beside those three files, so the license notices of the bundled third-party code go at
 // the top of main.js, read from what the build really included (scripts/third-party-licenses.mjs fails the build
 // on a license outside its allowlist), with the notice of the .odt template derived from Pandoc's.
-// Needs packages/core and packages/pptx built first.
+// Needs the workspaces built first (`npm run build` at the root): it bundles core, pptx and clipboard output.
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';

@@ -69,7 +69,7 @@ desktop-only for now.
 ## Build (contributors)
 
 ```bash
-npm run build -w packages/core && npm run build -w packages/pptx
+npm run build                                   # every workspace: the plugin bundles core, pptx, clipboard
 npm run build:plugin -w packages/obsidian      # dist/main.js, manifest.json, styles.css
 npm test -w packages/obsidian
 node --experimental-wasm-exnref packages/obsidian/scripts/smoke.mjs   # real pandoc.wasm, Node 24+
