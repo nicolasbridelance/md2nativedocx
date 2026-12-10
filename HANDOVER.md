@@ -20,7 +20,8 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
 ## Session 2026-12-10 (latest; read this first): live preview, branch `feat/live-preview`
 
 Asked by the maintainer on 2026-12-05 and forgotten until today: a live Word preview on the site, both ways.
-Pushed, **not merged** into `main`.
+**Merged into `main` (`3feeac3`) and live on md2nativedocx.com** the same day, the maintainer having approved
+`frame-src 'self'` and everything else; CI, CodeQL and Pages green.
 - `packages/clipboard`: `fragmentToSvg` (SVG twin of the VML converter, shared reading in
   `fragment-reading.ts`) and `smartArtToSvg` (SmartArt from the core's `dsp:drawing`, theme colours of
   `reference.docx` in `drawingml-colour.ts`). Checked against Word's PDF export: shapes, arrowheads,
@@ -35,8 +36,9 @@ Pushed, **not merged** into `main`.
   narrower (margins in proportion) and the text wraps again; diagrams shrink with it. Tests:
   `test/preview-sections.test.mjs` (splitting, `needsWholeDocument`, `pageFit`) and a preview step in
   `scripts/smoke.mjs` (sections kept, SVG diagrams, nothing outside, whole reading with notes).
-- **Next:** manual check in real browsers (Chrome, Firefox, Safari via a relative), then merge, and the same
-  component in VS Code (UX_SPEC Phase 2.5).
+- **Next:** manual check in real browsers on the live site (Firefox, Safari via a relative), the two fidelity
+  defects (`bentConnector3` drawn straight, edge label « oui » on a box), then the same component in VS Code
+  (UX_SPEC Phase 2.5). Obsidian submission and the Word store stay with the maintainer (below and TODO item 0).
 
 ## Session 2026-12-09
 
