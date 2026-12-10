@@ -15,6 +15,7 @@
 
 import { startPandoc } from './pandoc-wasm.mjs';
 import { createConverter } from './engine.mjs';
+import { createPreviewer } from './preview-engine.mjs';
 import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from '../../cli/src/word/word-markdown.mjs';
 import { flatOpcFromDocx, streamInflater, WordFileRefusedError, WordFileTooLargeError } from '../../cli/src/word/docx-file.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
@@ -121,7 +122,7 @@ async function loadWasm() {
   return bytes;
 }
 
-/** @type {Promise<{ convert: ReturnType<typeof createConverter>, pandoc: Awaited<ReturnType<typeof startPandoc>> }> | null} */
+/** @type {Promise<{ convert: ReturnType<typeof createConverter>, preview: ReturnType<typeof createPreviewer>, pandoc: Awaited<ReturnType<typeof startPandoc>> }> | null} */
 let converter = null;
 
 async function startEngine() {
@@ -154,8 +155,12 @@ async function startEngine() {
   }
   const pandoc = await startPandoc(module);
   post({ type: 'engine', phase: 'ready', ms: Math.round(performance.now() - t0), pandocVersion: PANDOC_RELEASE.version });
-  // The converter, and Pandoc itself for the add-in's way back, which needs no core.
-  return { convert: createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter }), pandoc };
+  // The converter, the live preview, and Pandoc itself for the add-in's way back, which needs no core.
+  return {
+    convert: createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter }),
+    preview: createPreviewer(pandoc, { calloutsFilter, crossrefsFilter, criticFilter, citationsFilter }),
+    pandoc,
+  };
 }
 
 function ensureEngine() {
@@ -171,6 +176,31 @@ function ensureEngine() {
 
 /** Conversions run one after the other: they share Pandoc's file system. */
 let queue = Promise.resolve();
+
+/**
+ * The live preview asked for last and not yet started. Requests come with the typing: only the latest is
+ * worth drawing, so a newer one replaces an older one still waiting, and one run in the queue serves both.
+ * @type {null | { id: number, mode: 'sections' | 'whole', markdown: string, options: Record<string, unknown>, known: string[] }}
+ */
+let pendingPreview = null;
+
+async function runPreview() {
+  const request = pendingPreview;
+  pendingPreview = null;
+  if (!request) return;
+  try {
+    const { preview } = await ensureEngine();
+    const t0 = performance.now();
+    const options = request.options ?? {};
+    const result =
+      request.mode === 'whole'
+        ? { html: preview.whole(String(request.markdown), options) }
+        : { sections: preview.sections(String(request.markdown), options, new Set(request.known ?? [])) };
+    post({ type: 'preview', id: request.id, mode: request.mode, ...result, ms: Math.round(performance.now() - t0) });
+  } catch (err) {
+    post({ type: 'preview-failed', id: request.id, message: err instanceof Error ? err.message : String(err) });
+  }
+}
 
 self.onmessage = (event) => {
   const message = event.data;
@@ -188,6 +218,10 @@ self.onmessage = (event) => {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err) });
       }
     });
+  } else if (message?.type === 'preview') {
+    const waiting = pendingPreview !== null;
+    pendingPreview = { id: message.id, mode: message.mode === 'whole' ? 'whole' : 'sections', markdown: message.markdown, options: message.options, known: message.known };
+    if (!waiting) queue = queue.then(runPreview);
   } else if (message?.type === 'to-markdown') {
     const { id, flatOpc, allowLarge, paragraphs } = message;
     queue = queue.then(async () => {

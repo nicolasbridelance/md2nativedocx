@@ -81,6 +81,9 @@ for (const page of TEXT_PAGES) {
 mkdirSync(`${dist}/tools`, { recursive: true });
 copyFileSync(here('../../vscode-extension/docs/demo-vscode.gif'), `${dist}/tools/vscode-export.gif`);
 copyFileSync(here('../src/styles.css'), `${dist}/styles.css`);
+// The live preview's frame and its page style (live-preview.mjs).
+copyFileSync(here('../src/preview.html'), `${dist}/preview.html`);
+copyFileSync(here('../src/preview.css'), `${dist}/preview.css`);
 copyFileSync(here('../../vscode-extension/icon.svg'), `${dist}/icon.svg`);
 copyFileSync(here('../../cli/assets/reference.docx'), `${dist}/reference.docx`);
 // The .odt pair, as the CLI hands it to Pandoc (ADR 0013).

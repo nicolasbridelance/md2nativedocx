@@ -367,7 +367,32 @@ h1 .accent {
 .editor-bar label { font-weight: 700; }
 .editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.editor-wrap { position: relative; }
+.editor-wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+
+/* Markdown, the Word preview, or both (live-preview.mjs sets data-view on the panel). */
+.view-switch { display: inline-flex; margin-right: auto; margin-left: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.view-switch button {
+  padding: 4px 12px;
+  border: none;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.view-switch button:first-of-type { border-left: none; }
+.view-switch button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-strong); font-weight: 600; }
+.view-switch button:hover:not([aria-pressed="true"]) { color: var(--text); }
+.preview-frame { display: none; width: 100%; min-height: 60vh; border: none; background: #e9ebef; }
+.preview-note { display: none; margin: 0; padding: 6px 16px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); }
+.editor-panel[data-view="split"] .editor-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.editor-panel[data-view="split"] .preview-frame { display: block; border-left: 1px solid var(--border); }
+.editor-panel[data-view="preview"] .preview-frame { display: block; }
+.editor-panel[data-view="preview"] textarea { display: none; }
+.editor-panel:not([data-view="markdown"]) .preview-note { display: block; }
+/* Side by side, the converter takes more of a wide screen. */
+.layout:has(.editor-panel[data-view="split"]) { max-width: 1680px; }
 
 textarea {
   display: block;

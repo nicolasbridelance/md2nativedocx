@@ -115,22 +115,22 @@ export function setDocumentLanguage(ast, lang, { override = false } = {}) {
  */
 
 /** The callout filter's name in pandoc.wasm's file system: the CLI's `callouts.lua`, the same file. */
-const CALLOUTS_FILTER = 'callouts.lua';
+export const CALLOUTS_FILTER = 'callouts.lua';
 /**
  * The caption and cross-reference filter, the CLI's `crossrefs.lua`. Run on the first pass too, where it wraps a
  * captioned diagram block so that its label and caption outlive the block's replacement by its drawing.
  */
-const CROSSREFS_FILTER = 'crossrefs.lua';
+export const CROSSREFS_FILTER = 'crossrefs.lua';
 /**
  * The CriticMarkup filter, the CLI's `criticmarkup.lua`. On the first pass it turns the delimiters
  * `markCriticMarkup` marked into revision and comment spans; on the others it writes them for the format.
  */
-const CRITIC_FILTER = 'criticmarkup.lua';
+export const CRITIC_FILTER = 'criticmarkup.lua';
 /**
  * The citation filter, the CLI's `citations.lua`: Pandoc's citeproc from `references:` in the front matter. Here
  * it reads no bibliography or style file the document names (pandoc.wasm has none to read), with a warning.
  */
-const CITATIONS_FILTER = 'citations.lua';
+export const CITATIONS_FILTER = 'citations.lua';
 
 /** The names of the converter's own files in pandoc.wasm's file system, which no resource may take. */
 const OWN_FILES = new Set(['reference.docx', 'reference.odt', 'md2nativedocx.opendocument', 'output.docx', 'output.odt', CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER]);
@@ -154,7 +154,7 @@ export function resourceFiles(options) {
  * reference to a missing label, from crossrefs.lua, which has no stderr in pandoc.wasm) is shown as the filter
  * wrote it, without Pandoc's "Scripting warning at <file> line…" prefix.
  */
-function pandocWarnings(warnings) {
+export function pandocWarnings(warnings) {
   return warnings
     .filter((w) => w.verbosity === 'WARNING' || w.verbosity === 'ERROR')
     .map((w) => {
@@ -165,7 +165,46 @@ function pandocWarnings(warnings) {
 }
 
 /**
- * @param {{ convert: (options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string, warnings: any[], output?: Uint8Array } }} pandoc
+ * The Markdown as the converter reads it: a diagram pasted without its fence repaired, Quarto's diagram cells
+ * made Pandoc's, with the notes and unclosed-fence warnings for the person (step 1 of the module comment).
+ * @param {string} input
+ * @returns {{ markdown: string, warnings: string[] }}
+ */
+export function prepareMarkdown(input) {
+  const repaired = repairDiagramInput(input);
+  const markdown = rewriteQuartoDiagramCells(repaired.markdown);
+  return { markdown, warnings: [...repaired.notes, ...unclosedFenceWarnings(markdown)] };
+}
+
+/**
+ * Pandoc's JSON AST of prepared Markdown ({@link prepareMarkdown}), with the document's language set: the
+ * first pass every output shares, the live preview included (preview-engine.mjs).
+ * @param {PandocRunner} pandoc
+ * @param {{ criticFilter: string, crossrefsFilter: string }} assets
+ * @param {string} markdown
+ * @param {ConvertOptions} options
+ * @param {string[]} warnings Receives Pandoc's warnings.
+ */
+export function readMarkdown(pandoc, assets, markdown, options, warnings) {
+  const read = pandoc.convert(
+    { from: options.mark ? 'markdown+mark' : 'markdown', to: 'json', filters: [CRITIC_FILTER, CROSSREFS_FILTER] },
+    markCriticMarkup(markdown),
+    { [CRITIC_FILTER]: assets.criticFilter, [CROSSREFS_FILTER]: assets.crossrefsFilter },
+  );
+  if (!read.stdout) throw new Error(read.stderr.trim() || 'Pandoc could not read the Markdown');
+  const ast = JSON.parse(read.stdout);
+  warnings.push(...pandocWarnings(read.warnings));
+  if (options.destinationLang) setDocumentLanguage(ast, options.destinationLang, { override: true });
+  else setDocumentLanguage(ast, options.lang);
+  return ast;
+}
+
+/**
+ * @typedef {{ convert: (options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string, warnings: any[], output?: Uint8Array } }} PandocRunner
+ */
+
+/**
+ * @param {PandocRunner} pandoc
  *   A started `pandoc.wasm` (pandoc-wasm.mjs).
  * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string, calloutsFilter: string, crossrefsFilter: string, criticFilter: string, citationsFilter: string }} assets
  *   The CLI's bundled `reference.docx`, `reference.odt` and `md2nativedocx.opendocument` template (packages/cli/assets),
@@ -181,10 +220,7 @@ export function createConverter(pandoc, assets) {
    * @returns {Promise<ConvertResult>}
    */
   return async function convertMarkdown(input, options = {}, onProgress = () => {}) {
-    const repaired = repairDiagramInput(input);
-    const markdown = rewriteQuartoDiagramCells(repaired.markdown);
-    const notes = repaired.notes;
-    const warnings = [...notes, ...unclosedFenceWarnings(markdown)];
+    const { markdown, warnings } = prepareMarkdown(input);
     if (options.format === 'pptx') {
       const sources = extractMermaidBlocks(markdown).map((block) => block.text);
       const deck = await writePptx(markdown, options, sources.length, onProgress);
@@ -192,14 +228,7 @@ export function createConverter(pandoc, assets) {
     }
 
     onProgress('read');
-    const read = pandoc.convert(
-      { from: options.mark ? 'markdown+mark' : 'markdown', to: 'json', filters: [CRITIC_FILTER, CROSSREFS_FILTER] },
-      markCriticMarkup(markdown),
-      { [CRITIC_FILTER]: assets.criticFilter, [CROSSREFS_FILTER]: assets.crossrefsFilter },
-    );
-    if (!read.stdout) throw new Error(read.stderr.trim() || 'Pandoc could not read the Markdown');
-    const ast = JSON.parse(read.stdout);
-    warnings.push(...pandocWarnings(read.warnings));
+    const ast = readMarkdown(pandoc, assets, markdown, options, warnings);
 
     const sources = diagramSourcesOf(ast);
     const types = diagramTypeCounts(sources, detectDiagramType);
@@ -210,8 +239,6 @@ export function createConverter(pandoc, assets) {
       done += 1;
       onProgress('diagrams', { done, total });
     };
-    if (options.destinationLang) setDocumentLanguage(ast, options.destinationLang, { override: true });
-    else setDocumentLanguage(ast, options.lang);
     if (options.format === 'odt') return { ...writeOdt(ast, options, warnings, counted, onProgress), types, warnings };
     if (options.clipboardCopy === false) return { ...(await writeDocx(ast, options, warnings, counted, onProgress)), types, warnings };
     const forCopy = structuredClone(ast);
