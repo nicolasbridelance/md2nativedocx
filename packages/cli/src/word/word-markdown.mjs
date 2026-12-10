@@ -49,6 +49,7 @@ import { mermaidFromChart } from './word-chart.mjs';
 import { connectorRules, mermaidFromCanvas } from './word-flowchart.mjs';
 import { elementEnd } from './mermaid-text.mjs';
 import { storedZip } from './stored-zip.mjs';
+import { readInSections } from './word-read-cache.mjs';
 
 /** Sizes, in characters of the flat OPC text (Word's XML, images in base64). */
 export const WORD_CONTENT_LIMITS = Object.freeze({
@@ -446,9 +447,11 @@ function sanitize(node, report) {
  * @param {(options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string }} convert
  *   One `pandoc.wasm` run (`startPandoc(...).convert`).
  * @param {string} flatOpc What `getOoxml()` returned for the selection or the document.
- * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean }} [options]
+ * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean, cache?: import('./word-read-cache.mjs').ReadCache }} [options]
  *   `allowLarge`, `limits`: see {@link partsFromFlatOpc}; `paragraphs`: also return the text of each body
- *   paragraph as Word counts them (`word-paragraphs.mjs`), for the add-in's live Markdown.
+ *   paragraph as Word counts them (`word-paragraphs.mjs`), for the add-in's live Markdown; `cache`: read the
+ *   body section by section, keeping each section's reading there for the next call (`word-read-cache.mjs`,
+ *   the live Markdown again, which reads the same document after each change).
  * @returns {{ markdown: string, report: WordMarkdownReport, paragraphs?: string[] }}
  * @throws {WordContentTooLargeError | WordContentRefusedError}
  */
@@ -470,11 +473,17 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     calloutPrefix = marked.prefix;
     return { ...p, data: marked.xml };
   });
-  const docx = docxFromParts(parts);
   // `track-changes: all`: revisions and comments come as spans, written as CriticMarkup below (Pandoc's default
   // would accept every revision and drop every comment, silently).
-  const read = convert({ from: 'docx', to: 'json', 'input-files': ['input.docx'], 'track-changes': 'all' }, '', { 'input.docx': docx });
-  if (!read.stdout) throw new WordContentRefusedError(`Pandoc could not read it (${read.stderr.trim() || 'no detail'})`);
+  let failure = '';
+  /** @param {typeof parts} ps */
+  const readDocx = (ps) => {
+    const run = convert({ from: 'docx', to: 'json', 'input-files': ['input.docx'], 'track-changes': 'all' }, '', { 'input.docx': docxFromParts(ps) });
+    if (!run.stdout) failure = run.stderr.trim();
+    return run.stdout;
+  };
+  const read = { stdout: options.cache ? readInSections(readDocx, parts, options.cache) : readDocx(parts) };
+  if (!read.stdout) throw new WordContentRefusedError(`Pandoc could not read it (${failure || 'no detail'})`);
   // Diagram blocks go in after `sanitize` (which drops raw blocks) and before the cells are flattened, so that a
   // diagram inside a table cell is read into its line, and the table counted, like any other block there.
   /** @type {Set<unknown>} */

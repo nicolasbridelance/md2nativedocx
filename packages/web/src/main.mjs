@@ -14,6 +14,7 @@ import { feedbackIssueUrl } from './feedback-report.mjs';
 import { BUILD_INFO } from './build-info.mjs';
 import { WAY_BACK_NOTES, wayBackNotes } from './way-back-notes.mjs';
 import { WORD_FILE_LIMITS } from '../../cli/src/word/docx-file.mjs';
+import { setUpLivePreview } from './live-preview.mjs';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const editor = /** @type {HTMLTextAreaElement} */ ($('markdown'));
@@ -65,6 +66,19 @@ let chosenFormat = page.format;
 
 // Next to app.js at the site's root, whichever page loaded it.
 const worker = new Worker(new URL('worker.js', import.meta.url), { type: 'module' });
+
+// The Word document the Markdown becomes, beside the editor, as the person types.
+const preview = setUpLivePreview({
+  editor,
+  frame: /** @type {HTMLIFrameElement} */ ($('preview-frame')),
+  panel: $('editor-panel'),
+  viewButtons: /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('.view-switch button')]),
+  worker,
+  t,
+  // What the .docx gets: SmartArt or shapes, and its language.
+  options: () => ({ smartArt: options.smartArt.checked, lang: documentLanguage() }),
+  store,
+});
 
 // --- text ----------------------------------------------------------------------------------------
 
@@ -289,6 +303,7 @@ function outputName(extension) {
 
 worker.onmessage = (event) => {
   const message = event.data;
+  if (preview.handle(message)) return;
   if (wordJob && message.id === wordJob.id && (message.type === 'markdown' || message.type === 'failed')) {
     wordFileDone(message);
   } else if (message.type === 'engine') {
@@ -421,6 +436,7 @@ function setText(text, name = '') {
   sourceName = name;
   store.set(DRAFT_KEY, text);
   renderEditorMeta();
+  preview.refresh();
   if (!convertButton.disabled) renderFormat();
 }
 
@@ -536,12 +552,16 @@ wrap.addEventListener('drop', (event) => {
 for (const [key, input] of Object.entries(options)) {
   const saved = store.get(`option.${key}`);
   if (saved === 'true' || saved === 'false') input.checked = saved === 'true';
-  input.addEventListener('change', () => store.set(`option.${key}`, String(input.checked)));
+  input.addEventListener('change', () => {
+    store.set(`option.${key}`, String(input.checked));
+    if (key === 'smartArt') preview.refresh();
+  });
 }
 languageInput.value = store.get('option.lang') ?? '';
 languageInput.addEventListener('input', () => {
   store.set('option.lang', languageInput.value.trim());
   renderLanguageOption();
+  preview.refresh();
 });
 
 convertButton.addEventListener('click', convert);

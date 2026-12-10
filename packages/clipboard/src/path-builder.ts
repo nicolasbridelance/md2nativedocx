@@ -9,7 +9,7 @@
  * folds all sub-paths into one DrawingML path and lets `nf` take the fill off the whole shape (measured
  * 2026-12-02). When the shape has a filled sub-path, an unfilled one is instead traced out and back along
  * itself, which leaves it an outline with no area to fill. When no sub-path is filled, the paths are
- * written as they are: the shape itself carries `filled="f"`, and retracing would break a dash pattern.
+ * written as they are: the shape itself carries `filled='f'`, and retracing would break a dash pattern.
  */
 
 export interface Point {
@@ -108,6 +108,19 @@ export class PathBuilder {
     return `${out.join('')}e`;
   }
 
+  /**
+   * The same path as SVG path data: `fill` holds the filled sub-paths, `outline` those drawn as an outline only,
+   * which SVG keeps apart instead of retracing them (empty strings when there are none).
+   */
+  toSvg(): { fill: string; outline: string } {
+    const data = (filled: boolean): string =>
+      this.subPaths
+        .filter((sp) => sp.fill === filled)
+        .map((sp) => `M${xy(sp.start)}${sp.segments.map(svgSegment).join('')}`)
+        .join('');
+    return { fill: data(true), outline: data(false) };
+  }
+
   /** The segments of the open sub-path, starting one at the origin when nothing was moved to. */
   private get segments(): Segment[] {
     if (this.subPaths.length === 0) this.move(0, 0);
@@ -131,6 +144,12 @@ function segmentText(s: Segment): string {
   if (s.kind === 'x') return 'x';
   if (s.kind === 'l') return `l${xy(s.to)}`;
   return `c${xy(s.c1)},${xy(s.c2)},${xy(s.to)}`;
+}
+
+function svgSegment(s: Segment): string {
+  if (s.kind === 'x') return 'Z';
+  if (s.kind === 'l') return `L${xy(s.to)}`;
+  return `C${xy(s.c1)} ${xy(s.c2)} ${xy(s.to)}`;
 }
 
 function xy(p: Point): string {

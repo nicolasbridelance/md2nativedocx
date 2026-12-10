@@ -1,0 +1,84 @@
+/*
+ * The live preview's page: the styles of the bundled reference.docx (packages/cli/reference-docx-src/word/styles.xml),
+ * so the preview reads as the Word document will. Body: the theme's minor font (Aptos) 11 pt, 8 pt after,
+ * line 1.08; body text 9 pt before and after; headings in the major font, accent1, no space after; a page of
+ * Word's default size (Letter, 1 in margins), white whatever the page around it.
+ */
+
+:root { color-scheme: light; }
+
+html { background: #e9ebef; }
+body { margin: 0; padding: 16px 0 32px; }
+
+/* --page-width: set by live-preview.mjs (pageFit) when the frame is too narrow for the whole page at a
+   readable zoom; margins and height keep the Letter page's proportions. */
+.page {
+  --page-width: 8.5in;
+  box-sizing: border-box;
+  width: var(--page-width);
+  min-height: calc(var(--page-width) * 11 / 8.5);
+  margin: 0 auto;
+  padding: calc(var(--page-width) / 8.5);
+  background: #ffffff;
+  color: #000000;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 18%), 0 6px 18px rgb(0 0 0 / 8%);
+  font: 11pt/1.08 Aptos, Calibri, "Segoe UI", Arial, sans-serif;
+  overflow-wrap: break-word;
+}
+
+.placeholder { color: #6b7280; font-style: italic; }
+.placeholder.error { color: #b42318; font-style: normal; }
+
+p { margin: 9pt 0; }
+h1, h2, h3, h4, h5, h6 {
+  margin: 10pt 0 0;
+  font-family: "Aptos Display", Aptos, Calibri, "Segoe UI", Arial, sans-serif;
+  font-weight: normal;
+  color: #4472c4;
+  line-height: 1.08;
+  break-after: avoid;
+}
+h1 { margin-top: 24pt; font-size: 16pt; }
+h2 { font-size: 14pt; }
+h3, h4, h5, h6 { font-size: 12pt; }
+.md2n-section:first-child > h1:first-child, .md2n-section:first-child > :first-child > h1:first-child { margin-top: 0; }
+
+a { color: #4472c4; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+ul, ol { margin: 0; padding-left: 0.5in; }
+li > p { margin: 1.8pt 0; }
+
+blockquote { margin: 5pt 0.33in; padding: 0; }
+
+code, pre, kbd, samp { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 11pt; }
+pre { margin: 9pt 0; white-space: pre-wrap; }
+
+table { border-collapse: collapse; margin: 9pt 0; }
+th, td { padding: 0 5.4pt; vertical-align: top; text-align: left; }
+thead th, thead td { border-bottom: 1px solid #000000; vertical-align: bottom; }
+td > p, th > p { margin: 1.8pt 0; }
+
+figure { margin: 9pt 0; }
+figcaption, caption, .caption { font-style: italic; margin: 0 0 6pt; text-align: left; }
+
+hr { border: none; border-top: 1px solid #a6a6a6; margin: 12pt 0; }
+mark { background: #ffff00; }
+del { color: inherit; }
+ins, u { text-decoration: underline; }
+
+.footnotes { font-size: 11pt; }
+.footnotes hr { width: 2in; margin-left: 0; }
+
+/* Diagrams: the drawing paragraph and the text in its shapes, as Word sets them. */
+.md2n-figure { margin: 9pt 0; }
+.md2n-drawing { margin: 0; line-height: normal; }
+.md2n-diagram { display: block; max-width: 100%; height: auto; overflow: visible; }
+.md2n-text p, .MsoNoSpacing { margin: 0; }
+.md2n-source { color: #3b3b3b; background: #f6f6f6; padding: 6pt; }
+.md2n-error { color: #b42318; font-size: 10pt; margin-top: 0; }
+.MsoNormal { margin: 0; }
+
+/* The section the editor is on, briefly, when the preview follows it. */
+.md2n-section { border-radius: 2px; transition: background-color 0.6s; }
+.md2n-section.md2n-here { background-color: rgb(68 114 196 / 7%); transition: none; }

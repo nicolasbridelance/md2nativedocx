@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- The live preview's frame (live-preview.mjs fills it). Its own policy, stricter than the page's for what can
+     run and fetch: no script at all, no request but its style sheet, so nothing the Markdown says can run or
+     reach anywhere. Inline styles are allowed here only: the preview's HTML carries them (diagram text boxes,
+     callouts), and the page around it does not. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Preview</title>
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <article class="page" id="page"><p class="placeholder" id="placeholder"></p></article>
+</body>
+</html>

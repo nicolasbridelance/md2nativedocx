@@ -17,7 +17,28 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
-## Session 2026-12-09 (latest; read this first)
+## Session 2026-12-10 (latest; read this first): live preview, branch `feat/live-preview`
+
+Asked by the maintainer on 2026-12-05 and forgotten until today: a live Word preview on the site, both ways.
+Pushed, **not merged** into `main`.
+- `packages/clipboard`: `fragmentToSvg` (SVG twin of the VML converter, shared reading in
+  `fragment-reading.ts`) and `smartArtToSvg` (SmartArt from the core's `dsp:drawing`, theme colours of
+  `reference.docx` in `drawingml-colour.ts`). Checked against Word's PDF export: shapes, arrowheads,
+  chain/tree/mind-map SmartArt match; Word lays cycles and timelines out again itself (noted in the page).
+- `packages/web`: `preview-engine.mjs` (sections redrawn alone while typing: 50-150 ms on the 143 000-char
+  manual; whole document in one read when footnotes, citations or cross-references need it, at a pause),
+  `preview-sections.mjs`, `live-preview.mjs` (Markdown / side by side / preview, sync both ways),
+  `preview.html` frame with its own CSP (no script, no request); the pages' CSP gains `frame-src 'self'`.
+  Checked in headless Chrome: preview in ~0.5 s, typing shown in ~0.5 s, click in preview moves the caret.
+- Zoom defect fixed (`pageFit`): measured, the zoom was uniform, but a Letter page fitted into a 425 px frame
+  (1280 px screen) went down to 0.49, body text ~7 px. Now zoomed out to 0.75 at most, then the page gets
+  narrower (margins in proportion) and the text wraps again; diagrams shrink with it. Tests:
+  `test/preview-sections.test.mjs` (splitting, `needsWholeDocument`, `pageFit`) and a preview step in
+  `scripts/smoke.mjs` (sections kept, SVG diagrams, nothing outside, whole reading with notes).
+- **Next:** manual check in real browsers (Chrome, Firefox, Safari via a relative), then merge, and the same
+  component in VS Code (UX_SPEC Phase 2.5).
+
+## Session 2026-12-09
 
 All pushed. Done:
 - **READMEs** (root, extension, CLI, core, filter, Obsidian) lead with the whole Markdown ⇄ native Word

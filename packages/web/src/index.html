@@ -6,8 +6,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Nothing leaves the page: scripts, the engine and its data come from this site only, and no request
-       can go anywhere else. 'wasm-unsafe-eval' lets the worker compile pandoc.wasm. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+       can go anywhere else. 'wasm-unsafe-eval' lets the worker compile pandoc.wasm. The one frame is this
+       site's preview.html, the live preview, under its own stricter policy (no script, no request). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
   <title>{{title}}</title>
@@ -121,9 +122,16 @@
   </section>
 
   <main class="layout">
-    <section class="editor-panel" aria-labelledby="editor-label">
+    <section class="editor-panel" id="editor-panel" aria-labelledby="editor-label">
       <div class="editor-bar">
         <label id="editor-label" for="markdown" data-text="editorLabel"></label>
+        <!-- The Markdown, the Word document it becomes (live-preview.mjs), or both side by side. -->
+        <div class="view-switch" role="group" aria-labelledby="view-label">
+          <span class="visually-hidden" id="view-label" data-text="viewLabel"></span>
+          <button type="button" data-view="markdown" aria-pressed="false" data-text="viewMarkdown"></button>
+          <button type="button" data-view="split" aria-pressed="false" data-text="viewSplit"></button>
+          <button type="button" data-view="preview" aria-pressed="false" data-text="viewPreview"></button>
+        </div>
         <div class="editor-actions">
           <button type="button" class="secondary" id="open-file" data-text="openFile"></button>
           <button type="button" class="secondary" id="load-example" data-text="loadExample"></button>
@@ -133,8 +141,11 @@
       </div>
       <div class="editor-wrap" id="editor-wrap">
         <textarea id="markdown" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        <!-- A page of this site with its own policy: no script, no request (preview.html). -->
+        <iframe class="preview-frame" id="preview-frame" src="{{root}}preview.html" referrerpolicy="no-referrer"></iframe>
         <div class="drop-hint" aria-hidden="true"><span data-text="dropHint"></span></div>
       </div>
+      <p class="preview-note" data-text="previewNote"></p>
       <p class="editor-meta"><span id="source-name"></span><span id="char-count"></span></p>
       <!-- A Word document read into the editor: what happened, what changed on the way, and the choice to go on above 50 MB. -->
       <div class="docx-note" id="docx-note" role="status" aria-live="polite" hidden>

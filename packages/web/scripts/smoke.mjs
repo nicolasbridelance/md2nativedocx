@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startPandoc } from '../src/pandoc-wasm.mjs';
 import { createConverter } from '../src/engine.mjs';
+import { createPreviewer } from '../src/preview-engine.mjs';
 import { openZip } from '../src/zip.mjs';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -19,14 +20,17 @@ const module = await WebAssembly.compile(readFileSync(here('../dist/pandoc/pando
 const pandoc = await startPandoc(module);
 console.log(`smoke: pandoc.wasm ready in ${Math.round(performance.now() - t0)} ms`);
 
-const convert = createConverter(pandoc, {
-  referenceDocx: readFileSync(here('../../cli/assets/reference.docx')),
-  referenceOdt: readFileSync(here('../../cli/assets/reference.odt')),
-  odtTemplate: readFileSync(here('../../cli/assets/md2nativedocx.opendocument'), 'utf8'),
+const filters = {
   calloutsFilter: readFileSync(here('../../pandoc-filter/callouts.lua'), 'utf8'),
   crossrefsFilter: readFileSync(here('../../pandoc-filter/crossrefs.lua'), 'utf8'),
   criticFilter: readFileSync(here('../../pandoc-filter/criticmarkup.lua'), 'utf8'),
   citationsFilter: readFileSync(here('../../pandoc-filter/citations.lua'), 'utf8'),
+};
+const convert = createConverter(pandoc, {
+  referenceDocx: readFileSync(here('../../cli/assets/reference.docx')),
+  referenceOdt: readFileSync(here('../../cli/assets/reference.odt')),
+  odtTemplate: readFileSync(here('../../cli/assets/md2nativedocx.opendocument'), 'utf8'),
+  ...filters,
 });
 const markdown = readFileSync(here('../test/fixtures/smoke.md'), 'utf8');
 const steps = [];
@@ -116,4 +120,25 @@ const deckNames = deckArchive.pkg.names();
 for (const part of ['[Content_Types].xml', 'ppt/presentation.xml', 'ppt/slides/slide5.xml']) if (!deckNames.includes(part)) fail(`.pptx: missing ${part}`);
 if (!/<p:sp>/.test(deckArchive.pkg.readText('ppt/slides/slide1.xml'))) fail('.pptx: no shape on the first slide');
 if (process.argv[4]) writeFileSync(process.argv[4], deck.document);
+// Live preview: sections drawn alone and kept while their text does not change, diagrams as SVG, nothing
+// that could run or reach outside the frame, footnotes numbered across the document by the whole reading.
+const previewer = createPreviewer(pandoc, filters);
+const twoSections = `${markdown}\n## Suite\n\nUne note[^n] et une autre[^m].\n\n[^n]: Première.\n[^m]: Seconde.\n`;
+const t3 = performance.now();
+const first = previewer.sections(twoSections);
+console.log(`smoke: preview of ${first.length} sections in ${Math.round(performance.now() - t3)} ms`);
+if (first.length !== 2) fail(`preview: expected 2 sections, got ${first.length}`);
+const firstHtml = first.map((s) => s.html ?? '').join('');
+for (const s of first) if (!new RegExp(`^<(?:div|section)\\b[^>]*class="md2n-section" data-line="${s.line}"\\s+data-key="${s.key}"`).test(s.html ?? '')) fail(`preview: section at line ${s.line} not wrapped: ${s.html?.slice(0, 120)}`);
+const svgs = firstHtml.match(/<svg[^>]*class="md2n-diagram"/g) ?? [];
+if (svgs.length < 4) fail(`preview: expected the diagrams as SVG, got ${svgs.length}`);
+if (/<script|\son[a-z]+=|<img\b|<iframe|(?:src|href)="(?:https?:|file:|\/\/)/i.test(firstHtml.replace(/href="#[^"]*"/g, ''))) fail('preview: script, image or outside reference in the HTML');
+const edited = twoSections.replace('Une note[^n]', 'Une note modifiée[^n]');
+const second = previewer.sections(edited, {}, new Set(first.map((s) => s.key)));
+if (second[0]?.html !== undefined || second[0]?.key !== first[0]?.key) fail('preview: an unchanged section was drawn again');
+if (second[1]?.html === undefined || second[1]?.key === first[1]?.key) fail('preview: the edited section was not drawn again');
+const whole = previewer.whole(edited);
+if ((whole.match(/class="md2n-section"/g) ?? []).length !== 2) fail('preview: the whole reading lost its sections');
+if (!/Première[\s\S]*Seconde/.test(whole) || !/Lamport/.test(whole)) fail('preview: footnotes or bibliography missing from the whole reading');
+
 console.log('smoke: OK');
