@@ -143,7 +143,7 @@ export function reportLines(report) {
   /** @type {Array<[number, string]>} */
   const counts = [
     [report.images, 'picture(s) written as [image: …] (pictures are not exported yet)'],
-    [report.drawings, 'drawing(s) md2nativedocx did not write, kept as [drawing: …] with their alternative text'],
+    [report.drawings, 'drawing(s) not read back as Mermaid (only flowcharts, SmartArt and charts are), kept as [drawing: …] with their alternative text'],
     [report.unsafeLinks, 'link(s) kept as text: their target was not http, https, mailto or tel'],
     [report.tablesFlattened, 'table(s) with cells of several lines, each cell brought to one line'],
   ];

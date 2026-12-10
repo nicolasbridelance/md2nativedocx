@@ -5,6 +5,12 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening a Word document as Markdown no longer says a diagram was "not written by md2nativedocx" when it
+  was (a sequence diagram, for instance): the warning now says it was not read back as Mermaid, which only
+  flowcharts, SmartArt and charts are.
+
 ## [0.18.0] — 2026-12-10
 
 ### Added

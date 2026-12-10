@@ -169,7 +169,7 @@ export interface WordMarkdownReport {
   unsafeLinks: number;
   /** Pictures written as `[image: …]` (pictures are not exported yet). */
   images: number;
-  /** Drawings md2nativedocx did not write, kept as `[drawing: …]` with their alternative text. */
+  /** Drawings not read back as Mermaid (anything but a flowchart, a SmartArt or a chart), kept as `[drawing: …]` with their alternative text. */
   drawings: number;
   /** Tables with a cell of several lines, each such cell brought to one line. */
   tablesFlattened: number;
