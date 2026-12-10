@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.18.0] — 2026-12-10
+
 ### Added
 - **Open a Word document as Markdown.** Right-click a `.docx` in the Explorer, **Open Word Document as
   Markdown** (or the command palette): the document opens as Markdown in a new, unsaved editor, so no file
