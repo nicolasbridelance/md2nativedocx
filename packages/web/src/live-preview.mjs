@@ -27,6 +27,24 @@ const ECHO_GUARD = 180;
 /** The page's own width in the frame (8.5 in) and the room around it, in CSS pixels. */
 const PAGE_WIDTH = 816;
 const PAGE_GUTTER = 24;
+/** The page is never zoomed out further: below this, 11 pt body text is too small to read (8 px at 0.5). */
+const MIN_ZOOM = 0.75;
+
+/**
+ * How the page fits a frame `room` pixels wide. Zoomed out as a reader zooms out in Word, down to `MIN_ZOOM`.
+ * In a narrower frame, the page itself gets narrower (its margins in proportion) and the text wraps again,
+ * as Word's mobile view does, instead of shrinking past reading size. Diagrams, which cannot reflow, shrink
+ * with the page (`max-width: 100%` in preview.css).
+ * @param {number} room The frame's inner width, gutter excluded, in CSS pixels.
+ * @returns {{ zoom: number, width: number | null }} `width`: the page's width in CSS pixels before the
+ *   zoom, or `null` for its own (8.5 in).
+ */
+export function pageFit(room) {
+  if (!(room > 0) || room >= PAGE_WIDTH) return { zoom: 1, width: null };
+  const zoom = room / PAGE_WIDTH;
+  if (zoom >= MIN_ZOOM) return { zoom, width: null };
+  return { zoom: MIN_ZOOM, width: Math.floor(room / MIN_ZOOM) };
+}
 
 /** @typedef {'markdown' | 'split' | 'preview'} View */
 
@@ -85,11 +103,13 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     setView(/** @type {View} */ (store.get('preview.view') ?? (wide.matches ? 'split' : 'markdown')));
   });
 
-  /** The page scaled to the frame's width, as a reader zooms out in Word. */
+  /** The page fitted to the frame's width (pageFit). */
   function fit() {
     if (!page) return;
-    const room = frame.clientWidth - PAGE_GUTTER;
-    page.style.zoom = String(room > 0 ? Math.min(1, room / PAGE_WIDTH) : 1);
+    const { zoom, width } = pageFit(frame.clientWidth - PAGE_GUTTER);
+    page.style.zoom = String(zoom);
+    if (width === null) page.style.removeProperty('--page-width');
+    else page.style.setProperty('--page-width', `${width}px`);
   }
   new ResizeObserver(fit).observe(frame);
   // The preview as tall as the editor, which the person may resize.

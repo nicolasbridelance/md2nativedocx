@@ -16,7 +16,8 @@
  * - {@link Previewer.whole}: the whole document read and written once, each section in a fenced div, which numbers footnotes,
  *   citations and cross-references across the document as the `.docx` does. The page asks for it when the
  *   person pauses, for a document that has any.
- * Both wrap each section in `<div class="md2n-section" data-line="N" data-key="K">`: its first line in the
+ * Both wrap each section in an element `class="md2n-section" data-line="N" data-key="K"` (a `<section>` when
+ * it starts with a heading, a `<div>` otherwise, as Pandoc writes them): its first line in the
  * Markdown, for the page to keep the editor and the preview at the same place, and its key, for the page to
  * replace only the sections that changed. A key is a digest of the text: letters and digits only.
  *
@@ -43,7 +44,7 @@ import { splitSections } from './preview-sections.mjs';
  * @typedef {object} PreviewSection
  * @property {string} key Changes when, and only when, the section's HTML may change.
  * @property {number} line The section's first line in the Markdown, from 0.
- * @property {string} [html] `<div class="md2n-section" data-line="…" data-key="…">…</div>`; absent for a
+ * @property {string} [html] The section's element (`class="md2n-section" data-line="…" data-key="…"`); absent for a
  *   section the page already shows (its key is in `known`).
  *
  * @typedef {object} Previewer

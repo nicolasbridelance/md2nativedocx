@@ -17,7 +17,7 @@
  * @typedef {object} SplitMarkdown
  * @property {string} frontMatter The YAML block at the top, with its delimiters, or `''`.
  * @property {string} definitions The footnote and link reference definitions, wherever they are.
- * @property {Section[]} sections The rest, in order; the first starts after the front matter.
+ * @property {Section[]} sections The rest, in order; blank lines before the first heading make no section.
  * @property {string} openFence The fence of a code block left open at the end (being typed), or `''`.
  * @property {number} openDivs How many `:::` divs are left open at the end.
  */
@@ -55,8 +55,10 @@ export function splitSections(markdown) {
   let divs = 0;
   let current = start;
   let inNote = false;
+  // Blank lines alone (between the front matter and the first heading, say) are no section: nothing to draw.
   const cut = (at) => {
-    if (at > current) sections.push({ text: lines.slice(current, at).join('\n'), line: current });
+    const text = lines.slice(current, at).join('\n');
+    if (text.trim() !== '') sections.push({ text, line: current });
     current = at;
   };
   for (let i = start; i < lines.length; i++) {

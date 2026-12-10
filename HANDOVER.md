@@ -30,9 +30,13 @@ Pushed, **not merged** into `main`.
   `preview-sections.mjs`, `live-preview.mjs` (Markdown / side by side / preview, sync both ways),
   `preview.html` frame with its own CSP (no script, no request); the pages' CSP gains `frame-src 'self'`.
   Checked in headless Chrome: preview in ~0.5 s, typing shown in ~0.5 s, click in preview moves the caret.
-- **Next:** the page zoom shrinks text more than diagrams in the frame (seen on the side-by-side capture):
-  fix `fit()`; tests for `preview-sections.mjs` and the previewer (smoke); manual check in real browsers;
-  then merge, and the same component in VS Code (UX_SPEC Phase 2.5).
+- Zoom defect fixed (`pageFit`): measured, the zoom was uniform, but a Letter page fitted into a 425 px frame
+  (1280 px screen) went down to 0.49, body text ~7 px. Now zoomed out to 0.75 at most, then the page gets
+  narrower (margins in proportion) and the text wraps again; diagrams shrink with it. Tests:
+  `test/preview-sections.test.mjs` (splitting, `needsWholeDocument`, `pageFit`) and a preview step in
+  `scripts/smoke.mjs` (sections kept, SVG diagrams, nothing outside, whole reading with notes).
+- **Next:** manual check in real browsers (Chrome, Firefox, Safari via a relative), then merge, and the same
+  component in VS Code (UX_SPEC Phase 2.5).
 
 ## Session 2026-12-09
 
