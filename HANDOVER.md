@@ -38,7 +38,16 @@ Asked by the maintainer on 2026-12-05 and forgotten until today: a live Word pre
   `scripts/smoke.mjs` (sections kept, SVG diagrams, nothing outside, whole reading with notes).
 - **Next:** manual check in real browsers on the live site (Firefox, Safari via a relative), the two fidelity
   defects (`bentConnector3` drawn straight, edge label « oui » on a box), then the same component in VS Code
-  (UX_SPEC Phase 2.5). Obsidian submission and the Word store stay with the maintainer (below and TODO item 0).
+  (UX_SPEC Phase 2.5). The Word store stays with the maintainer (TODO item 0).
+- **Released 2026-12-10:** cli 0.12.0 and mcp 0.9.1 on npm (publish.yml), extension 0.18.0 on the Marketplace and
+  Open VSX (tag `vscode-v0.18.0`, GitHub release with the `.vsix`): the way back from a `.docx` file. Core,
+  pandoc-filter and pptx unchanged (README edits only, not republished).
+- **Obsidian submitted 2026-12-10** at community.obsidian.md (maintainer signed in, agent filled the form). The
+  directory refused the ID `md2nativedocx` (lowercase letters and hyphens only): ID now `md-to-native-docx`,
+  release `0.1.1`. Entry in **draft**, review of 0.1.1 pending; its *Publish* button makes it public once the
+  review passes. Known risk, accepted by the maintainer: the policy against plugins that "install their
+  dependencies" may catch the pinned `pandoc.wasm` download. The page shows `vscode-v0.18.0` as "current
+  release" (it reads the repository's latest); the review itself took 0.1.1.
 
 ## Session 2026-12-09
 
@@ -59,12 +68,12 @@ Open, in order:
 1. **Obsidian publication** (decided 2026-12-09: in the monorepo, not a dedicated repo, since Obsidian reviews
    the source on GitHub and the plugin imports the site's engine and the core). Root `manifest.json` +
    `versions.json`, network disclosure in the root README, `obsidian-release.yml` on a bare `x.y.z` tag
-   (never marked latest). Release `0.1.0` done (built by the workflow, three assets). Left: submit at
-   community.obsidian.md, signed in with the maintainer's GitHub account (not something an agent does for him). Before any site `pandoc.wasm` bump: versioned engine path (TODO §5.3), or installed plugins break.
+   (never marked latest). Released and submitted (0.1.1, above). Before any site `pandoc.wasm` bump: versioned engine path (TODO §5.3), or installed plugins break.
 2. ~~First Pandoc that keeps the `_Ref_md2n_*` bookmarks on the way back~~: **3.8.3** (jgm/pandoc#11296;
    3.8.2.1 drops them), found 2026-12-09 by bisecting official binaries. Minimum not raised; the warning and
    docs name 3.8.3. Aim at least that when the pinned Pandoc moves (TODO §2bis).
-3. Release (extension 0.18.0, cli minor) once the above is checked in real Word/VS Code by hand.
+3. ~~Release (extension 0.18.0, cli minor)~~: done 2026-12-10 at the maintainer's request, before the manual check
+   in real Word/VS Code, which is still worth doing.
 4. ~~Site `.docx` drop~~: done 2026-12-09. One platform-free reader (`docx-file.mjs`), inflater injected (zlib in
    Node, `DecompressionStream` in the site's worker, counted per chunk); open or drop a `.docx`, its Markdown lands
    in the editor with the way-back notes underneath (`packages/web/src/way-back-notes.mjs`, now shared with the
