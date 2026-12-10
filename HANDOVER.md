@@ -141,6 +141,11 @@ Still open for the add-in (`TODO.md` item 0): ribbon captures in the Colorful an
 100/150 % (the maintainer's account theme); Alt+Q and the ribbon group with an add-in installed by
 "Upload my add-in" or by an admin; Word on the web for "Open"; store submission (domain
 `md2nativedocx.com`, Partner Center account, listing screenshots); a `.mcpb` for Claude Desktop.
+Partner Center (2026-12-10): blocked by error 715-123280 when Microsoft creates the organization's billing
+account; the maintainer calls billing support (`docs/store/appsource.md`). Meanwhile the site's add-in page
+installs it from its manifest: Word on the web, Mac (`wef` folder), Windows (registry value under
+`WEF\Developer`, checked on this machine: Word lists it, Home > Add-ins > md2nativedocx at each start) and
+an organization's Microsoft 365 administrator.
 
 Noticed, not yet looked into: edge labels inside shape drawings ("oui", "identifiants") get Word's
 blue double underline.
@@ -182,7 +187,7 @@ feedback, new PlantUML types, draw.io, ODF phase 2.
 
 - Merge `feat/word-addin-spikes` into `main` (or let the next session do it after the CLI tests).
 - R4.2 (compatibility mode) in the light of the accessibility checker.
-- Add-in: theme captures, domain, Partner Center account.
+- Add-in: theme captures; Partner Center account (call billing support about error 715-123280).
 - npm: require 2FA on the packages; check the old classic token is revoked.
 - Real PlantUML and Mermaid diagrams of your own to try.
 

@@ -17,6 +17,7 @@ import { LANGUAGES, toolTextOf } from './i18n.mjs';
  *   for a tool on several packages of one store, the store's name above each package's.
  * @property {true} [toolPageOnly] Not repeated under the converter pages' heading: those badges are for
  *   the tools most readers install, the others have their tile.
+ * @property {string} [download] A file of this site rather than a store: the name it is saved under.
  */
 /**
  * @typedef {{ kind: 'word' }
@@ -73,9 +74,23 @@ export const TOOLS = [
   withText({
     id: 'word-add-in',
     path: { en: 'word-add-in/', fr: 'fr/complement-word/', de: 'de/word-add-in/', es: 'es/complemento-word/', ru: 'ru/word-add-in/', zh: 'zh/word-add-in/' },
-    stores: [],
+    // Until Microsoft's store lists it: the manifest npm run build:site writes (packages/word-addin/scripts/
+    // build.mjs), uploaded in Word on the web, put in Word's wef folder on a Mac, registered on Windows by
+    // the snippet, or deployed by an organization's Microsoft 365 administrator from its address.
+    stores: [{ id: 'manifest', kicker: 'Office Add-in', name: 'manifest.xml', href: 'https://md2nativedocx.com/word/manifest.xml', download: 'md2nativedocx-manifest.xml' }],
     image: null,
     art: { kind: 'word' },
+    // Word on Windows reads the add-ins of this registry key at start (what Microsoft's
+    // office-addin-dev-settings writes, and packages/word-addin/sideload.ps1 in development): for the
+    // current user only, no administrator rights. The value's name is the manifest's <Id>.
+    snippet: [
+      '$f = "$env:LOCALAPPDATA\\md2nativedocx\\manifest.xml"',
+      'New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null',
+      'Invoke-WebRequest https://md2nativedocx.com/word/manifest.xml -OutFile $f -UseBasicParsing',
+      "$k = 'HKCU:\\Software\\Microsoft\\Office\\16.0\\WEF\\Developer'",
+      'if (-not (Test-Path $k)) { New-Item $k | Out-Null }',
+      "Set-ItemProperty $k '4271efc9-4be5-4c0e-8c9f-07bb53564022' $f",
+    ].join('\n'),
   }),
   withText({
     id: 'mcp-server',

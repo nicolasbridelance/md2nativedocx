@@ -37,14 +37,16 @@ const BADGE_ICONS = {
   npm: '<path d="M3.5 7 11 3l7.5 4v8L11 19l-7.5-4z M3.5 7 11 11l7.5-4 M11 11v8"/>',
   source: '<path d="M6 7.5v7 M16 10.5c0 3.5-10 1.5-10 4 M8 5.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M8 16.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M18 8.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0"/>',
   soon: '<path d="M6 2.5h7l4 4V19.5H6z M13 2.5v4h4 M8.5 11h6 M8.5 14h6 M8.5 17h4"/>',
+  manifest: '<path d="M6 2.5h7l4 4V19.5H6z M13 2.5v4h4 M10 11l-2 2.5 2 2.5 M13 11l2 2.5-2 2.5"/>',
 };
 
 /**
  * One "Get it on…" badge.
- * @param {{ icon: string, kicker: string, name: string, href: string }} badge
+ * @param {{ icon: string, kicker: string, name: string, href: string, download?: string }} badge
  */
-function badge({ icon, kicker, name, href }) {
-  return `        <li><a class="badge" data-store="${icon}" href="${href}"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true" focusable="false">${BADGE_ICONS[icon]}</svg><span><small>${escapeHtml(kicker)}</small> <strong>${escapeHtml(name)}</strong></span></a></li>`;
+function badge({ icon, kicker, name, href, download }) {
+  const save = download ? ` download="${escapeHtml(download)}"` : '';
+  return `        <li><a class="badge" data-store="${icon}"${save} href="${href}"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true" focusable="false">${BADGE_ICONS[icon]}</svg><span><small>${escapeHtml(kicker)}</small> <strong>${escapeHtml(name)}</strong></span></a></li>`;
 }
 
 /**
@@ -144,7 +146,7 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
   // tools for integrators and agents keep to their tile (Store.toolPageOnly).
   const getIt = TOOLS.flatMap((tool) =>
     tool.stores.length > 0
-      ? tool.stores.filter((store) => !store.toolPageOnly).map((store) => badge({ icon: store.id, kicker: t.getItOn, name: store.name, href: href(tool.path[lang]) }))
+      ? tool.stores.filter((store) => !store.toolPageOnly).map((store) => badge({ icon: store.id, kicker: store.kicker ?? t.getItOn, name: store.name, href: href(tool.path[lang]) }))
       : [badge({ icon: 'soon', kicker: t.comingSoonTo, name: tool.text[lang].badge ?? '', href: href(tool.path[lang]) })],
   ).join('\n');
 
@@ -234,7 +236,7 @@ export function renderToolPage(template, tool, lang, { siteUrl }) {
 
   // Here the badges lead to the stores themselves; a tool in no store yet points to its progress instead.
   const stores = tool.stores.length > 0
-    ? tool.stores.map((store) => badge({ icon: store.id, kicker: store.kicker ?? t.getItOn, name: store.name, href: store.href })).join('\n')
+    ? tool.stores.map((store) => badge({ icon: store.id, kicker: store.kicker ?? t.getItOn, name: store.name, href: store.href, download: store.download })).join('\n')
     : `        <li><a class="secondary follow" href="https://github.com/nicolasbridelance/md2nativedocx">${escapeHtml(t.followGithub)}</a></li>`;
   const art = tool.art;
   const visual = tool.image

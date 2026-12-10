@@ -28,7 +28,7 @@ What it covers:
 - [VS Code extension](https://md2nativedocx.com/vscode-extension/): export the open Markdown file to Word in one click; also on Open VSX (VSCodium, Cursor, Windsurf).
 - [Command line](https://md2nativedocx.com/command-line/): `npx @md2nativedocx/cli report.md -o report.docx`, for scripts and CI.
 - [MCP server](https://md2nativedocx.com/mcp-server/): `@md2nativedocx/mcp`, lets an AI assistant hand over a finished Word document.
-- [Word add-in](https://md2nativedocx.com/word-add-in/) (in preparation, not in Microsoft's add-in store yet): paste Markdown into Word at the cursor, and copy a Word selection back as Markdown, the diagrams it drew coming back as Mermaid.
+- [Word add-in](https://md2nativedocx.com/word-add-in/) (installed from its manifest, https://md2nativedocx.com/word/manifest.xml, in Word on the web, on Mac and Windows, or by a Microsoft 365 administrator; not in Microsoft's add-in store yet): paste Markdown into Word at the cursor, and copy a Word selection back as Markdown, the diagrams it drew coming back as Mermaid.
 - [Skill for AI agents](https://md2nativedocx.com/skill/): Claude Code, Codex, Cursor write the Word document themselves.
 - [For developers](https://md2nativedocx.com/developers/): `renderDiagram()`, `convert()` and the Pandoc filter, on npm.
 
