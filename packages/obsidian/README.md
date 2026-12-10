@@ -76,8 +76,9 @@ node --experimental-wasm-exnref packages/obsidian/scripts/smoke.mjs   # real pan
 ```
 
 `manifest.json` and `versions.json` live at the repository root, where Obsidian reads them; the build copies
-the manifest into `dist/`. A release is a tag `x.y.z` equal to the manifest's version, pushed on `main`:
+the manifest into `dist/`. The plugin ID is `md-to-native-docx`, not the product name: Obsidian accepts only
+lowercase letters and hyphens in an ID. A release is a tag `x.y.z` equal to the manifest's version, pushed on `main`:
 `.github/workflows/obsidian-release.yml` builds the three files and attaches them to the release.
 
-To try it, copy the three files of `dist/` into `<vault>/.obsidian/plugins/md2nativedocx/` and enable the plugin
+To try it, copy the three files of `dist/` into `<vault>/.obsidian/plugins/md-to-native-docx/` and enable the plugin
 under *Settings → Community plugins*.

@@ -65,4 +65,4 @@ jobs:
             packages/obsidian/dist/main.js packages/obsidian/dist/manifest.json packages/obsidian/dist/styles.css \
             --verify-tag --latest=false \
             --title "Obsidian plugin $TAG" \
-            --notes "md2nativedocx for Obsidian $TAG. Install it from Obsidian's community plugins, or copy these three files into \`<vault>/.obsidian/plugins/md2nativedocx/\`. What it does: [packages/obsidian/README.md](https://github.com/nicolasbridelance/md2nativedocx/blob/$TAG/packages/obsidian/README.md)."
+            --notes "md2nativedocx for Obsidian $TAG. Install it from Obsidian's community plugins, or copy these three files into \`<vault>/.obsidian/plugins/md-to-native-docx/\`. What it does: [packages/obsidian/README.md](https://github.com/nicolasbridelance/md2nativedocx/blob/$TAG/packages/obsidian/README.md)."
