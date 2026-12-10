@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderDiagram } from '@md2nativedocx/core';
 import { ClipboardConversionError } from '../src/errors.js';
-import { fragmentToSvg } from '../src/svg-converter.js';
+import { readFileSync } from 'node:fs';
+import { fragmentToSvg, smartArtToSvg } from '../src/svg-converter.js';
+import { REFERENCE_THEME, resolveColour } from '../src/drawingml-colour.js';
+import { kids, parseFragment } from '../src/xml-tree.js';
 
 function shapes(source: string): string {
   return renderDiagram(source, { smartArt: false, nativeCharts: false }).fragment;
@@ -83,4 +86,48 @@ test('every diagram type the core draws converts without a warning', () => {
 
 test('ids must be safe to place in the markup', () => {
   assert.throws(() => fragmentToSvg(shapes('flowchart LR\n A --> B'), { idPrefix: '"><x' }), ClipboardConversionError);
+});
+
+test('a SmartArt is drawn from its pre-rendered drawing, painted with the theme', () => {
+  const result = renderDiagram('flowchart LR\n A[Start] --> B[Review]\n B --> C[End]', { smartArt: true, newPartId: () => 'p1' });
+  assert.equal(result.kind, 'smartart');
+  const part = result.parts.find((p) => p.kind === 'smartart');
+  assert.ok(part && part.kind === 'smartart' && part.drawingXml);
+  const out = smartArtToSvg(result.fragment, part.drawingXml, { idPrefix: 's' });
+  assert.equal(out.html.match(/<svg /g)?.length, 1);
+  for (const label of ['Start', 'Review', 'End']) assert.ok(out.html.includes(`>${label}</span>`), label);
+  // The colourful look paints the first box with the theme's accent2, its text with lt1 (white).
+  assert.ok(out.html.includes(`fill="#${REFERENCE_THEME.colours['accent2']}"`));
+  assert.match(out.html, /color:#FFFFFF/);
+  assert.deepEqual(out.warnings, []);
+});
+
+test('SmartArt text cannot break out of its paragraph', () => {
+  const result = renderDiagram('flowchart LR\n A["a & b <script>x</script>"] --> B[b]\n B --> C[c]', { smartArt: true, newPartId: () => 'p2' });
+  const part = result.parts.find((p) => p.kind === 'smartart');
+  assert.ok(part && part.kind === 'smartart' && part.drawingXml);
+  const out = smartArtToSvg(result.fragment, part.drawingXml);
+  assert.doesNotMatch(out.html, /<script/);
+  assert.match(out.html, /a &amp; b &lt;script&gt;/);
+});
+
+test("the reference theme is the bundled reference.docx's", () => {
+  const theme = readFileSync(new URL('../../../cli/reference-docx-src/word/theme/theme1.xml', import.meta.url), 'utf8');
+  for (const [name, hex] of Object.entries(REFERENCE_THEME.colours)) {
+    const m = new RegExp(`<a:${name}><a:(?:srgbClr val|sysClr val="\\w+" lastClr)="([0-9A-F]{6})"`).exec(theme);
+    assert.equal(m?.[1], hex, name);
+  }
+  assert.match(theme, new RegExp(`<a:minorFont><a:latin typeface="${REFERENCE_THEME.minorFont}"`));
+});
+
+test('theme colours take their tint, shade and alpha', () => {
+  const warn = (): void => undefined;
+  const node = (xml: string) => kids(parseFragment(xml)[0] as Record<string, unknown>)[0];
+  assert.deepEqual(resolveColour(node('<a:solidFill><a:schemeClr val="accent1"/></a:solidFill>'), REFERENCE_THEME, warn), { hex: '4472C4' });
+  assert.deepEqual(resolveColour(node('<a:solidFill><a:schemeClr val="tx1"/></a:solidFill>'), REFERENCE_THEME, warn), { hex: '000000' });
+  const tinted = resolveColour(node('<a:solidFill><a:schemeClr val="accent2"><a:tint val="60000"/></a:schemeClr></a:solidFill>'), REFERENCE_THEME, warn);
+  assert.ok(tinted && Number.parseInt(tinted.hex.slice(4, 6), 16) > 0x31, 'lighter');
+  const shaded = resolveColour(node('<a:solidFill><a:srgbClr val="FFFFFF"><a:shade val="50000"/><a:alpha val="40000"/></a:srgbClr></a:solidFill>'), REFERENCE_THEME, warn);
+  assert.equal(shaded?.alpha, 0.4);
+  assert.ok(shaded && shaded.hex !== 'FFFFFF', 'darker');
 });
