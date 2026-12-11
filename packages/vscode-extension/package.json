@@ -81,6 +81,13 @@
     ],
     "commands": [
       {
+        "command": "md2nativedocx.showPreview",
+        "title": "%command.showPreview.title%",
+        "shortTitle": "%command.showPreview.shortTitle%",
+        "category": "md2nativedocx",
+        "icon": "$(preview)"
+      },
+      {
         "command": "md2nativedocx.exportDocument",
         "title": "%command.exportDocument.title%",
         "shortTitle": "%command.exportDocument.shortTitle%",
@@ -163,6 +170,10 @@
     "menus": {
       "md2nativedocx.submenu": [
         {
+          "command": "md2nativedocx.showPreview",
+          "group": "0_preview@1"
+        },
+        {
           "command": "md2nativedocx.exportDocument",
           "group": "1_document@1"
         },
@@ -216,6 +227,13 @@
           "submenu": "md2nativedocx.submenu",
           "when": "resourceExtname == .md || resourceExtname == .mmd || resourceExtname == .qmd",
           "group": "1_modification"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "md2nativedocx.showPreview",
+          "when": "(resourceExtname == .md || resourceExtname == .mmd || resourceExtname == .qmd)",
+          "group": "navigation"
         }
       ],
       "editor/title/context": [
@@ -623,7 +641,7 @@
     ]
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/bundle-analysis.mjs && node scripts/bundle-clipboard.mjs",
+    "build": "tsc -p tsconfig.json && node scripts/bundle-analysis.mjs && node scripts/bundle-clipboard.mjs && node scripts/bundle-preview.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "pretest": "tsc -p tsconfig.test.json",
     "test": "node --experimental-test-module-mocks --test dist-test/test/unit/*.test.js",

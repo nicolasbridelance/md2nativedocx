@@ -5,6 +5,14 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **Word preview beside the editor.** *Open Word Preview to the Side* (button at the top of a `.md`, `.qmd`
+  or `.mmd` file, md2nativedocx menu, Command Palette) shows the document as Word will, diagrams and
+  SmartArt included, with the site's live preview: kept up to date while you type (only the changed part is
+  drawn again), at the same place as the editor both ways, footnotes and cross-references numbered across
+  the document when you pause. Read-only. It runs the same Pandoc as the export, always sandboxed, and
+  leaves images out.
+
 ## [0.19.0] — 2026-12-11
 
 ### Changed

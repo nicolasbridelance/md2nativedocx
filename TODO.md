@@ -795,11 +795,18 @@ LibreOffice, `test:oxml-validate`, puis un fichier `smartart-vNN-*` ouvert dans 
 - **HTML** (question du mainteneur, 2026-12-05, sens à préciser) : en sortie, Pandoc écrit le HTML mais
   les diagrammes demanderaient un traducteur SVG (extension de périmètre, à décider) ; en entrée, Pandoc
   lit le HTML, ce serait surtout un point d'entrée de plus dans le CLI et le site.
-- **Aperçu en direct sur le site** (demandé par le mainteneur le 2026-12-05, jugé faisable, en attente de
-  son feu vert ; oublié de cette liste jusqu'au même soir) : un aperçu fidèle au document téléchargé et
-  copiable, mis à jour pendant la frappe : HTML de Pandoc pour le texte, et pour les diagrammes un rendu
-  SVG jumeau du convertisseur VML de « Copier pour Word » (`packages/clipboard`), depuis la même mise en
-  page, pour que l'aperçu montre les formes que Word recevra.
+- **Aperçu en direct** : fait sur le site (2026-12-10) et dans VS Code (2026-12-11, même moteur et même page,
+  `preview-engine.mjs` et `preview-page.mjs`). Reste :
+  - **Texte réduit peu net sur un écran à 100 %** (site et VS Code), vu le 2026-12-11 dans VS Code à densité 1 :
+    la page réduite par `transform: scale(0.75)` garde la mise en page de Word, mais le texte courant perd des
+    espaces (« Laversion ») et le gras ne se voit plus ; à 100 % tout est net. `text-rendering:
+    geometricPrecision` n'y change rien ; CSS `zoom` rend le texte net mais casse le texte des formes (raison du
+    passage au `transform`). Pistes : tailles de police et marges multipliées par le zoom (le texte mis en page
+    à sa vraie taille, les diagrammes réduits seuls), ou ne réduire que sur un écran à haute densité. Choix
+    entre fidélité des retours à la ligne et netteté : à trancher.
+  - **Le titre du front matter (`title:`) n'apparaît pas** dans l'aperçu, alors que Word l'affiche en style
+    Titre (Pandoc n'écrit pas le bloc de titre dans un fragment HTML).
+  - VS Code : l'aperçu ne se rouvre pas au redémarrage (pas de `WebviewPanelSerializer`).
 - **Provisioning Pandoc dans le CLI** : seule l'extension télécharge Pandoc ; le CLI exige Pandoc ≥ 3.1.3
   sur le `PATH`. À partager si le public CI/scripts le demande.
 - **Contribuer à Pandoc en amont** : Pandoc est en Haskell, une PR ne serait pas un portage. Remonter
@@ -809,9 +816,6 @@ LibreOffice, `test:oxml-validate`, puis un fichier `smartart-vNN-*` ouvert dans 
 - **Contrôle de compatibilité Word au CLI en dev** (le CLI ne le lance que si
   `MD2NATIVEDOCX_OXML_VALIDATOR_DLL` est posé, ce que seule l'extension empaquetée fait ; sinon le journal dit
   `Not checked`) : coût d'un `dotnet build` par export, jamais tranché.
-- **Aperçu dans VS Code (Phase 2.5 de `docs/specs/UX_SPEC.md`)** : jamais commencé ; lecture seule
-  stricte si un jour. La V3 (§3.4 de la spec 03) envisage un éditeur visuel dans VS Code : si l'aperçu
-  se fait, le construire comme composant réutilisable plutôt que spécifique à VS Code.
 - **Environnement** : le LibreOffice d'apt (moteur des tests visuels) et Xvfb ne sont pas épinglés
   en version ; celui de la cible ODF l'est (`scripts/install-libreoffice-pinned.sh`). Pas urgent : la dérive observée venait des polices, réglée par
   `test-corpus/visual/fontconfig/fonts.conf`.

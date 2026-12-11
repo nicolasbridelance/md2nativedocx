@@ -185,5 +185,12 @@
   "Read anyway": "Leer de todos modos",
   "{0} is more than 50 MB once decompressed, mostly pictures as a rule. Reading it can take a while. Read it anyway?": "{0} supera los 50 MB una vez descomprimido, casi siempre por las imágenes. La lectura puede tardar. ¿Leerlo de todos modos?",
   "View details": "Ver detalles",
-  "Converted to Markdown, with {0} warning(s): some content could not be kept as it was.": "Convertido a Markdown, con {0} advertencia(s): parte del contenido no se pudo conservar tal cual."
+  "Converted to Markdown, with {0} warning(s): some content could not be kept as it was.": "Convertido a Markdown, con {0} advertencia(s): parte del contenido no se pudo conservar tal cual.",
+  "Word preview: {0}": "Vista previa de Word: {0}",
+  "Word preview": "Vista previa de Word",
+  "Drawing the preview…": "Preparando la vista previa…",
+  "Nothing to preview yet: the document is empty.": "Nada que mostrar todavía: el documento está vacío.",
+  "The preview could not be drawn: {0}": "No se pudo dibujar la vista previa: {0}",
+  "The preview needs Pandoc, which is not installed and could not be set up. Export once to see why.": "La vista previa necesita Pandoc, que no está instalado y no se pudo configurar. Haga una exportación para ver el motivo.",
+  "Open a Markdown file to preview it as a Word document.": "Abra un archivo Markdown para verlo como documento de Word."
 }

@@ -1,5 +1,7 @@
 {
   "extension.description": "Export Markdown to a complete Word document (.docx): headings, tables, footnotes, math, table of contents. And the Mermaid and PlantUML diagrams stay editable in Word: real shapes, SmartArt and charts, not pictures.",
+  "command.showPreview.title": "Open Word Preview to the Side",
+  "command.showPreview.shortTitle": "Word Preview",
   "command.exportDocument.title": "Export to Word",
   "command.exportDocument.shortTitle": "Export to Word",
   "command.exportBlock.title": "Export this diagram…",

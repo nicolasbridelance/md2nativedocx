@@ -1,0 +1,111 @@
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+/**
+ * Pandoc for the live preview (previewPanel.ts), as the Pandoc program run once per call: the runner the
+ * site's preview engine (`packages/web/src/preview-engine.mjs`) takes, which `pandoc.wasm` is on the site.
+ *
+ * The preview reads the person's Markdown, which may come from anyone, so every run is sandboxed whatever
+ * the export settings say: `--sandbox` (Pandoc reads no file and no URL but those on its command line) and
+ * `MD2NATIVEDOCX_SANDBOX=1`, under which citations.lua drops a bibliography or citation style the document
+ * names (Pandoc's sandbox does not cover citeproc; AGENTS.md, Security table). Images and raw HTML never
+ * reach the HTML (the engine removes them). The command is an argument array, never a shell string
+ * (AGENTS.md rule 4), and a run that outlives {@link RUN_TIMEOUT_MS} is killed.
+ */
+
+/** Options as the engine gives them (`pandoc.wasm`'s JSON options). */
+export type PandocOptions = Record<string, unknown>;
+
+export interface PandocAnswer {
+  stdout: string;
+  stderr: string;
+}
+
+/** A run longer than this is killed: the preview of one section, or of a whole long document, takes ~1 s. */
+const RUN_TIMEOUT_MS = 30_000;
+
+/** Filter names the engine may pass: plain file names, so none can point outside the private folder. */
+const FILTER_NAME = /^[a-z][a-z0-9-]*\.lua$/;
+
+/**
+ * `pandoc.wasm`'s options as Pandoc's command line. Only what the preview engine uses is mapped; anything
+ * else is refused rather than dropped, so a change in the engine cannot silently change the preview.
+ * @param filterPath Where a filter named in `options.filters` lies on disk.
+ */
+export function pandocArguments(options: PandocOptions, filterPath: (name: string) => string): string[] {
+  const args = ['--sandbox'];
+  for (const [key, value] of Object.entries(options)) {
+    if (key === 'from' && typeof value === 'string') args.push('--from', value);
+    else if (key === 'to' && typeof value === 'string') args.push('--to', value);
+    else if (key === 'filters' && Array.isArray(value)) {
+      for (const name of value) {
+        if (typeof name !== 'string' || !FILTER_NAME.test(name)) throw new PreviewPandocError(`unexpected filter name: ${String(name)}`);
+        args.push('--lua-filter', filterPath(name));
+      }
+    } else if (key === 'html-math-method' && (value as { method?: unknown } | null)?.method === 'mathml') args.push('--mathml');
+    else throw new PreviewPandocError(`unexpected Pandoc option for the preview: ${key}`);
+  }
+  return args;
+}
+
+export class PreviewPandocError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PreviewPandocError';
+  }
+}
+
+/** The engine's runner over the Pandoc program at `pandocBin`; {@link ProcessPandoc.dispose} removes its files. */
+export class ProcessPandoc {
+  /** The filters, written once into a folder of this runner's own. */
+  private folder: string | undefined;
+  private readonly written = new Map<string, string>();
+
+  constructor(private readonly pandocBin: string) {}
+
+  convert(options: PandocOptions, stdin: string, files: Record<string, string> = {}): Promise<PandocAnswer> {
+    const args = pandocArguments(options, (name) => this.filterFile(name, files[name]));
+    return new Promise((resolve, reject) => {
+      const child = spawn(this.pandocBin, args, {
+        env: { ...process.env, MD2NATIVEDOCX_SANDBOX: '1' },
+        stdio: ['pipe', 'pipe', 'pipe'],
+        windowsHide: true,
+        timeout: RUN_TIMEOUT_MS,
+      });
+      const out: Buffer[] = [];
+      const err: Buffer[] = [];
+      child.stdout.on('data', (chunk: Buffer) => out.push(chunk));
+      child.stderr.on('data', (chunk: Buffer) => err.push(chunk));
+      child.on('error', reject);
+      // Pandoc may exit before reading everything (a bad option): the broken pipe is reported by its exit.
+      child.stdin.on('error', () => undefined);
+      child.on('close', (code, signal) => {
+        const stdout = Buffer.concat(out).toString('utf8');
+        const stderr = Buffer.concat(err).toString('utf8');
+        if (signal) reject(new PreviewPandocError(`Pandoc stopped (${signal}) after ${RUN_TIMEOUT_MS / 1000} s at most`));
+        else if (code !== 0) reject(new PreviewPandocError(stderr.trim() || `Pandoc exited with code ${String(code)}`));
+        else resolve({ stdout, stderr });
+      });
+      child.stdin.end(stdin, 'utf8');
+    });
+  }
+
+  dispose(): void {
+    if (this.folder) rmSync(this.folder, { recursive: true, force: true });
+    this.folder = undefined;
+    this.written.clear();
+  }
+
+  private filterFile(name: string, text: string | undefined): string {
+    if (text === undefined) throw new PreviewPandocError(`no text for the filter ${name}`);
+    this.folder ??= mkdtempSync(join(tmpdir(), 'md2nativedocx-preview-'));
+    const path = join(this.folder, name);
+    if (this.written.get(name) !== text) {
+      writeFileSync(path, text, 'utf8');
+      this.written.set(name, text);
+    }
+    return path;
+  }
+}

@@ -32,6 +32,7 @@ import { ensurePandoc } from './pandocProvisioner';
 import { ensureDotnet } from './dotnetProvisioner';
 import { ConfigPanelProvider, CONFIG_VIEW_ID } from './configPanel';
 import { canWriteHtmlClipboard, writeHtmlClipboard } from './clipboardWriter';
+import { WordPreview, isPreviewable, type PreviewHost } from './previewPanel';
 
 let outputChannel: vscode.OutputChannel;
 let extensionContext: vscode.ExtensionContext;
@@ -70,6 +71,7 @@ export function activate(context: vscode.ExtensionContext): void {
       handleCopyBlock(uri, blockIndex),
     ),
     vscode.commands.registerCommand('md2nativedocx.wordToMarkdown', (uri?: vscode.Uri) => handleWordToMarkdown(uri)),
+    vscode.commands.registerCommand('md2nativedocx.showPreview', (uri?: vscode.Uri) => handleShowPreview(uri)),
     vscode.commands.registerCommand('md2nativedocx.openSettings', () =>
       vscode.commands.executeCommand(`${CONFIG_VIEW_ID}.focus`),
     ),
@@ -78,6 +80,23 @@ export function activate(context: vscode.ExtensionContext): void {
 
   registerStatusBar(context);
   trackCursorInBlock(context);
+}
+
+/** The live Word preview's link to the rest of the extension: Pandoc and the settings, as an export uses them. */
+const previewHost: PreviewHost = {
+  pandocBin: (progress) => resolvePandocBin(progress),
+  options: () => ({ smartArt: smartArtEnabledSetting(), smartArtStyle: smartArtStyleSetting(), lang: documentLanguageSetting() }),
+  log: (line) => outputChannel.appendLine(line),
+};
+
+/** Opens the live Word preview beside the editor of `uri`, or of the active editor (previewPanel.ts). */
+async function handleShowPreview(uri?: vscode.Uri): Promise<void> {
+  const document = uri ? await vscode.workspace.openTextDocument(uri) : vscode.window.activeTextEditor?.document;
+  if (!document || !isPreviewable(document)) {
+    void vscode.window.showInformationMessage(vscode.l10n.t('Open a Markdown file to preview it as a Word document.'));
+    return;
+  }
+  WordPreview.show(extensionContext, previewHost, document);
 }
 
 export function deactivate(): void {

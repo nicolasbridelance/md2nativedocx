@@ -197,6 +197,14 @@ is for Markdown you did not write: Pandoc then reads no image, file, URL or netw
 names, and images are left out with a warning. Turned on at any level, a repository's settings cannot
 turn it off.
 
+**Word preview.** The **Open Word Preview to the Side** button at the top of a `.md`, `.qmd` or `.mmd` file
+(also in the md2nativedocx menu and the Command Palette) shows the document as Word will: the same
+styles, every diagram as it will be drawn, SmartArt included. It follows your typing (only the part you
+changed is drawn again) and stays at the same place as the editor both ways; a click in the preview puts
+the caret there. Footnotes, citations and cross-references are numbered across the document when you
+pause. Read-only by design, it runs Pandoc sandboxed whatever `md2nativedocx.sandbox.enabled` says, and
+leaves images out.
+
 A guided Getting Started walkthrough (Command Palette → *Get Started with md2nativedocx*) shows
 the three steps in practice right after install.
 
@@ -287,8 +295,8 @@ contact IT for an exception — rather than the generic "Pandoc could not be fou
 ## What this extension doesn't do (yet)
 
 - No shape editing inside VS Code — editing happens in Word once the `.docx` is open.
-- No Word-rendering preview before export (VS Code already shows a native Mermaid preview in its
-  built-in Markdown panel since 1.121).
+- The Word preview leaves images out, and on a screen at 100 % scaling its text is less crisp once the
+  page is shrunk to fit a narrow panel.
 - No whole-folder export: select the files in the Explorer to export several at once.
 - In `.odt` (LibreOffice), only flowcharts are drawn so far; the 28 other types become a note.
 
