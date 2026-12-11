@@ -45,6 +45,18 @@ requirements*, binding on every change; it is reproduced here to save a round tr
 | Third-party code shipped without its license notice | Bundles of the extension, the browser converter, the Word add-in and the Obsidian plugin | Notices generated at build time from what was actually bundled (`scripts/third-party-licenses.mjs`); a license outside the allowlist (MIT, ISC, BSD, Apache-2.0), or a missing notice, fails the build |
 | Downloaded binaries | Extension (Pandoc, .NET runtime) | Official publisher only, pinned SHA-256 (Pandoc) or SHA-512 (.NET), checked before extraction or execution; an internal mirror can replace the URL, never the hash check |
 | Supply chain | Whole repository | `npm audit` in CI, weekly Dependabot, every new dependency justified, notices of bundled code generated and license-checked at build time |
+
+**Supply-chain scanners (Socket) and `dagre`.** Socket scores the npm packages 74–82 on supply chain, 100 on
+vulnerabilities and licenses. The alerts come from the diagram layout engine `dagre` 0.8.5 (with `graphlib`
+and `lodash`), `@md2nativedocx/core`'s only dependency, which every other package inherits: *unmaintained*
+(last release 2019), *uses eval* (lodash's detection of the global object, `Function('return this')`, which no
+user text reaches) and an *AI-detected anomaly* on the same code. It is kept on purpose: it is the engine
+Mermaid itself lays diagrams out with (`dagre-d3-es` embeds the same code; identical positions on 499 of 499
+compared graphs), and its maintained successor `@dagrejs/dagre` moves 71 of 549 real diagrams away from
+Mermaid's picture ([spike, 2026-12-11](../history/spike-dagre-fork-2026-12.md)). It will be replaced if it
+becomes obsolete. The other alerts are *unpopular package* (low download counts), the OOXML namespace URLs
+in core (*URL strings*, never fetched) and, for the MCP server, the shell, network and environment access of
+the official MCP SDK, which a server that runs Pandoc needs.
 | Release tampering | npm packages | Published only by a GitHub Actions workflow with npm trusted publishing (short-lived OIDC credential, no stored token) and provenance attestation |
 | Secret leakage | Whole repository, public since its first commit | gitleaks on staged changes before each commit (local hook) and on every push and PR (CI) |
 | Untested input | The Mermaid parser, the most exposed boundary | Property-based tests (`fast-check`) on that boundary, not only examples |
