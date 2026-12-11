@@ -26,6 +26,29 @@ async function codeLensesFor(uri: vscode.Uri): Promise<vscode.CodeLens[]> {
 }
 
 suite('md2nativedocx extension host', () => {
+  // The export tests look for the file by its plain name (`report.docx`): exports are named with the date and
+  // time by default since 0.19.0 (outputFileName.ts, unit-tested there), so the suite turns that off.
+  suiteSetup(async () => {
+    await vscode.workspace.getConfiguration('md2nativedocx').update('timestampExports', false, vscode.ConfigurationTarget.Global);
+  });
+  suiteTeardown(async () => {
+    await vscode.workspace.getConfiguration('md2nativedocx').update('timestampExports', undefined, vscode.ConfigurationTarget.Global);
+  });
+
+  test('opens the Word preview beside a Markdown file, once', async () => {
+    const doc = await vscode.workspace.openTextDocument(FIXTURE);
+    await vscode.window.showTextDocument(doc);
+    const previews = (): vscode.Tab[] =>
+      vscode.window.tabGroups.all
+        .flatMap((group) => group.tabs)
+        .filter((tab) => tab.input instanceof vscode.TabInputWebview && tab.input.viewType.endsWith('md2nativedocx.preview'));
+    await vscode.commands.executeCommand('md2nativedocx.showPreview');
+    assert.equal(previews().length, 1, 'no preview tab');
+    await vscode.commands.executeCommand('md2nativedocx.showPreview', vscode.Uri.file(PLAIN_FIXTURE));
+    assert.equal(previews().length, 1, 'a second preview was opened instead of the first following the file');
+    await vscode.window.tabGroups.close(previews());
+  });
+
   test('activates and registers its commands', async () => {
     const ext = vscode.extensions.getExtension(EXTENSION_ID);
     assert.ok(ext, `extension ${EXTENSION_ID} not found — check publisher/name in package.json`);
@@ -34,7 +57,7 @@ suite('md2nativedocx extension host', () => {
 
     const commands = await vscode.commands.getCommands(true);
     assert.ok(commands.includes('md2nativedocx.exportDocument'), 'exportDocument command missing');
-    for (const id of ['exportBlock', 'exportDocumentPptx', 'exportBlockDocx', 'exportBlockPptx', 'openSettings']) {
+    for (const id of ['exportBlock', 'exportDocumentPptx', 'exportBlockDocx', 'exportBlockPptx', 'openSettings', 'showPreview']) {
       assert.ok(commands.includes(`md2nativedocx.${id}`), `${id} command missing`);
     }
   });
@@ -131,6 +154,7 @@ suite('md2nativedocx extension host', () => {
     }
     const items = (contributes.menus?.['md2nativedocx.submenu'] ?? []).map((e) => e.command);
     assert.deepEqual(items, [
+      'md2nativedocx.showPreview',
       'md2nativedocx.exportDocument',
       'md2nativedocx.exportDocumentPptx',
       'md2nativedocx.exportDocumentOdt',

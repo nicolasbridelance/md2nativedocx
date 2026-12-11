@@ -23,7 +23,11 @@
  *
  * Nothing the Markdown says may make the preview reach outside the page, run anything or style the page
  * around it: raw HTML and images are left out as in "Copy for Word" (`removeExternalContent`); the page
- * shows the result in a frame of its own whose policy allows no script and no request (preview.html).
+ * shows the result in a frame of its own whose policy allows no script and no request (preview.html), VS Code
+ * in a webview whose policy allows only its own script.
+ *
+ * Pandoc is whatever runner it is given: `pandoc.wasm`, which answers at once (the site),
+ * or the Pandoc program run as a process, which answers later (the VS Code extension); hence the promises.
  */
 
 import { renderDiagram, DiagramTooLargeError, buildDiagramTooLargeNoteXml } from '@md2nativedocx/core';
@@ -31,7 +35,7 @@ import { renderDiagram, DiagramTooLargeError, buildDiagramTooLargeNoteXml } from
 import { fragmentToSvg, smartArtToSvg } from '../../clipboard/dist/index.js';
 import { removeExternalContent } from './clipboard-document.mjs';
 import { replaceDiagramBlocks } from './diagram-blocks.mjs';
-import { CALLOUTS_FILTER, CITATIONS_FILTER, CRITIC_FILTER, CROSSREFS_FILTER, prepareMarkdown, readMarkdown } from './engine.mjs';
+import { CALLOUTS_FILTER, CITATIONS_FILTER, CRITIC_FILTER, CROSSREFS_FILTER, prepareMarkdown, readRequest, readResult } from './engine.mjs';
 import { splitSections } from './preview-sections.mjs';
 
 /**
@@ -48,8 +52,14 @@ import { splitSections } from './preview-sections.mjs';
  *   section the page already shows (its key is in `known`).
  *
  * @typedef {object} Previewer
- * @property {(markdown: string, options?: PreviewOptions, known?: ReadonlySet<string>) => PreviewSection[]} sections
- * @property {(markdown: string, options?: PreviewOptions) => string} whole
+ * @property {(markdown: string, options?: PreviewOptions, known?: ReadonlySet<string>) => Promise<PreviewSection[]>} sections
+ * @property {(markdown: string, options?: PreviewOptions) => Promise<string>} whole
+ *
+ * @typedef {{ convert: (options: Record<string, unknown>, stdin: string, files?: Record<string, string>) =>
+ *   PandocAnswer | Promise<PandocAnswer> }} PreviewPandoc
+ *   Pandoc for the preview: `pandoc.wasm` (engine.mjs's `PandocRunner`) or a process. `options` are
+ *   `pandoc.wasm`'s (`from`, `to`, `filters`, `html-math-method`); `files` holds the filters by name.
+ * @typedef {{ stdout: string, stderr: string, warnings?: any[] }} PandocAnswer
  */
 
 /** The text of an error, escaped for HTML. */
@@ -90,7 +100,7 @@ class Generations {
 }
 
 /**
- * @param {import('./engine.mjs').PandocRunner} pandoc A started `pandoc.wasm`.
+ * @param {PreviewPandoc} pandoc
  * @param {{ calloutsFilter: string, crossrefsFilter: string, criticFilter: string, citationsFilter: string }} assets The filters the converter runs.
  * @returns {Previewer}
  */
@@ -159,8 +169,8 @@ export function createPreviewer(pandoc, assets) {
     return { ...split, sections };
   }
 
-  function writeHtml(ast) {
-    const out = pandoc.convert({ from: 'json', to: 'html', 'html-math-method': { method: 'mathml' }, filters }, JSON.stringify(ast), filterFiles);
+  async function writeHtml(ast) {
+    const out = await pandoc.convert({ from: 'json', to: 'html', 'html-math-method': { method: 'mathml' }, filters }, JSON.stringify(ast), filterFiles);
     if (!out.stdout && out.stderr) throw new Error(out.stderr.trim());
     return out.stdout;
   }
@@ -170,28 +180,39 @@ export function createPreviewer(pandoc, assets) {
     return `.md2n-section data-line="${section.line}" data-key="${section.key}"`;
   }
 
+  /** Pandoc's AST of prepared Markdown, as every output reads it (engine.mjs). */
+  async function read(markdown, options) {
+    return readResult(await pandoc.convert(...readRequest(assets, markdown, options)), options, []);
+  }
+
   return {
-    sections(input, options = {}, known = new Set()) {
-      const out = cut(input, options).sections.map((section) => {
-        if (known.has(section.key)) return { key: section.key, line: section.line };
+    async sections(input, options = {}, known = new Set()) {
+      /** @type {PreviewSection[]} */
+      const out = [];
+      // One section after the other: a process runner would otherwise start as many Pandocs at once.
+      for (const section of cut(input, options).sections) {
+        if (known.has(section.key)) {
+          out.push({ key: section.key, line: section.line });
+          continue;
+        }
         let html = written.get(section.key);
         if (html === undefined) {
-          const ast = readMarkdown(pandoc, assets, section.alone, options, []);
+          const ast = await read(section.alone, options);
           // Numbered per section here: the bibliography comes once, with the whole document.
           ast.meta['suppress-bibliography'] = { t: 'MetaBool', c: true };
           prepareAst(ast, options);
           ast.blocks = [{ t: 'Div', c: [['', ['md2n-section'], [['data-line', String(section.line)], ['data-key', section.key]]], ast.blocks] }];
-          html = writeHtml(ast);
+          html = await writeHtml(ast);
           written.set(section.key, html);
         }
-        return { key: section.key, line: section.line, html };
-      });
+        out.push({ key: section.key, line: section.line, html });
+      }
       written.turn();
       drawings.turn();
       return out;
     },
 
-    whole(input, options = {}) {
+    async whole(input, options = {}) {
       // One reading of the whole document, each section in a fenced div: Pandoc numbers across all of them.
       const { frontMatter, sections, openFence, openDivs } = cut(input, options);
       if (sections.length === 0) return '';
@@ -205,9 +226,9 @@ export function createPreviewer(pandoc, assets) {
             return `::: {${sectionAttributes(section)}}\n${section.text}${close}\n:::\n`;
           })
           .join('\n');
-      const ast = readMarkdown(pandoc, assets, markdown, options, []);
+      const ast = await read(markdown, options);
       prepareAst(ast, options);
-      const html = writeHtml(ast);
+      const html = await writeHtml(ast);
       drawings.turn();
       return html;
     },

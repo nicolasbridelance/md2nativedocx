@@ -185,5 +185,12 @@
   "Read anyway": "仍然读取",
   "{0} is more than 50 MB once decompressed, mostly pictures as a rule. Reading it can take a while. Read it anyway?": "{0} 解压后超过 50 MB，通常是因为图片。读取可能需要一些时间。仍然读取吗？",
   "View details": "查看详情",
-  "Converted to Markdown, with {0} warning(s): some content could not be kept as it was.": "已转换为 Markdown，有 {0} 个警告：部分内容无法按原样保留。"
+  "Converted to Markdown, with {0} warning(s): some content could not be kept as it was.": "已转换为 Markdown，有 {0} 个警告：部分内容无法按原样保留。",
+  "Word preview: {0}": "Word 预览：{0}",
+  "Word preview": "Word 预览",
+  "Drawing the preview…": "正在生成预览…",
+  "Nothing to preview yet: the document is empty.": "暂无内容：文档为空。",
+  "The preview could not be drawn: {0}": "无法绘制预览：{0}",
+  "The preview needs Pandoc, which is not installed and could not be set up. Export once to see why.": "预览需要 Pandoc，但它未安装且无法自动设置。请执行一次导出以查看原因。",
+  "Open a Markdown file to preview it as a Word document.": "打开一个 Markdown 文件，以 Word 文档的形式预览。"
 }

@@ -54,6 +54,12 @@ md2nativedocx transforme un document Markdown contenant des diagrammes Mermaid e
 
 Choisissez le format, puis cliquez sur « Télécharger » : le document est préparé puis téléchargé d'un seul clic (l'aperçu à côté du texte le montre déjà tel que Word l'affichera). Le bouton propose ensuite « Télécharger à nouveau », utile si le navigateur a bloqué le téléchargement automatique, jusqu'à ce que le texte, le format ou une option change.
 
+## Aperçu dans VS Code
+
+Le bouton « Aperçu Word » en haut d'un fichier `.md`, `.qmd` ou `.mmd` (ou « Ouvrir l'aperçu Word sur le côté » dans le menu md2nativedocx et la palette de commandes) affiche à côté de l'éditeur le document tel que Word l'affichera : les mêmes styles, les diagrammes tels qu'ils seront dessinés, SmartArt compris. L'aperçu suit la frappe (seule la partie modifiée est redessinée) et reste au même endroit que l'éditeur : faire défiler l'un fait défiler l'autre, et un clic dans l'aperçu place le curseur à cet endroit du texte. Les notes, citations et renvois sont renumérotés sur tout le document dès que vous marquez une pause.
+
+L'aperçu ne sert qu'à regarder : rien ne s'y modifie. Il utilise le même Pandoc que l'export, toujours en mode protégé (aucun fichier, image ou adresse lus depuis le document), et ne montre pas les images.
+
 ## Nom des fichiers produits
 
 - **Texte sans fichier d'origine** (texte tapé ou collé sur le site, document Word jamais enregistré dans le complément) : le document est nommé comme Word nomme un document neuf, d'après le `title:` de l'en-tête YAML, sinon le premier titre, sinon la première ligne de texte. Espaces, accents et toutes les écritures sont gardés ; seuls les caractères refusés par Windows ou macOS (`\ / : * ? " < > |`) sont retirés. Un diagramme seul ne donne pas de nom : le fichier s'appelle alors « Document ».

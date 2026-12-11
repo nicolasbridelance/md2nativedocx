@@ -185,5 +185,12 @@
   "Read anyway": "Всё равно прочитать",
   "{0} is more than 50 MB once decompressed, mostly pictures as a rule. Reading it can take a while. Read it anyway?": "{0} после распаковки больше 50 МБ, обычно из-за изображений. Чтение может занять время. Всё равно прочитать?",
   "View details": "Подробности",
-  "Converted to Markdown, with {0} warning(s): some content could not be kept as it was.": "Преобразовано в Markdown, предупреждений: {0}. Часть содержимого не удалось сохранить в исходном виде."
+  "Converted to Markdown, with {0} warning(s): some content could not be kept as it was.": "Преобразовано в Markdown, предупреждений: {0}. Часть содержимого не удалось сохранить в исходном виде.",
+  "Word preview: {0}": "Предпросмотр Word: {0}",
+  "Word preview": "Предпросмотр Word",
+  "Drawing the preview…": "Подготовка предпросмотра…",
+  "Nothing to preview yet: the document is empty.": "Пока нечего показать: документ пуст.",
+  "The preview could not be drawn: {0}": "Не удалось построить предпросмотр: {0}",
+  "The preview needs Pandoc, which is not installed and could not be set up. Export once to see why.": "Для предпросмотра нужен Pandoc, который не установлен и не может быть настроен. Выполните экспорт, чтобы увидеть причину.",
+  "Open a Markdown file to preview it as a Word document.": "Откройте файл Markdown, чтобы увидеть его как документ Word."
 }

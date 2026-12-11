@@ -177,8 +177,40 @@ export function prepareMarkdown(input) {
 }
 
 /**
+ * What Pandoc is asked to read prepared Markdown ({@link prepareMarkdown}): the arguments of
+ * {@link PandocRunner}'s `convert`, for {@link readMarkdown} and for the live preview, whose runner may
+ * answer later (preview-engine.mjs).
+ * @param {{ criticFilter: string, crossrefsFilter: string }} assets
+ * @param {string} markdown
+ * @param {ConvertOptions} options
+ * @returns {[Record<string, unknown>, string, Record<string, string>]}
+ */
+export function readRequest(assets, markdown, options) {
+  return [
+    { from: options.mark ? 'markdown+mark' : 'markdown', to: 'json', filters: [CRITIC_FILTER, CROSSREFS_FILTER] },
+    markCriticMarkup(markdown),
+    { [CRITIC_FILTER]: assets.criticFilter, [CROSSREFS_FILTER]: assets.crossrefsFilter },
+  ];
+}
+
+/**
+ * Pandoc's answer to {@link readRequest} as its JSON AST, with the document's language set.
+ * @param {{ stdout: string, stderr: string, warnings?: any[] }} read
+ * @param {ConvertOptions} options
+ * @param {string[]} warnings Receives Pandoc's warnings.
+ */
+export function readResult(read, options, warnings) {
+  if (!read.stdout) throw new Error(read.stderr.trim() || 'Pandoc could not read the Markdown');
+  const ast = JSON.parse(read.stdout);
+  warnings.push(...pandocWarnings(read.warnings ?? []));
+  if (options.destinationLang) setDocumentLanguage(ast, options.destinationLang, { override: true });
+  else setDocumentLanguage(ast, options.lang);
+  return ast;
+}
+
+/**
  * Pandoc's JSON AST of prepared Markdown ({@link prepareMarkdown}), with the document's language set: the
- * first pass every output shares, the live preview included (preview-engine.mjs).
+ * first pass every output shares.
  * @param {PandocRunner} pandoc
  * @param {{ criticFilter: string, crossrefsFilter: string }} assets
  * @param {string} markdown
@@ -186,17 +218,7 @@ export function prepareMarkdown(input) {
  * @param {string[]} warnings Receives Pandoc's warnings.
  */
 export function readMarkdown(pandoc, assets, markdown, options, warnings) {
-  const read = pandoc.convert(
-    { from: options.mark ? 'markdown+mark' : 'markdown', to: 'json', filters: [CRITIC_FILTER, CROSSREFS_FILTER] },
-    markCriticMarkup(markdown),
-    { [CRITIC_FILTER]: assets.criticFilter, [CROSSREFS_FILTER]: assets.crossrefsFilter },
-  );
-  if (!read.stdout) throw new Error(read.stderr.trim() || 'Pandoc could not read the Markdown');
-  const ast = JSON.parse(read.stdout);
-  warnings.push(...pandocWarnings(read.warnings));
-  if (options.destinationLang) setDocumentLanguage(ast, options.destinationLang, { override: true });
-  else setDocumentLanguage(ast, options.lang);
-  return ast;
+  return readResult(pandoc.convert(...readRequest(assets, markdown, options)), options, warnings);
 }
 
 /**

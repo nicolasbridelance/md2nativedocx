@@ -51,7 +51,7 @@ rappelant où elle est la plus tentante à franchir.
 | CodeLens "⚙️ Exporter en Word" | Au-dessus de chaque bloc ` ```mermaid ` | Automatique, dès qu'un bloc mermaid est détecté dans un `.md` ouvert |
 | CodeLens "Exporter le bloc seul" | Idem, à côté du précédent | Idem |
 | CodeLens "⚙️ Exporter en Word" (pleine largeur, ligne 0) | Haut du fichier | `.md` sans aucun bloc mermaid, ou `.mmd` — voir décision ci-dessous |
-| CodeLens "👁 Aperçu" (Phase 2.5) | Au-dessus de chaque bloc mermaid | Idem — seulement une fois le prérequis Phase 2.5 rempli (voir TODO.md) |
+| Bouton "Aperçu Word" (Phase 2.5, faite le 2026-12-11) | Barre de titre de l'éditeur, menu md2nativedocx, palette | Sur tout `.md`/`.qmd`/`.mmd` : le document entier, pas un bloc (voir « Aperçu ») |
 | Pastille barre de statut | Barre de statut VS Code, en bas | Dès qu'un `.md` ou `.mmd` est le fichier actif (plus besoin d'un bloc mermaid — voir décision ci-dessous) |
 | Menu contextuel (clic droit) | Explorateur de fichiers, et clic droit dans l'éditeur | Sur tout `.md`/`.mmd` |
 | Palette de Commandes | `Ctrl+Shift+P` → "md2nativedocx: ..." | Toujours disponible — c'est le filet de sécurité pour qui préfère le clavier, jamais le point d'entrée principal |
@@ -115,8 +115,12 @@ requis (rendu LibreOffice headless : 1 à 3 secondes typiquement, pas instantan�
 
 ## Aperçu (Phase 2.5) — la limite à ne pas franchir
 
-Voir TODO.md pour le détail d'implémentation. La règle qui compte ici, à ne jamais assouplir sans
-décision humaine explicite :
+**Faite le 2026-12-11** (`previewPanel.ts`) : le document entier dans un webview à côté de l'éditeur, avec le
+moteur et la page de l'aperçu du site (`packages/web/src/preview-engine.mjs`, `preview-page.mjs`), Pandoc
+lancé en processus, toujours en `--sandbox`. Un seul aperçu, qui suit l'éditeur Markdown actif ; synchronisé
+dans les deux sens. Plutôt qu'un CodeLens « Aperçu » par bloc : un diagramme se lit mieux dans son document,
+et VS Code montre déjà le rendu Mermaid de chaque bloc dans son aperçu Markdown. La règle qui compte ici, à ne
+jamais assouplir sans décision humaine explicite :
 
 **Le panneau d'aperçu est strictement en lecture seule.** Aucune interaction d'édition — pas de
 déplacement de forme, pas de redimensionnement, pas de changement de couleur, pas de sélection

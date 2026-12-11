@@ -1,5 +1,7 @@
 {
   "extension.description": "Экспортирует Markdown в полноценный документ Word (.docx): заголовки, таблицы, сноски, формулы, оглавление. А диаграммы Mermaid и PlantUML остаются редактируемыми в Word: настоящие фигуры, SmartArt и диаграммы, а не картинки.",
+  "command.showPreview.title": "Открыть предпросмотр Word сбоку",
+  "command.showPreview.shortTitle": "Предпросмотр Word",
   "command.exportDocument.title": "Экспорт в Word",
   "command.exportDocument.shortTitle": "Экспорт в Word",
   "command.exportBlock.title": "Экспортировать эту диаграмму…",

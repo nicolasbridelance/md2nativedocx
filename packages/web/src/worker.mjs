@@ -194,8 +194,8 @@ async function runPreview() {
     const options = request.options ?? {};
     const result =
       request.mode === 'whole'
-        ? { html: preview.whole(String(request.markdown), options) }
-        : { sections: preview.sections(String(request.markdown), options, new Set(request.known ?? [])) };
+        ? { html: await preview.whole(String(request.markdown), options) }
+        : { sections: await preview.sections(String(request.markdown), options, new Set(request.known ?? [])) };
     post({ type: 'preview', id: request.id, mode: request.mode, ...result, ms: Math.round(performance.now() - t0) });
   } catch (err) {
     post({ type: 'preview-failed', id: request.id, message: err instanceof Error ? err.message : String(err) });
