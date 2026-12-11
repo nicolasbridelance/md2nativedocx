@@ -103,15 +103,30 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     setView(/** @type {View} */ (store.get('preview.view') ?? (wide.matches ? 'split' : 'markdown')));
   });
 
-  /** The page fitted to the frame's width (pageFit). */
+  /**
+   * The page fitted to the frame's width (pageFit). Shrunk by a transform, not by CSS `zoom`: measured
+   * 2026-12-11 in Chromium and Firefox at zoom 0.75, the shapes shrank to 75 % but the text of their
+   * `foreignObject` was laid out in a narrower box than that, so "Demande de fusion" wrapped onto two lines
+   * where Word keeps one. A transform shrinks what the page draws at 100 %, as Word does when it zooms out.
+   */
+  let zoom = 1;
   function fit() {
     if (!page) return;
-    const { zoom, width } = pageFit(frame.clientWidth - PAGE_GUTTER);
-    page.style.zoom = String(zoom);
-    if (width === null) page.style.removeProperty('--page-width');
-    else page.style.setProperty('--page-width', `${width}px`);
+    const fitted = pageFit(frame.clientWidth - PAGE_GUTTER);
+    zoom = fitted.zoom;
+    page.style.setProperty('--page-zoom', String(zoom));
+    if (fitted.width === null) page.style.removeProperty('--page-width');
+    else page.style.setProperty('--page-width', `${fitted.width}px`);
+    settle();
+  }
+  /** A transform leaves the page's unshrunk height in the flow: give back what the page no longer takes. */
+  function settle() {
+    if (!page) return;
+    if (zoom === 1) page.style.removeProperty('margin-bottom');
+    else page.style.marginBottom = `${-Math.round(page.offsetHeight * (1 - zoom))}px`;
   }
   new ResizeObserver(fit).observe(frame);
+  const pageHeight = new ResizeObserver(settle);
   // The preview as tall as the editor, which the person may resize.
   new ResizeObserver(() => {
     // Hidden (the preview alone), the editor keeps the height it had.
@@ -336,6 +351,8 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     if (!doc || !page || !win) return;
     doc.documentElement.lang = document.documentElement.lang;
     placeholder(t.previewWaiting);
+    pageHeight.disconnect();
+    pageHeight.observe(page);
     fit();
     // Preview → editor: its scroll, and a click on a place in it.
     win.addEventListener('scroll', () => {
