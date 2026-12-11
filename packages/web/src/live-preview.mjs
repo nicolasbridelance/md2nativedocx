@@ -12,10 +12,11 @@
  *   interpolated.
  *
  * The preview is shown in a frame of its own (preview.html) whose policy allows no script and no request: the
- * HTML comes from the person's Markdown. This side only moves elements Pandoc and the converter wrote, and
- * never follows a link out of the frame by itself.
+ * HTML comes from the person's Markdown. This side only moves elements Pandoc and the converter wrote, through
+ * preview-page.mjs (shared with the VS Code extension), and never follows a link out of the frame by itself.
  */
 
+import { createPreviewPage } from './preview-page.mjs';
 import { needsWholeDocument } from './preview-sections.mjs';
 
 /** Typing pauses this long (ms) before the changed sections are redrawn. */
@@ -24,27 +25,8 @@ const TYPING_DELAY = 120;
 const WHOLE_DELAY = 900;
 /** A scroll made by the other side is not echoed back for this long (ms). */
 const ECHO_GUARD = 180;
-/** The page's own width in the frame (8.5 in) and the room around it, in CSS pixels. */
-const PAGE_WIDTH = 816;
+/** The room around the page in the frame, in CSS pixels. */
 const PAGE_GUTTER = 24;
-/** The page is never zoomed out further: below this, 11 pt body text is too small to read (8 px at 0.5). */
-const MIN_ZOOM = 0.75;
-
-/**
- * How the page fits a frame `room` pixels wide. Zoomed out as a reader zooms out in Word, down to `MIN_ZOOM`.
- * In a narrower frame, the page itself gets narrower (its margins in proportion) and the text wraps again,
- * as Word's mobile view does, instead of shrinking past reading size. Diagrams, which cannot reflow, shrink
- * with the page (`max-width: 100%` in preview.css).
- * @param {number} room The frame's inner width, gutter excluded, in CSS pixels.
- * @returns {{ zoom: number, width: number | null }} `width`: the page's width in CSS pixels before the
- *   zoom, or `null` for its own (8.5 in).
- */
-export function pageFit(room) {
-  if (!(room > 0) || room >= PAGE_WIDTH) return { zoom: 1, width: null };
-  const zoom = room / PAGE_WIDTH;
-  if (zoom >= MIN_ZOOM) return { zoom, width: null };
-  return { zoom: MIN_ZOOM, width: Math.floor(room / MIN_ZOOM) };
-}
 
 /** @typedef {'markdown' | 'split' | 'preview'} View */
 
@@ -62,7 +44,7 @@ export function pageFit(room) {
 export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t, options, store }) {
   /** @type {Document | null} */
   let doc = null;
-  /** @type {HTMLElement | null} */
+  /** @type {import('./preview-page.mjs').PreviewPage | null} */
   let page = null;
   let nextId = 1;
   /** The request whose answer is awaited; older answers are dropped. */
@@ -71,8 +53,6 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
   let wholeTimer = 0;
   /** The text the preview shows (or is being drawn), to skip redrawing the same. */
   let shownText = null;
-  /** Elements of sections drawn before, by key, kept one more round in case a newer text needs them back. */
-  let retired = new Map();
   /** Which side moved last, and when: the other side's scroll events are ignored meanwhile. */
   let echo = { from: '', at: 0 };
   const wide = window.matchMedia('(min-width: 861px)');
@@ -103,30 +83,12 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     setView(/** @type {View} */ (store.get('preview.view') ?? (wide.matches ? 'split' : 'markdown')));
   });
 
-  /**
-   * The page fitted to the frame's width (pageFit). Shrunk by a transform, not by CSS `zoom`: measured
-   * 2026-12-11 in Chromium and Firefox at zoom 0.75, the shapes shrank to 75 % but the text of their
-   * `foreignObject` was laid out in a narrower box than that, so "Demande de fusion" wrapped onto two lines
-   * where Word keeps one. A transform shrinks what the page draws at 100 %, as Word does when it zooms out.
-   */
-  let zoom = 1;
+  /** The page fitted to the frame's width (preview-page.mjs). */
   function fit() {
-    if (!page) return;
-    const fitted = pageFit(frame.clientWidth - PAGE_GUTTER);
-    zoom = fitted.zoom;
-    page.style.setProperty('--page-zoom', String(zoom));
-    if (fitted.width === null) page.style.removeProperty('--page-width');
-    else page.style.setProperty('--page-width', `${fitted.width}px`);
-    settle();
-  }
-  /** A transform leaves the page's unshrunk height in the flow: give back what the page no longer takes. */
-  function settle() {
-    if (!page) return;
-    if (zoom === 1) page.style.removeProperty('margin-bottom');
-    else page.style.marginBottom = `${-Math.round(page.offsetHeight * (1 - zoom))}px`;
+    page?.fit(frame.clientWidth - PAGE_GUTTER);
   }
   new ResizeObserver(fit).observe(frame);
-  const pageHeight = new ResizeObserver(settle);
+  const pageHeight = new ResizeObserver(() => page?.settle());
   // The preview as tall as the editor, which the person may resize.
   new ResizeObserver(() => {
     // Hidden (the preview alone), the editor keeps the height it had.
@@ -149,7 +111,7 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     if (mode === 'sections' && markdown === shownText) return;
     shownText = markdown;
     latestId = nextId++;
-    const known = mode === 'sections' ? [...sectionElements().keys()] : [];
+    const known = mode === 'sections' && page ? page.keys() : [];
     worker.postMessage({ type: 'preview', id: latestId, mode, markdown, options: options(), known });
   }
 
@@ -170,121 +132,18 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
   // --- drawing ---------------------------------------------------------------------------------------
 
   function placeholder(text, error = false) {
-    if (!page || !doc) return;
-    const p = doc.createElement('p');
-    p.className = error ? 'placeholder error' : 'placeholder';
-    p.textContent = text;
-    page.replaceChildren(p);
-    retired = new Map();
-  }
-
-  /** The sections on the page, by key. */
-  function sectionElements() {
-    /** @type {Map<string, HTMLElement>} */
-    const out = new Map();
-    for (const chunk of page?.children ?? []) {
-      const key = /** @type {HTMLElement} */ (chunk).dataset.key;
-      if (key) out.set(key, /** @type {HTMLElement} */ (chunk));
-    }
-    return out;
-  }
-
-  /** Elements from HTML written by the worker, parsed in the frame (where its policy applies). */
-  function parse(html) {
-    const template = /** @type {Document} */ (doc).createElement('template');
-    template.innerHTML = html;
-    return template.content;
-  }
-
-  /** A section as one element keyed like it: its HTML may hold its footnotes after it. */
-  function chunk(key, html) {
-    const element = /** @type {Document} */ (doc).createElement('div');
-    element.className = 'md2n-chunk';
-    element.dataset.key = key;
-    element.append(parse(html));
-    return element;
+    page?.placeholder(text, error);
   }
 
   /** @param {Array<{ key: string, line: number, html?: string }>} sections */
   function showSections(sections) {
-    const current = sectionElements();
-    /** @type {HTMLElement[]} */
-    const next = [];
-    for (const section of sections) {
-      const element = section.html !== undefined ? chunk(section.key, section.html) : (current.get(section.key) ?? retired.get(section.key));
-      if (!element) {
-        // Shown by an earlier answer and gone since: draw the whole again rather than leave a hole.
-        shownText = null;
-        request('whole');
-        return;
-      }
-      next.push(element);
-    }
-    retired = current;
-    keepPlace(() => /** @type {HTMLElement} */ (page).replaceChildren(...next));
-  }
-
-  /** The whole document, its sections keyed from their `data-key`. */
-  function showWhole(html) {
-    const fragment = parse(html);
-    /** @type {Node[]} */
-    const next = [];
-    for (const node of [...fragment.childNodes]) {
-      const key = node instanceof (/** @type {Window & typeof globalThis} */ (doc?.defaultView)).HTMLElement ? node.dataset.key : undefined;
-      if (key) {
-        const element = /** @type {Document} */ (doc).createElement('div');
-        element.className = 'md2n-chunk';
-        element.dataset.key = key;
-        element.append(node);
-        next.push(element);
-      } else next.push(node); // the footnotes, after every section
-    }
-    retired = sectionElements();
-    keepPlace(() => /** @type {HTMLElement} */ (page).replaceChildren(...next));
-  }
-
-  /** Changes the page without moving what the person is looking at. */
-  function keepPlace(change) {
-    const line = lineAtPreviewTop();
-    change();
-    if (line !== null) scrollPreviewTo(line, 0, false);
+    if (!page || page.showSections(sections)) return;
+    // A section shown by an earlier answer and gone since: draw the whole again rather than leave a hole.
+    shownText = null;
+    request('whole');
   }
 
   // --- positions -------------------------------------------------------------------------------------
-
-  /** Section tops in the frame's document, with their first line, in order. */
-  function anchors() {
-    if (!doc || !page) return [];
-    const scrollY = doc.defaultView?.scrollY ?? 0;
-    return [...page.querySelectorAll('.md2n-section[data-line]')].map((element) => {
-      const box = element.getBoundingClientRect();
-      return { line: Number(/** @type {HTMLElement} */ (element).dataset.line), top: box.top + scrollY, bottom: box.bottom + scrollY, element };
-    });
-  }
-
-  /** The preview position (frame document y) of a Markdown line, between the sections around it. */
-  function yOfLine(line) {
-    const list = anchors();
-    if (list.length === 0) return null;
-    let i = list.findIndex((a, k) => a.line <= line && (k === list.length - 1 || /** @type {{ line: number }} */ (list[k + 1]).line > line));
-    if (i < 0) i = 0;
-    const a = /** @type {(typeof list)[number]} */ (list[i]);
-    const endLine = i + 1 < list.length ? /** @type {{ line: number }} */ (list[i + 1]).line : lineCount();
-    const span = Math.max(endLine - a.line, 1);
-    return { y: a.top + ((line - a.line) / span) * (a.bottom - a.top), element: a.element };
-  }
-
-  /** The Markdown line shown at a preview position: the inverse of `yOfLine`. */
-  function lineOfY(y) {
-    const list = anchors();
-    if (list.length === 0) return null;
-    let i = list.findIndex((a) => y < a.bottom);
-    if (i < 0) i = list.length - 1;
-    const a = /** @type {(typeof list)[number]} */ (list[i]);
-    const endLine = i + 1 < list.length ? /** @type {{ line: number }} */ (list[i + 1]).line : lineCount();
-    const fraction = a.bottom > a.top ? Math.min(Math.max((y - a.top) / (a.bottom - a.top), 0), 1) : 0;
-    return Math.round(a.line + fraction * Math.max(endLine - a.line, 1));
-  }
 
   function lineCount() {
     let n = 1;
@@ -304,21 +163,11 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     return editor.scrollHeight > 0 ? (editor.scrollTop / editor.scrollHeight) * lineCount() : 0;
   }
 
-  function lineAtPreviewTop() {
-    return doc?.defaultView ? lineOfY(doc.defaultView.scrollY) : null;
-  }
-
   /** Scrolls the preview so that `line` sits at `ratio` of its height; marks its section when asked. */
   function scrollPreviewTo(line, ratio, mark) {
-    const win = doc?.defaultView;
-    const at = yOfLine(line);
-    if (!win || !at) return;
+    if (!page) return;
     echo = { from: 'editor', at: performance.now() };
-    win.scrollTo({ top: Math.max(at.y - win.innerHeight * ratio, 0) });
-    if (mark) {
-      at.element.classList.add('md2n-here');
-      window.setTimeout(() => at.element.classList.remove('md2n-here'), 50);
-    }
+    page.scrollToLine(line, ratio, mark);
   }
 
   function scrollEditorTo(line) {
@@ -346,18 +195,19 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
 
   function attach() {
     doc = frame.contentDocument;
-    page = doc?.getElementById('page') ?? null;
+    const element = doc?.getElementById('page');
     const win = doc?.defaultView;
-    if (!doc || !page || !win) return;
+    if (!doc || !element || !win) return;
+    page = createPreviewPage(doc, element, lineCount);
     doc.documentElement.lang = document.documentElement.lang;
     placeholder(t.previewWaiting);
     pageHeight.disconnect();
-    pageHeight.observe(page);
+    pageHeight.observe(element);
     fit();
     // Preview → editor: its scroll, and a click on a place in it.
     win.addEventListener('scroll', () => {
       if (view !== 'split' || (echo.from === 'editor' && performance.now() - echo.at < ECHO_GUARD)) return;
-      const line = lineAtPreviewTop();
+      const line = page?.lineAtTop() ?? null;
       if (line !== null) scrollEditorTo(line);
     });
     doc.addEventListener('click', (event) => {
@@ -373,7 +223,7 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
         return;
       }
       const y = (/** @type {MouseEvent} */ (event)).clientY + win.scrollY;
-      const line = lineOfY(y);
+      const line = page?.lineOfY(y) ?? null;
       if (line === null || view === 'preview') return;
       const offset = editor.value.split('\n', line).join('\n').length + (line > 0 ? 1 : 0);
       editor.focus({ preventScroll: true });
@@ -395,7 +245,7 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
       if (message.type !== 'preview' && message.type !== 'preview-failed') return false;
       if (message.id !== latestId) return true; // a newer text is on its way
       if (message.type === 'preview-failed') {
-        if (sectionElements().size === 0) placeholder(t.previewFailed(message.message), true);
+        if (!page || page.keys().length === 0) placeholder(t.previewFailed(message.message), true);
         shownText = null;
       } else if (message.mode === 'whole') showWhole(message.html);
       else showSections(message.sections);

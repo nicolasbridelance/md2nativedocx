@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { needsWholeDocument, splitSections } from '../src/preview-sections.mjs';
-import { pageFit } from '../src/live-preview.mjs';
+import { pageFit } from '../src/preview-page.mjs';
 
 const lines = (split) => split.sections.map((s) => s.line);
 
