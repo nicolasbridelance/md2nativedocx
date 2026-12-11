@@ -16,6 +16,8 @@
  * - {@link Previewer.whole}: the whole document read and written once, each section in a fenced div, which numbers footnotes,
  *   citations and cross-references across the document as the `.docx` does. The page asks for it when the
  *   person pauses, for a document that has any.
+ * The front matter's title block (title, subtitle, authors, date, abstract), which the `.docx` shows above the
+ * text, comes first as a section of its own at line 0, written by Pandoc from {@link TITLE_TEMPLATE}.
  * Both wrap each section in an element `class="md2n-section" data-line="N" data-key="K"` (a `<section>` when
  * it starts with a heading, a `<div>` otherwise, as Pandoc writes them): its first line in the
  * Markdown, for the page to keep the editor and the preview at the same place, and its key, for the page to
@@ -62,6 +64,57 @@ import { splitSections } from './preview-sections.mjs';
  * @typedef {{ stdout: string, stderr: string, warnings?: any[] }} PandocAnswer
  */
 
+/**
+ * The front matter fields the `.docx` shows above the text, as Pandoc's Word writer does: Title, Subtitle,
+ * one Author paragraph per author, Date, then Abstract Title and Abstract. `lang` is kept for Pandoc's own
+ * translation of the abstract's title when `abstract-title` is not given.
+ */
+const TITLE_FIELDS = ['title', 'subtitle', 'author', 'date', 'abstract', 'abstract-title', 'lang'];
+
+/** Pandoc's template for the title block: only these fields, never the body. */
+export const TITLE_TEMPLATE_NAME = 'md2n-title-block.html';
+export const TITLE_TEMPLATE = [
+  '$if(title)$<p class="md2n-title">$title$</p>',
+  '$endif$$if(subtitle)$<p class="md2n-subtitle">$subtitle$</p>',
+  '$endif$$for(author)$<p class="md2n-author">$author$</p>',
+  '$endfor$$if(date)$<p class="md2n-date">$date$</p>',
+  '$endif$$if(abstract)$<p class="md2n-abstract-title">$abstract-title$</p>',
+  '<div class="md2n-abstract">$abstract$</div>',
+  '$endif$',
+].join('\n');
+
+/** A metadata value the Word writer shows as text: inlines, a string or blocks (not a map or a list). */
+function isTextValue(value) {
+  return value?.t === 'MetaInlines' || value?.t === 'MetaString' || value?.t === 'MetaBlocks';
+}
+
+/**
+ * The title block's metadata, cleaned like the body (`removeExternalContent`: no image, no raw HTML) and
+ * shaped as the `.docx` shows it: an author written as a map (`name:`, `affiliation:`) is left out, as the
+ * Word writer leaves it out; a one-line abstract becomes a paragraph, as in Word's Abstract style.
+ * @param {Record<string, any>} meta
+ * @returns {Record<string, any>}
+ */
+function titleMeta(meta) {
+  /** @type {Record<string, any>} */
+  const kept = {};
+  for (const field of TITLE_FIELDS) {
+    const value = meta[field];
+    if (field === 'author') {
+      const authors = (value?.t === 'MetaList' ? value.c : [value]).filter(isTextValue);
+      if (authors.length > 0) kept.author = { t: 'MetaList', c: authors };
+    } else if (isTextValue(value)) kept[field] = value;
+  }
+  const abstract = kept.abstract;
+  if (abstract && abstract.t !== 'MetaBlocks') {
+    const inlines = abstract.t === 'MetaString' ? [{ t: 'Str', c: abstract.c }] : abstract.c;
+    kept.abstract = { t: 'MetaBlocks', c: [{ t: 'Para', c: inlines }] };
+  }
+  // removeExternalContent walks `blocks`; the values here are cleaned in place.
+  removeExternalContent({ blocks: Object.values(kept) }, []);
+  return kept;
+}
+
 /** The text of an error, escaped for HTML. */
 function escapeHtml(text) {
   return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
@@ -107,6 +160,8 @@ class Generations {
 export function createPreviewer(pandoc, assets) {
   /** A section's HTML, by its key. */
   const written = new Generations();
+  /** The title block's HTML (`''` when the front matter has none), by its key. */
+  const titles = new Generations();
   /** A diagram's HTML, by its source and options. */
   const drawings = new Generations();
   /** Ids of diagrams drawn by this previewer, unique across previews: a kept drawing keeps its own. */
@@ -166,11 +221,13 @@ export function createPreviewer(pandoc, assets) {
       const alone = `${split.frontMatter}${section.text}\n\n${split.definitions}\n`;
       return { ...section, alone, key: digest(`${optionsKey}\n${alone}`) };
     });
-    return { ...split, sections };
+    const title = split.frontMatter ? { line: 0, key: digest(`title\n${optionsKey}\n${split.frontMatter}`) } : undefined;
+    return { ...split, sections, title };
   }
 
-  async function writeHtml(ast) {
-    const out = await pandoc.convert({ from: 'json', to: 'html', 'html-math-method': { method: 'mathml' }, filters }, JSON.stringify(ast), filterFiles);
+  /** @param {Record<string, unknown>} [extra] More of Pandoc's options (the title block's template). */
+  async function writeHtml(ast, extra = {}, files = {}) {
+    const out = await pandoc.convert({ from: 'json', to: 'html', 'html-math-method': { method: 'mathml' }, filters, ...extra }, JSON.stringify(ast), { ...filterFiles, ...files });
     if (!out.stdout && out.stderr) throw new Error(out.stderr.trim());
     return out.stdout;
   }
@@ -185,12 +242,39 @@ export function createPreviewer(pandoc, assets) {
     return readResult(await pandoc.convert(...readRequest(assets, markdown, options)), options, []);
   }
 
+  /**
+   * The title block as a section (`md2n-section md2n-title-block`), or `''` when the front matter has none
+   * of its fields.
+   */
+  async function titleBlock(frontMatter, title, options) {
+    let html = titles.get(title.key);
+    if (html === undefined) {
+      const ast = await read(frontMatter, options);
+      const meta = titleMeta(ast.meta);
+      const written = Object.keys(meta).some((field) => field !== 'lang' && field !== 'abstract-title')
+        ? (await writeHtml({ ...ast, meta, blocks: [] }, { standalone: true, template: TITLE_TEMPLATE_NAME }, { [TITLE_TEMPLATE_NAME]: TITLE_TEMPLATE })).trim()
+        : '';
+      // The key is a digest (letters and digits), the line a number: nothing to escape.
+      html = written ? `<div class="md2n-section md2n-title-block" data-line="${title.line}" data-key="${title.key}">\n${written}\n</div>\n` : '';
+      titles.set(title.key, html);
+    }
+    return html;
+  }
+
   return {
     async sections(input, options = {}, known = new Set()) {
       /** @type {PreviewSection[]} */
       const out = [];
+      const { frontMatter, sections, title } = cut(input, options);
+      if (title) {
+        if (known.has(title.key)) out.push({ key: title.key, line: title.line });
+        else {
+          const html = await titleBlock(frontMatter, title, options);
+          if (html) out.push({ key: title.key, line: title.line, html });
+        }
+      }
       // One section after the other: a process runner would otherwise start as many Pandocs at once.
-      for (const section of cut(input, options).sections) {
+      for (const section of sections) {
         if (known.has(section.key)) {
           out.push({ key: section.key, line: section.line });
           continue;
@@ -208,14 +292,17 @@ export function createPreviewer(pandoc, assets) {
         out.push({ key: section.key, line: section.line, html });
       }
       written.turn();
+      titles.turn();
       drawings.turn();
       return out;
     },
 
     async whole(input, options = {}) {
       // One reading of the whole document, each section in a fenced div: Pandoc numbers across all of them.
-      const { frontMatter, sections, openFence, openDivs } = cut(input, options);
-      if (sections.length === 0) return '';
+      const { frontMatter, sections, openFence, openDivs, title } = cut(input, options);
+      const titleHtml = title ? await titleBlock(frontMatter, title, options) : '';
+      titles.turn();
+      if (sections.length === 0) return titleHtml;
       const last = sections.length - 1;
       const markdown =
         frontMatter +
@@ -230,7 +317,7 @@ export function createPreviewer(pandoc, assets) {
       prepareAst(ast, options);
       const html = await writeHtml(ast);
       drawings.turn();
-      return html;
+      return titleHtml + html;
     },
   };
 }

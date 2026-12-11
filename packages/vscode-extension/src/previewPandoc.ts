@@ -26,15 +26,16 @@ export interface PandocAnswer {
 /** A run longer than this is killed: the preview of one section, or of a whole long document, takes ~1 s. */
 const RUN_TIMEOUT_MS = 30_000;
 
-/** Filter names the engine may pass: plain file names, so none can point outside the private folder. */
+/** Filter and template names the engine may pass: plain file names, so none can point outside the private folder. */
 const FILTER_NAME = /^[a-z][a-z0-9-]*\.lua$/;
+const TEMPLATE_NAME = /^[a-z][a-z0-9-]*\.html$/;
 
 /**
  * `pandoc.wasm`'s options as Pandoc's command line. Only what the preview engine uses is mapped; anything
  * else is refused rather than dropped, so a change in the engine cannot silently change the preview.
- * @param filterPath Where a filter named in `options.filters` lies on disk.
+ * @param filePath Where a filter named in `options.filters`, or the template named in `options.template`, lies on disk.
  */
-export function pandocArguments(options: PandocOptions, filterPath: (name: string) => string): string[] {
+export function pandocArguments(options: PandocOptions, filePath: (name: string) => string): string[] {
   const args = ['--sandbox'];
   for (const [key, value] of Object.entries(options)) {
     if (key === 'from' && typeof value === 'string') args.push('--from', value);
@@ -42,8 +43,12 @@ export function pandocArguments(options: PandocOptions, filterPath: (name: strin
     else if (key === 'filters' && Array.isArray(value)) {
       for (const name of value) {
         if (typeof name !== 'string' || !FILTER_NAME.test(name)) throw new PreviewPandocError(`unexpected filter name: ${String(name)}`);
-        args.push('--lua-filter', filterPath(name));
+        args.push('--lua-filter', filePath(name));
       }
+    } else if (key === 'standalone' && value === true) args.push('--standalone');
+    else if (key === 'template' && typeof value === 'string') {
+      if (!TEMPLATE_NAME.test(value)) throw new PreviewPandocError(`unexpected template name: ${value}`);
+      args.push('--template', filePath(value));
     } else if (key === 'html-math-method' && (value as { method?: unknown } | null)?.method === 'mathml') args.push('--mathml');
     else throw new PreviewPandocError(`unexpected Pandoc option for the preview: ${key}`);
   }
@@ -59,14 +64,14 @@ export class PreviewPandocError extends Error {
 
 /** The engine's runner over the Pandoc program at `pandocBin`; {@link ProcessPandoc.dispose} removes its files. */
 export class ProcessPandoc {
-  /** The filters, written once into a folder of this runner's own. */
+  /** The filters and the title block's template, written once into a folder of this runner's own. */
   private folder: string | undefined;
   private readonly written = new Map<string, string>();
 
   constructor(private readonly pandocBin: string) {}
 
   convert(options: PandocOptions, stdin: string, files: Record<string, string> = {}): Promise<PandocAnswer> {
-    const args = pandocArguments(options, (name) => this.filterFile(name, files[name]));
+    const args = pandocArguments(options, (name) => this.supportFile(name, files[name]));
     return new Promise((resolve, reject) => {
       const child = spawn(this.pandocBin, args, {
         env: { ...process.env, MD2NATIVEDOCX_SANDBOX: '1' },
@@ -98,8 +103,9 @@ export class ProcessPandoc {
     this.written.clear();
   }
 
-  private filterFile(name: string, text: string | undefined): string {
-    if (text === undefined) throw new PreviewPandocError(`no text for the filter ${name}`);
+  /** A filter or template the engine passes by name, written into this runner's folder. */
+  private supportFile(name: string, text: string | undefined): string {
+    if (text === undefined) throw new PreviewPandocError(`no text for ${name}`);
     this.folder ??= mkdtempSync(join(tmpdir(), 'md2nativedocx-preview-'));
     const path = join(this.folder, name);
     if (this.written.get(name) !== text) {

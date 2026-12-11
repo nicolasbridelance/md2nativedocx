@@ -47,6 +47,21 @@ h2 { font-size: 14pt; }
 h3, h4, h5, h6 { font-size: 12pt; }
 .md2n-section:first-child > h1:first-child, .md2n-section:first-child > :first-child > h1:first-child { margin-top: 0; }
 
+/* The front matter's title block (preview-engine.mjs), as the styles Title, Subtitle, Author, Date,
+   Abstract Title and Abstract. Word keeps the Title's space before at the top of the first page. */
+.md2n-title-block > p { margin: 0 0 8pt; text-align: center; }
+.md2n-title-block > .md2n-title, .md2n-title-block > .md2n-subtitle {
+  font-family: "Aptos Display", Aptos, Calibri, "Segoe UI", Arial, sans-serif;
+  font-weight: bold;
+  color: #2e5395;
+  line-height: 1.08;
+}
+.md2n-title-block > .md2n-title { margin: 24pt 0 12pt; font-size: 18pt; }
+.md2n-title-block > .md2n-subtitle { margin: 12pt 0; font-size: 15pt; }
+.md2n-title-block > .md2n-abstract-title { margin: 15pt 0 0; font-size: 10pt; font-weight: bold; color: #2e5395; }
+.md2n-abstract { font-size: 10pt; }
+.md2n-abstract > p { margin: 5pt 0 15pt; }
+
 a { color: #4472c4; text-decoration: none; }
 a:hover { text-decoration: underline; }
 

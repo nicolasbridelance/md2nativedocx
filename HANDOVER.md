@@ -83,7 +83,8 @@ Asked by the maintainer on 2026-12-05 and forgotten until today: a live Word pre
   export tests stale since 0.19.0's timestamped names (the suite is not in CI).
 - **Found while checking, not fixed (TODO §4, "Aperçu en direct"):** on a 100 % (DPR 1) screen, the page shrunk
   by `transform: scale(0.75)` loses word spaces and bold in body text (site and VS Code); a maintainer choice
-  between Word's line breaks and crisp text. The front-matter `title:` is not shown in the preview.
+  between Word's line breaks and crisp text. The front-matter title block (title, subtitle, authors, date,
+  abstract) is now shown, checked against Word's PDF (branch `fix/preview-title`).
 - **Next:** Safari via a relative; the DPR 1 text choice above. The Word store stays with the maintainer
   (TODO item 0).
 - **Released 2026-12-10:** cli 0.12.0 and mcp 0.9.1 on npm (publish.yml), extension 0.18.0 on the Marketplace and

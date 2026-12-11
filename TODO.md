@@ -804,8 +804,10 @@ LibreOffice, `test:oxml-validate`, puis un fichier `smartart-vNN-*` ouvert dans 
     passage au `transform`). Pistes : tailles de police et marges multipliées par le zoom (le texte mis en page
     à sa vraie taille, les diagrammes réduits seuls), ou ne réduire que sur un écran à haute densité. Choix
     entre fidélité des retours à la ligne et netteté : à trancher.
-  - **Le titre du front matter (`title:`) n'apparaît pas** dans l'aperçu, alors que Word l'affiche en style
-    Titre (Pandoc n'écrit pas le bloc de titre dans un fragment HTML).
+  - **Titre du résumé selon la version de Pandoc** : l'aperçu montre le bloc de titre du front matter (fait le
+    2026-12-11), le titre du résumé traduit par Pandoc (« Résumé » pour `lang: fr`) ou donné par `abstract-title`.
+    Le `.docx` de Pandoc 3.14 (site) fait de même ; celui de Pandoc 3.1.3 (CLI, extension) écrit toujours
+    « Abstract ». Disparaît avec la montée de version de Pandoc (§2bis, ci-dessous).
   - VS Code : l'aperçu ne se rouvre pas au redémarrage (pas de `WebviewPanelSerializer`).
 - **Provisioning Pandoc dans le CLI** : seule l'extension télécharge Pandoc ; le CLI exige Pandoc ≥ 3.1.3
   sur le `PATH`. À partager si le public CI/scripts le demande.
