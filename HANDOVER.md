@@ -70,8 +70,22 @@ Asked by the maintainer on 2026-12-05 and forgotten until today: a live Word pre
   now shrunk by `transform: scale()` (`fit()` in `live-preview.mjs`, `--page-zoom` in `preview.css`), the
   height it no longer takes given back by a negative bottom margin; checked in both browsers: every shape
   text on one line as in Word, no horizontal scroll, 32 px under the page as before.
-- **Next:** Safari via a relative (the transform path is standard; WebKit's `zoom` was the riskier one), then the
-  same component in VS Code (UX_SPEC Phase 2.5). The Word store stays with the maintainer (TODO item 0).
+- **2026-12-11, branch `feat/vscode-preview` (merged into `main`): the same preview in VS Code** (UX_SPEC
+  Phase 2.5, not released: CHANGELOG *Unreleased*). *Open Word Preview to the Side* (title-bar button, menu,
+  palette) on `.md`/`.qmd`/`.mmd`. The site's engine is now asynchronous (`readRequest`/`readResult` in
+  `engine.mjs`) so the extension gives it the Pandoc program (`previewPandoc.ts`: argument array, always
+  `--sandbox` + `MD2NATIVEDOCX_SANDBOX=1`, unknown options refused); the page side moved to
+  `packages/web/src/preview-page.mjs`, shared by `live-preview.mjs` and the webview script
+  (`packages/vscode-extension/preview/webview.mjs`), all built into `dist/preview/` by
+  `scripts/bundle-preview.mjs`. Checked in a real VS Code 1.150 driven over DevTools (isolated profile): ~1.1 s
+  first drawing with Pandoc 3.1.3, ~0.2 s per keystroke, SmartArt/PlantUML/callouts/notes, click → caret;
+  site re-checked headless (0.84 s first preview, 0.22 s edit). Extension-host suite 17/17 after fixing five
+  export tests stale since 0.19.0's timestamped names (the suite is not in CI).
+- **Found while checking, not fixed (TODO §4, "Aperçu en direct"):** on a 100 % (DPR 1) screen, the page shrunk
+  by `transform: scale(0.75)` loses word spaces and bold in body text (site and VS Code); a maintainer choice
+  between Word's line breaks and crisp text. The front-matter `title:` is not shown in the preview.
+- **Next:** Safari via a relative; the DPR 1 text choice above. The Word store stays with the maintainer
+  (TODO item 0).
 - **Released 2026-12-10:** cli 0.12.0 and mcp 0.9.1 on npm (publish.yml), extension 0.18.0 on the Marketplace and
   Open VSX (tag `vscode-v0.18.0`, GitHub release with the `.vsix`): the way back from a `.docx` file. Core,
   pandoc-filter and pptx unchanged (README edits only, not republished).
