@@ -2,7 +2,9 @@
 # Obsidian. The Marketplace, Open VSX, GitHub and Obsidian give only a running total, so their curve and their
 # ordinary-day estimate exist only through these snapshots. History and dashboard live on the orphan branch
 # `stats` (history.jsonl, index.html), never on main, so the daily commit adds no noise to the code history.
-# Repository traffic (views, clones) needs a token with push rights: add a GH_TRAFFIC_TOKEN secret to include it.
+# Repository traffic (views, clones, sources) needs a token with push rights: a GH_TRAFFIC_TOKEN secret. The
+# Marketplace's per-day report (installs, uninstalls, page views) needs a VSCE_STATS_PAT secret: an Azure DevOps
+# token limited to Marketplace (read), never the publishing token.
 name: Stats
 
 on:
@@ -41,7 +43,11 @@ jobs:
       - name: Take the snapshot
         run: node code/scripts/stats.mjs --history data/history.jsonl --dashboard data/index.html
         env:
+          # The Action's own token lists the stargazers; traffic needs push rights, the Marketplace report the
+          # publisher's token. Without these two secrets their figures are left out, the rest is still read.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TRAFFIC_TOKEN: ${{ secrets.GH_TRAFFIC_TOKEN }}
+          VSCE_PAT: ${{ secrets.VSCE_STATS_PAT }}
       - name: Commit it
         working-directory: data
         run: |

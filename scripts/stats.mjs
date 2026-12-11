@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// Public usage figures of md2nativedocx, read from the counters each channel already publishes: npm downloads,
-// VS Code Marketplace installs, Open VSX downloads, GitHub stars, Obsidian community downloads. Nothing here
-// counts visitors of the site (decision 2026-12-05: no analytics); these are aggregate numbers anyone can read.
+// Usage figures of md2nativedocx, read from the counters each channel already keeps: npm downloads, VS Code
+// Marketplace installs, Open VSX downloads, GitHub stars, Obsidian community downloads. Two readings need the
+// maintainer's own token and are left out without it: the Marketplace's per-day report (installs, uninstalls,
+// page views; VSCE_PAT) and GitHub's repository traffic (GH_TRAFFIC_TOKEN). All of them are aggregate counts kept
+// by the platforms themselves: nothing here counts visitors of the site (decision 2026-12-05: no analytics).
 //
 //   node scripts/stats.mjs                         prints the figures
 //   node scripts/stats.mjs --dashboard stats.html  also writes the dashboard page (see stats-dashboard.mjs)
@@ -14,7 +16,10 @@ import { pathToFileURL } from 'node:url';
 import { renderDashboard } from './stats-dashboard.mjs';
 
 export const NPM_PACKAGES = ['cli', 'core', 'pandoc-filter', 'pptx', 'mcp'].map((p) => `@md2nativedocx/${p}`);
-const MARKETPLACE_ID = 'md2nativedocx.md2nativedocx';
+const MARKETPLACE_PUBLISHER = 'md2nativedocx';
+const MARKETPLACE_EXTENSION = 'md2nativedocx';
+const MARKETPLACE_ID = `${MARKETPLACE_PUBLISHER}.${MARKETPLACE_EXTENSION}`;
+const MARKETPLACE_FIRST_PUBLISH = '2026-09-02';
 const OPEN_VSX = 'md2nativedocx/md2nativedocx';
 const GITHUB_REPO = 'nicolasbridelance/md2nativedocx';
 const OBSIDIAN_ID = 'md-to-native-docx';
@@ -59,12 +64,78 @@ async function marketplace() {
   const ext = json.results?.[0]?.extensions?.[0];
   if (!ext) throw new Error('extension not found');
   const stat = (name) => ext.statistics.find((s) => s.statisticName === name)?.value ?? null;
-  return { installs: stat('install'), downloads: stat('downloadCount'), rating: stat('weightedRating'), version: ext.versions?.[0]?.version ?? null };
+  return { installs: stat('install'), downloads: stat('downloadCount'), rating: stat('weightedRating'), ratings: stat('ratingcount'), version: ext.versions?.[0]?.version ?? null };
+}
+
+/**
+ * The Marketplace's own per-day report, as its publisher page shows it: installs, uninstalls, page views and
+ * `.vsix` downloads (mostly updates and mirrors), summed over versions, one entry per day since the first
+ * publication, days without any count included as zeros, today left out (still being counted). Only the
+ * publisher sees it, so it needs a token (VSCE_PAT; read on 2026-12-11 with the publishing token, a token
+ * limited to the Marketplace's "read" scope should do); without one it is left out.
+ */
+async function marketplaceDaily(today) {
+  const token = process.env.VSCE_PAT;
+  if (!token) return null;
+  const url = `https://marketplace.visualstudio.com/_apis/gallery/publishers/${MARKETPLACE_PUBLISHER}/extensions/${MARKETPLACE_EXTENSION}/stats?afterDate=${MARKETPLACE_FIRST_PUBLISH}&api-version=7.1-preview.1`;
+  const json = await getJson(url, { headers: { Authorization: `Basic ${Buffer.from(`:${token}`).toString('base64')}`, Accept: 'application/json' } });
+  return marketplaceDays(json.dailyStats ?? [], MARKETPLACE_FIRST_PUBLISH, today);
+}
+
+const MARKETPLACE_COUNTS = { installCount: 'installs', uninstallCount: 'uninstalls', webPageViews: 'pageViews', webDownloadCount: 'downloads' };
+
+/** The Marketplace's per-version daily entries as one `{day, installs, uninstalls, pageViews, downloads}` per day, `from` to the day before `today`. */
+export function marketplaceDays(dailyStats, from, today) {
+  const byDay = new Map();
+  for (let t = Date.parse(`${from}T00:00:00Z`); ; t += 86_400_000) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    if (day >= today) break;
+    byDay.set(day, { day, installs: 0, uninstalls: 0, pageViews: 0, downloads: 0 });
+  }
+  for (const entry of dailyStats) {
+    const row = byDay.get(entry.statisticDate.slice(0, 10));
+    if (!row) continue;
+    for (const [key, name] of Object.entries(MARKETPLACE_COUNTS)) row[name] += entry.counts?.[key] ?? 0;
+  }
+  return [...byDay.values()];
 }
 
 async function github() {
   const repo = await getJson(`https://api.github.com/repos/${GITHUB_REPO}`);
   return { stars: repo.stargazers_count, forks: repo.forks_count, watchers: repo.subscribers_count, openIssues: repo.open_issues_count };
+}
+
+/**
+ * The day of every star, oldest first: the whole curve of stars, not only from the first snapshot on. GitHub lists
+ * stargazers only to a signed-in caller (any token will do, the Action's own included); without one it is left out.
+ */
+async function starDays() {
+  const token = process.env.GH_TRAFFIC_TOKEN || process.env.GITHUB_TOKEN;
+  if (!token) return null;
+  const days = [];
+  for (let page = 1; page <= 50; page++) {
+    const list = await getJson(`https://api.github.com/repos/${GITHUB_REPO}/stargazers?per_page=100&page=${page}`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github.star+json' },
+    });
+    for (const s of list) if (s.starred_at) days.push(s.starred_at.slice(0, 10));
+    if (list.length < 100) break;
+  }
+  return days.sort();
+}
+
+/** A running count from the day of each event: `{day, n}` for every day from the first event to `until`. */
+export function cumulativeByDay(eventDays, until) {
+  if (!eventDays.length) return [];
+  const sorted = [...eventDays].sort();
+  const out = [];
+  let k = 0;
+  for (let t = Date.parse(`${sorted[0]}T00:00:00Z`); ; t += 86_400_000) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    if (day > until) break;
+    while (k < sorted.length && sorted[k] <= day) k++;
+    out.push({ day, n: k });
+  }
+  return out;
 }
 
 /**
@@ -85,17 +156,57 @@ async function githubReleases() {
 }
 
 /**
- * Views and clones of the repository over the last 14 days. GitHub shows them only to people who can push, so
- * this needs a token (GH_TRAFFIC_TOKEN, or GITHUB_TOKEN when it has that right); without one it is left out.
- * Clones include the Claude Code plugin's installs, which clone the repository, and every CI checkout.
+ * Views and clones of the repository over the last 14 days, day by day, and where its visitors came from and what
+ * they read (top 10 of each). GitHub shows them only to people who can push, and only for 14 days: a day not read
+ * in time is lost, which is why the daily Action keeps them. This needs a token (GH_TRAFFIC_TOKEN, or
+ * GITHUB_TOKEN when it has that right); without one it is left out. Clones include the Claude Code plugin's
+ * installs, which clone the repository, and every CI checkout.
  */
 async function githubTraffic() {
-  const token = process.env.GH_TRAFFIC_TOKEN ?? process.env.GITHUB_TOKEN;
+  const token = process.env.GH_TRAFFIC_TOKEN || process.env.GITHUB_TOKEN;
   if (!token) return null;
   const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' };
-  const views = await getJson(`https://api.github.com/repos/${GITHUB_REPO}/traffic/views`, { headers });
-  const clones = await getJson(`https://api.github.com/repos/${GITHUB_REPO}/traffic/clones`, { headers });
-  return { views: views.count, viewers: views.uniques, clones: clones.count, cloners: clones.uniques };
+  const read = (what) => getJson(`https://api.github.com/repos/${GITHUB_REPO}/traffic/${what}`, { headers });
+  const views = await read('views');
+  const clones = await read('clones');
+  const days = new Map();
+  const row = (timestamp) => {
+    const day = timestamp.slice(0, 10);
+    if (!days.has(day)) days.set(day, { day, views: 0, viewers: 0, clones: 0, cloners: 0 });
+    return days.get(day);
+  };
+  for (const v of views.views ?? []) Object.assign(row(v.timestamp), { views: v.count, viewers: v.uniques });
+  for (const c of clones.clones ?? []) Object.assign(row(c.timestamp), { clones: c.count, cloners: c.uniques });
+  const referrers = (await read('popular/referrers')).map((r) => ({ referrer: r.referrer, views: r.count, viewers: r.uniques }));
+  const paths = (await read('popular/paths')).map((p) => ({ path: p.path, views: p.count, viewers: p.uniques }));
+  return {
+    views: views.count, viewers: views.uniques, clones: clones.count, cloners: clones.uniques,
+    daily: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)), referrers, paths,
+  };
+}
+
+/**
+ * Every day of repository traffic read so far, from the history's 14-day windows (oldest first): for a day read
+ * by several snapshots, the latest reading wins, since GitHub may still be counting a day the first time.
+ */
+export function trafficDays(history) {
+  const days = new Map();
+  for (const h of history) for (const d of h.traffic?.daily ?? []) days.set(d.day, d);
+  return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** Every source of visitors over the history: the most visitors it brought in one 14-day window, and when it was first and last seen. */
+export function referrersSeen(history) {
+  const out = new Map();
+  for (const h of history) {
+    for (const r of h.traffic?.referrers ?? []) {
+      const seen = out.get(r.referrer) ?? { referrer: r.referrer, viewersMax: 0, firstSeen: h.day, lastSeen: h.day };
+      seen.viewersMax = Math.max(seen.viewersMax, r.viewers);
+      seen.lastSeen = h.day;
+      out.set(r.referrer, seen);
+    }
+  }
+  return [...out.values()].sort((a, b) => b.viewersMax - a.viewersMax);
 }
 
 async function obsidian() {
@@ -118,20 +229,37 @@ export const UNCOUNTED = [
 export async function collect(now = new Date()) {
   const day = now.toISOString().slice(0, 10);
   const errors = [];
+  let tried = 0;
+  const read = (what, fn) => {
+    tried++;
+    return attempt(errors, what, fn);
+  };
   const npm = {};
-  for (const name of NPM_PACKAGES) npm[name] = await attempt(errors, name, () => npmPackage(name, day));
+  for (const name of NPM_PACKAGES) npm[name] = await read(name, () => npmPackage(name, day));
+  const openVsx = await read('Open VSX', () => getJson(`https://open-vsx.org/api/${OPEN_VSX}`));
   return {
     day,
     takenAt: now.toISOString(),
     npm,
-    marketplace: await attempt(errors, 'VS Code Marketplace', marketplace),
-    openVsx: await attempt(errors, 'Open VSX', async () => (await getJson(`https://open-vsx.org/api/${OPEN_VSX}`)).downloadCount),
-    github: await attempt(errors, 'GitHub', github),
-    releases: await attempt(errors, 'GitHub releases', githubReleases),
-    traffic: await attempt(errors, 'GitHub traffic', githubTraffic),
-    obsidian: await attempt(errors, 'Obsidian', obsidian),
+    marketplace: await read('VS Code Marketplace', marketplace),
+    marketplaceDaily: await read('VS Code Marketplace, rapport éditeur', () => marketplaceDaily(day)),
+    openVsx: openVsx?.downloadCount ?? null,
+    openVsxRating: openVsx ? { rating: openVsx.averageRating ?? null, reviews: openVsx.reviewCount ?? 0 } : null,
+    github: await read('GitHub', github),
+    starDays: await read('GitHub stars', starDays),
+    releases: await read('GitHub releases', githubReleases),
+    traffic: await read('GitHub traffic', githubTraffic),
+    obsidian: await read('Obsidian', obsidian),
     errors,
+    tried,
   };
+}
+
+/** Sums of the Marketplace's per-day report over the last `days` days. */
+function marketplaceWindow(daily, days) {
+  const out = { installs: 0, uninstalls: 0, pageViews: 0, downloads: 0 };
+  for (const d of daily.slice(-days)) for (const key of Object.keys(out)) out[key] += d[key];
+  return out;
 }
 
 function sum(daily, days) {
@@ -201,7 +329,11 @@ export function allReleaseDays(snapshot) {
   return [...days].sort();
 }
 
-/** The figures of one snapshot, as the history keeps them (npm's daily curves are re-read from npm instead). */
+/**
+ * The figures of one snapshot, as the history keeps them. The daily curves of npm, of the Marketplace's report and
+ * of the stars are re-read from their source each time instead; the repository traffic is kept day by day, since
+ * GitHub forgets it after 14 days.
+ */
 export function summarize(snapshot) {
   const releaseDays = allReleaseDays(snapshot);
   const npm = {};
@@ -210,11 +342,14 @@ export function summarize(snapshot) {
     npm[name] = { week: sum(pkg.daily, 7), month: sum(pkg.daily, 30), total: sum(pkg.daily, pkg.daily.length), quietDay: quietDayMedian(pkg.daily, releaseDays), versions: versionFloor(pkg.versionsLastWeek ?? {}, pkg.releases) };
   }
   const obsidian = snapshot.obsidian ? { downloads: snapshot.obsidian.downloads, versions: snapshot.obsidian.versions } : null;
+  const md = snapshot.marketplaceDaily;
   return {
     day: snapshot.day,
     npm,
     marketplace: snapshot.marketplace,
+    marketplaceReport: md ? { week: marketplaceWindow(md, 7), month: marketplaceWindow(md, 30), total: marketplaceWindow(md, md.length) } : null,
     openVsx: snapshot.openVsx,
+    openVsxRating: snapshot.openVsxRating,
     github: snapshot.github,
     traffic: snapshot.traffic,
     assets: snapshot.releases ? { vsix: snapshot.releases.extension.assetDownloads, obsidian: snapshot.releases.obsidian.assetDownloads } : null,
@@ -249,12 +384,17 @@ function printSummary(s, errors) {
   console.log(`md2nativedocx, chiffres publics du ${s.day}`);
   console.log('npm (téléchargements):');
   console.log(rows.join('\n'));
-  console.log(`VS Code Marketplace: ${s.marketplace?.installs ?? '?'} installations, note ${s.marketplace?.rating?.toFixed(1) ?? '?'}`);
-  console.log(`Open VSX: ${s.openVsx ?? '?'} téléchargements`);
+  console.log(`VS Code Marketplace: ${s.marketplace?.installs ?? '?'} installations, note ${s.marketplace?.rating?.toFixed(1) ?? '?'} (${s.marketplace?.ratings ?? 0} avis)`);
+  const mr = s.marketplaceReport;
+  console.log(mr
+    ? `Marketplace, 30 j: ${mr.month.installs} installations, ${mr.month.uninstalls} désinstallations, ${mr.month.pageViews} vues de la page (depuis le début: ${mr.total.installs} / ${mr.total.uninstalls} / ${mr.total.pageViews})`
+    : 'Marketplace, rapport éditeur: non lu (jeton VSCE_PAT absent)');
+  console.log(`Open VSX: ${s.openVsx ?? '?'} téléchargements, ${s.openVsxRating?.reviews ?? '?'} avis`);
   console.log(`GitHub: ${s.github?.stars ?? '?'} étoiles, ${s.github?.forks ?? '?'} forks`);
   console.log(`Obsidian: ${s.obsidian?.downloads ?? 'pas encore dans la liste communautaire'}`);
   console.log(`Fichiers des versions GitHub: .vsix ${s.assets?.vsix ?? '?'}, plugin Obsidian (main.js) ${s.assets?.obsidian ?? '?'}`);
   console.log(s.traffic ? `Trafic GitHub (14 j): ${s.traffic.views} vues (${s.traffic.viewers} visiteurs), ${s.traffic.clones} clones (${s.traffic.cloners} uniques)` : 'Trafic GitHub: non lu (jeton absent)');
+  if (s.traffic?.referrers?.length) console.log(`  venus de: ${s.traffic.referrers.map((r) => `${r.referrer} ${r.viewers}`).join(', ')}`);
   for (const [name, why] of UNCOUNTED) console.log(`${name}: pas de compteur (${why})`);
   for (const e of errors) console.warn(`non lu: ${e}`);
 }
@@ -277,11 +417,17 @@ async function main(args) {
     writeFileSync(historyPath, history.map((h) => JSON.stringify(h)).join('\n') + '\n');
   }
   if (dashboardPath) {
-    writeFileSync(dashboardPath, renderDashboard(snapshot, summary, history.length ? history : [summary], totalsEstimates(history.length ? history : [summary], snapshot), UNCOUNTED));
+    const kept = history.length ? history : [summary];
+    const series = {
+      stars: snapshot.starDays ? cumulativeByDay(snapshot.starDays, snapshot.day) : null,
+      traffic: trafficDays(kept),
+      referrers: referrersSeen(kept),
+    };
+    writeFileSync(dashboardPath, renderDashboard(snapshot, summary, kept, totalsEstimates(kept, snapshot), UNCOUNTED, series));
     console.log(`tableau de bord: ${dashboardPath}`);
   }
   // A channel that could not be read is reported, not fatal: the other figures are still worth keeping.
-  if (snapshot.errors.length === Object.keys(snapshot.npm).length + 6) process.exitCode = 1;
+  if (snapshot.errors.length === snapshot.tried) process.exitCode = 1;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main(process.argv.slice(2));

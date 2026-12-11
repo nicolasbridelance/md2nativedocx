@@ -85,6 +85,12 @@ Objectif du 2026-12-08 pour chacune des requêtes exactes `md word`, `md docx`, 
 `mmd pptx` : atteindre la première place organique, sans publicité, et figurer parmi les trois outils
 que l’IA de Google recommande dès sa première réponse. Premier marché proposé : France, en français.
 
+- [ ] **Relever Search Console et Bing Webmaster chaque jour** (proposé le 2026-12-11, décision du mainteneur
+  à prendre d'abord). Impressions, clics et position moyenne du site par requête et par page, ajoutés à
+  `scripts/stats.mjs` et au tableau de bord. Ces chiffres viennent du moteur, pas d'un compteur sur le site, mais
+  ils touchent à l'esprit de la décision « pas de mesure d'audience » du 2026-12-05 : à confirmer. Coût :
+  compte de service Google ajouté à la propriété Search Console (API Search Analytics), clé API Bing Webmaster,
+  deux secrets dans l'Action. Le site reste le seul canal sans aucun chiffre.
 - [ ] **Établir le point de départ.** Pour chaque requête, relever dans Search Console la page affichée,
   les impressions, les clics et la position moyenne en France sur 28 jours. Comparer à la période
   suivante. Tester aussi chaque requête en français dans une conversation neuve, sans nom de marque ni
@@ -336,6 +342,17 @@ Ensuite, dans l'ordre :
       première version montrable.
 
 ## 1. En attente du mainteneur
+
+- **Deux secrets pour le relevé quotidien des chiffres** (`.github/workflows/stats.yml`, 2026-12-11). Sans eux,
+  l'Action lit tout le reste et laisse ces chiffres de côté :
+  - `GH_TRAFFIC_TOKEN` : jeton GitHub à grain fin, limité à ce dépôt, permission *Administration : lecture*
+    (vues, clones, sources et pages lues). **Urgent** : GitHub ne garde que 14 jours, chaque jour non relevé
+    est perdu ;
+  - `VSCE_STATS_PAT` : jeton Azure DevOps limité à *Marketplace : lecture* (installations, désinstallations et
+    vues de la page de l'extension, jour par jour). Pas le jeton de publication de `.env`.
+- **Nom npm `md2nativedocx` sans portée** (constat du 2026-12-11) : il est libre, donc `npx md2nativedocx` échoue
+  hors d'une installation (le README du CLI le dit), et n'importe qui peut le prendre. À trancher : le réserver
+  par un petit paquet qui renvoie à `@md2nativedocx/cli`, ou assumer `npx @md2nativedocx/cli` seul.
 
 - **Annonces du convertisseur dans le navigateur, restes** (2026-12-05). Règle retenue : on corrige
   toujours un ancien post devenu faux (exactitude : il reste trouvable par recherche, lien ou épingle,
@@ -833,6 +850,9 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   lancer `npm run hooks:install` depuis `.devcontainer/setup.sh` touche `.devcontainer/`, donc escalade).
 - ~~**Mesure d'usage**~~ par compteurs : écartée par le mainteneur le 2026-12-05 (aucun compteur de visites) ;
   remplacée par le ticket GitHub prérempli que la personne envoie elle-même (fait le 2026-12-05 ; récit dans `docs/history/TODO_ARCHIVE.md`).
+  Les compteurs que tiennent les plateformes elles-mêmes sont relevés chaque jour depuis le 2026-12-11
+  (`npm run stats`, `scripts/stats.mjs`, historique sur la branche `stats`) : npm, Marketplace et son rapport
+  éditeur, Open VSX, Obsidian, étoiles datées, trafic du dépôt et ses sources.
 - **draw.io, dans les deux sens : décidé par le mainteneur le 2026-11-20** (point 8 de l'ordre de
   travail ; extension du périmètre de la règle 1 accordée). Sortie `.drawio` par diagramme d'abord
   (depuis le modèle positionné, avant DrawingML), import `.drawio` → formes Word ensuite. L'import lit un

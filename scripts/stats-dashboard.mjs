@@ -1,6 +1,7 @@
 // The dashboard page of scripts/stats.mjs: one self-contained HTML file (no network, no third-party script),
-// stat tiles for the headline figures, npm's daily downloads per package with its release days, and the
-// running totals of the other channels drawn from the snapshot history.
+// stat tiles for the headline figures, npm's daily downloads per package with its release days, the
+// Marketplace's per-day report, the repository traffic and its sources, and the running totals of the other
+// channels.
 
 /** JSON safe inside a `<script>` element: `<` can never close it. */
 export function scriptJson(value) {
@@ -21,16 +22,20 @@ function tile(label, value, note) {
  * @param snapshot what `collect()` read (npm daily curves and release days included)
  * @param summary  `summarize(snapshot)`
  * @param history  earlier summaries, oldest first, today's last (may be empty)
+ * @param series   curves computed from several sources: `stars` (cumulative, from the star dates, or null),
+ *                 `traffic` (every day read so far) and `referrers` (every source seen)
  */
-export function renderDashboard(snapshot, summary, history, estimates, uncounted) {
+export function renderDashboard(snapshot, summary, history, estimates, uncounted, series) {
   const perDay = (v) => (v === null || v === undefined ? 'en attente de relevés' : `jour ordinaire ≈ ${fmt(v, 1)} / jour`);
   const cli = summary.npm['@md2nativedocx/cli'];
+  const mr = summary.marketplaceReport;
   const tiles = [
     tile('Installations VS Code', fmt(summary.marketplace?.installs), `Marketplace, total ; ${perDay(estimates.marketplaceInstalls)}`),
+    tile('VS Code, 30 jours', mr ? `+${fmt(mr.month.installs)} / −${fmt(mr.month.uninstalls)}` : '–', mr ? `installations / désinstallations ; ${fmt(mr.month.pageViews)} vues de la page` : 'rapport éditeur non lu (jeton VSCE_PAT)'),
     tile('CLI npm, jour ordinaire', cli?.quietDay === null || cli === undefined ? '–' : `≈ ${fmt(cli.quietDay)} / jour`, 'médiane des jours sans version, 30 derniers jours'),
     tile('CLI npm, au-dessus des robots', cli?.versions ? `≈ ${fmt(cli.versions.peopleWeek / 7)} / jour` : '–', cli?.versions ? `7 derniers jours, plancher ${fmt(cli.versions.floorPerVersion, 1)} / sem. retiré par version` : 'pas assez de versions'),
     tile('CLI npm, 30 jours', fmt(cli?.month), 'tous téléchargements, robots compris'),
-    tile('Open VSX', fmt(summary.openVsx), `téléchargements, mises à jour comprises ; ${perDay(estimates.openVsx)}`),
+    tile('Open VSX', fmt(summary.openVsx), `téléchargements, mises à jour comprises ; ${perDay(estimates.openVsx)} ; ${fmt(summary.openVsxRating?.reviews)} avis`),
     tile('Étoiles GitHub', fmt(summary.github?.stars), `${fmt(summary.github?.forks)} fork(s)`),
     tile('Obsidian', summary.obsidian ? fmt(summary.obsidian.downloads) : 'en attente', summary.obsidian ? `téléchargements ; ${perDay(estimates.obsidian)}` : 'pas encore dans la liste communautaire'),
     tile('Fichiers des versions GitHub', `${fmt(summary.assets?.vsix)} · ${fmt(summary.assets?.obsidian)}`, '.vsix · plugin Obsidian (main.js), téléchargés à la main ou par BRAT'),
@@ -45,9 +50,29 @@ export function renderDashboard(snapshot, summary, history, estimates, uncounted
   const totals = [
     { key: 'installs', label: 'Installations VS Code', points: history.map((h) => ({ day: h.day, n: h.marketplace?.installs ?? null })) },
     { key: 'openvsx', label: 'Téléchargements Open VSX', points: history.map((h) => ({ day: h.day, n: h.openVsx ?? null })) },
-    { key: 'stars', label: 'Étoiles GitHub', points: history.map((h) => ({ day: h.day, n: h.github?.stars ?? null })) },
+    { key: 'stars', label: 'Étoiles GitHub', points: series.stars ?? history.map((h) => ({ day: h.day, n: h.github?.stars ?? null })) },
     { key: 'obsidian', label: 'Téléchargements Obsidian', points: history.map((h) => ({ day: h.day, n: h.obsidian?.downloads ?? null })) },
   ];
+  // The Marketplace's report and the repository traffic, one small chart per count.
+  const md = snapshot.marketplaceDaily ?? [];
+  const marketplaceCharts = md.length ? [
+    { label: 'Installations par jour', points: md.map((d) => ({ day: d.day, n: d.installs })) },
+    { label: 'Désinstallations par jour', points: md.map((d) => ({ day: d.day, n: d.uninstalls })) },
+    { label: 'Vues de la page par jour', points: md.map((d) => ({ day: d.day, n: d.pageViews })) },
+    { label: 'Téléchargements du .vsix par jour (mises à jour, miroirs)', points: md.map((d) => ({ day: d.day, n: d.downloads })) },
+  ] : [];
+  const trafficCharts = series.traffic.length ? [
+    { label: 'Visiteurs du dépôt par jour', points: series.traffic.map((d) => ({ day: d.day, n: d.viewers })) },
+    { label: 'Clones uniques par jour (CI comprise)', points: series.traffic.map((d) => ({ day: d.day, n: d.cloners })) },
+  ] : [];
+  const extensionReleases = [...new Set(snapshot.releases?.extension.releaseDays ?? [])].sort();
+  const table = (head, rows) => `<table><thead><tr>${head.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const referrers = series.referrers.length
+    ? table(['Source', 'Visiteurs (au plus, sur 14 j)', 'Vue la première fois', 'Vue la dernière fois'], series.referrers.map((r) => [r.referrer, fmt(r.viewersMax), r.firstSeen, r.lastSeen]))
+    : '<p class="caveat">Pas encore lu : il faut un jeton du dépôt (GH_TRAFFIC_TOKEN).</p>';
+  const paths = summary.traffic?.paths?.length
+    ? table(['Page du dépôt', 'Vues', 'Visiteurs'], summary.traffic.paths.map((p) => [p.path.replace('/nicolasbridelance/md2nativedocx', '') || '/', fmt(p.views), fmt(p.viewers)]))
+    : '';
   const errors = snapshot.errors.length ? `<p class="caveat">Non lu ce jour : ${snapshot.errors.map(escapeHtml).join(' ; ')}</p>` : '';
 
   return `<!DOCTYPE html>
@@ -101,9 +126,20 @@ ${errors}
 <p class="caveat">Points noirs : jours où ce paquet a publié une version. Ligne pointillée : estimation « jour ordinaire ».</p>
 <details><summary>Voir les chiffres en tableau</summary><div id="npm-table"></div></details>
 
+<h2>VS Code Marketplace, jour par jour</h2>
+${marketplaceCharts.length ? `<div class="small" id="marketplace"></div>
+<p class="caveat">Rapport que le Marketplace réserve à l'éditeur, toutes versions additionnées. Points noirs : jours de version de l'extension. Une désinstallation compte une personne qui a essayé puis renoncé.</p>` : '<p class="caveat">Pas lu : le rapport éditeur demande le jeton VSCE_PAT.</p>'}
+
+<h2>Dépôt GitHub</h2>
+${trafficCharts.length ? `<div class="small" id="traffic"></div>
+<p class="caveat">GitHub ne garde que 14 jours : la courbe s'allonge avec les relevés quotidiens, un jour non relevé à temps est perdu.</p>` : ''}
+<h3>D'où viennent les visiteurs</h3>
+${referrers}
+${paths ? `<details><summary>Pages du dépôt les plus lues (14 derniers jours)</summary>${paths}</details>` : ''}
+
 <h2>Totaux relevés chaque jour</h2>
 <div class="small" id="totals"></div>
-<p class="caveat">Le Marketplace, Open VSX, GitHub et Obsidian ne donnent qu'un total : la courbe et l'estimation « jour ordinaire » (jours de version et les deux suivants écartés) commencent avec les relevés quotidiens.</p>
+<p class="caveat">Le Marketplace, Open VSX et Obsidian ne donnent qu'un total : la courbe et l'estimation « jour ordinaire » (jours de version et les deux suivants écartés) commencent avec les relevés quotidiens. Les étoiles sont datées par GitHub : leur courbe part de la première.</p>
 
 <h2>Canaux sans compteur</h2>
 <table><tbody>${uncounted.map(([name, why]) => `<tr><td>${escapeHtml(name)}</td><td style="text-align:left">${escapeHtml(why)}</td></tr>`).join('')}</tbody></table>
@@ -111,6 +147,9 @@ ${errors}
 <script>
 const NPM = ${scriptJson(npmSeries)};
 const TOTALS = ${scriptJson(totals)};
+const MARKETPLACE = ${scriptJson(marketplaceCharts)};
+const EXTENSION_RELEASES = ${scriptJson(extensionReleases)};
+const TRAFFIC = ${scriptJson(trafficCharts)};
 const SVGNS = 'http://www.w3.org/2000/svg';
 const nf = new Intl.NumberFormat('fr-FR');
 const el = (name, attrs = {}, parent) => { const e = document.createElementNS(SVGNS, name); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (parent) parent.appendChild(e); return e; };
@@ -143,7 +182,7 @@ function lineChart(container, points, { width = 900, height = 260, markers = new
     el('line', { x1: m.left, x2: m.left + W, y1: y(v), y2: y(v), stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
     el('text', { x: m.left - 6, y: y(v) + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11 }, svg).textContent = nf.format(v);
   }
-  const ticks = Math.min(6, points.length);
+  const ticks = Math.min(width < 400 ? 3 : 6, points.length);
   for (let k = 0; k < ticks; k++) {
     const i = Math.round((k / (ticks - 1)) * (points.length - 1));
     el('text', { x: x(i), y: height - 6, 'text-anchor': k === 0 ? 'start' : k === ticks - 1 ? 'end' : 'middle', fill: 'var(--text-secondary)', 'font-size': 11 }, svg).textContent = dayLabel(points[i].day);
@@ -199,15 +238,22 @@ for (const name of Object.keys(NPM)) {
 }
 if (Object.keys(NPM).length) showNpm(Object.keys(NPM)[0]);
 
-const totalsBox = document.getElementById('totals');
-for (const t of TOTALS) {
-  const box = document.createElement('div');
-  const h = document.createElement('h3'); h.textContent = t.label; box.appendChild(h);
-  const chart = document.createElement('div'); chart.className = 'chart';
-  const tip = document.createElement('div'); tip.className = 'tooltip'; chart.appendChild(tip);
-  box.appendChild(chart); totalsBox.appendChild(box);
-  lineChart(chart, t.points, { width: 300, height: 140 });
+// Small multiples: one chart per count, in the grid of the given id (absent when there is nothing to draw).
+function smallCharts(id, charts, markers = new Map()) {
+  const grid = document.getElementById(id);
+  if (!grid) return;
+  for (const t of charts) {
+    const box = document.createElement('div');
+    const h = document.createElement('h3'); h.textContent = t.label; box.appendChild(h);
+    const chart = document.createElement('div'); chart.className = 'chart';
+    const tip = document.createElement('div'); tip.className = 'tooltip'; chart.appendChild(tip);
+    box.appendChild(chart); grid.appendChild(box);
+    lineChart(chart, t.points, { width: 300, height: 140, markers });
+  }
 }
+smallCharts('marketplace', MARKETPLACE, new Map(EXTENSION_RELEASES.map((d) => [d, 'de l\\'extension'])));
+smallCharts('traffic', TRAFFIC);
+smallCharts('totals', TOTALS);
 </script>
 </body>
 </html>
