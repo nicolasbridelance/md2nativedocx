@@ -6,6 +6,7 @@
   "command.exportBlock.shortTitle": "导出此图表…",
   "view.configView.name": "配置",
   "configuration.outputDirectory.markdownDescription": "生成的 `.docx` 文件的输出文件夹。留空（默认）= 与源 `.md` 文件相同的文件夹 —— 首次使用前无需任何配置。",
+  "configuration.timestampExports.markdownDescription": "在文件名中加上导出的日期和时间（`notes 2026-12-10 14-32.docx`），新的导出永远不会替换可能正在 Word 中打开的旧文件。关闭：仅使用源文件名，每次导出都会替换。",
   "configuration.referenceDocument.markdownDescription": "用作每次导出时 Word 模板的 `.docx` 文件路径（相当于 Pandoc 的 `--reference-doc` 选项）—— 指向你公司的模板即可套用其字体、颜色和样式。留空（默认）= 扩展内置的模板。相对路径相对于工作区文件夹解析。",
   "configuration.smartArt.enabled.markdownDescription": "默认开启（关闭后每个图表都保留为单独的形状）。开启后，链式、树形（最多 10 层，较宽的树采用组织结构图布局）或环形的流程图，以及只有一个根的 `mindmap` 和 `treeView-beta` 图，会生成原生 SmartArt 图形：可在 Word 的“SmartArt 设计”选项卡中添加步骤或分支、更改样式或颜色。其他图表仍为可单独编辑的形状。已在真实 Word 中验证。",
   "configuration.smartArt.style.markdownDescription": "开启 `#md2nativedocx.smartArt.enabled#` 时生成的 SmartArt 的外观。无论如何它们都是真正的 SmartArt：可以在 Word 的“SmartArt 设计”选项卡中重新设置样式。",

@@ -50,9 +50,19 @@ md2nativedocx transforme un document Markdown contenant des diagrammes Mermaid e
 - Présentation : `md2nativedocx deck.md -o deck.pptx` (une diapositive par bloc Mermaid, titrée avec le titre précédent, sinon avec le `title:` du diagramme ; avec les deux, le `title:` s'affiche sous le titre s'il en diffère). L'option `--show-source` affiche le code Mermaid à côté de chaque diagramme.
 - Les diagrammes s'écrivent dans un bloc de code `mermaid`.
 
+## Sur le site
+
+Choisissez le format, puis cliquez sur « Télécharger » : le document est préparé puis téléchargé d'un seul clic (l'aperçu à côté du texte le montre déjà tel que Word l'affichera). Le bouton propose ensuite « Télécharger à nouveau », utile si le navigateur a bloqué le téléchargement automatique, jusqu'à ce que le texte, le format ou une option change.
+
+## Nom des fichiers produits
+
+- **Texte sans fichier d'origine** (texte tapé ou collé sur le site, document Word jamais enregistré dans le complément) : le document est nommé comme Word nomme un document neuf, d'après le `title:` de l'en-tête YAML, sinon le premier titre, sinon la première ligne de texte. Espaces, accents et toutes les écritures sont gardés ; seuls les caractères refusés par Windows ou macOS (`\ / : * ? " < > |`) sont retirés. Un diagramme seul ne donne pas de nom : le fichier s'appelle alors « Document ».
+- **Conversion d'un fichier** (VS Code, Obsidian, fichier ouvert sur le site, « Enregistrer en .md » du complément) : le nom du fichier, suivi de la date et de l'heure, par exemple `rapport 2026-12-10 14-32.docx`. Un nouvel export ne remplace donc jamais le précédent, qui peut être ouvert dans Word ; deux exports dans la même minute donnent `… (2)`. Dans VS Code, le réglage `md2nativedocx.timestampExports` (activé par défaut) revient au nom fixe, remplacé à chaque export.
+- **Ligne de commande et serveur MCP** : le nom donné par `-o` (ou par l'appel), tel quel.
+
 ## Insérer dans un document existant
 
-Depuis le site, après une conversion en Word, le bouton « Copier pour Word » met le document dans le presse-papiers : collez-le (Ctrl+V) où vous voulez dans votre document. Texte, titres, tableaux et formes des diagrammes restent modifiables, flèches attachées ; les SmartArt et les graphiques arrivent en formes, et les images du Markdown sont laissées de côté.
+Depuis le site, avec Word comme format, le bouton « Copier pour Word » met le document dans le presse-papiers, sans rien télécharger : collez-le (Ctrl+V) où vous voulez dans votre document. Texte, titres, tableaux et formes des diagrammes restent modifiables, flèches attachées ; les SmartArt et les graphiques arrivent en formes, et les images du Markdown sont laissées de côté.
 
 Dans VS Code, « Copier pour Word » au-dessus de chaque diagramme (et dans le menu md2nativedocx) fait de même pour ce diagramme seul (Windows et macOS).
 

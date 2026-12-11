@@ -5,6 +5,13 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Changed
+- **Each export gets its own name: the source's, followed by the date and time** (`notes 2026-12-10 14-32.docx`).
+  Exporting again no longer replaces the previous document, which may be open in Word or being synced by
+  OneDrive (the cause of the "file in use" failures); two exports within a minute give `… (2)`. The new
+  setting `md2nativedocx.timestampExports` (default: on, also in the settings panel) goes back to the fixed
+  name, replaced on each export. "Export as…" still writes exactly where you choose.
+
 ## [0.18.0] — 2026-12-10
 
 ### Added

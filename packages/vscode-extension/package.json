@@ -256,11 +256,17 @@
             "markdownDescription": "%configuration.outputDirectory.markdownDescription%",
             "order": 0
           },
+          "md2nativedocx.timestampExports": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "%configuration.timestampExports.markdownDescription%",
+            "order": 1
+          },
           "md2nativedocx.referenceDocument": {
             "type": "string",
             "default": "",
             "markdownDescription": "%configuration.referenceDocument.markdownDescription%",
-            "order": 1
+            "order": 2
           }
         }
       },

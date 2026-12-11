@@ -29,6 +29,7 @@ function baseState(overrides: Partial<ConfigState> = {}): ConfigState {
     documentLanguage: '',
     referenceDocument: '',
     outputDirectory: '',
+    timestampExports: true,
     smartArtEnabled: true,
     smartArtStyle: 'colorful',
     nativeChartsEnabled: true,

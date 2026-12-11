@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, extname } from 'node:path';
+import { freePath, timestamped } from './outputFileName';
 import {
   blockAtLine,
   parseMermaidBlocks,
@@ -162,6 +163,10 @@ export interface RunCliOptions {
   /** Write the result here instead of the default location (the "Export as…" recovery after an
    * {@link OutputLockedError}). Absolute path; its extension should match `format`. */
   outputPath?: string;
+  /** Mirrors `md2nativedocx.timestampExports`: the default location's name gets this date and time after the
+   * source's name, on a free name, so an export never replaces an earlier one (outputFileName.ts). Omitted:
+   * the source's name alone, replaced on each export. Ignored with `outputPath`. */
+  timestamp?: Date;
   /** Path to a `.docx` used as Pandoc's `--reference-doc` (mirrors the
    * `md2nativedocx.referenceDocument` setting) — a company/corporate
    * template instead of the bundled default. */
@@ -354,11 +359,19 @@ function readWarningCount(logPath: string): number {
   }
 }
 
-/** Where to write a generated `.docx` (or `.pptx`), honouring `md2nativedocx.outputDirectory`
- * (empty = same folder as the source, the zero-config default). */
-export function resolveOutputPath(sourcePath: string, outputBaseName: string, outputDirectory: string, format: ExportFormat = 'docx'): string {
+/** Where to write a generated `.docx`, `.pptx` or `.odt`, honouring `md2nativedocx.outputDirectory`
+ * (empty = same folder as the source, the zero-config default). With `timestamp`, the name gets the date and
+ * time and the first free name is taken (`md2nativedocx.timestampExports`); without, the fixed name. */
+export function resolveOutputPath(
+  sourcePath: string,
+  outputBaseName: string,
+  outputDirectory: string,
+  format: ExportFormat = 'docx',
+  timestamp?: Date,
+): string {
   const dir = outputDirectory.trim() || dirname(sourcePath);
-  return join(dir, `${outputBaseName}.${format}`);
+  if (!timestamp) return join(dir, `${outputBaseName}.${format}`);
+  return freePath(join(dir, `${timestamped(outputBaseName, timestamp)}.${format}`), existsSync);
 }
 
 /** `sourcePath`'s filename with its extension stripped, for whichever of
@@ -378,7 +391,7 @@ export async function exportDocument(
   outputDirectory: string,
   options: RunCliOptions = {},
 ): Promise<ExportResult> {
-  const outputPath = options.outputPath ?? resolveOutputPath(sourcePath, sourceBaseName(sourcePath), outputDirectory, options.format);
+  const outputPath = options.outputPath ?? resolveOutputPath(sourcePath, sourceBaseName(sourcePath), outputDirectory, options.format, options.timestamp);
   await runCli(sourcePath, outputPath, dirname(sourcePath), options);
   const logPath = logPathFor(outputPath);
   return { outputPath, logPath, warningCount: readWarningCount(logPath) };
@@ -408,7 +421,7 @@ export async function exportBlock(
     const tmpMd = join(tmpDir, 'diagram.md');
     writeFileSync(tmpMd, wrapBlockAsDocument(block));
     const outputBaseName = `${sourceBaseName(sourcePath)}-diagram-${blockIndex + 1}`;
-    const outputPath = options.outputPath ?? resolveOutputPath(sourcePath, outputBaseName, outputDirectory, options.format);
+    const outputPath = options.outputPath ?? resolveOutputPath(sourcePath, outputBaseName, outputDirectory, options.format, options.timestamp);
     await runCli(tmpMd, outputPath, dirname(sourcePath), options);
     const logPath = logPathFor(outputPath);
     return { outputPath, logPath, warningCount: readWarningCount(logPath) };
@@ -432,7 +445,7 @@ export async function exportMermaidFile(
   try {
     const tmpMd = join(tmpDir, 'diagram.md');
     writeFileSync(tmpMd, wrapMermaidSource(source, title));
-    const outputPath = options.outputPath ?? resolveOutputPath(sourcePath, title, outputDirectory, options.format);
+    const outputPath = options.outputPath ?? resolveOutputPath(sourcePath, title, outputDirectory, options.format, options.timestamp);
     await runCli(tmpMd, outputPath, dirname(sourcePath), options);
     const logPath = logPathFor(outputPath);
     return { outputPath, logPath, warningCount: readWarningCount(logPath) };

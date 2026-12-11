@@ -111,6 +111,38 @@ test('resolveOutputPath uses the .pptx extension for a PowerPoint export', () =>
   assert.equal(resolveOutputPath('/r/rapport.md', 'rapport', '', 'pptx'), join('/r', 'rapport.pptx'));
 });
 
+test('with a timestamp, the name gets the date and time, and a second export in the same minute a free name', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-stamp-test-'));
+  try {
+    const at = new Date(2026, 11, 10, 9, 5); // local time, as the stamp is
+    const first = resolveOutputPath(join(dir, 'notes.md'), 'notes', '', 'docx', at);
+    assert.equal(first, join(dir, 'notes 2026-12-10 09-05.docx'));
+    writeFileSync(first, '');
+    assert.equal(resolveOutputPath(join(dir, 'notes.md'), 'notes', '', 'docx', at), join(dir, 'notes 2026-12-10 09-05 (2).docx'));
+    writeFileSync(join(dir, 'notes 2026-12-10 09-05 (2).docx'), '');
+    assert.equal(resolveOutputPath(join(dir, 'notes.md'), 'notes', '', 'docx', at), join(dir, 'notes 2026-12-10 09-05 (3).docx'));
+    assert.equal(resolveOutputPath(join(dir, 'notes.md'), 'notes', '', 'odt', at), join(dir, 'notes 2026-12-10 09-05.odt'), 'another format is another name');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('exportDocument with a timestamp writes beside the source under the stamped name, never over the last export', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-stamp-export-test-'));
+  try {
+    const mdPath = join(dir, 'deck.md');
+    writeFileSync(mdPath, '# One\n\n```mermaid\ngraph TD\n  A --> B\n```\n');
+    const at = new Date(2026, 0, 2, 3, 4);
+    const first = await exportDocument(mdPath, '', { format: 'pptx', timestamp: at });
+    const second = await exportDocument(mdPath, '', { format: 'pptx', timestamp: at });
+    assert.equal(first.outputPath, join(dir, 'deck 2026-01-02 03-04.pptx'));
+    assert.equal(second.outputPath, join(dir, 'deck 2026-01-02 03-04 (2).pptx'));
+    assert.ok(existsSync(first.outputPath) && existsSync(second.outputPath));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('exportDocument in pptx format writes a deck and its .log, without Pandoc', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-pptx-export-test-'));
   try {

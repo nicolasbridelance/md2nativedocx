@@ -186,6 +186,8 @@ tables/formatting export either way — and on a raw `.mmd` Mermaid file too.
 
 No configuration required before first use. Optional settings: `md2nativedocx.outputDirectory`
 chooses where `.docx` files are written (default: the same folder as the source);
+`md2nativedocx.timestampExports` (default: on) names each export after the source followed by the date and
+time (`notes 2026-12-10 14-32.docx`), so a new export never replaces one that may be open in Word;
 `md2nativedocx.referenceDocument` points at a company Word template to match its fonts/colors/
 styles; `md2nativedocx.smartArt.enabled` (default: on) turns an eligible diagram into a native
 SmartArt graphic instead of OOXML canvas shapes;

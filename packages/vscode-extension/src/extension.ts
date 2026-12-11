@@ -88,6 +88,11 @@ function outputDirectorySetting(): string {
   return vscode.workspace.getConfiguration('md2nativedocx').get<string>('outputDirectory', '');
 }
 
+/** `md2nativedocx.timestampExports`: the date and time in each export's name, so none replaces another. */
+function timestampExportsSetting(): boolean {
+  return vscode.workspace.getConfiguration('md2nativedocx').get<boolean>('timestampExports', true);
+}
+
 /** `md2nativedocx.referenceDocument` — mirrors Pandoc's own `--reference-doc`
  * (spec follow-up: "how does a user load their company's Word template").
  * Validated against the filesystem here (not in `exportService.ts`, which
@@ -236,7 +241,13 @@ function pptxShowSourceSetting(): boolean {
  * Everything the CLI needs for one export in `format`. A PowerPoint deck needs no Pandoc and none of the
  * Word-only settings (template, page layout, SmartArt, Word compatibility check), so none is resolved for it.
  */
+/** The options of an export: its format's (below), and the date and time for its name unless the setting is off. */
 async function exportOptions(progress: vscode.Progress<{ message?: string }>, format: ExportFormat): Promise<RunCliOptions> {
+  const options = await formatOptions(progress, format);
+  return timestampExportsSetting() ? { ...options, timestamp: new Date() } : options;
+}
+
+async function formatOptions(progress: vscode.Progress<{ message?: string }>, format: ExportFormat): Promise<RunCliOptions> {
   if (format === 'pptx') return { format, pptxShowSource: pptxShowSourceSetting() };
   // LibreOffice: Pandoc and the bundled reference.odt; the template, page layout, SmartArt, charts and the
   // Word compatibility check are Word features (ADR 0013).

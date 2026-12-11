@@ -57,6 +57,8 @@ export interface ConfigState {
   documentLanguage: string;
   /** `md2nativedocx.outputDirectory`, `''` = next to the source file. */
   outputDirectory: string;
+  /** `md2nativedocx.timestampExports`: the date and time in each export's name. */
+  timestampExports: boolean;
   smartArtEnabled: boolean;
   smartArtStyle: string;
   nativeChartsEnabled: boolean;
@@ -101,6 +103,7 @@ export const PANEL_SETTINGS: Readonly<Record<SettingField, readonly [path: strin
   documentLanguage: ['document.language', ''],
   referenceDocument: ['referenceDocument', ''],
   outputDirectory: ['outputDirectory', ''],
+  timestampExports: ['timestampExports', true],
   smartArtEnabled: ['smartArt.enabled', true],
   smartArtStyle: ['smartArt.style', 'colorful'],
   nativeChartsEnabled: ['nativeCharts.enabled', true],
@@ -297,7 +300,7 @@ const GROUP_KEYS = {
   ],
   structure: ['toc.enabled', 'toc.depth'],
   emoji: ['emoji.forceColorFont'],
-  output: ['outputDirectory', 'referenceDocument'],
+  output: ['outputDirectory', 'timestampExports', 'referenceDocument'],
   advanced: ['wordCompatibilityCheck.enabled', 'sandbox.enabled', 'document.language'],
 } as const;
 
@@ -552,6 +555,7 @@ export function buildConfigPanelHtml(state: ConfigState, describe: Describe, non
       layoutSetting: false,
       shape: 'stacked',
     }),
+    toggleRow(ctx, t('Date and time in the file name'), 'timestampExports', state.timestampExports, false),
     row(ctx, {
       label: t('Custom Word template (.docx)'),
       settingPath: 'referenceDocument',
