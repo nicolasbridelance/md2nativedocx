@@ -71,7 +71,7 @@ Asked by the maintainer on 2026-12-05 and forgotten until today: a live Word pre
   height it no longer takes given back by a negative bottom margin; checked in both browsers: every shape
   text on one line as in Word, no horizontal scroll, 32 px under the page as before.
 - **2026-12-11, branch `feat/vscode-preview` (merged into `main`): the same preview in VS Code** (UX_SPEC
-  Phase 2.5, not released: CHANGELOG *Unreleased*). *Open Word Preview to the Side* (title-bar button, menu,
+  Phase 2.5, released in extension 0.20.0). *Open Word Preview to the Side* (title-bar button, menu,
   palette) on `.md`/`.qmd`/`.mmd`. The site's engine is now asynchronous (`readRequest`/`readResult` in
   `engine.mjs`) so the extension gives it the Pandoc program (`previewPandoc.ts`: argument array, always
   `--sandbox` + `MD2NATIVEDOCX_SANDBOX=1`, unknown options refused); the page side moved to
@@ -85,7 +85,12 @@ Asked by the maintainer on 2026-12-05 and forgotten until today: a live Word pre
   by `transform: scale(0.75)` loses word spaces and bold in body text (site and VS Code). Maintainer decision
   2026-12-11: keep Word's line breaks; the text stays as it is. The front-matter title block (title, subtitle, authors, date,
   abstract) is now shown, checked against Word's PDF (branch `fix/preview-title`).
-- **Next:** Safari via a relative. The Word store stays with the maintainer
+- **Released 2026-12-11: extension 0.20.0** (Marketplace, Open VSX, tag `vscode-v0.20.0`, GitHub release with the
+  `.vsix`): the live preview, its title block (seen in a real VS Code 1.150), and the preview reopened when VS Code
+  starts again (`WordPreview.serializer`, activation `onWebviewPanel:md2nativedocx.preview`; checked after a reload
+  and after a full quit and restart). Nothing on npm: cli and core unchanged.
+- **Next:** Safari via a relative; the Pandoc upgrade of the CLI and the extension (TODO §2bis), which also fixes
+  "Abstract" in their `.docx`. The Word store stays with the maintainer
   (TODO item 0).
 - **Released 2026-12-10:** cli 0.12.0 and mcp 0.9.1 on npm (publish.yml), extension 0.18.0 on the Marketplace and
   Open VSX (tag `vscode-v0.18.0`, GitHub release with the `.vsix`): the way back from a `.docx` file. Core,
