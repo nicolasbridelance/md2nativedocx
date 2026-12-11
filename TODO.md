@@ -343,10 +343,11 @@ Ensuite, dans l'ordre :
 
 ## 1. En attente du mainteneur
 
-- **Paquet npm `md2nativedocx` sans portée** (décidé le 2026-12-11 : le réserver ; prêt dans `packages/cli/alias`,
-  il lance le CLI à la même version). Reste : la première publication à la main avec l'OTP du mainteneur
-  (`npm publish --access public` dans ce dossier), puis l'éditeur de confiance sur npmjs.com (comme les autres
-  paquets) ; ensuite le README du CLI dit que `npx md2nativedocx` marche. Les suivantes passent par `publish.yml`.
+- **Publication npm « par étapes » (staged publishing) ?** (constat du 2026-12-11) npm propose désormais qu'un
+  éditeur de confiance ne fasse que préparer une version (`npm stage publish`), publiée après approbation du
+  mainteneur sur npmjs.com, et marque la publication directe « Not recommended ». `publish.yml` publie
+  directement (case *Allow npm publish* cochée pour `md2nativedocx` le 2026-12-11, comme pour les autres).
+  À trancher : plus sûr, mais chaque release demande alors un geste à la main.
 
 - **Annonces du convertisseur dans le navigateur, restes** (2026-12-05). Règle retenue : on corrige
   toujours un ancien post devenu faux (exactitude : il reste trouvable par recherche, lien ou épingle,

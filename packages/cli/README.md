@@ -29,13 +29,12 @@ Full project: <https://github.com/nicolasbridelance/md2nativedocx>
 
 ## Install
 
-The package is `@md2nativedocx/cli` (scoped); the command it installs is `md2nativedocx`. There is no
-unscoped `md2nativedocx` package on npm, so a bare `npx md2nativedocx` only works where the CLI is already
-installed.
+The package is `@md2nativedocx/cli` (scoped); the command it installs is `md2nativedocx`. The unscoped
+`md2nativedocx` package only runs this CLI, at the same version, so `npx md2nativedocx` works too.
 
 ```sh
 # One-off run, nothing installed
-npm exec --yes --package=@md2nativedocx/cli -- md2nativedocx report.md -o report.docx
+npx md2nativedocx report.md -o report.docx
 
 # In a project (pin the version; `npm ci` in the pipeline then installs exactly that one)
 npm install --save-dev --save-exact @md2nativedocx/cli

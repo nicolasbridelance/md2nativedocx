@@ -1,4 +1,4 @@
-# Handover — 2026-12-09
+# Handover — 2026-12-11
 
 One entry point for picking this project back up. It is a single snapshot of the project on this
 date; `git log` has anything newer. Earlier handovers live in this file's git history.
@@ -17,7 +17,29 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
-## Session 2026-12-10 (latest; read this first): live preview, branch `feat/live-preview`
+## Session 2026-12-11 (latest; read this first): output names, usage figures, `npx md2nativedocx`
+
+All on `main` (branch `feat/output-names` kept level with it), CI green, nothing left local.
+- **Exports named after their source** with date and time, never over a file: site (one *Download* button, names
+  as Word names a new document), Word add-in (*Save as .md*), Obsidian, VS Code (setting `timestampExports`).
+  **Not released yet**: goes out with the next cli/extension/Obsidian release.
+- **Usage figures** (`scripts/stats.mjs`, `.github/workflows/stats.yml`, daily at 06:17 UTC): npm, Marketplace
+  (publisher report day by day: installs, uninstalls, page views), Open VSX, GitHub (dated stars, traffic kept
+  day by day beyond GitHub's 14 days, with sources), Obsidian; robots set apart. History and dashboard on the
+  orphan branch `stats`, never on `main`. Secrets set by the maintainer on 2026-12-11: `GH_TRAFFIC_TOKEN`
+  (fine-grained, this repository, *Administration: read*, expires 2027-12-11) and `VSCE_STATS_PAT` (Azure DevOps,
+  *Marketplace: read* only, expires 2027-11-24; read-only proved enough). First full run green: 30 days,
+  +33 / −3 installs, 98 page views; 14 days, 22 views, 2 664 clones.
+- **Unscoped npm package `md2nativedocx` 0.12.0** (`packages/cli/alias`, outside the workspaces since the
+  extension uses that name there): only loads the CLI's entry file, pinned to the same version, so
+  `npx md2nativedocx` works and the name cannot be squatted. First version published by hand by the maintainer;
+  trusted publisher set (publish.yml, environment `npm-publish`, *Allow npm publish*); later versions go out with
+  the CLI in `publish.yml`. A CLI test fails if its version and the alias's drift (release step 2 below).
+  Not reserved on purpose: other names (npm already refuses punctuation/case variants; placeholder packages
+  break npm's policy).
+- **Open decisions (TODO §1):** npm staged publishing; Search Console and Bing Webmaster.
+
+## Session 2026-12-10: live preview, branch `feat/live-preview`
 
 Asked by the maintainer on 2026-12-05 and forgotten until today: a live Word preview on the site, both ways.
 **Merged into `main` (`3feeac3`) and live on md2nativedocx.com** the same day, the maintainer having approved
