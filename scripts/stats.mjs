@@ -158,12 +158,12 @@ async function githubReleases() {
 /**
  * Views and clones of the repository over the last 14 days, day by day, and where its visitors came from and what
  * they read (top 10 of each). GitHub shows them only to people who can push, and only for 14 days: a day not read
- * in time is lost, which is why the daily Action keeps them. This needs a token (GH_TRAFFIC_TOKEN, or
- * GITHUB_TOKEN when it has that right); without one it is left out. Clones include the Claude Code plugin's
+ * in time is lost, which is why the daily Action keeps them. This needs a token with that right (GH_TRAFFIC_TOKEN;
+ * an Action's own GITHUB_TOKEN never has it); without one it is left out. Clones include the Claude Code plugin's
  * installs, which clone the repository, and every CI checkout.
  */
 async function githubTraffic() {
-  const token = process.env.GH_TRAFFIC_TOKEN || process.env.GITHUB_TOKEN;
+  const token = process.env.GH_TRAFFIC_TOKEN;
   if (!token) return null;
   const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' };
   const read = (what) => getJson(`https://api.github.com/repos/${GITHUB_REPO}/traffic/${what}`, { headers });
