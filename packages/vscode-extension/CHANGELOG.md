@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.20.0] — 2026-12-11
+
 ### Added
 - **Word preview beside the editor.** *Open Word Preview to the Side* (button at the top of a `.md`, `.qmd`
   or `.mmd` file, md2nativedocx menu, Command Palette) shows the document as Word will, title block,

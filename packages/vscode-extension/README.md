@@ -203,7 +203,7 @@ styles, every diagram as it will be drawn, SmartArt included. It follows your ty
 changed is drawn again) and stays at the same place as the editor both ways; a click in the preview puts
 the caret there. Footnotes, citations and cross-references are numbered across the document when you
 pause. Read-only by design, it runs Pandoc sandboxed whatever `md2nativedocx.sandbox.enabled` says, and
-leaves images out.
+leaves images out. A preview left open is open again when VS Code starts again.
 
 A guided Getting Started walkthrough (Command Palette → *Get Started with md2nativedocx*) shows
 the three steps in practice right after install.
@@ -296,7 +296,7 @@ contact IT for an exception — rather than the generic "Pandoc could not be fou
 
 - No shape editing inside VS Code — editing happens in Word once the `.docx` is open.
 - The Word preview leaves images out, and on a screen at 100 % scaling its text is less crisp once the
-  page is shrunk to fit a narrow panel.
+  page is shrunk to fit a narrow panel: the page is shrunk whole, so that lines still break where Word's do.
 - No whole-folder export: select the files in the Explorer to export several at once.
 - In `.odt` (LibreOffice), only flowcharts are drawn so far; the 28 other types become a note.
 
