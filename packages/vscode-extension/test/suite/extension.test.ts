@@ -26,6 +26,15 @@ async function codeLensesFor(uri: vscode.Uri): Promise<vscode.CodeLens[]> {
 }
 
 suite('md2nativedocx extension host', () => {
+  // The export tests look for the file by its plain name (`report.docx`): exports are named with the date and
+  // time by default since 0.19.0 (outputFileName.ts, unit-tested there), so the suite turns that off.
+  suiteSetup(async () => {
+    await vscode.workspace.getConfiguration('md2nativedocx').update('timestampExports', false, vscode.ConfigurationTarget.Global);
+  });
+  suiteTeardown(async () => {
+    await vscode.workspace.getConfiguration('md2nativedocx').update('timestampExports', undefined, vscode.ConfigurationTarget.Global);
+  });
+
   test('activates and registers its commands', async () => {
     const ext = vscode.extensions.getExtension(EXTENSION_ID);
     assert.ok(ext, `extension ${EXTENSION_ID} not found — check publisher/name in package.json`);
