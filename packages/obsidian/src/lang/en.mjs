@@ -34,10 +34,6 @@ export const messages = {
   failed: (reason) => `md2nativedocx: the export failed: ${reason}`,
   warningsTitle: 'Exported, with remarks',
   warningsIntro: (path) => `${path} was written. Some things need a look:`,
-  replaceTitle: 'Replace the existing document?',
-  replaceWhy: (path) => `${path} already exists. Changes made to it in Word or LibreOffice would be lost.`,
-  keepBoth: 'Keep both',
-  replace: 'Replace',
 
   // What the note's Obsidian syntax could not become (obsidian-markdown.mjs).
   noteWarnings: {

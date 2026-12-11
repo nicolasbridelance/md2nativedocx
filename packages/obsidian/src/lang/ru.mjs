@@ -27,10 +27,6 @@ export const messages = {
   failed: (reason) => `md2nativedocx: экспорт не удался: ${reason}`,
   warningsTitle: 'Экспортировано, с замечаниями',
   warningsIntro: (path) => `${path} записан. На некоторые вещи стоит взглянуть:`,
-  replaceTitle: 'Заменить существующий документ?',
-  replaceWhy: (path) => `${path} уже существует. Изменения, внесённые в него в Word или LibreOffice, будут потеряны.`,
-  keepBoth: 'Оставить оба',
-  replace: 'Заменить',
 
   noteWarnings: {
     embedSameNote: (embed) => `встраивание части той же заметки оставлено в виде имени: ${embed}`,

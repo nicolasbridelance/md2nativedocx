@@ -4,7 +4,7 @@
  *
  * What the plugin may do is set by AGENTS.md (security table, Obsidian plugin row): it reads only through
  * Obsidian's vault API (obsidian-markdown.mjs), downloads the engine once from the project's site and checks it
- * (engine-loader.mjs), and writes only the `.docx` or `.odt` it was asked for, never over a file without asking.
+ * (engine-loader.mjs), and writes only the `.docx` or `.odt` it was asked for, under a new name each time, never over a file.
  * The conversion runs in a worker (worker.mjs) on Pandoc's in-memory file system, which holds only what the
  * plugin puts there.
  */
@@ -16,6 +16,7 @@ import { MESSAGES, pluginLanguage } from './i18n.mjs';
 import { loadEngine, cacheStorageStore, checkEngineSupport, EngineLoadError } from './engine-loader.mjs';
 import { vaultRelativePath } from './vault-path.mjs';
 import { PANDOC_RELEASE } from '../../web/src/pandoc-release.mjs';
+import { timestamped } from '../../web/src/file-name.mjs';
 // The worker bundle as text (scripts/build.mjs builds it first), started from a Blob URL.
 import { workerSource } from 'md2nativedocx:worker-source';
 
@@ -319,11 +320,8 @@ export default class Md2NativeDocxPlugin extends Plugin {
         notice.hide();
       }
       const path = await this.outputPath(file, format);
-      if (path === null) return;
-      const existing = vault.getFileByPath(path);
       const data = result.document.buffer.slice(result.document.byteOffset, result.document.byteOffset + result.document.byteLength);
-      if (existing) await vault.modifyBinary(existing, data);
-      else await vault.createBinary(path, data);
+      await vault.createBinary(path, data);
       const warnings = [...prepared.warnings, ...result.warnings];
       if (warnings.length > 0) new WarningsModal(this.app, t, path, warnings).open();
       else new Notice(t.written(path));
@@ -348,8 +346,9 @@ export default class Md2NativeDocxPlugin extends Plugin {
   }
 
   /**
-   * Where the document goes: the chosen folder or the note's own, under the note's name. A file already there
-   * is replaced only when the person says so; otherwise a free name is taken. `null`: cancelled.
+   * Where the document goes: the chosen folder or the note's own, under the note's name followed by the date
+   * and time (packages/web/src/file-name.mjs). Exporting again never replaces the previous document, which may
+   * be open in Word; a second export within the same minute takes the next free number.
    * @param {TFile} file
    * @param {Format} format
    */
@@ -357,24 +356,10 @@ export default class Md2NativeDocxPlugin extends Plugin {
     const folder = normalizePath(this.settings.outputFolder.trim() || file.parent?.path || '/');
     const dir = folder === '/' ? '' : `${folder}/`;
     if (dir && !this.app.vault.getFolderByPath(folder)) await this.app.vault.createFolder(folder);
-    const path = `${dir}${file.basename}.${format}`;
-    if (!this.app.vault.getAbstractFileByPath(path)) return path;
-    const t = this.t;
-    const choice = await new ChoiceModal(
-      this.app,
-      t.replaceTitle,
-      [t.replaceWhy(path)],
-      [
-        { label: t.keepBoth, value: 'both', cta: true },
-        { label: t.replace, value: 'replace' },
-        { label: t.cancel, value: 'cancel' },
-      ],
-    ).ask();
-    if (choice === 'replace') return path;
-    if (choice !== 'both') return null;
-    for (let n = 2; ; n += 1) {
-      const free = `${dir}${file.basename} ${n}.${format}`;
-      if (!this.app.vault.getAbstractFileByPath(free)) return free;
+    const base = `${dir}${timestamped(file.basename)}`;
+    for (let n = 1; ; n += 1) {
+      const path = n === 1 ? `${base}.${format}` : `${base} (${n}).${format}`;
+      if (!this.app.vault.getAbstractFileByPath(path)) return path;
     }
   }
 }

@@ -27,10 +27,6 @@ export const messages = {
   failed: (reason) => `md2nativedocx：导出失败：${reason}`,
   warningsTitle: '已导出，附说明',
   warningsIntro: (path) => `已写入 ${path}。有几处需要看一下：`,
-  replaceTitle: '替换现有文档？',
-  replaceWhy: (path) => `${path} 已存在。在 Word 或 LibreOffice 中对它所做的修改将会丢失。`,
-  keepBoth: '保留两者',
-  replace: '替换',
 
   noteWarnings: {
     embedSameNote: (embed) => `嵌入同一笔记的一部分，保留为其名称：${embed}`,

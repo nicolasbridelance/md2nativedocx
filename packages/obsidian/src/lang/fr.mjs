@@ -27,10 +27,6 @@ export const messages = {
   failed: (reason) => `md2nativedocx : l’export a échoué : ${reason}`,
   warningsTitle: 'Exporté, avec des remarques',
   warningsIntro: (path) => `${path} a été écrit. Quelques points méritent un coup d’œil :`,
-  replaceTitle: 'Remplacer le document existant ?',
-  replaceWhy: (path) => `${path} existe déjà. Les modifications qui y ont été faites dans Word ou LibreOffice seraient perdues.`,
-  keepBoth: 'Garder les deux',
-  replace: 'Remplacer',
 
   noteWarnings: {
     embedSameNote: (embed) => `intégration d’une partie de la même note laissée sous forme de nom : ${embed}`,
