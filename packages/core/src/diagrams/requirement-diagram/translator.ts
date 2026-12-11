@@ -21,7 +21,7 @@
  * whole box, title included; unstyled, the header keeps its own tint.
  */
 
-import dagre from 'dagre';
+import { dagre } from '../../layout/dagre.js';
 import { layoutWithinLimits, nodeKey } from '../../layout/graph-limits.js';
 import { REQUIREMENT_TYPES } from './types.js';
 import type { Requirement, RequirementBoxStyle, RequirementDiagram, RequirementElement } from './types.js';

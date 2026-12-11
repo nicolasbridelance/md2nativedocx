@@ -15,7 +15,7 @@
  * that must answer within a hard deadline still runs the conversion under its own timeout.
  */
 
-import dagre from 'dagre';
+import { dagre, type DagreGraph as Graph } from './dagre.js';
 
 /** Default cap on nodes, subgraph containers included. Override with {@link GraphLimits.maxNodes}. */
 export const DEFAULT_MAX_NODES = 500;
@@ -60,45 +60,24 @@ export class DiagramTooLargeError extends Error {
  * `dagre.layout(g)`, after checking the graph against `limits`.
  * @throws {DiagramTooLargeError} when the graph has more nodes or edges than allowed.
  */
-export function layoutWithinLimits(g: dagre.graphlib.Graph, limits: GraphLimits = {}): void {
+export function layoutWithinLimits(g: Graph, limits: GraphLimits = {}): void {
   assertWithinLimits(g, limits);
-  safeDagreLayout(g);
+  dagre.layout(g);
 }
 
 /**
- * The key a diagram id is stored under in a Dagre graph. graphlib keeps nodes in plain objects too, so an id
- * of `__proto__` set through `setNode` was lost (the box came out with `NaN` coordinates): every translator
- * that builds a graph from user ids goes through this.
+ * The key a diagram id is stored under in a Dagre graph. graphlib keeps nodes in plain objects and looks them up
+ * with `in`, so an id that names a built-in property (`constructor`, `valueOf`, `__proto__`: user text, a class or
+ * state name) already seems to exist: `setParent` then crashed with a raw `TypeError`, and a `__proto__` box came
+ * out with `NaN` coordinates. The graph itself is broken from the first `setNode`, so the key has to be applied
+ * while building it, not on a copy at layout time: every graph built from user ids goes through this.
  */
 export function nodeKey(id: string): string {
   return `id:${id}`;
 }
 
-/**
- * `dagre.layout(g)` safe for any node id. Dagre keeps nodes in plain objects internally, so an id that names a
- * built-in property (`constructor`, `valueOf`, `__proto__`: user text, a class or state name) crashed the layout
- * with a raw `TypeError`. The layout runs on a copy whose ids carry a prefix; the copy shares every node, edge
- * and graph label object with `g`, so the coordinates Dagre writes into them are visible through `g` as usual.
- */
-export function safeDagreLayout(g: dagre.graphlib.Graph): void {
-  const key = (id: string): string => `n:${id}`;
-  // graphlib has `isCompound()`; @types/dagre leaves it out.
-  const compound = (g as unknown as { isCompound(): boolean }).isCompound();
-  const copy = new dagre.graphlib.Graph({ directed: g.isDirected(), multigraph: g.isMultigraph(), compound });
-  copy.setGraph(g.graph());
-  for (const v of g.nodes()) copy.setNode(key(v), g.node(v));
-  if (compound) {
-    for (const v of g.nodes()) {
-      const parent = g.parent(v);
-      if (parent !== undefined) copy.setParent(key(v), key(parent));
-    }
-  }
-  for (const e of g.edges()) copy.setEdge(key(e.v), key(e.w), g.edge(e), e.name);
-  dagre.layout(copy);
-}
-
 /** The check alone, for a caller that lays the graph out more than once. */
-export function assertWithinLimits(g: dagre.graphlib.Graph, limits: GraphLimits = {}): void {
+export function assertWithinLimits(g: Graph, limits: GraphLimits = {}): void {
   const maxNodes = limits.maxNodes ?? DEFAULT_MAX_NODES;
   const maxEdges = limits.maxEdges ?? DEFAULT_MAX_EDGES;
   if (g.nodeCount() > maxNodes) throw new DiagramTooLargeError('nodes', g.nodeCount(), maxNodes);
@@ -120,7 +99,7 @@ export function assertWithinLimits(g: dagre.graphlib.Graph, limits: GraphLimits 
  * (dense graphs run at about 100 000 units per second, graphs with many subgraph containers up to 6 times
  * slower); below that Dagre's fixed costs dominate and the estimate is irrelevant.
  */
-export function estimateLayoutWork(g: dagre.graphlib.Graph): number {
+export function estimateLayoutWork(g: Graph): number {
   const nodes = g.nodes();
   const out = new Map<string, string[]>();
   for (const v of nodes) out.set(v, []);

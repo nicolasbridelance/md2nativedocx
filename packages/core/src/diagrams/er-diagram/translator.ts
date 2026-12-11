@@ -30,7 +30,7 @@
  * layout found around the boxes, and its label sits halfway along that route.
  */
 
-import dagre from 'dagre';
+import { dagre } from '../../layout/dagre.js';
 import { layoutWithinLimits, nodeKey } from '../../layout/graph-limits.js';
 import type { ErAttribute, ErCardinality, ErDiagram, ErEntity, ErGroup } from './types.js';
 import type { Flowchart, Subgraph } from '../../types.js';

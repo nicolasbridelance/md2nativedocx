@@ -40,7 +40,7 @@
  * that module's own doc comment).
  */
 
-import dagre from 'dagre';
+import { dagre } from '../../layout/dagre.js';
 import { layoutWithinLimits, nodeKey } from '../../layout/graph-limits.js';
 import type { ClassBox, ClassDiagram, ClassMember, ClassNamespace, ClassRelationType } from './types.js';
 import { boxShape } from '../../translator/boxes.js';

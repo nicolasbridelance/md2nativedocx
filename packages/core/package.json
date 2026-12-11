@@ -47,12 +47,12 @@
     "test:ci": "node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml --test-reporter=lcov --test-reporter-destination=reports/lcov.info dist-test/test/**/*.test.js"
   },
   "devDependencies": {
-    "@types/dagre": "^0.7.54",
+    "@dagrejs/graphlib": "^4.0.8",
     "@types/node": "^26.6.6",
     "fast-check": "^4.10.2",
     "typescript": "^5.5.4"
   },
   "dependencies": {
-    "dagre": "^0.8.5"
+    "@dagrejs/dagre": "^3.1.4"
   }
 }

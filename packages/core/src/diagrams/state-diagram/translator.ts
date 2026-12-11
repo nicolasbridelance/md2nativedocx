@@ -29,7 +29,7 @@
  * flow (in a row for a top-to-bottom composite, in a column for a left-to-right one), dashed lines between.
  */
 
-import dagre from 'dagre';
+import { dagre } from '../../layout/dagre.js';
 import { assertWithinLimits, layoutWithinLimits, nodeKey } from '../../layout/graph-limits.js';
 import type { StateDiagram, StateNode, StateNote, StateRegion } from './types.js';
 import { boxShape } from '../../translator/boxes.js';
@@ -491,7 +491,7 @@ class StateLayout {
       const a = this.nesting.memberOf(t.from, block);
       const b = this.nesting.memberOf(t.to, block);
       if (a === undefined || b === undefined || a === b) return;
-      const room = t.label ? { width: labelWidth(t.label, EDGE_LABEL_FONT_PX) + 12, height: transitionLabelHeight(t.label), labelpos: 'c' } : {};
+      const room = t.label ? { width: labelWidth(t.label, EDGE_LABEL_FONT_PX) + 12, height: transitionLabelHeight(t.label), labelpos: 'c' as const } : {};
       g.setEdge(nodeKey(a), nodeKey(b), room, String(i));
     });
     layoutWithinLimits(g, this.options);

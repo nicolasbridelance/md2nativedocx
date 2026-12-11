@@ -11,8 +11,8 @@
  * of OOXML.
  */
 
-import dagre from 'dagre';
-import { assertWithinLimits, safeDagreLayout, type GraphLimits } from './graph-limits.js';
+import { DagreLayoutError, dagre, laidOutBox } from './dagre.js';
+import { assertWithinLimits, nodeKey, type GraphLimits } from './graph-limits.js';
 import type {
   Flowchart,
   FlowEdge,
@@ -528,7 +528,7 @@ function layoutBase(
 
     for (const node of flowchart.nodes) {
       const { width, height } = overrides.get(node.id) ?? options.nodeSizes?.get(node.id) ?? fixedSize ?? nodeDimensions(node.labelRuns, node.shape);
-      g.setNode(node.id, { width, height });
+      g.setNode(nodeKey(node.id), { width, height });
     }
     for (const edge of flowchart.edges) {
       const from = dagreEnd(edge.from);
@@ -538,7 +538,7 @@ function layoutBase(
         // it (Dagre puts the label on its own intermediate rank, labelpos 'c').
         const runs = edge.labelRuns;
         const hasLabel = runs !== null && labelLines(runs).some((l) => l.trim().length > 0);
-        g.setEdge(from, to, hasLabel ? { ...edgeLabelSize(runs), labelpos: 'c' } : {});
+        g.setEdge(nodeKey(from), nodeKey(to), hasLabel ? { ...edgeLabelSize(runs), labelpos: 'c' } : {});
       }
     }
 
@@ -552,7 +552,7 @@ function layoutBase(
       }
       for (const sg of flowchart.subgraphs) {
         for (const nodeId of sg.nodeIds) {
-          if (g.hasNode(nodeId)) g.setParent(nodeId, clusterKey(sg.id));
+          if (g.hasNode(nodeKey(nodeId))) g.setParent(nodeKey(nodeId), clusterKey(sg.id));
         }
         for (const childId of sg.subgraphIds) {
           if (g.hasNode(clusterKey(childId))) g.setParent(clusterKey(childId), clusterKey(sg.id));
@@ -582,7 +582,7 @@ function layoutBase(
   let g = buildGraph(true);
   assertWithinLimits(g, options);
   try {
-    safeDagreLayout(g);
+    dagre.layout(g);
   } catch (err) {
     if (flowchart.subgraphs.length === 0) throw err;
     const message = err instanceof Error ? err.message : String(err);
@@ -590,7 +590,7 @@ function layoutBase(
       `Layout with subgraph containers failed (${message}); retried without them -- subgraph boxes are omitted from this diagram.`,
     );
     g = buildGraph(false);
-    safeDagreLayout(g);
+    dagre.layout(g);
   }
 
   // Use a null-prototype object so hostile node ids like `__proto__` or
@@ -598,28 +598,17 @@ function layoutBase(
   // pollution). This is a security boundary: node ids come from untrusted text.
   const nodes: Layout = Object.create(null) as Layout;
   for (const node of flowchart.nodes) {
-    const n = g.node(node.id);
-    // Dagre positions by center; convert to top-left origin.
-    nodes[node.id] = {
-      x: n.x - n.width / 2,
-      y: n.y - n.height / 2,
-      width: n.width,
-      height: n.height,
-    };
+    // Dagre positions by center; laidOutBox converts to a top-left origin.
+    const box = laidOutBox(g.node(nodeKey(node.id)));
+    if (box === undefined) throw new DagreLayoutError(node.id);
+    nodes[node.id] = box;
   }
 
   // Subgraph container boxes from Dagre cluster geometry.
   const subgraphs: Record<string, SubgraphBox> = Object.create(null) as Record<string, SubgraphBox>;
   for (const sg of flowchart.subgraphs) {
-    const c = g.node(clusterKey(sg.id));
-    if (c) {
-      subgraphs[sg.id] = {
-        x: c.x - c.width / 2,
-        y: c.y - c.height / 2,
-        width: c.width,
-        height: c.height,
-      };
-    }
+    const box = laidOutBox(g.node(clusterKey(sg.id)));
+    if (box !== undefined) subgraphs[sg.id] = box;
   }
 
   // The route Dagre computed for each edge (>2 points when it routed around
@@ -629,8 +618,8 @@ function layoutBase(
   const edges: LayoutPoint[][] = flowchart.edges.map((edge) => {
     const from = dagreEnd(edge.from);
     const to = dagreEnd(edge.to);
-    const e = from !== undefined && to !== undefined ? g.edge({ v: from, w: to }) : undefined;
-    return e ? e.points.map((p) => ({ x: p.x, y: p.y })) : [];
+    const e = from !== undefined && to !== undefined ? g.edge({ v: nodeKey(from), w: nodeKey(to) }) : undefined;
+    return e?.points ? e.points.map((p) => ({ x: p.x, y: p.y })) : [];
   });
 
   // Normalize so the top-left of the diagram is at (0,0), using ONE offset
