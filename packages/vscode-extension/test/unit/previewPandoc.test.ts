@@ -17,6 +17,14 @@ test('the preview engine options become an argument array, always sandboxed', ()
     '/private/crossrefs.lua',
   ]);
   assert.deepEqual(pandocArguments({ from: 'json', to: 'html', 'html-math-method': { method: 'mathml' } }, at), ['--sandbox', '--from', 'json', '--to', 'html', '--mathml']);
+  assert.deepEqual(pandocArguments({ to: 'html', standalone: true, template: 'md2n-title-block.html' }, at), [
+    '--sandbox',
+    '--to',
+    'html',
+    '--standalone',
+    '--template',
+    '/private/md2n-title-block.html',
+  ]);
 });
 
 test('an option the preview does not use is refused, not dropped', () => {
@@ -24,8 +32,11 @@ test('an option the preview does not use is refused, not dropped', () => {
   assert.throws(() => pandocArguments({ 'html-math-method': { method: 'mathjax', url: 'https://example.com' } }, at), PreviewPandocError);
 });
 
-test('a filter name cannot point outside the private folder', () => {
+test('a filter or template name cannot point outside the private folder', () => {
   for (const name of ['../evil.lua', '/etc/evil.lua', 'C:\\evil.lua', 'evil.lua --lua-filter x', 'evil.sh', 42]) {
     assert.throws(() => pandocArguments({ filters: [name] }, at), PreviewPandocError, String(name));
+  }
+  for (const name of ['../evil.html', '/etc/evil.html', 'C:\\evil.html', 'https://example.com/t.html', 'evil.lua', 42]) {
+    assert.throws(() => pandocArguments({ template: name }, at), PreviewPandocError, String(name));
   }
 });

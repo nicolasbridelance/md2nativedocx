@@ -127,18 +127,27 @@ const twoSections = `${markdown}\n## Suite\n\nUne note[^n] et une autre[^m].\n\n
 const t3 = performance.now();
 const first = await previewer.sections(twoSections);
 console.log(`smoke: preview of ${first.length} sections in ${Math.round(performance.now() - t3)} ms`);
-if (first.length !== 2) fail(`preview: expected 2 sections, got ${first.length}`);
+// The front matter's title block first, then the two sections.
+if (first.length !== 3) fail(`preview: expected the title block and 2 sections, got ${first.length}`);
+if (first[0]?.line !== 0 || !/class="md2n-title">Browser converter smoke test</.test(first[0]?.html ?? '')) fail(`preview: no title block: ${first[0]?.html?.slice(0, 160)}`);
 const firstHtml = first.map((s) => s.html ?? '').join('');
-for (const s of first) if (!new RegExp(`^<(?:div|section)\\b[^>]*class="md2n-section" data-line="${s.line}"\\s+data-key="${s.key}"`).test(s.html ?? '')) fail(`preview: section at line ${s.line} not wrapped: ${s.html?.slice(0, 120)}`);
+for (const s of first) if (!new RegExp(`^<(?:div|section)\\b[^>]*class="md2n-section(?: md2n-title-block)?" data-line="${s.line}"\\s+data-key="${s.key}"`).test(s.html ?? '')) fail(`preview: section at line ${s.line} not wrapped: ${s.html?.slice(0, 120)}`);
 const svgs = firstHtml.match(/<svg[^>]*class="md2n-diagram"/g) ?? [];
 if (svgs.length < 4) fail(`preview: expected the diagrams as SVG, got ${svgs.length}`);
 if (/<script|\son[a-z]+=|<img\b|<iframe|(?:src|href)="(?:https?:|file:|\/\/)/i.test(firstHtml.replace(/href="#[^"]*"/g, ''))) fail('preview: script, image or outside reference in the HTML');
 const edited = twoSections.replace('Une note[^n]', 'Une note modifiée[^n]');
 const second = await previewer.sections(edited, {}, new Set(first.map((s) => s.key)));
-if (second[0]?.html !== undefined || second[0]?.key !== first[0]?.key) fail('preview: an unchanged section was drawn again');
-if (second[1]?.html === undefined || second[1]?.key === first[1]?.key) fail('preview: the edited section was not drawn again');
+for (const i of [0, 1]) if (second[i]?.html !== undefined || second[i]?.key !== first[i]?.key) fail('preview: an unchanged section was drawn again');
+if (second[2]?.html === undefined || second[2]?.key === first[2]?.key) fail('preview: the edited section was not drawn again');
 const whole = await previewer.whole(edited);
 if ((whole.match(/class="md2n-section"/g) ?? []).length !== 2) fail('preview: the whole reading lost its sections');
+if (!whole.startsWith('<div class="md2n-section md2n-title-block"')) fail('preview: the whole reading lost its title block');
+// A title block that could run or fetch nothing, its authors as the .docx shows them, a one-line abstract as a paragraph.
+const titled = await previewer.sections('---\ntitle: "A <script>x</script> ![i](https://example.com/i.png) & B"\nauthor:\n  - Ada\n  - name: Map\ndate: 2026\nabstract: Court.\n---\n');
+const block = titled[0]?.html ?? '';
+if (titled.length !== 1 || /<script|<img\b|example\.com/.test(block) || !/class="md2n-title">A[\s\S]*i &amp; B</.test(block)) fail(`preview: title block not cleaned: ${block}`);
+if ((block.match(/class="md2n-author"/g) ?? []).length !== 1 || !/class="md2n-abstract"><p>Court\.<\/p>/.test(block)) fail(`preview: authors or abstract not as in Word: ${block}`);
+if ((await previewer.sections('---\nlang: fr\n---\n\nTexte.\n')).length !== 1) fail('preview: a title block drawn for a front matter without title');
 if (!/Première[\s\S]*Seconde/.test(whole) || !/Lamport/.test(whole)) fail('preview: footnotes or bibliography missing from the whole reading');
 
 console.log('smoke: OK');
