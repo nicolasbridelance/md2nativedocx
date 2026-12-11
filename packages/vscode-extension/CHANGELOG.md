@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.19.0] — 2026-12-11
+
 ### Changed
 - **Each export gets its own name: the source's, followed by the date and time** (`notes 2026-12-10 14-32.docx`).
   Exporting again no longer replaces the previous document, which may be open in Word or being synced by
