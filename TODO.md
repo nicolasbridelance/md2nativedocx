@@ -343,13 +343,6 @@ Ensuite, dans l'ordre :
 
 ## 1. En attente du mainteneur
 
-- **Deux secrets pour le relevé quotidien des chiffres** (`.github/workflows/stats.yml`, 2026-12-11). Sans eux,
-  l'Action lit tout le reste et laisse ces chiffres de côté :
-  - `GH_TRAFFIC_TOKEN` : jeton GitHub à grain fin, limité à ce dépôt, permission *Administration : lecture*
-    (vues, clones, sources et pages lues). **Urgent** : GitHub ne garde que 14 jours, chaque jour non relevé
-    est perdu ;
-  - `VSCE_STATS_PAT` : jeton Azure DevOps limité à *Marketplace : lecture* (installations, désinstallations et
-    vues de la page de l'extension, jour par jour). Pas le jeton de publication de `.env`.
 - **Nom npm `md2nativedocx` sans portée** (constat du 2026-12-11) : il est libre, donc `npx md2nativedocx` échoue
   hors d'une installation (le README du CLI le dit), et n'importe qui peut le prendre. À trancher : le réserver
   par un petit paquet qui renvoie à `@md2nativedocx/cli`, ou assumer `npx @md2nativedocx/cli` seul.
