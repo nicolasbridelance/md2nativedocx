@@ -3,16 +3,17 @@
 ## Footprint and cost
 
 `md2nativedocx` has **no server component** run by this project. It runs on the user's machine (CLI, VS
-Code extension, MCP server), in a CI runner, or in the visitor's browser (browser converter, a static page
-served by GitHub Pages).
+Code extension, MCP server, Obsidian plugin), in a CI runner, in the visitor's browser (browser converter,
+a static page served by GitHub Pages), or inside Word (the Word add-in, whose pages are served from the
+same GitHub Pages site).
 
 | Usual cost line | Here |
 |---|---|
 | Software license | $0: CC0 for this project's code, permissive licenses for its dependencies, free Pandoc (see [`legal.md`](legal.md)) |
 | Server, cloud, SaaS | None |
-| Software prerequisites | CLI, MCP server, extension: Node.js ≥ 18 and Pandoc ≥ 3.1.3 (the extension downloads Pandoc itself when missing). Browser converter: a recent Chrome, Edge, Firefox or Safari, nothing to install |
+| Software prerequisites | CLI, MCP server, extension: Node.js ≥ 18 and Pandoc ≥ 3.1.3 (the extension downloads Pandoc itself when missing). Browser converter: a recent Chrome, Edge, Firefox or Safari, nothing to install. Obsidian plugin: Obsidian itself. Word add-in: Word for Windows, Mac or the web |
 | Hardware | A standard workstation |
-| One-time downloads | Extension: the official Pandoc binary if absent, and the .NET runtime if absent and the Word compatibility check is on. Browser converter: `pandoc.wasm`, about 17 MB compressed, kept in the browser's cache |
+| One-time downloads | Extension: the official Pandoc binary if absent, and the .NET runtime if absent and the Word compatibility check is on. Browser converter and Word add-in: `pandoc.wasm`, about 17 MB compressed, kept in the browser's cache. Obsidian plugin: the same `pandoc.wasm`, downloaded once from the project's site and checked against the same SHA-256 |
 
 The real deployment cost is human: installing Node.js and Pandoc where the CLI or extension is used, and
 the security review itself.
@@ -36,8 +37,12 @@ requirements*, binding on every change; it is reproduced here to save a round tr
 | Markdown naming a bibliography or citation style | Citations (Pandoc's citeproc) | Pandoc's own sandbox does not cover citeproc (Pandoc 3.1.3), so under `--sandbox`, in the MCP server and in the browser the project's filter drops the bibliography and style files the document names, with a warning, and uses only those given by whoever runs the conversion (`--bibliography`, `--csl`); references written in the document itself still work |
 | PlantUML reading files or URLs | PlantUML diagrams | Parsed by this project's own code; PlantUML itself (Java) is never run. `!include` is never followed (a warning says its content is missing) and `[[url]]` links keep only their label |
 | Resource exhaustion | MCP server | Each call runs in a child process killed at a deadline (30 s per diagram, 120 s per document); diagrams over 500 nodes, 800 edges or 1 M characters and Markdown over 5 M characters are refused |
-| Zip bomb | Out of direct scope: Pandoc writes the packages, nothing reads an outside `.docx`/`.odt` yet | Size and ratio caps required before any future feature reads one |
+| Zip bomb, decompression ratio | A `.docx` opened from disk: the CLI (`md2nativedocx doc.docx -o doc.md`), the extension through the CLI, the browser converter (same reader, inflated by the browser's `DecompressionStream`) | ADR 0014 §B: decompressed bytes counted while inflating (sizes declared in the archive are not trusted); the person is asked above 50 MB in all (`--allow-large-input` in the CLI, *Open it anyway* on the site, for that file only); refused above 200 MB or 10 000 entries; ZIP64, encryption and multi-disk archives refused |
+| Hostile or oversized Word content read back (Word → Markdown) | Word add-in (*Save as .md*), ADR 0014 §A | The document is measured before parsing (asked above 50 MB, refused above 200 MB, no override); `<!DOCTYPE`/`<!ENTITY` refused; part names checked; the archive handed to Pandoc is built by the project with stored entries; links other than `http`, `https`, `mailto` and `tel` lose their target and raw HTML is never written into the Markdown; every refusal and every dropped link, image or drawing is reported to the person |
 | Third-party binary served to visitors (`pandoc.wasm`) | Browser converter | Official release asset only, pinned by SHA-256 at build time and checked again by the page before it runs; CSP `connect-src 'self'`, no third-party script; `pandoc.wasm` sees only an in-memory file system the page fills itself, no environment, no network |
+| Microsoft script loaded by the Word add-in (`office.js`) | Word add-in pages (under `/word/` of the site) | Loaded from `https://appsforoffice.microsoft.com` only, as Microsoft requires, and allowed by the Content-Security-Policy of the `/word/` pages alone, never on the converter's pages; same pinned `pandoc.wasm`; the document never leaves the machine |
+| A plugin able to read the whole disk, download and write files | Obsidian plugin | Reads only through Obsidian's vault API, never the file system directly; an embed or image path that leaves the vault is dropped with a warning. Its only network access: downloading `pandoc.wasm` once from the project's site, checked against the pinned SHA-256 before it runs, declared in its README as Obsidian requires. Writes only `.docx`/`.odt`, in the vault or where the save dialog says, and never over an existing file |
+| Third-party code shipped without its license notice | Bundles of the extension, the browser converter, the Word add-in and the Obsidian plugin | Notices generated at build time from what was actually bundled (`scripts/third-party-licenses.mjs`); a license outside the allowlist (MIT, ISC, BSD, Apache-2.0), or a missing notice, fails the build |
 | Downloaded binaries | Extension (Pandoc, .NET runtime) | Official publisher only, pinned SHA-256 (Pandoc) or SHA-512 (.NET), checked before extraction or execution; an internal mirror can replace the URL, never the hash check |
 | Supply chain | Whole repository | `npm audit` in CI, weekly Dependabot, every new dependency justified, notices of bundled code generated and license-checked at build time |
 | Release tampering | npm packages | Published only by a GitHub Actions workflow with npm trusted publishing (short-lived OIDC credential, no stored token) and provenance attestation |
@@ -93,6 +98,7 @@ Word checklist, historical spikes), what each one catches and where it lives.
 | `packages/cli`, `pandoc-filter`, `pptx`, `mcp` | `test/` in each package |
 | `packages/vscode-extension` | `test/unit/` |
 | `packages/web` | `test/`, and `scripts/smoke.mjs` with the real `pandoc.wasm` |
+| `packages/word-addin`, `obsidian`, `clipboard` | `test/` in each package |
 | Repository scripts (audit gate, license notices) | `scripts/*.test.mjs` |
 
 ## Dated reports
