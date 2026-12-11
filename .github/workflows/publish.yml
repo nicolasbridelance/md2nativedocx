@@ -1,6 +1,6 @@
 name: Publish to npm
 
-# Manual only. Publishes the four npm packages, in dependency order, through npm trusted publishing
+# Manual only. Publishes the npm packages, in dependency order, through npm trusted publishing
 # (OIDC): no npm token exists anywhere, so there is no secret to leak and no one-time password to type.
 # Each package must have this exact workflow registered as its trusted publisher on npmjs.com
 # (package Settings -> Trusted Publisher: owner nicolasbridelance, repo md2nativedocx, workflow
@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   publish:
-    name: Publish core, pandoc-filter, pptx, cli, mcp
+    name: Publish core, pandoc-filter, pptx, cli, mcp, md2nativedocx
     runs-on: ubuntu-latest
     # Only from main: never publish an unreviewed branch.
     if: github.ref == 'refs/heads/main'
@@ -60,8 +60,10 @@ jobs:
         run: |
           set -euo pipefail
           # mcp: its first version (0.1.0) was published by hand, since npm only lets a trusted publisher be set on
-          # a package that already exists.
-          for pkg in core pandoc-filter pptx cli mcp; do
+          # a package that already exists. cli/alias is the unscoped `md2nativedocx` package (`npx md2nativedocx`), which
+          # only runs the CLI at the same version; it lives outside the workspaces because the extension already
+          # uses that name there.
+          for pkg in core pandoc-filter pptx cli mcp cli/alias; do
             dir="packages/$pkg"
             name=$(node -p "require('./$dir/package.json').name")
             version=$(node -p "require('./$dir/package.json').version")

@@ -15,7 +15,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { renderDashboard } from './stats-dashboard.mjs';
 
-export const NPM_PACKAGES = ['cli', 'core', 'pandoc-filter', 'pptx', 'mcp'].map((p) => `@md2nativedocx/${p}`);
+export const NPM_PACKAGES = [...['cli', 'core', 'pandoc-filter', 'pptx', 'mcp'].map((p) => `@md2nativedocx/${p}`), 'md2nativedocx'];
 const MARKETPLACE_PUBLISHER = 'md2nativedocx';
 const MARKETPLACE_EXTENSION = 'md2nativedocx';
 const MARKETPLACE_ID = `${MARKETPLACE_PUBLISHER}.${MARKETPLACE_EXTENSION}`;

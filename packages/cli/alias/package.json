@@ -1,0 +1,39 @@
+{
+  "name": "md2nativedocx",
+  "version": "0.12.0",
+  "description": "The md2nativedocx command under its own name: `npx md2nativedocx report.md -o report.docx`. Runs @md2nativedocx/cli, the Markdown to Word (.docx), PowerPoint and LibreOffice converter with editable Mermaid and PlantUML diagrams.",
+  "license": "CC0-1.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nicolasbridelance/md2nativedocx",
+    "directory": "packages/cli/alias"
+  },
+  "homepage": "https://github.com/nicolasbridelance/md2nativedocx#readme",
+  "bugs": {
+    "url": "https://github.com/nicolasbridelance/md2nativedocx/issues"
+  },
+  "keywords": [
+    "mermaid",
+    "plantuml",
+    "markdown-to-docx",
+    "markdown-to-word",
+    "docx",
+    "word",
+    "diagram",
+    "editable",
+    "pandoc"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "md2nativedocx": "bin/md2nativedocx.mjs"
+  },
+  "files": [
+    "bin"
+  ],
+  "dependencies": {
+    "@md2nativedocx/cli": "0.12.0"
+  }
+}

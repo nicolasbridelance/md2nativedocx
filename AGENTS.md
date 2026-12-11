@@ -110,7 +110,7 @@ md2nativedocx/
 │   │       ├── golden/          # golden XML fixtures (spec §9)
 │   │       └── fuzz/            # property-based tests on the untrusted-input boundary
 │   ├── pandoc-filter/            # Lua filter, thin wrapper calling core (spec §5.4.a)
-│   ├── cli/                      # `npx md2nativedocx` (spec §8)
+│   ├── cli/                      # `@md2nativedocx/cli` (spec §8); cli/alias = unscoped `md2nativedocx`, for `npx md2nativedocx`
 │   ├── pptx/                     # .pptx decks from the same core output (ADR 0010)
 │   ├── mcp/                      # MCP server: convert_document, render_diagram (stdio)
 │   ├── web/                      # browser converter on GitHub Pages: pandoc.wasm + core, nothing sent anywhere (private, not on npm)

@@ -103,7 +103,8 @@ How a release is run:
 
 1. Check the changelog's *Unreleased* against `git log <last tag>..` before cutting.
 2. Bump the versions and the exact internal pins (`core` in pandoc-filter, pptx and mcp;
-   pandoc-filter and pptx in cli; `cli` in mcp and the extension), then
+   pandoc-filter and pptx in cli; `cli` in mcp, the extension and `packages/cli/alias`, the unscoped
+   `md2nativedocx` package, whose own version is the CLI's: a test of the CLI fails otherwise), then
    `npm install --package-lock-only` from a clean lockfile. Wait for CI.
 3. npm: `.github/workflows/publish.yml` (`workflow_dispatch`, dry run first), trusted publishing
    (OIDC), no npm token anywhere.

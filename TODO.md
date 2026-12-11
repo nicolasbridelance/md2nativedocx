@@ -343,9 +343,10 @@ Ensuite, dans l'ordre :
 
 ## 1. En attente du mainteneur
 
-- **Nom npm `md2nativedocx` sans portée** (constat du 2026-12-11) : il est libre, donc `npx md2nativedocx` échoue
-  hors d'une installation (le README du CLI le dit), et n'importe qui peut le prendre. À trancher : le réserver
-  par un petit paquet qui renvoie à `@md2nativedocx/cli`, ou assumer `npx @md2nativedocx/cli` seul.
+- **Paquet npm `md2nativedocx` sans portée** (décidé le 2026-12-11 : le réserver ; prêt dans `packages/cli/alias`,
+  il lance le CLI à la même version). Reste : la première publication à la main avec l'OTP du mainteneur
+  (`npm publish --access public` dans ce dossier), puis l'éditeur de confiance sur npmjs.com (comme les autres
+  paquets) ; ensuite le README du CLI dit que `npx md2nativedocx` marche. Les suivantes passent par `publish.yml`.
 
 - **Annonces du convertisseur dans le navigateur, restes** (2026-12-05). Règle retenue : on corrige
   toujours un ancien post devenu faux (exactitude : il reste trouvable par recherche, lien ou épingle,
