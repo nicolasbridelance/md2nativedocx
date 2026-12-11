@@ -64,7 +64,8 @@
   "activationEvents": [
     "onLanguage:markdown",
     "onLanguage:mermaid",
-    "onLanguage:quarto"
+    "onLanguage:quarto",
+    "onWebviewPanel:md2nativedocx.preview"
   ],
   "contributes": {
     "languages": [

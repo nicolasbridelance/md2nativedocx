@@ -4,7 +4,8 @@
  * preview.css): this side only passes messages between it and the extension.
  *
  * From the extension: `sections` / `whole` (the HTML the engine wrote), `placeholder` (a line in place of the
- * document), `scroll` (the editor moved). To the extension: `ready`, `need-whole` (a kept section is gone),
+ * document), `scroll` (the editor moved), `document` (the URI previewed, kept in the webview's state so VS Code
+ * can restore the panel when it starts again). To the extension: `ready`, `need-whole` (a kept section is gone),
  * `top` (the preview was scrolled), `reveal` (a click on a place in it), `open` (a link out of the document).
  *
  * The preview is read-only (UX_SPEC.md, Phase 2.5): nothing here changes the Markdown or the drawing.
@@ -39,6 +40,8 @@ window.addEventListener('message', (event) => {
     page.showWhole(message.html);
   } else if (message?.type === 'placeholder') {
     page.placeholder(String(message.text), Boolean(message.error));
+  } else if (message?.type === 'document' && typeof message.uri === 'string') {
+    vscode.setState({ uri: message.uri });
   } else if (message?.type === 'scroll') {
     movedByEditor = performance.now();
     page.scrollToLine(Number(message.line), message.mark ? 1 / 3 : 0, Boolean(message.mark));

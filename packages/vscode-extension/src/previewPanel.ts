@@ -15,6 +15,8 @@ import { ProcessPandoc } from './previewPandoc';
  *   or cross-references is drawn once more as a whole when the person pauses, which numbers them as the
  *   `.docx` does.
  * - One preview, which follows the Markdown editor the person is in, as VS Code's own Markdown preview does.
+ * - Open again when VS Code starts again (WordPreview.serializer): the webview keeps the document's URI in its
+ *   state, and the panel is restored on it if the document can still be opened.
  *
  * **Read-only, strictly** (UX_SPEC.md: "la limite à ne pas franchir"): nothing in the preview edits the
  * Markdown or the drawing. A click there only moves the editor's caret to the place clicked.
@@ -63,7 +65,8 @@ const WHOLE_DELAY = 900;
 /** A scroll made by the preview is not echoed back for this long (ms). */
 const ECHO_GUARD = 180;
 
-const VIEW_TYPE = 'md2nativedocx.preview';
+/** Also in package.json's `onWebviewPanel:` activation event, which restores the panel at startup. */
+export const VIEW_TYPE = 'md2nativedocx.preview';
 
 /**
  * What the export takes (isExportablePath in mermaidBlocks.ts): Markdown, Quarto, and a Mermaid file, which the
@@ -92,14 +95,43 @@ export class WordPreview implements vscode.Disposable {
       WordPreview.current.follow(document);
       return;
     }
-    const root = vscode.Uri.joinPath(context.extensionUri, 'dist', 'preview');
+    const root = previewRoot(context);
     const panel = vscode.window.createWebviewPanel(
       VIEW_TYPE,
       title(document),
       { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
-      { enableScripts: true, enableFindWidget: true, localResourceRoots: [root] },
+      { enableFindWidget: true, ...webviewOptions(root) },
     );
     WordPreview.current = new WordPreview(panel, root, host, document);
+  }
+
+  /**
+   * Restores the preview VS Code kept open from the last session, on the document the webview's state names.
+   * A document that cannot be opened any more (deleted, an untitled one) closes the panel instead.
+   */
+  static serializer(context: vscode.ExtensionContext, host: PreviewHost): vscode.WebviewPanelSerializer {
+    return {
+      async deserializeWebviewPanel(panel: vscode.WebviewPanel, state: unknown): Promise<void> {
+        const uri = (state as { uri?: unknown } | undefined)?.uri;
+        let document: vscode.TextDocument | undefined;
+        if (typeof uri === 'string') {
+          try {
+            document = await vscode.workspace.openTextDocument(vscode.Uri.parse(uri, true));
+          } catch (err) {
+            // The file is gone or cannot be read: nothing to preview, the panel closes below.
+            host.log(`Preview not restored: ${err instanceof Error ? err.message : String(err)}`);
+          }
+        }
+        if (!document || !isPreviewable(document) || WordPreview.current) {
+          panel.dispose();
+          return;
+        }
+        const root = previewRoot(context);
+        panel.webview.options = webviewOptions(root);
+        panel.title = title(document);
+        WordPreview.current = new WordPreview(panel, root, host, document);
+      },
+    };
   }
 
   private readonly disposables: vscode.Disposable[] = [];
@@ -157,6 +189,7 @@ export class WordPreview implements vscode.Disposable {
     if (document === this.document) return;
     this.document = document;
     this.panel.title = title(document);
+    this.post({ type: 'document', uri: document.uri.toString() });
     this.redraw();
   }
 
@@ -254,6 +287,7 @@ export class WordPreview implements vscode.Disposable {
     if (m.type === 'ready') {
       // A new page (the panel was created, or hidden and shown again): it shows nothing yet.
       this.shown = new Set();
+      this.post({ type: 'document', uri: this.document.uri.toString() });
       this.redraw();
     } else if (m.type === 'need-whole') {
       this.redraw();
@@ -295,6 +329,14 @@ export class WordPreview implements vscode.Disposable {
     for (const d of this.disposables.splice(0)) d.dispose();
     this.panel.dispose();
   }
+}
+
+function previewRoot(context: vscode.ExtensionContext): vscode.Uri {
+  return vscode.Uri.joinPath(context.extensionUri, 'dist', 'preview');
+}
+
+function webviewOptions(root: vscode.Uri): vscode.WebviewOptions {
+  return { enableScripts: true, localResourceRoots: [root] };
 }
 
 function title(document: vscode.TextDocument): string {

@@ -805,7 +805,6 @@ LibreOffice, `test:oxml-validate`, puis un fichier `smartart-vNN-*` ouvert dans 
     2026-12-11), le titre du résumé traduit par Pandoc (« Résumé » pour `lang: fr`) ou donné par `abstract-title`.
     Le `.docx` de Pandoc 3.14 (site) fait de même ; celui de Pandoc 3.1.3 (CLI, extension) écrit toujours
     « Abstract ». Disparaît avec la montée de version de Pandoc (§2bis, ci-dessous).
-  - VS Code : l'aperçu ne se rouvre pas au redémarrage (pas de `WebviewPanelSerializer`).
 - **Provisioning Pandoc dans le CLI** : seule l'extension télécharge Pandoc ; le CLI exige Pandoc ≥ 3.1.3
   sur le `PATH`. À partager si le public CI/scripts le demande.
 - **Contribuer à Pandoc en amont** : Pandoc est en Haskell, une PR ne serait pas un portage. Remonter

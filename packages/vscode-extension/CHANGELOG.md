@@ -11,7 +11,7 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   diagrams and SmartArt included, with the site's live preview: kept up to date while you type (only the changed part is
   drawn again), at the same place as the editor both ways, footnotes and cross-references numbered across
   the document when you pause. Read-only. It runs the same Pandoc as the export, always sandboxed, and
-  leaves images out.
+  leaves images out. A preview left open is open again when VS Code starts again.
 
 ## [0.19.0] — 2026-12-11
 

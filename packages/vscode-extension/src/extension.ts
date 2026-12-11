@@ -32,7 +32,7 @@ import { ensurePandoc } from './pandocProvisioner';
 import { ensureDotnet } from './dotnetProvisioner';
 import { ConfigPanelProvider, CONFIG_VIEW_ID } from './configPanel';
 import { canWriteHtmlClipboard, writeHtmlClipboard } from './clipboardWriter';
-import { WordPreview, isPreviewable, type PreviewHost } from './previewPanel';
+import { VIEW_TYPE as PREVIEW_VIEW_TYPE, WordPreview, isPreviewable, type PreviewHost } from './previewPanel';
 
 let outputChannel: vscode.OutputChannel;
 let extensionContext: vscode.ExtensionContext;
@@ -76,6 +76,7 @@ export function activate(context: vscode.ExtensionContext): void {
       vscode.commands.executeCommand(`${CONFIG_VIEW_ID}.focus`),
     ),
     vscode.window.registerWebviewViewProvider(CONFIG_VIEW_ID, new ConfigPanelProvider(context)),
+    vscode.window.registerWebviewPanelSerializer(PREVIEW_VIEW_TYPE, WordPreview.serializer(context, previewHost)),
   );
 
   registerStatusBar(context);
