@@ -60,13 +60,15 @@ test('copy as Markdown: "Copied." alone, then one note per kind of thing not kep
 });
 
 test('save as .md: the document’s name with .md, "Saved" or "Downloaded" with it', () => {
-  assert.equal(markdownFileName('C:\\Users\\x\\smoke.docx', 'Document'), 'smoke.md');
-  assert.equal(markdownFileName('https://d.docs.live.net/abc/Mon%20rapport.docx?web=1', 'Document'), 'Mon rapport.md');
-  assert.equal(markdownFileName('/Users/x/Notes.DOCM', 'Document'), 'Notes.md');
-  assert.equal(markdownFileName('', 'Document'), 'Document.md', 'a document never saved has no address');
-  assert.equal(markdownFileName(undefined, 'Dokument'), 'Dokument.md');
-  assert.equal(markdownFileName('https://x/a%3Ab%22c.docx', 'Document'), 'a_b_c.md', 'characters Windows refuses');
-  assert.equal(markdownFileName('https://x/%E0%A4%A.docx', 'Document'), '%E0%A4%A.md', 'a bad escape is kept as it is');
+  const at = new Date(2026, 11, 10, 14, 32);
+  assert.equal(markdownFileName('C:\\Users\\x\\smoke.docx', '# T', 'Document', at), 'smoke 2026-12-10 14-32.md');
+  assert.equal(markdownFileName('https://d.docs.live.net/abc/Mon%20rapport.docx?web=1', '', 'Document', at), 'Mon rapport 2026-12-10 14-32.md');
+  assert.equal(markdownFileName('/Users/x/Notes.DOCM', '', 'Document', at), 'Notes 2026-12-10 14-32.md');
+  assert.equal(markdownFileName('', '# Compte rendu du 3 mars\n\nTexte', 'Document', at), 'Compte rendu du 3 mars.md', 'a document never saved is named after its text, as Word does');
+  assert.equal(markdownFileName('', '', 'Document', at), 'Document.md', 'nothing to name it after');
+  assert.equal(markdownFileName(undefined, '', 'Dokument', at), 'Dokument.md');
+  assert.equal(markdownFileName('https://x/a%3Ab%22c.docx', '', 'Document', at), 'a b c 2026-12-10 14-32.md', 'characters Windows refuses');
+  assert.equal(markdownFileName('https://x/%E0%A4%A.docx', '', 'Document', at), '%E0%A4%A 2026-12-10 14-32.md', 'a bad escape is kept as it is');
   assert.equal(savedLine(textFor('fr-FR'), 'smoke.md', false), `Enregistré${textFor('fr-FR').colon}smoke.md.`);
   assert.equal(savedLine(textFor('en-US'), 'smoke.md', true), 'Downloaded: smoke.md.');
   assert.equal(savedLine(textFor('zh-CN'), 'smoke.md', false), '已保存：smoke.md。');

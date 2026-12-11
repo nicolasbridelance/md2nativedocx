@@ -760,7 +760,7 @@ async function saveAsMarkdown(allowLarge = false) {
       return;
     }
     const notes = wayBackNotes(t, result.report);
-    const name = markdownFileName(Office.context.document.url, t.untitled);
+    const name = markdownFileName(Office.context.document.url, result.markdown, t.untitled);
     showNotes(notes);
     showFeedback(feedbackFacts('save', { types: {}, warnings: notes, ms: result.ms }));
     await writeMarkdownFile(result.markdown, name);

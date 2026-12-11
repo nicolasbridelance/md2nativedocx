@@ -12,6 +12,7 @@
  */
 
 import { WAY_BACK_NOTES } from '../../web/src/way-back-notes.mjs';
+import { outputFileName } from '../../web/src/file-name.mjs';
 
 export { wayBackNotes } from '../../web/src/way-back-notes.mjs';
 
@@ -798,22 +799,22 @@ export function savedLine(t, name, downloaded) {
 }
 
 /**
- * The name offered for the saved file: the document's own, its extension replaced by `.md`; `untitled`
- * when the document has not been saved yet (Word gives no address then). Characters Windows refuses in a
- * file name are replaced.
+ * The name offered for the saved file (packages/web/src/file-name.mjs): the document's own name followed by
+ * the date and time, so a second save never replaces the first; when the document has not been saved yet
+ * (Word gives no address then), named as Word would name it, after the Markdown's title or first line, else
+ * `untitled`.
  * @param {string | undefined} url `Office.context.document.url`: a path, or an address for a cloud document.
+ * @param {string} markdown What is saved.
  * @param {string} untitled
+ * @param {Date} [date] When, for the timestamp.
  */
-export function markdownFileName(url, untitled) {
+export function markdownFileName(url, markdown, untitled, date = new Date()) {
   const path = (url ?? '').replace(/[?#].*$/, '');
-  const last = path.split(/[\\/]/).pop() ?? '';
-  let base = last;
+  let last = path.split(/[\\/]/).pop() ?? '';
   try {
-    base = decodeURIComponent(last);
+    last = decodeURIComponent(last);
   } catch {
     // Not percent-encoded as an address would be: a plain path, kept as it is.
   }
-  // eslint-disable-next-line no-control-regex -- control characters are exactly what Windows refuses
-  base = base.replace(/\.(docx|docm|doc|dotx|dotm|odt|rtf)$/i, '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim();
-  return `${base || untitled}.md`;
+  return outputFileName({ sourceName: last, markdown, untitled, extension: '.md', date });
 }
