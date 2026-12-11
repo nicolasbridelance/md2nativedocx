@@ -60,9 +60,18 @@ Asked by the maintainer on 2026-12-05 and forgotten until today: a live Word pre
   narrower (margins in proportion) and the text wraps again; diagrams shrink with it. Tests:
   `test/preview-sections.test.mjs` (splitting, `needsWholeDocument`, `pageFit`) and a preview step in
   `scripts/smoke.mjs` (sections kept, SVG diagrams, nothing outside, whole reading with notes).
-- **Next:** manual check in real browsers on the live site (Firefox, Safari via a relative), the two fidelity
-  defects (`bentConnector3` drawn straight, edge label « oui » on a box), then the same component in VS Code
-  (UX_SPEC Phase 2.5). The Word store stays with the maintainer (TODO item 0).
+- **2026-12-11, branch `fix/preview-fidelity`:** the live site driven headless in Edge (DevTools protocol) and
+  Firefox 162 (WebDriver BiDi): engine ready in 2-3 s, preview in ~0.5 s, typing shown in ~0.3 s in both.
+  Five flowcharts (the site's French examples and the smoke fixture) compared with Word's PDF export: at
+  100 % the preview matches Word in both browsers, elbow connectors and edge labels included; the two defects
+  noted on 2026-12-10 (`bentConnector3` drawn straight, « oui » on a box) did not reproduce. What did: in the
+  side-by-side view the page was shrunk with CSS `zoom`, under which both browsers laid out shape text in a
+  box narrower than the shrunk shape ("Demande de fusion" on two lines, bold lost at that size). The page is
+  now shrunk by `transform: scale()` (`fit()` in `live-preview.mjs`, `--page-zoom` in `preview.css`), the
+  height it no longer takes given back by a negative bottom margin; checked in both browsers: every shape
+  text on one line as in Word, no horizontal scroll, 32 px under the page as before.
+- **Next:** Safari via a relative (the transform path is standard; WebKit's `zoom` was the riskier one), then the
+  same component in VS Code (UX_SPEC Phase 2.5). The Word store stays with the maintainer (TODO item 0).
 - **Released 2026-12-10:** cli 0.12.0 and mcp 0.9.1 on npm (publish.yml), extension 0.18.0 on the Marketplace and
   Open VSX (tag `vscode-v0.18.0`, GitHub release with the `.vsix`): the way back from a `.docx` file. Core,
   pandoc-filter and pptx unchanged (README edits only, not republished).

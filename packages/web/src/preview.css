@@ -11,13 +11,17 @@ html { background: #e9ebef; }
 body { margin: 0; padding: 16px 0 32px; }
 
 /* --page-width: set by live-preview.mjs (pageFit) when the frame is too narrow for the whole page at a
-   readable zoom; margins and height keep the Letter page's proportions. */
+   readable zoom; margins and height keep the Letter page's proportions. --page-zoom: the zoom, applied as a
+   transform (see fit() in live-preview.mjs for why not CSS zoom), the page centred on what it shows. */
 .page {
   --page-width: 8.5in;
+  --page-zoom: 1;
   box-sizing: border-box;
   width: var(--page-width);
   min-height: calc(var(--page-width) * 11 / 8.5);
-  margin: 0 auto;
+  margin: 0 0 0 max(0px, calc((100% - var(--page-width) * var(--page-zoom)) / 2));
+  transform: scale(var(--page-zoom));
+  transform-origin: top left;
   padding: calc(var(--page-width) / 8.5);
   background: #ffffff;
   color: #000000;
