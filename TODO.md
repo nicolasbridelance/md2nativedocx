@@ -797,13 +797,10 @@ LibreOffice, `test:oxml-validate`, puis un fichier `smartart-vNN-*` ouvert dans 
   lit le HTML, ce serait surtout un point d'entrée de plus dans le CLI et le site.
 - **Aperçu en direct** : fait sur le site (2026-12-10) et dans VS Code (2026-12-11, même moteur et même page,
   `preview-engine.mjs` et `preview-page.mjs`). Reste :
-  - **Texte réduit peu net sur un écran à 100 %** (site et VS Code), vu le 2026-12-11 dans VS Code à densité 1 :
-    la page réduite par `transform: scale(0.75)` garde la mise en page de Word, mais le texte courant perd des
-    espaces (« Laversion ») et le gras ne se voit plus ; à 100 % tout est net. `text-rendering:
-    geometricPrecision` n'y change rien ; CSS `zoom` rend le texte net mais casse le texte des formes (raison du
-    passage au `transform`). Pistes : tailles de police et marges multipliées par le zoom (le texte mis en page
-    à sa vraie taille, les diagrammes réduits seuls), ou ne réduire que sur un écran à haute densité. Choix
-    entre fidélité des retours à la ligne et netteté : à trancher.
+  - **Texte réduit sur un écran à 100 %** (site et VS Code) : la page réduite par `transform: scale(0.75)`
+    garde les retours à la ligne de Word mais rend le texte courant moins net à densité 1 (espaces serrés, gras
+    peu visible). **Décision du mainteneur (2026-12-11) : garder les retours à la ligne de Word**, la netteté
+    passe après. Rien à changer ; ne pas revenir à CSS `zoom` ni à des tailles recalculées sans nouvelle décision.
   - **Titre du résumé selon la version de Pandoc** : l'aperçu montre le bloc de titre du front matter (fait le
     2026-12-11), le titre du résumé traduit par Pandoc (« Résumé » pour `lang: fr`) ou donné par `abstract-title`.
     Le `.docx` de Pandoc 3.14 (site) fait de même ; celui de Pandoc 3.1.3 (CLI, extension) écrit toujours

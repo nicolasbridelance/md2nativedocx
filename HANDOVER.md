@@ -82,10 +82,10 @@ Asked by the maintainer on 2026-12-05 and forgotten until today: a live Word pre
   site re-checked headless (0.84 s first preview, 0.22 s edit). Extension-host suite 17/17 after fixing five
   export tests stale since 0.19.0's timestamped names (the suite is not in CI).
 - **Found while checking, not fixed (TODO §4, "Aperçu en direct"):** on a 100 % (DPR 1) screen, the page shrunk
-  by `transform: scale(0.75)` loses word spaces and bold in body text (site and VS Code); a maintainer choice
-  between Word's line breaks and crisp text. The front-matter title block (title, subtitle, authors, date,
+  by `transform: scale(0.75)` loses word spaces and bold in body text (site and VS Code). Maintainer decision
+  2026-12-11: keep Word's line breaks; the text stays as it is. The front-matter title block (title, subtitle, authors, date,
   abstract) is now shown, checked against Word's PDF (branch `fix/preview-title`).
-- **Next:** Safari via a relative; the DPR 1 text choice above. The Word store stays with the maintainer
+- **Next:** Safari via a relative. The Word store stays with the maintainer
   (TODO item 0).
 - **Released 2026-12-10:** cli 0.12.0 and mcp 0.9.1 on npm (publish.yml), extension 0.18.0 on the Marketplace and
   Open VSX (tag `vscode-v0.18.0`, GitHub release with the `.vsix`): the way back from a `.docx` file. Core,
