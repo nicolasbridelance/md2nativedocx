@@ -22,7 +22,9 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
 All on `main` (branch `feat/output-names` kept level with it), CI green, nothing left local.
 - **Exports named after their source** with date and time, never over a file: site (one *Download* button, names
   as Word names a new document), Word add-in (*Save as .md*), Obsidian, VS Code (setting `timestampExports`).
-  **Not released yet**: goes out with the next cli/extension/Obsidian release.
+  **Released 2026-12-11** (`21a5d6d`): extension 0.19.0 on the Marketplace and Open VSX (tag `vscode-v0.19.0`,
+  GitHub release with the `.vsix`), Obsidian 0.1.2 (tag `0.1.2`, `obsidian-release.yml`); site and add-in were
+  already live by the Pages deploy of `514bfe5`. CLI and core unchanged (no npm release).
 - **Usage figures** (`scripts/stats.mjs`, `.github/workflows/stats.yml`, daily at 06:17 UTC): npm, Marketplace
   (publisher report day by day: installs, uninstalls, page views), Open VSX, GitHub (dated stars, traffic kept
   day by day beyond GitHub's 14 days, with sources), Obsidian; robots set apart. History and dashboard on the
