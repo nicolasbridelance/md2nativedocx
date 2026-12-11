@@ -76,3 +76,4 @@ packages/web/.cache/
 # Word add-in spike results (packages/word-addin/dev-server.mjs)
 packages/word-addin/spike-output/
 packages/word-addin/icon-sheet/
+stats.html

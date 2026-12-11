@@ -26,7 +26,8 @@
     "test:word-overflow": "node scripts/test-word-overflow.mjs",
     "verify:npm-packages": "node scripts/verify-npm-packages.mjs",
     "audit:gate": "node scripts/audit-gate.mjs",
-    "hooks:install": "node scripts/install-git-hooks.mjs"
+    "hooks:install": "node scripts/install-git-hooks.mjs",
+    "stats": "node scripts/stats.mjs --dashboard stats.html"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
