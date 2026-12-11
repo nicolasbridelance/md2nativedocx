@@ -558,7 +558,7 @@ details p { margin: 6px 0 0; color: var(--muted); }
 
 /* --- buttons --- */
 
-button, .download {
+button {
   font: inherit;
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -584,9 +584,9 @@ button, .download {
 .primary:active:not(:disabled) { transform: translateY(0); }
 .primary:disabled { opacity: 0.7; cursor: progress; }
 
-/* The page's two steps, numbered and in strong colours so they are found at a glance: 1 convert, 2 download.
-   The number is a pseudo-element: the label itself is replaced on each change of language. */
-#convert, #download {
+/* The page's one action, in the colour of the format chosen, with a download arrow before it (a
+   pseudo-element: the label itself is replaced on each change of language and state). */
+#download-button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -594,9 +594,11 @@ button, .download {
   min-height: 62px;
   padding: 16px 20px;
   font-size: 1.18rem;
+  background: linear-gradient(100deg, var(--format, var(--accent)), color-mix(in srgb, var(--format, var(--accent)) 55%, var(--brand)));
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--format, var(--accent)) 35%, transparent);
 }
-#convert::before, #download::before {
-  content: '1';
+#download-button::before {
+  content: '\2193';
   flex: none;
   display: inline-grid;
   place-items: center;
@@ -604,19 +606,16 @@ button, .download {
   height: 30px;
   border-radius: 50%;
   background: var(--accent-text);
-  color: var(--accent);
-  font-size: 1rem;
+  color: var(--format, var(--accent));
+  font-size: 1.1rem;
   font-weight: 800;
 }
-#convert { background: linear-gradient(100deg, var(--format, var(--accent)), color-mix(in srgb, var(--format, var(--accent)) 55%, var(--brand))); box-shadow: 0 6px 18px color-mix(in srgb, var(--format, var(--accent)) 35%, transparent); }
-#convert:hover:not(:disabled) { background: linear-gradient(100deg, color-mix(in srgb, var(--format, var(--accent)) 80%, #000000), color-mix(in srgb, var(--format, var(--accent)) 45%, var(--brand))); }
-#convert::before { color: var(--format, var(--accent)); }
-#download::before { content: '2'; color: var(--ok); }
-#download {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 85%, #ffffff), var(--ok));
-  box-shadow: 0 1px 0 rgb(255 255 255 / 25%) inset, 0 6px 18px color-mix(in srgb, var(--ok) 35%, transparent);
-}
-#download:hover { background: color-mix(in srgb, var(--ok) 82%, #000000); box-shadow: 0 10px 24px color-mix(in srgb, var(--ok) 40%, transparent); }
+#download-button:hover:not(:disabled) { background: linear-gradient(100deg, color-mix(in srgb, var(--format, var(--accent)) 80%, #000000), color-mix(in srgb, var(--format, var(--accent)) 45%, var(--brand))); }
+
+/* Copy for Word: a Word document only, under the download. */
+.copy-word { display: flex; flex-direction: column; gap: 4px; }
+.copy-word .hint { margin: 0; font-size: 0.85rem; }
+.convert-box:not([data-format='docx']) .copy-word { display: none; }
 
 .secondary {
   padding: 7px 12px;
@@ -663,7 +662,6 @@ button, .download {
   .primary:hover:not(:disabled) { transform: none; }
 }
 
-.download { margin-top: 12px; }
 .hint { margin: 10px 0 0; font-size: 0.92rem; color: var(--muted); }
 
 #warnings ul { margin: 6px 0 0; padding-left: 20px; color: var(--muted); }

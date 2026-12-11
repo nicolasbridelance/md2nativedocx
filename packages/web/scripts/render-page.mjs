@@ -167,7 +167,7 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
       // The drawing's Mermaid source, with the words of its boxes.
       heroCode1: escapeHtml(`  A[${t.heroDraft}] --> B{${t.heroReview}}`),
       heroCode2: escapeHtml(`  B --> C[${t.heroPublish}]`),
-      convertLabel: escapeHtml(t.convertTo[page.format ?? 'docx']),
+      downloadLabel: escapeHtml(t.downloadAs[page.format ?? 'docx']),
       footerPandoc: escapeHtml(t.footerPandoc(pandocVersion)),
       pandocVersion,
       faq,

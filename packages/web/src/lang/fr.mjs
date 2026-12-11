@@ -71,17 +71,18 @@ export const messages = {
   optLangHint: (tag) => `Word y vérifie l’orthographe et la grammaire. Vide : celle du navigateur, ${tag}. Un lang: dans le Markdown l’emporte.`,
   optLangInvalid: (tag) => `Ce n’est pas une langue comme fr-FR ou en-GB : celle du navigateur, ${tag}, est utilisée.`,
 
-  convertTo: { docx: 'Convertir en Word (.docx)', pptx: 'Convertir en PowerPoint (.pptx)', odt: 'Convertir en LibreOffice (.odt)' },
+  downloadAs: { docx: 'Télécharger en Word (.docx)', pptx: 'Télécharger en PowerPoint (.pptx)', odt: 'Télécharger en LibreOffice (.odt)' },
+  downloadAgain: 'Télécharger à nouveau',
   formatLegend: 'Choisissez quoi produire',
   formatNote: {
     docx: '',
     pptx: 'Une diapositive par diagramme, titrée par le titre qui le précède. Le texte autour des diagrammes n’est pas repris.',
     odt: 'Pour LibreOffice Writer. Les organigrammes sont dessinés en formes ; les autres types de diagrammes ne le sont pas encore.',
   },
-  convertQueued: 'La conversion partira dès que le moteur sera prêt…',
-  converting: 'Conversion…',
-  emptyInput: 'Rien à convertir pour l’instant : écrivez ou collez d’abord du Markdown.',
-  convertShortcut: 'Raccourci : Ctrl+Entrée (⌘+Entrée sur Mac)',
+  preparingQueued: 'Le document sera préparé dès que le moteur sera prêt…',
+  preparing: 'Préparation du document…',
+  emptyInput: 'Rien à télécharger pour l’instant : écrivez ou collez d’abord du Markdown.',
+  downloadShortcut: 'Raccourci : Ctrl+Entrée (⌘+Entrée sur Mac)',
 
   howTitle: 'Comment ça marche',
   how1Title: 'Écrivez ou collez du Markdown',
@@ -106,7 +107,7 @@ export const messages = {
   faqDocumentA: 'Oui, par Pandoc : titres en styles de titre Word, tableaux, listes, notes de bas de page, code, et formules LaTeX en équations Word. L’extension VS Code et la ligne de commande appliquent aussi le modèle Word de votre entreprise et sa mise en page.',
 
   faqPasteQ: 'Comment mettre le diagramme dans un document que j’ai déjà ?',
-  faqPasteA: 'Convertissez, puis cliquez sur Copier pour Word et collez avec Ctrl+V : boîtes et flèches arrivent en formes Word dans une zone de dessin, toujours modifiables. SmartArt et graphiques arrivent aussi en formes ; pour les garder en SmartArt et en graphiques, ouvrez le fichier téléchargé et copiez-y le diagramme.',
+  faqPasteA: 'Cliquez sur Copier pour Word et collez avec Ctrl+V : boîtes et flèches arrivent en formes Word dans une zone de dessin, toujours modifiables. SmartArt et graphiques arrivent aussi en formes ; pour les garder en SmartArt et en graphiques, ouvrez le fichier téléchargé et copiez-y le diagramme.',
   faqPlantUmlQ: 'Faut-il Java ou un serveur PlantUML ?',
   faqPlantUmlA: 'Non. md2nativedocx lit le texte PlantUML avec son propre code et dessine lui-même le diagramme : PlantUML n’est jamais exécuté et rien n’est envoyé. Un !include n’est pas suivi ; la page vous le signale.',
   faqPlantUmlTypesQ: 'Quels diagrammes PlantUML sont pris en charge ?',
@@ -135,7 +136,9 @@ export const messages = {
   stepWrite: { docx: 'Écriture du document Word', pptx: 'Assemblage des diapositives', odt: 'Écriture du document LibreOffice' },
   stepFinish: { docx: 'Ajout des SmartArt et graphiques, vérifications', pptx: 'Vérifications', odt: 'Vérifications' },
   done: (seconds, diagrams) => `Terminé en ${seconds} s${diagrams ? `, ${diagrams} diagramme${diagrams > 1 ? 's' : ''}` : ''}.`,
-  download: (name) => `Télécharger ${name}`,
+  downloaded: (name) => `Téléchargé : ${name}`,
+  /** The file's name when the text gives none (file-name.mjs). */
+  untitled: 'Document',
   openIn: {
     docx: 'Ouvrez-le dans Word : cliquez une boîte pour la retaper, déplacez-la, ses flèches suivent.',
     pptx: 'Ouvrez-la dans PowerPoint : chaque boîte est une forme que l’on retape, déplace et restyle.',

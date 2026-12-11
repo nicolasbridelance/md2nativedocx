@@ -74,17 +74,18 @@ export const messages = {
   optLangHint: (tag) => `Word 将按此语言检查拼写和语法。留空：使用浏览器的语言 ${tag}。Markdown 中的 lang: 优先。`,
   optLangInvalid: (tag) => `这不是 zh-CN 或 en-GB 这样的语言标记：将使用浏览器的语言 ${tag}。`,
 
-  convertTo: { docx: '转换为 Word (.docx)', pptx: '转换为 PowerPoint (.pptx)', odt: '转换为 LibreOffice (.odt)' },
+  downloadAs: { docx: '下载为 Word (.docx)', pptx: '下载为 PowerPoint (.pptx)', odt: '下载为 LibreOffice (.odt)' },
+  downloadAgain: '再次下载',
   formatLegend: '选择要生成的格式',
   formatNote: {
     docx: '',
     pptx: '每个图表一张幻灯片，以其上方的标题作为幻灯片标题。图表周围的文字不会保留。',
     odt: '适用于 LibreOffice Writer。流程图绘制为形状；其他类型的图表暂不绘制。',
   },
-  convertQueued: '引擎就绪后将立即转换…',
-  converting: '正在转换…',
-  emptyInput: '还没有可转换的内容：请先编写或粘贴一些 Markdown。',
-  convertShortcut: '快捷键：Ctrl+Enter（Mac 上为 ⌘+Enter）',
+  preparingQueued: '引擎就绪后将立即准备文档…',
+  preparing: '正在准备文档…',
+  emptyInput: '还没有可下载的内容：请先编写或粘贴一些 Markdown。',
+  downloadShortcut: '快捷键：Ctrl+Enter（Mac 上为 ⌘+Enter）',
 
   howTitle: '工作原理',
   how1Title: '编写或粘贴 Markdown',
@@ -109,7 +110,7 @@ export const messages = {
   faqDocumentA: '能，由 Pandoc 转换：标题变为 Word 标题样式，还有表格、列表、脚注、代码，LaTeX 公式变为 Word 公式。VS Code 扩展和命令行还会应用您公司的 Word 模板和页面设置。',
 
   faqPasteQ: '如何把图表放进已有的文档？',
-  faqPasteA: '转换后，单击“复制到 Word”，再用 Ctrl+V 粘贴：方框和箭头会以 Word 形状的形式出现在绘图画布中，仍可编辑。SmartArt 和图表也会以形状的形式粘贴；若要保留为 SmartArt 和图表，请打开下载的文件，从那里复制图表。',
+  faqPasteA: '单击“复制到 Word”，再用 Ctrl+V 粘贴：方框和箭头会以 Word 形状的形式出现在绘图画布中，仍可编辑。SmartArt 和图表也会以形状的形式粘贴；若要保留为 SmartArt 和图表，请打开下载的文件，从那里复制图表。',
   faqPlantUmlQ: '需要 Java 或 PlantUML 服务器吗？',
   faqPlantUmlA: '不需要。md2nativedocx 用自己的代码读取 PlantUML 文本并自行绘制图表：从不运行 PlantUML，也不发送任何内容。不会跟随 !include；页面会提示您。',
   faqPlantUmlTypesQ: '支持哪些 PlantUML 图表？',
@@ -138,7 +139,9 @@ export const messages = {
   stepWrite: { docx: '写入 Word 文档', pptx: '组装幻灯片', odt: '写入 LibreOffice 文档' },
   stepFinish: { docx: '添加 SmartArt 和图表，最终检查', pptx: '最终检查', odt: '最终检查' },
   done: (seconds, diagrams) => `完成，用时 ${seconds} 秒${diagrams ? `，${diagrams} 个图表` : ''}。`,
-  download: (name) => `下载 ${name}`,
+  downloaded: (name) => `已下载：${name}`,
+  /** The file's name when the text gives none (file-name.mjs). */
+  untitled: '文档',
   openIn: {
     docx: '在 Word 中打开：单击方框即可改写文字，拖动它时箭头随之移动。',
     pptx: '在 PowerPoint 中打开：每个方框都是可以改写、移动和重新设置样式的形状。',

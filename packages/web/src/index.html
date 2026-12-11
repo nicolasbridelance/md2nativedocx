@@ -164,21 +164,23 @@
           <label><input type="radio" name="format" value="odt"><span>LibreOffice<small>.odt</small></span></label>
         </fieldset>
         <p class="format-note" id="format-note" hidden></p>
-        <button type="button" class="primary" id="convert">{{convertLabel}}</button>
-        <p class="shortcut" data-text="convertShortcut"></p>
+        <!-- One click: the document is prepared, then saved (the live preview already shows it as Word will). -->
+        <button type="button" class="primary" id="download-button">{{downloadLabel}}</button>
+        <!-- The other way out, a Word document only: the same conversion on the clipboard, to paste into a document. -->
+        <div class="copy-word" id="copy-word">
+          <button type="button" class="secondary" id="copy-button" data-text="copyForWord"></button>
+          <p class="hint" id="copy-status" role="status" aria-live="polite" data-text="copyHint"></p>
+        </div>
+        <p class="shortcut" data-text="downloadShortcut"></p>
       </div>
 
       <section class="card result" id="result" aria-labelledby="result-title" hidden>
         <h2 id="result-title" data-text="stepsTitle"></h2>
         <ol class="steps" id="steps"></ol>
         <p class="status" id="result-status" role="status" aria-live="polite"></p>
-        <a class="primary download" id="download" hidden></a>
+        <p class="hint" id="saved-name" hidden></p>
         <p class="hint" id="open-hint" hidden></p>
-        <div class="copy-word" id="copy-word" hidden>
-          <button type="button" class="secondary" id="copy-button" data-text="copyForWord"></button>
-          <p class="hint" id="copy-status" role="status" aria-live="polite" data-text="copyHint"></p>
-          <p class="hint" id="into-hint" data-text="intoExisting"></p>
-        </div>
+        <p class="hint" id="into-hint" data-text="intoExisting" hidden></p>
         <details id="warnings" hidden>
           <summary id="warnings-title"></summary>
           <ul id="warnings-list"></ul>

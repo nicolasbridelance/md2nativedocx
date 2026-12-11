@@ -71,17 +71,18 @@ export const messages = {
   optLangHint: (tag) => `Word prüft darin Rechtschreibung und Grammatik. Leer: die Ihres Browsers, ${tag}. Ein lang: im Markdown hat Vorrang.`,
   optLangInvalid: (tag) => `Keine Sprachkennung wie de-DE oder en-GB: Die Ihres Browsers, ${tag}, wird verwendet.`,
 
-  convertTo: { docx: 'In Word konvertieren (.docx)', pptx: 'In PowerPoint konvertieren (.pptx)', odt: 'In LibreOffice konvertieren (.odt)' },
+  downloadAs: { docx: 'Als Word herunterladen (.docx)', pptx: 'Als PowerPoint herunterladen (.pptx)', odt: 'Als LibreOffice herunterladen (.odt)' },
+  downloadAgain: 'Erneut herunterladen',
   formatLegend: 'Was soll entstehen?',
   formatNote: {
     docx: '',
     pptx: 'Eine Folie pro Diagramm, betitelt mit der Überschrift darüber. Der Text zwischen den Diagrammen wird weggelassen.',
     odt: 'Für LibreOffice Writer. Flussdiagramme werden als Formen gezeichnet; die anderen Diagrammtypen noch nicht.',
   },
-  convertQueued: 'Wird konvertiert, sobald die Engine bereit ist…',
-  converting: 'Wird konvertiert…',
-  emptyInput: 'Noch gibt es nichts zu konvertieren: Schreiben oder fügen Sie zuerst Markdown ein.',
-  convertShortcut: 'Tastenkürzel: Strg+Eingabe (⌘+Eingabe auf dem Mac)',
+  preparingQueued: 'Das Dokument wird vorbereitet, sobald die Engine bereit ist…',
+  preparing: 'Dokument wird vorbereitet…',
+  emptyInput: 'Noch gibt es nichts herunterzuladen: Schreiben oder fügen Sie zuerst Markdown ein.',
+  downloadShortcut: 'Tastenkürzel: Strg+Eingabe (⌘+Eingabe auf dem Mac)',
 
   howTitle: 'So funktioniert es',
   how1Title: 'Markdown schreiben oder einfügen',
@@ -106,7 +107,7 @@ export const messages = {
   faqDocumentA: 'Ja, Pandoc konvertiert ihn: Überschriften als Word-Überschriftenformatvorlagen, Tabellen, Listen, Fußnoten, Code und LaTeX-Formeln als Word-Formeln. Die VS-Code-Erweiterung und die Kommandozeile wenden außerdem die Word-Vorlage und das Seitenlayout Ihres Unternehmens an.',
 
   faqPasteQ: 'Wie bringe ich das Diagramm in ein Dokument, das ich schon habe?',
-  faqPasteA: 'Konvertieren Sie, klicken Sie auf „Für Word kopieren“ und fügen Sie mit Strg+V ein: Felder und Pfeile kommen als Word-Formen in einem Zeichenbereich an, weiterhin bearbeitbar. SmartArt und Diagramme kommen ebenfalls als Formen an; damit sie SmartArt und Diagramme bleiben, öffnen Sie die heruntergeladene Datei und kopieren Sie das Diagramm von dort.',
+  faqPasteA: 'Klicken Sie auf „Für Word kopieren“ und fügen Sie mit Strg+V ein: Felder und Pfeile kommen als Word-Formen in einem Zeichenbereich an, weiterhin bearbeitbar. SmartArt und Diagramme kommen ebenfalls als Formen an; damit sie SmartArt und Diagramme bleiben, öffnen Sie die heruntergeladene Datei und kopieren Sie das Diagramm von dort.',
   faqPlantUmlQ: 'Brauche ich Java oder einen PlantUML-Server?',
   faqPlantUmlA: 'Nein. md2nativedocx liest den PlantUML-Text mit eigenem Code und zeichnet das Diagramm selbst: PlantUML wird nie ausgeführt und nichts wird gesendet. Einem !include wird nicht gefolgt; die Seite weist Sie darauf hin.',
   faqPlantUmlTypesQ: 'Welche PlantUML-Diagramme werden unterstützt?',
@@ -135,7 +136,9 @@ export const messages = {
   stepWrite: { docx: 'Word-Dokument wird geschrieben', pptx: 'Folien werden zusammengestellt', odt: 'LibreOffice-Dokument wird geschrieben' },
   stepFinish: { docx: 'SmartArt und Diagramme werden hinzugefügt, letzte Prüfungen', pptx: 'Letzte Prüfungen', odt: 'Letzte Prüfungen' },
   done: (seconds, diagrams) => `Fertig in ${seconds} s${diagrams ? `, ${diagrams} ${diagrams > 1 ? 'Diagramme' : 'Diagramm'}` : ''}.`,
-  download: (name) => `${name} herunterladen`,
+  downloaded: (name) => `Heruntergeladen: ${name}`,
+  /** The file's name when the text gives none (file-name.mjs). */
+  untitled: 'Dokument',
   openIn: {
     docx: 'Öffnen Sie es in Word: Klicken Sie auf ein Feld, um es neu zu beschriften, ziehen Sie es und seine Pfeile folgen.',
     pptx: 'Öffnen Sie es in PowerPoint: Jedes Feld ist eine Form, die Sie neu beschriften, verschieben und neu gestalten können.',

@@ -77,17 +77,18 @@ export const messages = {
   optLangHint: (tag) => `Word checks spelling and grammar in it. Empty: your browser’s, ${tag}. A lang: in the Markdown wins.`,
   optLangInvalid: (tag) => `Not a language tag such as fr-FR or en-GB: your browser’s, ${tag}, is used.`,
 
-  convertTo: { docx: 'Convert to Word (.docx)', pptx: 'Convert to PowerPoint (.pptx)', odt: 'Convert to LibreOffice (.odt)' },
+  downloadAs: { docx: 'Download as Word (.docx)', pptx: 'Download as PowerPoint (.pptx)', odt: 'Download as LibreOffice (.odt)' },
+  downloadAgain: 'Download again',
   formatLegend: 'Choose what to make',
   formatNote: {
     docx: '',
     pptx: 'One slide per diagram, titled with the heading above it. The text around the diagrams is left out.',
     odt: 'For LibreOffice Writer. Flowcharts are drawn as shapes; the other diagram types are not drawn yet.',
   },
-  convertQueued: 'Will convert as soon as the engine is ready…',
-  converting: 'Converting…',
-  emptyInput: 'There is nothing to convert yet: write or paste some Markdown first.',
-  convertShortcut: 'Shortcut: Ctrl+Enter (⌘+Enter on a Mac)',
+  preparingQueued: 'The document will be prepared as soon as the engine is ready…',
+  preparing: 'Preparing the document…',
+  emptyInput: 'There is nothing to download yet: write or paste some Markdown first.',
+  downloadShortcut: 'Shortcut: Ctrl+Enter (⌘+Enter on a Mac)',
 
   howTitle: 'How it works',
   how1Title: 'Write or paste Markdown',
@@ -112,7 +113,7 @@ export const messages = {
   faqDocumentA: 'Yes, Pandoc converts it: headings as Word heading styles, tables, lists, footnotes, code, and LaTeX maths as Word equations. The VS Code extension and the command line also apply your company’s Word template and page setup.',
 
   faqPasteQ: 'How do I put the diagram into a document I already have?',
-  faqPasteA: 'Convert, then press Copy for Word and paste with Ctrl+V: the boxes and arrows arrive as Word shapes in a drawing canvas, still editable. SmartArt and charts arrive as shapes too; to keep them as SmartArt and charts, open the downloaded file and copy the diagram from there.',
+  faqPasteA: 'Press Copy for Word and paste with Ctrl+V: the boxes and arrows arrive as Word shapes in a drawing canvas, still editable. SmartArt and charts arrive as shapes too; to keep them as SmartArt and charts, open the downloaded file and copy the diagram from there.',
   faqPlantUmlQ: 'Do I need Java or a PlantUML server?',
   faqPlantUmlA: 'No. md2nativedocx reads the PlantUML text with its own code and draws the diagram itself: PlantUML is never run and nothing is sent anywhere. An !include is not followed; the page tells you instead.',
   faqPlantUmlTypesQ: 'Which PlantUML diagrams are supported?',
@@ -141,7 +142,9 @@ export const messages = {
   stepWrite: { docx: 'Writing the Word document', pptx: 'Putting the slides together', odt: 'Writing the LibreOffice document' },
   stepFinish: { docx: 'Adding SmartArt and charts, final checks', pptx: 'Final checks', odt: 'Final checks' },
   done: (seconds, diagrams) => `Done in ${seconds} s${diagrams ? `, ${diagrams} diagram${diagrams > 1 ? 's' : ''}` : ''}.`,
-  download: (name) => `Download ${name}`,
+  downloaded: (name) => `Downloaded: ${name}`,
+  /** The file's name when the text gives none (file-name.mjs). */
+  untitled: 'Document',
   openIn: {
     docx: 'Open it in Word: click a box to retype it, drag it and its arrows follow.',
     pptx: 'Open it in PowerPoint: every box is a shape you can retype, move and restyle.',

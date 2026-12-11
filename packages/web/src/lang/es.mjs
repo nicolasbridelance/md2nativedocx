@@ -71,17 +71,18 @@ export const messages = {
   optLangHint: (tag) => `Word revisa en él la ortografía y la gramática. Vacío: el de su navegador, ${tag}. Un lang: en el Markdown tiene prioridad.`,
   optLangInvalid: (tag) => `No es una etiqueta de idioma como es-ES o en-GB: se usa el de su navegador, ${tag}.`,
 
-  convertTo: { docx: 'Convertir a Word (.docx)', pptx: 'Convertir a PowerPoint (.pptx)', odt: 'Convertir a LibreOffice (.odt)' },
+  downloadAs: { docx: 'Descargar en Word (.docx)', pptx: 'Descargar en PowerPoint (.pptx)', odt: 'Descargar en LibreOffice (.odt)' },
+  downloadAgain: 'Descargar de nuevo',
   formatLegend: 'Elija qué crear',
   formatNote: {
     docx: '',
     pptx: 'Una diapositiva por diagrama, titulada con el encabezado que lo precede. El texto alrededor de los diagramas se omite.',
     odt: 'Para LibreOffice Writer. Los diagramas de flujo se dibujan como formas; los demás tipos de diagramas aún no.',
   },
-  convertQueued: 'Se convertirá en cuanto el motor esté listo…',
-  converting: 'Convirtiendo…',
-  emptyInput: 'Aún no hay nada que convertir: primero escriba o pegue algo de Markdown.',
-  convertShortcut: 'Atajo: Ctrl+Intro (⌘+Intro en un Mac)',
+  preparingQueued: 'El documento se preparará en cuanto el motor esté listo…',
+  preparing: 'Preparando el documento…',
+  emptyInput: 'Aún no hay nada que descargar: primero escriba o pegue algo de Markdown.',
+  downloadShortcut: 'Atajo: Ctrl+Intro (⌘+Intro en un Mac)',
 
   howTitle: 'Cómo funciona',
   how1Title: 'Escriba o pegue Markdown',
@@ -106,7 +107,7 @@ export const messages = {
   faqDocumentA: 'Sí, lo convierte Pandoc: títulos como estilos de título de Word, tablas, listas, notas al pie, código y fórmulas LaTeX como ecuaciones de Word. La extensión de VS Code y la línea de comandos aplican además la plantilla de Word y el diseño de página de su empresa.',
 
   faqPasteQ: '¿Cómo pongo el diagrama en un documento que ya tengo?',
-  faqPasteA: 'Convierta, pulse Copiar para Word y pegue con Ctrl+V: los cuadros y flechas llegan como formas de Word en un lienzo de dibujo, aún editables. SmartArt y gráficos también llegan como formas; para conservarlos como SmartArt y gráficos, abra el archivo descargado y copie el diagrama desde allí.',
+  faqPasteA: 'Pulse Copiar para Word y pegue con Ctrl+V: los cuadros y flechas llegan como formas de Word en un lienzo de dibujo, aún editables. SmartArt y gráficos también llegan como formas; para conservarlos como SmartArt y gráficos, abra el archivo descargado y copie el diagrama desde allí.',
   faqPlantUmlQ: '¿Necesito Java o un servidor PlantUML?',
   faqPlantUmlA: 'No. md2nativedocx lee el texto PlantUML con su propio código y dibuja el diagrama él mismo: PlantUML nunca se ejecuta y no se envía nada. Un !include no se sigue; la página se lo indica.',
   faqPlantUmlTypesQ: '¿Qué diagramas PlantUML se admiten?',
@@ -135,7 +136,9 @@ export const messages = {
   stepWrite: { docx: 'Escribiendo el documento de Word', pptx: 'Montando las diapositivas', odt: 'Escribiendo el documento de LibreOffice' },
   stepFinish: { docx: 'Añadiendo SmartArt y gráficos, comprobaciones finales', pptx: 'Comprobaciones finales', odt: 'Comprobaciones finales' },
   done: (seconds, diagrams) => `Hecho en ${seconds} s${diagrams ? `, ${diagrams} diagrama${diagrams > 1 ? 's' : ''}` : ''}.`,
-  download: (name) => `Descargar ${name}`,
+  downloaded: (name) => `Descargado: ${name}`,
+  /** The file's name when the text gives none (file-name.mjs). */
+  untitled: 'Documento',
   openIn: {
     docx: 'Ábralo en Word: haga clic en un cuadro para reescribirlo, arrástrelo y sus flechas lo siguen.',
     pptx: 'Ábrala en PowerPoint: cada cuadro es una forma que puede reescribir, mover y cambiar de estilo.',

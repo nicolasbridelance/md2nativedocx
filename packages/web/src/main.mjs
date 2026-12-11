@@ -15,13 +15,15 @@ import { BUILD_INFO } from './build-info.mjs';
 import { WAY_BACK_NOTES, wayBackNotes } from './way-back-notes.mjs';
 import { WORD_FILE_LIMITS } from '../../cli/src/word/docx-file.mjs';
 import { setUpLivePreview } from './live-preview.mjs';
+import { repairDiagramInput } from './diagram-input.mjs';
+import { baseName, cleanFileName, documentTitle, outputFileName } from './file-name.mjs';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const editor = /** @type {HTMLTextAreaElement} */ ($('markdown'));
-const convertButton = /** @type {HTMLButtonElement} */ ($('convert'));
+const downloadButton = /** @type {HTMLButtonElement} */ ($('download-button'));
+const copyButton = /** @type {HTMLButtonElement} */ ($('copy-button'));
 const engineProgress = /** @type {HTMLProgressElement} */ ($('engine-progress'));
 const engineAction = /** @type {HTMLButtonElement} */ ($('engine-action'));
-const download = /** @type {HTMLAnchorElement} */ ($('download'));
 const options = {
   smartArt: /** @type {HTMLInputElement} */ ($('opt-smartart')),
   nativeCharts: /** @type {HTMLInputElement} */ ($('opt-charts')),
@@ -51,13 +53,23 @@ const DRAFT_KEY = page.id === 'markdown-to-word' ? 'draft' : `draft.${page.id}`;
 
 /** @type {{ phase: string, loaded?: number, total?: number, ms?: number, reason?: string }} */
 let engine = { phase: 'idle' };
-/** @type {null | { id: number, format: Format, step: string, done?: number, total?: number, waiting: boolean }} total stays undefined until the diagrams are counted */
+/**
+ * A document being prepared, then its steps until the next one. `total` stays undefined until the diagrams are
+ * counted; `settle` hands the result to whoever asked for it (the download, or Copy for Word).
+ * @typedef {{ id: number, format: Format, markdown: string, version: number, step: string, done?: number, total?: number, waiting: boolean, settle: (made: Made | null) => void }} Job
+ */
+/** @type {Job | null} */
 let job = null;
 let nextJobId = 1;
 let sourceName = '';
-let downloadUrl = '';
-/** The last Word conversion's clipboard form. @type {{ html: string, text: string } | null} */
-let copyContent = null;
+/**
+ * A prepared document: its file (an object URL), the name it is saved under and, for Word, its clipboard form.
+ * @typedef {{ version: number, format: Format, name: string, url: string, copy: { html: string, text: string } | null, downloaded: boolean }} Made
+ */
+/** The last document prepared, kept while the text, format and options it was made from stay the same. @type {Made | null} */
+let made = null;
+/** Bumped on each change to what the document is made from: a prepared one is then out of date. */
+let inputVersion = 0;
 /** The Word document being read into the editor, if any; the last one opened wins. @type {null | { id: number, file: File }} */
 let wordJob = null;
 /** @typedef {'docx' | 'pptx' | 'odt'} Format */
@@ -127,7 +139,7 @@ function renderFormat() {
   const format = currentFormat();
   for (const input of formatInputs) input.checked = input.value === format;
   $('convert-box').dataset.format = format;
-  if (!convertButton.disabled) convertButton.textContent = t.convertTo[format];
+  renderAction();
   const note = $('format-note');
   note.textContent = t.formatNote[format];
   note.hidden = !t.formatNote[format];
@@ -138,6 +150,7 @@ function renderFormat() {
 for (const input of formatInputs) {
   input.addEventListener('change', () => {
     chosenFormat = /** @type {Format} */ (input.value);
+    inputChanged();
     renderFormat();
   });
 }
@@ -237,38 +250,65 @@ function renderJob() {
   });
 }
 
-function convert() {
+/** A document being prepared, still on its steps. */
+const preparing = () => job !== null && job.step !== 'done';
+
+/** The prepared document, if nothing it was made from has changed since. */
+const upToDate = () => (made?.version === inputVersion ? made : null);
+
+/** The text, the format or an option changed: the document prepared before is not this one any more. */
+function inputChanged() {
+  inputVersion += 1;
+  if (made) URL.revokeObjectURL(made.url);
+  made = null;
+  renderAction();
+}
+
+/** The download button and Copy for Word: what a click does now. */
+function renderAction() {
+  const busy = preparing();
+  downloadButton.disabled = busy;
+  copyButton.disabled = busy;
+  if (busy) downloadButton.textContent = job?.waiting ? t.preparingQueued : t.preparing;
+  else downloadButton.textContent = upToDate()?.downloaded ? t.downloadAgain : t.downloadAs[currentFormat()];
+}
+
+/**
+ * Prepares the document from the editor's text, showing its steps.
+ * @returns {Promise<Made | null>} `null` when there is nothing to prepare or it failed (the page says why).
+ */
+function prepare() {
   const markdown = editor.value;
   const result = $('result');
   result.hidden = false;
   const status = $('result-status');
   status.className = 'status';
-  download.hidden = true;
-  $('open-hint').hidden = true;
-  $('copy-word').hidden = true;
-  copyContent = null;
-  $('warnings').hidden = true;
-  $('feedback').hidden = true;
+  for (const id of ['saved-name', 'open-hint', 'into-hint', 'warnings', 'feedback']) $(id).hidden = true;
+  $('copy-status').textContent = t.copyHint;
   if (!markdown.trim()) {
     $('steps').replaceChildren();
     status.textContent = t.emptyInput;
     job = null;
-    return;
+    return Promise.resolve(null);
   }
   if (engine.phase === 'failed' || engine.phase === 'idle' || engine.phase === 'saveData') startEngine();
   status.textContent = '';
   const format = currentFormat();
-  job = { id: nextJobId++, format, step: 'read', done: 0, total: undefined, waiting: engine.phase !== 'ready' };
-  convertButton.disabled = true;
-  convertButton.textContent = job.waiting ? t.convertQueued : t.converting;
+  /** @type {(made: Made | null) => void} */
+  let settle = () => {};
+  const settled = /** @type {Promise<Made | null>} */ (new Promise((resolve) => (settle = resolve)));
+  job = { id: nextJobId++, format, markdown, version: inputVersion, step: 'read', done: 0, total: undefined, waiting: engine.phase !== 'ready', settle };
+  renderAction();
   renderJob();
+  const named = repairDiagramInput(markdown).markdown;
   worker.postMessage({
     type: 'convert',
     id: job.id,
     markdown,
     options: {
       format,
-      title: outputName(''),
+      // A deck's title, in its properties: the document's own, else the file's name; the engine's otherwise.
+      title: documentTitle(named) || cleanFileName(baseName(sourceName)) || undefined,
       smartArt: options.smartArt.checked,
       nativeCharts: options.nativeCharts.checked,
       toc: options.toc.checked,
@@ -276,29 +316,64 @@ function convert() {
     },
   });
   if (window.matchMedia('(max-width: 860px)').matches) result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-}
-
-function finishJob() {
-  convertButton.disabled = false;
-  convertButton.textContent = t.convertTo[currentFormat()];
+  return settled;
 }
 
 /**
- * A file name for the result: the opened file's, else the document's title or first heading.
- * @param {string} extension With its dot, or empty for the bare name.
+ * Saves the prepared document as the browser saves a download. Started by the page once the document is
+ * ready, which a browser may block (Safari on iOS can): the button then says "Download again", a click of
+ * the person's own.
+ * @param {Made} document_
  */
-function outputName(extension) {
-  let base = sourceName.replace(/\.[^.]+$/, '');
-  if (!base) {
-    const text = editor.value;
-    const title = /^---\s*\n[\s\S]*?^title:\s*["']?(.+?)["']?\s*$/m.exec(text)?.[1] ?? /^#\s+(.+)$/m.exec(text)?.[1] ?? '';
-    base = title;
+function save(document_) {
+  const link = Object.assign(document.createElement('a'), { href: document_.url, download: document_.name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  document_.downloaded = true;
+  $('saved-name').textContent = t.downloaded(document_.name);
+  $('saved-name').hidden = false;
+  $('open-hint').textContent = t.openIn[document_.format];
+  $('open-hint').hidden = false;
+  renderAction();
+}
+
+/** The button: the document saved, prepared first unless it already is. */
+async function download() {
+  if (preparing()) return;
+  const ready = upToDate() ?? (await prepare());
+  if (ready) save(ready);
+}
+
+/** Says why there is nothing to copy (empty text, failed conversion): the page already shows the reason. */
+class NothingToCopy extends Error {}
+
+/**
+ * Puts the Word document on the clipboard as HTML (diagrams as VML shapes) and as plain text (the Markdown),
+ * prepared first unless it already is. Written within the click, the content promised for when it is ready:
+ * the browser treats it as the person's own copy even when the engine is still downloading.
+ */
+async function copyForWord() {
+  if (preparing() || currentFormat() !== 'docx') return;
+  const ready = upToDate();
+  const copy = (ready ? Promise.resolve(ready) : prepare()).then((document_) => {
+    if (!document_?.copy) throw new NothingToCopy();
+    return document_.copy;
+  });
+  const status = $('copy-status');
+  try {
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        'text/html': copy.then((c) => new Blob([c.html], { type: 'text/html' })),
+        'text/plain': copy.then((c) => new Blob([c.text], { type: 'text/plain' })),
+      }),
+    ]);
+    status.textContent = t.copied;
+    $('into-hint').hidden = false;
+  } catch (err) {
+    if (await copy.then(() => false, (reason) => reason instanceof NothingToCopy)) return; // the page says why
+    status.textContent = t.copyRefused(err instanceof Error ? err.message : String(err));
   }
-  // Letters and digits of any script stay as they are (Отчёт, 版本回顾, Procédure); spaces and punctuation,
-  // which some systems refuse in a file name, become hyphens.
-  base = base.normalize('NFC').replace(/[^\p{L}\p{M}\p{N}_.-]+/gu, '-').replace(/^[-.]+|[-.]+$/g, '');
-  base = [...base].slice(0, 60).join('');
-  return `${base || 'document'}${extension}`;
 }
 
 worker.onmessage = (event) => {
@@ -311,7 +386,7 @@ worker.onmessage = (event) => {
     renderEngine();
     if (message.phase === 'ready' && job?.waiting) {
       job.waiting = false;
-      convertButton.textContent = t.converting;
+      renderAction();
     }
     if (job) renderJob();
   } else if (message.type === 'engine-failed') {
@@ -325,25 +400,21 @@ worker.onmessage = (event) => {
       job.done = message.done;
       job.total = message.total;
     }
-    convertButton.textContent = t.converting;
+    renderAction();
     renderJob();
   } else if (message.type === 'done' && job && message.id === job.id) {
     job.step = 'done';
     renderJob();
-    finishJob();
-    if (downloadUrl) URL.revokeObjectURL(downloadUrl);
     const format = /** @type {Format} */ (message.format);
-    downloadUrl = URL.createObjectURL(new Blob([message.document], { type: MIME[format] }));
-    const name = outputName(`.${format}`);
-    download.href = downloadUrl;
-    download.download = name;
-    download.textContent = t.download(name);
-    download.hidden = false;
-    $('open-hint').textContent = t.openIn[format];
-    $('open-hint').hidden = false;
-    copyContent = message.copy ?? null;
-    $('copy-word').hidden = !copyContent;
-    $('copy-status').textContent = t.copyHint;
+    if (made) URL.revokeObjectURL(made.url);
+    made = {
+      version: job.version,
+      format,
+      name: outputFileName({ sourceName, markdown: repairDiagramInput(job.markdown).markdown, untitled: t.untitled, extension: `.${format}` }),
+      url: URL.createObjectURL(new Blob([message.document], { type: MIME[format] })),
+      copy: message.copy ?? null,
+      downloaded: false,
+    };
     const status = $('result-status');
     status.className = 'status ok';
     status.textContent = t.done((message.ms / 1000).toLocaleString(lang, { maximumFractionDigits: 1 }), message.diagrams);
@@ -352,15 +423,18 @@ worker.onmessage = (event) => {
     $('warnings-title').textContent = t.warningsTitle(warnings.length);
     $('warnings-list').replaceChildren(...warnings.map((w) => Object.assign(document.createElement('li'), { textContent: w })));
     showFeedback({ format, types: message.types ?? {}, kinds: message.kinds, warnings, ms: message.ms });
-    download.focus();
+    job.settle(made);
+    renderAction();
   } else if (message.type === 'failed' && job && message.id === job.id) {
-    finishJob();
+    const failed = job;
     $('steps').replaceChildren();
     const status = $('result-status');
     status.className = 'status error';
     status.textContent = `${t.failed} ${message.message}`;
-    showFeedback({ format: job.format, types: {}, warnings: [], error: String(message.message) });
+    showFeedback({ format: failed.format, types: {}, warnings: [], error: String(message.message) });
     job = null;
+    failed.settle(null);
+    renderAction();
   }
 };
 
@@ -368,7 +442,12 @@ worker.onerror = (event) => {
   event.preventDefault();
   engine = { phase: 'failed', reason: 'internal' };
   renderEngine();
-  finishJob();
+  const lost = preparing() ? job : null;
+  if (lost) {
+    job = null;
+    lost.settle(null);
+  }
+  renderAction();
 };
 
 // --- feedback ------------------------------------------------------------------------------------------
@@ -391,29 +470,6 @@ function showFeedback(facts) {
   $('feedback').hidden = false;
 }
 
-// --- copy for Word ---------------------------------------------------------------------------------
-
-/**
- * Puts the last Word conversion on the clipboard as HTML (diagrams as VML shapes) and as plain text (the
- * Markdown). Written within the click, so the browser treats it as the person's own copy.
- */
-async function copyForWord() {
-  if (!copyContent) return;
-  const status = $('copy-status');
-  try {
-    await navigator.clipboard.write([
-      new ClipboardItem({
-        'text/html': new Blob([copyContent.html], { type: 'text/html' }),
-        'text/plain': new Blob([copyContent.text], { type: 'text/plain' }),
-      }),
-    ]);
-    status.textContent = t.copied;
-  } catch (err) {
-    status.textContent = t.copyRefused(err instanceof Error ? err.message : String(err));
-  }
-}
-$('copy-button').addEventListener('click', copyForWord);
-
 // --- editor --------------------------------------------------------------------------------------
 
 function renderEditorMeta() {
@@ -423,6 +479,7 @@ function renderEditorMeta() {
 
 let saveTimer = 0;
 editor.addEventListener('input', () => {
+  inputChanged();
   renderEditorMeta();
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
@@ -435,9 +492,10 @@ function setText(text, name = '') {
   editor.value = text;
   sourceName = name;
   store.set(DRAFT_KEY, text);
+  inputChanged();
   renderEditorMeta();
   preview.refresh();
-  if (!convertButton.disabled) renderFormat();
+  renderFormat();
 }
 
 /** @param {File} file */
@@ -554,19 +612,22 @@ for (const [key, input] of Object.entries(options)) {
   if (saved === 'true' || saved === 'false') input.checked = saved === 'true';
   input.addEventListener('change', () => {
     store.set(`option.${key}`, String(input.checked));
+    inputChanged();
     if (key === 'smartArt') preview.refresh();
   });
 }
 languageInput.value = store.get('option.lang') ?? '';
 languageInput.addEventListener('input', () => {
   store.set('option.lang', languageInput.value.trim());
+  inputChanged();
   renderLanguageOption();
   preview.refresh();
 });
 
-convertButton.addEventListener('click', convert);
+downloadButton.addEventListener('click', () => void download());
+copyButton.addEventListener('click', () => void copyForWord());
 editor.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !convertButton.disabled) convert();
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void download();
 });
 engineAction.addEventListener('click', startEngine);
 
