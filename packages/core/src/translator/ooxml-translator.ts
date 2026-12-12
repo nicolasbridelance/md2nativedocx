@@ -516,6 +516,7 @@ function renderContent(
   }
 
   const attachBox = attachBoxResolver(flowchart, layout);
+  const names = edgeNames(flowchart);
   flowchart.edges.forEach((edge, i) => {
     const from = attachBox(edge.from);
     const to = attachBox(edge.to);
@@ -531,13 +532,28 @@ function renderContent(
     // Per-edge stroke color/width from `linkStyle` takes priority over the
     // global default (spec §6.3).
     const edgeLine = hexColor(edge.stroke, line);
-    parts.push(renderEdge(fromId, toId, edge.from, edge.to, edge.type, geometry, edgeLine, edge.strokeWidth, nextId, scale));
+    parts.push(renderEdge(fromId, toId, names[i]!, edge.type, geometry, edgeLine, edge.strokeWidth, nextId, scale));
     if (edge.label && edge.labelRuns) {
-      parts.push(renderEdgeLabel(edge.labelRuns, geometry.points, [from, to, ...otherBoxes], nextId(), scale));
+      parts.push(renderEdgeLabel(names[i]!, edge.labelRuns, geometry.points, [from, to, ...otherBoxes], nextId(), scale));
     }
   });
 
   return parts.join('\n');
+}
+
+/**
+ * The name of each edge's connector, unique in the diagram: `A--B`, then `A--B (2)` for a second link between
+ * the same two nodes. Its label is named after it (`A--B label`), the only trace in the document of which arrow
+ * a label belongs to once someone has deleted or moved shapes in Word (ADR 0015, D2).
+ */
+function edgeNames(flowchart: Flowchart): string[] {
+  const seen = new Map<string, number>();
+  return flowchart.edges.map((edge) => {
+    const name = `${edge.from}--${edge.to}`;
+    const count = (seen.get(name) ?? 0) + 1;
+    seen.set(name, count);
+    return count === 1 ? name : `${name} (${count})`;
+  });
 }
 
 /**
@@ -1224,7 +1240,7 @@ function bentConnectorGeometry(points: { x: number; y: number }[]): string {
  * elbow connector when that stays clear ({@link elbowConnectorGeometry}),
  * Dagre's polyline otherwise ({@link bentConnectorGeometry}).
  *
- * `cNvPr/name` is set to `"{mermaidFromId}--{mermaidToId}"` rather than a
+ * `cNvPr/name` is set to `"{mermaidFromId}--{mermaidToId}"` ({@link edgeNames}) rather than a
  * generic label (spec follow-up, `docs/specs/FUTURE_docx2mermaid_SPEC.md` §4) — no
  * downside here, unlike node `name`: connectors don't currently carry a
  * friendlier alternative Word would otherwise show in its Selection Pane.
@@ -1251,8 +1267,7 @@ function bentConnectorGeometry(points: { x: number; y: number }[]): string {
 function renderEdge(
   fromId: number,
   toId: number,
-  mermaidFromId: string,
-  mermaidToId: string,
+  name: string,
   type: EdgeType,
   geometry: ConnectorGeometry,
   line: string,
@@ -1291,7 +1306,7 @@ function renderEdge(
     lineStyle.tailEnd !== 'none'
       ? `        <a:tailEnd type="${lineStyle.tailEnd}" w="${markerSize}" len="${markerSize}"/>`
       : '';
-  const safeName = escapeXml(`${mermaidFromId}--${mermaidToId}`);
+  const safeName = escapeXml(name);
   const isSelfLoop = fromId === toId;
   const connectionProps = isSelfLoop
     ? '    <wps:cNvSpPr/>'
@@ -1360,9 +1375,11 @@ function edgeLabelSizeEmu(labelRuns: LabelToken[]): { cx: number; cy: number } {
  * and target (a common case: a decision node's branches fan out past a third
  * node) would otherwise get the label superimposed on it. It is a sibling
  * shape rather than text on the connector itself: Word renders connector-owned
- * text along the line, which is unreadable for a diagram caption.
+ * text along the line, which is unreadable for a diagram caption. Named after
+ * its edge, see {@link edgeNames}.
  */
 function renderEdgeLabel(
+  edgeName: string,
   labelRuns: LabelToken[],
   points: { x: number; y: number }[],
   boxes: Box[],
@@ -1383,7 +1400,7 @@ function renderEdgeLabel(
 
   return [
     '  <wps:wsp>',
-    `    <wps:cNvPr id="${id}" name="EdgeLabel"/>`,
+    `    <wps:cNvPr id="${id}" name="${escapeXml(`${edgeName} label`)}"/>`,
     '    <wps:cNvSpPr txBox="1"/>',
     '    <wps:spPr>',
     '      <a:xfrm>',

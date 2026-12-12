@@ -199,6 +199,8 @@ export function docxFromParts(parts) {
  * @property {number} drawings Drawings Pandoc does not read (shapes, charts Mermaid cannot draw, SmartArt not
  *   drawn by this project) written as `[drawing: …]`. A SmartArt this project wrote, a pie, bar, line or radar
  *   chart and a canvas of shapes and connectors that reads as a flowchart come back as Mermaid, not counted.
+ * @property {number} looseEnds Arrows attached to nothing at one end, and labels without their arrow, left out of a
+ *   flowchart: what stays in Word when a box or an arrow is deleted (`word-flowchart.mjs`).
  * @property {number} tablesFlattened Tables with a cell of several lines (paragraphs, a list, a nested
  *   table…) brought to one line each (`word-table-cells.mjs`), which Markdown would otherwise lose whole.
  * @property {number} revisions Tracked insertions, deletions and replacements written as CriticMarkup
@@ -277,10 +279,10 @@ function withDrawingPlaceholders(xml, report, diagramSource) {
  * Mermaid can draw again or a canvas of shapes and connectors that reads as a flowchart: its data part (`r:dm`)
  * or chart part (`c:chart`'s `r:id`) is found through the main document's relationships, never outside the
  * package; a VML canvas's connectors are found in the settings part's connector rules.
- * @param {Array<{ name: string, data: string | Uint8Array }>} parts
+ * @param {Array<{ name: string, data: string | Uint8Array }>} parts @param {WordMarkdownReport} report
  * @returns {(block: string) => string | null}
  */
-function diagramSources(parts) {
+function diagramSources(parts, report) {
   const settings = parts.find((p) => p.name === 'word/settings.xml')?.data;
   const rules = connectorRules(typeof settings === 'string' ? settings : undefined);
   const rels = parts.find((p) => p.name === 'word/_rels/document.xml.rels')?.data;
@@ -306,7 +308,7 @@ function diagramSources(parts) {
     if (smartArt !== undefined) return mermaidFromSmartArt(smartArt);
     const chart = part(/<c:chart\b[^>]*\br:id="([^"]+)"/.exec(block)?.[1], 'chart');
     if (chart !== undefined) return mermaidFromChart(chart);
-    return mermaidFromCanvas(block, rules);
+    return mermaidFromCanvas(block, rules, report);
   };
 }
 
@@ -457,11 +459,11 @@ function sanitize(node, report) {
  */
 export function markdownFromWord(convert, flatOpc, options = {}) {
   /** @type {WordMarkdownReport} */
-  const report = { unsafeLinks: 0, images: 0, drawings: 0, tablesFlattened: 0, revisions: 0, comments: 0 };
+  const report = { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0, revisions: 0, comments: 0 };
   const given = partsFromFlatOpc(flatOpc, options);
   const main = given.find((p) => p.name === 'word/document.xml');
   const paragraphs = options.paragraphs && typeof main?.data === 'string' ? bodyParagraphTexts(main.data) : undefined;
-  const diagramSource = diagramSources(given);
+  const diagramSource = diagramSources(given, report);
   /** @type {Map<string, Diagram>} */
   let diagrams = new Map();
   let calloutPrefix = '';

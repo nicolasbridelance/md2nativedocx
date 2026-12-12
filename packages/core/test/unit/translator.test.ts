@@ -243,7 +243,7 @@ test('edges carry arrow heads and per-type line styles (spec §6.2)', () => {
 
 test('edge labels are rendered at the connector midpoint (spec §6.2)', () => {
   const xml = translate('graph TD\n  A[A] -->|Oui| B[B]');
-  assert.ok(xml.includes('EdgeLabel'));
+  assert.ok(/name="[^"]+--[^"]+ label"/.test(xml));
   assert.ok(xml.includes('>Oui<'));
 });
 
@@ -477,7 +477,7 @@ test('an edge label sits on the connector segment midpoint, not the node-center 
   // (EDGE_LABEL_CX, sized for a short caption) centered on the connector's
   // x, which can now be narrower than that fixed label width since node
   // width is text-driven — a 1px overhang for single-char labels, not a bug.
-  const label = /<wps:cNvPr id="\d+" name="EdgeLabel"\/>[\s\S]*?<a:off x="(-?\d+)" y="(-?\d+)"\/>/.exec(xml);
+  const label = /<wps:cNvPr id="\d+" name="[^"]* label"\/>[\s\S]*?<a:off x="(-?\d+)" y="(-?\d+)"\/>/.exec(xml);
   assert.ok(label);
   const y = Number(label[2]);
   // A[A] is 57.5px tall (see the connector-perimeter test above), so its
@@ -530,7 +530,7 @@ test('an edge label wider than the rank gap does not overhang either end box (LR
     assert.ok(m);
     return { left: Number(m[1]), right: Number(m[1]) + Number(m[2]) };
   };
-  const label = span(/name="EdgeLabel"\/>[\s\S]*?<a:off x="(-?\d+)" y="-?\d+"\/>\s*<a:ext cx="(\d+)"/);
+  const label = span(/name="[^"]* label"\/>[\s\S]*?<a:off x="(-?\d+)" y="-?\d+"\/>\s*<a:ext cx="(\d+)"/);
   const a = span(/name="A" descr="[^"]*"\/>[\s\S]*?<a:off x="(-?\d+)" y="-?\d+"\/>\s*<a:ext cx="(\d+)"/);
   const b = span(/name="B" descr="[^"]*"\/>[\s\S]*?<a:off x="(-?\d+)" y="-?\d+"\/>\s*<a:ext cx="(\d+)"/);
   assert.ok(label.left >= a.right, `label starts at ${label.left}, inside A (ends ${a.right})`);
@@ -620,7 +620,7 @@ test('a label on a routed edge sits on the real path, not inside the node it rou
   assert.ok(actionBox);
   const [, , ax, ay, aw, ah] = actionBox!.map(Number);
   // "non" is B->D's label.
-  const label = /<wps:cNvPr id="\d+" name="EdgeLabel"\/>[\s\S]*?<a:off x="(\d+)" y="(\d+)"\/>[\s\S]*?>non</.exec(
+  const label = /<wps:cNvPr id="\d+" name="[^"]* label"\/>[\s\S]*?<a:off x="(\d+)" y="(\d+)"\/>[\s\S]*?>non</.exec(
     xml,
   );
   assert.ok(label, 'expected to find the "non" edge label');
@@ -714,7 +714,7 @@ test('the diagram extent grows to fit a self-loop\'s bulge, instead of clipping 
 
 test('a labeled self-loop still positions its edge label near the loop, not at the diagram origin', () => {
   const xml = translate('graph TD\n  A -->|retry| A');
-  const label = /<wps:cNvPr id="\d+" name="EdgeLabel"\/>[\s\S]*?<a:off x="(\d+)" y="(\d+)"\/>/.exec(xml);
+  const label = /<wps:cNvPr id="\d+" name="[^"]* label"\/>[\s\S]*?<a:off x="(\d+)" y="(\d+)"\/>/.exec(xml);
   assert.ok(label, 'expected to find the "retry" edge label');
   assert.ok(xml.includes('>retry<'));
 });

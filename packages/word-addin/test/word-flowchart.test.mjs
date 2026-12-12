@@ -128,12 +128,81 @@ test('other diagrams drawn as shapes, and canvases a flowchart never holds, stay
     assert.equal(mermaidFromCanvas(fragment, new Map()), null, source);
   }
   const { fragment } = renderDiagram('flowchart LR\n  A --> B', { smartArt: false });
-  // A connector free at one end.
+  // No connector attached at both ends.
   assert.equal(mermaidFromCanvas(fragment.replace(/<a:endCxn [^>]*\/>/, ''), new Map()), null);
   // A picture in the canvas.
   assert.equal(mermaidFromCanvas(fragment.replace('</wpc:wpc>', '<wps:wsp><pic:pic/></wps:wsp></wpc:wpc>'), new Map()), null);
   // Shapes but no connector.
   assert.equal(mermaidFromCanvas(renderDiagram('flowchart LR\n  A\n  B', { smartArt: false }).fragment, new Map()), null);
+});
+
+/** `source` drawn by the core, with the shapes `names` deleted as Word deletes them: connectors keep their other end. */
+function withoutShapes(source, ...names) {
+  let { fragment } = renderDiagram(source, { smartArt: false });
+  for (const name of names) {
+    const found = [...fragment.matchAll(/<wps:wsp>[\s\S]*?<\/wps:wsp>/g)].filter(([xml]) => xml.includes(` name="${name}"`));
+    assert.equal(found.length, 1, name);
+    const id = /<wps:cNvPr id="(\d+)"/.exec(found[0][0])[1];
+    fragment = fragment.replace(found[0][0], '').replace(new RegExp(`<a:(?:st|end)Cxn id="${id}"[^>]*/>`, 'g'), '');
+  }
+  const report = { looseEnds: 0 };
+  return { back: mermaidFromCanvas(fragment, new Map(), report), ...report };
+}
+
+const ORDER = 'flowchart LR\n  order --> check\n  check -->|yes| pack\n  check --> wait\n  wait -->|late| stop\n  pack --> ship';
+
+test('a box deleted in Word: the flowchart comes back without it, its free arrows counted', () => {
+  const { back, looseEnds } = withoutShapes(ORDER, 'pack');
+  assert.equal(looseEnds, 2);
+  assert.deepEqual(meaning(back).edges, ['check arrow  wait', 'order arrow  check', 'wait arrow late stop']);
+  assert.ok(!meaning(back).nodes.some((n) => n.startsWith('pack')));
+});
+
+test('an arrow deleted in Word: its label goes, counted, and never to the arrow before it', () => {
+  const { back, looseEnds } = withoutShapes(ORDER, 'wait--stop');
+  assert.equal(looseEnds, 1);
+  assert.deepEqual(meaning(back).edges, ['check arrow  wait', 'check arrow yes pack', 'order arrow  check', 'pack arrow  ship']);
+  // An arrow deleted with its label leaves nothing behind.
+  assert.equal(withoutShapes(ORDER, 'wait--stop', 'wait--stop label').looseEnds, 0);
+});
+
+test('two arrows between the same boxes: a label stays with its own when the other is deleted', () => {
+  const source = 'flowchart TD\n  A --> B\n  A -->|second| B';
+  assertRoundTrip(source);
+  const kept = withoutShapes(source, 'A--B');
+  assert.deepEqual([meaning(kept.back).edges, kept.looseEnds], [['A arrow second B'], 0]);
+  const lost = withoutShapes(source, 'A--B (2)');
+  assert.deepEqual([meaning(lost.back).edges, lost.looseEnds], [['A arrow  B'], 1]);
+});
+
+test('a loop follows its box by name when the box was moved, and goes with it when deleted', () => {
+  const source = 'flowchart TD\n  A --> B\n  B -->|retry| B\n  A --> C';
+  const { fragment } = renderDiagram(source, { smartArt: false });
+  const moved = fragment.replace(/(name="B"[\s\S]*?<a:off x=")(\d+)/, (_, head, x) => head + (Number(x) + 5_000_000));
+  assert.notEqual(moved, fragment);
+  assert.deepEqual(meaning(mermaidFromCanvas(moved, new Map())).edges, meaning(source).edges);
+  const { back, looseEnds } = withoutShapes(source, 'B');
+  assert.deepEqual([meaning(back).edges, looseEnds], [['A arrow  C'], 2]);
+});
+
+test('labels of documents written before they were named after their arrow still come back', () => {
+  const { fragment } = renderDiagram(ORDER, { smartArt: false });
+  const old = fragment.replace(/name="[^"]* label"/g, 'name="EdgeLabel"');
+  assert.deepEqual(meaning(mermaidFromCanvas(old, new Map())), meaning(ORDER));
+});
+
+test('a subgraph whose boxes were all deleted keeps its title', () => {
+  const { back } = withoutShapes('flowchart TD\n  subgraph S [Group]\n    X\n  end\n  A --> B', 'X');
+  assert.ok(meaning(back).nodes.includes('S rect Group'), back);
+});
+
+test('in a compatibility-mode document, a deleted box leaves its connectors without a rule', () => {
+  const fixture = readFileSync(new URL('fixtures/flowchart-compat-mode.xml', import.meta.url), 'utf8');
+  const canvas = /<w:pict>[\s\S]*<\/w:pict>/.exec(fixture)[0].replace(/<v:rect id="pay"[\s\S]*?<\/v:rect>/, '');
+  const report = { looseEnds: 0 };
+  const back = mermaidFromCanvas(canvas, connectorRules(/<o:shapelayout[\s\S]*<\/o:shapelayout>/.exec(fixture)[0]), report);
+  assert.deepEqual(meaning(back).edges, ['check dotted no reject', 'start arrow  check']);
+  assert.equal(report.looseEnds, 2);
 });
 
 test('text from Word cannot break out of the Mermaid it is written into', () => {

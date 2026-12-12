@@ -1,7 +1,7 @@
 /**
  * Flowcharts drawn as shapes, read back as Mermaid: the add-in's way back (ADR 0014), step 2 of the round trip.
  *
- * A drawing canvas whose every connector is attached at both ends to a shape of the canvas comes back as a
+ * A drawing canvas with at least one connector attached at both ends to shapes of the canvas comes back as a
  * `flowchart`, retouched or not: what Word holds now is read, not what was converted. Measured on Word 16.0.20625
  * (2026-12-06) over the 65 diagrams of `test-corpus/visual`: in each of our flowcharts every connector is attached,
  * in every other diagram drawn as shapes (sequence, class, C4…) none is, so the test sets them apart without a mark
@@ -19,16 +19,21 @@
  *   shape Mermaid has no syntax for is a rectangle), its id the shape's `name` without a trailing number (the CLI
  *   writes the Mermaid id there and makes names unique as Word does, `A`, then `A 12`), or `n1`, `n2`… when that
  *   is no valid id or is taken; a node containing other nodes is a subgraph;
- * - a borderless text: the label of the connector just before it (this project draws each label right after its
- *   connector), else the title of the subgraph whose top it sits on, else the label of the connector it lies on;
+ * - a borderless text named after a connector (`A--B label`, which this project writes since 2026-12-12): the label
+ *   of that connector, and of no other. Any other borderless text: the label of the connector just before it
+ *   (documents written earlier name every label `EdgeLabel`, drawn right after its connector), else the title of
+ *   the shape whose top it sits on, else the label of the connector it lies on;
  * - a connector: an edge, dashed as `-.-`, thick (half again as wide as a node's border) as `===`, invisible as
  *   `~~~`, with Mermaid's arrow, circle and cross ends (a diamond end is our cross, see core's `ArrowMarker`);
  * - fill and border colours that differ from most nodes': a `style` line.
  * The direction (`TD`, `LR`…) is the one the edges mostly run in.
  *
- * Anything else returns `null` and stays `[drawing: …]`: a picture, a group or a plain line in the canvas, a
- * connector free at one end or attached to a text, two different ends Mermaid cannot write (`<--o`), a text that is
- * no label nor title, a canvas of more than {@link MAX_ITEMS} pieces.
+ * Deleting a box in Word leaves its connectors free at one end, deleting a connector leaves its label: such a
+ * connector (with its label) or label is left out of the flowchart and counted, never silently (ADR 0015, D3).
+ *
+ * Anything else returns `null` and stays `[drawing: …]`: no connector attached at both ends, a picture, a group or a
+ * plain line in the canvas, a connector whose ends are ambiguous, two different ends Mermaid cannot write (`<--o`),
+ * a canvas of more than {@link MAX_ITEMS} pieces.
  */
 
 import { attributes, elementEnd, xmlText } from './mermaid-text.mjs';
@@ -182,7 +187,7 @@ const plain = (tokens) => tokens.map((t) => ('break' in t ? '\n' : t.text)).join
 
 /**
  * The connector rules of a settings part (Word's VML record of what each connector is attached to), by connector
- * name: each rule names the shape at the start and at the end.
+ * name: each rule names the shape at the start and at the end. A connector free at an end has no usable rule.
  * @param {string | undefined} settingsXml @returns {ConnectorRules}
  */
 export function connectorRules(settingsXml) {
@@ -374,20 +379,20 @@ function vmlItems(block, rules) {
       end: endOf(stroke.endarrow),
     });
   }
-  // A connector's ends, from the rules: by name, which must be one shape of this canvas.
+  // A connector's ends, from the rules: by name. A name no shape of this canvas has is a deleted shape, so a free
+  // end; a name several have (a shape duplicated in Word) is ambiguous, and nothing is guessed.
   /** @type {Map<string, Item[]>} */
   const byName = new Map();
   for (const item of items) byName.set(item.name, [...(byName.get(item.name) ?? []), item]);
-  const one = (/** @type {string} */ name) => {
-    const found = byName.get(name);
-    return found?.length === 1 && !found[0].connector ? found[0].key : undefined;
-  };
   for (const c of items.filter((it) => it.connector)) {
+    const found = (rules.get(c.name) ?? []).map((r) => [byName.get(r.start) ?? [], byName.get(r.end) ?? []]);
+    if (found.length && byName.get(c.name)?.length !== 1) return null;
+    if (found.some((ends) => ends.some((shapes) => shapes.length > 1))) return null;
     const ends = new Set(
-      (rules.get(c.name) ?? []).map((r) => [one(r.start), one(r.end)]).filter(([s, e]) => s && e).map(([s, e]) => `${s}\n${e}`),
+      found.filter(([s, e]) => s.length && e.length && !s[0].connector && !e[0].connector).map(([s, e]) => `${s[0].key}\n${e[0].key}`),
     );
-    if (ends.size !== 1 || (byName.get(c.name)?.length ?? 0) !== 1) return null;
-    [c.from, c.to] = /** @type {string} */ ([...ends][0]).split('\n');
+    if (ends.size > 1) return null;
+    if (ends.size === 1) [c.from, c.to] = /** @type {string} */ ([...ends][0]).split('\n');
   }
   return items;
 }
@@ -484,26 +489,39 @@ function edgeLine(from, to, start, end, line, label) {
   return `${from} ${tail}${body}${head}${label === undefined ? '' : `|"${label}"|`} ${to}`;
 }
 
+/** A shape's name without the number added to make it unique (`A 12`: this project's CLI, and Word). @param {Item} it */
+const baseName = (it) => /^(.*?)(?: \d+)?$/.exec(it.name.trim())?.[1] ?? '';
+
+/** The name of the connector a text is the label of, when this project named it (`A--B label`). @param {Item} it */
+const labelledEdge = (it) => /^(.+--.+) label$/.exec(baseName(it))?.[1];
+
 /**
- * The Mermaid source of a canvas's pieces as a flowchart, or null.
- * @param {Item[]} items
+ * The Mermaid source of a canvas's pieces as a flowchart, with how many connectors and labels were left out because
+ * they are attached to nothing, or null.
+ * @param {Item[]} items @returns {{ source: string, loose: number } | null}
  */
 function flowchartSource(items) {
   // A loop (`B --> B`) is an open line drawn as a free shape, both ends on its node: this project cannot attach a
   // connector to one shape at both ends (LibreOffice redraws it, see core's renderEdge).
+  // Its node is the one its name gives (`B--B`), since the line stays behind when the node is moved, else the one it
+  // touches. Named by this project but without a node: the node was deleted.
   for (const it of items) {
     if (!it.ends || hasText(it.text) || it.fill) continue;
     const [p, q] = it.ends;
-    const host = items.find((n) => n !== it && !n.connector && !n.ends && touches(n.box, p) && touches(n.box, q));
-    if (!host) return null;
-    Object.assign(it, { connector: true, from: host.key, to: host.key });
+    const looped = /^(.+)--\1(?: \(\d+\))?$/.exec(baseName(it))?.[1];
+    const shapes = items.filter((n) => n !== it && !n.connector && !n.ends);
+    const named = looped === undefined ? [] : shapes.filter((n) => n.stroked && baseName(n) === looped);
+    const host = named.length === 1 ? named[0] : shapes.find((n) => touches(n.box, p) && touches(n.box, q));
+    if (!host && looped === undefined) return null;
+    Object.assign(it, { connector: true, from: host?.key, to: host?.key });
   }
-  const connectors = items.filter((it) => it.connector);
-  if (!connectors.length) return null;
-  const attached = new Set(connectors.flatMap((c) => [c.from, c.to]));
+  const lines = items.filter((it) => it.connector);
+  const attached = new Set(lines.flatMap((c) => [c.from, c.to]));
   const nodes = items.filter((it) => !it.connector && (attached.has(it.key) || it.stroked || !hasText(it.text)));
   const nodeKeys = new Set(nodes.map((n) => n.key));
-  if (connectors.some((c) => !c.from || !c.to || !nodeKeys.has(c.from) || !nodeKeys.has(c.to))) return null;
+  const connectors = lines.filter((c) => c.from && c.to && nodeKeys.has(c.from) && nodeKeys.has(c.to));
+  if (!connectors.length) return null;
+  let loose = lines.length - connectors.length;
   const texts = items.filter((it) => !it.connector && !nodeKeys.has(it.key));
 
   // Subgraphs: the nodes holding others; each node's parent is the smallest one holding it.
@@ -515,19 +533,34 @@ function flowchartSource(items) {
     if (holders.length) parent.set(n, holders[0]);
   }
 
-  // Labels and titles.
+  // Labels and titles, over every line: the label of a free one is its own, and goes with it.
   /** @type {Map<Item, Token[]>} */
   const labels = new Map();
   /** @type {Map<Item, Token[]>} */
   const titles = new Map();
-  for (const t of texts) {
+  const lineBefore = (/** @type {Item} */ t) => {
     const before = items[items.indexOf(t) - 1];
-    if (before?.connector && !labels.has(before)) {
+    return before?.connector && !labels.has(before) ? before : undefined;
+  };
+  // First the labels that say whose they are. Two connectors of one name (an arrow copied in Word): the one just before.
+  for (const t of texts) {
+    const edge = labelledEdge(t);
+    if (edge === undefined) continue;
+    const owners = lines.filter((c) => baseName(c) === edge && !labels.has(c));
+    const owner = owners.length === 1 ? owners[0] : owners.find((c) => c === lineBefore(t));
+    if (owner) labels.set(owner, t.text);
+    else loose++;
+  }
+  for (const t of texts) {
+    if (labelledEdge(t) !== undefined) continue;
+    const before = lineBefore(t);
+    if (before) {
       labels.set(before, t.text);
       continue;
     }
     const tol = Math.max(t.box.h, 1);
-    const frame = frames
+    // A subgraph whose nodes were all deleted holds nothing any more: its title is still its own.
+    const frame = nodes
       .filter((f) => !titles.has(f) && !hasText(f.text) && contains(f.box, t.box) && t.box.y - f.box.y <= tol)
       .sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
     if (frame) {
@@ -535,11 +568,11 @@ function flowchartSource(items) {
       continue;
     }
     const c = centre(t.box);
-    const near = connectors.find(
+    const near = lines.find(
       (k) => !labels.has(k) && c.x >= k.box.x - t.box.w && c.x <= k.box.x + k.box.w + t.box.w && c.y >= k.box.y - t.box.h && c.y <= k.box.y + k.box.h + t.box.h,
     );
-    if (!near) return null;
-    labels.set(near, t.text);
+    if (near) labels.set(near, t.text);
+    else loose++;
   }
 
   // Ids: the shape's name without a trailing number when it is a free, valid id, else n1, n2…
@@ -547,7 +580,7 @@ function flowchartSource(items) {
   const ids = new Map();
   const used = new Set();
   for (const n of nodes) {
-    const wanted = /^(.*?)(?: \d+)?$/.exec(n.name.trim())?.[1] ?? '';
+    const wanted = baseName(n);
     if (/^[\p{L}\p{N}_]+$/u.test(wanted) && !RESERVED_IDS.has(wanted) && !used.has(wanted)) {
       ids.set(n.key, wanted);
       used.add(wanted);
@@ -595,12 +628,14 @@ function flowchartSource(items) {
 
   /** @type {string[]} */
   const out = [`flowchart ${direction}`];
+  const textOf = (/** @type {Item} */ n) => (hasText(n.text) ? n.text : titles.get(n) ?? []);
   /** @param {Item} n */
   const declaration = (n) => {
-    const label = flowLabel(n.text);
+    const text = textOf(n);
+    const label = flowLabel(text);
     const prst = SAME_SHAPE[/** @type {keyof typeof SAME_SHAPE} */ (n.prst ?? '')] ?? n.prst;
     const id = idOf(n.key);
-    if ((prst === 'rect' || prst === undefined) && plain(n.text) === id && !n.text.some((t) => 'bold' in t || 'italic' in t)) return id;
+    if ((prst === 'rect' || prst === undefined) && plain(text) === id && !text.some((t) => 'bold' in t || 'italic' in t)) return id;
     if (prst === 'roundRect') return `${id}("${label}")`;
     if (prst === 'flowChartTerminator') return `${id}(["${label}"])`;
     if (prst === 'parallelogram' && n.flipH) return `${id}[\\"${label}"\\]`;
@@ -610,7 +645,7 @@ function flowchartSource(items) {
   const declare = (holder, indent) => {
     for (const n of nodes.filter((m) => parent.get(m) === holder)) {
       if (frames.includes(n)) {
-        const title = hasText(n.text) ? n.text : titles.get(n) ?? [];
+        const title = textOf(n);
         out.push(`${indent}subgraph ${idOf(n.key)}${hasText(title) ? ` ["${flowLabel(title)}"]` : ''}`);
         declare(n, `${indent}  `);
         out.push(`${indent}end`);
@@ -637,7 +672,7 @@ function flowchartSource(items) {
     ];
     if (parts.length) out.push(`  style ${idOf(n.key)} ${parts.join(',')}`);
   }
-  return out.join('\n');
+  return { source: out.join('\n'), loose };
 }
 
 /**
@@ -645,9 +680,14 @@ function flowchartSource(items) {
  * of shapes and connectors that reads as a flowchart, else null.
  * @param {string} block The drawing's XML.
  * @param {ConnectorRules} rules The settings part's connector rules ({@link connectorRules}), for the VML form.
+ * @param {{ looseEnds: number }} [report] Counts the connectors and labels left out because they are attached to
+ *   nothing.
  * @returns {string | null}
  */
-export function mermaidFromCanvas(block, rules) {
+export function mermaidFromCanvas(block, rules, report) {
   const items = block.includes('<wpc:wpc') ? drawingItems(block) : block.includes('<v:group') ? vmlItems(block, rules) : null;
-  return items ? flowchartSource(items) : null;
+  const flowchart = items && flowchartSource(items);
+  if (!flowchart) return null;
+  if (report) report.looseEnds += flowchart.loose;
+  return flowchart.source;
 }

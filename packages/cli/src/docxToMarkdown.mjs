@@ -144,6 +144,7 @@ export function reportLines(report) {
   const counts = [
     [report.images, 'picture(s) written as [image: …] (pictures are not exported yet)'],
     [report.drawings, 'drawing(s) md2nativedocx did not write, kept as [drawing: …] with their alternative text'],
+    [report.looseEnds, 'arrow(s) or arrow label(s) attached to nothing in Word, left out of their diagram'],
     [report.unsafeLinks, 'link(s) kept as text: their target was not http, https, mailto or tel'],
     [report.tablesFlattened, 'table(s) with cells of several lines, each cell brought to one line'],
   ];

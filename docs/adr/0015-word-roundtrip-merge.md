@@ -1,6 +1,6 @@
 # ADR 0015 — Aller-retour complet : fusionner les retouches de Word dans le Markdown d'origine
 
-- **Statut :** **Proposé** (2026-12-12), en attente du mainteneur. Rien n'est codé.
+- **Statut :** **Accepté** (2026-12-12, D1 à D5 selon les recommandations). D2 et D3 sont faits ; la fusion reste à coder.
 - **Lié :** `docs/specs/03-v3-human-editing-roundtrip-spec.md`, `TODO.md` §5.4, ADR 0014 (lecture de Word),
   mesures : `docs/adr/spikes/spike-v3-word-roundtrip/README.md`.
 
@@ -10,7 +10,7 @@ Une personne convertit `notes.md`, un collègue retouche le `.docx` dans Word, e
 retouches dans `notes.md`. Le retour actuel (ADR 0014) écrit un **nouveau** Markdown : sur le manuel, 1268
 lignes au lieu de 1952, sans les commentaires ni la mise en page de l'auteur, et 4 blocs Mermaid pour 35 diagrammes.
 
-## Décision proposée
+## Décision
 
 **Fusion à trois voies, normalisée par notre propre chaîne.**
 
@@ -27,15 +27,24 @@ lignes au lieu de 1952, sans les commentaires ni la mise en page de l'auteur, et
 
 Pas de LLM dans cette première version (spec §9) : tout ce qui précède est déterministe.
 
-## Décisions à prendre
+## Décisions prises
 
-| # | Question | Recommandation |
+| # | Question | Décision |
 |---|---|---|
 | D1 | La surface publique | `md2nativedocx retouche.docx --merge-into notes.md -o notes-fusion.md` dans la CLI, puis VS Code (clic droit sur le `.docx`, résultat montré en comparaison) |
 | D2 | Nommer chaque libellé d'après sa flèche (`check--pack label` au lieu de `EdgeLabel`) | **Oui.** Le contrat de sortie du core change (nom d'un objet, invisible dans la page). C'est la seule façon sûre de savoir à quelle flèche appartenait un libellé après une suppression. |
 | D3 | Accepter au retour un bout de flèche libre ou un libellé orphelin | **Oui**, si le canevas a au moins une flèche attachée : la flèche ou le libellé tombe, avec un avertissement. Corrige aussi le retour actuel, où supprimer une boîte fait perdre tout le diagramme. Après D2. |
 | D4 | SmartArt dans un document destiné à l'aller-retour | Des formes : un SmartArt perd les ids et les libellés de flèches. Une option à la conversion, pas un changement du défaut. |
 | D5 | Conversion faite avec une autre version ou d'autres réglages | `base'` est refait avec la version et les réglages du moment. Si l'écart est anormal (trop de blocs changés), prévenir au lieu de fusionner. |
+
+## Fait : D2 et D3 (2026-12-12)
+
+- D2 : le libellé de `check--pack` s'appelle `check--pack label`. Un nom ne désigne sa flèche que s'il est seul à le
+  porter : une seconde flèche entre les mêmes boîtes s'appelle donc `A--B (2)`, son libellé `A--B (2) label`.
+- D3 : `packages/cli/src/word/word-flowchart.mjs`, champ `looseEnds` du rapport. Les documents écrits avant
+  gardent la lecture par position (`EdgeLabel`) : un libellé orphelin peut encore s'y coller à la flèche d'avant.
+- Vérifié dans Word 16 : les huit retouches du spike reviennent exactement, ainsi que la suppression d'une flèche
+  parallèle, d'une boîte portant une boucle et du contenu d'un sous-graphe, en DrawingML comme en VML.
 
 ## Reste à mesurer
 

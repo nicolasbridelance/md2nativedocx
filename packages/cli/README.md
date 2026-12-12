@@ -187,7 +187,8 @@ A `.docx` input with a `.md` output goes the other way, with the engine of the W
 becomes YAML front matter, tracked changes and comments become CriticMarkup, callouts `> [!NOTE]`, numbered
 captions and cross-references `{#fig:x}` and `@fig:x`, and the diagrams md2nativedocx wrote (flowcharts,
 SmartArt, charts) their ```` ```mermaid ```` source, edits made in Word included. Markdown that comes back
-converts to the same document again. Nothing is dropped silently: pictures (not exported yet) leave
+converts to the same document again. An arrow left attached to nothing in Word (its box was deleted), or a label
+without its arrow, is left out of its diagram. Nothing is dropped silently: pictures (not exported yet) leave
 `[image: …]`, other drawings `[drawing: …]` with their alternative text, and each is counted in a warning.
 
 The file is read with care, since it may come from anyone: the bytes actually decompressed are counted while

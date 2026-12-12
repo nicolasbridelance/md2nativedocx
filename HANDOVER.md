@@ -52,7 +52,7 @@ Open VSX `.vsix`). The `.docx` → Markdown reader of 2026-12-09 was already in 
   without output (killed, PID of this session only): close that old Word before rerunning `word-edits.ps1`.
 - Release: done (see above).
 
-### VS Code preview: named after its `.docx`, with two buttons (merged, not released)
+### VS Code preview: named after its `.docx`, with two buttons and a right-click menu
 
 Asked by the maintainer (`cdbc61e`, CI green): the tab and a bar above the page say `notes.docx`, with *Create Word
 document* (the usual export) and *Copy for Word* (whole document; `Previewer.copy` in `preview-engine.mjs`, shared
@@ -60,13 +60,13 @@ with the site's copy by `clipboardRequest`). Seen in a real VS Code 1.150, in En
 work. The copy was read back from the clipboard, not pasted into Word. Goes out with the next extension minor
 (CHANGELOG *Unreleased*).
 
-### Full round trip (V3, TODO §5.4): spike done, ADR 0015 waits for the maintainer
+### Full round trip (V3, TODO §5.4): ADR 0015 accepted, D2 and D3 done
 
-Report: `docs/adr/spikes/spike-v3-word-roundtrip/README.md`. Word keeps every id, name and attachment; 6 of 8 edits
-come back exactly; deleting a box or an arrow turns the whole diagram into `[drawing: …]`. On the 62-page manual,
-a Word save without edits changes only `:---` to `---` in the read-back, so a three-way merge sees the human edits
-alone. **Next:** the maintainer's answers to D1-D5 in `docs/adr/0015-word-roundtrip-merge.md`; then D2 + D3 first.
-The spike's hang was `SaveAs2` given `Join-Path`'s wrapped string, not the old hidden Word.
+The maintainer accepted D1 to D5 as recommended. Done: labels named after their arrow in the core's output (D2), and
+a box or an arrow deleted in Word no longer costs the diagram, what is left loose being counted (D3, `looseEnds`).
+Checked in real Word: the spike's eight edits and six harder ones, in DrawingML and VML. **Next:** the merge
+(`md2nativedocx edited.docx --merge-into notes.md -o merged.md`, D1), starting with how a block read back is tied
+to its lines in the source (ADR 0015, *Reste à mesurer*).
 
 ## Session 2026-12-11: output names, usage figures, `npx md2nativedocx`
 

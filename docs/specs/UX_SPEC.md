@@ -123,7 +123,8 @@ et VS Code montre déjà le rendu Mermaid de chaque bloc dans son aperçu Markdo
 jamais assouplir sans décision humaine explicite :
 
 **Le panneau d'aperçu est strictement en lecture seule.** Sa barre (2026-12-12, demande du mainteneur) ne
-fait qu'emporter le document : le nom du `.docx`, « Créer le document Word », « Copier pour Word ». Aucune interaction d'édition — pas de
+fait qu'emporter le document : le nom du `.docx`, « Créer le document Word », « Copier pour Word » (et le
+menu md2nativedocx au clic droit, sur l'onglet ou la page). Aucune interaction d'édition — pas de
 déplacement de forme, pas de redimensionnement, pas de changement de couleur, pas de sélection
 persistante. C'est une image rendue, affichée dans un webview, point final. Toute demande future
 ("et si on pouvait juste ajuster la couleur avant d'exporter ?") doit être reconnue comme une
@@ -312,7 +313,9 @@ un stade revient en rectangle arrondi et un double cercle en cercle, parce que l
 épaisseur ou une couleur de `linkStyle` devient `==>` ou se perd ; un `swimlane-beta`, un `agentflow-beta` ou
 un `usecase-beta`, dessinés par le même moteur, reviennent en `flowchart`. Reste `[drawing: …]`, compté :
 tout autre diagramme dessiné en formes (séquence, classes, C4… : aucun de leurs traits n'est attaché), et un
-canevas avec une extrémité libre, une image, un groupe, ou deux pointes différentes que Mermaid n'écrit pas.
+canevas avec une image, un groupe, ou deux pointes différentes que Mermaid n'écrit pas. Depuis le 2026-12-12
+(ADR 0015, D3), une flèche à l'extrémité libre ou un libellé sans sa flèche, ce que laisse la suppression d'une
+boîte ou d'une flèche dans Word, n'est pas repris et une note le compte ; le reste du diagramme revient.
 
 **Enregistrer en .md…** (fait le 2026-12-05, vrais clics dans Word 16.0.20625), dans le menu « Fichier
 .md » : **tout le document**, pas la sélection (Copier et Couper servent à la sélection). Le volet

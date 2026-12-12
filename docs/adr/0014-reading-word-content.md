@@ -63,7 +63,7 @@ outil d'IA) où il pourrait s'exécuter :
 | Dessin que Pandoc ne lit pas (formes, SmartArt, graphique) | remplacé à sa place par `[drawing: texte de remplacement]` | oui, compté |
 | SmartArt écrit par le projet (URN `urn:md2nativedocx/smartart-layout/…`) | bloc ```` ```mermaid ```` à sa place, lu dans sa partie de données (`packages/web/src/word-smartart.mjs`) | non : rien de ce qu'il montre ne se perd |
 | Graphique en secteurs, barres groupées, courbes ou radar (le nôtre ou celui de Word) | bloc ```` ```mermaid ```` (`pie`, `xychart-beta`, `radar-beta`) à sa place, lu dans le cache de sa partie graphique (`packages/web/src/word-chart.mjs`) | non : seule la mise en forme, que Mermaid ne porte pas, se perd |
-| Canevas de formes dont chaque connecteur est attaché à deux formes (notre flowchart, retouché ou non, ou celui fait dans Word) | bloc ```` ```mermaid ```` `flowchart` à sa place (`packages/web/src/word-flowchart.mjs`) | non : seules la mise en page et les formes sans syntaxe Mermaid (un rectangle) changent |
+| Canevas de formes dont au moins un connecteur est attaché à deux formes (notre flowchart, retouché ou non, ou celui fait dans Word) | bloc ```` ```mermaid ```` `flowchart` à sa place (`packages/web/src/word-flowchart.mjs`) | les flèches à l'extrémité libre et les libellés sans flèche, non repris : oui, comptés (ADR 0015 D3, 2026-12-12). Le reste, non : seules la mise en page et les formes sans syntaxe Mermaid (un rectangle) changent |
 | Modification suivie, commentaire, surlignage | CriticMarkup à sa place (`{++ ++}`, `{-- --}`, `{~~ ~> ~~}`, `{== ==}{>> <<}`), lu avec `track-changes: all` (`packages/web/src/word-critic.mjs`, 2026-12-08) ; avant, Pandoc acceptait les modifications et perdait les commentaires sans le dire | oui, compté ; l'auteur et la date ne sont pas écrits |
 | Tableau au style d'encadré du projet (`Callout Note`… du `reference.docx`) | alerte GitHub `> [!NOTE]` à sa place, `> [!NOTE] Titre` si le titre n'est pas celui par défaut (`packages/web/src/word-callouts.mjs`, 2026-12-08) ; le titre passe par l'écrivain de Pandoc, jamais en Markdown brut | non : seul le mot-clé d'origine (`info`, `danger`…) devient celui de sa famille |
 | Légende numérotée et renvoi du projet (signets `_Ref_md2n_N`) | légende d'un diagramme dans son bloc, d'un tableau en `: … {#tbl:x}`, renvois en `@fig:x` (`packages/web/src/word-crossrefs.mjs`, 2026-12-08) ; étiquettes tirées de la légende | non : seule l'étiquette d'origine, absente du `.docx`, change |
@@ -82,9 +82,9 @@ Un nombre est réécrit comme Mermaid le lit (sans exposant) ; un nombre de poin
 ignoré. Tout graphique que Mermaid ne redessine pas fidèlement reste `[drawing: …]`, compté.
 
 Palier 2, formes et connecteurs (2026-12-06) : un canevas (`wpc:wpc`, ou le `v:group` que Word donne en mode de
-compatibilité) dont chaque connecteur est attaché à deux de ses formes redevient un `flowchart`. Les extrémités
+compatibilité) dont au moins un connecteur est attaché à deux de ses formes redevient un `flowchart`. Les extrémités
 viennent de `a:stCxn`/`a:endCxn`, ou en VML des règles de connecteurs de la partie `word/settings.xml` (`o:r`),
-qui désignent les formes par leur nom : un nom ambigu dans le canevas (forme dupliquée), une extrémité libre,
+qui désignent les formes par leur nom : un nom ambigu dans le canevas (forme dupliquée),
 une image, un groupe ou un trait libre dans le canevas, et le canevas reste `[drawing: …]`, compté. L'id d'un
 nœud vient du `name` de sa forme, où le core écrit l'id Mermaid depuis le 2026-12-06 (spec 04 §5.2), accepté
 seulement s'il est un identifiant sûr (lettres, chiffres, `_`, pas un mot réservé de Mermaid ni d'objet

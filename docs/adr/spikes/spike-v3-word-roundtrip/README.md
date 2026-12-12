@@ -27,6 +27,8 @@ flèche supprimée laisse son libellé orphelin. Le lecteur refuse alors le cane
 Piège repéré en lisant le code, pas encore reproduit : un libellé est rattaché à la flèche qui le **précède** dans le canevas. Si sa
 flèche est supprimée et que la précédente n'a pas de libellé, il s'y colle sans avertissement.
 
+**Corrigé le même jour** (ADR 0015, D2 et D3) : les huit retouches reviennent, et le libellé orphelin est compté.
+
 ## Faux positifs sur un long document
 
 Le manuel (1952 lignes, 62 pages, 35 diagrammes) :

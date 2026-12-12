@@ -171,6 +171,8 @@ export interface WordMarkdownReport {
   images: number;
   /** Drawings md2nativedocx did not write, kept as `[drawing: …]` with their alternative text. */
   drawings: number;
+  /** Arrows attached to nothing at one end, and labels without their arrow, left out of a flowchart. */
+  looseEnds: number;
   /** Tables with a cell of several lines, each such cell brought to one line. */
   tablesFlattened: number;
   /** Tracked insertions, deletions and replacements written as CriticMarkup. */
