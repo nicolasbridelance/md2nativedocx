@@ -19,7 +19,10 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
 
 ## Session 2026-12-12 (latest; read this first): Pandoc 3.14, merged into `main`; round trip started
 
-`feat/pandoc-3.14` merged into `main` once CI was green (run dispatched by hand), nothing released:
+`feat/pandoc-3.14` merged into `main` once CI was green (run dispatched by hand). **Released the same day**
+(`9cc8dcf`): pandoc-filter 0.12.0, cli 0.13.0, `md2nativedocx` 0.13.0, mcp 0.9.2 on npm (publish.yml; core and
+pptx unchanged), extension 0.21.0 on the Marketplace and Open VSX (tag `vscode-v0.21.0`, GitHub release with the
+Open VSX `.vsix`). The `.docx` → Markdown reader of 2026-12-09 was already in cli 0.12.0 / extension 0.18.0.
 - `5c0c719` **Pandoc 3.14** in CI and in the extension's downloads (SHA-256 measured on the official assets;
   GitHub publishes no digest for them); 3.1.3 stays the CLI minimum, tested by a new `pandoc-minimum` CI job.
   Tests no longer depend on Pandoc's attribute order or indentation. Two existing defects found and fixed:
@@ -47,8 +50,7 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   extension tests 93/95 locally (the 2 known Windows provisioner failures). A windowless `WINWORD.EXE` started
   2026-12-11 21:43 (not this session) is still running; left alone. With it running, the spike's Word hung
   without output (killed, PID of this session only): close that old Word before rerunning `word-edits.ps1`.
-- Then: release extension (minor) with the
-  CLI (filter changed; `.docx` → Markdown of 2026-12-09 still unreleased too).
+- Release: done (see above).
 
 ### Full round trip (V3, TODO §5.4): started 2026-12-12 at the maintainer's request
 
