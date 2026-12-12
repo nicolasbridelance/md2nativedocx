@@ -769,7 +769,7 @@ test('--lang sets the document language; a value that is not a tag is a usage er
 
     const { code, err } = runCli([md, '-o', docx, '--lang', 'fr-FR'], { env: { ...process.env, MD2NATIVEDOCX_LANG: 'de-DE' } });
     assert.equal(code, 0, err);
-    assert.match(new AdmZip(docx).readAsText('word/styles.xml'), /<w:lang [^>]*\sw:val="fr-FR"/);
+    assert.match(new AdmZip(docx).readAsText('word/styles.xml'), /<w:lang\b[^>]*\sw:val="fr-FR"/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

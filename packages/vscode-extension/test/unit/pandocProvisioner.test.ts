@@ -18,7 +18,7 @@ test('getPlatformKey returns null for an unsupported platform/arch pair', () => 
   assert.equal(getPlatformKey('freebsd', 'x64'), null);
 });
 
-test('win32-arm64 reuses the win32-x64 asset (no native 3.1.3 build)', () => {
+test('win32-arm64 reuses the win32-x64 asset (Pandoc publishes no native Windows arm64 build)', () => {
   assert.deepEqual(PANDOC_MANIFEST['win32-arm64'], PANDOC_MANIFEST['win32-x64']);
 });
 

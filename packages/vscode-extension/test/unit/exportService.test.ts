@@ -205,7 +205,7 @@ test('lang: becomes MD2NATIVEDOCX_LANG, the document language when the Markdown 
     // VS Code gives a tag without a region (`fr`); the CLI completes it.
     const result = await exportDocument(mdPath, '', { outputPath: join(dir, 'fr.docx'), lang: 'fr' });
     const styles = execFileSync('unzip', ['-p', result.outputPath, 'word/styles.xml'], { encoding: 'utf8' });
-    assert.match(styles, /<w:lang [^>]*\sw:val="fr-FR"/);
+    assert.match(styles, /<w:lang\b[^>]*\sw:val="fr-FR"/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

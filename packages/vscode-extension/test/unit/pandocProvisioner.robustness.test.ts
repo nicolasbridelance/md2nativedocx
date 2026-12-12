@@ -56,7 +56,7 @@ mock.module('node:fs', {
 // `import` can't be hoisted after the mock call, so this is an explicit
 // runtime require — the only `require` this file legitimately needs.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { provisionForPlatform, isCachedBinaryIntact, PANDOC_MANIFEST } = require('../../src/pandocProvisioner');
+const { provisionForPlatform, isCachedBinaryIntact, PANDOC_MANIFEST, PANDOC_VERSION } = require('../../src/pandocProvisioner');
 
 /** Build a fake Pandoc release archive (a `.tar.gz` containing the binary at
  * the manifest's `binaryPathInArchive`) inside `destDir` and return its
@@ -100,7 +100,7 @@ test('§2: a transient rmSync failure during cleanup does not lose a successful 
       // The provisioning succeeded and returned the binary path despite the
       // temp-dir cleanup throwing (simulated EDR lock).
       assert.ok(existsSync(binPath), 'binary must exist on disk');
-      const sentinelPath = join(cacheRoot, 'pandoc', '3.1.3', platformKey, '.verified');
+      const sentinelPath = join(cacheRoot, 'pandoc', PANDOC_VERSION, platformKey, '.verified');
       assert.ok(existsSync(sentinelPath), 'sentinel must exist on disk');
     } finally {
       globalThis.fetch = originalFetch;
@@ -114,7 +114,7 @@ test('§9: a cached binary truncated after write is detected as not intact', asy
   const platformKey = 'linux-x64';
   const cacheRoot = mkdtempSync(join(tmpdir(), 'md2nativedocx-cache-'));
   try {
-    const dir = join(cacheRoot, 'pandoc', '3.1.3', platformKey);
+    const dir = join(cacheRoot, 'pandoc', PANDOC_VERSION, platformKey);
     mkdirSync(dir, { recursive: true });
     const binPath = join(dir, 'pandoc');
     const sentinelPath = join(dir, '.verified');
@@ -139,7 +139,7 @@ test('§9: a cached binary whose sentinel is missing is not intact', async () =>
   const platformKey = 'linux-x64';
   const cacheRoot = mkdtempSync(join(tmpdir(), 'md2nativedocx-cache-'));
   try {
-    const dir = join(cacheRoot, 'pandoc', '3.1.3', platformKey);
+    const dir = join(cacheRoot, 'pandoc', PANDOC_VERSION, platformKey);
     mkdirSync(dir, { recursive: true });
     const binPath = join(dir, 'pandoc');
     writeFileSync(binPath, '#!/bin/sh\necho fake pandoc\n');

@@ -153,6 +153,19 @@ test('a renamed object never lands on a name another object already has', () => 
   assert.deepEqual(names, ['Same', 'Same 3', 'Same 3 3']);
 });
 
+test('a Pandoc image, whose id comes after descr and title, is renumbered with the diagrams', () => {
+  // Pandoc writes `<wp:docPr descr="" title="" id="…"`; left out, its id met a diagram's (2026-12-12).
+  const image =
+    '<w:drawing><wp:inline><wp:docPr descr="" title="" id="1" name="Picture" />' +
+    '<pic:cNvPr descr="" id="0" name="cat.png" /></wp:inline></w:drawing>';
+  const out = renumberDrawingIds(drawing({ docPr: 1, group: 2, shapes: [3, 4], connector: 5 }) + image);
+  const ids = [...out.matchAll(/<(?:wp:docPr|wpg:cNvPr|wps:cNvPr|pic:cNvPr)\s[^>]*?\bid="(\d+)"/g)].map((m) => m[1]);
+  assert.equal(ids.length, 7);
+  assert.equal(new Set(ids).size, 7, ids.join(','));
+  assert.ok(out.includes('<wp:docPr descr="" title="" id="6" name="Picture" />'), 'other attributes kept in place');
+  assert.match(uniqueDrawingNames(out + image.replace('id="1"', 'id="9"')), /id="9" name="Picture 9"/);
+});
+
 test('renumbering leaves a document with no drawings untouched', () => {
   const xml = '<w:body><w:p><w:r><w:t>plain</w:t></w:r></w:p></w:body>';
   assert.equal(renumberDrawingIds(xml), xml);
@@ -626,6 +639,13 @@ test('collapseTrailingLandscapeSection: keeps the footer reference of the final 
   const out = collapseTrailingLandscapeSection(`<w:body>${HEADER_AND_TABLE}${LANDSCAPE_SECTPR_PARA}${FINAL_WITH_FOOTER}</w:body>`);
   assert.equal((out.match(/<w:sectPr>/g) ?? []).length, 1);
   assert.match(out, /<w:sectPr><w:footerReference r:id="rId9" w:type="default" \/><w:pgSz w:w="16838"[^>]*w:orient="landscape"\/><w:pgMar[^>]*\/><\/w:sectPr><\/w:body>/);
+});
+
+test('collapseTrailingLandscapeSection: footnote properties and the section type stay before the page size (CT_SectPr order)', () => {
+  // As Pandoc 3.14's own reference.docx writes the final section, whitespace included.
+  const final = '<w:sectPr>\n  <w:footnotePr>\n    <w:numRestart w:val="eachSect" />\n  </w:footnotePr>\n  <w:type w:val="nextPage"/>\n  <w:cols w:space="720"/>\n</w:sectPr>';
+  const out = collapseTrailingLandscapeSection(`<w:body>${HEADER_AND_TABLE}${LANDSCAPE_SECTPR_PARA}${final}</w:body>`);
+  assert.match(out, /<w:sectPr><w:footnotePr>[\s\S]*?<\/w:footnotePr><w:type w:val="nextPage"\/><w:pgSz w:w="16838"[^>]*w:orient="landscape"\/><w:pgMar[^>]*\/>\s*<w:cols w:space="720"\/>\s*<\/w:sectPr><\/w:body>/);
 });
 
 test('shareHeaderFooterReferences: the first section gets the final footer, so no page loses its number', () => {

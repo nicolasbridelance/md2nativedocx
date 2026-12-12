@@ -106,17 +106,21 @@ function runPandocWithEnv(markdown, env) {
   }
 }
 
+// The filter's section breaks are `<w:sectPr>`-only paragraphs. Since Pandoc 3.14 the body's own final
+// `<w:sectPr>` is not self-closed either (it carries `w:footnotePr`), so a bare `<w:sectPr>` proves nothing.
+const SECTION_BREAK = '<w:pPr><w:sectPr>';
+
 const HEADER_TABLE_MD = '# Intro\n\nParagraphe avant.\n\n## Section title before table\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n# After\n\nParagraphe apres.\n';
 
 test('landscape tables: off by default — no sectPr paragraph is inserted around a Header+Table', () => {
   const xml = runPandocWithEnv(HEADER_TABLE_MD, { ...process.env, PANDOC_FILTER_CORE: coreBin });
-  assert.ok(!xml.includes('<w:sectPr>'), 'MD2NATIVEDOCX_LANDSCAPE_TABLES unset must leave document.xml unchanged');
+  assert.ok(!xml.includes(SECTION_BREAK), 'MD2NATIVEDOCX_LANDSCAPE_TABLES unset must leave document.xml unchanged');
 });
 
 test('landscape tables: wraps a Header immediately followed by a Table with a portrait-closing paragraph before and a landscape-closing one after', () => {
   const xml = runPandocWithEnv(HEADER_TABLE_MD, LANDSCAPE_ENV);
-  const beforeIdx = xml.indexOf('<w:sectPr>');
-  const afterIdx = xml.indexOf('<w:sectPr>', beforeIdx + 1);
+  const beforeIdx = xml.indexOf(SECTION_BREAK);
+  const afterIdx = xml.indexOf(SECTION_BREAK, beforeIdx + 1);
   assert.ok(beforeIdx >= 0 && afterIdx > beforeIdx, 'expected two sectPr-only paragraphs');
 
   // ADR 0005: the paragraph before the Header closes the CURRENT (portrait)
@@ -137,14 +141,14 @@ test('landscape tables: wraps a Header immediately followed by a Table with a po
 test('landscape tables: a Table not immediately preceded by a Header is left untouched', () => {
   const md = '# Intro\n\nUn paragraphe separe le titre du tableau.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
   const xml = runPandocWithEnv(md, LANDSCAPE_ENV);
-  assert.ok(!xml.includes('<w:sectPr>'), 'a paragraph between the Header and the Table must prevent the match');
+  assert.ok(!xml.includes(SECTION_BREAK), 'a paragraph between the Header and the Table must prevent the match');
 });
 
 test('landscape tables: mermaid code blocks still convert normally when the feature is on (the two filter passes do not interfere)', () => {
   const md = '```mermaid\ngraph TD\n  A --> B\n```\n\n## Section title before table\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
   const xml = runPandocWithEnv(md, LANDSCAPE_ENV);
   assert.ok(xml.includes('<wpc:wpc'), 'mermaid conversion (filter 1) must still run');
-  assert.ok(xml.includes('<w:sectPr>'), 'landscape table detection (filter 2) must still run');
+  assert.ok(xml.includes(SECTION_BREAK), 'landscape table detection (filter 2) must still run');
 });
 
 test('pandoc filter converts a ```plantuml sequence block, with or without @startuml', () => {
@@ -154,4 +158,41 @@ test('pandoc filter converts a ```plantuml sequence block, with or without @star
     assert.ok(xml.includes('Hello'), body);
     assert.ok(!xml.includes('Alice -&gt; Bob'), 'the source is not left as a code block');
   }
+});
+
+// --- A diagram in a table cell (Pandoc 3.14 gives a table with widths a fixed layout) ---
+
+// Short lines, so it fits a grid table's 15-character cell; far wider than that cell once drawn.
+const WIDE_FLOWCHART = ['```mermaid', 'flowchart LR', '  A --> B', '  B --> C', '  C --> D', '  D --> E', '```'];
+
+/** A grid table whose first column takes 18/72 = 0.25 of the text width, the diagram in its first cell. */
+function gridTableWith(firstCell) {
+  const pad = (text, n) => text.padEnd(n, ' ');
+  const rows = firstCell.map((line, i) => `| ${pad(line, 15)} | ${pad(i === 0 ? 'Notes' : '', 51)} |`);
+  const rule = `+${'-'.repeat(17)}+${'-'.repeat(53)}+`;
+  return [rule, ...rows, rule, ''].join('\n');
+}
+
+/** The `cx` of the first inline drawing's extent, in EMU. */
+function firstExtentCx(xml) {
+  const match = /<wp:extent cx="(\d+)"/.exec(xml);
+  assert.ok(match, 'a drawing extent');
+  return Number(match[1]);
+}
+
+const TEXT_WIDTH = 5943600;
+const CELL_ENV = { ...process.env, PANDOC_FILTER_CORE: coreBin, MD2NATIVEDOCX_MAX_DRAWING_CX: String(TEXT_WIDTH) };
+
+test('a diagram in a table cell with a width is fitted to its column, less the cell margins', () => {
+  const xml = runPandocWithEnv(gridTableWith(WIDE_FLOWCHART), CELL_ENV);
+  const expected = Math.round(TEXT_WIDTH * 0.25 - 2 * 108 * 635);
+  const cx = firstExtentCx(xml);
+  assert.ok(cx <= expected, `${cx} fits in ${expected}`);
+  assert.ok(cx > expected * 0.95, `${cx} uses the column, not a smaller share`);
+});
+
+test('a share the document writes itself outside a table is ignored', () => {
+  const md = WIDE_FLOWCHART.join('\n').replace('```mermaid', '```{.mermaid md2n-cell-width="0.1000"}') + '\n';
+  const cx = firstExtentCx(runPandocWithEnv(md, CELL_ENV));
+  assert.ok(cx > TEXT_WIDTH * 0.5, `${cx}: the page width, not a tenth of it`);
 });

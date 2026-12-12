@@ -10,11 +10,14 @@
  * pinned below; a mismatch is a failure, never a skip. Run as a separate `java` subprocess, never
  * shipped, only fed files this project produced.
  *
- * Every document must have zero errors: unlike Pandoc's `.docx`, a plain Pandoc `.odt` validates
- * cleanly, so there is no inherited noise to tolerate.
+ * Every document must have zero errors: unlike Pandoc's `.docx`, Pandoc's `.odt` writer with this project's
+ * template and `reference.odt` validates cleanly, so there is no inherited noise to tolerate.
  *
- * Fixtures: a plain Pandoc document, and two documents written by the real CLI (`-o doc.odt`): one using
- * every style Pandoc's ODT writer refers to, one holding every flowchart of the visual corpus.
+ * Fixtures: documents written by the real CLI (`-o doc.odt`): one using every style Pandoc's ODT writer refers
+ * to, one holding every flowchart of the visual corpus, one with revisions, comments and citations. A plain
+ * Pandoc `.odt` was checked too until Pandoc 3.14, whose own `reference.odt` puts `style:writing-mode` and
+ * `fo:text-align` on a `style:text-properties`, which the schema rejects; this project never ships that file
+ * (AGENTS.md, rule 7), so the case said nothing about its output and was removed on 2026-12-12.
  *
  * Requires Java (`java` on PATH) and Pandoc; skips with exit 0 when either is missing, same
  * convention as `test-oxml-validate.mjs` without .NET.
@@ -103,11 +106,6 @@ function flowchartCorpusMd() {
 }
 
 function buildFixtures(workDir) {
-  const plainMd = join(workDir, 'plain.md');
-  writeFileSync(plainMd, '# Plain\n\nA paragraph, a list and a table.\n\n- one\n- two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n');
-  const plain = join(workDir, 'plain.odt');
-  execFileSync('pandoc', [plainMd, '-o', plain], { stdio: 'pipe' });
-
   const cli = join(repoRoot, 'packages', 'cli', 'bin', 'md2nativedocx.mjs');
   const viaCli = (name, markdown) => {
     writeFileSync(join(workDir, `${name}.md`), markdown);
@@ -116,7 +114,6 @@ function buildFixtures(workDir) {
   };
 
   return [
-    { name: 'plain Pandoc document', path: plain },
     { name: 'CLI: every Pandoc style, bundled reference.odt and template', path: viaCli('styles', ALL_STYLES_MD) },
     { name: 'CLI: every flowchart of the visual corpus', path: viaCli('flowcharts', flowchartCorpusMd()) },
     { name: 'CLI: CriticMarkup revisions, comment and highlight, citations', path: viaCli('review', REVIEW_MD) },

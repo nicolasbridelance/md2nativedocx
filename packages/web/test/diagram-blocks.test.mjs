@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diagramSource, diagramSourcesOf, replaceDiagramBlocks } from '../src/diagram-blocks.mjs';
+import { cellDrawingWidth, diagramSource, diagramSourcesOf, replaceDiagramBlocks } from '../src/diagram-blocks.mjs';
 
 const code = (classes, text) => ({ t: 'CodeBlock', c: [['', classes, []], text] });
 
@@ -40,4 +40,55 @@ test('a renderer can leave a block as it is', () => {
   const ast = { blocks: [block] };
   replaceDiagramBlocks(ast, (_source, original) => original);
   assert.equal(ast.blocks[0], block);
+});
+
+// --- Diagrams in table cells: the share of the text width their columns take ---
+
+const attr = ['', [], []];
+const cell = (blocks, rowSpan = 1, colSpan = 1) => [attr, { t: 'AlignDefault' }, rowSpan, colSpan, blocks];
+const row = (...cells) => [attr, cells];
+const width = (w) => [{ t: 'AlignDefault' }, w === undefined ? { t: 'ColWidthDefault' } : { t: 'ColWidth', c: w }];
+/** A Pandoc JSON table: one body, no head or foot. */
+const table = (widths, rows) => ({
+  t: 'Table',
+  c: [attr, [null, []], widths.map(width), [attr, []], [[attr, 0, [], rows]], [attr, []]],
+});
+const diagram = (name) => code(['mermaid'], `flowchart LR\n${name}`);
+
+/** The share each diagram was rendered with, by the name in its source. */
+function sharesOf(blocks) {
+  const shares = {};
+  replaceDiagramBlocks({ blocks }, (source, block, share) => {
+    shares[source.split('\n')[1]] = share;
+    return block;
+  });
+  return shares;
+}
+
+test('a diagram outside a table, or in a table without widths, gets no share', () => {
+  const shares = sharesOf([diagram('top'), table([undefined, undefined], [row(cell([diagram('nowidth')]), cell([]))])]);
+  assert.deepEqual(shares, { top: undefined, nowidth: undefined });
+});
+
+test('a diagram in a cell gets its column share; a column span adds the columns up', () => {
+  const shares = sharesOf([
+    table([0.25, 0.5, 0.25], [row(cell([diagram('first')]), cell([diagram('second')]), cell([diagram('third')])), row(cell([diagram('spanned')], 1, 2), cell([]))]),
+  ]);
+  assert.deepEqual(shares, { first: 0.25, second: 0.5, third: 0.25, spanned: 0.75 });
+});
+
+test('a cell spanning rows pushes the cells below into the next column', () => {
+  const shares = sharesOf([table([0.2, 0.3, 0.5], [row(cell([], 2), cell([]), cell([])), row(cell([diagram('below')]), cell([diagram('last')]))])]);
+  assert.deepEqual(shares, { below: 0.3, last: 0.5 });
+});
+
+test('nested tables multiply their shares, rounded as the Lua filter does', () => {
+  const inner = table([1 / 3, 2 / 3], [row(cell([diagram('inner')]), cell([]))]);
+  const shares = sharesOf([table([0.5, 0.5], [row(cell([{ t: 'Div', c: [attr, [inner]] }]), cell([]))])]);
+  assert.deepEqual(shares, { inner: 0.1667 });
+});
+
+test('cellDrawingWidth takes the cell margins off the column, never below a tenth of it', () => {
+  assert.equal(cellDrawingWidth(5943600, 0.25), Math.round(5943600 * 0.25 - 2 * 108 * 635));
+  assert.equal(cellDrawingWidth(5943600, 0.01), Math.round(5943600 * 0.01 / 10));
 });

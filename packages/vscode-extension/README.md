@@ -268,8 +268,8 @@ GPO/Intune, so every machine is pre-configured):
 ```jsonc
 {
   // Pandoc: point at an internal copy of a release archive + its SHA-256.
-  "md2nativedocx.pandoc.downloadUrl": "https://artifactory.corp/nexus/pandoc-3.1.3-linux-amd64.tar.gz",
-  "md2nativedocx.pandoc.sha256": "74bc434908e4d858b3edbfd6271d2e9e499477837e5df1d630df4e62f113803d",
+  "md2nativedocx.pandoc.downloadUrl": "https://artifactory.corp/nexus/pandoc-3.14-linux-amd64.tar.gz",
+  "md2nativedocx.pandoc.sha256": "c5f4720cdefb3f7bdc5d07202ef579feef0d1370773c873804dd8fdaa8c4f1b8",
   // .NET runtime: same idea, mirror + SHA-512.
   "md2nativedocx.dotnet.downloadUrl": "https://artifactory.corp/nexus/dotnet-runtime-10.0.4-linux-x64.tar.gz",
   "md2nativedocx.dotnet.sha512": "2e2730ca465838f3655c8d0576a2477531a9c764329d9e3c88c8c8b87b2708f981819e939def8bec204b90e98654b3a0f6e47b816f44ebab95b30c5028060d6c"

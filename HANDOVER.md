@@ -1,4 +1,4 @@
-# Handover — 2026-12-11
+# Handover — 2026-12-12
 
 One entry point for picking this project back up. It is a single snapshot of the project on this
 date; `git log` has anything newer. Earlier handovers live in this file's git history.
@@ -17,7 +17,58 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
-## Session 2026-12-11 (latest; read this first): output names, usage figures, `npx md2nativedocx`
+## Session 2026-12-12 (latest; read this first): Pandoc 3.14, merged into `main`; round trip started
+
+`feat/pandoc-3.14` merged into `main` once CI was green (run dispatched by hand), nothing released:
+- `5c0c719` **Pandoc 3.14** in CI and in the extension's downloads (SHA-256 measured on the official assets;
+  GitHub publishes no digest for them); 3.1.3 stays the CLI minimum, tested by a new `pandoc-minimum` CI job.
+  Tests no longer depend on Pandoc's attribute order or indentation. Two existing defects found and fixed:
+  Pandoc images (`id` after `descr`/`title`) were left out of drawing-id renumbering (a duplicate id appeared
+  on the manual under 3.14), and `w:footnotePr` was written after `w:pgSz` when merging the last section.
+  Manual: 543 schema errors with 3.1.3, **0 with 3.14**; Word opens it without repair. « Résumé » and the
+  `.docx` → Markdown captions checked. CHANGELOG (*Unreleased*), notices, TODO, it-security updated.
+- `e03a9a6` + follow-up: **diagram in a table cell fitted to its column**, done. Pandoc 3.14 gives a table
+  with widths a fixed layout (`w:tblLayout fixed`, `w:tblW` 100 %); Word then clipped a diagram wider than its
+  cell (manual, grid tables, p. 21 swimlane). Filter pass `cell_width_filter` (`md2n-cell-width`, a value the
+  document writes itself is removed) + bridge `--cell-width` (margins 2 x 108 twips); the site computes the
+  same share in `replaceDiagramBlocks` (`diagram-blocks.mjs`, `cellDrawingWidth`) and `engine.mjs` (`.docx`
+  and `.odt`). Tests: filter (grid table, under 3.14 and 3.1.3), web (spans, row spans, nesting). Checked
+  2026-12-12: the manual's ~30 diagrams in tables all inside their column in real Word (COM to PDF), and in
+  the `.odt` under LibreOffice. Not run locally: the site's smoke test (needs Node 24; CI runs it).
+- `.devcontainer/setup.sh` pins Pandoc 3.14 like CI (maintainer's go, 2026-12-12); the version check is now
+  an exact match on `pandoc --version`'s first line.
+- Editor title button *Word Preview*: own icon (`media/preview-{light,dark}.svg`, the diamond + a magnifier)
+  instead of `$(preview)`, which looked like VS Code's Markdown preview (`1a3da17`). The maintainer's VS Code
+  still had extension 0.18.0, hence "no button": the button exists since 0.20.0.
+- CI (dispatched by hand: `ci.yml` runs on push only for `main`): first run red on `test:odf-validate`, plain
+  Pandoc case: Pandoc 3.14's own `reference.odt` is schema-invalid (`style:writing-mode` on
+  `style:text-properties`); that case dropped (never shipped, rule 7), CLI cases still at zero errors.
+- Local: Pandoc 3.14 in `%LOCALAPPDATA%\Programs\pandoc-3.14\pandoc-3.14` (prepend to PATH to test); the
+  extension tests 93/95 locally (the 2 known Windows provisioner failures). The windowless `WINWORD.EXE` of
+  2026-12-11 was closed by this session's Word automation (it attached to it; clean, nothing open).
+- Then: release extension (minor) with the
+  CLI (filter changed; `.docx` → Markdown of 2026-12-09 still unreleased too).
+
+### Full round trip (V3, TODO §5.4): started 2026-12-12 at the maintainer's request
+
+Spike V3.0 in `docs/adr/spikes/spike-v3-word-roundtrip/` (`source.md`, `word-edits.ps1`: one Word edit per
+scenario through COM, each saved by Word; report still to write). First measurements, unedited:
+- a simple flowchart becomes **SmartArt** by default; read back, it loses Mermaid ids and edge labels
+  (`n1`, `"oui : Préparer"`): SmartArt is not a round-trip format. With shapes
+  (`MD2NATIVEDOCX_ENABLE_SMARTART=0`) ids, labels, edges come back; lost: the author's `%%` comment, the
+  source's layout (nodes declared apart), `lang` in the front matter, stadium `([…])` read as `(…)` (known).
+- Hence the design direction: **merge Word's edits into the original Markdown**, not regenerate it.
+  Proposed: three-way, normalised by our own pipeline: base = original `.md`; base' = base → `.docx` → `.md`;
+  theirs = edited `.docx` → `.md`. diff(base', theirs) = the human edits only; unchanged blocks keep the
+  original source verbatim; a changed prose block takes theirs; a diagram gets a node/edge diff by id and a
+  minimal patch of its Mermaid (relabel, add, delete), else theirs wholesale (LLM later, spec §9).
+  Open: mapping blocks to source offsets (Pandoc `markdown` has no `sourcepos`; `commonmark_x+sourcepos`
+  does but parses differently); SmartArt in a round-trip document (shapes when round-trip is asked?).
+- Next: read the Word scenarios' results (`word-edits.ps1 -Docx shapes.docx -OutDir edits`, then
+  `md2nativedocx edits/<s>.docx -o <s>.md` and diff against the unedited read-back), write the report, then
+  an ADR for the merge before code (new CLI command = public surface).
+
+## Session 2026-12-11: output names, usage figures, `npx md2nativedocx`
 
 All on `main` (branch `feat/output-names` kept level with it), CI green, nothing left local.
 - **Exports named after their source** with date and time, never over a file: site (one *Download* button, names

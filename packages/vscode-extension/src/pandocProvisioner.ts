@@ -20,40 +20,40 @@ export interface PandocPlatformSpec {
  * (AGENTS.md: version drift between Codespaces/CI and what ships here would
  * mean bundled Pandoc behaves differently than what the golden/visual tests
  * validated). */
-export const PANDOC_VERSION = '3.1.3';
+export const PANDOC_VERSION = '3.14';
 
 const RELEASE_BASE_URL = `https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/`;
 
 const WIN32_X64_SPEC: PandocPlatformSpec = {
-  asset: 'pandoc-3.1.3-windows-x86_64.zip',
-  sha256: '9b2d439db3188a624d212e1c73462ebb97453427cb470dc08bb31bf128429337',
-  binaryPathInArchive: 'pandoc-3.1.3/pandoc.exe',
+  asset: 'pandoc-3.14-windows-x86_64.zip',
+  sha256: '0144b96e8c7b023fd382ec5ef5bdc475e873f1019d6fa72502492df2c9a94a3b',
+  binaryPathInArchive: 'pandoc-3.14/pandoc.exe',
 };
 
 export const PANDOC_MANIFEST: Record<string, PandocPlatformSpec> = {
   'linux-x64': {
-    asset: 'pandoc-3.1.3-linux-amd64.tar.gz',
-    sha256: '74bc434908e4d858b3edbfd6271d2e9e499477837e5df1d630df4e62f113803d',
-    binaryPathInArchive: 'pandoc-3.1.3/bin/pandoc',
+    asset: 'pandoc-3.14-linux-amd64.tar.gz',
+    sha256: 'c5f4720cdefb3f7bdc5d07202ef579feef0d1370773c873804dd8fdaa8c4f1b8',
+    binaryPathInArchive: 'pandoc-3.14/bin/pandoc',
   },
   'linux-arm64': {
-    asset: 'pandoc-3.1.3-linux-arm64.tar.gz',
-    sha256: '8c57ceb8e948d264cdd1269f5141de966a1f93b1b5099e65cdb92a6fee31f161',
-    binaryPathInArchive: 'pandoc-3.1.3/bin/pandoc',
+    asset: 'pandoc-3.14-linux-arm64.tar.gz',
+    sha256: 'c692f3d78a415741bbbac4cdbbbe26fa7edca1f43d2301b982fbf4009cc8cf7f',
+    binaryPathInArchive: 'pandoc-3.14/bin/pandoc',
   },
   'darwin-x64': {
-    asset: 'pandoc-3.1.3-x86_64-macOS.zip',
-    sha256: '58aa8227fcbd323ec41bde5e10808fcb3bef6cae6d05192c807aac6fd86a6cdf',
-    binaryPathInArchive: 'pandoc-3.1.3-x86_64/bin/pandoc',
+    asset: 'pandoc-3.14-x86_64-macOS.zip',
+    sha256: '891708579061e7b1c1a6ce0df30ebb3cb2b6d0ca045ed3c8554ab830c1e0c270',
+    binaryPathInArchive: 'pandoc-3.14-x86_64/bin/pandoc',
   },
   'darwin-arm64': {
-    asset: 'pandoc-3.1.3-arm64-macOS.zip',
-    sha256: 'dd33afe7445cf5fb95add881bd11b9dea8e586d6fb30fc3274617b313207f87e',
-    binaryPathInArchive: 'pandoc-3.1.3-arm64/bin/pandoc',
+    asset: 'pandoc-3.14-arm64-macOS.zip',
+    sha256: '58d6593884fec9d4424b641b92503c316d9c36decb2891ff8d73ae74dd3b6304',
+    binaryPathInArchive: 'pandoc-3.14-arm64/bin/pandoc',
   },
   'win32-x64': WIN32_X64_SPEC,
   // Windows on ARM64 runs x64 binaries transparently via emulation, and
-  // Pandoc 3.1.3 has no native win32-arm64 release asset — reuse the x64 one.
+  // Pandoc 3.14 has no native win32-arm64 release asset — reuse the x64 one.
   'win32-arm64': WIN32_X64_SPEC,
 };
 

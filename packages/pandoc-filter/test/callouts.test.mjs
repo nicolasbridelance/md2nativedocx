@@ -70,8 +70,9 @@ test('hostile text in a title or a body is escaped by Pandoc (rule 2)', () => {
 
 test('a cell never ends without a paragraph, and adjacent callouts are kept apart', () => {
   const xml = convert('> [!NOTE]\n>\n> | a |\n> |---|\n> | 1 |\n\n> [!TIP]\n> x\n');
-  assert.ok(xml.includes('</w:tbl><w:p/></w:tc></w:tr></w:tbl>'), 'empty paragraph after the inner table');
-  assert.ok(xml.includes('</w:tc></w:tr></w:tbl><w:p/><w:tbl>'), 'empty paragraph between two callouts');
+  // Pandoc 3.14 indents raw blocks; 3.1.3 did not.
+  assert.match(xml, /<\/w:tbl>\s*<w:p\/>\s*<\/w:tc><\/w:tr><\/w:tbl>/, 'empty paragraph after the inner table');
+  assert.match(xml, /<\/w:tc><\/w:tr><\/w:tbl>\s*<w:p\/>\s*<w:tbl>/, 'empty paragraph between two callouts');
 });
 
 test('in a .odt the callout is a table with automatic cell styles and a coloured title', () => {
