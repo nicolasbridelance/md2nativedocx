@@ -192,5 +192,14 @@
   "Nothing to preview yet: the document is empty.": "暂无内容：文档为空。",
   "The preview could not be drawn: {0}": "无法绘制预览：{0}",
   "The preview needs Pandoc, which is not installed and could not be set up. Export once to see why.": "预览需要 Pandoc，但它未安装且无法自动设置。请执行一次导出以查看原因。",
-  "Open a Markdown file to preview it as a Word document.": "打开一个 Markdown 文件，以 Word 文档的形式预览。"
+  "Open a Markdown file to preview it as a Word document.": "打开一个 Markdown 文件，以 Word 文档的形式预览。",
+  "Create Word document": "创建 Word 文档",
+  "Creating…": "正在创建…",
+  "Creates the .docx, ready to open in Word: diagrams stay editable.": "创建 .docx 文件，可直接在 Word 中打开：图表仍可编辑。",
+  "Copying…": "正在复制…",
+  "Copied: paste it into Word ({0})": "已复制：粘贴到 Word ({0})",
+  "Copies the whole document, to paste into a Word document you already have ({0}).": "复制整个文档，以便粘贴到已有的 Word 文档中 ({0})。",
+  "Document copied. Paste it into Word.": "文档已复制。请粘贴到 Word。",
+  "Could not copy the document: {0}": "无法复制文档：{0}",
+  "Save this file first: the Word document is created from it.": "请先保存此文件：Word 文档由它创建。"
 }

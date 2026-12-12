@@ -4,7 +4,7 @@
  * (packages/web/src: preview-engine.mjs, preview-page.mjs, preview.css):
  * - engine.cjs: the engine, CommonJS, which the extension `require()`s on first use (like dist/clipboard.cjs);
  * - webview.js: the webview's script (preview/webview.mjs with preview-page.mjs), for the browser;
- * - preview.css: the page's style, as on the site;
+ * - preview.css: the page's style, as on the site; bar.css: the bar above it (preview/bar.css);
  * - the Lua filters the engine runs (packages/pandoc-filter), read by the extension and handed to Pandoc.
  */
 
@@ -50,6 +50,7 @@ const webview = await build({
   legalComments: 'none',
 });
 copyFileSync(join(packages, 'web', 'src', 'preview.css'), join(outDir, 'preview.css'));
+copyFileSync(join(extensionRoot, 'preview', 'bar.css'), join(outDir, 'bar.css'));
 for (const name of ['callouts.lua', 'crossrefs.lua', 'criticmarkup.lua', 'citations.lua']) copyFileSync(join(packages, 'pandoc-filter', name), join(outDir, name));
 
 const licensesDir = join(extensionRoot, 'dist', 'licenses');

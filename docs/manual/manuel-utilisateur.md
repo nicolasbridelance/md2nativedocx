@@ -58,6 +58,8 @@ Choisissez le format, puis cliquez sur « Télécharger » : le document est pr�
 
 Le bouton « Aperçu Word » en haut d'un fichier `.md`, `.qmd` ou `.mmd` (ou « Ouvrir l'aperçu Word sur le côté » dans le menu md2nativedocx et la palette de commandes) affiche à côté de l'éditeur le document tel que Word l'affichera : les mêmes styles, les diagrammes tels qu'ils seront dessinés, SmartArt compris. L'aperçu suit la frappe (seule la partie modifiée est redessinée) et reste au même endroit que l'éditeur : faire défiler l'un fait défiler l'autre, et un clic dans l'aperçu place le curseur à cet endroit du texte. Les notes, citations et renvois sont renumérotés sur tout le document dès que vous marquez une pause. Un aperçu laissé ouvert se rouvre au redémarrage de VS Code.
 
+Au-dessus de la page, le nom du document Word (`rapport.docx` pour `rapport.md`) et deux boutons : « Créer le document Word » produit le fichier, comme l'export ; « Copier pour Word » met tout le document dans le presse-papiers, à coller dans un document existant (Windows et macOS).
+
 L'aperçu ne sert qu'à regarder : rien ne s'y modifie. Il utilise le même Pandoc que l'export, toujours en mode protégé (aucun fichier, image ou adresse lus depuis le document), et ne montre pas les images.
 
 ## Nom des fichiers produits
@@ -70,7 +72,7 @@ L'aperçu ne sert qu'à regarder : rien ne s'y modifie. Il utilise le même Pand
 
 Depuis le site, avec Word comme format, le bouton « Copier pour Word » met le document dans le presse-papiers, sans rien télécharger : collez-le (Ctrl+V) où vous voulez dans votre document. Texte, titres, tableaux et formes des diagrammes restent modifiables, flèches attachées ; les SmartArt et les graphiques arrivent en formes, et les images du Markdown sont laissées de côté.
 
-Dans VS Code, « Copier pour Word » au-dessus de chaque diagramme (et dans le menu md2nativedocx) fait de même pour ce diagramme seul (Windows et macOS).
+Dans VS Code, « Copier pour Word » au-dessus de chaque diagramme (et dans le menu md2nativedocx) fait de même pour ce diagramme seul, et le bouton « Copier pour Word » de l'aperçu pour tout le document (Windows et macOS).
 
 Pour tout garder, SmartArt et graphiques compris : ouvrez le `.docx` produit, sélectionnez tout (Ctrl+A), copiez (Ctrl+C) et collez dans votre document. Les formes, les SmartArt et les graphiques restent modifiables. Un diagramme seul se copie de la même façon : cliquez sur son cadre, copiez, collez.
 

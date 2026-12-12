@@ -35,7 +35,7 @@
 import { renderDiagram, DiagramTooLargeError, buildDiagramTooLargeNoteXml } from '@md2nativedocx/core';
 // Private package of the same monorepo (not on npm), built before the site.
 import { fragmentToSvg, smartArtToSvg } from '../../clipboard/dist/index.js';
-import { removeExternalContent } from './clipboard-document.mjs';
+import { clipboardRequest, removeExternalContent } from './clipboard-document.mjs';
 import { replaceDiagramBlocks } from './diagram-blocks.mjs';
 import { CALLOUTS_FILTER, CITATIONS_FILTER, CRITIC_FILTER, CROSSREFS_FILTER, prepareMarkdown, readRequest, readResult } from './engine.mjs';
 import { splitSections } from './preview-sections.mjs';
@@ -56,6 +56,8 @@ import { splitSections } from './preview-sections.mjs';
  * @typedef {object} Previewer
  * @property {(markdown: string, options?: PreviewOptions, known?: ReadonlySet<string>) => Promise<PreviewSection[]>} sections
  * @property {(markdown: string, options?: PreviewOptions) => Promise<string>} whole
+ * @property {(markdown: string, options?: PreviewOptions) => Promise<{ html: string, text: string, warnings: string[] }>} copy
+ *   The whole document's "Copy for Word" form (clipboard-document.mjs), as the converter writes it with a `.docx`.
  *
  * @typedef {{ convert: (options: Record<string, unknown>, stdin: string, files?: Record<string, string>) =>
  *   PandocAnswer | Promise<PandocAnswer> }} PreviewPandoc
@@ -318,6 +320,14 @@ export function createPreviewer(pandoc, assets) {
       const html = await writeHtml(ast);
       drawings.turn();
       return titleHtml + html;
+    },
+
+    async copy(input, options = {}) {
+      const { markdown, warnings } = prepareMarkdown(input);
+      const { request, finish } = clipboardRequest(await read(markdown, options));
+      const [pandocOptions, stdin] = request;
+      const { html, warnings: left } = finish(await pandoc.convert({ ...pandocOptions, filters }, stdin, filterFiles));
+      return { html, text: markdown, warnings: [...warnings, ...left] };
     },
   };
 }

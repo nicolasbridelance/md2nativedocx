@@ -192,5 +192,14 @@
   "Nothing to preview yet: the document is empty.": "Пока нечего показать: документ пуст.",
   "The preview could not be drawn: {0}": "Не удалось построить предпросмотр: {0}",
   "The preview needs Pandoc, which is not installed and could not be set up. Export once to see why.": "Для предпросмотра нужен Pandoc, который не установлен и не может быть настроен. Выполните экспорт, чтобы увидеть причину.",
-  "Open a Markdown file to preview it as a Word document.": "Откройте файл Markdown, чтобы увидеть его как документ Word."
+  "Open a Markdown file to preview it as a Word document.": "Откройте файл Markdown, чтобы увидеть его как документ Word.",
+  "Create Word document": "Создать документ Word",
+  "Creating…": "Создание…",
+  "Creates the .docx, ready to open in Word: diagrams stay editable.": "Создаёт файл .docx, готовый к открытию в Word: диаграммы остаются редактируемыми.",
+  "Copying…": "Копирование…",
+  "Copied: paste it into Word ({0})": "Скопировано: вставьте в Word ({0})",
+  "Copies the whole document, to paste into a Word document you already have ({0}).": "Копирует весь документ, чтобы вставить его в уже существующий документ Word ({0}).",
+  "Document copied. Paste it into Word.": "Документ скопирован. Вставьте его в Word.",
+  "Could not copy the document: {0}": "Не удалось скопировать документ: {0}",
+  "Save this file first: the Word document is created from it.": "Сначала сохраните этот файл: документ Word создаётся из него."
 }

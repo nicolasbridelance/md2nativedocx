@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { clipboardDocument, removeExternalContent } from '../src/clipboard-document.mjs';
+import { createPreviewer } from '../src/preview-engine.mjs';
 
 const str = (s) => ({ t: 'Str', c: s });
+const image = { t: 'Image', c: [['', [], []], [{ t: 'Str', c: 'cat' }], ['https://example.com/cat.png', '']] };
 const para = (...inlines) => ({ t: 'Para', c: inlines });
 
 test('images become their description and raw markup is dropped, with one warning each', () => {
@@ -40,4 +42,22 @@ test('diagram blocks reach Pandoc as VML, and the result is a Word clipboard doc
   assert.match(html, /<!--StartFragment-->/);
   assert.match(html, /border-collapse:collapse/);
   assert.deepEqual(warnings, []);
+});
+
+test('the preview copies the whole document through a Pandoc that answers later, with the same filters', async () => {
+  const calls = [];
+  const pandoc = {
+    async convert(options, stdin, files) {
+      calls.push({ options, files });
+      if (options.to === 'json') return { stdout: JSON.stringify({ meta: {}, blocks: [{ t: 'Para', c: [image] }, { t: 'CodeBlock', c: [['', ['mermaid'], []], 'flowchart LR\n A --> B'] }] }), stderr: '' };
+      return { stdout: `<p>text</p>${JSON.parse(stdin).blocks[1].c[1]}`, stderr: '' };
+    },
+  };
+  const { html, text, warnings } = await createPreviewer(pandoc, { calloutsFilter: 'a', crossrefsFilter: 'b', criticFilter: 'c', citationsFilter: 'd' }).copy('text');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].options.filters.length, 4);
+  for (const name of calls[1].options.filters) assert.ok(calls[1].files[name], `${name} not handed to Pandoc`);
+  assert.match(html, /<v:group id="md2n1"/);
+  assert.equal(text, 'text');
+  assert.match(warnings.join(), /1 image\(s\) left out/);
 });

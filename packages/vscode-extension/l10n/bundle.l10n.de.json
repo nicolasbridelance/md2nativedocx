@@ -192,5 +192,14 @@
   "Nothing to preview yet: the document is empty.": "Noch nichts anzuzeigen: Das Dokument ist leer.",
   "The preview could not be drawn: {0}": "Die Vorschau konnte nicht erstellt werden: {0}",
   "The preview needs Pandoc, which is not installed and could not be set up. Export once to see why.": "Die Vorschau braucht Pandoc, das nicht installiert ist und nicht eingerichtet werden konnte. Starten Sie einen Export, um den Grund zu sehen.",
-  "Open a Markdown file to preview it as a Word document.": "Öffnen Sie eine Markdown-Datei, um sie als Word-Dokument zu sehen."
+  "Open a Markdown file to preview it as a Word document.": "Öffnen Sie eine Markdown-Datei, um sie als Word-Dokument zu sehen.",
+  "Create Word document": "Word-Dokument erstellen",
+  "Creating…": "Wird erstellt…",
+  "Creates the .docx, ready to open in Word: diagrams stay editable.": "Erstellt die .docx-Datei, bereit zum Öffnen in Word: Diagramme bleiben bearbeitbar.",
+  "Copying…": "Wird kopiert…",
+  "Copied: paste it into Word ({0})": "Kopiert: in Word einfügen ({0})",
+  "Copies the whole document, to paste into a Word document you already have ({0}).": "Kopiert das ganze Dokument, zum Einfügen in ein vorhandenes Word-Dokument ({0}).",
+  "Document copied. Paste it into Word.": "Dokument kopiert. Fügen Sie es in Word ein.",
+  "Could not copy the document: {0}": "Das Dokument konnte nicht kopiert werden: {0}",
+  "Save this file first: the Word document is created from it.": "Speichern Sie zuerst diese Datei: Das Word-Dokument wird aus ihr erstellt."
 }

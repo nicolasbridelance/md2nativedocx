@@ -1,0 +1,42 @@
+/*
+ * The bar above the VS Code preview's page (previewPanel.ts): the Word document's name and what to do with it.
+ * In the editor's colours and font, unlike the page below it, which is Word's (preview.css).
+ */
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: -16px 0 16px; /* preview.css's room above the page, given back below the bar */
+  padding: 6px 12px;
+  color: var(--vscode-editor-foreground);
+  background: var(--vscode-editor-background);
+  border-bottom: 1px solid var(--vscode-contrastBorder, var(--vscode-editorGroup-border, transparent));
+  font: var(--vscode-font-size, 13px)/1.4 var(--vscode-font-family, sans-serif);
+}
+
+.bar .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.bar .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.bar button {
+  padding: 4px 11px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 2px;
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bar button:hover { background: var(--vscode-button-secondaryHoverBackground); }
+.bar button[data-action="create"] { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+.bar button[data-action="create"]:hover { background: var(--vscode-button-hoverBackground); }
+.bar button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
+.bar button:disabled { opacity: 0.6; cursor: default; }
+
+/* For screen readers: the button itself already shows it. */
+.bar .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

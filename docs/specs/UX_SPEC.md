@@ -122,7 +122,8 @@ dans les deux sens. Plutôt qu'un CodeLens « Aperçu » par bloc : un diagramme
 et VS Code montre déjà le rendu Mermaid de chaque bloc dans son aperçu Markdown. La règle qui compte ici, à ne
 jamais assouplir sans décision humaine explicite :
 
-**Le panneau d'aperçu est strictement en lecture seule.** Aucune interaction d'édition — pas de
+**Le panneau d'aperçu est strictement en lecture seule.** Sa barre (2026-12-12, demande du mainteneur) ne
+fait qu'emporter le document : le nom du `.docx`, « Créer le document Word », « Copier pour Word ». Aucune interaction d'édition — pas de
 déplacement de forme, pas de redimensionnement, pas de changement de couleur, pas de sélection
 persistante. C'est une image rendue, affichée dans un webview, point final. Toute demande future
 ("et si on pouvait juste ajuster la couleur avant d'exporter ?") doit être reconnue comme une

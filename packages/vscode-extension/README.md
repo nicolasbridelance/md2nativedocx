@@ -203,7 +203,8 @@ styles, every diagram as it will be drawn, SmartArt included. It follows your ty
 changed is drawn again) and stays at the same place as the editor both ways; a click in the preview puts
 the caret there. Footnotes, citations and cross-references are numbered across the document when you
 pause. Read-only by design, it runs Pandoc sandboxed whatever `md2nativedocx.sandbox.enabled` says, and
-leaves images out. A preview left open is open again when VS Code starts again.
+leaves images out. The bar above it creates the `.docx`, or copies the whole document to paste into a Word
+document you already have (*Copy for Word*, Windows and macOS). A preview left open is open again when VS Code starts again.
 
 A guided Getting Started walkthrough (Command Palette → *Get Started with md2nativedocx*) shows
 the three steps in practice right after install.

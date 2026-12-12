@@ -61,6 +61,18 @@ export function removeExternalContent(ast, warnings) {
  * @returns {{ html: string, warnings: string[] }}
  */
 export function clipboardDocument(ast, runPandoc) {
+  const { request, finish } = clipboardRequest(ast);
+  return finish(runPandoc(...request));
+}
+
+/**
+ * {@link clipboardDocument} in two steps, for a Pandoc that answers later (preview-engine.mjs's `copy`): what
+ * to ask it, and what to make of its answer. The AST is modified: pass a copy.
+ *
+ * @param {{ blocks: unknown[], meta: Record<string, unknown> }} ast
+ * @returns {{ request: [Record<string, unknown>, string], finish: (written: { stdout: string, stderr: string }) => { html: string, warnings: string[] } }}
+ */
+export function clipboardRequest(ast) {
   /** @type {string[]} */
   const warnings = [];
   removeExternalContent(ast, warnings);
@@ -82,11 +94,15 @@ export function clipboardDocument(ast, runPandoc) {
     for (const w of vml.warnings) if (!warnings.includes(`copy for Word: ${w}`)) warnings.push(`copy for Word: ${w}`);
     return { t: 'RawBlock', c: ['html', vml.html] };
   });
-  // MathML: Word pastes it as equations it can edit.
-  const written = runPandoc({ from: 'json', to: 'html', 'html-math-method': { method: 'mathml' } }, JSON.stringify(ast));
-  if (!written.stdout && written.stderr) throw new Error(written.stderr.trim());
-  // Word maps a `<p>` without a class to "Normal (Web)", in Times New Roman: Pandoc's plain paragraphs are
-  // marked as Word's Normal instead. Only Pandoc's own bare tag matches: text is escaped (`&lt;p&gt;`).
-  const body = written.stdout.replace(/<p>/g, '<p class=MsoNormal>');
-  return { html: clipboardHtml(body, rules, { css: TABLE_CSS }), warnings };
+  return {
+    // MathML: Word pastes it as equations it can edit.
+    request: [{ from: 'json', to: 'html', 'html-math-method': { method: 'mathml' } }, JSON.stringify(ast)],
+    finish(written) {
+      if (!written.stdout && written.stderr) throw new Error(written.stderr.trim());
+      // Word maps a `<p>` without a class to "Normal (Web)", in Times New Roman: Pandoc's plain paragraphs are
+      // marked as Word's Normal instead. Only Pandoc's own bare tag matches: text is escaped (`&lt;p&gt;`).
+      const body = written.stdout.replace(/<p>/g, '<p class=MsoNormal>');
+      return { html: clipboardHtml(body, rules, { css: TABLE_CSS }), warnings };
+    },
+  };
 }

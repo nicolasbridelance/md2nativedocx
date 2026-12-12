@@ -7,6 +7,11 @@
  * stays inside its own package).
  */
 
+/** The name a document's `.docx` goes by, before any date and time: `notes.md` gives `notes.docx`. */
+export function wordFileName(sourceName: string): string {
+  return `${sourceName.replace(/\.[^.]+$/, '')}.docx`;
+}
+
 const two = (n: number): string => String(n).padStart(2, '0');
 
 /** `base` followed by the local date and time, to the minute: sorts by date in a folder, holds no colon. */

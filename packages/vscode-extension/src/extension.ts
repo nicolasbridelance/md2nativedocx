@@ -87,6 +87,13 @@ export function activate(context: vscode.ExtensionContext): void {
 const previewHost: PreviewHost = {
   pandocBin: (progress) => resolvePandocBin(progress),
   options: () => ({ smartArt: smartArtEnabledSetting(), smartArtStyle: smartArtStyleSetting(), lang: documentLanguageSetting() }),
+  createDocument: (uri) =>
+    new Promise((resolve) => {
+      // Settled as soon as the file is there, not when the person has answered the notification; by `finally`
+      // when the export stops before writing anything.
+      void handleExportDocument(uri, undefined, 'docx', undefined, resolve).finally(resolve);
+    }),
+  copyNotes: (warnings) => void reportCopy(vscode.l10n.t('Document copied. Paste it into Word.'), warnings),
   log: (line) => outputChannel.appendLine(line),
 };
 
@@ -320,6 +327,8 @@ async function handleExportDocument(
   selection?: vscode.Uri[],
   format: ExportFormat = 'docx',
   outputPath?: string,
+  /** Called once the export itself has ended, written or failed, before its notification is answered. */
+  onEnded?: () => void,
 ): Promise<void> {
   const many = (selection ?? []).filter((u) => isExportablePath(u.fsPath));
   if (many.length > 1) {
@@ -331,7 +340,13 @@ async function handleExportDocument(
   // Pandoc reads the file from disk (images, relative paths): unsaved edits would be silently left out.
   await saveIfDirty([uri]);
   await runExportFlow(
-    async (progress) => exportOne(uri, { ...(await exportOptions(progress, format)), outputPath }),
+    async (progress) => {
+      try {
+        return await exportOne(uri, { ...(await exportOptions(progress, format)), outputPath });
+      } finally {
+        onEnded?.();
+      }
+    },
     format,
     // "Réessayer" on a Pandoc-missing toast must restart this exact command
     // with the same target URI (missing_pandoc_bugfix.md §4). "Export as…" after a locked output
@@ -475,17 +490,21 @@ async function handleCopyBlock(uriArg?: vscode.Uri, blockIndexArg?: number): Pro
     const { diagramToClipboard } = require(join(__dirname, 'clipboard.cjs')) as ClipboardBundle;
     const copy = diagramToClipboard(source);
     await writeHtmlClipboard(copy.html, copy.text);
-    for (const warning of copy.warnings) outputChannel.appendLine(`Copy for Word: ${warning}`);
-    const done = vscode.l10n.t('Diagram copied. Paste it into Word (Ctrl+V): its shapes stay editable.');
-    if (copy.warnings.length === 0) {
-      void vscode.window.showInformationMessage(done);
-    } else {
-      const show = vscode.l10n.t('Show notes');
-      if ((await vscode.window.showInformationMessage(`${done} ${vscode.l10n.t('{0} note(s) in the log.', copy.warnings.length)}`, show)) === show) outputChannel.show(true);
-    }
+    await reportCopy(vscode.l10n.t('Diagram copied. Paste it into Word (Ctrl+V): its shapes stay editable.'), copy.warnings);
   } catch (err) {
     void vscode.window.showErrorMessage(vscode.l10n.t('Could not copy the diagram: {0}', err instanceof Error ? err.message : String(err)));
   }
+}
+
+/** Says a copy for Word is `done`, with a way to the notes on what it left out, if any. */
+async function reportCopy(done: string, warnings: readonly string[]): Promise<void> {
+  for (const warning of warnings) outputChannel.appendLine(`Copy for Word: ${warning}`);
+  if (warnings.length === 0) {
+    void vscode.window.showInformationMessage(done);
+    return;
+  }
+  const show = vscode.l10n.t('Show notes');
+  if ((await vscode.window.showInformationMessage(`${done} ${vscode.l10n.t('{0} note(s) in the log.', warnings.length)}`, show)) === show) outputChannel.show(true);
 }
 
 /** Hover on a ```mermaid fence (or line 0 of a `.mmd`): what the diagram becomes in Word, and why. */

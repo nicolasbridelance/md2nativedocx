@@ -3,6 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isExportablePath } from './mermaidBlocks';
+import { canWriteHtmlClipboard, writeHtmlClipboard } from './clipboardWriter';
+import { wordFileName } from './outputFileName';
 import { ProcessPandoc } from './previewPandoc';
 
 /**
@@ -15,6 +17,8 @@ import { ProcessPandoc } from './previewPandoc';
  *   or cross-references is drawn once more as a whole when the person pauses, which numbers them as the
  *   `.docx` does.
  * - One preview, which follows the Markdown editor the person is in, as VS Code's own Markdown preview does.
+ * - Named after the Word document it shows (`notes.docx`), with a bar to take it away: create that document
+ *   (the usual export), or copy all of it for pasting into a Word document (the site's "Copy for Word").
  * - Open again when VS Code starts again (WordPreview.serializer): the webview keeps the document's URI in its
  *   state, and the panel is restored on it if the document can still be opened.
  *
@@ -33,6 +37,10 @@ export interface PreviewHost {
   pandocBin(progress: vscode.Progress<{ message?: string }>): Promise<string | undefined>;
   /** The engine's options from the settings (SmartArt, its look, the document language). */
   options(): PreviewOptions;
+  /** Exports `uri` to Word as the *Export to Word* command does; settles once the file is written or has failed. */
+  createDocument(uri: vscode.Uri): Promise<void>;
+  /** Tells the person what a copy left out (images, raw HTML); the copy itself worked. */
+  copyNotes(warnings: string[]): void;
   log(line: string): void;
 }
 
@@ -51,6 +59,7 @@ interface PreviewSection {
 interface Previewer {
   sections(markdown: string, options: PreviewOptions, known: ReadonlySet<string>): Promise<PreviewSection[]>;
   whole(markdown: string, options: PreviewOptions): Promise<string>;
+  copy(markdown: string, options: PreviewOptions): Promise<{ html: string; text: string; warnings: string[] }>;
 }
 
 interface PreviewEngine {
@@ -189,7 +198,7 @@ export class WordPreview implements vscode.Disposable {
     if (document === this.document) return;
     this.document = document;
     this.panel.title = title(document);
-    this.post({ type: 'document', uri: document.uri.toString() });
+    this.postDocument();
     this.redraw();
   }
 
@@ -236,7 +245,7 @@ export class WordPreview implements vscode.Disposable {
     if (!markdown.trim()) {
       this.drawnText = markdown;
       this.shown = new Set();
-      this.post({ type: 'placeholder', text: vscode.l10n.t('Nothing to preview yet: the document is empty.'), lines });
+      this.post({ type: 'placeholder', text: vscode.l10n.t('Nothing to preview yet: the document is empty.'), empty: true, lines });
       return;
     }
     if (mode === 'sections' && markdown === this.drawnText) return;
@@ -287,10 +296,14 @@ export class WordPreview implements vscode.Disposable {
     if (m.type === 'ready') {
       // A new page (the panel was created, or hidden and shown again): it shows nothing yet.
       this.shown = new Set();
-      this.post({ type: 'document', uri: this.document.uri.toString() });
+      this.postDocument();
       this.redraw();
     } else if (m.type === 'need-whole') {
       this.redraw();
+    } else if (m.type === 'create') {
+      void this.create();
+    } else if (m.type === 'copy') {
+      void this.copy();
     } else if (m.type === 'top' && typeof m.line === 'number') {
       const editor = this.editor();
       if (!editor) return;
@@ -309,6 +322,41 @@ export class WordPreview implements vscode.Disposable {
       // Through VS Code, which asks the person before opening a site they have not trusted.
       void vscode.env.openExternal(vscode.Uri.parse(m.href, true));
     }
+  }
+
+  /** *Create Word document*: the usual export, from the file on disk (the export saves unsaved edits first). */
+  private async create(): Promise<void> {
+    this.post({ type: 'action', action: 'create', state: 'busy' });
+    try {
+      if (this.document.isUntitled) {
+        void vscode.window.showInformationMessage(vscode.l10n.t('Save this file first: the Word document is created from it.'));
+      } else {
+        await this.host.createDocument(this.document.uri);
+      }
+    } finally {
+      this.post({ type: 'action', action: 'create', state: 'idle' });
+    }
+  }
+
+  /** *Copy for Word*: the whole document as the editor shows it, saved or not, on the clipboard. */
+  private async copy(): Promise<void> {
+    this.post({ type: 'action', action: 'copy', state: 'busy' });
+    try {
+      const previewer = await this.ensurePreviewer();
+      const { html, text, warnings } = await previewer.copy(this.document.getText(), this.host.options());
+      await writeHtmlClipboard(html, text);
+      this.post({ type: 'action', action: 'copy', state: 'done' });
+      if (warnings.length > 0) this.host.copyNotes(warnings);
+    } catch (err) {
+      this.post({ type: 'action', action: 'copy', state: 'idle' });
+      const detail = err instanceof Error ? err.message : String(err);
+      this.host.log(`Copy for Word failed: ${detail}`);
+      void vscode.window.showErrorMessage(vscode.l10n.t('Could not copy the document: {0}', detail));
+    }
+  }
+
+  private postDocument(): void {
+    this.post({ type: 'document', uri: this.document.uri.toString(), name: wordName(this.document) });
   }
 
   /** The visible editor of the document previewed. */
@@ -340,8 +388,12 @@ function webviewOptions(root: vscode.Uri): vscode.WebviewOptions {
 }
 
 function title(document: vscode.TextDocument): string {
-  const name = document.uri.path.split('/').pop() ?? document.fileName;
-  return vscode.l10n.t('Word preview: {0}', name);
+  return vscode.l10n.t('Word preview: {0}', wordName(document));
+}
+
+/** The Word document the preview shows: the source's name, as an export names it. */
+function wordName(document: vscode.TextDocument): string {
+  return wordFileName(document.uri.path.split('/').pop() ?? document.fileName);
 }
 
 function failure(err: unknown): string {
@@ -354,6 +406,7 @@ function failure(err: unknown): string {
 function pageHtml(webview: vscode.Webview, root: vscode.Uri): string {
   const nonce = randomBytes(16).toString('base64');
   const css = webview.asWebviewUri(vscode.Uri.joinPath(root, 'preview.css'));
+  const barCss = webview.asWebviewUri(vscode.Uri.joinPath(root, 'bar.css'));
   const script = webview.asWebviewUri(vscode.Uri.joinPath(root, 'webview.js'));
   const lang = vscode.env.language.replace(/[^A-Za-z0-9-]/g, '');
   // Inline styles are allowed: the preview's HTML carries them (diagram text boxes, callouts).
@@ -365,12 +418,37 @@ function pageHtml(webview: vscode.Webview, root: vscode.Uri): string {
   <meta http-equiv="Content-Security-Policy" content="${policy}">
   <meta name="referrer" content="no-referrer">
   <link rel="stylesheet" href="${css.toString()}">
+  <link rel="stylesheet" href="${barCss.toString()}">
 </head>
 <body>
+  ${barHtml()}
   <article class="page" id="page"><p class="placeholder">${escapeHtml(vscode.l10n.t('Drawing the preview…'))}</p></article>
   <script nonce="${nonce}" src="${script.toString()}"></script>
 </body>
 </html>`;
+}
+
+/** The bar above the page: the document's name (sent with `document`), then what to do with it. */
+function barHtml(): string {
+  const button = (action: string, labels: { idle: string; busy: string; done?: string }, tip: string): string => {
+    const data = Object.entries(labels).map(([state, label]) => `data-${state}="${escapeHtml(label)}"`).join(' ');
+    return `<button type="button" data-action="${action}" data-state="idle" ${data} title="${escapeHtml(tip)}">${escapeHtml(labels.idle)}</button>`;
+  };
+  const paste = process.platform === 'darwin' ? '⌘V' : 'Ctrl+V';
+  const create = button(
+    'create',
+    { idle: vscode.l10n.t('Create Word document'), busy: vscode.l10n.t('Creating…') },
+    vscode.l10n.t('Creates the .docx, ready to open in Word: diagrams stay editable.'),
+  );
+  // No button where the system has no clipboard route for it (Linux), rather than one that only fails.
+  const copy = canWriteHtmlClipboard()
+    ? button(
+        'copy',
+        { idle: vscode.l10n.t('Copy for Word'), busy: vscode.l10n.t('Copying…'), done: vscode.l10n.t('Copied: paste it into Word ({0})', paste) },
+        vscode.l10n.t('Copies the whole document, to paste into a Word document you already have ({0}).', paste),
+      )
+    : '';
+  return `<header class="bar" id="bar"><span class="name" id="name"></span><span class="actions">${create}${copy}</span><span class="status" id="status" role="status"></span></header>`;
 }
 
 function escapeHtml(text: string): string {

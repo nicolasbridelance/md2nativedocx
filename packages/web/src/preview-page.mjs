@@ -57,9 +57,11 @@ export function pageFit(room) {
  * @param {Document} doc The preview's document.
  * @param {HTMLElement} page Its page element (`.page`, preview.css).
  * @param {() => number} lineCount The Markdown's number of lines: where the last section ends.
+ * @param {() => number} [topInset] Height at the top of the view covered by something that stays there (the
+ *   VS Code preview's bar), in CSS pixels: the document's top is below it.
  * @returns {PreviewPage}
  */
-export function createPreviewPage(doc, page, lineCount) {
+export function createPreviewPage(doc, page, lineCount, topInset = () => 0) {
   const win = /** @type {Window & typeof globalThis} */ (doc.defaultView);
   /** Elements of sections drawn before, by key, kept one more round in case a newer text needs them back. */
   let retired = new Map();
@@ -126,12 +128,13 @@ export function createPreviewPage(doc, page, lineCount) {
     return Math.round(a.line + fraction * Math.max(endLine - a.line, 1));
   }
 
-  const lineAtTop = () => lineOfY(win.scrollY);
+  const lineAtTop = () => lineOfY(win.scrollY + topInset());
 
   function scrollToLine(line, ratio, mark) {
     const at = yOfLine(line);
     if (!at) return;
-    win.scrollTo({ top: Math.max(at.y - win.innerHeight * ratio, 0) });
+    const inset = topInset();
+    win.scrollTo({ top: Math.max(at.y - inset - (win.innerHeight - inset) * ratio, 0) });
     if (mark) {
       at.element.classList.add('md2n-here');
       win.setTimeout(() => at.element.classList.remove('md2n-here'), 50);
