@@ -13,12 +13,14 @@
 # part of an unrelated task.
 set -euo pipefail
 
-PANDOC_VERSION="3.1.3"
+# Same Pandoc as ci.yml's main jobs. The CLI's minimum (3.1.3) is covered by the
+# pandoc-minimum CI job, not by this environment.
+PANDOC_VERSION="3.14"
 LUA_VERSION="5.4"
 DOTNET_SDK_VERSION="10.0.200"
 
 echo "==> Installing Pandoc ${PANDOC_VERSION}"
-if ! command -v pandoc >/dev/null 2>&1 || ! pandoc --version | grep -q "${PANDOC_VERSION}"; then
+if ! command -v pandoc >/dev/null 2>&1 || [ "$(pandoc --version | head -1)" != "pandoc ${PANDOC_VERSION}" ]; then
   # Pandoc ships as a standalone binary tarball from GitHub releases.
   curl -fsSL "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-amd64.tar.gz" \
     -o /tmp/pandoc.tar.gz

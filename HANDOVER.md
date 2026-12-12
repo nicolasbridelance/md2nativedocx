@@ -34,8 +34,8 @@ Pushed, **not merged into `main`**, nothing released. Two commits:
   the expected width. **Still to do before merging:** the same share in `packages/web/src/diagram-blocks.mjs`
   + `engine.mjs`; tests (filter: grid table, colspan, rowspan, nested table; bridge); manual re-rendered in
   Word (Word COM to PDF, then pypdfium2 under Python 3.11 without `-I` to see pages); `.odt` in LibreOffice.
-- **Escalation pending:** `.devcontainer/setup.sh` still pins `PANDOC_VERSION="3.1.3"`; change to 3.14 needs
-  the maintainer's review (AGENTS.md), not done.
+- `.devcontainer/setup.sh` pins Pandoc 3.14 like CI (maintainer's go, 2026-12-12); the version check is now
+  an exact match on `pandoc --version`'s first line.
 - Local: Pandoc 3.14 in `%LOCALAPPDATA%\Programs\pandoc-3.14\pandoc-3.14` (prepend to PATH to test); the
   extension tests 93/95 locally (the 2 known Windows provisioner failures). A windowless `WINWORD.EXE` started
   2026-12-11 21:43 (not this session) is still running.
