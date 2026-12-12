@@ -1,0 +1,50 @@
+# ADR 0015 — Aller-retour complet : fusionner les retouches de Word dans le Markdown d'origine
+
+- **Statut :** **Proposé** (2026-12-12), en attente du mainteneur. Rien n'est codé.
+- **Lié :** `docs/specs/03-v3-human-editing-roundtrip-spec.md`, `TODO.md` §5.4, ADR 0014 (lecture de Word),
+  mesures : `docs/adr/spikes/spike-v3-word-roundtrip/README.md`.
+
+## Contexte
+
+Une personne convertit `notes.md`, un collègue retouche le `.docx` dans Word, et il faut reporter ces
+retouches dans `notes.md`. Le retour actuel (ADR 0014) écrit un **nouveau** Markdown : sur le manuel, 1268
+lignes au lieu de 1952, sans les commentaires ni la mise en page de l'auteur, et 4 blocs Mermaid pour 35 diagrammes.
+
+## Décision proposée
+
+**Fusion à trois voies, normalisée par notre propre chaîne.**
+
+1. `base` : le `.md` d'origine. `base'` : ce même `.md` converti puis relu. `leur` : le `.docx` retouché, relu.
+2. `diff(base', leur)` ne contient que les retouches humaines. Mesuré : un enregistrement par Word sans
+   retouche ne change que `:---` en `---`, à normaliser avant de comparer.
+3. Un bloc inchangé garde la source d'origine, au caractère près. Un bloc de prose changé prend la version
+   de Word. Un flowchart changé reçoit la plus petite modification de son Mermaid (renommer, recolorer,
+   ajouter, supprimer), les nœuds étant retrouvés par leur id.
+4. Ce qui ne se fusionne pas sûrement est **signalé, jamais perdu en silence**. En particulier, une retouche
+   dans un diagramme que le lecteur ne sait pas relire (séquence, classes…) : `base'` et `leur` valent tous deux
+   `[drawing: …]`, il faut donc comparer aussi le texte des formes et avertir si elles diffèrent.
+5. Le `.md` d'origine n'est jamais écrasé : la fusion sort dans un nouveau fichier.
+
+Pas de LLM dans cette première version (spec §9) : tout ce qui précède est déterministe.
+
+## Décisions à prendre
+
+| # | Question | Recommandation |
+|---|---|---|
+| D1 | La surface publique | `md2nativedocx retouche.docx --merge-into notes.md -o notes-fusion.md` dans la CLI, puis VS Code (clic droit sur le `.docx`, résultat montré en comparaison) |
+| D2 | Nommer chaque libellé d'après sa flèche (`check--pack label` au lieu de `EdgeLabel`) | **Oui.** Le contrat de sortie du core change (nom d'un objet, invisible dans la page). C'est la seule façon sûre de savoir à quelle flèche appartenait un libellé après une suppression. |
+| D3 | Accepter au retour un bout de flèche libre ou un libellé orphelin | **Oui**, si le canevas a au moins une flèche attachée : la flèche ou le libellé tombe, avec un avertissement. Corrige aussi le retour actuel, où supprimer une boîte fait perdre tout le diagramme. Après D2. |
+| D4 | SmartArt dans un document destiné à l'aller-retour | Des formes : un SmartArt perd les ids et les libellés de flèches. Une option à la conversion, pas un changement du défaut. |
+| D5 | Conversion faite avec une autre version ou d'autres réglages | `base'` est refait avec la version et les réglages du moment. Si l'écart est anormal (trop de blocs changés), prévenir au lieu de fusionner. |
+
+## Reste à mesurer
+
+- Relier un bloc relu aux lignes du `.md` : Pandoc ne donne pas de positions pour `markdown`. Piste : le
+  découpage par sections de l'aperçu (`packages/web/src/preview-sections.mjs`), qui connaît la première ligne de
+  chacune, puis un alignement des blocs dans la section.
+- Nommer une boîte ajoutée : d'après son texte plutôt que `Rectangle`, le nom donné par Word.
+
+## Conséquences
+
+La lecture reste dans les limites de l'ADR 0014. Aucune dépendance nouvelle. Le premier lot utile, D2 et D3,
+améliore le retour existant avant même la fusion.

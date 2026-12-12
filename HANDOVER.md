@@ -52,24 +52,21 @@ Open VSX `.vsix`). The `.docx` → Markdown reader of 2026-12-09 was already in 
   without output (killed, PID of this session only): close that old Word before rerunning `word-edits.ps1`.
 - Release: done (see above).
 
-### Full round trip (V3, TODO §5.4): started 2026-12-12 at the maintainer's request
+### VS Code preview: named after its `.docx`, with two buttons (merged, not released)
 
-Spike V3.0 in `docs/adr/spikes/spike-v3-word-roundtrip/` (`source.md`, `word-edits.ps1`: one Word edit per
-scenario through COM, each saved by Word; report still to write). First measurements, unedited:
-- a simple flowchart becomes **SmartArt** by default; read back, it loses Mermaid ids and edge labels
-  (`n1`, `"oui : Préparer"`): SmartArt is not a round-trip format. With shapes
-  (`MD2NATIVEDOCX_ENABLE_SMARTART=0`) ids, labels, edges come back; lost: the author's `%%` comment, the
-  source's layout (nodes declared apart), `lang` in the front matter, stadium `([…])` read as `(…)` (known).
-- Hence the design direction: **merge Word's edits into the original Markdown**, not regenerate it.
-  Proposed: three-way, normalised by our own pipeline: base = original `.md`; base' = base → `.docx` → `.md`;
-  theirs = edited `.docx` → `.md`. diff(base', theirs) = the human edits only; unchanged blocks keep the
-  original source verbatim; a changed prose block takes theirs; a diagram gets a node/edge diff by id and a
-  minimal patch of its Mermaid (relabel, add, delete), else theirs wholesale (LLM later, spec §9).
-  Open: mapping blocks to source offsets (Pandoc `markdown` has no `sourcepos`; `commonmark_x+sourcepos`
-  does but parses differently); SmartArt in a round-trip document (shapes when round-trip is asked?).
-- Next: read the Word scenarios' results (`word-edits.ps1 -Docx shapes.docx -OutDir edits`, then
-  `md2nativedocx edits/<s>.docx -o <s>.md` and diff against the unedited read-back), write the report, then
-  an ADR for the merge before code (new CLI command = public surface).
+Asked by the maintainer (`cdbc61e`, CI green): the tab and a bar above the page say `notes.docx`, with *Create Word
+document* (the usual export) and *Copy for Word* (whole document; `Previewer.copy` in `preview-engine.mjs`, shared
+with the site's copy by `clipboardRequest`). Seen in a real VS Code 1.150, in English and French: both buttons
+work. The copy was read back from the clipboard, not pasted into Word. Goes out with the next extension minor
+(CHANGELOG *Unreleased*).
+
+### Full round trip (V3, TODO §5.4): spike done, ADR 0015 waits for the maintainer
+
+Report: `docs/adr/spikes/spike-v3-word-roundtrip/README.md`. Word keeps every id, name and attachment; 6 of 8 edits
+come back exactly; deleting a box or an arrow turns the whole diagram into `[drawing: …]`. On the 62-page manual,
+a Word save without edits changes only `:---` to `---` in the read-back, so a three-way merge sees the human edits
+alone. **Next:** the maintainer's answers to D1-D5 in `docs/adr/0015-word-roundtrip-merge.md`; then D2 + D3 first.
+The spike's hang was `SaveAs2` given `Join-Path`'s wrapped string, not the old hidden Word.
 
 ## Session 2026-12-11: output names, usage figures, `npx md2nativedocx`
 

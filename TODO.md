@@ -1082,3 +1082,6 @@ VS Code et le site.
       (faite pour les flowcharts, §2bis), puis fusion des retouches au lieu d'un remplacement
       (`docs/specs/03-v3-human-editing-roundtrip-spec.md`). Seul point vraiment difficile du champ ;
       spike d'abord, après les lots A à C. L'ancienne entrée « Spike V3.0 » du §4 est reprise ici.
+      **Spike fait le 2026-12-12** (`docs/adr/spikes/spike-v3-word-roundtrip/README.md`) ; **ADR 0015 proposé,
+      décisions D1 à D5 à prendre par le mainteneur** avant le code. Premier lot : D2 et D3 (supprimer une boîte
+      dans Word ne doit plus faire perdre le diagramme au retour).
