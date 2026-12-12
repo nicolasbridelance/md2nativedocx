@@ -1,4 +1,4 @@
-# Handover — 2026-12-11
+# Handover — 2026-12-12
 
 One entry point for picking this project back up. It is a single snapshot of the project on this
 date; `git log` has anything newer. Earlier handovers live in this file's git history.
@@ -17,7 +17,31 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
-## Session 2026-12-11 (latest; read this first): output names, usage figures, `npx md2nativedocx`
+## Session 2026-12-12 (latest; read this first): Pandoc 3.14, branch `feat/pandoc-3.14` (not merged)
+
+Pushed, **not merged into `main`**, nothing released. Two commits:
+- `5c0c719` **Pandoc 3.14** in CI and in the extension's downloads (SHA-256 measured on the official assets;
+  GitHub publishes no digest for them); 3.1.3 stays the CLI minimum, tested by a new `pandoc-minimum` CI job.
+  Tests no longer depend on Pandoc's attribute order or indentation. Two existing defects found and fixed:
+  Pandoc images (`id` after `descr`/`title`) were left out of drawing-id renumbering (a duplicate id appeared
+  on the manual under 3.14), and `w:footnotePr` was written after `w:pgSz` when merging the last section.
+  Manual: 543 schema errors with 3.1.3, **0 with 3.14**; Word opens it without repair. « Résumé » and the
+  `.docx` → Markdown captions checked. CHANGELOG (*Unreleased*), notices, TODO, it-security updated.
+- `e03a9a6` **WIP: diagram in a table cell fitted to its column.** Pandoc 3.14 gives a table with widths a
+  fixed layout (`w:tblLayout fixed`); Word then clips a diagram wider than its cell (manual, grid tables,
+  p. 21 swimlane). **The site already has this defect** (`pandoc.wasm` 3.14). Filter pass `cell_width_filter`
+  (`md2n-cell-width`) + bridge `--cell-width` (margins 2 x 108 twips). Checked once: 20.8 % column gives
+  the expected width. **Still to do before merging:** the same share in `packages/web/src/diagram-blocks.mjs`
+  + `engine.mjs`; tests (filter: grid table, colspan, rowspan, nested table; bridge); manual re-rendered in
+  Word (Word COM to PDF, then pypdfium2 under Python 3.11 without `-I` to see pages); `.odt` in LibreOffice.
+- **Escalation pending:** `.devcontainer/setup.sh` still pins `PANDOC_VERSION="3.1.3"`; change to 3.14 needs
+  the maintainer's review (AGENTS.md), not done.
+- Local: Pandoc 3.14 in `%LOCALAPPDATA%\Programs\pandoc-3.14\pandoc-3.14` (prepend to PATH to test); the
+  extension tests 93/95 locally (the 2 known Windows provisioner failures). A windowless `WINWORD.EXE` started
+  2026-12-11 21:43 (not this session) is still running.
+- Then: CI green on the branch, merge, release extension (minor) with the CLI if the filter changed.
+
+## Session 2026-12-11: output names, usage figures, `npx md2nativedocx`
 
 All on `main` (branch `feat/output-names` kept level with it), CI green, nothing left local.
 - **Exports named after their source** with date and time, never over a file: site (one *Download* button, names
