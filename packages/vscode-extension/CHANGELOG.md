@@ -13,6 +13,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   the preview already showed; captions and cross-references come back from a `.docx` opened as Markdown
   (`{#tbl:x}`, `@tbl:x`); and the `.docx` passes Word's schema check, where Pandoc 3.1.3 wrote hundreds of
   small deviations (bold and italic, list paragraphs, tables, numbering) that Word tolerated.
+- The *Word Preview* button at the top of a Markdown file has its own icon, the extension's diamond with a
+  magnifier, instead of the same icon as VS Code's own Markdown preview beside it.
 
 ### Fixed
 - An image next to a diagram could share its drawing id (Word may then offer to repair the file): Pandoc's

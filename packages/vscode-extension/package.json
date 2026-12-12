@@ -86,7 +86,10 @@
         "title": "%command.showPreview.title%",
         "shortTitle": "%command.showPreview.shortTitle%",
         "category": "md2nativedocx",
-        "icon": "$(preview)"
+        "icon": {
+          "light": "media/preview-light.svg",
+          "dark": "media/preview-dark.svg"
+        }
       },
       {
         "command": "md2nativedocx.exportDocument",
