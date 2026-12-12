@@ -61,19 +61,38 @@ work. The copy was read back from the clipboard, not pasted into Word. Goes out 
 the preview's tab or page opens an *md2nativedocx* menu (`64b01f7`); the tab's menu was tried in a real VS Code
 (export and copy), the page's was not.
 
-### To publish first: versions bumped (`6ff13aa`), CI green, nothing published
+### Released 2026-12-12 (evening): extension 0.22.0, cli 0.14.0
 
-core 0.12.0, pandoc-filter 0.13.0, pptx 0.11.0, cli 0.14.0 (and its alias), mcp 0.10.0, extension 0.22.0. The
-maintainer still has extension 0.21.0, hence no buttons in their preview. Left to do: `publish.yml` (dry run, then
-for real), extension on the Marketplace and Open VSX, tag `vscode-v0.22.0`, GitHub release with the `.vsix`.
+npm (`publish.yml`): core 0.12.0, pandoc-filter 0.13.0, pptx 0.11.0, cli 0.14.0, `md2nativedocx` 0.14.0, mcp 0.10.0.
+Extension 0.22.0 on the Marketplace and Open VSX, tag `vscode-v0.22.0`, GitHub release with the `.vsix`. The run took
+15 minutes, npm having held the alias about 10 minutes in validation: the workflow's wait for each package is 10
+minutes, so a longer review would fail the run after the publication, not before.
 
 ### Full round trip (V3, TODO §5.4): ADR 0015 accepted, D2 and D3 done
 
 The maintainer accepted D1 to D5 as recommended. Done: labels named after their arrow in the core's output (D2), and
 a box or an arrow deleted in Word no longer costs the diagram, what is left loose being counted (D3, `looseEnds`).
-Checked in real Word: the spike's eight edits and six harder ones, in DrawingML and VML. **Next:** the merge
-(`md2nativedocx edited.docx --merge-into notes.md -o merged.md`, D1), starting with how a block read back is tied
-to its lines in the source (ADR 0015, *Reste à mesurer*).
+Checked in real Word: the spike's eight edits and six harder ones, in DrawingML and VML. **In progress:** the merge
+(`md2nativedocx edited.docx --merge-into notes.md -o merged.md`, D1), on branch `feat/merge-into` (pushed, not
+merged, nothing calls it yet). Written in `packages/cli/src/merge/`, tried by hand only, no test in the repository:
+`text-merge.mjs` (shortest diff, an edit of `base` -> `theirs` placed in the author's source, conflicts returned) and
+`markdown-blocks.mjs` (top-level blocks and diagram fences of the source, with their lines).
+
+Design for the rest (nothing below is coded or measured yet):
+1. *Tie blocks to lines:* convert the source with a unique marker paragraph between its blocks, read it back, and
+   compare with the reading without markers: where they differ, join the blocks the marker separated.
+2. *Reader* (`word-markdown.mjs`), an option for the merge: every drawing as a token, with its source, its texts and
+   its absolute colours (the canonical `style` lines are relative to the most common colour, so recolouring both
+   boxes of a two-box diagram would not show); no table of contents. Also accept ids with a hyphen, and name an
+   added box after its text.
+3. *`flowchart-edit.mjs`:* scan the author's Mermaid, match it with `base` (by id, or by label for a SmartArt, whose
+   ids are lost and whose arrow labels join the box: "oui : Préparer"), apply the smallest edits. Ignore the
+   direction (moving a box can change it). What cannot be applied: keep the author's diagram and say so.
+4. *`word-merge.mjs`:* `base` made with SmartArt and charts on or off as the edited file has them; footnotes and
+   `fig:`/`tbl:` labels mapped back to the author's; front matter key by key; Word's text for a block only when the
+   source has no image, citation, math or HTML there, else a warning with the line; refuse when too little matches
+   (D5). Then convert the result, read it back, compare it with the edited document, and report every difference.
+5. The option in the CLI, tests, the spike's eight edits in real Word, then VS Code.
 
 ## Session 2026-12-11: output names, usage figures, `npx md2nativedocx`
 
