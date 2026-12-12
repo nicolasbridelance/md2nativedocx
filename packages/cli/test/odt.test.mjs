@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import AdmZip from 'adm-zip';
 import { ODF_GRAPHIC_DEFINITIONS } from '@md2nativedocx/core';
 import { ConversionError, convert } from '@md2nativedocx/cli';
-import { deriveTemplate, referenceOdtBuffer } from '../../../scripts/build-odt-assets.mjs';
+import { PANDOC_VERSION, deriveTemplate, referenceOdtBuffer } from '../../../scripts/build-odt-assets.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const assets = join(here, '..', 'assets');
@@ -62,9 +62,9 @@ test('reference.odt: rebuilding from reference-odt-src gives the committed file'
   assert.deepEqual(entries(referenceOdtBuffer()), entries(readFileSync(join(assets, 'reference.odt'))), 'reference.odt is stale: run scripts/build-odt-assets.mjs and commit');
 });
 
-test('the derived template differs from Pandoc 3.1.3 opendocument by the styles loop only', (t) => {
+test(`the derived template differs from Pandoc ${PANDOC_VERSION} opendocument by its two additions only`, (t) => {
   const version = execFileSync('pandoc', ['--version'], { encoding: 'utf8' }).split('\n')[0].trim();
-  if (version !== 'pandoc 3.1.3') return t.skip(`template comparison needs pandoc 3.1.3, found ${version}`);
+  if (version.replace(/^pandoc\.exe /, 'pandoc ') !== `pandoc ${PANDOC_VERSION}`) return t.skip(`template comparison needs pandoc ${PANDOC_VERSION}, found ${version}`);
   // Line endings aside: Pandoc on Windows may print the template with CRLF.
   const lf = (text) => text.replace(/\r\n/g, '\n');
   const committed = lf(readFileSync(join(assets, 'md2nativedocx.opendocument'), 'utf8'));

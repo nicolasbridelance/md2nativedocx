@@ -25,7 +25,7 @@ All are used as published upstream, unmodified.
 Shipped as `dist/vendor/assets/md2nativedocx.opendocument`, used for the `.odt` export.
 
 
-Derived from Pandoc's `opendocument` template (Pandoc 3.1.3, `data/templates/default.opendocument`).
+Derived from Pandoc's `opendocument` template (Pandoc 3.14, `data/templates/default.opendocument`).
 Pandoc's templates are dual-licensed under the GNU GPL (version 2 or later) and the BSD 3-Clause
 license; this derived file is distributed under the BSD 3-Clause license. The only changes are a loop
 added inside `office:automatic-styles`, filled by this project's Lua filter with the styles of the
@@ -33,7 +33,7 @@ diagrams it draws, and a variable at the start of `office:text`, filled by the s
 document's tracked changes. These changes are distributed under the same license.
 
 ```
-Copyright (c) 2014-2023, John MacFarlane <jgm@berkeley.edu>
+Copyright (c) 2014-2024, John MacFarlane <jgm@berkeley.edu>
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without modification, are permitted
@@ -59,23 +59,23 @@ THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Pandoc
 
-- **What**: [Pandoc](https://pandoc.org) 3.1.3, © John MacFarlane.
+- **What**: [Pandoc](https://pandoc.org) 3.14, © John MacFarlane.
 - **License**: GNU General Public License, version 2 or later (GPL-2.0-or-later). Full text below.
 - **How it's used**: this extension never bundles a Pandoc binary inside the `.vsix`. On first
   export, if Pandoc isn't already installed and on `PATH`, the extension downloads Pandoc's
   official, unmodified release binary directly from its GitHub Releases page
-  (`https://github.com/jgm/pandoc/releases/download/3.1.3/<asset>`), verifies it against a
+  (`https://github.com/jgm/pandoc/releases/download/3.14/<asset>`), verifies it against a
   SHA-256 checksum pinned in `src/pandocProvisioner.ts`, and caches it outside the extension
   (survives extension updates). Pandoc is always invoked as a separate subprocess — never linked
   into this extension's own code — matching the arm's-length invocation this project has always
   used for Pandoc (see `AGENTS.md` → Licensing).
 - **Source**: the exact source corresponding to the binary fetched is
-  <https://github.com/jgm/pandoc/tree/3.1.3>.
+  <https://github.com/jgm/pandoc/tree/3.14>.
 - **Modifications**: none — the binary is used exactly as published upstream.
 
 ### GPL-2.0-or-later license text
 
-Pandoc's `COPYING.md` (<https://github.com/jgm/pandoc/blob/3.1.3/COPYING.md>) states Pandoc is
+Pandoc's `COPYING.md` (<https://github.com/jgm/pandoc/blob/3.14/COPYING.md>) states Pandoc is
 released under the GPL, version 2 or later. Verbatim text of GPL version 2:
 
 > GNU GENERAL PUBLIC LICENSE
@@ -90,7 +90,7 @@ released under the GPL, version 2 or later. Verbatim text of GPL version 2:
 
 The complete, unmodified license text (preamble, all 12 numbered terms, and "How to Apply These
 Terms to Your New Programs") is available at <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>
-and at <https://github.com/jgm/pandoc/blob/3.1.3/COPYING.md>.
+and at <https://github.com/jgm/pandoc/blob/3.14/COPYING.md>.
 
 ## .NET runtime
 

@@ -5,6 +5,21 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Changed
+- **Pandoc 3.14**, the version the website already runs, instead of 3.1.3. The extension downloads it once
+  on the first export after the update (about 30-45 MB, checked against its pinned SHA-256 as before); a Pandoc
+  you installed yourself is still used only when the download is not possible. What changes in the documents:
+  the abstract's title follows the document's language (« Résumé » for `lang: fr`) or `abstract-title`, as
+  the preview already showed; captions and cross-references come back from a `.docx` opened as Markdown
+  (`{#tbl:x}`, `@tbl:x`); and the `.docx` passes Word's schema check, where Pandoc 3.1.3 wrote hundreds of
+  small deviations (bold and italic, list paragraphs, tables, numbering) that Word tolerated.
+
+### Fixed
+- An image next to a diagram could share its drawing id (Word may then offer to repair the file): Pandoc's
+  images are now numbered with the diagrams.
+- With a custom reference document whose last section sets footnote properties, a landscape table at the
+  end of the document wrote them in an order Word's schema rejects.
+
 ## [0.20.0] — 2026-12-11
 
 ### Added

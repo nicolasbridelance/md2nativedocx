@@ -56,7 +56,7 @@ test('.docx: Word revisions and comments, author and date from the metadata, cod
   assert.match(comments, />seul</);
   assert.match(xml, /<w:highlight w:val="yellow" \/><\/w:rPr><w:t[^>]*>jaune</);
   assert.match(xml, />\{\+\+ x \+\+\}</, 'inline code keeps its delimiters');
-  assert.match(xml, /<w:ins [^>]*><w:r><w:rPr><w:bCs \/><w:b \/><\/w:rPr><w:t[^>]*>gras</, 'formatting inside a revision is kept');
+  assert.match(xml, /<w:ins [^>]*><w:r><w:rPr>(?:<w:bCs \/><w:b \/>|<w:b \/><w:bCs \/>)<\/w:rPr><w:t[^>]*>gras</, 'formatting inside a revision is kept (Pandoc 3.14 writes w:b first, 3.1.3 w:bCs)');
   assert.match(xml, />\{\+\+ coupé</, 'a construct cut by bold keeps its delimiters as text');
   assert.doesNotMatch(xml, /[\u{FFF80}-\u{FFF8A}]/u, 'no mark left');
 });

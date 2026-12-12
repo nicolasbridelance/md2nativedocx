@@ -3,7 +3,9 @@
 // claims an effect on how Word opens the file: the validator cannot know that.
 import { execFileSync } from 'node:child_process';
 
-/** Pandoc release the "known Pandoc" signatures below were recorded against (2026-11-13). */
+/** Pandoc release the "known Pandoc" signatures below were recorded against (2026-11-13). Pandoc 3.14, the
+ * version CI and the extension pin since 2026-12-12, writes none of them on the user manual; they stay for an
+ * older Pandoc on PATH (the CLI accepts 3.1.3 and later). */
 export const PANDOC_SIGNATURES_VERSION = '3.1.3';
 
 // Parts only this project writes (diagrams, charts and their embedded workbooks).

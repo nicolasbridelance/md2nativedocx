@@ -11,7 +11,7 @@
  *   diagram styles; one at the start of `office:text`, for the `text:tracked-changes` block of
  *   CriticMarkup's revisions, which ODF puts before any paragraph (the title included). Pandoc's templates are dual-licensed GPL-2+ or BSD-3-Clause; this derived one ships under
  *   BSD-3-Clause with Pandoc's notice (packages/cli/THIRD_PARTY_NOTICES.md). Derived from the Pandoc
- *   version the project pins (3.1.3); refused with any other.
+ *   version the project pins (`PANDOC_VERSION` below); refused with any other.
  *
  *   node scripts/build-odt-assets.mjs
  *
@@ -30,7 +30,8 @@ const srcDir = join(cli, 'reference-odt-src');
 const referenceOut = join(cli, 'assets', 'reference.odt');
 const templateOut = join(cli, 'assets', 'md2nativedocx.opendocument');
 
-const PANDOC_VERSION = '3.1.3';
+/** The Pandoc release the template is derived from: the one CI and the extension pin (`ci.yml`). */
+export const PANDOC_VERSION = '3.14';
 const FIXED_DATE = new Date('2026-10-08T00:00:00Z');
 
 /** The lines of Pandoc's template after which each addition goes, and the addition. */
@@ -41,10 +42,10 @@ const ADDITIONS = [
   { anchor: '<office:text>\n', added: '$if(md2n-tracked-changes)$\n$md2n-tracked-changes$\n$endif$\n' },
 ];
 const HEADER = [
-  '$-- md2nativedocx: Pandoc\'s opendocument template (Pandoc 3.1.3), with two additions, both filled',
+  `$-- md2nativedocx: Pandoc's opendocument template (Pandoc ${PANDOC_VERSION}), with two additions, both filled`,
   '$-- by the md2nativedocx Lua filter: the md2n-automatic-styles loop in office:automatic-styles, and',
   '$-- md2n-tracked-changes at the start of office:text.',
-  '$-- Copyright (c) 2014-2023, John MacFarlane. BSD-3-Clause, see THIRD_PARTY_NOTICES.md.',
+  '$-- Copyright (c) 2014-2024, John MacFarlane. BSD-3-Clause, see THIRD_PARTY_NOTICES.md.',
   '',
 ].join('\n');
 
@@ -93,7 +94,7 @@ function buildReference() {
 
 function buildTemplate() {
   const version = execFileSync('pandoc', ['--version'], { encoding: 'utf8' }).split('\n')[0];
-  // `pandoc.exe 3.1.3` on Windows.
+  // `pandoc.exe 3.14` on Windows.
   if (version.trim().replace(/^pandoc\.exe /, 'pandoc ') !== `pandoc ${PANDOC_VERSION}`) {
     throw new Error(`template must be derived from pandoc ${PANDOC_VERSION}, found "${version.trim()}"`);
   }

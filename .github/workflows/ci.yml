@@ -29,11 +29,12 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.4
 
       - name: Install Pandoc (pinned, same as the Windows/macOS jobs and .devcontainer)
-        # Not apt: Ubuntu's pandoc jumped from 3.1.3 to 3.7.0.2 in Nov 2026 and
-        # broke the landscape-tables tests. AGENTS.md: keep versions in sync.
+        # Not apt: Ubuntu's pandoc moves under us (3.1.3 to 3.7.0.2 in Nov 2026). Same version as
+        # pandocProvisioner.ts (what the extension downloads), packages/web (pandoc.wasm),
+        # scripts/build-odt-assets.mjs and .devcontainer. AGENTS.md: keep versions in sync.
         uses: r-lib/actions/setup-pandoc@v2
         with:
-          pandoc-version: '3.1.3'
+          pandoc-version: '3.14'
 
       - uses: actions/setup-dotnet@v6
         # Optional dependency: only used by scripts/oxml-validator/ (npm run
@@ -94,6 +95,34 @@ jobs:
           retention-days: 90
           if-no-files-found: warn
 
+  # The CLI runs whatever Pandoc is on PATH and accepts 3.1.3 and later (packages/cli/README.md); every
+  # other job pins the version the extension downloads. This one keeps the oldest supported release honest
+  # ("Pandoc as a contract", TODO §2bis): the packages that run Pandoc, tested against it.
+  pandoc-minimum:
+    name: Tests with the oldest supported Pandoc (3.1.3)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Pandoc 3.1.3
+        uses: r-lib/actions/setup-pandoc@v2
+        with:
+          pandoc-version: '3.1.3'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Tests that run Pandoc (cli, pandoc-filter, mcp)
+        run: npm run test --workspace=@md2nativedocx/cli --workspace=@md2nativedocx/pandoc-filter --workspace=@md2nativedocx/mcp
+
   # 2026-09-08: the build-test job above has always run on ubuntu-latest only.
   # That gap is exactly how a universal, on-by-default Windows export failure
   # (unzip/zip absent from stock Windows) and a separate Windows-only .vsix
@@ -119,7 +148,7 @@ jobs:
       - name: Install Pandoc
         uses: r-lib/actions/setup-pandoc@v2
         with:
-          pandoc-version: '3.1.3'
+          pandoc-version: '3.14'
 
       - uses: actions/setup-dotnet@v6
         # Needed to build scripts/oxml-validator/ during `npm run package`
@@ -172,7 +201,7 @@ jobs:
       - name: Install Pandoc
         uses: r-lib/actions/setup-pandoc@v2
         with:
-          pandoc-version: '3.1.3'
+          pandoc-version: '3.14'
 
       - uses: actions/setup-dotnet@v6
         # Needed to build scripts/oxml-validator/ during `npm run package`
@@ -352,11 +381,12 @@ jobs:
         run: sudo apt-get -o Acquire::Retries=3 update -qq && sudo apt-get -o Acquire::Retries=3 install -y -qq lua5.4
 
       - name: Install Pandoc (pinned, same as the Windows/macOS jobs and .devcontainer)
-        # Not apt: Ubuntu's pandoc jumped from 3.1.3 to 3.7.0.2 in Nov 2026 and
-        # broke the landscape-tables tests. AGENTS.md: keep versions in sync.
+        # Not apt: Ubuntu's pandoc moves under us (3.1.3 to 3.7.0.2 in Nov 2026). Same version as
+        # pandocProvisioner.ts (what the extension downloads), packages/web (pandoc.wasm),
+        # scripts/build-odt-assets.mjs and .devcontainer. AGENTS.md: keep versions in sync.
         uses: r-lib/actions/setup-pandoc@v2
         with:
-          pandoc-version: '3.1.3'
+          pandoc-version: '3.14'
       - name: Install LibreOffice headless
         # python3-uno: the .odt connector check drives LibreOffice through UNO.
         run: sudo apt-get -o Acquire::Retries=3 install -y -qq libreoffice-writer libreoffice-impress python3-uno

@@ -728,7 +728,10 @@ annexe A). Chaque étape laisse le dépôt vert ; les sorties actuelles ne chang
       dates d'entrées `adm-zip`. Ne rien promettre avant un test bout en bout.
 - [ ] ⏸ **Corpus Word vérifié** : la `CHECKLIST.md` existe (rounds 4-20) ; y ajouter version et build de
       Word par round, et une table d'index fixture → comportement attendu → validateur → date.
-- [ ] ▶ **Pandoc comme contrat** : plage supportée testée en CI (`ci.yml`, revue humaine) ; post-traitement
+- [ ] ▶ **Pandoc comme contrat** : plage supportée testée en CI faite le 2026-12-12 (tous les jobs en 3.14, la
+      version que télécharge l'extension et que sert le site ; job `pandoc-minimum` : CLI, filtre et MCP en 3.1.3,
+      le minimum du CLI). La montée 3.1.3 → 3.14 a montré que les tests et deux regex du post-traitement dépendaient
+      de la forme exacte du XML de Pandoc (place de `id` dans `wp:docPr`, enfants de `w:sectPr`) : reste le post-traitement
       XML au lieu de regex là où ça renforce vraiment, en réutilisant `fast-xml-parser` déjà présent
       dans `packages/pptx` (nouvelle dépendance pour `cli` : escalade).
 - [x] ▶ **Identité des objets** (prérequis du palier 2 de l'aller-retour, ordre de travail, point 0 ; spec 04 §5.2) :
@@ -801,10 +804,6 @@ LibreOffice, `test:oxml-validate`, puis un fichier `smartart-vNN-*` ouvert dans 
     garde les retours à la ligne de Word mais rend le texte courant moins net à densité 1 (espaces serrés, gras
     peu visible). **Décision du mainteneur (2026-12-11) : garder les retours à la ligne de Word**, la netteté
     passe après. Rien à changer ; ne pas revenir à CSS `zoom` ni à des tailles recalculées sans nouvelle décision.
-  - **Titre du résumé selon la version de Pandoc** : l'aperçu montre le bloc de titre du front matter (fait le
-    2026-12-11), le titre du résumé traduit par Pandoc (« Résumé » pour `lang: fr`) ou donné par `abstract-title`.
-    Le `.docx` de Pandoc 3.14 (site) fait de même ; celui de Pandoc 3.1.3 (CLI, extension) écrit toujours
-    « Abstract ». Disparaît avec la montée de version de Pandoc (§2bis, ci-dessous).
 - **Provisioning Pandoc dans le CLI** : seule l'extension télécharge Pandoc ; le CLI exige Pandoc ≥ 3.1.3
   sur le `PATH`. À partager si le public CI/scripts le demande.
 - **Contribuer à Pandoc en amont** : Pandoc est en Haskell, une PR ne serait pas un portage. Remonter
@@ -839,8 +838,6 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   - `.pptx` : le moteur attend `pandoc.wasm` alors que le deck s'en passe (un diagramme seul pourrait
     partir sans les 17 Mo) ;
   - avertissements du moteur en anglais seulement, même sur la page en français ;
-  - Pandoc 3.14 dans la page, 3.1.3 épinglé pour le CLI en CI : à rapprocher (§2bis « Pandoc comme contrat ») ;
-    viser au moins 3.8.3, première version qui relit légendes et renvois d'un `.docx` ;
   - la sélection des blocs de diagramme existe en Lua et en JS (`diagram-blocks.mjs`) : n'en garder qu'une
     si le CLI passe un jour par l'AST JSON.
 - **Conformité, restes** : le hook gitleaks n'est pas installé d'office dans un Codespace (installer gitleaks et
@@ -988,7 +985,7 @@ VS Code et le site.
         binaires officiels, 3.8.2.1 les perd, 3.8.3 les garde (« Docx reader: Handle REF link instruction »,
         jgm/pandoc#11296) ; légendes et renvois reviennent en `{#tbl:x}` / `@tbl:x` par le CLI avec 3.8.3. Minimum
         non relevé (3.1.3 suffit au reste) : l'avertissement, le README du CLI, le manuel et le changelog nomment
-        3.8.3. Tombera avec la montée de version de Pandoc (§2bis) ;
+        3.8.3. L'extension télécharge 3.14 depuis le 2026-12-12 ; le CLI garde 3.1.3 comme minimum ;
   - [x] VS Code : « Ouvrir un document Word en Markdown » (2026-12-09 ; clic droit sur un `.docx`, résultat dans
         un éditeur sans titre, rien d'écrasé ; demande au-delà de 50 Mo ; test dans l'hôte d'extension) ;
   - [x] site : ouvrir ou déposer un `.docx` (2026-12-09) : le Markdown arrive dans l'éditeur. Même lecteur que le

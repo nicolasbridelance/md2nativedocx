@@ -63,7 +63,7 @@ test('a labelled figure and table get Word caption fields, in the document langu
 
 test('the caption number sits in the two hidden bookmarks the references point to', () => {
   const { xml } = convert(FIGURE_AND_TABLE);
-  assert.match(xml, /<w:bookmarkStart w:id="\d+" w:name="_Ref_md2n_1"\/><w:r><w:t xml:space="preserve">Figure <\/w:t><\/w:r><w:bookmarkStart w:id="\d+" w:name="_Ref_md2n_1_n"\/>/);
+  assert.match(xml, /<w:bookmarkStart w:id="\d+" w:name="_Ref_md2n_1"\/><w:r>(?:<w:rPr><w:lang [^>]*\/><\/w:rPr>)?<w:t xml:space="preserve">Figure <\/w:t><\/w:r><w:bookmarkStart w:id="\d+" w:name="_Ref_md2n_1_n"\/>/);
   assert.match(xml, /SEQ Figure[\s\S]*?<w:bookmarkEnd w:id="\d+"\/><w:bookmarkEnd w:id="\d+"\/>/);
 });
 

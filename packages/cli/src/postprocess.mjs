@@ -127,14 +127,18 @@ export function injectNamespaces(documentXml) {
  */
 export function renumberDrawingIds(documentXml) {
   let nextId = 1;
-  const defPattern = new RegExp(`<(${ID_DEFINING_ELEMENTS.join('|')})\\s+id="(\\d+)"`, 'g');
-  const refPattern = new RegExp(`<(${ID_REFERENCING_ELEMENTS.join('|')})\\s+id="(\\d+)"`, 'g');
+  // `id` wherever it sits in the tag: the translator writes it first, Pandoc after `descr` and `title`
+  // (`<wp:docPr descr="" title="" id="3" name="Picture" />`). Matching only the first position left
+  // Pandoc's images out of the renumbering, and one of them collided with a diagram (seen 2026-12-12 on
+  // the manual with Pandoc 3.14; 3.1.3 numbered its images so they happened to miss ours).
+  const defPattern = new RegExp(`<(${ID_DEFINING_ELEMENTS.join('|')})(\\s[^>]*?)?\\sid="(\\d+)"`, 'g');
+  const refPattern = new RegExp(`<(${ID_REFERENCING_ELEMENTS.join('|')})(\\s[^>]*?)?\\sid="(\\d+)"`, 'g');
 
   return documentXml.replace(/<w:drawing>[\s\S]*?<\/w:drawing>/g, (block) => {
     // Pass 1: assign a fresh id to each definition in this drawing.
     const remap = new Map();
     for (const match of block.matchAll(defPattern)) {
-      const oldId = match[2];
+      const oldId = match[3];
       if (!remap.has(oldId)) remap.set(oldId, String(nextId++));
     }
     if (remap.size === 0) return block;
@@ -142,9 +146,9 @@ export function renumberDrawingIds(documentXml) {
     // Pass 2: rewrite definitions and the connector references that point at
     // them. An unmapped reference is left alone rather than guessed at.
     return block
-      .replace(defPattern, (whole, tag, oldId) => `<${tag} id="${remap.get(oldId)}"`)
-      .replace(refPattern, (whole, tag, oldId) =>
-        remap.has(oldId) ? `<${tag} id="${remap.get(oldId)}"` : whole,
+      .replace(defPattern, (whole, tag, before = '', oldId) => `<${tag}${before} id="${remap.get(oldId)}"`)
+      .replace(refPattern, (whole, tag, before = '', oldId) =>
+        remap.has(oldId) ? `<${tag}${before} id="${remap.get(oldId)}"` : whole,
       );
   });
 }
@@ -166,7 +170,7 @@ export function renumberDrawingIds(documentXml) {
  * XML-escaped and the suffix is digits, so no text is interpolated.
  */
 export function uniqueDrawingNames(documentXml) {
-  const pattern = new RegExp(`(<(?:${ID_DEFINING_ELEMENTS.join('|')})\\s+id="(\\d+)"\\s+name=")([^"]*)"`, 'g');
+  const pattern = new RegExp(`(<(?:${ID_DEFINING_ELEMENTS.join('|')})(?:\\s[^>]*?)?\\sid="(\\d+)"\\s+name=")([^"]*)"`, 'g');
   const drawing = /<w:drawing>[\s\S]*?<\/w:drawing>/g;
   const taken = new Set();
   for (const [block] of documentXml.matchAll(drawing)) {
@@ -439,11 +443,20 @@ export function collapseTrailingLandscapeSection(documentXml) {
   );
   return documentXml.replace(re, (_match, ours, gap, final = '') => {
     const references = final.match(HEADER_FOOTER_REFERENCE) ?? [];
-    const rest = final.replace(HEADER_FOOTER_REFERENCE, '').replace(/<w:pg(?:Sz|Mar)\b[^>]*\/>/g, '');
-    // Schema order (CT_SectPr): header and footer references, page size and margins, then the rest.
-    return `${gap}<w:sectPr>${references.join('')}${ours}${rest}</w:sectPr></w:body>`;
+    const beforePage = final.match(BEFORE_PAGE_SIZE) ?? [];
+    const rest = final
+      .replace(HEADER_FOOTER_REFERENCE, '')
+      .replace(BEFORE_PAGE_SIZE, '')
+      .replace(/<w:pg(?:Sz|Mar)\b[^>]*\/>/g, '');
+    // Schema order (CT_SectPr): header and footer references; footnote and endnote properties and the
+    // section type; page size and margins; then the rest. A reference.docx can carry `w:footnotePr`
+    // (Pandoc's own does since 3.14): written after `w:pgSz`, it makes the section schema-invalid.
+    return `${gap}<w:sectPr>${references.join('')}${beforePage.join('')}${ours}${rest}</w:sectPr></w:body>`;
   });
 }
+
+/** The children CT_SectPr puts between the header/footer references and `w:pgSz`. */
+const BEFORE_PAGE_SIZE = /<w:(footnotePr|endnotePr)\b[^>]*\/>|<w:(footnotePr|endnotePr)\b[^>]*>[\s\S]*?<\/w:\2>|<w:type\b[^>]*\/>/g;
 
 const HEADER_FOOTER_REFERENCE = /<w:(?:header|footer)Reference\b[^>]*\/>/g;
 

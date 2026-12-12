@@ -106,17 +106,21 @@ function runPandocWithEnv(markdown, env) {
   }
 }
 
+// The filter's section breaks are `<w:sectPr>`-only paragraphs. Since Pandoc 3.14 the body's own final
+// `<w:sectPr>` is not self-closed either (it carries `w:footnotePr`), so a bare `<w:sectPr>` proves nothing.
+const SECTION_BREAK = '<w:pPr><w:sectPr>';
+
 const HEADER_TABLE_MD = '# Intro\n\nParagraphe avant.\n\n## Section title before table\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n# After\n\nParagraphe apres.\n';
 
 test('landscape tables: off by default — no sectPr paragraph is inserted around a Header+Table', () => {
   const xml = runPandocWithEnv(HEADER_TABLE_MD, { ...process.env, PANDOC_FILTER_CORE: coreBin });
-  assert.ok(!xml.includes('<w:sectPr>'), 'MD2NATIVEDOCX_LANDSCAPE_TABLES unset must leave document.xml unchanged');
+  assert.ok(!xml.includes(SECTION_BREAK), 'MD2NATIVEDOCX_LANDSCAPE_TABLES unset must leave document.xml unchanged');
 });
 
 test('landscape tables: wraps a Header immediately followed by a Table with a portrait-closing paragraph before and a landscape-closing one after', () => {
   const xml = runPandocWithEnv(HEADER_TABLE_MD, LANDSCAPE_ENV);
-  const beforeIdx = xml.indexOf('<w:sectPr>');
-  const afterIdx = xml.indexOf('<w:sectPr>', beforeIdx + 1);
+  const beforeIdx = xml.indexOf(SECTION_BREAK);
+  const afterIdx = xml.indexOf(SECTION_BREAK, beforeIdx + 1);
   assert.ok(beforeIdx >= 0 && afterIdx > beforeIdx, 'expected two sectPr-only paragraphs');
 
   // ADR 0005: the paragraph before the Header closes the CURRENT (portrait)
@@ -137,14 +141,14 @@ test('landscape tables: wraps a Header immediately followed by a Table with a po
 test('landscape tables: a Table not immediately preceded by a Header is left untouched', () => {
   const md = '# Intro\n\nUn paragraphe separe le titre du tableau.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
   const xml = runPandocWithEnv(md, LANDSCAPE_ENV);
-  assert.ok(!xml.includes('<w:sectPr>'), 'a paragraph between the Header and the Table must prevent the match');
+  assert.ok(!xml.includes(SECTION_BREAK), 'a paragraph between the Header and the Table must prevent the match');
 });
 
 test('landscape tables: mermaid code blocks still convert normally when the feature is on (the two filter passes do not interfere)', () => {
   const md = '```mermaid\ngraph TD\n  A --> B\n```\n\n## Section title before table\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
   const xml = runPandocWithEnv(md, LANDSCAPE_ENV);
   assert.ok(xml.includes('<wpc:wpc'), 'mermaid conversion (filter 1) must still run');
-  assert.ok(xml.includes('<w:sectPr>'), 'landscape table detection (filter 2) must still run');
+  assert.ok(xml.includes(SECTION_BREAK), 'landscape table detection (filter 2) must still run');
 });
 
 test('pandoc filter converts a ```plantuml sequence block, with or without @startuml', () => {
