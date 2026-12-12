@@ -100,6 +100,18 @@ export function pandocRunner(pandocBin, timeoutMs) {
  *   when Pandoc fails.
  */
 export async function docxToMarkdown(source, options = {}) {
+  return readDocx(source, options);
+}
+
+/**
+ * {@link docxToMarkdown}, or with `merge` the reading the merge of Word's edits compares (`markdownFromWord`'s
+ * option of that name), its drawings in `drawings`.
+ *
+ * @param {Uint8Array | { path: string }} source
+ * @param {{ allowLarge?: boolean, pandocBin?: string, timeoutMs?: number, merge?: boolean }} options
+ * @returns {Promise<{ markdown: string, report: WordMarkdownReport, warnings: string[], drawings?: import('./word/word-markdown.mjs').MergeDrawing[] }>}
+ */
+export async function readDocx(source, options) {
   const bytes = 'path' in source ? readFileSync(source.path) : source;
   try {
     const flatOpc = await flatOpcFromDocx(bytes, { inflate: zlibInflater, allowLarge: options.allowLarge });
@@ -114,7 +126,7 @@ export async function docxToMarkdown(source, options = {}) {
     };
     // The file's own limits are the ones that apply (ADR 0014 §B): the flat text's, made for the add-in's
     // selections, is passed (base64 makes pictures a third larger), within its own hard ceiling.
-    const result = markdownFromWord(watched, flatOpc, { allowLarge: true });
+    const result = markdownFromWord(watched, flatOpc, { allowLarge: true, merge: options.merge });
     const warnings = [];
     if (!bookmarksRead && /w:name="_Ref_md2n_\d+"/.test(flatOpc)) {
       warnings.push(

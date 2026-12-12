@@ -123,6 +123,28 @@ function tocSpans(xml) {
 }
 
 /**
+ * The parts without any table of contents: the content control Word and Pandoc put one in, its title included, or
+ * the bare field. For the merge (ADR 0015), where a table of contents is no one's edit.
+ * @template {{ name: string, data: string | Uint8Array }} P
+ * @param {P[]} parts @returns {P[]}
+ */
+export function withoutTableOfContents(parts) {
+  return parts.map((p) => {
+    if (p.name !== 'word/document.xml' || typeof p.data !== 'string') return p;
+    let xml = p.data;
+    for (let at = xml.indexOf('<w:sdt>'); at >= 0; ) {
+      const end = elementEnd(xml, 'w:sdt', at);
+      if (end < 0) break;
+      const toc = /<w:docPartGallery\b[^>]*w:val="Table of Contents"/.test(xml.slice(at, end));
+      if (toc) xml = xml.slice(0, at) + xml.slice(end);
+      at = xml.indexOf('<w:sdt>', toc ? at : end);
+    }
+    for (const span of tocSpans(xml).reverse()) xml = xml.slice(0, span.start) + xml.slice(span.end);
+    return { ...p, data: xml };
+  });
+}
+
+/**
  * The parts with every table of contents of `word/document.xml` turned into a nested bullet list of links,
  * and the bullet list defined in `word/numbering.xml` (added, with its relationship, when the content has
  * no numbering part). Parts are returned unchanged when there is no table of contents.

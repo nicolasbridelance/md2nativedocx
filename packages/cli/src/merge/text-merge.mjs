@@ -146,13 +146,20 @@ export function mergeText(source, base, theirs) {
       // With a word on each side, so that the message can be found in the text.
       conflicts.push({ base: b.slice(Math.max(0, aStart - 4), aEnd + 4).join('').trim(), theirs: t.slice(Math.max(0, bStart - 4), bEnd + 4).join('').trim() });
     };
-    // Where the edit's neighbours are in the source; a neighbour spelled otherwise there gives no place.
-    const left = aStart === 0 ? -1 : inSource[aStart - 1];
-    const right = aEnd === b.length ? s.length : inSource[aEnd];
-    if ((aStart > 0 && left < 0) || right < 0) {
+    // Where the edit's neighbours are in the source. Emphasis spelled otherwise there (`_` for `*`) gives no place:
+    // the neighbour beyond it does.
+    let before = aStart - 1;
+    while (before >= 0 && inSource[before] < 0 && TYPOGRAPHY.test(b[before])) before--;
+    let after = aEnd;
+    while (after < b.length && inSource[after] < 0 && TYPOGRAPHY.test(b[after])) after++;
+    const left = before < 0 ? -1 : inSource[before];
+    const right = after === b.length ? s.length : inSource[after];
+    if ((before >= 0 && left < 0) || right < 0) {
       conflict();
       continue;
     }
+    const nextToLeft = before === aStart - 1;
+    const nextToRight = after === aEnd;
     const kept = new Set();
     let whole = true;
     for (let i = aStart; i < aEnd; i++) {
@@ -160,18 +167,19 @@ export function mergeText(source, base, theirs) {
       else if (!TYPOGRAPHY.test(b[i])) whole = false;
     }
     for (let i = left + 1; i < right; i++) if (!kept.has(i) && !TYPOGRAPHY.test(s[i])) whole = false;
-    if (!whole) {
-      conflict();
-      continue;
-    }
     let from = left + 1;
     let to = right;
-    if (aStart === aEnd && from < to) {
-      // Nothing replaced, but the source has typography there (`**`): the new text goes on its own side of it.
-      if (/^\s/.test(now) || right === s.length) to = from;
-      else from = to;
-    }
-    if (from < at) {
+    if (aStart === aEnd) {
+      // Nothing replaced: next to the neighbour that is spelled the same, the new text on its own side of any
+      // typography the source has there (`**`).
+      if (nextToLeft && (/^\s/.test(now) || right === s.length || !nextToRight)) to = from;
+      else if (nextToRight) from = to;
+      else whole = false;
+    } else if (kept.size === aEnd - aStart) {
+      from = Math.min(...kept);
+      to = Math.max(...kept) + 1;
+    } else if (!nextToLeft || !nextToRight) whole = false;
+    if (!whole || from < at) {
       conflict();
       continue;
     }
