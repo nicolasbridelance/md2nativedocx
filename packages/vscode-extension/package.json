@@ -148,6 +148,12 @@
         "category": "md2nativedocx"
       },
       {
+        "command": "md2nativedocx.mergeWordEdits",
+        "title": "%command.mergeWordEdits.title%",
+        "shortTitle": "%command.mergeWordEdits.shortTitle%",
+        "category": "md2nativedocx"
+      },
+      {
         "command": "md2nativedocx.enableSetting",
         "title": "%command.enableSetting.title%",
         "category": "md2nativedocx"
@@ -252,6 +258,11 @@
       "explorer/context": [
         {
           "command": "md2nativedocx.wordToMarkdown",
+          "when": "resourceExtname == .docx",
+          "group": "7_modification"
+        },
+        {
+          "command": "md2nativedocx.mergeWordEdits",
           "when": "resourceExtname == .docx",
           "group": "7_modification"
         },
