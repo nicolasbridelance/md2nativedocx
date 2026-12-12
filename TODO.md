@@ -236,6 +236,13 @@ facultatif ; 18/20 documents inédits passent la grille Word complète.
     hauteur, rien de coupé, dessin toujours en page 1 sous son titre ; le `.pptx` `sequence`, même taille,
     décalé d'environ 40 px vers la droite car la diapositive centre désormais le cadre réel, plus le cadre
     élargi.
+- [ ] **Fiches de syntaxe dans la skill pour agents** (`plugin/skills/md2nativedocx/SKILL.md`). Le pilote
+  « Mermaid de mémoire » du banc (`MERMAID_AUTHORING_RESULTS.md`, 2026-11-23) : 13/21 diagrammes fidèles de
+  mémoire, 18/21 avec un court exemple de la même famille ; les écarts portent sur la séquence, le Gantt et
+  le C4, pas sur l'organigramme. La skill liste les types sans en montrer la syntaxe. Attendre le volet
+  « connaissance des syntaxes » du banc (`KNOWLEDGE_PROTOCOL.md`, décidé le 2026-12-12 : Markdown, Mermaid,
+  PlantUML) pour savoir quelles familles en ont besoin, puis écrire des exemples courts pour celles-là
+  seulement, dans un fichier que la skill référence plutôt que dans son corps.
 - [ ] **Rapport de conversion exploitable par un agent.** Le bloc concerné est fait (2026-11-25) : chaque
   avertissement porte le numéro de son diagramme et la ligne de sa clôture d'ouverture
   (`diagram 2, line 14: ...`) dans le `.log`, la sortie du CLI et la réponse MCP, et en données dans
