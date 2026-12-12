@@ -17,9 +17,9 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
-## Session 2026-12-12 (latest; read this first): Pandoc 3.14, branch `feat/pandoc-3.14` (not merged)
+## Session 2026-12-12 (latest; read this first): Pandoc 3.14, merged into `main`; round trip started
 
-Pushed, **not merged into `main`**, nothing released. Two commits:
+`feat/pandoc-3.14` merged into `main` once CI was green (run dispatched by hand), nothing released:
 - `5c0c719` **Pandoc 3.14** in CI and in the extension's downloads (SHA-256 measured on the official assets;
   GitHub publishes no digest for them); 3.1.3 stays the CLI minimum, tested by a new `pandoc-minimum` CI job.
   Tests no longer depend on Pandoc's attribute order or indentation. Two existing defects found and fixed:
@@ -37,10 +37,36 @@ Pushed, **not merged into `main`**, nothing released. Two commits:
   the `.odt` under LibreOffice. Not run locally: the site's smoke test (needs Node 24; CI runs it).
 - `.devcontainer/setup.sh` pins Pandoc 3.14 like CI (maintainer's go, 2026-12-12); the version check is now
   an exact match on `pandoc --version`'s first line.
+- Editor title button *Word Preview*: own icon (`media/preview-{light,dark}.svg`, the diamond + a magnifier)
+  instead of `$(preview)`, which looked like VS Code's Markdown preview (`1a3da17`). The maintainer's VS Code
+  still had extension 0.18.0, hence "no button": the button exists since 0.20.0.
+- CI (dispatched by hand: `ci.yml` runs on push only for `main`): first run red on `test:odf-validate`, plain
+  Pandoc case: Pandoc 3.14's own `reference.odt` is schema-invalid (`style:writing-mode` on
+  `style:text-properties`); that case dropped (never shipped, rule 7), CLI cases still at zero errors.
 - Local: Pandoc 3.14 in `%LOCALAPPDATA%\Programs\pandoc-3.14\pandoc-3.14` (prepend to PATH to test); the
-  extension tests 93/95 locally (the 2 known Windows provisioner failures). A windowless `WINWORD.EXE` started
-  2026-12-11 21:43 (not this session) is still running.
-- Then: CI green on the branch, merge, release extension (minor) with the CLI if the filter changed.
+  extension tests 93/95 locally (the 2 known Windows provisioner failures). The windowless `WINWORD.EXE` of
+  2026-12-11 was closed by this session's Word automation (it attached to it; clean, nothing open).
+- Then: release extension (minor) with the
+  CLI (filter changed; `.docx` → Markdown of 2026-12-09 still unreleased too).
+
+### Full round trip (V3, TODO §5.4): started 2026-12-12 at the maintainer's request
+
+Spike V3.0 in `docs/adr/spikes/spike-v3-word-roundtrip/` (`source.md`, `word-edits.ps1`: one Word edit per
+scenario through COM, each saved by Word; report still to write). First measurements, unedited:
+- a simple flowchart becomes **SmartArt** by default; read back, it loses Mermaid ids and edge labels
+  (`n1`, `"oui : Préparer"`): SmartArt is not a round-trip format. With shapes
+  (`MD2NATIVEDOCX_ENABLE_SMARTART=0`) ids, labels, edges come back; lost: the author's `%%` comment, the
+  source's layout (nodes declared apart), `lang` in the front matter, stadium `([…])` read as `(…)` (known).
+- Hence the design direction: **merge Word's edits into the original Markdown**, not regenerate it.
+  Proposed: three-way, normalised by our own pipeline: base = original `.md`; base' = base → `.docx` → `.md`;
+  theirs = edited `.docx` → `.md`. diff(base', theirs) = the human edits only; unchanged blocks keep the
+  original source verbatim; a changed prose block takes theirs; a diagram gets a node/edge diff by id and a
+  minimal patch of its Mermaid (relabel, add, delete), else theirs wholesale (LLM later, spec §9).
+  Open: mapping blocks to source offsets (Pandoc `markdown` has no `sourcepos`; `commonmark_x+sourcepos`
+  does but parses differently); SmartArt in a round-trip document (shapes when round-trip is asked?).
+- Next: read the Word scenarios' results (`word-edits.ps1 -Docx shapes.docx -OutDir edits`, then
+  `md2nativedocx edits/<s>.docx -o <s>.md` and diff against the unedited read-back), write the report, then
+  an ADR for the merge before code (new CLI command = public surface).
 
 ## Session 2026-12-11: output names, usage figures, `npx md2nativedocx`
 
