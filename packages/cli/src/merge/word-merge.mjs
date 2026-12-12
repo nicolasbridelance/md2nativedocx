@@ -121,6 +121,27 @@ function pairDrawings(base, theirs) {
 }
 
 /**
+ * Which footnote of `base` each one of `theirs` is, or -1: by its text, else, rewritten, by the place of its mark.
+ * @param {Reading} base @param {Reading} theirs
+ */
+function pairNotes(base, theirs) {
+  const pairs = pairTexts(base.notes, theirs.notes);
+  const taken = new Set(pairs);
+  const [a, b] = [base, theirs].map((r) => r.blocks.map((t) => comparable(t, r.drawings)));
+  const marksOf = (/** @type {string} */ block) => [...block.matchAll(/\[\^(\d+)\]/g)].map((m) => Number(m[1]) - 1);
+  pairTexts(a, b).forEach((i, j) => {
+    const [was, is] = i < 0 ? [[], []] : [marksOf(base.blocks[i]), marksOf(theirs.blocks[j])];
+    if (was.length !== is.length) return;
+    is.forEach((n, k) => {
+      if (pairs[n] >= 0 || taken.has(was[k])) return;
+      pairs[n] = was[k];
+      taken.add(was[k]);
+    });
+  });
+  return pairs;
+}
+
+/**
  * The author's footnotes: the label of each mark, in the order they come (an inline note, `^[…]`, has none), and
  * where each definition is.
  * @param {string} text @param {Block[]} blocks
@@ -161,12 +182,14 @@ function frontEntries(front) {
 /**
  * The author's front matter with the title block's changes.
  * @param {string} front @param {string} base @param {string} theirs @param {MergeMessage[]} warnings
- * @returns {{ front: string, applied: number }}
+ * @returns {{ front: string, applied: number, kept: Set<string> }} `kept`: the entries left as they were, reported.
  */
 function mergeFront(front, base, theirs, warnings) {
   const [was, is] = [frontEntries(base), frontEntries(theirs)];
   let out = front;
   let applied = 0;
+  /** @type {Set<string>} */
+  const kept = new Set();
   for (const key of new Set([...was.keys(), ...is.keys()])) {
     const [before, after] = [was.get(key)?.text, is.get(key)?.text];
     if (before === after) continue;
@@ -174,14 +197,18 @@ function mergeFront(front, base, theirs, warnings) {
     const single = [before, after, own?.text].every((t) => t === undefined || (!t.includes('\n') && !/:\s*[[{|>]/.test(t)));
     if (!single || (before !== undefined && !own)) {
       warnings.push({ line: own ? front.slice(0, front.indexOf(own.text)).split('\n').length : 1, message: `the ${key} was changed in Word and is kept as it was; Word says: ${excerpt(after ?? '(nothing)')}` });
+      kept.add(key);
       continue;
     }
-    if (own) out = out.slice(0, own.start) + (after === undefined ? '' : `${after}\n`) + out.slice(own.end);
+    // In the author's own quotes and apostrophes when the edit has a place there.
+    const merged = own && before !== undefined && after !== undefined ? mergeText(own.text, before, after) : undefined;
+    const now = merged && merged.conflicts.length === 0 ? merged.text : after;
+    if (own) out = out.slice(0, own.start) + (now === undefined ? '' : `${now}\n`) + out.slice(own.end);
     else if (out) out = out.replace(/(?:---|\.\.\.)[ \t]*\n?$/, (close) => `${after}\n${close}`);
     else out = `---\n${after}\n---\n\n`;
     applied++;
   }
-  return { front: out, applied };
+  return { front: out, applied, kept };
 }
 
 /**
@@ -287,7 +314,7 @@ export async function mergeWordEdits(original, edited, options = {}) {
   // Footnotes: the author's labels for Word's numbers, new ones for the notes added.
   const { definitions, marks } = sourceNotes(text, source);
   const noteLabels = marks.length === base.notes.length ? marks : [];
-  const notePairs = pairTexts(base.notes, theirs.notes);
+  const notePairs = pairNotes(base, theirs);
   const takenNotes = new Set([...definitions.keys(), ...marks]);
   const theirLabels = theirs.notes.map((_, i) => {
     if (notePairs[i] >= 0) return noteLabels[notePairs[i]];
@@ -500,11 +527,21 @@ export async function mergeWordEdits(original, edited, options = {}) {
       markdown = markdown.replace(merged, () => entry.text);
       entry.problems = drawingChanges(base.drawings[entry.key], wanted);
     }
+    const [titled, wantedTitle] = [frontEntries(result.front), frontEntries(theirs.front)];
+    for (const key of new Set([...titled.keys(), ...wantedTitle.keys()])) {
+      const [got, wanted] = [titled.get(key)?.text, wantedTitle.get(key)?.text];
+      if (got !== wanted && !title.kept.has(key)) warnings.push({ message: `the ${key} differs from Word once converted again: "${excerpt(got ?? '(nothing)')}" where Word has "${excerpt(wanted ?? '(nothing)')}"` });
+    }
     const [x, y] = [result, theirs].map((r) => [...r.blocks, ...r.notes.filter(Boolean)].map((t) => comparable(t, r.drawings)));
-    for (const h of diff(x, y) ?? [{ aStart: 0, aEnd: x.length, bStart: 0, bEnd: y.length }]) {
-      const [got, wanted] = [x.slice(h.aStart, h.aEnd), y.slice(h.bStart, h.bEnd)].map((l) => l.filter((t) => !settled.has(t)));
+    /** @type {Array<[string[], string[]]>} */
+    const left = (diff(x, y) ?? [{ aStart: 0, aEnd: x.length, bStart: 0, bEnd: y.length }]).map((h) => [x.slice(h.aStart, h.aEnd), y.slice(h.bStart, h.bEnd)]);
+    const elsewhere = left.flatMap(([got]) => got).filter((t) => !settled.has(t) && left.some(([, wanted]) => wanted.includes(t)));
+    for (const t of new Set(elsewhere)) {
+      settled.add(t);
+      warnings.push({ message: `not at the same place as in Word: "${excerpt(t)}"` });
+    }
+    for (const [got, wanted] of left.map((sides) => sides.map((l) => l.filter((t) => !settled.has(t))))) {
       if (got.length === 0 && wanted.length === 0) continue;
-      if (got.length < h.aEnd - h.aStart && wanted.length < h.bEnd - h.bStart && got.length === wanted.length && got.every((t, i) => t === wanted[i])) continue;
       warnings.push({ message: `differs from Word once converted again: "${excerpt(got.join(' / ') || '(nothing)')}" where Word has "${excerpt(wanted.join(' / ') || '(nothing)')}"` });
     }
   }
