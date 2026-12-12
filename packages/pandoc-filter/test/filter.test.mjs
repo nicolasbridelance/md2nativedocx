@@ -159,3 +159,40 @@ test('pandoc filter converts a ```plantuml sequence block, with or without @star
     assert.ok(!xml.includes('Alice -&gt; Bob'), 'the source is not left as a code block');
   }
 });
+
+// --- A diagram in a table cell (Pandoc 3.14 gives a table with widths a fixed layout) ---
+
+// Short lines, so it fits a grid table's 15-character cell; far wider than that cell once drawn.
+const WIDE_FLOWCHART = ['```mermaid', 'flowchart LR', '  A --> B', '  B --> C', '  C --> D', '  D --> E', '```'];
+
+/** A grid table whose first column takes 18/72 = 0.25 of the text width, the diagram in its first cell. */
+function gridTableWith(firstCell) {
+  const pad = (text, n) => text.padEnd(n, ' ');
+  const rows = firstCell.map((line, i) => `| ${pad(line, 15)} | ${pad(i === 0 ? 'Notes' : '', 51)} |`);
+  const rule = `+${'-'.repeat(17)}+${'-'.repeat(53)}+`;
+  return [rule, ...rows, rule, ''].join('\n');
+}
+
+/** The `cx` of the first inline drawing's extent, in EMU. */
+function firstExtentCx(xml) {
+  const match = /<wp:extent cx="(\d+)"/.exec(xml);
+  assert.ok(match, 'a drawing extent');
+  return Number(match[1]);
+}
+
+const TEXT_WIDTH = 5943600;
+const CELL_ENV = { ...process.env, PANDOC_FILTER_CORE: coreBin, MD2NATIVEDOCX_MAX_DRAWING_CX: String(TEXT_WIDTH) };
+
+test('a diagram in a table cell with a width is fitted to its column, less the cell margins', () => {
+  const xml = runPandocWithEnv(gridTableWith(WIDE_FLOWCHART), CELL_ENV);
+  const expected = Math.round(TEXT_WIDTH * 0.25 - 2 * 108 * 635);
+  const cx = firstExtentCx(xml);
+  assert.ok(cx <= expected, `${cx} fits in ${expected}`);
+  assert.ok(cx > expected * 0.95, `${cx} uses the column, not a smaller share`);
+});
+
+test('a share the document writes itself outside a table is ignored', () => {
+  const md = WIDE_FLOWCHART.join('\n').replace('```mermaid', '```{.mermaid md2n-cell-width="0.1000"}') + '\n';
+  const cx = firstExtentCx(runPandocWithEnv(md, CELL_ENV));
+  assert.ok(cx > TEXT_WIDTH * 0.5, `${cx}: the page width, not a tenth of it`);
+});

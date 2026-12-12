@@ -19,6 +19,9 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   images are now numbered with the diagrams.
 - With a custom reference document whose last section sets footnote properties, a landscape table at the
   end of the document wrote them in an order Word's schema rejects.
+- A diagram in a table cell is fitted to its column. Pandoc 3.14 gives a table with column widths (every grid
+  table, a pipe table with a long line) a fixed layout, and Word clipped a diagram wider than its cell. Same
+  in the `.odt`, and on the website, which already ran Pandoc 3.14.
 
 ## [0.20.0] — 2026-12-11
 

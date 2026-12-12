@@ -178,7 +178,8 @@ mark_cell_widths = function(blocks, fraction)
     local block = blocks[i]
     local t = block.t
     if t == 'CodeBlock' then
-      if fraction then block.attributes[CELL_WIDTH] = string.format('%.4f', fraction) end
+      -- Outside a table with widths, a share the document wrote itself is removed.
+      block.attributes[CELL_WIDTH] = fraction and string.format('%.4f', fraction) or nil
     elseif t == 'Table' then
       local widths = {}
       for k, spec in ipairs(block.colspecs) do widths[k] = spec[2] end

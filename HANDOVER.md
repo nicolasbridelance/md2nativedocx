@@ -27,13 +27,14 @@ Pushed, **not merged into `main`**, nothing released. Two commits:
   on the manual under 3.14), and `w:footnotePr` was written after `w:pgSz` when merging the last section.
   Manual: 543 schema errors with 3.1.3, **0 with 3.14**; Word opens it without repair. « Résumé » and the
   `.docx` → Markdown captions checked. CHANGELOG (*Unreleased*), notices, TODO, it-security updated.
-- `e03a9a6` **WIP: diagram in a table cell fitted to its column.** Pandoc 3.14 gives a table with widths a
-  fixed layout (`w:tblLayout fixed`); Word then clips a diagram wider than its cell (manual, grid tables,
-  p. 21 swimlane). **The site already has this defect** (`pandoc.wasm` 3.14). Filter pass `cell_width_filter`
-  (`md2n-cell-width`) + bridge `--cell-width` (margins 2 x 108 twips). Checked once: 20.8 % column gives
-  the expected width. **Still to do before merging:** the same share in `packages/web/src/diagram-blocks.mjs`
-  + `engine.mjs`; tests (filter: grid table, colspan, rowspan, nested table; bridge); manual re-rendered in
-  Word (Word COM to PDF, then pypdfium2 under Python 3.11 without `-I` to see pages); `.odt` in LibreOffice.
+- `e03a9a6` + follow-up: **diagram in a table cell fitted to its column**, done. Pandoc 3.14 gives a table
+  with widths a fixed layout (`w:tblLayout fixed`, `w:tblW` 100 %); Word then clipped a diagram wider than its
+  cell (manual, grid tables, p. 21 swimlane). Filter pass `cell_width_filter` (`md2n-cell-width`, a value the
+  document writes itself is removed) + bridge `--cell-width` (margins 2 x 108 twips); the site computes the
+  same share in `replaceDiagramBlocks` (`diagram-blocks.mjs`, `cellDrawingWidth`) and `engine.mjs` (`.docx`
+  and `.odt`). Tests: filter (grid table, under 3.14 and 3.1.3), web (spans, row spans, nesting). Checked
+  2026-12-12: the manual's ~30 diagrams in tables all inside their column in real Word (COM to PDF), and in
+  the `.odt` under LibreOffice. Not run locally: the site's smoke test (needs Node 24; CI runs it).
 - `.devcontainer/setup.sh` pins Pandoc 3.14 like CI (maintainer's go, 2026-12-12); the version check is now
   an exact match on `pandoc --version`'s first line.
 - Local: Pandoc 3.14 in `%LOCALAPPDATA%\Programs\pandoc-3.14\pandoc-3.14` (prepend to PATH to test); the

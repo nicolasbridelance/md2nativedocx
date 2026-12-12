@@ -32,7 +32,7 @@ import { markCriticMarkup } from '../../cli/src/criticMarkup.mjs';
 import { rewriteQuartoDiagramCells } from '../../cli/src/quartoFences.mjs';
 import { unclosedFenceWarnings } from '../../cli/src/unclosedFences.mjs';
 import { documentLanguageTag } from '../../cli/src/documentLanguage.mjs';
-import { diagramSourcesOf, replaceDiagramBlocks } from './diagram-blocks.mjs';
+import { cellDrawingWidth, diagramSourcesOf, replaceDiagramBlocks } from './diagram-blocks.mjs';
 import { diagramTypeCounts } from './feedback-report.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
 import { clipboardDocument } from './clipboard-document.mjs';
@@ -40,6 +40,12 @@ import { openZip, storedZip, deflatedZip } from './zip.mjs';
 // The deck builder without its Node zip writer (packages/pptx/src/write-pptx.ts), built before the site.
 import { exportPptxParts, coreBridgeProvider } from '../../pptx/dist/export-pptx.js';
 import { extractMermaidBlocks } from '../../pptx/dist/markdown-blocks.js';
+
+/**
+ * The text width the core assumes for a `.docx` when no `drawingExtent` is given (6.5 in, the core's
+ * default `maxDrawingCx`), and the Lua bridge's `TEXT_WIDTH_DEFAULT_EMU`.
+ */
+const DOCX_TEXT_WIDTH_DEFAULT_EMU = 6.5 * 914400;
 
 /**
  * The text area of the bundled `reference.odt` (A4, 2.54 cm margins) less a heading's room, in EMU: what
@@ -292,10 +298,16 @@ export function createConverter(pandoc, assets) {
       newPartId: () => crypto.randomUUID(),
       ...(options.drawingExtent ? { maxDrawingCx: options.drawingExtent.cx, maxDrawingCy: options.drawingExtent.cy } : {}),
     };
-    const found = replaceDiagramBlocks(ast, (source, block) => {
+    const found = replaceDiagramBlocks(ast, (source, block, cellShare) => {
       let fragment;
       try {
-        const result = renderDiagram(source, renderOptions);
+        // In a table cell with a width, the cell's share of the text width (the core's default width
+        // when the page gave none), as the Lua bridge's --cell-width does.
+        const cellOptions =
+          cellShare === undefined
+            ? renderOptions
+            : { ...renderOptions, maxDrawingCx: cellDrawingWidth(renderOptions.maxDrawingCx ?? DOCX_TEXT_WIDTH_DEFAULT_EMU, cellShare) };
+        const result = renderDiagram(source, cellOptions);
         warnings.push(...result.metadata.warnings);
         parts.push(...result.parts);
         kinds[result.kind] += 1;
@@ -371,13 +383,17 @@ export function createConverter(pandoc, assets) {
     /** @type {string[]} */
     const styles = [];
     let index = 0;
-    const found = replaceDiagramBlocks(ast, (source, block) => {
+    const found = replaceDiagramBlocks(ast, (source, block, cellShare) => {
       index += 1;
       // The Lua filter's prefixes: unique per diagram, so their styles and shape names never collide.
       const idPrefix = `md2n${index}`;
       let rendered;
       try {
-        const result = renderDiagramOdf(source, { idPrefix, maxDrawingCx: ODT_DRAWING_EXTENT.cx, maxDrawingCy: ODT_DRAWING_EXTENT.cy });
+        const result = renderDiagramOdf(source, {
+          idPrefix,
+          maxDrawingCx: cellShare === undefined ? ODT_DRAWING_EXTENT.cx : cellDrawingWidth(ODT_DRAWING_EXTENT.cx, cellShare),
+          maxDrawingCy: ODT_DRAWING_EXTENT.cy,
+        });
         warnings.push(...result.metadata.warnings);
         rendered = result;
       } catch (err) {
