@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.22.0] — 2026-12-12
+
 ### Added
 - **The Word preview hands you the document.** A bar above the page names the Word document it shows
   (`notes.docx`, in the tab as well, instead of `notes.md`) and has two buttons: *Create Word document*, the
