@@ -72,27 +72,13 @@ minutes, so a longer review would fail the run after the publication, not before
 
 The maintainer accepted D1 to D5 as recommended. Done: labels named after their arrow in the core's output (D2), and
 a box or an arrow deleted in Word no longer costs the diagram, what is left loose being counted (D3, `looseEnds`).
-Checked in real Word: the spike's eight edits and six harder ones, in DrawingML and VML. **In progress:** the merge
-(`md2nativedocx edited.docx --merge-into notes.md -o merged.md`, D1), on branch `feat/merge-into` (pushed, not
-merged, nothing calls it yet). Written in `packages/cli/src/merge/`, tried by hand only, no test in the repository:
-`text-merge.mjs` (shortest diff, an edit of `base` -> `theirs` placed in the author's source, conflicts returned) and
-`markdown-blocks.mjs` (top-level blocks and diagram fences of the source, with their lines).
+Checked in real Word: the spike's eight edits and six harder ones, in DrawingML and VML.
 
-Design for the rest (nothing below is coded or measured yet):
-1. *Tie blocks to lines:* convert the source with a unique marker paragraph between its blocks, read it back, and
-   compare with the reading without markers: where they differ, join the blocks the marker separated.
-2. *Reader* (`word-markdown.mjs`), an option for the merge: every drawing as a token, with its source, its texts and
-   its absolute colours (the canonical `style` lines are relative to the most common colour, so recolouring both
-   boxes of a two-box diagram would not show); no table of contents. Also accept ids with a hyphen, and name an
-   added box after its text.
-3. *`flowchart-edit.mjs`:* scan the author's Mermaid, match it with `base` (by id, or by label for a SmartArt, whose
-   ids are lost and whose arrow labels join the box: "oui : Préparer"), apply the smallest edits. Ignore the
-   direction (moving a box can change it). What cannot be applied: keep the author's diagram and say so.
-4. *`word-merge.mjs`:* `base` made with SmartArt and charts on or off as the edited file has them; footnotes and
-   `fig:`/`tbl:` labels mapped back to the author's; front matter key by key; Word's text for a block only when the
-   source has no image, citation, math or HTML there, else a warning with the line; refuse when too little matches
-   (D5). Then convert the result, read it back, compare it with the edited document, and report every difference.
-5. The option in the CLI, tests, the spike's eight edits in real Word, then VS Code.
+**The merge is done (D1, D5), not released:** `md2nativedocx edited.docx --merge-into notes.md -o merged.md`, and *Merge
+Word Edits into the Original Markdown* in VS Code (right-click on a `.docx`, shown as a comparison). How it works, what was
+checked and its limits: ADR 0015. Code in `packages/cli/src/merge/` (`word-merge.mjs` is the entry), the reader's `merge`
+option in `word-markdown.mjs`. Next: publish (extension and CLI minor, see the release steps below); the "shapes"
+option at conversion (D4); diagrams inside table cells, reported today, not merged.
 
 ## Session 2026-12-11: output names, usage figures, `npx md2nativedocx`
 

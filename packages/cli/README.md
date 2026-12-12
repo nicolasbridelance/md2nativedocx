@@ -53,6 +53,7 @@ md2nativedocx report.md -o report.docx --reference-doc corporate.docx --toc
 ```
 Usage: md2nativedocx <input.md> -o <output.docx|output.odt|output.pptx> [options]
        md2nativedocx <input.docx> -o <output.md> [--allow-large-input]
+       md2nativedocx <edited.docx> --merge-into <original.md> -o <merged.md> [options]
 
 Options:
   -o, --output <file>   Output .docx, .odt or .pptx path (required)
@@ -67,6 +68,7 @@ Options:
                         any the Markdown names. Repeat it for several files
   --csl <file>          Citation style (.csl). Default: Chicago author-date
   --sandbox             For Markdown you did not write (see Requirements)
+  --merge-into <file>   .docx to .md only: the Markdown the .docx was made from
   --allow-large-input   .docx to .md only: read a document that decompresses to more than
                         50 MB (never more than 200 MB)
   --version             Print the CLI version
@@ -201,6 +203,30 @@ With a Pandoc older than 3.8.3 (3.1.3 included), captions and cross-references c
 warning: those versions do not read the Word bookmarks they point to (3.8.3 and later do).
 
 From code: `docxToMarkdown(bytesOrPath, { allowLarge })` resolves to `{ markdown, report, warnings }`.
+
+### Merging Word's edits into your Markdown
+
+```sh
+md2nativedocx edited.docx --merge-into notes.md -o merged.md
+```
+
+When the document was made from a Markdown file you still have, this carries the edits made in Word into it
+instead of writing a new one. Whatever was left alone in Word keeps your text to the character. An edited
+paragraph is edited in place, so its line breaks and citations stay. A flowchart gets the smallest edit of its
+Mermaid: a box or an arrow renamed, recoloured, added or deleted. Tracked changes and comments arrive as
+CriticMarkup.
+
+`notes.md` is never written to: compare `merged.md` with it. The merged file is converted again and compared with
+the Word document, and what differs is listed, with its line when it is known. Not carried over, always with a
+warning:
+
+- an edit on something the conversion wrote (a formatted citation, the bibliography);
+- an edit in a diagram that cannot be read back from Word (sequence, class drawn as shapes, C4…), or in a table cell;
+- a box moved into or out of a subgraph;
+- pictures added in Word, which are only named.
+
+Give the `--lang`, `--bibliography` and `--csl` the document was made with. A document that does not look made from
+that Markdown is refused.
 
 ## Configuration
 

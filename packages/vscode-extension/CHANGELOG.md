@@ -5,6 +5,19 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **The edits made in Word, merged into your original Markdown.** Right-click a `.docx`, *Merge Word Edits into
+  the Original Markdown*: your `.md` on the left, the merged text on the right, in a new, unsaved editor. What
+  nobody touched in Word keeps your text to the character: line breaks, comments, citations, Mermaid sources. A
+  box renamed, recoloured, added or deleted becomes the smallest edit of your Mermaid. What cannot be carried
+  over (an edit on a citation, a sequence diagram) is listed with its line, and the result is converted again
+  and compared with the Word document, so that a difference never goes unsaid.
+- **CLI: `md2nativedocx edited.docx --merge-into notes.md -o merged.md`**, the same merge. `notes.md` is never
+  written to.
+
+### Changed
+- Word back to Markdown: a Mermaid id with a hyphen (`check-stock`) comes back as it was.
+
 ## [0.22.0] — 2026-12-12
 
 ### Added

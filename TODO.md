@@ -1083,5 +1083,5 @@ VS Code et le site.
       (`docs/specs/03-v3-human-editing-roundtrip-spec.md`). Seul point vraiment difficile du champ ;
       spike d'abord, après les lots A à C. L'ancienne entrée « Spike V3.0 » du §4 est reprise ici.
       **Spike fait le 2026-12-12** (`docs/adr/spikes/spike-v3-word-roundtrip/README.md`) ; **ADR 0015 accepté** (D1 à D5).
-      D2 et D3 faits : supprimer une boîte ou une flèche dans Word ne fait plus perdre le diagramme. Reste : la
-      fusion elle-même (`--merge-into`, D1), l'option « formes » à la conversion (D4), l'écart anormal (D5).
+      D1, D2, D3 et D5 faits : `--merge-into` dans la CLI, comparaison dans VS Code (pas encore publiés). Reste :
+      l'option « formes » à la conversion (D4), les diagrammes placés dans un tableau (signalés, pas reportés).

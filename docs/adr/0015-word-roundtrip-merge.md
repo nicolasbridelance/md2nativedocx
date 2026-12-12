@@ -1,6 +1,6 @@
 # ADR 0015 — Aller-retour complet : fusionner les retouches de Word dans le Markdown d'origine
 
-- **Statut :** **Accepté** (2026-12-12, D1 à D5 selon les recommandations). D2 et D3 sont faits ; la fusion reste à coder.
+- **Statut :** **Accepté** (2026-12-12, D1 à D5 selon les recommandations). D1, D2, D3 et D5 sont faits ; reste l'option de D4.
 - **Lié :** `docs/specs/03-v3-human-editing-roundtrip-spec.md`, `TODO.md` §5.4, ADR 0014 (lecture de Word),
   mesures : `docs/adr/spikes/spike-v3-word-roundtrip/README.md`.
 
@@ -46,7 +46,29 @@ Pas de LLM dans cette première version (spec §9) : tout ce qui précède est d
 - Vérifié dans Word 16 : les huit retouches du spike reviennent exactement, ainsi que la suppression d'une flèche
   parallèle, d'une boîte portant une boucle et du contenu d'un sous-graphe, en DrawingML comme en VML.
 
-## Reste à mesurer
+## Fait : la fusion, D1 et D5 (2026-12-12)
+
+`packages/cli/src/merge/`, `--merge-into` dans la CLI, commande et comparaison dans VS Code.
+
+- **Relier un bloc à ses lignes :** le `.md` est converti une seconde fois avec un paragraphe repère entre ses blocs.
+  Là où les repères changent la lecture, les blocs sont réunis.
+- **Comparer les dessins :** chacun est un jeton dans le texte, apparié d'un document à l'autre ; sa source, avec toutes
+  ses couleurs, est comparée à part. Un dessin illisible est comparé par ses textes.
+- **Vérification finale :** le résultat est reconverti, relu et comparé au `.docx` ; tout écart restant est signalé. Si
+  le texte tapé dans Word fait référence à une image ou une bibliographie nouvelle, cette reconversion se fait
+  en `--sandbox`, avec un avertissement : elle n'a pas été demandée, elle ne doit rien lire de ce qu'un tiers a écrit.
+- **D5 :** refus quand moins de la moitié des blocs du `.md` se retrouvent dans le document.
+- **Vérifié dans Word 16 :** les huit retouches du spike, exactes ; dix autres séries sur un document riche (citation, notes,
+  tableau, légende, suivi des modifications, commentaire, SmartArt, bloc déplacé) ; le manuel (1952 lignes) enregistré par Word
+  sans retouche, rendu identique, sans avertissement. Pandoc 3.14 et 3.1.3.
+
+## Limites connues
+
+- Une retouche dans un diagramme placé dans un tableau est signalée, pas reportée.
+- Une boîte déplacée dans un autre sous-graphe est signalée : la géométrie ne dit pas si c'était voulu.
+- Un diagramme qui n'est pas un flowchart mais dessiné en SmartArt (carte mentale, classes) ne reçoit que les textes renommés.
+
+## Pistes d'origine
 
 - Relier un bloc relu aux lignes du `.md` : Pandoc ne donne pas de positions pour `markdown`. Piste : le
   découpage par sections de l'aperçu (`packages/web/src/preview-sections.mjs`), qui connaît la première ligne de

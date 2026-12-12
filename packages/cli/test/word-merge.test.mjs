@@ -120,6 +120,21 @@ test('mergeWordEdits: a diagram that cannot be read back is kept, and said to ha
   assert.match(warnings[0].message, /"Bonjour".*"Coucou"/);
 });
 
+test('mergeWordEdits: an image typed in Word is escaped text; one that gets out of a code block is reported, and not read', async () => {
+  const source = '# Titre\n\nUne phrase.\n\n~~~\nligne une\nligne deux\n~~~\n\nUne autre phrase.\n';
+  const typed = await mergeWordEdits(source, await edited(source, (xml) => xml.replace('Une autre', 'Une ![image](secret.png) autre').replace('>Une</w:t>', '>Une ![image](secret.png)</w:t>')));
+  assert.ok(!/(?<!\\)!\[image\]/.test(typed.markdown), typed.markdown);
+  assert.ok(!typed.warnings.some((w) => /something new/.test(w.message)));
+
+  const added = '</w:t></w:r><w:r><w:br/></w:r><w:r><w:t xml:space="preserve">  ligne neuve';
+  assert.equal((await mergeWordEdits(source, await edited(source, (xml) => xml.replace('ligne une', `ligne une${added}`)))).markdown, source.replace('ligne une', 'ligne une\n  ligne neuve'));
+
+  // Code is not escaped: a `~~~` typed in it closes the author's fence, and what follows is Markdown again.
+  const line = '</w:t></w:r><w:r><w:br/></w:r><w:r><w:t xml:space="preserve">';
+  const escaped = await mergeWordEdits(source, await edited(source, (xml) => xml.replace('ligne une', `ligne une${line}~~~${line}${line}![image](secret.png)`)));
+  assert.ok(escaped.warnings.some((w) => /refer to something new.*image secret\.png/.test(w.message)), JSON.stringify(escaped));
+});
+
 test('mergeWordEdits: refuses a document made from something else', async () => {
   const other = await convert('# Autre\n\nRien à voir.\n\nVraiment aucun rapport avec lui.\n');
   await assert.rejects(mergeWordEdits(SOURCE, other.document), /does not look made from this Markdown/);

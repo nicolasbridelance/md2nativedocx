@@ -368,6 +368,14 @@ fois décompressé demande `--allow-large-input` ; au-delà de 200 Mo, il est re
 (dont 3.1.3), les légendes et renvois reviennent en texte (Pandoc ne lit pas les signets dont ils dépendent ;
 il les lit depuis 3.8.3), et un avertissement le dit.
 
+Quand le document vient d'un Markdown que vous avez encore, mieux vaut y **fusionner** les retouches :
+`md2nativedocx rapport-relu.docx --merge-into rapport.md -o rapport-fusion.md`, ou dans VS Code un clic droit sur
+le `.docx`, « Fusionner les retouches de Word dans le Markdown d'origine », qui montre les deux versions côte à côte. Ce
+que personne n'a touché dans Word garde votre texte au caractère près, sources Mermaid comprises ; une boîte
+renommée, recolorée, ajoutée ou supprimée devient la plus petite modification de votre Mermaid. `rapport.md` n'est
+jamais modifié. Ce qui ne peut pas être reporté est signalé avec sa ligne : une retouche sur une citation mise en
+forme, dans un diagramme de séquence, ou dans un diagramme placé dans un tableau, une boîte déplacée d'un sous-graphe à un autre.
+
 Le site fait de même dans le navigateur : « Ouvrir un fichier .md ou .docx », ou un `.docx` déposé sur
 l'éditeur, met le Markdown du document dans l'éditeur, sans rien envoyer nulle part. Sous l'éditeur, une note
 dit ce qui n'a pas été gardé tel quel (liens, images, dessins, révisions…). Au-delà de 50 Mo une fois

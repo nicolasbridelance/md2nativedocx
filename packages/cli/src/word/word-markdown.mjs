@@ -431,21 +431,24 @@ function withMermaidBlocks(node, diagrams, report, created) {
  * The fence is longer than any run of backticks in the source. The block ends with a line break: without it,
  * Pandoc writes two raw blocks in a row with no blank line between them (seen with Pandoc 3.1.3, two charts in
  * consecutive paragraphs).
- * @param {unknown} node @param {Set<unknown>} created @returns {unknown}
+ * @param {unknown} node @param {Set<unknown>} created
+ * @param {boolean} [every] Every code block, not only those: Pandoc indents one without a language, when people
+ *   fence it, and the merge compares with what people write (ADR 0015).
+ * @returns {unknown}
  */
-function withRawMermaidFences(node, created) {
-  if (Array.isArray(node)) return node.map((item) => withRawMermaidFences(item, created));
+function withRawMermaidFences(node, created, every = false) {
+  if (Array.isArray(node)) return node.map((item) => withRawMermaidFences(item, created, every));
   if (!node || typeof node !== 'object') return node;
-  if (created.has(node)) {
-    const [[id, , attributes], source] = /** @type {{ c: [[string, string[], Array<[string, string]>], string] }} */ (node).c;
+  if (created.has(node) || (every && /** @type {{ t?: string }} */ (node).t === 'CodeBlock')) {
+    const [[id, classes, attributes], source] = /** @type {{ c: [[string, string[], Array<[string, string]>], string] }} */ (node).c;
     const fence = '`'.repeat(Math.max(3, ...[...source.matchAll(/`+/g)].map((m) => m[0].length + 1)));
     // A numbered diagram (word-crossrefs.mjs): its label and caption as Pandoc attributes, the caption's
     // backslashes and quotes escaped inside its quoted value.
     const caption = attributes.find(([key]) => key === 'caption')?.[1];
-    const info = id ? `{.mermaid #${id}${caption ? ` caption="${caption.replace(/[\\"]/g, '\\$&')}"` : ''}}` : 'mermaid';
+    const info = id ? `{.mermaid #${id}${caption ? ` caption="${caption.replace(/[\\"]/g, '\\$&')}"` : ''}}` : (classes[0] ?? '');
     return { t: 'RawBlock', c: ['gfm', `${fence}${info}\n${source}\n${fence}\n`] };
   }
-  for (const key of Object.keys(node)) /** @type {any} */ (node)[key] = withRawMermaidFences(/** @type {any} */ (node)[key], created);
+  for (const key of Object.keys(node)) /** @type {any} */ (node)[key] = withRawMermaidFences(/** @type {any} */ (node)[key], created, every);
   return node;
 }
 
@@ -556,7 +559,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge);
   // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
   const ast = /** @type {{ meta: Record<string, unknown> }} */ (
-    withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report), created))
+    withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report), created, options.merge))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   // `-raw_html`: Markdown that stays Markdown, no HTML a viewer could run; `wrap: none`: one line per paragraph;
