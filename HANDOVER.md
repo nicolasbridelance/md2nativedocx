@@ -44,8 +44,9 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   Pandoc case: Pandoc 3.14's own `reference.odt` is schema-invalid (`style:writing-mode` on
   `style:text-properties`); that case dropped (never shipped, rule 7), CLI cases still at zero errors.
 - Local: Pandoc 3.14 in `%LOCALAPPDATA%\Programs\pandoc-3.14\pandoc-3.14` (prepend to PATH to test); the
-  extension tests 93/95 locally (the 2 known Windows provisioner failures). The windowless `WINWORD.EXE` of
-  2026-12-11 was closed by this session's Word automation (it attached to it; clean, nothing open).
+  extension tests 93/95 locally (the 2 known Windows provisioner failures). A windowless `WINWORD.EXE` started
+  2026-12-11 21:43 (not this session) is still running; left alone. With it running, the spike's Word hung
+  without output (killed, PID of this session only): close that old Word before rerunning `word-edits.ps1`.
 - Then: release extension (minor) with the
   CLI (filter changed; `.docx` → Markdown of 2026-12-09 still unreleased too).
 
