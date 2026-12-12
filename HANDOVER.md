@@ -57,8 +57,15 @@ Open VSX `.vsix`). The `.docx` → Markdown reader of 2026-12-09 was already in 
 Asked by the maintainer (`cdbc61e`, CI green): the tab and a bar above the page say `notes.docx`, with *Create Word
 document* (the usual export) and *Copy for Word* (whole document; `Previewer.copy` in `preview-engine.mjs`, shared
 with the site's copy by `clipboardRequest`). Seen in a real VS Code 1.150, in English and French: both buttons
-work. The copy was read back from the clipboard, not pasted into Word. Goes out with the next extension minor
-(CHANGELOG *Unreleased*).
+work. The copy was read back from the clipboard, not pasted into Word. Goes out with 0.22.0. A right-click on
+the preview's tab or page opens an *md2nativedocx* menu (`64b01f7`); the tab's menu was tried in a real VS Code
+(export and copy), the page's was not.
+
+### To publish first: versions bumped (`6ff13aa`), CI green, nothing published
+
+core 0.12.0, pandoc-filter 0.13.0, pptx 0.11.0, cli 0.14.0 (and its alias), mcp 0.10.0, extension 0.22.0. The
+maintainer still has extension 0.21.0, hence no buttons in their preview. Left to do: `publish.yml` (dry run, then
+for real), extension on the Marketplace and Open VSX, tag `vscode-v0.22.0`, GitHub release with the `.vsix`.
 
 ### Full round trip (V3, TODO §5.4): ADR 0015 accepted, D2 and D3 done
 
