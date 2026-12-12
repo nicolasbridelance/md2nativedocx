@@ -9,7 +9,17 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 - **The Word preview hands you the document.** A bar above the page names the Word document it shows
   (`notes.docx`, in the tab as well, instead of `notes.md`) and has two buttons: *Create Word document*, the
   usual export, and *Copy for Word*, the whole document on the clipboard to paste into a Word document you
-  already have, diagrams as editable shapes (Windows and macOS).
+  already have, diagrams as editable shapes (Windows and macOS). A right-click on the preview, on its tab or
+  on its page, offers the same in an *md2nativedocx* menu, with PowerPoint and LibreOffice.
+
+### Changed
+- In a generated `.docx`, an arrow's label is named after its arrow (`check--pack label`, seen in Word's
+  Selection Pane), and a second arrow between the same two boxes has its own name.
+
+### Fixed
+- **Word back to Markdown: a box or an arrow deleted in Word no longer costs the whole diagram.** It comes back
+  without it; the arrows left attached to nothing, and the labels left without their arrow, are left out and
+  counted in a warning. A loop comes back on its box even when the box was moved.
 
 ## [0.21.0] — 2026-12-12
 

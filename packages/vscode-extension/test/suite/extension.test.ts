@@ -164,6 +164,18 @@ suite('md2nativedocx extension host', () => {
       'md2nativedocx.copyBlockForWord',
       'md2nativedocx.openSettings',
     ]);
+    // The preview's tab and page: what the whole document can become.
+    const onTab = contributes.menus?.['editor/title/context']?.find((e) => e.submenu === 'md2nativedocx.previewSubmenu');
+    assert.equal(onTab?.when, "resourceScheme == 'webview-panel' && activeWebviewPanelId == 'md2nativedocx.preview'");
+    const onPage = contributes.menus?.['webview/context']?.find((e) => e.submenu === 'md2nativedocx.previewSubmenu');
+    assert.equal(onPage?.when, "webviewId == 'md2nativedocx.preview'");
+    assert.deepEqual((contributes.menus?.['md2nativedocx.previewSubmenu'] ?? []).map((e) => e.command), [
+      'md2nativedocx.exportDocument',
+      'md2nativedocx.copyDocumentForWord',
+      'md2nativedocx.exportDocumentPptx',
+      'md2nativedocx.exportDocumentOdt',
+      'md2nativedocx.openSettings',
+    ]);
     // A .docx gets its own entry, the way back to Markdown, not the export submenu.
     const back = contributes.menus?.['explorer/context']?.find((e) => e.command === 'md2nativedocx.wordToMarkdown');
     assert.equal(back?.when, 'resourceExtname == .docx');

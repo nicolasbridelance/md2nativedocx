@@ -70,6 +70,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('md2nativedocx.copyBlockForWord', (uri?: vscode.Uri, blockIndex?: number) =>
       handleCopyBlock(uri, blockIndex),
     ),
+    vscode.commands.registerCommand('md2nativedocx.copyDocumentForWord', () => WordPreview.copyDocument()),
     vscode.commands.registerCommand('md2nativedocx.wordToMarkdown', (uri?: vscode.Uri) => handleWordToMarkdown(uri)),
     vscode.commands.registerCommand('md2nativedocx.showPreview', (uri?: vscode.Uri) => handleShowPreview(uri)),
     vscode.commands.registerCommand('md2nativedocx.openSettings', () =>
@@ -251,7 +252,17 @@ function resolveAgainstWorkspace(rawPath: string): string {
   return folder ? join(folder, rawPath) : rawPath;
 }
 
-async function resolveExportableUri(uri: vscode.Uri | undefined): Promise<vscode.Uri | null> {
+/**
+ * The file a command works on: the one it was called on, the Markdown of the Word preview when it was called on the
+ * preview (its tab gives a `webview-panel:` URI, its page an object that is no URI) or from it, else the active editor's.
+ */
+async function resolveExportableUri(target: unknown): Promise<vscode.Uri | null> {
+  const onFile = target instanceof vscode.Uri && target.scheme !== 'webview-panel';
+  const uri = onFile ? target : WordPreview.documentUri(target !== undefined);
+  if (uri?.scheme === 'untitled') {
+    void vscode.window.showInformationMessage(vscode.l10n.t('Save this file first: the Word document is created from it.'));
+    return null;
+  }
   if (uri) return uri;
   const active = vscode.window.activeTextEditor;
   if (active && isExportablePath(active.document.uri.fsPath)) return active.document.uri;
@@ -324,13 +335,14 @@ function exportOne(uri: vscode.Uri, options: RunCliOptions): Promise<ExportResul
  */
 async function handleExportDocument(
   uriArg?: vscode.Uri,
-  selection?: vscode.Uri[],
+  /** The files selected in the Explorer; an editor's tab passes its position here instead. */
+  selection?: unknown,
   format: ExportFormat = 'docx',
   outputPath?: string,
   /** Called once the export itself has ended, written or failed, before its notification is answered. */
   onEnded?: () => void,
 ): Promise<void> {
-  const many = (selection ?? []).filter((u) => isExportablePath(u.fsPath));
+  const many = (Array.isArray(selection) ? (selection as vscode.Uri[]) : []).filter((u) => isExportablePath(u.fsPath));
   if (many.length > 1) {
     await handleExportMany(many, format);
     return;

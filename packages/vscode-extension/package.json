@@ -137,6 +137,11 @@
         "category": "md2nativedocx"
       },
       {
+        "command": "md2nativedocx.copyDocumentForWord",
+        "title": "%command.copyBlockForWord.shortTitle%",
+        "category": "md2nativedocx"
+      },
+      {
         "command": "md2nativedocx.wordToMarkdown",
         "title": "%command.wordToMarkdown.title%",
         "shortTitle": "%command.wordToMarkdown.shortTitle%",
@@ -214,6 +219,36 @@
           "group": "3_settings@1"
         }
       ],
+      "md2nativedocx.previewSubmenu": [
+        {
+          "command": "md2nativedocx.exportDocument",
+          "group": "1_document@1"
+        },
+        {
+          "command": "md2nativedocx.copyDocumentForWord",
+          "when": "isWindows || isMac",
+          "group": "1_document@2"
+        },
+        {
+          "command": "md2nativedocx.exportDocumentPptx",
+          "group": "2_other@1"
+        },
+        {
+          "command": "md2nativedocx.exportDocumentOdt",
+          "group": "2_other@2"
+        },
+        {
+          "command": "md2nativedocx.openSettings",
+          "group": "3_settings@1"
+        }
+      ],
+      "webview/context": [
+        {
+          "submenu": "md2nativedocx.previewSubmenu",
+          "when": "webviewId == 'md2nativedocx.preview'",
+          "group": "1_modification"
+        }
+      ],
       "explorer/context": [
         {
           "command": "md2nativedocx.wordToMarkdown",
@@ -245,9 +280,18 @@
           "submenu": "md2nativedocx.submenu",
           "when": "resourceExtname == .md || resourceExtname == .mmd || resourceExtname == .qmd",
           "group": "1_modification"
+        },
+        {
+          "submenu": "md2nativedocx.previewSubmenu",
+          "when": "resourceScheme == 'webview-panel' && activeWebviewPanelId == 'md2nativedocx.preview'",
+          "group": "1_modification"
         }
       ],
       "commandPalette": [
+        {
+          "command": "md2nativedocx.copyDocumentForWord",
+          "when": "activeWebviewPanelId == 'md2nativedocx.preview' && (isWindows || isMac)"
+        },
         {
           "command": "md2nativedocx.enableSetting",
           "when": "false"
@@ -640,6 +684,10 @@
     "submenus": [
       {
         "id": "md2nativedocx.submenu",
+        "label": "md2nativedocx"
+      },
+      {
+        "id": "md2nativedocx.previewSubmenu",
         "label": "md2nativedocx"
       }
     ]

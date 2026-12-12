@@ -143,6 +143,17 @@ export class WordPreview implements vscode.Disposable {
     };
   }
 
+  /** The document previewed: whenever a preview is open (`called`: the command was called on it), or only when it is active. */
+  static documentUri(called: boolean): vscode.Uri | undefined {
+    const { current } = WordPreview;
+    return current && (called || current.panel.active) ? current.document.uri : undefined;
+  }
+
+  /** *Copy for Word* from the preview's menus, the same as its button. */
+  static async copyDocument(): Promise<void> {
+    await WordPreview.current?.copy();
+  }
+
   private readonly disposables: vscode.Disposable[] = [];
   private pandoc: ProcessPandoc | undefined;
   private previewer: Previewer | undefined;
@@ -328,11 +339,7 @@ export class WordPreview implements vscode.Disposable {
   private async create(): Promise<void> {
     this.post({ type: 'action', action: 'create', state: 'busy' });
     try {
-      if (this.document.isUntitled) {
-        void vscode.window.showInformationMessage(vscode.l10n.t('Save this file first: the Word document is created from it.'));
-      } else {
-        await this.host.createDocument(this.document.uri);
-      }
+      await this.host.createDocument(this.document.uri);
     } finally {
       this.post({ type: 'action', action: 'create', state: 'idle' });
     }
