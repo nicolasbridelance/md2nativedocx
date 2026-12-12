@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, extname } from 'node:path';
 import { freePath, timestamped } from './outputFileName';
@@ -484,18 +484,68 @@ export async function wordToMarkdown(
   sourcePath: string,
   options: { pandocBin?: string; allowLarge?: boolean } = {},
 ): Promise<WordToMarkdownResult> {
+  return fromWord(sourcePath, options);
+}
+
+/** What the merge of Word's edits gives, `applied` being the number of changes carried over. */
+export interface WordMergeResult extends WordToMarkdownResult {
+  applied: number;
+}
+
+/**
+ * The edits made in a `.docx` carried into the Markdown it was made from (`--merge-into`, ADR 0015). `original` is
+ * the Markdown's text as the editor holds it, saved or not; its file is never written to.
+ */
+export async function mergeWordEdits(
+  sourcePath: string,
+  original: { path: string; text: string },
+  options: { pandocBin?: string; allowLarge?: boolean; sandbox?: boolean; lang?: string } = {},
+): Promise<WordMergeResult> {
+  const { stdout, ...result } = await fromWord(sourcePath, options, original);
+  return { ...result, applied: Number(/^Merged (\d+) change/m.exec(stdout)?.[1] ?? 0) };
+}
+
+/**
+ * The Markdown a `.docx` most likely comes from: the one beside it whose name it has, or begins with when the
+ * export was timestamped (`notes 2026-12-12 21-19.docx`). Undefined when there is none.
+ */
+export function originalMarkdownFor(docxPath: string, siblings: readonly string[]): string | undefined {
+  const name = basename(docxPath, extname(docxPath)).toLowerCase();
+  const stem = (file: string) => basename(file, extname(file)).toLowerCase();
+  return siblings
+    .filter((file) => ['.md', '.qmd'].includes(extname(file).toLowerCase()) && (name === stem(file) || name.startsWith(`${stem(file)} `)))
+    .sort((a, b) => stem(b).length - stem(a).length)[0];
+}
+
+/** Runs the CLI on a `.docx`, alone or with the Markdown to merge it into, its output in a temporary folder. */
+async function fromWord(
+  sourcePath: string,
+  options: { pandocBin?: string; allowLarge?: boolean; sandbox?: boolean; lang?: string },
+  original?: { path: string; text: string },
+): Promise<WordToMarkdownResult & { stdout: string }> {
   const cliBin = resolveCliBin();
   const env: NodeJS.ProcessEnv = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
   if (options.pandocBin) env.MD2NATIVEDOCX_PANDOC_BIN = options.pandocBin;
+  if (options.sandbox) env.MD2NATIVEDOCX_SANDBOX = '1';
+  if (options.lang) env.MD2NATIVEDOCX_LANG = options.lang;
   const tmpDir = mkdtempSync(join(tmpdir(), 'md2nativedocx-word-'));
-  const output = join(tmpDir, `${basename(sourcePath, extname(sourcePath))}.md`);
+  const output = join(tmpDir, 'output.md');
   try {
-    const stderr = await new Promise<string>((resolve, reject) => {
-      const args = [cliBin, sourcePath, '-o', output, ...(options.allowLarge ? ['--allow-large-input'] : [])];
-      execFile(process.execPath, args, { cwd: dirname(sourcePath), encoding: 'utf8', env }, (err, _stdout, stderrRaw) => {
+    const args = [cliBin, sourcePath, '-o', output, ...(options.allowLarge ? ['--allow-large-input'] : [])];
+    if (original) {
+      // Under its own name, which the CLI's messages give.
+      mkdirSync(join(tmpDir, 'original'));
+      const copy = join(tmpDir, 'original', basename(original.path));
+      writeFileSync(copy, original.text);
+      args.push('--merge-into', copy);
+    }
+    // Images and bibliographies the Markdown names resolve from its own folder.
+    const cwd = dirname(original?.path ?? sourcePath);
+    const { stdout, stderr } = await new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
+      execFile(process.execPath, args, { cwd, encoding: 'utf8', env }, (err, stdoutRaw, stderrRaw) => {
         const text = String(stderrRaw ?? '');
         if (!err) {
-          resolve(text);
+          resolve({ stdout: String(stdoutRaw ?? ''), stderr: text });
           return;
         }
         if (text.includes('--allow-large-input')) {
@@ -507,6 +557,7 @@ export async function wordToMarkdown(
     });
     const lines = stderr.split(/\r?\n/);
     return {
+      stdout,
       markdown: readFileSync(output, 'utf8'),
       warnings: lines.filter((l) => l.startsWith('md2nativedocx: ')).map((l) => l.slice('md2nativedocx: '.length)),
       notes: lines.filter((l) => l.startsWith('md2nativedocx (info): ')).map((l) => l.slice('md2nativedocx (info): '.length)),

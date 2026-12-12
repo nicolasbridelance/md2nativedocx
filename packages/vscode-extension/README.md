@@ -120,6 +120,11 @@ unsaved editor. A reviewer's tracked changes and comments come back as CriticMar
 callouts as `> [!NOTE]`, and the diagrams md2nativedocx wrote as their Mermaid source, edits made in Word
 included. Nothing next to the document is overwritten.
 
+If the document was made from a Markdown file of yours, choose **Merge Word Edits into the Original Markdown**
+instead: your file on the left, the same file with Word's edits on the right, in an unsaved editor. Everything
+that was left alone in Word stays as you wrote it, Mermaid sources included. What could not be carried over is
+listed with its line (**View details**).
+
 **The result, opened**
 
 <img src="docs/demo-word.png" width="480" alt="The resulting .docx: title, box and diamond shapes, and labeled arrows — every one of them an individually selectable native Word shape, not a flattened image"/>

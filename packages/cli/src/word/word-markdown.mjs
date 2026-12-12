@@ -38,7 +38,7 @@
  */
 
 import { bodyParagraphTexts } from './word-paragraphs.mjs';
-import { withTableOfContentsAsList } from './word-toc.mjs';
+import { withTableOfContentsAsList, withoutTableOfContents } from './word-toc.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
 import { withTightLists } from './word-lists.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
@@ -47,7 +47,7 @@ import { withCrossReferences } from './word-crossrefs.mjs';
 import { mermaidFromSmartArt } from './word-smartart.mjs';
 import { mermaidFromChart } from './word-chart.mjs';
 import { connectorRules, mermaidFromCanvas } from './word-flowchart.mjs';
-import { elementEnd } from './mermaid-text.mjs';
+import { elementEnd, xmlText } from './mermaid-text.mjs';
 import { storedZip } from './stored-zip.mjs';
 import { readInSections } from './word-read-cache.mjs';
 
@@ -225,13 +225,17 @@ export function docxFromParts(parts) {
  * {@link withMermaidBlocks} turns into the diagram's block once Pandoc has read the paragraphs.
  * @param {string} xml @param {WordMarkdownReport} report
  * @param {(block: string) => string | null} diagramSource
- * @returns {{ xml: string, diagrams: Map<string, Diagram> }}
+ * @param {((block: string) => Omit<MergeDrawing, 'token' | 'source' | 'placeholder'>) | undefined} describe For the
+ *   merge: every drawing, read or not, leaves its marker as its source, and is described in `drawings`.
+ * @returns {{ xml: string, diagrams: Map<string, Diagram>, drawings: MergeDrawing[] }}
  */
-function withDrawingPlaceholders(xml, report, diagramSource) {
+function withDrawingPlaceholders(xml, report, diagramSource, describe) {
   let prefix = 'MDNDXDIAGRAM';
   while (xml.includes(prefix)) prefix += 'X';
   /** @type {Map<string, Diagram>} */
   const diagrams = new Map();
+  /** @type {MergeDrawing[]} */
+  const drawings = [];
   let out = '';
   let at = 0;
   const start = /<mc:AlternateContent[\s>]|<w:drawing[\s>]|<w:pict[\s>]/g;
@@ -255,7 +259,11 @@ function withDrawingPlaceholders(xml, report, diagramSource) {
     const text = alt ? `[drawing: ${alt.replace(/&#x?[0-9a-fA-F]+;/g, ' ')}]` : '[drawing]';
     const source = diagramSource(block);
     let replacement = text;
-    if (source) {
+    if (describe) {
+      replacement = `${prefix}${diagrams.size}Z`;
+      diagrams.set(replacement, { source: replacement, placeholder: replacement });
+      drawings.push({ token: replacement, source, placeholder: decodeAttribute(text), ...describe(block) });
+    } else if (source) {
       // Ended by a letter, so that no marker begins another (`…1Z`, `…11Z`) and digits after it stay text.
       replacement = `${prefix}${diagrams.size}Z`;
       diagrams.set(replacement, { source, placeholder: decodeAttribute(text) });
@@ -265,7 +273,7 @@ function withDrawingPlaceholders(xml, report, diagramSource) {
     out += xml.slice(at, m.index) + `<w:t xml:space="preserve">${replacement}</w:t>`;
     at = end;
   }
-  return { xml: out + xml.slice(at), diagrams };
+  return { xml: out + xml.slice(at), diagrams, drawings };
 }
 
 /**
@@ -275,12 +283,32 @@ function withDrawingPlaceholders(xml, report, diagramSource) {
  */
 
 /**
+ * A drawing as the merge of Word's edits compares it (ADR 0015).
+ * @typedef {object} MergeDrawing
+ * @property {string} token What stands for it in the Markdown, alone in its code block.
+ * @property {string | null} source Its Mermaid source, as the ordinary reading gives it; null when it has none.
+ * @property {string} placeholder `[drawing: …]`, what the ordinary reading writes when it has none.
+ * @property {'shapes' | 'smartart' | 'chart' | 'other'} kind
+ * @property {string} exact Its source with every colour (`word-flowchart.mjs`), or, without a source, the text of
+ *   its shapes, one paragraph a line.
+ */
+
+/** The text of a drawing's shapes, one paragraph a line, its VML copy left out. @param {string} block */
+function drawingText(block) {
+  const own = block.includes('<w:drawing') ? block.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, '') : block;
+  return [...own.matchAll(/<w:p\b[^>]*?(?:\/>|>([\s\S]*?)<\/w:p>)/g)]
+    .map((p) => [...(p[1] ?? '').matchAll(/<w:t\b[^>]*>([^<]*)<\/w:t>/g)].map((t) => xmlText(t[1])).join('').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+/**
  * A function giving the Mermaid source of a drawing block when it is a SmartArt this project wrote, a chart
  * Mermaid can draw again or a canvas of shapes and connectors that reads as a flowchart: its data part (`r:dm`)
  * or chart part (`c:chart`'s `r:id`) is found through the main document's relationships, never outside the
  * package; a VML canvas's connectors are found in the settings part's connector rules.
  * @param {Array<{ name: string, data: string | Uint8Array }>} parts @param {WordMarkdownReport} report
- * @returns {(block: string) => string | null}
+ * @returns {{ source: (block: string) => string | null, describe: (block: string) => { kind: MergeDrawing['kind'], exact: string } }}
  */
 function diagramSources(parts, report) {
   const settings = parts.find((p) => p.name === 'word/settings.xml')?.data;
@@ -303,12 +331,30 @@ function diagramSources(parts, report) {
     const data = target?.type === type ? parts.find((p) => p.name === target.name)?.data : undefined;
     return typeof data === 'string' ? data : undefined;
   };
-  return (block) => {
-    const smartArt = part(/<dgm:relIds\b[^>]*\br:dm="([^"]+)"/.exec(block)?.[1], 'diagramData');
-    if (smartArt !== undefined) return mermaidFromSmartArt(smartArt);
-    const chart = part(/<c:chart\b[^>]*\br:id="([^"]+)"/.exec(block)?.[1], 'chart');
-    if (chart !== undefined) return mermaidFromChart(chart);
-    return mermaidFromCanvas(block, rules, report);
+  const smartArtOf = (/** @type {string} */ block) => part(/<dgm:relIds\b[^>]*\br:dm="([^"]+)"/.exec(block)?.[1], 'diagramData');
+  const chartOf = (/** @type {string} */ block) => part(/<c:chart\b[^>]*\br:id="([^"]+)"/.exec(block)?.[1], 'chart');
+  return {
+    source: (block) => {
+      const smartArt = smartArtOf(block);
+      if (smartArt !== undefined) return mermaidFromSmartArt(smartArt);
+      const chart = chartOf(block);
+      if (chart !== undefined) return mermaidFromChart(chart);
+      return mermaidFromCanvas(block, rules, report);
+    },
+    describe: (block) => {
+      const smartArt = smartArtOf(block);
+      const chart = chartOf(block);
+      const read =
+        smartArt !== undefined
+          ? { kind: /** @type {const} */ ('smartart'), exact: mermaidFromSmartArt(smartArt) }
+          : chart !== undefined
+            ? { kind: /** @type {const} */ ('chart'), exact: mermaidFromChart(chart) }
+            : { kind: /** @type {const} */ ('shapes'), exact: mermaidFromCanvas(block, rules, undefined, { exact: true }) };
+      if (read.exact !== null) return { kind: read.kind, exact: read.exact };
+      // Text of a SmartArt or chart this project cannot read is in its part, not in the block.
+      const texts = [...(smartArt ?? chart ?? '').matchAll(/<(a:t|c:v)>([^<]*)<\/\1>/g)].map((m) => xmlText(m[2]));
+      return { kind: 'other', exact: texts.length ? texts.join('\n') : drawingText(block) };
+    },
   };
 }
 
@@ -385,21 +431,24 @@ function withMermaidBlocks(node, diagrams, report, created) {
  * The fence is longer than any run of backticks in the source. The block ends with a line break: without it,
  * Pandoc writes two raw blocks in a row with no blank line between them (seen with Pandoc 3.1.3, two charts in
  * consecutive paragraphs).
- * @param {unknown} node @param {Set<unknown>} created @returns {unknown}
+ * @param {unknown} node @param {Set<unknown>} created
+ * @param {boolean} [every] Every code block, not only those: Pandoc indents one without a language, when people
+ *   fence it, and the merge compares with what people write (ADR 0015).
+ * @returns {unknown}
  */
-function withRawMermaidFences(node, created) {
-  if (Array.isArray(node)) return node.map((item) => withRawMermaidFences(item, created));
+function withRawMermaidFences(node, created, every = false) {
+  if (Array.isArray(node)) return node.map((item) => withRawMermaidFences(item, created, every));
   if (!node || typeof node !== 'object') return node;
-  if (created.has(node)) {
-    const [[id, , attributes], source] = /** @type {{ c: [[string, string[], Array<[string, string]>], string] }} */ (node).c;
+  if (created.has(node) || (every && /** @type {{ t?: string }} */ (node).t === 'CodeBlock')) {
+    const [[id, classes, attributes], source] = /** @type {{ c: [[string, string[], Array<[string, string]>], string] }} */ (node).c;
     const fence = '`'.repeat(Math.max(3, ...[...source.matchAll(/`+/g)].map((m) => m[0].length + 1)));
     // A numbered diagram (word-crossrefs.mjs): its label and caption as Pandoc attributes, the caption's
     // backslashes and quotes escaped inside its quoted value.
     const caption = attributes.find(([key]) => key === 'caption')?.[1];
-    const info = id ? `{.mermaid #${id}${caption ? ` caption="${caption.replace(/[\\"]/g, '\\$&')}"` : ''}}` : 'mermaid';
+    const info = id ? `{.mermaid #${id}${caption ? ` caption="${caption.replace(/[\\"]/g, '\\$&')}"` : ''}}` : (classes[0] ?? '');
     return { t: 'RawBlock', c: ['gfm', `${fence}${info}\n${source}\n${fence}\n`] };
   }
-  for (const key of Object.keys(node)) /** @type {any} */ (node)[key] = withRawMermaidFences(/** @type {any} */ (node)[key], created);
+  for (const key of Object.keys(node)) /** @type {any} */ (node)[key] = withRawMermaidFences(/** @type {any} */ (node)[key], created, every);
   return node;
 }
 
@@ -449,12 +498,14 @@ function sanitize(node, report) {
  * @param {(options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string }} convert
  *   One `pandoc.wasm` run (`startPandoc(...).convert`).
  * @param {string} flatOpc What `getOoxml()` returned for the selection or the document.
- * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean, cache?: import('./word-read-cache.mjs').ReadCache }} [options]
+ * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean, merge?: boolean, cache?: import('./word-read-cache.mjs').ReadCache }} [options]
  *   `allowLarge`, `limits`: see {@link partsFromFlatOpc}; `paragraphs`: also return the text of each body
  *   paragraph as Word counts them (`word-paragraphs.mjs`), for the add-in's live Markdown; `cache`: read the
  *   body section by section, keeping each section's reading there for the next call (`word-read-cache.mjs`,
- *   the live Markdown again, which reads the same document after each change).
- * @returns {{ markdown: string, report: WordMarkdownReport, paragraphs?: string[] }}
+ *   the live Markdown again, which reads the same document after each change); `merge`: the reading the merge of
+ *   Word's edits compares (ADR 0015): drawings as tokens described in `drawings`, labels that do not depend on the
+ *   captions' words, no table of contents.
+ * @returns {{ markdown: string, report: WordMarkdownReport, paragraphs?: string[], drawings?: MergeDrawing[] }}
  * @throws {WordContentTooLargeError | WordContentRefusedError}
  */
 export function markdownFromWord(convert, flatOpc, options = {}) {
@@ -463,14 +514,17 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const given = partsFromFlatOpc(flatOpc, options);
   const main = given.find((p) => p.name === 'word/document.xml');
   const paragraphs = options.paragraphs && typeof main?.data === 'string' ? bodyParagraphTexts(main.data) : undefined;
-  const diagramSource = diagramSources(given, report);
+  const diagramsOf = diagramSources(given, report);
+  /** @type {MergeDrawing[]} */
+  let drawings = [];
   /** @type {Map<string, Diagram>} */
   let diagrams = new Map();
   let calloutPrefix = '';
-  const parts = withTableOfContentsAsList(given).map((p) => {
+  const parts = (options.merge ? withoutTableOfContents(given) : withTableOfContentsAsList(given)).map((p) => {
     if (p.name !== 'word/document.xml' || typeof p.data !== 'string') return p;
-    const placed = withDrawingPlaceholders(p.data, report, diagramSource);
+    const placed = withDrawingPlaceholders(p.data, report, diagramsOf.source, options.merge ? diagramsOf.describe : undefined);
     diagrams = placed.diagrams;
+    drawings = placed.drawings;
     const marked = withCalloutMarkers(placed.xml);
     calloutPrefix = marked.prefix;
     return { ...p, data: marked.xml };
@@ -502,10 +556,10 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     const md = convert({ from: 'json', to: 'gfm-raw_html', wrap: 'none' }, JSON.stringify(doc)).stdout;
     return md.replace(/\r\n/g, '\n').trimEnd().split('\n\n');
   };
-  const numbered = withCrossReferences(withDiagrams, created, renderCaptions);
+  const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge);
   // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
   const ast = /** @type {{ meta: Record<string, unknown> }} */ (
-    withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report), created))
+    withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report), created, options.merge))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   // `-raw_html`: Markdown that stays Markdown, no HTML a viewer could run; `wrap: none`: one line per paragraph;
@@ -514,5 +568,5 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     { from: 'json', to: 'gfm-raw_html+yaml_metadata_block', wrap: 'none', standalone: true },
     JSON.stringify(ast),
   );
-  return { markdown: written.stdout, report, ...(paragraphs ? { paragraphs } : {}) };
+  return { markdown: written.stdout, report, ...(paragraphs ? { paragraphs } : {}), ...(options.merge ? { drawings } : {}) };
 }

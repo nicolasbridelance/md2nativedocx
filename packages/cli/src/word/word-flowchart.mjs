@@ -498,9 +498,12 @@ const labelledEdge = (it) => /^(.+--.+) label$/.exec(baseName(it))?.[1];
 /**
  * The Mermaid source of a canvas's pieces as a flowchart, with how many connectors and labels were left out because
  * they are attached to nothing, or null.
- * @param {Item[]} items @returns {{ source: string, loose: number } | null}
+ * @param {Item[]} items
+ * @param {boolean} exact For comparing two states of one canvas (the merge, ADR 0015): every node's colours, not
+ *   only those that differ from most nodes', and always `TD`, since moving a box can change the direction read.
+ * @returns {{ source: string, loose: number } | null}
  */
-function flowchartSource(items) {
+function flowchartSource(items, exact) {
   // A loop (`B --> B`) is an open line drawn as a free shape, both ends on its node: this project cannot attach a
   // connector to one shape at both ends (LibreOffice redraws it, see core's renderEdge).
   // Its node is the one its name gives (`B--B`), since the line stays behind when the node is moved, else the one it
@@ -581,7 +584,7 @@ function flowchartSource(items) {
   const used = new Set();
   for (const n of nodes) {
     const wanted = baseName(n);
-    if (/^[\p{L}\p{N}_]+$/u.test(wanted) && !RESERVED_IDS.has(wanted) && !used.has(wanted)) {
+    if (/^[\p{L}\p{N}_]+(?:-[\p{L}\p{N}_]+)*$/u.test(wanted) && !RESERVED_IDS.has(wanted) && !used.has(wanted)) {
       ids.set(n.key, wanted);
       used.add(wanted);
     }
@@ -627,7 +630,7 @@ function flowchartSource(items) {
   const border = median(plainNodes.filter((n) => n.stroked).map((n) => n.weight));
 
   /** @type {string[]} */
-  const out = [`flowchart ${direction}`];
+  const out = [`flowchart ${exact ? 'TD' : direction}`];
   const textOf = (/** @type {Item} */ n) => (hasText(n.text) ? n.text : titles.get(n) ?? []);
   /** @param {Item} n */
   const declaration = (n) => {
@@ -667,8 +670,8 @@ function flowchartSource(items) {
   }
   for (const n of plainNodes) {
     const parts = [
-      ...(n.fill !== usualFill && n.fill ? [`fill:#${n.fill}`] : []),
-      ...(n.stroked && n.stroke !== usualStroke && n.stroke ? [`stroke:#${n.stroke}`] : []),
+      ...((exact || n.fill !== usualFill) && n.fill ? [`fill:#${n.fill}`] : []),
+      ...(n.stroked && (exact || n.stroke !== usualStroke) && n.stroke ? [`stroke:#${n.stroke}`] : []),
     ];
     if (parts.length) out.push(`  style ${idOf(n.key)} ${parts.join(',')}`);
   }
@@ -682,11 +685,12 @@ function flowchartSource(items) {
  * @param {ConnectorRules} rules The settings part's connector rules ({@link connectorRules}), for the VML form.
  * @param {{ looseEnds: number }} [report] Counts the connectors and labels left out because they are attached to
  *   nothing.
+ * @param {{ exact?: boolean }} [options] `exact`: the form the merge compares, see {@link flowchartSource}.
  * @returns {string | null}
  */
-export function mermaidFromCanvas(block, rules, report) {
+export function mermaidFromCanvas(block, rules, report, options = {}) {
   const items = block.includes('<wpc:wpc') ? drawingItems(block) : block.includes('<v:group') ? vmlItems(block, rules) : null;
-  const flowchart = items && flowchartSource(items);
+  const flowchart = items && flowchartSource(items, options.exact === true);
   if (!flowchart) return null;
   if (report) report.looseEnds += flowchart.loose;
   return flowchart.source;

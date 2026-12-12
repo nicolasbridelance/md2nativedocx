@@ -18,7 +18,10 @@ import {
   BlockNotFoundError,
   ExportFailedError,
   WordFileTooLargeError,
+  mergeWordEdits,
+  originalMarkdownFor,
   wordToMarkdown,
+  type WordMergeResult,
   type WordToMarkdownResult,
   type ExportFormat,
   type ExportResult,
@@ -72,6 +75,7 @@ export function activate(context: vscode.ExtensionContext): void {
     ),
     vscode.commands.registerCommand('md2nativedocx.copyDocumentForWord', () => WordPreview.copyDocument()),
     vscode.commands.registerCommand('md2nativedocx.wordToMarkdown', (uri?: vscode.Uri) => handleWordToMarkdown(uri)),
+    vscode.commands.registerCommand('md2nativedocx.mergeWordEdits', (uri?: vscode.Uri) => handleMergeWordEdits(uri)),
     vscode.commands.registerCommand('md2nativedocx.showPreview', (uri?: vscode.Uri) => handleShowPreview(uri)),
     vscode.commands.registerCommand('md2nativedocx.openSettings', () =>
       vscode.commands.executeCommand(`${CONFIG_VIEW_ID}.focus`),
@@ -719,16 +723,8 @@ async function runExportFlow(
  * overwritten. Above 50 MB decompressed the person is asked first; above 200 MB the CLI refuses.
  */
 async function handleWordToMarkdown(uriArg?: vscode.Uri, allowLarge = false): Promise<void> {
-  let uri = uriArg;
-  if (!uri) {
-    const picked = await vscode.window.showOpenDialog({
-      canSelectMany: false,
-      filters: { [vscode.l10n.t('Word document')]: ['docx'] },
-    });
-    uri = picked?.[0];
-  }
-  if (!uri) return;
-  const target = uri;
+  const target = uriArg ?? (await pickWordDocument());
+  if (!target) return;
   const outcome = await vscode.window.withProgress<{ ok: true; result: WordToMarkdownResult } | { ok: false; error: unknown }>(
     { location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Converting to Markdown…'), cancellable: false },
     async (progress) => {
@@ -741,18 +737,7 @@ async function handleWordToMarkdown(uriArg?: vscode.Uri, allowLarge = false): Pr
     },
   );
   if (!outcome.ok) {
-    if (outcome.error instanceof WordFileTooLargeError) {
-      outputChannel.appendLine(outcome.error.details || outcome.error.message);
-      const readAnyway = vscode.l10n.t('Read anyway');
-      const choice = await vscode.window.showWarningMessage(
-        vscode.l10n.t('{0} is more than 50 MB once decompressed, mostly pictures as a rule. Reading it can take a while. Read it anyway?', basename(target.fsPath)),
-        { modal: true },
-        readAnyway,
-      );
-      if (choice === readAnyway) await handleWordToMarkdown(target, true);
-      return;
-    }
-    await handleExportError(outcome.error, () => handleWordToMarkdown(target, allowLarge));
+    await handleWordError(outcome.error, target, (large) => handleWordToMarkdown(target, large || allowLarge));
     return;
   }
   const { markdown, warnings, notes } = outcome.result;
@@ -767,6 +752,91 @@ async function handleWordToMarkdown(uriArg?: vscode.Uri, allowLarge = false): Pr
     );
     if (choice === viewDetails) outputChannel.show();
   }
+}
+
+async function pickWordDocument(): Promise<vscode.Uri | undefined> {
+  const picked = await vscode.window.showOpenDialog({ canSelectMany: false, filters: { [vscode.l10n.t('Word document')]: ['docx'] } });
+  return picked?.[0];
+}
+
+/** A `.docx` that could not be read: above 50 MB the person is asked, then `retry(true)`. */
+async function handleWordError(error: unknown, target: vscode.Uri, retry: (allowLarge: boolean) => Promise<void>): Promise<void> {
+  if (!(error instanceof WordFileTooLargeError)) {
+    await handleExportError(error, () => retry(false));
+    return;
+  }
+  outputChannel.appendLine(error.details || error.message);
+  const readAnyway = vscode.l10n.t('Read anyway');
+  const choice = await vscode.window.showWarningMessage(
+    vscode.l10n.t('{0} is more than 50 MB once decompressed, mostly pictures as a rule. Reading it can take a while. Read it anyway?', basename(target.fsPath)),
+    { modal: true },
+    readAnyway,
+  );
+  if (choice === readAnyway) await retry(true);
+}
+
+/**
+ * "Merge Word Edits into the Original Markdown" (ADR 0015): the edits made in a `.docx` carried into the Markdown it
+ * was made from, shown as a comparison, the original on the left and the merged text in a new, unsaved editor on the
+ * right. The original is never written to: saving is the person's choice, under the name they want.
+ */
+async function handleMergeWordEdits(uriArg?: vscode.Uri, originalArg?: vscode.Uri, allowLarge = false): Promise<void> {
+  const target = uriArg ?? (await pickWordDocument());
+  if (!target) return;
+  let source = originalArg;
+  if (!source) {
+    const folder = vscode.Uri.joinPath(target, '..');
+    const found = originalMarkdownFor(target.fsPath, (await vscode.workspace.fs.readDirectory(folder)).map(([name]) => name));
+    source = found
+      ? vscode.Uri.joinPath(folder, found)
+      : (
+          await vscode.window.showOpenDialog({
+            canSelectMany: false,
+            defaultUri: folder,
+            title: vscode.l10n.t('Markdown the document was made from'),
+            openLabel: vscode.l10n.t('Merge into this file'),
+            filters: { Markdown: ['md', 'qmd'] },
+          })
+        )?.[0];
+  }
+  if (!source) return;
+  const original = source;
+  const text = (await vscode.workspace.openTextDocument(original)).getText();
+  const outcome = await vscode.window.withProgress<{ ok: true; result: WordMergeResult } | { ok: false; error: unknown }>(
+    { location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Merging Word\'s edits…'), cancellable: false },
+    async (progress) => {
+      try {
+        const options = { pandocBin: await resolvePandocBin(progress), sandbox: sandboxEnabledSetting(), lang: documentLanguageSetting(), allowLarge };
+        return { ok: true, result: await mergeWordEdits(target.fsPath, { path: original.fsPath, text }, options) };
+      } catch (error) {
+        return { ok: false, error };
+      }
+    },
+  );
+  if (!outcome.ok) {
+    await handleWordError(outcome.error, target, (large) => handleMergeWordEdits(target, original, large || allowLarge));
+    return;
+  }
+  const { markdown, applied, warnings, notes } = outcome.result;
+  for (const line of [...warnings, ...notes]) outputChannel.appendLine(`${basename(target.fsPath)}: ${line}`);
+  const name = basename(original.fsPath);
+  if (applied > 0) {
+    const merged = await vscode.workspace.openTextDocument({ language: 'markdown', content: markdown });
+    await vscode.commands.executeCommand('vscode.diff', original, merged.uri, vscode.l10n.t('{0}: with Word\'s edits', name));
+  } else if (warnings.length === 0) {
+    void vscode.window.showInformationMessage(vscode.l10n.t('No edit made in Word was found in {0}.', basename(target.fsPath)));
+    return;
+  }
+  if (warnings.length === 0) {
+    void vscode.window.showInformationMessage(vscode.l10n.t('{0} change(s) from Word merged. Compare, then save the right-hand side under the name you want.', applied));
+    return;
+  }
+  const viewDetails = vscode.l10n.t('View details');
+  const choice = await vscode.window.showWarningMessage(
+    vscode.l10n.t('{0} change(s) from Word merged, {1} not carried over or to check. Compare, then save the right-hand side under the name you want.', applied, warnings.length),
+    viewDetails,
+  );
+  if (choice === viewDetails) outputChannel.show();
 }
 
 async function handleExportError(err: unknown, retry?: (outputPath?: string) => Promise<void>): Promise<void> {

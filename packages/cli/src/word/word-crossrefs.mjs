@@ -79,9 +79,11 @@ function labelFor(kind, text, number, taken) {
  * @param {unknown} ast After {@link withMermaidBlocks}: the diagrams' code blocks are in `created`.
  * @param {Set<unknown>} created The ```` ```mermaid ```` code blocks the way back made.
  * @param {(captions: Node[][]) => string[]} render Each caption's inlines as one line of Markdown (one Pandoc run).
+ * @param {boolean} [byIndex] Labels made from the caption's bookmark (`fig:md2n-3`), not from its words: the same
+ *   in two readings of one document, its captions retouched or not (the merge, ADR 0015).
  * @returns {unknown}
  */
-export function withCrossReferences(ast, created, render) {
+export function withCrossReferences(ast, created, render, byIndex = false) {
   /** @type {Map<string, { label: string }>} */
   const targets = new Map();
   /** @type {Array<{ block: Node, label: string, text: Node[] }>} */
@@ -101,7 +103,7 @@ export function withCrossReferences(ast, created, render) {
           const caption = parseCaption(el.c);
           if (caption) {
             const number = String(plainText(el.c).match(/\d+/)?.[0] ?? caption.index);
-            const label = labelFor('fig', caption.text, number, taken);
+            const label = byIndex ? `fig:md2n-${caption.index}` : labelFor('fig', caption.text, number, taken);
             targets.set(caption.index, { label });
             diagramCaptions.push({ block: before, label, text: caption.text });
             /** @type {any} */ (el).remove = true;
@@ -113,7 +115,7 @@ export function withCrossReferences(ast, created, render) {
           const caption = blocks.length === 1 && (blocks[0].t === 'Para' || blocks[0].t === 'Plain') ? parseCaption(blocks[0].c) : null;
           if (caption) {
             const number = String(plainText(blocks[0].c).match(/\d+/)?.[0] ?? caption.index);
-            const label = labelFor('tbl', caption.text, number, taken);
+            const label = byIndex ? `tbl:md2n-${caption.index}` : labelFor('tbl', caption.text, number, taken);
             targets.set(caption.index, { label });
             tableCaptions.push({ table: el, label, text: caption.text });
           }

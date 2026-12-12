@@ -1,0 +1,551 @@
+/**
+ * Word's edits merged into the Markdown the document was made from (ADR 0015).
+ *
+ * Three readings, all by this project's own pipeline: `base`, the author's Markdown converted and read back;
+ * `marked`, the same with a marker between its blocks, which says what lines each block of `base` comes from; and
+ * `theirs`, the edited document. `base` → `theirs` is what the person did in Word. A block they left alone keeps the
+ * author's text to the character; a changed one is edited in place (`text-merge.mjs`, `flowchart-edit.mjs`).
+ *
+ * The result is then converted and read back in its turn, and compared with the edited document: whatever still
+ * differs is reported. So a change that could not be carried, or that came out otherwise, is never silent.
+ */
+
+import { convert, ConversionError } from '../convert.mjs';
+import { pandocRunner, readDocx } from '../docxToMarkdown.mjs';
+import { drawingChanges } from './flowchart-changes.mjs';
+import { mergeDiagram } from './flowchart-edit.mjs';
+import { isFlowchart } from './flowchart-scan.mjs';
+import { diagramFences, frontMatterOf, markdownBlocks } from './markdown-blocks.mjs';
+import { captionUnder, comparable, readingOf, renamed } from './reading.mjs';
+import { diff, mergeText, pairTexts } from './text-merge.mjs';
+
+/**
+ * @typedef {import('./markdown-blocks.mjs').Block} Block
+ * @typedef {import('./markdown-blocks.mjs').DiagramFence} DiagramFence
+ * @typedef {import('./reading.mjs').Reading} Reading
+ * @typedef {{ line?: number, message: string }} MergeMessage `line`: in the author's file, from 1.
+ * @typedef {{ start: number, end: number, line: number, base: number[] }} Unit Blocks of the source that Pandoc reads
+ *   together, as offsets, and the blocks of `base` they make (none for a comment or a link definition).
+ * @typedef {{ markdown: string, applied: number, warnings: MergeMessage[], notes: MergeMessage[] }} MergeResult
+ *   `applied`: changes carried; `warnings`: what is not in the result; `notes`: what was taken out of it.
+ */
+
+/** Below this share of the document's blocks found in the edited one, they are not two states of one document (D5). */
+const SAME_DOCUMENT = 0.5;
+
+/** What Word gives back as text: a block holding it is never replaced whole by Word's version. */
+const RICH = /!\[|\[[^\]\n]*@|(?:^|[\s(])@[\w{]|\$|<[A-Za-z!/]|\{[#.=%]|\]\[|`{3}|~{3}|\\[A-Za-z]{2,}|:::|\^\[/;
+
+/** A text short enough for a message, on one line. @param {string} text */
+function excerpt(text) {
+  const line = text.replace(/\s+/g, ' ').trim();
+  return line.length > 120 ? `${line.slice(0, 117)}…` : line;
+}
+
+/** A word that starts like this is nowhere in the texts. @param {string} stem @param {string[]} texts */
+function freshWord(stem, texts) {
+  while (texts.some((t) => t.includes(stem))) stem += 'X';
+  return stem;
+}
+
+/**
+ * Which blocks of the source each block of `base` comes from.
+ * @param {Block[]} source @param {string[]} marked The marked document's blocks. @param {string[]} base
+ * @param {string} marker
+ * @returns {{ units: Unit[], unitOf: Int32Array }} `unitOf`: for each block of `base`, its unit, or -1 for one that comes
+ *   from no line (the bibliography).
+ */
+function tieToLines(source, marked, base, marker) {
+  const n = source.length;
+  // Between two markers found at the top level, the blocks come from the source blocks between them.
+  /** @type {Array<{ text: string, from: number, to: number }>} */
+  const owned = [];
+  let from = 0;
+  let pending = 0;
+  for (const text of marked) {
+    const index = text.startsWith(marker) && text.endsWith('Z') ? Number(text.slice(marker.length, -1)) : Number.NaN;
+    if (Number.isInteger(index)) {
+      for (; pending < owned.length; pending++) owned[pending].to = Math.max(from, index - 1);
+      from = index;
+    } else owned.push({ text, from, to: n });
+  }
+  const hunks = diff(owned.map((o) => o.text), base);
+  if (!hunks) throw new ConversionError('the Markdown reads too differently once cut into blocks to be merged', { stage: 'setup' });
+  const lo = new Int32Array(base.length);
+  const hi = new Int32Array(base.length);
+  let a = 0;
+  let b = 0;
+  for (const h of [...hunks, { aStart: owned.length, aEnd: owned.length, bStart: base.length, bEnd: base.length }]) {
+    for (; b < h.bStart; a++, b++) [lo[b], hi[b]] = [owned[a].from, owned[a].to];
+    // The markers changed how these were read: one unit for all the lines they come from.
+    const range = owned.slice(h.aStart, h.aEnd);
+    const first = range.length > 0 ? Math.min(...range.map((o) => o.from)) : (hi[b - 1] ?? 0);
+    const last = range.length > 0 ? Math.max(...range.map((o) => o.to)) : first;
+    for (; b < h.bEnd; b++) [lo[b], hi[b]] = [first, last];
+    a = h.aEnd;
+  }
+  /** Source block → the first block of its unit. */
+  const head = Int32Array.from({ length: n + 1 }, (_, i) => i);
+  for (let j = 0; j < base.length; j++) for (let i = lo[j] + 1; i <= Math.min(hi[j], n - 1); i++) head[i] = Math.min(head[i], head[lo[j]]);
+  for (let i = 1; i < n; i++) if (head[i] < i) head[i] = head[head[i]];
+  /** @type {Unit[]} */
+  const units = [];
+  const unitAt = new Int32Array(n + 1).fill(-1);
+  for (let i = 0; i < n; i++) {
+    if (head[i] === i) units.push({ start: source[i].start, end: source[i].end, line: source[i].line, base: [] });
+    else units[units.length - 1].end = source[i].end;
+    unitAt[i] = units.length - 1;
+  }
+  const unitOf = Int32Array.from(base, (_, j) => unitAt[Math.min(lo[j], n)]);
+  unitOf.forEach((u, j) => u >= 0 && units[u].base.push(j));
+  return { units, unitOf };
+}
+
+/** Which drawing of `base` each one of `theirs` is, or -1. @param {Reading} base @param {Reading} theirs */
+function pairDrawings(base, theirs) {
+  const pairs = pairTexts(base.drawings.map((d) => d.exact), theirs.drawings.map((d) => d.exact));
+  // Between two paired ones, as many left on each side: changed beyond recognition, not replaced.
+  for (let start = 0; start < pairs.length; ) {
+    if (pairs[start] >= 0) {
+      start++;
+      continue;
+    }
+    let end = start;
+    while (end < pairs.length && pairs[end] < 0) end++;
+    const first = start === 0 ? 0 : pairs[start - 1] + 1;
+    const last = end < pairs.length ? pairs[end] : base.drawings.length;
+    if (last - first === end - start) for (let k = start; k < end; k++) pairs[k] = first + k - start;
+    start = end;
+  }
+  return pairs;
+}
+
+/**
+ * Which footnote of `base` each one of `theirs` is, or -1: by its text, else, rewritten, by the place of its mark.
+ * @param {Reading} base @param {Reading} theirs
+ */
+function pairNotes(base, theirs) {
+  const pairs = pairTexts(base.notes, theirs.notes);
+  const taken = new Set(pairs);
+  const [a, b] = [base, theirs].map((r) => r.blocks.map((t) => comparable(t, r.drawings)));
+  const marksOf = (/** @type {string} */ block) => [...block.matchAll(/\[\^(\d+)\]/g)].map((m) => Number(m[1]) - 1);
+  pairTexts(a, b).forEach((i, j) => {
+    const [was, is] = i < 0 ? [[], []] : [marksOf(base.blocks[i]), marksOf(theirs.blocks[j])];
+    if (was.length !== is.length) return;
+    is.forEach((n, k) => {
+      if (pairs[n] >= 0 || taken.has(was[k])) return;
+      pairs[n] = was[k];
+      taken.add(was[k]);
+    });
+  });
+  return pairs;
+}
+
+/**
+ * The author's footnotes: the label of each mark, in the order they come (an inline note, `^[…]`, has none), and
+ * where each definition is.
+ * @param {string} text @param {Block[]} blocks
+ */
+function sourceNotes(text, blocks) {
+  /** @type {Map<string, { start: number, end: number, text: string, line: number }>} */
+  const definitions = new Map();
+  /** @type {Array<string | undefined>} */
+  const marks = [];
+  for (const block of blocks) {
+    const starts = /^\[\^/.test(block.text) ? [...block.text.matchAll(/^\[\^([^\]\s]+)\]:/gm)] : [];
+    starts.forEach((m, i) => {
+      const end = starts[i + 1]?.index ?? block.text.length;
+      const own = block.text.slice(m.index, end).trimEnd();
+      const start = block.start + m.index;
+      definitions.set(m[1], { start, end: start + own.length, text: own, line: block.line + block.text.slice(0, m.index).split('\n').length - 1 });
+    });
+    if (starts.length > 0) continue;
+    const prose = block.text.replace(/^([ \t>]*)(`{3,}|~{3,})[\s\S]*?^\1\2[^\n]*$|(`+)[^`][\s\S]*?\3/gm, '');
+    for (const m of prose.matchAll(/(?<!\\)(?:\[\^([^\]\s]+)\]|\^\[)/g)) marks.push(m[1]);
+  }
+  return { definitions, marks };
+}
+
+/** The top-level entries of a YAML block, each with its lines. @param {string} front */
+function frontEntries(front) {
+  /** @type {Map<string, { start: number, end: number, text: string }>} */
+  const entries = new Map();
+  const keys = [...front.matchAll(/^([\w-]+)[ \t]*:/gm)];
+  const close = front.search(/^(?:---|\.\.\.)[ \t]*\n?$(?![\s\S])/m);
+  keys.forEach((m, i) => {
+    const end = keys[i + 1]?.index ?? (close < 0 ? front.length : close);
+    entries.set(m[1], { start: m.index, end, text: front.slice(m.index, end).trimEnd() });
+  });
+  return entries;
+}
+
+/**
+ * The author's front matter with the title block's changes.
+ * @param {string} front @param {string} base @param {string} theirs @param {MergeMessage[]} warnings
+ * @returns {{ front: string, applied: number, kept: Set<string> }} `kept`: the entries left as they were, reported.
+ */
+function mergeFront(front, base, theirs, warnings) {
+  const [was, is] = [frontEntries(base), frontEntries(theirs)];
+  let out = front;
+  let applied = 0;
+  /** @type {Set<string>} */
+  const kept = new Set();
+  for (const key of new Set([...was.keys(), ...is.keys()])) {
+    const [before, after] = [was.get(key)?.text, is.get(key)?.text];
+    if (before === after) continue;
+    const own = frontEntries(out).get(key);
+    const single = [before, after, own?.text].every((t) => t === undefined || (!t.includes('\n') && !/:\s*[[{|>]/.test(t)));
+    if (!single || (before !== undefined && !own)) {
+      warnings.push({ line: own ? front.slice(0, front.indexOf(own.text)).split('\n').length : 1, message: `the ${key} was changed in Word and is kept as it was; Word says: ${excerpt(after ?? '(nothing)')}` });
+      kept.add(key);
+      continue;
+    }
+    // In the author's own quotes and apostrophes when the edit has a place there.
+    const merged = own && before !== undefined && after !== undefined ? mergeText(own.text, before, after) : undefined;
+    const now = merged && merged.conflicts.length === 0 ? merged.text : after;
+    if (own) out = out.slice(0, own.start) + (now === undefined ? '' : `${now}\n`) + out.slice(own.end);
+    else if (out) out = out.replace(/(?:---|\.\.\.)[ \t]*\n?$/, (close) => `${after}\n${close}`);
+    else out = `---\n${after}\n---\n\n`;
+    applied++;
+  }
+  return { front: out, applied, kept };
+}
+
+/**
+ * What a Markdown makes Pandoc read besides itself: images, bibliographies and styles, raw Word XML.
+ * @param {ReturnType<typeof pandocRunner>} pandoc @param {string} markdown
+ */
+function outsideReferences(pandoc, markdown) {
+  const ast = JSON.parse(pandoc({ from: 'markdown', to: 'json' }, markdown).stdout);
+  /** @type {Set<string>} */
+  const found = new Set();
+  for (const key of ['bibliography', 'csl', 'citation-style', 'citation-abbreviations']) if (ast.meta[key]) found.add(`${key} ${JSON.stringify(ast.meta[key])}`);
+  /** @param {any} n */
+  const walk = (n) => {
+    if (Array.isArray(n)) n.forEach(walk);
+    else if (n && typeof n === 'object') {
+      if (n.t === 'Image') found.add(`image ${n.c[2][0]}`);
+      if (n.t === 'RawBlock' || n.t === 'RawInline') found.add(`raw ${n.c.join(' ')}`);
+      Object.values(n).forEach(walk);
+    }
+  };
+  walk(ast);
+  return found;
+}
+
+/**
+ * @param {string} original The Markdown the document was made from.
+ * @param {Uint8Array | { path: string }} edited The document, edited in Word.
+ * @param {import('../convert.d.mts').ConvertOptions & { allowLarge?: boolean }} [options] Those of the conversion the
+ *   document came from, as far as they change what it says (language, bibliography); `allowLarge` as for
+ *   `docxToMarkdown()`.
+ * @returns {Promise<MergeResult>}
+ * @throws {ConversionError} When either cannot be read, or the document was not made from this Markdown.
+ */
+export async function mergeWordEdits(original, edited, options = {}) {
+  const { allowLarge, ...convertOptions } = options;
+  const reading = { merge: true, allowLarge, pandocBin: options.pandocBin, timeoutMs: options.timeoutMs };
+  const bom = original.startsWith('\uFEFF') ? '\uFEFF' : '';
+  const crlf = original.includes('\r\n');
+  const text = original.slice(bom.length).replace(/\r\n/g, '\n');
+  const front = frontMatterOf(text);
+  const source = markdownBlocks(text, front.length);
+
+  const word = await readDocx(edited, reading);
+  const theirs = readingOf(word);
+  // The same kind of drawings as the edited document: SmartArt and charts only if it has some (D5).
+  const sameKind = {
+    ...convertOptions,
+    format: /** @type {const} */ ('docx'),
+    toc: false,
+    smartArt: theirs.drawings.some((d) => d.kind === 'smartart'),
+    nativeCharts: theirs.drawings.some((d) => d.kind === 'chart') ? (options.nativeCharts === false ? true : options.nativeCharts) : false,
+  };
+  const readBack = async (/** @type {string} */ markdown, /** @type {import('../convert.d.mts').ConvertOptions} */ how = sameKind) =>
+    readingOf(await readDocx((await convert(markdown, how)).document, { ...reading, allowLarge: true }));
+  const marker = freshWord('MDNDXBLOCK', [text]);
+  const [base, marked] = await Promise.all([
+    readBack(text),
+    readBack(`${front}\n${source.map((b, i) => `${marker}${i}Z\n\n${b.text}\n\n`).join('')}${marker}${source.length}Z\n`),
+  ]);
+
+  /** @type {MergeMessage[]} */
+  const warnings = [];
+  /** @type {MergeMessage[]} */
+  const notes = [];
+  let applied = 0;
+  if (word.report.looseEnds > 0) notes.push({ message: `${word.report.looseEnds} arrow(s) or arrow label(s) attached to nothing in Word, left out of their diagram` });
+
+  // Drawings: one token for a diagram in the three readings, whatever was done to it.
+  const token = freshWord('MDNDXDRAWING', [text, word.markdown]);
+  const drawingPairs = pairDrawings(base, theirs);
+  const ours = new Map(base.drawings.map((d, i) => [d.token, `${token}${i}Z`]));
+  const inMarked = new Map(marked.drawings.map((d, i) => [d.token, `${token}${i}Z`]));
+  const inTheirs = new Map(theirs.drawings.map((d, i) => [d.token, drawingPairs[i] >= 0 ? `${token}${drawingPairs[i]}Z` : `${token}NEW${i}Z`]));
+  const baseBlocks = base.blocks.map((t) => renamed(t, { drawing: ours }));
+  const { units, unitOf } = tieToLines(source, marked.blocks.map((t) => renamed(t, { drawing: inMarked })), baseBlocks, marker);
+
+  // Each diagram's fence in the source, its merged source and how its place is written while the text is merged.
+  /** @type {Map<string, { fence: DiagramFence, line: number, text: string, problems: string[], key: number }>} */
+  const fences = new Map();
+  /** @type {Map<string, string>} */
+  const labels = new Map();
+  const masked = units.map((unit, u) => {
+    const own = text.slice(unit.start, unit.end);
+    const inSource = diagramFences(own);
+    const inBase = unit.base.flatMap((j) => baseBlocks[j].match(new RegExp(`${token}\\d+Z`, 'g')) ?? []);
+    const tied = inSource.length === inBase.length;
+    let out = own;
+    for (let i = inSource.length - 1; i >= 0; i--) {
+      const fence = inSource[i];
+      const name = tied ? inBase[i] : `${token}U${u}N${i}Z`;
+      const key = tied ? Number(name.slice(token.length, -1)) : -1;
+      fences.set(name, { fence, line: unit.line + fence.line, text: own.slice(fence.start, fence.end), problems: [], key });
+      out = out.slice(0, fence.start) + name + (fence.caption === undefined ? '' : captionUnder(fence.caption, fence.label)) + out.slice(fence.end);
+      const index = new RegExp(`${name}\\n\\n: [^\\n]*\\{#fig:md2n-(\\d+)\\}`).exec(unit.base.map((j) => baseBlocks[j]).join('\n\n'))?.[1];
+      if (fence.label && index) labels.set(`fig${index}`, fence.label);
+    }
+    const tables = [...own.matchAll(/\{#(tbl[:-][^\s}]+)/g)].map((m) => m[1].replace('tbl-', 'tbl:'));
+    const numbered = unit.base.flatMap((j) => [...baseBlocks[j].matchAll(/\{#tbl:md2n-(\d+)\}/g)].map((m) => m[1]));
+    if (tables.length === numbered.length) numbered.forEach((index, i) => labels.set(`tbl${index}`, tables[i]));
+    return out;
+  });
+
+  // Footnotes: the author's labels for Word's numbers, new ones for the notes added.
+  const { definitions, marks } = sourceNotes(text, source);
+  const noteLabels = marks.length === base.notes.length ? marks : [];
+  const notePairs = pairNotes(base, theirs);
+  const takenNotes = new Set([...definitions.keys(), ...marks]);
+  const theirLabels = theirs.notes.map((_, i) => {
+    if (notePairs[i] >= 0) return noteLabels[notePairs[i]];
+    let n = 1;
+    while (takenNotes.has(`word-${n}`)) n++;
+    takenNotes.add(`word-${n}`);
+    return `word-${n}`;
+  });
+  const label = (/** @type {string} */ kind, /** @type {string} */ index) => labels.get(`${kind}${index}`);
+  const a = baseBlocks.map((t) => renamed(t, { label, note: (n) => noteLabels[n - 1] }));
+  const b = theirs.blocks.map((t) => renamed(t, { label, note: (n) => theirLabels[n - 1], drawing: inTheirs }));
+
+  const pairs = pairTexts(a, b);
+  const found = pairs.filter((p) => p >= 0).length;
+  if (a.length > 0 && found < a.length * SAME_DOCUMENT) {
+    throw new ConversionError(
+      `the Word document does not look made from this Markdown: ${found} of its ${a.length} blocks found in it. Nothing was merged`,
+      { stage: 'setup' },
+    );
+  }
+
+  // Diagrams. What cannot be carried is said with the diagram's line.
+  for (const entry of fences.values()) {
+    const j = entry.key < 0 ? -1 : drawingPairs.indexOf(entry.key);
+    if (j < 0) continue;
+    const { fence } = entry;
+    const indent = /^[ \t>]*/.exec(fence.close)?.[0] ?? '';
+    const lines = fence.body.split('\n');
+    const prefixed = indent !== '' && lines.every((l) => l === '' || l.startsWith(indent));
+    const merged = mergeDiagram(prefixed ? lines.map((l) => l.slice(indent.length)).join('\n') : fence.body, base.drawings[entry.key], theirs.drawings[j]);
+    const body = prefixed ? merged.source.split('\n').map((l) => (l === '' ? l : indent + l)).join('\n') : merged.source;
+    entry.text = `${fence.open}${body}${fence.close}`;
+    entry.problems = merged.problems;
+    applied += merged.applied;
+  }
+  const tiedKeys = new Set([...fences.values()].map((f) => f.key));
+  drawingPairs.forEach((key, j) => {
+    if (key < 0 || tiedKeys.has(key)) return;
+    const unit = units[unitOf[baseBlocks.findIndex((t) => t.includes(`${token}${key}Z`))]];
+    for (const p of drawingChanges(base.drawings[key], theirs.drawings[j])) warnings.push({ line: unit ? unit.line + 1 : undefined, message: `diagram changed in Word and kept as it was: ${p}` });
+  });
+
+  /** A merged text with its diagrams back, and their captions where the author writes them. @param {string} merged */
+  const unmasked = (merged) => {
+    let out = merged;
+    for (const [name, { fence, text: own }] of fences) {
+      if (!out.includes(name)) continue;
+      let written = own;
+      if (fence.caption !== undefined) {
+        out = out.replace(new RegExp(`${name}\\n\\n: ([^\\n]*)`), (_, line) => {
+          const caption = line.replace(/\s*\{#[^}]*\}\s*$/, '');
+          if (caption !== fence.caption) written = written.replace(/\bcaption="(?:\\.|[^"\\])*"/, () => `caption="${caption.replace(/[\\"]/g, '\\$&')}"`);
+          return name;
+        });
+      }
+      out = out.replaceAll(name, () => written);
+    }
+    return out.replace(new RegExp(`(\\n[^\\n]*\\S[^\\n]*)?${token}NEW(\\d+)Z`, 'g'), (_, before = '', i) => {
+      const { source: mermaid, placeholder } = theirs.drawings[Number(i)];
+      return before + (mermaid && !/\|/.test(before) ? `\`\`\`mermaid\n${mermaid}\n\`\`\`` : placeholder);
+    });
+  };
+
+  // Blocks of text. `settled`: those already reported, which the final check does not report again.
+  /** @type {Set<string>} */
+  const settled = new Set();
+  const settle = (/** @type {number[]} */ was, /** @type {number[]} */ is) => {
+    for (const j of was) settled.add(comparable(base.blocks[j], base.drawings));
+    for (const j of is) settled.add(comparable(theirs.blocks[j], theirs.drawings));
+  };
+  const inWord = new Int32Array(a.length).fill(-1);
+  pairs.forEach((p, j) => p >= 0 && (inWord[p] = j));
+  /** Blocks added in Word: inside a unit, or after one (-1: before the first; the number of units: at the end). */
+  const inside = units.map(() => /** @type {number[]} */ ([]));
+  /** @type {Map<number, number[]>} */
+  const after = new Map();
+  for (let j = 0, last = -1; j < b.length; j++) {
+    if (pairs[j] >= 0) {
+      last = unitOf[pairs[j]] < 0 ? units.length : unitOf[pairs[j]];
+      if (last < units.length) inside[last].push(j);
+      continue;
+    }
+    let next = j;
+    while (next < b.length && pairs[next] < 0) next++;
+    if (last >= 0 && last < units.length && next < b.length && unitOf[pairs[next]] === last) inside[last].push(j);
+    else after.set(last, [...(after.get(last) ?? []), j]);
+  }
+  /** @type {Array<{ start: number, end: number, text: string }>} */
+  const edits = [];
+  units.forEach((unit, u) => {
+    const is = inside[u];
+    const same = is.length === unit.base.length && is.every((j, i) => b[j] === a[unit.base[i]]);
+    if (unit.base.length === 0) return;
+    if (is.length === 0) {
+      const own = text.slice(unit.start, unit.end);
+      const gap = /^\s*/.exec(text.slice(unit.end))?.[0].length ?? 0;
+      edits.push({ start: unit.start, end: unit.end + gap, text: '' });
+      applied++;
+      const moved = [...after.values()].flat().some((j) => b[j] === unit.base.map((i) => a[i]).join('\n\n'));
+      if (!moved) notes.push({ line: unit.line + 1, message: `deleted in Word: ${excerpt(own)}` });
+      return;
+    }
+    if (same) {
+      if (masked[u] !== unmasked(masked[u])) edits.push({ start: unit.start, end: unit.end, text: unmasked(masked[u]) });
+      return;
+    }
+    const [was, now] = [unit.base.map((j) => a[j]).join('\n\n'), is.map((j) => b[j]).join('\n\n')];
+    const merged = mergeText(masked[u], was, now);
+    if (merged.conflicts.length > 0 && !RICH.test(masked[u])) {
+      // Prose: Word's version of the whole block, its line breaks with it.
+      edits.push({ start: unit.start, end: unit.end, text: unmasked(now) });
+      applied++;
+      return;
+    }
+    edits.push({ start: unit.start, end: unit.end, text: unmasked(merged.text) });
+    applied += merged.applied;
+    if (merged.conflicts.length > 0) settle(unit.base, is);
+    for (const c of merged.conflicts) warnings.push({ line: unit.line + 1, message: `not merged: "${excerpt(c.base)}" reads "${excerpt(c.theirs)}" in Word` });
+  });
+  base.blocks.forEach((_, j) => {
+    if (unitOf[j] >= 0 || (inWord[j] >= 0 && b[inWord[j]] === a[j])) return;
+    settle([j], inWord[j] >= 0 ? [inWord[j]] : []);
+    warnings.push({ message: `changed in Word, but written by the conversion, not in the Markdown: "${excerpt(a[j])}"` });
+  });
+  for (const [u, added] of after) {
+    const written = added.map((j) => {
+      // Moved, not new: the author's own text for it.
+      const moved = units.findIndex((unit) => unit.base.length > 0 && unit.base.map((i) => a[i]).join('\n\n') === b[j]);
+      const out = unmasked(moved >= 0 ? masked[moved] : b[j]).replace(/ ?\{#(?:fig|tbl):md2n-\d+\}/g, '');
+      if (/\[(?:image|drawing)(?::[^\]]*)?\]/.test(out) && moved < 0) warnings.push({ message: `a picture or drawing added in Word is only named in the Markdown: ${excerpt(out)}` });
+      return out;
+    });
+    applied += added.length;
+    const at = u < 0 ? units[0]?.start ?? text.length : u < units.length ? units[u].end : units[units.length - 1].end;
+    const joined = written.join('\n\n');
+    edits.push({ start: at, end: at, text: u < 0 ? `${joined}\n\n` : `\n\n${joined}` });
+  }
+
+  // Footnotes' texts.
+  const closing = [];
+  theirs.notes.forEach((now, i) => {
+    const name = theirLabels[i];
+    const was = notePairs[i] >= 0 ? base.notes[notePairs[i]] : undefined;
+    if (was === now) return;
+    const own = name === undefined ? undefined : definitions.get(name);
+    if (was === undefined) {
+      closing.push(`[^${name}]: ${now}`);
+      applied++;
+      return;
+    }
+    const merged = own && mergeText(own.text, `[^${name}]: ${was}`, `[^${name}]: ${now}`);
+    if (own && merged && (merged.conflicts.length === 0 || !RICH.test(own.text.replace(/^\[\^[^\]]+\]:/, '')))) {
+      edits.push({ start: own.start, end: own.end, text: merged.conflicts.length === 0 ? merged.text : `[^${name}]: ${now}` });
+      applied++;
+    } else {
+      settled.add(comparable(now, theirs.drawings));
+      warnings.push({ line: own ? own.line + 1 : undefined, message: `not merged: the footnote "${excerpt(was)}" reads "${excerpt(now)}" in Word` });
+    }
+  });
+  const used = new Set(theirLabels);
+  for (const name of new Set(noteLabels)) {
+    const own = name === undefined || used.has(name) ? undefined : definitions.get(name);
+    if (own) edits.push({ start: own.start, end: own.end + (/^\n*/.exec(text.slice(own.end))?.[0].length ?? 0), text: '' });
+  }
+
+  const title = mergeFront(front, base.front, theirs.front, warnings);
+  applied += title.applied;
+  // At one place: the block first, then what was added after it.
+  edits.sort((x, y) => x.start - y.start || x.end - y.end);
+  let body = '';
+  let at = front.length;
+  for (const e of edits) {
+    body += text.slice(at, e.start) + e.text;
+    at = e.end;
+  }
+  body += text.slice(at);
+  if (closing.length > 0) body = `${body.trimEnd()}\n\n${closing.join('\n\n')}\n`;
+  else if (text.endsWith('\n') && !body.endsWith('\n')) body += '\n';
+  else if (text.endsWith('\n')) body = body.replace(/\n{2,}$/, /\n{2,}$/.exec(text)?.[0] ?? '\n');
+  let markdown = title.front + body;
+
+  // The check: the merged Markdown, converted and read back, against the edited document. What Word's text might make
+  // Pandoc read (an image path typed there) is not read: this conversion is nobody's explicit request.
+  if (markdown !== text) {
+    const pandoc = pandocRunner(options.pandocBin ?? 'pandoc', options.timeoutMs);
+    const known = outsideReferences(pandoc, text);
+    const added = [...outsideReferences(pandoc, markdown)].filter((r) => !known.has(r));
+    for (const r of added) warnings.push({ message: `the text typed in Word makes the Markdown refer to something new, check it before you convert: ${excerpt(r)}` });
+    const result = await readBack(markdown, added.length > 0 ? { ...sameKind, sandbox: true } : sameKind);
+
+    const sameCount = result.drawings.length === theirs.drawings.length;
+    if (!sameCount) warnings.push({ message: `the merged Markdown gives ${result.drawings.length} drawing(s), the Word document has ${theirs.drawings.length}: its diagrams were not checked` });
+    for (const entry of fences.values()) {
+      const j = entry.key < 0 ? -1 : drawingPairs.indexOf(entry.key);
+      if (j < 0 || !sameCount || entry.problems.length > 0) continue;
+      const [now, wanted] = [result.drawings[j], theirs.drawings[j]];
+      const left = drawingChanges(now, wanted);
+      if (left.length === 0) continue;
+      if (now.kind === wanted.kind && isFlowchart(now.exact)) {
+        entry.problems = left;
+        continue;
+      }
+      if (now.kind !== 'other' && isFlowchart(now.exact) && isFlowchart(wanted.exact)) {
+        notes.push({ line: entry.line + 1, message: 'the diagram is no longer one SmartArt can draw: its boxes were merged, not compared with Word' });
+        continue;
+      }
+      // Not what Word shows, and no way to say which part: the author's own diagram is the safe one.
+      const merged = entry.text;
+      entry.text = entry.fence.open + entry.fence.body + entry.fence.close;
+      markdown = markdown.replace(merged, () => entry.text);
+      entry.problems = drawingChanges(base.drawings[entry.key], wanted);
+    }
+    const [titled, wantedTitle] = [frontEntries(result.front), frontEntries(theirs.front)];
+    for (const key of new Set([...titled.keys(), ...wantedTitle.keys()])) {
+      const [got, wanted] = [titled.get(key)?.text, wantedTitle.get(key)?.text];
+      if (got !== wanted && !title.kept.has(key)) warnings.push({ message: `the ${key} differs from Word once converted again: "${excerpt(got ?? '(nothing)')}" where Word has "${excerpt(wanted ?? '(nothing)')}"` });
+    }
+    const [x, y] = [result, theirs].map((r) => [...r.blocks, ...r.notes.filter(Boolean)].map((t) => comparable(t, r.drawings)));
+    /** @type {Array<[string[], string[]]>} */
+    const left = (diff(x, y) ?? [{ aStart: 0, aEnd: x.length, bStart: 0, bEnd: y.length }]).map((h) => [x.slice(h.aStart, h.aEnd), y.slice(h.bStart, h.bEnd)]);
+    const elsewhere = left.flatMap(([got]) => got).filter((t) => !settled.has(t) && left.some(([, wanted]) => wanted.includes(t)));
+    for (const t of new Set(elsewhere)) {
+      settled.add(t);
+      warnings.push({ message: `not at the same place as in Word: "${excerpt(t)}"` });
+    }
+    for (const [got, wanted] of left.map((sides) => sides.map((l) => l.filter((t) => !settled.has(t))))) {
+      if (got.length === 0 && wanted.length === 0) continue;
+      warnings.push({ message: `differs from Word once converted again: "${excerpt(got.join(' / ') || '(nothing)')}" where Word has "${excerpt(wanted.join(' / ') || '(nothing)')}"` });
+    }
+  }
+  for (const { line, problems } of fences.values()) for (const p of problems) warnings.push({ line: line + 1, message: `diagram not changed as in Word: ${p}` });
+
+  return { markdown: bom + (crlf ? markdown.replace(/\n/g, '\r\n') : markdown), applied, warnings, notes };
+}

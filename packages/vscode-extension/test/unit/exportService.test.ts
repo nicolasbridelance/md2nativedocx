@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { resolveOutputPath, resolveBlockForCursor, exportMermaidFile, exportDocument, exportBlock } from '../../src/exportService';
+import { originalMarkdownFor, resolveOutputPath, resolveBlockForCursor, exportMermaidFile, exportDocument, exportBlock } from '../../src/exportService';
 
 test('resolveOutputPath defaults to the source file\'s own directory (zero-config)', () => {
   const out = resolveOutputPath('/home/user/reports/rapport.md', 'rapport', '');
@@ -229,4 +229,13 @@ test('exportBlock in pptx format makes a one-slide deck named after the diagram;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('originalMarkdownFor: the Markdown of the same name, or the start of a timestamped one', () => {
+  const files = ['notes.md', 'notes de mars.md', 'other.md', 'notes.docx', 'plan.qmd'];
+  assert.equal(originalMarkdownFor('/d/Notes.docx', files), 'notes.md');
+  assert.equal(originalMarkdownFor('/d/notes 2026-12-12 21-19.docx', files), 'notes.md');
+  assert.equal(originalMarkdownFor('/d/notes de mars 2026-12-12 21-19.docx', files), 'notes de mars.md');
+  assert.equal(originalMarkdownFor('/d/plan.docx', files), 'plan.qmd');
+  assert.equal(originalMarkdownFor('/d/notebook.docx', files), undefined);
 });

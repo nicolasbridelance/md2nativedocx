@@ -25,6 +25,11 @@ async function codeLensesFor(uri: vscode.Uri): Promise<vscode.CodeLens[]> {
   return [];
 }
 
+/** Windows may hold a file a moment after its process ends: retried, so that it never hides a test's own result. */
+function removeFolder(dir: string): void {
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+}
+
 suite('md2nativedocx extension host', () => {
   // The export tests look for the file by its plain name (`report.docx`): exports are named with the date and
   // time by default since 0.19.0 (outputFileName.ts, unit-tested there), so the suite turns that off.
@@ -179,6 +184,8 @@ suite('md2nativedocx extension host', () => {
     // A .docx gets its own entry, the way back to Markdown, not the export submenu.
     const back = contributes.menus?.['explorer/context']?.find((e) => e.command === 'md2nativedocx.wordToMarkdown');
     assert.equal(back?.when, 'resourceExtname == .docx');
+    const merge = contributes.menus?.['explorer/context']?.find((e) => e.command === 'md2nativedocx.mergeWordEdits');
+    assert.equal(merge?.when, 'resourceExtname == .docx');
   });
 
   test('exportDocumentPptx command writes a real deck for a Markdown file with a diagram', async () => {
@@ -192,7 +199,7 @@ suite('md2nativedocx extension host', () => {
       for (let i = 0; i < 100 && !fs.existsSync(out); i++) await new Promise((r) => setTimeout(r, 250));
       assert.ok(fs.existsSync(out), 'expected deck.pptx next to the source');
     } finally {
-      fs.rmSync(outDir, { recursive: true, force: true });
+      removeFolder(outDir);
     }
   });
 
@@ -207,7 +214,7 @@ suite('md2nativedocx extension host', () => {
       for (let i = 0; i < 100 && !fs.existsSync(out); i++) await new Promise((r) => setTimeout(r, 250));
       assert.ok(fs.existsSync(out), 'expected report.odt next to the source');
     } finally {
-      fs.rmSync(outDir, { recursive: true, force: true });
+      removeFolder(outDir);
     }
   });
 
@@ -236,7 +243,45 @@ suite('md2nativedocx extension host', () => {
       assert.deepEqual(fs.readdirSync(outDir).sort(), before, 'nothing written next to the .docx');
       await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
     } finally {
-      fs.rmSync(outDir, { recursive: true, force: true });
+      removeFolder(outDir);
+    }
+  });
+
+  test('mergeWordEdits compares the original with its merge, in an unsaved editor, and writes no file', async function () {
+    this.timeout(180_000); // an export, then three conversions and readings
+    const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'md2nativedocx-merge-suite-'));
+    const original = path.join(outDir, 'report.md');
+    const text = fs.readFileSync(FIXTURE, 'utf8');
+    // The document is made from a text with one paragraph more: what a person would have added in Word.
+    const longer = path.join(outDir, 'longer.md');
+    fs.writeFileSync(longer, `${text.trimEnd()}\n\nA paragraph typed in Word.\n`);
+    try {
+      void vscode.commands.executeCommand('md2nativedocx.exportDocument', vscode.Uri.file(longer));
+      const exported = path.join(outDir, 'longer.docx');
+      for (let i = 0; i < 200 && !fs.existsSync(exported); i++) await new Promise((r) => setTimeout(r, 250));
+      assert.ok(fs.existsSync(exported), 'expected longer.docx to be exported first');
+      const docx = path.join(outDir, 'report 2026-12-12 21-19.docx');
+      fs.copyFileSync(exported, docx);
+      fs.writeFileSync(original, text);
+      const before = fs.readdirSync(outDir).sort();
+
+      void vscode.commands.executeCommand('md2nativedocx.mergeWordEdits', vscode.Uri.file(docx));
+      const inDiff = () => {
+        const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+        return input instanceof vscode.TabInputTextDiff ? input : undefined;
+      };
+      for (let i = 0; i < 400 && !inDiff(); i++) await new Promise((r) => setTimeout(r, 250));
+      const diff = inDiff();
+      assert.ok(diff, 'expected a comparison');
+      assert.equal(path.basename(diff.original.fsPath), 'report.md');
+      assert.equal(diff.modified.scheme, 'untitled');
+      const merged = await vscode.workspace.openTextDocument(diff.modified);
+      assert.match(merged.getText(), /A paragraph typed in Word\./);
+      assert.equal(fs.readFileSync(original, 'utf8'), text);
+      assert.deepEqual(fs.readdirSync(outDir).sort(), before, 'nothing written next to the .docx');
+      await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+    } finally {
+      removeFolder(outDir);
     }
   });
 
@@ -259,7 +304,7 @@ suite('md2nativedocx extension host', () => {
       }
       assert.ok(found, `expected ${expected} to be created`);
     } finally {
-      fs.rmSync(outDir, { recursive: true, force: true });
+      removeFolder(outDir);
     }
   });
 
@@ -289,7 +334,7 @@ suite('md2nativedocx extension host', () => {
       }
       assert.ok(found, `expected ${expected} to be created`);
     } finally {
-      fs.rmSync(outDir, { recursive: true, force: true });
+      removeFolder(outDir);
     }
   });
 

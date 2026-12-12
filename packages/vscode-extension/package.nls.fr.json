@@ -72,6 +72,8 @@
   "command.exportDocumentOdt.shortTitle": "Exporter en LibreOffice",
   "command.wordToMarkdown.title": "Ouvrir un document Word en Markdown",
   "command.wordToMarkdown.shortTitle": "Ouvrir en Markdown",
+  "command.mergeWordEdits.title": "Fusionner les retouches de Word dans le Markdown d'origine",
+  "command.mergeWordEdits.shortTitle": "Fusionner dans le Markdown",
   "command.exportBlockDocx.title": "Exporter ce diagramme en Word",
   "command.exportBlockPptx.title": "Exporter ce diagramme en PowerPoint",
   "command.exportBlockOdt.title": "Exporter ce diagramme en LibreOffice",

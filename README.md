@@ -109,6 +109,9 @@ A document rarely goes out once. Someone reads it in Word, suggests changes, com
   comments into CriticMarkup, callouts back into `> [!NOTE]`, captions and cross-references back into
   `{#fig:x}` and `@fig:x`, and the diagrams md2nativedocx wrote (flowcharts, SmartArt, charts) back into
   their Mermaid source. The Markdown that comes back converts to the same document again.
+- **Back into your own file:** `md2nativedocx reviewed.docx --merge-into report.md -o merged.md`, or *Merge Word
+  Edits into the Original Markdown* in VS Code, carries only the edits: the rest of `report.md`, Mermaid sources
+  included, stays as you wrote it, and what cannot be carried is listed.
 
 ## Other formats
 
