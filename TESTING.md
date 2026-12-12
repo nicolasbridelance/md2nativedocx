@@ -145,10 +145,12 @@ printed for visibility, never failed on. The bundled `reference.docx`, rewritten
 **ODF (`.odt`), since 2026-10-08.** `scripts/test-odf-validate.mjs` runs the ODF Toolkit's
 `odfvalidator` (Apache-2.0, the validator behind odfvalidator.org; jar fetched from Maven Central
 into `~/.cache/md2nativedocx/` and checked against a pinned SHA-256). Every document must have
-**zero** errors: a plain Pandoc `.odt` validates cleanly, so there is no inherited noise. Requires
-Java and Pandoc; skips with exit 0 without them. Fixtures: a plain Pandoc document, and two written
-by the real CLI (`-o doc.odt`): one using every style Pandoc's ODT writer refers to, one holding
-every flowchart of the visual corpus. Its first run (on a spike) found a required `svg:viewBox`
+**zero** errors: Pandoc's `.odt` writer with this project's template and `reference.odt` validates
+cleanly, so there is no inherited noise. Requires Java and Pandoc; skips with exit 0 without them.
+Fixtures, all written by the real CLI (`-o doc.odt`): every style Pandoc's ODT writer refers to,
+every flowchart of the visual corpus, revisions, comments and citations. (A plain Pandoc document was
+dropped on 2026-12-12: Pandoc 3.14's own `reference.odt`, which this project never ships, fails the
+schema.) Its first run (on a spike) found a required `svg:viewBox`
 missing from our `draw:connector` (`docs/adr/spikes/spike-odf-validator/`). **Adding a case**:
 extend `buildFixtures()`.
 
