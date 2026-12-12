@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.21.0] — 2026-12-12
+
 ### Changed
 - **Pandoc 3.14**, the version the website already runs, instead of 3.1.3. The extension downloads it once
   on the first export after the update (about 30-45 MB, checked against its pinned SHA-256 as before); a Pandoc

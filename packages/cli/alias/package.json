@@ -1,6 +1,6 @@
 {
   "name": "md2nativedocx",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "The md2nativedocx command under its own name: `npx md2nativedocx report.md -o report.docx`. Runs @md2nativedocx/cli, the Markdown to Word (.docx), PowerPoint and LibreOffice converter with editable Mermaid and PlantUML diagrams.",
   "license": "CC0-1.0",
   "repository": {
@@ -34,6 +34,6 @@
     "bin"
   ],
   "dependencies": {
-    "@md2nativedocx/cli": "0.12.0"
+    "@md2nativedocx/cli": "0.13.0"
   }
 }
