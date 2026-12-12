@@ -43,7 +43,7 @@ local is_windows = package.config:sub(1, 1) == '\\'
 -- VS Code\Code.exe" when it's the editor's own binary).
 --
 -- `flags` is a fixed string this filter builds itself ('--top-level', or
--- '--odf md2n' .. a counter), never document text.
+-- '--odf md2n' .. a counter, and '--cell-width' with a number it formats), never document text.
 local function core_command(tmp, flags)
   local extra = flags and (' ' .. flags) or ''
   if not is_windows then
@@ -129,6 +129,113 @@ local top_level_filter = {
   end,
 }
 
+-- A diagram in a table cell gets the width of its column, not the page's. Pandoc gives a table with column
+-- widths (every grid table, a pipe table with a long line) a fixed layout (`w:tblLayout fixed`, seen with
+-- 3.14, not with 3.1.3), and Word then clips what is wider than its cell; with 3.1.3, Word widened the
+-- column and the table ran past the margin. This pass, run before the diagrams are drawn, writes on each
+-- diagram block in such a cell the share of the text width its columns take (nested tables multiply). A
+-- cell of a table without widths is left alone. packages/web/src/diagram-blocks.mjs computes the same
+-- share: keep the two in step.
+local CELL_WIDTH = 'md2n-cell-width'
+
+local mark_cell_widths
+
+-- `rows` of one table section; `widths` the table's column widths (a number, or nil when Pandoc has none),
+-- `fraction` the share of the text width the table itself has. A cell spanning rows keeps its columns
+-- taken in the rows below, so the next cell lands in the right column.
+local function mark_rows(rows, widths, fraction)
+  local taken = {}
+  for r = 1, #rows do
+    local row = rows[r]
+    local cells = row.cells
+    local col = 1
+    for c = 1, #cells do
+      local cell = cells[c]
+      while (taken[col] or 0) > 0 do col = col + 1 end
+      local share = 0
+      for k = col, col + cell.col_span - 1 do
+        if widths[k] == nil then
+          share = nil
+          break
+        end
+        share = share + widths[k]
+      end
+      if share then cell.contents = mark_cell_widths(cell.contents, fraction * share) end
+      for k = col, col + cell.col_span - 1 do taken[k] = cell.row_span end
+      col = col + cell.col_span
+      cells[c] = cell
+    end
+    row.cells = cells
+    rows[r] = row
+    for k, left in pairs(taken) do taken[k] = left - 1 end
+  end
+  return rows
+end
+
+-- `fraction`: the share of the text width the blocks have, nil outside any table with widths.
+mark_cell_widths = function(blocks, fraction)
+  for i = 1, #blocks do
+    local block = blocks[i]
+    local t = block.t
+    if t == 'CodeBlock' then
+      if fraction then block.attributes[CELL_WIDTH] = string.format('%.4f', fraction) end
+    elseif t == 'Table' then
+      local widths = {}
+      for k, spec in ipairs(block.colspecs) do widths[k] = spec[2] end
+      local outer = fraction or 1
+      local head = block.head
+      head.rows = mark_rows(head.rows, widths, outer)
+      block.head = head
+      local bodies = block.bodies
+      for b = 1, #bodies do
+        local body = bodies[b]
+        body.head = mark_rows(body.head, widths, outer)
+        body.body = mark_rows(body.body, widths, outer)
+        bodies[b] = body
+      end
+      block.bodies = bodies
+      local foot = block.foot
+      foot.rows = mark_rows(foot.rows, widths, outer)
+      block.foot = foot
+    elseif t == 'BlockQuote' or t == 'Div' or t == 'Figure' then
+      block.content = mark_cell_widths(block.content, fraction)
+    elseif t == 'BulletList' or t == 'OrderedList' then
+      local items = block.content
+      for k = 1, #items do items[k] = mark_cell_widths(items[k], fraction) end
+      block.content = items
+    elseif t == 'DefinitionList' then
+      local items = block.content
+      for k = 1, #items do
+        local item = items[k]
+        local definitions = item[2]
+        for d = 1, #definitions do definitions[d] = mark_cell_widths(definitions[d], fraction) end
+        item[2] = definitions
+        items[k] = item
+      end
+      block.content = items
+    end
+    blocks[i] = block
+  end
+  return blocks
+end
+
+local cell_width_filter = {
+  Pandoc = function(doc)
+    doc.blocks = mark_cell_widths(doc.blocks, nil)
+    return doc
+  end,
+}
+
+-- The core bridge's flags for one diagram block: fixed strings and a number this filter formatted itself
+-- (checked again here, since an attribute could also come from the document), never document text.
+local function core_flags(el, base)
+  local width = el.attributes[CELL_WIDTH]
+  if width and width:match('^%d+%.%d+$') then
+    return (base and (base .. ' ') or '') .. '--cell-width ' .. width
+  end
+  return base
+end
+
 -- The browser converter (packages/web/src/diagram-blocks.mjs) applies the same block selection and the
 -- same @startuml rule on Pandoc's JSON AST: keep the two in step.
 local diagram_count = 0
@@ -151,7 +258,7 @@ local mermaid_filter = {
     end
     if is_odt then
       odf_count = odf_count + 1
-      local out, err = run_core_file(source, '--odf md2n' .. odf_count)
+      local out, err = run_core_file(source, core_flags(el, '--odf md2n' .. odf_count))
       if not out then
         io.stderr:write(err .. '\n')
         return nil
@@ -166,7 +273,7 @@ local mermaid_filter = {
       end
       return pandoc.RawBlock('opendocument', result.fragment)
     end
-    local xml, err = run_core_file(source, el.attributes[TOP_LEVEL] == '1' and '--top-level' or nil)
+    local xml, err = run_core_file(source, core_flags(el, el.attributes[TOP_LEVEL] == '1' and '--top-level' or nil))
     if not xml then
       io.stderr:write(err .. '\n')
       return nil
@@ -382,6 +489,6 @@ local citation_filters = dofile(filter_dir .. 'citations.lua')
 -- would make Pandoc ignore those element handlers entirely — two separate
 -- tables keep the mermaid conversion above completely unaffected.
 return {
-  critic_filters[1], top_level_filter, crossref_filters[1], mermaid_filter, odf_styles_filter, callout_filters[1],
+  critic_filters[1], top_level_filter, cell_width_filter, crossref_filters[1], mermaid_filter, odf_styles_filter, callout_filters[1],
   crossref_filters[2], citation_filters[1], landscape_diagram_filter, landscape_table_filter, critic_filters[2],
 }

@@ -12,11 +12,15 @@
  * Usage: md2nativedocx-core.mjs <diagram.mmd> > diagram.xml
  *        md2nativedocx-core.mjs <diagram.mmd> --top-level > diagram.xml
  *        md2nativedocx-core.mjs <diagram.mmd> --odf <idPrefix> > diagram.json
+ *        any of the above with `--cell-width <fraction>` last
  *
  * With `--odf`, the diagram is rendered for a `.odt` by `renderDiagramOdf()` (ADR 0013) and stdout is
  * one JSON object `{ "fragment": "<text:p>…", "automaticStyles": ["<style:style …>", …] }`: the Lua
  * filter inserts the fragment as a raw `opendocument` block and passes the styles to the derived
  * template. `idPrefix` (from the filter's own counter) keeps ids and style names unique per document.
+ *
+ * With `--cell-width`, the diagram sits in a table cell whose columns take that share of the text width
+ * (the filter's `md2n-cell-width`): it is fitted to the cell instead of the page.
  *
  * ## Adapter only (ADR 0012)
  *
@@ -83,9 +87,35 @@ const LANDSCAPE_MARKER = '<!--md2n-landscape-->';
 const SCALED_DOWN_WARNING = 'diagram scaled down to fit the page';
 
 const inputPath = process.argv[2];
-const topLevel = process.argv[3] === '--top-level';
-const odfPrefix = process.argv[3] === '--odf' ? process.argv[4] : undefined;
+const flags = process.argv.slice(3);
+const topLevel = flags[0] === '--top-level';
+const odfPrefix = flags[0] === '--odf' ? flags[1] : undefined;
+const cellWidthAt = flags.indexOf('--cell-width');
+/** The share of the text width the diagram's table cell has, in (0, 1]; `undefined` outside a table. */
+const cellWidth = cellWidthAt >= 0 ? Number(flags[cellWidthAt + 1]) : undefined;
 const input = inputPath ? readFileSync(inputPath, 'utf8') : readFileSync(0, 'utf8');
+
+/**
+ * The text width when the caller gives none: 6.5 in, a Letter page with 1-inch margins, which is also the
+ * core's own default drawing width (`renderDiagram()` without `maxDrawingCx`).
+ */
+const TEXT_WIDTH_DEFAULT_EMU = 6.5 * 914400;
+/**
+ * Left plus right cell margin of the reference document's table style (`Table` in
+ * packages/cli/reference-docx-src/word/styles.xml: 108 twips each side, Word's own default), in EMU.
+ */
+const CELL_MARGINS_EMU = 2 * 108 * 635;
+
+/**
+ * The widest drawing a table cell holds: its share of the text width, less the cell margins. Never below a
+ * tenth of the share, so a very narrow column still gets a drawing rather than nothing.
+ * @param {number} textWidth EMU
+ * @param {number} share in (0, 1]
+ */
+function cellDrawingWidth(textWidth, share) {
+  const column = textWidth * share;
+  return Math.round(Math.max(column - CELL_MARGINS_EMU, column / 10));
+}
 
 /** A positive integer from the environment, or `undefined`. */
 function positiveIntFromEnv(name) {
@@ -116,6 +146,9 @@ const maxDrawingCx = positiveIntFromEnv('MD2NATIVEDOCX_MAX_DRAWING_CX');
 const maxDrawingCy = positiveIntFromEnv('MD2NATIVEDOCX_MAX_DRAWING_CY');
 if (maxDrawingCx !== undefined) options.maxDrawingCx = maxDrawingCx;
 if (maxDrawingCy !== undefined) options.maxDrawingCy = maxDrawingCy;
+if (cellWidth !== undefined && cellWidth > 0 && cellWidth <= 1) {
+  options.maxDrawingCx = cellDrawingWidth(options.maxDrawingCx ?? TEXT_WIDTH_DEFAULT_EMU, cellWidth);
+}
 
 /** Write one rendered part where the CLI's post-processing expects it. */
 function writePart(part) {
