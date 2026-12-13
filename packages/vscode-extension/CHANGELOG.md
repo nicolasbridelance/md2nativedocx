@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.23.0] — 2026-12-13
+
 ### Added
 - **The edits made in Word, merged into your original Markdown.** Right-click a `.docx`, *Merge Word Edits into
   the Original Markdown*: your `.md` on the left, the merged text on the right, in a new, unsaved editor. What
