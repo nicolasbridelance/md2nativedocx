@@ -1,4 +1,4 @@
-# Handover — 2026-12-12
+# Handover — 2026-12-13
 
 One entry point for picking this project back up. It is a single snapshot of the project on this
 date; `git log` has anything newer. Earlier handovers live in this file's git history.
@@ -78,7 +78,7 @@ Checked in real Word: the spike's eight edits and six harder ones, in DrawingML 
 0.23.0 on the Marketplace and Open VSX, tag `vscode-v0.23.0`, GitHub release with the `.vsix`)**:** `md2nativedocx edited.docx --merge-into notes.md -o merged.md`, and *Merge
 Word Edits into the Original Markdown* in VS Code (right-click on a `.docx`, shown as a comparison). How it works, what was
 checked and its limits: ADR 0015. Code in `packages/cli/src/merge/` (`word-merge.mjs` is the entry), the reader's `merge`
-option in `word-markdown.mjs`. D4 done 2026-12-13, not released: `--no-smartart`
+option in `word-markdown.mjs`. D4 done and released the same day (`6806479`: cli and `md2nativedocx` 0.16.0, mcp 0.10.2, extension 0.23.1, which also fixes a box inserted in a SmartArt merged as an arrow to itself): `--no-smartart`
 in the CLI. Next: diagrams inside table cells, reported today, not merged.
 
 ## Session 2026-12-11: output names, usage figures, `npx md2nativedocx`
