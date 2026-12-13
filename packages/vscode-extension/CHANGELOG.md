@@ -5,6 +5,20 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.25.0] — 2026-12-13
+
+### Added
+- **Merge of Word's edits: columns.** A column added, deleted or moved in Word is now carried into the Markdown, in
+  pipe tables and in grid tables, with its alignment and the diagrams it holds.
+- Cells merged or split in Word are reported: Markdown has them separate, and nothing said so.
+
+### Fixed
+- **Merge of Word's edits: pipe tables** (`| a | b |`). When a column was added or deleted in a table holding a formula,
+  an image or a note, some rows could come out with the wrong number of cells (the merge warned that the result
+  differed), and a column's alignment (`--:`) could pass to its neighbour without a word. Each cell is now edited by
+  itself.
+- A grid table whose code holds a `|`, such as the source of a flowchart with `-->|yes|`, was kept as it was.
+
 ## [0.24.0] — 2026-12-13
 
 ### Added

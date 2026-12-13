@@ -15,12 +15,14 @@
  * pane to say so.
  *
  * The merge of Word's edits (ADR 0015) needs to know where the parts were, to put them back in a grid table: with
- * `marks`, {@link CELL_BREAK} stands before each separator and {@link CELL_ITEM} before each item of a bullet list.
+ * `marks`, {@link CELL_BREAK} stands before each separator, {@link CELL_ITEM} before each item of a bullet list, and
+ * {@link CELL_SPAN} at the start of a cell that covers several, which no pipe table can say.
  */
 
-/** Two of Unicode's noncharacters, kept for a program's own use: no text has them. */
+/** Three of Unicode's noncharacters, kept for a program's own use: no text has them. */
 export const CELL_BREAK = '\ufdd0';
 export const CELL_ITEM = '\ufdd1';
+export const CELL_SPAN = '\ufdd2';
 
 const SENTENCE_END = /[.!?:;。！？：；]$/;
 
@@ -162,10 +164,12 @@ export function withSingleLineCells(node, report, marks = false) {
     let changed = false;
     for (const cells of tableRows(el)) {
       for (const cell of cells) {
-        if (isSingleLine(cell[4])) continue;
-        const line = joined(blockParts(cell[4], marks), marks);
-        cell[4] = line.length ? [{ t: 'Plain', c: line }] : [];
-        changed = true;
+        if (!isSingleLine(cell[4])) {
+          const line = joined(blockParts(cell[4], marks), marks);
+          cell[4] = line.length ? [{ t: 'Plain', c: line }] : [];
+          changed = true;
+        }
+        if (marks && (cell[2] > 1 || cell[3] > 1)) cell[4] = [{ t: 'Plain', c: [str(CELL_SPAN), ...(cell[4][0]?.c ?? [])] }];
       }
     }
     if (changed) report.tablesFlattened++;

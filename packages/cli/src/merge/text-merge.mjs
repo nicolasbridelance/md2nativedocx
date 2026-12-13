@@ -276,3 +276,17 @@ export function pairInPlace(a, b) {
   }
   return pairs;
 }
+
+/**
+ * The texts found unchanged in both lists: in their order first, then wherever they were moved to.
+ * @param {readonly string[]} a @param {readonly string[]} b
+ * @returns {number[]} For each text of `b`, its counterpart in `a`, or -1.
+ */
+export function pairOneToOne(a, b) {
+  const pairs = b.map(() => -1);
+  matches(a, b)?.forEach((j, i) => j >= 0 && (pairs[j] = i));
+  b.forEach((text, j) => {
+    if (pairs[j] < 0) pairs[j] = a.findIndex((t, i) => t === text && !pairs.includes(i));
+  });
+  return pairs;
+}

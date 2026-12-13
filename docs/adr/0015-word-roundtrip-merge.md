@@ -77,11 +77,22 @@ la ligne. Une retouche de texte y décalait donc les bordures et cassait le tabl
 et fusionne chaque cellule comme un texte, son diagramme compris. Le lecteur marque, pour la fusion seulement, où étaient les
 paragraphes et les puces d'une cellule. Un texte trop long est replié dans sa colonne ; du code trop long élargit la
 colonne, ce qui est dit (sa part de la page change). Vérifié dans Word 16 : boîte renommée ou supprimée, texte, paragraphe, puce,
-ligne ajoutée ou supprimée, tous exacts ; colonne ajoutée, refusée et signalée.
+ligne ajoutée ou supprimée, tous exacts.
+
+## Fait : les colonnes, et les tableaux à barres par cellule (2026-12-13)
+
+Un tableau à barres (`| a | b |`) était fusionné comme un texte : une colonne changée laissait l'alignement à sa place, sans le
+dire, et pouvait donner des lignes de longueurs différentes. `pipe-table.mjs` le démonte en cellules, et il suit le même chemin que
+les tableaux à grille. Une colonne est reconnue à son contenu identique, où qu'elle soit allée, puis à son en-tête, puis à sa
+ressemblance ; son alignement et ses diagrammes la suivent. Les lignes sont ensuite appariées sur les colonnes communes. Les
+cellules fusionnées ou scindées dans Word sont signalées. Vérifié dans Word 16 (colonne supprimée, insérée, ajoutée au bout,
+coupée-collée, dans les deux sortes de tableaux) ; sur le manuel, par édition du XML, colonnes échangées dans tous les tableaux :
+tout revient, les 32 diagrammes compris.
 
 ## Limites connues
 
-- Un tableau aux cellules fusionnées, ou dont une colonne a été ajoutée ou supprimée dans Word, est gardé tel quel et signalé.
+- Un tableau aux cellules fusionnées est gardé tel quel et signalé. Un tableau tracé avec des espaces (*simple*, *multiline*) est
+  fusionné comme un texte : ce qui n'y tient pas est signalé.
 - Une boîte déplacée dans un autre sous-graphe est signalée : la géométrie ne dit pas si c'était voulu.
 - Un diagramme qui n'est pas un flowchart mais dessiné en SmartArt (carte mentale, classes) ne reçoit que les textes renommés.
 

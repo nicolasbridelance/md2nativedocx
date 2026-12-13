@@ -153,32 +153,50 @@ function wrapped(text, width) {
     .join('\n');
 }
 
+/** The widest a column added in Word begins: a longer text is wrapped. @param {Grid} grid */
+const usualWidth = (grid) => Math.round(grid.widths.reduce((sum, w) => sum + w, 0) / grid.widths.length);
+
 /**
  * The table with some of its cells changed, its other lines as they were.
  * @param {Grid} grid
  * @param {Array<{ from: number, cells: string[] }>} rows Each row's texts, and which row of the table it was (-1: new).
+ * @param {number[]} [columns] Which column of the table each one was (-1: new); without it, the same ones.
  * @returns {{ text: string, widened: boolean }} `text`: its lines after the first begin with the prefix.
  */
-export function writeGrid(grid, rows) {
-  const marginOf = (/** @type {number} */ from, /** @type {number} */ c) => grid.rows[from]?.cells[c].margin ?? 1;
+export function writeGrid(grid, rows, columns = grid.widths.map((_, c) => c)) {
+  const ownCell = (/** @type {number} */ from, /** @type {number} */ c) => (columns[c] < 0 ? undefined : grid.rows[from]?.cells[columns[c]]);
+  const marginOf = (/** @type {number} */ from, /** @type {number} */ c) => ownCell(from, c)?.margin ?? 1;
+  const before = columns.map((column, c) => {
+    if (column >= 0) return grid.widths[column];
+    const longest = Math.max(...rows.flatMap(({ cells }) => cells[c].split('\n').map(displayWidth))) + 2;
+    return Math.max(3, Math.min(usualWidth(grid), Math.max(longest, 10)));
+  });
   const texts = rows.map(({ from, cells }) =>
-    cells.map((text, c) => (text === grid.rows[from]?.cells[c].text ? text : wrapped(text, grid.widths[c] - marginOf(from, c) - 1))),
+    cells.map((text, c) => (text === ownCell(from, c)?.text ? text : wrapped(text, before[c] - marginOf(from, c) - 1))),
   );
-  const widths = grid.widths.map((width, c) =>
+  const widths = before.map((width, c) =>
     Math.max(
       width,
       ...rows.map(({ from }, r) => {
-        if (texts[r][c] === grid.rows[from]?.cells[c].text) return 0;
+        if (texts[r][c] === ownCell(from, c)?.text) return 0;
         return marginOf(from, c) + Math.max(...texts[r][c].split('\n').map(displayWidth)) + 1;
       }),
     ),
   );
-  const widened = widths.some((w, c) => w !== grid.widths[c]);
-  const border = (/** @type {string} */ line) =>
-    `+${line.slice(1, -1).split('+').map((s, c) => s[0] + s.slice(1, -1) + (s[1] === '=' || s[0] === '=' ? '=' : '-').repeat(widths[c] - s.length) + s.slice(1).slice(-1)).join('+')}+`;
+  const widened = widths.some((w, c) => columns[c] >= 0 && w !== before[c]);
+  const redrawn = widened || columns.length !== grid.widths.length || columns.some((column, c) => column !== c);
+  const border = (/** @type {string} */ line) => {
+    const own = line.slice(1, -1).split('+');
+    const drawn = columns.map((column, c) => {
+      const s = own[column] ?? '';
+      const rest = (line.includes('=') ? '=' : '-').repeat(widths[c] - s.length);
+      return s ? s.slice(0, -1) + rest + s.slice(-1) : rest;
+    });
+    return `+${drawn.join('+')}+`;
+  };
   const rowLines = (/** @type {number} */ from, /** @type {string[]} */ cells) => {
     const own = grid.rows[from];
-    if (own && !widened && cells.every((t, c) => t === own.cells[c].text)) return grid.lines.slice(own.line, own.line + own.height);
+    if (own && !redrawn && cells.every((t, c) => t === own.cells[c].text)) return grid.lines.slice(own.line, own.line + own.height);
     const parts = cells.map((t) => t.split('\n'));
     // Blank lines the author left at the foot of the row stay there.
     const spare = own ? own.height - Math.max(...own.cells.map((c) => c.text.split('\n').length)) : 0;

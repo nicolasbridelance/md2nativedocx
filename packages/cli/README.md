@@ -223,8 +223,9 @@ warning:
 
 - an edit on something the conversion wrote (a formatted citation, the bibliography);
 - an edit in a diagram that cannot be read back from Word (sequence, class drawn as shapes, C4…);
-- an edit in a table with merged cells, or a column added or deleted (the other edits of a table are carried,
-  cell by cell, a diagram in a cell included);
+- an edit in a table with merged cells, cells merged in Word, or an edit that does not fit in a table drawn with
+  spaces instead of `|` (other tables are merged cell by cell, diagrams included, with the rows and columns added,
+  deleted or moved);
 - a box moved into or out of a subgraph;
 - pictures added in Word, which are only named.
 

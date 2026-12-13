@@ -1,34 +1,41 @@
 /**
- * Word's edits of a table written as a grid, merged cell by cell (ADR 0015). The document's table is read as a pipe
- * table, one line a cell, where the reader marks the cell's parts (`word-table-cells.mjs`); each row of it is paired
- * with a row of the author's grid, and each changed cell is edited as a text of its own.
+ * Word's edits of a table written as a grid or with pipes, merged cell by cell (ADR 0015). The document's table is
+ * read as a pipe table, one line a cell, where the reader marks the cell's parts (`word-table-cells.mjs`); its columns,
+ * then its rows, are paired with the author's, and each changed cell is edited as a text of its own.
  */
 
-import { CELL_BREAK, CELL_ITEM } from '../word/word-table-cells.mjs';
+import { CELL_BREAK, CELL_ITEM, CELL_SPAN } from '../word/word-table-cells.mjs';
 import { writeGrid } from './grid-table.mjs';
 import { diagramFences } from './markdown-blocks.mjs';
-import { RICH, mergeText, pairInPlace } from './text-merge.mjs';
+import { alignmentOf, cellsOf, writePipe } from './pipe-table.mjs';
+import { RICH, mergeText, pairInPlace, pairOneToOne } from './text-merge.mjs';
 
 /**
  * @typedef {import('./grid-table.mjs').Grid} Grid
+ * @typedef {import('./pipe-table.mjs').PipeSource} PipeSource
+ * @typedef {import('./pipe-table.mjs').Alignment} Alignment
  * @typedef {import('./markdown-blocks.mjs').DiagramFence} DiagramFence
  * @typedef {{ from: number, cells: string[] }} TableRow `from`: the grid's row it was, -1 for a new one.
  * @typedef {object} TableMerge
- * @property {Grid} grid
+ * @property {Grid | PipeSource} grid
  * @property {string} source The table as the author wrote it.
  * @property {number} line Its first line in the file, counted from 0.
  * @property {TableRow[]} rows What it becomes, each diagram as one word.
- * @typedef {{ start: number, end: number, rows: string[][] }} PipeTable
+ * @property {number[]} columns Which of its columns each one was, -1 for a new one.
+ * @property {Alignment[]} alignments Each column's, as the rule of a pipe table says it; a grid's borders keep theirs.
+ * @typedef {{ start: number, end: number, rows: string[][], alignments: Alignment[] }} PipeTable
  * @typedef {{ line: number, was: string, now: string }} TableConflict `line`: in the file, from 0.
  */
 
-/** @param {Grid} grid @param {string} text The text it was found in. @param {number} line That text's first line. @returns {TableMerge} */
+/** @param {Grid | PipeSource} grid @param {string} text The text it was found in. @param {number} line That text's first line. @returns {TableMerge} */
 export function tableOf(grid, text, line) {
   return {
     grid,
     source: text.slice(grid.start, grid.end),
     line: line + text.slice(0, grid.start).split('\n').length - 1,
     rows: grid.rows.map((row, from) => ({ from, cells: row.cells.map((c) => c.text) })),
+    columns: grid.widths.map((_, c) => c),
+    alignments: 'raw' in grid ? grid.raw[1].map(alignmentOf) : [],
   };
 }
 
@@ -44,22 +51,25 @@ export function tableFences(table) {
 }
 
 /** The table as it is now. @param {TableMerge} table @param {(cell: string) => string} fill Puts a cell's diagrams back. */
-export function tableText({ grid, source, rows }, fill) {
+export function tableText({ grid, source, rows, columns, alignments }, fill) {
   const filled = rows.map(({ from, cells }) => ({ from, cells: cells.map(fill) }));
-  const same = rows.length === grid.rows.length && filled.every(({ from, cells }, r) => from === r && cells.every((t, c) => t === grid.rows[r].cells[c].text));
-  return same ? { text: source, widened: false } : writeGrid(grid, filled);
+  if ('raw' in grid) return { text: writePipe(grid, filled, columns, alignments), widened: false };
+  const same =
+    rows.length === grid.rows.length &&
+    columns.length === grid.widths.length &&
+    columns.every((from, c) => from === c) &&
+    filled.every(({ from, cells }, r) => from === r && cells.every((t, c) => t === grid.rows[r].cells[c].text));
+  return same ? { text: source, widened: false } : writeGrid(grid, filled, columns);
 }
 
 /** The pipe tables of a block read from Word, their rule left out. @param {string} block @returns {PipeTable[]} */
 export function pipeTables(block) {
   return [...block.matchAll(/^([ \t>]*)(\|.*\|)[ \t]*\n\1\|[-:| ]+\|[ \t]*(?:\n\1\|.*\|[ \t]*)*$/gm)].map((m) => {
     const lines = m[0].split('\n');
-    lines.splice(1, 1);
+    const alignments = lines.splice(1, 1)[0].slice(m[1].length).trim().slice(1, -1).split('|').map(alignmentOf);
     const start = m.index + m[1].length;
-    const rows = lines.map((l) => l.slice(m[1].length).trimEnd().slice(1, -1).match(/(?:\\[\s\S]|[^|\\])*(?:\||$)/g) ?? []);
-    // Every cell ends with a `|` but the last, after which the pattern also matches the empty end.
-    const cells = rows.map((r) => r.slice(0, r.findIndex((c) => !c.endsWith('|') || c.endsWith('\\|')) + 1).map((c, i, all) => (i < all.length - 1 ? c.slice(0, -1) : c).trim()));
-    return { start, end: m.index + m[0].length, rows: cells };
+    const cells = lines.map((l) => cellsOf(l.slice(m[1].length).trimEnd()).cells.map((c) => c.trim()));
+    return { start, end: m.index + m[0].length, rows: cells, alignments };
   });
 }
 
@@ -69,7 +79,7 @@ export function pipeTables(block) {
  * @param {string} cell @param {string} diagram What a diagram's word begins with.
  */
 function cellMarkdown(cell, diagram) {
-  const parts = cell.replace(new RegExp(`\`(${diagram}\\w+)\``, 'g'), '$1').split(new RegExp(`${CELL_BREAK};? ?`));
+  const parts = cell.replace(CELL_SPAN, '').replace(new RegExp(`\`(${diagram}\\w+)\``, 'g'), '$1').split(new RegExp(`${CELL_BREAK};? ?`));
   return parts
     .map((part, i) => {
       const item = part.startsWith(CELL_ITEM);
@@ -80,24 +90,57 @@ function cellMarkdown(cell, diagram) {
 }
 
 /**
- * The edits made to a table, put in `table.rows`.
+ * Which column of `was` each one of `now` is, or -1: the same texts, wherever it went; the same header; nearly the
+ * same texts. As many columns as before and none seen to have moved: the same ones, whatever was typed in them.
+ * @param {string[][]} was @param {string[][]} now Rows of cells. @param {boolean} header
+ */
+function pairColumns(was, now, header) {
+  const [a, b] = [was, now].map((rows) => rows[0].map((_, c) => rows.map((r) => r[c])));
+  const whole = (/** @type {string[][]} */ columns) => columns.map((c) => c.join('\n'));
+  const pairs = pairOneToOne(whole(a), whole(b));
+  if (header) {
+    const [ha, hb] = [a, b].map((columns) => columns.map((c) => c[0]));
+    const once = (/** @type {string[]} */ all, /** @type {string} */ name) => name !== '' && all.indexOf(name) === all.lastIndexOf(name) && all.includes(name);
+    hb.forEach((name, c) => {
+      const from = ha.indexOf(name);
+      if (pairs[c] < 0 && once(ha, name) && once(hb, name) && !pairs.includes(from)) pairs[c] = from;
+    });
+  }
+  if (a.length === b.length && pairs.every((from, c) => from < 0 || from === c)) return b.map((_, c) => c);
+  const left = a.flatMap((_, c) => (pairs.includes(c) ? [] : [c]));
+  const open = b.flatMap((_, c) => (pairs[c] < 0 ? [c] : []));
+  pairInPlace(left.map((c) => whole(a)[c]), open.map((c) => whole(b)[c])).forEach((from, k) => {
+    if (from >= 0) pairs[open[k]] = left[from];
+  });
+  return [...pairs];
+}
+
+/**
+ * The edits made to a table, put in `table`.
  * @param {TableMerge} table @param {PipeTable} base @param {PipeTable} theirs @param {string} diagram See {@link cellMarkdown}.
- * @returns {{ applied: number, conflicts: TableConflict[] } | null} Null, and nothing changed, when its columns are
- *   not the author's any more, or its header is gone.
+ * @returns {{ applied: number, conflicts: TableConflict[] } | null} Null, and nothing changed, when it is not the
+ *   table the author wrote any more: none of its columns left, or its header gone.
  */
 export function mergeTable(table, base, theirs, diagram) {
   const { grid } = table;
-  const texts = [base, theirs].map(({ rows }) => {
+  const pipe = 'raw' in grid;
+  const [was, now] = [base, theirs].map(({ rows }) => {
     // A table without a header is read with an empty one.
     const own = grid.header || rows[0].some(Boolean) ? rows : rows.slice(1);
-    return own.map((row) => row.map((c) => cellMarkdown(c, diagram)));
+    return pipe ? own : own.map((row) => row.map((c) => cellMarkdown(c, diagram)));
   });
-  const [was, now] = texts;
-  if (was.length !== grid.rows.length || [...was, ...now].some((r) => r.length !== grid.widths.length) || now.length === 0) return null;
-  const pairs = pairInPlace(was.map((r) => r.join('\n')), now.map((r) => r.join('\n')));
+  if (was.length !== grid.rows.length || was.some((r) => r.length !== grid.widths.length)) return null;
+  if (now.length === 0 || now.some((r) => r.length !== now[0].length)) return null;
+  const columns = pairColumns(was, now, grid.header);
+  const shared = columns.flatMap((from, c) => (from < 0 ? [] : [[from, c]]));
+  if (shared.length === 0) return null;
+  // Rows are told by the columns both have.
+  const pairs = pairInPlace(was.map((r) => shared.map(([from]) => r[from]).join('\n')), now.map((r) => shared.map(([, c]) => r[c]).join('\n')));
   if (grid.header && pairs[0] !== 0) return null;
 
-  let applied = 0;
+  let applied = columns.filter((from) => from < 0).length + grid.widths.filter((_, c) => !columns.includes(c)).length;
+  // A column moved, the others in their order.
+  if (applied === 0 && columns.some((from, c) => from !== c)) applied++;
   /** @type {TableConflict[]} */
   const conflicts = [];
   const rows = now.map((cells, r) => {
@@ -107,9 +150,11 @@ export function mergeTable(table, base, theirs, diagram) {
       return { from, cells };
     }
     const merged = cells.map((text, c) => {
-      const own = table.rows[from].cells[c];
-      const edit = mergeText(own, was[from][c], text);
-      const plain = ![own, was[from][c], text].some((t) => RICH.test(t) || t.includes(diagram) || /\n\s*\n|^\s*(?:#|[-*+]\s|\d+[.)]\s)/m.test(t));
+      if (columns[c] < 0) return text;
+      const own = table.rows[from].cells[columns[c]];
+      const before = was[from][columns[c]];
+      const edit = mergeText(own, before, text);
+      const plain = ![own, before, text].some((t) => RICH.test(t) || t.includes(diagram) || /\n\s*\n|^\s*(?:#|[-*+]\s|\d+[.)]\s)/m.test(t));
       if (edit.conflicts.length > 0 && plain) {
         applied++;
         return text;
@@ -121,6 +166,14 @@ export function mergeTable(table, base, theirs, diagram) {
     return { from, cells: merged };
   });
   applied += grid.rows.filter((_, i) => !pairs.includes(i)).length;
+  if (pipe) {
+    table.alignments = columns.map((from, c) => {
+      if (from >= 0 && base.alignments[from] === theirs.alignments[c]) return table.alignments[from];
+      applied += from < 0 ? 0 : 1;
+      return theirs.alignments[c];
+    });
+  }
   table.rows = rows;
+  table.columns = columns;
   return { applied, conflicts };
 }

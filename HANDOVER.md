@@ -81,6 +81,9 @@ checked and its limits: ADR 0015. Code in `packages/cli/src/merge/` (`word-merge
 option in `word-markdown.mjs`. D4 done and released the same day (`6806479`: cli and `md2nativedocx` 0.16.0, mcp 0.10.2, extension 0.23.1, which also fixes a box inserted in a SmartArt merged as an arrow to itself): `--no-smartart`
 in the CLI. **Grid tables merged cell by cell** (released 2026-12-13, `1cee4fb`: cli and `md2nativedocx` 0.17.0, mcp 0.10.3, extension 0.24.0): a diagram in a cell gets
 Word's edits, and a text edited in such a table no longer breaks it (a defect of 0.23.0 and 0.23.1). ADR 0015.
+**Columns, and pipe tables merged cell by cell** (cli and `md2nativedocx` 0.18.0, mcp 0.10.4, extension 0.25.0,
+2026-12-13): columns added, deleted or moved in Word are carried, alignment included (it could pass to the
+neighbouring column without a warning up to 0.24.0). Left, reported: tables with merged cells, tables drawn with spaces.
 
 ## Session 2026-12-11: output names, usage figures, `npx md2nativedocx`
 

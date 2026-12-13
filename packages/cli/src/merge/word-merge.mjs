@@ -17,7 +17,9 @@ import { mergeDiagram } from './flowchart-edit.mjs';
 import { isFlowchart } from './flowchart-scan.mjs';
 import { diagramFences, frontMatterOf, markdownBlocks } from './markdown-blocks.mjs';
 import { gridTables } from './grid-table.mjs';
+import { pipeSources } from './pipe-table.mjs';
 import { mergeTable, pipeTables, tableFences, tableOf, tableText } from './table-merge.mjs';
+import { CELL_SPAN } from '../word/word-table-cells.mjs';
 import { captionUnder, comparable, readingOf, renamed } from './reading.mjs';
 import { RICH, diff, mergeText, pairInPlace, pairTexts } from './text-merge.mjs';
 
@@ -120,7 +122,13 @@ function pairBlocks(a, b) {
 
 /** Which drawing of `base` each one of `theirs` is, or -1. @param {Reading} base @param {Reading} theirs */
 function pairDrawings(base, theirs) {
-  return pairInPlace(base.drawings.map((d) => d.exact), theirs.drawings.map((d) => d.exact));
+  const [a, b] = [base, theirs].map((r) => r.drawings.map((d) => d.exact));
+  const pairs = pairInPlace(a, b);
+  // One moved, a table's column with it, is still the author's.
+  b.forEach((exact, j) => {
+    if (pairs[j] < 0) pairs[j] = a.findIndex((t, i) => t === exact && !pairs.includes(i));
+  });
+  return pairs;
 }
 
 /**
@@ -436,10 +444,15 @@ export async function mergeWordEdits(original, edited, options = {}) {
     if (last >= 0 && last < units.length && next < b.length && unitOf[pairs[next]] === last) inside[last].push(j);
     else after.set(last, [...(after.get(last) ?? []), j]);
   }
+  /** How many cells cover several, in these blocks. @param {Reading} reading @param {number[]} blocks */
+  const spansIn = (reading, blocks) => blocks.reduce((n, j) => n + reading.cells[j].split(CELL_SPAN).length - 1, 0);
   /** @type {Array<{ start: number, end: number, text: string }>} */
   const edits = [];
   units.forEach((unit, u) => {
     const is = inside[u];
+    if (is.length > 0 && spansIn(base, unit.base) !== spansIn(theirs, is)) {
+      warnings.push({ line: unit.line + 1, message: 'cells of this table were merged or split in Word: only their text is merged, their shape is the one of the Markdown' });
+    }
     const same = is.length === unit.base.length && is.every((j, i) => b[j] === a[unit.base[i]]);
     if (unit.base.length === 0) return;
     if (is.length === 0) {
@@ -457,6 +470,27 @@ export async function mergeWordEdits(original, edited, options = {}) {
     }
     const [was, now] = [unit.base.map((j) => a[j]).join('\n\n'), is.map((j) => b[j]).join('\n\n')];
     const own = [...masked[u].matchAll(new RegExp(`${tableToken}\\d+Z`, 'g'))].map((m) => m[0]);
+    /**
+     * The block with its tables merged, and what is around them, a caption: there, each table is one word.
+     * @param {string} around The author's text. @param {string[]} names Its tables' words.
+     * @param {Array<{ whole: string, found: import('./table-merge.mjs').PipeTable[] }>} sides What it read, and reads in Word.
+     * @param {Array<ReturnType<typeof mergeTable>>} results @param {(text: string) => string} [fill] Puts the tables back.
+     */
+    const writeTables = (around, names, sides, results, fill = (t) => t) => {
+      const [before, after_] = sides.map(({ whole, found }) =>
+        found.reduceRight((t, table, i) => t.slice(0, table.start) + names[i] + t.slice(table.end), whole),
+      );
+      const merged = mergeText(around, before, after_);
+      edits.push({ start: unit.start, end: unit.end, text: unmasked(fill(merged.text)) });
+      applied += merged.applied;
+      const conflicts = merged.conflicts.map((c) => ({ line: unit.line, was: c.base, now: c.theirs }));
+      for (const result of results) {
+        applied += result?.applied ?? 0;
+        conflicts.push(...(result?.conflicts ?? []));
+      }
+      if (conflicts.length > 0) settle(unit.base, is);
+      for (const c of conflicts) warnings.push({ line: c.line + 1, message: `not merged: "${excerpt(c.was)}" reads "${excerpt(c.now)}" in Word` });
+    };
     if (own.length > 0 || irregular.has(u)) {
       const kept = (/** @type {string} */ message) => {
         settle(unit.base, is);
@@ -471,22 +505,21 @@ export async function mergeWordEdits(original, edited, options = {}) {
       const results = sides.every((s) => s.found.length === own.length)
         ? own.map((name, i) => mergeTable(/** @type {TableMerge} */ (tables.get(name)), sides[0].found[i], sides[1].found[i], token))
         : [null];
-      if (results.includes(null)) return kept('a table whose columns or header were changed in Word is kept as it was');
-      // What is around the tables, a caption, each table being one word.
-      const [before, now_] = sides.map(({ whole, found }) =>
-        found.reduceRight((t, table, i) => t.slice(0, table.start) + own[i] + t.slice(table.end), whole),
-      );
-      const around = mergeText(masked[u], before, now_);
-      edits.push({ start: unit.start, end: unit.end, text: unmasked(around.text) });
-      applied += around.applied;
-      const conflicts = around.conflicts.map((c) => ({ line: unit.line, was: c.base, now: c.theirs }));
-      for (const result of results) {
-        applied += result?.applied ?? 0;
-        conflicts.push(...(result?.conflicts ?? []));
-      }
-      if (conflicts.length > 0) settle(unit.base, is);
-      for (const c of conflicts) warnings.push({ line: c.line + 1, message: `not merged: "${excerpt(c.was)}" reads "${excerpt(c.now)}" in Word` });
+      if (results.includes(null)) return kept('a table whose header was deleted in Word, or all its columns replaced, is kept as it was');
+      writeTables(masked[u], own, sides, results);
       return;
+    }
+    // Pipe tables too, when each can be told: else the block is merged as any text.
+    const pipes = pipeSources(masked[u]).map((table) => tableOf(table, masked[u], unit.line));
+    const sides = [was, now].map((whole) => ({ whole, found: pipeTables(whole) }));
+    if (pipes.length > 0 && sides.every((s) => s.found.length === pipes.length)) {
+      const results = pipes.map((table, i) => mergeTable(table, sides[0].found[i], sides[1].found[i], token));
+      if (!results.includes(null)) {
+        const names = pipes.map((_, i) => `${tableToken}P${i}Z`);
+        const around = pipes.reduceRight((t, { grid }, i) => t.slice(0, grid.start) + names[i] + t.slice(grid.end), masked[u]);
+        writeTables(around, names, sides, results, (t) => names.reduce((out, name, i) => out.replaceAll(name, () => tableText(pipes[i], (cell) => cell).text), t));
+        return;
+      }
     }
     const merged = mergeText(masked[u], was, now);
     if (merged.conflicts.length > 0 && !RICH.test(masked[u])) {
@@ -509,6 +542,7 @@ export async function mergeWordEdits(original, edited, options = {}) {
     const written = added.map((j) => {
       // Moved, not new: the author's own text for it.
       const moved = units.findIndex((unit) => unit.base.length > 0 && unit.base.map((i) => a[i]).join('\n\n') === b[j]);
+      if (moved < 0 && spansIn(theirs, [j]) > 0) warnings.push({ message: `a table added in Word has merged cells, separate in the Markdown: ${excerpt(b[j])}` });
       const out = unmasked(moved >= 0 ? masked[moved] : b[j]).replace(/ ?\{#(?:fig|tbl):md2n-\d+\}/g, '');
       if (/\[(?:image|drawing)(?::[^\]]*)?\]/.test(out) && moved < 0) warnings.push({ message: `a picture or drawing added in Word is only named in the Markdown: ${excerpt(out)}` });
       return out;
