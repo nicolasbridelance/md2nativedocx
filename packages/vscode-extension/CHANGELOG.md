@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.23.1] — 2026-12-13
+
 ### Added
 - **CLI: `--no-smartart`**, for a document you will merge back from Word: a flowchart drawn as shapes keeps its ids,
   where SmartArt only has its texts. The merge recommends it when an edit to a SmartArt could not be carried.
