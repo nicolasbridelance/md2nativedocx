@@ -72,7 +72,7 @@ ou supprimée reviennent aussi d'un SmartArt ; il se trompe de boîte quand un r
 ## Fait : les tableaux à grille (2026-12-13)
 
 Un diagramme ne tient dans un tableau Markdown que sous la forme *grid table* (`+---+---+`), où chaque colonne est une position sur
-la ligne. Une retouche de texte y décalait donc les bordures et cassait le tableau (signalé, mais faux, de 0.23.0 à 0.23.1).
+la ligne. Une retouche de texte y décalait donc les bordures et cassait le tableau (signalé, mais faux, dans les versions 0.23.0 et 0.23.1 de l'extension).
 `grid-table.mjs` démonte le tableau en cellules et ne redessine que ce qui change ; `table-merge.mjs` apparie les lignes
 et fusionne chaque cellule comme un texte, son diagramme compris. Le lecteur marque, pour la fusion seulement, où étaient les
 paragraphes et les puces d'une cellule. Un texte trop long est replié dans sa colonne ; du code trop long élargit la

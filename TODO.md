@@ -1085,4 +1085,4 @@ VS Code et le site.
       **Spike fait le 2026-12-12** (`docs/adr/spikes/spike-v3-word-roundtrip/README.md`) ; **ADR 0015 accepté** (D1 à D5).
       D1 à D5 faits : `--merge-into` dans la CLI, comparaison dans VS Code (publiés le 2026-12-13). D4 : `--no-smartart`
       (publié le 2026-12-13). Diagrammes et textes des tableaux à grille :
-      faits le 2026-12-13, pas encore publiés. Reste : tableaux aux cellules fusionnées, colonne ajoutée ou supprimée (signalés).
+      faits et publiés le 2026-12-13 (cli 0.17.0, extension 0.24.0). Reste : tableaux aux cellules fusionnées, colonne ajoutée ou supprimée (signalés).
