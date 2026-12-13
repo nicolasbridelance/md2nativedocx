@@ -74,10 +74,11 @@ The maintainer accepted D1 to D5 as recommended. Done: labels named after their 
 a box or an arrow deleted in Word no longer costs the diagram, what is left loose being counted (D3, `looseEnds`).
 Checked in real Word: the spike's eight edits and six harder ones, in DrawingML and VML.
 
-**The merge is done (D1, D5), not released:** `md2nativedocx edited.docx --merge-into notes.md -o merged.md`, and *Merge
+**The merge is done (D1, D5), released 2026-12-13** (`a92cb96`: cli and `md2nativedocx` 0.15.0, mcp 0.10.1, extension
+0.23.0 on the Marketplace and Open VSX, tag `vscode-v0.23.0`, GitHub release with the `.vsix`)**:** `md2nativedocx edited.docx --merge-into notes.md -o merged.md`, and *Merge
 Word Edits into the Original Markdown* in VS Code (right-click on a `.docx`, shown as a comparison). How it works, what was
 checked and its limits: ADR 0015. Code in `packages/cli/src/merge/` (`word-merge.mjs` is the entry), the reader's `merge`
-option in `word-markdown.mjs`. Next: publish (extension and CLI minor, see the release steps below); the "shapes"
+option in `word-markdown.mjs`. Next: the "shapes"
 option at conversion (D4); diagrams inside table cells, reported today, not merged.
 
 ## Session 2026-12-11: output names, usage figures, `npx md2nativedocx`
