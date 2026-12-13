@@ -146,15 +146,16 @@ export async function openZip(bytes) {
 }
 
 /**
- * A new archive of text entries, each deflated: a whole document built here (a `.pptx`).
- * @param {Array<[string, string]>} files
+ * A new archive, each entry deflated: a whole document built here (a `.pptx`), or a Word document's Markdown with
+ * its pictures.
+ * @param {Array<[string, string | Uint8Array]>} files Text is written as UTF-8, bytes as they are.
  * @returns {Promise<Uint8Array>}
  */
 export async function deflatedZip(files) {
   const encoder = new TextEncoder();
   const list = [];
-  for (const [name, text] of files) {
-    const data = encoder.encode(text);
+  for (const [name, content] of files) {
+    const data = typeof content === 'string' ? encoder.encode(content) : content;
     list.push({ name, method: METHOD_DEFLATE, crc: crc32(data), size: data.length, compressed: await transform(data, new CompressionStream('deflate-raw')) });
   }
   return writeArchive(list);

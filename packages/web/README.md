@@ -81,14 +81,16 @@ archive is read by the CLI's reader (`packages/cli/src/word/docx-file.mjs`, ADR 
 `DecompressionStream` and counted while inflating: above 50 MB decompressed the page asks (*Open it anyway*,
 for that file only), above 200 MB it refuses. Then the Word add-in's way to Markdown (`word-markdown.mjs`)
 with the same `pandoc.wasm`. What it did not keep as it was is listed under the editor
-(`src/way-back-notes.mjs`, shared with the add-in). `src/zip.mjs` never reads an archive from outside.
+(`src/way-back-notes.mjs`, shared with the add-in). The document's pictures (ADR 0014 §C) stay in the tab: a
+button saves them with the Markdown in a `.zip`, and a conversion of that Markdown puts them back in the
+document (`resources`). `src/zip.mjs` never reads an archive from outside.
 
 On the home page the default choice follows the text (`src/format-choice.mjs`): diagrams alone suggest a
 deck, anything else to read a Word document. The other pages start on their own format. The person's own
 choice wins for the rest of the visit.
 
 Same output as the CLI (AGENTS.md rule 7 holds: Pandoc writes the package), except what needs a file
-system or environment variables: no images from the Markdown, no page or typography options yet, no
+system or environment variables: no images from the Markdown but those of a Word document opened there, no page or typography options yet, no
 landscape tables.
 
 ## Commands

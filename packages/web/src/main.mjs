@@ -17,6 +17,7 @@ import { WORD_FILE_LIMITS } from '../../cli/src/word/docx-file.mjs';
 import { setUpLivePreview } from './live-preview.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
 import { baseName, cleanFileName, documentTitle, outputFileName } from './file-name.mjs';
+import { deflatedZip } from './zip.mjs';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const editor = /** @type {HTMLTextAreaElement} */ ($('markdown'));
@@ -72,6 +73,12 @@ let made = null;
 let inputVersion = 0;
 /** The Word document being read into the editor, if any; the last one opened wins. @type {null | { id: number, file: File }} */
 let wordJob = null;
+/**
+ * The pictures of the Word document in the editor, in the folder its Markdown names. Kept in this tab only: after a
+ * reload, the draft names them without having them.
+ * @type {null | { name: string, folder: string, images: Array<{ name: string, data: Uint8Array }> }}
+ */
+let wordPictures = null;
 /** @typedef {'docx' | 'pptx' | 'odt'} Format */
 /** The format the person picked on this visit, or the page's own (Mermaid → PowerPoint…); until then the page suggests one from the text. @type {Format | null} */
 let chosenFormat = page.format;
@@ -312,11 +319,20 @@ function prepare() {
       smartArt: options.smartArt.checked,
       nativeCharts: options.nativeCharts.checked,
       toc: options.toc.checked,
+      ...(wordPictures ? { resources: pictureFiles(wordPictures) } : {}),
       ...(format === 'pptx' ? {} : { lang: documentLanguage() }),
     },
   });
   if (window.matchMedia('(max-width: 860px)').matches) result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   return settled;
+}
+
+/** Has the browser save a file. @param {string} url @param {string} name */
+function saveFile(url, name) {
+  const link = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(link);
+  link.click();
+  link.remove();
 }
 
 /**
@@ -326,10 +342,7 @@ function prepare() {
  * @param {Made} document_
  */
 function save(document_) {
-  const link = Object.assign(document.createElement('a'), { href: document_.url, download: document_.name });
-  document.body.append(link);
-  link.click();
-  link.remove();
+  saveFile(document_.url, document_.name);
   document_.downloaded = true;
   $('saved-name').textContent = t.downloaded(document_.name);
   $('saved-name').hidden = false;
@@ -488,9 +501,10 @@ editor.addEventListener('input', () => {
   }, 400);
 });
 
-function setText(text, name = '') {
+function setText(text, name = '', pictures = null) {
   editor.value = text;
   sourceName = name;
+  wordPictures = pictures;
   store.set(DRAFT_KEY, text);
   inputChanged();
   renderEditorMeta();
@@ -515,15 +529,18 @@ const mib = (n) => Math.round(n / (1024 * 1024));
  * The note under the editor about a Word document.
  * @param {'' | 'ok' | 'error'} kind
  * @param {string} text
- * @param {{ notes?: string[], anyway?: boolean }} [more] What the way back changed; the choice to go on.
+ * @param {{ notes?: string[], anyway?: boolean, pictures?: number }} [more] What the way back changed; the choice
+ *   to go on; how many pictures there are to save with the Markdown.
  */
-function showWordNote(kind, text, { notes = [], anyway = false } = {}) {
+function showWordNote(kind, text, { notes = [], anyway = false, pictures = 0 } = {}) {
   const status = $('docx-status');
   status.className = kind ? `status ${kind}` : 'status';
   status.textContent = text;
   $('docx-notes').replaceChildren(...notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
   $('docx-notes').hidden = notes.length === 0;
   $('docx-anyway').hidden = !anyway;
+  $('docx-zip').textContent = pictures ? t.docxZip(pictures) : '';
+  $('docx-zip').hidden = pictures === 0;
   $('docx-note').hidden = false;
 }
 
@@ -547,7 +564,23 @@ async function openWordFile(file, allowLarge = false) {
   showWordNote('', t.docxReading(file.name));
   const bytes = await file.arrayBuffer();
   if (wordJob?.id !== id) return; // another file was opened meanwhile
-  worker.postMessage({ type: 'docx-to-markdown', id, bytes, allowLarge }, [bytes]);
+  worker.postMessage({ type: 'docx-to-markdown', id, bytes, allowLarge, imageFolder: `${wordFileBase(file.name)}-images` }, [bytes]);
+}
+
+/** The name of a Word document's Markdown and of its folder of pictures, `report` for `report.docx`. @param {string} name */
+const wordFileBase = (name) => cleanFileName(baseName(name)) || cleanFileName(t.untitled) || 'Document';
+
+/** The pictures by their path from the Markdown. @param {NonNullable<typeof wordPictures>} pictures */
+const pictureFiles = ({ folder, images }) => Object.fromEntries(images.map(({ name, data }) => [`${folder}/${name}`, data]));
+
+/** Saves the Markdown, changes made in the editor included, with the document's pictures beside it. */
+async function saveWithPictures() {
+  if (!wordPictures) return;
+  const { name } = wordPictures;
+  const archive = await deflatedZip([[`${wordFileBase(name)}.md`, editor.value], ...Object.entries(pictureFiles(wordPictures))]);
+  const url = URL.createObjectURL(new Blob([archive], { type: 'application/zip' }));
+  saveFile(url, outputFileName({ sourceName: name, markdown: editor.value, untitled: t.untitled, extension: '.zip' }));
+  setTimeout(() => URL.revokeObjectURL(url), 60_000); // once the browser has surely read it
 }
 
 /** The worker's answer for the Word document being read. @param {{ type: string, [key: string]: any }} message */
@@ -555,8 +588,9 @@ function wordFileDone(message) {
   const file = /** @type {{ id: number, file: File }} */ (wordJob).file;
   if (message.type === 'markdown') {
     wordJob = null;
-    setText(message.markdown, file.name);
-    showWordNote('ok', t.docxDone(file.name), { notes: wayBackNotes({ wayBack: WAY_BACK_NOTES[lang] }, message.report) });
+    const { images } = message;
+    setText(message.markdown, file.name, images.length > 0 ? { name: file.name, folder: `${wordFileBase(file.name)}-images`, images } : null);
+    showWordNote('ok', t.docxDone(file.name), { notes: wayBackNotes({ wayBack: WAY_BACK_NOTES[lang] }, message.report), pictures: images.length });
     editor.focus();
   } else if (message.refusal === 'size' && message.canOverride) {
     showWordNote('', t.docxTooLarge(mib(message.limit)), { anyway: true });
@@ -572,6 +606,8 @@ function wordFileDone(message) {
 $('docx-anyway').addEventListener('click', () => {
   if (wordJob) openWordFile(wordJob.file, true);
 });
+
+$('docx-zip').addEventListener('click', () => void saveWithPictures());
 
 const fileInput = /** @type {HTMLInputElement} */ ($('file-input'));
 $('open-file').addEventListener('click', () => fileInput.click());

@@ -388,7 +388,9 @@ Le site fait de même dans le navigateur : « Ouvrir un fichier .md ou .docx »,
 l'éditeur, met le Markdown du document dans l'éditeur, sans rien envoyer nulle part. Sous l'éditeur, une note
 dit ce qui n'a pas été gardé tel quel (liens, images, dessins, révisions…). Au-delà de 50 Mo une fois
 décompressé, la page demande avant de lire (« L'ouvrir quand même ») ; au-delà de 200 Mo, elle refuse. Son
-Pandoc lit les légendes et les renvois.
+Pandoc lit les légendes et les renvois. Si le document a des images, « Télécharger le Markdown et ses images »
+donne un `.zip` : le Markdown, tel que vous l'avez retouché, et le dossier d'images qu'il nomme. Tant que la page
+reste ouverte, ces images repartent aussi dans le document que vous refaites à partir de ce Markdown.
 
 
 ```{=openxml}

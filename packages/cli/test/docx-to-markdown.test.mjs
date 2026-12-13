@@ -11,7 +11,7 @@ import { crc32, storedZip, writeArchive } from '../src/word/stored-zip.mjs';
 import { flatOpcFromDocx, readDocxEntries, streamInflater, WordFileRefusedError, WordFileTooLargeError, WORD_FILE_LIMITS } from '../src/word/docx-file.mjs';
 import { zlibInflater } from '../src/word/docx-file-node.mjs';
 import { docxToMarkdown } from '../src/docxToMarkdown.mjs';
-import { linkTarget } from '../src/pictureFolder.mjs';
+import { linkTarget } from '../src/word/word-pictures.mjs';
 import { pictureAttributes, pictureFormat } from '../src/word/word-pictures.mjs';
 
 const CLI = fileURLToPath(new URL('../bin/md2nativedocx.mjs', import.meta.url));

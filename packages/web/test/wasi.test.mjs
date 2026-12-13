@@ -133,5 +133,15 @@ test('no environment, the given arguments, and proc_exit stops the module', () =
 
 test('host file names cannot reach outside the root', () => {
   const { wasi } = setup();
-  for (const bad of ['', '.', '..', 'a/b', '../x']) assert.throws(() => wasi.writeFile(bad, 'x'), /invalid file name/);
+  for (const bad of ['', '.', '..', '../x', 'a/../../x', '/x', 'a//x', 'a/']) assert.throws(() => wasi.writeFile(bad, 'x'), /invalid file name/);
+});
+
+test('a file in a folder: the folder is made, and read back by path', () => {
+  const { wasi, imports, open } = setup();
+  wasi.writeFile('report-images/image-1.png', 'one');
+  wasi.writeFile('report-images/image-2.png', 'two');
+  assert.equal(open('report-images/image-2.png')[0], WASI_ERRNO.SUCCESS);
+  assert.ok(imports);
+  wasi.writeFile('report', 'a file');
+  assert.throws(() => wasi.writeFile('report/image-1.png', 'x'), /invalid file name/);
 });

@@ -21,8 +21,13 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
 
 CLI and VS Code write a Word document's pictures in `<document>-images` and name them in the Markdown (ADR 0014 §C,
 TODO §5.2): `word-pictures.mjs` (engine option `pictures`), `pictureFolder.mjs`, CLI `--images` and `-o -`,
-`docxToMarkdown({ imageFolder })`. Linked pictures, which Pandoc dropped silently, are now counted. Merged into `main`,
-**not released**. Next: the site (Markdown and pictures in a `.zip`), then « Coller du Word en Markdown ».
+`docxToMarkdown({ imageFolder })`. Linked pictures, which Pandoc dropped silently, are now counted. The site saves the
+Markdown and its pictures in a `.zip` and puts them back in a document made there (`namedPictures`, `resources`).
+
+Fixed on the way: the site's live preview had been **empty on opening since 2026-12-11** (a call to a name `ab51e11`
+had moved). `packages/web/test/undefined-names.test.mjs` now checks every `.mjs` for names that exist nowhere.
+
+Next: « Coller du Word en Markdown ».
 
 ## Session 2026-12-12: Pandoc 3.14, merged into `main`; round trip started
 

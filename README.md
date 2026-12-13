@@ -156,7 +156,8 @@ add-in run it compiled to WebAssembly, in memory.
 
 Nothing to install for the [browser converter](https://md2nativedocx.com/) (a recent Chrome, Edge, Firefox
 or Safari; it downloads Pandoc's engine once, about 17 MB, and keeps it). It has no page or typography
-options and leaves out images; the extension and the CLI do everything.
+options and leaves out images, except those of a Word document opened there; the extension and the CLI do
+everything.
 
 The VS Code extension downloads Pandoc for you. The CLI needs **Node.js ≥ 18** and **Pandoc ≥ 3.1.3** on
 `PATH`:

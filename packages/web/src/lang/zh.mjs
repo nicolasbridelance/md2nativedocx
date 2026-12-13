@@ -30,6 +30,7 @@ export const messages = {
   charCount: (n) => `${n.toLocaleString('zh')} 个字符`,
   docxReading: (name) => `正在将 ${name} 读取为 Markdown…`,
   docxDone: (name) => `${name} 已转为 Markdown，显示在上方编辑器中。没有任何内容离开您的浏览器。`,
+  docxZip: (n) => `下载 Markdown 及其 ${n} 张图片（.zip）`,
   docxTooLarge: (limit) => `此文档解压后超过 ${limit} MB：读取可能会让页面暂时变慢。`,
   docxOpenAnyway: '仍然打开',
   docxTooLargeNever: (limit) => `此文档解压后超过 ${limit} MB，本页面从不读取这样的文档。`,

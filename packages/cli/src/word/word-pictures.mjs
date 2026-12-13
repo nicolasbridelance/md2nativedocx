@@ -8,6 +8,8 @@
  * - nothing of the document names a file: the caller is given the bytes and the extension only.
  *
  * Any other picture stays `[image: alternative text]`, counted.
+ *
+ * Nothing here touches a disk: the CLI writes the files (`pictureFolder.mjs`), the site puts them in a `.zip`.
  */
 
 /** @typedef {{ t: string, c?: any }} Node */
@@ -19,6 +21,34 @@
  * @param {string} extension `png`, `jpg`, `gif`, `webp` or `bmp`.
  * @returns {string} What the Markdown names it: a relative path, safe as a link's target.
  */
+
+/** A relative path as a Markdown link target: what would end or change it is percent-encoded. @param {string} path */
+export function linkTarget(path) {
+  return path.replace(/\\/g, '/').replace(/[\s%#?()<>[\]"'`*|]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+}
+
+/**
+ * Names each picture as it comes (`image-1.png`…) and keeps its bytes until the conversion has succeeded.
+ * @param {string} link The folder as the Markdown names it.
+ * @param {(name: string, data: Uint8Array) => boolean} [taken] Whether the folder already has another file of that name.
+ */
+export function namedPictures(link, taken = () => false) {
+  /** @type {Array<{ name: string, data: Uint8Array }>} */
+  const images = [];
+  let n = 0;
+  return {
+    /** Every picture, those the folder already has included. */
+    images,
+    /** @type {PictureStore} */
+    store(data, extension) {
+      let name;
+      do name = `image-${++n}.${extension}`;
+      while (taken(name, data));
+      images.push({ name, data });
+      return `${linkTarget(link)}/${name}`;
+    },
+  };
+}
 
 /**
  * The extension of a bitmap format Markdown viewers show, from its signature, or `null`.

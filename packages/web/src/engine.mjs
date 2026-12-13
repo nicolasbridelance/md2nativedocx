@@ -89,10 +89,10 @@ export function setDocumentLanguage(ast, lang, { override = false } = {}) {
  *   when the Markdown sets none in its metadata, for Word's spelling and grammar; otherwise the bundled
  *   reference document's, `en-US`. The page passes the browser's language or the one chosen in its options,
  *   the Word add-in Word's editing language for a new document.
- * @property {Record<string, Uint8Array>} [resources] Files the Markdown's images name, put at the root of
- *   pandoc.wasm's file system for the write pass, under the names the Markdown uses (plain names, see
- *   wasi.mjs). Only what the caller chose to hand over: the Obsidian plugin reads them from the vault. A name
- *   taken by the converter's own files is refused.
+ * @property {Record<string, Uint8Array>} [resources] Files the Markdown's images name, put in pandoc.wasm's
+ *   file system for the write pass, under the names the Markdown uses (a name or a relative path, see
+ *   wasi.mjs). Only what the caller chose to hand over: the Obsidian plugin reads them from the vault, the site
+ *   has those of the Word document opened in its editor. A name taken by the converter's own files is refused.
  * @property {boolean} [mark] Read `==text==` as highlighted text (Pandoc's `mark` extension), as Obsidian writes it.
  * @property {string} [destinationLang] For a `.docx` inserted into an existing document (the Word add-in's
  *   paste): that document's language, which wins over `lang` and over the Markdown's own. The

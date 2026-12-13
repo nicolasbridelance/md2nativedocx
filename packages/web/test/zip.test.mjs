@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import AdmZip from 'adm-zip';
-import { crc32, openZip, storedZip, ZipFormatError } from '../src/zip.mjs';
+import { crc32, deflatedZip, openZip, storedZip, ZipFormatError } from '../src/zip.mjs';
 
 const REFERENCE_DOCX = fileURLToPath(new URL('../../cli/assets/reference.docx', import.meta.url));
 
@@ -39,6 +39,13 @@ test('storedZip writes an archive other libraries read', () => {
   const check = new AdmZip(Buffer.from(bytes));
   assert.equal(check.readAsText('a.xml'), '<a/>');
   assert.equal(check.readAsText('dir/b.xml'), '<b>ü</b>');
+});
+
+test('deflatedZip writes text and bytes other libraries read, accents in names included', async () => {
+  const picture = Uint8Array.from([0x89, 0x50, 0x00, 0xff]);
+  const check = new AdmZip(Buffer.from(await deflatedZip([['été.md', '# Été'], ['été-images/image-1.png', picture]])));
+  assert.equal(check.readAsText('été.md'), '# Été');
+  assert.deepEqual(new Uint8Array(/** @type {Buffer} */ (check.readFile('été-images/image-1.png'))), picture);
 });
 
 test('openZip refuses what it does not read rather than half-reading it', async () => {

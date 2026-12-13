@@ -27,6 +27,7 @@ export const messages = {
   charCount: (n) => `${n.toLocaleString('fr')} caractères`,
   docxReading: (name) => `Lecture de ${name} en Markdown…`,
   docxDone: (name) => `${name} est maintenant du Markdown, dans l’éditeur ci-dessus. Rien n’a quitté votre navigateur.`,
+  docxZip: (n) => (n === 1 ? 'Télécharger le Markdown et son image (.zip)' : `Télécharger le Markdown et ses ${n} images (.zip)`),
   docxTooLarge: (limit) => `Ce document fait plus de ${limit} Mo une fois décompressé : le lire peut ralentir la page un moment.`,
   docxOpenAnyway: 'L’ouvrir quand même',
   docxTooLargeNever: (limit) => `Ce document fait plus de ${limit} Mo une fois décompressé, ce que cette page ne lit jamais.`,

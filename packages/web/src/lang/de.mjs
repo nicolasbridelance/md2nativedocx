@@ -27,6 +27,7 @@ export const messages = {
   charCount: (n) => `${n.toLocaleString('de')} Zeichen`,
   docxReading: (name) => `${name} wird als Markdown gelesen…`,
   docxDone: (name) => `${name} ist jetzt Markdown, im Editor oben. Nichts hat Ihren Browser verlassen.`,
+  docxZip: (n) => (n === 1 ? 'Markdown mit seinem Bild herunterladen (.zip)' : `Markdown mit seinen ${n} Bildern herunterladen (.zip)`),
   docxTooLarge: (limit) => `Dieses Dokument ist entpackt größer als ${limit} MB: Das Lesen kann die Seite eine Weile verlangsamen.`,
   docxOpenAnyway: 'Trotzdem öffnen',
   docxTooLargeNever: (limit) => `Dieses Dokument ist entpackt größer als ${limit} MB, was diese Seite nie liest.`,

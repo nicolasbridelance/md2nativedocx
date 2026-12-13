@@ -147,10 +147,12 @@
       </div>
       <p class="preview-note" data-text="previewNote"></p>
       <p class="editor-meta"><span id="source-name"></span><span id="char-count"></span></p>
-      <!-- A Word document read into the editor: what happened, what changed on the way, and the choice to go on above 50 MB. -->
+      <!-- A Word document read into the editor: what happened, what changed on the way, its pictures to save, and the choice to go on above 50 MB. -->
       <div class="docx-note" id="docx-note" role="status" aria-live="polite" hidden>
         <p class="status" id="docx-status"></p>
         <ul id="docx-notes" hidden></ul>
+        <!-- The Markdown as it stands in the editor and the document's pictures, in one .zip. -->
+        <button type="button" class="secondary" id="docx-zip" hidden></button>
         <button type="button" class="secondary" id="docx-anyway" data-text="docxOpenAnyway" hidden></button>
       </div>
     </section>

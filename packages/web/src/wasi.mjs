@@ -91,13 +91,22 @@ export class MemoryWasi {
   }
 
   /**
-   * Writes a file at the root, replacing any existing one.
-   * @param {string} name A plain file name (no `/`).
+   * Writes a file, replacing any existing one, its folders made as needed.
+   * @param {string} name A name at the root, or a path from it (`report-images/image-1.png`), without `.` or `..`.
    * @param {Uint8Array | string} content
    */
   writeFile(name, content) {
     const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
-    this.root.entries.set(checkedName(name), new MemFile(bytes.slice()));
+    const folders = checkedPath(name);
+    const last = /** @type {string} */ (folders.pop());
+    let dir = this.root;
+    for (const folder of folders) {
+      const next = dir.entries.get(folder) ?? new MemDir();
+      if (!(next instanceof MemDir)) throw new Error(`invalid file name: ${name}`); // a file where a folder is needed
+      dir.entries.set(folder, next);
+      dir = next;
+    }
+    dir.entries.set(last, new MemFile(bytes.slice()));
   }
 
   /**
@@ -477,10 +486,11 @@ export class MemoryWasi {
   }
 }
 
-/** A root file name: no separator, no `.`/`..`, so it always lands at the root. */
-function checkedName(name) {
-  if (!name || name.includes('/') || name === '.' || name === '..') throw new Error(`invalid file name: ${name}`);
-  return name;
+/** The parts of a path from the root: none empty, `.` or `..`, so it always lands under the root. @param {string} path */
+function checkedPath(path) {
+  const parts = path.split('/');
+  if (parts.some((part) => part === '' || part === '.' || part === '..')) throw new Error(`invalid file name: ${path}`);
+  return parts;
 }
 
 export const WASI_ERRNO = ERRNO;

@@ -6,10 +6,10 @@
  * (word-markdown.mjs, ADR 0014; with `paragraphs`, the live Markdown's reading of the whole document: the body's
  * paragraph texts as well, word-paragraphs.mjs, and the sections read kept for its next reading,
  * word-read-cache.mjs), `{ type: 'warm', read }` to run Pandoc once at a quiet time (no answer), and
- * for a `.docx` dropped on the page `{ type: 'docx-to-markdown', id, bytes, allowLarge }` (docx-file.mjs, ADR 0014 §B).
+ * for a `.docx` dropped on the page `{ type: 'docx-to-markdown', id, bytes, allowLarge, imageFolder }` (docx-file.mjs, ADR 0014 §B and §C).
  * Worker to page: `engine` (phase updates), `engine-failed`, `progress`, `done` (with the document, its diagrams
  * per type (`types`), and, for a `.docx`, what those diagrams became (`kinds`) and its clipboard form),
- * `markdown` (with what the way back changed, `report`), `failed` (with `refusal` when ADR 0014 refused it:
+ * `markdown` (with what the way back changed, `report`, and for a `.docx` its pictures, `images`), `failed` (with `refusal` when ADR 0014 refused it:
  * `size`, with `limit` and `canOverride`, or `content`, with `reason`).
  */
 
@@ -18,6 +18,7 @@ import { createConverter } from './engine.mjs';
 import { createPreviewer } from './preview-engine.mjs';
 import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from '../../cli/src/word/word-markdown.mjs';
 import { flatOpcFromDocx, streamInflater, WordFileRefusedError, WordFileTooLargeError } from '../../cli/src/word/docx-file.mjs';
+import { namedPictures } from '../../cli/src/word/word-pictures.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
 
 /** The live Markdown's sections already read (word-read-cache.mjs): one live view per add-in pane. */
@@ -247,7 +248,7 @@ self.onmessage = (event) => {
       }
     });
   } else if (message?.type === 'docx-to-markdown') {
-    const { id, bytes, allowLarge } = message;
+    const { id, bytes, allowLarge, imageFolder } = message;
     queue = queue.then(async () => {
       try {
         const t0 = performance.now();
@@ -256,8 +257,9 @@ self.onmessage = (event) => {
         const { pandoc } = await ensureEngine();
         // The file's limits are the ones that apply: the flat text's, made for the add-in's selections, is
         // passed (base64 makes pictures a third larger), within its own hard ceiling, as in the CLI.
-        const result = markdownFromWord(pandoc.convert, flatOpc, { allowLarge: true });
-        post({ type: 'markdown', id, ...result, ms: Math.round(performance.now() - t0) });
+        const pictures = namedPictures(String(imageFolder));
+        const result = markdownFromWord(pandoc.convert, flatOpc, { allowLarge: true, pictures: pictures.store });
+        post({ type: 'markdown', id, ...result, images: pictures.images, ms: Math.round(performance.now() - t0) }, pictures.images.map((image) => image.data.buffer));
       } catch (err) {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusalOf(err) });
       }

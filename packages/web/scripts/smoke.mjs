@@ -8,6 +8,9 @@ import { startPandoc } from '../src/pandoc-wasm.mjs';
 import { createConverter } from '../src/engine.mjs';
 import { createPreviewer } from '../src/preview-engine.mjs';
 import { openZip } from '../src/zip.mjs';
+import { markdownFromWord } from '../../cli/src/word/word-markdown.mjs';
+import { flatOpcFromDocx, streamInflater } from '../../cli/src/word/docx-file.mjs';
+import { namedPictures } from '../../cli/src/word/word-pictures.mjs';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const fail = (message) => {
@@ -149,5 +152,20 @@ if (titled.length !== 1 || /<script|<img\b|example\.com/.test(block) || !/class=
 if ((block.match(/class="md2n-author"/g) ?? []).length !== 1 || !/class="md2n-abstract"><p>Court\.<\/p>/.test(block)) fail(`preview: authors or abstract not as in Word: ${block}`);
 if ((await previewer.sections('---\nlang: fr\n---\n\nTexte.\n')).length !== 1) fail('preview: a title block drawn for a front matter without title');
 if (!/Première[\s\S]*Seconde/.test(whole) || !/Lamport/.test(whole)) fail('preview: footnotes or bibliography missing from the whole reading');
+
+// Pictures, both ways (ADR 0014 §C): a Word document's come out beside its Markdown, under a folder name full of
+// what a link has to escape, and go back into the document made from that Markdown.
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const illustrated = await convert('# Plan\n\n![Le plan](plan.png)\n', { clipboardCopy: false, resources: { 'plan.png': png } });
+const folder = 'été 100% (1) #2-images';
+const pictures = namedPictures(folder);
+const back = markdownFromWord(pandoc.convert, await flatOpcFromDocx(illustrated.document, { inflate: streamInflater }), { pictures: pictures.store });
+if (pictures.images.length !== 1 || !png.equals(pictures.images[0].data)) fail('pictures: not given back as they were');
+if (back.report.images !== 0 || !/!\[Le plan\]\(\S+-images\/image-1\.png\)/.test(back.markdown)) fail(`pictures: not named in the Markdown: ${back.markdown}`);
+for (const format of /** @type {const} */ (['docx', 'odt'])) {
+  const again = await convert(back.markdown, { format, clipboardCopy: false, resources: { [`${folder}/image-1.png`]: pictures.images[0].data } });
+  const media = (await openZip(again.document)).pkg.names().filter((n) => /\.png$/i.test(n) && !/thumbnail/i.test(n));
+  if (again.warnings.length > 0 || media.length !== 1) fail(`pictures: lost on the way to .${format}: ${again.warnings.join('; ')}`);
+}
 
 console.log('smoke: OK');

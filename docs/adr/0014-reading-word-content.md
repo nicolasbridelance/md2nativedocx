@@ -111,12 +111,16 @@ le charger, un fichier dont la taille dépasse déjà 200 Mo.
 - 10 000 entrées au plus ; ZIP64, chiffrement, archive multi-volume : refusés (déjà le cas) ;
 - puis exactement le même chemin que A (flat OPC, mêmes contrôles et même nettoyage).
 
-### C. Les images, écrites à côté du Markdown (CLI et VS Code, 2026-12-13)
+### C. Les images, écrites à côté du Markdown (CLI, VS Code et site, 2026-12-13)
 
 Le CLI et VS Code ont un dossier où écrire, ce que l'add-in n'a pas (son presse-papiers ne porte que du texte) :
 les images du document deviennent des fichiers dans `<document>-images/`, et le Markdown les nomme
-(`packages/cli/src/word/word-pictures.mjs`, `packages/cli/src/pictureFolder.mjs`). L'add-in, le site et la fusion
+(`packages/cli/src/word/word-pictures.mjs`, `packages/cli/src/pictureFolder.mjs`). L'add-in et la fusion
 (ADR 0015) gardent `[image: …]`.
+
+Le site (même jour) n'écrit pas sur le disque : les images restent dans l'onglet, et la personne enregistre un
+`.zip` qui contient le Markdown et le même dossier. Mêmes contrôles, même code (`namedPictures`). Elles servent
+aussi à reconvertir ce Markdown sur la page.
 
 | Contrôle | Valeur | Pourquoi |
 |---|---|---|

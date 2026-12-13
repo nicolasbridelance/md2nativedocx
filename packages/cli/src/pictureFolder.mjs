@@ -7,33 +7,15 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ConversionError } from './convert.mjs';
-
-/** A relative path as a Markdown link target: what would end or change it is percent-encoded. @param {string} path */
-export function linkTarget(path) {
-  return path.replace(/\\/g, '/').replace(/[\s%#?()<>[\]"'`*|]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
-}
+import { namedPictures } from './word/word-pictures.mjs';
 
 /**
- * Names each picture as it comes, and keeps its bytes until the conversion has succeeded.
+ * The pictures of a document, named around the files already in their folder.
  * @param {string} link The folder as the Markdown names it.
  * @param {string} [directory] The same folder on disk, whose files are left alone.
  */
 export function pictureFolder(link, directory) {
-  /** @type {Array<{ name: string, data: Uint8Array }>} */
-  const images = [];
-  let n = 0;
-  return {
-    /** Every picture, those the folder already has included. */
-    images,
-    /** @type {import('./word/word-pictures.mjs').PictureStore} */
-    store(data, extension) {
-      let name;
-      do name = `image-${++n}.${extension}`;
-      while (directory && isOtherFile(join(directory, name), data));
-      images.push({ name, data });
-      return `${linkTarget(link)}/${name}`;
-    },
-  };
+  return namedPictures(link, directory ? (name, data) => isOtherFile(join(directory, name), data) : undefined);
 }
 
 /** @param {string} path @param {Uint8Array} data */

@@ -41,6 +41,7 @@ export const messages = {
   charCount: (n) => `${n.toLocaleString('ru')} ${plural(n, ['символ', 'символа', 'символов'])}`,
   docxReading: (name) => `Чтение ${name} в Markdown…`,
   docxDone: (name) => `${name} теперь в Markdown, в редакторе выше. Ничего не покинуло ваш браузер.`,
+  docxZip: (n) => `Скачать Markdown с рисунками (.zip, рисунков: ${n})`,
   docxTooLarge: (limit) => `После распаковки этот документ больше ${limit} МБ: его чтение может на время замедлить страницу.`,
   docxOpenAnyway: 'Всё равно открыть',
   docxTooLargeNever: (limit) => `После распаковки этот документ больше ${limit} МБ, а такие эта страница не читает никогда.`,

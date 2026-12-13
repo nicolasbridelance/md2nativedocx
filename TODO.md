@@ -841,7 +841,8 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   - options de page et de typographie (`referenceDocBuilder` à passer sur `DocxPackage`, comme le
     post-traitement), tableaux en paysage (le filtre lit `os.getenv`, absent de `pandoc.wasm` : passer
     par des métadonnées Pandoc, ce qui servirait aussi le CLI) ;
-  - images du Markdown (déposer les fichiers avec le `.md`, passés à `pandoc.wasm`) ;
+  - images du Markdown (déposer les fichiers avec le `.md`, passés à `pandoc.wasm` ; celles d'un `.docx` ouvert sur la
+    page le sont déjà, `resources`) ;
   - `.pptx` : le moteur attend `pandoc.wasm` alors que le deck s'en passe (un diagramme seul pourrait
     partir sans les 17 Mo) ;
   - avertissements du moteur en anglais seulement, même sur la page en français ;
@@ -1008,7 +1009,9 @@ VS Code et le site.
       `<document>-images`, légende numérotée comprise (`{#fig:x width=…}`). Vérifié sur un document fait par Word 16 (JPEG,
       SVG avec son PNG, EMF, image liée, image habillée), avec Pandoc 3.1.3 et 3.14, et dans un vrai VS Code. Dans
       l'add-in, le presse-papiers ne porte que du texte : `[image: …]` reste. Restes :
-  - [ ] site : le Markdown et ses images dans une archive `.zip` (le moteur est prêt : option `pictures`) ;
+  - [x] site (2026-12-13) : sous l'éditeur, le Markdown (retouches comprises) et ses images dans un `.zip` ; reconverti
+        sur la page, le document garde ses images. Vérifié dans Chrome sans interface (`.docx` et `.odt`). L'aperçu
+        ne montre pas les images, et après un rechargement le brouillon les nomme sans les avoir ;
   - [ ] une image sans légende numérotée perd la largeur choisie dans Word (le Markdown de GitHub n'en a pas) ;
   - [ ] fusion (`--merge-into`) : une image ajoutée dans Word est signalée, pas reprise ;
   - [ ] légende faite par Word (Insérer une légende) : Pandoc 3.14 en retire « Figure 1 » et laisse « : texte ».
