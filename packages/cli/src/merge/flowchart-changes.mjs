@@ -84,16 +84,32 @@ function pairNodes(a, b, ids) {
 const quoted = (/** @type {string} */ label) => `"${plainLabel(label)}"`;
 
 /**
+ * `b` in the ids of `a`: a box of both has the id it has in `a`, a new box one that `a` does not use. Without this,
+ * a made-up id (`n3`) would name one box in `a` and another in `b`.
  * @param {Scan} a @param {Scan} b @param {boolean} ids See {@link pairNodes}.
+ * @returns {Scan}
+ */
+export function alignedTo(a, b, ids) {
+  const pairs = pairNodes(a, b, ids);
+  // No Mermaid id has a quote in it.
+  const name = (/** @type {string} */ id) => pairs.get(id) ?? (b.nodes.has(id) && a.nodes.has(id) ? `${id}'` : id);
+  return {
+    ...b,
+    nodes: new Map([...b.nodes.values()].map((n) => [name(n.id), { ...n, id: name(n.id) }])),
+    edges: b.edges.map((e) => ({ ...e, from: name(e.from), to: name(e.to) })),
+  };
+}
+
+/**
+ * @param {Scan} a @param {Scan} b In the ids of `a`, see {@link alignedTo}.
  * @returns {Change[]}
  */
-export function flowchartChanges(a, b, ids) {
-  const pairs = pairNodes(a, b, ids);
+export function flowchartChanges(a, b) {
   const isFrame = (/** @type {Scan} */ s, /** @type {string} */ id) => s.subgraphs.some((g) => g.id === id);
   /** @type {Change[]} */
   const changes = [];
   for (const n of b.nodes.values()) {
-    const from = a.nodes.get(pairs.get(n.id) ?? '');
+    const from = a.nodes.get(n.id);
     if (!from) {
       if (!isFrame(b, n.id)) changes.push({ type: 'addNode', node: n });
       continue;
@@ -107,11 +123,9 @@ export function flowchartChanges(a, b, ids) {
       changes.push({ type: 'grouping', what: `the box ${quoted(n.label)} is now ${where}` });
     }
   }
-  const kept = new Set(pairs.values());
-  for (const n of a.nodes.values()) if (!kept.has(n.id) && !isFrame(a, n.id)) changes.push({ type: 'deleteNode', id: n.id });
+  for (const n of a.nodes.values()) if (!b.nodes.has(n.id) && !isFrame(a, n.id)) changes.push({ type: 'deleteNode', id: n.id });
 
-  const idOf = (/** @type {string} */ id) => pairs.get(id) ?? id;
-  const left = numberedEdges(b.edges.map((e) => ({ ...e, from: idOf(e.from), to: idOf(e.to) })));
+  const left = numberedEdges(b.edges);
   // Between two boxes, the arrows that say the same first: of two parallel arrows, either may be the deleted one.
   const rest = numberedEdges(a.edges).filter((o) => {
     const i = left.findIndex((t) => t.key === o.key && t.edge.label === o.edge.label && t.edge.arrow === o.edge.arrow);
@@ -180,8 +194,8 @@ export function drawingChanges(was, is) {
   if (was.kind === is.kind && was.exact === is.exact) return [];
   if (was.kind !== 'other' && is.kind !== 'other' && isFlowchart(was.exact) && isFlowchart(is.exact)) {
     const a = scanFlowchart(was.exact);
-    const b = scanFlowchart(is.exact);
-    return flowchartChanges(a, b, was.kind === 'shapes' && is.kind === 'shapes').map((c) => describeChange(c, a, b));
+    const b = alignedTo(a, scanFlowchart(is.exact), was.kind === 'shapes' && is.kind === 'shapes');
+    return flowchartChanges(a, b).map((c) => describeChange(c, a, b));
   }
   const left = was.exact.split('\n');
   const right = is.exact.split('\n');

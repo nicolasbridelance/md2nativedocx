@@ -137,6 +137,25 @@ test('mergeDiagram: SmartArt, ids made up and arrow labels joined to their box',
   assert.equal(merged.source, `${source.replace('|oui|', '|disponible|').replace('Expédier', 'Livrer')}  archiver["Archiver"]\n  ship --> archiver\n`);
 });
 
+test('mergeDiagram: a box put between two others, in a SmartArt and where the author uses the ids readers make up', () => {
+  const chain = (/** @type {string[]} */ ...texts) =>
+    ['flowchart LR', ...texts.map((t, i) => `  n${i + 1}["${t}"]`), ...texts.slice(1).map((_, i) => `  n${i + 1} --> n${i + 2}`)].join('\n');
+  const source = 'flowchart LR\n  a[Check] -->|yes| b[Pack]\n  b -->|then| c[Ship]\n  c --> d[Close]\n';
+  const inserted = mergeDiagram(
+    source,
+    { kind: 'smartart', exact: chain('Check', 'yes : Pack', 'then : Ship', 'Close') },
+    { kind: 'smartart', exact: chain('Check', 'yes : Pack', 'Weigh', 'then : Ship', 'Close') },
+  );
+  assert.deepEqual(inserted.problems, []);
+  assert.equal(inserted.source, 'flowchart LR\n  a[Check] -->|yes| b[Pack]\n  c[Ship]\n  c --> d[Close]\n  weigh["Weigh"]\n  b --> weigh\n  weigh -->|"then"| c\n');
+
+  // n1 now has the text of n2, and n2 a new one: two boxes still, never an arrow from a box to itself.
+  const own = 'flowchart LR\n  n1[A] --> n2[B]\n';
+  const { source: renamed } = mergeDiagram(own, { kind: 'shapes', exact: chain('A', 'B') }, { kind: 'shapes', exact: chain('B', 'C') });
+  assert.doesNotMatch(renamed, /(\w+) --> \1\b/);
+  assert.match(renamed, /n2 --> c$/m);
+});
+
 test('mergeDiagram: other diagrams, a text in its place, a chart value, and a warning when it cannot be read', () => {
   const mindmap = 'mindmap\n  root((Projet))\n    Budget\n    Équipe\n';
   const drawn = 'flowchart LR\n  n1(("Projet"))\n  n2["Budget"]\n  n3["Équipe"]\n  n1 --> n2\n  n1 --> n3';

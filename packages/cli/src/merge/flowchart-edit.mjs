@@ -4,7 +4,7 @@
  * problem, in words, and the source is left as it is there.
  */
 
-import { describeChange, drawingChanges, flowchartChanges, numberedEdges } from './flowchart-changes.mjs';
+import { alignedTo, describeChange, drawingChanges, flowchartChanges, numberedEdges } from './flowchart-changes.mjs';
 import { isFlowchart, plainLabel, scanFlowchart, styledId } from './flowchart-scan.mjs';
 import { mergeText } from './text-merge.mjs';
 
@@ -170,7 +170,8 @@ function authorsNodes(scan, base, ids) {
 
 /**
  * The author's flowchart with the changes made in Word.
- * @param {string} source @param {Scan} base @param {Scan} theirs @param {Change[]} changes In the ids of `base`.
+ * @param {string} source @param {Scan} base @param {Scan} theirs In the ids of `base`, like `changes`.
+ * @param {Change[]} changes
  * @param {boolean} ids False when the diagram is a SmartArt: its ids are made up.
  * @returns {Merged}
  */
@@ -310,10 +311,18 @@ function editFlowchart(source, base, theirs, changes, ids) {
     if (node.colours.size > 0) styles.push(`style ${id} ${[...node.colours].map(([k, v]) => `${k}:${v}`).join(',')}`);
     settle(c, true);
   }
+  /** In a SmartArt, "oui : Préparer" put after another box: its label goes to its new arrow. @param {string} id */
+  const joinedLabel = (id) => {
+    const node = ids ? undefined : nodeOf(id);
+    const says = node && scan.edges.some((e) => e.to === node.id && e.label && plainLabel(base.nodes.get(id)?.label ?? '').startsWith(`${plainLabel(e.label)} : `));
+    const now = theirs.nodes.get(id)?.label ?? '';
+    return says && now.includes(' : ') ? now.slice(0, now.indexOf(' : ')) : '';
+  };
   for (const c of changes) {
     if (c.type !== 'addEdge') continue;
     const [from, to] = [c.edge.from, c.edge.to].map((id) => added.get(id) ?? idOf(id));
-    if (from !== undefined && to !== undefined) lines.push(`${from} ${c.edge.arrow}${c.edge.label ? `|"${c.edge.label}"|` : ''} ${to}`);
+    const label = c.edge.label || joinedLabel(c.edge.to);
+    if (from !== undefined && to !== undefined) lines.push(`${from} ${c.edge.arrow}${label ? `|"${label}"|` : ''} ${to}`);
     settle(c, from !== undefined && to !== undefined);
   }
   if (lines.length + styles.length > 0) {
@@ -365,7 +374,7 @@ export function mergeDiagram(source, base, theirs) {
   }
   const ids = base.kind === 'shapes';
   const before = scanFlowchart(base.exact);
-  const after = scanFlowchart(theirs.exact);
-  const changes = flowchartChanges(before, after, ids);
+  const after = alignedTo(before, scanFlowchart(theirs.exact), ids);
+  const changes = flowchartChanges(before, after);
   return isFlowchart(source) ? editFlowchart(source, before, after, changes, ids) : editLabels(source, before, after, changes);
 }
