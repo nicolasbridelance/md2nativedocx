@@ -5,6 +5,16 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **Merge of Word's edits: diagrams in a table.** A flowchart in a cell of a grid table now gets the edits made to it
+  in Word, as any other. Rows added or deleted in Word are too. A column is widened only when its new content does not
+  fit, and the merge says so.
+
+### Fixed
+- **Merge of Word's edits: a text edited in a grid table** (`+---+---+`) moved the borders of its line, and the merged
+  Markdown no longer had a table there (the merge warned that the result differed). Each cell is now edited by itself
+  and the table drawn again, long texts wrapped in their column.
+
 ## [0.23.1] — 2026-12-13
 
 ### Added

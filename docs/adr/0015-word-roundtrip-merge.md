@@ -1,6 +1,6 @@
 # ADR 0015 — Aller-retour complet : fusionner les retouches de Word dans le Markdown d'origine
 
-- **Statut :** **Accepté** (2026-12-12, D1 à D5 selon les recommandations). Toutes faites (D4 le 2026-12-13).
+- **Statut :** **Accepté** (2026-12-12, D1 à D5 selon les recommandations). Toutes faites (D4 le 2026-12-13), tableaux à grille compris.
 - **Lié :** `docs/specs/03-v3-human-editing-roundtrip-spec.md`, `TODO.md` §5.4, ADR 0014 (lecture de Word),
   mesures : `docs/adr/spikes/spike-v3-word-roundtrip/README.md`.
 
@@ -69,9 +69,19 @@ défaut ne change pas. Quand une retouche d'un flowchart en SmartArt ne peut pas
 l'option. Mesuré : boîtes et libellés renommés, boîte ajoutée, insérée
 ou supprimée reviennent aussi d'un SmartArt ; il se trompe de boîte quand un renommage voisine un ajout. L'option ne vaut que pour les flowcharts : les autres types en formes ne se relisent pas.
 
+## Fait : les tableaux à grille (2026-12-13)
+
+Un diagramme ne tient dans un tableau Markdown que sous la forme *grid table* (`+---+---+`), où chaque colonne est une position sur
+la ligne. Une retouche de texte y décalait donc les bordures et cassait le tableau (signalé, mais faux, de 0.23.0 à 0.23.1).
+`grid-table.mjs` démonte le tableau en cellules et ne redessine que ce qui change ; `table-merge.mjs` apparie les lignes
+et fusionne chaque cellule comme un texte, son diagramme compris. Le lecteur marque, pour la fusion seulement, où étaient les
+paragraphes et les puces d'une cellule. Un texte trop long est replié dans sa colonne ; du code trop long élargit la
+colonne, ce qui est dit (sa part de la page change). Vérifié dans Word 16 : boîte renommée ou supprimée, texte, paragraphe, puce,
+ligne ajoutée ou supprimée, tous exacts ; colonne ajoutée, refusée et signalée.
+
 ## Limites connues
 
-- Une retouche dans un diagramme placé dans un tableau est signalée, pas reportée.
+- Un tableau aux cellules fusionnées, ou dont une colonne a été ajoutée ou supprimée dans Word, est gardé tel quel et signalé.
 - Une boîte déplacée dans un autre sous-graphe est signalée : la géométrie ne dit pas si c'était voulu.
 - Un diagramme qui n'est pas un flowchart mais dessiné en SmartArt (carte mentale, classes) ne reçoit que les textes renommés.
 

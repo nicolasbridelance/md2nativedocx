@@ -79,7 +79,8 @@ Checked in real Word: the spike's eight edits and six harder ones, in DrawingML 
 Word Edits into the Original Markdown* in VS Code (right-click on a `.docx`, shown as a comparison). How it works, what was
 checked and its limits: ADR 0015. Code in `packages/cli/src/merge/` (`word-merge.mjs` is the entry), the reader's `merge`
 option in `word-markdown.mjs`. D4 done and released the same day (`6806479`: cli and `md2nativedocx` 0.16.0, mcp 0.10.2, extension 0.23.1, which also fixes a box inserted in a SmartArt merged as an arrow to itself): `--no-smartart`
-in the CLI. Next: diagrams inside table cells, reported today, not merged.
+in the CLI. **Grid tables merged cell by cell** (2026-12-13, after 0.23.1, not released yet): a diagram in a cell gets
+Word's edits, and a text edited in such a table no longer breaks it (a defect of 0.23.0 and 0.23.1). ADR 0015.
 
 ## Session 2026-12-11: output names, usage figures, `npx md2nativedocx`
 

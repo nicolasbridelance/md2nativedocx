@@ -13,7 +13,14 @@
  * and definitions, a code block's lines, and a nested table's cells (`, ` within a row, rows as parts).
  * Formatting inside a line (bold, links, code spans, notes) is kept. The tables changed are counted, for the
  * pane to say so.
+ *
+ * The merge of Word's edits (ADR 0015) needs to know where the parts were, to put them back in a grid table: with
+ * `marks`, {@link CELL_BREAK} stands before each separator and {@link CELL_ITEM} before each item of a bullet list.
  */
+
+/** Two of Unicode's noncharacters, kept for a program's own use: no text has them. */
+export const CELL_BREAK = '\ufdd0';
+export const CELL_ITEM = '\ufdd1';
 
 const SENTENCE_END = /[.!?:;。！？：；]$/;
 
@@ -49,15 +56,17 @@ function lines(inlines) {
 
 /**
  * Parts joined into one line: `; ` between them, a space only after a part that ends a sentence.
- * @param {Node[][]} parts @param {Node[]} [separator] What goes between parts instead of `; `.
+ * @param {Node[][]} parts @param {boolean} marks See {@link CELL_BREAK}.
+ * @param {Node[]} [separator] What goes between parts instead of `; `.
  * @returns {Node[]}
  */
-function joined(parts, separator) {
+function joined(parts, marks, separator) {
   /** @type {Node[]} */
   const out = [];
   for (const part of parts.map(trimmed).filter((p) => p.length > 0)) {
     if (out.length) {
       const last = out[out.length - 1];
+      if (marks && !separator) out.push(str(CELL_BREAK));
       if (separator) out.push(...separator);
       else if (last.t === 'Str' && SENTENCE_END.test(last.c)) out.push({ t: 'Space' });
       else out.push(str(';'), { t: 'Space' });
@@ -78,9 +87,9 @@ function trimmed(inlines) {
 
 /**
  * The parts of a sequence of blocks, each one line of inlines.
- * @param {Node[]} blocks @returns {Node[][]}
+ * @param {Node[]} blocks @param {boolean} marks @returns {Node[][]}
  */
-function blockParts(blocks) {
+function blockParts(blocks, marks) {
   return blocks.flatMap((block) => {
     switch (block.t) {
       case 'Plain':
@@ -93,24 +102,27 @@ function blockParts(blocks) {
       case 'CodeBlock':
         return String(block.c[1]).split('\n').filter((l) => l.trim()).map((l) => [{ t: 'Code', c: [['', [], []], l] }]);
       case 'BulletList':
-        return block.c.map((/** @type {Node[]} */ item) => joined(blockParts(item)));
+        return block.c.map((/** @type {Node[]} */ item) => {
+          const line = joined(blockParts(item, marks), marks);
+          return marks && line.length > 0 ? [str(CELL_ITEM), ...line] : line;
+        });
       case 'OrderedList': {
         const start = Number(block.c[0][0]) || 1;
-        return block.c[1].map((/** @type {Node[]} */ item, /** @type {number} */ i) => [str(`${start + i}.`), { t: 'Space' }, ...joined(blockParts(item))]);
+        return block.c[1].map((/** @type {Node[]} */ item, /** @type {number} */ i) => [str(`${start + i}.`), { t: 'Space' }, ...joined(blockParts(item, marks), marks)]);
       }
       case 'DefinitionList':
         return block.c.map((/** @type {[Node[], Node[][]]} */ [term, definitions]) => {
-          const meaning = joined(definitions.map((d) => joined(blockParts(d))));
+          const meaning = joined(definitions.map((d) => joined(blockParts(d, marks), marks)), marks);
           return meaning.length ? [...term, str(':'), { t: 'Space' }, ...meaning] : term;
         });
       case 'BlockQuote':
-        return blockParts(block.c);
+        return blockParts(block.c, marks);
       case 'Div':
-        return blockParts(block.c[1]);
+        return blockParts(block.c[1], marks);
       case 'Figure':
-        return blockParts(block.c[2]);
+        return blockParts(block.c[2], marks);
       case 'Table':
-        return tableRows(block).map((row) => joined(row.map((cell) => joined(blockParts(cell[4]))), [str(','), { t: 'Space' }]));
+        return tableRows(block).map((row) => joined(row.map((cell) => joined(blockParts(cell[4], marks), marks)), marks, [str(','), { t: 'Space' }]));
       default:
         // HorizontalRule, RawBlock (already removed by `sanitize`), Null: nothing to read.
         return [];
@@ -136,11 +148,12 @@ function tableRows(table) {
  * Nested tables inside a cell are read into that cell's line, so only tables outside cells remain tables.
  * @param {unknown} node A Pandoc AST, or part of one.
  * @param {{ tablesFlattened: number }} report Counts the tables that had a cell changed.
+ * @param {boolean} [marks] For the merge: where the parts of a cell were is marked.
  * @returns {unknown} `node`.
  */
-export function withSingleLineCells(node, report) {
+export function withSingleLineCells(node, report, marks = false) {
   if (Array.isArray(node)) {
-    for (const item of node) withSingleLineCells(item, report);
+    for (const item of node) withSingleLineCells(item, report, marks);
     return node;
   }
   if (!node || typeof node !== 'object') return node;
@@ -150,7 +163,7 @@ export function withSingleLineCells(node, report) {
     for (const cells of tableRows(el)) {
       for (const cell of cells) {
         if (isSingleLine(cell[4])) continue;
-        const line = joined(blockParts(cell[4]));
+        const line = joined(blockParts(cell[4], marks), marks);
         cell[4] = line.length ? [{ t: 'Plain', c: line }] : [];
         changed = true;
       }
@@ -158,6 +171,6 @@ export function withSingleLineCells(node, report) {
     if (changed) report.tablesFlattened++;
     return node;
   }
-  for (const value of Object.values(el)) withSingleLineCells(value, report);
+  for (const value of Object.values(el)) withSingleLineCells(value, report, marks);
   return node;
 }

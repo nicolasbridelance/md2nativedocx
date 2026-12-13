@@ -559,7 +559,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge);
   // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
   const ast = /** @type {{ meta: Record<string, unknown> }} */ (
-    withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report), created, options.merge))
+    withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report, options.merge), created, options.merge))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   // `-raw_html`: Markdown that stays Markdown, no HTML a viewer could run; `wrap: none`: one line per paragraph;

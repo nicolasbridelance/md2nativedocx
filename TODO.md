@@ -1084,4 +1084,5 @@ VS Code et le site.
       spike d'abord, après les lots A à C. L'ancienne entrée « Spike V3.0 » du §4 est reprise ici.
       **Spike fait le 2026-12-12** (`docs/adr/spikes/spike-v3-word-roundtrip/README.md`) ; **ADR 0015 accepté** (D1 à D5).
       D1 à D5 faits : `--merge-into` dans la CLI, comparaison dans VS Code (publiés le 2026-12-13). D4 : `--no-smartart`
-      (publié le 2026-12-13). Reste : les diagrammes placés dans un tableau (signalés, pas reportés).
+      (publié le 2026-12-13). Diagrammes et textes des tableaux à grille :
+      faits le 2026-12-13, pas encore publiés. Reste : tableaux aux cellules fusionnées, colonne ajoutée ou supprimée (signalés).

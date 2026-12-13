@@ -11,6 +11,9 @@
 /** Edits beyond which two texts are not compared word by word: the cost grows with the square of it. */
 const MAX_EDITS = 3000;
 
+/** What Word gives back as text: a block holding it is never replaced whole by Word's version. */
+export const RICH = /!\[|\[[^\]\n]*@|(?:^|[\s(])@[\w{]|\$|<[A-Za-z!/]|\{[#.=%]|\]\[|`{3}|~{3}|\\[A-Za-z]{2,}|:::|\^\[/;
+
 /**
  * @typedef {{ aStart: number, aEnd: number, bStart: number, bEnd: number }} Hunk
  */
@@ -248,6 +251,28 @@ export function pairTexts(a, b) {
     }
     x = h.aEnd;
     y = h.bEnd;
+  }
+  return pairs;
+}
+
+/**
+ * {@link pairTexts}, then, between two paired ones, those left when there are as many on each side: changed beyond
+ * recognition, not replaced.
+ * @param {readonly string[]} a @param {readonly string[]} b
+ */
+export function pairInPlace(a, b) {
+  const pairs = pairTexts(a, b);
+  for (let start = 0; start < pairs.length; ) {
+    if (pairs[start] >= 0) {
+      start++;
+      continue;
+    }
+    let end = start;
+    while (end < pairs.length && pairs[end] < 0) end++;
+    const first = start === 0 ? 0 : pairs[start - 1] + 1;
+    const last = end < pairs.length ? pairs[end] : a.length;
+    if (last - first === end - start) for (let k = start; k < end; k++) pairs[k] = first + k - start;
+    start = end;
   }
   return pairs;
 }

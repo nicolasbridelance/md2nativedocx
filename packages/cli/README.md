@@ -222,7 +222,9 @@ the Word document, and what differs is listed, with its line when it is known. N
 warning:
 
 - an edit on something the conversion wrote (a formatted citation, the bibliography);
-- an edit in a diagram that cannot be read back from Word (sequence, class drawn as shapes, C4…), or in a table cell;
+- an edit in a diagram that cannot be read back from Word (sequence, class drawn as shapes, C4…);
+- an edit in a table with merged cells, or a column added or deleted (the other edits of a table are carried,
+  cell by cell, a diagram in a cell included);
 - a box moved into or out of a subgraph;
 - pictures added in Word, which are only named.
 
