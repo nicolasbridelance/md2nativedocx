@@ -247,7 +247,7 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
       if (message.type === 'preview-failed') {
         if (!page || page.keys().length === 0) placeholder(t.previewFailed(message.message), true);
         shownText = null;
-      } else if (message.mode === 'whole') showWhole(message.html);
+      } else if (message.mode === 'whole') page?.showWhole(message.html);
       else showSections(message.sections);
       return true;
     },
