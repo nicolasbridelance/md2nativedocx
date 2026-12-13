@@ -5,6 +5,15 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **Open Word Document as Markdown: the pictures come too.** They are written in `report-images`, beside
+  `report.docx`, and the Markdown shows them where they were, numbered captions included. No file there is ever
+  replaced. The command line does the same beside its output (`--images <folder>` to choose another place).
+
+### Fixed
+- A picture linked from outside a Word document vanished from its Markdown without a word; it now leaves
+  `[image: …]` and is counted.
+
 ## [0.25.0] — 2026-12-13
 
 ### Added

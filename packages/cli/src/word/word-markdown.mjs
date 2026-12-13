@@ -34,7 +34,9 @@
  * - this project's numbered captions and cross-references come back in crossrefs.lua's syntax, `@fig:x`
  *   (`word-crossrefs.mjs`);
  * - tracked changes and comments come back as CriticMarkup (`{++ ++}`, `{-- --}`, `{>> <<}`), counted, the
- *   form the Markdown → Word direction turns into revisions and comments again (`word-critic.mjs`).
+ *   form the Markdown → Word direction turns into revisions and comments again (`word-critic.mjs`);
+ * - a picture becomes `[image: its alternative text]`, counted, unless the caller takes pictures
+ *   (`options.pictures`): then it is named, `![…](…)`, and its bytes are the caller's (`word-pictures.mjs`).
  */
 
 import { bodyParagraphTexts } from './word-paragraphs.mjs';
@@ -44,6 +46,7 @@ import { withTightLists } from './word-lists.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
 import { withCalloutMarkers, withCallouts } from './word-callouts.mjs';
 import { withCrossReferences } from './word-crossrefs.mjs';
+import { pictureTargets, withoutSvgTwins, withPictureCaptions } from './word-pictures.mjs';
 import { mermaidFromSmartArt } from './word-smartart.mjs';
 import { mermaidFromChart } from './word-chart.mjs';
 import { connectorRules, mermaidFromCanvas } from './word-flowchart.mjs';
@@ -195,7 +198,7 @@ export function docxFromParts(parts) {
  * What the conversion changed on the way, for the pane's summary: nothing is dropped silently.
  * @typedef {object} WordMarkdownReport
  * @property {number} unsafeLinks Links that kept their text but lost a target outside {@link SAFE_SCHEMES}.
- * @property {number} images Pictures written as `[image: …]`.
+ * @property {number} images Pictures written as `[image: …]`: all of them, or with `pictures` those not taken.
  * @property {number} drawings Drawings Pandoc does not read (shapes, charts Mermaid cannot draw, SmartArt not
  *   drawn by this project) written as `[drawing: …]`. A SmartArt this project wrote, a pie, bar, line or radar
  *   chart and a canvas of shapes and connectors that reads as a flowchart come back as Mermaid, not counted.
@@ -219,6 +222,9 @@ export function docxFromParts(parts) {
  *   in a document in compatibility mode (verified 2026-12-05: a `.docx` written by Pandoc, opened in Word
  *   16.0.20625, our flowchart and sequence diagram came back from `WordOpenXML` as `v:group`), and Pandoc
  *   drops such a group without a trace.
+ *
+ * A picture linked from outside the document (`r:link` without `r:embed`), which Pandoc drops without a trace, leaves
+ * `[image: …]` and is counted as a picture.
  *
  * A drawing for which `diagramSource` gives a Mermaid source (our SmartArt, a chart, a flowchart drawn as shapes)
  * is not counted: it leaves a marker instead, a word found nowhere in the document, which
@@ -246,6 +252,14 @@ function withDrawingPlaceholders(xml, report, diagramSource, describe) {
     const block = xml.slice(m.index, end);
     start.lastIndex = end;
     const drawingML = block.includes('<w:drawing');
+    const linked = drawingML && /<a:blip\b[^>]*\br:link=/.test(block) && !/\br:embed="[^"]/.test(block);
+    if (linked) {
+      const name = / descr="([^"]*)"/.exec(/<wp:docPr\b[^>]*>/.exec(block)?.[0] ?? '')?.[1].replace(/&#x?[0-9a-fA-F]+;/g, ' ');
+      report.images++;
+      out += xml.slice(at, m.index) + `<w:t xml:space="preserve">${name ? `[image: ${name}]` : '[image]'}</w:t>`;
+      at = end;
+      continue;
+    }
     if (drawingML ? block.includes('<pic:pic') : !block.includes('<w:pict') || block.includes('<v:imagedata')) continue;
     let alt = '';
     if (drawingML) {
@@ -461,15 +475,17 @@ function isSafeTarget(url) {
 }
 
 /**
- * Rewrites the Pandoc AST in place: unsafe link targets removed, pictures as their alternative text.
+ * Rewrites the Pandoc AST in place: unsafe link targets removed, pictures as their alternative text
+ * unless `pictureTarget` gives them one.
  * @param {unknown} node
  * @param {WordMarkdownReport} report
+ * @param {(source: string) => string | null} pictureTarget
  * @returns {unknown}
  */
-function sanitize(node, report) {
+function sanitize(node, report, pictureTarget) {
   if (Array.isArray(node)) {
     return node.flatMap((item) => {
-      const out = sanitize(item, report);
+      const out = sanitize(item, report, pictureTarget);
       return out && typeof out === 'object' && '__splice' in out ? /** @type {{ __splice: unknown[] }} */ (out).__splice : [out];
     });
   }
@@ -479,16 +495,18 @@ function sanitize(node, report) {
     const [, content, [url]] = el.c;
     if (!isSafeTarget(String(url))) {
       report.unsafeLinks++;
-      return { __splice: /** @type {unknown[]} */ (sanitize(content, report)) };
+      return { __splice: /** @type {unknown[]} */ (sanitize(content, report, pictureTarget)) };
     }
   }
   if (el.t === 'Image') {
+    const alt = /** @type {unknown[]} */ (sanitize(el.c[1], report, pictureTarget));
+    const target = pictureTarget(String(el.c[2][0]));
+    if (target !== null) return { t: 'Image', c: [el.c[0], alt, [target, '']] };
     report.images++;
-    const alt = /** @type {unknown[]} */ (sanitize(el.c[1], report));
     return { __splice: [{ t: 'Str', c: '[image' }, ...(alt.length ? [{ t: 'Str', c: ':' }, { t: 'Space' }, ...alt] : []), { t: 'Str', c: ']' }] };
   }
   if (el.t === 'RawInline' || el.t === 'RawBlock') return { __splice: [] };
-  for (const key of Object.keys(el)) /** @type {any} */ (el)[key] = sanitize(/** @type {any} */ (el)[key], report);
+  for (const key of Object.keys(el)) /** @type {any} */ (el)[key] = sanitize(/** @type {any} */ (el)[key], report, pictureTarget);
   return el;
 }
 
@@ -498,13 +516,13 @@ function sanitize(node, report) {
  * @param {(options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string }} convert
  *   One `pandoc.wasm` run (`startPandoc(...).convert`).
  * @param {string} flatOpc What `getOoxml()` returned for the selection or the document.
- * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean, merge?: boolean, cache?: import('./word-read-cache.mjs').ReadCache }} [options]
+ * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean, merge?: boolean, pictures?: import('./word-pictures.mjs').PictureStore, cache?: import('./word-read-cache.mjs').ReadCache }} [options]
  *   `allowLarge`, `limits`: see {@link partsFromFlatOpc}; `paragraphs`: also return the text of each body
  *   paragraph as Word counts them (`word-paragraphs.mjs`), for the add-in's live Markdown; `cache`: read the
  *   body section by section, keeping each section's reading there for the next call (`word-read-cache.mjs`,
  *   the live Markdown again, which reads the same document after each change); `merge`: the reading the merge of
  *   Word's edits compares (ADR 0015): drawings as tokens described in `drawings`, labels that do not depend on the
- *   captions' words, no table of contents.
+ *   captions' words, no table of contents; `pictures`: receives each picture's bytes and names it in the Markdown.
  * @returns {{ markdown: string, report: WordMarkdownReport, paragraphs?: string[], drawings?: MergeDrawing[] }}
  * @throws {WordContentTooLargeError | WordContentRefusedError}
  */
@@ -525,7 +543,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     const placed = withDrawingPlaceholders(p.data, report, diagramsOf.source, options.merge ? diagramsOf.describe : undefined);
     diagrams = placed.diagrams;
     drawings = placed.drawings;
-    const marked = withCalloutMarkers(placed.xml);
+    const marked = withCalloutMarkers(options.pictures ? withoutSvgTwins(placed.xml) : placed.xml);
     calloutPrefix = marked.prefix;
     return { ...p, data: marked.xml };
   });
@@ -546,7 +564,8 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const created = new Set();
   // CriticMarkup and callouts after `sanitize`, which drops raw inlines: their delimiters are raw Markdown. Callouts
   // before the cells are flattened, which would otherwise count each callout as a table of several lines.
-  const read_ = withCriticMarkup(sanitize(JSON.parse(read.stdout), report), report);
+  const clean = sanitize(JSON.parse(read.stdout), report, options.pictures ? pictureTargets(given, options.pictures) : () => null);
+  const read_ = withCriticMarkup(options.pictures ? withPictureCaptions(clean) : clean, report);
   const withDiagrams = withMermaidBlocks(calloutPrefix ? withCallouts(read_, calloutPrefix) : read_, diagrams, report, created);
   // Captions and references once the diagrams are blocks, each caption written as one line of Markdown by Pandoc.
   /** @param {unknown[][]} captions @returns {string[]} */

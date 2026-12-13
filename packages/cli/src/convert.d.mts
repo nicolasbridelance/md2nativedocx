@@ -167,7 +167,7 @@ export declare function convert(source: string | { path: string }, options?: Con
 export interface WordMarkdownReport {
   /** Links that kept their text but lost a target other than `http`, `https`, `mailto` or `tel`. */
   unsafeLinks: number;
-  /** Pictures written as `[image: …]` (pictures are not exported yet). */
+  /** Pictures written as `[image: …]`: all without `imageFolder`, else those no Markdown viewer shows, or linked. */
   images: number;
   /** Drawings md2nativedocx did not write, kept as `[drawing: …]` with their alternative text. */
   drawings: number;
@@ -196,9 +196,17 @@ export interface WordMarkdownReport {
  */
 export declare function docxToMarkdown(
   source: Uint8Array | { path: string },
-  options?: { allowLarge?: boolean; pandocBin?: string; timeoutMs?: number },
+  options?: {
+    allowLarge?: boolean;
+    pandocBin?: string;
+    timeoutMs?: number;
+    /** Folder the Markdown names pictures in, relative to it (`report-images`). Nothing is written: see `images`. */
+    imageFolder?: string;
+  },
 ): Promise<{
   markdown: string;
+  /** The files `imageFolder` must hold, named by md2nativedocx (`image-1.png`), each picture once. */
+  images: Array<{ name: string; data: Uint8Array }>;
   report: WordMarkdownReport;
   /** What the installed Pandoc could not read that a newer one does (today: captions with Pandoc 3.1.3). */
   warnings: string[];

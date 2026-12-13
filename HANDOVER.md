@@ -17,7 +17,14 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
-## Session 2026-12-12 (latest; read this first): Pandoc 3.14, merged into `main`; round trip started
+## Session 2026-12-13 (latest; read this first): pictures from Word to Markdown
+
+CLI and VS Code write a Word document's pictures in `<document>-images` and name them in the Markdown (ADR 0014 §C,
+TODO §5.2): `word-pictures.mjs` (engine option `pictures`), `pictureFolder.mjs`, CLI `--images` and `-o -`,
+`docxToMarkdown({ imageFolder })`. Linked pictures, which Pandoc dropped silently, are now counted. Merged into `main`,
+**not released**. Next: the site (Markdown and pictures in a `.zip`), then « Coller du Word en Markdown ».
+
+## Session 2026-12-12: Pandoc 3.14, merged into `main`; round trip started
 
 `feat/pandoc-3.14` merged into `main` once CI was green (run dispatched by hand). **Released the same day**
 (`9cc8dcf`): pandoc-filter 0.12.0, cli 0.13.0, `md2nativedocx` 0.13.0, mcp 0.9.2 on npm (publish.yml; core and

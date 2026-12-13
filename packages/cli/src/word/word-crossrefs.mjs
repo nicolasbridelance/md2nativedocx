@@ -10,9 +10,13 @@
  * `.docx` (bookmark names are counters, so that no label from the Markdown ever enters Word's XML), so new
  * ones are made from the caption's first words, `fig:flux-validation`, or its number when it has none.
  *
- * A caption with no block to go back into, an image's (images do not come back yet) or one whose diagram stayed
+ * A picture that comes back (`word-pictures.mjs`) takes its caption too: `![Caption](x.png){#fig:x width=5cm}`.
+ *
+ * A caption with no block to go back into, that of a picture or a diagram that stayed `[image: …]` or
  * `[drawing: …]`, keeps its text; references to it become their text.
  */
+
+import { lonePicture, pictureAttributes } from './word-pictures.mjs';
 
 /** @typedef {{ t: string, c?: any }} Node */
 
@@ -90,22 +94,26 @@ export function withCrossReferences(ast, created, render, byIndex = false) {
   const diagramCaptions = [];
   /** @type {Array<{ table: Node, label: string, text: Node[] }>} */
   const tableCaptions = [];
+  /** @type {Array<{ block: Node, picture: Node, label: string, text: Node[] }>} */
+  const pictureCaptions = [];
   const taken = new Set();
 
-  // 1. Captions with a home: a paragraph right after a diagram block, a table's own caption.
+  // 1. Captions with a home: a paragraph right after a diagram block or a picture, a table's own caption.
   /** @param {unknown} n */
   const findCaptions = (n) => {
     if (Array.isArray(n)) {
       n.forEach((item, i) => {
         const el = /** @type {Node} */ (item);
         const before = /** @type {Node | undefined} */ (n[i - 1]);
-        if ((el?.t === 'Para' || el?.t === 'Plain') && before && created.has(before)) {
+        if ((el?.t === 'Para' || el?.t === 'Plain') && before && (created.has(before) || lonePicture(before))) {
           const caption = parseCaption(el.c);
           if (caption) {
             const number = String(plainText(el.c).match(/\d+/)?.[0] ?? caption.index);
             const label = byIndex ? `fig:md2n-${caption.index}` : labelFor('fig', caption.text, number, taken);
             targets.set(caption.index, { label });
-            diagramCaptions.push({ block: before, label, text: caption.text });
+            const picture = lonePicture(before);
+            if (picture) pictureCaptions.push({ block: before, picture, label, text: caption.text });
+            else diagramCaptions.push({ block: before, label, text: caption.text });
             /** @type {any} */ (el).remove = true;
             return;
           }
@@ -161,6 +169,11 @@ export function withCrossReferences(ast, created, render, byIndex = false) {
   diagramCaptions.forEach(({ block, label }, i) => {
     block.c[0] = [label, ['mermaid'], [['caption', rendered[i] ?? '']]];
   });
+  for (const { block, picture, label, text } of pictureCaptions) {
+    const attributes = pictureAttributes(label, picture, plainText(text));
+    if (text.length > 0) picture.c[1] = rewrite(text);
+    block.c = [picture, raw(attributes)];
+  }
   /** @param {unknown} n @returns {unknown} */
   const placeTables = (n) => {
     if (Array.isArray(n)) {

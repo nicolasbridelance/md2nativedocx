@@ -14,9 +14,10 @@
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, extname, join } from 'node:path';
+import { basename, dirname, extname, join, relative } from 'node:path';
 import { ConversionError } from './convert.mjs';
 import { CliError, assertNotSameFile, resolveSafePath } from './cliSupport.mjs';
+import { pictureFolder, writePictures } from './pictureFolder.mjs';
 import { writeOutputSafely } from './writeOutputSafely.mjs';
 import { flatOpcFromDocx, WordFileRefusedError, WordFileTooLargeError } from './word/docx-file.mjs';
 import { zlibInflater } from './word/docx-file-node.mjs';
@@ -86,21 +87,27 @@ export function pandocRunner(pandocBin, timeoutMs) {
  * A Word document to Markdown (GitHub-flavoured, with YAML front matter for its title block). Tracked changes
  * and comments come back as CriticMarkup, callouts as `> [!NOTE]`, captions and cross-references as `{#fig:x}`
  * and `@fig:x`, and the diagrams md2nativedocx wrote (flowcharts, SmartArt, charts) as ```` ```mermaid ````
- * blocks. Pictures become `[image: …]` and other drawings `[drawing: …]`, counted in `report`.
+ * blocks. Pictures become `[image: …]` and other drawings `[drawing: …]`, counted in `report`; with
+ * `imageFolder`, pictures are named there instead and given in `images`, for the caller to write.
  *
  * Synchronous inside (Pandoc runs to completion before it returns), like the add-in's engine.
  *
  * @param {Uint8Array | { path: string }} source The `.docx` bytes, or its path.
- * @param {{ allowLarge?: boolean, pandocBin?: string, timeoutMs?: number }} [options] `allowLarge`: read a file
- *   that decompresses to more than 50 MB (never more than 200 MB).
- * @returns {Promise<{ markdown: string, report: WordMarkdownReport, warnings: string[] }>} `warnings`: what the
+ * @param {{ allowLarge?: boolean, pandocBin?: string, timeoutMs?: number, imageFolder?: string }} [options]
+ *   `allowLarge`: read a file that decompresses to more than 50 MB (never more than 200 MB); `imageFolder`: the
+ *   folder the Markdown names pictures in, relative to it (`report-images`).
+ * @returns {Promise<{ markdown: string, report: WordMarkdownReport, warnings: string[], images: Array<{ name: string, data: Uint8Array }> }>}
+ *   `images`: the files `imageFolder` must hold, nothing being written here; `warnings`: what the
  *   installed Pandoc could not read that a newer one does (today: captions and cross-references, which Pandoc
  *   before 3.8.3 read without the bookmarks they hang on, so they come back as their text).
  * @throws {ConversionError} `stage: 'setup'` when the file is refused or too large (`cause` says which), `pandoc`
  *   when Pandoc fails.
  */
 export async function docxToMarkdown(source, options = {}) {
-  return readDocx(source, options);
+  const { imageFolder, ...rest } = options;
+  const folder = imageFolder ? pictureFolder(imageFolder) : undefined;
+  const result = await readDocx(source, { ...rest, pictures: folder?.store });
+  return { ...result, images: folder?.images ?? [] };
 }
 
 /**
@@ -108,7 +115,7 @@ export async function docxToMarkdown(source, options = {}) {
  * option of that name), its drawings in `drawings`.
  *
  * @param {Uint8Array | { path: string }} source
- * @param {{ allowLarge?: boolean, pandocBin?: string, timeoutMs?: number, merge?: boolean }} options
+ * @param {{ allowLarge?: boolean, pandocBin?: string, timeoutMs?: number, merge?: boolean, pictures?: import('./word/word-pictures.mjs').PictureStore }} options
  * @returns {Promise<{ markdown: string, report: WordMarkdownReport, warnings: string[], drawings?: import('./word/word-markdown.mjs').MergeDrawing[] }>}
  */
 export async function readDocx(source, options) {
@@ -126,7 +133,7 @@ export async function readDocx(source, options) {
     };
     // The file's own limits are the ones that apply (ADR 0014 §B): the flat text's, made for the add-in's
     // selections, is passed (base64 makes pictures a third larger), within its own hard ceiling.
-    const result = markdownFromWord(watched, flatOpc, { allowLarge: true, merge: options.merge });
+    const result = markdownFromWord(watched, flatOpc, { allowLarge: true, merge: options.merge, pictures: options.pictures });
     const warnings = [];
     if (!bookmarksRead && /w:name="_Ref_md2n_\d+"/.test(flatOpc)) {
       warnings.push(
@@ -150,11 +157,19 @@ export async function readDocx(source, options) {
   }
 }
 
-/** One line per thing the conversion changed, for the console and the log. @param {WordMarkdownReport} report */
-export function reportLines(report) {
+/**
+ * One line per thing the conversion changed, for the console and the log.
+ * @param {WordMarkdownReport} report @param {boolean} [picturesTaken] Pictures were written to files where possible.
+ */
+export function reportLines(report, picturesTaken = false) {
   /** @type {Array<[number, string]>} */
   const counts = [
-    [report.images, 'picture(s) written as [image: …] (pictures are not exported yet)'],
+    [
+      report.images,
+      picturesTaken
+        ? 'picture(s) written as [image: …]: linked from outside the document, or not in a format Markdown viewers show (PNG, JPEG, GIF, WebP, BMP)'
+        : 'picture(s) written as [image: …]',
+    ],
     [report.drawings, 'drawing(s) md2nativedocx did not write, kept as [drawing: …] with their alternative text'],
     [report.looseEnds, 'arrow(s) or arrow label(s) attached to nothing in Word, left out of their diagram'],
     [report.unsafeLinks, 'link(s) kept as text: their target was not http, https, mailto or tel'],
@@ -172,7 +187,9 @@ export function reportLines(report) {
 }
 
 /**
- * `md2nativedocx <input.docx> -o <output.md> [--allow-large-input]`.
+ * `md2nativedocx <input.docx> -o <output.md> [--images <folder>] [--allow-large-input]`. The pictures go to
+ * `<output>-images/` beside the Markdown, or to `--images`. With `-o -` the Markdown alone goes to standard output,
+ * for another program to place (the VS Code extension): pictures then need `--images`, named from the current folder.
  * @param {string[]} argv
  * @param {string} cwd
  * @param {{ pandocBin?: string, timeoutMs?: number }} envOptions From the `MD2NATIVEDOCX_*` variables.
@@ -181,6 +198,8 @@ export function reportLines(report) {
 export async function runDocxToMarkdownCli(argv, cwd, envOptions) {
   let input;
   let output;
+  /** @type {string | undefined} */
+  let images;
   let allowLarge = false;
   try {
     for (let i = 0; i < argv.length; i++) {
@@ -188,16 +207,23 @@ export async function runDocxToMarkdownCli(argv, cwd, envOptions) {
       if (a === '-o' || a === '--output') {
         output = argv[++i];
         if (!output) throw new CliError('Missing value for --output', 2);
+      } else if (a === '--images') {
+        images = argv[++i];
+        if (!images) throw new CliError('Missing value for --images', 2);
       } else if (a === '--allow-large-input') allowLarge = true;
       else if (a.startsWith('-')) throw new CliError(`Unknown option for a .docx input: ${a}`, 2);
       else if (input === undefined) input = a;
       else throw new CliError(`Unexpected argument: ${a}`, 2);
     }
-    if (!input || !output) throw new CliError('Usage: md2nativedocx <input.docx> -o <output.md> [--allow-large-input]', 2);
+    if (!input || !output) throw new CliError('Usage: md2nativedocx <input.docx> -o <output.md> [--images <folder>] [--allow-large-input]', 2);
     if (extname(input).toLowerCase() !== '.docx') throw new CliError(`A Markdown output (-o ${basename(output)}) needs a .docx input, not ${basename(input)}`, 2);
     input = resolveSafePath(input, cwd);
-    output = resolveSafePath(output, cwd);
-    assertNotSameFile(input, output);
+    if (output !== '-') {
+      output = resolveSafePath(output, cwd);
+      assertNotSameFile(input, output);
+      images ??= join(dirname(output), `${basename(output, extname(output))}-images`);
+    }
+    if (images) images = resolveSafePath(images, cwd);
   } catch (err) {
     if (err instanceof CliError) {
       process.stderr.write(`${err.message}\n`);
@@ -205,9 +231,12 @@ export async function runDocxToMarkdownCli(argv, cwd, envOptions) {
     }
     throw err;
   }
+  const toStdout = output === '-';
+  // Another drive than the Markdown's (Windows) has no relative path: the folder is then named in full.
+  const folder = images ? pictureFolder(relative(toStdout ? cwd : dirname(output), images) || '.', images) : undefined;
   let result;
   try {
-    result = await docxToMarkdown({ path: input }, { ...envOptions, allowLarge });
+    result = await readDocx({ path: input }, { ...envOptions, allowLarge, pictures: folder?.store });
   } catch (err) {
     if (/** @type {{ code?: string }} */ (err)?.code === 'ENOENT') {
       process.stderr.write(`Input file not found: ${basename(input)}\n`);
@@ -221,7 +250,8 @@ export async function runDocxToMarkdownCli(argv, cwd, envOptions) {
     throw err;
   }
   try {
-    writeOutputSafely(output, result.markdown);
+    if (images && folder) writePictures(images, folder.images);
+    if (!toStdout) writeOutputSafely(output, result.markdown);
   } catch (err) {
     if (err instanceof ConversionError) {
       process.stderr.write(`md2nativedocx: ${err.message}\n`);
@@ -229,12 +259,14 @@ export async function runDocxToMarkdownCli(argv, cwd, envOptions) {
     }
     throw err;
   }
-  const lines = reportLines(result.report);
+  const lines = reportLines(result.report, folder !== undefined);
   const warnings = [...result.warnings, ...lines.warnings];
-  const notes = lines.notes;
-  if (warnings.length > 0) process.stdout.write(`Warnings: ${warnings.length}\n`);
+  const notes = [...lines.notes];
+  if (images && folder && folder.images.length > 0) notes.push(`${folder.images.length} picture file(s) in ${basename(images)}, to keep beside the Markdown`);
+  if (warnings.length > 0 && !toStdout) process.stdout.write(`Warnings: ${warnings.length}\n`);
   for (const warning of warnings) process.stderr.write(`md2nativedocx: ${warning}\n`);
   for (const note of notes) process.stderr.write(`md2nativedocx (info): ${note}\n`);
-  process.stdout.write(`Wrote ${basename(output)}\n`);
+  // Awaited: the caller exits next, and a pipe on Windows is written asynchronously.
+  await new Promise((done) => process.stdout.write(toStdout ? result.markdown : `Wrote ${basename(output)}\n`, done));
   return 0;
 }

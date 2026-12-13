@@ -50,7 +50,7 @@ a SmartArt restyled from Word's own tab.*
 | Scripts, CI, build tools | [CLI and `convert()`](packages/cli/README.md) (`@md2nativedocx/cli` on npm) | `md2nativedocx report.md -o report.docx` |
 | An AI assistant | [MCP server](packages/mcp/README.md), [skill for coding agents](plugin/README.md) | The agent writes Markdown, the person gets an editable Word file |
 | Word itself | Word add-in ([install it from its manifest](https://md2nativedocx.com/word-add-in/); Microsoft's store in preparation) | Paste Markdown as Word, copy Word as Markdown, save a document as `.md` |
-| A `.docx` you received | [md2nativedocx.com](https://md2nativedocx.com/) (open or drop it on the editor), VS Code (right-click, *Open Word Document as Markdown*) or CLI (`md2nativedocx report.docx -o report.md`) | The way back: Markdown, with its revisions, comments and diagrams |
+| A `.docx` you received | [md2nativedocx.com](https://md2nativedocx.com/) (open or drop it on the editor), VS Code (right-click, *Open Word Document as Markdown*) or CLI (`md2nativedocx report.docx -o report.md`) | The way back: Markdown, with its revisions, comments, pictures and diagrams (on the site, pictures leave their alternative text) |
 | An existing Pandoc pipeline | [Lua filter](packages/pandoc-filter/README.md) | The diagrams, callouts, captions, cross-references and citations, in your own `pandoc` call |
 
 ## Diagrams: real Word objects

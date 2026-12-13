@@ -30,6 +30,11 @@ function removeFolder(dir: string): void {
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
 }
 
+/** The export writes its `.log` after the `.docx`: what it leaves in `dir` is complete once the log is there. */
+async function exportFinished(dir: string): Promise<void> {
+  for (let i = 0; i < 100 && !fs.readdirSync(dir).some((name) => name.endsWith('.log')); i++) await new Promise((r) => setTimeout(r, 250));
+}
+
 suite('md2nativedocx extension host', () => {
   // The export tests look for the file by its plain name (`report.docx`): exports are named with the date and
   // time by default since 0.19.0 (outputFileName.ts, unit-tested there), so the suite turns that off.
@@ -218,16 +223,19 @@ suite('md2nativedocx extension host', () => {
     }
   });
 
-  test('wordToMarkdown opens a .docx as Markdown in a new, unsaved editor, and writes no file', async function () {
+  test('wordToMarkdown opens a .docx as Markdown in a new, unsaved editor, and writes only its pictures', async function () {
     this.timeout(120_000); // an export to .docx, then the way back: two Pandoc runs
     const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'md2nativedocx-back-suite-'));
     const mdCopy = path.join(outDir, 'report.md');
-    fs.copyFileSync(FIXTURE, mdCopy);
+    fs.writeFileSync(mdCopy, `${fs.readFileSync(FIXTURE, 'utf8').trimEnd()}\n\nA ![photo](photo.png) here.\n`);
+    const photo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    fs.writeFileSync(path.join(outDir, 'photo.png'), photo);
     try {
       void vscode.commands.executeCommand('md2nativedocx.exportDocument', vscode.Uri.file(mdCopy));
       const docx = path.join(outDir, 'report.docx');
       for (let i = 0; i < 100 && !fs.existsSync(docx); i++) await new Promise((r) => setTimeout(r, 250));
       assert.ok(fs.existsSync(docx), 'expected report.docx to be exported first');
+      await exportFinished(outDir);
       const before = fs.readdirSync(outDir).sort();
 
       void vscode.commands.executeCommand('md2nativedocx.wordToMarkdown', vscode.Uri.file(docx));
@@ -240,7 +248,9 @@ suite('md2nativedocx extension host', () => {
       assert.ok(editor?.document.isUntitled, 'expected a new, unsaved editor');
       assert.equal(editor.document.languageId, 'markdown');
       assert.match(editor.document.getText(), /```mermaid/);
-      assert.deepEqual(fs.readdirSync(outDir).sort(), before, 'nothing written next to the .docx');
+      assert.match(editor.document.getText(), /A !\[photo\]\(report-images\/image-1\.png\) here\./);
+      assert.deepEqual(fs.readdirSync(outDir).sort(), [...before, 'report-images'].sort(), 'only the pictures written next to the .docx');
+      assert.deepEqual(fs.readFileSync(path.join(outDir, 'report-images', 'image-1.png')), photo);
       await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
     } finally {
       removeFolder(outDir);
@@ -263,6 +273,7 @@ suite('md2nativedocx extension host', () => {
       const docx = path.join(outDir, 'report 2026-12-12 21-19.docx');
       fs.copyFileSync(exported, docx);
       fs.writeFileSync(original, text);
+      await exportFinished(outDir);
       const before = fs.readdirSync(outDir).sort();
 
       void vscode.commands.executeCommand('md2nativedocx.mergeWordEdits', vscode.Uri.file(docx));

@@ -363,8 +363,12 @@ celles d'origine n'étant pas gardées dans le `.docx`).
 
 Le CLI fait le même chemin depuis un fichier : `md2nativedocx rapport.docx -o rapport.md`. Les diagrammes
 écrits par md2nativedocx (flowcharts, SmartArt, graphiques) y redeviennent des blocs ```` ```mermaid ````,
-les images des `[image: …]` (elles ne sont pas encore exportées). Un document qui fait plus de 50 Mo une
-fois décompressé demande `--allow-large-input` ; au-delà de 200 Mo, il est refusé. Avec un Pandoc antérieur à 3.8.3
+et ses images sont écrites dans le dossier `rapport-images`, à côté du Markdown qui les montre à leur place
+(`--images <dossier>` pour un autre ; un fichier déjà présent n'est jamais remplacé). Elles y sont à leur taille
+d'origine : seule une image à légende numérotée garde la largeur qu'elle a dans Word. Une image liée, ou d'un format
+que les lecteurs de Markdown n'affichent pas (EMF par exemple), devient `[image: …]`, et un avertissement la compte.
+
+Un document qui fait plus de 50 Mo une fois décompressé demande `--allow-large-input` ; au-delà de 200 Mo, il est refusé. Avec un Pandoc antérieur à 3.8.3
 (dont 3.1.3), les légendes et renvois reviennent en texte (Pandoc ne lit pas les signets dont ils dépendent ;
 il les lit depuis 3.8.3), et un avertissement le dit.
 

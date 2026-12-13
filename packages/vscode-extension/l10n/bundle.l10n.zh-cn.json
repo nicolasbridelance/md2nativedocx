@@ -208,5 +208,6 @@
   "Copies the whole document, to paste into a Word document you already have ({0}).": "复制整个文档，以便粘贴到已有的 Word 文档中 ({0})。",
   "Document copied. Paste it into Word.": "文档已复制。请粘贴到 Word。",
   "Could not copy the document: {0}": "无法复制文档：{0}",
-  "Save this file first: the Word document is created from it.": "请先保存此文件：Word 文档由它创建。"
+  "Save this file first: the Word document is created from it.": "请先保存此文件：Word 文档由它创建。",
+  "{0} picture(s) in the folder {1}. Save the Markdown beside that folder for them to show.": "{0} 张图片位于文件夹 {1}。请将 Markdown 保存在该文件夹旁边，图片才能显示。"
 }

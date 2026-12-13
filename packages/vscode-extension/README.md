@@ -118,7 +118,8 @@ SmartArt and charts apply to Word only.
 Right-click a `.docx` in the file list, **Open Word Document as Markdown**: it opens as Markdown in a new,
 unsaved editor. A reviewer's tracked changes and comments come back as CriticMarkup (`{++…++}`, `{>>…<<}`),
 callouts as `> [!NOTE]`, and the diagrams md2nativedocx wrote as their Mermaid source, edits made in Word
-included. Nothing next to the document is overwritten.
+included. Its pictures are written in a folder beside it (`report-images` for `report.docx`): save the Markdown
+there too, and it shows them. Nothing next to the document is overwritten.
 
 If the document was made from a Markdown file of yours, choose **Merge Word Edits into the Original Markdown**
 instead: your file on the left, the same file with Word's edits on the right, in an unsaved editor. Everything

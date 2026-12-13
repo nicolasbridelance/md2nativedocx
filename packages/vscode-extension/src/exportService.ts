@@ -475,10 +475,20 @@ export interface WordToMarkdownResult {
   notes: string[];
 }
 
+/** How many picture files the CLI's notes say it wrote or found in {@link imageFolderFor}. */
+export function pictureFileCount(notes: readonly string[]): number {
+  return Number(notes.map((n) => /^(\d+) picture file/.exec(n)?.[1]).find(Boolean) ?? 0);
+}
+
+/** The folder a `.docx`'s pictures go to, beside it: `report-images` for `report.docx`. */
+export function imageFolderFor(docxPath: string): string {
+  return join(dirname(docxPath), `${basename(docxPath, extname(docxPath))}-images`);
+}
+
 /**
- * A `.docx` to Markdown through the real CLI (`md2nativedocx doc.docx -o doc.md`, ADR 0014 §B), written to a
- * temporary file and read back, so that nothing next to the source is created or overwritten: the caller shows
- * the Markdown in a new, unsaved editor.
+ * A `.docx` to Markdown through the real CLI (`md2nativedocx doc.docx -o -`, ADR 0014 §B and §C): the caller shows
+ * the Markdown in a new, unsaved editor. The only files written are the pictures, when there are any, in
+ * {@link imageFolderFor}, where the Markdown names them; none is ever replaced.
  */
 export async function wordToMarkdown(
   sourcePath: string,
@@ -517,7 +527,32 @@ export function originalMarkdownFor(docxPath: string, siblings: readonly string[
     .sort((a, b) => stem(b).length - stem(a).length)[0];
 }
 
-/** Runs the CLI on a `.docx`, alone or with the Markdown to merge it into, its output in a temporary folder. */
+/** One run of the CLI on a `.docx`, a Markdown on its standard output included. */
+function runWordCli(args: string[], cwd: string, env: NodeJS.ProcessEnv, output: string): Promise<{ stdout: string; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    execFile(process.execPath, args, { cwd, encoding: 'utf8', env, maxBuffer: 256 * 1024 * 1024 }, (err, stdoutRaw, stderrRaw) => {
+      const text = String(stderrRaw ?? '');
+      if (!err) {
+        resolve({ stdout: String(stdoutRaw ?? ''), stderr: text });
+        return;
+      }
+      if (text.includes('--allow-large-input')) {
+        reject(new WordFileTooLargeError(text.trim().split('\n')[0] ?? err.message, text));
+        return;
+      }
+      reject(cliFailure(err, text, output));
+    });
+  });
+}
+
+/** The CLI's warnings and notes, without their prefixes. */
+function messages(stderr: string): Pick<WordToMarkdownResult, 'warnings' | 'notes'> {
+  const lines = stderr.split(/\r?\n/);
+  const after = (prefix: string) => lines.filter((l) => l.startsWith(prefix)).map((l) => l.slice(prefix.length));
+  return { warnings: after('md2nativedocx: '), notes: after('md2nativedocx (info): ') };
+}
+
+/** Runs the CLI on a `.docx`, alone or with the Markdown to merge it into. */
 async function fromWord(
   sourcePath: string,
   options: { pandocBin?: string; allowLarge?: boolean; sandbox?: boolean; lang?: string },
@@ -528,40 +563,31 @@ async function fromWord(
   if (options.pandocBin) env.MD2NATIVEDOCX_PANDOC_BIN = options.pandocBin;
   if (options.sandbox) env.MD2NATIVEDOCX_SANDBOX = '1';
   if (options.lang) env.MD2NATIVEDOCX_LANG = options.lang;
+  const large = options.allowLarge ? ['--allow-large-input'] : [];
+  if (!original) {
+    const read = (images: string[]) => runWordCli([cliBin, sourcePath, '-o', '-', ...images, ...large], dirname(sourcePath), env, sourcePath);
+    try {
+      const { stdout, stderr } = await read(['--images', imageFolderFor(sourcePath)]);
+      return { stdout: '', markdown: stdout, ...messages(stderr) };
+    } catch (error) {
+      // A document in a folder that cannot be written to (a read-only share): its text all the same.
+      const refused = error instanceof Error ? /^md2nativedocx: (could not write the pictures.*)$/m.exec(error.message)?.[1] : undefined;
+      if (!refused) throw error;
+      const { stdout, stderr } = await read([]);
+      const { warnings, notes } = messages(stderr);
+      return { stdout: '', markdown: stdout, warnings: [refused, ...warnings], notes };
+    }
+  }
   const tmpDir = mkdtempSync(join(tmpdir(), 'md2nativedocx-word-'));
   const output = join(tmpDir, 'output.md');
   try {
-    const args = [cliBin, sourcePath, '-o', output, ...(options.allowLarge ? ['--allow-large-input'] : [])];
-    if (original) {
-      // Under its own name, which the CLI's messages give.
-      mkdirSync(join(tmpDir, 'original'));
-      const copy = join(tmpDir, 'original', basename(original.path));
-      writeFileSync(copy, original.text);
-      args.push('--merge-into', copy);
-    }
+    // Under its own name, which the CLI's messages give.
+    mkdirSync(join(tmpDir, 'original'));
+    const copy = join(tmpDir, 'original', basename(original.path));
+    writeFileSync(copy, original.text);
     // Images and bibliographies the Markdown names resolve from its own folder.
-    const cwd = dirname(original?.path ?? sourcePath);
-    const { stdout, stderr } = await new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
-      execFile(process.execPath, args, { cwd, encoding: 'utf8', env }, (err, stdoutRaw, stderrRaw) => {
-        const text = String(stderrRaw ?? '');
-        if (!err) {
-          resolve({ stdout: String(stdoutRaw ?? ''), stderr: text });
-          return;
-        }
-        if (text.includes('--allow-large-input')) {
-          reject(new WordFileTooLargeError(text.trim().split('\n')[0] ?? err.message, text));
-          return;
-        }
-        reject(cliFailure(err, text, output));
-      });
-    });
-    const lines = stderr.split(/\r?\n/);
-    return {
-      stdout,
-      markdown: readFileSync(output, 'utf8'),
-      warnings: lines.filter((l) => l.startsWith('md2nativedocx: ')).map((l) => l.slice('md2nativedocx: '.length)),
-      notes: lines.filter((l) => l.startsWith('md2nativedocx (info): ')).map((l) => l.slice('md2nativedocx (info): '.length)),
-    };
+    const { stdout, stderr } = await runWordCli([cliBin, sourcePath, '-o', output, '--merge-into', copy, ...large], dirname(original.path), env, output);
+    return { stdout, markdown: readFileSync(output, 'utf8'), ...messages(stderr) };
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }

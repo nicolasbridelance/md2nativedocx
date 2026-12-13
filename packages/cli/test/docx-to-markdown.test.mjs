@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +11,8 @@ import { crc32, storedZip, writeArchive } from '../src/word/stored-zip.mjs';
 import { flatOpcFromDocx, readDocxEntries, streamInflater, WordFileRefusedError, WordFileTooLargeError, WORD_FILE_LIMITS } from '../src/word/docx-file.mjs';
 import { zlibInflater } from '../src/word/docx-file-node.mjs';
 import { docxToMarkdown } from '../src/docxToMarkdown.mjs';
+import { linkTarget } from '../src/pictureFolder.mjs';
+import { pictureAttributes, pictureFormat } from '../src/word/word-pictures.mjs';
 
 const CLI = fileURLToPath(new URL('../bin/md2nativedocx.mjs', import.meta.url));
 const enc = new TextEncoder();
@@ -211,5 +213,77 @@ test('docxToMarkdown: captions come back as cross-references, or a warning says 
     // Pandoc before 3.8.3 (3.1.3 is the CLI's minimum and CI's) reads the .docx without the caption bookmarks.
     assert.equal(warnings.length, 1);
     assert.match(warnings[0], /captions and cross-references came back as text/);
+  }
+});
+
+/** A 1 x 1 PNG. */
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+test('pictureFormat: read from the bytes, bitmap formats only', () => {
+  const ascii = (/** @type {string} */ s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
+  assert.equal(pictureFormat(PNG), 'png');
+  assert.equal(pictureFormat(ascii('\xff\xd8\xff\xe0')), 'jpg');
+  assert.equal(pictureFormat(ascii('GIF89a')), 'gif');
+  assert.equal(pictureFormat(ascii('RIFF....WEBP')), 'webp');
+  assert.equal(pictureFormat(ascii('BM\x46\x00\x00\x00\x00\x00\x00\x00')), 'bmp');
+  for (const other of ['', 'MZ', 'BM is text', '<svg onload="alert(1)"/>', 'RIFF....WAVE', '\x01\x00\x00\x00']) assert.equal(pictureFormat(ascii(other)), null);
+});
+
+test('pictures: names and alternative texts cannot end or change the Markdown around them', () => {
+  assert.equal(linkTarget('été (1) <a>-images'), 'été%20%281%29%20%3Ca%3E-images');
+  const picture = { t: 'Image', c: [['', [], [['width', '1.9685in']]], [{ t: 'Str', c: '"}<img/onerror=x>[a](javascript:b)' }], ['x.png', '']] };
+  assert.equal(pictureAttributes('fig:a', picture, 'Caption'), '{#fig:a width=5cm alt="\\"\\}\\<img/onerror=x\\>\\[a\\](javascript:b)"}');
+});
+
+test('CLI: pictures written beside the Markdown, once each, and never over a file', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2n-pictures-'));
+  const run = (/** @type {string[]} */ ...args) => {
+    const r = spawnSync(process.execPath, [CLI, ...args], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    return r;
+  };
+  try {
+    writeFileSync(join(dir, 'p.png'), PNG);
+    writeFileSync(join(dir, 'in.md'), 'A ![small](p.png) one.\n\n![A *cat*](p.png)\n\nEnd.\n');
+    run('in.md', '-o', 'in.docx');
+    // Someone else's file under the first name, kept; a second conversion reuses the picture of the first.
+    mkdirSync(join(dir, 'out-images'));
+    writeFileSync(join(dir, 'out-images', 'image-1.png'), 'mine');
+    for (let i = 0; i < 2; i++) {
+      run('in.docx', '-o', 'out.md');
+      assert.equal(readFileSync(join(dir, 'out.md'), 'utf8'), 'A ![small](out-images/image-2.png) one.\n\n![A *cat*](out-images/image-2.png)\n\nEnd.\n');
+      assert.deepEqual(readdirSync(join(dir, 'out-images')).sort(), ['image-1.png', 'image-2.png']);
+    }
+    assert.equal(readFileSync(join(dir, 'out-images', 'image-1.png'), 'utf8'), 'mine');
+    assert.deepEqual(readFileSync(join(dir, 'out-images', 'image-2.png')), PNG);
+
+    const piped = run('in.docx', '-o', '-', '--images', 'pics');
+    assert.match(piped.stdout, /^A !\[small\]\(pics\/image-1\.png\) one\./);
+    const without = run('in.docx', '-o', '-');
+    assert.match(without.stdout, /^A \\\[image: small\\\] one\./);
+    assert.match(without.stderr, /2 picture\(s\) written as \[image: …\]/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('docxToMarkdown: imageFolder names the pictures and gives their bytes; a linked one is counted', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2n-pictures-'));
+  try {
+    writeFileSync(join(dir, 'p.png'), PNG);
+    const { document } = await convert('![Here](p.png) and ![there](p.png)\n', { resourcePath: dir, cwd: dir });
+    const { markdown, images, report } = await docxToMarkdown(document, { imageFolder: 'i' });
+    assert.equal(markdown.trim(), '![Here](i/image-1.png) and ![there](i/image-1.png)');
+    assert.deepEqual(images.map((i) => [i.name, Buffer.from(i.data).equals(PNG)]), [['image-1.png', true]]);
+    assert.equal(report.images, 0);
+
+    const entries = await readDocxEntries(document, { inflate: zlibInflater });
+    const xml = new TextDecoder().decode(entries.get('word/document.xml')).replace(/ r:embed="/, ' r:link="');
+    entries.set('word/document.xml', enc.encode(xml));
+    const linked = await docxToMarkdown(storedZip([...entries]), { imageFolder: 'i' });
+    assert.equal(linked.markdown.trim(), '\\[image: Here\\] and ![there](i/image-1.png)');
+    assert.equal(linked.report.images, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

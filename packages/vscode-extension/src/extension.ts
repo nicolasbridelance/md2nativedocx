@@ -20,6 +20,8 @@ import {
   WordFileTooLargeError,
   mergeWordEdits,
   originalMarkdownFor,
+  imageFolderFor,
+  pictureFileCount,
   wordToMarkdown,
   type WordMergeResult,
   type WordToMarkdownResult,
@@ -720,7 +722,8 @@ async function runExportFlow(
 /**
  * "Open Word Document as Markdown" (ADR 0014 §B): the `.docx` goes through the CLI's way back and the Markdown
  * opens in a new, unsaved editor, so no file next to the document (its original `.md`, often) is ever
- * overwritten. Above 50 MB decompressed the person is asked first; above 200 MB the CLI refuses.
+ * overwritten. Its pictures, if any, are written in `<document>-images` beside it, where the Markdown names them,
+ * and the person is told (§C). Above 50 MB decompressed the person is asked first; above 200 MB the CLI refuses.
  */
 async function handleWordToMarkdown(uriArg?: vscode.Uri, allowLarge = false): Promise<void> {
   const target = uriArg ?? (await pickWordDocument());
@@ -744,6 +747,12 @@ async function handleWordToMarkdown(uriArg?: vscode.Uri, allowLarge = false): Pr
   const doc = await vscode.workspace.openTextDocument({ language: 'markdown', content: markdown });
   await vscode.window.showTextDocument(doc);
   for (const line of [...warnings, ...notes]) outputChannel.appendLine(`${basename(target.fsPath)}: ${line}`);
+  const pictures = pictureFileCount(notes);
+  if (pictures > 0) {
+    void vscode.window.showInformationMessage(
+      vscode.l10n.t('{0} picture(s) in the folder {1}. Save the Markdown beside that folder for them to show.', pictures, basename(imageFolderFor(target.fsPath))),
+    );
+  }
   if (warnings.length > 0) {
     const viewDetails = vscode.l10n.t('View details');
     const choice = await vscode.window.showWarningMessage(

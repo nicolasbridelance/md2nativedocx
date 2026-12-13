@@ -208,5 +208,6 @@
   "Copies the whole document, to paste into a Word document you already have ({0}).": "Kopiert das ganze Dokument, zum Einfügen in ein vorhandenes Word-Dokument ({0}).",
   "Document copied. Paste it into Word.": "Dokument kopiert. Fügen Sie es in Word ein.",
   "Could not copy the document: {0}": "Das Dokument konnte nicht kopiert werden: {0}",
-  "Save this file first: the Word document is created from it.": "Speichern Sie zuerst diese Datei: Das Word-Dokument wird aus ihr erstellt."
+  "Save this file first: the Word document is created from it.": "Speichern Sie zuerst diese Datei: Das Word-Dokument wird aus ihr erstellt.",
+  "{0} picture(s) in the folder {1}. Save the Markdown beside that folder for them to show.": "{0} Bild(er) im Ordner {1}. Speichern Sie das Markdown neben diesem Ordner, damit sie angezeigt werden."
 }

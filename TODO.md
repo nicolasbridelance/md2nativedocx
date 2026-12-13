@@ -912,8 +912,8 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
         dans son bloc (`{.mermaid #fig:x caption="…"}`), d'un tableau en `: … {#tbl:x}`, renvois en `@fig:x`,
         `@Fig:x`, `[-@fig:x]` ; étiquettes tirées des trois premiers mots de la légende (les nôtres ne sont pas
         dans le `.docx`, les signets étant des compteurs, règle 2). Vérifié : le Markdown revenu se reconvertit
-        sans avertissement et revient identique au tour suivant. Restes : une image (pas reprise, palier 3)
-        garde sa légende en texte et ses renvois en texte, ce qui décale la numérotation au tour suivant ; les
+        sans avertissement et revient identique au tour suivant. Restes : sur le site et dans l'add-in, une image
+        garde sa légende et ses renvois en texte, ce qui décale la numérotation au tour suivant ; les
         légendes faites dans Word (Insérer une légende, signets `_Ref123…`) ne sont pas reconnues ;
   - [x] avec les citations : `citations.lua` passe après `crossrefs.lua`, donc `@fig:x` n'est jamais pris pour
         une clé de bibliographie (test) ;
@@ -1004,9 +1004,14 @@ VS Code et le site.
         250 Mo.
 - [ ] **« Coller du Word en Markdown »** (site, VS Code ; ex-§4) : le presse-papiers donne du HTML, pas
       du flat OPC ; passer par Pandoc `html → gfm` avec le même nettoyage que l'add-in.
-- [ ] **Images** (palier 3 de l'aller-retour) : sorties en fichiers à côté du `.md` (CLI, VS Code) ou
-      dans une archive (site), au lieu de `[image: …]` ; dans l'add-in, le presse-papiers ne porte que du
-      texte : garder la note.
+- [ ] **Images** (palier 3 de l'aller-retour) : CLI et VS Code faits le 2026-12-13 (ADR 0014 §C), en fichiers dans
+      `<document>-images`, légende numérotée comprise (`{#fig:x width=…}`). Vérifié sur un document fait par Word 16 (JPEG,
+      SVG avec son PNG, EMF, image liée, image habillée), avec Pandoc 3.1.3 et 3.14, et dans un vrai VS Code. Dans
+      l'add-in, le presse-papiers ne porte que du texte : `[image: …]` reste. Restes :
+  - [ ] site : le Markdown et ses images dans une archive `.zip` (le moteur est prêt : option `pictures`) ;
+  - [ ] une image sans légende numérotée perd la largeur choisie dans Word (le Markdown de GitHub n'en a pas) ;
+  - [ ] fusion (`--merge-into`) : une image ajoutée dans Word est signalée, pas reprise ;
+  - [ ] légende faite par Word (Insérer une légende) : Pandoc 3.14 en retire « Figure 1 » et laisse « : texte ».
 - [x] **Commentaires et révisions → CriticMarkup** (lot B, pendant du §5.1) : fait le 2026-12-08 dans le moteur
       de l'add-in (`packages/web/src/word-critic.mjs`, lecture avec `track-changes: all` ; avant, Pandoc
       acceptait tout et perdait les commentaires sans le dire). Ajout, suppression, remplacement (dans les deux

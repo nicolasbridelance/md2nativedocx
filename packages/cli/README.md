@@ -52,7 +52,7 @@ md2nativedocx report.md -o report.docx --reference-doc corporate.docx --toc
 
 ```
 Usage: md2nativedocx <input.md> -o <output.docx|output.odt|output.pptx> [options]
-       md2nativedocx <input.docx> -o <output.md> [--allow-large-input]
+       md2nativedocx <input.docx> -o <output.md> [--images <folder>] [--allow-large-input]
        md2nativedocx <edited.docx> --merge-into <original.md> -o <merged.md> [options]
 
 Options:
@@ -70,6 +70,7 @@ Options:
   --no-smartart         Draw the diagrams that would be SmartArt as shapes
   --sandbox             For Markdown you did not write (see Requirements)
   --merge-into <file>   .docx to .md only: the Markdown the .docx was made from
+  --images <folder>     .docx to .md only: where the pictures go (default <output>-images)
   --allow-large-input   .docx to .md only: read a document that decompresses to more than
                         50 MB (never more than 200 MB)
   --version             Print the CLI version
@@ -191,8 +192,14 @@ becomes YAML front matter, tracked changes and comments become CriticMarkup, cal
 captions and cross-references `{#fig:x}` and `@fig:x`, and the diagrams md2nativedocx wrote (flowcharts,
 SmartArt, charts) their ```` ```mermaid ```` source, edits made in Word included. Markdown that comes back
 converts to the same document again. An arrow left attached to nothing in Word (its box was deleted), or a label
-without its arrow, is left out of its diagram. Nothing is dropped silently: pictures (not exported yet) leave
-`[image: …]`, other drawings `[drawing: …]` with their alternative text, and each is counted in a warning.
+without its arrow, is left out of its diagram.
+
+Pictures are written as files in `report-images/`, beside the Markdown (`--images <folder>` to choose another), and
+shown where they were. They come at their original size: plain Markdown has no width, so only a picture with a
+numbered caption keeps the one it has in Word. A file already in that folder is never replaced. PNG, JPEG, GIF, WebP
+and BMP are taken; any other format (EMF, SVG alone…) and pictures linked from outside the document leave
+`[image: …]`, other drawings `[drawing: …]` with their alternative text, and each is counted in a warning. With
+`-o -` the Markdown goes to standard output.
 
 The file is read with care, since it may come from anyone: the bytes actually decompressed are counted while
 inflating (the sizes an archive announces are not trusted); above 50 MB the CLI stops unless you pass
@@ -203,7 +210,9 @@ with `--sandbox`, and links other than `http`, `https`, `mailto` and `tel` keep 
 With a Pandoc older than 3.8.3 (3.1.3 included), captions and cross-references come back as their text, with a
 warning: those versions do not read the Word bookmarks they point to (3.8.3 and later do).
 
-From code: `docxToMarkdown(bytesOrPath, { allowLarge })` resolves to `{ markdown, report, warnings }`.
+From code: `docxToMarkdown(bytesOrPath, { allowLarge, imageFolder })` resolves to `{ markdown, report, warnings,
+images }`. With `imageFolder: 'report-images'` the Markdown names the pictures there, and `images` holds their
+`{ name, data }` for you to write; without it they stay `[image: …]`.
 
 ### Merging Word's edits into your Markdown
 

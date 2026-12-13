@@ -59,7 +59,7 @@ outil d'IA) où il pourrait s'exécuter :
 |---|---|---|
 | Lien dont le schéma n'est pas `http`, `https`, `mailto`, `tel` (`javascript:`, `data:`, `vbscript:`, `file:`…) ; relatif ou `#ancre` gardé | le texte reste, la cible disparaît | oui, compté |
 | HTML brut | jamais écrit (`gfm-raw_html`) | — (rien de visible ne se perd) |
-| Image | remplacée par `[image: texte de remplacement]` (le fichier n'existe pas à côté du Markdown) | oui, compté |
+| Image | remplacée par `[image: texte de remplacement]` (le fichier n'existe pas à côté du Markdown) ; un fichier à côté du Markdown quand l'appelant en écrit (§C, 2026-12-13) | oui, compté |
 | Dessin que Pandoc ne lit pas (formes, SmartArt, graphique) | remplacé à sa place par `[drawing: texte de remplacement]` | oui, compté |
 | SmartArt écrit par le projet (URN `urn:md2nativedocx/smartart-layout/…`) | bloc ```` ```mermaid ```` à sa place, lu dans sa partie de données (`packages/web/src/word-smartart.mjs`) | non : rien de ce qu'il montre ne se perd |
 | Graphique en secteurs, barres groupées, courbes ou radar (le nôtre ou celui de Word) | bloc ```` ```mermaid ```` (`pie`, `xychart-beta`, `radar-beta`) à sa place, lu dans le cache de sa partie graphique (`packages/web/src/word-chart.mjs`) | non : seule la mise en forme, que Mermaid ne porte pas, se perd |
@@ -110,6 +110,21 @@ le charger, un fichier dont la taille dépasse déjà 200 Mo.
   `--allow-large-input`, refus sinon avec un message qui la nomme) ; au-delà de **200 Mo** : refuser ;
 - 10 000 entrées au plus ; ZIP64, chiffrement, archive multi-volume : refusés (déjà le cas) ;
 - puis exactement le même chemin que A (flat OPC, mêmes contrôles et même nettoyage).
+
+### C. Les images, écrites à côté du Markdown (CLI et VS Code, 2026-12-13)
+
+Le CLI et VS Code ont un dossier où écrire, ce que l'add-in n'a pas (son presse-papiers ne porte que du texte) :
+les images du document deviennent des fichiers dans `<document>-images/`, et le Markdown les nomme
+(`packages/cli/src/word/word-pictures.mjs`, `packages/cli/src/pictureFolder.mjs`). L'add-in, le site et la fusion
+(ADR 0015) gardent `[image: …]`.
+
+| Contrôle | Valeur | Pourquoi |
+|---|---|---|
+| Format | PNG, JPEG, GIF, WebP, BMP, **reconnus à leurs premiers octets**, jamais au nom ni au type annoncé ; tout autre (SVG, EMF, WMF, TIFF, un exécutable renommé) reste `[image: …]`, compté | Un SVG peut porter un script ; les autres ne s'affichent dans aucun lecteur de Markdown. Pour un SVG inséré dans Word, le PNG que Word garde à côté est pris. |
+| Nom du fichier | donné par le projet (`image-1.png`) | Rien du document ne nomme un fichier sur le disque : ni traversée de chemin, ni nom réservé de Windows. |
+| Fichier déjà là | jamais remplacé : repris s'il a les mêmes octets, sinon le numéro suivant | L'image a pu être retouchée, ou venir d'ailleurs. |
+| Image liée (`r:link`, hors du document) | jamais chargée, `[image: …]`, comptée (avant, Pandoc la perdait sans le dire) | Règle 3, et aucun accès réseau ou disque demandé par le document. |
+| Taille | aucune limite de plus : les octets sont ceux déjà comptés par §B | |
 
 ## Conséquences
 
