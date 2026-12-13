@@ -27,6 +27,8 @@ Markdown and its pictures in a `.zip` and puts them back in a document made ther
 Fixed on the way: the site's live preview had been **empty on opening since 2026-12-11** (a call to a name `ab51e11`
 had moved). `packages/web/test/undefined-names.test.mjs` now checks every `.mjs` for names that exist nowhere.
 
+Released the same day: cli and `md2nativedocx` 0.19.0, mcp 0.10.5, extension 0.26.0 (tag `vscode-v0.26.0`).
+
 Next: « Coller du Word en Markdown ».
 
 ## Session 2026-12-12: Pandoc 3.14, merged into `main`; round trip started
