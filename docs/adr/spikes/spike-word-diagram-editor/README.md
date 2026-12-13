@@ -2,7 +2,7 @@
 
 Accord du mainteneur (2026-12-13) : un éditeur Mermaid/PlantUML dans le volet, la source gardée dans le document,
 avec une option pour la retirer. Cela revient sur « Jamais d'éditeur dans le volet » (UX_SPEC §2.4 et §2.15, D11),
-**à réécrire avec le code**. Rien n'est encore codé dans le produit ; mesures faites dans Word 16.0.20625 (Windows).
+réécrit avec le code (ADR 0016). Mesures faites dans Word 16.0.20625 (Windows).
 
 ## Mesuré
 
@@ -46,29 +46,17 @@ Limites connues : un `.docx` du CLI, de VS Code, du site ou d'« Ouvrir » n'a p
 règle 7 : décision du mainteneur) ; une figure copiée dans un autre document y perd la sienne. Plus tard : rendre la source
 exacte dans « Enregistrer en .md » au lieu de `[drawing: …]`.
 
-## État du code (2026-12-13, fin de session)
+## Suite (2026-12-13, nuit)
 
-**Fait et testé** (`npm run smoke` du site, `test/diagram-source.test.mjs`) : option `markSources` du moteur (le commentaire
-survit à Pandoc ; toujours un seul paragraphe par dessin, donc `<!--md2n-source:n-->` suffit, `n` = rang dans `sources`) ;
-messages du worker `draw-diagram` et `read-diagram` (`packages/web/src/word-diagram.mjs`) ; `diagram-source.mjs` (étiquette,
-partie XML, contrôle `w:sdt`, texte voisin, mise en forme du paragraphe).
+Fait et essayé dans Word : la décision et ce qui a été vérifié sont dans l'**ADR 0016**, qui prime sur la conception ci-dessus
+(pas d'empreinte gardée, le marqueur est `<!--md2n-source:n-->`). Mesuré en plus :
 
-**Écrit, jamais exécuté** : `diagram-store.mjs` (parties XML, remise en accord après Ctrl+Z), `diagram-editor.mjs`.
-À corriger dans ce dernier : « Relire le diagramme » relit la sélection au lieu du dessin en cours ; refuser dès l'ouverture
-un paragraphe qui contient aussi du texte ; `languageOf` reçoit le flat OPC (`documentLanguage()`), pas une plage.
-
-**Reste** : `pane.mjs` (fonction `ask`, `placeOf` sorti de `captureTarget`, ids et parties dans `insertAt`, vue, bandeau
-« Un diagramme est sélectionné », `tidy` après un changement), `pane.html` (ids `diagram-*` attendus par l'éditeur,
-`frame-src 'self'`), CSS, réglage `keepSources` et « Retirer les sources », textes en six langues (`t.diagram.*`,
-`t.verbs.update`) ; puis Word réel, ADR 0016, UX_SPEC (§2.4, §2.15, D11, nouveau §2.16).
-
-**Écarts avec la conception ci-dessus** : pas d'empreinte gardée dans le document ; à l'ouverture, la source est redessinée et
-comparée au dessin par ce qu'il dit (`mergeDiagram`). Une partie orpheline n'est retirée que si cette session l'a vue
-servir (coédition). Le core ne refuse presque aucune source, il ignore des lignes avec un avertissement : l'éditeur
-montre ces avertissements et bloque un dessin vide (`empty`).
-
-**À mesurer en plus** : `tidy` après Ctrl+Z vide-t-il la pile de Ctrl+Y ; où tombe le curseur quand un collage finit par un
-diagramme (dans le contrôle ?) ; un `w:sdt` en dernière place d'une cellule.
+- Remettre les parties XML en accord après Ctrl+Z **ne vide pas** la pile de Ctrl+Y.
+- Curseur au tout début de la ligne du dessin : la sélection n'a ni parent ni contrôle, mais
+  `paragraphs.getFirst().contentControls` le rend.
+- Un texte tapé à côté du dessin réduit le contrôle au dessin seul : la mise à jour laisse ce texte intact.
+- Le dernier paragraphe inséré se fond dans celui du curseur : d'où un paragraphe vide ajouté après un diagramme final.
+- Étiquettes et parties XML relues après fermeture et réouverture ; contrôle dans une cellule : sans souci.
 
 ## Refaire les mesures, sans cliquer à l'écran
 
@@ -78,6 +66,6 @@ diagramme (dans le contrôle ?) ; un `w:sdt` en dernière place d'une cellule.
    `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9444 --remote-allow-origins=*`.
 4. Ouvrir le volet : `InvokePattern` de UI Automation sur le bouton « Réglages » du ruban (le groupe apparaît grâce à
    `add-pane.py` ; l'ouverture automatique du volet échoue, notre manifeste n'ayant pas de `ShowTaskpane`).
-5. `node pane-cdp.mjs 9444 selection.js` (Node 22 ou plus) exécute de l'Office.js dans le volet ; `word-select.ps1 inline1`,
+5. `node pane-cdp.mjs 9444 selection.js` (Node 22 ou plus ; Node 20 avec `--experimental-websocket`) exécute de l'Office.js dans le volet ; `word-select.ps1 inline1`,
    `shape1`, `item1`, `undo`… agissent par COM. `replace.js` attend un contrôle étiqueté `md2n:test4`.
    En COM, `.InlineShapes.Item(1)`, pas `.InlineShapes(1)` : la seconde forme a figé PowerShell.

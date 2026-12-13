@@ -8,7 +8,7 @@
  * place the drawing is in, as one change Word's Undo takes back.
  */
 
-import { holdsDrawing, holdsText, drawingState, newSourceId, paragraphLook } from './diagram-source.mjs';
+import { idOf, holdsDrawing, holdsText, drawingState, newSourceId, paragraphLook } from './diagram-source.mjs';
 import { markControl, selectedControl } from './diagram-store.mjs';
 import { diagramFence } from '../../web/src/diagram-blocks.mjs';
 
@@ -30,7 +30,7 @@ const DRAW_DELAY_MS = 250;
  * @param {() => import('./pane-text.mjs').PaneText} pane.t
  * @param {(message: object) => Promise<any>} pane.ask One request to the converter's worker.
  * @param {(range: Word.Range, context: Word.RequestContext) => Promise<{ extent: { cx: number, cy: number } | null, pageKnown: boolean }>} pane.placeOf
- * @param {(range: Word.Range) => Promise<string | undefined>} pane.languageOf
+ * @param {(flatOpc: string) => string | undefined} pane.languageOf The document's language.
  * @param {(markdown: string, extent: { cx: number, cy: number } | null, language: { destinationLang?: string }) => Promise<any>} pane.convert
  * @param {(docx: Uint8Array, change: { look: string }) => Promise<string>} pane.flatOpc
  * @param {import('./diagram-store.mjs').SourceStore} pane.store
@@ -52,7 +52,7 @@ export function createDiagramEditor(pane) {
   let edited = null;
   let drawTimer = 0;
   /** One drawing at a time, the latest source next: typing never queues up behind older versions of itself. */
-  const drawing = { running: false, again: false };
+  const drawing = { running: /** @type {Promise<void> | null} */ (null), again: false };
   /** The source on screen can be drawn. */
   let drawable = false;
 
@@ -68,16 +68,22 @@ export function createDiagramEditor(pane) {
   function show(html) {
     const page = frame.contentDocument?.getElementById('page');
     if (!page) return;
+    // The drawing alone on white, not the page on its desk the site's preview shows.
+    page.ownerDocument.documentElement.style.background = '#ffffff';
+    page.ownerDocument.body.style.cssText = 'margin:0;padding:0;background:#ffffff;';
     page.style.cssText = 'width:auto;min-height:0;margin:0;padding:8px;transform:none;box-shadow:none;';
     page.innerHTML = html;
   }
 
-  async function draw() {
-    if (drawing.running) {
-      drawing.again = true;
-      return;
-    }
-    drawing.running = true;
+  /** Draws the source on screen; settled once the latest one is drawn. @returns {Promise<void>} */
+  function draw() {
+    clearTimeout(drawTimer);
+    if (drawing.running) drawing.again = true;
+    else drawing.running = drawLatest().finally(() => { drawing.running = null; refreshButton(); });
+    return drawing.running;
+  }
+
+  async function drawLatest() {
     try {
       do {
         drawing.again = false;
@@ -100,19 +106,29 @@ export function createDiagramEditor(pane) {
     } catch (err) {
       drawable = false;
       $('diagram-status').textContent = err instanceof Error ? err.message : String(err);
-    } finally {
-      drawing.running = false;
-      refreshButton();
     }
   }
 
   // --- Opening -----------------------------------------------------------------------------------------
 
-  /** Reads the drawing selected in Word. @returns {Promise<null | { key: number | null, paragraph: Word.Paragraph | null, flatOpc: string, kept: string | null }>} */
-  async function readSelected() {
+  /**
+   * Reads the drawing being edited, again, or the one selected in Word.
+   * @param {Edited | null} what Null for the selected one.
+   * @returns {Promise<null | { key: number | null, paragraph: Word.Paragraph | null, flatOpc: string, kept: string | null } | 'several'>}
+   */
+  async function readDrawing(what) {
+    if (what) {
+      return inDocument(what, async (context) => {
+        const at = await locate(context, what);
+        if (!at || !holdsDrawing(at.flatOpc)) return null;
+        const id = at.control && idOf(at.control.tag);
+        return { key: what.key, paragraph: what.paragraph, flatOpc: at.flatOpc, kept: id ? await store.sourceOf(context, id) : null };
+      });
+    }
     return Word.run(async (context) => {
       const selection = context.document.getSelection();
       const ours = await selectedControl(context, selection);
+      if (ours === 'several') return ours;
       const paragraph = ours ? null : selection.paragraphs.getFirst();
       const ooxml = ours ? ours.control.getOoxml() : /** @type {Word.Paragraph} */ (paragraph).getRange('Whole').getOoxml();
       await context.sync();
@@ -148,7 +164,8 @@ export function createDiagramEditor(pane) {
     });
   }
 
-  async function openSelected() {
+  /** @param {Edited | null} [again] The drawing being edited, to read it again; otherwise the selected one. */
+  async function openDrawing(again = null) {
     if (pane.isBusy()) return;
     pane.showView('diagram');
     const t = pane.t();
@@ -156,14 +173,20 @@ export function createDiagramEditor(pane) {
     showNotes([]);
     showCard('busy', t.diagram.reading);
     try {
-      const found = await readSelected();
-      const read = found ? await ask({ type: 'read-diagram', flatOpc: found.flatOpc, kept: found.kept }) : null;
-      if (!found || read.drawings !== 1) {
+      const found = await readDrawing(again);
+      const read = found && found !== 'several' ? await ask({ type: 'read-diagram', flatOpc: found.flatOpc, kept: found.kept }) : null;
+      if (!found || found === 'several' || read.drawings !== 1) {
         pane.showView('main');
-        showCard('info', read && read.drawings > 1 ? t.diagram.several : t.diagram.none);
+        showCard('info', again ? t.diagram.gone : found === 'several' || read?.drawings > 1 ? t.diagram.several : t.diagram.none);
         return;
       }
-      await release();
+      if (holdsText(found.flatOpc)) {
+        // Replacing the paragraph would erase it: said now, not once the source has been worked on.
+        pane.showView('main');
+        showCard('info', t.diagram.withText);
+        return;
+      }
+      if (!again) await release();
       edited = { key: found.key, paragraph: found.paragraph, source: read.source ?? '', state: drawingState(found.flatOpc) };
       text.value = edited.source;
       // A change made in Word and carried into the source is not yet drawn from it, but nothing here would be lost.
@@ -179,7 +202,7 @@ export function createDiagramEditor(pane) {
       await draw();
     } catch (err) {
       pane.showView('main');
-      await pane.fail(err, () => void openSelected());
+      await pane.fail(err, () => void openDrawing(again));
     } finally {
       pane.setBusy(false);
       refreshButton();
@@ -219,6 +242,9 @@ export function createDiagramEditor(pane) {
     showNotes([]);
     showCard('busy', t.verbs.update.busy);
     try {
+      // Ctrl+Enter may come before the last keys are drawn: what cannot be drawn must not replace a drawing.
+      await draw();
+      if (!drawable) return showCard('error', t.diagram.notDrawn);
       const place = await inDocument(what, async (context) => {
         const at = await locate(context, what);
         if (!at) return null;
@@ -230,11 +256,11 @@ export function createDiagramEditor(pane) {
         return showCard('info', t.diagram.changedInWord, {
           actions: [
             { label: t.diagram.replaceAnyway, run: () => void apply(true) },
-            { label: t.diagram.readAgain, run: () => void openSelected() },
+            { label: t.diagram.readAgain, run: () => void openDrawing(what) },
           ],
         });
       }
-      const result = await pane.convert(diagramFence(source), place.extent, { destinationLang: await pane.languageOf(place.flatOpc) });
+      const result = await pane.convert(diagramFence(source), place.extent, { destinationLang: pane.languageOf(place.flatOpc) });
       if (result.kinds?.code > 0) return showCard('error', [t.diagram.notDrawn, ...result.warnings].join(' '));
       const flat = await pane.flatOpc(result.document, { look: paragraphLook(place.flatOpc) });
       const keep = pane.keepsSources();
@@ -286,7 +312,9 @@ export function createDiagramEditor(pane) {
 
   return {
     /** Opens the diagram selected in Word. */
-    open: () => leave(() => void openSelected()),
+    open: () => leave(() => void openDrawing()),
+    /** Changes not yet in the document, behind another view or not. */
+    pending: changed,
     /** The content control being edited, for the pane not to offer what is already open. */
     current: () => edited?.key ?? null,
     refreshButton,

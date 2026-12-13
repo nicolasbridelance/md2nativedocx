@@ -611,6 +611,7 @@ export const policyText = {
           { title: 'Nada', text: 'Ni cuenta, ni cookies, ni analítica, ni publicidad, ni seguimiento de ningún tipo. md2nativedocx no tiene servidor propio que pueda recibir nada sobre usted.' },
           { title: 'Sus documentos', text: 'La conversión se hace en su propio ordenador: en el navegador para este sitio, dentro de Word para el complemento, en su equipo para la extensión, la línea de comandos y el servidor MCP. El Markdown que pega o abre y el documento que obtiene nunca se suben.' },
           { title: 'Sus ajustes', text: 'El complemento guarda sus ajustes (SmartArt, gráficos, apariencia, estilo de iconos) en el almacenamiento de Word, en su ordenador. No se sincronizan ni se envían.' },
+          { title: 'El texto de sus diagramas, en su documento', text: 'Cuando pega un diagrama con el complemento, su texto Mermaid o PlantUML se guarda en el documento de Word para poder modificarlo allí más tarde. Word no lo muestra, pero viaja con el archivo si lo envía. Un ajuste del complemento lo desactiva y otro quita estos textos de un documento.' },
         ],
       },
       {

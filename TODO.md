@@ -58,8 +58,11 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
      - [ ] `.mcpb` pour Claude Desktop (son badge sur le site viendra avec).
 0bis. **Éditeur de diagrammes dans le volet Word** (accord du mainteneur, 2026-12-13 ; mesures et conception :
    `docs/adr/spikes/spike-word-diagram-editor/README.md`) :
-   - [ ] essai dans le produit : rouvrir, modifier et remplacer un flowchart et une séquence, source gardée dans le
-         document, option pour la retirer ; ADR 0016 et UX_SPEC §2.4, §2.15, D11 avec le code ;
+   - [x] dans le produit : rouvrir, modifier et remplacer un diagramme, texte gardé dans le document, option pour le
+         retirer (2026-12-13, ADR 0016, UX_SPEC §2.16) ;
+   - [ ] vrais clics de souris, Word web et Mac, document de 30 diagrammes ; puis bouton du ruban et son icône, et le
+         texte exact dans « Enregistrer en .md » au lieu de `[drawing: …]` ;
+   - [ ] décision du mainteneur : écrire aussi ces textes dans les `.docx` du CLI, de VS Code et du site (étend la règle 7) ;
    - [ ] ensuite : accessibilité (contraste, vérificateur de Word, lecteur d'écran), puis spike PowerPoint, puis édition visuelle.
 1. **§5.1, lot A — ce que tout document attend** : ~~encadrés~~, ~~légendes et renvois en vrais champs Word~~,
    ~~citations et bibliographie~~ (faits le 2026-12-08, restes au §5.1). Coût faible, touche tout le monde.

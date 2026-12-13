@@ -63,7 +63,6 @@ export class SourceStore {
    * @param {Word.RequestContext} context
    */
   async tidy(context) {
-    if (this.known.size === 0) return;
     const controls = context.document.contentControls;
     controls.load('items/tag');
     const parts = await this.read(context);
@@ -84,14 +83,15 @@ export class SourceStore {
   /**
    * Takes every source out of the document, with the controls that named them; the drawings stay.
    * @param {Word.RequestContext} context
+   * @param {number | null} editing The control of the drawing open in the editor, which still finds it by that: kept.
    * @returns {Promise<number>} How many sources there were.
    */
-  async removeAll(context) {
+  async removeAll(context, editing) {
     const controls = context.document.contentControls;
-    controls.load('items/tag');
+    controls.load('items/id,items/tag');
     const parts = await this.read(context);
     for (const { part } of parts) part.delete();
-    for (const control of controls.items) if (idOf(control.tag) !== null) control.delete(true);
+    for (const control of controls.items) if (idOf(control.tag) !== null && control.id !== editing) control.delete(true);
     await context.sync();
     this.known.clear();
     this.used.clear();
@@ -100,20 +100,26 @@ export class SourceStore {
 }
 
 /**
- * The diagram's control around the selection, or the only one in it; null when there is none, or several.
+ * The diagram's control around the selection, or the only one in it; null when there is none.
  * @param {Word.RequestContext} context
  * @param {Word.Range} selection
- * @returns {Promise<{ control: Word.ContentControl, key: number, id: string } | null>}
+ * @returns {Promise<{ control: Word.ContentControl, key: number, id: string } | 'several' | null>}
  */
 export async function selectedControl(context, selection) {
   const around = selection.parentContentControlOrNullObject;
   around.load('id,tag');
   const inside = selection.contentControls;
   inside.load('items/id,items/tag');
+  // With the cursor at the very start of the drawing's line, Word gives neither (16.0.20625): its paragraph does.
+  const line = selection.paragraphs.getFirst().contentControls;
+  line.load('items/id,items/tag');
   await context.sync();
-  const ours = [...(around.isNullObject ? [] : [around]), ...inside.items].filter((c) => idOf(c.tag) !== null);
+  const isOurs = (/** @type {Word.ContentControl} */ c) => idOf(c.tag) !== null;
+  const selected = [...(around.isNullObject ? [] : [around]), ...inside.items].filter(isOurs);
+  const ours = selected.length > 0 ? selected : line.items.filter(isOurs);
   const [control] = ours;
-  if (!control || new Set(ours.map((c) => c.id)).size !== 1) return null;
+  if (!control) return null;
+  if (new Set(ours.map((c) => c.id)).size > 1) return 'several';
   return { control, key: control.id, id: /** @type {string} */ (idOf(control.tag)) };
 }
 

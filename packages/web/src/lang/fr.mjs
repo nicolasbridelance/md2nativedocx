@@ -611,6 +611,7 @@ export const policyText = {
           { title: 'Rien', text: 'Ni compte, ni cookie, ni mesure d’audience, ni publicité, ni pistage d’aucune sorte. md2nativedocx n’a aucun serveur à lui qui pourrait recevoir quoi que ce soit sur vous.' },
           { title: 'Vos documents', text: 'La conversion se fait sur votre propre ordinateur : dans votre navigateur pour ce site, dans Word pour l’add-in, sur votre machine pour l’extension, la ligne de commande et le serveur MCP. Le Markdown que vous collez ou ouvrez et le document obtenu ne sont jamais envoyés.' },
           { title: 'Vos réglages', text: 'L’add-in garde ses réglages (SmartArt, graphiques, apparence, style d’icônes) dans le stockage de Word, sur votre ordinateur. Ils ne sont ni synchronisés ni envoyés.' },
+          { title: 'Le texte de vos diagrammes, dans votre document', text: 'Quand vous collez un diagramme avec l’add-in, son texte Mermaid ou PlantUML est gardé dans le document Word, pour pouvoir y être modifié plus tard. Word ne l’affiche pas, mais il part avec le fichier si vous l’envoyez. Un réglage de l’add-in l’évite, et un autre retire ces textes d’un document.' },
         ],
       },
       {

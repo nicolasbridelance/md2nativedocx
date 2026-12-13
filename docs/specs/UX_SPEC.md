@@ -36,7 +36,8 @@ Contrainte permanente, héritée de `docs/specs/cahier_des_charges.md` §2 : **a
 diagrammes hors de Word.** Toute fonctionnalité UI qui commence à ressembler à un éditeur de formes
 — dans VS Code ou dans le taskpane Word — est hors scope, quelle que soit sa popularité
 potentielle. Cette limite s'applique aux deux parties ci-dessous, chacune a sa propre section
-rappelant où elle est la plus tentante à franchir.
+rappelant où elle est la plus tentante à franchir. Le volet Word édite depuis le 2026-12-13 le **texte** d'un
+diagramme (§2.16, ADR 0016), jamais ses formes : pas de glisser-déposer, pas de palette.
 
 ---
 
@@ -405,7 +406,7 @@ le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sen
      part »), puis les liens « Réglages » et « Aide ». L'aide renvoie au manuel en ligne.
 - **Pas d'en-tête dans le volet** : Word affiche déjà le nom de l'add-in en haut du volet. Le répéter
   coûte une ligne sur une surface étroite.
-- **Vues :** une seule page avec deux vues, la vue principale (les deux zones) et *Réglages*. Les boutons
+- **Vues :** une seule page avec trois vues, la vue principale (les deux zones), l'éditeur de diagramme (§2.16) et *Réglages*. Les boutons
   du ruban sont des commandes de la page (runtime partagé) : « Ouvrir un fichier .md » et « Insérer un
   fichier .md » affichent au-dessus de la zone d'entrée le choix « Au curseur | Nouveau document », et la
   zone dit alors où va son Markdown ; « Enregistrer en .md » convertit aussitôt, la carte demandant le clic
@@ -433,10 +434,9 @@ le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sen
   dessins, tableaux). Garde-fous : rien n'est converti quand le volet est caché ou pendant une action ; au-delà de 5
   millions de caractères de contenu Word (images comprises), le bloc renvoie à « Enregistrer en .md » au
   lieu de convertir.
-- **Jamais d'éditeur dans le volet** : pas de zone pour écrire du Mermaid avec un aperçu, pas de
-  retouche de diagramme. Le diagramme se modifie dans Word, avec les outils de Word (principe directeur
-  et cahier des charges §2). La zone Markdown → Word reçoit un collage ou un fichier ; la frappe n'y fait
-  rien.
+- **Un seul éditeur, celui du texte d'un diagramme** (§2.16, D12, 2026-12-13 ; avant : « jamais d'éditeur dans le
+  volet »). Les formes se modifient dans Word, avec les outils de Word (principe directeur et cahier des charges §2).
+  La zone Markdown → Word reçoit un collage ou un fichier ; la frappe n'y fait rien.
 
 ## 2.5 Les états du volet
 
@@ -506,11 +506,12 @@ l'extension** :
 | SmartArt | activé | Même phrase d'aide que sur le site |
 | Style des SmartArt | coloré | Mêmes choix que `smartArt.style` |
 | Graphiques Word | activés | Même phrase d'aide que sur le site |
+| Garder le texte des diagrammes | activé | Le texte Mermaid ou PlantUML reste dans le document (§2.16). L'aide dit qu'il part avec le fichier ; dessous, « Retirer les textes de ce document » |
 | Thème du volet | comme Word | Clair, Sombre ou « Comme Word » (§2.11) |
 | Style d'icônes | Markdown (C) | Markdown (C), Geste de Word (A), Losange (B), montrés en vignettes. Le ruban reste en C (D9) : le réglage l'annonce. |
 
-Ils sont rangés dans le stockage local de l'add-in : par personne et par poste, jamais dans le
-document. Les *settings* d'Office écriraient des données de l'add-in dans le fichier de la personne,
+Ces choix sont rangés dans le stockage local de l'add-in : par personne et par poste, jamais dans le
+document. (Le texte des diagrammes, lui, y est : c'est du contenu, annoncé et retirable.) Les *settings* d'Office écriraient des données de l'add-in dans le fichier de la personne,
 qui les enverrait sans le savoir à ses destinataires. Un lien « Rétablir les valeurs par défaut » est
 proposé. « Ouvrir un fichier .md » utilise le modèle du projet, comme l'export de l'extension. Un
 modèle d'entreprise serait un réglage du lot 3, seulement si quelqu'un le demande.
@@ -709,11 +710,13 @@ de la décision.
 | D9 | Icônes et apparence (2026-12-04, après la planche) | **C par défaut ; A et B proposés comme styles dans le volet ; thème du volet réglable** | Le « M↓ » est un symbole reconnu, pas un mot : l'écart avec « pas de texte » de la charte de Microsoft est assumé. Word ne laisse pas un add-in changer les icônes de son ruban pendant qu'il tourne (`Office.ribbon.requestUpdate` ne change que `enabled` et `visible` ; les onglets contextuels, qui prennent des icônes à la volée, n'existent que dans Excel ; Microsoft Learn, 2026-12-04) : le ruban est donc toujours en C. Le réglage « Style d'icônes » change les icônes du volet. L'icône de l'add-in (liste des compléments, bulle d'installation) reste le losange du projet, comme sur la Marketplace de VS Code. |
 | D8 | Où servir les pages de l'add-in ? | **GitHub Pages, sous `/word/`** | Même moteur, même `pandoc.wasm` épinglé, même déploiement. Seule différence de sécurité, limitée à `/word/` : Office.js chargé depuis `appsforoffice.microsoft.com`, exigé par Microsoft, autorisé par la CSP de ces seules pages (une CSP par page, en `<meta>`, puisque Pages ne règle pas les en-têtes) ; le convertisseur garde « aucun script tiers ». Ligne ajoutée au tableau Sécurité d'`AGENTS.md`. La diffusion (Marketplace) reste au lot 3. |
 | D11 | Le volet sert-il entre deux actions ? (2026-12-05) | **Oui : le Markdown en direct du document, côte à côte avec la page** | Le ruban et le clic droit font les actions ; le volet reste (il donne le presse-papiers aux commandes, porte les notes, les erreurs et les secours) et devient utile en permanence : Word montre le rendu, le volet la source, comme l'aperçu de VS Code à l'envers, chacun suivant l'autre (curseur → ligne, clic sur une ligne → paragraphe). Revient sur « pas d'aperçu dans le volet » (§2.15) pour le seul Markdown, en lecture seule. Garde-fous : jamais éditable, rien n'en revient vers le document (un aller-retour de mise en forme serait un éditeur, et perdrait ce que Markdown ne porte pas) ; un diagramme y apparaît comme `[drawing: …]`, sa source Mermaid n'étant pas gardée dans le `.docx`. |
+| D12 | Un éditeur de diagrammes dans le volet ? (2026-12-13) | **Oui, pour le texte Mermaid ou PlantUML d'un diagramme** | Revient sur « jamais d'éditeur dans le volet » (§2.4, §2.15, D11). Ajouter une étape obligeait à retrouver le Markdown et à tout recoller. Garde-fous : le texte, jamais les formes ; un seul diagramme à la fois ; le texte gardé dans le document est annoncé et se retire ; les retouches faites dans Word sont reportées ou signalées (ADR 0016). |
 | D10 | Ctrl+Maj+Alt+V pour Coller, alors que Word l'a pour « Insertion automatique » (2026-12-05) | **Garder V** | C, X, V : les trois raccourcis restent ceux du presse-papiers. Office demande une fois, à la première frappe, laquelle des deux actions garder ; le choix est par personne et s'annule par « Réinitialiser les préférences de raccourci des compléments Office ». |
 
 ## 2.15 Ce que l'add-in ne fait pas
 
-- Pas d'éditeur de diagrammes dans le volet (principe directeur). Le Markdown en direct (D11) se lit et se
+- Pas d'éditeur de formes dans le volet (principe directeur) : le seul éditeur est celui du texte d'un diagramme
+  (§2.16). Le Markdown en direct (D11) se lit et se
   copie, il ne s'édite pas, et rien n'en revient vers le document.
 - Pas d'export vers PowerPoint ou LibreOffice depuis Word.
 - Pas de lecture d'un `.docx` extérieur au pipeline avant la décision sur la ZIP bomb (règle 7
@@ -721,3 +724,17 @@ de la décision.
   un paquet à décompresser, mais la question sera reposée dans la spec du lot 2.
 - Aucune relation externe dans ce qui est inséré (règle 3) : le flat OPC passé à `insertOoxml` ne porte
   que des parties internes.
+
+## 2.16 Modifier un diagramme (2026-12-13, ADR 0016)
+
+- **Entrée :** un diagramme sélectionné dans Word fait apparaître en haut du volet un bandeau d'une ligne : « Un diagramme
+  est sélectionné. [Modifier] ». Pas de bouton de ruban pour l'instant. Le bandeau apparaît aussi dans l'éditeur quand un
+  autre diagramme est sélectionné.
+- **La vue :** « Retour », le texte du diagramme, ce que le moteur en dit, l'aperçu sur fond blanc (la page, quel que soit
+  le thème), « Mettre à jour » (Ctrl+Entrée), la carte, puis une phrase toujours là : les places et les tailles changées
+  dans Word ne sont pas gardées. L'aperçu suit la frappe ; un texte en cours d'écriture laisse le dernier dessin en place.
+- **Rien ne se perd sans le dire :** changements faits dans Word reportés (leur nombre) ou non reportables (signalés) ; dessin
+  changé dans Word pendant l'édition : « Le remplacer » ou « Relire le diagramme » ; retour avec des changements non
+  appliqués : « Les abandonner ». Si une commande du ruban fait quitter l'éditeur, le bandeau propose « Reprendre ».
+- **Bouton inactif** quand le texte ne donne pas de diagramme : jamais un dessin remplacé par rien.
+- **Mots :** « texte du diagramme », jamais « source ». Verbe : « Mettre à jour », « Mise à jour… », « Mis à jour ».

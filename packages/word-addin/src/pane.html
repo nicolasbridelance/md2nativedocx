@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <!-- The site's policy (packages/web/src/index.html) plus Office.js, which an add-in must load from Microsoft. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://appsforoffice.microsoft.com; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <!-- The site's policy (packages/web/src/index.html) plus Office.js, which an add-in must load from Microsoft.
+       frame-src: the site's preview.html, the diagram preview, under its own stricter policy (no script, no request). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://appsforoffice.microsoft.com; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <!-- Served on the public site under /word/, but a page that only works inside Word: kept out of search results. -->
   <meta name="robots" content="noindex">
@@ -15,12 +16,18 @@
 </head>
 <body>
   <!--
-    One page, two views (UX_SPEC §2.4): the main view, one section per direction, each named by its
-    direction and with one gesture; and Settings, which replaces it. The status card, its notes and the
+    One page, three views (UX_SPEC §2.4): the main view, one section per direction, each named by its
+    direction and with one gesture; the diagram editor (§2.16) and Settings, which replace it. The status card, its notes and the
     feedback line sit under the section of the last action (pane.mjs moves them). Every string is set by
     pane.mjs in Word's language; the text here is never shown.
   -->
   <main>
+    <!-- A diagram is selected in Word, or one is half edited: the way into the editor (§2.16). -->
+    <div id="diagram-banner" class="banner" role="status" hidden>
+      <span id="diagram-banner-text"></span>
+      <button id="diagram-edit" type="button" class="btn secondary small"></button>
+    </div>
+
     <section id="welcome" class="welcome" hidden aria-labelledby="welcome-title">
       <h2 id="welcome-title"></h2>
       <ol id="welcome-steps"></ol>
@@ -97,6 +104,18 @@
       </p>
     </div>
 
+    <!-- The diagram editor (§2.16): its text, what it draws, and the button that replaces that one drawing. -->
+    <section id="view-diagram" class="view diagram" aria-labelledby="diagram-title" hidden>
+      <button id="diagram-back" type="button" class="link back"><span aria-hidden="true">←</span> <span id="diagram-back-label"></span></button>
+      <h2 id="diagram-title"></h2>
+      <textarea id="diagram-source" class="diagram-source" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="10" aria-describedby="diagram-status"></textarea>
+      <p id="diagram-status" class="hint" role="status"></p>
+      <iframe id="diagram-preview" class="diagram-preview" src="../preview.html" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
+      <button id="diagram-update" type="button" class="btn primary" disabled></button>
+      <div id="diagram-result" class="slot"></div>
+      <p id="diagram-layout-lost" class="hint"></p>
+    </section>
+
     <section id="view-settings" class="view settings" hidden>
       <button id="back" type="button" class="link back"><span aria-hidden="true">←</span> <span id="back-label"></span></button>
 
@@ -114,6 +133,14 @@
           <span class="row-text"><strong id="s-charts"></strong><small id="s-charts-hint"></small></span>
           <input type="checkbox" role="switch" id="opt-charts" />
         </label>
+        <label class="row switch" id="row-keep-sources">
+          <span class="row-text"><strong id="s-keep-sources"></strong><small id="s-keep-sources-hint"></small></span>
+          <input type="checkbox" role="switch" id="opt-keep-sources" />
+        </label>
+        <div class="row column" id="row-remove-sources">
+          <button id="remove-sources" type="button" class="link"></button>
+          <p id="remove-sources-result" class="hint" role="status"></p>
+        </div>
       </div>
 
       <h2 id="s-look"></h2>

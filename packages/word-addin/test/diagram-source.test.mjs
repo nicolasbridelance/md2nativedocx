@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
-import { drawingState, holdsDrawing, holdsText, idOf, newSourceId, paragraphLook, readSourcePart, sourcePart, tagOf, withParagraphLook, withSourceControls } from '../src/diagram-source.mjs';
+import { drawingState, holdsDrawing, holdsText, idOf, newSourceId, paragraphLook, readSourcePart, sourcePart, tagOf, withParagraphLook, withRoomAfterDiagram, withSourceControls } from '../src/diagram-source.mjs';
 import { diagramFence, diagramSource } from '../../web/src/diagram-blocks.mjs';
 import { sourceMark } from '../../web/src/engine.mjs';
 
@@ -76,5 +76,19 @@ test('a source becomes a block the converter reads back as that source', () => {
     const [, fence, language, text] = /** @type {RegExpExecArray} */ (/^(`+)(\w+)\n([\s\S]*)\n\1\n$/.exec(diagramFence(source)));
     assert.ok(!source.includes(fence));
     assert.equal(diagramSource(language, text), source);
+  }
+});
+
+test('an empty paragraph after a diagram that ends the content, and after nothing else', () => {
+  const body = (end) => `<w:document><w:body><w:p><w:r><w:t>t</w:t></w:r></w:p>${end}<w:sectPr><w:pgSz/></w:sectPr></w:body></w:document>`;
+  const shapes = `<w:p><w:r>${BOX}</w:r></w:p>`;
+  const smartArt = '<w:p><w:r><w:drawing><dgm:relIds/></w:drawing></w:r></w:p>';
+  for (const end of [shapes, smartArt]) {
+    assert.equal(withRoomAfterDiagram(body(end)), body(`${end}<w:p/>`));
+    const controlled = withSourceControls(body(`${end}${sourceMark(0)}`), [ID]);
+    assert.ok(withRoomAfterDiagram(controlled).includes('</w:sdt><w:p/><w:sectPr>'));
+  }
+  for (const end of ['', `${shapes}<w:p><w:r><w:t>caption</w:t></w:r></w:p>`, '<w:p><w:r><w:drawing><pic:pic/></w:drawing></w:r></w:p>', `<w:tbl><w:tc>${shapes}</w:tc></w:tbl>`]) {
+    assert.equal(withRoomAfterDiagram(body(end)), body(end), end);
   }
 });

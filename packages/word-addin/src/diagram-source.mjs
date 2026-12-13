@@ -97,6 +97,21 @@ export function withSourceControls(xml, ids) {
   return (out + xml.slice(at)).replace(MARK, '');
 }
 
+/**
+ * `word/document.xml` with an empty paragraph after a diagram that ends it. Word merges the last paragraph inserted into
+ * the one the cursor is in: without it the diagram joins the text that follows, and the cursor lands in its control.
+ * @param {string} xml
+ * @returns {string}
+ */
+export function withRoomAfterDiagram(xml) {
+  return xml.replace(/((?:<\/w:sdtContent><\/w:sdt>)?)(\s*(?:<w:sectPr\b(?:(?!<w:sectPr\b)[\s\S])*)?<\/w:body>)/, (whole, control, end, at) => {
+    const tail = /<\/(mc:AlternateContent|w:drawing)>\s*<\/w:r>\s*<\/w:p>$/.exec(xml.slice(0, at));
+    if (!tail) return whole;
+    const picture = tail[1] === 'w:drawing' && xml.slice(xml.lastIndexOf('<w:drawing', at), at).includes('<pic:pic');
+    return picture ? whole : `${control}<w:p/>${end}`;
+  });
+}
+
 /** The main document part's body in what `getOoxml()` gave. @param {string} flatOpc */
 function bodyOf(flatOpc) {
   const main = /<pkg:part\b[^>]*pkg:name="\/word\/document\.xml"[\s\S]*?<\/pkg:part>/.exec(flatOpc)?.[0] ?? '';

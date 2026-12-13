@@ -10,21 +10,21 @@ function memoryStorage(initial = {}) {
 }
 
 test('defaults are the VS Code extension’s, the pane following Word, the ribbon’s icon style', () => {
-  assert.deepEqual({ ...DEFAULTS }, { smartArt: true, smartArtStyle: 'colorful', nativeCharts: true, theme: 'word', iconStyle: 'C' });
+  assert.deepEqual({ ...DEFAULTS }, { smartArt: true, smartArtStyle: 'colorful', nativeCharts: true, keepSources: true, theme: 'word', iconStyle: 'C' });
   assert.deepEqual(loadSettings(memoryStorage()), { ...DEFAULTS });
   assert.deepEqual(loadSettings(null), { ...DEFAULTS });
 });
 
 test('saved settings come back', () => {
   const storage = memoryStorage();
-  const chosen = { smartArt: false, smartArtStyle: 'intense', nativeCharts: false, theme: 'dark', iconStyle: 'A' };
+  const chosen = { smartArt: false, smartArtStyle: 'intense', nativeCharts: false, keepSources: false, theme: 'dark', iconStyle: 'A' };
   assert.equal(saveSettings(storage, chosen), true);
   assert.deepEqual(loadSettings(storage), chosen);
 });
 
 test('an unexpected stored value falls back to its default, never reaches the converter or a style', () => {
   const storage = memoryStorage({
-    'md2nativedocx.word.settings': JSON.stringify({ smartArt: 'yes', smartArtStyle: 'red"/><x', nativeCharts: 1, theme: 'url(evil)', iconStyle: '../../x', extra: true }),
+    'md2nativedocx.word.settings': JSON.stringify({ smartArt: 'yes', smartArtStyle: 'red"/><x', nativeCharts: 1, keepSources: 'no', theme: 'url(evil)', iconStyle: '../../x', extra: true }),
   });
   assert.deepEqual(loadSettings(storage), { ...DEFAULTS });
 });

@@ -187,6 +187,22 @@ textarea.live-text { padding: 4px 8px; resize: none; }
 .live .hint { margin: 0; }
 .live .hint:empty { display: none; }
 
+/* A diagram is selected in Word (UX_SPEC §2.16): one line, as Word's own message bars. */
+.banner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 12px; border-radius: 4px; background: var(--accent-soft); }
+.banner span { flex: 1 1 140px; }
+.banner .btn { flex: none; }
+
+/* The diagram editor: its text, then the drawing on paper white whatever the theme, as it will be on the page. */
+.diagram { flex: 1 0 auto; }
+.diagram h2 { margin: 0; }
+.diagram-source { flex: none; height: 180px; min-height: 80px; tab-size: 2; }
+#diagram-status { white-space: pre-wrap; max-height: 80px; overflow: auto; }
+#diagram-status.warn { color: var(--warn); }
+.diagram .hint:empty { display: none; }
+.diagram-preview { width: 100%; flex: 1 1 200px; min-height: 160px; border: 1px solid var(--border); border-radius: 4px; background: #ffffff; }
+#row-remove-sources { gap: 4px; }
+#remove-sources-result:empty { display: none; }
+
 /* First run */
 .welcome { padding: 12px; border-radius: 4px; background: var(--surface); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
 .welcome h2 { margin: 0; }
@@ -276,7 +292,7 @@ footer nav { display: flex; gap: 16px; }
 
 /* Windows high contrast: system colours, visible edges, no decorative fills. */
 @media (forced-colors: active) {
-  .card, .group, .segmented, .tile > span, .entry, .welcome { border: 1px solid CanvasText; }
+  .card, .group, .segmented, .tile > span, .entry, .welcome, .banner { border: 1px solid CanvasText; }
   .segmented input:checked + span, .tile input:checked + span { outline: 2px solid Highlight; }
   .switch input { border-color: CanvasText; }
   .switch input::after { background: CanvasText; forced-color-adjust: none; }

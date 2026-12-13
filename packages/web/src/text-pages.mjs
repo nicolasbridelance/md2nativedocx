@@ -56,9 +56,9 @@ export const PRIVACY = {
   id: 'privacy',
   path: { en: 'privacy/', fr: 'fr/confidentialite/', de: 'de/datenschutz/', es: 'es/privacidad/', ru: 'ru/privacy/', zh: 'zh/privacy/' },
   text: /** @type {Record<Language, TextPageText>} */ (policyTextOf('privacy')),
-  updated: '2026-12-05',
+  updated: '2026-12-13',
   references: [
-    [[], [{ label: 'Source code', href: REPO }], []],
+    [[], [{ label: 'Source code', href: REPO }], [], []],
     [
       [{ label: 'GitHub General Privacy Statement', href: 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement' }],
       [{ label: 'Microsoft Privacy Statement', href: 'https://www.microsoft.com/privacy/privacystatement' }],

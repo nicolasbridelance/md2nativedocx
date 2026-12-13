@@ -18,6 +18,9 @@
  *   - `open`, `insert`: a .md file opened in a new document, or inserted at the cursor.
  *   - `settings`: diagram options and the pane's appearance (§2.8, D9).
  *
+ * A diagram selected in Word can be opened in the diagram editor (diagram-editor.mjs, UX_SPEC §2.16): its Mermaid
+ * or PlantUML text, kept in the document when it was pasted (ADR 0016), and the button that draws it again in place.
+ *
  * The pane has one section per direction, each named by it and with one gesture (UX_SPEC §2.4): Markdown →
  * Word, a box that takes a paste (Ctrl+V) or a dropped .md file and puts it at the cursor; Word → Markdown,
  * the whole document's Markdown beside the page (D11), the cursor's line marked and kept in view, a click
@@ -38,6 +41,9 @@
 
 import { openZip } from '../../web/src/zip.mjs';
 import { flatOpcFromPackage } from './flat-opc.mjs';
+import { createDiagramEditor } from './diagram-editor.mjs';
+import { holdsDrawing, newSourceId, withParagraphLook, withRoomAfterDiagram, withSourceControls } from './diagram-source.mjs';
+import { SourceStore, canKeepSources, selectedControl } from './diagram-store.mjs';
 import { withDestinationStyles } from './destination-styles.mjs';
 import { documentLanguage } from './destination-language.mjs';
 import { drawingExtentFromPageSetup, drawingExtentInCell } from './page-extent.mjs';
@@ -147,7 +153,7 @@ worker.onmessage = (event) => {
     pending.clear();
   } else if (m.type === 'progress') {
     if (m.step === 'diagrams' && m.total && waiting) showCard('busy', t.progress(t.verbs[waiting].busy, m.done, m.total), { progress: m.done / m.total });
-  } else if (m.type === 'done' || m.type === 'markdown' || m.type === 'failed') {
+  } else if (m.type === 'done' || m.type === 'markdown' || m.type === 'diagram' || m.type === 'diagram-source' || m.type === 'failed') {
     const job = pending.get(m.id);
     if (!job) return;
     pending.delete(m.id);
@@ -163,34 +169,46 @@ worker.onerror = (event) => {
 };
 
 /**
- * @param {string} markdown
- * @param {{ cx: number, cy: number } | null} drawingExtent
- * @param {{ lang?: string, destinationLang?: string }} [language] A BCP 47 tag: `lang` for a new document,
- *   unless the Markdown sets one; `destinationLang` for a paste, the destination document's, whatever the
- *   Markdown says (the engine's options of the same names).
- * @returns {Promise<{ document: Uint8Array, warnings: string[], diagrams: number, types: Record<string, number>, kinds?: import('./pane-text.mjs').DiagramKinds, ms: number }>}
+ * One request to the worker, settled by its answer of the same id. A failed start is retried: the worker
+ * forgets the failure on a new "start".
+ * @param {Record<string, unknown>} message
+ * @returns {Promise<any>}
  */
-function convert(markdown, drawingExtent, language = {}) {
+function ask(message) {
   if (engine.failed) {
-    // A failed start is retried by a new "start": the worker forgets the failure.
     engine.failed = undefined;
     worker.postMessage({ type: 'start' });
   }
   const id = nextId++;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    worker.postMessage({ ...message, id });
+  });
+}
+
+/** How the settings ask for diagrams to be drawn. */
+const drawOptions = () => ({ smartArt: settings.smartArt, smartArtStyle: settings.smartArtStyle, nativeCharts: settings.nativeCharts });
+
+/**
+ * @param {string} markdown
+ * @param {{ cx: number, cy: number } | null} drawingExtent
+ * @param {{ lang?: string, destinationLang?: string, markSources?: boolean }} [language] A BCP 47 tag: `lang` for a new document,
+ *   unless the Markdown sets one; `destinationLang` for a paste, the destination document's, whatever the
+ *   Markdown says (the engine's options of the same names). `markSources`: each diagram's text in the
+ *   result's `sources`, marked in the document for insertAt.
+ * @returns {Promise<{ document: Uint8Array, warnings: string[], diagrams: number, sources?: string[], types: Record<string, number>, kinds?: import('./pane-text.mjs').DiagramKinds, ms: number }>}
+ */
+function convert(markdown, drawingExtent, language = {}) {
   const options = {
     format: 'docx',
     clipboardCopy: false, // the pane inserts the .docx itself
-    smartArt: settings.smartArt,
-    smartArtStyle: settings.smartArtStyle,
-    nativeCharts: settings.nativeCharts,
+    ...drawOptions(),
+    ...(language.markSources ? { markSources: true } : {}),
     ...(drawingExtent ? { drawingExtent } : {}),
     ...(language.lang ? { lang: language.lang } : {}),
     ...(language.destinationLang ? { destinationLang: language.destinationLang } : {}),
   };
-  return new Promise((resolve, reject) => {
-    pending.set(id, { resolve, reject });
-    worker.postMessage({ type: 'convert', id, markdown, options });
-  });
+  return ask({ type: 'convert', markdown, options });
 }
 
 /**
@@ -203,15 +221,7 @@ function convert(markdown, drawingExtent, language = {}) {
  * @returns {Promise<{ markdown: string, report: import('../../cli/src/word/word-markdown.mjs').WordMarkdownReport, paragraphs?: string[], ms: number }>}
  */
 function toMarkdown(flatOpc, allowLarge, paragraphs = false) {
-  if (engine.failed) {
-    engine.failed = undefined;
-    worker.postMessage({ type: 'start' });
-  }
-  const id = nextId++;
-  return new Promise((resolve, reject) => {
-    pending.set(id, { resolve, reject });
-    worker.postMessage({ type: 'to-markdown', id, flatOpc, allowLarge, paragraphs });
-  });
+  return ask({ type: 'to-markdown', flatOpc, allowLarge, paragraphs });
 }
 
 // --- Word ---------------------------------------------------------------------------------------------
@@ -274,45 +284,54 @@ async function removeSelection(selection) {
 
 /**
  * The selection at the moment of the click, tracked so the content lands there even if the person clicks
- * elsewhere during the conversion (§2.4), and the text area of its section in EMU (its narrowest column
- * when it has several; in a table cell, the cell less its padding). The page setup needs WordApiDesktop 1.3
- * (current Word for Windows and Mac); elsewhere the core's default applies, the bundled reference.docx's
- * Letter page, and a note says so (`pageKnown`). The cell needs WordApi 1.3.
+ * elsewhere during the conversion (§2.4), and the place it gives a diagram ({@link placeOf}).
  * @returns {Promise<{ target: Word.Range, extent: { cx: number, cy: number } | null, pageKnown: boolean }>}
  */
 async function captureTarget() {
-  const withPage = Office.context.requirements.isSetSupported('WordApiDesktop', '1.3');
-  const withBody = Office.context.requirements.isSetSupported('WordApi', '1.3'); // Range.parentBody
   return Word.run(async (context) => {
     const target = context.document.getSelection();
-    if (withBody) {
+    // Range.parentBody
+    if (Office.context.requirements.isSetSupported('WordApi', '1.3')) {
       const body = target.parentBody.load('type');
       await context.sync();
       if (!PASTE_BODIES.has(body.type)) throw new PlacementError(body.type);
     }
     context.trackedObjects.add(target);
-    let page = null;
-    let columns = null;
-    if (withPage) {
-      page = target.sections.getFirst().pageSetup;
-      page.load('pageWidth,pageHeight,leftMargin,rightMargin,topMargin,bottomMargin,gutter,gutterPosition');
-      columns = page.textColumns.load('items/width');
-    }
-    let cell = null;
-    let padding = null;
-    if (withBody) {
-      // The innermost cell when tables are nested: the one the drawing lands in.
-      cell = target.parentTableCellOrNullObject.load('columnWidth');
-      padding = { left: cell.getCellPadding(Word.CellPaddingLocation.left), right: cell.getCellPadding(Word.CellPaddingLocation.right) };
-    }
-    await context.sync();
-    const pageExtent = page && columns ? drawingExtentFromPageSetup(page, columns.items.map((column) => column.width)) : null;
-    const extent =
-      cell && padding && !cell.isNullObject
-        ? drawingExtentInCell(pageExtent, { width: cell.columnWidth, paddingLeft: padding.left.value, paddingRight: padding.right.value })
-        : pageExtent;
-    return { target, extent, pageKnown: pageExtent !== null };
+    return { target, ...(await placeOf(target, context)) };
   });
+}
+
+/**
+ * The room a diagram has at `range`, in EMU: the text area of its section (its narrowest column when it has
+ * several; in a table cell, the cell less its padding). The page setup needs WordApiDesktop 1.3 (current Word
+ * for Windows and Mac); elsewhere the core's default applies, the bundled reference.docx's Letter page, and a
+ * note says so (`pageKnown`). The cell needs WordApi 1.3.
+ * @param {Word.Range} range
+ * @param {Word.RequestContext} context
+ * @returns {Promise<{ extent: { cx: number, cy: number } | null, pageKnown: boolean }>}
+ */
+async function placeOf(range, context) {
+  let page = null;
+  let columns = null;
+  if (Office.context.requirements.isSetSupported('WordApiDesktop', '1.3')) {
+    page = range.sections.getFirst().pageSetup;
+    page.load('pageWidth,pageHeight,leftMargin,rightMargin,topMargin,bottomMargin,gutter,gutterPosition');
+    columns = page.textColumns.load('items/width');
+  }
+  let cell = null;
+  let padding = null;
+  if (Office.context.requirements.isSetSupported('WordApi', '1.3')) {
+    // The innermost cell when tables are nested: the one the drawing lands in.
+    cell = range.parentTableCellOrNullObject.load('columnWidth');
+    padding = { left: cell.getCellPadding(Word.CellPaddingLocation.left), right: cell.getCellPadding(Word.CellPaddingLocation.right) };
+  }
+  await context.sync();
+  const pageExtent = page && columns ? drawingExtentFromPageSetup(page, columns.items.map((column) => column.width)) : null;
+  const extent =
+    cell && padding && !cell.isNullObject
+      ? drawingExtentInCell(pageExtent, { width: cell.columnWidth, paddingLeft: padding.left.value, paddingRight: padding.right.value })
+      : pageExtent;
+  return { extent, pageKnown: pageExtent !== null };
 }
 
 /**
@@ -336,11 +355,31 @@ async function destinationLanguage(target) {
   }
 }
 
-/** Puts the converted `.docx` in place of `target`, then the cursor after it, as a Ctrl+V does. */
-async function insertAt(target, docx) {
+/**
+ * The converted `.docx` as what Word inserts, in the document's own styles.
+ * @param {Uint8Array} docx
+ * @param {(documentXml: string) => string} change What to change in its body.
+ */
+async function insertable(docx, change) {
   const archive = await openZip(docx);
-  const flat = flatOpcFromPackage(withDestinationStyles(archive.pkg), archive.bytes);
+  const pkg = withDestinationStyles(archive.pkg);
+  return flatOpcFromPackage({ ...pkg, readText: (name) => (name === 'word/document.xml' ? change(pkg.readText(name)) : pkg.readText(name)) }, archive.bytes);
+}
+
+/** The diagrams' texts kept in this document (ADR 0016). */
+const store = new SourceStore();
+const keepsSources = () => settings.keepSources && canKeepSources();
+
+/**
+ * Puts the converted `.docx` in place of `target`, then the cursor after it, as a Ctrl+V does; with the texts
+ * of its diagrams (`sources`), each in the document under the id its drawing's control has.
+ * @param {Word.Range} target @param {Uint8Array} docx @param {string[]} [sources]
+ */
+async function insertAt(target, docx, sources = []) {
+  const ids = sources.map(newSourceId);
+  const flat = await insertable(docx, (xml) => withRoomAfterDiagram(withSourceControls(xml, ids)));
   await Word.run(target, async (context) => {
+    sources.forEach((source, i) => store.add(context, ids[i], source));
     const inserted = target.insertOoxml(flat, Word.InsertLocation.replace);
     inserted.select(Word.SelectionMode.end);
     context.trackedObjects.remove(target);
@@ -389,6 +428,8 @@ function showCard(state, text, extra = {}) {
     return b;
   }));
   actions.hidden = !extra.actions?.length;
+  // Under the editor in a short pane, the card would be out of sight just when it has something to say.
+  if (shown === 'diagram' && state !== 'idle') $('card').scrollIntoView({ block: 'nearest' });
 }
 
 /** @param {string[]} notes */
@@ -540,13 +581,19 @@ function openInBrowser(url) {
 // --- Actions ------------------------------------------------------------------------------------------
 
 let busy = false;
+/** The diagram editor (UX_SPEC §2.16), made at the start. @type {ReturnType<typeof createDiagramEditor> | null} */
+let diagrams = null;
 
 function setBusy(value) {
   busy = value;
   // Every way to start another action, so none looks clickable while it would do nothing.
-  for (const id of ['entry', 'file-input', 'live-copy', 'live-save']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
+  for (const id of ['entry', 'file-input', 'live-copy', 'live-save', 'diagram-edit', 'remove-sources']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
   for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('input[name="file-mode"]'))) input.disabled = value;
-  if (!value) scheduleLive(); // the action may have changed the document or the selection
+  diagrams?.refreshButton();
+  if (value) return;
+  // The action may have changed the document, the selection or the diagram open in the editor.
+  scheduleLive();
+  void refreshBanner();
 }
 
 /**
@@ -567,9 +614,9 @@ async function convertInPlace(markdown, action) {
   try {
     const captured = await captureTarget();
     target = captured.target;
-    const result = await convert(markdown, captured.extent, { destinationLang: await destinationLanguage(target) });
+    const result = await convert(markdown, captured.extent, { destinationLang: await destinationLanguage(target), markSources: keepsSources() });
     showCard('busy', t.verbs[action].busy);
-    await insertAt(target, result.document);
+    await insertAt(target, result.document, result.sources);
     target = null;
     showCard('ok', summary(t, action, result.kinds, result.diagrams));
     const notes = [...(captured.pageKnown || !result.diagrams ? [] : [t.letterAssumed]), ...result.warnings];
@@ -931,21 +978,35 @@ async function takeFile(file) {
 const canOpen = () => Office.context.requirements.isSetSupported('WordApi', '1.3');
 const fileMode = () => /** @type {'open' | 'insert'} */ ((/** @type {HTMLInputElement | null} */ (document.querySelector('input[name="file-mode"]:checked')))?.value ?? 'insert');
 
-/** @param {'main' | 'settings'} view */
+/** The view on screen. @type {'main' | 'diagram' | 'settings'} */
+let shown = 'main';
+/** The view Settings goes back to. @type {'main' | 'diagram'} */
+let behindSettings = 'main';
+
+/** @param {'main' | 'diagram' | 'settings'} view */
 function showView(view) {
   const main = view === 'main';
+  if (view === 'settings' && shown !== 'settings') {
+    behindSettings = shown;
+    $('remove-sources-result').textContent = '';
+  }
+  shown = view;
+  if (view === 'diagram') placeResult('diagram');
+  else if (main && $('result').parentElement === $('diagram-result')) placeResult('to-word');
   $('to-word').hidden = !main;
   $('live').hidden = !main;
-  $('result').hidden = !main;
-  $('view-settings').hidden = main;
-  $('nav-settings').hidden = !main;
+  $('result').hidden = view === 'settings';
+  $('view-diagram').hidden = view !== 'diagram';
+  $('view-settings').hidden = view !== 'settings';
+  $('nav-settings').hidden = view === 'settings';
   $('welcome').hidden = !main || flag.get('welcomed');
+  void refreshBanner();
   scheduleLive();
 }
 
 /**
  * Puts the card, its notes and the feedback line under the section of the action's direction.
- * @param {'to-word' | 'to-md'} where
+ * @param {'to-word' | 'to-md' | 'diagram'} where
  */
 function placeResult(where) {
   const slot = $(`${where}-result`);
@@ -984,6 +1045,121 @@ function setFileMode(mode) {
 function setEntryWords(mode) {
   /** @type {HTMLTextAreaElement} */ ($('entry')).placeholder = mode === 'open' ? t.entryOpen : t.entry;
   $('entry').setAttribute('aria-label', mode === 'open' ? t.entryOpen : t.entry);
+}
+
+// --- Diagrams of the document (UX_SPEC §2.16, ADR 0016) --------------------------------------------------
+
+/** Quiet time after a change before the texts kept are matched with the drawings left. */
+const TIDY_DELAY_MS = 2000;
+let tidyTimer = 0;
+/** Which selection the banner was last asked about: an answer about an older one is dropped. */
+let bannerSeq = 0;
+
+/**
+ * Whether a diagram the editor can open is selected: in one of our controls, or, with no text kept, a paragraph
+ * that holds nothing but a drawing. Only a paragraph without text is asked for its content, to keep following the
+ * cursor cheap.
+ * @returns {Promise<{ key: number | null } | null>}
+ */
+async function selectedDiagram() {
+  return Word.run(async (context) => {
+    const selection = context.document.getSelection();
+    const ours = await selectedControl(context, selection);
+    if (ours === 'several') return null;
+    if (ours) return { key: ours.key };
+    const paragraph = selection.paragraphs.getFirst();
+    paragraph.load('text');
+    await context.sync();
+    if (paragraph.text.trim()) return null;
+    const ooxml = paragraph.getRange('Whole').getOoxml();
+    await context.sync();
+    return holdsDrawing(ooxml.value) ? { key: null } : null;
+  });
+}
+
+/**
+ * The banner: an edit left half done, from the main view; or the diagram selected in Word, unless it is the one open
+ * in the editor (one without a control cannot be told from it there, and is not offered).
+ */
+async function refreshBanner() {
+  if (!diagrams) return;
+  const seq = ++bannerSeq;
+  const show = (/** @type {boolean} */ on) => {
+    const resume = shown === 'main' && diagrams?.pending();
+    $('diagram-banner').hidden = !(on || resume);
+    $('diagram-banner-text').textContent = resume ? t.diagram.pending : t.diagram.selected;
+    $('diagram-edit').textContent = resume ? t.diagram.resume : t.diagram.edit;
+  };
+  if (shown === 'settings') return show(false);
+  if (shown === 'main' && diagrams.pending()) return show(true);
+  try {
+    if (document.visibilityState !== 'visible') return;
+    const selected = await selectedDiagram();
+    if (seq !== bannerSeq) return;
+    show(selected !== null && (shown === 'main' || (selected.key !== null && selected.key !== diagrams.current())));
+  } catch {
+    // A selection Word does not read now (a dialog open, a header): nothing to offer.
+    if (seq === bannerSeq) show(false);
+  }
+}
+
+/** After a change in the document (a drawing deleted, an Undo): its texts follow its drawings, once things are quiet. */
+function scheduleTidy() {
+  clearTimeout(tidyTimer);
+  if (store.known.size === 0) return; // no text kept in this document, nor seen in it
+  tidyTimer = window.setTimeout(() => {
+    if (busy) return scheduleTidy();
+    Word.run((context) => store.tidy(context)).catch(() => {
+      // The document is protected or closing: the next change tries again.
+    });
+  }, TIDY_DELAY_MS);
+}
+
+async function removeSources() {
+  if (busy) return;
+  setBusy(true);
+  try {
+    const removed = await Word.run((context) => store.removeAll(context, diagrams?.current() ?? null));
+    $('remove-sources-result').textContent = t.diagram.removed(removed);
+  } catch {
+    $('remove-sources-result').textContent = t.diagram.removeFailed;
+  } finally {
+    setBusy(false);
+  }
+}
+
+function startDiagrams() {
+  for (const id of ['row-keep-sources', 'row-remove-sources']) $(id).hidden = !canKeepSources();
+  if (!canKeepSources()) return; // an older Word: diagrams are pasted as before, and edited in Word only
+  diagrams = createDiagramEditor({
+    $,
+    t: () => t,
+    ask,
+    placeOf,
+    languageOf: (flatOpc) => documentLanguage(flatOpc) ?? Office.context.contentLanguage,
+    convert,
+    flatOpc: (docx, { look }) => insertable(docx, (xml) => withParagraphLook(xml, look)),
+    store,
+    keepsSources,
+    drawOptions,
+    showCard,
+    showNotes,
+    fail: async (err, retry) => showFailure(err, 'update', retry, await isProtected()),
+    isBusy: () => busy,
+    setBusy,
+    showView,
+  });
+  $('diagram-edit').addEventListener('click', () => {
+    $('diagram-banner').hidden = true;
+    if (shown === 'main' && diagrams?.pending()) return showView('diagram');
+    clearResult();
+    diagrams?.open();
+  });
+  $('remove-sources').addEventListener('click', () => void removeSources());
+  // The texts already there: known from now on, so that one whose drawing is deleted leaves the document with it.
+  Word.run((context) => store.tidy(context)).catch(() => {
+    // Word is not ready to give them: they are read when a diagram is opened.
+  });
 }
 
 // --- Live Markdown (UX_SPEC §2.4, D11) ------------------------------------------------------------------
@@ -1059,7 +1235,7 @@ function scheduleLive(quiet = LIVE_DOCUMENT_DELAY_MS) {
 function scheduleCursor() {
   unpinLive(); // back in the document: the Markdown shown by hand gives way to the document's
   clearTimeout(cursorTimer);
-  cursorTimer = window.setTimeout(() => void followCursor(), LIVE_CURSOR_DELAY_MS);
+  cursorTimer = window.setTimeout(() => { void followCursor(); void refreshBanner(); }, LIVE_CURSOR_DELAY_MS);
 }
 
 let warmed = false;
@@ -1318,11 +1494,13 @@ function followDocument() {
     /** @param {{ uniqueLocalIds?: string[] }} event */
     const changed = async (event) => {
       unpinLive();
+      scheduleTidy();
       scheduleLive(LIVE_RECONCILE_DELAY_MS);
       void updateParagraphs(event.uniqueLocalIds ?? []);
     };
     const moved = async () => {
       unpinLive();
+      scheduleTidy();
       live.moved = true;
       scheduleLive();
     };
@@ -1404,6 +1582,7 @@ function renderSettings() {
   style.value = settings.smartArtStyle;
   style.disabled = !settings.smartArt;
   charts.checked = settings.nativeCharts;
+  /** @type {HTMLInputElement} */ ($('opt-keep-sources')).checked = settings.keepSources;
   for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('input[name="theme"]'))) input.checked = input.value === settings.theme;
   for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('input[name="icons"]'))) input.checked = input.value === settings.iconStyle;
 }
@@ -1440,6 +1619,7 @@ function buildSettings() {
   $('opt-smartart').addEventListener('change', (e) => { settings.smartArt = /** @type {HTMLInputElement} */ (e.target).checked; renderSettings(); persist(); });
   style.addEventListener('change', () => { settings.smartArtStyle = /** @type {any} */ (style.value); persist(); });
   $('opt-charts').addEventListener('change', (e) => { settings.nativeCharts = /** @type {HTMLInputElement} */ (e.target).checked; persist(); });
+  $('opt-keep-sources').addEventListener('change', (e) => { settings.keepSources = /** @type {HTMLInputElement} */ (e.target).checked; persist(); });
   $('opt-theme').addEventListener('change', (e) => { settings.theme = /** @type {any} */ (/** @type {HTMLInputElement} */ (e.target).value); applyTheme(); persist(); });
   $('opt-icons').addEventListener('change', (e) => { settings.iconStyle = /** @type {any} */ (/** @type {HTMLInputElement} */ (e.target).value); applyIcons(); persist(); });
   $('reset').addEventListener('click', () => { settings = { ...DEFAULTS }; renderSettings(); applyTheme(); applyIcons(); persist(); });
@@ -1455,11 +1635,16 @@ function fillText() {
     'back-label': t.back, 's-diagrams': t.sectionDiagrams, 's-smartart': t.smartArt, 's-smartart-hint': t.smartArtHint,
     's-style': t.smartArtStyle, 's-charts': t.charts, 's-charts-hint': t.chartsHint, 's-look': t.sectionLook,
     's-theme': t.theme, 's-icons': t.iconStyle, 's-icons-note': t.iconRibbonNote, reset: t.reset, 'not-saved': t.notSaved,
+    'diagram-back-label': t.back, 'diagram-title': t.diagram.title, 'diagram-update': t.verbs.update.button, 'diagram-layout-lost': t.diagram.layoutLost,
+    's-keep-sources': t.diagram.keep, 's-keep-sources-hint': t.diagram.keepHint, 'remove-sources': t.diagram.remove,
     'nav-settings': t.settings, 'nav-help': t.help,
     'feedback-question': t.feedbackQuestion, 'feedback-good-text': t.feedbackGood, 'feedback-bad-text': t.feedbackBad, 'feedback-problem': t.feedbackProblem,
   };
   for (const [id, value] of Object.entries(text)) $(id).textContent = value;
   for (const id of ['feedback-good', 'feedback-bad', 'feedback-problem']) $(id).title = t.feedbackHint;
+  $('diagram-source').setAttribute('aria-label', t.diagram.source);
+  /** @type {HTMLTextAreaElement} */ ($('diagram-source')).placeholder = t.diagram.placeholder;
+  /** @type {HTMLIFrameElement} */ ($('diagram-preview')).title = t.diagram.preview;
   $('welcome-steps').replaceChildren(...t.welcomeSteps.map((s) => Object.assign(document.createElement('li'), { textContent: s })));
 }
 
@@ -1486,7 +1671,7 @@ function wire() {
 
   $('welcome-done').addEventListener('click', () => { flag.set('welcomed'); $('welcome').hidden = true; });
   $('nav-settings').addEventListener('click', () => showView('settings'));
-  $('back').addEventListener('click', () => showView('main'));
+  $('back').addEventListener('click', () => showView(behindSettings));
   $('nav-help').addEventListener('click', () => openInBrowser(HELP_URL));
   for (const verdict of /** @type {const} */ (['good', 'bad', 'problem'])) $(`feedback-${verdict}`).addEventListener('click', () => sendFeedback(verdict));
 
@@ -1572,6 +1757,7 @@ Office.onReady(() => {
   applyTheme();
   applyIcons();
   wire();
+  startDiagrams();
 
   setFileMode(null);
   showLiveHint(t.engineLoading);
