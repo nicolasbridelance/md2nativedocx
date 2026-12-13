@@ -7,6 +7,9 @@
  * paragraph texts as well, word-paragraphs.mjs, and the sections read kept for its next reading,
  * word-read-cache.mjs), `{ type: 'warm', read }` to run Pandoc once at a quiet time (no answer), and
  * for a `.docx` dropped on the page `{ type: 'docx-to-markdown', id, bytes, allowLarge, imageFolder }` (docx-file.mjs, ADR 0014 §B and §C).
+ * For the add-in's diagram editor: `{ type: 'draw-diagram', id, source, options }`, answered by `diagram` (its preview,
+ * `html`, or why it is not drawn, `error`), and `{ type: 'read-diagram', id, flatOpc, kept }`, answered by
+ * `diagram-source` (word-diagram.mjs).
  * `{ type: 'clipboard-to-markdown', id, html }` for what Word put on the clipboard (word-clipboard.mjs, ADR 0014 §D).
  * Worker to page: `engine` (phase updates), `engine-failed`, `progress`, `done` (with the document, its diagrams
  * per type (`types`), and, for a `.docx`, what those diagrams became (`kinds`) and its clipboard form),
@@ -17,6 +20,7 @@
 import { startPandoc } from './pandoc-wasm.mjs';
 import { createConverter } from './engine.mjs';
 import { createPreviewer } from './preview-engine.mjs';
+import { readDiagram } from './word-diagram.mjs';
 import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from '../../cli/src/word/word-markdown.mjs';
 import { markdownFromWordHtml } from '../../cli/src/word/word-clipboard.mjs';
 import { flatOpcFromDocx, streamInflater, WordFileRefusedError, WordFileTooLargeError } from '../../cli/src/word/docx-file.mjs';
@@ -216,7 +220,7 @@ self.onmessage = (event) => {
         const { convert } = await ensureEngine();
         const t0 = performance.now();
         const result = await convert(String(markdown), options ?? {}, (step, detail) => post({ type: 'progress', id, step, ...detail }));
-        post({ type: 'done', id, format: options?.format ?? 'docx', document: result.document, copy: result.copy, warnings: result.warnings, diagrams: result.diagrams, types: result.types, kinds: result.kinds, ms: Math.round(performance.now() - t0) }, [result.document.buffer]);
+        post({ type: 'done', id, format: options?.format ?? 'docx', document: result.document, copy: result.copy, warnings: result.warnings, diagrams: result.diagrams, types: result.types, kinds: result.kinds, sources: result.sources, ms: Math.round(performance.now() - t0) }, [result.document.buffer]);
       } catch (err) {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err) });
       }
@@ -234,6 +238,26 @@ self.onmessage = (event) => {
         const live = paragraphs === true;
         const result = markdownFromWord(pandoc.convert, String(flatOpc), { allowLarge: allowLarge === true, paragraphs: live, ...(live ? { cache: liveCache } : {}) });
         post({ type: 'markdown', id, ...result, ms: Math.round(performance.now() - t0) });
+      } catch (err) {
+        post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusalOf(err) });
+      }
+    });
+  } else if (message?.type === 'draw-diagram') {
+    const { id, source, options } = message;
+    queue = queue.then(async () => {
+      try {
+        const { preview } = await ensureEngine();
+        post({ type: 'diagram', id, ...preview.diagram(String(source), options ?? {}) });
+      } catch (err) {
+        post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err) });
+      }
+    });
+  } else if (message?.type === 'read-diagram') {
+    const { id, flatOpc, kept } = message;
+    queue = queue.then(async () => {
+      try {
+        const { convert, pandoc } = await ensureEngine();
+        post({ type: 'diagram-source', id, ...(await readDiagram({ convert, pandoc }, String(flatOpc), typeof kept === 'string' ? kept : null)) });
       } catch (err) {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusalOf(err) });
       }

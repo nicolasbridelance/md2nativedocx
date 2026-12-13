@@ -85,6 +85,8 @@ export function setDocumentLanguage(ast, lang, { override = false } = {}) {
  *   of the section it pastes into). Without it, the core's default, which is that page's.
  * @property {boolean} [clipboardCopy] For a `.docx`: also write its "Copy for Word" form (default `true`).
  *   The Word add-in, which inserts the `.docx` itself, turns it off.
+ * @property {boolean} [markSources] For a `.docx` the caller inserts into Word itself: each diagram drawn is followed by
+ *   {@link sourceMark}, and its source is in the result's `sources`. The Word add-in ties the two in the document.
  * @property {string} [lang] For a `.docx` or `.odt`: the document's language (a BCP 47 tag such as `fr-FR`)
  *   when the Markdown sets none in its metadata, for Word's spelling and grammar; otherwise the bundled
  *   reference document's, `en-US`. The page passes the browser's language or the one chosen in its options,
@@ -111,6 +113,8 @@ export function setDocumentLanguage(ast, lang, { override = false } = {}) {
  * @property {DiagramKinds} [kinds] For a `.docx`: what those blocks became, for a summary such as the Word
  *   add-in's "3 diagrams (2 SmartArt, 1 Word chart)".
  *
+ * @property {string[]} [sources] With `markSources`: the sources of the diagrams drawn, in the order of their marks.
+ *
  * @typedef {object} DiagramKinds
  * @property {number} shapes Editable Word shapes (and a too-large diagram's note).
  * @property {number} smartart SmartArt graphics.
@@ -119,6 +123,13 @@ export function setDocumentLanguage(ast, lang, { override = false } = {}) {
  * @property {{ html: string, text: string }} [copy] For a `.docx`: the clipboard form, `text/html` (diagrams
  *   as native shapes) and `text/plain` (the Markdown).
  */
+
+/**
+ * What follows the paragraph of the `n`th diagram drawn when {@link ConvertOptions.markSources} asks for it, `n` its
+ * index in `sources`. After the drawing, not around it: crossrefs.lua styles a captioned drawing by its first tag.
+ * @param {number} n
+ */
+export const sourceMark = (n) => `<!--md2n-source:${n}-->`;
 
 /** The callout filter's name in pandoc.wasm's file system: the CLI's `callouts.lua`, the same file. */
 export const CALLOUTS_FILTER = 'callouts.lua';
@@ -291,6 +302,8 @@ export function createConverter(pandoc, assets) {
     const parts = [];
     /** @type {DiagramKinds} */
     const kinds = { shapes: 0, smartart: 0, chart: 0, code: 0 };
+    /** @type {string[]} */
+    const drawn = [];
     const renderOptions = {
       smartArt: options.smartArt !== false,
       ...(options.smartArtStyle ? { smartArtStyle: options.smartArtStyle } : {}),
@@ -312,6 +325,7 @@ export function createConverter(pandoc, assets) {
         parts.push(...result.parts);
         kinds[result.kind] += 1;
         fragment = result.fragment;
+        if (options.markSources) fragment += sourceMark(drawn.push(source) - 1);
       } catch (err) {
         if (err instanceof DiagramTooLargeError) {
           // Deliberate fallback, as in the CLI: a visible note, the rest of the document converts.
@@ -350,7 +364,7 @@ export function createConverter(pandoc, assets) {
     const source = memoryPartsSource(parts);
     injectSmartArtIntoPackage(archive.pkg, source);
     injectChartsIntoPackage(archive.pkg, source, storedZip);
-    return { document: await archive.toBytes(), diagrams: found, kinds };
+    return { document: await archive.toBytes(), diagrams: found, kinds, ...(options.markSources ? { sources: drawn } : {}) };
   }
 
   /**

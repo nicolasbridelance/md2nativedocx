@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { startPandoc } from '../src/pandoc-wasm.mjs';
 import { createConverter } from '../src/engine.mjs';
 import { createPreviewer } from '../src/preview-engine.mjs';
+import { readDiagram } from '../src/word-diagram.mjs';
 import { openZip } from '../src/zip.mjs';
 import { markdownFromWord } from '../../cli/src/word/word-markdown.mjs';
 import { flatOpcFromDocx, streamInflater } from '../../cli/src/word/docx-file.mjs';
@@ -166,6 +167,27 @@ for (const format of /** @type {const} */ (['docx', 'odt'])) {
   const again = await convert(back.markdown, { format, clipboardCopy: false, resources: { [`${folder}/image-1.png`]: pictures.images[0].data } });
   const media = (await openZip(again.document)).pkg.names().filter((n) => /\.png$/i.test(n) && !/thumbnail/i.test(n));
   if (again.warnings.length > 0 || media.length !== 1) fail(`pictures: lost on the way to .${format}: ${again.warnings.join('; ')}`);
+}
+
+// The add-in's diagram editor: each drawing marked with its source, one diagram drawn alone, and a source read from a
+// drawing, the kept one brought up to date with what was typed in Word.
+const FLOW = 'flowchart TD\n  %% kept\n  A[Start] --> B{OK?}\n  B -->|no| A\n  B -->|yes| C[End]\n  C --> A';
+const SEQUENCE = 'sequenceDiagram\n  Alice->>Bob: Hello';
+const marked = await convert(`\`\`\`mermaid\n${FLOW}\n\`\`\`\n\n\`\`\`mermaid\n%%| label: fig-a\n${SEQUENCE}\n\`\`\`\n`, { clipboardCopy: false, markSources: true });
+const markedXml = (await openZip(marked.document)).pkg.readText('word/document.xml');
+if (marked.sources?.length !== 2 || !/<\/w:p><!--md2n-source:0-->[\s\S]*<\/w:p><!--md2n-source:1-->/.test(markedXml)) fail(`diagram sources not marked: ${marked.sources?.length}`);
+const alone = previewer.diagram(FLOW);
+if (alone.error || !alone.html.includes('<svg')) fail(`diagram preview: ${alone.error}`);
+if (!previewer.diagram('not a diagram').empty || alone.empty) fail('diagram preview: a source the core cannot draw not told from one it can');
+for (const source of [FLOW, SEQUENCE]) {
+  const one = await convert(`\`\`\`mermaid\n${source}\n\`\`\`\n`, { clipboardCopy: false });
+  const word = await flatOpcFromDocx(one.document, { inflate: streamInflater });
+  const same = await readDiagram({ convert, pandoc }, word, source);
+  if (same.source !== source || same.applied || same.problems.length) fail(`diagram source: an untouched drawing read as changed: ${JSON.stringify(same)}`);
+  const typed = await readDiagram({ convert, pandoc }, word.replaceAll('>End<', '>Finish<').replaceAll('>Hello<', '>Bye<'), source);
+  if (source === FLOW ? typed.source !== source.replace('End', 'Finish') || typed.applied !== 1 : typed.source !== source || typed.problems.length !== 1) fail(`diagram source: ${JSON.stringify(typed)}`);
+  const unkept = await readDiagram({ convert, pandoc }, word, null);
+  if (source === FLOW ? !/^flowchart/.test(unkept.source ?? '') : unkept.source !== null) fail(`diagram source without one kept: ${unkept.source}`);
 }
 
 console.log('smoke: OK');

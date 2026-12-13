@@ -24,6 +24,17 @@ export function diagramSource(language, text) {
 }
 
 /**
+ * A diagram's source as the Markdown block {@link diagramSource} reads it from: its fence longer than any in it.
+ * @param {string} source
+ * @returns {string}
+ */
+export function diagramFence(source) {
+  const longest = Math.max(0, ...[...source.matchAll(/`+/g)].map((m) => m[0].length));
+  const fence = '`'.repeat(Math.max(3, longest + 1));
+  return `${fence}${/^\s*@start/.test(source) ? 'plantuml' : 'mermaid'}\n${source.replace(/\s+$/, '')}\n${fence}\n`;
+}
+
+/**
  * Left plus right cell margin of the reference document's table style, in EMU: the Lua bridge's
  * `CELL_MARGINS_EMU` (packages/pandoc-filter/bin/md2nativedocx-core.mjs), keep the two in step.
  */

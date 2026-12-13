@@ -46,6 +46,30 @@ Limites connues : un `.docx` du CLI, de VS Code, du site ou d'« Ouvrir » n'a p
 règle 7 : décision du mainteneur) ; une figure copiée dans un autre document y perd la sienne. Plus tard : rendre la source
 exacte dans « Enregistrer en .md » au lieu de `[drawing: …]`.
 
+## État du code (2026-12-13, fin de session)
+
+**Fait et testé** (`npm run smoke` du site, `test/diagram-source.test.mjs`) : option `markSources` du moteur (le commentaire
+survit à Pandoc ; toujours un seul paragraphe par dessin, donc `<!--md2n-source:n-->` suffit, `n` = rang dans `sources`) ;
+messages du worker `draw-diagram` et `read-diagram` (`packages/web/src/word-diagram.mjs`) ; `diagram-source.mjs` (étiquette,
+partie XML, contrôle `w:sdt`, texte voisin, mise en forme du paragraphe).
+
+**Écrit, jamais exécuté** : `diagram-store.mjs` (parties XML, remise en accord après Ctrl+Z), `diagram-editor.mjs`.
+À corriger dans ce dernier : « Relire le diagramme » relit la sélection au lieu du dessin en cours ; refuser dès l'ouverture
+un paragraphe qui contient aussi du texte ; `languageOf` reçoit le flat OPC (`documentLanguage()`), pas une plage.
+
+**Reste** : `pane.mjs` (fonction `ask`, `placeOf` sorti de `captureTarget`, ids et parties dans `insertAt`, vue, bandeau
+« Un diagramme est sélectionné », `tidy` après un changement), `pane.html` (ids `diagram-*` attendus par l'éditeur,
+`frame-src 'self'`), CSS, réglage `keepSources` et « Retirer les sources », textes en six langues (`t.diagram.*`,
+`t.verbs.update`) ; puis Word réel, ADR 0016, UX_SPEC (§2.4, §2.15, D11, nouveau §2.16).
+
+**Écarts avec la conception ci-dessus** : pas d'empreinte gardée dans le document ; à l'ouverture, la source est redessinée et
+comparée au dessin par ce qu'il dit (`mergeDiagram`). Une partie orpheline n'est retirée que si cette session l'a vue
+servir (coédition). Le core ne refuse presque aucune source, il ignore des lignes avec un avertissement : l'éditeur
+montre ces avertissements et bloque un dessin vide (`empty`).
+
+**À mesurer en plus** : `tidy` après Ctrl+Z vide-t-il la pile de Ctrl+Y ; où tombe le curseur quand un collage finit par un
+diagramme (dans le contrôle ?) ; un `w:sdt` en dernière place d'une cellule.
+
 ## Refaire les mesures, sans cliquer à l'écran
 
 1. Construire core, clipboard, site et add-in, puis `npm run dev -w packages/word-addin`.

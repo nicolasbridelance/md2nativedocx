@@ -37,8 +37,8 @@ at every export (`a393dd2`, `systemTar.ts`), which also caused the two provision
 
 Next: release it (extension, cli), then what remains of §5.2.
 
-**Diagram editor in the Word pane** (night, TODO 0bis): approved by the maintainer; measured in real Word, **no product code
-yet**. Start from `docs/adr/spikes/spike-word-diagram-editor/README.md` (measurements, what is left to measure, design,
+**Diagram editor in the Word pane** (night, TODO 0bis): approved by the maintainer; measured in real Word; **code started
+2026-12-13, not wired into the pane, never run in Word** (state and next steps: "État du code" in the spike). Start from `docs/adr/spikes/spike-word-diagram-editor/README.md` (measurements, what is left to measure, design,
 how to drive the pane without screen clicks).
 
 ## Session 2026-12-12: Pandoc 3.14, merged into `main`; round trip started

@@ -58,6 +58,10 @@ import { splitSections } from './preview-sections.mjs';
  * @property {(markdown: string, options?: PreviewOptions) => Promise<string>} whole
  * @property {(markdown: string, options?: PreviewOptions) => Promise<{ html: string, text: string, warnings: string[] }>} copy
  *   The whole document's "Copy for Word" form (clipboard-document.mjs), as the converter writes it with a `.docx`.
+ * @property {(source: string, options?: PreviewOptions) => DrawnDiagram} diagram One diagram alone, for an editor of it.
+ *
+ * @typedef {{ html: string, warnings: string[], empty?: boolean, error?: string }} DrawnDiagram `empty`: the core ignored every
+ *   line, with a warning for each, and drew nothing; `error`: why it does not draw it at all.
  *
  * @typedef {{ convert: (options: Record<string, unknown>, stdin: string, files?: Record<string, string>) =>
  *   PandocAnswer | Promise<PandocAnswer> }} PreviewPandoc
@@ -176,7 +180,10 @@ export function createPreviewer(pandoc, assets) {
     [CITATIONS_FILTER]: assets.citationsFilter,
     [CRITIC_FILTER]: assets.criticFilter,
   };
-  /** One diagram as preview HTML: its SVG, or its source and why it stays code (as in the `.docx`). */
+  /**
+   * One diagram as preview HTML: its SVG, or its source and why it stays code (as in the `.docx`).
+   * @returns {DrawnDiagram}
+   */
   function drawDiagram(source, options) {
     const idPrefix = `d${serial}`;
     serial += 1;
@@ -188,11 +195,15 @@ export function createPreviewer(pandoc, assets) {
         newPartId: () => idPrefix,
       });
       const part = result.kind === 'smartart' ? result.parts.find((p) => p.kind === 'smartart' && p.drawingXml) : undefined;
-      return part ? smartArtToSvg(result.fragment, /** @type {string} */ (part.drawingXml), { idPrefix }).html : fragmentToSvg(result.fragment, { idPrefix }).html;
+      const html = part ? smartArtToSvg(result.fragment, /** @type {string} */ (part.drawingXml), { idPrefix }).html : fragmentToSvg(result.fragment, { idPrefix }).html;
+      return { html, warnings: result.metadata.warnings, empty: result.kind === 'shapes' && !result.fragment.includes('<wps:wsp') };
     } catch (err) {
-      if (err instanceof DiagramTooLargeError) return fragmentToSvg(buildDiagramTooLargeNoteXml(err), { idPrefix }).html;
       const message = err instanceof Error ? err.message : String(err);
-      return `<pre class="md2n-source"><code>${escapeHtml(source)}</code></pre><p class="md2n-error">${escapeHtml(message)}</p>`;
+      const html =
+        err instanceof DiagramTooLargeError
+          ? fragmentToSvg(buildDiagramTooLargeNoteXml(err), { idPrefix }).html
+          : `<pre class="md2n-source"><code>${escapeHtml(source)}</code></pre><p class="md2n-error">${escapeHtml(message)}</p>`;
+      return { html, warnings: [], error: message };
     }
   }
 
@@ -204,7 +215,7 @@ export function createPreviewer(pandoc, assets) {
       const key = `${optionsKey}\n${source}`;
       let html = drawings.get(key);
       if (html === undefined) {
-        html = drawDiagram(source, options);
+        html = drawDiagram(source, options).html;
         drawings.set(key, html);
       }
       return { t: 'RawBlock', c: ['html', `<div class="md2n-figure">${html}</div>`] };
@@ -264,6 +275,8 @@ export function createPreviewer(pandoc, assets) {
   }
 
   return {
+    diagram: (source, options = {}) => drawDiagram(source, options),
+
     async sections(input, options = {}, known = new Set()) {
       /** @type {PreviewSection[]} */
       const out = [];

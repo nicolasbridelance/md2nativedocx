@@ -1,0 +1,46 @@
+/**
+ * The source of one diagram drawn in a Word document, for the add-in's diagram editor (ADR 0016): the source kept with
+ * it, brought up to date with what was done to the drawing in Word since (the merge of ADR 0015), or the one the
+ * drawing itself says when none was kept.
+ *
+ * The drawing is compared by what it says (boxes, arrows, texts, colours), not byte by byte: Word writes a drawing again
+ * in its own way, and a size or a place is nothing a source can hold.
+ */
+
+import { markdownFromWord } from '../../cli/src/word/word-markdown.mjs';
+import { flatOpcFromDocx, streamInflater } from '../../cli/src/word/docx-file.mjs';
+import { mergeDiagram } from '../../cli/src/merge/flowchart-edit.mjs';
+import { diagramFence } from './diagram-blocks.mjs';
+
+/**
+ * @typedef {object} DiagramReading
+ * @property {number} drawings How many drawings the Word content holds, pictures aside: the source is read for one.
+ * @property {string | null} source `null`: none was kept, and the drawing does not give one.
+ * @property {number} applied Changes made in Word carried into the kept source.
+ * @property {string[]} problems Changes made in Word the source cannot take, in words.
+ */
+
+/**
+ * @param {{ convert: ReturnType<typeof import('./engine.mjs').createConverter>, pandoc: import('./engine.mjs').PandocRunner }} engine
+ * @param {string} flatOpc The drawing, as Word's `getOoxml()` gives it.
+ * @param {string | null} kept The source kept with it.
+ * @returns {Promise<DiagramReading>}
+ */
+export async function readDiagram({ convert, pandoc }, flatOpc, kept) {
+  const read = (/** @type {string} */ content) => markdownFromWord(pandoc.convert, content, { merge: true }).drawings ?? [];
+  const drawings = read(flatOpc);
+  const reading = { drawings: drawings.length, applied: 0, problems: /** @type {string[]} */ ([]) };
+  if (drawings.length !== 1) return { ...reading, source: null };
+  const [theirs] = drawings;
+  if (kept === null) return { ...reading, source: theirs.source };
+  // Drawn again as the same kind of object, whatever the options are now.
+  const drawn = await convert(diagramFence(kept), {
+    format: 'docx',
+    clipboardCopy: false,
+    smartArt: /<dgm:relIds\b/.test(flatOpc),
+    nativeCharts: /<c:chart\b/.test(flatOpc),
+  });
+  const [base] = read(await flatOpcFromDocx(drawn.document, { inflate: streamInflater }));
+  if (!base) return { ...reading, source: kept }; // a source the core does not draw any more: nothing to compare
+  return { ...reading, ...mergeDiagram(kept, base, theirs) };
+}
