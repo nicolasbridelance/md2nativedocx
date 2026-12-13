@@ -5,6 +5,12 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+- On Windows, with VS Code started from Git Bash, Pandoc was downloaded again at every export and preview, about 10
+  seconds each time: its archive could not be unpacked with Git's `tar`. Windows' own is now used, for .NET too.
+- When Pandoc cannot be set up and another one is on `PATH`, the download is no longer tried again before VS Code
+  restarts, and the *md2nativedocx* output says why.
+
 ## [0.26.0] — 2026-12-13
 
 ### Added

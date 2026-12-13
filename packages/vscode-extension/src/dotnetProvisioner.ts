@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { chmodSync, createReadStream, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { tarCommand } from './systemTar';
 
 /**
  * Auto-provisions the **.NET runtime** (not the SDK) for
@@ -289,7 +290,7 @@ export async function provisionForPlatform(
     // `tar -xf` auto-detects the archive format (.tar.gz on Linux/macOS,
     // .zip on Windows), same cross-platform mechanism `pandocProvisioner.ts`
     // already relies on — no new dependency (AGENTS.md rule 6).
-    await execFileP('tar', ['-xf', archivePath, '-C', dir]);
+    await execFileP(tarCommand(), ['-xf', archivePath, '-C', dir]);
 
     if (!existsSync(hostPath)) {
       throw new DotnetProvisionError(`Extracted .NET runtime archive did not contain the expected host executable at ${hostPath}.`);

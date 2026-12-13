@@ -71,6 +71,16 @@ test('falls back to a PATH pandoc, without throwing, when the pinned build canno
     try {
       const resolved = await ensurePandoc(cacheRoot);
       assert.equal(resolved, 'pandoc', 'must fall back to the PATH pandoc once provisioning is exhausted');
+
+      // The same failure is not paid for again at each export (2026-12-13), and its reason is told once.
+      let downloads = 0;
+      const reasons: string[] = [];
+      globalThis.fetch = (() => (downloads++, Promise.reject(new Error('network disabled for this test')))) as typeof fetch;
+      const again = () => ensurePandoc(join(cacheRoot, 'other'), undefined, undefined, (reason: string) => reasons.push(reason));
+      for (let i = 0; i < 3; i++) assert.equal(await again(), 'pandoc');
+      assert.equal(downloads, 1, 'one download attempt per session');
+      assert.equal(reasons.length, 1);
+      assert.match(String(reasons[0]), /network disabled for this test/);
     } finally {
       globalThis.fetch = realFetch;
     }

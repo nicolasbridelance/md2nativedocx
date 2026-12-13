@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { tarCommand } from '../../src/systemTar';
 
 // ---------------------------------------------------------------------------
 // Robustness tests for dotnetProvisioner.ts (missing_pandoc_bugfix.md §2/§9).
@@ -67,7 +68,7 @@ function buildFakeArchive(platformKey: string, destDir: string): { archivePath: 
     const hostName = platformKey.startsWith('win32') ? 'dotnet.exe' : 'dotnet';
     writeFileSync(join(work, hostName), '#!/bin/sh\necho fake dotnet\n');
     const archivePath = join(destDir, 'fake-dotnet.tar.gz');
-    execFileSync('tar', ['-czf', archivePath, '-C', work, hostName]);
+    execFileSync(tarCommand(), ['-czf', archivePath, '-C', work, hostName]);
     const hash = createHash('sha512');
     hash.update(readFileSync(archivePath));
     return { archivePath, sha512: hash.digest('hex') };

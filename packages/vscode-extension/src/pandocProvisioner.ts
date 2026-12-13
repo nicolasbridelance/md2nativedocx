@@ -4,6 +4,7 @@ import { chmodSync, copyFileSync, createWriteStream, existsSync, mkdirSync, mkdt
 import { createReadStream } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { tarCommand } from './systemTar';
 
 /** One entry per supported `${process.platform}-${process.arch}` pair. */
 export interface PandocPlatformSpec {
@@ -238,7 +239,7 @@ export async function provisionForPlatform(
     // .tar.gz assets, and the bsdtar/libarchive-backed `tar` shipped on macOS
     // and Windows 10+ handles our .zip assets the same way — one command
     // across every supported platform, no new dependency (AGENTS.md rule 6).
-    await execFileP('tar', ['-xf', archivePath, '-C', extractDir]);
+    await execFileP(tarCommand(), ['-xf', archivePath, '-C', extractDir]);
 
     const extractedBin = join(extractDir, spec.binaryPathInArchive);
     if (!existsSync(extractedBin)) {
@@ -286,11 +287,16 @@ export async function isCachedBinaryIntact(binPath: string, sentinelPath: string
 
 let inFlight: Promise<string> | null = null;
 
-/** Resolve a Pandoc binary to invoke: prefer whatever is already on `PATH`
- * (matches today's behaviour, zero network calls), otherwise download the
- * official, unmodified Pandoc release for this platform once and cache it
- * outside the extension (survives extension updates), verifying it against a
- * pinned SHA-256 before it is ever extracted or executed.
+/** What could not be provisioned in this session while a `pandoc` on `PATH` took over: cache folder and source. Trying
+ * again at every export, preview or paste would download ~40 MB each time for the same failure. A new session, or
+ * another `md2nativedocx.pandoc.downloadUrl`, tries again. */
+const failedThisSession = new Set<string>();
+
+/** Resolve a Pandoc binary to invoke: the official, unmodified Pandoc release
+ * for this platform, downloaded once and cached outside the extension
+ * (survives extension updates), verified against a pinned SHA-256 before it
+ * is ever extracted or executed; a `pandoc` on `PATH` when that fails
+ * (`onFallback` then gets the reason, once per session).
  *
  * Throws {@link PandocProvisionError} only when *neither* this project's own
  * pinned build nor a `pandoc` on `PATH` are usable — callers should catch
@@ -317,9 +323,12 @@ export async function ensurePandoc(
   cacheRootDir: string,
   onProgress?: (event: PandocProvisionProgress) => void,
   override?: PandocDownloadOverride,
+  onFallback?: (reason: string) => void,
 ): Promise<string> {
   const platformKey = getPlatformKey();
   if (platformKey) {
+    const attempt = `${cacheRootDir}\n${override?.downloadUrl ?? ''}\n${override?.sha256 ?? ''}`;
+    if (failedThisSession.has(attempt) && (await isPandocOnPath())) return 'pandoc';
     try {
       if (!inFlight) {
         inFlight = provisionForPlatform(cacheRootDir, platformKey, onProgress, override).finally(() => {
@@ -328,7 +337,11 @@ export async function ensurePandoc(
       }
       return await inFlight;
     } catch (err) {
-      if (await isPandocOnPath()) return 'pandoc';
+      if (await isPandocOnPath()) {
+        failedThisSession.add(attempt);
+        onFallback?.(err instanceof Error ? err.message : String(err));
+        return 'pandoc';
+      }
       throw err;
     }
   }

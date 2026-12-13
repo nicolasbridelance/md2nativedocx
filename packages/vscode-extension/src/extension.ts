@@ -604,8 +604,8 @@ function dotnetDownloadOverrideSetting(): { downloadUrl: string; sha512: string 
   return { downloadUrl: url, sha512 };
 }
 
-/** Resolve a Pandoc binary via {@link ensurePandoc} (prefers `PATH`, else
- * downloads-and-caches the official release for this platform once — see
+/** Resolve a Pandoc binary via {@link ensurePandoc} (the official release for
+ * this platform, downloaded and cached once, else `PATH` — see
  * pandocProvisioner.ts), reporting progress into the export's own progress
  * toast. On any failure, log the reason and return `undefined` so the caller
  * falls back to today's behaviour (bare `pandoc` on `PATH`, surfacing the
@@ -621,7 +621,9 @@ async function resolvePandocBin(progress: vscode.Progress<{ message?: string }>)
       } else {
         progress.report({ message: vscode.l10n.t('Setting up Pandoc (one-time download)…') });
       }
-    }, pandocDownloadOverrideSetting());
+    }, pandocDownloadOverrideSetting(), (reason) => {
+      outputChannel.appendLine(`Automatic Pandoc setup failed, using the pandoc on PATH until VS Code restarts: ${reason}`);
+    });
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
     outputChannel.appendLine(`Automatic Pandoc setup failed, falling back to PATH: ${detail}`);

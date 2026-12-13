@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { tarCommand } from '../../src/systemTar';
 
 // ---------------------------------------------------------------------------
 // Robustness tests for pandocProvisioner.ts (missing_pandoc_bugfix.md §2/§9).
@@ -70,7 +71,7 @@ function buildFakeArchive(platformKey: string, destDir: string): { archivePath: 
     mkdirSync(join(binPath, '..'), { recursive: true });
     writeFileSync(binPath, '#!/bin/sh\necho fake pandoc\n');
     const archivePath = join(destDir, 'fake-pandoc.tar.gz');
-    execFileSync('tar', ['-czf', archivePath, '-C', work, spec.binaryPathInArchive.split('/')[0]]);
+    execFileSync(tarCommand(), ['-czf', archivePath, '-C', work, spec.binaryPathInArchive.split('/')[0]]);
     const hash = createHash('sha256');
     hash.update(readFileSync(archivePath));
     return { archivePath, sha256: hash.digest('hex') };
