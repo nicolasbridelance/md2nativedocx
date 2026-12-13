@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.24.0] — 2026-12-13
+
 ### Added
 - **Merge of Word's edits: diagrams in a table.** A flowchart in a cell of a grid table now gets the edits made to it
   in Word, as any other. Rows added or deleted in Word are too. A column is widened only when its new content does not
