@@ -77,6 +77,7 @@ npx -y @md2nativedocx/cli report.md -o report.docx
 | `--reference-doc template.docx` | the user's Word template: styles, page, headers |
 | `--toc` | a table of contents |
 | `--lang fr-FR` | document language when the front matter sets none |
+| `--no-smartart` | flowcharts as shapes, never SmartArt: for a document whose Word edits will be merged back (`--merge-into`) |
 | `--sandbox` | the Markdown came from somewhere else: Pandoc then reads no image, file, URL or network share it names |
 
 Exit code `0` means the document was written, warnings or not; `1` a conversion failure (Pandoc missing

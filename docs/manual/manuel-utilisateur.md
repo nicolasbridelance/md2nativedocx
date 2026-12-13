@@ -375,6 +375,10 @@ que personne n'a touché dans Word garde votre texte au caractère près, source
 renommée, recolorée, ajoutée ou supprimée devient la plus petite modification de votre Mermaid. `rapport.md` n'est
 jamais modifié. Ce qui ne peut pas être reporté est signalé avec sa ligne : une retouche sur une citation mise en
 forme, dans un diagramme de séquence, ou dans un diagramme placé dans un tableau, une boîte déplacée d'un sous-graphe à un autre.
+Si vous savez que le document reviendra, convertissez-le avec `--no-smartart` (dans VS Code, réglage
+`md2nativedocx.smartArt.enabled` désactivé) : en formes, un flowchart garde ses identifiants, alors
+qu'un SmartArt n'a que ses textes (une boîte renommée à côté d'une boîte ajoutée peut y être prise pour l'autre). Gardez le SmartArt pour les cartes mentales et les frises : leurs textes renommés en
+reviennent, pas des formes.
 
 Le site fait de même dans le navigateur : « Ouvrir un fichier .md ou .docx », ou un `.docx` déposé sur
 l'éditeur, met le Markdown du document dans l'éditeur, sans rien envoyer nulle part. Sous l'éditeur, une note
@@ -454,7 +458,7 @@ Le type historique du projet : nœuds et liens avec mise en page automatique (Da
 - Après déplacement d’une forme, Word recalcule lui-même le chemin d’une flèche coudée, qui peut alors passer sur un autre nœud
 - `direction` à l’intérieur d’un `subgraph` : appliquée (mise en page propre au sous-graphe) tant qu’aucun lien ne relie l’intérieur à l’extérieur ; sinon ignorée avec un avertissement, comme Mermaid
 - Pas de `click`, d’animation d’arête ni de formes icône/image
-- SmartArt : option expérimentale, désactivée par défaut
+- SmartArt : activé par défaut ; `--no-smartart` (ou le réglage `md2nativedocx.smartArt.enabled`) dessine des formes à la place
 
 
 +------------------------------------+-------------------------------------------------------------+

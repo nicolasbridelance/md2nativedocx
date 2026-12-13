@@ -5,6 +5,15 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **CLI: `--no-smartart`**, for a document you will merge back from Word: a flowchart drawn as shapes keeps its ids,
+  where SmartArt only has its texts. The merge recommends it when an edit to a SmartArt could not be carried.
+
+### Fixed
+- **Merge of Word's edits: a box inserted between two others in a SmartArt** was written as an arrow from that box to
+  itself. It now takes its place between them, the arrow's label kept. The same could happen in shapes when the
+  Mermaid ids are `n1`, `n2`…
+
 ## [0.23.0] — 2026-12-13
 
 ### Added

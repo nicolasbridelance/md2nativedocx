@@ -78,8 +78,8 @@ Checked in real Word: the spike's eight edits and six harder ones, in DrawingML 
 0.23.0 on the Marketplace and Open VSX, tag `vscode-v0.23.0`, GitHub release with the `.vsix`)**:** `md2nativedocx edited.docx --merge-into notes.md -o merged.md`, and *Merge
 Word Edits into the Original Markdown* in VS Code (right-click on a `.docx`, shown as a comparison). How it works, what was
 checked and its limits: ADR 0015. Code in `packages/cli/src/merge/` (`word-merge.mjs` is the entry), the reader's `merge`
-option in `word-markdown.mjs`. Next: the "shapes"
-option at conversion (D4); diagrams inside table cells, reported today, not merged.
+option in `word-markdown.mjs`. D4 done 2026-12-13, not released: `--no-smartart`
+in the CLI. Next: diagrams inside table cells, reported today, not merged.
 
 ## Session 2026-12-11: output names, usage figures, `npx md2nativedocx`
 

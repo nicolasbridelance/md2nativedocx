@@ -1,6 +1,6 @@
 # ADR 0015 — Aller-retour complet : fusionner les retouches de Word dans le Markdown d'origine
 
-- **Statut :** **Accepté** (2026-12-12, D1 à D5 selon les recommandations). D1, D2, D3 et D5 sont faits ; reste l'option de D4.
+- **Statut :** **Accepté** (2026-12-12, D1 à D5 selon les recommandations). Toutes faites (D4 le 2026-12-13).
 - **Lié :** `docs/specs/03-v3-human-editing-roundtrip-spec.md`, `TODO.md` §5.4, ADR 0014 (lecture de Word),
   mesures : `docs/adr/spikes/spike-v3-word-roundtrip/README.md`.
 
@@ -61,6 +61,13 @@ Pas de LLM dans cette première version (spec §9) : tout ce qui précède est d
 - **Vérifié dans Word 16 :** les huit retouches du spike, exactes ; dix autres séries sur un document riche (citation, notes,
   tableau, légende, suivi des modifications, commentaire, SmartArt, bloc déplacé) ; le manuel (1952 lignes) enregistré par Word
   sans retouche, rendu identique, sans avertissement. Pandoc 3.14 et 3.1.3.
+
+## Fait : D4 (2026-12-13)
+
+`--no-smartart` dans la CLI (`MD2NATIVEDOCX_ENABLE_SMARTART=0`), réglage `smartArt.enabled` déjà présent dans VS Code ; le
+défaut ne change pas. Quand une retouche d'un flowchart en SmartArt ne peut pas être reportée, la fusion recommande
+l'option. Mesuré : boîtes et libellés renommés, boîte ajoutée, insérée
+ou supprimée reviennent aussi d'un SmartArt ; il se trompe de boîte quand un renommage voisine un ajout. L'option ne vaut que pour les flowcharts : les autres types en formes ne se relisent pas.
 
 ## Limites connues
 

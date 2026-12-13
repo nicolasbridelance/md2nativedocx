@@ -663,6 +663,21 @@ test('cli --toc adds a table of contents field', () => {
   });
 });
 
+test('cli --no-smartart draws as shapes the flowchart that would be SmartArt', () => {
+  withDir((dir) => {
+    const md = join(dir, 'doc.md');
+    writeFileSync(md, '```mermaid\nflowchart LR\n  a[One] --> b[Two] --> c[Three]\n```\n');
+    for (const [name, flags] of /** @type {Array<[string, string[]]>} */ ([['smartart', []], ['shapes', ['--no-smartart']]])) {
+      const docx = join(dir, `${name}.docx`);
+      const { code, err } = runCli([md, '-o', docx, ...flags]);
+      assert.equal(code, 0, err);
+      const xml = execFileSync('unzip', ['-p', docx, 'word/document.xml'], { encoding: 'utf8' });
+      assert.equal(xml.includes('<dgm:relIds'), name === 'smartart');
+      assert.equal(xml.includes('<wps:wsp'), name === 'shapes');
+    }
+  });
+});
+
 test('cli keeps the document and exits 0 when only the log cannot be written', () => {
   withDir((dir) => {
     const md = join(dir, 'doc.md');

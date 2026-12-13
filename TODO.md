@@ -1083,5 +1083,5 @@ VS Code et le site.
       (`docs/specs/03-v3-human-editing-roundtrip-spec.md`). Seul point vraiment difficile du champ ;
       spike d'abord, après les lots A à C. L'ancienne entrée « Spike V3.0 » du §4 est reprise ici.
       **Spike fait le 2026-12-12** (`docs/adr/spikes/spike-v3-word-roundtrip/README.md`) ; **ADR 0015 accepté** (D1 à D5).
-      D1, D2, D3 et D5 faits : `--merge-into` dans la CLI, comparaison dans VS Code (publiés le 2026-12-13). Reste :
-      l'option « formes » à la conversion (D4), les diagrammes placés dans un tableau (signalés, pas reportés).
+      D1 à D5 faits : `--merge-into` dans la CLI, comparaison dans VS Code (publiés le 2026-12-13). D4 : `--no-smartart`
+      (2026-12-13, pas encore publié). Reste : les diagrammes placés dans un tableau (signalés, pas reportés).

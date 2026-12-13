@@ -92,6 +92,10 @@ Options:
   --bibliography <file> Bibliography (.bib, CSL JSON or YAML) for [@key] citations; replaces
                         any the Markdown names. Repeat it for several files
   --csl <file>          Citation style (.csl). Default: Chicago author-date
+  --no-smartart         Draw the diagrams that would be SmartArt as shapes. Use it for a document
+                        you will merge back with --merge-into: a flowchart's shapes keep its ids,
+                        SmartArt only has its texts.
+                        Same as MD2NATIVEDOCX_ENABLE_SMARTART=0
   --sandbox             For Markdown you did not write: Pandoc reads no image, local file,
                         URL or network share (images are left out, with a warning), nor a
                         bibliography or style the Markdown names (only --bibliography and
@@ -117,6 +121,8 @@ function parseArgs(argv) {
       args.sandbox = true;
     } else if (a === '--toc') {
       args.toc = true;
+    } else if (a === '--no-smartart') {
+      args.noSmartArt = true;
     } else if (a === '--lang') {
       args.lang = argv[++i];
       if (!args.lang) throw new CliError('Missing value for --lang', 2);
@@ -160,6 +166,7 @@ async function main() {
   }
   if (args.sandbox) options.sandbox = true;
   if (args.toc) options.toc = true;
+  if (args.noSmartArt) options.smartArt = false;
   if (args.lang !== undefined) options.lang = args.lang;
 
   if (args.help) {

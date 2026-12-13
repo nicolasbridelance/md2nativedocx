@@ -123,7 +123,8 @@ included. Nothing next to the document is overwritten.
 If the document was made from a Markdown file of yours, choose **Merge Word Edits into the Original Markdown**
 instead: your file on the left, the same file with Word's edits on the right, in an unsaved editor. Everything
 that was left alone in Word stays as you wrote it, Mermaid sources included. What could not be carried over is
-listed with its line (**View details**).
+listed with its line (**View details**). If you know a document will come back, turn off
+`md2nativedocx.smartArt.enabled` before exporting it: a flowchart drawn as shapes keeps its ids, where SmartArt only has its texts.
 
 **The result, opened**
 

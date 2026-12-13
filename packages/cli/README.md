@@ -67,6 +67,7 @@ Options:
   --bibliography <file> Bibliography (.bib, CSL JSON or YAML) for [@key] citations; replaces
                         any the Markdown names. Repeat it for several files
   --csl <file>          Citation style (.csl). Default: Chicago author-date
+  --no-smartart         Draw the diagrams that would be SmartArt as shapes
   --sandbox             For Markdown you did not write (see Requirements)
   --merge-into <file>   .docx to .md only: the Markdown the .docx was made from
   --allow-large-input   .docx to .md only: read a document that decompresses to more than
@@ -159,7 +160,7 @@ diagram type: [`docs/coverage.md`](https://github.com/nicolasbridelance/md2nativ
 
 | Variable | Effect |
 |---|---|
-| `MD2NATIVEDOCX_ENABLE_SMARTART=0` | No SmartArt: every diagram as shapes |
+| `MD2NATIVEDOCX_ENABLE_SMARTART=0` | No SmartArt: those diagrams as shapes. Same as `--no-smartart` |
 | `MD2NATIVEDOCX_NATIVE_CHARTS=0` (or `pie,xychart`) | No Word charts (or only those types) |
 | `MD2NATIVEDOCX_SMARTART_STYLE` | SmartArt look: `simple`, `subtle`, `moderate`, `intense-accent`, `colorful` (default), `colorful-moderate`, `intense` |
 
@@ -224,6 +225,11 @@ warning:
 - an edit in a diagram that cannot be read back from Word (sequence, class drawn as shapes, C4…), or in a table cell;
 - a box moved into or out of a subgraph;
 - pictures added in Word, which are only named.
+
+**If you know the document will come back,** convert it with `--no-smartart`: a flowchart drawn as shapes keeps its
+Mermaid ids in Word. SmartArt only has its texts: boxes renamed there do come back, but one renamed next to one
+added can be taken for the other. Leave SmartArt on for mindmaps, timelines and
+the like: their renamed texts come back from SmartArt, not from shapes.
 
 Give the `--lang`, `--bibliography` and `--csl` the document was made with. A document that does not look made from
 that Markdown is refused.

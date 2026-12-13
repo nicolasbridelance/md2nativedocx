@@ -545,6 +545,11 @@ export async function mergeWordEdits(original, edited, options = {}) {
       warnings.push({ message: `differs from Word once converted again: "${excerpt(got.join(' / ') || '(nothing)')}" where Word has "${excerpt(wanted.join(' / ') || '(nothing)')}"` });
     }
   }
+  // Only a flowchart: the other types drawn as shapes cannot be read back at all, SmartArt brings their texts.
+  const lostToSmartArt = [...fences.values()].some(
+    (f) => f.problems.length > 0 && f.key >= 0 && base.drawings[f.key].kind === 'smartart' && /^\s*(?:flowchart|graph)\b/m.test(f.fence.body),
+  );
+  if (lostToSmartArt) notes.push({ message: 'SmartArt keeps the texts of a flowchart, not its ids: a document meant to come back is merged more surely when converted with SmartArt off (--no-smartart)' });
   for (const { line, problems } of fences.values()) for (const p of problems) warnings.push({ line: line + 1, message: `diagram not changed as in Word: ${p}` });
 
   return { markdown: bom + (crlf ? markdown.replace(/\n/g, '\r\n') : markdown), applied, warnings, notes };
