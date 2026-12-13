@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-12-13
+
 ### Added
 - **Open Word Document as Markdown: the pictures come too.** They are written in `report-images`, beside
   `report.docx`, and the Markdown shows them where they were, numbered captions included. No file there is ever
