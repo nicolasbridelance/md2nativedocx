@@ -127,6 +127,12 @@ that was left alone in Word stays as you wrote it, Mermaid sources included. Wha
 listed with its line (**View details**). If you know a document will come back, turn off
 `md2nativedocx.smartArt.enabled` before exporting it: a flowchart drawn as shapes keeps its ids, where SmartArt only has its texts.
 
+For a passage only, copy it in Word and choose **Paste Word as Markdown** in your `.md` (right-click →
+*md2nativedocx*, the Command Palette, or the button VS Code shows after a paste): headings, lists, tables, notes,
+equations, tracked changes and flowcharts drawn as shapes come as Markdown. Ctrl+V keeps pasting plain text. To have
+the Markdown on Ctrl+V, add `"editor.pasteAs.preferences": ["markdown.md2nativedocx"]` to your settings. Needs VS
+Code 1.97 or later. Pictures, SmartArt and charts leave a placeholder: open the `.docx` itself for those.
+
 **The result, opened**
 
 <img src="docs/demo-word.png" width="480" alt="The resulting .docx: title, box and diamond shapes, and labeled arrows — every one of them an individually selectable native Word shape, not a flattened image"/>

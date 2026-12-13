@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { isExportablePath } from './mermaidBlocks';
 import { canWriteHtmlClipboard, writeHtmlClipboard } from './clipboardWriter';
 import { wordFileName } from './outputFileName';
-import { ProcessPandoc } from './previewPandoc';
+import { ProcessPandoc, type PandocAnswer, type PandocOptions } from './previewPandoc';
 
 /**
  * The live Word preview (UX_SPEC.md, Phase 2.5): the document the export writes, drawn beside the editor and
@@ -62,7 +62,19 @@ interface Previewer {
   copy(markdown: string, options: PreviewOptions): Promise<{ html: string; text: string; warnings: string[] }>;
 }
 
-interface PreviewEngine {
+/** The reading of Word's clipboard, in the same bundle as the preview (wordPaste.ts). */
+export interface WordPasteEngine {
+  isWordHtml(html: string): boolean;
+  markdownFromWordHtml(
+    convert: (options: PandocOptions, stdin: string, files?: Record<string, string | Uint8Array>) => Promise<PandocAnswer>,
+    html: string,
+  ): Promise<{ markdown: string; report: Record<string, number> }>;
+  placedMarkdown(markdown: string, before: string, after: string): string;
+  wayBackNotes(texts: { wayBack: unknown }, report: Record<string, number>): string[];
+  WAY_BACK_NOTES: Record<string, unknown>;
+}
+
+interface PreviewEngine extends WordPasteEngine {
   createPreviewer(pandoc: ProcessPandoc, assets: Record<string, string>): Previewer;
   needsWholeDocument(markdown: string): boolean;
 }
@@ -87,7 +99,7 @@ export function isPreviewable(document: vscode.TextDocument): boolean {
 
 let engine: PreviewEngine | undefined;
 /** Loaded on first use: ~1.4 MB of core, clipboard and engine. */
-function loadEngine(): PreviewEngine {
+export function loadEngine(): PreviewEngine {
   // Built by scripts/bundle-preview.mjs.
   // eslint-disable-next-line @typescript-eslint/no-require-imports, security/detect-non-literal-require -- CommonJS bundle loaded at runtime; the path is join(__dirname, constants), never user input
   engine ??= require(join(__dirname, 'preview', 'engine.cjs')) as PreviewEngine;

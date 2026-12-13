@@ -130,6 +130,26 @@ aussi à reconvertir ce Markdown sur la page.
 | Image liée (`r:link`, hors du document) | jamais chargée, `[image: …]`, comptée (avant, Pandoc la perdait sans le dire) | Règle 3, et aucun accès réseau ou disque demandé par le document. |
 | Taille | aucune limite de plus : les octets sont ceux déjà comptés par §B | |
 
+### D. Ce que Word met dans le presse-papiers (site et VS Code, 2026-12-13)
+
+« Coller du Word en Markdown » : un navigateur et VS Code ne donnent pas le flat OPC, seulement le **HTML** de Word.
+Il est lu par `packages/cli/src/word/word-html.mjs` (réécriture), puis `word-clipboard.mjs` (Pandoc `html → json`,
+puis les passes de A). Cette entrée est plus exposée que A : n'importe quelle page web peut mettre dans le
+presse-papiers un HTML qui se dit écrit par Word.
+
+| Contrôle | Valeur | Pourquoi |
+|---|---|---|
+| Taille | au-delà de **50 Mo** : refusé, sans dérogation ; le texte brut est collé | Rien n'est perdu : le document lui-même reste lisible par B. |
+| Contenu | **réécrit depuis une liste fermée** d'éléments, avec des attributs que le projet écrit lui-même (sauf la cible d'un lien, contrôlée comme en A) | Scripts, styles, cadres, objets, gestionnaires d'événements n'ont aucun chemin de sortie. Pandoc ne voit jamais le HTML d'origine. |
+| Temps | 200 éléments ouverts au plus, aucune expression dont le coût croît au carré de la longueur (testé) | Un HTML fait pour cela figeait le lecteur plus de 20 s, donc les extensions de VS Code. |
+| Images et fichiers nommés (`file:`, partages réseau, URL) | jamais ouverts : `[image: …]`, comptées | Aucune lecture, aucun accès réseau demandé par le presse-papiers. |
+| Texte masqué dans Word | laissé de côté | La personne qui colle ne le voit pas. |
+| Équations | leur OMML seul (éléments `m:` et `m:val`), dans un `.docx` fabriqué ici | Même lecteur Pandoc que pour un document. |
+| Pandoc | `--sandbox` dans VS Code ; `pandoc.wasm` sur le site | Comme en A et B. |
+
+Le collage ordinaire n'attend jamais : le site colle le texte brut puis le remplace (Ctrl+Z le remet) ; dans VS Code,
+Ctrl+V reste du texte brut et le Markdown se choisit.
+
 ## Conséquences
 
 - `AGENTS.md` : la règle 7 permet désormais de lire le contenu Word dans les conditions de cet ADR ; la

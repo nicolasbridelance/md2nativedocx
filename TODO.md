@@ -65,7 +65,7 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
 4. **Retours d'usage réels** (§1, « Retours d'usage » ; échantillon réel plus bas) : tout ce qui en sort
    passe devant le reste de cette liste.
 5. **§5.2 — Word → Markdown hors de l'add-in** : `.docx` ouvert depuis le disque (CLI et VS Code faits le
-   2026-12-09 ; site), « Coller du Word en Markdown » (site, VS Code), images (palier 3).
+   2026-12-09 ; site), ~~« Coller du Word en Markdown »~~ (fait le 2026-12-13), images (palier 3 ; restes au §5.2).
 6. **Conformité syntaxique Mermaid 1:1** (§2) : en pause depuis le 2026-12-04 (407/407 au différentiel ;
    les 17 pages restantes sont des types rares). Plus tôt si un retour d'usage montre une erreur de lecture.
 7. **PlantUML, types suivants sur les moteurs existants** (§2) : use case, component (puis deployment),
@@ -1003,8 +1003,12 @@ VS Code et le site.
         sous l'éditeur (`way-back-notes.mjs`, six langues, partagé avec l'add-in). Vérifié dans Chrome sans
         interface : document écrit par md2nativedocx et le même réenregistré par Word, faux `.docx`, bombes de 60 et
         250 Mo.
-- [ ] **« Coller du Word en Markdown »** (site, VS Code ; ex-§4) : le presse-papiers donne du HTML, pas
-      du flat OPC ; passer par Pandoc `html → gfm` avec le même nettoyage que l'add-in.
+- [x] **« Coller du Word en Markdown »** (site, VS Code ; ex-§4) : fait le 2026-12-13 (ADR 0014 §D). Le HTML de Word
+      est réécrit depuis une liste fermée (`word-html.mjs`), puis lu par Pandoc et les passes de l'add-in
+      (`word-clipboard.mjs`). Vérifié sur de vraies copies de Word 16 (listes de Word, cellules fusionnées, équations,
+      révisions, flowchart en formes, le manuel entier), dans Chrome et dans un vrai VS Code (environ 230 ms). Restes :
+  - [ ] Word pour Mac et Word sur le web : leur HTML n'a pas été vu ;
+  - [ ] une image collée pourrait venir en fichier, comme par §C : le presse-papiers d'un navigateur n'en donne que le nom ;
 - [ ] **Images** (palier 3 de l'aller-retour) : CLI et VS Code faits le 2026-12-13 (ADR 0014 §C), en fichiers dans
       `<document>-images`, légende numérotée comprise (`{#fig:x width=…}`). Vérifié sur un document fait par Word 16 (JPEG,
       SVG avec son PNG, EMF, image liée, image habillée), avec Pandoc 3.1.3 et 3.14, et dans un vrai VS Code. Dans

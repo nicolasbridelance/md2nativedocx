@@ -29,7 +29,13 @@ had moved). `packages/web/test/undefined-names.test.mjs` now checks every `.mjs`
 
 Released the same day: cli and `md2nativedocx` 0.19.0, mcp 0.10.5, extension 0.26.0 (tag `vscode-v0.26.0`).
 
-Next: « Coller du Word en Markdown ».
+**Paste Word as Markdown** (evening, ADR 0014 §D, TODO §5.2; not released): on the site a paste from Word becomes
+Markdown, in VS Code the *Paste Word as Markdown* command. Engine: `packages/cli/src/word/word-html.mjs` (Word's HTML
+written again from an allowlist) and `word-clipboard.mjs`; tests run on a real copy made by Word 16
+(`packages/cli/test/fixtures/word-clipboard.html`). Found on the way: VS Code started from Git Bash downloaded Pandoc
+at every export (`a393dd2`, `systemTar.ts`), which also caused the two provisioner tests that failed on Windows.
+
+Next: release it (extension, cli), then what remains of §5.2.
 
 ## Session 2026-12-12: Pandoc 3.14, merged into `main`; round trip started
 

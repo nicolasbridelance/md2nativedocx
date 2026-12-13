@@ -18,6 +18,8 @@ import { setUpLivePreview } from './live-preview.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
 import { baseName, cleanFileName, documentTitle, outputFileName } from './file-name.mjs';
 import { deflatedZip } from './zip.mjs';
+import { pastedAt, replaceInEditor, staysPlain } from './word-paste.mjs';
+import { isWordHtml, placedMarkdown } from '../../cli/src/word/word-clipboard.mjs';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const editor = /** @type {HTMLTextAreaElement} */ ($('markdown'));
@@ -79,6 +81,13 @@ let wordJob = null;
  * @type {null | { name: string, folder: string, images: Array<{ name: string, data: Uint8Array }> }}
  */
 let wordPictures = null;
+/**
+ * Word content pasted as plain text, being made into Markdown, by the worker's request: what was pasted, and where.
+ * @type {Map<number, { start: number, pasted: string, plain: string, settle: () => void, settled: Promise<void> }>}
+ */
+const wordPastes = new Map();
+/** A document asked for while a paste is being converted: it waits for the Markdown. */
+let waitingForPaste = false;
 /** @typedef {'docx' | 'pptx' | 'odt'} Format */
 /** The format the person picked on this visit, or the page's own (Mermaid → PowerPoint…); until then the page suggests one from the text. @type {Format | null} */
 let chosenFormat = page.format;
@@ -258,7 +267,7 @@ function renderJob() {
 }
 
 /** A document being prepared, still on its steps. */
-const preparing = () => job !== null && job.step !== 'done';
+const preparing = () => waitingForPaste || (job !== null && job.step !== 'done');
 
 /** The prepared document, if nothing it was made from has changed since. */
 const upToDate = () => (made?.version === inputVersion ? made : null);
@@ -276,7 +285,7 @@ function renderAction() {
   const busy = preparing();
   downloadButton.disabled = busy;
   copyButton.disabled = busy;
-  if (busy) downloadButton.textContent = job?.waiting ? t.preparingQueued : t.preparing;
+  if (busy) downloadButton.textContent = waitingForPaste || job?.waiting ? t.preparingQueued : t.preparing;
   else downloadButton.textContent = upToDate()?.downloaded ? t.downloadAgain : t.downloadAs[currentFormat()];
 }
 
@@ -284,7 +293,14 @@ function renderAction() {
  * Prepares the document from the editor's text, showing its steps.
  * @returns {Promise<Made | null>} `null` when there is nothing to prepare or it failed (the page says why).
  */
-function prepare() {
+async function prepare() {
+  if (wordPastes.size > 0) {
+    waitingForPaste = true;
+    renderAction();
+    while (wordPastes.size > 0) await Promise.all([...wordPastes.values()].map((paste) => paste.settled));
+    waitingForPaste = false;
+    renderAction();
+  }
   const markdown = editor.value;
   const result = $('result');
   result.hidden = false;
@@ -296,7 +312,7 @@ function prepare() {
     $('steps').replaceChildren();
     status.textContent = t.emptyInput;
     job = null;
-    return Promise.resolve(null);
+    return null;
   }
   if (engine.phase === 'failed' || engine.phase === 'idle' || engine.phase === 'saveData') startEngine();
   status.textContent = '';
@@ -392,6 +408,7 @@ async function copyForWord() {
 worker.onmessage = (event) => {
   const message = event.data;
   if (preview.handle(message)) return;
+  if (wordPastes.has(message.id) && (message.type === 'markdown' || message.type === 'failed')) return wordPasteDone(message);
   if (wordJob && message.id === wordJob.id && (message.type === 'markdown' || message.type === 'failed')) {
     wordFileDone(message);
   } else if (message.type === 'engine') {
@@ -455,6 +472,7 @@ worker.onerror = (event) => {
   event.preventDefault();
   engine = { phase: 'failed', reason: 'internal' };
   renderEngine();
+  forgetPastes();
   const lost = preparing() ? job : null;
   if (lost) {
     job = null;
@@ -502,6 +520,7 @@ editor.addEventListener('input', () => {
 });
 
 function setText(text, name = '', pictures = null) {
+  forgetPastes();
   editor.value = text;
   sourceName = name;
   wordPictures = pictures;
@@ -601,6 +620,53 @@ function wordFileDone(message) {
     wordJob = null;
     showWordNote('error', `${message.refusal === 'content' ? t.docxUnreadable : t.docxFailed} ${message.reason ?? message.message}`);
   }
+}
+
+// --- Word content pasted into the editor (ADR 0014 §D) ------------------------------------------------------
+
+editor.addEventListener('paste', (event) => {
+  const html = event.clipboardData?.getData('text/html') ?? '';
+  if (!isWordHtml(html)) return;
+  const plain = event.clipboardData?.getData('text/plain') ?? '';
+  const start = editor.selectionStart;
+  const after = editor.value.length - editor.selectionEnd;
+  // The browser's own paste goes on; what it wrote is known once it is done.
+  setTimeout(() => {
+    const id = nextJobId++;
+    let settle = () => {};
+    const settled = /** @type {Promise<void>} */ (new Promise((resolve) => (settle = resolve)));
+    wordPastes.set(id, { start, pasted: editor.value.slice(start, editor.value.length - after), plain, settle, settled });
+    if (engine.phase === 'failed' || engine.phase === 'idle' || engine.phase === 'saveData') startEngine();
+    hideWordNote();
+    showWordNote('', t.pasteReading);
+    worker.postMessage({ type: 'clipboard-to-markdown', id, html });
+  }, 0);
+});
+
+/** Another text is in the editor: what was pasted into the last one stays as it is. */
+function forgetPastes() {
+  for (const paste of wordPastes.values()) paste.settle();
+  wordPastes.clear();
+}
+
+/** The worker's answer for a paste: the Markdown takes the place of the plain text. @param {{ type: string, [key: string]: any }} message */
+function wordPasteDone(message) {
+  const paste = /** @type {NonNullable<ReturnType<typeof wordPastes.get>>} */ (wordPastes.get(message.id));
+  wordPastes.delete(message.id);
+  if (message.type === 'failed') showWordNote('error', `${t.pasteFailed} ${message.reason ?? message.message}`);
+  else if (!message.formatted && staysPlain(paste.plain)) hideWordNote(); // nothing was lost
+  else {
+    const at = pastedAt(editor.value, paste.pasted, paste.start);
+    if (at < 0) showWordNote('', t.pasteChanged);
+    else {
+      const end = at + paste.pasted.length;
+      replaceInEditor(editor, at, end, placedMarkdown(message.markdown, editor.value.slice(0, at), editor.value.slice(end)));
+      const { images, drawings } = message.report;
+      const notes = wayBackNotes({ wayBack: WAY_BACK_NOTES[lang] }, message.report);
+      showWordNote('ok', t.pasteDone, { notes: images + drawings > 0 ? [...notes, t.pasteOpenFile] : notes });
+    }
+  }
+  paste.settle();
 }
 
 $('docx-anyway').addEventListener('click', () => {

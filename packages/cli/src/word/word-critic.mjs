@@ -10,7 +10,7 @@
  *   (in either order) `{~~ old ~> new ~~}`;
  * - a comment whose end is in the same run of text becomes `{== commented ==}{>> comment <<}`, any other one
  *   `{>> comment <<}` where it starts (CriticMarkup cannot span paragraphs or formatting);
- * - a highlight (`mark`) becomes `{== text ==}`;
+ * - a highlight (`mark`) becomes `{== text ==}`, unless the same marks are already around it: they do not nest;
  * - the paragraph marks go: the paragraphs themselves are there.
  * Spaces at either end of a revision move outside it, since the way to Word trims them inside. The
  * delimiters are raw Markdown, so the writer neither escapes them nor reads `~~` as a strikeout. Authors and
@@ -48,6 +48,17 @@ function wrapped(open, content, close) {
   return [...content.slice(0, start), delimiter(open), ...content.slice(start, end), delimiter(close), ...content.slice(end)];
 }
 
+const PASSAGE = new Set(['{== ', ' ==}']);
+/**
+ * Content about to be put between `{==` and `==}`, without those it holds, at any depth.
+ * @template T @param {T} node @returns {T}
+ */
+function withoutPassages(node) {
+  if (Array.isArray(node)) return /** @type {T} */ (node.filter((el) => !(el?.t === 'RawInline' && PASSAGE.has(el.c[1]))).map(withoutPassages));
+  if (!node || typeof node !== 'object') return node;
+  return /** @type {T} */ (Object.fromEntries(Object.entries(node).map(([key, value]) => [key, withoutPassages(value)])));
+}
+
 /**
  * One inline list with its revision, comment and highlight spans written as CriticMarkup.
  * @param {Node[]} inlines @param {{ revisions: number, comments: number }} report @returns {Node[]}
@@ -83,14 +94,14 @@ function criticInlines(inlines, report) {
       const comment = wrapped('{>> ', content, ' <<}');
       const commented = end > i ? criticInlines(inlines.slice(i + 1, end), report) : [];
       if (commented.some((n) => !isBlank(n))) {
-        out.push(...wrapped('{== ', commented, ' ==}'), ...comment);
+        out.push(...wrapped('{== ', withoutPassages(commented), ' ==}'), ...comment);
         i = end;
       } else {
         out.push(...comment);
         if (end > i) i = end;
       }
     } else if (isSpan(el, 'mark')) {
-      out.push(...wrapped('{== ', content, ' ==}'));
+      out.push(...wrapped('{== ', withoutPassages(content), ' ==}'));
     }
     // A comment's end met here belongs to a comment started elsewhere; paragraph marks carry no text.
   }

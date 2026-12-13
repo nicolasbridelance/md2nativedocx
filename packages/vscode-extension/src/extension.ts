@@ -32,6 +32,7 @@ import {
   SMARTART_STYLE_NAMES,
   type SmartArtStyleName,
 } from './exportService';
+import { registerWordPaste } from './wordPaste';
 import { registerUnclosedFenceDiagnostics } from './unclosedFenceDiagnostics';
 import { ensurePandoc } from './pandocProvisioner';
 import { ensureDotnet } from './dotnetProvisioner';
@@ -84,6 +85,11 @@ export function activate(context: vscode.ExtensionContext): void {
     ),
     vscode.window.registerWebviewViewProvider(CONFIG_VIEW_ID, new ConfigPanelProvider(context)),
     vscode.window.registerWebviewPanelSerializer(PREVIEW_VIEW_TYPE, WordPreview.serializer(context, previewHost)),
+    ...registerWordPaste({
+      pandocBin: (progress) => resolvePandocBin(progress),
+      changed: (count) => void reportChangedContent(count),
+      log: (line) => outputChannel.appendLine(line),
+    }),
   );
 
   registerStatusBar(context);
@@ -755,14 +761,17 @@ async function handleWordToMarkdown(uriArg?: vscode.Uri, allowLarge = false): Pr
       vscode.l10n.t('{0} picture(s) in the folder {1}. Save the Markdown beside that folder for them to show.', pictures, basename(imageFolderFor(target.fsPath))),
     );
   }
-  if (warnings.length > 0) {
-    const viewDetails = vscode.l10n.t('View details');
-    const choice = await vscode.window.showWarningMessage(
-      vscode.l10n.t('Converted to Markdown, with {0} warning(s): some content could not be kept as it was.', warnings.length),
-      viewDetails,
-    );
-    if (choice === viewDetails) outputChannel.show();
-  }
+  if (warnings.length > 0) await reportChangedContent(warnings.length);
+}
+
+/** Says that a way back from Word changed something; the lines themselves are already in the log. */
+async function reportChangedContent(count: number): Promise<void> {
+  const viewDetails = vscode.l10n.t('View details');
+  const choice = await vscode.window.showWarningMessage(
+    vscode.l10n.t('Converted to Markdown, with {0} warning(s): some content could not be kept as it was.', count),
+    viewDetails,
+  );
+  if (choice === viewDetails) outputChannel.show();
 }
 
 async function pickWordDocument(): Promise<vscode.Uri | undefined> {

@@ -384,6 +384,12 @@ Si vous savez que le document reviendra, convertissez-le avec `--no-smartart` (d
 qu'un SmartArt n'a que ses textes (une boîte renommée à côté d'une boîte ajoutée peut y être prise pour l'autre). Gardez le SmartArt pour les cartes mentales et les frises : leurs textes renommés en
 reviennent, pas des formes.
 
+Pour un passage seulement, copiez-le dans Word et **collez-le** : sur le site, dans l'éditeur, le texte brut arrive
+d'abord, puis son Markdown le remplace (Ctrl+Z remet le texte brut) ; dans VS Code, clic droit → md2nativedocx →
+« Coller du Word en Markdown » (VS Code 1.97 ou plus récent ; Ctrl+V colle toujours du texte brut). Titres, listes,
+tableaux, notes, équations, révisions, commentaires et flowcharts en formes reviennent. Une image, un SmartArt ou un
+graphique laisse `[image: …]`, car Word n'en copie qu'une image : pour les reprendre, ouvrez le `.docx`.
+
 Le site fait de même dans le navigateur : « Ouvrir un fichier .md ou .docx », ou un `.docx` déposé sur
 l'éditeur, met le Markdown du document dans l'éditeur, sans rien envoyer nulle part. Sous l'éditeur, une note
 dit ce qui n'a pas été gardé tel quel (liens, images, dessins, révisions…). Au-delà de 50 Mo une fois

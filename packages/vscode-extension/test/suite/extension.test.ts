@@ -172,6 +172,7 @@ suite('md2nativedocx extension host', () => {
       'md2nativedocx.exportBlockPptx',
       'md2nativedocx.exportBlockOdt',
       'md2nativedocx.copyBlockForWord',
+      'md2nativedocx.pasteWordAsMarkdown',
       'md2nativedocx.openSettings',
     ]);
     // The preview's tab and page: what the whole document can become.

@@ -27,6 +27,21 @@ test('the preview engine options become an argument array, always sandboxed', ()
   ]);
 });
 
+test('the one document an engine may read is its own, and comes last', () => {
+  assert.deepEqual(pandocArguments({ from: 'docx', to: 'json', 'input-files': ['input.docx'], wrap: 'none' }, at), [
+    '--sandbox',
+    '--from',
+    'docx',
+    '--to',
+    'json',
+    '--wrap=none',
+    '/private/input.docx',
+  ]);
+  for (const files of [['C:\\secret.docx'], ['../input.docx'], ['input.docx', 'other.docx'], []]) {
+    assert.throws(() => pandocArguments({ 'input-files': files }, at), PreviewPandocError, String(files));
+  }
+});
+
 test('an option the preview does not use is refused, not dropped', () => {
   assert.throws(() => pandocArguments({ to: 'html', 'resource-path': ['/'] }, at), PreviewPandocError);
   assert.throws(() => pandocArguments({ 'html-math-method': { method: 'mathjax', url: 'https://example.com' } }, at), PreviewPandocError);

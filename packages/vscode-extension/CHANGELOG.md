@@ -5,7 +5,14 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **Paste Word as Markdown.** Copy a passage in Word, then right-click → *md2nativedocx* → *Paste Word as Markdown* in a
+  Markdown file (also in the Command Palette and *Paste As…*): headings, nested lists, tables, notes, equations, links,
+  tracked changes and comments (CriticMarkup), callouts, and flowcharts drawn as shapes as their Mermaid source. Ctrl+V
+  still pastes plain text. VS Code 1.97 or later.
+
 ### Fixed
+- A passage both highlighted and commented in Word came back with its marks twice (`{== {== … ==} ==}`).
 - On Windows, with VS Code started from Git Bash, Pandoc was downloaded again at every export and preview, about 10
   seconds each time: its archive could not be unpacked with Git's `tar`. Windows' own is now used, for .NET too.
 - When Pandoc cannot be set up and another one is on `PATH`, the download is no longer tried again before VS Code

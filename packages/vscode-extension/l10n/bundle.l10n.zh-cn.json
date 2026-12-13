@@ -181,6 +181,8 @@
   "Show notes": "显示说明",
   "{0} note(s) in the log.": "日志中有 {0} 条说明。",
   "Could not copy the diagram: {0}": "无法复制图表：{0}",
+  "Paste Word as Markdown": "将 Word 内容粘贴为 Markdown",
+  "The Word content was pasted as plain text: {0}": "Word 内容已作为纯文本粘贴：{0}",
   "Converting to Markdown…": "正在转换为 Markdown…",
   "Read anyway": "仍然读取",
   "{0} is more than 50 MB once decompressed, mostly pictures as a rule. Reading it can take a while. Read it anyway?": "{0} 解压后超过 50 MB，通常是因为图片。读取可能需要一些时间。仍然读取吗？",

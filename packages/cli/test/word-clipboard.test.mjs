@@ -1,0 +1,129 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { pandocRunner } from '../src/docxToMarkdown.mjs';
+import { isWordHtml, markdownFromWordHtml, placedMarkdown } from '../src/word/word-clipboard.mjs';
+import { cleanWordHtml } from '../src/word/word-html.mjs';
+import { WordContentTooLargeError } from '../src/word/word-markdown.mjs';
+
+const hasPandoc = spawnSync('pandoc', ['--version']).status === 0;
+const skip = !hasPandoc && 'pandoc not on PATH';
+
+// What Word 16 put on the clipboard (2026-12-13) for a document this project wrote and Word then changed: lists,
+// merged cells, a comment, a revision and hidden text of Word's own. Only styles, scripts and the base64 copies of
+// the drawing were taken out, and the author's name changed.
+const CAPTURED = readFileSync(new URL('./fixtures/word-clipboard.html', import.meta.url), 'utf8');
+
+const HEAD = '<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta name=Generator content="Microsoft Word 15"></head><body>';
+/** @param {string} body */
+const word = (body) => `${HEAD}${body}</body></html>`;
+/** @param {string} body */
+const read = async (body) => markdownFromWordHtml(pandocRunner('pandoc'), word(body));
+const clean = (/** @type {string} */ body) => cleanWordHtml(word(body), { images: 0, drawings: 0, looseEnds: 0 });
+
+test("only Word's HTML is taken, and not this project's own Copy for Word", () => {
+  assert.equal(isWordHtml(CAPTURED), true);
+  assert.equal(isWordHtml(word('<p>a</p>')), true);
+  assert.equal(isWordHtml('<html><body><p>a</p></body></html>'), false);
+  assert.equal(isWordHtml(''), false);
+  assert.equal(isWordHtml('<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta name="Generator" content="md2nativedocx"></head>'), false);
+});
+
+test("a copy made by Word reads as the document's Markdown", { skip }, async () => {
+  const { markdown, report, formatted } = await markdownFromWordHtml(pandocRunner('pandoc'), CAPTURED);
+  const has = (/** @type {string} */ part) => assert.ok(markdown.includes(part), `missing:\n${part}\n\nin:\n${markdown}`);
+  has('# Processus\n\nTexte `code` et ==surligné== ici.');
+  has('- un\n  - deux\n    1.  trois\n    2.  quatre\n- cinq\n');
+  has('```mermaid\nflowchart TD\n');
+  has('  A --> B\n  B -->|"oui"| C\n  B -->|"non"| A\n```');
+  has('```\nlet a = 1;\nlet b = 2;\n```');
+  has('> Une citation.\n\n> [!NOTE]\n> Un encadré.');
+  has('1.  niveau un\n    1.  niveau deux\n    2.  niveau deux bis\n        1.  niveau trois\n2.  retour un');
+  assert.match(markdown, /Ligne une(?: {2}|\\)\nligne deux apres un saut\./); // Pandoc 3.1.3, then 3.14
+  has('{== Avant **gras commente** apres. ==}{>> Deux mots <<}');
+  assert.match(markdown, /\{~~ ancien +~> nouveau ~~\}/);
+  assert.doesNotMatch(markdown, /secret cache/, 'hidden text stays hidden');
+  assert.doesNotMatch(markdown, /<[a-z]+|md2n|MDNDX/i, 'no HTML and no mark of this project');
+  assert.equal(formatted, true);
+  assert.deepEqual({ ...report }, { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 1, revisions: 1, comments: 1 });
+});
+
+test('a note is written where it is called, a link to a bookmark of Word keeps its text', { skip }, async () => {
+  const { markdown } = await read(
+    '<p class=MsoNormal>Un fait<a style=\'mso-footnote-id:ftn1\' href="#_ftn1" name="_ftnref1"><span>[1]</span></a> et <a href="#_Toc12">la suite</a>.</p>' +
+      '<div style=\'mso-element:footnote-list\'><div style=\'mso-element:footnote\' id=ftn1><p class=MsoFootnoteText><a style=\'mso-footnote-id:ftn1\' href="#_ftnref1"><span>[1]</span></a> Sa source.</p></div></div>',
+  );
+  assert.match(markdown, /^Un fait\[\^1\] et la suite\.\n\n\[\^1\]: Sa source\.\s*$/);
+});
+
+test("an equation is read from Word's own, not from its picture", { skip }, async () => {
+  const { markdown, report } = await read(
+    '<p class=MsoNormal>Soit <!--[if gte msEquation 12]><m:oMath><m:sSup><m:e><i><span><m:r>x</m:r></span></i></m:e><m:sup><i><span><m:r>2</m:r></span></i></m:sup></m:sSup></m:oMath><![endif]-->' +
+      '<![if !msEquation]><span><img width=9 height=19 src="file:///C:/clip.png"></span><![endif]> ici.</p>',
+  );
+  assert.match(markdown, /^Soit \$`?x\^\{?2\}?`?\$ ici\.\s*$/); // Pandoc 3.14 writes GitHub's $`…`$
+  assert.equal(report.images, 0);
+});
+
+test('pictures are named and counted, never opened', { skip }, async () => {
+  const { markdown, report } = await read('<p>A <img src="file://server/share/x.png" alt="Le plan"> B</p>');
+  assert.match(markdown, /^A \\?\[image: Le plan\\?\] B\s*$/);
+  assert.equal(report.images, 1);
+});
+
+test('nothing that runs, loads or hides has a way out', { skip }, async () => {
+  const hostile =
+    '<p onclick="run()">un<script>alert(1)</script><iframe src="http://example.com">x</iframe><object data="http://example.com"></object></p>' +
+    '<p><a href="javascript:run()">deux</a> <a href="file://server/share">trois</a> <a href="https://example.com/?a=1&amp;b=2">quatre</a></p>' +
+    '<p>&lt;script&gt;cinq&lt;/script&gt;</p><svg onload="run()"><text>x</text></svg><p style="display:none">six</p>' +
+    '<p><span class="md2n-note" note="ftn1">sept</span><span class="md2n-math" equation="0">huit</span></p>';
+  assert.doesNotMatch(clean(hostile).html, /onclick|onload|<script|<iframe|<object|<svg|alert|md2n-/);
+  const { markdown, report } = await read(hostile);
+  assert.doesNotMatch(markdown, /javascript:|file:|alert|run\(\)|six|(?<!\\)<script/);
+  assert.match(markdown, /deux trois \[quatre\]\(https:\/\/example\.com\/\?a=1&b=2\)/);
+  assert.match(markdown, /sept ?huit/, "a class of this project's in the source means nothing");
+  assert.equal(report.unsafeLinks, 2);
+});
+
+test('broken HTML ends, and keeps its text', { skip }, async () => {
+  for (const [body, text] of [
+    ['<p>a <b>b <i>c</p><p>d', /a[\s\S]*b[\s\S]*c[\s\S]*d/],
+    ['</td></table></p>a', /a/],
+    ['<p>1 < 2 & 3 > "2\'</p>', /1 \\?< 2 & 3 \\?> "2'/],
+    ['<p>a</p><p title="jamais fermé>b</p>', /^a\s*$/],
+    ['<p>a</p><!-- jamais fermé <p>b</p>', /^a\s*$/],
+    ['<p>a</p><style>p { color: red', /^a\s*$/],
+  ]) {
+    assert.match((await read(/** @type {string} */ (body))).markdown, /** @type {RegExp} */ (text), String(body));
+  }
+});
+
+test('HTML made to hang the reader takes a time that grows with its length, not with its square', () => {
+  const of = (/** @type {string} */ piece) => piece.repeat(Math.ceil(400_000 / piece.length));
+  const hostile = [
+    of('<b>') + 'a', of('<b><i>'), of('<p><div>'), of('<'), of('<a ="'), of('<a '), of('<!--'), of('<table><tr><td>'),
+    `<p>a${of(' \u00a0')}b</p>`, `<p ${of('a')}>x</p>`, `<a style="${of('mso-comment-reference:')}">x</a>`,
+    `<!--[if ${of('vml ')}-->`, `<!--[if gte vml 1]><v:group>${of('<v:textbox>')}<![endif]-->`,
+    `<!--[if gte msEquation 12]><m:oMath>${of('<m:r>')}${of('</m:e>')}<![endif]-->`,
+  ];
+  for (const body of hostile) {
+    const started = Date.now();
+    clean(body);
+    assert.ok(Date.now() - started < 3000, `${Date.now() - started} ms for ${body.slice(0, 60)}`);
+  }
+});
+
+test('content above the limit is refused before it is read', async () => {
+  const convert = () => assert.fail('Pandoc was run');
+  await assert.rejects(markdownFromWordHtml(convert, word('<p>abc</p>'), { limits: { confirmAbove: 10 } }), WordContentTooLargeError);
+});
+
+test('the Markdown fits between what is before and after the caret', () => {
+  assert.equal(placedMarkdown('**mot**\n', 'Un ', ' ici.'), '**mot**', 'a piece of a sentence stays in it');
+  assert.equal(placedMarkdown('# T\n\na\n', '', ''), '# T\n\na\n');
+  assert.equal(placedMarkdown('- a\n- b\n', 'Texte', 'Suite'), '\n\n- a\n- b\n\n');
+  assert.equal(placedMarkdown('- a\n- b\n', 'Texte\n', '\nSuite'), '\n- a\n- b\n');
+  assert.equal(placedMarkdown('- a\n- b\n', 'Texte\n\n', '\n\nSuite'), '- a\n- b');
+  assert.equal(placedMarkdown('a[^1] \\[^1]\n\n[^1]: n\n', 'x[^2]\n\n', '\n\n[^2]: m\n'), 'a[^3] \\[^1]\n\n[^3]: n', "notes' numbers do not meet");
+});

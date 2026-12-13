@@ -380,7 +380,7 @@ function diagramSources(parts, report) {
  * @param {Set<unknown>} created Receives the code blocks made here.
  * @returns {unknown}
  */
-function withMermaidBlocks(node, diagrams, report, created) {
+export function withMermaidBlocks(node, diagrams, report, created) {
   if (diagrams.size === 0) return node;
   const pattern = [...diagrams.keys()].join('|');
   const marker = new RegExp(pattern, 'g');
@@ -450,7 +450,7 @@ function withMermaidBlocks(node, diagrams, report, created) {
  *   fence it, and the merge compares with what people write (ADR 0015).
  * @returns {unknown}
  */
-function withRawMermaidFences(node, created, every = false) {
+export function withRawMermaidFences(node, created, every = false) {
   if (Array.isArray(node)) return node.map((item) => withRawMermaidFences(item, created, every));
   if (!node || typeof node !== 'object') return node;
   if (created.has(node) || (every && /** @type {{ t?: string }} */ (node).t === 'CodeBlock')) {
@@ -482,7 +482,7 @@ function isSafeTarget(url) {
  * @param {(source: string) => string | null} pictureTarget
  * @returns {unknown}
  */
-function sanitize(node, report, pictureTarget) {
+export function sanitize(node, report, pictureTarget) {
   if (Array.isArray(node)) {
     return node.flatMap((item) => {
       const out = sanitize(item, report, pictureTarget);

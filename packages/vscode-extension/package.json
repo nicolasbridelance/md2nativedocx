@@ -148,6 +148,11 @@
         "category": "md2nativedocx"
       },
       {
+        "command": "md2nativedocx.pasteWordAsMarkdown",
+        "title": "%command.pasteWordAsMarkdown.title%",
+        "category": "md2nativedocx"
+      },
+      {
         "command": "md2nativedocx.mergeWordEdits",
         "title": "%command.mergeWordEdits.title%",
         "shortTitle": "%command.mergeWordEdits.shortTitle%",
@@ -221,8 +226,13 @@
           "group": "2_diagram@4"
         },
         {
+          "command": "md2nativedocx.pasteWordAsMarkdown",
+          "when": "md2nativedocx.canPasteWord && editorFocus && !editorReadonly && editorLangId != mermaid",
+          "group": "3_paste@1"
+        },
+        {
           "command": "md2nativedocx.openSettings",
-          "group": "3_settings@1"
+          "group": "4_settings@1"
         }
       ],
       "md2nativedocx.previewSubmenu": [
@@ -299,6 +309,10 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "md2nativedocx.pasteWordAsMarkdown",
+          "when": "md2nativedocx.canPasteWord && editorLangId =~ /^(markdown|quarto)$/ && !editorReadonly"
+        },
         {
           "command": "md2nativedocx.copyDocumentForWord",
           "when": "activeWebviewPanelId == 'md2nativedocx.preview' && (isWindows || isMac)"

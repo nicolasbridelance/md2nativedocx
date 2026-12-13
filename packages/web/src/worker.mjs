@@ -7,6 +7,7 @@
  * paragraph texts as well, word-paragraphs.mjs, and the sections read kept for its next reading,
  * word-read-cache.mjs), `{ type: 'warm', read }` to run Pandoc once at a quiet time (no answer), and
  * for a `.docx` dropped on the page `{ type: 'docx-to-markdown', id, bytes, allowLarge, imageFolder }` (docx-file.mjs, ADR 0014 §B and §C).
+ * `{ type: 'clipboard-to-markdown', id, html }` for what Word put on the clipboard (word-clipboard.mjs, ADR 0014 §D).
  * Worker to page: `engine` (phase updates), `engine-failed`, `progress`, `done` (with the document, its diagrams
  * per type (`types`), and, for a `.docx`, what those diagrams became (`kinds`) and its clipboard form),
  * `markdown` (with what the way back changed, `report`, and for a `.docx` its pictures, `images`), `failed` (with `refusal` when ADR 0014 refused it:
@@ -17,6 +18,7 @@ import { startPandoc } from './pandoc-wasm.mjs';
 import { createConverter } from './engine.mjs';
 import { createPreviewer } from './preview-engine.mjs';
 import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from '../../cli/src/word/word-markdown.mjs';
+import { markdownFromWordHtml } from '../../cli/src/word/word-clipboard.mjs';
 import { flatOpcFromDocx, streamInflater, WordFileRefusedError, WordFileTooLargeError } from '../../cli/src/word/docx-file.mjs';
 import { namedPictures } from '../../cli/src/word/word-pictures.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
@@ -232,6 +234,16 @@ self.onmessage = (event) => {
         const live = paragraphs === true;
         const result = markdownFromWord(pandoc.convert, String(flatOpc), { allowLarge: allowLarge === true, paragraphs: live, ...(live ? { cache: liveCache } : {}) });
         post({ type: 'markdown', id, ...result, ms: Math.round(performance.now() - t0) });
+      } catch (err) {
+        post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusalOf(err) });
+      }
+    });
+  } else if (message?.type === 'clipboard-to-markdown') {
+    const { id, html } = message;
+    queue = queue.then(async () => {
+      try {
+        const { pandoc } = await ensureEngine();
+        post({ type: 'markdown', id, ...(await markdownFromWordHtml(pandoc.convert, String(html))) });
       } catch (err) {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusalOf(err) });
       }

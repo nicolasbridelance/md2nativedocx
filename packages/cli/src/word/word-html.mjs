@@ -1,0 +1,527 @@
+/**
+ * The HTML Word puts on the clipboard, made into plain HTML Pandoc reads well: the first half of "Paste Word as
+ * Markdown" (ADR 0014 §D; the second half is `word-clipboard.mjs`).
+ *
+ * A browser and VS Code give a page or an extension the HTML form of what Word copied, never its OOXML. That HTML
+ * holds far more than its tags say (measured on Word 16.0, 2026-12-13): lists are paragraphs with `mso-list` in
+ * their style and the bullet typed as text, footnotes and comments are anchors to blocks at the end, tracked
+ * changes are `ins` and `del`, and shapes are VML inside a conditional comment, the connectors' ends in the head.
+ *
+ * Nothing of the source is copied through. The text is read token by token and **written again from an allowlist**:
+ * the few tags below, with attributes this file writes itself (a link's `href` apart, checked later by `sanitize`).
+ * Scripts, styles, frames, objects, comments and every other attribute have no way out, so the classes `md2n-…`
+ * found in Pandoc's reading can only come from here. No file or address named by the HTML is ever opened: a picture
+ * is written as its alternative text.
+ */
+
+import { attributes, xmlText } from './mermaid-text.mjs';
+import { connectorRules, mermaidFromCanvas } from './word-flowchart.mjs';
+
+/**
+ * True when the HTML was put on the clipboard by Word (or Outlook, which writes with Word's engine), and not by this
+ * project's own *Copy for Word*, whose plain text is already the Markdown.
+ * @param {string} html
+ */
+export function isWordHtml(html) {
+  const head = html.slice(0, 20_000);
+  if (/<meta\s+name=["']?Generator["']?\s+content=["']?md2nativedocx/i.test(head)) return false;
+  return /xmlns:w=["']urn:schemas-microsoft-com:office:word["']|<meta\s+name=["']?(?:Generator|ProgId)["']?\s+content=["']?(?:Microsoft Word|Word\.Document)/i.test(head);
+}
+
+/**
+ * @typedef {object} CleanHtml
+ * @property {string} html For Pandoc's `html` reader.
+ * @property {Map<string, { source: string, placeholder: string }>} diagrams Flowcharts drawn as shapes, by the word
+ *   that stands for each in `html`.
+ * @property {string} calloutPrefix What starts the title of each callout table (see `word-callouts.mjs`).
+ * @property {string[]} equations Word's equations (OMML), in the order of the spans `md2n-math` that call them.
+ * @property {boolean} formatted Something in it plain text would lose: a heading, a list, a table, bold, a link…
+ */
+
+/**
+ * Elements open at once above which one more is read as its content alone. Word's own stay under 30; without a limit,
+ * a page made for it costs a time that grows with the square of its length, here and in Pandoc.
+ */
+const MAX_DEPTH = 200;
+
+/** Elements with no end tag. */
+const VOID = new Set(['br', 'hr', 'img', 'meta', 'link', 'input', 'col', 'base', 'area', 'wbr', 'source', 'embed', 'param']);
+/** Elements dropped with everything they hold; their content is not read as HTML. */
+const DROPPED = new Set(['style', 'script', 'title', 'xml', 'iframe', 'object', 'svg', 'noscript', 'template', 'textarea', 'select', 'math']);
+/** Inline elements kept, under the name they are written with. */
+const INLINE = /** @type {Record<string, string>} */ ({
+  b: 'strong', strong: 'strong', i: 'em', em: 'em', s: 's', strike: 's', sub: 'sub', sup: 'sup', code: 'code', tt: 'code', samp: 'code', kbd: 'code', mark: 'mark',
+});
+/** Block elements kept as they are. */
+const BLOCKS = new Set(['ul', 'ol', 'li', 'blockquote', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th']);
+
+/** A text with nothing to read in it. @param {string} html */
+const isBlank = (html) => !/md2n-(?:note|math)/.test(html) && !/[^\s\u00a0]/.test(html.replace(/&nbsp;|&#160;/g, ' ').replace(/<[^>]*>/g, ''));
+/** @param {string} s */
+const escapeText = (s) => s.replace(/&(?!(?:#\d{1,7}|#x[0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** Text without the blanks at its end. Not one expression: that takes the square of a long run of blanks. @param {string} s */
+function withoutEndBlanks(s) {
+  let out = s.trimEnd(); // U+00A0 included
+  while (out.endsWith('&nbsp;')) out = out.slice(0, -'&nbsp;'.length).trimEnd();
+  return out;
+}
+/** An attribute value (still escaped in the source) written between double quotes. @param {string} s */
+const escapeAttribute = (s) => escapeText(s).replace(/"/g, '&quot;');
+
+/** A start tag's attributes, quoted either way or not at all, names in lower case. @param {string} tag */
+function htmlAttributes(tag) {
+  /** @type {Record<string, string>} */
+  const out = Object.create(null);
+  for (const m of tag.matchAll(/(?<![^\s"'<>/=])([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) {
+    out[m[1].toLowerCase()] = (m[2] ?? m[3] ?? m[4] ?? '').replace(/[\r\n]+/g, ' ');
+  }
+  return out;
+}
+
+/**
+ * The end (after the `>`) of the tag starting at `from`, quoted values skipped, or -1.
+ * @param {string} html @param {number} from
+ */
+function tagEnd(html, from) {
+  let quote = '';
+  for (let i = from; i < html.length; i++) {
+    const c = html[i];
+    if (quote) {
+      if (c === quote) quote = '';
+    } else if (c === '>') return i + 1;
+    // A quote opens a value only after `=`: an apostrophe anywhere else is text.
+    else if ((c === '"' || c === "'") && /=\s*$/.test(html.slice(Math.max(from, i - 4), i))) quote = c;
+  }
+  return -1;
+}
+
+/**
+ * HTML's tokens, in order. Conditional parts come as Word writes them: `<!--[if …]>…<![endif]-->` is one comment,
+ * `<![if …]>` and `<![endif]>` are marks around content that is there.
+ * @param {string} html
+ * @returns {Generator<{ kind: 'text' | 'comment' | 'if' | 'endif' | 'close', text: string } | { kind: 'open', text: string, name: string, a: Record<string, string>, empty: boolean }>} `text`: the name in lower case.
+ */
+function* tokens(html) {
+  let at = 0;
+  while (at < html.length) {
+    const lt = html.indexOf('<', at);
+    if (lt < 0 || lt > at) yield { kind: 'text', text: html.slice(at, lt < 0 ? html.length : lt) };
+    if (lt < 0) return;
+    if (html.startsWith('<!--', lt)) {
+      const end = html.indexOf('-->', lt + 4);
+      yield { kind: 'comment', text: html.slice(lt + 4, end < 0 ? html.length : end) };
+      at = end < 0 ? html.length : end + 3;
+      continue;
+    }
+    const isTag = /^<[A-Za-z!/?]/.test(html.slice(lt, lt + 2));
+    const end = isTag ? tagEnd(html, lt) : -1;
+    if (isTag && end < 0) return; // never closed: the rest is its attributes, as in a browser
+    if (end < 0) {
+      yield { kind: 'text', text: '<' };
+      at = lt + 1;
+      continue;
+    }
+    at = end;
+    const tag = html.slice(lt, end);
+    const condition = /^<!\[\s*(if\b[^\]]*|endif)\s*\]/i.exec(tag);
+    if (condition) {
+      yield /^endif/i.test(condition[1]) ? { kind: 'endif', text: '' } : { kind: 'if', text: condition[1] };
+      continue;
+    }
+    const name = /^<(\/?)([A-Za-z][\w:-]*)/.exec(tag);
+    if (!name) continue; // a declaration
+    const lower = name[2].toLowerCase();
+    if (name[1]) {
+      yield { kind: 'close', text: lower };
+      continue;
+    }
+    if (DROPPED.has(lower)) {
+      const close = new RegExp(`</${lower}\\s*>`, 'gi');
+      close.lastIndex = end;
+      if (/\/>$/.test(tag)) continue;
+      const m = close.exec(html);
+      if (!m) return; // never closed: everything after it is its content, as in a browser
+      at = m.index + m[0].length;
+      continue;
+    }
+    yield { kind: 'open', text: lower, name: name[2], a: htmlAttributes(tag), empty: VOID.has(lower) || /\/>$/.test(tag) };
+  }
+}
+
+/** `_x0020_` back to the character it stands for: how Word writes a shape's name in HTML. @param {string} s */
+const shapeName = (s) => s.replace(/_x([0-9A-Fa-f]{4})_/g, (_, hex) => xmlText(`&#x${hex};`).replace(/["&<>]/g, ' '));
+
+/** VML written by Word in HTML as it writes it in a document: values between double quotes, names decoded. @param {string} vml */
+function normalisedVml(vml) {
+  return vml
+    .replace(/\so:gfxdata="[^"]*"/g, '') // a ZIP of the drawing in base64: never read (ADR 0014)
+    .replace(/<[vow]:[^<>]*>/g, (tag) =>
+      tag
+        .replace(/=\s*'([^']*)'/g, (_, value) => `="${value.replace(/"/g, '&quot;').replace(/[\r\n]+\s*/g, '')}"`)
+        .replace(/\b(id|idref)="([^"]*)"/g, (_, key, value) => `${key}="${shapeName(value)}"`),
+    );
+}
+
+/** Text of an HTML text box as Word's own runs, which the flowchart reader takes. @param {string} html */
+function textBoxRuns(html) {
+  let bold = 0;
+  let italic = 0;
+  let inParagraph = false;
+  let out = '';
+  const entities = (/** @type {string} */ s) => s.replace(/&nbsp;/g, '\u00a0').replace(/\s+/g, ' ');
+  for (const token of tokens(html)) {
+    if (token.kind === 'text') {
+      if (inParagraph && token.text.trim()) {
+        out += `<w:r><w:rPr>${bold > 0 ? '<w:b/>' : ''}${italic > 0 ? '<w:i/>' : ''}</w:rPr><w:t>${escapeText(entities(token.text))}</w:t></w:r>`;
+      } else if (inParagraph && token.text) out += '<w:r><w:t> </w:t></w:r>';
+    } else if (token.kind === 'open' || token.kind === 'close') {
+      const step = token.kind === 'open' ? 1 : -1;
+      if (token.text === 'b' || token.text === 'strong') bold += step;
+      else if (token.text === 'i' || token.text === 'em') italic += step;
+      else if (token.text === 'br' && inParagraph) out += '<w:r><w:br/></w:r>';
+      else if (token.text === 'p') {
+        if (inParagraph) out += '</w:p>';
+        inParagraph = step > 0;
+        if (inParagraph) out += '<w:p>';
+      }
+    }
+  }
+  return `<w:txbxContent>${out}${inParagraph ? '</w:p>' : ''}</w:txbxContent>`;
+}
+
+/**
+ * An equation as Word keeps it in a document: in HTML its runs hold their text bare, among the page's own tags.
+ * Only the equation's elements and their `m:val` are written again.
+ * @param {string} html @returns {string}
+ */
+function equationXml(html) {
+  let out = '';
+  let run = false;
+  /** @type {string[]} */
+  const open = [];
+  for (const token of tokens(html)) {
+    if (token.kind === 'text') {
+      if (run) out += `<m:t xml:space="preserve">${escapeText(token.text.replace(/&nbsp;/g, '\u00a0').replace(/\n\s*/g, ' '))}</m:t>`;
+    } else if (token.kind === 'open' && /^m:[a-z]+$/i.test(token.text)) {
+      if (open.length > MAX_DEPTH) continue;
+      const value = token.a['m:val'];
+      out += `<${token.name}${value === undefined ? '' : ` m:val="${escapeAttribute(value)}"`}${token.empty ? '/' : ''}>`;
+      if (token.empty) continue;
+      open.push(token.name);
+      run = token.name === 'm:r';
+    } else if (token.kind === 'close' && open.some((name) => name.toLowerCase() === token.text)) {
+      let name;
+      do {
+        name = /** @type {string} */ (open.pop());
+        out += `</${name}>`;
+      } while (name.toLowerCase() !== token.text);
+      run = open[open.length - 1] === 'm:r';
+    }
+  }
+  return out + open.reverse().map((name) => `</${name}>`).join('');
+}
+
+/**
+ * What a list paragraph's marker says: a number or a letter followed by a mark is a numbered item, anything else (a
+ * symbol, Word's `o` of the second level) a bullet.
+ * @param {string} marker @returns {number | null} The item's number, 1 when it is not written in digits; null for a bullet.
+ */
+function itemNumber(marker) {
+  const text = marker.replace(/&nbsp;|\u00a0/g, ' ').trim();
+  const digits = /(\d{1,9})[^\dA-Za-z]*$/.exec(text);
+  if (digits) return Number(digits[1]);
+  return /^[([]?(?:[A-Za-z]{1,6}[.)\]]|[一二三四五六七八九十]+[、.)）])/.test(text) ? 1 : null;
+}
+
+/**
+ * Word's clipboard HTML, read and written again.
+ * @param {string} source
+ * @param {{ images: number, drawings: number, looseEnds: number }} report Counts what became a placeholder.
+ * @returns {CleanHtml}
+ */
+export function cleanWordHtml(source, report) {
+  // NUL and other controls never belong to HTML; one of them marks below where a comment's text goes.
+  // eslint-disable-next-line no-control-regex -- removing them is the point
+  const input = source.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  let prefix = 'MDNDXCLIP';
+  while (input.includes(prefix)) prefix += 'X';
+  const calloutPrefix = `${prefix}CALLOUT`;
+  const bodyAt = input.search(/<body[\s>]/i);
+  const rules = connectorRules(normalisedVml(/<o:rules\b(?:(?!<o:rules\b)[\s\S])*?<\/o:rules>/.exec(bodyAt < 0 ? '' : input.slice(0, bodyAt))?.[0] ?? ''));
+
+  /** @type {CleanHtml['diagrams']} */
+  const diagrams = new Map();
+  /** Comments by number, their text as inline HTML; notes by Word's name for them. @type {Map<string, string>} */
+  const comments = new Map();
+  /** @type {Map<string, string>} */
+  const notes = new Map();
+  /** @type {string[]} */
+  const equations = [];
+  let formatted = false;
+
+  /**
+   * An open element: what it wrote so far, and what it becomes once closed. `drop`: nothing inside is written.
+   * @typedef {{ tag: string, out: string, drop: boolean, close: (content: string, self: Frame) => string, marker?: string, code?: boolean, tail?: boolean, plain?: boolean, align?: string }} Frame
+   */
+  /** @type {Frame} */
+  const root = { tag: '', out: '', drop: false, close: (c) => c };
+  /** @type {Frame[]} */
+  const stack = [root];
+  const top = () => stack[stack.length - 1];
+  const write = (/** @type {string} */ html) => {
+    if (!top().drop) top().out += html;
+  };
+  /** The innermost paragraph or heading being written. @returns {Frame | undefined} */
+  const paragraph = () => stack.findLast((f) => /^(?:p|pre|h[1-6])$/.test(f.tag));
+  const pop = () => {
+    const frame = /** @type {Frame} */ (stack.pop());
+    if (frame.drop) return;
+    write(frame.close(frame.out, frame));
+  };
+  /** @param {string} tag @param {Frame['close']} close @param {Partial<Frame>} [more] */
+  const push = (tag, close, more = {}) => stack.push({ tag, out: '', drop: top().drop, close, ...more });
+  /** Content passed on as it is. @param {string} c */
+  const through = (c) => c;
+  /** An inline element around its text; around nothing but spaces, the spaces. @param {string} open @param {string} close */
+  const around = (open, close) => (/** @type {string} */ c) => {
+    if (isBlank(c)) return c;
+    formatted = true;
+    return `${open}${c}${close}`;
+  };
+
+  /** A picture or a drawing as its alternative text. @param {'image' | 'drawing'} kind @param {string} alt Still escaped. */
+  const placeholder = (kind, alt) => {
+    if (stack.some((f) => f.tag === 'marker')) return; // a picture used as a bullet
+    report[kind === 'image' ? 'images' : 'drawings']++;
+    formatted = true;
+    const name = alt.replace(/&#(?:10|13|x[aAdD]);/g, ' ').replace(/\s+/g, ' ').trim();
+    write(escapeText(name ? `[${kind}: ${name}]` : `[${kind}]`));
+  };
+
+  /** The content of a `<!--[if gte vml 1]>` comment: a flowchart, a picture or another drawing. @param {string} content */
+  const drawing = (content) => {
+    if (top().drop) return;
+    const vml = normalisedVml(content);
+    const shape = attributes(/<v:(?:group|shape|rect|roundrect|oval|line|polyline|arc|curve)\b[^>]*>/.exec(vml)?.[0] ?? '');
+    const alt = escapeText(shape.alt ?? '');
+    if (!vml.includes('<v:group') && vml.includes('<v:imagedata')) return placeholder('image', alt);
+    const block = vml.replace(/(<v:textbox\b[^<>]*>)((?:(?!<v:textbox\b)[\s\S])*?)(<\/v:textbox>)/g, (_, open, html, close) => open + textBoxRuns(html) + close);
+    const mermaid = mermaidFromCanvas(block, rules, report);
+    if (mermaid === null) return placeholder('drawing', alt);
+    formatted = true;
+    const token = `${prefix}${diagrams.size}Z`;
+    diagrams.set(token, { source: mermaid, placeholder: alt ? `[drawing: ${xmlText(alt)}]` : '[drawing]' });
+    write(token);
+  };
+
+  /** What a paragraph becomes, from its style. The bold of a callout's title is its style's (`plain`). @param {Record<string, string>} a @returns {Frame['close']} */
+  const paragraphEnd = (a) => {
+    const style = a.style ?? '';
+    const cls = a.class ?? '';
+    const list = /mso-list:\s*l\d+\s+level(\d)/.exec(style);
+    const toc = /^MsoToc(\d)$/.exec(cls);
+    return (written, self) => {
+      if (isBlank(written)) return '';
+      const content = self.code ? written : withoutEndBlanks(written);
+      const inComment = stack.some((f) => f.tag === 'comment');
+      if (inComment) return `${content} `;
+      if (self.code) {
+        formatted = true;
+        return `<pre><code>${content.replace(/<[^>]*>/g, '').replace(/&nbsp;|\u00a0/g, ' ')}</code></pre>`;
+      }
+      if (list || toc) {
+        formatted = true;
+        // A task's box is its bullet in Word; Pandoc writes `[x]` and `[ ]` from these two signs at the start.
+        const box = /[☒☑☐]/.exec(self.marker ?? '')?.[0];
+        const task = box ? `${box === '☐' ? '☐' : '☒'} ` : '';
+        const number = list ? itemNumber(self.marker ?? '') : null;
+        return `<div class="md2n-item" level="${(list ?? toc)?.[1]}"${number === null ? '' : ` number="${number}"`}><p>${task}${content}</p></div>`;
+      }
+      if (cls === 'MsoTitle') {
+        formatted = true;
+        return `<h1>${content}</h1>`;
+      }
+      if (/^(?:MsoQuote|MsoIntenseQuote|MsoBlockText|BlockText)/.test(cls)) {
+        formatted = true;
+        return `<blockquote><p>${content}</p></blockquote>`;
+      }
+      return `<p>${content}</p>`;
+    };
+  };
+
+  /** Marks inside which content is skipped, and how deep the nested marks are. */
+  let skipped = 0;
+  /** The picture after a VML drawing (`<![if !vml]>`) or an equation (`<![if !msEquation]>`) repeats it. */
+  let drawn = false;
+  /** Just after a `<br>` of a code paragraph: the line break of the HTML that follows is not the code's. */
+  let afterBreak = false;
+
+  for (const token of tokens(bodyAt < 0 ? input : input.slice(bodyAt))) {
+    if (skipped > 0) {
+      if (token.kind === 'if') skipped++;
+      else if (token.kind === 'endif') skipped--;
+      continue;
+    }
+    if (token.kind === 'comment') {
+      const equation = /^\[if\s[^\]!]{0,60}\bmsEquation\b[^\]]{0,60}\]>([\s\S]*)$/.exec(token.text);
+      if (equation && equation[1].includes('<m:oMath')) {
+        if (!top().drop) {
+          write(`<span class="md2n-math" equation="${equations.length}"></span>`);
+          equations.push(equationXml(equation[1]));
+          formatted = true;
+        }
+        drawn = true;
+        continue;
+      }
+      const vml = /^\[if\s[^\]!]{0,60}\bvml\b[^\]]{0,60}\]>([\s\S]*?)(?:<!\[endif\])?$/.exec(token.text);
+      if (vml && /<v:(?!shapetype\b)/.test(vml[1])) {
+        drawing(vml[1]);
+        drawn = true;
+      }
+      continue;
+    }
+    if (token.kind === 'if') {
+      // The picture of a drawing read above, the number typed before a note, a break written twice for old browsers.
+      if ((drawn && /!\s*(?:vml|msEquation)/.test(token.text)) || /!\s*(?:supportFootnotes|supportLineBreakNewLine)/.test(token.text)) skipped = 1;
+      drawn = false;
+      continue;
+    }
+    if (token.kind === 'endif') continue;
+
+    if (token.kind === 'text') {
+      const frame = paragraph();
+      if (frame?.tail) continue; // a table of contents' page number
+      let text = token.text;
+      if (frame?.code) {
+        // Word breaks the HTML's lines at spaces, and indents them inside a table; the code's own spaces are elsewhere.
+        if (afterBreak) text = text.replace(/^\n */, '');
+        text = text.replace(/\n */g, ' ');
+        afterBreak = false;
+      }
+      write(escapeText(text));
+      continue;
+    }
+
+    if (token.kind === 'close') {
+      const at = stack.findLastIndex((f) => f.tag === token.text || (token.text === 'div' && (f.tag === 'comment' || f.tag === 'note')) || (token.text === 'span' && f.tag === 'marker'));
+      if (at > 0) while (stack.length > at) pop();
+      continue;
+    }
+
+    const { text: tag, a } = token;
+    const style = a.style ?? '';
+    const cls = a.class ?? '';
+    if (token.empty) {
+      const frame = paragraph();
+      if (tag === 'br' && !/page-break-before|mso-break-type|clear/.test(`${style}${'clear' in a ? 'clear' : ''}`)) {
+        write(frame?.code ? '\n' : '<br>');
+        afterBreak = true;
+      } else if (tag === 'img' && !top().drop) placeholder('image', a.alt ?? '');
+      else if (tag === 'hr' && !/msocomoff/.test(cls)) write('<hr>');
+      continue;
+    }
+    if (stack.length > MAX_DEPTH) continue;
+    if (/display:\s*none|mso-hide:\s*(?:all|screen)/.test(style)) {
+      push(tag, through, { drop: true });
+      continue;
+    }
+
+    if (tag === 'p' || /^h[1-6]$/.test(tag) || tag === 'pre') {
+      if (tag !== 'p' && tag !== 'pre') {
+        push(tag, (content) => {
+          if (isBlank(content)) return '';
+          formatted = true;
+          return `<${tag}>${content}</${tag}>`;
+        });
+      } else push(tag, paragraphEnd(a), { code: tag === 'pre' || cls === 'SourceCode', plain: cls === 'CalloutTitle' });
+      // A column's alignment is its paragraphs' in Word.
+      const cell = stack[stack.length - 2];
+      if (/^t[dh]$/.test(cell.tag)) cell.align ??= /text-align:\s*(right|center)/.exec(style)?.[1] ?? '';
+      const row = cls === 'CalloutTitle' ? stack.findLast((f) => f.tag === 'table') : undefined;
+      if (row?.marker) {
+        write(row.marker);
+        row.marker = undefined;
+      }
+    } else if (tag === 'a') {
+      const note = /mso-(?:footnote|endnote)-id:\s*(\w+)/.exec(style)?.[1];
+      const comment = /mso-comment-reference:[^;]{0,300}?_(\d{1,9})\s*(?:;|$)/.exec(style)?.[1];
+      const href = a.href ?? '';
+      if (note !== undefined) {
+        // In the note itself, the number that points back to the text.
+        if (!stack.some((f) => f.tag === 'note')) {
+          formatted = true;
+          write(`<span class="md2n-note" note="${note}"></span>`);
+        }
+        push('a', through, { drop: true });
+      } else if (/^#_msocom_(\d+)$/.test(href)) {
+        write(`<span class="comment-end" comment-id="${href.slice('#_msocom_'.length)}"></span>`);
+        push('a', through, { drop: true });
+      } else if (/msocomoff/.test(cls)) push('a', through, { drop: true });
+      else if (comment !== undefined) {
+        formatted = true;
+        write(`\u0001${comment}\u0001`);
+        push('a', through);
+      }
+      // A bookmark of Word's own (`_Toc…`, `_Ref…`) is nowhere in the Markdown.
+      else if (href === '' || href.startsWith('#_')) push('a', through);
+      else push('a', around(`<a href="${escapeAttribute(href)}">`, '</a>'));
+    } else if (tag === 'span') {
+      if (/mso-list:\s*Ignore/i.test(style)) {
+        push('marker', (content) => {
+          const frame = paragraph();
+          if (frame) frame.marker = content.replace(/<[^>]*>/g, '');
+          return '';
+        });
+      } else if (/mso-tab-count/.test(style)) {
+        const frame = paragraph();
+        // The dotted tab of a table of contents: the page number follows.
+        if (frame && /mso-tab-count:\s*\d+\s+(?:dotted|dashed|lined)/.test(style)) frame.tail = true;
+        else write(frame?.code ? '    ' : ' ');
+        push('span', through, { drop: true });
+      } else if (/mso-special-character:\s*(?:comment|footnote)/.test(style)) {
+        // Word's blank beside a comment's or a note's mark; the mark itself is inside, and is read.
+        push('span', (content) => content.replace(/&nbsp;|\u00a0/g, '').replace(/^\s+$/, ''));
+      } else if (/mso-spacerun:\s*yes/.test(style)) push('span', (content) => content.replace(/&nbsp;|\u00a0/g, ' '));
+      else if (/mso-highlight:/.test(style)) push('span', around('<mark>', '</mark>'));
+      else if (/^(?:VerbatimChar|HTMLCode|MsoHtmlCode)$/i.test(cls) && !paragraph()?.code) push('span', around('<code>', '</code>'));
+      else push('span', through);
+    } else if (tag === 'ins' || tag === 'del') {
+      push(tag, around(`<span class="${tag === 'ins' ? 'insertion' : 'deletion'}">`, '</span>'));
+    } else if (tag === 'div') {
+      const note = /mso-element:\s*(?:footnote|endnote)\s*(?:;|$)/.test(style) && a.id;
+      const comment = /^_com_(\d+)$/.exec(a.id ?? '')?.[1];
+      if (note) push('note', (content) => (notes.set(note, content), ''));
+      else if (comment) push('comment', (content) => (comments.set(comment, content.trim()), ''));
+      else push('div', through);
+    } else if (INLINE[tag]) {
+      const name = INLINE[tag];
+      const undone = (name === 'strong' && /(?:^|;)\s*font-weight:\s*normal/.test(style)) || (name === 'em' && /(?:^|;)\s*font-style:\s*normal/.test(style));
+      push(tag, undone || paragraph()?.plain || paragraph()?.code ? through : around(`<${name}>`, `</${name}>`));
+    } else if (BLOCKS.has(tag)) {
+      if (tag === 'table') {
+        formatted = true;
+        const family = /^Callout(Note|Tip|Important|Warning|Caution)$/.exec(cls)?.[1];
+        push(tag, (content) => `<table>${content}</table>`, family ? { marker: `${calloutPrefix}${family.toLowerCase()}Z` } : {});
+      } else if (tag === 'tr') push(tag, (content) => `<tr>${content}</tr>`, { marker: /mso-yfti-firstrow:\s*yes/.test(style) ? 'th' : undefined });
+      else if (tag === 'td' || tag === 'th') {
+        const name = tag === 'th' || stack.findLast((f) => f.tag === 'tr')?.marker === 'th' ? 'th' : 'td';
+        const spans = ['colspan', 'rowspan'].filter((k) => /^\d{1,4}$/.test(a[k] ?? '')).map((k) => ` ${k}="${a[k]}"`).join('');
+        push(tag, (content, self) => `<${name}${spans}${self.align ? ` align="${self.align}"` : ''}>${content}</${name}>`);
+      } else {
+        if (tag !== 'tbody' && tag !== 'thead' && tag !== 'tfoot') formatted = true;
+        const start = tag === 'ol' && /^\d{1,9}$/.test(a.start ?? '') ? ` start="${a.start}"` : '';
+        push(tag, (content) => `<${tag}${start}>${content}</${tag}>`);
+      }
+    } else push(tag, through);
+  }
+  while (stack.length > 1) pop();
+
+  const inlineComment = (/** @type {string} */ number) => {
+    const text = comments.get(number);
+    return text ? `<span class="comment-start" comment-id="${number}">${text}</span>` : '';
+  };
+  // eslint-disable-next-line no-control-regex -- the mark written above, which the input cannot hold
+  const body = root.out.replace(/\u0001(\d+)\u0001/g, (_, number) => inlineComment(number));
+  const noteTexts = [...notes].map(([name, content]) => `<div class="md2n-note-text" note="${name.replace(/\W/g, '')}">${content}</div>`).join('');
+  return { html: body + noteTexts, diagrams, calloutPrefix, equations, formatted };
+}
