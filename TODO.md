@@ -56,6 +56,11 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
            par défaut ; espacement des éléments de liste collés (celui de la source, pas du Normal du
            document) : seulement si ça gêne ;
      - [ ] `.mcpb` pour Claude Desktop (son badge sur le site viendra avec).
+0bis. **Éditeur de diagrammes dans le volet Word** (accord du mainteneur, 2026-12-13 ; mesures et conception :
+   `docs/adr/spikes/spike-word-diagram-editor/README.md`) :
+   - [ ] essai dans le produit : rouvrir, modifier et remplacer un flowchart et une séquence, source gardée dans le
+         document, option pour la retirer ; ADR 0016 et UX_SPEC §2.4, §2.15, D11 avec le code ;
+   - [ ] ensuite : accessibilité (contraste, vérificateur de Word, lecteur d'écran), puis spike PowerPoint, puis édition visuelle.
 1. **§5.1, lot A — ce que tout document attend** : ~~encadrés~~, ~~légendes et renvois en vrais champs Word~~,
    ~~citations et bibliographie~~ (faits le 2026-12-08, restes au §5.1). Coût faible, touche tout le monde.
 2. **§5.1 et §5.2, lot B — le cycle de relecture** : CriticMarkup ⇄ commentaires et révisions de Word,
