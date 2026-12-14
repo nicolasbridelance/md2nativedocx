@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.27.0] — 2026-12-14
+
 ### Added
 - **Paste Word as Markdown.** Copy a passage in Word, then right-click → *md2nativedocx* → *Paste Word as Markdown* in a
   Markdown file (also in the Command Palette and *Paste As…*): headings, nested lists, tables, notes, equations, links,
