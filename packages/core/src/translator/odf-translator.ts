@@ -38,7 +38,7 @@ import {
   type LabelAnchor,
 } from './odf-connector-route.js';
 import { DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY, EMU_PER_PX, type CanvasOptions } from './canvas.js';
-import { actorFigure } from './actor-figure.js';
+import { isFigureShape, labelledFigure, type FigureShape } from './labelled-figure.js';
 import { textColorFor } from './text-color.js';
 
 /**
@@ -140,7 +140,9 @@ const ODF_TYPE_BY_SHAPE: Readonly<Record<NodeShape, string>> = {
   linedCylinder: 'flowchart-magnetic-disk',
   manualInput: 'flowchart-manual-input',
   asymmetric: 'pentagon-right',
-  actor: 'rectangle', // drawn by actorGeometry (explicit path), never as this preset
+  actor: 'rectangle', // drawn by figureGeometry (explicit path), never as this preset
+  interface: 'rectangle', // same
+  cloud: 'cloud',
   collapsedGroup: 'round-rectangle', // a folded subgraph, in the subgraph colours
 };
 
@@ -157,15 +159,15 @@ const NARROW_TOP_TRAPEZOID =
   'draw:enhanced-path="M 5400 0 L 16200 0 21600 21600 0 21600 Z N" draw:text-areas="2700 0 18900 21600"/>';
 
 /**
- * The `actor` node (UML stick figure) as an explicit path in a viewBox matching the box (tenths of a
- * pixel, so the figure keeps its proportions): the head is a filled circle, body, arms and legs are open
+ * An `actor` (UML stick figure) or `interface` (small circle) node as an explicit path in a viewBox matching the box (tenths of a
+ * pixel, so the figure keeps its proportions): the circle is filled, body, arms and legs are open
  * strokes (`F` = no fill from there on), and the text area is the part below the figure. Still one editable
  * shape that connectors attach to.
  */
-function actorGeometry(box: Box): string {
+function figureGeometry(shape: FigureShape, box: Box): string {
   const w = Math.max(1, Math.round(box.width * 10));
   const h = Math.max(1, Math.round(box.height * 10));
-  const f = actorFigure(w, h);
+  const f = labelledFigure(shape, w, h);
   const n = (v: number): number => Math.round(v);
   const { cx, cy, r } = f.head;
   const k = r * 0.5523;
@@ -367,7 +369,7 @@ export function translateToOdf(flowchart: Flowchart, dagreLayout: LayoutResult, 
     const textStyle = shapeText(
       sheet,
       node.textColor === undefined
-        ? node.shape === 'actor'
+        ? isFigureShape(node.shape)
           ? '000000' // the label sits below the figure, on the page
           : textColorFor(nodeFill)
         : validateHexColor(node.textColor, textColorFor(nodeFill)),
@@ -377,8 +379,8 @@ export function translateToOdf(flowchart: Flowchart, dagreLayout: LayoutResult, 
     const geometry =
       node.shape === 'trapezoid'
         ? NARROW_TOP_TRAPEZOID
-        : node.shape === 'actor'
-          ? actorGeometry(place(raw))
+        : isFigureShape(node.shape)
+          ? figureGeometry(node.shape, place(raw))
           : `<draw:enhanced-geometry draw:type="${ODF_TYPE_BY_SHAPE[node.shape] ?? 'rectangle'}"${mirrorAttr}/>`;
     parts.push(
       `<draw:custom-shape draw:style-name="${style}" draw:name="${escapeXml(node.label)}" xml:id="${id}" draw:id="${id}" ${frame(place(raw))}>` +

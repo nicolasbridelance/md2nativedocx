@@ -56,7 +56,7 @@ import { escapeXml } from './xml-escape.js';
 import { DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY } from './canvas.js';
 import { renderLabelRuns } from './label-runs.js';
 import { HOLLOW_SIZE_PX, hollowMarker } from './graph-shapes.js';
-import { actorConnectBox, actorFigure, type FigurePoint } from './actor-figure.js';
+import { figureConnectBox, isFigureShape, labelledFigure, type FigurePoint, type FigureShape } from './labelled-figure.js';
 import { textColorFor } from './text-color.js';
 import { elbowConnectorGeometry, elbowRoute, type Direction, type ElbowRoute } from './elbow-connector.js';
 import { labelCenterAlongPath } from './path-geometry.js';
@@ -210,7 +210,9 @@ export const PRST_BY_SHAPE: Readonly<Record<NodeShape, string>> = {
   horizontalCylinder: 'flowChartMagneticDrum', // Word's "direct access storage", a cylinder on its side
   linedCylinder: 'flowChartMagneticDisk', // Word's "magnetic disk", upright with a ring under the lid
   manualInput: 'flowChartManualInput',
-  actor: 'rect', // drawn by actorGeometryXml (custom geometry), never as this preset
+  actor: 'rect', // drawn by figureGeometryXml (custom geometry), never as this preset
+  interface: 'rect', // same
+  cloud: 'cloud',
   collapsedGroup: 'roundRect', // a folded subgraph; subgraph colours, see renderContent
   asymmetric: 'homePlate', // Mermaid's asymmetric/flag shape (id>Text]); closest built-in preset
 };
@@ -558,20 +560,22 @@ function edgeNames(flowchart: Flowchart): string[] {
 
 /**
  * The box each link end attaches to, by Mermaid id. An end that is no node is a subgraph (`A --> S`): the
- * connector stops at its container's border. Connectors attach to an actor's figure, not to the wider box
+ * connector stops at its container's border. Connectors attach to an actor's or interface's figure, not to the wider box
  * that also holds its label. One object per node (cached): a self-loop is recognised by its two ends being
  * the same Box object.
  */
 function attachBoxResolver(flowchart: Flowchart, layout: LayoutResult): (id: string) => Box | undefined {
-  const actorIds = new Set(flowchart.nodes.filter((n) => n.shape === 'actor').map((n) => n.id));
+  const figures = new Map<string, FigureShape>();
+  for (const n of flowchart.nodes) if (isFigureShape(n.shape)) figures.set(n.id, n.shape);
   const attachBoxes = new Map<string, Box>();
   return (id) => {
     const box = layout.nodes[id];
     if (!box) return layout.subgraphs[id];
-    if (!actorIds.has(id)) return box;
+    const figure = figures.get(id);
+    if (!figure) return box;
     let attach = attachBoxes.get(id);
     if (!attach) {
-      attach = actorConnectBox(box);
+      attach = figureConnectBox(figure, box);
       attachBoxes.set(id, attach);
     }
     return attach;
@@ -807,13 +811,13 @@ function renderSubgraph(
 }
 
 /**
- * The `a:custGeom` of an `actor` node (UML stick figure): the head is filled, body, arms and legs are open
+ * The `a:custGeom` of an `actor` (UML stick figure) or `interface` (small circle) node: the circle is filled, the rest open
  * strokes, the text area is the part of the box below the figure, and the four connection sites are the
  * box's edge midpoints (same order as the presets: top, left, bottom, right). Coordinates are absolute EMU
  * for the box as generated; resizing the shape in Word stretches the figure like any custom shape.
  */
-function actorGeometryXml(w: number, h: number): string {
-  const f = actorFigure(w, h);
+function figureGeometryXml(shape: FigureShape, w: number, h: number): string {
+  const f = labelledFigure(shape, w, h);
   const n = (v: number): number => Math.round(v);
   const { cx, cy, r } = f.head;
   const strokes = f.strokes
@@ -844,9 +848,7 @@ function actorGeometryXml(w: number, h: number): string {
     `          <a:arcTo wR="${n(r)}" hR="${n(r)}" stAng="10800000" swAng="21600000"/>`,
     '          <a:close/>',
     '          </a:path>',
-    `          <a:path w="${w}" h="${h}" fill="none">`,
-    strokes,
-    '          </a:path>',
+    ...(strokes === '' ? [] : [`          <a:path w="${w}" h="${h}" fill="none">`, strokes, '          </a:path>']),
     '        </a:pathLst>',
     '      </a:custGeom>',
   ].join('\n');
@@ -883,9 +885,9 @@ function renderNode(
   const flipAttr = MIRRORED_SHAPES.has(shape) ? ' flipH="1"' : '';
   const safeLabel = escapeXml(label);
   const safeMermaidId = escapeXml(mermaidId);
-  // An actor's label sits below the figure, on the page: dark text whatever the figure's fill.
-  const textColor = textColorOverride ?? (shape === 'actor' ? '000000' : textColorFor(fill));
-  const geometry = shape === 'actor' ? actorGeometryXml(w, h) : `      <a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>`;
+  // The label sits below the figure, on the page: dark text whatever the figure's fill.
+  const textColor = textColorOverride ?? (isFigureShape(shape) ? '000000' : textColorFor(fill));
+  const geometry = isFigureShape(shape) ? figureGeometryXml(shape, w, h) : `      <a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>`;
 
   return [
     '  <wps:wsp>',

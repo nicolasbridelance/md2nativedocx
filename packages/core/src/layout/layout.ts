@@ -343,6 +343,14 @@ function nodeDimensions(labelRuns: LabelToken[], shape: NodeShape): { width: num
       height: Math.max(ACTOR_MIN_HEIGHT_PX, ((textHeight + PAD_Y) * HEIGHT_SAFETY_MARGIN) / (1 - ACTOR_FIGURE_RATIO)),
     };
   }
+  if (shape === 'interface') {
+    // The circle takes a fixed share of the height; the label (and its padding) must fit in the rest.
+    const { diameter, minHeight } = INTERFACE_FIGURE_PX;
+    return {
+      width: Math.max(ACTOR_MIN_WIDTH_PX, textWidth + 8),
+      height: Math.max(minHeight, ((textHeight + PAD_Y) * HEIGHT_SAFETY_MARGIN) / (1 - (1.1 * diameter) / minHeight)),
+    };
+  }
   const share = TEXT_SHARE_BY_SHAPE[shape];
   if (share) {
     // The preset gives its text only this share of the box on one axis: grow the box along it. The height
@@ -389,6 +397,9 @@ export const ACTOR_FIGURE_RATIO = 0.6;
 const ACTOR_MIN_WIDTH_PX = 60;
 const ACTOR_MIN_HEIGHT_PX = 100;
 
+/** An `interface` node: its circle's diameter, and the smallest box (circle plus a one-line label), in logical pixels. */
+export const INTERFACE_FIGURE_PX = { diameter: 24, minHeight: 70 } as const;
+
 /** Round shapes drawn as a small marker when they carry no text. */
 const CIRCLE_SHAPES: ReadonlySet<NodeShape> = new Set(['ellipse', 'doubleCircle', 'crossedCircle', 'filledCircle']);
 /** Side of a text-less circle marker, in logical pixels. */
@@ -415,6 +426,8 @@ const TEXT_SHARE_BY_SHAPE: Readonly<Partial<Record<NodeShape, { width?: number; 
   braceLeft: { width: 0.35, height: 0.95 },
   braceRight: { width: 0.35, height: 0.95 },
   delay: { width: 0.85, height: 0.707 },
+  // The `cloud` preset keeps its text between 2977 and 17087 of 21600 across, 3262 and 17337 down.
+  cloud: { width: 0.653, height: 0.651 },
 };
 
 /** A lightning bolt (`com-link`), drawn without text as in Mermaid: its box, in logical pixels. */

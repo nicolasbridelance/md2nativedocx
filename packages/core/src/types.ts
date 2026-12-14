@@ -49,6 +49,9 @@ export type NodeShape =
   | 'asymmetric'
   /** UML stick figure with its label below (a use case diagram's actor). */
   | 'actor'
+  /** UML provided interface: a small circle with its label below (a component diagram's `()`). */
+  | 'interface'
+  | 'cloud'
   /**
    * A collapsed subgraph folded into one box (`S@{ view: collapsed }`), drawn in the subgraph colours.
    * Never produced by `parseMermaid()`: the folding happens before layout (`collapseSubgraphs`).
