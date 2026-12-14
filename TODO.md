@@ -63,7 +63,28 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    - [ ] vrais clics de souris, Word web et Mac, document de 30 diagrammes ; puis bouton du ruban et son icône, et le
          texte exact dans « Enregistrer en .md » au lieu de `[drawing: …]` ;
    - [ ] décision du mainteneur : écrire aussi ces textes dans les `.docx` du CLI, de VS Code et du site (étend la règle 7) ;
-   - [ ] ensuite : accessibilité (contraste, vérificateur de Word, lecteur d'écran), puis spike PowerPoint, puis édition visuelle.
+   - [ ] ensuite : accessibilité (contraste, vérificateur de Word, lecteur d'écran), puis spike PowerPoint, puis édition visuelle ;
+   - [ ] **édition visuelle, type par type** (idée du 2026-12-14, **pas urgent** ; revient sur D12 d'UX_SPEC : accord du
+         mainteneur à demander au moment de commencer). Règle : un geste existe s'il écrit quelque chose dans le texte.
+         - Ordre : séquence/ZenUML, tirer un trait entre deux lignes de vie à la hauteur voulue, glisser un message pour le
+           réordonner, entourer pour `loop`/`alt`/`opt` ; git, « + » au bout d'une branche, tirer pour créer ou fusionner ;
+           timeline/journey, « + » entre deux périodes ; event modeling, « + » sur une piste.
+         - Mesure : Gantt, tirer le bord (durée), la barre (date), de fin à début (`after`) ; xychart/radar, tirer un point,
+           coller une colonne d'Excel ; pie, tirer la frontière de deux parts ; sankey/treemap, taper la valeur ;
+           quadrant/Wardley, glisser le point ; packet, tirer la limite d'un champ.
+         - Hiérarchie et rangement : mindmap/treeView/ishikawa, Entrée = frère, Tab = enfant, Maj+Tab = remonter ;
+           kanban/cynefin/swimlane, glisser d'une case à l'autre ; block, étirer sur des colonnes ; venn, cliquer une zone.
+         - Relations : flowchart/agentflow/états, tirer depuis un nœud (vide = étape reliée, nœud = flèche), déposer un nœud
+           sur une flèche l'y insère, supprimer recolle les voisins ; classes, Entrée = membre, relation choisie au lâcher ;
+           ER, cliquer l'extrémité pour la cardinalité ; architecture, tirer depuis un côté ; C4/usecase/requirement, lien
+           typé ; railroad, tronçon facultatif, répété ou alternative.
+         - Commun : double-clic renomme, la ligne de texte suit en direct, équivalent clavier partout, le dessin glisse vers
+           sa nouvelle disposition ; un nœud de graphe lâché dans le vide revient à sa place.
+         - Demande : repérage du texte par type (flowchart : `packages/cli/src/merge/flowchart-scan.mjs` et
+           `flowchart-edit.mjs`, ADR 0015), identité des formes dans le SVG (API de `core` sans doute : accord), relecture
+           après chaque geste (refusé si autre chose a changé), grande fenêtre Office à essayer (volet trop étroit).
+         - Ordre : prototype jetable séquence + flowchart dans une page locale, puis Gantt, puis classes/ER/états, puis le
+           reste (mindmap, kanban et pie se modifient souvent déjà dans Word, par SmartArt ou graphique).
 1. **§5.1, lot A — ce que tout document attend** : ~~encadrés~~, ~~légendes et renvois en vrais champs Word~~,
    ~~citations et bibliographie~~ (faits le 2026-12-08, restes au §5.1). Coût faible, touche tout le monde.
 2. **§5.1 et §5.2, lot B — le cycle de relecture** : CriticMarkup ⇄ commentaires et révisions de Word,
