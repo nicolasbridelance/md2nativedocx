@@ -149,3 +149,30 @@ test('never throws on malformed input, and caps hostile sizes', () => {
   assert.equal(ast.classes.length, 300);
   assert.ok(warnings.some((w) => w.includes('limited to 300 classes')));
 });
+
+test('object diagrams: objects, maps and json blocks keep their lines; member and package links reach the box', () => {
+  for (const src of ['object London', 'map M {\n}', 'json J {\n}']) assert.equal(detectDiagramType(uml(src)).type, 'plantumlClass', src);
+  const { ast, warnings } = parsePlantUmlClass(
+    uml(
+      'object "My **Second** Object" as o2 {\n  name = "f(x)"\n}\npackage p {\n  object baz\n}\nmap M {\n  UK => London\n  k *--> p.baz\n  c =>\n}\nNewYork --> M::UK\njson J {\n  "a": {"b": [1, 2]},\n  "s": "} {"\n}\njson L [1, 2]',
+    ),
+  );
+  assert.deepEqual(warnings.filter((w) => /ignored:/.test(w)), []);
+  const box = (id: string): string[] => ast.classes.find((c) => c.id === id)?.attributes.map((a) => a.text) ?? [];
+  assert.deepEqual(box('o2'), ['name = "f(x)"']);
+  assert.equal(ast.classes.find((c) => c.id === 'o2')?.label, 'My Second Object');
+  assert.deepEqual(box('M'), ['UK => London', 'k', 'c']);
+  assert.deepEqual(box('J'), ['a.b: 1, 2', 's: } {']);
+  assert.deepEqual(box('L'), ['1, 2']);
+  assert.deepEqual(
+    ast.relationships.map((r) => [r.from, r.type, r.to, r.label]),
+    [['M', 'composition', 'baz', 'k'], ['NewYork', 'association', 'M', undefined]],
+  );
+});
+
+test('object diagrams: a broken or unclosed json block is reported, never thrown', () => {
+  assert.ok(parsePlantUmlClass(uml('json J {\n  nope\n}')).warnings.some((w) => w.includes('could not be read')));
+  assert.ok(parsePlantUmlClass('@startuml\njson J {\n "a": 1').warnings.some((w) => w.includes('never closed')));
+  const deep = `json J ${'['.repeat(5000)}${']'.repeat(5000)}`;
+  assert.doesNotThrow(() => parsePlantUmlClass(uml(deep)));
+});

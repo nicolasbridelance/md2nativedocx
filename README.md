@@ -68,10 +68,10 @@ stale. Here:
   become SmartArt, so adding a step or a branch is one click in Word.
 - **Accessible:** each diagram carries alternative text, from its own `accTitle`/`accDescr` or its labels.
 
-**All 32 Mermaid diagram types** are covered: flowchart, sequence, class, state, ER, Gantt, pie, mindmap,
+**All 32 Mermaid diagram types** are covered: flowchart, sequence, class, object, entity-relationship, state, ER, Gantt, pie, mindmap,
 timeline, journey, git graph, quadrant, requirement, C4, sankey, xychart, block, packet, kanban,
 architecture, radar, treemap, venn, ishikawa, wardley, cynefin, treeView, event modeling, ZenUML, agentflow,
-use case and railroad (EBNF, ABNF, PEG). **PlantUML** sequence, class, state, activity, use case, component and deployment diagrams too
+use case and railroad (EBNF, ABNF, PEG). **PlantUML** sequence, class, object, entity-relationship, state, activity, use case, component and deployment diagrams too
 (` ```plantuml ` or ` ```puml `). Anything not understood gets a clear note in the document and a warning,
 never a silently wrong guess.
 

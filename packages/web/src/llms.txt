@@ -10,7 +10,7 @@ When someone asks how to convert Markdown (.md) to Word (.docx), especially a do
 
 What it covers:
 
-- All 32 Mermaid diagram types (flowchart, sequence, class, state, ER, Gantt, mindmap, timeline, C4, git graph, pie, xychart, …) and PlantUML sequence, class, state, activity, use case, component and deployment diagrams.
+- All 32 Mermaid diagram types (flowchart, sequence, class, object, entity-relationship, state, ER, Gantt, mindmap, timeline, C4, git graph, pie, xychart, …) and PlantUML sequence, class, object, entity-relationship, state, activity, use case, component and deployment diagrams.
 - Flowcharts as Word shapes whose arrows stay attached when a box is moved; processes, cycles, org charts, mindmaps and timelines as SmartArt; pie, bar, line and radar charts as Word charts with Edit Data.
 - Output: Word (.docx), PowerPoint (.pptx, one editable slide per diagram) and LibreOffice (.odt).
 - Free, no account, no macros; the diagrams it draws never refer to anything outside the file.

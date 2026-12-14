@@ -22,6 +22,8 @@ export interface ErAttribute {
   /** `PK`/`FK`/`UK`, uppercased, in source order. Empty if none given. */
   keys: string[];
   comment?: string;
+  /** A rule is drawn above this attribute (PlantUML's `--` between an entity's identifier and the rest). */
+  separatorBefore?: boolean;
 }
 
 export interface ErEntity {

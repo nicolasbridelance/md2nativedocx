@@ -78,7 +78,7 @@ export function createServer({
     'render_diagram',
     {
       description:
-        'Render one Mermaid diagram (or a PlantUML sequence, class, state, activity, use case, component or deployment diagram starting with @startuml) as editable Word shapes, SmartArt or a native chart, and report what was ' +
+        'Render one Mermaid diagram (or a PlantUML sequence, class, object, entity-relationship, state, activity, use case, component or deployment diagram starting with @startuml) as editable Word shapes, SmartArt or a native chart, and report what was ' +
         'detected, any warnings, notes that need no fix, and (on request) the WordprocessingML fragment. Use it to check that a diagram ' +
         'converts before putting it in a document; to produce the document, send the whole Markdown to convert_document ' +
         'instead of assembling fragments. Refuses diagrams over 500 nodes or 800 edges.',

@@ -105,6 +105,7 @@ import { translateRailroadToOoxml } from './diagrams/railroad/translator.js';
 import { parseSequence } from './diagrams/sequence/parser.js';
 import { parsePlantUmlSequence } from './diagrams/plantuml/sequence-parser.js';
 import { parsePlantUmlClass } from './diagrams/plantuml/class-parser.js';
+import { parsePlantUmlEr } from './diagrams/plantuml/er-parser.js';
 import { parsePlantUmlState } from './diagrams/plantuml/state-parser.js';
 import { parsePlantUmlActivity } from './diagrams/plantuml/activity-parser.js';
 import { parsePlantUmlDescription } from './diagrams/plantuml/description-parser.js';
@@ -507,6 +508,8 @@ const RENDERERS: Record<DiagramType, TypeHandler> = {
     translateStateDiagramToOoxml,
   ),
   er: shapesOnly(parseErDiagram, translateErDiagramToOoxml),
+  // Same AST and drawing as erDiagram; only the parser differs.
+  plantumlEr: shapesOnly(parsePlantUmlEr, translateErDiagramToOoxml),
   requirement: shapesOnly(parseRequirementDiagram, translateRequirementDiagramToOoxml),
   // Shapes only; the layout reports its own warnings (contradictory ports or align lines, pack icons).
   architecture: {

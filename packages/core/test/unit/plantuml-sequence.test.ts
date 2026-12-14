@@ -124,10 +124,10 @@ test('renderDiagram: PlantUML sequence becomes shapes; another PlantUML type bec
   const seq = renderDiagram(uml('Alice -> Bob : hi'));
   assert.equal(seq.metadata.diagramType, 'plantumlSequence');
   assert.ok(seq.fragment.includes('<wps:wsp'));
-  const other = renderDiagram(uml('object London'));
+  const other = renderDiagram('@startsalt\n{ [OK] }\n@endsalt');
   assert.equal(other.metadata.diagramType, 'plantuml');
   assert.ok(other.fragment.includes('not yet supported'));
-  assert.ok(other.metadata.warnings.some((w) => w.includes('PlantUML object')));
+  assert.ok(other.metadata.warnings.some((w) => w.includes('PlantUML salt')));
 });
 
 test('never throws on malformed input, and caps hostile sizes', () => {

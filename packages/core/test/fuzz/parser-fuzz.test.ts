@@ -6,6 +6,8 @@ import { layout } from '../../src/layout/layout.js';
 import { translateToOoxml } from '../../src/translator/ooxml-translator.js';
 import { renderDiagramOdf } from '../../src/render-diagram-odf.js';
 import { renderDiagram } from '../../src/render-diagram.js';
+import { parsePlantUmlClass } from '../../src/diagrams/plantuml/class-parser.js';
+import { parsePlantUmlEr } from '../../src/diagrams/plantuml/er-parser.js';
 
 /**
  * Property-based tests on the untrusted-input boundary (AGENTS.md Security
@@ -337,6 +339,26 @@ test('property: PlantUML description diagrams with hostile text give well-formed
     fc.property(fc.array(fc.array(part, { maxLength: 8 }), { maxLength: 12 }), (lines) => {
       const source = `@startuml\ncomponent Seed\n${lines.map((l) => l.join('')).join('\n')}\n@enduml`;
       assertWellFormedXml(renderDiagram(source).fragment);
+    }),
+  );
+});
+
+test('fuzz: PlantUML object and entity lines never throw, and hostile text never reaches the XML raw', () => {
+  const line = fc.oneof(
+    hostileText,
+    hostileText.map((t) => `object "${t}" as o {`),
+    hostileText.map((t) => `map m {\n ${t} => ${t}\n ${t} *-> ${t}`),
+    hostileText.map((t) => `json j {\n "${t}": "<w:evil/>"\n}`),
+    hostileText.map((t) => `entity "${t}" as e {\n *${t} <<FK>>\n --`),
+    hostileText.map((t) => `a }o..|| b : ${t}`),
+    fc.constantFrom('}', '{', 'json j [', 'package p {', 'p::q --> o', 'e ||--o{ o'),
+  );
+  fc.assert(
+    fc.property(fc.array(line, { maxLength: 12 }), (lines) => {
+      const source = `@startuml\n${lines.join('\n')}\n<w:evil/>\n@enduml`;
+      for (const parse of [parsePlantUmlClass, parsePlantUmlEr]) assert.doesNotThrow(() => parse(source));
+      const { fragment } = renderDiagram(source);
+      assert.ok(!fragment.includes('<w:evil'));
     }),
   );
 });

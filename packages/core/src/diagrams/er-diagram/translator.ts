@@ -85,7 +85,7 @@ interface EntitySize {
 
 function attributeDisplay(a: ErAttribute): string {
   const prefix = a.keys.length > 0 ? `${a.keys.join(',')} ` : '';
-  return `${prefix}${a.type} ${a.name}`;
+  return `${prefix}${a.type === '' ? '' : `${a.type} `}${a.name}`;
 }
 
 function sizeForEntity(entity: ErEntity): EntitySize {
@@ -135,6 +135,9 @@ function entityShapes(nextId: () => number, entity: ErEntity, size: EntitySize, 
         { color: text },
       ),
     );
+    entity.attributes.forEach((a, i) => {
+      if (a.separatorBefore) parts.push(rect(nextId(), bx, by + titleH + scalePt(i * ROW_H, s), w, borderW, line, undefined, 'Separator'));
+    });
   }
   return parts;
 }

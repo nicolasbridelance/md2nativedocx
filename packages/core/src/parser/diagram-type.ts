@@ -56,6 +56,7 @@ export type DiagramType =
   | 'plantumlSequence'
   /** PlantUML (`@startuml`) class diagram: same AST and drawing as `class`. */
   | 'plantumlClass'
+  | 'plantumlEr'
   /** PlantUML (`@startuml`) state diagram: same AST and drawing as `state`. */
   | 'plantumlState'
   /** PlantUML (`@startuml`) activity diagram (current syntax): drawn as a flowchart. */
@@ -184,6 +185,11 @@ const DESCRIPTION_TARGET = /^[^:'\-*([][^:]*[-.]>?\s*(?:\([^()*]+\)|\[(?!H\*?\])
 /** Lines only an activity diagram has. */
 const ACTIVITY = /^(?:start|stop|endif|endwhile|fork|end fork|detach|kill)$|^:.*[;|<>\]}/]$|^if\s*\(|^while\s*\(|^repeat\b|^\|[^|]+\|/i;
 
+/** A crow's-foot relation (`}|..||`, `||--o{`), which only entity diagrams have. */
+const CROWS_FOOT = /(?:\|o|\|\||\}o|\}\|)[-.][-.a-z]*(?:\[[^\]]*\][-.]*)?(?:o\||\|\||o\{|\|\{)/i;
+/** An entity with attributes; `entity Name` alone is a sequence diagram's participant. */
+const ENTITY_BLOCK = /^entity\s[^{]*\{/i;
+
 const PLANTUML_KINDS: ReadonlyArray<{ kind: string; pattern: RegExp }> = [
   { kind: 'activity', pattern: ACTIVITY },
   // Before class: a state transition may carry a direction hint (`[*] -up-> First`) that class diagrams share.
@@ -205,6 +211,11 @@ function detectPlantUmlType(header: string, text: string): DiagramTypeInfo {
   if (start !== 'uml') return { type: 'plantuml', label: `PlantUML ${start}` };
   let sequenceLike = false;
   const lines = text.split(/\r?\n/).map((l) => l.trim());
+  // Read first: an attribute line (`* id : number`) or an end (`||`) could pass for another kind's.
+  // A diagram with classes too is a class diagram, which draws these ends as plain lines.
+  if (lines.some((l) => CROWS_FOOT.test(l) || ENTITY_BLOCK.test(l)) && !lines.some((l) => /^(?:abstract\s+class|abstract|class|interface|enum)\s+\S/i.test(l))) {
+    return { type: 'plantumlEr', label: 'PlantUML entity diagram' };
+  }
   // Activity keywords and actions are unambiguous wherever they appear; a connector `(1)` before them would
   // otherwise read as a use case. An action is any line starting with `:` (no other diagram does).
   if (lines.some((l) => !DESCRIPTION.test(l) && (ACTIVITY.test(l) || /^:\S/.test(l)))) return { type: 'plantumlActivity', label: 'PlantUML activity diagram' };
@@ -235,7 +246,7 @@ function detectPlantUmlType(header: string, text: string): DiagramTypeInfo {
       if (kind === 'class') return { type: 'plantumlClass', label: 'PlantUML class diagram' };
       if (kind === 'state') return { type: 'plantumlState', label: 'PlantUML state diagram' };
       if (kind === 'activity') return { type: 'plantumlActivity', label: 'PlantUML activity diagram' };
-      if (kind === 'object') return { type: 'plantuml', label: `PlantUML ${kind}` };
+      if (kind === 'object') return { type: 'plantumlClass', label: 'PlantUML object diagram' };
       return { type: 'plantumlDescription', label: `PlantUML ${kind} diagram` };
     }
     if (/^(?:participant|actor|boundary|control|entity|database|collections|queue)\s/i.test(line) || /-+>|<-+/.test(line)) sequenceLike = true;

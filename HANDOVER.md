@@ -32,8 +32,11 @@ The maintainer asked for the PlantUML and draw.io types not handled yet.
   LibreOffice; connectors follow moved actors and interfaces in both (in the `.odt` they use the figure's own glue
   points, ids 4-7). Docs, site texts, MCP descriptions and CHANGELOG updated.
 
+- **Object and entity-relationship diagrams** (step 2): `object` / `map` / `json` read by `class-parser.ts`;
+  `entity` and crow's feet by `er-parser.ts` (type `plantumlEr`, the ER AST and drawing, with a rule for `--`).
+  Official pages: object 15/15, ie 4/4, no line lost; checked in real Word 16, 0 schema errors.
+
 **Then, one parser each in `packages/core/src/diagrams/plantuml/`, onto engines that exist:**
-2. `object` / `map` / `json` elements: extend `class-parser.ts`. `entity` with crow's feet: the ER AST.
 3. `@startmindmap`: the mindmap AST. `@startwbs`: a top-down flowchart tree, so SmartArt applies.
 4. `@startgantt`: the Gantt AST. Old activity syntax (`(*) -->`): the flowchart AST.
 5. Maybe `@startebnf` (railroad) and `@startjson`.

@@ -1,5 +1,5 @@
 /**
- * Parser for PlantUML class diagrams (`@startuml` ... `@enduml`), into the same AST as Mermaid's
+ * Parser for PlantUML class and object diagrams (`@startuml` ... `@enduml`), into the same AST as Mermaid's
  * `classDiagram` (`../class-diagram/types.ts`), so layout, translation and the inheritance-tree SmartArt are
  * shared. Line-oriented and forgiving like the other parsers: an unrecognized line is a warning, never a throw.
  *
@@ -11,7 +11,9 @@
  * (`<|` `|>` `^` `*` `o` `<` `>` `#` `x` `}` `{` `+`), solid or dotted shafts, direction hints (`-up->`,
  * `-[#red]->`), quoted cardinalities (drawn at their end, as in a Mermaid class diagram; roles `"1"/role`
  * dropped with a warning) and `: label` (direction marks `<` `>`
- * dropped); `left to right direction`. Kept with a warning: `package` / `namespace` / `together` blocks
+ * dropped); `left to right direction`. Object diagrams: `object`, `map` (one line per `key => value`, a
+ * `*->` value drawn as a relation from the map) and `json` (flattened to `key: value` lines) are boxes of the
+ * same AST; a link to one of their members (`Map::key`) ends on the box, with a warning. Kept with a warning: `package` / `namespace` / `together` blocks
  * (contents parsed, grouping not drawn). Ignored with a warning: notes, `skinparam`, `<style>`, `hide` /
  * `show` / `remove`, preprocessor lines, `!include` (never followed: it would read a file or a URL).
  * Capped (hostile input): 300 classes, 600 relations, 100 members per class.
@@ -28,8 +30,10 @@ const MAX_CLASSES = 300;
 const MAX_RELATIONS = 600;
 const MAX_MEMBERS = 100;
 const MAX_LINE = 2000;
+const MAX_JSON = 100_000;
+const MAX_JSON_DEPTH = 10;
 
-const KINDS = String.raw`abstract\s+class|abstract|class|interface|enum|annotation|struct|exception|entity|protocol|metaclass|stereotype|record|dataclass|circle|diamond`;
+const KINDS = String.raw`abstract\s+class|abstract|class|interface|enum|annotation|struct|exception|entity|protocol|metaclass|stereotype|record|dataclass|circle|diamond|object|map|json`;
 /** An element name: a quoted string or a run of name characters (dots for packages, `$` like Java). */
 const NAME = String.raw`"[^"]+"|[\w.$À-￿]+(?:::[\w.$À-￿]+)*`;
 const DECLARATION = new RegExp(String.raw`^(${KINDS})\s+(${NAME})(.*)$`, 'i');
@@ -50,6 +54,45 @@ const RELATION = new RegExp(
 );
 
 const unquote = (s: string): string => s.trim().replace(/^"(.*)"$/, '$1');
+/** Creole bold (`**text**`) has no run of its own in a box: the markers are dropped, not the text. */
+const plain = (s: string): string => s.replace(/\*\*(?=\S)([^*]*[^*\s])\*\*/g, '$1');
+
+/** A `map` entry: `key => value`, or `key *-> Target` (the arrow's shaft may be longer). */
+const MAP_ENTRY = /^(.*?)\s*(?:=>|(\*-+(?:left|right|up|down)?-*>))\s*(.*)$/;
+
+/** `value` as `key: value` lines: nested objects give dotted keys, arrays of scalars stay on one line. */
+function jsonLines(value: unknown, key: string, depth: number, out: string[]): void {
+  if (out.length > MAX_MEMBERS) return;
+  const scalar = (v: unknown): boolean => v === null || typeof v !== 'object';
+  const named = (text: string): string => (key === '' ? text : `${key}: ${text}`);
+  if (scalar(value)) out.push(named(String(value)));
+  else if (Array.isArray(value) && value.every(scalar)) out.push(named(value.map(String).join(', ')));
+  else if (depth >= MAX_JSON_DEPTH) out.push(named('...'));
+  else for (const [k, v] of Object.entries(value as object)) jsonLines(v, key === '' ? k : `${key}.${k}`, depth + 1, out);
+}
+
+/** A `json` block being read: its text is parsed once its braces or brackets are balanced. */
+interface JsonBlock {
+  box: ClassBox;
+  text: string;
+  depth: number;
+  inString: boolean;
+}
+
+/** Add `line` to the block; `true` once the value opened on its first line is closed. */
+function readJson(block: JsonBlock, line: string): boolean {
+  for (let i = 0; i < line.length; i++) {
+    const c = line.charAt(i);
+    if (block.inString) {
+      if (c === '\\') i++;
+      else if (c === '"') block.inString = false;
+    } else if (c === '"') block.inString = true;
+    else if (c === '{' || c === '[') block.depth++;
+    else if (c === '}' || c === ']') block.depth--;
+  }
+  if (block.text.length <= MAX_JSON) block.text += `${line}\n`;
+  return block.depth <= 0;
+}
 
 /** Which UML relation two ends and a shaft mean, and which side carries the marker. */
 function relationOf(left: string, right: string, dotted: boolean): { type: ClassRelationType; markerEnd: 'from' | 'to' | 'none' } {
@@ -108,6 +151,10 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
     ast.relationships.push({ from, to, type, markerEnd, ...(label ? { label } : {}), ...cardinalities });
   };
 
+  /** Boxes declared as `object`, `map` or `json`: every line of theirs is a field, parentheses or not. */
+  const objects = new Set<ClassBox>();
+  const maps = new Set<ClassBox>();
+
   const addMember = (box: ClassBox, raw: string): void => {
     let line = raw.replace(/\{(?:static|classifier|abstract|field|method)\}\s*/gi, '').trim();
     if (line === '' || /^(?:--|\.\.|==|__)/.test(line)) return; // separator, possibly titled (`-- title --`)
@@ -119,15 +166,55 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
       line = line.slice(1).trim();
     }
     const member: ClassMember = visibility ? { visibility, text: line } : { text: line };
-    if (/\(/.test(line)) box.methods.push(member);
+    if (/\(/.test(line) && !objects.has(box)) box.methods.push(member);
     else box.attributes.push(member);
+  };
+
+  const addMapEntry = (box: ClassBox, line: string): void => {
+    const entry = MAP_ENTRY.exec(line);
+    if (!entry) return void warnings.push(`Unsupported line of a map ignored: ${line}`);
+    const [, key = '', arrow, value = ''] = entry;
+    if (box.attributes.length >= MAX_MEMBERS) return warnOnce('members', `Classes limited to ${MAX_MEMBERS} members each; the rest were ignored.`);
+    // A `*->` entry is a link from its key: the key stays in the box, the value is the other box.
+    box.attributes.push({ text: plain(arrow || value === '' ? key : `${key} => ${value}`) });
+    if (arrow && value !== '') relate(box.id, endOf(unquote(value)), 'composition', 'from', key);
+  };
+
+  const addJson = (block: JsonBlock): void => {
+    let value: unknown;
+    try {
+      value = JSON.parse(block.text) as unknown;
+    } catch {
+      // Not JSON: nothing can be read from it safely; the box stays empty and the person is told.
+      return void warnings.push(`A \`json\` block could not be read; "${block.box.label}" is drawn empty.`);
+    }
+    const lines: string[] = [];
+    jsonLines(value, '', 0, lines);
+    if (lines.length > MAX_MEMBERS) warnOnce('members', `Classes limited to ${MAX_MEMBERS} members each; the rest were ignored.`);
+    block.box.attributes.push(...lines.slice(0, MAX_MEMBERS).map((text) => ({ text })));
+  };
+
+  /** Names declared inside a grouping block, by their qualified form (`package foo { object baz }` -> `foo.baz`). */
+  const qualified = new Map<string, string>();
+  /** The box a relation end names: a member (`Map::key`) or a qualified name (`foo.baz`) of a known box. */
+  const endOf = (name: string): string => {
+    if (find(name)) return name;
+    const known = qualified.get(name);
+    if (known !== undefined) return known;
+    const member = name.indexOf('::');
+    if (member > 0 && find(name.slice(0, member))) {
+      warnOnce('member-link', 'A link to a member (`Name::member`) ends on its box.');
+      return name.slice(0, member);
+    }
+    return name;
   };
 
   /** Element ids in `extends A, B` / `implements C` lists. */
   const names = (list: string): string[] => list.split(',').map((s) => unquote(s.replace(/<[^>]*>/g, ''))).filter((s) => s !== '');
 
   /** Open `{` blocks: a member block (the class it fills) or a grouping block (package, namespace...). */
-  const blocks: Array<ClassBox | 'group' | 'skip'> = [];
+  const blocks: Array<ClassBox | { group: string } | 'skip'> = [];
+  let json: JsonBlock | undefined;
   let multi: RegExp | undefined; // the end line of a block whose content is ignored (note, legend, style...)
   let inBlockComment = false;
   /** Names of notes (`note as N1`): a link to one (`N1 .. Foo`) is not a class relation. */
@@ -144,6 +231,13 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
       continue;
     }
     if (line.length === 0 || line.startsWith("'")) continue;
+    if (json) {
+      if (readJson(json, line)) {
+        addJson(json);
+        json = undefined;
+      }
+      continue;
+    }
     if (line.startsWith("/'")) {
       if (!line.includes("'/", 2)) inBlockComment = true;
       continue;
@@ -151,15 +245,16 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
 
     const top = blocks[blocks.length - 1];
     if (top === 'skip') {
-      // Ignored content (skinparam, json, map...): only nesting matters.
+      // Ignored content (skinparam...): only nesting matters.
       if (/^[}\]]/.test(line)) blocks.pop();
       else if (/[{[]$/.test(line)) blocks.push('skip');
       continue;
     }
-    if (top !== undefined && top !== 'group') {
+    if (top !== undefined && !('group' in top)) {
       // Inside a class body: members until the closing brace.
       if (line === '}') blocks.pop();
-      else addMember(top, line);
+      else if (maps.has(top)) addMapEntry(top, line);
+      else addMember(top, objects.has(top) ? plain(line) : line);
       continue;
     }
 
@@ -178,12 +273,6 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
       const c = unquote(m[3] as string);
       relate(unquote(m[1] as string), c, 'dashedLink', 'none');
       relate(unquote(m[2] as string), c, 'dashedLink', 'none');
-    } else if ((m = line.match(new RegExp(String.raw`^(object|map|json)\s+(${NAME})(.*)$`, 'i')))) {
-      // Objects, maps and JSON blocks: a box with the name; map entries and JSON content are not shown.
-      warnOnce('objects', 'Objects, maps and JSON blocks in a class diagram are drawn as plain boxes; map and JSON content is not shown.');
-      const kind = (m[1] as string).toLowerCase();
-      const box = ensure(unquote(m[2] as string));
-      if ((m[3] as string).trim().endsWith('{')) blocks.push(kind === 'object' && box ? box : 'skip');
     } else if (/^@(start|end)uml\b/i.test(line)) {
       continue;
     } else if (line === '}') {
@@ -218,7 +307,8 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
       if (!/(?<!:):(?!:)/.test(line) && !/^[hr]?note\s+"[^"]*"/i.test(line)) multi = /^end\s*[hr]?note$/i;
     } else if ((m = line.match(/^(package|namespace|together|frame|folder|node|rectangle|cloud|database)\b.*\{$/i))) {
       warnOnce('package', `\`${(m[1] as string).toLowerCase()}\` groups are not drawn; their classes are kept.`);
-      blocks.push('group');
+      const name = /^\w+\s+("[^"]+"|[\w.$]+)/.exec(line)?.[1];
+      blocks.push({ group: name ? unquote(name) : '' });
     } else if ((m = line.match(DECLARATION))) {
       let rest = (m[3] as string).trim();
       const kind = (m[1] as string).toLowerCase().replace(/\s+/g, ' ');
@@ -233,7 +323,7 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
         rest = rest.slice(alias[0].length);
       }
       rest = rest.replace(/^<(?!<)[^>]*>\s*/, ''); // generics (`Foo<T>`): not displayed; `<<` is a stereotype
-      if (!/^(class|entity)$/.test(kind)) warnOnce('kinds', 'Interfaces, enums, abstract classes and other element kinds are drawn as plain class boxes.');
+      if (!/^(class|entity|object|map|json)$/.test(kind)) warnOnce('kinds', 'Interfaces, enums, abstract classes and other element kinds are drawn as plain class boxes.');
       // Stereotypes (`<<Serializable>>`) become the box's annotations, drawn `«Serializable»` above its name
       // like a Mermaid annotation (the first only; PlantUML's `(S,#color)` spot inside one is not drawn).
       const stereotypes = [...rest.matchAll(/<<(.*?)>>/g)].map((s) => (s[1] as string).replace(/^\s*\([^)]*\)\s*/, '').trim()).filter((s) => s.length > 0);
@@ -244,8 +334,21 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
         .replace(/##\[[^\]]*\][^\s{]*/g, '')
         .replace(/#[^\s{]*/g, '')
         .trim();
-      const box = ensure(id, label);
+      const isObject = kind === 'object' || kind === 'map' || kind === 'json';
+      const box = ensure(id, label === undefined ? undefined : plain(label));
       if (!box) continue;
+      if (isObject) objects.add(box);
+      if (kind === 'map') maps.add(box);
+      const group = blocks.map((b) => (typeof b === 'object' && 'group' in b ? b.group : '')).filter((g) => g !== '');
+      if (group.length > 0) qualified.set([...group, id].join('.'), id);
+      if (kind === 'json') {
+        if (/^[{[]/.test(rest)) {
+          const block: JsonBlock = { box, text: '', depth: 0, inString: false };
+          if (readJson(block, rest)) addJson(block);
+          else json = block;
+        } else if (rest !== '') warnings.push(`Unsupported part of a declaration ignored: ${line}`);
+        continue;
+      }
       if (stereotypes.length > 0) (box.annotations ??= []).push(...stereotypes);
       let ext: RegExpExecArray | null;
       while ((ext = /^(extends|implements)\s+(.+?)(?=\s+(?:extends|implements)\s|\s*\{?\s*$)/i.exec(rest))) {
@@ -255,7 +358,7 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
       }
       if (rest.startsWith('{')) {
         const inline = /^\{(.*)\}$/.exec(rest);
-        if (inline) for (const part of (inline[1] as string).split(';')) addMember(box, part);
+        if (inline) for (const part of (inline[1] as string).split(';')) (maps.has(box) ? addMapEntry : addMember)(box, part);
         else blocks.push(box);
       } else if (rest !== '') {
         warnings.push(`Unsupported part of a declaration ignored: ${line}`);
@@ -272,7 +375,7 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
       const { type, markerEnd } = relationOf(g.l ?? '', g.r ?? '', shaft.startsWith('.'));
       if (/[#x}{+(]/.test((g.l ?? '') + (g.r ?? ''))) warnOnce('ends', 'Relation ends `#`, `x`, `}`, `{`, `+` and `()` are drawn as plain lines.');
       const label = (g.label ?? '').trim().replace(/^[<>]\s*|\s*[<>]$/g, '').trim();
-      relate(unquote(g.a as string), unquote(g.b as string), type, markerEnd, label === '' ? undefined : label, cardinalities);
+      relate(endOf(unquote(g.a as string)), endOf(unquote(g.b as string)), type, markerEnd, label === '' ? undefined : label, cardinalities);
     } else if ((m = line.match(new RegExp(String.raw`^(${NAME})\s*:\s*(.+)$`)))) {
       const box = ensure(unquote(m[1] as string));
       if (box) addMember(box, m[2] as string);
@@ -286,6 +389,7 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
   }
 
   if (multi) warnings.push('A multi-line block (`note`, `legend`, `<style>`) was never closed; the rest was ignored.');
+  if (json) warnings.push('A `json` block was never closed; its content is missing.');
   if (blocks.length > 0) warnings.push('One or more `{` blocks were never closed; closed automatically.');
   return { ast, warnings };
 }
