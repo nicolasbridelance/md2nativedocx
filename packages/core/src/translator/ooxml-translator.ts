@@ -56,7 +56,7 @@ import { escapeXml } from './xml-escape.js';
 import { DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY } from './canvas.js';
 import { renderLabelRuns } from './label-runs.js';
 import { HOLLOW_SIZE_PX, hollowMarker } from './graph-shapes.js';
-import { figureConnectBox, isFigureShape, labelledFigure, type FigurePoint, type FigureShape } from './labelled-figure.js';
+import { attachBoxResolver, isFigureShape, labelledFigure, type FigurePoint, type FigureShape } from './labelled-figure.js';
 import { textColorFor } from './text-color.js';
 import { connectionIndex } from './connection-sites.js';
 import { elbowConnectorGeometry, elbowRoute, type Direction, type ElbowRoute } from './elbow-connector.js';
@@ -566,30 +566,6 @@ function edgeNames(flowchart: Flowchart): string[] {
     seen.set(name, count);
     return count === 1 ? name : `${name} (${count})`;
   });
-}
-
-/**
- * The box each link end attaches to, by Mermaid id. An end that is no node is a subgraph (`A --> S`): the
- * connector stops at its container's border. Connectors attach to an actor's or interface's figure, not to the wider box
- * that also holds its label. One object per node (cached): a self-loop is recognised by its two ends being
- * the same Box object.
- */
-function attachBoxResolver(flowchart: Flowchart, layout: LayoutResult): (id: string) => Box | undefined {
-  const figures = new Map<string, FigureShape>();
-  for (const n of flowchart.nodes) if (isFigureShape(n.shape)) figures.set(n.id, n.shape);
-  const attachBoxes = new Map<string, Box>();
-  return (id) => {
-    const box = layout.nodes[id];
-    if (!box) return layout.subgraphs[id];
-    const figure = figures.get(id);
-    if (!figure) return box;
-    let attach = attachBoxes.get(id);
-    if (!attach) {
-      attach = figureConnectBox(figure, box);
-      attachBoxes.set(id, attach);
-    }
-    return attach;
-  };
 }
 
 /**

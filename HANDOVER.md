@@ -19,27 +19,18 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
 
 ## In progress: the remaining PlantUML types, then draw.io (started 2026-12-14; read this first)
 
-Branch `feat/plantuml-types`, not merged. The maintainer asked for the PlantUML and draw.io types not handled yet.
+The maintainer asked for the PlantUML and draw.io types not handled yet.
 
-**Done:**
+**Done (branch `feat/plantuml-types`):**
 - **Connector sites fixed** (`3ac9341`, a defect of published versions): each preset numbers its sites in its own
   way (`translator/connection-sites.ts`, measured in Word 16 for every preset, `cloud` included). Cylinders, circles,
-  parallelograms and hexagons sent their arrows to another side once moved. In the extension's CHANGELOG
-  (*Unreleased*); worth releasing without waiting for the rest.
+  parallelograms and hexagons sent their arrows to another side once moved.
 - **PlantUML use case, component and deployment** (`diagrams/plantuml/description-parser.ts`, type
   `plantumlDescription`). Official pages: use case 27/27 and component 35/35 with no line lost; deployment 52/52
   detected, 19 lines of one example (the catalogue of every element, classes and states mixed in) reported as
-  unsupported. Unit and fuzz tests pass, lint and typecheck clean. The `.docx` / `.odt` renderings are **not yet
-  looked at** in Word or LibreOffice.
-
-**Next, to finish this type before merging:**
-- A chain (`actor User`, `User --> (Log in)`, `(Log in) --> (Pay)`) becomes SmartArt, which draws the actor as a
-  rectangle (`PRST_BY_SHAPE`). Same for Mermaid `usecase-beta`. Keep figure shapes (`actor`, `interface`) out of
-  SmartArt, in `renderFlowchartWith` and `planFlowchartWith`; a new `SmartArtIneligibleReason` would be a public API
-  change (VS Code switches on it).
-- Look at actors, interfaces, `cloud` and frames in real Word and LibreOffice, and check that an actor's and an
-  interface's connectors follow when moved. LibreOffice glue points per shape (`.odt`) were not checked.
-- `docs/coverage.md`, READMEs, MCP descriptions, CHANGELOG; `packages/web/src/diagram-input.mjs` (`@startuml` only).
+  unsupported. A flowchart with a stick figure or an interface stays in shapes. Rendered in real Word 16 and
+  LibreOffice; connectors follow moved actors and interfaces in both (in the `.odt` they use the figure's own glue
+  points, ids 4-7). Docs, site texts, MCP descriptions and CHANGELOG updated.
 
 **Then, one parser each in `packages/core/src/diagrams/plantuml/`, onto engines that exist:**
 2. `object` / `map` / `json` elements: extend `class-parser.ts`. `entity` with crow's feet: the ER AST.

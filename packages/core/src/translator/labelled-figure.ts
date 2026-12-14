@@ -6,7 +6,7 @@
  */
 
 import { ACTOR_FIGURE_RATIO, INTERFACE_FIGURE_PX } from '../layout/layout.js';
-import type { NodeShape } from '../types.js';
+import type { Flowchart, LayoutResult, NodeShape } from '../types.js';
 
 /** The shapes drawn as a figure with their label below. */
 export type FigureShape = Extract<NodeShape, 'actor' | 'interface'>;
@@ -101,5 +101,29 @@ function actorFigure(width: number, height: number): LabelledFigure {
     textTop: fh,
     bounds,
     sites: sitesOf(bounds),
+  };
+}
+
+/**
+ * The box each link end attaches to, by Mermaid id. An end that is no node is a subgraph (`A --> S`): the
+ * connector stops at its container's border. Connectors attach to an actor's or interface's figure, not to the wider box
+ * that also holds its label. One object per node (cached): a self-loop is recognised by its two ends being
+ * the same Box object.
+ */
+export function attachBoxResolver(flowchart: Flowchart, layout: LayoutResult): (id: string) => BoxLike | undefined {
+  const figures = new Map<string, FigureShape>();
+  for (const n of flowchart.nodes) if (isFigureShape(n.shape)) figures.set(n.id, n.shape);
+  const attachBoxes = new Map<string, BoxLike>();
+  return (id) => {
+    const box = layout.nodes[id];
+    if (!box) return layout.subgraphs[id];
+    const figure = figures.get(id);
+    if (!figure) return box;
+    let attach = attachBoxes.get(id);
+    if (!attach) {
+      attach = figureConnectBox(figure, box);
+      attachBoxes.set(id, attach);
+    }
+    return attach;
   };
 }

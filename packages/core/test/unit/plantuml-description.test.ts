@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { parsePlantUmlDescription } from '../../src/diagrams/plantuml/description-parser.js';
 import { detectDiagramType } from '../../src/parser/diagram-type.js';
 import { renderDiagram } from '../../src/render-diagram.js';
+import { renderDiagramOdf } from '../../src/render-diagram-odf.js';
+import { planRendering } from '../../src/rendering-plan.js';
 
 const uml = (body: string): string => `@startuml\n${body}\n@enduml`;
 const read = (src: string) => {
@@ -88,4 +90,20 @@ test('forms of the official pages: multi-line texts, aliased quotes, stereotypes
   assert.deepEqual(r.edges, ['Main Admin «Human» arrow this is a cloud', 'Main Admin «Human» generalization first second']);
   assert.equal(r.warnings.filter((w) => /Unsupported/.test(w)).length, 0);
   assert.equal(detectDiagramType(uml('left to right direction\nf0 -- b0')).type, 'plantumlDescription');
+});
+
+test('an actor or an interface is never drawn as a SmartArt box, a plain chain still is', () => {
+  for (const src of ['actor User\nUser --> (Log in)\n(Log in) --> (Pay)', '() Api\nApi --> [Server]']) {
+    assert.equal(planRendering(uml(src), { smartArt: true, nativeCharts: false }).rendering, 'shapes', src);
+    const { kind, metadata } = renderDiagram(uml(src), { smartArt: true });
+    assert.equal(kind, 'shapes', src);
+    assert.match(metadata.notes.join(' '), /stick figure/, src);
+  }
+  assert.equal(planRendering(uml('[A] --> [B]\n[B] --> [C]'), { smartArt: true, nativeCharts: false }).rendering, 'smartart');
+});
+
+test('.odt: a connector attaches to the glue points of the figure itself, numbered after the four default ones', () => {
+  const { fragment: content } = renderDiagramOdf(uml('actor User\nUser --> (Log in)'));
+  assert.match(content, /draw:glue-points="/);
+  assert.match(content, /draw:start-glue-point="[4-7]"[^>]*draw:end-glue-point="[0-3]"/);
 });
