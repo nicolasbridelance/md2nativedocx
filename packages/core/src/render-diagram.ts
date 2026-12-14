@@ -21,6 +21,7 @@ import { DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY, type CanvasOptions } fr
 import { DiagramTooLargeError } from './layout/graph-limits.js';
 import { escapeXml } from './translator/xml-escape.js';
 import type { ChartWorkbook, NativeChart, NativeChartOptions } from './translator/native-chart.js';
+import { isFigureShape } from './translator/labelled-figure.js';
 import { MAX_TREE_DEPTH, classifyTopology, flowchartTreeDepth, type SmartArtIneligible } from './smartart/classify.js';
 import { generateSmartArt, type SmartArtGenerated, type SmartArtGeneratedLayout } from './smartart/dispatch.js';
 import { DRAWING_FRAME, DRAWING_REL_TOKEN } from './smartart/drawing.js';
@@ -106,6 +107,7 @@ import { parsePlantUmlSequence } from './diagrams/plantuml/sequence-parser.js';
 import { parsePlantUmlClass } from './diagrams/plantuml/class-parser.js';
 import { parsePlantUmlState } from './diagrams/plantuml/state-parser.js';
 import { parsePlantUmlActivity } from './diagrams/plantuml/activity-parser.js';
+import { parsePlantUmlDescription } from './diagrams/plantuml/description-parser.js';
 import type { ClassDiagram } from './diagrams/class-diagram/types.js';
 import type { StateDiagram } from './diagrams/state-diagram/types.js';
 import { buildUnsupportedDiagramTypeNoteXml } from './translator/unsupported-diagram-note.js';
@@ -419,10 +421,17 @@ function titleParagraphXml(title: string | undefined, align: 'center' | 'left' =
 /** Node text below this size (points) after the diagram is scaled to the page triggers a warning. */
 const MIN_READABLE_FONT_PT = 7;
 
+/**
+ * A stick figure or an interface is drawn by this project's own geometry, which a SmartArt box cannot take
+ * (it would be a rectangle): a flowchart with one stays in shapes, whatever its topology.
+ */
+const hasFigure = (ast: Flowchart): boolean => ast.nodes.some((node) => isFigureShape(node.shape));
+
 /** Flowchart (and text with no recognized header): SmartArt when its topology allows, else Dagre + shapes. */
 const renderFlowchartWith = (parse: (source: string) => { ast: Flowchart; warnings: string[] }): TypeRenderer => (source, ctx) => {
   const ast = collapseSubgraphs(parsed(ctx, parse(source)));
-  const smartArt = ctx.smartArt((options) => generateSmartArt(ast, options));
+  const figures = hasFigure(ast);
+  const smartArt = figures ? undefined : ctx.smartArt((options) => generateSmartArt(ast, options));
   if (smartArt) return smartArt;
   const result = layout(ast, ctx.canvas);
   ctx.warnings.push(...result.warnings);
@@ -446,12 +455,14 @@ const renderFlowchartWith = (parse: (source: string) => { ast: Flowchart; warnin
   if (ctx.options.smartArt) {
     const classification = classifyTopology(ast);
     if (!classification.eligible) ctx.notes.push(smartArtFallbackMessage(classification));
+    else if (figures) ctx.notes.push('Drawn as shapes: a SmartArt cannot draw a stick figure or an interface.');
   }
   return shapes(fragment);
 };
 
 const planFlowchartWith = (parse: (source: string) => { ast: Flowchart; warnings: string[] }) => (source: string): Capability => {
   const ast = collapseSubgraphs(parse(source).ast);
+  if (hasFigure(ast)) return SHAPES;
   const classification = classifyTopology(ast);
   if (!classification.eligible) return { kind: 'shapes', smartArtRejected: classification };
   const { layout: family } = classification;
@@ -481,6 +492,8 @@ const RENDERERS: Record<DiagramType, TypeHandler> = {
   plantumlClass: classRenderer(parsePlantUmlClass),
   // An activity diagram becomes a flowchart: same layout, shapes and SmartArt rule.
   plantumlActivity: flowchartHandler(parsePlantUmlActivity),
+  // Use case, component and deployment diagrams: one grammar, drawn as a flowchart.
+  plantumlDescription: flowchartHandler(parsePlantUmlDescription),
   // Agent flows and use case diagrams are flowcharts under another name: same layout, shapes and SmartArt rule.
   agentflow: flowchartHandler(parseAgentflow),
   usecase: flowchartHandler(parseUseCase),

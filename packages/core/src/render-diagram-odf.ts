@@ -15,6 +15,7 @@ import { diagramAltText, withOdfAltText } from './translator/alt-text.js';
 import { detectDiagramType } from './parser/diagram-type.js';
 import { parseMermaid } from './parser/index.js';
 import { parsePlantUmlActivity } from './diagrams/plantuml/activity-parser.js';
+import { parsePlantUmlDescription } from './diagrams/plantuml/description-parser.js';
 import { parseAgentflow } from './diagrams/agentflow/parser.js';
 import { parseUseCase } from './diagrams/usecase/parser.js';
 import type { DiagramType } from './parser/diagram-type.js';
@@ -62,6 +63,7 @@ const FLOWCHART_PARSERS: Partial<Record<DiagramType, (source: string) => { ast: 
   flowchart: parseMermaid,
   unknown: parseMermaid,
   plantumlActivity: parsePlantUmlActivity,
+  plantumlDescription: parsePlantUmlDescription,
   agentflow: parseAgentflow,
   usecase: parseUseCase,
 };

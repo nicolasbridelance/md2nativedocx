@@ -56,8 +56,9 @@ import { escapeXml } from './xml-escape.js';
 import { DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY } from './canvas.js';
 import { renderLabelRuns } from './label-runs.js';
 import { HOLLOW_SIZE_PX, hollowMarker } from './graph-shapes.js';
-import { actorConnectBox, actorFigure, type FigurePoint } from './actor-figure.js';
+import { attachBoxResolver, isFigureShape, labelledFigure, type FigurePoint, type FigureShape } from './labelled-figure.js';
 import { textColorFor } from './text-color.js';
+import { connectionIndex } from './connection-sites.js';
 import { elbowConnectorGeometry, elbowRoute, type Direction, type ElbowRoute } from './elbow-connector.js';
 import { labelCenterAlongPath } from './path-geometry.js';
 import { LANE_GAP_PX, lateralRoutes, withLateralRoutes, type LateralRoute } from './parallel-edges.js';
@@ -210,7 +211,9 @@ export const PRST_BY_SHAPE: Readonly<Record<NodeShape, string>> = {
   horizontalCylinder: 'flowChartMagneticDrum', // Word's "direct access storage", a cylinder on its side
   linedCylinder: 'flowChartMagneticDisk', // Word's "magnetic disk", upright with a ring under the lid
   manualInput: 'flowChartManualInput',
-  actor: 'rect', // drawn by actorGeometryXml (custom geometry), never as this preset
+  actor: 'rect', // drawn by figureGeometryXml (custom geometry), never as this preset
+  interface: 'rect', // same
+  cloud: 'cloud',
   collapsedGroup: 'roundRect', // a folded subgraph; subgraph colours, see renderContent
   asymmetric: 'homePlate', // Mermaid's asymmetric/flag shape (id>Text]); closest built-in preset
 };
@@ -517,6 +520,7 @@ function renderContent(
 
   const attachBox = attachBoxResolver(flowchart, layout);
   const names = edgeNames(flowchart);
+  const shapes = new Map(flowchart.nodes.map((n) => [n.id, n.shape]));
   flowchart.edges.forEach((edge, i) => {
     const from = attachBox(edge.from);
     const to = attachBox(edge.to);
@@ -532,13 +536,21 @@ function renderContent(
     // Per-edge stroke color/width from `linkStyle` takes priority over the
     // global default (spec §6.3).
     const edgeLine = hexColor(edge.stroke, line);
-    parts.push(renderEdge(fromId, toId, names[i]!, edge.type, geometry, edgeLine, edge.strokeWidth, nextId, scale));
+    const sites = {
+      start: connectionIndex(shapes.get(edge.from), geometry.stSide, centreX(to) < centreX(from)),
+      end: connectionIndex(shapes.get(edge.to), geometry.endSide, centreX(from) < centreX(to)),
+    };
+    parts.push(renderEdge(fromId, toId, sites, names[i]!, edge.type, geometry, edgeLine, edge.strokeWidth, nextId, scale));
     if (edge.label && edge.labelRuns) {
       parts.push(renderEdgeLabel(names[i]!, edge.labelRuns, geometry.points, [from, to, ...otherBoxes], nextId(), scale));
     }
   });
 
   return parts.join('\n');
+}
+
+function centreX(box: Box): number {
+  return box.x + box.width / 2;
 }
 
 /**
@@ -554,28 +566,6 @@ function edgeNames(flowchart: Flowchart): string[] {
     seen.set(name, count);
     return count === 1 ? name : `${name} (${count})`;
   });
-}
-
-/**
- * The box each link end attaches to, by Mermaid id. An end that is no node is a subgraph (`A --> S`): the
- * connector stops at its container's border. Connectors attach to an actor's figure, not to the wider box
- * that also holds its label. One object per node (cached): a self-loop is recognised by its two ends being
- * the same Box object.
- */
-function attachBoxResolver(flowchart: Flowchart, layout: LayoutResult): (id: string) => Box | undefined {
-  const actorIds = new Set(flowchart.nodes.filter((n) => n.shape === 'actor').map((n) => n.id));
-  const attachBoxes = new Map<string, Box>();
-  return (id) => {
-    const box = layout.nodes[id];
-    if (!box) return layout.subgraphs[id];
-    if (!actorIds.has(id)) return box;
-    let attach = attachBoxes.get(id);
-    if (!attach) {
-      attach = actorConnectBox(box);
-      attachBoxes.set(id, attach);
-    }
-    return attach;
-  };
 }
 
 /**
@@ -807,13 +797,13 @@ function renderSubgraph(
 }
 
 /**
- * The `a:custGeom` of an `actor` node (UML stick figure): the head is filled, body, arms and legs are open
+ * The `a:custGeom` of an `actor` (UML stick figure) or `interface` (small circle) node: the circle is filled, the rest open
  * strokes, the text area is the part of the box below the figure, and the four connection sites are the
  * box's edge midpoints (same order as the presets: top, left, bottom, right). Coordinates are absolute EMU
  * for the box as generated; resizing the shape in Word stretches the figure like any custom shape.
  */
-function actorGeometryXml(w: number, h: number): string {
-  const f = actorFigure(w, h);
+function figureGeometryXml(shape: FigureShape, w: number, h: number): string {
+  const f = labelledFigure(shape, w, h);
   const n = (v: number): number => Math.round(v);
   const { cx, cy, r } = f.head;
   const strokes = f.strokes
@@ -844,9 +834,7 @@ function actorGeometryXml(w: number, h: number): string {
     `          <a:arcTo wR="${n(r)}" hR="${n(r)}" stAng="10800000" swAng="21600000"/>`,
     '          <a:close/>',
     '          </a:path>',
-    `          <a:path w="${w}" h="${h}" fill="none">`,
-    strokes,
-    '          </a:path>',
+    ...(strokes === '' ? [] : [`          <a:path w="${w}" h="${h}" fill="none">`, strokes, '          </a:path>']),
     '        </a:pathLst>',
     '      </a:custGeom>',
   ].join('\n');
@@ -883,9 +871,9 @@ function renderNode(
   const flipAttr = MIRRORED_SHAPES.has(shape) ? ' flipH="1"' : '';
   const safeLabel = escapeXml(label);
   const safeMermaidId = escapeXml(mermaidId);
-  // An actor's label sits below the figure, on the page: dark text whatever the figure's fill.
-  const textColor = textColorOverride ?? (shape === 'actor' ? '000000' : textColorFor(fill));
-  const geometry = shape === 'actor' ? actorGeometryXml(w, h) : `      <a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>`;
+  // The label sits below the figure, on the page: dark text whatever the figure's fill.
+  const textColor = textColorOverride ?? (isFigureShape(shape) ? '000000' : textColorFor(fill));
+  const geometry = isFigureShape(shape) ? figureGeometryXml(shape, w, h) : `      <a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>`;
 
   return [
     '  <wps:wsp>',
@@ -942,38 +930,8 @@ function connectorStyle(): string {
 }
 
 /**
- * Connection-site indices for the built-in preset geometries used here (rect,
- * roundRect, diamond, ellipse, can): 0=top, 1=left, 2=bottom, 3=right —
- * counter-clockwise from the top, 0-based.
- *
- * Corrected 2026-09-02 (previously `{ top: 0, right: 1, bottom: 2, left: 3 }`,
- * i.e. right/left swapped). The only empirical check this ever had
- * (`tools/word-reference/`) used a *vertical* connector between two stacked
- * rectangles, which only exercises idx 0 (top) and 2 (bottom) — the
- * right/left half of the mapping was never actually tested, just assumed
- * clockwise-from-top by symmetry. That assumption was wrong: decoded
- * directly from LibreOffice's `oox-drawingml-cs-presets` (its own mirror of
- * Microsoft's official `presetShapeDefinitions.xml`, per
- * https://learn.microsoft.com/en-us/archive/blogs/openspecification/how-to-use-the-presetshapedefinitions-xml-file-and-fun-with-drawingml),
- * both `rect` and `diamond`'s `GluePoints` (OOXML `cxnLst` equivalent) list
- * connection sites in the order top(0)/left/(1)/bottom(2)/right(3) — the
- * same for both shapes, so this isn't diamond-specific.
- *
- * This only affects the `idx` we *stamp* on `stCxn`/`endCxn` (the magnetic
- * attachment Word uses to keep a connector attached to a shape when it's
- * dragged, and — per user report — appears to influence initial rendering
- * too); the connector's own drawn path (`bentConnectorGeometry`/
- * `straightConnectorGeometry`) is a literal point list computed by
- * `sitePoint()` below, unaffected by this constant and geometrically correct
- * either way. That's why the old (wrong) mapping never produced a visibly
- * broken connector in LibreOffice — LibreOffice drew the literal path we
- * provided (no longer so for a routed connector: LibreOffice 26.8 redraws it
- * between its two sites itself, free-form path or elbow alike, measured
- * 2026-11-24) — but did in a real Word, which appears to prefer its own
- * connection-site semantics over the static geometry for at least some
- * shapes/paths. Not independently re-verified against a real Word document
- * with a horizontal connector (`tools/word-reference/` only has the vertical
- * case) — flagged in TODO.md.
+ * The four sides of a box a connector can leave or reach, for the geometry computed here. The site number
+ * written in `stCxn`/`endCxn` depends on the shape: `connection-sites.ts`.
  */
 const SITE = { top: 0, right: 3, bottom: 2, left: 1 } as const;
 
@@ -1267,6 +1225,7 @@ function bentConnectorGeometry(points: { x: number; y: number }[]): string {
 function renderEdge(
   fromId: number,
   toId: number,
+  sites: { start: number; end: number },
   name: string,
   type: EdgeType,
   geometry: ConnectorGeometry,
@@ -1282,7 +1241,7 @@ function renderEdge(
   // diagram's overall `scale` uniformly to whichever width wins.
   const baseWidthEmu =
     strokeWidthPx !== undefined ? Math.max(1, Math.round(strokeWidthPx * EMU_PER_PX)) : lineStyle.width;
-  const { stSide, endSide, points, elbowExit, uTurnExit } = geometry;
+  const { points, elbowExit, uTurnExit } = geometry;
   const emuPoints = points.map((p) => ({
     x: Math.round(p.x * EMU_PER_PX * scale),
     y: Math.round(p.y * EMU_PER_PX * scale),
@@ -1312,8 +1271,8 @@ function renderEdge(
     ? '    <wps:cNvSpPr/>'
     : [
         '    <wps:cNvCnPr>',
-        `      <a:stCxn id="${fromId}" idx="${stSide}"/>`,
-        `      <a:endCxn id="${toId}" idx="${endSide}"/>`,
+        `      <a:stCxn id="${fromId}" idx="${sites.start}"/>`,
+        `      <a:endCxn id="${toId}" idx="${sites.end}"/>`,
         '    </wps:cNvCnPr>',
       ].join('\n');
 

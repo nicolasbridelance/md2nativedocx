@@ -17,7 +17,34 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
-## Session 2026-12-13 (latest; read this first): pictures from Word to Markdown
+## In progress: the remaining PlantUML types, then draw.io (started 2026-12-14; read this first)
+
+The maintainer asked for the PlantUML and draw.io types not handled yet.
+
+**Done (branch `feat/plantuml-types`):**
+- **Connector sites fixed** (`3ac9341`, a defect of published versions): each preset numbers its sites in its own
+  way (`translator/connection-sites.ts`, measured in Word 16 for every preset, `cloud` included). Cylinders, circles,
+  parallelograms and hexagons sent their arrows to another side once moved.
+- **PlantUML use case, component and deployment** (`diagrams/plantuml/description-parser.ts`, type
+  `plantumlDescription`). Official pages: use case 27/27 and component 35/35 with no line lost; deployment 52/52
+  detected, 19 lines of one example (the catalogue of every element, classes and states mixed in) reported as
+  unsupported. A flowchart with a stick figure or an interface stays in shapes. Rendered in real Word 16 and
+  LibreOffice; connectors follow moved actors and interfaces in both (in the `.odt` they use the figure's own glue
+  points, ids 4-7). Docs, site texts, MCP descriptions and CHANGELOG updated.
+
+**Then, one parser each in `packages/core/src/diagrams/plantuml/`, onto engines that exist:**
+2. `object` / `map` / `json` elements: extend `class-parser.ts`. `entity` with crow's feet: the ER AST.
+3. `@startmindmap`: the mindmap AST. `@startwbs`: a top-down flowchart tree, so SmartArt applies.
+4. `@startgantt`: the Gantt AST. Old activity syntax (`(*) -->`): the flowchart AST.
+5. Maybe `@startebnf` (railroad) and `@startjson`.
+Each new `DiagramType` also goes in `render-diagram.ts`, `render-diagram-odf.ts` (flowchart ones), the fuzz tests,
+`docs/coverage.md`, the READMEs, the MCP descriptions and `packages/web/src/diagram-input.mjs` (`@startuml` only).
+Test bench: the examples in the `<textarea>` of each plantuml.com page (never committed), none may lose a line silently.
+
+**draw.io:** `.drawio` output first (decided 2026-11-20). Reading `.drawio` files was agreed on
+2026-12-14, on the terms of ADR 0017 (row in the `AGENTS.md` security table): read it before writing the reader.
+
+## Session 2026-12-13: pictures from Word to Markdown
 
 CLI and VS Code write a Word document's pictures in `<document>-images` and name them in the Markdown (ADR 0014 §C,
 TODO §5.2): `word-pictures.mjs` (engine option `pictures`), `pictureFolder.mjs`, CLI `--images` and `-o -`,

@@ -78,7 +78,7 @@ export function createServer({
     'render_diagram',
     {
       description:
-        'Render one Mermaid diagram (or a PlantUML sequence, class, state or activity diagram starting with @startuml) as editable Word shapes, SmartArt or a native chart, and report what was ' +
+        'Render one Mermaid diagram (or a PlantUML sequence, class, state, activity, use case, component or deployment diagram starting with @startuml) as editable Word shapes, SmartArt or a native chart, and report what was ' +
         'detected, any warnings, notes that need no fix, and (on request) the WordprocessingML fragment. Use it to check that a diagram ' +
         'converts before putting it in a document; to produce the document, send the whole Markdown to convert_document ' +
         'instead of assembling fragments. Refuses diagrams over 500 nodes or 800 edges.',
@@ -111,7 +111,7 @@ export function createServer({
     'convert_document',
     {
       description:
-        'Convert a whole Markdown document, in one call, to the final .docx where every ```mermaid (or ```plantuml sequence, class, state or activity) block is an editable Word diagram. ' +
+        'Convert a whole Markdown document, in one call, to the final .docx where every ```mermaid (or ```plantuml sequence, class, state, activity, use case, component or deployment) block is an editable Word diagram. ' +
         'Writes the file under the server root (never overwrites) and returns its path, with each warning tied to its diagram (number and Markdown line) ' +
         'so the right block can be fixed before converting the whole document again. Notes, placed the same way, need no fix: ' +
         'they say why a correct flowchart was drawn as shapes rather than SmartArt. Citations ([@key]) resolve from references: written in the ' +

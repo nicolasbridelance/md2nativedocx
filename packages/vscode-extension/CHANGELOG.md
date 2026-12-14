@@ -5,6 +5,19 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **PlantUML use case, component and deployment diagrams become editable Word diagrams**, in `.docx`, `.pptx` and
+  `.odt`: stick figures, interfaces, components, nodes, databases and their frames, with connectors attached.
+
+### Fixed
+- A flowchart or use case diagram with a stick figure that could be a SmartArt drew it as a rectangle: it now
+  stays in shapes.
+- In a `.odt`, the legs of a stick figure were filled as a triangle, and its connectors left from the edge of its
+  label instead of the figure.
+- A flowchart connector jumped to the wrong side when a cylinder, a circle, a parallelogram or a hexagon was moved
+  in Word or PowerPoint: each of these shapes numbers its connection points differently, and one numbering was
+  used for all.
+
 ## [0.27.0] — 2026-12-14
 
 ### Added

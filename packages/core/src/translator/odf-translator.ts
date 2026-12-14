@@ -38,7 +38,7 @@ import {
   type LabelAnchor,
 } from './odf-connector-route.js';
 import { DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY, EMU_PER_PX, type CanvasOptions } from './canvas.js';
-import { actorFigure } from './actor-figure.js';
+import { attachBoxResolver, isFigureShape, labelledFigure, type FigureShape } from './labelled-figure.js';
 import { textColorFor } from './text-color.js';
 
 /**
@@ -140,9 +140,14 @@ const ODF_TYPE_BY_SHAPE: Readonly<Record<NodeShape, string>> = {
   linedCylinder: 'flowchart-magnetic-disk',
   manualInput: 'flowchart-manual-input',
   asymmetric: 'pentagon-right',
-  actor: 'rectangle', // drawn by actorGeometry (explicit path), never as this preset
+  actor: 'rectangle', // drawn by figureGeometry (explicit path), never as this preset
+  interface: 'rectangle', // same
+  cloud: 'cloud',
   collapsedGroup: 'round-rectangle', // a folded subgraph, in the subgraph colours
 };
+
+/** The number ODF gives a shape's first glue point of its own, after the four default ones. */
+const FIRST_OWN_GLUE_POINT = 4;
 
 /** Mirrored horizontally (`draw:mirror-horizontal`, which leaves the text readable). */
 const MIRRORED_SHAPES: ReadonlySet<NodeShape> = new Set(['parallelogramAlt']);
@@ -157,15 +162,15 @@ const NARROW_TOP_TRAPEZOID =
   'draw:enhanced-path="M 5400 0 L 16200 0 21600 21600 0 21600 Z N" draw:text-areas="2700 0 18900 21600"/>';
 
 /**
- * The `actor` node (UML stick figure) as an explicit path in a viewBox matching the box (tenths of a
- * pixel, so the figure keeps its proportions): the head is a filled circle, body, arms and legs are open
- * strokes (`F` = no fill from there on), and the text area is the part below the figure. Still one editable
+ * An `actor` (UML stick figure) or `interface` (small circle) node as an explicit path in a viewBox matching the box (tenths of a
+ * pixel, so the figure keeps its proportions): the circle is filled, body, arms and legs are open
+ * strokes (`F`, no fill, holds only for its own sub-path set, ended by `N`: each stroke repeats it), and the text area is the part below the figure. Still one editable
  * shape that connectors attach to.
  */
-function actorGeometry(box: Box): string {
+function figureGeometry(shape: FigureShape, box: Box): string {
   const w = Math.max(1, Math.round(box.width * 10));
   const h = Math.max(1, Math.round(box.height * 10));
-  const f = actorFigure(w, h);
+  const f = labelledFigure(shape, w, h);
   const n = (v: number): number => Math.round(v);
   const { cx, cy, r } = f.head;
   const k = r * 0.5523;
@@ -173,13 +178,16 @@ function actorGeometry(box: Box): string {
     `M ${n(cx + r)} ${n(cy)} C ${n(cx + r)} ${n(cy + k)} ${n(cx + k)} ${n(cy + r)} ${n(cx)} ${n(cy + r)} ` +
     `C ${n(cx - k)} ${n(cy + r)} ${n(cx - r)} ${n(cy + k)} ${n(cx - r)} ${n(cy)} ` +
     `C ${n(cx - r)} ${n(cy - k)} ${n(cx - k)} ${n(cy - r)} ${n(cx)} ${n(cy - r)} ` +
-    `C ${n(cx + k)} ${n(cy - r)} ${n(cx + r)} ${n(cy - k)} ${n(cx + r)} ${n(cy)} Z N F`;
+    `C ${n(cx + k)} ${n(cy - r)} ${n(cx + r)} ${n(cy - k)} ${n(cx + r)} ${n(cy)} Z N`;
   const strokes = f.strokes
-    .map(([first, ...rest]) => `M ${n(first?.x ?? 0)} ${n(first?.y ?? 0)} ${rest.map((p) => `L ${n(p.x)} ${n(p.y)}`).join(' ')} N`)
+    .map(([first, ...rest]) => `M ${n(first?.x ?? 0)} ${n(first?.y ?? 0)} ${rest.map((p) => `L ${n(p.x)} ${n(p.y)}`).join(' ')} F N`)
     .join(' ');
+  // The figure's own connection sites, in GLUE's order (top, right, bottom, left): see figureGlue.
+  const [top, left, bottom, right] = f.sites;
+  const glue = [top, right, bottom, left].map((p) => `${n(p?.x ?? 0)} ${n(p?.y ?? 0)}`).join(' ');
   return (
     `<draw:enhanced-geometry svg:viewBox="0 0 ${w} ${h}" draw:type="non-primitive" ` +
-    `draw:enhanced-path="${head} ${strokes}" draw:text-areas="0 ${n(f.textTop)} ${w} ${h}"/>`
+    `draw:enhanced-path="${head} ${strokes}" draw:text-areas="0 ${n(f.textTop)} ${w} ${h}" draw:glue-points="${glue}"/>`
   );
 }
 
@@ -367,7 +375,7 @@ export function translateToOdf(flowchart: Flowchart, dagreLayout: LayoutResult, 
     const textStyle = shapeText(
       sheet,
       node.textColor === undefined
-        ? node.shape === 'actor'
+        ? isFigureShape(node.shape)
           ? '000000' // the label sits below the figure, on the page
           : textColorFor(nodeFill)
         : validateHexColor(node.textColor, textColorFor(nodeFill)),
@@ -377,8 +385,8 @@ export function translateToOdf(flowchart: Flowchart, dagreLayout: LayoutResult, 
     const geometry =
       node.shape === 'trapezoid'
         ? NARROW_TOP_TRAPEZOID
-        : node.shape === 'actor'
-          ? actorGeometry(place(raw))
+        : isFigureShape(node.shape)
+          ? figureGeometry(node.shape, place(raw))
           : `<draw:enhanced-geometry draw:type="${ODF_TYPE_BY_SHAPE[node.shape] ?? 'rectangle'}"${mirrorAttr}/>`;
     parts.push(
       `<draw:custom-shape draw:style-name="${style}" draw:name="${escapeXml(node.label)}" xml:id="${id}" draw:id="${id}" ${frame(place(raw))}>` +
@@ -386,13 +394,19 @@ export function translateToOdf(flowchart: Flowchart, dagreLayout: LayoutResult, 
     );
   });
 
+  // A connector to a stick figure or an interface attaches to the figure, not to the wider box of its label:
+  // the shape's own glue points, which ODF numbers from 4, after the four every shape has.
+  const attachBox = attachBoxResolver(flowchart, layout);
+  const figureIds = new Set(flowchart.nodes.filter((node) => isFigureShape(node.shape)).map((node) => node.id));
+  const figureGlue = (nodeId: string, side: number): number => (figureIds.has(nodeId) ? side + FIRST_OWN_GLUE_POINT : side);
+
   // Edges, each a connector attached to its two shapes; its label is the connector's own text, drawn
   // horizontally at the middle of the line (centred text area, see edgeGraphicProperties) and moving
   // with it.
   flowchart.edges.forEach((edge, i) => {
     // An end that is no node is a subgraph: the connector stops at its container's border.
-    const from = layout.nodes[edge.from] ?? layout.subgraphs[edge.from];
-    const to = layout.nodes[edge.to] ?? layout.subgraphs[edge.to];
+    const from = attachBox(edge.from);
+    const to = attachBox(edge.to);
     const fromId = shapeIds.get(edge.from);
     const toId = shapeIds.get(edge.to);
     if (!from || !to || fromId === undefined || toId === undefined) return;
@@ -423,7 +437,7 @@ export function translateToOdf(flowchart: Flowchart, dagreLayout: LayoutResult, 
       `<draw:connector draw:style-name="${style}" draw:name="${name}" draw:type="standard" ` +
         `svg:x1="${cm(p1.x)}" svg:y1="${cm(p1.y)}" svg:x2="${cm(p2.x)}" svg:y2="${cm(p2.y)}" ` +
         `svg:viewBox="0 0 ${Math.max(1, hmm(Math.abs(p2.x - p1.x)))} ${Math.max(1, hmm(Math.abs(p2.y - p1.y)))}" ` +
-        `draw:start-shape="${fromId}" draw:start-glue-point="${start}" draw:end-shape="${toId}" draw:end-glue-point="${end}">` +
+        `draw:start-shape="${fromId}" draw:start-glue-point="${figureGlue(edge.from, start)}" draw:end-shape="${toId}" draw:end-glue-point="${figureGlue(edge.to, end)}">` +
         `${text}</draw:connector>`,
     );
   });
@@ -615,15 +629,16 @@ function otherBoxesOf(layout: LayoutResult, edge: { from: string; to: string }):
  * `place` applies).
  */
 function lateralRoutesOf(flowchart: Flowchart, layout: LayoutResult): Map<number, LateralRoute> {
+  const attachBox = attachBoxResolver(flowchart, layout);
   return lateralRoutes({
     edges: flowchart.edges,
-    box: (id) => layout.nodes[id],
+    box: (id) => (layout.nodes[id] ? attachBox(id) : undefined),
     obstacles: Object.values(layout.nodes),
     direction: flowchart.direction,
     routeOf: (i) => {
       const edge = flowchart.edges[i]!;
-      const from = layout.nodes[edge.from] ?? layout.subgraphs[edge.from];
-      const to = layout.nodes[edge.to] ?? layout.subgraphs[edge.to];
+      const from = attachBox(edge.from);
+      const to = attachBox(edge.to);
       if (!from || !to || edge.from === edge.to) return [];
       const escape = STUB_PX * WRITER_LINE_SPACING_DRAWN;
       const { start, end } = chooseGluePoints(from, to, otherBoxesOf(layout, edge), flowchart.direction, escape);

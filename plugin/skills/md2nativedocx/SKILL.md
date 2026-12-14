@@ -58,7 +58,7 @@ What each type becomes:
 |---|---|
 | SmartArt, when the diagram fits one | a `flowchart` that is a chain, one loop or a tree (no `subgraph`, no merge); `mindmap`; `timeline`; `journey`; `kanban`; `treeView-beta`; a `classDiagram` with inheritance only; a `stateDiagram` that is a chain or a loop; a `gitGraph` on one branch |
 | Word chart, data editable | `pie`, `xychart-beta`, `radar-beta` |
-| Shapes and connectors | every other diagram: `sequenceDiagram`, `erDiagram`, `gantt`, `C4…`, `architecture-beta`, `block-beta`, `quadrantChart`, `sankey-beta`, `requirementDiagram`, any flowchart with subgraphs… and PlantUML sequence, class, state and activity diagrams |
+| Shapes and connectors | every other diagram: `sequenceDiagram`, `erDiagram`, `gantt`, `C4…`, `architecture-beta`, `block-beta`, `quadrantChart`, `sankey-beta`, `requirementDiagram`, any flowchart with subgraphs… and PlantUML sequence, class, state, activity, use case, component and deployment diagrams |
 
 Keep labels short (a few words): long labels shrink the text. A diagram over 500 nodes or 800 edges is
 replaced by a note.

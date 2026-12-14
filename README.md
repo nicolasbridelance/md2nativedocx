@@ -71,7 +71,7 @@ stale. Here:
 **All 32 Mermaid diagram types** are covered: flowchart, sequence, class, state, ER, Gantt, pie, mindmap,
 timeline, journey, git graph, quadrant, requirement, C4, sankey, xychart, block, packet, kanban,
 architecture, radar, treemap, venn, ishikawa, wardley, cynefin, treeView, event modeling, ZenUML, agentflow,
-use case and railroad (EBNF, ABNF, PEG). **PlantUML** sequence, class, state and activity diagrams too
+use case and railroad (EBNF, ABNF, PEG). **PlantUML** sequence, class, state, activity, use case, component and deployment diagrams too
 (` ```plantuml ` or ` ```puml `). Anything not understood gets a clear note in the document and a warning,
 never a silently wrong guess.
 
