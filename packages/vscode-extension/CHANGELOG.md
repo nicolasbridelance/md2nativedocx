@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-14
+
 ### Added
 - **PlantUML use case, component and deployment diagrams become editable Word diagrams**, in `.docx`, `.pptx` and
   `.odt`: stick figures, interfaces, components, nodes, databases and their frames, with connectors attached.
