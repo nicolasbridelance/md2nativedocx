@@ -9,7 +9,7 @@
  */
 
 import { idOf, holdsDrawing, holdsText, drawingState, newSourceId, paragraphLook } from './diagram-source.mjs';
-import { markControl, selectedControl } from './diagram-store.mjs';
+import { markControl, selectedControl, selectedPlace } from './diagram-store.mjs';
 import { diagramFence } from '../../web/src/diagram-blocks.mjs';
 
 /** Quiet time after typing before the diagram is drawn again. */
@@ -126,7 +126,7 @@ export function createDiagramEditor(pane) {
       });
     }
     return Word.run(async (context) => {
-      const selection = context.document.getSelection();
+      const selection = await selectedPlace(context);
       const ours = await selectedControl(context, selection);
       if (ours === 'several') return ours;
       const paragraph = ours ? null : selection.paragraphs.getFirst();

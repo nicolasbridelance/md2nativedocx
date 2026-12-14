@@ -60,7 +60,7 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    `docs/adr/spikes/spike-word-diagram-editor/README.md`) :
    - [x] dans le produit : rouvrir, modifier et remplacer un diagramme, texte gardé dans le document, option pour le
          retirer (2026-12-13, ADR 0016, UX_SPEC §2.16) ;
-   - [ ] vrais clics de souris, Word web et Mac, document de 30 diagrammes ; puis bouton du ruban et son icône, et le
+   - [ ] Word web et Mac (vrais clics et 30 diagrammes faits sous Windows le 2026-12-14) ; puis bouton du ruban et son icône, et le
          texte exact dans « Enregistrer en .md » au lieu de `[drawing: …]` ;
    - [ ] décision du mainteneur : écrire aussi ces textes dans les `.docx` du CLI, de VS Code et du site (étend la règle 7) ;
    - [ ] ensuite : accessibilité (contraste, vérificateur de Word, lecteur d'écran), puis spike PowerPoint, puis édition visuelle ;

@@ -99,6 +99,60 @@ export class SourceStore {
   }
 }
 
+/** The drawing canvas each paragraph of text typed in a shape belongs to, null for a text box of the author's own. */
+const canvasOf = /** @type {Map<string, number | null>} */ (new Map());
+
+/**
+ * The canvas whose shape the cursor is in, by its id. Word tells that a selection is in a shape, not in which: every
+ * shape's text is compared with it, once per paragraph, as the cursor comes back to the same ones while typing.
+ * @param {Word.RequestContext} context @param {Word.Range} selection @returns {Promise<number | null>}
+ */
+async function canvasAround(context, selection) {
+  const typed = selection.paragraphs.getFirst();
+  typed.load('uniqueLocalId');
+  const drawings = context.document.body.shapes;
+  drawings.load('items/id,items/type');
+  await context.sync();
+  const known = canvasOf.get(typed.uniqueLocalId);
+  if (known !== undefined) return known;
+  const canvases = drawings.items.filter((d) => d.type === 'Canvas').map(({ id, canvas }) => ({ id, shapes: canvas.shapes }));
+  for (const { shapes } of canvases) shapes.load('items/id');
+  await context.sync();
+  const compared = canvases.flatMap(({ id, shapes }) => shapes.items.map((s) => ({ id, at: s.body.getRange('Whole').compareLocationWith(selection) })));
+  await context.sync();
+  // A shape with no text (a connector) gives null.
+  const around = compared.find(({ at }) => at.value && at.value !== 'Unrelated')?.id ?? null;
+  canvasOf.set(typed.uniqueLocalId, around);
+  return around;
+}
+
+/**
+ * Where to look for the selected diagram: the selection, or, when a click on a shape put the cursor in its text, the
+ * line of the drawing that shape is in, which the selection itself does not lead to.
+ * @param {Word.RequestContext} context @returns {Promise<Word.Range>}
+ */
+export async function selectedPlace(context) {
+  const selection = context.document.getSelection();
+  if (!Office.context.requirements.isSetSupported('WordApiDesktop', '1.2')) return selection;
+  selection.parentBody.load('type');
+  await context.sync();
+  if (selection.parentBody.type !== 'Shape') return selection;
+  const canvas = await canvasAround(context, selection);
+  if (canvas === null) return selection;
+  const controls = context.document.contentControls;
+  controls.load('items/tag');
+  const paragraphs = context.document.body.paragraphs;
+  paragraphs.load('items/text');
+  await context.sync();
+  const places = [
+    ...controls.items.filter((c) => idOf(c.tag) !== null).map((c) => c.getRange('Whole')),
+    ...paragraphs.items.filter((p) => !p.text.trim()).map((p) => p.getRange('Whole')),
+  ].map((range) => ({ range, shapes: range.shapes }));
+  for (const { shapes } of places) shapes.load('items/id');
+  await context.sync();
+  return places.find(({ shapes }) => shapes.items.some((d) => d.id === canvas))?.range ?? selection;
+}
+
 /**
  * The diagram's control around the selection, or the only one in it; null when there is none.
  * @param {Word.RequestContext} context

@@ -39,8 +39,9 @@ Next: release it (extension, cli), then what remains of §5.2.
 
 **Diagram editor in the Word pane** (night, ADR 0016, UX_SPEC §2.16): **done and tried in real Word for Windows**, on
 `feat/merge-into`; merging to `main` ships it, since the site serves the add-in. A diagram selected in Word opens as Mermaid or PlantUML text in the pane
-and is replaced in place; its text is kept in the document and can be removed. Left: real mouse clicks, Word on the web and Mac,
-many diagrams, a ribbon button (TODO 0bis). Driving the pane without screen clicks: `docs/adr/spikes/spike-word-diagram-editor/README.md`.
+and is replaced in place; its text is kept in the document and can be removed. Real mouse clicks and a 30-diagram document tried on
+2026-12-14: a click on a shape's text now offers the editor, and connectors stay attached after an update or a second paste
+(ADR 0016). Left: Word on the web and Mac, a ribbon button (TODO 0bis). Driving the pane without screen clicks: `docs/adr/spikes/spike-word-diagram-editor/README.md`.
 
 ## Session 2026-12-12: Pandoc 3.14, merged into `main`; round trip started
 

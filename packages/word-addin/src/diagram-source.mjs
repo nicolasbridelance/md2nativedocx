@@ -112,6 +112,22 @@ export function withRoomAfterDiagram(xml) {
   });
 }
 
+/** A drawing object's id, and a connector's reference to the shape at one of its ends. */
+const DRAWING_ID = /(<(?:wp:docPr|wps:cNvPr|wpg:cNvPr|pic:cNvPr|a:stCxn|a:endCxn)(?:\s[^>]*?)?\sid=")(\d+)"/g;
+
+/**
+ * `word/document.xml` with its drawing ids, numbered from 1 in every conversion, moved to a range the document is not
+ * using. When an id is already taken, Word gives every shape of the inserted drawing a new one without following the
+ * connectors (16.0.20625): they come loose from their boxes.
+ * @param {string} xml
+ * @param {number} [base] Added to every id. At random by default, away from the small ids of documents; with the largest
+ *   conversions it stays within the 31 bits Word takes.
+ * @returns {string}
+ */
+export function withFreshDrawingIds(xml, base = 2 ** 24 + (crypto.getRandomValues(new Uint32Array(1))[0] % 2 ** 30)) {
+  return xml.replace(DRAWING_ID, (_, before, id) => `${before}${base + Number(id)}"`);
+}
+
 /** The main document part's body in what `getOoxml()` gave. @param {string} flatOpc */
 function bodyOf(flatOpc) {
   const main = /<pkg:part\b[^>]*pkg:name="\/word\/document\.xml"[\s\S]*?<\/pkg:part>/.exec(flatOpc)?.[0] ?? '';

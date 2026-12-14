@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
-import { drawingState, holdsDrawing, holdsText, idOf, newSourceId, paragraphLook, readSourcePart, sourcePart, tagOf, withParagraphLook, withRoomAfterDiagram, withSourceControls } from '../src/diagram-source.mjs';
+import { drawingState, holdsDrawing, holdsText, idOf, newSourceId, paragraphLook, readSourcePart, sourcePart, tagOf, withFreshDrawingIds, withParagraphLook, withRoomAfterDiagram, withSourceControls } from '../src/diagram-source.mjs';
 import { diagramFence, diagramSource } from '../../web/src/diagram-blocks.mjs';
 import { sourceMark } from '../../web/src/engine.mjs';
 
@@ -91,4 +91,17 @@ test('an empty paragraph after a diagram that ends the content, and after nothin
   for (const end of ['', `${shapes}<w:p><w:r><w:t>caption</w:t></w:r></w:p>`, '<w:p><w:r><w:drawing><pic:pic/></w:drawing></w:r></w:p>', `<w:tbl><w:tc>${shapes}</w:tc></w:tbl>`]) {
     assert.equal(withRoomAfterDiagram(body(end)), body(end), end);
   }
+});
+
+test('drawing ids move together with the connectors that name them, and nothing else does', () => {
+  const xml =
+    '<wp:docPr id="1" name="Diagram 1"/><wps:cNvPr id="2" name="A"/><wps:cNvPr id="3" name="B"/><a:stCxn id="2" idx="1"/>' +
+    '<a:endCxn id="3" idx="3"/><wp:docPr descr="id=&quot;4&quot;" id="4" name="Picture"/><w:bookmarkStart w:id="2" w:name="b"/>';
+  assert.equal(
+    withFreshDrawingIds(xml, 1000),
+    '<wp:docPr id="1001" name="Diagram 1"/><wps:cNvPr id="1002" name="A"/><wps:cNvPr id="1003" name="B"/><a:stCxn id="1002" idx="1"/>' +
+      '<a:endCxn id="1003" idx="3"/><wp:docPr descr="id=&quot;4&quot;" id="1004" name="Picture"/><w:bookmarkStart w:id="2" w:name="b"/>',
+  );
+  const id = Number(/id="(\d+)"/.exec(withFreshDrawingIds('<wp:docPr id="1" name="x"/>'))?.[1]);
+  assert.ok(id > 2 ** 24 && id < 2 ** 31);
 });

@@ -42,8 +42,8 @@
 import { openZip } from '../../web/src/zip.mjs';
 import { flatOpcFromPackage } from './flat-opc.mjs';
 import { createDiagramEditor } from './diagram-editor.mjs';
-import { holdsDrawing, newSourceId, withParagraphLook, withRoomAfterDiagram, withSourceControls } from './diagram-source.mjs';
-import { SourceStore, canKeepSources, selectedControl } from './diagram-store.mjs';
+import { holdsDrawing, newSourceId, withFreshDrawingIds, withParagraphLook, withRoomAfterDiagram, withSourceControls } from './diagram-source.mjs';
+import { SourceStore, canKeepSources, selectedControl, selectedPlace } from './diagram-store.mjs';
 import { withDestinationStyles } from './destination-styles.mjs';
 import { documentLanguage } from './destination-language.mjs';
 import { drawingExtentFromPageSetup, drawingExtentInCell } from './page-extent.mjs';
@@ -363,7 +363,7 @@ async function destinationLanguage(target) {
 async function insertable(docx, change) {
   const archive = await openZip(docx);
   const pkg = withDestinationStyles(archive.pkg);
-  return flatOpcFromPackage({ ...pkg, readText: (name) => (name === 'word/document.xml' ? change(pkg.readText(name)) : pkg.readText(name)) }, archive.bytes);
+  return flatOpcFromPackage({ ...pkg, readText: (name) => (name === 'word/document.xml' ? withFreshDrawingIds(change(pkg.readText(name))) : pkg.readText(name)) }, archive.bytes);
 }
 
 /** The diagrams' texts kept in this document (ADR 0016). */
@@ -1063,7 +1063,7 @@ let bannerSeq = 0;
  */
 async function selectedDiagram() {
   return Word.run(async (context) => {
-    const selection = context.document.getSelection();
+    const selection = await selectedPlace(context);
     const ours = await selectedControl(context, selection);
     if (ours === 'several') return null;
     if (ours) return { key: ours.key };

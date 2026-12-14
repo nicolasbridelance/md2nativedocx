@@ -48,10 +48,19 @@ réouverture ; suppression d'un dessin ; retrait de tous les textes ; PlantUML ;
 
 Corrigé en route : un collage qui finissait par un diagramme le fondait dans le paragraphe suivant (avant l'éditeur aussi).
 
+Ajouté le 2026-12-14 : vrais clics de souris (SmartArt, graphique, formes) et document de 30 diagrammes (collé en 3 s). Deux
+défauts trouvés et corrigés :
+
+- **Un clic sur le texte d'une forme met le curseur dans ce texte**, et Word dit alors seulement « dans une forme », pas
+  laquelle : rien n'était proposé. Le volet compare la sélection au texte des formes des canevas (`selectedPlace`,
+  WordApiDesktop 1.2 ; 0,2 à 0,5 s la première fois pour 30 diagrammes, puis gardé par paragraphe).
+- **Les flèches se détachaient** d'un diagramme mis à jour, ou collé dans un document qui en contenait déjà : quand un id de
+  dessin est pris, Word renumérote les formes sans suivre les connecteurs. Chaque insertion prend des ids neufs
+  (`withFreshDrawingIds`).
+
 ## Pas encore vérifié
 
-Vrai clic de souris sur un dessin (la sélection était faite par COM), Word sur le web, Word pour Mac, coédition, document de
-plusieurs dizaines de diagrammes.
+Word sur le web, Word pour Mac, coédition.
 
 ## Limites connues
 
