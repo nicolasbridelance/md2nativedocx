@@ -58,6 +58,7 @@ import { renderLabelRuns } from './label-runs.js';
 import { HOLLOW_SIZE_PX, hollowMarker } from './graph-shapes.js';
 import { figureConnectBox, isFigureShape, labelledFigure, type FigurePoint, type FigureShape } from './labelled-figure.js';
 import { textColorFor } from './text-color.js';
+import { connectionIndex } from './connection-sites.js';
 import { elbowConnectorGeometry, elbowRoute, type Direction, type ElbowRoute } from './elbow-connector.js';
 import { labelCenterAlongPath } from './path-geometry.js';
 import { LANE_GAP_PX, lateralRoutes, withLateralRoutes, type LateralRoute } from './parallel-edges.js';
@@ -519,6 +520,7 @@ function renderContent(
 
   const attachBox = attachBoxResolver(flowchart, layout);
   const names = edgeNames(flowchart);
+  const shapes = new Map(flowchart.nodes.map((n) => [n.id, n.shape]));
   flowchart.edges.forEach((edge, i) => {
     const from = attachBox(edge.from);
     const to = attachBox(edge.to);
@@ -534,13 +536,21 @@ function renderContent(
     // Per-edge stroke color/width from `linkStyle` takes priority over the
     // global default (spec §6.3).
     const edgeLine = hexColor(edge.stroke, line);
-    parts.push(renderEdge(fromId, toId, names[i]!, edge.type, geometry, edgeLine, edge.strokeWidth, nextId, scale));
+    const sites = {
+      start: connectionIndex(shapes.get(edge.from), geometry.stSide, centreX(to) < centreX(from)),
+      end: connectionIndex(shapes.get(edge.to), geometry.endSide, centreX(from) < centreX(to)),
+    };
+    parts.push(renderEdge(fromId, toId, sites, names[i]!, edge.type, geometry, edgeLine, edge.strokeWidth, nextId, scale));
     if (edge.label && edge.labelRuns) {
       parts.push(renderEdgeLabel(names[i]!, edge.labelRuns, geometry.points, [from, to, ...otherBoxes], nextId(), scale));
     }
   });
 
   return parts.join('\n');
+}
+
+function centreX(box: Box): number {
+  return box.x + box.width / 2;
 }
 
 /**
@@ -944,38 +954,8 @@ function connectorStyle(): string {
 }
 
 /**
- * Connection-site indices for the built-in preset geometries used here (rect,
- * roundRect, diamond, ellipse, can): 0=top, 1=left, 2=bottom, 3=right —
- * counter-clockwise from the top, 0-based.
- *
- * Corrected 2026-09-02 (previously `{ top: 0, right: 1, bottom: 2, left: 3 }`,
- * i.e. right/left swapped). The only empirical check this ever had
- * (`tools/word-reference/`) used a *vertical* connector between two stacked
- * rectangles, which only exercises idx 0 (top) and 2 (bottom) — the
- * right/left half of the mapping was never actually tested, just assumed
- * clockwise-from-top by symmetry. That assumption was wrong: decoded
- * directly from LibreOffice's `oox-drawingml-cs-presets` (its own mirror of
- * Microsoft's official `presetShapeDefinitions.xml`, per
- * https://learn.microsoft.com/en-us/archive/blogs/openspecification/how-to-use-the-presetshapedefinitions-xml-file-and-fun-with-drawingml),
- * both `rect` and `diamond`'s `GluePoints` (OOXML `cxnLst` equivalent) list
- * connection sites in the order top(0)/left/(1)/bottom(2)/right(3) — the
- * same for both shapes, so this isn't diamond-specific.
- *
- * This only affects the `idx` we *stamp* on `stCxn`/`endCxn` (the magnetic
- * attachment Word uses to keep a connector attached to a shape when it's
- * dragged, and — per user report — appears to influence initial rendering
- * too); the connector's own drawn path (`bentConnectorGeometry`/
- * `straightConnectorGeometry`) is a literal point list computed by
- * `sitePoint()` below, unaffected by this constant and geometrically correct
- * either way. That's why the old (wrong) mapping never produced a visibly
- * broken connector in LibreOffice — LibreOffice drew the literal path we
- * provided (no longer so for a routed connector: LibreOffice 26.8 redraws it
- * between its two sites itself, free-form path or elbow alike, measured
- * 2026-11-24) — but did in a real Word, which appears to prefer its own
- * connection-site semantics over the static geometry for at least some
- * shapes/paths. Not independently re-verified against a real Word document
- * with a horizontal connector (`tools/word-reference/` only has the vertical
- * case) — flagged in TODO.md.
+ * The four sides of a box a connector can leave or reach, for the geometry computed here. The site number
+ * written in `stCxn`/`endCxn` depends on the shape: `connection-sites.ts`.
  */
 const SITE = { top: 0, right: 3, bottom: 2, left: 1 } as const;
 
@@ -1269,6 +1249,7 @@ function bentConnectorGeometry(points: { x: number; y: number }[]): string {
 function renderEdge(
   fromId: number,
   toId: number,
+  sites: { start: number; end: number },
   name: string,
   type: EdgeType,
   geometry: ConnectorGeometry,
@@ -1284,7 +1265,7 @@ function renderEdge(
   // diagram's overall `scale` uniformly to whichever width wins.
   const baseWidthEmu =
     strokeWidthPx !== undefined ? Math.max(1, Math.round(strokeWidthPx * EMU_PER_PX)) : lineStyle.width;
-  const { stSide, endSide, points, elbowExit, uTurnExit } = geometry;
+  const { points, elbowExit, uTurnExit } = geometry;
   const emuPoints = points.map((p) => ({
     x: Math.round(p.x * EMU_PER_PX * scale),
     y: Math.round(p.y * EMU_PER_PX * scale),
@@ -1314,8 +1295,8 @@ function renderEdge(
     ? '    <wps:cNvSpPr/>'
     : [
         '    <wps:cNvCnPr>',
-        `      <a:stCxn id="${fromId}" idx="${stSide}"/>`,
-        `      <a:endCxn id="${toId}" idx="${endSide}"/>`,
+        `      <a:stCxn id="${fromId}" idx="${sites.start}"/>`,
+        `      <a:endCxn id="${toId}" idx="${sites.end}"/>`,
         '    </wps:cNvCnPr>',
       ].join('\n');
 

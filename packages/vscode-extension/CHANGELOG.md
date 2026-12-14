@@ -5,6 +5,11 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+- A flowchart connector jumped to the wrong side when a cylinder, a circle, a parallelogram or a hexagon was moved
+  in Word or PowerPoint: each of these shapes numbers its connection points differently, and one numbering was
+  used for all.
+
 ## [0.27.0] — 2026-12-14
 
 ### Added
