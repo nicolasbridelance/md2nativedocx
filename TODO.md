@@ -887,9 +887,8 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
 - **draw.io, dans les deux sens : décidé par le mainteneur le 2026-11-20** (point 8 de l'ordre de
   travail ; extension du périmètre de la règle 1 accordée). Sortie `.drawio` par diagramme d'abord
   (depuis le modèle positionné, avant DrawingML), import `.drawio` → formes Word ensuite. L'import lit un
-  fichier extérieur : avant d'écrire le lecteur, ajouter sa ligne au tableau de sécurité d'`AGENTS.md`
-  (XXE, et plafonds de taille et de ratio pour le contenu compressé, deflate + base64, d'un `.drawio`),
-  ce qui est une escalade à soumettre. SVG par diagramme en complément. VSDX seulement sur demande.
+  fichier extérieur : ses limites de sécurité sont décidées (ADR 0017 et tableau d'`AGENTS.md`, accord du
+  2026-12-14), le lecteur reste à écrire. SVG par diagramme en complément. VSDX seulement sur demande.
 
 Écartées après discussion (2026-09-08), à rouvrir seulement sur un besoin concret : binaire compilé
 par OS (coût récurrent de signature macOS/Windows), réécriture du moteur en Python (doublon sans

@@ -42,8 +42,8 @@ Each new `DiagramType` also goes in `render-diagram.ts`, `render-diagram-odf.ts`
 `docs/coverage.md`, the READMEs, the MCP descriptions and `packages/web/src/diagram-input.mjs` (`@startuml` only).
 Test bench: the examples in the `<textarea>` of each plantuml.com page (never committed), none may lose a line silently.
 
-**draw.io:** `.drawio` output first (decided 2026-11-20). Reading `.drawio` files needs the maintainer's agreement on
-its row in the `AGENTS.md` security table before any code (XXE, size and ratio caps on the compressed content).
+**draw.io:** `.drawio` output first (decided 2026-11-20). Reading `.drawio` files was agreed on
+2026-12-14, on the terms of ADR 0017 (row in the `AGENTS.md` security table): read it before writing the reader.
 
 ## Session 2026-12-13: pictures from Word to Markdown
 
