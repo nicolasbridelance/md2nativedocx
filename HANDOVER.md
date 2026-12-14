@@ -21,19 +21,27 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
 
 Branch `feat/plantuml-types`, not merged. The maintainer asked for the PlantUML and draw.io types not handled yet.
 
-**Done:** two new node shapes in the flowchart engine, with no parser using them yet: `cloud` (preset) and
-`interface` (UML circle with its label below; `translator/labelled-figure.ts`, formerly `actor-figure.ts`). Not yet
-seen in Word or LibreOffice. The `cloud` preset lists its connection sites in another order than `SITE` assumes
-(right, bottom, left, top, from memory of `presetShapeDefinitions.xml`): check, and map them per shape.
+**Done:**
+- **Connector sites fixed** (`3ac9341`, a defect of published versions): each preset numbers its sites in its own
+  way (`translator/connection-sites.ts`, measured in Word 16 for every preset, `cloud` included). Cylinders, circles,
+  parallelograms and hexagons sent their arrows to another side once moved. In the extension's CHANGELOG
+  (*Unreleased*); worth releasing without waiting for the rest.
+- **PlantUML use case, component and deployment** (`diagrams/plantuml/description-parser.ts`, type
+  `plantumlDescription`). Official pages: use case 27/27 and component 35/35 with no line lost; deployment 52/52
+  detected, 19 lines of one example (the catalogue of every element, classes and states mixed in) reported as
+  unsupported. Unit and fuzz tests pass, lint and typecheck clean. The `.docx` / `.odt` renderings are **not yet
+  looked at** in Word or LibreOffice.
 
-**To check first, possibly an existing bug:** `SITE` in `ooxml-translator.ts` numbers four sites per shape, but the
-`ellipse` preset seems to have eight (top, top-left, left, bottom-left, bottom…). Use case diagrams are full of
-ellipses: move one in Word and see where its connector goes.
+**Next, to finish this type before merging:**
+- A chain (`actor User`, `User --> (Log in)`, `(Log in) --> (Pay)`) becomes SmartArt, which draws the actor as a
+  rectangle (`PRST_BY_SHAPE`). Same for Mermaid `usecase-beta`. Keep figure shapes (`actor`, `interface`) out of
+  SmartArt, in `renderFlowchartWith` and `planFlowchartWith`; a new `SmartArtIneligibleReason` would be a public API
+  change (VS Code switches on it).
+- Look at actors, interfaces, `cloud` and frames in real Word and LibreOffice, and check that an actor's and an
+  interface's connectors follow when moved. LibreOffice glue points per shape (`.odt`) were not checked.
+- `docs/coverage.md`, READMEs, MCP descriptions, CHANGELOG; `packages/web/src/diagram-input.mjs` (`@startuml` only).
 
 **Then, one parser each in `packages/core/src/diagrams/plantuml/`, onto engines that exist:**
-1. Use case, component and deployment share one PlantUML grammar: one parser, to the flowchart AST built directly, as
-   `activity-parser.ts` does (so labels keep their Creole runs). Containers with children are subgraphs; an empty one
-   is a node. Detection: `:User: --> (Use)` is read as an activity today (`/^:\S/` in `diagram-type.ts`).
 2. `object` / `map` / `json` elements: extend `class-parser.ts`. `entity` with crow's feet: the ER AST.
 3. `@startmindmap`: the mindmap AST. `@startwbs`: a top-down flowchart tree, so SmartArt applies.
 4. `@startgantt`: the Gantt AST. Old activity syntax (`(*) -->`): the flowchart AST.

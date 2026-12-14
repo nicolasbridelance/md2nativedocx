@@ -5,6 +5,7 @@ import { parseMermaid } from '../../src/parser/index.js';
 import { layout } from '../../src/layout/layout.js';
 import { translateToOoxml } from '../../src/translator/ooxml-translator.js';
 import { renderDiagramOdf } from '../../src/render-diagram-odf.js';
+import { renderDiagram } from '../../src/render-diagram.js';
 
 /**
  * Property-based tests on the untrusted-input boundary (AGENTS.md Security
@@ -324,5 +325,18 @@ test('property: architecture input never throws and always gives well-formed, es
       assert.doesNotMatch(result.fragment, /NaN|Infinity|undefined/);
     }),
     { numRuns: 400 },
+  );
+});
+
+test('property: PlantUML description diagrams with hostile text give well-formed XML and never throw', () => {
+  const part = fc.oneof(
+    hostileText,
+    fc.constantFrom('[', ']', '(', ')', ':', '"', '{', '}', '-->', '..|>', '-(0-', ' as ', 'node ', 'actor ', 'note left of ', 'end note', '<<', '>>', '#red', '\n'),
+  );
+  fc.assert(
+    fc.property(fc.array(fc.array(part, { maxLength: 8 }), { maxLength: 12 }), (lines) => {
+      const source = `@startuml\ncomponent Seed\n${lines.map((l) => l.join('')).join('\n')}\n@enduml`;
+      assertWellFormedXml(renderDiagram(source).fragment);
+    }),
   );
 });

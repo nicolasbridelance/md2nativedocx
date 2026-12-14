@@ -106,6 +106,7 @@ import { parsePlantUmlSequence } from './diagrams/plantuml/sequence-parser.js';
 import { parsePlantUmlClass } from './diagrams/plantuml/class-parser.js';
 import { parsePlantUmlState } from './diagrams/plantuml/state-parser.js';
 import { parsePlantUmlActivity } from './diagrams/plantuml/activity-parser.js';
+import { parsePlantUmlDescription } from './diagrams/plantuml/description-parser.js';
 import type { ClassDiagram } from './diagrams/class-diagram/types.js';
 import type { StateDiagram } from './diagrams/state-diagram/types.js';
 import { buildUnsupportedDiagramTypeNoteXml } from './translator/unsupported-diagram-note.js';
@@ -481,6 +482,8 @@ const RENDERERS: Record<DiagramType, TypeHandler> = {
   plantumlClass: classRenderer(parsePlantUmlClass),
   // An activity diagram becomes a flowchart: same layout, shapes and SmartArt rule.
   plantumlActivity: flowchartHandler(parsePlantUmlActivity),
+  // Use case, component and deployment diagrams: one grammar, drawn as a flowchart.
+  plantumlDescription: flowchartHandler(parsePlantUmlDescription),
   // Agent flows and use case diagrams are flowcharts under another name: same layout, shapes and SmartArt rule.
   agentflow: flowchartHandler(parseAgentflow),
   usecase: flowchartHandler(parseUseCase),

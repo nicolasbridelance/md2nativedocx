@@ -60,6 +60,7 @@ export type DiagramType =
   | 'plantumlState'
   /** PlantUML (`@startuml`) activity diagram (current syntax): drawn as a flowchart. */
   | 'plantumlActivity'
+  | 'plantumlDescription'
   /** Any other PlantUML diagram (class, activity, mindmap...): not converted yet, shown as a note. */
   | 'plantuml'
   /** Mermaid `agentflow-beta` (a flow of AI agents): drawn as a flowchart. */
@@ -171,6 +172,15 @@ export function detectDiagramType(text: string): DiagramTypeInfo {
  * Lines that only a non-sequence PlantUML diagram has (PlantUML itself decides the kind of an `@startuml`
  * block from its content). Checked before concluding "sequence".
  */
+/**
+ * Lines only a use case, component or deployment diagram has: `component X`, `[X]`, `(X)`, `:Actor:` (a
+ * colon on both sides, where an activity's action ends with `;`). Not `[*]` / `[H]`, which are a state's.
+ */
+const DESCRIPTION =
+  /^(?:component|usecase|artifact|node|portin|portout|label)\s|^\[(?!\*\]|H\*?\])[^\]\-<>]+\](?:\s*$|\s*as\s|\s*[-.=<*o#+{^])|^\([^)]+\)\/?(?:\s*$|\s*as\s|\s*[-.<])|^:[^:;]+:\/?(?:\s*$|\s+as\s|\s*[-.=<*o^])/i;
+/** The same at the end of an arrow: `A --> (Use)`, `A --> [Component]`. */
+const DESCRIPTION_TARGET = /^[^:'\-*(\[][^:]*[-.]>?\s*(?:\([^)*]+\)|\[(?!H\*?\])[^\]*\-<>]+\])\s*(?::.*)?$/;
+
 /** Lines only an activity diagram has. */
 const ACTIVITY = /^(?:start|stop|endif|endwhile|fork|end fork|detach|kill)$|^:.*[;|<>\]}/]$|^if\s*\(|^while\s*\(|^repeat\b|^\|[^|]+\|/i;
 
@@ -197,7 +207,14 @@ function detectPlantUmlType(header: string, text: string): DiagramTypeInfo {
   const lines = text.split(/\r?\n/).map((l) => l.trim());
   // Activity keywords and actions are unambiguous wherever they appear; a connector `(1)` before them would
   // otherwise read as a use case. An action is any line starting with `:` (no other diagram does).
-  if (lines.some((l) => ACTIVITY.test(l) || /^:\S/.test(l))) return { type: 'plantumlActivity', label: 'PlantUML activity diagram' };
+  if (lines.some((l) => !DESCRIPTION.test(l) && (ACTIVITY.test(l) || /^:\S/.test(l)))) return { type: 'plantumlActivity', label: 'PlantUML activity diagram' };
+  // Read before the other kinds, whose arrows these diagrams share (`(A) <|-- (B)` is no class relation).
+  // `(*)` is the start of PlantUML's old activity syntax, not a use case.
+  if (lines.some((l) => l.includes('(*'))) return { type: 'plantuml', label: 'PlantUML activity diagram (old syntax)' };
+  if (lines.some((l) => DESCRIPTION.test(l) || DESCRIPTION_TARGET.test(l))) {
+    const useCase = lines.some((l) => /^(?:usecase\s|\([^)]+\)|:[^:;]+:)/i.test(l) || /(?:-|\.)>?\s*\([^)]+\)/.test(l));
+    return { type: 'plantumlDescription', label: useCase ? 'PlantUML use case diagram' : 'PlantUML component diagram' };
+  }
   let listOnly = true;
   let inStyle = false;
   for (const line of lines) {
@@ -218,10 +235,13 @@ function detectPlantUmlType(header: string, text: string): DiagramTypeInfo {
       if (kind === 'class') return { type: 'plantumlClass', label: 'PlantUML class diagram' };
       if (kind === 'state') return { type: 'plantumlState', label: 'PlantUML state diagram' };
       if (kind === 'activity') return { type: 'plantumlActivity', label: 'PlantUML activity diagram' };
-      return { type: 'plantuml', label: `PlantUML ${kind}` };
+      if (kind === 'object') return { type: 'plantuml', label: `PlantUML ${kind}` };
+      return { type: 'plantumlDescription', label: `PlantUML ${kind} diagram` };
     }
     if (/^(?:participant|actor|boundary|control|entity|database|collections|queue)\s/i.test(line) || /-+>|<-+/.test(line)) sequenceLike = true;
   }
+  // A sequence diagram has no direction: with one, and nothing that says more, it is a description diagram.
+  if (lines.some((l) => /^left to right direction$/i.test(l))) return { type: 'plantumlDescription', label: 'PlantUML component diagram' };
   if (sequenceLike) return { type: 'plantumlSequence', label: 'PlantUML sequence diagram' };
   // Nothing but `- Action` / `* Action` lines: PlantUML's list form of an activity diagram.
   if (listOnly && lines.some((l) => /^[-*]{1,3}\s+\S/.test(l))) return { type: 'plantumlActivity', label: 'PlantUML activity diagram' };
