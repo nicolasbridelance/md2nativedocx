@@ -17,7 +17,35 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
-## Session 2026-12-13 (latest; read this first): pictures from Word to Markdown
+## In progress: the remaining PlantUML types, then draw.io (started 2026-12-14; read this first)
+
+Branch `feat/plantuml-types`, not merged. The maintainer asked for the PlantUML and draw.io types not handled yet.
+
+**Done:** two new node shapes in the flowchart engine, with no parser using them yet: `cloud` (preset) and
+`interface` (UML circle with its label below; `translator/labelled-figure.ts`, formerly `actor-figure.ts`). Not yet
+seen in Word or LibreOffice. The `cloud` preset lists its connection sites in another order than `SITE` assumes
+(right, bottom, left, top, from memory of `presetShapeDefinitions.xml`): check, and map them per shape.
+
+**To check first, possibly an existing bug:** `SITE` in `ooxml-translator.ts` numbers four sites per shape, but the
+`ellipse` preset seems to have eight (top, top-left, left, bottom-left, bottom…). Use case diagrams are full of
+ellipses: move one in Word and see where its connector goes.
+
+**Then, one parser each in `packages/core/src/diagrams/plantuml/`, onto engines that exist:**
+1. Use case, component and deployment share one PlantUML grammar: one parser, to the flowchart AST built directly, as
+   `activity-parser.ts` does (so labels keep their Creole runs). Containers with children are subgraphs; an empty one
+   is a node. Detection: `:User: --> (Use)` is read as an activity today (`/^:\S/` in `diagram-type.ts`).
+2. `object` / `map` / `json` elements: extend `class-parser.ts`. `entity` with crow's feet: the ER AST.
+3. `@startmindmap`: the mindmap AST. `@startwbs`: a top-down flowchart tree, so SmartArt applies.
+4. `@startgantt`: the Gantt AST. Old activity syntax (`(*) -->`): the flowchart AST.
+5. Maybe `@startebnf` (railroad) and `@startjson`.
+Each new `DiagramType` also goes in `render-diagram.ts`, `render-diagram-odf.ts` (flowchart ones), the fuzz tests,
+`docs/coverage.md`, the READMEs, the MCP descriptions and `packages/web/src/diagram-input.mjs` (`@startuml` only).
+Test bench: the examples in the `<textarea>` of each plantuml.com page (never committed), none may lose a line silently.
+
+**draw.io:** `.drawio` output first (decided 2026-11-20). Reading `.drawio` files needs the maintainer's agreement on
+its row in the `AGENTS.md` security table before any code (XXE, size and ratio caps on the compressed content).
+
+## Session 2026-12-13: pictures from Word to Markdown
 
 CLI and VS Code write a Word document's pictures in `<document>-images` and name them in the Markdown (ADR 0014 §C,
 TODO §5.2): `word-pictures.mjs` (engine option `pictures`), `pictureFolder.mjs`, CLI `--images` and `-o -`,
