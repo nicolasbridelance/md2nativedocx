@@ -179,7 +179,7 @@ export function detectDiagramType(text: string): DiagramTypeInfo {
 const DESCRIPTION =
   /^(?:component|usecase|artifact|node|portin|portout|label)\s|^\[(?!\*\]|H\*?\])[^\]\-<>]+\](?:\s*$|\s*as\s|\s*[-.=<*o#+{^])|^\([^)]+\)\/?(?:\s*$|\s*as\s|\s*[-.<])|^:[^:;]+:\/?(?:\s*$|\s+as\s|\s*[-.=<*o^])/i;
 /** The same at the end of an arrow: `A --> (Use)`, `A --> [Component]`. */
-const DESCRIPTION_TARGET = /^[^:'\-*(\[][^:]*[-.]>?\s*(?:\([^)*]+\)|\[(?!H\*?\])[^\]*\-<>]+\])\s*(?::.*)?$/;
+const DESCRIPTION_TARGET = /^[^:'\-*([][^:]*[-.]>?\s*(?:\([^()*]+\)|\[(?!H\*?\])[^[\]*\-<>]+\])\s*(?::.*)?$/;
 
 /** Lines only an activity diagram has. */
 const ACTIVITY = /^(?:start|stop|endif|endwhile|fork|end fork|detach|kill)$|^:.*[;|<>\]}/]$|^if\s*\(|^while\s*\(|^repeat\b|^\|[^|]+\|/i;
