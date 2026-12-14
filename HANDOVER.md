@@ -1,4 +1,4 @@
-# Handover — 2026-12-13
+# Handover — 2026-12-14
 
 One entry point for picking this project back up. It is a single snapshot of the project on this
 date; `git log` has anything newer. Earlier handovers live in this file's git history.
@@ -29,16 +29,16 @@ had moved). `packages/web/test/undefined-names.test.mjs` now checks every `.mjs`
 
 Released the same day: cli and `md2nativedocx` 0.19.0, mcp 0.10.5, extension 0.26.0 (tag `vscode-v0.26.0`).
 
-**Paste Word as Markdown** (evening, ADR 0014 §D, TODO §5.2; not released): on the site a paste from Word becomes
+**Paste Word as Markdown** (evening, ADR 0014 §D, TODO §5.2; released 2026-12-14): on the site a paste from Word becomes
 Markdown, in VS Code the *Paste Word as Markdown* command. Engine: `packages/cli/src/word/word-html.mjs` (Word's HTML
 written again from an allowlist) and `word-clipboard.mjs`; tests run on a real copy made by Word 16
 (`packages/cli/test/fixtures/word-clipboard.html`). Found on the way: VS Code started from Git Bash downloaded Pandoc
 at every export (`a393dd2`, `systemTar.ts`), which also caused the two provisioner tests that failed on Windows.
 
-Next: release it (extension, cli), then what remains of §5.2.
+Released 2026-12-14: cli and `md2nativedocx` 0.20.0, mcp 0.10.6, extension 0.27.0 (tag `vscode-v0.27.0`). Next: what remains of §5.2.
 
-**Diagram editor in the Word pane** (night, ADR 0016, UX_SPEC §2.16): **done and tried in real Word for Windows**, on
-`feat/merge-into`; merging to `main` ships it, since the site serves the add-in. A diagram selected in Word opens as Mermaid or PlantUML text in the pane
+**Diagram editor in the Word pane** (night, ADR 0016, UX_SPEC §2.16): **done, tried in real Word for Windows and
+live since 2026-12-14** (merged into `main`; the site serves the add-in). A diagram selected in Word opens as Mermaid or PlantUML text in the pane
 and is replaced in place; its text is kept in the document and can be removed. Real mouse clicks and a 30-diagram document tried on
 2026-12-14: a click on a shape's text now offers the editor, and connectors stay attached after an update or a second paste
 (ADR 0016). Left: Word on the web and Mac, a ribbon button (TODO 0bis). Driving the pane without screen clicks: `docs/adr/spikes/spike-word-diagram-editor/README.md`.
