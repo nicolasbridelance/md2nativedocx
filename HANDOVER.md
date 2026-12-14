@@ -37,7 +37,9 @@ The maintainer asked for the PlantUML and draw.io types not handled yet.
   Official pages: object 15/15, ie 4/4, no line lost; checked in real Word 16, 0 schema errors.
 
 **Then, one parser each in `packages/core/src/diagrams/plantuml/`, onto engines that exist:**
-3. `@startmindmap`: the mindmap AST. `@startwbs`: a top-down flowchart tree, so SmartArt applies.
+- **Mind maps and WBS** (step 3, done): `outline-parser.ts` (type `plantumlOutline`) into the flowchart AST, not
+  Mermaid's mindmap AST (two sides, several roots, colours, `.odt`). Official pages: mind map 27/27, WBS 18/18,
+  no line lost; checked in real Word 16.
 4. `@startgantt`: the Gantt AST. Old activity syntax (`(*) -->`): the flowchart AST.
 5. Maybe `@startebnf` (railroad) and `@startjson`.
 Each new `DiagramType` also goes in `render-diagram.ts`, `render-diagram-odf.ts` (flowchart ones), the fuzz tests,

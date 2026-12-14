@@ -33,7 +33,8 @@ export function bareDiagramLanguage(text) {
   if (ANY_FENCE.test(text) || /^#{1,6}\s/m.test(text)) return null;
   const first = text.split(/\r?\n/).map((line) => line.trim()).find((line) => line.length > 0 && !line.startsWith('%%'));
   if (!first) return null;
-  if (/^@startuml\b/i.test(first)) return /^@enduml\b/im.test(text) ? 'plantuml' : null;
+  const plantUml = /^@start(uml|mindmap|wbs)\b/i.exec(first)?.[1];
+  if (plantUml) return new RegExp(`^@end${plantUml}\\b`, 'im').test(text) ? 'plantuml' : null;
   if (!HEADER_LINE.test(first)) return null;
   const type = detectDiagramType(text).type;
   return type === 'unknown' || type.startsWith('plantuml') ? null : 'mermaid';

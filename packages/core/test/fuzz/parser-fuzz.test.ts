@@ -362,3 +362,22 @@ test('fuzz: PlantUML object and entity lines never throw, and hostile text never
     }),
   );
 });
+
+test('fuzz: PlantUML mind map and WBS lines never throw, and hostile text never reaches the XML raw', () => {
+  const line = fc.oneof(
+    hostileText,
+    hostileText.map((t) => `** ${t}`),
+    hostileText.map((t) => `-- ${t}`),
+    hostileText.map((t) => `**[#${t}]_ ${t}`),
+    hostileText.map((t) => `***:${t}\n${t};`),
+    fc.constantFrom('* r', '**_', 'left side', 'a -> b', '**(a) x', '**(b) y', '<style>', '</style>', 'title'),
+  );
+  fc.assert(
+    fc.property(fc.constantFrom('mindmap', 'wbs'), fc.array(line, { maxLength: 12 }), (kind, lines) => {
+      const source = `@start${kind}\n${lines.join('\n')}\n** <w:evil/>\n@end${kind}`;
+      const { fragment } = renderDiagram(source, { smartArt: true });
+      assert.ok(!fragment.includes('<w:evil'));
+      assert.doesNotThrow(() => renderDiagramOdf(source));
+    }),
+  );
+});

@@ -57,6 +57,7 @@ export type DiagramType =
   /** PlantUML (`@startuml`) class diagram: same AST and drawing as `class`. */
   | 'plantumlClass'
   | 'plantumlEr'
+  | 'plantumlOutline'
   /** PlantUML (`@startuml`) state diagram: same AST and drawing as `state`. */
   | 'plantumlState'
   /** PlantUML (`@startuml`) activity diagram (current syntax): drawn as a flowchart. */
@@ -208,6 +209,8 @@ const PLANTUML_KINDS: ReadonlyArray<{ kind: string; pattern: RegExp }> = [
 /** Which PlantUML diagram `text` is, from its `@start...` header and, for `@startuml`, its lines. */
 function detectPlantUmlType(header: string, text: string): DiagramTypeInfo {
   const start = /^@start(\w+)/i.exec(header)?.[1]?.toLowerCase() ?? '';
+  if (start === 'mindmap') return { type: 'plantumlOutline', label: 'PlantUML mind map' };
+  if (start === 'wbs') return { type: 'plantumlOutline', label: 'PlantUML work breakdown structure' };
   if (start !== 'uml') return { type: 'plantuml', label: `PlantUML ${start}` };
   let sequenceLike = false;
   const lines = text.split(/\r?\n/).map((l) => l.trim());

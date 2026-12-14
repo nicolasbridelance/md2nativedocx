@@ -106,6 +106,7 @@ import { parseSequence } from './diagrams/sequence/parser.js';
 import { parsePlantUmlSequence } from './diagrams/plantuml/sequence-parser.js';
 import { parsePlantUmlClass } from './diagrams/plantuml/class-parser.js';
 import { parsePlantUmlEr } from './diagrams/plantuml/er-parser.js';
+import { parsePlantUmlOutline } from './diagrams/plantuml/outline-parser.js';
 import { parsePlantUmlState } from './diagrams/plantuml/state-parser.js';
 import { parsePlantUmlActivity } from './diagrams/plantuml/activity-parser.js';
 import { parsePlantUmlDescription } from './diagrams/plantuml/description-parser.js';
@@ -428,11 +429,19 @@ const MIN_READABLE_FONT_PT = 7;
  */
 const hasFigure = (ast: Flowchart): boolean => ast.nodes.some((node) => isFigureShape(node.shape));
 
+/** A parser into the flowchart AST; `shapesReason` says why this diagram must not become a SmartArt. */
+type FlowchartParser = (source: string) => { ast: Flowchart; warnings: string[]; shapesReason?: string };
+
+/** Why a flowchart must stay in shapes whatever its topology, if it must. */
+const shapesOnlyReason = (ast: Flowchart, fromParser: string | undefined): string | undefined =>
+  fromParser ?? (hasFigure(ast) ? 'a SmartArt cannot draw a stick figure or an interface' : undefined);
+
 /** Flowchart (and text with no recognized header): SmartArt when its topology allows, else Dagre + shapes. */
-const renderFlowchartWith = (parse: (source: string) => { ast: Flowchart; warnings: string[] }): TypeRenderer => (source, ctx) => {
-  const ast = collapseSubgraphs(parsed(ctx, parse(source)));
-  const figures = hasFigure(ast);
-  const smartArt = figures ? undefined : ctx.smartArt((options) => generateSmartArt(ast, options));
+const renderFlowchartWith = (parse: FlowchartParser): TypeRenderer => (source, ctx) => {
+  const input = parse(source);
+  const ast = collapseSubgraphs(parsed(ctx, input));
+  const onlyShapes = shapesOnlyReason(ast, input.shapesReason);
+  const smartArt = onlyShapes !== undefined ? undefined : ctx.smartArt((options) => generateSmartArt(ast, options));
   if (smartArt) return smartArt;
   const result = layout(ast, ctx.canvas);
   ctx.warnings.push(...result.warnings);
@@ -455,22 +464,23 @@ const renderFlowchartWith = (parse: (source: string) => { ast: Flowchart; warnin
   // and an agent told to fix the diagram each warning names would change it for nothing.
   if (ctx.options.smartArt) {
     const classification = classifyTopology(ast);
-    if (!classification.eligible) ctx.notes.push(smartArtFallbackMessage(classification));
-    else if (figures) ctx.notes.push('Drawn as shapes: a SmartArt cannot draw a stick figure or an interface.');
+    if (onlyShapes !== undefined) ctx.notes.push(`Drawn as shapes: ${onlyShapes}.`);
+    else if (!classification.eligible) ctx.notes.push(smartArtFallbackMessage(classification));
   }
   return shapes(fragment);
 };
 
-const planFlowchartWith = (parse: (source: string) => { ast: Flowchart; warnings: string[] }) => (source: string): Capability => {
-  const ast = collapseSubgraphs(parse(source).ast);
-  if (hasFigure(ast)) return SHAPES;
+const planFlowchartWith = (parse: FlowchartParser) => (source: string): Capability => {
+  const result = parse(source);
+  const ast = collapseSubgraphs(result.ast);
+  if (shapesOnlyReason(ast, result.shapesReason) !== undefined) return SHAPES;
   const classification = classifyTopology(ast);
   if (!classification.eligible) return { kind: 'shapes', smartArtRejected: classification };
   const { layout: family } = classification;
   return { kind: 'smartart', smartArt: family === 'tree' ? { layout: family, depth: flowchartTreeDepth(ast) } : { layout: family } };
 };
 
-const flowchartHandler = (parse: (source: string) => { ast: Flowchart; warnings: string[] }): TypeHandler => ({
+const flowchartHandler = (parse: FlowchartParser): TypeHandler => ({
   render: renderFlowchartWith(parse),
   plan: planFlowchartWith(parse),
 });
@@ -493,6 +503,8 @@ const RENDERERS: Record<DiagramType, TypeHandler> = {
   plantumlClass: classRenderer(parsePlantUmlClass),
   // An activity diagram becomes a flowchart: same layout, shapes and SmartArt rule.
   plantumlActivity: flowchartHandler(parsePlantUmlActivity),
+  // Mind maps and work breakdown structures: trees, drawn as flowcharts (a one-sided single tree is SmartArt).
+  plantumlOutline: flowchartHandler(parsePlantUmlOutline),
   // Use case, component and deployment diagrams: one grammar, drawn as a flowchart.
   plantumlDescription: flowchartHandler(parsePlantUmlDescription),
   // Agent flows and use case diagrams are flowcharts under another name: same layout, shapes and SmartArt rule.

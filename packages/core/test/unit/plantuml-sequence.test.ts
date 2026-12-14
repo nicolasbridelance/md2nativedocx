@@ -18,7 +18,7 @@ test('detection: other PlantUML diagrams are recognised and named, not drawn as 
   assert.equal(detectDiagramType(uml('start\n:Step;\nstop')).type, 'plantumlActivity');
   assert.equal(detectDiagramType(uml('[*] --> On')).type, 'plantumlState');
   assert.equal(detectDiagramType(uml('actor User\n(Login)\nUser -> (Login)')).label, 'PlantUML use case diagram');
-  assert.equal(detectDiagramType('@startmindmap\n* root\n@endmindmap').label, 'PlantUML mindmap');
+  assert.equal(detectDiagramType('@startmindmap\n* root\n@endmindmap').label, 'PlantUML mind map');
   // Mermaid is untouched.
   assert.equal(detectDiagramType('sequenceDiagram\n A->>B: x').type, 'sequence');
 });

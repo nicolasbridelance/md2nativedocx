@@ -8,6 +8,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ### Added
 - **PlantUML use case, component and deployment diagrams become editable Word diagrams**, in `.docx`, `.pptx` and
   `.odt`: stick figures, interfaces, components, nodes, databases and their frames, with connectors attached.
+- **PlantUML mind maps and work breakdown structures become editable Word diagrams** (`@startmindmap`,
+  `@startwbs`), branches on both sides and colours kept; a one-sided tree is a SmartArt hierarchy.
 - **PlantUML object and entity-relationship diagrams become editable Word diagrams**: objects, `map` and `json`
   boxes with their lines, entities with their attributes and their relations.
 
