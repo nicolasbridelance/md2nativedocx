@@ -1,14 +1,14 @@
 /* global Office Word */
 /**
  * The diagram sources kept in the open document (ADR 0016), through Office.js: custom XML parts, each named by the tag
- * of the content control around its drawing (diagram-source.mjs).
+ * of the content control around its drawing (`packages/cli/src/word/diagram-source.mjs`).
  *
  * Word's Undo brings back a drawing and its tag, not a custom XML part. So a source never changes under its id: each
  * version of a diagram has an id of its own, and this side remembers every source it has seen for as long as the pane
  * lives. {@link SourceStore.tidy} then makes the document's parts match its drawings again after an Undo or a Redo.
  */
 
-import { idOf, readSourcePart, SOURCE_NAMESPACE, sourcePart, tagOf } from './diagram-source.mjs';
+import { idOf, readSourcePart, SOURCE_NAMESPACE, sourcePart, tagOf } from '../../cli/src/word/diagram-source.mjs';
 
 /** Custom XML parts through Word's own API. Without them, diagrams are inserted as before, with no source. */
 export const canKeepSources = () => Office.context.requirements.isSetSupported('WordApi', '1.4');

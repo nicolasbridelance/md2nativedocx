@@ -42,7 +42,8 @@
 import { openZip } from '../../web/src/zip.mjs';
 import { flatOpcFromPackage } from './flat-opc.mjs';
 import { createDiagramEditor } from './diagram-editor.mjs';
-import { holdsDrawing, newSourceId, withFreshDrawingIds, withParagraphLook, withRoomAfterDiagram, withSourceControls } from './diagram-source.mjs';
+import { newSourceId, withSourceControls } from '../../cli/src/word/diagram-source.mjs';
+import { holdsDrawing, withFreshDrawingIds, withParagraphLook, withRoomAfterDiagram } from './diagram-ooxml.mjs';
 import { SourceStore, canKeepSources, selectedControl, selectedPlace } from './diagram-store.mjs';
 import { withDestinationStyles } from './destination-styles.mjs';
 import { documentLanguage } from './destination-language.mjs';
@@ -192,10 +193,11 @@ const drawOptions = () => ({ smartArt: settings.smartArt, smartArtStyle: setting
 /**
  * @param {string} markdown
  * @param {{ cx: number, cy: number } | null} drawingExtent
- * @param {{ lang?: string, destinationLang?: string, markSources?: boolean }} [language] A BCP 47 tag: `lang` for a new document,
- *   unless the Markdown sets one; `destinationLang` for a paste, the destination document's, whatever the
- *   Markdown says (the engine's options of the same names). `markSources`: each diagram's text in the
- *   result's `sources`, marked in the document for insertAt.
+ * @param {{ lang?: string, destinationLang?: string, markSources?: boolean, diagramSource?: boolean }} [language] A BCP 47
+ *   tag: `lang` for a new document, unless the Markdown sets one; `destinationLang` for a paste, the destination
+ *   document's, whatever the Markdown says (the engine's options of the same names). `markSources`: each diagram's
+ *   text in the result's `sources`, marked in the document for insertAt. `diagramSource`: each diagram's text in the
+ *   `.docx` itself, for a new document (ADR 0018). Neither: no text kept.
  * @returns {Promise<{ document: Uint8Array, warnings: string[], diagrams: number, sources?: string[], types: Record<string, number>, kinds?: import('./pane-text.mjs').DiagramKinds, ms: number }>}
  */
 function convert(markdown, drawingExtent, language = {}) {
@@ -203,7 +205,7 @@ function convert(markdown, drawingExtent, language = {}) {
     format: 'docx',
     clipboardCopy: false, // the pane inserts the .docx itself
     ...drawOptions(),
-    ...(language.markSources ? { markSources: true } : {}),
+    ...(language.markSources ? { markSources: true } : { diagramSource: Boolean(language.diagramSource) }),
     ...(drawingExtent ? { drawingExtent } : {}),
     ...(language.lang ? { lang: language.lang } : {}),
     ...(language.destinationLang ? { destinationLang: language.destinationLang } : {}),
@@ -377,7 +379,7 @@ const keepsSources = () => settings.keepSources && canKeepSources();
  */
 async function insertAt(target, docx, sources = []) {
   const ids = sources.map(newSourceId);
-  const flat = await insertable(docx, (xml) => withRoomAfterDiagram(withSourceControls(xml, ids)));
+  const flat = await insertable(docx, (xml) => withRoomAfterDiagram(withSourceControls(xml, (key) => ids[Number(key)])));
   await Word.run(target, async (context) => {
     sources.forEach((source, i) => store.add(context, ids[i], source));
     const inserted = target.insertOoxml(flat, Word.InsertLocation.replace);
@@ -643,7 +645,9 @@ async function openAsDocument(markdown) {
   try {
     // No drawing extent: the new document has the project's template and its page, as the CLI's export.
     // Word's editing language, as a document made with File > New would have; the engine keeps only a tag.
-    const result = await convert(markdown, null, { lang: Office.context.contentLanguage });
+    // The new document carries its diagrams' text in its own package, as one the CLI writes (ADR 0018): no
+    // Office.js call is needed for it, only the person's setting.
+    const result = await convert(markdown, null, { lang: Office.context.contentLanguage, diagramSource: settings.keepSources });
     try {
       await Word.run(async (context) => {
         context.application.createDocument(base64(result.document)).open();

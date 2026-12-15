@@ -8,7 +8,8 @@
  * place the drawing is in, as one change Word's Undo takes back.
  */
 
-import { idOf, holdsDrawing, holdsText, drawingState, newSourceId, paragraphLook } from './diagram-source.mjs';
+import { idOf, newSourceId } from '../../cli/src/word/diagram-source.mjs';
+import { holdsDrawing, holdsText, drawingState, paragraphLook } from './diagram-ooxml.mjs';
 import { markControl, selectedControl, selectedPlace } from './diagram-store.mjs';
 import { diagramFence } from '../../web/src/diagram-blocks.mjs';
 

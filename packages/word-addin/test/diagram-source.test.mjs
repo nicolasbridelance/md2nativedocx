@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
-import { drawingState, holdsDrawing, holdsText, idOf, newSourceId, paragraphLook, readSourcePart, sourcePart, tagOf, withFreshDrawingIds, withParagraphLook, withRoomAfterDiagram, withSourceControls } from '../src/diagram-source.mjs';
+import { idOf, newSourceId, readSourcePart, sourceMark, sourcePart, tagOf, withSourceControls } from '../../cli/src/word/diagram-source.mjs';
+import { drawingState, holdsDrawing, holdsText, paragraphLook, withFreshDrawingIds, withParagraphLook, withRoomAfterDiagram } from '../src/diagram-ooxml.mjs';
 import { diagramFence, diagramSource } from '../../web/src/diagram-blocks.mjs';
-import { sourceMark } from '../../web/src/engine.mjs';
 
 const ID = '0123456789abcdef';
 const flat = (body) => `<pkg:package><pkg:part pkg:name="/word/document.xml"><pkg:xmlData><w:document><w:body>${body}<w:sectPr/></w:body></w:document></pkg:xmlData></pkg:part></pkg:package>`;
@@ -36,7 +36,7 @@ test('a part that is not ours, or not as we write it, is not read', () => {
 test('each marked drawing goes into a hidden control of its own, text boxes inside it untouched', () => {
   const drawing = `<w:p xmlns:w="x"><w:r>${BOX}</w:r></w:p>`;
   const xml = `<w:body><w:p/><w:p><w:r><w:t>t</w:t></w:r></w:p>${drawing}${sourceMark(0)}<w:p>m</w:p><w:tbl><w:tc>${drawing}${sourceMark(1)}</w:tc></w:tbl></w:body>`;
-  const out = withSourceControls(xml, [ID, 'fedcba9876543210']);
+  const out = withSourceControls(xml, (key) => [ID, 'fedcba9876543210'][Number(key)]);
   assert.doesNotMatch(out, /md2n-source/);
   assert.equal(out.match(/<w:sdt /g)?.length, 2);
   assert.equal(out.match(/<w15:appearance w15:val="hidden"\/>/g)?.length, 2);
@@ -46,8 +46,8 @@ test('each marked drawing goes into a hidden control of its own, text boxes insi
 });
 
 test('a mark with no id, or written by the Markdown itself, is only removed', () => {
-  assert.equal(withSourceControls(`<w:p></w:p>${sourceMark(3)}`, [ID]), '<w:p></w:p>');
-  assert.equal(withSourceControls(`${sourceMark(0)}<w:p></w:p>`, [ID]), '<w:p></w:p>');
+  assert.equal(withSourceControls(`<w:p></w:p>${sourceMark(3)}`, (key) => [ID][Number(key)]), '<w:p></w:p>');
+  assert.equal(withSourceControls(`${sourceMark(0)}<w:p></w:p>`, (key) => [ID][Number(key)]), '<w:p></w:p>');
 });
 
 test('a diagram alone in its paragraph is told from a picture and from a paragraph with text', () => {
@@ -85,7 +85,7 @@ test('an empty paragraph after a diagram that ends the content, and after nothin
   const smartArt = '<w:p><w:r><w:drawing><dgm:relIds/></w:drawing></w:r></w:p>';
   for (const end of [shapes, smartArt]) {
     assert.equal(withRoomAfterDiagram(body(end)), body(`${end}<w:p/>`));
-    const controlled = withSourceControls(body(`${end}${sourceMark(0)}`), [ID]);
+    const controlled = withSourceControls(body(`${end}${sourceMark(0)}`), (key) => [ID][Number(key)]);
     assert.ok(withRoomAfterDiagram(controlled).includes('</w:sdt><w:p/><w:sectPr>'));
   }
   for (const end of ['', `${shapes}<w:p><w:r><w:t>caption</w:t></w:r></w:p>`, '<w:p><w:r><w:drawing><pic:pic/></w:drawing></w:r></w:p>', `<w:tbl><w:tc>${shapes}</w:tc></w:tbl>`]) {
@@ -104,4 +104,33 @@ test('drawing ids move together with the connectors that name them, and nothing 
   );
   const id = Number(/id="(\d+)"/.exec(withFreshDrawingIds('<wp:docPr id="1" name="x"/>'))?.[1]);
   assert.ok(id > 2 ** 24 && id < 2 ** 31);
+});
+
+/** A seeded generator (mulberry32), so a failure comes back the same at each run. @param {number} seed */
+function random(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+  };
+}
+const PIECES = ['&', '<', '>', '"', "'", '&amp;', '&#x41;', '&#1114112;', ']]>', '<!', '<!DOCTYPE x>', '<?xml?>', '\r\n', '\r', '\n', ' ', '\u0000', '\u0008', '\uD800', '￾', 'é', '图', '🙂', 'A --> B', '%% c', 'id="0123456789abcdef"', '</diagram>', '<diagram>'];
+
+test('fuzz: any source comes back as itself, less what XML cannot hold; any text read never throws', () => {
+  const next = random(0x0018);
+  const text = (length) => Array.from({ length }, () => PIECES[Math.floor(next() * PIECES.length)]).join('');
+  for (let run = 0; run < 2000; run += 1) {
+    const source = text(Math.floor(next() * 40));
+    const xml = sourcePart(ID, source);
+    const expected = source.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]|\p{Surrogate}/gu, '');
+    assert.deepEqual(readSourcePart(xml), { id: ID, source: expected }, JSON.stringify(source));
+    // The same part cut, or with anything put inside it: read as ours only in the form written, never a throw.
+    const at = Math.floor(next() * xml.length);
+    for (const mutated of [xml.slice(0, at), xml.slice(0, at) + text(3) + xml.slice(at)]) {
+      const read = readSourcePart(mutated);
+      if (read !== null) assert.equal(read.id, ID);
+    }
+  }
 });
