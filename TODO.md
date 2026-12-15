@@ -62,7 +62,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
          retirer (2026-12-13, ADR 0016, UX_SPEC §2.16) ;
    - [ ] Word web et Mac (vrais clics et 30 diagrammes faits sous Windows le 2026-12-14) ; puis bouton du ruban et son icône, et le
          texte exact dans « Enregistrer en .md » au lieu de `[drawing: …]` ;
-   - [ ] décision du mainteneur : écrire aussi ces textes dans les `.docx` du CLI, de VS Code et du site (étend la règle 7) ;
+   - [ ] décision du mainteneur : écrire aussi ces textes dans les `.docx` du CLI, de VS Code, du site et d'Obsidian (étend la
+         règle 7) : **ADR 0018 proposé le 2026-12-15**, rien de codé ;
    - [ ] ensuite : accessibilité (contraste, vérificateur de Word, lecteur d'écran), puis spike PowerPoint, puis édition visuelle ;
    - [ ] **édition visuelle, type par type** (idée du 2026-12-14, **pas urgent** ; revient sur D12 d'UX_SPEC : accord du
          mainteneur à demander au moment de commencer). Règle : un geste existe s'il écrit quelque chose dans le texte.
@@ -834,6 +835,25 @@ LibreOffice, `test:oxml-validate`, puis un fichier `smartart-vNN-*` ouvert dans 
 - **HTML** (question du mainteneur, 2026-12-05, sens à préciser) : en sortie, Pandoc écrit le HTML mais
   les diagrammes demanderaient un traducteur SVG (extension de périmètre, à décider) ; en entrée, Pandoc
   lit le HTML, ce serait surtout un point d'entrée de plus dans le CLI et le site.
+### Alignement avec `VISION.md` (2026-12-15)
+
+Ce qui manque encore pour tenir la vision, rattaché à son étape. Chaque item passe par un ADR avant tout code, et aucun ne
+change l'ordre de travail ci-dessus (choix du mainteneur).
+
+- [ ] **Étape 2, identité stable au-delà des flowcharts** : séquence, classes, états, ER (l'identité est faite pour les
+      flowcharts, §2bis). Sans elle, la fusion de l'ADR 0015 compare le texte des formes pour ces types.
+- [ ] **Étape 2, niveaux de récupération communs** (reconnu, interprétable, ambigu, non représentable) : aujourd'hui propres à
+      chaque type dans `merge/`. Les nommer une fois, avec le même rapport pour la personne.
+- [ ] **Étape 3, un modèle intermédiaire que Word et VS Code partagent** : l'ADR 0016 (volet) et la comparaison de VS Code
+      (ADR 0015) lisent déjà le même texte ; décrire le contrat avant d'en ajouter un troisième usage.
+- [ ] **Étapes 4 et 5, corpus de conformité public** et contrat de `convert()` / `renderDiagram()` documenté (§2bis).
+- [ ] **Critères mesurables** plutôt que « le meilleur » : N cycles Word ⇄ Markdown sans dérive sur le corpus (`test-corpus/`).
+
+À débattre, **non engagé** (voir `VISION.md`, « Direction ») : positions déplacées à la main gardées (niveau « géométrique »,
+demande un layout contraint que Dagre n'offre pas, et ne doit pas salir le Markdown), reconnaissance par graphe quand les
+identifiants disparaissent (une fausse correspondance serait une perte silencieuse : préférer demander), modèle canonique de tout
+ce que Word contient (hors périmètre, règles 1 et 7).
+
 - **Aperçu en direct** : fait sur le site (2026-12-10) et dans VS Code (2026-12-11, même moteur et même page,
   `preview-engine.mjs` et `preview-page.mjs`). Reste :
   - **Texte réduit sur un écran à 100 %** (site et VS Code) : la page réduite par `transform: scale(0.75)`
