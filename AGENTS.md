@@ -11,6 +11,9 @@ Operating instructions for any AI coding agent (Claude Code, Cursor, Codex, or s
 
 ---
 
+> [`VISION.md`](VISION.md) is the compass (where the project is heading, three guiding principles). It is not a
+> spec: it never overrides the rules below, and a step it names still goes through an ADR before any code.
+
 ## Non-negotiable rules — read before writing any code
 
 1. **Stay inside scope.** The spec (§2) explicitly delegates generic Markdown parsing, tables,
