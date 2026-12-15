@@ -22,7 +22,8 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
 Branch `feat/diagram-source-parts` (worktree `md2nativedocx-src`, pushed, not merged). Done: writing (CLI, `convert()`, site;
 checked in real Word), VS Code setting `md2nativedocx.diagramSource.enabled` and Obsidian toggle, and reading back in
 Word → Markdown (CLI, VS Code, site; `packages/cli/src/word/kept-diagrams.mjs`, Word edits carried by `mergeDiagram`).
-Left (ADR « État »): the pane editor on a CLI document in real Word, the add-in's « Save as .md », merge pairing by the
+Also done: the add-in's Copy/Cut as Markdown and « Save as .md » (kept parts read by Office.js, `sourcePartsXml()`).
+Left (ADR « État »): the pane editor on a CLI document in real Word, merge pairing by the
 part. The site smoke test runs locally with `npx -y node@24 --experimental-wasm-exnref scripts/smoke.mjs`.
 Note: VISION.md and ADR 0018 had stayed on `feat/plantuml-types`, whose object/ER/mind-map commits are not on `main`
 yet either; only the three docs commits were cherry-picked here.
@@ -272,7 +273,7 @@ Open, in order:
 - **`feat/word-addin-spikes` is merged into `main` as it goes** (last merge `f8f438d`, green). **CI does
   not run on this branch** (`ci.yml`: pushes to `main` and `release/**`, PRs): run the tests locally before
   each merge, then watch CI on `main`. On this Windows machine, run them with
-  `npm_config_script_shell=bash` (cmd.exe does not expand the test globs); 11 CLI tests (no `zip`) and 2
+  `npm_config_script_shell=bash` (cmd.exe does not expand the test globs); 2
   extension tests (Git Bash's `tar`) always fail here, and Node 20's coverage report makes core exit 1
   with every test passing: anything else is real.
 
@@ -366,7 +367,8 @@ feedback, new PlantUML types, draw.io, ODF phase 2.
   clipboard 15, pandoc-filter 16, mcp 8; typecheck and lint clean. Open XML validator on a CLI `.docx`:
   the 13 known Pandoc errors only.
 - Local Windows quirks: npm test scripts using globs fail under `cmd` (run `node --test` from bash with
-  `shopt -s globstar`); no `zip` (11 CLI tests); no `pandoc` on `PATH`. CI is the reference.
+  `shopt -s globstar`); no `pandoc` on `PATH`. (The CLI tests no longer need `zip`: since 2026-12-15 they
+  write their archives with adm-zip.) CI is the reference.
 
 ## Waiting for the maintainer
 

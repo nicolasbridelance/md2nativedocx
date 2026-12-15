@@ -2,8 +2,9 @@
  * The converter's worker: everything slow happens here, so the page stays responsive. It downloads
  * `pandoc.wasm` (or takes it from the browser's cache), checks its SHA-256, compiles it, then converts
  * on request. Messages, page to worker: `{ type: 'start' }`, `{ type: 'convert', id, markdown, options }`, and
- * for the Word add-in's way back `{ type: 'to-markdown', id, flatOpc, allowLarge, paragraphs }`
- * (word-markdown.mjs, ADR 0014; with `paragraphs`, the live Markdown's reading of the whole document: the body's
+ * for the Word add-in's way back `{ type: 'to-markdown', id, flatOpc, allowLarge, paragraphs, sourceParts }`
+ * (word-markdown.mjs, ADR 0014; with `sourceParts`, the XML of the document's custom XML parts, which `getOoxml()`
+ * leaves out, each diagram comes back as the text the document keeps for it, ADR 0018; with `paragraphs`, the live Markdown's reading of the whole document: the body's
  * paragraph texts as well, word-paragraphs.mjs, and the sections read kept for its next reading,
  * word-read-cache.mjs), `{ type: 'warm', read }` to run Pandoc once at a quiet time (no answer), and
  * for a `.docx` dropped on the page `{ type: 'docx-to-markdown', id, bytes, allowLarge, imageFolder }` (docx-file.mjs, ADR 0014 §B and §C).
@@ -231,12 +232,23 @@ self.onmessage = (event) => {
     pendingPreview = { id: message.id, mode: message.mode === 'whole' ? 'whole' : 'sections', markdown: message.markdown, options: message.options, known: message.known };
     if (!waiting) queue = queue.then(runPreview);
   } else if (message?.type === 'to-markdown') {
-    const { id, flatOpc, allowLarge, paragraphs } = message;
+    const { id, flatOpc, allowLarge, paragraphs, sourceParts } = message;
     queue = queue.then(async () => {
       try {
         const { pandoc } = await ensureEngine();
         const t0 = performance.now();
         const live = paragraphs === true;
+        if (Array.isArray(sourceParts) && !live) {
+          // Copy or Save as .md: each diagram as the text the document keeps for it (ADR 0018), as for a dropped .docx.
+          // The size is checked first, by the reading of the content itself, before any kept text is drawn again.
+          const content = String(flatOpc);
+          const { convert } = await ensureEngine();
+          const kept = await keptDiagramSources(content, keptDrawer(convert), { allowLarge: allowLarge === true, sourceParts });
+          const result = markdownFromWord(pandoc.convert, content, { allowLarge: allowLarge === true, kept: kept.sources });
+          reportKept(result.report, kept);
+          post({ type: 'markdown', id, ...result, ms: Math.round(performance.now() - t0) });
+          return;
+        }
         const result = markdownFromWord(pandoc.convert, String(flatOpc), { allowLarge: allowLarge === true, paragraphs: live, ...(live ? { cache: liveCache } : {}) });
         post({ type: 'markdown', id, ...result, ms: Math.round(performance.now() - t0) });
       } catch (err) {
@@ -299,11 +311,7 @@ self.onmessage = (event) => {
         // passed (base64 makes pictures a third larger), within its own hard ceiling, as in the CLI.
         const pictures = namedPictures(String(imageFolder));
         const result = markdownFromWord(pandoc.convert, flatOpc, { allowLarge: true, pictures: pictures.store, kept: kept.sources });
-        Object.assign(result.report, {
-          ...(kept.applied ? { keptChanges: kept.applied } : {}),
-          ...(kept.notCarried.length ? { keptNotCarried: kept.notCarried.length } : {}),
-          ...(kept.setAside ? { keptSetAside: kept.setAside } : {}),
-        });
+        reportKept(result.report, kept);
         post({ type: 'markdown', id, ...result, images: pictures.images, ms: Math.round(performance.now() - t0) }, pictures.images.map((image) => image.data.buffer));
       } catch (err) {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusalOf(err) });
@@ -311,6 +319,19 @@ self.onmessage = (event) => {
     });
   }
 };
+
+/**
+ * Adds to a way back's report what became of the diagram texts the document keeps (ADR 0018).
+ * @param {import('../../cli/src/word/word-markdown.mjs').WordMarkdownReport} report
+ * @param {import('../../cli/src/word/kept-diagrams.mjs').KeptDiagrams} kept
+ */
+function reportKept(report, kept) {
+  Object.assign(report, {
+    ...(kept.applied ? { keptChanges: kept.applied } : {}),
+    ...(kept.notCarried.length ? { keptNotCarried: kept.notCarried.length } : {}),
+    ...(kept.setAside ? { keptSetAside: kept.setAside } : {}),
+  });
+}
 
 /**
  * What the page needs to say why ADR 0014 refused something and, for a size the person may accept, to offer

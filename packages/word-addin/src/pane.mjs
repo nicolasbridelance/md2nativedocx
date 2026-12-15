@@ -44,7 +44,7 @@ import { flatOpcFromPackage } from './flat-opc.mjs';
 import { createDiagramEditor } from './diagram-editor.mjs';
 import { newSourceId, withSourceControls } from '../../cli/src/word/diagram-source.mjs';
 import { holdsDrawing, withFreshDrawingIds, withParagraphLook, withRoomAfterDiagram } from './diagram-ooxml.mjs';
-import { SourceStore, canKeepSources, selectedControl, selectedPlace } from './diagram-store.mjs';
+import { SourceStore, canKeepSources, selectedControl, selectedPlace, sourcePartsXml } from './diagram-store.mjs';
 import { withDestinationStyles } from './destination-styles.mjs';
 import { documentLanguage } from './destination-language.mjs';
 import { drawingExtentFromPageSetup, drawingExtentInCell } from './page-extent.mjs';
@@ -220,10 +220,12 @@ function convert(markdown, drawingExtent, language = {}) {
  * @param {boolean} allowLarge The person chose to go on above the size asked about.
  * @param {boolean} [paragraphs] The live Markdown's reading of the whole document: also the text of each
  *   body paragraph, as Word counts them, and the sections read kept in the worker for its next reading.
+ * @param {string[]} [sourceParts] The XML of the document's kept-source parts (`sourcePartsXml()`): each diagram then
+ *   comes back as the text the document keeps for it (ADR 0018), brought up to date with what was changed in Word.
  * @returns {Promise<{ markdown: string, report: import('../../cli/src/word/word-markdown.mjs').WordMarkdownReport, paragraphs?: string[], ms: number }>}
  */
-function toMarkdown(flatOpc, allowLarge, paragraphs = false) {
-  return ask({ type: 'to-markdown', flatOpc, allowLarge, paragraphs });
+function toMarkdown(flatOpc, allowLarge, paragraphs = false, sourceParts = undefined) {
+  return ask({ type: 'to-markdown', flatOpc, allowLarge, paragraphs, ...(sourceParts ? { sourceParts } : {}) });
 }
 
 // --- Word ---------------------------------------------------------------------------------------------
@@ -749,7 +751,7 @@ async function copyAsMarkdown(allowLarge = false) {
       return;
     }
     selection = taken.selection;
-    const result = await toMarkdown(taken.flatOpc, allowLarge);
+    const result = await toMarkdown(taken.flatOpc, allowLarge, false, await sourcePartsXml());
     const notes = wayBackNotes(t, result.report);
     const written = await writeClipboard(result.markdown);
     if (!written) {
@@ -805,7 +807,7 @@ async function saveAsMarkdown(allowLarge = false) {
   showFeedback(null);
   showCard('busy', t.verbs.save.busy);
   try {
-    const result = await toMarkdown(await documentOoxml(), allowLarge);
+    const result = await toMarkdown(await documentOoxml(), allowLarge, false, await sourcePartsXml());
     if (!result.markdown.trim()) {
       showCard('info', t.emptyDocument);
       return;

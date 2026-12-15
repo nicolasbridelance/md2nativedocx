@@ -44,7 +44,7 @@ const ITEM = /^customXml\/item\d+\.xml$/;
 /**
  * The sources kept in a Word document, by id. Two parts with the same id name no source: which one is right cannot be
  * told.
- * @param {Array<{ name: string, data: string | Uint8Array }>} parts
+ * @param {string[]} parts The XML of the document's custom XML parts.
  * @returns {{ kept: Map<string, string>, setAside: number }}
  */
 function keptParts(parts) {
@@ -53,9 +53,9 @@ function keptParts(parts) {
   /** @type {Set<string>} */
   const twice = new Set();
   let dropped = 0;
-  for (const part of parts) {
-    if (!ITEM.test(part.name) || typeof part.data !== 'string' || !part.data.includes(SOURCE_NAMESPACE)) continue;
-    const read = readSourcePart(part.data);
+  for (const xml of parts) {
+    if (!xml.includes(SOURCE_NAMESPACE)) continue;
+    const read = readSourcePart(xml);
     if (!read) dropped++;
     else if (kept.has(read.id)) twice.add(read.id);
     else kept.set(read.id, read.source);
@@ -75,12 +75,17 @@ function keptParts(parts) {
  *
  * @param {string} flatOpc Word content, as `markdownFromWord()` reads it.
  * @param {DrawDiagrams} draw
- * @param {{ allowLarge?: boolean }} [options] As for `markdownFromWord()`.
+ * @param {{ allowLarge?: boolean, sourceParts?: string[] }} [options] `allowLarge` as for `markdownFromWord()`.
+ *   `sourceParts`: the XML of the document's custom XML parts, for content that does not carry them, as the flat OPC
+ *   Word's `getOoxml()` gives for a range (the Word add-in reads them through Office.js); read in the same form, under
+ *   the same checks, as parts of the package.
  * @returns {Promise<KeptDiagrams>}
  */
 export async function keptDiagramSources(flatOpc, draw, options = {}) {
   const parts = partsFromFlatOpc(flatOpc, { allowLarge: options.allowLarge });
-  const { kept, setAside } = keptParts(parts);
+  const inPackage = parts.filter((part) => ITEM.test(part.name) && typeof part.data === 'string').map((part) => /** @type {string} */ (part.data));
+  const given = (options.sourceParts ?? []).filter((xml) => typeof xml === 'string');
+  const { kept, setAside } = keptParts([...inPackage, ...given]);
   /** @type {Map<string, string>} */
   const sources = new Map();
   /** @type {KeptDiagrams['notCarried']} */

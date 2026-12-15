@@ -107,5 +107,9 @@ document qui en contient déjà (ids de parties distincts). Le « document venu 
   puis seule si le lot se décale) ; la taille reste celle que l'ADR 0014 accepte. Le serveur MCP ne lit pas de `.docx`.
 - **Fusion (ADR 0015)** : inchangée. Elle part du Markdown de l'auteur, qui a déjà le texte exact ; la partie ne l'aiderait
   qu'à apparier un diagramme à la fois déplacé et retouché dans Word (`TODO.md`).
-- **Reste** : ouvrir l'éditeur du volet sur un document venu du CLI (vrai Word) ; « Enregistrer en .md » de l'add-in
-  (il lit la sélection par Office.js, sans les parties) ; READMEs.
+- **Add-in, « Copier / Couper en Markdown » et « Enregistrer en .md »** : `getOoxml()` ne contient pas les parties
+  `customXml/` ; le volet les lit par Office.js (`sourcePartsXml()`, `diagram-store.mjs`) et les donne au worker à côté du
+  contenu (`sourceParts` de `keptDiagramSources()`), qui les vérifie comme celles d'un `.docx`. Le Markdown en direct du
+  volet reste lu depuis les dessins (il est relu à chaque frappe). Test : smoke test du site (mêmes sources, parties
+  données à part).
+- **Reste** : ouvrir l'éditeur du volet sur un document venu du CLI (vrai Word) ; READMEs.

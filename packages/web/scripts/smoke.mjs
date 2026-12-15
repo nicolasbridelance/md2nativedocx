@@ -180,7 +180,8 @@ const markedXml = (await openZip(marked.document)).pkg.readText('word/document.x
 if (marked.sources?.length !== 2 || !/<\/w:p><!--md2n-source:0-->[\s\S]*<\/w:p><!--md2n-source:1-->/.test(markedXml)) fail(`diagram sources not marked: ${marked.sources?.length}`);
 // A file the site writes keeps them in its own package, as the CLI does (ADR 0018); diagramSource: false keeps none.
 const twoDiagrams = `\`\`\`mermaid\n${FLOW}\n\`\`\`\n\n\`\`\`mermaid\n%%| label: fig-a\n${SEQUENCE}\n\`\`\`\n`;
-const keptPkg = (await openZip((await convert(twoDiagrams, { clipboardCopy: false })).document)).pkg;
+const keptDocument = (await convert(twoDiagrams, { clipboardCopy: false })).document;
+const keptPkg = (await openZip(keptDocument)).pkg;
 const keptParts = keptPkg.names().filter((n) => /^customXml\/item\d+\.xml$/.test(n)).sort().map((n) => readSourcePart(keptPkg.readText(n)));
 const keptTags = [...keptPkg.readText('word/document.xml').matchAll(/<w:tag w:val="md2nativedocx:([0-9a-f]{16})"/g)].map((m) => m[1]);
 if (JSON.stringify(keptParts.map((p) => p?.source)) !== JSON.stringify(marked.sources) || JSON.stringify(keptTags) !== JSON.stringify(keptParts.map((p) => p?.id)))
@@ -189,12 +190,21 @@ if (/md2n-source/.test(keptPkg.readText('word/document.xml'))) fail('a source ma
 const unkeptPkg = (await openZip((await convert(twoDiagrams, { clipboardCopy: false, diagramSource: false })).document)).pkg;
 if (unkeptPkg.names().some((n) => n.startsWith('customXml/')) || /md2n-source|<w:sdt\b/.test(unkeptPkg.readText('word/document.xml'))) fail('diagramSource: false kept a source');
 // That file read back, as the page does with a .docx (ADR 0018 point 6): each diagram as its kept text.
-const keptFlat = await flatOpcFromDocx((await convert(twoDiagrams, { clipboardCopy: false })).document, { inflate: streamInflater });
+const keptFlat = await flatOpcFromDocx(keptDocument, { inflate: streamInflater });
 const keptRead = await keptDiagramSources(keptFlat, keptDrawer(convert), { allowLarge: true });
 const keptBack = markdownFromWord(pandoc.convert, keptFlat, { kept: keptRead.sources });
 if (keptBack.report.keptSources !== 2 || !keptBack.markdown.includes(FLOW) || !keptBack.markdown.includes(SEQUENCE) || keptRead.applied || keptRead.notCarried.length) {
   fail(`kept sources not read back: ${JSON.stringify({ report: keptBack.report, applied: keptRead.applied, notCarried: keptRead.notCarried })}\n${keptBack.markdown}`);
 }
+// The Word add-in's Copy and Save as .md: getOoxml() has no custom XML part, Office.js gives them beside it.
+const withoutParts = keptFlat.replace(/<pkg:part\b[^>]*pkg:name="\/customXml\/[^"]*"[^>]*>[\s\S]*?<\/pkg:part>/g, '');
+if ((await keptDiagramSources(withoutParts, keptDrawer(convert), { allowLarge: true })).sources.size !== 0) fail('custom XML parts not taken out of the flat OPC');
+const keptGiven = await keptDiagramSources(withoutParts, keptDrawer(convert), {
+  allowLarge: true,
+  sourceParts: keptPkg.names().filter((n) => /^customXml\/item\d+\.xml$/.test(n)).map((n) => keptPkg.readText(n)),
+});
+const givenBack = markdownFromWord(pandoc.convert, withoutParts, { kept: keptGiven.sources });
+if (givenBack.markdown !== keptBack.markdown || givenBack.report.keptSources !== 2) fail(`kept sources given beside the content not read back:\n${givenBack.markdown}`);
 const alone = previewer.diagram(FLOW);
 if (alone.error || !alone.html.includes('<svg')) fail(`diagram preview: ${alone.error}`);
 if (!previewer.diagram('not a diagram').empty || alone.empty) fail('diagram preview: a source the core cannot draw not told from one it can');

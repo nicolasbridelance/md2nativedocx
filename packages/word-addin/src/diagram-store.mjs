@@ -13,6 +13,24 @@ import { idOf, readSourcePart, SOURCE_NAMESPACE, sourcePart, tagOf } from '../..
 /** Custom XML parts through Word's own API. Without them, diagrams are inserted as before, with no source. */
 export const canKeepSources = () => Office.context.requirements.isSetSupported('WordApi', '1.4');
 
+/**
+ * The XML of the document's kept-source parts, for Word → Markdown (ADR 0018 point 6): `getOoxml()` leaves custom XML
+ * parts out, so the worker is given them beside the content and checks them as it checks the parts of a `.docx`.
+ * None where Word has no custom XML parts.
+ * @returns {Promise<string[]>}
+ */
+export async function sourcePartsXml() {
+  if (!canKeepSources()) return [];
+  return Word.run(async (context) => {
+    const parts = context.document.customXmlParts.getByNamespace(SOURCE_NAMESPACE);
+    parts.load('items/id');
+    await context.sync();
+    const xml = parts.items.map((part) => part.getXml());
+    await context.sync();
+    return xml.map((x) => x.value);
+  });
+}
+
 export class SourceStore {
   constructor() {
     /** @type {Map<string, string>} */
