@@ -19,9 +19,11 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
 
 ## In progress: diagram source in every .docx (ADR 0018, started 2026-12-15; read this first)
 
-Branch `feat/diagram-source-parts` (worktree `md2nativedocx-src`). Writing is done and checked in real Word for the CLI,
-`convert()` and the site; what is left is listed at the end of `docs/adr/0018-diagram-source-in-every-docx.md`
-(« État »): VS Code and Obsidian settings, the editor pane on a CLI document, reading the part back (point 6), docs.
+Branch `feat/diagram-source-parts` (worktree `md2nativedocx-src`, pushed, not merged). Done: writing (CLI, `convert()`, site;
+checked in real Word), VS Code setting `md2nativedocx.diagramSource.enabled` and Obsidian toggle, and reading back in
+Word → Markdown (CLI, VS Code, site; `packages/cli/src/word/kept-diagrams.mjs`, Word edits carried by `mergeDiagram`).
+Left (ADR « État »): the pane editor on a CLI document in real Word, the add-in's « Save as .md », merge pairing by the
+part. The site smoke test runs locally with `npx -y node@24 --experimental-wasm-exnref scripts/smoke.mjs`.
 Note: VISION.md and ADR 0018 had stayed on `feat/plantuml-types`, whose object/ER/mind-map commits are not on `main`
 yet either; only the three docs commits were cherry-picked here.
 
