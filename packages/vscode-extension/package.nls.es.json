@@ -82,6 +82,7 @@
   "command.copyBlockForWord.shortTitle": "Copiar para Word",
   "command.openSettings.title": "Configuración",
   "configuration.pptx.showSource.markdownDescription": "Exportación a PowerPoint: mostrar el código Mermaid de cada diagrama en un panel junto a él, en su diapositiva.",
+  "configuration.diagramSource.enabled.markdownDescription": "Conservar el texto Mermaid o PlantUML de cada diagrama dentro del `.docx`, invisible en Word, para que el complemento de Word, la conversión de Word a Markdown y la fusión de cambios de Word lean el diagrama tal como lo escribió. Desactívelo para un documento cuyo texto de diagramas diga más que el dibujo (un comentario `%%`, por ejemplo). Solo `.docx`.",
   "command.enableSetting.title": "Activar un ajuste de diagrama",
   "configuration.section.output": "Salida",
   "configuration.section.diagrams": "Diagramas",

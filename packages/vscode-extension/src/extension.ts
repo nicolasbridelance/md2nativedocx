@@ -191,6 +191,12 @@ function emojiFontEnabledSetting(): boolean {
   return vscode.workspace.getConfiguration('md2nativedocx').get<boolean>('emoji.forceColorFont', true);
 }
 
+/** `md2nativedocx.diagramSource.enabled` (ADR 0018, default on): each diagram's Mermaid or PlantUML text kept in
+ * the `.docx`, unseen in Word, for the add-in's editor, Word → Markdown and the merge. */
+function diagramSourceEnabledSetting(): boolean {
+  return vscode.workspace.getConfiguration('md2nativedocx').get<boolean>('diagramSource.enabled', true);
+}
+
 /** `md2nativedocx.wordCompatibilityCheck.enabled` (ADR 0007 part D) — on by
  * default, costs one extra `dotnet` subprocess per export (auto-provisioned
  * on first use, same as Pandoc) in exchange for a schema-conformance report
@@ -315,6 +321,7 @@ async function formatOptions(progress: vscode.Progress<{ message?: string }>, fo
     referenceDoc,
     smartArtEnabled: smartArtEnabledSetting(),
     nativeChartTypes: nativeChartTypesSetting(),
+    diagramSource: diagramSourceEnabledSetting(),
     smartArtStyle: smartArtStyleSetting(),
     layout,
     toc: tocEnabledSetting(),

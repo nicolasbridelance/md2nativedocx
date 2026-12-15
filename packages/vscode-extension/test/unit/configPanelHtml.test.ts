@@ -34,6 +34,7 @@ function baseState(overrides: Partial<ConfigState> = {}): ConfigState {
     smartArtStyle: 'colorful',
     nativeChartsEnabled: true,
     pptxShowSource: false,
+    diagramSourceEnabled: true,
     scope: 'user',
     ...overrides,
   };

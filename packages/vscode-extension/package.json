@@ -407,6 +407,12 @@
             "default": false,
             "markdownDescription": "%configuration.pptx.showSource.markdownDescription%",
             "order": 4
+          },
+          "md2nativedocx.diagramSource.enabled": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "%configuration.diagramSource.enabled.markdownDescription%",
+            "order": 5
           }
         }
       },

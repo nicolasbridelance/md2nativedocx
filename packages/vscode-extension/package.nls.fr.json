@@ -82,6 +82,7 @@
   "command.copyBlockForWord.shortTitle": "Copier pour Word",
   "command.openSettings.title": "Réglages",
   "configuration.pptx.showSource.markdownDescription": "Export PowerPoint : afficher la source Mermaid de chaque diagramme dans un panneau à côté de lui, sur sa diapositive.",
+  "configuration.diagramSource.enabled.markdownDescription": "Garder le texte Mermaid ou PlantUML de chaque diagramme dans le `.docx`, invisible dans Word, pour que l'add-in Word, la conversion Word → Markdown et la fusion des modifications Word relisent le diagramme tel que vous l'avez écrit. À désactiver pour un document dont le texte des diagrammes en dit plus que le dessin (un commentaire `%%`, par exemple). `.docx` seulement.",
   "command.enableSetting.title": "Activer un réglage de diagramme",
   "configuration.section.output": "Sortie",
   "configuration.section.diagrams": "Diagrammes",

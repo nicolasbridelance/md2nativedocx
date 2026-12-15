@@ -63,6 +63,8 @@ export interface ConfigState {
   smartArtStyle: string;
   nativeChartsEnabled: boolean;
   pptxShowSource: boolean;
+  /** ADR 0018: each diagram's Mermaid or PlantUML text kept in the `.docx`. */
+  diagramSourceEnabled: boolean;
   /** The effective `md2nativedocx.referenceDocument`, `''` if unset. Non-empty greys out every page
    * layout and typography control (spec §2.1: a custom template's own page setup wins). */
   referenceDocument: string;
@@ -108,6 +110,7 @@ export const PANEL_SETTINGS: Readonly<Record<SettingField, readonly [path: strin
   smartArtStyle: ['smartArt.style', 'colorful'],
   nativeChartsEnabled: ['nativeCharts.enabled', true],
   pptxShowSource: ['pptx.showSource', false],
+  diagramSourceEnabled: ['diagramSource.enabled', true],
 };
 
 const FIELD_BY_PATH = new Map(Object.entries(PANEL_SETTINGS).map(([field, [path]]) => [path, field as SettingField]));
@@ -276,7 +279,7 @@ const ACCENT_SWATCHES = ['4472C4', 'ED7D31', 'A5A5A5', 'FFC000', '5B9BD5', '70AD
 
 /** The settings of each section, for its reset button and its count of changed settings. */
 const GROUP_KEYS = {
-  diagrams: ['smartArt.enabled', 'smartArt.style', 'nativeCharts.enabled', 'pptx.showSource'],
+  diagrams: ['smartArt.enabled', 'smartArt.style', 'nativeCharts.enabled', 'pptx.showSource', 'diagramSource.enabled'],
   layout: [
     'layout.pageSize',
     'layout.orientation',
@@ -531,6 +534,7 @@ export function buildConfigPanelHtml(state: ConfigState, describe: Describe, non
     }),
     toggleRow(ctx, t('Native Word charts'), 'nativeCharts.enabled', state.nativeChartsEnabled, false),
     toggleRow(ctx, t('PowerPoint: Mermaid source beside each diagram'), 'pptx.showSource', state.pptxShowSource, false),
+    toggleRow(ctx, t("Keep each diagram's text in the .docx"), 'diagramSource.enabled', state.diagramSourceEnabled, false),
   ].join('\n');
 
   const structureGroup = [

@@ -178,6 +178,9 @@ export interface RunCliOptions {
    * `md2nativedocx.nativeCharts.enabled` — e.g. `['pie', 'xychart', 'radar']`. Empty keeps every chart as
    * shapes; omitted leaves the CLI's default (all three). */
   nativeChartTypes?: readonly string[];
+  /** Mirrors `md2nativedocx.diagramSource.enabled` (ADR 0018): `false` leaves each diagram's Mermaid or PlantUML
+   * text out of the `.docx` (the CLI's `--no-diagram-source`). Omitted leaves the CLI's default (kept). */
+  diagramSource?: boolean;
   /** Mirrors `md2nativedocx.smartArt.style` (only used when SmartArt is enabled). */
   smartArtStyle?: SmartArtStyleName;
   /** See {@link LayoutOptions}. */
@@ -254,6 +257,7 @@ function runCli(input: string, output: string, cwd: string, options: RunCliOptio
   // SmartArt and charts are on by default in the CLI too, so a setting turned off is passed as an explicit `0`.
   if (options.smartArtEnabled !== undefined) env.MD2NATIVEDOCX_ENABLE_SMARTART = options.smartArtEnabled ? '1' : '0';
   if (options.nativeChartTypes !== undefined) env.MD2NATIVEDOCX_NATIVE_CHARTS = options.nativeChartTypes.length > 0 ? options.nativeChartTypes.join(',') : '0';
+  if (options.diagramSource === false) env.MD2NATIVEDOCX_DIAGRAM_SOURCE = '0';
   if (options.smartArtStyle) env.MD2NATIVEDOCX_SMARTART_STYLE = options.smartArtStyle;
   const layout = options.layout;
   if (layout) {

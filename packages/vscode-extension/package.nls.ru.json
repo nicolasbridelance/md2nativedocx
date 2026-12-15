@@ -82,6 +82,7 @@
   "command.copyBlockForWord.shortTitle": "Копировать для Word",
   "command.openSettings.title": "Настройки",
   "configuration.pptx.showSource.markdownDescription": "Экспорт в PowerPoint: показывать исходный код Mermaid каждой диаграммы на панели рядом с ней на слайде.",
+  "configuration.diagramSource.enabled.markdownDescription": "Сохранять текст Mermaid или PlantUML каждой диаграммы внутри `.docx`, невидимым в Word, чтобы надстройка Word, преобразование Word → Markdown и слияние правок из Word читали диаграмму в том виде, в каком вы её написали. Отключите для документа, текст диаграмм которого сообщает больше, чем рисунок (например, комментарий `%%`). Только `.docx`.",
   "command.enableSetting.title": "Включить настройку диаграмм",
   "configuration.section.output": "Вывод",
   "configuration.section.diagrams": "Диаграммы",
