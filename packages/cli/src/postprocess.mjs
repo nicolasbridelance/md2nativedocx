@@ -653,7 +653,7 @@ function nextSmartArtPartNumber(pkg) {
 }
 
 /** A relationship `Id` not already present in `relsXml`, built from `prefix` + an incrementing counter. */
-function nextFreeRelId(relsXml, prefix) {
+export function nextFreeRelId(relsXml, prefix) {
   let n = 1;
   while (relsXml.includes(`Id="${prefix}${n}"`)) n += 1;
   return `${prefix}${n}`;

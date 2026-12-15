@@ -71,6 +71,8 @@ export const messages = {
   optSmartArtHint: 'Procesos, ciclos, árboles, mapas mentales y cronologías se convierten en SmartArt que puede cambiar de estilo en Word.',
   optCharts: 'Gráficos de Word',
   optChartsHint: 'Los gráficos circulares, de barras, de líneas y radiales se convierten en gráficos de Word con datos editables.',
+  optSource: 'Conservar el texto de los diagramas en el archivo',
+  optSourceHint: 'El texto Mermaid o PlantUML de cada diagrama viaja, invisible, dentro del .docx, para que el complemento de Word y la vuelta a Markdown lo lean tal como se escribió. Puede decir más que el dibujo (un comentario %%).',
   optToc: 'Tabla de contenido',
   optTocHint: 'Word la rellena al abrir el documento.',
   optLang: 'Idioma del documento',

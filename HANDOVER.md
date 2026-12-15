@@ -17,6 +17,14 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## In progress: diagram source in every .docx (ADR 0018, started 2026-12-15; read this first)
+
+Branch `feat/diagram-source-parts` (worktree `md2nativedocx-src`). Writing is done and checked in real Word for the CLI,
+`convert()` and the site; what is left is listed at the end of `docs/adr/0018-diagram-source-in-every-docx.md`
+(« État »): VS Code and Obsidian settings, the editor pane on a CLI document, reading the part back (point 6), docs.
+Note: VISION.md and ADR 0018 had stayed on `feat/plantuml-types`, whose object/ER/mind-map commits are not on `main`
+yet either; only the three docs commits were cherry-picked here.
+
 ## In progress: the remaining PlantUML types, then draw.io (started 2026-12-14; read this first)
 
 The maintainer asked for the PlantUML and draw.io types not handled yet.

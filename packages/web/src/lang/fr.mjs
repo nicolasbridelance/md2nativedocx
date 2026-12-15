@@ -71,6 +71,8 @@ export const messages = {
   optSmartArtHint: 'Processus, cycles, arbres, cartes mentales et frises deviennent des SmartArt que Word sait restyler.',
   optCharts: 'Graphiques Word',
   optChartsHint: 'Camemberts, barres, courbes et radars deviennent des graphiques Word aux données modifiables.',
+  optSource: 'Texte des diagrammes gardé dans le fichier',
+  optSourceHint: 'Le texte Mermaid ou PlantUML de chaque diagramme voyage, invisible, dans le .docx : le complément Word et le retour vers Markdown le relisent tel qu\'il a été écrit. Il peut en dire plus que le dessin (un commentaire %%).',
   optToc: 'Table des matières',
   optTocHint: 'Word la remplit à l’ouverture du document.',
   optLang: 'Langue du document',

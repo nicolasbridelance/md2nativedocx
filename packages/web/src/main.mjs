@@ -30,13 +30,14 @@ const engineAction = /** @type {HTMLButtonElement} */ ($('engine-action'));
 const options = {
   smartArt: /** @type {HTMLInputElement} */ ($('opt-smartart')),
   nativeCharts: /** @type {HTMLInputElement} */ ($('opt-charts')),
+  diagramSource: /** @type {HTMLInputElement} */ ($('opt-source')),
   toc: /** @type {HTMLInputElement} */ ($('opt-toc')),
 };
 /** The document language: empty for the browser's, else a tag the person typed (`.docx` and `.odt`). */
 const languageInput = /** @type {HTMLInputElement} */ ($('opt-lang'));
 const formatInputs = /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('input[name="format"]')]);
 /** Which options mean something for each format (a deck has no SmartArt, charts or table of contents). */
-const OPTIONS_FOR = { docx: ['smartArt', 'nativeCharts', 'toc'], odt: ['toc'], pptx: [] };
+const OPTIONS_FOR = { docx: ['smartArt', 'nativeCharts', 'diagramSource', 'toc'], odt: ['toc'], pptx: [] };
 const MIME = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
@@ -334,6 +335,7 @@ async function prepare() {
       title: documentTitle(named) || cleanFileName(baseName(sourceName)) || undefined,
       smartArt: options.smartArt.checked,
       nativeCharts: options.nativeCharts.checked,
+      diagramSource: options.diagramSource.checked,
       toc: options.toc.checked,
       ...(wordPictures ? { resources: pictureFiles(wordPictures) } : {}),
       ...(format === 'pptx' ? {} : { lang: documentLanguage() }),

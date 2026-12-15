@@ -74,6 +74,8 @@ export const messages = {
   optSmartArtHint: '流程、循环、树、思维导图和时间线会变成 SmartArt，可在 Word 中重新设置样式。',
   optCharts: 'Word 图表',
   optChartsHint: '饼图、条形图、折线图和雷达图会变成数据可编辑的 Word 图表。',
+  optSource: '在文件中保留图表文本',
+  optSourceHint: '每个图表的 Mermaid 或 PlantUML 文本会以不可见的方式随 .docx 保存，Word 加载项和转回 Markdown 时可以按原样读取。它可能比图形透露更多内容（例如 %% 注释）。',
   optToc: '目录',
   optTocHint: 'Word 会在打开文档时填写目录。',
   optLang: '文档语言',

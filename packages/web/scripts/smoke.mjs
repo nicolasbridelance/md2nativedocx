@@ -12,6 +12,7 @@ import { openZip } from '../src/zip.mjs';
 import { markdownFromWord } from '../../cli/src/word/word-markdown.mjs';
 import { flatOpcFromDocx, streamInflater } from '../../cli/src/word/docx-file.mjs';
 import { namedPictures } from '../../cli/src/word/word-pictures.mjs';
+import { readSourcePart } from '../../cli/src/word/diagram-source.mjs';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const fail = (message) => {
@@ -176,6 +177,16 @@ const SEQUENCE = 'sequenceDiagram\n  Alice->>Bob: Hello';
 const marked = await convert(`\`\`\`mermaid\n${FLOW}\n\`\`\`\n\n\`\`\`mermaid\n%%| label: fig-a\n${SEQUENCE}\n\`\`\`\n`, { clipboardCopy: false, markSources: true });
 const markedXml = (await openZip(marked.document)).pkg.readText('word/document.xml');
 if (marked.sources?.length !== 2 || !/<\/w:p><!--md2n-source:0-->[\s\S]*<\/w:p><!--md2n-source:1-->/.test(markedXml)) fail(`diagram sources not marked: ${marked.sources?.length}`);
+// A file the site writes keeps them in its own package, as the CLI does (ADR 0018); diagramSource: false keeps none.
+const twoDiagrams = `\`\`\`mermaid\n${FLOW}\n\`\`\`\n\n\`\`\`mermaid\n%%| label: fig-a\n${SEQUENCE}\n\`\`\`\n`;
+const keptPkg = (await openZip((await convert(twoDiagrams, { clipboardCopy: false })).document)).pkg;
+const keptParts = keptPkg.names().filter((n) => /^customXml\/item\d+\.xml$/.test(n)).sort().map((n) => readSourcePart(keptPkg.readText(n)));
+const keptTags = [...keptPkg.readText('word/document.xml').matchAll(/<w:tag w:val="md2nativedocx:([0-9a-f]{16})"/g)].map((m) => m[1]);
+if (JSON.stringify(keptParts.map((p) => p?.source)) !== JSON.stringify(marked.sources) || JSON.stringify(keptTags) !== JSON.stringify(keptParts.map((p) => p?.id)))
+  fail(`diagram sources not kept in the file: ${JSON.stringify(keptParts)} ${JSON.stringify(keptTags)}`);
+if (/md2n-source/.test(keptPkg.readText('word/document.xml'))) fail('a source mark was left in the file');
+const unkeptPkg = (await openZip((await convert(twoDiagrams, { clipboardCopy: false, diagramSource: false })).document)).pkg;
+if (unkeptPkg.names().some((n) => n.startsWith('customXml/')) || /md2n-source|<w:sdt\b/.test(unkeptPkg.readText('word/document.xml'))) fail('diagramSource: false kept a source');
 const alone = previewer.diagram(FLOW);
 if (alone.error || !alone.html.includes('<svg')) fail(`diagram preview: ${alone.error}`);
 if (!previewer.diagram('not a diagram').empty || alone.empty) fail('diagram preview: a source the core cannot draw not told from one it can');

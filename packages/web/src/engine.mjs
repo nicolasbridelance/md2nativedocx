@@ -27,6 +27,8 @@ import { detectDiagramType, renderDiagram, renderDiagramOdf, DiagramTooLargeErro
 // process); the browser converter is built from the same monorepo, so it imports the modules directly.
 import { postProcessPackage, injectSmartArtIntoPackage } from '../../cli/src/postprocess.mjs';
 import { injectChartsIntoPackage } from '../../cli/src/chartParts.mjs';
+import { injectDiagramSourcesIntoPackage } from '../../cli/src/diagramSourceParts.mjs';
+import { newSourceId, sourceMark } from '../../cli/src/word/diagram-source.mjs';
 import { memoryPartsSource } from '../../cli/src/docxPackage.mjs';
 import { markCriticMarkup } from '../../cli/src/criticMarkup.mjs';
 import { rewriteQuartoDiagramCells } from '../../cli/src/quartoFences.mjs';
@@ -86,7 +88,10 @@ export function setDocumentLanguage(ast, lang, { override = false } = {}) {
  * @property {boolean} [clipboardCopy] For a `.docx`: also write its "Copy for Word" form (default `true`).
  *   The Word add-in, which inserts the `.docx` itself, turns it off.
  * @property {boolean} [markSources] For a `.docx` the caller inserts into Word itself: each diagram drawn is followed by
- *   {@link sourceMark}, and its source is in the result's `sources`. The Word add-in ties the two in the document.
+ *   `sourceMark()` (packages/cli/src/word/diagram-source.mjs), and its source is in the result's `sources`. The Word
+ *   add-in ties the two in the document. `diagramSource` then does not apply.
+ * @property {boolean} [diagramSource] For a `.docx`: keep each diagram's text in the document (ADR 0018), in a custom XML
+ *   part Word does not show, as the CLI does (default `true`).
  * @property {string} [lang] For a `.docx` or `.odt`: the document's language (a BCP 47 tag such as `fr-FR`)
  *   when the Markdown sets none in its metadata, for Word's spelling and grammar; otherwise the bundled
  *   reference document's, `en-US`. The page passes the browser's language or the one chosen in its options,
@@ -123,13 +128,6 @@ export function setDocumentLanguage(ast, lang, { override = false } = {}) {
  * @property {{ html: string, text: string }} [copy] For a `.docx`: the clipboard form, `text/html` (diagrams
  *   as native shapes) and `text/plain` (the Markdown).
  */
-
-/**
- * What follows the paragraph of the `n`th diagram drawn when {@link ConvertOptions.markSources} asks for it, `n` its
- * index in `sources`. After the drawing, not around it: crossrefs.lua styles a captioned drawing by its first tag.
- * @param {number} n
- */
-export const sourceMark = (n) => `<!--md2n-source:${n}-->`;
 
 /** The callout filter's name in pandoc.wasm's file system: the CLI's `callouts.lua`, the same file. */
 export const CALLOUTS_FILTER = 'callouts.lua';
@@ -325,7 +323,7 @@ export function createConverter(pandoc, assets) {
         parts.push(...result.parts);
         kinds[result.kind] += 1;
         fragment = result.fragment;
-        if (options.markSources) fragment += sourceMark(drawn.push(source) - 1);
+        if (options.markSources || options.diagramSource !== false) fragment += sourceMark(drawn.push(source) - 1);
       } catch (err) {
         if (err instanceof DiagramTooLargeError) {
           // Deliberate fallback, as in the CLI: a visible note, the rest of the document converts.
@@ -364,6 +362,14 @@ export function createConverter(pandoc, assets) {
     const source = memoryPartsSource(parts);
     injectSmartArtIntoPackage(archive.pkg, source);
     injectChartsIntoPackage(archive.pkg, source, storedZip);
+    // The add-in ties the marks to their sources itself, through Office.js; a file gets them in its package.
+    if (!options.markSources) {
+      const sourceFor = (/** @type {string} */ key) => {
+        const text = /^\d+$/.test(key) ? drawn[Number(key)] : undefined;
+        return text === undefined ? null : { id: newSourceId(), source: text };
+      };
+      injectDiagramSourcesIntoPackage(archive.pkg, sourceFor, () => crypto.randomUUID());
+    }
     return { document: await archive.toBytes(), diagrams: found, kinds, ...(options.markSources ? { sources: drawn } : {}) };
   }
 

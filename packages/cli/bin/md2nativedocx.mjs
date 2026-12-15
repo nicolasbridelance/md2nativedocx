@@ -98,6 +98,10 @@ Options:
                         you will merge back with --merge-into: a flowchart's shapes keep its ids,
                         SmartArt only has its texts.
                         Same as MD2NATIVEDOCX_ENABLE_SMARTART=0
+  --no-diagram-source   Do not keep each diagram's Mermaid or PlantUML text in the .docx. It is
+                        kept by default, unseen in Word, so the Word add-in, .docx to .md and
+                        --merge-into read the diagram back as written; it may say more than
+                        the drawing (a %% comment). Same as MD2NATIVEDOCX_DIAGRAM_SOURCE=0
   --sandbox             For Markdown you did not write: Pandoc reads no image, local file,
                         URL or network share (images are left out, with a warning), nor a
                         bibliography or style the Markdown names (only --bibliography and
@@ -126,6 +130,8 @@ function parseArgs(argv) {
       args.toc = true;
     } else if (a === '--no-smartart') {
       args.noSmartArt = true;
+    } else if (a === '--no-diagram-source') {
+      args.noDiagramSource = true;
     } else if (a === '--lang') {
       args.lang = argv[++i];
       if (!args.lang) throw new CliError('Missing value for --lang', 2);
@@ -170,6 +176,7 @@ async function main() {
   if (args.sandbox) options.sandbox = true;
   if (args.toc) options.toc = true;
   if (args.noSmartArt) options.smartArt = false;
+  if (args.noDiagramSource) options.diagramSource = false;
   if (args.lang !== undefined) options.lang = args.lang;
 
   if (args.help) {

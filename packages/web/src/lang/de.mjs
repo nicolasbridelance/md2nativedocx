@@ -71,6 +71,8 @@ export const messages = {
   optSmartArtHint: 'Prozesse, Zyklen, Bäume, Mindmaps und Zeitachsen werden zu SmartArt-Grafiken, die Sie in Word neu gestalten können.',
   optCharts: 'Word-Diagramme',
   optChartsHint: 'Kreis-, Balken-, Linien- und Netzdiagramme werden zu Word-Diagrammen mit bearbeitbaren Daten.',
+  optSource: 'Diagrammtext in der Datei behalten',
+  optSourceHint: 'Der Mermaid- oder PlantUML-Text jedes Diagramms reist unsichtbar in der .docx mit, damit das Word-Add-in und der Weg zurück zu Markdown ihn so lesen, wie er geschrieben wurde. Er kann mehr verraten als die Zeichnung (ein %%-Kommentar).',
   optToc: 'Inhaltsverzeichnis',
   optTocHint: 'Word füllt es beim Öffnen des Dokuments aus.',
   optLang: 'Dokumentsprache',

@@ -77,6 +77,8 @@ export const messages = {
   optSmartArtHint: 'Processes, cycles, trees, mind maps and timelines become SmartArt you can restyle in Word.',
   optCharts: 'Word charts',
   optChartsHint: 'Pie, bar, line and radar charts become Word charts with editable data.',
+  optSource: 'Diagram text kept in the file',
+  optSourceHint: 'Each diagram\'s Mermaid or PlantUML text travels unseen in the .docx, so the Word add-in and the way back to Markdown read it as it was written. It may say more than the drawing (a %% comment).',
   optToc: 'Table of contents',
   optTocHint: 'Word fills it in when the document is opened.',
   optLang: 'Document language',

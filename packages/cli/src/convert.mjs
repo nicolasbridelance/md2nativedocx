@@ -30,7 +30,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { delimiter, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { postProcessDocx, injectSmartArtParts, injectChartParts } from './docxFiles.mjs';
+import { postProcessDocx, injectSmartArtParts, injectChartParts, injectDiagramSourceParts } from './docxFiles.mjs';
 import { markCriticMarkup } from './criticMarkup.mjs';
 import { rewriteQuartoDiagramCells } from './quartoFences.mjs';
 import { unclosedFenceDiagnostics } from './unclosedFences.mjs';
@@ -93,13 +93,14 @@ function nativeChartsEnv(setting) {
 }
 
 /** The environment Pandoc runs with: the caller's, minus `MD2NATIVEDOCX_*`, plus what `options` says. */
-function pandocEnvironment(options, { smartArtDir, chartDir, maxDrawingExtentEmu, landscape, citations }) {
+function pandocEnvironment(options, { smartArtDir, chartDir, sourceDir = null, maxDrawingExtentEmu, landscape, citations }) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('MD2NATIVEDOCX_')));
   // citations.lua reads it: under the sandbox, no bibliography or style the document names is read.
   if (options.sandbox) env.MD2NATIVEDOCX_SANDBOX = '1';
   if (citations.bibliography.length > 0) env.MD2NATIVEDOCX_BIBLIOGRAPHY = citations.bibliography.join(delimiter);
   if (citations.csl !== undefined) env.MD2NATIVEDOCX_CSL = citations.csl;
   if (smartArtDir) env.MD2NATIVEDOCX_SMARTART_DIR = smartArtDir;
+  if (sourceDir) env.MD2NATIVEDOCX_SOURCE_DIR = sourceDir;
   if (options.smartArtStyle !== undefined) env.MD2NATIVEDOCX_SMARTART_STYLE = options.smartArtStyle;
   if (options.smartArtDrawing === false) env.MD2NATIVEDOCX_SMARTART_DRAWING = '0';
   if (chartDir) {
@@ -394,13 +395,15 @@ export async function convert(source, options = {}) {
     if (existsSync(referenceDoc)) pandocArgs.push('--reference-doc', referenceDoc);
     pandocArgs.push(...commonPandocArgs(inputPath, work, options));
 
-    // The bridge (one run per ```mermaid block, spawned by the Lua filter) hands SmartArt and chart parts
-    // back through these directories: a Lua filter cannot add package parts itself.
+    // The bridge (one run per ```mermaid block, spawned by the Lua filter) hands SmartArt and chart parts,
+    // and each diagram's source, back through these directories: a Lua filter cannot add package parts itself.
     const smartArtDir = options.smartArt !== false ? mkdtempSync(join(work, 'smartart-')) : null;
     const chartDir = nativeChartsEnv(options.nativeCharts) !== null ? mkdtempSync(join(work, 'chart-')) : null;
+    const sourceDir = options.diagramSource !== false ? mkdtempSync(join(work, 'source-')) : null;
     const env = pandocEnvironment(options, {
       smartArtDir,
       chartDir,
+      sourceDir,
       // The page's drawing area for the translator, whether or not the reference document needed a patch.
       maxDrawingExtentEmu: customReferenceDoc ? null : resolveMaxDrawingExtentEmu(layout),
       landscape: customReferenceDoc ? null : landscapeSettings(options, layout),
@@ -414,6 +417,8 @@ export async function convert(source, options = {}) {
       postProcessDocx(outputPath, { toc: Boolean(options.toc), emojiFont: options.emojiFont !== false });
       if (smartArtDir) injectSmartArtParts(outputPath, smartArtDir);
       if (chartDir) injectChartParts(outputPath, chartDir);
+      // Last: the content controls wrap paragraphs the steps above have finished.
+      if (sourceDir) injectDiagramSourceParts(outputPath, sourceDir);
     } catch (err) {
       throw new ConversionError(`post-processing failed: ${errorMessage(err)}`, { stage: 'postprocess', pandocStderr, cause: err });
     }

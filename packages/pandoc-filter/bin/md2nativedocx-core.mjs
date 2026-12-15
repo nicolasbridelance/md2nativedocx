@@ -47,6 +47,11 @@
  *    the landscape rendering behind {@link LANDSCAPE_MARKER}, which the filter
  *    removes and turns into section breaks. With the option off, the
  *    readability warning says the option would help.
+ *  - `MD2NATIVEDOCX_SOURCE_DIR` set keeps each drawn diagram's source in the
+ *    document (ADR 0018): the source is written to `<dir>/<id>.txt` under a
+ *    random 16-hex-digit id and the fragment is followed by
+ *    {@link sourceMark}, which `injectDiagramSourceParts` (docxFiles.mjs)
+ *    turns into a content control and a custom XML part after Pandoc.
  *
  * `packages/cli/src/postprocess.mjs` (`injectSmartArtParts`) and
  * `chartParts.mjs` pick those directories up after Pandoc and replace the
@@ -68,7 +73,7 @@
  */
 
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import {
   renderDiagram,
@@ -83,6 +88,13 @@ const NOTE_PREFIX = 'md2nativedocx (info): ';
 
 /** Start of a fragment that wants a landscape page. Keep in step with `md2nativedocx.lua`. */
 const LANDSCAPE_MARKER = '<!--md2n-landscape-->';
+/**
+ * What follows a drawn diagram whose source is kept. Keep in step with `sourceMark()` in
+ * packages/cli/src/word/diagram-source.mjs (this package does not depend on the CLI).
+ * @param {string} id
+ */
+const sourceMark = (id) => `<!--md2n-source:${id}-->`;
+
 /** How the readability warning of `renderDiagram()` starts. */
 const SCALED_DOWN_WARNING = 'diagram scaled down to fit the page';
 
@@ -133,6 +145,7 @@ function nativeChartsFromEnv() {
 
 const smartArtDir = process.env.MD2NATIVEDOCX_SMARTART_DIR;
 const chartDir = process.env.MD2NATIVEDOCX_CHART_DIR;
+const sourceDir = process.env.MD2NATIVEDOCX_SOURCE_DIR;
 
 /** @type {import('@md2nativedocx/core').RenderOptions} */
 const options = {
@@ -197,6 +210,14 @@ function readableInLandscape(portrait) {
   return landscape.metadata.textFit?.readable ? landscape : null;
 }
 
+/** The source kept for the CLI's post-processing, and its mark; nothing when the option is off. */
+function keptSource() {
+  if (!sourceDir) return '';
+  const id = randomBytes(8).toString('hex');
+  writeFileSync(join(sourceDir, `${id}.txt`), input, 'utf8');
+  return sourceMark(id);
+}
+
 /** `.docx` mode: the WordprocessingML fragment, its SmartArt/chart parts written for the CLI. */
 function renderDocx() {
   try {
@@ -218,7 +239,7 @@ function renderDocx() {
     }
     for (const note of result.metadata.notes) process.stderr.write(`${NOTE_PREFIX}${note}\n`);
     for (const part of result.parts) writePart(part);
-    return marker + result.fragment;
+    return marker + result.fragment + keptSource();
   } catch (err) {
     if (!(err instanceof DiagramTooLargeError)) throw err;
     // Deliberate fallback: an oversized diagram becomes a visible note, the rest of the document converts.

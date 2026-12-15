@@ -1,7 +1,9 @@
 # ADR 0018 — Garder le texte des diagrammes dans tous les `.docx`, pas seulement ceux de l'add-in
 
 - **Statut :** **Accepté** (accord du mainteneur, 2026-12-15 : « d'accord en tout point »). La règle 7 d'`AGENTS.md` porte la
-  ligne nouvelle. **Rien n'est encore codé** : le passage à « fait » attend le code et les vérifications dans Word ci-dessous.
+  ligne nouvelle. **Écriture codée** (branche `feat/diagram-source-parts`, 2026-12-15) pour le CLI, `convert()`, le site et
+  « Ouvrir un fichier .md » de l'add-in ; restent le réglage VS Code et Obsidian, la lecture (point 6) et la doc : voir
+  « État » en fin de fichier.
 - **Lié :** `AGENTS.md` règles 2, 3, 5 et 7 ; ADR 0012 (extraire avant d'abstraire), ADR 0014 (lecture de Word), ADR 0015 (fusion),
   ADR 0016 (éditeur dans le volet, où la question a été laissée ouverte) ; `VISION.md` (principes 1 et 2) ; `TODO.md` §0bis.
 
@@ -38,7 +40,7 @@ Cela va contre le principe 2 de `VISION.md` (aucun éditeur obligatoire) : le se
    (`pandoc.wasm` + `core`) ne passe pas par le CLI : il écrit la partie par l'étape de `packages/web` qui retouche déjà
    `word/document.xml`, avec la même fonction partagée. **À vérifier au code avant d'estimer** : la place exacte du module commun.
 4. **Activé par défaut, avec une sortie nette.** Le texte gardé peut en dire plus que le dessin (un commentaire `%%` Mermaid, par
-   exemple : ADR 0016, « Sécurité »). Donc : option `--no-diagram-source` (CLI), réglage `md2nativedocx.diagramSource` (VS Code,
+   exemple : ADR 0016, « Sécurité »). Donc : option `--no-diagram-source` (CLI), réglage `md2nativedocx.diagramSource.enabled` (VS Code, nommé comme les autres booléens de l'extension ;
    Obsidian, site), et l'outil « Retirer les textes de ce document » de l'add-in reste. Le défaut « activé » est celui de l'ADR 0016.
 5. **Lecture inchangée et durcie comme avant** : partie lue seulement sous la forme que le projet écrit, `<!` refusé (règle 5),
    200 000 caractères au plus, id de 16 chiffres hexadécimaux. Un document qui porte une partie mal formée la perd, avec un avertissement.
@@ -75,3 +77,21 @@ document qui en contient déjà (ids de parties distincts). Le « document venu 
 - **D2.** Activé par défaut pour toutes les sorties, comme dans l'add-in ; `--no-diagram-source` et le réglage le coupent.
 - **D3.** `.odt` et `.pptx` : hors de cet ADR (l'ODF n'autorise aucune opération sur le paquet, ADR 0013 ; le `.pptx` est assemblé par
   `packages/pptx`, ADR 0010). À rouvrir séparément si besoin.
+
+## État (2026-12-15)
+
+- **Module commun** : `packages/cli/src/word/diagram-source.mjs` (sorti de l'add-in ; `sourceMark()` y vit aussi). Ce qui ne
+  sert qu'à l'insertion par Office.js reste dans `packages/word-addin/src/diagram-ooxml.mjs`.
+- **Étape de paquet** : `packages/cli/src/diagramSourceParts.mjs`, forme relevée sur un document enregistré par Word 16
+  (`CustomXMLParts.Add`) : `customXml/itemN.xml`, `itemPropsN.xml`, sa relation, la relation `customXml` du document,
+  le type de contenu des propriétés. Le pont (`MD2NATIVEDOCX_SOURCE_DIR`) écrit chaque source sous un id tiré au hasard et
+  la marque après le paragraphe ; le site marque par index. CLI `--no-diagram-source`, `MD2NATIVEDOCX_DIAGRAM_SOURCE=0`,
+  `convert({ diagramSource: false })`, case à cocher du site (6 langues).
+- **Vérifié** : `test:oxml-validate` sans erreur nouvelle (CLI : mêmes erreurs connues de Pandoc avec ou sans les parties ;
+  site : 0 erreur) ; Word 16 (Windows, COM) ouvre les fichiers du CLI et du site, lit les parties par leur espace de noms,
+  voit les contrôles masqués, et les garde après enregistrement et réouverture ; ids distincts.
+- **Limite constatée** : `Range.InsertFile` d'un `.docx` dans un autre copie les contrôles mais pas les parties
+  `customXml/` : l'étiquette reste sans source (lue comme « pas de source »). Le collage de l'add-in n'est pas concerné.
+- **Reste** : réglage VS Code (`diagramSource.enabled`, panneau, 6 langues) et Obsidian ; ouvrir l'éditeur du volet sur un
+  document venu du CLI (vrai Word) ; point 6 (Word → Markdown et la fusion lisent la partie) ; manuel, CHANGELOG,
+  `docs/coverage.md`, READMEs.
