@@ -71,6 +71,14 @@ These are design leanings for steps 2 and 3, to be tested and turned into ADRs o
   the tool says so rather than promising a perfect bijection.
 - **One intermediate model for Word and VS Code.** Two interfaces, the same structured representation.
 
+### A limit to name: where a diagram's text is kept
+
+"No preferred editor" is not yet true for diagrams. Since ADR 0016 the source text of a diagram travels inside the
+`.docx` (a custom XML part), but only the Word add-in writes it, through Office.js. A `.docx` from the CLI, VS Code, the
+browser converter, the Obsidian plugin or "Open a .md file" keeps the native drawing but not its source; merging and
+reading back then fall back on the text of the shapes, with a warning. Writing it from every producer extends rule 7 of
+`AGENTS.md`, so it waits for the maintainer: [ADR 0018](docs/adr/0018-diagram-source-in-every-docx.md), proposed.
+
 ## Guardrails that do not move
 
 Ambition is not a licence to widen scope. These stay as written elsewhere:
