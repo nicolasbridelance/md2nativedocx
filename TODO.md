@@ -64,8 +64,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    - [ ] écrire aussi ces textes dans les `.docx` du CLI, de VS Code, du site et d'Obsidian : **ADR 0018 accepté le
          2026-12-15** (règle 7 étendue, activé par défaut, `--no-diagram-source`). Fait sur `feat/diagram-source-parts` :
          écriture (CLI, site), réglages VS Code et Obsidian, relecture dans Word → Markdown (CLI, VS Code, site, et
-         « Copier » / « Enregistrer en .md » de l'add-in). Reste : l'éditeur du volet sur un document du CLI dans un vrai
-         Word, et pour la fusion
+         « Copier » / « Enregistrer en .md » de l'add-in) ; éditeur du volet sur un document du CLI essayé dans Word 16.
+         Reste : pour la fusion
          l'appariement par la partie d'un diagramme à la fois déplacé et retouché (état dans l'ADR) ;
    - [ ] ensuite : accessibilité (contraste, vérificateur de Word, lecteur d'écran), puis spike PowerPoint, puis édition visuelle ;
    - [ ] **édition visuelle, type par type** (idée du 2026-12-14, **pas urgent** ; revient sur D12 d'UX_SPEC : accord du

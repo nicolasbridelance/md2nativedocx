@@ -23,7 +23,8 @@ Branch `feat/diagram-source-parts` (worktree `md2nativedocx-src`, pushed, not me
 checked in real Word), VS Code setting `md2nativedocx.diagramSource.enabled` and Obsidian toggle, and reading back in
 Word → Markdown (CLI, VS Code, site; `packages/cli/src/word/kept-diagrams.mjs`, Word edits carried by `mergeDiagram`).
 Also done: the add-in's Copy/Cut as Markdown and « Save as .md » (kept parts read by Office.js, `sourcePartsXml()`).
-Left (ADR « État »): the pane editor on a CLI document in real Word, merge pairing by the
+The pane editor and Save as .md were tried on a CLI document in real Word 16 on 2026-12-15 (ADR « État »).
+Left: merge pairing by the
 part. The site smoke test runs locally with `npx -y node@24 --experimental-wasm-exnref scripts/smoke.mjs`.
 Note: VISION.md and ADR 0018 had stayed on `feat/plantuml-types`, whose object/ER/mind-map commits are not on `main`
 yet either; only the three docs commits were cherry-picked here.

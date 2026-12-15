@@ -112,4 +112,8 @@ document qui en contient déjà (ids de parties distincts). Le « document venu 
   contenu (`sourceParts` de `keptDiagramSources()`), qui les vérifie comme celles d'un `.docx`. Le Markdown en direct du
   volet reste lu depuis les dessins (il est relu à chaque frappe). Test : smoke test du site (mêmes sources, parties
   données à part).
-- **Reste** : ouvrir l'éditeur du volet sur un document venu du CLI (vrai Word) ; READMEs.
+- **Essayé dans Word 16 (Windows, 2026-12-15)**, sur un document du CLI (organigramme avec commentaire `%%`, séquence,
+  PlantUML), volet piloté par CDP et Word par COM : le chemin d'« Enregistrer en .md » rend les trois textes exacts
+  (sans les parties : deux `[drawing: …]`) ; un libellé SmartArt renommé dans Word est reporté, commentaire conservé ;
+  l'éditeur du volet s'ouvre sur le texte gardé par le CLI, la mise à jour donne un nouvel id et retire l'ancienne partie.
+- **Reste** : la fusion par la partie (`TODO.md`).
