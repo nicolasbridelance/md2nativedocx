@@ -76,8 +76,9 @@ These are design leanings for steps 2 and 3, to be tested and turned into ADRs o
 "No preferred editor" is not yet true for diagrams. Since ADR 0016 the source text of a diagram travels inside the
 `.docx` (a custom XML part), but only the Word add-in writes it, through Office.js. A `.docx` from the CLI, VS Code, the
 browser converter, the Obsidian plugin or "Open a .md file" keeps the native drawing but not its source; merging and
-reading back then fall back on the text of the shapes, with a warning. Writing it from every producer extends rule 7 of
-`AGENTS.md`, so it waits for the maintainer: [ADR 0018](docs/adr/0018-diagram-source-in-every-docx.md), proposed.
+reading back then fall back on the text of the shapes, with a warning. Every producer writing it was accepted on
+2026-12-15 ([ADR 0018](docs/adr/0018-diagram-source-in-every-docx.md), rule 7 of `AGENTS.md` extended); until it is
+built, the limit stands.
 
 ## Guardrails that do not move
 

@@ -56,7 +56,11 @@ Operating instructions for any AI coding agent (Claude Code, Cursor, Codex, or s
    - patch `word/settings.xml`, and in the reference template `word/styles.xml`,
      `word/theme/theme1.xml` and `word/footer1.xml`;
    - add new parts under `word/diagrams/`, `word/charts/` and `word/embeddings/`, together with the
-     matching entries in their `.rels` files and in `[Content_Types].xml`.
+     matching entries in their `.rels` files and in `[Content_Types].xml`;
+   - add one part under `customXml/` per diagram, holding its Mermaid or PlantUML source in the exact
+     form of ADR 0016, with its relationships and `[Content_Types].xml` entries, and wrap the diagram's
+     paragraph of `word/document.xml` in the content control that names it (ADR 0018, accepted
+     2026-12-15 with the maintainer's sign-off).
 
    No relationship may ever be `External` (rule 3). Any operation on the package outside this list
    is an escalation, not an agent decision. **Reading Word content this pipeline did not write**

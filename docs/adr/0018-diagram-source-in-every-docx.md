@@ -1,7 +1,7 @@
 # ADR 0018 — Garder le texte des diagrammes dans tous les `.docx`, pas seulement ceux de l'add-in
 
-- **Statut :** **Proposé** (2026-12-15). **Décision du mainteneur requise** : elle étend la liste fermée de la règle 7 d'`AGENTS.md`.
-  Rien n'est codé, et la règle 7 n'est pas modifiée tant que le mainteneur n'a pas tranché.
+- **Statut :** **Accepté** (accord du mainteneur, 2026-12-15 : « d'accord en tout point »). La règle 7 d'`AGENTS.md` porte la
+  ligne nouvelle. **Rien n'est encore codé** : le passage à « fait » attend le code et les vérifications dans Word ci-dessous.
 - **Lié :** `AGENTS.md` règles 2, 3, 5 et 7 ; ADR 0012 (extraire avant d'abstraire), ADR 0014 (lecture de Word), ADR 0015 (fusion),
   ADR 0016 (éditeur dans le volet, où la question a été laissée ouverte) ; `VISION.md` (principes 1 et 2) ; `TODO.md` §0bis.
 
@@ -23,7 +23,7 @@ Conséquence : un `.docx` écrit par le CLI, par VS Code, par le site, par le pl
 
 Cela va contre le principe 2 de `VISION.md` (aucun éditeur obligatoire) : le seul chemin qui garde la source est un add-in.
 
-## Décision proposée
+## Décision
 
 1. **Tous les producteurs de `.docx` du projet écrivent la même partie**, sous la forme exacte de l'ADR 0016 : une partie
    `customXml/` par diagramme (élément, propriétés, relations), son entrée dans `[Content_Types].xml` et dans
@@ -69,9 +69,9 @@ Un `.docx` écrit par le CLI avec ces parties : ouverture sans réparation (Word
 sans perte des parties, ouverture de l'éditeur du volet sur un document venu du CLI, et un collage qui ajoute des diagrammes à un
 document qui en contient déjà (ids de parties distincts). Le « document venu du CLI » de l'ADR 0016 a été essayé sans partie.
 
-## Reste à décider par le mainteneur
+## Décisions prises (2026-12-15)
 
-- Accepter ou refuser l'extension de la règle 7.
-- Si oui : défaut activé (proposé) ou désactivé pour les sorties hors add-in.
-- `.odt` et `.pptx` : hors de cet ADR (l'ODF n'autorise aucune opération sur le paquet, ADR 0013 ; le `.pptx` est assemblé par
+- **D1.** L'extension de la règle 7 est acceptée, telle qu'écrite au point 2 ; `AGENTS.md` est à jour.
+- **D2.** Activé par défaut pour toutes les sorties, comme dans l'add-in ; `--no-diagram-source` et le réglage le coupent.
+- **D3.** `.odt` et `.pptx` : hors de cet ADR (l'ODF n'autorise aucune opération sur le paquet, ADR 0013 ; le `.pptx` est assemblé par
   `packages/pptx`, ADR 0010). À rouvrir séparément si besoin.
