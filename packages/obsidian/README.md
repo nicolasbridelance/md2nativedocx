@@ -13,6 +13,9 @@ The conversion runs on your computer. Your notes are never sent anywhere.
 The document is written next to the note, under the note's name. You can choose another folder in the
 settings. If a document with that name already exists, the plugin asks whether to replace it or keep both.
 
+Each diagram's Mermaid or PlantUML text is kept inside the `.docx`, unseen, so the Word add-in can reopen it as
+you wrote it. Turn off *Keep diagram text* in the settings when that text says more than the drawing (a `%%` comment).
+
 When something could not go into the document, a list says what and why. For example, a missing image or a
 note embedded inside a sentence.
 

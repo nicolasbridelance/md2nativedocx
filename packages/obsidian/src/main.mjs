@@ -57,9 +57,10 @@ function failureText(err, t) {
  * @property {string} outputFolder A vault folder for the documents; empty: next to the note.
  * @property {boolean} toc A table of contents after the title.
  * @property {boolean} smartArt SmartArt where a diagram fits one (Word only).
+ * @property {boolean} diagramSource Each diagram's text kept, unseen, in the `.docx` (ADR 0018; Word only).
  */
 /** @type {Settings} */
-const DEFAULT_SETTINGS = { outputFolder: '', toc: false, smartArt: true };
+const DEFAULT_SETTINGS = { outputFolder: '', toc: false, smartArt: true, diagramSource: true };
 
 /** The worker, started once per session with the checked engine. */
 class EngineClient {
@@ -311,7 +312,7 @@ export default class Md2NativeDocxPlugin extends Plugin {
       try {
         result = await client.convert(
           prepared.markdown,
-          { format, mark: true, resources: prepared.resources, clipboardCopy: false, toc: this.settings.toc, smartArt: this.settings.smartArt, lang: navigator.language },
+          { format, mark: true, resources: prepared.resources, clipboardCopy: false, toc: this.settings.toc, smartArt: this.settings.smartArt, diagramSource: this.settings.diagramSource, lang: navigator.language },
           (progress) => {
             if (progress.step === 'diagrams' && progress.total) notice.setMessage(t.diagramProgress(progress.done, progress.total));
           },
@@ -402,6 +403,15 @@ class Md2NativeDocxSettingTab extends PluginSettingTab {
       .addToggle((toggle) =>
         toggle.setValue(this.plugin.settings.smartArt).onChange(async (value) => {
           this.plugin.settings.smartArt = value;
+          await this.plugin.saveSettings();
+        }),
+      );
+    new Setting(containerEl)
+      .setName(t.diagramSource)
+      .setDesc(t.diagramSourceDesc)
+      .addToggle((toggle) =>
+        toggle.setValue(this.plugin.settings.diagramSource).onChange(async (value) => {
+          this.plugin.settings.diagramSource = value;
           await this.plugin.saveSettings();
         }),
       );

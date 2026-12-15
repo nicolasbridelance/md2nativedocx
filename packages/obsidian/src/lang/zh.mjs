@@ -48,4 +48,6 @@ export const messages = {
   tocDesc: '在标题后添加目录。',
   smartArt: 'SmartArt',
   smartArtDesc: '在 Word 中，当图表适合时，将列表、循环和树绘制为 SmartArt 图形。',
+  diagramSource: '保留图表文本',
+  diagramSourceDesc: '在 Word 中，将每个图表的 Mermaid 或 PlantUML 文本以不可见方式保留在文档内，以便 Word 加载项按您编写的原样重新打开。若该文本包含比图形更多的信息（%% 注释），请关闭此项。',
 };

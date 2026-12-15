@@ -57,6 +57,8 @@ export const messages = {
   tocDesc: 'Add a table of contents after the title.',
   smartArt: 'SmartArt',
   smartArtDesc: 'In Word, draw lists, cycles and trees as SmartArt graphics where a diagram fits one.',
+  diagramSource: 'Keep diagram text',
+  diagramSourceDesc: 'In Word, keep each diagram’s Mermaid or PlantUML text inside the document, unseen, so the Word add-in reopens it as you wrote it. Turn off when that text says more than the drawing (a %% comment).',
 };
 
 /** @typedef {typeof messages} Messages */

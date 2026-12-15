@@ -94,6 +94,7 @@ document qui en contient déjà (ids de parties distincts). Le « document venu 
   `customXml/` : l'étiquette reste sans source (lue comme « pas de source »). Le collage de l'add-in n'est pas concerné.
 - **VS Code** : réglage `md2nativedocx.diagramSource.enabled` (section *Diagrammes*, panneau, 6 langues), passé au CLI par
   `MD2NATIVEDOCX_DIAGRAM_SOURCE=0` quand il est éteint.
-- **Reste** : réglage Obsidian ; ouvrir l'éditeur du volet sur un
+- **Obsidian** : réglage *Garder le texte des diagrammes* (6 langues), passé au moteur du site (`diagramSource`).
+- **Reste** : ouvrir l'éditeur du volet sur un
   document venu du CLI (vrai Word) ; point 6 (Word → Markdown et la fusion lisent la partie) ; manuel, CHANGELOG,
   `docs/coverage.md`, READMEs.

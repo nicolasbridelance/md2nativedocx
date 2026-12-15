@@ -48,4 +48,6 @@ export const messages = {
   tocDesc: 'Añadir un índice después del título.',
   smartArt: 'SmartArt',
   smartArtDesc: 'En Word, dibujar listas, ciclos y árboles como gráficos SmartArt cuando un diagrama se presta a ello.',
+  diagramSource: 'Conservar el texto de los diagramas',
+  diagramSourceDesc: 'En Word, conservar el texto Mermaid o PlantUML de cada diagrama dentro del documento, invisible, para que el complemento de Word lo vuelva a abrir tal como lo escribió. Desactívelo cuando ese texto diga más que el dibujo (un comentario %%).',
 };
