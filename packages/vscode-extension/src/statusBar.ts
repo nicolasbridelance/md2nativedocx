@@ -1,12 +1,12 @@
 import * as vscode from 'vscode';
-import { parseMermaidBlocks, isExportablePath, isMermaidFilePath } from './mermaidBlocks';
+import { parseMermaidBlocks, isExportablePath, isDiagramFilePath } from './mermaidBlocks';
 import { planFor, planTally, type RenderingPlan } from './diagramPlan';
 
 /** Persistent second entry point (docs/specs/UX_SPEC.md Partie 1 — "Points d'entrée"),
  * deliberately redundant with the CodeLens: visible without scrolling to a
  * specific block, for users who filter out CodeLens visually (GitLens,
- * Copilot, etc. already crowd that space). Shown for any Markdown (`.md`) or
- * raw Mermaid (`.mmd`) document — the underlying pipeline exports full
+ * Copilot, etc. already crowd that space). Shown for any Markdown or
+ * diagram file (`.mmd`, `.puml`…) — the underlying pipeline exports full
  * Markdown (text, tables, formatting) regardless of whether it contains a
  * diagram, so the entry point isn't gated on one being present. */
 export function registerStatusBar(context: vscode.ExtensionContext): void {
@@ -21,7 +21,7 @@ export function registerStatusBar(context: vscode.ExtensionContext): void {
       return;
     }
     item.text = `$(file-symlink-file) ${vscode.l10n.t('Export to Word')}`;
-    if (isMermaidFilePath(path)) {
+    if (isDiagramFilePath(path)) {
       item.tooltip = vscode.l10n.t('Export this diagram as a native .docx');
     } else {
       const blocks = parseMermaidBlocks(editor.document.getText());

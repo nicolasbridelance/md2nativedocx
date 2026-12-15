@@ -36,7 +36,7 @@ mock.module('node:child_process', {
 });
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { exportMermaidFile, PandocMissingError, PandocBlockedByPolicyError, ExportFailedError, OutputLockedError } = require('../../src/exportService');
+const { exportDiagramFile, PandocMissingError, PandocBlockedByPolicyError, ExportFailedError, OutputLockedError } = require('../../src/exportService');
 
 function withTempMmd(fn: (mmdPath: string) => Promise<void>): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-enoent-classification-test-'));
@@ -52,7 +52,7 @@ test('an unrelated ENOENT inside the CLI (e.g. a missing `unzip`) is not misclas
       "md2nativedocx: reference document setup failed: spawnSync unzip ENOENT\n" +
       "    at Object.spawnSync (node:internal/child_process:1143:20)\n";
     await assert.rejects(
-      () => exportMermaidFile(mmdPath, ''),
+      () => exportDiagramFile(mmdPath, ''),
       (err: unknown) => {
         assert.ok(!(err instanceof PandocMissingError), 'must not be classified as PandocMissingError');
         assert.ok(err instanceof ExportFailedError, 'should fall through to the generic ExportFailedError path');
@@ -66,7 +66,7 @@ test('the CLI\'s own "Pandoc failed (exit ENOENT)" marker is still classified as
     mockErr = new Error('Command failed');
     mockStderr = 'md2nativedocx: Pandoc failed (exit ENOENT)\n';
     await assert.rejects(
-      () => exportMermaidFile(mmdPath, ''),
+      () => exportDiagramFile(mmdPath, ''),
       (err: unknown) => {
         assert.ok(err instanceof PandocMissingError);
         return true;
@@ -88,7 +88,7 @@ test('an unrelated EACCES inside the CLI is not misclassified as Pandoc blocked 
     mockStderr =
       "md2nativedocx: reference document setup failed: EACCES: permission denied, open 'C:\\\\Temp\\\\reference.docx'\n";
     await assert.rejects(
-      () => exportMermaidFile(mmdPath, ''),
+      () => exportDiagramFile(mmdPath, ''),
       (err: unknown) => {
         assert.ok(!(err instanceof PandocBlockedByPolicyError), 'must not be classified as blocked by policy');
         assert.ok(err instanceof ExportFailedError, 'should fall through to the generic ExportFailedError path');
@@ -102,7 +102,7 @@ test('the CLI\'s own "Pandoc failed (exit EACCES)" marker is still classified as
     mockErr = new Error('Command failed');
     mockStderr = 'md2nativedocx: Pandoc failed (exit EACCES)\n';
     await assert.rejects(
-      () => exportMermaidFile(mmdPath, ''),
+      () => exportDiagramFile(mmdPath, ''),
       (err: unknown) => {
         assert.ok(err instanceof PandocBlockedByPolicyError);
         return true;
@@ -117,7 +117,7 @@ test('exit 2 with the CLI "is open in Word" message is classified as OutputLocke
     mockErr = Object.assign(new Error('Command failed'), { code: 2 });
     mockStderr = 'md2nativedocx: flux_arcs.docx is open in Word: close it or export under another name.\n';
     await assert.rejects(
-      () => exportMermaidFile(mmdPath, '', { outputPath: '/x/flux_arcs.docx' }),
+      () => exportDiagramFile(mmdPath, '', { outputPath: '/x/flux_arcs.docx' }),
       (err: unknown) => {
         assert.ok(err instanceof OutputLockedError);
         assert.equal((err as { outputPath: string }).outputPath, '/x/flux_arcs.docx');
@@ -131,7 +131,7 @@ test('exit 2 for a usage error is not an OutputLockedError', () =>
     mockErr = Object.assign(new Error('Command failed'), { code: 2 });
     mockStderr = 'Path escapes the working directory: ../x\n';
     await assert.rejects(
-      () => exportMermaidFile(mmdPath, ''),
+      () => exportDiagramFile(mmdPath, ''),
       (err: unknown) => err instanceof ExportFailedError && !(err instanceof OutputLockedError),
     );
   }));

@@ -37,14 +37,14 @@ mock.module('node:child_process', {
 });
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { exportMermaidFile } = require('../../src/exportService');
+const { exportDiagramFile } = require('../../src/exportService');
 
 test('runCli spawns process.execPath (the editor\'s own Node), not a bare "node" from PATH', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-execpath-test-'));
   try {
     const mmdPath = join(dir, 'flow.mmd');
     writeFileSync(mmdPath, 'graph TD\n  A --> B\n');
-    await exportMermaidFile(mmdPath, '');
+    await exportDiagramFile(mmdPath, '');
     assert.equal(capturedCommand, process.execPath);
     assert.notEqual(capturedCommand, 'node');
     assert.equal(capturedEnv?.ELECTRON_RUN_AS_NODE, '1');

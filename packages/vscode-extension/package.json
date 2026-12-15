@@ -65,6 +65,8 @@
     "onLanguage:markdown",
     "onLanguage:mermaid",
     "onLanguage:quarto",
+    "onLanguage:rmd",
+    "onLanguage:plantuml",
     "onWebviewPanel:md2nativedocx.preview"
   ],
   "contributes": {
@@ -76,7 +78,19 @@
           "mermaid"
         ],
         "extensions": [
-          ".mmd"
+          ".mmd",
+          ".mermaid"
+        ]
+      },
+      {
+        "id": "plantuml",
+        "aliases": [
+          "PlantUML",
+          "plantuml"
+        ],
+        "extensions": [
+          ".puml",
+          ".plantuml"
         ]
       }
     ],
@@ -278,28 +292,28 @@
         },
         {
           "submenu": "md2nativedocx.submenu",
-          "when": "resourceExtname == .md || resourceExtname == .mmd || resourceExtname == .qmd",
+          "when": "resourceExtname =~ /^\\.(md|markdown|mdown|mkd|mkdn|qmd|rmd|mmd|mermaid|puml|plantuml)$/i",
           "group": "7_modification"
         }
       ],
       "editor/context": [
         {
           "submenu": "md2nativedocx.submenu",
-          "when": "resourceExtname == .md || resourceExtname == .mmd || resourceExtname == .qmd",
+          "when": "resourceExtname =~ /^\\.(md|markdown|mdown|mkd|mkdn|qmd|rmd|mmd|mermaid|puml|plantuml)$/i",
           "group": "1_modification"
         }
       ],
       "editor/title": [
         {
           "command": "md2nativedocx.showPreview",
-          "when": "(resourceExtname == .md || resourceExtname == .mmd || resourceExtname == .qmd)",
+          "when": "resourceExtname =~ /^\\.(md|markdown|mdown|mkd|mkdn|qmd|rmd|mmd|mermaid|puml|plantuml)$/i",
           "group": "navigation"
         }
       ],
       "editor/title/context": [
         {
           "submenu": "md2nativedocx.submenu",
-          "when": "resourceExtname == .md || resourceExtname == .mmd || resourceExtname == .qmd",
+          "when": "resourceExtname =~ /^\\.(md|markdown|mdown|mkd|mkdn|qmd|rmd|mmd|mermaid|puml|plantuml)$/i",
           "group": "1_modification"
         },
         {

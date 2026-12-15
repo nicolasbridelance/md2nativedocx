@@ -1,5 +1,5 @@
 {
-  "Open a Markdown (.md), Mermaid (.mmd) or Quarto (.qmd) file first.": "Ouvrez d'abord un fichier Markdown (.md), Mermaid (.mmd) ou Quarto (.qmd).",
+  "Open a Markdown (.md, .qmd, .Rmd), Mermaid (.mmd) or PlantUML (.puml) file first.": "Ouvrez d'abord un fichier Markdown (.md, .qmd, .Rmd), Mermaid (.mmd) ou PlantUML (.puml).",
   "No mermaid diagram found in this document.": "Aucun diagramme mermaid trouvé dans ce document.",
   "Diagram {0}": "Diagramme {0}",
   "line {0}": "ligne {0}",

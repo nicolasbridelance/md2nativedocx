@@ -5,6 +5,15 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **More files export**: R Markdown (`.Rmd`) and the rarer spellings of Markdown (`.markdown`, `.mdown`, `.mkd`,
+  `.mkdn`), and a file holding one diagram: Mermaid (`.mmd`, `.mermaid`) or PlantUML (`.puml`, `.plantuml`). The
+  export lines, the right-click menus and the Word preview are there for each of them.
+
+### Fixed
+- **The command line now draws a `.mmd` file given to it** instead of writing its text as a paragraph (the extension
+  already wrapped it; `md2nativedocx flow.mmd -o flow.docx` did not).
+
 ## [0.29.0] — 2026-12-15
 
 ### Added

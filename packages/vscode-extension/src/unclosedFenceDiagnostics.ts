@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { findUnclosedMermaidFences, isExportablePath, isMermaidFilePath } from './mermaidBlocks';
+import { findUnclosedMermaidFences, isExportablePath, isDiagramFilePath, MARKDOWN_GLOB } from './mermaidBlocks';
 
 const CODE = 'md2nativedocx.unclosedMermaidFence';
 
@@ -9,7 +9,7 @@ export function registerUnclosedFenceDiagnostics(context: vscode.ExtensionContex
   const collection = vscode.languages.createDiagnosticCollection('md2nativedocx');
 
   const refresh = (document: vscode.TextDocument): void => {
-    if (document.uri.scheme !== 'file' || !isExportablePath(document.uri.fsPath) || isMermaidFilePath(document.uri.fsPath)) return;
+    if (document.uri.scheme !== 'file' || !isExportablePath(document.uri.fsPath) || isDiagramFilePath(document.uri.fsPath)) return;
     const diagnostics = findUnclosedMermaidFences(document.getText()).map((fence) => {
       const line = document.lineAt(fence.fenceLine);
       const diagnostic = new vscode.Diagnostic(
@@ -54,7 +54,7 @@ export function registerUnclosedFenceDiagnostics(context: vscode.ExtensionContex
     vscode.workspace.onDidOpenTextDocument(refresh),
     vscode.workspace.onDidChangeTextDocument((e) => refresh(e.document)),
     vscode.workspace.onDidCloseTextDocument((d) => collection.delete(d.uri)),
-    vscode.languages.registerCodeActionsProvider({ pattern: '**/*.{md,qmd}' }, quickFix, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
+    vscode.languages.registerCodeActionsProvider({ pattern: MARKDOWN_GLOB }, quickFix, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
   );
   for (const document of vscode.workspace.textDocuments) refresh(document);
 }

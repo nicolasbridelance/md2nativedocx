@@ -7,7 +7,9 @@ import {
   wrapBlockAsDocument,
   wrapMermaidSource,
   isExportablePath,
-  isMermaidFilePath,
+  isDiagramFilePath,
+  diagramFileLang,
+  diagramFileSource,
 } from '../../src/mermaidBlocks';
 
 test('parses a single mermaid block with no heading', () => {
@@ -107,21 +109,29 @@ test('wrapMermaidSource wraps raw Mermaid text (e.g. a whole .mmd file) in a min
   assert.equal(wrapped, '# diagram\n\n```mermaid\ngraph TD\n  A --> B\n```\n');
 });
 
-test('isExportablePath accepts .md, .mmd and .qmd (case-insensitive), rejects everything else', () => {
-  assert.equal(isExportablePath('/a/b/notes.md'), true);
-  assert.equal(isExportablePath('/a/b/diagram.mmd'), true);
-  assert.equal(isExportablePath('/a/b/DIAGRAM.MMD'), true);
-  assert.equal(isExportablePath('/a/b/report.qmd'), true);
-  assert.equal(isExportablePath('/a/b/REPORT.QMD'), true);
-  assert.equal(isExportablePath('/a/b/readme.txt'), false);
-  assert.equal(isExportablePath('/a/b/notes.md.bak'), false);
+test('isExportablePath accepts Markdown and diagram files (case-insensitive), rejects everything else', () => {
+  for (const name of ['notes.md', 'notes.markdown', 'notes.mdown', 'notes.mkd', 'notes.mkdn', 'report.qmd', 'REPORT.QMD', 'report.Rmd', 'diagram.mmd', 'DIAGRAM.MMD', 'diagram.mermaid', 'seq.puml', 'seq.plantuml']) {
+    assert.equal(isExportablePath(`/a/b/${name}`), true, name);
+  }
+  for (const name of ['readme.txt', 'notes.md.bak', 'md', 'seq.pu', 'C:\\x.md\\file']) assert.equal(isExportablePath(`/a/b/${name}`), false, name);
+  assert.equal(isExportablePath('C:\\work.md\\notes.mkd'), true);
 });
 
-test('isMermaidFilePath is true only for .mmd (a .qmd file is markdown-like, not raw Mermaid)', () => {
-  assert.equal(isMermaidFilePath('/a/b/diagram.mmd'), true);
-  assert.equal(isMermaidFilePath('/a/b/DIAGRAM.MMD'), true);
-  assert.equal(isMermaidFilePath('/a/b/notes.md'), false);
-  assert.equal(isMermaidFilePath('/a/b/report.qmd'), false);
+test('a diagram file is .mmd, .mermaid, .puml or .plantuml; Quarto and R Markdown are Markdown', () => {
+  assert.equal(diagramFileLang('/a/b/diagram.mmd'), 'mermaid');
+  assert.equal(diagramFileLang('/a/b/DIAGRAM.MERMAID'), 'mermaid');
+  assert.equal(diagramFileLang('/a/b/seq.puml'), 'plantuml');
+  assert.equal(diagramFileLang('/a/b/seq.PlantUML'), 'plantuml');
+  for (const name of ['notes.md', 'report.qmd', 'report.Rmd', 'x.constructor']) {
+    assert.equal(diagramFileLang(`/a/b/${name}`), undefined, name);
+    assert.equal(isDiagramFilePath(`/a/b/${name}`), false, name);
+  }
+});
+
+test('a PlantUML file without @startuml is given one, as a fenced block would be', () => {
+  assert.equal(diagramFileSource('Alice -> Bob', 'seq.puml'), '@startuml\nAlice -> Bob\n@enduml');
+  assert.equal(diagramFileSource('@startuml\nA -> B\n@enduml', 'seq.puml'), '@startuml\nA -> B\n@enduml');
+  assert.equal(diagramFileSource('graph TD\n  A --> B', 'flow.mmd'), 'graph TD\n  A --> B');
 });
 
 // R1.5: an unclosed fence is reported (with where a closing fence most likely belongs), not silently dropped.
