@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bareDiagramLanguage, repairDiagramInput } from '../src/diagram-input.mjs';
+import { bareDiagramLanguage, openedFileText, repairDiagramInput } from '../src/diagram-input.mjs';
 
 // The two attempts of 2026-12-01: a Gantt chart pasted alone, then fenced with apostrophes.
 const GANTT = 'gantt\n    title Osiris\n    dateFormat YYYY-MM-DD\n\n    section Fait\n    Moteur :done, 2026-11-28, 1d\n';
@@ -49,4 +49,20 @@ test('an apostrophe fence with no closing line is closed when the rest is one di
 test('an apostrophe fence with no closing line and more than a diagram after it is left alone', () => {
   const text = "'''mermaid\npie\n\"a\": 1\n\n# Next chapter\n\nText.";
   assert.deepEqual(repairDiagramInput(text), { markdown: text, notes: [] });
+});
+
+test('a diagram file opened on the page is fenced when its content alone does not say it is a diagram', () => {
+  // PlantUML without @startuml, and Mermaid behind a front matter: the file's name says what they are.
+  assert.equal(openedFileText('Alice -> Bob : hi\n', 'talk.puml'), '```plantuml\nAlice -> Bob : hi\n```\n');
+  const withFrontMatter = '---\ntitle: Flow\n---\nflowchart LR\n  A --> B\n';
+  assert.equal(openedFileText(withFrontMatter, 'flow.MERMAID'), '```mermaid\n' + withFrontMatter.trimEnd() + '\n```\n');
+  // Backquotes in the text cannot close the fence put around it.
+  assert.equal(openedFileText('Alice -> Bob : "````"', 'talk.puml'), '`````plantuml\nAlice -> Bob : "````"\n`````\n');
+  // A bare diagram the page recognises is left for repairDiagramInput, which says what it did.
+  assert.equal(openedFileText(GANTT, 'plan.mmd'), GANTT);
+  assert.equal(openedFileText('@startuml\nA -> B\n@enduml\n', 'x.plantuml'), '@startuml\nA -> B\n@enduml\n');
+  // Markdown, empty files and other names are left alone.
+  for (const [text, name] of [['# T\n', 'notes.Rmd'], ['Alice -> Bob', 'notes.md'], ['', 'empty.puml'], ['Alice -> Bob', 'x.toString']]) {
+    assert.equal(openedFileText(text, name), text, name);
+  }
 });

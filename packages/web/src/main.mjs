@@ -15,7 +15,7 @@ import { BUILD_INFO } from './build-info.mjs';
 import { WAY_BACK_NOTES, wayBackNotes } from './way-back-notes.mjs';
 import { WORD_FILE_LIMITS } from '../../cli/src/word/docx-file.mjs';
 import { setUpLivePreview } from './live-preview.mjs';
-import { repairDiagramInput } from './diagram-input.mjs';
+import { openedFileText, repairDiagramInput } from './diagram-input.mjs';
 import { baseName, cleanFileName, documentTitle, outputFileName } from './file-name.mjs';
 import { deflatedZip } from './zip.mjs';
 import { pastedAt, replaceInEditor, staysPlain } from './word-paste.mjs';
@@ -537,7 +537,7 @@ function setText(text, name = '', pictures = null) {
 async function openFile(file) {
   if (/\.docx$/i.test(file.name) || file.type === MIME.docx) return openWordFile(file);
   hideWordNote();
-  setText(await file.text(), file.name);
+  setText(openedFileText(await file.text(), file.name), file.name);
   editor.focus();
 }
 

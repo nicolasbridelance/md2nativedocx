@@ -1095,6 +1095,21 @@ VS Code et le site.
 
 ### 5.3 Là où l'on écrit du Markdown (points d'entrée)
 
+- [ ] **Formats d'entrée** (demandé par le mainteneur le 2026-12-15). Une seule liste par moteur :
+      `packages/cli/src/inputFiles.mjs` (CLI, `convert()`, export `.pptx`, `--merge-into`, donc MCP et VS Code),
+      `mermaidBlocks.ts` (menus, CodeLens, aperçu de VS Code), `diagram-input.mjs` et l'`accept` du site.
+  - [x] **Lot 1** (branche `feat/input-extensions`, 2026-12-15) : Markdown `.markdown`, `.mdown`, `.mkd`, `.mkdn`,
+        R Markdown `.Rmd` (lu en Markdown, comme `.qmd`) ; fichier d'un seul diagramme `.mmd`, `.mermaid`, `.puml`,
+        `.plantuml`. Corrige au passage le CLI, qui écrivait un `.mmd` comme un paragraphe (seul VS Code
+        l'enveloppait). Site : textes des 6 langues, page PlantUML (« ouvrez un fichier .puml »), `llms.txt`.
+        Obsidian non concerné (le coffre ne montre que des `.md`). Reste : essai réel dans VS Code (menus sur un
+        `.puml`, activation sur un `.Rmd` sans l'extension R).
+  - [ ] **`.ipynb`** (notebooks Jupyter) : Pandoc le lit ; cellules Markdown et blocs Mermaid, sorties de code à
+        décider (gardées, retirées, signalées). Répond au manque « Python » du
+        [carnet d'idées](docs/specs/carnet-idees-produit.md). Essai sur de vrais notebooks avant de le promettre.
+  - [ ] **`.mdx`** (Markdown + JSX : Docusaurus, Next.js) : Pandoc ne lit pas le JSX ; composants retirés et
+        signalés un par un, `import`/`export` ignorés. Beaucoup de sites de documentation ; essai sur une vraie
+        documentation Docusaurus d'abord.
 - [ ] **Plugin Obsidian** (lot C), commencé le 2026-12-08 (branche `feat/obsidian`, `packages/obsidian`).
       Ligne du tableau de sécurité d'`AGENTS.md` approuvée avant le code. Fait : la note → `.docx` ou `.odt`
       dans le coffre, à côté de la note ou dans un dossier choisi, jamais sur un fichier existant sans demander
