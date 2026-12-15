@@ -56,7 +56,7 @@ Choisissez le format, puis cliquez sur « Télécharger » : le document est pr�
 
 ## Aperçu dans VS Code
 
-Le bouton « Aperçu Word » en haut d'un fichier `.md`, `.qmd` ou `.mmd` (ou « Ouvrir l'aperçu Word sur le côté » dans le menu md2nativedocx et la palette de commandes) affiche à côté de l'éditeur le document tel que Word l'affichera : les mêmes styles, les diagrammes tels qu'ils seront dessinés, SmartArt compris. L'aperçu suit la frappe (seule la partie modifiée est redessinée) et reste au même endroit que l'éditeur : faire défiler l'un fait défiler l'autre, et un clic dans l'aperçu place le curseur à cet endroit du texte. Les notes, citations et renvois sont renumérotés sur tout le document dès que vous marquez une pause. Un aperçu laissé ouvert se rouvre au redémarrage de VS Code.
+Le bouton « Aperçu Word » en haut d'un fichier Markdown (`.md`, `.qmd`, `.Rmd`…) ou d'un fichier de diagramme (`.mmd`, `.puml`…) (ou « Ouvrir l'aperçu Word sur le côté » dans le menu md2nativedocx et la palette de commandes) affiche à côté de l'éditeur le document tel que Word l'affichera : les mêmes styles, les diagrammes tels qu'ils seront dessinés, SmartArt compris. L'aperçu suit la frappe (seule la partie modifiée est redessinée) et reste au même endroit que l'éditeur : faire défiler l'un fait défiler l'autre, et un clic dans l'aperçu place le curseur à cet endroit du texte. Les notes, citations et renvois sont renumérotés sur tout le document dès que vous marquez une pause. Un aperçu laissé ouvert se rouvre au redémarrage de VS Code.
 
 Au-dessus de la page, le nom du document Word (`rapport.docx` pour `rapport.md`) et deux boutons : « Créer le document Word » produit le fichier, comme l'export ; « Copier pour Word » met tout le document dans le presse-papiers, à coller dans un document existant (Windows et macOS). Un clic droit sur l'aperçu ou sur son onglet propose la même chose dans un menu md2nativedocx, avec PowerPoint et LibreOffice.
 
@@ -265,7 +265,7 @@ Une image, un diagramme ou un tableau qui porte une étiquette `fig:…` ou `tbl
 numérotée, et `@fig:…` y renvoie. C'est la syntaxe de pandoc-crossref ; celle de Quarto (`#fig-…`, `@fig-…`,
 et pour un diagramme les lignes `%%| label: fig-…` et `%%| fig-cap: "…"`) marche aussi, et les deux se
 mélangent. Les cellules Quarto ```` ```{mermaid} ```` (sans point) sont lues comme des diagrammes, si bien
-qu'un fichier `.qmd` se convertit tel quel.
+qu'un fichier `.qmd` ou `.Rmd` se convertit tel quel.
 
 | Markdown | Résultat |
 |---|---|

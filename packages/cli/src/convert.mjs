@@ -36,6 +36,7 @@ import { rewriteQuartoDiagramCells } from './quartoFences.mjs';
 import { unclosedFenceDiagnostics } from './unclosedFences.mjs';
 import { diagramDiagnostics, formatDiagnostic } from './diagramWarnings.mjs';
 import { documentLanguageTag } from './documentLanguage.mjs';
+import { diagramFileLanguage, isMarkdownPath, markdownOfFile } from './inputFiles.mjs';
 import {
   buildReferenceDoc,
   resolveMaxDrawingExtentEmu,
@@ -218,10 +219,10 @@ function conversionDiagnostics(source, pandocStderr, options) {
   return { diagnostics, warnings: diagnostics.map(formatDiagnostic), notes: fromDiagrams.notes };
 }
 
-/** The Markdown text, or `undefined` when the file cannot be read. */
+/** The Markdown text (a diagram file's in its fence, `inputFiles.mjs`), or `undefined` when the file cannot be read. */
 function sourceText(source) {
   try {
-    return typeof source === 'string' ? source : readFileSync(source.path, 'utf8');
+    return typeof source === 'string' ? source : markdownOfFile(readFileSync(source.path, 'utf8'), source.path);
   } catch {
     // An unreadable input is Pandoc's error to report with its own message; locating warnings is only advisory.
     return undefined;
@@ -239,16 +240,19 @@ function prepareMarkdown(text) {
 
 /**
  * Where Pandoc reads from: the given file, or the text written to `work/input.md`. A file that
- * `prepareMarkdown` changes is read and rewritten into `work/` under the same extension, so the reader chosen
- * from it does not change; image paths are resolved from `cwd`, not from the input's folder, so moving the
- * text does not move them.
+ * `prepareMarkdown` changes, or a diagram file (put in its fence), is read and rewritten into `work/`, under the
+ * same extension for a Markdown file and as `.md` for a diagram file, so the reader stays right; image paths are
+ * resolved from `cwd`, not from the input's folder, so moving the text does not move them.
  */
 function inputFile(source, work) {
   if (typeof source !== 'string') {
     const text = sourceText(source);
-    const prepared = text === undefined ? text : prepareMarkdown(text);
-    if (prepared === text) return source.path;
-    const copyPath = join(work, `input${extname(source.path)}`);
+    // An unreadable file is still handed to Pandoc, which reports it in its own words.
+    if (text === undefined) return source.path;
+    const prepared = prepareMarkdown(text);
+    const isDiagramFile = diagramFileLanguage(source.path) !== undefined;
+    if (prepared === text && !isDiagramFile) return source.path;
+    const copyPath = join(work, `input${isDiagramFile ? '.md' : extname(source.path)}`);
     writeFileSync(copyPath, prepared, 'utf8');
     return copyPath;
   }
@@ -273,9 +277,9 @@ function requestedLanguage(options) {
 /** Pandoc's reader, table-of-contents and language arguments, shared by both formats. */
 function commonPandocArgs(inputPath, work, options) {
   const args = [];
-  // Pandoc picks its reader from the extension and does not know `.qmd`; Quarto Markdown is Pandoc
-  // Markdown plus front matter and code chunks, so naming the reader is correct and drops its warning.
-  if (extname(inputPath).toLowerCase() === '.qmd') args.push('--from', 'markdown');
+  // Pandoc picks its reader from the extension and knows neither `.qmd` nor `.Rmd` (Pandoc Markdown plus front
+  // matter and code chunks) nor every spelling of `.md`: a Markdown file is named as such (`inputFiles.mjs`).
+  if (isMarkdownPath(inputPath)) args.push('--from', 'markdown');
   const tocDepth = Math.min(4, Math.max(2, Math.round(options.tocDepth ?? 3)));
   if (options.toc) args.push('--toc', `--toc-depth=${tocDepth}`);
   // The document language when the Markdown sets none: Pandoc lets the document's own `lang:` (and `-M`)
@@ -355,8 +359,9 @@ async function convertOdt(source, options) {
  * Convert a Markdown document to `.docx`, or `.odt` with `format: 'odt'`. See `convert.d.mts` for the
  * option and result types.
  *
- * @param {string | { path: string }} source Markdown text, or a file for Pandoc to read (its extension picks
- *   the reader; `.qmd` is read as Markdown).
+ * @param {string | { path: string }} source Markdown text, or a file: a Markdown file (`.md`, `.markdown`,
+ *   `.qmd`, `.Rmd`… read as Markdown), a diagram file (`.mmd`, `.mermaid`, `.puml`, `.plantuml`: one diagram), or
+ *   another file whose extension picks Pandoc's reader.
  * @param {import('./convert.d.mts').ConvertOptions} [options]
  * @returns {Promise<import('./convert.d.mts').ConvertResult>}
  */

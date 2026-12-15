@@ -62,6 +62,9 @@ const USAGE = `Usage: md2nativedocx <input.md> -o <output.docx|output.odt|output
        md2nativedocx <input.docx> -o <output.md> [--images <folder>] [--allow-large-input]
        md2nativedocx <edited.docx> --merge-into <original.md> -o <merged.md> [options]
 
+The input is Markdown (.md, .markdown, .mdown, .mkd, .mkdn, Quarto .qmd, R Markdown .Rmd) or a
+file holding one diagram: Mermaid (.mmd, .mermaid) or PlantUML (.puml, .plantuml).
+
 A .odt output is for LibreOffice: flowcharts become native, editable shapes and connectors;
 other diagram types become a note for now.
 

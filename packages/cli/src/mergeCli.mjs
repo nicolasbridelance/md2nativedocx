@@ -8,11 +8,11 @@ import { basename, extname } from 'node:path';
 import { ConversionError } from './convert.mjs';
 import { CliError, assertNotSameFile, resolveSafePath } from './cliSupport.mjs';
 import { documentLanguageTag } from './documentLanguage.mjs';
+import { MARKDOWN_EXTENSIONS, isMarkdownPath } from './inputFiles.mjs';
 import { mergeWordEdits } from './merge/word-merge.mjs';
 import { writeOutputSafely } from './writeOutputSafely.mjs';
 
 const USAGE = 'Usage: md2nativedocx <edited.docx> --merge-into <original.md> -o <merged.md> [--lang <tag>] [--bibliography <file>] [--csl <file>] [--sandbox] [--allow-large-input]';
-const MARKDOWN = new Set(['.md', '.markdown', '.qmd']);
 
 /** @param {string[]} argv @param {string} cwd */
 function parseMergeArgs(argv, cwd) {
@@ -43,7 +43,7 @@ function parseMergeArgs(argv, cwd) {
   if (!input || !original || !output) throw new CliError(USAGE, 2);
   if (extname(input).toLowerCase() !== '.docx') throw new CliError(`--merge-into takes a .docx input, not ${basename(input)}`, 2);
   for (const file of [original, output]) {
-    if (!MARKDOWN.has(extname(file).toLowerCase())) throw new CliError(`--merge-into reads and writes Markdown (.md, .markdown, .qmd), not ${basename(file)}`, 2);
+    if (!isMarkdownPath(file)) throw new CliError(`--merge-into reads and writes Markdown (${MARKDOWN_EXTENSIONS.join(', ')}), not ${basename(file)}`, 2);
   }
   if (args.options.lang !== undefined && documentLanguageTag(args.options.lang) === undefined) {
     throw new CliError(`Invalid document language "${args.options.lang}" (--lang): expected a language tag such as fr-FR.`, 2);

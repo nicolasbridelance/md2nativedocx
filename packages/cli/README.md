@@ -48,7 +48,11 @@ npm install -g @md2nativedocx/cli
 ```sh
 md2nativedocx report.md -o report.docx
 md2nativedocx report.md -o report.docx --reference-doc corporate.docx --toc
+md2nativedocx sequence.puml -o sequence.docx
 ```
+
+The input is Markdown (`.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`, Quarto `.qmd`, R Markdown `.Rmd`) or a file
+holding one diagram: Mermaid (`.mmd`, `.mermaid`) or PlantUML (`.puml`, `.plantuml`), converted as that diagram alone.
 
 ```
 Usage: md2nativedocx <input.md> -o <output.docx|output.odt|output.pptx> [options]

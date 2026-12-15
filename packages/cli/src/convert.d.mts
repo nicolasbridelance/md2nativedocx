@@ -164,7 +164,9 @@ export declare class ConversionError extends Error {
  * editable Word shapes, SmartArt or a native chart. Needs Pandoc installed. Never reads `MD2NATIVEDOCX_*`
  * environment variables: behavior comes from `options` only.
  *
- * @param source Markdown text, or `{ path }` of a file for Pandoc to read (`.qmd` is read as Markdown).
+ * @param source Markdown text, or `{ path }` of a file: Markdown (`.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`,
+ *   `.qmd`, `.Rmd`, read as Markdown), one diagram (`.mmd`, `.mermaid`, `.puml`, `.plantuml`), or any other file
+ *   whose extension picks Pandoc's reader.
  * @throws {ConversionError} when no document could be produced.
  */
 export declare function convert(source: string | { path: string }, options?: ConvertOptions): Promise<ConvertResult>;
