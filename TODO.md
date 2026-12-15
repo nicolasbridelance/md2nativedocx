@@ -63,9 +63,10 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    - [ ] Word web et Mac (vrais clics et 30 diagrammes faits sous Windows le 2026-12-14) ; puis bouton du ruban et son icône, et le
          texte exact dans « Enregistrer en .md » au lieu de `[drawing: …]` ;
    - [ ] écrire aussi ces textes dans les `.docx` du CLI, de VS Code, du site et d'Obsidian : **ADR 0018 accepté le
-         2026-12-15** (règle 7 étendue, activé par défaut, `--no-diagram-source`). À faire sur une branche à part : module commun
-         sorti de l'add-in, écriture CLI puis moteur du site, lecture dans Word → Markdown et la fusion, tests de sécurité,
-         vérifications dans Word listées dans l'ADR ;
+         2026-12-15** (règle 7 étendue, activé par défaut, `--no-diagram-source`). Fait sur `feat/diagram-source-parts` :
+         écriture (CLI, site), réglages VS Code et Obsidian, relecture dans Word → Markdown (CLI, VS Code, site). Reste :
+         l'éditeur du volet sur un document du CLI dans un vrai Word, « Enregistrer en .md » de l'add-in, et pour la fusion
+         l'appariement par la partie d'un diagramme à la fois déplacé et retouché (état dans l'ADR) ;
    - [ ] ensuite : accessibilité (contraste, vérificateur de Word, lecteur d'écran), puis spike PowerPoint, puis édition visuelle ;
    - [ ] **édition visuelle, type par type** (idée du 2026-12-14, **pas urgent** ; revient sur D12 d'UX_SPEC : accord du
          mainteneur à demander au moment de commencer). Règle : un geste existe s'il écrit quelque chose dans le texte.

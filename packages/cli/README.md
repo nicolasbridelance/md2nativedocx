@@ -190,7 +190,9 @@ md2nativedocx report.docx -o report.md
 A `.docx` input with a `.md` output goes the other way, with the engine of the Word add-in: the title block
 becomes YAML front matter, tracked changes and comments become CriticMarkup, callouts `> [!NOTE]`, numbered
 captions and cross-references `{#fig:x}` and `@fig:x`, and the diagrams md2nativedocx wrote (flowcharts,
-SmartArt, charts) their ```` ```mermaid ```` source, edits made in Word included. Markdown that comes back
+SmartArt, charts) their ```` ```mermaid ```` source, edits made in Word included. A diagram whose text the document
+keeps (every `.docx` md2nativedocx writes, unless `--no-diagram-source`) comes back as that exact Mermaid or PlantUML
+text, `%%` comments included, with the edits made in Word that it can take; an edit it cannot take is said in a warning. Markdown that comes back
 converts to the same document again. An arrow left attached to nothing in Word (its box was deleted), or a label
 without its arrow, is left out of its diagram.
 

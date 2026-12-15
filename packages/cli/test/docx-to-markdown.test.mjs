@@ -160,10 +160,62 @@ test('docxToMarkdown: a document md2nativedocx wrote comes back as Markdown', as
   assert.match(markdown, /\{\+\+ ?added ?\+\+\}/);
   assert.match(markdown, /\{-- ?removed ?--\}/);
   assert.match(markdown, /\{>> ?a remark ?<<\}/);
-  assert.match(markdown, /```mermaid\nflowchart LR\n[\s\S]*"Start"[\s\S]*"End"[\s\S]*```/);
+  // The diagram's text kept in the document (ADR 0018), as written.
+  assert.match(markdown, /```mermaid\nflowchart LR\n {2}A\[Start\] --> B\[End\]\n```/);
   assert.match(markdown, /\[\^1\]: The note\./);
   assert.equal(report.revisions, 2);
   assert.equal(report.comments, 1);
+  assert.equal(report.keptSources, 1);
+});
+
+test('docxToMarkdown: without a kept text, a diagram is read from its drawing', async () => {
+  const { document } = await convert(RICH, { diagramSource: false });
+  const { markdown, report } = await docxToMarkdown(document);
+  assert.match(markdown, /```mermaid\nflowchart LR\n[\s\S]*"Start"[\s\S]*"End"[\s\S]*```/);
+  assert.equal(report.keptSources, undefined);
+});
+
+/** A `.docx` with one of its parts rewritten. @param {Uint8Array} docx @param {string} name @param {(xml: string) => string} change */
+async function withPart(docx, name, change) {
+  const entries = await readDocxEntries(docx, { inflate: zlibInflater });
+  const xml = new TextDecoder().decode(entries.get(name));
+  const changed = change(xml);
+  assert.notEqual(changed, xml, `${name} unchanged`);
+  entries.set(name, enc.encode(changed));
+  return storedZip([...entries]);
+}
+
+test('docxToMarkdown: a kept text keeps what the drawing cannot say, and takes what was changed in Word', async () => {
+  const source = '%% only here: a ``` fence and <b>\nflowchart LR\n  A[Start] --> B[Check] --> C[Done]';
+  const { document } = await convert(`\`\`\`\`mermaid\n${source}\n\`\`\`\`\n`);
+  // A label changed in Word: the SmartArt's data part says it.
+  const edited = await withPart(new Uint8Array(document), 'word/diagrams/data1.xml', (xml) => xml.replace('<a:t>Check</a:t>', '<a:t>Verify</a:t>'));
+  const { markdown, report, warnings } = await docxToMarkdown(edited);
+  assert.equal(markdown.trim(), `\`\`\`\`mermaid\n${source.replace('Check', 'Verify')}\n\`\`\`\``);
+  assert.equal(report.keptSources, 1);
+  assert.equal(report.keptChanges, 1);
+  assert.deepEqual(warnings, []);
+});
+
+test('docxToMarkdown: a change its kept text cannot take is said, and a part not in the expected form is set aside', async () => {
+  const { document } = await convert('```mermaid\nsequenceDiagram\n  Alice->>Bob: Hello\n```\n\n```mermaid\nflowchart LR\n  A[One] --> B[Two]\n```\n');
+  const docx = new Uint8Array(document);
+  const entries = await readDocxEntries(docx, { inflate: zlibInflater });
+  const items = [...entries.keys()].filter((n) => /^customXml\/item\d+\.xml$/.test(n));
+  assert.equal(items.length, 2);
+  const changed = await withPart(docx, 'word/document.xml', (xml) => xml.replace('>Hello<', '>Good morning<'));
+  const one = await docxToMarkdown(changed);
+  assert.match(one.markdown, /Alice->>Bob: Hello\n/);
+  assert.equal(one.warnings.length, 1);
+  assert.match(one.warnings[0], /changed in Word in a way its kept text cannot take .*Good morning.*written without that change/);
+
+  // An id out of form: the part is dropped, with a warning, and its diagram read from the drawing.
+  const flowchartItem = items.find((n) => new TextDecoder().decode(entries.get(n)).includes('flowchart'));
+  const broken = await withPart(docx, /** @type {string} */ (flowchartItem), (xml) => xml.replace(/id="[0-9a-f]{16}"/, 'id="not-an-id"'));
+  const two = await docxToMarkdown(broken);
+  assert.equal(two.report.keptSources, 1);
+  assert.match(two.warnings.join('\n'), /1 diagram text\(s\) kept in the document were not in the form md2nativedocx writes/);
+  assert.match(two.markdown, /"One"[\s\S]*"Two"/);
 });
 
 test('CLI: .docx to .md, refusals and usage errors', async () => {

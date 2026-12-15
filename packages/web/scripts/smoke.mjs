@@ -7,12 +7,13 @@ import { fileURLToPath } from 'node:url';
 import { startPandoc } from '../src/pandoc-wasm.mjs';
 import { createConverter } from '../src/engine.mjs';
 import { createPreviewer } from '../src/preview-engine.mjs';
-import { readDiagram } from '../src/word-diagram.mjs';
+import { keptDrawer, readDiagram } from '../src/word-diagram.mjs';
 import { openZip } from '../src/zip.mjs';
 import { markdownFromWord } from '../../cli/src/word/word-markdown.mjs';
 import { flatOpcFromDocx, streamInflater } from '../../cli/src/word/docx-file.mjs';
 import { namedPictures } from '../../cli/src/word/word-pictures.mjs';
 import { readSourcePart } from '../../cli/src/word/diagram-source.mjs';
+import { keptDiagramSources } from '../../cli/src/word/kept-diagrams.mjs';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const fail = (message) => {
@@ -187,6 +188,13 @@ if (JSON.stringify(keptParts.map((p) => p?.source)) !== JSON.stringify(marked.so
 if (/md2n-source/.test(keptPkg.readText('word/document.xml'))) fail('a source mark was left in the file');
 const unkeptPkg = (await openZip((await convert(twoDiagrams, { clipboardCopy: false, diagramSource: false })).document)).pkg;
 if (unkeptPkg.names().some((n) => n.startsWith('customXml/')) || /md2n-source|<w:sdt\b/.test(unkeptPkg.readText('word/document.xml'))) fail('diagramSource: false kept a source');
+// That file read back, as the page does with a .docx (ADR 0018 point 6): each diagram as its kept text.
+const keptFlat = await flatOpcFromDocx((await convert(twoDiagrams, { clipboardCopy: false })).document, { inflate: streamInflater });
+const keptRead = await keptDiagramSources(keptFlat, keptDrawer(convert), { allowLarge: true });
+const keptBack = markdownFromWord(pandoc.convert, keptFlat, { kept: keptRead.sources });
+if (keptBack.report.keptSources !== 2 || !keptBack.markdown.includes(FLOW) || !keptBack.markdown.includes(SEQUENCE) || keptRead.applied || keptRead.notCarried.length) {
+  fail(`kept sources not read back: ${JSON.stringify({ report: keptBack.report, applied: keptRead.applied, notCarried: keptRead.notCarried })}\n${keptBack.markdown}`);
+}
 const alone = previewer.diagram(FLOW);
 if (alone.error || !alone.html.includes('<svg')) fail(`diagram preview: ${alone.error}`);
 if (!previewer.diagram('not a diagram').empty || alone.empty) fail('diagram preview: a source the core cannot draw not told from one it can');

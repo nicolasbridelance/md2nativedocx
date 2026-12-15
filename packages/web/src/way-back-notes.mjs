@@ -11,6 +11,10 @@ const fr = {
   tables: (n) => (n === 1 ? '1 tableau avait des cellules de plusieurs lignes (paragraphes, liste, tableau imbriqué) : chacune tient sur une ligne, ses parties séparées par « ; ».' : `${n} tableaux avaient des cellules de plusieurs lignes (paragraphes, liste, tableau imbriqué) : chacune tient sur une ligne, ses parties séparées par « ; ».`),
   revisions: (n) => (n === 1 ? '1 modification suivie est écrite en CriticMarkup ({++ ajout ++}, {-- retrait --}, {~~ avant ~> après ~~}), sans son auteur.' : `${n} modifications suivies sont écrites en CriticMarkup ({++ ajout ++}, {-- retrait --}, {~~ avant ~> après ~~}), sans leur auteur.`),
   comments: (n) => (n === 1 ? '1 commentaire est écrit en CriticMarkup ({== passage ==}{>> commentaire <<}), sans son auteur.' : `${n} commentaires sont écrits en CriticMarkup ({== passage ==}{>> commentaire <<}), sans leur auteur.`),
+  keptSources: (n) => (n === 1 ? '1 diagramme est écrit à partir du texte Mermaid ou PlantUML gardé avec lui dans le document.' : `${n} diagrammes sont écrits à partir du texte Mermaid ou PlantUML gardé avec eux dans le document.`),
+  keptChanges: (n) => (n === 1 ? '1 modification faite dans Word y est reportée.' : `${n} modifications faites dans Word y sont reportées.`),
+  keptNotCarried: (n) => (n === 1 ? '1 diagramme a été modifié dans Word d’une façon que son texte gardé ne peut pas reprendre : il est lu depuis son dessin, ou écrit depuis son texte sans cette modification.' : `${n} diagrammes ont été modifiés dans Word d’une façon que leur texte gardé ne peut pas reprendre : ils sont lus depuis leur dessin, ou écrits depuis leur texte sans ces modifications.`),
+  keptSetAside: (n) => (n === 1 ? '1 texte de diagramme gardé dans le document n’était pas sous la forme qu’écrit md2nativedocx : son diagramme est lu depuis le dessin.' : `${n} textes de diagramme gardés dans le document n’étaient pas sous la forme qu’écrit md2nativedocx : leurs diagrammes sont lus depuis le dessin.`),
 };
 
 const en = {
@@ -21,6 +25,10 @@ const en = {
   tables: (n) => (n === 1 ? '1 table had cells of several lines (paragraphs, a list, a nested table): each now fits on one line, its parts separated by “;”.' : `${n} tables had cells of several lines (paragraphs, a list, a nested table): each now fits on one line, its parts separated by “;”.`),
   revisions: (n) => (n === 1 ? '1 tracked change is written as CriticMarkup ({++ added ++}, {-- deleted --}, {~~ old ~> new ~~}), without its author.' : `${n} tracked changes are written as CriticMarkup ({++ added ++}, {-- deleted --}, {~~ old ~> new ~~}), without their authors.`),
   comments: (n) => (n === 1 ? '1 comment is written as CriticMarkup ({== passage ==}{>> comment <<}), without its author.' : `${n} comments are written as CriticMarkup ({== passage ==}{>> comment <<}), without their authors.`),
+  keptSources: (n) => (n === 1 ? '1 diagram is written from the Mermaid or PlantUML text kept with it in the document.' : `${n} diagrams are written from the Mermaid or PlantUML text kept with them in the document.`),
+  keptChanges: (n) => (n === 1 ? '1 change made in Word is carried into that text.' : `${n} changes made in Word are carried into that text.`),
+  keptNotCarried: (n) => (n === 1 ? '1 diagram was changed in Word in a way its kept text cannot take: it is read from its drawing, or written from its text without that change.' : `${n} diagrams were changed in Word in ways their kept text cannot take: they are read from their drawing, or written from their text without those changes.`),
+  keptSetAside: (n) => (n === 1 ? '1 diagram text kept in the document was not in the form md2nativedocx writes: its diagram is read from the drawing.' : `${n} diagram texts kept in the document were not in the form md2nativedocx writes: their diagrams are read from the drawing.`),
 };
 
 const de = {
@@ -31,6 +39,10 @@ const de = {
   tables: (n) => (n === 1 ? '1 Tabelle hatte mehrzeilige Zellen (Absätze, eine Liste, eine verschachtelte Tabelle): Jede steht jetzt in einer Zeile, ihre Teile durch „;“ getrennt.' : `${n} Tabellen hatten mehrzeilige Zellen (Absätze, eine Liste, eine verschachtelte Tabelle): Jede steht jetzt in einer Zeile, ihre Teile durch „;“ getrennt.`),
   revisions: (n) => (n === 1 ? '1 nachverfolgte Änderung ist als CriticMarkup geschrieben ({++ eingefügt ++}, {-- gelöscht --}, {~~ alt ~> neu ~~}), ohne ihren Autor.' : `${n} nachverfolgte Änderungen sind als CriticMarkup geschrieben ({++ eingefügt ++}, {-- gelöscht --}, {~~ alt ~> neu ~~}), ohne ihre Autoren.`),
   comments: (n) => (n === 1 ? '1 Kommentar ist als CriticMarkup geschrieben ({== Stelle ==}{>> Kommentar <<}), ohne seinen Autor.' : `${n} Kommentare sind als CriticMarkup geschrieben ({== Stelle ==}{>> Kommentar <<}), ohne ihre Autoren.`),
+  keptSources: (n) => (n === 1 ? '1 Diagramm ist aus dem im Dokument mitgespeicherten Mermaid- oder PlantUML-Text geschrieben.' : `${n} Diagramme sind aus dem im Dokument mitgespeicherten Mermaid- oder PlantUML-Text geschrieben.`),
+  keptChanges: (n) => (n === 1 ? '1 in Word vorgenommene Änderung ist in diesen Text übernommen.' : `${n} in Word vorgenommene Änderungen sind in diesen Text übernommen.`),
+  keptNotCarried: (n) => (n === 1 ? '1 Diagramm wurde in Word so geändert, dass sein gespeicherter Text die Änderung nicht aufnehmen kann: Es wird aus der Zeichnung gelesen oder ohne diese Änderung aus seinem Text geschrieben.' : `${n} Diagramme wurden in Word so geändert, dass ihr gespeicherter Text die Änderungen nicht aufnehmen kann: Sie werden aus der Zeichnung gelesen oder ohne diese Änderungen aus ihrem Text geschrieben.`),
+  keptSetAside: (n) => (n === 1 ? '1 im Dokument gespeicherter Diagrammtext hatte nicht die Form, die md2nativedocx schreibt: Sein Diagramm wird aus der Zeichnung gelesen.' : `${n} im Dokument gespeicherte Diagrammtexte hatten nicht die Form, die md2nativedocx schreibt: Ihre Diagramme werden aus der Zeichnung gelesen.`),
 };
 
 const es = {
@@ -41,6 +53,10 @@ const es = {
   tables: (n) => (n === 1 ? '1 tabla tenía celdas de varias líneas (párrafos, una lista, una tabla anidada): cada una cabe ahora en una línea, sus partes separadas por «;».' : `${n} tablas tenían celdas de varias líneas (párrafos, una lista, una tabla anidada): cada una cabe ahora en una línea, sus partes separadas por «;».`),
   revisions: (n) => (n === 1 ? '1 cambio con seguimiento se escribe en CriticMarkup ({++ añadido ++}, {-- eliminado --}, {~~ antes ~> después ~~}), sin su autor.' : `${n} cambios con seguimiento se escriben en CriticMarkup ({++ añadido ++}, {-- eliminado --}, {~~ antes ~> después ~~}), sin sus autores.`),
   comments: (n) => (n === 1 ? '1 comentario se escribe en CriticMarkup ({== pasaje ==}{>> comentario <<}), sin su autor.' : `${n} comentarios se escriben en CriticMarkup ({== pasaje ==}{>> comentario <<}), sin sus autores.`),
+  keptSources: (n) => (n === 1 ? '1 diagrama se escribe a partir del texto Mermaid o PlantUML guardado con él en el documento.' : `${n} diagramas se escriben a partir del texto Mermaid o PlantUML guardado con ellos en el documento.`),
+  keptChanges: (n) => (n === 1 ? '1 cambio hecho en Word se traslada a ese texto.' : `${n} cambios hechos en Word se trasladan a ese texto.`),
+  keptNotCarried: (n) => (n === 1 ? '1 diagrama se modificó en Word de una forma que su texto guardado no puede recoger: se lee desde su dibujo, o se escribe desde su texto sin ese cambio.' : `${n} diagramas se modificaron en Word de formas que su texto guardado no puede recoger: se leen desde su dibujo, o se escriben desde su texto sin esos cambios.`),
+  keptSetAside: (n) => (n === 1 ? '1 texto de diagrama guardado en el documento no tenía la forma que escribe md2nativedocx: su diagrama se lee desde el dibujo.' : `${n} textos de diagrama guardados en el documento no tenían la forma que escribe md2nativedocx: sus diagramas se leen desde el dibujo.`),
 };
 
 const ru = {
@@ -51,6 +67,10 @@ const ru = {
   tables: (n) => `Таблицы с многострочными ячейками (абзацы, список, вложенная таблица), где каждая ячейка теперь в одну строку, части разделены «;»: ${n}.`,
   revisions: (n) => `Записанные в CriticMarkup исправления ({++ добавлено ++}, {-- удалено --}, {~~ было ~> стало ~~}), без авторов: ${n}.`,
   comments: (n) => `Записанные в CriticMarkup примечания ({== фрагмент ==}{>> примечание <<}), без авторов: ${n}.`,
+  keptSources: (n) => `Диаграммы, записанные из текста Mermaid или PlantUML, сохранённого вместе с ними в документе: ${n}.`,
+  keptChanges: (n) => `Правки, сделанные в Word и перенесённые в этот текст: ${n}.`,
+  keptNotCarried: (n) => `Диаграммы, изменённые в Word так, что сохранённый текст не может принять правку (прочитаны из рисунка или записаны из текста без неё): ${n}.`,
+  keptSetAside: (n) => `Сохранённые в документе тексты диаграмм не в том виде, в каком их пишет md2nativedocx (диаграммы прочитаны из рисунка): ${n}.`,
 };
 
 const zh = {
@@ -61,6 +81,10 @@ const zh = {
   tables: (n) => `${n} 个表格含有多行单元格（多个段落、列表或嵌套表格）：每个单元格现在只占一行，各部分以“;”分隔。`,
   revisions: (n) => `${n} 处修订已写成 CriticMarkup（{++ 新增 ++}、{-- 删除 --}、{~~ 原文 ~> 新文 ~~}），不含作者。`,
   comments: (n) => `${n} 条批注已写成 CriticMarkup（{== 段落 ==}{>> 批注 <<}），不含作者。`,
+  keptSources: (n) => `${n} 个图表根据随文档保存的 Mermaid 或 PlantUML 文本写出。`,
+  keptChanges: (n) => `${n} 处在 Word 中所做的修改已并入该文本。`,
+  keptNotCarried: (n) => `${n} 个图表在 Word 中的修改无法并入其保存的文本：改为从图形读取，或按原文本写出（不含该修改）。`,
+  keptSetAside: (n) => `${n} 段保存在文档中的图表文本不符合 md2nativedocx 写入的格式：其图表改为从图形读取。`,
 };
 
 /** The notes, by language. */
@@ -70,8 +94,8 @@ export const WAY_BACK_NOTES = { fr, en, de, es, ru, zh };
  * The notes of a way back as Markdown: one for each kind of thing it did not keep as it was in Word, none when
  * it kept everything.
  * @param {{ wayBack: typeof en }} t A language's texts, holding its notes as `wayBack`.
- * @param {{ unsafeLinks: number, images: number, drawings: number, looseEnds: number, tablesFlattened: number, revisions: number, comments: number }} report What
- *   `markdownFromWord()` counted.
+ * @param {{ unsafeLinks: number, images: number, drawings: number, looseEnds: number, tablesFlattened: number, revisions: number, comments: number, keptSources?: number, keptChanges?: number, keptNotCarried?: number, keptSetAside?: number }} report What
+ *   `markdownFromWord()` counted, and for a `.docx` what bringing its kept diagram texts up to date did (ADR 0018).
  * @returns {string[]}
  */
 export function wayBackNotes(t, report) {
@@ -83,5 +107,9 @@ export function wayBackNotes(t, report) {
     ...(report.tablesFlattened ? [t.wayBack.tables(report.tablesFlattened)] : []),
     ...(report.revisions ? [t.wayBack.revisions(report.revisions)] : []),
     ...(report.comments ? [t.wayBack.comments(report.comments)] : []),
+    ...(report.keptSources ? [t.wayBack.keptSources(report.keptSources)] : []),
+    ...(report.keptChanges ? [t.wayBack.keptChanges(report.keptChanges)] : []),
+    ...(report.keptNotCarried ? [t.wayBack.keptNotCarried(report.keptNotCarried)] : []),
+    ...(report.keptSetAside ? [t.wayBack.keptSetAside(report.keptSetAside)] : []),
   ];
 }

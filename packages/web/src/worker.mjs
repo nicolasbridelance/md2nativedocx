@@ -20,11 +20,12 @@
 import { startPandoc } from './pandoc-wasm.mjs';
 import { createConverter } from './engine.mjs';
 import { createPreviewer } from './preview-engine.mjs';
-import { readDiagram } from './word-diagram.mjs';
+import { keptDrawer, readDiagram } from './word-diagram.mjs';
 import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from '../../cli/src/word/word-markdown.mjs';
 import { markdownFromWordHtml } from '../../cli/src/word/word-clipboard.mjs';
 import { flatOpcFromDocx, streamInflater, WordFileRefusedError, WordFileTooLargeError } from '../../cli/src/word/docx-file.mjs';
 import { namedPictures } from '../../cli/src/word/word-pictures.mjs';
+import { keptDiagramSources } from '../../cli/src/word/kept-diagrams.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
 
 /** The live Markdown's sections already read (word-read-cache.mjs): one live view per add-in pane. */
@@ -290,11 +291,19 @@ self.onmessage = (event) => {
         const t0 = performance.now();
         // The archive first, under its own limits (ADR 0014 §B): a refusal comes before the engine is awaited.
         const flatOpc = await flatOpcFromDocx(new Uint8Array(bytes), { inflate: streamInflater, allowLarge: allowLarge === true });
-        const { pandoc } = await ensureEngine();
+        const { convert, pandoc } = await ensureEngine();
+        // A diagram whose text the document keeps (ADR 0018) comes back as that text, brought up to date with the
+        // changes made in Word that it can take: its kept text is drawn again here to tell what changed.
+        const kept = await keptDiagramSources(flatOpc, keptDrawer(convert), { allowLarge: true });
         // The file's limits are the ones that apply: the flat text's, made for the add-in's selections, is
         // passed (base64 makes pictures a third larger), within its own hard ceiling, as in the CLI.
         const pictures = namedPictures(String(imageFolder));
-        const result = markdownFromWord(pandoc.convert, flatOpc, { allowLarge: true, pictures: pictures.store });
+        const result = markdownFromWord(pandoc.convert, flatOpc, { allowLarge: true, pictures: pictures.store, kept: kept.sources });
+        Object.assign(result.report, {
+          ...(kept.applied ? { keptChanges: kept.applied } : {}),
+          ...(kept.notCarried.length ? { keptNotCarried: kept.notCarried.length } : {}),
+          ...(kept.setAside ? { keptSetAside: kept.setAside } : {}),
+        });
         post({ type: 'markdown', id, ...result, images: pictures.images, ms: Math.round(performance.now() - t0) }, pictures.images.map((image) => image.data.buffer));
       } catch (err) {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusalOf(err) });

@@ -70,6 +70,18 @@ export function readSourcePart(xml) {
 }
 
 /**
+ * A diagram's source as the Markdown block it is read from (`packages/web/src/diagram-blocks.mjs`, the Lua filter): its
+ * fence longer than any in it, `plantuml` for a source starting with `@start`, `mermaid` otherwise.
+ * @param {string} source
+ * @returns {string}
+ */
+export function diagramFence(source) {
+  const longest = Math.max(0, ...[...source.matchAll(/`+/g)].map((m) => m[0].length));
+  const fence = '`'.repeat(Math.max(3, longest + 1));
+  return `${fence}${/^\s*@start/.test(source) ? 'plantuml' : 'mermaid'}\n${source.replace(/\s+$/, '')}\n${fence}\n`;
+}
+
+/**
  * What follows a drawn diagram's paragraph in the WordprocessingML handed to Pandoc, so that its source can be tied to
  * it once Pandoc has written `word/document.xml`. After the drawing, not around it: crossrefs.lua styles a captioned
  * drawing by its first tag. Pandoc copies a raw `openxml` block as it is, comment included.

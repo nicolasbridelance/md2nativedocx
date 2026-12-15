@@ -9,6 +9,9 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 - **Each diagram's Mermaid or PlantUML text is kept inside the `.docx`**, unseen in Word, so the Word add-in can reopen
   the diagram as you wrote it. On by default; `md2nativedocx.diagramSource.enabled` (or the settings panel's *Diagrams*
   section) turns it off for a document whose diagram text says more than its drawing.
+- **Open Word Document as Markdown gives back each diagram as you wrote it**, from that kept text: `%%` comments and
+  PlantUML blocks included, with the boxes renamed, added or removed in Word carried into it. A change the text cannot
+  take is said in a warning.
 
 ## [0.28.0] — 2026-12-14
 

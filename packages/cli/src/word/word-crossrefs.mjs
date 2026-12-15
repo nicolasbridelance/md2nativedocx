@@ -167,7 +167,7 @@ export function withCrossReferences(ast, created, render, byIndex = false) {
   // 3. Each caption back home, its own references rewritten (its text was taken before step 2).
   const rendered = render(diagramCaptions.map((c) => /** @type {Node[]} */ (rewrite(c.text))));
   diagramCaptions.forEach(({ block, label }, i) => {
-    block.c[0] = [label, ['mermaid'], [['caption', rendered[i] ?? '']]];
+    block.c[0] = [label, [block.c[0][1][0] ?? 'mermaid'], [['caption', rendered[i] ?? '']]];
   });
   for (const { block, picture, label, text } of pictureCaptions) {
     const attributes = pictureAttributes(label, picture, plainText(text));

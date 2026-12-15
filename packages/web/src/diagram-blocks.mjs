@@ -23,16 +23,8 @@ export function diagramSource(language, text) {
   return text;
 }
 
-/**
- * A diagram's source as the Markdown block {@link diagramSource} reads it from: its fence longer than any in it.
- * @param {string} source
- * @returns {string}
- */
-export function diagramFence(source) {
-  const longest = Math.max(0, ...[...source.matchAll(/`+/g)].map((m) => m[0].length));
-  const fence = '`'.repeat(Math.max(3, longest + 1));
-  return `${fence}${/^\s*@start/.test(source) ? 'plantuml' : 'mermaid'}\n${source.replace(/\s+$/, '')}\n${fence}\n`;
-}
+// Shared with the CLI, which reads kept sources back (ADR 0018): the module lives there.
+export { diagramFence } from '../../cli/src/word/diagram-source.mjs';
 
 /**
  * Left plus right cell margin of the reference document's table style, in EMU: the Lua bridge's

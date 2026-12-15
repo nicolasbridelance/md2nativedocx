@@ -95,6 +95,17 @@ document qui en contient déjà (ids de parties distincts). Le « document venu 
 - **VS Code** : réglage `md2nativedocx.diagramSource.enabled` (section *Diagrammes*, panneau, 6 langues), passé au CLI par
   `MD2NATIVEDOCX_DIAGRAM_SOURCE=0` quand il est éteint.
 - **Obsidian** : réglage *Garder le texte des diagrammes* (6 langues), passé au moteur du site (`diagramSource`).
-- **Reste** : ouvrir l'éditeur du volet sur un
-  document venu du CLI (vrai Word) ; point 6 (Word → Markdown et la fusion lisent la partie) ; manuel, CHANGELOG,
-  `docs/coverage.md`, READMEs.
+- **Point 6, Word → Markdown** (CLI, VS Code par le CLI, `.docx` déposé sur le site) : `packages/cli/src/word/kept-diagrams.mjs`.
+  Le contrôle de contenu qui entoure un dessin (un seul dessin dedans) donne l'id ; chaque source gardée est redessinée par le
+  moteur de l'appelant (`convert()`, ou `pandoc.wasm` sur le site), un document par sorte d'objet (formes, SmartArt,
+  graphique), puis comparée au dessin par `mergeDiagram`, comme l'éditeur du volet. Rien de changé : la source ; des
+  retouches qu'elle peut prendre : la source avec elles ; sinon la lecture du dessin quand il en a une, la source sans la
+  retouche autrement, avec un avertissement. Une partie hors forme est écartée, avec un avertissement. Un bloc PlantUML
+  revient en ```` ```plantuml ````. Tests : `docx-to-markdown.test.mjs` (texte exact, retouche reportée, retouche refusée,
+  id hors forme), smoke test du site.
+  Coût : seules les sources dont un dessin est encore dans le document sont redessinées, au plus deux fois chacune (le lot,
+  puis seule si le lot se décale) ; la taille reste celle que l'ADR 0014 accepte. Le serveur MCP ne lit pas de `.docx`.
+- **Fusion (ADR 0015)** : inchangée. Elle part du Markdown de l'auteur, qui a déjà le texte exact ; la partie ne l'aiderait
+  qu'à apparier un diagramme à la fois déplacé et retouché dans Word (`TODO.md`).
+- **Reste** : ouvrir l'éditeur du volet sur un document venu du CLI (vrai Word) ; « Enregistrer en .md » de l'add-in
+  (il lit la sélection par Office.js, sans les parties) ; READMEs.
