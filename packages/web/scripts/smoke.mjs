@@ -154,6 +154,12 @@ const block = titled[0]?.html ?? '';
 if (titled.length !== 1 || /<script|<img\b|example\.com/.test(block) || !/class="md2n-title">A[\s\S]*i &amp; B</.test(block)) fail(`preview: title block not cleaned: ${block}`);
 if ((block.match(/class="md2n-author"/g) ?? []).length !== 1 || !/class="md2n-abstract"><p>Court\.<\/p>/.test(block)) fail(`preview: authors or abstract not as in Word: ${block}`);
 if ((await previewer.sections('---\nlang: fr\n---\n\nTexte.\n')).length !== 1) fail('preview: a title block drawn for a front matter without title');
+// Right to left, as Pandoc's Word writer makes it under dir: rtl: each section, the title block and the whole reading.
+const rtlMarkdown = '---\ntitle: تقرير\ndir: rtl\n---\n\n# مقدمة\n\nنص.\n';
+const rtl = await previewer.sections(rtlMarkdown);
+if (rtl.length !== 2 || !rtl.every((s) => /^<(?:div|section)\b[^>]*class="md2n-section[^>]*\bdir="rtl"/.test(s.html ?? ''))) fail(`preview: a dir: rtl document not shown right to left: ${rtl.map((s) => s.html).join('')}`);
+if ((await previewer.whole(rtlMarkdown)).match(/\bdir="rtl"/g)?.length !== 2) fail('preview: the whole reading of a dir: rtl document lost its direction');
+if ((await previewer.sections('# Title\n\nText.\n'))[0]?.html?.includes('dir=')) fail('preview: a direction given to a document that sets none');
 if (!/Première[\s\S]*Seconde/.test(whole) || !/Lamport/.test(whole)) fail('preview: footnotes or bibliography missing from the whole reading');
 
 // Pictures, both ways (ADR 0014 §C): a Word document's come out beside its Markdown, under a folder name full of

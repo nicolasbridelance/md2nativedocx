@@ -65,7 +65,7 @@ h3, h4, h5, h6 { font-size: 12pt; }
 a { color: #4472c4; text-decoration: none; }
 a:hover { text-decoration: underline; }
 
-ul, ol { margin: 0; padding-left: 0.5in; }
+ul, ol { margin: 0; padding-inline-start: 0.5in; }
 li > p { margin: 1.8pt 0; }
 
 blockquote { margin: 5pt 0.33in; padding: 0; }
@@ -87,7 +87,7 @@ del { color: inherit; }
 ins, u { text-decoration: underline; }
 
 .footnotes { font-size: 11pt; }
-.footnotes hr { width: 2in; margin-left: 0; }
+.footnotes hr { width: 2in; margin-inline-start: 0; }
 
 /* Diagrams: the drawing paragraph and the text in its shapes, as Word sets them. */
 .md2n-figure { margin: 9pt 0; }

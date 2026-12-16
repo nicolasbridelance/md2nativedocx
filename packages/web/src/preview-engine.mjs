@@ -95,6 +95,27 @@ function isTextValue(value) {
 }
 
 /**
+ * The document's writing direction as its `dir:` sets it, `rtl` or `ltr`, or `undefined` when it sets none. Under
+ * `dir: rtl` Pandoc's Word writer makes every paragraph and table right-to-left; each section of the preview
+ * carries the same direction, so an Arabic or Hebrew document reads there as it does in Word.
+ * @param {Record<string, any>} meta
+ * @returns {'rtl' | 'ltr' | undefined}
+ */
+export function documentDirection(meta) {
+  const value = meta?.dir;
+  const text =
+    value?.t === 'MetaString' ? String(value.c) : value?.t === 'MetaInlines' ? value.c.map((/** @type {any} */ i) => (i.t === 'Str' ? i.c : '')).join('') : '';
+  const dir = text.trim().toLowerCase();
+  return dir === 'rtl' || dir === 'ltr' ? dir : undefined;
+}
+
+/** A section's `dir` attribute, as Pandoc writes a Div's (an empty list when the document sets no direction). */
+function directionAttributes(meta) {
+  const dir = documentDirection(meta);
+  return dir ? [['dir', dir]] : [];
+}
+
+/**
  * The title block's metadata, cleaned like the body (`removeExternalContent`: no image, no raw HTML) and
  * shaped as the `.docx` shows it: an author written as a map (`name:`, `affiliation:`) is left out, as the
  * Word writer leaves it out; a one-line abstract becomes a paragraph, as in Word's Abstract style.
@@ -267,8 +288,11 @@ export function createPreviewer(pandoc, assets) {
       const written = Object.keys(meta).some((field) => field !== 'lang' && field !== 'abstract-title')
         ? (await writeHtml({ ...ast, meta, blocks: [] }, { standalone: true, template: TITLE_TEMPLATE_NAME }, { [TITLE_TEMPLATE_NAME]: TITLE_TEMPLATE })).trim()
         : '';
-      // The key is a digest (letters and digits), the line a number: nothing to escape.
-      html = written ? `<div class="md2n-section md2n-title-block" data-line="${title.line}" data-key="${title.key}">\n${written}\n</div>\n` : '';
+      const dir = documentDirection(ast.meta);
+      // The key is a digest, the line a number, the direction `rtl` or `ltr`: nothing to escape.
+      html = written
+        ? `<div class="md2n-section md2n-title-block" data-line="${title.line}" data-key="${title.key}"${dir ? ` dir="${dir}"` : ''}>\n${written}\n</div>\n`
+        : '';
       titles.set(title.key, html);
     }
     return html;
@@ -300,7 +324,8 @@ export function createPreviewer(pandoc, assets) {
           // Numbered per section here: the bibliography comes once, with the whole document.
           ast.meta['suppress-bibliography'] = { t: 'MetaBool', c: true };
           prepareAst(ast, options);
-          ast.blocks = [{ t: 'Div', c: [['', ['md2n-section'], [['data-line', String(section.line)], ['data-key', section.key]]], ast.blocks] }];
+          const attributes = [['data-line', String(section.line)], ['data-key', section.key], ...directionAttributes(ast.meta)];
+          ast.blocks = [{ t: 'Div', c: [['', ['md2n-section'], attributes], ast.blocks] }];
           html = await writeHtml(ast);
           written.set(section.key, html);
         }
@@ -330,6 +355,8 @@ export function createPreviewer(pandoc, assets) {
           .join('\n');
       const ast = await read(markdown, options);
       prepareAst(ast, options);
+      const direction = directionAttributes(ast.meta);
+      for (const block of ast.blocks) if (block.t === 'Div' && block.c[0][1].includes('md2n-section')) block.c[0][2].push(...direction);
       const html = await writeHtml(ast);
       drawings.turn();
       return titleHtml + html;
