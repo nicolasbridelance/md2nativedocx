@@ -111,6 +111,24 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
 Au second plan, sans date : V2 moteur (§2bis, seulement les ▶), pistes SmartArt (§3), idées (§4),
 aller-retour V3 avec retouches gardées (§5.4).
 
+## Push et publication des démonstrations Mermaid vers Word (2026-12-15)
+
+- [x] **Préparer les commits et pousser les branches** (2026-12-16 : PR #42 `docs/mermaid-showcase`, PR #43 `feat/stats-net-installs`) depuis `main`, en isolant les changements
+  locaux du chantier `feat/plantuml-types`. Inclure les deux nouveaux fichiers
+  `docs/showcase/README.md` et `docs/outreach/community-posts.md` avec le README et les textes
+  web FR/EN. Garder les scripts de statistiques et leurs tests dans une PR distincte.
+- [x] **Ouvrir les PR**, vérifier les diff et attendre la CI verte avant fusion dans `main` (fusionnées le 2026-12-16, `4c88563` et `1a7cd3b`).
+- [ ] **Vérifier la mise en ligne** après le déploiement Pages. Contrôler les titres et descriptions
+  de `/fr/mermaid-vers-word/` et `/mermaid-to-word/`, puis tester depuis le README GitHub les liens
+  vers les vidéos et les documents avant/après. Refaire les deux manipulations dans Word.
+- [ ] **Contrôler le prochain relevé quotidien** de `stats.yml` sur la branche `stats`. Vérifier
+  que le tableau de bord compare les installations nettes hors sorties sur deux périodes de 30 jours.
+- [ ] **Faire valider les brouillons par le mainteneur**, choisir les espaces qui autorisent ces
+  annonces et publier les textes de `docs/outreach/community-posts.md` à une semaine d’intervalle.
+  Consigner la date et le lien de chaque publication.
+- [ ] **Mesurer les retombées** en comparant les installations, désinstallations et sources de trafic
+  GitHub des sept jours avant et après chaque publication. Noter les sorties de versions concomitantes.
+
 ## Site à la hauteur de la promesse (audit du 2026-12-16)
 
 Détail, mesures et captures : [`docs/specs/audit-site-2026-12.md`](docs/specs/audit-site-2026-12.md).
@@ -868,24 +886,6 @@ LibreOffice, `test:oxml-validate`, puis un fichier `smartart-vNN-*` ouvert dans 
 
 ## 4. Idées notées, non engagées
 
-- **Gros diagrammes** (24 à 318 nœuds dans le corpus) : page de taille personnalisée par saut de
-  section, seuil refusé explicitement, ou découpage du graphe. Jamais tranché. Le mécanisme de section
-  existe déjà pour les tableaux en paysage (ADR 0005).
-- **« Copy as Word » (site et VS Code)** : spike le 2026-12-02, voie VML retenue, émetteur fait
-  (`packages/clipboard`, résultats dans `docs/history/spike-copy-as-word-2026-12.md`). Bouton du
-  site fait (« Copier pour Word » sous le téléchargement). Commande VS Code
-  « Copier pour Word » par diagramme faite. Reste : la copie du document entier dans VS Code (le HTML de
-  Pandoc, comme le site ; mettre alors la logique AST du site dans `packages/clipboard`), l'essai sous Word
-  pour Mac et Word en ligne, et un vrai Chrome (vérifié en Chrome sans interface + collage CF_HTML).
-- **Add-in PowerPoint** (question du mainteneur, 2026-12-05) : faisable, le même manifeste peut viser Word
-  et PowerPoint ; « Coller du Markdown » → diapositives natives par `insertSlidesFromBase64` et le `.pptx`
-  que le projet sait déjà écrire. Spike d'abord pour un diagramme seul sur la diapositive en cours (l'API
-  PowerPoint sait-elle attacher les connecteurs ?). Après l'add-in Word.
-- **Add-in Outlook** : possible mais moins utile : l'API n'insère que du HTML, les diagrammes y seraient
-  des images. Pas avant un besoin réel.
-- **HTML** (question du mainteneur, 2026-12-05, sens à préciser) : en sortie, Pandoc écrit le HTML mais
-  les diagrammes demanderaient un traducteur SVG (extension de périmètre, à décider) ; en entrée, Pandoc
-  lit le HTML, ce serait surtout un point d'entrée de plus dans le CLI et le site.
 ### Alignement avec `VISION.md` (2026-12-15)
 
 Ce qui manque encore pour tenir la vision, rattaché à son étape (spec 03, annexe A). Chaque item passe par un ADR avant tout code, et aucun ne
@@ -905,6 +905,24 @@ demande un layout contraint que Dagre n'offre pas, et ne doit pas salir le Markd
 identifiants disparaissent (une fausse correspondance serait une perte silencieuse : préférer demander), modèle canonique de tout
 ce que Word contient (hors périmètre, règles 1 et 7).
 
+- **Gros diagrammes** (24 à 318 nœuds dans le corpus) : page de taille personnalisée par saut de
+  section, seuil refusé explicitement, ou découpage du graphe. Jamais tranché. Le mécanisme de section
+  existe déjà pour les tableaux en paysage (ADR 0005).
+- **« Copy as Word » (site et VS Code)** : spike le 2026-12-02, voie VML retenue, émetteur fait
+  (`packages/clipboard`, résultats dans `docs/history/spike-copy-as-word-2026-12.md`). Bouton du
+  site fait (« Copier pour Word » sous le téléchargement). Commande VS Code
+  « Copier pour Word » par diagramme faite. Reste : la copie du document entier dans VS Code (le HTML de
+  Pandoc, comme le site ; mettre alors la logique AST du site dans `packages/clipboard`), l'essai sous Word
+  pour Mac et Word en ligne, et un vrai Chrome (vérifié en Chrome sans interface + collage CF_HTML).
+- **Add-in PowerPoint** (question du mainteneur, 2026-12-05) : faisable, le même manifeste peut viser Word
+  et PowerPoint ; « Coller du Markdown » → diapositives natives par `insertSlidesFromBase64` et le `.pptx`
+  que le projet sait déjà écrire. Spike d'abord pour un diagramme seul sur la diapositive en cours (l'API
+  PowerPoint sait-elle attacher les connecteurs ?). Après l'add-in Word.
+- **Add-in Outlook** : possible mais moins utile : l'API n'insère que du HTML, les diagrammes y seraient
+  des images. Pas avant un besoin réel.
+- **HTML** (question du mainteneur, 2026-12-05, sens à préciser) : en sortie, Pandoc écrit le HTML mais
+  les diagrammes demanderaient un traducteur SVG (extension de périmètre, à décider) ; en entrée, Pandoc
+  lit le HTML, ce serait surtout un point d'entrée de plus dans le CLI et le site.
 - **Aperçu en direct** : fait sur le site (2026-12-10) et dans VS Code (2026-12-11, même moteur et même page,
   `preview-engine.mjs` et `preview-page.mjs`). Reste :
   - **Texte réduit sur un écran à 100 %** (site et VS Code) : la page réduite par `transform: scale(0.75)`
