@@ -230,8 +230,9 @@ const COMPARATORS = {
   },
   class: {
     theirs(db) {
+      // `text` is what Mermaid draws as the title: the label, then the class's own generic (`Square<Shape>`).
       const facts = [...db.getClasses().values()].map(
-        (c) => `class ${c.id} "${normText(mermaidEntities(c.label))}" ${c.members.length}a ${c.methods.length}m <<${c.annotations.join(',')}>>`,
+        (c) => `class ${c.id} "${normText(mermaidEntities(c.text ?? c.label))}" ${c.members.length}a ${c.methods.length}m <<${c.annotations.join(',')}>>`,
       );
       // Mermaid's relation end codes (classDb's relationType), type1 on id1's side, type2 on id2's.
       const end = { 0: 'aggregation', 1: 'triangle', 2: 'composition', 3: 'arrow', 4: 'lollipop' };
