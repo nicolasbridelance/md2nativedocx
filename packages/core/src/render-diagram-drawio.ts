@@ -18,6 +18,11 @@ import { layout } from './layout/layout.js';
 import { translateToDrawio } from './translator/drawio-translator.js';
 import { buildDrawioNote } from './translator/drawio-cells.js';
 import { DEFAULT_MAX_SOURCE_LENGTH, type RenderMetadata } from './render-diagram.js';
+import type { DiagramType } from './parser/diagram-type.js';
+import type { ClassDiagram } from './diagrams/class-diagram/types.js';
+import { parseClassDiagram } from './diagrams/class-diagram/parser.js';
+import { parsePlantUmlClass } from './diagrams/plantuml/class-parser.js';
+import { translateClassDiagramToDrawio } from './diagrams/class-diagram/drawio-translator.js';
 
 /** How {@link renderDiagramDrawio} may render a diagram. Every field is optional. */
 export interface DrawioRenderOptions extends GraphLimits {
@@ -52,9 +57,10 @@ export interface DrawioRenderResult {
  * (draw.io's own built-in shapes), one edge attached to its two shapes per link, subgraphs as containers that
  * carry their contents. The layout is the one the `.docx` and `.odt` outputs use.
  *
- * The flowchart family is drawn (Mermaid flowcharts, text with no recognised header, PlantUML activity,
- * description and outline diagrams, agent flows, use case diagrams). Any other recognised type gives a page
- * holding a visible note and a warning, never an empty page.
+ * Drawn: the flowchart family (Mermaid flowcharts, text with no recognised header, PlantUML activity,
+ * description and outline diagrams, agent flows, use case diagrams) and class diagrams (Mermaid and PlantUML,
+ * as draw.io's UML classes). Any other recognised type gives a page holding a visible note and a warning,
+ * never an empty page.
  *
  * Every label and title is escaped twice (draw.io renders labels as HTML) and every colour validated. No
  * link, image, custom property, stencil or plugin is ever written.
@@ -69,27 +75,55 @@ export function renderDiagramDrawio(source: string, options: DrawioRenderOptions
   const metadata = (): RenderMetadata => ({ diagramType: type, label, warnings, notes: [] });
   const fallbackName = options.fallbackPageName ?? label;
 
+  const limits: GraphLimits = {};
+  if (options.maxNodes !== undefined) limits.maxNodes = options.maxNodes;
+  if (options.maxEdges !== undefined) limits.maxEdges = options.maxEdges;
+  if (options.maxWork !== undefined) limits.maxWork = options.maxWork;
+
   const parse = flowchartParserFor(type);
-  if (parse === undefined) {
-    const message = `${label} not converted: .drawio output draws flowcharts (and the types drawn as flowcharts) only for now.`;
+  const other = OTHER_TYPES[type];
+  if (parse === undefined && other === undefined) {
+    const message = `${label} not converted: .drawio output does not draw this type yet.`;
     warnings.push(message);
     return { page: { name: fallbackName, graphModel: buildDrawioNote(message) }, metadata: metadata() };
   }
 
   const prepared = prepareSource(source, type);
   warnings.push(...prepared.warnings);
-  const parsed = parse(prepared.source);
+  const name = prepared.title ?? fallbackName;
+  if (other !== undefined) {
+    const graphModel = other(prepared.source, limits, warnings) ?? buildDrawioNote(`This ${label} has no content to render.`);
+    return { page: { name, graphModel }, metadata: metadata() };
+  }
+  const parsed = parse!(prepared.source);
   warnings.push(...parsed.warnings);
   const flowchart = collapseSubgraphs(parsed.ast);
-  const limits: GraphLimits = {};
-  if (options.maxNodes !== undefined) limits.maxNodes = options.maxNodes;
-  if (options.maxEdges !== undefined) limits.maxEdges = options.maxEdges;
-  if (options.maxWork !== undefined) limits.maxWork = options.maxWork;
   const laidOut = layout(flowchart, limits);
   warnings.push(...laidOut.warnings);
   const graphModel = translateToDrawio(flowchart, laidOut, { warnings });
-  return { page: { name: prepared.title ?? fallbackName, graphModel }, metadata: metadata() };
+  return { page: { name, graphModel }, metadata: metadata() };
 }
+
+/**
+ * A type outside the flowchart family drawn on a draw.io page: its prepared source in, the page's drawing out
+ * (`undefined` for a diagram with nothing to draw), its warnings appended to `warnings`.
+ */
+type DrawioTypeRenderer = (source: string, limits: GraphLimits, warnings: string[]) => string | undefined;
+
+/** A class diagram parser's result drawn on a page. */
+function classPage(parse: (source: string) => { ast: ClassDiagram; warnings: string[] }): DrawioTypeRenderer {
+  return (source, limits, warnings) => {
+    const parsed = parse(source);
+    warnings.push(...parsed.warnings);
+    return translateClassDiagramToDrawio(parsed.ast, { ...limits, warnings });
+  };
+}
+
+/** The types drawn besides the flowchart family, one at a time (ADR 0020 §4). */
+const OTHER_TYPES: Readonly<Partial<Record<DiagramType, DrawioTypeRenderer>>> = {
+  class: classPage(parseClassDiagram),
+  plantumlClass: classPage(parsePlantUmlClass),
+};
 
 /**
  * Assemble pages into one `.drawio` file (an uncompressed `<mxfile>`, which draw.io opens and saves as is).

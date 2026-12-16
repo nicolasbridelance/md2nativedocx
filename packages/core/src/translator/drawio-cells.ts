@@ -58,7 +58,8 @@ export function vertex(id: string, parent: string, valueHtml: string, style: str
 
 /**
  * One `mxCell` edge attached to its two cells, so it follows when either moves. `points` are its fixed bends,
- * in the coordinates of `parent`.
+ * in the coordinates of `parent`; `labelAt` is where its label sits along it, from -1 (source) to 1 (target),
+ * the middle when absent.
  */
 export function edge(
   id: string,
@@ -68,11 +69,12 @@ export function edge(
   source: string,
   target: string,
   points: ReadonlyArray<{ x: number; y: number }> = [],
+  labelAt?: number,
 ): string {
   const pointsXml = points.length > 0 ? `<Array as="points">${points.map((p) => `<mxPoint x="${px(p.x)}" y="${px(p.y)}"/>`).join('')}</Array>` : '';
   return (
     `<mxCell id="${id}" value="${escapeXml(valueHtml)}" style="${escapeXml(style)}" edge="1" parent="${parent}" source="${source}" target="${target}">` +
-    `<mxGeometry relative="1" as="geometry">${pointsXml}</mxGeometry></mxCell>`
+    `<mxGeometry${labelAt === undefined ? '' : ` x="${px(Math.max(-1, Math.min(1, labelAt)))}"`} relative="1" as="geometry">${pointsXml}</mxGeometry></mxCell>`
   );
 }
 

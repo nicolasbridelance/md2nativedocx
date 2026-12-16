@@ -180,6 +180,41 @@ test('property: a .drawio file is always well-formed XML, and no label reaches d
   );
 });
 
+test('property: a class diagram\'s .drawio page is well-formed, and no text reaches draw.io as live HTML (ADR 0020)', () => {
+  const decode = (text: string): string =>
+    text.replace(/&(lt|gt|quot|apos|amp);/g, (_, e: string) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[e] ?? '');
+  const classLine = fc.oneof(
+    fc.tuple(nodeId, hostileText).map(([id, label]) => `class ${id.replace(/-/g, '_')}["${label.replace(/["\n\r]/g, '')}"]`),
+    fc.tuple(nodeId, fc.constantFrom('+', '-', '#', '~', ''), hostileText).map(([id, vis, text]) => `${id.replace(/-/g, '_')} : ${vis}${text.replace(/[\n\r]/g, '')}`),
+    fc
+      .tuple(nodeId, fc.constantFrom('<|--', '*--', 'o--', '-->', '--', '..>', '..|>', '..', '<|--|>'), nodeId, hostileText, hostileText)
+      .map(([a, arrow, b, card, label]) => `${a.replace(/-/g, '_')} "${card.replace(/["\n\r]/g, '')}" ${arrow} ${b.replace(/-/g, '_')} : ${label.replace(/[\n\r]/g, '')}`),
+    fc.tuple(nodeId, hostileText).map(([id, text]) => `note for ${id.replace(/-/g, '_')} "${text.replace(/["\n\r]/g, '')}"`),
+    fc.tuple(nodeId, hostileText).map(([id, text]) => `${id.replace(/-/g, '_')} --() ${text.replace(/[^A-Za-z0-9_]/g, '') || 'I'}`),
+    fc.tuple(nodeId, hostileText).map(([id, text]) => `<<${text.replace(/[<>\n\r]/g, '')}>> ${id.replace(/-/g, '_')}`),
+    fc.tuple(nodeId, hostileText).map(([id, css]) => `style ${id.replace(/-/g, '_')} fill:${css.replace(/[\n\r]/g, '')}`),
+  );
+  fc.assert(
+    fc.property(fc.array(classLine, { minLength: 1, maxLength: 12 }), hostileText, (lines, ns) => {
+      const source = ['classDiagram', `namespace N${ns.replace(/[^A-Za-z0-9_]/g, '')} {`, ...lines.slice(0, 2), '}', ...lines.slice(2)].join('\n');
+      const { page } = renderDiagramDrawio(source);
+      const file = buildDrawioFile([page]);
+      assertWellFormedXml(file.replace(/^<\?xml[^>]*\?>\n/, ''));
+      for (const m of file.matchAll(/ value="([^"]*)"/g)) {
+        for (const tag of decode(m[1]!).matchAll(/<\/?([A-Za-z][A-Za-z0-9]*)/g)) {
+          assert.ok(['b', 'i', 'br'].includes(tag[1]!), `<${tag[1]}> would reach draw.io's HTML renderer`);
+        }
+      }
+      const structure = file.replace(/ (?:value|name)="[^"]*"/g, '');
+      for (const forbidden of ['link', 'UserObject', '<object', 'placeholders', 'stencil(', 'image', 'data:', 'javascript:', 'http']) {
+        assert.ok(!structure.includes(forbidden), forbidden);
+      }
+      for (const m of file.matchAll(/\b(x|y|width|height)="([^"]*)"/g)) assert.ok(Number.isFinite(Number(m[2])), m[0]);
+    }),
+    { numRuns: 300 },
+  );
+});
+
 test('property: PlantUML sequence input never throws and always gives well-formed, escaped XML', async () => {
   const { renderDiagram } = await import('../../src/render-diagram.js');
   const plantLine = fc.oneof(
