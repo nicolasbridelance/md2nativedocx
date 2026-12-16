@@ -138,8 +138,8 @@ Bon socle : `hreflang` réciproques, sitemap de 90 adresses, JSON-LD, `llms.txt`
 8. Accessibilité : lien d'évitement, héros dans `<main>`, tailles minimales, puis un passage NVDA + clavier +
    zoom + contraste élevé consigné dans `TESTING.md`.
 9. Identité : une seule couleur maîtresse, un titre sans dégradé ou au dégradé discret. Une police hébergée sur le
-   site (licence OFL, ~60 Ko) serait le seul vrai saut d'identité : **question de licence et de poids à trancher
-   par le mainteneur**.
+   site (licence OFL, ~60 Ko) serait le seul vrai saut d'identité : **validé par le mainteneur le 2026-12-16**
+   (licence et poids), la police précise reste à proposer.
 
 **P2 : finitions**
 10. Mobile : premier affichage sous 1,8 s (CSS critique sous empreinte CSP, JS du héros séparé).
