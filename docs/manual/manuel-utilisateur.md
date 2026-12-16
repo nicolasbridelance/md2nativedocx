@@ -128,6 +128,8 @@ Le sommaire est un champ Word : à l'ouverture, cliquer « Activer la modificati
 
 **Langue du document.** Word vérifie l'orthographe et la grammaire dans la langue du document. Un `lang: fr-FR` dans l'en-tête du Markdown l'emporte toujours. Sinon, le site prend la langue du navigateur, l'extension celle de VS Code et le complément Word la langue d'édition de Word ; on en impose une autre par le champ « Langue du document » des options du site ou par le réglage `md2nativedocx.document.language` de l'extension (section Avancé). Le CLI et le serveur MCP restent en anglais (États-Unis), pour qu'un même Markdown donne le même document sur toutes les machines, CI comprise : `--lang fr-FR` ou `MD2NATIVEDOCX_LANG=fr-FR` pour une autre langue. Une langue donnée sans pays reçoit le plus courant (`fr` devient `fr-FR`, `zh` devient `zh-CN`).
 
+**Écriture de droite à gauche (arabe, hébreu, persan).** Ajouter `dir: rtl` dans l'en-tête du Markdown : Pandoc écrit alors chaque paragraphe et chaque tableau de droite à gauche dans Word, et l'aperçu du site et de VS Code les montre de même. Sans lui, Word aligne le texte arabe à gauche et place mal sa ponctuation (vérifié dans Word le 2026-12-16). Les libellés des diagrammes s'affichent correctement dans les deux cas ; le dessin, lui, garde le sens de Mermaid.
+
 ```{=openxml}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ```

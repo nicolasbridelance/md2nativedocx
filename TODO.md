@@ -180,7 +180,7 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 - [ ] **Test de conformance aller-retour**, préalable à la promesse : Markdown → `.docx` → Markdown sur le
   corpus public, en CI, comparé au texte d'origine. Ce qu'il couvre définit le périmètre de la bijection ;
   une page du site (et `docs/coverage.md`) le dit, avec ce qui est accepté et toléré au-delà.
-- [ ] **Titre et promesse de l'accueil**, six langues : *Markdown ⇄ Word, sans rien perdre* (décidé le
+- [ ] **Titre et promesse de l'accueil**, sept langues (arabe compris) : *Markdown ⇄ Word, sans rien perdre* (décidé le
   2026-12-16), adossé au test ci-dessus et à la page du périmètre ; d'ici là, *Le même document, en Markdown
   et en Word*. Les diagrammes modifiables en preuve dans le sous-titre, juste sous le titre. Garder la requête
   « Markdown vers Word (.docx) » dans le `<title>` (voir la section suivante).
@@ -188,7 +188,7 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   charge (aujourd'hui : page blanche au premier passage).
 - [ ] **La preuve en image** : la vidéo du geste dans Word (`docs/showcase/`) sur l'accueil, image fixe si
   `prefers-reduced-motion` ; ajoute `media-src 'self'` à la CSP.
-- [ ] **Page « Word vers Markdown »** dans les six langues : la fonction existe, aucune page ne la dit.
+- [ ] **Page « Word vers Markdown »** dans les sept langues : la fonction existe, aucune page ne la dit.
 - [ ] **Mise en page** : une seule grille (le convertisseur dépasse le titre à 1440 px), colonne de droite
   resserrée (moteur en une ligne d'état, options repliables), badges pour les personnes d'abord.
 - [ ] **« Ce que vous obtenez »** : vraies captures Word, PowerPoint et LibreOffice (document entier, tableau,
@@ -199,12 +199,29 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   NVDA + clavier + zoom 200 % + contraste élevé consigné dans `TESTING.md`.
 - [ ] **Identité** : une seule couleur maîtresse. Une police hébergée sous licence OFL, ~60 Ko (**validé par le
   mainteneur le 2026-12-16**) : servie par le site lui-même (`font-src 'self'`), WOFF2 réduit aux caractères des
-  six langues, `font-display: swap`. La police précise reste à proposer, avec une capture : **CC0 de préférence** si une police de
-  qualité couvrant les six langues existe, OFL sinon. L'OFL n'est pas dans
+  sept langues, `font-display: swap`. La police précise reste à proposer, avec une capture : **CC0 de préférence** si une police de
+  qualité couvrant les sept langues existe, OFL sinon. L'arabe (ajouté le 2026-12-16) demande une police qui le dessine,
+  ou une seconde police pour lui seul : le poids annoncé (~60 Ko) est à revoir. L'OFL n'est pas dans
   `ALLOWED_LICENSES` de `scripts/third-party-licenses.mjs` : l'y ajouter pour les polices seulement, avec sa
   notice dans `THIRD_PARTY_NOTICES.txt` et une ligne dans `docs/compliance/legal.md`.
 - [ ] **Finitions** : premier affichage mobile sous 1,8 s, lien de partage dans le fragment d'URL, coloration
   légère du Markdown faite maison.
+
+### Arabe et écritures de droite à gauche (site en arabe le 2026-12-16)
+
+Le site parle arabe (`src/lang/ar.mjs`, pages en `dir="rtl"`, aperçu qui suit le `dir:` du document). Vérifié dans
+le vrai Word : avec `dir: rtl`, paragraphes, titres et tableaux sont corrects ; sans, le texte arabe est aligné à
+gauche et sa ponctuation mal placée. Les libellés arabes des diagrammes (formes, SmartArt, graphique) s'affichent
+bien. Restes :
+
+- [ ] **Sens déduit de la langue** : quand la langue du document est arabe, hébreu, persan ou ourdou et que le
+  Markdown ne dit pas `dir:`, écrire `dir: rtl` (site, CLI, extension). Change le document de quelqu'un qui n'a
+  rien demandé : **à faire valider par le mainteneur** avant tout code.
+- [ ] **Libellés de sens mixte dans les diagrammes** (arabe suivi de chiffres ou de latin, « الإصدار 2.0 ») :
+  essayer `rtl="1"` sur le paragraphe DrawingML de la forme quand le libellé commence par une lettre de droite à
+  gauche, puis regarder dans Word. Les libellés d'un seul mot sont déjà justes.
+- [ ] **Relecture de l'arabe** par une personne arabophone (traduction faite par l'agent, arabe standard).
+- [ ] **Complément Word, extension VS Code et Obsidian en arabe** : ils restent en six langues.
 
 ## Référencement naturel de Word et PowerPoint
 
