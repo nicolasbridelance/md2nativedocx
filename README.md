@@ -37,6 +37,8 @@ page; your text is never sent anywhere.
 
 ![In real Word: a network diagram exported by md2nativedocx is edited (a label retyped, a box moved, its arrow follows), a SmartArt cycle is restyled with a new palette and a 3D style, then a carousel of other diagram types, each tagged SmartArt, Word chart or Word shapes](docs/showcase/wow.gif)
 
+[Try the two edits in Word with the original Markdown and sample documents](docs/showcase/README.md).
+
 *Diagrams are where the difference shows most: filmed in real Word, a Mermaid diagram edited like a drawing,
 a SmartArt restyled from Word's own tab.*
 
@@ -242,9 +244,9 @@ npm run test:oxml-validate  # schema validation via Microsoft's Open XML SDK (ne
 
 ## Documentation
 
+- `VISION.md`: where the project is heading, and the three principles that guide it.
 - `HANDOVER.md`: current state of the project, what shipped, what's verified, what's next.
 - `TODO.md` (French): the open backlog, nothing else.
-- `VISION.md`: where the project is heading, and the three principles that guide it.
 - `docs/coverage.md`: what each diagram type becomes in Word, and why.
 - `docs/manual/` (French): the user manual.
 - `docs/specs/cahier_des_charges.md` (French): the **what** and **why** (spec, phases, scope).
