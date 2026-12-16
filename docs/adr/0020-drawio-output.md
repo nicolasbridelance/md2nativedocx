@@ -1,8 +1,7 @@
 # ADR 0020 — Écrire un fichier `.drawio` : où vit le code, forme de l'API, premiers types
 
-- **Statut :** **Proposé** (2026-12-16). Rien n'est codé. Le mainteneur doit donner son accord sur les points de
-  « Questions au mainteneur ». Le premier est un ajout à l'API publique de `core`, que le mainteneur seul peut décider
-  (`AGENTS.md`, « Escalate to a human »).
+- **Statut :** **Accepté** (2026-12-16). Le mainteneur a délégué la décision (« tu as la vision, sois ambitieux et
+  intransigeant sur la qualité ») ; les quatre questions de la fin sont tranchées comme proposé.
 - **Lié :** `AGENTS.md` règles 1, 2, 3, 5 et 6, et tableau de sécurité ; ADR 0012 (extraire avant d'abstraire) ;
   ADR 0013 (`renderDiagramOdf()`, le précédent le plus proche) ; ADR 0017 (lecture d'un `.drawio`, limites déjà décidées) ;
   `TODO.md`, ordre de travail point 8 et §4 ; `VISION.md`, horizons ; spec 03 §10 (draw.io comme surface d'édition).
@@ -152,7 +151,7 @@ Le fichier écrit sera ouvert dans draw.io, qui **rend les libellés `html=1` co
   quand on déplace une forme et qu'un conteneur emporte ses enfants. Il n'existe pas de schéma officiel du format ; la
   vérification passe donc par draw.io lui-même.
 
-## Questions au mainteneur
+## Questions au mainteneur (tranchées le 2026-12-16 : oui, oui, oui, non)
 
 1. **API publique de `core`** : ajouter `renderDiagramDrawio()`, `buildDrawioFile()` et leurs types (§2) ?
 2. **Markdown avec plusieurs diagrammes** : un fichier, une page par diagramme (proposé) ?

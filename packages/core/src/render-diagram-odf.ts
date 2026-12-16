@@ -13,14 +13,7 @@ import { prepareSource } from './parser/frontmatter.js';
 import { escapeXml } from './translator/xml-escape.js';
 import { diagramAltText, withOdfAltText } from './translator/alt-text.js';
 import { detectDiagramType } from './parser/diagram-type.js';
-import { parseMermaid } from './parser/index.js';
-import { parsePlantUmlActivityEitherSyntax } from './diagrams/plantuml/activity-legacy-parser.js';
-import { parsePlantUmlDescription } from './diagrams/plantuml/description-parser.js';
-import { parsePlantUmlOutline } from './diagrams/plantuml/outline-parser.js';
-import { parseAgentflow } from './diagrams/agentflow/parser.js';
-import { parseUseCase } from './diagrams/usecase/parser.js';
-import type { DiagramType } from './parser/diagram-type.js';
-import type { Flowchart } from './types.js';
+import { flowchartParserFor } from './parser/flowchart-family.js';
 import { layout } from './layout/layout.js';
 import { collapseSubgraphs } from './layout/collapse-subgraphs.js';
 import { DiagramTooLargeError } from './layout/graph-limits.js';
@@ -59,17 +52,6 @@ export interface OdfRenderResult {
   metadata: RenderMetadata;
 }
 
-/** The diagram types drawn as flowcharts, with their parser (`.odt` draws these only, for now). */
-const FLOWCHART_PARSERS: Partial<Record<DiagramType, (source: string) => { ast: Flowchart; warnings: string[] }>> = {
-  flowchart: parseMermaid,
-  unknown: parseMermaid,
-  plantumlActivity: parsePlantUmlActivityEitherSyntax,
-  plantumlDescription: parsePlantUmlDescription,
-  plantumlOutline: parsePlantUmlOutline,
-  agentflow: parseAgentflow,
-  usecase: parseUseCase,
-};
-
 /**
  * Render one Mermaid diagram as native, editable LibreOffice shapes: one shape per node, one connector
  * attached to its two shapes per edge, subgraphs as containers drawn behind their nodes.
@@ -94,7 +76,8 @@ export function renderDiagramOdf(source: string, options: OdfRenderOptions = {})
   const warnings: string[] = [];
 
   // PlantUML activity diagrams, agent flows and use case diagrams are flowcharts once parsed: drawn here too.
-  if (!(type in FLOWCHART_PARSERS)) {
+  const parse = flowchartParserFor(type);
+  if (parse === undefined) {
     const message = `${label} not converted: .odt output draws flowcharts (and the types drawn as flowcharts) only for now.`;
     warnings.push(message);
     return { ...buildOdfNote(message, idPrefix), metadata: { diagramType: type, label, warnings, notes: [] } };
@@ -102,7 +85,7 @@ export function renderDiagramOdf(source: string, options: OdfRenderOptions = {})
 
   const prepared = prepareSource(source, type);
   warnings.push(...prepared.warnings);
-  const parsed = (FLOWCHART_PARSERS[type] ?? parseMermaid)(prepared.source);
+  const parsed = parse(prepared.source);
   const flowchart = collapseSubgraphs(parsed.ast);
   warnings.push(...parsed.warnings);
   if (flowchart.edges.some((e) => e.type === 'generalization' || e.type === 'realization')) {
