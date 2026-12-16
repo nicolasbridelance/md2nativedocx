@@ -116,9 +116,13 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
 8. **draw.io dans les deux sens** (§4, décision du mainteneur le 2026-11-20) : sortie `.drawio` d'abord,
    import ensuite. **Sortie, phase 1 faite le 2026-12-16** (ADR 0020, acceptée sur délégation du mainteneur) :
    `renderDiagramDrawio()` / `buildDrawioFile()` dans `core`, `-o x.drawio` dans le CLI, la famille flowchart, vérifiée
-   dans le vrai draw.io par `npm run test:drawio` (42 pages, 0 problème). Non publié. Suite, un type à la fois : classes,
-   états, ER (`shape=table`), séquence (`umlLifeline`) ; puis la commande VS Code, le site, l'outil MCP. Puis l'import
-   (ADR 0017).
+   dans le vrai draw.io par `npm run test:drawio` (42 pages, 0 problème). Non publié. **Classes faites le 2026-12-16**
+   (classes UML de draw.io, placement partagé avec Word ; fixtures et 38 exemples officiels vérifiés dans draw.io). Suite,
+   un type à la fois : états, ER (`shape=table`), séquence (`umlLifeline`) ; puis la commande VS Code, le site, l'outil
+   MCP. Puis l'import (ADR 0017).
+   Vu sur les classes (Word et `.drawio`, placement commun) : le libellé d'une relation qui traverse le bord d'un espace de
+   noms imbriqué peut tomber sur le titre de celui-ci (exemple officiel « oversees » / « Engineering »). Remède à étudier :
+   déplacer le libellé le long de la ligne hors de la bande de titre.
    Vu pendant ce travail, défaut du tracé commun (Word, `.odt` et `.drawio`) : deux flèches qui se croisent entre deux
    rangs (A → D et B → C, A et B au-dessus de C et D) prennent le même couloir horizontal à mi-hauteur et s'y superposent
    sur une partie du trajet (`test-corpus/drawio/activity.puml`, branches Ship/Back-order vers Invoice/Notify). Remède à

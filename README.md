@@ -125,8 +125,8 @@ A document rarely goes out once. Someone reads it in Word, suggests changes, com
   editable ([`packages/pptx`](packages/pptx/README.md)).
 - **draw.io (`.drawio`):** `md2nativedocx doc.md -o doc.drawio`, one draw.io page per diagram: draw.io's own
   shapes, connectors attached to them, subgraphs as containers that carry their contents. Flowcharts and the
-  types drawn as flowcharts (PlantUML activity, use case and component diagrams, mind maps, agent flows) for
-  now; other types: a note for now ([ADR 0020](docs/adr/0020-drawio-output.md)).
+  types drawn as flowcharts (PlantUML activity, use case and component diagrams, mind maps, agent flows), and
+  class diagrams as draw.io's UML classes; other types: a note for now ([ADR 0020](docs/adr/0020-drawio-output.md)).
 - **Copy for Word:** the browser converter puts a whole document on the clipboard, the VS Code extension one
   diagram; either pastes into an open Word document, diagrams as editable shapes.
 

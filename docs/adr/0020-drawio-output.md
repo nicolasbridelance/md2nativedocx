@@ -194,6 +194,19 @@ Ce que la vérification dans draw.io a appris, et que le code applique :
 - L'accolade de draw.io (`curlyBracket`) occupe toute la largeur de sa cellule : l'accolade est donc une cellule étroite,
   son libellé à côté (`labelWidth`), et la seconde accolade d'une paire en est une cellule enfant.
 
-Reste (hors phase 1) : les autres types, un par un ; la commande VS Code, le site et l'outil MCP ; deux flèches croisées
+**Diagrammes de classes, faits le 2026-12-16** (Mermaid `classDiagram`, PlantUML classes et objets ;
+`diagrams/class-diagram/drawio-translator.ts`). Le placement de Dagre est passé dans `diagrams/class-diagram/layout.ts`,
+partagé avec Word, chaque sortie mesurant ses boîtes dans ses polices ; l'écriture des cellules est passée dans
+`translator/drawio-cells.ts`, partagé avec les organigrammes (deux extractions à deux utilisateurs réels, ADR 0012 ; sortie
+Word identique sur 87 diagrammes de classes, sortie `.drawio` des organigrammes identique sur le corpus). Une classe est la
+classe UML de la palette de draw.io (`swimlane` à pile, une cellule par membre) ; les relations sont droites comme dans Word,
+attachées, avec les extrémités UML de draw.io ; chaque cardinalité est un libellé accroché à son bout de l'arête. Vérifié
+dans draw.io : les fixtures et les 38 exemples officiels de Mermaid, 0 problème, captures relues.
+
+Vu pendant ce travail, corrigé dans les deux sorties : deux relations entre les deux mêmes classes se superposaient avec
+leurs libellés (Word compris). Elles sont maintenant côte à côte, coupées au bord de chaque boîte, leurs libellés écartés
+le long des lignes ; dans draw.io, fixées à leurs propres points pour le rester quand on déplace une classe.
+
+Reste (hors phase 1) : les autres types, un par un (états, ER, séquence) ; la commande VS Code, le site et l'outil MCP ; deux flèches croisées
 qui partagent un même couloir horizontal sur une partie de leur trajet (défaut du tracé commun, aussi dans Word et
 l'`.odt`, noté dans `TODO.md`).
