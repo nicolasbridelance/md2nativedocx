@@ -9,6 +9,13 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 - **More files export**: R Markdown (`.Rmd`) and the rarer spellings of Markdown (`.markdown`, `.mdown`, `.mkd`,
   `.mkdn`), and a file holding one diagram: Mermaid (`.mmd`, `.mermaid`) or PlantUML (`.puml`, `.plantuml`). The
   export lines, the right-click menus and the Word preview are there for each of them.
+- **PlantUML Gantt diagrams become editable Word diagrams** (`@startgantt`): PlantUML's dates are computed as
+  PlantUML does (open and closed days, `starts at [X]'s end`, `then`, milestones), with sections, task colours,
+  `today` and separators; without a project start the axis numbers the days.
+- **PlantUML mind maps and work breakdown structures become editable Word diagrams** (`@startmindmap`,
+  `@startwbs`), branches on both sides and colours kept; a one-sided tree is a SmartArt hierarchy.
+- **PlantUML object and entity-relationship diagrams become editable Word diagrams**: objects, `map` and `json`
+  boxes with their lines, entities with their attributes and their relations.
 
 ### Fixed
 - **The command line now draws a `.mmd` file given to it** instead of writing its text as a paragraph (the extension
@@ -29,10 +36,6 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ### Added
 - **PlantUML use case, component and deployment diagrams become editable Word diagrams**, in `.docx`, `.pptx` and
   `.odt`: stick figures, interfaces, components, nodes, databases and their frames, with connectors attached.
-- **PlantUML mind maps and work breakdown structures become editable Word diagrams** (`@startmindmap`,
-  `@startwbs`), branches on both sides and colours kept; a one-sided tree is a SmartArt hierarchy.
-- **PlantUML object and entity-relationship diagrams become editable Word diagrams**: objects, `map` and `json`
-  boxes with their lines, entities with their attributes and their relations.
 
 ### Fixed
 - A flowchart or use case diagram with a stick figure that could be a SmartArt drew it as a rectangle: it now

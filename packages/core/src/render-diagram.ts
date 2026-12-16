@@ -63,6 +63,7 @@ import { parseArchitectureDiagram } from './diagrams/architecture-diagram/parser
 import { translateArchitectureDiagramToOoxml } from './diagrams/architecture-diagram/translator.js';
 import { parseGanttChart } from './diagrams/gantt/parser.js';
 import { translateGanttToOoxml } from './diagrams/gantt/translator.js';
+import { parsePlantUmlGantt } from './diagrams/plantuml/gantt-parser.js';
 import { parseC4Diagram } from './diagrams/c4/parser.js';
 import { translateC4DiagramToOoxml } from './diagrams/c4/translator.js';
 import { parseGitGraphDiagram } from './diagrams/git-graph/parser.js';
@@ -529,6 +530,8 @@ const RENDERERS: Record<DiagramType, TypeHandler> = {
     plan: (source) => (parseArchitectureDiagram(source), SHAPES),
   },
   gantt: shapesOnly(parseGanttChart, translateGanttToOoxml),
+  // Same AST and drawing as Mermaid's gantt; the parser computes PlantUML's dates.
+  plantumlGantt: shapesOnly(parsePlantUmlGantt, translateGanttToOoxml),
   c4: shapesOnly(parseC4Diagram, translateC4DiagramToOoxml),
   // A main-branch-only history becomes a SmartArt process, one box per commit.
   gitGraph: smartArtOrShapes(

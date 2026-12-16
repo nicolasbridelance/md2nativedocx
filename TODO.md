@@ -102,7 +102,7 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
 6. **Conformité syntaxique Mermaid 1:1** (§2) : en pause depuis le 2026-12-04 (407/407 au différentiel ;
    les 17 pages restantes sont des types rares). Plus tôt si un retour d'usage montre une erreur de lecture.
 7. **PlantUML, types suivants sur les moteurs existants** (§2) : use case, component (puis deployment),
-   mindmap / WBS ; ensuite object, gantt.
+   mindmap / WBS, object, ER, gantt (faits, branche `feat/plantuml-types`) ; reste l'ancienne syntaxe d'activité.
 8. **draw.io dans les deux sens** (§4, décision du mainteneur le 2026-11-20) : sortie `.drawio` d'abord,
    import ensuite.
 9. **ODF phase 2, mesure seulement** (§0) : convertir les formes déjà produites pour Word vers ODF sur

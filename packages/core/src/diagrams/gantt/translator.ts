@@ -24,7 +24,7 @@
 
 import type { GanttChart, GanttTag, GanttTask } from './types.js';
 import { estimateTextWidth } from '../../layout/layout.js';
-import { escapeXml } from '../../translator/xml-escape.js';
+import { escapeXml, validateHexColor } from '../../translator/xml-escape.js';
 import {
   createIdAllocator,
   DEFAULT_MAX_DRAWING_CX,
@@ -60,6 +60,7 @@ const VERT_LABEL_WIDTH = 120;
 const VERT_COLOR = '1F3864';
 
 const GRID_BORDER = 'BFBFBF';
+const BAR_LINE = '595959';
 const WEEKEND_FILL = 'F2F2F2';
 const SECTION_FILL = 'D9D9D9';
 
@@ -106,7 +107,7 @@ function rect(id: number, x: number, y: number, w: number, h: number, fill: stri
   ].join('\n');
 }
 
-function bar(id: number, x: number, y: number, w: number, h: number, fill: string): string {
+function bar(id: number, x: number, y: number, w: number, h: number, fill: string, line: string): string {
   return [
     '<wps:wsp>',
     `  <wps:cNvPr id="${id}" name="Task ${id}"/>`,
@@ -115,7 +116,7 @@ function bar(id: number, x: number, y: number, w: number, h: number, fill: strin
     `    <a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${Math.max(1, w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     '    <a:prstGeom prst="roundRect"><a:avLst/></a:prstGeom>',
     `    <a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>`,
-    '    <a:ln w="6350"><a:solidFill><a:srgbClr val="595959"/></a:solidFill></a:ln>',
+    `    <a:ln w="6350"><a:solidFill><a:srgbClr val="${line}"/></a:solidFill></a:ln>`,
     '  </wps:spPr>',
     '  <wps:bodyPr/>',
     '</wps:wsp>',
@@ -223,6 +224,8 @@ export function translateGanttToOoxml(chart: GanttChart, options: CanvasOptions 
 
   const rows = buildRows(chart.tasks);
   const verts = chart.tasks.filter((t) => hasTag(t.tags, 'vert'));
+  // A marker with no text (PlantUML's `Separator just`) is a line alone.
+  const labelledVerts = verts.filter((v) => v.text.length > 0);
   const longestLabel = rows.reduce((max, r) => Math.max(max, r.kind === 'task' ? estimateTextWidth(r.task.text, 12) : 0), 0);
   const gutterWidth = Math.min(MAX_GUTTER, Math.max(MIN_GUTTER, longestLabel + 16));
 
@@ -234,7 +237,7 @@ export function translateGanttToOoxml(chart: GanttChart, options: CanvasOptions 
   const chartWidth = axis.width;
 
   const rowsHeight = rows.reduce((sum, r) => sum + (r.kind === 'section' ? SECTION_ROW_HEIGHT : ROW_HEIGHT), 0);
-  const vertLabelsHeight = verts.length > 0 ? VERT_LABEL_HEIGHT : 0;
+  const vertLabelsHeight = labelledVerts.length > 0 ? VERT_LABEL_HEIGHT : 0;
 
   const chartX0 = gutterWidth;
   const xAt = (date: Date | number): number => chartX0 + xOf(axis, date);
@@ -246,7 +249,7 @@ export function translateGanttToOoxml(chart: GanttChart, options: CanvasOptions 
   const canvasW = Math.max(
     gutterWidth + chartWidth + RIGHT_MARGIN,
     lastTick ? xAt(lastTick.date) + estimateTextWidth(lastTick.label, TICK_FONT_PX) + LABEL_SLACK : 0,
-    ...verts.map((v) => xAt(v.start) + VERT_LABEL_WIDTH / 2),
+    ...labelledVerts.map((v) => xAt(v.start) + VERT_LABEL_WIDTH / 2),
   );
   const canvasH = topMargin + rowsHeight + vertLabelsHeight;
   const { scale: s } = scaledExtent(canvasW, canvasH, options);
@@ -305,11 +308,12 @@ export function translateGanttToOoxml(chart: GanttChart, options: CanvasOptions 
     if (hasTag(task.tags, 'milestone')) {
       const cx = xAt((task.start.getTime() + task.end.getTime()) / 2);
       const cy = rowY + ROW_HEIGHT / 2;
-      parts.push(milestoneDiamond(nextId(), scale(cx, s), scale(cy, s), scale(barH, s), BAR_COLORS.milestone));
+      parts.push(milestoneDiamond(nextId(), scale(cx, s), scale(cy, s), scale(barH, s), validateHexColor(task.fill, BAR_COLORS.milestone)));
     } else {
       const barX = xAt(task.start);
       const barW = Math.max(MIN_BAR_WIDTH, xAt(task.end) - barX);
-      parts.push(bar(nextId(), scale(barX, s), scale(barY, s), scale(barW, s), scale(barH, s), barColor(task.tags)));
+      const fill = validateHexColor(task.fill, barColor(task.tags));
+      parts.push(bar(nextId(), scale(barX, s), scale(barY, s), scale(barW, s), scale(barH, s), fill, validateHexColor(task.line, BAR_LINE)));
     }
 
     rowY += ROW_HEIGHT;
@@ -319,6 +323,7 @@ export function translateGanttToOoxml(chart: GanttChart, options: CanvasOptions 
   for (const vert of verts) {
     const x = xAt(vert.start);
     parts.push(rect(nextId(), scale(x - 1, s), scale(gridTop, s), scale(2, s), scale(rowsHeight, s), VERT_COLOR));
+    if (vert.text.length === 0) continue;
     parts.push(
       textBox(nextId(), scale(x - VERT_LABEL_WIDTH / 2, s), scale(gridBottom + 2, s), scale(VERT_LABEL_WIDTH, s), scale(VERT_LABEL_HEIGHT - 4, s), vert.text, { sizeHalfPt: 14, color: VERT_COLOR, align: 'center' }, s),
     );

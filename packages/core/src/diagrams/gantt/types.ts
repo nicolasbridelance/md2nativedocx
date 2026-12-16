@@ -26,6 +26,10 @@ export interface GanttTask {
   start: Date;
   end: Date;
   tags: GanttTag[];
+  /** The bar's fill (or the milestone's), six hex digits; the tags' colour when absent (PlantUML's `is colored in`). */
+  fill?: string;
+  /** The bar's outline, six hex digits; dark grey when absent. */
+  line?: string;
 }
 
 /** A `tickInterval` directive: one tick every `every` `unit`s. */

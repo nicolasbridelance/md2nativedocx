@@ -52,10 +52,15 @@ The maintainer asked for the PlantUML and draw.io types not handled yet.
 - **Mind maps and WBS** (step 3, done): `outline-parser.ts` (type `plantumlOutline`) into the flowchart AST, not
   Mermaid's mindmap AST (two sides, several roots, colours, `.odt`). Official pages: mind map 27/27, WBS 18/18,
   no line lost; checked in real Word 16.
-4. `@startgantt`: the Gantt AST. Old activity syntax (`(*) -->`): the flowchart AST.
+- **Gantt** (step 4, done 2026-12-16): `gantt-parser.ts` (type `plantumlGantt`) computes PlantUML's dates (open days,
+  edges of other tasks, `then`, arrows, milestones, passes until stable) into Mermaid's Gantt AST and drawing.
+  `GanttTask` gained optional `fill` / `line` (PlantUML's `is colored in`), validated in the translator; a vertical
+  marker with no text is a line alone. Undated charts start on 2001-01-01 with `%-j` labels (day numbers). Official
+  page: 106/106, no line lost; checked in real Word 16, 0 schema errors in the drawings.
+4. Old activity syntax (`(*) -->`): the flowchart AST.
 5. Maybe `@startebnf` (railroad) and `@startjson`.
 Each new `DiagramType` also goes in `render-diagram.ts`, `render-diagram-odf.ts` (flowchart ones), the fuzz tests,
-`docs/coverage.md`, the READMEs, the MCP descriptions and `packages/web/src/diagram-input.mjs` (`@startuml` only).
+`docs/coverage.md`, the READMEs, the MCP descriptions and `packages/web/src/diagram-input.mjs` (each new `@start…` word).
 Test bench: the examples in the `<textarea>` of each plantuml.com page (never committed), none may lose a line silently.
 
 **draw.io:** `.drawio` output first (decided 2026-11-20). Reading `.drawio` files was agreed on

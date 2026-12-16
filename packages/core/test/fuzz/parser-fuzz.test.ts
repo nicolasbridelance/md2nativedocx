@@ -381,3 +381,21 @@ test('fuzz: PlantUML mind map and WBS lines never throw, and hostile text never 
     }),
   );
 });
+
+test('fuzz: PlantUML Gantt lines never throw, and hostile text never reaches the XML raw', () => {
+  const line = fc.oneof(
+    hostileText.map((t) => `[${t}] requires 2 days`),
+    hostileText.map((t) => `[A] starts at [${t}]'s end and is colored in ${t}`),
+    hostileText.map((t) => `-- ${t} --`),
+    hostileText.map((t) => `title ${t}`),
+    hostileText.map((t) => `[A] ${t}`),
+    fc.constantFrom('Project starts 2020-07-01', 'saturday are closed', '2020-07-03 to 2020-07-09 is closed', 'then [B] requires 1 week', '[A] -> [B]', '[B] happens at [A]\'s end', 'today is 2 days after start', 'Separator just at [A]\'s start', 'printscale monthly', 'note bottom', 'end note'),
+  );
+  fc.assert(
+    fc.property(fc.array(line, { maxLength: 12 }), (lines) => {
+      const source = `@startgantt\n${lines.join('\n')}\n[<w:evil/>] requires 1 day\n@endgantt`;
+      const { fragment } = renderDiagram(source);
+      assert.ok(!fragment.includes('<w:evil'));
+    }),
+  );
+});
