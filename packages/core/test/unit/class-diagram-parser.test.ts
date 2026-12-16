@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseClassDiagram } from '../../src/diagrams/class-diagram/parser.js';
+import { displayGenerics, parseClassDiagram } from '../../src/diagrams/class-diagram/parser.js';
 
 const BASIC = `classDiagram
   class Animal {
@@ -99,10 +99,30 @@ test('a bare class declaration with no block is still recorded', () => {
   assert.equal(warnings.length, 0);
 });
 
-test('generics are stripped from the class id without a warning', () => {
-  const { ast, warnings } = parseClassDiagram('classDiagram\n  class List~int~');
+test('a generic class keeps its bare id (what relations name) and shows the generic in its name, as Mermaid does', () => {
+  const { ast, warnings } = parseClassDiagram('classDiagram\n  class List~int~\n  class Pair~K, V~["Shown"]\n  List <|-- Child');
   assert.equal(ast.classes[0]?.id, 'List');
+  assert.equal(ast.classes[0]?.label, 'List<int>');
+  assert.equal(ast.classes.find((c) => c.id === 'Pair')?.label, 'Shown'); // an explicit label wins
+  assert.equal(ast.relationships[0]?.from, 'List');
   assert.equal(warnings.length, 0);
+});
+
+test('generics in member lines are shown as Mermaid shows them, nested ones included', () => {
+  const { ast } = parseClassDiagram(
+    'classDiagram\n  class Square {\n    ~List~int~ position\n    getPoints() List~int~\n  }\n  Square : +getDistanceMatrix() List~List~int~~',
+  );
+  const square = ast.classes[0]!;
+  assert.deepEqual(square.attributes, [{ visibility: '~', text: 'List<int> position' }]);
+  assert.deepEqual(
+    square.methods.map((m) => m.text),
+    ['getPoints() List<int>', 'getDistanceMatrix() List<List<int>>'],
+  );
+});
+
+test('displayGenerics leaves tildes that do not pair up as written', () => {
+  assert.equal(displayGenerics('Map~K, V~ m'), 'Map<K, V> m');
+  for (const text of ['a ~ b', 'x~', '~int x', 'A~B~~', 'plain']) assert.equal(displayGenerics(text), text, text);
 });
 
 test('backtick-quoted class ids are supported', () => {

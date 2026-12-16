@@ -14,9 +14,6 @@
  *
  * NOT implemented yet, each degrading to "recognized and warned", never
  * silently dropped:
- * - Generics (`List~int~`) — the `~...~` suffix is stripped from the id
- *   with no warning (harmless: the base id is exactly what relationships
- *   reference too), but the generic itself is not displayed.
  * - Annotations (`<<Interface>>`) are read in all three places Mermaid takes them (a class body's line,
  *   the class header, `<<Interface>> Name` on its own line) into `ClassBox.annotations`.
  * - `namespace` blocks (nested, dotted, with a `["label"]`) into `ClassDiagram.namespaces`, each class
@@ -27,6 +24,8 @@
  * - Relationship cardinalities (`A "1" --> "*" B`): each quoted segment before the label goes to the end
  *   it is written next to, as Mermaid's grammar reads it (`fromCardinality`, `toCardinality`).
  * - `note "text"` and `note for Class "text"` into `ClassDiagram.notes` (`<br>` read as a line break).
+ * - Generics shown as Mermaid shows them (`List~int~` as `List<int>`, nested ones too), in member lines and in
+ *   a class's name (`class Square~Shape~` is `Square<Shape>`, its id staying `Square`, which relations name).
  *
  * None of the above affects which classes/members/relationships end up in
  * the AST — only cosmetic extras a first version can safely leave out.
@@ -87,10 +86,39 @@ function relationType(kind: 'triangle' | 'composition' | 'aggregation' | 'arrow'
 
 const CLASS_HEADER = new RegExp(
   // id, generic, ["label"], :::style, <<annotation>>, {
-  '^class\\s+(?:`([^`]+)`|([A-Za-z_$][\\w$]*))(?:~[^~]*~)?' +
+  '^class\\s+(?:`([^`]+)`|([A-Za-z_$][\\w$]*))(~[^~]*~)?' +
     '(?:\\[(?:"([^"]*)"|([^\\]]*))\\])?(:::[\\w,-]+)?\\s*(<<[^>]*>>)?\\s*(\\{)?\\s*$',
   'i',
 );
+
+/**
+ * Mermaid's generics as Mermaid shows them: `List~int~` is `List<int>`, `List~List~int~~` is `List<List<int>>`.
+ * A tilde right after a name character opens (`<`); one inside a generic, before anything but a name
+ * character, closes (`>`). Text whose tildes do not pair up that way is left as written.
+ */
+export function displayGenerics(text: string): string {
+  if (!text.includes('~')) return text;
+  const isName = (ch: string | undefined): boolean => ch !== undefined && /[\w$?]/.test(ch);
+  let depth = 0;
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (ch !== '~') {
+      out += ch;
+      continue;
+    }
+    if (depth > 0 && !isName(text[i + 1])) {
+      depth -= 1;
+      out += '>';
+    } else if (isName(text[i - 1]) || text[i - 1] === '>') {
+      depth += 1;
+      out += '<';
+    } else {
+      return text;
+    }
+  }
+  return depth === 0 ? out : text;
+}
 
 /**
  * A relation line split at its label's `:`, the first one outside quotes: `Customer "1" --> "*" Order` and
@@ -292,7 +320,7 @@ function parseClassDiagramSource(text: string): ClassDiagramParseResult {
       }
       const visMatch = line.match(/^([+\-#~])\s*(.+)$/);
       const visibility = visMatch ? (visMatch[1] as ClassMember['visibility']) : undefined;
-      const memberText = (visMatch ? visMatch[2] : line)!.trim();
+      const memberText = displayGenerics((visMatch ? visMatch[2] : line)!.trim());
       const member: ClassMember = visibility ? { visibility, text: memberText } : { text: memberText };
       if (memberText.includes('(')) top.box.methods.push(member);
       else top.box.attributes.push(member);
@@ -316,11 +344,12 @@ function parseClassDiagramSource(text: string): ClassDiagramParseResult {
       const box = getOrCreateClass(id);
       const namespace = currentNamespace();
       if (namespace !== undefined) box.namespace = namespace;
-      const label = classMatch[3] ?? classMatch[4];
+      const label = classMatch[4] ?? classMatch[5];
       if (label !== undefined) box.label = label.trim();
-      if (classMatch[5]) assignClasses(id, classMatch[5].slice(3).split(',').map((n) => n.trim()));
-      if (classMatch[6]) annotate(box, classMatch[6].slice(2, -2));
-      if (classMatch[7] === '{') stack.push({ kind: 'class', box });
+      else if (classMatch[3] !== undefined) box.label = displayGenerics(`${id}${classMatch[3]}`);
+      if (classMatch[6]) assignClasses(id, classMatch[6].slice(3).split(',').map((n) => n.trim()));
+      if (classMatch[7]) annotate(box, classMatch[7].slice(2, -2));
+      if (classMatch[8] === '{') stack.push({ kind: 'class', box });
       continue;
     }
 
@@ -388,7 +417,7 @@ function parseClassDiagramSource(text: string): ClassDiagramParseResult {
       const rest = (standaloneMember[3] ?? '').trim();
       const visMatch = rest.match(/^([+\-#~])\s*(.+)$/);
       const visibility = visMatch ? (visMatch[1] as ClassMember['visibility']) : undefined;
-      const memberText = (visMatch ? visMatch[2] : rest)!.trim();
+      const memberText = displayGenerics((visMatch ? visMatch[2] : rest)!.trim());
       const member: ClassMember = visibility ? { visibility, text: memberText } : { text: memberText };
       if (memberText.includes('(')) box.methods.push(member);
       else box.attributes.push(member);
