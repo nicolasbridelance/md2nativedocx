@@ -407,7 +407,7 @@ export const commitmentsText = {
         { title: 'Le Markdown, lu par Pandoc', text: 'md2nativedocx n’écrit pas son propre lecteur de Markdown. Pandoc, le convertisseur de documents de référence, lit titres, listes, tableaux, notes de bas de page, listes de tâches, formules LaTeX et en-tête YAML, et les écrit en styles et en équations Word.' },
         { title: 'Mermaid, mesuré à Mermaid', text: `Sur les ${C.examples} exemples officiels de Mermaid ${C.version}, ${C.clean} (${P}\u00a0%) se convertissent sans la moindre remarque, et aucun n’échoue. À chaque modification, chacun est aussi comparé à ce que Mermaid lui-même en lit, nœud par nœud et lien par lien.` },
         { title: 'Des fichiers Office conformes', text: 'Les .docx et .pptx suivent Office Open XML (ECMA-376), les .odt OpenDocument 1.3 (OASIS). Les diagrammes deviennent ce que Word et PowerPoint créent eux-mêmes : des formes aux connecteurs attachés, des SmartArt et des graphiques avec leurs données.' },
-        { title: 'Toutes les langues, toutes les écritures', text: 'Le site et l’extension VS Code parlent six langues. Les libellés dans toute écriture, accentuée, cyrillique ou chinoise, sont mesurés pour tenir dans leurs boîtes, les caractères chinois à leur pleine largeur, et vérifiés dans Word pour ordinateur.' },
+        { title: 'Toutes les langues, toutes les écritures', text: 'Le site parle sept langues, dont l’arabe, l’extension VS Code six. Les libellés dans toute écriture, accentuée, cyrillique, chinoise ou arabe, sont mesurés pour tenir dans leurs boîtes, les caractères chinois à leur pleine largeur, et vérifiés dans Word pour ordinateur.' },
       ],
     },
     {

@@ -1,6 +1,6 @@
 /**
  * The site's pages: one converter, several ways in. Each page is the same converter with its own heading,
- * example (examples.mjs), output format and questions, at its own address in each of the six languages,
+ * example (examples.mjs), output format and questions, at its own address in each of the site's languages,
  * so a search for "Mermaid to PowerPoint" lands on a page that does exactly that.
  *
  * scripts/build.mjs writes one HTML file per page and language from src/index.html; main.mjs reads the
@@ -47,31 +47,31 @@ const withText = (page) => ({ ...page, text: /** @type {Record<Language, PageTex
 export const PAGES = [
   withText({
     id: 'markdown-to-word',
-    path: { en: '', fr: 'fr/', de: 'de/', es: 'es/', ru: 'ru/', zh: 'zh/' },
+    path: { en: '', fr: 'fr/', de: 'de/', es: 'es/', ru: 'ru/', zh: 'zh/', ar: 'ar/' },
     format: null,
     faq: ['Native', 'Types', 'One', 'Private', 'Formats', 'Document'],
   }),
   withText({
     id: 'mermaid-to-word',
-    path: { en: 'mermaid-to-word/', fr: 'fr/mermaid-vers-word/', de: 'de/mermaid-in-word/', es: 'es/mermaid-a-word/', ru: 'ru/mermaid-to-word/', zh: 'zh/mermaid-to-word/' },
+    path: { en: 'mermaid-to-word/', fr: 'fr/mermaid-vers-word/', de: 'de/mermaid-in-word/', es: 'es/mermaid-a-word/', ru: 'ru/mermaid-to-word/', zh: 'zh/mermaid-to-word/', ar: 'ar/mermaid-to-word/' },
     format: 'docx',
     faq: ['One', 'Paste', 'Native', 'Types', 'Private'],
   }),
   withText({
     id: 'plantuml-to-word',
-    path: { en: 'plantuml-to-word/', fr: 'fr/plantuml-vers-word/', de: 'de/plantuml-in-word/', es: 'es/plantuml-a-word/', ru: 'ru/plantuml-to-word/', zh: 'zh/plantuml-to-word/' },
+    path: { en: 'plantuml-to-word/', fr: 'fr/plantuml-vers-word/', de: 'de/plantuml-in-word/', es: 'es/plantuml-a-word/', ru: 'ru/plantuml-to-word/', zh: 'zh/plantuml-to-word/', ar: 'ar/plantuml-to-word/' },
     format: 'docx',
     faq: ['PlantUml', 'PlantUmlTypes', 'Paste', 'Private'],
   }),
   withText({
     id: 'mermaid-to-powerpoint',
-    path: { en: 'mermaid-to-powerpoint/', fr: 'fr/mermaid-vers-powerpoint/', de: 'de/mermaid-in-powerpoint/', es: 'es/mermaid-a-powerpoint/', ru: 'ru/mermaid-to-powerpoint/', zh: 'zh/mermaid-to-powerpoint/' },
+    path: { en: 'mermaid-to-powerpoint/', fr: 'fr/mermaid-vers-powerpoint/', de: 'de/mermaid-in-powerpoint/', es: 'es/mermaid-a-powerpoint/', ru: 'ru/mermaid-to-powerpoint/', zh: 'zh/mermaid-to-powerpoint/', ar: 'ar/mermaid-to-powerpoint/' },
     format: 'pptx',
     faq: ['Slides', 'Types', 'Private'],
   }),
   withText({
     id: 'markdown-to-libreoffice',
-    path: { en: 'markdown-to-libreoffice/', fr: 'fr/markdown-vers-libreoffice/', de: 'de/markdown-in-libreoffice/', es: 'es/markdown-a-libreoffice/', ru: 'ru/markdown-to-libreoffice/', zh: 'zh/markdown-to-libreoffice/' },
+    path: { en: 'markdown-to-libreoffice/', fr: 'fr/markdown-vers-libreoffice/', de: 'de/markdown-in-libreoffice/', es: 'es/markdown-a-libreoffice/', ru: 'ru/markdown-to-libreoffice/', zh: 'zh/markdown-to-libreoffice/', ar: 'ar/markdown-to-libreoffice/' },
     format: 'odt',
     faq: ['Odt', 'Document', 'Private'],
   }),

@@ -25,9 +25,28 @@ const shape = (value) =>
   : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map((k) => [k, shape(value[k])]))
   : typeof value;
 
-test('the six languages of the VS Code extension, English first', () => {
-  assert.deepEqual(LANGUAGES, ['en', 'fr', 'de', 'es', 'ru', 'zh']);
+test('the six languages of the VS Code extension and Arabic, English first', () => {
+  assert.deepEqual(LANGUAGES, ['en', 'fr', 'de', 'es', 'ru', 'zh', 'ar']);
   for (const lang of LANGUAGES) assert.equal(MESSAGES[lang].lang, lang);
+  // Arabic alone reads right to left.
+  assert.deepEqual(LANGUAGES.filter((lang) => LANGUAGE_INFO[lang].dir === 'rtl'), ['ar']);
+  assert.ok(LANGUAGES.every((lang) => ['ltr', 'rtl'].includes(LANGUAGE_INFO[lang].dir)));
+});
+
+test('the Arabic pages read right to left, their examples too', () => {
+  for (const page of PAGES) {
+    const html = render(page, 'ar');
+    assert.match(html, /<html lang="ar" dir="rtl">/, page.id);
+    assert.match(render(page, 'fr'), /<html lang="fr" dir="ltr">/, page.id);
+    // An example with prose sets dir: rtl, without which Word lays Arabic paragraphs out left to right.
+    const example = EXAMPLES[page.id].ar;
+    if (/^#|^\|/m.test(example) && page.format !== 'pptx') assert.match(example, /^---\n(?:.*\n)*?dir: rtl\n/, page.id);
+  }
+  // A file extension in Arabic text keeps its dot in front (a left-to-right mark before it).
+  for (const text of [MESSAGES.ar.openFile, MESSAGES.ar.downloadAs.docx]) assert.doesNotMatch(text, /[^\u200e]\.(?:md|docx)\b/, text);
+  // …and is never followed by a full stop, which the bidirectional algorithm would put on the wrong side of it.
+  const arabic = JSON.stringify([PAGES.map((p) => p.text.ar), TOOLS.map((t) => t.text.ar)]);
+  assert.doesNotMatch(arabic, /\u200e\.[A-Za-z]+[.:;!?]/);
 });
 
 test('every page has an address per language, none shared, and an example in each language', () => {
@@ -93,7 +112,7 @@ test('the counting texts agree with their number in every language', () => {
   for (const lang of LANGUAGES) assert.doesNotMatch(MESSAGES[lang].done('1', 0), /\d+\D+\d/, `${lang}: no diagram count without diagrams`);
 });
 
-test('a browser language leads to one of the six, Traditional Chinese to none', () => {
+test('a browser language leads to one of the seven, Traditional Chinese to none', () => {
   assert.equal(languageOfTag('de-AT'), 'de');
   assert.equal(languageOfTag('es-419'), 'es');
   assert.equal(languageOfTag('zh-CN'), 'zh');
@@ -101,6 +120,8 @@ test('a browser language leads to one of the six, Traditional Chinese to none', 
   assert.equal(languageOfTag('zh'), 'zh');
   assert.equal(languageOfTag('zh-TW'), null);
   assert.equal(languageOfTag('zh-Hant-HK'), null);
+  assert.equal(languageOfTag('ar-SA'), 'ar');
+  assert.equal(languageOfTag('ar-MA'), 'ar');
   assert.equal(languageOfTag('it-IT'), null);
   for (const lang of LANGUAGES) assert.equal(languageOfTag(LANGUAGE_INFO[lang].tag), lang, 'each page’s own <html lang> reads back');
 });
@@ -118,7 +139,7 @@ for (const page of PAGES) {
       const { tag } = LANGUAGE_INFO[lang];
       assert.doesNotMatch(html, /\{\{\w+\}\}/);
       assert.doesNotMatch(html, /data-text="\w+"[^>]*><\//, 'an empty data-text element');
-      assert.match(html, new RegExp(`<html lang="${tag}">`));
+      assert.match(html, new RegExp(`<html lang="${tag}" dir="${LANGUAGE_INFO[lang].dir}">`));
       assert.ok(html.includes(`<link rel="canonical" href="${SITE}${page.path[lang]}">`));
       for (const l of LANGUAGES) assert.ok(html.includes(`hreflang="${LANGUAGE_INFO[l].tag}" href="${SITE}${page.path[l]}"`), `alternate ${l}`);
       assert.ok(html.includes(`hreflang="x-default" href="${SITE}${page.path.en}"`));
@@ -173,7 +194,7 @@ for (const tool of TOOLS) {
       const root = rootFrom(tool.path[lang]);
       assert.doesNotMatch(html, /\{\{\w+\}\}/);
       assert.doesNotMatch(html, /data-text="\w+"[^>]*><\//, 'an empty data-text element');
-      assert.match(html, new RegExp(`<html lang="${tag}">`));
+      assert.match(html, new RegExp(`<html lang="${tag}" dir="${LANGUAGE_INFO[lang].dir}">`));
       assert.ok(html.includes(`<link rel="canonical" href="${SITE}${tool.path[lang]}">`));
       for (const l of LANGUAGES) assert.ok(html.includes(`hreflang="${LANGUAGE_INFO[l].tag}" href="${SITE}${tool.path[l]}"`), `alternate ${l}`);
       assert.ok(html.includes(`<script type="module" src="${root}tool.js"></script>`));
@@ -204,7 +225,7 @@ for (const page of TEXT_PAGES) {
       const root = rootFrom(page.path[lang]);
       assert.doesNotMatch(html, /\{\{\w+\}\}/);
       assert.doesNotMatch(html, /data-text="\w+"[^>]*><\//, 'an empty data-text element');
-      assert.match(html, new RegExp(`<html lang="${LANGUAGE_INFO[lang].tag}">`));
+      assert.match(html, new RegExp(`<html lang="${LANGUAGE_INFO[lang].tag}" dir="${LANGUAGE_INFO[lang].dir}">`));
       assert.ok(html.includes(`<body data-page="${page.id}">`));
       assert.ok(html.includes(`<link rel="canonical" href="${SITE}${page.path[lang]}">`));
       for (const l of LANGUAGES) assert.ok(html.includes(`hreflang="${LANGUAGE_INFO[l].tag}" href="${SITE}${page.path[l]}"`), `alternate ${l}`);

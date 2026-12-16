@@ -410,7 +410,7 @@ export const commitmentsText = {
         { title: '由 Pandoc 读取 Markdown', text: 'md2nativedocx 不自己编写 Markdown 解析器。由权威文档转换器 Pandoc 读取标题、列表、表格、脚注、任务列表、LaTeX 公式和 YAML 头信息，并写成 Word 样式和公式。' },
         { title: '以 Mermaid 为标尺', text: `Mermaid ${C.version} 的 ${C.examples} 个官方示例中，${C.clean} 个（${P}%）转换时没有任何提示，且没有一个失败。每次修改时，每个示例还会与 Mermaid 自身的解析结果逐个节点、逐条连线地比对。` },
         { title: '符合标准的 Office 文件', text: '.docx 和 .pptx 遵循 Office Open XML（ECMA-376），.odt 遵循 OpenDocument 1.3（OASIS）。图表会变成 Word 和 PowerPoint 自己创建的对象：带粘附连接线的形状、SmartArt，以及带数据的 Word 图表。' },
-        { title: '任何语言，任何文字', text: '本站和 VS Code 扩展支持六种语言。任何文字的标签，无论带重音、西里尔文还是中文，都会经过测量以放入其方框，中文字符按全角计算，并在桌面版 Word 中检查。' },
+        { title: '任何语言，任何文字', text: '本站支持七种语言（含阿拉伯语），VS Code 扩展支持六种。任何文字的标签，无论带重音、西里尔文、中文还是阿拉伯文，都会经过测量以放入其方框，中文字符按全角计算，并在桌面版 Word 中检查。' },
       ],
     },
     {

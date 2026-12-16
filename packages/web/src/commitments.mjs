@@ -69,7 +69,7 @@ export const REFERENCES = [
 /** @type {import('./text-pages.mjs').TextPage} */
 export const COMMITMENTS = {
   id: 'commitments',
-  path: { en: 'commitments/', fr: 'fr/engagements/', de: 'de/grundsaetze/', es: 'es/compromisos/', ru: 'ru/commitments/', zh: 'zh/commitments/' },
+  path: { en: 'commitments/', fr: 'fr/engagements/', de: 'de/grundsaetze/', es: 'es/compromisos/', ru: 'ru/commitments/', zh: 'zh/commitments/', ar: 'ar/commitments/' },
   text: /** @type {Record<Language, CommitmentsText>} */ (commitmentsTextOf()),
   references: REFERENCES,
 };

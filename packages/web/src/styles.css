@@ -272,6 +272,8 @@ h1 .accent {
   font-weight: 600;
 }
 /* A configuration the steps ask to paste (tools.mjs snippet): kept as written, scrolled on a narrow screen. */
+/* Commands and code read left to right on every page, the Arabic one included. */
+.tool-snippet { direction: ltr; text-align: left; }
 .tool-snippet {
   margin: 24px auto 0;
   width: fit-content;
@@ -301,6 +303,9 @@ h1 .accent {
 .text-hero .updated { color: var(--muted); font-size: 0.9rem; margin: 0.75rem 0 0; }
 
 /* The Word add-in page's drawing (scripts/tool-art.mjs). */
+/* The drawings place their text from the left (x, text-anchor: start): they keep that direction on the Arabic
+   page too, where an Arabic label inside them still reads right to left. */
+svg { direction: ltr; }
 .art-window { fill: var(--surface); stroke: var(--border); }
 .art-ribbon { fill: var(--surface-2); }
 .art-tab { fill: var(--text); font: 600 12px system-ui, "Segoe UI", sans-serif; }
@@ -407,6 +412,9 @@ textarea {
   color: var(--text);
   font: 14px/1.6 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
   tab-size: 2;
+  /* Each line takes the direction of its first letter, as in a code editor: an Arabic heading reads right to
+     left, the Mermaid line under it left to right, whatever the page's direction. */
+  unicode-bidi: plaintext;
 }
 /* The panel shows focus (its border), so the field itself needs no second ring. */
 textarea:focus-visible { outline: none; }

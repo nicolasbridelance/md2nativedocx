@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- The template of every page of the site: scripts/build.mjs fills the {{…}} fields and the
      data-text elements for each page of src/site-pages.mjs and each language. -->
-<html lang="{{lang}}">
+<html lang="{{lang}}" dir="{{dir}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -161,9 +161,9 @@
       <div class="convert-box" id="convert-box" data-format="docx">
         <fieldset class="formats">
           <legend data-text="formatLegend"></legend>
-          <label><input type="radio" name="format" value="docx" checked><span>Word<small>.docx</small></span></label>
-          <label><input type="radio" name="format" value="pptx"><span>PowerPoint<small>.pptx</small></span></label>
-          <label><input type="radio" name="format" value="odt"><span>LibreOffice<small>.odt</small></span></label>
+          <label><input type="radio" name="format" value="docx" checked><span>Word<small dir="ltr">.docx</small></span></label>
+          <label><input type="radio" name="format" value="pptx"><span>PowerPoint<small dir="ltr">.pptx</small></span></label>
+          <label><input type="radio" name="format" value="odt"><span>LibreOffice<small dir="ltr">.odt</small></span></label>
         </fieldset>
         <p class="format-note" id="format-note" hidden></p>
         <!-- One click: the document is prepared, then saved (the live preview already shows it as Word will). -->

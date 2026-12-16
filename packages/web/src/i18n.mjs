@@ -1,5 +1,5 @@
 /**
- * The site's languages, the six of the VS Code extension. Each one's words live in its own file under
+ * The site's languages, the six of the VS Code extension, and Arabic, written right to left. Each one's words live in its own file under
  * src/lang/ (the texts every page shares, each page's own, each page's example, each tool page's, the text pages'); every
  * page exists in every language at its own address (site-pages.mjs, tools.mjs). The build writes the texts
  * into the HTML, and main.mjs uses the rest for what it shows while it works.
@@ -11,30 +11,33 @@ import * as de from './lang/de.mjs';
 import * as es from './lang/es.mjs';
 import * as ru from './lang/ru.mjs';
 import * as zh from './lang/zh.mjs';
+import * as ar from './lang/ar.mjs';
 
-/** @typedef {'en' | 'fr' | 'de' | 'es' | 'ru' | 'zh'} Language */
+/** @typedef {'en' | 'fr' | 'de' | 'es' | 'ru' | 'zh' | 'ar'} Language */
 
 /** English first: it is the x-default, the home page at the site's root, and what crawlers read. @type {Language[]} */
-export const LANGUAGES = ['en', 'fr', 'de', 'es', 'ru', 'zh'];
+export const LANGUAGES = ['en', 'fr', 'de', 'es', 'ru', 'zh', 'ar'];
 
 /**
  * How each language is written in the page: its BCP 47 tag (<html lang>, hreflang), its own name for the
- * language menu, and its Open Graph locale. Chinese is Simplified, as in the extension (zh-cn).
- * @type {Record<Language, { tag: string, name: string, ogLocale: string }>}
+ * language menu, its Open Graph locale and its direction (<html dir>). Chinese is Simplified, as in the extension
+ * (zh-cn). Arabic is Modern Standard Arabic, the tag without a region, and the only language read right to left.
+ * @type {Record<Language, { tag: string, name: string, ogLocale: string, dir: 'ltr' | 'rtl' }>}
  */
 export const LANGUAGE_INFO = {
-  en: { tag: 'en', name: 'English', ogLocale: 'en_US' },
-  fr: { tag: 'fr', name: 'Français', ogLocale: 'fr_FR' },
-  de: { tag: 'de', name: 'Deutsch', ogLocale: 'de_DE' },
-  es: { tag: 'es', name: 'Español', ogLocale: 'es_ES' },
-  ru: { tag: 'ru', name: 'Русский', ogLocale: 'ru_RU' },
-  zh: { tag: 'zh-CN', name: '简体中文', ogLocale: 'zh_CN' },
+  en: { tag: 'en', name: 'English', ogLocale: 'en_US', dir: 'ltr' },
+  fr: { tag: 'fr', name: 'Français', ogLocale: 'fr_FR', dir: 'ltr' },
+  de: { tag: 'de', name: 'Deutsch', ogLocale: 'de_DE', dir: 'ltr' },
+  es: { tag: 'es', name: 'Español', ogLocale: 'es_ES', dir: 'ltr' },
+  ru: { tag: 'ru', name: 'Русский', ogLocale: 'ru_RU', dir: 'ltr' },
+  zh: { tag: 'zh-CN', name: '简体中文', ogLocale: 'zh_CN', dir: 'ltr' },
+  ar: { tag: 'ar', name: 'العربية', ogLocale: 'ar_AR', dir: 'rtl' },
 };
 
-const FILES = { en, fr, de, es, ru, zh };
+const FILES = { en, fr, de, es, ru, zh, ar };
 
 /** @type {Record<Language, import('./lang/en.mjs').Messages>} */
-export const MESSAGES = { en: en.messages, fr: fr.messages, de: de.messages, es: es.messages, ru: ru.messages, zh: zh.messages };
+export const MESSAGES = { en: en.messages, fr: fr.messages, de: de.messages, es: es.messages, ru: ru.messages, zh: zh.messages, ar: ar.messages };
 
 /**
  * One page's own text in every language.
@@ -81,7 +84,7 @@ export function examplesOf(id) {
 }
 
 /**
- * The site's language for a browser's language tag, or null when it has none of the six. Chinese
+ * The site's language for a browser's language tag, or null when it has none of the seven. Chinese
  * means Simplified Chinese: a reader asking for Traditional (zh-TW, zh-HK, zh-Hant) is not sent to it.
  * @param {string} tag e.g. `de-AT`, `zh-Hans-CN`
  * @returns {Language | null}

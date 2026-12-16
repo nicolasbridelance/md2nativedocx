@@ -1,6 +1,7 @@
 /**
- * What the way back from Word (word-markdown.mjs, ADR 0014) did not keep as it was, one note per kind, in the six
- * languages of the site and the Word add-in: nothing is dropped without a word, wherever a `.docx` is read.
+ * What the way back from Word (word-markdown.mjs, ADR 0014) did not keep as it was, one note per kind, in the
+ * languages of the site and the Word add-in (Arabic for the site only, for now): nothing is dropped without a
+ * word, wherever a `.docx` is read.
  */
 
 const fr = {
@@ -87,8 +88,23 @@ const zh = {
   keptSetAside: (n) => `${n} 段保存在文档中的图表文本不符合 md2nativedocx 写入的格式：其图表改为从图形读取。`,
 };
 
+// A count after its label, as in the site's Arabic texts (lang/ar.mjs): Arabic has six plural forms.
+const ar = {
+  links: (n) => `روابط احتفظت بنصها دون وجهتها (لا يُحتفظ إلا بـ http وhttps وmailto وtel): ${n}`,
+  images: (n) => `صور أصبحت [image: …] مع نصها البديل: ${n}`,
+  drawings: (n) => `رسوم (أشكال أو SmartArt أو مخططات) أصبحت [drawing: …] مع نصها البديل: ${n}`,
+  looseEnds: (n) => `أسهم أو تسميات أسهم غير مرتبطة بشيء في Word، تُركت خارج مخططها: ${n}`,
+  tables: (n) => `جداول كانت فيها خلايا من عدة أسطر (فقرات أو قائمة أو جدول متداخل): أصبحت كل خلية في سطر واحد، وأجزاؤها مفصولة بـ «;»: ${n}`,
+  revisions: (n) => `تعديلات متعقَّبة مكتوبة بصيغة CriticMarkup ({++ إضافة ++}، {-- حذف --}، {~~ قبل ~> بعد ~~})، دون مؤلفيها: ${n}`,
+  comments: (n) => `تعليقات مكتوبة بصيغة CriticMarkup ({== مقطع ==}{>> تعليق <<})، دون مؤلفيها: ${n}`,
+  keptSources: (n) => `مخططات مكتوبة من نص Mermaid أو PlantUML المحفوظ معها في المستند: ${n}`,
+  keptChanges: (n) => `تعديلات أُجريت في Word ونُقلت إلى ذلك النص: ${n}`,
+  keptNotCarried: (n) => `مخططات عُدّلت في Word بطريقة لا يستوعبها نصها المحفوظ: تُقرأ من رسمها، أو تُكتب من نصها دون ذلك التعديل: ${n}`,
+  keptSetAside: (n) => `نصوص مخططات محفوظة في المستند لم تكن بالصيغة التي يكتبها md2nativedocx: تُقرأ مخططاتها من الرسم: ${n}`,
+};
+
 /** The notes, by language. */
-export const WAY_BACK_NOTES = { fr, en, de, es, ru, zh };
+export const WAY_BACK_NOTES = { fr, en, de, es, ru, zh, ar };
 
 /**
  * The notes of a way back as Markdown: one for each kind of thing it did not keep as it was in Word, none when

@@ -1,0 +1,724 @@
+/**
+ * The site in Arabic (Modern Standard Arabic), written right to left: the page carries dir="rtl" (i18n.mjs,
+ * LANGUAGE_INFO). Same exports and keys as en.mjs. Arabic counts have six plural forms: rather than choose
+ * among them, a count is given after its label ("… : 3"), as Arabic interfaces commonly do. Product names
+ * (Word, Markdown, Mermaid…) stay in Latin script, as Arabic readers meet them in the software itself. The
+ * examples set dir: rtl, without which Word lays Arabic paragraphs out left to right.
+ */
+
+import { MERMAID_CONFORMANCE as C, MERMAID_CLEAN_PERCENT as P } from '../mermaid-conformance.mjs';
+
+export const messages = {
+  lang: 'ar',
+  eyebrow: 'مجاني ومفتوح المصدر · ملك عام',
+  proofShapes: 'كل مربع شكل من أشكال Word يمكنك إعادة كتابته وتحريكه',
+  proofSmartArt: 'رسومات SmartArt ومخططات Word ببيانات قابلة للتعديل',
+  heroDraft: 'مسودة',
+  heroReview: 'مراجعة',
+  heroPublish: 'نشر',
+  ogImageAlt: 'شيفرة Mermaid تحولت إلى صفحة Word مربعات مخططها الانسيابي أشكال قابلة للتعديل',
+  navGithub: 'GitHub',
+  privacy: 'كل شيء يجري في متصفحك: لا يُرسَل نصك إلى أي مكان.',
+  languageMenu: 'اللغة',
+  editorLabel: 'نص Markdown الخاص بك',
+  openFile: 'فتح ملف ‎.md أو ‎.docx',
+  loadExample: 'تحميل مثال',
+  clear: 'مسح',
+  dropHint: 'أفلت هنا ملف Markdown أو Word',
+  placeholder: '# العنوان\n\nاكتب أو الصق نص Markdown هنا، مع مخططات ```mermaid… أو الصق محتوى منسوخًا من Word.',
+  loadedFrom: (name) => `من ${name}`,
+  charCount: (n) => `عدد الأحرف: ${n.toLocaleString('ar')}`,
+  docxReading: (name) => `جارٍ قراءة ${name} بصيغة Markdown…`,
+  docxDone: (name) => `أصبح ${name} نص Markdown في المحرر أعلاه. لم يغادر شيء متصفحك.`,
+  docxZip: (n) => (n === 1 ? 'تنزيل نص Markdown وصورته (‎.zip)' : `تنزيل نص Markdown وصوره، عددها ${n} (‎.zip)`),
+  docxTooLarge: (limit) => `يتجاوز هذا المستند ${limit} ميغابايت بعد فك ضغطه: قد تبطئ قراءته الصفحة بعض الوقت.`,
+  docxOpenAnyway: 'افتحه على أي حال',
+  docxTooLargeNever: (limit) => `يتجاوز هذا المستند ${limit} ميغابايت بعد فك ضغطه، وهذه الصفحة لا تقرأ مستندًا بهذا الحجم أبدًا.`,
+  docxUnreadable: 'تتعذر قراءة هذا الملف كمستند Word:',
+  docxFailed: 'تعذرت قراءة مستند Word:',
+  pasteReading: 'لُصق محتوى Word نصًا عاديًا. تنسيقه في الطريق، بصيغة Markdown…',
+  pasteDone: 'أصبح المحتوى الملصوق من Word نص Markdown. التراجع (Ctrl+Z) يعيد النص العادي.',
+  pasteChanged: 'يبقى المحتوى الملصوق من Word نصًا عاديًا: عُدّل قبل انتهاء التحويل. الصقه مجددًا للحصول على Markdown.',
+  pasteFailed: 'يبقى المحتوى الملصوق من Word نصًا عاديًا:',
+  pasteOpenFile: 'لا يضع Word في الحافظة إلا صورة لهذه العناصر. للحصول على الصور ورسومات SmartArt والمخططات، افتح ملف ‎.docx هنا.',
+  viewLabel: 'العرض',
+  viewMarkdown: 'Markdown',
+  viewSplit: 'جنبًا إلى جنب',
+  viewPreview: 'معاينة Word',
+  previewTitle: 'معاينة مستند Word',
+  previewWaiting: 'تظهر المعاينة بمجرد أن يصبح المحرك جاهزًا.',
+  previewEmpty: 'اكتب نص Markdown: يظهر مستند Word هنا أثناء الكتابة.',
+  previewFailed: (message) => `لا معاينة: ${message}`,
+  previewNote: 'معاينة للمحتوى: Word هو من يرتب الصفحات، ويعيد رسم بعض رسومات SmartArt بنفسه (الدورات، الخطوط الزمنية).',
+
+  engineTitle: 'محرك التحويل',
+  engineWhy: 'لماذا الانتظار؟',
+  engineWhyText: (mb, version) =>
+    `يحوّل المستندَ Pandoc ${version}، محوّل المستندات المعياري، ويعمل هنا في متصفحك لا على خادم: هكذا يبقى نصك معك. محركه ملف حجمه ${mb} ميغابايت (يُنزَّل نحو ربعه). يحتفظ به متصفحك، فتكون الصفحة جاهزة في المرة القادمة فورًا تقريبًا.`,
+  engineIdle: 'لم يُحمَّل بعد.',
+  engineSaveData: 'يطلب متصفحك توفير البيانات، لذا لم يُنزَّل المحرك (نحو 17 ميغابايت) تلقائيًا.',
+  engineLoadNow: 'تنزيل المحرك',
+  engineDownload: (done, total) => `تنزيل المحرك: ${done} من ${total} ميغابايت. هذه المرة فقط.`,
+  engineCache: 'تحميل المحرك من مساحة تخزين متصفحك…',
+  engineVerify: 'التحقق من أن ملف المحرك هو الملف المنشور…',
+  engineCompile: 'تجهيز المحرك (بضع ثوانٍ، مرة في كل زيارة)…',
+  engineReady: (seconds) => `جاهز (${seconds} ث). يستغرق التحويل الآن بضع ثوانٍ على الأكثر.`,
+  engineUnsupported: 'هذا المتصفح أقدم من أن يشغّل المحوّل. استخدم إصدارًا حديثًا من Chrome أو Edge أو Firefox أو Safari.',
+  engineNetwork: 'تعذر تنزيل المحرك. تحقق من اتصالك، ثم أعد المحاولة.',
+  engineIntegrity: 'لم يطابق ملف المحرك بصمته المنشورة، فلم يُشغَّل. أعد المحاولة؛ وإن تكرر ذلك، يُرجى الإبلاغ عنه.',
+  engineInternal: 'تعذر بدء تشغيل المحرك.',
+  retry: 'إعادة المحاولة',
+
+  optionsTitle: 'الخيارات',
+  optSmartArt: 'SmartArt',
+  optSmartArtHint: 'تصبح العمليات والدورات والأشجار والخرائط الذهنية والخطوط الزمنية رسومات SmartArt يمكنك تغيير مظهرها في Word.',
+  optCharts: 'مخططات Word',
+  optChartsHint: 'تصبح المخططات الدائرية والشريطية والخطية والرادارية مخططات Word ببيانات قابلة للتعديل.',
+  optSource: 'نص المخطط محفوظ في الملف',
+  optSourceHint: 'ينتقل نص Mermaid أو PlantUML لكل مخطط داخل ملف ‎.docx دون أن يظهر، فتقرؤه وظيفة Word الإضافية والعودة إلى Markdown كما كُتب. وقد يقول أكثر من الرسم (تعليق %%).',
+  optToc: 'جدول المحتويات',
+  optTocHint: 'يملؤه Word عند فتح المستند.',
+  optLang: 'لغة المستند',
+  optLangHint: (tag) => `يدقق Word فيها الإملاء والنحو. إن تُرك فارغًا: لغة متصفحك، ${tag}. ويغلب ما يحدده lang: في نص Markdown.`,
+  optLangInvalid: (tag) => `ليس وسم لغة مثل ar-SA أو fr-FR: تُستخدم لغة متصفحك، ${tag}.`,
+
+  downloadAs: { docx: 'تنزيل بصيغة Word (‎.docx)', pptx: 'تنزيل بصيغة PowerPoint (‎.pptx)', odt: 'تنزيل بصيغة LibreOffice (‎.odt)' },
+  downloadAgain: 'التنزيل مجددًا',
+  formatLegend: 'اختر ما تريد إنشاءه',
+  formatNote: {
+    docx: '',
+    pptx: 'شريحة لكل مخطط، عنوانها العنوان الذي يسبقه. يُترك النص المحيط بالمخططات.',
+    odt: 'لبرنامج LibreOffice Writer. تُرسم المخططات الانسيابية أشكالًا؛ أما أنواع المخططات الأخرى فلا تُرسم بعد.',
+  },
+  preparingQueued: 'سيُجهَّز المستند بمجرد أن يصبح المحرك جاهزًا…',
+  preparing: 'تجهيز المستند…',
+  emptyInput: 'لا شيء لتنزيله بعد: اكتب أو الصق نص Markdown أولًا.',
+  downloadShortcut: 'اختصار: Ctrl+Enter (‎⌘+Enter على Mac)',
+
+  howTitle: 'كيف يعمل',
+  how1Title: 'اكتب أو الصق نص Markdown',
+  how1Text: 'عناوين وجداول وقوائم وشيفرة ورياضيات، ومخططات في كتل ```mermaid أو ```plantuml. أو افتح ملفًا: Markdown (‎.md، أو ‎.qmd من Quarto، أو ‎.Rmd من R Markdown)، أو مخططًا واحدًا من Mermaid (‎.mmd) أو PlantUML (‎.puml).',
+  how2Title: 'يُحوَّل في متصفحك',
+  how2Text: 'يعمل Pandoc، محوّل المستندات المعياري، داخل هذه الصفحة. وتُرسم المخططات عناصر Word أصلية، لا صورًا.',
+  how3Title: 'عدّل كل شيء في Word',
+  how3Text: 'انقر مربعًا لإعادة كتابته، واسحبه فتتبعه أسهمه، وغيّر مظهر SmartArt، وعدّل أرقام مخطط عبر «تحرير البيانات».',
+
+  faqTitle: 'أسئلة',
+  faqNativeQ: 'هل يمكن أن تصبح مخططات Mermaid أشكالًا قابلة للتعديل في Word بدلًا من صور؟',
+  faqNativeA: 'نعم، ولهذا وُجد هذا المحوّل. معظم محولات Markdown إلى Word، وPandoc مع مرشح Mermaid، تدرج كل مخطط صورة PNG أو SVG. هنا كل مربع شكل من أشكال Word يمكنك إعادة كتابته أو تحريكه أو تغيير لونه، وأسهمه موصلات تبقى مثبتة عند تحريك المربع. تصبح العمليات والدورات والهياكل التنظيمية والخرائط الذهنية رسومات SmartArt؛ وتصبح المخططات الدائرية والشريطية والخطية والرادارية مخططات Word مع «تحرير البيانات».',
+  faqTypesQ: 'ما أنواع المخططات المدعومة؟',
+  faqTypesA: 'أنواع مخططات Mermaid الاثنان والثلاثون كلها، ومنها المخطط الانسيابي، والتسلسل، والفئات، والحالات، والكيانات والعلاقات، وGantt، والدائري، والخريطة الذهنية، والخط الزمني، وC4، ورسم Git، وKanban، ومخطط XY. وكذلك مخططات PlantUML: التسلسل، والخريطة الذهنية، وWBS، وGantt، وEBNF، وJSON، والفئات، والكائنات، والكيانات والعلاقات، والحالات، والأنشطة، وحالات الاستخدام، والمكونات، والنشر.',
+  faqOneQ: 'لدي مخطط Mermaid واحد فقط. هل يمكنني تحويله وحده؟',
+  faqOneA: 'نعم. الصق شيفرة Mermaid وحدها، مع سياج ```mermaid أو بدونه، أو افتح ملف ‎.mmd (أو ‎.puml لـ PlantUML). تحصل على مستند Word يحوي ذلك المخطط؛ أما «نسخ إلى Word» فيضعه في الحافظة بدلًا من ذلك، للصقه في مستند لديك.',
+  faqPrivateQ: 'هل يُرسَل مستندي إلى خادم؟',
+  faqPrivateA: 'لا. تنزّل الصفحة Pandoc ومحرك المخططات مرة واحدة، ثم تحوّل على حاسوبك. لا يغادر نصك المتصفح، ويمكنك التحقق من ذلك في أدوات المطور: الصفحة غير مسموح لها بالاتصال بأي موقع آخر.',
+  faqFormatsQ: 'هل يمكنني الحصول على PowerPoint أو LibreOffice بدلًا من Word؟',
+  faqFormatsA: 'نعم. يعطي PowerPoint (‎.pptx) شريحة لكل مخطط، مكونة من أشكال قابلة للتعديل. ويرسم LibreOffice (‎.odt) المخططات الانسيابية أشكالًا أصلية في LibreOffice؛ أما أنواع المخططات الأخرى فلا تُرسم فيه بعد.',
+  faqDocumentQ: 'هل يُحوَّل باقي المستند كما ينبغي؟',
+  faqDocumentA: 'نعم، يحوّله Pandoc: العناوين بأنماط عناوين Word، والجداول، والقوائم، والحواشي، والشيفرة، ورياضيات LaTeX معادلاتٍ في Word. وتطبّق إضافة VS Code وسطر الأوامر كذلك قالب Word الخاص بشركتك وإعداد صفحاته. ولمستند عربي، اكتب dir: rtl في رأس نص Markdown ليقرأه Word من اليمين إلى اليسار.',
+
+  faqPasteQ: 'كيف أضع المخطط في مستند لدي؟',
+  faqPasteA: 'اضغط «نسخ إلى Word» والصق بـ Ctrl+V: تصل المربعات والأسهم أشكالًا من Word في لوحة رسم، وتبقى قابلة للتعديل. وتصل رسومات SmartArt والمخططات أشكالًا أيضًا؛ ولإبقائها SmartArt ومخططات، افتح الملف المنزَّل وانسخ المخطط منه.',
+  faqPlantUmlQ: 'هل أحتاج إلى Java أو إلى خادم PlantUML؟',
+  faqPlantUmlA: 'لا. يقرأ md2nativedocx نص PlantUML بشيفرته الخاصة ويرسم المخطط بنفسه: لا يُشغَّل PlantUML أبدًا ولا يُرسَل شيء إلى أي مكان. ولا يُتبَع ‎!include؛ وتخبرك الصفحة بذلك.',
+  faqPlantUmlTypesQ: 'ما مخططات PlantUML المدعومة؟',
+  faqPlantUmlTypesA: 'التسلسل، والخريطة الذهنية، وWBS، وGantt، وEBNF، وJSON، والفئات، والكائنات، والكيانات والعلاقات، والحالات، والأنشطة، وحالات الاستخدام، والمكونات، والنشر، مرسومة أشكالًا من Word يمكنك إعادة كتابتها وتحريكها. أما أنواع مخططات PlantUML الأخرى فلا تُرسم بعد. ويمكن أن تجاورها مخططات Mermaid في المستند نفسه.',
+  faqSlidesQ: 'ماذا يوجد في كل شريحة؟',
+  faqSlidesA: 'مخطط واحد في كل شريحة، عنوانها عنوان Markdown الذي يسبقه مباشرة، ومربعاته وأسهمه أشكال PowerPoint. ويُترك النص بين المخططات: لمستند كامل، اختر Word.',
+  faqOdtQ: 'ما المخططات التي تُرسم في LibreOffice؟',
+  faqOdtA: 'المخططات الانسيابية، أشكالًا أصلية في LibreOffice تبقى موصلاتها مثبتة عند تحريك مربع. أما أنواع مخططات Mermaid الأخرى فلا تُرسم في ‎.odt بعد: يبقى كل منها ملاحظة. ويُحوَّل باقي المستند (العناوين والجداول والقوائم والرياضيات) كالمعتاد.',
+  catalogTitle: 'تحويلات أخرى',
+
+  elsewhereTitle: 'وأيضًا حيث تعمل أصلًا',
+  getItOn: 'احصل عليه من',
+  comingSoonTo: 'قريبًا في',
+  featuresTitle: 'ما الذي يفعله',
+  toolOthersTitle: 'طرق أخرى لاستخدام md2nativedocx',
+  converterTile: 'في متصفحك',
+  converterTileText: 'حوّل هنا مباشرة، دون تثبيت شيء، ودون إرسال شيء إلى أي مكان.',
+  followGithub: 'تابعه على GitHub',
+
+  stepsTitle: 'التحويل',
+  stepWait: 'انتظار المحرك',
+  stepWaitDownload: (percent) => `انتظار المحرك (نُزِّل ${percent} %)`,
+  stepWaitPrepare: 'انتظار المحرك (قيد التجهيز)',
+  stepRead: 'قراءة نص Markdown',
+  stepDiagrams: (done, total) => (total === undefined ? 'رسم المخططات' : total === 0 ? 'لا مخطط في هذا المستند' : `رسم المخططات (${done} من ${total})`),
+  stepWrite: { docx: 'كتابة مستند Word', pptx: 'تجميع الشرائح', odt: 'كتابة مستند LibreOffice' },
+  stepFinish: { docx: 'إضافة SmartArt والمخططات، والفحوص الأخيرة', pptx: 'الفحوص الأخيرة', odt: 'الفحوص الأخيرة' },
+  done: (seconds, diagrams) => `تم في ${seconds} ث${diagrams ? `، عدد المخططات: ${diagrams}` : ''}.`,
+  downloaded: (name) => `نُزِّل: ${name}`,
+  untitled: 'مستند',
+  openIn: {
+    docx: 'افتحه في Word: انقر مربعًا لإعادة كتابته، واسحبه فتتبعه أسهمه.',
+    pptx: 'افتحه في PowerPoint: كل مربع شكل يمكنك إعادة كتابته وتحريكه وتغيير مظهره.',
+    odt: 'افتحه في LibreOffice Writer: انقر مربعًا لإعادة كتابته، واسحبه فتتبعه أسهمه.',
+  },
+  copyForWord: 'نسخ إلى Word',
+  copyHint: 'ثم الصقه في مستند لديك (Ctrl+V). يبقى النص والجداول وأشكال المخططات قابلة للتعديل؛ وتصل رسومات SmartArt والمخططات أشكالًا.',
+  copied: 'نُسخ. الصقه في مستند Word بـ Ctrl+V (‎⌘+V على Mac).',
+  copyRefused: (reason) => `لم يسمح المتصفح بالنسخ (${reason}). استخدم التنزيل بدلًا من ذلك.`,
+  intoExisting: 'لإبقاء SmartArt والمخططات أيضًا: افتح الملف المنزَّل، واضغط Ctrl+A ثم Ctrl+C، والصق في مستندك.',
+  warningsTitle: (n) => `ملاحظات حول هذا التحويل: ${n}`,
+  failed: 'فشل التحويل:',
+  feedbackQuestion: 'هل النتيجة صحيحة؟',
+  feedbackGood: '👍 نعم',
+  feedbackBad: '👎 لا',
+  feedbackProblem: 'الإبلاغ عن مشكلة',
+  feedbackHint: 'يفتح كل منها بلاغًا على GitHub تقرؤه وتعدله وترسله بنفسك (يلزم حساب على GitHub). يذكر أنواع المخططات والملاحظات أعلاه والإصدارات؛ ولا يتضمن مستندك.',
+  feedbackComment: 'ما الذي توقعته، وما الذي حصلت عليه؟ أفضل ما يساعد مثال Markdown صغير يُظهر المشكلة، إن أمكنك مشاركته.',
+  feedbackNotesCaution: 'قد تقتبس الملاحظات أدناه من مستندك (تسمية، مسار صورة): احذف كل ما لا تريده علنيًا قبل الإرسال.',
+
+  footerPandoc: (version) => `المحوّل: Pandoc ${version} (GPL-2.0-or-later).`,
+  footerNotices: 'إشعارات الجهات الخارجية',
+  footerLicense: 'الترخيص',
+  footerSource: 'الشيفرة المصدرية',
+  footerProject: 'md2nativedocx على GitHub (ملك عام، CC0)',
+  footerCommitments: 'التزاماتنا',
+  commitmentsOthersTitle: 'أين تستخدم md2nativedocx',
+  footerPrivacy: 'الخصوصية',
+  footerTerms: 'شروط الاستخدام',
+  footerSupport: 'الدعم',
+  updatedOn: (date) => `آخر تحديث: ${date}`,
+};
+
+/** Each page's own text (site-pages.mjs, PageText). */
+export const pageText = {
+  'markdown-to-word': {
+    title: 'من Markdown إلى Word، مخططات Mermaid أشكالًا قابلة للتعديل',
+    description: 'محوّل مجاني من Markdown إلى Word (‎.docx) يحوّل مخططات Mermaid وPlantUML إلى أشكال Word ورسومات SmartArt ومخططات قابلة للتعديل، لا إلى صور. يعمل كليًا في متصفحك: لا يُرسَل شيء إلى أي مكان.',
+    titleLead: 'من Markdown إلى Word،',
+    titleAccent: 'مع المخططات',
+    tagline: 'الصق نص Markdown فيه مخططات Mermaid أو PlantUML، واحصل على مستند Word كل مخطط فيه أشكال حقيقية قابلة للتعديل، أو SmartArt، أو مخططات. لا صور.',
+    catalog: 'Markdown → Word',
+    catalogText: 'مستند كامل، ومخططاته أشكال Word ورسومات SmartArt ومخططات.',
+  },
+  'mermaid-to-word': {
+    title: 'من Mermaid إلى Word (‎.docx) بمخططات قابلة للتعديل',
+    description: 'حوّل Mermaid إلى أشكال Word أو رسومات SmartArt أو مخططات قابلة للتعديل في متصفحك. نزّل ملف ‎.docx أو انسخ المخطط إلى Word. يبقى مخططك على جهازك.',
+    titleLead: 'من Mermaid إلى Word،',
+    titleAccent: 'أشكالًا يمكنك تعديلها',
+    tagline: 'الصق مخططًا انسيابيًا من Mermaid ونزّل ملف ‎.docx الناتج. في Word لسطح المكتب، أعد تسمية خطوة واسحبها جانبًا. وشاهد الأسهم تتبعها.',
+    catalog: 'Mermaid → Word',
+    catalogText: 'مخطط واحد، منزَّل بصيغة ‎.docx أو منسوخ إلى مستندك.',
+  },
+  'plantuml-to-word': {
+    title: 'من PlantUML إلى Word، أشكالًا قابلة للتعديل',
+    description: 'حوّل مخططات PlantUML للتسلسل والخريطة الذهنية وWBS وGantt وEBNF وJSON والفئات والكائنات والكيانات والعلاقات والحالات والأنشطة وحالات الاستخدام والمكونات إلى Word (‎.docx) أشكالًا أصلية قابلة للتعديل. دون Java ودون خادم PlantUML: يعمل في متصفحك.',
+    titleLead: 'من PlantUML إلى Word،',
+    titleAccent: 'أشكالًا يمكنك تعديلها',
+    tagline: 'الصق مخططات PlantUML للتسلسل أو الخريطة الذهنية أو WBS أو Gantt أو EBNF أو JSON أو الفئات أو الكائنات أو الكيانات والعلاقات أو الحالات أو الأنشطة أو حالات الاستخدام أو المكونات أو النشر، أو افتح ملف ‎.puml، واحصل على مستند Word كل عنصر فيه شكل قابل للتعديل. دون Java ودون خادم PlantUML: كل شيء يعمل في متصفحك.',
+    catalog: 'PlantUML → Word',
+    catalogText: 'مخططات التسلسل والفئات والحالات والأنشطة وحالات الاستخدام والمكونات والنشر أشكالًا من Word.',
+  },
+  'mermaid-to-powerpoint': {
+    title: 'من Mermaid إلى PowerPoint، شريحة قابلة للتعديل لكل مخطط',
+    description: 'حوّل مخططات Mermaid إلى عرض PowerPoint (‎.pptx): شريحة لكل مخطط، وكل مربع شكل يمكنك إعادة كتابته وتحريكه وتغيير مظهره. مجاني، في متصفحك، ولا يُرسَل شيء إلى أي مكان.',
+    titleLead: 'من Mermaid إلى PowerPoint،',
+    titleAccent: 'شريحة لكل مخطط',
+    tagline: 'الصق مخططات Mermaid، واحصل على عرض PowerPoint فيه شريحة لكل مخطط، عنوانها العنوان الذي يسبقه. كل مربع شكل يمكنك إعادة كتابته وتحريكه وتغيير مظهره.',
+    catalog: 'Mermaid → PowerPoint',
+    catalogText: 'شريحة قابلة للتعديل لكل مخطط.',
+    how1Title: 'اكتب أو الصق المخططات',
+    how1Text: 'مخططات Mermaid في كتل ```mermaid، كل منها تحت عنوان يصبح عنوان شريحته. أو افتح ملفًا بصيغة ‎.md أو ‎.mmd لديك.',
+    proofShapes: 'كل مربع شكل من أشكال PowerPoint يمكنك إعادة كتابته وتحريكه',
+    proofSmartArt: 'شريحة لكل مخطط، عنوانها العنوان الذي يسبقه',
+    how2Text: 'يعمل Pandoc، محوّل المستندات المعياري، داخل هذه الصفحة. وتُرسم المخططات أشكالًا أصلية في PowerPoint، لا صورًا.',
+    how3Title: 'عدّل كل شيء في PowerPoint',
+    how3Text: 'انقر مربعًا لإعادة كتابته أو تحريكه أو تغيير مظهره كأي شكل آخر في PowerPoint.',
+  },
+  'markdown-to-libreoffice': {
+    title: 'من Markdown إلى LibreOffice (‎.odt)، المخططات الانسيابية أشكالًا أصلية',
+    description: 'حوّل Markdown إلى نص OpenDocument (‎.odt) لبرنامج LibreOffice Writer، مع رسم مخططات Mermaid الانسيابية أشكالًا وموصلات أصلية في LibreOffice. مجاني، في متصفحك.',
+    titleLead: 'من Markdown إلى LibreOffice،',
+    titleAccent: 'مع المخططات الانسيابية',
+    tagline: 'الصق نص Markdown، واحصل على نص OpenDocument (‎.odt) لبرنامج LibreOffice Writer، تكون فيه مخططات Mermaid الانسيابية أشكالًا أصلية في LibreOffice بموصلات مثبتة.',
+    catalog: 'Markdown → LibreOffice',
+    catalogText: 'ملف ‎.odt لبرنامج Writer، والمخططات الانسيابية أشكال LibreOffice.',
+    proofShapes: 'كل مربع في المخطط الانسيابي شكل من أشكال LibreOffice يمكنك إعادة كتابته وتحريكه',
+    proofSmartArt: 'العناوين والجداول والقوائم والرياضيات كأي مستند Writer عادي',
+    how2Text: 'يعمل Pandoc، محوّل المستندات المعياري، داخل هذه الصفحة. وتُرسم المخططات الانسيابية أشكالًا أصلية في LibreOffice، لا صورًا.',
+    how3Title: 'عدّل كل شيء في LibreOffice',
+    how3Text: 'انقر مربعًا لإعادة كتابته، واسحبه فتتبعه موصلاته؛ والباقي نص Writer عادي.',
+  },
+};
+
+/** Each tool page’s own text (tools.mjs, ToolText). */
+export const toolText = {
+  'vscode-extension': {
+    title: 'إضافة VS Code: من Markdown إلى Word، المخططات أشكالًا قابلة للتعديل',
+    description: 'إضافة مجانية لـ VS Code تصدّر Markdown إلى Word (‎.docx) وPowerPoint وLibreOffice، ومخططات Mermaid وPlantUML أشكالًا ورسومات SmartArt ومخططات قابلة للتعديل. على VS Code Marketplace وعلى Open VSX لـ VSCodium وCursor وWindsurf.',
+    titleLead: 'صدّر إلى Word',
+    titleAccent: 'دون مغادرة VS Code',
+    tagline: 'نقرة واحدة تحوّل نص Markdown الذي تحرره إلى مستند Word كامل، مخططاته أشكال ورسومات SmartArt ومخططات يستطيع قراؤك تعديلها. لـ VS Code، وعبر Open VSX لـ VSCodium وCursor وWindsurf.',
+    catalog: 'إضافة VS Code',
+    catalogText: 'صدّر نص Markdown الذي تحرره بنقرة واحدة. ومتاحة أيضًا على Open VSX.',
+    imageAlt: 'ملف Markdown في VS Code فيه ثلاثة مخططات؛ فوق كل منها سطر يقول ما سيصبحه في Word: SmartArt، أو أشكال Word، أو مخطط Word',
+    features: [
+      { title: 'نقرة واحدة، من حيث أنت', text: '«Export to Word» أعلى كل ملف Markdown، وفي شريط الحالة، وفي قائمة النقر بزر الفأرة الأيمن في قائمة الملفات، لعدة ملفات معًا.' },
+      { title: 'اعرف ما سيصبحه كل مخطط', text: 'فوق كل مخطط سطر يقول هل سيكون SmartArt أم مخطط Word أم أشكال Word، ولماذا. مرّر المؤشر فوقه للتفاصيل.' },
+      { title: 'مظهر شركتك', text: 'قالب Word الخاص بك، وحجم الصفحة، والهوامش، والخطوط، وأرقام الصفحات، وجدول المحتويات: يخرج المستند جاهزًا للتسليم.' },
+      { title: 'PowerPoint، LibreOffice، مخطط واحد', text: 'عرض فيه شريحة لكل مخطط، أو ملف ‎.odt لـ LibreOffice، أو مخطط واحد؛ و«نسخ إلى Word» يضعه في الحافظة.' },
+    ],
+    stepsTitle: 'ثبّتها',
+    steps: [
+      'في VS Code، ثبّت md2nativedocx من VS Code Marketplace؛ وفي VSCodium أو Cursor أو Windsurf، من Open VSX. وإن لم يصل حاسوبك إلى أي منهما، فنزّل ملف ‎.vsix من GitHub واختر «Install from VSIX» في عرض الإضافات.',
+      'افتح ملف Markdown وانقر «Export to Word» أعلاه.',
+      'عند أول تصدير، إن لم يكن Pandoc مثبتًا، تنزّل الإضافة إصداره الرسمي مرة واحدة وتتحقق من بصمته.',
+    ],
+  },
+  'word-add-in': {
+    title: 'وظيفة Word الإضافية: Markdown إلى Word وبالعكس، المخططات أشكالًا قابلة للتعديل',
+    description: 'وظيفة md2nativedocx الإضافية لبرنامج Microsoft Word: الصق نص Markdown أو افتح ملف ‎.md، ومخططات Mermaid وPlantUML فيه أشكالًا ورسومات SmartArt ومخططات قابلة للتعديل؛ وانسخ Word عائدًا بصيغة Markdown، وتلك المخططات عائدة بصيغة Mermaid. يجري التحويل داخل Word، ولا يُرسَل شيء إلى أي مكان. تُثبَّت من ملف البيان إلى أن تصبح في متجر Microsoft.',
+    titleLead: 'نص Markdown في Word،',
+    titleAccent: 'بلصقة واحدة',
+    tagline: 'انسخ نص Markdown من أي مكان، من إجابة مساعد ذكاء اصطناعي أو من ملف README، والصقه في مستند Word: العناوين والجداول والقوائم بأنماط Word، والمخططات أشكال ورسومات SmartArt ومخططات يمكنك تعديلها.',
+    catalog: 'وظيفة Word الإضافية',
+    catalogText: 'الصق نص Markdown مباشرة في Word.',
+    badge: 'Word',
+    status: 'ليست في متجر الوظائف الإضافية من Microsoft بعد: ثبّتها من ملف البيان، الملف أدناه مباشرة.',
+    artHome: 'الصفحة الرئيسية',
+    artPaste: 'لصق Markdown',
+    artFile: 'ملف ‎.md',
+    artSettings: 'الإعدادات',
+    features: [
+      { title: 'لصق Markdown', text: 'انقر «لصق Markdown» في علامة التبويب «الصفحة الرئيسية»: يصل نص Markdown الذي نسخته عند المؤشر، محوَّلًا، ومخططاته مرسومة.' },
+      { title: 'نسخ بصيغة Markdown', text: 'حدد جزءًا من المستند وانقر «نسخ بصيغة Markdown»، أو انقر بزر الفأرة الأيمن: تحصل على Markdown، وتعود المخططات التي رسمتها الوظيفة الإضافية بصيغة Mermaid.' },
+      { title: 'فتح ملف ‎.md أو إدراجه أو حفظه', text: 'مستند Word جديدًا، أو عند المؤشر في المستند الذي تكتبه، أو المستند كله محفوظًا بصيغة Markdown.' },
+      { title: 'مخططات يمكنك تعديلها', text: 'أشكال بأسهم مثبتة، ورسومات SmartArt، ومخططات Word مع «تحرير البيانات»، كما في المحوّل على هذا الموقع.' },
+      { title: 'Markdown بجانب الصفحة', text: 'المستند كله بصيغة Markdown في الجزء الجانبي، يتبع المؤشر: انقر سطرًا لتصل إلى فقرته.' },
+      { title: 'لا شيء يغادر Word', text: 'يعمل Pandoc داخل الوظيفة الإضافية نفسها: لا يُرسَل نصك إلى أي مكان.' },
+    ],
+    stepsTitle: 'ثبّتها',
+    steps: [
+      'نزّل ملف البيان بزر manifest.xml أعلى هذه الصفحة: الملف الصغير الذي يخبر Word بمكان الوظيفة الإضافية.',
+      'Word على الويب: «الصفحة الرئيسية» > «الوظائف الإضافية» > «مزيد من الإعدادات»، ثم «تحميل الوظيفة الإضافية الخاصة بي»، واختر ملف البيان. يحتفظ به متصفحك إلى أن تُمسح بياناته.',
+      'Word على Mac (الإصدار 16.61 أو أحدث): في Finder، اضغط Cmd+Shift+G وانتقل إلى ‎~/Library/Containers/com.microsoft.Word/Data/Documents/wef (أنشئ المجلد wef إن لم يكن موجودًا)، وانسخ ملف البيان إليه، وأعد تشغيل Word، ثم اختر «الصفحة الرئيسية» > «الوظائف الإضافية» > md2nativedocx.',
+      'Word على Windows (الإصدار 2205 أو أحدث): شغّل أسطر PowerShell أدناه، التي تنزّل ملف البيان وتسجّله لحسابك في Windows فقط؛ أعد تشغيل Word، ثم اختر «الصفحة الرئيسية» > «الوظائف الإضافية» > md2nativedocx، ومجددًا عند كل تشغيل لـ Word إن لم تكن مجموعة Markdown ظاهرة.',
+      'لمؤسسة كاملة: ينشرها مسؤول Microsoft 365 مرة واحدة من مركز الإدارة (الإعدادات > التطبيقات المتكاملة > الوظائف الإضافية > نشر وظيفة إضافية) بعنوان ملف البيان، https://md2nativedocx.com/word/manifest.xml. تظهر في Word لدى الجميع خلال 24 إلى 72 ساعة، دون تثبيت أي شيء.',
+    ],
+  },
+  'mcp-server': {
+    title: 'خادم MCP: مساعد ذكاء اصطناعي يسلّمك مستند Word، ومخططاته قابلة للتعديل',
+    description: 'خادم MCP مجاني لـ Claude وCursor وVS Code وأي عميل MCP: يحوّل المساعد نص Markdown الذي يكتبه إلى مستند Word (‎.docx) جاهز، مخططات Mermaid وPlantUML فيه أشكال ورسومات SmartArt ومخططات قابلة للتعديل. يعمل على حاسوبك.',
+    titleLead: 'من محادثة',
+    titleAccent: 'إلى مستند Word',
+    tagline: 'اطلب من مساعد الذكاء الاصطناعي تقريرًا أو مواصفات أو إجراءً في ملف Word: يكتب نص Markdown، ويستدعي md2nativedocx، ويسلّمك ملف ‎.docx مخططاته أشكال ورسومات SmartArt ومخططات يمكنك تعديلها.',
+    catalog: 'خادم MCP',
+    catalogText: 'دع مساعد ذكاء اصطناعي يسلّمك مستند Word جاهزًا من محادثة.',
+    artAsk: 'اجعله مستند Word من فضلك',
+    features: [
+      { title: 'المستند كله في استدعاء واحد', text: 'يرسل المساعد نص Markdown مرة واحدة؛ ويعود ملف ‎.docx بالعناوين والجداول والقوائم وكل المخططات، جاهزًا للتسليم.' },
+      { title: 'تحذيرات يستطيع التصرف بناءً عليها', text: 'يسمّي كل تحذير المخطط وسطره في نص Markdown، فيصحح المساعد تلك الكتلة ويعيد التحويل بنفسه.' },
+      { title: 'آمن ليبقى مفعّلًا', text: 'لا يقرأ أي صورة أو ملف أو عنوان ويب يذكره النص، ولا يكتب إلا ملفات ‎.docx داخل مجلده، ولا يستبدل ملفًا أبدًا، ويوقف أي استدعاء يطول أكثر من اللازم.' },
+      { title: 'أي عميل MCP', text: 'Claude Desktop وClaude Code وCursor وVS Code وWindsurf وغيرها: إنه خادم MCP معياري، يعمل على حاسوبك بـ Node.js.' },
+    ],
+    stepsTitle: 'اضبطه',
+    steps: [
+      'ثبّت Node.js وPandoc ‏(pandoc.org) إن لم يكونا على حاسوبك بعد: يكتب الخادم المستند بـ Pandoc.',
+      'أضف الخادم إلى إعدادات MCP في مساعدك، كما أدناه.',
+      'اطلب مستند Word. يُكتب الملف في المجلد الذي يعمل فيه الخادم، أو في المجلد الذي يحدده MD2NATIVEDOCX_MCP_ROOT.',
+    ],
+  },
+  'command-line': {
+    title: 'سطر الأوامر: من Markdown إلى Word من طرفية أو سكربت أو CI',
+    description: 'سطر أوامر مجاني لـ Windows وmacOS وLinux: يحوّل npx @md2nativedocx/cli نص Markdown إلى مستند Word (‎.docx) أو LibreOffice (‎.odt) أو PowerPoint (‎.pptx)، ومخططات Mermaid وPlantUML أشكالًا ورسومات SmartArt ومخططات قابلة للتعديل. للسكربتات وخطافات Git وCI.',
+    titleLead: 'من Markdown إلى Word',
+    titleAccent: 'بأمر واحد',
+    tagline: 'حوّل من طرفية أو سكربت بناء أو مسار CI: مستند Word نفسه الذي تنتجه إضافة VS Code، بقالبك وجدول محتويات والمخططات أشكالًا ورسومات SmartArt ومخططات يستطيع قراؤك تعديلها.',
+    catalog: 'سطر الأوامر',
+    catalogText: 'npx @md2nativedocx/cli report.md، للسكربتات وخطافات Git وCI.',
+    features: [
+      { title: 'قالب شركتك', text: 'يأخذ ‎--reference-doc قالب Word الخاص بك، بأنماطه وصفحته ورؤوسه وتذييلاته؛ ويضيف ‎--toc جدول محتويات.' },
+      { title: 'Word، LibreOffice، PowerPoint', text: 'امتداد الملف الناتج يحدد الصيغة: ‎.docx، أو ‎.odt لـ LibreOffice، أو ‎.pptx بشريحة لكل مخطط.' },
+      { title: 'مصمم لـ CI', text: 'رموز خروج يستطيع المسار اختبارها، وملف ‎.log بجانب المستند يسرد كل تحذير مع مخططه وسطره في نص Markdown.' },
+      { title: 'آمن مع Markdown لم تكتبه', text: 'مع ‎--sandbox، لا يقرأ Pandoc أي صورة أو ملف أو عنوان ويب أو مشاركة شبكة يذكرها النص.' },
+    ],
+    stepsTitle: 'ثبّته',
+    steps: [
+      'ثبّت Node.js 18 أو أحدث وPandoc ‏(pandoc.org) إن لم يكونا على حاسوبك بعد.',
+      'شغّل أحد الأوامر أدناه في مجلد ملف Markdown: يجلب npx سطر الأوامر في المرة الأولى.',
+      'في مشروع، ثبّت إصدارًا محددًا بدلًا من ذلك: npm install --save-dev --save-exact @md2nativedocx/cli، ثم md2nativedocx report.md -o report.docx.',
+    ],
+  },
+  skill: {
+    title: 'مهارة لوكلاء الذكاء الاصطناعي: من Markdown إلى Word، والمخططات قابلة للتعديل',
+    description: 'مهارة مجانية لـ Claude Code وCodex وCursor ووكلاء ذكاء اصطناعي آخرين: تعلّم الوكيل كتابة مستند Word (‎.docx) بـ md2nativedocx، مخططات Mermaid وPlantUML فيه أشكال ورسومات SmartArt ومخططات قابلة للتعديل، وإصلاح التحذيرات بنفسه.',
+    titleLead: 'علّم وكيلك',
+    titleAccent: 'كتابة مستندات Word',
+    tagline: 'ثبّت المهارة مرة واحدة. حين تطلب من وكيل البرمجة تقريرًا أو مواصفات أو إجراءً في ملف Word، يكتب نص Markdown، ويشغّل md2nativedocx، ويصلح المخططات التي تشير إليها التحذيرات، ويسلّمك ملف ‎.docx الناتج.',
+    catalog: 'مهارة لوكلاء الذكاء الاصطناعي',
+    catalogText: 'Claude Code وCodex وCursor: الوكيل يكتب مستند Word بنفسه.',
+    artAsk: 'اجعله مستند Word من فضلك',
+    features: [
+      { title: 'تُستخدم عند الحاجة', text: 'يقرأ الوكيل المهارة حين تطلب مستند Word أو ملف ‎.docx أو مخططات قابلة للتعديل، ويتركها جانبًا فيما عدا ذلك.' },
+      { title: 'الطريقة كاملة', text: 'أي مخطط يصبح SmartArt أو مخططًا بيانيًا أو أشكالًا، وخيارات القالب أو جدول المحتويات، وكيف يُقرأ التحذير.' },
+      { title: 'يصحح نفسه', text: 'يسمّي كل تحذير المخطط وسطره: يصلح الوكيل تلك الكتلة ويعيد التحويل، دون تدخلك.' },
+      { title: 'خادم MCP أو سطر الأوامر', text: 'إن كان خادم MCP مثبتًا، يستدعيه الوكيل؛ وإلا فيشغّل سطر الأوامر بـ Node.js وPandoc.' },
+    ],
+    stepsTitle: 'ثبّتها',
+    steps: [
+      'ثبّت Node.js وPandoc ‏(pandoc.org) إن لم يكونا على حاسوبك بعد: تشغّل المهارة سطر الأوامر.',
+      'في Claude Code، ثبّت الملحق؛ وللوكلاء الآخرين، أضف المهارة بـ npx skills، كما أدناه.',
+      'اطلب مستند Word. يحوّل الوكيل في مجلد مشروعك ويخبرك بالتحذيرات المتبقية.',
+    ],
+  },
+  developers: {
+    title: 'للمطورين: محرك md2nativedocx في مكتبات npm',
+    description: 'مكتبات md2nativedocx على npm، في الملك العام (CC0): تحوّل renderDiagram()‎ مخطط Mermaid إلى XML أصلي لـ Word دون Pandoc، وتكتب convert()‎ ملف ‎.docx كاملًا، وexportPptx()‎ ملف ‎.pptx، ومرشح Lua لـ Pandoc لمسارك الخاص.',
+    titleLead: 'المحرك،',
+    titleAccent: 'في شيفرتك أنت',
+    tagline: 'المكتبات التي تقف وراء الإضافة وخادم MCP وهذا الموقع، على npm وفي الملك العام: ارسم مخططًا واحدًا بصيغة XML لـ Word، أو حوّل مستندًا كاملًا من Node، أو أدخل المخططات في أمر Pandoc الخاص بك.',
+    catalog: 'للمطورين',
+    catalogText: 'renderDiagram()‎ وconvert()‎ ومرشح Pandoc، على npm.',
+    features: [
+      { title: '@md2nativedocx/core', text: 'تحوّل renderDiagram()‎ مخطط Mermaid أو PlantUML واحدًا إلى XML لـ Word: أشكال أو SmartArt أو مخطط بياني، مع الأجزاء التي يحتاجها. TypeScript، دون Pandoc، في Node أو في متصفح.' },
+      { title: '@md2nativedocx/cli', text: 'تكتب convert()‎ ملف ‎.docx أو ‎.odt كاملًا من Markdown، بصيغة Buffer، مع كل خيارات سطر الأوامر. يجب أن يكون Pandoc مثبتًا.' },
+      { title: '@md2nativedocx/pptx', text: 'تحوّل exportPptx()‎ كتل Mermaid في نص Markdown إلى ملف ‎.pptx، بشريحة لكل مخطط، أشكالًا يمكنك تعديلها.' },
+      { title: '@md2nativedocx/pandoc-filter', text: 'مرشح Lua الذي يشغّله سطر الأوامر داخل Pandoc. وحده، يرسم pandoc -L md2nativedocx.lua المخططات أشكالًا؛ أما SmartArt ومخططات Word فتحتاج إلى سطر الأوامر.' },
+    ],
+    stepsTitle: 'ابدأ',
+    steps: [
+      'npm install @md2nativedocx/core لرسم مخطط واحد في كل مرة، أو @md2nativedocx/cli للمستندات الكاملة (مع تثبيت Pandoc).',
+      'كل دالة ونوع مصدَّر موثّق في حزمته: يعرضه محررك أثناء الكتابة.',
+      'الشيفرة في الملك العام (CC0-1.0). وبنيتها وقواعد الأمان التي تتبعها على GitHub.',
+    ],
+  },
+};
+
+/** The commitments page (commitments.mjs, CommitmentsText). */
+export const commitmentsText = {
+  title: 'التزاماتنا: الجودة والمعايير والأمان',
+  description: 'ما يتحقق منه md2nativedocx قبل كل إصدار (مخطط Word نفسه، وWord الحقيقي، وثلاثة أنظمة تشغيل)، والمعايير التي يتبعها (Markdown عبر Pandoc، وأمثلة Mermaid الرسمية، وOffice Open XML، وOpenDocument)، وما لا يضعه أبدًا في مستند.',
+  titleLead: 'ما نعد به،',
+  titleAccent: 'وكيف نتحقق منه',
+  tagline: 'المستند الذي تسلّمه لغيرك يجب أن يُفتح، ويبدو سليمًا، ويكون آمنًا. إليك ما يتحقق منه md2nativedocx قبل إصدار أي نسخة، والمعايير التي يتبعها، وما لا يفعله أبدًا.',
+  sections: [
+    {
+      title: 'ما نتحقق منه قبل أي إصدار',
+      items: [
+        { title: 'قواعد Word نفسه', text: 'كل تغيير يحوّل مجموعة من المستندات النموذجية ويتحقق منها بـ Open XML SDK من Microsoft، وفق المخطط الذي يفرضه Word؛ ويُتحقق من ملفات ‎.odt وفق مخطط OpenDocument. ويجب أن تنجح المخططات التي يرسمها md2nativedocx دون خطأ واحد.' },
+        { title: 'مفتوح في Word الحقيقي', text: 'أي تغيير في مظهر مخطط يُفتح في Word لسطح المكتب، وفي LibreOffice لملفات ‎.odt، قبل إصداره. فالبرنامجان لا يتفقان دائمًا، ونجاح الاختبارات لا يكفي.' },
+        { title: 'Windows وmacOS وLinux', text: 'تعمل الاختبارات على الأنظمة الثلاثة مع كل تغيير، بالإصدار المثبَّت نفسه من Pandoc في كل مكان.' },
+        { title: 'نص من أي أحد', text: 'قد تأتي التسميات من أي أحد، ومنهم مساعدو الذكاء الاصطناعي. تُهرَّب كل تسمية قبل دخولها المستند، ويُختبر قارئ المخططات بكميات هائلة من المدخلات العشوائية، لا بالأمثلة وحدها.' },
+      ],
+    },
+    {
+      title: 'المعايير التي نتبعها',
+      items: [
+        { title: 'Markdown، يقرؤه Pandoc', text: 'لا يكتب md2nativedocx قارئ Markdown خاصًا به. يقرأ Pandoc، محوّل المستندات المرجعي، العناوين والقوائم والجداول والحواشي وقوائم المهام وصيغ LaTeX ورأس YAML، ويكتبها أنماطًا ومعادلات في Word.' },
+        { title: 'Mermaid، مقيسًا بـ Mermaid', text: `من أمثلة Mermaid ${C.version} الرسمية البالغ عددها ${C.examples}، يتحوّل ${C.clean} منها (${P}%) دون ملاحظة واحدة، ولا يفشل أي منها. ومع كل تغيير، يُقارَن كل مثال أيضًا بما يقرؤه Mermaid نفسه، عقدةً عقدةً ورابطًا رابطًا.` },
+        { title: 'ملفات Office وفق المعيار', text: 'تتبع ملفات ‎.docx و‎.pptx معيار Office Open XML ‏(ECMA-376)، وتتبع ملفات ‎.odt معيار OpenDocument 1.3 ‏(OASIS). وتصبح المخططات ما يصنعه Word وPowerPoint بنفسيهما: أشكالًا بموصلات مثبتة، ورسومات SmartArt، ومخططات ببياناتها.' },
+        { title: 'كل لغة، كل كتابة', text: 'يتحدث الموقع سبع لغات، منها العربية، وإضافة VS Code ست لغات. تُقاس التسميات بأي كتابة، لاتينية بحركاتها أو سيريلية أو صينية أو عربية، لتلائم مربعاتها، ويُتحقق منها في Word لسطح المكتب. وتُكتب فقرات المستند العربي من اليمين إلى اليسار مع dir: rtl.' },
+      ],
+    },
+    {
+      title: 'ما لا نفعله أبدًا',
+      items: [
+        { title: 'إرسال نصك إلى أي مكان', text: 'يحوّل هذا الموقع في متصفحك، وصفحاته غير مسموح لها بالاتصال بأي موقع آخر. وتحوّل وظيفة Word الإضافية داخل Word؛ ولا تحمّل صفحاتها شيئًا من خارجها سوى Office.js من Microsoft، الذي تفرضه Microsoft على كل وظيفة إضافية. وتحوّل إضافة VS Code وسطر الأوامر وخادم MCP على جهازك أنت.' },
+        { title: 'وضع أي شيء نشط في ملف', text: 'لا وحدات ماكرو، ولا سكربتات، ولا روابط يتبعها Word أو LibreOffice لجلب شيء ما: الآلية التي استغلها هجوم Follina مستبعدة من كل ملف يكتبه md2nativedocx.' },
+        { title: 'تشغيل ما لم يُتحقق منه', text: 'Pandoc هو الإصدار الرسمي من مؤلفيه، ويُتحقق منه مقابل بصمته المنشورة قبل تشغيله، على هذا الموقع وفي إضافة VS Code. ولا يُشغَّل PlantUML أبدًا: تقرأ نصه شيفرة md2nativedocx نفسها، ولا يُتبَع ‎!include.' },
+        { title: 'إخفاء الشيفرة', text: 'md2nativedocx كله في الملك العام (CC0) وعلى GitHub. وتنشر GitHub Actions حزمه على npm مع إثبات المصدر، لا من حاسوب أي شخص.' },
+      ],
+    },
+    {
+      title: 'حين لا يكون شيء ما سليمًا',
+      items: [
+        { title: 'لا شيء يختفي بصمت', text: 'يصبح نوع المخطط الذي لا يُرسم بعد ملاحظة ظاهرة في المستند، ويسرد كل تحويل ملاحظاته: خيار تم تجاهله، أو أيقونة لا يستطيع المستند عرضها.' },
+        { title: 'المشكلة المبلَّغ عنها تصبح اختبارًا', text: 'أخبرنا على GitHub. المخطط الذي خرج خاطئًا يصبح اختبارًا، فلا يمكن أن يعود الخطأ نفسه دون أن يُلاحَظ.' },
+      ],
+    },
+  ],
+};
+
+const FENCE = '```';
+
+/** The example each page loads: it produces what that page announces (scripts/check-examples.mjs). */
+export const examples = {
+  'markdown-to-word': `---
+title: مراجعة الإصدار
+dir: rtl
+---
+
+# أين نحن
+
+صدر الإصدار في موعده. يتناول هذا التقرير **كيف يسير العمل**، ومن يتواصل مع من، وما الخطوة التالية.
+
+## كيف يُنشَر تغيير
+
+${FENCE}mermaid
+flowchart TD
+  A[طلب دمج] --> B{مراجعة}
+  B -- موافَق عليه --> C[دمج]
+  B -- تعديلات --> A
+  C --> D[(إصدار)]
+${FENCE}
+
+## من يتصل بمن
+
+${FENCE}mermaid
+sequenceDiagram
+  participant U as المستخدم
+  participant A as التطبيق
+  participant S as الخادم
+  U->>A: تصدير
+  A->>S: تحويل
+  S-->>A: مستند
+  A-->>U: تنزيل
+${FENCE}
+
+## أين ذهب الوقت
+
+${FENCE}mermaid
+pie title الوقت المستغرق
+  "البناء" : 45
+  "الاختبارات" : 30
+  "المراجعة" : 25
+${FENCE}
+
+## الخطوات التالية
+
+${FENCE}mermaid
+mindmap
+  root((الإصدار القادم))
+    الجودة
+      اختبارات أكثر
+      CI أسرع
+    المستخدمون
+      الآراء
+      التوثيق
+${FENCE}
+
+## نموذج البيانات
+
+${FENCE}plantuml
+class "مستند" as Document
+class "مخطط" as Diagram
+class "شكل" as Shape
+class "تقرير" as Report
+class "مخطط انسيابي" as Flowchart
+class "تسلسل" as Sequence
+Document <|-- Report
+Diagram <|-- Flowchart
+Diagram <|-- Sequence
+${FENCE}
+
+| البند | المسؤول | الحالة |
+|------|-------|--------|
+| الاختبارات | سلمى | تم |
+| التوثيق | يوسف | قيد التنفيذ |
+`,
+  'mermaid-to-word': `${FENCE}mermaid
+flowchart TD
+  A[الإبلاغ عن حادث] --> B{الخطورة؟}
+  B -- عالية --> C[الاتصال بالمهندس المناوب]
+  B -- منخفضة --> D[فتح تذكرة]
+  C --> E[تحليل ما بعد الحادث]
+${FENCE}
+`,
+  'plantuml-to-word': `---
+dir: rtl
+---
+
+# حفظ تقرير
+
+${FENCE}plantuml
+@startuml
+actor "المستخدم" as User
+participant "التطبيق" as App
+database "المخزن" as Store
+User -> App: حفظ التقرير
+App -> Store: كتابة
+Store --> App: تم
+App --> User: حُفظ
+@enduml
+${FENCE}
+
+# سير المراجعة
+
+${FENCE}plantuml
+@startuml
+start
+:كتابة المسودة;
+if (تمت المراجعة؟) then (نعم)
+  :نشر;
+else (لا)
+  :تعديل;
+endif
+stop
+@enduml
+${FENCE}
+`,
+  'mermaid-to-powerpoint': `# كيف يُعالَج طلب
+
+${FENCE}mermaid
+flowchart LR
+  A[طلب] --> B{مكتمل؟}
+  B -- نعم --> C[معالجة]
+  B -- لا --> D[طلب تفاصيل]
+  D --> A
+${FENCE}
+
+# من يتحدث مع من
+
+${FENCE}mermaid
+sequenceDiagram
+  participant C as العميل
+  participant S as الدعم
+  participant T as الفريق
+  C->>S: فتح تذكرة
+  S->>T: تصعيد
+  T-->>S: إصلاح
+  S-->>C: رد
+${FENCE}
+
+# أين يذهب الوقت
+
+${FENCE}mermaid
+pie
+  "الدعم" : 40
+  "التطوير" : 45
+  "الاجتماعات" : 15
+${FENCE}
+`,
+  'markdown-to-libreoffice': `---
+title: إجراءات استقبال الموظفين الجدد
+dir: rtl
+---
+
+# اليوم الأول
+
+يتبع كل زميل جديد المسار نفسه. المخطط الانسيابي أدناه مكوّن من **أشكال LibreOffice**: حرّك مربعًا فتتبعه أسهمه.
+
+${FENCE}mermaid
+flowchart TD
+  A[الوصول] --> B{الحاسوب جاهز؟}
+  B -- نعم --> C[الحسابات والصلاحيات]
+  B -- لا --> D[حاسوب معار]
+  D --> C
+  C --> E[التعريف بالفريق]
+${FENCE}
+
+## من يفعل ماذا
+
+| الخطوة | المسؤول |
+|------|-------|
+| الحاسوب | تقنية المعلومات |
+| الحسابات | تقنية المعلومات |
+| التعريف | المدير |
+`,
+};
+
+/** The privacy policy, the terms of use and the support page (text-pages.mjs, TextPageText). */
+export const policyText = {
+  privacy: {
+    title: 'سياسة الخصوصية',
+    description: 'لا يجمع md2nativedocx شيئًا: لا حساب، ولا ملفات تعريف ارتباط، ولا تحليلات. تُحوَّل مستنداتك على حاسوبك أنت، في متصفحك أو في Word أو على جهازك، ولا تُرسَل إلى أي مكان أبدًا.',
+    titleLead: 'مستنداتك',
+    titleAccent: 'تبقى معك',
+    tagline: 'تشمل هذه السياسة كل أشكال md2nativedocx: هذا الموقع، ووظيفة Word الإضافية، وإضافة VS Code، وسطر الأوامر، وخادم MCP. باختصار: لا نجمع شيئًا، ولا تغادر مستنداتك حاسوبك أبدًا.',
+    sections: [
+      {
+        title: 'ما نجمعه',
+        items: [
+          { title: 'لا شيء', text: 'لا حساب، ولا ملفات تعريف ارتباط، ولا تحليلات، ولا إعلانات، ولا تتبّع من أي نوع. ليس لدى md2nativedocx خادم خاص به يمكن أن يتلقى أي شيء عنك.' },
+          { title: 'مستنداتك', text: 'يجري التحويل على حاسوبك أنت: في متصفحك لهذا الموقع، وداخل Word للوظيفة الإضافية، وعلى جهازك للإضافة وسطر الأوامر وخادم MCP. لا يُرفع أبدًا نص Markdown الذي تلصقه أو تفتحه، ولا المستند الذي تحصل عليه.' },
+          { title: 'إعداداتك', text: 'تتذكر الوظيفة الإضافية إعداداتها (SmartArt، والمخططات، والمظهر، ونمط الأيقونات) في مساحة تخزين Word نفسه على حاسوبك. ولا تُزامَن ولا تُرسَل إلى أي مكان.' },
+          { title: 'نص مخططاتك، في مستندك', text: 'حين تلصق مخططًا بالوظيفة الإضافية، يُحفظ نص Mermaid أو PlantUML الخاص به في مستند Word، ليمكن تعديله هناك لاحقًا. لا يعرضه Word، لكنه ينتقل مع الملف إن أرسلته. يوقف أحد إعدادات الوظيفة الإضافية ذلك، ويزيل إعداد آخر هذه النصوص من المستند.' },
+        ],
+      },
+      {
+        title: 'ما الذي ينتقل عبر الشبكة فعلًا',
+        items: [
+          { title: 'تحميل الصفحات', text: 'تقدّم GitHub Pages هذا الموقع وصفحات الوظيفة الإضافية. ومثل أي مستضيف ويب، تتلقى GitHub البيانات التقنية لكل طلب، كعنوان IP الخاص بك، وتعالجها وفق بيان الخصوصية الخاص بها. ولا نتلقى منها أي سجلات أو إحصاءات أو بيانات.' },
+          { title: 'سكربت Microsoft في الوظيفة الإضافية', text: 'تفرض Microsoft على كل وظيفة إضافية لـ Word تحميل مكتبة Office.js من خوادم Microsoft. ويفعل Word ذلك عند فتح الوظيفة الإضافية، وفق بيان خصوصية Microsoft، الذي يشمل أيضًا استخدامك لـ Word. ولا تحمّل صفحات الوظيفة الإضافية أي سكربت خارجي آخر، ولا يحمّل هذا الموقع أي سكربت خارجي على الإطلاق.' },
+          { title: 'تنزيلات إضافة VS Code', text: 'حين يكون Pandoc أو بيئة تشغيل ‎.NET مفقودًا، تنزّله الإضافة من ناشره الرسمي وتتحقق منه مقابل بصمة مثبَّتة قبل تشغيله. لا يُطلب إلا الملف: لا يُرسَل شيء عنك أو عن مستنداتك.' },
+          { title: 'الصور التي يشير إليها نص Markdown', text: 'مع الإضافة أو سطر الأوامر، إن عرض نص Markdown صورة من عنوان ويب، يجلبها Pandoc ليضعها في المستند، كما يفعل أي محوّل. ويمنع إعداد العزل (sandbox) ذلك؛ ويعمل خادم MCP دائمًا بهذه الطريقة، ولا يجلب هذا الموقع ولا الوظيفة الإضافية شيئًا أبدًا.' },
+        ],
+      },
+      {
+        title: 'ما تختار مشاركته',
+        items: [
+          { title: 'الإبلاغ عن مشكلة', text: 'إن فتحت بلاغًا على GitHub، فما تكتبه هناك علني ويخضع لشروط GitHub. وروابط 👍 و👎 و«الإبلاغ عن مشكلة» تحت التحويل لا تفعل سوى فتح بلاغ كهذا، معبأ مسبقًا بأنواع المخططات وملاحظات التحويل والإصدارات ومتصفحك أو إصدار Word لديك؛ ولا يتضمن مستندك أبدًا. لا يغادر شيء قبل أن ترسله، وترى كل كلمة أولًا. قد تقتبس الملاحظات من مستندك: احذف أي شيء سري.' },
+          { title: 'بلاغات الأمان', text: 'يُبلَّغ عن مشكلة أمنية بشكل خاص، عبر الإبلاغ الخاص عن الثغرات في GitHub، ولا يراها إلا المشرف.' },
+        ],
+      },
+      {
+        title: 'هذه السياسة',
+        items: [
+          { title: 'التغييرات', text: 'يُنشر أي تغيير في هذه السياسة في هذه الصفحة بتاريخ جديد، وتاريخها كاملًا علني في مستودع المشروع. لن يبدأ md2nativedocx بجمع أي شيء دون أن يقول ذلك هنا أولًا.' },
+          { title: 'الأسئلة', text: 'md2nativedocx مشروع مفتوح المصدر ليس وراءه شركة. اطرح أي سؤال عن هذه السياسة في بلاغ على GitHub.' },
+        ],
+      },
+    ],
+  },
+  terms: {
+    title: 'شروط الاستخدام',
+    description: 'md2nativedocx مجاني وفي الملك العام (CC0 1.0): استخدمه لأي غرض، بما في ذلك العمل التجاري. ويأتي دون أي ضمان: راجع المستندات التي ينتجها قبل الاعتماد عليها.',
+    titleLead: 'حر الاستخدام،',
+    titleAccent: 'لأي غرض',
+    tagline: 'تشمل هذه الشروط كل أشكال md2nativedocx: هذا الموقع، ووظيفة Word الإضافية، وإضافة VS Code، وسطر الأوامر، وخادم MCP.',
+    sections: [
+      {
+        title: 'حقوقك',
+        items: [
+          { title: 'الملك العام', text: 'md2nativedocx مهدى إلى الملك العام بموجب CC0 1.0 Universal. يحق لك استخدامه ونسخه وتعديله ومشاركته، لأي غرض، بما في ذلك الأغراض التجارية، دون استئذان ودون دفع.' },
+          { title: 'مستنداتك ملكك', text: 'لا يدّعي md2nativedocx أي حق فيما تكتبه أو في المستندات التي ينتجها لك.' },
+        ],
+      },
+      {
+        title: 'برمجيات الآخرين',
+        items: [
+          { title: 'Pandoc', text: 'يجري التحويل نفسه بواسطة Pandoc، وهو برنامج حر بموجب رخصة GNU GPL، الإصدار 2 أو أحدث، مستخدَم دون تعديل. ويُتاح ترخيصه وشيفرته المصدرية حيث يُقدَّم.' },
+          { title: 'Microsoft Word وOffice.js', text: 'تعمل الوظيفة الإضافية داخل Word وتستخدم Office.js من Microsoft. ويبقى استخدامك لـ Word وOffice خاضعًا لشروط Microsoft نفسها.' },
+          { title: 'مكونات أخرى', text: 'تحتفظ شيفرة الجهات الخارجية الأخرى المضمّنة في الموقع والوظيفة الإضافية والإضافة بترخيصها مفتوح المصدر؛ وتُرفق إشعاراتها مع كل منها.' },
+        ],
+      },
+      {
+        title: 'لا ضمان',
+        items: [
+          { title: 'كما هو', text: 'يُقدَّم md2nativedocx كما هو، دون ضمان من أي نوع، صريحًا كان أو ضمنيًا، بما في ذلك الملاءمة لغرض معين. راجع كل مستند ينتجه قبل الاعتماد عليه أو تسليمه.' },
+          { title: 'المسؤولية', text: 'في الحدود التي يسمح بها القانون، لا يتحمل مؤلفوه مسؤولية أي ضرر ينشأ عن استخدامه، بما في ذلك فقدان البيانات أو المستندات. ولا شيء هنا يقيّد حقًا يمنحك إياه القانون ولا يسمح لك بالتنازل عنه.' },
+        ],
+      },
+      {
+        title: 'الأسماء والتغييرات',
+        items: [
+          { title: 'العلامات التجارية', text: 'Microsoft وWord وPowerPoint وOffice علامات تجارية لشركة Microsoft Corporation؛ وLibreOffice وMermaid وPlantUML وPandoc ملك لأصحابها. md2nativedocx مشروع مستقل، غير تابع لأي منها ولا معتمد منها.' },
+          { title: 'التغييرات', text: 'يُنشر أي تغيير في هذه الشروط في هذه الصفحة بتاريخ جديد، وتاريخها كاملًا علني في مستودع المشروع.' },
+        ],
+      },
+    ],
+  },
+  support: {
+    title: 'الدعم',
+    description: 'مساعدة في md2nativedocx: دليل المستخدم، وما يصبحه كل مخطط، وكيف تبلّغ عن مشكلة على GitHub، وكيف تبلّغ عن مشكلة أمنية بشكل خاص.',
+    titleLead: 'تحتاج إلى مساعدة؟',
+    titleAccent: 'إليك أين تبحث',
+    tagline: 'md2nativedocx مجاني، ويُصان علنًا على GitHub. إليك أين تجد إجابة، وكيف تبلّغ عن مشكلة ليمكن إصلاحها.',
+    sections: [
+      {
+        title: 'ابحث عن إجابة',
+        items: [
+          { title: 'دليل المستخدم', text: 'كل خيار ونوع مخطط وإعداد، مع أمثلة. وهو بالفرنسية حاليًا.' },
+          { title: 'ما يصبحه كل مخطط', text: 'كل نوع من مخططات Mermaid وPlantUML، وما يصبحه في Word وPowerPoint وLibreOffice، وحدوده المعروفة.' },
+          { title: 'أسئلة طُرحت من قبل', text: 'ابحث في بلاغات المشروع على GitHub: قد يكون لسؤالك إجابة بالفعل.' },
+        ],
+      },
+      {
+        title: 'الإبلاغ عن مشكلة',
+        items: [
+          { title: 'افتح بلاغًا', text: 'قل ما فعلته، وما توقعته، وما حدث، مع أصغر جزء من نص Markdown يُظهر المشكلة. البلاغات علنية: احذف أي شيء سري أولًا.' },
+          { title: 'من وظيفة Word الإضافية', text: 'حين يفشل تحويل، ينسخ «نسخ التفاصيل التقنية» في جزء الوظيفة الإضافية الإصدارات ورسالة الخطأ، لا مستندك أبدًا. الصقها في البلاغ.' },
+          { title: 'اقترح تحسينًا', text: 'الأفكار، وأنواع المخططات التي تفتقدها، مرحَّب بها بلاغاتٍ أيضًا.' },
+        ],
+      },
+      {
+        title: 'الأمان',
+        items: [
+          { title: 'أبلغ عنها بشكل خاص', text: 'لا تفتح بلاغًا علنيًا لمشكلة أمنية: استخدم الإبلاغ الخاص عن الثغرات في GitHub، كما يشرح SECURITY.md.' },
+        ],
+      },
+    ],
+  },
+};

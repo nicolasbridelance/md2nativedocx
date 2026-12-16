@@ -61,7 +61,7 @@ const withText = (tool) => ({ ...tool, text: /** @type {Record<Language, ToolTex
 export const TOOLS = [
   withText({
     id: 'vscode-extension',
-    path: { en: 'vscode-extension/', fr: 'fr/extension-vscode/', de: 'de/vscode-erweiterung/', es: 'es/extension-vscode/', ru: 'ru/vscode-extension/', zh: 'zh/vscode-extension/' },
+    path: { en: 'vscode-extension/', fr: 'fr/extension-vscode/', de: 'de/vscode-erweiterung/', es: 'es/extension-vscode/', ru: 'ru/vscode-extension/', zh: 'zh/vscode-extension/', ar: 'ar/vscode-extension/' },
     stores: [
       { id: 'marketplace', name: 'VS Code Marketplace', href: 'https://marketplace.visualstudio.com/items?itemName=md2nativedocx.md2nativedocx' },
       { id: 'openvsx', name: 'Open VSX', href: 'https://open-vsx.org/extension/md2nativedocx/md2nativedocx' },
@@ -73,7 +73,7 @@ export const TOOLS = [
   }),
   withText({
     id: 'word-add-in',
-    path: { en: 'word-add-in/', fr: 'fr/complement-word/', de: 'de/word-add-in/', es: 'es/complemento-word/', ru: 'ru/word-add-in/', zh: 'zh/word-add-in/' },
+    path: { en: 'word-add-in/', fr: 'fr/complement-word/', de: 'de/word-add-in/', es: 'es/complemento-word/', ru: 'ru/word-add-in/', zh: 'zh/word-add-in/', ar: 'ar/word-add-in/' },
     // Until Microsoft's store lists it: the manifest npm run build:site writes (packages/word-addin/scripts/
     // build.mjs), uploaded in Word on the web, put in Word's wef folder on a Mac, registered on Windows by
     // the snippet, or deployed by an organization's Microsoft 365 administrator from its address.
@@ -94,7 +94,7 @@ export const TOOLS = [
   }),
   withText({
     id: 'mcp-server',
-    path: { en: 'mcp-server/', fr: 'fr/serveur-mcp/', de: 'de/mcp-server/', es: 'es/servidor-mcp/', ru: 'ru/mcp-server/', zh: 'zh/mcp-server/' },
+    path: { en: 'mcp-server/', fr: 'fr/serveur-mcp/', de: 'de/mcp-server/', es: 'es/servidor-mcp/', ru: 'ru/mcp-server/', zh: 'zh/mcp-server/', ar: 'ar/mcp-server/' },
     stores: [{ id: 'npm', name: 'npm', href: 'https://www.npmjs.com/package/@md2nativedocx/mcp' }],
     image: null,
     art: { kind: 'assistant', name: 'md2nativedocx', call: 'convert_document', width: 270 },
@@ -112,7 +112,7 @@ export const TOOLS = [
   }),
   withText({
     id: 'command-line',
-    path: { en: 'command-line/', fr: 'fr/ligne-de-commande/', de: 'de/kommandozeile/', es: 'es/linea-de-comandos/', ru: 'ru/command-line/', zh: 'zh/command-line/' },
+    path: { en: 'command-line/', fr: 'fr/ligne-de-commande/', de: 'de/kommandozeile/', es: 'es/linea-de-comandos/', ru: 'ru/command-line/', zh: 'zh/command-line/', ar: 'ar/command-line/' },
     stores: [{ id: 'npm', name: 'npm', href: 'https://www.npmjs.com/package/@md2nativedocx/cli', toolPageOnly: true }],
     image: null,
     art: {
@@ -134,7 +134,7 @@ export const TOOLS = [
   }),
   withText({
     id: 'skill',
-    path: { en: 'skill/', fr: 'fr/skill/', de: 'de/skill/', es: 'es/skill/', ru: 'ru/skill/', zh: 'zh/skill/' },
+    path: { en: 'skill/', fr: 'fr/skill/', de: 'de/skill/', es: 'es/skill/', ru: 'ru/skill/', zh: 'zh/skill/', ar: 'ar/skill/' },
     stores: [{ id: 'source', name: 'GitHub', href: 'https://github.com/nicolasbridelance/md2nativedocx/tree/main/plugin/skills/md2nativedocx', toolPageOnly: true }],
     image: null,
     art: { kind: 'assistant', name: 'md2nativedocx', call: 'npx @md2nativedocx/cli report.md', width: 362 },
@@ -150,7 +150,7 @@ export const TOOLS = [
   }),
   withText({
     id: 'developers',
-    path: { en: 'developers/', fr: 'fr/developpeurs/', de: 'de/entwickler/', es: 'es/desarrolladores/', ru: 'ru/developers/', zh: 'zh/developers/' },
+    path: { en: 'developers/', fr: 'fr/developpeurs/', de: 'de/entwickler/', es: 'es/desarrolladores/', ru: 'ru/developers/', zh: 'zh/developers/', ar: 'ar/developers/' },
     stores: [
       { id: 'npm', kicker: 'npm', name: '@md2nativedocx/core', href: 'https://www.npmjs.com/package/@md2nativedocx/core', toolPageOnly: true },
       { id: 'npm', kicker: 'npm', name: '@md2nativedocx/cli', href: 'https://www.npmjs.com/package/@md2nativedocx/cli', toolPageOnly: true },

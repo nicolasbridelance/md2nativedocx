@@ -154,6 +154,7 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
     template,
     {
       lang: LANGUAGE_INFO[lang].tag,
+      dir: LANGUAGE_INFO[lang].dir,
       title: escapeHtml(`md2nativedocx: ${t.title}`),
       description: escapeHtml(t.description),
       url: `${siteUrl}${path}`,
@@ -253,6 +254,7 @@ export function renderToolPage(template, tool, lang, { siteUrl }) {
     template,
     {
       lang: LANGUAGE_INFO[lang].tag,
+      dir: LANGUAGE_INFO[lang].dir,
       title: escapeHtml(`md2nativedocx: ${own.title}`),
       description: escapeHtml(own.description),
       url: `${siteUrl}${path}`,
@@ -314,6 +316,7 @@ export function renderTextPage(template, page, lang, { siteUrl }) {
     template,
     {
       lang: LANGUAGE_INFO[lang].tag,
+      dir: LANGUAGE_INFO[lang].dir,
       title: escapeHtml(`md2nativedocx: ${own.title}`),
       description: escapeHtml(own.description),
       url: `${siteUrl}${path}`,

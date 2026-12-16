@@ -54,7 +54,7 @@ const CC0 = { label: 'CC0 1.0 Universal', href: 'https://creativecommons.org/pub
 /** @type {TextPage} */
 export const PRIVACY = {
   id: 'privacy',
-  path: { en: 'privacy/', fr: 'fr/confidentialite/', de: 'de/datenschutz/', es: 'es/privacidad/', ru: 'ru/privacy/', zh: 'zh/privacy/' },
+  path: { en: 'privacy/', fr: 'fr/confidentialite/', de: 'de/datenschutz/', es: 'es/privacidad/', ru: 'ru/privacy/', zh: 'zh/privacy/', ar: 'ar/privacy/' },
   text: /** @type {Record<Language, TextPageText>} */ (policyTextOf('privacy')),
   updated: '2026-12-13',
   references: [
@@ -76,7 +76,7 @@ export const PRIVACY = {
 /** @type {TextPage} */
 export const TERMS = {
   id: 'terms',
-  path: { en: 'terms/', fr: 'fr/conditions/', de: 'de/nutzungsbedingungen/', es: 'es/condiciones/', ru: 'ru/terms/', zh: 'zh/terms/' },
+  path: { en: 'terms/', fr: 'fr/conditions/', de: 'de/nutzungsbedingungen/', es: 'es/condiciones/', ru: 'ru/terms/', zh: 'zh/terms/', ar: 'ar/terms/' },
   text: /** @type {Record<Language, TextPageText>} */ (policyTextOf('terms')),
   updated: '2026-12-05',
   references: [
@@ -94,7 +94,7 @@ export const TERMS = {
 /** @type {TextPage} */
 export const SUPPORT = {
   id: 'support',
-  path: { en: 'support/', fr: 'fr/assistance/', de: 'de/hilfe/', es: 'es/soporte/', ru: 'ru/support/', zh: 'zh/support/' },
+  path: { en: 'support/', fr: 'fr/assistance/', de: 'de/hilfe/', es: 'es/soporte/', ru: 'ru/support/', zh: 'zh/support/', ar: 'ar/support/' },
   text: /** @type {Record<Language, TextPageText>} */ (policyTextOf('support')),
   references: [
     [

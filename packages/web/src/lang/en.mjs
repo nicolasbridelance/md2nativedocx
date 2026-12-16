@@ -414,7 +414,7 @@ export const commitmentsText = {
         { title: 'Markdown, read by Pandoc', text: 'md2nativedocx does not write its own Markdown reader. Pandoc, the reference document converter, reads headings, lists, tables, footnotes, task lists, LaTeX formulas and YAML front matter, and writes them as Word styles and equations.' },
         { title: 'Mermaid, measured against Mermaid', text: `Of the ${C.examples} official examples of Mermaid ${C.version}, ${C.clean} (${P}%) convert without a single remark, and none fails. On every change, each one is also compared with what Mermaid itself reads, node by node and link by link.` },
         { title: 'Office files by the standard', text: '.docx and .pptx follow Office Open XML (ECMA-376), .odt follows OpenDocument 1.3 (OASIS). Diagrams become what Word and PowerPoint make themselves: shapes with attached connectors, SmartArt, and charts with their data.' },
-        { title: 'Every language, every script', text: 'The site and the VS Code extension speak six languages. Labels in any script, accented, Cyrillic or Chinese, are measured to fit their boxes, Chinese characters at their full width, and checked in desktop Word.' },
+        { title: 'Every language, every script', text: 'The site speaks seven languages, Arabic among them, the VS Code extension six. Labels in any script, accented, Cyrillic, Chinese or Arabic, are measured to fit their boxes, Chinese characters at their full width, and checked in desktop Word.' },
       ],
     },
     {
