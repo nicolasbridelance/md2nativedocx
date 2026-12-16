@@ -2,7 +2,7 @@
   "name": "md2nativedocx",
   "displayName": "md2nativedocx — Markdown to Word with editable diagrams (+ PowerPoint)",
   "description": "%extension.description%",
-  "version": "0.27.0",
+  "version": "0.29.0",
   "publisher": "md2nativedocx",
   "private": true,
   "license": "CC0-1.0",
@@ -14,7 +14,7 @@
   "bugs": {
     "url": "https://github.com/nicolasbridelance/md2nativedocx/issues"
   },
-  "homepage": "https://github.com/nicolasbridelance/md2nativedocx#readme",
+  "homepage": "https://md2nativedocx.com/vscode-extension/",
   "type": "commonjs",
   "main": "./dist/extension.js",
   "engines": {
@@ -65,6 +65,8 @@
     "onLanguage:markdown",
     "onLanguage:mermaid",
     "onLanguage:quarto",
+    "onLanguage:rmd",
+    "onLanguage:plantuml",
     "onWebviewPanel:md2nativedocx.preview"
   ],
   "contributes": {
@@ -76,7 +78,19 @@
           "mermaid"
         ],
         "extensions": [
-          ".mmd"
+          ".mmd",
+          ".mermaid"
+        ]
+      },
+      {
+        "id": "plantuml",
+        "aliases": [
+          "PlantUML",
+          "plantuml"
+        ],
+        "extensions": [
+          ".puml",
+          ".plantuml"
         ]
       }
     ],
@@ -278,28 +292,28 @@
         },
         {
           "submenu": "md2nativedocx.submenu",
-          "when": "resourceExtname == .md || resourceExtname == .mmd || resourceExtname == .qmd",
+          "when": "resourceExtname =~ /^\\.(md|markdown|mdown|mkd|mkdn|qmd|rmd|mmd|mermaid|puml|plantuml)$/i",
           "group": "7_modification"
         }
       ],
       "editor/context": [
         {
           "submenu": "md2nativedocx.submenu",
-          "when": "resourceExtname == .md || resourceExtname == .mmd || resourceExtname == .qmd",
+          "when": "resourceExtname =~ /^\\.(md|markdown|mdown|mkd|mkdn|qmd|rmd|mmd|mermaid|puml|plantuml)$/i",
           "group": "1_modification"
         }
       ],
       "editor/title": [
         {
           "command": "md2nativedocx.showPreview",
-          "when": "(resourceExtname == .md || resourceExtname == .mmd || resourceExtname == .qmd)",
+          "when": "resourceExtname =~ /^\\.(md|markdown|mdown|mkd|mkdn|qmd|rmd|mmd|mermaid|puml|plantuml)$/i",
           "group": "navigation"
         }
       ],
       "editor/title/context": [
         {
           "submenu": "md2nativedocx.submenu",
-          "when": "resourceExtname == .md || resourceExtname == .mmd || resourceExtname == .qmd",
+          "when": "resourceExtname =~ /^\\.(md|markdown|mdown|mkd|mkdn|qmd|rmd|mmd|mermaid|puml|plantuml)$/i",
           "group": "1_modification"
         },
         {
@@ -407,6 +421,12 @@
             "default": false,
             "markdownDescription": "%configuration.pptx.showSource.markdownDescription%",
             "order": 4
+          },
+          "md2nativedocx.diagramSource.enabled": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "%configuration.diagramSource.enabled.markdownDescription%",
+            "order": 5
           }
         }
       },
@@ -742,6 +762,6 @@
     "typescript": "^5.5.4"
   },
   "dependencies": {
-    "@md2nativedocx/cli": "0.20.0"
+    "@md2nativedocx/cli": "0.22.0"
   }
 }

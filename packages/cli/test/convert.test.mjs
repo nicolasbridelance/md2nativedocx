@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import AdmZip from 'adm-zip';
 import { ConversionError, convert } from '@md2nativedocx/cli';
 import { readConvertOptionsFromEnv } from '../src/envOptions.mjs';
+import { idOf, readSourcePart } from '../src/word/diagram-source.mjs';
 
 const CHAIN = '# Title\n\n```mermaid\ngraph LR\n  A --> B --> C\n```\n';
 
@@ -29,6 +30,27 @@ test('convert(): options turn SmartArt off, and the diagram becomes shapes', asy
   const { document } = await convert(CHAIN, { smartArt: false });
   assert.ok(!entries(document).some((name) => name.startsWith('word/diagrams/')));
   assert.match(documentXml(document), /<wps:wsp>/);
+});
+
+test('convert(): each diagram keeps its source in the .docx, tied to its drawing; diagramSource: false keeps none', async () => {
+  const flow = 'flowchart LR\n  A["a & <b>"] --> B';
+  const markdown = `\`\`\`mermaid\n${flow}\n\`\`\`\n\nText.\n\n\`\`\`plantuml\nAlice -> Bob : 'hi'\n\`\`\`\n`;
+  const { document } = await convert(markdown);
+  const zip = new AdmZip(document);
+  const items = zip.getEntries().map((e) => e.entryName).filter((name) => /^customXml\/item\d+\.xml$/.test(name)).sort();
+  const kept = items.map((name) => readSourcePart(zip.readAsText(name)));
+  assert.deepEqual(kept.map((part) => part?.source), [flow, "@startuml\nAlice -> Bob : 'hi'\n@enduml"]);
+  const xml = documentXml(document);
+  assert.doesNotMatch(xml, /md2n-source/);
+  const tags = [...xml.matchAll(/<w:tag w:val="([^"]*)"/g)].map((m) => idOf(m[1]));
+  assert.deepEqual(tags, kept.map((part) => part?.id));
+  assert.match(zip.readAsText('word/_rels/document.xml.rels'), /Target="\.\.\/customXml\/item1\.xml"/);
+
+  const without = await convert(markdown, { diagramSource: false });
+  assert.ok(!entries(without.document).some((name) => name.startsWith('customXml/')));
+  assert.doesNotMatch(documentXml(without.document), /md2n-source|<w:sdt\b/);
+  const odt = await convert(markdown, { format: 'odt' });
+  assert.ok(!entries(odt.document).some((name) => name.startsWith('customXml/')));
 });
 
 test('convert(): MD2NATIVEDOCX_* variables of the host process do not change the result', async () => {
@@ -125,6 +147,7 @@ test('readConvertOptionsFromEnv(): defaults are the CLI defaults', () => {
   assert.equal(options.smartArt, true);
   assert.equal(options.nativeCharts, true);
   assert.equal(options.emojiFont, true);
+  assert.equal(options.diagramSource, true);
   assert.equal(options.toc, false);
   assert.equal(options.referenceDoc, undefined);
   assert.ok(Object.values(options.layout).every((v) => v === undefined));
@@ -155,6 +178,7 @@ test('readConvertOptionsFromEnv(): each variable lands in its option', () => {
   // A template that does not exist is ignored, as the CLI always did.
   assert.equal(options.referenceDoc, undefined);
   assert.equal(readConvertOptionsFromEnv({ MD2NATIVEDOCX_NATIVE_CHARTS: '0' }).nativeCharts, false);
+  assert.equal(readConvertOptionsFromEnv({ MD2NATIVEDOCX_DIAGRAM_SOURCE: '0' }).diagramSource, false);
 });
 
 // R3.4: a Pandoc run that never ends must not hang the caller.

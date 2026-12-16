@@ -17,7 +17,7 @@ What it covers:
 
 ## Convert now (no install)
 
-- [Markdown to Word converter](https://md2nativedocx.com/): paste Markdown or open a .md file, download the .docx; runs in the browser.
+- [Markdown to Word converter](https://md2nativedocx.com/): paste Markdown or open a file (.md, Quarto .qmd, R Markdown .Rmd, a Mermaid .mmd or PlantUML .puml diagram), download the .docx; runs in the browser.
 - [Mermaid to Word](https://md2nativedocx.com/mermaid-to-word/): one diagram as editable Word shapes, downloaded or copied into an open document.
 - [PlantUML to Word](https://md2nativedocx.com/plantuml-to-word/)
 - [Mermaid to PowerPoint](https://md2nativedocx.com/mermaid-to-powerpoint/)

@@ -154,28 +154,52 @@ export function wrapBlockAsDocument(block: MermaidBlock): string {
   return wrapMermaidSource(block.source, block.precedingHeading ?? 'Diagramme', block.lang);
 }
 
-/** File extensions this extension can export, lowercase, with the leading
- * dot — kept in one place so the command handlers, the status bar, and the
- * CodeLens provider agree on what counts as "exportable" without depending
- * on a document's `languageId` (a `.mmd` file has no guaranteed language
- * association unless some other extension defines one). `.qmd` (Quarto
- * Markdown) is Pandoc markdown plus optional YAML front matter and
- * executable code chunks — ` ```mermaid ` fences inside it parse the same
- * way as in a `.md` file, so it's handled as one everywhere except the raw
- * Pandoc invocation (`bin/md2nativedocx.mjs` passes `--from markdown`
- * explicitly for it, since Pandoc can't guess a reader from that
- * extension). */
-export const EXPORTABLE_EXTENSIONS = ['.md', '.mmd', '.qmd'] as const;
+/** Markdown extensions, lowercase, with the dot: `.md` and its rarer spellings, Quarto's `.qmd` and R Markdown's
+ * `.Rmd`. ` ```mermaid ` fences in any of them parse the same way; the CLI names Pandoc's Markdown reader for all
+ * of them (`packages/cli/src/inputFiles.mjs`, the same list), since Pandoc knows neither `.qmd` nor `.Rmd`. */
+export const MARKDOWN_EXTENSIONS = ['.md', '.markdown', '.mdown', '.mkd', '.mkdn', '.qmd', '.rmd'] as const;
+
+/** Extensions of a file that is one diagram, with no fence of its own, and the fence language it is exported
+ * under (same list as `packages/cli/src/inputFiles.mjs`). */
+export const DIAGRAM_FILE_LANGS: Readonly<Record<string, 'mermaid' | 'plantuml'>> = { '.mmd': 'mermaid', '.mermaid': 'mermaid', '.puml': 'plantuml', '.plantuml': 'plantuml' };
+
+/** File extensions this extension can export, lowercase, with the leading dot — kept in one place so the
+ * command handlers, the status bar, and the CodeLens provider agree on what counts as "exportable" without
+ * depending on a document's `languageId` (a `.mmd` or `.puml` file has no guaranteed language association
+ * unless some other extension defines one). */
+export const EXPORTABLE_EXTENSIONS: readonly string[] = [...MARKDOWN_EXTENSIONS, ...Object.keys(DIAGRAM_FILE_LANGS)];
+
+/** Glob patterns (document selectors) for the same files. A pattern is matched with its case, so R Markdown's
+ * usual `.Rmd` is named beside `.rmd`. */
+export const MARKDOWN_GLOB = `**/*.{${[...MARKDOWN_EXTENSIONS.map((ext) => ext.slice(1)), 'Rmd'].join(',')}}`;
+export const EXPORTABLE_GLOB = `**/*.{${[...EXPORTABLE_EXTENSIONS.map((ext) => ext.slice(1)), 'Rmd'].join(',')}}`;
+
+/** `filePath`'s extension, lowercase, with the dot (`''` when it has none). */
+function extensionOf(filePath: string): string {
+  const name = filePath.slice(Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\')) + 1);
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? name.slice(dot).toLowerCase() : '';
+}
 
 /** Whether `filePath`'s extension is one this extension can export
  * (case-insensitive). */
 export function isExportablePath(filePath: string): boolean {
-  const lower = filePath.toLowerCase();
-  return EXPORTABLE_EXTENSIONS.some((ext) => lower.endsWith(ext));
+  return EXPORTABLE_EXTENSIONS.includes(extensionOf(filePath));
 }
 
-/** Whether `filePath` is a raw Mermaid file (`.mmd`) — as opposed to a
- * Markdown file that may contain zero or more ` ```mermaid ` fenced blocks. */
-export function isMermaidFilePath(filePath: string): boolean {
-  return filePath.toLowerCase().endsWith('.mmd');
+/** The fence language of a diagram file (`.mmd`, `.mermaid`, `.puml`, `.plantuml`), or `undefined` for a
+ * Markdown file, which may contain zero or more fenced diagram blocks. */
+export function diagramFileLang(filePath: string): 'mermaid' | 'plantuml' | undefined {
+  const ext = extensionOf(filePath);
+  return Object.hasOwn(DIAGRAM_FILE_LANGS, ext) ? DIAGRAM_FILE_LANGS[ext] : undefined;
+}
+
+/** Whether `filePath` is a diagram file rather than Markdown. */
+export function isDiagramFilePath(filePath: string): boolean {
+  return diagramFileLang(filePath) !== undefined;
+}
+
+/** The diagram a diagram file holds, as the core must see it (`@startuml` added to PlantUML that leaves it out). */
+export function diagramFileSource(text: string, filePath: string): string {
+  return normalizeSource(text, diagramFileLang(filePath) ?? 'mermaid');
 }

@@ -5,7 +5,7 @@
  * them from its settings, and a standalone user can set them by hand. Only this adapter reads them
  * (docs/specs/01-v2-engine-spec.md §8); `convert()` itself never looks at the environment.
  *
- * Variables the CLI sets for the Lua filter and the bridge (`_SMARTART_DIR`, `_CHART_DIR`, `_NODE_BIN`,
+ * Variables the CLI sets for the Lua filter and the bridge (`_SMARTART_DIR`, `_CHART_DIR`, `_SOURCE_DIR`, `_NODE_BIN`,
  * `_PAGE_*_TWIPS`, `_MARGIN_*_TWIPS`, `_LANDSCAPE_CX`/`_CY`) are not inputs and are not read here.
  */
 
@@ -76,6 +76,8 @@ export function readConvertOptionsFromEnv(env) {
     smartArt: env.MD2NATIVEDOCX_ENABLE_SMARTART !== '0',
     smartArtDrawing: env.MD2NATIVEDOCX_SMARTART_DRAWING !== '0',
     nativeCharts,
+    // Each diagram's text kept in the .docx (ADR 0018), on by default as in the Word add-in; `0` turns it off.
+    diagramSource: env.MD2NATIVEDOCX_DIAGRAM_SOURCE !== '0',
   };
   if (Number.isFinite(tocDepth)) options.tocDepth = tocDepth;
   if (referenceDoc) options.referenceDoc = referenceDoc;

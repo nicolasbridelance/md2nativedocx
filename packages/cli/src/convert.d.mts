@@ -73,6 +73,12 @@ export interface ConvertOptions {
   smartArtStyle?: string;
   /** Ship the pre-rendered SmartArt drawing, so Word and LibreOffice show the same geometry. Default `true`. */
   smartArtDrawing?: boolean;
+  /**
+   * Keep each diagram's Mermaid or PlantUML text in the `.docx` (ADR 0018), in a custom XML part Word does not show,
+   * so that the Word add-in's editor, Word → Markdown and the merge read it back as it was written. Default `true`.
+   * The text may say more than the drawing (a `%%` comment, for instance): turn it off for a document sent outside.
+   */
+  diagramSource?: boolean;
   /** Native Word charts for `pie` / `xychart` / `radar`: `true` (default), `false`, or the types to chart. */
   nativeCharts?: boolean | readonly string[];
   /** Largest diagram width in EMU. Default: the page's usable width. */
@@ -158,7 +164,9 @@ export declare class ConversionError extends Error {
  * editable Word shapes, SmartArt or a native chart. Needs Pandoc installed. Never reads `MD2NATIVEDOCX_*`
  * environment variables: behavior comes from `options` only.
  *
- * @param source Markdown text, or `{ path }` of a file for Pandoc to read (`.qmd` is read as Markdown).
+ * @param source Markdown text, or `{ path }` of a file: Markdown (`.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`,
+ *   `.qmd`, `.Rmd`, read as Markdown), one diagram (`.mmd`, `.mermaid`, `.puml`, `.plantuml`), or any other file
+ *   whose extension picks Pandoc's reader.
  * @throws {ConversionError} when no document could be produced.
  */
 export declare function convert(source: string | { path: string }, options?: ConvertOptions): Promise<ConvertResult>;

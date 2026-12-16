@@ -101,7 +101,7 @@ or not.
 
 <img src="docs/demo-raw-mmd.gif" width="720" alt="A raw .mmd Mermaid file: the line at the top says what the diagram becomes, then Export to Word"/>
 
-A bare `.mmd` file (only the diagram, no surrounding text) works too.
+A bare `.mmd` or `.puml` file (only the diagram, no surrounding text) works too.
 
 **7. LibreOffice: flowcharts as native shapes**
 
@@ -187,8 +187,9 @@ export if missing (see *Prerequisites*).
 
 ## Usage
 
-Works on any `.md` or `.qmd` (Quarto Markdown) file — with or without a Mermaid diagram, text/
-tables/formatting export either way — and on a raw `.mmd` Mermaid file too.
+Works on any Markdown file (`.md`, `.markdown`, Quarto `.qmd`, R Markdown `.Rmd`) — with or without a diagram,
+text/tables/formatting export either way — and on a file holding one diagram: Mermaid (`.mmd`, `.mermaid`) or
+PlantUML (`.puml`, `.plantuml`).
 
 1. Open a `.md`, `.qmd` or `.mmd` file, **or** just right-click one in the Explorer — no need to
    open it first.

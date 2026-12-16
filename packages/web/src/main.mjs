@@ -15,7 +15,7 @@ import { BUILD_INFO } from './build-info.mjs';
 import { WAY_BACK_NOTES, wayBackNotes } from './way-back-notes.mjs';
 import { WORD_FILE_LIMITS } from '../../cli/src/word/docx-file.mjs';
 import { setUpLivePreview } from './live-preview.mjs';
-import { repairDiagramInput } from './diagram-input.mjs';
+import { openedFileText, repairDiagramInput } from './diagram-input.mjs';
 import { baseName, cleanFileName, documentTitle, outputFileName } from './file-name.mjs';
 import { deflatedZip } from './zip.mjs';
 import { pastedAt, replaceInEditor, staysPlain } from './word-paste.mjs';
@@ -30,13 +30,14 @@ const engineAction = /** @type {HTMLButtonElement} */ ($('engine-action'));
 const options = {
   smartArt: /** @type {HTMLInputElement} */ ($('opt-smartart')),
   nativeCharts: /** @type {HTMLInputElement} */ ($('opt-charts')),
+  diagramSource: /** @type {HTMLInputElement} */ ($('opt-source')),
   toc: /** @type {HTMLInputElement} */ ($('opt-toc')),
 };
 /** The document language: empty for the browser's, else a tag the person typed (`.docx` and `.odt`). */
 const languageInput = /** @type {HTMLInputElement} */ ($('opt-lang'));
 const formatInputs = /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('input[name="format"]')]);
 /** Which options mean something for each format (a deck has no SmartArt, charts or table of contents). */
-const OPTIONS_FOR = { docx: ['smartArt', 'nativeCharts', 'toc'], odt: ['toc'], pptx: [] };
+const OPTIONS_FOR = { docx: ['smartArt', 'nativeCharts', 'diagramSource', 'toc'], odt: ['toc'], pptx: [] };
 const MIME = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
@@ -334,6 +335,7 @@ async function prepare() {
       title: documentTitle(named) || cleanFileName(baseName(sourceName)) || undefined,
       smartArt: options.smartArt.checked,
       nativeCharts: options.nativeCharts.checked,
+      diagramSource: options.diagramSource.checked,
       toc: options.toc.checked,
       ...(wordPictures ? { resources: pictureFiles(wordPictures) } : {}),
       ...(format === 'pptx' ? {} : { lang: documentLanguage() }),
@@ -535,7 +537,7 @@ function setText(text, name = '', pictures = null) {
 async function openFile(file) {
   if (/\.docx$/i.test(file.name) || file.type === MIME.docx) return openWordFile(file);
   hideWordNote();
-  setText(await file.text(), file.name);
+  setText(openedFileText(await file.text(), file.name), file.name);
   editor.focus();
 }
 

@@ -21,6 +21,17 @@ import { diagramFence } from './diagram-blocks.mjs';
  */
 
 /**
+ * The site's engine as `keptDiagramSources()` draws with it (`packages/cli/src/word/kept-diagrams.mjs`, ADR 0018): diagram
+ * blocks into a Word document, as flat OPC, with no source kept.
+ * @param {ReturnType<typeof import('./engine.mjs').createConverter>} convert
+ * @returns {import('../../cli/src/word/kept-diagrams.mjs').DrawDiagrams}
+ */
+export function keptDrawer(convert) {
+  return async (markdown, kinds) =>
+    flatOpcFromDocx((await convert(markdown, { format: 'docx', clipboardCopy: false, diagramSource: false, ...kinds })).document, { inflate: streamInflater });
+}
+
+/**
  * @param {{ convert: ReturnType<typeof import('./engine.mjs').createConverter>, pandoc: import('./engine.mjs').PandocRunner }} engine
  * @param {string} flatOpc The drawing, as Word's `getOoxml()` gives it.
  * @param {string | null} kept The source kept with it.

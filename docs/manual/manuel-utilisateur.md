@@ -56,7 +56,7 @@ Choisissez le format, puis cliquez sur « Télécharger » : le document est pr�
 
 ## Aperçu dans VS Code
 
-Le bouton « Aperçu Word » en haut d'un fichier `.md`, `.qmd` ou `.mmd` (ou « Ouvrir l'aperçu Word sur le côté » dans le menu md2nativedocx et la palette de commandes) affiche à côté de l'éditeur le document tel que Word l'affichera : les mêmes styles, les diagrammes tels qu'ils seront dessinés, SmartArt compris. L'aperçu suit la frappe (seule la partie modifiée est redessinée) et reste au même endroit que l'éditeur : faire défiler l'un fait défiler l'autre, et un clic dans l'aperçu place le curseur à cet endroit du texte. Les notes, citations et renvois sont renumérotés sur tout le document dès que vous marquez une pause. Un aperçu laissé ouvert se rouvre au redémarrage de VS Code.
+Le bouton « Aperçu Word » en haut d'un fichier Markdown (`.md`, `.qmd`, `.Rmd`…) ou d'un fichier de diagramme (`.mmd`, `.puml`…) (ou « Ouvrir l'aperçu Word sur le côté » dans le menu md2nativedocx et la palette de commandes) affiche à côté de l'éditeur le document tel que Word l'affichera : les mêmes styles, les diagrammes tels qu'ils seront dessinés, SmartArt compris. L'aperçu suit la frappe (seule la partie modifiée est redessinée) et reste au même endroit que l'éditeur : faire défiler l'un fait défiler l'autre, et un clic dans l'aperçu place le curseur à cet endroit du texte. Les notes, citations et renvois sont renumérotés sur tout le document dès que vous marquez une pause. Un aperçu laissé ouvert se rouvre au redémarrage de VS Code.
 
 Au-dessus de la page, le nom du document Word (`rapport.docx` pour `rapport.md`) et deux boutons : « Créer le document Word » produit le fichier, comme l'export ; « Copier pour Word » met tout le document dans le presse-papiers, à coller dans un document existant (Windows et macOS). Un clic droit sur l'aperçu ou sur son onglet propose la même chose dans un menu md2nativedocx, avec PowerPoint et LibreOffice.
 
@@ -117,6 +117,7 @@ Les réglages se passent par variables d'environnement (ou par le panneau de con
 | `MD2NATIVEDOCX_LANDSCAPE_TABLES` | Tableaux larges en paysage (1 = oui) | `1` |
 | `MD2NATIVEDOCX_LANDSCAPE_DIAGRAMS` | Diagrammes trop petits en page paysage (1 = oui) | `1` |
 | `MD2NATIVEDOCX_LANG` | Langue du document si le Markdown n'en donne pas | `fr-FR` |
+| `MD2NATIVEDOCX_DIAGRAM_SOURCE` | Garder le texte des diagrammes dans le `.docx` (0 = non) | `0` |
 
 **Diagrammes trop petits en page paysage.** Désactivée par défaut ; dans l'extension, réglage `md2nativedocx.layout.landscapeDiagrams`, et paramètre `landscapeDiagrams` du serveur MCP. Un organigramme n'est déplacé que si le texte de ses nœuds passe ainsi de moins de 7 pt à 7 pt ou plus ; son titre et un court paragraphe d'introduction (trois lignes au plus) le suivent. Des diagrammes séparés par des titres et quelques lignes partagent les mêmes pages paysage. **Le prix :** un changement d'orientation commence toujours une nouvelle page, donc la page d'avant peut rester en partie vide, tout comme la page paysage. Sans l'option, l'avertissement « texte trop petit » dit quand elle aiderait. Elle ne concerne ni les diagrammes dessinés en SmartArt, ni les autres types, ni un diagramme placé dans une liste, une citation ou un tableau ; elle est sans effet sur un document déjà en paysage, avec un gabarit personnalisé ou en `.odt`. Comme pour les tableaux en paysage, elle fixe le document en A4 avec marges normales, sauf format choisi.
 
@@ -264,7 +265,7 @@ Une image, un diagramme ou un tableau qui porte une étiquette `fig:…` ou `tbl
 numérotée, et `@fig:…` y renvoie. C'est la syntaxe de pandoc-crossref ; celle de Quarto (`#fig-…`, `@fig-…`,
 et pour un diagramme les lignes `%%| label: fig-…` et `%%| fig-cap: "…"`) marche aussi, et les deux se
 mélangent. Les cellules Quarto ```` ```{mermaid} ```` (sans point) sont lues comme des diagrammes, si bien
-qu'un fichier `.qmd` se convertit tel quel.
+qu'un fichier `.qmd` ou `.Rmd` se convertit tel quel.
 
 | Markdown | Résultat |
 |---|---|
@@ -367,6 +368,16 @@ et ses images sont écrites dans le dossier `rapport-images`, à côté du Markd
 (`--images <dossier>` pour un autre ; un fichier déjà présent n'est jamais remplacé). Elles y sont à leur taille
 d'origine : seule une image à légende numérotée garde la largeur qu'elle a dans Word. Une image liée, ou d'un format
 que les lecteurs de Markdown n'affichent pas (EMF par exemple), devient `[image: …]`, et un avertissement la compte.
+
+**Le texte des diagrammes voyage avec le document.** Chaque `.docx` écrit par le CLI, VS Code, le site, Obsidian ou le
+complément Word garde, invisible dans Word, le texte Mermaid ou PlantUML de chacun de ses diagrammes. Au retour en
+Markdown (CLI, VS Code, site), un diagramme revient donc tel que vous l'avez écrit, commentaires `%%` et blocs
+```` ```plantuml ```` compris, et non tel que le dessin permet de le relire. Les retouches faites dans Word y sont
+reportées quand le texte peut les prendre (une boîte renommée, ajoutée ou supprimée) ; sinon un avertissement le dit, et
+le diagramme est relu depuis son dessin, ou écrit depuis son texte sans la retouche (un diagramme de séquence, par
+exemple). Pour un document dont le texte des diagrammes en dit plus que le dessin, désactivez-le : `--no-diagram-source`
+(ou `MD2NATIVEDOCX_DIAGRAM_SOURCE=0`), réglage `md2nativedocx.diagramSource.enabled` de VS Code, case « Texte des diagrammes gardé dans le
+fichier » du site, réglage « Garder le texte des diagrammes » d'Obsidian.
 
 Un document qui fait plus de 50 Mo une fois décompressé demande `--allow-large-input` ; au-delà de 200 Mo, il est refusé. Avec un Pandoc antérieur à 3.8.3
 (dont 3.1.3), les légendes et renvois reviennent en texte (Pandoc ne lit pas les signets dont ils dépendent ;

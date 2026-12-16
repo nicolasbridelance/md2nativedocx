@@ -48,7 +48,11 @@ npm install -g @md2nativedocx/cli
 ```sh
 md2nativedocx report.md -o report.docx
 md2nativedocx report.md -o report.docx --reference-doc corporate.docx --toc
+md2nativedocx sequence.puml -o sequence.docx
 ```
+
+The input is Markdown (`.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`, Quarto `.qmd`, R Markdown `.Rmd`) or a file
+holding one diagram: Mermaid (`.mmd`, `.mermaid`) or PlantUML (`.puml`, `.plantuml`), converted as that diagram alone.
 
 ```
 Usage: md2nativedocx <input.md> -o <output.docx|output.odt|output.pptx> [options]
@@ -190,7 +194,9 @@ md2nativedocx report.docx -o report.md
 A `.docx` input with a `.md` output goes the other way, with the engine of the Word add-in: the title block
 becomes YAML front matter, tracked changes and comments become CriticMarkup, callouts `> [!NOTE]`, numbered
 captions and cross-references `{#fig:x}` and `@fig:x`, and the diagrams md2nativedocx wrote (flowcharts,
-SmartArt, charts) their ```` ```mermaid ```` source, edits made in Word included. Markdown that comes back
+SmartArt, charts) their ```` ```mermaid ```` source, edits made in Word included. A diagram whose text the document
+keeps (every `.docx` md2nativedocx writes, unless `--no-diagram-source`) comes back as that exact Mermaid or PlantUML
+text, `%%` comments included, with the edits made in Word that it can take; an edit it cannot take is said in a warning. Markdown that comes back
 converts to the same document again. An arrow left attached to nothing in Word (its box was deleted), or a label
 without its arrow, is left out of its diagram.
 

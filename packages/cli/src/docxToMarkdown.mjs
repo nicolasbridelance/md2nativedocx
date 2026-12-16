@@ -15,13 +15,14 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, relative } from 'node:path';
-import { ConversionError } from './convert.mjs';
+import { convert, ConversionError } from './convert.mjs';
 import { CliError, assertNotSameFile, resolveSafePath } from './cliSupport.mjs';
 import { pictureFolder, writePictures } from './pictureFolder.mjs';
 import { writeOutputSafely } from './writeOutputSafely.mjs';
 import { flatOpcFromDocx, WordFileRefusedError, WordFileTooLargeError } from './word/docx-file.mjs';
 import { zlibInflater } from './word/docx-file-node.mjs';
 import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from './word/word-markdown.mjs';
+import { keptDiagramSources } from './word/kept-diagrams.mjs';
 
 /** Pandoc's output can be the whole document as JSON: far above `spawnSync`'s 1 MB default. */
 const MAX_PANDOC_OUTPUT = 1024 * 1024 * 1024;
@@ -87,7 +88,9 @@ export function pandocRunner(pandocBin, timeoutMs) {
  * A Word document to Markdown (GitHub-flavoured, with YAML front matter for its title block). Tracked changes
  * and comments come back as CriticMarkup, callouts as `> [!NOTE]`, captions and cross-references as `{#fig:x}`
  * and `@fig:x`, and the diagrams md2nativedocx wrote (flowcharts, SmartArt, charts) as ```` ```mermaid ````
- * blocks. Pictures become `[image: …]` and other drawings `[drawing: …]`, counted in `report`; with
+ * blocks. A diagram whose Mermaid or PlantUML text the document keeps (ADR 0018) comes back as that text, with the
+ * changes made to it in Word that it can take (`word/kept-diagrams.mjs`; its diagrams drawn again for the comparison).
+ * Pictures become `[image: …]` and other drawings `[drawing: …]`, counted in `report`; with
  * `imageFolder`, pictures are named there instead and given in `images`, for the caller to write.
  *
  * Synchronous inside (Pandoc runs to completion before it returns), like the add-in's engine.
@@ -133,8 +136,11 @@ export async function readDocx(source, options) {
     };
     // The file's own limits are the ones that apply (ADR 0014 §B): the flat text's, made for the add-in's
     // selections, is passed (base64 makes pictures a third larger), within its own hard ceiling.
-    const result = markdownFromWord(watched, flatOpc, { allowLarge: true, merge: options.merge, pictures: options.pictures });
-    const warnings = [];
+    // The merge compares the drawings themselves (ADR 0015); everything else writes a kept source where there is one.
+    const kept = options.merge ? undefined : await keptDiagramSources(flatOpc, drawWith(options), { allowLarge: true });
+    const result = markdownFromWord(watched, flatOpc, { allowLarge: true, merge: options.merge, pictures: options.pictures, kept: kept?.sources });
+    if (kept?.applied) result.report.keptChanges = kept.applied;
+    const warnings = kept ? keptWarnings(kept) : [];
     if (!bookmarksRead && /w:name="_Ref_md2n_\d+"/.test(flatOpc)) {
       warnings.push(
         'captions and cross-references came back as text: this Pandoc does not read the bookmarks they point to ' +
@@ -158,6 +164,34 @@ export async function readDocx(source, options) {
 }
 
 /**
+ * What bringing kept diagram texts up to date set aside, one line each.
+ * @param {import('./word/kept-diagrams.mjs').KeptDiagrams} kept
+ */
+function keptWarnings(kept) {
+  return [
+    ...(kept.setAside ? [`${kept.setAside} diagram text(s) kept in the document were not in the form md2nativedocx writes, and were set aside`] : []),
+    ...kept.notCarried.map(
+      (n) =>
+        `drawing ${n.drawing}: changed in Word in a way its kept text cannot take (${n.problems.join('; ')}); ` +
+        (n.fromDrawing ? 'read from the drawing instead' : 'its kept text is written without that change'),
+    ),
+  ];
+}
+
+/**
+ * Draws diagram blocks into flat OPC with `convert()`, for {@link keptDiagramSources}. Sandboxed: the Markdown is only
+ * diagram blocks, but their text comes from the document read.
+ * @param {{ pandocBin?: string, timeoutMs?: number }} options
+ * @returns {import('./word/kept-diagrams.mjs').DrawDiagrams}
+ */
+function drawWith(options) {
+  return async (markdown, { smartArt, nativeCharts }) => {
+    const drawn = await convert(markdown, { pandocBin: options.pandocBin, timeoutMs: options.timeoutMs, smartArt, nativeCharts, diagramSource: false, sandbox: true });
+    return flatOpcFromDocx(new Uint8Array(drawn.document), { inflate: zlibInflater });
+  };
+}
+
+/**
  * One line per thing the conversion changed, for the console and the log.
  * @param {WordMarkdownReport} report @param {boolean} [picturesTaken] Pictures were written to files where possible.
  */
@@ -177,6 +211,8 @@ export function reportLines(report, picturesTaken = false) {
   ];
   /** @type {Array<[number, string]>} */
   const kept = [
+    [report.keptSources ?? 0, 'diagram(s) written from the Mermaid or PlantUML text kept with them in the document'],
+    [report.keptChanges ?? 0, 'change(s) made to them in Word carried into that text'],
     [report.revisions, 'tracked change(s) written as CriticMarkup'],
     [report.comments, 'comment(s) written as CriticMarkup'],
   ];

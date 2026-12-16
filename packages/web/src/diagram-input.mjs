@@ -40,6 +40,28 @@ export function bareDiagramLanguage(text) {
   return type === 'unknown' || type.startsWith('plantuml') ? null : 'mermaid';
 }
 
+/** Extensions of a file that is one diagram, with the fence language it stands for (as in the CLI,
+ * `packages/cli/src/inputFiles.mjs`). */
+const DIAGRAM_FILE_LANGUAGES = { '.mmd': 'mermaid', '.mermaid': 'mermaid', '.puml': 'plantuml', '.plantuml': 'plantuml' };
+
+/**
+ * The text of a file opened on the page, as it goes into the editor. A diagram file (`.mmd`, `.mermaid`, `.puml`,
+ * `.plantuml`) whose text is not recognised as a bare diagram by its content (PlantUML without `@startuml`, a
+ * Mermaid front matter before the header) is put in its fence, since its name says what it is; any other text is
+ * left for {@link repairDiagramInput}, as if it were pasted.
+ * @param {string} text
+ * @param {string} name The file's name.
+ */
+export function openedFileText(text, name) {
+  const dot = name.lastIndexOf('.');
+  const extension = dot > 0 ? name.slice(dot).toLowerCase() : '';
+  if (!Object.hasOwn(DIAGRAM_FILE_LANGUAGES, extension) || text.trim() === '' || bareDiagramLanguage(text) !== null) return text;
+  const language = DIAGRAM_FILE_LANGUAGES[extension];
+  const longestRun = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = '`'.repeat(Math.max(3, longestRun + 1));
+  return `${fence}${language}\n${text.replace(/\s+$/, '')}\n${fence}\n`;
+}
+
 /**
  * `markdown` with the two mistakes above repaired, and one note per repair for the person converting.
  * @param {string} markdown

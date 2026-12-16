@@ -10,6 +10,7 @@ import { basename, extname } from 'node:path';
 import { CliError, assertNotSameFile, resolveSafePath } from './cliSupport.mjs';
 import { ConversionError } from './convert.mjs';
 import { writeOutputSafely } from './writeOutputSafely.mjs';
+import { markdownOfFile } from './inputFiles.mjs';
 
 const USAGE = `Usage: md2nativedocx <input.md> -o <output.pptx> [--show-source]
 
@@ -57,7 +58,7 @@ export async function runPptxCli(argv, cwd) {
     const { exportPptx, PptxConversionError } = await import('@md2nativedocx/pptx');
     let result;
     try {
-      result = await exportPptx(readFileSync(input, 'utf8'), { title: basename(input), showSource: args.showSource });
+      result = await exportPptx(markdownOfFile(readFileSync(input, 'utf8'), input), { title: basename(input), showSource: args.showSource });
     } catch (err) {
       if (err instanceof PptxConversionError) throw new CliError(`md2nativedocx: ${err.message}`, 1);
       throw err;

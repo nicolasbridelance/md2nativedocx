@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { originalMarkdownFor, resolveOutputPath, resolveBlockForCursor, exportMermaidFile, exportDocument, exportBlock } from '../../src/exportService';
+import { originalMarkdownFor, resolveOutputPath, resolveBlockForCursor, exportDiagramFile, exportDocument, exportBlock } from '../../src/exportService';
 
 test('resolveOutputPath defaults to the source file\'s own directory (zero-config)', () => {
   const out = resolveOutputPath('/home/user/reports/rapport.md', 'rapport', '');
@@ -38,12 +38,12 @@ test('resolveBlockForCursor falls back to the sole block when the cursor is else
   assert.equal(block?.index, 0);
 });
 
-test('exportMermaidFile wraps a raw .mmd file and produces a .docx named after it', async () => {
+test('exportDiagramFile wraps a raw .mmd file and produces a .docx named after it', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-mmd-export-test-'));
   try {
     const mmdPath = join(dir, 'flow.mmd');
     writeFileSync(mmdPath, 'graph TD\n  A --> B\n');
-    const result = await exportMermaidFile(mmdPath, '');
+    const result = await exportDiagramFile(mmdPath, '');
     assert.equal(result.outputPath, join(dir, 'flow.docx'));
     assert.ok(existsSync(result.outputPath));
   } finally {
@@ -51,12 +51,12 @@ test('exportMermaidFile wraps a raw .mmd file and produces a .docx named after i
   }
 });
 
-test('exportMermaidFile reports 0 warnings and a .log path alongside the .docx on a clean export', async () => {
+test('exportDiagramFile reports 0 warnings and a .log path alongside the .docx on a clean export', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-mmd-export-test-'));
   try {
     const mmdPath = join(dir, 'flow.mmd');
     writeFileSync(mmdPath, 'graph TD\n  A --> B\n');
-    const result = await exportMermaidFile(mmdPath, '');
+    const result = await exportDiagramFile(mmdPath, '');
     assert.equal(result.warningCount, 0);
     assert.equal(result.logPath, join(dir, 'flow.log'));
     assert.ok(existsSync(result.logPath));
@@ -65,12 +65,12 @@ test('exportMermaidFile reports 0 warnings and a .log path alongside the .docx o
   }
 });
 
-test('exportMermaidFile surfaces parser warnings via warningCount (spec §10)', async () => {
+test('exportDiagramFile surfaces parser warnings via warningCount (spec §10)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-mmd-export-test-'));
   try {
     const mmdPath = join(dir, 'flow.mmd');
     writeFileSync(mmdPath, 'graph TD\n  A --> B\n  click A "https://example.com"\n');
-    const result = await exportMermaidFile(mmdPath, '');
+    const result = await exportDiagramFile(mmdPath, '');
     assert.equal(result.warningCount, 1);
     assert.ok(existsSync(result.logPath));
   } finally {

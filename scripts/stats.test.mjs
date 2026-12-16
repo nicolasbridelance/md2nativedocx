@@ -1,10 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cumulativeByDay, dailyIncreases, marketplaceDays, quietDayMedian, referrersSeen, trafficDays, versionFloor } from './stats.mjs';
+import { cumulativeByDay, dailyIncreases, installationWindows, marketplaceDays, quietDayMedian, referrersSeen, trafficDays, versionFloor } from './stats.mjs';
 import { scriptJson } from './stats-dashboard.mjs';
 
 const days = (values, start = '2026-11-01') =>
   values.map((n, i) => ({ day: new Date(Date.parse(`${start}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10), n }));
+
+test('net installs exclude release spikes across window boundaries and flag sparse reports', () => {
+  const rows = days(Array(60).fill(0)).map(({ day }, i) => ({ day, installs: i === 30 ? 100 : 3, uninstalls: 1 }));
+  assert.deepEqual(installationWindows(rows, [rows[29].day]), [{ count: 28, rate: 2 }, { count: 29, rate: 2 }]);
+  assert.deepEqual(installationWindows(rows.slice(-30), rows.slice(-26).map((r) => r.day)), [{ count: 4, rate: null }, null]);
+  assert.deepEqual(installationWindows(rows, undefined), []);
+});
 
 test('release days and the two after are left out of the ordinary-day median', () => {
   const daily = days([5, 6, 400, 300, 200, 7, 5, 6, 4]);

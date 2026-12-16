@@ -48,4 +48,6 @@ export const messages = {
   tocDesc: 'Nach dem Titel ein Inhaltsverzeichnis einfügen.',
   smartArt: 'SmartArt',
   smartArtDesc: 'In Word Listen, Zyklen und Bäume als SmartArt-Grafiken zeichnen, wenn ein Diagramm dazu passt.',
+  diagramSource: 'Diagrammtext behalten',
+  diagramSourceDesc: 'In Word den Mermaid- oder PlantUML-Text jedes Diagramms unsichtbar im Dokument behalten, damit das Word-Add-in es so wieder öffnet, wie Sie es geschrieben haben. Ausschalten, wenn dieser Text mehr verrät als die Zeichnung (ein %%-Kommentar).',
 };

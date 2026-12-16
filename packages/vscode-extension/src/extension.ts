@@ -5,11 +5,11 @@ import { MermaidCodeLensProvider } from './codeLensProvider';
 import { planFor, planHover } from './diagramPlan';
 import { documentLanguageSetting, nativeChartTypesSetting, sandboxEnabledSetting } from './settings';
 import { registerStatusBar } from './statusBar';
-import { parseMermaidBlocks, isExportablePath, isMermaidFilePath } from './mermaidBlocks';
+import { parseMermaidBlocks, isExportablePath, isDiagramFilePath, diagramFileSource, MARKDOWN_EXTENSIONS, EXPORTABLE_GLOB } from './mermaidBlocks';
 import {
   exportDocument,
   exportBlock,
-  exportMermaidFile,
+  exportDiagramFile,
   resolveBlockForCursor,
   resolveOxmlValidatorDll,
   PandocMissingError,
@@ -51,8 +51,8 @@ export function activate(context: vscode.ExtensionContext): void {
   registerUnclosedFenceDiagnostics(context);
   const codeLenses = new MermaidCodeLensProvider();
   context.subscriptions.push(
-    vscode.languages.registerCodeLensProvider({ pattern: '**/*.{md,mmd,qmd}' }, codeLenses),
-    vscode.languages.registerHoverProvider({ pattern: '**/*.{md,mmd,qmd}' }, { provideHover: provideDiagramHover }),
+    vscode.languages.registerCodeLensProvider({ pattern: EXPORTABLE_GLOB }, codeLenses),
+    vscode.languages.registerHoverProvider({ pattern: EXPORTABLE_GLOB }, { provideHover: provideDiagramHover }),
     // The "what it will become" lenses depend on the SmartArt / chart settings.
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('md2nativedocx')) codeLenses.refresh();
@@ -191,6 +191,12 @@ function emojiFontEnabledSetting(): boolean {
   return vscode.workspace.getConfiguration('md2nativedocx').get<boolean>('emoji.forceColorFont', true);
 }
 
+/** `md2nativedocx.diagramSource.enabled` (ADR 0018, default on): each diagram's Mermaid or PlantUML text kept in
+ * the `.docx`, unseen in Word, for the add-in's editor, Word → Markdown and the merge. */
+function diagramSourceEnabledSetting(): boolean {
+  return vscode.workspace.getConfiguration('md2nativedocx').get<boolean>('diagramSource.enabled', true);
+}
+
 /** `md2nativedocx.wordCompatibilityCheck.enabled` (ADR 0007 part D) — on by
  * default, costs one extra `dotnet` subprocess per export (auto-provisioned
  * on first use, same as Pandoc) in exchange for a schema-conformance report
@@ -278,7 +284,7 @@ async function resolveExportableUri(target: unknown): Promise<vscode.Uri | null>
   if (uri) return uri;
   const active = vscode.window.activeTextEditor;
   if (active && isExportablePath(active.document.uri.fsPath)) return active.document.uri;
-  void vscode.window.showErrorMessage(vscode.l10n.t('Open a Markdown (.md), Mermaid (.mmd) or Quarto (.qmd) file first.'));
+  void vscode.window.showErrorMessage(vscode.l10n.t('Open a Markdown (.md, .qmd, .Rmd), Mermaid (.mmd) or PlantUML (.puml) file first.'));
   return null;
 }
 
@@ -315,6 +321,7 @@ async function formatOptions(progress: vscode.Progress<{ message?: string }>, fo
     referenceDoc,
     smartArtEnabled: smartArtEnabledSetting(),
     nativeChartTypes: nativeChartTypesSetting(),
+    diagramSource: diagramSourceEnabledSetting(),
     smartArtStyle: smartArtStyleSetting(),
     layout,
     toc: tocEnabledSetting(),
@@ -334,10 +341,10 @@ async function saveIfDirty(uris: readonly vscode.Uri[]): Promise<void> {
   }
 }
 
-/** Export one document (`.md`/`.qmd`, or a raw `.mmd` diagram) in `format`. */
+/** Export one document (Markdown, or a diagram file such as `.mmd` or `.puml`) in `format`. */
 function exportOne(uri: vscode.Uri, options: RunCliOptions): Promise<ExportResult> {
-  return isMermaidFilePath(uri.fsPath)
-    ? exportMermaidFile(uri.fsPath, outputDirectorySetting(), options)
+  return isDiagramFilePath(uri.fsPath)
+    ? exportDiagramFile(uri.fsPath, outputDirectorySetting(), options)
     : exportDocument(uri.fsPath, outputDirectorySetting(), options);
 }
 
@@ -490,7 +497,7 @@ interface ClipboardBundle {
 /**
  * "Copy for Word": one diagram on the clipboard as HTML with VML (`@md2nativedocx/clipboard`, bundled in
  * dist/clipboard.cjs), which Word pastes as native shapes in a canvas, arrows attached. SmartArt and
- * charts cannot travel that way: those diagrams come as shapes. A `.mmd` file is one diagram.
+ * charts cannot travel that way: those diagrams come as shapes. A diagram file (`.mmd`, `.puml`…) is one diagram.
  */
 async function handleCopyBlock(uriArg?: vscode.Uri, blockIndexArg?: number): Promise<void> {
   const uri = await resolveExportableUri(uriArg);
@@ -500,8 +507,8 @@ async function handleCopyBlock(uriArg?: vscode.Uri, blockIndexArg?: number): Pro
     return;
   }
   const text = (await vscode.workspace.openTextDocument(uri)).getText();
-  let source = text;
-  if (!isMermaidFilePath(uri.fsPath)) {
+  let source = diagramFileSource(text, uri.fsPath);
+  if (!isDiagramFilePath(uri.fsPath)) {
     const index = await chooseBlockIndex(uri, text, blockIndexArg, vscode.l10n.t('Which diagram to copy?'));
     if (index === undefined) return;
     const block = parseMermaidBlocks(text).find((b) => b.index === index);
@@ -531,11 +538,11 @@ async function reportCopy(done: string, warnings: readonly string[]): Promise<vo
   if ((await vscode.window.showInformationMessage(`${done} ${vscode.l10n.t('{0} note(s) in the log.', warnings.length)}`, show)) === show) outputChannel.show(true);
 }
 
-/** Hover on a ```mermaid fence (or line 0 of a `.mmd`): what the diagram becomes in Word, and why. */
+/** Hover on a diagram fence (or line 0 of a diagram file): what the diagram becomes in Word, and why. */
 function provideDiagramHover(document: vscode.TextDocument, position: vscode.Position): vscode.Hover | undefined {
-  if (isMermaidFilePath(document.uri.fsPath)) {
+  if (isDiagramFilePath(document.uri.fsPath)) {
     if (position.line !== 0) return undefined;
-    const plan = planFor(document.getText());
+    const plan = planFor(diagramFileSource(document.getText(), document.uri.fsPath));
     return plan ? new vscode.Hover(planHover(plan)) : undefined;
   }
   const block = parseMermaidBlocks(document.getText()).find((b) => b.fenceLine === position.line);
@@ -560,7 +567,7 @@ function trackCursorInBlock(context: vscode.ExtensionContext): void {
     const inBlock =
       editor !== undefined &&
       isExportablePath(editor.document.uri.fsPath) &&
-      !isMermaidFilePath(editor.document.uri.fsPath) &&
+      !isDiagramFilePath(editor.document.uri.fsPath) &&
       parseMermaidBlocks(editor.document.getText()).some(
         (b) => editor.selection.active.line >= b.fenceLine && editor.selection.active.line <= b.closingFenceLine,
       );
@@ -815,7 +822,7 @@ async function handleMergeWordEdits(uriArg?: vscode.Uri, originalArg?: vscode.Ur
             defaultUri: folder,
             title: vscode.l10n.t('Markdown the document was made from'),
             openLabel: vscode.l10n.t('Merge into this file'),
-            filters: { Markdown: ['md', 'qmd'] },
+            filters: { Markdown: MARKDOWN_EXTENSIONS.map((ext) => ext.slice(1)) },
           })
         )?.[0];
   }

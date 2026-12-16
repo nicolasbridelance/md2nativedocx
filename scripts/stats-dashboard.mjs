@@ -128,7 +128,10 @@ ${errors}
 
 <h2>VS Code Marketplace, jour par jour</h2>
 ${marketplaceCharts.length ? `<div class="small" id="marketplace"></div>
-<p class="caveat">Rapport que le Marketplace réserve à l'éditeur, toutes versions additionnées. Points noirs : jours de version de l'extension. Une désinstallation compte une personne qui a essayé puis renoncé.</p>` : '<p class="caveat">Pas lu : le rapport éditeur demande le jeton VSCE_PAT.</p>'}
+<p class="caveat">Le rapport éditeur du Marketplace compte des événements, toutes versions confondues. Les points noirs marquent les sorties de l’extension. Ces données ne permettent pas de compter les personnes uniques.</p>
+${estimates.installationWindows?.length ? table(['Période', 'Jours retenus', 'Installations nettes / jour retenu'],
+  estimates.installationWindows.map((w, i) => [i ? '30 jours précédents' : '30 derniers jours', fmt(w?.count), fmt(w?.rate, 2)])) +
+  '<p class="caveat">Installations moins désinstallations, hors jour de sortie de l’extension et les deux jours suivants. Une moyenne exige 30 jours de rapport dont au moins 5 retenus. Les autres sources de trafic restent incluses.</p>' : ''}` : '<p class="caveat">Pas lu : le rapport éditeur demande le jeton VSCE_PAT.</p>'}
 
 <h2>Dépôt GitHub</h2>
 ${trafficCharts.length ? `<div class="small" id="traffic"></div>

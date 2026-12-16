@@ -53,6 +53,7 @@ import { connectorRules, mermaidFromCanvas } from './word-flowchart.mjs';
 import { elementEnd, xmlText } from './mermaid-text.mjs';
 import { storedZip } from './stored-zip.mjs';
 import { readInSections } from './word-read-cache.mjs';
+import { idOf } from './diagram-source.mjs';
 
 /** Sizes, in characters of the flat OPC text (Word's XML, images in base64). */
 export const WORD_CONTENT_LIMITS = Object.freeze({
@@ -209,7 +210,39 @@ export function docxFromParts(parts) {
  * @property {number} revisions Tracked insertions, deletions and replacements written as CriticMarkup
  *   (`word-critic.mjs`), instead of accepted without a word.
  * @property {number} comments Comments written as CriticMarkup, instead of dropped.
+ * @property {number} [keptSources] Diagrams written from the Mermaid or PlantUML text kept with them in the document
+ *   (ADR 0016, ADR 0018) rather than read from their drawing: with `markdownFromWord`'s `kept`, absent when none was.
+ * @property {number} [keptChanges] Changes made in Word carried into those texts (`keptDiagramSources()`'s `applied`),
+ *   set by the caller that brought them up to date.
+ * @property {number} [keptNotCarried] Kept texts whose drawing was changed in Word in ways they cannot take (`notCarried`).
+ * @property {number} [keptSetAside] Kept texts not in the form this project writes, set aside (`setAside`).
  */
+
+/**
+ * The content controls of `word/document.xml` that name a kept diagram source (ADR 0016, ADR 0018) and hold exactly one
+ * drawing: where each starts and ends, and the source's id. A control holding several drawings (one pasted next to the
+ * diagram in Word) names none of them.
+ * @param {string} xml
+ * @returns {Array<{ start: number, end: number, id: string }>}
+ */
+function sourceControls(xml) {
+  const found = [];
+  const start = /<w:sdt(?=[\s>])[^>]*>/g;
+  for (let m = start.exec(xml); m; m = start.exec(xml)) {
+    const end = elementEnd(xml, 'w:sdt', m.index);
+    if (end < 0) break;
+    // Inner controls are found too: the scan goes on from the start tag, not from the end.
+    const props = /^<w:sdt\b[^>]*>\s*<w:sdtPr\b[^>]*>([\s\S]*?)<\/w:sdtPr>/.exec(xml.slice(m.index, end))?.[1] ?? '';
+    const tag = /<w:tag\s+w:val="([^"]*)"/.exec(props)?.[1];
+    const id = idOf(tag === undefined ? undefined : decodeAttribute(tag));
+    if (!id) continue;
+    const inside = xml.slice(m.index, end);
+    const count = (/** @type {RegExp} */ re) => (inside.match(re) ?? []).length;
+    const drawings = count(/<w:drawing[\s>]/g);
+    if (drawings === 1 || (drawings === 0 && count(/<w:pict[\s>]/g) === 1)) found.push({ start: m.index, end, id });
+  }
+  return found;
+}
 
 /**
  * `document.xml` with every drawing that holds no picture replaced by a text placeholder carrying its
@@ -229,13 +262,29 @@ export function docxFromParts(parts) {
  * A drawing for which `diagramSource` gives a Mermaid source (our SmartArt, a chart, a flowchart drawn as shapes)
  * is not counted: it leaves a marker instead, a word found nowhere in the document, which
  * {@link withMermaidBlocks} turns into the diagram's block once Pandoc has read the paragraphs.
+ *
+ * A drawing in a content control naming a kept source ({@link sourceControls}) has a key, `<id>:<n>`, `n` counting the
+ * drawings before it with that id (Word copies the control with the drawing). `kept` may give the source to write for
+ * that key; `describe` gives the key in `drawings`.
  * @param {string} xml @param {WordMarkdownReport} report
  * @param {(block: string) => string | null} diagramSource
  * @param {((block: string) => Omit<MergeDrawing, 'token' | 'source' | 'placeholder'>) | undefined} describe For the
  *   merge: every drawing, read or not, leaves its marker as its source, and is described in `drawings`.
+ * @param {ReadonlyMap<string, string>} [kept] The source to write for a key, in place of the drawing's own reading.
  * @returns {{ xml: string, diagrams: Map<string, Diagram>, drawings: MergeDrawing[] }}
  */
-function withDrawingPlaceholders(xml, report, diagramSource, describe) {
+function withDrawingPlaceholders(xml, report, diagramSource, describe, kept) {
+  const controls = sourceControls(xml);
+  /** @type {Map<string, number>} */
+  const seen = new Map();
+  /** The key of the drawing starting at `at`, from the innermost control around it. @param {number} at */
+  const keyAt = (at) => {
+    const id = controls.filter((c) => c.start <= at && at < c.end).sort((a, b) => b.start - a.start)[0]?.id;
+    if (!id) return undefined;
+    const n = seen.get(id) ?? 0;
+    seen.set(id, n + 1);
+    return `${id}:${n}`;
+  };
   let prefix = 'MDNDXDIAGRAM';
   while (xml.includes(prefix)) prefix += 'X';
   /** @type {Map<string, Diagram>} */
@@ -271,12 +320,16 @@ function withDrawingPlaceholders(xml, report, diagramSource, describe) {
     }
     // `alt` is still escaped XML text: it goes back into XML as it is.
     const text = alt ? `[drawing: ${alt.replace(/&#x?[0-9a-fA-F]+;/g, ' ')}]` : '[drawing]';
-    const source = diagramSource(block);
+    const key = keyAt(m.index);
+    const keptSource = key === undefined ? undefined : kept?.get(key);
+    // A kept source stands for the drawing: its own reading, and the loose ends it counts, are not needed.
+    const source = keptSource ?? diagramSource(block);
+    if (keptSource !== undefined) report.keptSources = (report.keptSources ?? 0) + 1;
     let replacement = text;
     if (describe) {
       replacement = `${prefix}${diagrams.size}Z`;
       diagrams.set(replacement, { source: replacement, placeholder: replacement });
-      drawings.push({ token: replacement, source, placeholder: decodeAttribute(text), ...describe(block) });
+      drawings.push({ token: replacement, source, placeholder: decodeAttribute(text), ...describe(block), ...(key ? { kept: key } : {}) });
     } else if (source) {
       // Ended by a letter, so that no marker begins another (`…1Z`, `…11Z`) and digits after it stay text.
       replacement = `${prefix}${diagrams.size}Z`;
@@ -305,6 +358,7 @@ function withDrawingPlaceholders(xml, report, diagramSource, describe) {
  * @property {'shapes' | 'smartart' | 'chart' | 'other'} kind
  * @property {string} exact Its source with every colour (`word-flowchart.mjs`), or, without a source, the text of
  *   its shapes, one paragraph a line.
+ * @property {string} [kept] The key of the source kept with it in the document (`<id>:<n>`, {@link withDrawingPlaceholders}).
  */
 
 /** The text of a drawing's shapes, one paragraph a line, its VML copy left out. @param {string} block */
@@ -426,7 +480,9 @@ export function withMermaidBlocks(node, diagrams, report, created) {
       for (const m of /** @type {string} */ (inline.c).matchAll(marker)) {
         if (m.index > last) current.push({ t: 'Str', c: inline.c.slice(last, m.index) });
         flush();
-        const block = { t: 'CodeBlock', c: [['', ['mermaid'], []], diagrams.get(m[0])?.source ?? ''] };
+        const source = diagrams.get(m[0])?.source ?? '';
+        // A kept PlantUML source (ADR 0018) is written as the block it was read from; every other reading is Mermaid.
+        const block = { t: 'CodeBlock', c: [['', [/^\s*@start/.test(source) ? 'plantuml' : 'mermaid'], []], source] };
         created.add(block);
         blocks.push(block);
         last = m.index + m[0].length;
@@ -459,7 +515,7 @@ export function withRawMermaidFences(node, created, every = false) {
     // A numbered diagram (word-crossrefs.mjs): its label and caption as Pandoc attributes, the caption's
     // backslashes and quotes escaped inside its quoted value.
     const caption = attributes.find(([key]) => key === 'caption')?.[1];
-    const info = id ? `{.mermaid #${id}${caption ? ` caption="${caption.replace(/[\\"]/g, '\\$&')}"` : ''}}` : (classes[0] ?? '');
+    const info = id ? `{.${classes[0] ?? 'mermaid'} #${id}${caption ? ` caption="${caption.replace(/[\\"]/g, '\\$&')}"` : ''}}` : (classes[0] ?? '');
     return { t: 'RawBlock', c: ['gfm', `${fence}${info}\n${source}\n${fence}\n`] };
   }
   for (const key of Object.keys(node)) /** @type {any} */ (node)[key] = withRawMermaidFences(/** @type {any} */ (node)[key], created, every);
@@ -511,18 +567,35 @@ export function sanitize(node, report, pictureTarget) {
 }
 
 /**
+ * The drawings of Word content as the merge describes them (ADR 0015), each with the key of its kept source if it has
+ * one: no Pandoc run. For `keptDiagramSources()` (`kept-diagrams.mjs`), which compares a drawing with its kept source.
+ * @param {Array<{ name: string, contentType: string, data: string | Uint8Array }>} parts From {@link partsFromFlatOpc}.
+ * @returns {MergeDrawing[]}
+ */
+export function drawingsOf(parts) {
+  const main = parts.find((p) => p.name === 'word/document.xml')?.data;
+  if (typeof main !== 'string') return [];
+  /** @type {WordMarkdownReport} Unused: nothing of this reading is written. */
+  const report = { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0, revisions: 0, comments: 0 };
+  const diagramsOf = diagramSources(parts, report);
+  return withDrawingPlaceholders(main, report, diagramsOf.source, diagramsOf.describe).drawings;
+}
+
+/**
  * Word content to Markdown.
  *
  * @param {(options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string }} convert
  *   One `pandoc.wasm` run (`startPandoc(...).convert`).
  * @param {string} flatOpc What `getOoxml()` returned for the selection or the document.
- * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean, merge?: boolean, pictures?: import('./word-pictures.mjs').PictureStore, cache?: import('./word-read-cache.mjs').ReadCache }} [options]
+ * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean, merge?: boolean, pictures?: import('./word-pictures.mjs').PictureStore, cache?: import('./word-read-cache.mjs').ReadCache, kept?: ReadonlyMap<string, string> }} [options]
  *   `allowLarge`, `limits`: see {@link partsFromFlatOpc}; `paragraphs`: also return the text of each body
  *   paragraph as Word counts them (`word-paragraphs.mjs`), for the add-in's live Markdown; `cache`: read the
  *   body section by section, keeping each section's reading there for the next call (`word-read-cache.mjs`,
  *   the live Markdown again, which reads the same document after each change); `merge`: the reading the merge of
  *   Word's edits compares (ADR 0015): drawings as tokens described in `drawings`, labels that do not depend on the
- *   captions' words, no table of contents; `pictures`: receives each picture's bytes and names it in the Markdown.
+ *   captions' words, no table of contents; `pictures`: receives each picture's bytes and names it in the Markdown;
+ *   `kept`: the source to write for a drawing whose kept source is known, by its key (`keptDiagramSources()`,
+ *   `kept-diagrams.mjs`), counted in `keptSources`.
  * @returns {{ markdown: string, report: WordMarkdownReport, paragraphs?: string[], drawings?: MergeDrawing[] }}
  * @throws {WordContentTooLargeError | WordContentRefusedError}
  */
@@ -540,7 +613,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   let calloutPrefix = '';
   const parts = (options.merge ? withoutTableOfContents(given) : withTableOfContentsAsList(given)).map((p) => {
     if (p.name !== 'word/document.xml' || typeof p.data !== 'string') return p;
-    const placed = withDrawingPlaceholders(p.data, report, diagramsOf.source, options.merge ? diagramsOf.describe : undefined);
+    const placed = withDrawingPlaceholders(p.data, report, diagramsOf.source, options.merge ? diagramsOf.describe : undefined, options.kept);
     diagrams = placed.diagrams;
     drawings = placed.drawings;
     const marked = withCalloutMarkers(options.pictures ? withoutSvgTwins(placed.xml) : placed.xml);

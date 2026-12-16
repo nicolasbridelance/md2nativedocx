@@ -48,4 +48,6 @@ export const messages = {
   tocDesc: 'Ajouter une table des matières après le titre.',
   smartArt: 'SmartArt',
   smartArtDesc: 'Dans Word, dessiner les listes, cycles et arbres en graphiques SmartArt quand un diagramme s’y prête.',
+  diagramSource: 'Garder le texte des diagrammes',
+  diagramSourceDesc: 'Dans Word, garder le texte Mermaid ou PlantUML de chaque diagramme dans le document, invisible, pour que l’add-in Word le rouvre tel que vous l’avez écrit. À désactiver quand ce texte en dit plus que le dessin (un commentaire %%).',
 };

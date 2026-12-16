@@ -202,17 +202,13 @@ const MINIMAL_SETTINGS =
  * writes a settings part and `postProcessDocx` always reads it (it removes
  * `w:proofState`), so the fixture always has one: an empty `w:settings` by default. */
 function buildMinimalDocx(docxPath, documentXml, settingsXml = MINIMAL_SETTINGS) {
-  const work = mkdtempSync(join(tmpdir(), 'md2nativedocx-post-fixture-'));
-  try {
-    mkdirSync(join(work, 'word', '_rels'), { recursive: true });
-    writeFileSync(join(work, '[Content_Types].xml'), CONTENT_TYPES, 'utf8');
-    writeFileSync(join(work, 'word', 'document.xml'), documentXml, 'utf8');
-    writeFileSync(join(work, 'word', '_rels', 'document.xml.rels'), DOCUMENT_RELS, 'utf8');
-    writeFileSync(join(work, 'word', 'settings.xml'), settingsXml, 'utf8');
-    execFileSync('zip', ['-q', '-X', '-r', docxPath, '.'], { cwd: work, stdio: 'pipe' });
-  } finally {
-    rmSync(work, { recursive: true, force: true });
-  }
+  // Written with adm-zip, the CLI's own ZIP library, rather than a `zip` binary that Windows does not have.
+  const zip = new AdmZip();
+  zip.addFile('[Content_Types].xml', Buffer.from(CONTENT_TYPES, 'utf8'));
+  zip.addFile('word/document.xml', Buffer.from(documentXml, 'utf8'));
+  zip.addFile('word/_rels/document.xml.rels', Buffer.from(DOCUMENT_RELS, 'utf8'));
+  zip.addFile('word/settings.xml', Buffer.from(settingsXml, 'utf8'));
+  zip.writeZip(docxPath);
 }
 
 /** Write `content` as `<smartArtDir>/<id>/<name>`. */
@@ -307,14 +303,9 @@ test('numbers new parts past any diagram already in the archive (no collision)',
     buildMinimalDocx(docx, documentXml);
     // Simulate a diagram that already occupies number 1, added out of band
     // (e.g. by a real Word-authored SmartArt already in a reference.docx).
-    const existingDir = mkdtempSync(join(tmpdir(), 'existing-part-'));
-    try {
-      mkdirSync(join(existingDir, 'word', 'diagrams'), { recursive: true });
-      writeFileSync(join(existingDir, 'word', 'diagrams', 'data1.xml'), '<dgm:dataModel/>', 'utf8');
-      execFileSync('zip', ['-q', '-X', docx, 'word/diagrams/data1.xml'], { cwd: existingDir, stdio: 'pipe' });
-    } finally {
-      rmSync(existingDir, { recursive: true, force: true });
-    }
+    const existing = new AdmZip(docx);
+    existing.addFile('word/diagrams/data1.xml', Buffer.from('<dgm:dataModel/>', 'utf8'));
+    existing.writeZip(docx);
 
     const smartArtDir = join(dir, 'smartart');
     writeSmartArtPart(smartArtDir, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'data.xml', '<dgm:dataModel>NEW</dgm:dataModel>');

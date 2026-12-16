@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { parseMermaidBlocks, isMermaidFilePath } from './mermaidBlocks';
+import { parseMermaidBlocks, isDiagramFilePath, diagramFileSource } from './mermaidBlocks';
 import { planFor, planSummary, settingToEnable } from './diagramPlan';
 
 /** CodeLenses (docs/specs/UX_REVIEW_2026-10.md §3.2): one line at the top of the file for the whole
@@ -19,8 +19,8 @@ export class MermaidCodeLensProvider implements vscode.CodeLensProvider {
   }
 
   provideCodeLenses(document: vscode.TextDocument): vscode.CodeLens[] {
-    const isMmd = isMermaidFilePath(document.uri.fsPath);
-    const blocks = isMmd ? [] : parseMermaidBlocks(document.getText());
+    const isDiagramFile = isDiagramFilePath(document.uri.fsPath);
+    const blocks = isDiagramFile ? [] : parseMermaidBlocks(document.getText());
     const top = new vscode.Range(0, 0, 0, 0);
 
     // One line for the whole document, at the top. PowerPoint only when there is a diagram to put on a slide.
@@ -34,7 +34,7 @@ export class MermaidCodeLensProvider implements vscode.CodeLensProvider {
         ),
       }),
     ];
-    if (isMmd || blocks.length > 0) {
+    if (isDiagramFile || blocks.length > 0) {
       lenses.push(
         new vscode.CodeLens(top, {
           title: `$(preview) ${vscode.l10n.t('Export to PowerPoint')}`,
@@ -52,7 +52,7 @@ export class MermaidCodeLensProvider implements vscode.CodeLensProvider {
       }),
     );
 
-    if (isMmd) lenses.push(...planLenses(top, document.getText()));
+    if (isDiagramFile) lenses.push(...planLenses(top, diagramFileSource(document.getText(), document.uri.fsPath)));
 
     // Above each diagram: what it will become, then the action on that diagram alone.
     for (const block of blocks) {

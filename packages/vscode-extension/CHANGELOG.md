@@ -6,6 +6,27 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ## [Unreleased]
 
 ### Added
+- **More files export**: R Markdown (`.Rmd`) and the rarer spellings of Markdown (`.markdown`, `.mdown`, `.mkd`,
+  `.mkdn`), and a file holding one diagram: Mermaid (`.mmd`, `.mermaid`) or PlantUML (`.puml`, `.plantuml`). The
+  export lines, the right-click menus and the Word preview are there for each of them.
+
+### Fixed
+- **The command line now draws a `.mmd` file given to it** instead of writing its text as a paragraph (the extension
+  already wrapped it; `md2nativedocx flow.mmd -o flow.docx` did not).
+
+## [0.29.0] — 2026-12-15
+
+### Added
+- **Each diagram's Mermaid or PlantUML text is kept inside the `.docx`**, unseen in Word, so the Word add-in can reopen
+  the diagram as you wrote it. On by default; `md2nativedocx.diagramSource.enabled` (or the settings panel's *Diagrams*
+  section) turns it off for a document whose diagram text says more than its drawing.
+- **Open Word Document as Markdown gives back each diagram as you wrote it**, from that kept text: `%%` comments and
+  PlantUML blocks included, with the boxes renamed, added or removed in Word carried into it. A change the text cannot
+  take is said in a warning.
+
+## [0.28.0] — 2026-12-14
+
+### Added
 - **PlantUML use case, component and deployment diagrams become editable Word diagrams**, in `.docx`, `.pptx` and
   `.odt`: stick figures, interfaces, components, nodes, databases and their frames, with connectors attached.
 - **PlantUML mind maps and work breakdown structures become editable Word diagrams** (`@startmindmap`,

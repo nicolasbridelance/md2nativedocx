@@ -5,12 +5,15 @@
  * converter (`packages/web`) runs the same steps on bytes, with the parts held in memory.
  */
 
+import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { AdmZip, readZipEntry, setZipEntry } from './zipUtils.mjs';
 import { isPartId } from './placeholderIds.mjs';
 import { postProcessPackage, injectSmartArtIntoPackage } from './postprocess.mjs';
 import { injectChartsIntoPackage } from './chartParts.mjs';
+import { injectDiagramSourcesIntoPackage } from './diagramSourceParts.mjs';
+import { isSourceId } from './word/diagram-source.mjs';
 
 /** @typedef {import('./docxPackage.mjs').DocxPackage} DocxPackage */
 /** @typedef {import('./docxPackage.mjs').DiagramPartsSource} DiagramPartsSource */
@@ -130,4 +133,26 @@ export function injectSmartArtParts(docxPath, smartArtDir) {
 export function injectChartParts(docxPath, chartDir) {
   const parts = chartDir ? directoryPartsSource({ chartDir }) : null;
   patchFile(docxPath, (pkg) => injectChartsIntoPackage(pkg, parts, admZipWriter, chartDir ?? undefined));
+}
+
+/**
+ * {@link injectDiagramSourcesIntoPackage} on a `.docx` file, in place, with the sources the bridge wrote under
+ * `sourceDir` (`<id>.txt`, the id being the key of the diagram's mark). A no-op when the document has no mark.
+ * @param {string} docxPath
+ * @param {string} sourceDir
+ */
+export function injectDiagramSourceParts(docxPath, sourceDir) {
+  const root = resolve(sourceDir);
+  patchFile(docxPath, (pkg) =>
+    injectDiagramSourcesIntoPackage(
+      pkg,
+      (key) => {
+        // The key comes from document.xml, which holds author text too: only an id the bridge could have drawn.
+        if (!isSourceId(key)) return null;
+        const file = join(root, `${key}.txt`);
+        return existsSync(file) ? { id: key, source: readFileSync(file, 'utf8') } : null;
+      },
+      randomUUID,
+    ),
+  );
 }

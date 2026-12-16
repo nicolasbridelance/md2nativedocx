@@ -8,7 +8,9 @@ import {
   parseMermaidBlocks,
   wrapBlockAsDocument,
   wrapMermaidSource,
+  diagramFileLang,
   EXPORTABLE_EXTENSIONS,
+  MARKDOWN_EXTENSIONS,
   type MermaidBlock,
 } from './mermaidBlocks';
 
@@ -178,6 +180,9 @@ export interface RunCliOptions {
    * `md2nativedocx.nativeCharts.enabled` — e.g. `['pie', 'xychart', 'radar']`. Empty keeps every chart as
    * shapes; omitted leaves the CLI's default (all three). */
   nativeChartTypes?: readonly string[];
+  /** Mirrors `md2nativedocx.diagramSource.enabled` (ADR 0018): `false` leaves each diagram's Mermaid or PlantUML
+   * text out of the `.docx` (the CLI's `--no-diagram-source`). Omitted leaves the CLI's default (kept). */
+  diagramSource?: boolean;
   /** Mirrors `md2nativedocx.smartArt.style` (only used when SmartArt is enabled). */
   smartArtStyle?: SmartArtStyleName;
   /** See {@link LayoutOptions}. */
@@ -254,6 +259,7 @@ function runCli(input: string, output: string, cwd: string, options: RunCliOptio
   // SmartArt and charts are on by default in the CLI too, so a setting turned off is passed as an explicit `0`.
   if (options.smartArtEnabled !== undefined) env.MD2NATIVEDOCX_ENABLE_SMARTART = options.smartArtEnabled ? '1' : '0';
   if (options.nativeChartTypes !== undefined) env.MD2NATIVEDOCX_NATIVE_CHARTS = options.nativeChartTypes.length > 0 ? options.nativeChartTypes.join(',') : '0';
+  if (options.diagramSource === false) env.MD2NATIVEDOCX_DIAGRAM_SOURCE = '0';
   if (options.smartArtStyle) env.MD2NATIVEDOCX_SMARTART_STYLE = options.smartArtStyle;
   const layout = options.layout;
   if (layout) {
@@ -374,16 +380,13 @@ export function resolveOutputPath(
   return freePath(join(dir, `${timestamped(outputBaseName, timestamp)}.${format}`), existsSync);
 }
 
-/** `sourcePath`'s filename with its extension stripped, for whichever of
- * `EXPORTABLE_EXTENSIONS` it actually ends with — unlike
- * `path.basename(sourcePath, '.md')`, which only strips an exact `.md`
- * suffix and would otherwise leave a `.qmd`/`.mmd` source's own extension
- * sitting in the middle of the generated `.docx` filename. */
+/** `sourcePath`'s filename with its extension stripped when it is one of `EXPORTABLE_EXTENSIONS` — unlike
+ * `path.basename(sourcePath, '.md')`, which only strips an exact `.md` suffix and would otherwise leave a
+ * `.qmd`/`.mmd` source's own extension sitting in the middle of the generated `.docx` filename. */
 function sourceBaseName(sourcePath: string): string {
   const base = basename(sourcePath);
-  const lower = base.toLowerCase();
-  const ext = EXPORTABLE_EXTENSIONS.find((candidate) => lower.endsWith(candidate));
-  return ext ? base.slice(0, base.length - ext.length) : base;
+  const ext = extname(base);
+  return EXPORTABLE_EXTENSIONS.includes(ext.toLowerCase()) ? base.slice(0, base.length - ext.length) : base;
 }
 
 export async function exportDocument(
@@ -430,21 +433,20 @@ export async function exportBlock(
   }
 }
 
-/** Export a raw `.mmd` file (no fences of its own — the whole file *is* one
- * diagram) by wrapping it in the same minimal Markdown envelope
- * `exportBlock` uses, then running it through the real CLI. Mirrors
- * `exportBlock`'s temp-file approach. */
-export async function exportMermaidFile(
+/** Export a diagram file (`.mmd`, `.mermaid`, `.puml`, `.plantuml`: no fences of its own — the whole file *is*
+ * one diagram) by wrapping it in the same minimal Markdown envelope `exportBlock` uses, titled with the file's
+ * name, then running it through the real CLI. Mirrors `exportBlock`'s temp-file approach. */
+export async function exportDiagramFile(
   sourcePath: string,
   outputDirectory: string,
   options: RunCliOptions = {},
 ): Promise<ExportResult> {
   const source = readFileSync(sourcePath, 'utf8');
-  const title = basename(sourcePath, '.mmd');
+  const title = sourceBaseName(sourcePath);
   const tmpDir = mkdtempSync(join(tmpdir(), 'md2nativedocx-mmd-'));
   try {
     const tmpMd = join(tmpDir, 'diagram.md');
-    writeFileSync(tmpMd, wrapMermaidSource(source, title));
+    writeFileSync(tmpMd, wrapMermaidSource(source, title, diagramFileLang(sourcePath) ?? 'mermaid'));
     const outputPath = options.outputPath ?? resolveOutputPath(sourcePath, title, outputDirectory, options.format, options.timestamp);
     await runCli(tmpMd, outputPath, dirname(sourcePath), options);
     const logPath = logPathFor(outputPath);
@@ -523,7 +525,7 @@ export function originalMarkdownFor(docxPath: string, siblings: readonly string[
   const name = basename(docxPath, extname(docxPath)).toLowerCase();
   const stem = (file: string) => basename(file, extname(file)).toLowerCase();
   return siblings
-    .filter((file) => ['.md', '.qmd'].includes(extname(file).toLowerCase()) && (name === stem(file) || name.startsWith(`${stem(file)} `)))
+    .filter((file) => (MARKDOWN_EXTENSIONS as readonly string[]).includes(extname(file).toLowerCase()) && (name === stem(file) || name.startsWith(`${stem(file)} `)))
     .sort((a, b) => stem(b).length - stem(a).length)[0];
 }
 

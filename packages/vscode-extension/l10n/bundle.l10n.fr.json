@@ -1,5 +1,5 @@
 {
-  "Open a Markdown (.md), Mermaid (.mmd) or Quarto (.qmd) file first.": "Ouvrez d'abord un fichier Markdown (.md), Mermaid (.mmd) ou Quarto (.qmd).",
+  "Open a Markdown (.md, .qmd, .Rmd), Mermaid (.mmd) or PlantUML (.puml) file first.": "Ouvrez d'abord un fichier Markdown (.md, .qmd, .Rmd), Mermaid (.mmd) ou PlantUML (.puml).",
   "No mermaid diagram found in this document.": "Aucun diagramme mermaid trouvé dans ce document.",
   "Diagram {0}": "Diagramme {0}",
   "line {0}": "ligne {0}",
@@ -114,6 +114,7 @@
   "Page layout": "Mise en page",
   "Page size": "Format de page",
   "PowerPoint: Mermaid source beside each diagram": "PowerPoint : source Mermaid à côté de chaque diagramme",
+  "Keep each diagram's text in the .docx": "Garder le texte de chaque diagramme dans le .docx",
   "Presentation — A3 landscape": "Présentation — A3 paysage",
   "Preview": "Aperçu",
   "Quick settings": "Réglages rapides",

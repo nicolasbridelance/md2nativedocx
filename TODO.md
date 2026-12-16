@@ -60,12 +60,13 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    `docs/adr/spikes/spike-word-diagram-editor/README.md`) :
    - [x] dans le produit : rouvrir, modifier et remplacer un diagramme, texte gardé dans le document, option pour le
          retirer (2026-12-13, ADR 0016, UX_SPEC §2.16) ;
-   - [ ] Word web et Mac (vrais clics et 30 diagrammes faits sous Windows le 2026-12-14) ; puis bouton du ruban et son icône, et le
-         texte exact dans « Enregistrer en .md » au lieu de `[drawing: …]` ;
+   - [ ] Word web et Mac (vrais clics et 30 diagrammes faits sous Windows le 2026-12-14) ; puis bouton du ruban et son icône ;
    - [ ] écrire aussi ces textes dans les `.docx` du CLI, de VS Code, du site et d'Obsidian : **ADR 0018 accepté le
-         2026-12-15** (règle 7 étendue, activé par défaut, `--no-diagram-source`). À faire sur une branche à part : module commun
-         sorti de l'add-in, écriture CLI puis moteur du site, lecture dans Word → Markdown et la fusion, tests de sécurité,
-         vérifications dans Word listées dans l'ADR ;
+         2026-12-15** (règle 7 étendue, activé par défaut, `--no-diagram-source`). Fait sur `feat/diagram-source-parts` :
+         écriture (CLI, site), réglages VS Code et Obsidian, relecture dans Word → Markdown (CLI, VS Code, site, et
+         « Copier » / « Enregistrer en .md » de l'add-in) ; éditeur du volet sur un document du CLI essayé dans Word 16.
+         Reste : pour la fusion
+         l'appariement par la partie d'un diagramme à la fois déplacé et retouché (état dans l'ADR) ;
    - [ ] ensuite : accessibilité (contraste, vérificateur de Word, lecteur d'écran), puis spike PowerPoint, puis édition visuelle ;
    - [ ] **édition visuelle, type par type** (idée du 2026-12-14, **pas urgent** ; revient sur D12 d'UX_SPEC : accord du
          mainteneur à demander au moment de commencer). Règle : un geste existe s'il écrit quelque chose dans le texte.
@@ -189,12 +190,12 @@ Objectif du 2026-12-08 pour chacune des requêtes exactes `md word`, `md docx`, 
 `mmd pptx` : atteindre la première place organique, sans publicité, et figurer parmi les trois outils
 que l’IA de Google recommande dès sa première réponse. Premier marché proposé : France, en français.
 
-- [ ] **Relever Search Console et Bing Webmaster chaque jour** (proposé le 2026-12-11, décision du mainteneur
-  à prendre d'abord). Impressions, clics et position moyenne du site par requête et par page, ajoutés à
-  `scripts/stats.mjs` et au tableau de bord. Ces chiffres viennent du moteur, pas d'un compteur sur le site, mais
-  ils touchent à l'esprit de la décision « pas de mesure d'audience » du 2026-12-05 : à confirmer. Coût :
-  compte de service Google ajouté à la propriété Search Console (API Search Analytics), clé API Bing Webmaster,
-  deux secrets dans l'Action. Le site reste le seul canal sans aucun chiffre.
+- [ ] **Relever Search Console et Bing Webmaster chaque jour** (décidé par le mainteneur le 2026-12-15 : pas de
+  conflit avec la décision « pas de compteur sur le site » du 2026-12-05, qui citait déjà Search Console comme source
+  d'audience ; rien ne change sur le site, on lit ce que les moteurs savent déjà). Impressions, clics et position
+  moyenne par requête et par page, ajoutés à `scripts/stats.mjs` et au tableau de bord. **Gestes du mainteneur** :
+  ajouter un compte de service Google comme utilisateur de la propriété de domaine `md2nativedocx.com` (API Search
+  Analytics), créer une clé API Bing Webmaster ; ensuite l'agent pose les deux secrets de l'Action et écrit le reste.
 - [ ] **Établir le point de départ.** Pour chaque requête, relever dans Search Console la page affichée,
   les impressions, les clics et la position moyenne en France sur 28 jours. Comparer à la période
   suivante. Tester aussi chaque requête en français dans une conversation neuve, sans nom de marque ni
@@ -208,10 +209,13 @@ que l’IA de Google recommande dès sa première réponse. Premier marché prop
 - [ ] **`mmd pptx` — première cible PowerPoint.** Sur la [page Mermaid vers PowerPoint](https://md2nativedocx.com/fr/mermaid-vers-powerpoint/),
   nommer les deux formats dans le titre. Fournir un fichier `.mmd` à ouvrir et le `.pptx` correspondant
   pour que le visiteur puisse déplacer une forme dans PowerPoint.
-- [ ] **`md pptx` — décision produit.** L’export actuel crée une diapositive par diagramme et laisse
-  de côté le texte qui l’entoure. Décider si l’on couvre le cas général avant de le promettre. Essai
-  proposé : convertir un compte rendu Markdown et retrouver ses intertitres, ses puces et ses
-  diagrammes modifiables dans PowerPoint.
+- [ ] **`md pptx` — tout le Markdown vers PowerPoint** (décidé le 2026-12-15 : on couvre le cas général).
+  [ADR 0019](docs/adr/0019-markdown-to-pptx-with-pandoc.md), **proposé**, à valider avant tout code : Pandoc écrit le
+  `.pptx` (titres, puces, tableaux, notes, colonnes, avec la convention de diapositives de Pandoc, aucune syntaxe à
+  inventer), chaque diagramme y entre comme image témoin puis est remplacé par les formes natives d'ADR 0010 ; la règle 7
+  gagne un paragraphe `.pptx`. Le chemin « une diapositive par diagramme » reste pour `.mmd`. Essai de validation : un
+  compte rendu Markdown dont on retrouve les intertitres, les puces et les diagrammes modifiables dans PowerPoint.
+  Ne le promettre sur le site qu'une fois livré.
 - [ ] **Distribution sans publicité.** Proposer à des mainteneurs de manuels Markdown un bouton
   « Télécharger ce guide en Word » lié au DOCX de leur version publiée. Viser dix manuels qui
   l’adoptent et documentent leur conversion. Proposer aussi le convertisseur au
@@ -923,11 +927,33 @@ ce que Word contient (hors périmètre, règles 1 et 7).
   et PowerPoint ; « Coller du Markdown » → diapositives natives par `insertSlidesFromBase64` et le `.pptx`
   que le projet sait déjà écrire. Spike d'abord pour un diagramme seul sur la diapositive en cours (l'API
   PowerPoint sait-elle attacher les connecteurs ?). Après l'add-in Word.
+- **Visio (`.vsdx`)** (question du mainteneur, 2026-12-15) : horizon d'ADR 0019. Paquet OPC de la même famille, formes
+  et connecteurs collés ; Pandoc ne le connaît pas, donc le projet écrirait le paquet lui-même (ADR à part, sa propre
+  liste d'opérations). Ordre envisagé : `.pptx` d'ADR 0019, puis draw.io (ADR 0017), puis Visio.
 - **Add-in Outlook** : possible mais moins utile : l'API n'insère que du HTML, les diagrammes y seraient
   des images. Pas avant un besoin réel.
 - **HTML** (question du mainteneur, 2026-12-05, sens à préciser) : en sortie, Pandoc écrit le HTML mais
   les diagrammes demanderaient un traducteur SVG (extension de périmètre, à décider) ; en entrée, Pandoc
   lit le HTML, ce serait surtout un point d'entrée de plus dans le CLI et le site.
+### Alignement avec `VISION.md` (2026-12-15)
+
+Ce qui manque encore pour tenir la vision, rattaché à son étape. Chaque item passe par un ADR avant tout code, et aucun ne
+change l'ordre de travail ci-dessus (choix du mainteneur).
+
+- [ ] **Étape 2, identité stable au-delà des flowcharts** : séquence, classes, états, ER (l'identité est faite pour les
+      flowcharts, §2bis). Sans elle, la fusion de l'ADR 0015 compare le texte des formes pour ces types.
+- [ ] **Étape 2, niveaux de récupération communs** (reconnu, interprétable, ambigu, non représentable) : aujourd'hui propres à
+      chaque type dans `merge/`. Les nommer une fois, avec le même rapport pour la personne.
+- [ ] **Étape 3, un modèle intermédiaire que Word et VS Code partagent** : l'ADR 0016 (volet) et la comparaison de VS Code
+      (ADR 0015) lisent déjà le même texte ; décrire le contrat avant d'en ajouter un troisième usage.
+- [ ] **Étapes 4 et 5, corpus de conformité public** et contrat de `convert()` / `renderDiagram()` documenté (§2bis).
+- [ ] **Critères mesurables** plutôt que « le meilleur » : N cycles Word ⇄ Markdown sans dérive sur le corpus (`test-corpus/`).
+
+À débattre, **non engagé** (voir `VISION.md`, « Direction ») : positions déplacées à la main gardées (niveau « géométrique »,
+demande un layout contraint que Dagre n'offre pas, et ne doit pas salir le Markdown), reconnaissance par graphe quand les
+identifiants disparaissent (une fausse correspondance serait une perte silencieuse : préférer demander), modèle canonique de tout
+ce que Word contient (hors périmètre, règles 1 et 7).
+
 - **Aperçu en direct** : fait sur le site (2026-12-10) et dans VS Code (2026-12-11, même moteur et même page,
   `preview-engine.mjs` et `preview-page.mjs`). Reste :
   - **Texte réduit sur un écran à 100 %** (site et VS Code) : la page réduite par `transform: scale(0.75)`
@@ -1160,6 +1186,21 @@ VS Code et le site.
 
 ### 5.3 Là où l'on écrit du Markdown (points d'entrée)
 
+- [ ] **Formats d'entrée** (demandé par le mainteneur le 2026-12-15). Une seule liste par moteur :
+      `packages/cli/src/inputFiles.mjs` (CLI, `convert()`, export `.pptx`, `--merge-into`, donc MCP et VS Code),
+      `mermaidBlocks.ts` (menus, CodeLens, aperçu de VS Code), `diagram-input.mjs` et l'`accept` du site.
+  - [x] **Lot 1** (branche `feat/input-extensions`, 2026-12-15) : Markdown `.markdown`, `.mdown`, `.mkd`, `.mkdn`,
+        R Markdown `.Rmd` (lu en Markdown, comme `.qmd`) ; fichier d'un seul diagramme `.mmd`, `.mermaid`, `.puml`,
+        `.plantuml`. Corrige au passage le CLI, qui écrivait un `.mmd` comme un paragraphe (seul VS Code
+        l'enveloppait). Site : textes des 6 langues, page PlantUML (« ouvrez un fichier .puml »), `llms.txt`.
+        Obsidian non concerné (le coffre ne montre que des `.md`). Reste : essai réel dans VS Code (menus sur un
+        `.puml`, activation sur un `.Rmd` sans l'extension R).
+  - [ ] **`.ipynb`** (notebooks Jupyter) : Pandoc le lit ; cellules Markdown et blocs Mermaid, sorties de code à
+        décider (gardées, retirées, signalées). Répond au manque « Python » du
+        [carnet d'idées](docs/specs/carnet-idees-produit.md). Essai sur de vrais notebooks avant de le promettre.
+  - [ ] **`.mdx`** (Markdown + JSX : Docusaurus, Next.js) : Pandoc ne lit pas le JSX ; composants retirés et
+        signalés un par un, `import`/`export` ignorés. Beaucoup de sites de documentation ; essai sur une vraie
+        documentation Docusaurus d'abord.
 - [ ] **Plugin Obsidian** (lot C), commencé le 2026-12-08 (branche `feat/obsidian`, `packages/obsidian`).
       Ligne du tableau de sécurité d'`AGENTS.md` approuvée avant le code. Fait : la note → `.docx` ou `.odt`
       dans le coffre, à côté de la note ou dans un dossier choisi, jamais sur un fichier existant sans demander

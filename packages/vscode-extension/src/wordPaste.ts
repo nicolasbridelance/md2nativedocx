@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { loadEngine, type WordPasteEngine } from './previewPanel';
 import { ProcessPandoc } from './previewPandoc';
+import { MARKDOWN_GLOB } from './mermaidBlocks';
 
 /**
  * "Paste Word as Markdown": what was copied in Word, pasted into a Markdown file as Markdown (ADR 0014 §D).
@@ -85,7 +86,7 @@ export function registerWordPaste(host: WordPasteHost): vscode.Disposable[] {
   return [
     vscode.commands.registerCommand('md2nativedocx.pasteWordAsMarkdown', () => vscode.commands.executeCommand('editor.action.pasteAs', { kind: KIND })),
     api.register(
-      [{ language: 'markdown' }, { language: 'quarto' }, { pattern: '**/*.{md,qmd}' }],
+      [{ language: 'markdown' }, { language: 'quarto' }, { pattern: MARKDOWN_GLOB }],
       {
         async provideDocumentPasteEdits(document, ranges, data, context) {
           const html = (await data.get('text/html')?.asString()) ?? '';

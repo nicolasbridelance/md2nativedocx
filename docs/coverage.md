@@ -59,9 +59,11 @@ that text (PowerPoint's Alt Text); each shape stays editable inside it.
 | SmartArt | `md2nativedocx.smartArt.enabled`, **on** by default | **on** by default; `MD2NATIVEDOCX_ENABLE_SMARTART=0` turns it off |
 | Word charts | `md2nativedocx.nativeCharts.enabled`, **on** by default | **on** by default; `MD2NATIVEDOCX_NATIVE_CHARTS=0` turns them off, a list such as `pie,xychart` limits them |
 | SmartArt look | `md2nativedocx.smartArt.style`, `colorful` by default | `MD2NATIVEDOCX_SMARTART_STYLE`, `colorful` by default |
+| Diagram text kept in the `.docx` | `md2nativedocx.diagramSource.enabled`, **on** by default | **on** by default; `--no-diagram-source` or `MD2NATIVEDOCX_DIAGRAM_SOURCE=0` leaves it out |
 
 With a switch off, the diagram is drawn as shapes. The PowerPoint export (`.pptx`) always uses shapes:
-SmartArt and charts are `.docx`-only.
+SmartArt and charts are `.docx`-only. The diagram text is kept unseen in the `.docx` (ADR 0018), for the Word add-in's
+editor, Word → Markdown and the merge; turn it off when that text says more than the drawing (a `%%` comment).
 
 ## Per type
 
