@@ -114,7 +114,9 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    un avertissement le dit depuis le 2026-12-16. Le vrai remède, un dessin par page de règles, touche au contrat
    « un diagramme = un paragraphe » (contrôle de contenu de l'ADR 0018, texte alternatif, aperçu) : à décider.
 8. **draw.io dans les deux sens** (§4, décision du mainteneur le 2026-11-20) : sortie `.drawio` d'abord,
-   import ensuite.
+   import ensuite. Sortie : ADR 0020 **proposée** le 2026-12-16 (code dans `core`, `renderDiagramDrawio()` +
+   `buildDrawioFile()`, famille flowchart d'abord, `-o x.drawio` dans le CLI) ; attend l'accord du mainteneur
+   sur ses quatre questions avant tout code.
 9. **ODF phase 2, mesure seulement** (§0) : convertir les formes déjà produites pour Word vers ODF sur
    trois types variés, puis décider. Ne pas étendre aux 28 types avant cette mesure.
 10. **Entretien au fil de l'eau** (§2) : manuel, défaut `crossing-stress-bipartite`.
