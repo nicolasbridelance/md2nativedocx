@@ -103,7 +103,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    les 17 pages restantes sont des types rares). Plus tôt si un retour d'usage montre une erreur de lecture.
 7. **PlantUML, types suivants sur les moteurs existants** (§2) : use case, component (puis deployment),
    mindmap / WBS, object, ER, gantt, ancienne syntaxe d'activité (faits, fusionnés dans `main` le 2026-12-16),
-   `@startebnf` (fait le 2026-12-16). Peut-être : `@startjson`. Reste :
+   `@startebnf` et `@startjson` (faits le 2026-12-16). Peut-être : `@startyaml` (même dessin que `@startjson`,
+   mais il faut lire le YAML sans nouvelle dépendance : un sous-ensemble à cadrer d'abord). Reste :
    les notes « Native shapes used (merge detected between "__l4"…) » nomment les identifiants internes des
    parseurs PlantUML (`__a`, `__l`, `__o`…) au lieu du texte des éléments (`smartart/embed.ts`, `formatAt`).
    Peut-être ensuite : la forme `bar` pour les barres `fork` de la syntaxe actuelle et les formes Mermaid

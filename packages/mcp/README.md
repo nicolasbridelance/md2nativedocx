@@ -4,7 +4,7 @@ MCP server (stdio) over md2nativedocx. Two tools, no document logic of its own:
 
 | Tool | Does | Calls |
 |---|---|---|
-| `render_diagram` | Renders one Mermaid (or PlantUML sequence, mind map, WBS, Gantt, EBNF, class, object, entity-relationship, state, activity, use case, component or deployment) diagram; returns its kind, detected type, warnings, notes, and the XML fragment on request | `renderDiagram()` from `@md2nativedocx/core` |
+| `render_diagram` | Renders one Mermaid (or PlantUML sequence, mind map, WBS, Gantt, EBNF, JSON, class, object, entity-relationship, state, activity, use case, component or deployment) diagram; returns its kind, detected type, warnings, notes, and the XML fragment on request | `renderDiagram()` from `@md2nativedocx/core` |
 | `convert_document` | Converts Markdown to a `.docx` written under the server root; returns the path and the warnings, each with its diagram number and Markdown line (`diagnostics`), and the notes that need no fix | `convert()` from `@md2nativedocx/cli` (needs Pandoc) |
 
 ```json

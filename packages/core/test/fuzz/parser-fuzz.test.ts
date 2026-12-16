@@ -438,3 +438,31 @@ test('fuzz: PlantUML old activity syntax lines never throw, and hostile text nev
     }),
   );
 });
+
+test('fuzz: PlantUML JSON never throws, and hostile text never reaches the XML raw', () => {
+  const scalar = fc.oneof(hostileText.map((t) => JSON.stringify(t)), fc.constantFrom('1', '-1.5e3', 'true', 'false', 'null'));
+  const value: fc.Arbitrary<string> = fc.letrec<{ v: string }>((tie) => ({
+    v: fc.oneof(
+      { depthSize: 'small', withCrossShrink: true },
+      scalar,
+      fc.array(tie('v'), { maxLength: 4 }).map((items) => `[${items.join(',')}]`),
+      fc.array(fc.tuple(hostileText, tie('v')), { maxLength: 4 }).map((entries) => `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${v}`).join(',')}}`),
+    ),
+  })).v;
+  const before = fc.oneof(
+    hostileText.map((t) => `#highlight "${t}" / "0"`),
+    hostileText.map((t) => `#highlight "a" <<${t}>>`),
+    hostileText.map((t) => t),
+    fc.constantFrom('<style>', '</style>', 'skinparam x y', '!include x', "' c"),
+  );
+  // Broken JSON too: cut anywhere.
+  const body = fc.oneof(value, fc.tuple(value, fc.nat()).map(([v, n]) => v.slice(0, n % (v.length + 1))));
+  fc.assert(
+    fc.property(fc.array(before, { maxLength: 4 }), body, (lines, v) => {
+      const source = `@startjson\n${lines.join('\n')}\n{"<x:evil/>": ${v}}\n@endjson`;
+      const { fragment } = renderDiagram(source);
+      assert.ok(!fragment.includes('<x:evil'));
+      assertWellFormedXml(fragment);
+    }),
+  );
+});

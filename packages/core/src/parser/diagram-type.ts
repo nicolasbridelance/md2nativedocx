@@ -63,6 +63,8 @@ export type DiagramType =
   | 'plantumlGantt'
   /** PlantUML `@startebnf`: same AST and drawing as `railroad`. */
   | 'plantumlEbnf'
+  /** PlantUML `@startjson`: a JSON value drawn as tables joined by arrows. */
+  | 'plantumlJson'
   /** PlantUML (`@startuml`) state diagram: same AST and drawing as `state`. */
   | 'plantumlState'
   /** PlantUML (`@startuml`) activity diagram (current syntax): drawn as a flowchart. */
@@ -218,6 +220,7 @@ function detectPlantUmlType(header: string, text: string): DiagramTypeInfo {
   if (start === 'wbs') return { type: 'plantumlOutline', label: 'PlantUML work breakdown structure' };
   if (start === 'gantt') return { type: 'plantumlGantt', label: 'PlantUML Gantt diagram' };
   if (start === 'ebnf') return { type: 'plantumlEbnf', label: 'PlantUML EBNF diagram' };
+  if (start === 'json') return { type: 'plantumlJson', label: 'PlantUML JSON diagram' };
   if (start !== 'uml') return { type: 'plantuml', label: `PlantUML ${start}` };
   let sequenceLike = false;
   const lines = text.split(/\r?\n/).map((l) => l.trim());

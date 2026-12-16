@@ -70,7 +70,14 @@ The maintainer asked for the PlantUML and draw.io types not handled yet.
   last rule, as in PlantUML's pictures. Official page 23/23, every rule read (example 15's own unbalanced brackets are
   warnings); checked in real Word 16. Railroad diagrams now report `textFit` and warn below 7 pt (long grammars;
   splitting into one drawing per page is in TODO §7).
-5. Maybe `@startjson`.
+- **JSON** (step 5 end, done 2026-12-16): `json-parser.ts` (type `plantumlJson`) reads the JSON with its own reader
+  (number text, key order and duplicate keys kept, as `JSON.parse` would not; 32 levels, 5,000 values, 200,000
+  characters), `#highlight` paths (a `<<style>>` is reported). Drawn by `diagrams/json-data/translator.ts`: one
+  rounded table per object or array, a dot on each nested row and a dotted curved connector (`curvedConnector3`)
+  attached to the dot and to the child table, which Word re-routes when a table moves (checked by COM). `true` is
+  `☒ true` (`☑` turned into a colour emoji in Word). Official page 20/20 `@startjson` examples read (the other 5 are
+  `json` boxes in `@startuml`, already done); checked in real Word 16, 0 schema errors in the drawings.
+5. Maybe `@startyaml` (same drawing; needs a YAML subset read without a dependency).
 Each new `DiagramType` also goes in `render-diagram.ts`, `render-diagram-odf.ts` (flowchart ones), the fuzz tests,
 `docs/coverage.md`, the READMEs, the MCP descriptions and `packages/web/src/diagram-input.mjs` (each new `@start…` word).
 Test bench: the examples in the `<textarea>` of each plantuml.com page (never committed), none may lose a line silently.

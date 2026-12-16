@@ -65,6 +65,8 @@ import { parseGanttChart } from './diagrams/gantt/parser.js';
 import { translateGanttToOoxml } from './diagrams/gantt/translator.js';
 import { parsePlantUmlGantt } from './diagrams/plantuml/gantt-parser.js';
 import { parsePlantUmlEbnf } from './diagrams/plantuml/ebnf-parser.js';
+import { parsePlantUmlJson } from './diagrams/plantuml/json-parser.js';
+import { jsonDiagramTextFit, translateJsonToOoxml } from './diagrams/json-data/translator.js';
 import { parseC4Diagram } from './diagrams/c4/parser.js';
 import { translateC4DiagramToOoxml } from './diagrams/c4/translator.js';
 import { parseGitGraphDiagram } from './diagrams/git-graph/parser.js';
@@ -225,7 +227,8 @@ export interface RenderMetadata {
   notes: string[];
   /**
    * How readable the node text stays once the diagram is scaled to the drawing area. Set for flowcharts
-   * (and the types drawn as one) rendered as shapes, and for railroad diagrams (the text of their boxes);
+   * (and the types drawn as one) rendered as shapes, for railroad diagrams (the text of their boxes) and PlantUML
+   * JSON diagrams (the text of their tables);
    * absent for every other result, which is not measured. A caller with a larger page to offer can render again with a larger drawing area and
    * compare.
    */
@@ -615,6 +618,22 @@ const RENDERERS: Record<DiagramType, TypeHandler> = {
   railroad: railroadHandler(parseRailroad),
   // Same AST and drawing as Mermaid's railroad; PlantUML's comments become notes.
   plantumlEbnf: railroadHandler(parsePlantUmlEbnf),
+  // A JSON value as PlantUML draws it: one table per object or array, arrows to nested values.
+  plantumlJson: {
+    render: (source, ctx) => {
+      const ast = parsed(ctx, parsePlantUmlJson(source));
+      const { fontPt, tooTall } = jsonDiagramTextFit(ast, ctx.canvas);
+      ctx.textFit = { nodeTextPt: fontPt, readable: fontPt >= MIN_READABLE_FONT_PT };
+      if (!ctx.textFit.readable) {
+        ctx.warnings.push(
+          `diagram scaled down to fit the page: table text is ${fontPt} pt (below ${MIN_READABLE_FONT_PT} pt, hard to read). ` +
+            (tooTall ? 'Split the JSON into several diagrams, or shorten its longest arrays.' : 'Split the JSON into several diagrams, or nest it less deeply.'),
+        );
+      }
+      return shapes(translateJsonToOoxml(ast, ctx.canvas));
+    },
+    plan: (source) => (parsePlantUmlJson(source), SHAPES),
+  },
   sequence: shapesOnly(parseSequence, translateSequenceToOoxml),
   // Same AST and translator as sequenceDiagram; only the parser differs.
   zenuml: shapesOnly(parseZenuml, translateSequenceToOoxml),
