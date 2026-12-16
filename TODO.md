@@ -153,7 +153,8 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   NVDA + clavier + zoom 200 % + contraste élevé consigné dans `TESTING.md`.
 - [ ] **Identité** : une seule couleur maîtresse. Une police hébergée sous licence OFL, ~60 Ko (**validé par le
   mainteneur le 2026-12-16**) : servie par le site lui-même (`font-src 'self'`), WOFF2 réduit aux caractères des
-  six langues, `font-display: swap`. La police précise reste à proposer, avec une capture. L'OFL n'est pas dans
+  six langues, `font-display: swap`. La police précise reste à proposer, avec une capture : **CC0 de préférence** si une police de
+  qualité couvrant les six langues existe, OFL sinon. L'OFL n'est pas dans
   `ALLOWED_LICENSES` de `scripts/third-party-licenses.mjs` : l'y ajouter pour les polices seulement, avec sa
   notice dans `THIRD_PARTY_NOTICES.txt` et une ligne dans `docs/compliance/legal.md`.
 - [ ] **Finitions** : premier affichage mobile sous 1,8 s, lien de partage dans le fragment d'URL, coloration
