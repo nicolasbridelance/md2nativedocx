@@ -64,6 +64,7 @@ import { translateArchitectureDiagramToOoxml } from './diagrams/architecture-dia
 import { parseGanttChart } from './diagrams/gantt/parser.js';
 import { translateGanttToOoxml } from './diagrams/gantt/translator.js';
 import { parsePlantUmlGantt } from './diagrams/plantuml/gantt-parser.js';
+import { parsePlantUmlEbnf } from './diagrams/plantuml/ebnf-parser.js';
 import { parseC4Diagram } from './diagrams/c4/parser.js';
 import { translateC4DiagramToOoxml } from './diagrams/c4/translator.js';
 import { parseGitGraphDiagram } from './diagrams/git-graph/parser.js';
@@ -102,7 +103,8 @@ import { translateWardleyToOoxml } from './diagrams/wardley/translator.js';
 import { parseEventModeling } from './diagrams/event-modeling/parser.js';
 import { translateEventModelingToOoxml } from './diagrams/event-modeling/translator.js';
 import { parseRailroad } from './diagrams/railroad/parser.js';
-import { translateRailroadToOoxml } from './diagrams/railroad/translator.js';
+import { railroadBoxTextFit, translateRailroadToOoxml } from './diagrams/railroad/translator.js';
+import type { RailroadDiagram } from './diagrams/railroad/types.js';
 import { parseSequence } from './diagrams/sequence/parser.js';
 import { parsePlantUmlSequence } from './diagrams/plantuml/sequence-parser.js';
 import { parsePlantUmlClass } from './diagrams/plantuml/class-parser.js';
@@ -223,8 +225,8 @@ export interface RenderMetadata {
   notes: string[];
   /**
    * How readable the node text stays once the diagram is scaled to the drawing area. Set for flowcharts
-   * (and the types drawn as one) rendered as shapes; absent for every other result, which is not
-   * measured. A caller with a larger page to offer can render again with a larger drawing area and
+   * (and the types drawn as one) rendered as shapes, and for railroad diagrams (the text of their boxes);
+   * absent for every other result, which is not measured. A caller with a larger page to offer can render again with a larger drawing area and
    * compare.
    */
   textFit?: TextFit;
@@ -444,6 +446,30 @@ const shapesOnlyReason = (ast: Flowchart, fromParser: string | undefined): strin
   fromParser ??
   (hasFigure(ast) ? 'a SmartArt cannot draw a stick figure or an interface' : hasPoint(ast) ? 'a SmartArt cannot draw a start or end point' : undefined);
 
+/**
+ * Railroad diagrams (Mermaid's and PlantUML's EBNF): every rule in one picture, so a long grammar is scaled
+ * down with its text; below {@link MIN_READABLE_FONT_PT} a warning says so (TODO: one drawing per page).
+ */
+function railroadHandler(parse: (source: string) => { ast: RailroadDiagram; warnings: string[] }): TypeHandler {
+  return {
+    render: (source, ctx) => {
+      const ast = parsed(ctx, parse(source));
+      const { fontPt, tooTall } = railroadBoxTextFit(ast, ctx.canvas);
+      ctx.textFit = { nodeTextPt: fontPt, readable: fontPt >= MIN_READABLE_FONT_PT };
+      if (!ctx.textFit.readable) {
+        ctx.warnings.push(
+          `diagram scaled down to fit the page: box text is ${fontPt} pt (below ${MIN_READABLE_FONT_PT} pt, hard to read). ` +
+            (tooTall
+              ? `Split the grammar into several diagrams (${ast.rules.length} rules in this one).`
+              : 'Split its widest rule into smaller rules.'),
+        );
+      }
+      return shapes(translateRailroadToOoxml(ast, ctx.canvas));
+    },
+    plan: (source) => (parse(source), SHAPES),
+  };
+}
+
 /** Flowchart (and text with no recognized header): SmartArt when its topology allows, else Dagre + shapes. */
 const renderFlowchartWith = (parse: FlowchartParser): TypeRenderer => (source, ctx) => {
   const input = parse(source);
@@ -586,7 +612,9 @@ const RENDERERS: Record<DiagramType, TypeHandler> = {
   sankey: shapesOnly(parseSankey, translateSankeyToOoxml),
   wardley: shapesOnly(parseWardley, translateWardleyToOoxml),
   eventModeling: shapesOnly(parseEventModeling, translateEventModelingToOoxml),
-  railroad: shapesOnly(parseRailroad, translateRailroadToOoxml),
+  railroad: railroadHandler(parseRailroad),
+  // Same AST and drawing as Mermaid's railroad; PlantUML's comments become notes.
+  plantumlEbnf: railroadHandler(parsePlantUmlEbnf),
   sequence: shapesOnly(parseSequence, translateSequenceToOoxml),
   // Same AST and translator as sequenceDiagram; only the parser differs.
   zenuml: shapesOnly(parseZenuml, translateSequenceToOoxml),

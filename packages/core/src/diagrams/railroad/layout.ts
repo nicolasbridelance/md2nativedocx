@@ -14,6 +14,9 @@
  *
  * A rule is its name above a track that starts and ends on a small dot. Rules are stacked top to bottom,
  * under the diagram title when there is one.
+ *
+ * Notes (PlantUML EBNF comments) are boxes of their own: a node's note sits under that node, centred on it; a
+ * rule's notes above its name; the diagram's end notes under the last rule.
  */
 
 import { estimateTextWidth } from '../../layout/layout.js';
@@ -40,6 +43,9 @@ const HEAD_H = 18;
 const HEAD_GAP = 6;
 /** Track run between a rule's dots and its definition. */
 const LEAD = 14;
+/** Line height and inner margin of a note box. */
+const NOTE_LINE_H = 13;
+const NOTE_PAD = 6;
 /** Radius of a rule's start and end dots. */
 const DOT_R = 3.5;
 /** Height of a repeat-bounds note. */
@@ -58,9 +64,9 @@ export type RailPathOp =
   | { op: 'L'; x: number; y: number }
   | { op: 'T'; x: number; y: number; from: 'h' | 'v' };
 
-/** A labelled box. */
+/** A labelled box. A `note` box may hold several lines, separated by `\n` in `text`. */
 export interface RailBox {
-  kind: 'terminal' | 'nonterminal' | 'special';
+  kind: 'terminal' | 'nonterminal' | 'special' | 'note';
   x: number;
   y: number;
   w: number;
@@ -96,6 +102,8 @@ export interface RailroadLayout {
   height: number;
   title?: RailText;
   rules: RailRuleLayout[];
+  /** The diagram's end notes, under the last rule. */
+  endNotes?: RailBox[];
   /** Turn radius used by every `T` op. */
   turnRadius: number;
 }
@@ -132,6 +140,31 @@ function box(kind: RailBox['kind'], text: string): Block {
     up: BOX_H / 2,
     down: BOX_H / 2,
     draw: (x, y, out) => out.boxes.push({ kind, x, y: y - BOX_H / 2, w, h: BOX_H, text }),
+  };
+}
+
+/** Size of a note box for `text` (lines separated by `\n`, control characters otherwise spaces). */
+function noteSize(text: string): { lines: string[]; w: number; h: number } {
+  const lines = text.split('\n').map(oneLine);
+  const w = Math.ceil(Math.max(...lines.map((l) => estimateTextWidth(l, NOTE_FONT_PX)))) + NOTE_PAD * 2;
+  return { lines, w, h: lines.length * NOTE_LINE_H + NOTE_PAD };
+}
+
+/** `el` with a note box under it (as PlantUML draws it), both centred on the wider of the two. */
+function withNote(el: Block, text: string): Block {
+  const note = noteSize(text);
+  const w = Math.max(el.w, note.w);
+  return {
+    w,
+    up: el.up,
+    down: el.down + GAP_Y + note.h,
+    draw: (x, y, out) => {
+      const ex = x + (w - el.w) / 2;
+      el.draw(ex, y, out);
+      line(out, x, y, ex, y);
+      line(out, ex + el.w, y, x + w, y);
+      out.boxes.push({ kind: 'note', x: x + (w - note.w) / 2, y: y + el.down + GAP_Y, w: note.w, h: note.h, text: note.lines.join('\n') });
+    },
   };
 }
 
@@ -264,6 +297,11 @@ function oneOrMore(el: Block, note: string): Block {
 }
 
 function block(node: RailroadNode): Block {
+  const drawn = bareBlock(node);
+  return node.note ? withNote(drawn, node.note) : drawn;
+}
+
+function bareBlock(node: RailroadNode): Block {
   switch (node.type) {
     case 'terminal':
       return box('terminal', oneLine(node.value));
@@ -285,14 +323,30 @@ function block(node: RailroadNode): Block {
   }
 }
 
-function layRule(rule: RailroadRule, top: number): { rule: RailRuleLayout; width: number; height: number } {
+/** Note boxes stacked from `top` at `x`, each `GAP_Y` under the previous; returns them and their total height. */
+function stackNotes(texts: string[], x: number, top: number): { boxes: RailBox[]; height: number; width: number } {
+  const boxes: RailBox[] = [];
+  let y = top;
+  let width = 0;
+  for (const text of texts) {
+    const note = noteSize(text);
+    boxes.push({ kind: 'note', x, y, w: note.w, h: note.h, text: note.lines.join('\n') });
+    y += note.h + GAP_Y;
+    width = Math.max(width, x + note.w);
+  }
+  return { boxes, height: y - top, width };
+}
+
+function layRule(rule: RailroadRule, ruleTop: number): { rule: RailRuleLayout; width: number; height: number } {
+  const ruleNotes = stackNotes(rule.notes ?? [], MARGIN, ruleTop);
+  const top = ruleTop + ruleNotes.height;
   const def = block(rule.definition);
   const name = oneLine(rule.name);
   const trackY = top + HEAD_H + HEAD_GAP + def.up;
   const startX = MARGIN + DOT_R;
   const defX = startX + DOT_R + LEAD;
   const endX = defX + def.w + LEAD + DOT_R;
-  const out: Out = { boxes: [], notes: [], path: [] };
+  const out: Out = { boxes: [...ruleNotes.boxes], notes: [], path: [] };
   def.draw(defX, trackY, out);
   line(out, startX + DOT_R, trackY, defX, trackY);
   line(out, defX + def.w, trackY, endX - DOT_R, trackY);
@@ -309,8 +363,8 @@ function layRule(rule: RailroadRule, top: number): { rule: RailRuleLayout; width
         { cx: endX, cy: trackY, r: DOT_R },
       ],
     },
-    width: Math.max(endX + DOT_R, MARGIN + headingW),
-    height: HEAD_H + HEAD_GAP + def.up + def.down,
+    width: Math.max(endX + DOT_R, MARGIN + headingW, ruleNotes.width),
+    height: ruleNotes.height + HEAD_H + HEAD_GAP + def.up + def.down,
   };
 }
 
@@ -327,11 +381,17 @@ export function layoutRailroad(diagram: RailroadDiagram): RailroadLayout {
     y += laid.height;
     width = Math.max(width, laid.width);
   });
+  const end = stackNotes(diagram.endNotes ?? [], MARGIN, y + (rules.length > 0 ? RULE_GAP : 0));
+  if (end.boxes.length > 0) {
+    y += (rules.length > 0 ? RULE_GAP : 0) + end.height - GAP_Y;
+    width = Math.max(width, end.width);
+  }
   return {
     width: width + MARGIN,
     height: y + MARGIN,
     ...(titleText ? { title: { x: MARGIN, y: MARGIN, w: width - MARGIN, h: TITLE_H - 6, text: titleText } } : {}),
     rules,
+    ...(end.boxes.length > 0 ? { endNotes: end.boxes } : {}),
     turnRadius: R,
   };
 }

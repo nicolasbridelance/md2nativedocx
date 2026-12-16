@@ -102,11 +102,16 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
 6. **Conformité syntaxique Mermaid 1:1** (§2) : en pause depuis le 2026-12-04 (407/407 au différentiel ;
    les 17 pages restantes sont des types rares). Plus tôt si un retour d'usage montre une erreur de lecture.
 7. **PlantUML, types suivants sur les moteurs existants** (§2) : use case, component (puis deployment),
-   mindmap / WBS, object, ER, gantt, ancienne syntaxe d'activité (faits, branche `feat/plantuml-types`). Reste :
+   mindmap / WBS, object, ER, gantt, ancienne syntaxe d'activité (faits, fusionnés dans `main` le 2026-12-16),
+   `@startebnf` (fait le 2026-12-16). Peut-être : `@startjson`. Reste :
    les notes « Native shapes used (merge detected between "__l4"…) » nomment les identifiants internes des
    parseurs PlantUML (`__a`, `__l`, `__o`…) au lieu du texte des éléments (`smartart/embed.ts`, `formatAt`).
    Peut-être ensuite : la forme `bar` pour les barres `fork` de la syntaxe actuelle et les formes Mermaid
    `fork` / `join` (aujourd'hui un rectangle).
+   Railroad (Mermaid et PlantUML EBNF) : une grammaire longue tient en **un** dessin réduit à la page (2 pt
+   pour les 102 règles de l'exemple Java de plantuml.com, texte coupé dans les boîtes par le plancher de police) ;
+   un avertissement le dit depuis le 2026-12-16. Le vrai remède, un dessin par page de règles, touche au contrat
+   « un diagramme = un paragraphe » (contrôle de contenu de l'ADR 0018, texte alternatif, aperçu) : à décider.
 8. **draw.io dans les deux sens** (§4, décision du mainteneur le 2026-11-20) : sortie `.drawio` d'abord,
    import ensuite.
 9. **ODF phase 2, mesure seulement** (§0) : convertir les formes déjà produites pour Word vers ODF sur

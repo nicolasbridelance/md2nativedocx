@@ -3,13 +3,13 @@
  * `wpc:wpc` canvas): {@link layoutRailroad} places everything, this module only writes it out. Per rule: the
  * rule name, one freeform shape holding every track line of the rule (straight segments, and quarter turns
  * as cubic Béziers), a pill per terminal, a box per rule reference, a dashed box per special, repeat bounds,
- * and the start/end dots. All text goes through `boxShape`, which XML-escapes it.
+ * the start/end dots, and a folded-corner box per note (PlantUML EBNF comments). All text goes through `boxShape`, which XML-escapes it.
  */
 
 import type { RailroadDiagram } from './types.js';
 import { layoutRailroad, RAILROAD_FONT_PT, type RailBox, type RailPathOp } from './layout.js';
 import { boxShape, noteParagraph, scalePt, type BoxStyle } from '../../translator/boxes.js';
-import { createIdAllocator, scaledExtent, scaledLineWidthEmu, wrapDrawingCanvas, type CanvasOptions } from '../../translator/canvas.js';
+import { createIdAllocator, scaledExtent, scaledFontSizeHalfPt, scaledLineWidthEmu, wrapDrawingCanvas, type CanvasOptions } from '../../translator/canvas.js';
 
 const TRACK = '404040';
 const HEADING = '1F3864';
@@ -21,6 +21,7 @@ const STYLES: Record<RailBox['kind'], BoxStyle> = {
   terminal: { fill: 'DEEBF7', line: '2F5597', color: '000000', prst: 'roundRect', cornerAdj: 50000 },
   nonterminal: { fill: 'FFFFFF', line: '404040', color: '000000' },
   special: { fill: 'F2F2F2', line: '7F7F7F', color: '404040', italic: true, dashed: true },
+  note: { fill: 'FFF8DC', line: 'B8A15A', color: '404040', prst: 'foldedCorner', align: 'left' },
 };
 /** Track stroke: 1.25pt. */
 const TRACK_EMU = 15875;
@@ -81,6 +82,17 @@ function trackShape(id: number, ops: RailPathOp[], emu: (v: number) => number, l
   ].join('\n');
 }
 
+/**
+ * Size in points of the text in the boxes once `diagram` is scaled to the drawing area (a long grammar drawn
+ * in one picture shrinks with it), and whether the height rather than the width set the scale.
+ */
+export function railroadBoxTextFit(diagram: RailroadDiagram, options: CanvasOptions = {}): { fontPt: number; tooTall: boolean } {
+  const layout = layoutRailroad(diagram);
+  const { scale } = scaledExtent(layout.width, layout.height, options);
+  const byWidth = scaledExtent(layout.width, 1, options).scale;
+  return { fontPt: scaledFontSizeHalfPt(RAILROAD_FONT_PT.box * 2, scale) / 2, tooTall: scale < byWidth };
+}
+
 /** Translate a parsed railroad diagram into a self-contained WordprocessingML paragraph. */
 export function translateRailroadToOoxml(diagram: RailroadDiagram, options: CanvasOptions = {}): string {
   if (diagram.rules.length === 0) return noteParagraph('A railroad diagram needs at least one rule (name = ... ;).');
@@ -92,18 +104,20 @@ export function translateRailroadToOoxml(diagram: RailroadDiagram, options: Canv
   const parts: string[] = [];
   const text = (t: { x: number; y: number; w: number; h: number; text: string }, style: BoxStyle, pt: number): string =>
     boxShape(nextId(), emu(t.x), emu(t.y), emu(t.w), emu(t.h), [t.text], style, fontArg(pt), s);
+  const note = (b: RailBox): string => boxShape(nextId(), emu(b.x), emu(b.y), emu(b.w), emu(b.h), b.text.split('\n'), STYLES.note, fontArg(RAILROAD_FONT_PT.note), s);
 
   // Unfilled text keeps `noWrap`: Word's shrink-to-text is invisible without a fill or outline.
   if (layout.title) parts.push(text(layout.title, { color: '000000', bold: true, align: 'left', noWrap: true }, RAILROAD_FONT_PT.title));
   for (const rule of layout.rules) {
     parts.push(text(rule.heading, { color: HEADING, bold: true, align: 'left', noWrap: true }, RAILROAD_FONT_PT.heading));
     if (rule.path.length > 0) parts.push(trackShape(nextId(), rule.path, emu, scaledLineWidthEmu(TRACK_EMU, s)));
-    for (const b of rule.boxes) parts.push(text(b, STYLES[b.kind], RAILROAD_FONT_PT.box));
+    for (const b of rule.boxes) parts.push(b.kind === 'note' ? note(b) : text(b, STYLES[b.kind], RAILROAD_FONT_PT.box));
     for (const n of rule.notes) parts.push(text(n, { color: '595959', italic: true, noWrap: true }, RAILROAD_FONT_PT.note));
     for (const d of rule.dots) {
       parts.push(boxShape(nextId(), emu(d.cx - d.r), emu(d.cy - d.r), emu(d.r * 2), emu(d.r * 2), [''], { fill: TRACK, color: TRACK, prst: 'ellipse' }, fontArg(RAILROAD_FONT_PT.note), s));
     }
   }
+  for (const b of layout.endNotes ?? []) parts.push(note(b));
 
   const name = diagram.title ?? diagram.accTitle ?? 'Railroad diagram';
   return wrapDrawingCanvas(parts.join('\n'), layout.width, layout.height, nextId(), name, options);

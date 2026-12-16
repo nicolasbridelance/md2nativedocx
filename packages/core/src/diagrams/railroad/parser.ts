@@ -36,10 +36,12 @@ export const MAX_NODES = 3000;
 export const MAX_DEPTH = 40;
 /** Most EBNF postfix operators read after one element. */
 const MAX_POSTFIX = 4;
+/** Largest repeat count `N *` kept; a larger one is drawn with this bound. */
+const MAX_COUNT = 9999;
 
 const HEADER = /^railroad(?:-(ebnf|abnf|peg))?-beta\b/i;
 
-type TokKind = 'id' | 'str' | 'special' | 'numval' | 'repeat' | 'class' | 'p' | 'meta';
+type TokKind = 'id' | 'str' | 'special' | 'numval' | 'repeat' | 'class' | 'p' | 'meta' | 'note';
 interface Tok {
   k: TokKind;
   v: string;
@@ -70,10 +72,24 @@ function unquoteTitle(raw: string): string {
   return t;
 }
 
-/** Split the body (the text after the header) into tokens for `dialect`. */
-function tokenize(body: string, dialect: RailroadDialect, warnings: string[]): Tok[] {
+/** A comment's text as a note: each line trimmed, blank lines dropped. */
+function noteText(comment: string): string {
+  return comment
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0)
+    .join('\n');
+}
+
+/**
+ * Split the body (the text after the header) into tokens for `dialect`. `plantuml` is PlantUML's EBNF: a
+ * `(* comment *)` is a note token, names may hold any letter (`été`), `3 *` is a repeat count, and `??` is an
+ * empty special sequence.
+ */
+function tokenize(body: string, dialect: RailroadDialect, warnings: string[], plantuml = false): Tok[] {
   const toks: Tok[] = [];
-  const idRe = dialect === 'abnf' ? /[A-Za-z][A-Za-z0-9-]*/y : /[A-Za-z_][\w-]*/y;
+  const idRe = dialect === 'abnf' ? /[A-Za-z][A-Za-z0-9-]*/y : plantuml ? /[\p{L}\p{N}_][\p{L}\p{N}_-]*/uy : /[A-Za-z_][\w-]*/y;
+  let notes = 0;
   let i = 0;
   let lineStart = true;
   let warnedChar = false;
@@ -105,6 +121,13 @@ function tokenize(body: string, dialect: RailroadDialect, warnings: string[]): T
     }
     if (dialect === 'ebnf' && body.startsWith('(*', i)) {
       const end = body.indexOf('*)', i + 2);
+      if (plantuml) {
+        const text = noteText(body.slice(i + 2, end < 0 ? body.length : end));
+        if (notes >= MAX_NODES) {
+          if (notes === MAX_NODES) warnings.push(`Railroad limited to ${MAX_NODES} notes; the other comments are not shown.`);
+        } else if (text.length > 0) toks.push({ k: 'note', v: text });
+        notes++;
+      }
       i = end < 0 ? body.length : end + 2;
       continue;
     }
@@ -161,6 +184,21 @@ function tokenize(body: string, dialect: RailroadDialect, warnings: string[]): T
         i = end < 0 ? body.length : end;
       }
       continue;
+    }
+
+    if (plantuml && body.startsWith('??', i)) {
+      toks.push({ k: 'special', v: '' });
+      i += 2;
+      continue;
+    }
+    if (plantuml) {
+      // ISO 14977 §5.7: `3 * aa` repeats `aa` exactly three times.
+      const count = at(/[0-9]+(?=[ \t]*\*)/y);
+      if (count) {
+        toks.push({ k: 'repeat', v: count[0] });
+        i += count[0].length;
+        continue;
+      }
     }
 
     if (dialect === 'ebnf' && ch === '?') {
@@ -246,7 +284,20 @@ class RuleParser {
     private readonly toks: Tok[],
     private readonly dialect: RailroadDialect,
     private readonly warnings: string[],
+    private readonly plantuml = false,
   ) {}
+
+  /** Whether the next token is a note (a PlantUML EBNF comment). */
+  atNote(): boolean {
+    return this.peek()?.k === 'note';
+  }
+
+  /** Whether `t` can start an element (a `-` before it is then an exception, not PlantUML's `}-`). */
+  startsElement(t: Tok | undefined): boolean {
+    if (!t) return false;
+    if (t.k === 'p') return t.v === '(' || t.v === '[' || t.v === '{';
+    return t.k !== 'meta' && t.k !== 'note';
+  }
 
   peek(offset = 0): Tok | undefined {
     return this.toks[this.pos + offset];
@@ -304,14 +355,24 @@ class RuleParser {
 
   sequence(): RailroadNode {
     const elements: RailroadNode[] = [];
+    // Notes read before an element: they go to the next element (or, at the end, to the last one).
+    const pending: string[] = [];
     for (;;) {
       if (this.atRuleStart()) break;
       if (this.dialect === 'ebnf' && elements.length > 0 && this.isP(',')) this.pos++;
+      while (this.atNote()) pending.push(this.toks[this.pos++]?.v ?? '');
       const term = this.term();
       if (!term) break;
+      // A note written right after an element is that element's.
+      while (this.atNote()) pending.push(this.toks[this.pos++]?.v ?? '');
+      addNote(term, pending.splice(0));
       elements.push(term);
     }
-    return elements.length === 1 && elements[0] ? elements[0] : this.node({ type: 'sequence', elements });
+    const last = elements[elements.length - 1];
+    if (last) addNote(last, pending);
+    const seq = elements.length === 1 && last ? last : this.node<RailroadNode>({ type: 'sequence', elements });
+    if (!last) addNote(seq, pending);
+    return seq;
   }
 
   /** One element with its prefix/postfix operators, or `undefined` when the next token starts none. */
@@ -327,6 +388,17 @@ class RuleParser {
         return this.node({ type: 'repeat', element: inner, min, max });
       }
       return this.primary();
+    }
+    if (this.plantuml && this.peek()?.k === 'repeat') {
+      const count = Math.min(parseInt(this.peek()?.v ?? '1', 10), MAX_COUNT);
+      this.pos++;
+      this.expect('*');
+      const inner = this.primary();
+      if (!inner) {
+        this.warnings.push('Railroad: a repeat count "N *" has nothing after it.');
+        return undefined;
+      }
+      return this.node({ type: 'repeat', element: inner, min: count, max: count });
     }
     if (this.dialect === 'peg' && (this.isP('&') || this.isP('!'))) {
       const op = this.peek()?.v ?? '!';
@@ -412,7 +484,12 @@ class RuleParser {
     this.depth--;
     this.expect(closer);
     if (t.v === '[') return this.node({ type: 'optional', element: inner });
-    if (t.v === '{') return this.node({ type: 'repeat', element: inner, min: 0, max: Infinity });
+    if (t.v === '{') {
+      // PlantUML's `{a}-`: one or more (a `-` followed by an element is an exception instead).
+      const oneOrMore = this.plantuml && this.isP('-') && !this.startsElement(this.peek(1));
+      if (oneOrMore) this.pos++;
+      return this.node({ type: 'repeat', element: inner, min: oneOrMore ? 1 : 0, max: Infinity });
+    }
     return inner;
   }
 
@@ -488,6 +565,12 @@ class RuleParser {
   }
 }
 
+/** Append `notes` to `node`'s note, one per line. */
+function addNote(node: RailroadNode, notes: string[]): void {
+  if (notes.length === 0) return;
+  node.note = [node.note, ...notes].filter((n) => n !== undefined && n.length > 0).join('\n');
+}
+
 /** An ABNF repeat prefix (RFC 5234 §3.6–3.7): `*` = 0..∞, `1*` = 1..∞, `2*5` = 2..5, `3` = exactly 3. */
 function abnfRepeat(repeat: string): { min: number; max: number } {
   if (repeat.includes('*')) {
@@ -559,15 +642,31 @@ function parseRailroadSource(text: string): RailroadParseResult {
     break;
   }
   if (sawFrontmatter) warnings.push('Railroad frontmatter/config is not supported and was ignored.');
+  return parseRailroadRules(lines.slice(bodyStart).join('\n'), dialect, warnings);
+}
 
-  const toks = tokenize(lines.slice(bodyStart).join('\n'), dialect, warnings);
-  const p = new RuleParser(toks, dialect, warnings);
+/**
+ * Read the rules of a railroad body (the text after its header) in `dialect`, adding problems to `warnings`.
+ * With `plantuml`, the EBNF of PlantUML's `@startebnf`: comments become notes (on the element they follow,
+ * above the rule they precede, or under the last rule), `{a}-` is one or more, `3 * a` exactly three, names
+ * may hold any letter and `??` is an empty special sequence. Never throws.
+ */
+export function parseRailroadRules(body: string, dialect: RailroadDialect, warnings: string[], plantuml = false): RailroadParseResult {
+  const toks = tokenize(body, dialect, warnings, plantuml);
+  const p = new RuleParser(toks, dialect, warnings, plantuml);
   const ast: RailroadDiagram = { dialect, rules: [] };
   const byName = new Map<string, RailroadRule>();
+  // Notes read between rules: the next rule's, or the diagram's end notes after the last one.
+  let ruleNotes: string[] = [];
 
   while (p.pos < toks.length) {
     const t = p.peek();
     if (!t) break;
+    if (t.k === 'note') {
+      p.pos++;
+      ruleNotes.push(t.v);
+      continue;
+    }
     if (t.k === 'meta') {
       p.pos++;
       if (t.key === 'title') ast.title = t.v;
@@ -578,7 +677,7 @@ function parseRailroadSource(text: string): RailroadParseResult {
     if (!p.atRuleStart()) {
       warnings.push(`Railroad: "${t.v}" does not start a rule (expected \`name ${dialect === 'peg' ? '<-' : '='} ...\`); skipped to the next rule.`);
       p.pos++;
-      while (p.pos < toks.length && !p.atRuleStart() && p.peek()?.k !== 'meta') {
+      while (p.pos < toks.length && !p.atRuleStart() && p.peek()?.k !== 'meta' && !p.atNote()) {
         const skipped = p.peek();
         p.pos++;
         if (skipped?.k === 'p' && skipped.v === ';') break;
@@ -602,11 +701,13 @@ function parseRailroadSource(text: string): RailroadParseResult {
       if (definition.type !== 'sequence' || definition.elements.length > 0) ast.rules.push({ name, definition });
       break;
     }
-    if (!p.isP(';') && !p.atRuleStart() && p.pos < toks.length && p.peek()?.k !== 'meta') {
+    if (!p.isP(';') && !p.atRuleStart() && p.pos < toks.length && p.peek()?.k !== 'meta' && !p.atNote()) {
       warnings.push(`Railroad rule "${name}": unexpected "${p.peek()?.v ?? ''}"; the rest of the rule was skipped.`);
       while (p.pos < toks.length && !p.isP(';') && !p.atRuleStart()) p.pos++;
     }
     if (p.isP(';')) p.pos++;
+    const notes = ruleNotes;
+    ruleNotes = [];
 
     const earlier = byName.get(name);
     if (op === '=/' && earlier) {
@@ -615,9 +716,10 @@ function parseRailroadSource(text: string): RailroadParseResult {
       earlier.definition = { type: 'choice', alternatives: [...(prev.type === 'choice' ? prev.alternatives : [prev]), definition] };
       continue;
     }
-    const rule: RailroadRule = { name, definition };
+    const rule: RailroadRule = { name, definition, ...(notes.length > 0 ? { notes } : {}) };
     ast.rules.push(rule);
     byName.set(name, rule);
   }
+  if (ruleNotes.length > 0) ast.endNotes = ruleNotes;
   return { ast, warnings };
 }

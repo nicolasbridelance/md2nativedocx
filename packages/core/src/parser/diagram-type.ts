@@ -61,6 +61,8 @@ export type DiagramType =
   | 'plantumlOutline'
   /** PlantUML `@startgantt`: same AST and drawing as `gantt`. */
   | 'plantumlGantt'
+  /** PlantUML `@startebnf`: same AST and drawing as `railroad`. */
+  | 'plantumlEbnf'
   /** PlantUML (`@startuml`) state diagram: same AST and drawing as `state`. */
   | 'plantumlState'
   /** PlantUML (`@startuml`) activity diagram (current syntax): drawn as a flowchart. */
@@ -215,6 +217,7 @@ function detectPlantUmlType(header: string, text: string): DiagramTypeInfo {
   if (start === 'mindmap') return { type: 'plantumlOutline', label: 'PlantUML mind map' };
   if (start === 'wbs') return { type: 'plantumlOutline', label: 'PlantUML work breakdown structure' };
   if (start === 'gantt') return { type: 'plantumlGantt', label: 'PlantUML Gantt diagram' };
+  if (start === 'ebnf') return { type: 'plantumlEbnf', label: 'PlantUML EBNF diagram' };
   if (start !== 'uml') return { type: 'plantuml', label: `PlantUML ${start}` };
   let sequenceLike = false;
   const lines = text.split(/\r?\n/).map((l) => l.trim());

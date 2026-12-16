@@ -270,6 +270,7 @@ export type {
   RailroadOptional,
   RailroadRepeat,
   RailroadSpecial,
+  RailroadNoted,
 } from './diagrams/railroad/types.js';
 
 // sequence module (Family E — lifelines, messages, activations, notes and block frames on a wpc:wpc canvas).

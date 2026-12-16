@@ -63,7 +63,14 @@ The maintainer asked for the PlantUML and draw.io types not handled yet.
   `bar` (a thin black `rect` preset, sized across the flow by the layout). Official page 13/13, arrows identical to
   PlantUML's pictures; checked in real Word 16 and LibreOffice, 0 schema errors in the drawings. Fixed on the way
   (published defect): a flowchart with a text-less start/end disc no longer becomes a SmartArt (huge black ellipses).
-5. Maybe `@startebnf` (railroad) and `@startjson`.
+- **EBNF** (step 5, done 2026-12-16): `ebnf-parser.ts` (type `plantumlEbnf`) strips the lines around the grammar and
+  hands it to the railroad parser in a PlantUML mode (`parseRailroadRules(body, 'ebnf', warnings, true)`): comments
+  become notes (`RailroadNoted.note`, `RailroadRule.notes`, `RailroadDiagram.endNotes`, optional, additive), `{a}-`,
+  `3 * a`, names in any script, `??`. Notes are folded-corner boxes: under their element, above their rule, under the
+  last rule, as in PlantUML's pictures. Official page 23/23, every rule read (example 15's own unbalanced brackets are
+  warnings); checked in real Word 16. Railroad diagrams now report `textFit` and warn below 7 pt (long grammars;
+  splitting into one drawing per page is in TODO §7).
+5. Maybe `@startjson`.
 Each new `DiagramType` also goes in `render-diagram.ts`, `render-diagram-odf.ts` (flowchart ones), the fuzz tests,
 `docs/coverage.md`, the READMEs, the MCP descriptions and `packages/web/src/diagram-input.mjs` (each new `@start…` word).
 Test bench: the examples in the `<textarea>` of each plantuml.com page (never committed), none may lose a line silently.

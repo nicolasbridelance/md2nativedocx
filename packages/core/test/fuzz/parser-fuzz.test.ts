@@ -400,6 +400,25 @@ test('fuzz: PlantUML Gantt lines never throw, and hostile text never reaches the
   );
 });
 
+test('fuzz: PlantUML EBNF lines never throw, and hostile text never reaches the XML raw', () => {
+  const line = fc.oneof(
+    hostileText.map((t) => `r = "${t}" | '${t}';`),
+    hostileText.map((t) => `(* ${t} *)`),
+    hostileText.map((t) => `r = a (* ${t} *), ? ${t} ?;`),
+    hostileText.map((t) => `title ${t}`),
+    hostileText.map((t) => `r = {${t}}-, 3 * [${t}];`),
+    hostileText.map((t) => t),
+    fc.constantFrom('a = b - c;', 'e = ??;', '<style>', '</style>', '!pragma compact', 'x = (y};', '(* open', '*)', 'r = 9 *;', 'été = "x";'),
+  );
+  fc.assert(
+    fc.property(fc.array(line, { maxLength: 12 }), (lines) => {
+      const source = `@startebnf\nr = "<w:evil/>";\n${lines.join('\n')}\n@endebnf`;
+      const { fragment } = renderDiagram(source);
+      assert.ok(!fragment.includes('<w:evil'));
+    }),
+  );
+});
+
 test('fuzz: PlantUML old activity syntax lines never throw, and hostile text never reaches the XML raw', () => {
   const line = fc.oneof(
     hostileText.map((t) => `--> "${t}"`),

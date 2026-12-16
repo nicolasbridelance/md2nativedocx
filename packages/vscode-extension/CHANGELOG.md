@@ -6,6 +6,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ## [Unreleased]
 
 ### Added
+- **PlantUML EBNF diagrams become editable Word diagrams** (`@startebnf`), drawn as railroad tracks like Mermaid's:
+  PlantUML's `{a}-` and `3 * a`, names in any script, and comments `(* … *)` shown as notes, as PlantUML shows them.
+- **A railroad diagram too long for the page now says so**: when its text falls under 7 pt, a warning advises
+  splitting the grammar (or its widest rule).
 - **More files export**: R Markdown (`.Rmd`) and the rarer spellings of Markdown (`.markdown`, `.mdown`, `.mkd`,
   `.mkdn`), and a file holding one diagram: Mermaid (`.mmd`, `.mermaid`) or PlantUML (`.puml`, `.plantuml`). The
   export lines, the right-click menus and the Word preview are there for each of them.
