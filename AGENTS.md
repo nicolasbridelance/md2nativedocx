@@ -36,7 +36,10 @@ Operating instructions for any AI coding agent (Claude Code, Cursor, Codex, or s
    translator never emits a macro or script (`office:scripts`, `office:event-listeners`,
    `script:event-listener`), a hyperlink or `xlink:href` to a URL (`text:a`, `draw:a`, `draw:image`,
    `draw:object`, `draw:plugin`, `draw:applet`, `draw:floating-frame`), a DDE source
-   (`office:dde-source`), or any object linked outside the package.
+   (`office:dde-source`), or any object linked outside the package. The same holds for `.drawio` (ADR 0020):
+   the draw.io translator never writes a `link`, a `UserObject`/`object` with properties, `placeholders`, an
+   image (`image=`, `shape=image`, `<img>`), a remote font, a `data:action`, a `stencil(…)` or a plugin, and
+   draw.io renders its labels as HTML, so every text is escaped twice (HTML, then the attribute).
 4. **Never build a subprocess command by string-concatenating input.** The Pandoc bridge (§5.4.a of
    the spec) must invoke Pandoc via `execFile`/`spawn` with an argument array, never via a shell
    string that interpolates a file path or diagram text.
@@ -202,6 +205,7 @@ All of these exist; `TESTING.md` says which ones CI runs and when:
 | `npm run test:fuzz -w packages/core` | property-based tests on the parser/translator boundary |
 | `npm run test:visual` | LibreOffice-headless render + pixel-diff regression (spec §9) |
 | `npm run test:oxml-validate` | Open XML **schema** validation against generated `.docx` files (`.NET` SDK required) — see "Diagnosing 'Word won't open the file'" below |
+| `npm run test:drawio` | every flowchart of the visual corpus and of `test-corpus/drawio/` opened in real draw.io (app.diagrams.net, in a headless Edge or Chrome the script starts): every cell kept, every shape known, every connector attached and following a moved shape, containers carrying their contents, no live HTML; screenshots for review (manual) |
 | `npm run test:odf-validate` | ODF **schema** validation against generated `.odt` files (Java required; ODF Toolkit `odfvalidator`, pinned by SHA-256) |
 | `npm run test:word-connectors` | flowchart connectors kept attached and redrawn by real Word after moves, save and reopen (Windows with desktop Word; manual) |
 | `npm run test:word-pagination` | a ~30-page document paginated by real Word: headings kept with their text, table header repeated, drawings within the page, landscape table section (Windows with desktop Word; manual) |
@@ -310,6 +314,7 @@ checklist tacked on at the end, it's load-bearing for the architecture itself.
 | XML injection via node/edge labels | Translator (§5.3) | Strict XML-escaping (`& < > " '`) of all user text before insertion into any `<a:t>` run or attribute |
 | XXE (XML External Entity) | Any XML parsing anywhere in the pipeline, including tests | DTD processing and external entity resolution disabled on every parser used |
 | External OOXML relationships (Follina-class, CVE-2022-30190) | Translator | Never emit `TargetMode="External"` or any remote reference — output must be fully self-contained |
+| HTML or links in a `.drawio` label, style values from the source (ADR 0020) | `.drawio` translator (`packages/core/src/translator/drawio-translator.ts`) | Labels, titles and page names escaped twice (draw.io renders `html=1` labels as HTML: only the `<b>`, `<i>`, `<br>` this project writes reach it); styles written from closed tables, colours only through `validateHexColor`; cell and page ids generated, never taken from the source; no link, image, custom property, placeholder, stencil or plugin; every number finite. Fuzz-tested (`parser-fuzz.test.ts`) and checked in real draw.io (`test:drawio`) |
 | ODF macros, scripts, external references | ODF translator (ADR 0013, spec 05 §7) | Never emit `office:scripts`, event listeners, `xlink:href` to a URL, `text:a`/`draw:a` links, DDE sources or linked objects; `test:odf-validate` must report zero errors |
 | Command injection | CLI and MCP server → Pandoc bridge (§5.4.a) | `execFile`/`spawn` with argument arrays only, never shell string interpolation |
 | Path traversal | CLI I/O paths, VS Code extension, MCP server (writes only `.docx` inside its root, never overwrites) | Resolve and validate paths against the expected root before any file operation |

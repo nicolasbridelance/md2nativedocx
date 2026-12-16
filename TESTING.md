@@ -14,7 +14,7 @@
 | 3 | [Real diagram corpus](#3-real-diagram-corpus) | `test-corpus/corpus/` | yes (regeneration + conformance) + manual Word review | real `.mmd` files from mermaid-js/mermaid go through the whole pipeline |
 | 4 | [Visual regression](#4-visual-regression) | `test-corpus/visual/`, `scripts/test-visual.mjs` | yes, on demand (LibreOffice required) | the actual render doesn't regress, not just the XML |
 | 5 | [Open XML schema validation](#5-open-xml-schema-validation) | `scripts/oxml-validator/`, `scripts/test-oxml-validate.mjs`, `scripts/test-odf-validate.mjs` | yes, on demand (.NET SDK / Java required) | the generated `.docx` conforms to the exact schema real Word enforces strictly — not just well-formed XML; same for `.odt` against the ODF schema |
-| 6 | [Native Word comparison](#6-native-word-comparison) | `tools/word-reference/`, `scripts/test-word-connectors.mjs`, `scripts/test-word-pagination.mjs` | no, manual, Windows with Word | OOXML structure compared against an authentic Word document; connectors kept attached and redrawn by Word itself; pagination of a long document by Word |
+| 6 | [Native Word comparison](#6-native-word-comparison) | `tools/word-reference/`, `scripts/test-word-connectors.mjs`, `scripts/test-word-pagination.mjs`, `scripts/test-drawio.mjs` | no, manual, Windows with Word (draw.io: Edge or Chrome and network) | OOXML structure compared against an authentic Word document; connectors kept attached and redrawn by Word itself; pagination of a long document by Word; the `.drawio` output opened and edited in real draw.io |
 | 7 | [Manual Word acceptance checklist](#7-manual-word-acceptance-checklist) | `test-corpus/word-verification/` | no, manual, real Word required | spec §9 release gate: known LibreOffice-only-verified defects and a crossing-heavy adversarial case, opened and eyeballed in actual Word |
 | 8 | [Historical spikes](#8-historical-spikes) | `docs/adr/spikes/` | no, archive | evidence that motivated ADR 0001/0002 |
 
@@ -191,6 +191,19 @@ Word lays a shape's text out in its preset's own text rectangle, often far small
 after any change to node sizes, spacing or presets. Known failure until the template declares East Asian
 fonts (`TODO.md`): one Chinese label, in a double circle. `--keep <dir>` keeps the Markdown and the
 `.docx`. Skips when Word is not installed; not in CI.
+
+`npm run test:drawio` (since 2026-12-16, ADR 0020) is the same idea for the `.drawio` output: every
+flowchart of `test-corpus/visual/fixtures/` and every file of `test-corpus/drawio/` (the other
+flowchart-family languages, rare shapes, nested containers, hostile labels) is converted by the real CLI and
+opened in app.diagrams.net through draw.io's own open path, in a headless Edge or Chrome the script starts
+with its own profile and drives through the DevTools protocol. For every page it fails when draw.io dropped a
+cell, does not know a shape name (an unknown one silently becomes a rectangle), when a connector is not
+attached at both ends or does not follow a shape moved at either end, when a container does not carry its
+contents, when draw.io's own save of the page loses a cell or an attachment, or when a label rendered live
+HTML. Each page is also written as a screenshot of draw.io's own render (`--shots <dir>`) for review;
+`--only <text>` narrows the inputs, and `.drawio` files given as arguments are checked as they are (that is
+how the check itself was shown to fail on a broken file). draw.io runs in the browser: no file is sent to a
+server. Skips without a browser or without network; not in CI.
 
 ## 7. Manual Word acceptance checklist
 

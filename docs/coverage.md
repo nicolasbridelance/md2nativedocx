@@ -127,6 +127,23 @@ A ```` ```plantuml ```` or ```` ```puml ```` block (or any source starting with 
 | JSON (`@startjson`) | Shapes, as PlantUML draws it | One rounded table per object (bold keys, values) or array (one column); a nested value is a dot and a dotted curved arrow to its own table, placed to the right. The arrows are Word connectors attached to the dot and to the table, so they follow a moved table. Numbers as written, keys in their order, `true` / `false` / `null` as `☒ true`, `☐ false`, `␀`, empty objects and arrays as small empty boxes; `#highlight "key" / "0"` fills the row. Markup reduced to its text (whole-cell bold and italic kept); images and links never kept. Ignored with a warning: `<style>`, `skinparam`, a highlight's `<<style>>`, the preprocessor (`!include` never followed). Text that is not JSON gives a note and says on which line reading stopped. Capped: 32 levels (deeper values shown as `…`), 5,000 values. |
 | YAML… | A visible note in the document and a warning | Not converted yet. |
 
+## In a `.drawio` file
+
+Since 2026-12-16 (ADR 0020), `md2nativedocx doc.md -o doc.drawio` writes one draw.io page per diagram. Drawn:
+the types drawn as flowcharts, the same as in a `.odt`: `flowchart`/`graph` (and text with no recognised
+header), `agentflow-beta`, `usecase-beta`, and PlantUML activity (both syntaxes), use case, component and
+deployment, mind map and WBS diagrams. Every other type gives a page holding a note, and a warning.
+
+| What | In draw.io |
+|---|---|
+| Node | draw.io's own shape (rhombus, cylinder, hexagon, document, card, delay, stick figure…), the same colours as in Word. A brace comment (`brace`, `brace-r`, `braces`) is a brace with its label beside it. Mermaid's flag (`>text]`) is draw.io's notched arrow with no head, which draws it exactly. |
+| Link | an edge attached to its two shapes, which follows a shape you move; dashed, thick, both ends, circle and cross ends kept, and UML's hollow triangle (which a `.odt` cannot draw). Several links on one side of a shape are spread along it (Word has one connection site a side). A loop is draw.io's own. An invisible link (`~~~`) is not written, with a warning. |
+| Subgraph | a container: its nodes and inner subgraphs are its children, and move with it. A folded subgraph (`view: collapsed`) is one grey rounded box. |
+| Title | the page's name (`title:`, else the heading before the block, else the file name). |
+| Text outside diagrams | not exported, and the CLI says so. |
+
+Checked in real draw.io by `npm run test:drawio` (see `TESTING.md`, chapter 6).
+
 ## What was ruled out, and the evidence
 
 These were each tried or examined against real Word files before being dropped. Reopen only with new

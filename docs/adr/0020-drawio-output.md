@@ -37,35 +37,42 @@ paquet. Le code va donc dans `core` (`src/translator/drawio-translator.ts` et `s
 `packages/cli`, où vit `convert()` parce qu'il lance Pandoc (ADR 0012). Ainsi, le CLI, le site, VS Code, Obsidian et le
 serveur MCP pourront l'appeler sans rien de plus.
 
-### 2. Forme de l'API : deux fonctions publiques
+### 2. Forme de l'API : deux fonctions publiques (et une aide)
 
 ```ts
 /** Un diagramme → une page draw.io. */
 export function renderDiagramDrawio(source: string, options?: DrawioRenderOptions): DrawioRenderResult;
 
-export interface DrawioRenderOptions extends CanvasOptions {
-  /** Nom de la page, affiché dans l'onglet de draw.io (défaut : le titre du diagramme, sinon « Page 1 »). */
-  pageName?: string;
+export interface DrawioRenderOptions extends GraphLimits {
+  /** Nom de la page quand le diagramme n'a pas de `title:` (défaut : le libellé du type, « Flowchart »…). */
+  fallbackPageName?: string;
   /** Longueur maximale de la source (défaut DEFAULT_MAX_SOURCE_LENGTH). */
   maxSourceLength?: number;
 }
 
+/** Une page : son nom en texte brut, son dessin déjà échappé. */
+export interface DrawioPage { name: string; graphModel: string }
+
 export interface DrawioRenderResult {
-  /** Un élément `<diagram>` complet, en clair, à placer dans `buildDrawioFile()`. */
-  page: string;
+  page: DrawioPage;
   metadata: RenderMetadata; // le type de `renderDiagram()` : type, libellé, avertissements, notes
 }
 
-/** Les pages, dans l'ordre → un fichier `.drawio` complet (`<mxfile>`). */
-export function buildDrawioFile(pages: readonly string[]): string;
+/** Les pages, dans l'ordre → un fichier `.drawio` complet (`<mxfile>`), ids `page-1`, `page-2`… */
+export function buildDrawioFile(pages: readonly DrawioPage[]): string;
+
+/** Une page qui ne porte qu'une note (diagramme trop grand, par exemple). */
+export function drawioNotePage(message: string, name: string): DrawioPage;
 ```
 
 - **Deux fonctions, et non une** : un Markdown peut porter plusieurs diagrammes, et draw.io sait mettre plusieurs pages
-  dans un fichier. L'appelant rend chaque bloc, puis assemble les pages. Tout le XML reste écrit par `core` : l'échappement
-  est fait en un seul endroit.
-- **Le nom suit `renderDiagramOdf()`.** Les mêmes erreurs typées sont levées : `DiagramTooLargeError`, et `RangeError` pour
-  une option hors bornes.
-- Les ids des pages et des cellules sont **produits par le traducteur** (`n1`, `e1`, `g1`…), jamais pris dans la source.
+  dans un fichier. L'appelant rend chaque bloc, puis assemble les pages.
+- **La page est un objet, pas un élément `<diagram>` déjà écrit** (changé au code, 2026-12-16) : `buildDrawioFile()` donne
+  les ids de page et échappe les noms. Aucun appelant ne peut donc produire deux pages au même id ou un nom mal échappé.
+- **`GraphLimits` et non `CanvasOptions`** : draw.io n'a pas de largeur de page à respecter, le dessin n'est jamais réduit.
+- **Le nom suit `renderDiagramOdf()`.** `DiagramTooLargeError` est levée comme ailleurs ; `drawioNotePage()` permet à
+  l'appelant de mettre une page à la place, comme le fait le CLI.
+- Les ids des cellules sont **produits par le traducteur** (`n1`, `e1`, `s1`…), jamais pris dans la source.
   Il ne peut donc y avoir ni collision avec les cellules réservées `0` et `1`, ni id hostile.
 
 ### 3. Ce que le fichier contient (phase 1)
@@ -102,7 +109,7 @@ positionnement de son traducteur actuel. Ce travail se fait sans nouvelle ADR, t
 - **CLI :** `-o x.drawio`, avec en entrée un fichier diagramme (`.mmd`, `.puml`…), qui donne une page, ou un Markdown,
   qui donne une page par bloc de diagramme, nommée d'après le titre Markdown qui précède. Le texte hors diagramme est
   ignoré et un message le dit. L'écriture passe par `writeOutputSafely`, comme pour les autres sorties. Un Markdown sans
-  diagramme est une erreur d'usage (code 2).
+  diagramme sort en code 1, comme pour le `.pptx` (l'entrée est valide, elle n'a rien à convertir).
 - **Plus tard, chacun par une petite étape à lui :** commande VS Code « Exporter le diagramme en .drawio », site,
   outil MCP. Rien de cela en phase 1.
 
@@ -168,3 +175,25 @@ Le fichier écrit sera ouvert dans draw.io, qui **rend les libellés `html=1` co
 - Le CLI accepte `.drawio` en sortie. Son message « use .docx, .odt or .pptx » change.
 - Une fois l'ADR acceptée : `AGENTS.md` (ligne de sécurité), `docs/coverage.md` (mention « aussi exporté en `.drawio` » par type, comme pour `.odt`), le manuel et le
   README sont mis à jour dans la même étape que le code.
+
+## État (2026-12-16)
+
+Construit sur la branche `feat/drawio-output` : `core` (`render-diagram-drawio.ts`, `translator/drawio-translator.ts`,
+modules partagés avec l'ODF : `parser/flowchart-family.ts`, `translator/connector-sides.ts`,
+`translator/flowchart-geometry.ts`), le CLI (`-o x.drawio`, `src/drawioExport.mjs`), les tests (unitaires, golden, fuzz,
+CLI) et `npm run test:drawio`, qui ouvre chaque sortie dans le vrai draw.io.
+
+Ce que la vérification dans draw.io a appris, et que le code applique :
+
+- **Un libellé échappé une seule fois devient du HTML actif** dans draw.io (un `<img>` rendu comme tel, vu le
+  2026-12-16 avec un fichier volontairement faux) : le double échappement n'est pas une précaution de principe.
+- **draw.io tourne les points d'attache avec la forme** (`direction=south` : le haut devient la droite ; `north` : la
+  gauche) mais pas avec `flipH`/`flipV`. Le traducteur demande le point qui, tourné, tombe du côté voulu (`ownPoint`).
+- **Plusieurs flèches sur un même côté** se superposaient au milieu de ce côté (Word n'a qu'un site par côté) : elles
+  sont réparties le long du côté, dans l'ordre de ce vers quoi elles vont.
+- L'accolade de draw.io (`curlyBracket`) occupe toute la largeur de sa cellule : l'accolade est donc une cellule étroite,
+  son libellé à côté (`labelWidth`), et la seconde accolade d'une paire en est une cellule enfant.
+
+Reste (hors phase 1) : les autres types, un par un ; la commande VS Code, le site et l'outil MCP ; deux flèches croisées
+qui partagent un même couloir horizontal sur une partie de leur trajet (défaut du tracé commun, aussi dans Word et
+l'`.odt`, noté dans `TODO.md`).

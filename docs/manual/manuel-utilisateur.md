@@ -24,7 +24,7 @@
 | Date | 5 octobre 2026 |
 | Licence | CC0 1.0 (domaine public) |
 | Dépôt | github.com/nicolasbridelance/md2nativedocx |
-| Sorties | `.docx` (via Pandoc) et `.pptx` |
+| Sorties | `.docx` et `.odt` (via Pandoc), `.pptx` et `.drawio` |
 | Diagrammes | 32 types Mermaid, formes natives modifiables |
 | Exécution | 100 % locale, sans référence distante |
 
@@ -48,6 +48,7 @@ md2nativedocx transforme un document Markdown contenant des diagrammes Mermaid e
 
 - Word : `md2nativedocx document.md -o document.docx`
 - Présentation : `md2nativedocx deck.md -o deck.pptx` (une diapositive par bloc Mermaid, titrée avec le titre précédent, sinon avec le `title:` du diagramme ; avec les deux, le `title:` s'affiche sous le titre s'il en diffère). L'option `--show-source` affiche le code Mermaid à côté de chaque diagramme.
+- draw.io : `md2nativedocx document.md -o document.drawio` (une page draw.io par diagramme, nommée d'après le `title:` du diagramme, sinon le titre qui le précède). Chaque page est faite des formes de draw.io lui-même, de flèches attachées qui suivent une forme déplacée, et de conteneurs pour les sous-graphes, qui emportent leur contenu. Pour l'instant, les organigrammes et les types dessinés comme eux (activité, cas d'utilisation, composants et cartes mentales PlantUML, flux d'agents) ; un autre type donne une page portant une note, et un avertissement. Le texte hors diagrammes n'est pas exporté.
 - Les diagrammes s'écrivent dans un bloc de code `mermaid`.
 
 ## Sur le site

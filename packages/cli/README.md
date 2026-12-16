@@ -1,6 +1,6 @@
 # @md2nativedocx/cli
 
-Convert **Markdown to native Word (`.docx`)**, LibreOffice (`.odt`) or PowerPoint (`.pptx`). Each element
+Convert **Markdown to native Word (`.docx`)**, LibreOffice (`.odt`), PowerPoint (`.pptx`) or draw.io (`.drawio`). Each element
 becomes the Word feature it stands for: styles, footnotes and Word equations; **Mermaid and PlantUML
 diagrams as editable shapes, SmartArt and charts**, not pictures; numbered captions and cross-references as
 Word fields; formatted citations; CriticMarkup as tracked changes and comments; callouts as styled boxes.
@@ -55,12 +55,12 @@ The input is Markdown (`.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`, Quarto `.q
 holding one diagram: Mermaid (`.mmd`, `.mermaid`) or PlantUML (`.puml`, `.plantuml`), converted as that diagram alone.
 
 ```
-Usage: md2nativedocx <input.md> -o <output.docx|output.odt|output.pptx> [options]
+Usage: md2nativedocx <input.md> -o <output.docx|output.odt|output.pptx|output.drawio> [options]
        md2nativedocx <input.docx> -o <output.md> [--images <folder>] [--allow-large-input]
        md2nativedocx <edited.docx> --merge-into <original.md> -o <merged.md> [options]
 
 Options:
-  -o, --output <file>   Output .docx, .odt or .pptx path (required)
+  -o, --output <file>   Output .docx, .odt, .pptx, .drawio or (from a .docx) .md path (required)
   --show-source         .pptx only: show each diagram's Mermaid source beside it
   --reference-doc <file>
                         Word template (.docx) whose styles, page and headers the export uses
@@ -184,6 +184,21 @@ writes the whole file, with a reference document and template shipped in `assets
 `THIRD_PARTY_NOTICES.md` for the template's BSD-3 notice).
 
 From code: `convert(markdown, { format: 'odt' })`.
+
+### draw.io (`.drawio`)
+
+```sh
+md2nativedocx doc.md -o doc.drawio
+md2nativedocx flow.mmd -o flow.drawio
+```
+
+Writes one draw.io file (diagrams.net), one page per diagram, named after the diagram's `title:`, else the
+heading before it (the file name, for a `.mmd` or `.puml`). Each page is draw.io's own shapes (diamonds,
+cylinders, stick figures…), connectors attached to them that follow a shape you move, and subgraphs as
+containers that carry their contents; `classDef`/`style`/`linkStyle` colours kept. Flowcharts and the types
+drawn as flowcharts (PlantUML activity, use case, component and mind map diagrams, agent flows, use case
+diagrams) for now; any other type becomes a page holding a note, and a warning. Text outside diagrams is not
+exported. Pandoc is not involved. The file is plain, uncompressed XML: it reads in a Git diff.
 
 ## From Word back to Markdown
 

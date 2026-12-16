@@ -73,7 +73,7 @@ npx -y @md2nativedocx/cli report.md -o report.docx
 
 | Option | Use |
 |---|---|
-| `-o file.odt` / `-o file.pptx` | LibreOffice document (flowcharts as shapes) / one slide per diagram |
+| `-o file.odt` / `-o file.pptx` / `-o file.drawio` | LibreOffice document (flowcharts as shapes) / one slide per diagram / one draw.io page per flowchart |
 | `--reference-doc template.docx` | the user's Word template: styles, page, headers |
 | `--toc` | a table of contents |
 | `--lang fr-FR` | document language when the front matter sets none |

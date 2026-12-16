@@ -114,9 +114,15 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    un avertissement le dit depuis le 2026-12-16. Le vrai remède, un dessin par page de règles, touche au contrat
    « un diagramme = un paragraphe » (contrôle de contenu de l'ADR 0018, texte alternatif, aperçu) : à décider.
 8. **draw.io dans les deux sens** (§4, décision du mainteneur le 2026-11-20) : sortie `.drawio` d'abord,
-   import ensuite. Sortie : ADR 0020 **proposée** le 2026-12-16 (code dans `core`, `renderDiagramDrawio()` +
-   `buildDrawioFile()`, famille flowchart d'abord, `-o x.drawio` dans le CLI) ; attend l'accord du mainteneur
-   sur ses quatre questions avant tout code.
+   import ensuite. **Sortie, phase 1 faite le 2026-12-16** (ADR 0020, acceptée sur délégation du mainteneur) :
+   `renderDiagramDrawio()` / `buildDrawioFile()` dans `core`, `-o x.drawio` dans le CLI, la famille flowchart, vérifiée
+   dans le vrai draw.io par `npm run test:drawio` (42 pages, 0 problème). Non publié. Suite, un type à la fois : classes,
+   états, ER (`shape=table`), séquence (`umlLifeline`) ; puis la commande VS Code, le site, l'outil MCP. Puis l'import
+   (ADR 0017).
+   Vu pendant ce travail, défaut du tracé commun (Word, `.odt` et `.drawio`) : deux flèches qui se croisent entre deux
+   rangs (A → D et B → C, A et B au-dessus de C et D) prennent le même couloir horizontal à mi-hauteur et s'y superposent
+   sur une partie du trajet (`test-corpus/drawio/activity.puml`, branches Ship/Back-order vers Invoice/Notify). Remède à
+   étudier : décaler ces couloirs, comme `parallel-edges.ts` le fait pour deux liens entre les mêmes nœuds.
 9. **ODF phase 2, mesure seulement** (§0) : convertir les formes déjà produites pour Word vers ODF sur
    trois types variés, puis décider. Ne pas étendre aux 28 types avant cette mesure.
 10. **Entretien au fil de l'eau** (§2) : manuel, défaut `crossing-stress-bipartite`.
@@ -1018,7 +1024,8 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   éditeur, Open VSX, Obsidian, étoiles datées, trafic du dépôt et ses sources.
 - **draw.io, dans les deux sens : décidé par le mainteneur le 2026-11-20** (point 8 de l'ordre de
   travail ; extension du périmètre de la règle 1 accordée). Sortie `.drawio` par diagramme d'abord
-  (depuis le modèle positionné, avant DrawingML), import `.drawio` → formes Word ensuite. L'import lit un
+  (depuis le modèle positionné, avant DrawingML ; phase 1 faite le 2026-12-16, ADR 0020, voir l'ordre de travail,
+  point 8), import `.drawio` → formes Word ensuite. L'import lit un
   fichier extérieur : ses limites de sécurité sont décidées (ADR 0017 et tableau d'`AGENTS.md`, accord du
   2026-12-14), le lecteur reste à écrire. SVG par diagramme en complément. VSDX seulement sur demande.
 
