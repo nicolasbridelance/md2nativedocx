@@ -1,0 +1,14 @@
+agentflow-beta LR
+  brief["Release brief"]@{ shape: input }
+  flow writer["Drafting Agent"]
+    draft["Draft"]@{ shape: task }
+    lookup["search"]@{ shape: tool }
+    ok["Good?"]@{ shape: decision }
+    draft --> lookup -- yes --> ok
+  end
+  flow reviewer["Review Agent"]
+    check["Check"]@{ shape: refdoc }
+  end
+  brief --> writer
+  ok --> check
+  check -- no --> draft

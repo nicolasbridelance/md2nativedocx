@@ -1,0 +1,11 @@
+@startuml
+() HTTP
+cloud "Internet" as net
+net --> [Web app]
+[Web app] --> HTTP
+HTTP - [API]
+[API] ..> [Database] : uses
+node "Server" {
+  [API]
+}
+@enduml

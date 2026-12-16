@@ -1,0 +1,12 @@
+@startuml
+left to right direction
+actor Customer
+actor "Bank clerk" as Clerk
+rectangle Bank {
+  usecase "Open account" as UC1
+  usecase "Withdraw" as UC2
+}
+Customer --> UC1
+Customer --> UC2
+Clerk --> UC1
+@enduml

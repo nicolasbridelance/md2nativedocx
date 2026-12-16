@@ -21,6 +21,7 @@
     "test:oxml-validate": "node scripts/test-oxml-validate.mjs",
     "test:odf-validate": "node scripts/test-odf-validate.mjs",
     "test:odf-connectors": "node scripts/test-odf-connectors.mjs",
+    "test:drawio": "node scripts/test-drawio.mjs",
     "test:word-connectors": "node scripts/test-word-connectors.mjs",
     "test:word-pagination": "node scripts/test-word-pagination.mjs",
     "test:word-overflow": "node scripts/test-word-overflow.mjs",

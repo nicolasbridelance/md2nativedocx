@@ -1,0 +1,8 @@
+flowchart TD
+  A["<img src=x onerror=alert(1)>"] -->|"<script>alert(2)</script>"| B["&lt;b&gt; &amp; &quot;quotes&quot; ' & <a href='javascript:x'>link</a>"]
+  B --> C["`**bold** and _italic_ <br/> second line`"]
+  subgraph S["<iframe src=//evil>"]
+    C
+  end
+  classDef bad fill:#zzz;stroke:url(javascript:alert(1)),color:red;expression(x)
+  class C bad

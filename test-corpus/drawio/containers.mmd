@@ -1,0 +1,19 @@
+flowchart LR
+  A[Outside] --> S1
+  subgraph S1[Outer]
+    direction TB
+    B[In outer] --> S2
+    subgraph S2[Inner]
+      C[Deep] --> D[Deeper]
+    end
+  end
+  D --> E[Back outside]
+  A --> D
+  B --> B
+  E --> A
+  E --> A
+  subgraph F[Folded]
+    G[Hidden]
+  end
+  F@{ view: collapsed }
+  E --> F

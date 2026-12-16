@@ -1,0 +1,11 @@
+flowchart TD
+  A@{ shape: brace-r, label: "Right brace comment" } --> B@{ shape: lightning-bolt, label: "Bolt" }
+  B --> C@{ shape: f-circ }
+  C --> D@{ shape: lin-cyl, label: "Lined" }
+  D --> E@{ shape: h-cyl, label: "Horizontal cylinder" }
+  E --> F>Flag shape]
+  F --> G@{ shape: brace-l, label: "Left brace with a much longer comment that wraps" }
+  G --> H[/Lean right/] --> I[\Lean left\] --> J[/Trapezoid\] --> K[\Inverted trapezoid/]
+  K --> L(((Double circle)))
+  style B fill:#ffcc00,stroke:#aa5500,color:#202020
+  linkStyle 0 stroke:#ff0000,stroke-width:4px

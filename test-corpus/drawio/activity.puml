@@ -1,0 +1,16 @@
+@startuml
+title Order handling
+start
+:Receive order;
+if (In stock?) then (yes)
+  :Ship;
+else (no)
+  :Back-order;
+endif
+fork
+  :Invoice;
+fork again
+  :Notify;
+end fork
+stop
+@enduml

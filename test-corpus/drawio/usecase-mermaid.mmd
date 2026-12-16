@@ -1,0 +1,12 @@
+usecase-beta
+direction LR
+actor Customer("Buyer")
+actor Support
+systemBoundary Shop
+  Browse("Browse catalogue")
+  Checkout[Checkout]
+end
+Customer --> Browse
+Customer -- "starts checkout" --> Checkout
+Checkout ..> : include Browse
+Support --> Checkout
