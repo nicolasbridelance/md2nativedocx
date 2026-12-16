@@ -1,0 +1,29 @@
+@startuml
+title Library
+package Lending {
+  class Loan {
+    - start : Date
+    - due : Date
+    + isLate() : boolean
+  }
+  class Member
+}
+abstract class Item {
+  # title : String
+  {abstract} + checkOut()
+}
+class Book extends Item
+class Disc extends Item
+interface Reservable {
+  + reserve(m : Member)
+}
+enum Status {
+  AVAILABLE
+  LENT
+}
+Item ..|> Reservable
+Member "1" -- "0..*" Loan
+Loan --> "1" Item : covers
+Item *-- Status
+note right of Loan : one per item
+@enduml

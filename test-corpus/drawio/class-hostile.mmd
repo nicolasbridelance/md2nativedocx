@@ -1,0 +1,12 @@
+classDiagram
+  class Evil["<img src=x onerror=alert(1)>"] {
+    +String "<script>alert(2)</script>"
+    +run(a & b) <b>bold</b>
+  }
+  class Other {
+    <<"><svg onload=alert(3)>>>
+  }
+  Evil "<i>1</i>" --> "&amp;" Other : <a href='javascript:x'>link</a>
+  note for Evil "<iframe src=//evil>"
+  Evil --() Itf
+  style Other fill:url(javascript:alert(1)),stroke:#zzz,color:expression(x)

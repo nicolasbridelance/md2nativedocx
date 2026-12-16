@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * The `.drawio` output checked in real draw.io (ADR 0020, "Vérification"): the flowcharts of the visual corpus
- * and the draw.io fixtures (`test-corpus/drawio/`) are converted by the real CLI, one file each, and each file
+ * The `.drawio` output checked in real draw.io (ADR 0020, "Vérification"): the flowcharts and class diagrams of
+ * the visual corpus and the draw.io fixtures (`test-corpus/drawio/`) are converted by the real CLI, one file each, and each file
  * is opened in app.diagrams.net through draw.io's own open path, in a browser this script starts (its own
  * profile, headless, driven through the DevTools protocol). For every page it checks that:
  *   - draw.io kept every cell of the file (none dropped or merged on open);
@@ -54,7 +54,7 @@ async function main() {
   const inputs = [
     ...readdirSync(visual)
       .filter((f) => f.endsWith('.mmd'))
-      .filter((f) => /^\s*(graph|flowchart)\b/.test(readFileSync(join(visual, f), 'utf8').split('\n').find((l) => l.trim() && !l.trim().startsWith('%%')) ?? ''))
+      .filter((f) => /^\s*(graph|flowchart|classDiagram)\b/.test(readFileSync(join(visual, f), 'utf8').split('\n').find((l) => l.trim() && !l.trim().startsWith('%%')) ?? ''))
       .map((f) => join(visual, f)),
     ...readdirSync(own)
       .filter((f) => /\.(mmd|puml)$/.test(f))

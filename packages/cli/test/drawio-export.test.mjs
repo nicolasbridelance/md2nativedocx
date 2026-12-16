@@ -50,6 +50,24 @@ test('a diagram file: one page, named after the file; no note about Markdown tex
   });
 });
 
+test('class diagrams, Mermaid and PlantUML, become pages of draw.io UML classes', () => {
+  withDir((dir) => {
+    const md = join(dir, 'model.md');
+    writeFileSync(
+      md,
+      '# Domain\n\n```mermaid\nclassDiagram\n  class Order {\n    +total() Money\n  }\n  Order "1" *-- "*" Line\n```\n\n## Library\n\n```plantuml\n@startuml\nclass Loan\nMember -- Loan\n@enduml\n```\n',
+    );
+    const r = spawnSync('node', [cli, md, '-o', join(dir, 'model.drawio')], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /Wrote model\.drawio \(2 pages\)/);
+    assert.doesNotMatch(r.stderr, /not converted/);
+    const file = readFileSync(join(dir, 'model.drawio'), 'utf8');
+    assert.equal((file.match(/style="swimlane;/g) ?? []).length, 4);
+    assert.match(file, /value="\+total\(\) Money"/);
+    assert.match(file, /startArrow=diamondThin;startFill=1/);
+  });
+});
+
 test('a type not drawn yet becomes a note page and a warning in the log, the file still written', () => {
   withDir((dir) => {
     const md = join(dir, 'pie.md');

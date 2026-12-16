@@ -1,0 +1,45 @@
+---
+title: Shop domain
+---
+classDiagram
+  direction TB
+  namespace Catalogue {
+    class Product {
+      <<abstract>>
+      +String sku
+      +Money price
+      +describe() String
+    }
+    class Book {
+      +String isbn
+    }
+    class Category
+  }
+  namespace Ordering {
+    class Order {
+      -List~Line~ lines
+      +total() Money
+      +place() void
+    }
+    class Line {
+      +int quantity
+    }
+  }
+  class Payable {
+    <<interface>>
+    +pay(Money amount) bool
+  }
+  class Customer
+  Product <|-- Book
+  Order ..|> Payable
+  Order "1" *-- "1..*" Line : contains
+  Line --> Product
+  Category o-- Product : groups
+  Customer "1" --> "*" Order : places
+  Order ..> Customer : notifies
+  Customer -- Category
+  Product .. Payable
+  Customer --() Auditable
+  note for Order "Totals are computed<br>from the lines"
+  note "Prices in euros"
+  style Customer fill:#FCE4D6,stroke:#C55A11,color:#7F3F00
