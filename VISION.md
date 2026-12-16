@@ -67,8 +67,12 @@ These are design leanings for steps 2 and 3, to be tested and turned into ADRs o
   ADR 0016 are the first step), with heuristic matching only as a fallback when they are lost.
 - **Fidelity levels, said honestly.** Semantic (nodes, relations, properties kept), structural (identifiers, groups,
   native objects kept), geometric (positions and manual adjustments kept). Geometry is the hard one, and
-  free-form architecture drawings may need it where declarative diagrams do not. Where a level is not guaranteed,
-  the tool says so rather than promising a perfect bijection.
+  free-form architecture drawings may need it where declarative diagrams do not.
+- **Bijection guaranteed on a declared scope; acceptance and tolerance for everything else** (maintainer,
+  2026-12-16). Inside the scope, Markdown → Word → Markdown gives back the same document, and that is proven by a
+  public conformance test, not asserted. Outside it, anything is accepted and nothing is silently lost: kept,
+  recovered when interpretable, reported when not (principle 1). "Nothing lost" is said publicly only for what the
+  test covers, and the scope grows as the test does.
 - **One intermediate model for Word and VS Code.** Two interfaces, the same structured representation.
 
 ### A limit to name: where a diagram's text is kept

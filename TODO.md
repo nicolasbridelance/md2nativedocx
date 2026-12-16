@@ -118,18 +118,26 @@ Détail, mesures et captures : [`docs/specs/audit-site-2026-12.md`](docs/specs/a
 **Notre position (mainteneur, 2026-12-16).** La promesse est l'**interopérabilité Word ⇄ Markdown** dans son
 ensemble (VISION.md : un document, deux langages, rien de perdu, aucun éditeur imposé). Les diagrammes en
 objets natifs (Mermaid, PlantUML, bientôt draw.io) en sont un aspect, le plus visible, pas la promesse
-elle-même. Le site doit le dire dans cet ordre.
+elle-même. Le site doit le dire dans cet ordre. « Sans rien perdre » = **bijection garantie sur un périmètre
+déclaré, acceptation et tolérance pour tout le reste** (VISION.md). Le projet se situe **dans la lignée de
+Pandoc**, construit sur lui et en hommage : le dire, crédits visibles, jamais d'affiliation suggérée.
 
 **Concurrents.** mdtoword.org et markdowntoword.io : convertisseurs génériques Markdown ⇄ Word, diagrammes en
 images. MermaidToWord.com : spécialiste d'un aspect seulement, quelques diagrammes Mermaid (organigramme,
 séquence, architecture, Gantt) en formes natives, tous les autres en images, un diagramme à la fois, pas de
 document entier ni de retour vers Markdown. Site récent et actif (première archive le 2026-12-04, sitemap du
 2026-12-15) : sa page est nette et montre le résultat tout de suite, c'est ce qu'on lui prend en exemple, pas
-son périmètre. Ne pas se positionner contre lui sur les diagrammes : il en couvre une petite partie.
+son périmètre. Ne pas l'attaquer ni se définir contre lui, mais ne pas lui laisser la requête « mermaid to
+word » : les pages de conversion Mermaid et PlantUML restent parmi les plus soignées du site. Les diagrammes
+sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 
-- [ ] **Titre et promesse de l'accueil**, six langues : dire l'interopérabilité dans les deux sens, les
-  diagrammes modifiables en preuve. À trancher par le mainteneur parmi les propositions de l'audit (§3).
-  Garder la requête « Markdown vers Word (.docx) » dans le `<title>` (voir la section suivante).
+- [ ] **Test de conformance aller-retour**, préalable à la promesse : Markdown → `.docx` → Markdown sur le
+  corpus public, en CI, comparé au texte d'origine. Ce qu'il couvre définit le périmètre de la bijection ;
+  une page du site (et `docs/coverage.md`) le dit, avec ce qui est accepté et toléré au-delà.
+- [ ] **Titre et promesse de l'accueil**, six langues : *Markdown ⇄ Word, sans rien perdre* (décidé le
+  2026-12-16), adossé au test ci-dessus et à la page du périmètre ; d'ici là, *Le même document, en Markdown
+  et en Word*. Les diagrammes modifiables en preuve dans le sous-titre, juste sous le titre. Garder la requête
+  « Markdown vers Word (.docx) » dans le `<title>` (voir la section suivante).
 - [ ] **Aperçu instantané** : l'exemple par défaut rendu à la construction du site, montré tant que le moteur
   charge (aujourd'hui : page blanche au premier passage).
 - [ ] **La preuve en image** : la vidéo du geste dans Word (`docs/showcase/`) sur l'accueil, image fixe si

@@ -56,6 +56,13 @@ preuve, dans le sous-titre. Pistes, à trancher par le mainteneur :
 
 Le `<title>` garde la requête exacte (*Markdown vers Word (.docx) et retour*).
 
+**Décision du mainteneur (2026-12-16).** « Sans rien perdre » veut dire : **bijection garantie sur un périmètre
+déclaré, acceptation et tolérance pour tout le reste** (VISION.md, *Direction for the round trip*). Le titre
+*Markdown ⇄ Word, sans rien perdre* est retenu, à condition d'être adossé au test de conformance aller-retour et
+à une page qui dit le périmètre couvert ; tant que ce test n'existe pas, *Le même document, en Markdown et en Word*
+sert de titre. Le projet se présente dans la lignée de Pandoc, construit sur lui et en hommage, sans jamais laisser
+croire à une affiliation.
+
 ## 4. Constats par thème
 
 ### 4.1 Premier écran et conversion
