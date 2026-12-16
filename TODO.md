@@ -116,11 +116,11 @@ aller-retour V3 avec retouches gardées (§5.4).
 Détail, mesures et captures : [`docs/specs/audit-site-2026-12.md`](docs/specs/audit-site-2026-12.md).
 
 **Notre position (mainteneur, 2026-12-16).** La promesse est l'**interopérabilité Word ⇄ Markdown** dans son
-ensemble (VISION.md : un document, deux langages, rien de perdu, aucun éditeur imposé). Les diagrammes en
+ensemble (VISION.md : un document, en Markdown et en Word ; rien de perdu ; aucun éditeur imposé). Les diagrammes en
 objets natifs (Mermaid, PlantUML, bientôt draw.io) en sont un aspect, le plus visible, pas la promesse
 elle-même. Le site doit le dire dans cet ordre. « Sans rien perdre » = **bijection garantie sur un périmètre
-déclaré, acceptation et tolérance pour tout le reste** (VISION.md). Le projet se situe **dans la lignée de
-Pandoc**, construit sur lui et en hommage : le dire, crédits visibles, jamais d'affiliation suggérée.
+déclaré ; tout le reste accepté, toléré et géré au mieux** (VISION.md, principe 1). Le projet se tient **à côté de Pandoc**, avec
+sa propre épaisseur (diagrammes natifs, complément Word, extensions) : le dire, crédits visibles, jamais d'affiliation suggérée.
 
 **Concurrents.** mdtoword.org et markdowntoword.io : convertisseurs génériques Markdown ⇄ Word, diagrammes en
 images. MermaidToWord.com : spécialiste d'un aspect seulement, quelques diagrammes Mermaid (organigramme,
@@ -884,7 +884,7 @@ LibreOffice, `test:oxml-validate`, puis un fichier `smartart-vNN-*` ouvert dans 
   lit le HTML, ce serait surtout un point d'entrée de plus dans le CLI et le site.
 ### Alignement avec `VISION.md` (2026-12-15)
 
-Ce qui manque encore pour tenir la vision, rattaché à son étape. Chaque item passe par un ADR avant tout code, et aucun ne
+Ce qui manque encore pour tenir la vision, rattaché à son étape (spec 03, annexe A). Chaque item passe par un ADR avant tout code, et aucun ne
 change l'ordre de travail ci-dessus (choix du mainteneur).
 
 - [ ] **Étape 2, identité stable au-delà des flowcharts** : séquence, classes, états, ER (l'identité est faite pour les
@@ -896,7 +896,7 @@ change l'ordre de travail ci-dessus (choix du mainteneur).
 - [ ] **Étapes 4 et 5, corpus de conformité public** et contrat de `convert()` / `renderDiagram()` documenté (§2bis).
 - [ ] **Critères mesurables** plutôt que « le meilleur » : N cycles Word ⇄ Markdown sans dérive sur le corpus (`test-corpus/`).
 
-À débattre, **non engagé** (voir `VISION.md`, « Direction ») : positions déplacées à la main gardées (niveau « géométrique »,
+À débattre, **non engagé** (voir spec 03, annexe A.2) : positions déplacées à la main gardées (niveau « géométrique »,
 demande un layout contraint que Dagre n'offre pas, et ne doit pas salir le Markdown), reconnaissance par graphe quand les
 identifiants disparaissent (une fausse correspondance serait une perte silencieuse : préférer demander), modèle canonique de tout
 ce que Word contient (hors périmètre, règles 1 et 7).

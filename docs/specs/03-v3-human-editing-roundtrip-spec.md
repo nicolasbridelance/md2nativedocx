@@ -329,3 +329,43 @@ Mermaid -> Word -> human edit -> semantic diff -> LLM -> revised Mermaid
 ```
 
 If that works, the project has moved from export tooling to a collaboration surface between humans and machines.
+
+## Appendix A. Path and round-trip leanings (moved from `VISION.md`, 2026-12-16)
+
+`VISION.md` was rewritten on 2026-12-16 to fit on one page; its path and its round-trip leanings moved here
+unchanged in substance. `TODO.md` (section 4, *Alignement avec `VISION.md`*) refers to these step numbers.
+
+### A.1 The path
+
+The steps overlap: the library boundary, the API and the tests are designed in from the start, not added at the end.
+
+| # | Step | Aim |
+|---|---|---|
+| 1 | **Engine** | The most faithful converter: native, editable Office objects, a round trip that survives several cycles without drifting |
+| 2 | **Intelligent round trip** | Edit in Word, get Markdown back with no silent loss (ADR 0014, ADR 0015) |
+| 3 | **One system, several editors** | Word and VS Code as two interfaces to the same document model (ADR 0016) |
+| 4 | **Reusable infrastructure** | A library and API other tools depend on rather than rewrite (ADR 0012) |
+| 5 | **Standard by adoption** | A public conformance corpus and open integrations |
+| 6 | **Ecosystem support** | Sponsorship, credits, outside contributors |
+
+Where each step stands: `HANDOVER.md`.
+
+### A.2 Leanings for steps 2 and 3
+
+To be tested and turned into ADRs one by one. None is decided by being written here.
+
+- **Semantic first, geometry second.** For declarative diagrams (flowchart, sequence, Gantt, class, state, ER) the
+  source text is the model and the Word shapes are its rendering. Editing goes through the diagram's concepts (nodes,
+  relations, messages, tasks), not through shape coordinates (ADR 0016).
+- **Permissive on import, rigorous on export.** An edit made in Word without any add-in is never an error. It is
+  recovered when interpretable (renamed node, added or removed connector), preserved when not, never silently
+  destroyed. Four levels: recognised, interpretable, ambiguous (ask), not representable (kept as native, reported).
+- **Three-way reconciliation as a core component**, independent of the add-in and of the renderer: the original
+  model, the current Word objects and the current Markdown, with explicit conflicts. ADR 0015 is its first form.
+- **Stable identifiers** for diagrams, nodes and relations, carried by the document itself (the custom XML parts of
+  ADR 0016 and ADR 0018), with heuristic matching only as a fallback when they are lost.
+- **Fidelity levels, said honestly.** Semantic (nodes, relations, properties kept), structural (identifiers, groups,
+  native objects kept), geometric (positions and manual adjustments kept). Geometry is the hard one; free-form
+  architecture drawings may need it where declarative diagrams do not. The guaranteed bijection of `VISION.md`
+  (principle 1) is declared level by level, as the conformance test covers it.
+- **One intermediate model for Word and VS Code.** Two interfaces, the same structured representation.

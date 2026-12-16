@@ -57,11 +57,11 @@ preuve, dans le sous-titre. Pistes, à trancher par le mainteneur :
 Le `<title>` garde la requête exacte (*Markdown vers Word (.docx) et retour*).
 
 **Décision du mainteneur (2026-12-16).** « Sans rien perdre » veut dire : **bijection garantie sur un périmètre
-déclaré, acceptation et tolérance pour tout le reste** (VISION.md, *Direction for the round trip*). Le titre
+déclaré, tout le reste accepté, toléré et géré au mieux** (VISION.md, principe 1). Le titre
 *Markdown ⇄ Word, sans rien perdre* est retenu, à condition d'être adossé au test de conformance aller-retour et
 à une page qui dit le périmètre couvert ; tant que ce test n'existe pas, *Le même document, en Markdown et en Word*
-sert de titre. Le projet se présente dans la lignée de Pandoc, construit sur lui et en hommage, sans jamais laisser
-croire à une affiliation.
+sert de titre. Le projet se présente à côté de Pandoc, avec sa propre épaisseur (diagrammes natifs, complément Word,
+extensions), sans jamais laisser croire à une affiliation.
 
 ## 4. Constats par thème
 
@@ -147,5 +147,5 @@ Bon socle : `hreflang` réciproques, sitemap de 90 adresses, JSON-LD, `llms.txt`
     stocker.
 12. Coloration légère du Markdown dans l'éditeur, faite maison.
 
-Hors périmètre de cet audit, à suivre ailleurs : la section « A limit to name » de `VISION.md` est périmée depuis la
-publication de l'ADR 0018 (0.29.0).
+Hors périmètre de cet audit : la section « A limit to name » de `VISION.md`, périmée depuis l'ADR 0018 (0.29.0),
+a disparu à la réécriture du 2026-12-16.
