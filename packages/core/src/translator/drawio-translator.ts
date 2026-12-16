@@ -21,6 +21,7 @@
 
 import type { EdgeType, FlowEdge, Flowchart, FlowNode, LabelToken, LayoutPoint, LayoutResult, NodeShape } from '../types.js';
 import { escapeXml, validateHexColor } from './xml-escape.js';
+import { edge as edgeCell, graphModel, GROUP_FILL, GROUP_LINE, groupStyle, ORIGIN_MARGIN_PX, px, ratio, textHtml, vertex, type CellBox } from './drawio-cells.js';
 import { withLateralRoutes } from './parallel-edges.js';
 import { chooseGluePoints, lateralRoutesOf, otherBoxesOf, type Box } from './connector-sides.js';
 import { boundsOf, subgraphsOuterFirst } from './flowchart-geometry.js';
@@ -31,8 +32,8 @@ import { textColorFor } from './text-color.js';
 /** Fill, border and text defaults: the `.docx` and `.odt` outputs' own, so a diagram looks the same in all three. */
 const DEFAULT_FILL = 'D9E2F3';
 const DEFAULT_LINE = '2F5496';
-const SUBGRAPH_FILL = 'E8E8E8';
-const SUBGRAPH_LINE = '999999';
+const SUBGRAPH_FILL = GROUP_FILL;
+const SUBGRAPH_LINE = GROUP_LINE;
 
 /**
  * Text sizes in px, draw.io's unit. 16 px is the size `layout()` sized the boxes for (12 pt in Word);
@@ -51,9 +52,6 @@ const THICK_LINE_PX = 2;
  */
 const DRAWIO_JETTY_PX = 20;
 
-/** Blank space left above and to the left of the drawing, so it does not sit on the page's corner. */
-const ORIGIN_MARGIN_PX = 40;
-
 /** Width of the brace of a comment shape (`brace`, `brace-r`, `braces`), the label beside it taking the rest. */
 const BRACE_WIDTH_PX = 14;
 
@@ -64,7 +62,7 @@ export interface DrawioTranslateOptions {
 }
 
 /** A cell's place: its own box in absolute layout px. */
-type Geometry = Box;
+type Geometry = CellBox;
 
 /**
  * The style of each node shape: draw.io built-in shapes only (no stencil, no image), keys and values written
@@ -187,18 +185,6 @@ const CONSTRAINT_BY_GLUE: Readonly<Record<number, { x: number; y: number }>> = {
   [GLUE.left]: { x: 0, y: 0.5 },
 };
 
-/** A number for a style or a geometry: finite (an internal error otherwise), at most two decimals. */
-function px(value: number): string {
-  if (!Number.isFinite(value)) throw new RangeError(`non-finite coordinate in a .drawio drawing: ${value}`);
-  return String(Math.round(value * 100) / 100);
-}
-
-/** A relative position on a cell (0 to 1), at most four decimals. */
-function ratio(value: number): string {
-  if (!Number.isFinite(value)) throw new RangeError(`non-finite attachment point in a .drawio drawing: ${value}`);
-  return String(Math.round(Math.min(1, Math.max(0, value)) * 10000) / 10000);
-}
-
 /** A `linkStyle` stroke width in px, or `undefined` when absent or not a sane positive number. */
 function strokeWidthPx(value: number | undefined): number | undefined {
   return value !== undefined && Number.isFinite(value) && value > 0 && value <= 100 ? value : undefined;
@@ -219,20 +205,6 @@ function labelHtml(tokens: readonly LabelToken[] | null): string {
       return html;
     })
     .join('');
-}
-
-/** Plain text as the HTML of an `html=1` label. */
-function textHtml(text: string): string {
-  return escapeXml(text);
-}
-
-/** One `mxCell` vertex. `value` is the label's HTML (escaped here for the attribute); `style` is ours. */
-function vertex(id: string, parent: string, valueHtml: string, style: string, box: Geometry, extra = ''): string {
-  return (
-    `<mxCell id="${id}" value="${escapeXml(valueHtml)}" style="${escapeXml(style)}" vertex="1" parent="${parent}"${extra}>` +
-    `<mxGeometry x="${px(box.x)}" y="${px(box.y)}" width="${px(Math.max(1, box.width))}" height="${px(Math.max(1, box.height))}" as="geometry"/>` +
-    '</mxCell>'
-  );
 }
 
 /** The style keys every node shares: wrapping HTML label, colours, size. */
@@ -257,26 +229,6 @@ function nodeStyle(node: FlowNode, box: Box): string {
   const direction = DIRECTION_BY_SHAPE[node.shape];
   if (direction !== undefined) keys.push(`direction=${direction}`);
   return `${keys.join(';')};`;
-}
-
-/** The style of a subgraph container: dashed grey frame, title at the top, a container in draw.io's sense. */
-function containerStyle(): string {
-  return (
-    [
-      'rounded=0',
-      'whiteSpace=wrap',
-      'html=1',
-      'container=1',
-      'dashed=1',
-      `fillColor=#${SUBGRAPH_FILL}`,
-      'fillOpacity=40',
-      `strokeColor=#${SUBGRAPH_LINE}`,
-      'fontColor=#000000',
-      `fontSize=${SUBGRAPH_TITLE_FONT_PX}`,
-      'verticalAlign=top',
-      'align=center',
-    ].join(';') + ';'
-  );
 }
 
 /** Where an edge attaches to its two cells, in each cell's own frame (draw.io's `exitX`/`entryX`...). */
@@ -413,7 +365,7 @@ export function translateToDrawio(flowchart: Flowchart, dagreLayout: LayoutResul
     return origin ? { ...box, x: box.x - origin.x, y: box.y - origin.y } : box;
   };
 
-  const cells: string[] = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>'];
+  const cells: string[] = [];
 
   // Containers first, outer before inner: a parent cell must come before its children.
   subgraphsOuterFirst(flowchart).forEach((sg, i) => {
@@ -424,7 +376,7 @@ export function translateToDrawio(flowchart: Flowchart, dagreLayout: LayoutResul
     const parent = parentCell(sg.id);
     cellIds.set(sg.id, id);
     absolute.set(sg.id, box);
-    cells.push(vertex(id, parent, textHtml(sg.title), containerStyle(), relativeTo(sg.id, box)));
+    cells.push(vertex(id, parent, textHtml(sg.title), groupStyle(SUBGRAPH_TITLE_FONT_PX), relativeTo(sg.id, box)));
   });
 
   // Nodes. The geometry used for routing is the one the cell takes.
@@ -546,30 +498,11 @@ export function translateToDrawio(flowchart: Flowchart, dagreLayout: LayoutResul
     const parent = container !== undefined ? (cellIds.get(container) ?? '1') : '1';
     const origin = container !== undefined ? absolute.get(container) : undefined;
     const relative = plan.points.map((p) => (origin ? { x: p.x - origin.x, y: p.y - origin.y } : p));
-    const pointsXml =
-      relative.length > 0 ? `<Array as="points">${relative.map((p) => `<mxPoint x="${px(p.x)}" y="${px(p.y)}"/>`).join('')}</Array>` : '';
-    cells.push(
-      `<mxCell id="e${plan.index + 1}" value="${escapeXml(labelHtml(edge.labelRuns))}" style="${escapeXml(edgeStyle(edge, attachments.get(plan)))}" ` +
-        `edge="1" parent="${parent}" source="${plan.source}" target="${plan.target}">` +
-        `<mxGeometry relative="1" as="geometry">${pointsXml}</mxGeometry></mxCell>`,
-    );
+    cells.push(edgeCell(`e${plan.index + 1}`, parent, labelHtml(edge.labelRuns), edgeStyle(edge, attachments.get(plan)), plan.source, plan.target, relative));
   }
   if (invisible > 0) {
     warnings.push(`${invisible} invisible link${invisible === 1 ? '' : 's'} (\`~~~\`) not written: they only spaced the layout.`);
   }
 
-  return `<mxGraphModel><root>${cells.join('')}</root></mxGraphModel>`;
-}
-
-/**
- * A page holding only a note (a diagram not drawn, and why): one borderless text cell, grey and italic. The
- * message is escaped here.
- */
-export function buildDrawioNote(message: string): string {
-  const style = 'text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontStyle=2;fontColor=#808080;fontSize=12;';
-  return (
-    '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>' +
-    vertex('note', '1', textHtml(message), style, { x: ORIGIN_MARGIN_PX, y: ORIGIN_MARGIN_PX, width: 480, height: 60 }) +
-    '</root></mxGraphModel>'
-  );
+  return graphModel(cells);
 }

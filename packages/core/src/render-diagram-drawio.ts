@@ -15,7 +15,8 @@ import { escapeXml } from './translator/xml-escape.js';
 import { collapseSubgraphs } from './layout/collapse-subgraphs.js';
 import { DiagramTooLargeError, type GraphLimits } from './layout/graph-limits.js';
 import { layout } from './layout/layout.js';
-import { buildDrawioNote, translateToDrawio } from './translator/drawio-translator.js';
+import { translateToDrawio } from './translator/drawio-translator.js';
+import { buildDrawioNote } from './translator/drawio-cells.js';
 import { DEFAULT_MAX_SOURCE_LENGTH, type RenderMetadata } from './render-diagram.js';
 
 /** How {@link renderDiagramDrawio} may render a diagram. Every field is optional. */
