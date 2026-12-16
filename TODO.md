@@ -121,6 +121,8 @@ aller-retour V3 avec retouches gardées (§5.4).
 - [ ] **Vérifier la mise en ligne** après le déploiement Pages. Contrôler les titres et descriptions
   de `/fr/mermaid-vers-word/` et `/mermaid-to-word/`, puis tester depuis le README GitHub les liens
   vers les vidéos et les documents avant/après. Refaire les deux manipulations dans Word.
+  *2026-12-16 : titres et descriptions en ligne (FR/EN), les 8 liens du guide répondent 200. Reste : les deux
+  manipulations dans Word (fichiers inchangés depuis le tournage).*
 - [ ] **Contrôler le prochain relevé quotidien** de `stats.yml` sur la branche `stats`. Vérifier
   que le tableau de bord compare les installations nettes hors sorties sur deux périodes de 30 jours.
 - [ ] **Faire valider les brouillons par le mainteneur**, choisir les espaces qui autorisent ces
