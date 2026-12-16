@@ -7,12 +7,11 @@
  * 4 distinct end markers instead of a single arrow style.
  *
  * Unlike `mindmap`'s radial layout, a class diagram's relationships form an
- * arbitrary graph (not a tree), so this reuses the `dagre` package directly
- * — already a dependency via `../../layout/layout.ts` (AGENTS.md rule 6: no
- * new dependency) — rather than `layout.ts`'s own `layout()`, which is typed
- * against the flowchart AST specifically and assumes fixed-size or
- * single-line-label node boxes, neither of which holds for a multi-line
- * compartment box.
+ * arbitrary graph (not a tree), so it is placed by Dagre directly rather than
+ * by the flowchart's `layout()`, which assumes single-label node boxes. That
+ * placement lives in `./layout.ts`, shared with the `.drawio` output
+ * (`./drawio-translator.ts`); this module measures its boxes in Word's fonts
+ * ({@link boxSizeFor}) and draws.
  *
  * Relationship lines are straight (box-center to box-center, each end
  * trimmed to its own box border via {@link edgePoint}), not Dagre-routed
@@ -29,10 +28,8 @@
  * composition (filled diamond) and association/dependency (small triangle) stay line ends. A class box is
  * itself several separate shapes and its lines are not attached to it, so a detached marker loses nothing.
  *
- * Namespaces are Dagre clusters (a compound graph), drawn as dashed boxes behind their classes with the
- * look of a flowchart subgraph, the title in a band Dagre does not know about: as for a subgraph
- * (`layout.ts`'s `reserveSubgraphTitleSpace`), each box grows by {@link NAMESPACE_TITLE_H} and what it holds
- * moves down by as much.
+ * Namespaces are drawn as dashed boxes behind their classes with the look of a flowchart subgraph, the
+ * title in the band `./layout.ts` adds above each.
  *
  * `edgePoint`/`connector`/`rect`/`textBoxLines` live in
  * `../../translator/graph-shapes.ts`, not here — extracted once
@@ -40,13 +37,11 @@
  * that module's own doc comment).
  */
 
-import dagre from 'dagre';
-import { layoutWithinLimits, nodeKey } from '../../layout/graph-limits.js';
-import type { ClassBox, ClassDiagram, ClassMember, ClassNamespace, ClassRelationType } from './types.js';
+import type { ClassBox, ClassDiagram, ClassMember, ClassRelationType } from './types.js';
 import { boxShape } from '../../translator/boxes.js';
 import { validateHexColor } from '../../translator/xml-escape.js';
 import { textColorFor } from '../../translator/text-color.js';
-import { estimateTextWidth, pxFromHalfPt } from '../../layout/layout.js';
+import { estimateTextWidth } from '../../layout/layout.js';
 import {
   createIdAllocator,
   scaledExtent,
@@ -56,6 +51,17 @@ import {
   type CanvasOptions,
 } from '../../translator/canvas.js';
 import { connector, edgePoint, HOLLOW_SIZE_PX, hollowMarker, rect, scalePt, textBoxLines, type ArrowMarker, type HollowMarker } from '../../translator/graph-shapes.js';
+import {
+  CARDINALITY_ALONG,
+  CARDINALITY_ASIDE,
+  LABEL_FONT_PX,
+  layoutClassDiagram,
+  LOLLIPOP_D,
+  LOLLIPOP_LABEL_GAP,
+  NAMESPACE_TITLE_H,
+  NOTE_FONT_PX,
+  type BoxSize,
+} from './layout.js';
 
 const LINE_COLOR = '2F5496';
 const TITLE_FILL = 'D9E2F3';
@@ -65,14 +71,10 @@ const MEMBER_FONT_PX = 10;
 const TITLE_SIZE_HALFPT = 22;
 const MEMBER_SIZE_HALFPT = 18;
 const LABEL_SIZE_HALFPT = 16;
-const LABEL_FONT_PX = pxFromHalfPt(LABEL_SIZE_HALFPT);
 /** Height of the white background under a relationship label (8 pt text), as in the requirement diagram. */
 const LABEL_BG_H = 14;
 
 const TITLE_H = 32;
-/** Where a cardinality sits: this far along the line from its end (past a marker), and this far to one side. */
-const CARDINALITY_ALONG = 22;
-const CARDINALITY_ASIDE = 12;
 /** Extra title height for an annotation line (`«interface»`) above the name. */
 const ANNOTATION_H = 16;
 /**
@@ -87,25 +89,10 @@ const PAD_X = 10;
 /** Namespace box: a flowchart subgraph's look (its E8E8E8 fill at 40 % over white, grey dashed border). */
 const NAMESPACE_FILL = 'F6F6F6';
 const NAMESPACE_LINE = '999999';
-/** Height of a namespace's title band, added above what Dagre laid out. */
-const NAMESPACE_TITLE_H = 24;
 const NAMESPACE_TITLE_SIZE_HALFPT = 20;
 /** Note: Mermaid's default note colours (pale yellow, olive border), folded corner, left-aligned lines. */
 const NOTE_FILL = 'FFF5AD';
 const NOTE_LINE = 'AAAA33';
-const NOTE_FONT_PX = 11;
-const NOTE_LINE_H = 18;
-const NOTE_PAD = 10;
-/** Diameter of a lollipop's circle, and the gap between it and its name. */
-const LOLLIPOP_D = 14;
-const LOLLIPOP_LABEL_GAP = 6;
-
-const RANKDIR: Readonly<Record<ClassDiagram['direction'], 'TB' | 'BT' | 'LR' | 'RL'>> = {
-  TD: 'TB',
-  BT: 'BT',
-  LR: 'LR',
-  RL: 'RL',
-};
 
 const STYLE_BY_TYPE: Readonly<Record<ClassRelationType, { dash: 'solid' | 'dash'; marker: ArrowMarker; size: 'sm' | 'lg'; hollow?: HollowMarker }>> = {
   // Inheritance, realization and aggregation end in a hollow marker drawn as its own shape (a line end is always filled).
@@ -120,14 +107,6 @@ const STYLE_BY_TYPE: Readonly<Record<ClassRelationType, { dash: 'solid' | 'dash'
   lollipop: { dash: 'solid', marker: 'none', size: 'sm' },
   dashedLink: { dash: 'dash', marker: 'none', size: 'sm' },
 };
-
-interface BoxSize {
-  width: number;
-  height: number;
-  titleH: number;
-  attrH: number;
-  methodH: number;
-}
 
 function memberDisplay(m: ClassMember): string {
   return m.visibility ? `${m.visibility}${m.text}` : m.text;
@@ -229,54 +208,6 @@ function classBoxShapes(nextId: () => number, box: ClassBox, size: BoxSize, x: n
   return parts;
 }
 
-/** The Dagre key of a provided interface: apart from classes, namespaces and notes. */
-function interfaceKey(id: string): string {
-  return `itf:${id}`;
-}
-
-/** The Dagre key of a note: apart from classes and namespaces. */
-function noteKey(index: number): string {
-  return `note:${index}`;
-}
-
-/** A note's box: its longest line, its line count, padding, and the folded corner's room. */
-function noteSize(text: string): { width: number; height: number } {
-  const lines = text.split('\n');
-  const widest = Math.max(...lines.map((line) => estimateTextWidth(line, NOTE_FONT_PX)));
-  return { width: Math.max(60, widest + 2 * NOTE_PAD + 12), height: lines.length * NOTE_LINE_H + 2 * NOTE_PAD };
-}
-
-/** Room a relation's label and cardinalities need along the line (`undefined`: no text). */
-function relationTextRoom(rel: ClassDiagram['relationships'][number]): { width: number; height: number } | undefined {
-  const cards = [rel.fromCardinality, rel.toCardinality].filter((c): c is string => c !== undefined);
-  if (!rel.label && cards.length === 0) return undefined;
-  const labelWidth = rel.label ? estimateTextWidth(rel.label, LABEL_FONT_PX) + 12 : 0;
-  const cardWidth = cards.reduce((sum, c) => sum + estimateTextWidth(c, LABEL_FONT_PX) + 8, 0);
-  return {
-    width: Math.max(labelWidth, cardWidth),
-    height: (rel.label ? 20 : 0) + (cards.length > 0 ? 2 * CARDINALITY_ASIDE + 18 : 0),
-  };
-}
-
-/** The Dagre key of a namespace cluster: apart from {@link nodeKey}'s, so a class and a namespace may share a name. */
-function namespaceKey(id: string): string {
-  return `ns:${id}`;
-}
-
-/** The namespaces holding at least one class, directly or in a namespace below: the boxes to draw. */
-function drawnNamespaces(chart: ClassDiagram): ClassNamespace[] {
-  const all = chart.namespaces ?? [];
-  const holding = new Set<string>();
-  for (const box of chart.classes) {
-    // A class in `A.B` makes `A.B` and every ancestor hold something.
-    for (let id = box.namespace; id !== undefined; id = all.find((ns) => ns.id === id)?.parent) {
-      if (holding.has(id)) break;
-      holding.add(id);
-    }
-  }
-  return all.filter((ns) => holding.has(ns.id));
-}
-
 /** Translate a parsed class diagram into a self-contained WordprocessingML
  * paragraph. An empty diagram renders a visible note, matching
  * `../venn/translator.ts`'s zero-sets convention — never a silent blank
@@ -294,91 +225,13 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
     ].join('\n');
   }
 
-  const sizes = new Map<string, BoxSize>();
-  // Only the namespaces that hold a class, directly or below: an empty one has no box to draw.
-  const namespaces = drawnNamespaces(chart);
-  const g = new dagre.graphlib.Graph({ compound: namespaces.length > 0 });
-  g.setGraph({ rankdir: RANKDIR[chart.direction], nodesep: 50, ranksep: 70, marginx: 0, marginy: 0 });
-  g.setDefaultEdgeLabel(() => ({}));
-  for (const box of chart.classes) {
-    const size = boxSizeFor(box);
-    sizes.set(box.id, size);
-    g.setNode(nodeKey(box.id), { width: size.width, height: size.height });
-  }
-  // Every cluster exists before any parent link (a parent is listed before its children anyway).
-  for (const ns of namespaces) g.setNode(namespaceKey(ns.id), { width: 0, height: 0 });
-  const drawnIds = new Set(namespaces.map((ns) => ns.id));
-  for (const ns of namespaces) if (ns.parent !== undefined && drawnIds.has(ns.parent)) g.setParent(namespaceKey(ns.id), namespaceKey(ns.parent));
-  for (const box of chart.classes) if (box.namespace !== undefined && drawnIds.has(box.namespace)) g.setParent(nodeKey(box.id), namespaceKey(box.namespace));
-  // Notes are nodes too; one for a class is pulled next to it by a layout edge, drawn as a dotted line.
+  const placed = layoutClassDiagram(chart, boxSizeFor, options);
+  const { sizes, centres, namespaces, interfaceCentres } = placed;
+  const nsBoxes = placed.namespaceBoxes;
+  const noteSizes = placed.notes.map((n) => n.size);
+  const noteCentres = placed.notes.map((n) => n.centre);
   const notes = chart.notes ?? [];
-  const noteSizes = notes.map((note) => noteSize(note.text));
-  notes.forEach((note, i) => {
-    g.setNode(noteKey(i), noteSizes[i]!);
-    if (note.for !== undefined && g.hasNode(nodeKey(note.for))) g.setEdge(noteKey(i), nodeKey(note.for));
-  });
-  // A provided interface is a small node of its own, pulled next to its class by the relation's edge.
   const interfaces = chart.interfaces ?? [];
-  for (const itf of interfaces) {
-    if (!g.hasNode(nodeKey(itf.classId))) continue;
-    g.setNode(interfaceKey(itf.id), { width: LOLLIPOP_D, height: LOLLIPOP_D });
-    g.setEdge(nodeKey(itf.classId), interfaceKey(itf.id));
-  }
-  const linked = new Set<string>();
-  for (const itf of interfaces) linked.add(itf.classId);
-  for (const rel of chart.relationships) {
-    if (rel.type === 'lollipop') continue;
-    if (g.hasNode(nodeKey(rel.from)) && g.hasNode(nodeKey(rel.to))) {
-      // A relation with a label or cardinalities tells Dagre the room its texts take (Dagre gives it an
-      // intermediate rank), so they do not pile up on a short line: the flowchart does the same for its
-      // edge labels. Without text, the line keeps Dagre's shortest gap.
-      const room = relationTextRoom(rel);
-      g.setEdge(nodeKey(rel.from), nodeKey(rel.to), room ? { ...room, labelpos: 'c' } : {});
-      linked.add(rel.from).add(rel.to);
-    }
-  }
-  // Classes with no relation would all land on one rank, a single row shrunk until unreadable (a catalogue
-  // of types, a PlantUML package listing). Layout-only edges stack them into columns, a grid of about
-  // sqrt(n) columns; the drawing below follows `chart.relationships`, so these edges are never drawn.
-  const isolated = chart.classes.map((c) => c.id).filter((id) => !linked.has(id));
-  if (isolated.length > 4) {
-    const columns = Math.ceil(Math.sqrt(isolated.length));
-    for (let i = 0; i + columns < isolated.length; i++) g.setEdge(nodeKey(isolated[i] as string), nodeKey(isolated[i + columns] as string));
-  }
-  layoutWithinLimits(g, options);
-
-  // Class centres and namespace boxes (top-left), then the title band of every namespace: it grows by
-  // NAMESPACE_TITLE_H and everything inside moves down by as much, once per enclosing namespace.
-  const centres = new Map<string, { x: number; y: number }>();
-  for (const box of chart.classes) {
-    const n = g.node(nodeKey(box.id)) as { x: number; y: number };
-    centres.set(box.id, { x: n.x, y: n.y });
-  }
-  const interfaceCentres = new Map<string, { x: number; y: number }>();
-  for (const itf of interfaces) {
-    const n = g.node(interfaceKey(itf.id)) as { x: number; y: number } | undefined;
-    if (n) interfaceCentres.set(itf.id, { x: n.x, y: n.y });
-  }
-  const noteCentres = notes.map((_, i) => {
-    const n = g.node(noteKey(i)) as { x: number; y: number };
-    return { x: n.x, y: n.y };
-  });
-  const nsBoxes = new Map<string, { x: number; y: number; width: number; height: number }>();
-  for (const ns of namespaces) {
-    const c = g.node(namespaceKey(ns.id)) as { x: number; y: number; width: number; height: number } | undefined;
-    if (c && c.width > 0) nsBoxes.set(ns.id, { x: c.x - c.width / 2, y: c.y - c.height / 2, width: c.width, height: c.height });
-  }
-  for (const ns of namespaces) {
-    const box = nsBoxes.get(ns.id);
-    if (!box) continue;
-    box.height += NAMESPACE_TITLE_H;
-    const inside = (id: string | undefined): boolean => id !== undefined && (id === ns.id || id.startsWith(`${ns.id}.`)) && drawnIds.has(id);
-    for (const cls of chart.classes) if (inside(cls.namespace)) centres.get(cls.id)!.y += NAMESPACE_TITLE_H;
-    for (const other of namespaces) if (other.id !== ns.id && inside(other.id)) {
-      const child = nsBoxes.get(other.id);
-      if (child) child.y += NAMESPACE_TITLE_H;
-    }
-  }
 
   let minX = Infinity;
   let maxX = -Infinity;
