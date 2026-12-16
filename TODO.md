@@ -111,6 +111,43 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
 Au second plan, sans date : V2 moteur (§2bis, seulement les ▶), pistes SmartArt (§3), idées (§4),
 aller-retour V3 avec retouches gardées (§5.4).
 
+## Site à la hauteur de la promesse (audit du 2026-12-16)
+
+Détail, mesures et captures : [`docs/specs/audit-site-2026-12.md`](docs/specs/audit-site-2026-12.md).
+
+**Notre position (mainteneur, 2026-12-16).** La promesse est l'**interopérabilité Word ⇄ Markdown** dans son
+ensemble (VISION.md : un document, deux langages, rien de perdu, aucun éditeur imposé). Les diagrammes en
+objets natifs (Mermaid, PlantUML, bientôt draw.io) en sont un aspect, le plus visible, pas la promesse
+elle-même. Le site doit le dire dans cet ordre.
+
+**Concurrents.** mdtoword.org et markdowntoword.io : convertisseurs génériques Markdown ⇄ Word, diagrammes en
+images. MermaidToWord.com : spécialiste d'un aspect seulement, quelques diagrammes Mermaid (organigramme,
+séquence, architecture, Gantt) en formes natives, tous les autres en images, un diagramme à la fois, pas de
+document entier ni de retour vers Markdown. Site récent et actif (première archive le 2026-12-04, sitemap du
+2026-12-15) : sa page est nette et montre le résultat tout de suite, c'est ce qu'on lui prend en exemple, pas
+son périmètre. Ne pas se positionner contre lui sur les diagrammes : il en couvre une petite partie.
+
+- [ ] **Titre et promesse de l'accueil**, six langues : dire l'interopérabilité dans les deux sens, les
+  diagrammes modifiables en preuve. À trancher par le mainteneur parmi les propositions de l'audit (§3).
+  Garder la requête « Markdown vers Word (.docx) » dans le `<title>` (voir la section suivante).
+- [ ] **Aperçu instantané** : l'exemple par défaut rendu à la construction du site, montré tant que le moteur
+  charge (aujourd'hui : page blanche au premier passage).
+- [ ] **La preuve en image** : la vidéo du geste dans Word (`docs/showcase/`) sur l'accueil, image fixe si
+  `prefers-reduced-motion` ; ajoute `media-src 'self'` à la CSP.
+- [ ] **Page « Word vers Markdown »** dans les six langues : la fonction existe, aucune page ne la dit.
+- [ ] **Mise en page** : une seule grille (le convertisseur dépasse le titre à 1440 px), colonne de droite
+  resserrée (moteur en une ligne d'état, options repliables), badges pour les personnes d'abord.
+- [ ] **« Ce que vous obtenez »** : vraies captures Word, PowerPoint et LibreOffice (document entier, tableau,
+  équation, révisions, SmartArt, graphique, diapositive), pas seulement des diagrammes.
+- [ ] **Comparaison honnête** sur l'interopérabilité entière (diagrammes, document, retour vers Markdown,
+  formats, outils, licence), chaque affirmation sur un concurrent vérifiée dans Word et datée.
+- [ ] **Accessibilité** : lien d'évitement, héros dans `<main>`, tailles de texte minimales, puis un passage
+  NVDA + clavier + zoom 200 % + contraste élevé consigné dans `TESTING.md`.
+- [ ] **Identité** : une seule couleur maîtresse. Une police hébergée (OFL, ~60 Ko) : licence et poids à
+  trancher par le mainteneur.
+- [ ] **Finitions** : premier affichage mobile sous 1,8 s, lien de partage dans le fragment d'URL, coloration
+  légère du Markdown faite maison.
+
 ## Référencement naturel de Word et PowerPoint
 
 Objectif du 2026-12-08 pour chacune des requêtes exactes `md word`, `md docx`, `md pptx` et

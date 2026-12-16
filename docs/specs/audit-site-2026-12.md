@@ -1,0 +1,144 @@
+# Audit du site md2nativedocx.com (2026-12-16)
+
+Audit de la page d'accueil et du site, fait à la demande du mainteneur : la page tient-elle la promesse de
+[`VISION.md`](../../VISION.md), et où se situe-t-elle face aux meilleurs concurrents ? Mesures prises sur le site
+en ligne (commit `1334cd6`), Chrome 1440 px et Lighthouse 12 (mobile et ordinateur). Rien n'est encore changé :
+ce document sert à choisir.
+
+## 1. En une phrase
+
+Le site est **techniquement au niveau** (Lighthouse 100 partout sur ordinateur, sobre, privé, six langues, 90 pages
+indexées), mais il **ne montre pas ce qui le rend unique** : la page vend un convertisseur Markdown → Word parmi
+d'autres, alors que le moteur fait des objets Word natifs pour 43 types de diagrammes, l'aller-retour Word ⇄
+Markdown, PowerPoint, LibreOffice et les agents IA. Le premier écran est une page blanche le temps de télécharger
+le moteur, pendant que le concurrent le plus proche montre le diagramme tout de suite.
+
+## 2. Les concurrents regardés
+
+| | **mdtoword.org** | **markdowntoword.io** | **MermaidToWord.com** | **md2nativedocx** |
+|---|---|---|---|---|
+| Pourquoi lui | 1er lien de l'IA de Google sur « md docx » | cité par l'IA sur « md docx » | cité 1er sur « mermaid en formes natives » | |
+| Titre | *Free Markdown to Word Converter* | *Free Online Markdown To Word Converter* | *Put your diagrams in Word — still editable.* | *Markdown vers Word, diagrammes compris* |
+| Diagrammes | images (sa FAQ le dit) | « rendu automatique » des Mermaid (images) | **formes natives et connecteurs liés** pour 4 familles (organigramme, séquence, architecture, Gantt), image pour les autres ; source Mermaid gardée dans le .docx | formes natives, SmartArt, graphiques Word pour 32 types Mermaid + 11 PlantUML ; source gardée |
+| Premier écran | éditeur + aperçu immédiat | éditeur + aperçu vide | **source + diagramme déjà dessiné**, zoom, copier, lien de partage | éditeur + aperçu **blanc** (« dès que le moteur est prêt ») |
+| Document entier | oui | oui | non (un diagramme ; mode « aperçu Word » pour placer des figures) | oui (Pandoc : tableaux, équations, citations, révisions) |
+| Word → Markdown | oui, page dédiée | oui, page dédiée | non | **oui, mais aucune page ne le dit** |
+| Autres | 11 outils (PDF, HTML, Excel…), pub, connexion | pub | modèles, guides, lien de partage | PowerPoint, LibreOffice, VS Code, Word, Obsidian, MCP, CLI, CC0 |
+| Lighthouse mobile (perf / accessibilité) | non mesuré | non mesuré | 71 / 92 | **92 / 100** |
+
+**Lecture (avec le mainteneur).** Notre promesse est l'interopérabilité Word ⇄ Markdown entière ; les
+diagrammes en objets natifs n'en sont qu'un aspect. Les deux généralistes couvrent le document mais mettent les
+diagrammes en images. MermaidToWord.com ne couvre qu'un morceau de l'aspect diagrammes : quatre familles Mermaid
+en formes natives, les autres en images, un diagramme à la fois, pas de retour vers Markdown. C'est un site récent
+et actif (première archive le 2026-12-04, sitemap du 2026-12-15) dont on retient la **forme** (promesse en sept
+mots, résultat montré tout de suite), pas un rival sur le fond. Notre avance est large mais **ne se voit pas sur
+la page**. Avant d'écrire quoi que ce soit sur eux : vérifier dans Word ce que valent leurs formes.
+
+## 3. La promesse (VISION.md)
+
+La vision : *un document, deux langages* ; humains dans Word, IA et développeurs en Markdown ; aller-retour sans
+perte ; aucun éditeur imposé.
+
+| Ce que dit la vision | Ce que montre l'accueil |
+|---|---|
+| Objets Office natifs | Dit dans le sous-titre, pas dans le titre ; jamais **montré** (pas de capture, pas de vidéo de Word) |
+| Deux sens, aller-retour | Seulement le bouton « Ouvrir un fichier .md ou .docx » ; aucune phrase, aucune page « Word vers Markdown » |
+| Humains et IA | MCP et la compétence pour agents sont des tuiles en bas de page |
+| Aucun éditeur imposé | Badges VS Code, Open VSX, `manifest.xml`, npm en haut : des portes de développeur ; Obsidian et le complément Word passent après |
+| Ne jamais perdre d'information | Invisible (c'est pourtant un argument fort face à « tout finit en image ») |
+
+**Titre.** « diagrammes compris » ne dit pas l'avantage (modifiables), se lit de deux façons et, surtout, réduit
+la promesse aux diagrammes. Le titre doit porter l'interopérabilité ; les diagrammes modifiables viennent en
+preuve, dans le sous-titre. Pistes, à trancher par le mainteneur :
+- *Markdown ⇄ Word, sans rien perdre* (EN *Markdown ⇄ Word, nothing lost*) ;
+- *Le même document, en Markdown et en Word* (EN *One document, in Markdown and in Word*) ;
+- sous-titre commun : tableaux, équations, révisions et diagrammes restent modifiables dans les deux sens.
+
+Le `<title>` garde la requête exacte (*Markdown vers Word (.docx) et retour*).
+
+## 4. Constats par thème
+
+### 4.1 Premier écran et conversion
+
+1. **Aperçu blanc au premier passage.** L'aperçu attend 62,5 Mo de moteur (17 Mo transférés) ; le visiteur voit une
+   feuille vide avec une ligne en italique de 8 px. C'est le moment où il juge l'outil.
+2. **Aucune preuve visuelle.** L'illustration est un schéma abstrait de 460 px. Le geste qui convainc (déplacer une
+   boîte dans Word, la flèche suit) existe en vidéo dans `docs/showcase/` mais n'est pas sur le site.
+3. **La colonne de droite expose la tuyauterie.** La carte « Moteur de conversion » (taille, Pandoc 3.14,
+   « Pourquoi attendre ? ») passe avant les options ; textes à 0,8–0,85 rem, quatre cartes empilées.
+4. **Badges du haut.** Quatre badges dont deux pour développeurs ; npm passe seul à la ligne à 1440 px.
+
+### 4.2 Charte graphique
+
+5. **Grille désalignée.** En vue côte à côte, le convertisseur s'élargit jusqu'à 1680 px alors que l'en-tête et le
+   titre restent à 1200 px : à 1440 px, l'éditeur commence à 16 px du bord et le titre à 136 px.
+6. **Identité générique.** Police système, titre en dégradé bleu→violet, halo violet, cartes blanches à ombre
+   douce : propre, mais c'est l'allure de n'importe quel site SaaS de 2025. Deux couleurs maîtresses se disputent
+   la page (le violet de l'icône et le bleu « Word »). Les tokens, le mode sombre et les teintes par format sont
+   bons et à garder.
+7. **Sous la ligne de flottaison, que des cartes de texte.** « Comment ça marche », FAQ, catalogue, outils : même
+   carte blanche répétée, aucune image du résultat (SmartArt, graphique, diapositive, document LibreOffice).
+8. **Éditeur.** Un `textarea` monospace sans coloration ni numéros de ligne ; les trois concurrents ont un éditeur
+   à barre d'outils ou coloré. (Le choix zéro dépendance est juste ; une coloration légère faite maison reste
+   possible.)
+
+### 4.3 Accessibilité
+
+Lighthouse donne 100, et les bases sont là : libellés, `aria-live`, `prefers-reduced-motion`, `:focus-visible`,
+mode sombre, langue par page. Lighthouse ne couvre qu'une partie de WCAG 2.2 ; restent :
+
+9. **Pas de lien d'évitement** vers le convertisseur ou le contenu.
+10. **`<h1>` hors de `<main>`** : le héros, « Comment ça marche », la FAQ et les catalogues sont hors du repère
+    principal.
+11. **Petits textes en gris** (0,8 rem pour la note d'aperçu, les extensions de format) : contraste juste, lisibilité
+    faible.
+12. **Jamais testé à la main** : NVDA, navigation au clavier de bout en bout (choix de format, téléchargement,
+    copie), zoom 200 % et largeur 320 px, mode contraste élevé de Windows (le titre en `color: transparent` sur
+    dégradé est le point à risque).
+
+### 4.4 Performance
+
+13. Ordinateur 100. **Mobile 92** : premier affichage à 2,6 s (feuille de style et `app.js` bloquants, 151 Kio de JS
+    inutilisé au chargement). Cache de 10 min imposé par GitHub Pages sur `app.js` et `styles.css`.
+14. Le moteur (17 Mo) se télécharge pour chaque première visite, même pour qui vient lire. Choix assumé (la
+    conversion est ensuite instantanée), à garder si l'aperçu ne dépend plus de lui pour le premier écran.
+
+### 4.5 Référencement et lecture par les IA
+
+Bon socle : `hreflang` réciproques, sitemap de 90 adresses, JSON-LD, `llms.txt`, Lighthouse SEO 100.
+
+15. **Aucune page « Word vers Markdown » / « docx to md »**, alors que la fonction existe et que les deux
+    concurrents généralistes en ont une. C'est la moitié de la vision et une requête très cherchée.
+16. Pas de page de comparaison honnête (carnet produit, 2026-12-05) : c'est elle qui rendrait fausse la phrase de
+    l'IA « quelle que soit la méthode, le diagramme est inséré sous forme d'image ».
+
+## 5. Plan proposé, par priorité
+
+**P0 : la promesse, visible en cinq secondes**
+1. Nouveau titre et sous-titre (§3), dans les six langues.
+2. **Aperçu instantané** : l'aperçu de l'exemple par défaut rendu à la construction du site (même moteur que
+   l'aperçu en direct) et affiché tant que le moteur charge ; plus de page blanche.
+3. **La preuve en image** : la vidéo du geste dans Word (MP4/WebM courte, image fixe si `prefers-reduced-motion`),
+   à la place de l'illustration ou juste en dessous. Demande `media-src 'self'` dans la CSP.
+4. **Page « Word vers Markdown »** dans les six langues, et la phrase des deux sens dans le héros.
+
+**P1 : le site à la hauteur**
+5. Grille unique alignée ; colonne de droite resserrée (moteur réduit à une ligne d'état sous le bouton, options
+   repliables) ; badges réordonnés pour les personnes (Word, VS Code, Obsidian, puis développeurs).
+6. Section « Ce que vous obtenez » : vraies captures de Word et de PowerPoint (organigramme, séquence, SmartArt,
+   graphique, diapositive), avant/après face à une image.
+7. Section ou page de comparaison honnête, chaque affirmation sur un concurrent vérifiée et datée.
+8. Accessibilité : lien d'évitement, héros dans `<main>`, tailles minimales, puis un passage NVDA + clavier +
+   zoom + contraste élevé consigné dans `TESTING.md`.
+9. Identité : une seule couleur maîtresse, un titre sans dégradé ou au dégradé discret. Une police hébergée sur le
+   site (licence OFL, ~60 Ko) serait le seul vrai saut d'identité : **question de licence et de poids à trancher
+   par le mainteneur**.
+
+**P2 : finitions**
+10. Mobile : premier affichage sous 1,8 s (CSS critique sous empreinte CSP, JS du héros séparé).
+11. Lien de partage dans le fragment d'URL (`#…`, jamais envoyé au serveur), comme le concurrent, sans rien
+    stocker.
+12. Coloration légère du Markdown dans l'éditeur, faite maison.
+
+Hors périmètre de cet audit, à suivre ailleurs : la section « A limit to name » de `VISION.md` est périmée depuis la
+publication de l'ADR 0018 (0.29.0).
