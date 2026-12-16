@@ -5,6 +5,7 @@ import { parseMermaid } from '../../src/parser/index.js';
 import { layout } from '../../src/layout/layout.js';
 import { translateToOoxml } from '../../src/translator/ooxml-translator.js';
 import { renderDiagramOdf } from '../../src/render-diagram-odf.js';
+import { buildDrawioFile, renderDiagramDrawio } from '../../src/render-diagram-drawio.js';
 import { renderDiagram } from '../../src/render-diagram.js';
 import { parsePlantUmlClass } from '../../src/diagrams/plantuml/class-parser.js';
 import { parsePlantUmlEr } from '../../src/diagrams/plantuml/er-parser.js';
@@ -141,6 +142,41 @@ test('property: ODF output is always well-formed XML, with no hostile markup (AG
       },
     ),
     { numRuns: 200 },
+  );
+});
+
+test('property: a .drawio file is always well-formed XML, and no label reaches draw.io as live HTML (ADR 0020)', () => {
+  const decode = (text: string): string =>
+    text.replace(/&(lt|gt|quot|apos|amp);/g, (_, e: string) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[e] ?? '');
+  fc.assert(
+    fc.property(
+      fc.array(fc.record({ id: nodeId, label: hostileText, edge: hostileText }), { minLength: 1, maxLength: 8 }),
+      hostileText,
+      hostileText,
+      (nodes, title, pageName) => {
+        const lines = ['graph TD', `subgraph S["${title}"]`];
+        nodes.forEach((n, i) => {
+          lines.push(`${n.id}["${n.label}"]`);
+          if (i > 0) lines.push(`${nodes[i - 1]!.id} -->|${n.edge}| ${n.id}`);
+        });
+        lines.push('end');
+        const { page } = renderDiagramDrawio(lines.join('\n'), { fallbackPageName: pageName });
+        const file = buildDrawioFile([page]);
+        assertWellFormedXml(file.replace(/^<\?xml[^>]*\?>\n/, ''));
+        // draw.io renders `value` (html=1) as HTML once the XML parser has decoded it: only <b>, <i>, <br>.
+        for (const m of file.matchAll(/ value="([^"]*)"/g)) {
+          for (const tag of decode(m[1]!).matchAll(/<\/?([A-Za-z][A-Za-z0-9]*)/g)) {
+            assert.ok(['b', 'i', 'br'].includes(tag[1]!), `<${tag[1]}> would reach draw.io's HTML renderer`);
+          }
+        }
+        // Outside the texts (which may say anything, escaped), nothing that makes draw.io open or run something.
+        const structure = file.replace(/ (?:value|name)="[^"]*"/g, '');
+        for (const forbidden of ['link', 'UserObject', '<object', 'placeholders', 'stencil(', 'image', 'data:', 'javascript:', 'http']) {
+          assert.ok(!structure.includes(forbidden), forbidden);
+        }
+      },
+    ),
+    { numRuns: 300 },
   );
 });
 

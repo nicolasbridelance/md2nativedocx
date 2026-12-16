@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { parseMermaid } from '../../src/parser/index.js';
 import { layout } from '../../src/layout/layout.js';
 import { translateToOoxml } from '../../src/translator/ooxml-translator.js';
+import { buildDrawioFile, renderDiagramDrawio } from '../../src/render-diagram-drawio.js';
 import { renderDiagramOdf } from '../../src/render-diagram-odf.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -59,4 +60,10 @@ test('golden: simple two-node flowchart as ODF matches fixture (fragment, then i
   const { fragment, automaticStyles } = renderDiagramOdf('graph TD\n  A[Start] --> B[End]', { idPrefix: 'g1' });
   const golden = readFileSync(join(fixturesDir, 'two-node.odf.xml'), 'utf8').replace(/\r\n/g, '\n');
   assert.equal([fragment, ...automaticStyles].join('\n') + '\n', golden);
+});
+
+test('golden: simple two-node flowchart as a .drawio file matches fixture', () => {
+  const { page } = renderDiagramDrawio('graph TD\n  A[Start] --> B[End]');
+  const golden = readFileSync(join(fixturesDir, 'two-node.drawio'), 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(buildDrawioFile([page]), golden);
 });

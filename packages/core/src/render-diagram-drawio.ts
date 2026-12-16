@@ -1,0 +1,113 @@
+/**
+ * `renderDiagramDrawio()` and `buildDrawioFile()`: diagrams in, a `.drawio` file out (ADR 0020).
+ *
+ * A function of its own, like `renderDiagramOdf()` (ADR 0013): `renderDiagram()`'s result is shaped for Word.
+ * One diagram makes one draw.io page; `buildDrawioFile()` puts the pages of a document in one file, which is
+ * where page ids are given and page names escaped, so neither can come out wrong whatever the caller does.
+ *
+ * Pure, like the rest of `core`: no filesystem, no environment, no network.
+ */
+
+import { prepareSource } from './parser/frontmatter.js';
+import { detectDiagramType } from './parser/diagram-type.js';
+import { flowchartParserFor } from './parser/flowchart-family.js';
+import { escapeXml } from './translator/xml-escape.js';
+import { collapseSubgraphs } from './layout/collapse-subgraphs.js';
+import { DiagramTooLargeError, type GraphLimits } from './layout/graph-limits.js';
+import { layout } from './layout/layout.js';
+import { buildDrawioNote, translateToDrawio } from './translator/drawio-translator.js';
+import { DEFAULT_MAX_SOURCE_LENGTH, type RenderMetadata } from './render-diagram.js';
+
+/** How {@link renderDiagramDrawio} may render a diagram. Every field is optional. */
+export interface DrawioRenderOptions extends GraphLimits {
+  /**
+   * The page's name when the diagram has no `title:` of its own (default: the diagram type's label, such as
+   * `Flowchart`). draw.io shows it on the page's tab. Any text: it is escaped by {@link buildDrawioFile}.
+   */
+  fallbackPageName?: string;
+  /** Longest accepted source, in characters (default {@link DEFAULT_MAX_SOURCE_LENGTH}). */
+  maxSourceLength?: number;
+}
+
+/** One draw.io page: what {@link buildDrawioFile} assembles. */
+export interface DrawioPage {
+  /** The page's name, as plain text (not escaped: {@link buildDrawioFile} does it). */
+  name: string;
+  /**
+   * The page's drawing: one `<mxGraphModel>` element, uncompressed, every text in it already escaped. Built
+   * by {@link renderDiagramDrawio}; a string from anywhere else is not checked.
+   */
+  graphModel: string;
+}
+
+/** One diagram rendered for a `.drawio` file. */
+export interface DrawioRenderResult {
+  page: DrawioPage;
+  metadata: RenderMetadata;
+}
+
+/**
+ * Render one Mermaid or PlantUML diagram as one draw.io page of native, editable cells: one shape per node
+ * (draw.io's own built-in shapes), one edge attached to its two shapes per link, subgraphs as containers that
+ * carry their contents. The layout is the one the `.docx` and `.odt` outputs use.
+ *
+ * The flowchart family is drawn (Mermaid flowcharts, text with no recognised header, PlantUML activity,
+ * description and outline diagrams, agent flows, use case diagrams). Any other recognised type gives a page
+ * holding a visible note and a warning, never an empty page.
+ *
+ * Every label and title is escaped twice (draw.io renders labels as HTML) and every colour validated. No
+ * link, image, custom property, stencil or plugin is ever written.
+ *
+ * @throws {DiagramTooLargeError} when the source or the graph exceeds the limits in {@link DrawioRenderOptions}.
+ */
+export function renderDiagramDrawio(source: string, options: DrawioRenderOptions = {}): DrawioRenderResult {
+  const maxSource = options.maxSourceLength ?? DEFAULT_MAX_SOURCE_LENGTH;
+  if (source.length > maxSource) throw new DiagramTooLargeError('source', source.length, maxSource);
+  const { type, label } = detectDiagramType(source);
+  const warnings: string[] = [];
+  const metadata = (): RenderMetadata => ({ diagramType: type, label, warnings, notes: [] });
+  const fallbackName = options.fallbackPageName ?? label;
+
+  const parse = flowchartParserFor(type);
+  if (parse === undefined) {
+    const message = `${label} not converted: .drawio output draws flowcharts (and the types drawn as flowcharts) only for now.`;
+    warnings.push(message);
+    return { page: { name: fallbackName, graphModel: buildDrawioNote(message) }, metadata: metadata() };
+  }
+
+  const prepared = prepareSource(source, type);
+  warnings.push(...prepared.warnings);
+  const parsed = parse(prepared.source);
+  warnings.push(...parsed.warnings);
+  const flowchart = collapseSubgraphs(parsed.ast);
+  const limits: GraphLimits = {};
+  if (options.maxNodes !== undefined) limits.maxNodes = options.maxNodes;
+  if (options.maxEdges !== undefined) limits.maxEdges = options.maxEdges;
+  if (options.maxWork !== undefined) limits.maxWork = options.maxWork;
+  const laidOut = layout(flowchart, limits);
+  warnings.push(...laidOut.warnings);
+  const graphModel = translateToDrawio(flowchart, laidOut, { warnings });
+  return { page: { name: prepared.title ?? fallbackName, graphModel }, metadata: metadata() };
+}
+
+/**
+ * Assemble pages into one `.drawio` file (an uncompressed `<mxfile>`, which draw.io opens and saves as is).
+ * Pages keep their order; each gets the id `page-<n>`, and its name is escaped here. An empty list gives a
+ * file with one empty page, which draw.io opens; callers normally refuse to write one.
+ */
+export function buildDrawioFile(pages: readonly DrawioPage[]): string {
+  const list = pages.length > 0 ? pages : [{ name: 'Page 1', graphModel: '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel>' }];
+  const diagrams = list
+    .map((page, i) => `<diagram id="page-${i + 1}" name="${escapeXml(page.name)}">${page.graphModel}</diagram>`)
+    .join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<mxfile host="md2nativedocx">${diagrams}</mxfile>\n`;
+}
+
+/**
+ * A page holding only a note, for a diagram the caller could not render (for instance one that exceeded the
+ * limits: {@link renderDiagramDrawio} throws {@link DiagramTooLargeError}, and the file still gets a page
+ * saying so). `message` and `name` are plain text, escaped on the way out.
+ */
+export function drawioNotePage(message: string, name: string): DrawioPage {
+  return { name, graphModel: buildDrawioNote(message) };
+}

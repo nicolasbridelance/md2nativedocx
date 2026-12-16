@@ -131,6 +131,11 @@ export { renderDiagramOdf, buildOdfDiagramTooLargeNote } from './render-diagram-
 export type { OdfRenderOptions, OdfRenderResult } from './render-diagram-odf.js';
 export { ODF_STYLE_NAMES, ODF_GRAPHIC_DEFINITIONS } from './translator/odf-translator.js';
 
+// Diagrams in, a `.drawio` file out (ADR 0020): one page per diagram, pages assembled into one file.
+// The flowchart family for now; other types give a page with a visible note.
+export { renderDiagramDrawio, buildDrawioFile, drawioNotePage } from './render-diagram-drawio.js';
+export type { DrawioRenderOptions, DrawioRenderResult, DrawioPage } from './render-diagram-drawio.js';
+
 // What a diagram will become in Word (SmartArt, chart, shapes), without generating it — for editor UIs.
 export { planRendering } from './rendering-plan.js';
 export type { RenderingPlan, RenderingSettings } from './rendering-plan.js';
