@@ -38,7 +38,8 @@ if (process.argv.slice(2).includes('--version')) {
   process.exit(0);
 }
 
-// `-o something.pptx` takes the Pandoc-free deck path (packages/pptx), and `-o something.md` the way back
+// `-o something.pptx` takes the Pandoc-free deck path (packages/pptx), `-o something.drawio` the draw.io path
+// (ADR 0020, Pandoc-free too), and `-o something.md` the way back
 // from Word (ADR 0014 §B), both dispatched before anything a .docx export needs.
 {
   const argv = process.argv.slice(2);
@@ -46,6 +47,10 @@ if (process.argv.slice(2).includes('--version')) {
   if (outIndex !== -1 && /\.pptx$/i.test(argv[outIndex + 1] ?? '')) {
     const { runPptxCli } = await import('../src/pptxExport.mjs');
     process.exit(await runPptxCli(argv, process.cwd()));
+  }
+  if (outIndex !== -1 && /\.drawio$/i.test(argv[outIndex + 1] ?? '')) {
+    const { runDrawioCli } = await import('../src/drawioExport.mjs');
+    process.exit(await runDrawioCli(argv, process.cwd()));
   }
   if (argv.includes('--merge-into') && !argv.includes('-h') && !argv.includes('--help')) {
     const { runMergeCli } = await import('../src/mergeCli.mjs');
@@ -58,7 +63,7 @@ if (process.argv.slice(2).includes('--version')) {
   }
 }
 
-const USAGE = `Usage: md2nativedocx <input.md> -o <output.docx|output.odt|output.pptx> [options]
+const USAGE = `Usage: md2nativedocx <input.md> -o <output.docx|output.odt|output.pptx|output.drawio> [options]
        md2nativedocx <input.docx> -o <output.md> [--images <folder>] [--allow-large-input]
        md2nativedocx <edited.docx> --merge-into <original.md> -o <merged.md> [options]
 
@@ -70,6 +75,10 @@ other diagram types become a note for now.
 
 A .pptx output is a slide deck: one slide per \`\`\`mermaid block, titled with the nearest
 preceding heading (text outside diagrams is not exported).
+
+A .drawio output is for draw.io (diagrams.net): one page per diagram, its shapes, containers and
+attached connectors editable there (flowcharts and the types drawn as flowcharts, for now).
+Text outside diagrams is not exported.
 
 A .docx input with a .md output goes the other way, Word to Markdown: tracked changes and
 comments become CriticMarkup, and the diagrams md2nativedocx wrote their Mermaid source.
@@ -84,7 +93,7 @@ the original file is never written to. Changes that cannot be carried are listed
 line. Takes --lang, --bibliography, --csl and --sandbox, as given for the .docx.
 
 Options:
-  -o, --output <file>   Output .docx, .odt, .pptx or (from a .docx) .md path (required)
+  -o, --output <file>   Output .docx, .odt, .pptx, .drawio or (from a .docx) .md path (required)
   --show-source         .pptx only: show each diagram's Mermaid source beside it
   --reference-doc <file>
                         Word template (.docx) whose styles, page and headers the export uses
@@ -222,7 +231,7 @@ async function main() {
   // Checked before converting, so a typo (`-o report.pdf`) never leaves a .docx under a wrong name.
   const outputExt = extname(output).toLowerCase();
   if (outputExt !== '.docx' && outputExt !== '.odt') {
-    process.stderr.write(`Unsupported output extension "${extname(output) || '(none)'}": use .docx, .odt or .pptx.\n`);
+    process.stderr.write(`Unsupported output extension "${extname(output) || '(none)'}": use .docx, .odt, .pptx or .drawio.\n`);
     process.exit(2);
   }
   const format = outputExt === '.odt' ? 'odt' : 'docx';

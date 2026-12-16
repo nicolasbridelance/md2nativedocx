@@ -60,6 +60,7 @@
     "test:ci": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml test/*.test.mjs"
   },
   "dependencies": {
+    "@md2nativedocx/core": "0.13.0",
     "@md2nativedocx/pandoc-filter": "0.15.0",
     "@md2nativedocx/pptx": "0.12.0",
     "adm-zip": "^0.6.1"
