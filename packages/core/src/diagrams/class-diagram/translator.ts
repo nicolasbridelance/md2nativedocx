@@ -56,6 +56,7 @@ import {
   CARDINALITY_ASIDE,
   LABEL_FONT_PX,
   layoutClassDiagram,
+  relationEnds,
   LOLLIPOP_D,
   LOLLIPOP_LABEL_GAP,
   NAMESPACE_TITLE_H,
@@ -346,15 +347,12 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
     );
   }
 
-  for (const rel of chart.relationships) {
-    if (rel.type === 'lollipop') continue;
-    const nFrom = centres.get(rel.from);
-    const nTo = centres.get(rel.to);
-    if (!nFrom || !nTo) continue;
-    const sizeFrom = sizes.get(rel.from)!;
-    const sizeTo = sizes.get(rel.to)!;
-    const p1 = edgePoint(nFrom.x, nFrom.y, sizeFrom.width / 2, sizeFrom.height / 2, nTo.x, nTo.y);
-    const p2 = edgePoint(nTo.x, nTo.y, sizeTo.width / 2, sizeTo.height / 2, nFrom.x, nFrom.y);
+  const ends = relationEnds(chart, placed);
+  chart.relationships.forEach((rel, relIndex) => {
+    const placedEnds = ends.get(relIndex);
+    if (!placedEnds) return;
+    const p1 = placedEnds.start;
+    const p2 = placedEnds.end;
     const style = STYLE_BY_TYPE[rel.type];
     const atFrom = rel.markerEnd === 'from' || rel.markerEnd === 'both';
     const atTo = rel.markerEnd === 'to' || rel.markerEnd === 'both';
@@ -420,8 +418,8 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
       );
     }
     if (rel.label) {
-      const midX = (p1.x + p2.x) / 2;
-      const midY = (p1.y + p2.y) / 2;
+      const midX = p1.x + (p2.x - p1.x) * placedEnds.labelAt;
+      const midY = p1.y + (p2.y - p1.y) * placedEnds.labelAt;
       const labelWidth = estimateTextWidth(rel.label, LABEL_FONT_PX) + 12;
       // A white background under the label, as Mermaid gives its relationship labels (`labelBkg`): without
       // it the line runs through the text, which then reads as struck through.
@@ -441,7 +439,7 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
         ),
       );
     }
-  }
+  });
   parts.push(...labelTexts);
 
   for (const box of chart.classes) {

@@ -13,6 +13,7 @@
 import dagre from 'dagre';
 import { layoutWithinLimits, nodeKey, type GraphLimits } from '../../layout/graph-limits.js';
 import { estimateTextWidth, pxFromHalfPt } from '../../layout/layout.js';
+import { edgePoint, parallelEdgeOffset, perpendicularUnit, shiftPoint } from '../../translator/graph-shapes.js';
 import type { ClassBox, ClassDiagram, ClassNamespace, ClassRelationship } from './types.js';
 
 /** A class box's size, and the height of each of its three compartments (0 when empty). */
@@ -62,6 +63,11 @@ export const CARDINALITY_ALONG = 22;
 export const CARDINALITY_ASIDE = 12;
 /** Height of a namespace's title band, added above what Dagre laid out. */
 export const NAMESPACE_TITLE_H = 24;
+/**
+ * Gap between two relations joining the same two classes: wide enough for their labels (8 pt) and
+ * cardinalities not to lie on one another.
+ */
+const PARALLEL_RELATION_GAP = 24;
 /** Diameter of a lollipop's circle, and the gap between it and its name. */
 export const LOLLIPOP_D = 14;
 export const LOLLIPOP_LABEL_GAP = 6;
@@ -224,4 +230,83 @@ export function layoutClassDiagram(chart: ClassDiagram, sizeOf: ClassBoxSizer, l
     notes: noteSizes.map((size, i) => ({ size, centre: noteCentres[i]! })),
     interfaceCentres,
   };
+}
+
+/** Where a relation's line starts and ends, on the borders of its two classes. */
+export interface RelationEnds {
+  /** On the `from` class. */
+  start: Point;
+  /** On the `to` class. */
+  end: Point;
+  /** Whether it was pushed aside from the line between the two centres (it shares its pair of classes). */
+  shifted: boolean;
+  /**
+   * Where its label sits along it, from 0 (start) to 1 (end): the middle, unless it shares its pair of
+   * classes; then the labels are spread along the lines too, since side by side alone they still meet on a
+   * slanted pair of lines.
+   */
+  labelAt: number;
+}
+
+/**
+ * Where the line from `start` towards `to` leaves the box centred on `centre`: a point on its border. A start
+ * outside the box (moved aside further than a thin box is high) is first brought back inside it.
+ */
+function borderExit(centre: Point, size: BoxSize, start: Point, to: Point): Point | undefined {
+  const hw = size.width / 2;
+  const hh = size.height / 2;
+  const from = { x: Math.min(centre.x + hw, Math.max(centre.x - hw, start.x)), y: Math.min(centre.y + hh, Math.max(centre.y - hh, start.y)) };
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const tx = dx > 0 ? (centre.x + hw - from.x) / dx : dx < 0 ? (centre.x - hw - from.x) / dx : Infinity;
+  const ty = dy > 0 ? (centre.y + hh - from.y) / dy : dy < 0 ? (centre.y - hh - from.y) / dy : Infinity;
+  const t = Math.min(tx, ty);
+  return Number.isFinite(t) ? { x: from.x + dx * t, y: from.y + dy * t } : undefined;
+}
+
+/**
+ * The ends of each drawn relation (not lollipops), by index in `chart.relationships`: straight from border to
+ * border, aimed at the other class's centre. Two or more relations joining the same two classes, in either
+ * direction, are pushed apart side by side (`parallelEdgeOffset`), as in the requirement and state diagrams,
+ * instead of lying on one another with their labels.
+ */
+export function relationEnds(chart: ClassDiagram, placed: ClassLayout): Map<number, RelationEnds> {
+  const pairKey = (a: string, b: string): string => [a, b].sort().join('\u0000');
+  const groups = new Map<string, number[]>();
+  chart.relationships.forEach((rel, i) => {
+    if (rel.type === 'lollipop' || !placed.centres.has(rel.from) || !placed.centres.has(rel.to)) return;
+    const key = pairKey(rel.from, rel.to);
+    groups.set(key, [...(groups.get(key) ?? []), i]);
+  });
+  const ends = new Map<number, RelationEnds>();
+  for (const group of groups.values()) {
+    group.forEach((relIndex, k) => {
+      const rel = chart.relationships[relIndex]!;
+      const a = placed.centres.get(rel.from)!;
+      const b = placed.centres.get(rel.to)!;
+      const sa = placed.sizes.get(rel.from)!;
+      const sb = placed.sizes.get(rel.to)!;
+      const start = edgePoint(a.x, a.y, sa.width / 2, sa.height / 2, b.x, b.y);
+      const end = edgePoint(b.x, b.y, sb.width / 2, sb.height / 2, a.x, a.y);
+      if (group.length === 1 || rel.from === rel.to) {
+        ends.set(relIndex, { start, end, shifted: false, labelAt: 0.5 });
+        return;
+      }
+      // The side to push towards comes from the pair in a fixed order, so that `A --> B` and `B --> A` go
+      // to opposite sides rather than cancel out (see perpendicularUnit()).
+      const [first, second] = [rel.from, rel.to].sort();
+      const { ux, uy } = perpendicularUnit(placed.centres.get(first!)!, placed.centres.get(second!)!);
+      const amount = parallelEdgeOffset(k, group.length, PARALLEL_RELATION_GAP);
+      // The line moved aside, cut where it crosses each box's border (a line merely shifted would start off it).
+      const a2 = shiftPoint(a, ux, uy, amount);
+      const b2 = shiftPoint(b, ux, uy, amount);
+      const shiftedStart = borderExit(a, sa, a2, b2) ?? start;
+      const shiftedEnd = borderExit(b, sb, b2, a2) ?? end;
+      // Spread from the same fixed end, or two relations in opposite directions would swap places back.
+      const along = Math.min(0.8, Math.max(0.2, 0.5 + parallelEdgeOffset(k, group.length, 0.3)));
+      const labelAt = rel.from === first ? along : 1 - along;
+      ends.set(relIndex, { start: shiftedStart, end: shiftedEnd, shifted: true, labelAt });
+    });
+  }
+  return ends;
 }
