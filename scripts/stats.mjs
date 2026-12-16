@@ -273,16 +273,30 @@ function sum(daily, days) {
  * `window` days is the estimate; `null` when fewer than 5 such days are left.
  */
 export function quietDayMedian(daily, releaseDays, window = 30) {
+  const values = ordinaryDays(daily.slice(-window), releaseDays).map((d) => d.n).sort((a, b) => a - b);
+  if (values.length < 5) return null;
+  const mid = Math.floor(values.length / 2);
+  return values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
+}
+
+function ordinaryDays(daily, releaseDays) {
   const noisy = new Set();
   for (const day of releaseDays) {
     const t = Date.parse(`${day}T00:00:00Z`);
     for (let k = 0; k <= 2; k++) noisy.add(new Date(t + k * 86_400_000).toISOString().slice(0, 10));
   }
-  const values = daily
-    .slice(-window).filter((d) => !noisy.has(d.day)).map((d) => d.n).sort((a, b) => a - b);
-  if (values.length < 5) return null;
-  const mid = Math.floor(values.length / 2);
-  return values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
+  return daily.filter((d) => !noisy.has(d.day));
+}
+
+/** Compare equal windows of complete UTC days in the publisher report. */
+export function installationWindows(daily, releaseDays) {
+  if (!releaseDays || !daily?.length) return [];
+  return [daily.slice(-30), daily.slice(-60, -30)].map((rows) => {
+    if (rows.length !== 30) return null;
+    const days = ordinaryDays(rows, releaseDays);
+    const net = days.reduce((sum, d) => sum + d.installs - d.uninstalls, 0);
+    return { count: days.length, rate: days.length >= 5 ? net / days.length : null };
+  });
 }
 
 /**
@@ -366,6 +380,7 @@ export function totalsEstimates(history, snapshot) {
   const obs = snapshot.releases?.obsidian.releaseDays ?? [];
   const series = (read) => history.map((h) => ({ day: h.day, n: read(h) ?? null }));
   return {
+    installationWindows: installationWindows(snapshot.marketplaceDaily, snapshot.releases?.extension.releaseDays),
     marketplaceInstalls: quietIncrease(series((h) => h.marketplace?.installs), ext),
     openVsx: quietIncrease(series((h) => h.openVsx), ext),
     vsixAssets: quietIncrease(series((h) => h.assets?.vsix), ext),
