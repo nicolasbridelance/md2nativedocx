@@ -118,11 +118,14 @@ aller-retour V3 avec retouches gardées (§5.4).
   `docs/showcase/README.md` et `docs/outreach/community-posts.md` avec le README et les textes
   web FR/EN. Garder les scripts de statistiques et leurs tests dans une PR distincte.
 - [x] **Ouvrir les PR**, vérifier les diff et attendre la CI verte avant fusion dans `main` (fusionnées le 2026-12-16, `4c88563` et `1a7cd3b`).
-- [ ] **Vérifier la mise en ligne** après le déploiement Pages. Contrôler les titres et descriptions
+- [x] **Vérifier la mise en ligne** après le déploiement Pages. Contrôler les titres et descriptions
   de `/fr/mermaid-vers-word/` et `/mermaid-to-word/`, puis tester depuis le README GitHub les liens
   vers les vidéos et les documents avant/après. Refaire les deux manipulations dans Word.
-  *2026-12-16 : titres et descriptions en ligne (FR/EN), les 8 liens du guide répondent 200. Reste : les deux
-  manipulations dans Word (fichiers inchangés depuis le tournage).*
+  *2026-12-16 : titres et descriptions en ligne (FR/EN), les 8 liens du guide répondent 200. Les deux
+  manipulations refaites dans Word 16 par COM sur des copies : `douleur.docx` = une seule image ; dans
+  `formes.docx`, « Serveur web 1 » renommé et déplacé, ses deux connecteurs restent attachés et suivent, aussi
+  après enregistrement et réouverture ; SmartArt : palette changée (flèches recolorées, pas noires), « Planifier »
+  → « Plan », les trois autres libellés intacts. Ces fichiers datent d'avant les noms de formes = id Mermaid.*
 - [ ] **Contrôler le prochain relevé quotidien** de `stats.yml` sur la branche `stats`. Vérifier
   que le tableau de bord compare les installations nettes hors sorties sur deux périodes de 30 jours.
 - [ ] **Faire valider les brouillons par le mainteneur**, choisir les espaces qui autorisent ces
