@@ -57,7 +57,12 @@ The maintainer asked for the PlantUML and draw.io types not handled yet.
   `GanttTask` gained optional `fill` / `line` (PlantUML's `is colored in`), validated in the translator; a vertical
   marker with no text is a line alone. Undated charts start on 2001-01-01 with `%-j` labels (day numbers). Official
   page: 106/106, no line lost; checked in real Word 16, 0 schema errors in the drawings.
-4. Old activity syntax (`(*) -->`): the flowchart AST.
+- **Old activity syntax** (step 4 end, done 2026-12-16): `activity-legacy-parser.ts`, still type `plantumlActivity`
+  (`parsePlantUmlActivityEitherSyntax` picks the parser; `(*)` or a `===bar===` at an arrow's end decides). One start,
+  one end; after `endif` the flow leaves the last element written, as PlantUML's own pictures show. New `NodeShape`
+  `bar` (a thin black `rect` preset, sized across the flow by the layout). Official page 13/13, arrows identical to
+  PlantUML's pictures; checked in real Word 16 and LibreOffice, 0 schema errors in the drawings. Fixed on the way
+  (published defect): a flowchart with a text-less start/end disc no longer becomes a SmartArt (huge black ellipses).
 5. Maybe `@startebnf` (railroad) and `@startjson`.
 Each new `DiagramType` also goes in `render-diagram.ts`, `render-diagram-odf.ts` (flowchart ones), the fuzz tests,
 `docs/coverage.md`, the READMEs, the MCP descriptions and `packages/web/src/diagram-input.mjs` (each new `@start…` word).

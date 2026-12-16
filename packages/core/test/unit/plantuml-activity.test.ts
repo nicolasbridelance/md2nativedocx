@@ -118,6 +118,10 @@ test('renderDiagram: an activity is a flowchart; a straight sequence becomes a S
   assert.equal(branches.kind, 'shapes');
   const chain = renderDiagram(uml(':one;\n:two;\n:three;'), { smartArt: true });
   assert.equal(chain.kind, 'smartart');
+  // A start or end point would be a full SmartArt box, a large black ellipse in Word: shapes instead.
+  const ends = renderDiagram(uml('start\n:one;\n:two;\nstop'), { smartArt: true });
+  assert.equal(ends.kind, 'shapes');
+  assert.deepEqual(ends.metadata.notes, ['Drawn as shapes: a SmartArt cannot draw a start or end point.']);
 });
 
 test('never throws on malformed input, and caps hostile sizes', () => {

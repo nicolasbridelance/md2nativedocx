@@ -109,6 +109,7 @@ const TEXT_INSET_Y_PX = 4.8;
  */
 const ODF_TYPE_BY_SHAPE: Readonly<Record<NodeShape, string>> = {
   rect: 'rectangle',
+  bar: 'rectangle', // a thin one, sized by the layout
   roundRect: 'round-rectangle',
   stadium: 'flowchart-terminator',
   diamond: 'diamond',

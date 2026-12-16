@@ -18,6 +18,7 @@
  */
 
 import { blankDirectives, splitAccessibilityStatements } from './metadata-statements.js';
+import { usesLegacyActivitySyntax } from '../diagrams/plantuml/activity-legacy-parser.js';
 
 /** One of Mermaid's ~28 non-flowchart diagram types that this project does
  * not implement yet, or `'flowchart'`/`'unknown'`. See module doc comment. */
@@ -222,12 +223,12 @@ function detectPlantUmlType(header: string, text: string): DiagramTypeInfo {
   if (lines.some((l) => CROWS_FOOT.test(l) || ENTITY_BLOCK.test(l)) && !lines.some((l) => /^(?:abstract\s+class|abstract|class|interface|enum)\s+\S/i.test(l))) {
     return { type: 'plantumlEr', label: 'PlantUML entity diagram' };
   }
+  // PlantUML's old activity syntax: `(*)` or a `===bar===` at one end of an arrow. Read first: it has `if` /
+  // `endif` too, and `(*)` is no use case.
+  if (usesLegacyActivitySyntax(lines)) return { type: 'plantumlActivity', label: 'PlantUML activity diagram (old syntax)' };
   // Activity keywords and actions are unambiguous wherever they appear; a connector `(1)` before them would
   // otherwise read as a use case. An action is any line starting with `:` (no other diagram does).
   if (lines.some((l) => !DESCRIPTION.test(l) && (ACTIVITY.test(l) || /^:\S/.test(l)))) return { type: 'plantumlActivity', label: 'PlantUML activity diagram' };
-  // Read before the other kinds, whose arrows these diagrams share (`(A) <|-- (B)` is no class relation).
-  // `(*)` is the start of PlantUML's old activity syntax, not a use case.
-  if (lines.some((l) => l.includes('(*'))) return { type: 'plantuml', label: 'PlantUML activity diagram (old syntax)' };
   if (lines.some((l) => DESCRIPTION.test(l) || DESCRIPTION_TARGET.test(l))) {
     const useCase = lines.some((l) => /^(?:usecase\s|\([^)]+\)|:[^:;]+:)/i.test(l) || /(?:-|\.)>?\s*\([^)]+\)/.test(l));
     return { type: 'plantumlDescription', label: useCase ? 'PlantUML use case diagram' : 'PlantUML component diagram' };

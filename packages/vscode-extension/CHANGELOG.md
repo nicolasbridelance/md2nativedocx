@@ -9,6 +9,9 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 - **More files export**: R Markdown (`.Rmd`) and the rarer spellings of Markdown (`.markdown`, `.mdown`, `.mkd`,
   `.mkdn`), and a file holding one diagram: Mermaid (`.mmd`, `.mermaid`) or PlantUML (`.puml`, `.plantuml`). The
   export lines, the right-click menus and the Word preview are there for each of them.
+- **PlantUML activity diagrams in the old syntax become editable Word diagrams** (`(*) --> "Action"`): start and
+  end points, actions and aliases, `if` / `else` / `endif`, synchronisation bars (`===B1===`, drawn as thin bars)
+  and partitions.
 - **PlantUML Gantt diagrams become editable Word diagrams** (`@startgantt`): PlantUML's dates are computed as
   PlantUML does (open and closed days, `starts at [X]'s end`, `then`, milestones), with sections, task colours,
   `today` and separators; without a project start the axis numbers the days.
@@ -18,6 +21,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   boxes with their lines, entities with their attributes and their relations.
 
 ### Fixed
+- **An activity diagram with a start or end point is no longer a SmartArt** with the point drawn as a large black
+  ellipse across the page: it stays in shapes, where the point is a small disc.
 - **The command line now draws a `.mmd` file given to it** instead of writing its text as a paragraph (the extension
   already wrapped it; `md2nativedocx flow.mmd -o flow.docx` did not).
 

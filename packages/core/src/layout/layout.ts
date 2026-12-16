@@ -400,8 +400,8 @@ const ACTOR_MIN_HEIGHT_PX = 100;
 /** An `interface` node: its circle's diameter, and the smallest box (circle plus a one-line label), in logical pixels. */
 export const INTERFACE_FIGURE_PX = { diameter: 24, minHeight: 70 } as const;
 
-/** Round shapes drawn as a small marker when they carry no text. */
-const CIRCLE_SHAPES: ReadonlySet<NodeShape> = new Set(['ellipse', 'doubleCircle', 'crossedCircle', 'filledCircle']);
+/** Round shapes drawn as a small marker when they carry no text (an activity's start or end point). */
+export const CIRCLE_SHAPES: ReadonlySet<NodeShape> = new Set(['ellipse', 'doubleCircle', 'crossedCircle', 'filledCircle']);
 /** Side of a text-less circle marker, in logical pixels. */
 const MARKER_SIZE_PX = 26;
 
@@ -429,6 +429,15 @@ const TEXT_SHARE_BY_SHAPE: Readonly<Partial<Record<NodeShape, { width?: number; 
   // The `cloud` preset keeps its text between 2977 and 17087 of 21600 across, 3262 and 17337 down.
   cloud: { width: 0.653, height: 0.651 },
 };
+
+/** A synchronisation bar (`bar`): its length across the flow and its thickness, in logical pixels. */
+const BAR_LENGTH_PX = 120;
+const BAR_THICKNESS_PX = 8;
+
+/** A synchronisation bar lies across the flow: wide in a top-down diagram, tall in a left-to-right one. */
+function barDimensions(direction: Flowchart['direction']): { width: number; height: number } {
+  return direction === 'LR' || direction === 'RL' ? { width: BAR_THICKNESS_PX, height: BAR_LENGTH_PX } : { width: BAR_LENGTH_PX, height: BAR_THICKNESS_PX };
+}
 
 /** A lightning bolt (`com-link`), drawn without text as in Mermaid: its box, in logical pixels. */
 const BOLT_WIDTH_PX = 35;
@@ -540,7 +549,11 @@ function layoutBase(
     g.setDefaultEdgeLabel(() => ({}));
 
     for (const node of flowchart.nodes) {
-      const { width, height } = overrides.get(node.id) ?? options.nodeSizes?.get(node.id) ?? fixedSize ?? nodeDimensions(node.labelRuns, node.shape);
+      const { width, height } =
+        overrides.get(node.id) ??
+        options.nodeSizes?.get(node.id) ??
+        fixedSize ??
+        (node.shape === 'bar' ? barDimensions(flowchart.direction) : nodeDimensions(node.labelRuns, node.shape));
       g.setNode(node.id, { width, height });
     }
     for (const edge of flowchart.edges) {

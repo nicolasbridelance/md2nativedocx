@@ -14,7 +14,7 @@ import { escapeXml } from './translator/xml-escape.js';
 import { diagramAltText, withOdfAltText } from './translator/alt-text.js';
 import { detectDiagramType } from './parser/diagram-type.js';
 import { parseMermaid } from './parser/index.js';
-import { parsePlantUmlActivity } from './diagrams/plantuml/activity-parser.js';
+import { parsePlantUmlActivityEitherSyntax } from './diagrams/plantuml/activity-legacy-parser.js';
 import { parsePlantUmlDescription } from './diagrams/plantuml/description-parser.js';
 import { parsePlantUmlOutline } from './diagrams/plantuml/outline-parser.js';
 import { parseAgentflow } from './diagrams/agentflow/parser.js';
@@ -63,7 +63,7 @@ export interface OdfRenderResult {
 const FLOWCHART_PARSERS: Partial<Record<DiagramType, (source: string) => { ast: Flowchart; warnings: string[] }>> = {
   flowchart: parseMermaid,
   unknown: parseMermaid,
-  plantumlActivity: parsePlantUmlActivity,
+  plantumlActivity: parsePlantUmlActivityEitherSyntax,
   plantumlDescription: parsePlantUmlDescription,
   plantumlOutline: parsePlantUmlOutline,
   agentflow: parseAgentflow,

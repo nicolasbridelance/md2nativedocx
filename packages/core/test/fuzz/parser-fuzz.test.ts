@@ -399,3 +399,23 @@ test('fuzz: PlantUML Gantt lines never throw, and hostile text never reaches the
     }),
   );
 });
+
+test('fuzz: PlantUML old activity syntax lines never throw, and hostile text never reaches the XML raw', () => {
+  const line = fc.oneof(
+    hostileText.map((t) => `--> "${t}"`),
+    hostileText.map((t) => `-->[${t}] ${t}`),
+    hostileText.map((t) => `"${t}" as A --> ===${t}===`),
+    hostileText.map((t) => `if "${t}" then`),
+    hostileText.map((t) => `partition ${t} {`),
+    hostileText.map((t) => `--> "${t}`),
+    hostileText.map((t) => `${t} --> (*)`),
+    fc.constantFrom('(*) --> A', '(*top) -up-> "B"', 'else', 'endif', '}', 'A -[hidden]-> B', '..> (*)', '--> ===B1===', 'note right', 'end note', '"', 'left to right direction'),
+  );
+  fc.assert(
+    fc.property(fc.array(line, { maxLength: 12 }), (lines) => {
+      const source = `@startuml\n(*) --> "<w:evil/>"\n${lines.join('\n')}\n@enduml`;
+      const { fragment } = renderDiagram(source);
+      assert.ok(!fragment.includes('<w:evil'));
+    }),
+  );
+});

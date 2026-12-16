@@ -53,6 +53,11 @@ export type NodeShape =
   | 'interface'
   | 'cloud'
   /**
+   * A synchronisation bar (PlantUML's old activity syntax `===B1===`): a thin bar across the flow, drawn with
+   * no text. Never produced by `parseMermaid()`.
+   */
+  | 'bar'
+  /**
    * A collapsed subgraph folded into one box (`S@{ view: collapsed }`), drawn in the subgraph colours.
    * Never produced by `parseMermaid()`: the folding happens before layout (`collapseSubgraphs`).
    */

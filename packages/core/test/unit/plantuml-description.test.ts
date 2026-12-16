@@ -79,7 +79,7 @@ test('an arrow between a frame and its content is dropped, and hostile sizes are
 test('an element named only at the end of an arrow is enough; the old activity syntax is not read as use cases', () => {
   assert.equal(detectDiagramType(uml('actor A\nA --> (Login)')).type, 'plantumlDescription');
   assert.equal(detectDiagramType(uml('Web --> [Database]')).type, 'plantumlDescription');
-  assert.equal(detectDiagramType(uml('(*) --> "First"\n"First" --> (*)')).type, 'plantuml');
+  assert.equal(detectDiagramType(uml('(*) --> "First"\n"First" --> (*)')).type, 'plantumlActivity');
 });
 
 test('forms of the official pages: multi-line texts, aliased quotes, stereotypes, lollipops, sprites', () => {

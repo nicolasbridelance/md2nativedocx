@@ -213,6 +213,7 @@ export const PRST_BY_SHAPE: Readonly<Record<NodeShape, string>> = {
   manualInput: 'flowChartManualInput',
   actor: 'rect', // drawn by figureGeometryXml (custom geometry), never as this preset
   interface: 'rect', // same
+  bar: 'rect', // a thin one, sized by the layout
   cloud: 'cloud',
   collapsedGroup: 'roundRect', // a folded subgraph; subgraph colours, see renderContent
   asymmetric: 'homePlate', // Mermaid's asymmetric/flag shape (id>Text]); closest built-in preset

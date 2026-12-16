@@ -15,7 +15,7 @@
 
 import { detectDiagramType, type DiagramType } from './parser/diagram-type.js';
 import { parseMermaid } from './parser/index.js';
-import { layout } from './layout/layout.js';
+import { CIRCLE_SHAPES, layout } from './layout/layout.js';
 import { nodeTextFit, translateToOoxml } from './translator/ooxml-translator.js';
 import { DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY, type CanvasOptions } from './translator/canvas.js';
 import { DiagramTooLargeError } from './layout/graph-limits.js';
@@ -109,7 +109,7 @@ import { parsePlantUmlClass } from './diagrams/plantuml/class-parser.js';
 import { parsePlantUmlEr } from './diagrams/plantuml/er-parser.js';
 import { parsePlantUmlOutline } from './diagrams/plantuml/outline-parser.js';
 import { parsePlantUmlState } from './diagrams/plantuml/state-parser.js';
-import { parsePlantUmlActivity } from './diagrams/plantuml/activity-parser.js';
+import { parsePlantUmlActivityEitherSyntax } from './diagrams/plantuml/activity-legacy-parser.js';
 import { parsePlantUmlDescription } from './diagrams/plantuml/description-parser.js';
 import type { ClassDiagram } from './diagrams/class-diagram/types.js';
 import type { StateDiagram } from './diagrams/state-diagram/types.js';
@@ -430,12 +430,19 @@ const MIN_READABLE_FONT_PT = 7;
  */
 const hasFigure = (ast: Flowchart): boolean => ast.nodes.some((node) => isFigureShape(node.shape));
 
+/**
+ * A start or end point (a round shape with no text) is a small disc in shapes, but a SmartArt gives every
+ * node a full box: it became a large black ellipse across the page (seen in Word 16, 2026-12-16).
+ */
+const hasPoint = (ast: Flowchart): boolean => ast.nodes.some((node) => CIRCLE_SHAPES.has(node.shape) && node.label.trim() === '');
+
 /** A parser into the flowchart AST; `shapesReason` says why this diagram must not become a SmartArt. */
 type FlowchartParser = (source: string) => { ast: Flowchart; warnings: string[]; shapesReason?: string };
 
 /** Why a flowchart must stay in shapes whatever its topology, if it must. */
 const shapesOnlyReason = (ast: Flowchart, fromParser: string | undefined): string | undefined =>
-  fromParser ?? (hasFigure(ast) ? 'a SmartArt cannot draw a stick figure or an interface' : undefined);
+  fromParser ??
+  (hasFigure(ast) ? 'a SmartArt cannot draw a stick figure or an interface' : hasPoint(ast) ? 'a SmartArt cannot draw a start or end point' : undefined);
 
 /** Flowchart (and text with no recognized header): SmartArt when its topology allows, else Dagre + shapes. */
 const renderFlowchartWith = (parse: FlowchartParser): TypeRenderer => (source, ctx) => {
@@ -503,7 +510,7 @@ const RENDERERS: Record<DiagramType, TypeHandler> = {
   // Same AST, SmartArt rule and drawing as classDiagram; only the parser differs.
   plantumlClass: classRenderer(parsePlantUmlClass),
   // An activity diagram becomes a flowchart: same layout, shapes and SmartArt rule.
-  plantumlActivity: flowchartHandler(parsePlantUmlActivity),
+  plantumlActivity: flowchartHandler(parsePlantUmlActivityEitherSyntax),
   // Mind maps and work breakdown structures: trees, drawn as flowcharts (a one-sided single tree is SmartArt).
   plantumlOutline: flowchartHandler(parsePlantUmlOutline),
   // Use case, component and deployment diagrams: one grammar, drawn as a flowchart.
