@@ -214,10 +214,6 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   (`src/home-showcase.mjs`, `scripts/page-parts.mjs`, exemples `tryExamples` contrôlés par `check:examples`).
   Les pages de conversion gardent le convertisseur sous leur titre. Vérifié dans Edge sans fenêtre (1440 px,
   500 px, français et arabe) et par `test:site-a11y`, étendu au panneau replié et aux boutons « Essayer ».
-- [ ] **Tampons « Seulement ici » vérifiés et datés avant la fusion dans `main`** (audit §7) : SmartArt, graphiques
-  Word, retour vers Markdown avec le code des diagrammes, PowerPoint, LibreOffice. L'affirmation reste générale
-  (« aucun autre convertisseur Markdown vers Word que nous avons essayé »), jamais un nom (mainteneur,
-  2026-12-17), mais elle doit être vraie : refaire l'essai dans Word et dater la légende.
 - [ ] **Remarques de « Copier pour Word » montrées après un téléchargement** : tout organigramme avec un retour
   (boucle) affiche « links with several bends are pasted as free-form lines… » sous le `.docx` téléchargé, en
   anglais, alors qu'elle ne concerne que la copie. Les montrer seulement après Copier pour Word, traduites. Les

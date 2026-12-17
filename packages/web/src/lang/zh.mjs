@@ -732,7 +732,7 @@ export const homeText = {
   getTitle: '您将得到什么',
   getIntro: 'Word、PowerPoint 和 LibreOffice 的截图，由脚本拍摄，仅作裁剪。本站所有语言中，截图里的 Word 均为法语界面。',
   stamp: '仅此一家',
-  stampLegend: '此印章标出我们试过的其他 Markdown 转 Word 转换器都做不到的功能。',
+  stampLegend: '此印章标出我们于 2026 年 12 月试过的其他 Markdown 转 Word 转换器都做不到的功能。',
   tryIt: '试一试',
   openDocx: '打开 .docx',
   features: {

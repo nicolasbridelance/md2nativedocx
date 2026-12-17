@@ -729,7 +729,7 @@ export const homeText = {
   getTitle: 'Lo que obtiene',
   getIntro: 'Capturas de Word, PowerPoint y LibreOffice, tomadas por un script y solo recortadas. Word está en francés aquí, en todos los idiomas de este sitio.',
   stamp: 'Solo aquí',
-  stampLegend: 'Este sello marca lo que ningún otro conversor de Markdown a Word que hemos probado hace.',
+  stampLegend: 'Este sello marca lo que ningún otro conversor de Markdown a Word que probamos en diciembre de 2026 hace.',
   tryIt: 'Probar',
   openDocx: 'Abrir un .docx',
   features: {

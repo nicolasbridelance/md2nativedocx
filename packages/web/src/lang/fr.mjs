@@ -729,7 +729,7 @@ export const homeText = {
   getTitle: 'Ce que vous obtenez',
   getIntro: 'Des captures de Word, PowerPoint et LibreOffice, prises par script et seulement recadrées.',
   stamp: 'Seulement ici',
-  stampLegend: 'Ce tampon marque ce qu’aucun autre convertisseur Markdown vers Word que nous avons essayé ne fait.',
+  stampLegend: 'Ce tampon marque ce qu’aucun autre convertisseur Markdown vers Word que nous avons essayé en décembre 2026 ne fait.',
   tryIt: 'Essayer',
   openDocx: 'Ouvrir un .docx',
   features: {

@@ -739,7 +739,7 @@ export const homeText = {
   getTitle: 'What you get',
   getIntro: 'Captures of Word, PowerPoint and LibreOffice, taken by a script and only cropped. Word is in French here, in every language of this site.',
   stamp: 'Only here',
-  stampLegend: 'This stamp marks what no other Markdown to Word converter we tried does.',
+  stampLegend: 'This stamp marks what no other Markdown to Word converter we tried in December 2026 does.',
   tryIt: 'Try it',
   openDocx: 'Open a .docx',
   features: {

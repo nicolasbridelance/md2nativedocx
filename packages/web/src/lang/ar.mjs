@@ -740,7 +740,7 @@ export const homeText = {
   getTitle: 'ما الذي تحصل عليه',
   getIntro: 'لقطات من Word وPowerPoint وLibreOffice، التقطها برنامج نصي ولم يُجرَ عليها سوى القص. يظهر Word هنا بالفرنسية، في جميع لغات هذا الموقع.',
   stamp: 'هنا فقط',
-  stampLegend: 'يميّز هذا الختم ما لا يفعله أي محوّل آخر من Markdown إلى Word جرّبناه.',
+  stampLegend: 'يميّز هذا الختم ما لا يفعله أي محوّل آخر من Markdown إلى Word جرّبناه في ديسمبر 2026.',
   tryIt: 'جرّب',
   openDocx: 'فتح ملف ‎.docx',
   features: {

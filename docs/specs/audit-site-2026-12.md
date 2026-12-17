@@ -267,6 +267,20 @@ la rangée de tuiles existante ; la vidéo du héros attend (TODO, *La preuve en
 (2026-12-17)** : aucun concurrent n'est nommé ni critiqué sur le site ; les affirmations générales restent
 permises, dont la légende du tampon, à vérifier et dater avant la fusion.
 
+**Tampons vérifiés le 2026-12-17**, sur les trois convertisseurs du §2, avec le même Markdown (un cycle, un
+camembert, une carte mentale) et en ouvrant les `.docx` obtenus. La légende porte désormais la date
+(« … que nous avons essayé en décembre 2026 », dans les sept langues).
+
+| Tampon | mdtoword.org | markdowntoword.io | MermaidToWord.com |
+|---|---|---|---|
+| SmartArt | trois images PNG | trois images PNG | cycle en formes groupées (`wpg`), carte mentale en PNG ; aucun `word/diagrams/` |
+| Graphiques Word | camembert en PNG | camembert en PNG | camembert en PNG ; aucun `word/charts/` |
+| Retour vers Markdown, code compris | code Mermaid absent du `.docx` ; sa page Word → Markdown rend « 1 Diagram / See Figure 1 » pour un `.docx` qui contient le code | idem | garde le code (`customXml`) mais ne produit pas de Markdown |
+| PowerPoint | aucun outil | aucun outil (`pptx` n'apparaît que dans une table de types MIME) | aucun |
+| LibreOffice (`.odt`) | aucun outil | aucun outil | aucun |
+
+Le bloc « formes Word » reste sans tampon : MermaidToWord dessine le cycle en formes Word.
+
 ## 8. Le convertisseur dans un panneau dépliant, et l'attente du moteur (2026-12-17)
 
 **Idée du mainteneur.** Les boutons du héros (« Convertir un document », « Word → Markdown ») déplient le
