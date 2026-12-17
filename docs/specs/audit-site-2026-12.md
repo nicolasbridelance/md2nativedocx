@@ -248,3 +248,14 @@ en français, à 1440 px, avec la police et la palette du site et de vraies capt
 5. « Là où vous travaillez déjà » : complément Word, VS Code, Obsidian, agents IA, ligne de commande ;
 6. « Convertir maintenant » : le convertisseur actuel, avec l'aperçu déjà rempli au chargement (P0 point 2), le
    moteur réduit à une ligne d'état et les options repliées (P1 point 5).
+
+**Deuxième maquette (2026-12-17), sur la remarque du mainteneur** : ne pas montrer les concurrents ni l'image
+« avant », mais présenter les fonctions une par une, chacune avec sa capture, dans une mise en page soignée, et
+marquer d'un tampon au logo ce que le projet est seul à faire :
+[`maquette-accueil-b2.png`](audit-site-2026-12/maquette-accueil-b2.png). Les sections 2 à 4 ci-dessus deviennent
+« Ce que vous obtenez », en six blocs alternés : formes Word (sans tampon : MermaidToWord en fait pour quatre
+familles), SmartArt, graphiques Word, retour vers Markdown avec le code des diagrammes, PowerPoint, LibreOffice ; puis
+une ligne pour le reste du document (tableaux, équations, citations, révisions), crédité à Pandoc. Le tampon dit
+« Seulement ici », et sa légende en borne la portée : « ce qu'aucun autre convertisseur Markdown vers Word que nous
+avons essayé ne fait ». Chaque tampon est à vérifier et à dater avant la mise en ligne (§2 : vérifier dans Word ce
+que valent les concurrents).
