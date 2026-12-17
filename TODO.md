@@ -1204,6 +1204,11 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
         filtre retire la clé une fois sa liste écrite, tests sous les deux versions. Le retour en Markdown rendait
         titres et entrées en texte : une table des figures (`TOC \c` ou `\t`) et son titre redeviennent
         `lof: true` / `lot: true` (`withoutTablesOfFigures`, word-toc.mjs), la fusion rend le Markdown à l'identique ;
+  - [x] **placement** (2026-12-17) : avec un `title:`, sommaire et listes allaient sous le premier chapitre (le
+        premier H1 était pris pour le titre) ; ils vont sous le bloc de titre (`repositionTocAfterTitle`,
+        `insert_lists`), sinon sous le premier H1 comme avant ;
+  - [ ] titre du sommaire `.docx` en anglais (« Table of Contents ») dans un document en français : Pandoc ne le
+        traduit pas ; le donner dans la langue du document comme `lof`/`lot` (`toc-title` absent) ;
   - [ ] reste : mise à jour de l'index dans LibreOffice (`.odt`, reconstruit-il depuis la séquence ?) ; allemand,
         chinois, arabe (pas de mots arabes dans `WORDS` : repli anglais) ; site et aperçu (liste en texte, à voir) ;
         ADR 0021 à corriger (« liens internes » : écarté, voir ci-dessus) ; styles `Contents` absents du

@@ -343,8 +343,14 @@ export function forceEmojiColorFont(documentXml) {
  * `pandoc --toc` run puts the `<w:sdt>` TOC field before the title, not
  * under it, and Pandoc has no flag to change that.
  *
+ * When the front matter gave the document a title (`title:`, written by Pandoc as a `Title` paragraph with
+ * its subtitle, authors, date and abstract), that title block is the document's title and the first
+ * Heading1 its first chapter: the TOC goes right after the title block instead, as a TOC under the
+ * first chapter's heading would read as part of it (seen in Word, 2026-12-17). `crossrefs.lua` puts the
+ * lists of figures and tables at the same place.
+ *
  * A no-op (returns `documentXml` unchanged) when there is no TOC field
- * (`--toc` wasn't used) or no Heading1 paragraph to anchor after — in the
+ * (`--toc` wasn't used) or no title block nor Heading1 paragraph to anchor after — in the
  * latter case the TOC is left at Pandoc's own default position rather than
  * silently dropped. Safe to always run, TOC or not: this is why
  * `postProcessPackage` composes it unconditionally instead of taking a flag.
@@ -354,10 +360,41 @@ export function repositionTocAfterTitle(documentXml) {
   if (!tocMatch) return documentXml;
   const tocBlock = tocMatch[0];
   const withoutToc = documentXml.replace(tocBlock, '');
-  const headingMatch = withoutToc.match(/<w:p>[\s\S]*?<w:pStyle w:val="Heading1"[\s\S]*?<\/w:p>/);
-  if (!headingMatch) return documentXml;
-  const insertAt = withoutToc.indexOf(headingMatch[0]) + headingMatch[0].length;
+  const insertAt = titleBlockEnd(withoutToc) ?? firstHeading1End(withoutToc);
+  if (insertAt === undefined) return documentXml;
   return withoutToc.slice(0, insertAt) + tocBlock + withoutToc.slice(insertAt);
+}
+
+/** The paragraph styles of the title block Pandoc writes from the front matter, in its order. */
+const TITLE_BLOCK_STYLES = new Set(['Title', 'Subtitle', 'Author', 'Date', 'AbstractTitle', 'Abstract']);
+
+/**
+ * The end of the title block opening the body (its paragraphs styled `Title`, `Subtitle`, `Author`, `Date`,
+ * `AbstractTitle`, `Abstract`), when it has a `Title`; otherwise `undefined`.
+ * @param {string} documentXml
+ * @returns {number | undefined}
+ */
+function titleBlockEnd(documentXml) {
+  const bodyStart = documentXml.indexOf('<w:body>');
+  if (bodyStart < 0) return undefined;
+  const paragraph = /\s*(<w:p>(?:(?!<\/w:p>)[\s\S])*<\/w:p>)/y;
+  paragraph.lastIndex = bodyStart + '<w:body>'.length;
+  let end;
+  let titled = false;
+  for (let m = paragraph.exec(documentXml); m; m = paragraph.exec(documentXml)) {
+    const style = /<w:pStyle w:val="([^"]*)"/.exec(m[1])?.[1] ?? '';
+    if (!TITLE_BLOCK_STYLES.has(style)) break;
+    titled ||= style === 'Title';
+    end = paragraph.lastIndex;
+  }
+  return titled ? end : undefined;
+}
+
+/** @param {string} documentXml @returns {number | undefined} */
+function firstHeading1End(documentXml) {
+  const headingMatch = documentXml.match(/<w:p>[\s\S]*?<w:pStyle w:val="Heading1"[\s\S]*?<\/w:p>/);
+  if (!headingMatch || headingMatch.index === undefined) return undefined;
+  return headingMatch.index + headingMatch[0].length;
 }
 
 /**

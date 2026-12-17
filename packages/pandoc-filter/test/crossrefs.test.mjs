@@ -167,6 +167,11 @@ test('lof and lot become Word tables of figures after the first level-1 heading,
   assert.ok(text.includes('Voir {REF _Ref_md2n_2 \\* Lower \\h|figure 2}.'));
 });
 
+test('with a title in the front matter the lists open the body, under the title block, not under the first chapter', () => {
+  const text = listText(convert('---\ntitle: Rapport\nlof: true\n---\n\n# Chapitre\n\n![A](a.png){#fig:a}\n').xml);
+  assert.ok(text.startsWith('Rapport\nList of Figures\n{TOC \\h \\z \\c "Figure"|Figure 1: A}\nChapitre\n'), text);
+});
+
 test('lofTitle and lotTitle name the lists; without a level-1 heading they open the document', () => {
   const md = '---\nlof: true\nlofTitle: \'Figures \\<w:p\\> & co\'\n---\n\nText.\n\n![A](a.png){#fig:a}\n';
   const { xml } = convert(md);

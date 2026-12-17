@@ -20,8 +20,8 @@
 --
 -- Lists of figures and tables (ADR 0021 part A): `lof: true` and `lot: true` in the front matter, as for LaTeX,
 -- titled by `lofTitle`/`lotTitle` (pandoc-crossref's names) or else by the words LaTeX's babel uses in the
--- document language. They go where the table of contents goes in a .docx (after the first level-1 heading,
--- postprocess.mjs's repositionTocAfterTitle, else at the top), in LaTeX's order: contents, figures, tables. In a
+-- document language. They go where the table of contents goes in a .docx (under the title block, else after the
+-- first level-1 heading: postprocess.mjs's repositionTocAfterTitle), in LaTeX's order: contents, figures, tables. In a
 -- .docx each is Word's own table of figures, a `TOC \h \z \c "<caption word>"` field whose cached result is the
 -- list computed here (number and caption; the page numbers are Word's to compute, which it does when it updates
 -- the field, offered on opening: postprocess.mjs sets `w:updateFields`). In a .odt it is LibreOffice's
@@ -530,8 +530,9 @@ local function wants(meta, key)
   return value == true or (value ~= nil and pandoc.utils.stringify(value) == 'true')
 end
 
--- The lists asked for in the front matter, after the first level-1 heading (where the .docx's table of contents
--- goes) or else at the top.
+-- The lists asked for in the front matter, where the .docx's table of contents goes: at the top of the body, under
+-- the title block, when the front matter gives a title; else after the first level-1 heading, which is then the
+-- document's title; else at the top.
 local function insert_lists(doc)
   if OWN_LISTS[FORMAT] then return end
   local blocks = {}
@@ -547,10 +548,12 @@ local function insert_lists(doc)
   end
   if #blocks == 0 then return end
   local at = 1
-  for i, block in ipairs(doc.blocks) do
-    if block.t == 'Header' and block.level == 1 then
-      at = i + 1
-      break
+  if doc.meta.title == nil then
+    for i, block in ipairs(doc.blocks) do
+      if block.t == 'Header' and block.level == 1 then
+        at = i + 1
+        break
+      end
     end
   end
   for i, block in ipairs(blocks) do doc.blocks:insert(at + i - 1, block) end
