@@ -209,14 +209,12 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 
 ### Arabe et écritures de droite à gauche (site en arabe le 2026-12-16)
 
-Le site parle arabe (`src/lang/ar.mjs`, pages en `dir="rtl"`, aperçu qui suit le `dir:` du document). Vérifié dans
-le vrai Word : avec `dir: rtl`, paragraphes, titres et tableaux sont corrects ; sans, le texte arabe est aligné à
-gauche et sa ponctuation mal placée. Les libellés arabes des diagrammes (formes, SmartArt, graphique) s'affichent
+Le site parle arabe (`src/lang/ar.mjs`, pages en `dir="rtl"`, aperçu qui suit le `dir:` du document). Vérifié
+dans le vrai Word : avec `dir: rtl`, paragraphes, titres et tableaux sont corrects ; sans, le texte arabe est aligné
+à gauche et sa ponctuation mal placée. Depuis le 2026-12-17 (décision du mainteneur), un `lang:` de droite à gauche
+sans `dir:` donne `dir: rtl`, sur toutes les surfaces ; la langue par défaut de l'outil, jamais. Les libellés arabes des diagrammes (formes, SmartArt, graphique) s'affichent
 bien. Restes :
 
-- [ ] **Sens déduit de la langue** : quand la langue du document est arabe, hébreu, persan ou ourdou et que le
-  Markdown ne dit pas `dir:`, écrire `dir: rtl` (site, CLI, extension). Change le document de quelqu'un qui n'a
-  rien demandé : **à faire valider par le mainteneur** avant tout code.
 - [ ] **Libellés de sens mixte dans les diagrammes** (arabe suivi de chiffres ou de latin, « الإصدار 2.0 ») :
   essayer `rtl="1"` sur le paragraphe DrawingML de la forme quand le libellé commence par une lettre de droite à
   gauche, puis regarder dans Word. Les libellés d'un seul mot sont déjà justes.

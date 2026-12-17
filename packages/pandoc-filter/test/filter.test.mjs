@@ -10,14 +10,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 const filter = join(here, '..', 'md2nativedocx.lua');
 const coreBin = join(here, '..', 'bin', 'md2nativedocx-core.mjs');
 
-function runPandoc(markdown) {
+function runPandoc(markdown, env = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-'));
   const md = join(dir, 'doc.md');
   const docx = join(dir, 'doc.docx');
   writeFileSync(md, markdown);
   try {
     execFileSync('pandoc', [md, '-o', docx, '--lua-filter', filter], {
-      env: { ...process.env, PANDOC_FILTER_CORE: coreBin },
+      env: { ...process.env, PANDOC_FILTER_CORE: coreBin, ...env },
     });
     // Extract document.xml via unzip (Pandoc's job; we only read for testing).
     const xml = execFileSync('unzip', ['-p', docx, 'word/document.xml'], {
@@ -195,4 +195,16 @@ test('a share the document writes itself outside a table is ignored', () => {
   const md = WIDE_FLOWCHART.join('\n').replace('```mermaid', '```{.mermaid md2n-cell-width="0.1000"}') + '\n';
   const cx = firstExtentCx(runPandocWithEnv(md, CELL_ENV));
   assert.ok(cx > TEXT_WIDTH * 0.5, `${cx}: the page width, not a tenth of it`);
+});
+
+test('a document declaring a right-to-left language gets dir: rtl (Word paragraphs right to left)', () => {
+  assert.match(runPandoc('---\nlang: ar-SA\n---\n\nمرحبا.\n'), /<w:bidi/);
+  assert.match(runPandoc('---\nlang: az-Arab\n---\n\nSalam.\n'), /<w:bidi/);
+  assert.doesNotMatch(runPandoc('---\nlang: ar\ndir: ltr\n---\n\nمرحبا.\n'), /<w:bidi/);
+  assert.doesNotMatch(runPandoc('---\nlang: ar-Latn\n---\n\nMarhaba.\n'), /<w:bidi/);
+  assert.doesNotMatch(runPandoc('---\nlang: fr-FR\n---\n\nBonjour.\n'), /<w:bidi/);
+});
+
+test('the default language (MD2NATIVEDOCX_LANG) never turns a document right to left', () => {
+  assert.doesNotMatch(runPandoc('Hello.\n', { MD2NATIVEDOCX_LANG: 'ar-SA' }), /<w:bidi/);
 });

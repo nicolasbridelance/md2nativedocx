@@ -31,3 +31,33 @@ export function documentLanguageTag(value) {
   const likely = locale.maximize();
   return likely.region ? `${likely.language}-${likely.region}` : locale.toString();
 }
+
+/**
+ * Languages written right to left in their usual script (BCP 47 primary subtags, lower case): Arabic and its
+ * spoken varieties, Hebrew (with `iw`, its former code), Yiddish (with `ji`), Persian and Dari, Urdu, Pashto,
+ * Sindhi, Uyghur, Dhivehi, Central Kurdish, Syriac, Kashmiri, Western Punjabi, Baluchi, Mazanderani, Gilaki,
+ * Northern Luri, N'Ko. `packages/pandoc-filter/md2nativedocx.lua` holds the same list (`RTL_LANGUAGES`), so the
+ * live preview and the document agree: keep the two in step (a test compares them).
+ */
+export const RTL_LANGUAGES = Object.freeze([
+  'ar', 'arz', 'ary', 'aeb', 'arq', 'apc', 'acm', 'ajp', 'he', 'iw', 'yi', 'ji', 'fa', 'prs', 'ur', 'ps', 'sd', 'ug',
+  'dv', 'ckb', 'syr', 'ks', 'pnb', 'bal', 'mzn', 'glk', 'lrc', 'nqo',
+]);
+
+/** Scripts written right to left (ISO 15924, lower case), for a tag that names its script; `RTL_SCRIPTS` in the Lua filter. */
+export const RTL_SCRIPTS = Object.freeze(['arab', 'hebr', 'syrc', 'thaa', 'nkoo', 'adlm', 'rohg', 'mand', 'samr']);
+
+/**
+ * Whether a document whose `lang:` is `value` reads right to left: the tag's script when it names one
+ * (`az-Arab` yes, `ar-Latn` no), else its language. Only the language the Markdown itself declares is meant
+ * here, never a default the tool supplies: a document in English opened in an Arabic browser stays left to right.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+export function isRightToLeftLanguage(value) {
+  if (typeof value !== 'string') return false;
+  const [language = '', second = ''] = value.trim().toLowerCase().split(/[-_]/);
+  if (!/^[a-z]{2,3}$/.test(language)) return false;
+  if (/^[a-z]{4}$/.test(second)) return RTL_SCRIPTS.includes(second);
+  return RTL_LANGUAGES.includes(language);
+}

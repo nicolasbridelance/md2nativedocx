@@ -33,7 +33,7 @@ import { memoryPartsSource } from '../../cli/src/docxPackage.mjs';
 import { markCriticMarkup } from '../../cli/src/criticMarkup.mjs';
 import { rewriteQuartoDiagramCells } from '../../cli/src/quartoFences.mjs';
 import { unclosedFenceWarnings } from '../../cli/src/unclosedFences.mjs';
-import { documentLanguageTag } from '../../cli/src/documentLanguage.mjs';
+import { documentLanguageTag, isRightToLeftLanguage } from '../../cli/src/documentLanguage.mjs';
 import { cellDrawingWidth, diagramSourcesOf, replaceDiagramBlocks } from './diagram-blocks.mjs';
 import { diagramTypeCounts } from './feedback-report.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
@@ -71,6 +71,29 @@ export function setDocumentLanguage(ast, lang, { override = false } = {}) {
   if (tag === undefined) return;
   if (!override && ast.meta && Object.prototype.hasOwnProperty.call(ast.meta, 'lang')) return;
   ast.meta = { ...ast.meta, lang: { t: 'MetaString', c: tag } };
+}
+
+/**
+ * `ast` with `dir: rtl` in its metadata when the Markdown declares a right-to-left language (`lang: ar`, `he`,
+ * `fa`, `ur`…; {@link isRightToLeftLanguage}) and sets no `dir:` of its own. Without it Pandoc's Word writer
+ * lays the paragraphs out left to right, and Word aligns Arabic text to the left with its punctuation on the
+ * wrong side (checked in Word on 2026-12-16). `dir: ltr` keeps a document left to right. Run before
+ * {@link setDocumentLanguage}, so only the Markdown's own `lang:` counts, never the page's default. The Lua
+ * filter does the same for the CLI (`md2nativedocx.lua`, `direction_filter`).
+ * @param {{ meta?: Record<string, any> }} ast Pandoc's JSON AST, changed in place.
+ */
+export function setDocumentDirection(ast) {
+  const meta = ast.meta ?? {};
+  if (Object.prototype.hasOwnProperty.call(meta, 'dir')) return;
+  if (!isRightToLeftLanguage(metaText(meta.lang))) return;
+  ast.meta = { ...meta, dir: { t: 'MetaString', c: 'rtl' } };
+}
+
+/** A metadata value's text (a string or inlines of words), as `pandoc.utils.stringify` gives it; '' for anything else. */
+function metaText(value) {
+  if (value?.t === 'MetaString') return String(value.c);
+  if (value?.t !== 'MetaInlines') return '';
+  return value.c.map((/** @type {any} */ inline) => (inline.t === 'Str' ? inline.c : inline.t === 'Space' ? ' ' : '')).join('');
 }
 
 /**
@@ -209,7 +232,7 @@ export function readRequest(assets, markdown, options) {
 }
 
 /**
- * Pandoc's answer to {@link readRequest} as its JSON AST, with the document's language set.
+ * Pandoc's answer to {@link readRequest} as its JSON AST, with the document's direction and language set.
  * @param {{ stdout: string, stderr: string, warnings?: any[] }} read
  * @param {ConvertOptions} options
  * @param {string[]} warnings Receives Pandoc's warnings.
@@ -218,6 +241,7 @@ export function readResult(read, options, warnings) {
   if (!read.stdout) throw new Error(read.stderr.trim() || 'Pandoc could not read the Markdown');
   const ast = JSON.parse(read.stdout);
   warnings.push(...pandocWarnings(read.warnings ?? []));
+  setDocumentDirection(ast);
   if (options.destinationLang) setDocumentLanguage(ast, options.destinationLang, { override: true });
   else setDocumentLanguage(ast, options.lang);
   return ast;
