@@ -147,7 +147,8 @@ h1, h2, h3 { letter-spacing: -0.015em; }
 
 /* --- top bar --- */
 
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; padding-bottom: 16px; }
+/* Wraps rather than overflowing: at 320 px (400 % zoom) the name, GitHub and the language menu do not fit on one line. */
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; padding-bottom: 16px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
 .brand:hover { color: var(--text); }
 .brand img { flex: none; }
@@ -424,6 +425,8 @@ svg { direction: ltr; }
 .view-switch button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-strong); font-weight: 600; }
 .view-switch button:hover:not([aria-pressed="true"]) { color: var(--text); }
 .preview-frame { display: none; width: 100%; min-height: 60vh; border: none; background: #e9ebef; }
+/* Reached with Tab to scroll the preview; marked by live-preview.mjs, since a focused frame matches no :focus. */
+.preview-frame[data-focused] { outline: 3px solid var(--focus); outline-offset: -3px; }
 .preview-note { display: none; margin: 0; padding: 6px 16px; border-top: 1px solid var(--border); font-size: 0.875rem; color: var(--muted); }
 .editor-panel[data-view="split"] .editor-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .editor-panel[data-view="split"] .preview-frame { display: block; border-inline-start: 1px solid var(--border); }
@@ -610,8 +613,10 @@ button {
 .primary {
   display: block;
   width: 100%;
-  padding: 15px 18px;
-  border: none;
+  padding: 13px 16px;
+  /* Transparent here, but drawn in Windows high contrast, which removes the background: the button
+     keeps its outline there instead of becoming loose text. The padding is 2px less to keep its size. */
+  border: 2px solid transparent;
   border-radius: 12px;
   background: var(--accent);
   color: var(--accent-text);
@@ -622,9 +627,10 @@ button {
   box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 30%, transparent);
   transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
-.primary:hover:not(:disabled) { background: var(--accent-strong); color: var(--accent-text); transform: translateY(-1px); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 40%, transparent); }
-.primary:active:not(:disabled) { transform: translateY(0); }
-.primary:disabled { opacity: 0.7; cursor: progress; }
+.primary:hover:not(:disabled, [aria-disabled="true"]) { background: var(--accent-strong); color: var(--accent-text); transform: translateY(-1px); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 40%, transparent); }
+.primary:active:not(:disabled, [aria-disabled="true"]) { transform: translateY(0); }
+/* [aria-disabled]: the download and Copy for Word while a document is prepared, which keep the focus (main.mjs). */
+.primary:is(:disabled, [aria-disabled="true"]), .secondary[aria-disabled="true"] { opacity: 0.7; cursor: progress; }
 
 /* The page's one action, in the colour of the format chosen, with a download arrow before it (a
    pseudo-element: the label itself is replaced on each change of language and state). */
@@ -634,13 +640,14 @@ button {
   justify-content: center;
   gap: 12px;
   min-height: 62px;
-  padding: 16px 20px;
+  padding: 14px 18px;
   font-size: 1.18rem;
   background: var(--format, var(--accent));
   box-shadow: 0 6px 18px color-mix(in srgb, var(--format, var(--accent)) 35%, transparent);
 }
 #download-button::before {
-  content: '\2193';
+  /* Alternative text empty: a screen reader reads the label, not "down arrow". */
+  content: '\2193' / '';
   flex: none;
   display: inline-grid;
   place-items: center;
@@ -652,7 +659,7 @@ button {
   font-size: 1.1rem;
   font-weight: 700;
 }
-#download-button:hover:not(:disabled) { background: color-mix(in srgb, var(--format, var(--accent)) 80%, #000000); }
+#download-button:hover:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--format, var(--accent)) 80%, #000000); }
 
 /* Copy for Word: a Word document only, under the download. */
 .copy-word { display: flex; flex-direction: column; gap: 4px; }
@@ -701,7 +708,7 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .steps li.active::before { animation: none; background: var(--accent); }
   .primary { transition: none; }
-  .primary:hover:not(:disabled) { transform: none; }
+  .primary:hover:not(:disabled, [aria-disabled="true"]) { transform: none; }
 }
 
 .hint { margin: 10px 0 0; font-size: 0.92rem; color: var(--muted); }
@@ -810,4 +817,21 @@ button {
   .editor-bar { padding-inline-start: 12px; }
   .editor-actions { width: 100%; }
   .editor-actions .secondary { flex: 1 1 auto; }
+}
+
+/* --- Windows high contrast (forced colours) --- */
+
+/* Backgrounds, shadows and author colours are replaced by the system's: a state shown only by them
+   (the view and the format chosen) gets the system's selection colours, and the editor, whose focus is
+   shown by its panel's border colour, gets an outline. */
+@media (forced-colors: active) {
+  .view-switch button[aria-pressed="true"],
+  .formats input:checked + span,
+  .formats input:checked + span small {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  textarea:focus-visible { outline: 3px solid Highlight; outline-offset: -3px; }
 }

@@ -210,8 +210,9 @@ All of these exist; `TESTING.md` says which ones CI runs and when:
 | `npm run test:word-connectors` | flowchart connectors kept attached and redrawn by real Word after moves, save and reopen (Windows with desktop Word; manual) |
 | `npm run test:word-pagination` | a ~30-page document paginated by real Word: headings kept with their text, table header repeated, drawings within the page, landscape table section (Windows with desktop Word; manual) |
 | `npm run test:word-overflow` | every flowchart shape with a short, a long and a Chinese label, each checked by real Word for text that does not fit (Windows with desktop Word; manual) |
+| `npm run test:site-a11y` | the built site (`build:site` first) in a headless Edge or Chrome the script starts: keyboard round trip and focus kept, no sideways scroll at 200 % and 320 px on every page, the accessibility tree a screen reader is given, Windows high contrast emulated; screenshots for review (manual; NVDA itself stays a pass by hand, `TESTING.md` §9) |
 
-See `TESTING.md` for the full picture: why testing is split into eight chapters, what each one
+See `TESTING.md` for the full picture: why testing is split into nine chapters, what each one
 actually catches that the others can't, and where each one lives on disk — this table is just
 the commands.
 

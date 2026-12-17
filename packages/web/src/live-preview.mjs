@@ -62,6 +62,14 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
 
   frame.title = t.previewTitle;
 
+  // The preview is reached with Tab, to scroll it with the keyboard. The focus then goes into the frame's
+  // document, where the iframe element matches neither :focus nor :focus-within, and this page only sees
+  // its own window lose the focus: the frame is marked while it holds the focus, for its outline (styles.css).
+  window.addEventListener('blur', () => {
+    if (document.activeElement === frame) frame.dataset.focused = '';
+  });
+  window.addEventListener('focus', () => delete frame.dataset.focused);
+
   // --- view ------------------------------------------------------------------------------------------
 
   function setView(next, remember = false) {
