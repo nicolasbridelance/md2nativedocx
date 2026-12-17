@@ -1082,6 +1082,14 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   pas de journal du Markdown). Décision mainteneur : c'est un service à opérer, pas du code. Le flux local
   (`@md2nativedocx/mcp` en stdio, `.mcpb` pour Claude Desktop) reste prioritaire et ne coûte rien.
 - **Convertisseur navigateur, restes** (livré le 2026-11-20, `packages/web`) :
+  - **« Charger un exemple » tiré au sort** (demande du mainteneur, 2026-12-17 ; branche `feat/random-examples`) :
+    chaque clic tire un autre document vitrine, coloré, sans répétition avant d'avoir tout vu ; les six documents
+    couvrent ensemble les 33 types Mermaid. Fait : les six en français (`src/lang/samples/fr.mjs`), zéro
+    avertissement en `.docx` et `.pptx`, vus dans Word ; deux défauts du moteur corrigés en route (acteur de
+    `usecase-beta` toujours averti, « Clear » de `cynefin-beta` caché sous le cercle). Reste : les six autres
+    langues, `src/samples.mjs` (pioche mélangée), le bouton dans `main.mjs` (pages Markdown → Word, Mermaid → Word,
+    Mermaid → PowerPoint ; `.odt` et PlantUML gardent leur exemple), `check-examples.mjs` étendu aux documents,
+    aperçu de la cynefin corrigée dans Word, baseline visuelle `cynefin` à rafraîchir (le texte de Clear descend) ;
   - options de page et de typographie (le gabarit se construit déjà dans le navigateur depuis le 2026-12-17,
     `referencePackage.mjs` : reste l'interface), tableaux en paysage (le filtre lit `os.getenv`, absent de `pandoc.wasm` : passer
     par des métadonnées Pandoc, ce qui servirait aussi le CLI) ;

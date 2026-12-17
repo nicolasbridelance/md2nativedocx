@@ -109,7 +109,10 @@ function parseUseCaseSource(source: string): UseCaseParseResult {
       const name = key(d[1] as string);
       const label = d[2] ?? d[3];
       b.node(name, withStereotype(label === undefined ? name : unquote(label), d[4]), 'actor', d[5] ? [d[5]] : []);
-      b.warnOnce('actor', 'Actor icons and `type` / `business` looks are not applied; actors are drawn as a stick figure.');
+      // Icons and looks are set in the actor's `@{ ... }`; a plain actor is drawn as Mermaid draws it.
+      if (/@\{/.test(m[1] as string)) {
+        b.warnOnce('actor', 'Actor icons and `type` / `business` looks are not applied; actors are drawn as a stick figure.');
+      }
     } else if (PROPS_ONLY.test(line)) {
       b.warnOnce('props', 'Properties set with `id@{ ... }` on a line of their own (type, animation...) are not drawn.');
     } else if (readEdges(line, b, names, key)) {

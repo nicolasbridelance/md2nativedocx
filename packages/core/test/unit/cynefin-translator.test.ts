@@ -121,3 +121,20 @@ test('item text and transition labels are XML-escaped', () => {
 test('is a pure function: identical input produces byte-identical output', () => {
   assert.equal(translate(BASIC), translate(BASIC));
 });
+
+test('the Confusion circle hides nothing of Clear, whose box starts at the centre of the grid', () => {
+  const shapes = [...translate(BASIC).matchAll(/<wps:wsp>[\s\S]*?<\/wps:wsp>/g)].map((m) => ({
+    y: Number(/<a:off x="-?\d+" y="(-?\d+)"/.exec(m[0])?.[1]),
+    cy: Number(/<a:ext cx="\d+" cy="(\d+)"/.exec(m[0])?.[1]),
+    ellipse: m[0].includes('prst="ellipse"'),
+    text: [...m[0].matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((t) => t[1]).join(' '),
+  }));
+  const circle = shapes.find((s) => s.ellipse);
+  assert.ok(circle);
+  const circleBottom = circle.y + circle.cy;
+  for (const text of ['Clear', 'Restart service']) {
+    const shape = shapes.find((s) => !s.ellipse && s.text === text);
+    assert.ok(shape, text);
+    assert.ok(shape.y >= circleBottom, `${text} starts below the circle (${shape.y} < ${circleBottom})`);
+  }
+});

@@ -185,19 +185,23 @@ export function translateCynefinToOoxml(chart: CynefinDiagram, options: CanvasOp
   for (const domain of ['complex', 'complicated', 'chaotic', 'clear'] as const) {
     const { box } = regions[domain];
     if (!box) continue;
+    // Clear's top-left corner is the grid's centre, under the Confusion circle: its text starts below the circle,
+    // or the circle hides its title, its description and its first item. The other three start at a corner of
+    // the grid, away from it.
+    const top = box.y + (domain === 'clear' ? CONFUSION_R : 0);
     parts.push(rect(nextId(), scalePt(box.x, s), scalePt(box.y, s), scalePt(box.w, s), scalePt(box.h, s), DOMAIN_FILL[domain], GRID_BORDER, DOMAIN_LABEL[domain]));
     parts.push(
-      textBoxLines(nextId(), scalePt(box.x + 6, s), scalePt(box.y + 4, s), scalePt(box.w - 12, s), scalePt(20, s), [DOMAIN_LABEL[domain]], scaledFontSizeHalfPt(20, s), {
+      textBoxLines(nextId(), scalePt(box.x + 6, s), scalePt(top + 4, s), scalePt(box.w - 12, s), scalePt(20, s), [DOMAIN_LABEL[domain]], scaledFontSizeHalfPt(20, s), {
         bold: true,
         color: '404040',
       }),
     );
     parts.push(
-      textBoxLines(nextId(), scalePt(box.x + 6, s), scalePt(box.y + 24, s), scalePt(box.w - 12, s), scalePt(16, s), [DOMAIN_SUBTITLE[domain]], scaledFontSizeHalfPt(12, s), {
+      textBoxLines(nextId(), scalePt(box.x + 6, s), scalePt(top + 24, s), scalePt(box.w - 12, s), scalePt(16, s), [DOMAIN_SUBTITLE[domain]], scaledFontSizeHalfPt(12, s), {
         color: '808080',
       }),
     );
-    let itemY = box.y + 46;
+    let itemY = top + 46;
     for (const item of chart.items[domain]) {
       const badge = itemBadge(nextId, item, box.x + 6, itemY, s);
       parts.push(...badge.xml);
