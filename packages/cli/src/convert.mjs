@@ -98,6 +98,11 @@ function pandocEnvironment(options, { smartArtDir, chartDir, sourceDir = null, m
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('MD2NATIVEDOCX_')));
   // citations.lua reads it: under the sandbox, no bibliography or style the document names is read.
   if (options.sandbox) env.MD2NATIVEDOCX_SANDBOX = '1';
+  // The document language when the Markdown sets none. The filter sets it only after choosing the writing
+  // direction from the document's own `lang:` (md2nativedocx.lua, `direction_filter`), so this default never
+  // turns a document right to left. The tag is validated: nothing else reaches the filter.
+  const lang = requestedLanguage(options);
+  if (lang !== undefined) env.MD2NATIVEDOCX_LANG = lang;
   if (citations.bibliography.length > 0) env.MD2NATIVEDOCX_BIBLIOGRAPHY = citations.bibliography.join(delimiter);
   if (citations.csl !== undefined) env.MD2NATIVEDOCX_CSL = citations.csl;
   if (smartArtDir) env.MD2NATIVEDOCX_SMARTART_DIR = smartArtDir;
@@ -274,23 +279,14 @@ function requestedLanguage(options) {
   return tag;
 }
 
-/** Pandoc's reader, table-of-contents and language arguments, shared by both formats. */
-function commonPandocArgs(inputPath, work, options) {
+/** Pandoc's reader, table-of-contents and sandbox arguments, shared by both formats. */
+function commonPandocArgs(inputPath, options) {
   const args = [];
   // Pandoc picks its reader from the extension and knows neither `.qmd` nor `.Rmd` (Pandoc Markdown plus front
   // matter and code chunks) nor every spelling of `.md`: a Markdown file is named as such (`inputFiles.mjs`).
   if (isMarkdownPath(inputPath)) args.push('--from', 'markdown');
   const tocDepth = Math.min(4, Math.max(2, Math.round(options.tocDepth ?? 3)));
   if (options.toc) args.push('--toc', `--toc-depth=${tocDepth}`);
-  // The document language when the Markdown sets none: Pandoc lets the document's own `lang:` (and `-M`)
-  // win over a metadata file, which `-M lang=` would not. The tag is validated, so it needs no YAML quoting
-  // beyond the double quotes. Under `--sandbox` Pandoc still reads it: it is named on the command line.
-  const lang = requestedLanguage(options);
-  if (lang !== undefined) {
-    const metadataPath = join(work, 'language.yaml');
-    writeFileSync(metadataPath, `lang: "${lang}"\n`, 'utf8');
-    args.push('--metadata-file', metadataPath);
-  }
   // Pandoc reads only the files named on its command line (input, reference document, template): no image,
   // no URL, no network share. Filters are not restricted by it; this project's filter reads no file.
   if (options.sandbox) args.push('--sandbox');
@@ -341,7 +337,7 @@ async function convertOdt(source, options) {
     const inputPath = inputFile(source, work);
     const outputPath = join(work, 'output.odt');
     const pandocArgs = [inputPath, '-o', outputPath, '--lua-filter', filterPath, '--template', ODT_TEMPLATE, '--reference-doc', referenceDoc];
-    pandocArgs.push(...commonPandocArgs(inputPath, work, options));
+    pandocArgs.push(...commonPandocArgs(inputPath, options));
     // Diagrams are scaled to fit the bundled reference.odt's text area (A4, 2.54 cm margins), less the room
     // a heading needs above a page-tall diagram.
     const env = pandocEnvironment(
@@ -398,7 +394,7 @@ export async function convert(source, options = {}) {
 
     const pandocArgs = [inputPath, '-o', outputPath, '--lua-filter', filterPath];
     if (existsSync(referenceDoc)) pandocArgs.push('--reference-doc', referenceDoc);
-    pandocArgs.push(...commonPandocArgs(inputPath, work, options));
+    pandocArgs.push(...commonPandocArgs(inputPath, options));
 
     // The bridge (one run per ```mermaid block, spawned by the Lua filter) hands SmartArt and chart parts,
     // and each diagram's source, back through these directories: a Lua filter cannot add package parts itself.

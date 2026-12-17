@@ -101,6 +101,57 @@ local function run_core_file(mermaid_text, flags)
   return xml
 end
 
+-- The document's writing direction, then its language. A document that declares a right-to-left language
+-- (`lang: ar`, `he`, `fa`, `ur`...) and sets no `dir:` gets `dir: rtl`: without it Pandoc's Word writer lays its
+-- paragraphs out left to right, and Word aligns Arabic text to the left with its punctuation on the wrong side
+-- (checked in Word on 2026-12-16). `dir: ltr` keeps a document left to right. Only the language the document
+-- itself declares counts: the CLI's default language (its `lang` option, VS Code's setting) comes here through
+-- MD2NATIVEDOCX_LANG and is set only after, when the document has none, so a document in English converted with
+-- an Arabic default stays left to right. RTL_LANGUAGES and RTL_SCRIPTS are the lists of
+-- packages/cli/src/documentLanguage.mjs, which the browser converter and the live preview use: keep them in step
+-- (a test compares them).
+local RTL_LANGUAGES = {
+  'ar', 'arz', 'ary', 'aeb', 'arq', 'apc', 'acm', 'ajp', 'he', 'iw', 'yi', 'ji', 'fa', 'prs', 'ur', 'ps', 'sd', 'ug',
+  'dv', 'ckb', 'syr', 'ks', 'pnb', 'bal', 'mzn', 'glk', 'lrc', 'nqo',
+}
+local RTL_SCRIPTS = { 'arab', 'hebr', 'syrc', 'thaa', 'nkoo', 'adlm', 'rohg', 'mand', 'samr' }
+
+local function listed(list, value)
+  for _, item in ipairs(list) do
+    if item == value then return true end
+  end
+  return false
+end
+
+-- Whether a document whose `lang:` is `tag` reads right to left: the tag's script when it names one (`az-Arab`
+-- yes, `ar-Latn` no), else its language.
+local function right_to_left(tag)
+  local subtags = {}
+  for subtag in tag:lower():gsub('^%s+', ''):gmatch('[^-_]+') do subtags[#subtags + 1] = subtag end
+  local language, second = subtags[1] or '', subtags[2] or ''
+  if not (language:match('^%a%a$') or language:match('^%a%a%a$')) then return false end
+  if second:match('^%a%a%a%a$') then return listed(RTL_SCRIPTS, second) end
+  return listed(RTL_LANGUAGES, language)
+end
+
+local direction_filter = {
+  Meta = function(meta)
+    local changed = false
+    if meta.dir == nil and meta.lang ~= nil and right_to_left(pandoc.utils.stringify(meta.lang)) then
+      meta.dir = 'rtl'
+      changed = true
+    end
+    -- Validated by the CLI (documentLanguage.mjs): a language tag, nothing else.
+    local default_lang = os.getenv('MD2NATIVEDOCX_LANG')
+    if meta.lang == nil and default_lang ~= nil and default_lang ~= '' then
+      meta.lang = default_lang
+      changed = true
+    end
+    if changed then return meta end
+    return nil
+  end,
+}
+
 -- Filter 1: ```mermaid code blocks -> native OOXML/DrawingML (unchanged
 -- behaviour from before this file returned an explicit filter list — see
 -- the doc comment on the returned table below for why it now has to be one).
@@ -490,6 +541,6 @@ local citation_filters = dofile(filter_dir .. 'citations.lua')
 -- would make Pandoc ignore those element handlers entirely — two separate
 -- tables keep the mermaid conversion above completely unaffected.
 return {
-  critic_filters[1], top_level_filter, cell_width_filter, crossref_filters[1], mermaid_filter, odf_styles_filter, callout_filters[1],
+  direction_filter, critic_filters[1], top_level_filter, cell_width_filter, crossref_filters[1], mermaid_filter, odf_styles_filter, callout_filters[1],
   crossref_filters[2], citation_filters[1], landscape_diagram_filter, landscape_table_filter, critic_filters[2],
 }

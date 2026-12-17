@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ODT_DRAWING_EXTENT, setDocumentLanguage, resourceFiles } from '../src/engine.mjs';
+import { ODT_DRAWING_EXTENT, setDocumentLanguage, setDocumentDirection, readResult, resourceFiles } from '../src/engine.mjs';
 import { resolveMaxDrawingExtentEmu } from '../../cli/src/referenceDocBuilder.mjs';
 
 test('a .odt diagram gets the same room as in the CLI (A4, the bundled reference.odt)', () => {
@@ -56,4 +56,27 @@ test("a caller's resources go to Pandoc, never under the name of one of the conv
   for (const name of ['reference.docx', 'reference.odt', 'callouts.lua', 'citations.lua', 'output.docx', 'md2nativedocx.opendocument']) {
     assert.throws(() => resourceFiles({ resources: { [name]: png } }), /reserved/, name);
   }
+});
+
+test('a document declaring a right-to-left language reads right to left, unless it sets dir itself', () => {
+  const arabic = { meta: { lang: { t: 'MetaInlines', c: [{ t: 'Str', c: 'ar-SA' }] } } };
+  setDocumentDirection(arabic);
+  assert.deepEqual(arabic.meta.dir, { t: 'MetaString', c: 'rtl' });
+  const kept = { meta: { lang: { t: 'MetaString', c: 'he' }, dir: { t: 'MetaInlines', c: [{ t: 'Str', c: 'ltr' }] } } };
+  setDocumentDirection(kept);
+  assert.deepEqual(kept.meta.dir, { t: 'MetaInlines', c: [{ t: 'Str', c: 'ltr' }] });
+  for (const meta of [{}, { lang: { t: 'MetaString', c: 'en-US' } }, { lang: { t: 'MetaString', c: 'ar-Latn' } }, { lang: { t: 'MetaBool', c: true } }]) {
+    const ast = { meta };
+    setDocumentDirection(ast);
+    assert.equal(ast.meta.dir, undefined, JSON.stringify(meta));
+  }
+});
+
+test('the default language never turns a document right to left: only the Markdown’s own lang counts', () => {
+  const read = (meta) => ({ stdout: JSON.stringify({ 'pandoc-api-version': [1, 23], meta, blocks: [] }), stderr: '' });
+  const english = readResult(read({}), { lang: 'ar-SA' }, []);
+  assert.deepEqual(english.meta.lang, { t: 'MetaString', c: 'ar-SA' });
+  assert.equal(english.meta.dir, undefined);
+  const arabic = readResult(read({ lang: { t: 'MetaString', c: 'ar' } }), { destinationLang: 'en-US' }, []);
+  assert.deepEqual(arabic.meta.dir, { t: 'MetaString', c: 'rtl' });
 });

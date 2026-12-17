@@ -287,6 +287,11 @@ the CI's alike. To choose one, either:
 
 A tag without a region gets its likely one (`fr` becomes `fr-FR`, `zh` becomes `zh-CN`).
 
+A document whose front matter declares a right-to-left language (`lang: ar`, `he`, `fa`, `ur`…) and sets no
+`dir:` is written right to left, as with `dir: rtl`: paragraphs, headings and tables read right to left in
+Word. Put `dir: ltr` to keep it left to right. Only the Markdown's own `lang:` counts: `--lang ar-SA` sets the
+language Word checks, never the direction.
+
 ## Exit codes
 
 | Code | Meaning |
