@@ -337,3 +337,9 @@ contenu (sans ruban) avec une ligne qui dit l'application et l'onglet. Il sert t
    « Essayer » dessous ; le tampon se pose sur le coin du cadre quand la fonction le mérite ;
 3. « Et tout le reste du document » : la page Pandoc, créditée en une ligne.
 Puis « Là où vous travaillez déjà » en une rangée, et les questions repliées.
+
+**Nuanciers sur la maquette C** (2026-12-17, demande du mainteneur) : [`nuanciers-accueil-c.png`](audit-site-2026-12/nuanciers-accueil-c.png),
+cinq pistes sur le haut de la page, toutes AA (texte ≥ 15,8:1, gris ≥ 6,2:1, liens et bouton ≥ 6,4:1) : A violet
+seul (en ligne), B papier et encre (fond crème, code brun-noir, violet plus profond), C nuit (fond sombre, les
+captures ressortent en pages blanches), D marine et violet (texte et code bleu nuit), E violet et safran (un jaune
+pour le tampon, la flèche, la pastille et le soulignement du titre).
