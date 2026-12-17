@@ -214,6 +214,11 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   (`src/home-showcase.mjs`, `scripts/page-parts.mjs`, exemples `tryExamples` contrôlés par `check:examples`).
   Les pages de conversion gardent le convertisseur sous leur titre. Vérifié dans Edge sans fenêtre (1440 px,
   500 px, français et arabe) et par `test:site-a11y`, étendu au panneau replié et aux boutons « Essayer ».
+- [x] **Accueil C, palette G** (2026-12-17, branche `feat/home-c`, audit §9). Ce que le mainteneur trouvait
+  « scotché » dans B2 est remplacé par un seul cadre, Markdown → capture, au titre, dans sept onglets et pour Pandoc.
+  Les tampons n'ont plus de légende (*ONLY WITH* / *MD2NATIVEDOCX*). Les captures sont recadrées sur le contenu.
+  Palette G : Cloud Dancer, violet et aqua. Les questions, les autres conversions et les outils restent en dessous,
+  inchangés ; les replier est à décider si la page paraît encore longue.
 - [ ] **Références visuelles `.docx` et `.pptx` qui dérivent sous le seuil** : depuis le 2026-12-17 le job `visual`
   garde tout rendu qui diffère de sa référence, même sous 1 %, et publie l'artefact même vert. Le premier passage
   (run 50126747682, `a356b29`) en montre 26 `.docx` et 1 `.pptx` (`mindmap`), de 0,005 à 0,97 %, accumulés sur

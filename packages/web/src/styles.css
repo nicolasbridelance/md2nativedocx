@@ -17,16 +17,17 @@
   unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 
 :root {
-  /* One colour for the whole site, the icon's violet (audit-site-2026-12.md section 6, chosen 2026-12-17);
-     every pair of text and background here passes WCAG AA. */
+  /* Palette G (audit-site-2026-12.md §9, chosen 2026-12-17): the icon's violet for what acts, on a warm white
+     close to Cloud Dancer; lilac for tags and an aqua close to Aqua Splash in support (arrows, stamps, code),
+     never under text it would have to carry. Every pair of text and background here passes WCAG AA. */
   --font: "md2n Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "md2n Mono", ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
-  --bg: #f7f6fb;
+  --bg: #f0eee9;
   --surface: #ffffff;
-  --surface-2: #efedf6;
+  --surface-2: #e8e5de;
   --text: #1f1735;
-  --muted: #5f5873;
-  --border: #e0dcea;
+  --muted: #5a5468;
+  --border: #dcd8d0;
   /* The three formats' hues, kept for the choice of format only (and the download button, which takes the
      chosen one): close enough to call Word, PowerPoint and LibreOffice to mind, never their brands' own values. */
   --fmt-docx: #2f5d9e;
@@ -36,8 +37,10 @@
   --accent-strong: #432aa8;
   --accent-text: #ffffff;
   --brand: #6b4fe8; /* the icon's violet itself, for drawings and marks, never for text */
-  --brand-soft: rgb(107 79 232 / 12%);
-  --ok: #1f7a4d;
+  --brand-soft: #ebdcea; /* lilac */
+  --splash: #85ced1; /* aqua, for shapes and marks only: 1.8:1 on white, never a text colour */
+  --splash-soft: #e1efee;
+  --ok: #1b6e45;
   --warn: #8a5a00;
   --error: #b42318;
   --focus: var(--accent);
@@ -75,6 +78,8 @@
     --accent-text: #13101c;
     --brand: #a08cff;
     --brand-soft: rgb(160 140 255 / 14%);
+    --splash: #85ced1;
+    --splash-soft: rgb(133 206 209 / 10%);
     --ok: #4cc38a;
     --warn: #e0b04a;
     --error: #f2786d;
@@ -214,7 +219,7 @@ h1, h2, h3 { letter-spacing: -0.015em; }
   padding: 4px 12px;
   border-radius: 999px;
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--accent-strong);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -798,24 +803,6 @@ button {
 .hero-also { margin: 10px 0 0; color: var(--muted); }
 .hero-also a { color: var(--text); font-weight: 600; }
 
-/* The real Word beside the heading: wider than the drawing of a conversion page. */
-.hero:has(.hero-shot) { grid-template-columns: minmax(0, 1fr) minmax(0, 520px); }
-.hero-shot { position: relative; margin: 0; }
-.hero-shot img, .feature-shot img, .pandoc-grid img { display: block; width: 100%; height: auto; }
-.hero-shot img { border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lift); background: #ffffff; }
-.hero-shot figcaption {
-  position: absolute;
-  inset-block-start: -14px;
-  inset-inline-end: 16px;
-  padding: 5px 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
 /* The converter folded under the heading until a button asks for it; #convert in the address shows it
    without the script. A short unfolding, none when motion is reduced. */
 .layout.fold:not(.open, :target) { display: none; }
@@ -826,40 +813,146 @@ button {
 
 .band-intro { margin: -8px 0 18px; max-width: 70ch; color: var(--muted); }
 
-/* One feature: its words beside its capture, sides swapped every other one. */
-.feature {
+/* One frame for the whole home page (audit-site-2026-12.md §9, mockup C): the Markdown on a dark panel, an arrow,
+   and what it became, a capture cropped to the document's content with a line naming the application. The hero,
+   each feature and Pandoc's section all use it. */
+
+/* The hero: its words centred, the frame under them. */
+.hero:has(.frame) { grid-template-columns: minmax(0, 1fr); gap: 44px; padding-top: 48px; text-align: center; }
+.hero:has(.frame) .tagline { margin-inline: auto; max-width: 62ch; }
+.hero:has(.frame) .hero-actions { justify-content: center; }
+.hero:has(.frame) .frame { text-align: start; }
+
+.frame {
+  --code-width: 340px;
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 40px;
-  align-items: center;
-  padding: 40px 0;
-  border-top: 1px solid var(--border);
+  grid-template-columns: minmax(0, var(--code-width)) minmax(0, 1fr);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
 }
-.feature.flip .feature-text { order: 2; }
-.feature-kicker { margin: 0 0 8px; color: var(--muted); font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
-.feature-kicker span { color: var(--accent); margin-inline-end: 8px; }
-/* Spaced capitals would break the joins of Arabic letters. */
-:lang(ar) .feature-kicker { font-family: var(--font); letter-spacing: 0; }
-.feature h3 { margin: 0 0 10px; font-size: 1.45rem; line-height: 1.2; }
-.feature-text > p:not([class]) { margin: 0; color: var(--muted); }
-.feature-action { margin: 18px 0 0; }
+.frame-md {
+  min-width: 0;
+  padding: 16px 22px 26px;
+  border-start-start-radius: inherit;
+  border-end-start-radius: inherit;
+  background: var(--art-code);
+}
+.frame-file { margin: 0 0 12px; color: var(--art-code-dim); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; }
+.frame .md-source { padding: 0; border-radius: 0; background: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Headings, fences and the diagram's type in the aqua, the lines left out dimmed: enough to read the shape. */
+.md-source .md-mark { color: var(--splash); }
+.md-source .md-dim { color: var(--art-code-dim); }
+
+/* The arrow between the two: from the Markdown, or back to it. Dark on the aqua in both schemes. */
+.frame-arrow {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 50%;
+  inset-inline-start: var(--code-width);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-block-start: -22px;
+  margin-inline-start: -22px;
+  border-radius: 50%;
+  background: var(--splash);
+  color: #1f1735;
+  box-shadow: 0 4px 14px rgb(16 24 40 / 18%);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.frame-arrow::before { content: "\2192" / ""; }
+[dir="rtl"] .frame-arrow::before, .frame.back .frame-arrow::before { content: "\2190" / ""; }
+[dir="rtl"] .frame.back .frame-arrow::before { content: "\2192" / ""; }
+
+.frame-out {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 32px 36px 20px;
+  border-start-end-radius: inherit;
+  border-end-end-radius: inherit;
+  background: linear-gradient(180deg, var(--surface), var(--splash-soft));
+}
+/* Never stretched past the pixels taken, nor taller than a screen's worth. */
+.frame-out img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 440px;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 8%), 0 8px 22px rgb(16 24 40 / 10%);
+}
+.frame-out figcaption { color: var(--muted); font-size: 0.88rem; text-align: center; }
+.frame-out figcaption strong { color: var(--text); font-weight: 600; }
+.frame-out figcaption strong::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 7px;
+  border-radius: 50%;
+  background: var(--app);
+}
+.frame-out[data-app="word"] { --app: var(--fmt-docx); }
+.frame-out[data-app="powerpoint"] { --app: var(--fmt-pptx); }
+.frame-out[data-app="libreoffice"] { --app: var(--fmt-odt); }
+.frame-out figcaption .try { min-height: 0; margin-inline-start: 10px; }
+
+/* The stamp, on what no other converter we tried does (audit §7): ONLY WITH, MD2NATIVEDOCX, the icon. No legend. */
+.stamp {
+  position: absolute;
+  z-index: 2;
+  top: -34px;
+  right: -30px;
+  width: 112px;
+  height: 112px;
+  transform: rotate(10deg);
+  filter: drop-shadow(0 4px 10px rgb(16 24 40 / 14%));
+}
+/* Physical sides: every svg is left to right (its text is placed from the left, above), so a logical side would
+   put the stamp on the Markdown of the Arabic pages instead of on the capture. */
+[dir="rtl"] .stamp { right: auto; left: -30px; transform: rotate(-10deg); }
+.stamp-disc { fill: var(--splash); stroke: var(--accent); stroke-width: 2.5; }
+.stamp-line { fill: none; stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 2.5; }
+.stamp-pip { fill: var(--accent); }
+.stamp-text { fill: #1f1735; font: 700 10.5px var(--font); letter-spacing: 0.14em; }
+.stamp-text.under { font-size: 9.5px; letter-spacing: 0.08em; }
+
+/* The features: one frame at a time under its tab (main.mjs); without the script, all of them, one under another. */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 28px; }
+.tabs [role="tab"] {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.93rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tabs [role="tab"]:hover { color: var(--text); border-color: var(--brand); }
+.tabs [role="tab"][aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.feature + .feature { margin-top: 64px; }
+.feature-caption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 32px; margin: 22px 4px 0; }
+.feature-caption h3 { margin: 0 0 6px; font-size: 1.2rem; line-height: 1.25; }
+.feature-caption p { margin: 0; max-width: 72ch; color: var(--muted); }
+.feature-caption .feature-action { margin: 0; }
 .try { display: inline-flex; align-items: center; min-height: 40px; border-radius: var(--radius-sm); font-weight: 600; text-decoration: none; }
 .try::after { content: "\2192" / ""; margin-inline-start: 8px; color: var(--brand); }
 [dir="rtl"] .try::after { content: "\2190" / ""; }
-
-.feature-shot {
-  position: relative;
-  margin: 0;
-  padding: 22px;
-  border-radius: calc(var(--radius) + 6px);
-  background: linear-gradient(135deg, var(--brand-soft), color-mix(in srgb, var(--brand-soft) 35%, transparent));
-}
-.feature-shot img { border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-lift); background: #ffffff; }
-
-/* The way back: the diagram in Word, an arrow, its Mermaid again. */
-.feature.back .feature-shot { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; align-items: center; }
-.back-arrow { color: var(--brand); font-size: 1.6rem; font-weight: 700; }
-[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 
 /* Markdown beside what it became: always left to right, even on the Arabic pages. */
 .md-source {
@@ -869,27 +962,24 @@ button {
   border-radius: var(--radius-sm);
   background: var(--art-code);
   color: var(--art-code-text);
-  font: 0.8rem/1.5 var(--font-mono);
+  font: 0.8rem/1.6 var(--font-mono);
   text-align: left;
   white-space: pre;
 }
 
-/* The stamp: on what no other converter we tried does (audit-site-2026-12.md §7). */
-.stamp { position: absolute; z-index: 1; inset-block-start: -26px; inset-inline-start: -26px; transform: rotate(-12deg); }
-.feature.flip .stamp { inset-inline-start: auto; inset-inline-end: -26px; transform: rotate(10deg); }
-.stamp-disc { fill: var(--surface); stroke: var(--brand); stroke-width: 2.5; }
-.stamp-line { fill: none; stroke: var(--brand); stroke-width: 1; stroke-dasharray: 2 2.5; }
-.stamp-text { fill: var(--accent); font: 700 10.5px var(--font); }
-.stamp-legend { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; max-width: 70ch; color: var(--muted); font-size: 0.92rem; }
-.stamp-legend .stamp { position: static; flex: none; width: 56px; height: 56px; transform: rotate(-12deg); }
-
-/* What Pandoc writes: the Markdown, then what Word shows. */
-.pandoc-band { padding-top: 40px; border-top: 1px solid var(--border); }
-.pandoc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.pandoc-grid li { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
-.pandoc-grid h3 { margin: 0; font-size: 1.05rem; }
-/* Taken with Word zoomed in: shown at about the size of a page's text, never stretched to the card. */
-.pandoc-grid img { width: auto; max-width: 100%; max-height: 140px; margin-top: auto; align-self: flex-start; border-radius: 6px; background: #ffffff; }
+@media (max-width: 860px) {
+  /* One under the other: the Markdown, the arrow pointing down, the result. */
+  .frame { grid-template-columns: minmax(0, 1fr); }
+  .frame-md { border-start-end-radius: inherit; border-end-start-radius: 0; }
+  .frame-out { padding: 30px 16px 16px; border-start-end-radius: 0; border-end-start-radius: inherit; }
+  .frame-arrow { position: relative; inset: auto; justify-self: center; margin: -22px 0; }
+  .frame-arrow::before, [dir="rtl"] .frame-arrow::before { content: "\2193" / ""; }
+  .frame.back .frame-arrow::before, [dir="rtl"] .frame.back .frame-arrow::before { content: "\2191" / ""; }
+  /* Turned, a stamp's box is wider than itself: kept inside the page's margin, never past its edge. */
+  .stamp { width: 80px; height: 80px; top: -22px; right: 4px; }
+  [dir="rtl"] .stamp { right: auto; left: 4px; }
+  .hero:has(.frame) { padding-top: 16px; gap: 32px; }
+}
 
 /* --- footer --- */
 
@@ -901,9 +991,7 @@ button {
 /* --- narrower screens --- */
 
 @media (max-width: 960px) {
-  .hero, .hero:has(.hero-shot) { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .feature { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .feature.flip .feature-text { order: 0; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .hero-art { max-width: 460px; }
   .tool-shot { max-width: 640px; }
 }
@@ -913,13 +1001,6 @@ button {
   .side { position: static; }
   textarea { min-height: 45vh; }
   .how-steps, .tiles, .faq-list, .feature-list, .elsewhere .tiles { grid-template-columns: minmax(0, 1fr); }
-  .pandoc-grid { grid-template-columns: minmax(0, 1fr); }
-  .feature.back .feature-shot { grid-template-columns: minmax(0, 1fr); }
-  .back-arrow { justify-self: center; transform: rotate(90deg); }
-  [dir="rtl"] .back-arrow { transform: rotate(90deg); }
-  /* Turned, a stamp's box is wider than itself: kept inside the page's margin, never past its edge. */
-  .stamp { width: 72px; height: 72px; inset-block-start: -18px; inset-inline-start: 0; }
-  .feature.flip .stamp { inset-inline-end: 0; }
 }
 
 @media (max-width: 480px) {
@@ -946,4 +1027,5 @@ button {
     border-color: Highlight;
   }
   textarea:focus-visible { outline: 3px solid Highlight; outline-offset: -3px; }
+  .tabs [role="tab"][aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
 }

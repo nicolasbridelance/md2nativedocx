@@ -186,7 +186,13 @@ for (const page of PAGES) {
         // The home page: the promise and its captures first, the converter folded under the heading.
         assert.ok(html.includes('<div class="layout fold" id="convert">'));
         assert.ok(html.includes(`<img src="${root}showcase/word-shapes.webp"`));
-        for (const f of FEATURES) assert.ok(html.includes(`id="feature-${f.id}"`), f.id);
+        for (const f of FEATURES) {
+          assert.ok(html.includes(`id="feature-${f.id}"`), f.id);
+          assert.ok(html.includes(`role="tab" id="tab-${f.id}" aria-controls="feature-${f.id}"`), `tab ${f.id}`);
+        }
+        // A stamp on each feature that earns one, and no sentence to explain it (audit §9).
+        assert.equal(html.split('<svg class="stamp"').length - 1, FEATURES.filter((f) => f.stamp).length);
+        assert.doesNotMatch(html, /stamp-legend/);
         for (const id of Object.keys(TRIES)) assert.ok(html.includes(`data-try="${id}"`), `try ${id}`);
         assert.ok(html.includes('href="https://pandoc.org/"'), 'Pandoc credited by name, with its link');
         assert.doesNotMatch(html, /class="band how"|class="hero-art"/);

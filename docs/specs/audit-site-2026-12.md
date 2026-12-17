@@ -352,3 +352,18 @@ lecture automatique), `#85ced1` est l'approximation courante, non officielle. Fo
 les boutons, aqua pour les surfaces), G triade aqua, violet du logo et lilas, H aqua et magenta `#b0215f`. Aqua ne
 porte jamais de texte sur fond clair (1,8:1) : seulement des surfaces, avec du texte foncé dessus (≥ 8,4:1). Le nom
 « Pantone » est une marque : jamais sur le site.
+
+**Fait le 2026-12-17 : l'accueil C, palette G** (décision du mainteneur), branche `feat/home-c` :
+[`accueil-c-construit.png`](audit-site-2026-12/accueil-c-construit.png), la page construite en français à 1440 px.
+Un seul cadre (`frame()` dans `packages/web/scripts/page-parts.mjs`) sert au titre, aux sept fonctions en onglets
+(SmartArt, graphiques, révisions, légendes, retour en Markdown, PowerPoint, LibreOffice ; les formes Word sont
+celles du titre) et à Pandoc. À gauche, un extrait du fichier qui a produit la capture
+(`packages/web/src/home-showcase.mjs`). À droite, la capture recadrée sur le contenu (`docs/showcase/site/crop.py`).
+Le tampon porte *ONLY WITH* et *MD2NATIVEDOCX* dans toutes les langues ; son nom pour les lecteurs d'écran est
+traduit, et il n'a plus de légende. Les onglets suivent le modèle ARIA : flèches (inversées en arabe), Début, Fin,
+`#feature-…`. Sans script, les fonctions se suivent dans des cadres. Palette G dans `styles.css` : fond `#f0eee9`,
+cartes blanches (les teintes des formats y gardent leur contraste), lilas `#ebdcea` pour les pastilles,
+`--splash` aqua pour les flèches, le tampon et le code. Le mode sombre garde son violet et prend l'aqua. Vérifié
+dans Edge sans fenêtre (1440 et 500 px, français et arabe, clair et sombre) et par `test:site-a11y`, étendu aux
+onglets. Un défaut trouvé en chemin : la règle `svg { direction: ltr; }` posait le tampon sur le Markdown des pages
+arabes ; il est désormais placé par côtés physiques.

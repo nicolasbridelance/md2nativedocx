@@ -1,9 +1,9 @@
 // The parts of a converter page that differ between the home page and the conversion pages (src/index.html):
 // the hero under the heading, its picture, and the bands under the converter. The home page shows the promise
-// first and unfolds the converter on request (audit-site-2026-12.md §7 and §8, mockup B2); the conversion pages,
+// first and unfolds the converter on request (audit-site-2026-12.md §8 and §9, mockup C); the conversion pages,
 // where people arrive to convert, keep the converter right under their heading.
 import { homeTextOf } from '../src/i18n.mjs';
-import { BACK_MARKDOWN, FEATURES, HERO_CAPTURE, PANDOC_ITEMS } from '../src/home-showcase.mjs';
+import { FEATURES, HERO, PANDOC } from '../src/home-showcase.mjs';
 import { TOOLS } from '../src/tools.mjs';
 
 /** @typedef {import('../src/site-pages.mjs').Language} Language */
@@ -128,110 +128,124 @@ export function homeHeroBody(lang, href, escape) {
 }
 
 /**
- * The home page's picture: the real Word, one box of a flowchart selected.
- * @param {Language} lang
- * @param {string} root
+ * The Markdown of a frame, lightly marked: headings, fences, front matter and the diagram's type in the aqua, the
+ * lines left out ("…") dimmed. Always left to right, in French like the capture it made.
+ * @param {string} markdown
  * @param {Escape} escape
  */
-export function homeHeroShot(lang, root, escape) {
-  const h = homeTextOf(lang);
-  const { src, width, height } = HERO_CAPTURE;
-  return `      <figure class="hero-shot">
-        <img src="${root}${src}" width="${width}" height="${height}" alt="${escape(h.heroShotAlt)}" fetchpriority="high">
-        <figcaption>${escape(h.heroShotTag)}</figcaption>
-      </figure>`;
+function source(markdown, escape) {
+  let fenced = false;
+  const lines = markdown.split('\n').map((line) => {
+    const text = escape(line);
+    if (/^(```|---$)/.test(line)) {
+      if (line.startsWith('```')) fenced = !fenced;
+      return `<span class="md-mark">${text}</span>`;
+    }
+    if (line.trim() === '…') return `<span class="md-dim">${text}</span>`;
+    if (!fenced && /^#{1,6} /.test(line)) return `<span class="md-mark">${text}</span>`;
+    // A diagram's first line names its type: flowchart, pie, xychart-beta…
+    if (fenced && /^[a-z][\w-]*( |$)/.test(line)) {
+      const [type] = line.split(' ');
+      return `<span class="md-mark">${escape(type ?? '')}</span>${escape(line.slice((type ?? '').length))}`;
+    }
+    return text;
+  });
+  return `<pre class="md-source" lang="fr" dir="ltr"><code>${lines.join('\n')}</code></pre>`;
 }
 
 /**
- * The stamp on what no other Markdown to Word converter we tried does: the project's icon in a ring of words.
- * The ring is a path of its own per stamp, ids being unique in the page.
+ * The stamp on what no other Markdown to Word converter we tried does (audit §7): ONLY WITH over the icon,
+ * MD2NATIVEDOCX under it, in every language, like a seal; its name for screen readers is the page's language.
+ * The two arcs have ids of their own per stamp, ids being unique in the page.
  * @param {string} id
  * @param {string} label
  * @param {string} root
  * @param {Escape} escape
  */
 function stamp(id, label, root, escape) {
-  const ring = `${label} · md2nativedocx · `;
-  return `<svg class="stamp" viewBox="0 0 120 120" width="104" height="104" role="img" aria-label="${escape(label)}" focusable="false">`
-    + `<defs><path id="stamp-ring-${id}" d="M60 60 m-43 0 a43 43 0 1 1 86 0 a43 43 0 1 1 -86 0"/></defs>`
-    + '<circle class="stamp-disc" cx="60" cy="60" r="57"/><circle class="stamp-line" cx="60" cy="60" r="52"/><circle class="stamp-line" cx="60" cy="60" r="33"/>'
-    // Spread around the whole ring, except Arabic, whose joined letters spacing would pull apart.
-    + `<text class="stamp-text"><textPath href="#stamp-ring-${id}"${/\p{Script=Arabic}/u.test(label) ? '' : ' textLength="268" lengthAdjust="spacing"'}>${escape(ring.toUpperCase())}</textPath></text>`
-    + `<image href="${root}icon.svg" x="42" y="42" width="36" height="36"/></svg>`;
+  return `<svg class="stamp" viewBox="0 0 120 120" width="112" height="112" role="img" aria-label="${escape(label)}" focusable="false">`
+    + `<defs><path id="stamp-top-${id}" d="M18 60 a42 42 0 0 1 84 0"/><path id="stamp-under-${id}" d="M19 60 a41 41 0 0 0 82 0"/></defs>`
+    + '<circle class="stamp-disc" cx="60" cy="60" r="57"/><circle class="stamp-line" cx="60" cy="60" r="52"/><circle class="stamp-line" cx="60" cy="60" r="31"/>'
+    + '<circle class="stamp-pip" cx="17" cy="60" r="1.8"/><circle class="stamp-pip" cx="103" cy="60" r="1.8"/>'
+    + `<text class="stamp-text" aria-hidden="true"><textPath href="#stamp-top-${id}" startOffset="50%" text-anchor="middle">ONLY WITH</textPath></text>`
+    + `<text class="stamp-text under" aria-hidden="true"><textPath href="#stamp-under-${id}" startOffset="50%" text-anchor="middle" dominant-baseline="hanging">MD2NATIVEDOCX</textPath></text>`
+    + `<image href="${root}icon.svg" x="41" y="41" width="38" height="38"/></svg>`;
 }
 
 /**
- * Markdown shown beside a capture: always left to right, in the language it is written in.
- * @param {string} markdown
- * @param {Escape} escape
+ * One frame: the Markdown, an arrow, the capture of what it became with the line that names its application.
+ * @param {import('../src/home-showcase.mjs').Frame & { back?: true }} frame
+ * @param {{ alt: string, where: string, app: string }} words
+ * @param {{ root: string, escape: Escape, stampLabel?: string, stampId?: string, lead?: boolean, after?: string }} options
+ *   lead: the hero's capture, loaded first; after: HTML put after the caption's words (the hero's Try it).
  */
-const source = (markdown, escape) => `<pre class="md-source" lang="fr" dir="ltr"><code>${escape(markdown)}</code></pre>`;
+function frame({ file, markdown, capture, app, back }, words, { root, escape, stampLabel, stampId, lead, after = '' }) {
+  const loading = lead ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"';
+  return `<div class="frame${back ? ' back' : ''}">
+          <div class="frame-md"><p class="frame-file">${escape(file)}</p>${source(markdown, escape)}</div>
+          <span class="frame-arrow" aria-hidden="true"></span>
+          <figure class="frame-out" data-app="${app}">
+            <img src="${root}${capture.src}" width="${capture.width}" height="${capture.height}" alt="${escape(words.alt)}" ${loading}>
+            <figcaption><strong>${escape(words.app)}</strong>${escape(words.where)}${after}</figcaption>
+          </figure>${stampLabel && stampId ? `\n          ${stamp(stampId, stampLabel, root, escape)}` : ''}
+        </div>`;
+}
 
 /**
- * The home page's showcase, under the converter: what you get, what Pandoc writes, the working document,
- * the other formats. Each feature leads to an example in the converter (data-try, main.mjs).
+ * The home page's picture, under its heading: the flowchart's Markdown and the real Word, one box selected.
+ * @param {Language} lang
+ * @param {string} root
+ * @param {Escape} escape
+ */
+export function homeHeroShot(lang, root, escape) {
+  const h = homeTextOf(lang);
+  const tryIt = ` <a class="try" href="#convert" data-try="shapes" aria-controls="convert">${escape(h.tryIt)}</a>`;
+  return `      ${frame(HERO, { alt: h.heroShotAlt, where: h.heroWhere, app: h.apps[HERO.app] }, { root, escape, lead: true, after: tryIt })}`;
+}
+
+/**
+ * The home page's showcase, under the folded converter: the features, one frame each under its tab (main.mjs makes
+ * the tabs work; without it, the frames follow one another and the tabs stay hidden), then what Pandoc writes.
+ * Each one leads to an example in the converter (data-try, main.mjs).
  * @param {Language} lang
  * @param {string} root
  * @param {Escape} escape
  */
 export function homeShowcase(lang, root, escape) {
   const h = homeTextOf(lang);
-  let n = 0;
-  const feature = (/** @type {import('../src/home-showcase.mjs').Feature} */ f) => {
-    n += 1;
+  const tabs = FEATURES.map((f) => `        <button type="button" role="tab" id="tab-${f.id}" aria-controls="feature-${f.id}" aria-selected="false" tabindex="-1">${escape(h.features[f.id].tab)}</button>`).join('\n');
+  const features = FEATURES.map((f) => {
     const text = h.features[f.id];
     const titleId = `feature-${f.id}-title`;
     const action = 'try' in f.action
-      ? `<a class="secondary try" href="#convert" data-try="${f.action.try}" aria-controls="convert" aria-describedby="${titleId}">${escape(h.tryIt)}</a>`
-      : `<a class="secondary try" href="#convert" data-open="docx" aria-controls="convert" aria-describedby="${titleId}">${escape(h.openDocx)}</a>`;
-    const mark = f.stamp ? stamp(f.id, h.stamp, root, escape) : '';
-    const picture = f.capture
-      ? `<img src="${root}${f.capture.src}" width="${f.capture.width}" height="${f.capture.height}" alt="${escape(text.alt)}" loading="lazy" decoding="async">`
-      : `<img class="back-word" src="${root}${HERO_CAPTURE.src}" width="${HERO_CAPTURE.width}" height="${HERO_CAPTURE.height}" alt="${escape(text.alt)}" loading="lazy" decoding="async"><span class="back-arrow" aria-hidden="true">→</span>${source(BACK_MARKDOWN, escape)}`;
-    return `      <article class="feature${n % 2 === 0 ? ' flip' : ''}${f.capture ? '' : ' back'}" id="feature-${f.id}">
-        <div class="feature-text">
-          <p class="feature-kicker"><span>${String(n).padStart(2, '0')}</span> ${escape(text.kicker)}</p>
-          <h3 id="${titleId}">${escape(text.title)}</h3>
-          <p>${escape(text.text)}</p>
+      ? `<a class="try" href="#convert" data-try="${f.action.try}" aria-controls="convert" aria-describedby="${titleId}">${escape(h.tryIt)}</a>`
+      : `<a class="try" href="#convert" data-open="docx" aria-controls="convert" aria-describedby="${titleId}">${escape(h.openDocx)}</a>`;
+    return `      <article class="feature" id="feature-${f.id}" aria-labelledby="${titleId}">
+        ${frame(f, { alt: text.alt, where: text.where, app: h.apps[f.app] }, { root, escape, stampLabel: f.stamp ? h.stamp : undefined, stampId: f.id })}
+        <div class="feature-caption">
+          <div><h3 id="${titleId}">${escape(text.title)}</h3><p>${escape(text.text)}</p></div>
           <p class="feature-action">${action}</p>
         </div>
-        <figure class="feature-shot${f.stamp ? ' stamped' : ''}">${mark}${picture}</figure>
       </article>`;
-  };
-  const group = (/** @type {string} */ id) => FEATURES.filter((f) => f.group === id).map(feature).join('\n');
-  const legend = stamp('legend', h.stamp, root, escape);
-
-  const pandoc = PANDOC_ITEMS.map((item) => `        <li>
-          <h3>${escape(h.pandocItems[item.id].title)}</h3>
-          ${source(item.markdown, escape)}
-          <img src="${root}${item.capture.src}" width="${item.capture.width}" height="${item.capture.height}" alt="${escape(h.pandocItems[item.id].alt)}" loading="lazy" decoding="async">
-        </li>`).join('\n');
+  }).join('\n');
 
   return `    <section class="band showcase" aria-labelledby="get-title">
       <h2 id="get-title">${escape(h.getTitle)}</h2>
       <p class="band-intro">${escape(h.getIntro)}</p>
-      <p class="stamp-legend">${legend}<span>${escape(h.stampLegend)}</span></p>
-${group('get')}
+      <div class="tabs" role="tablist" aria-labelledby="get-title" hidden>
+${tabs}
+      </div>
+${features}
     </section>
 
     <section class="band pandoc-band" aria-labelledby="pandoc-title">
       <h2 id="pandoc-title">${escape(h.pandocTitle)}</h2>
-      <p class="band-intro">${escape(h.pandocText)} <a href="https://pandoc.org/">pandoc.org</a></p>
-      <ul class="pandoc-grid">
-${pandoc}
-      </ul>
-      <p class="feature-action"><a class="secondary try" href="#convert" data-try="pandoc" aria-controls="convert" aria-describedby="pandoc-title">${escape(h.tryIt)}</a></p>
-    </section>
-
-    <section class="band showcase" aria-labelledby="working-title">
-      <h2 id="working-title">${escape(h.workingTitle)}</h2>
-      <p class="band-intro">${escape(h.workingText)}</p>
-${group('working')}
-    </section>
-
-    <section class="band showcase" aria-labelledby="formats-title">
-      <h2 id="formats-title">${escape(h.formatsTitle)}</h2>
-${group('formats')}
+      <p class="band-intro">${escape(h.pandocIntro)}</p>
+      ${frame(PANDOC, { alt: h.pandocAlt, where: h.pandocWhere, app: h.apps[PANDOC.app] }, { root, escape })}
+      <div class="feature-caption">
+        <p>${escape(h.pandocText)} <a href="https://pandoc.org/">pandoc.org</a></p>
+        <p class="feature-action"><a class="try" href="#convert" data-try="pandoc" aria-controls="convert" aria-describedby="pandoc-title">${escape(h.tryIt)}</a></p>
+      </div>
     </section>
 `;
 }

@@ -774,6 +774,50 @@ for (const link of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.queryS
 }
 if (location.hash === '#convert') unfold();
 
+// The showcase's tabs (scripts/page-parts.mjs), as the ARIA tabs pattern has them: one feature at a time, the
+// arrows (turned on the Arabic pages), Home and End moving and choosing at once. Without the script the tabs stay
+// hidden and every feature shows, one under another.
+const tablist = document.querySelector('.showcase [role="tablist"]');
+if (tablist) {
+  const tabs = /** @type {HTMLButtonElement[]} */ ([...tablist.querySelectorAll('[role="tab"]')]);
+  const panels = tabs.map((tab) => $(tab.getAttribute('aria-controls') ?? ''));
+  /** @param {number} index @param {boolean} focus */
+  const select = (index, focus) => {
+    tabs.forEach((tab, i) => {
+      const on = i === index;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      const panel = panels[i];
+      if (panel) panel.hidden = !on;
+    });
+    if (focus) tabs[index]?.focus();
+  };
+  tabs.forEach((tab, i) => {
+    const panel = panels[i];
+    if (panel) {
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', tab.id);
+    }
+    tab.addEventListener('click', () => select(i, false));
+  });
+  tablist.addEventListener('keydown', (event) => {
+    const key = /** @type {KeyboardEvent} */ (event).key;
+    const current = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+    const forward = document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+    const backward = forward === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
+    /** @type {Record<string, number>} */
+    const moves = { [forward]: (current + 1) % tabs.length, [backward]: (current - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 };
+    const next = moves[key];
+    if (next === undefined) return;
+    event.preventDefault();
+    select(next, true);
+  });
+  // A link to one feature (#feature-back…) opens its tab; otherwise the first one.
+  const asked = panels.findIndex((panel) => panel && `#${panel.id}` === location.hash);
+  select(asked === -1 ? 0 : asked, false);
+  tablist.hidden = false;
+}
+
 const wrap = $('editor-wrap');
 wrap.addEventListener('dragover', (event) => {
   if (!event.dataTransfer?.types.includes('Files')) return;
