@@ -260,7 +260,7 @@ une ligne pour le reste du document (tableaux, équations, citations, révisions
 avons essayé ne fait ». Chaque tampon est à vérifier et à dater avant la mise en ligne (§2 : vérifier dans Word ce
 que valent les concurrents).
 
-**Fait le 2026-12-17 : l'accueil B2**, dans les sept langues (TODO, *« Ce que vous obtenez »*). Écarts avec la
+**Fait le 2026-12-17 : l'accueil B2**, dans les sept langues (TODO, *« Ce que vous obtenez »*) : [`accueil-b2-construit.png`](audit-site-2026-12/accueil-b2-construit.png), la page construite en français à 1440 px. Écarts avec la
 maquette : les révisions, les légendes et tables des figures ont leurs blocs (« Le document qui travaille »,
 inventaire §7) ; la section Pandoc montre chaque fonction avec son Markdown ; « Là où vous travaillez déjà » reste
 la rangée de tuiles existante ; la vidéo du héros attend (TODO, *La preuve en image*). **Règle du mainteneur
