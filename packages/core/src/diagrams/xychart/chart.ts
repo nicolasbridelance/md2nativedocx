@@ -130,7 +130,9 @@ export function translateXyChartToChart(chart: XyChart, chartId: string, options
     paragraphXml: chartParagraph(chartId, options, chart.title ?? 'XY chart'),
     chartXml: chartSpace(plotArea, {
       ...(chart.title !== undefined ? { title: chart.title } : {}),
-      legend: chart.series.length > 1,
+      // As the drawn chart (translator.ts) and Mermaid: a legend only names series the source named. Unnamed, Word
+      // would show "Series 1", "Series 2", in English whatever the document's language.
+      legend: chart.series.some((s) => s.name !== undefined),
       embedWorkbook,
     }),
     workbook: {
