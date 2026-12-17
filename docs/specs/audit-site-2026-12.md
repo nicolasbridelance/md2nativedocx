@@ -186,10 +186,21 @@ Polices arabes seules : Readex Pro 16 Ko, Vazirmatn 32 Ko, IBM Plex Sans Arabic 
 **Recommandation de l'agent.** IBM Plex Sans + IBM Plex Sans Arabic (+ Plex Mono dans l'éditeur), piste A. Une seule
 famille dessinée pour le latin, le cyrillique et l'arabe, ce qu'aucune autre candidate n'offre ; un caractère
 « technique et documentaire » qui va au projet, sans l'allure SaaS d'Inter ; la plus légère en latin (36 Ko). Si
-les 74 Ko de l'arabe gênent, Readex Pro (16 Ko) la remplace sur les pages arabes. Ce qui reste à trancher par le
-mainteneur : la police, la piste couleur, l'arabe (Plex Sans Arabic ou Readex Pro).
+les 74 Ko de l'arabe gênent, Readex Pro (16 Ko) la remplace sur les pages arabes.
 
-**Ce que l'adoption demandera** (TODO, section « Site à la hauteur de la promesse ») : WOFF2 réduits construits par
-un script du dépôt depuis les fichiers officiels épinglés par SHA-256, `font-src 'self'` dans la CSP, OFL ajoutée à
-`ALLOWED_LICENSES` pour les polices seulement, notice dans `THIRD_PARTY_NOTICES.txt`, ligne dans
-`docs/compliance/legal.md`.
+**Décision (mainteneur, 2026-12-17) : laissée à l'agent, qui retient la recommandation entière.** IBM Plex Sans, piste A
+(violet seul), et **Plex Sans Arabic** plutôt que Readex Pro : l'unité de la famille est la raison même du choix de
+Plex, et les 74 Ko ne pèsent que sur les pages arabes (un visiteur d'une autre langue ne les télécharge jamais),
+à côté d'un moteur de 17 Mo.
+
+**Mise en œuvre (2026-12-17).** `packages/web/scripts/build-fonts.py` (fontTools, lancé à la main, WOFF2 commités
+dans `packages/web/assets/fonts/`) prend les fichiers de google/fonts à un commit fixé, vérifiés par SHA-256, les
+découpe par écriture et les **renomme « md2n Sans », « md2n Sans Arabic », « md2n Mono »** : Plex a un *Reserved
+Font Name*, et une police découpée est une version modifiée au sens de l'OFL (§3). Le script échoue si un caractère
+latin, cyrillique ou arabe du texte du site manque. Poids servis : latin 36 Ko, cyrillique +22 Ko, arabe 36 + 38 Ko,
+mono 15 Ko (+8 Ko cyrillique), chacun chargé seulement par une page qui en affiche un caractère ; dans le menu des
+langues, « Русский » et « العربية » restent en police système hors de leurs pages, pour ne pas tirer une écriture
+pour un seul mot. `font-src 'self'` dans la CSP des trois gabarits ; licence servie en `fonts/OFL.txt` et citée
+dans `THIRD_PARTY_NOTICES.txt` ; pas d'entrée dans `ALLOWED_LICENSES`, qui ne voit que les paquets npm ;
+`docs/compliance/legal.md` à jour. Palette A dans `styles.css` : `--accent` violet, titre en couleur pleine, plus
+de dégradé ni de halo ; les teintes des formats restent sur leur choix et le bouton de téléchargement.

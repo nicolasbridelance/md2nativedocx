@@ -195,15 +195,11 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   équation, révisions, SmartArt, graphique, diapositive), pas seulement des diagrammes.
 - [ ] **Comparaison honnête** sur l'interopérabilité entière (diagrammes, document, retour vers Markdown,
   formats, outils, licence), chaque affirmation sur un concurrent vérifiée dans Word et datée.
-- [ ] **Accessibilité** : lien d'évitement, héros dans `<main>`, tailles de texte minimales, puis un passage
-  NVDA + clavier + zoom 200 % + contraste élevé consigné dans `TESTING.md`.
-- [ ] **Identité** : une seule couleur maîtresse. Une police hébergée sous licence OFL, ~60 Ko (**validé par le
-  mainteneur le 2026-12-16**) : servie par le site lui-même (`font-src 'self'`), WOFF2 réduit aux caractères des
-  sept langues, `font-display: swap`. La police précise : **proposée le 2026-12-17** (planche et mesures : audit §6 ; recommandé IBM Plex Sans + Plex Sans Arabic, violet seul), choix du mainteneur attendu. Contrainte d'origine : **CC0 de préférence** si une police de
-  qualité couvrant les sept langues existe, OFL sinon. L'arabe (ajouté le 2026-12-16) demande une police qui le dessine,
-  ou une seconde police pour lui seul : le poids annoncé (~60 Ko) est à revoir. L'OFL n'est pas dans
-  `ALLOWED_LICENSES` de `scripts/third-party-licenses.mjs` : l'y ajouter pour les polices seulement, avec sa
-  notice dans `THIRD_PARTY_NOTICES.txt` et une ligne dans `docs/compliance/legal.md`.
+- [ ] **Accessibilité** : lien d'évitement, héros dans `<main>` et tailles de texte minimales (0,85 rem) faits le
+  2026-12-17 ; reste un passage NVDA + clavier + zoom 200 % + contraste élevé consigné dans `TESTING.md`.
+- [x] **Identité** (2026-12-17) : IBM Plex Sans + Plex Sans Arabic + Plex Mono, renommées « md2n » (OFL, *Reserved
+  Font Name*), servies par le site et découpées par écriture ; violet seul, titre sans dégradé ; `og-image.png`
+  reprise. Détail : audit §6.
 - [ ] **Finitions** : premier affichage mobile sous 1,8 s, lien de partage dans le fragment d'URL, coloration
   légère du Markdown faite maison.
 
