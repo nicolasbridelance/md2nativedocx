@@ -209,7 +209,8 @@ test('property: a class diagram\'s .drawio page is well-formed, and no text reac
       for (const forbidden of ['link', 'UserObject', '<object', 'placeholders', 'stencil(', 'image', 'data:', 'javascript:', 'http']) {
         assert.ok(!structure.includes(forbidden), forbidden);
       }
-      for (const m of file.matchAll(/\b(x|y|width|height)="([^"]*)"/g)) assert.ok(Number.isFinite(Number(m[2])), m[0]);
+      // Read in `structure`, texts removed: a label such as `x=` is written `value="x="`, not a coordinate.
+      for (const m of structure.matchAll(/ (x|y|width|height)="([^"]*)"/g)) assert.ok(Number.isFinite(Number(m[2])), m[0]);
     }),
     { numRuns: 300 },
   );
