@@ -15,6 +15,7 @@ export const messages = {
   // The link-preview image's description.
   ogImageAlt: 'Código Mermaid convertido en una página de Word cuyos cuadros de diagrama de flujo son formas editables',
   navGithub: 'GitHub',
+  skipToContent: 'Ir al contenido',
   privacy: 'Todo ocurre en su navegador: su texto no se envía a ninguna parte.',
   languageMenu: 'Idioma',
   editorLabel: 'Su Markdown',

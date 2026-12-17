@@ -18,6 +18,7 @@ export const messages = {
   heroPublish: 'نشر',
   ogImageAlt: 'شيفرة Mermaid تحولت إلى صفحة Word مربعات مخططها الانسيابي أشكال قابلة للتعديل',
   navGithub: 'GitHub',
+  skipToContent: 'انتقل إلى المحتوى',
   privacy: 'كل شيء يجري في متصفحك: لا يُرسَل نصك إلى أي مكان.',
   languageMenu: 'اللغة',
   editorLabel: 'نص Markdown الخاص بك',

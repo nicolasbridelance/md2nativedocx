@@ -20,6 +20,8 @@ export const messages = {
   // The link-preview image's description.
   ogImageAlt: 'Mermaid code turned into a Word page whose flowchart boxes are editable shapes',
   navGithub: 'GitHub',
+  // The first link of every page, shown when it gets the keyboard's focus: past the menu, to the page's own content.
+  skipToContent: 'Skip to content',
   privacy: 'Everything happens in your browser: your text is never sent anywhere.',
   languageMenu: 'Language',
   editorLabel: 'Your Markdown',

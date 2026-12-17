@@ -15,6 +15,7 @@ export const messages = {
   // The link-preview image's description.
   ogImageAlt: 'Du code Mermaid devenu une page Word dont les boîtes d’organigramme sont des formes modifiables',
   navGithub: 'GitHub',
+  skipToContent: 'Aller au contenu',
   privacy: 'Tout se passe dans votre navigateur : votre texte n’est envoyé nulle part.',
   languageMenu: 'Langue',
   editorLabel: 'Votre Markdown',

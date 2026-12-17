@@ -29,6 +29,7 @@ export const messages = {
   // The link-preview image's description.
   ogImageAlt: 'Код Mermaid, превращённый в страницу Word, где блоки блок-схемы — редактируемые фигуры',
   navGithub: 'GitHub',
+  skipToContent: 'Перейти к содержанию',
   privacy: 'Всё происходит в вашем браузере: ваш текст никуда не отправляется.',
   languageMenu: 'Язык',
   editorLabel: 'Ваш Markdown',

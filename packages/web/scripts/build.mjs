@@ -2,9 +2,9 @@
 // language, from the src/index.html template; one per tool of src/tools.mjs, from src/tool.html; the
 // text pages of src/text-pages.mjs: commitments, privacy, terms, support, from src/text-page.html), their
 // bundles (page, worker, tool page), the project's reference.docx, reference.odt and .odt template, the
-// link-preview image and the tool pages' pictures, a sitemap, the IndexNow key file, and the pinned Pandoc
+// link-preview image, the fonts and the tool pages' pictures, a sitemap, the IndexNow key file, and the pinned Pandoc
 // release (scripts/fetch-pandoc.mjs). Needs packages/core built first (npm run build -w packages/core).
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { buildInfoDefine } from './build-info-define.mjs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -48,7 +48,9 @@ writeFileSync(
     "Third-party code inside this site's scripts (app.js, worker.js, tool.js). The page's own code is public domain (CC0 1.0).\n"
       + 'Pandoc, which this page runs, has its own license and source next to it: pandoc/COPYING.md, pandoc/COPYRIGHT.\n'
       + "md2nativedocx.opendocument is Pandoc's opendocument template with one added loop: Copyright (c) 2014-2023,\n"
-      + "John MacFarlane, BSD-3-Clause (the license text, and the templates' dual license, are in pandoc/COPYRIGHT).",
+      + "John MacFarlane, BSD-3-Clause (the license text, and the templates' dual license, are in pandoc/COPYRIGHT).\n"
+      + 'The fonts in fonts/ are cut from IBM Plex Sans, IBM Plex Sans Arabic and IBM Plex Mono, Copyright 2017 IBM Corp.,\n'
+      + 'under the SIL Open Font License 1.1, whose text is in fonts/OFL.txt.',
     [...bundled.values()].sort((a, b) => a.name.localeCompare(b.name)),
   ),
 );
@@ -81,6 +83,8 @@ for (const page of TEXT_PAGES) {
 mkdirSync(`${dist}/tools`, { recursive: true });
 copyFileSync(here('../../vscode-extension/docs/demo-vscode.gif'), `${dist}/tools/vscode-export.gif`);
 copyFileSync(here('../src/styles.css'), `${dist}/styles.css`);
+// The fonts styles.css names, with their license (made by scripts/build-fonts.py, committed).
+cpSync(here('../assets/fonts'), `${dist}/fonts`, { recursive: true });
 // The live preview's frame and its page style (live-preview.mjs).
 copyFileSync(here('../src/preview.html'), `${dist}/preview.html`);
 copyFileSync(here('../src/preview.css'), `${dist}/preview.css`);

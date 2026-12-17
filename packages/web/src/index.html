@@ -8,7 +8,7 @@
   <!-- Nothing leaves the page: scripts, the engine and its data come from this site only, and no request
        can go anywhere else. 'wasm-unsafe-eval' lets the worker compile pandoc.wasm. The one frame is this
        site's preview.html, the live preview, under its own stricter policy (no script, no request). -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; frame-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
   <title>{{title}}</title>
@@ -37,6 +37,7 @@
 {{structuredData}}
 </head>
 <body data-page="{{page}}">
+  <a class="skip-link" href="#main" data-text="skipToContent"></a>
   <header class="topbar">
     <a class="brand" href="{{home}}">
       <img src="{{root}}icon.svg" alt="" width="32" height="32">
@@ -54,208 +55,211 @@
     </nav>
   </header>
 
-  <section class="hero">
-    <div class="hero-text">
-      <p class="eyebrow" data-text="eyebrow"></p>
-      <h1><span data-text="titleLead"></span> <span class="accent" data-text="titleAccent"></span></h1>
-      <p class="tagline" data-text="tagline"></p>
-      <ul class="proof">
-        <li data-text="proofShapes"></li>
-        <li data-text="proofSmartArt"></li>
-        <li class="privacy" data-text="privacy"></li>
-      </ul>
-      <!-- The tools, each badge leading to its page on this site (src/tools.mjs). -->
-      <ul class="get-it">
+  <main id="main" tabindex="-1">
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow" data-text="eyebrow"></p>
+        <h1><span data-text="titleLead"></span> <span class="accent" data-text="titleAccent"></span></h1>
+        <p class="tagline" data-text="tagline"></p>
+        <ul class="proof">
+          <li data-text="proofShapes"></li>
+          <li data-text="proofSmartArt"></li>
+          <li class="privacy" data-text="privacy"></li>
+        </ul>
+        <!-- The tools, each badge leading to its page on this site (src/tools.mjs). -->
+        <ul class="get-it">
 {{getIt}}
-      </ul>
-    </div>
-
-    <!-- Mermaid source becoming a Word page whose shapes can be selected and edited. Colours come from
-         styles.css (classes only: the CSP allows no inline style). -->
-    <figure class="hero-art" aria-hidden="true">
-      <svg viewBox="0 0 460 316" width="460" height="316" focusable="false">
-        <defs>
-          <marker id="art-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M0 0 L10 5 L0 10 z" class="art-tip"/>
-          </marker>
-          <marker id="art-flow-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-            <path d="M0 0 L10 5 L0 10 z" class="art-flow-tip"/>
-          </marker>
-        </defs>
-
-        <rect class="art-page" x="150" y="6" width="300" height="304" rx="10"/>
-        <rect class="art-line strong" x="232" y="30" width="130" height="9" rx="4.5"/>
-        <rect class="art-line" x="232" y="50" width="196" height="5" rx="2.5"/>
-        <rect class="art-line" x="232" y="61" width="168" height="5" rx="2.5"/>
-
-        <rect class="art-node" x="300" y="88" width="90" height="32" rx="6"/>
-        <text class="art-label" x="345" y="104" data-text="heroDraft"></text>
-        <path class="art-edge" d="M345 120 V141" marker-end="url(#art-tip)"/>
-        <polygon class="art-node decision" points="345,144 393,166 345,188 297,166"/>
-        <text class="art-label" x="345" y="166" data-text="heroReview"></text>
-        <path class="art-edge" d="M345 188 V211" marker-end="url(#art-tip)"/>
-        <rect class="art-node" x="300" y="214" width="90" height="32" rx="6"/>
-        <text class="art-label" x="345" y="230" data-text="heroPublish"></text>
-
-        <rect class="art-selection" x="296" y="210" width="98" height="40"/>
-        <g class="art-handle">
-          <circle cx="296" cy="210" r="3.5"/><circle cx="345" cy="210" r="3.5"/><circle cx="394" cy="210" r="3.5"/>
-          <circle cx="296" cy="230" r="3.5"/><circle cx="394" cy="230" r="3.5"/>
-          <circle cx="296" cy="250" r="3.5"/><circle cx="345" cy="250" r="3.5"/><circle cx="394" cy="250" r="3.5"/>
-        </g>
-        <path class="art-cursor" d="M376 238 l0 17 l4.5 -4 l3 7 l2.6 -1.1 l-3 -6.9 l6 0 z"/>
-
-        <rect class="art-line" x="232" y="272" width="196" height="5" rx="2.5"/>
-        <rect class="art-line" x="232" y="283" width="140" height="5" rx="2.5"/>
-
-        <path class="art-flow" d="M150 146 C 150 106, 220 104, 292 104" marker-end="url(#art-flow-tip)"/>
-
-        <rect class="art-code" x="0" y="150" width="214" height="136" rx="12"/>
-        <text class="art-code-name" x="16" y="172">report.md</text>
-        <text class="art-code-text dim" x="16" y="198">```mermaid</text>
-        <text class="art-code-text" x="16" y="215">flowchart TD</text>
-        <text class="art-code-text" x="16" y="232">{{heroCode1}}</text>
-        <text class="art-code-text" x="16" y="249">{{heroCode2}}</text>
-        <text class="art-code-text dim" x="16" y="266">```</text>
-      </svg>
-    </figure>
-  </section>
-
-  <main class="layout">
-    <section class="editor-panel" id="editor-panel" aria-labelledby="editor-label">
-      <div class="editor-bar">
-        <label id="editor-label" for="markdown" data-text="editorLabel"></label>
-        <!-- The Markdown, the Word document it becomes (live-preview.mjs), or both side by side. -->
-        <div class="view-switch" role="group" aria-labelledby="view-label">
-          <span class="visually-hidden" id="view-label" data-text="viewLabel"></span>
-          <button type="button" data-view="markdown" aria-pressed="false" data-text="viewMarkdown"></button>
-          <button type="button" data-view="split" aria-pressed="false" data-text="viewSplit"></button>
-          <button type="button" data-view="preview" aria-pressed="false" data-text="viewPreview"></button>
-        </div>
-        <div class="editor-actions">
-          <button type="button" class="secondary" id="open-file" data-text="openFile"></button>
-          <button type="button" class="secondary" id="load-example" data-text="loadExample"></button>
-          <button type="button" class="link-button" id="clear" data-text="clear"></button>
-        </div>
-        <input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.mkdn,.qmd,.rmd,.mmd,.mermaid,.puml,.plantuml,.txt,.docx,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+        </ul>
       </div>
-      <div class="editor-wrap" id="editor-wrap">
-        <textarea id="markdown" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-        <!-- A page of this site with its own policy: no script, no request (preview.html). -->
-        <iframe class="preview-frame" id="preview-frame" src="{{root}}preview.html" referrerpolicy="no-referrer"></iframe>
-        <div class="drop-hint" aria-hidden="true"><span data-text="dropHint"></span></div>
-      </div>
-      <p class="preview-note" data-text="previewNote"></p>
-      <p class="editor-meta"><span id="source-name"></span><span id="char-count"></span></p>
-      <!-- A Word document read into the editor: what happened, what changed on the way, its pictures to save, and the choice to go on above 50 MB. -->
-      <div class="docx-note" id="docx-note" role="status" aria-live="polite" hidden>
-        <p class="status" id="docx-status"></p>
-        <ul id="docx-notes" hidden></ul>
-        <!-- The Markdown as it stands in the editor and the document's pictures, in one .zip. -->
-        <button type="button" class="secondary" id="docx-zip" hidden></button>
-        <button type="button" class="secondary" id="docx-anyway" data-text="docxOpenAnyway" hidden></button>
-      </div>
+
+      <!-- Mermaid source becoming a Word page whose shapes can be selected and edited. Colours come from
+           styles.css (classes only: the CSP allows no inline style). -->
+      <figure class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 460 316" width="460" height="316" focusable="false">
+          <defs>
+            <marker id="art-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" class="art-tip"/>
+            </marker>
+            <marker id="art-flow-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" class="art-flow-tip"/>
+            </marker>
+          </defs>
+
+          <rect class="art-page" x="150" y="6" width="300" height="304" rx="10"/>
+          <rect class="art-line strong" x="232" y="30" width="130" height="9" rx="4.5"/>
+          <rect class="art-line" x="232" y="50" width="196" height="5" rx="2.5"/>
+          <rect class="art-line" x="232" y="61" width="168" height="5" rx="2.5"/>
+
+          <rect class="art-node" x="300" y="88" width="90" height="32" rx="6"/>
+          <text class="art-label" x="345" y="104" data-text="heroDraft"></text>
+          <path class="art-edge" d="M345 120 V141" marker-end="url(#art-tip)"/>
+          <polygon class="art-node decision" points="345,144 393,166 345,188 297,166"/>
+          <text class="art-label" x="345" y="166" data-text="heroReview"></text>
+          <path class="art-edge" d="M345 188 V211" marker-end="url(#art-tip)"/>
+          <rect class="art-node" x="300" y="214" width="90" height="32" rx="6"/>
+          <text class="art-label" x="345" y="230" data-text="heroPublish"></text>
+
+          <rect class="art-selection" x="296" y="210" width="98" height="40"/>
+          <g class="art-handle">
+            <circle cx="296" cy="210" r="3.5"/><circle cx="345" cy="210" r="3.5"/><circle cx="394" cy="210" r="3.5"/>
+            <circle cx="296" cy="230" r="3.5"/><circle cx="394" cy="230" r="3.5"/>
+            <circle cx="296" cy="250" r="3.5"/><circle cx="345" cy="250" r="3.5"/><circle cx="394" cy="250" r="3.5"/>
+          </g>
+          <path class="art-cursor" d="M376 238 l0 17 l4.5 -4 l3 7 l2.6 -1.1 l-3 -6.9 l6 0 z"/>
+
+          <rect class="art-line" x="232" y="272" width="196" height="5" rx="2.5"/>
+          <rect class="art-line" x="232" y="283" width="140" height="5" rx="2.5"/>
+
+          <path class="art-flow" d="M150 146 C 150 106, 220 104, 292 104" marker-end="url(#art-flow-tip)"/>
+
+          <rect class="art-code" x="0" y="150" width="214" height="136" rx="12"/>
+          <text class="art-code-name" x="16" y="172">report.md</text>
+          <text class="art-code-text dim" x="16" y="198">```mermaid</text>
+          <text class="art-code-text" x="16" y="215">flowchart TD</text>
+          <text class="art-code-text" x="16" y="232">{{heroCode1}}</text>
+          <text class="art-code-text" x="16" y="249">{{heroCode2}}</text>
+          <text class="art-code-text dim" x="16" y="266">```</text>
+        </svg>
+      </figure>
     </section>
 
-    <aside class="side">
-      <div class="convert-box" id="convert-box" data-format="docx">
-        <fieldset class="formats">
-          <legend data-text="formatLegend"></legend>
-          <label><input type="radio" name="format" value="docx" checked><span>Word<small dir="ltr">.docx</small></span></label>
-          <label><input type="radio" name="format" value="pptx"><span>PowerPoint<small dir="ltr">.pptx</small></span></label>
-          <label><input type="radio" name="format" value="odt"><span>LibreOffice<small dir="ltr">.odt</small></span></label>
-        </fieldset>
-        <p class="format-note" id="format-note" hidden></p>
-        <!-- One click: the document is prepared, then saved (the live preview already shows it as Word will). -->
-        <button type="button" class="primary" id="download-button">{{downloadLabel}}</button>
-        <!-- The other way out, a Word document only: the same conversion on the clipboard, to paste into a document. -->
-        <div class="copy-word" id="copy-word">
-          <button type="button" class="secondary" id="copy-button" data-text="copyForWord"></button>
-          <p class="hint" id="copy-status" role="status" aria-live="polite" data-text="copyHint"></p>
+    <div class="layout">
+      <section class="editor-panel" id="editor-panel" aria-labelledby="editor-label">
+        <div class="editor-bar">
+          <label id="editor-label" for="markdown" data-text="editorLabel"></label>
+          <!-- The Markdown, the Word document it becomes (live-preview.mjs), or both side by side. -->
+          <div class="view-switch" role="group" aria-labelledby="view-label">
+            <span class="visually-hidden" id="view-label" data-text="viewLabel"></span>
+            <button type="button" data-view="markdown" aria-pressed="false" data-text="viewMarkdown"></button>
+            <button type="button" data-view="split" aria-pressed="false" data-text="viewSplit"></button>
+            <button type="button" data-view="preview" aria-pressed="false" data-text="viewPreview"></button>
+          </div>
+          <div class="editor-actions">
+            <button type="button" class="secondary" id="open-file" data-text="openFile"></button>
+            <button type="button" class="secondary" id="load-example" data-text="loadExample"></button>
+            <button type="button" class="link-button" id="clear" data-text="clear"></button>
+          </div>
+          <input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.mkdn,.qmd,.rmd,.mmd,.mermaid,.puml,.plantuml,.txt,.docx,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
         </div>
-        <p class="shortcut" data-text="downloadShortcut"></p>
-      </div>
-
-      <section class="card result" id="result" aria-labelledby="result-title" hidden>
-        <h2 id="result-title" data-text="stepsTitle"></h2>
-        <ol class="steps" id="steps"></ol>
-        <p class="status" id="result-status" role="status" aria-live="polite"></p>
-        <p class="hint" id="saved-name" hidden></p>
-        <p class="hint" id="open-hint" hidden></p>
-        <p class="hint" id="into-hint" data-text="intoExisting" hidden></p>
-        <details id="warnings" hidden>
-          <summary id="warnings-title"></summary>
-          <ul id="warnings-list"></ul>
-        </details>
-        <!-- Feedback without tracking: links to a prefilled GitHub issue the person sends or not (feedback-report.mjs). -->
-        <div class="feedback" id="feedback" hidden>
-          <p class="feedback-question" id="feedback-question" data-text="feedbackQuestion"></p>
-          <p class="feedback-actions">
-            <a class="secondary" id="feedback-good" target="_blank" rel="noopener" data-text="feedbackGood"></a>
-            <a class="secondary" id="feedback-bad" target="_blank" rel="noopener" data-text="feedbackBad"></a>
-            <a class="link-button" id="feedback-problem" target="_blank" rel="noopener" data-text="feedbackProblem"></a>
-          </p>
-          <p class="hint" data-text="feedbackHint"></p>
+        <div class="editor-wrap" id="editor-wrap">
+          <textarea id="markdown" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          <!-- A page of this site with its own policy: no script, no request (preview.html). -->
+          <iframe class="preview-frame" id="preview-frame" src="{{root}}preview.html" referrerpolicy="no-referrer"></iframe>
+          <div class="drop-hint" aria-hidden="true"><span data-text="dropHint"></span></div>
+        </div>
+        <p class="preview-note" data-text="previewNote"></p>
+        <p class="editor-meta"><span id="source-name"></span><span id="char-count"></span></p>
+        <!-- A Word document read into the editor: what happened, what changed on the way, its pictures to save, and the choice to go on above 50 MB. -->
+        <div class="docx-note" id="docx-note" role="status" aria-live="polite" hidden>
+          <p class="status" id="docx-status"></p>
+          <ul id="docx-notes" hidden></ul>
+          <!-- The Markdown as it stands in the editor and the document's pictures, in one .zip. -->
+          <button type="button" class="secondary" id="docx-zip" hidden></button>
+          <button type="button" class="secondary" id="docx-anyway" data-text="docxOpenAnyway" hidden></button>
         </div>
       </section>
 
-      <section class="card engine" aria-labelledby="engine-title">
-        <h2 id="engine-title" data-text="engineTitle"></h2>
-        <p class="status" id="engine-status" role="status" aria-live="polite"></p>
-        <progress id="engine-progress" max="100" value="0" hidden></progress>
-        <button type="button" class="secondary" id="engine-action" hidden></button>
-        <details id="engine-why">
-          <summary data-text="engineWhy"></summary>
-          <p id="engine-why-text"></p>
-        </details>
-      </section>
-
-      <section class="card options" aria-labelledby="options-title">
-        <h2 id="options-title" data-text="optionsTitle"></h2>
-        <label class="option"><input type="checkbox" id="opt-smartart" checked><span><strong data-text="optSmartArt"></strong><small data-text="optSmartArtHint"></small></span></label>
-        <label class="option"><input type="checkbox" id="opt-charts" checked><span><strong data-text="optCharts"></strong><small data-text="optChartsHint"></small></span></label>
-        <label class="option"><input type="checkbox" id="opt-source" checked><span><strong data-text="optSource"></strong><small data-text="optSourceHint"></small></span></label>
-        <label class="option"><input type="checkbox" id="opt-toc"><span><strong data-text="optToc"></strong><small data-text="optTocHint"></small></span></label>
-        <div class="option option-field">
-          <label for="opt-lang"><strong data-text="optLang"></strong></label>
-          <input type="text" id="opt-lang" autocomplete="off" spellcheck="false" maxlength="35" aria-describedby="opt-lang-hint">
-          <small id="opt-lang-hint"></small>
+      <aside class="side">
+        <div class="convert-box" id="convert-box" data-format="docx">
+          <fieldset class="formats">
+            <legend data-text="formatLegend"></legend>
+            <label><input type="radio" name="format" value="docx" checked><span>Word<small dir="ltr">.docx</small></span></label>
+            <label><input type="radio" name="format" value="pptx"><span>PowerPoint<small dir="ltr">.pptx</small></span></label>
+            <label><input type="radio" name="format" value="odt"><span>LibreOffice<small dir="ltr">.odt</small></span></label>
+          </fieldset>
+          <p class="format-note" id="format-note" hidden></p>
+          <!-- One click: the document is prepared, then saved (the live preview already shows it as Word will). -->
+          <button type="button" class="primary" id="download-button">{{downloadLabel}}</button>
+          <!-- The other way out, a Word document only: the same conversion on the clipboard, to paste into a document. -->
+          <div class="copy-word" id="copy-word">
+            <button type="button" class="secondary" id="copy-button" data-text="copyForWord"></button>
+            <p class="hint" id="copy-status" role="status" aria-live="polite" data-text="copyHint"></p>
+          </div>
+          <p class="shortcut" data-text="downloadShortcut"></p>
         </div>
-      </section>
-    </aside>
-  </main>
 
-  <section class="band how" aria-labelledby="how-title">
-    <h2 id="how-title" data-text="howTitle"></h2>
-    <ol class="how-steps">
-      <li><h3 data-text="how1Title"></h3><p data-text="how1Text"></p></li>
-      <li><h3 data-text="how2Title"></h3><p data-text="how2Text"></p></li>
-      <li><h3 data-text="how3Title"></h3><p data-text="how3Text"></p></li>
-    </ol>
-  </section>
+        <section class="card result" id="result" aria-labelledby="result-title" hidden>
+          <h2 id="result-title" data-text="stepsTitle"></h2>
+          <ol class="steps" id="steps"></ol>
+          <p class="status" id="result-status" role="status" aria-live="polite"></p>
+          <p class="hint" id="saved-name" hidden></p>
+          <p class="hint" id="open-hint" hidden></p>
+          <p class="hint" id="into-hint" data-text="intoExisting" hidden></p>
+          <details id="warnings" hidden>
+            <summary id="warnings-title"></summary>
+            <ul id="warnings-list"></ul>
+          </details>
+          <!-- Feedback without tracking: links to a prefilled GitHub issue the person sends or not (feedback-report.mjs). -->
+          <div class="feedback" id="feedback" hidden>
+            <p class="feedback-question" id="feedback-question" data-text="feedbackQuestion"></p>
+            <p class="feedback-actions">
+              <a class="secondary" id="feedback-good" target="_blank" rel="noopener" data-text="feedbackGood"></a>
+              <a class="secondary" id="feedback-bad" target="_blank" rel="noopener" data-text="feedbackBad"></a>
+              <a class="link-button" id="feedback-problem" target="_blank" rel="noopener" data-text="feedbackProblem"></a>
+            </p>
+            <p class="hint" data-text="feedbackHint"></p>
+          </div>
+        </section>
 
-  <!-- The questions people ask a search engine or an AI assistant before they find this page (survey of
-       2026-12-05 in docs/specs/carnet-idees-produit.md), answered in the words they use; each page picks
-       its own (site-pages.mjs). -->
-  <section class="band faq" aria-labelledby="faq-title">
-    <h2 id="faq-title" data-text="faqTitle"></h2>
-    <dl class="faq-list">
+        <section class="card engine" aria-labelledby="engine-title">
+          <h2 id="engine-title" data-text="engineTitle"></h2>
+          <p class="status" id="engine-status" role="status" aria-live="polite"></p>
+          <progress id="engine-progress" max="100" value="0" hidden></progress>
+          <button type="button" class="secondary" id="engine-action" hidden></button>
+          <details id="engine-why">
+            <summary data-text="engineWhy"></summary>
+            <p id="engine-why-text"></p>
+          </details>
+        </section>
+
+        <section class="card options" aria-labelledby="options-title">
+          <h2 id="options-title" data-text="optionsTitle"></h2>
+          <label class="option"><input type="checkbox" id="opt-smartart" checked><span><strong data-text="optSmartArt"></strong><small data-text="optSmartArtHint"></small></span></label>
+          <label class="option"><input type="checkbox" id="opt-charts" checked><span><strong data-text="optCharts"></strong><small data-text="optChartsHint"></small></span></label>
+          <label class="option"><input type="checkbox" id="opt-source" checked><span><strong data-text="optSource"></strong><small data-text="optSourceHint"></small></span></label>
+          <label class="option"><input type="checkbox" id="opt-toc"><span><strong data-text="optToc"></strong><small data-text="optTocHint"></small></span></label>
+          <div class="option option-field">
+            <label for="opt-lang"><strong data-text="optLang"></strong></label>
+            <input type="text" id="opt-lang" autocomplete="off" spellcheck="false" maxlength="35" aria-describedby="opt-lang-hint">
+            <small id="opt-lang-hint"></small>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="band how" aria-labelledby="how-title">
+      <h2 id="how-title" data-text="howTitle"></h2>
+      <ol class="how-steps">
+        <li><h3 data-text="how1Title"></h3><p data-text="how1Text"></p></li>
+        <li><h3 data-text="how2Title"></h3><p data-text="how2Text"></p></li>
+        <li><h3 data-text="how3Title"></h3><p data-text="how3Text"></p></li>
+      </ol>
+    </section>
+
+    <!-- The questions people ask a search engine or an AI assistant before they find this page (survey of
+         2026-12-05 in docs/specs/carnet-idees-produit.md), answered in the words they use; each page picks
+         its own (site-pages.mjs). -->
+    <section class="band faq" aria-labelledby="faq-title">
+      <h2 id="faq-title" data-text="faqTitle"></h2>
+      <dl class="faq-list">
 {{faq}}
-    </dl>
-  </section>
-  <section class="band catalog" aria-labelledby="catalog-title">
-    <h2 id="catalog-title" data-text="catalogTitle"></h2>
-    <ul class="tiles">
+      </dl>
+    </section>
+    <section class="band catalog" aria-labelledby="catalog-title">
+      <h2 id="catalog-title" data-text="catalogTitle"></h2>
+      <ul class="tiles">
 {{catalog}}
-    </ul>
-  </section>
+      </ul>
+    </section>
 
-  <section class="band elsewhere" aria-labelledby="elsewhere-title">
-    <h2 id="elsewhere-title" data-text="elsewhereTitle"></h2>
-    <ul class="tiles">
+    <section class="band elsewhere" aria-labelledby="elsewhere-title">
+      <h2 id="elsewhere-title" data-text="elsewhereTitle"></h2>
+      <ul class="tiles">
 {{elsewhere}}
-    </ul>
-  </section>
+      </ul>
+    </section>
+
+  </main>
 
   <footer class="site-footer">
     <p><a href="https://github.com/nicolasbridelance/md2nativedocx" data-text="footerProject"></a>. {{textLinks}} · <a href="{{root}}THIRD_PARTY_NOTICES.txt" data-text="footerNotices"></a></p>
