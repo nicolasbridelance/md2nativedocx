@@ -321,3 +321,49 @@ attend désormais que la page le démarre.
 un fichier ouvert), l'aperçu montre le pourcentage, le débit mesuré et le temps restant : c'est le réseau qu'on
 attend, et la page le dit là où le regard se trouve. Le statut comptait les octets décompressés (62,5 Mo) : il
 compte désormais ceux du réseau (17,3 Mo). Le brouillon flou rendu sans Pandoc est écarté (règle 1 ; TODO).
+
+## 9. Maquette C : un seul cadre pour toute la page (2026-12-17, à valider)
+
+**Remarque du mainteneur sur l'accueil B2 en ligne.** L'explication et la légende des tampons sont maladroites ;
+les éléments ne s'enchaînent pas, on dirait qu'ils ont été scotchés. Garder les tampons, mais sans aucune phrase
+pour les expliquer : *ONLY WITH* en haut de l'anneau, *MD2NATIVEDOCX* en bas, le logo au centre.
+
+**Maquette** : [`maquette-accueil-c.png`](audit-site-2026-12/maquette-accueil-c.png), en français à 1440 px ; sous
+la page, le même cadre sur trois autres onglets (graphiques et PowerPoint avec tampon, révisions sans). Un seul
+composant partout : le Markdown à gauche, sur fond sombre, et à droite ce qu'il devient, capture recadrée sur le
+contenu (sans ruban) avec une ligne qui dit l'application et l'onglet. Il sert trois fois :
+1. sous le titre, centré : la boutique en ligne, Markdown → formes Word ;
+2. « Ce que devient votre texte » : les huit fonctions en onglets au-dessus d'un seul cadre, une phrase et
+   « Essayer » dessous ; le tampon se pose sur le coin du cadre quand la fonction le mérite ;
+3. « Et tout le reste du document » : la page Pandoc, créditée en une ligne.
+Puis « Là où vous travaillez déjà » en une rangée, et les questions repliées.
+
+**Nuanciers sur la maquette C** (2026-12-17, demande du mainteneur) : [`nuanciers-accueil-c.png`](audit-site-2026-12/nuanciers-accueil-c.png),
+cinq pistes sur le haut de la page, toutes AA (texte ≥ 15,8:1, gris ≥ 6,2:1, liens et bouton ≥ 6,4:1) : A violet
+seul (en ligne), B papier et encre (fond crème, code brun-noir, violet plus profond), C nuit (fond sombre, les
+captures ressortent en pages blanches), D marine et violet (texte et code bleu nuit), E violet et safran (un jaune
+pour le tampon, la flèche, la pastille et le soulignement du titre).
+
+**Nuanciers inspirés de la couleur Pantone 2027** (2026-12-17, demande du mainteneur) :
+[`nuanciers-pantone-2027.png`](audit-site-2026-12/nuanciers-pantone-2027.png). Couleur de l'année 2027 : *Aqua Splash*,
+PANTONE 14-4812, annoncée le 2026-12-01 ; Pantone ne publie pas de valeur écran vérifiée ici (sa page refuse la
+lecture automatique), `#85ced1` est l'approximation courante, non officielle. Fond `#f0eee9`, proche de *Cloud Dancer*
+(2026). Trois harmonies, toutes AA (texte ≥ 13:1, boutons et liens ≥ 5,3:1) : F camaïeu aqua (sarcelle `#1f6b6f` pour
+les boutons, aqua pour les surfaces), G triade aqua, violet du logo et lilas, H aqua et magenta `#b0215f`. Aqua ne
+porte jamais de texte sur fond clair (1,8:1) : seulement des surfaces, avec du texte foncé dessus (≥ 8,4:1). Le nom
+« Pantone » est une marque : jamais sur le site.
+
+**Fait le 2026-12-17 : l'accueil C, palette G** (décision du mainteneur), branche `feat/home-c` :
+[`accueil-c-construit.png`](audit-site-2026-12/accueil-c-construit.png), la page construite en français à 1440 px.
+Un seul cadre (`frame()` dans `packages/web/scripts/page-parts.mjs`) sert au titre, aux sept fonctions en onglets
+(SmartArt, graphiques, révisions, légendes, retour en Markdown, PowerPoint, LibreOffice ; les formes Word sont
+celles du titre) et à Pandoc. À gauche, un extrait du fichier qui a produit la capture
+(`packages/web/src/home-showcase.mjs`). À droite, la capture recadrée sur le contenu (`docs/showcase/site/crop.py`).
+Le tampon porte *ONLY WITH* et *MD2NATIVEDOCX* dans toutes les langues ; son nom pour les lecteurs d'écran est
+traduit, et il n'a plus de légende. Les onglets suivent le modèle ARIA : flèches (inversées en arabe), Début, Fin,
+`#feature-…`. Sans script, les fonctions se suivent dans des cadres. Palette G dans `styles.css` : fond `#f0eee9`,
+cartes blanches (les teintes des formats y gardent leur contraste), lilas `#ebdcea` pour les pastilles,
+`--splash` aqua pour les flèches, le tampon et le code. Le mode sombre garde son violet et prend l'aqua. Vérifié
+dans Edge sans fenêtre (1440 et 500 px, français et arabe, clair et sombre) et par `test:site-a11y`, étendu aux
+onglets. Un défaut trouvé en chemin : la règle `svg { direction: ltr; }` posait le tampon sur le Markdown des pages
+arabes ; il est désormais placé par côtés physiques.

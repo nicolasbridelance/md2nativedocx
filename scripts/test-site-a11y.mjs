@@ -202,8 +202,18 @@ async function keyboardPass(cdp, url, full) {
     check((await cdp.eval('document.activeElement.id')) === id, `${id}: the focus stays on it once the document is ready`);
   }
 
-  // A showcase's Try it: its example in the editor, its format chosen (PowerPoint), then Word again for the next.
+  // The showcase's tabs: the arrow keys move between them and show their feature alone, Home goes back to the first.
+  await cdp.eval(`document.getElementById('tab-smartart').focus()`);
+  await cdp.key('ArrowRight');
+  const moved = await cdp.eval(`({ focus: document.activeElement.id, selected: document.activeElement.getAttribute('aria-selected'), shown: !document.getElementById('feature-charts').hidden, hidden: document.getElementById('feature-smartart').hidden })`);
+  await cdp.key('Home');
+  const home = await cdp.eval(`document.activeElement.id`);
+  check(moved.focus === 'tab-charts' && moved.selected === 'true' && moved.shown && moved.hidden && home === 'tab-smartart',
+    `the showcase's tabs follow the arrow keys and Home${moved.focus === 'tab-charts' ? '' : `: focus on ${moved.focus}`}`);
+
+  // A showcase's Try it, in its tab: its example in the editor, its format chosen (PowerPoint), then Word again.
   const tried = async (id) => {
+    await cdp.eval(`document.getElementById('tab-${id}').click()`);
     await cdp.eval(`document.querySelector('a[data-try="${id}"]').focus()`);
     await cdp.key('Enter');
     await sleep(300);

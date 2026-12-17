@@ -1,19 +1,24 @@
 # Captures de l'accueil du site
 
-Les images de « Ce que vous obtenez » sur md2nativedocx.com (`packages/web/assets/showcase/*.webp`) sont des
-captures du **vrai** Word, du vrai PowerPoint et du vrai LibreOffice, prises par script et seulement recadrées :
-rien n'est peint par-dessus.
+Les images de l'accueil de md2nativedocx.com (`packages/web/assets/showcase/*.webp`) sont des captures du **vrai**
+Word, du vrai PowerPoint et du vrai LibreOffice, prises par script et seulement recadrées : rien n'est peint
+par-dessus. Depuis la maquette C (audit-site-2026-12.md §9), chaque cadrage ne garde que le contenu du document,
+sans le ruban : la page dit sous chaque image l'application et ce qu'elle montre, et met à côté un extrait du
+Markdown qui l'a produite (`packages/web/src/home-showcase.mjs`).
 
 | Source | Capture | Image du site |
 |---|---|---|
-| `../wow-src/formes.md` (paysage) | Word, une boîte sélectionnée, onglet Format de forme | `word-shapes` |
-| `../wow-src/smartart.md` | Word, SmartArt sélectionné, onglet Conception de SmartArt | `word-smartart` |
-| `graphiques.md` | Word, graphique sélectionné, onglet Création de graphique | `word-chart` |
-| `document.md` | Word, révisions et commentaires en marge, onglet Révision | `word-revisions` |
-| `document.md` | Word, tables des figures et des tableaux remplies par Word, onglet Références | `word-figure-lists` |
+| `../wow-src/formes.md` (paysage) | Word, une boîte sélectionnée | `word-shapes` (titre de l'accueil, onglet « Retour en Markdown ») |
+| `../wow-src/smartart.md` | Word, SmartArt sélectionné | `word-smartart` |
+| `graphiques.md` | Word, graphique sélectionné | `word-chart` |
+| `document.md` | Word, révisions et commentaires en marge | `word-revisions` |
+| `document.md` | Word, tables des figures et des tableaux remplies par Word | `word-figure-lists` |
 | `../wow-src/formes.md` | PowerPoint, la diapositive | `powerpoint-slide` |
 | `odt.md` | LibreOffice Writer, le `.odt` | `libreoffice-shapes` |
-| `pandoc.md` | page rendue par Word, morceaux : équation, tableau, citations, note | `pandoc-*` |
+| `pandoc.md` | page rendue par Word, sa première moitié | `pandoc-page` |
+
+Une source modifiée ici se reporte dans son extrait de `home-showcase.mjs`, et inversement : le Markdown montré à
+côté d'une capture est toujours celui qui l'a produite.
 
 ## Refaire les captures
 

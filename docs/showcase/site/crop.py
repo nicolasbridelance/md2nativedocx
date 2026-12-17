@@ -11,20 +11,18 @@ HERE = Path(__file__).resolve().parent
 RAW = HERE / "out" / "raw"
 DEST = HERE.parent.parent.parent / "packages" / "web" / "assets" / "showcase"
 
-# name: (raw file, (left, top, right, bottom), width of the output)
+# name: (raw file, (left, top, right, bottom), width of the output). Each box frames the document's content
+# only, without Word's ribbon: the page says under each picture which application and which tab it shows.
 CROPS = {
-    "word-shapes": ("word-formes.png", (14, 56, 1700, 700), 1400),
-    "word-smartart": ("word-smartart.png", (14, 56, 1480, 910), 1200),
-    "word-chart": ("word-graphiques.png", (14, 56, 1440, 715), 1200),
-    "word-revisions": ("word-revisions.png", (14, 56, 1500, 1015), 1200),
-    "word-figure-lists": ("word-tables-figures.png", (14, 56, 1500, 620), 1200),
-    "powerpoint-slide": ("pptx-formes.png", (14, 56, 1800, 960), 1400),
-    "libreoffice-shapes": ("lo-formes.png", (8, 30, 1340, 1015), 1100),
-    # Pieces of the Word page Pandoc wrote (pandoc.md), for the section that credits it.
-    "pandoc-equation": ("pandoc-page1.png", (1000, 800, 1500, 990), 500),
-    "pandoc-table": ("pandoc-page1.png", (280, 1000, 1180, 1460), 600),
-    "pandoc-citations": ("pandoc-page1.png", (280, 1660, 1960, 1900), 840),
-    "pandoc-footnote": ("pandoc-page1.png", (280, 2860, 1780, 2980), 750),
+    "word-shapes": ("word-formes.png", (240, 335, 1680, 700), 1400),
+    "word-smartart": ("word-smartart.png", (560, 330, 1300, 910), 740),
+    "word-chart": ("word-graphiques.png", (620, 330, 1250, 1015), 630),
+    "word-revisions": ("word-revisions.png", (480, 585, 1505, 1012), 1025),
+    "word-figure-lists": ("word-tables-figures.png", (480, 370, 1160, 860), 680),
+    "powerpoint-slide": ("pptx-formes.png", (446, 202, 1780, 952), 1200),
+    "libreoffice-shapes": ("lo-formes.png", (600, 280, 1000, 975), 400),
+    # The Word page Pandoc wrote (pandoc.md), rendered at 300 dpi: its first half, for the section that credits it.
+    "pandoc-page": ("pandoc-page1.png", (240, 330, 2100, 1920), 930),
 }
 
 
