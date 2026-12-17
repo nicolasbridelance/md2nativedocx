@@ -50,20 +50,26 @@ local CAPTION_ATTRIBUTE = 'md2n-caption'
 -- not. `sep`: between the number and the caption text (French puts a no-break space before the colon,
 -- Russian GOST a dash). `lof`, `lot`: the titles of the lists of figures and tables, LaTeX's own (babel's
 -- `\listfigurename` and `\listtablename`, ctex's for Chinese), so that the same front matter titles them alike
--- in a PDF.
+-- in a PDF. `toc`: the title of the table of contents, which Pandoc writes in English whatever the language
+-- (`Table of Contents` in a .docx, nothing in a .odt) unless `toc-title` is given: babel's `\contentsname`,
+-- except in English, where it is Pandoc's own. `comma`: between the numbers of a list of references, when
+-- not `,`.
 local WORDS = {
   en = { fig = 'Figure', tbl = 'Table', figs = 'figures', tbls = 'tables', ['and'] = 'and', sep = ': ', lower = true,
-    lof = 'List of Figures', lot = 'List of Tables' },
+    lof = 'List of Figures', lot = 'List of Tables', toc = 'Table of Contents' },
   fr = { fig = 'Figure', tbl = 'Tableau', figs = 'figures', tbls = 'tableaux', ['and'] = 'et', sep = '\u{A0}: ', lower = true,
-    lof = 'Table des figures', lot = 'Liste des tableaux' },
+    lof = 'Table des figures', lot = 'Liste des tableaux', toc = 'Table des matières' },
   de = { fig = 'Abbildung', tbl = 'Tabelle', figs = 'Abbildungen', tbls = 'Tabellen', ['and'] = 'und', sep = ': ', lower = false,
-    lof = 'Abbildungsverzeichnis', lot = 'Tabellenverzeichnis' },
+    lof = 'Abbildungsverzeichnis', lot = 'Tabellenverzeichnis', toc = 'Inhaltsverzeichnis' },
   es = { fig = 'Figura', tbl = 'Tabla', figs = 'figuras', tbls = 'tablas', ['and'] = 'y', sep = ': ', lower = true,
-    lof = 'Índice de figuras', lot = 'Índice de tablas' },
+    lof = 'Índice de figuras', lot = 'Índice de tablas', toc = 'Índice general' },
   ru = { fig = 'Рисунок', tbl = 'Таблица', figs = 'рисунки', tbls = 'таблицы', ['and'] = 'и', sep = ' – ', lower = true,
-    lof = 'Список иллюстраций', lot = 'Список таблиц' },
+    lof = 'Список иллюстраций', lot = 'Список таблиц', toc = 'Содержание' },
   zh = { fig = '图', tbl = '表', figs = '图', tbls = '表', ['and'] = '和', sep = ' ', lower = false,
-    lof = '插图', lot = '表格' },
+    lof = '插图', lot = '表格', toc = '目录' },
+  -- Arabic: Word's own caption labels; arabi's list titles.
+  ar = { fig = 'شكل', tbl = 'جدول', figs = 'الأشكال', tbls = 'الجداول', ['and'] = 'و', comma = '،', sep = ': ', lower = false,
+    lof = 'قائمة الأشكال', lot = 'قائمة الجداول', toc = 'المحتويات' },
 }
 
 -- `fig:x`, `fig-x`, `Fig:x` → 'fig', 'fig:x' (the key: either separator, first letter in lower case, so the two
@@ -311,7 +317,7 @@ local function joined(parts, conjunction)
       if i == #parts then
         out:extend({ pandoc.Space(), pandoc.Str(conjunction), pandoc.Space() })
       else
-        out:extend({ pandoc.Str(','), pandoc.Space() })
+        out:extend({ pandoc.Str(words.comma or ','), pandoc.Space() })
       end
     end
     out:extend(part)
@@ -564,6 +570,11 @@ local number_filter = {
     -- The browser converter's first pass writes JSON for its own next step: number on the final pass only.
     if FORMAT == 'json' or FORMAT == 'native' then return nil end
     words = WORDS[document_language(doc.meta)] or WORDS.en
+    -- Only when a table of contents is written: Pandoc's .docx writer also keeps the key as a custom document
+    -- property, which a document without a table of contents has no reason to carry.
+    if (is_docx or is_odt) and PANDOC_WRITER_OPTIONS.table_of_contents and doc.meta['toc-title'] == nil then
+      doc.meta['toc-title'] = pandoc.MetaString(words.toc)
+    end
     targets, counters, target_count, missing = {}, { fig = 0, tbl = 0 }, 0, {}
     collect(doc)
     if wants(doc.meta, 'lof') or wants(doc.meta, 'lot') then collect_caption_texts(doc) end

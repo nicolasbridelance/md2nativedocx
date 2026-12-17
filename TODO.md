@@ -1236,13 +1236,13 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
   - [x] **placement** (2026-12-17) : avec un `title:`, sommaire et listes allaient sous le premier chapitre (le
         premier H1 était pris pour le titre) ; ils vont sous le bloc de titre (`repositionTocAfterTitle`,
         `insert_lists`), sinon sous le premier H1 comme avant ;
-  - [ ] titre du sommaire `.docx` en anglais (« Table of Contents ») dans un document en français : Pandoc ne le
-        traduit pas ; le donner dans la langue du document comme `lof`/`lot` (`toc-title` absent) ;
-  - [ ] reste : mise à jour de l'index dans LibreOffice (`.odt`, reconstruit-il depuis la séquence ?) ; allemand,
-        chinois, arabe (pas de mots arabes dans `WORDS` : repli anglais) ; site et aperçu (liste en texte, à voir) ;
-        ADR 0021 à corriger (« liens internes » : écarté, voir ci-dessus) ; styles `Contents` absents du
-        `reference.odt` (titre de la table des matières `.odt` sans style, à vérifier) ;
-  - [ ] manuel, `docs/coverage.md`, inventaire (§1.2, sortir la ligne du §1.3), corpus visuel.
+  - [x] **2026-12-17, restes** : titre de la table des matières dans la langue du document (`toc-title` posé par
+        `crossrefs.lua` quand `--toc` est demandé et qu'il manque ; `.odt` titré aussi, il ne l'était pas) ; arabe
+        ajouté à `WORDS` (étiquettes de Word, virgule et « و » arabes), vérifié dans Word (champs `SEQ شكل` mis à
+        jour) ; index de LibreOffice reconstruits depuis la séquence à la mise à jour (UNO, français et arabe) ;
+        styles `Contents` ajoutés à `reference.odt` (`test:odf-validate` valide) ; ADR 0021 corrigé (pas de lien
+        en cache, titres de babel) ; manuel et inventaire ;
+  - [ ] reste (allemand et chinois vus dans Word le 2026-12-17) : site et aperçu (liste en texte, à voir) ; corpus visuel.
 - [ ] **En-têtes et pieds de page sans gabarit** (ADR 0021 partie B, accepté le 2026-12-17 : règle 7 et règle ODF
       étendues ; première page = `titlepage: true` au sens d'Eisvogel, bloc de titre seul en page 1).
       Aujourd'hui : numéro de page centré seul (`footerPageNumber`, CLI et VS Code). Proposé : `headertext`,

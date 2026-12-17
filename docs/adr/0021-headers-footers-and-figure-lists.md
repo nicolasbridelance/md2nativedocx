@@ -38,13 +38,16 @@ a un ; le même YAML donne le même résultat dans Word, dans LibreOffice et dan
 - `lof: true` et `lot: true` dans l'en-tête YAML, comme pour LaTeX. Placées juste après la table des matières si
   `toc` est demandé, sinon à la même place qu'elle (après le bloc de titre), dans cet ordre : matières, figures,
   tableaux, comme le gabarit LaTeX de Pandoc.
-- Titres : `lofTitle`, `lotTitle` (pandoc-crossref), sinon le mot de Word dans la langue du document (« Table des
-  illustrations » en français), pris dans la table de langues de `crossrefs.lua`.
+- Titres : `lofTitle`, `lotTitle` (pandoc-crossref), sinon ceux de LaTeX dans la langue du document (babel :
+  « Table des figures », « Liste des tableaux » en français), pris dans la table de langues de `crossrefs.lua`, pour
+  qu'un même en-tête les titre pareil dans un PDF. La table des matières y prend aussi son titre (`toc-title`), que
+  Pandoc laisse sinon en anglais.
 - Écrites par `crossrefs.lua`, qui connaît déjà chaque légende et son numéro :
   - `.docx` : un champ `TOC \h \z \c "<mot de légende>"` en style `Table of Figures`, **valeur en cache = la liste
-    calculée** (numéro et légende, sans numéro de page, que seul Word connaît ; liens internes vers les signets des
-    légendes). `w:updateFields` posé dans `settings.xml` comme pour `--toc` (Word propose la mise à jour à
-    l'ouverture et y met les pages).
+    calculée** (numéro et légende, sans numéro de page, que seul Word connaît ; sans lien : des liens de la liste en
+    cache vers les signets des légendes font effacer ces signets par Word à la mise à jour, et les renvois cassent,
+    constaté le 2026-12-17 ; Word ajoute ses propres liens en mettant le champ à jour). `w:updateFields` posé dans
+    `settings.xml` comme pour `--toc` (Word propose la mise à jour à l'ouverture et y met les pages).
   - `.odt` : un `text:illustration-index` (séquence de la légende) avec le même contenu en cache.
   - autres sorties (Copier pour Word, aperçu) : la même liste en texte.
 - Rien sur le paquet : le contenu est écrit par Pandoc à partir de ce que le filtre lui donne, comme les champs
@@ -93,7 +96,8 @@ a un ; le même YAML donne le même résultat dans Word, dans LibreOffice et dan
 
 - Règle 2 : tout texte du YAML est échappé avant d'entrer dans `header*.xml`/`footer*.xml` ou un `styles.xml` ODF ; le
   motif `page-numbering` est comparé à une liste fermée, jamais recopié.
-- Règle 3 : aucune relation externe ; les liens de la table des illustrations vont à des signets du document.
+- Règle 3 : aucune relation externe ; la table des illustrations n'a aucun lien en cache, ceux que Word y pose à la
+  mise à jour vont à des signets du document.
 - Sous sandbox (MCP, site) rien ne change : aucune lecture de fichier n'est ajoutée.
 
 ## Vérification

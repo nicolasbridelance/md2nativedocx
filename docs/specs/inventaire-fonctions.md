@@ -51,7 +51,7 @@ contributeurs (GPL-2.0-or-later, [pandoc.org](https://pandoc.org)).
 
 ### 1.2 Ce que nous ajoutons au document
 
-Champs Word écrits par le projet : `TOC` (avec Pandoc), `SEQ` et `REF` (légendes et renvois), `PAGE` (pied).
+Champs Word écrits par le projet : `TOC` (avec Pandoc, et tables des illustrations), `SEQ` et `REF` (légendes et renvois), `PAGE` (pied).
 Tous se mettent à jour par F9, comme ceux qu'on insère à la main.
 
 | Fonction | Où | Qui | Tampon |
@@ -61,7 +61,8 @@ Tous se mettent à jour par F9, comme ceux qu'on insère à la main.
 | Tableaux larges sur leur propre page paysage (avec leur titre) | V C | Nous | |
 | Diagrammes trop petits déplacés en page paysage (texte < 7 pt) | V C M | Nous | |
 | Mise en page sans gabarit : format, orientation, marges, polices, taille, interligne, justification, couleur d'accent, fond d'en-tête de tableau, numéro de page en pied | V C (variables) | Pandoc+ | |
-| Table des matières (champ Word `TOC`, profondeur réglable, mise à jour par F9) | Partout | Pandoc+ | |
+| Table des matières (champ Word `TOC`, profondeur réglable, mise à jour par F9), titrée dans la langue du document | Partout | Pandoc+ | |
+| Tables des figures et des tableaux (`lof: true`, `lot: true`) : tables des illustrations de Word déjà remplies, index d'illustrations dans un `.odt` | Partout | Nous | |
 | Numéro de page en pied (champ `PAGE`) sans gabarit ; pages avant une section paysage numérotées aussi | V C (option) | Nous | |
 | **Encadrés** GitHub (`> [!NOTE]`…), Obsidian (`> [!info] Titre`) et Quarto (`::: callout-tip`) en encadrés Word aux styles de tableau « Callout » | Partout | Nous | oui |
 | **Légendes numérotées** (`{#fig:…}`, `{#tbl:…}`, syntaxe pandoc-crossref et Quarto) en **vrais champs Word** : F9 renumérote, table des illustrations | Partout | Nous | oui |
@@ -86,7 +87,6 @@ Relevé le 2026-12-17. Rien de tout cela n'est promis sur le site. Suite donnée
 |---|---|---|
 | Texte d'en-tête et de pied sans gabarit (titre, mention « Confidentiel ») | seulement le numéro de page | ADR 0021 B (`headertext`, `footertext`), accepté, à faire |
 | « Page 3 sur 12 » (`NUMPAGES`), première page sans numéro | `PAGE` seul | ADR 0021 B (`page-numbering: "1 / 1"`) |
-| Tables des figures et des tableaux générées | Word la crée en un clic (Références › Insérer une table des illustrations), nos légendes étant des champs `SEQ` | ADR 0021 A (`lof`, `lot`), dans les règles actuelles |
 | Date, titre, auteur en champs (`DATE`, `TITLE`, `AUTHOR`) | texte dans le bloc de titre | écarté pour l'instant (ADR 0021), `TODO.md` §4 |
 | Notes de fin | aucune | Pandoc n'écrit que des notes de bas de page ; hors règle 7, `TODO.md` §4 |
 | Bibliographie en champs reprenables par Zotero ou par la bibliographie de Word | texte figé par citeproc | `TODO.md` §5.1, restes des citations |

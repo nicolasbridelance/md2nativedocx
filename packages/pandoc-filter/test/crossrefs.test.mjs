@@ -14,14 +14,14 @@ const coreBin = join(here, '..', 'bin', 'md2nativedocx-core.mjs');
 const odtTemplate = join(here, '..', '..', 'cli', 'assets', 'md2nativedocx.opendocument');
 
 /** The document part Pandoc wrote (or the whole output for a text format), and what the filter said on stderr. */
-function convert(markdown, format = 'docx', luaFilter = filter) {
+function convert(markdown, format = 'docx', luaFilter = filter, extra = []) {
   const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-crossrefs-'));
   const md = join(dir, 'doc.md');
   const out = join(dir, `doc.${format}`);
   writeFileSync(md, markdown);
   try {
     const template = format === 'odt' ? ['--template', odtTemplate] : [];
-    const run = spawnSync('pandoc', [md, '-o', out, '--lua-filter', luaFilter, ...template], {
+    const run = spawnSync('pandoc', [md, '-o', out, '--lua-filter', luaFilter, ...template, ...extra], {
       encoding: 'utf8',
       env: { ...process.env, PANDOC_FILTER_CORE: coreBin },
     });
@@ -188,6 +188,24 @@ test('a list asked for with nothing to list is an empty field, as Word would ins
 test('without lof or lot no list is written', () => {
   const { xml } = convert(FIGURE_AND_TABLE);
   assert.ok(!xml.includes('TOC \\h') && !xml.includes('TableofFigures'));
+});
+
+test('the table of contents is titled in the document language, never as a stray document property', () => {
+  const md = '---\nlang: fr-FR\n---\n\n# Un\n\nTexte.\n';
+  assert.match(convert(md, 'docx', filter, ['--toc']).xml, /<w:pStyle w:val="TOCHeading" \/><\/w:pPr><w:r>(?:<w:rPr>(?:(?!<\/w:rPr>).)*<\/w:rPr>)?<w:t xml:space="preserve">Table des matières</);
+  assert.ok(convert(md, 'odt', filter, ['--toc']).xml.includes('>Table des matières</text:index-title-template>'));
+  // A title of the document's own is kept.
+  assert.ok(convert(md.replace('---\n\n', 'toc-title: Sommaire\n---\n\n'), 'docx', filter, ['--toc']).xml.includes('>Sommaire<'));
+  // Without --toc the key is not set (Pandoc's .docx writer would keep it as a custom property).
+  assert.ok(!convert(md).xml.includes('TOCHeading'));
+});
+
+test('Arabic captions and references take Word\'s Arabic labels, the Arabic comma and conjunction', () => {
+  const md = '---\nlang: ar\nlof: true\n---\n\n# واحد\n\n![أ](a.png){#fig:a}\n\n![ب](b.png){#fig:b}\n\n![ج](c.png){#fig:c}\n\nانظر [@fig:a; @fig:b; @fig:c].\n';
+  const text = listText(convert(md).xml);
+  assert.ok(text.includes('قائمة الأشكال\n{TOC \\h \\z \\c "شكل"|شكل 1: أ'), text);
+  assert.ok(text.includes('الأشكال'), text);
+  assert.ok(/،/.test(text) && / و /.test(text), text);
 });
 
 test('in a .odt the lists are LibreOffice illustration indexes, with the same cached entries', () => {
