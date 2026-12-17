@@ -287,6 +287,22 @@ légende ajoutée ensuite dans Word continue la même numérotation. LibreOffice
 numérotation. Seuls les éléments étiquetés sont numérotés ; un renvoi vers une étiquette qui n'existe pas
 reste écrit tel quel, avec un avertissement.
 
+`lof: true` et `lot: true` dans l'en-tête ajoutent la table des figures et la liste des tableaux, comme pour
+LaTeX, après la table des matières : sous le bloc de titre, ou à défaut sous le premier titre de niveau 1.
+Ce sont les tables des illustrations de Word, déjà remplies avec les numéros et légendes ; Word propose de
+les mettre à jour à l'ouverture, ce qui y ajoute les numéros de page. `lofTitle` et `lotTitle` les
+renomment ; sinon leur titre, comme celui de la table des matières, suit la langue du document (français,
+anglais, allemand, espagnol, russe, chinois, arabe). Dans un `.odt`, ce sont les index d'illustrations de
+LibreOffice (Outils › Mettre à jour › Tout mettre à jour pour les numéros de page).
+
+```yaml
+---
+lang: fr
+lof: true
+lot: true
+---
+```
+
 ```{.mermaid #fig:demande caption="Le circuit d'une demande, détaillé au @tbl:durees"}
 flowchart LR
   A[Demande] --> B[Traitement] --> C[Réponse]
