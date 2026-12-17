@@ -191,6 +191,15 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   ≈ 600 Ko en tout), montré tant que le moteur n'a rien dessiné si l'éditeur tient l'exemple et que SmartArt est
   coché (`src/instant-preview.mjs`). Vérifié dans Edge sans fenêtre, moteur retardé de 6 s : l'aperçu est rempli
   à 2 s, en français et en arabe.
+- [x] **Progression du moteur dans l'aperçu** (2026-12-17) : tant que rien n'est dessiné, l'aperçu dit où en est le
+  moteur : pourcentage, barre, débit mesuré de la connexion et temps restant (`src/engine-progress.mjs`). Le
+  statut annonçait « 0,0 sur 62,5 Mo » alors que le réseau n'en transporte que 17,3 (gzip) : les octets montrés
+  sont ceux du réseau, tirés du `Content-Length` de la réponse ; sans lui, pourcentage et temps restant seuls.
+  Vérifié dans Edge sans fenêtre, moteur bridé à ~2 Mo/s, avec et sans `Content-Length`, en français et en arabe.
+- [ ] ~~**Brouillon flou avant le moteur**~~ : écarté (agent, à la demande du mainteneur, 2026-12-17). Dessiner le
+  texte autour des diagrammes sans Pandoc voudrait lire le Markdown nous-mêmes (règle 1) ; depuis l'aperçu
+  instantané, il ne servirait qu'à un texte collé avant que le moteur soit prêt, et la progression ci-dessus dit
+  déjà ce qu'on attend. À rouvrir seulement si une mesure sur téléphone réel montre une attente que rien ne couvre.
 - [ ] **La preuve en image** : la vidéo du geste dans Word (`docs/showcase/`) sur l'accueil, image fixe si
   `prefers-reduced-motion` ; ajoute `media-src 'self'` à la CSP.
 - [ ] **Page « Word vers Markdown »** dans les sept langues : la fonction existe, aucune page ne la dit.

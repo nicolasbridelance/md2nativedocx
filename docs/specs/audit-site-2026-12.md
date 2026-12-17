@@ -295,3 +295,8 @@ Pistes à explorer plus tard : TODO, *Site à la hauteur de la promesse*, point 
 construction par le code de l'aperçu en direct et le `pandoc.wasm` épinglé, servis dans `instant/`, et montrés
 tant que le moteur n'a rien dessiné. Au passage, l'aperçu en direct démarrait le moteur malgré `saveData` : il
 attend désormais que la page le démarre.
+
+**Fait le 2026-12-17 : la progression dans l'aperçu.** Quand l'aperçu instantané ne s'applique pas (un texte collé,
+un fichier ouvert), l'aperçu montre le pourcentage, le débit mesuré et le temps restant : c'est le réseau qu'on
+attend, et la page le dit là où le regard se trouve. Le statut comptait les octets décompressés (62,5 Mo) : il
+compte désormais ceux du réseau (17,3 Mo). Le brouillon flou rendu sans Pandoc est écarté (règle 1 ; TODO).

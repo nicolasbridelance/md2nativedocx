@@ -30,6 +30,7 @@ import { flatOpcFromDocx, streamInflater, WordFileRefusedError, WordFileTooLarge
 import { namedPictures } from '../../cli/src/word/word-pictures.mjs';
 import { keptDiagramSources } from '../../cli/src/word/kept-diagrams.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
+import { wireLength } from './engine-progress.mjs';
 
 /** The live Markdown's sections already read (word-read-cache.mjs): one live view per add-in pane. */
 const liveCache = {};
@@ -77,8 +78,12 @@ async function openCache() {
   }
 }
 
-/** Reads a response body into one buffer, reporting progress against the known uncompressed size. */
+/**
+ * Reads a response body into one buffer, reporting progress against the known uncompressed size, and with it the
+ * response's size over the network when it gives one (engine-progress.mjs shows that one to the visitor).
+ */
 async function readWithProgress(response, phase) {
+  const wireTotal = phase === 'download' ? wireLength(response.headers) : undefined;
   const total = PANDOC_RELEASE.wasmBytes;
   const bytes = new Uint8Array(total);
   let loaded = 0;
@@ -93,10 +98,10 @@ async function readWithProgress(response, phase) {
     const now = performance.now();
     if (now - lastPost > 100) {
       lastPost = now;
-      post({ type: 'engine', phase, loaded, total });
+      post({ type: 'engine', phase, loaded, total, wireTotal });
     }
   }
-  post({ type: 'engine', phase, loaded, total });
+  post({ type: 'engine', phase, loaded, total, wireTotal });
   if (loaded !== total) throw new EngineError('integrity', 'the engine file is incomplete');
   return bytes;
 }

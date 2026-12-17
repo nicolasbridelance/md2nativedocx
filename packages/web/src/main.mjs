@@ -16,6 +16,7 @@ import { BUILD_INFO } from './build-info.mjs';
 import { WAY_BACK_NOTES, wayBackNotes } from './way-back-notes.mjs';
 import { WORD_FILE_LIMITS } from '../../cli/src/word/docx-file.mjs';
 import { setUpLivePreview } from './live-preview.mjs';
+import { createDownloadMeter } from './engine-progress.mjs';
 import { openedFileText, repairDiagramInput } from './diagram-input.mjs';
 import { baseName, cleanFileName, documentTitle, outputFileName } from './file-name.mjs';
 import { deflatedZip } from './zip.mjs';
@@ -58,6 +59,10 @@ const DRAFT_KEY = page.id === 'markdown-to-word' ? 'draft' : `draft.${page.id}`;
 
 /** @type {{ phase: string, loaded?: number, total?: number, ms?: number, reason?: string }} */
 let engine = { phase: 'idle' };
+/** The download's speed and time left, measured from the worker's steps (engine-progress.mjs). */
+let downloadMeter = createDownloadMeter();
+/** @type {import('./engine-progress.mjs').DownloadView | null} */
+let engineDownload = null;
 /**
  * A document being prepared, then its steps until the next one. `total` stays undefined until the diagrams are
  * counted; `settle` hands the result to whoever asked for it (the download, or Copy for Word).
@@ -199,11 +204,11 @@ function renderEngine() {
       break;
     case 'download':
     case 'cache': {
-      const loaded = engine.loaded ?? 0;
-      const total = engine.total ?? PANDOC_RELEASE.wasmBytes;
-      status.textContent = engine.phase === 'cache' ? t.engineCache : t.engineDownload(mb(loaded, 1), mb(total, 1));
+      const percent = engineDownload?.percent ?? 0;
+      const wire = engineDownload?.wireTotal ? { done: mb(engineDownload.wireDone ?? 0, 1), total: mb(engineDownload.wireTotal, 1) } : null;
+      status.textContent = engine.phase === 'cache' ? t.engineCache : t.engineDownload(percent, wire);
       engineProgress.hidden = false;
-      engineProgress.value = Math.round((loaded / total) * 100);
+      engineProgress.value = percent;
       break;
     }
     case 'verify':
@@ -233,10 +238,41 @@ function renderEngine() {
   }
   // While the engine is not there yet, the "why" stays open: that is the question people have.
   /** @type {HTMLDetailsElement} */ ($('engine-why')).open = engine.phase !== 'ready' && engine.phase !== 'failed';
+  renderPreviewWait(status.textContent, engine.phase === 'failed');
+}
+
+/**
+ * The same news in the preview, where the eyes are while it waits: how far the engine is, and for a download
+ * the connection's speed and the time left, so that what is waited for is plain.
+ */
+function renderPreviewWait(statusText, failed) {
+  if (engine.phase === 'ready') return;
+  if (failed) return preview.waiting({ text: statusText, error: true });
+  if (engine.phase === 'download' || engine.phase === 'cache') {
+    const percent = engineDownload?.percent ?? 0;
+    /** @type {string[]} */
+    const detail = [];
+    if (engineDownload?.bytesPerSecond) detail.push(t.previewSpeed(mb(engineDownload.bytesPerSecond, 1)));
+    if (engineDownload?.secondsLeft !== null && engineDownload?.secondsLeft !== undefined) detail.push(t.previewTimeLeft(timeLeft(engineDownload.secondsLeft)));
+    const text = engine.phase === 'cache' ? t.previewEngineCache(percent) : t.previewEngineDownload(percent);
+    const line = detail.join(' · ');
+    // The time left alone starts the line: its first letter goes up ("encore…" → "Encore…").
+    return preview.waiting({ text, detail: line.charAt(0).toLocaleUpperCase(lang) + line.slice(1), percent });
+  }
+  if (engine.phase === 'verify' || engine.phase === 'compile') return preview.waiting({ text: statusText, percent: null });
+  if (engine.phase === 'saveData') return preview.waiting({ text: statusText });
+}
+
+/** A duration for a person: seconds under a minute, then minutes. */
+function timeLeft(seconds) {
+  if (seconds < 60) return new Intl.NumberFormat(lang, { style: 'unit', unit: 'second', unitDisplay: 'long' }).format(Math.max(seconds, 1));
+  return new Intl.NumberFormat(lang, { style: 'unit', unit: 'minute', unitDisplay: 'long' }).format(Math.ceil(seconds / 60));
 }
 
 function startEngine() {
   engine = { phase: 'download', loaded: 0, total: PANDOC_RELEASE.wasmBytes };
+  downloadMeter = createDownloadMeter();
+  engineDownload = null;
   renderEngine();
   worker.postMessage({ type: 'start' });
 }
@@ -424,6 +460,7 @@ worker.onmessage = (event) => {
     wordFileDone(message);
   } else if (message.type === 'engine') {
     engine = { ...engine, ...message };
+    if (message.phase === 'download' || message.phase === 'cache') engineDownload = downloadMeter.update(message, performance.now());
     renderEngine();
     if (message.phase === 'ready' && job?.waiting) {
       job.waiting = false;

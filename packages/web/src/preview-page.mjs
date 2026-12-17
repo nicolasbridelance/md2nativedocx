@@ -40,6 +40,9 @@ export function pageFit(room) {
  * @property {(room: number) => void} fit Fits the page to `room` CSS pixels (gutter excluded).
  * @property {() => void} settle Gives back the height a zoomed-out page no longer takes; call when it grows.
  * @property {(text: string, error?: boolean) => void} placeholder A line in place of the document.
+ * @property {(text: string, detail: string, percent?: number | null) => void} progress A step in place of the
+ *   document: its text, a bar when `percent` is given (0 to 100; `null` for a step of unknown length) and a
+ *   line of detail when not empty.
  * @property {(sections: Array<{ key: string, line: number, html?: string }>) => boolean} showSections
  *   Shows the sections, drawing those with HTML and keeping the others; `false`, and nothing changed, when one
  *   without HTML is no longer at hand (the caller then asks for the whole document).
@@ -170,6 +173,29 @@ export function createPreviewPage(doc, page, lineCount, topInset = () => 0) {
       p.className = error ? 'placeholder error' : 'placeholder';
       p.textContent = text;
       page.replaceChildren(p);
+      retired = new Map();
+    },
+    progress(text, detail, percent) {
+      const lead = doc.createElement('p');
+      lead.className = 'placeholder placeholder-lead';
+      lead.textContent = text;
+      /** @type {HTMLElement[]} */
+      const parts = [lead];
+      if (percent !== undefined) {
+        const bar = doc.createElement('progress');
+        bar.className = 'placeholder-progress';
+        bar.max = 100;
+        if (percent !== null) bar.value = percent; // without a value: a step of unknown length
+        bar.setAttribute('aria-hidden', 'true'); // the page's own status says the same to a screen reader
+        parts.push(bar);
+      }
+      if (detail) {
+        const line = doc.createElement('p');
+        line.className = 'placeholder placeholder-detail';
+        line.textContent = detail;
+        parts.push(line);
+      }
+      page.replaceChildren(...parts);
       retired = new Map();
     },
     showSections(sections) {
