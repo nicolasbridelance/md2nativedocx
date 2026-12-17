@@ -1209,6 +1209,8 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
         `insert_lists`), sinon sous le premier H1 comme avant ;
   - [ ] titre du sommaire `.docx` en anglais (« Table of Contents ») dans un document en français : Pandoc ne le
         traduit pas ; le donner dans la langue du document comme `lof`/`lot` (`toc-title` absent) ;
+  - [ ] **références visuelles `.odt` à rafraîchir** après le texte des formes passé en Liberation Sans
+        (2026-12-17, vu dans LibreOffice : il prenait le serif du corps) : vérifier l'artefact de la CI, image par image ;
   - [ ] reste : mise à jour de l'index dans LibreOffice (`.odt`, reconstruit-il depuis la séquence ?) ; allemand,
         chinois, arabe (pas de mots arabes dans `WORDS` : repli anglais) ; site et aperçu (liste en texte, à voir) ;
         ADR 0021 à corriger (« liens internes » : écarté, voir ci-dessus) ; styles `Contents` absents du
