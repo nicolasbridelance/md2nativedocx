@@ -214,10 +214,12 @@
 
         <section class="card options" aria-labelledby="options-title">
           <h2 id="options-title" data-text="optionsTitle"></h2>
-          <label class="option"><input type="checkbox" id="opt-smartart" checked><span><strong data-text="optSmartArt"></strong><small data-text="optSmartArtHint"></small></span></label>
-          <label class="option"><input type="checkbox" id="opt-charts" checked><span><strong data-text="optCharts"></strong><small data-text="optChartsHint"></small></span></label>
-          <label class="option"><input type="checkbox" id="opt-source" checked><span><strong data-text="optSource"></strong><small data-text="optSourceHint"></small></span></label>
-          <label class="option"><input type="checkbox" id="opt-toc"><span><strong data-text="optToc"></strong><small data-text="optTocHint"></small></span></label>
+          <!-- Each box is named by its title alone; the line under it is its description, so a screen reader
+               does not read a whole paragraph as the name of a checkbox. -->
+          <label class="option"><input type="checkbox" id="opt-smartart" checked aria-labelledby="opt-smartart-name" aria-describedby="opt-smartart-hint"><span><strong id="opt-smartart-name" data-text="optSmartArt"></strong><small id="opt-smartart-hint" data-text="optSmartArtHint"></small></span></label>
+          <label class="option"><input type="checkbox" id="opt-charts" checked aria-labelledby="opt-charts-name" aria-describedby="opt-charts-hint"><span><strong id="opt-charts-name" data-text="optCharts"></strong><small id="opt-charts-hint" data-text="optChartsHint"></small></span></label>
+          <label class="option"><input type="checkbox" id="opt-source" checked aria-labelledby="opt-source-name" aria-describedby="opt-source-hint"><span><strong id="opt-source-name" data-text="optSource"></strong><small id="opt-source-hint" data-text="optSourceHint"></small></span></label>
+          <label class="option"><input type="checkbox" id="opt-toc" aria-labelledby="opt-toc-name" aria-describedby="opt-toc-hint"><span><strong id="opt-toc-name" data-text="optToc"></strong><small id="opt-toc-hint" data-text="optTocHint"></small></span></label>
           <div class="option option-field">
             <label for="opt-lang"><strong data-text="optLang"></strong></label>
             <input type="text" id="opt-lang" autocomplete="off" spellcheck="false" maxlength="35" aria-describedby="opt-lang-hint">

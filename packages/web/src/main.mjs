@@ -281,11 +281,16 @@ function inputChanged() {
   renderAction();
 }
 
-/** The download button and Copy for Word: what a click does now. */
+/**
+ * The download button and Copy for Word: what a click does now. While a document is being prepared they
+ * are `aria-disabled`, not `disabled`: a disabled button drops the focus to the page, so someone on the
+ * keyboard or a screen reader would start again from the top after each click. Their handlers already
+ * ignore a click while `preparing()`.
+ */
 function renderAction() {
   const busy = preparing();
-  downloadButton.disabled = busy;
-  copyButton.disabled = busy;
+  downloadButton.setAttribute('aria-disabled', String(busy));
+  copyButton.setAttribute('aria-disabled', String(busy));
   if (busy) downloadButton.textContent = waitingForPaste || job?.waiting ? t.preparingQueued : t.preparing;
   else downloadButton.textContent = upToDate()?.downloaded ? t.downloadAgain : t.downloadAs[currentFormat()];
 }
