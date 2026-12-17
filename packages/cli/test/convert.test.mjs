@@ -352,3 +352,39 @@ test('MD2NATIVEDOCX_LANG sets lang; unset or blank leaves the default', () => {
   assert.equal(readConvertOptionsFromEnv({}).lang, undefined);
   assert.equal(readConvertOptionsFromEnv({ MD2NATIVEDOCX_LANG: ' ' }).lang, undefined);
 });
+
+const HEADED = '---\ntitle: Rapport\nlang: fr\nheadertext: ["Rapport", "Confidentiel"]\npage-numbering: "1 / 1"\ntitlepage: true\n---\n\n# Un\n\nTexte.\n';
+
+test('convert(): headertext, page-numbering and titlepage in the front matter make the header, the footer and the title page (ADR 0021)', async () => {
+  const { document, warnings } = await convert(HEADED, { toc: true });
+  assert.deepEqual(warnings, []);
+  const zip = new AdmZip(document);
+  const header = zip.readAsText('word/header1.xml');
+  assert.ok(header.includes('>Rapport<') && header.includes('>Confidentiel<'));
+  const footer = zip.readAsText('word/footer1.xml');
+  assert.ok(footer.includes('>Page <') && footer.includes(' NUMPAGES ') && footer.includes('> sur <'));
+  const xml = documentXml(document);
+  assert.match(xml, /<w:titlePg ?\/><\/w:sectPr><\/w:body>/);
+  // Title block, then the break, then the table of contents on page 2.
+  assert.ok(xml.indexOf('pageBreakBefore') < xml.indexOf('Table of Contents'), 'the table of contents follows the break');
+});
+
+test('convert(): a .docx without those keys gets no header and runs no second Pandoc pass', async () => {
+  const { document } = await convert('---\ntitle: x\n---\n\nText.\n');
+  assert.ok(!entries(document).includes('word/header1.xml'));
+});
+
+test('convert(): with a reference document given, or in a .odt, the keys are reported as not applied, never silently', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-ref-'));
+  try {
+    const reference = join(dir, 'ref.docx');
+    writeFileSync(reference, (await convert('Text.\n')).document);
+    const given = await convert(HEADED, { referenceDoc: reference });
+    assert.match(given.warnings[0] ?? '', /headertext, footertext, page-numbering and titlepage are ignored: the reference document given keeps its own/);
+    assert.ok(!entries(given.document).includes('word/header1.xml'));
+    const odt = await convert(HEADED, { format: 'odt' });
+    assert.match(odt.warnings[0] ?? '', /not written in a \.odt yet/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

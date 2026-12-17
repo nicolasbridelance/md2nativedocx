@@ -6,6 +6,12 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ## [Unreleased]
 
 ### Added
+- **Header, footer and title page from the front matter**, under Pandoc's own names so the same Markdown gives the
+  same PDF: `headertext` and `footertext` (one value centred, two left and right), `page-numbering: "1 / 1"` for
+  « Page 2 of 4 » in the document's language (`"i"`, `"A"`… too), and `titlepage: true` for the title block alone on
+  page 1. Real Word fields, landscape pages included; ignored with a warning under a template of your own.
+- **Lists of figures and tables** (`lof: true`, `lot: true`), Word's own tables of figures, already filled in; and
+  the table of contents is titled in the document's language (it was always in English).
 - **PlantUML JSON diagrams become editable Word diagrams** (`@startjson`), drawn as PlantUML draws them: a table per
   object or array, with arrows to nested values that stay attached when a table is moved, and highlighted rows.
 - **PlantUML EBNF diagrams become editable Word diagrams** (`@startebnf`), drawn as railroad tracks like Mermaid's:

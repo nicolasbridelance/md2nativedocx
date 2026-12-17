@@ -36,13 +36,16 @@
  * (see its own doc comment for why). 1.13 (footer page numbers) needed a
  * brand-new `word/footer*.xml` part + relationship + content-type override,
  * closer in shape to `postprocess.mjs`'s `injectSmartArtParts` — implemented
- * here anyway (`patchRelsForFooter`/`patchContentTypesForFooter` below)
- * since {@link buildReferenceDoc} was already the right place to assemble it.
+ * here anyway (`patchRelsForPart`/`patchContentTypesForPart` below; the
+ * header, the first-page parts and the texts of ADR 0021 came later, by the
+ * same route, from `headerFooter.mjs`) since {@link buildReferenceDoc} was
+ * already the right place to assemble it.
  */
 
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { headerFooterParts, headerFooterPlan } from './headerFooter.mjs';
 import { AdmZip, readZipEntry, setZipEntry } from './zipUtils.mjs';
 
 /** Page dimensions in twips (1/20 pt), portrait orientation (w < h). Standard
@@ -294,48 +297,28 @@ function patchTableHeaderColor(stylesXml, tableHeaderColor) {
 
 /**
  * Patch `word/document.xml`'s final (only) `<w:sectPr />` into a full
- * section with explicit page size/orientation/margins, and optionally a
- * `<w:footerReference>` (spec §1.13, "Lot 1" fast-follow — `footerRId` is the
- * relationship id {@link patchRelsForFooter} minted for `word/footer1.xml`).
+ * section with explicit page size/orientation/margins, its header and footer
+ * references (`references`, each `{ kind, type, rId }` as {@link patchRelsForPart}
+ * minted it) and `<w:titlePg/>` for a title page (ADR 0021).
  * `pgSize`/`margins` are each `null` when not requested — falls back to A4
  * portrait / the `normal` preset respectively for whichever one the caller
  * didn't ask to change, since a `<w:sectPr>` needs both to be well-formed
  * regardless of which specific option triggered building one at all.
- * `footerReference` must be the first child when present — confirmed
- * against a real Pandoc-processed `sectPr` (`TODO.md`), not assumed.
+ * The references come first and `titlePg` after `pgMar` (CT_SectPr order,
+ * confirmed against a real Pandoc-processed `sectPr`, `TODO.md`).
  */
-export function patchSectPr(documentXml, { pgSize, margins, footerRId } = {}) {
-  if (!pgSize && !margins && !footerRId) return documentXml;
+export function patchSectPr(documentXml, { pgSize, margins, references = [], titlePage = false } = {}) {
+  if (!pgSize && !margins && references.length === 0 && !titlePage) return documentXml;
   const size = pgSize ?? DEFAULT_PAGE_SIZE;
   const mar = margins ?? MARGIN_PRESETS_TWIPS.normal;
   const orientAttr = size.orientation === 'landscape' ? ' w:orient="landscape"' : '';
-  const footerRef = footerRId ? `<w:footerReference w:type="default" r:id="${footerRId}"/>` : '';
+  const refs = references.map(({ kind, type, rId }) => `<w:${kind}Reference w:type="${type}" r:id="${rId}"/>`).join('');
   const sectPr =
-    `<w:sectPr>${footerRef}<w:pgSz w:w="${size.w}" w:h="${size.h}"${orientAttr}/>` +
-    `<w:pgMar w:top="${mar.top}" w:right="${mar.right}" w:bottom="${mar.bottom}" w:left="${mar.left}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>`;
+    `<w:sectPr>${refs}<w:pgSz w:w="${size.w}" w:h="${size.h}"${orientAttr}/>` +
+    `<w:pgMar w:top="${mar.top}" w:right="${mar.right}" w:bottom="${mar.bottom}" w:left="${mar.left}" w:header="708" w:footer="708" w:gutter="0"/>` +
+    `${titlePage ? '<w:titlePg/>' : ''}</w:sectPr>`;
   return documentXml.replace(/<w:sectPr\s*\/>/, sectPr);
 }
-
-/**
- * Minimal footer part (spec §1.13): a single centered `PAGE` field. Written
- * as a brand-new `word/footer1.xml` package part — confirmed empirically
- * that, unlike `settings.xml` (see `patchSettings`'s doc comment), Pandoc
- * *does* carry over a reference document's footer part/relationship/
- * `footerReference` verbatim: a canary footer with a `PAGE` field, added to
- * a copy of `reference.docx` and round-tripped through a real `pandoc`
- * invocation, survived into the generated `.docx` and rendered a page
- * number when opened in LibreOffice.
- */
-export const FOOTER_PAGE_NUMBER_XML =
-  '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-  '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
-  '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>' +
-  '<w:r><w:fldChar w:fldCharType="begin"/></w:r>' +
-  '<w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>' +
-  '<w:r><w:fldChar w:fldCharType="separate"/></w:r>' +
-  '<w:r><w:t>1</w:t></w:r>' +
-  '<w:r><w:fldChar w:fldCharType="end"/></w:r>' +
-  '</w:p></w:ftr>';
 
 /** Smallest unused `rId` in a `.rels` file's `Id="rIdN"` attributes (`rId1`
  * if there are none) — `reference.docx`'s own relationships already go up
@@ -348,25 +331,25 @@ function nextRelationshipId(relsXml) {
   return `rId${max + 1}`;
 }
 
-/** Add the footer relationship to `word/_rels/document.xml.rels`. Returns
- * `{ xml, rId }` — `rId` is what {@link patchSectPr}'s `footerRId` and
- * `patchContentTypesForFooter` need to stay consistent. */
-export function patchRelsForFooter(relsXml) {
+/** Add a header or footer part's relationship to `word/_rels/document.xml.rels`
+ * (`target` relative to `word/`, `footer1.xml`). Returns `{ xml, rId }` — `rId`
+ * is what {@link patchSectPr}'s `references` need to stay consistent. */
+export function patchRelsForPart(relsXml, kind, target) {
   const rId = nextRelationshipId(relsXml);
   const rel =
-    '<Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" ' +
-    `Id="${rId}" Target="footer1.xml" />`;
+    `<Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${kind}" ` +
+    `Id="${rId}" Target="${target}" />`;
   return { xml: relsXml.replace('</Relationships>', `${rel}</Relationships>`), rId };
 }
 
-/** Declare `word/footer1.xml`'s content type in `[Content_Types].xml`.
- * Idempotent (checked by path, not just presence of the word "footer") in
- * case a future base template already ships a footer of its own. */
-export function patchContentTypesForFooter(contentTypesXml) {
-  if (contentTypesXml.includes('/word/footer1.xml')) return contentTypesXml;
+/** Declare a header or footer part's content type in `[Content_Types].xml`
+ * (`partName` from the package root, `word/header1.xml`). Idempotent (checked
+ * by path) in case a future base template already ships the part. */
+export function patchContentTypesForPart(contentTypesXml, partName, kind) {
+  if (contentTypesXml.includes(`/${partName}"`)) return contentTypesXml;
   const override =
-    '<Override PartName="/word/footer1.xml" ' +
-    'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml" />';
+    `<Override PartName="/${partName}" ` +
+    `ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${kind}+xml" />`;
   return contentTypesXml.replace('</Types>', `${override}</Types>`);
 }
 
@@ -391,10 +374,13 @@ export function buildReferenceDoc(basePath, rawOptions = {}) {
   const {
     pageSize, orientation, margins, marginsCustomCm,
     headingFont, bodyFont, fontSizePt, lineSpacing, justify, accentColor, tableHeaderColor,
-    footerPageNumber, landscapeTables, landscapeDiagrams,
+    footerPageNumber, headerFooter, landscapeTables, landscapeDiagrams,
   } = rawOptions;
 
-  const needsFooter = footerPageNumber === true;
+  // Header, footer and page number (ADR 0021): the plan `headerFooterPlan` made from the front matter, else the
+  // caller's page-number setting alone.
+  const plan = headerFooter !== undefined ? headerFooter : headerFooterPlan({}, { footerPageNumber }).plan;
+  const needsFooter = plan !== null && (plan.header !== null || plan.footer !== null || plan.number !== null);
   // Lot 5 (spec §1.9/§2.3) also forces an explicit sectPr, even with no
   // pageSize/orientation/margins of its own: the Lua filter's "return to
   // portrait" paragraphs need a concrete, known page size/margins to write
@@ -451,27 +437,31 @@ export function buildReferenceDoc(basePath, rawOptions = {}) {
       );
     }
 
-    let footerRId;
+    const pgSize =
+      pageSize !== undefined || orientation !== undefined || landscapeSections ? resolvePageSize(pageSize, orientation) : null;
+    const mar = margins !== undefined || landscapeSections ? resolveMargins(margins, marginsCustomCm) : null;
+
+    const references = [];
     if (needsFooter) {
-      const rels = readZipEntry(zip, 'word/_rels/document.xml.rels');
-      const patched = patchRelsForFooter(rels);
-      footerRId = patched.rId;
-      setZipEntry(zip, 'word/_rels/document.xml.rels', patched.xml);
-
-      const contentTypes = readZipEntry(zip, '[Content_Types].xml');
-      setZipEntry(zip, '[Content_Types].xml', patchContentTypesForFooter(contentTypes));
-
-      setZipEntry(zip, 'word/footer1.xml', FOOTER_PAGE_NUMBER_XML);
+      let rels = readZipEntry(zip, 'word/_rels/document.xml.rels');
+      let contentTypes = readZipEntry(zip, '[Content_Types].xml');
+      const size = pgSize ?? DEFAULT_PAGE_SIZE;
+      const sides = mar ?? MARGIN_PRESETS_TWIPS.normal;
+      for (const part of headerFooterParts(plan, size.w - sides.left - sides.right)) {
+        const patched = patchRelsForPart(rels, part.kind, part.name.slice('word/'.length));
+        rels = patched.xml;
+        references.push({ kind: part.kind, type: part.type, rId: patched.rId });
+        contentTypes = patchContentTypesForPart(contentTypes, part.name, part.kind);
+        setZipEntry(zip, part.name, part.xml);
+      }
+      setZipEntry(zip, 'word/_rels/document.xml.rels', rels);
+      setZipEntry(zip, '[Content_Types].xml', contentTypes);
     }
 
     if (needsSectPr) {
       const documentXml = readZipEntry(zip, 'word/document.xml');
-      const pgSize =
-        pageSize !== undefined || orientation !== undefined || landscapeSections
-          ? resolvePageSize(pageSize, orientation)
-          : null;
-      const mar = margins !== undefined || landscapeSections ? resolveMargins(margins, marginsCustomCm) : null;
-      setZipEntry(zip, 'word/document.xml', patchSectPr(documentXml, { pgSize, margins: mar, footerRId }));
+      const titlePage = references.some((r) => r.type === 'first');
+      setZipEntry(zip, 'word/document.xml', patchSectPr(documentXml, { pgSize, margins: mar, references, titlePage }));
     }
 
     zip.writeZip(workDocx);

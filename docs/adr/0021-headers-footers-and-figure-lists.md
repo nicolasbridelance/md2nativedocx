@@ -133,6 +133,34 @@ Les quatre questions posées au mainteneur, tranchées par l'agent sur sa délé
 Avant de coder la partie B : relever dans la documentation de ConTeXt le sens exact des positions de `headertext`
 et `footertext` (une, deux ou quatre valeurs), comme prévu plus haut.
 
+## Construction de la partie B (2026-12-17)
+
+`.docx`, CLI et donc extension VS Code (`packages/cli/src/headerFooter.mjs`, `referenceDocBuilder.mjs`) ; vérifié dans
+Word 16 et LibreOffice (PDF), `oxml-validator` sans erreur dans les en-têtes et pieds.
+
+- **Sens de `headertext`/`footertext`**, relevé dans la source de ConTeXt (`page-txt.mklx`, `\setuptexts`, le wiki
+  refusant les lecteurs automatiques) : une valeur au milieu ; deux à gauche et à droite ; trois, un emplacement
+  (`text`, `margin`, `edge`) puis gauche et droite ; quatre, gauche et droite des pages impaires puis droite et gauche
+  des paires ; cinq, un emplacement puis les quatre. Un seul emplacement ici (la ligne de texte) ; les pages paires
+  voudraient `w:evenAndOddHeaders` et d'autres parties, hors de la liste de la règle 7 : quatre et cinq valeurs
+  prennent celles des pages impaires, avec un avertissement.
+- **Numéro de page** : au milieu du pied, à droite si `footertext` occupe le milieu ; `"1 / 1"` s'écrit « Page 2 sur
+  4 » dans la langue du document (anglais à défaut). Sans `page-numbering`, le réglage `footerPageNumber` d'avant.
+- **Placement** : tabulations positionnelles (`w:ptab`, depuis les marges de la page où elles sont), parce que
+  l'en-tête est partagé par toutes les sections et qu'une section paysage garde sinon les positions du portrait
+  (taquets fixes, ou tableau à 100 %, essayés dans Word). LibreOffice lit `w:ptab` comme une tabulation simple : le
+  paragraphe porte aussi des taquets au milieu et à la fin de la zone de texte principale, que LibreOffice suit (en
+  paysage, il garde donc les positions du portrait). Document de droite à gauche : paragraphe `w:bidi`, runs `w:rtl` ;
+  Word lit `left`/`right` d'un tel paragraphe comme début et fin.
+- **Page de titre** : `md2nativedocx.lua` ouvre le corps par un paragraphe vide de 1 pt en `w:pageBreakBefore`, que
+  `postprocess.mjs` compte dans le bloc de titre pour y placer la table des matières après ; `w:titlePg` et des
+  parties de première page vides dans le gabarit. Avec des sections paysage, `w:titlePg` passe de la dernière section
+  à la première (`shareHeaderFooterReferences`), sans quoi la première page de la dernière section perdait son en-tête.
+- **Lecture de l'en-tête YAML** : par Pandoc lui-même (`meta-json`, en texte brut), dans une seconde exécution faite
+  seulement quand l'une des quatre clés est écrite dans la source. Le filtre retire ensuite ces clés des métadonnées,
+  sans quoi Pandoc les garde en propriétés personnalisées du document (`.docx` et `.odt`).
+- **Gabarit donné, `.odt`** : variables ignorées avec un avertissement (le `.odt` attend son propre lot).
+
 ## Conséquences
 
 - La partie A se fait sans attendre ; elle complète légendes et renvois (lot A du §5.1).

@@ -534,6 +534,29 @@ local critic_filters = dofile(filter_dir .. 'criticmarkup.lua')
 -- longer a citation when citeproc looks for its key.
 local citation_filters = dofile(filter_dir .. 'citations.lua')
 
+-- Header, footer and title page (ADR 0021 part B). The CLI reads `headertext`, `footertext`, `page-numbering`
+-- and `titlepage` before Pandoc runs and puts the header and footer in the reference document; here, in a .docx
+-- or a .odt, the keys are taken out of the metadata, or Pandoc would also keep each as a custom document property.
+-- `titlepage: true` (Eisvogel's sense) puts the title block alone on page 1: a page break opens the body, before
+-- the table of contents, which postprocess.mjs places after it (`titleBlockEnd`). An empty paragraph of 1 pt that
+-- starts page 2, rather than a break at the end of page 1, so page 1 keeps nothing but the title block. Only in a
+-- .docx for now, and only with a title.
+local HEADER_FOOTER_KEYS = { 'headertext', 'footertext', 'page-numbering', 'titlepage' }
+local TITLE_PAGE_BREAK = '<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>'
+
+local title_page_filter = {
+  Pandoc = function(doc)
+    if FORMAT ~= 'docx' and not is_odt then return nil end
+    local title_page = doc.meta.titlepage
+    title_page = title_page == true or (title_page ~= nil and pandoc.utils.stringify(title_page) == 'true')
+    for _, key in ipairs(HEADER_FOOTER_KEYS) do doc.meta[key] = nil end
+    if title_page and FORMAT == 'docx' and doc.meta.title ~= nil then
+      doc.blocks:insert(1, pandoc.RawBlock('openxml', TITLE_PAGE_BREAK))
+    end
+    return doc
+  end,
+}
+
 -- Pandoc runs each table in this list as its own filter pass, in order. This
 -- has to be explicit (rather than the implicit single-filter table Pandoc
 -- builds from top-level global functions) because a `Pandoc(doc)` function
@@ -543,4 +566,5 @@ local citation_filters = dofile(filter_dir .. 'citations.lua')
 return {
   direction_filter, critic_filters[1], top_level_filter, cell_width_filter, crossref_filters[1], mermaid_filter, odf_styles_filter, callout_filters[1],
   crossref_filters[2], citation_filters[1], landscape_diagram_filter, landscape_table_filter, critic_filters[2],
+  title_page_filter,
 }

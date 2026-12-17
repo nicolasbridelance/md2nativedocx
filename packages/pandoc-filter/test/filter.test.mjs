@@ -208,3 +208,27 @@ test('a document declaring a right-to-left language gets dir: rtl (Word paragrap
 test('the default language (MD2NATIVEDOCX_LANG) never turns a document right to left', () => {
   assert.doesNotMatch(runPandoc('Hello.\n', { MD2NATIVEDOCX_LANG: 'ar-SA' }), /<w:bidi/);
 });
+
+test('titlepage: a page break opens the body after the title block; the header and footer keys never become document properties', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-'));
+  const md = join(dir, 'doc.md');
+  const docx = join(dir, 'doc.docx');
+  const odt = join(dir, 'doc.odt');
+  writeFileSync(md, '---\ntitle: Rapport\ntitlepage: true\nheadertext: [a, b]\nfootertext: c\npage-numbering: "1 / 1"\n---\n\n# Un\n\nTexte.\n');
+  try {
+    execFileSync('pandoc', [md, '-o', docx, '--lua-filter', filter], { env: { ...process.env, PANDOC_FILTER_CORE: coreBin } });
+    const xml = execFileSync('unzip', ['-p', docx, 'word/document.xml'], { encoding: 'utf8' });
+    assert.match(xml, /<w:pStyle w:val="Title" \/>[\s\S]*?<\/w:p><w:p><w:pPr><w:pageBreakBefore\/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"\/><\/w:pPr><\/w:p>/);
+    const custom = execFileSync('unzip', ['-p', docx, 'docProps/custom.xml'], { encoding: 'utf8' });
+    assert.ok(!/headertext|footertext|page-numbering|titlepage/.test(custom), custom);
+    execFileSync('pandoc', [md, '-o', odt, '--lua-filter', filter], { env: { ...process.env, PANDOC_FILTER_CORE: coreBin } });
+    const meta = execFileSync('unzip', ['-p', odt, 'meta.xml'], { encoding: 'utf8' });
+    assert.ok(!/headertext|footertext|page-numbering|titlepage/.test(meta), meta);
+    // Without a title there is no title block to set apart.
+    writeFileSync(md, '---\ntitlepage: true\n---\n\n# Un\n');
+    execFileSync('pandoc', [md, '-o', docx, '--lua-filter', filter], { env: { ...process.env, PANDOC_FILTER_CORE: coreBin } });
+    assert.ok(!execFileSync('unzip', ['-p', docx, 'word/document.xml'], { encoding: 'utf8' }).includes('pageBreakBefore'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
