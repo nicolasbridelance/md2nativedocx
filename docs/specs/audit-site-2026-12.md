@@ -290,3 +290,8 @@ En ligne, `pandoc.wasm` arrive en gzip, 17,3 Mo (pas de Brotli sur GitHub Pages)
   en est le moteur s'il est pressé trop tôt (existe déjà).
 
 Pistes à explorer plus tard : TODO, *Site à la hauteur de la promesse*, point « Panneau dépliant ».
+
+**Fait le 2026-12-17 : l'aperçu instantané** (P0 point 2). Les 35 exemples (5 pages × 7 langues) sont rendus à la
+construction par le code de l'aperçu en direct et le `pandoc.wasm` épinglé, servis dans `instant/`, et montrés
+tant que le moteur n'a rien dessiné. Au passage, l'aperçu en direct démarrait le moteur malgré `saveData` : il
+attend désormais que la page le démarre.

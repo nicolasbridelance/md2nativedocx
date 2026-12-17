@@ -2,8 +2,10 @@
 // language, from the src/index.html template; one per tool of src/tools.mjs, from src/tool.html; the
 // text pages of src/text-pages.mjs: commitments, privacy, terms, support, from src/text-page.html), their
 // bundles (page, worker, tool page), the project's reference.docx, reference.odt and .odt template, the
-// link-preview image, the fonts and the tool pages' pictures, a sitemap, the IndexNow key file, and the pinned Pandoc
-// release (scripts/fetch-pandoc.mjs). Needs packages/core built first (npm run build -w packages/core).
+// link-preview image, the fonts and the tool pages' pictures, a sitemap, the IndexNow key file, the pinned Pandoc
+// release (scripts/fetch-pandoc.mjs), and each page's example already drawn as the live preview shows it
+// (scripts/instant-previews.mjs). Needs packages/core built first (npm run build -w packages/core), and Node 24.
+import { execFileSync } from 'node:child_process';
 import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { buildInfoDefine } from './build-info-define.mjs';
 import { fileURLToPath } from 'node:url';
@@ -111,4 +113,7 @@ writeFileSync(`${dist}/${INDEXNOW_KEY}.txt`, INDEXNOW_KEY);
 writeFileSync(`${dist}/.nojekyll`, '');
 
 const pandoc = await fetchPandoc(`${dist}/pandoc`);
+// Each page's example already drawn, shown while the engine downloads (src/instant-preview.mjs): drawn with
+// that Pandoc, in a Node process given the WebAssembly flag pandoc.wasm needs.
+execFileSync(process.execPath, ['--experimental-wasm-exnref', here('instant-previews.mjs'), dist], { stdio: 'inherit' });
 console.log(`web: built dist/ with Pandoc ${pandoc.version}`);

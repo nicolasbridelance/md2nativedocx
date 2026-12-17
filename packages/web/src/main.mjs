@@ -6,6 +6,7 @@
 import { MESSAGES, languageOfTag } from './i18n.mjs';
 import { setUpLanguageMenu, store } from './site-nav.mjs';
 import { EXAMPLES } from './examples.mjs';
+import { instantPreviewPath, showsInstantPreview } from './instant-preview.mjs';
 import { pageById } from './site-pages.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
 import { suggestedFormat } from './format-choice.mjs';
@@ -107,6 +108,9 @@ const preview = setUpLivePreview({
   // What the .docx gets: SmartArt or shapes, and its language.
   options: () => ({ smartArt: options.smartArt.checked, lang: documentLanguage() }),
   store,
+  // The page's example, drawn when the site was built, at the site's root like app.js.
+  instant: (markdown, previewOptions) =>
+    showsInstantPreview(markdown, EXAMPLES[page.id][lang], previewOptions) ? new URL(instantPreviewPath(page.id, lang), import.meta.url) : null,
 });
 
 // --- text ----------------------------------------------------------------------------------------

@@ -103,7 +103,7 @@ landscape tables.
 
 ```bash
 npm run build -w packages/core -w packages/pptx -w packages/clipboard   # the core, the deck builder and the clipboard writer first
-npm run build:site -w packages/web      # dist/: the pages and tool pages, bundles, reference.docx/.odt, the .odt template, og-image.png, sitemap.xml, the IndexNow key file, pandoc/ (downloads Pandoc once into .cache/)
+npm run build:site -w packages/web      # dist/: the pages and tool pages, bundles, reference.docx/.odt, the .odt template, og-image.png, sitemap.xml, the IndexNow key file, pandoc/ (downloads Pandoc once into .cache/), instant/ (each example already drawn by that Pandoc; Node 24)
 npm test -w packages/web                # unit tests: ZIP, WASI host, diagram blocks, format choice, the pages
 npm run smoke -w packages/web           # real .docx, .odt and .pptx conversions with pandoc.wasm under Node (Node 24+)
 npm run check:examples -w packages/web  # every page's example in its page's format (Node 24+)

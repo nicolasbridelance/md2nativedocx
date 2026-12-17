@@ -186,8 +186,11 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   2026-12-16), adossé au test ci-dessus et à la page du périmètre ; d'ici là, *Le même document, en Markdown
   et en Word*. Les diagrammes modifiables en preuve dans le sous-titre, juste sous le titre. Garder la requête
   « Markdown vers Word (.docx) » dans le `<title>` (voir la section suivante).
-- [ ] **Aperçu instantané** : l'exemple par défaut rendu à la construction du site, montré tant que le moteur
-  charge (aujourd'hui : page blanche au premier passage).
+- [x] **Aperçu instantané** (2026-12-17) : l'exemple de chaque page, dans chaque langue, rendu à la construction
+  par le code de l'aperçu et le même `pandoc.wasm` (`scripts/instant-previews.mjs`, `dist/instant/`, 35 fichiers,
+  ≈ 600 Ko en tout), montré tant que le moteur n'a rien dessiné si l'éditeur tient l'exemple et que SmartArt est
+  coché (`src/instant-preview.mjs`). Vérifié dans Edge sans fenêtre, moteur retardé de 6 s : l'aperçu est rempli
+  à 2 s, en français et en arabe.
 - [ ] **La preuve en image** : la vidéo du geste dans Word (`docs/showcase/`) sur l'accueil, image fixe si
   `prefers-reduced-motion` ; ajoute `media-src 'self'` à la CSP.
 - [ ] **Page « Word vers Markdown »** dans les sept langues : la fonction existe, aucune page ne la dit.
@@ -209,8 +212,9 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   d'engagé : charger le moteur seulement sur intention (survol, focus, toucher) quand la connexion est lente,
   pour ne plus faire payer 17 Mo à qui vient lire ; compiler pendant le téléchargement (`compileStreaming` sur une
   branche du flux, l'autre pour le SHA-256, instancier seulement après la vérification) ; mesurer la compilation
-  sur un téléphone réel. Vérifier aussi si l'aperçu en direct démarre le moteur malgré `saveData` (la demande
-  d'aperçu appelle `ensureEngine()` dans le worker).
+  sur un téléphone réel. ~~Vérifier si l'aperçu en direct démarre le moteur malgré `saveData`~~ : c'était le cas,
+  corrigé le 2026-12-17 (l'aperçu attend un moteur démarré par la page, `worker.mjs`) ; vérifié, aucune requête de
+  `pandoc.wasm` en mode économie de données, l'aperçu instantané affiché quand même.
 - [ ] **Page « Fonctions »** (idée du 2026-12-17) : la liste entière de `docs/specs/inventaire-fonctions.md` sur le
   site, sept langues, générée à la construction : un module de données sur le modèle de `commitments.mjs`, plus
   les tables tirées du code (types de diagrammes et ce qu'ils deviennent, options de la CLI, réglages VS Code,

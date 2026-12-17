@@ -10,6 +10,8 @@
  * - The editor's caret and scroll move the preview to the same place; a scroll or a click in the preview moves
  *   the editor. Each section carries its first line in the Markdown (`data-line`); between two, positions are
  *   interpolated.
+ * - Until the engine has drawn anything, the page's example is shown as drawn when the site was built
+ *   (instant-preview.mjs), if the editor holds it: the engine takes a few seconds to download on a first visit.
  *
  * The preview is shown in a frame of its own (preview.html) whose policy allows no script and no request: the
  * HTML comes from the person's Markdown. This side only moves elements Pandoc and the converter wrote, through
@@ -39,9 +41,11 @@ const PAGE_GUTTER = 24;
  * @param {Worker} parts.worker
  * @param {Record<string, any>} parts.t The page's texts.
  * @param {() => Record<string, unknown>} parts.options The preview options (SmartArt, language).
+ * @param {(markdown: string, options: Record<string, unknown>) => URL | null} parts.instant Where the instant
+ *   preview of this text is served, or `null` when there is none for it.
  * @param {{ get: (key: string) => string | null, set: (key: string, value: string) => void }} parts.store
  */
-export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t, options, store }) {
+export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t, options, store, instant }) {
   /** @type {Document | null} */
   let doc = null;
   /** @type {import('./preview-page.mjs').PreviewPage | null} */
@@ -53,6 +57,8 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
   let wholeTimer = 0;
   /** The text the preview shows (or is being drawn), to skip redrawing the same. */
   let shownText = null;
+  /** Whether the engine has drawn anything yet: until then the instant preview may stand in for it. */
+  let engineDrew = false;
   /** Which side moved last, and when: the other side's scroll events are ignored meanwhile. */
   let echo = { from: '', at: 0 };
   const wide = window.matchMedia('(min-width: 861px)');
@@ -120,7 +126,27 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     shownText = markdown;
     latestId = nextId++;
     const known = mode === 'sections' && page ? page.keys() : [];
-    worker.postMessage({ type: 'preview', id: latestId, mode, markdown, options: options(), known });
+    const sent = options();
+    worker.postMessage({ type: 'preview', id: latestId, mode, markdown, options: sent, known });
+    if (!engineDrew) void showInstant(latestId, instant(markdown, sent));
+  }
+
+  /**
+   * Shows the instant preview while the request `id` waits for the engine, unless the engine answers first.
+   * @param {number} id
+   * @param {URL | null} url
+   */
+  async function showInstant(id, url) {
+    if (!url) return;
+    let html;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return;
+      html = await response.text();
+    } catch {
+      return; // offline or blocked: the engine's drawing comes when it is ready, as without an instant preview
+    }
+    if (id === latestId && !engineDrew) page?.showWhole(html);
   }
 
   function scheduleWhole() {
@@ -252,6 +278,7 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     handle(message) {
       if (message.type !== 'preview' && message.type !== 'preview-failed') return false;
       if (message.id !== latestId) return true; // a newer text is on its way
+      engineDrew = true;
       if (message.type === 'preview-failed') {
         if (!page || page.keys().length === 0) placeholder(t.previewFailed(message.message), true);
         shownText = null;

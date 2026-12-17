@@ -12,6 +12,8 @@
  * `html`, or why it is not drawn, `error`), and `{ type: 'read-diagram', id, flatOpc, kept }`, answered by
  * `diagram-source` (word-diagram.mjs).
  * `{ type: 'clipboard-to-markdown', id, html }` for what Word put on the clipboard (word-clipboard.mjs, ADR 0014 §D).
+ * `{ type: 'preview', id, mode, markdown, options, known }` for the live preview (live-preview.mjs), answered by `preview`
+ * or `preview-failed`: drawn once the engine runs, never a reason to start it.
  * Worker to page: `engine` (phase updates), `engine-failed`, `progress`, `done` (with the document, its diagrams
  * per type (`types`), and, for a `.docx`, what those diagrams became (`kinds`) and its clipboard form),
  * `markdown` (with what the way back changed, `report`, and for a `.docx` its pictures, `images`), `failed` (with `refusal` when ADR 0014 refused it:
@@ -179,6 +181,8 @@ function ensureEngine() {
       post({ type: 'engine-failed', reason: err instanceof EngineError ? err.reason : 'internal', message: err instanceof Error ? err.message : String(err) });
       converter = null; // a later "start" retries
     });
+    // A preview asked for before the engine was started is drawn once it is ready.
+    if (pendingPreview) queue = queue.then(runPreview);
   }
   return converter;
 }
@@ -194,6 +198,9 @@ let queue = Promise.resolve();
 let pendingPreview = null;
 
 async function runPreview() {
+  // The preview never starts the engine itself: when the browser asks to save data, the page starts it only
+  // on the person's request (main.mjs), and the preview waits for it (ensureEngine runs this again).
+  if (!converter) return;
   const request = pendingPreview;
   pendingPreview = null;
   if (!request) return;
