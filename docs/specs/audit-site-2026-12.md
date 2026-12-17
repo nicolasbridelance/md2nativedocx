@@ -321,3 +321,19 @@ attend désormais que la page le démarre.
 un fichier ouvert), l'aperçu montre le pourcentage, le débit mesuré et le temps restant : c'est le réseau qu'on
 attend, et la page le dit là où le regard se trouve. Le statut comptait les octets décompressés (62,5 Mo) : il
 compte désormais ceux du réseau (17,3 Mo). Le brouillon flou rendu sans Pandoc est écarté (règle 1 ; TODO).
+
+## 9. Maquette C : un seul cadre pour toute la page (2026-12-17, à valider)
+
+**Remarque du mainteneur sur l'accueil B2 en ligne.** L'explication et la légende des tampons sont maladroites ;
+les éléments ne s'enchaînent pas, on dirait qu'ils ont été scotchés. Garder les tampons, mais sans aucune phrase
+pour les expliquer : *ONLY WITH* en haut de l'anneau, *MD2NATIVEDOCX* en bas, le logo au centre.
+
+**Maquette** : [`maquette-accueil-c.png`](audit-site-2026-12/maquette-accueil-c.png), en français à 1440 px ; sous
+la page, le même cadre sur trois autres onglets (graphiques et PowerPoint avec tampon, révisions sans). Un seul
+composant partout : le Markdown à gauche, sur fond sombre, et à droite ce qu'il devient, capture recadrée sur le
+contenu (sans ruban) avec une ligne qui dit l'application et l'onglet. Il sert trois fois :
+1. sous le titre, centré : la boutique en ligne, Markdown → formes Word ;
+2. « Ce que devient votre texte » : les huit fonctions en onglets au-dessus d'un seul cadre, une phrase et
+   « Essayer » dessous ; le tampon se pose sur le coin du cadre quand la fonction le mérite ;
+3. « Et tout le reste du document » : la page Pandoc, créditée en une ligne.
+Puis « Là où vous travaillez déjà » en une rangée, et les questions repliées.
