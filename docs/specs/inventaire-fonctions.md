@@ -79,16 +79,17 @@ Tous se mettent à jour par F9, comme ceux qu'on insère à la main.
 
 ### 1.3 Pas encore
 
-Relevé le 2026-12-17, pour décider ce qui vaut d'être fait. Rien de tout cela n'est promis sur le site.
+Relevé le 2026-12-17. Rien de tout cela n'est promis sur le site. Suite donnée : ADR 0021 (proposé, spike
+`docs/adr/spikes/spike-headers-footers/`) et `TODO.md` §5.1 et §4.
 
 | Manque | Aujourd'hui | Note |
 |---|---|---|
-| Texte d'en-tête et de pied sans gabarit (titre, auteur, mention « Confidentiel ») | seulement le numéro de page | depuis le YAML, dans le gabarit généré (règle 7 : `word/footer1.xml` déjà permis, un en-tête serait un nouveau fichier à autoriser) |
-| « Page 3 sur 12 » (`NUMPAGES`), première page sans numéro | `PAGE` seul | même endroit |
-| Date, titre, auteur en champs (`DATE`, `DOCPROPERTY`) | texte figé dans le bloc de titre | |
-| Notes de fin | aucune | Pandoc n'écrit que des notes de bas de page |
-| Table des illustrations et des tableaux générée | Word la crée en un clic (Références › Insérer une table des illustrations), nos légendes étant des champs `SEQ` | |
-| Bibliographie en champs reprenables par Zotero ou par la bibliographie de Word | texte figé par citeproc | gros chantier, à peser |
+| Texte d'en-tête et de pied sans gabarit (titre, mention « Confidentiel ») | seulement le numéro de page | ADR 0021 B (`headertext`, `footertext`), en attente du mainteneur (règle 7) |
+| « Page 3 sur 12 » (`NUMPAGES`), première page sans numéro | `PAGE` seul | ADR 0021 B (`page-numbering: "1 / 1"`) |
+| Tables des figures et des tableaux générées | Word la crée en un clic (Références › Insérer une table des illustrations), nos légendes étant des champs `SEQ` | ADR 0021 A (`lof`, `lot`), dans les règles actuelles |
+| Date, titre, auteur en champs (`DATE`, `TITLE`, `AUTHOR`) | texte dans le bloc de titre | écarté pour l'instant (ADR 0021), `TODO.md` §4 |
+| Notes de fin | aucune | Pandoc n'écrit que des notes de bas de page ; hors règle 7, `TODO.md` §4 |
+| Bibliographie en champs reprenables par Zotero ou par la bibliographie de Word | texte figé par citeproc | `TODO.md` §5.1, restes des citations |
 
 ---
 
