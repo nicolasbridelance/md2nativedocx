@@ -37,6 +37,7 @@ import { unclosedFenceDiagnostics } from './unclosedFences.mjs';
 import { diagramDiagnostics, formatDiagnostic } from './diagramWarnings.mjs';
 import { documentLanguageTag } from './documentLanguage.mjs';
 import { diagramFileLanguage, isMarkdownPath, markdownOfFile } from './inputFiles.mjs';
+import { HEADER_FOOTER_KEYS, headerFooterPlan } from './headerFooter.mjs';
 import {
   buildReferenceDoc,
   resolveMaxDrawingExtentEmu,
@@ -205,17 +206,19 @@ function runPandoc(bin, args, { cwd, env, timeoutMs }) {
 }
 
 /**
- * Everything worth reporting about a finished conversion, in document order: unclosed fences found in the
+ * Everything worth reporting about a finished conversion, in document order: what the front matter asked that
+ * could not be done (`setupWarnings`), unclosed fences found in the
  * source before Pandoc ran, then the lines this project wrote to stderr (parser warnings, SmartArt or chart
  * failures, from each bridge run the Lua filter spawned), each tied to its diagram, then the images the
  * sandbox left out. The bridge's notes (a correct flowchart drawn as shapes, not SmartArt) come apart, in
  * `notes`. Pandoc's own diagnostics share the stream but are not ours to count.
  * @returns {{ diagnostics: Array<import('./convert.d.mts').ConversionDiagnostic>, warnings: string[], notes: Array<import('./convert.d.mts').ConversionDiagnostic> }}
  */
-function conversionDiagnostics(source, pandocStderr, options) {
+function conversionDiagnostics(source, pandocStderr, options, setupWarnings = []) {
   const text = sourceText(source);
   const fromDiagrams = diagramDiagnostics(pandocStderr, text);
   const diagnostics = [
+    ...setupWarnings.map((message) => ({ message })),
     ...(text === undefined ? [] : unclosedFenceDiagnostics(text)),
     ...fromDiagrams.warnings,
     ...sandboxWarnings(pandocStderr, options).map((message) => ({ message })),
@@ -320,6 +323,36 @@ function citationWarnings(stderrText) {
   return [...seen].map((key) => `citation not found in the bibliography: ${key}`);
 }
 
+const HEADER_FOOTER_KEY_LINE = new RegExp(`^\\s*(?:${HEADER_FOOTER_KEYS.join('|')})\\s*:`, 'm');
+
+/**
+ * The front matter's header and footer variables (ADR 0021: `headertext`, `footertext`, `page-numbering`,
+ * `titlepage`) and `lang`, read by Pandoc itself (`meta-json`, as plain text) before the reference document is
+ * built from them. Only when one of the keys is written in the source: otherwise no second Pandoc run, and `{}`.
+ * @returns {Promise<Record<string, unknown>>}
+ */
+async function headerFooterMeta(inputPath, options, cwd, work) {
+  let text;
+  try {
+    text = readFileSync(inputPath, 'utf8');
+  } catch {
+    return {}; // Pandoc reports an unreadable input in its own words on the main run.
+  }
+  if (!HEADER_FOOTER_KEY_LINE.test(text)) return {};
+  const template = join(work, 'meta.plain');
+  const out = join(work, 'meta.json');
+  writeFileSync(template, '$meta-json$', 'utf8');
+  const args = [inputPath, '-t', 'plain', '--template', template, '-o', out, ...commonPandocArgs(inputPath, { ...options, toc: false })];
+  await runPandoc(options.pandocBin ?? 'pandoc', args, { cwd, env: process.env, timeoutMs: options.timeoutMs });
+  const meta = JSON.parse(readFileSync(out, 'utf8'));
+  return meta !== null && typeof meta === 'object' && !Array.isArray(meta) ? meta : {};
+}
+
+/** Whether the front matter asked for any header or footer variable. */
+function asksHeaderFooter(meta) {
+  return HEADER_FOOTER_KEYS.some((key) => meta[key] !== undefined);
+}
+
 /** The `.odt` path: Pandoc writes the whole package, nothing is done to it afterwards (rule 7). */
 async function convertOdt(source, options) {
   const filterPath = resolveFilterPath();
@@ -336,6 +369,9 @@ async function convertOdt(source, options) {
   try {
     const inputPath = inputFile(source, work);
     const outputPath = join(work, 'output.odt');
+    const setupWarnings = asksHeaderFooter(await headerFooterMeta(inputPath, options, cwd, work))
+      ? ['headertext, footertext, page-numbering and titlepage are not written in a .odt yet; the page is numbered as usual']
+      : [];
     const pandocArgs = [inputPath, '-o', outputPath, '--lua-filter', filterPath, '--template', ODT_TEMPLATE, '--reference-doc', referenceDoc];
     pandocArgs.push(...commonPandocArgs(inputPath, options));
     // Diagrams are scaled to fit the bundled reference.odt's text area (A4, 2.54 cm margins), less the room
@@ -345,7 +381,7 @@ async function convertOdt(source, options) {
       { smartArtDir: null, chartDir: null, maxDrawingExtentEmu: resolveMaxDrawingExtentEmu({ pageSize: 'A4' }), landscape: null, citations },
     );
     const pandocStderr = await runPandoc(options.pandocBin ?? 'pandoc', pandocArgs, { cwd, env, timeoutMs: options.timeoutMs });
-    return { document: readFileSync(outputPath), ...conversionDiagnostics(source, pandocStderr, options), pandocStderr };
+    return { document: readFileSync(outputPath), ...conversionDiagnostics(source, pandocStderr, options, setupWarnings), pandocStderr };
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -382,15 +418,28 @@ export async function convert(source, options = {}) {
   const work = mkdtempSync(join(tmpdir(), 'md2nativedocx-convert-'));
   let generatedReferenceDoc = null;
   try {
+    const inputPath = inputFile(source, work);
+    const outputPath = join(work, 'output.docx');
+
+    // Header, footer and page number (ADR 0021) from the front matter, over the caller's page-number setting.
+    const meta = await headerFooterMeta(inputPath, options, cwd, work);
+    const setupWarnings = [];
+    let headerFooter;
+    if (customReferenceDoc) {
+      if (asksHeaderFooter(meta)) {
+        setupWarnings.push('headertext, footertext, page-numbering and titlepage are ignored: the reference document given keeps its own header and footer');
+      }
+    } else {
+      const resolved = headerFooterPlan(meta, { footerPageNumber: layout.footerPageNumber, language: requestedLanguage(options) });
+      headerFooter = resolved.plan;
+      setupWarnings.push(...resolved.warnings);
+    }
     try {
-      generatedReferenceDoc = customReferenceDoc ? null : buildReferenceDoc(DEFAULT_REFERENCE_DOC, layout);
+      generatedReferenceDoc = customReferenceDoc ? null : buildReferenceDoc(DEFAULT_REFERENCE_DOC, { ...layout, headerFooter });
     } catch (err) {
       throw new ConversionError(`reference document setup failed: ${errorMessage(err)}`, { stage: 'setup', cause: err });
     }
     const referenceDoc = customReferenceDoc ?? generatedReferenceDoc?.path ?? DEFAULT_REFERENCE_DOC;
-
-    const inputPath = inputFile(source, work);
-    const outputPath = join(work, 'output.docx');
 
     const pandocArgs = [inputPath, '-o', outputPath, '--lua-filter', filterPath];
     if (existsSync(referenceDoc)) pandocArgs.push('--reference-doc', referenceDoc);
@@ -424,7 +473,7 @@ export async function convert(source, options = {}) {
       throw new ConversionError(`post-processing failed: ${errorMessage(err)}`, { stage: 'postprocess', pandocStderr, cause: err });
     }
 
-    return { document: readFileSync(outputPath), ...conversionDiagnostics(source, pandocStderr, options), pandocStderr };
+    return { document: readFileSync(outputPath), ...conversionDiagnostics(source, pandocStderr, options, setupWarnings), pandocStderr };
   } finally {
     rmSync(work, { recursive: true, force: true });
     if (generatedReferenceDoc) rmSync(generatedReferenceDoc.dir, { recursive: true, force: true });

@@ -12,8 +12,8 @@ import {
   patchStyles,
   patchSectPr,
   patchSettings,
-  patchRelsForFooter,
-  patchContentTypesForFooter,
+  patchRelsForPart,
+  patchContentTypesForPart,
   buildReferenceDoc,
   resolveMaxDrawingExtentEmu,
   PAGE_SIZES_TWIPS,
@@ -227,22 +227,27 @@ test('patchSectPr: landscape adds w:orient="landscape"', () => {
   assert.match(out, /<w:pgSz w:w="200" w:h="100" w:orient="landscape"\/>/);
 });
 
-test('patchSectPr: footerRId alone (no pgSize/margins) still produces a full sectPr with A4/normal defaults', () => {
-  const out = patchSectPr(DOCUMENT_FIXTURE, { footerRId: 'rId9' });
+test('patchSectPr: a reference alone (no pgSize/margins) still produces a full sectPr with A4/normal defaults', () => {
+  const out = patchSectPr(DOCUMENT_FIXTURE, { references: [{ kind: 'footer', type: 'default', rId: 'rId9' }] });
   assert.match(out, /<w:footerReference w:type="default" r:id="rId9"\/>/);
   assert.match(out, new RegExp(`w:top="${MARGIN_PRESETS_TWIPS.normal.top}"`));
 });
 
-test('patchSectPr: footerReference is the first child of sectPr, before pgSz (schema order, confirmed against a real Pandoc-processed sectPr)', () => {
+test('patchSectPr: references are the first children of sectPr, before pgSz; titlePg after pgMar (schema order)', () => {
   const out = patchSectPr(DOCUMENT_FIXTURE, {
     pgSize: { w: 100, h: 200, orientation: 'portrait' },
-    footerRId: 'rId5',
+    references: [
+      { kind: 'header', type: 'default', rId: 'rId4' },
+      { kind: 'footer', type: 'first', rId: 'rId5' },
+    ],
+    titlePage: true,
   });
   const sectPr = out.match(/<w:sectPr>.*<\/w:sectPr>/)[0];
-  assert.ok(sectPr.indexOf('footerReference') < sectPr.indexOf('pgSz'));
+  assert.match(sectPr, /^<w:sectPr><w:headerReference w:type="default" r:id="rId4"\/><w:footerReference w:type="first" r:id="rId5"\/><w:pgSz /);
+  assert.match(sectPr, /<w:pgMar [^>]*\/><w:titlePg\/><\/w:sectPr>$/);
 });
 
-// --- patchRelsForFooter / patchContentTypesForFooter (spec §1.13, "Lot 1" fast-follow) ---
+// --- patchRelsForPart / patchContentTypesForPart (spec §1.13, then ADR 0021) ---
 
 const RELS_FIXTURE =
   '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -250,10 +255,11 @@ const RELS_FIXTURE =
   '<Relationship Type=".../styles" Id="rId2" Target="styles.xml" />' +
   '</Relationships>';
 
-test('patchRelsForFooter: adds a footer relationship with the smallest unused rId', () => {
-  const { xml, rId } = patchRelsForFooter(RELS_FIXTURE);
+test('patchRelsForPart: adds a header or footer relationship with the smallest unused rId, never external', () => {
+  const { xml, rId } = patchRelsForPart(RELS_FIXTURE, 'header', 'header1.xml');
   assert.equal(rId, 'rId3');
-  assert.match(xml, /Id="rId3" Target="footer1\.xml"/);
+  assert.match(xml, /relationships\/header" Id="rId3" Target="header1\.xml" \/>/);
+  assert.ok(!xml.includes('External'));
 });
 
 test('patchRelsForFooter: skips past a much higher pre-existing rId (e.g. a decorative external hyperlink)', () => {
@@ -261,7 +267,7 @@ test('patchRelsForFooter: skips past a much higher pre-existing rId (e.g. a deco
     '</Relationships>',
     '<Relationship Type=".../hyperlink" Id="rId30" Target="http://example.com" TargetMode="External" /></Relationships>',
   );
-  const { rId } = patchRelsForFooter(withHighId);
+  const { rId } = patchRelsForPart(withHighId, 'footer', 'footer1.xml');
   assert.equal(rId, 'rId31');
 });
 
@@ -271,14 +277,15 @@ const CONTENT_TYPES_FIXTURE =
   '<Default Extension="xml" ContentType="application/xml" />' +
   '</Types>';
 
-test('patchContentTypesForFooter: declares /word/footer1.xml', () => {
-  const out = patchContentTypesForFooter(CONTENT_TYPES_FIXTURE);
+test('patchContentTypesForPart: declares /word/footer1.xml', () => {
+  const out = patchContentTypesForPart(CONTENT_TYPES_FIXTURE, 'word/footer1.xml', 'footer');
   assert.match(out, /PartName="\/word\/footer1\.xml" ContentType="application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.footer\+xml"/);
 });
 
-test('patchContentTypesForFooter: idempotent — does not duplicate an existing declaration', () => {
-  const once = patchContentTypesForFooter(CONTENT_TYPES_FIXTURE);
-  assert.equal(patchContentTypesForFooter(once), once);
+test('patchContentTypesForPart: idempotent — does not duplicate an existing declaration', () => {
+  const once = patchContentTypesForPart(CONTENT_TYPES_FIXTURE, 'word/header2.xml', 'header');
+  assert.match(once, /PartName="\/word\/header2\.xml" ContentType="[^"]*header\+xml"/);
+  assert.equal(patchContentTypesForPart(once, 'word/header2.xml', 'header'), once);
 });
 
 // --- patchSettings (spec §1.10/§2.2, "Lot 3" — applied to the *final*
@@ -407,6 +414,35 @@ test('buildReferenceDoc: footerPageNumber adds the footer part + relationship + 
       documentXml.includes(`<w:footerReference w:type="default" r:id="${relMatch[1]}"/>`),
       'sectPr must reference the same rId the relationship was minted with',
     );
+  } finally {
+    rmSync(result.dir, { recursive: true, force: true });
+  }
+});
+
+test('buildReferenceDoc: a header, footer and title page plan adds four parts, their relationships and content types, and titlePg', () => {
+  const headerFooter = {
+    header: { left: 'Report', middle: '', right: 'Confidential' },
+    footer: null,
+    number: { format: '', total: true },
+    titlePage: true,
+    rtl: false,
+    language: 'en',
+  };
+  const result = buildReferenceDoc(REFERENCE_DOC, { headerFooter });
+  try {
+    const zip = new AdmZip(result.path);
+    const rels = zip.readAsText('word/_rels/document.xml.rels');
+    const contentTypes = zip.readAsText('[Content_Types].xml');
+    const sectPr = zip.readAsText('word/document.xml').match(/<w:sectPr>.*<\/w:sectPr>/)[0];
+    for (const [name, kind, type] of [['header1', 'header', 'default'], ['footer1', 'footer', 'default'], ['header2', 'header', 'first'], ['footer2', 'footer', 'first']]) {
+      assert.ok(zip.getEntry(`word/${name}.xml`), name);
+      const rId = rels.match(new RegExp(`Id="(rId\\d+)" Target="${name}\\.xml"`))[1];
+      assert.ok(sectPr.includes(`<w:${kind}Reference w:type="${type}" r:id="${rId}"/>`), name);
+      assert.ok(contentTypes.includes(`/word/${name}.xml`), name);
+    }
+    assert.ok(sectPr.includes('<w:titlePg/>'));
+    assert.ok(!rels.includes('footer1.xml" TargetMode'), 'no external relationship');
+    assert.match(zip.readAsText('word/footer1.xml'), / NUMPAGES /);
   } finally {
     rmSync(result.dir, { recursive: true, force: true });
   }

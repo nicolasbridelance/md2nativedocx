@@ -124,6 +124,29 @@ Les réglages se passent par variables d'environnement (ou par le panneau de con
 
 Le sommaire est un champ Word : à l'ouverture, cliquer « Activer la modification » puis accepter la mise à jour des champs.
 
+**En-tête, pied de page et page de titre.** Quatre variables de l'en-tête du Markdown, celles de Pandoc pour ConTeXt et Typst, si bien qu'un même Markdown donne le même document en PDF :
+
+| Variable | Effet |
+|:---|:---|
+| `headertext: "Rapport d'essai"` | texte d'en-tête, centré |
+| `headertext: ["Rapport d'essai", "Confidentiel"]` | à gauche et à droite (en arabe ou en hébreu : du côté où commencent les lignes, puis de l'autre) |
+| `footertext: …` | même chose pour le pied de page |
+| `page-numbering: "1 / 1"` | « Page 2 sur 4 », dans la langue du document ; `"1"` le numéro seul, `"i"`, `"I"`, `"a"`, `"A"` en chiffres romains ou en lettres, `none` aucun numéro |
+| `titlepage: true` | le bloc de titre seul en page 1, sans en-tête ni pied ; le texte et la table des matières commencent page 2 |
+
+Le numéro de page se place au milieu du pied, ou à droite si `footertext` occupe le milieu. Ce sont de vrais champs Word (`PAGE`, `NUMPAGES`), et les pages en paysage gardent leur texte aux marges. Avec quatre ou cinq valeurs, ConTeXt donne aux pages paires leur propre en-tête : ici les pages impaires servent pour toutes, avec un avertissement. Un gabarit Word donné (`--reference-doc`, réglage de l'extension) garde ses propres en-tête et pied : les variables sont alors ignorées, avec un avertissement. CLI et extension VS Code ; pas encore sur le site, dans Obsidian, ni en `.odt`.
+
+```yaml
+---
+title: Rapport d'essai
+lang: fr
+headertext: ["Rapport d'essai", "Confidentiel"]
+footertext: "Projet Alpha"
+page-numbering: "1 / 1"
+titlepage: true
+---
+```
+
 **Markdown venu d'ailleurs.** Pour un document que vous n'avez pas écrit (généré par une IA, reçu par mail, téléchargé), activez le mode sandbox : option `--sandbox` du CLI, variable `MD2NATIVEDOCX_SANDBOX=1`, ou réglage « Markdown venu d'ailleurs » (`md2nativedocx.sandbox.enabled`) de l'extension. Pandoc ne lit alors aucune image, aucun fichier, aucune adresse web ni aucun partage réseau cité par le document : il ne peut pas glisser un de vos fichiers dans l'export ni envoyer votre identité Windows vers un chemin `\\serveur\partage`. Les images sont omises, chacune signalée dans le `.log`, et la bibliographie ou le style de citation que nomme le document ne sont pas lus (voir « Citations et bibliographie »). Le serveur MCP fonctionne toujours ainsi.
 
 **Langue du document.** Word vérifie l'orthographe et la grammaire dans la langue du document. Un `lang: fr-FR` dans l'en-tête du Markdown l'emporte toujours. Sinon, le site prend la langue du navigateur, l'extension celle de VS Code et le complément Word la langue d'édition de Word ; on en impose une autre par le champ « Langue du document » des options du site ou par le réglage `md2nativedocx.document.language` de l'extension (section Avancé). Le CLI et le serveur MCP restent en anglais (États-Unis), pour qu'un même Markdown donne le même document sur toutes les machines, CI comprise : `--lang fr-FR` ou `MD2NATIVEDOCX_LANG=fr-FR` pour une autre langue. Une langue donnée sans pays reçoit le plus courant (`fr` devient `fr-FR`, `zh` devient `zh-CN`).

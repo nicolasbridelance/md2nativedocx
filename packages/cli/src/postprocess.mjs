@@ -368,6 +368,9 @@ export function repositionTocAfterTitle(documentXml) {
 /** The paragraph styles of the title block Pandoc writes from the front matter, in its order. */
 const TITLE_BLOCK_STYLES = new Set(['Title', 'Subtitle', 'Author', 'Date', 'AbstractTitle', 'Abstract']);
 
+/** The empty paragraph md2nativedocx.lua writes after the title block for `titlepage: true` (`TITLE_PAGE_BREAK` there). */
+const TITLE_PAGE_BREAK = /^<w:p><w:pPr><w:pageBreakBefore\/>[^]*<\/w:pPr><\/w:p>$/;
+
 /**
  * The end of the title block opening the body (its paragraphs styled `Title`, `Subtitle`, `Author`, `Date`,
  * `AbstractTitle`, `Abstract`), when it has a `Title`; otherwise `undefined`.
@@ -383,7 +386,12 @@ function titleBlockEnd(documentXml) {
   let titled = false;
   for (let m = paragraph.exec(documentXml); m; m = paragraph.exec(documentXml)) {
     const style = /<w:pStyle w:val="([^"]*)"/.exec(m[1])?.[1] ?? '';
-    if (!TITLE_BLOCK_STYLES.has(style)) break;
+    if (!TITLE_BLOCK_STYLES.has(style)) {
+      // `titlepage: true` (md2nativedocx.lua's title_page_filter): the page break after the title block belongs
+      // to it, so the table of contents starts page 2 with the text.
+      if (titled && TITLE_PAGE_BREAK.test(m[1])) end = paragraph.lastIndex;
+      break;
+    }
     titled ||= style === 'Title';
     end = paragraph.lastIndex;
   }
@@ -505,20 +513,35 @@ export function collapseLeadingSectionBreak(documentXml) {
   return documentXml.replace(new RegExp('(<w:body>)' + BOOKMARK_GAP + SECTPR_ONLY_PARA), '$1$2');
 }
 
+/** The children CT_SectPr puts after `w:titlePg`. */
+const AFTER_TITLE_PAGE = /<w:(?:textDirection|bidi|rtlGutter|docGrid|printerSettings|sectPrChange)\b/;
+
 /**
  * Give the first section the final section's header and footer references. Word takes a section's missing
  * footer from the section before it, and the first has none to take: without this, the pages before this
  * project's last section break lose the page number. Later sections inherit from the first. No-op without
  * a section break or a reference.
+ *
+ * A title page (`w:titlePg`, ADR 0021) is the first section's: it moves there from the final section, whose
+ * first page is then an ordinary page with its header and footer (Word does not inherit `w:titlePg`).
  */
 export function shareHeaderFooterReferences(documentXml) {
   const first = new RegExp(SECTPR_ONLY_PARA).exec(documentXml);
   if (!first || first[1].search(HEADER_FOOTER_REFERENCE) !== -1) return documentXml;
-  const final = /<w:sectPr>((?:(?!<w:sectPr)[\s\S])*?)<\/w:sectPr>\s*<\/w:body>/.exec(documentXml);
+  const finalRe = /<w:sectPr>((?:(?!<w:sectPr)[\s\S])*?)<\/w:sectPr>\s*<\/w:body>/;
+  const final = finalRe.exec(documentXml);
   const references = final?.[1].match(HEADER_FOOTER_REFERENCE);
-  if (!references) return documentXml;
-  const shared = first[0].replace('<w:sectPr>', `<w:sectPr>${references.join('')}`);
-  return documentXml.slice(0, first.index) + shared + documentXml.slice(first.index + first[0].length);
+  if (!final || !references) return documentXml;
+  const titlePage = /<w:titlePg\s*\/>/.test(final[1]);
+  let inner = references.join('') + first[1];
+  if (titlePage) {
+    const at = inner.search(AFTER_TITLE_PAGE);
+    inner = at === -1 ? `${inner}<w:titlePg/>` : `${inner.slice(0, at)}<w:titlePg/>${inner.slice(at)}`;
+  }
+  const shared = first[0].replace(`<w:sectPr>${first[1]}</w:sectPr>`, () => `<w:sectPr>${inner}</w:sectPr>`);
+  let out = documentXml.slice(0, first.index) + shared + documentXml.slice(first.index + first[0].length);
+  if (titlePage) out = out.replace(finalRe, (match) => match.replace(/<w:titlePg\s*\/>/, ''));
+  return out;
 }
 
 /**

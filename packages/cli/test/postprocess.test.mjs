@@ -400,6 +400,20 @@ test('repositionTocAfterTitle: with a title block from the front matter, the TOC
   assert.equal(out, `<w:document><w:body>${authorOnly}${HEADING1}${TOC_BLOCK}</w:body></w:document>`);
 });
 
+test('repositionTocAfterTitle: with titlepage, the TOC goes after the page break that follows the title block', () => {
+  const title = '<w:p><w:pPr><w:pStyle w:val="Title" /></w:pPr><w:r><w:t>Rapport</w:t></w:r></w:p>';
+  // md2nativedocx.lua's TITLE_PAGE_BREAK.
+  const pageBreak = '<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>';
+  const xml = `<w:document><w:body>${TOC_BLOCK}${title}${pageBreak}${HEADING1}</w:body></w:document>`;
+  assert.equal(repositionTocAfterTitle(xml), `<w:document><w:body>${title}${pageBreak}${TOC_BLOCK}${HEADING1}</w:body></w:document>`);
+  // A paragraph with a page break and text is the body's own: the TOC stays before it.
+  const own = '<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Texte</w:t></w:r></w:p>';
+  assert.equal(
+    repositionTocAfterTitle(`<w:document><w:body>${TOC_BLOCK}${title}${own}</w:body></w:document>`),
+    `<w:document><w:body>${title}${TOC_BLOCK}${own}</w:body></w:document>`,
+  );
+});
+
 test('repositionTocAfterTitle: a no-op when there is no TOC field', () => {
   const xml = `<w:document><w:body>${HEADING1}</w:body></w:document>`;
   assert.equal(repositionTocAfterTitle(xml), xml);
@@ -660,6 +674,16 @@ test('shareHeaderFooterReferences: the first section gets the final footer, so n
   assert.deepEqual(sections.map((s) => s.includes(FOOTER_REF)), [true, false, true]);
   assert.ok(sections[0].startsWith(`<w:sectPr>${FOOTER_REF}<w:pgSz`), 'references come first in CT_SectPr');
   assert.equal(shareHeaderFooterReferences(out), out, 'idempotent');
+});
+
+test('shareHeaderFooterReferences: a title page moves to the first section, so the last section\'s first page keeps its header', () => {
+  const first = '<w:headerReference r:id="rId10" w:type="first" />';
+  const final = `<w:sectPr>${FOOTER_REF}${first}<w:pgSz w:w="11906" w:h="16838" /><w:pgMar w:top="1440" /><w:titlePg /></w:sectPr>`;
+  const xml = `<w:body>${HEADER_AND_TABLE}${LANDSCAPE_SECTPR_PARA}<w:p/>${final}</w:body>`;
+  const sections = shareHeaderFooterReferences(xml).match(/<w:sectPr>[\s\S]*?<\/w:sectPr>/g);
+  assert.match(sections[0], /^<w:sectPr><w:footerReference [^>]*\/><w:headerReference [^>]*w:type="first" \/><w:pgSz [^>]*\/><w:pgMar [^>]*\/><w:titlePg\/><\/w:sectPr>$/);
+  assert.ok(!sections[1].includes('titlePg'), 'the final section loses it');
+  assert.ok(sections[1].includes(first), 'and keeps its references');
 });
 
 test('shareHeaderFooterReferences: no-op without a footer or without a section break', () => {

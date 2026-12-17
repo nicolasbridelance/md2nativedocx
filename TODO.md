@@ -1250,16 +1250,20 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
       = `PAGE` sur `NUMPAGES`, `"i"`…), première page sans en-tête ni pied ; texte seul échappé, styles
       `Header`/`Footer` ; écrits dans le gabarit construit par document (`referenceDocBuilder.mjs`), repris par
       Pandoc (vérifié par le spike en 3.1.3 et 3.14, Word et LibreOffice). À faire :
-  - [ ] relever dans la doc ConTeXt le sens exact d'une, deux et quatre valeurs de `headertext` avant de coder ;
-  - [ ] gabarit d'entreprise donné : variables ignorées avec un avertissement ;
-  - [ ] `.odt` : `reference.odt` construit par document (styles de page, `text:page-number`, `text:page-count`) ;
-  - [ ] site et Obsidian : porter le constructeur de gabarit dans le navigateur (apporte aussi les autres réglages
-        de mise en page, aujourd'hui CLI et VS Code seulement) ; réglages de l'extension ;
+  - [x] **`.docx`, CLI et VS Code : fait le 2026-12-17** (`headerFooter.mjs`, détail dans l'ADR « Construction de la
+        partie B ») : sens de ConTeXt relevé dans sa source, `page-numbering` (`"1"`, `"1 / 1"`, `"i"`…, `none`),
+        `titlepage: true`, gabarit donné → avertissement ; vu dans Word 16 (français, anglais, arabe, section paysage)
+        et LibreOffice, `oxml-validator` sans erreur à nous ; manuel et inventaire ;
+  - [ ] **site : les clés y sont ignorées en silence** et deviennent des propriétés du document (le site ne lance pas
+        `md2nativedocx.lua`) : au moins les retirer et le dire, avant de porter le constructeur de gabarit dans le
+        navigateur (qui apporte aussi les autres réglages de mise en page, aujourd'hui CLI et VS Code seulement) ;
+        Obsidian de même ; réglages de l'extension (aujourd'hui l'en-tête YAML seul) ;
+  - [ ] `.odt` : `reference.odt` construit par document (styles de page, `text:page-number`, `text:page-count`),
+        page de titre comprise ; aujourd'hui un avertissement ;
   - [ ] retour Word → Markdown : relire nos en-têtes en `headertext`/`footertext` ; un en-tête qui n'est pas le
         nôtre est signalé comme non repris (ADR 0014), jamais perdu en silence ;
-  - [ ] vérifier : Word (chaque page, « page X sur Y », première page, section paysage, arabe), LibreOffice,
-        `test:word-pagination` étendu, `oxml-validator` et `odfvalidator` sans erreur à nous ;
-  - [ ] `AGENTS.md` règle 7, manuel, `docs/coverage.md`, inventaire.
+  - [ ] `test:word-pagination` étendu (en-tête sur chaque page, « page X sur Y », page de titre) ; LibreOffice en
+        paysage garde les positions du portrait (`w:ptab` lu comme une tabulation) : à revoir si un usage le demande.
 - [ ] **Cases à cocher** des listes de tâches : aujourd'hui des glyphes ☐/☒ (`postprocess.mjs`, police).
       De vraies cases cliquables seraient des contrôles de contenu (`w14:checkbox`) : réécriture de
       `document.xml` hors de la liste de la règle 7, donc escalade ; à proposer seulement si un usage le
