@@ -259,3 +259,34 @@ une ligne pour le reste du document (tableaux, équations, citations, révisions
 « Seulement ici », et sa légende en borne la portée : « ce qu'aucun autre convertisseur Markdown vers Word que nous
 avons essayé ne fait ». Chaque tampon est à vérifier et à dater avant la mise en ligne (§2 : vérifier dans Word ce
 que valent les concurrents).
+
+## 8. Le convertisseur dans un panneau dépliant, et l'attente du moteur (2026-12-17)
+
+**Idée du mainteneur.** Les boutons du héros (« Convertir un document », « Word → Markdown ») déplient le
+convertisseur juste sous le titre, au lieu de faire descendre la page jusqu'à la section 6 : on reste au même
+endroit, la vitrine continue en dessous. Pas de fenêtre par-dessus la page (focus enfermé, pénible sur mobile).
+
+**Mesures** (Edge sans fenêtre, site construit servi en gzip comme GitHub Pages, débit bridé côté serveur car
+le navigateur ne bride pas le `fetch` d'un worker ; ordinateur de bureau) :
+
+| Réseau | Moteur prêt après | dont téléchargement | dont vérification, compilation, échauffement |
+|---|---|---|---|
+| Fibre 100 Mbit/s, premier passage | ≈ 2–4 s | ≈ 1,5–3 s | ≈ 0,6 s |
+| 4G 20 Mbit/s, premier passage | ≈ 10 s | ≈ 9 s | ≈ 1 s |
+| 4G lente 5 Mbit/s, premier passage | ≈ 30 s | ≈ 29 s | ≈ 1 s |
+| Retour sur le site (moteur dans le cache) | ≈ 0,5 s | 0,07 s | ≈ 0,45 s |
+
+En ligne, `pandoc.wasm` arrive en gzip, 17,3 Mo (pas de Brotli sur GitHub Pages).
+
+**Décision (agent, à la demande du mainteneur, 2026-12-17).**
+- Le panneau dépliant est retenu pour l'accueil (forme B). Dépliage court (≈ 250 ms, aucun si
+  `prefers-reduced-motion`). **Ralentir le dépliage n'est pas un levier** : il ne cache que quelques centaines de
+  ms, alors que l'attente vient du téléchargement, et au second passage le moteur est déjà prêt en 0,5 s.
+- **Le moteur continue de se charger dès l'arrivée sur la page**, après le premier affichage : le temps de
+  lecture de la vitrine est le seul qui couvre les 10 s de la 4G. Exception inchangée : `saveData`, chargement
+  sur demande.
+- Ce qui masque vraiment l'attente : **l'aperçu instantané** (rendu à la construction, P0 point 2), qui montre
+  un résultat à l'ouverture du panneau ; l'éditeur utilisable tout de suite ; le bouton Télécharger qui dit où
+  en est le moteur s'il est pressé trop tôt (existe déjà).
+
+Pistes à explorer plus tard : TODO, *Site à la hauteur de la promesse*, point « Panneau dépliant ».

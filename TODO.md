@@ -204,6 +204,18 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 - [x] **Identité** (2026-12-17) : IBM Plex Sans + Plex Sans Arabic + Plex Mono, renommées « md2n » (OFL, *Reserved
   Font Name*), servies par le site et découpées par écriture ; violet seul, titre sans dégradé ; `og-image.png`
   reprise. Détail : audit §6.
+- [ ] **Panneau dépliant** (décidé le 2026-12-17, audit §8) : les boutons du héros déplient le convertisseur sous
+  le titre ; moteur toujours chargé dès l'arrivée, aperçu instantané à l'ouverture. **À explorer plus tard**, rien
+  d'engagé : charger le moteur seulement sur intention (survol, focus, toucher) quand la connexion est lente,
+  pour ne plus faire payer 17 Mo à qui vient lire ; compiler pendant le téléchargement (`compileStreaming` sur une
+  branche du flux, l'autre pour le SHA-256, instancier seulement après la vérification) ; mesurer la compilation
+  sur un téléphone réel. Vérifier aussi si l'aperçu en direct démarre le moteur malgré `saveData` (la demande
+  d'aperçu appelle `ensureEngine()` dans le worker).
+- [ ] **Page « Fonctions »** (idée du 2026-12-17) : la liste entière de `docs/specs/inventaire-fonctions.md` sur le
+  site, sept langues, générée à la construction : un module de données sur le modèle de `commitments.mjs`, plus
+  les tables tirées du code (types de diagrammes et ce qu'ils deviennent, options de la CLI, réglages VS Code,
+  outils MCP) ; un bouton « Essayer » par ligne qui charge l'exemple. Pas de wiki GitHub (hors du domaine, pas
+  traduit, décroché du code).
 - [ ] **Finitions** : premier affichage mobile sous 1,8 s, lien de partage dans le fragment d'URL, coloration
   légère du Markdown faite maison.
 
