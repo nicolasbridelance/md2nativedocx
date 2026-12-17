@@ -3,9 +3,9 @@
 > This file exists because the test directory grew by successive additions rather than by
 > design, and that ended up being confusing — see `docs/history/TODO_ARCHIVE.md` (2026-08-07) for the history of
 > that finding and the cleanup that followed. This document gives the missing overview: the
-> project's eight test chapters, what each one guarantees, where it lives, and how to add a case.
+> project's nine test chapters, what each one guarantees, where it lives, and how to add a case.
 
-## The eight chapters
+## The nine chapters
 
 | # | Chapter | Where | Automated | What it guarantees |
 |---|---|---|---|---|
@@ -17,6 +17,7 @@
 | 6 | [Native Word comparison](#6-native-word-comparison) | `tools/word-reference/`, `scripts/test-word-connectors.mjs`, `scripts/test-word-pagination.mjs`, `scripts/test-drawio.mjs` | no, manual, Windows with Word (draw.io: Edge or Chrome and network) | OOXML structure compared against an authentic Word document; connectors kept attached and redrawn by Word itself; pagination of a long document by Word; the `.drawio` output opened and edited in real draw.io |
 | 7 | [Manual Word acceptance checklist](#7-manual-word-acceptance-checklist) | `test-corpus/word-verification/` | no, manual, real Word required | spec §9 release gate: known LibreOffice-only-verified defects and a crossing-heavy adversarial case, opened and eyeballed in actual Word |
 | 8 | [Historical spikes](#8-historical-spikes) | `docs/adr/spikes/` | no, archive | evidence that motivated ADR 0001/0002 |
+| 9 | [Site accessibility](#9-site-accessibility) | `scripts/test-site-a11y.mjs` | no, manual (Edge or Chrome), plus a pass with NVDA by hand | the browser converter's site works with the keyboard, at 200 % and 400 % zoom, in Windows high contrast, and gives a screen reader names it can read |
 
 Commands: see `AGENTS.md` → "Build, test, lint" for the `npm run ...` list.
 
@@ -53,6 +54,9 @@ Each chapter answers a question none of the others can answer alone:
   has produced so far.
 - Chapter 8 isn't a test: it's the empirical evidence that settled two architecture decisions
   (layout engine, Pandoc integration mechanism). It's archived, not maintained.
+- Chapter 9 is about the **site**, not the documents: the unit tests of `packages/web` check what the
+  page computes, never whether someone on a keyboard, at 400 % zoom, in high contrast or with a screen
+  reader can use it. Its first run found 13 such defects that all 192 unit tests passed over.
 
 ## 1. Unit
 
@@ -235,6 +239,45 @@ right").
 
 `docs/adr/spikes/` — see its own `README.md`. Archived evidence for `docs/adr/0001-*` and
 `docs/adr/0002-*`. Nothing here runs as part of the automated tests.
+
+## 9. Site accessibility
+
+`npm run test:site-a11y` (since 2026-12-17; build the site first, `npm run build:site -w packages/web`)
+serves `packages/web/dist` itself and drives a headless Edge or Chrome it starts through the DevTools
+protocol, with trusted key presses: nothing goes through the screen. It fails when:
+
+- **keyboard** (home page, French and Arabic): Tab does not go round the page and back (a trap), a stop
+  shows no focus, the editor, the format, Download, Copy for Word or the options are not reached; the
+  skip link does not move the focus into `<main>`; the arrows do not choose the format; Download or Copy
+  for Word, pressed with Enter, lose the focus once the document is ready (a `disabled` button drops it
+  to the page, so they are `aria-disabled` while busy); Escape does not close the language menu;
+- **zoom**: any page of the seven languages scrolls sideways at 640 px shown at scale 2 (200 %) or at
+  320 px (400 %, WCAG 1.4.10);
+- **screen reader**: the browser's accessibility tree (what NVDA is given) of any page has no language,
+  not exactly one `h1`, no `main` landmark, a control or image without a name; on the home page, the
+  download button's name does not start with a letter (its arrow read aloud) or a checkbox's name is not
+  its title alone with its line under it as description;
+- **Windows high contrast** (`forced-colors: active` emulated, dark and light): the download button loses
+  its outline (backgrounds are removed), the view or the format chosen does not stand out without the
+  focus, the editor shows no focus. A screenshot of each is written for review (`--shots <dir>`).
+
+Run against the site as it was before the 2026-12-17 fixes, it reports those 13 failures; after them, none.
+
+**By hand, before a release that changes the page.** What the script cannot do is listen. With NVDA
+(free, nvaccess.org) and Edge, on the home page in French:
+
+1. `H` goes through the headings, `D` through the landmarks; `F` reaches the editor, the format choice and
+   the options. The page's language is read with the right voice (try `/ru/` and `/ar/` too).
+2. The formats read as « Word .docx, bouton radio, coché, 1 sur 3 »; the arrows change it and the
+   download button's label follows.
+3. Enter on Download: NVDA says the button is unavailable while the document is prepared, then reads
+   « Terminé en … » from the status; the focus is still on the button (« Télécharger à nouveau »).
+4. Copy for Word: « Copié. Collez-le… » is read once.
+5. Each option reads as its title, then its line of explanation.
+
+Then in Windows' own contrast themes (Settings → Accessibility → Contrast themes, *Aquatic* and *Desert*):
+the title, the download button, the view and format chosen and every focus are visible. Note the date and
+what was heard in `docs/specs/audit-site-2026-12.md` §4.3.
 
 ## Anti-pattern avoided: timestamped accumulation
 

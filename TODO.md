@@ -195,8 +195,10 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   équation, révisions, SmartArt, graphique, diapositive), pas seulement des diagrammes.
 - [ ] **Comparaison honnête** sur l'interopérabilité entière (diagrammes, document, retour vers Markdown,
   formats, outils, licence), chaque affirmation sur un concurrent vérifiée dans Word et datée.
-- [ ] **Accessibilité** : lien d'évitement, héros dans `<main>` et tailles de texte minimales (0,85 rem) faits le
-  2026-12-17 ; reste un passage NVDA + clavier + zoom 200 % + contraste élevé consigné dans `TESTING.md`.
+- [ ] **Accessibilité** : lien d'évitement, héros dans `<main>`, tailles minimales, puis passage clavier + zoom 200 %
+  et 320 px + contraste élevé émulé + arbre d'accessibilité faits le 2026-12-17 (`npm run test:site-a11y`,
+  TESTING.md §9 ; 13 défauts corrigés, audit §4.3 point 12). Reste l'écoute réelle avec NVDA et les thèmes de
+  contraste de Windows, à la main (TESTING.md §9).
 - [x] **Identité** (2026-12-17) : IBM Plex Sans + Plex Sans Arabic + Plex Mono, renommées « md2n » (OFL, *Reserved
   Font Name*), servies par le site et découpées par écriture ; violet seul, titre sans dégradé ; `og-image.png`
   reprise. Détail : audit §6.

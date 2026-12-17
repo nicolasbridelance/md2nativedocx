@@ -103,9 +103,9 @@ The badges at the top of the [`README`](../../README.md) show the latest run on 
 
 ## Where the tests live
 
-Every test is a file in the repository. [`TESTING.md`](../../TESTING.md) describes the eight chapters
+Every test is a file in the repository. [`TESTING.md`](../../TESTING.md) describes the nine chapters
 (unit, pipeline, real diagram corpus, visual regression, schema validation, native Word comparison, manual
-Word checklist, historical spikes), what each one catches and where it lives.
+Word checklist, historical spikes, site accessibility), what each one catches and where it lives.
 
 | Package | Tests |
 |---|---|

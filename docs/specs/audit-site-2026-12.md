@@ -103,6 +103,27 @@ mode sombre, langue par page. Lighthouse ne couvre qu'une partie de WCAG 2.2 ; r
     copie), zoom 200 % et largeur 320 px, mode contraste élevé de Windows (le titre en `color: transparent` sur
     dégradé est le point à risque).
 
+    **Passage du 2026-12-17** (`npm run test:site-a11y`, TESTING.md §9 ; Edge sans fenêtre piloté par CDP, touches
+    réelles, contraste élevé émulé, arbre d'accessibilité qu'Edge donne à NVDA ; les 105 pages des sept langues).
+    Tenaient déjà : parcours au clavier complet sans piège (44 arrêts), focus visible partout sauf deux cas, lien
+    d'évitement, formats aux flèches, menu des langues fermé par Échap, aucun débordement à 200 %, un seul `h1`,
+    repères et contrôles nommés sur toutes les pages, titre lisible en contraste élevé. **Treize défauts corrigés** :
+    - Télécharger et Copier pour Word **perdaient le focus** à chaque conversion (bouton `disabled` pendant la
+      préparation) : on repartait du haut de la page. Désormais `aria-disabled`, le focus reste.
+    - **320 px (zoom 400 %)** : les 105 pages défilaient de côté (+44 à +90 px), la barre du haut ne tenant pas sur
+      une ligne ; en arabe le menu des langues sortait du côté qu'on ne peut pas faire défiler. La barre passe à la
+      ligne.
+    - **Contraste élevé** : le bouton de téléchargement devenait du texte sans cadre (fond supprimé), la vue et le
+      format choisis ne se distinguaient plus, la zone de texte ne montrait pas son focus. Bordure transparente
+      (dessinée par Windows), couleurs de sélection du système, contour au focus.
+    - **Lecteur d'écran** : « flèche bas » lu avant « Télécharger » (texte de remplacement vide du pseudo-élément) ;
+      chaque case d'option lue avec tout son paragraphe comme nom (nom = titre, paragraphe = description).
+    - L'aperçu atteint au clavier ne montrait pas son focus (une `iframe` focalisée ne correspond à aucun
+      `:focus` : marquée par `live-preview.mjs`).
+
+    Non fait par l'agent : **écouter NVDA** lui-même et les thèmes de contraste réels de Windows (ils prennent
+    l'écran et le clavier de la machine). Marche à suivre dans TESTING.md §9.
+
 ### 4.4 Performance
 
 13. Ordinateur 100. **Mobile 92** : premier affichage à 2,6 s (feuille de style et `app.js` bloquants, 151 Kio de JS
