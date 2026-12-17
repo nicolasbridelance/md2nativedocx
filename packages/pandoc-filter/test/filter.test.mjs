@@ -218,7 +218,7 @@ test('titlepage: a page break opens the body after the title block; the header a
   try {
     execFileSync('pandoc', [md, '-o', docx, '--lua-filter', filter], { env: { ...process.env, PANDOC_FILTER_CORE: coreBin } });
     const xml = execFileSync('unzip', ['-p', docx, 'word/document.xml'], { encoding: 'utf8' });
-    assert.match(xml, /<w:pStyle w:val="Title" \/>[\s\S]*?<\/w:p><w:p><w:pPr><w:pageBreakBefore\/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"\/><\/w:pPr><\/w:p>/);
+    assert.match(xml, /<w:pStyle w:val="Title" \/>[\s\S]*?<\/w:p>\s*<w:p><w:pPr><w:pageBreakBefore\/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"\/><\/w:pPr><\/w:p>/);
     const custom = execFileSync('unzip', ['-p', docx, 'docProps/custom.xml'], { encoding: 'utf8' });
     assert.ok(!/headertext|footertext|page-numbering|titlepage/.test(custom), custom);
     execFileSync('pandoc', [md, '-o', odt, '--lua-filter', filter], { env: { ...process.env, PANDOC_FILTER_CORE: coreBin } });
