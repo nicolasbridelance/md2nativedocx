@@ -364,7 +364,7 @@ test('convert(): headertext, page-numbering and titlepage in the front matter ma
   const footer = zip.readAsText('word/footer1.xml');
   assert.ok(footer.includes('>Page <') && footer.includes(' NUMPAGES ') && footer.includes('> sur <'));
   const xml = documentXml(document);
-  assert.match(xml, /<w:titlePg ?\/><\/w:sectPr><\/w:body>/);
+  assert.match(xml, /<w:titlePg ?\/>\s*<\/w:sectPr>\s*<\/w:body>/);
   // Title block, then the break, then the table of contents on page 2.
   assert.ok(xml.indexOf('pageBreakBefore') < xml.indexOf('Table of Contents'), 'the table of contents follows the break');
 });
