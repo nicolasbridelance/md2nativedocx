@@ -157,8 +157,10 @@ test('lof and lot become Word tables of figures after the first level-1 heading,
     'Liste des tableaux\n' +
     '{TOC \\h \\z \\c "Tableau"|Tableau 1 : Les données}\n';
   assert.ok(text.startsWith('Rapport\n' + lists), text);
-  assert.match(xml, /<w:pStyle w:val="TOCHeading" \/><\/w:pPr><w:r><w:t xml:space="preserve">Table des figures/);
+  assert.match(xml, /<w:pStyle w:val="TOCHeading" \/><\/w:pPr><w:r>(?:<w:rPr>(?:(?!<\/w:rPr>).)*<\/w:rPr>)?<w:t xml:space="preserve">Table des figures/);
   assert.equal(xml.match(/<w:pStyle w:val="TableofFigures"\/>/g)?.length, 3);
+  // Each list once: Pandoc 3.14 writes its own for `lof`/`lot` when the key reaches it.
+  assert.equal(xml.match(/TOC \\h \\z \\[ct] /g)?.length, 2, text);
   // No link in the cached entries: Word deletes the bookmarks the old entries linked to when it updates the field.
   assert.ok(!xml.includes('<w:hyperlink'), 'no link to a caption bookmark');
   // The references are still fields to the captions' bookmarks.

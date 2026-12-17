@@ -540,6 +540,9 @@ local function insert_lists(doc)
       local title = doc.meta[list.key .. 'Title'] and pandoc.utils.stringify(doc.meta[list.key .. 'Title']) or words[list.key]
       local write = (is_docx and docx_list) or (is_odt and odt_list) or text_list
       for _, block in ipairs(write(list.kind, title)) do blocks[#blocks + 1] = block end
+      -- Recent Pandoc writers (3.14's .docx, seen 2026-12-17) add a list of their own for `lof`/`lot`, over the
+      -- caption styles: the document had each list twice. The key has been answered here, so Pandoc no longer sees it.
+      doc.meta[list.key] = nil
     end
   end
   if #blocks == 0 then return end
