@@ -530,6 +530,18 @@ export function withoutProofState(settingsXml) {
   return settingsXml.replace(/<w:proofState\b[^>]*?(?:\/>|>\s*<\/w:proofState>)/g, '');
 }
 
+/**
+ * Whether the document holds a table of figures, as `crossrefs.lua` writes one for `lof`/`lot` (ADR 0021): a
+ * `TOC` field with a `\c` switch. Its cached list has no page numbers (only Word knows them): like a table of
+ * contents, it asks for `w:updateFields`, so that Word offers to fill them in on opening.
+ *
+ * @param {string} documentXml
+ * @returns {boolean}
+ */
+export function hasTableOfFigures(documentXml) {
+  return /<w:instrText[^>]*>\s*TOC\b[^<]*\\c\s/.test(documentXml);
+}
+
 /** The `CT_Settings` children that come after `w:updateFields`, in schema order. */
 const SETTINGS_AFTER_UPDATE_FIELDS = new RegExp(
   '<(?:w:(?:hdrShapeDefaults|footnotePr|endnotePr|compat|docVars|rsids|attachedSchema|themeFontLang|clrSchemeMapping|' +
@@ -546,6 +558,7 @@ const SETTINGS_AFTER_UPDATE_FIELDS = new RegExp(
  * reference doc (`referenceDocBuilder.mjs`'s `buildReferenceDoc`): Pandoc
  * synthesizes its own `word/settings.xml` from scratch and does not carry
  * over the reference document's, unlike `sectPr`/`theme1.xml`/`styles.xml`.
+ * A table of figures (`lof`/`lot`, {@link hasTableOfFigures}) asks for the same flag.
  * Always removes Pandoc's `w:proofState` from `word/settings.xml`, so Word checks spelling and grammar
  * ({@link withoutProofState}).
  * When `emojiFont` is true (default — spec §1.15/§2.5, "Lot 2"), also forces
@@ -570,7 +583,7 @@ export function postProcessPackage(pkg, { toc = false, emojiFont = true } = {}) 
   }
 
   const originalSettings = pkg.readText('word/settings.xml');
-  const patchedSettings = patchSettings(withoutProofState(originalSettings), { toc });
+  const patchedSettings = patchSettings(withoutProofState(originalSettings), { toc: toc || hasTableOfFigures(patchedDocument) });
   if (patchedSettings !== originalSettings) {
     pkg.write('word/settings.xml', patchedSettings);
     changed = true;

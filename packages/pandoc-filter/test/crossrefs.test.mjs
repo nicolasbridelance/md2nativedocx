@@ -37,7 +37,7 @@ function convert(markdown, format = 'docx', luaFilter = filter) {
 /** Paragraph text with each field shown as `{code|result}`, to read a caption or a reference at a glance. */
 function fieldText(xml) {
   let out = '';
-  for (const m of xml.matchAll(/<w:fldChar w:fldCharType="(\w+)"\/>|<w:instrText[^>]*>([^<]*)<\/w:instrText>|<w:t[^>]*>([^<]*)<\/w:t>|<\/w:p>/g)) {
+  for (const m of xml.matchAll(/<w:fldChar w:fldCharType="(\w+)"[^>]*\/>|<w:instrText[^>]*>([^<]*)<\/w:instrText>|<w:t[^>]*>([^<]*)<\/w:t>|<\/w:p>/g)) {
     if (m[0] === '</w:p>') out += '\n';
     else if (m[1] === 'begin') out += '{';
     else if (m[1] === 'separate') out += '|';
@@ -132,4 +132,70 @@ test('other formats get the same words as plain text', () => {
   const { xml: html } = convert(FIGURE_AND_TABLE, 'html');
   assert.ok(html.includes('Figure 1\u00a0: Un chat') || html.includes('Figure 1&nbsp;: Un chat'), html);
   assert.ok(html.includes('Voir figure 1, Figure 1, 1 et le tableau 1.'));
+});
+
+// Lists of figures and tables (ADR 0021 part A).
+
+/** `fieldText` with the XML entities read back. */
+const listText = (xml) => fieldText(xml).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+const LISTS = [
+  '---\nlang: fr-FR\nlof: true\nlot: true\n---\n',
+  '# Rapport\n',
+  'Voir @fig:b.\n',
+  '![Le chat & <b>, voir @tbl:data](cat.png){#fig:a}\n',
+  '```{.mermaid #fig:b caption="Le *flux*"}\nnot a diagram\n```\n',
+  '| a |\n|---|\n| 1 |\n\n: Les données {#tbl:data}\n',
+].join('\n');
+
+test('lof and lot become Word tables of figures after the first level-1 heading, their cached list computed here', () => {
+  const { xml } = convert(LISTS);
+  const text = listText(xml);
+  const lists =
+    'Table des figures\n' +
+    '{TOC \\h \\z \\c "Figure"|Figure 1 : Le chat & , voir tableau 1\nFigure 2 : Le flux}\n' +
+    'Liste des tableaux\n' +
+    '{TOC \\h \\z \\c "Tableau"|Tableau 1 : Les données}\n';
+  assert.ok(text.startsWith('Rapport\n' + lists), text);
+  assert.match(xml, /<w:pStyle w:val="TOCHeading" \/><\/w:pPr><w:r><w:t xml:space="preserve">Table des figures/);
+  assert.equal(xml.match(/<w:pStyle w:val="TableofFigures"\/>/g)?.length, 3);
+  // No link in the cached entries: Word deletes the bookmarks the old entries linked to when it updates the field.
+  assert.ok(!xml.includes('<w:hyperlink'), 'no link to a caption bookmark');
+  // The references are still fields to the captions' bookmarks.
+  assert.ok(text.includes('Voir {REF _Ref_md2n_2 \\* Lower \\h|figure 2}.'));
+});
+
+test('lofTitle and lotTitle name the lists; without a level-1 heading they open the document', () => {
+  const md = '---\nlof: true\nlofTitle: \'Figures \\<w:p\\> & co\'\n---\n\nText.\n\n![A](a.png){#fig:a}\n';
+  const { xml } = convert(md);
+  const text = listText(xml);
+  assert.ok(text.startsWith('Figures <w:p> & co\n{TOC \\h \\z \\c "Figure"|Figure 1: A}\nText.'), text);
+  assert.ok(xml.includes('Figures &lt;w:p&gt; &amp; co'));
+});
+
+test('a list asked for with nothing to list is an empty field, as Word would insert it', () => {
+  const text = listText(convert('---\nlot: true\n---\n\nText.\n').xml);
+  assert.ok(text.startsWith('List of Tables\n{TOC \\h \\z \\c "Table"|}\nText.'), text);
+});
+
+test('without lof or lot no list is written', () => {
+  const { xml } = convert(FIGURE_AND_TABLE);
+  assert.ok(!xml.includes('TOC \\h') && !xml.includes('TableofFigures'));
+});
+
+test('in a .odt the lists are LibreOffice illustration indexes, with the same cached entries', () => {
+  const { xml } = convert(LISTS, 'odt');
+  assert.ok(xml.includes('<text:illustration-index text:name="md2nFigures"><text:illustration-index-source text:caption-sequence-name="Figure" text:caption-sequence-format="text">'));
+  assert.ok(xml.includes('<text:p text:style-name="Illustration_20_Index_20_1">Figure 1 : Le chat &amp; , voir tableau 1</text:p>'));
+  assert.ok(xml.includes('text:caption-sequence-name="Tableau"'));
+  assert.ok(xml.includes('<text:p text:style-name="Illustration_20_Index_20_Heading">Liste des tableaux</text:p>'));
+  assert.ok(!/<text:a\b|xlink:href/.test(xml), 'no link (rule 3)');
+});
+
+test('other formats get the lists as text; LaTeX writes its own', () => {
+  const { xml: html } = convert(LISTS, 'html');
+  assert.ok(html.includes('<strong>Table des figures</strong>'), html);
+  assert.ok(html.includes('Figure 2 : Le flux'));
+  const { xml: latex } = convert(LISTS, 'latex');
+  assert.ok(!latex.includes('Table des figures'), 'Pandoc\'s LaTeX template writes \\listoffigures itself');
 });

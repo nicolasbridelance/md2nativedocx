@@ -18,15 +18,25 @@
 -- Other formats get the same text, without fields. The cached field results are the numbers computed here, so
 -- the document reads right before any update.
 --
+-- Lists of figures and tables (ADR 0021 part A): `lof: true` and `lot: true` in the front matter, as for LaTeX,
+-- titled by `lofTitle`/`lotTitle` (pandoc-crossref's names) or else by the words LaTeX's babel uses in the
+-- document language. They go where the table of contents goes in a .docx (after the first level-1 heading,
+-- postprocess.mjs's repositionTocAfterTitle, else at the top), in LaTeX's order: contents, figures, tables. In a
+-- .docx each is Word's own table of figures, a `TOC \h \z \c "<caption word>"` field whose cached result is the
+-- list computed here (number and caption; the page numbers are Word's to compute, which it does when it updates
+-- the field, offered on opening: postprocess.mjs sets `w:updateFields`). In a .odt it is LibreOffice's
+-- `text:illustration-index` with the same cached list. Other formats get the list as text.
+--
 -- Two passes. `wrap` runs before the diagrams are drawn and needs no output format: a captioned diagram block
 -- becomes a `Div` with class `md2n-figure` holding the block, so the label and caption survive the block being
 -- replaced by its drawing (by md2nativedocx.lua in the CLI, or by the browser converter, which runs this file
 -- on its first `markdown → json` pass). `number` runs on the final pass: it numbers, writes the captions and
 -- replaces the references.
 --
--- Security (AGENTS.md rule 2): document text (captions, labels) only ever goes through Pandoc's writer. The raw
--- XML here is fixed text, numbers, bookmark names built from a counter, and labels from the constant table
--- below, escaped all the same. A label (`fig:cat`) never enters the XML; it is only a key. Rule 3: the
+-- Security (AGENTS.md rule 2): document text (captions, labels) goes through Pandoc's writer, except in the
+-- cached lists of figures and tables, where each caption is reduced to plain text and escaped before it enters
+-- the XML. The other raw XML here is fixed text, numbers, bookmark names built from a counter, and labels from the
+-- constant table below, escaped all the same. A label (`fig:cat`) never enters the XML; it is only a key. Rule 3: the
 -- references are fields to a bookmark or a sequence inside the document, never a link out of it.
 
 local DIAGRAM_LANGUAGES = { mermaid = true, plantuml = true, puml = true }
@@ -38,14 +48,22 @@ local CAPTION_ATTRIBUTE = 'md2n-caption'
 -- The words of a caption and a reference, per language (Pandoc's `lang`, else English). `lower`: whether a
 -- reference in running text writes the label in lower case (`see figure 2`), which German nouns and Chinese do
 -- not. `sep`: between the number and the caption text (French puts a no-break space before the colon,
--- Russian GOST a dash).
+-- Russian GOST a dash). `lof`, `lot`: the titles of the lists of figures and tables, LaTeX's own (babel's
+-- `\listfigurename` and `\listtablename`, ctex's for Chinese), so that the same front matter titles them alike
+-- in a PDF.
 local WORDS = {
-  en = { fig = 'Figure', tbl = 'Table', figs = 'figures', tbls = 'tables', ['and'] = 'and', sep = ': ', lower = true },
-  fr = { fig = 'Figure', tbl = 'Tableau', figs = 'figures', tbls = 'tableaux', ['and'] = 'et', sep = '\u{A0}: ', lower = true },
-  de = { fig = 'Abbildung', tbl = 'Tabelle', figs = 'Abbildungen', tbls = 'Tabellen', ['and'] = 'und', sep = ': ', lower = false },
-  es = { fig = 'Figura', tbl = 'Tabla', figs = 'figuras', tbls = 'tablas', ['and'] = 'y', sep = ': ', lower = true },
-  ru = { fig = 'Рисунок', tbl = 'Таблица', figs = 'рисунки', tbls = 'таблицы', ['and'] = 'и', sep = ' – ', lower = true },
-  zh = { fig = '图', tbl = '表', figs = '图', tbls = '表', ['and'] = '和', sep = ' ', lower = false },
+  en = { fig = 'Figure', tbl = 'Table', figs = 'figures', tbls = 'tables', ['and'] = 'and', sep = ': ', lower = true,
+    lof = 'List of Figures', lot = 'List of Tables' },
+  fr = { fig = 'Figure', tbl = 'Tableau', figs = 'figures', tbls = 'tableaux', ['and'] = 'et', sep = '\u{A0}: ', lower = true,
+    lof = 'Table des figures', lot = 'Liste des tableaux' },
+  de = { fig = 'Abbildung', tbl = 'Tabelle', figs = 'Abbildungen', tbls = 'Tabellen', ['and'] = 'und', sep = ': ', lower = false,
+    lof = 'Abbildungsverzeichnis', lot = 'Tabellenverzeichnis' },
+  es = { fig = 'Figura', tbl = 'Tabla', figs = 'figuras', tbls = 'tablas', ['and'] = 'y', sep = ': ', lower = true,
+    lof = 'Índice de figuras', lot = 'Índice de tablas' },
+  ru = { fig = 'Рисунок', tbl = 'Таблица', figs = 'рисунки', tbls = 'таблицы', ['and'] = 'и', sep = ' – ', lower = true,
+    lof = 'Список иллюстраций', lot = 'Список таблиц' },
+  zh = { fig = '图', tbl = '表', figs = '图', tbls = '表', ['and'] = '和', sep = ' ', lower = false,
+    lof = '插图', lot = '表格' },
 }
 
 -- `fig:x`, `fig-x`, `Fig:x` → 'fig', 'fig:x' (the key: either separator, first letter in lower case, so the two
@@ -124,7 +142,7 @@ local is_odt = FORMAT == 'odt' or FORMAT == 'opendocument'
 local BOOKMARK_ID_BASE = 900000
 
 local words
-local targets -- key → { kind, number, index }
+local targets -- key → { kind, number, index, text }
 local counters
 local target_count
 local missing -- labels already reported as missing
@@ -189,6 +207,9 @@ local function collect(doc)
   })
 end
 
+-- Whether references are being written as plain text, for the cached lists of figures and tables.
+local plain = false
+
 local function raw(text)
   return pandoc.RawInline(is_docx and 'openxml' or 'opendocument', text)
 end
@@ -216,7 +237,7 @@ end
 local function caption_prefix(target)
   local label = words[target.kind]
   local number = tostring(target.number)
-  if is_docx then
+  if is_docx and not plain then
     local full, digits = bookmark_name(target, false), bookmark_name(target, true)
     local full_id, digits_id = BOOKMARK_ID_BASE + 2 * target.index, BOOKMARK_ID_BASE + 2 * target.index + 1
     -- The word as text, not raw XML, so that Pandoc's plain-text forms of the caption (a table's `w:tblCaption`,
@@ -230,7 +251,7 @@ local function caption_prefix(target)
       pandoc.Str(words.sep),
     })
   end
-  if is_odt then
+  if is_odt and not plain then
     local name = escape_xml(label)
     return pandoc.Inlines({
       pandoc.Str(label .. ' '),
@@ -265,14 +286,14 @@ local function reference_inlines(target, capital, number_only)
   if not number_only then
     text = (capital or not words.lower) and label .. ' ' .. number or lowered(label) .. ' ' .. number
   end
-  if is_docx then
+  if is_docx and not plain then
     if number_only then
       return pandoc.Inlines({ raw(docx_field('REF ' .. bookmark_name(target, true) .. ' \\h', number)) })
     end
     local switch = (capital or not words.lower) and '' or ' \\* Lower'
     return pandoc.Inlines({ raw(docx_field('REF ' .. bookmark_name(target, false) .. switch .. ' \\h', text)) })
   end
-  if is_odt then
+  if is_odt and not plain then
     local ref = '<text:sequence-ref text:reference-format="%s" text:ref-name="' .. odf_ref_name(target) .. '">%s</text:sequence-ref>'
     if number_only then return pandoc.Inlines({ raw(ref:format('value', number)) }) end
     if capital or not words.lower then return pandoc.Inlines({ raw(ref:format('category-and-value', escape_xml(text))) }) end
@@ -401,6 +422,137 @@ local function unwrap_figure(div)
   return out
 end
 
+-- Lists of figures and tables (ADR 0021 part A) -----------------------------------------------------------
+
+-- Formats whose own template writes the lists from `lof`/`lot` (Pandoc's LaTeX and ConTeXt), and a deck.
+local OWN_LISTS = { latex = true, beamer = true, context = true, pptx = true }
+
+-- Inlines as plain text, with the references written out ("figure 2") rather than as fields.
+local function plain_text(inlines)
+  plain = true
+  local ok, text = pcall(function() return pandoc.utils.stringify(pandoc.Inlines(inlines):walk({ Cite = cite_references })) end)
+  plain = false
+  if not ok then error(text, 0) end
+  return text
+end
+
+-- Each target's caption as plain text, for the lists: read before the captions are numbered and their references
+-- become fields. The block counted by `collect` for a label is the first one of the right kind.
+local function collect_caption_texts(doc)
+  doc:walk({
+    traverse = 'topdown',
+    Block = function(block)
+      local _, key = parse_label(block_label(block))
+      local target = key and targets[key]
+      if not target or target.text or (target.kind == 'tbl') ~= (block.t == 'Table') then return nil end
+      local inlines
+      if block.t == 'Figure' or block.t == 'Table' then
+        inlines = pandoc.utils.blocks_to_inlines(block.caption.long)
+      elseif block.attributes.caption then
+        inlines = pandoc.utils.blocks_to_inlines(pandoc.read(block.attributes.caption, 'markdown').blocks)
+      else
+        inlines = pandoc.Inlines({})
+      end
+      local text = plain_text(inlines)
+      -- A table's `{#tbl:x}` left in its caption by Pandoc 3.1.3.
+      if block.t == 'Table' then text = text:gsub('%s*{#[^%s}]+}$', '') end
+      target.text = text
+    end,
+  })
+end
+
+local function list_entries(kind)
+  local entries = {}
+  for _, target in pairs(targets) do
+    if target.kind == kind then entries[#entries + 1] = target end
+  end
+  table.sort(entries, function(a, b) return a.number < b.number end)
+  return entries
+end
+
+-- "Figure 2: The flow", as the caption reads.
+local function entry_text(target)
+  local head = words[target.kind] .. ' ' .. target.number
+  if target.text and target.text ~= '' then return head .. words.sep .. target.text end
+  return head
+end
+
+-- Word's table of figures: its title in the style Pandoc gives the table of contents' title, then one paragraph
+-- per entry in Word's `Table of Figures` style, the field opening in the first and closing in the last.
+local function docx_list(kind, title)
+  local entries = list_entries(kind)
+  local style = '<w:pPr><w:pStyle w:val="TableofFigures"/></w:pPr>'
+  local open = '<w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\h \\z \\c &quot;' ..
+    escape_xml(words[kind]) .. '&quot; </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>'
+  local close = '<w:r><w:fldChar w:fldCharType="end"/></w:r>'
+  local paragraphs = {}
+  if #entries == 0 then paragraphs[1] = '<w:p>' .. style .. open .. close .. '</w:p>' end
+  for i, target in ipairs(entries) do
+    -- Plain text, without the links Word puts in its own entries (`\h`): when Word updates the field it deletes the
+    -- bookmarks the old entries linked to, and a link to a caption's bookmark would take the references to that
+    -- caption with it ("Error! Reference source not found", seen in Word 2026-12-17). Word adds its own links.
+    paragraphs[i] = '<w:p>' .. style .. (i == 1 and open or '') .. docx_text_run(entry_text(target)) .. (i == #entries and close or '') .. '</w:p>'
+  end
+  return {
+    pandoc.Div({ pandoc.Para({ pandoc.Str(title) }) }, pandoc.Attr('', {}, { ['custom-style'] = 'TOC Heading' })),
+    pandoc.RawBlock('openxml', table.concat(paragraphs)),
+  }
+end
+
+-- LibreOffice's illustration index over the caption sequence, its body the list computed here.
+local function odt_list(kind, title)
+  local name = kind == 'fig' and 'md2nFigures' or 'md2nTables'
+  local heading, entry = 'Illustration_20_Index_20_Heading', 'Illustration_20_Index_20_1'
+  local body = {}
+  for _, target in ipairs(list_entries(kind)) do
+    body[#body + 1] = '<text:p text:style-name="' .. entry .. '">' .. escape_xml(entry_text(target)) .. '</text:p>'
+  end
+  return {
+    pandoc.RawBlock('opendocument', '<text:illustration-index text:name="' .. name .. '">' ..
+      '<text:illustration-index-source text:caption-sequence-name="' .. escape_xml(words[kind]) .. '" text:caption-sequence-format="text">' ..
+      '<text:index-title-template text:style-name="' .. heading .. '">' .. escape_xml(title) .. '</text:index-title-template>' ..
+      '<text:illustration-index-entry-template text:style-name="' .. entry .. '"><text:index-entry-text/>' ..
+      '<text:index-entry-tab-stop style:type="right" style:leader-char="."/><text:index-entry-page-number/>' ..
+      '</text:illustration-index-entry-template></text:illustration-index-source>' ..
+      '<text:index-body><text:index-title text:name="' .. name .. '_Head"><text:p text:style-name="' .. heading .. '">' ..
+      escape_xml(title) .. '</text:p></text:index-title>' .. table.concat(body) .. '</text:index-body></text:illustration-index>'),
+  }
+end
+
+local function text_list(kind, title)
+  local blocks = { pandoc.Para({ pandoc.Strong({ pandoc.Str(title) }) }) }
+  for _, target in ipairs(list_entries(kind)) do blocks[#blocks + 1] = pandoc.Para({ pandoc.Str(entry_text(target)) }) end
+  return { pandoc.Div(blocks, pandoc.Attr('', { 'md2n-list-of-' .. (kind == 'fig' and 'figures' or 'tables') })) }
+end
+
+local function wants(meta, key)
+  local value = meta[key]
+  return value == true or (value ~= nil and pandoc.utils.stringify(value) == 'true')
+end
+
+-- The lists asked for in the front matter, after the first level-1 heading (where the .docx's table of contents
+-- goes) or else at the top.
+local function insert_lists(doc)
+  if OWN_LISTS[FORMAT] then return end
+  local blocks = {}
+  for _, list in ipairs({ { key = 'lof', kind = 'fig' }, { key = 'lot', kind = 'tbl' } }) do
+    if wants(doc.meta, list.key) then
+      local title = doc.meta[list.key .. 'Title'] and pandoc.utils.stringify(doc.meta[list.key .. 'Title']) or words[list.key]
+      local write = (is_docx and docx_list) or (is_odt and odt_list) or text_list
+      for _, block in ipairs(write(list.kind, title)) do blocks[#blocks + 1] = block end
+    end
+  end
+  if #blocks == 0 then return end
+  local at = 1
+  for i, block in ipairs(doc.blocks) do
+    if block.t == 'Header' and block.level == 1 then
+      at = i + 1
+      break
+    end
+  end
+  for i, block in ipairs(blocks) do doc.blocks:insert(at + i - 1, block) end
+end
+
 local number_filter = {
   Pandoc = function(doc)
     -- The browser converter's first pass writes JSON for its own next step: number on the final pass only.
@@ -408,7 +560,8 @@ local number_filter = {
     words = WORDS[document_language(doc.meta)] or WORDS.en
     targets, counters, target_count, missing = {}, { fig = 0, tbl = 0 }, 0, {}
     collect(doc)
-    return doc:walk({
+    if wants(doc.meta, 'lof') or wants(doc.meta, 'lot') then collect_caption_texts(doc) end
+    doc = doc:walk({
       Figure = function(figure)
         local target = targets[select(2, parse_label(figure.identifier)) or '']
         if not target or target.kind ~= 'fig' then return nil end
@@ -431,6 +584,8 @@ local number_filter = {
       end,
       Cite = cite_references,
     })
+    insert_lists(doc)
+    return doc
   end,
 }
 

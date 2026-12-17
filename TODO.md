@@ -1191,8 +1191,18 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
       `TOC \h \z \c "<mot de légende>"` en style `Table of Figures`, **valeur en cache = la liste calculée**
       (LibreOffice montre le cache tant qu'on ne met pas à jour ; vérifié), `w:updateFields` posé comme pour
       `--toc` ; `.odt` : `text:illustration-index` au même contenu ; autres sorties : la liste en texte.
-  - [ ] vérifier dans Word (COM : `TablesOfFigures`, mise à jour, pages) et LibreOffice (`.docx` et `.odt`), en
-        français, anglais, allemand, chinois et arabe ; `odfvalidator` et `oxml-validator` sans erreur à nous ;
+  - [x] **codé le 2026-12-17** (branche `feat/figure-lists`) : `crossrefs.lua` (listes après le premier titre de
+        niveau 1, comme la table des matières), `w:updateFields` quand une table des figures est là
+        (`hasTableOfFigures`, postprocess.mjs), style `table of figures` dans `reference.docx`, styles d'index
+        d'illustrations dans `reference.odt`, cas ajouté à `test:odf-validate` (valide). Word (COM) : 2
+        `TablesOfFigures`, pages remplies à l'ouverture, renvois intacts après F9 ; **piège trouvé** : des liens
+        dans la liste en cache vers les signets des légendes font effacer ces signets par Word à la mise à jour
+        (renvois cassés) ; d'où une liste en cache sans lien. LibreOffice : `.docx` et `.odt` lisent la liste en
+        cache ; `oxml-validator` : aucune erreur ajoutée ;
+  - [ ] reste : mise à jour de l'index dans LibreOffice (`.odt`, reconstruit-il depuis la séquence ?) ; allemand,
+        chinois, arabe (pas de mots arabes dans `WORDS` : repli anglais) ; site et aperçu (liste en texte, à voir) ;
+        ADR 0021 à corriger (« liens internes » : écarté, voir ci-dessus) ; styles `Contents` absents du
+        `reference.odt` (titre de la table des matières `.odt` sans style, à vérifier) ;
   - [ ] manuel, `docs/coverage.md`, inventaire (§1.2, sortir la ligne du §1.3), corpus visuel.
 - [ ] **En-têtes et pieds de page sans gabarit** (ADR 0021 partie B, accepté le 2026-12-17 : règle 7 et règle ODF
       étendues ; première page = `titlepage: true` au sens d'Eisvogel, bloc de titre seul en page 1).
