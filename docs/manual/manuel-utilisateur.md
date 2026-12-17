@@ -362,7 +362,7 @@ md2nativedocx.lua`) ne lit pas CriticMarkup : il faut le CLI, l'extension, le si
 Dans l'autre sens, « Copier en Markdown » du complément Word écrit les modifications suivies et les
 commentaires du document dans cette même notation (sans leur auteur, que CriticMarkup ne porte pas) : on
 relit dans Word, on récupère les remarques dans le Markdown. Les encadrés y redeviennent eux aussi des
-`> [!NOTE]`, et les légendes et renvois des `{#fig:…}` et `@fig:…` (avec des étiquettes tirées des légendes,
+`> [!NOTE]`, les tables des figures et des tableaux des `lof: true` et `lot: true` dans l'en-tête, et les légendes et renvois des `{#fig:…}` et `@fig:…` (avec des étiquettes tirées des légendes,
 celles d'origine n'étant pas gardées dans le `.docx`).
 
 Le CLI fait le même chemin depuis un fichier : `md2nativedocx rapport.docx -o rapport.md`. Les diagrammes

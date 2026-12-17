@@ -122,6 +122,44 @@ function tocSpans(xml) {
   return spans;
 }
 
+/** A table of figures: a `TOC` field over a caption sequence (`\c "Figure"`) or caption styles (`\t "Image Caption"`). */
+const FIGURE_LIST = /<w:instrText\b[^>]*>\s*TOC\b[^<]*\\[ct]\s/;
+
+/**
+ * The parts without their tables of figures, and which lists they were: `lof` and `lot` of the front matter, the
+ * form `crossrefs.lua` writes them from (ADR 0021). A list of tables is one over the sequence the document's
+ * `Table Caption` paragraphs number, or over that style; any other is a list of figures. The title paragraph
+ * before the field (style `TOC Heading`) goes with it: in Markdown the list is a key, not text.
+ * @template {{ name: string, data: string | Uint8Array }} P
+ * @param {P[]} parts
+ * @returns {{ parts: P[], lof: boolean, lot: boolean }}
+ */
+export function withoutTablesOfFigures(parts) {
+  let lof = false;
+  let lot = false;
+  const out = parts.map((p) => {
+    if (p.name !== 'word/document.xml' || typeof p.data !== 'string' || !FIGURE_LIST.test(p.data)) return p;
+    let xml = p.data;
+    const tableSequences = new Set(
+      [...xml.matchAll(/<w:p\b(?:(?!<\/w:p>)[\s\S])*?<w:pStyle w:val="TableCaption"\s*\/>(?:(?!<\/w:p>)[\s\S])*?SEQ\s+([^\s\\<]+)/g)].map((m) => m[1]),
+    );
+    for (const span of tocSpans(xml).reverse()) {
+      const field = xml.slice(span.start, span.end);
+      const instr = /<w:instrText\b[^>]*>([^<]*)<\/w:instrText>/.exec(field)?.[1] ?? '';
+      const over = /\\[ct]\s+(?:&quot;|")([^"&]*)(?:&quot;|")/.exec(instr)?.[1];
+      if (over === undefined) continue;
+      if (tableSequences.has(over) || /^Table Caption$/i.test(over)) lot = true;
+      else lof = true;
+      let start = span.start;
+      const before = Math.max(xml.lastIndexOf('<w:p>', start - 1), xml.lastIndexOf('<w:p ', start - 1));
+      if (before >= 0 && /^<w:p[\s>][\s\S]*?<w:pStyle w:val="TOCHeading"\s*\/>[\s\S]*<\/w:p>\s*$/.test(xml.slice(before, start))) start = before;
+      xml = xml.slice(0, start) + xml.slice(span.end);
+    }
+    return { ...p, data: xml };
+  });
+  return { parts: out, lof, lot };
+}
+
 /**
  * The parts without any table of contents: the content control Word and Pandoc put one in, its title included, or
  * the bare field. For the merge (ADR 0015), where a table of contents is no one's edit.

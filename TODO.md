@@ -1199,6 +1199,11 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
         dans la liste en cache vers les signets des légendes font effacer ces signets par Word à la mise à jour
         (renvois cassés) ; d'où une liste en cache sans lien. LibreOffice : `.docx` et `.odt` lisent la liste en
         cache ; `oxml-validator` : aucune erreur ajoutée ;
+  - [x] **2026-12-17, vus par les captures du site** : chaque liste était écrite **deux fois** avec Pandoc 3.14
+        (son écrivain `.docx` ajoute la sienne dès qu'il voit `lof`/`lot` ; vérifié avant avec 3.1.3 seul) : le
+        filtre retire la clé une fois sa liste écrite, tests sous les deux versions. Le retour en Markdown rendait
+        titres et entrées en texte : une table des figures (`TOC \c` ou `\t`) et son titre redeviennent
+        `lof: true` / `lot: true` (`withoutTablesOfFigures`, word-toc.mjs), la fusion rend le Markdown à l'identique ;
   - [ ] reste : mise à jour de l'index dans LibreOffice (`.odt`, reconstruit-il depuis la séquence ?) ; allemand,
         chinois, arabe (pas de mots arabes dans `WORDS` : repli anglais) ; site et aperçu (liste en texte, à voir) ;
         ADR 0021 à corriger (« liens internes » : écarté, voir ci-dessus) ; styles `Contents` absents du
