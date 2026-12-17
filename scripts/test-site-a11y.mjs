@@ -3,10 +3,11 @@
  * The site's accessibility pass (audit-site-2026-12 §4.3 point 12), in a browser this script starts (its own
  * profile, headless, driven through the DevTools protocol; nothing goes through the person's screen). On the
  * built site (`packages/web/dist`, from `npm run build:site -w packages/web`), served by this script:
- *   - keyboard, on the home page in French and in Arabic: Tab reaches every control and comes back to the
+ *   - keyboard, on the home page in French and in Arabic: the converter starts folded and Convert a document,
+ *     pressed with Enter, unfolds it with the focus in the editor; Tab reaches every control and comes back to the
  *     start (no trap), each stop shows its focus; the skip link moves the focus into <main>; the format is
  *     chosen with the arrows; Download and Copy for Word, pressed with Enter, keep the focus once done; Escape
- *     closes the language menu and gives the focus back to it;
+ *     closes the language menu and gives the focus back to it; a showcase's Try it loads its example and format;
  *   - zoom: every page at 200 % (640 px shown at scale 2) and at 320 px (400 %) scrolls only vertically;
  *   - what a screen reader is given (the browser's accessibility tree, which NVDA reads): on every page a
  *     language, one h1, a main landmark, no control without a name; on the home page short checkbox names
@@ -27,7 +28,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.lua': 'text/plain; charset=utf-8', '.docx': 'application/octet-stream', '.odt': 'application/octet-stream' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.lua': 'text/plain; charset=utf-8', '.docx': 'application/octet-stream', '.odt': 'application/octet-stream' };
 
 let failures = 0;
 function check(ok, what) {
@@ -86,6 +87,8 @@ async function main() {
     for (const home of ['/fr/', '/ar/']) {
       console.log(`keyboard ${home}`);
       await desktop();
+      // Each home page from its own example: the draft is shared by the home pages of every language.
+      await cdp.send('Storage.clearDataForOrigin', { origin: site, storageTypes: 'local_storage' });
       await cdp.goto(site + home);
       await keyboardPass(cdp, site + home, home === '/fr/');
     }
@@ -97,7 +100,9 @@ async function main() {
       for (const page of pages) {
         await cdp.goto(site + page);
         const extra = await cdp.eval('document.documentElement.scrollWidth - document.documentElement.clientWidth');
-        if (extra > 0) wide.push(`${page} (+${extra} px)`);
+        // Which element reaches past the page, to say where to look.
+        const culprit = extra > 0 ? await cdp.eval(`(() => { const w = document.documentElement.clientWidth; const out = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > w + 0.5 || r.left < -0.5); }); const e = out[out.length - 1]; return e ? e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ').join('.') : '') : '?'; })()`) : '';
+        if (extra > 0) wide.push(`${page} (+${extra} px, ${culprit})`);
       }
       check(wide.length === 0, `${label}: ${pages.length - wide.length}/${pages.length} pages without horizontal scroll${wide.length ? ': ' + wide.slice(0, 5).join(', ') : ''}`);
     }
@@ -142,8 +147,23 @@ const FOCUS = `(() => {
   return { key: el.tagName + '#' + el.id + '|' + (el.textContent || el.value || '').trim().slice(0, 30), id: el.id, tag: el.tagName, shown };
 })()`;
 
+/** On the home page, the converter folded under the heading, unfolded as a keyboard user would: Enter on its button. */
+async function unfoldWithKeyboard(cdp) {
+  if (!(await cdp.eval(`!!document.querySelector('.layout.fold')`))) return;
+  check((await cdp.eval(`getComputedStyle(document.querySelector('.layout.fold')).display`)) === 'none', 'the converter starts folded under the heading');
+  await cdp.eval(`document.querySelector('a[data-open="convert"]').focus()`);
+  await cdp.key('Enter');
+  await sleep(400);
+  check(
+    (await cdp.eval(`document.querySelector('.layout.fold').classList.contains('open') && document.activeElement.id === 'markdown' && document.querySelector('a[data-open="convert"]').getAttribute('aria-expanded') === 'true'`)),
+    'Convert a document, pressed with Enter, unfolds the converter and puts the focus in the editor',
+  );
+}
+
 async function keyboardPass(cdp, url, full) {
-  await cdp.eval(`window.__panelAtRest = getComputedStyle(document.querySelector('.editor-panel')).borderTopColor`);
+  await unfoldWithKeyboard(cdp);
+  // The panel's border at rest: measured with the focus out of the editor, where unfolding put it.
+  await cdp.eval(`document.activeElement.blur(); window.__panelAtRest = getComputedStyle(document.querySelector('.editor-panel')).borderTopColor`);
   const stops = [];
   let wrapped = false;
   for (let i = 0; i < 150 && !wrapped; i++) {
@@ -157,7 +177,9 @@ async function keyboardPass(cdp, url, full) {
   const unseen = stops.filter((s) => !s.shown).map((s) => s.key);
   check(unseen.length === 0, `every stop shows its focus${unseen.length ? ': not ' + unseen.join(', ') : ''}`);
   const ids = new Set(stops.map((s) => s.id));
-  check(['markdown', 'download-button', 'copy-button', 'opt-lang'].every((id) => ids.has(id)) && stops.some((s) => s.tag === 'INPUT' && !s.id), 'the editor, a format, download, copy and the options are reached');
+  const missing = ['markdown', 'download-button', 'copy-button', 'opt-lang'].filter((id) => !ids.has(id));
+  if (!stops.some((s) => s.tag === 'INPUT' && !s.id)) missing.push('a format');
+  check(missing.length === 0, `the editor, a format, download, copy and the options are reached${missing.length ? ': not ' + missing.join(', ') : ''}`);
   if (!full) return;
 
   // Loaded again: after blur() the browser would go on from where the focus was, not from the top.
@@ -165,6 +187,7 @@ async function keyboardPass(cdp, url, full) {
   await cdp.key('Tab');
   await cdp.key('Enter');
   check((await cdp.eval('document.activeElement.id')) === 'main', 'the skip link moves the focus into <main>');
+  await unfoldWithKeyboard(cdp);
 
   await cdp.eval(`document.querySelector('.formats input:checked').focus()`);
   await cdp.key('ArrowRight');
@@ -179,6 +202,18 @@ async function keyboardPass(cdp, url, full) {
     check((await cdp.eval('document.activeElement.id')) === id, `${id}: the focus stays on it once the document is ready`);
   }
 
+  // A showcase's Try it: its example in the editor, its format chosen (PowerPoint), then Word again for the next.
+  const tried = async (id) => {
+    await cdp.eval(`document.querySelector('a[data-try="${id}"]').focus()`);
+    await cdp.key('Enter');
+    await sleep(300);
+    return cdp.eval(`({ format: document.querySelector('.formats input:checked').value, text: document.getElementById('markdown').value, focus: document.activeElement.id })`);
+  };
+  const deck = await tried('pptx');
+  const smartArt = await tried('smartart');
+  check(deck.format === 'pptx' && /flowchart|sequenceDiagram/.test(deck.text) && smartArt.format === 'docx' && smartArt.text !== deck.text && smartArt.focus === 'markdown',
+    `Try it loads its example and its format, the focus in the editor${deck.format === 'pptx' && smartArt.format === 'docx' ? '' : `: got ${deck.format} then ${smartArt.format}, focus ${smartArt.focus}`}`);
+
   await cdp.eval(`document.querySelector('#lang-menu summary').focus()`);
   await cdp.key('Enter');
   const opened = await cdp.eval(`document.getElementById('lang-menu').open`);
@@ -189,6 +224,8 @@ async function keyboardPass(cdp, url, full) {
 
 async function treeProblems(cdp) {
   const problems = [];
+  // The home page's converter, folded, is rightly out of the tree: unfolded first, as its button does.
+  await cdp.eval(`document.querySelector('a[data-open="convert"]')?.click()`);
   const { nodes } = await cdp.send('Accessibility.getFullAXTree');
   const role = (n) => n.role?.value;
   const name = (n) => String(n.name?.value ?? '').trim();
@@ -211,6 +248,7 @@ async function treeProblems(cdp) {
 
 async function forcedColorsPass(cdp, shot) {
   check(await cdp.eval(`matchMedia('(forced-colors: active)').matches`), 'forced colours active');
+  await cdp.eval(`document.querySelector('a[data-open="convert"]')?.click()`);
   check(await cdp.eval(`(() => { const s = getComputedStyle(document.getElementById('download-button')); return s.borderTopStyle !== 'none' && parseFloat(s.borderTopWidth) > 0; })()`), 'the download button keeps an outline');
   const differs = (chosen, other) => `getComputedStyle(document.querySelector('${chosen}')).backgroundColor !== getComputedStyle(document.querySelector('${other}')).backgroundColor`;
   check(await cdp.eval(differs('.view-switch [aria-pressed="true"]', '.view-switch [aria-pressed="false"]:not([hidden])')), 'the view chosen stands out');

@@ -199,9 +199,9 @@ export const pageText = {
   'markdown-to-word': {
     title: 'Markdown to Word, Mermaid diagrams as editable shapes',
     description: 'Free Markdown to Word (.docx) converter that turns Mermaid and PlantUML diagrams into editable Word shapes, SmartArt and charts, not images. Runs entirely in your browser: nothing is sent anywhere.',
-    titleLead: 'Markdown to Word,',
-    titleAccent: 'diagrams included',
-    tagline: 'Paste Markdown with Mermaid or PlantUML diagrams, get a Word document where every diagram is real, editable shapes, SmartArt or charts. Not pictures.',
+    titleLead: 'The same document,',
+    titleAccent: 'in Markdown and in Word',
+    tagline: 'Write in Markdown, share in Word, come back to Markdown. Tables, equations, tracked changes and Mermaid or PlantUML diagrams stay editable, both ways.',
     catalog: 'Markdown → Word',
     catalogText: 'A whole document, its diagrams as Word shapes, SmartArt and charts.',
   },
@@ -726,4 +726,212 @@ export const policyText = {
       },
     ],
   },
+};
+
+/** The home page's showcase (home-showcase.mjs, scripts/page-parts.mjs): every language has the same keys. */
+export const homeText = {
+  convert: 'Convert a document',
+  wordToMarkdown: 'Word → Markdown',
+  alsoIn: 'Also in {word}, {vscode}, {cli} and for your {agents}.',
+  alsoInNames: { word: 'Word', vscode: 'VS Code', cli: 'the command line', agents: 'AI agents' },
+  heroShotAlt: 'Word with an “Online shop” flowchart: one box is selected and shows its handles, the Shape Format tab is open.',
+  heroShotTag: 'The real Word, not a picture',
+  getTitle: 'What you get',
+  getIntro: 'Captures of Word, PowerPoint and LibreOffice, taken by a script and only cropped. Word is in French here, in every language of this site.',
+  stamp: 'Only here',
+  stampLegend: 'This stamp marks what no other Markdown to Word converter we tried does.',
+  tryIt: 'Try it',
+  openDocx: 'Open a .docx',
+  features: {
+    shapes: {
+      kicker: 'Diagrams',
+      title: 'Word shapes, not a picture',
+      text: 'Every box can be retyped where it stands and moved; its arrows stay attached. Your colleagues edit the diagram without knowing Mermaid. All 32 Mermaid types and 14 PlantUML ones.',
+      alt: 'Word with an “Online shop” flowchart in shapes: a box is selected, the Shape Format tab is open.',
+    },
+    smartart: {
+      kicker: 'SmartArt',
+      title: 'A cycle becomes real SmartArt',
+      text: 'Processes, cycles, org charts and mind maps arrive as SmartArt: colours, style and text change from Word’s ribbon.',
+      alt: 'Word with a Plan, Do, Check, Act cycle as SmartArt, its text pane open and the SmartArt Design tab active.',
+    },
+    charts: {
+      kicker: 'Charts',
+      title: 'Charts whose data you can edit',
+      text: 'Pie, bar, line and radar charts become Word charts. Right-click, Edit Data: the spreadsheet opens.',
+      alt: 'Word with a bar and line chart of site visitors selected, the Chart Design tab active.',
+    },
+    revisions: {
+      kicker: 'Tracked changes',
+      title: 'Tracked changes and comments, both ways',
+      text: 'Insertions, deletions and comments written in CriticMarkup become Word revisions you accept or reject, with their author; those made in Word come back as CriticMarkup.',
+      alt: 'Word, Review tab: text with underlined insertions, deletions and a comment in the margin, a “Guaranteed delay” callout and a flowchart.',
+    },
+    figures: {
+      kicker: 'Captions',
+      title: 'Captions, cross-references and tables of figures',
+      text: 'Numbered figures and tables, references such as “figure 1” that Word keeps up to date, and the tables of figures and of tables, filled in by Word. One line in the front matter: lof: true.',
+      alt: 'Word, References tab: under the title, a table of figures and a list of tables with their page numbers.',
+    },
+    back: {
+      kicker: 'Way back',
+      title: 'Back to Markdown, diagrams included',
+      text: 'A .docx reviewed and corrected in Word goes back to Markdown. Each diagram keeps its Mermaid or PlantUML text in the file: on the way back you find the code, with the edits made in Word.',
+      alt: 'The flowchart in Word, and its Mermaid code back in Markdown.',
+    },
+    pptx: {
+      kicker: 'PowerPoint',
+      title: 'The same diagram, as a slide',
+      text: 'Choose .pptx: each diagram becomes a slide made of PowerPoint shapes, titled by the heading before it.',
+      alt: 'PowerPoint showing the “Online shop” slide, made of shapes.',
+    },
+    odt: {
+      kicker: 'LibreOffice',
+      title: 'And as .odt, with real drawings',
+      text: 'For LibreOffice, and for administrations that ask for OpenDocument: flowcharts are LibreOffice drawings, connectors included.',
+      alt: 'LibreOffice Writer with an “Order processing” flowchart in shapes: an orange decision, purple steps and a Shipping group.',
+    },
+  },
+  pandocTitle: 'The whole document, written by Pandoc',
+  pandocText: 'Headings in Word’s heading styles, tables, equations, citations, footnotes: Pandoc writes them, the document converter by John MacFarlane and its contributors, and it does it very well. We tuned it for Word.',
+  pandocItems: {
+    equation: { title: 'Equations', alt: 'A sum written in LaTeX, shown by Word as an editable equation.' },
+    table: { title: 'Tables', alt: 'A two-year budget table in Word, with its caption and figures aligned right.' },
+    citations: { title: 'Citations and bibliography', alt: 'A References section in Word listing Knuth and Lamport.' },
+    footnote: { title: 'Footnotes', alt: 'A Word footnote containing small formulas.' },
+  },
+  workingTitle: 'The document that works',
+  workingText: 'Reviewed, annotated, sent back: the document does in Word what a Word document is expected to do, then comes back to Markdown.',
+  formatsTitle: 'The same text, as slides or .odt',
+};
+
+/** @typedef {typeof homeText} HomeText */
+
+/** The home page's own examples, loaded by its "Try it" buttons (home-showcase.mjs). */
+export const tryExamples = {
+  smartart: `# From idea to launch
+
+${FENCE}mermaid
+flowchart LR
+  A[Idea] --> B[Mock-up] --> C[Development] --> D[Launch]
+${FENCE}
+
+# Who does what
+
+${FENCE}mermaid
+flowchart TD
+  D[Management] --> V[Sales]
+  D --> P[Product]
+  D --> S[Support]
+  P --> W[Web]
+  P --> M[Mobile]
+${FENCE}
+
+# Next release
+
+${FENCE}mermaid
+mindmap
+  root((Next release))
+    Quality
+      More tests
+      Faster CI
+    Users
+      Feedback
+      Documentation
+${FENCE}
+`,
+  charts: `# Half-year review
+
+${FENCE}mermaid
+xychart-beta
+  title "Site visitors (thousands)"
+  x-axis [Jan, Feb, Mar, Apr, May, Jun]
+  y-axis "Thousands" 0 --> 60
+  bar "Visitors" [12, 18, 24, 31, 40, 52]
+  line "Target" [10, 16, 22, 30, 38, 50]
+${FENCE}
+
+${FENCE}mermaid
+pie
+  title Marketing budget
+  "Social media" : 42
+  "Trade fairs" : 23
+  "Content" : 20
+  "Advertising" : 15
+${FENCE}
+`,
+  pandoc: `---
+title: Feasibility study
+references:
+- id: knuth
+  type: book
+  author: [{family: Knuth, given: Donald E.}]
+  title: The TeXbook
+  issued: {date-parts: [[1984]]}
+  publisher: Addison-Wesley
+- id: lamport
+  type: book
+  author: [{family: Lamport, given: Leslie}]
+  title: "LaTeX: A Document Preparation System"
+  issued: {date-parts: [[1994]]}
+  publisher: Addison-Wesley
+---
+
+# Costs
+
+The total cost follows the usual formula[^1], set out in the first study [@knuth]:
+
+$$C = \\sum_{k=1}^{n} \\frac{q_k \\, p_k}{(1 + r)^k}$$
+
+| Item | Year 1 | Year 2 | Change |
+|:-----|-------:|-------:|-------:|
+| Hardware | 12,000 | 4,000 | −67 % |
+| Licences | 3,500 | 3,600 | +3 % |
+| Training | 2,000 | 500 | −75 % |
+| **Total** | **17,500** | **8,100** | **−54 %** |
+
+: Two-year budget
+
+The layout follows the principles of @lamport, tables in particular.
+
+[^1]: With $r$ the discount rate, $q_k$ and $p_k$ the quantity and price in year $k$.
+
+# References
+`,
+  document: `---
+title: Opening the online service
+lang: en-GB
+revision-author: Sam Taylor
+revision-date: 2026-12-16
+lof: true
+lot: true
+---
+
+# How a request flows
+
+Each request goes through three steps, shown in @fig:flow. Their {~~ average ~> median ~~} length is in
+@tbl:times{++, measured over the last quarter++}.
+
+${FENCE}{.mermaid #fig:flow caption="How a request flows"}
+flowchart LR
+  A[Request received] --> B{Complete?}
+  B -->|yes| C[Processing]
+  B -->|no| D[Remind the customer]
+  C --> E[Answer sent]
+${FENCE}
+
+| Step | Length | Owner |
+|---|---:|---|
+| Check | 1 d | Front desk |
+| Processing | 3 d | Case team |
+| Answer | 1 d | Front desk |
+
+: Length of each step {#tbl:times}
+
+> [!IMPORTANT] Guaranteed delay
+> A complete request is answered within {--seven--}{++five++} working days.
+
+{==The automatic reminder==}{>>To be checked with the legal team before opening.<<} is sent
+after two days without an answer from the customer.
+`,
 };

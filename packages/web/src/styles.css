@@ -788,6 +788,109 @@ button {
 /* The tools and packages: four tiles, as many per row as fit. */
 .elsewhere .tiles { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 
+/* --- the home page (scripts/page-parts.mjs): the promise first, its captures, the converter on request --- */
+
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 0; }
+.hero-button { display: inline-flex; align-items: center; justify-content: center; width: auto; min-height: 48px; padding: 11px 22px; font-size: 1rem; font-weight: 700; text-decoration: none; }
+.secondary.hero-button { border-radius: 12px; border-width: 2px; }
+.primary.hero-button::after { content: "\2193" / ""; margin-inline-start: 10px; }
+.hero-privacy { margin: 18px 0 0; color: var(--ok); font-weight: 550; }
+.hero-also { margin: 10px 0 0; color: var(--muted); }
+.hero-also a { color: var(--text); font-weight: 600; }
+
+/* The real Word beside the heading: wider than the drawing of a conversion page. */
+.hero:has(.hero-shot) { grid-template-columns: minmax(0, 1fr) minmax(0, 520px); }
+.hero-shot { position: relative; margin: 0; }
+.hero-shot img, .feature-shot img, .pandoc-grid img { display: block; width: 100%; height: auto; }
+.hero-shot img { border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lift); background: #ffffff; }
+.hero-shot figcaption {
+  position: absolute;
+  inset-block-start: -14px;
+  inset-inline-end: 16px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* The converter folded under the heading until a button asks for it; #convert in the address shows it
+   without the script. A short unfolding, none when motion is reduced. */
+.layout.fold:not(.open, :target) { display: none; }
+.layout.fold { scroll-margin-top: 12px; }
+.layout.fold.open { animation: unfold 0.25s ease-out; }
+@keyframes unfold { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .layout.fold.open { animation: none; } }
+
+.band-intro { margin: -8px 0 18px; max-width: 70ch; color: var(--muted); }
+
+/* One feature: its words beside its capture, sides swapped every other one. */
+.feature {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 40px;
+  align-items: center;
+  padding: 40px 0;
+  border-top: 1px solid var(--border);
+}
+.feature.flip .feature-text { order: 2; }
+.feature-kicker { margin: 0 0 8px; color: var(--muted); font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.feature-kicker span { color: var(--accent); margin-inline-end: 8px; }
+/* Spaced capitals would break the joins of Arabic letters. */
+:lang(ar) .feature-kicker { font-family: var(--font); letter-spacing: 0; }
+.feature h3 { margin: 0 0 10px; font-size: 1.45rem; line-height: 1.2; }
+.feature-text > p:not([class]) { margin: 0; color: var(--muted); }
+.feature-action { margin: 18px 0 0; }
+.try { display: inline-flex; align-items: center; min-height: 40px; border-radius: var(--radius-sm); font-weight: 600; text-decoration: none; }
+.try::after { content: "\2192" / ""; margin-inline-start: 8px; color: var(--brand); }
+[dir="rtl"] .try::after { content: "\2190" / ""; }
+
+.feature-shot {
+  position: relative;
+  margin: 0;
+  padding: 22px;
+  border-radius: calc(var(--radius) + 6px);
+  background: linear-gradient(135deg, var(--brand-soft), color-mix(in srgb, var(--brand-soft) 35%, transparent));
+}
+.feature-shot img { border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-lift); background: #ffffff; }
+
+/* The way back: the diagram in Word, an arrow, its Mermaid again. */
+.feature.back .feature-shot { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; align-items: center; }
+.back-arrow { color: var(--brand); font-size: 1.6rem; font-weight: 700; }
+[dir="rtl"] .back-arrow { transform: scaleX(-1); }
+
+/* Markdown beside what it became: always left to right, even on the Arabic pages. */
+.md-source {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  background: var(--art-code);
+  color: var(--art-code-text);
+  font: 0.8rem/1.5 var(--font-mono);
+  text-align: left;
+  white-space: pre;
+}
+
+/* The stamp: on what no other converter we tried does (audit-site-2026-12.md §7). */
+.stamp { position: absolute; z-index: 1; inset-block-start: -26px; inset-inline-start: -26px; transform: rotate(-12deg); }
+.feature.flip .stamp { inset-inline-start: auto; inset-inline-end: -26px; transform: rotate(10deg); }
+.stamp-disc { fill: var(--surface); stroke: var(--brand); stroke-width: 2.5; }
+.stamp-line { fill: none; stroke: var(--brand); stroke-width: 1; stroke-dasharray: 2 2.5; }
+.stamp-text { fill: var(--accent); font: 700 10.5px var(--font); }
+.stamp-legend { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; max-width: 70ch; color: var(--muted); font-size: 0.92rem; }
+.stamp-legend .stamp { position: static; flex: none; width: 56px; height: 56px; transform: rotate(-12deg); }
+
+/* What Pandoc writes: the Markdown, then what Word shows. */
+.pandoc-band { padding-top: 40px; border-top: 1px solid var(--border); }
+.pandoc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.pandoc-grid li { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.pandoc-grid h3 { margin: 0; font-size: 1.05rem; }
+/* Taken with Word zoomed in: shown at about the size of a page's text, never stretched to the card. */
+.pandoc-grid img { width: auto; max-width: 100%; max-height: 140px; margin-top: auto; align-self: flex-start; border-radius: 6px; background: #ffffff; }
+
 /* --- footer --- */
 
 .site-footer { padding-top: 20px; padding-bottom: 32px; border-top: 1px solid var(--border); font-size: 0.88rem; color: var(--muted); }
@@ -798,7 +901,9 @@ button {
 /* --- narrower screens --- */
 
 @media (max-width: 960px) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .hero, .hero:has(.hero-shot) { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .feature { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .feature.flip .feature-text { order: 0; }
   .hero-art { max-width: 460px; }
   .tool-shot { max-width: 640px; }
 }
@@ -808,6 +913,13 @@ button {
   .side { position: static; }
   textarea { min-height: 45vh; }
   .how-steps, .tiles, .faq-list, .feature-list, .elsewhere .tiles { grid-template-columns: minmax(0, 1fr); }
+  .pandoc-grid { grid-template-columns: minmax(0, 1fr); }
+  .feature.back .feature-shot { grid-template-columns: minmax(0, 1fr); }
+  .back-arrow { justify-self: center; transform: rotate(90deg); }
+  [dir="rtl"] .back-arrow { transform: rotate(90deg); }
+  /* Turned, a stamp's box is wider than itself: kept inside the page's margin, never past its edge. */
+  .stamp { width: 72px; height: 72px; inset-block-start: -18px; inset-inline-start: 0; }
+  .feature.flip .stamp { inset-inline-end: 0; }
 }
 
 @media (max-width: 480px) {

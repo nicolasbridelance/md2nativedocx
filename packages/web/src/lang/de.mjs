@@ -192,9 +192,9 @@ export const pageText = {
   'markdown-to-word': {
     title: 'Markdown in Word, Mermaid-Diagramme als bearbeitbare Formen',
     description: 'Kostenloser Konverter von Markdown in Word (.docx), der Mermaid- und PlantUML-Diagramme in bearbeitbare Word-Formen, SmartArt und Diagramme verwandelt, nicht in Bilder. Läuft vollständig in Ihrem Browser: Nichts wird gesendet.',
-    titleLead: 'Markdown in Word,',
-    titleAccent: 'mit Diagrammen',
-    tagline: 'Fügen Sie Markdown mit Mermaid- oder PlantUML-Diagrammen ein und erhalten Sie ein Word-Dokument, in dem jedes Diagramm aus echten, bearbeitbaren Formen, SmartArt oder Diagrammen besteht. Keine Bilder.',
+    titleLead: 'Dasselbe Dokument,',
+    titleAccent: 'in Markdown und in Word',
+    tagline: 'Schreiben Sie in Markdown, teilen Sie in Word, kehren Sie zu Markdown zurück. Tabellen, Formeln, Überarbeitungen und Mermaid- oder PlantUML-Diagramme bleiben bearbeitbar, in beide Richtungen.',
     catalog: 'Markdown → Word',
     catalogText: 'Ein ganzes Dokument, seine Diagramme als Word-Formen, SmartArt und Diagramme.',
   },
@@ -716,4 +716,210 @@ export const policyText = {
       },
     ],
   },
+};
+
+/** The home page's showcase (home-showcase.mjs): same keys as en.mjs. @type {import('./en.mjs').HomeText} */
+export const homeText = {
+  convert: 'Dokument konvertieren',
+  wordToMarkdown: 'Word → Markdown',
+  alsoIn: 'Auch in {word}, {vscode}, {cli} und für Ihre {agents}.',
+  alsoInNames: { word: 'Word', vscode: 'VS Code', cli: 'der Kommandozeile', agents: 'KI-Agenten' },
+  heroShotAlt: 'Word mit einem Flussdiagramm „Boutique en ligne“: Ein Feld ist ausgewählt und zeigt seine Ziehpunkte, die Registerkarte Formformat ist geöffnet.',
+  heroShotTag: 'Das echte Word, kein Bild',
+  getTitle: 'Was Sie bekommen',
+  getIntro: 'Aufnahmen von Word, PowerPoint und LibreOffice, per Skript erstellt und nur zugeschnitten. Word ist hier auf Französisch, in allen Sprachen dieser Website.',
+  stamp: 'Nur hier',
+  stampLegend: 'Dieser Stempel markiert, was kein anderer Markdown-zu-Word-Konverter kann, den wir ausprobiert haben.',
+  tryIt: 'Ausprobieren',
+  openDocx: '.docx öffnen',
+  features: {
+    shapes: {
+      kicker: 'Diagramme',
+      title: 'Word-Formen, kein Bild',
+      text: 'Jedes Feld lässt sich an Ort und Stelle neu beschriften und verschieben; seine Pfeile bleiben verbunden. Ihre Kollegen bearbeiten das Diagramm, ohne Mermaid zu kennen. Alle 32 Mermaid-Typen und 14 PlantUML-Typen.',
+      alt: 'Word mit einem Flussdiagramm „Boutique en ligne“ aus Formen: Ein Feld ist ausgewählt, die Registerkarte Formformat ist geöffnet.',
+    },
+    smartart: {
+      kicker: 'SmartArt',
+      title: 'Ein Zyklus wird echtes SmartArt',
+      text: 'Prozesse, Zyklen, Organigramme und Mindmaps kommen als SmartArt an: Farben, Stil und Text ändern Sie über das Menüband von Word.',
+      alt: 'Word mit einem Zyklus Planen, Ausführen, Prüfen, Handeln als SmartArt, Textbereich geöffnet, Registerkarte SmartArt-Entwurf aktiv.',
+    },
+    charts: {
+      kicker: 'Diagramme mit Daten',
+      title: 'Diagramme mit bearbeitbaren Daten',
+      text: 'Kreis-, Balken-, Linien- und Netzdiagramme werden zu Word-Diagrammen. Rechtsklick, Daten bearbeiten: Die Tabelle öffnet sich.',
+      alt: 'Word mit einem ausgewählten Balken- und Liniendiagramm der Website-Besucher, Registerkarte Diagrammentwurf aktiv.',
+    },
+    revisions: {
+      kicker: 'Überarbeitungen',
+      title: 'Nachverfolgte Änderungen und Kommentare, in beide Richtungen',
+      text: 'In CriticMarkup geschriebene Einfügungen, Löschungen und Kommentare werden zu Word-Überarbeitungen, die man annimmt oder ablehnt, mit ihrem Autor; die in Word gemachten kommen als CriticMarkup zurück.',
+      alt: 'Word, Registerkarte Überprüfen: Text mit unterstrichenen Einfügungen, Löschungen und einem Kommentar am Rand, ein Hinweiskasten und ein Flussdiagramm.',
+    },
+    figures: {
+      kicker: 'Beschriftungen',
+      title: 'Beschriftungen, Querverweise und Abbildungsverzeichnisse',
+      text: 'Nummerierte Abbildungen und Tabellen, Verweise wie „Abbildung 1“, die Word aktuell hält, und Abbildungs- und Tabellenverzeichnisse, von Word gefüllt. Eine Zeile im Vorspann genügt: lof: true.',
+      alt: 'Word, Registerkarte Referenzen: unter dem Titel ein Abbildungsverzeichnis und ein Tabellenverzeichnis mit Seitenzahlen.',
+    },
+    back: {
+      kicker: 'Rückweg',
+      title: 'Zurück zu Markdown, Diagramme inklusive',
+      text: 'Eine in Word gelesene und korrigierte .docx wird wieder zu Markdown. Jedes Diagramm behält seinen Mermaid- oder PlantUML-Text in der Datei: Auf dem Rückweg finden Sie den Code wieder, mit den in Word gemachten Änderungen.',
+      alt: 'Das Flussdiagramm in Word und sein Mermaid-Code, zurück in Markdown.',
+    },
+    pptx: {
+      kicker: 'PowerPoint',
+      title: 'Dasselbe Diagramm als Folie',
+      text: 'Wählen Sie .pptx: Jedes Diagramm wird eine Folie aus PowerPoint-Formen, betitelt mit der Zwischenüberschrift davor.',
+      alt: 'PowerPoint mit der Folie „Boutique en ligne“ aus Formen.',
+    },
+    odt: {
+      kicker: 'LibreOffice',
+      title: 'Und als .odt, mit echten Zeichnungen',
+      text: 'Für LibreOffice und Verwaltungen, die OpenDocument verlangen: Flussdiagramme sind LibreOffice-Zeichnungen, Verbinder inklusive.',
+      alt: 'LibreOffice Writer mit einem Flussdiagramm aus Formen: eine orange Entscheidung, violette Schritte, eine Gruppe Versand.',
+    },
+  },
+  pandocTitle: 'Das ganze Dokument, geschrieben von Pandoc',
+  pandocText: 'Überschriften in Word-Formatvorlagen, Tabellen, Formeln, Zitate, Fußnoten: Pandoc schreibt sie, der Dokumentkonverter von John MacFarlane und seinen Mitwirkenden, und zwar sehr gut. Wir haben ihn für Word eingestellt.',
+  pandocItems: {
+    equation: { title: 'Formeln', alt: 'Eine in LaTeX geschriebene Summe, von Word als bearbeitbare Formel angezeigt.' },
+    table: { title: 'Tabellen', alt: 'Eine Budgettabelle über zwei Jahre in Word, mit Beschriftung und rechtsbündigen Beträgen.' },
+    citations: { title: 'Zitate und Literaturverzeichnis', alt: 'Ein Literaturabschnitt in Word, der Knuth und Lamport aufführt.' },
+    footnote: { title: 'Fußnoten', alt: 'Eine Word-Fußnote mit kleinen Formeln.' },
+  },
+  workingTitle: 'Das Dokument, das arbeitet',
+  workingText: 'Gelesen, kommentiert, zurückgeschickt: Das Dokument tut in Word, was man von einem Word-Dokument erwartet, und kommt dann zu Markdown zurück.',
+  formatsTitle: 'Derselbe Text, als Folien oder .odt',
+};
+
+/** The home page's own examples (home-showcase.mjs): same keys as en.mjs. */
+export const tryExamples = {
+  smartart: `# Von der Idee zum Start
+
+${FENCE}mermaid
+flowchart LR
+  A[Idee] --> B[Entwurf] --> C[Entwicklung] --> D[Start]
+${FENCE}
+
+# Wer macht was
+
+${FENCE}mermaid
+flowchart TD
+  D[Leitung] --> V[Vertrieb]
+  D --> P[Produkt]
+  D --> S[Support]
+  P --> W[Web]
+  P --> M[Mobil]
+${FENCE}
+
+# Nächste Version
+
+${FENCE}mermaid
+mindmap
+  root((Nächste Version))
+    Qualität
+      Mehr Tests
+      Schnellere CI
+    Nutzer
+      Rückmeldungen
+      Dokumentation
+${FENCE}
+`,
+  charts: `# Halbjahresbilanz
+
+${FENCE}mermaid
+xychart-beta
+  title "Website-Besucher (Tausend)"
+  x-axis [Jan, Feb, Mär, Apr, Mai, Jun]
+  y-axis "Tausend" 0 --> 60
+  bar "Besucher" [12, 18, 24, 31, 40, 52]
+  line "Ziel" [10, 16, 22, 30, 38, 50]
+${FENCE}
+
+${FENCE}mermaid
+pie
+  title Marketingbudget
+  "Soziale Medien" : 42
+  "Messen" : 23
+  "Inhalte" : 20
+  "Werbung" : 15
+${FENCE}
+`,
+  pandoc: `---
+title: Machbarkeitsstudie
+references:
+- id: knuth
+  type: book
+  author: [{family: Knuth, given: Donald E.}]
+  title: The TeXbook
+  issued: {date-parts: [[1984]]}
+  publisher: Addison-Wesley
+- id: lamport
+  type: book
+  author: [{family: Lamport, given: Leslie}]
+  title: "LaTeX: A Document Preparation System"
+  issued: {date-parts: [[1994]]}
+  publisher: Addison-Wesley
+---
+
+# Kosten
+
+Die Gesamtkosten folgen der üblichen Formel[^1], aufgestellt schon in der ersten Studie [@knuth]:
+
+$$C = \\sum_{k=1}^{n} \\frac{q_k \\, p_k}{(1 + r)^k}$$
+
+| Posten | Jahr 1 | Jahr 2 | Änderung |
+|:-------|-------:|-------:|---------:|
+| Hardware | 12.000 € | 4.000 € | −67 % |
+| Lizenzen | 3.500 € | 3.600 € | +3 % |
+| Schulung | 2.000 € | 500 € | −75 % |
+| **Summe** | **17.500 €** | **8.100 €** | **−54 %** |
+
+: Budget über zwei Jahre
+
+Das Layout folgt den Grundsätzen von @lamport, besonders bei Tabellen.
+
+[^1]: Mit $r$ dem Diskontsatz, $q_k$ und $p_k$ Menge und Preis im Jahr $k$.
+
+# Literatur
+`,
+  document: `---
+title: Start des Online-Dienstes
+lang: de-DE
+revision-author: Jonas Weber
+revision-date: 2026-12-16
+lof: true
+lot: true
+---
+
+# Der Weg eines Antrags
+
+Jeder Antrag durchläuft drei Schritte, beschrieben in @fig:weg. Ihre {~~ mittlere ~> mediane ~~} Dauer steht in
+@tbl:dauer{++, gemessen im letzten Quartal++}.
+
+${FENCE}{.mermaid #fig:weg caption="Der Weg eines Antrags"}
+flowchart LR
+  A[Antrag erhalten] --> B{Vollständig?}
+  B -->|ja| C[Bearbeitung]
+  B -->|nein| D[Kunde erinnern]
+  C --> E[Antwort versandt]
+${FENCE}
+
+| Schritt | Dauer | Zuständig |
+|---|---:|---|
+| Prüfung | 1 T | Empfang |
+| Bearbeitung | 3 T | Sachbearbeitung |
+| Antwort | 1 T | Empfang |
+
+: Dauer je Schritt {#tbl:dauer}
+
+> [!IMPORTANT] Garantierte Frist
+> Ein vollständiger Antrag wird in höchstens {--sieben--}{++fünf++} Arbeitstagen beantwortet.
+
+{==Die automatische Erinnerung==}{>>Vor dem Start mit der Rechtsabteilung klären.<<} geht nach
+zwei Tagen ohne Antwort des Kunden hinaus.
+`,
 };

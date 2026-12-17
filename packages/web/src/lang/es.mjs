@@ -192,9 +192,9 @@ export const pageText = {
   'markdown-to-word': {
     title: 'Markdown a Word, diagramas Mermaid como formas editables',
     description: 'Conversor gratuito de Markdown a Word (.docx) que convierte los diagramas Mermaid y PlantUML en formas, SmartArt y gráficos de Word editables, no en imágenes. Funciona por completo en su navegador: no se envía nada.',
-    titleLead: 'Markdown a Word,',
-    titleAccent: 'diagramas incluidos',
-    tagline: 'Pegue Markdown con diagramas Mermaid o PlantUML y obtenga un documento de Word en el que cada diagrama está hecho de formas reales y editables, SmartArt o gráficos. No imágenes.',
+    titleLead: 'El mismo documento,',
+    titleAccent: 'en Markdown y en Word',
+    tagline: 'Escriba en Markdown, comparta en Word, vuelva a Markdown. Tablas, ecuaciones, revisiones y diagramas Mermaid o PlantUML siguen siendo editables, en los dos sentidos.',
     catalog: 'Markdown → Word',
     catalogText: 'Un documento completo, con sus diagramas como formas, SmartArt y gráficos de Word.',
   },
@@ -716,4 +716,210 @@ export const policyText = {
       },
     ],
   },
+};
+
+/** The home page's showcase (home-showcase.mjs): same keys as en.mjs. @type {import('./en.mjs').HomeText} */
+export const homeText = {
+  convert: 'Convertir un documento',
+  wordToMarkdown: 'Word → Markdown',
+  alsoIn: 'También en {word}, {vscode}, {cli} y para sus {agents}.',
+  alsoInNames: { word: 'Word', vscode: 'VS Code', cli: 'la línea de comandos', agents: 'agentes de IA' },
+  heroShotAlt: 'Word con un diagrama de flujo «Boutique en ligne»: un cuadro está seleccionado y muestra sus controladores, la pestaña Formato de forma está abierta.',
+  heroShotTag: 'El Word real, no una imagen',
+  getTitle: 'Lo que obtiene',
+  getIntro: 'Capturas de Word, PowerPoint y LibreOffice, tomadas por un script y solo recortadas. Word está en francés aquí, en todos los idiomas de este sitio.',
+  stamp: 'Solo aquí',
+  stampLegend: 'Este sello marca lo que ningún otro conversor de Markdown a Word que hemos probado hace.',
+  tryIt: 'Probar',
+  openDocx: 'Abrir un .docx',
+  features: {
+    shapes: {
+      kicker: 'Diagramas',
+      title: 'Formas de Word, no una imagen',
+      text: 'Cada cuadro se reescribe en su sitio y se mueve; sus flechas siguen unidas. Sus colegas modifican el diagrama sin conocer Mermaid. Los 32 tipos de Mermaid y 14 de PlantUML.',
+      alt: 'Word con un diagrama de flujo «Boutique en ligne» hecho de formas: un cuadro seleccionado, la pestaña Formato de forma abierta.',
+    },
+    smartart: {
+      kicker: 'SmartArt',
+      title: 'Un ciclo se convierte en un SmartArt de verdad',
+      text: 'Procesos, ciclos, organigramas y mapas mentales llegan como SmartArt: colores, estilo y texto se cambian desde la cinta de Word.',
+      alt: 'Word con un ciclo Planificar, Hacer, Verificar, Actuar en SmartArt, su panel de texto abierto y la pestaña Diseño de SmartArt activa.',
+    },
+    charts: {
+      kicker: 'Gráficos',
+      title: 'Gráficos con datos editables',
+      text: 'Gráficos circulares, de barras, de líneas y radiales se convierten en gráficos de Word. Clic derecho, Editar datos: se abre la hoja de cálculo.',
+      alt: 'Word con un gráfico de barras y líneas de visitantes del sitio seleccionado, pestaña Diseño de gráfico activa.',
+    },
+    revisions: {
+      kicker: 'Revisiones',
+      title: 'Control de cambios y comentarios, en los dos sentidos',
+      text: 'Inserciones, eliminaciones y comentarios escritos en CriticMarkup se convierten en revisiones de Word que se aceptan o rechazan, con su autor; las hechas en Word vuelven como CriticMarkup.',
+      alt: 'Word, pestaña Revisar: texto con inserciones subrayadas, eliminaciones y un comentario en el margen, un recuadro destacado y un diagrama de flujo.',
+    },
+    figures: {
+      kicker: 'Leyendas',
+      title: 'Leyendas, referencias cruzadas e índices de figuras',
+      text: 'Figuras y tablas numeradas, referencias como «figura 1» que Word mantiene al día, e índices de figuras y de tablas rellenados por Word. Basta una línea en el encabezado: lof: true.',
+      alt: 'Word, pestaña Referencias: bajo el título, un índice de figuras y una lista de tablas con sus números de página.',
+    },
+    back: {
+      kicker: 'Vuelta',
+      title: 'Volver a Markdown, diagramas incluidos',
+      text: 'Un .docx revisado y corregido en Word vuelve a Markdown. Cada diagrama guarda su texto Mermaid o PlantUML en el archivo: a la vuelta, recupera el código, con los retoques hechos en Word.',
+      alt: 'El diagrama de flujo en Word y su código Mermaid de vuelta en Markdown.',
+    },
+    pptx: {
+      kicker: 'PowerPoint',
+      title: 'El mismo diagrama, en diapositiva',
+      text: 'Elija .pptx: cada diagrama se convierte en una diapositiva hecha de formas de PowerPoint, titulada con el subtítulo que la precede.',
+      alt: 'PowerPoint con la diapositiva «Boutique en ligne», hecha de formas.',
+    },
+    odt: {
+      kicker: 'LibreOffice',
+      title: 'Y en .odt, con dibujos de verdad',
+      text: 'Para LibreOffice y las administraciones que piden OpenDocument: los diagramas de flujo son dibujos de LibreOffice, conectores incluidos.',
+      alt: 'LibreOffice Writer con un diagrama de flujo en formas: una decisión naranja, pasos violetas y un grupo Envío.',
+    },
+  },
+  pandocTitle: 'El documento entero, escrito por Pandoc',
+  pandocText: 'Títulos con estilos de Word, tablas, ecuaciones, citas, notas: los escribe Pandoc, el conversor de documentos de John MacFarlane y sus colaboradores, y lo hace muy bien. Nosotros lo hemos ajustado para Word.',
+  pandocItems: {
+    equation: { title: 'Ecuaciones', alt: 'Un sumatorio escrito en LaTeX, mostrado por Word como ecuación editable.' },
+    table: { title: 'Tablas', alt: 'Una tabla de presupuesto a dos años en Word, con su leyenda y los importes alineados a la derecha.' },
+    citations: { title: 'Citas y bibliografía', alt: 'Una sección de referencias en Word que cita a Knuth y Lamport.' },
+    footnote: { title: 'Notas al pie', alt: 'Una nota al pie de Word con pequeñas fórmulas.' },
+  },
+  workingTitle: 'El documento que trabaja',
+  workingText: 'Revisado, anotado, devuelto: el documento hace en Word lo que se espera de un documento de Word, y luego vuelve a Markdown.',
+  formatsTitle: 'El mismo texto, en diapositivas o en .odt',
+};
+
+/** The home page's own examples (home-showcase.mjs): same keys as en.mjs. */
+export const tryExamples = {
+  smartart: `# De la idea al lanzamiento
+
+${FENCE}mermaid
+flowchart LR
+  A[Idea] --> B[Maqueta] --> C[Desarrollo] --> D[Lanzamiento]
+${FENCE}
+
+# Quién hace qué
+
+${FENCE}mermaid
+flowchart TD
+  D[Dirección] --> V[Ventas]
+  D --> P[Producto]
+  D --> S[Soporte]
+  P --> W[Web]
+  P --> M[Móvil]
+${FENCE}
+
+# Próxima versión
+
+${FENCE}mermaid
+mindmap
+  root((Próxima versión))
+    Calidad
+      Más pruebas
+      CI más rápida
+    Usuarios
+      Comentarios
+      Documentación
+${FENCE}
+`,
+  charts: `# Balance del semestre
+
+${FENCE}mermaid
+xychart-beta
+  title "Visitantes del sitio (miles)"
+  x-axis [ene, feb, mar, abr, may, jun]
+  y-axis "Miles" 0 --> 60
+  bar "Visitantes" [12, 18, 24, 31, 40, 52]
+  line "Objetivo" [10, 16, 22, 30, 38, 50]
+${FENCE}
+
+${FENCE}mermaid
+pie
+  title Presupuesto de marketing
+  "Redes sociales" : 42
+  "Ferias" : 23
+  "Contenidos" : 20
+  "Publicidad" : 15
+${FENCE}
+`,
+  pandoc: `---
+title: Estudio de viabilidad
+references:
+- id: knuth
+  type: book
+  author: [{family: Knuth, given: Donald E.}]
+  title: The TeXbook
+  issued: {date-parts: [[1984]]}
+  publisher: Addison-Wesley
+- id: lamport
+  type: book
+  author: [{family: Lamport, given: Leslie}]
+  title: "LaTeX: A Document Preparation System"
+  issued: {date-parts: [[1994]]}
+  publisher: Addison-Wesley
+---
+
+# Los costes
+
+El coste total sigue la fórmula habitual[^1], planteada desde el primer estudio [@knuth]:
+
+$$C = \\sum_{k=1}^{n} \\frac{q_k \\, p_k}{(1 + r)^k}$$
+
+| Partida | Año 1 | Año 2 | Variación |
+|:--------|------:|------:|----------:|
+| Equipos | 12 000 € | 4000 € | −67 % |
+| Licencias | 3500 € | 3600 € | +3 % |
+| Formación | 2000 € | 500 € | −75 % |
+| **Total** | **17 500 €** | **8100 €** | **−54 %** |
+
+: Presupuesto a dos años
+
+La maquetación sigue los principios de @lamport, sobre todo en las tablas.
+
+[^1]: Con $r$ la tasa de descuento, $q_k$ y $p_k$ la cantidad y el precio del año $k$.
+
+# Referencias
+`,
+  document: `---
+title: Apertura del servicio en línea
+lang: es-ES
+revision-author: Lucía Martín
+revision-date: 2026-12-16
+lof: true
+lot: true
+---
+
+# El recorrido de una solicitud
+
+Cada solicitud pasa por tres etapas, descritas en la @fig:recorrido. Su duración
+{~~ media ~> mediana ~~} figura en la @tbl:duraciones{++, medida en el último trimestre++}.
+
+${FENCE}{.mermaid #fig:recorrido caption="El recorrido de una solicitud"}
+flowchart LR
+  A[Solicitud recibida] --> B{¿Completa?}
+  B -->|sí| C[Tramitación]
+  B -->|no| D[Recordatorio al cliente]
+  C --> E[Respuesta enviada]
+${FENCE}
+
+| Etapa | Duración | Responsable |
+|---|---:|---|
+| Verificación | 1 d | Recepción |
+| Tramitación | 3 d | Servicio de gestión |
+| Respuesta | 1 d | Recepción |
+
+: Duración por etapa {#tbl:duraciones}
+
+> [!IMPORTANT] Plazo garantizado
+> Una solicitud completa recibe respuesta en {--siete--}{++cinco++} días hábiles como máximo.
+
+{==El recordatorio automático==}{>>A validar con el servicio jurídico antes de la apertura.<<} sale
+tras dos días sin respuesta del cliente.
+`,
 };

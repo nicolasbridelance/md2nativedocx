@@ -87,6 +87,8 @@ copyFileSync(here('../../vscode-extension/docs/demo-vscode.gif'), `${dist}/tools
 copyFileSync(here('../src/styles.css'), `${dist}/styles.css`);
 // The fonts styles.css names, with their license (made by scripts/build-fonts.py, committed).
 cpSync(here('../assets/fonts'), `${dist}/fonts`, { recursive: true });
+// The home page's captures of the real Word, PowerPoint and LibreOffice (home-showcase.mjs, docs/showcase/site/).
+cpSync(here('../assets/showcase'), `${dist}/showcase`, { recursive: true });
 // The live preview's frame and its page style (live-preview.mjs).
 copyFileSync(here('../src/preview.html'), `${dist}/preview.html`);
 copyFileSync(here('../src/preview.css'), `${dist}/preview.css`);

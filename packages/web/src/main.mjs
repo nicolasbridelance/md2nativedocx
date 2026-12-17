@@ -8,6 +8,7 @@ import { setUpLanguageMenu, store } from './site-nav.mjs';
 import { EXAMPLES } from './examples.mjs';
 import { instantPreviewPath, showsInstantPreview } from './instant-preview.mjs';
 import { pageById } from './site-pages.mjs';
+import { TRIES } from './home-showcase.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
 import { suggestedFormat } from './format-choice.mjs';
 import { documentLanguageTag } from '../../cli/src/documentLanguage.mjs';
@@ -739,6 +740,39 @@ $('clear').addEventListener('click', () => {
   setText('');
   editor.focus();
 });
+
+// --- the home page's converter panel and its showcase (home-showcase.mjs) --------------------------------
+
+/** On the home page, the converter is a panel under the heading, unfolded on request (audit-site-2026-12.md §8). */
+const fold = document.querySelector('.layout.fold');
+
+function unfold() {
+  if (!fold || fold.classList.contains('open')) return;
+  fold.classList.add('open');
+  for (const opener of document.querySelectorAll('[data-open][aria-expanded]')) opener.setAttribute('aria-expanded', 'true');
+  // Drawn while the panel was out of sight: drawn again now that it has its size.
+  preview.refresh();
+}
+
+// The hero's buttons and each feature's "Try it": links to #convert, which shows the panel without the script too.
+for (const link of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll('a[data-open], a[data-try]'))) {
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    const id = /** @type {keyof typeof TRIES | undefined} */ (link.dataset.try);
+    if (id && TRIES[id]) {
+      hideWordNote();
+      chosenFormat = TRIES[id].format;
+      setText(TRIES[id].examples[lang]);
+    }
+    unfold();
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('convert').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+    // Word → Markdown asks for the document right away: still within the click, as browsers require.
+    if (link.dataset.open === 'docx') fileInput.click();
+    else editor.focus({ preventScroll: true });
+  });
+}
+if (location.hash === '#convert') unfold();
 
 const wrap = $('editor-wrap');
 wrap.addEventListener('dragover', (event) => {
