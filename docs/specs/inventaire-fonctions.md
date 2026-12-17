@@ -42,14 +42,17 @@ contributeurs (GPL-2.0-or-later, [pandoc.org](https://pandoc.org)).
 | Équations LaTeX (`$…$`, `$$…$$`) en équations Word modifiables | Partout | Pandoc |
 | Blocs de code avec coloration syntaxique | Partout | Pandoc |
 | Images avec légende et taille (`{width=60%}`) | Partout sauf M (images non lues) | Pandoc |
-| Notes de bas de page | Partout | Pandoc |
+| Notes de bas de page (vraies notes Word, renumérotées par Word) | Partout | Pandoc |
 | Liens cliquables | Partout | Pandoc |
 | Bloc de titre depuis l'en-tête YAML (`title`, `author`, `date`) et propriétés du document | Partout | Pandoc |
 | OpenXML brut dans le Markdown (saut de page…) | Partout | Pandoc |
-| Gabarit Word d'entreprise (`--reference-doc`) : styles, polices, couleurs, en-têtes, pieds | V C F | Pandoc |
+| Gabarit Word d'entreprise (`--reference-doc`) : styles, polices, couleurs, **en-têtes et pieds de page du gabarit repris tels quels** (logo, mentions, champs qu'il contient) | V C F | Pandoc |
 | Lecture de tout le Markdown de Pandoc (CommonMark, GFM et extensions) | Partout | Pandoc |
 
 ### 1.2 Ce que nous ajoutons au document
+
+Champs Word écrits par le projet : `TOC` (avec Pandoc), `SEQ` et `REF` (légendes et renvois), `PAGE` (pied).
+Tous se mettent à jour par F9, comme ceux qu'on insère à la main.
 
 | Fonction | Où | Qui | Tampon |
 |---|---|---|---|
@@ -58,7 +61,8 @@ contributeurs (GPL-2.0-or-later, [pandoc.org](https://pandoc.org)).
 | Tableaux larges sur leur propre page paysage (avec leur titre) | V C | Nous | |
 | Diagrammes trop petits déplacés en page paysage (texte < 7 pt) | V C M | Nous | |
 | Mise en page sans gabarit : format, orientation, marges, polices, taille, interligne, justification, couleur d'accent, fond d'en-tête de tableau, numéro de page en pied | V C (variables) | Pandoc+ | |
-| Table des matières (champ Word, profondeur réglable) | Partout | Pandoc+ | |
+| Table des matières (champ Word `TOC`, profondeur réglable, mise à jour par F9) | Partout | Pandoc+ | |
+| Numéro de page en pied (champ `PAGE`) sans gabarit ; pages avant une section paysage numérotées aussi | V C (option) | Nous | |
 | **Encadrés** GitHub (`> [!NOTE]`…), Obsidian (`> [!info] Titre`) et Quarto (`::: callout-tip`) en encadrés Word aux styles de tableau « Callout » | Partout | Nous | oui |
 | **Légendes numérotées** (`{#fig:…}`, `{#tbl:…}`, syntaxe pandoc-crossref et Quarto) en **vrais champs Word** : F9 renumérote, table des illustrations | Partout | Nous | oui |
 | **Renvois** (`@fig:…`, `[-@tbl:…]`, `[@fig:a; @fig:b]`) en champs Word : Ctrl+clic mène à la figure ; mot « Figure » dans la langue du document | Partout | Nous | oui |
@@ -72,6 +76,19 @@ contributeurs (GPL-2.0-or-later, [pandoc.org](https://pandoc.org)).
 | Bloc de code laissé ouvert réparé avec un avertissement (au lieu d'avaler la fin du document) | Partout | Nous | |
 | Texte de remplacement de chaque diagramme (accessibilité, vérificateur de Word) | Partout | Nous | |
 | Nom du fichier produit comme Word le ferait (titre, sinon première ligne), horodaté pour ne jamais écraser | S V O W | Nous | |
+
+### 1.3 Pas encore
+
+Relevé le 2026-12-17, pour décider ce qui vaut d'être fait. Rien de tout cela n'est promis sur le site.
+
+| Manque | Aujourd'hui | Note |
+|---|---|---|
+| Texte d'en-tête et de pied sans gabarit (titre, auteur, mention « Confidentiel ») | seulement le numéro de page | depuis le YAML, dans le gabarit généré (règle 7 : `word/footer1.xml` déjà permis, un en-tête serait un nouveau fichier à autoriser) |
+| « Page 3 sur 12 » (`NUMPAGES`), première page sans numéro | `PAGE` seul | même endroit |
+| Date, titre, auteur en champs (`DATE`, `DOCPROPERTY`) | texte figé dans le bloc de titre | |
+| Notes de fin | aucune | Pandoc n'écrit que des notes de bas de page |
+| Table des illustrations et des tableaux générée | Word la crée en un clic (Références › Insérer une table des illustrations), nos légendes étant des champs `SEQ` | |
+| Bibliographie en champs reprenables par Zotero ou par la bibliographie de Word | texte figé par citeproc | gros chantier, à peser |
 
 ---
 
