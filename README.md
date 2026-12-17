@@ -16,7 +16,7 @@ reviewer's remark is a line in brackets. `md2nativedocx` goes further: it writes
 | You write in Markdown | The reader gets in Word |
 |---|---|
 | `# Headings`, lists, **bold**, footnotes | Word's heading and list styles, the Navigation Pane, real footnotes |
-| `--toc` | A table of contents field, refreshed when Word opens the file |
+| `--toc`, `lof: true`, `lot: true` | A table of contents titled in the document's language, and Word's tables of figures and of tables, already filled in |
 | Tables | Word tables whose header row repeats on every page; optionally on their own landscape page |
 | `$E = mc^2$`, `$$…$$` | Word equations you edit with Word's equation editor |
 | ` ```mermaid `, ` ```plantuml ` | Shapes with attached connectors, **SmartArt**, or **Word charts** with *Edit Data*, never a picture |
@@ -25,7 +25,8 @@ reviewer's remark is a line in brackets. `md2nativedocx` goes further: it writes
 | `[@smith2020]` with a `.bib` and a `.csl` | Formatted citations and a bibliography, in the citation style you name |
 | `{++added++}` `{--removed--}` `{>>remark<<}` | **Tracked changes and comments**: Accept, Reject and Reply in Word's Review tab |
 | `> [!WARNING]`, Obsidian and Quarto callouts | A coloured box with its title, in table styles you restyle from Word's *Table Design* |
-| Front matter `title`, `author`, `date`, `lang` | The title block, the document properties, and the language Word checks spelling in |
+| Front matter `title`, `author`, `date`, `lang` | The title block, the document properties, and the language Word checks spelling in; right to left for Arabic, Hebrew, Persian |
+| Front matter `headertext`, `footertext`, `page-numbering: "1 / 1"`, `titlepage: true` | A header and footer with real page fields ("Page 2 of 4"), and the title alone on page 1: Pandoc's own keys, so the same Markdown gives the same PDF |
 | Your company's `.docx` template | Its styles, fonts, colours, headers and footers; or page size, margins and fonts set in options |
 
 Every file is checked against the schema Word itself enforces, with Microsoft's own Open XML SDK, before you

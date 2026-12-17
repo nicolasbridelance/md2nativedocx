@@ -18,7 +18,9 @@ One click exports your Markdown to a complete `.docx`, and each element arrives 
 | `[@key]` with a bibliography | Formatted citations and a bibliography in the style you choose |
 | `{++…++}`, `{--…--}`, `{>>…<<}` (CriticMarkup) | Tracked changes and comments to accept, reject or answer |
 | `> [!NOTE]`, Obsidian and Quarto callouts | Coloured boxes in table styles you restyle from Word |
-| Front matter `title`, `author`, `lang` | Title block, document properties, spell-check language |
+| Front matter `title`, `author`, `lang` | Title block, document properties, spell-check language; right to left for Arabic, Hebrew, Persian |
+| Table of contents, `lof: true`, `lot: true` | A table of contents in the document's language, Word's tables of figures and tables already filled in |
+| Front matter `headertext`, `footertext`, `page-numbering: "1 / 1"`, `titlepage: true` | Header and footer with real page fields ("Page 2 of 4"), a title page of its own |
 
 Your page layout, fonts and company template (`md2nativedocx.referenceDocument`) apply to all of it. The
 diagrams are where the difference shows most. Elsewhere they become pictures, and fixing a typo in one box
