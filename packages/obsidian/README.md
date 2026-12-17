@@ -33,7 +33,9 @@ Simplified Chinese, and English otherwise.
 | `![[image.png]]`, `![[image.png\|300]]`, `![](image.png)` | The image, from the vault (PNG, JPEG, GIF, BMP, SVG) |
 | `![[Note]]`, `![[Note#Heading]]`, `![[Note#^block]]` on a line of its own | The note, section or block, in its place |
 | `%% comments %%`, block ids `^abc` | Left out |
-| Front matter (`title`, `author`, `lang`…) | The document's title block and properties |
+| Front matter (`title`, `author`, `lang`…) | The document's title block and properties; right to left for `lang: ar`, `he`, `fa` |
+| Front matter `headertext`, `footertext`, `page-numbering: "1 / 1"`, `titlepage: true` | A header and footer with page fields ("Page 2 of 4"), a title page of its own (`.docx`) |
+| Front matter `lof: true`, `lot: true` | Tables of figures and of tables, already filled in |
 
 The engine is the one of the [browser converter](https://md2nativedocx.com/), so the rest of what
 md2nativedocx does works in a note too: LaTeX math as Word equations, `{#fig:x}` captions and `@fig:x`

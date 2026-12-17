@@ -156,9 +156,15 @@ equations). On top of that:
 | `[@key]` with `bibliography:` / `references:` or `--bibliography` | Citations and a bibliography in the `--csl` style (Chicago author-date by default) |
 | `{++…++}`, `{--…--}`, `{~~a~>b~~}`, `{>>…<<}`, `{==…==}` | Tracked changes, comments and highlight; author from `revision-author:` or `author:` |
 | `> [!NOTE]`…, `> [!info] Title`, `::: {.callout-tip}` | A one-column table in the `Callout Note`… table styles of the template |
-| `--toc` | A table of contents field, refreshed when Word opens the file |
+| `--toc` | A table of contents field, refreshed when Word opens the file, titled in the document's language |
+| `lof: true`, `lot: true` in the front matter | Word's tables of figures and of tables, already filled in (`.odt`: LibreOffice's indexes) |
+| `headertext`, `footertext` (one value centred, two left and right) | A header and a footer, in the template's `Header` and `Footer` styles |
+| `page-numbering: "1 / 1"` (or `"1"`, `"i"`, `"A"`, `none`) | `PAGE` and `NUMPAGES` fields: "Page 2 of 4" in the document's language |
+| `titlepage: true` | The title block alone on page 1, without header or footer |
 
-The `.odt` gets the callouts, caption and reference fields, citations and real tracked changes too. Per
+The header, footer and page keys are Pandoc's own (ConTeXt's and Typst's), so the same Markdown gives the same
+PDF; they apply to the `.docx` for now, and a template of your own (`--reference-doc`) keeps its own header and
+footer, with a warning. The `.odt` gets the callouts, caption and reference fields, citations and real tracked changes too. Per
 diagram type: [`docs/coverage.md`](https://github.com/nicolasbridelance/md2nativedocx/blob/main/docs/coverage.md).
 
 ### Diagram settings
