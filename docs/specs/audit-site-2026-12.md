@@ -149,3 +149,47 @@ Bon socle : `hreflang` réciproques, sitemap de 90 adresses, JSON-LD, `llms.txt`
 
 Hors périmètre de cet audit : la section « A limit to name » de `VISION.md`, périmée depuis l'ADR 0018 (0.29.0),
 a disparu à la réécriture du 2026-12-16.
+
+## 6. Charte : police et couleur (planche du 2026-12-17)
+
+Planche rendue dans Edge à 1440 px : [`audit-site-2026-12/planche-identite.png`](audit-site-2026-12/planche-identite.png)
+(chaque police dans les sept langues, la piste couleur en clair et en sombre). Les polices y sont réduites comme
+elles le seraient sur le site, ce qui donne les poids ci-dessous.
+
+**Contraintes.** Sept langues sur quatre écritures : latin (fr, en, de, es), cyrillique (ru), chinois (zh), arabe
+(ar). Aucune police chinoise ne tient dans le budget (plusieurs Mo) : le chinois **reste en police système**, quoi
+qu'on choisisse. Aucune police latine retenue ne dessine l'arabe : il faut une **seconde police pour les seules
+pages arabes**. Le découpage par écriture (`unicode-range`, un WOFF2 par écriture) fait qu'un visiteur ne télécharge
+que ce que sa page affiche. Aucune police CC0 de qualité couvrant latin et cyrillique n'a été trouvée : les
+candidates sont toutes sous OFL, licence déjà validée le 2026-12-16.
+
+**Mesures** (WOFF2, police variable gardée de 400 à 800, réduite par écriture) :
+
+| Police | Latin | + cyrillique | Arabe | Remarque |
+|---|---|---|---|---|
+| **IBM Plex Sans** | 36 Ko | +22 Ko | famille sœur *Plex Sans Arabic* (2 fichiers fixes, ≈ 74 Ko) | graisse max 700 ; *Plex Mono* pour le code ; `I l 1` bien distincts |
+| Source Sans 3 (Adobe) | 48 Ko | +26 Ko | non : Readex Pro ou Vazirmatn | humaniste, très lisible en texte courant |
+| Noto Sans (Google) | 39 Ko | +14 Ko | Noto Sans Arabic 100 Ko : trop lourd | neutre, couverture maximale |
+| Inter | 47 Ko | +13 Ko | non | la police de la plupart des sites SaaS : l'allure générique que §4.2 veut quitter |
+| Atkinson Hyperlegible Next, Public Sans | 18–22 Ko | **pas de cyrillique** | non | écartées : le russe tomberait sur une autre police |
+
+Polices arabes seules : Readex Pro 16 Ko, Vazirmatn 32 Ko, IBM Plex Sans Arabic ≈ 74 Ko.
+
+**Couleur.** Deux pistes sur la planche, toutes deux AA :
+- **A. Violet de la marque, seul** : texte `#1f1735` (17,0:1), liens et bouton `#5a3dd6` (6,8:1), gris `#5f5873`
+  (6,7:1) ; en sombre `#b3a4ff` sur `#13101c` (8,7:1). Les teintes Word / PowerPoint / LibreOffice ne restent que
+  sur le choix du format. Titre sans dégradé (lisible en contraste élevé, §4.3 point 12).
+- **B. Bleu « document », seul** : le bleu actuel du format Word devient la couleur du site, le violet ne reste
+  que dans l'icône. Plus sage, mais c'est le bleu de l'univers Office et des trois concurrents, et le choix
+  « Word » perd sa couleur propre.
+
+**Recommandation de l'agent.** IBM Plex Sans + IBM Plex Sans Arabic (+ Plex Mono dans l'éditeur), piste A. Une seule
+famille dessinée pour le latin, le cyrillique et l'arabe, ce qu'aucune autre candidate n'offre ; un caractère
+« technique et documentaire » qui va au projet, sans l'allure SaaS d'Inter ; la plus légère en latin (36 Ko). Si
+les 74 Ko de l'arabe gênent, Readex Pro (16 Ko) la remplace sur les pages arabes. Ce qui reste à trancher par le
+mainteneur : la police, la piste couleur, l'arabe (Plex Sans Arabic ou Readex Pro).
+
+**Ce que l'adoption demandera** (TODO, section « Site à la hauteur de la promesse ») : WOFF2 réduits construits par
+un script du dépôt depuis les fichiers officiels épinglés par SHA-256, `font-src 'self'` dans la CSP, OFL ajoutée à
+`ALLOWED_LICENSES` pour les polices seulement, notice dans `THIRD_PARTY_NOTICES.txt`, ligne dans
+`docs/compliance/legal.md`.

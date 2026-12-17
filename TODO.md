@@ -199,7 +199,7 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   NVDA + clavier + zoom 200 % + contraste élevé consigné dans `TESTING.md`.
 - [ ] **Identité** : une seule couleur maîtresse. Une police hébergée sous licence OFL, ~60 Ko (**validé par le
   mainteneur le 2026-12-16**) : servie par le site lui-même (`font-src 'self'`), WOFF2 réduit aux caractères des
-  sept langues, `font-display: swap`. La police précise reste à proposer, avec une capture : **CC0 de préférence** si une police de
+  sept langues, `font-display: swap`. La police précise : **proposée le 2026-12-17** (planche et mesures : audit §6 ; recommandé IBM Plex Sans + Plex Sans Arabic, violet seul), choix du mainteneur attendu. Contrainte d'origine : **CC0 de préférence** si une police de
   qualité couvrant les sept langues existe, OFL sinon. L'arabe (ajouté le 2026-12-16) demande une police qui le dessine,
   ou une seconde police pour lui seul : le poids annoncé (~60 Ko) est à revoir. L'OFL n'est pas dans
   `ALLOWED_LICENSES` de `scripts/third-party-licenses.mjs` : l'y ajouter pour les polices seulement, avec sa
