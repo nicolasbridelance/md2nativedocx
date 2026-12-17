@@ -14,8 +14,10 @@ README, `docs/coverage.md` et les README des paquets. À tenir à jour quand une
   `Nous` = écrit par ce projet.
 - **Tampon** : fonction qui porte la signature du projet, candidate au tampon au logo de la maquette (audit §7).
 
-Ce qui est marqué `Pandoc` vient de Pandoc : nous l'offrons et le créditons, ce n'est pas notre apport. Notre
-apport est dans les lignes `Nous` et `Pandoc+`.
+Ce qui est marqué `Pandoc` vient de Pandoc. Ce n'est pas un détail à expédier : c'est la plus grande part de ce
+qu'une personne attend d'un convertisseur Markdown → Word, et Pandoc le fait remarquablement. Le site le montre
+en entier, fonction par fonction, au nom de Pandoc (§7). Notre apport est dans les lignes `Nous` et `Pandoc+` ;
+le tampon distingue l'un de l'autre, sans rien retirer à Pandoc.
 
 ---
 
@@ -23,7 +25,8 @@ apport est dans les lignes `Nous` et `Pandoc+`.
 
 ### 1.1 Le socle Pandoc
 
-Ce que Pandoc écrit seul, et que nous offrons tel quel.
+Ce que Pandoc écrit seul, et que nous offrons tel quel. Pandoc est l'œuvre de John MacFarlane et de ses
+contributeurs (GPL-2.0-or-later, [pandoc.org](https://pandoc.org)).
 
 | Fonction | Où | Qui |
 |---|---|---|
@@ -31,7 +34,11 @@ Ce que Pandoc écrit seul, et que nous offrons tel quel.
 | Gras, italique, barré, indice, exposant, code en ligne | Partout | Pandoc |
 | Listes à puces et numérotées imbriquées, listes de tâches, listes de définitions | Partout | Pandoc |
 | Citations en bloc (imbriquées), règle horizontale, saut de ligne forcé | Partout | Pandoc |
-| Tableaux avec alignement par colonne | Partout | Pandoc |
+| Tableaux en quatre écritures (barres, grilles, lignes multiples, simples), alignement par colonne, légende, cellules à plusieurs paragraphes ou listes (tableaux en grille) | Partout | Pandoc |
+| Typographie soignée : guillemets courbes, tirets cadratin et demi-cadratin, points de suspension | Partout | Pandoc |
+| Liens internes vers un titre (`[voir plus bas](#mon-titre)`), identifiants de titres automatiques | Partout | Pandoc |
+| Styles Word nommés depuis le Markdown (`::: {custom-style="Citation"}`, `[mot]{custom-style="…"}`) | Partout | Pandoc |
+| Listes d'exemples numérotées en continu (`(@)`), blocs de lignes (`| poème`) | Partout | Pandoc |
 | Équations LaTeX (`$…$`, `$$…$$`) en équations Word modifiables | Partout | Pandoc |
 | Blocs de code avec coloration syntaxique | Partout | Pandoc |
 | Images avec légende et taille (`{width=60%}`) | Partout sauf M (images non lues) | Pandoc |
@@ -198,9 +205,14 @@ natifs) ; diagrammes revenus en code ; fusion des retouches de Word ; révisions
 sens ; légendes et renvois en champs Word ; encadrés ; PowerPoint, LibreOffice et draw.io en formes natives ;
 Copier pour Word ; vérification par le schéma de Word.
 
-**Pas de tampon** : tout le socle Pandoc du §1.1, crédité à Pandoc sur une ligne.
+**Pas de tampon, mais une vraie place** : tout le socle Pandoc du §1.1 a sa section sur la page d'accueil, au
+même soin que nos fonctions (un exemple Markdown → Word par fonction, pas une ligne de liste), titrée au nom de
+Pandoc, avec le lien vers pandoc.org et un mot pour John MacFarlane et ses contributeurs. Le message : ce que
+vous écrivez devient un vrai document Word parce que Pandoc le fait très bien ; nous y ajoutons le reste. Les
+lignes `Pandoc+` sont présentées comme telles (« Pandoc le fait, nous l'avons réglé pour Word »).
 
 **Ordre proposé pour « Ce que vous obtenez »** : la promesse est l'interopérabilité (VISION.md), les diagrammes
-en sont la preuve la plus visible. Diagrammes (formes, SmartArt, graphiques), puis le document qui travaille
-(légendes et renvois, révisions et commentaires, encadrés, citations), puis le retour (Word → Markdown,
+en sont la preuve la plus visible. Diagrammes (formes, SmartArt, graphiques), puis le document écrit par Pandoc
+(section entière, §1.1), puis ce que nous y ajoutons, le document qui travaille (légendes et renvois, révisions
+et commentaires, encadrés, citations), puis le retour (Word → Markdown,
 diagrammes en code, fusion), puis les autres formats, puis là où l'on travaille, puis la confiance.
