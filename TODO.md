@@ -205,10 +205,31 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 - [ ] **Page « Word vers Markdown »** dans les sept langues : la fonction existe, aucune page ne la dit.
 - [ ] **Mise en page** : une seule grille (le convertisseur dépasse le titre à 1440 px), colonne de droite
   resserrée (moteur en une ligne d'état, options repliables), badges pour les personnes d'abord.
-- [ ] **« Ce que vous obtenez »** : vraies captures Word, PowerPoint et LibreOffice (document entier, tableau,
-  équation, révisions, SmartArt, graphique, diapositive), pas seulement des diagrammes.
+- [x] **« Ce que vous obtenez »** (2026-12-17, branche `feat/landing-showcase`) : l'accueil suit la maquette B2
+  (audit §7) dans les sept langues. Héros *Le même document, en Markdown et en Word* avec la capture du vrai Word,
+  boutons « Convertir un document » et « Word → Markdown » qui déplient le convertisseur sous le titre (audit §8 ;
+  `#convert` le montre sans script) ; huit blocs à captures (formes, SmartArt, graphiques, révisions, légendes et
+  tables des figures, retour vers Markdown, PowerPoint, LibreOffice), une section Pandoc créditée à son nom (quatre
+  cartes Markdown → Word) ; un bouton « Essayer » par bloc charge son exemple et son format
+  (`src/home-showcase.mjs`, `scripts/page-parts.mjs`, exemples `tryExamples` contrôlés par `check:examples`).
+  Les pages de conversion gardent le convertisseur sous leur titre. Vérifié dans Edge sans fenêtre (1440 px,
+  500 px, français et arabe) et par `test:site-a11y`, étendu au panneau replié et aux boutons « Essayer ».
+- [ ] **Tampons « Seulement ici » vérifiés et datés avant la fusion dans `main`** (audit §7) : SmartArt, graphiques
+  Word, retour vers Markdown avec le code des diagrammes, PowerPoint, LibreOffice. L'affirmation reste générale
+  (« aucun autre convertisseur Markdown vers Word que nous avons essayé »), jamais un nom (mainteneur,
+  2026-12-17), mais elle doit être vraie : refaire l'essai dans Word et dater la légende.
+- [ ] **Remarques de « Copier pour Word » montrées après un téléchargement** : tout organigramme avec un retour
+  (boucle) affiche « links with several bends are pasted as free-form lines… » sous le `.docx` téléchargé, en
+  anglais, alors qu'elle ne concerne que la copie. Les montrer seulement après Copier pour Word, traduites. Les
+  exemples de l'accueil évitent les boucles pour cette raison (cycle du SmartArt remplacé par un processus et un
+  organigramme dans `tryExamples.smartart`).
+- [ ] **`lang: zh-CN` dans le Markdown** : Pandoc cherche `translations/zh.yaml`, qu'il n'a pas (ses fichiers sont
+  `zh-Hans` et `zh-Hant`), et avertit « Could not load translations for zh-CN ». La langue passée par la page ne le
+  déclenche pas. Faire correspondre `zh-CN`/`zh-SG` à `zh-Hans` et `zh-TW`/`zh-HK` à `zh-Hant` pour les traductions,
+  en gardant le `w:lang` de Word ; l'exemple chinois de l'accueil se passe de `lang:` d'ici là.
 - [ ] **Comparaison honnête** sur l'interopérabilité entière (diagrammes, document, retour vers Markdown,
-  formats, outils, licence), chaque affirmation sur un concurrent vérifiée dans Word et datée.
+  formats, outils, licence), chaque affirmation vérifiée dans Word et datée. **Sans nommer aucun concurrent ni le
+  critiquer** (mainteneur, 2026-12-17) : des affirmations générales seulement (« la plupart des convertisseurs… »).
 - [ ] **Accessibilité** : lien d'évitement, héros dans `<main>`, tailles minimales, puis passage clavier + zoom 200 %
   et 320 px + contraste élevé émulé + arbre d'accessibilité faits le 2026-12-17 (`npm run test:site-a11y`,
   TESTING.md §9 ; 13 défauts corrigés, audit §4.3 point 12). Reste l'écoute réelle avec NVDA et les thèmes de
