@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import AdmZip from 'adm-zip';
 import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { headerFooterPlan } from '../src/headerFooter.mjs';
 import {
   resolvePageSize,
   resolveMargins,
@@ -323,6 +324,16 @@ test('patchSettings: idempotent — does not duplicate an existing w:updateField
 });
 
 // --- resolveMaxDrawingExtentEmu ---
+
+test('resolveMaxDrawingExtentEmu: a header or footer from the front matter pins the page to A4, as the sectPr it writes', () => {
+  const a4 = resolveMaxDrawingExtentEmu({ pageSize: 'A4' });
+  assert.deepEqual(resolveMaxDrawingExtentEmu({ headerFooter: headerFooterPlan({ headertext: 'Rapport' }).plan }), a4);
+  assert.deepEqual(resolveMaxDrawingExtentEmu({ headerFooter: headerFooterPlan({ 'page-numbering': '1 / 1' }).plan }), a4);
+  // A title page alone writes no part and no sectPr: the page is not pinned.
+  assert.equal(resolveMaxDrawingExtentEmu({ headerFooter: headerFooterPlan({ titlepage: true }).plan }), null);
+  // The plan wins over the page-number setting it was made from: `none` writes no footer.
+  assert.equal(resolveMaxDrawingExtentEmu({ footerPageNumber: true, headerFooter: headerFooterPlan({ 'page-numbering': 'none' }, { footerPageNumber: true }).plan }), null);
+});
 
 test('resolveMaxDrawingExtentEmu: null when no page option is set', () => {
   assert.equal(resolveMaxDrawingExtentEmu({}), null);

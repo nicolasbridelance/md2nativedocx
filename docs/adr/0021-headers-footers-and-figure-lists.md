@@ -160,6 +160,14 @@ Word 16 et LibreOffice (PDF), `oxml-validator` sans erreur dans les en-têtes et
   seulement quand l'une des quatre clés est écrite dans la source. Le filtre retire ensuite ces clés des métadonnées,
   sans quoi Pandoc les garde en propriétés personnalisées du document (`.docx` et `.odt`).
 - **Gabarit donné, `.odt`** : variables ignorées avec un avertissement (le `.odt` attend son propre lot).
+- **Site et Obsidian** (même moteur, `packages/web/src/engine.mjs`) : les patchs du gabarit sont passés sur
+  `DocxPackage` (`referencePackage.mjs`, sans import Node ; `buildReferenceDoc` n'en garde que les fichiers), et le
+  moteur les applique aux octets du `reference.docx` embarqué. L'en-tête YAML est lu comme dans le CLI (`meta-json` par
+  `pandoc.wasm`), les clés retirées de l'AST ; le saut de la page de titre est posé dans l'AST
+  (`TITLE_PAGE_BREAK_XML`, même texte que dans `md2nativedocx.lua`, vérifié par un test). Collé dans un document
+  ouvert (complément Word) : avertissement, le document garde ses en-têtes.
+- **Zone des dessins** : un en-tête ou un pied fixe la page en A4 (`w:sectPr`) ; la largeur des diagrammes suit
+  désormais (`resolveMaxDrawingExtentEmu` reçoit le plan), elle restait à 6,5 pouces, soit 0,23 pouce de trop.
 
 ## Conséquences
 

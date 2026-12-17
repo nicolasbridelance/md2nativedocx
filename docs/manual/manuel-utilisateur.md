@@ -134,7 +134,7 @@ Le sommaire est un champ Word : à l'ouverture, cliquer « Activer la modificati
 | `page-numbering: "1 / 1"` | « Page 2 sur 4 », dans la langue du document ; `"1"` le numéro seul, `"i"`, `"I"`, `"a"`, `"A"` en chiffres romains ou en lettres, `none` aucun numéro |
 | `titlepage: true` | le bloc de titre seul en page 1, sans en-tête ni pied ; le texte et la table des matières commencent page 2 |
 
-Le numéro de page se place au milieu du pied, ou à droite si `footertext` occupe le milieu. Ce sont de vrais champs Word (`PAGE`, `NUMPAGES`), et les pages en paysage gardent leur texte aux marges. Avec quatre ou cinq valeurs, ConTeXt donne aux pages paires leur propre en-tête : ici les pages impaires servent pour toutes, avec un avertissement. Un gabarit Word donné (`--reference-doc`, réglage de l'extension) garde ses propres en-tête et pied : les variables sont alors ignorées, avec un avertissement. CLI et extension VS Code ; pas encore sur le site, dans Obsidian, ni en `.odt`.
+Le numéro de page se place au milieu du pied, ou à droite si `footertext` occupe le milieu. Ce sont de vrais champs Word (`PAGE`, `NUMPAGES`), et les pages en paysage gardent leur texte aux marges. Avec quatre ou cinq valeurs, ConTeXt donne aux pages paires leur propre en-tête : ici les pages impaires servent pour toutes, avec un avertissement. Un gabarit Word donné (`--reference-doc`, réglage de l'extension) garde ses propres en-tête et pied : les variables sont alors ignorées, avec un avertissement, comme dans le complément Word, où le texte inséré prend l'en-tête et le pied du document ouvert. Site, Obsidian, CLI, extension VS Code et serveur MCP ; pas encore en `.odt` (avertissement).
 
 ```yaml
 ---

@@ -23,6 +23,15 @@ import { isRightToLeftLanguage } from './documentLanguage.mjs';
 /** The front matter keys this module reads; their presence in the source decides whether it is read at all. */
 export const HEADER_FOOTER_KEYS = Object.freeze(['headertext', 'footertext', 'page-numbering', 'titlepage']);
 
+/**
+ * The paragraph that opens the body after a title page (`titlepage: true`): an empty paragraph of 1 pt that starts
+ * page 2, so page 1 keeps nothing but the title block. The CLI's is written by `md2nativedocx.lua`
+ * (`TITLE_PAGE_BREAK`, the same text, checked by test/header-footer.test.mjs); the browser converter, which does not
+ * run that filter, puts this one at the start of the body itself.
+ */
+export const TITLE_PAGE_BREAK_XML =
+  '<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>';
+
 const W_NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
 
 /** `PAGE` switches for Typst's numbering symbols. */

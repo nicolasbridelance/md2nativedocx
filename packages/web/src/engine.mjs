@@ -34,6 +34,8 @@ import { markCriticMarkup } from '../../cli/src/criticMarkup.mjs';
 import { rewriteQuartoDiagramCells } from '../../cli/src/quartoFences.mjs';
 import { unclosedFenceWarnings } from '../../cli/src/unclosedFences.mjs';
 import { documentLanguageTag, isRightToLeftLanguage } from '../../cli/src/documentLanguage.mjs';
+import { HEADER_FOOTER_KEYS, TITLE_PAGE_BREAK_XML, headerFooterPlan } from '../../cli/src/headerFooter.mjs';
+import { patchReferencePackage, resolveMaxDrawingExtentEmu } from '../../cli/src/referencePackage.mjs';
 import { cellDrawingWidth, diagramSourcesOf, replaceDiagramBlocks } from './diagram-blocks.mjs';
 import { diagramTypeCounts } from './feedback-report.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
@@ -169,6 +171,9 @@ export const CRITIC_FILTER = 'criticmarkup.lua';
  * it reads no bibliography or style file the document names (pandoc.wasm has none to read), with a warning.
  */
 export const CITATIONS_FILTER = 'citations.lua';
+
+/** The template that makes Pandoc print a document's metadata as JSON, its values as plain text (as the CLI reads it). */
+const META_TEMPLATE = 'meta.plain';
 
 /** The names of the converter's own files in pandoc.wasm's file system, which no resource may take. */
 const OWN_FILES = new Set(['reference.docx', 'reference.odt', 'md2nativedocx.opendocument', 'output.docx', 'output.odt', CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER]);
@@ -318,8 +323,52 @@ export function createConverter(pandoc, assets) {
     return { ...docx, types, copy: { html: copy.html, text: markdown }, warnings };
   };
 
+  /**
+   * The header and footer variables of the front matter (ADR 0021: `headertext`, `footertext`, `page-numbering`,
+   * `titlepage`), read by Pandoc as plain text exactly as the CLI reads them (`convert.mjs`, `headerFooterMeta`),
+   * then taken out of the metadata: Pandoc would otherwise keep each as a custom document property (the CLI's
+   * `md2nativedocx.lua` does the same). `null`, and no Pandoc run, when the front matter has none of them.
+   * @param {{ meta?: Record<string, unknown> }} ast changed in place
+   * @returns {Record<string, unknown> | null}
+   */
+  function takeHeaderFooterMeta(ast) {
+    const meta = ast.meta ?? {};
+    if (!HEADER_FOOTER_KEYS.some((key) => Object.prototype.hasOwnProperty.call(meta, key))) return null;
+    const read = pandoc.convert({ from: 'json', to: 'plain', standalone: true, template: META_TEMPLATE }, JSON.stringify(ast), { [META_TEMPLATE]: '$meta-json$' });
+    const values = JSON.parse(read.stdout || '{}');
+    for (const key of HEADER_FOOTER_KEYS) delete meta[key];
+    return values !== null && typeof values === 'object' && !Array.isArray(values) ? values : {};
+  }
+
+  /**
+   * The reference document for this `.docx`: the bundled one, with the header, footer and page number the front
+   * matter asks for (the CLI's `patchReferencePackage`, on the bytes here), and with `titlepage: true` the body
+   * opened on page 2. A header or footer pins the page to A4 (`w:sectPr`), so `extent` is then that page's text
+   * area, as in the CLI. Inserted into a document that exists (`markSources`, the Word add-in), the content keeps that
+   * document's header and footer, so the variables are only reported.
+   * @returns {Promise<{ bytes: Uint8Array, extent: { cx: number, cy: number } | null }>}
+   */
+  async function docxReference(ast, options, warnings) {
+    const bundled = { bytes: assets.referenceDocx, extent: null };
+    const values = takeHeaderFooterMeta(ast);
+    if (values === null) return bundled;
+    if (options.markSources) {
+      warnings.push('headertext, footertext, page-numbering and titlepage are ignored: the document inserted into keeps its own header and footer');
+      return bundled;
+    }
+    const { plan, warnings: planWarnings } = headerFooterPlan(values, { language: options.lang });
+    warnings.push(...planWarnings);
+    if (plan === null) return bundled;
+    if (plan.titlePage && ast.meta?.title !== undefined) ast.blocks.unshift({ t: 'RawBlock', c: ['openxml', TITLE_PAGE_BREAK_XML] });
+    const reference = await openZip(assets.referenceDocx);
+    patchReferencePackage(reference.pkg, { headerFooter: plan });
+    return { bytes: await reference.toBytes(), extent: resolveMaxDrawingExtentEmu({ headerFooter: plan }) };
+  }
+
   /** Diagrams as DrawingML, SmartArt and charts; Pandoc writes the `.docx`, the CLI's steps finish it. */
   async function writeDocx(ast, options, warnings, counted, onProgress) {
+    const reference = await docxReference(ast, options, warnings);
+    const extent = options.drawingExtent ?? reference.extent;
     /** @type {Array<{ kind: 'smartart' | 'chart', id: string }>} */
     const parts = [];
     /** @type {DiagramKinds} */
@@ -331,7 +380,7 @@ export function createConverter(pandoc, assets) {
       ...(options.smartArtStyle ? { smartArtStyle: options.smartArtStyle } : {}),
       nativeCharts: options.nativeCharts !== false,
       newPartId: () => crypto.randomUUID(),
-      ...(options.drawingExtent ? { maxDrawingCx: options.drawingExtent.cx, maxDrawingCy: options.drawingExtent.cy } : {}),
+      ...(extent ? { maxDrawingCx: extent.cx, maxDrawingCy: extent.cy } : {}),
     };
     const found = replaceDiagramBlocks(ast, (source, block, cellShare) => {
       let fragment;
@@ -371,7 +420,7 @@ export function createConverter(pandoc, assets) {
     if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
     const written = pandoc.convert(pandocOptions, JSON.stringify(ast), {
       ...resourceFiles(options),
-      'reference.docx': assets.referenceDocx,
+      'reference.docx': reference.bytes,
       [CALLOUTS_FILTER]: assets.calloutsFilter,
       [CROSSREFS_FILTER]: assets.crossrefsFilter,
       [CITATIONS_FILTER]: assets.citationsFilter,
@@ -424,6 +473,9 @@ export function createConverter(pandoc, assets) {
 
   /** Flowcharts as ODF shapes (other types become a note, as in the CLI); Pandoc writes the whole `.odt`. */
   function writeOdt(ast, options, warnings, counted, onProgress) {
+    if (takeHeaderFooterMeta(ast) !== null) {
+      warnings.push('headertext, footertext, page-numbering and titlepage are not written in a .odt yet; the page is numbered as usual');
+    }
     /** @type {string[]} */
     const styles = [];
     let index = 0;
