@@ -542,6 +542,7 @@ local citation_filters = dofile(filter_dir .. 'citations.lua')
 -- starts page 2, rather than a break at the end of page 1, so page 1 keeps nothing but the title block. Only in a
 -- .docx for now, and only with a title.
 local HEADER_FOOTER_KEYS = { 'headertext', 'footertext', 'page-numbering', 'titlepage' }
+-- The same text as TITLE_PAGE_BREAK_XML in packages/cli/src/headerFooter.mjs, which the browser converter writes.
 local TITLE_PAGE_BREAK = '<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>'
 
 local title_page_filter = {

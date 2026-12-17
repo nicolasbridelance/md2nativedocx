@@ -1082,8 +1082,8 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   pas de journal du Markdown). Décision mainteneur : c'est un service à opérer, pas du code. Le flux local
   (`@md2nativedocx/mcp` en stdio, `.mcpb` pour Claude Desktop) reste prioritaire et ne coûte rien.
 - **Convertisseur navigateur, restes** (livré le 2026-11-20, `packages/web`) :
-  - options de page et de typographie (`referenceDocBuilder` à passer sur `DocxPackage`, comme le
-    post-traitement), tableaux en paysage (le filtre lit `os.getenv`, absent de `pandoc.wasm` : passer
+  - options de page et de typographie (le gabarit se construit déjà dans le navigateur depuis le 2026-12-17,
+    `referencePackage.mjs` : reste l'interface), tableaux en paysage (le filtre lit `os.getenv`, absent de `pandoc.wasm` : passer
     par des métadonnées Pandoc, ce qui servirait aussi le CLI) ;
   - images du Markdown (déposer les fichiers avec le `.md`, passés à `pandoc.wasm` ; celles d'un `.docx` ouvert sur la
     page le sont déjà, `resources`) ;
@@ -1254,10 +1254,11 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
         partie B ») : sens de ConTeXt relevé dans sa source, `page-numbering` (`"1"`, `"1 / 1"`, `"i"`…, `none`),
         `titlepage: true`, gabarit donné → avertissement ; vu dans Word 16 (français, anglais, arabe, section paysage)
         et LibreOffice, `oxml-validator` sans erreur à nous ; manuel et inventaire ;
-  - [ ] **site : les clés y sont ignorées en silence** et deviennent des propriétés du document (le site ne lance pas
-        `md2nativedocx.lua`) : au moins les retirer et le dire, avant de porter le constructeur de gabarit dans le
-        navigateur (qui apporte aussi les autres réglages de mise en page, aujourd'hui CLI et VS Code seulement) ;
-        Obsidian de même ; réglages de l'extension (aujourd'hui l'en-tête YAML seul) ;
+  - [x] **site et Obsidian : fait le 2026-12-17** : patchs du gabarit sur `DocxPackage` (`referencePackage.mjs`),
+        appliqués par le moteur du navigateur ; avertissement en `.odt` et au collage du complément Word ; largeur
+        des diagrammes alignée sur la page A4 que fixe un en-tête (CLI aussi) ;
+  - [ ] réglages de mise en page sur le site (format, marges, polices… : le constructeur de gabarit y tourne
+        désormais, reste l'interface) ; réglages d'en-tête dans l'extension (aujourd'hui l'en-tête YAML seul) ;
   - [ ] `.odt` : `reference.odt` construit par document (styles de page, `text:page-number`, `text:page-count`),
         page de titre comprise ; aujourd'hui un avertissement ;
   - [ ] retour Word → Markdown : relire nos en-têtes en `headertext`/`footertext` ; un en-tête qui n'est pas le

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { headerFooterParts, headerFooterPlan } from '../src/headerFooter.mjs';
+import { readFileSync } from 'node:fs';
+import { headerFooterParts, headerFooterPlan, TITLE_PAGE_BREAK_XML } from '../src/headerFooter.mjs';
 
 const WIDTH = 9026;
 
@@ -101,4 +102,9 @@ test('values Pandoc gives as lists, numbers or empty strings', () => {
   assert.deepEqual(headerFooterPlan({ headertext: 2026 }).plan.header, { left: '', middle: '2026', right: '' });
   assert.deepEqual(headerFooterPlan({ headertext: ['', 'droite'] }).plan.header, { left: '', middle: '', right: 'droite' });
   assert.deepEqual(headerFooterPlan({ footertext: '  deux   espaces ' }).plan.footer, { left: '', middle: 'deux espaces', right: '' });
+});
+
+test('the title page break is the Lua filter\'s, written once for the CLI and once for the browser converter', () => {
+  const lua = readFileSync(new URL('../../pandoc-filter/md2nativedocx.lua', import.meta.url), 'utf8');
+  assert.ok(lua.includes(`local TITLE_PAGE_BREAK = '${TITLE_PAGE_BREAK_XML}'`));
 });

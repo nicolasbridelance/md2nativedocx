@@ -455,7 +455,7 @@ export async function convert(source, options = {}) {
       chartDir,
       sourceDir,
       // The page's drawing area for the translator, whether or not the reference document needed a patch.
-      maxDrawingExtentEmu: customReferenceDoc ? null : resolveMaxDrawingExtentEmu(layout),
+      maxDrawingExtentEmu: customReferenceDoc ? null : resolveMaxDrawingExtentEmu({ ...layout, headerFooter }),
       landscape: customReferenceDoc ? null : landscapeSettings(options, layout),
       citations,
     });

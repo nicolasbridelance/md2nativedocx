@@ -116,6 +116,34 @@ if (/xlink:href="(?:https?|file):|office:scripts|script:event-listener/.test(con
 if (!/<office:annotation office:name="md2n-comment-1">[\s\S]*À revoir\.[\s\S]*<office:annotation-end office:name="md2n-comment-1"\/>/.test(content)) fail('.odt: CriticMarkup comment not an annotation');
 if (process.argv[3]) writeFileSync(process.argv[3], odt.document);
 
+// Header, footer and title page from the front matter (ADR 0021), as in the CLI: the bundled reference document
+// patched (parts, relationships, `w:sectPr` pinned to A4, whose text width then bounds the diagrams), the body opened
+// on page 2, the keys out of the custom document properties; in a .odt and in the add-in's paste, a warning.
+const withHeader = `---\ntitle: Rapport\nlang: fr-FR\nheadertext: [ "Rapport & co", "Confidentiel" ]\npage-numbering: "1 / 1"\ntitlepage: true\n---\n\n${markdown.replace(/^---\n[\s\S]*?\n---\n/, '')}`;
+const headed = await convert(withHeader, { clipboardCopy: false });
+const headedPkg = (await openZip(headed.document)).pkg;
+const headedNames = headedPkg.names();
+for (const part of ['word/header1.xml', 'word/footer1.xml', 'word/header2.xml', 'word/footer2.xml']) if (!headedNames.includes(part)) fail(`header: missing ${part}`);
+if (!headedPkg.readText('word/header1.xml').includes('Rapport &amp; co')) fail('header: text not escaped or missing');
+if (!/ NUMPAGES /.test(headedPkg.readText('word/footer1.xml')) || !headedPkg.readText('word/footer1.xml').includes(' sur ')) fail('header: "Page X sur Y" footer missing');
+const headedXml = headedPkg.readText('word/document.xml');
+if (!/<w:titlePg\s*\/>/.test(headedXml) || !/<w:pgSz w:w="11906"/.test(headedXml)) fail('header: sectPr not pinned to A4 with a title page');
+if (!/<w:pageBreakBefore\s*\/>/.test(headedXml)) fail('header: title page break missing');
+const custom = headedNames.includes('docProps/custom.xml') ? headedPkg.readText('docProps/custom.xml') : '';
+if (/headertext|page-numbering|titlepage/.test(custom)) fail('header: a key was kept as a document property');
+const a4Width = 9026 * 635;
+const headedTooWide = [...headedXml.matchAll(/<wp:inline\b[\s\S]*?<\/wp:inline>/g)]
+  .filter((m) => !m[0].includes('dgm:relIds'))
+  .map((m) => Number(/<wp:extent cx="(\d+)"/.exec(m[0])?.[1]))
+  .filter((cx) => !(cx <= a4Width));
+if (headedTooWide.length > 0) fail(`header: drawings wider than the A4 text area: ${headedTooWide.join(', ')}`);
+const headedOdt = await convert(withHeader, { format: 'odt' });
+if (!headedOdt.warnings.some((w) => w.startsWith('headertext, footertext, page-numbering and titlepage are not written in a .odt'))) fail('header: no warning in a .odt');
+if (/headertext|titlepage/.test((await openZip(headedOdt.document)).pkg.readText('meta.xml'))) fail('header: a key was kept in the .odt metadata');
+const headedPaste = await convert(withHeader, { clipboardCopy: false, markSources: true });
+if (!headedPaste.warnings.some((w) => w.includes('keeps its own header and footer'))) fail('header: no warning on a paste into a document');
+console.log('smoke: header, footer and title page ok');
+
 // .pptx: one slide per diagram, each slide's shapes present, the package complete.
 const deck = await convert(markdown, { format: 'pptx', title: 'Smoke' });
 console.log(`smoke: .pptx with ${deck.diagrams} slides, ${deck.document.length} bytes`);
