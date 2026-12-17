@@ -1,8 +1,8 @@
 # ADR 0021 — En-têtes, pieds de page et tables des illustrations depuis le Markdown
 
-- **Statut :** **Proposé** (2026-12-17). La partie B étend la règle 7 d'`AGENTS.md` (nouvelles parties dans le gabarit
-  de référence) et la règle ODF (gabarit `.odt` construit par document) : escalade, rien n'est codé avant l'accord du
-  mainteneur. La partie A ne touche à aucune règle et peut se faire seule.
+- **Statut :** **Accepté** (2026-12-17). Les quatre questions ont été tranchées par l'agent, sur délégation explicite
+  du mainteneur (« fais au mieux », 2026-12-17) ; réponses et limites dans *Décisions* plus bas. La règle 7
+  d'`AGENTS.md` et sa règle ODF sont étendues en conséquence, dans le même changement.
 - **Lié :** `AGENTS.md` règles 1, 2, 3 et 7 ; ADR 0013 (ODF), ADR 0014 (lecture de Word : tout ce qui est laissé est
   dit) ; spike `docs/adr/spikes/spike-headers-footers/spike.md` ; `docs/specs/inventaire-fonctions.md` §1.3 ;
   `TODO.md` §5.1.
@@ -31,7 +31,7 @@ Le spike du 2026-12-17 établit trois faits (détail dans son compte rendu) :
 **Principe retenu : conformité 1:1 avec l'existant.** Aucun nom de variable inventé quand Pandoc ou pandoc-crossref en
 a un ; le même YAML donne le même résultat dans Word, dans LibreOffice et dans un PDF Pandoc (LaTeX, ConTeXt, Typst).
 
-## Décision proposée
+## Décision
 
 ### A. Tables des figures et des tableaux (`lof`, `lot`) — dans les règles actuelles
 
@@ -105,13 +105,29 @@ a un ; le même YAML donne le même résultat dans Word, dans LibreOffice et dan
 - LibreOffice (`.docx` et `.odt`) : même rendu, valeurs en cache justes ; `test:odf-validate` sans erreur.
 - `test:oxml-validate` sans erreur à nous ; `test:word-pagination` étendu à l'en-tête et au pied.
 
-## Questions au mainteneur
+## Décisions (2026-12-17)
 
-1. Partie B : étendre la règle 7 (en-tête et pieds de première page dans le gabarit de référence) ?
-2. Partie B : étendre la règle ODF à un `reference.odt` construit par document, pour la même chose en `.odt` ?
-3. Première page sans en-tête ni pied : quel nom ? Proposition : `titlepage: true`, le booléen des gabarits LaTeX
-   répandus (Eisvogel), faute de variable Pandoc standard.
-4. Partie A peut-elle partir tout de suite (aucune règle touchée) ?
+Les quatre questions posées au mainteneur, tranchées par l'agent sur sa délégation explicite :
+
+1. **Règle 7 étendue, au gabarit de référence seulement.** Le gabarit construit par document peut recevoir
+   `word/header1.xml`, un en-tête et un pied de première page (`word/header2.xml`, `word/footer2.xml`), leurs
+   relations et leurs entrées `[Content_Types].xml`, et `<w:titlePg/>` dans son `w:sectPr`. Rien ne change sur le
+   `.docx` que Pandoc produit : c'est Pandoc qui reprend ces parties, comme il reprend déjà `footer1.xml`. Le
+   contenu est fermé : texte échappé, et parmi les champs seulement `PAGE` et `NUMPAGES`.
+2. **Règle ODF étendue, dans les mêmes limites.** Un `reference.odt` construit par document, **à partir du
+   `reference.odt` du projet**, auquel ne sont ajoutés que l'en-tête et le pied de ses styles de page
+   (`style:header`, `style:footer`, `style:header-first`, `style:footer-first` et leurs styles de paragraphe) :
+   texte échappé, `text:page-number` et `text:page-count` seuls. Jamais le `reference.odt` de Pandoc, aucune autre
+   partie touchée, et rien sur l'`.odt` que Pandoc produit. Raison : la parité LibreOffice est une priorité du
+   projet, et sans elle le même Markdown perdrait en `.odt` ce qu'il a en `.docx`.
+3. **`titlepage: true`, dans le sens d'Eisvogel**, pour que le même YAML donne le même document en PDF (principe
+   1:1) : le bloc de titre seul sur une page à lui, sans en-tête ni pied ; le texte (et la table des matières)
+   commence page 2. Un sens différent (garder le texte sur la page 1 en ôtant seulement l'en-tête) trahirait les
+   gabarits qui ont déjà ce nom. Absent ou `false` : rien ne change.
+4. **La partie A part tout de suite.** Elle ne touche à aucune règle.
+
+Avant de coder la partie B : relever dans la documentation de ConTeXt le sens exact des positions de `headertext`
+et `footertext` (une, deux ou quatre valeurs), comme prévu plus haut.
 
 ## Conséquences
 

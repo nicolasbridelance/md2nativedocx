@@ -92,7 +92,7 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
 1. **§5.1, lot A — ce que tout document attend** : ~~encadrés~~, ~~légendes et renvois en vrais champs Word~~,
    ~~citations et bibliographie~~ (faits le 2026-12-08, restes au §5.1). Coût faible, touche tout le monde.
    Suite proposée le 2026-12-17 : tables des figures et des tableaux (`lof`, `lot`), puis en-têtes et pieds de
-   page sans gabarit (ADR 0021, spike fait ; partie B en attente du mainteneur, §1 ; détail au §5.1).
+   page sans gabarit (ADR 0021, accepté le 2026-12-17 ; détail au §5.1).
 2. **§5.1 et §5.2, lot B — le cycle de relecture** : CriticMarkup ⇄ commentaires et révisions de Word,
    dans les deux sens (fait le 2026-12-08 ; restes au §5.1 et au §5.2).
 3. **§5.3 — plugin Obsidian** : le plus gros réservoir de Markdown + Mermaid qui doit finir en Word
@@ -519,11 +519,6 @@ Ensuite, dans l'ordre :
       première version montrable.
 
 ## 1. En attente du mainteneur
-
-- **ADR 0021, en-têtes et pieds de page** (proposé le 2026-12-17, spike
-  `docs/adr/spikes/spike-headers-footers/`) : étendre la règle 7 (en-tête et pieds de première page dans le
-  gabarit de référence) ? la règle ODF (un `reference.odt` construit par document) ? nom de la variable « première
-  page sans en-tête » (proposé : `titlepage`) ? La partie A (`lof`, `lot`) ne touche aucune règle : la lancer ?
 
 - **Publication npm « par étapes » (staged publishing) ?** (constat du 2026-12-11) npm propose désormais qu'un
   éditeur de confiance ne fasse que préparer une version (`npm stage publish`), publiée après approbation du
@@ -1199,12 +1194,13 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
   - [ ] vérifier dans Word (COM : `TablesOfFigures`, mise à jour, pages) et LibreOffice (`.docx` et `.odt`), en
         français, anglais, allemand, chinois et arabe ; `odfvalidator` et `oxml-validator` sans erreur à nous ;
   - [ ] manuel, `docs/coverage.md`, inventaire (§1.2, sortir la ligne du §1.3), corpus visuel.
-- [ ] **En-têtes et pieds de page sans gabarit** (ADR 0021 partie B, **en attente** : règle 7 et règle ODF, §1).
+- [ ] **En-têtes et pieds de page sans gabarit** (ADR 0021 partie B, accepté le 2026-12-17 : règle 7 et règle ODF
+      étendues ; première page = `titlepage: true` au sens d'Eisvogel, bloc de titre seul en page 1).
       Aujourd'hui : numéro de page centré seul (`footerPageNumber`, CLI et VS Code). Proposé : `headertext`,
       `footertext` (noms de ConTeXt chez Pandoc), `page-numbering` (motif de Typst restreint : `"1"`, `"1 / 1"`
       = `PAGE` sur `NUMPAGES`, `"i"`…), première page sans en-tête ni pied ; texte seul échappé, styles
       `Header`/`Footer` ; écrits dans le gabarit construit par document (`referenceDocBuilder.mjs`), repris par
-      Pandoc (vérifié par le spike en 3.1.3 et 3.14, Word et LibreOffice). Une fois l'ADR accepté :
+      Pandoc (vérifié par le spike en 3.1.3 et 3.14, Word et LibreOffice). À faire :
   - [ ] relever dans la doc ConTeXt le sens exact d'une, deux et quatre valeurs de `headertext` avant de coder ;
   - [ ] gabarit d'entreprise donné : variables ignorées avec un avertissement ;
   - [ ] `.odt` : `reference.odt` construit par document (styles de page, `text:page-number`, `text:page-count`) ;
