@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withTableOfContentsAsList } from '../../cli/src/word/word-toc.mjs';
+import { withTableOfContentsAsList, withoutTablesOfFigures } from '../../cli/src/word/word-toc.mjs';
 
 const R = (inner) => `<w:r><w:rPr><w:noProof/></w:rPr>${inner}</w:r>`;
 const field = (instr, result) =>
@@ -75,4 +75,37 @@ test('a bookmark name Word would not write is not turned into a link; the text s
 test('without a table of contents the parts are returned as they were', () => {
   const ps = parts(heading);
   assert.equal(withTableOfContentsAsList(ps), ps);
+});
+
+// Tables of figures (ADR 0021): `lof`/`lot` in the front matter, not a list of links.
+const title = (text) => `<w:p><w:pPr><w:pStyle w:val="TOCHeading" /></w:pPr><w:r><w:rPr><w:lang w:val="fr-FR" /></w:rPr><w:t xml:space="preserve">${text}</w:t></w:r></w:p>`;
+const caption = (style, seq) =>
+  `<w:p><w:pPr><w:pStyle w:val="${style}" /></w:pPr><w:r><w:t xml:space="preserve">${seq} </w:t></w:r>${field(` SEQ ${seq} \\* ARABIC `, R('<w:t>1</w:t>'))}</w:p>`;
+const figureEntry = (text) => `<w:p><w:pPr><w:pStyle w:val="TableofFigures"/></w:pPr>${R(`<w:t>${text}</w:t>`)}</w:p>`;
+
+test('tables of figures and their titles leave the body and come back as lof and lot, a table of contents left as it was', () => {
+  const toc = tocField([entry('TM1', 'Introduction', '_Toc1')]);
+  const body =
+    toc + title('Table des figures') + tocField([figureEntry('Figure 1 : A')], ' TOC \\h \\z \\c &quot;Figure&quot; ') +
+    title('Liste des tableaux') + tocField([figureEntry('Tableau 1 : B')], ' TOC \\h \\z \\c &quot;Tableau&quot; ') +
+    heading + caption('ImageCaption', 'Figure') + caption('TableCaption', 'Tableau');
+  const out = withoutTablesOfFigures(parts(body));
+  assert.equal(out.lof, true);
+  assert.equal(out.lot, true);
+  assert.equal(documentOf(out.parts), `<w:document><w:body>${toc}${heading}${caption('ImageCaption', 'Figure')}${caption('TableCaption', 'Tableau')}</w:body></w:document>`);
+});
+
+test('a table of figures Word inserted over a caption style, without a title, is a list of figures or of tables by that style', () => {
+  const figures = withoutTablesOfFigures(parts(tocField([figureEntry('Figure 1')], ' TOC \\h \\z \\t &quot;Image Caption&quot; \\c ') + heading));
+  assert.deepEqual([figures.lof, figures.lot], [true, false]);
+  assert.equal(documentOf(figures.parts), `<w:document><w:body>${heading}</w:body></w:document>`);
+  const tables = withoutTablesOfFigures(parts(tocField([figureEntry('Table 1')], ' TOC \\h \\z \\t "Table Caption" ') + heading));
+  assert.deepEqual([tables.lof, tables.lot], [false, true]);
+});
+
+test('without a table of figures the parts, and a table of contents, are returned as they were', () => {
+  const given = parts(tocField([entry('TM1', 'Introduction', '_Toc1')]) + heading);
+  const out = withoutTablesOfFigures(given);
+  assert.deepEqual([out.lof, out.lot], [false, false]);
+  assert.equal(out.parts[1], given[1]);
 });

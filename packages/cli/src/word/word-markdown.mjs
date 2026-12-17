@@ -40,7 +40,7 @@
  */
 
 import { bodyParagraphTexts } from './word-paragraphs.mjs';
-import { withTableOfContentsAsList, withoutTableOfContents } from './word-toc.mjs';
+import { withTableOfContentsAsList, withoutTableOfContents, withoutTablesOfFigures } from './word-toc.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
 import { withTightLists } from './word-lists.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
@@ -80,7 +80,8 @@ export const SAFE_SCHEMES = Object.freeze(['http', 'https', 'mailto', 'tel']);
  * Metadata written back as YAML front matter. Pandoc's docx reader takes paragraphs styled Title, Subtitle,
  * Author, Date and Abstract out of the body into these fields; without them the document's title would
  * vanish from the Markdown. Any other field is left out, so that nothing but the selected text (no file
- * property, should a package ever carry `docProps`) can reach the clipboard.
+ * property, should a package ever carry `docProps`) can reach the clipboard. `lof` and `lot` are added when the
+ * body holds a table of figures (`withoutTablesOfFigures`), read from its field, not from any property.
  */
 const BODY_METADATA = new Set(['title', 'subtitle', 'author', 'date', 'abstract']);
 
@@ -611,7 +612,9 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   /** @type {Map<string, Diagram>} */
   let diagrams = new Map();
   let calloutPrefix = '';
-  const parts = (options.merge ? withoutTableOfContents(given) : withTableOfContentsAsList(given)).map((p) => {
+  // Tables of figures first: they are `TOC` fields too, and come back as `lof`/`lot`, not as a list of links.
+  const figureLists = withoutTablesOfFigures(given);
+  const parts = (options.merge ? withoutTableOfContents(figureLists.parts) : withTableOfContentsAsList(figureLists.parts)).map((p) => {
     if (p.name !== 'word/document.xml' || typeof p.data !== 'string') return p;
     const placed = withDrawingPlaceholders(p.data, report, diagramsOf.source, options.merge ? diagramsOf.describe : undefined, options.kept);
     diagrams = placed.diagrams;
@@ -654,6 +657,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report, options.merge), created, options.merge))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
+  for (const key of /** @type {const} */ (['lof', 'lot'])) if (figureLists[key]) ast.meta[key] = { t: 'MetaBool', c: true };
   // `-raw_html`: Markdown that stays Markdown, no HTML a viewer could run; `wrap: none`: one line per paragraph;
   // `standalone` with `yaml_metadata_block`: the metadata kept above as front matter, nothing when there is none.
   const written = convert(

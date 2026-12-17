@@ -32,6 +32,10 @@ body { margin: 0; padding: 16px 0 32px; }
 
 .placeholder { color: #6b7280; font-style: italic; }
 .placeholder.error { color: #b42318; font-style: normal; }
+/* The engine on its way (live-preview.mjs): how far, and the connection's speed and the time left. */
+.placeholder-lead { font-size: 16pt; font-style: normal; color: #374151; }
+.placeholder-progress { display: block; width: 100%; max-width: 24em; height: 0.8em; accent-color: #4472c4; }
+.placeholder-detail { font-size: 13pt; font-style: normal; font-variant-numeric: tabular-nums; }
 
 p { margin: 9pt 0; }
 h1, h2, h3, h4, h5, h6 {

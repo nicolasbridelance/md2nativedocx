@@ -10,6 +10,8 @@
  * - The editor's caret and scroll move the preview to the same place; a scroll or a click in the preview moves
  *   the editor. Each section carries its first line in the Markdown (`data-line`); between two, positions are
  *   interpolated.
+ * - Until the engine has drawn anything, the page's example is shown as drawn when the site was built
+ *   (instant-preview.mjs), if the editor holds it: the engine takes a few seconds to download on a first visit.
  *
  * The preview is shown in a frame of its own (preview.html) whose policy allows no script and no request: the
  * HTML comes from the person's Markdown. This side only moves elements Pandoc and the converter wrote, through
@@ -29,6 +31,13 @@ const ECHO_GUARD = 180;
 const PAGE_GUTTER = 24;
 
 /** @typedef {'markdown' | 'split' | 'preview'} View */
+/**
+ * @typedef {object} WaitState The engine's news, while it is on its way.
+ * @property {string} text What it is doing.
+ * @property {string} [detail] The connection's speed and the time left, when measured.
+ * @property {number | null} [percent] How far, 0 to 100; `null` for a step of unknown length; absent: no bar.
+ * @property {boolean} [error] It failed: the text says why.
+ */
 
 /**
  * @param {object} parts
@@ -39,9 +48,11 @@ const PAGE_GUTTER = 24;
  * @param {Worker} parts.worker
  * @param {Record<string, any>} parts.t The page's texts.
  * @param {() => Record<string, unknown>} parts.options The preview options (SmartArt, language).
+ * @param {(markdown: string, options: Record<string, unknown>) => URL | null} parts.instant Where the instant
+ *   preview of this text is served, or `null` when there is none for it.
  * @param {{ get: (key: string) => string | null, set: (key: string, value: string) => void }} parts.store
  */
-export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t, options, store }) {
+export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t, options, store, instant }) {
   /** @type {Document | null} */
   let doc = null;
   /** @type {import('./preview-page.mjs').PreviewPage | null} */
@@ -53,6 +64,13 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
   let wholeTimer = 0;
   /** The text the preview shows (or is being drawn), to skip redrawing the same. */
   let shownText = null;
+  /** Whether the engine has drawn anything yet: until then the instant preview may stand in for it. */
+  let engineDrew = false;
+  /** Whether the instant preview is shown: the engine's news then stays out of the way. */
+  let showingInstant = false;
+  /** The engine's news while nothing is drawn (main.mjs), kept to show it again once the frame is ready. */
+  /** @type {WaitState} */
+  let wait = { text: t.previewWaiting };
   /** Which side moved last, and when: the other side's scroll events are ignored meanwhile. */
   let echo = { from: '', at: 0 };
   const wide = window.matchMedia('(min-width: 861px)');
@@ -120,7 +138,32 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     shownText = markdown;
     latestId = nextId++;
     const known = mode === 'sections' && page ? page.keys() : [];
-    worker.postMessage({ type: 'preview', id: latestId, mode, markdown, options: options(), known });
+    const sent = options();
+    worker.postMessage({ type: 'preview', id: latestId, mode, markdown, options: sent, known });
+    if (engineDrew) return;
+    showingInstant = false;
+    showWait();
+    void showInstant(latestId, instant(markdown, sent));
+  }
+
+  /**
+   * Shows the instant preview while the request `id` waits for the engine, unless the engine answers first.
+   * @param {number} id
+   * @param {URL | null} url
+   */
+  async function showInstant(id, url) {
+    if (!url) return;
+    let html;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return;
+      html = await response.text();
+    } catch {
+      return; // offline or blocked: the engine's drawing comes when it is ready, as without an instant preview
+    }
+    if (id !== latestId || engineDrew || !page) return;
+    page.showWhole(html);
+    showingInstant = true;
   }
 
   function scheduleWhole() {
@@ -140,7 +183,15 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
   // --- drawing ---------------------------------------------------------------------------------------
 
   function placeholder(text, error = false) {
+    showingInstant = false;
     page?.placeholder(text, error);
+  }
+
+  /** The engine's news in place of the document, while the engine has drawn nothing and no instant preview stands in. */
+  function showWait() {
+    if (engineDrew || showingInstant || !page || shownText === null || !shownText.trim()) return;
+    if (wait.error) page.placeholder(wait.text, true);
+    else page.progress(wait.text, wait.detail ?? '', wait.percent);
   }
 
   /** @param {Array<{ key: string, line: number, html?: string }>} sections */
@@ -208,7 +259,8 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     if (!doc || !element || !win) return;
     page = createPreviewPage(doc, element, lineCount);
     doc.documentElement.lang = document.documentElement.lang;
-    placeholder(t.previewWaiting);
+    showingInstant = false;
+    page.progress(wait.text, wait.detail ?? '', wait.percent);
     pageHeight.disconnect();
     pageHeight.observe(element);
     fit();
@@ -252,12 +304,23 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     handle(message) {
       if (message.type !== 'preview' && message.type !== 'preview-failed') return false;
       if (message.id !== latestId) return true; // a newer text is on its way
+      engineDrew = true;
+      showingInstant = false;
       if (message.type === 'preview-failed') {
         if (!page || page.keys().length === 0) placeholder(t.previewFailed(message.message), true);
         shownText = null;
       } else if (message.mode === 'whole') page?.showWhole(message.html);
       else showSections(message.sections);
       return true;
+    },
+    /**
+     * What the engine is doing while it is not ready (main.mjs): shown in place of the document as long as the
+     * engine has drawn nothing and no instant preview stands in for it.
+     * @param {WaitState} state
+     */
+    waiting(state) {
+      wait = state;
+      showWait();
     },
     /** The whole text changed (a file opened, an example loaded) or an option: draw it all again. */
     refresh() {

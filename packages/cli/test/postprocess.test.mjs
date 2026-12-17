@@ -386,6 +386,20 @@ test('repositionTocAfterTitle: moves the TOC field from the top of the body to r
   assert.ok(out.indexOf('Reste') > tocIdx, 'content after the title must still come after the TOC');
 });
 
+test('repositionTocAfterTitle: with a title block from the front matter, the TOC goes under it, not under the first chapter', () => {
+  const titleBlock =
+    '<w:p><w:pPr><w:pStyle w:val="Title" /></w:pPr><w:r><w:t>Rapport</w:t></w:r></w:p>' +
+    '<w:p><w:pPr><w:pStyle w:val="Author" /></w:pPr><w:r><w:t>A</w:t></w:r></w:p>' +
+    '<w:p><w:pPr><w:pStyle w:val="AbstractTitle" /></w:pPr><w:r><w:t>Résumé</w:t></w:r></w:p>' +
+    '<w:p><w:pPr><w:pStyle w:val="Abstract" /></w:pPr><w:r><w:t>R</w:t></w:r></w:p>';
+  const xml = `<w:document><w:body>${TOC_BLOCK}${titleBlock}${HEADING1}</w:body></w:document>`;
+  assert.equal(repositionTocAfterTitle(xml), `<w:document><w:body>${titleBlock}${TOC_BLOCK}${HEADING1}</w:body></w:document>`);
+  // Without a Title paragraph (an author alone), the first Heading1 is still the anchor.
+  const authorOnly = '<w:p><w:pPr><w:pStyle w:val="Author" /></w:pPr><w:r><w:t>A</w:t></w:r></w:p>';
+  const out = repositionTocAfterTitle(`<w:document><w:body>${TOC_BLOCK}${authorOnly}${HEADING1}</w:body></w:document>`);
+  assert.equal(out, `<w:document><w:body>${authorOnly}${HEADING1}${TOC_BLOCK}</w:body></w:document>`);
+});
+
 test('repositionTocAfterTitle: a no-op when there is no TOC field', () => {
   const xml = `<w:document><w:body>${HEADING1}</w:body></w:document>`;
   assert.equal(repositionTocAfterTitle(xml), xml);

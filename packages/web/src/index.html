@@ -61,69 +61,15 @@
         <p class="eyebrow" data-text="eyebrow"></p>
         <h1><span data-text="titleLead"></span> <span class="accent" data-text="titleAccent"></span></h1>
         <p class="tagline" data-text="tagline"></p>
-        <ul class="proof">
-          <li data-text="proofShapes"></li>
-          <li data-text="proofSmartArt"></li>
-          <li class="privacy" data-text="privacy"></li>
-        </ul>
-        <!-- The tools, each badge leading to its page on this site (src/tools.mjs). -->
-        <ul class="get-it">
-{{getIt}}
-        </ul>
+{{heroBody}}
       </div>
 
-      <!-- Mermaid source becoming a Word page whose shapes can be selected and edited. Colours come from
-           styles.css (classes only: the CSP allows no inline style). -->
-      <figure class="hero-art" aria-hidden="true">
-        <svg viewBox="0 0 460 316" width="460" height="316" focusable="false">
-          <defs>
-            <marker id="art-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M0 0 L10 5 L0 10 z" class="art-tip"/>
-            </marker>
-            <marker id="art-flow-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-              <path d="M0 0 L10 5 L0 10 z" class="art-flow-tip"/>
-            </marker>
-          </defs>
-
-          <rect class="art-page" x="150" y="6" width="300" height="304" rx="10"/>
-          <rect class="art-line strong" x="232" y="30" width="130" height="9" rx="4.5"/>
-          <rect class="art-line" x="232" y="50" width="196" height="5" rx="2.5"/>
-          <rect class="art-line" x="232" y="61" width="168" height="5" rx="2.5"/>
-
-          <rect class="art-node" x="300" y="88" width="90" height="32" rx="6"/>
-          <text class="art-label" x="345" y="104" data-text="heroDraft"></text>
-          <path class="art-edge" d="M345 120 V141" marker-end="url(#art-tip)"/>
-          <polygon class="art-node decision" points="345,144 393,166 345,188 297,166"/>
-          <text class="art-label" x="345" y="166" data-text="heroReview"></text>
-          <path class="art-edge" d="M345 188 V211" marker-end="url(#art-tip)"/>
-          <rect class="art-node" x="300" y="214" width="90" height="32" rx="6"/>
-          <text class="art-label" x="345" y="230" data-text="heroPublish"></text>
-
-          <rect class="art-selection" x="296" y="210" width="98" height="40"/>
-          <g class="art-handle">
-            <circle cx="296" cy="210" r="3.5"/><circle cx="345" cy="210" r="3.5"/><circle cx="394" cy="210" r="3.5"/>
-            <circle cx="296" cy="230" r="3.5"/><circle cx="394" cy="230" r="3.5"/>
-            <circle cx="296" cy="250" r="3.5"/><circle cx="345" cy="250" r="3.5"/><circle cx="394" cy="250" r="3.5"/>
-          </g>
-          <path class="art-cursor" d="M376 238 l0 17 l4.5 -4 l3 7 l2.6 -1.1 l-3 -6.9 l6 0 z"/>
-
-          <rect class="art-line" x="232" y="272" width="196" height="5" rx="2.5"/>
-          <rect class="art-line" x="232" y="283" width="140" height="5" rx="2.5"/>
-
-          <path class="art-flow" d="M150 146 C 150 106, 220 104, 292 104" marker-end="url(#art-flow-tip)"/>
-
-          <rect class="art-code" x="0" y="150" width="214" height="136" rx="12"/>
-          <text class="art-code-name" x="16" y="172">report.md</text>
-          <text class="art-code-text dim" x="16" y="198">```mermaid</text>
-          <text class="art-code-text" x="16" y="215">flowchart TD</text>
-          <text class="art-code-text" x="16" y="232">{{heroCode1}}</text>
-          <text class="art-code-text" x="16" y="249">{{heroCode2}}</text>
-          <text class="art-code-text dim" x="16" y="266">```</text>
-        </svg>
-      </figure>
+{{heroVisual}}
     </section>
 
-    <div class="layout">
+    <!-- The converter. On the home page, a panel the hero's buttons unfold (".fold", main.mjs; without the
+         script, #convert in the address shows it); on the conversion pages, right under the heading. -->
+    <div class="layout{{layoutClass}}" id="convert">
       <section class="editor-panel" id="editor-panel" aria-labelledby="editor-label">
         <div class="editor-bar">
           <label id="editor-label" for="markdown" data-text="editorLabel"></label>
@@ -229,15 +175,7 @@
       </aside>
     </div>
 
-    <section class="band how" aria-labelledby="how-title">
-      <h2 id="how-title" data-text="howTitle"></h2>
-      <ol class="how-steps">
-        <li><h3 data-text="how1Title"></h3><p data-text="how1Text"></p></li>
-        <li><h3 data-text="how2Title"></h3><p data-text="how2Text"></p></li>
-        <li><h3 data-text="how3Title"></h3><p data-text="how3Text"></p></li>
-      </ol>
-    </section>
-
+{{showcase}}
     <!-- The questions people ask a search engine or an AI assistant before they find this page (survey of
          2026-12-05 in docs/specs/carnet-idees-produit.md), answered in the words they use; each page picks
          its own (site-pages.mjs). -->

@@ -84,6 +84,24 @@ export function examplesOf(id) {
 }
 
 /**
+ * One of the home page's own examples, loaded by a "Try it" button (home-showcase.mjs), in every language.
+ * @param {'smartart' | 'charts' | 'pandoc' | 'document'} id
+ * @returns {Record<Language, string>}
+ */
+export function tryExamplesOf(id) {
+  return /** @type {Record<Language, string>} */ (Object.fromEntries(LANGUAGES.map((l) => [l, FILES[l].tryExamples[id]])));
+}
+
+/**
+ * The home page's showcase text (home-showcase.mjs) in one language.
+ * @param {Language} lang
+ * @returns {import('./lang/en.mjs').HomeText}
+ */
+export function homeTextOf(lang) {
+  return FILES[lang].homeText;
+}
+
+/**
  * The site's language for a browser's language tag, or null when it has none of the seven. Chinese
  * means Simplified Chinese: a reader asking for Traditional (zh-TW, zh-HK, zh-Hant) is not sent to it.
  * @param {string} tag e.g. `de-AT`, `zh-Hans-CN`

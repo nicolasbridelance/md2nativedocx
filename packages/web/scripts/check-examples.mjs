@@ -1,4 +1,5 @@
-// Converts every page's example (src/site-pages.mjs, src/examples.mjs) in the format that page offers,
+// Converts every page's example (src/site-pages.mjs, src/examples.mjs) and every example of the home page's "Try it"
+// buttons (src/home-showcase.mjs) in its format,
 // with the real pandoc.wasm, and fails unless each produces what the page announces: every diagram
 // drawn, no warning, nothing left as code. Needs Node 24+ with --experimental-wasm-exnref, like smoke.mjs.
 // Usage: node --experimental-wasm-exnref scripts/check-examples.mjs [output folder]
@@ -9,6 +10,7 @@ import { createConverter } from '../src/engine.mjs';
 import { openZip } from '../src/zip.mjs';
 import { EXAMPLES } from '../src/examples.mjs';
 import { PAGES, LANGUAGES } from '../src/site-pages.mjs';
+import { TRIES } from '../src/home-showcase.mjs';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const out = process.argv[2];
@@ -32,21 +34,27 @@ async function visibleText(format, document) {
   return parts.map((part) => pkg.readText(part).replace(/<[^>]+>/g, ' ')).join(' ');
 }
 
+// Each page's example, then each example the home page's "Try it" buttons load (home-showcase.mjs).
+const cases = [
+  ...PAGES.map((page) => ({ id: page.id, format: page.format ?? 'docx', examples: EXAMPLES[page.id] })),
+  ...Object.entries(TRIES).map(([id, t]) => ({ id: `try-${id}`, format: t.format ?? 'docx', examples: t.examples })),
+];
+
 let failures = 0;
-for (const page of PAGES) {
-  const format = page.format ?? 'docx';
+for (const { id, format, examples } of cases) {
   for (const lang of LANGUAGES) {
-    const markdown = EXAMPLES[page.id][lang];
-    const expected = (markdown.match(/^```(?:mermaid|plantuml)\s*$/gm) ?? []).length;
-    const result = await convert(markdown, { format, title: page.id });
+    const markdown = examples[lang];
+    // A fence is ```mermaid, or ```{.mermaid #fig:… caption="…"} for a numbered figure.
+    const expected = (markdown.match(/^```(?:(?:mermaid|plantuml)\s*|\{\.(?:mermaid|plantuml)\b.*\})$/gm) ?? []).length;
+    const result = await convert(markdown, { format, title: id });
     const text = await visibleText(format, result.document);
     const problems = [];
     if (result.diagrams !== expected) problems.push(`${result.diagrams} of ${expected} diagrams drawn`);
     if (result.warnings.length) problems.push(`warnings: ${result.warnings.join(' | ')}`);
     if (/```|@startuml|flowchart (?:LR|TD)|sequenceDiagram/.test(text)) problems.push('a diagram was left as code');
-    console.log(`${problems.length ? 'FAIL' : 'ok  '} ${page.id} (${lang}, .${format})${problems.length ? `: ${problems.join('; ')}` : ''}`);
+    console.log(`${problems.length ? 'FAIL' : 'ok  '} ${id} (${lang}, .${format})${problems.length ? `: ${problems.join('; ')}` : ''}`);
     failures += problems.length ? 1 : 0;
-    if (out) writeFileSync(`${out}/${page.id}.${lang}.${format}`, result.document);
+    if (out) writeFileSync(`${out}/${id}.${lang}.${format}`, result.document);
   }
 }
 if (failures) process.exit(1);

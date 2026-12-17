@@ -246,15 +246,19 @@ right").
 serves `packages/web/dist` itself and drives a headless Edge or Chrome it starts through the DevTools
 protocol, with trusted key presses: nothing goes through the screen. It fails when:
 
-- **keyboard** (home page, French and Arabic): Tab does not go round the page and back (a trap), a stop
+- **keyboard** (home page, French and Arabic, each from an empty storage): the converter is not folded on
+  arrival, or Convert a document, pressed with Enter, does not unfold it with the focus in the editor; Tab
+  does not go round the page and back (a trap), a stop
   shows no focus, the editor, the format, Download, Copy for Word or the options are not reached; the
   skip link does not move the focus into `<main>`; the arrows do not choose the format; Download or Copy
   for Word, pressed with Enter, lose the focus once the document is ready (a `disabled` button drops it
-  to the page, so they are `aria-disabled` while busy); Escape does not close the language menu;
+  to the page, so they are `aria-disabled` while busy); a showcase's Try it does not load its example and
+  its format (PowerPoint, then Word again); Escape does not close the language menu;
 - **zoom**: any page of the seven languages scrolls sideways at 640 px shown at scale 2 (200 %) or at
-  320 px (400 %, WCAG 1.4.10);
+  320 px (400 %, WCAG 1.4.10); the failure names the element that reaches past the page;
 - **screen reader**: the browser's accessibility tree (what NVDA is given) of any page has no language,
-  not exactly one `h1`, no `main` landmark, a control or image without a name; on the home page, the
+  not exactly one `h1`, no `main` landmark, a control or image without a name; on the home page (its
+  converter unfolded, as its button does: folded, it is rightly out of the tree), the
   download button's name does not start with a letter (its arrow read aloud) or a checkbox's name is not
   its title alone with its line under it as description;
 - **Windows high contrast** (`forced-colors: active` emulated, dark and light): the download button loses

@@ -295,18 +295,23 @@ class StyleSheet {
 }
 
 /**
- * The paragraph style of a shape's text: centred, with its colour and size. Both go here and not on the
+ * The paragraph style of a shape's text: centred, with its font, colour and size. They go here and not on the
  * graphic style: LibreOffice ignores paragraph properties set there, and the paragraph style's own
  * inherited size (the document default, 12pt in the bundled reference.odt) wins over a size set there
- * (seen in renders, 2026-10-08: a scaled-down diagram kept 12pt text).
+ * (seen in renders, 2026-10-08: a scaled-down diagram kept 12pt text). The font likewise: the text took the
+ * body's serif, not the drawings' sans (seen in LibreOffice 2026-12-17); it is the sans of the bundled
+ * reference.odt's drawings, the font Word's diagrams have in its place.
  */
 function shapeText(sheet: StyleSheet, color: string, fontPt: number, background?: string): string {
   const highlight = background ? ` fo:background-color="#${background}"` : '';
   return sheet.paragraph(
     '<style:paragraph-properties fo:text-align="center"/>' +
-      `<style:text-properties fo:color="#${color}" fo:font-size="${pt(fontPt)}"${highlight}/>`,
+      `<style:text-properties fo:font-family="${SHAPE_FONT}" style:font-family-generic="swiss" fo:color="#${color}" fo:font-size="${pt(fontPt)}"${highlight}/>`,
   );
 }
+
+/** The font of shape text: the bundled reference.odt's for drawings (its `graphic` default style). */
+const SHAPE_FONT = "'Liberation Sans'";
 
 /**
  * Translate a flowchart and its layout into one ODF drawing.

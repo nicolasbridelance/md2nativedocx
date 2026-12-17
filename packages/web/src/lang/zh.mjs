@@ -48,6 +48,10 @@ export const messages = {
   viewPreview: 'Word 预览',
   previewTitle: 'Word 文档预览',
   previewWaiting: '引擎就绪后即显示预览。',
+  previewEngineDownload: (percent) => `引擎下载中：${percent}%`,
+  previewEngineCache: (percent) => `正在从浏览器加载引擎：${percent}%`,
+  previewSpeed: (speed) => `您的网速：${speed} MB/s`,
+  previewTimeLeft: (left) => `约剩 ${left}`,
   previewEmpty: '输入 Markdown：Word 文档会随输入实时显示在这里。',
   previewFailed: (message) => `无法预览：${message}`,
   previewNote: '这是内容预览：分页由 Word 完成，部分 SmartArt 图形（循环、时间线）由 Word 自行重新绘制。',
@@ -59,7 +63,8 @@ export const messages = {
   engineIdle: '尚未加载。',
   engineSaveData: '您的浏览器要求节省流量，因此没有自动下载引擎（约 17 MB）。',
   engineLoadNow: '下载引擎',
-  engineDownload: (done, total) => `正在下载引擎：${done} / ${total} MB。仅此一次。`,
+  engineDownload: (percent, wire) =>
+    `正在下载引擎：${percent}%${wire ? `（${wire.done} / ${wire.total} MB）` : ''}。仅此一次。`,
   engineCache: '正在从浏览器存储中加载引擎…',
   engineVerify: '正在核对引擎文件是否为官方发布的版本…',
   engineCompile: '正在准备引擎（几秒钟，每次访问一次）…',
@@ -190,9 +195,9 @@ export const pageText = {
   'markdown-to-word': {
     title: 'Markdown 转 Word，Mermaid 图表变成可编辑的形状',
     description: '免费的 Markdown 转 Word (.docx) 转换器，将 Mermaid 和 PlantUML 图表转换为可编辑的 Word 形状、SmartArt 和图表，而不是图片。完全在浏览器中运行：不发送任何内容。',
-    titleLead: 'Markdown 转 Word，',
-    titleAccent: '图表一并转换',
-    tagline: '粘贴含有 Mermaid 或 PlantUML 图表的 Markdown，得到一份 Word 文档，其中每个图表都由真正可编辑的形状、SmartArt 或图表组成。而不是图片。',
+    titleLead: '同一份文档，',
+    titleAccent: '既是 Markdown，也是 Word',
+    tagline: '用 Markdown 写作，用 Word 分享，再回到 Markdown。表格、公式、修订以及 Mermaid 或 PlantUML 图表，双向都可编辑。',
     catalog: 'Markdown → Word',
     catalogText: '完整文档，图表变成 Word 形状、SmartArt 和图表。',
   },
@@ -714,4 +719,207 @@ export const policyText = {
       },
     ],
   },
+};
+
+/** The home page's showcase (home-showcase.mjs): same keys as en.mjs. @type {import('./en.mjs').HomeText} */
+export const homeText = {
+  convert: '转换文档',
+  wordToMarkdown: 'Word → Markdown',
+  alsoIn: '也可在 {word}、{vscode}、{cli}中使用，并供您的{agents}调用。',
+  alsoInNames: { word: 'Word', vscode: 'VS Code', cli: '命令行', agents: 'AI 智能体' },
+  heroShotAlt: 'Word 中的“Boutique en ligne”流程图：一个方框被选中并显示控点，“形状格式”选项卡已打开。',
+  heroShotTag: '真正的 Word，不是图片',
+  getTitle: '您将得到什么',
+  getIntro: 'Word、PowerPoint 和 LibreOffice 的截图，由脚本拍摄，仅作裁剪。本站所有语言中，截图里的 Word 均为法语界面。',
+  stamp: '仅此一家',
+  stampLegend: '此印章标出我们于 2026 年 12 月试过的其他 Markdown 转 Word 转换器都做不到的功能。',
+  tryIt: '试一试',
+  openDocx: '打开 .docx',
+  features: {
+    shapes: {
+      kicker: '图表',
+      title: 'Word 形状，而不是图片',
+      text: '每个方框都可以就地改写和移动，箭头始终保持连接。同事无需了解 Mermaid 就能修改图表。支持全部 32 种 Mermaid 类型和 14 种 PlantUML 类型。',
+      alt: 'Word 中由形状组成的“Boutique en ligne”流程图：一个方框被选中，“形状格式”选项卡已打开。',
+    },
+    smartart: {
+      kicker: 'SmartArt',
+      title: '循环图变成真正的 SmartArt',
+      text: '流程、循环、组织结构图和思维导图以 SmartArt 呈现：颜色、样式和文字都可以在 Word 功能区中修改。',
+      alt: 'Word 中“计划、执行、检查、处理”循环的 SmartArt，文本窗格已打开，“SmartArt 设计”选项卡处于活动状态。',
+    },
+    charts: {
+      kicker: '图表数据',
+      title: '数据可编辑的图表',
+      text: '饼图、条形图、折线图和雷达图都会变成 Word 图表。右键单击“编辑数据”，电子表格随即打开。',
+      alt: 'Word 中选中的网站访问量柱形图和折线图，“图表设计”选项卡处于活动状态。',
+    },
+    revisions: {
+      kicker: '修订',
+      title: '修订和批注，双向往返',
+      text: '用 CriticMarkup 写的插入、删除和批注会变成带作者信息的 Word 修订，可接受或拒绝；在 Word 中所做的修订会以 CriticMarkup 返回。',
+      alt: 'Word“审阅”选项卡：带下划线插入、删除和页边批注的正文，一个提示框和一个流程图。',
+    },
+    figures: {
+      kicker: '题注',
+      title: '题注、交叉引用和图表目录',
+      text: '带编号的图和表，Word 会自动更新的“图 1”之类的引用，以及由 Word 填写的图目录和表目录。只需在文档头部写一行：lof: true。',
+      alt: 'Word“引用”选项卡：标题下方是带页码的图目录和表目录。',
+    },
+    back: {
+      kicker: '返回',
+      title: '回到 Markdown，图表一并回来',
+      text: '在 Word 中审阅、修改过的 .docx 可以转回 Markdown。每个图表都在文件中保留了自己的 Mermaid 或 PlantUML 文本：转回时您得到的是代码，并带上在 Word 中所做的修改。',
+      alt: 'Word 中的流程图，以及回到 Markdown 中的 Mermaid 代码。',
+    },
+    pptx: {
+      kicker: 'PowerPoint',
+      title: '同一张图，变成幻灯片',
+      text: '选择 .pptx：每个图表都会成为一张由 PowerPoint 形状组成的幻灯片，标题取自其前面的小标题。',
+      alt: 'PowerPoint 中由形状组成的“Boutique en ligne”幻灯片。',
+    },
+    odt: {
+      kicker: 'LibreOffice',
+      title: '还有 .odt，真正的绘图',
+      text: '适用于 LibreOffice 以及要求 OpenDocument 的机构：流程图是 LibreOffice 绘图，连接线也一样。',
+      alt: 'LibreOffice Writer 中由形状组成的流程图：橙色判断框、紫色步骤和一个“发货”分组。',
+    },
+  },
+  pandocTitle: '整篇文档，由 Pandoc 写成',
+  pandocText: '使用 Word 标题样式的标题、表格、公式、引文、脚注，都由 Pandoc 写成。它是 John MacFarlane 及其贡献者开发的文档转换器，而且写得非常好。我们为 Word 做了调校。',
+  pandocItems: {
+    equation: { title: '公式', alt: '用 LaTeX 写的求和式，在 Word 中显示为可编辑的公式。' },
+    table: { title: '表格', alt: 'Word 中的两年预算表，带题注，金额右对齐。' },
+    citations: { title: '引文和参考文献', alt: 'Word 中列出 Knuth 和 Lamport 的参考文献部分。' },
+    footnote: { title: '脚注', alt: '包含小公式的 Word 脚注。' },
+  },
+  workingTitle: '能干活的文档',
+  workingText: '审阅、批注、退回：文档在 Word 中做到人们对 Word 文档的一切期待，然后回到 Markdown。',
+  formatsTitle: '同一份文本，做成幻灯片或 .odt',
+};
+
+/** The home page's own examples (home-showcase.mjs): same keys as en.mjs. */
+export const tryExamples = {
+  smartart: `# 从想法到发布
+
+${FENCE}mermaid
+flowchart LR
+  A[想法] --> B[原型] --> C[开发] --> D[发布]
+${FENCE}
+
+# 分工
+
+${FENCE}mermaid
+flowchart TD
+  D[管理层] --> V[销售]
+  D --> P[产品]
+  D --> S[支持]
+  P --> W[网页]
+  P --> M[移动端]
+${FENCE}
+
+# 下一个版本
+
+${FENCE}mermaid
+mindmap
+  root((下一个版本))
+    质量
+      更多测试
+      更快的 CI
+    用户
+      反馈
+      文档
+${FENCE}
+`,
+  charts: `# 半年总结
+
+${FENCE}mermaid
+xychart-beta
+  title "网站访问量（千人）"
+  x-axis [1月, 2月, 3月, 4月, 5月, 6月]
+  y-axis "千人" 0 --> 60
+  bar "访问量" [12, 18, 24, 31, 40, 52]
+  line "目标" [10, 16, 22, 30, 38, 50]
+${FENCE}
+
+${FENCE}mermaid
+pie
+  title 市场预算
+  "社交媒体" : 42
+  "展会" : 23
+  "内容" : 20
+  "广告" : 15
+${FENCE}
+`,
+  pandoc: `---
+title: 可行性研究
+references:
+- id: knuth
+  type: book
+  author: [{family: Knuth, given: Donald E.}]
+  title: The TeXbook
+  issued: {date-parts: [[1984]]}
+  publisher: Addison-Wesley
+- id: lamport
+  type: book
+  author: [{family: Lamport, given: Leslie}]
+  title: "LaTeX: A Document Preparation System"
+  issued: {date-parts: [[1994]]}
+  publisher: Addison-Wesley
+---
+
+# 成本
+
+总成本采用通常的公式[^1]，最早的研究就已提出 [@knuth]：
+
+$$C = \\sum_{k=1}^{n} \\frac{q_k \\, p_k}{(1 + r)^k}$$
+
+| 项目 | 第 1 年 | 第 2 年 | 变化 |
+|:-----|-------:|-------:|-----:|
+| 硬件 | 12,000 | 4,000 | −67% |
+| 许可证 | 3,500 | 3,600 | +3% |
+| 培训 | 2,000 | 500 | −75% |
+| **合计** | **17,500** | **8,100** | **−54%** |
+
+: 两年预算
+
+版式遵循 @lamport 的原则，尤其是表格。
+
+[^1]: 其中 $r$ 为折现率，$q_k$ 和 $p_k$ 为第 $k$ 年的数量和价格。
+
+# 参考文献
+`,
+  document: `---
+title: 在线服务上线
+revision-author: 王芳
+revision-date: 2026-12-16
+lof: true
+lot: true
+---
+
+# 申请的流转
+
+每份申请都经过三个步骤，见 @fig:liuzhuan。各步骤的{~~平均~>中位~~}耗时见 @tbl:haoshi{++，按上一季度测得++}。
+
+${FENCE}{.mermaid #fig:liuzhuan caption="申请的流转"}
+flowchart LR
+  A[收到申请] --> B{材料齐全？}
+  B -->|是| C[处理]
+  B -->|否| D[提醒客户]
+  C --> E[发送答复]
+${FENCE}
+
+| 步骤 | 耗时 | 负责方 |
+|---|---:|---|
+| 审核 | 1 天 | 前台 |
+| 处理 | 3 天 | 业务组 |
+| 答复 | 1 天 | 前台 |
+
+: 各步骤耗时 {#tbl:haoshi}
+
+> [!IMPORTANT] 承诺时限
+> 材料齐全的申请最迟在 {--七--}{++五++} 个工作日内得到答复。
+
+{==自动提醒==}{>>上线前请与法务确认。<<}在客户两天未回复后发出。
+`,
 };

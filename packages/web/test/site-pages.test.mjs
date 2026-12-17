@@ -10,6 +10,8 @@ import { TOOLS } from '../src/tools.mjs';
 import { COMMITMENTS } from '../src/commitments.mjs';
 import { TEXT_PAGES } from '../src/text-pages.mjs';
 import { MERMAID_CONFORMANCE } from '../src/mermaid-conformance.mjs';
+import { FEATURES, TRIES } from '../src/home-showcase.mjs';
+import { homeTextOf } from '../src/i18n.mjs';
 
 const SITE = 'https://example.test/site/';
 const template = readFileSync(fileURLToPath(new URL('../src/index.html', import.meta.url)), 'utf8');
@@ -95,6 +97,22 @@ test('the shared texts and each page’s own exist in every language, with the s
   }
 });
 
+test('the home page’s showcase and its examples exist in every language, with the same keys', () => {
+  for (const lang of LANGUAGES) assert.deepEqual(shape(homeTextOf(lang)), shape(homeTextOf('en')), lang);
+  for (const [id, { examples }] of Object.entries(TRIES)) {
+    for (const lang of LANGUAGES) {
+      assert.ok(examples[lang], `${id} ${lang}`);
+      // Arabic prose is laid out right to left only with dir: rtl (see the page examples above).
+      if (lang === 'ar' && /^#/m.test(examples[lang]) && TRIES[/** @type {keyof typeof TRIES} */ (id)].format !== 'pptx') assert.match(examples[lang], /^---\n(?:.*\n)*?dir: rtl\n/, id);
+    }
+  }
+  // Each placeholder of the hero's sentence names a tool, and every language uses all four.
+  for (const lang of LANGUAGES) {
+    const h = homeTextOf(lang);
+    assert.deepEqual((h.alsoIn.match(/\{\w+\}/g) ?? []).sort(), ['{agents}', '{cli}', '{vscode}', '{word}'], lang);
+  }
+});
+
 test('every page of the site has an address of its own, in every language', () => {
   const paths = [...PAGES, ...TOOLS, ...TEXT_PAGES].flatMap((p) => LANGUAGES.map((lang) => p.path[lang]));
   assert.equal(new Set(paths).size, paths.length);
@@ -162,11 +180,27 @@ for (const page of PAGES) {
       }
       assert.ok(html.includes(`<span class="accent" data-text="titleAccent">${page.text[lang].titleAccent}</span>`));
       assert.ok(html.includes(`<title>md2nativedocx: ${page.text[lang].title}</title>`));
-      // The drawing beside the heading speaks the page's language, boxes and source alike.
       const t = MESSAGES[lang];
-      assert.ok(html.includes(`data-text="heroReview">${t.heroReview}</text>`));
-      assert.ok(html.includes(`>  A[${t.heroDraft}] --&gt; B{${t.heroReview}}</text>`));
       assert.ok(html.includes(`<meta property="og:image:alt" content="${t.ogImageAlt}">`));
+      if (page === PAGES[0]) {
+        // The home page: the promise and its captures first, the converter folded under the heading.
+        assert.ok(html.includes('<div class="layout fold" id="convert">'));
+        assert.ok(html.includes(`<img src="${root}showcase/word-shapes.webp"`));
+        for (const f of FEATURES) assert.ok(html.includes(`id="feature-${f.id}"`), f.id);
+        for (const id of Object.keys(TRIES)) assert.ok(html.includes(`data-try="${id}"`), `try ${id}`);
+        assert.ok(html.includes('href="https://pandoc.org/"'), 'Pandoc credited by name, with its link');
+        assert.doesNotMatch(html, /class="band how"|class="hero-art"/);
+        // Each capture says what it shows.
+        const captures = html.match(/<img [^>]*showcase\/[^>]*>/g) ?? [];
+        assert.ok(captures.length >= FEATURES.length);
+        for (const img of captures) assert.match(img, /\balt="[^"]+"/, img);
+      } else {
+        // The drawing beside the heading speaks the page's language, boxes and source alike.
+        assert.ok(html.includes(`data-text="heroReview">${t.heroReview}</text>`));
+        assert.ok(html.includes(`>  A[${t.heroDraft}] --&gt; B{${t.heroReview}}</text>`));
+        assert.ok(html.includes('<div class="layout" id="convert">'));
+        assert.doesNotMatch(html, /data-try=/);
+      }
     });
   }
 }

@@ -91,6 +91,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
            reste (mindmap, kanban et pie se modifient souvent déjà dans Word, par SmartArt ou graphique).
 1. **§5.1, lot A — ce que tout document attend** : ~~encadrés~~, ~~légendes et renvois en vrais champs Word~~,
    ~~citations et bibliographie~~ (faits le 2026-12-08, restes au §5.1). Coût faible, touche tout le monde.
+   Suite proposée le 2026-12-17 : tables des figures et des tableaux (`lof`, `lot`), puis en-têtes et pieds de
+   page sans gabarit (ADR 0021, accepté le 2026-12-17 ; détail au §5.1).
 2. **§5.1 et §5.2, lot B — le cycle de relecture** : CriticMarkup ⇄ commentaires et révisions de Word,
    dans les deux sens (fait le 2026-12-08 ; restes au §5.1 et au §5.2).
 3. **§5.3 — plugin Obsidian** : le plus gros réservoir de Markdown + Mermaid qui doit finir en Word
@@ -184,17 +186,53 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   2026-12-16), adossé au test ci-dessus et à la page du périmètre ; d'ici là, *Le même document, en Markdown
   et en Word*. Les diagrammes modifiables en preuve dans le sous-titre, juste sous le titre. Garder la requête
   « Markdown vers Word (.docx) » dans le `<title>` (voir la section suivante).
-- [ ] **Aperçu instantané** : l'exemple par défaut rendu à la construction du site, montré tant que le moteur
-  charge (aujourd'hui : page blanche au premier passage).
+- [x] **Aperçu instantané** (2026-12-17) : l'exemple de chaque page, dans chaque langue, rendu à la construction
+  par le code de l'aperçu et le même `pandoc.wasm` (`scripts/instant-previews.mjs`, `dist/instant/`, 35 fichiers,
+  ≈ 600 Ko en tout), montré tant que le moteur n'a rien dessiné si l'éditeur tient l'exemple et que SmartArt est
+  coché (`src/instant-preview.mjs`). Vérifié dans Edge sans fenêtre, moteur retardé de 6 s : l'aperçu est rempli
+  à 2 s, en français et en arabe.
+- [x] **Progression du moteur dans l'aperçu** (2026-12-17) : tant que rien n'est dessiné, l'aperçu dit où en est le
+  moteur : pourcentage, barre, débit mesuré de la connexion et temps restant (`src/engine-progress.mjs`). Le
+  statut annonçait « 0,0 sur 62,5 Mo » alors que le réseau n'en transporte que 17,3 (gzip) : les octets montrés
+  sont ceux du réseau, tirés du `Content-Length` de la réponse ; sans lui, pourcentage et temps restant seuls.
+  Vérifié dans Edge sans fenêtre, moteur bridé à ~2 Mo/s, avec et sans `Content-Length`, en français et en arabe.
+- [ ] ~~**Brouillon flou avant le moteur**~~ : écarté (agent, à la demande du mainteneur, 2026-12-17). Dessiner le
+  texte autour des diagrammes sans Pandoc voudrait lire le Markdown nous-mêmes (règle 1) ; depuis l'aperçu
+  instantané, il ne servirait qu'à un texte collé avant que le moteur soit prêt, et la progression ci-dessus dit
+  déjà ce qu'on attend. À rouvrir seulement si une mesure sur téléphone réel montre une attente que rien ne couvre.
 - [ ] **La preuve en image** : la vidéo du geste dans Word (`docs/showcase/`) sur l'accueil, image fixe si
   `prefers-reduced-motion` ; ajoute `media-src 'self'` à la CSP.
 - [ ] **Page « Word vers Markdown »** dans les sept langues : la fonction existe, aucune page ne la dit.
 - [ ] **Mise en page** : une seule grille (le convertisseur dépasse le titre à 1440 px), colonne de droite
   resserrée (moteur en une ligne d'état, options repliables), badges pour les personnes d'abord.
-- [ ] **« Ce que vous obtenez »** : vraies captures Word, PowerPoint et LibreOffice (document entier, tableau,
-  équation, révisions, SmartArt, graphique, diapositive), pas seulement des diagrammes.
+- [x] **« Ce que vous obtenez »** (2026-12-17, branche `feat/landing-showcase`) : l'accueil suit la maquette B2
+  (audit §7) dans les sept langues. Héros *Le même document, en Markdown et en Word* avec la capture du vrai Word,
+  boutons « Convertir un document » et « Word → Markdown » qui déplient le convertisseur sous le titre (audit §8 ;
+  `#convert` le montre sans script) ; huit blocs à captures (formes, SmartArt, graphiques, révisions, légendes et
+  tables des figures, retour vers Markdown, PowerPoint, LibreOffice), une section Pandoc créditée à son nom (quatre
+  cartes Markdown → Word) ; un bouton « Essayer » par bloc charge son exemple et son format
+  (`src/home-showcase.mjs`, `scripts/page-parts.mjs`, exemples `tryExamples` contrôlés par `check:examples`).
+  Les pages de conversion gardent le convertisseur sous leur titre. Vérifié dans Edge sans fenêtre (1440 px,
+  500 px, français et arabe) et par `test:site-a11y`, étendu au panneau replié et aux boutons « Essayer ».
+- [ ] **Références visuelles `.docx` et `.pptx` qui dérivent sous le seuil** : depuis le 2026-12-17 le job `visual`
+  garde tout rendu qui diffère de sa référence, même sous 1 %, et publie l'artefact même vert. Le premier passage
+  (run 50126747682, `a356b29`) en montre 26 `.docx` et 1 `.pptx` (`mindmap`), de 0,005 à 0,97 %, accumulés sur
+  `main` depuis le rafraîchissement du 2026-12-07 : formes justes dans `block` (cylindre, ellipse, 3ac9341), texte
+  plus grand dans `direction-and-asymmetric-shape` et `edge-types`, etc. Retrouver le commit de chacun, puis
+  remplacer. Les 32 `.odt` ont été remplacés le 2026-12-17 (texte en sans, ae62e0c ; `direction-and-asymmetric-shape`
+  et `order-flow` reroutés par LibreOffice, liens auparavant superposés désormais visibles).
+- [ ] **Remarques de « Copier pour Word » montrées après un téléchargement** : tout organigramme avec un retour
+  (boucle) affiche « links with several bends are pasted as free-form lines… » sous le `.docx` téléchargé, en
+  anglais, alors qu'elle ne concerne que la copie. Les montrer seulement après Copier pour Word, traduites. Les
+  exemples de l'accueil évitent les boucles pour cette raison (cycle du SmartArt remplacé par un processus et un
+  organigramme dans `tryExamples.smartart`).
+- [ ] **`lang: zh-CN` dans le Markdown** : Pandoc cherche `translations/zh.yaml`, qu'il n'a pas (ses fichiers sont
+  `zh-Hans` et `zh-Hant`), et avertit « Could not load translations for zh-CN ». La langue passée par la page ne le
+  déclenche pas. Faire correspondre `zh-CN`/`zh-SG` à `zh-Hans` et `zh-TW`/`zh-HK` à `zh-Hant` pour les traductions,
+  en gardant le `w:lang` de Word ; l'exemple chinois de l'accueil se passe de `lang:` d'ici là.
 - [ ] **Comparaison honnête** sur l'interopérabilité entière (diagrammes, document, retour vers Markdown,
-  formats, outils, licence), chaque affirmation sur un concurrent vérifiée dans Word et datée.
+  formats, outils, licence), chaque affirmation vérifiée dans Word et datée. **Sans nommer aucun concurrent ni le
+  critiquer** (mainteneur, 2026-12-17) : des affirmations générales seulement (« la plupart des convertisseurs… »).
 - [ ] **Accessibilité** : lien d'évitement, héros dans `<main>`, tailles minimales, puis passage clavier + zoom 200 %
   et 320 px + contraste élevé émulé + arbre d'accessibilité faits le 2026-12-17 (`npm run test:site-a11y`,
   TESTING.md §9 ; 13 défauts corrigés, audit §4.3 point 12). Reste l'écoute réelle avec NVDA et les thèmes de
@@ -202,6 +240,19 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 - [x] **Identité** (2026-12-17) : IBM Plex Sans + Plex Sans Arabic + Plex Mono, renommées « md2n » (OFL, *Reserved
   Font Name*), servies par le site et découpées par écriture ; violet seul, titre sans dégradé ; `og-image.png`
   reprise. Détail : audit §6.
+- [ ] **Panneau dépliant** (décidé le 2026-12-17, audit §8) : les boutons du héros déplient le convertisseur sous
+  le titre ; moteur toujours chargé dès l'arrivée, aperçu instantané à l'ouverture. **À explorer plus tard**, rien
+  d'engagé : charger le moteur seulement sur intention (survol, focus, toucher) quand la connexion est lente,
+  pour ne plus faire payer 17 Mo à qui vient lire ; compiler pendant le téléchargement (`compileStreaming` sur une
+  branche du flux, l'autre pour le SHA-256, instancier seulement après la vérification) ; mesurer la compilation
+  sur un téléphone réel. ~~Vérifier si l'aperçu en direct démarre le moteur malgré `saveData`~~ : c'était le cas,
+  corrigé le 2026-12-17 (l'aperçu attend un moteur démarré par la page, `worker.mjs`) ; vérifié, aucune requête de
+  `pandoc.wasm` en mode économie de données, l'aperçu instantané affiché quand même.
+- [ ] **Page « Fonctions »** (idée du 2026-12-17) : la liste entière de `docs/specs/inventaire-fonctions.md` sur le
+  site, sept langues, générée à la construction : un module de données sur le modèle de `commitments.mjs`, plus
+  les tables tirées du code (types de diagrammes et ce qu'ils deviennent, options de la CLI, réglages VS Code,
+  outils MCP) ; un bouton « Essayer » par ligne qui charge l'exemple. Pas de wiki GitHub (hors du domaine, pas
+  traduit, décroché du code).
 - [ ] **Finitions** : premier affichage mobile sous 1,8 s, lien de partage dans le fragment d'URL, coloration
   légère du Markdown faite maison.
 
@@ -949,6 +1000,10 @@ demande un layout contraint que Dagre n'offre pas, et ne doit pas salir le Markd
 identifiants disparaissent (une fausse correspondance serait une perte silencieuse : préférer demander), modèle canonique de tout
 ce que Word contient (hors périmètre, règles 1 et 7).
 
+- **Notes de fin et champs de document** (relevé le 2026-12-17, ADR 0021 « Options écartées ») : Pandoc n'écrit que
+  des notes de bas de page ; des notes de fin voudraient `word/endnotes.xml`, hors de la règle 7. Champs `TITLE`,
+  `AUTHOR`, `DATE` dans l'en-tête : `DATE` donne la date du jour, `AUTHOR` s'affiche faux dans LibreOffice sans cache.
+  Seulement si un usage le demande.
 - **Gros diagrammes** (24 à 318 nœuds dans le corpus) : page de taille personnalisée par saut de
   section, seuil refusé explicitement, ou découpage du graphe. Jamais tranché. Le mécanisme de section
   existe déjà pour les tableaux en paysage (ADR 0005).
@@ -1154,6 +1209,52 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
   - [ ] vrais clics : volet Révisions, accepter une à une, répondre à un commentaire ; et collage par
         l'add-in (Office.js insère-t-il les révisions ?) ;
   - [ ] retour en Markdown (§5.2, « Commentaires et révisions → CriticMarkup »).
+- [ ] **Tables des figures et des tableaux** (ADR 0021 partie A, aucune règle touchée ; spike du 2026-12-17) :
+      `lof: true`, `lot: true` comme pour LaTeX, titres `lofTitle`/`lotTitle` (pandoc-crossref) sinon le mot de
+      Word dans la langue du document. Écrites par `crossrefs.lua` après la table des matières : champ
+      `TOC \h \z \c "<mot de légende>"` en style `Table of Figures`, **valeur en cache = la liste calculée**
+      (LibreOffice montre le cache tant qu'on ne met pas à jour ; vérifié), `w:updateFields` posé comme pour
+      `--toc` ; `.odt` : `text:illustration-index` au même contenu ; autres sorties : la liste en texte.
+  - [x] **codé le 2026-12-17** (branche `feat/figure-lists`) : `crossrefs.lua` (listes après le premier titre de
+        niveau 1, comme la table des matières), `w:updateFields` quand une table des figures est là
+        (`hasTableOfFigures`, postprocess.mjs), style `table of figures` dans `reference.docx`, styles d'index
+        d'illustrations dans `reference.odt`, cas ajouté à `test:odf-validate` (valide). Word (COM) : 2
+        `TablesOfFigures`, pages remplies à l'ouverture, renvois intacts après F9 ; **piège trouvé** : des liens
+        dans la liste en cache vers les signets des légendes font effacer ces signets par Word à la mise à jour
+        (renvois cassés) ; d'où une liste en cache sans lien. LibreOffice : `.docx` et `.odt` lisent la liste en
+        cache ; `oxml-validator` : aucune erreur ajoutée ;
+  - [x] **2026-12-17, vus par les captures du site** : chaque liste était écrite **deux fois** avec Pandoc 3.14
+        (son écrivain `.docx` ajoute la sienne dès qu'il voit `lof`/`lot` ; vérifié avant avec 3.1.3 seul) : le
+        filtre retire la clé une fois sa liste écrite, tests sous les deux versions. Le retour en Markdown rendait
+        titres et entrées en texte : une table des figures (`TOC \c` ou `\t`) et son titre redeviennent
+        `lof: true` / `lot: true` (`withoutTablesOfFigures`, word-toc.mjs), la fusion rend le Markdown à l'identique ;
+  - [x] **placement** (2026-12-17) : avec un `title:`, sommaire et listes allaient sous le premier chapitre (le
+        premier H1 était pris pour le titre) ; ils vont sous le bloc de titre (`repositionTocAfterTitle`,
+        `insert_lists`), sinon sous le premier H1 comme avant ;
+  - [ ] titre du sommaire `.docx` en anglais (« Table of Contents ») dans un document en français : Pandoc ne le
+        traduit pas ; le donner dans la langue du document comme `lof`/`lot` (`toc-title` absent) ;
+  - [ ] reste : mise à jour de l'index dans LibreOffice (`.odt`, reconstruit-il depuis la séquence ?) ; allemand,
+        chinois, arabe (pas de mots arabes dans `WORDS` : repli anglais) ; site et aperçu (liste en texte, à voir) ;
+        ADR 0021 à corriger (« liens internes » : écarté, voir ci-dessus) ; styles `Contents` absents du
+        `reference.odt` (titre de la table des matières `.odt` sans style, à vérifier) ;
+  - [ ] manuel, `docs/coverage.md`, inventaire (§1.2, sortir la ligne du §1.3), corpus visuel.
+- [ ] **En-têtes et pieds de page sans gabarit** (ADR 0021 partie B, accepté le 2026-12-17 : règle 7 et règle ODF
+      étendues ; première page = `titlepage: true` au sens d'Eisvogel, bloc de titre seul en page 1).
+      Aujourd'hui : numéro de page centré seul (`footerPageNumber`, CLI et VS Code). Proposé : `headertext`,
+      `footertext` (noms de ConTeXt chez Pandoc), `page-numbering` (motif de Typst restreint : `"1"`, `"1 / 1"`
+      = `PAGE` sur `NUMPAGES`, `"i"`…), première page sans en-tête ni pied ; texte seul échappé, styles
+      `Header`/`Footer` ; écrits dans le gabarit construit par document (`referenceDocBuilder.mjs`), repris par
+      Pandoc (vérifié par le spike en 3.1.3 et 3.14, Word et LibreOffice). À faire :
+  - [ ] relever dans la doc ConTeXt le sens exact d'une, deux et quatre valeurs de `headertext` avant de coder ;
+  - [ ] gabarit d'entreprise donné : variables ignorées avec un avertissement ;
+  - [ ] `.odt` : `reference.odt` construit par document (styles de page, `text:page-number`, `text:page-count`) ;
+  - [ ] site et Obsidian : porter le constructeur de gabarit dans le navigateur (apporte aussi les autres réglages
+        de mise en page, aujourd'hui CLI et VS Code seulement) ; réglages de l'extension ;
+  - [ ] retour Word → Markdown : relire nos en-têtes en `headertext`/`footertext` ; un en-tête qui n'est pas le
+        nôtre est signalé comme non repris (ADR 0014), jamais perdu en silence ;
+  - [ ] vérifier : Word (chaque page, « page X sur Y », première page, section paysage, arabe), LibreOffice,
+        `test:word-pagination` étendu, `oxml-validator` et `odfvalidator` sans erreur à nous ;
+  - [ ] `AGENTS.md` règle 7, manuel, `docs/coverage.md`, inventaire.
 - [ ] **Cases à cocher** des listes de tâches : aujourd'hui des glyphes ☐/☒ (`postprocess.mjs`, police).
       De vraies cases cliquables seraient des contrôles de contenu (`w14:checkbox`) : réécriture de
       `document.xml` hors de la liste de la règle 7, donc escalade ; à proposer seulement si un usage le

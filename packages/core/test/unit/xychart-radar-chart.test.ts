@@ -25,10 +25,12 @@ test('xychart: bars and a line share one category axis and one value axis in a s
   assert.match(out.chartXml, /<c:externalData r:id="rId1">/);
 });
 
-test('xychart: series indices are unique across the bar and line groups, and a legend appears only for several series', () => {
+test('xychart: series indices are unique across the bar and line groups, and a legend appears only when a series is named', () => {
   const two = translateXyChartToChart(xy('xychart-beta\n  x-axis [a, b]\n  bar [1, 2]\n  line [2, 1]'), 'id');
   assert.deepEqual([...two.chartXml.matchAll(/<c:idx val="(\d+)"\/><c:order/g)].map((m) => m[1]), ['0', '1']);
-  assert.match(two.chartXml, /<c:legend>/);
+  assert.doesNotMatch(two.chartXml, /<c:legend>/, 'no "Series 1", "Series 2" legend for series the source did not name');
+  const named = translateXyChartToChart(xy('xychart-beta\n  x-axis [a, b]\n  bar "Ventes" [1, 2]\n  line [2, 1]'), 'id');
+  assert.match(named.chartXml, /<c:legend>/);
   const one = translateXyChartToChart(xy('xychart-beta\n  x-axis [a, b]\n  bar [1, 2]'), 'id');
   assert.doesNotMatch(one.chartXml, /<c:legend>/);
 });

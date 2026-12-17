@@ -85,7 +85,7 @@ editor, Word → Markdown and the merge; turn it off when that text says more th
 | `journey` | **SmartArt** time line (grouped) | Labels fit whole words at 10 pt; one card per task (task, score as stars, actors). Confirmed, round 19. | Shapes (score row and one row per actor). |
 | `kanban` | **SmartArt** grouped list | Every column title and card fits whole words at 10 pt. Confirmed, round 19. | Shapes, with a priority stripe per card. |
 | `pie` | **Word chart** | Confirmed, Edit Data works (round 4). | Shapes (pie slices) with charts off. |
-| `xychart-beta` | **Word chart** (bar and/or line) | Confirmed (round 5). A numeric x axis becomes evenly spaced categories. | Shapes for a horizontal chart with a line series (Word draws lines vertically only). |
+| `xychart-beta` | **Word chart** (bar and/or line) | Confirmed (round 5). A numeric x axis becomes evenly spaced categories. A legend only when a series is named (`bar "Sales" [...]`), as in Mermaid. | Shapes for a horizontal chart with a line series (Word draws lines vertically only). |
 | `radar-beta` | **Word chart** (radar) | Three axes or more. Confirmed (round 5). The grid is always a polygon. | Shapes for fewer than three axes. |
 | `sequenceDiagram` | Shapes | — | Lifelines and messages in time order have no SmartArt layout. |
 | `zenuml` | Shapes (as a sequence diagram) | — | Same as `sequenceDiagram`. |

@@ -58,6 +58,10 @@ Operating instructions for any AI coding agent (Claude Code, Cursor, Codex, or s
      chart/SmartArt placeholder wiring, the template's `w:sectPr`);
    - patch `word/settings.xml`, and in the reference template `word/styles.xml`,
      `word/theme/theme1.xml` and `word/footer1.xml`;
+   - in the reference template only, add a header and first-page header and footer (`word/header1.xml`,
+     `word/header2.xml`, `word/footer2.xml`), their relationships and `[Content_Types].xml` entries, and
+     `<w:titlePg/>` in its `w:sectPr` (ADR 0021, 2026-12-17, decided by the agent on the maintainer's explicit
+     delegation): escaped text, and no field but `PAGE` and `NUMPAGES`;
    - add new parts under `word/diagrams/`, `word/charts/` and `word/embeddings/`, together with the
      matching entries in their `.rels` files and in `[Content_Types].xml`;
    - add one part under `customXml/` per diagram, holding its Mermaid or PlantUML source in the exact
@@ -82,7 +86,10 @@ Operating instructions for any AI coding agent (Claude Code, Cursor, Codex, or s
    (its two differences from Pandoc's: a variable inside `office:automatic-styles` for the diagram
    styles, and one at the start of `office:text` for the `text:tracked-changes` block of CriticMarkup's
    revisions, added 2026-12-08 with the maintainer's sign-off) and the project's own `reference.odt` (arrow `draw:marker` definitions; never Pandoc's
-   `reference.odt`). Anything beyond that is an escalation.
+   `reference.odt`). Since ADR 0021 (2026-12-17), the project's `reference.odt` may be copied per document with a header and a
+   footer added to its page styles (`style:header`, `style:footer`, their `-first` forms and their paragraph styles):
+   escaped text, no field but `text:page-number` and `text:page-count`, no other part changed. Anything beyond that
+   is an escalation.
 
 ---
 

@@ -225,3 +225,99 @@ pour un seul mot. `font-src 'self'` dans la CSP des trois gabarits ; licence ser
 dans `THIRD_PARTY_NOTICES.txt` ; pas d'entrée dans `ALLOWED_LICENSES`, qui ne voit que les paquets npm ;
 `docs/compliance/legal.md` à jour. Palette A dans `styles.css` : `--accent` violet, titre en couleur pleine, plus
 de dégradé ni de halo ; les teintes des formats restent sur leur choix et le bouton de téléchargement.
+
+## 7. Forme de l'accueil : la vitrine d'abord (2026-12-17)
+
+**Constat (mainteneur et agent).** L'accueil essaie d'être à la fois un outil (coller, télécharger) et une vitrine
+(pourquoi ce projet est différent). Le convertisseur occupe le premier écran ; ce qui distingue le projet est relégué
+dans des cartes de texte. Capture de l'accueil actuel : [`accueil-avant-b.png`](audit-site-2026-12/accueil-avant-b.png).
+
+**Décision du mainteneur (2026-12-17) : B, la vitrine d'abord.** Les visiteurs qui viennent seulement convertir
+arrivent surtout par les pages de conversion (Mermaid, PlantUML, PowerPoint, LibreOffice), qui restent des outils
+directs. L'accueil dit d'abord la promesse et la montre, puis propose le convertisseur.
+
+**Maquette** (à valider avant tout code) : [`maquette-accueil-b.png`](audit-site-2026-12/maquette-accueil-b.png),
+en français, à 1440 px, avec la police et la palette du site et de vraies captures de Word et de PowerPoint
+(`docs/showcase/wow-src/raw/`). De haut en bas :
+1. titre *Le même document, en Markdown et en Word* (§3), sous-titre des deux sens, bouton « Convertir un
+   document » (descend au convertisseur), bouton « Word → Markdown », phrase de confidentialité, puis les
+   extensions en une ligne ; à droite, le vrai Word et la vidéo du geste (14 s) ;
+2. « Pas une image collée » : la même figure en image et en formes Word, côte à côte ;
+3. « Dans les deux sens » : ce que chaque sens garde, un lien vers chacun ;
+4. « Ce que vous obtenez » : SmartArt, diapositive, et des captures encore à faire (graphique Word, `.odt`, tableau) ;
+5. « Là où vous travaillez déjà » : complément Word, VS Code, Obsidian, agents IA, ligne de commande ;
+6. « Convertir maintenant » : le convertisseur actuel, avec l'aperçu déjà rempli au chargement (P0 point 2), le
+   moteur réduit à une ligne d'état et les options repliées (P1 point 5).
+
+**Deuxième maquette (2026-12-17), sur la remarque du mainteneur** : ne pas montrer les concurrents ni l'image
+« avant », mais présenter les fonctions une par une, chacune avec sa capture, dans une mise en page soignée, et
+marquer d'un tampon au logo ce que le projet est seul à faire :
+[`maquette-accueil-b2.png`](audit-site-2026-12/maquette-accueil-b2.png). Les sections 2 à 4 ci-dessus deviennent
+« Ce que vous obtenez », en six blocs alternés : formes Word (sans tampon : MermaidToWord en fait pour quatre
+familles), SmartArt, graphiques Word, retour vers Markdown avec le code des diagrammes, PowerPoint, LibreOffice ; puis
+une ligne pour le reste du document (tableaux, équations, citations, révisions), crédité à Pandoc. Le tampon dit
+« Seulement ici », et sa légende en borne la portée : « ce qu'aucun autre convertisseur Markdown vers Word que nous
+avons essayé ne fait ». Chaque tampon est à vérifier et à dater avant la mise en ligne (§2 : vérifier dans Word ce
+que valent les concurrents).
+
+**Fait le 2026-12-17 : l'accueil B2**, dans les sept langues (TODO, *« Ce que vous obtenez »*) : [`accueil-b2-construit.png`](audit-site-2026-12/accueil-b2-construit.png), la page construite en français à 1440 px. Écarts avec la
+maquette : les révisions, les légendes et tables des figures ont leurs blocs (« Le document qui travaille »,
+inventaire §7) ; la section Pandoc montre chaque fonction avec son Markdown ; « Là où vous travaillez déjà » reste
+la rangée de tuiles existante ; la vidéo du héros attend (TODO, *La preuve en image*). **Règle du mainteneur
+(2026-12-17)** : aucun concurrent n'est nommé ni critiqué sur le site ; les affirmations générales restent
+permises, dont la légende du tampon, à vérifier et dater avant la fusion.
+
+**Tampons vérifiés le 2026-12-17**, sur les trois convertisseurs du §2, avec le même Markdown (un cycle, un
+camembert, une carte mentale) et en ouvrant les `.docx` obtenus. La légende porte désormais la date
+(« … que nous avons essayé en décembre 2026 », dans les sept langues).
+
+| Tampon | mdtoword.org | markdowntoword.io | MermaidToWord.com |
+|---|---|---|---|
+| SmartArt | trois images PNG | trois images PNG | cycle en formes groupées (`wpg`), carte mentale en PNG ; aucun `word/diagrams/` |
+| Graphiques Word | camembert en PNG | camembert en PNG | camembert en PNG ; aucun `word/charts/` |
+| Retour vers Markdown, code compris | code Mermaid absent du `.docx` ; sa page Word → Markdown rend « 1 Diagram / See Figure 1 » pour un `.docx` qui contient le code | idem | garde le code (`customXml`) mais ne produit pas de Markdown |
+| PowerPoint | aucun outil | aucun outil (`pptx` n'apparaît que dans une table de types MIME) | aucun |
+| LibreOffice (`.odt`) | aucun outil | aucun outil | aucun |
+
+Le bloc « formes Word » reste sans tampon : MermaidToWord dessine le cycle en formes Word.
+
+## 8. Le convertisseur dans un panneau dépliant, et l'attente du moteur (2026-12-17)
+
+**Idée du mainteneur.** Les boutons du héros (« Convertir un document », « Word → Markdown ») déplient le
+convertisseur juste sous le titre, au lieu de faire descendre la page jusqu'à la section 6 : on reste au même
+endroit, la vitrine continue en dessous. Pas de fenêtre par-dessus la page (focus enfermé, pénible sur mobile).
+
+**Mesures** (Edge sans fenêtre, site construit servi en gzip comme GitHub Pages, débit bridé côté serveur car
+le navigateur ne bride pas le `fetch` d'un worker ; ordinateur de bureau) :
+
+| Réseau | Moteur prêt après | dont téléchargement | dont vérification, compilation, échauffement |
+|---|---|---|---|
+| Fibre 100 Mbit/s, premier passage | ≈ 2–4 s | ≈ 1,5–3 s | ≈ 0,6 s |
+| 4G 20 Mbit/s, premier passage | ≈ 10 s | ≈ 9 s | ≈ 1 s |
+| 4G lente 5 Mbit/s, premier passage | ≈ 30 s | ≈ 29 s | ≈ 1 s |
+| Retour sur le site (moteur dans le cache) | ≈ 0,5 s | 0,07 s | ≈ 0,45 s |
+
+En ligne, `pandoc.wasm` arrive en gzip, 17,3 Mo (pas de Brotli sur GitHub Pages).
+
+**Décision (agent, à la demande du mainteneur, 2026-12-17).**
+- Le panneau dépliant est retenu pour l'accueil (forme B). Dépliage court (≈ 250 ms, aucun si
+  `prefers-reduced-motion`). **Ralentir le dépliage n'est pas un levier** : il ne cache que quelques centaines de
+  ms, alors que l'attente vient du téléchargement, et au second passage le moteur est déjà prêt en 0,5 s.
+- **Le moteur continue de se charger dès l'arrivée sur la page**, après le premier affichage : le temps de
+  lecture de la vitrine est le seul qui couvre les 10 s de la 4G. Exception inchangée : `saveData`, chargement
+  sur demande.
+- Ce qui masque vraiment l'attente : **l'aperçu instantané** (rendu à la construction, P0 point 2), qui montre
+  un résultat à l'ouverture du panneau ; l'éditeur utilisable tout de suite ; le bouton Télécharger qui dit où
+  en est le moteur s'il est pressé trop tôt (existe déjà).
+
+Pistes à explorer plus tard : TODO, *Site à la hauteur de la promesse*, point « Panneau dépliant ».
+
+**Fait le 2026-12-17 : l'aperçu instantané** (P0 point 2). Les 35 exemples (5 pages × 7 langues) sont rendus à la
+construction par le code de l'aperçu en direct et le `pandoc.wasm` épinglé, servis dans `instant/`, et montrés
+tant que le moteur n'a rien dessiné. Au passage, l'aperçu en direct démarrait le moteur malgré `saveData` : il
+attend désormais que la page le démarre.
+
+**Fait le 2026-12-17 : la progression dans l'aperçu.** Quand l'aperçu instantané ne s'applique pas (un texte collé,
+un fichier ouvert), l'aperçu montre le pourcentage, le débit mesuré et le temps restant : c'est le réseau qu'on
+attend, et la page le dit là où le regard se trouve. Le statut comptait les octets décompressés (62,5 Mo) : il
+compte désormais ceux du réseau (17,3 Mo). Le brouillon flou rendu sans Pandoc est écarté (règle 1 ; TODO).

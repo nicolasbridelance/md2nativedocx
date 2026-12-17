@@ -93,6 +93,15 @@ const REVIEW_MD = [
   'As shown [@lamport].', '',
 ].join('\n');
 
+/** Numbered captions, references and the lists of figures and tables (`lof`, `lot`, ADR 0021): sequence fields and
+ * LibreOffice's illustration indexes, written by crossrefs.lua. */
+const CAPTIONS_MD = [
+  '---', 'lang: fr-FR', 'lof: true', 'lot: true', '---', '',
+  '# Rapport', '', 'Voir @fig:flow et @tbl:data.', '',
+  '```{.mermaid #fig:flow caption="Le flux & ses <étapes>"}', 'flowchart LR', '  A --> B', '```', '',
+  '| a |', '|---|', '| 1 |', '', ': Les données {#tbl:data}', '',
+].join('\n');
+
 /** Every flowchart of the visual corpus in one document, rendered by the real CLI. */
 function flowchartCorpusMd() {
   const dir = join(repoRoot, 'test-corpus', 'visual', 'fixtures');
@@ -117,6 +126,7 @@ function buildFixtures(workDir) {
     { name: 'CLI: every Pandoc style, bundled reference.odt and template', path: viaCli('styles', ALL_STYLES_MD) },
     { name: 'CLI: every flowchart of the visual corpus', path: viaCli('flowcharts', flowchartCorpusMd()) },
     { name: 'CLI: CriticMarkup revisions, comment and highlight, citations', path: viaCli('review', REVIEW_MD) },
+    { name: 'CLI: captions, references, lists of figures and tables', path: viaCli('captions', CAPTIONS_MD) },
   ];
 }
 

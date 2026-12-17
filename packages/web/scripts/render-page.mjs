@@ -8,6 +8,7 @@ import { LANGUAGES, PAGES, rootFrom } from '../src/site-pages.mjs';
 import { TOOLS } from '../src/tools.mjs';
 import { TEXT_PAGES } from '../src/text-pages.mjs';
 import { assistantArt, terminalArt, wordAddInArt } from './tool-art.mjs';
+import { converterArt, converterHeroBody, homeHeroBody, homeHeroShot, homeShowcase, howBand } from './page-parts.mjs';
 
 /** @typedef {import('../src/site-pages.mjs').Page} Page */
 /** @typedef {import('../src/site-pages.mjs').Language} Language */
@@ -130,6 +131,7 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
   const path = page.path[lang];
   const root = rootFrom(path);
   const href = (/** @type {string} */ target) => (root + target) || './';
+  const home = page === PAGES[0];
 
   const questions = page.faq.map((key) => {
     const q = t[/** @type {keyof typeof t} */ (`faq${key}Q`)];
@@ -165,15 +167,19 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
       home: href(PAGES[0]?.path[lang] ?? ''),
       page: page.id,
       languageName: escapeHtml(LANGUAGE_INFO[lang].name),
+      // The home page shows the promise and unfolds the converter; a conversion page shows the converter first.
+      heroBody: home ? homeHeroBody(lang, href, escapeHtml) : converterHeroBody(getIt),
       // The drawing's Mermaid source, with the words of its boxes.
-      heroCode1: escapeHtml(`  A[${t.heroDraft}] --> B{${t.heroReview}}`),
-      heroCode2: escapeHtml(`  B --> C[${t.heroPublish}]`),
+      heroVisual: home
+        ? homeHeroShot(lang, root, escapeHtml)
+        : converterArt(escapeHtml(`  A[${t.heroDraft}] --> B{${t.heroReview}}`), escapeHtml(`  B --> C[${t.heroPublish}]`)),
+      layoutClass: home ? ' fold' : '',
+      showcase: home ? homeShowcase(lang, root, escapeHtml) : howBand(),
       downloadLabel: escapeHtml(t.downloadAs[page.format ?? 'docx']),
       footerPandoc: escapeHtml(t.footerPandoc(pandocVersion)),
       pandocVersion,
       faq,
       catalog,
-      getIt,
       elsewhere: toolTiles(lang, href, { converter: false }),
       textLinks: textLinks(lang, href),
       structuredData: structuredData({ url: `${siteUrl}${path}`, lang, name: `md2nativedocx: ${t.title}`, description: t.description, questions }),

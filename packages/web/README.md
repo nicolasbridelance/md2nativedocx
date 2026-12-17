@@ -47,8 +47,14 @@ today; one they stop keeping comes off the page in the same change. Its Mermaid 
 (`src/mermaid-conformance.mjs`) are tested against the baseline the core's CI locks
 (`test-corpus/mermaid-official/expected-clean.json`).
 
+The home page shows the promise first (`src/home-showcase.mjs`, `scripts/page-parts.mjs`): captures of the
+real Word, PowerPoint and LibreOffice (`assets/showcase/`, made by `docs/showcase/site/`), a section for what
+Pandoc writes, and a "Try it" button per feature that loads its example into the converter, folded under the
+heading until a button unfolds it. The conversion pages keep the converter right under their heading.
+
 A page promises only what its example gives: `npm run check:examples` converts each one in its page's
-format with the real `pandoc.wasm` and fails on a missing diagram, a warning, or code left in the output.
+format, and each example of the home page's "Try it" buttons in its own, with the real `pandoc.wasm` and fails
+on a missing diagram, a warning, or code left in the output.
 
 ## How it works
 
@@ -103,10 +109,10 @@ landscape tables.
 
 ```bash
 npm run build -w packages/core -w packages/pptx -w packages/clipboard   # the core, the deck builder and the clipboard writer first
-npm run build:site -w packages/web      # dist/: the pages and tool pages, bundles, reference.docx/.odt, the .odt template, og-image.png, sitemap.xml, the IndexNow key file, pandoc/ (downloads Pandoc once into .cache/)
+npm run build:site -w packages/web      # dist/: the pages and tool pages, bundles, reference.docx/.odt, the .odt template, og-image.png, sitemap.xml, the IndexNow key file, pandoc/ (downloads Pandoc once into .cache/), instant/ (each example already drawn by that Pandoc; Node 24)
 npm test -w packages/web                # unit tests: ZIP, WASI host, diagram blocks, format choice, the pages
 npm run smoke -w packages/web           # real .docx, .odt and .pptx conversions with pandoc.wasm under Node (Node 24+)
-npm run check:examples -w packages/web  # every page's example in its page's format (Node 24+)
+npm run check:examples -w packages/web  # every page's and every Try it example in its format (Node 24+)
 ```
 
 To try the site locally, serve `dist/` with any static server on `localhost` (the worker and the cache

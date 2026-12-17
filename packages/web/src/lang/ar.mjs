@@ -48,6 +48,10 @@ export const messages = {
   viewPreview: 'معاينة Word',
   previewTitle: 'معاينة مستند Word',
   previewWaiting: 'تظهر المعاينة بمجرد أن يصبح المحرك جاهزًا.',
+  previewEngineDownload: (percent) => `المحرك في الطريق: ${percent}٪`,
+  previewEngineCache: (percent) => `تحميل المحرك من متصفحك: ${percent}٪`,
+  previewSpeed: (speed) => `سرعة اتصالك: ${speed} ميغابايت/ث`,
+  previewTimeLeft: (left) => `يتبقى نحو ${left}`,
   previewEmpty: 'اكتب نص Markdown: يظهر مستند Word هنا أثناء الكتابة.',
   previewFailed: (message) => `لا معاينة: ${message}`,
   previewNote: 'معاينة للمحتوى: Word هو من يرتب الصفحات، ويعيد رسم بعض رسومات SmartArt بنفسه (الدورات، الخطوط الزمنية).',
@@ -59,7 +63,8 @@ export const messages = {
   engineIdle: 'لم يُحمَّل بعد.',
   engineSaveData: 'يطلب متصفحك توفير البيانات، لذا لم يُنزَّل المحرك (نحو 17 ميغابايت) تلقائيًا.',
   engineLoadNow: 'تنزيل المحرك',
-  engineDownload: (done, total) => `تنزيل المحرك: ${done} من ${total} ميغابايت. هذه المرة فقط.`,
+  engineDownload: (percent, wire) =>
+    `تنزيل المحرك: ${percent}٪${wire ? ` (${wire.done} من ${wire.total} ميغابايت)` : ''}. هذه المرة فقط.`,
   engineCache: 'تحميل المحرك من مساحة تخزين متصفحك…',
   engineVerify: 'التحقق من أن ملف المحرك هو الملف المنشور…',
   engineCompile: 'تجهيز المحرك (بضع ثوانٍ، مرة في كل زيارة)…',
@@ -188,9 +193,9 @@ export const pageText = {
   'markdown-to-word': {
     title: 'من Markdown إلى Word، مخططات Mermaid أشكالًا قابلة للتعديل',
     description: 'محوّل مجاني من Markdown إلى Word (‎.docx) يحوّل مخططات Mermaid وPlantUML إلى أشكال Word ورسومات SmartArt ومخططات قابلة للتعديل، لا إلى صور. يعمل كليًا في متصفحك: لا يُرسَل شيء إلى أي مكان.',
-    titleLead: 'من Markdown إلى Word،',
-    titleAccent: 'مع المخططات',
-    tagline: 'الصق نص Markdown فيه مخططات Mermaid أو PlantUML، واحصل على مستند Word كل مخطط فيه أشكال حقيقية قابلة للتعديل، أو SmartArt، أو مخططات. لا صور.',
+    titleLead: 'المستند نفسه،',
+    titleAccent: 'في Markdown وفي Word',
+    tagline: 'اكتب بـMarkdown، وشارك في Word، ثم عُد إلى Markdown. تبقى الجداول والمعادلات والمراجعات ومخططات Mermaid أو PlantUML قابلة للتعديل، في الاتجاهين.',
     catalog: 'Markdown → Word',
     catalogText: 'مستند كامل، ومخططاته أشكال Word ورسومات SmartArt ومخططات.',
   },
@@ -722,4 +727,220 @@ export const policyText = {
       },
     ],
   },
+};
+
+/** The home page's showcase (home-showcase.mjs): same keys as en.mjs. @type {import('./en.mjs').HomeText} */
+export const homeText = {
+  convert: 'تحويل مستند',
+  wordToMarkdown: 'Word → Markdown',
+  alsoIn: 'متاح أيضًا في {word} و{vscode} و{cli}، ولـ{agents}.',
+  alsoInNames: { word: 'Word', vscode: 'VS Code', cli: 'سطر الأوامر', agents: 'وكلاء الذكاء الاصطناعي' },
+  heroShotAlt: 'برنامج Word مع مخطط انسيابي «Boutique en ligne»: مربع محدد تظهر مقابضه، وعلامة التبويب «تنسيق الشكل» مفتوحة.',
+  heroShotTag: 'برنامج Word الحقيقي، لا صورة',
+  getTitle: 'ما الذي تحصل عليه',
+  getIntro: 'لقطات من Word وPowerPoint وLibreOffice، التقطها برنامج نصي ولم يُجرَ عليها سوى القص. يظهر Word هنا بالفرنسية، في جميع لغات هذا الموقع.',
+  stamp: 'هنا فقط',
+  stampLegend: 'يميّز هذا الختم ما لا يفعله أي محوّل آخر من Markdown إلى Word جرّبناه في ديسمبر 2026.',
+  tryIt: 'جرّب',
+  openDocx: 'فتح ملف ‎.docx',
+  features: {
+    shapes: {
+      kicker: 'المخططات',
+      title: 'أشكال Word، لا صورة',
+      text: 'يُعاد كتابة كل مربع في مكانه ويُحرَّك، وتبقى أسهمه متصلة به. يعدّل زملاؤك المخطط دون أن يعرفوا Mermaid. جميع أنواع Mermaid الـ32 و14 نوعًا من PlantUML.',
+      alt: 'برنامج Word مع مخطط انسيابي «Boutique en ligne» من الأشكال: مربع محدد، وعلامة التبويب «تنسيق الشكل» مفتوحة.',
+    },
+    smartart: {
+      kicker: 'SmartArt',
+      title: 'تصبح الدورة رسم SmartArt حقيقيًا',
+      text: 'تصل العمليات والدورات والهياكل التنظيمية والخرائط الذهنية رسوماتِ SmartArt: تُغيَّر الألوان والنمط والنص من شريط Word.',
+      alt: 'برنامج Word مع دورة «خطّط، نفّذ، تحقّق، صحّح» في رسم SmartArt، وجزء النص مفتوح وعلامة التبويب «تصميم SmartArt» نشطة.',
+    },
+    charts: {
+      kicker: 'الرسوم البيانية',
+      title: 'رسوم بيانية ببيانات قابلة للتعديل',
+      text: 'تصبح المخططات الدائرية والشريطية والخطية والرادارية مخططات Word. انقر بزر الفأرة الأيمن ثم «تحرير البيانات»: يُفتح جدول البيانات.',
+      alt: 'برنامج Word مع مخطط أعمدة وخطوط لزوار الموقع محدد، وعلامة التبويب «تصميم المخطط» نشطة.',
+    },
+    revisions: {
+      kicker: 'المراجعات',
+      title: 'تعقّب التغييرات والتعليقات، في الاتجاهين',
+      text: 'تصبح الإضافات والحذوفات والتعليقات المكتوبة بـCriticMarkup مراجعاتٍ في Word تُقبَل أو تُرفَض، مع اسم كاتبها؛ وتعود المراجعات المُجراة في Word إلى CriticMarkup.',
+      alt: 'برنامج Word، علامة التبويب «مراجعة»: نص فيه إضافات مسطّرة وحذوفات وتعليق في الهامش، وإطار تنبيه ومخطط انسيابي.',
+    },
+    figures: {
+      kicker: 'التسميات التوضيحية',
+      title: 'تسميات توضيحية وإحالات وجداول أشكال',
+      text: 'أشكال وجداول مرقّمة، وإحالات مثل «الشكل 1» يحدّثها Word بنفسه، وجدول للأشكال وآخر للجداول يملؤهما Word. يكفي سطر واحد في رأس المستند: lof: true',
+      alt: 'برنامج Word، علامة التبويب «مراجع»: تحت العنوان جدول للأشكال وقائمة للجداول مع أرقام صفحاتها.',
+    },
+    back: {
+      kicker: 'العودة',
+      title: 'العودة إلى Markdown، مع المخططات',
+      text: 'يعود ملف ‎.docx الذي رُوجع وصُحّح في Word إلى Markdown. يحتفظ كل مخطط بنص Mermaid أو PlantUML الخاص به داخل الملف: عند العودة تجد الشيفرة، مع التعديلات التي أُجريت في Word.',
+      alt: 'المخطط الانسيابي في Word، وشيفرة Mermaid الخاصة به وقد عادت إلى Markdown.',
+    },
+    pptx: {
+      kicker: 'PowerPoint',
+      title: 'المخطط نفسه، شريحةً',
+      text: 'اختر ‎.pptx فيصبح كل مخطط شريحة مكوّنة من أشكال PowerPoint، عنوانها العنوان الفرعي الذي يسبقها.',
+      alt: 'برنامج PowerPoint مع شريحة «Boutique en ligne» المكوّنة من أشكال.',
+    },
+    odt: {
+      kicker: 'LibreOffice',
+      title: 'وبصيغة ‎.odt، برسوم حقيقية',
+      text: 'لبرنامج LibreOffice وللإدارات التي تطلب OpenDocument: المخططات الانسيابية رسوم LibreOffice، بما فيها الموصلات.',
+      alt: 'برنامج LibreOffice Writer مع مخطط انسيابي من الأشكال: قرار برتقالي وخطوات بنفسجية ومجموعة «الشحن».',
+    },
+  },
+  pandocTitle: 'المستند كله، بقلم Pandoc',
+  pandocText: 'العناوين بأنماط Word، والجداول، والمعادلات، والاستشهادات، والحواشي: يكتبها Pandoc، محوّل المستندات الذي طوّره John MacFarlane والمساهمون معه، ويُحسن ذلك كثيرًا. أمّا نحن فضبطناه لـWord.',
+  pandocItems: {
+    equation: { title: 'المعادلات', alt: 'مجموع مكتوب بـLaTeX يعرضه Word معادلةً قابلة للتعديل.' },
+    table: { title: 'الجداول', alt: 'جدول ميزانية لسنتين في Word، مع تسميته التوضيحية ومبالغ محاذاة إلى اليمين.' },
+    citations: { title: 'الاستشهادات والمراجع', alt: 'قسم المراجع في Word يذكر Knuth وLamport.' },
+    footnote: { title: 'الحواشي', alt: 'حاشية سفلية في Word تتضمن صيغًا صغيرة.' },
+  },
+  workingTitle: 'المستند الذي يعمل',
+  workingText: 'يُراجَع ويُعلَّق عليه ويُعاد: يؤدي المستند في Word ما يُنتظر من مستند Word، ثم يعود إلى Markdown.',
+  formatsTitle: 'النص نفسه، شرائح أو ملف ‎.odt',
+};
+
+/** The home page's own examples (home-showcase.mjs): same keys as en.mjs. */
+export const tryExamples = {
+  smartart: `---
+dir: rtl
+---
+
+# من الفكرة إلى الإطلاق
+
+${FENCE}mermaid
+flowchart LR
+  A[الفكرة] --> B[النموذج الأولي] --> C[التطوير] --> D[الإطلاق]
+${FENCE}
+
+# من يفعل ماذا
+
+${FENCE}mermaid
+flowchart TD
+  D[الإدارة] --> V[المبيعات]
+  D --> P[المنتج]
+  D --> S[الدعم]
+  P --> W[الويب]
+  P --> M[الجوال]
+${FENCE}
+
+# الإصدار القادم
+
+${FENCE}mermaid
+mindmap
+  root((الإصدار القادم))
+    الجودة
+      مزيد من الاختبارات
+      تكامل مستمر أسرع
+    المستخدمون
+      الملاحظات
+      التوثيق
+${FENCE}
+`,
+  charts: `---
+dir: rtl
+---
+
+# حصيلة نصف السنة
+
+${FENCE}mermaid
+xychart-beta
+  title "زوار الموقع (بالآلاف)"
+  x-axis [يناير, فبراير, مارس, أبريل, مايو, يونيو]
+  y-axis "بالآلاف" 0 --> 60
+  bar "الزوار" [12, 18, 24, 31, 40, 52]
+  line "الهدف" [10, 16, 22, 30, 38, 50]
+${FENCE}
+
+${FENCE}mermaid
+pie
+  title ميزانية التسويق
+  "وسائل التواصل" : 42
+  "المعارض" : 23
+  "المحتوى" : 20
+  "الإعلانات" : 15
+${FENCE}
+`,
+  pandoc: `---
+title: دراسة الجدوى
+dir: rtl
+references:
+- id: knuth
+  type: book
+  author: [{family: Knuth, given: Donald E.}]
+  title: The TeXbook
+  issued: {date-parts: [[1984]]}
+  publisher: Addison-Wesley
+- id: lamport
+  type: book
+  author: [{family: Lamport, given: Leslie}]
+  title: "LaTeX: A Document Preparation System"
+  issued: {date-parts: [[1994]]}
+  publisher: Addison-Wesley
+---
+
+# التكاليف
+
+تتبع التكلفة الإجمالية الصيغة المعتادة[^1]، التي وُضعت منذ الدراسة الأولى [@knuth]:
+
+$$C = \\sum_{k=1}^{n} \\frac{q_k \\, p_k}{(1 + r)^k}$$
+
+| البند | السنة 1 | السنة 2 | التغيّر |
+|:------|-------:|-------:|-------:|
+| العتاد | 12000 | 4000 | −67% |
+| التراخيص | 3500 | 3600 | +3% |
+| التدريب | 2000 | 500 | −75% |
+| **المجموع** | **17500** | **8100** | **−54%** |
+
+: ميزانية لسنتين
+
+يتبع التنسيق مبادئ @lamport، ولا سيما في الجداول.
+
+[^1]: حيث $r$ معدل الخصم، و$q_k$ و$p_k$ الكمية والسعر في السنة $k$.
+
+# المراجع
+`,
+  document: `---
+title: افتتاح الخدمة الإلكترونية
+lang: ar
+dir: rtl
+revision-author: ليلى حسن
+revision-date: 2026-12-16
+lof: true
+lot: true
+---
+
+# مسار الطلب
+
+يمرّ كل طلب بثلاث مراحل، يبيّنها @fig:masar. وترد مدّتها {~~ المتوسطة ~> الوسيطة ~~} في
+@tbl:muddah{++، كما قيست في الربع الأخير++}.
+
+${FENCE}{.mermaid #fig:masar caption="مسار الطلب"}
+flowchart LR
+  A[استلام الطلب] --> B{مكتمل؟}
+  B -->|نعم| C[المعالجة]
+  B -->|لا| D[تذكير العميل]
+  C --> E[إرسال الرد]
+${FENCE}
+
+| المرحلة | المدة | المسؤول |
+|---|---:|---|
+| التحقق | يوم واحد | الاستقبال |
+| المعالجة | 3 أيام | قسم المعاملات |
+| الرد | يوم واحد | الاستقبال |
+
+: مدة كل مرحلة {#tbl:muddah}
+
+> [!IMPORTANT] مهلة مضمونة
+> يتلقى الطلب المكتمل ردًا خلال {--سبعة--}{++خمسة++} أيام عمل على الأكثر.
+
+{==التذكير الآلي==}{>>يجب التحقق منه مع القسم القانوني قبل الافتتاح.<<} يُرسَل
+بعد يومين دون ردّ من العميل.
+`,
 };

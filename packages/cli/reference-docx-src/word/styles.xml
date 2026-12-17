@@ -208,6 +208,13 @@
     <w:pPr><w:spacing w:before="240" w:line="259" w:lineRule="auto"/><w:outlineLvl w:val="9"/></w:pPr>
     <w:rPr><w:rFonts w:asciiTheme="majorHAnsi" w:eastAsiaTheme="majorEastAsia" w:hAnsiTheme="majorHAnsi" w:cstheme="majorBidi"/><w:b w:val="0"/><w:bCs w:val="0"/><w:color w:val="365F91" w:themeColor="accent1" w:themeShade="BF"/></w:rPr>
   </w:style>
+  <w:style w:type="paragraph" w:styleId="TableofFigures">
+    <w:name w:val="table of figures"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="99"/>
+    <w:unhideWhenUsed/>
+  </w:style>
   <w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont">
     <w:name w:val="Default Paragraph Font"/>
   </w:style>
