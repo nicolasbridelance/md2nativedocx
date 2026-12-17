@@ -343,3 +343,12 @@ cinq pistes sur le haut de la page, toutes AA (texte ≥ 15,8:1, gris ≥ 6,2:1,
 seul (en ligne), B papier et encre (fond crème, code brun-noir, violet plus profond), C nuit (fond sombre, les
 captures ressortent en pages blanches), D marine et violet (texte et code bleu nuit), E violet et safran (un jaune
 pour le tampon, la flèche, la pastille et le soulignement du titre).
+
+**Nuanciers inspirés de la couleur Pantone 2027** (2026-12-17, demande du mainteneur) :
+[`nuanciers-pantone-2027.png`](audit-site-2026-12/nuanciers-pantone-2027.png). Couleur de l'année 2027 : *Aqua Splash*,
+PANTONE 14-4812, annoncée le 2026-12-01 ; Pantone ne publie pas de valeur écran vérifiée ici (sa page refuse la
+lecture automatique), `#85ced1` est l'approximation courante, non officielle. Fond `#f0eee9`, proche de *Cloud Dancer*
+(2026). Trois harmonies, toutes AA (texte ≥ 13:1, boutons et liens ≥ 5,3:1) : F camaïeu aqua (sarcelle `#1f6b6f` pour
+les boutons, aqua pour les surfaces), G triade aqua, violet du logo et lilas, H aqua et magenta `#b0215f`. Aqua ne
+porte jamais de texte sur fond clair (1,8:1) : seulement des surfaces, avec du texte foncé dessus (≥ 8,4:1). Le nom
+« Pantone » est une marque : jamais sur le site.
