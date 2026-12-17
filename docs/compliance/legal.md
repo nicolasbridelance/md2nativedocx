@@ -31,6 +31,7 @@ distinct packages, read from `package-lock.json` on 2026-11-20.
 | `@md2nativedocx/mcp` | the above, plus the official MCP SDK (`@modelcontextprotocol/sdk`) and `zod`, which bring 92 more | 94 MIT, 7 ISC, 2 BSD-3-Clause, 1 BSD-2-Clause (104 in all) |
 | VS Code extension (`.vsix`) | the 12 MIT packages of the CLI, bundled; Microsoft's Open XML SDK (`DocumentFormat.OpenXml`, `.Framework`) and `System.IO.Packaging`, for the Word compatibility check; one file derived from a Pandoc template (BSD-3-Clause, see below) | MIT, BSD-3-Clause |
 | Browser converter (page scripts) | `dagre`, `graphlib`, `lodash`, bundled | 3 MIT |
+| Browser converter (fonts) | IBM Plex Sans, Plex Sans Arabic and Plex Mono, cut to the site's scripts and renamed (see below) | SIL OFL 1.1 |
 
 No library under a copyleft license (GPL, AGPL, LGPL) is included in any channel.
 
@@ -46,6 +47,16 @@ ISC, BSD or Apache-2.0, or no notice to copy. The extension's
 **The MCP server's larger tree** comes from the MCP SDK, which also implements HTTP transports (Express,
 Hono). This server uses only the stdio transport and opens no network port, but those packages are
 installed with the SDK.
+
+**The site's fonts (decision 2026-12-17).** The site serves its own fonts from its own address (`font-src 'self'`),
+cut from IBM Plex (Copyright 2017 IBM Corp., SIL Open Font License 1.1, accepted for fonts by the maintainer on
+2026-12-16) by `packages/web/scripts/build-fonts.py`, from files pinned by SHA-256. The OFL lets anyone use,
+modify and redistribute the fonts, including on a commercial site, as long as they are not sold alone and the
+license goes with them; it does not reach the pages that use them. Plex has a *Reserved Font Name*, "Plex": a cut
+font is a Modified Version (OFL §3) and may not carry that name, so the files are renamed *md2n Sans*,
+*md2n Sans Arabic* and *md2n Mono* inside, keeping IBM's copyright and the license. The license text is served
+next to them (`fonts/OFL.txt`) and named in `THIRD_PARTY_NOTICES.txt`. They are not npm packages, so
+`scripts/third-party-licenses.mjs` and its allowlist are not involved.
 
 **The template derived from Pandoc.** `.odt` export uses a copy of Pandoc's `opendocument` template with
 one loop added. Pandoc's templates are dual-licensed GPL-2.0-or-later or BSD-3-Clause; this file is
@@ -105,7 +116,7 @@ service run by this project; there is none.
 | CLI | None from its own code. Pandoc, which it runs, downloads an image the Markdown references by URL (`![](https://…)`), as Pandoc always does. `--sandbox` (or `MD2NATIVEDOCX_SANDBOX=1`) stops Pandoc from reading any image, file or URL named in the Markdown |
 | MCP server | None. It talks to the assistant over stdio and opens no port. Pandoc always runs in sandbox mode there, so a request cannot make it read a local file, fetch a URL or reach a network share |
 | VS Code extension | On first need only: the Pandoc download and the .NET runtime download described above (both from the official publisher or your mirror, hash-checked). Opens `pandoc.org/installing.html` in the browser only if the user clicks that help link. Like the CLI, Pandoc downloads images the Markdown references by URL, unless `md2nativedocx.sandbox.enabled` is on |
-| Browser converter | The page loads its own files from the same site (page, scripts, `reference.docx`, `pandoc.wasm`) and nothing else. Its Content-Security-Policy (`connect-src 'self'`, no third-party script, font or image) makes any other request impossible, so the Markdown typed or opened never leaves the browser. It keeps a draft and the chosen options in the browser's `localStorage`, and `pandoc.wasm` in its Cache Storage, on the visitor's device. GitHub, as host, receives the usual HTTP requests for those files ([GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies) |
+| Browser converter | The page loads its own files from the same site (page, scripts, `reference.docx`, `pandoc.wasm`) and nothing else. Its Content-Security-Policy (`connect-src 'self'`, `font-src 'self'`, no third-party script, font or image) makes any other request impossible, so the Markdown typed or opened never leaves the browser. It keeps a draft and the chosen options in the browser's `localStorage`, and `pandoc.wasm` in its Cache Storage, on the visitor's device. GitHub, as host, receives the usual HTTP requests for those files ([GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies) |
 
 Generated files are written where the user asks and nowhere else. The MCP server writes only `.docx`
 files inside its configured root folder and never overwrites an existing file.

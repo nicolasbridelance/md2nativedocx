@@ -6,7 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- index.html's policy: nothing here may load or send anything outside this site. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; frame-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
   <title>{{title}}</title>
@@ -29,6 +29,7 @@
   <script type="module" src="{{root}}tool.js"></script>
 </head>
 <body data-tool="{{tool}}">
+  <a class="skip-link" href="#main" data-text="skipToContent"></a>
   <header class="topbar">
     <a class="brand" href="{{home}}">
       <img src="{{root}}icon.svg" alt="" width="32" height="32">
@@ -45,40 +46,43 @@
     </nav>
   </header>
 
-  <section class="hero tool-hero">
-    <div class="hero-text">
-      <p class="eyebrow" data-text="eyebrow"></p>
-      <h1><span data-text="titleLead"></span> <span class="accent" data-text="titleAccent"></span></h1>
-      <p class="tagline" data-text="tagline"></p>
+  <main id="main" tabindex="-1">
+    <section class="hero tool-hero">
+      <div class="hero-text">
+        <p class="eyebrow" data-text="eyebrow"></p>
+        <h1><span data-text="titleLead"></span> <span class="accent" data-text="titleAccent"></span></h1>
+        <p class="tagline" data-text="tagline"></p>
 {{status}}
-      <ul class="get-it">
+        <ul class="get-it">
 {{stores}}
-      </ul>
-    </div>
+        </ul>
+      </div>
 {{visual}}
-  </section>
+    </section>
 
-  <section class="band features" aria-labelledby="features-title">
-    <h2 id="features-title" data-text="featuresTitle"></h2>
-    <ul class="feature-list">
+    <section class="band features" aria-labelledby="features-title">
+      <h2 id="features-title" data-text="featuresTitle"></h2>
+      <ul class="feature-list">
 {{features}}
-    </ul>
-  </section>
+      </ul>
+    </section>
 
-  <section class="band how" aria-labelledby="steps-title">
-    <h2 id="steps-title" data-text="stepsTitle"></h2>
-    <ol class="how-steps">
+    <section class="band how" aria-labelledby="steps-title">
+      <h2 id="steps-title" data-text="stepsTitle"></h2>
+      <ol class="how-steps">
 {{steps}}
-    </ol>
+      </ol>
 {{snippet}}
-  </section>
+    </section>
 
-  <section class="band elsewhere" aria-labelledby="others-title">
-    <h2 id="others-title" data-text="toolOthersTitle"></h2>
-    <ul class="tiles">
+    <section class="band elsewhere" aria-labelledby="others-title">
+      <h2 id="others-title" data-text="toolOthersTitle"></h2>
+      <ul class="tiles">
 {{others}}
-    </ul>
-  </section>
+      </ul>
+    </section>
+
+  </main>
 
   <footer class="site-footer">
     <p><a href="https://github.com/nicolasbridelance/md2nativedocx" data-text="footerProject"></a>. {{textLinks}}</p>

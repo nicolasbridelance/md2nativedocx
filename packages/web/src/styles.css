@@ -1,26 +1,46 @@
-/* md2nativedocx in the browser. System fonts only: the page loads nothing from another site. */
+/* md2nativedocx in the browser. The page loads nothing from another site: its fonts are served here too. */
+
+/* The site's fonts: IBM Plex Sans, Plex Sans Arabic and Plex Mono, cut by script and renamed "md2n" as their
+   license asks (assets/fonts/OFL.txt, scripts/build-fonts.py, whose ranges these unicode-range repeat). A page
+   downloads a file only when it shows a character of its range. Chinese stays in the system's font. */
+@font-face { font-family: "md2n Sans"; src: url("fonts/sans-latin.woff2") format("woff2"); font-weight: 400 700; font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+0178, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+21C4, U+2212; }
+@font-face { font-family: "md2n Sans"; src: url("fonts/sans-cyrillic.woff2") format("woff2"); font-weight: 400 700; font-display: swap;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "md2n Sans Arabic"; src: url("fonts/sans-arabic-400.woff2") format("woff2"); font-weight: 400; font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+@font-face { font-family: "md2n Sans Arabic"; src: url("fonts/sans-arabic-700.woff2") format("woff2"); font-weight: 700; font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+@font-face { font-family: "md2n Mono"; src: url("fonts/mono-latin.woff2") format("woff2"); font-weight: 400; font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+0178, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+21C4, U+2212; }
+@font-face { font-family: "md2n Mono"; src: url("fonts/mono-cyrillic.woff2") format("woff2"); font-weight: 400; font-display: swap;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 
 :root {
-  --bg: #f5f6fa;
+  /* One colour for the whole site, the icon's violet (audit-site-2026-12.md section 6, chosen 2026-12-17);
+     every pair of text and background here passes WCAG AA. */
+  --font: "md2n Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "md2n Mono", ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  --bg: #f7f6fb;
   --surface: #ffffff;
-  --surface-2: #eef0f6;
-  --text: #161b26;
-  --muted: #586174;
-  --border: #dde1ea;
-  /* The three formats' hues: close enough to call Word, PowerPoint and LibreOffice to mind, never their
-     brands' own values. --accent is the Word-like one, the page's main colour. */
+  --surface-2: #efedf6;
+  --text: #1f1735;
+  --muted: #5f5873;
+  --border: #e0dcea;
+  /* The three formats' hues, kept for the choice of format only (and the download button, which takes the
+     chosen one): close enough to call Word, PowerPoint and LibreOffice to mind, never their brands' own values. */
   --fmt-docx: #2f5d9e;
   --fmt-pptx: #c0532d;
   --fmt-odt: #2c8a4b;
-  --accent: var(--fmt-docx);
-  --accent-strong: #213f6c;
+  --accent: #5a3dd6; /* the icon's violet, darkened for text: 6.8:1 on white */
+  --accent-strong: #432aa8;
   --accent-text: #ffffff;
-  --brand: #6b4fe8; /* the icon's violet */
+  --brand: #6b4fe8; /* the icon's violet itself, for drawings and marks, never for text */
   --brand-soft: rgb(107 79 232 / 12%);
   --ok: #1f7a4d;
   --warn: #8a5a00;
   --error: #b42318;
-  --focus: #2b7bd6;
+  --focus: var(--accent);
   --radius: 14px;
   --radius-sm: 9px;
   --shadow: 0 1px 2px rgb(16 24 40 / 5%), 0 4px 16px rgb(16 24 40 / 6%);
@@ -41,24 +61,24 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1218;
-    --surface: #171b23;
-    --surface-2: #20252f;
-    --text: #e8ebf1;
-    --muted: #a2abbb;
-    --border: #2d3441;
+    --bg: #13101c;
+    --surface: #1b1726;
+    --surface-2: #252036;
+    --text: #ece8ff;
+    --muted: #a49dba;
+    --border: #322b46;
     --fmt-docx: #79a2e0;
     --fmt-pptx: #ec9670;
     --fmt-odt: #66c78c;
-    --accent: var(--fmt-docx);
-    --accent-strong: #9dbcec;
-    --accent-text: #0d1117;
+    --accent: #b3a4ff;
+    --accent-strong: #d2c9ff;
+    --accent-text: #13101c;
     --brand: #a08cff;
     --brand-soft: rgb(160 140 255 / 14%);
     --ok: #4cc38a;
     --warn: #e0b04a;
     --error: #f2786d;
-    --focus: #93b6ec;
+    --focus: var(--accent);
     --shadow: 0 1px 2px rgb(0 0 0 / 30%);
     --shadow-lift: 0 8px 28px rgb(0 0 0 / 45%);
     --art-page: #e9ecf2;
@@ -86,15 +106,32 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.55 system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* A soft glow of the brand colours behind the top of the page. */
-  background-image:
-    radial-gradient(60rem 28rem at 85% -6rem, var(--brand-soft), transparent 70%),
-    radial-gradient(48rem 24rem at 0% -4rem, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%);
-  background-repeat: no-repeat;
+  font: 16px/1.55 var(--font);
 }
+/* The Arabic pages: the same family's Arabic, and no tightened letters (they would break the joins). */
+:lang(ar) { --font: "md2n Sans", "md2n Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+:lang(ar) :is(h1, h2, h3, .name) { letter-spacing: 0; }
+/* Each language's name in the menu is written in its own script: on another language's page, the Russian and
+   Arabic names take the system's font, so that the menu alone never downloads a script the page does not show. */
+html:not(:lang(ru)) .lang-menu a:lang(ru), html:not(:lang(ar)) .lang-menu a:lang(ar) { font-family: system-ui, sans-serif; }
 
 a { color: var(--accent); text-underline-offset: 2px; }
+
+/* The first link of the page, out of sight until the keyboard reaches it. */
+.skip-link {
+  position: absolute;
+  inset-inline-start: 16px;
+  top: -100px;
+  z-index: 20;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.skip-link:focus { top: 12px; color: var(--accent-text); }
+/* The skip link's target takes the focus (tabindex="-1") without a ring around the whole content. */
+main:focus { outline: none; }
 a:hover { color: var(--accent-strong); }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -177,25 +214,20 @@ h1, h2, h3 { letter-spacing: -0.015em; }
   border-radius: 999px;
   background: var(--brand-soft);
   color: var(--brand);
-  font-size: 0.85rem;
-  font-weight: 650;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 h1 {
   margin: 0;
   font-size: clamp(2rem, 1.2rem + 3.2vw, 3.4rem);
   line-height: 1.08;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  font-family: system-ui, -apple-system, "Segoe UI Variable Display", "Segoe UI", Roboto, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 h1 span { display: block; }
-h1 .accent {
-  background: linear-gradient(100deg, var(--accent), var(--brand));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+/* A plain colour, not a gradient clipped to the text: it stays readable in Windows' high-contrast mode. */
+h1 .accent { color: var(--accent); }
 
 .tagline { margin: 18px 0 0; max-width: 56ch; font-size: 1.12rem; color: var(--muted); }
 
@@ -246,7 +278,7 @@ h1 .accent {
 .badge:hover { color: var(--bg); transform: translateY(-1px); box-shadow: var(--shadow-lift); }
 .badge svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .badge span { display: flex; flex-direction: column; line-height: 1.15; }
-.badge small { font-size: 0.72rem; font-weight: 500; opacity: 0.85; }
+.badge small { font-size: 0.8rem; font-weight: 500; }
 .badge strong { font-size: 1rem; font-weight: 700; }
 .badge[data-store="soon"] { background: transparent; color: var(--text); border-style: dashed; border-color: color-mix(in srgb, var(--text) 45%, transparent); }
 .badge[data-store="soon"]:hover { color: var(--text); border-color: var(--brand); }
@@ -282,7 +314,7 @@ h1 .accent {
   border-radius: var(--radius-sm);
   background: var(--art-code);
   color: var(--art-code-text);
-  font: 0.9rem/1.5 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  font: 0.9rem/1.5 var(--font-mono);
   white-space: pre;
   overflow-x: auto;
 }
@@ -308,15 +340,15 @@ h1 .accent {
 svg { direction: ltr; }
 .art-window { fill: var(--surface); stroke: var(--border); }
 .art-ribbon { fill: var(--surface-2); }
-.art-tab { fill: var(--text); font: 600 12px system-ui, "Segoe UI", sans-serif; }
+.art-tab { fill: var(--text); font: 600 12px var(--font); }
 .art-tab-line { fill: var(--brand); }
 .art-separator { stroke: var(--border); stroke-width: 1; }
 .art-button { fill: var(--brand-soft); stroke: var(--brand); stroke-width: 1.2; }
 .art-button-icon { fill: none; stroke: var(--brand); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
-.art-button-text { fill: var(--text); font: 600 11px system-ui, "Segoe UI", sans-serif; text-anchor: middle; }
+.art-button-text { fill: var(--text); font: 600 11px var(--font); text-anchor: middle; }
 .art-small-icon { fill: none; stroke: var(--muted); stroke-width: 1.4; stroke-linejoin: round; }
-.art-ribbon-text { fill: var(--text); font: 11px system-ui, "Segoe UI", sans-serif; }
-.art-group-label { fill: var(--muted); font: 10px system-ui, "Segoe UI", sans-serif; text-anchor: middle; }
+.art-ribbon-text { fill: var(--text); font: 11px var(--font); }
+.art-group-label { fill: var(--muted); font: 10px var(--font); text-anchor: middle; }
 .art-caret { fill: var(--text); }
 
 .hero-art { margin: 0; }
@@ -326,7 +358,7 @@ svg { direction: ltr; }
 .art-line { fill: var(--art-line); }
 .art-line.strong { fill: var(--art-line-strong); }
 .art-node { fill: var(--art-node); stroke: var(--art-node-edge); stroke-width: 1.5; }
-.art-label { fill: var(--art-node-text); font: 600 12px system-ui, "Segoe UI", sans-serif; text-anchor: middle; dominant-baseline: central; }
+.art-label { fill: var(--art-node-text); font: 600 12px var(--font); text-anchor: middle; dominant-baseline: central; }
 .art-edge { fill: none; stroke: var(--art-node-edge); stroke-width: 1.5; }
 .art-tip { fill: var(--art-node-edge); }
 .art-selection { fill: none; stroke: #6b7280; stroke-width: 1; stroke-dasharray: 4 3; }
@@ -335,8 +367,8 @@ svg { direction: ltr; }
 .art-flow { fill: none; stroke: var(--brand); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 2 7; }
 .art-flow-tip { fill: var(--brand); }
 .art-code { fill: var(--art-code); }
-.art-code-name { fill: var(--art-code-dim); font: 600 11px system-ui, "Segoe UI", sans-serif; }
-.art-code-text { fill: var(--art-code-text); font: 12px ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace; white-space: pre; }
+.art-code-name { fill: var(--art-code-dim); font: 600 11px var(--font); }
+.art-code-text { fill: var(--art-code-text); font: 12px var(--font-mono); white-space: pre; }
 .art-code-text.dim { fill: var(--art-code-dim); }
 
 /* --- converter --- */
@@ -392,7 +424,7 @@ svg { direction: ltr; }
 .view-switch button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-strong); font-weight: 600; }
 .view-switch button:hover:not([aria-pressed="true"]) { color: var(--text); }
 .preview-frame { display: none; width: 100%; min-height: 60vh; border: none; background: #e9ebef; }
-.preview-note { display: none; margin: 0; padding: 6px 16px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); }
+.preview-note { display: none; margin: 0; padding: 6px 16px; border-top: 1px solid var(--border); font-size: 0.875rem; color: var(--muted); }
 .editor-panel[data-view="split"] .editor-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .editor-panel[data-view="split"] .preview-frame { display: block; border-inline-start: 1px solid var(--border); }
 .editor-panel[data-view="preview"] .preview-frame { display: block; }
@@ -410,7 +442,7 @@ textarea {
   border: none;
   background: var(--surface);
   color: var(--text);
-  font: 14px/1.6 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  font: 14px/1.6 var(--font-mono);
   tab-size: 2;
   /* Each line takes the direction of its first letter, as in a code editor: an Arabic heading reads right to
      left, the Mermaid line under it left to right, whatever the page's direction. */
@@ -466,7 +498,7 @@ textarea:focus-visible { outline: none; }
 .card h2 { margin: 0 0 8px; font-size: 1rem; }
 
 .convert-box { display: flex; flex-direction: column; gap: 8px; }
-.shortcut { margin: 0; text-align: center; font-size: 0.82rem; color: var(--muted); }
+.shortcut { margin: 0; text-align: center; font-size: 0.85rem; color: var(--muted); }
 
 /* Word, PowerPoint or LibreOffice: three large choices above the convert button, each in its format's
    hue (a soft nudge: the colour says which application the file opens in). The radios stay in the page
@@ -508,7 +540,7 @@ textarea:focus-visible { outline: none; }
   color: var(--text);
   transition: border-color 0.12s ease, background 0.12s ease;
 }
-.formats small { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.formats small { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
 .formats input:checked + span {
   border-color: var(--hue);
   background: color-mix(in srgb, var(--hue) 12%, var(--surface));
@@ -537,8 +569,8 @@ progress {
   appearance: none;
 }
 progress::-webkit-progress-bar { background: var(--surface-2); }
-progress::-webkit-progress-value { background: linear-gradient(90deg, var(--accent), var(--brand)); }
-progress::-moz-progress-bar { background: linear-gradient(90deg, var(--accent), var(--brand)); }
+progress::-webkit-progress-value { background: var(--accent); }
+progress::-moz-progress-bar { background: var(--accent); }
 
 details { margin-top: 10px; font-size: 0.92rem; }
 summary { cursor: pointer; color: var(--accent); font-weight: 600; }
@@ -581,13 +613,13 @@ button {
   padding: 15px 18px;
   border: none;
   border-radius: 12px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #ffffff), var(--accent));
+  background: var(--accent);
   color: var(--accent-text);
   font-weight: 700;
   font-size: 1.06rem;
   text-align: center;
   text-decoration: none;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 25%) inset, 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 30%, transparent);
   transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
 .primary:hover:not(:disabled) { background: var(--accent-strong); color: var(--accent-text); transform: translateY(-1px); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 40%, transparent); }
@@ -604,7 +636,7 @@ button {
   min-height: 62px;
   padding: 16px 20px;
   font-size: 1.18rem;
-  background: linear-gradient(100deg, var(--format, var(--accent)), color-mix(in srgb, var(--format, var(--accent)) 55%, var(--brand)));
+  background: var(--format, var(--accent));
   box-shadow: 0 6px 18px color-mix(in srgb, var(--format, var(--accent)) 35%, transparent);
 }
 #download-button::before {
@@ -618,9 +650,9 @@ button {
   background: var(--accent-text);
   color: var(--format, var(--accent));
   font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
-#download-button:hover:not(:disabled) { background: linear-gradient(100deg, color-mix(in srgb, var(--format, var(--accent)) 80%, #000000), color-mix(in srgb, var(--format, var(--accent)) 45%, var(--brand))); }
+#download-button:hover:not(:disabled) { background: color-mix(in srgb, var(--format, var(--accent)) 80%, #000000); }
 
 /* Copy for Word: a Word document only, under the download. */
 .copy-word { display: flex; flex-direction: column; gap: 4px; }
@@ -709,9 +741,9 @@ button {
   height: 32px;
   margin-bottom: 12px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), var(--brand));
-  color: #ffffff;
-  font-weight: 800;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
 }
 .how-steps h3 { margin: 0 0 6px; font-size: 1.05rem; }
 /* overflow-wrap: a step may name a long path (the Word add-in's wef folder on a Mac) that must not leave its card. */

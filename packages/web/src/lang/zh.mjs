@@ -18,6 +18,7 @@ export const messages = {
   // The link-preview image's description.
   ogImageAlt: 'Mermaid 代码变成 Word 页面，流程图中的方框都是可编辑的形状',
   navGithub: 'GitHub',
+  skipToContent: '跳到主要内容',
   privacy: '一切都在您的浏览器中完成：您的文本不会发送到任何地方。',
   languageMenu: '语言',
   editorLabel: '您的 Markdown',

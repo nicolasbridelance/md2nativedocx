@@ -15,6 +15,7 @@ export const messages = {
   // The link-preview image's description.
   ogImageAlt: 'Mermaid-Code, aus dem eine Word-Seite wird, deren Flussdiagramm-Felder bearbeitbare Formen sind',
   navGithub: 'GitHub',
+  skipToContent: 'Zum Inhalt springen',
   privacy: 'Alles geschieht in Ihrem Browser: Ihr Text wird nirgendwohin gesendet.',
   languageMenu: 'Sprache',
   editorLabel: 'Ihr Markdown',
