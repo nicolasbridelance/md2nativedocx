@@ -225,3 +225,26 @@ pour un seul mot. `font-src 'self'` dans la CSP des trois gabarits ; licence ser
 dans `THIRD_PARTY_NOTICES.txt` ; pas d'entrée dans `ALLOWED_LICENSES`, qui ne voit que les paquets npm ;
 `docs/compliance/legal.md` à jour. Palette A dans `styles.css` : `--accent` violet, titre en couleur pleine, plus
 de dégradé ni de halo ; les teintes des formats restent sur leur choix et le bouton de téléchargement.
+
+## 7. Forme de l'accueil : la vitrine d'abord (2026-12-17)
+
+**Constat (mainteneur et agent).** L'accueil essaie d'être à la fois un outil (coller, télécharger) et une vitrine
+(pourquoi ce projet est différent). Le convertisseur occupe le premier écran ; ce qui distingue le projet est relégué
+dans des cartes de texte. Capture de l'accueil actuel : [`accueil-avant-b.png`](audit-site-2026-12/accueil-avant-b.png).
+
+**Décision du mainteneur (2026-12-17) : B, la vitrine d'abord.** Les visiteurs qui viennent seulement convertir
+arrivent surtout par les pages de conversion (Mermaid, PlantUML, PowerPoint, LibreOffice), qui restent des outils
+directs. L'accueil dit d'abord la promesse et la montre, puis propose le convertisseur.
+
+**Maquette** (à valider avant tout code) : [`maquette-accueil-b.png`](audit-site-2026-12/maquette-accueil-b.png),
+en français, à 1440 px, avec la police et la palette du site et de vraies captures de Word et de PowerPoint
+(`docs/showcase/wow-src/raw/`). De haut en bas :
+1. titre *Le même document, en Markdown et en Word* (§3), sous-titre des deux sens, bouton « Convertir un
+   document » (descend au convertisseur), bouton « Word → Markdown », phrase de confidentialité, puis les
+   extensions en une ligne ; à droite, le vrai Word et la vidéo du geste (14 s) ;
+2. « Pas une image collée » : la même figure en image et en formes Word, côte à côte ;
+3. « Dans les deux sens » : ce que chaque sens garde, un lien vers chacun ;
+4. « Ce que vous obtenez » : SmartArt, diapositive, et des captures encore à faire (graphique Word, `.odt`, tableau) ;
+5. « Là où vous travaillez déjà » : complément Word, VS Code, Obsidian, agents IA, ligne de commande ;
+6. « Convertir maintenant » : le convertisseur actuel, avec l'aperçu déjà rempli au chargement (P0 point 2), le
+   moteur réduit à une ligne d'état et les options repliées (P1 point 5).
