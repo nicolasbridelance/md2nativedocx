@@ -419,8 +419,9 @@ jobs:
         env:
           MD2NATIVEDOCX_VISUAL_FAILURE_DIR: ${{ runner.temp }}/visual-failures
         run: npm run test:visual
+      # Failing and new renders, and those that pass but differ from their baseline (a drift to review).
       - name: Upload failing renders
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: visual-failures-${{ github.sha }}

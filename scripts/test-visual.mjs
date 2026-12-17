@@ -179,8 +179,8 @@ function runSuite(sofficeBin, workDir, { label, fixtures, format, baselineDir })
     const baselinePng = join(baselineDir, `${name}.png`);
 
     const keepFailure = () => {
-      // CI sets this so the rendered PNG of a failing or new fixture outlives the temp dir (uploaded as an
-      // artifact): the render to review before it becomes a baseline.
+      // CI sets this so the rendered PNG of a failing, new or drifting fixture outlives the temp dir (uploaded
+      // as an artifact): the render to review before it becomes a baseline.
       const dir = process.env.MD2NATIVEDOCX_VISUAL_FAILURE_DIR;
       if (!dir) return;
       mkdirSync(dir, { recursive: true });
@@ -225,6 +225,9 @@ function runSuite(sofficeBin, workDir, { label, fixtures, format, baselineDir })
       failures++;
     } else {
       console.log(`✔ ${tag}: ${(diff.diffFraction * 100).toFixed(3)}% pixels differ`);
+      // Under the threshold but not identical: kept too, so a change that moves every render a little (a font,
+      // 2026-12-17) can be reviewed and taken as the new baseline instead of eating the margin unseen.
+      if (diff.diffFraction > 0) keepFailure();
     }
   }
   return { failures, created };
