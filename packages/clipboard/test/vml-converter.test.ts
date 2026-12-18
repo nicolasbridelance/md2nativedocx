@@ -84,6 +84,36 @@ test('a turned elbow connector is drawn unturned, at its real place', () => {
   assert.ok(size && Math.abs(Number(size[1]) - 4227) <= 1 && Math.abs(Number(size[2]) - 27356) <= 1, tag);
 });
 
+test('a turned single elbow is drawn through its turned corners, with no warning', () => {
+  // bentConnector3 turned a quarter turn: corners at 0, adj1 across, then down the box (fragment-reading.ts).
+  const wsp =
+    '<wps:wsp><wps:cNvPr id="7" name="A--B"/><wps:cNvCnPr/><wps:spPr>' +
+    '<a:xfrm rot="5400000"><a:off x="0" y="0"/><a:ext cx="1270000" cy="635000"/></a:xfrm>' +
+    '<a:prstGeom prst="bentConnector3"><a:avLst><a:gd name="adj1" fmla="val 50000"/></a:avLst></a:prstGeom>' +
+    '<a:ln w="12700"><a:solidFill><a:srgbClr val="2F5496"/></a:solidFill></a:ln></wps:spPr></wps:wsp>';
+  const out = fragmentToVml(canvas(wsp));
+  assert.deepEqual(out.warnings, []);
+  const path = /<v:shape id="md2n_s7"[^>]*path="([^"]*)"/.exec(out.html)?.[1] ?? '';
+  // Four corners: a move and three lines.
+  assert.equal((path.match(/l/g) ?? []).length, 3, path);
+});
+
+test('a path drawn without outline is a shape of its own beneath, filled and never stroked', () => {
+  // An architecture service's icon: its tile has no outline, its glyph is an outline only.
+  const out = fragmentToVml(shapes('architecture-beta\n service api(server)[API]'));
+  assert.deepEqual(out.warnings, []);
+  const tile = /<v:shape id="(md2n_s\d+)b"[^>]*>/.exec(out.html);
+  assert.ok(tile, 'the tile is its own shape');
+  assert.match(tile[0], /stroked="f"/);
+  assert.match(tile[0], /fillcolor="#[0-9a-f]{6}"/);
+  // The glyph comes after it, outlined and unfilled: its fill colour is the tile's.
+  const glyph = new RegExp(`<v:shape id="${tile[1]}"[^>]*>`).exec(out.html);
+  assert.ok(glyph && (glyph.index ?? 0) > (tile.index ?? 0));
+  assert.match(glyph[0], /filled="f"/);
+  assert.match(glyph[0], /strokecolor=/);
+  assert.doesNotMatch(tile[0] + glyph[0], /path="[^"]*(?:nf|ns)/);
+});
+
 test('a cylinder keeps its fill: its rim is traced out and back, never marked nf', () => {
   const out = fragmentToVml(shapes('flowchart LR\n A[(Base)]'));
   const tag = /<v:shape id="md2n_s\d+"[^>]*path="([^"]*)"[^>]*>/.exec(out.html);

@@ -157,9 +157,24 @@ const ARROW_WIDTH: Record<string, string> = { sm: 'narrow', med: 'medium', lg: '
 const ARROW_LENGTH: Record<string, string> = { sm: 'short', med: 'medium', lg: 'long' };
 
 /** Fill and outline attributes, and the `v:fill`/`v:stroke` children they need. */
-function paint(spPr: XNode | undefined, ctx: Context, isLine: boolean): { attrs: string; children: string } {
+type Painted = { attrs: string; children: string };
+
+/**
+ * A shape's VML paint: `attrs` and `children` in full, and its `fill` and `stroke` apart, for the parts of a shape
+ * drawn with only one of them.
+ */
+function paint(spPr: XNode | undefined, ctx: Context, isLine: boolean): Painted & { fill: Painted; stroke: Painted } {
   const attrs: string[] = [];
   const children: string[] = [];
+  // The fill's attributes and children come first: the rest is the stroke's.
+  let fillAttrCount = 0;
+  let fillChildCount = 0;
+  const joined = (): Painted & { fill: Painted; stroke: Painted } => ({
+    attrs: attrs.join(' '),
+    children: children.join(''),
+    fill: { attrs: attrs.slice(0, fillAttrCount).join(' '), children: children.slice(0, fillChildCount).join('') },
+    stroke: { attrs: attrs.slice(fillAttrCount).join(' '), children: children.slice(fillChildCount).join('') },
+  });
   if (!isLine) {
     const solid = spPr ? child(spPr, 'a:solidFill') : undefined;
     const colour = colourOf(solid, ctx.warn);
@@ -173,11 +188,13 @@ function paint(spPr: XNode | undefined, ctx: Context, isLine: boolean): { attrs:
       attrs.push('filled="f"');
     }
   }
+  fillAttrCount = attrs.length;
+  fillChildCount = children.length;
 
   const ln = spPr ? child(spPr, 'a:ln') : undefined;
   if (!ln || child(ln, 'a:noFill')) {
     attrs.push('stroked="f"');
-    return { attrs: attrs.join(' '), children: children.join('') };
+    return joined();
   }
   const lineColour = colourOf(child(ln, 'a:solidFill'), ctx.warn) ?? { hex: '000000' };
   attrs.push(`strokecolor="#${lineColour.hex.toLowerCase()}"`);
@@ -211,7 +228,7 @@ function paint(spPr: XNode | undefined, ctx: Context, isLine: boolean): { attrs:
   }
   if (lineColour.alpha !== undefined) stroke.push(`opacity="${Math.round(lineColour.alpha * 100) / 100}"`);
   if (stroke.length > 0) children.push(`<v:stroke ${stroke.join(' ')}/>`);
-  return { attrs: attrs.join(' '), children: children.join('') };
+  return joined();
 }
 
 /** The shape's text box, if it has text. */
@@ -252,13 +269,26 @@ function shapeVml(wsp: XNode, ctx: Context): string {
     return connectorVml(wsp, id, altAttr, frame, prst, prstGeom, custGeom, cnv, spPr, ctx);
   }
 
-  const { attrs: paintAttrs, children: paintChildren } = paint(spPr, ctx, false);
+  const { attrs: paintAttrs, children: paintChildren, fill, stroke } = paint(spPr, ctx, false);
   const text = textbox(wsp, ctx);
   const style = positionStyle(frame, text.style);
   const inner = `${paintChildren}${text.html}`;
   const open = (tag: string, more = ''): string => `<v:${tag} id="${id}"${altAttr} style='${style}'${more} ${paintAttrs}>${inner}</v:${tag}>`;
 
-  if (custGeom) return freeform(id, altAttr, style, paintAttrs, inner, customPath(custGeom, frame, ctx.warn).toString(), frame);
+  if (custGeom) {
+    // Paths drawn without outline (a background under outlined strokes) become a shape of their own beneath,
+    // filled and never stroked: Word's paste reader would apply an `ns` to the whole shape, as it does `nf`.
+    const path = customPath(custGeom, frame, ctx.warn);
+    const bare = path.withStroke(false);
+    const drawn = path.withStroke(true);
+    const bareAttrs = `${fill.attrs} stroked="f"`;
+    if (drawn.isEmpty) return freeform(id, altAttr, style, bareAttrs, `${fill.children}${text.html}`, bare.toString(), frame);
+    // With no area left to fill, the outlined part is not filled: its fill colour belongs to the part beneath.
+    const drawnAttrs = drawn.hasFill ? paintAttrs : `filled="f" ${stroke.attrs}`;
+    const drawnInner = drawn.hasFill ? inner : `${stroke.children}${text.html}`;
+    const under = bare.isEmpty ? '' : freeform(`${id}b`, '', positionStyle(frame), bareAttrs, fill.children, bare.toString(), frame);
+    return under + freeform(id, altAttr, style, drawnAttrs, drawnInner, drawn.toString(), frame);
+  }
   switch (prst) {
     case undefined:
     case 'rect':

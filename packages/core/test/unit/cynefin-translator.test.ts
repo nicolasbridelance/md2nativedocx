@@ -127,7 +127,7 @@ test('the Confusion circle hides nothing of Clear, whose box starts at the centr
     y: Number(/<a:off x="-?\d+" y="(-?\d+)"/.exec(m[0])?.[1]),
     cy: Number(/<a:ext cx="\d+" cy="(\d+)"/.exec(m[0])?.[1]),
     ellipse: m[0].includes('prst="ellipse"'),
-    text: [...m[0].matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((t) => t[1]).join(' '),
+    text: [...m[0].matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((t) => t[1]).join(' '),
   }));
   const circle = shapes.find((s) => s.ellipse);
   assert.ok(circle);
