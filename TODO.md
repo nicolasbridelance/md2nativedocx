@@ -966,17 +966,13 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
     l'extension VS Code / Open VSX : la liste complète des fonctions, interface comprise, et de même pour
     chaque produit livré ; angle proposé par le mainteneur : l'extension « apporte le `.docx` à VS Code »
     (ouvrir, prévisualiser, coller, relire), comme le complément Word apportera le Markdown à Word ;
-  - **PDF et impression (décision du mainteneur, 2026-12-18)**, rien n'existe encore (ni sortie PDF, ni
-    `@media print`, ni bouton Imprimer). L'avis « écarté » du même jour est retiré : les extensions Markdown → PDF
-    sont téléchargées 10 à 100 fois plus que celles qui produisent du `.docx`, et le projet apporte le support là
-    où il manque, il ne juge pas l'usage. Un ADR avant tout code (nouveau format de sortie, règle 1). Pistes à y
-    trancher :
-    (a) **imprimer l'aperçu** (site ; VS Code, dont la webview n'imprime pas, en l'ouvrant dans le navigateur) :
-    feuille `@media print`, bouton « Imprimer / PDF », diagrammes en SVG vectoriel, aucune dépendance ;
-    (b) **PDF fidèle à Word** dans le CLI, VS Code et le MCP (`-o rapport.pdf`) : le `.docx` produit comme
-    aujourd'hui, puis mis en page par un Word installé (COM, AppleScript) ou LibreOffice sans interface
-    (`soffice --convert-to pdf`, `execFile`), refus clair s'il n'y a ni l'un ni l'autre ; pas de LaTeX ;
-    (c) une page « Markdown → PDF » du site, dans les sept langues.
+  - **PDF et impression** (ADR 0022, 2026-12-18 : le navigateur imprime l'aperçu, aucune dépendance). Site fait
+    (format « PDF » et bouton « Imprimer », branche `feat/print-pdf`, vu en Edge sans interface en français et arabe).
+    Restes : essai à la main dans Chrome, Firefox et Safari ; **CLI et MCP** `-o rapport.pdf` (Chrome ou Edge installé,
+    `--headless --print-to-pdf`, ADR 0022 §B) ; **VS Code** (ouvrir l'aperçu dans le navigateur, export par §B) ; page
+    « Markdown → PDF » du site en sept langues ; **bug vu à l'impression** : une étiquette de lien en bord de
+    diagramme (boucle à droite, exemple arabe de l'accueil) dépasse du cadre du dessin, coupée par la marge du papier
+    (le cadre ne compte pas l'étiquette ; voir aussi dans Word) ;
     `.dotx` si quelqu'un le demande ; `.doc`, `.rtf` (perdent les diagrammes) et `.docm` (macros) restent écartés ;
   - options de page et de typographie (le gabarit se construit déjà dans le navigateur depuis le 2026-12-17,
     `referencePackage.mjs` : reste l'interface), tableaux en paysage (le filtre lit `os.getenv`, absent de `pandoc.wasm` : passer

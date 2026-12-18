@@ -105,3 +105,24 @@ ins, u { text-decoration: underline; }
 /* The section the editor is on, briefly, when the preview follows it. */
 .md2n-section { border-radius: 2px; transition: background-color 0.6s; }
 .md2n-section.md2n-here { background-color: rgb(68 114 196 / 7%); transition: none; }
+
+/* Printed (ADR 0022): the document alone, as the .docx sets it. No zoom, shadow or grey around the page; the
+   template's 1 in margins on whatever paper the printer has; figures, drawings, table rows and code kept whole;
+   colours kept (callouts, diagram fills), which browsers drop by default. */
+@page { margin: 1in; }
+@media print {
+  html { background: none; }
+  body { padding: 0; }
+  .page {
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    transform: none;
+    box-shadow: none;
+  }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .md2n-section.md2n-here { background-color: transparent; }
+  .md2n-figure, .md2n-drawing, figure, tr, pre, blockquote { break-inside: avoid; }
+  a:hover { text-decoration: none; }
+}

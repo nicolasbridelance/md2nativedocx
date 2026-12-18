@@ -84,6 +84,11 @@ HTML cannot carry), and the result card's button puts it on the clipboard (`text
 as `text/plain`). Word pastes the text with its styles and the diagrams as native shapes in a canvas.
 Images and raw HTML are left out of that HTML, with a warning, so pasting never makes Word fetch anything.
 
+**PDF and Print** (ADR 0022): no engine, the browser prints. The PDF choice and the Print button draw the whole
+document once more in the preview's frame (`live-preview.mjs`, `print()`), then open the browser's print window on
+that frame alone, titled as the `.docx` would be named; `preview.css` has the print styles (no zoom, 1 in margins,
+figures kept whole, colours kept).
+
 The way back: a `.docx` opened or dropped on the editor becomes its Markdown there, in the worker. The
 archive is read by the CLI's reader (`packages/cli/src/word/docx-file.mjs`, ADR 0014 §B), inflated by
 `DecompressionStream` and counted while inflating: above 50 MB decompressed the page asks (*Open it anyway*,
