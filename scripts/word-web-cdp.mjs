@@ -18,6 +18,7 @@
 //   shot <file.png>                       screenshot rendered by the browser
 //   viewport <w> <h> | viewport off       fix the page's size (store screenshots: 1280 720), or release it
 //   find <name> / where <name>            diagnostics: matches per frame, and where a click would land
+//   drag <x1> <y1> <x2> <y2>              press, move in steps, release (moves a shape)
 //   click <x> <y> / clicksel <urlPart> <selector> / sleep <ms> / open <url>
 import { writeFileSync } from 'node:fs';
 
@@ -208,6 +209,20 @@ try {
       else await send('Emulation.setDeviceMetricsOverride', { width: Number(args[0]), height: Number(args[1]), deviceScaleFactor: 1, mobile: false }, page);
       console.log('viewport', args.join(' '));
       break;
+    case 'drag': {
+      const [x1, y1, x2, y2] = args.map(Number);
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x1, y: y1, button: 'none', buttons: 0 }, page);
+      await wait(150);
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: x1, y: y1, button: 'left', buttons: 1, clickCount: 1 }, page);
+      for (let i = 1; i <= 12; i++) { // in steps: a single jump is a click to most editors, not a drag
+        await wait(40);
+        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x1 + ((x2 - x1) * i) / 12, y: y1 + ((y2 - y1) * i) / 12, button: 'left', buttons: 1 }, page);
+      }
+      await wait(150);
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x2, y: y2, button: 'left', buttons: 0, clickCount: 1 }, page);
+      console.log('dragged');
+      break;
+    }
     case 'click': await mouseClick(page, Number(args[0]), Number(args[1])); console.log('clicked'); break;
     case 'key': await key(page, args[0]); console.log('key', args[0]); break;
     case 'type': await send('Input.insertText', { text: args[0] }, page); console.log('typed'); break;

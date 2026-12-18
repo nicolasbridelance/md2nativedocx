@@ -15,7 +15,7 @@ Center), et ce qui reste à faire avant. Préparé le 2026-12-06 (`TODO.md`, ord
 | Essais navigateurs | **En cours, bloquant.** Chrome fait ; Edge fait (2026-12-07 ; copie du volet corrigée, vérifiée en ligne le 2026-12-08) ; Firefox installé, à faire (WebDriver BiDi) ; Safari (macOS) à faire. |
 | Essais Word pour Mac | **À faire, bloquant.** Fiche pas à pas pour la personne qui teste : `docs/store/essai-mac.md` (Word pour Mac et Word dans Safari, tableau de résultats à renvoyer). Raccourcis personnalisés : Word pour Mac 16.88 au moins, selon Microsoft. |
 | Essai sans clavier | **À vérifier.** Toute fonction doit marcher au toucher seul. Les raccourcis Ctrl+Maj+Alt sont un plus ; chaque action a aussi son bouton. |
-| Captures de la fiche | **À faire.** Voir plus bas. |
+| Captures de la fiche | **Français fait (2026-12-18)**, anglais à faire (interface du compte en anglais). Voir plus bas. |
 | Essai du manifeste de production dans un vrai Word | **Fait sur le web, à faire sous Windows.** Word sur le web : chargé par « Charger mon complément », le groupe Markdown est apparu tout de suite dans l'onglet Accueil ; collage et copie faits. Sous Windows : à refaire avec ce manifeste (pas le registre de développement), et vérifier le point du TODO sur le groupe qui n'apparaît qu'après un passage par Compléments. |
 
 Politique de référence : [Microsoft Marketplace certification policies, section 1120](https://learn.microsoft.com/en-us/legal/marketplace/certification-policies).
@@ -113,7 +113,7 @@ complément » le sont par navigateur : manifeste publié rechargé dans Edge, g
 | Politique de confidentialité | `https://md2nativedocx.com/privacy/` (fr : `/fr/confidentialite/`) |
 | Conditions d'utilisation | `https://md2nativedocx.com/terms/` (fr : `/fr/conditions/`) |
 | Assistance | `https://md2nativedocx.com/support/` (fr : `/fr/assistance/`) |
-| Logo de la fiche | PNG entre 216 et 350 px de côté : `packages/word-addin/assets/icon.svg` exporté en 300 × 300 |
+| Logo de la fiche | PNG entre 216 et 350 px de côté : `packages/word-addin/assets/logo-filled.png` (300 × 300) |
 | Captures | PNG 1280 × 720, jusqu'à 5 |
 | Langues de la fiche | Anglais d'abord, puis français ; allemand, espagnol, russe, chinois ensuite (le manifeste et le volet les ont déjà) |
 | Pays | Tous |
@@ -189,22 +189,28 @@ l'extension VS Code et la ligne de commande.
 
 ## Captures (1280 × 720, PNG)
 
-Prises dans un vrai Word, thème clair, à 100 %, document de démonstration sans donnée personnelle. Une
-légende courte par capture (la fiche l'affiche).
+Jeu français fait le 2026-12-18 : `docs/store/screenshots/fr/1.png` à `5.png`, document de démonstration
+`docs/store/screenshots/demo-fr.md` (aucune donnée personnelle ; seules les initiales du compte apparaissent en haut à
+droite). Jeu anglais : `en/`, même document en anglais (`demo-en.md`), à faire avec l'interface en anglais.
 
-1. **Coller du Markdown** : à gauche le volet avec son bilan, sur la page un titre, un tableau et un flowchart
-   en formes Word. Légende : « Markdown in, real Word out. »
-2. **Le diagramme se modifie** : une case du flowchart sélectionnée et déplacée, ses connecteurs qui suivent.
-   Légende : « Move a box, the arrows follow. »
-3. **SmartArt et graphique** : un cycle en SmartArt et un graphique en secteurs avec « Modifier les données ».
-   Légende : « SmartArt and charts you can restyle and update. »
-4. **Copier en Markdown** : le clic droit d'une sélection avec l'entrée du complément, et le Markdown obtenu,
-   diagramme compris. Légende : « Copy back to Markdown, diagrams included. »
-5. **Markdown en direct** : le volet avec tout le document en Markdown, la ligne du curseur marquée.
+1. **Coller du Markdown** (Word sur le web) : le groupe Markdown du ruban, le volet et son bilan, sur la page un titre,
+   un tableau et un flowchart en formes Word. Légende : « Markdown in, real Word out. »
+2. **Le diagramme se modifie** (Word pour Windows) : la case « Revue » déplacée, sélectionnée, ses connecteurs qui
+   suivent. Légende : « Move a box, the arrows follow. » Word sur le web traite le diagramme comme un bloc : ses
+   formes ne s'y déplacent pas une à une, d'où Word pour Windows ici.
+3. **SmartArt et graphique** (web) : le cycle en SmartArt et le graphique en secteurs. Légende : « SmartArt and
+   charts you can restyle and update. »
+4. **Modifier un diagramme** (web) : le flowchart sélectionné, sa source Mermaid dans le volet avec l'aperçu et
+   « Mettre à jour ». Légende : « Edit a diagram as Mermaid, right in Word. » (Remplace la capture du clic droit
+   prévue d'abord : sur le web, la copie passe par un second clic dans le volet, moins parlant.)
+5. **Markdown en direct** (web) : le volet avec tout le document en Markdown, la ligne du curseur marquée.
    Légende : « See your document as Markdown while you write. »
 
-Elles se prennent comme les vidéos de démonstration (`docs/showcase/wow-src/`) : Word piloté par COM,
-capture par `PrintWindow`, puis recadrage à 1280 × 720.
+Comment elles sont faites, sans toucher à l'écran : Word sur le web dans un Edge à part piloté par
+`scripts/word-web-cdp.mjs` (`viewport 1280 720` puis `shot` ; 1600 × 900 réduit à 1280 × 720 pour 4 et 5, où le volet
+manque de hauteur à 720), le Markdown donné à la zone du volet par un évènement `paste` ; Word pour Windows par
+`docs/store/screenshots/shoot-word-desktop.ps1` (COM et `PrintWindow` de la seule fenêtre de Word), sur le `.docx`
+de la CLI.
 
 ## Notes pour l'équipe de validation (à coller dans Partner Center)
 
