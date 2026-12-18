@@ -912,6 +912,12 @@ ce que Word contient (hors périmètre, règles 1 et 7).
   « Copier pour Word » par diagramme faite. Reste : la copie du document entier dans VS Code (le HTML de
   Pandoc, comme le site ; mettre alors la logique AST du site dans `packages/clipboard`), l'essai sous Word
   pour Mac et Word en ligne, et un vrai Chrome (vérifié en Chrome sans interface + collage CF_HTML).
+- [ ] **« Copier » pour PowerPoint et LibreOffice** (demande du mainteneur, 2026-12-18) : le site n'offre la
+  copie que pour `.docx`, car seul Word refait des formes à partir du VML collé en HTML. À tester d'abord :
+  le collage de ce HTML dans PowerPoint (diapositive) et dans LibreOffice Writer et Impress. Le VML
+  survit-il ? Sinon, quelle forme de presse-papiers chacun accepte-t-il comme formes modifiables
+  (format de dessin Office, ODF, SVG) ? Puis ajouter le bouton pour les formats où un collage natif
+  fonctionne. Si un format ne garde pas les diagrammes, ne pas proposer de bouton qui les perd.
 - **Add-in PowerPoint** (question du mainteneur, 2026-12-05) : faisable, le même manifeste peut viser Word
   et PowerPoint ; « Coller du Markdown » → diapositives natives par `insertSlidesFromBase64` et le `.pptx`
   que le projet sait déjà écrire. Spike d'abord pour un diagramme seul sur la diapositive en cours (l'API
