@@ -53,7 +53,10 @@ Points ouverts :
    sur une ligne), Word sur le web le réduit au minimum et coupe le mot (« Colonn/e »). C'est donc la mise en
    page de Word sur le web, pas un XML invalide. Le corriger demanderait de réécrire les tableaux dans
    `document.xml` (largeur fixée ou en pourcentage), hors de la liste de la règle 7 d'AGENTS.md : **décision
-   du mainteneur**. Pas bloquant pour la validation a priori (le tableau reste lisible et modifiable).
+   du mainteneur**. **Tranché le 2026-12-18 : partout.** Pandoc lit le Markdown avec `--columns=1` (CLI,
+   moteur du navigateur, aperçu de VS Code) : chaque tableau prend toute la largeur (`w:tblW w:type="pct"`),
+   ses colonnes en proportion des tirets de la ligne `|---|`. Une option de Pandoc, pas une retouche du
+   paquet : la règle 7 n'est pas touchée. À revoir dans Word sur le web après le déploiement.
 3. Restent Edge, Firefox et Safari, et Word pour Mac.
 
 ## Essai dans Word sur le web, version publiée (2026-12-07)

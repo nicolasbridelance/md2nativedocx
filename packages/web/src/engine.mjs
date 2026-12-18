@@ -230,7 +230,10 @@ export function prepareMarkdown(input) {
  */
 export function readRequest(assets, markdown, options) {
   return [
-    { from: options.mark ? 'markdown+mark' : 'markdown', to: 'json', filters: [CRITIC_FILTER, CROSSREFS_FILTER] },
+    // columns: 1 makes every table full width, its columns in proportion to the dashes of its `|---|` line,
+    // instead of an automatic layout Word on the web shrinks until words break. Same as the CLI's
+    // TABLE_WIDTH_ARGS (packages/cli/src/convert.mjs): keep the two in step.
+    { from: options.mark ? 'markdown+mark' : 'markdown', to: 'json', columns: 1, filters: [CRITIC_FILTER, CROSSREFS_FILTER] },
     markCriticMarkup(markdown),
     { [CRITIC_FILTER]: assets.criticFilter, [CROSSREFS_FILTER]: assets.crossrefsFilter },
   ];

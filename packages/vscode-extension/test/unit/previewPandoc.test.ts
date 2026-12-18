@@ -5,12 +5,13 @@ import { pandocArguments, PreviewPandocError } from '../../src/previewPandoc';
 const at = (name: string): string => `/private/${name}`;
 
 test('the preview engine options become an argument array, always sandboxed', () => {
-  assert.deepEqual(pandocArguments({ from: 'markdown+mark', to: 'json', filters: ['criticmarkup.lua', 'crossrefs.lua'] }, at), [
+  assert.deepEqual(pandocArguments({ from: 'markdown+mark', to: 'json', columns: 1, filters: ['criticmarkup.lua', 'crossrefs.lua'] }, at), [
     '--sandbox',
     '--from',
     'markdown+mark',
     '--to',
     'json',
+    '--columns=1',
     '--lua-filter',
     '/private/criticmarkup.lua',
     '--lua-filter',
@@ -44,6 +45,7 @@ test('the one document an engine may read is its own, and comes last', () => {
 
 test('an option the preview does not use is refused, not dropped', () => {
   assert.throws(() => pandocArguments({ to: 'html', 'resource-path': ['/'] }, at), PreviewPandocError);
+  assert.throws(() => pandocArguments({ columns: 72 }, at), PreviewPandocError);
   assert.throws(() => pandocArguments({ 'html-math-method': { method: 'mathjax', url: 'https://example.com' } }, at), PreviewPandocError);
 });
 

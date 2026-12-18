@@ -51,6 +51,7 @@ export function pandocArguments(options: PandocOptions, filePath: (name: string)
       }
     } else if (key === 'input-files' && Array.isArray(value) && value.length === 1 && value[0] === INPUT_NAME) inputs.push(filePath(INPUT_NAME));
     else if (key === 'wrap' && value === 'none') args.push('--wrap=none');
+    else if (key === 'columns' && value === 1) args.push('--columns=1');
     else if (key === 'standalone' && value === true) args.push('--standalone');
     else if (key === 'template' && typeof value === 'string') {
       if (!TEMPLATE_NAME.test(value)) throw new PreviewPandocError(`unexpected template name: ${value}`);

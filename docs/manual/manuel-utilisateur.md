@@ -218,6 +218,8 @@ Tableau large (8 colonnes) :
 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | a | b | c | d | e | f | g | h |
 
+Chaque tableau prend toute la largeur du texte, et ses colonnes s'y partagent la place en proportion des tirets de la ligne qui sépare l'en-tête du corps : avec `|------|---|`, la première colonne est deux fois plus large que la seconde. Le même tableau a ainsi la même allure dans Word pour Windows, pour Mac, sur le web et dans LibreOffice ; Word sur le web, laissé libre, rétrécissait les colonnes jusqu'à couper les mots.
+
 ## 4. Équations
 
 Équation en ligne : $E = mc^2$ et $\alpha + \beta = \gamma$.
