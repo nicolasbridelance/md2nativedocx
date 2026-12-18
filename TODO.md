@@ -1097,8 +1097,19 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
     effets de verre et autres élégances, sans nuire à `prefers-reduced-motion` ni au contraste) ; README de
     l'extension VS Code / Open VSX : la liste complète des fonctions, interface comprise, et de même pour
     chaque produit livré ; angle proposé par le mainteneur : l'extension « apporte le `.docx` à VS Code »
-    (ouvrir, prévisualiser, coller, relire), comme le complément Word apportera le Markdown à Word. PDF en sortie et autres extensions de « Enregistrer sous » de Word : écartés (voir
-    la réponse du 2026-12-18 : le PDF perd l'éditabilité qui fait le projet, Word l'exporte en un clic) ;
+    (ouvrir, prévisualiser, coller, relire), comme le complément Word apportera le Markdown à Word ;
+  - **PDF et impression (décision du mainteneur, 2026-12-18)**, rien n'existe encore (ni sortie PDF, ni
+    `@media print`, ni bouton Imprimer). L'avis « écarté » du même jour est retiré : les extensions Markdown → PDF
+    sont téléchargées 10 à 100 fois plus que celles qui produisent du `.docx`, et le projet apporte le support là
+    où il manque, il ne juge pas l'usage. Un ADR avant tout code (nouveau format de sortie, règle 1). Pistes à y
+    trancher :
+    (a) **imprimer l'aperçu** (site ; VS Code, dont la webview n'imprime pas, en l'ouvrant dans le navigateur) :
+    feuille `@media print`, bouton « Imprimer / PDF », diagrammes en SVG vectoriel, aucune dépendance ;
+    (b) **PDF fidèle à Word** dans le CLI, VS Code et le MCP (`-o rapport.pdf`) : le `.docx` produit comme
+    aujourd'hui, puis mis en page par un Word installé (COM, AppleScript) ou LibreOffice sans interface
+    (`soffice --convert-to pdf`, `execFile`), refus clair s'il n'y a ni l'un ni l'autre ; pas de LaTeX ;
+    (c) une page « Markdown → PDF » du site, dans les sept langues.
+    `.dotx` si quelqu'un le demande ; `.doc`, `.rtf` (perdent les diagrammes) et `.docm` (macros) restent écartés ;
   - options de page et de typographie (le gabarit se construit déjà dans le navigateur depuis le 2026-12-17,
     `referencePackage.mjs` : reste l'interface), tableaux en paysage (le filtre lit `os.getenv`, absent de `pandoc.wasm` : passer
     par des métadonnées Pandoc, ce qui servirait aussi le CLI) ;
