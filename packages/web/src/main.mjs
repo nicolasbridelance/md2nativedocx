@@ -6,6 +6,7 @@
 import { MESSAGES, languageOfTag } from './i18n.mjs';
 import { setUpLanguageMenu, store } from './site-nav.mjs';
 import { EXAMPLES } from './examples.mjs';
+import { SAMPLES, SAMPLE_PAGES, drawSample } from './samples.mjs';
 import { instantPreviewPath, showsInstantPreview } from './instant-preview.mjs';
 import { pageById } from './site-pages.mjs';
 import { TRIES } from './home-showcase.mjs';
@@ -733,8 +734,29 @@ fileInput.addEventListener('change', () => {
 });
 $('load-example').addEventListener('click', () => {
   hideWordNote();
-  setText(EXAMPLES[page.id][lang]);
+  setText(nextExample());
 });
+
+/**
+ * What "Load an example" puts in the editor: on the pages that draw Mermaid in Word or PowerPoint, another sample
+ * document at each click, none twice before all were shown, on every page and in every language (samples.mjs);
+ * elsewhere, the page's own example.
+ */
+function nextExample() {
+  if (!SAMPLE_PAGES.includes(page.id)) return EXAMPLES[page.id][lang];
+  /** @type {unknown} */
+  let left = [];
+  try {
+    left = JSON.parse(store.get('samples.left') ?? '[]');
+  } catch {
+    // a stored value that is not JSON (edited by hand, an older page): a new round starts
+  }
+  const last = Number.parseInt(store.get('samples.last') ?? '', 10);
+  const drawn = drawSample(Array.isArray(left) ? left : [], SAMPLES[lang].length, Number.isNaN(last) ? null : last);
+  store.set('samples.left', JSON.stringify(drawn.left));
+  store.set('samples.last', String(drawn.index));
+  return SAMPLES[lang][drawn.index];
+}
 $('clear').addEventListener('click', () => {
   hideWordNote();
   setText('');

@@ -18,13 +18,13 @@ flowchart LR
   idee([Idée]) --> proto[Prototype]
   proto --> test{Testé ?}
   test -- oui --> lancement[[Lancement]]
-  test -- non --> proto
+  test -- non --> rethink[Repenser]
   lancement --> mesure[(Mesures)]
   classDef chaud fill:#FDE68A,stroke:#B45309,color:#78350F
   classDef froid fill:#BFDBFE,stroke:#1D4ED8,color:#1E3A8A
   classDef vert fill:#BBF7D0,stroke:#15803D,color:#14532D
   class idee,lancement chaud
-  class proto,test froid
+  class proto,test,rethink froid
   class mesure vert
 ${FENCE}
 
@@ -485,7 +485,7 @@ title: Une équipe et ses agents
 # Qui fait quoi
 
 ${FENCE}mermaid
-swimlane-beta LR
+swimlane-beta TB
   subgraph Client[Client]
     demande[Demande]
     recoit([Reçoit])

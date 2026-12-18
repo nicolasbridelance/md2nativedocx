@@ -1084,12 +1084,20 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
 - **Convertisseur navigateur, restes** (livré le 2026-11-20, `packages/web`) :
   - **« Charger un exemple » tiré au sort** (demande du mainteneur, 2026-12-17 ; branche `feat/random-examples`) :
     chaque clic tire un autre document vitrine, coloré, sans répétition avant d'avoir tout vu ; les six documents
-    couvrent ensemble les 33 types Mermaid. Fait : les six en français (`src/lang/samples/fr.mjs`), zéro
-    avertissement en `.docx` et `.pptx`, vus dans Word ; deux défauts du moteur corrigés en route (acteur de
-    `usecase-beta` toujours averti, « Clear » de `cynefin-beta` caché sous le cercle). Reste : les six autres
-    langues, `src/samples.mjs` (pioche mélangée), le bouton dans `main.mjs` (pages Markdown → Word, Mermaid → Word,
-    Mermaid → PowerPoint ; `.odt` et PlantUML gardent leur exemple), `check-examples.mjs` étendu aux documents,
-    aperçu de la cynefin corrigée dans Word, baseline visuelle `cynefin` à rafraîchir (le texte de Clear descend) ;
+    couvrent ensemble les 33 types Mermaid. Fait le 2026-12-18 : les six documents dans les sept langues
+    (`src/lang/samples/`), la pioche (`src/samples.mjs`, mémorisée dans le navigateur), le bouton des pages
+    Markdown → Word, Mermaid → Word et Mermaid → PowerPoint, `check-examples.mjs` (168 conversions propres) et
+    `test/samples.test.mjs`. Les noms des règles railroad et des éléments `eventmodeling` restent en anglais dans
+    toutes les langues (les grammaires de Mermaid ne lisent que l'ASCII), comme les identifiants des participants ZenUML.
+    En route : « Copier pour Word » dessine désormais le coude tourné (`bentConnector3`) et le fond sans contour
+    des icônes d'architecture (une forme à part, dessous) au lieu d'avertir. Reste avant de fusionner : revoir
+    dans Word la cynefin corrigée (texte de Clear sous le cercle) et rafraîchir la baseline visuelle `cynefin` ;
+    coller un diagramme d'architecture dans Word pour voir les icônes ;
+  - **demandes du 2026-12-18, à faire après la fusion** : plus de « jus » sur le site (qualité des animations,
+    effets de verre et autres élégances, sans nuire à `prefers-reduced-motion` ni au contraste) ; README de
+    l'extension VS Code / Open VSX : la liste complète des fonctions, interface comprise, et de même pour
+    chaque produit livré. PDF en sortie et autres extensions de « Enregistrer sous » de Word : écartés (voir
+    la réponse du 2026-12-18 : le PDF perd l'éditabilité qui fait le projet, Word l'exporte en un clic) ;
   - options de page et de typographie (le gabarit se construit déjà dans le navigateur depuis le 2026-12-17,
     `referencePackage.mjs` : reste l'interface), tableaux en paysage (le filtre lit `os.getenv`, absent de `pandoc.wasm` : passer
     par des métadonnées Pandoc, ce qui servirait aussi le CLI) ;
