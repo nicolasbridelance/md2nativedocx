@@ -1096,7 +1096,8 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   - **demandes du 2026-12-18, à faire après la fusion** : plus de « jus » sur le site (qualité des animations,
     effets de verre et autres élégances, sans nuire à `prefers-reduced-motion` ni au contraste) ; README de
     l'extension VS Code / Open VSX : la liste complète des fonctions, interface comprise, et de même pour
-    chaque produit livré. PDF en sortie et autres extensions de « Enregistrer sous » de Word : écartés (voir
+    chaque produit livré ; angle proposé par le mainteneur : l'extension « apporte le `.docx` à VS Code »
+    (ouvrir, prévisualiser, coller, relire), comme le complément Word apportera le Markdown à Word. PDF en sortie et autres extensions de « Enregistrer sous » de Word : écartés (voir
     la réponse du 2026-12-18 : le PDF perd l'éditabilité qui fait le projet, Word l'exporte en un clic) ;
   - options de page et de typographie (le gabarit se construit déjà dans le navigateur depuis le 2026-12-17,
     `referencePackage.mjs` : reste l'interface), tableaux en paysage (le filtre lit `os.getenv`, absent de `pandoc.wasm` : passer
