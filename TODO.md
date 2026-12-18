@@ -467,6 +467,13 @@ Ensuite, dans l'ordre :
   mainteneur n'a encore été essayé. Restes connus : barres fork/join (activité), états composites en
   boîtes imbriquées (Mermaid aussi), notes non dessinées. Les autres types PlantUML deviennent une note.
 
+- **CSV → Excel (`.xlsx`) ?** (question du mainteneur, 2026-12-18) Pandoc n'écrit pas de classeur : le projet écrirait
+  le paquet `.xlsx` lui-même, une nouvelle sortie hors de ce que Pandoc fait (règle 1, règle 7). Faisable, mais par une
+  ADR d'abord (comme ADR 0022 pour le PDF) : périmètre (une feuille par tableau du Markdown ? types des cellules ?),
+  sécurité (jamais de formule venue du texte : une cellule qui commence par `=`, `+`, `-` ou `@` écrite en texte),
+  liste d'opérations sur le paquet. À trancher : ADR maintenant, ou plus tard. Les entrées `.csv`/`.tsv` → Word
+  (§5.3) n'en dépendent pas.
+
 ## 2. Faisable par l'agent
 
 - [ ] **Conformité Mermaid, objectif 1:1** (décidé le 2026-11-19 ; proposé dès 2026-09 par
@@ -1183,6 +1190,16 @@ VS Code et le site.
   - [ ] **`.mdx`** (Markdown + JSX : Docusaurus, Next.js) : Pandoc ne lit pas le JSX ; composants retirés et
         signalés un par un, `import`/`export` ignorés. Beaucoup de sites de documentation ; essai sur une vraie
         documentation Docusaurus d'abord.
+  - [ ] **`.csv` et `.tsv` → tableau Word** (question du mainteneur, 2026-12-18 ; proposé en premier) : Pandoc les
+        lit (`-f csv`, `-f tsv`) et en fait un tableau, que la chaîne écrit comme tout tableau. Ajouter les
+        extensions aux trois listes ci-dessus et à l'`accept` du site. À éprouver : séparateur `;` des Excel
+        français (Pandoc ne lit que la virgule en `csv` : le détecter et le dire, ou le convertir avant), encodage
+        (UTF-8 avec ou sans BOM, Windows-1252 d'un vieil Excel), très gros fichiers (plafond de taille à fixer).
+  - [ ] **`.json` → Word** (question du mainteneur, 2026-12-18, sens à préciser) : Pandoc ne lit en JSON que son
+        propre AST, pas un JSON quelconque. Proposé : ouvrir un `.json` comme le diagramme PlantUML `@startjson`
+        déjà dessiné (structure en formes Word), donc un fichier d'un seul diagramme comme `.puml`. Un tableau
+        d'objets → tableau Word demanderait notre propre lecteur (que faire des objets imbriqués ?) : seulement
+        si quelqu'un le demande.
 - [ ] **Plugin Obsidian** (lot C), commencé le 2026-12-08 (branche `feat/obsidian`, `packages/obsidian`).
       Ligne du tableau de sécurité d'`AGENTS.md` approuvée avant le code. Fait : la note → `.docx` ou `.odt`
       dans le coffre, à côté de la note ou dans un dossier choisi, jamais sur un fichier existant sans demander
