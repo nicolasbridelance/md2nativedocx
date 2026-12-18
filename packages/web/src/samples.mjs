@@ -1,5 +1,5 @@
 /**
- * "Load an example" on the pages whose example is Mermaid in Word or PowerPoint: each click draws another of six
+ * "Load an example" on the pages whose example is Mermaid in Word, PowerPoint or PDF: each click draws another of six
  * colourful sample documents, which together use every Mermaid type the engine draws, and none comes back before
  * the person has seen them all. The documents are in each language's file (src/lang/samples/); the other pages
  * (.odt, PlantUML) keep their own example, the one thing they announce.
@@ -20,7 +20,7 @@ const FILES = { en, fr, de, es, ru, zh, ar };
 export const SAMPLES = /** @type {Record<import('./i18n.mjs').Language, string[]>} */ (Object.fromEntries(LANGUAGES.map((l) => [l, FILES[l].samples])));
 
 /** The pages (site-pages.mjs ids) whose "Load an example" draws a sample document. */
-export const SAMPLE_PAGES = ['markdown-to-word', 'mermaid-to-word', 'mermaid-to-powerpoint'];
+export const SAMPLE_PAGES = ['markdown-to-word', 'mermaid-to-word', 'mermaid-to-powerpoint', 'markdown-to-pdf'];
 
 /**
  * The next sample to show, and what is left to draw after it. The documents not yet shown are drawn in a random

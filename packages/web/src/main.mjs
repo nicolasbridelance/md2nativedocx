@@ -778,7 +778,7 @@ $('load-example').addEventListener('click', () => {
 });
 
 /**
- * What "Load an example" puts in the editor: on the pages that draw Mermaid in Word or PowerPoint, another sample
+ * What "Load an example" puts in the editor: on the pages that draw Mermaid in Word, PowerPoint or PDF, another sample
  * document at each click, none twice before all were shown, on every page and in every language (samples.mjs);
  * elsewhere, the page's own example.
  */

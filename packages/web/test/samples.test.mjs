@@ -30,7 +30,7 @@ test('the Arabic documents read right to left', () => {
   for (const doc of SAMPLES.ar) assert.match(doc, /^---\n(?:.*\n)*?dir: rtl\n/);
 });
 
-test('the pages that draw a sample are pages of the site, Word or PowerPoint', () => {
+test('the pages that draw a sample are pages of the site, Word, PowerPoint or PDF', () => {
   for (const id of SAMPLE_PAGES) assert.ok(PAGES.some((p) => p.id === id && p.format !== 'odt'), id);
 });
 
