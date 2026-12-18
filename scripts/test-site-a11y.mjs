@@ -74,8 +74,10 @@ async function main() {
   const profile = mkdtempSync(join(tmpdir(), 'site-a11y-browser-'));
   const downloads = mkdtempSync(join(tmpdir(), 'site-a11y-downloads-'));
   const child = spawn(browser, [`--user-data-dir=${profile}`, '--headless=new', '--remote-debugging-port=0', '--no-first-run', '--lang=fr-FR', 'about:blank'], { stdio: 'ignore' });
+  /** @type {Awaited<ReturnType<typeof connect>> | undefined} */
+  let cdp;
   try {
-    const cdp = await connect(await debuggingPort(profile));
+    cdp = await connect(await debuggingPort(profile));
     await cdp.send('Page.enable');
     await cdp.send('Network.enable');
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
@@ -123,12 +125,17 @@ async function main() {
       await forcedColorsPass(cdp, join(shots, `forced-colors-${scheme}.png`));
     }
     await cdp.send('Emulation.setEmulatedMedia', { features: [] });
-    cdp.close();
   } finally {
+    // On Windows msedge.exe hands over to a browser process with another id, which child.kill() misses and which
+    // keeps the profile locked: the browser is asked to close itself, child.kill() stays for a browser that
+    // never answered. The answer may never come (the browser can drop the socket first), hence the 2 s bound.
+    if (cdp) await Promise.race([cdp.send('Browser.close').catch(() => { /* already gone: child.kill() below */ }), sleep(2000)]);
+    cdp?.close();
     child.kill();
     server.close();
     await new Promise((ok) => setTimeout(ok, 500));
-    for (const dir of [profile, downloads]) rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    // Closing, the browser's processes let go of the profile over a second or two: retried for up to ~15 s.
+    for (const dir of [profile, downloads]) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
   }
   console.log(`screenshots: ${shots}`);
   console.log(failures === 0 ? 'test:site-a11y: all checks passed.' : `test:site-a11y: ${failures} check(s) failed.`);
@@ -249,7 +256,11 @@ async function treeProblems(cdp) {
     if (role(n) === 'image' && !name(n)) problems.push('image without alt');
   }
   if (await cdp.eval(`!!document.getElementById('download-button')`)) {
-    const download = live.find((n) => role(n) === 'button' && /\.(docx|pptx|odt)\)/.test(name(n)));
+    // The button itself, whatever it says ("Download as Word (.docx)", "Save as PDF"…): its node in the tree.
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#download-button' });
+    const { node } = await cdp.send('DOM.describeNode', { nodeId });
+    const download = live.find((n) => role(n) === 'button' && n.backendDOMNodeId === node.backendNodeId);
     if (!download || !/^\p{L}/u.test(name(download))) problems.push(`download button read as "${download ? name(download) : '?'}"`);
     for (const n of live.filter((n) => role(n) === 'checkbox')) if (!n.description?.value || name(n).length > 60) problems.push(`checkbox "${name(n).slice(0, 30)}…": name and description not apart`);
   }

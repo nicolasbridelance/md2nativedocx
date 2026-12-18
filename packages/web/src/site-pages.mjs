@@ -14,7 +14,7 @@ import { LANGUAGES, pageTextOf } from './i18n.mjs';
 export { LANGUAGES };
 
 /** @typedef {import('./i18n.mjs').Language} Language */
-/** @typedef {'docx' | 'pptx' | 'odt'} Format */
+/** @typedef {'docx' | 'pptx' | 'odt' | 'pdf'} Format The engine's three, and the PDF the browser prints from the preview (ADR 0022). */
 /**
  * @typedef {object} PageText
  * @property {string} title The <title> after "md2nativedocx: ", and the link-preview title.
@@ -74,6 +74,12 @@ export const PAGES = [
     path: { en: 'markdown-to-libreoffice/', fr: 'fr/markdown-vers-libreoffice/', de: 'de/markdown-in-libreoffice/', es: 'es/markdown-a-libreoffice/', ru: 'ru/markdown-to-libreoffice/', zh: 'zh/markdown-to-libreoffice/', ar: 'ar/markdown-to-libreoffice/' },
     format: 'odt',
     faq: ['Odt', 'Document', 'Private'],
+  }),
+  withText({
+    id: 'markdown-to-pdf',
+    path: { en: 'markdown-to-pdf/', fr: 'fr/markdown-vers-pdf/', de: 'de/markdown-in-pdf/', es: 'es/markdown-a-pdf/', ru: 'ru/markdown-to-pdf/', zh: 'zh/markdown-to-pdf/', ar: 'ar/markdown-to-pdf/' },
+    format: 'pdf',
+    faq: ['Pdf', 'Document', 'Private'],
   }),
 ];
 

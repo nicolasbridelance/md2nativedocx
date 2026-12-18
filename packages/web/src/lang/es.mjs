@@ -131,6 +131,8 @@ export const messages = {
   faqSlidesA: 'Un diagrama por diapositiva, titulada con el encabezado Markdown justo encima, con sus cuadros y flechas como formas de PowerPoint. El texto entre los diagramas se omite: para un documento completo, elija Word.',
   faqOdtQ: '¿Qué diagramas se dibujan en LibreOffice?',
   faqOdtA: 'Los diagramas de flujo, como formas nativas de LibreOffice cuyos conectores siguen unidos cuando se mueve un cuadro. Los demás tipos de diagramas Mermaid aún no se dibujan en .odt: cada uno queda como una nota. El resto del documento (títulos, tablas, listas, fórmulas) se convierte como de costumbre.',
+  faqPdfQ: '¿Cómo obtengo un PDF y son nítidos los diagramas?',
+  faqPdfA: 'Pulse Guardar como PDF: la ventana de impresión de su navegador se abre solo con el documento y usted elige «Guardar como PDF» como destino. El texto sigue siendo seleccionable y los diagramas se dibujan como gráficos vectoriales, así que siguen nítidos con cualquier zoom. No se sube nada: es su propio navegador quien crea el PDF.',
   catalogTitle: 'Otras conversiones',
 
   elsewhereTitle: 'También donde ya trabaja',
@@ -248,6 +250,20 @@ export const pageText = {
     how2Text: 'Pandoc, el conversor de documentos de referencia, se ejecuta dentro de esta página. Los diagramas de flujo se dibujan como formas nativas de LibreOffice, no como imágenes.',
     how3Title: 'Edítelo todo en LibreOffice',
     how3Text: 'Haga clic en un cuadro para reescribirlo, arrástrelo y sus conectores lo siguen; el resto es texto normal de Writer.',
+  },
+  'markdown-to-pdf': {
+    title: 'Markdown a PDF, diagramas dibujados en vectorial nítido',
+    description: 'Convierta Markdown en PDF, con diagramas Mermaid y PlantUML incluidos, dibujados como gráficos vectoriales nítidos y con texto seleccionable. Gratis, en su navegador, no se envía nada.',
+    titleLead: 'Markdown a PDF,',
+    titleAccent: 'diagramas incluidos',
+    tagline: 'Pegue Markdown y obtenga un PDF desde la ventana de impresión de su navegador: títulos, tablas, listas y fórmulas, y diagramas Mermaid y PlantUML dibujados como gráficos vectoriales que se pueden ampliar sin pérdida.',
+    catalog: 'Markdown → PDF',
+    catalogText: 'Un PDF con diagramas nítidos y texto seleccionable.',
+    proofShapes: 'Los diagramas siguen nítidos con cualquier zoom, nunca imágenes borrosas',
+    proofSmartArt: 'Texto seleccionable, títulos, tablas, listas y fórmulas',
+    how2Text: 'Pandoc, el conversor de documentos de referencia, funciona dentro de esta página y dibuja el documento que ve en la vista previa.',
+    how3Title: 'Guárdelo como PDF',
+    how3Text: 'Pulse Guardar como PDF y elija «Guardar como PDF» como destino en la ventana de impresión de su navegador. El tamaño de página y los márgenes se ajustan allí.',
   },
 };
 
@@ -604,6 +620,28 @@ ${FENCE}
 | Portátil | Informática |
 | Cuentas | Informática |
 | Presentación | Responsable |
+`,
+  'markdown-to-pdf': `---
+title: Informe trimestral
+---
+
+# Resumen
+
+El diagrama de flujo de abajo se dibuja en vectorial: amplíelo cuanto quiera, sigue nítido.
+
+${FENCE}mermaid
+flowchart LR
+  A[Solicitud] --> B{¿Completa?}
+  B -- sí --> C[Procesar]
+  B -- no --> D[Pedir detalles]
+${FENCE}
+
+## Resultados
+
+| Trimestre | Tickets cerrados |
+|-------|-------|
+| T1 | 42 |
+| T2 | 57 |
 `,
 };
 

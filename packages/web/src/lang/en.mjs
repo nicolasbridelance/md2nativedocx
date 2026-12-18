@@ -138,6 +138,8 @@ export const messages = {
   faqSlidesA: 'One diagram per slide, titled with the Markdown heading just above it, its boxes and arrows as PowerPoint shapes. The text between the diagrams is left out: for a whole document, choose Word.',
   faqOdtQ: 'Which diagrams are drawn in LibreOffice?',
   faqOdtA: 'Flowcharts, as native LibreOffice shapes whose connectors stay attached when a box moves. The other Mermaid diagram types are not drawn in .odt yet: each is left as a note. The rest of the document (headings, tables, lists, maths) converts as usual.',
+  faqPdfQ: 'How do I get a PDF, and are the diagrams sharp?',
+  faqPdfA: 'Click Save as PDF: your browser’s print window opens on the document alone, and you choose “Save as PDF” as the destination. The text stays selectable and the diagrams are drawn as vector graphics, so they stay sharp at any zoom. Nothing is uploaded: your own browser makes the PDF.',
   catalogTitle: 'Other conversions',
 
   elsewhereTitle: 'Also where you already work',
@@ -255,6 +257,20 @@ export const pageText = {
     how2Text: 'Pandoc, the standard document converter, runs inside this page. The flowcharts are drawn as native LibreOffice shapes, not as pictures.',
     how3Title: 'Edit everything in LibreOffice',
     how3Text: 'Click a box to retype it, drag it and its connectors follow; the rest is ordinary Writer text.',
+  },
+  'markdown-to-pdf': {
+    title: 'Markdown to PDF, diagrams drawn as sharp vector graphics',
+    description: 'Turn Markdown into a PDF, Mermaid and PlantUML diagrams included, drawn as sharp vector graphics with selectable text. Free, in your browser, nothing sent anywhere.',
+    titleLead: 'Markdown to PDF,',
+    titleAccent: 'diagrams included',
+    tagline: 'Paste Markdown, get a PDF through your browser’s print window: headings, tables, lists and maths, and Mermaid and PlantUML diagrams drawn as vector graphics you can zoom into.',
+    catalog: 'Markdown → PDF',
+    catalogText: 'A PDF with sharp diagrams and selectable text.',
+    proofShapes: 'Diagrams stay sharp at any zoom, never blurry pictures',
+    proofSmartArt: 'Selectable text, headings, tables, lists and maths',
+    how2Text: 'Pandoc, the standard document converter, runs inside this page and draws the document you see in the preview.',
+    how3Title: 'Save it as a PDF',
+    how3Text: 'Click Save as PDF, then choose “Save as PDF” as the destination in your browser’s print window. Page size and margins are yours to set there.',
   },
 };
 
@@ -612,6 +628,28 @@ ${FENCE}
 | Laptop | IT |
 | Accounts | IT |
 | Introduction | Manager |
+`,
+  'markdown-to-pdf': `---
+title: Quarterly report
+---
+
+# Summary
+
+The flowchart below is drawn as vector graphics: zoom in as far as you like, it stays sharp.
+
+${FENCE}mermaid
+flowchart LR
+  A[Request] --> B{Complete?}
+  B -- yes --> C[Process]
+  B -- no --> D[Ask for details]
+${FENCE}
+
+## Results
+
+| Quarter | Tickets closed |
+|-------|-------|
+| Q1 | 42 |
+| Q2 | 57 |
 `,
 };
 

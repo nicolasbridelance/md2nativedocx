@@ -38,10 +38,11 @@ async function visibleText(format, document) {
   return parts.map((part) => pkg.readText(part).replace(/<[^>]+>/g, ' ')).join(' ');
 }
 
-// Each page's example, then each example the home page's "Try it" buttons load (home-showcase.mjs), then each
+// Each page's example (the PDF page's as the .docx whose preview the browser prints), then each example the home
+// page's "Try it" buttons load (home-showcase.mjs), then each
 // sample document, in both formats of the pages that draw them.
 const cases = [
-  ...PAGES.map((page) => ({ id: page.id, format: page.format ?? 'docx', examples: EXAMPLES[page.id] })),
+  ...PAGES.map((page) => ({ id: page.id, format: page.format === 'pdf' ? 'docx' : page.format ?? 'docx', examples: EXAMPLES[page.id] })),
   ...Object.entries(TRIES).map(([id, t]) => ({ id: `try-${id}`, format: t.format ?? 'docx', examples: t.examples })),
   ...SAMPLES.en.flatMap((_, n) =>
     ['docx', 'pptx'].map((format) => ({ id: `sample-${n + 1}`, format, examples: Object.fromEntries(LANGUAGES.map((l) => [l, SAMPLES[l][n]])) })),

@@ -967,11 +967,11 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
     chaque produit livré ; angle proposé par le mainteneur : l'extension « apporte le `.docx` à VS Code »
     (ouvrir, prévisualiser, coller, relire), comme le complément Word apportera le Markdown à Word ;
   - **PDF et impression** (ADR 0022, 2026-12-18 : le navigateur imprime l'aperçu, aucune dépendance). Site fait
-    (format « PDF » et bouton « Imprimer », branche `feat/print-pdf`, vu en Edge sans interface en français et arabe).
+    (format « PDF » et bouton « Imprimer », branche `feat/print-pdf`, vu en Edge sans interface en français et arabe),
+    page « Markdown → PDF » en sept langues comprise.
     Restes : essai à la main dans Chrome, Firefox et Safari ; **CLI et MCP** `-o rapport.pdf` (Chrome ou Edge installé,
-    `--headless --print-to-pdf`, ADR 0022 §B) ; **VS Code** (ouvrir l'aperçu dans le navigateur, export par §B) ; page
-    « Markdown → PDF » du site en sept langues ; **bug vu à l'impression** : une étiquette de lien en bord de
-    diagramme (boucle à droite, exemple arabe de l'accueil) dépasse du cadre du dessin, coupée par la marge du papier
+    `--headless --print-to-pdf`, ADR 0022 §B) ; **VS Code** (ouvrir l'aperçu dans le navigateur, export par §B) ;
+    **bug vu à l'impression** : une étiquette de lien en bord de diagramme (boucle à droite, exemple arabe de l'accueil) dépasse du cadre du dessin, coupée par la marge du papier
     (le cadre ne compte pas l'étiquette ; voir aussi dans Word) ;
     `.dotx` si quelqu'un le demande ; `.doc`, `.rtf` (perdent les diagrammes) et `.docm` (macros) restent écartés ;
   - options de page et de typographie (le gabarit se construit déjà dans le navigateur depuis le 2026-12-17,

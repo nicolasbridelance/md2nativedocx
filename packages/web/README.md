@@ -8,8 +8,9 @@ on npm.
 ## Pages
 
 One converter, several ways in (`src/site-pages.mjs`): Markdown → Word (the home page), Mermaid → Word,
-PlantUML → Word, Mermaid → PowerPoint and Markdown → LibreOffice, each in seven languages: the six of the VS
-Code extension (English, French, German, Spanish, Russian, Simplified Chinese) and Arabic, at its own address
+PlantUML → Word, Mermaid → PowerPoint, Markdown → LibreOffice and Markdown → PDF (printed by the browser, ADR 0022),
+each in seven languages: the six of the VS Code extension (English, French, German, Spanish, Russian, Simplified
+Chinese) and Arabic, at its own address
 (`mermaid-to-word/`, `fr/mermaid-vers-word/`, `de/mermaid-in-word/`, `zh/mermaid-to-word/`, `ar/mermaid-to-word/`…).
 The Arabic pages read right to left (`<html dir="rtl">`): the styles use logical properties (inline start and
 end), so the same rules mirror them; code, commands and drawings stay left to right. A page has

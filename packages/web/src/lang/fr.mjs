@@ -131,6 +131,8 @@ export const messages = {
   faqSlidesA: 'Un diagramme par diapositive, titrée par l’intertitre Markdown qui le précède, ses boîtes et flèches en formes PowerPoint. Le texte entre les diagrammes est laissé de côté : pour un document entier, choisissez Word.',
   faqOdtQ: 'Quels diagrammes sont dessinés dans LibreOffice ?',
   faqOdtA: 'Les organigrammes (flowcharts), en formes LibreOffice natives dont les connecteurs restent attachés quand une boîte bouge. Les autres types de diagrammes Mermaid ne sont pas encore dessinés en .odt : chacun est remplacé par une note. Le reste du document (titres, tableaux, listes, formules) se convertit normalement.',
+  faqPdfQ: 'Comment obtenir un PDF, et les diagrammes sont-ils nets ?',
+  faqPdfA: 'Cliquez sur Enregistrer en PDF : la fenêtre d’impression de votre navigateur s’ouvre sur le seul document, et vous choisissez « Enregistrer au format PDF » comme destination. Le texte reste sélectionnable et les diagrammes sont dessinés en vectoriel, donc nets à tout zoom. Rien n’est envoyé : c’est votre navigateur qui fabrique le PDF.',
   catalogTitle: 'Autres conversions',
 
   elsewhereTitle: 'Aussi là où vous travaillez déjà',
@@ -248,6 +250,20 @@ export const pageText = {
     how2Text: 'Pandoc, le convertisseur de documents de référence, tourne dans cette page. Les organigrammes deviennent des formes LibreOffice natives, pas des images.',
     how3Title: 'Modifiez tout dans LibreOffice',
     how3Text: 'Cliquez une boîte pour la retaper, déplacez-la et ses connecteurs suivent ; le reste est du texte Writer ordinaire.',
+  },
+  'markdown-to-pdf': {
+    title: 'Markdown vers PDF, diagrammes dessinés en vectoriel net',
+    description: 'Convertissez du Markdown en PDF, diagrammes Mermaid et PlantUML compris, dessinés en graphiques vectoriels nets, texte sélectionnable. Gratuit, dans votre navigateur, rien n’est envoyé.',
+    titleLead: 'Markdown vers PDF,',
+    titleAccent: 'diagrammes compris',
+    tagline: 'Collez du Markdown, obtenez un PDF par la fenêtre d’impression de votre navigateur : titres, tableaux, listes et formules, et diagrammes Mermaid et PlantUML dessinés en vectoriel, que l’on peut agrandir sans perte.',
+    catalog: 'Markdown → PDF',
+    catalogText: 'Un PDF aux diagrammes nets et au texte sélectionnable.',
+    proofShapes: 'Les diagrammes restent nets à tout zoom, jamais des images floues',
+    proofSmartArt: 'Texte sélectionnable, titres, tableaux, listes et formules',
+    how2Text: 'Pandoc, le convertisseur de documents de référence, tourne dans cette page et dessine le document que vous voyez dans l’aperçu.',
+    how3Title: 'Enregistrez-le en PDF',
+    how3Text: 'Cliquez sur Enregistrer en PDF, puis choisissez « Enregistrer au format PDF » comme destination dans la fenêtre d’impression de votre navigateur. Taille de page et marges s’y règlent.',
   },
 };
 
@@ -604,6 +620,28 @@ ${FENCE}
 | Ordinateur | Informatique |
 | Comptes | Informatique |
 | Présentation | Responsable |
+`,
+  'markdown-to-pdf': `---
+title: Rapport trimestriel
+---
+
+# Résumé
+
+L’organigramme ci-dessous est dessiné en vectoriel : agrandissez-le autant que vous voulez, il reste net.
+
+${FENCE}mermaid
+flowchart LR
+  A[Demande] --> B{Complète ?}
+  B -- oui --> C[Traitement]
+  B -- non --> D[Demander des précisions]
+${FENCE}
+
+## Résultats
+
+| Trimestre | Tickets clos |
+|-------|-------|
+| T1 | 42 |
+| T2 | 57 |
 `,
 };
 

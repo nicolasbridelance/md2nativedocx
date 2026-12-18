@@ -12,7 +12,7 @@ What it covers:
 
 - All 32 Mermaid diagram types (flowchart, sequence, class, state, ER, Gantt, mindmap, timeline, C4, git graph, pie, xychart, …) and PlantUML sequence, mind map, WBS, Gantt, EBNF, JSON, class, object, entity-relationship, state, activity, use case, component and deployment diagrams.
 - Flowcharts as Word shapes whose arrows stay attached when a box is moved; processes, cycles, org charts, mindmaps and timelines as SmartArt; pie, bar, line and radar charts as Word charts with Edit Data.
-- Output: Word (.docx), PowerPoint (.pptx, one editable slide per diagram) and LibreOffice (.odt).
+- Output: Word (.docx), PowerPoint (.pptx, one editable slide per diagram) LibreOffice (.odt) and PDF (printed by the browser).
 - Free, no account, no macros; the diagrams it draws never refer to anything outside the file.
 
 ## Convert now (no install)
@@ -22,6 +22,7 @@ What it covers:
 - [PlantUML to Word](https://md2nativedocx.com/plantuml-to-word/)
 - [Mermaid to PowerPoint](https://md2nativedocx.com/mermaid-to-powerpoint/)
 - [Markdown to LibreOffice (.odt)](https://md2nativedocx.com/markdown-to-libreoffice/)
+- [Markdown to PDF](https://md2nativedocx.com/markdown-to-pdf/): through the browser's print window, diagrams as sharp vector graphics
 
 ## Install
 
