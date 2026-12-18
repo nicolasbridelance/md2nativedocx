@@ -16,6 +16,7 @@
 //   text <urlPart>                        what a frame shows
 //   files <urlPart> <selector> <path>     give a file input its file (no OS dialog)
 //   shot <file.png>                       screenshot rendered by the browser
+//   viewport <w> <h> | viewport off       fix the page's size (store screenshots: 1280 720), or release it
 //   find <name> / where <name>            diagnostics: matches per frame, and where a click would land
 //   click <x> <y> / clicksel <urlPart> <selector> / sleep <ms> / open <url>
 import { writeFileSync } from 'node:fs';
@@ -86,7 +87,7 @@ async function mouseClick(sessionId, x, y) {
     if (pause) await wait(pause);
   }
 }
-const KEYS = { a: 65, c: 67, v: 86, x: 88, enter: 13, escape: 27, tab: 9, f5: 116 };
+const KEYS = { a: 65, c: 67, v: 86, x: 88, enter: 13, escape: 27, tab: 9, f5: 116, home: 36, end: 35, pageup: 33, pagedown: 34 };
 const EDIT = { 'ctrl+a': 'selectAll', 'ctrl+c': 'copy', 'ctrl+v': 'paste', 'ctrl+x': 'cut' };
 async function key(sessionId, combo) {
   const parts = combo.toLowerCase().split('+');
@@ -202,6 +203,11 @@ try {
       console.log('saved', args[0]);
       break;
     }
+    case 'viewport': // the page laid out at an exact size, whatever the window: what `shot` then captures
+      if (args[0] === 'off') await send('Emulation.clearDeviceMetricsOverride', {}, page);
+      else await send('Emulation.setDeviceMetricsOverride', { width: Number(args[0]), height: Number(args[1]), deviceScaleFactor: 1, mobile: false }, page);
+      console.log('viewport', args.join(' '));
+      break;
     case 'click': await mouseClick(page, Number(args[0]), Number(args[1])); console.log('clicked'); break;
     case 'key': await key(page, args[0]); console.log('key', args[0]); break;
     case 'type': await send('Input.insertText', { text: args[0] }, page); console.log('typed'); break;
