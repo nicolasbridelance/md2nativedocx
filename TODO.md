@@ -964,7 +964,7 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   pas de journal du Markdown). Décision mainteneur : c'est un service à opérer, pas du code. Le flux local
   (`@md2nativedocx/mcp` en stdio, `.mcpb` pour Claude Desktop) reste prioritaire et ne coûte rien.
 - **Convertisseur navigateur, restes** (livré le 2026-11-20, `packages/web`) :
-  - **« Charger un exemple » tiré au sort** (demande du mainteneur, 2026-12-17 ; branche `feat/random-examples`) :
+  - **« Charger un exemple » tiré au sort** (demande du mainteneur, 2026-12-17 ; fusionné le 2026-12-19) :
     chaque clic tire un autre document vitrine, coloré, sans répétition avant d'avoir tout vu ; les six documents
     couvrent ensemble les 33 types Mermaid. Fait le 2026-12-18 : les six documents dans les sept langues
     (`src/lang/samples/`), la pioche (`src/samples.mjs`, mémorisée dans le navigateur), le bouton des pages
@@ -975,13 +975,13 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
     des icônes d'architecture (une forme à part, dessous) au lieu d'avertir. Vu dans Word le
     2026-12-19 : icônes d'architecture collées en formes ; cynefin, dont les transitions, cachées par les cases
     et de longueur nulle, sont redessinées (flèches visibles, étiquettes hors des éléments) ;
-  - **demandes du 2026-12-18, à faire après la fusion** : plus de « jus » sur le site (qualité des animations,
+  - **demandes du 2026-12-18** : plus de « jus » sur le site (qualité des animations,
     effets de verre et autres élégances, sans nuire à `prefers-reduced-motion` ni au contraste) ; README de
     l'extension VS Code / Open VSX : la liste complète des fonctions, interface comprise, et de même pour
     chaque produit livré ; angle proposé par le mainteneur : l'extension « apporte le `.docx` à VS Code »
     (ouvrir, prévisualiser, coller, relire), comme le complément Word apportera le Markdown à Word ;
   - **PDF et impression** (ADR 0022, 2026-12-18 : le navigateur imprime l'aperçu, aucune dépendance). Site fait
-    (format « PDF » et bouton « Imprimer », branche `feat/print-pdf`, vu en Edge sans interface en français et arabe),
+    (format « PDF » et bouton « Imprimer », fusionné le 2026-12-19, vu en Edge sans interface en français et arabe),
     page « Markdown → PDF » en sept langues comprise.
     Restes : essai à la main dans Chrome, Firefox et Safari ; **CLI et MCP** `-o rapport.pdf` (Chrome ou Edge installé,
     `--headless --print-to-pdf`, ADR 0022 §B) ; **VS Code** (ouvrir l'aperçu dans le navigateur, export par §B) ;
