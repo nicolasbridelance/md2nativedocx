@@ -67,7 +67,7 @@ const fr = {
 
   // Errors (§2.10): what happened, then one action.
   emptyClipboard: 'Le presse-papiers ne contient pas de texte. Copiez du Markdown, puis recommencez.',
-  protectedDoc: 'Ce document est protégé contre les modifications.',
+  protectedDoc: 'Ce document est protégé contre les modifications. Levez la protection (Révision > Restreindre la modification), ou demandez une copie modifiable à son auteur.',
   refusedHere: 'Word refuse le collage à cet endroit. Placez le curseur dans le corps du texte.',
   engineNetwork: 'Le moteur de conversion (63 Mo) n’a pas pu être téléchargé. Vérifiez la connexion.',
   engineIntegrity: 'Le moteur téléchargé n’est pas celui attendu ; il n’a pas été lancé.',
@@ -225,7 +225,7 @@ const en = {
   engineReady: (version) => `Pandoc ${version}, inside Word: nothing is sent anywhere.`,
 
   emptyClipboard: 'The clipboard holds no text. Copy some Markdown, then try again.',
-  protectedDoc: 'This document is protected against changes.',
+  protectedDoc: 'This document is protected against changes. Stop the protection (Review > Restrict Editing), or ask its author for a copy you can edit.',
   refusedHere: 'Word refuses to paste here. Put the cursor in the body text.',
   engineNetwork: 'The conversion engine (63 MB) could not be downloaded. Check the connection.',
   engineIntegrity: 'The downloaded engine is not the expected one; it was not run.',
@@ -375,7 +375,7 @@ const de = {
   engineReady: (version) => `Pandoc ${version}, in Word: Nichts wird gesendet.`,
 
   emptyClipboard: 'Die Zwischenablage enthält keinen Text. Kopieren Sie Markdown und versuchen Sie es erneut.',
-  protectedDoc: 'Dieses Dokument ist vor Änderungen geschützt.',
+  protectedDoc: 'Dieses Dokument ist vor Änderungen geschützt. Heben Sie den Schutz auf (Überprüfen > Bearbeitung einschränken) oder bitten Sie um eine bearbeitbare Kopie.',
   refusedHere: 'Word lässt hier kein Einfügen zu. Setzen Sie den Cursor in den Fließtext.',
   engineNetwork: 'Die Konvertierungs-Engine (63 MB) konnte nicht heruntergeladen werden. Prüfen Sie die Verbindung.',
   engineIntegrity: 'Die heruntergeladene Engine ist nicht die erwartete; sie wurde nicht ausgeführt.',
@@ -525,7 +525,7 @@ const es = {
   engineReady: (version) => `Pandoc ${version}, dentro de Word: no se envía nada a ninguna parte.`,
 
   emptyClipboard: 'El portapapeles no contiene texto. Copie Markdown y vuelva a intentarlo.',
-  protectedDoc: 'Este documento está protegido contra cambios.',
+  protectedDoc: 'Este documento está protegido contra cambios. Quite la protección (Revisar > Restringir edición) o pida a su autor una copia editable.',
   refusedHere: 'Word no permite pegar aquí. Coloque el cursor en el cuerpo del texto.',
   engineNetwork: 'No se pudo descargar el motor de conversión (63 MB). Compruebe la conexión.',
   engineIntegrity: 'El motor descargado no es el esperado; no se ejecutó.',
@@ -690,7 +690,7 @@ const ru = {
   engineReady: (version) => `Pandoc ${version} внутри Word: ничего никуда не отправляется.`,
 
   emptyClipboard: 'В буфере обмена нет текста. Скопируйте Markdown и повторите попытку.',
-  protectedDoc: 'Этот документ защищён от изменений.',
+  protectedDoc: 'Этот документ защищён от изменений. Снимите защиту (Рецензирование > Ограничить редактирование) или попросите у автора копию для редактирования.',
   refusedHere: 'Word не позволяет вставить сюда. Поместите курсор в основной текст.',
   engineNetwork: 'Не удалось загрузить движок преобразования (63 МБ). Проверьте подключение.',
   engineIntegrity: 'Загруженный движок не совпадает с ожидаемым; он не был запущен.',
@@ -841,7 +841,7 @@ const zh = {
   engineReady: (version) => `Pandoc ${version}，在 Word 中运行：不发送任何内容。`,
 
   emptyClipboard: '剪贴板中没有文本。请复制 Markdown 后重试。',
-  protectedDoc: '此文档受保护，无法修改。',
+  protectedDoc: '此文档受保护，无法修改。请取消保护（审阅 > 限制编辑），或向作者索取可编辑的副本。',
   refusedHere: 'Word 不允许在此处粘贴。请将光标放在正文中。',
   engineNetwork: '无法下载转换引擎 (63 MB)。请检查网络连接。',
   engineIntegrity: '下载的引擎与预期不符，未运行。',
