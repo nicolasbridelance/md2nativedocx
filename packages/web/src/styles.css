@@ -161,7 +161,7 @@ h1, h2, h3 { letter-spacing: -0.015em; }
 .brand:hover { color: var(--text); }
 .brand img { flex: none; }
 .name { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
-.topnav { display: flex; align-items: center; gap: 4px; }
+.topnav { display: flex; align-items: center; gap: 8px; }
 .topnav a, .lang-menu summary {
   padding: 6px 12px;
   border-radius: 999px;
@@ -174,16 +174,18 @@ h1, h2, h3 { letter-spacing: -0.015em; }
   display: inline-flex;
   align-items: center;
 }
+/* GitHub and the language: the same pill, an icon then a word. */
+.topnav > a, .lang-menu summary { gap: 6px; border: 1px solid var(--border); background: var(--surface); }
 .topnav a:hover, .lang-menu summary:hover { color: var(--text); background: var(--surface-2); }
 
 /* The language menu: a <details>, so it opens without the script. */
-.lang-menu { position: relative; }
+.lang-menu { position: relative; margin: 0; }
 /* display: flex, not the links' inline-flex: inside <details> an inline box would leave a line's descent below it. */
-.lang-menu summary { display: flex; gap: 6px;border: 1px solid var(--border); background: var(--surface); cursor: pointer; list-style: none; }
+.lang-menu summary { display: flex; cursor: pointer; list-style: none; }
 .lang-menu summary::-webkit-details-marker { display: none; }
 .lang-menu summary::after { content: ""; width: 6px; height: 6px; margin-inline-start: 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
 .lang-menu[open] summary::after { transform: translateY(1px) rotate(-135deg); }
-.globe { fill: none; stroke: currentColor; stroke-width: 1.3; flex: none; }
+.nav-icon { fill: none; stroke: currentColor; stroke-width: 1.3; flex: none; }
 .lang-menu ul {
   position: absolute;
   inset-inline-end: 0;
@@ -491,6 +493,24 @@ textarea:focus-visible { outline: none; }
 }
 .editor-meta:not(:has(span:not(:empty))) { display: none; }
 .editor-meta span:empty { display: none; }
+
+.layout:not(.asking) > .docx-ask, .layout.asking > :not(.docx-ask) { display: none; }
+.docx-ask {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 48px 20px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+.docx-ask.dragging { border-color: var(--accent); }
+.docx-ask h2, .docx-ask p { margin: 0; }
+.docx-ask p { max-width: 56ch; color: var(--muted); }
+.docx-ask .primary { width: auto; }
 
 .docx-note { padding: 10px 16px 12px; border-top: 1px solid var(--border); font-size: 0.9rem; }
 .docx-note ul { margin: 6px 0 0; padding-inline-start: 20px; color: var(--muted); }

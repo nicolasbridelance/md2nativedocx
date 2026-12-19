@@ -44,10 +44,10 @@
       <span class="name">md2nativedocx</span>
     </a>
     <nav class="topnav">
-      <a href="https://github.com/nicolasbridelance/md2nativedocx" data-text="navGithub"></a>
+      <a href="https://github.com/nicolasbridelance/md2nativedocx"><svg class="nav-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="4.5" cy="3.5" r="1.8"/><circle cx="4.5" cy="12.5" r="1.8"/><circle cx="11.5" cy="5.5" r="1.8"/><path d="M4.5 5.3v5.4M11.5 7.3c0 2.4-7 1-7 3.4"/></svg><span data-text="navGithub"></span></a>
       <!-- Every language of this page; works without the script, which only remembers the choice (main.mjs). -->
       <details class="lang-menu" id="lang-menu">
-        <summary><svg class="globe" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c-2.2 2.4-2.2 10.6 0 13M8 1.5c2.2 2.4 2.2 10.6 0 13"/></svg><span class="visually-hidden" data-text="languageMenu"></span> <span>{{languageName}}</span></summary>
+        <summary><svg class="nav-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c-2.2 2.4-2.2 10.6 0 13M8 1.5c2.2 2.4 2.2 10.6 0 13"/></svg><span class="visually-hidden" data-text="languageMenu"></span> <span>{{languageName}}</span></summary>
         <ul>
 {{languageLinks}}
         </ul>
@@ -70,6 +70,16 @@
     <!-- The converter. On the home page, a panel the hero's buttons unfold (".fold", main.mjs; without the
          script, #convert in the address shows it); on the conversion pages, right under the heading. -->
     <div class="layout{{layoutClass}}" id="convert">
+      <!-- The way back, asked for by the home page's Word → Markdown: in place of the editor and of what it produces
+           (".asking", main.mjs) until a Word document is chosen or dropped here. -->
+      <section class="docx-ask" id="docx-ask" aria-labelledby="docx-ask-title">
+        <h2 id="docx-ask-title"><bdi dir="ltr">Word → Markdown</bdi></h2>
+        <p data-text="docxChoose"></p>
+        <button type="button" class="primary" id="docx-choose" data-text="docxChooseButton"></button>
+        <button type="button" class="link-button" id="docx-back" data-text="docxBack"></button>
+        <input type="file" id="docx-input" accept=".docx" hidden>
+      </section>
+
       <section class="editor-panel" id="editor-panel" aria-labelledby="editor-label">
         <div class="editor-bar">
           <label id="editor-label" for="markdown" data-text="editorLabel"></label>
@@ -99,8 +109,8 @@
         <div class="docx-note" id="docx-note" role="status" aria-live="polite" hidden>
           <p class="status" id="docx-status"></p>
           <ul id="docx-notes" hidden></ul>
-          <!-- The Markdown as it stands in the editor and the document's pictures, in one .zip. -->
-          <button type="button" class="secondary" id="docx-zip" hidden></button>
+          <!-- The Markdown as it stands in the editor: a .md, or a .zip with the document's pictures beside it. -->
+          <button type="button" class="secondary" id="docx-save" hidden></button>
           <button type="button" class="secondary" id="docx-anyway" data-text="docxOpenAnyway" hidden></button>
         </div>
       </section>

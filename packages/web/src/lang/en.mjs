@@ -33,8 +33,12 @@ export const messages = {
   loadedFrom: (name) => `From ${name}`,
   charCount: (n) => `${n.toLocaleString('en')} characters`,
   // A Word document opened or dropped: read into Markdown, here in the browser (ADR 0014 §B).
+  docxChoose: 'Open a Word document (.docx), or drop it here: you get its content as Markdown, to copy or download.',
+  docxChooseButton: 'Choose a Word document',
+  docxBack: 'I have Markdown to convert',
   docxReading: (name) => `Reading ${name} as Markdown…`,
   docxDone: (name) => `${name} is now Markdown, in the editor above. Nothing left your browser.`,
+  docxSave: 'Download the Markdown (.md)',
   docxZip: (n) => (n === 1 ? 'Download the Markdown and its picture (.zip)' : `Download the Markdown and its ${n} pictures (.zip)`),
   docxTooLarge: (limit) => `This document is more than ${limit} MB once decompressed: reading it may slow the page down for a while.`,
   docxOpenAnyway: 'Open it anyway',
