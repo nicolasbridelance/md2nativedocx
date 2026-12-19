@@ -6,6 +6,7 @@
 import { MESSAGES, languageOfTag } from './i18n.mjs';
 import { setUpLanguageMenu, store } from './site-nav.mjs';
 import { EXAMPLES } from './examples.mjs';
+import { SAMPLES, SAMPLE_PAGES, drawSample } from './samples.mjs';
 import { instantPreviewPath, showsInstantPreview } from './instant-preview.mjs';
 import { pageById } from './site-pages.mjs';
 import { TRIES } from './home-showcase.mjs';
@@ -28,6 +29,7 @@ const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const editor = /** @type {HTMLTextAreaElement} */ ($('markdown'));
 const downloadButton = /** @type {HTMLButtonElement} */ ($('download-button'));
 const copyButton = /** @type {HTMLButtonElement} */ ($('copy-button'));
+const printButton = /** @type {HTMLButtonElement} */ ($('print-button'));
 const engineProgress = /** @type {HTMLProgressElement} */ ($('engine-progress'));
 const engineAction = /** @type {HTMLButtonElement} */ ($('engine-action'));
 const options = {
@@ -40,7 +42,7 @@ const options = {
 const languageInput = /** @type {HTMLInputElement} */ ($('opt-lang'));
 const formatInputs = /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('input[name="format"]')]);
 /** Which options mean something for each format (a deck has no SmartArt, charts or table of contents). */
-const OPTIONS_FOR = { docx: ['smartArt', 'nativeCharts', 'diagramSource', 'toc'], odt: ['toc'], pptx: [] };
+const OPTIONS_FOR = { docx: ['smartArt', 'nativeCharts', 'diagramSource', 'toc'], odt: ['toc'], pptx: [], pdf: ['smartArt'] };
 const MIME = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
@@ -96,8 +98,9 @@ let wordPictures = null;
 const wordPastes = new Map();
 /** A document asked for while a paste is being converted: it waits for the Markdown. */
 let waitingForPaste = false;
-/** @typedef {'docx' | 'pptx' | 'odt'} Format */
-/** The format the person picked on this visit, or the page's own (Mermaid → PowerPoint…); until then the page suggests one from the text. @type {Format | null} */
+/** What the engine writes. @typedef {'docx' | 'pptx' | 'odt'} Format */
+/** What the page offers: those, and a PDF, which the browser prints from the preview (ADR 0022). @typedef {Format | 'pdf'} Choice */
+/** The format the person picked on this visit, or the page's own (Mermaid → PowerPoint…); until then the page suggests one from the text. @type {Choice | null} */
 let chosenFormat = page.format;
 
 // Next to app.js at the site's root, whichever page loaded it.
@@ -157,7 +160,7 @@ function renderLanguageOption() {
 
 // --- output format -------------------------------------------------------------------------------
 
-/** @returns {Format} */
+/** @returns {Choice} */
 function currentFormat() {
   return chosenFormat ?? suggestedFormat(editor.value);
 }
@@ -176,7 +179,7 @@ function renderFormat() {
 
 for (const input of formatInputs) {
   input.addEventListener('change', () => {
-    chosenFormat = /** @type {Format} */ (input.value);
+    chosenFormat = /** @type {Choice} */ (input.value);
     inputChanged();
     renderFormat();
   });
@@ -329,10 +332,12 @@ function inputChanged() {
  * ignore a click while `preparing()`.
  */
 function renderAction() {
-  const busy = preparing();
+  const busy = preparing() || printing;
   downloadButton.setAttribute('aria-disabled', String(busy));
   copyButton.setAttribute('aria-disabled', String(busy));
-  if (busy) downloadButton.textContent = waitingForPaste || job?.waiting ? t.preparingQueued : t.preparing;
+  printButton.setAttribute('aria-disabled', String(busy));
+  if (printing) downloadButton.textContent = t.preparing;
+  else if (busy) downloadButton.textContent = waitingForPaste || job?.waiting ? t.preparingQueued : t.preparing;
   else downloadButton.textContent = upToDate()?.downloaded ? t.downloadAgain : t.downloadAs[currentFormat()];
 }
 
@@ -340,7 +345,8 @@ function renderAction() {
  * Prepares the document from the editor's text, showing its steps.
  * @returns {Promise<Made | null>} `null` when there is nothing to prepare or it failed (the page says why).
  */
-async function prepare() {
+/** @param {Format} format */
+async function prepare(format) {
   if (wordPastes.size > 0) {
     waitingForPaste = true;
     renderAction();
@@ -363,7 +369,6 @@ async function prepare() {
   }
   if (engine.phase === 'failed' || engine.phase === 'idle' || engine.phase === 'saveData') startEngine();
   status.textContent = '';
-  const format = currentFormat();
   /** @type {(made: Made | null) => void} */
   let settle = () => {};
   const settled = /** @type {Promise<Made | null>} */ (new Promise((resolve) => (settle = resolve)));
@@ -417,9 +422,45 @@ function save(document_) {
 
 /** The button: the document saved, prepared first unless it already is. */
 async function download() {
-  if (preparing()) return;
-  const ready = upToDate() ?? (await prepare());
+  if (preparing() || printing) return;
+  const format = currentFormat();
+  if (format === 'pdf') return printDocument();
+  const ready = upToDate() ?? (await prepare(format));
   if (ready) save(ready);
+}
+
+// --- print and PDF (ADR 0022) ----------------------------------------------------------------------
+
+/** Whether a print waits for the preview to draw the whole document. */
+let printing = false;
+
+/**
+ * The browser's print window on the document as the preview draws it: a printer, or Save as PDF. The page
+ * around it is never printed.
+ */
+async function printDocument() {
+  if (preparing() || printing) return;
+  const status = $('result-status');
+  if (!editor.value.trim()) {
+    $('result').hidden = false;
+    $('steps').replaceChildren();
+    for (const id of ['saved-name', 'open-hint', 'into-hint', 'warnings', 'feedback']) $(id).hidden = true;
+    status.className = 'status';
+    status.textContent = t.emptyInput;
+    return;
+  }
+  if (engine.phase === 'failed' || engine.phase === 'idle' || engine.phase === 'saveData') startEngine();
+  printing = true;
+  renderAction();
+  const title = outputFileName({ sourceName, markdown: repairDiagramInput(editor.value).markdown, untitled: t.untitled, extension: '' });
+  const printed = await preview.print(title);
+  printing = false;
+  renderAction();
+  if (!printed && engine.phase === 'failed') {
+    $('result').hidden = false;
+    status.className = 'status error';
+    status.textContent = t.printFailed;
+  }
 }
 
 /** Says why there is nothing to copy (empty text, failed conversion): the page already shows the reason. */
@@ -433,7 +474,7 @@ class NothingToCopy extends Error {}
 async function copyForWord() {
   if (preparing() || currentFormat() !== 'docx') return;
   const ready = upToDate();
-  const copy = (ready ? Promise.resolve(ready) : prepare()).then((document_) => {
+  const copy = (ready ? Promise.resolve(ready) : prepare('docx')).then((document_) => {
     if (!document_?.copy) throw new NothingToCopy();
     return document_.copy;
   });
@@ -733,8 +774,29 @@ fileInput.addEventListener('change', () => {
 });
 $('load-example').addEventListener('click', () => {
   hideWordNote();
-  setText(EXAMPLES[page.id][lang]);
+  setText(nextExample());
 });
+
+/**
+ * What "Load an example" puts in the editor: on the pages that draw Mermaid in Word, PowerPoint or PDF, another sample
+ * document at each click, none twice before all were shown, on every page and in every language (samples.mjs);
+ * elsewhere, the page's own example.
+ */
+function nextExample() {
+  if (!SAMPLE_PAGES.includes(page.id)) return EXAMPLES[page.id][lang];
+  /** @type {unknown} */
+  let left = [];
+  try {
+    left = JSON.parse(store.get('samples.left') ?? '[]');
+  } catch {
+    // a stored value that is not JSON (edited by hand, an older page): a new round starts
+  }
+  const last = Number.parseInt(store.get('samples.last') ?? '', 10);
+  const drawn = drawSample(Array.isArray(left) ? left : [], SAMPLES[lang].length, Number.isNaN(last) ? null : last);
+  store.set('samples.left', JSON.stringify(drawn.left));
+  store.set('samples.last', String(drawn.index));
+  return SAMPLES[lang][drawn.index];
+}
 $('clear').addEventListener('click', () => {
   hideWordNote();
   setText('');
@@ -854,6 +916,7 @@ languageInput.addEventListener('input', () => {
 
 downloadButton.addEventListener('click', () => void download());
 copyButton.addEventListener('click', () => void copyForWord());
+printButton.addEventListener('click', () => void printDocument());
 editor.addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void download();
 });

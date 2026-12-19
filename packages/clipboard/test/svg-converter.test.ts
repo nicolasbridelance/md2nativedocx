@@ -71,6 +71,13 @@ test('a turned connector is drawn through its turned corners', () => {
   assert.match(out.html, /d="M5000 -5000L5000 5000"/);
 });
 
+test('a path drawn without outline is filled and never stroked', () => {
+  // An architecture service's icon: its tile has no outline.
+  const out = fragmentToSvg(shapes('architecture-beta\n service api(server)[API]'));
+  assert.deepEqual(out.warnings, []);
+  assert.match(out.html, /<path d="M[^"]*" fill="[^"]+"[^>]* stroke="none"\/>/);
+});
+
 test('every diagram type the core draws converts without a warning', () => {
   const sources = [
     'sequenceDiagram\n Alice->>Bob: Hello\n Bob-->>Alice: Hi\n Note over Alice,Bob: a note',
@@ -80,6 +87,7 @@ test('every diagram type the core draws converts without a warning', () => {
     'gantt\n dateFormat YYYY-MM-DD\n section S\n Task A :a1, 2024-01-01, 30d',
     'erDiagram\n CUSTOMER ||--o{ ORDER : places',
     'flowchart TD\n A[(Db)] --> B>Flag] --> C{{Hex}} --> D[/Lean/] --> E((Circle))',
+    'architecture-beta\n group cloud(cloud)[Hosting]\n service api(server)[API] in cloud\n service db(database)[Db] in cloud\n api:R --> L:db',
   ];
   for (const source of sources) assert.deepEqual(fragmentToSvg(shapes(source)).warnings, [], source.split('\n')[0]);
 });

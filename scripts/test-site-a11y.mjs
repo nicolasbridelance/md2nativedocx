@@ -30,6 +30,9 @@ import { fileURLToPath } from 'node:url';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.lua': 'text/plain; charset=utf-8', '.docx': 'application/octet-stream', '.odt': 'application/octet-stream' };
 
+/** Tabs sharing the checks made on every page: enough to bring them under a minute, few enough for a busy machine. */
+const TABS = 4;
+
 let failures = 0;
 function check(ok, what) {
   if (!ok) failures += 1;
@@ -74,15 +77,15 @@ async function main() {
   const profile = mkdtempSync(join(tmpdir(), 'site-a11y-browser-'));
   const downloads = mkdtempSync(join(tmpdir(), 'site-a11y-downloads-'));
   const child = spawn(browser, [`--user-data-dir=${profile}`, '--headless=new', '--remote-debugging-port=0', '--no-first-run', '--lang=fr-FR', 'about:blank'], { stdio: 'ignore' });
+  /** @type {Awaited<ReturnType<typeof connect>> | undefined} */
+  let cdp;
   try {
-    const cdp = await connect(await debuggingPort(profile));
-    await cdp.send('Page.enable');
-    await cdp.send('Network.enable');
-    await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
-    await cdp.send('Accessibility.enable');
+    const port = await debuggingPort(profile);
+    cdp = await connect(port);
+    await preparePage(cdp);
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
     await cdp.send('Browser.grantPermissions', { origin: site, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
-    const desktop = () => cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+    const desktop = (tab = cdp) => tab.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 
     for (const home of ['/fr/', '/ar/']) {
       console.log(`keyboard ${home}`);
@@ -93,27 +96,44 @@ async function main() {
       await keyboardPass(cdp, site + home, home === '/fr/');
     }
 
+    // The checks made on every page, one page at a time in each of a few tabs: none of them needs the focus.
+    const tabs = [cdp];
+    while (tabs.length < TABS) {
+      const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+      const tab = await connect(port, targetId);
+      await preparePage(tab);
+      tabs.push(tab);
+    }
+    /** Runs `visit` on every page, and gives its results in the order of `pages`. */
+    const everyPage = async (visit) => {
+      const results = new Array(pages.length);
+      let next = 0;
+      await Promise.all(tabs.map(async (tab) => {
+        while (next < pages.length) {
+          const i = next++;
+          await tab.goto(site + pages[i]);
+          results[i] = await visit(tab, pages[i]);
+        }
+      }));
+      return results.flat();
+    };
+
     console.log('zoom 200 % and 320 px, every page');
     for (const [width, scale, label] of [[640, 2, '200 %'], [320, 1, '320 px']]) {
-      await cdp.send('Emulation.setDeviceMetricsOverride', { width: Number(width), height: 800, deviceScaleFactor: Number(scale), mobile: false });
-      const wide = [];
-      for (const page of pages) {
-        await cdp.goto(site + page);
-        const extra = await cdp.eval('document.documentElement.scrollWidth - document.documentElement.clientWidth');
+      for (const tab of tabs) await tab.send('Emulation.setDeviceMetricsOverride', { width: Number(width), height: 800, deviceScaleFactor: Number(scale), mobile: false });
+      const wide = await everyPage(async (tab, page) => {
+        const extra = await tab.eval('document.documentElement.scrollWidth - document.documentElement.clientWidth');
         // Which element reaches past the page, to say where to look.
-        const culprit = extra > 0 ? await cdp.eval(`(() => { const w = document.documentElement.clientWidth; const out = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > w + 0.5 || r.left < -0.5); }); const e = out[out.length - 1]; return e ? e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ').join('.') : '') : '?'; })()`) : '';
-        if (extra > 0) wide.push(`${page} (+${extra} px, ${culprit})`);
-      }
+        const culprit = extra > 0 ? await tab.eval(`(() => { const w = document.documentElement.clientWidth; const out = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > w + 0.5 || r.left < -0.5); }); const e = out[out.length - 1]; return e ? e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ').join('.') : '') : '?'; })()`) : '';
+        return extra > 0 ? [`${page} (+${extra} px, ${culprit})`] : [];
+      });
       check(wide.length === 0, `${label}: ${pages.length - wide.length}/${pages.length} pages without horizontal scroll${wide.length ? ': ' + wide.slice(0, 5).join(', ') : ''}`);
     }
 
     console.log('accessibility tree, every page');
-    await desktop();
-    const treeIssues = [];
-    for (const page of pages) {
-      await cdp.goto(site + page);
-      treeIssues.push(...(await treeProblems(cdp)).map((p) => `${page}: ${p}`));
-    }
+    for (const tab of tabs) await desktop(tab);
+    const treeIssues = await everyPage(async (tab, page) => (await treeProblems(tab)).map((p) => `${page}: ${p}`));
+    for (const tab of tabs.slice(1)) tab.close();
     check(treeIssues.length === 0, `language, one h1, main landmark, named controls${treeIssues.length ? ': ' + treeIssues.slice(0, 8).join('; ') : ''}`);
 
     for (const scheme of ['dark', 'light']) {
@@ -123,12 +143,17 @@ async function main() {
       await forcedColorsPass(cdp, join(shots, `forced-colors-${scheme}.png`));
     }
     await cdp.send('Emulation.setEmulatedMedia', { features: [] });
-    cdp.close();
   } finally {
+    // On Windows msedge.exe hands over to a browser process with another id, which child.kill() misses and which
+    // keeps the profile locked: the browser is asked to close itself, child.kill() stays for a browser that
+    // never answered. The answer may never come (the browser can drop the socket first), hence the 2 s bound.
+    if (cdp) await Promise.race([cdp.send('Browser.close').catch(() => { /* already gone: child.kill() below */ }), sleep(2000)]);
+    cdp?.close();
     child.kill();
     server.close();
     await new Promise((ok) => setTimeout(ok, 500));
-    for (const dir of [profile, downloads]) rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    // Closing, the browser's processes let go of the profile over a second or two: retried for up to ~15 s.
+    for (const dir of [profile, downloads]) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
   }
   console.log(`screenshots: ${shots}`);
   console.log(failures === 0 ? 'test:site-a11y: all checks passed.' : `test:site-a11y: ${failures} check(s) failed.`);
@@ -249,7 +274,11 @@ async function treeProblems(cdp) {
     if (role(n) === 'image' && !name(n)) problems.push('image without alt');
   }
   if (await cdp.eval(`!!document.getElementById('download-button')`)) {
-    const download = live.find((n) => role(n) === 'button' && /\.(docx|pptx|odt)\)/.test(name(n)));
+    // The button itself, whatever it says ("Download as Word (.docx)", "Save as PDF"…): its node in the tree.
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#download-button' });
+    const { node } = await cdp.send('DOM.describeNode', { nodeId });
+    const download = live.find((n) => role(n) === 'button' && n.backendDOMNodeId === node.backendNodeId);
     if (!download || !/^\p{L}/u.test(name(download))) problems.push(`download button read as "${download ? name(download) : '?'}"`);
     for (const n of live.filter((n) => role(n) === 'checkbox')) if (!n.description?.value || name(n).length > 60) problems.push(`checkbox "${name(n).slice(0, 30)}…": name and description not apart`);
   }
@@ -297,10 +326,18 @@ async function debuggingPort(profile) {
   throw new Error('the browser did not open its debugging port');
 }
 
-/** One page target, driven through the DevTools protocol, with trusted key presses. */
-async function connect(port) {
+/** What every tab needs before it opens a page. */
+async function preparePage(tab) {
+  await tab.send('Page.enable');
+  await tab.send('Network.enable');
+  await tab.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await tab.send('Accessibility.enable');
+}
+
+/** One page target (the first, or `targetId`), driven through the DevTools protocol, with trusted key presses. */
+async function connect(port, targetId) {
   const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-  const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
+  const ws = new WebSocket(targets.find((t) => t.type === 'page' && (!targetId || t.id === targetId)).webSocketDebuggerUrl);
   await new Promise((ok, ko) => {
     ws.onopen = ok;
     ws.onerror = ko;

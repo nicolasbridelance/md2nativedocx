@@ -10,6 +10,9 @@
  * 2026-12-02). When the shape has a filled sub-path, an unfilled one is instead traced out and back along
  * itself, which leaves it an outline with no area to fill. When no sub-path is filled, the paths are
  * written as they are: the shape itself carries `filled='f'`, and retracing would break a dash pattern.
+ *
+ * A sub-path drawn without outline (DrawingML `stroke="0"`, a background under outlined strokes) is not marked
+ * `ns` either, for the same reason: a writer draws those apart, beneath the rest (`withStroke`).
  */
 
 export interface Point {
@@ -27,6 +30,7 @@ type Segment = { kind: 'l'; to: Point } | { kind: 'c'; c1: Point; c2: Point; to:
 interface SubPath {
   start: Point;
   fill: boolean;
+  stroke: boolean;
   segments: Segment[];
 }
 
@@ -34,9 +38,12 @@ export class PathBuilder {
   private readonly subPaths: SubPath[] = [];
   private current: Point = { x: 0, y: 0 };
 
-  /** Start a sub-path. `fill: false` draws it as an outline only (see the module comment). */
-  move(x: number, y: number, options: { fill?: boolean } = {}): this {
-    this.subPaths.push({ start: { x, y }, fill: options.fill !== false, segments: [] });
+  /**
+   * Start a sub-path. `fill: false` draws it as an outline only, `stroke: false` as an area without outline (see
+   * the module comment).
+   */
+  move(x: number, y: number, options: { fill?: boolean; stroke?: boolean } = {}): this {
+    this.subPaths.push({ start: { x, y }, fill: options.fill !== false, stroke: options.stroke !== false, segments: [] });
     this.current = { x, y };
     return this;
   }
@@ -94,6 +101,23 @@ export class PathBuilder {
     return this;
   }
 
+  /** The sub-paths drawn with an outline (`true`) or without one (`false`), as a builder of their own. */
+  withStroke(stroke: boolean): PathBuilder {
+    const part = new PathBuilder();
+    part.subPaths.push(...this.subPaths.filter((sp) => sp.stroke === stroke));
+    return part;
+  }
+
+  /** Whether no sub-path was started. */
+  get isEmpty(): boolean {
+    return this.subPaths.length === 0;
+  }
+
+  /** Whether a sub-path has an area to fill. */
+  get hasFill(): boolean {
+    return this.subPaths.some((sp) => sp.fill);
+  }
+
   /** Where the pen is. */
   get position(): Point {
     return this.current;
@@ -110,15 +134,16 @@ export class PathBuilder {
 
   /**
    * The same path as SVG path data: `fill` holds the filled sub-paths, `outline` those drawn as an outline only,
-   * which SVG keeps apart instead of retracing them (empty strings when there are none).
+   * which SVG keeps apart instead of retracing them, and `bare` the filled ones drawn without outline (empty
+   * strings when there are none). A sub-path with neither fill nor outline draws nothing and is left out.
    */
-  toSvg(): { fill: string; outline: string } {
-    const data = (filled: boolean): string =>
+  toSvg(): { fill: string; outline: string; bare: string } {
+    const data = (filled: boolean, stroked: boolean): string =>
       this.subPaths
-        .filter((sp) => sp.fill === filled)
+        .filter((sp) => sp.fill === filled && sp.stroke === stroked)
         .map((sp) => `M${xy(sp.start)}${sp.segments.map(svgSegment).join('')}`)
         .join('');
-    return { fill: data(true), outline: data(false) };
+    return { fill: data(true, true), outline: data(false, true), bare: data(true, false) };
   }
 
   /** The segments of the open sub-path, starting one at the origin when nothing was moved to. */

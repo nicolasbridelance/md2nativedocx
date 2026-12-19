@@ -171,6 +171,16 @@ Pay`);
   assert.deepEqual(warnings.filter((w) => /rrowhead/.test(w)), [], "`--|>` is a hollow triangle now, no warning");
 });
 
+test('usecase: a plain actor draws without a warning; one with an icon or a look set in `@{ ... }` says it is not applied', () => {
+  const plain = parseUseCase('usecase-beta\nactor Client\nactor Agent("Support agent")\nClient --> Ask\n');
+  assert.deepEqual(plain.warnings, []);
+  const looks = parseUseCase('usecase-beta\nactor Client@{ icon: "fa:user", type: "business" }\nClient --> Ask\n');
+  assert.deepEqual(
+    looks.warnings.filter((w) => /^Actor icons/.test(w)),
+    ['Actor icons and `type` / `business` looks are not applied; actors are drawn as a stick figure.'],
+  );
+});
+
 test('usecase: stereotype, multi-line and entity labels, notes, json cards, colours on nodes', () => {
   const { ast } = parseUseCase(`usecase-beta
 actor Boss("Boss") <<Employee>>

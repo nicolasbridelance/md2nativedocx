@@ -85,13 +85,14 @@ export const messages = {
   optLangHint: (tag) => `Word prüft darin Rechtschreibung und Grammatik. Leer: die Ihres Browsers, ${tag}. Ein lang: im Markdown hat Vorrang.`,
   optLangInvalid: (tag) => `Keine Sprachkennung wie de-DE oder en-GB: Die Ihres Browsers, ${tag}, wird verwendet.`,
 
-  downloadAs: { docx: 'Als Word herunterladen (.docx)', pptx: 'Als PowerPoint herunterladen (.pptx)', odt: 'Als LibreOffice herunterladen (.odt)' },
+  downloadAs: { docx: 'Als Word herunterladen (.docx)', pptx: 'Als PowerPoint herunterladen (.pptx)', odt: 'Als LibreOffice herunterladen (.odt)', pdf: 'Als PDF speichern' },
   downloadAgain: 'Erneut herunterladen',
   formatLegend: 'Was soll entstehen?',
   formatNote: {
     docx: '',
     pptx: 'Eine Folie pro Diagramm, betitelt mit der Überschrift darüber. Der Text zwischen den Diagrammen wird weggelassen.',
     odt: 'Für LibreOffice Writer. Flussdiagramme werden als Formen gezeichnet; die anderen Diagrammtypen noch nicht.',
+    pdf: 'Das Dokument, wie die Vorschau es zeigt, über das Druckfenster des Browsers: „Als PDF speichern“ wählen. Diagramme bleiben in jeder Größe scharf.',
   },
   preparingQueued: 'Das Dokument wird vorbereitet, sobald die Engine bereit ist…',
   preparing: 'Dokument wird vorbereitet…',
@@ -130,6 +131,8 @@ export const messages = {
   faqSlidesA: 'Ein Diagramm pro Folie, betitelt mit der Markdown-Überschrift direkt darüber, seine Felder und Pfeile als PowerPoint-Formen. Der Text zwischen den Diagrammen wird weggelassen: Für ein ganzes Dokument wählen Sie Word.',
   faqOdtQ: 'Welche Diagramme werden in LibreOffice gezeichnet?',
   faqOdtA: 'Flussdiagramme, als native LibreOffice-Formen, deren Verbinder beim Verschieben eines Felds verbunden bleiben. Die anderen Mermaid-Diagrammtypen werden in .odt noch nicht gezeichnet: An ihrer Stelle steht jeweils ein Hinweis. Der Rest des Dokuments (Überschriften, Tabellen, Listen, Formeln) wird wie gewohnt konvertiert.',
+  faqPdfQ: 'Wie erhalte ich ein PDF, und sind die Diagramme scharf?',
+  faqPdfA: 'Klicken Sie auf Als PDF speichern: Das Druckfenster Ihres Browsers öffnet sich nur mit dem Dokument, und Sie wählen „Als PDF speichern“ als Ziel. Der Text bleibt markierbar, die Diagramme sind Vektorgrafiken und bleiben bei jedem Zoom scharf. Nichts wird hochgeladen: Ihr eigener Browser erzeugt das PDF.',
   catalogTitle: 'Weitere Konvertierungen',
 
   elsewhereTitle: 'Auch dort, wo Sie schon arbeiten',
@@ -159,6 +162,8 @@ export const messages = {
     odt: 'Öffnen Sie es in LibreOffice Writer: Klicken Sie auf ein Feld, um es neu zu beschriften, ziehen Sie es und seine Pfeile folgen.',
   },
   copyForWord: 'Für Word kopieren',
+  printDocument: 'Drucken',
+  printFailed: 'Die Vorschau konnte nicht gezeichnet werden, es gibt noch nichts zu drucken. Versuchen Sie es erneut, sobald die Engine bereit ist.',
   copyHint: 'Fügen Sie es dann in ein vorhandenes Dokument ein (Strg+V). Text, Tabellen und Diagrammformen bleiben bearbeitbar; SmartArt und Diagramme kommen als Formen an.',
   copied: 'Kopiert. Fügen Sie es mit Strg+V (⌘+V auf dem Mac) in Ihr Word-Dokument ein.',
   copyRefused: (reason) => `Der Browser hat das Kopieren nicht erlaubt (${reason}). Verwenden Sie stattdessen den Download.`,
@@ -245,6 +250,20 @@ export const pageText = {
     how2Text: 'Pandoc, der Standard-Dokumentkonverter, läuft in dieser Seite. Die Flussdiagramme werden als native LibreOffice-Formen gezeichnet, nicht als Bilder.',
     how3Title: 'Alles in LibreOffice bearbeiten',
     how3Text: 'Klicken Sie auf ein Feld, um es neu zu beschriften, ziehen Sie es und seine Verbinder folgen; der Rest ist gewöhnlicher Writer-Text.',
+  },
+  'markdown-to-pdf': {
+    title: 'Markdown in PDF, Diagramme als scharfe Vektorgrafiken',
+    description: 'Wandeln Sie Markdown in ein PDF um, Mermaid- und PlantUML-Diagramme inklusive, als scharfe Vektorgrafiken gezeichnet, mit markierbarem Text. Kostenlos, im Browser, es wird nichts gesendet.',
+    titleLead: 'Markdown in PDF,',
+    titleAccent: 'Diagramme inklusive',
+    tagline: 'Fügen Sie Markdown ein und erhalten Sie ein PDF über das Druckfenster Ihres Browsers: Überschriften, Tabellen, Listen und Formeln sowie Mermaid- und PlantUML-Diagramme als Vektorgrafiken, in die Sie hineinzoomen können.',
+    catalog: 'Markdown → PDF',
+    catalogText: 'Ein PDF mit scharfen Diagrammen und markierbarem Text.',
+    proofShapes: 'Diagramme bleiben bei jedem Zoom scharf, nie unscharfe Bilder',
+    proofSmartArt: 'Markierbarer Text, Überschriften, Tabellen, Listen und Formeln',
+    how2Text: 'Pandoc, der Standard-Dokumentkonverter, läuft in dieser Seite und zeichnet das Dokument, das Sie in der Vorschau sehen.',
+    how3Title: 'Als PDF speichern',
+    how3Text: 'Klicken Sie auf Als PDF speichern und wählen Sie im Druckfenster Ihres Browsers „Als PDF speichern“ als Ziel. Seitengröße und Ränder stellen Sie dort ein.',
   },
 };
 
@@ -601,6 +620,28 @@ ${FENCE}
 | Laptop | IT |
 | Konten | IT |
 | Vorstellung | Teamleitung |
+`,
+  'markdown-to-pdf': `---
+title: Quartalsbericht
+---
+
+# Zusammenfassung
+
+Das Flussdiagramm unten wird als Vektorgrafik gezeichnet: Zoomen Sie beliebig hinein, es bleibt scharf.
+
+${FENCE}mermaid
+flowchart LR
+  A[Anfrage] --> B{Vollständig?}
+  B -- ja --> C[Bearbeiten]
+  B -- nein --> D[Details erfragen]
+${FENCE}
+
+## Ergebnisse
+
+| Quartal | Geschlossene Tickets |
+|-------|-------|
+| Q1 | 42 |
+| Q2 | 57 |
 `,
 };
 

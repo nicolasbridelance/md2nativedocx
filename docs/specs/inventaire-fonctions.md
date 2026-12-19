@@ -159,7 +159,7 @@ Relevé le 2026-12-17. Rien de tout cela n'est promis sur le site. Suite donnée
 | Word, PowerPoint ou LibreOffice ; options (SmartArt, graphiques, texte des diagrammes, table des matières, langue) | Nous |
 | Ouvrir un `.md` ou un `.docx`, ou le déposer sur l'éditeur | Nous |
 | Brouillon gardé dans le navigateur, exemples par page | Nous |
-| Sept langues, dont l'arabe de droite à gauche ; pages par usage (Mermaid → Word, PlantUML → Word, Mermaid → PowerPoint, Markdown → LibreOffice) | Nous |
+| Sept langues, dont l'arabe de droite à gauche ; pages par usage (Mermaid → Word, PlantUML → Word, Mermaid → PowerPoint, Markdown → LibreOffice, Markdown → PDF) | Nous |
 | Accessible (clavier, zoom 400 %, contraste élevé, lecteur d'écran vérifié), sans publicité, sans compte, sans mesure d'audience | Nous |
 
 ### 5.2 VS Code (et VSCodium, Cursor, Windsurf)

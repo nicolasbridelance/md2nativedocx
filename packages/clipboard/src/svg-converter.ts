@@ -316,8 +316,12 @@ function geometry(f: Frame, inner: string, effect = ''): string {
 }
 
 /** Filled and outline-only path data drawn with the shape's paint. */
-function paths(svg: { fill: string; outline: string }, p: Paint): string {
-  return (svg.fill ? `<path d="${svg.fill}" ${p.fill} ${p.stroke}/>` : '') + (svg.outline ? `<path d="${svg.outline}" fill="none" ${p.plainStroke}/>` : '');
+function paths(svg: { fill: string; outline: string; bare?: string }, p: Paint): string {
+  return (
+    (svg.bare ? `<path d="${svg.bare}" ${p.fill} stroke="none"/>` : '') +
+    (svg.fill ? `<path d="${svg.fill}" ${p.fill} ${p.stroke}/>` : '') +
+    (svg.outline ? `<path d="${svg.outline}" fill="none" ${p.plainStroke}/>` : '')
+  );
 }
 
 /** Whether a shape's geometry is a line (drawn through its corners, with arrowheads) rather than an area. */
@@ -493,10 +497,7 @@ function connectorSvg(f: Frame, prst: string | undefined, prstGeom: XNode | unde
   if (prst === 'line' || prst === 'straightConnector1') corners = [{ x: 0, y: 0 }, { x: f.emu.w, y: f.emu.h }];
   else {
     const adj = adjustments(prstGeom);
-    if (prst === 'bentConnector3') {
-      const x = ((adj['adj1'] ?? 50000) / 100000) * f.emu.w;
-      corners = [{ x: 0, y: 0 }, { x, y: 0 }, { x, y: f.emu.h }, { x: f.emu.w, y: f.emu.h }];
-    } else corners = connectorPoints(prst, adj, f.emu.w, f.emu.h);
+    corners = connectorPoints(prst, adj, f.emu.w, f.emu.h);
     if (!corners) ctx.warn(`connector "${prst}" has no preview mapping; drawn straight`);
   }
   // `placed` turns and mirrors the corners onto the canvas, in units: no transform left to apply.

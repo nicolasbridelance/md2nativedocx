@@ -1,0 +1,91 @@
+# ADR 0022 — Imprimer et produire un PDF depuis l'aperçu
+
+- **Statut :** **Accepté** (2026-12-18), décidé avec le mainteneur dans la discussion du jour : deux boutons, aucune
+  dépendance, le navigateur comme moteur d'impression. Partie A construite dans le même changement ; parties B et C
+  à construire.
+- **Lié :** `AGENTS.md` règles 1, 3, 4 et 6 ; tableau de sécurité (lignes « Command injection », « Path traversal »,
+  « Untrusted Markdown making Pandoc read files ») ; l'aperçu en direct (`packages/web/src/preview-engine.mjs`,
+  `preview-page.mjs`, `live-preview.mjs`, partagés avec VS Code) ; `TODO.md`, « Convertisseur navigateur, restes ».
+
+## Contexte
+
+Le projet écrit du `.docx`, du `.odt` et du `.pptx` éditables. Il n'écrit pas de PDF, et rien n'imprime : ni feuille
+`@media print`, ni bouton. Le 2026-12-18, l'agent avait déconseillé le PDF (« il perd l'éditabilité, Word l'exporte en
+un clic »). Le mainteneur a tranché en sens inverse : les extensions Markdown → PDF sont téléchargées 10 à 100 fois
+plus que celles qui écrivent du `.docx`, et le projet apporte le support là où il manque, il ne juge pas l'usage.
+Le PDF est aussi une porte d'entrée : on vient pour le PDF, on découvre le `.docx` éditable à côté.
+
+Comment font les autres (relevé du 2026-12-18) :
+
+- les outils Markdown → PDF les plus téléchargés (extensions d'éditeur, paquets npm) font imprimer une page HTML par
+  un Chrome sans interface (Puppeteer), qu'ils téléchargent souvent eux-mêmes (environ 150 Mo) ;
+- Pandoc délègue à un moteur externe : LaTeX par défaut, ou WeasyPrint, wkhtmltopdf, Typst ;
+- dans une page web, soit le document part sur un serveur, soit une bibliothèque fait une capture découpée en pages
+  (texte non sélectionnable, diagrammes flous), soit la page ouvre la fenêtre d'impression.
+
+Le projet a déjà la page HTML qu'il faut : l'aperçu en direct, mis en forme comme le `.docx` (styles du
+`reference.docx`), diagrammes en SVG vectoriel, HTML brut et images déjà écartés, dans un cadre sans script ni
+requête.
+
+## Décision
+
+**Le navigateur est le moteur d'impression, l'aperçu est la page imprimée. Aucune dépendance.**
+
+### A. Le site (construit le 2026-12-18)
+
+- **Deux boutons, deux usages.** Un quatrième format, **PDF**, à côté de Word, PowerPoint et LibreOffice : son bouton
+  « Enregistrer en PDF » ouvre la fenêtre d'impression du navigateur sur le seul document, où la personne choisit
+  « Enregistrer au format PDF ». Et un bouton **« Imprimer »** sous le bouton principal, pour les autres formats :
+  même fenêtre, pour une imprimante. Une page web ne peut pas écrire un PDF sans cette fenêtre, à moins d'embarquer un
+  moteur (option écartée plus bas) : deux clics au lieu d'un, et 0 octet à télécharger.
+- **Ce qui est imprimé** : le document entier, redessiné d'un bloc juste avant (notes, citations et renvois numérotés
+  comme dans le `.docx`), dans le cadre de l'aperçu, même quand la vue ne montre que le Markdown. La page du site
+  autour n'est jamais imprimée.
+- **Feuille d'impression** (`preview.css`, `@media print`) : ni zoom, ni ombre, ni fond gris, ni marque de la section
+  suivie ; marges de 1 in comme le gabarit, format du papier laissé à l'imprimante (A4 ou Letter) ; figures, dessins,
+  lignes de tableau et blocs de code non coupés ; couleurs gardées (`print-color-adjust: exact`), pour les encadrés et
+  les diagrammes.
+- **Nom proposé pour le PDF** : le titre du document cadre est celui qu'aurait le `.docx` (Chrome et Edge en font le
+  nom du fichier).
+- **Options** : celles que l'aperçu connaît (SmartArt ou formes, langue). Graphiques natifs, source des diagrammes
+  et table des matières n'ont pas de sens dans un PDF : désactivés pour ce format.
+
+### B. CLI, serveur MCP (à construire)
+
+`md2nativedocx rapport.md -o rapport.pdf` : la même page d'aperçu, écrite dans un dossier temporaire, imprimée par le
+Chrome ou l'Edge **déjà installé** (`--headless --print-to-pdf`, `--no-pdf-header-footer`), lancé par `execFile` avec
+un tableau d'arguments (règle 4), profil temporaire jeté ensuite. Edge est présent sur tout Windows ; les tests du
+projet pilotent déjà un Edge sans interface ainsi. Aucun Chromium téléchargé. Sans navigateur trouvé : refus clair,
+qui dit lequel installer ou comment en désigner un (variable d'environnement). Garde-fous :
+
+- la page porte la politique du cadre du site (`default-src 'none'`, styles seuls), donc rien ne s'exécute ni ne
+  sort ; images et HTML brut déjà écartés par le moteur d'aperçu ;
+- le chemin de sortie est validé comme celui des autres formats (ligne « Path traversal ») ; le MCP n'écrit que sous
+  sa racine, sans écraser, comme pour le `.docx` ;
+- un délai, au-delà duquel le navigateur et ce qu'il a lancé sont arrêtés (comme les conversions du MCP).
+
+### C. VS Code (à construire)
+
+La webview de l'aperçu ne peut pas imprimer. « Imprimer » ouvre la même page dans le navigateur par défaut (fichier
+temporaire), où la personne imprime ; « Exporter en PDF » passe par la partie B.
+
+## Options écartées
+
+- **Typst en WebAssembly** (Pandoc → Typst → PDF dans la page) : vrai PDF en un clic sur le site, belle typographie,
+  mais une dépendance de plusieurs Mo et une mise en page différente de celle de Word. À reconsidérer si le clic
+  unique sur le site s'avère décisif.
+- **Un générateur PDF du projet** (CC0, comme le ZIP et le WASI), qui écrirait le texte aux positions mesurées dans
+  l'aperçu et les diagrammes par la conversion SVG du paquet presse-papiers : faisable pour l'alphabet latin, mais
+  l'arabe et le chinois demandent l'incorporation et la mise en forme des polices. Gros chantier, même raison.
+- **Capture d'écran en PDF** (html2canvas, jsPDF) : texte non sélectionnable, diagrammes flous.
+- **Word ou LibreOffice installés** (`.docx` → PDF) pour le CLI : mise en page exacte de Word, mais absents de bien des
+  machines et des CI ; le navigateur est partout. Reste possible plus tard en option.
+- **LaTeX** : une installation de plusieurs centaines de Mo, et nos diagrammes n'y passent pas.
+
+## Conséquences
+
+- Aucune règle d'`AGENTS.md` touchée : rien n'est écrit dans un paquet Office ou ODF, aucune dépendance. La partie B
+  ajoute un sous-processus (le navigateur), sous la règle 4.
+- Le PDF suit l'aperçu, pas Word : en-têtes et pieds d'ADR 0021, table des matières et pagination fine de Word n'y
+  sont pas (le navigateur ajoute ses propres en-têtes s'ils sont cochés dans sa fenêtre). À dire dans le manuel.
+- Safari et Firefox impriment le cadre, mais n'ont été vus qu'en Chrome et Edge le 2026-12-18.

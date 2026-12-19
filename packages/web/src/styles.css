@@ -28,11 +28,13 @@
   --text: #1f1735;
   --muted: #5a5468;
   --border: #dcd8d0;
-  /* The three formats' hues, kept for the choice of format only (and the download button, which takes the
-     chosen one): close enough to call Word, PowerPoint and LibreOffice to mind, never their brands' own values. */
+  /* The formats' hues, kept for the choice of format only (and the download button, which takes the
+     chosen one): close enough to call Word, PowerPoint, LibreOffice and a PDF reader to mind, never their
+     brands' own values. */
   --fmt-docx: #2f5d9e;
   --fmt-pptx: #c0532d;
   --fmt-odt: #2c8a4b;
+  --fmt-pdf: #a3303c;
   --accent: #5a3dd6; /* the icon's violet, darkened for text: 6.8:1 on white */
   --accent-strong: #432aa8;
   --accent-text: #ffffff;
@@ -73,6 +75,7 @@
     --fmt-docx: #79a2e0;
     --fmt-pptx: #ec9670;
     --fmt-odt: #66c78c;
+    --fmt-pdf: #ee8d97;
     --accent: #b3a4ff;
     --accent-strong: #d2c9ff;
     --accent-text: #13101c;
@@ -431,6 +434,8 @@ svg { direction: ltr; }
 .view-switch button:hover:not([aria-pressed="true"]) { color: var(--text); }
 .preview-frame { display: none; width: 100%; min-height: 60vh; border: none; background: #e9ebef; }
 /* Reached with Tab to scroll the preview; marked by live-preview.mjs, since a focused frame matches no :focus. */
+/* Printing while the view shows the Markdown alone (live-preview.mjs): the frame is laid out, out of sight. */
+.preview-frame[data-printing] { display: block; position: fixed; top: 0; left: -300vw; width: 8.5in; height: 11in; }
 .preview-frame[data-focused] { outline: 3px solid var(--focus); outline-offset: -3px; }
 .preview-note { display: none; margin: 0; padding: 6px 16px; border-top: 1px solid var(--border); font-size: 0.875rem; color: var(--muted); }
 .editor-panel[data-view="split"] .editor-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -508,15 +513,16 @@ textarea:focus-visible { outline: none; }
 .convert-box { display: flex; flex-direction: column; gap: 8px; }
 .shortcut { margin: 0; text-align: center; font-size: 0.85rem; color: var(--muted); }
 
-/* Word, PowerPoint or LibreOffice: three large choices above the convert button, each in its format's
+/* Word, PowerPoint, LibreOffice or PDF: four large choices above the convert button, each in its format's
    hue (a soft nudge: the colour says which application the file opens in). The radios stay in the page
    (keyboard, screen readers); only their look is replaced. The chosen hue also colours the button. */
 .convert-box[data-format='docx'] { --format: var(--fmt-docx); }
 .convert-box[data-format='pptx'] { --format: var(--fmt-pptx); }
 .convert-box[data-format='odt'] { --format: var(--fmt-odt); }
+.convert-box[data-format='pdf'] { --format: var(--fmt-pdf); }
 .formats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -531,6 +537,7 @@ textarea:focus-visible { outline: none; }
 .formats label { position: relative; display: block; --hue: var(--fmt-docx); }
 .formats label:nth-of-type(2) { --hue: var(--fmt-pptx); }
 .formats label:nth-of-type(3) { --hue: var(--fmt-odt); }
+.formats label:nth-of-type(4) { --hue: var(--fmt-pdf); }
 .formats input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .formats span {
   display: flex;
@@ -670,6 +677,8 @@ button {
 .copy-word { display: flex; flex-direction: column; gap: 4px; }
 .copy-word .hint { margin: 0; font-size: 0.85rem; }
 .convert-box:not([data-format='docx']) .copy-word { display: none; }
+/* Print (ADR 0022): under the others; the PDF's own button already opens the print window. */
+.convert-box[data-format='pdf'] #print-button { display: none; }
 
 .secondary {
   padding: 7px 12px;

@@ -71,6 +71,12 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
   /** The engine's news while nothing is drawn (main.mjs), kept to show it again once the frame is ready. */
   /** @type {WaitState} */
   let wait = { text: t.previewWaiting };
+  /**
+   * A print asked for (ADR 0022): the whole document is drawn once more, then printed. `title`: the frame's
+   * title meanwhile, which Chrome and Edge propose as the PDF's name.
+   * @type {{ id: number, title: string, settle: (printed: boolean) => void } | null}
+   */
+  let printing = null;
   /** Which side moved last, and when: the other side's scroll events are ignored meanwhile. */
   let echo = { from: '', at: 0 };
   const wide = window.matchMedia('(min-width: 861px)');
@@ -126,6 +132,8 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
   /** @param {'sections' | 'whole'} mode */
   function request(mode) {
     if (view === 'markdown' || !doc) return;
+    // Typing meanwhile: what was asked for is no longer the text in the editor.
+    endPrint(false);
     const markdown = editor.value;
     if (!markdown.trim()) {
       clearTimeout(wholeTimer);
@@ -200,6 +208,40 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     // A section shown by an earlier answer and gone since: draw the whole again rather than leave a hole.
     shownText = null;
     request('whole');
+  }
+
+  // --- printing (ADR 0022) ---------------------------------------------------------------------------
+
+  /** @param {boolean} printed */
+  function endPrint(printed) {
+    const ending = printing;
+    printing = null;
+    ending?.settle(printed);
+  }
+
+  /**
+   * The browser's print window on the frame's document alone (preview.css has its print styles). A frame the
+   * view hides is shown out of sight meanwhile: a hidden frame prints blank in some browsers.
+   * @param {string} title
+   */
+  function printFrame(title) {
+    const win = doc?.defaultView;
+    if (!doc || !win) return false;
+    const hidden = view === 'markdown';
+    const ownTitle = doc.title;
+    doc.title = title;
+    if (hidden) frame.dataset.printing = '';
+    const done = () => {
+      if (doc) doc.title = ownTitle;
+      delete frame.dataset.printing;
+    };
+    // After the dialog: Chrome's print() returns then, Firefox's at once and says so by this event.
+    win.addEventListener('afterprint', done, { once: true });
+    requestAnimationFrame(() => {
+      win.focus();
+      win.print();
+    });
+    return true;
   }
 
   // --- positions -------------------------------------------------------------------------------------
@@ -311,6 +353,10 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
         shownText = null;
       } else if (message.mode === 'whole') page?.showWhole(message.html);
       else showSections(message.sections);
+      if (printing?.id === message.id) {
+        const { title } = printing;
+        endPrint(message.type === 'preview' && printFrame(title));
+      }
       return true;
     },
     /**
@@ -321,6 +367,25 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     waiting(state) {
       wait = state;
       showWait();
+    },
+    /**
+     * Prints the document as the preview draws it (ADR 0022), through the browser's print window, where the
+     * person picks a printer or Save as PDF. The whole document is drawn first, numbered as the `.docx` is.
+     * @param {string} title The document's name, which the browser proposes for the PDF.
+     * @returns {Promise<boolean>} Whether the print window was opened; `false` when there was nothing to print,
+     *   the engine failed, or the text changed before it was drawn.
+     */
+    print(title) {
+      endPrint(false);
+      const markdown = editor.value;
+      if (!doc || !markdown.trim()) return Promise.resolve(false);
+      clearTimeout(typingTimer);
+      clearTimeout(wholeTimer);
+      shownText = markdown;
+      latestId = nextId++;
+      const id = latestId;
+      worker.postMessage({ type: 'preview', id, mode: 'whole', markdown, options: options(), known: [] });
+      return new Promise((settle) => (printing = { id, title, settle }));
     },
     /** The whole text changed (a file opened, an example loaded) or an option: draw it all again. */
     refresh() {

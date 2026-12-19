@@ -92,13 +92,14 @@ export const messages = {
   optLangHint: (tag) => `Word checks spelling and grammar in it. Empty: your browser’s, ${tag}. A lang: in the Markdown wins.`,
   optLangInvalid: (tag) => `Not a language tag such as fr-FR or en-GB: your browser’s, ${tag}, is used.`,
 
-  downloadAs: { docx: 'Download as Word (.docx)', pptx: 'Download as PowerPoint (.pptx)', odt: 'Download as LibreOffice (.odt)' },
+  downloadAs: { docx: 'Download as Word (.docx)', pptx: 'Download as PowerPoint (.pptx)', odt: 'Download as LibreOffice (.odt)', pdf: 'Save as PDF' },
   downloadAgain: 'Download again',
   formatLegend: 'Choose what to make',
   formatNote: {
     docx: '',
     pptx: 'One slide per diagram, titled with the heading above it. The text around the diagrams is left out.',
     odt: 'For LibreOffice Writer. Flowcharts are drawn as shapes; the other diagram types are not drawn yet.',
+    pdf: 'The document as the preview shows it, through your browser’s print window: choose “Save as PDF”. Diagrams stay sharp at any size.',
   },
   preparingQueued: 'The document will be prepared as soon as the engine is ready…',
   preparing: 'Preparing the document…',
@@ -137,6 +138,8 @@ export const messages = {
   faqSlidesA: 'One diagram per slide, titled with the Markdown heading just above it, its boxes and arrows as PowerPoint shapes. The text between the diagrams is left out: for a whole document, choose Word.',
   faqOdtQ: 'Which diagrams are drawn in LibreOffice?',
   faqOdtA: 'Flowcharts, as native LibreOffice shapes whose connectors stay attached when a box moves. The other Mermaid diagram types are not drawn in .odt yet: each is left as a note. The rest of the document (headings, tables, lists, maths) converts as usual.',
+  faqPdfQ: 'How do I get a PDF, and are the diagrams sharp?',
+  faqPdfA: 'Click Save as PDF: your browser’s print window opens on the document alone, and you choose “Save as PDF” as the destination. The text stays selectable and the diagrams are drawn as vector graphics, so they stay sharp at any zoom. Nothing is uploaded: your own browser makes the PDF.',
   catalogTitle: 'Other conversions',
 
   elsewhereTitle: 'Also where you already work',
@@ -166,6 +169,8 @@ export const messages = {
     odt: 'Open it in LibreOffice Writer: click a box to retype it, drag it and its arrows follow.',
   },
   copyForWord: 'Copy for Word',
+  printDocument: 'Print',
+  printFailed: 'The preview could not be drawn, so there is nothing to print yet. Try again once the engine is ready.',
   copyHint: 'Then paste it into a document you already have (Ctrl+V). Text, tables and diagram shapes stay editable; SmartArt and charts arrive as shapes.',
   copied: 'Copied. Paste it into your Word document with Ctrl+V (⌘+V on a Mac).',
   copyRefused: (reason) => `The browser did not allow the copy (${reason}). Use the download instead.`,
@@ -252,6 +257,20 @@ export const pageText = {
     how2Text: 'Pandoc, the standard document converter, runs inside this page. The flowcharts are drawn as native LibreOffice shapes, not as pictures.',
     how3Title: 'Edit everything in LibreOffice',
     how3Text: 'Click a box to retype it, drag it and its connectors follow; the rest is ordinary Writer text.',
+  },
+  'markdown-to-pdf': {
+    title: 'Markdown to PDF, diagrams drawn as sharp vector graphics',
+    description: 'Turn Markdown into a PDF, Mermaid and PlantUML diagrams included, drawn as sharp vector graphics with selectable text. Free, in your browser, nothing sent anywhere.',
+    titleLead: 'Markdown to PDF,',
+    titleAccent: 'diagrams included',
+    tagline: 'Paste Markdown, get a PDF through your browser’s print window: headings, tables, lists and maths, and Mermaid and PlantUML diagrams drawn as vector graphics you can zoom into.',
+    catalog: 'Markdown → PDF',
+    catalogText: 'A PDF with sharp diagrams and selectable text.',
+    proofShapes: 'Diagrams stay sharp at any zoom, never blurry pictures',
+    proofSmartArt: 'Selectable text, headings, tables, lists and maths',
+    how2Text: 'Pandoc, the standard document converter, runs inside this page and draws the document you see in the preview.',
+    how3Title: 'Save it as a PDF',
+    how3Text: 'Click Save as PDF, then choose “Save as PDF” as the destination in your browser’s print window. Page size and margins are yours to set there.',
   },
 };
 
@@ -609,6 +628,28 @@ ${FENCE}
 | Laptop | IT |
 | Accounts | IT |
 | Introduction | Manager |
+`,
+  'markdown-to-pdf': `---
+title: Quarterly report
+---
+
+# Summary
+
+The flowchart below is drawn as vector graphics: zoom in as far as you like, it stays sharp.
+
+${FENCE}mermaid
+flowchart LR
+  A[Request] --> B{Complete?}
+  B -- yes --> C[Process]
+  B -- no --> D[Ask for details]
+${FENCE}
+
+## Results
+
+| Quarter | Tickets closed |
+|-------|-------|
+| Q1 | 42 |
+| Q2 | 57 |
 `,
 };
 

@@ -112,6 +112,7 @@
             <label><input type="radio" name="format" value="docx" checked><span>Word<small dir="ltr">.docx</small></span></label>
             <label><input type="radio" name="format" value="pptx"><span>PowerPoint<small dir="ltr">.pptx</small></span></label>
             <label><input type="radio" name="format" value="odt"><span>LibreOffice<small dir="ltr">.odt</small></span></label>
+            <label><input type="radio" name="format" value="pdf"><span>PDF<small dir="ltr">.pdf</small></span></label>
           </fieldset>
           <p class="format-note" id="format-note" hidden></p>
           <!-- One click: the document is prepared, then saved (the live preview already shows it as Word will). -->
@@ -121,6 +122,8 @@
             <button type="button" class="secondary" id="copy-button" data-text="copyForWord"></button>
             <p class="hint" id="copy-status" role="status" aria-live="polite" data-text="copyHint"></p>
           </div>
+          <!-- On paper (or Save as PDF): the document as the preview draws it, through the browser's print window (ADR 0022). -->
+          <button type="button" class="secondary" id="print-button" data-text="printDocument"></button>
           <p class="shortcut" data-text="downloadShortcut"></p>
         </div>
 

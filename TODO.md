@@ -59,8 +59,6 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
      - [ ] `.mcpb` pour Claude Desktop (son badge sur le site viendra avec).
 0bis. **Éditeur de diagrammes dans le volet Word** (accord du mainteneur, 2026-12-13 ; mesures et conception :
    `docs/adr/spikes/spike-word-diagram-editor/README.md`) :
-   - [x] dans le produit : rouvrir, modifier et remplacer un diagramme, texte gardé dans le document, option pour le
-         retirer (2026-12-13, ADR 0016, UX_SPEC §2.16) ;
    - [ ] Word web et Mac (vrais clics et 30 diagrammes faits sous Windows le 2026-12-14) ; puis bouton du ruban et son icône ;
    - [ ] écrire aussi ces textes dans les `.docx` du CLI, de VS Code, du site et d'Obsidian : **ADR 0018 accepté le
          2026-12-15** (règle 7 étendue, activé par défaut, `--no-diagram-source`). Fait sur `feat/diagram-source-parts` :
@@ -139,19 +137,6 @@ aller-retour V3 avec retouches gardées (§5.4).
 
 ## Push et publication des démonstrations Mermaid vers Word (2026-12-15)
 
-- [x] **Préparer les commits et pousser les branches** (2026-12-16 : PR #42 `docs/mermaid-showcase`, PR #43 `feat/stats-net-installs`) depuis `main`, en isolant les changements
-  locaux du chantier `feat/plantuml-types`. Inclure les deux nouveaux fichiers
-  `docs/showcase/README.md` et `docs/outreach/community-posts.md` avec le README et les textes
-  web FR/EN. Garder les scripts de statistiques et leurs tests dans une PR distincte.
-- [x] **Ouvrir les PR**, vérifier les diff et attendre la CI verte avant fusion dans `main` (fusionnées le 2026-12-16, `4c88563` et `1a7cd3b`).
-- [x] **Vérifier la mise en ligne** après le déploiement Pages. Contrôler les titres et descriptions
-  de `/fr/mermaid-vers-word/` et `/mermaid-to-word/`, puis tester depuis le README GitHub les liens
-  vers les vidéos et les documents avant/après. Refaire les deux manipulations dans Word.
-  *2026-12-16 : titres et descriptions en ligne (FR/EN), les 8 liens du guide répondent 200. Les deux
-  manipulations refaites dans Word 16 par COM sur des copies : `douleur.docx` = une seule image ; dans
-  `formes.docx`, « Serveur web 1 » renommé et déplacé, ses deux connecteurs restent attachés et suivent, aussi
-  après enregistrement et réouverture ; SmartArt : palette changée (flèches recolorées, pas noires), « Planifier »
-  → « Plan », les trois autres libellés intacts. Ces fichiers datent d'avant les noms de formes = id Mermaid.*
 - [ ] **Contrôler le prochain relevé quotidien** de `stats.yml` sur la branche `stats`. Vérifier
   que le tableau de bord compare les installations nettes hors sorties sur deux périodes de 30 jours.
 - [ ] **Faire valider les brouillons par le mainteneur**, choisir les espaces qui autorisent ces
@@ -187,16 +172,6 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   2026-12-16), adossé au test ci-dessus et à la page du périmètre ; d'ici là, *Le même document, en Markdown
   et en Word*. Les diagrammes modifiables en preuve dans le sous-titre, juste sous le titre. Garder la requête
   « Markdown vers Word (.docx) » dans le `<title>` (voir la section suivante).
-- [x] **Aperçu instantané** (2026-12-17) : l'exemple de chaque page, dans chaque langue, rendu à la construction
-  par le code de l'aperçu et le même `pandoc.wasm` (`scripts/instant-previews.mjs`, `dist/instant/`, 35 fichiers,
-  ≈ 600 Ko en tout), montré tant que le moteur n'a rien dessiné si l'éditeur tient l'exemple et que SmartArt est
-  coché (`src/instant-preview.mjs`). Vérifié dans Edge sans fenêtre, moteur retardé de 6 s : l'aperçu est rempli
-  à 2 s, en français et en arabe.
-- [x] **Progression du moteur dans l'aperçu** (2026-12-17) : tant que rien n'est dessiné, l'aperçu dit où en est le
-  moteur : pourcentage, barre, débit mesuré de la connexion et temps restant (`src/engine-progress.mjs`). Le
-  statut annonçait « 0,0 sur 62,5 Mo » alors que le réseau n'en transporte que 17,3 (gzip) : les octets montrés
-  sont ceux du réseau, tirés du `Content-Length` de la réponse ; sans lui, pourcentage et temps restant seuls.
-  Vérifié dans Edge sans fenêtre, moteur bridé à ~2 Mo/s, avec et sans `Content-Length`, en français et en arabe.
 - [ ] ~~**Brouillon flou avant le moteur**~~ : écarté (agent, à la demande du mainteneur, 2026-12-17). Dessiner le
   texte autour des diagrammes sans Pandoc voudrait lire le Markdown nous-mêmes (règle 1) ; depuis l'aperçu
   instantané, il ne servirait qu'à un texte collé avant que le moteur soit prêt, et la progression ci-dessus dit
@@ -206,20 +181,6 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 - [ ] **Page « Word vers Markdown »** dans les sept langues : la fonction existe, aucune page ne la dit.
 - [ ] **Mise en page** : une seule grille (le convertisseur dépasse le titre à 1440 px), colonne de droite
   resserrée (moteur en une ligne d'état, options repliables), badges pour les personnes d'abord.
-- [x] **« Ce que vous obtenez »** (2026-12-17, branche `feat/landing-showcase`) : l'accueil suit la maquette B2
-  (audit §7) dans les sept langues. Héros *Le même document, en Markdown et en Word* avec la capture du vrai Word,
-  boutons « Convertir un document » et « Word → Markdown » qui déplient le convertisseur sous le titre (audit §8 ;
-  `#convert` le montre sans script) ; huit blocs à captures (formes, SmartArt, graphiques, révisions, légendes et
-  tables des figures, retour vers Markdown, PowerPoint, LibreOffice), une section Pandoc créditée à son nom (quatre
-  cartes Markdown → Word) ; un bouton « Essayer » par bloc charge son exemple et son format
-  (`src/home-showcase.mjs`, `scripts/page-parts.mjs`, exemples `tryExamples` contrôlés par `check:examples`).
-  Les pages de conversion gardent le convertisseur sous leur titre. Vérifié dans Edge sans fenêtre (1440 px,
-  500 px, français et arabe) et par `test:site-a11y`, étendu au panneau replié et aux boutons « Essayer ».
-- [x] **Accueil C, palette G** (2026-12-17, branche `feat/home-c`, audit §9). Ce que le mainteneur trouvait
-  « scotché » dans B2 est remplacé par un seul cadre, Markdown → capture, au titre, dans sept onglets et pour Pandoc.
-  Les tampons n'ont plus de légende (*ONLY WITH* / *MD2NATIVEDOCX*). Les captures sont recadrées sur le contenu.
-  Palette G : Cloud Dancer, violet et aqua. Les questions, les autres conversions et les outils restent en dessous,
-  inchangés ; les replier est à décider si la page paraît encore longue.
 - [ ] **Références visuelles `.docx` et `.pptx` qui dérivent sous le seuil** : depuis le 2026-12-17 le job `visual`
   garde tout rendu qui diffère de sa référence, même sous 1 %, et publie l'artefact même vert. Le premier passage
   (run 50126747682, `a356b29`) en montre 26 `.docx` et 1 `.pptx` (`mindmap`), de 0,005 à 0,97 %, accumulés sur
@@ -243,9 +204,6 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   et 320 px + contraste élevé émulé + arbre d'accessibilité faits le 2026-12-17 (`npm run test:site-a11y`,
   TESTING.md §9 ; 13 défauts corrigés, audit §4.3 point 12). Reste l'écoute réelle avec NVDA et les thèmes de
   contraste de Windows, à la main (TESTING.md §9).
-- [x] **Identité** (2026-12-17) : IBM Plex Sans + Plex Sans Arabic + Plex Mono, renommées « md2n » (OFL, *Reserved
-  Font Name*), servies par le site et découpées par écriture ; violet seul, titre sans dégradé ; `og-image.png`
-  reprise. Détail : audit §6.
 - [ ] **Panneau dépliant** (décidé le 2026-12-17, audit §8) : les boutons du héros déplient le convertisseur sous
   le titre ; moteur toujours chargé dès l'arrivée, aperçu instantané à l'ouverture. **À explorer plus tard**, rien
   d'engagé : charger le moteur seulement sur intention (survol, focus, toucher) quand la connexion est lente,
@@ -325,13 +283,6 @@ qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. R
 
 - [ ] **Lisibilité, le plus fréquent** : 463 organigrammes sur 973 sont réduits sous 7 pt, dont 305 sous
       5 pt et 100 sous 3 pt (avant la mise en page compacte). Sur les 677 dessinés en formes natives :
-  - [x] Mise en page compacte (2026-11-30), direction et page inchangées : écarts 30/40, marges 1,35 en
-    largeur et 1,15 en hauteur, caractères CJK larges, interligne simple, cylindres agrandis. 470 → 366
-    sous 7 pt ; boîtes qui débordent dans Word sur 60 diagrammes : 38 → 25. Livré avec : côtés des liens
-    choisis d'après les bords et le sens du schéma (`facing-sides.ts`, `.docx` et `.odt`) et points de
-    détour de Dagre en deçà de ces côtés écartés (liens dessinés à travers une boîte : 529 → 0 sur 7 339,
-    mesuré sur le tracé `.docx`) ; place des titres de sous-groupe réservée par bandes (cadres qui se
-    chevauchent ou dépassent de leur parent : 46 diagrammes en défaut → 1).
   - Débordements restants : libellés d'arête et titres de sous-graphe quand le dessin est très réduit.
   - ~~Second lien entre deux nœuds déjà reliés posé sur le premier (`.docx` et `.odt`, vu le 2026-12-01)~~ :
     fait le 2026-12-07. Il part et revient par le même côté, sur le premier couloir libre à côté d'eux
@@ -411,31 +362,6 @@ facultatif ; 18/20 documents inédits passent la grille Word complète.
   avec l'ancienne géométrie libre (rendus identiques avant et après, baselines `test:visual` inchangées).
   Limite de LibreOffice, notée dans le manuel ; le `.odt` n'est pas concerné. Bug à signaler à LibreOffice (décision du mainteneur).
   Détail dans le banc : `ROUTED_CONNECTOR_RESULTS.md`.
-- [x] **Diagramme haut et étroit rendu carré dans Word.** Vu le 2026-11-26 par `test:word-pagination` :
-  un flowchart de 30 étapes en `TD` est réduit dans un carré de la largeur utile (468 × 468 pt sur Letter,
-  451 × 451 pt en A4), pas à la hauteur utile (650 et 698 pt). Cause : `MIN_SAFE_ASPECT_RATIO`
-  (`ooxml-translator.ts`) élargit tout cadre haut de plus de 7,5 in à un rapport 1:1, pour contourner un
-  LibreOffice qui n'affichait rien au-delà (environ 25 rendus contrôlés à l'époque, version non notée ;
-  jamais vérifié dans Word). Le lecteur Word perd ainsi 28 % de la hauteur. Effet limité ici
-  (texte à 2 pt au lieu de 2,8 pt, illisible dans les deux cas, et l'avertissement le dit).
-  **Le défaut LibreOffice a disparu (vérifié le 2026-11-26)** sur la version épinglée 26.2.7.3 (MSI
-  officiel signé TDF, extrait sans installation) et sur 26.8.3 : rembourrage désactivé, 15 flowcharts
-  `TD` (6 à 30 étapes, 1 à 4 colonnes, rapport largeur/hauteur de 0,78 à 0,03) et 3 diagrammes de
-  séquence (10 à 50 messages) passés en PDF. Toutes les étiquettes y sont et les formes sont dessinées.
-  Le contournement touche aussi plus que prévu : avec lui, un flowchart `TD` de 6 nœuds sort déjà en
-  468 × 468 pt.
-  **Rembourrage retiré le 2026-11-27.** Le dessin prend la hauteur utile moins 0,75 in, gardés pour un
-  titre au-dessus (`DEFAULT_MAX_DRAWING_CY` dans `canvas.ts`, et `resolveMaxDrawingExtentEmu` du CLI pour
-  une page choisie) : sans cette marge, Word laisse le titre seul en bas de la page précédente.
-  `test:word-pagination` place désormais le diagramme haut juste sous son titre et exige qu'il remplisse
-  plus de 85 % de la hauteur utile ; il passe dans Word (Letter et A4), et échoue avec une marge nulle
-  (titre orphelin sur les deux variantes). Avec LibreOffice 26.2.7, les 65 `.docx` et 32 `.odt` du banc
-  visuel tiennent sur une page avec leur titre : le rendu de la page 1 par `test:visual` reste valable.
-  - [x] Baselines `test:visual` revues une à une et remplacées le 2026-11-27 (23 images, rendues par le job
-    CI `visual` de `07244dd`) : 14 `.docx` et 8 `.odt` hauts, même tracé, agrandis jusqu'à la nouvelle
-    hauteur, rien de coupé, dessin toujours en page 1 sous son titre ; le `.pptx` `sequence`, même taille,
-    décalé d'environ 40 px vers la droite car la diapositive centre désormais le cadre réel, plus le cadre
-    élargi.
 - [ ] **Fiches de syntaxe dans la skill pour agents** (`plugin/skills/md2nativedocx/SKILL.md`). Le pilote
   « Mermaid de mémoire » du banc (`MERMAID_AUTHORING_RESULTS.md`, 2026-11-23) : 13/21 diagrammes fidèles de
   mémoire, 18/21 avec un court exemple de la même famille ; les écarts portent sur la séquence, le Gantt et
@@ -467,40 +393,14 @@ robustesse » ; récit : `docs/history/incident-flux-arcs-2026-11.md`.
 
 Restes de R1 à R3 :
 
-- [x] **R2.1, diagrammes de séquence** (2026-11-19, décision du mainteneur : compatibilité 1:1 avec
-      Mermaid) : `;` y finit une instruction, même entre guillemets ou parenthèses ; `#59;` reste un `;`
-      littéral ; le texte après un `;` qui n'est pas une instruction devient un avertissement.
 - [ ] **npm** : « Require two-factor authentication and disallow bypass 2fa tokens » sur les 5 paquets
       (`mcp` compris) et vérifier que l'ancien jeton classique est révoqué (il n'est plus dans `.env`).
       Mainteneur, ou Claude in Chrome sur npmjs.com.
 
 ### R4 — Gabarit et compatibilité Word : vérifier dans Word avant de changer (branche `fix/reference-docx-parity`)
 
-- [x] **R4.1 `w:latentStyles` et `a:objectDefaults` : mesuré dans Word, pas rétablis** (2026-11-19, Word
-      piloté par COM, comparé à un document Word vierge et au gabarit de Pandoc). Leur absence n'est pas
-      un défaut : sans `latentStyles`, la galerie de styles est celle d'un Word vierge (celle de Pandoc la
-      remplace par Compact, First Paragraph, Author…) ; sans `objectDefaults`, une forme insérée par
-      l'utilisateur prend les défauts de Word (en mode 15 : fond d'accent, texte blanc centré, comme un
-      document vierge ; en mode 12 : fond blanc, texte noir, exactement comme avec le gabarit de Pandoc).
-      Seul écart corrigé : `w:qFormat` sur `Caption` et `TOC Heading`, pour que « Légende » et « En-tête
-      de table des matières » soient dans la galerie comme dans un Word vierge.
-- [x] **R4.2 `compatibilityMode` = 15 : mesuré, pas adopté** (2026-11-19). Pandoc n'écrit aucun
-      `w:compat`, donc Word ouvre en mode 12. Corpus rendu page par page dans Word (COM), mode 12 contre la
-      même archive avec seulement `w:compat` ajouté : `all-types-mega` 42/42 pages (11 légèrement
-      décalées), `markdown-features` et `combined-settings-demo` inchangés en nombre de pages, **le manuel
-      passe de 65 à 77 pages**. Cause : en mode 15, Word recalcule la largeur automatique des colonnes des
-      tableaux Pandoc (sans largeur fixe) ; dans un tableau « source | diagramme », la colonne de texte tombe
-      à quelques caractères et le dessin déborde à droite. La règle sous l'en-tête de tableau disparaît aussi.
-      Preuves : `test-corpus/word-verification/assets/r4.2-compat15/`. Gain du mode 15 (formes ajoutées par
-      l'utilisateur à l'aspect actuel, plus de mention « Mode de compatibilité ») inférieur à ce coût. À
-      rouvrir seulement si les tableaux reçoivent des largeurs fixes, ce qui touche les propriétés de
-      tableau de `document.xml`, hors de la liste de la règle 7 : **escalade**.
-      **Fait nouveau (2026-12-05)** : en mode de compatibilité, le vérificateur d'accessibilité de Word ne
-      s'exécute pas (« Accessibilité : non disponible » dans la barre d'état, vu sur une sortie du CLI) : un
-      argument de plus pour rouvrir R4.2, au mainteneur.
 - [ ] **R4.3 Formes de sous-graphe** (`<wps:bodyPr/>` nu, sans `wps:style`) : valides au schéma.
       Les aligner sur les nœuds seulement si un round Word montre une différence.
-- [x] **R4.4 Titre de sous-graphe à l'échelle 1** *(mergé `9dfdb65`, publié en 0.8.3 ; correctif écrit 2026-11-16 sur `fix/subgraph-title-font` : titre 10 pt, marges verticales à 0, en OOXML et ODF ; rendu Word vérifié 2026-11-16 par pilotage COM : le titre tient sur une ligne ; à confirmer à l'œil par le mainteneur, `titre-sousgraphe-avant/apres.docx`). **Bug trouvé au passage et corrigé** : un sous-graphe listé avant celui qu'il contient perdait l'imbrication (`buildGraph` rattachait l'enfant avant de l'avoir créé) : cadre extérieur écrasé à 0 de large, ou niveaux empilés (`nested-3-levels`)* *(constaté dans Word le 2026-11-16, sur `subgraph-direction.docx`, mais pas dû à R2.4 : `nested-3-levels.docx`, réduit à ~50 %, est correct)* : la barre de titre fait `SUBGRAPH_TITLE_HEIGHT` = 24 px (≈ 18 pt) pour un texte de 12 pt (`NODE_FONT_SIZE_HALFPT`), plus les marges `tIns`/`bIns` : à l'échelle 1, le titre touche ou mord la bordure. Piste : police du titre plus petite (ou barre plus haute), mais cela déplace tous les diagrammes à sous-graphes et leurs golden : round Word avant adoption. Contrôle de non-régression : `nested-3-levels.docx` et `swimlane.docx`.
 - **Écarté sans preuve d'un problème** : envelopper `wpc` dans `mc:AlternateContent`, car ce rendu a
   été validé de nombreuses fois dans Word réel. Corriger les erreurs de Pandoc en post-traitement :
   hors de la liste fermée de la règle 7 d'AGENTS.md (`styles.xml` / `numbering.xml` d'une sortie
@@ -510,7 +410,6 @@ Restes de R1 à R3 :
 
 L'ADR 0012 interdit de réécrire un traducteur qui fonctionne. On ne fait **ni** IR complète, **ni**
 builder XML générique. On garde ce qui s'extrait sans refonte :
-- [x] l'étape de normalisation en entrée, qui est R2.1 (`parser/normalize-statements.ts`, reste `sequence`) ;
 - [ ] une fonction unique `buildWordShape()` dans `ooxml-translator.ts`, introduite uniquement là où
       R2 / R4.3 modifient déjà le code ;
 - [ ] des types bornés (`HexColor`, coordonnées EMU finies et positives) seulement aux endroits
@@ -544,7 +443,6 @@ Ensuite, dans l'ordre :
 
 - [ ] Phase 2 (spec 05 §5-§6) : mesurer la voie 1 (conversion du fragment OOXML en ODF) sur trois types
       variés avant d'étendre aux 28 autres types.
-- [x] Export `.odt` dans l'extension VS Code : livré en 0.8.0 (`ff8f564`, menu « Exporter en LibreOffice (.odt) »).
 - [ ] Porte B (extension LibreOffice, spike S4). Présentation sur le bug 172531 seulement avec une
       première version montrable.
 
@@ -569,6 +467,13 @@ Ensuite, dans l'ordre :
   activité sont livrés (0.9.0 à 0.12.0), tous les exemples officiels passent ; aucun vrai diagramme du
   mainteneur n'a encore été essayé. Restes connus : barres fork/join (activité), états composites en
   boîtes imbriquées (Mermaid aussi), notes non dessinées. Les autres types PlantUML deviennent une note.
+
+- **CSV → Excel (`.xlsx`) ?** (question du mainteneur, 2026-12-18) Pandoc n'écrit pas de classeur : le projet écrirait
+  le paquet `.xlsx` lui-même, une nouvelle sortie hors de ce que Pandoc fait (règle 1, règle 7). Faisable, mais par une
+  ADR d'abord (comme ADR 0022 pour le PDF) : périmètre (une feuille par tableau du Markdown ? types des cellules ?),
+  sécurité (jamais de formule venue du texte : une cellule qui commence par `=`, `+`, `-` ou `@` écrite en texte),
+  liste d'opérations sur le paquet. À trancher : ADR maintenant, ou plus tard. Les entrées `.csv`/`.tsv` → Word
+  (§5.3) n'en dépendent pas.
 
 ## 2. Faisable par l'agent
 
@@ -889,12 +794,6 @@ Ensuite, dans l'ordre :
             en l'état. usecase : Mermaid appelle `Object.groupBy`, absent de Node 20 (le CI est en Node 22) ; le
             comparer demande Node ≥ 21 en local.
             Rejouer à chaque montée de version de Mermaid, corpus et épingle ensemble.
-      - [x] **Entités dans les autres types** (2026-11-30). Comparé au rendu réel de Mermaid, type par type, avec les
-            mêmes entités des deux côtés. L'écart dépassait les deux cas notés : `#amp;` n'était pas lu dans la plupart
-            des types, et `A -->|R &amp; D| B` supprimait les deux boîtes et le lien. Corrigé en un seul endroit
-            (`withEntities()`, `parser/entities.ts`). Tableau par type : `docs/coverage.md` → *Entities in labels*. Vu
-            dans Word : `test-corpus/word-verification/label-entities.*`. Les comparateurs ne voient que ce que les
-            exemples officiels exercent : prévoir ces cas de texte pour chaque nouveau comparateur.
 
 - [ ] **Générateur du manuel dans `scripts/`.** `docs/manual/manuel-utilisateur.{md,docx}` a été
       produit par un script resté hors dépôt. Aujourd'hui le `.md` est la source à éditer à la main.
@@ -941,13 +840,6 @@ annexe A). Chaque étape laisse le dépôt vert ; les sorties actuelles ne chang
       de la forme exacte du XML de Pandoc (place de `id` dans `wp:docPr`, enfants de `w:sectPr`) : reste le post-traitement
       XML au lieu de regex là où ça renforce vraiment, en réutilisant `fast-xml-parser` déjà présent
       dans `packages/pptx` (nouvelle dépendance pour `cli` : escalade).
-- [x] ▶ **Identité des objets** (prérequis du palier 2 de l'aller-retour, ordre de travail, point 0 ; spec 04 §5.2) :
-      fait le 2026-12-06. L'id Mermaid d'un nœud de flowchart passe de `cNvPr/@descr` (le texte de
-      remplacement, lu par les lecteurs d'écran) à `cNvPr/@name` ; `descr` reçoit le libellé. Mesuré dans
-      Word 16.0.20625 par COM : `a:extLst` et `title` survivent à l'enregistrement mais n'arrivent pas à
-      l'add-in, qui reçoit du VML dans un document en mode de compatibilité ; `name` arrive (l'`id` VML).
-      Équivalent ODF retenu, `draw:name`, à adopter avec un lecteur ODF après vérification dans LibreOffice
-      (spike S1).
 - ⏸ Puis, adaptateurs minces sur l'API publique : documentation SDK Node, ~~serveur MCP~~ (fait :
   `@md2nativedocx/mcp`, publié le 2026-11-19), Quarto (vérifier d'abord : le filtre lance `node`, absent de
   Quarto, et l'injection SmartArt/graphiques vit dans le CLI, pas dans le filtre). Puis la sonde draw.io (cahier §11) ; celle de
@@ -1006,6 +898,8 @@ demande un layout contraint que Dagre n'offre pas, et ne doit pas salir le Markd
 identifiants disparaissent (une fausse correspondance serait une perte silencieuse : préférer demander), modèle canonique de tout
 ce que Word contient (hors périmètre, règles 1 et 7).
 
+### Autres idées
+
 - **Notes de fin et champs de document** (relevé le 2026-12-17, ADR 0021 « Options écartées ») : Pandoc n'écrit que
   des notes de bas de page ; des notes de fin voudraient `word/endnotes.xml`, hors de la règle 7. Champs `TITLE`,
   `AUTHOR`, `DATE` dans l'en-tête : `DATE` donne la date du jour, `AUTHOR` s'affiche faux dans LibreOffice sans cache.
@@ -1019,6 +913,12 @@ ce que Word contient (hors périmètre, règles 1 et 7).
   « Copier pour Word » par diagramme faite. Reste : la copie du document entier dans VS Code (le HTML de
   Pandoc, comme le site ; mettre alors la logique AST du site dans `packages/clipboard`), l'essai sous Word
   pour Mac et Word en ligne, et un vrai Chrome (vérifié en Chrome sans interface + collage CF_HTML).
+- [ ] **« Copier » pour PowerPoint et LibreOffice** (demande du mainteneur, 2026-12-18) : le site n'offre la
+  copie que pour `.docx`, car seul Word refait des formes à partir du VML collé en HTML. À tester d'abord :
+  le collage de ce HTML dans PowerPoint (diapositive) et dans LibreOffice Writer et Impress. Le VML
+  survit-il ? Sinon, quelle forme de presse-papiers chacun accepte-t-il comme formes modifiables
+  (format de dessin Office, ODF, SVG) ? Puis ajouter le bouton pour les formats où un collage natif
+  fonctionne. Si un format ne garde pas les diagrammes, ne pas proposer de bouton qui les perd.
 - **Add-in PowerPoint** (question du mainteneur, 2026-12-05) : faisable, le même manifeste peut viser Word
   et PowerPoint ; « Coller du Markdown » → diapositives natives par `insertSlidesFromBase64` et le `.pptx`
   que le projet sait déjà écrire. Spike d'abord pour un diagramme seul sur la diapositive en cours (l'API
@@ -1031,25 +931,6 @@ ce que Word contient (hors périmètre, règles 1 et 7).
 - **HTML** (question du mainteneur, 2026-12-05, sens à préciser) : en sortie, Pandoc écrit le HTML mais
   les diagrammes demanderaient un traducteur SVG (extension de périmètre, à décider) ; en entrée, Pandoc
   lit le HTML, ce serait surtout un point d'entrée de plus dans le CLI et le site.
-### Alignement avec `VISION.md` (2026-12-15)
-
-Ce qui manque encore pour tenir la vision, rattaché à son étape. Chaque item passe par un ADR avant tout code, et aucun ne
-change l'ordre de travail ci-dessus (choix du mainteneur).
-
-- [ ] **Étape 2, identité stable au-delà des flowcharts** : séquence, classes, états, ER (l'identité est faite pour les
-      flowcharts, §2bis). Sans elle, la fusion de l'ADR 0015 compare le texte des formes pour ces types.
-- [ ] **Étape 2, niveaux de récupération communs** (reconnu, interprétable, ambigu, non représentable) : aujourd'hui propres à
-      chaque type dans `merge/`. Les nommer une fois, avec le même rapport pour la personne.
-- [ ] **Étape 3, un modèle intermédiaire que Word et VS Code partagent** : l'ADR 0016 (volet) et la comparaison de VS Code
-      (ADR 0015) lisent déjà le même texte ; décrire le contrat avant d'en ajouter un troisième usage.
-- [ ] **Étapes 4 et 5, corpus de conformité public** et contrat de `convert()` / `renderDiagram()` documenté (§2bis).
-- [ ] **Critères mesurables** plutôt que « le meilleur » : N cycles Word ⇄ Markdown sans dérive sur le corpus (`test-corpus/`).
-
-À débattre, **non engagé** (voir `VISION.md`, « Direction ») : positions déplacées à la main gardées (niveau « géométrique »,
-demande un layout contraint que Dagre n'offre pas, et ne doit pas salir le Markdown), reconnaissance par graphe quand les
-identifiants disparaissent (une fausse correspondance serait une perte silencieuse : préférer demander), modèle canonique de tout
-ce que Word contient (hors périmètre, règles 1 et 7).
-
 - **Aperçu en direct** : fait sur le site (2026-12-10) et dans VS Code (2026-12-11, même moteur et même page,
   `preview-engine.mjs` et `preview-page.mjs`). Reste :
   - **Texte réduit sur un écran à 100 %** (site et VS Code) : la page réduite par `transform: scale(0.75)`
@@ -1083,6 +964,30 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   pas de journal du Markdown). Décision mainteneur : c'est un service à opérer, pas du code. Le flux local
   (`@md2nativedocx/mcp` en stdio, `.mcpb` pour Claude Desktop) reste prioritaire et ne coûte rien.
 - **Convertisseur navigateur, restes** (livré le 2026-11-20, `packages/web`) :
+  - **« Charger un exemple » tiré au sort** (demande du mainteneur, 2026-12-17 ; fusionné le 2026-12-19) :
+    chaque clic tire un autre document vitrine, coloré, sans répétition avant d'avoir tout vu ; les six documents
+    couvrent ensemble les 33 types Mermaid. Fait le 2026-12-18 : les six documents dans les sept langues
+    (`src/lang/samples/`), la pioche (`src/samples.mjs`, mémorisée dans le navigateur), le bouton des pages
+    Markdown → Word, Mermaid → Word et Mermaid → PowerPoint, `check-examples.mjs` (168 conversions propres) et
+    `test/samples.test.mjs`. Les noms des règles railroad et des éléments `eventmodeling` restent en anglais dans
+    toutes les langues (les grammaires de Mermaid ne lisent que l'ASCII), comme les identifiants des participants ZenUML.
+    En route : « Copier pour Word » dessine désormais le coude tourné (`bentConnector3`) et le fond sans contour
+    des icônes d'architecture (une forme à part, dessous) au lieu d'avertir. Vu dans Word le
+    2026-12-19 : icônes d'architecture collées en formes ; cynefin, dont les transitions, cachées par les cases
+    et de longueur nulle, sont redessinées (flèches visibles, étiquettes hors des éléments) ;
+  - **demandes du 2026-12-18** : plus de « jus » sur le site (qualité des animations,
+    effets de verre et autres élégances, sans nuire à `prefers-reduced-motion` ni au contraste) ; README de
+    l'extension VS Code / Open VSX : la liste complète des fonctions, interface comprise, et de même pour
+    chaque produit livré ; angle proposé par le mainteneur : l'extension « apporte le `.docx` à VS Code »
+    (ouvrir, prévisualiser, coller, relire), comme le complément Word apportera le Markdown à Word ;
+  - **PDF et impression** (ADR 0022, 2026-12-18 : le navigateur imprime l'aperçu, aucune dépendance). Site fait
+    (format « PDF » et bouton « Imprimer », fusionné le 2026-12-19, vu en Edge sans interface en français et arabe),
+    page « Markdown → PDF » en sept langues comprise.
+    Restes : essai à la main dans Chrome, Firefox et Safari ; **CLI et MCP** `-o rapport.pdf` (Chrome ou Edge installé,
+    `--headless --print-to-pdf`, ADR 0022 §B) ; **VS Code** (ouvrir l'aperçu dans le navigateur, export par §B) ;
+    **bug vu à l'impression** : une étiquette de lien en bord de diagramme (boucle à droite, exemple arabe de l'accueil) dépasse du cadre du dessin, coupée par la marge du papier
+    (le cadre ne compte pas l'étiquette ; voir aussi dans Word) ;
+    `.dotx` si quelqu'un le demande ; `.doc`, `.rtf` (perdent les diagrammes) et `.docm` (macros) restent écartés ;
   - options de page et de typographie (le gabarit se construit déjà dans le navigateur depuis le 2026-12-17,
     `referencePackage.mjs` : reste l'interface), tableaux en paysage (le filtre lit `os.getenv`, absent de `pandoc.wasm` : passer
     par des métadonnées Pandoc, ce qui servirait aussi le CLI) ;
@@ -1130,8 +1035,6 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
       `oxml-validator` sans erreur à nous, `odfvalidator` sans erreur, mêmes tableaux par `pandoc.wasm` 3.14.
       Restes :
   - [ ] vrais clics dans Word : changer le style depuis Création de tableau, et collage par l'add-in ;
-  - [x] « Copier pour Word » : fait le 2026-12-08, tableau aux couleurs des styles en styles en ligne (filet sur
-        chaque cellule, que Word lit au collage), vérifié par un vrai collage CF_HTML dans Word (COM, PDF) ;
   - [ ] LibreOffice, `.odt` : un diagramme dans un encadré qui passe à la page suivante y laisse un blanc au-
         dessus de lui (seul sur sa page, rendu correct) ; à isoler avant de le signaler ;
   - [ ] ajouter un encadré au corpus visuel (`test-corpus/visual/fixtures`), donc une baseline à valider.
@@ -1154,15 +1057,6 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
   - [ ] renvois aux sections (`@sec:x`) et aux équations (`@eq:x`) : non traités, laissés tels quels ;
   - [ ] `w:tblCaption` (texte de remplacement du tableau, tiré par Pandoc de la légende) n'a pas le numéro,
         qui est dans un champ ;
-  - [x] retour en Markdown (fait le 2026-12-08, `packages/web/src/word-crossrefs.mjs`) : légende d'un diagramme
-        dans son bloc (`{.mermaid #fig:x caption="…"}`), d'un tableau en `: … {#tbl:x}`, renvois en `@fig:x`,
-        `@Fig:x`, `[-@fig:x]` ; étiquettes tirées des trois premiers mots de la légende (les nôtres ne sont pas
-        dans le `.docx`, les signets étant des compteurs, règle 2). Vérifié : le Markdown revenu se reconvertit
-        sans avertissement et revient identique au tour suivant. Restes : sur le site et dans l'add-in, une image
-        garde sa légende et ses renvois en texte, ce qui décale la numérotation au tour suivant ; les
-        légendes faites dans Word (Insérer une légende, signets `_Ref123…`) ne sont pas reconnues ;
-  - [x] avec les citations : `citations.lua` passe après `crossrefs.lua`, donc `@fig:x` n'est jamais pris pour
-        une clé de bibliographie (test) ;
   - [ ] `odfvalidator` sur `test-corpus/word-verification/crossrefs.odt` (pas de Java sur ce poste ; la CI).
 - [x] **Citations et bibliographie** (lot A) : fait le 2026-12-08 (branche `feat/citations`), après accord du
       mainteneur sur la règle de sandbox (escalade, ligne ajoutée au tableau de sécurité d'`AGENTS.md`). Constat
@@ -1221,28 +1115,6 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
       `TOC \h \z \c "<mot de légende>"` en style `Table of Figures`, **valeur en cache = la liste calculée**
       (LibreOffice montre le cache tant qu'on ne met pas à jour ; vérifié), `w:updateFields` posé comme pour
       `--toc` ; `.odt` : `text:illustration-index` au même contenu ; autres sorties : la liste en texte.
-  - [x] **codé le 2026-12-17** (branche `feat/figure-lists`) : `crossrefs.lua` (listes après le premier titre de
-        niveau 1, comme la table des matières), `w:updateFields` quand une table des figures est là
-        (`hasTableOfFigures`, postprocess.mjs), style `table of figures` dans `reference.docx`, styles d'index
-        d'illustrations dans `reference.odt`, cas ajouté à `test:odf-validate` (valide). Word (COM) : 2
-        `TablesOfFigures`, pages remplies à l'ouverture, renvois intacts après F9 ; **piège trouvé** : des liens
-        dans la liste en cache vers les signets des légendes font effacer ces signets par Word à la mise à jour
-        (renvois cassés) ; d'où une liste en cache sans lien. LibreOffice : `.docx` et `.odt` lisent la liste en
-        cache ; `oxml-validator` : aucune erreur ajoutée ;
-  - [x] **2026-12-17, vus par les captures du site** : chaque liste était écrite **deux fois** avec Pandoc 3.14
-        (son écrivain `.docx` ajoute la sienne dès qu'il voit `lof`/`lot` ; vérifié avant avec 3.1.3 seul) : le
-        filtre retire la clé une fois sa liste écrite, tests sous les deux versions. Le retour en Markdown rendait
-        titres et entrées en texte : une table des figures (`TOC \c` ou `\t`) et son titre redeviennent
-        `lof: true` / `lot: true` (`withoutTablesOfFigures`, word-toc.mjs), la fusion rend le Markdown à l'identique ;
-  - [x] **placement** (2026-12-17) : avec un `title:`, sommaire et listes allaient sous le premier chapitre (le
-        premier H1 était pris pour le titre) ; ils vont sous le bloc de titre (`repositionTocAfterTitle`,
-        `insert_lists`), sinon sous le premier H1 comme avant ;
-  - [x] **2026-12-17, restes** : titre de la table des matières dans la langue du document (`toc-title` posé par
-        `crossrefs.lua` quand `--toc` est demandé et qu'il manque ; `.odt` titré aussi, il ne l'était pas) ; arabe
-        ajouté à `WORDS` (étiquettes de Word, virgule et « و » arabes), vérifié dans Word (champs `SEQ شكل` mis à
-        jour) ; index de LibreOffice reconstruits depuis la séquence à la mise à jour (UNO, français et arabe) ;
-        styles `Contents` ajoutés à `reference.odt` (`test:odf-validate` valide) ; ADR 0021 corrigé (pas de lien
-        en cache, titres de babel) ; manuel et inventaire ;
   - [ ] reste (allemand et chinois vus dans Word le 2026-12-17) : site et aperçu (liste en texte, à voir) ; corpus visuel.
 - [ ] **En-têtes et pieds de page sans gabarit** (ADR 0021 partie B, accepté le 2026-12-17 : règle 7 et règle ODF
       étendues ; première page = `titlepage: true` au sens d'Eisvogel, bloc de titre seul en page 1).
@@ -1251,13 +1123,6 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
       = `PAGE` sur `NUMPAGES`, `"i"`…), première page sans en-tête ni pied ; texte seul échappé, styles
       `Header`/`Footer` ; écrits dans le gabarit construit par document (`referenceDocBuilder.mjs`), repris par
       Pandoc (vérifié par le spike en 3.1.3 et 3.14, Word et LibreOffice). À faire :
-  - [x] **`.docx`, CLI et VS Code : fait le 2026-12-17** (`headerFooter.mjs`, détail dans l'ADR « Construction de la
-        partie B ») : sens de ConTeXt relevé dans sa source, `page-numbering` (`"1"`, `"1 / 1"`, `"i"`…, `none`),
-        `titlepage: true`, gabarit donné → avertissement ; vu dans Word 16 (français, anglais, arabe, section paysage)
-        et LibreOffice, `oxml-validator` sans erreur à nous ; manuel et inventaire ;
-  - [x] **site et Obsidian : fait le 2026-12-17** : patchs du gabarit sur `DocxPackage` (`referencePackage.mjs`),
-        appliqués par le moteur du navigateur ; avertissement en `.odt` et au collage du complément Word ; largeur
-        des diagrammes alignée sur la page A4 que fixe un en-tête (CLI aussi) ;
   - [ ] réglages de mise en page sur le site (format, marges, polices… : le constructeur de gabarit y tourne
         désormais, reste l'interface) ; réglages d'en-tête dans l'extension (aujourd'hui l'en-tête YAML seul) ;
   - [ ] `.odt` : `reference.odt` construit par document (styles de page, `text:page-number`, `text:page-count`),
@@ -1285,20 +1150,6 @@ VS Code et le site.
       l'importent de là). Pandoc installé lancé avec `--sandbox`. Vérifié : aller-retour Markdown → `.docx` →
       Markdown (diagramme, encadré, CriticMarkup, note, en-tête), refus testés (taille comptée et non
       annoncée, chiffrement, ZIP64, multi-volume, noms, DTD). Restes :
-  - [x] **Pandoc avant 3.8.3 perd les signets** `_Ref_md2n_*` à la lecture (2026-12-09) : dichotomie sur les
-        binaires officiels, 3.8.2.1 les perd, 3.8.3 les garde (« Docx reader: Handle REF link instruction »,
-        jgm/pandoc#11296) ; légendes et renvois reviennent en `{#tbl:x}` / `@tbl:x` par le CLI avec 3.8.3. Minimum
-        non relevé (3.1.3 suffit au reste) : l'avertissement, le README du CLI, le manuel et le changelog nomment
-        3.8.3. L'extension télécharge 3.14 depuis le 2026-12-12 ; le CLI garde 3.1.3 comme minimum ;
-  - [x] VS Code : « Ouvrir un document Word en Markdown » (2026-12-09 ; clic droit sur un `.docx`, résultat dans
-        un éditeur sans titre, rien d'écrasé ; demande au-delà de 50 Mo ; test dans l'hôte d'extension) ;
-  - [x] site : ouvrir ou déposer un `.docx` (2026-12-09) : le Markdown arrive dans l'éditeur. Même lecteur que le
-        CLI, sans API de plateforme (`docx-file.mjs`), la décompression injectée : `zlib` dans Node
-        (`docx-file-node.mjs`), `DecompressionStream` dans le worker, comptée par morceau et annulée à la limite ;
-        tests passés aux deux. Demande au-delà de 50 Mo (« L'ouvrir quand même »), refus au-delà de 200 Mo, bilan
-        sous l'éditeur (`way-back-notes.mjs`, six langues, partagé avec l'add-in). Vérifié dans Chrome sans
-        interface : document écrit par md2nativedocx et le même réenregistré par Word, faux `.docx`, bombes de 60 et
-        250 Mo.
 - [x] **« Coller du Word en Markdown »** (site, VS Code ; ex-§4) : fait le 2026-12-13 (ADR 0014 §D). Le HTML de Word
       est réécrit depuis une liste fermée (`word-html.mjs`), puis lu par Pandoc et les passes de l'add-in
       (`word-clipboard.mjs`). Vérifié sur de vraies copies de Word 16 (listes de Word, cellules fusionnées, équations,
@@ -1309,9 +1160,6 @@ VS Code et le site.
       `<document>-images`, légende numérotée comprise (`{#fig:x width=…}`). Vérifié sur un document fait par Word 16 (JPEG,
       SVG avec son PNG, EMF, image liée, image habillée), avec Pandoc 3.1.3 et 3.14, et dans un vrai VS Code. Dans
       l'add-in, le presse-papiers ne porte que du texte : `[image: …]` reste. Restes :
-  - [x] site (2026-12-13) : sous l'éditeur, le Markdown (retouches comprises) et ses images dans un `.zip` ; reconverti
-        sur la page, le document garde ses images. Vérifié dans Chrome sans interface (`.docx` et `.odt`). L'aperçu
-        ne montre pas les images, et après un rechargement le brouillon les nomme sans les avoir ;
   - [ ] une image sans légende numérotée perd la largeur choisie dans Word (le Markdown de GitHub n'en a pas) ;
   - [ ] fusion (`--merge-into`) : une image ajoutée dans Word est signalée, pas reprise ;
   - [ ] légende faite par Word (Insérer une légende) : Pandoc 3.14 en retire « Figure 1 » et laisse « : texte ».
@@ -1349,6 +1197,16 @@ VS Code et le site.
   - [ ] **`.mdx`** (Markdown + JSX : Docusaurus, Next.js) : Pandoc ne lit pas le JSX ; composants retirés et
         signalés un par un, `import`/`export` ignorés. Beaucoup de sites de documentation ; essai sur une vraie
         documentation Docusaurus d'abord.
+  - [ ] **`.csv` et `.tsv` → tableau Word** (question du mainteneur, 2026-12-18 ; proposé en premier) : Pandoc les
+        lit (`-f csv`, `-f tsv`) et en fait un tableau, que la chaîne écrit comme tout tableau. Ajouter les
+        extensions aux trois listes ci-dessus et à l'`accept` du site. À éprouver : séparateur `;` des Excel
+        français (Pandoc ne lit que la virgule en `csv` : le détecter et le dire, ou le convertir avant), encodage
+        (UTF-8 avec ou sans BOM, Windows-1252 d'un vieil Excel), très gros fichiers (plafond de taille à fixer).
+  - [ ] **`.json` → Word** (question du mainteneur, 2026-12-18, sens à préciser) : Pandoc ne lit en JSON que son
+        propre AST, pas un JSON quelconque. Proposé : ouvrir un `.json` comme le diagramme PlantUML `@startjson`
+        déjà dessiné (structure en formes Word), donc un fichier d'un seul diagramme comme `.puml`. Un tableau
+        d'objets → tableau Word demanderait notre propre lecteur (que faire des objets imbriqués ?) : seulement
+        si quelqu'un le demande.
 - [ ] **Plugin Obsidian** (lot C), commencé le 2026-12-08 (branche `feat/obsidian`, `packages/obsidian`).
       Ligne du tableau de sécurité d'`AGENTS.md` approuvée avant le code. Fait : la note → `.docx` ou `.odt`
       dans le coffre, à côté de la note ou dans un dossier choisi, jamais sur un fichier existant sans demander
@@ -1361,20 +1219,8 @@ VS Code et le site.
       `resources`), `%%commentaires%%` et identifiants `^bloc` écartés, rien de changé dans le code (les `%%` de
       Mermaid restent). Vérifié hors d'Obsidian (`scripts/smoke.mjs`, vrai `pandoc.wasm`) : rendu dans Word (COM)
       et LibreOffice conforme, validateur Open XML à 0 erreur. Restes :
-  - [x] **essai dans un vrai Obsidian** (1.15.1, Windows, 2026-12-08, piloté par CDP) : commandes et menu
-        clic droit, accord puis téléchargement (refus : rien de chargé), moteur repris du cache après
-        redémarrage sans rien demander, cache abîmé rejeté et retéléchargé, garder les deux / remplacer /
-        annuler, dossier de sortie enregistré, `.docx` (validateur à 0 erreur, rendu Word conforme) et `.odt`
-        (rendu LibreOffice conforme). Corrigé : la progression du téléchargement ne s'affichait pas (avis
-        masqué avant la question puis réutilisé). À savoir pour un essai automatisé : une fenêtre Obsidian
-        cachée ne dessine ni avis ni boîte de dialogue (Chromium suspend l'affichage) ; la lancer avec
-        `--disable-backgrounding-occluded-windows --disable-renderer-backgrounding` ;
   - [ ] `[[#titre]]` de la même note en vrai renvoi Word plutôt qu'en texte ;
   - [ ] images WebP et AVIF (écartées pour l'instant : Word ne les affiche pas partout) ;
-  - [x] **interface en six langues** comme le site (2026-12-09, `src/i18n.mjs`, une table par langue sous
-        `src/lang/`, test des clés et des arguments) : la langue d'Obsidian (`getLanguage()`, sinon son réglage
-        enregistré), anglais sinon (chinois traditionnel compris) ; vérifié en français dans le vrai Obsidian
-        (commandes, accord de téléchargement, remplacer, remarques, réglages) ;
   - [ ] mobile (`isDesktopOnly` tant que non essayé) ;
   - [ ] « Copier pour Word » depuis Obsidian (la forme presse-papiers existe déjà dans le moteur) ;
   - [ ] publication : décidé le 2026-12-09, **dans le monorepo** et non dans un dépôt dédié (Obsidian veut

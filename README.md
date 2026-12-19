@@ -47,7 +47,7 @@ a SmartArt restyled from Word's own tab.*
 
 | Where you write | Use | Gives |
 |---|---|---|
-| Anywhere, no install | [md2nativedocx.com](https://md2nativedocx.com/) | `.docx`, `.odt`, `.pptx`, or *Copy for Word* to paste into an open document |
+| Anywhere, no install | [md2nativedocx.com](https://md2nativedocx.com/) | `.docx`, `.odt`, `.pptx`, PDF or print, or *Copy for Word* to paste into an open document |
 | VS Code, VSCodium, Cursor, Windsurf | [Extension](packages/vscode-extension/README.md) ([Marketplace](https://marketplace.visualstudio.com/items?itemName=md2nativedocx.md2nativedocx), [Open VSX](https://open-vsx.org/extension/md2nativedocx/md2nativedocx)) | One click per file or per diagram; Pandoc downloaded for you |
 | Obsidian | [Plugin](packages/obsidian/README.md) (on its way to Obsidian's plugin directory) | A note, its embeds, images and callouts, to `.docx` or `.odt` |
 | Scripts, CI, build tools | [CLI and `convert()`](packages/cli/README.md) (`@md2nativedocx/cli` on npm) | `md2nativedocx report.md -o report.docx` |

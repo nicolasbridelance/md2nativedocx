@@ -110,6 +110,13 @@ export function connectorPoints(prst: string | undefined, adj: Record<string, nu
   const x = (name: string, fallback: number): number => ((adj[name] ?? fallback) / 100000) * w;
   const y = (name: string, fallback: number): number => ((adj[name] ?? fallback) / 100000) * h;
   switch (prst) {
+    case 'bentConnector3':
+      return [
+        { x: 0, y: 0 },
+        { x: x('adj1', 50000), y: 0 },
+        { x: x('adj1', 50000), y: h },
+        { x: w, y: h },
+      ];
     case 'bentConnector2':
       return [
         { x: 0, y: 0 },
@@ -160,17 +167,17 @@ export function customPath(custGeom: XNode, f: Frame, warn: Warn): PathBuilder {
       return { x: int(p['x']) * sx, y: int(p['y']) * sy };
     };
     const noFill = a['fill'] === 'none';
-    if (a['stroke'] === '0' || a['stroke'] === 'false') warn('a path drawn without outline has no clipboard mapping; outlined');
+    const stroke = a['stroke'] !== '0' && a['stroke'] !== 'false';
     let started = false;
     for (const cmd of kids(path)) {
       const tag = tagOf(cmd);
       const pts = childrenNamed(cmd, 'a:pt');
       if (tag === 'a:moveTo') {
         const p = pointOf(pts[0]);
-        builder.move(p.x, p.y, { fill: !noFill });
+        builder.move(p.x, p.y, { fill: !noFill, stroke });
         started = true;
       } else if (!started && tag !== '#text') {
-        builder.move(0, 0, { fill: !noFill });
+        builder.move(0, 0, { fill: !noFill, stroke });
         started = true;
       }
       if (tag === 'a:lnTo') builder.line(pointOf(pts[0]));

@@ -1,5 +1,6 @@
-// Converts every page's example (src/site-pages.mjs, src/examples.mjs) and every example of the home page's "Try it"
-// buttons (src/home-showcase.mjs) in its format,
+// Converts every page's example (src/site-pages.mjs, src/examples.mjs), every example of the home page's "Try it"
+// buttons (src/home-showcase.mjs) in its format, and every sample document "Load an example" draws (src/samples.mjs)
+// in .docx and .pptx,
 // with the real pandoc.wasm, and fails unless each produces what the page announces: every diagram
 // drawn, no warning, nothing left as code. Needs Node 24+ with --experimental-wasm-exnref, like smoke.mjs.
 // Usage: node --experimental-wasm-exnref scripts/check-examples.mjs [output folder]
@@ -11,9 +12,12 @@ import { openZip } from '../src/zip.mjs';
 import { EXAMPLES } from '../src/examples.mjs';
 import { PAGES, LANGUAGES } from '../src/site-pages.mjs';
 import { TRIES } from '../src/home-showcase.mjs';
+import { SAMPLES } from '../src/samples.mjs';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const out = process.argv[2];
+// MD2NATIVEDOCX_LANGS=fr,en checks only those languages, while one is being written.
+const ONLY = process.env.MD2NATIVEDOCX_LANGS?.split(',');
 if (out) mkdirSync(out, { recursive: true });
 
 const pandoc = await startPandoc(await WebAssembly.compile(readFileSync(here('../dist/pandoc/pandoc.wasm'))));
@@ -34,15 +38,20 @@ async function visibleText(format, document) {
   return parts.map((part) => pkg.readText(part).replace(/<[^>]+>/g, ' ')).join(' ');
 }
 
-// Each page's example, then each example the home page's "Try it" buttons load (home-showcase.mjs).
+// Each page's example (the PDF page's as the .docx whose preview the browser prints), then each example the home
+// page's "Try it" buttons load (home-showcase.mjs), then each
+// sample document, in both formats of the pages that draw them.
 const cases = [
-  ...PAGES.map((page) => ({ id: page.id, format: page.format ?? 'docx', examples: EXAMPLES[page.id] })),
+  ...PAGES.map((page) => ({ id: page.id, format: page.format === 'pdf' ? 'docx' : page.format ?? 'docx', examples: EXAMPLES[page.id] })),
   ...Object.entries(TRIES).map(([id, t]) => ({ id: `try-${id}`, format: t.format ?? 'docx', examples: t.examples })),
+  ...SAMPLES.en.flatMap((_, n) =>
+    ['docx', 'pptx'].map((format) => ({ id: `sample-${n + 1}`, format, examples: Object.fromEntries(LANGUAGES.map((l) => [l, SAMPLES[l][n]])) })),
+  ),
 ];
 
 let failures = 0;
 for (const { id, format, examples } of cases) {
-  for (const lang of LANGUAGES) {
+  for (const lang of ONLY ?? LANGUAGES) {
     const markdown = examples[lang];
     // A fence is ```mermaid, or ```{.mermaid #fig:… caption="…"} for a numbered figure.
     const expected = (markdown.match(/^```(?:(?:mermaid|plantuml)\s*|\{\.(?:mermaid|plantuml)\b.*\})$/gm) ?? []).length;

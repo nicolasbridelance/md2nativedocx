@@ -8,8 +8,9 @@ on npm.
 ## Pages
 
 One converter, several ways in (`src/site-pages.mjs`): Markdown → Word (the home page), Mermaid → Word,
-PlantUML → Word, Mermaid → PowerPoint and Markdown → LibreOffice, each in seven languages: the six of the VS
-Code extension (English, French, German, Spanish, Russian, Simplified Chinese) and Arabic, at its own address
+PlantUML → Word, Mermaid → PowerPoint, Markdown → LibreOffice and Markdown → PDF (printed by the browser, ADR 0022),
+each in seven languages: the six of the VS Code extension (English, French, German, Spanish, Russian, Simplified
+Chinese) and Arabic, at its own address
 (`mermaid-to-word/`, `fr/mermaid-vers-word/`, `de/mermaid-in-word/`, `zh/mermaid-to-word/`, `ar/mermaid-to-word/`…).
 The Arabic pages read right to left (`<html dir="rtl">`): the styles use logical properties (inline start and
 end), so the same rules mirror them; code, commands and drawings stay left to right. A page has
@@ -83,6 +84,11 @@ each diagram as the VML of its shapes (`@md2nativedocx/clipboard`, no SmartArt o
 HTML cannot carry), and the result card's button puts it on the clipboard (`text/html` plus the Markdown
 as `text/plain`). Word pastes the text with its styles and the diagrams as native shapes in a canvas.
 Images and raw HTML are left out of that HTML, with a warning, so pasting never makes Word fetch anything.
+
+**PDF and Print** (ADR 0022): no engine, the browser prints. The PDF choice and the Print button draw the whole
+document once more in the preview's frame (`live-preview.mjs`, `print()`), then open the browser's print window on
+that frame alone, titled as the `.docx` would be named; `preview.css` has the print styles (no zoom, 1 in margins,
+figures kept whole, colours kept).
 
 The way back: a `.docx` opened or dropped on the editor becomes its Markdown there, in the worker. The
 archive is read by the CLI's reader (`packages/cli/src/word/docx-file.mjs`, ADR 0014 §B), inflated by

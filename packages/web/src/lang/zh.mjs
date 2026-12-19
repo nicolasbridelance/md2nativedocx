@@ -88,13 +88,14 @@ export const messages = {
   optLangHint: (tag) => `Word 将按此语言检查拼写和语法。留空：使用浏览器的语言 ${tag}。Markdown 中的 lang: 优先。`,
   optLangInvalid: (tag) => `这不是 zh-CN 或 en-GB 这样的语言标记：将使用浏览器的语言 ${tag}。`,
 
-  downloadAs: { docx: '下载为 Word (.docx)', pptx: '下载为 PowerPoint (.pptx)', odt: '下载为 LibreOffice (.odt)' },
+  downloadAs: { docx: '下载为 Word (.docx)', pptx: '下载为 PowerPoint (.pptx)', odt: '下载为 LibreOffice (.odt)', pdf: '保存为 PDF' },
   downloadAgain: '再次下载',
   formatLegend: '选择要生成的格式',
   formatNote: {
     docx: '',
     pptx: '每个图表一张幻灯片，以其上方的标题作为幻灯片标题。图表周围的文字不会保留。',
     odt: '适用于 LibreOffice Writer。流程图绘制为形状；其他类型的图表暂不绘制。',
+    pdf: '即预览所示的文档，经由浏览器的打印窗口：选择“另存为 PDF”。图表在任何尺寸下都保持清晰。',
   },
   preparingQueued: '引擎就绪后将立即准备文档…',
   preparing: '正在准备文档…',
@@ -133,6 +134,8 @@ export const messages = {
   faqSlidesA: '每张幻灯片一个图表，以其正上方的 Markdown 标题作为标题，方框和箭头都是 PowerPoint 形状。图表之间的文字不会保留：如需完整文档，请选择 Word。',
   faqOdtQ: 'LibreOffice 中会绘制哪些图表？',
   faqOdtA: '流程图，绘制为原生 LibreOffice 形状，移动方框时连接符仍保持连接。其他类型的 Mermaid 图表暂时不会在 .odt 中绘制：每个都会留下一条说明。文档的其余部分（标题、表格、列表、公式）照常转换。',
+  faqPdfQ: '如何得到 PDF，图表清晰吗？',
+  faqPdfA: '点击“保存为 PDF”：浏览器的打印窗口只显示该文档，您选择“另存为 PDF”作为目标即可。文字保持可选中，图表以矢量图形绘制，在任何缩放下都清晰。不会上传任何内容：PDF 由您自己的浏览器生成。',
   catalogTitle: '其他转换',
 
   elsewhereTitle: '也可以在您常用的工具中使用',
@@ -162,6 +165,8 @@ export const messages = {
     odt: '在 LibreOffice Writer 中打开：单击方框即可改写文字，拖动它时箭头随之移动。',
   },
   copyForWord: '复制到 Word',
+  printDocument: '打印',
+  printFailed: '未能生成预览，暂时没有可打印的内容。请在引擎就绪后重试。',
   copyHint: '然后粘贴到已有的文档中 (Ctrl+V)。文本、表格和图表形状仍可编辑；SmartArt 和图表会以形状的形式粘贴。',
   copied: '已复制。用 Ctrl+V（Mac 上为 ⌘+V）粘贴到您的 Word 文档中。',
   copyRefused: (reason) => `浏览器不允许复制（${reason}）。请改用下载。`,
@@ -248,6 +253,20 @@ export const pageText = {
     how2Text: '标准文档转换器 Pandoc 在本页面内运行。流程图绘制为原生 LibreOffice 形状，而不是图片。',
     how3Title: '在 LibreOffice 中编辑一切',
     how3Text: '单击方框即可改写文字，拖动它时连接符随之移动；其余部分是普通的 Writer 文本。',
+  },
+  'markdown-to-pdf': {
+    title: 'Markdown 转 PDF，图表以清晰的矢量图形绘制',
+    description: '将 Markdown 转换为 PDF，包含 Mermaid 和 PlantUML 图表，以清晰的矢量图形绘制，文字可选中。免费，在浏览器中完成，不会发送任何内容。',
+    titleLead: 'Markdown 转 PDF，',
+    titleAccent: '图表也包含在内',
+    tagline: '粘贴 Markdown，通过浏览器的打印窗口得到 PDF：标题、表格、列表和公式，以及以矢量图形绘制的 Mermaid 和 PlantUML 图表，可任意放大。',
+    catalog: 'Markdown → PDF',
+    catalogText: '图表清晰、文字可选中的 PDF。',
+    proofShapes: '图表在任何缩放下都保持清晰，不是模糊的图片',
+    proofSmartArt: '可选中的文字、标题、表格、列表和公式',
+    how2Text: '标准文档转换器 Pandoc 在本页面内运行，绘制出您在预览中看到的文档。',
+    how3Title: '保存为 PDF',
+    how3Text: '点击“保存为 PDF”，然后在浏览器的打印窗口中选择“另存为 PDF”作为目标。页面大小和页边距可在那里设置。',
   },
 };
 
@@ -604,6 +623,28 @@ ${FENCE}
 | 电脑 | IT 部门 |
 | 账号 | IT 部门 |
 | 介绍 | 经理 |
+`,
+  'markdown-to-pdf': `---
+title: 季度报告
+---
+
+# 摘要
+
+下面的流程图以矢量图形绘制：随意放大，依然清晰。
+
+${FENCE}mermaid
+flowchart LR
+  A[请求] --> B{完整吗？}
+  B -- 是 --> C[处理]
+  B -- 否 --> D[询问详情]
+${FENCE}
+
+## 结果
+
+| 季度 | 已关闭工单 |
+|-------|-------|
+| Q1 | 42 |
+| Q2 | 57 |
 `,
 };
 
