@@ -348,14 +348,14 @@ export function renderTextPage(template, page, lang, { siteUrl }) {
 
 /**
  * The sitemap, each page listing its languages (the hreflang annotations, as Google reads them there too).
+ * Omit lastmod until we track significant changes per page.
  * @param {string} siteUrl
- * @param {string} lastmod YYYY-MM-DD
  */
-export function renderSitemap(siteUrl, lastmod) {
+export function renderSitemap(siteUrl) {
   const urls = [...PAGES, ...TOOLS, ...TEXT_PAGES].flatMap(({ path }) =>
     LANGUAGES.map((lang) =>
       [
-        `  <url><loc>${siteUrl}${path[lang]}</loc><lastmod>${lastmod}</lastmod>`,
+        `  <url><loc>${siteUrl}${path[lang]}</loc>`,
         ...LANGUAGES.map((l) => `    <xhtml:link rel="alternate" hreflang="${LANGUAGE_INFO[l].tag}" href="${siteUrl}${path[l]}"/>`),
         `    <xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}${path.en}"/>`,
         '  </url>',

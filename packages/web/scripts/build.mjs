@@ -102,7 +102,7 @@ for (const name of ['callouts.lua', 'crossrefs.lua', 'criticmarkup.lua', 'citati
 // The link-preview image named by the page's og:image (assets/README.md says how it is made).
 copyFileSync(here('../assets/og-image.png'), `${dist}/og-image.png`);
 // Submitted to Google Search Console and Bing Webmaster Tools.
-writeFileSync(`${dist}/sitemap.xml`, renderSitemap(SITE_URL, new Date().toISOString().slice(0, 10)));
+writeFileSync(`${dist}/sitemap.xml`, renderSitemap(SITE_URL));
 // The site owns the root of its host, so its robots.txt counts: everything may be crawled, here is the map.
 writeFileSync(`${dist}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`);
 // What the site is and where to go, in plain Markdown for AI assistants (llmstxt.org).
