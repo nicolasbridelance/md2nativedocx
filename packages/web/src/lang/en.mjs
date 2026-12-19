@@ -855,7 +855,7 @@ export const tryExamples = {
   shapes: `# Online shop
 
 ${FENCE}mermaid
-flowchart LR
+flowchart TD
   user([Customers]) --> fw{Firewall}
   fw -->|Blocked| log[Security log]
   fw -->|Allowed| lb[Load balancer]

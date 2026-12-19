@@ -846,7 +846,7 @@ export const tryExamples = {
   shapes: `# 网上商店
 
 ${FENCE}mermaid
-flowchart LR
+flowchart TD
   user([客户]) --> fw{防火墙}
   fw -->|已拦截| log[安全日志]
   fw -->|已放行| lb[负载均衡器]

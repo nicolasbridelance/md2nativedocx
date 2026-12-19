@@ -859,7 +859,7 @@ dir: rtl
 # متجر إلكتروني
 
 ${FENCE}mermaid
-flowchart LR
+flowchart TD
   user([العملاء]) --> fw{جدار الحماية}
   fw -->|محظور| log[سجل الأمان]
   fw -->|مسموح| lb[موزع الأحمال]

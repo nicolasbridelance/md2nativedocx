@@ -843,7 +843,7 @@ export const tryExamples = {
   shapes: `# Onlineshop
 
 ${FENCE}mermaid
-flowchart LR
+flowchart TD
   user([Kunden]) --> fw{Firewall}
   fw -->|Blockiert| log[Sicherheitsprotokoll]
   fw -->|Erlaubt| lb[Lastverteiler]

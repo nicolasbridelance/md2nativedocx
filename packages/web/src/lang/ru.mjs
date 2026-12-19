@@ -857,7 +857,7 @@ export const tryExamples = {
   shapes: `# Интернет-магазин
 
 ${FENCE}mermaid
-flowchart LR
+flowchart TD
   user([Клиенты]) --> fw{Брандмауэр}
   fw -->|Заблокировано| log[Журнал безопасности]
   fw -->|Разрешено| lb[Балансировщик]

@@ -68,7 +68,8 @@ flowchart LR
   …
 ${FENCE}`;
 
-/** The hero's frame: the flowchart in Word, one box selected. Its button loads the same flowchart, in the page's language. */
+/** The hero's frame: the flowchart in Word, one box selected. Its button loads the same flowchart, in the page's language,
+ * drawn downwards: across, its text would be under 7 pt on the page. */
 export const HERO = /** @type {Frame} */ ({ file: 'formes.md', markdown: SHOP, capture: shot('word-shapes', 1400, 355), app: 'word' });
 
 /** @type {Feature[]} */
