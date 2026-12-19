@@ -28,6 +28,7 @@
     "test:word-pagination": "node scripts/test-word-pagination.mjs",
     "test:word-overflow": "node scripts/test-word-overflow.mjs",
     "test:site-a11y": "node scripts/test-site-a11y.mjs",
+    "judge:ui": "node scripts/ui-judge.mjs",
     "verify:npm-packages": "node scripts/verify-npm-packages.mjs",
     "audit:gate": "node scripts/audit-gate.mjs",
     "hooks:install": "node scripts/install-git-hooks.mjs",

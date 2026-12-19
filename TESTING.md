@@ -244,7 +244,8 @@ right").
 
 `npm run test:site-a11y` (since 2026-12-17; build the site first, `npm run build:site -w packages/web`)
 serves `packages/web/dist` itself and drives a headless Edge or Chrome it starts through the DevTools
-protocol, with trusted key presses: nothing goes through the screen. It fails when:
+protocol, with trusted key presses: nothing goes through the screen. `-- --part keyboard`, `pages` or `colours` runs
+one part alone; the three can run side by side. It fails when:
 
 - **keyboard** (home page, French and Arabic, each from an empty storage): the converter is not folded on
   arrival, or Convert a document, pressed with Enter, does not unfold it with the focus in the editor; Tab
@@ -253,7 +254,9 @@ protocol, with trusted key presses: nothing goes through the screen. It fails wh
   skip link does not move the focus into `<main>`; the arrows do not choose the format; Download or Copy
   for Word, pressed with Enter, lose the focus once the document is ready (a `disabled` button drops it
   to the page, so they are `aria-disabled` while busy); a showcase's Try it does not load its example and
-  its format (PowerPoint, then Word again); Escape does not close the language menu;
+  its format (PowerPoint, then Word again); Escape does not close the language menu; Word → Markdown does not
+  ask for a `.docx` alone, in its own panel;
+- **header**: the logo, the name, GitHub and the language are not on one line, on any page;
 - **zoom**: any page of the seven languages scrolls sideways at 640 px shown at scale 2 (200 %) or at
   320 px (400 %, WCAG 1.4.10); the failure names the element that reaches past the page;
 - **screen reader**: the browser's accessibility tree (what NVDA is given) of any page has no language,
@@ -282,6 +285,16 @@ Run against the site as it was before the 2026-12-17 fixes, it reports those 13 
 Then in Windows' own contrast themes (Settings → Accessibility → Contrast themes, *Aquatic* and *Desert*):
 the title, the download button, the view and format chosen and every focus are visible. Note the date and
 what was heard in `docs/specs/audit-site-2026-12.md` §4.3.
+
+## Is the site understood? (not a test)
+
+`npm run judge:ui` (since 2026-12-19; build the site first) plays nine journeys on the home page and asks three
+vision models about each click, in two steps: what they expect from the screen before, then whether what happened
+(the screen after, the file window and its filter, the download) is that. `-- --lang de`, `--only word-to-markdown`,
+`--models …`, `--env <file>`. It writes a report and the screenshots. Scores vary from one run to the next: look for
+what several models say, then check it on the screen. It was tried on a known defect first (Word → Markdown opening a
+window for `.md` files): all three gave it 2 out of 5, and 5 once corrected. It does not see small misalignments:
+those are measured in `test:site-a11y`.
 
 ## Anti-pattern avoided: timestamped accumulation
 

@@ -218,6 +218,7 @@ All of these exist; `TESTING.md` says which ones CI runs and when:
 | `npm run test:word-pagination` | a ~30-page document paginated by real Word: headings kept with their text, table header repeated, drawings within the page, landscape table section (Windows with desktop Word; manual) |
 | `npm run test:word-overflow` | every flowchart shape with a short, a long and a Chinese label, each checked by real Word for text that does not fit (Windows with desktop Word; manual) |
 | `npm run test:site-a11y` | the built site (`build:site` first) in a headless Edge or Chrome the script starts: keyboard round trip and focus kept, no sideways scroll at 200 % and 320 px on every page, the accessibility tree a screen reader is given, Windows high contrast emulated; screenshots for review (manual; NVDA itself stays a pass by hand, `TESTING.md` §9) |
+| `npm run judge:ui` | asks three vision models, through OpenRouter, whether the built site is understood: what they expect of each click, then what really happened. An opinion to check, no pass or fail (manual; needs `OPENROUTER_API_KEY`, costs about $0.05; sends only screenshots of the public site) |
 
 See `TESTING.md` for the full picture: why testing is split into nine chapters, what each one
 actually catches that the others can't, and where each one lives on disk — this table is just
