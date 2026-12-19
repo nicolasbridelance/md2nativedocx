@@ -138,3 +138,46 @@ test('the Confusion circle hides nothing of Clear, whose box starts at the centr
     assert.ok(shape.y >= circleBottom, `${text} starts below the circle (${shape.y} < ${circleBottom})`);
   }
 });
+
+test('transitions are drawn over the domains, with a length, and their labels clear of the items', () => {
+  const xml = translate(`cynefin-beta
+  complex
+    "Research"
+  complicated
+    "Analysis"
+  clear
+    "Standard pricing"
+  chaotic
+    "Crisis"
+  complex --> complicated : "T1"
+  complicated --> clear : "T2"
+  clear --> chaotic : "T3"
+  chaotic --> complex : "T4"
+  complex --> clear : "T5"
+  confusion --> complicated : "T6"
+  chaotic --> confusion : "T7"`);
+  const shapes = [...xml.matchAll(/<wps:wsp>[\s\S]*?<\/wps:wsp>/g)].map((m) => {
+    const off = /<a:off x="(-?\d+)" y="(-?\d+)"/.exec(m[0]);
+    const ext = /<a:ext cx="(\d+)" cy="(\d+)"/.exec(m[0]);
+    return {
+      x: Number(off?.[1]), y: Number(off?.[2]), w: Number(ext?.[1]), h: Number(ext?.[2]),
+      connector: m[0].includes('wps:cNvCnPr'),
+      domain: /srgbClr val="(FFF2CC|D9E2F3|E2EFDA|F8CBAD)"/.test(m[0]),
+      text: [...m[0].matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((t) => t[1]).join(' '),
+    };
+  });
+  const arrows = shapes.filter((s) => s.connector);
+  assert.equal(arrows.length, 7);
+  for (const a of arrows) assert.ok(Math.hypot(a.w, a.h) > 12700 * 10, `arrow too short: ${a.w} x ${a.h}`);
+  const lastDomain = shapes.map((s) => s.domain).lastIndexOf(true);
+  assert.ok(shapes.findIndex((s) => s.connector) > lastDomain, 'a domain drawn after an arrow hides it in Word');
+  const labels = shapes.filter((s) => /^T\d$/.test(s.text));
+  assert.equal(labels.length, 7);
+  const items = shapes.filter((s) => ['Research', 'Analysis', 'Standard pricing', 'Crisis'].includes(s.text));
+  // The text itself, not its frame, which unwrappedTextFrame widens on both sides: centred, under 7 px a character.
+  const overlap = (a: (typeof shapes)[number], b: (typeof shapes)[number]): boolean =>
+    Math.abs(a.x + a.w / 2 - (b.x + b.w / 2)) < ((a.text.length + b.text.length) / 2) * 7 * 9525 && a.y < b.y + b.h && b.y < a.y + a.h;
+  for (const [i, label] of labels.entries()) {
+    for (const other of [...items, ...labels.slice(i + 1)]) assert.ok(!overlap(label, other), `${label.text} over ${other.text}`);
+  }
+});

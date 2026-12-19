@@ -102,7 +102,7 @@ editor, Word → Markdown and the merge; turn it off when that text says more th
 | `packet-beta` | Shapes | — | A bit grid. |
 | `ishikawa-beta` | Shapes | — | A fishbone with diagonal ribs. |
 | `wardley-beta` | Shapes | — | Components placed by coordinates. Read as Mermaid builds the map: every anchor and component is declared before pipelines, links and evolve arrows are resolved, so they may name one declared further down; a name declared twice keeps its last declaration (a component over an anchor), with a warning; a pipeline component is its own node even when it shares a name with a component; `(buy) (inertia)` sets both. 19 of the 19 official examples read exactly as Mermaid reads them (differential test) and convert with no warning. Not exported to `.odt` yet (a note says so). |
-| `cynefin-beta` | Shapes | — | Five fixed domains with items. |
+| `cynefin-beta` | Shapes | — | Five fixed domains with items, and the transitions between them. |
 | `eventmodeling` | Shapes | — | Lanes and frames. |
 | `railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta` | Shapes | — | Syntax diagrams: one track per rule, the main path straight, alternatives below, bypasses above, loops under (with ABNF bounds). No SmartArt or chart has branching tracks. A long grammar is one picture scaled to the page; below 7 pt a warning says to split it. |
 

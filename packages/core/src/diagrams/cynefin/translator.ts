@@ -38,7 +38,7 @@ import {
   wrapDrawingCanvas,
   type CanvasOptions,
 } from '../../translator/canvas.js';
-import { connector, edgePoint, ellipse, parallelEdgeOffset, perpendicularUnit, rect, scalePt, shiftPoint, textBoxLines } from '../../translator/graph-shapes.js';
+import { connector, ellipse, parallelEdgeOffset, perpendicularUnit, rect, scalePt, shiftPoint, textBoxLines } from '../../translator/graph-shapes.js';
 
 const GRID_SIZE = 480;
 /** Text sizes, in half-points: an item's badge, a transition's label. */
@@ -49,6 +49,9 @@ const MARGIN_BOTTOM = 20;
 const TITLE_H = 34;
 const NO_TITLE_TOP_MARGIN = 16;
 const CONFUSION_R = 68;
+/** Half the length of an arrow crossing the border of two domains, and the height of a transition's label. */
+const ARROW_REACH = 18;
+const LABEL_H = 18;
 const GRID_BORDER = 'BFBFBF';
 const ARROW_COLOR = '595959';
 
@@ -81,8 +84,6 @@ const DOMAIN_SUBTITLE: Readonly<Record<CynefinDomain, string>> = {
 interface Region {
   cx: number;
   cy: number;
-  halfW: number;
-  halfH: number;
   /** Top-left box origin for the 4 rectangular domains; confusion (an
    * ellipse) has no box, `undefined`. */
   box?: { x: number; y: number; w: number; h: number };
@@ -90,16 +91,13 @@ interface Region {
 
 function regionsFor(gridX0: number, gridY0: number): Record<CynefinDomain, Region> {
   const half = GRID_SIZE / 2;
-  const quarter = half / 2;
-  const box = (x: number, y: number): Region => ({ cx: x + quarter, cy: y + quarter, halfW: quarter, halfH: quarter, box: { x, y, w: half, h: half } });
-  const gridCx = gridX0 + half;
-  const gridCy = gridY0 + half;
+  const box = (x: number, y: number): Region => ({ cx: x + half / 2, cy: y + half / 2, box: { x, y, w: half, h: half } });
   return {
     complex: box(gridX0, gridY0),
     complicated: box(gridX0 + half, gridY0),
     chaotic: box(gridX0, gridY0 + half),
     clear: box(gridX0 + half, gridY0 + half),
-    confusion: { cx: gridCx, cy: gridCy, halfW: CONFUSION_R, halfH: CONFUSION_R },
+    confusion: { cx: gridX0 + half, cy: gridY0 + half },
   };
 }
 
@@ -113,6 +111,78 @@ function itemBadge(nextId: () => number, text: string, x: number, y: number, s: 
     ],
     height: h,
   };
+}
+
+/** The side of the grid's centre a domain is on: -1 left or top, 1 right or bottom, 0 for Confusion, at the centre. */
+const SIDE: Readonly<Record<CynefinDomain, { x: -1 | 0 | 1; y: -1 | 0 | 1 }>> = {
+  complex: { x: -1, y: -1 },
+  complicated: { x: 1, y: -1 },
+  chaotic: { x: -1, y: 1 },
+  clear: { x: 1, y: 1 },
+  confusion: { x: 0, y: 0 },
+};
+
+interface PlacedTransition {
+  p1: { x: number; y: number };
+  p2: { x: number; y: number };
+  label?: { text: string; x: number; y: number; w: number };
+}
+
+/**
+ * Where each transition is drawn. Two neighbouring domains touch, so there is no gap to draw an arrow in: a short
+ * one crosses their border instead, at a place the domains' own text leaves free (near the Confusion circle, or near
+ * the bottom of the grid between Chaotic and Clear, whose text starts under the circle). Opposite domains only meet
+ * behind the circle: their arrow runs along the diagonal and shows on both sides of it. One with Confusion stops at
+ * the circle's edge. Transitions sharing a border or a diagonal are set apart from each other, labels included.
+ */
+function placeTransitions(transitions: CynefinDiagram['transitions'], centre: { cx: number; cy: number }): PlacedTransition[] {
+  const { cx, cy } = centre;
+  const laneOf = (t: CynefinDiagram['transitions'][number]): string => {
+    const from = SIDE[t.from];
+    const to = SIDE[t.to];
+    if (from.x * to.x === -1 && from.y === to.y) return `row${from.y}`;
+    if (from.y * to.y === -1 && from.x === to.x) return `column${from.x}`;
+    const corner = t.from === 'confusion' ? to : from;
+    return `diagonal${corner.x * corner.y}`;
+  };
+  const lanes = new Map<string, number>();
+  for (const t of transitions) lanes.set(laneOf(t), (lanes.get(laneOf(t)) ?? 0) + 1);
+  const taken = new Map<string, number>();
+
+  return transitions.map((t) => {
+    const lane = laneOf(t);
+    const count = lanes.get(lane) ?? 1;
+    const index = taken.get(lane) ?? 0;
+    taken.set(lane, index + 1);
+    const from = SIDE[t.from];
+    const to = SIDE[t.to];
+    const w = t.label ? estimateTextWidth(t.label, pxFromHalfPt(TRANSITION_LABEL_SIZE_HALFPT)) + 12 : 0;
+    // Beside the point (x, y), away from the centre on the given side, and never out of the drawing.
+    const beside = (x: number, side: number, y: number): Pick<PlacedTransition, 'label'> =>
+      t.label ? { label: { text: t.label, w, x: Math.max(0, Math.min(side < 0 ? x - w : x, cx * 2 - w)), y } } : {};
+
+    if (lane.startsWith('row')) {
+      const y = (from.y < 0 ? cy - CONFUSION_R - 24 : cy + GRID_SIZE / 2 - 14) - index * 30;
+      return { p1: { x: cx + from.x * ARROW_REACH, y }, p2: { x: cx + to.x * ARROW_REACH, y }, ...beside(cx - w / 2, 1, y - LABEL_H - 1) };
+    }
+    if (lane.startsWith('column')) {
+      const x = cx + from.x * (CONFUSION_R + 20 + index * 14);
+      const labelX = cx + from.x * (CONFUSION_R + 24 + (count - 1) * 14);
+      return { p1: { x, y: cy + from.y * ARROW_REACH }, p2: { x, y: cy + to.y * ARROW_REACH }, ...beside(labelX, from.x, cy - LABEL_H - 2 - index * LABEL_H) };
+    }
+    // A diagonal: each end on its domain's side, `offset` away from the diagonal itself.
+    const corner = t.from === 'confusion' ? to : from;
+    const offset = parallelEdgeOffset(index, count, 24);
+    const { ux, uy } = perpendicularUnit({ x: -1, y: -corner.x * corner.y }, { x: 1, y: corner.x * corner.y });
+    const at = (side: { x: number; y: number }, distance: number): { x: number; y: number } =>
+      shiftPoint({ x: cx + side.x * distance * Math.SQRT1_2, y: cy + side.y * distance * Math.SQRT1_2 }, ux, uy, offset);
+    const circleEdge = Math.sqrt(Math.max(0, CONFUSION_R ** 2 - offset ** 2));
+    const outer = CONFUSION_R + 30;
+    const p1 = t.from === 'confusion' ? at(to, circleEdge) : at(from, outer);
+    const p2 = t.to === 'confusion' ? at(from, circleEdge) : at(to, outer);
+    const end = t.from === 'confusion' ? p2 : p1;
+    return { p1, p2, ...beside(end.x + corner.x * 2, corner.x, end.y - LABEL_H / 2) };
+  });
 }
 
 /** Translate a parsed Cynefin diagram into a self-contained WordprocessingML
@@ -139,49 +209,6 @@ export function translateCynefinToOoxml(chart: CynefinDiagram, options: CanvasOp
     );
   }
 
-  // Transitions first, so every domain region draws on top of the arrow
-  // endpoints rather than a line visibly poking out past its border.
-  const pairGroups = new Map<string, number[]>();
-  chart.transitions.forEach((t, i) => {
-    const key = [t.from, t.to].sort().join('|');
-    const group = pairGroups.get(key) ?? [];
-    group.push(i);
-    pairGroups.set(key, group);
-  });
-  const offsetByIndex = new Map<number, { index: number; count: number }>();
-  for (const group of pairGroups.values()) {
-    group.forEach((relIndex, i) => offsetByIndex.set(relIndex, { index: i, count: group.length }));
-  }
-
-  chart.transitions.forEach((t, i) => {
-    const from = regions[t.from];
-    const to = regions[t.to];
-    const rawP1 = edgePoint(from.cx, from.cy, from.halfW, from.halfH, to.cx, to.cy);
-    const rawP2 = edgePoint(to.cx, to.cy, to.halfW, to.halfH, from.cx, from.cy);
-    const { index, count } = offsetByIndex.get(i)!;
-    const sortedPair = [t.from, t.to].sort();
-    const posA = regions[sortedPair[0]!];
-    const posB = regions[sortedPair[1]!];
-    const { ux, uy } = perpendicularUnit({ x: posA.cx, y: posA.cy }, { x: posB.cx, y: posB.cy });
-    const amount = parallelEdgeOffset(index, count);
-    const p1 = shiftPoint(rawP1, ux, uy, amount);
-    const p2 = shiftPoint(rawP2, ux, uy, amount);
-    parts.push(
-      connector(nextId(), scalePt(p1.x, s), scalePt(p1.y, s), scalePt(p2.x, s), scalePt(p2.y, s), ARROW_COLOR, scaledLineWidthEmu(12700, s), 'solid', 'none', 'sm', 'triangle', 'sm'),
-    );
-    if (t.label) {
-      const midX = (p1.x + p2.x) / 2;
-      const midY = (p1.y + p2.y) / 2;
-      const labelW = estimateTextWidth(t.label, pxFromHalfPt(TRANSITION_LABEL_SIZE_HALFPT)) + 12;
-      parts.push(
-        textBoxLines(nextId(), scalePt(midX - labelW / 2, s), scalePt(midY - 9, s), scalePt(labelW, s), scalePt(18, s), [t.label], scaledFontSizeHalfPt(TRANSITION_LABEL_SIZE_HALFPT, s), {
-          align: 'ctr',
-          color: ARROW_COLOR,
-        }),
-      );
-    }
-  });
-
   for (const domain of ['complex', 'complicated', 'chaotic', 'clear'] as const) {
     const { box } = regions[domain];
     if (!box) continue;
@@ -206,6 +233,23 @@ export function translateCynefinToOoxml(chart: CynefinDiagram, options: CanvasOp
       const badge = itemBadge(nextId, item, box.x + 6, itemY, s);
       parts.push(...badge.xml);
       itemY += badge.height + 4;
+    }
+  }
+
+  // Transitions over the four domains, which would hide them, and under the Confusion circle, which a diagonal one
+  // passes behind.
+  const placed = placeTransitions(chart.transitions, regions.confusion);
+  for (const { p1, p2, label } of placed) {
+    parts.push(
+      connector(nextId(), scalePt(p1.x, s), scalePt(p1.y, s), scalePt(p2.x, s), scalePt(p2.y, s), ARROW_COLOR, scaledLineWidthEmu(12700, s), 'solid', 'none', 'sm', 'triangle', 'sm'),
+    );
+    if (label) {
+      parts.push(
+        textBoxLines(nextId(), scalePt(label.x, s), scalePt(label.y, s), scalePt(label.w, s), scalePt(LABEL_H, s), [label.text], scaledFontSizeHalfPt(TRANSITION_LABEL_SIZE_HALFPT, s), {
+          align: 'ctr',
+          color: ARROW_COLOR,
+        }),
+      );
     }
   }
 

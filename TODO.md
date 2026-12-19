@@ -972,9 +972,9 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
     `test/samples.test.mjs`. Les noms des règles railroad et des éléments `eventmodeling` restent en anglais dans
     toutes les langues (les grammaires de Mermaid ne lisent que l'ASCII), comme les identifiants des participants ZenUML.
     En route : « Copier pour Word » dessine désormais le coude tourné (`bentConnector3`) et le fond sans contour
-    des icônes d'architecture (une forme à part, dessous) au lieu d'avertir. Reste avant de fusionner : revoir
-    dans Word la cynefin corrigée (texte de Clear sous le cercle) et rafraîchir la baseline visuelle `cynefin` ;
-    coller un diagramme d'architecture dans Word pour voir les icônes ;
+    des icônes d'architecture (une forme à part, dessous) au lieu d'avertir. Vu dans Word le
+    2026-12-19 : icônes d'architecture collées en formes ; cynefin, dont les transitions, cachées par les cases
+    et de longueur nulle, sont redessinées (flèches visibles, étiquettes hors des éléments) ;
   - **demandes du 2026-12-18, à faire après la fusion** : plus de « jus » sur le site (qualité des animations,
     effets de verre et autres élégances, sans nuire à `prefers-reduced-motion` ni au contraste) ; README de
     l'extension VS Code / Open VSX : la liste complète des fonctions, interface comprise, et de même pour
