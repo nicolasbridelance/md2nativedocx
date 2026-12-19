@@ -17,7 +17,7 @@ reviewer's remark is a line in brackets. `md2nativedocx` goes further: it writes
 |---|---|
 | `# Headings`, lists, **bold**, footnotes | Word's heading and list styles, the Navigation Pane, real footnotes |
 | `--toc`, `lof: true`, `lot: true` | A table of contents titled in the document's language, and Word's tables of figures and of tables, already filled in |
-| Tables | Word tables whose header row repeats on every page; optionally on their own landscape page |
+| Tables | Word tables across the full text width, columns in proportion to the dashes of the `\|---\|` line, header row repeated on every page; optionally on their own landscape page |
 | `$E = mc^2$`, `$$…$$` | Word equations you edit with Word's equation editor |
 | ` ```mermaid `, ` ```plantuml ` | Shapes with attached connectors, **SmartArt**, or **Word charts** with *Edit Data*, never a picture |
 | `![Plan](plan.png){#fig:plan}`, `: Costs {#tbl:costs}` | Numbered captions in Word's own caption fields; *Insert Table of Figures* lists them |
@@ -29,9 +29,9 @@ reviewer's remark is a line in brackets. `md2nativedocx` goes further: it writes
 | Front matter `headertext`, `footertext`, `page-numbering: "1 / 1"`, `titlepage: true` | A header and footer with real page fields ("Page 2 of 4"), and the title alone on page 1: Pandoc's own keys, so the same Markdown gives the same PDF |
 | Your company's `.docx` template | Its styles, fonts, colours, headers and footers; or page size, margins and fonts set in options |
 
-Every file is checked against the schema Word itself enforces, with Microsoft's own Open XML SDK, before you
-get it. And the road goes **both ways**: the Word add-in turns a Word document, or a selection, back into
-Markdown, its revisions into CriticMarkup and its diagrams into their Mermaid source.
+What the converter writes is checked against the schema Word itself enforces, with Microsoft's own Open XML
+SDK: on sample documents at every change, and on each of your exports in VS Code. And the road goes **both ways**: the Word add-in turns a Word document, or a selection, back into
+Markdown, its revisions into CriticMarkup and its diagrams into their Mermaid or PlantUML source, as you wrote it.
 
 **Try it in your browser, nothing to install:** <https://md2nativedocx.com/>. The conversion runs in the
 page; your text is never sent anywhere.
@@ -48,13 +48,16 @@ a SmartArt restyled from Word's own tab.*
 | Where you write | Use | Gives |
 |---|---|---|
 | Anywhere, no install | [md2nativedocx.com](https://md2nativedocx.com/) | `.docx`, `.odt`, `.pptx`, PDF or print, or *Copy for Word* to paste into an open document |
-| VS Code, VSCodium, Cursor, Windsurf | [Extension](packages/vscode-extension/README.md) ([Marketplace](https://marketplace.visualstudio.com/items?itemName=md2nativedocx.md2nativedocx), [Open VSX](https://open-vsx.org/extension/md2nativedocx/md2nativedocx)) | One click per file or per diagram; Pandoc downloaded for you |
+| VS Code, VSCodium, Cursor, Windsurf | [Extension](packages/vscode-extension/README.md) ([Marketplace](https://marketplace.visualstudio.com/items?itemName=md2nativedocx.md2nativedocx), [Open VSX](https://open-vsx.org/extension/md2nativedocx/md2nativedocx)) | One click per file or per diagram, a Word preview that follows your typing; Pandoc downloaded for you |
 | Obsidian | [Plugin](packages/obsidian/README.md) (on its way to Obsidian's plugin directory) | A note, its embeds, images and callouts, to `.docx` or `.odt` |
 | Scripts, CI, build tools | [CLI and `convert()`](packages/cli/README.md) (`@md2nativedocx/cli` on npm) | `md2nativedocx report.md -o report.docx` |
 | An AI assistant | [MCP server](packages/mcp/README.md), [skill for coding agents](plugin/README.md) | The agent writes Markdown, the person gets an editable Word file |
 | Word itself | Word add-in ([install it from its manifest](https://md2nativedocx.com/word-add-in/); Microsoft's store in preparation) | Paste Markdown as Word, copy Word as Markdown, save a document as `.md` |
 | A `.docx` you received | [md2nativedocx.com](https://md2nativedocx.com/) (open or drop it on the editor), VS Code (right-click, *Open Word Document as Markdown*) or CLI (`md2nativedocx report.docx -o report.md`) | The way back: Markdown, with its revisions, comments, pictures and diagrams (on the site, the pictures come in a `.zip` with the Markdown). For a passage only, copy it in Word and paste it on the site, or use *Paste Word as Markdown* in VS Code |
 | An existing Pandoc pipeline | [Lua filter](packages/pandoc-filter/README.md) | The diagrams, callouts, captions, cross-references and citations, in your own `pandoc` call |
+
+Every one of them reads Markdown; the site, VS Code and the CLI also open Quarto (`.qmd`), R Markdown (`.Rmd`) and a
+file holding a single diagram (`.mmd`, `.mermaid`, `.puml`, `.plantuml`).
 
 ## Diagrams: real Word objects
 
@@ -74,8 +77,9 @@ stale. Here:
 **All 32 Mermaid diagram types** are covered: flowchart, sequence, class, state, ER, Gantt, pie, mindmap,
 timeline, journey, git graph, quadrant, requirement, C4, sankey, xychart, block, packet, kanban,
 architecture, radar, treemap, venn, ishikawa, wardley, cynefin, treeView, event modeling, ZenUML, agentflow,
-use case and railroad (EBNF, ABNF, PEG). **PlantUML** sequence, mind map, WBS, Gantt, EBNF, JSON, class, object, entity-relationship, state, activity, use case, component and deployment diagrams too
-(` ```plantuml ` or ` ```puml `). Anything not understood gets a clear note in the document and a warning,
+use case and railroad (EBNF, ABNF, PEG). **PlantUML** too (` ```plantuml ` or ` ```puml `): sequence, class, object,
+entity-relationship, state, activity (both syntaxes), use case, component, deployment, mind map, WBS, Gantt, EBNF and
+JSON diagrams. Anything not understood gets a clear note in the document and a warning,
 never a silently wrong guess.
 
 | What the person receiving the document can do in Word | Diagram pasted as an image | **md2nativedocx** |
@@ -120,8 +124,11 @@ A document rarely goes out once. Someone reads it in Word, suggests changes, com
 
 - **LibreOffice (`.odt`):** `md2nativedocx report.md -o report.odt`. The document as Pandoc writes it, with
   callouts, caption and reference fields and real tracked changes; flowcharts as native LibreOffice shapes
-  with attached connectors (other diagram types: a note for now; see
-  [`docs/specs/05-libreoffice-odf-spec.md`](docs/specs/05-libreoffice-odf-spec.md)).
+  with attached connectors, and the types drawn as
+  flowcharts (PlantUML activity, use case and component diagrams, mind maps, agent flows). Other types: a note for now; see
+  [`docs/specs/05-libreoffice-odf-spec.md`](docs/specs/05-libreoffice-odf-spec.md).
+- **PDF and print:** on [md2nativedocx.com](https://md2nativedocx.com/markdown-to-pdf/), through the browser's own
+  print window, diagrams as vector graphics. For now on the site only.
 - **PowerPoint (`.pptx`):** `md2nativedocx deck.md -o deck.pptx`, one 16:9 slide per diagram, every shape
   editable ([`packages/pptx`](packages/pptx/README.md)).
 - **draw.io (`.drawio`):** `md2nativedocx doc.md -o doc.drawio`, one draw.io page per diagram: draw.io's own
@@ -134,9 +141,11 @@ A document rarely goes out once. Someone reads it in Word, suggests changes, com
 ## Word compatibility, verified, not assumed
 
 A `.docx` can be well-formed XML, render correctly in LibreOffice, and still be a file real Word refuses to
-open. `md2nativedocx` validates every export against the **exact schema Word enforces**, with Microsoft's
-own Open XML SDK (`DocumentFormat.OpenXml.Validation.OpenXmlValidator`). The result goes into the `.log`
-written next to every export: "0 errors", or the part, path and description of whatever does not conform.
+open. `md2nativedocx` is checked against the **exact schema Word enforces**, with Microsoft's own Open XML SDK
+(`DocumentFormat.OpenXml.Validation.OpenXmlValidator`): on sample documents at every change of the code, and, in
+VS Code, on every export you make. The result goes into the `.log` written next to the document: "0 errors", or the
+part, path and description of whatever does not conform. The CLI does the same once it is given the validator
+([how](packages/cli/README.md#in-scripts-and-ci)).
 Beyond the schema, scripted checks in real Word cover what a schema cannot see: connectors that stay
 attached after a move, a 30-page document's pagination, text that fits its shape (see `TESTING.md`).
 [`docs/adr/0006-dsp-drawing-fallback-spike.md`](docs/adr/0006-dsp-drawing-fallback-spike.md) tells the
@@ -162,9 +171,9 @@ add-in run it compiled to WebAssembly, in memory.
 ## Installation
 
 Nothing to install for the [browser converter](https://md2nativedocx.com/) (a recent Chrome, Edge, Firefox
-or Safari; it downloads Pandoc's engine once, about 17 MB, and keeps it). It has no page or typography
-options and leaves out images, except those of a Word document opened there; the extension and the CLI do
-everything.
+or Safari; it downloads Pandoc's engine once, about 17 MB, and keeps it). It has no settings for
+page size, margins or fonts, and leaves out images, except those of a Word document opened there; the extension and
+the CLI do both.
 
 The VS Code extension downloads Pandoc for you. The CLI needs **Node.js ≥ 18** and **Pandoc ≥ 3.1.3** on
 `PATH`:
@@ -226,14 +235,15 @@ rasterised.
 
 **Can I use my company's Word template?**
 Yes: `--reference-doc corporate.docx` (CLI) or `md2nativedocx.referenceDocument` (VS Code). Its styles, fonts,
-colours, headers and footers are used; diagrams and SmartArt follow its theme colours.
+colours, headers and footers are used (those of the front matter are then left aside, with a warning); diagrams and SmartArt follow its theme colours.
 
 **Does it need Word, a browser or Mermaid CLI installed?**
 No. It has its own diagram parser and layout engine, and needs only Pandoc, which the VS Code extension
 downloads for you.
 
 **Is the `.docx` valid for real Word?**
-Every export is checked against Word's own schema with Microsoft's Open XML SDK (see above).
+What it writes is checked against Word's own schema with Microsoft's Open XML SDK, on every export in VS Code, and
+opened in real Word before a release (see above).
 
 ## Development
 
@@ -252,7 +262,6 @@ npm run test:oxml-validate  # schema validation via Microsoft's Open XML SDK (ne
 - `VISION.md`: where the project is heading, and the three principles that guide it.
 - `HANDOVER.md`: current state of the project, what shipped, what's verified, what's next.
 - `TODO.md` (French): the open backlog, nothing else.
-- `VISION.md`: where the project is heading, and the three principles that guide it.
 - `docs/coverage.md`: what each diagram type becomes in Word, and why.
 - `docs/manual/` (French): the user manual.
 - `docs/specs/cahier_des_charges.md` (French): the **what** and **why** (spec, phases, scope).

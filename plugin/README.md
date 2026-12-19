@@ -1,7 +1,7 @@
 # md2nativedocx skill
 
 A skill that teaches an AI coding agent to write Word documents with md2nativedocx: Markdown in, a
-`.docx` (or `.odt`, `.pptx`) out, Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts.
+`.docx` (or `.odt`, `.pptx`, `.drawio`) out, Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts.
 The agent converts the whole document in one step, then fixes the diagrams the warnings point at.
 The skill itself is [`skills/md2nativedocx/SKILL.md`](skills/md2nativedocx/SKILL.md).
 

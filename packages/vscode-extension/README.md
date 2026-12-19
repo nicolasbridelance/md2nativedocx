@@ -11,7 +11,7 @@ One click exports your Markdown to a complete `.docx`, and each element arrives 
 
 | In your Markdown | In Word |
 |---|---|
-| Headings, lists, footnotes, tables, code | Word's own styles, real footnotes, table header rows repeated on each page |
+| Headings, lists, footnotes, tables, code | Word's own styles, real footnotes, tables across the full text width with their header row repeated on each page |
 | LaTeX math | Word equations, editable in Word's equation editor |
 | ` ```mermaid `, ` ```plantuml ` | Shapes with attached connectors, SmartArt, Word charts, never a picture |
 | `{#fig:x}`, `{#tbl:x}`, `@fig:x` | Numbered captions and cross-references as Word fields (F9, table of figures) |
@@ -34,7 +34,8 @@ the document to can edit in Word, without Markdown, Mermaid or you:
   SmartArt; add a step in one click.
 - **Send it with confidence:** every export is checked against Word's own file-format rules.
 
-All 32 Mermaid diagram types are supported, plus PlantUML sequence, mind map, WBS, Gantt, EBNF, JSON, class, object, entity-relationship, state, activity, use case, component and deployment diagrams (```` ```plantuml ```` blocks). (`md2nativedocx` = **M**ark**d**own **to native docx**: *native*
+All 32 Mermaid diagram types are supported, plus PlantUML sequence, class, object, entity-relationship, state, activity, use case, component, deployment, mind map, WBS, Gantt, EBNF and JSON diagrams
+(```` ```plantuml ```` blocks). (`md2nativedocx` = **M**ark**d**own **to native docx**: *native*
 means Word's own editable objects, not pictures.)
 
 <img src="https://raw.githubusercontent.com/nicolasbridelance/md2nativedocx/main/docs/showcase/wow.gif" width="720" alt="A Mermaid sankey, mindmap, Venn diagram, timeline and treemap being exported to native Word shapes with one click"/>
@@ -48,8 +49,7 @@ means Word's own editable objects, not pictures.)
 
 ## See it in action
 
-Each clip below is short and loops. They are recorded in a real VS Code window by
-`scripts/record-demos.py`, so they always show the current version.
+Each clip below is short and loops, recorded in a real VS Code window.
 
 **1. Know what each diagram becomes, then export**
 
@@ -103,7 +103,7 @@ or not.
 
 <img src="docs/demo-raw-mmd.gif" width="720" alt="A raw .mmd Mermaid file: the line at the top says what the diagram becomes, then Export to Word"/>
 
-A bare `.mmd` or `.puml` file (only the diagram, no surrounding text) works too.
+A file holding only a diagram, Mermaid (`.mmd`, `.mermaid`) or PlantUML (`.puml`, `.plantuml`), works too.
 
 **7. LibreOffice: flowcharts as native shapes**
 
@@ -111,16 +111,17 @@ A bare `.mmd` or `.puml` file (only the diagram, no surrounding text) works too.
 
 **md2nativedocx → Export to LibreOffice (.odt)** (right-click, or the command palette) writes an
 OpenDocument text: headings, tables and the rest as for Word, and each flowchart as one group of
-LibreOffice shapes whose connectors stay attached when you move a box (*F3* enters the group). Other
-diagram types are not drawn in `.odt` yet: a note says so in their place. Page and typography settings,
+LibreOffice shapes whose connectors stay attached when you move a box (*F3* enters the group). So are
+the types drawn as flowcharts (agent flows, use cases, PlantUML activity, use case, component, deployment, mind map and WBS diagrams).
+Other diagram types are not drawn in `.odt` yet: a note says so in their place. Page and typography settings,
 SmartArt and charts apply to Word only.
 
 **8. And back: a Word document as Markdown**
 
 Right-click a `.docx` in the file list, **Open Word Document as Markdown**: it opens as Markdown in a new,
 unsaved editor. A reviewer's tracked changes and comments come back as CriticMarkup (`{++…++}`, `{>>…<<}`),
-callouts as `> [!NOTE]`, and the diagrams md2nativedocx wrote as their Mermaid source, edits made in Word
-included. Its pictures are written in a folder beside it (`report-images` for `report.docx`): save the Markdown
+callouts as `> [!NOTE]`, and the diagrams md2nativedocx wrote as the Mermaid or PlantUML text you typed, `%%`
+comments included, with the edits made in Word carried into it. Its pictures are written in a folder beside it (`report-images` for `report.docx`): save the Markdown
 there too, and it shows them. Nothing next to the document is overwritten.
 
 If the document was made from a Markdown file of yours, choose **Merge Word Edits into the Original Markdown**
@@ -177,8 +178,9 @@ SmartArt graphic (each node keeps its Mermaid shape): add a step or a branch fro
 **How do I convert a Mermaid diagram to an editable Word diagram?** Open the `.md` (or `.mmd`) file, click
 **Export to Word** above the diagram. The result is native Word shapes, not a PNG.
 
-**Which Mermaid diagrams are supported?** All 32 types: flowchart, sequence, class, state, ER, Gantt, pie, mindmap,
-timeline, journey, git graph, C4, railroad, and more. PlantUML sequence, mind map, WBS, Gantt, EBNF, JSON, class, object, entity-relationship, state, activity, use case, component and deployment diagrams too; other PlantUML types get a note for now.
+**Which diagrams are supported?** All 32 Mermaid types: flowchart, sequence, class, state, ER, Gantt, pie, mindmap,
+timeline, journey, git graph, C4, railroad, and more. PlantUML sequence, class, object, entity-relationship, state, activity, use case, component, deployment, mind map, WBS, Gantt, EBNF and JSON diagrams too; other
+PlantUML types get a note for now.
 
 **Is it only for diagrams?** No. A document without any diagram exports just as completely: styles,
 footnotes, equations, captions and cross-references, citations, tracked changes and callouts all arrive as
@@ -193,8 +195,7 @@ Works on any Markdown file (`.md`, `.markdown`, Quarto `.qmd`, R Markdown `.Rmd`
 text/tables/formatting export either way — and on a file holding one diagram: Mermaid (`.mmd`, `.mermaid`) or
 PlantUML (`.puml`, `.plantuml`).
 
-1. Open a `.md`, `.qmd` or `.mmd` file, **or** just right-click one in the Explorer — no need to
-   open it first.
+1. Open one of these files, **or** just right-click it in the Explorer — no need to open it first.
 2. Click **Export to Word** or **Export to PowerPoint** (or **Export this diagram…** above a single
    diagram) — from the links in the file, the status bar item, the right-click **md2nativedocx**
    menu (Explorer, editor, or the editor tab itself), or the Command Palette.
@@ -207,13 +208,16 @@ time (`notes 2026-12-10 14-32.docx`), so a new export never replaces one that ma
 `md2nativedocx.referenceDocument` points at a company Word template to match its fonts/colors/
 styles; `md2nativedocx.smartArt.enabled` (default: on) turns an eligible diagram into a native
 SmartArt graphic instead of OOXML canvas shapes;
+`md2nativedocx.diagramSource.enabled` (default: on) keeps each diagram's Mermaid or PlantUML text inside the
+`.docx`, unseen in Word, so it comes back as you wrote it — turn it off when that text says more than the
+drawing (a `%%` comment);
 `md2nativedocx.wordCompatibilityCheck.enabled` (default: on) validates every export against Word's
 own schema and reports the result in its `.log` file; `md2nativedocx.sandbox.enabled` (default: off)
 is for Markdown you did not write: Pandoc then reads no image, file, URL or network share the document
 names, and images are left out with a warning. Turned on at any level, a repository's settings cannot
 turn it off.
 
-**Word preview.** The **Open Word Preview to the Side** button at the top of a `.md`, `.qmd` or `.mmd` file
+**Word preview.** The **Open Word Preview to the Side** button at the top of a Markdown or diagram file
 (also in the md2nativedocx menu and the Command Palette) shows the document as Word will: the same
 styles, every diagram as it will be drawn, SmartArt included. It follows your typing (only the part you
 changed is drawn again) and stays at the same place as the editor both ways; a click in the preview puts
@@ -245,12 +249,10 @@ principle as Mermaid's own renderer) → Word drawing objects, with connectors g
 (`stCxn`/`endCxn`: they follow the box when you move it in Word). Lua filters turn callouts, captions and
 cross-references, citations and CriticMarkup into Word's table styles, fields and revisions.
 
-**100% local processing**: no network calls, no content sent to any third-party service —
-Pandoc and the translation engine run entirely on your machine.
-
-**Bonus already included, no code written for it**: your LaTeX formulas (`$E=mc^2$`,
-`$$\int_0^1 x^2\,dx$$`) also become native, editable Word equations — Pandoc already does this on
-its own. Same philosophy as the diagrams, one level above a flattened image.
+**100% local processing**: your documents are never sent anywhere. Pandoc and the translation engine run on
+your machine; the extension itself only goes online to download Pandoc and Microsoft's .NET runtime once, when they
+are missing (see *Prerequisites*). Pandoc fetches an image only if your Markdown names one by its URL, and never
+with `md2nativedocx.sandbox.enabled` on.
 
 ## Prerequisites
 
@@ -316,7 +318,10 @@ contact IT for an exception — rather than the generic "Pandoc could not be fou
 - The Word preview leaves images out, and on a screen at 100 % scaling its text is less crisp once the
   page is shrunk to fit a narrow panel: the page is shrunk whole, so that lines still break where Word's do.
 - No whole-folder export: select the files in the Explorer to export several at once.
-- In `.odt` (LibreOffice), only flowcharts are drawn so far; the 28 other types become a note.
+- In `.odt` (LibreOffice), only flowcharts and the types drawn as flowcharts are drawn so far; the others become
+  a note. Headers, footers and the title page are for `.docx` only.
+- No PDF and no draw.io export from VS Code: [md2nativedocx.com](https://md2nativedocx.com/markdown-to-pdf/) prints to
+  PDF, and the [command line](https://www.npmjs.com/package/@md2nativedocx/cli) writes `.drawio` files.
 
 Roadmap and full positioning details: see the
 [monorepo README](https://github.com/nicolasbridelance/md2nativedocx#readme).

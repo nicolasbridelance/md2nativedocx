@@ -3,7 +3,7 @@
 Pandoc Lua filters of `md2nativedocx` (**Markdown → native Word, diagrams included**). `md2nativedocx.lua` converts ` ```mermaid ` and ` ```plantuml ` code blocks into native OOXML/DrawingML fragments
 via the [`@md2nativedocx/core`](https://www.npmjs.com/package/@md2nativedocx/core) engine, and loads the
 filters that turn callouts into styled tables (`callouts.lua`), captions and `@fig:x` into Word fields
-(`crossrefs.lua`), `[@key]` into formatted citations (`citations.lua`) and CriticMarkup into tracked changes
+and `lof` / `lot` into Word's tables of figures (`crossrefs.lua`), `[@key]` into formatted citations (`citations.lua`) and CriticMarkup into tracked changes
 and comments (`criticmarkup.lua`; its delimiters are first protected by the CLI). A
 dependency of [`@md2nativedocx/cli`](https://www.npmjs.com/package/@md2nativedocx/cli), not meant
 to be installed directly by most users.

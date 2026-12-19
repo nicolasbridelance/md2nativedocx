@@ -26,7 +26,8 @@ Simplified Chinese, and English otherwise.
 
 | In the note | In the document |
 |---|---|
-| ` ```mermaid ` and ` ```plantuml ` blocks | Editable shapes, SmartArt or native charts (`.odt`: flowcharts as shapes) |
+| ` ```mermaid ` and ` ```plantuml ` blocks | Editable shapes, SmartArt or native charts (`.odt`: flowcharts and the types drawn as flowcharts) |
+| Tables | Word tables across the full text width |
 | Callouts `> [!info] Title` | Coloured boxes with their title |
 | `==highlight==` | Highlighted text |
 | `[[Note]]`, `[[Note\|alias]]`, `[[Note#Heading]]` | The link's text, as Obsidian shows it |

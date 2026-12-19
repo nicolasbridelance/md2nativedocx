@@ -72,6 +72,7 @@ Options:
                         any the Markdown names. Repeat it for several files
   --csl <file>          Citation style (.csl). Default: Chicago author-date
   --no-smartart         Draw the diagrams that would be SmartArt as shapes
+  --no-diagram-source   Do not keep each diagram's Mermaid or PlantUML text, unseen, in the .docx
   --sandbox             For Markdown you did not write (see Requirements)
   --merge-into <file>   .docx to .md only: the Markdown the .docx was made from
   --images <folder>     .docx to .md only: where the pictures go (default <output>-images)
@@ -126,8 +127,8 @@ as it is.
 | Exit code | Meaning |
 |---|---|
 | `0` | The document was written. Warnings, if any, are on stderr and in `<output>.log` |
-| `1` | Conversion failed (Pandoc error, unreadable input); no document written |
-| `2` | Usage error: unknown option, a `--lang` that is not a language tag, unsupported output extension, `-o` naming the input, missing `--reference-doc`, output locked by Word |
+| `1` | No document: input not found or unreadable, Pandoc missing or failed, post-processing failed |
+| `2` | Usage error: unknown option, missing input or `-o`, a path outside the working directory, a `--lang` that is not a language tag, unsupported output extension, `-o` naming the input, missing `--reference-doc`, output locked by Word |
 
 What exit `0` does **not** tell you:
 
@@ -146,7 +147,8 @@ kept, the problem is reported on stderr, and the exit code stays `0`.
 ## What the document gets
 
 Pandoc reads the Markdown and writes headings, lists, tables, footnotes, code and LaTeX math (as Word
-equations). On top of that:
+equations); a table takes the full text width, its columns in proportion to the dashes of its `|---|` line. On top of
+that:
 
 | In the Markdown | In the `.docx` |
 |---|---|
@@ -184,7 +186,7 @@ md2nativedocx report.md -o report.odt
 Writes an OpenDocument text for LibreOffice: the document as Pandoc converts it, and each flowchart as one
 group of native LibreOffice shapes (boxes, diamonds, cylinders…) with connectors attached to them, which
 follow a box you move (*F3* enters the group), subgraphs as containers, `classDef`/`style`/`linkStyle`
-colours kept. Other diagram types become a note in their place for now. The page is A4 with 2.54 cm
+colours kept. So are the types drawn as flowcharts (agent flows, use cases, PlantUML activity, use case, component, deployment, mind map and WBS diagrams). Other diagram types become a note in their place for now. The page is A4 with 2.54 cm
 margins; the page and typography variables below, SmartArt and charts apply to `.docx` only. Pandoc
 writes the whole file, with a reference document and template shipped in `assets/` (see
 `THIRD_PARTY_NOTICES.md` for the template's BSD-3 notice).
@@ -202,8 +204,8 @@ Writes one draw.io file (diagrams.net), one page per diagram, named after the di
 heading before it (the file name, for a `.mmd` or `.puml`). Each page is draw.io's own shapes (diamonds,
 cylinders, stick figures…), connectors attached to them that follow a shape you move, and subgraphs as
 containers that carry their contents; `classDef`/`style`/`linkStyle` colours kept. Flowcharts and the types
-drawn as flowcharts (PlantUML activity, use case, component and mind map diagrams, agent flows, use case
-diagrams), and class diagrams (Mermaid and PlantUML) as draw.io's UML classes, one row per member, for now;
+drawn as flowcharts (PlantUML activity, use case, component, deployment, mind map and WBS diagrams, agent flows, use
+cases), and class diagrams (Mermaid and PlantUML) as draw.io's UML classes, one row per member, for now;
 any other type becomes a page holding a note, and a warning. Text outside diagrams is not
 exported. Pandoc is not involved. The file is plain, uncompressed XML: it reads in a Git diff.
 
@@ -297,14 +299,6 @@ A document whose front matter declares a right-to-left language (`lang: ar`, `he
 `dir:` is written right to left, as with `dir: rtl`: paragraphs, headings and tables read right to left in
 Word. Put `dir: ltr` to keep it left to right. Only the Markdown's own `lang:` counts: `--lang ar-SA` sets the
 language Word checks, never the direction.
-
-## Exit codes
-
-| Code | Meaning |
-|---|---|
-| `0` | Written. Diagram warnings, if any, are on stderr and in the `.log` next to the output. |
-| `1` | No document: input file not found, Pandoc missing or failed, post-processing failed. |
-| `2` | Bad command line: unknown option, missing input or `-o`, a path outside the working directory. |
 
 ## Very large diagrams
 

@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "md2nativedocx",
-      "description": "Markdown to Word (.docx), LibreOffice (.odt) and PowerPoint (.pptx), Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts.",
+      "description": "Markdown to Word (.docx), LibreOffice (.odt), PowerPoint (.pptx) and draw.io, Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts.",
       "source": "./plugin",
       "category": "productivity"
     }

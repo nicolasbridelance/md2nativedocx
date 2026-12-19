@@ -1,6 +1,6 @@
 ---
 name: md2nativedocx
-description: Turn Markdown into a Word document (.docx) whose Mermaid and PlantUML diagrams are native, editable Word shapes, SmartArt and charts, never pictures; also LibreOffice (.odt) and PowerPoint (.pptx). Use when the user asks for a Word document or a .docx (a report, a specification, a procedure, meeting notes to hand over), for diagrams they can edit in Word, LibreOffice or PowerPoint, or to convert a Markdown file to one of these formats.
+description: Turn Markdown into a Word document (.docx) whose Mermaid and PlantUML diagrams are native, editable Word shapes, SmartArt and charts, never pictures; also LibreOffice (.odt), PowerPoint (.pptx) and draw.io (.drawio). Use when the user asks for a Word document or a .docx (a report, a specification, a procedure, meeting notes to hand over), for diagrams they can edit in Word, LibreOffice, PowerPoint or draw.io, or to convert a Markdown file to one of these formats.
 ---
 
 # Markdown to Word, diagrams editable
@@ -63,14 +63,15 @@ What each type becomes:
 |---|---|
 | SmartArt, when the diagram fits one | a `flowchart` that is a chain, one loop or a tree (no `subgraph`, no merge); `mindmap`; `timeline`; `journey`; `kanban`; `treeView-beta`; a `classDiagram` with inheritance only; a `stateDiagram` that is a chain or a loop; a `gitGraph` on one branch |
 | Word chart, data editable | `pie`, `xychart-beta`, `radar-beta` |
-| Shapes and connectors | every other diagram: `sequenceDiagram`, `erDiagram`, `gantt`, `C4…`, `architecture-beta`, `block-beta`, `quadrantChart`, `sankey-beta`, `requirementDiagram`, any flowchart with subgraphs… and PlantUML sequence, class, state, activity, use case, component and deployment diagrams |
+| Shapes and connectors | every other diagram: `sequenceDiagram`, `erDiagram`, `gantt`, `C4…`, `architecture-beta`, `block-beta`, `quadrantChart`, `sankey-beta`, `requirementDiagram`, any flowchart with subgraphs… and PlantUML sequence, class, object, entity-relationship, state, activity, use case, component, deployment, mind map, WBS, Gantt, EBNF and JSON diagrams |
 
 Keep labels short (a few words): long labels shrink the text. A diagram over 500 nodes or 800 edges is
 replaced by a note.
 
 ## 3. Convert
 
-Run the command from the folder that holds the Markdown; input and output must stay inside it.
+Run the command from the folder that holds the Markdown; input and output must stay inside it. The input may also be
+a file holding one diagram (`.mmd`, `.mermaid`, `.puml`, `.plantuml`), Quarto (`.qmd`) or R Markdown (`.Rmd`).
 
 ```sh
 npx -y @md2nativedocx/cli report.md -o report.docx
@@ -78,11 +79,12 @@ npx -y @md2nativedocx/cli report.md -o report.docx
 
 | Option | Use |
 |---|---|
-| `-o file.odt` / `-o file.pptx` / `-o file.drawio` | LibreOffice document (flowcharts as shapes) / one slide per diagram / one draw.io page per flowchart |
+| `-o file.odt` / `-o file.pptx` / `-o file.drawio` | LibreOffice document (flowcharts as shapes, most other types as a note) / one slide per diagram / one draw.io page per flowchart or class diagram (other types: a note) |
 | `--reference-doc template.docx` | the user's Word template: styles, page, headers |
 | `--toc` | a table of contents |
 | `--lang fr-FR` | document language when the front matter sets none |
 | `--no-smartart` | flowcharts as shapes, never SmartArt: for a document whose Word edits will be merged back (`--merge-into`) |
+| `--no-diagram-source` | the diagrams' text must not travel in the `.docx` (it is kept there, unseen, by default): a `%%` comment says more than the drawing |
 | `--sandbox` | the Markdown came from somewhere else: Pandoc then reads no image, file, URL or network share it names |
 
 Exit code `0` means the document was written, warnings or not; `1` a conversion failure (Pandoc missing

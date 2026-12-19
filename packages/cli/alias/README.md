@@ -7,8 +7,8 @@ npx md2nativedocx report.md -o report.docx
 ```
 
 This package only runs [`@md2nativedocx/cli`](https://www.npmjs.com/package/@md2nativedocx/cli), at the
-same version: Markdown to Word (`.docx`), PowerPoint (`.pptx`) and LibreOffice (`.odt`), with Mermaid and
-PlantUML diagrams turned into native shapes, SmartArt and charts that stay editable. Options, Pandoc
+same version: Markdown to Word (`.docx`), PowerPoint (`.pptx`), LibreOffice (`.odt`) and draw.io (`.drawio`), with Mermaid and
+PlantUML diagrams turned into native shapes, SmartArt and charts that stay editable, and Word back to Markdown. Options, Pandoc
 requirement and security notes are in the CLI's
 [README](https://github.com/nicolasbridelance/md2nativedocx/tree/main/packages/cli#readme). To use it as a
 library (`convert()`), depend on `@md2nativedocx/cli` directly.

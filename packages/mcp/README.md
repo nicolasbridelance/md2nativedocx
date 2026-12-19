@@ -4,7 +4,7 @@ MCP server (stdio) over md2nativedocx. Two tools, no document logic of its own:
 
 | Tool | Does | Calls |
 |---|---|---|
-| `render_diagram` | Renders one Mermaid (or PlantUML sequence, mind map, WBS, Gantt, EBNF, JSON, class, object, entity-relationship, state, activity, use case, component or deployment) diagram; returns its kind, detected type, warnings, notes, and the XML fragment on request | `renderDiagram()` from `@md2nativedocx/core` |
+| `render_diagram` | Renders one Mermaid (or PlantUML sequence, class, object, entity-relationship, state, activity, use case, component, deployment, mind map, WBS, Gantt, EBNF or JSON) diagram; returns its kind, detected type, warnings, notes, and the XML fragment on request | `renderDiagram()` from `@md2nativedocx/core` |
 | `convert_document` | Converts Markdown to a `.docx` written under the server root; returns the path and the warnings, each with its diagram number and Markdown line (`diagnostics`), and the notes that need no fix | `convert()` from `@md2nativedocx/cli` (needs Pandoc) |
 
 ```json
@@ -20,6 +20,9 @@ meant to be assembled into a document by hand.
 `convert_document` also takes `toc`, `smartArt` and `landscapeDiagrams` (off by default): a flowchart moves
 to a landscape page only when that takes its text from below 7 pt to 7 pt or more; the page before may be
 left partly empty. Without it, the "text too small" warning says when it would help.
+
+The Markdown's front matter sets the rest: `title`, `author`, `lang`, and for a report to print or file `headertext`,
+`footertext`, `page-numbering: "1 / 1"`, `titlepage: true`, `lof: true` and `lot: true` (lists of figures and tables).
 
 ````json
 { "markdown": "# Release report\n\n```mermaid\nflowchart LR\n  A --> B\n```\n...", "outputPath": "report.docx" }
