@@ -15,7 +15,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, relative } from 'node:path';
-import { convert, ConversionError } from './convert.mjs';
+import { convert, ConversionError, pandocMissingMessage } from './convert.mjs';
 import { CliError, assertNotSameFile, resolveSafePath } from './cliSupport.mjs';
 import { pictureFolder, writePictures } from './pictureFolder.mjs';
 import { writeOutputSafely } from './writeOutputSafely.mjs';
@@ -69,8 +69,7 @@ export function pandocRunner(pandocBin, timeoutMs, { cwd, env, sandbox = true } 
       if (run.error) {
         const missing = /** @type {{ code?: string }} */ (run.error).code === 'ENOENT';
         throw new ConversionError(
-          // Same wording as convert()'s, which the VS Code extension recognises (`Pandoc failed (exit ENOENT)`).
-          missing ? `Pandoc failed (exit ENOENT): ${pandocBin} was not found; install Pandoc 3.1.3 or later, or set MD2NATIVEDOCX_PANDOC_BIN` : `Pandoc could not run: ${run.error.message}`,
+          missing ? pandocMissingMessage(pandocBin) : `Pandoc could not run: ${run.error.message}`,
           { stage: 'pandoc', cause: run.error },
         );
       }

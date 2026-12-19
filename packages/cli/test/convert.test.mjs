@@ -113,7 +113,7 @@ test('convert(): a missing Pandoc is a ConversionError at the pandoc stage', asy
   await assert.rejects(convert(CHAIN, { pandocBin: '/nonexistent/pandoc' }), (err) => {
     assert.ok(err instanceof ConversionError);
     assert.equal(err.stage, 'pandoc');
-    assert.match(err.message, /^Pandoc failed \(exit ENOENT\)$/);
+    assert.match(err.message, /^Pandoc failed \(exit ENOENT\): \/nonexistent\/pandoc was not found; install Pandoc/);
     return true;
   });
 });

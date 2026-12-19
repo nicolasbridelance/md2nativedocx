@@ -186,6 +186,14 @@ function landscapeSettings(options, layout) {
   };
 }
 
+/**
+ * What to tell someone without Pandoc. The VS Code extension recognises its start (`Pandoc failed (exit ENOENT)`).
+ * @param {string} bin
+ */
+export function pandocMissingMessage(bin) {
+  return `Pandoc failed (exit ENOENT): ${bin} was not found; install Pandoc 3.1.3 or later (https://pandoc.org/installing.html), or set MD2NATIVEDOCX_PANDOC_BIN`;
+}
+
 function runPandoc(bin, args, { cwd, env, timeoutMs }) {
   return new Promise((resolvePromise, reject) => {
     // `timeout: 0` (the default) means no limit. On expiry Node kills Pandoc; a bridge process the filter
@@ -197,7 +205,8 @@ function runPandoc(bin, args, { cwd, env, timeoutMs }) {
           reject(new ConversionError(`Pandoc timed out after ${timeoutMs} ms`, { stage: 'pandoc', pandocStderr: stderr ?? '', cause: err }));
           return;
         }
-        reject(new ConversionError(`Pandoc failed (exit ${err.code ?? '?'})`, { stage: 'pandoc', pandocStderr: stderr ?? '', cause: err }));
+        const message = err.code === 'ENOENT' ? pandocMissingMessage(bin) : `Pandoc failed (exit ${err.code ?? '?'})`;
+        reject(new ConversionError(message, { stage: 'pandoc', pandocStderr: stderr ?? '', cause: err }));
       } else {
         resolvePromise(stderr ?? '');
       }
