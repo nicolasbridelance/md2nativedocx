@@ -296,6 +296,11 @@ what several models say, then check it on the screen. It was tried on a known de
 window for `.md` files): all three gave it 2 out of 5, and 5 once corrected. It does not see small misalignments:
 those are measured in `test:site-a11y`.
 
+`npm run judge:ui -- --pane` (about $0.03; `npm run build:site -w packages/word-addin` first) does the same for five
+gestures in the Word add-in's pane, shown in a browser with a stand-in for Word (`scripts/lib/fake-word.mjs`). It judges
+the pane's words, not what reaches the document, which only real Word shows. Neither run belongs in CI or in a hook: run
+one once, after a visible change to a journey, not after each fix.
+
 ## Anti-pattern avoided: timestamped accumulation
 
 `test-corpus/output/simple/` used to create a timestamped subdirectory on **every** `npm test`

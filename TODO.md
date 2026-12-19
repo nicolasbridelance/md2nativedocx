@@ -198,6 +198,8 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   sous la grande capture charge un autre exemple que celui de la capture, et le mot laisse attendre une
   démonstration ; le texte prérempli de « Convertir un document » n'est pas annoncé comme un exemple ; après « Copier
   pour Word », la note parle d'un « fichier téléchargé » qui n'existe pas encore.
+- [ ] **Volet Word : carte après un collage** (`judge:ui -- --pane`, 2026-12-19 ; un modèle sur trois) : « Collé : 1
+  diagramme (1 SmartArt). » ne dit pas que le texte et les tableaux sont arrivés aussi. Mineur, à trancher.
 - [ ] **`lang: zh-CN` dans le Markdown** : Pandoc cherche `translations/zh.yaml`, qu'il n'a pas (ses fichiers sont
   `zh-Hans` et `zh-Hant`), et avertit « Could not load translations for zh-CN ». La langue passée par la page ne le
   déclenche pas. Faire correspondre `zh-CN`/`zh-SG` à `zh-Hans` et `zh-TW`/`zh-HK` à `zh-Hant` pour les traductions,

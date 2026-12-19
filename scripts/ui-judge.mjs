@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Asks vision models whether the site is understood by someone who has never seen it, through OpenRouter. It finds
+ * Asks vision models whether the site, or the Word add-in's pane, is understood by someone who has never seen it, through OpenRouter. It finds
  * questions to look at; it proves nothing, so it has no pass or fail, and is not in CI.
  *
  * A model shown a finished screen explains it away. So each click is judged in two steps, in the same conversation:
@@ -12,9 +12,11 @@
  *   npm run build:site -w packages/web
  *   node scripts/ui-judge.mjs [--lang fr] [--only word-to-markdown,download] [--models a,b] [--dist <folder>]
  *                             [--out <folder>] [--env <file>]
+ *   With --pane, the add-in's pane in a stand-in for Word (lib/fake-word.mjs), built by
+ *   npm run build:site -w packages/word-addin
  *
  * The key is OPENROUTER_API_KEY, from the environment or from a .env file (--env, default the repository's). What
- * leaves the machine: screenshots of the public site with this project's own sample documents, nothing else.
+ * leaves the machine: screenshots of the public site or pane with this project's own sample documents, nothing else.
  * Needs Edge or Chrome.
  */
 
@@ -23,6 +25,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fakeOfficeScript, OFFICE_URL } from './lib/fake-word.mjs';
 import { closeBrowser, connect, connectBrowser, debuggingPort, findBrowser, preparePage, serveSite, sleep } from './lib/browser.mjs';
 
 /** Journeys played at once, each in its own browser context: its own storage, as a first visit. */
@@ -61,6 +64,22 @@ const STEPS = [
   },
 ];
 
+/** An answer of an AI assistant, as someone copies it into the pane. */
+const COPIED = '# Project kickoff\n\nThree steps, **one owner** each.\n\n```mermaid\nflowchart LR\n  A[Draft] --> B{Approved?}\n  B -->|yes| C[Publish]\n  B -->|no| D[Rework]\n```\n\n| Step | Owner |\n|---|---|\n| Draft | Ana |\n| Publish | Tom |\n';
+const PASTED = `document.getElementById('card').checkVisibility() && document.getElementById('card').dataset.state !== 'busy'`;
+
+/**
+ * The same for the add-in's pane. `paste`: Ctrl+V of {@link COPIED} in the control, rather than a click alone.
+ * @type {(typeof STEPS[number] & { paste?: boolean, isProtected?: boolean, after?: string })[]}
+ */
+const PANE_STEPS = [
+  { id: 'pane-paste', goal: 'You have just installed this add-in. You copied an answer of an AI assistant, in Markdown with a diagram, and you want it in the Word document you are writing.', click: '#entry', paste: true, wait: PASTED, after: 'In the document, the title, the text, the table and the diagram, as a SmartArt, have appeared at the cursor. The Word → Markdown part of the pane follows a moment later.' },
+  { id: 'pane-protected', goal: 'You want the Markdown you copied in a document a colleague sent you.', before: (p) => p.press('#welcome-done'), click: '#entry', paste: true, isProtected: true, wait: PASTED, after: 'Nothing has changed in the document.' },
+  { id: 'pane-file', goal: 'You have a Markdown file on your computer and you want its content in your document.', before: (p) => p.press('#welcome-done'), click: '#file-pick' },
+  { id: 'pane-copy', goal: 'You want to give the content of your Word document to an AI assistant, as Markdown.', before: (p) => p.press('#welcome-done'), click: '#live-copy', after: 'The clipboard now holds the whole document in Markdown.' },
+  { id: 'pane-settings', goal: 'You would like the processes of your Markdown to arrive as Word SmartArt in a more colourful style.', before: (p) => p.press('#welcome-done'), click: '#nav-settings' },
+];
+
 /** @typedef {ReturnType<typeof driver>} Page */
 
 /** The page as a visitor uses it: real clicks, and a record of what happens outside the page. */
@@ -91,6 +110,10 @@ function driver(cdp) {
       await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...mouse });
       await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...mouse });
       await sleep(900); // the panel unfolds and the page scrolls
+    },
+    /** Ctrl+V of `text` in a control that has the focus. */
+    async paste(selector, text) {
+      await cdp.eval(`(() => { const clipboardData = new DataTransfer(); clipboardData.setData('text/plain', ${JSON.stringify(text)}); document.querySelector(${JSON.stringify(selector)}).dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })); })()`);
     },
     /** The converter open on the text of a first visit. */
     async ready() {
@@ -133,7 +156,9 @@ async function fileWindow(cdp, backendNodeId) {
 
 // --- the models ---------------------------------------------------------------------------------------------
 
-const PERSONA = (language) => `You are testing a website you have never seen before. You work in an office, use Word every day, know roughly what Markdown is, and are not a developer. You read the page in ${language}. Judge only what you see and are told; do not be polite, do not invent problems: a clear step gets a high score and no problem. Answer with a JSON object only, its texts written in ${language}.`;
+const SITE = 'a website you have never seen before';
+const PANE = 'an add-in you have never seen before: a narrow pane at the right of the Word window, where your document is open (the screenshots show the pane only)';
+const PERSONA = (language, subject) => `You are testing ${subject}. You work in an office, use Word every day, know roughly what Markdown is, and are not a developer. You read it in ${language}. Judge only what you see and are told; do not be polite, do not invent problems: a clear step gets a high score and no problem. Answer with a JSON object only, its texts written in ${language}.`;
 const image = (data) => ({ type: 'image_url', image_url: { url: `data:image/png;base64,${data}` } });
 
 /** @returns {Promise<{ text: string, json: any, cost: number }>} */
@@ -160,23 +185,23 @@ async function ask(key, model, messages) {
 }
 
 /** The two steps for one model: the expectation is written before the result is shown. */
-async function judge(key, model, language, seen) {
+async function judge(key, model, language, subject, seen) {
   const messages = [
-    { role: 'system', content: PERSONA(language) },
-    { role: 'user', content: [{ type: 'text', text: `${seen.goal}\nThis is your screen. You are about to click "${seen.label}".\nWhat do you expect to happen? Answer {"expectation": "one or two sentences", "right_control": true or false, whether it is the control you would have chosen for this goal, "other_control": "the one you would have chosen instead, or empty"}.` }, image(seen.before)] },
+    { role: 'system', content: PERSONA(language, subject) },
+    { role: 'user', content: [{ type: 'text', text: `${seen.goal}\nThis is your screen. You are about to ${seen.action}.\nWhat do you expect to happen? Answer {"expectation": "one or two sentences", "right_control": true or false, whether it is the control you would have chosen for this goal, "other_control": "the one you would have chosen instead, or empty"}.` }, image(seen.before)] },
   ];
   const first = await ask(key, model, messages);
   messages.push({ role: 'assistant', content: first.text });
-  messages.push({ role: 'user', content: [{ type: 'text', text: `You clicked. Outside the page: ${seen.outside}\nThis is your screen now.\nAnswer {"score": 1 to 5 (5: exactly what you expected and you know what to do next; 3: you hesitate; 1: lost, or it looks like a mistake), "problem": "what is confusing, quoting the words on screen, or empty", "next": "what you would do next", "fix": "the smallest change that would remove the confusion, or empty"}.` }, image(seen.after)] });
+  messages.push({ role: 'user', content: [{ type: 'text', text: `You did it. Outside the page: ${seen.outside}\nThis is your screen now.\nAnswer {"score": 1 to 5 (5: exactly what you expected and you know what to do next; 3: you hesitate; 1: lost, or it looks like a mistake), "problem": "what is confusing, quoting the words on screen, or empty", "next": "what you would do next", "fix": "the smallest change that would remove the confusion, or empty"}.` }, image(seen.after)] });
   const second = await ask(key, model, messages);
   return { model, ...first.json, ...second.json, score: Number(second.json.score), cost: first.cost + second.cost };
 }
 
-function report(steps, lang, models) {
+function report(steps, lang, models, isPane) {
   const mean = (s) => s.answers.reduce((sum, a) => sum + a.score, 0) / (s.answers.length || 1);
-  const lines = [`# Is the site understood? (/${lang}/)`, '', `Models: ${models.join(', ')}. Scores from 1 (lost) to 5 (as expected), lowest first. An opinion to check, not a verdict.`, ''];
+  const lines = [`# Is the ${isPane ? 'pane' : 'site'} understood? (${lang})`, '', `Models: ${models.join(', ')}. Scores from 1 (lost) to 5 (as expected), lowest first. An opinion to check, not a verdict.`, ''];
   for (const step of [...steps].sort((a, b) => mean(a) - mean(b))) {
-    lines.push(`## ${step.id}: ${step.answers.length ? mean(step).toFixed(1) : 'no answer'}`, '', `Goal: ${step.goal}`, '', `Click: "${step.label}". ${step.outside}`, '', `Screens: ${step.id}-before.png, ${step.id}-after.png`, '');
+    lines.push(`## ${step.id}: ${step.answers.length ? mean(step).toFixed(1) : 'no answer'}`, '', `Goal: ${step.goal}`, '', `Action: ${step.action}. ${step.outside}`, '', `Screens: ${step.id}-before.png, ${step.id}-after.png`, '');
     for (const a of step.answers) {
       lines.push(`- **${a.model}: ${a.score}**`, `  - expected: ${a.expectation}`);
       if (a.right_control === false) lines.push(`  - would rather have clicked: ${a.other_control}`);
@@ -206,10 +231,13 @@ async function main() {
   const only = option('only', '').split(',').filter(Boolean);
   const dist = resolve(option('dist', join(ROOT, 'packages', 'web', 'dist')));
   const out = resolve(option('out', mkdtempSync(join(tmpdir(), 'ui-judge-'))));
-  const steps = STEPS.filter((s) => only.length === 0 || only.includes(s.id));
+  const isPane = process.argv.includes('--pane');
+  const paneDist = join(ROOT, 'packages', 'word-addin', 'dist');
+  const all = isPane ? PANE_STEPS : STEPS;
+  const steps = all.filter((s) => only.length === 0 || only.includes(s.id));
   const key = apiKey(option('env', join(ROOT, '.env')));
   const browser = findBrowser();
-  const missing = !(lang in LANGUAGES) ? `unknown language ${lang}` : steps.length === 0 ? `no such step; there are ${STEPS.map((s) => s.id).join(', ')}` : !key ? 'no OPENROUTER_API_KEY' : !browser ? 'neither Edge nor Chrome found' : !existsSync(join(dist, 'index.html')) ? 'no built site; run npm run build:site -w packages/web first' : '';
+  const missing = !(lang in LANGUAGES) ? `unknown language ${lang}` : steps.length === 0 ? `no such step; there are ${all.map((s) => s.id).join(', ')}` : !key ? 'no OPENROUTER_API_KEY' : !browser ? 'neither Edge nor Chrome found' : !existsSync(join(dist, 'index.html')) ? 'no built site; run npm run build:site -w packages/web first' : isPane && !existsSync(join(paneDist, 'pane.html')) ? 'no built pane; run npm run build:site -w packages/word-addin first' : '';
   if (missing) {
     console.error(`ui-judge: ${missing}.`);
     process.exitCode = 1;
@@ -217,7 +245,7 @@ async function main() {
   }
   mkdirSync(out, { recursive: true });
 
-  const { server, site } = await serveSite(dist);
+  const { server, site } = await serveSite(dist, isPane ? { '/word': paneDist } : {});
   const profile = mkdtempSync(join(tmpdir(), 'ui-judge-browser-'));
   const downloads = mkdtempSync(join(tmpdir(), 'ui-judge-downloads-'));
   const child = spawn(browser, [`--user-data-dir=${profile}`, '--headless=new', '--remote-debugging-port=0', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
@@ -234,26 +262,33 @@ async function main() {
       await preparePage(tab);
       await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads, browserContextId });
       await cdp.send('Browser.grantPermissions', { origin: site, browserContextId, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
-      await tab.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+      await tab.send('Emulation.setDeviceMetricsOverride', isPane ? { width: 350, height: 800, deviceScaleFactor: 2, mobile: false } : { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
       await tab.send('Emulation.setFocusEmulationEnabled', { enabled: true }); // several tabs, each as if in front
       await tab.send('Page.setInterceptFileChooserDialog', { enabled: true });
       const page = driver(tab);
-      await tab.goto(`${site}/${lang === 'en' ? '' : `${lang}/`}`);
+      if (isPane) {
+        const body = Buffer.from(await fakeOfficeScript(SAMPLE_DOCX, { lang, isProtected: step.isProtected })).toString('base64');
+        tab.on('Fetch.requestPaused', (e) => void tab.send('Fetch.fulfillRequest', { requestId: e.requestId, responseCode: 200, responseHeaders: [{ name: 'content-type', value: 'text/javascript; charset=utf-8' }], body }));
+        await tab.send('Fetch.enable', { patterns: [{ urlPattern: OFFICE_URL }] });
+        await tab.goto(`${site}/word/pane.html`);
+        await page.until(`document.getElementById('live-text').checkVisibility()`); // the engine is ready, the document read
+      } else await tab.goto(`${site}/${lang === 'en' ? '' : `${lang}/`}`);
       await step.before?.(page);
       await page.outside(); // what led here is not what is judged
-      const label = (await tab.eval(`document.querySelector(${JSON.stringify(step.click)}).innerText`)).replace(/\s+/g, ' ').trim();
+      const label = (await tab.eval(`(({ innerText, placeholder }) => innerText || placeholder)(document.querySelector(${JSON.stringify(step.click)}))`)).replace(/\s+/g, ' ').trim();
       const before = await page.shot();
       await page.press(step.click);
+      if (step.paste) await page.paste(step.click, COPIED);
       if (step.wait) await page.until(step.wait);
       const after = await page.shot();
-      const seen = { id: step.id, goal: step.goal, label, before, after, outside: await page.outside(), answers: [], errors: [] };
+      const seen = { id: step.id, goal: step.goal, action: step.paste ? `click in the box "${label}" and press Ctrl+V` : `click "${label}"`, before, after, outside: step.after ?? (await page.outside()), answers: [], errors: [] };
       tab.close();
       await cdp.send('Target.disposeBrowserContext', { browserContextId });
       writeFileSync(join(out, `${step.id}-before.png`), Buffer.from(before, 'base64'));
       writeFileSync(join(out, `${step.id}-after.png`), Buffer.from(after, 'base64'));
       results.push(seen);
       // The models answer while the next screens are taken.
-      for (const model of models) asked.push(judge(key, model, LANGUAGES[lang], seen).then((a) => void seen.answers.push(a), (e) => void seen.errors.push(e.message)));
+      for (const model of models) asked.push(judge(key, model, LANGUAGES[lang], isPane ? PANE : SITE, seen).then((a) => void seen.answers.push(a), (e) => void seen.errors.push(e.message)));
     };
     const left = [...steps];
     await Promise.all(Array.from({ length: TABS }, async () => {
@@ -265,7 +300,7 @@ async function main() {
     await closeBrowser(child, profile, [downloads]);
   }
   await Promise.all(asked);
-  writeFileSync(join(out, 'report.md'), report(results, lang, models));
+  writeFileSync(join(out, 'report.md'), report(results, lang, models, isPane));
   const answers = results.flatMap((r) => r.answers);
   for (const r of results) console.log(`${r.id.padEnd(18)} ${r.answers.map((a) => `${a.model.split('/')[1]} ${a.score}`).join('  ')}${r.errors.length ? `  (${r.errors.length} without an answer)` : ''}`);
   console.log(`cost: $${answers.reduce((sum, a) => sum + a.cost, 0).toFixed(3)}\nreport: ${join(out, 'report.md')}`);

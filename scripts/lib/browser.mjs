@@ -11,12 +11,18 @@ import { extname, join, resolve, sep } from 'node:path';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.lua': 'text/plain; charset=utf-8', '.docx': 'application/octet-stream', '.odt': 'application/octet-stream' };
 
-/** The built site, served read-only from `dist` on a free port: a path that resolves outside it is refused. */
-export async function serveSite(dist) {
+/**
+ * The built site, served read-only from `dist` on a free port: a path that resolves outside it is refused.
+ * @param {string} dist
+ * @param {Record<string, string>} [mounts] Other folders served under a path of the site, such as `/word`.
+ */
+export async function serveSite(dist, mounts = {}) {
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
-    let file = resolve(dist, '.' + path);
-    if (file !== dist && !file.startsWith(dist + sep)) return res.writeHead(403).end();
+    const mount = Object.keys(mounts).find((at) => path.startsWith(`${at}/`)) ?? '';
+    const root = mount ? mounts[mount] : dist;
+    let file = resolve(root, '.' + path.slice(mount.length));
+    if (file !== root && !file.startsWith(root + sep)) return res.writeHead(403).end();
     if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
     if (!existsSync(file)) return res.writeHead(404).end();
     res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
