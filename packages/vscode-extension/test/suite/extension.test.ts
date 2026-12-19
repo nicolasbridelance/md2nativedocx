@@ -67,12 +67,12 @@ suite('md2nativedocx extension host', () => {
 
     const commands = await vscode.commands.getCommands(true);
     assert.ok(commands.includes('md2nativedocx.exportDocument'), 'exportDocument command missing');
-    for (const id of ['exportBlock', 'exportDocumentPptx', 'exportBlockDocx', 'exportBlockPptx', 'openSettings', 'showPreview']) {
+    for (const id of ['exportBlock', 'exportDocumentPdf', 'exportDocumentPptx', 'exportBlockDocx', 'exportBlockPdf', 'exportBlockPptx', 'openSettings', 'showPreview']) {
       assert.ok(commands.includes(`md2nativedocx.${id}`), `${id} command missing`);
     }
   });
 
-  test('document line at the top (Word, PowerPoint, Settings) plus "Export this diagram…" above the block', async () => {
+  test('document line at the top (Word, PDF, PowerPoint, Settings) plus "Export this diagram…" above the block', async () => {
     const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(FIXTURE));
     await vscode.window.showTextDocument(doc);
 
@@ -89,7 +89,7 @@ suite('md2nativedocx extension host', () => {
     }
 
     const top = lenses.filter((l) => l.range.start.line === 0).map((l) => l.command?.command).sort();
-    assert.deepEqual(top, ['md2nativedocx.exportDocument', 'md2nativedocx.exportDocumentPptx', 'md2nativedocx.openSettings']);
+    assert.deepEqual(top, ['md2nativedocx.exportDocument', 'md2nativedocx.exportDocumentPdf', 'md2nativedocx.exportDocumentPptx', 'md2nativedocx.openSettings']);
     const onBlock = lenses.filter((l) => l.range.start.line > 0);
     assert.equal(onBlock.length, 3, 'what the diagram becomes + Export this diagram… + Copy for Word');
     assert.ok(onBlock.some((l) => l.command?.command === 'md2nativedocx.exportBlock'));
@@ -110,9 +110,9 @@ suite('md2nativedocx extension host', () => {
     assert.match(text, /SmartArt/);
   });
 
-  test('a Markdown document with no mermaid block: Word and Settings only (no deck to make)', async () => {
+  test('a Markdown document with no mermaid block: Word, PDF and Settings only (no deck to make)', async () => {
     const lenses = await codeLensesFor(vscode.Uri.file(PLAIN_FIXTURE));
-    assert.deepEqual(lenses.map((l) => l.command?.command).sort(), ['md2nativedocx.exportDocument', 'md2nativedocx.openSettings']);
+    assert.deepEqual(lenses.map((l) => l.command?.command).sort(), ['md2nativedocx.exportDocument', 'md2nativedocx.exportDocumentPdf', 'md2nativedocx.openSettings']);
   });
 
   test('a .mmd file opens as the mermaid language, so it activates the extension on its own', async () => {
@@ -120,11 +120,11 @@ suite('md2nativedocx extension host', () => {
     assert.equal(doc.languageId, 'mermaid');
   });
 
-  test('a raw .mmd file: Word, PowerPoint and Settings at the top', async () => {
+  test('a raw .mmd file: Word, PDF, PowerPoint and Settings at the top', async () => {
     const lenses = await codeLensesFor(vscode.Uri.file(MMD_FIXTURE));
     assert.deepEqual(
       lenses.map((l) => l.command?.command).sort(),
-      ['', 'md2nativedocx.exportDocument', 'md2nativedocx.exportDocumentPptx', 'md2nativedocx.openSettings'],
+      ['', 'md2nativedocx.exportDocument', 'md2nativedocx.exportDocumentPdf', 'md2nativedocx.exportDocumentPptx', 'md2nativedocx.openSettings'],
       'the .mmd diagram\'s own "what it becomes" lens sits on line 0 too',
     );
   });
@@ -132,7 +132,7 @@ suite('md2nativedocx extension host', () => {
   test('a Quarto (.qmd) document gets the same lenses, YAML front matter included', async () => {
     const lenses = await codeLensesFor(vscode.Uri.file(QMD_FIXTURE));
     const top = lenses.filter((l) => l.range.start.line === 0).map((l) => l.command?.command).sort();
-    assert.deepEqual(top, ['md2nativedocx.exportDocument', 'md2nativedocx.exportDocumentPptx', 'md2nativedocx.openSettings']);
+    assert.deepEqual(top, ['md2nativedocx.exportDocument', 'md2nativedocx.exportDocumentPdf', 'md2nativedocx.exportDocumentPptx', 'md2nativedocx.openSettings']);
     assert.ok(lenses.some((l) => l.command?.command === 'md2nativedocx.exportBlock' && l.range.start.line > 0));
   });
 
@@ -170,9 +170,11 @@ suite('md2nativedocx extension host', () => {
     assert.deepEqual(items, [
       'md2nativedocx.showPreview',
       'md2nativedocx.exportDocument',
+      'md2nativedocx.exportDocumentPdf',
       'md2nativedocx.exportDocumentPptx',
       'md2nativedocx.exportDocumentOdt',
       'md2nativedocx.exportBlockDocx',
+      'md2nativedocx.exportBlockPdf',
       'md2nativedocx.exportBlockPptx',
       'md2nativedocx.exportBlockOdt',
       'md2nativedocx.copyBlockForWord',
@@ -187,6 +189,7 @@ suite('md2nativedocx extension host', () => {
     assert.deepEqual((contributes.menus?.['md2nativedocx.previewSubmenu'] ?? []).map((e) => e.command), [
       'md2nativedocx.exportDocument',
       'md2nativedocx.copyDocumentForWord',
+      'md2nativedocx.exportDocumentPdf',
       'md2nativedocx.exportDocumentPptx',
       'md2nativedocx.exportDocumentOdt',
       'md2nativedocx.openSettings',
@@ -223,6 +226,22 @@ suite('md2nativedocx extension host', () => {
       const out = path.join(outDir, 'report.odt');
       for (let i = 0; i < 100 && !fs.existsSync(out); i++) await new Promise((r) => setTimeout(r, 250));
       assert.ok(fs.existsSync(out), 'expected report.odt next to the source');
+    } finally {
+      removeFolder(outDir);
+    }
+  });
+
+  test('exportDocumentPdf command writes a real PDF', async () => {
+    const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'md2nativedocx-pdf-suite-'));
+    const mdCopy = path.join(outDir, 'report.md');
+    fs.copyFileSync(FIXTURE, mdCopy);
+    try {
+      // Not awaited: the command only resolves once its success toast is dismissed.
+      void vscode.commands.executeCommand('md2nativedocx.exportDocumentPdf', vscode.Uri.file(mdCopy));
+      const out = path.join(outDir, 'report.pdf');
+      for (let i = 0; i < 100 && !fs.existsSync(out); i++) await new Promise((r) => setTimeout(r, 250));
+      assert.ok(fs.existsSync(out), 'expected report.pdf next to the source');
+      assert.equal(fs.readFileSync(out).subarray(0, 5).toString('latin1'), '%PDF-');
     } finally {
       removeFolder(outDir);
     }

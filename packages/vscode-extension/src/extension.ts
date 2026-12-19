@@ -14,6 +14,7 @@ import {
   resolveOxmlValidatorDll,
   PandocMissingError,
   PandocBlockedByPolicyError,
+  BrowserMissingError,
   OutputLockedError,
   BlockNotFoundError,
   ExportFailedError,
@@ -67,12 +68,16 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('md2nativedocx.exportDocumentOdt', (uri?: vscode.Uri, selection?: vscode.Uri[]) =>
       handleExportDocument(uri, selection, 'odt'),
     ),
+    vscode.commands.registerCommand('md2nativedocx.exportDocumentPdf', (uri?: vscode.Uri, selection?: vscode.Uri[]) =>
+      handleExportDocument(uri, selection, 'pdf'),
+    ),
     vscode.commands.registerCommand('md2nativedocx.exportBlock', (uri?: vscode.Uri, blockIndex?: number) =>
       handleExportBlock(uri, blockIndex),
     ),
     vscode.commands.registerCommand('md2nativedocx.exportBlockDocx', (uri?: vscode.Uri) => handleExportBlock(uri, undefined, 'docx')),
     vscode.commands.registerCommand('md2nativedocx.exportBlockPptx', (uri?: vscode.Uri) => handleExportBlock(uri, undefined, 'pptx')),
     vscode.commands.registerCommand('md2nativedocx.exportBlockOdt', (uri?: vscode.Uri) => handleExportBlock(uri, undefined, 'odt')),
+    vscode.commands.registerCommand('md2nativedocx.exportBlockPdf', (uri?: vscode.Uri) => handleExportBlock(uri, undefined, 'pdf')),
     vscode.commands.registerCommand('md2nativedocx.copyBlockForWord', (uri?: vscode.Uri, blockIndex?: number) =>
       handleCopyBlock(uri, blockIndex),
     ),
@@ -310,6 +315,21 @@ async function formatOptions(progress: vscode.Progress<{ message?: string }>, fo
   if (format === 'odt') {
     return { format, pandocBin: await resolvePandocBin(progress), toc: tocEnabledSetting(), tocDepth: tocDepthSetting(), sandbox: sandboxEnabledSetting(), lang: documentLanguageSetting() };
   }
+  // PDF: the live preview's page, printed by the installed browser (ADR 0022). The template, fonts, charts and the
+  // Word compatibility check do not apply.
+  if (format === 'pdf') {
+    return {
+      format,
+      pandocBin: await resolvePandocBin(progress),
+      smartArtEnabled: smartArtEnabledSetting(),
+      smartArtStyle: smartArtStyleSetting(),
+      layout: pageOptions(layoutOptionsSetting()),
+      toc: tocEnabledSetting(),
+      tocDepth: tocDepthSetting(),
+      sandbox: sandboxEnabledSetting(),
+      lang: documentLanguageSetting(),
+    };
+  }
   const pandocBin = await resolvePandocBin(progress);
   const referenceDoc = referenceDocumentSetting();
   const layout = layoutOptionsSetting();
@@ -331,6 +351,13 @@ async function formatOptions(progress: vscode.Progress<{ message?: string }>, fo
     lang: documentLanguageSetting(),
     ...wordCompatibilityCheck,
   };
+}
+
+/** The page itself, the only part of the layout settings a PDF takes: its styles are the bundled template's. */
+function pageOptions(layout: LayoutOptions | undefined): LayoutOptions | undefined {
+  if (!layout) return undefined;
+  const { pageSize, orientation, margins, marginsCustomTop, marginsCustomRight, marginsCustomBottom, marginsCustomLeft } = layout;
+  return { pageSize, orientation, margins, marginsCustomTop, marginsCustomRight, marginsCustomBottom, marginsCustomLeft };
 }
 
 /** Save the open editors for `uris` that have unsaved changes, so an export reads what the author sees. */
@@ -421,11 +448,12 @@ async function handleExportMany(uris: vscode.Uri[], format: ExportFormat): Promi
   if (choice === viewLogs) outputChannel.show();
 }
 
-/** Ask Word, PowerPoint or LibreOffice (used by "Exporter ce diagramme…"). `undefined` if dismissed. */
+/** Ask Word, PDF, PowerPoint or LibreOffice (used by "Exporter ce diagramme…"). `undefined` if dismissed. */
 async function pickFormat(): Promise<ExportFormat | undefined> {
   const pick = await vscode.window.showQuickPick(
     [
       { label: `$(file) ${vscode.l10n.t('Word (.docx)')}`, format: 'docx' as const },
+      { label: `$(file-pdf) ${vscode.l10n.t('PDF (.pdf)')}`, format: 'pdf' as const },
       { label: `$(preview) ${vscode.l10n.t('PowerPoint (.pptx), one slide')}`, format: 'pptx' as const },
       { label: `$(file-text) ${vscode.l10n.t('LibreOffice (.odt)')}`, format: 'odt' as const },
     ],
@@ -712,19 +740,23 @@ async function runExportFlow(
     return;
   }
 
-  const openInWord =
-    format === 'pptx' ? vscode.l10n.t('Open in PowerPoint') : format === 'odt' ? vscode.l10n.t('Open in LibreOffice') : vscode.l10n.t('Open in Word');
+  const openFile = {
+    docx: vscode.l10n.t('Open in Word'),
+    pptx: vscode.l10n.t('Open in PowerPoint'),
+    odt: vscode.l10n.t('Open in LibreOffice'),
+    pdf: vscode.l10n.t('Open the PDF'),
+  }[format];
   const revealInExplorer = vscode.l10n.t('Reveal in Explorer');
   const hasWarnings = outcome.warningCount > 0;
   const viewWarnings = vscode.l10n.t('View warnings');
   const message = hasWarnings
     ? vscode.l10n.t('Exported: {0} (with {1} warning(s))', basename(outcome.outputPath), outcome.warningCount)
     : vscode.l10n.t('Exported: {0}', basename(outcome.outputPath));
-  const actions = hasWarnings ? [openInWord, revealInExplorer, viewWarnings] : [openInWord, revealInExplorer];
+  const actions = hasWarnings ? [openFile, revealInExplorer, viewWarnings] : [openFile, revealInExplorer];
   const choice = hasWarnings
     ? await vscode.window.showWarningMessage(message, ...actions)
     : await vscode.window.showInformationMessage(message, ...actions);
-  if (choice === openInWord) {
+  if (choice === openFile) {
     await vscode.env.openExternal(vscode.Uri.file(outcome.outputPath));
   } else if (choice === revealInExplorer) {
     await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(outcome.outputPath));
@@ -922,6 +954,13 @@ async function handleExportError(err: unknown, retry?: (outputPath?: string) => 
     if (choice === copyDetails) {
       await vscode.env.clipboard.writeText(`${err.details || err.message}\n\n${err.stack || ''}`);
     }
+    return;
+  }
+  if (err instanceof BrowserMissingError) {
+    outputChannel.appendLine(err.details || err.message);
+    void vscode.window.showErrorMessage(
+      vscode.l10n.t('A PDF is printed by Edge, Chrome or Chromium, and none was found on this machine. Install one, or export to Word and save as PDF from Word.'),
+    );
     return;
   }
   if (err instanceof BlockNotFoundError) {

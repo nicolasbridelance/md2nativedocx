@@ -46,6 +46,8 @@
     "microsoft word",
     "powerpoint",
     "pptx",
+    "pdf",
+    "markdown to pdf",
     "diagram",
     "diagrams",
     "flowchart",
@@ -112,6 +114,12 @@
         "category": "md2nativedocx"
       },
       {
+        "command": "md2nativedocx.exportDocumentPdf",
+        "title": "%command.exportDocumentPdf.title%",
+        "shortTitle": "%command.exportDocumentPdf.shortTitle%",
+        "category": "md2nativedocx"
+      },
+      {
         "command": "md2nativedocx.exportDocumentPptx",
         "title": "%command.exportDocumentPptx.title%",
         "shortTitle": "%command.exportDocumentPptx.shortTitle%",
@@ -132,6 +140,11 @@
       {
         "command": "md2nativedocx.exportBlockDocx",
         "title": "%command.exportBlockDocx.title%",
+        "category": "md2nativedocx"
+      },
+      {
+        "command": "md2nativedocx.exportBlockPdf",
+        "title": "%command.exportBlockPdf.title%",
         "category": "md2nativedocx"
       },
       {
@@ -212,12 +225,16 @@
           "group": "1_document@1"
         },
         {
-          "command": "md2nativedocx.exportDocumentPptx",
+          "command": "md2nativedocx.exportDocumentPdf",
           "group": "1_document@2"
         },
         {
-          "command": "md2nativedocx.exportDocumentOdt",
+          "command": "md2nativedocx.exportDocumentPptx",
           "group": "1_document@3"
+        },
+        {
+          "command": "md2nativedocx.exportDocumentOdt",
+          "group": "1_document@4"
         },
         {
           "command": "md2nativedocx.exportBlockDocx",
@@ -225,19 +242,24 @@
           "group": "2_diagram@1"
         },
         {
-          "command": "md2nativedocx.exportBlockPptx",
+          "command": "md2nativedocx.exportBlockPdf",
           "when": "md2nativedocx.cursorInMermaidBlock && editorFocus",
           "group": "2_diagram@2"
         },
         {
-          "command": "md2nativedocx.exportBlockOdt",
+          "command": "md2nativedocx.exportBlockPptx",
           "when": "md2nativedocx.cursorInMermaidBlock && editorFocus",
           "group": "2_diagram@3"
         },
         {
-          "command": "md2nativedocx.copyBlockForWord",
+          "command": "md2nativedocx.exportBlockOdt",
           "when": "md2nativedocx.cursorInMermaidBlock && editorFocus",
           "group": "2_diagram@4"
+        },
+        {
+          "command": "md2nativedocx.copyBlockForWord",
+          "when": "md2nativedocx.cursorInMermaidBlock && editorFocus",
+          "group": "2_diagram@5"
         },
         {
           "command": "md2nativedocx.pasteWordAsMarkdown",
@@ -260,12 +282,16 @@
           "group": "1_document@2"
         },
         {
-          "command": "md2nativedocx.exportDocumentPptx",
+          "command": "md2nativedocx.exportDocumentPdf",
           "group": "2_other@1"
         },
         {
-          "command": "md2nativedocx.exportDocumentOdt",
+          "command": "md2nativedocx.exportDocumentPptx",
           "group": "2_other@2"
+        },
+        {
+          "command": "md2nativedocx.exportDocumentOdt",
+          "group": "2_other@3"
         },
         {
           "command": "md2nativedocx.openSettings",
@@ -337,6 +363,10 @@
         },
         {
           "command": "md2nativedocx.exportBlockDocx",
+          "when": "false"
+        },
+        {
+          "command": "md2nativedocx.exportBlockPdf",
           "when": "false"
         },
         {

@@ -3,7 +3,7 @@ import { parseMermaidBlocks, isDiagramFilePath, diagramFileSource } from './merm
 import { planFor, planSummary, settingToEnable } from './diagramPlan';
 
 /** CodeLenses (docs/specs/UX_REVIEW_2026-10.md §3.2): one line at the top of the file for the whole
- * document — Export to Word · Export to PowerPoint (when there is a diagram) · Settings — and, above each
+ * document — Export to Word · Export to PDF · Export to PowerPoint (when there is a diagram) · Settings — and, above each
  * ```mermaid block, "Export this diagram…" and "Copy for Word" for that diagram alone. The document actions are no longer
  * repeated above every block (they used to be, which made a lens placed on a block act on the whole
  * document). Each diagram's lens line starts with what it will become in Word (SmartArt, Word chart, Word
@@ -32,6 +32,12 @@ export class MermaidCodeLensProvider implements vscode.CodeLensProvider {
         tooltip: vscode.l10n.t(
           'Converts the whole document (text, tables, formatting, all diagrams) to .docx — each diagram becomes native, editable Word shapes, not an image.',
         ),
+      }),
+      new vscode.CodeLens(top, {
+        title: `$(file-pdf) ${vscode.l10n.t('Export to PDF')}`,
+        command: 'md2nativedocx.exportDocumentPdf',
+        arguments: [document.uri],
+        tooltip: vscode.l10n.t('The whole document in the same styles, diagrams sharp at any zoom, ready to send or print. Pictures are left out for now.'),
       }),
     ];
     if (isDiagramFile || blocks.length > 0) {

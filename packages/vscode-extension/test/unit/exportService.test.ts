@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { originalMarkdownFor, resolveOutputPath, resolveBlockForCursor, exportDiagramFile, exportDocument, exportBlock } from '../../src/exportService';
+import { BrowserMissingError, originalMarkdownFor, resolveOutputPath, resolveBlockForCursor, exportDiagramFile, exportDocument, exportBlock } from '../../src/exportService';
 
 test('resolveOutputPath defaults to the source file\'s own directory (zero-config)', () => {
   const out = resolveOutputPath('/home/user/reports/rapport.md', 'rapport', '');
@@ -171,6 +171,42 @@ test('exportDocument in odt format writes a LibreOffice document with native sha
     assert.match(content, /<draw:connector /);
     assert.equal(result.warningCount, 1, 'the pie chart becomes a note and a warning');
   } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('exportDocument in pdf format writes a PDF on the page asked for, and its .log', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-pdf-export-test-'));
+  try {
+    const mdPath = join(dir, 'rapport.md');
+    writeFileSync(mdPath, '# Title\n\n```mermaid\ngraph TD\n  A -->|yes| B\n```\n');
+    const result = await exportDocument(mdPath, '', { format: 'pdf', layout: { pageSize: 'Letter' } });
+    assert.equal(result.outputPath, join(dir, 'rapport.pdf'));
+    assert.equal(result.logPath, join(dir, 'rapport.log'));
+    assert.equal(result.warningCount, 0);
+    const pdf = readFileSync(result.outputPath, 'latin1');
+    assert.match(pdf, /^%PDF-/);
+    assert.match(pdf, /\/MediaBox\s*\[0 0 612 792\]/, 'US Letter');
+  } catch (err) {
+    if (!(err instanceof BrowserMissingError)) throw err;
+    t.skip('no Chrome, Edge or Chromium here');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('exportDocument in pdf format without a browser: an error of its own, so the person is told what to install', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-pdf-nobrowser-test-'));
+  const before = process.env.MD2NATIVEDOCX_BROWSER;
+  process.env.MD2NATIVEDOCX_BROWSER = join(dir, 'no-such-browser');
+  try {
+    const mdPath = join(dir, 'rapport.md');
+    writeFileSync(mdPath, 'Text.\n');
+    await assert.rejects(exportDocument(mdPath, '', { format: 'pdf' }), BrowserMissingError);
+    assert.ok(!existsSync(join(dir, 'rapport.pdf')));
+  } finally {
+    if (before === undefined) delete process.env.MD2NATIVEDOCX_BROWSER;
+    else process.env.MD2NATIVEDOCX_BROWSER = before;
     rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -56,6 +56,15 @@ export class PandocBlockedByPolicyError extends Error {
     super(message);
   }
 }
+/** A PDF is printed by Chrome, Edge or Chromium, and the CLI found none (ADR 0022 §B). */
+export class BrowserMissingError extends Error {
+  constructor(
+    message: string,
+    public readonly details: string,
+  ) {
+    super(message);
+  }
+}
 export class ExportFailedError extends Error {
   constructor(
     message: string,
@@ -151,13 +160,15 @@ export interface LayoutOptions {
   landscapeDiagrams?: boolean;
 }
 
-/** Output format of an export: a Word document, a PowerPoint deck (one slide per diagram), or an
- * OpenDocument text for LibreOffice (flowcharts as native shapes, ADR 0013). */
-export type ExportFormat = 'docx' | 'pptx' | 'odt';
+/** Output format of an export: a Word document, a PowerPoint deck (one slide per diagram), an
+ * OpenDocument text for LibreOffice (flowcharts as native shapes, ADR 0013), or a PDF printed by the
+ * browser already installed (ADR 0022). */
+export type ExportFormat = 'docx' | 'pptx' | 'odt' | 'pdf';
 
 export interface RunCliOptions {
-  /** `docx` (default), `pptx` or `odt`. A deck needs no Pandoc and ignores every Word-only option below;
-   * a `.odt` uses Pandoc and the table of contents, not the Word-only options. */
+  /** `docx` (default), `pptx`, `odt` or `pdf`. A deck needs no Pandoc and ignores every Word-only option below;
+   * a `.odt` uses Pandoc and the table of contents, not the Word-only options; a `.pdf` uses Pandoc, SmartArt and,
+   * of `layout`, the page size, orientation and margins. */
   format?: ExportFormat;
   /** Mirrors `md2nativedocx.pptx.showSource`: put each diagram's Mermaid source beside it on its slide. */
   pptxShowSource?: boolean;
@@ -332,6 +343,10 @@ function cliFailure(err: Error & { code?: string | number | null }, stderr: stri
   if (isBlockedByPolicy(err, stderr)) {
     return new PandocBlockedByPolicyError('Pandoc execution was blocked by a security policy.', stderr);
   }
+  // The two messages of the CLI's findBrowser() (browserPrint.mjs), at the start of its own line.
+  if (/^md2nativedocx: (?:a PDF is printed by Chrome, Edge or Chromium, and none was found|browser not found: )/m.test(stderr)) {
+    return new BrowserMissingError('No browser was found to print the PDF with.', stderr);
+  }
   // Exit code 2 plus the CLI's own R1.1 wording: the output file is open in Word / locked. Exit code
   // 2 alone is also a usage error, so the message is matched too.
   if (err.code === 2 && /is open in Word|cannot be overwritten/.test(stderr)) {
@@ -348,7 +363,7 @@ function cliFailure(err: Error & { code?: string | number | null }, stderr: stri
  * same basename, `.log` extension, mirroring the CLI's own naming. */
 function logPathFor(output: string): string {
   const ext = extname(output).toLowerCase();
-  return ['.docx', '.pptx', '.odt'].includes(ext) ? `${output.slice(0, -ext.length)}.log` : `${output}.log`;
+  return ['.docx', '.pptx', '.odt', '.pdf'].includes(ext) ? `${output.slice(0, -ext.length)}.log` : `${output}.log`;
 }
 
 /** Read back the warning count the CLI recorded in `output`'s `.log` file
@@ -365,7 +380,7 @@ function readWarningCount(logPath: string): number {
   }
 }
 
-/** Where to write a generated `.docx`, `.pptx` or `.odt`, honouring `md2nativedocx.outputDirectory`
+/** Where to write a generated `.docx`, `.pptx`, `.odt` or `.pdf`, honouring `md2nativedocx.outputDirectory`
  * (empty = same folder as the source, the zero-config default). With `timestamp`, the name gets the date and
  * time and the first free name is taken (`md2nativedocx.timestampExports`); without, the fixed name. */
 export function resolveOutputPath(
@@ -421,9 +436,10 @@ export async function exportBlock(
 
   const tmpDir = mkdtempSync(join(tmpdir(), 'md2nativedocx-block-'));
   try {
-    const tmpMd = join(tmpDir, 'diagram.md');
-    writeFileSync(tmpMd, wrapBlockAsDocument(block));
     const outputBaseName = `${sourceBaseName(sourcePath)}-diagram-${blockIndex + 1}`;
+    // Named as the export: a PDF's title is its source's name.
+    const tmpMd = join(tmpDir, `${outputBaseName}.md`);
+    writeFileSync(tmpMd, wrapBlockAsDocument(block));
     const outputPath = options.outputPath ?? resolveOutputPath(sourcePath, outputBaseName, outputDirectory, options.format, options.timestamp);
     await runCli(tmpMd, outputPath, dirname(sourcePath), options);
     const logPath = logPathFor(outputPath);
@@ -445,7 +461,7 @@ export async function exportDiagramFile(
   const title = sourceBaseName(sourcePath);
   const tmpDir = mkdtempSync(join(tmpdir(), 'md2nativedocx-mmd-'));
   try {
-    const tmpMd = join(tmpDir, 'diagram.md');
+    const tmpMd = join(tmpDir, `${title}.md`);
     writeFileSync(tmpMd, wrapMermaidSource(source, title, diagramFileLang(sourcePath) ?? 'mermaid'));
     const outputPath = options.outputPath ?? resolveOutputPath(sourcePath, title, outputDirectory, options.format, options.timestamp);
     await runCli(tmpMd, outputPath, dirname(sourcePath), options);

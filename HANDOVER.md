@@ -23,9 +23,13 @@ npm: core 0.14.0, pandoc-filter 0.16.0, pptx 0.13.0, cli and `md2nativedocx` 0.2
 (Marketplace, Open VSX, tag `vscode-v0.30.0`); Obsidian 0.1.4. Contents: the extension's changelog, plus `.drawio` output in
 the CLI (flowchart family and class diagrams, ADR 0020). All work of the branches below is on `main`.
 
-Next, in order: PDF from the command line then VS Code (ADR 0022 §B); draw.io states, ER, sequence, then the reader
+Next, in order: draw.io states, ER, sequence, then the reader
 (ADR 0017); a Markdown → Word → Markdown round trip in CI; 26 drifting `.docx` visual baselines and PR #44. The Word
 add-in's store submission waits on the maintainer (new Kbis, Mac and Safari test: `docs/store/`).
+
+**Also unreleased:** *Export to PDF* in VS Code (ADR 0022 §C), tried in a real VS Code window by the extension-host suite
+(`npx vscode-test` in `packages/vscode-extension`, after `node scripts/bundle-cli.mjs`). `judge:ui` run again on the home page:
+its four findings are gone.
 
 **Evening, on `main`, unreleased on npm and VS Code (the site is live at each push):** Excel cells and PowerPoint text or
 tables pasted on the site or in VS Code become Markdown, as Word's already did (ADR 0014 §D; the command is now *Paste

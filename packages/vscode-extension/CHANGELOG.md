@@ -6,6 +6,9 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ## [Unreleased]
 
 ### Added
+- **Export to PDF**, at the top of the file, in the right-click menus and for one diagram: the document in the same
+  styles, diagrams as vector graphics, printed by the Edge, Chrome or Chromium already installed. Pictures, the table of
+  contents, headers and footers are not in it yet, and a warning says so.
 - **PDF from the command line and the MCP server** (`md2nativedocx report.md -o report.pdf`), printed by the Chrome,
   Edge or Chromium already installed, diagrams as vector graphics.
 - **Paste from Excel and PowerPoint as Markdown**: cells become a table, a slide's text keeps its lists, levels, bold and

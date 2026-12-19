@@ -2,7 +2,7 @@
 
 - **Statut :** **Accepté** (2026-12-18), décidé avec le mainteneur dans la discussion du jour : deux boutons, aucune
   dépendance, le navigateur comme moteur d'impression. Partie A construite dans le même changement, partie B le
-  2026-12-19 ; partie C à construire.
+  2026-12-19, l'export de la partie C le même jour ; reste son « Imprimer ».
 - **Lié :** `AGENTS.md` règles 1, 3, 4 et 6 ; tableau de sécurité (lignes « Command injection », « Path traversal »,
   « Untrusted Markdown making Pandoc read files ») ; l'aperçu en direct (`packages/web/src/preview-engine.mjs`,
   `preview-page.mjs`, `live-preview.mjs`, partagés avec VS Code) ; `TODO.md`, « Convertisseur navigateur, restes ».
@@ -71,7 +71,10 @@ navigateur rend le PDF et dit ses propres numéros de processus. Le client WebSo
 un que depuis la version 22. Le moteur d'aperçu et sa feuille de style, dans des paquets privés, sont assemblés dans
 `packages/cli/dist/` à la construction. Seuls `http`, `https`, `mailto`, `tel` et les liens internes gardent leur cible.
 
-### C. VS Code (à construire)
+### C. VS Code (export construit le 2026-12-19)
+
+Fait : « Exporter en PDF » (document ou diagramme seul), par la CLI livrée avec l'extension, donc par la partie B. Reste « Imprimer », qui
+n'apporte que le cas d'une machine sans Edge, Chrome ni Chromium : ailleurs, le PDF s'ouvre et s'imprime.
 
 La webview de l'aperçu ne peut pas imprimer. « Imprimer » ouvre la même page dans le navigateur par défaut (fichier
 temporaire), où la personne imprime ; « Exporter en PDF » passe par la partie B.

@@ -55,7 +55,7 @@ Each clip below is short and loops, recorded in a real VS Code window.
 
 <img src="docs/demo-vscode.gif" width="720" alt="A Markdown file with three diagrams: above each one a line says SmartArt process, Word shapes (no SmartArt: branches merge again) or Word chart; clicking Export to Word at the top, then the success notification"/>
 
-At the top of the file: **Export to Word**, **Export to PowerPoint** and **Settings**. Above each diagram,
+At the top of the file: **Export to Word**, **Export to PDF**, **Export to PowerPoint** and **Settings**. Above each diagram,
 one line says what it will be in Word — a **SmartArt** graphic, a **Word chart**, or **editable Word
 shapes**, and why not SmartArt when it can't be. A few seconds after the click, a notification offers to
 open the file or reveal it in the file browser.
@@ -104,6 +104,11 @@ or not.
 <img src="docs/demo-raw-mmd.gif" width="720" alt="A raw .mmd Mermaid file: the line at the top says what the diagram becomes, then Export to Word"/>
 
 A file holding only a diagram, Mermaid (`.mmd`, `.mermaid`) or PlantUML (`.puml`, `.plantuml`), works too.
+
+**PDF.** **Export to PDF** writes the whole document in the same styles, text selectable, diagrams as vector graphics. It is
+printed by the Edge, Chrome or Chromium already on your machine: nothing is downloaded for it. It takes the page size,
+orientation and margins from your settings. Not in the PDF yet, each with a warning: pictures, the table of contents,
+headers and footers.
 
 **7. LibreOffice: flowcharts as native shapes**
 
@@ -227,7 +232,7 @@ changed is drawn again) and stays at the same place as the editor both ways; a c
 the caret there. Footnotes, citations and cross-references are numbered across the document when you
 pause. Read-only by design, it runs Pandoc sandboxed whatever `md2nativedocx.sandbox.enabled` says, and
 leaves images out. The bar above it creates the `.docx`, or copies the whole document to paste into a Word
-document you already have (*Copy for Word*, Windows and macOS); a right-click on the preview or its tab offers the same, with PowerPoint
+document you already have (*Copy for Word*, Windows and macOS); a right-click on the preview or its tab offers the same, with PDF, PowerPoint
 and LibreOffice. A preview left open is open again when VS Code starts again.
 
 A guided Getting Started walkthrough (Command Palette → *Get Started with md2nativedocx*) shows
@@ -323,8 +328,8 @@ contact IT for an exception — rather than the generic "Pandoc could not be fou
 - No whole-folder export: select the files in the Explorer to export several at once.
 - In `.odt` (LibreOffice), only flowcharts and the types drawn as flowcharts are drawn so far; the others become
   a note. Headers, footers and the title page are for `.docx` only.
-- No PDF and no draw.io export from VS Code: [md2nativedocx.com](https://md2nativedocx.com/markdown-to-pdf/) prints to
-  PDF, and the [command line](https://www.npmjs.com/package/@md2nativedocx/cli) writes both.
+- A PDF has no pictures, table of contents, header or footer yet.
+- No draw.io export from VS Code: the [command line](https://www.npmjs.com/package/@md2nativedocx/cli) writes it.
 
 Roadmap and full positioning details: see the
 [monorepo README](https://github.com/nicolasbridelance/md2nativedocx#readme).
