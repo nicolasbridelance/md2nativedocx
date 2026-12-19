@@ -1,39 +1,42 @@
-# Handover — 2026-12-14
+# Handover — 2026-12-19
 
 One entry point for picking this project back up. It is a single snapshot of the project on this
 date; `git log` has anything newer. Earlier handovers live in this file's git history.
 
 ## Where the project stands
 
-- **The product works end to end and is published.** Markdown with Mermaid (and PlantUML sequence,
-  class, state, activity) becomes a `.docx` where every diagram is editable in Word: VS Code extension
+- **The product works end to end and is published.** Markdown with Mermaid (all 32 types) and PlantUML
+  (14 types) becomes a `.docx` where every diagram is editable in Word: VS Code extension
   (Marketplace, Open VSX, and the `.vsix` on GitHub Releases), CLI, Pandoc filter, MCP server, browser
   converter on GitHub Pages, and now a **skill for AI agents** (`plugin/`, installable by
   `/plugin install md2nativedocx --marketplace nicolasbridelance/md2nativedocx` or
   `npx skills add nicolasbridelance/md2nativedocx`; both checked from GitHub on 2026-12-05 in isolated
-  configs). Same source to `.pptx` and `.odt`. What each type becomes: `docs/coverage.md`.
-- **Site:** <https://md2nativedocx.com/>, six languages, one page per tool
+  configs). Same source to `.pptx`, `.odt`, `.drawio` (CLI) and PDF (site). What each type becomes: `docs/coverage.md`.
+- **Site:** <https://md2nativedocx.com/>, seven languages (Arabic since 2026-12-16), one page per tool
   (extension, Word add-in, MCP server, command line, skill, developers), commitments, privacy, terms and
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
-## In progress: diagram source in every .docx (ADR 0018, started 2026-12-15; read this first)
+## Released 2026-12-19: extension 0.30.0, cli 0.23.0
 
-Branch `feat/diagram-source-parts` (worktree `md2nativedocx-src`, pushed, not merged). Done: writing (CLI, `convert()`, site;
-checked in real Word), VS Code setting `md2nativedocx.diagramSource.enabled` and Obsidian toggle, and reading back in
-Word → Markdown (CLI, VS Code, site; `packages/cli/src/word/kept-diagrams.mjs`, Word edits carried by `mergeDiagram`).
-Also done: the add-in's Copy/Cut as Markdown and « Save as .md » (kept parts read by Office.js, `sourcePartsXml()`).
-The pane editor and Save as .md were tried on a CLI document in real Word 16 on 2026-12-15 (ADR « État »).
-Left: merge pairing by the
-part. The site smoke test runs locally with `npx -y node@24 --experimental-wasm-exnref scripts/smoke.mjs`.
-Note: VISION.md and ADR 0018 had stayed on `feat/plantuml-types`, whose object/ER/mind-map commits are not on `main`
-yet either; only the three docs commits were cherry-picked here.
+npm: core 0.14.0, pandoc-filter 0.16.0, pptx 0.13.0, cli and `md2nativedocx` 0.23.0, mcp 0.13.0; extension 0.30.0
+(Marketplace, Open VSX, tag `vscode-v0.30.0`); Obsidian 0.1.4. Contents: the extension's changelog, plus `.drawio` output in
+the CLI (flowchart family and class diagrams, ADR 0020). All work of the branches below is on `main`.
 
-## In progress: the remaining PlantUML types, then draw.io (started 2026-12-14; read this first)
+Next, in order: PDF from the command line then VS Code (ADR 0022 §B); draw.io states, ER, sequence, then the reader
+(ADR 0017); a Markdown → Word → Markdown round trip in CI; 26 drifting `.docx` visual baselines and PR #44. The Word
+add-in's store submission waits on the maintainer (new Kbis, Mac and Safari test: `docs/store/`).
+
+## Diagram source in every .docx (ADR 0018): done, released in 0.29.0
+
+Left: merge pairing by the part (`TODO.md` 0bis). The site smoke test runs locally with
+`npx -y node@24 --experimental-wasm-exnref scripts/smoke.mjs`.
+
+## PlantUML types, then draw.io (started 2026-12-14; PlantUML done and released in 0.30.0)
 
 The maintainer asked for the PlantUML and draw.io types not handled yet.
 
-**Done (branch `feat/plantuml-types`):**
+**Done:**
 - **Connector sites fixed** (`3ac9341`, a defect of published versions): each preset numbers its sites in its own
   way (`translator/connection-sites.ts`, measured in Word 16 for every preset, `cloud` included). Cylinders, circles,
   parallelograms and hexagons sent their arrows to another side once moved.
@@ -82,7 +85,7 @@ Each new `DiagramType` also goes in `render-diagram.ts`, `render-diagram-odf.ts`
 `docs/coverage.md`, the READMEs, the MCP descriptions and `packages/web/src/diagram-input.mjs` (each new `@start…` word).
 Test bench: the examples in the `<textarea>` of each plantuml.com page (never committed), none may lose a line silently.
 
-**draw.io:** `.drawio` output first (decided 2026-11-20). Reading `.drawio` files was agreed on
+**draw.io:** `.drawio` output first (flowcharts and class diagrams done, ADR 0020). Reading `.drawio` files was agreed on
 2026-12-14, on the terms of ADR 0017 (row in the `AGENTS.md` security table): read it before writing the reader.
 
 ## Session 2026-12-13: pictures from Word to Markdown
@@ -309,10 +312,7 @@ Open, in order:
 
 ## Versions and releases
 
-Latest release 2026-12-08: extension **0.17.0** (tag `vscode-v0.17.0`, `.vsix` attached); npm core
-0.11.0, cli 0.11.0, pandoc-filter 0.11.0, pptx 0.10.0, mcp 0.9.0: callouts, captions and
-cross-references, citations, CriticMarkup as tracked changes, Copy for Word, document language,
-alternative text (extension changelog 0.17.0).
+Latest release: 2026-12-19, see the top of this file.
 
 How a release is run:
 

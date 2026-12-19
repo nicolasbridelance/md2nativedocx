@@ -1,7 +1,7 @@
 {
   "name": "@md2nativedocx/core",
-  "version": "0.13.0",
-  "description": "Diagram engine of md2nativedocx (Markdown to native Word): Mermaid (all 32 diagram types) and PlantUML (sequence, class, state, activity). Pure TypeScript: diagram text -> AST -> layout -> native, editable OOXML/DrawingML shapes for Word. No Pandoc, VS Code, or Office.js knowledge.",
+  "version": "0.14.0",
+  "description": "Diagram engine of md2nativedocx (Markdown to native Word): all 32 Mermaid diagram types and 14 PlantUML ones. Pure TypeScript: diagram text -> AST -> layout -> native, editable OOXML/DrawingML shapes for Word, ODF shapes or draw.io pages. No Pandoc, VS Code, or Office.js knowledge.",
   "keywords": [
     "mermaid",
     "plantuml",

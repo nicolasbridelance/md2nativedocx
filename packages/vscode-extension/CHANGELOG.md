@@ -5,7 +5,11 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.30.0] — 2026-12-19
+
 ### Added
+- **A document written in Arabic, Hebrew, Persian or Urdu reads right to left**: `lang: ar` in its front matter is
+  enough (paragraphs, headings, lists, tables); `dir: ltr` keeps it left to right.
 - **Header, footer and title page from the front matter**, under Pandoc's own names so the same Markdown gives the
   same PDF: `headertext` and `footertext` (one value centred, two left and right), `page-numbering: "1 / 1"` for
   « Page 2 of 4 » in the document's language (`"i"`, `"A"`… too), and `titlepage: true` for the title block alone on
@@ -39,10 +43,23 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   across lines; a diagram in a table cell is now sized to its column.
 
 ### Fixed
+- The table of contents of a document with a `title:` was placed after its first chapter heading; it now follows the
+  title block.
+- **Class diagrams**: generics read `List<int>` and `Square<Shape>`, as Mermaid shows them, instead of `List~int~` and
+  a lost `~Shape~`; two relations between the same classes are drawn side by side instead of one on the other.
+- **Cynefin**: transitions between domains were hidden behind them, and *Clear*'s text lay under the *Confusion* circle.
+- A Word chart from an `xychart` with several unnamed series showed a legend reading « Series 1 », « Series 2 ».
+- *Copy for Word*: some turned arrows were pasted as straight lines, and architecture icons came with an outline.
+- In a `.odt`, the text of the shapes was in a serif face, unlike the same diagram in Word.
+- A use case diagram warned about every actor's icon, even when none was asked for.
 - **An activity diagram with a start or end point is no longer a SmartArt** with the point drawn as a large black
   ellipse across the page: it stays in shapes, where the point is a small disc.
 - **The command line now draws a `.mmd` file given to it** instead of writing its text as a paragraph (the extension
   already wrapped it; `md2nativedocx flow.mmd -o flow.docx` did not).
+
+### Command line only
+- **draw.io output**: `md2nativedocx doc.md -o doc.drawio` writes one draw.io page per diagram, with draw.io's own
+  shapes, containers and attached connectors. Flowcharts, the types drawn as flowcharts, and class diagrams for now.
 
 ## [0.29.0] — 2026-12-15
 
