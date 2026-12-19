@@ -17,25 +17,20 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
-## Released 2026-12-19: extension 0.30.0, cli 0.23.0
+## Released 2026-12-19: extension 0.31.0, cli 0.24.0
 
-npm: core 0.14.0, pandoc-filter 0.16.0, pptx 0.13.0, cli and `md2nativedocx` 0.23.0, mcp 0.13.0; extension 0.30.0
-(Marketplace, Open VSX, tag `vscode-v0.30.0`); Obsidian 0.1.4. Contents: the extension's changelog, plus `.drawio` output in
-the CLI (flowchart family and class diagrams, ADR 0020). All work of the branches below is on `main`.
+npm: cli and `md2nativedocx` 0.24.0, mcp 0.14.0 (core 0.14.0, pandoc-filter 0.16.0, pptx 0.13.0 unchanged); extension 0.31.0
+(Marketplace, Open VSX, tag `vscode-v0.31.0`); Obsidian 0.1.4 unchanged. Contents: the extension's changelog. PDF from the
+CLI, the MCP server and VS Code (ADR 0022), with the pictures of the disk (§D, its risks measured there); paste from Excel and
+PowerPoint as Markdown (ADR 0014 §D), tried in a real VS Code window through the Windows clipboard: Excel cells, PowerPoint
+text and table. The first paste of a new installation downloads Pandoc (about 10 s, shown in the status bar).
 
 Next, in order: draw.io states, ER, sequence, then the reader
 (ADR 0017); a Markdown → Word → Markdown round trip in CI; 26 drifting `.docx` visual baselines and PR #44. The Word
 add-in's store submission waits on the maintainer (new Kbis, Mac and Safari test: `docs/store/`).
 
-**Also unreleased:** *Export to PDF* in VS Code (ADR 0022 §C), tried in a real VS Code window by the extension-host suite
-(`npx vscode-test` in `packages/vscode-extension`, after `node scripts/bundle-cli.mjs`). `judge:ui` run again on the home page:
-its four findings are gone.
-
-**Evening, on `main`, unreleased on npm and VS Code (the site is live at each push):** Excel cells and PowerPoint text or
-tables pasted on the site or in VS Code become Markdown, as Word's already did (ADR 0014 §D; the command is now *Paste
-from Office as Markdown*). Home page: "Load an example" stays in Word, a suggested PowerPoint says why, an example is
-labelled as one, the hero's button opens the flowchart of the picture. Not tried: the paste inside VS Code itself, Excel
-and PowerPoint for Mac or on the web. LibreOffice and Google Docs/Sheets: `TODO.md`.
+Not tried: Excel and PowerPoint for Mac or on the web. LibreOffice and Google Docs/Sheets: `TODO.md`. Left for the PDF:
+pictures on the site (files dropped with the Markdown, every format), table of contents, header and footer, SVG.
 
 ## Diagram source in every .docx (ADR 0018): done, released in 0.29.0
 

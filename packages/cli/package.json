@@ -1,6 +1,6 @@
 {
   "name": "@md2nativedocx/cli",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "description": "Complete Markdown to Word (.docx) converter, and back; also PowerPoint, LibreOffice and draw.io. All 32 Mermaid diagram types and 14 PlantUML ones become real shapes, SmartArt and charts that readers can change in Word, not flattened PNGs.",
   "license": "CC0-1.0",
   "repository": {

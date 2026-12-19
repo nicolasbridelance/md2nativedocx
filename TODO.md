@@ -987,10 +987,10 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   - **PDF et impression** (ADR 0022, 2026-12-18 : le navigateur imprime l'aperçu, aucune dépendance). Site fait
     (format « PDF » et bouton « Imprimer », fusionné le 2026-12-19, vu en Edge sans interface en français et arabe),
     page « Markdown → PDF » en sept langues comprise.
-    **CLI et MCP** faits le 2026-12-19 (`-o rapport.pdf`, ADR 0022 §B), non publiés.
+    **CLI et MCP** faits le 2026-12-19 (`-o rapport.pdf`, ADR 0022 §B), publiés (cli 0.24.0).
     Restes : essai à la main dans Chrome, Firefox et Safari ; images du disque dans le PDF du CLI et de VS Code **faites**
     le 2026-12-19 (ADR 0022 §D) ; restent les SVG, celles écrites dans le Markdown (`data:`), et la description écrite deux
-    fois quand une image laissée de côté a une légende ; table des matières, en-tête et pied dans le PDF ; **VS Code** : export fait le 2026-12-19, non publié ; « Imprimer » dans le navigateur reste (ADR 0022 §C) ;
+    fois quand une image laissée de côté a une légende ; table des matières, en-tête et pied dans le PDF ; **VS Code** : export publié le 2026-12-19 (0.31.0) ; « Imprimer » dans le navigateur reste (ADR 0022 §C) ;
     **bug vu à l'impression** : une étiquette de lien en bord de diagramme (boucle à droite, exemple arabe de l'accueil) dépasse du cadre du dessin, coupée par la marge du papier
     (le cadre ne compte pas l'étiquette ; voir aussi dans Word) ;
     `.dotx` si quelqu'un le demande ; `.doc`, `.rtf` (perdent les diagrammes) et `.docm` (macros) restent écartés ;

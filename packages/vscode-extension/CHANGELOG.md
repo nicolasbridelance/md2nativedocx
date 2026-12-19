@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.31.0] — 2026-12-19
+
 ### Added
 - **Export to PDF**, at the top of the file, in the right-click menus and for one diagram: the document in the same
   styles, diagrams as vector graphics, printed by the Edge, Chrome or Chromium already installed. Pictures of
@@ -20,6 +22,7 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   Pandoc older than 3.8.3 every caption and cross-reference did. They now come back with their label, whatever the
   Pandoc.
 - The title of a table of contents no longer comes back as a chapter heading.
+- Command line: when Pandoc is missing, the message says what to install.
 
 ## [0.30.0] — 2026-12-19
 
