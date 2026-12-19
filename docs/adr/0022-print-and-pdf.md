@@ -2,7 +2,8 @@
 
 - **Statut :** **Accepté** (2026-12-18), décidé avec le mainteneur dans la discussion du jour : deux boutons, aucune
   dépendance, le navigateur comme moteur d'impression. Partie A construite dans le même changement, partie B le
-  2026-12-19, l'export de la partie C le même jour ; reste son « Imprimer ».
+  2026-12-19, l'export de la partie C et les images (partie D, accord du mainteneur) le même jour ; reste
+  l'« Imprimer » de la partie C.
 - **Lié :** `AGENTS.md` règles 1, 3, 4 et 6 ; tableau de sécurité (lignes « Command injection », « Path traversal »,
   « Untrusted Markdown making Pandoc read files ») ; l'aperçu en direct (`packages/web/src/preview-engine.mjs`,
   `preview-page.mjs`, `live-preview.mjs`, partagés avec VS Code) ; `TODO.md`, « Convertisseur navigateur, restes ».
@@ -78,6 +79,32 @@ n'apporte que le cas d'une machine sans Edge, Chrome ni Chromium : ailleurs, le 
 
 La webview de l'aperçu ne peut pas imprimer. « Imprimer » ouvre la même page dans le navigateur par défaut (fichier
 temporaire), où la personne imprime ; « Exporter en PDF » passe par la partie B.
+
+### D. Images du disque, pour la CLI et VS Code (2026-12-19)
+
+Un rapport sans ses images déçoit, et le `.docx` les a. Le PDF prend donc les images du disque que le Markdown cite,
+**jamais sous le bac à sable** (toujours actif dans le serveur MCP). Accord du mainteneur le 2026-12-19, à condition que
+les risques soient identifiés et mesurés. Le Markdown peut venir d'un tiers ; code : `packages/cli/src/pdfPictures.mjs`.
+
+| Risque | Mesure (Edge, Windows 11, 2026-12-19) | Traitement |
+|---|---|---|
+| Image sur un partage (`\\serveur\x`, `file://serveur/x`, lien symbolique vers un partage) : Windows envoie l'empreinte du mot de passe au serveur dès le contact | un contact dure 21 s sur une adresse muette ; refus en moins de 1 s pour sept écritures, donc sans contact | refusée avant tout accès ; chaque lien symbolique est lu avant d'être suivi. Exception : le partage où se trouve déjà le document |
+| Adresse web : la machine va la chercher (pistage, accès au réseau interne) | sans objet | jamais cherchée (le `.docx`, lui, le fait par Pandoc), signalée |
+| Fichier privé nommé comme une image (clé, texte) | clé nommée `key.png` : refusée | format reconnu aux octets : PNG, JPEG, GIF, WebP, BMP seulement (plus strict que le `.docx`) ; SVG refusé, c'est un document actif |
+| Image énorme en pixels (« bombe ») | 109 Ko pour 30 000 × 30 000 : le navigateur l'omet **sans rien dire** ; 100 Mpx : 3 s ; 256 Mpx : 9 s | taille lue dans l'en-tête ; refus au-delà de 120 Mpx, signalé |
+| Fichiers énormes | 99 Mo d'images : PDF en 12 s | 20 Mo par image, 100 Mo en tout (une image montrée deux fois compte deux fois) |
+| Tube, périphérique (`/dev/zero`, `\\.\pipe`) qui bloque | refusés | fichier ordinaire exigé avant l'ouverture |
+| Attribut ajouté à l'image (`srcset`, `onerror`, `style`) | `srcset` et `onerror` : sans effet | largeur et hauteur seules gardées ; la politique de la page interdit toujours script et requête (`img-src data:`) |
+
+**Ce qui reste, identifié et accepté, comme pour le `.docx`** :
+
+- un Markdown piégé peut citer une vraie image privée de la personne (`C:\Users\…\piece-identite.png`) : elle serait
+  dans le PDF, visible. Une image prise hors du dossier du document est nommée dans le journal ; pour un Markdown que l'on
+  n'a pas écrit, le bac à sable est la réponse ;
+- une photo JPEG garde ses métadonnées, position GPS comprise (vérifié, dans le PDF et dans le `.docx`) ;
+- un lecteur réseau monté (`Z:`) ou un montage Unix est traité comme un disque : la personne y est déjà connectée.
+
+Le site ne lit pas le disque : ses images demanderaient que la personne les dépose avec le Markdown (`TODO.md`).
 
 ## Options écartées
 

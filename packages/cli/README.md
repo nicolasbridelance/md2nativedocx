@@ -202,8 +202,9 @@ md2nativedocx report.md -o report.pdf
 The document in the styles of the `.docx`, its text selectable and its diagrams vector graphics, printed by the
 Chrome, Edge or Chromium already on the machine: nothing is downloaded. `MD2NATIVEDOCX_BROWSER` gives the path of
 another. Footnotes, citations, captions, references, callouts and revisions are in it; the page size, orientation
-and margins are those set for the `.docx` (`MD2NATIVEDOCX_PAGE_SIZE`…). Not in it yet, each with a warning: images
-(their description stays), the table of contents, headers, footers and the title page. Links other than `http`,
+and margins are those set for the `.docx` (`MD2NATIVEDOCX_PAGE_SIZE`…). Pictures of your disk are in it too: PNG, JPEG,
+GIF, WebP and BMP, up to 20 MB each and 100 MB together, never with `--sandbox`. Not in it yet, each with a warning: SVG
+files, pictures at a web address or on a network share (never fetched), the table of contents, headers, footers and the title page. Links other than `http`,
 `https`, `mailto`, `tel` or inside the document keep their text only.
 
 The page runs no script and fetches nothing, and the browser works with an empty profile of its own, not yours.

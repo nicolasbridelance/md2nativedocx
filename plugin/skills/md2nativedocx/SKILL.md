@@ -79,7 +79,7 @@ npx -y @md2nativedocx/cli report.md -o report.docx
 
 | Option | Use |
 |---|---|
-| `-o file.pdf` | PDF, diagrams as vector graphics; needs Chrome, Edge or Chromium installed; images, table of contents, header and footer are left out, with a warning |
+| `-o file.pdf` | PDF, diagrams as vector graphics; needs Chrome, Edge or Chromium installed; pictures of the disk are in it (PNG, JPEG, GIF, WebP, BMP); SVG and web images, table of contents, header and footer are left out, with a warning |
 | `-o file.odt` / `-o file.pptx` / `-o file.drawio` | LibreOffice document (flowcharts as shapes, most other types as a note) / one slide per diagram / one draw.io page per flowchart or class diagram (other types: a note) |
 | `--reference-doc template.docx` | the user's Word template: styles, page, headers |
 | `--toc` | a table of contents |

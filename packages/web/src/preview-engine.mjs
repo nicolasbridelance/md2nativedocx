@@ -47,6 +47,8 @@ import { splitSections } from './preview-sections.mjs';
  * @property {string} [smartArtStyle] The SmartArt look, as in the converter's options.
  * @property {string} [lang] The document's language when the Markdown sets none.
  * @property {boolean} [mark] Read `==text==` as highlighted text.
+ * @property {(source: string) => string | undefined} [keepImage] `print` only: the address to write for an image the
+ *   caller has read itself, `undefined` to leave it out. Default: every image is left out.
  *
  * @typedef {object} PreviewSection
  * @property {string} key Changes when, and only when, the section's HTML may change.
@@ -240,11 +242,11 @@ export function createPreviewer(pandoc, assets) {
   }
 
   /**
-   * Images and raw HTML out, each diagram replaced by its drawing.
+   * Images and raw HTML out (but the images `keepImage` gives an address), each diagram replaced by its drawing.
    * @returns {{ images: number, raw: number, diagrams: DrawnDiagram[] }}
    */
-  function prepareAst(ast, options) {
-    const left = removeExternalContent(ast, []);
+  function prepareAst(ast, options, keepImage = undefined) {
+    const left = removeExternalContent(ast, [], keepImage);
     /** @type {DrawnDiagram[]} */
     const diagrams = [];
     const optionsKey = `${options.smartArt !== false}|${options.smartArtStyle ?? ''}`;
@@ -320,7 +322,7 @@ export function createPreviewer(pandoc, assets) {
    * The whole document, numbered across its sections as the `.docx` is.
    * @returns {Promise<{ html: string, meta: Record<string, any>, diagrams: DrawnDiagram[], images: number, raw: number }>}
    */
-  async function drawWhole(input, options) {
+  async function drawWhole(input, options, keepImage = undefined) {
     // One reading of the whole document, each section in a fenced div: Pandoc numbers across all of them.
     const { frontMatter, sections, openFence, openDivs, title } = cut(input, options);
     const titleHtml = title ? await titleBlock(frontMatter, title, options) : '';
@@ -340,7 +342,7 @@ export function createPreviewer(pandoc, assets) {
         })
         .join('\n');
     const ast = await read(markdown, options);
-    const prepared = prepareAst(ast, options);
+    const prepared = prepareAst(ast, options, keepImage);
     const direction = directionAttributes(ast.meta);
     for (const block of ast.blocks) if (block.t === 'Div' && block.c[0][1].includes('md2n-section')) block.c[0][2].push(...direction);
     const html = await writeHtml(ast);
@@ -391,7 +393,7 @@ export function createPreviewer(pandoc, assets) {
 
     async print(input, options = {}) {
       // `prepareMarkdown`'s own list also names unclosed fences, which the caller reports with their line.
-      return { ...(await drawWhole(input, options)), warnings: repairDiagramInput(input).notes };
+      return { ...(await drawWhole(input, options, options.keepImage)), warnings: repairDiagramInput(input).notes };
     },
 
     async copy(input, options = {}) {

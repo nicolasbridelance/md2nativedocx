@@ -418,9 +418,9 @@ async function convertToPdf(source, options) {
   const markdown = typeof source === 'string' ? source : sourceText(source);
   if (markdown === undefined) throw new ConversionError(`the input cannot be read: ${source.path}`, { stage: 'setup' });
   const context = { cwd, env, filterPath: resolveFilterPath(), title: pdfTitle(source), lang };
-  const { document, diagnostics: found, pandocStderr } = await convertPdf(markdown, options, context);
+  const { document, diagnostics: found, notes, pandocStderr } = await convertPdf(markdown, options, context);
   const diagnostics = [...found, ...conversionDiagnostics(source, pandocStderr, options).diagnostics];
-  return { document, diagnostics, warnings: diagnostics.map(formatDiagnostic), notes: [], pandocStderr };
+  return { document, diagnostics, warnings: diagnostics.map(formatDiagnostic), notes, pandocStderr };
 }
 
 /**

@@ -107,8 +107,9 @@ A file holding only a diagram, Mermaid (`.mmd`, `.mermaid`) or PlantUML (`.puml`
 
 **PDF.** **Export to PDF** writes the whole document in the same styles, text selectable, diagrams as vector graphics. It is
 printed by the Edge, Chrome or Chromium already on your machine: nothing is downloaded for it. It takes the page size,
-orientation and margins from your settings. Not in the PDF yet, each with a warning: pictures, the table of contents,
-headers and footers.
+orientation and margins from your settings. Pictures of your disk are in it (PNG, JPEG, GIF, WebP, BMP), unless the sandbox
+setting is on. Not in the PDF yet, each with a warning: SVG files, pictures at a web address, the table of contents, headers
+and footers.
 
 **7. LibreOffice: flowcharts as native shapes**
 
@@ -328,7 +329,7 @@ contact IT for an exception — rather than the generic "Pandoc could not be fou
 - No whole-folder export: select the files in the Explorer to export several at once.
 - In `.odt` (LibreOffice), only flowcharts and the types drawn as flowcharts are drawn so far; the others become
   a note. Headers, footers and the title page are for `.docx` only.
-- A PDF has no pictures, table of contents, header or footer yet.
+- A PDF has no SVG or web pictures, table of contents, header or footer yet.
 - No draw.io export from VS Code: the [command line](https://www.npmjs.com/package/@md2nativedocx/cli) writes it.
 
 Roadmap and full positioning details: see the

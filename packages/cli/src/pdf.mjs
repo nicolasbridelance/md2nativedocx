@@ -3,10 +3,11 @@
  * `.docx`, diagrams as vector graphics, printed by the browser already installed (`browserPrint.mjs`).
  *
  * The engine is the site's (`packages/web/src/preview-engine.mjs`, bundled in `dist/pdf-engine.mjs`), with the
- * installed Pandoc. It leaves images and raw HTML out. The page it goes in allows no script and no request, and a
- * link keeps its target only when it is `http`, `https`, `mailto`, `tel` or inside the document.
+ * installed Pandoc. It leaves raw HTML out, and every image this file does not give it: those of the disk, read by
+ * `pdfPictures.mjs`, never under the sandbox. The page it goes in allows no script and no request, and a link keeps its target only when it is `http`, `https`, `mailto`, `tel` or inside the document.
  */
 
+import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -16,6 +17,7 @@ import { ConversionError } from './convert.mjs';
 import { findDiagramFences } from './diagramWarnings.mjs';
 import { pandocRunner } from './docxToMarkdown.mjs';
 import { HEADER_FOOTER_KEYS } from './headerFooter.mjs';
+import { pictureReader } from './pdfPictures.mjs';
 import { resolveMargins, resolvePageSize } from './referenceDocBuilder.mjs';
 
 const FILTERS = { calloutsFilter: 'callouts.lua', crossrefsFilter: 'crossrefs.lua', criticFilter: 'criticmarkup.lua', citationsFilter: 'citations.lua' };
@@ -83,7 +85,7 @@ function metaText(value) {
  * the fences of the source match the diagrams drawn, one for one.
  * @returns {import('./convert.d.mts').ConversionDiagnostic[]}
  */
-function diagnosticsOf(drawn, markdown, droppedLinks, options) {
+function diagnosticsOf(drawn, markdown, droppedLinks, refusedPictures, options) {
   const fences = findDiagramFences(markdown);
   const located = fences.length === drawn.diagrams.length;
   const count = (/** @type {number} */ n, /** @type {string} */ what) => (n > 0 ? [{ message: `${n} ${what}` }] : []);
@@ -100,7 +102,9 @@ function diagnosticsOf(drawn, markdown, droppedLinks, options) {
         ...(located ? { language: fences[i]?.language, line: fences[i]?.line } : {}),
       })),
     ),
-    ...count(drawn.images, 'image(s) left out of the PDF, their description kept'),
+    ...(options.sandbox
+      ? count(drawn.images, 'image(s) left out of the PDF (sandbox mode reads no image), their description kept')
+      : refusedPictures.map((message) => ({ message }))),
     ...count(drawn.raw, 'piece(s) of raw HTML or other raw markup left out'),
     ...count(droppedLinks, 'link(s) kept as text: their target was not http, https, mailto or tel'),
   ];
@@ -110,7 +114,7 @@ function diagnosticsOf(drawn, markdown, droppedLinks, options) {
  * @param {string} markdown The document, a diagram file already in its fence.
  * @param {import('./convert.d.mts').ConvertOptions} options
  * @param {{ cwd: string, env: NodeJS.ProcessEnv, filterPath: string, title: string, lang?: string }} context
- * @returns {Promise<{ document: Buffer, diagnostics: import('./convert.d.mts').ConversionDiagnostic[], pandocStderr: string }>}
+ * @returns {Promise<{ document: Buffer, diagnostics: import('./convert.d.mts').ConversionDiagnostic[], notes: import('./convert.d.mts').ConversionDiagnostic[], pandocStderr: string }>}
  */
 export async function convertPdf(markdown, options, { cwd, env, filterPath, title, lang }) {
   findBrowser(options.browserBin); // before any work: without one there is nothing to wait for
@@ -130,16 +134,35 @@ export async function convertPdf(markdown, options, { cwd, env, filterPath, titl
       return out;
     },
   };
-  const drawn = await engine.createPreviewer(pandoc, assets).print(markdown, { smartArt: options.smartArt, smartArtStyle: options.smartArtStyle, lang });
+  const pictures = pictureReader(cwd);
+  /** @type {string[]} Their bytes go in the page once Pandoc has written it: it has no use for megabytes of text. */
+  const addresses = [];
+  // Unknown to the document, whose text could otherwise pass for a picture.
+  const mark = `md2n-picture-${randomUUID()}-`;
+  const keepImage = (/** @type {string} */ target) => {
+    const address = pictures.read(target);
+    return address === undefined ? undefined : `${mark}${addresses.push(address) - 1}.`;
+  };
+  const drawn = await engine.createPreviewer(pandoc, assets).print(markdown, {
+    smartArt: options.smartArt,
+    smartArtStyle: options.smartArtStyle,
+    lang,
+    ...(options.sandbox ? {} : { keepImage }),
+  });
   const body = withSafeLinks(drawn.html);
+  const html = body.html
+    .split(mark)
+    .map((piece, i) => (i === 0 ? piece : piece.replace(/^(\d+)\./, (_, n) => addresses[Number(n)])))
+    .join('');
   await removeOldFolders();
   const work = mkdtempSync(join(tmpdir(), WORK_PREFIX));
   const htmlPath = join(work, 'page.html');
   try {
-    const page = { body: body.html, css: engine.previewCss, title, lang: metaText(drawn.meta.lang) || lang || 'en', layout: options.layout ?? {} };
+    const page = { body: html, css: engine.previewCss, title, lang: metaText(drawn.meta.lang) || lang || 'en', layout: options.layout ?? {} };
     writeFileSync(htmlPath, printablePage(page), 'utf8');
     const document = await printToPdf(htmlPath, { work, browserBin: options.browserBin, timeoutMs: options.timeoutMs });
-    return { document, diagnostics: diagnosticsOf(drawn, markdown, body.dropped, options), pandocStderr };
+    const notes = [...pictures.outside].map((target) => ({ message: `image taken from outside the document's folder: ${target}` }));
+    return { document, diagnostics: diagnosticsOf(drawn, markdown, body.dropped, pictures.refused, options), notes, pandocStderr };
   } finally {
     rmSync(htmlPath, { force: true }); // the document itself never stays
     await removeFolder(work);

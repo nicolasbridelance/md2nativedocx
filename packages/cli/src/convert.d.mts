@@ -47,7 +47,8 @@ export interface ConvertOptions {
    * become a note for now); `layout`, `emojiFont`, SmartArt and native charts apply to `.docx` only, and
    * `referenceDoc`, when given, must then be a `.odt`. A `pdf` (ADR 0022) is the document as the live preview
    * draws it, printed by the Chrome, Edge or Chromium installed ({@link browserBin}): page size, orientation and
-   * margins of `layout` apply; images, the table of contents, headers and footers are left out, with a warning.
+   * margins of `layout` apply; the PNG, JPEG, GIF, WebP and BMP pictures of the disk are in it unless {@link sandbox};
+   * other images, the table of contents, headers and footers are left out, with a warning.
    */
   format?: 'docx' | 'odt' | 'pdf';
   /** `pdf` only: the browser that prints. Default: the first of Edge, Chrome and Chromium found installed. */

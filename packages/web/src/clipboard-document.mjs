@@ -21,9 +21,11 @@ const TABLE_CSS = 'table{border-collapse:collapse}th,td{border:solid #A6A6A6 1.0
  * Replaces images and raw HTML in a Pandoc AST, in place: an image by its description, raw HTML by nothing.
  * @param {{ blocks: unknown[] }} ast
  * @param {string[]} warnings Receives one line per kind of thing left out.
- * @returns {{ images: number, raw: number }} How many of each.
+ * @param {(source: string) => string | undefined} [keepImage] The address to write for an image the caller has read
+ *   itself (the PDF, ADR 0022 §D), `undefined` to leave it out. Default: every image is left out.
+ * @returns {{ images: number, raw: number }} How many of each, left out.
  */
-export function removeExternalContent(ast, warnings) {
+export function removeExternalContent(ast, warnings, keepImage = () => undefined) {
   let images = 0;
   let raw = 0;
   const visit = (node) => {
@@ -32,6 +34,14 @@ export function removeExternalContent(ast, warnings) {
       for (const item of node) {
         if (item && typeof item === 'object' && !Array.isArray(item)) {
           if (item.t === 'Image' && Array.isArray(item.c)) {
+            const [[id, classes, attributes], description, [source, title]] = item.c;
+            const kept = keepImage(source);
+            if (kept !== undefined) {
+              // Its size only: any other attribute (`srcset`, `style`) could name or style something else.
+              const size = attributes.filter(([name]) => name === 'width' || name === 'height');
+              out.push({ t: 'Image', c: [[id, classes, size], visit(description), [kept, title]] });
+              continue;
+            }
             images += 1;
             out.push(...visit(item.c[1])); // the description's inlines
             continue;

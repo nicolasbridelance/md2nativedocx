@@ -127,7 +127,7 @@ test('CLI: a .pdf is written, what it leaves out is said with its place, and its
     assert.match(log, /- a table of contents is not written in a PDF yet/);
     assert.match(log, /- headertext, footertext, page-numbering and titlepage are not written/);
     assert.match(log, /- diagram 2, line 15: Interactive directives/);
-    assert.match(log, /- 1 image\(s\) left out of the PDF/);
+    assert.match(log, /- image not in the PDF \(file not found\): x\.png/);
     assert.match(log, /- 1 link\(s\) kept as text/);
     assert.doesNotMatch(log, /Word compatibility/);
     // The temporary folder is this one: the document never stays there, whatever Windows still holds of the profile.

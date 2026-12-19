@@ -95,6 +95,8 @@ ins, u { text-decoration: underline; }
 
 /* Diagrams: the drawing paragraph and the text in its shapes, as Word sets them. */
 .md2n-figure { margin: 9pt 0; }
+/* The PDF's pictures (ADR 0022 §D): within the text width, and on one page with their caption. */
+img { max-width: 100%; max-height: 8in; object-fit: contain; }
 .md2n-drawing { margin: 0; line-height: normal; }
 .md2n-diagram { display: block; max-width: 100%; height: auto; overflow: visible; }
 .md2n-text p, .MsoNoSpacing { margin: 0; }
