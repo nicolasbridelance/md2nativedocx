@@ -27,6 +27,12 @@ Next, in order: PDF from the command line then VS Code (ADR 0022 §B); draw.io s
 (ADR 0017); a Markdown → Word → Markdown round trip in CI; 26 drifting `.docx` visual baselines and PR #44. The Word
 add-in's store submission waits on the maintainer (new Kbis, Mac and Safari test: `docs/store/`).
 
+**Evening, on `main`, unreleased on npm and VS Code (the site is live at each push):** Excel cells and PowerPoint text or
+tables pasted on the site or in VS Code become Markdown, as Word's already did (ADR 0014 §D; the command is now *Paste
+from Office as Markdown*). Home page: "Load an example" stays in Word, a suggested PowerPoint says why, an example is
+labelled as one, the hero's button opens the flowchart of the picture. Not tried: the paste inside VS Code itself, Excel
+and PowerPoint for Mac or on the web. LibreOffice and Google Docs/Sheets: `TODO.md`.
+
 ## Diagram source in every .docx (ADR 0018): done, released in 0.29.0
 
 Left: merge pairing by the part (`TODO.md` 0bis). The site smoke test runs locally with
