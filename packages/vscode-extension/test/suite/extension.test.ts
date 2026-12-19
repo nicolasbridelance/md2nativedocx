@@ -149,7 +149,7 @@ suite('md2nativedocx extension host', () => {
     assert.equal(config.get('nativeCharts.enabled'), true);
   });
 
-  test('right-click (Explorer, editor, tab bar) opens an md2nativedocx submenu for .md/.mmd/.qmd', async () => {
+  test('right-click (Explorer, editor, tab bar) opens an md2nativedocx submenu for every file it converts', async () => {
     const ext = vscode.extensions.getExtension(EXTENSION_ID);
     assert.ok(ext);
     const contributes = ext.packageJSON.contributes as {
@@ -158,9 +158,13 @@ suite('md2nativedocx extension host', () => {
     for (const place of ['explorer/context', 'editor/context', 'editor/title/context']) {
       const entry = contributes.menus?.[place]?.find((e) => e.submenu === 'md2nativedocx.submenu');
       assert.ok(entry, `expected the submenu in ${place}`);
-      for (const extName of ['.md', '.mmd', '.qmd']) {
-        assert.ok(entry?.when?.includes(`resourceExtname == ${extName}`), `${place}: "when" should cover ${extName}`);
+      const pattern = /^resourceExtname =~ \/(.+)\/i$/.exec(entry?.when ?? '')?.[1];
+      assert.ok(pattern, `${place}: "when" should test the file extension with a regular expression`);
+      const covers = new RegExp(pattern, 'i');
+      for (const extName of ['.md', '.markdown', '.mdown', '.mkd', '.mkdn', '.qmd', '.Rmd', '.mmd', '.mermaid', '.puml', '.plantuml']) {
+        assert.ok(covers.test(extName), `${place}: "when" should cover ${extName}`);
       }
+      assert.ok(!covers.test('.txt') && !covers.test('.docx'), `${place}: "when" should leave other files alone`);
     }
     const items = (contributes.menus?.['md2nativedocx.submenu'] ?? []).map((e) => e.command);
     assert.deepEqual(items, [
