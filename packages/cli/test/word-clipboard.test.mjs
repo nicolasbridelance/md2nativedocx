@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pandocRunner } from '../src/docxToMarkdown.mjs';
-import { isWordHtml, markdownFromWordHtml, placedMarkdown } from '../src/word/word-clipboard.mjs';
-import { cleanWordHtml } from '../src/word/word-html.mjs';
+import { isOfficeHtml, markdownFromOfficeHtml, placedMarkdown } from '../src/word/word-clipboard.mjs';
+import { cleanOfficeHtml } from '../src/word/word-html.mjs';
 import { WordContentTooLargeError } from '../src/word/word-markdown.mjs';
 
 const hasPandoc = spawnSync('pandoc', ['--version']).status === 0;
@@ -19,19 +19,19 @@ const HEAD = '<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta 
 /** @param {string} body */
 const word = (body) => `${HEAD}${body}</body></html>`;
 /** @param {string} body */
-const read = async (body) => markdownFromWordHtml(pandocRunner('pandoc'), word(body));
-const clean = (/** @type {string} */ body) => cleanWordHtml(word(body), { images: 0, drawings: 0, looseEnds: 0 });
+const read = async (body) => markdownFromOfficeHtml(pandocRunner('pandoc'), word(body));
+const clean = (/** @type {string} */ body) => cleanOfficeHtml(word(body), { images: 0, drawings: 0, looseEnds: 0 });
 
 test("only Word's HTML is taken, and not this project's own Copy for Word", () => {
-  assert.equal(isWordHtml(CAPTURED), true);
-  assert.equal(isWordHtml(word('<p>a</p>')), true);
-  assert.equal(isWordHtml('<html><body><p>a</p></body></html>'), false);
-  assert.equal(isWordHtml(''), false);
-  assert.equal(isWordHtml('<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta name="Generator" content="md2nativedocx"></head>'), false);
+  assert.equal(isOfficeHtml(CAPTURED), true);
+  assert.equal(isOfficeHtml(word('<p>a</p>')), true);
+  assert.equal(isOfficeHtml('<html><body><p>a</p></body></html>'), false);
+  assert.equal(isOfficeHtml(''), false);
+  assert.equal(isOfficeHtml('<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta name="Generator" content="md2nativedocx"></head>'), false);
 });
 
 test("a copy made by Word reads as the document's Markdown", { skip }, async () => {
-  const { markdown, report, formatted } = await markdownFromWordHtml(pandocRunner('pandoc'), CAPTURED);
+  const { markdown, report, formatted } = await markdownFromOfficeHtml(pandocRunner('pandoc'), CAPTURED);
   const has = (/** @type {string} */ part) => assert.ok(markdown.includes(part), `missing:\n${part}\n\nin:\n${markdown}`);
   has('# Processus\n\nTexte `code` et ==surligné== ici.');
   has('- un\n  - deux\n    1.  trois\n    2.  quatre\n- cinq\n');
@@ -86,6 +86,51 @@ test('nothing that runs, loads or hides has a way out', { skip }, async () => {
   assert.equal(report.unsafeLinks, 2);
 });
 
+// What Excel 16 and PowerPoint 16 put on the clipboard (2026-12-19), without their styles and the paths of their files.
+const captured = (/** @type {string} */ name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
+const office = async (/** @type {string} */ html, plain = '') => (await markdownFromOfficeHtml(pandocRunner('pandoc'), html, { plain })).markdown;
+const EXCEL = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta name=ProgId content=Excel.Sheet></head><body>';
+const POWERPOINT = '<html><head><meta name=ProgId content=PowerPoint.Slide></head><body>';
+
+test("Excel's cells are a table, the numbers a narrow column hides taken from the plain text", { skip }, async () => {
+  const html = captured('excel-clipboard.html');
+  assert.equal(isOfficeHtml(html), true);
+  assert.match(html, /###/);
+  assert.equal(await office(`${html}5\ufffd<p>90%;margin-t`), await office(html), 'what follows the page is not read');
+  const markdown = await office(html, captured('excel-clipboard.txt'));
+  assert.match(markdown, /^\| Poste +\| +Annee 1 \| Part \| Lien +\|\n\|-+\|-+:\|-+:\|-+\|\n/);
+  assert.match(markdown, /\| Materiel +\| +12000,50\.00 \| +25% \| a \\\| b +\|/);
+  assert.match(markdown, /\| Licences; an 2 \| +-3500,0\.00 \| +75% \| \\<x\\> & y +\|/);
+  assert.match(markdown, /\[Site\]\(https:\/\/example\.com\/a\)/);
+  // Another plain text than these cells': no number goes to the wrong place.
+  assert.match(await office(html, 'a\tb'), /Materiel +\| +(?:\\?#){3} /);
+});
+
+test('one cell of Excel stays plain text', () => {
+  assert.equal(isOfficeHtml(`${EXCEL}<table><tr><td>12</td></tr></table>`), false);
+  assert.equal(isOfficeHtml(`${EXCEL}<table><tr><td>12</td><td>13</td></tr></table>`), true);
+});
+
+test("PowerPoint's text keeps its lists, levels, bold, italic and links", { skip }, async () => {
+  const markdown = await office(captured('powerpoint-clipboard.html'));
+  assert.equal(
+    markdown.trim(),
+    '- Premier point\n  - **Sous-point** en gras\n- Puis *italique* et [lien](https://example.com/a)\n\n1.  Etape un\n2.  Etape deux\n\nSans puce é',
+  );
+});
+
+test("PowerPoint's table, which has no plain text, is a table", { skip }, async () => {
+  assert.match(await office(captured('powerpoint-table-clipboard.html')), /^\| Nom +\| Valeur \|\n\|-+\|-+\|\n\| Serveur \| 1; 2 +\|\s*$/);
+});
+
+test('Excel and PowerPoint open no way out that Word has not', { skip }, async () => {
+  const hostile = '<script>alert(1)</script><a href="javascript:run()">un</a> <a href="file://server/share">deux</a><img src="file://server/x.png"><iframe src="http://example.com"></iframe>';
+  for (const html of [`${EXCEL}<table><tr><td onclick="run()">${hostile}</td><td align="right onload=run()">b</td></tr></table>`, `${POWERPOINT}<div class=O1 onclick="run()">${hostile}</div>`]) {
+    assert.doesNotMatch(cleanOfficeHtml(html, { images: 0, drawings: 0, looseEnds: 0 }).html, /onclick|onload|<script|<iframe|<img|alert/);
+    assert.doesNotMatch(await office(html), /javascript:|file:|alert|run\(\)/);
+  }
+});
+
 test('broken HTML ends, and keeps its text', { skip }, async () => {
   for (const [body, text] of [
     ['<p>a <b>b <i>c</p><p>d', /a[\s\S]*b[\s\S]*c[\s\S]*d/],
@@ -112,11 +157,23 @@ test('HTML made to hang the reader takes a time that grows with its length, not 
     clean(body);
     assert.ok(Date.now() - started < 3000, `${Date.now() - started} ms for ${body.slice(0, 60)}`);
   }
+  const report = { images: 0, drawings: 0, looseEnds: 0 };
+  const others = [
+    [EXCEL + of('<table><tr><td>'), ''], [EXCEL + of('<td>'), ''], [`${EXCEL}<table>${of('<tr><td>###</td></tr>')}`, of('###\n')],
+    ...['"', '"\n', '"\t', '"a\n"', '"""\t"""\n'].map((piece) => [`${EXCEL}<table><tr><td>###</td><td>a</td></tr></table>`, of(piece)]),
+    [POWERPOINT + of('<div>'), ''], [POWERPOINT + of("<span style='font-weight:bold'>"), ''], [`${POWERPOINT}<div style="${of('mso-special-format:')}">x</div>`, ''],
+  ];
+  for (const [html, plain] of others) {
+    const started = Date.now();
+    isOfficeHtml(html);
+    cleanOfficeHtml(html, report, plain);
+    assert.ok(Date.now() - started < 3000, `${Date.now() - started} ms for ${html.slice(90, 200)} and ${JSON.stringify(plain.slice(0, 12))}`);
+  }
 });
 
 test('content above the limit is refused before it is read', async () => {
   const convert = () => assert.fail('Pandoc was run');
-  await assert.rejects(markdownFromWordHtml(convert, word('<p>abc</p>'), { limits: { confirmAbove: 10 } }), WordContentTooLargeError);
+  await assert.rejects(markdownFromOfficeHtml(convert, word('<p>abc</p>'), { limits: { confirmAbove: 10 } }), WordContentTooLargeError);
 });
 
 test('the Markdown fits between what is before and after the caret', () => {

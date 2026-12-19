@@ -1,0 +1,5 @@
+Poste	Annee 1	Part	Lien
+Materiel	12000,50.00	25%	a | b
+"Licences
+an 2"	-3500,0.00	75%	<x> & y
+Vide			Site

@@ -4,7 +4,7 @@ import { ProcessPandoc } from './previewPandoc';
 import { MARKDOWN_GLOB } from './mermaidBlocks';
 
 /**
- * "Paste Word as Markdown": what was copied in Word, pasted into a Markdown file as Markdown (ADR 0014 §D).
+ * "Paste from Office as Markdown": what was copied in Word, Excel or PowerPoint, pasted into a Markdown file as Markdown (ADR 0014 §D).
  *
  * VS Code gives an extension the clipboard's HTML only through its paste API (final since 1.97). The extension
  * still runs on older versions, without this command. Ctrl+V keeps pasting plain text: the Markdown is offered by
@@ -90,9 +90,9 @@ export function registerWordPaste(host: WordPasteHost): vscode.Disposable[] {
       {
         async provideDocumentPasteEdits(document, ranges, data, context) {
           const html = (await data.get('text/html')?.asString()) ?? '';
-          if (html === '' || !loadEngine().isWordHtml(html)) return undefined;
+          if (html === '' || !loadEngine().isOfficeHtml(html)) return undefined;
           const at = ranges[0] ?? new vscode.Range(0, 0, 0, 0);
-          const edit = new api.DocumentPasteEdit('', vscode.l10n.t('Paste Word as Markdown'), kind);
+          const edit = new api.DocumentPasteEdit('', vscode.l10n.t('Paste from Office as Markdown'), kind);
           edit.yieldTo = [api.DocumentDropOrPasteEditKind.Text];
           const eol = /\r\n/g;
           const paste: Pending = {
@@ -117,7 +117,7 @@ export function registerWordPaste(host: WordPasteHost): vscode.Disposable[] {
   ];
 }
 
-/** The Markdown to insert; the plain text, with the reason said, when Word's content cannot be read. */
+/** The Markdown to insert; the plain text, with the reason said, when the content cannot be read. */
 async function markdownOf(paste: Pending, host: WordPasteHost, chosen: boolean): Promise<string> {
   const engine: WordPasteEngine = loadEngine();
   let pandoc: ProcessPandoc | undefined;
@@ -125,7 +125,7 @@ async function markdownOf(paste: Pending, host: WordPasteHost, chosen: boolean):
     const bin = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: vscode.l10n.t('Converting to Markdown…') }, (progress) => host.pandocBin(progress));
     const runner = new ProcessPandoc(bin ?? 'pandoc');
     pandoc = runner;
-    const { markdown, report } = await engine.markdownFromWordHtml((options, stdin, files) => runner.convert(options, stdin, files), paste.html);
+    const { markdown, report } = await engine.markdownFromOfficeHtml((options, stdin, files) => runner.convert(options, stdin, files), paste.html, { plain: paste.plain });
     const language = vscode.env.language.slice(0, 2);
     const wayBack = engine.WAY_BACK_NOTES[language] ?? engine.WAY_BACK_NOTES['en'];
     const kept = engine.wayBackNotes({ wayBack }, { ...report, unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0 });
@@ -135,8 +135,8 @@ async function markdownOf(paste: Pending, host: WordPasteHost, chosen: boolean):
     return engine.placedMarkdown(markdown, paste.before, paste.after);
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
-    host.log(`paste from Word: ${reason}`);
-    if (chosen) void vscode.window.showErrorMessage(vscode.l10n.t('The Word content was pasted as plain text: {0}', reason));
+    host.log(`paste from Office: ${reason}`);
+    if (chosen) void vscode.window.showErrorMessage(vscode.l10n.t('The content was pasted as plain text: {0}', reason));
     return paste.plain;
   } finally {
     pandoc?.dispose();

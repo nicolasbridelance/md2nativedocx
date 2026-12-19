@@ -99,12 +99,12 @@ with the same `pandoc.wasm`. What it did not keep as it was is listed under the 
 button saves them with the Markdown in a `.zip`, and a conversion of that Markdown puts them back in the
 document (`resources`). `src/zip.mjs` never reads an archive from outside.
 
-Content copied in Word and pasted into the editor becomes Markdown too (ADR 0014 §D): the browser pastes the plain
-text, the worker reads Word's HTML (`packages/cli/src/word/word-clipboard.mjs`), and the Markdown replaces the text in
+Content copied in Word, Excel or PowerPoint and pasted into the editor becomes Markdown too (ADR 0014 §D): the browser pastes the plain
+text, the worker reads the HTML (`packages/cli/src/word/word-clipboard.mjs`), and the Markdown replaces the text in
 one step Undo takes back (`src/word-paste.mjs`). Markdown or a diagram kept in a Word document stays as it was pasted.
 
 On the home page the default choice follows the text (`src/format-choice.mjs`): diagrams alone suggest a
-deck, anything else to read a Word document. The other pages start on their own format. The person's own
+deck, anything else to read a Word document. The page says when it picked the deck, and its own examples stay in Word. The other pages start on their own format. The person's own
 choice wins for the rest of the visit.
 
 Same output as the CLI (AGENTS.md rule 7 holds: Pandoc writes the package), except what needs a file

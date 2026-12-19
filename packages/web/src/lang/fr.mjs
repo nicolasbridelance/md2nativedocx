@@ -23,7 +23,8 @@ export const messages = {
   loadExample: 'Charger un exemple',
   clear: 'Effacer',
   dropHint: 'Déposez un fichier Markdown ou Word ici',
-  placeholder: '# Titre\n\nÉcrivez ou collez du Markdown ici, avec des diagrammes ```mermaid… ou collez un passage copié dans Word.',
+  placeholder: '# Titre\n\nÉcrivez ou collez du Markdown ici, avec des diagrammes ```mermaid… ou collez un passage copié dans Word, Excel ou PowerPoint.',
+  exampleText: 'Exemple : remplacez-le par votre texte.',
   loadedFrom: (name) => `Depuis ${name}`,
   charCount: (n) => `${n.toLocaleString('fr')} caractères`,
   docxChoose: 'Ouvrez un document Word (.docx) ou déposez-le ici : vous obtenez son contenu en Markdown, à copier ou à télécharger.',
@@ -38,10 +39,11 @@ export const messages = {
   docxTooLargeNever: (limit) => `Ce document fait plus de ${limit} Mo une fois décompressé, ce que cette page ne lit jamais.`,
   docxUnreadable: 'Ce fichier ne peut pas être lu comme un document Word :',
   docxFailed: 'Le document Word n’a pas pu être lu :',
-  pasteReading: 'Contenu de Word collé en texte brut. Sa mise en forme arrive en Markdown…',
-  pasteDone: 'Le contenu collé depuis Word est maintenant du Markdown. Annuler (Ctrl+Z) remet le texte brut.',
-  pasteChanged: 'Le contenu collé depuis Word reste en texte brut : il a été modifié avant la fin de la conversion. Collez-le de nouveau pour l’avoir en Markdown.',
-  pasteFailed: 'Le contenu collé depuis Word reste en texte brut :',
+  pasteReading: 'Contenu collé en texte brut. Sa mise en forme arrive en Markdown…',
+  pasteDone: 'Le contenu collé est maintenant du Markdown. Annuler (Ctrl+Z) remet le texte brut.',
+  pasteChanged: 'Le contenu collé reste en texte brut : il a été modifié avant la fin de la conversion. Collez-le de nouveau pour l’avoir en Markdown.',
+  pasteFailed: 'Le contenu collé reste en texte brut :',
+  pastePicture: 'Le presse-papiers ne contient qu’une image. Dans PowerPoint ou Excel, sélectionnez le texte ou les cellules, puis copiez.',
   pasteOpenFile: 'Word ne met dans le presse-papiers qu’une image de ces objets. Pour reprendre les images, les SmartArt et les graphiques, ouvrez ici le fichier .docx.',
   viewLabel: 'Affichage',
   viewMarkdown: 'Markdown',
@@ -92,6 +94,7 @@ export const messages = {
   downloadAs: { docx: 'Télécharger en Word (.docx)', pptx: 'Télécharger en PowerPoint (.pptx)', odt: 'Télécharger en LibreOffice (.odt)', pdf: 'Enregistrer en PDF' },
   downloadAgain: 'Télécharger à nouveau',
   formatLegend: 'Choisissez quoi produire',
+  formatSuggested: 'PowerPoint est proposé, car ce texte ne contient que des diagrammes. Choisissez Word pour un document.',
   formatNote: {
     docx: '',
     pptx: 'Une diapositive par diagramme, titrée par le titre qui le précède. Le texte autour des diagrammes n’est pas repris.',
@@ -171,7 +174,7 @@ export const messages = {
   copyHint: 'Puis collez-le dans un document existant (Ctrl+V). Texte, tableaux et formes des diagrammes restent modifiables ; SmartArt et graphiques arrivent en formes.',
   copied: 'Copié. Collez-le dans votre document Word avec Ctrl+V (⌘+V sur Mac).',
   copyRefused: (reason) => `Le navigateur n’a pas permis la copie (${reason}). Utilisez plutôt le téléchargement.`,
-  intoExisting: 'Pour garder aussi SmartArt et graphiques : ouvrez le fichier téléchargé, faites Ctrl+A puis Ctrl+C, et collez dans votre document.',
+  intoExisting: 'Pour garder aussi SmartArt et graphiques : téléchargez le document, ouvrez-le, faites Ctrl+A puis Ctrl+C, et collez dans votre document.',
   warningsTitle: (n) => `${n} remarque${n > 1 ? 's' : ''} sur cette conversion`,
   failed: 'La conversion a échoué :',
   feedbackQuestion: 'Le résultat est-il bon ?',
@@ -775,7 +778,7 @@ export const homeText = {
   getTitle: 'Ce que devient votre texte',
   getIntro: 'Des captures de Word, PowerPoint et LibreOffice, prises par script et seulement recadrées.',
   stamp: 'Seulement avec md2nativedocx',
-  tryIt: 'Essayer',
+  tryIt: 'Ouvrir un exemple',
   openDocx: 'Ouvrir un .docx',
   features: {
     smartart: {
@@ -837,6 +840,35 @@ export const homeText = {
 
 /** The home page's own examples (home-showcase.mjs): same keys as en.mjs. */
 export const tryExamples = {
+  shapes: `# Boutique en ligne
+
+${FENCE}mermaid
+flowchart LR
+  user([Clients]) --> fw{Pare-feu}
+  fw -->|Bloqué| log[Journal sécurité]
+  fw -->|Autorisé| lb[Répartiteur]
+  subgraph cloud [Cloud privé]
+    app1[Serveur web 1]
+    app2[Serveur web 2]
+    db[(Base clients)]
+  end
+  lb --> app1
+  lb --> app2
+  app1 --> db
+  app2 --> db
+  classDef edge fill:#0EA5E9,stroke:#0369A1,color:#FFFFFF
+  classDef guard fill:#F43F5E,stroke:#BE123C,color:#FFFFFF
+  classDef srv fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+  classDef data fill:#10B981,stroke:#047857,color:#FFFFFF
+  classDef warn fill:#FEF3C7,stroke:#D97706,color:#78350F
+  class user,lb edge
+  class fw guard
+  class app1,app2 srv
+  class db data
+  class log warn
+  linkStyle default stroke:#0369A1,stroke-width:2px
+${FENCE}
+`,
   smartart: `# De l’idée au lancement
 
 ${FENCE}mermaid

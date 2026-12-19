@@ -8,6 +8,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ### Added
 - **PDF from the command line and the MCP server** (`md2nativedocx report.md -o report.pdf`), printed by the Chrome,
   Edge or Chromium already installed, diagrams as vector graphics.
+- **Paste from Excel and PowerPoint as Markdown**: cells become a table, a slide's text keeps its lists, levels, bold and
+  links. The command *Paste Word as Markdown* is now *Paste from Office as Markdown*.
 
 ### Fixed
 - **Word to Markdown keeps every caption**: a figure or table no text refers to came back as plain text, and with a

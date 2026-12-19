@@ -23,7 +23,8 @@ export const messages = {
   loadExample: 'Beispiel laden',
   clear: 'Leeren',
   dropHint: 'Markdown- oder Word-Datei hier ablegen',
-  placeholder: '# Titel\n\nSchreiben oder fügen Sie hier Markdown ein, mit ```mermaid-Diagrammen… oder fügen Sie aus Word kopierten Inhalt ein.',
+  placeholder: '# Titel\n\nSchreiben oder fügen Sie hier Markdown ein, mit ```mermaid-Diagrammen… oder fügen Sie aus Word, Excel oder PowerPoint kopierten Inhalt ein.',
+  exampleText: 'Beispiel: Ersetzen Sie es durch Ihren eigenen Text.',
   loadedFrom: (name) => `Aus ${name}`,
   charCount: (n) => `${n.toLocaleString('de')} Zeichen`,
   docxChoose: 'Öffnen Sie ein Word-Dokument (.docx) oder legen Sie es hier ab: Sie erhalten seinen Inhalt als Markdown, zum Kopieren oder Herunterladen.',
@@ -38,10 +39,11 @@ export const messages = {
   docxTooLargeNever: (limit) => `Dieses Dokument ist entpackt größer als ${limit} MB, was diese Seite nie liest.`,
   docxUnreadable: 'Diese Datei kann nicht als Word-Dokument gelesen werden:',
   docxFailed: 'Das Word-Dokument konnte nicht gelesen werden:',
-  pasteReading: 'Inhalt aus Word als reiner Text eingefügt. Seine Formatierung folgt als Markdown…',
-  pasteDone: 'Der aus Word eingefügte Inhalt ist jetzt Markdown. Rückgängig (Strg+Z) stellt den reinen Text wieder her.',
-  pasteChanged: 'Der aus Word eingefügte Inhalt bleibt reiner Text: Er wurde vor dem Ende der Umwandlung geändert. Fügen Sie ihn erneut ein, um Markdown zu erhalten.',
-  pasteFailed: 'Der aus Word eingefügte Inhalt bleibt reiner Text:',
+  pasteReading: 'Inhalt als reiner Text eingefügt. Seine Formatierung folgt als Markdown…',
+  pasteDone: 'Der eingefügte Inhalt ist jetzt Markdown. Rückgängig (Strg+Z) stellt den reinen Text wieder her.',
+  pasteChanged: 'Der eingefügte Inhalt bleibt reiner Text: Er wurde vor dem Ende der Umwandlung geändert. Fügen Sie ihn erneut ein, um Markdown zu erhalten.',
+  pasteFailed: 'Der eingefügte Inhalt bleibt reiner Text:',
+  pastePicture: 'Die Zwischenablage enthält nur ein Bild. Markieren Sie in PowerPoint oder Excel den Text oder die Zellen selbst und kopieren Sie dann.',
   pasteOpenFile: 'Word legt von diesen Objekten nur ein Bild in die Zwischenablage. Für Bilder, SmartArt und Diagramme öffnen Sie hier die .docx-Datei.',
   viewLabel: 'Ansicht',
   viewMarkdown: 'Markdown',
@@ -92,6 +94,7 @@ export const messages = {
   downloadAs: { docx: 'Als Word herunterladen (.docx)', pptx: 'Als PowerPoint herunterladen (.pptx)', odt: 'Als LibreOffice herunterladen (.odt)', pdf: 'Als PDF speichern' },
   downloadAgain: 'Erneut herunterladen',
   formatLegend: 'Was soll entstehen?',
+  formatSuggested: 'PowerPoint wird vorgeschlagen, weil dieser Text nur Diagramme enthält. Wählen Sie Word für ein Dokument.',
   formatNote: {
     docx: '',
     pptx: 'Eine Folie pro Diagramm, betitelt mit der Überschrift darüber. Der Text zwischen den Diagrammen wird weggelassen.',
@@ -171,7 +174,7 @@ export const messages = {
   copyHint: 'Fügen Sie es dann in ein vorhandenes Dokument ein (Strg+V). Text, Tabellen und Diagrammformen bleiben bearbeitbar; SmartArt und Diagramme kommen als Formen an.',
   copied: 'Kopiert. Fügen Sie es mit Strg+V (⌘+V auf dem Mac) in Ihr Word-Dokument ein.',
   copyRefused: (reason) => `Der Browser hat das Kopieren nicht erlaubt (${reason}). Verwenden Sie stattdessen den Download.`,
-  intoExisting: 'Damit auch SmartArt und Diagramme erhalten bleiben: Öffnen Sie die heruntergeladene Datei, drücken Sie Strg+A und dann Strg+C, und fügen Sie in Ihr Dokument ein.',
+  intoExisting: 'Damit auch SmartArt und Diagramme erhalten bleiben: Laden Sie das Dokument herunter, öffnen Sie es, drücken Sie Strg+A und dann Strg+C, und fügen Sie in Ihr Dokument ein.',
   warningsTitle: (n) => `${n} ${n > 1 ? 'Hinweise' : 'Hinweis'} zu dieser Konvertierung`,
   failed: 'Die Konvertierung ist fehlgeschlagen:',
   feedbackQuestion: 'Ist das Ergebnis richtig?',
@@ -775,7 +778,7 @@ export const homeText = {
   getTitle: 'Was aus Ihrem Text wird',
   getIntro: 'Aufnahmen von Word, PowerPoint und LibreOffice, per Skript erstellt und nur zugeschnitten. Word ist hier auf Französisch, in allen Sprachen dieser Website.',
   stamp: 'Nur mit md2nativedocx',
-  tryIt: 'Ausprobieren',
+  tryIt: 'Beispiel öffnen',
   openDocx: '.docx öffnen',
   features: {
     smartart: {
@@ -837,6 +840,35 @@ export const homeText = {
 
 /** The home page's own examples (home-showcase.mjs): same keys as en.mjs. */
 export const tryExamples = {
+  shapes: `# Onlineshop
+
+${FENCE}mermaid
+flowchart LR
+  user([Kunden]) --> fw{Firewall}
+  fw -->|Blockiert| log[Sicherheitsprotokoll]
+  fw -->|Erlaubt| lb[Lastverteiler]
+  subgraph cloud [Private Cloud]
+    app1[Webserver 1]
+    app2[Webserver 2]
+    db[(Kundendatenbank)]
+  end
+  lb --> app1
+  lb --> app2
+  app1 --> db
+  app2 --> db
+  classDef edge fill:#0EA5E9,stroke:#0369A1,color:#FFFFFF
+  classDef guard fill:#F43F5E,stroke:#BE123C,color:#FFFFFF
+  classDef srv fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+  classDef data fill:#10B981,stroke:#047857,color:#FFFFFF
+  classDef warn fill:#FEF3C7,stroke:#D97706,color:#78350F
+  class user,lb edge
+  class fw guard
+  class app1,app2 srv
+  class db data
+  class log warn
+  linkStyle default stroke:#0369A1,stroke-width:2px
+${FENCE}
+`,
   smartart: `# Von der Idee zum Start
 
 ${FENCE}mermaid

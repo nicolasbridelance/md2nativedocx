@@ -68,7 +68,7 @@ flowchart LR
   …
 ${FENCE}`;
 
-/** The hero's frame: the flowchart in Word, one box selected. Its "Try it" loads the Mermaid to Word example. */
+/** The hero's frame: the flowchart in Word, one box selected. Its button loads the same flowchart, in the page's language. */
 export const HERO = /** @type {Frame} */ ({ file: 'formes.md', markdown: SHOP, capture: shot('word-shapes', 1400, 355), app: 'word' });
 
 /** @type {Feature[]} */
@@ -207,12 +207,12 @@ $$C = \\sum_{k=1}^{n}
 
 /**
  * The example a "Try it" button loads and the format it picks, always: the text alone could suggest another
- * (headings and diagrams only read as slides, format-choice.mjs), and each one shows a format's feature. Three are the
+ * (headings and diagrams only read as slides, format-choice.mjs), and each one shows a format's feature. Two are the
  * examples of the conversion pages, the others the home page's own.
  * @type {Record<TryId, { examples: Record<Language, string>, format: Format }>}
  */
 export const TRIES = {
-  shapes: { examples: examplesOf('mermaid-to-word'), format: 'docx' },
+  shapes: { examples: tryExamplesOf('shapes'), format: 'docx' },
   smartart: { examples: tryExamplesOf('smartart'), format: 'docx' },
   charts: { examples: tryExamplesOf('charts'), format: 'docx' },
   pandoc: { examples: tryExamplesOf('pandoc'), format: 'docx' },

@@ -85,7 +85,7 @@ export function examplesOf(id) {
 
 /**
  * One of the home page's own examples, loaded by a "Try it" button (home-showcase.mjs), in every language.
- * @param {'smartart' | 'charts' | 'pandoc' | 'document'} id
+ * @param {'shapes' | 'smartart' | 'charts' | 'pandoc' | 'document'} id
  * @returns {Record<Language, string>}
  */
 export function tryExamplesOf(id) {

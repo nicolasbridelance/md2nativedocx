@@ -72,7 +72,7 @@
   "command.exportDocumentOdt.shortTitle": "Nach LibreOffice exportieren",
   "command.wordToMarkdown.title": "Word-Dokument als Markdown öffnen",
   "command.wordToMarkdown.shortTitle": "Als Markdown öffnen",
-  "command.pasteWordAsMarkdown.title": "Word als Markdown einfügen",
+  "command.pasteWordAsMarkdown.title": "Aus Office als Markdown einfügen",
   "command.mergeWordEdits.title": "Word-Änderungen in das ursprüngliche Markdown übernehmen",
   "command.mergeWordEdits.shortTitle": "In Markdown übernehmen",
   "command.exportBlockDocx.title": "Dieses Diagramm nach Word exportieren",

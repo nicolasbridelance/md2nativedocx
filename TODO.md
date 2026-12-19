@@ -193,11 +193,8 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   anglais, alors qu'elle ne concerne que la copie. Les montrer seulement après Copier pour Word, traduites. Les
   exemples de l'accueil évitent les boucles pour cette raison (cycle du SmartArt remplacé par un processus et un
   organigramme dans `tryExamples.smartart`).
-- [ ] **Compréhension de l'accueil** (`npm run judge:ui`, 2026-12-19, trois modèles, à trancher par le mainteneur) :
-  « Charger un exemple » passe seul à PowerPoint quand l'exemple n'a que des diagrammes, sans le dire ; « Essayer »
-  sous la grande capture charge un autre exemple que celui de la capture, et le mot laisse attendre une
-  démonstration ; le texte prérempli de « Convertir un document » n'est pas annoncé comme un exemple ; après « Copier
-  pour Word », la note parle d'un « fichier téléchargé » qui n'existe pas encore.
+- [ ] **Coller depuis LibreOffice, Google Docs et Google Sheets** : Word, Excel et PowerPoint sont lus (ADR 0014 §D,
+  2026-12-19) ; ces trois-là donnent aussi du HTML, encore collé en texte brut. Mesurer d'abord ce qu'ils copient.
 - [ ] **Volet Word : carte après un collage** (`judge:ui -- --pane`, 2026-12-19 ; un modèle sur trois) : « Collé : 1
   diagramme (1 SmartArt). » ne dit pas que le texte et les tableaux sont arrivés aussi. Mineur, à trancher.
 - [ ] **`lang: zh-CN` dans le Markdown** : Pandoc cherche `translations/zh.yaml`, qu'il n'a pas (ses fichiers sont

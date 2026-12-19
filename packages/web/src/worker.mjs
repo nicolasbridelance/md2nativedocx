@@ -11,7 +11,7 @@
  * For the add-in's diagram editor: `{ type: 'draw-diagram', id, source, options }`, answered by `diagram` (its preview,
  * `html`, or why it is not drawn, `error`), and `{ type: 'read-diagram', id, flatOpc, kept }`, answered by
  * `diagram-source` (word-diagram.mjs).
- * `{ type: 'clipboard-to-markdown', id, html }` for what Word put on the clipboard (word-clipboard.mjs, ADR 0014 §D).
+ * `{ type: 'clipboard-to-markdown', id, html, plain }` for what Word, Excel or PowerPoint put on the clipboard (word-clipboard.mjs, ADR 0014 §D).
  * `{ type: 'preview', id, mode, markdown, options, known }` for the live preview (live-preview.mjs), answered by `preview`
  * or `preview-failed`: drawn once the engine runs, never a reason to start it.
  * Worker to page: `engine` (phase updates), `engine-failed`, `progress`, `done` (with the document, its diagrams
@@ -25,7 +25,7 @@ import { createConverter } from './engine.mjs';
 import { createPreviewer } from './preview-engine.mjs';
 import { keptDrawer, readDiagram } from './word-diagram.mjs';
 import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from '../../cli/src/word/word-markdown.mjs';
-import { markdownFromWordHtml } from '../../cli/src/word/word-clipboard.mjs';
+import { markdownFromOfficeHtml } from '../../cli/src/word/word-clipboard.mjs';
 import { flatOpcFromDocx, streamInflater, WordFileRefusedError, WordFileTooLargeError } from '../../cli/src/word/docx-file.mjs';
 import { namedPictures } from '../../cli/src/word/word-pictures.mjs';
 import { keptDiagramSources } from '../../cli/src/word/kept-diagrams.mjs';
@@ -288,11 +288,11 @@ self.onmessage = (event) => {
       }
     });
   } else if (message?.type === 'clipboard-to-markdown') {
-    const { id, html } = message;
+    const { id, html, plain } = message;
     queue = queue.then(async () => {
       try {
         const { pandoc } = await ensureEngine();
-        post({ type: 'markdown', id, ...(await markdownFromWordHtml(pandoc.convert, String(html))) });
+        post({ type: 'markdown', id, ...(await markdownFromOfficeHtml(pandoc.convert, String(html), { plain: String(plain ?? '') })) });
       } catch (err) {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusalOf(err) });
       }

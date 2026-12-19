@@ -29,7 +29,8 @@ export const messages = {
   loadExample: 'Load an example',
   clear: 'Clear',
   dropHint: 'Drop a Markdown or Word file here',
-  placeholder: '# Title\n\nWrite or paste Markdown here, with ```mermaid diagrams… or paste content copied from Word.',
+  placeholder: '# Title\n\nWrite or paste Markdown here, with ```mermaid diagrams… or paste content copied from Word, Excel or PowerPoint.',
+  exampleText: 'Example: replace it with your own text.',
   loadedFrom: (name) => `From ${name}`,
   charCount: (n) => `${n.toLocaleString('en')} characters`,
   // A Word document opened or dropped: read into Markdown, here in the browser (ADR 0014 §B).
@@ -45,10 +46,11 @@ export const messages = {
   docxTooLargeNever: (limit) => `This document is more than ${limit} MB once decompressed, which this page never reads.`,
   docxUnreadable: 'This file cannot be read as a Word document:',
   docxFailed: 'The Word document could not be read:',
-  pasteReading: 'Word content pasted as plain text. Its formatting is on its way, as Markdown…',
-  pasteDone: 'The content pasted from Word is now Markdown. Undo (Ctrl+Z) brings the plain text back.',
-  pasteChanged: 'The content pasted from Word stays plain text: it was edited before the conversion ended. Paste it again to get Markdown.',
-  pasteFailed: 'The content pasted from Word stays plain text:',
+  pasteReading: 'Pasted as plain text. Its formatting is on its way, as Markdown…',
+  pasteDone: 'The pasted content is now Markdown. Undo (Ctrl+Z) brings the plain text back.',
+  pasteChanged: 'The pasted content stays plain text: it was edited before the conversion ended. Paste it again to get Markdown.',
+  pasteFailed: 'The pasted content stays plain text:',
+  pastePicture: 'The clipboard holds only a picture. In PowerPoint or Excel, select the text or the cells themselves, then copy.',
   pasteOpenFile: 'Word puts only a picture of these objects on the clipboard. To get the pictures, SmartArt and charts, open the .docx file here.',
   viewLabel: 'View',
   viewMarkdown: 'Markdown',
@@ -99,6 +101,7 @@ export const messages = {
   downloadAs: { docx: 'Download as Word (.docx)', pptx: 'Download as PowerPoint (.pptx)', odt: 'Download as LibreOffice (.odt)', pdf: 'Save as PDF' },
   downloadAgain: 'Download again',
   formatLegend: 'Choose what to make',
+  formatSuggested: 'PowerPoint is suggested because this text holds only diagrams. Choose Word for a document.',
   formatNote: {
     docx: '',
     pptx: 'One slide per diagram, titled with the heading above it. The text around the diagrams is left out.',
@@ -178,7 +181,7 @@ export const messages = {
   copyHint: 'Then paste it into a document you already have (Ctrl+V). Text, tables and diagram shapes stay editable; SmartArt and charts arrive as shapes.',
   copied: 'Copied. Paste it into your Word document with Ctrl+V (⌘+V on a Mac).',
   copyRefused: (reason) => `The browser did not allow the copy (${reason}). Use the download instead.`,
-  intoExisting: 'To keep SmartArt and charts too: open the downloaded file, press Ctrl+A then Ctrl+C, and paste into your document.',
+  intoExisting: 'To keep SmartArt and charts too: download the document, open it, press Ctrl+A then Ctrl+C, and paste into your document.',
   warningsTitle: (n) => `${n} note${n > 1 ? 's' : ''} about this conversion`,
   failed: 'The conversion failed:',
   feedbackQuestion: 'Is the result right?',
@@ -785,7 +788,7 @@ export const homeText = {
   getTitle: 'What your text becomes',
   getIntro: 'Captures of Word, PowerPoint and LibreOffice, taken by a script and only cropped. Word is in French here, in every language of this site.',
   stamp: 'Only with md2nativedocx',
-  tryIt: 'Try it',
+  tryIt: 'Open an example',
   openDocx: 'Open a .docx',
   features: {
     smartart: {
@@ -849,6 +852,35 @@ export const homeText = {
 
 /** The home page's own examples, loaded by its "Try it" buttons (home-showcase.mjs). */
 export const tryExamples = {
+  shapes: `# Online shop
+
+${FENCE}mermaid
+flowchart LR
+  user([Customers]) --> fw{Firewall}
+  fw -->|Blocked| log[Security log]
+  fw -->|Allowed| lb[Load balancer]
+  subgraph cloud [Private cloud]
+    app1[Web server 1]
+    app2[Web server 2]
+    db[(Customer database)]
+  end
+  lb --> app1
+  lb --> app2
+  app1 --> db
+  app2 --> db
+  classDef edge fill:#0EA5E9,stroke:#0369A1,color:#FFFFFF
+  classDef guard fill:#F43F5E,stroke:#BE123C,color:#FFFFFF
+  classDef srv fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+  classDef data fill:#10B981,stroke:#047857,color:#FFFFFF
+  classDef warn fill:#FEF3C7,stroke:#D97706,color:#78350F
+  class user,lb edge
+  class fw guard
+  class app1,app2 srv
+  class db data
+  class log warn
+  linkStyle default stroke:#0369A1,stroke-width:2px
+${FENCE}
+`,
   smartart: `# From idea to launch
 
 ${FENCE}mermaid

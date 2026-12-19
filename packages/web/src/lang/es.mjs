@@ -23,7 +23,8 @@ export const messages = {
   loadExample: 'Cargar un ejemplo',
   clear: 'Borrar',
   dropHint: 'Suelte aquí un archivo Markdown o Word',
-  placeholder: '# Título\n\nEscriba o pegue aquí Markdown, con diagramas ```mermaid… o pegue contenido copiado de Word.',
+  placeholder: '# Título\n\nEscriba o pegue aquí Markdown, con diagramas ```mermaid… o pegue contenido copiado de Word, Excel o PowerPoint.',
+  exampleText: 'Ejemplo: sustitúyalo por su texto.',
   loadedFrom: (name) => `Desde ${name}`,
   charCount: (n) => `${n.toLocaleString('es')} caracteres`,
   docxChoose: 'Abra un documento de Word (.docx) o suéltelo aquí: obtendrá su contenido en Markdown, para copiarlo o descargarlo.',
@@ -38,10 +39,11 @@ export const messages = {
   docxTooLargeNever: (limit) => `Este documento ocupa más de ${limit} MB una vez descomprimido, lo que esta página nunca lee.`,
   docxUnreadable: 'Este archivo no se puede leer como documento de Word:',
   docxFailed: 'No se pudo leer el documento de Word:',
-  pasteReading: 'Contenido de Word pegado como texto sin formato. Su formato llega en Markdown…',
-  pasteDone: 'El contenido pegado desde Word es ahora Markdown. Deshacer (Ctrl+Z) recupera el texto sin formato.',
-  pasteChanged: 'El contenido pegado desde Word queda como texto sin formato: se modificó antes de terminar la conversión. Péguelo de nuevo para tenerlo en Markdown.',
-  pasteFailed: 'El contenido pegado desde Word queda como texto sin formato:',
+  pasteReading: 'Contenido pegado como texto sin formato. Su formato llega en Markdown…',
+  pasteDone: 'El contenido pegado es ahora Markdown. Deshacer (Ctrl+Z) recupera el texto sin formato.',
+  pasteChanged: 'El contenido pegado queda como texto sin formato: se modificó antes de terminar la conversión. Péguelo de nuevo para tenerlo en Markdown.',
+  pasteFailed: 'El contenido pegado queda como texto sin formato:',
+  pastePicture: 'El portapapeles solo contiene una imagen. En PowerPoint o Excel, seleccione el texto o las celdas y luego copie.',
   pasteOpenFile: 'Word solo pone en el portapapeles una imagen de estos objetos. Para recuperar las imágenes, los SmartArt y los gráficos, abra aquí el archivo .docx.',
   viewLabel: 'Vista',
   viewMarkdown: 'Markdown',
@@ -92,6 +94,7 @@ export const messages = {
   downloadAs: { docx: 'Descargar en Word (.docx)', pptx: 'Descargar en PowerPoint (.pptx)', odt: 'Descargar en LibreOffice (.odt)', pdf: 'Guardar como PDF' },
   downloadAgain: 'Descargar de nuevo',
   formatLegend: 'Elija qué crear',
+  formatSuggested: 'Se propone PowerPoint porque este texto solo contiene diagramas. Elija Word para un documento.',
   formatNote: {
     docx: '',
     pptx: 'Una diapositiva por diagrama, titulada con el encabezado que lo precede. El texto alrededor de los diagramas se omite.',
@@ -171,7 +174,7 @@ export const messages = {
   copyHint: 'Luego péguelo en un documento que ya tenga (Ctrl+V). El texto, las tablas y las formas de los diagramas siguen siendo editables; SmartArt y gráficos llegan como formas.',
   copied: 'Copiado. Péguelo en su documento de Word con Ctrl+V (⌘+V en un Mac).',
   copyRefused: (reason) => `El navegador no permitió copiar (${reason}). Use la descarga en su lugar.`,
-  intoExisting: 'Para conservar también SmartArt y gráficos: abra el archivo descargado, pulse Ctrl+E y luego Ctrl+C, y pegue en su documento.',
+  intoExisting: 'Para conservar también SmartArt y gráficos: descargue el documento, ábralo, pulse Ctrl+E y luego Ctrl+C, y pegue en su documento.',
   warningsTitle: (n) => `${n} nota${n > 1 ? 's' : ''} sobre esta conversión`,
   failed: 'La conversión falló:',
   feedbackQuestion: '¿El resultado es correcto?',
@@ -775,7 +778,7 @@ export const homeText = {
   getTitle: 'En qué se convierte su texto',
   getIntro: 'Capturas de Word, PowerPoint y LibreOffice, tomadas por un script y solo recortadas. Word está en francés aquí, en todos los idiomas de este sitio.',
   stamp: 'Solo con md2nativedocx',
-  tryIt: 'Probar',
+  tryIt: 'Abrir un ejemplo',
   openDocx: 'Abrir un .docx',
   features: {
     smartart: {
@@ -837,6 +840,35 @@ export const homeText = {
 
 /** The home page's own examples (home-showcase.mjs): same keys as en.mjs. */
 export const tryExamples = {
+  shapes: `# Tienda en línea
+
+${FENCE}mermaid
+flowchart LR
+  user([Clientes]) --> fw{Cortafuegos}
+  fw -->|Bloqueado| log[Registro de seguridad]
+  fw -->|Permitido| lb[Balanceador]
+  subgraph cloud [Nube privada]
+    app1[Servidor web 1]
+    app2[Servidor web 2]
+    db[(Base de clientes)]
+  end
+  lb --> app1
+  lb --> app2
+  app1 --> db
+  app2 --> db
+  classDef edge fill:#0EA5E9,stroke:#0369A1,color:#FFFFFF
+  classDef guard fill:#F43F5E,stroke:#BE123C,color:#FFFFFF
+  classDef srv fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+  classDef data fill:#10B981,stroke:#047857,color:#FFFFFF
+  classDef warn fill:#FEF3C7,stroke:#D97706,color:#78350F
+  class user,lb edge
+  class fw guard
+  class app1,app2 srv
+  class db data
+  class log warn
+  linkStyle default stroke:#0369A1,stroke-width:2px
+${FENCE}
+`,
   smartart: `# De la idea al lanzamiento
 
 ${FENCE}mermaid

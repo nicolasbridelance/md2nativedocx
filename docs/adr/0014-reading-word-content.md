@@ -147,6 +147,11 @@ presse-papiers un HTML qui se dit écrit par Word.
 | Équations | leur OMML seul (éléments `m:` et `m:val`), dans un `.docx` fabriqué ici | Même lecteur Pandoc que pour un document. |
 | Pandoc | `--sandbox` dans VS Code ; `pandoc.wasm` sur le site | Comme en A et B. |
 
+**Excel et PowerPoint (2026-12-19).** Le même lecteur prend aussi leur HTML, sous les mêmes contrôles et sans en changer
+aucun : même limite de taille, même liste fermée, mêmes bornes de temps, aucun fichier ni adresse ouvert. Excel donne un
+tableau dont la première ligne est l'en-tête ; une colonne trop étroite y montre `###`, et la valeur vient alors du texte
+brut du presse-papiers. PowerPoint donne des paragraphes, leur puce écrite en texte et leur niveau en classe.
+
 Le collage ordinaire n'attend jamais : le site colle le texte brut puis le remplace (Ctrl+Z le remet) ; dans VS Code,
 Ctrl+V reste du texte brut et le Markdown se choisit.
 

@@ -5,6 +5,6 @@
  */
 export { createPreviewer } from '../../web/src/preview-engine.mjs';
 export { needsWholeDocument } from '../../web/src/preview-sections.mjs';
-// "Paste Word as Markdown" (wordPaste.ts): the site's reading of Word's clipboard.
-export { isWordHtml, markdownFromWordHtml, placedMarkdown } from '../../cli/src/word/word-clipboard.mjs';
+// "Paste from Office as Markdown" (wordPaste.ts): the site's reading of the clipboard.
+export { isOfficeHtml, markdownFromOfficeHtml, placedMarkdown } from '../../cli/src/word/word-clipboard.mjs';
 export { WAY_BACK_NOTES, wayBackNotes } from '../../web/src/way-back-notes.mjs';

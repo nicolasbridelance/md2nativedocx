@@ -26,7 +26,8 @@ export const messages = {
   loadExample: 'تحميل مثال',
   clear: 'مسح',
   dropHint: 'أفلت هنا ملف Markdown أو Word',
-  placeholder: '# العنوان\n\nاكتب أو الصق نص Markdown هنا، مع مخططات ```mermaid… أو الصق محتوى منسوخًا من Word.',
+  placeholder: '# العنوان\n\nاكتب أو الصق نص Markdown هنا، مع مخططات ```mermaid… أو الصق محتوى منسوخًا من Word أو Excel أو PowerPoint.',
+  exampleText: 'مثال: استبدله بنصك.',
   loadedFrom: (name) => `من ${name}`,
   charCount: (n) => `عدد الأحرف: ${n.toLocaleString('ar')}`,
   docxChoose: 'افتح مستند Word ‏(‎.docx) أو أفلته هنا: ستحصل على محتواه بصيغة Markdown لنسخه أو تنزيله.',
@@ -41,10 +42,11 @@ export const messages = {
   docxTooLargeNever: (limit) => `يتجاوز هذا المستند ${limit} ميغابايت بعد فك ضغطه، وهذه الصفحة لا تقرأ مستندًا بهذا الحجم أبدًا.`,
   docxUnreadable: 'تتعذر قراءة هذا الملف كمستند Word:',
   docxFailed: 'تعذرت قراءة مستند Word:',
-  pasteReading: 'لُصق محتوى Word نصًا عاديًا. تنسيقه في الطريق، بصيغة Markdown…',
-  pasteDone: 'أصبح المحتوى الملصوق من Word نص Markdown. التراجع (Ctrl+Z) يعيد النص العادي.',
-  pasteChanged: 'يبقى المحتوى الملصوق من Word نصًا عاديًا: عُدّل قبل انتهاء التحويل. الصقه مجددًا للحصول على Markdown.',
-  pasteFailed: 'يبقى المحتوى الملصوق من Word نصًا عاديًا:',
+  pasteReading: 'لُصق المحتوى نصًا عاديًا. تنسيقه في الطريق، بصيغة Markdown…',
+  pasteDone: 'أصبح المحتوى الملصوق نص Markdown. التراجع (Ctrl+Z) يعيد النص العادي.',
+  pasteChanged: 'يبقى المحتوى الملصوق نصًا عاديًا: عُدّل قبل انتهاء التحويل. الصقه مجددًا للحصول على Markdown.',
+  pasteFailed: 'يبقى المحتوى الملصوق نصًا عاديًا:',
+  pastePicture: 'لا تحتوي الحافظة إلا على صورة. في PowerPoint أو Excel، حدد النص أو الخلايا نفسها ثم انسخ.',
   pasteOpenFile: 'لا يضع Word في الحافظة إلا صورة لهذه العناصر. للحصول على الصور ورسومات SmartArt والمخططات، افتح ملف ‎.docx هنا.',
   viewLabel: 'العرض',
   viewMarkdown: 'Markdown',
@@ -95,6 +97,7 @@ export const messages = {
   downloadAs: { docx: 'تنزيل بصيغة Word (‎.docx)', pptx: 'تنزيل بصيغة PowerPoint (‎.pptx)', odt: 'تنزيل بصيغة LibreOffice (‎.odt)', pdf: 'حفظ بصيغة PDF' },
   downloadAgain: 'التنزيل مجددًا',
   formatLegend: 'اختر ما تريد إنشاءه',
+  formatSuggested: 'يُقترح PowerPoint لأن هذا النص لا يحتوي إلا على مخططات. اختر Word للحصول على مستند.',
   formatNote: {
     docx: '',
     pptx: 'شريحة لكل مخطط، عنوانها العنوان الذي يسبقه. يُترك النص المحيط بالمخططات.',
@@ -173,7 +176,7 @@ export const messages = {
   copyHint: 'ثم الصقه في مستند لديك (Ctrl+V). يبقى النص والجداول وأشكال المخططات قابلة للتعديل؛ وتصل رسومات SmartArt والمخططات أشكالًا.',
   copied: 'نُسخ. الصقه في مستند Word بـ Ctrl+V (‎⌘+V على Mac).',
   copyRefused: (reason) => `لم يسمح المتصفح بالنسخ (${reason}). استخدم التنزيل بدلًا من ذلك.`,
-  intoExisting: 'لإبقاء SmartArt والمخططات أيضًا: افتح الملف المنزَّل، واضغط Ctrl+A ثم Ctrl+C، والصق في مستندك.',
+  intoExisting: 'لإبقاء SmartArt والمخططات أيضًا: نزّل المستند وافتحه، واضغط Ctrl+A ثم Ctrl+C، والصق في مستندك.',
   warningsTitle: (n) => `ملاحظات حول هذا التحويل: ${n}`,
   failed: 'فشل التحويل:',
   feedbackQuestion: 'هل النتيجة صحيحة؟',
@@ -787,7 +790,7 @@ export const homeText = {
   getTitle: 'ما الذي يصبح عليه نصك',
   getIntro: 'لقطات من Word وPowerPoint وLibreOffice، التقطها برنامج نصي ولم يُجرَ عليها سوى القص. يظهر Word هنا بالفرنسية، في جميع لغات هذا الموقع.',
   stamp: 'فقط مع md2nativedocx',
-  tryIt: 'جرّب',
+  tryIt: 'فتح مثال',
   openDocx: 'فتح ملف ‎.docx',
   features: {
     smartart: {
@@ -849,6 +852,39 @@ export const homeText = {
 
 /** The home page's own examples (home-showcase.mjs): same keys as en.mjs. */
 export const tryExamples = {
+  shapes: `---
+dir: rtl
+---
+
+# متجر إلكتروني
+
+${FENCE}mermaid
+flowchart LR
+  user([العملاء]) --> fw{جدار الحماية}
+  fw -->|محظور| log[سجل الأمان]
+  fw -->|مسموح| lb[موزع الأحمال]
+  subgraph cloud [سحابة خاصة]
+    app1[خادم ويب 1]
+    app2[خادم ويب 2]
+    db[(قاعدة العملاء)]
+  end
+  lb --> app1
+  lb --> app2
+  app1 --> db
+  app2 --> db
+  classDef edge fill:#0EA5E9,stroke:#0369A1,color:#FFFFFF
+  classDef guard fill:#F43F5E,stroke:#BE123C,color:#FFFFFF
+  classDef srv fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+  classDef data fill:#10B981,stroke:#047857,color:#FFFFFF
+  classDef warn fill:#FEF3C7,stroke:#D97706,color:#78350F
+  class user,lb edge
+  class fw guard
+  class app1,app2 srv
+  class db data
+  class log warn
+  linkStyle default stroke:#0369A1,stroke-width:2px
+${FENCE}
+`,
   smartart: `---
 dir: rtl
 ---

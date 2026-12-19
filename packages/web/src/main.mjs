@@ -23,7 +23,7 @@ import { openedFileText, repairDiagramInput } from './diagram-input.mjs';
 import { baseName, cleanFileName, documentTitle, outputFileName } from './file-name.mjs';
 import { deflatedZip } from './zip.mjs';
 import { pastedAt, replaceInEditor, staysPlain } from './word-paste.mjs';
-import { isWordHtml, placedMarkdown } from '../../cli/src/word/word-clipboard.mjs';
+import { isOfficeHtml, officeApp, placedMarkdown } from '../../cli/src/word/word-clipboard.mjs';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const editor = /** @type {HTMLTextAreaElement} */ ($('markdown'));
@@ -92,8 +92,8 @@ let wordJob = null;
  */
 let wordPictures = null;
 /**
- * Word content pasted as plain text, being made into Markdown, by the worker's request: what was pasted, and where.
- * @type {Map<number, { start: number, pasted: string, plain: string, settle: () => void, settled: Promise<void> }>}
+ * Office content pasted as plain text, being made into Markdown, by the worker's request: what was pasted, and where.
+ * @type {Map<number, { start: number, pasted: string, plain: string, fromWord: boolean, settle: () => void, settled: Promise<void> }>}
  */
 const wordPastes = new Map();
 /** A document asked for while a paste is being converted: it waits for the Markdown. */
@@ -102,6 +102,8 @@ let waitingForPaste = false;
 /** What the page offers: those, and a PDF, which the browser prints from the preview (ADR 0022). @typedef {Format | 'pdf'} Choice */
 /** The format the person picked on this visit, or the page's own (Mermaid → PowerPoint…); until then the page suggests one from the text. @type {Choice | null} */
 let chosenFormat = page.format;
+/** Whether the text may suggest a deck: not one of the site's examples, which show a Word document until the person picks another format. */
+let suggestsFormat = true;
 
 // Next to app.js at the site's root, whichever page loaded it.
 const worker = new Worker(new URL('worker.js', import.meta.url), { type: 'module' });
@@ -162,7 +164,7 @@ function renderLanguageOption() {
 
 /** @returns {Choice} */
 function currentFormat() {
-  return chosenFormat ?? suggestedFormat(editor.value);
+  return chosenFormat ?? (suggestsFormat ? suggestedFormat(editor.value) : 'docx');
 }
 
 function renderFormat() {
@@ -171,8 +173,9 @@ function renderFormat() {
   $('convert-box').dataset.format = format;
   renderAction();
   const note = $('format-note');
-  note.textContent = t.formatNote[format];
-  note.hidden = !t.formatNote[format];
+  // A deck picked from the text alone: said, or the choice would seem to change by itself.
+  note.textContent = [chosenFormat === null && format === 'pptx' ? t.formatSuggested : '', t.formatNote[format]].filter(Boolean).join(' ');
+  note.hidden = !note.textContent;
   for (const [key, input] of Object.entries(options)) input.disabled = !OPTIONS_FOR[format].includes(key);
   languageInput.disabled = format === 'pptx';
 }
@@ -593,13 +596,17 @@ function showFeedback(facts) {
 
 // --- editor --------------------------------------------------------------------------------------
 
+/** One of the site's own examples, not changed since it was loaded. @param {string} text */
+const isExample = (text) => text === EXAMPLES[page.id][lang] || SAMPLES[lang].includes(text) || Object.values(TRIES).some(({ examples }) => examples[lang] === text);
+
 function renderEditorMeta() {
-  $('source-name').textContent = sourceName ? t.loadedFrom(sourceName) : '';
+  $('source-name').textContent = sourceName ? t.loadedFrom(sourceName) : isExample(editor.value) ? t.exampleText : '';
   $('char-count').textContent = editor.value ? t.charCount(editor.value.length) : '';
 }
 
 let saveTimer = 0;
 editor.addEventListener('input', () => {
+  if (!editor.value.trim()) suggestsFormat = true; // a text of their own starts here
   inputChanged();
   renderEditorMeta();
   clearTimeout(saveTimer);
@@ -613,6 +620,7 @@ function setText(text, name = '', pictures = null) {
   forgetPastes();
   editor.value = text;
   sourceName = name;
+  suggestsFormat = !isExample(text);
   wordPictures = pictures;
   store.set(DRAFT_KEY, text);
   inputChanged();
@@ -719,12 +727,14 @@ function wordFileDone(message) {
   }
 }
 
-// --- Word content pasted into the editor (ADR 0014 §D) ------------------------------------------------------
+// --- Word, Excel or PowerPoint content pasted into the editor (ADR 0014 §D) ------------------------------------------------------
 
 editor.addEventListener('paste', (event) => {
   const html = event.clipboardData?.getData('text/html') ?? '';
-  if (!isWordHtml(html)) return;
   const plain = event.clipboardData?.getData('text/plain') ?? '';
+  // A slide, a shape or a chart copied whole: the browser would paste nothing, and say nothing.
+  if (!html && !plain && event.clipboardData?.files[0]?.type.startsWith('image/')) return showWordNote('', t.pastePicture);
+  if (!isOfficeHtml(html)) return;
   const start = editor.selectionStart;
   const after = editor.value.length - editor.selectionEnd;
   // The browser's own paste goes on; what it wrote is known once it is done.
@@ -732,11 +742,11 @@ editor.addEventListener('paste', (event) => {
     const id = nextJobId++;
     let settle = () => {};
     const settled = /** @type {Promise<void>} */ (new Promise((resolve) => (settle = resolve)));
-    wordPastes.set(id, { start, pasted: editor.value.slice(start, editor.value.length - after), plain, settle, settled });
+    wordPastes.set(id, { start, pasted: editor.value.slice(start, editor.value.length - after), plain, fromWord: officeApp(html) === 'word', settle, settled });
     if (engine.phase === 'failed' || engine.phase === 'idle' || engine.phase === 'saveData') startEngine();
     hideWordNote();
     showWordNote('', t.pasteReading);
-    worker.postMessage({ type: 'clipboard-to-markdown', id, html });
+    worker.postMessage({ type: 'clipboard-to-markdown', id, html, plain });
   }, 0);
 });
 
@@ -760,7 +770,7 @@ function wordPasteDone(message) {
       replaceInEditor(editor, at, end, placedMarkdown(message.markdown, editor.value.slice(0, at), editor.value.slice(end)));
       const { images, drawings } = message.report;
       const notes = wayBackNotes({ wayBack: WAY_BACK_NOTES[lang] }, message.report);
-      showWordNote('ok', t.pasteDone, { notes: images + drawings > 0 ? [...notes, t.pasteOpenFile] : notes });
+      showWordNote('ok', t.pasteDone, { notes: paste.fromWord && images + drawings > 0 ? [...notes, t.pasteOpenFile] : notes });
     }
   }
   paste.settle();

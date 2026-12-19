@@ -26,7 +26,8 @@ export const messages = {
   loadExample: '加载示例',
   clear: '清空',
   dropHint: '将 Markdown 或 Word 文件拖放到此处',
-  placeholder: '# 标题\n\n在此编写或粘贴 Markdown，可包含 ```mermaid 图表…也可粘贴从 Word 复制的内容。',
+  placeholder: '# 标题\n\n在此编写或粘贴 Markdown，可包含 ```mermaid 图表…也可粘贴从 Word、Excel 或 PowerPoint 复制的内容。',
+  exampleText: '示例：请替换为您自己的文本。',
   loadedFrom: (name) => `来自 ${name}`,
   charCount: (n) => `${n.toLocaleString('zh')} 个字符`,
   docxChoose: '打开 Word 文档（.docx），或将其拖放到此处：您将得到其 Markdown 内容，可复制或下载。',
@@ -41,10 +42,11 @@ export const messages = {
   docxTooLargeNever: (limit) => `此文档解压后超过 ${limit} MB，本页面从不读取这样的文档。`,
   docxUnreadable: '此文件无法作为 Word 文档读取：',
   docxFailed: '无法读取该 Word 文档：',
-  pasteReading: 'Word 内容已作为纯文本粘贴，正在将其格式转换为 Markdown…',
-  pasteDone: '从 Word 粘贴的内容现已转为 Markdown。撤消（Ctrl+Z）可恢复纯文本。',
-  pasteChanged: '从 Word 粘贴的内容保持为纯文本：转换完成前内容已被修改。请重新粘贴以获得 Markdown。',
-  pasteFailed: '从 Word 粘贴的内容保持为纯文本：',
+  pasteReading: '内容已作为纯文本粘贴，正在将其格式转换为 Markdown…',
+  pasteDone: '粘贴的内容现已转为 Markdown。撤消（Ctrl+Z）可恢复纯文本。',
+  pasteChanged: '粘贴的内容保持为纯文本：转换完成前内容已被修改。请重新粘贴以获得 Markdown。',
+  pasteFailed: '粘贴的内容保持为纯文本：',
+  pastePicture: '剪贴板中只有一张图片。请在 PowerPoint 或 Excel 中选中文字或单元格本身，然后复制。',
   pasteOpenFile: 'Word 只把这些对象的图片放入剪贴板。如需图片、SmartArt 和图表，请在此打开 .docx 文件。',
   viewLabel: '视图',
   viewMarkdown: 'Markdown',
@@ -95,6 +97,7 @@ export const messages = {
   downloadAs: { docx: '下载为 Word (.docx)', pptx: '下载为 PowerPoint (.pptx)', odt: '下载为 LibreOffice (.odt)', pdf: '保存为 PDF' },
   downloadAgain: '再次下载',
   formatLegend: '选择要生成的格式',
+  formatSuggested: '此文本只包含图表，因此建议使用 PowerPoint。如需文档，请选择 Word。',
   formatNote: {
     docx: '',
     pptx: '每个图表一张幻灯片，以其上方的标题作为幻灯片标题。图表周围的文字不会保留。',
@@ -174,7 +177,7 @@ export const messages = {
   copyHint: '然后粘贴到已有的文档中 (Ctrl+V)。文本、表格和图表形状仍可编辑；SmartArt 和图表会以形状的形式粘贴。',
   copied: '已复制。用 Ctrl+V（Mac 上为 ⌘+V）粘贴到您的 Word 文档中。',
   copyRefused: (reason) => `浏览器不允许复制（${reason}）。请改用下载。`,
-  intoExisting: '若要同时保留 SmartArt 和图表：打开下载的文件，按 Ctrl+A 再按 Ctrl+C，然后粘贴到您的文档中。',
+  intoExisting: '若要同时保留 SmartArt 和图表：下载文档并打开，按 Ctrl+A 再按 Ctrl+C，然后粘贴到您的文档中。',
   warningsTitle: (n) => `关于本次转换的 ${n} 条说明`,
   failed: '转换失败：',
   feedbackQuestion: '结果正确吗？',
@@ -778,7 +781,7 @@ export const homeText = {
   getTitle: '您的文本会变成什么',
   getIntro: 'Word、PowerPoint 和 LibreOffice 的截图，由脚本拍摄，仅作裁剪。本站所有语言中，截图里的 Word 均为法语界面。',
   stamp: '仅 md2nativedocx 可以',
-  tryIt: '试一试',
+  tryIt: '打开示例',
   openDocx: '打开 .docx',
   features: {
     smartart: {
@@ -840,6 +843,35 @@ export const homeText = {
 
 /** The home page's own examples (home-showcase.mjs): same keys as en.mjs. */
 export const tryExamples = {
+  shapes: `# 网上商店
+
+${FENCE}mermaid
+flowchart LR
+  user([客户]) --> fw{防火墙}
+  fw -->|已拦截| log[安全日志]
+  fw -->|已放行| lb[负载均衡器]
+  subgraph cloud [私有云]
+    app1[Web 服务器 1]
+    app2[Web 服务器 2]
+    db[(客户数据库)]
+  end
+  lb --> app1
+  lb --> app2
+  app1 --> db
+  app2 --> db
+  classDef edge fill:#0EA5E9,stroke:#0369A1,color:#FFFFFF
+  classDef guard fill:#F43F5E,stroke:#BE123C,color:#FFFFFF
+  classDef srv fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+  classDef data fill:#10B981,stroke:#047857,color:#FFFFFF
+  classDef warn fill:#FEF3C7,stroke:#D97706,color:#78350F
+  class user,lb edge
+  class fw guard
+  class app1,app2 srv
+  class db data
+  class log warn
+  linkStyle default stroke:#0369A1,stroke-width:2px
+${FENCE}
+`,
   smartart: `# 从想法到发布
 
 ${FENCE}mermaid

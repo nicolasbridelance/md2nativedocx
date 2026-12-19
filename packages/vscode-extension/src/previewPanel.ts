@@ -62,12 +62,13 @@ interface Previewer {
   copy(markdown: string, options: PreviewOptions): Promise<{ html: string; text: string; warnings: string[] }>;
 }
 
-/** The reading of Word's clipboard, in the same bundle as the preview (wordPaste.ts). */
+/** The reading of an Office application's clipboard, in the same bundle as the preview (wordPaste.ts). */
 export interface WordPasteEngine {
-  isWordHtml(html: string): boolean;
-  markdownFromWordHtml(
+  isOfficeHtml(html: string): boolean;
+  markdownFromOfficeHtml(
     convert: (options: PandocOptions, stdin: string, files?: Record<string, string | Uint8Array>) => Promise<PandocAnswer>,
     html: string,
+    options?: { plain?: string },
   ): Promise<{ markdown: string; report: Record<string, number> }>;
   placedMarkdown(markdown: string, before: string, after: string): string;
   wayBackNotes(texts: { wayBack: unknown }, report: Record<string, number>): string[];

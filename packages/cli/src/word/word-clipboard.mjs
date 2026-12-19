@@ -1,6 +1,6 @@
 /**
- * "Paste Word as Markdown" (ADR 0014 §D): what Word put on the clipboard, as the HTML a browser or VS Code gives,
- * becomes the Markdown the add-in and the CLI make of the same content.
+ * "Paste from Office as Markdown" (ADR 0014 §D): what Word, Excel or PowerPoint put on the clipboard, as the HTML a
+ * browser or VS Code gives, becomes the Markdown the add-in and the CLI make of the same content.
  *
  * `word-html.mjs` writes Word's HTML again as plain HTML; Pandoc reads it; then the passes are those of
  * `word-markdown.mjs` (unsafe links, CriticMarkup, callouts, diagrams, cells of one line, tight lists), after three
@@ -13,12 +13,12 @@
 
 import { withCallouts } from './word-callouts.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
-import { cleanWordHtml } from './word-html.mjs';
+import { cleanOfficeHtml } from './word-html.mjs';
 import { withTightLists } from './word-lists.mjs';
 import { docxFromParts, sanitize, withMermaidBlocks, withRawMermaidFences, WORD_CONTENT_LIMITS, WordContentRefusedError, WordContentTooLargeError } from './word-markdown.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
 
-export { isWordHtml } from './word-html.mjs';
+export { isOfficeHtml, officeApp } from './word-html.mjs';
 
 /** @typedef {{ t: string, c?: any }} Node */
 
@@ -163,20 +163,21 @@ function withNotes(node, notes, math, report) {
  */
 
 /**
- * Word's clipboard HTML to Markdown.
+ * The clipboard HTML of Word, Excel or PowerPoint to Markdown.
  *
  * @param {Convert} convert One Pandoc run: `pandoc.wasm` on the site, the sandboxed program in VS Code.
- * @param {string} html What the clipboard holds as `text/html`, {@link isWordHtml} being true.
- * @param {{ limits?: { confirmAbove: number } }} [options] `limits`: for tests.
+ * @param {string} html What the clipboard holds as `text/html`, {@link isOfficeHtml} being true.
+ * @param {{ plain?: string, limits?: { confirmAbove: number } }} [options] `plain`: the clipboard's plain text, if it has
+ *   one; `limits`: for tests.
  * @returns {Promise<{ markdown: string, report: import('./word-markdown.mjs').WordMarkdownReport, formatted: boolean }>}
  *   `formatted`: the content had something its plain text does not say.
  * @throws {WordContentTooLargeError | WordContentRefusedError} Above 50 MB, nothing is read: there is no choice to
  *   go on, the plain text being there and the document itself readable.
  */
-export async function markdownFromWordHtml(convert, html, { limits = WORD_CONTENT_LIMITS } = {}) {
+export async function markdownFromOfficeHtml(convert, html, { plain = '', limits = WORD_CONTENT_LIMITS } = {}) {
   if (html.length > limits.confirmAbove) throw new WordContentTooLargeError(html.length, limits.confirmAbove, false);
   const report = { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0, revisions: 0, comments: 0 };
-  const clean = cleanWordHtml(html, report);
+  const clean = cleanOfficeHtml(html, report, plain);
   const read = await convert({ from: 'html', to: 'json' }, clean.html);
   if (!read.stdout) throw new WordContentRefusedError(`Pandoc could not read it (${read.stderr.trim() || 'no detail'})`);
   const ast = JSON.parse(read.stdout);

@@ -1,5 +1,5 @@
 /**
- * Word content pasted into the editor, made into Markdown ("Paste Word as Markdown", ADR 0014 §D).
+ * Content of Word, Excel or PowerPoint pasted into the editor, made into Markdown (ADR 0014 §D).
  *
  * The browser pastes the plain text at once, as always; the Markdown then replaces it, in one step the person can
  * undo. So nothing waits for the engine, and a paste that cannot be converted is still pasted.

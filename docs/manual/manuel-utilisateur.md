@@ -443,9 +443,15 @@ reviennent, pas des formes.
 
 Pour un passage seulement, copiez-le dans Word et **collez-le** : sur le site, dans l'éditeur, le texte brut arrive
 d'abord, puis son Markdown le remplace (Ctrl+Z remet le texte brut) ; dans VS Code, clic droit → md2nativedocx →
-« Coller du Word en Markdown » (VS Code 1.97 ou plus récent ; Ctrl+V colle toujours du texte brut). Titres, listes,
+« Coller depuis Office en Markdown » (VS Code 1.97 ou plus récent ; Ctrl+V colle toujours du texte brut). Titres, listes,
 tableaux, notes, équations, révisions, commentaires et flowcharts en formes reviennent. Une image, un SmartArt ou un
 graphique laisse `[image: …]`, car Word n'en copie qu'une image : pour les reprendre, ouvrez le `.docx`.
+
+Cela marche aussi depuis **Excel** et **PowerPoint**. Des cellules Excel deviennent un tableau Markdown, dont la première
+ligne est l'en-tête ; les lignes et colonnes masquées n'y sont pas, et une cellule seule reste du texte. Le texte d'une
+diapositive garde ses listes, leurs niveaux, le gras, l'italique et les liens ; un tableau PowerPoint devient un tableau
+Markdown. Une diapositive, une zone de texte ou un graphique copiés en entier ne donnent qu'une image : sélectionnez le
+texte lui-même.
 
 Le site fait de même dans le navigateur : « Ouvrir un fichier .md ou .docx », ou un `.docx` déposé sur
 l'éditeur, met le Markdown du document dans l'éditeur, sans rien envoyer nulle part. Sous l'éditeur, une note

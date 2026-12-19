@@ -1,11 +1,14 @@
 /**
- * The HTML Word puts on the clipboard, made into plain HTML Pandoc reads well: the first half of "Paste Word as
- * Markdown" (ADR 0014 §D; the second half is `word-clipboard.mjs`).
+ * The HTML Word, Excel or PowerPoint puts on the clipboard, made into plain HTML Pandoc reads well: the first half of
+ * "Paste from Office as Markdown" (ADR 0014 §D; the second half is `word-clipboard.mjs`).
  *
  * A browser and VS Code give a page or an extension the HTML form of what Word copied, never its OOXML. That HTML
  * holds far more than its tags say (measured on Word 16.0, 2026-12-13): lists are paragraphs with `mso-list` in
  * their style and the bullet typed as text, footnotes and comments are anchors to blocks at the end, tracked
  * changes are `ins` and `del`, and shapes are VML inside a conditional comment, the connectors' ends in the head.
+ *
+ * Excel gives a table, its first row the header; PowerPoint gives paragraphs whose bullet is typed as text and whose
+ * level is a class, bold and italic in the style of a `span` (both measured on Office 16.0, 2026-12-19).
  *
  * Nothing of the source is copied through. The text is read token by token and **written again from an allowlist**:
  * the few tags below, with attributes this file writes itself (a link's `href` apart, checked later by `sanitize`).
@@ -18,14 +21,54 @@ import { attributes, xmlText } from './mermaid-text.mjs';
 import { connectorRules, mermaidFromCanvas } from './word-flowchart.mjs';
 
 /**
- * True when the HTML was put on the clipboard by Word (or Outlook, which writes with Word's engine), and not by this
- * project's own *Copy for Word*, whose plain text is already the Markdown.
+ * The Office application that put the HTML on the clipboard: Word (or Outlook, which writes with Word's engine), Excel
+ * or PowerPoint. Null for anything else, this project's own *Copy for Word* included: its plain text is already the
+ * Markdown.
+ * @param {string} html @returns {'word' | 'excel' | 'powerpoint' | null}
+ */
+export function officeApp(html) {
+  const head = html.slice(0, 20_000);
+  if (/<meta\s+name=["']?Generator["']?\s+content=["']?md2nativedocx/i.test(head)) return null;
+  if (/xmlns:w=["']urn:schemas-microsoft-com:office:word["']|<meta\s+name=["']?(?:Generator|ProgId)["']?\s+content=["']?(?:Microsoft Word|Word\.Document)/i.test(head)) return 'word';
+  const other = /<meta\s+name=["']?(?:Generator|ProgId)["']?\s+content=["']?(?:Microsoft )?(Excel|PowerPoint)\b/i.exec(head)?.[1];
+  return other ? /** @type {'excel' | 'powerpoint'} */ (other.toLowerCase()) : null;
+}
+
+/**
+ * True when an Office application put the HTML on the clipboard and it says more than its plain text: one cell of
+ * Excel is a word or a number, not a table.
  * @param {string} html
  */
-export function isWordHtml(html) {
-  const head = html.slice(0, 20_000);
-  if (/<meta\s+name=["']?Generator["']?\s+content=["']?md2nativedocx/i.test(head)) return false;
-  return /xmlns:w=["']urn:schemas-microsoft-com:office:word["']|<meta\s+name=["']?(?:Generator|ProgId)["']?\s+content=["']?(?:Microsoft Word|Word\.Document)/i.test(head);
+export function isOfficeHtml(html) {
+  const app = officeApp(html);
+  return app === 'excel' ? /<td\b[\s\S]*?<td\b/i.test(html) : app !== null;
+}
+
+/**
+ * The cells of Excel's plain text that hold something, in order; null when it does not read as such.
+ * @param {string} plain @returns {string[] | null}
+ */
+function filledCells(plain) {
+  /** @type {string[]} */
+  const cells = [];
+  const text = plain.replace(/\r\n?/g, '\n');
+  for (let at = 0; at < text.length; ) {
+    const rest = /[\t\n]|$/g;
+    rest.lastIndex = at;
+    let end = /** @type {RegExpExecArray} */ (rest.exec(text)).index;
+    let cell = text.slice(at, end);
+    // A cell of several lines is between quotes, its own quotes doubled.
+    if (cell.startsWith('"') && text[end] === '\n' && (cell.match(/"/g)?.length ?? 0) % 2 === 1) {
+      let close = at + 1;
+      while (close < text.length && (text[close] !== '"' || text[close + 1] === '"')) close += text[close] === '"' ? 2 : 1;
+      if (close >= text.length || !/^[\t\n]?$/.test(text.slice(close + 1, close + 2))) return null;
+      cell = text.slice(at + 1, close).replace(/""/g, '"');
+      end = close + 1;
+    }
+    if (cell.trim()) cells.push(cell.trim());
+    at = end + 1;
+  }
+  return cells;
 }
 
 /**
@@ -234,15 +277,19 @@ function itemNumber(marker) {
 }
 
 /**
- * Word's clipboard HTML, read and written again.
+ * An Office application's clipboard HTML, read and written again.
  * @param {string} source
  * @param {{ images: number, drawings: number, looseEnds: number }} report Counts what became a placeholder.
+ * @param {string} [plain] The clipboard's plain text: it has the numbers Excel's HTML shows as `###`.
  * @returns {CleanHtml}
  */
-export function cleanWordHtml(source, report) {
+export function cleanOfficeHtml(source, report, plain = '') {
+  const app = officeApp(source);
   // NUL and other controls never belong to HTML; one of them marks below where a comment's text goes.
   // eslint-disable-next-line no-control-regex -- removing them is the point
-  const input = source.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  // After the page's end there can be what Windows left in the clipboard's memory (seen with Excel and PowerPoint).
+  const end = source.lastIndexOf('</html>');
+  const input = (end < 0 ? source : source.slice(0, end)).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
   let prefix = 'MDNDXCLIP';
   while (input.includes(prefix)) prefix += 'X';
   const calloutPrefix = `${prefix}CALLOUT`;
@@ -258,10 +305,14 @@ export function cleanWordHtml(source, report) {
   /** @type {string[]} */
   const equations = [];
   let formatted = false;
+  /** Excel's cells with something in them, and which of them only say `###`, their column being too narrow. */
+  let filled = 0;
+  /** @type {number[]} */
+  const narrow = [];
 
   /**
    * An open element: what it wrote so far, and what it becomes once closed. `drop`: nothing inside is written.
-   * @typedef {{ tag: string, out: string, drop: boolean, close: (content: string, self: Frame) => string, marker?: string, code?: boolean, tail?: boolean, plain?: boolean, align?: string }} Frame
+   * @typedef {{ tag: string, out: string, drop: boolean, close: (content: string, self: Frame) => string, marker?: string, code?: boolean, tail?: boolean, plain?: boolean, align?: string, paragraph?: boolean, headed?: boolean }} Frame
    */
   /** @type {Frame} */
   const root = { tag: '', out: '', drop: false, close: (c) => c };
@@ -272,7 +323,7 @@ export function cleanWordHtml(source, report) {
     if (!top().drop) top().out += html;
   };
   /** The innermost paragraph or heading being written. @returns {Frame | undefined} */
-  const paragraph = () => stack.findLast((f) => /^(?:p|pre|h[1-6])$/.test(f.tag));
+  const paragraph = () => stack.findLast((f) => f.paragraph || /^(?:p|pre|h[1-6])$/.test(f.tag));
   const pop = () => {
     const frame = /** @type {Frame} */ (stack.pop());
     if (frame.drop) return;
@@ -329,13 +380,16 @@ export function cleanWordHtml(source, report) {
         formatted = true;
         return `<pre><code>${content.replace(/<[^>]*>/g, '').replace(/&nbsp;|\u00a0/g, ' ')}</code></pre>`;
       }
-      if (list || toc) {
+      // PowerPoint's level is the paragraph's class, none on the first one; its bullet is what makes it an item.
+      const slideLevel = app === 'powerpoint' && self.marker !== undefined ? Number(/^O(\d)$/.exec(cls)?.[1] ?? 0) + 1 : 0;
+      const level = (list ?? toc)?.[1] ?? slideLevel;
+      if (level) {
         formatted = true;
         // A task's box is its bullet in Word; Pandoc writes `[x]` and `[ ]` from these two signs at the start.
         const box = /[☒☑☐]/.exec(self.marker ?? '')?.[0];
         const task = box ? `${box === '☐' ? '☐' : '☒'} ` : '';
-        const number = list ? itemNumber(self.marker ?? '') : null;
-        return `<div class="md2n-item" level="${(list ?? toc)?.[1]}"${number === null ? '' : ` number="${number}"`}><p>${task}${content}</p></div>`;
+        const number = list || slideLevel ? itemNumber(self.marker ?? '') : null;
+        return `<div class="md2n-item" level="${level}"${number === null ? '' : ` number="${number}"`}><p>${task}${content}</p></div>`;
       }
       if (cls === 'MsoTitle') {
         formatted = true;
@@ -466,7 +520,7 @@ export function cleanWordHtml(source, report) {
       else if (href === '' || href.startsWith('#_')) push('a', through);
       else push('a', around(`<a href="${escapeAttribute(href)}">`, '</a>'));
     } else if (tag === 'span') {
-      if (/mso-list:\s*Ignore/i.test(style)) {
+      if (/mso-list:\s*Ignore/i.test(style) || (app === 'powerpoint' && /mso-special-format:\s*"?(?:num)?bullet/.test(style))) {
         push('marker', (content) => {
           const frame = paragraph();
           if (frame) frame.marker = content.replace(/<[^>]*>/g, '');
@@ -484,7 +538,13 @@ export function cleanWordHtml(source, report) {
       } else if (/mso-spacerun:\s*yes/.test(style)) push('span', (content) => content.replace(/&nbsp;|\u00a0/g, ' '));
       else if (/mso-highlight:/.test(style)) push('span', around('<mark>', '</mark>'));
       else if (/^(?:VerbatimChar|HTMLCode|MsoHtmlCode)$/i.test(cls) && !paragraph()?.code) push('span', around('<code>', '</code>'));
-      else push('span', through);
+      else if (app === 'powerpoint' && stack.findLast((f) => f.tag === 'tr')?.marker !== 'th') {
+        const bold = around('<strong>', '</strong>');
+        const italic = around('<em>', '</em>');
+        const isBold = /(?:^|;)\s*font-weight:\s*(?:bold|[6-9]00)/.test(style);
+        const isItalic = /(?:^|;)\s*font-style:\s*italic/.test(style);
+        push('span', (content) => (isBold ? bold : through)((isItalic ? italic : through)(content)));
+      } else push('span', through);
     } else if (tag === 'ins' || tag === 'del') {
       push(tag, around(`<span class="${tag === 'ins' ? 'insertion' : 'deletion'}">`, '</span>'));
     } else if (tag === 'div') {
@@ -492,6 +552,7 @@ export function cleanWordHtml(source, report) {
       const comment = /^_com_(\d+)$/.exec(a.id ?? '')?.[1];
       if (note) push('note', (content) => (notes.set(note, content), ''));
       else if (comment) push('comment', (content) => (comments.set(comment, content.trim()), ''));
+      else if (app === 'powerpoint') push('div', paragraphEnd(a), { paragraph: true });
       else push('div', through);
     } else if (INLINE[tag]) {
       const name = INLINE[tag];
@@ -502,11 +563,29 @@ export function cleanWordHtml(source, report) {
         formatted = true;
         const family = /^Callout(Note|Tip|Important|Warning|Caution)$/.exec(cls)?.[1];
         push(tag, (content) => `<table>${content}</table>`, family ? { marker: `${calloutPrefix}${family.toLowerCase()}Z` } : {});
-      } else if (tag === 'tr') push(tag, (content) => `<tr>${content}</tr>`, { marker: /mso-yfti-firstrow:\s*yes/.test(style) ? 'th' : undefined });
+      } else if (tag === 'tr') {
+        // Word says which row is the header; in Excel and PowerPoint it is the first one, which Markdown needs anyway.
+        const table = stack.findLast((f) => f.tag === 'table');
+        const first = app !== 'word' && table !== undefined && !table.headed;
+        if (first) table.headed = true;
+        push(tag, (content) => `<tr>${content}</tr>`, { marker: first || /mso-yfti-firstrow:\s*yes/.test(style) ? 'th' : undefined });
+      }
       else if (tag === 'td' || tag === 'th') {
         const name = tag === 'th' || stack.findLast((f) => f.tag === 'tr')?.marker === 'th' ? 'th' : 'td';
         const spans = ['colspan', 'rowspan'].filter((k) => /^\d{1,4}$/.test(a[k] ?? '')).map((k) => ` ${k}="${a[k]}"`).join('');
-        push(tag, (content, self) => `<${name}${spans}${self.align ? ` align="${self.align}"` : ''}>${content}</${name}>`);
+        const align = app === 'excel' ? /^(?:right|center)$/i.exec(a.align ?? '')?.[0].toLowerCase() : undefined;
+        push(tag, (content, self) => {
+          let text = content;
+          if (app === 'excel' && !isBlank(content)) {
+            if (/^\s*#+\s*$/.test(content)) {
+              narrow.push(filled);
+              self.align = 'right'; // as the number it stands for
+              text = `\u0002${filled}\u0002`;
+            }
+            filled++;
+          }
+          return `<${name}${spans}${self.align ? ` align="${self.align}"` : ''}>${text}</${name}>`;
+        }, { align });
       } else {
         if (tag !== 'tbody' && tag !== 'thead' && tag !== 'tfoot') formatted = true;
         const start = tag === 'ol' && /^\d{1,9}$/.test(a.start ?? '') ? ` start="${a.start}"` : '';
@@ -520,8 +599,12 @@ export function cleanWordHtml(source, report) {
     const text = comments.get(number);
     return text ? `<span class="comment-start" comment-id="${number}">${text}</span>` : '';
   };
-  // eslint-disable-next-line no-control-regex -- the mark written above, which the input cannot hold
-  const body = root.out.replace(/\u0001(\d+)\u0001/g, (_, number) => inlineComment(number));
+  // The same cells in both forms, or the numbers would go to the wrong ones.
+  const values = narrow.length > 0 ? filledCells(plain) : null;
+  const valueOf = (/** @type {number} */ cell) => escapeText((values?.length === filled && values[cell]) || '###');
+  /* eslint-disable no-control-regex -- the marks written above, which the input cannot hold */
+  const body = root.out.replace(/\u0001(\d+)\u0001/g, (_, number) => inlineComment(number)).replace(/\u0002(\d+)\u0002/g, (_, cell) => valueOf(Number(cell)));
+  /* eslint-enable no-control-regex */
   const noteTexts = [...notes].map(([name, content]) => `<div class="md2n-note-text" note="${name.replace(/\W/g, '')}">${content}</div>`).join('');
   return { html: body + noteTexts, diagrams, calloutPrefix, equations, formatted };
 }

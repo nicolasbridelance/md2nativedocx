@@ -72,7 +72,7 @@
   "command.exportDocumentOdt.shortTitle": "导出为 LibreOffice",
   "command.wordToMarkdown.title": "将 Word 文档打开为 Markdown",
   "command.wordToMarkdown.shortTitle": "打开为 Markdown",
-  "command.pasteWordAsMarkdown.title": "将 Word 内容粘贴为 Markdown",
+  "command.pasteWordAsMarkdown.title": "将 Office 内容粘贴为 Markdown",
   "command.mergeWordEdits.title": "将 Word 中的修改合并到原始 Markdown",
   "command.mergeWordEdits.shortTitle": "合并到 Markdown",
   "command.exportBlockDocx.title": "将此图表导出为 Word",

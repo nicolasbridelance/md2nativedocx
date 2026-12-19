@@ -37,7 +37,8 @@ export const messages = {
   loadExample: 'Загрузить пример',
   clear: 'Очистить',
   dropHint: 'Перетащите сюда файл Markdown или Word',
-  placeholder: '# Заголовок\n\nНапишите или вставьте сюда Markdown с диаграммами ```mermaid… или вставьте скопированное из Word.',
+  placeholder: '# Заголовок\n\nНапишите или вставьте сюда Markdown с диаграммами ```mermaid… или вставьте скопированное из Word, Excel или PowerPoint.',
+  exampleText: 'Пример: замените его своим текстом.',
   loadedFrom: (name) => `Из ${name}`,
   charCount: (n) => `${n.toLocaleString('ru')} ${plural(n, ['символ', 'символа', 'символов'])}`,
   docxChoose: 'Откройте документ Word (.docx) или перетащите его сюда: вы получите его содержимое в Markdown, чтобы скопировать или скачать.',
@@ -52,10 +53,11 @@ export const messages = {
   docxTooLargeNever: (limit) => `После распаковки этот документ больше ${limit} МБ, а такие эта страница не читает никогда.`,
   docxUnreadable: 'Этот файл нельзя прочитать как документ Word:',
   docxFailed: 'Не удалось прочитать документ Word:',
-  pasteReading: 'Содержимое Word вставлено как обычный текст. Его оформление сейчас появится в виде Markdown…',
-  pasteDone: 'Содержимое, вставленное из Word, теперь в Markdown. Отмена (Ctrl+Z) вернёт обычный текст.',
-  pasteChanged: 'Содержимое, вставленное из Word, осталось обычным текстом: его изменили до окончания преобразования. Вставьте его ещё раз, чтобы получить Markdown.',
-  pasteFailed: 'Содержимое, вставленное из Word, осталось обычным текстом:',
+  pasteReading: 'Вставлено как обычный текст. Оформление сейчас появится в виде Markdown…',
+  pasteDone: 'Вставленное содержимое теперь в Markdown. Отмена (Ctrl+Z) вернёт обычный текст.',
+  pasteChanged: 'Вставленное содержимое осталось обычным текстом: его изменили до окончания преобразования. Вставьте его ещё раз, чтобы получить Markdown.',
+  pasteFailed: 'Вставленное содержимое осталось обычным текстом:',
+  pastePicture: 'В буфере обмена только изображение. В PowerPoint или Excel выделите сам текст или ячейки и скопируйте их.',
   pasteOpenFile: 'Word помещает в буфер обмена только изображение этих объектов. Чтобы получить рисунки, SmartArt и диаграммы, откройте здесь файл .docx.',
   viewLabel: 'Вид',
   viewMarkdown: 'Markdown',
@@ -106,6 +108,7 @@ export const messages = {
   downloadAs: { docx: 'Скачать для Word (.docx)', pptx: 'Скачать для PowerPoint (.pptx)', odt: 'Скачать для LibreOffice (.odt)', pdf: 'Сохранить в PDF' },
   downloadAgain: 'Скачать ещё раз',
   formatLegend: 'Что создать',
+  formatSuggested: 'Предлагается PowerPoint, так как в этом тексте только диаграммы. Для документа выберите Word.',
   formatNote: {
     docx: '',
     pptx: 'Один слайд на диаграмму, с заголовком, который стоит над ней. Текст вокруг диаграмм не переносится.',
@@ -185,7 +188,7 @@ export const messages = {
   copyHint: 'Затем вставьте в уже существующий документ (Ctrl+V). Текст, таблицы и фигуры диаграмм остаются редактируемыми; SmartArt и диаграммы приходят фигурами.',
   copied: 'Скопировано. Вставьте в документ Word через Ctrl+V (⌘+V на Mac).',
   copyRefused: (reason) => `Браузер не разрешил копирование (${reason}). Воспользуйтесь скачиванием.`,
-  intoExisting: 'Чтобы сохранить и SmartArt, и диаграммы: откройте скачанный файл, нажмите Ctrl+A, затем Ctrl+C и вставьте в свой документ.',
+  intoExisting: 'Чтобы сохранить и SmartArt, и диаграммы: скачайте документ, откройте его, нажмите Ctrl+A, затем Ctrl+C и вставьте в свой документ.',
   warningsTitle: (n) => `${n} ${plural(n, ['примечание', 'примечания', 'примечаний'])} к этому преобразованию`,
   failed: 'Преобразование не удалось:',
   feedbackQuestion: 'Результат верный?',
@@ -789,7 +792,7 @@ export const homeText = {
   getTitle: 'Чем становится ваш текст',
   getIntro: 'Снимки Word, PowerPoint и LibreOffice, сделанные скриптом и только обрезанные. Word здесь на французском, на всех языках этого сайта.',
   stamp: 'Только с md2nativedocx',
-  tryIt: 'Попробовать',
+  tryIt: 'Открыть пример',
   openDocx: 'Открыть .docx',
   features: {
     smartart: {
@@ -851,6 +854,35 @@ export const homeText = {
 
 /** The home page's own examples (home-showcase.mjs): same keys as en.mjs. */
 export const tryExamples = {
+  shapes: `# Интернет-магазин
+
+${FENCE}mermaid
+flowchart LR
+  user([Клиенты]) --> fw{Брандмауэр}
+  fw -->|Заблокировано| log[Журнал безопасности]
+  fw -->|Разрешено| lb[Балансировщик]
+  subgraph cloud [Частное облако]
+    app1[Веб-сервер 1]
+    app2[Веб-сервер 2]
+    db[(База клиентов)]
+  end
+  lb --> app1
+  lb --> app2
+  app1 --> db
+  app2 --> db
+  classDef edge fill:#0EA5E9,stroke:#0369A1,color:#FFFFFF
+  classDef guard fill:#F43F5E,stroke:#BE123C,color:#FFFFFF
+  classDef srv fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+  classDef data fill:#10B981,stroke:#047857,color:#FFFFFF
+  classDef warn fill:#FEF3C7,stroke:#D97706,color:#78350F
+  class user,lb edge
+  class fw guard
+  class app1,app2 srv
+  class db data
+  class log warn
+  linkStyle default stroke:#0369A1,stroke-width:2px
+${FENCE}
+`,
   smartart: `# От идеи до запуска
 
 ${FENCE}mermaid
