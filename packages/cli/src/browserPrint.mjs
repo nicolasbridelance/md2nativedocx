@@ -14,8 +14,8 @@
 
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { delimiter, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ConversionError } from './convert.mjs';
 import { connectDevTools } from './devTools.mjs';
@@ -111,7 +111,7 @@ async function printPage(browser, url) {
  * @throws {ConversionError} `stage: 'setup'` without a browser, `'print'` when it writes no PDF.
  */
 export async function printToPdf(htmlPath, { work, browserBin, timeoutMs }) {
-  const bin = findBrowser(browserBin);
+  const bin = resolve(findBrowser(browserBin));
   const limit = timeoutMs ? Math.min(timeoutMs, MAX_PRINT_MS) : MAX_PRINT_MS;
   const deadline = Date.now() + limit;
   const profile = join(work, 'browser-profile');
@@ -134,7 +134,8 @@ export async function printToPdf(htmlPath, { work, browserBin, timeoutMs }) {
     // No pipe: the browser's own processes would inherit it, and hold open whatever waits for it to close.
     // On Windows its own temporary files go with the profile: killed, it leaves them, locked for a while. Elsewhere a
     // longer temporary path could exceed what its socket allows.
-    { stdio: 'ignore', windowsHide: true, env: process.platform === 'win32' ? { ...process.env, TEMP: work, TMP: work } : process.env },
+    // Not started in the document's folder, which Windows would keep locked until the browser is gone.
+    { cwd: tmpdir(), stdio: 'ignore', windowsHide: true, env: process.platform === 'win32' ? { ...process.env, TEMP: work, TMP: work } : process.env },
   );
   /** @type {Error | undefined} */
   let startError;
@@ -200,7 +201,7 @@ function stopBrowser(processes, child) {
   const root = processes.find((p) => p.type === 'browser')?.id ?? (running ? child.pid : undefined);
   if (process.platform === 'win32' && root !== undefined) {
     const taskkill = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe');
-    const stopping = spawn(taskkill, ['/PID', String(root), '/T', '/F'], { detached: true, stdio: 'ignore', windowsHide: true });
+    const stopping = spawn(taskkill, ['/PID', String(root), '/T', '/F'], { cwd: tmpdir(), detached: true, stdio: 'ignore', windowsHide: true });
     stopping.on('error', kill);
     stopping.unref();
   } else {
