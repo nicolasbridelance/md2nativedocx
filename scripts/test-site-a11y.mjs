@@ -7,13 +7,16 @@
  *     pressed with Enter, unfolds it with the focus in the editor; Tab reaches every control and comes back to the
  *     start (no trap), each stop shows its focus; the skip link moves the focus into <main>; the format is
  *     chosen with the arrows; Download and Copy for Word, pressed with Enter, keep the focus once done; Escape
- *     closes the language menu and gives the focus back to it; a showcase's Try it loads its example and format;
+ *     closes the language menu and gives the focus back to it; Word → Markdown asks for a .docx in its
+ *     own panel; a showcase's Try it loads its example and format;
  *   - zoom: every page at 200 % (640 px shown at scale 2) and at 320 px (400 %) scrolls only vertically;
  *   - what a screen reader is given (the browser's accessibility tree, which NVDA reads): on every page a
  *     language, one h1, a main landmark, no control without a name; on the home page short checkbox names
  *     with their description apart, and no "down arrow" read in the download button;
+ *     the header's logo, name, GitHub and language on one line;
  *   - Windows high contrast (forced colours emulated, dark and light): the download button keeps an outline,
  *     the view and the format chosen stand out, the editor shows its focus.
+ * `--part keyboard`, `pages` or `colours` runs one part alone: the three at once take as long as the longest.
  * Screenshots in forced colours are written for review (`--shots <folder>`, default a temporary folder, printed).
  *
  * What it cannot do: listen to NVDA itself (speech, reading order in browse mode) and Windows' own contrast
@@ -22,16 +25,17 @@
  */
 
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.lua': 'text/plain; charset=utf-8', '.docx': 'application/octet-stream', '.odt': 'application/octet-stream' };
+import { closeBrowser, connect, debuggingPort, findBrowser, preparePage, serveSite, sleep } from './lib/browser.mjs';
 
 /** Tabs sharing the checks made on every page: enough to bring them under a minute, few enough for a busy machine. */
 const TABS = 4;
+
+/** What `--part` runs alone, each in its own browser: to run them side by side. */
+const PARTS = ['keyboard', 'pages', 'colours'];
 
 let failures = 0;
 function check(ok, what) {
@@ -45,6 +49,10 @@ async function main() {
   const shotsArg = process.argv.indexOf('--shots');
   const shots = shotsArg !== -1 ? process.argv[shotsArg + 1] : mkdtempSync(join(tmpdir(), 'site-a11y-shots-'));
   mkdirSync(shots, { recursive: true });
+
+  const partArg = process.argv.indexOf('--part');
+  const parts = partArg !== -1 ? [process.argv[partArg + 1]] : PARTS;
+  if (!parts.every((part) => PARTS.includes(part))) throw new Error(`--part takes one of ${PARTS.join(', ')}`);
 
   const browser = findBrowser();
   if (!browser) return console.log('test:site-a11y skipped: neither Edge nor Chrome found.');
@@ -61,18 +69,7 @@ async function main() {
   walk(dist);
   pages.sort();
 
-  // The built site, served read-only from dist/: a path that resolves outside it is refused.
-  const server = createServer((req, res) => {
-    const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
-    let file = resolve(dist, '.' + path);
-    if (file !== dist && !file.startsWith(dist + sep)) return res.writeHead(403).end();
-    if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-    if (!existsSync(file)) return res.writeHead(404).end();
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
-    res.end(readFileSync(file));
-  });
-  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-  const site = `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`;
+  const { server, site } = await serveSite(dist);
 
   const profile = mkdtempSync(join(tmpdir(), 'site-a11y-browser-'));
   const downloads = mkdtempSync(join(tmpdir(), 'site-a11y-downloads-'));
@@ -87,7 +84,7 @@ async function main() {
     await cdp.send('Browser.grantPermissions', { origin: site, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
     const desktop = (tab = cdp) => tab.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 
-    for (const home of ['/fr/', '/ar/']) {
+    for (const home of parts.includes('keyboard') ? ['/fr/', '/ar/'] : []) {
       console.log(`keyboard ${home}`);
       await desktop();
       // Each home page from its own example: the draft is shared by the home pages of every language.
@@ -96,47 +93,55 @@ async function main() {
       await keyboardPass(cdp, site + home, home === '/fr/');
     }
 
-    // The checks made on every page, one page at a time in each of a few tabs: none of them needs the focus.
-    const tabs = [cdp];
-    while (tabs.length < TABS) {
-      const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
-      const tab = await connect(port, targetId);
-      await preparePage(tab);
-      tabs.push(tab);
-    }
-    /** Runs `visit` on every page, and gives its results in the order of `pages`. */
-    const everyPage = async (visit) => {
-      const results = new Array(pages.length);
-      let next = 0;
-      await Promise.all(tabs.map(async (tab) => {
-        while (next < pages.length) {
-          const i = next++;
-          await tab.goto(site + pages[i]);
-          results[i] = await visit(tab, pages[i]);
-        }
-      }));
-      return results.flat();
-    };
+    if (parts.includes('pages')) {
+      // The checks made on every page, one page at a time in each of a few tabs: none of them needs the focus.
+      const tabs = [cdp];
+      while (tabs.length < TABS) {
+        const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+        const tab = await connect(port, targetId);
+        await preparePage(tab);
+        tabs.push(tab);
+      }
+      /** Runs `visit` on every page, and gives its results in the order of `pages`. */
+      const everyPage = async (visit) => {
+        const results = new Array(pages.length);
+        let next = 0;
+        await Promise.all(tabs.map(async (tab) => {
+          while (next < pages.length) {
+            const i = next++;
+            await tab.goto(site + pages[i]);
+            results[i] = await visit(tab, pages[i]);
+          }
+        }));
+        return results.flat();
+      };
 
-    console.log('zoom 200 % and 320 px, every page');
-    for (const [width, scale, label] of [[640, 2, '200 %'], [320, 1, '320 px']]) {
-      for (const tab of tabs) await tab.send('Emulation.setDeviceMetricsOverride', { width: Number(width), height: 800, deviceScaleFactor: Number(scale), mobile: false });
-      const wide = await everyPage(async (tab, page) => {
-        const extra = await tab.eval('document.documentElement.scrollWidth - document.documentElement.clientWidth');
-        // Which element reaches past the page, to say where to look.
-        const culprit = extra > 0 ? await tab.eval(`(() => { const w = document.documentElement.clientWidth; const out = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > w + 0.5 || r.left < -0.5); }); const e = out[out.length - 1]; return e ? e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ').join('.') : '') : '?'; })()`) : '';
-        return extra > 0 ? [`${page} (+${extra} px, ${culprit})`] : [];
+      console.log('zoom 200 % and 320 px, every page');
+      for (const [width, scale, label] of [[640, 2, '200 %'], [320, 1, '320 px']]) {
+        for (const tab of tabs) await tab.send('Emulation.setDeviceMetricsOverride', { width: Number(width), height: 800, deviceScaleFactor: Number(scale), mobile: false });
+        const wide = await everyPage(async (tab, page) => {
+          const extra = await tab.eval('document.documentElement.scrollWidth - document.documentElement.clientWidth');
+          // Which element reaches past the page, to say where to look.
+          const culprit = extra > 0 ? await tab.eval(`(() => { const w = document.documentElement.clientWidth; const out = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > w + 0.5 || r.left < -0.5); }); const e = out[out.length - 1]; return e ? e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ').join('.') : '') : '?'; })()`) : '';
+          return extra > 0 ? [`${page} (+${extra} px, ${culprit})`] : [];
+        });
+        check(wide.length === 0, `${label}: ${pages.length - wide.length}/${pages.length} pages without horizontal scroll${wide.length ? ': ' + wide.slice(0, 5).join(', ') : ''}`);
+      }
+
+      console.log('accessibility tree, every page');
+      for (const tab of tabs) await desktop(tab);
+      const uneven = [];
+      const treeIssues = await everyPage(async (tab, page) => {
+        const off = await tab.eval(HEADER_OFFSET);
+        if (off > 1) uneven.push(`${page} (${off} px)`);
+        return (await treeProblems(tab)).map((p) => `${page}: ${p}`);
       });
-      check(wide.length === 0, `${label}: ${pages.length - wide.length}/${pages.length} pages without horizontal scroll${wide.length ? ': ' + wide.slice(0, 5).join(', ') : ''}`);
+      check(uneven.length === 0, `the logo, the name, GitHub and the language on one line of the header${uneven.length ? ': not ' + uneven.slice(0, 5).join(', ') : ''}`);
+      for (const tab of tabs.slice(1)) tab.close();
+      check(treeIssues.length === 0, `language, one h1, main landmark, named controls${treeIssues.length ? ': ' + treeIssues.slice(0, 8).join('; ') : ''}`);
     }
 
-    console.log('accessibility tree, every page');
-    for (const tab of tabs) await desktop(tab);
-    const treeIssues = await everyPage(async (tab, page) => (await treeProblems(tab)).map((p) => `${page}: ${p}`));
-    for (const tab of tabs.slice(1)) tab.close();
-    check(treeIssues.length === 0, `language, one h1, main landmark, named controls${treeIssues.length ? ': ' + treeIssues.slice(0, 8).join('; ') : ''}`);
-
-    for (const scheme of ['dark', 'light']) {
+    for (const scheme of parts.includes('colours') ? ['dark', 'light'] : []) {
       console.log(`forced colours (${scheme})`);
       await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-color-scheme', value: scheme }] });
       await cdp.goto(site + '/fr/');
@@ -144,16 +149,9 @@ async function main() {
     }
     await cdp.send('Emulation.setEmulatedMedia', { features: [] });
   } finally {
-    // On Windows msedge.exe hands over to a browser process with another id, which child.kill() misses and which
-    // keeps the profile locked: the browser is asked to close itself, child.kill() stays for a browser that
-    // never answered. The answer may never come (the browser can drop the socket first), hence the 2 s bound.
-    if (cdp) await Promise.race([cdp.send('Browser.close').catch(() => { /* already gone: child.kill() below */ }), sleep(2000)]);
-    cdp?.close();
-    child.kill();
     server.close();
-    await new Promise((ok) => setTimeout(ok, 500));
-    // Closing, the browser's processes let go of the profile over a second or two: retried for up to ~15 s.
-    for (const dir of [profile, downloads]) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    cdp?.close();
+    await closeBrowser(child, profile, [downloads]);
   }
   console.log(`screenshots: ${shots}`);
   console.log(failures === 0 ? 'test:site-a11y: all checks passed.' : `test:site-a11y: ${failures} check(s) failed.`);
@@ -170,6 +168,12 @@ const FOCUS = `(() => {
     || (el.tagName === 'TEXTAREA' && getComputedStyle(el.closest('.editor-panel')).borderTopColor !== window.__panelAtRest)
     || (el.tagName === 'IFRAME' && 'focused' in el.dataset);
   return { key: el.tagName + '#' + el.id + '|' + (el.textContent || el.value || '').trim().slice(0, 30), id: el.id, tag: el.tagName, shown };
+})()`;
+
+/** How far apart, in pixels, the middles of the header's elements are. */
+const HEADER_OFFSET = `(() => {
+  const middles = ['.brand img', '.brand .name', '.topnav > a', '.lang-menu summary'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.top + r.height / 2; });
+  return Math.max(...middles) - Math.min(...middles);
 })()`;
 
 /** On the home page, the converter folded under the heading, unfolded as a keyboard user would: Enter on its button. */
@@ -213,6 +217,20 @@ async function keyboardPass(cdp, url, full) {
   await cdp.key('Enter');
   check((await cdp.eval('document.activeElement.id')) === 'main', 'the skip link moves the focus into <main>');
   await unfoldWithKeyboard(cdp);
+
+  // Word → Markdown: a file window for .docx only, and behind it the panel that asks for it, never the editor.
+  let asked = 0;
+  cdp.on('Page.fileChooserOpened', () => asked++);
+  await cdp.send('Page.setInterceptFileChooserDialog', { enabled: true });
+  await cdp.eval(`document.querySelector('a.hero-button[data-open="docx"]').focus()`);
+  await cdp.key('Enter');
+  await sleep(300);
+  const ask = await cdp.eval(`({ focus: document.activeElement.id, accept: document.getElementById('docx-input').accept, editor: document.getElementById('markdown').checkVisibility() })`);
+  await cdp.key('Tab');
+  await cdp.key('Enter');
+  const back = await cdp.eval(`({ focus: document.activeElement.id, panel: document.getElementById('docx-ask').checkVisibility() })`);
+  check(asked === 1 && ask.focus === 'docx-choose' && ask.accept === '.docx' && !ask.editor && back.focus === 'markdown' && !back.panel,
+    'Word → Markdown asks for a .docx in its own panel, and its way back leads to the editor');
 
   await cdp.eval(`document.querySelector('.formats input:checked').focus()`);
   await cdp.key('ArrowRight');
@@ -299,91 +317,6 @@ async function forcedColorsPass(cdp, shot) {
   check(editor, 'the editor shows its focus');
   const r = await cdp.send('Page.captureScreenshot', { format: 'png' });
   writeFileSync(shot, Buffer.from(r.data, 'base64'));
-}
-
-const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-
-function findBrowser() {
-  const candidates =
-    process.platform === 'win32'
-      ? ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe']
-      : process.platform === 'darwin'
-        ? ['/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
-        : ['/usr/bin/microsoft-edge', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
-  return candidates.find((path) => existsSync(path));
-}
-
-/** The port the browser chose (`--remote-debugging-port=0`), from the file it writes in its profile. */
-async function debuggingPort(profile) {
-  const file = join(profile, 'DevToolsActivePort');
-  for (let i = 0; i < 200; i++) {
-    if (existsSync(file)) {
-      const port = Number(readFileSync(file, 'utf8').split('\n')[0]);
-      if (port > 0) return port;
-    }
-    await sleep(100);
-  }
-  throw new Error('the browser did not open its debugging port');
-}
-
-/** What every tab needs before it opens a page. */
-async function preparePage(tab) {
-  await tab.send('Page.enable');
-  await tab.send('Network.enable');
-  await tab.send('Network.setCacheDisabled', { cacheDisabled: true });
-  await tab.send('Accessibility.enable');
-}
-
-/** One page target (the first, or `targetId`), driven through the DevTools protocol, with trusted key presses. */
-async function connect(port, targetId) {
-  const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-  const ws = new WebSocket(targets.find((t) => t.type === 'page' && (!targetId || t.id === targetId)).webSocketDebuggerUrl);
-  await new Promise((ok, ko) => {
-    ws.onopen = ok;
-    ws.onerror = ko;
-  });
-  let id = 0;
-  const pending = new Map();
-  const loads = [];
-  ws.onmessage = (event) => {
-    const msg = JSON.parse(String(event.data));
-    if (msg.id && pending.has(msg.id)) {
-      const { ok, ko } = pending.get(msg.id);
-      pending.delete(msg.id);
-      if (msg.error) ko(new Error(msg.error.message));
-      else ok(msg.result);
-    } else if (msg.method === 'Page.loadEventFired') loads.splice(0).forEach((ok) => ok());
-  };
-  const send = (method, params = {}) =>
-    new Promise((ok, ko) => {
-      const n = ++id;
-      pending.set(n, { ok, ko });
-      ws.send(JSON.stringify({ id: n, method, params }));
-    });
-  const evaluate = async (expression) => {
-    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-    if (r.exceptionDetails) throw new Error(`in the page: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
-    return r.result.value;
-  };
-  const KEYS = { Tab: 9, Enter: 13, Escape: 27, ArrowLeft: 37, ArrowRight: 39 };
-  return {
-    send,
-    eval: evaluate,
-    async goto(url) {
-      const loaded = new Promise((ok) => loads.push(ok));
-      await send('Page.navigate', { url });
-      await loaded;
-      await evaluate('document.fonts.ready.then(() => 1)');
-      await sleep(300);
-    },
-    async key(key) {
-      const base = { key, code: key, windowsVirtualKeyCode: KEYS[key] };
-      await send('Input.dispatchKeyEvent', { type: 'keyDown', ...base, ...(key === 'Enter' ? { text: '\r' } : {}) });
-      await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
-      await sleep(120);
-    },
-    close: () => ws.close(),
-  };
 }
 
 // Node 20 has WebSocket behind a flag; run again with it rather than add a dependency.
