@@ -255,17 +255,29 @@ test('CLI help names the way back from Word', () => {
   assert.match(help, /--allow-large-input/);
 });
 
-test('docxToMarkdown: captions come back as cross-references, or a warning says why not', async () => {
-  const { document } = await convert('| a |\n|---|\n| 1 |\n\n: Costs {#tbl:costs}\n\nSee @tbl:costs.\n');
+test('docxToMarkdown: captions come back with their label, cited or not, whatever the Pandoc', async () => {
+  const source = [
+    '```{.mermaid #fig:flow caption="Order flow"}\nflowchart LR\n  A --> B\n```',
+    'See @tbl:costs, @Tbl:costs and [-@tbl:costs].',
+    '| a |\n|---|\n| 1 |\n\n: Costs {#tbl:costs}',
+    '| b |\n|---|\n| 2 |\n\n: Never cited {#tbl:other}',
+    'End.',
+  ].join('\n\n');
+  const { document } = await convert(source);
   const { markdown, warnings } = await docxToMarkdown(document);
-  if (/@tbl:costs/.test(markdown)) {
-    assert.deepEqual(warnings, []);
-    assert.match(markdown, /: Costs \{#tbl:costs\}/);
-  } else {
-    // Pandoc before 3.8.3 (3.1.3 is the CLI's minimum and CI's) reads the .docx without the caption bookmarks.
-    assert.equal(warnings.length, 1);
-    assert.match(warnings[0], /captions and cross-references came back as text/);
-  }
+  assert.deepEqual(warnings, []);
+  assert.match(markdown, /^```\{\.mermaid #fig:order-flow caption="Order flow"\}$/m);
+  assert.match(markdown, /^See @tbl:costs, @Tbl:costs and \[-@tbl:costs\]\.$/m);
+  assert.match(markdown, /^: Costs \{#tbl:costs\}$/m);
+  assert.match(markdown, /^: Never cited \{#tbl:never-cited\}$/m);
+  assert.equal(markdown.match(/Costs|Never cited/g)?.length, 2, markdown);
+  assert.doesNotMatch(markdown, /md2n-keep|_Ref_md2n|Table \d/);
+});
+
+test('docxToMarkdown: the table of contents Word has not filled yet leaves nothing, its title included', async () => {
+  const { document } = await convert('---\nlang: fr\n---\n\n# Introduction\n\nTexte.\n', { toc: true });
+  const { markdown } = await docxToMarkdown(document);
+  assert.equal(markdown.trim(), '# Introduction\n\nTexte.');
 });
 
 /** A 1 x 1 PNG. */

@@ -4,7 +4,11 @@
  * table's under it, `: Caption {#tbl:x}`, and each reference becomes `@fig:x`, `@Fig:x` at the start of a
  * sentence, or `[-@fig:x]` for the number alone, which the way to Word turns into the same words again.
  *
- * What Pandoc gives of a `.docx` this project wrote: a caption opens with a hidden bookmark, `_Ref_md2n_N`, its
+ * Pandoc drops a bookmark nothing links to, and before 3.8.3 does not read a `REF` field as a link, so a caption
+ * could lose the bookmark it is known by. {@link withCaptionLinks} makes every caption linked to before Pandoc
+ * reads the document, whatever its version; {@link withoutCaptionLinks} takes back what that added.
+ *
+ * What Pandoc then gives of a `.docx` this project wrote: a caption opens with a hidden bookmark, `_Ref_md2n_N`, its
  * text "Figure 2 : …" (the word and the separator in the document's language), and each reference is a link to
  * that bookmark (`_Ref_md2n_N_n` for the number alone). The labels written in the Markdown are not in the
  * `.docx` (bookmark names are counters, so that no label from the Markdown ever enters Word's XML), so new
@@ -26,6 +30,94 @@ const LINK = /^#_Ref_md2n_(\d+)(_n)?$/;
 const STOP_WORDS = new Set(
   'the of and for with from into on in to by a an le la les de des du un une et au aux par pour sur dans avec en der die das und von mit fur im el los las del y con para por'.split(' '),
 );
+
+/** The text of the links {@link withCaptionLinks} adds: tells its paragraph from one of the document's. */
+const KEEP = 'md2n-keep-caption';
+
+/** A run, and what may stand between two runs of one field: elements without content (`w:proofErr`…). */
+const RUN = /<w:r(?:\s[^>]*)?>(?:(?!<\/w:r>)[\s\S])*<\/w:r>/g;
+const EMPTY_ELEMENTS = /^(?:\s|<[^<>]*\/>)*$/;
+
+/**
+ * `document.xml` with its `REF` fields to this project's captions as internal links: what Pandoc reads them as since
+ * 3.8.3. A field that does not stand alone in whole runs (a revision inside it, say) is left as it is.
+ * @param {string} xml
+ */
+function withReferencesAsLinks(xml) {
+  let out = '';
+  let copied = 0;
+  /** The field being read: where it starts, where its last run ends, its code, where its result starts (-1: not yet).
+   * @type {{ start: number, end: number, instr: string, result: number } | null} */
+  let field = null;
+  for (const m of xml.matchAll(RUN)) {
+    const [run] = m;
+    const end = m.index + run.length;
+    if (field && !EMPTY_ELEMENTS.test(xml.slice(field.end, m.index))) field = null;
+    const marks = [...run.matchAll(/w:fldCharType="(begin|separate|end)"/g)].map((f) => f[1]);
+    if (marks.length === 1 && marks[0] === 'begin') {
+      // A field inside another one: the inner one only.
+      field = { start: m.index, end, instr: '', result: -1 };
+      continue;
+    }
+    if (!field) continue;
+    if (marks.length === 0) {
+      if (field.result < 0) field.instr += [...run.matchAll(/<w:instrText\b[^>]*>([^<]*)<\/w:instrText>/g)].map((i) => i[1]).join('');
+      field.end = end;
+    } else if (marks.length === 1 && marks[0] === 'separate' && field.result < 0) {
+      field.result = end;
+      field.end = end;
+    } else {
+      const anchor = /^\s*REF\s+(_Ref_md2n_\d+(?:_n)?)(?:\s|$)/.exec(field.instr)?.[1];
+      if (marks.length === 1 && marks[0] === 'end' && field.result >= 0 && anchor) {
+        out += `${xml.slice(copied, field.start)}<w:hyperlink w:anchor="${anchor}">${xml.slice(field.result, m.index)}</w:hyperlink>`;
+        copied = end;
+      }
+      field = null;
+    }
+  }
+  return out + xml.slice(copied);
+}
+
+/**
+ * `document.xml` (or one section of it, `word-read-cache.mjs`) ready for Pandoc to keep the captions' bookmarks:
+ * references as links, and a last paragraph linking to every caption.
+ * @param {string} xml
+ */
+export function withCaptionLinks(xml) {
+  const names = [...new Set([...xml.matchAll(/<w:bookmarkStart\b[^>]*\bw:name="(_Ref_md2n_\d+)"/g)].map((m) => m[1]))];
+  const linked = withReferencesAsLinks(xml);
+  const at = linked.lastIndexOf('</w:body>');
+  if (names.length === 0 || at < 0) return linked;
+  const links = names.map((name) => `<w:hyperlink w:anchor="${name}"><w:r><w:t>${KEEP}</w:t></w:r></w:hyperlink>`).join('');
+  return `${linked.slice(0, at)}<w:p>${links}</w:p>${linked.slice(at)}`;
+}
+
+/**
+ * Pandoc's JSON of a document read through {@link withCaptionLinks}, without the paragraph that added.
+ * @param {string} json
+ */
+export function withoutCaptionLinks(json) {
+  if (!json.includes(KEEP)) return json;
+  const doc = JSON.parse(json);
+  const isKept = (/** @type {Node} */ el) => el.t === 'Link' && LINK.test(el.c[2][0]) && plainText(el.c[1]) === KEEP;
+  doc.blocks = doc.blocks.filter((/** @type {Node} */ b) => !(b.t === 'Para' && b.c.length > 0 && b.c.every(isKept)));
+  return JSON.stringify(doc);
+}
+
+/**
+ * The captions (their bookmark's number) that stand over a table, by their paragraph's style: before 3.8.3, Pandoc
+ * gives such a caption as a paragraph, and the table its plain-text copy (`w:tblCaption`), which lacks the number.
+ * @param {string} xml `document.xml`.
+ * @returns {Set<string>}
+ */
+export function tableCaptionNumbers(xml) {
+  const numbers = new Set();
+  for (const m of xml.matchAll(/<w:p(?:\s[^>]*)?>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g)) {
+    const number = /<w:pStyle w:val="TableCaption"\s*\/>[\s\S]*?\bw:name="_Ref_md2n_(\d+)"/.exec(m[0])?.[1];
+    if (number) numbers.add(number);
+  }
+  return numbers;
+}
 
 /** @param {Node | undefined} el */
 const isBlank = (el) => el?.t === 'Space' || el?.t === 'SoftBreak' || el?.t === 'LineBreak';
@@ -85,9 +177,10 @@ function labelFor(kind, text, number, taken) {
  * @param {(captions: Node[][]) => string[]} render Each caption's inlines as one line of Markdown (one Pandoc run).
  * @param {boolean} [byIndex] Labels made from the caption's bookmark (`fig:md2n-3`), not from its words: the same
  *   in two readings of one document, its captions retouched or not (the merge, ADR 0015).
+ * @param {ReadonlySet<string>} [overTables] {@link tableCaptionNumbers}.
  * @returns {unknown}
  */
-export function withCrossReferences(ast, created, render, byIndex = false) {
+export function withCrossReferences(ast, created, render, byIndex = false, overTables = new Set()) {
   /** @type {Map<string, { label: string }>} */
   const targets = new Map();
   /** @type {Array<{ block: Node, label: string, text: Node[] }>} */
@@ -120,9 +213,18 @@ export function withCrossReferences(ast, created, render, byIndex = false) {
         }
         if (el?.t === 'Table') {
           const blocks = el.c[1][1];
-          const caption = blocks.length === 1 && (blocks[0].t === 'Para' || blocks[0].t === 'Plain') ? parseCaption(blocks[0].c) : null;
+          let written = blocks.length === 1 && (blocks[0].t === 'Para' || blocks[0].t === 'Plain') ? blocks[0] : null;
+          let caption = written ? parseCaption(written.c) : null;
+          if (!caption && (before?.t === 'Para' || before?.t === 'Plain')) {
+            const above = parseCaption(before.c);
+            if (above && overTables.has(above.index)) {
+              caption = above;
+              written = before;
+              /** @type {any} */ (before).remove = true;
+            }
+          }
           if (caption) {
-            const number = String(plainText(blocks[0].c).match(/\d+/)?.[0] ?? caption.index);
+            const number = String(plainText(written.c).match(/\d+/)?.[0] ?? caption.index);
             const label = byIndex ? `tbl:md2n-${caption.index}` : labelFor('tbl', caption.text, number, taken);
             targets.set(caption.index, { label });
             tableCaptions.push({ table: el, label, text: caption.text });

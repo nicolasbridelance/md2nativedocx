@@ -288,8 +288,8 @@ Open, in order:
    `versions.json`, network disclosure in the root README, `obsidian-release.yml` on a bare `x.y.z` tag
    (never marked latest). Released and submitted (0.1.1, above). Before any site `pandoc.wasm` bump: versioned engine path (TODO §5.3), or installed plugins break.
 2. ~~First Pandoc that keeps the `_Ref_md2n_*` bookmarks on the way back~~: **3.8.3** (jgm/pandoc#11296;
-   3.8.2.1 drops them), found 2026-12-09 by bisecting official binaries. Minimum not raised; the warning and
-   docs name 3.8.3. Aim at least that when the pinned Pandoc moves (TODO §2bis).
+   3.8.2.1 drops them), found 2026-12-09 by bisecting official binaries. Minimum not raised. No longer
+   matters since 2026-12-19: `withCaptionLinks` (`word-crossrefs.mjs`) makes every version keep them.
 3. ~~Release (extension 0.18.0, cli minor)~~: done 2026-12-10 at the maintainer's request, before the manual check
    in real Word/VS Code, which is still worth doing.
 4. ~~Site `.docx` drop~~: done 2026-12-09. One platform-free reader (`docx-file.mjs`), inflater injected (zlib in

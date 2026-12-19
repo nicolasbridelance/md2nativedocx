@@ -5,6 +5,12 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+- **Word to Markdown keeps every caption**: a figure or table no text refers to came back as plain text, and with a
+  Pandoc older than 3.8.3 every caption and cross-reference did. They now come back with their label, whatever the
+  Pandoc.
+- The title of a table of contents no longer comes back as a chapter heading.
+
 ## [0.30.0] — 2026-12-19
 
 ### Added

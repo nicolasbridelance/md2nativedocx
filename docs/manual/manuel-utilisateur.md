@@ -425,9 +425,7 @@ exemple). Pour un document dont le texte des diagrammes en dit plus que le dessi
 (ou `MD2NATIVEDOCX_DIAGRAM_SOURCE=0`), réglage `md2nativedocx.diagramSource.enabled` de VS Code, case « Texte des diagrammes gardé dans le
 fichier » du site, réglage « Garder le texte des diagrammes » d'Obsidian.
 
-Un document qui fait plus de 50 Mo une fois décompressé demande `--allow-large-input` ; au-delà de 200 Mo, il est refusé. Avec un Pandoc antérieur à 3.8.3
-(dont 3.1.3), les légendes et renvois reviennent en texte (Pandoc ne lit pas les signets dont ils dépendent ;
-il les lit depuis 3.8.3), et un avertissement le dit.
+Un document qui fait plus de 50 Mo une fois décompressé demande `--allow-large-input` ; au-delà de 200 Mo, il est refusé.
 
 Quand le document vient d'un Markdown que vous avez encore, mieux vaut y **fusionner** les retouches :
 `md2nativedocx rapport-relu.docx --merge-into rapport.md -o rapport-fusion.md`, ou dans VS Code un clic droit sur

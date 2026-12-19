@@ -114,8 +114,7 @@ test('mergeWordEdits: a captioned table keeps its label, its caption is edited',
   const source = around(`${TABLE}\n\n: Les cas {#tbl:cas}`);
   const { markdown, warnings } = await merged(source, (xml) => xml.replaceAll('Les cas', 'Tous les cas').replaceAll('Ranger', 'Classer'));
   assert.equal(markdown, source.replace('Les cas', 'Tous les cas').replace('[Ranger] ', '[Classer]'));
-  // Before 3.8.3, Pandoc does not read the bookmark that ties a caption to its table, and says the two differ.
-  assert.ok(warnings.every((w) => /Les cas/.test(w.message)), JSON.stringify(warnings));
+  assert.deepEqual(warnings, []);
 });
 
 test('mergeWordEdits: what cannot be merged in a table is reported with its line, and the table kept', async () => {

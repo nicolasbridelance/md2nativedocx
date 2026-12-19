@@ -100,9 +100,8 @@ export function pandocRunner(pandocBin, timeoutMs) {
  *   `allowLarge`: read a file that decompresses to more than 50 MB (never more than 200 MB); `imageFolder`: the
  *   folder the Markdown names pictures in, relative to it (`report-images`).
  * @returns {Promise<{ markdown: string, report: WordMarkdownReport, warnings: string[], images: Array<{ name: string, data: Uint8Array }> }>}
- *   `images`: the files `imageFolder` must hold, nothing being written here; `warnings`: what the
- *   installed Pandoc could not read that a newer one does (today: captions and cross-references, which Pandoc
- *   before 3.8.3 read without the bookmarks they hang on, so they come back as their text).
+ *   `images`: the files `imageFolder` must hold, nothing being written here; `warnings`: what the diagram texts
+ *   kept in the document could not take.
  * @throws {ConversionError} `stage: 'setup'` when the file is refused or too large (`cause` says which), `pandoc`
  *   when Pandoc fails.
  */
@@ -126,28 +125,13 @@ export async function readDocx(source, options) {
   try {
     const flatOpc = await flatOpcFromDocx(bytes, { inflate: zlibInflater, allowLarge: options.allowLarge });
     const run = pandocRunner(options.pandocBin ?? 'pandoc', options.timeoutMs);
-    let bookmarksRead = true;
-    /** @type {typeof run} */
-    const watched = (pandocOptions, stdin, files) => {
-      const out = run(pandocOptions, stdin, files);
-      // The one run that reads the .docx: did the caption bookmarks (word-crossrefs.mjs) survive it?
-      if (pandocOptions.from === 'docx') bookmarksRead = out.stdout.includes('_Ref_md2n_');
-      return out;
-    };
     // The file's own limits are the ones that apply (ADR 0014 §B): the flat text's, made for the add-in's
     // selections, is passed (base64 makes pictures a third larger), within its own hard ceiling.
     // The merge compares the drawings themselves (ADR 0015); everything else writes a kept source where there is one.
     const kept = options.merge ? undefined : await keptDiagramSources(flatOpc, drawWith(options), { allowLarge: true });
-    const result = markdownFromWord(watched, flatOpc, { allowLarge: true, merge: options.merge, pictures: options.pictures, kept: kept?.sources });
+    const result = markdownFromWord(run, flatOpc, { allowLarge: true, merge: options.merge, pictures: options.pictures, kept: kept?.sources });
     if (kept?.applied) result.report.keptChanges = kept.applied;
-    const warnings = kept ? keptWarnings(kept) : [];
-    if (!bookmarksRead && /w:name="_Ref_md2n_\d+"/.test(flatOpc)) {
-      warnings.push(
-        'captions and cross-references came back as text: this Pandoc does not read the bookmarks they point to ' +
-          '(Pandoc 3.8.3 and later do)',
-      );
-    }
-    return { ...result, warnings };
+    return { ...result, warnings: kept ? keptWarnings(kept) : [] };
   } catch (err) {
     if (err instanceof WordFileTooLargeError || err instanceof WordFileRefusedError) {
       throw new ConversionError(err.message, { stage: 'setup', cause: err });

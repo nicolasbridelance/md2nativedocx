@@ -45,7 +45,7 @@ import { withSingleLineCells } from './word-table-cells.mjs';
 import { withTightLists } from './word-lists.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
 import { withCalloutMarkers, withCallouts } from './word-callouts.mjs';
-import { withCrossReferences } from './word-crossrefs.mjs';
+import { tableCaptionNumbers, withCaptionLinks, withCrossReferences, withoutCaptionLinks } from './word-crossrefs.mjs';
 import { pictureTargets, withoutSvgTwins, withPictureCaptions } from './word-pictures.mjs';
 import { mermaidFromSmartArt } from './word-smartart.mjs';
 import { mermaidFromChart } from './word-chart.mjs';
@@ -628,9 +628,10 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   let failure = '';
   /** @param {typeof parts} ps */
   const readDocx = (ps) => {
-    const run = convert({ from: 'docx', to: 'json', 'input-files': ['input.docx'], 'track-changes': 'all' }, '', { 'input.docx': docxFromParts(ps) });
+    const linked = ps.map((p) => (p.name === 'word/document.xml' && typeof p.data === 'string' ? { ...p, data: withCaptionLinks(p.data) } : p));
+    const run = convert({ from: 'docx', to: 'json', 'input-files': ['input.docx'], 'track-changes': 'all' }, '', { 'input.docx': docxFromParts(linked) });
     if (!run.stdout) failure = run.stderr.trim();
-    return run.stdout;
+    return withoutCaptionLinks(run.stdout);
   };
   const read = { stdout: options.cache ? readInSections(readDocx, parts, options.cache) : readDocx(parts) };
   if (!read.stdout) throw new WordContentRefusedError(`Pandoc could not read it (${failure || 'no detail'})`);
@@ -651,7 +652,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     const md = convert({ from: 'json', to: 'gfm-raw_html', wrap: 'none' }, JSON.stringify(doc)).stdout;
     return md.replace(/\r\n/g, '\n').trimEnd().split('\n\n');
   };
-  const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge);
+  const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, typeof main?.data === 'string' ? tableCaptionNumbers(main.data) : undefined);
   // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
   const ast = /** @type {{ meta: Record<string, unknown> }} */ (
     withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report, options.merge), created, options.merge))
