@@ -13,7 +13,7 @@ What it covers:
 - All 32 Mermaid diagram types (flowchart, sequence, class, state, ER, Gantt, mindmap, timeline, C4, git graph, pie, xychart, …) and PlantUML sequence, class, object, entity-relationship, state, activity, use case, component, deployment, mind map, WBS, Gantt, EBNF and JSON diagrams.
 - Flowcharts as Word shapes whose arrows stay attached when a box is moved; processes, cycles, org charts, mindmaps and timelines as SmartArt; pie, bar, line and radar charts as Word charts with Edit Data.
 - Header, footer, page numbers ("Page 2 of 4"), title page, table of contents, lists of figures and tables, citations, tracked changes and comments, from the Markdown itself.
-- Output: Word (.docx), PowerPoint (.pptx, one editable slide per diagram), LibreOffice (.odt), PDF (printed by the browser) and, from the command line, draw.io (.drawio).
+- Output: Word (.docx), PowerPoint (.pptx, one editable slide per diagram), LibreOffice (.odt), PDF (printed by the browser; also from the command line) and, from the command line, draw.io (.drawio).
 - And back: a Word document (.docx) becomes Markdown again, its tracked changes, comments and diagrams included.
 - Free, no account, no macros; the diagrams it draws never refer to anything outside the file.
 

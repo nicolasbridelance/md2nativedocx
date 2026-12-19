@@ -565,7 +565,7 @@ test('cli refuses an unsupported output extension before converting, and writes 
   withDir((dir) => {
     const md = join(dir, 'doc.md');
     writeFileSync(md, SIMPLE_MD);
-    for (const name of ['report.pdf', 'report']) {
+    for (const name of ['report.rtf', 'report']) {
       const { code, err } = runCli([md, '-o', join(dir, name)]);
       assert.equal(code, 2, err);
       assert.match(err, /Unsupported output extension/);

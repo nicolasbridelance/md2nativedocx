@@ -90,6 +90,8 @@ export function readConvertOptionsFromEnv(env) {
   const timeoutMs = positiveInt('MD2NATIVEDOCX_TIMEOUT_MS');
   options.timeoutMs = timeoutMs ?? (env.MD2NATIVEDOCX_TIMEOUT_MS === '0' ? 0 : 600000);
   if (env.MD2NATIVEDOCX_PANDOC_BIN) options.pandocBin = env.MD2NATIVEDOCX_PANDOC_BIN;
+  const browserBin = str('MD2NATIVEDOCX_BROWSER');
+  if (browserBin !== undefined) options.browserBin = browserBin;
   if (env.MD2NATIVEDOCX_SANDBOX === '1') options.sandbox = true;
   const lang = str('MD2NATIVEDOCX_LANG');
   if (lang !== undefined) options.lang = lang;

@@ -165,10 +165,6 @@ son périmètre. Ne pas l'attaquer ni se définir contre lui, mais ne pas lui la
 word » : les pages de conversion Mermaid et PlantUML restent parmi les plus soignées du site. Les diagrammes
 sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 
-- [ ] **Deux défauts du retour `.docx` → Markdown**, vus le 2026-12-19 (présents aussi en 0.22.0), à corriger avec le test
-      ci-dessous : le titre du sommaire (`--toc`) revient en titre `# Table des matières`, son champ étant vide
-      (`word-toc.mjs`) ; une légende qu'aucun `@fig:x` ne cite revient en texte, Pandoc (3.14 compris) ôtant les signets
-      que rien ne vise, et l'avertissement accuse à tort la version de Pandoc (`docxToMarkdown.mjs`, `bookmarksRead`).
 - [ ] **Test de conformance aller-retour**, préalable à la promesse : Markdown → `.docx` → Markdown sur le
   corpus public, en CI, comparé au texte d'origine. Ce qu'il couvre définit le périmètre de la bijection ;
   une page du site (et `docs/coverage.md`) le dit, avec ce qui est accepté et toléré au-delà.
@@ -987,8 +983,10 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   - **PDF et impression** (ADR 0022, 2026-12-18 : le navigateur imprime l'aperçu, aucune dépendance). Site fait
     (format « PDF » et bouton « Imprimer », fusionné le 2026-12-19, vu en Edge sans interface en français et arabe),
     page « Markdown → PDF » en sept langues comprise.
-    Restes : essai à la main dans Chrome, Firefox et Safari ; **CLI et MCP** `-o rapport.pdf` (Chrome ou Edge installé,
-    `--headless --print-to-pdf`, ADR 0022 §B) ; **VS Code** (ouvrir l'aperçu dans le navigateur, export par §B) ;
+    **CLI et MCP** faits le 2026-12-19 (`-o rapport.pdf`, ADR 0022 §B), non publiés.
+    Restes : essai à la main dans Chrome, Firefox et Safari ; **images dans le PDF du CLI** (le moteur d'aperçu les ôte ; sans
+    `--sandbox`, le CLI pourrait intégrer celles du disque, à décider : ligne du tableau de sécurité) et leur description écrite
+    deux fois quand elles ont une légende ; table des matières, en-tête et pied dans le PDF ; **VS Code** (ouvrir l'aperçu dans le navigateur, export par §B) ;
     **bug vu à l'impression** : une étiquette de lien en bord de diagramme (boucle à droite, exemple arabe de l'accueil) dépasse du cadre du dessin, coupée par la marge du papier
     (le cadre ne compte pas l'étiquette ; voir aussi dans Word) ;
     `.dotx` si quelqu'un le demande ; `.doc`, `.rtf` (perdent les diagrammes) et `.docm` (macros) restent écartés ;

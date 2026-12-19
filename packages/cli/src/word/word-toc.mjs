@@ -16,6 +16,10 @@
  * a table of contents, its links resolved to the headings' identifiers. Field codes, the tab and the page
  * number are left out. A paragraph inside the field that is not an entry keeps its text as a plain
  * paragraph; one with no text (Word's closing paragraph of the field) goes.
+ *
+ * The title over it (style `TOC Heading`) is no chapter of the document, though Pandoc reads it as one: it comes
+ * back in bold. A table with no entry (Pandoc writes the field empty, for Word to fill when it opens the
+ * document) goes with its title.
  */
 
 const NUMBERING_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml';
@@ -122,6 +126,25 @@ function tocSpans(xml) {
   return spans;
 }
 
+/**
+ * Where the title paragraph right before `start` begins (style `TOC Heading`, whose id a translated Word changes),
+ * or `start` when there is none.
+ * @param {string} xml @param {number} start @param {string | undefined} stylesXml
+ */
+function titleStart(xml, start, stylesXml) {
+  const before = Math.max(xml.lastIndexOf('<w:p>', start - 1), xml.lastIndexOf('<w:p ', start - 1));
+  if (before < 0) return start;
+  const paragraph = xml.slice(before, start);
+  if (!/<\/w:p>\s*$/.test(paragraph) || paragraph.indexOf('</w:p>') !== paragraph.lastIndexOf('</w:p>')) return start;
+  const style = /<w:pStyle w:val="([^"]*)"/.exec(paragraph)?.[1];
+  if (style === undefined) return start;
+  if (style === 'TOCHeading') return before;
+  for (const m of (stylesXml ?? '').matchAll(/<w:style\b([^>]*)>([\s\S]*?)<\/w:style>/g)) {
+    if (/\bw:styleId="([^"]*)"/.exec(m[1])?.[1] === style) return /<w:name w:val="TOC Heading"/i.test(m[2]) ? before : start;
+  }
+  return start;
+}
+
 /** A table of figures: a `TOC` field over a caption sequence (`\c "Figure"`) or caption styles (`\t "Image Caption"`). */
 const FIGURE_LIST = /<w:instrText\b[^>]*>\s*TOC\b[^<]*\\[ct]\s/;
 
@@ -137,6 +160,7 @@ const FIGURE_LIST = /<w:instrText\b[^>]*>\s*TOC\b[^<]*\\[ct]\s/;
 export function withoutTablesOfFigures(parts) {
   let lof = false;
   let lot = false;
+  const styles = parts.find((p) => p.name === 'word/styles.xml')?.data;
   const out = parts.map((p) => {
     if (p.name !== 'word/document.xml' || typeof p.data !== 'string' || !FIGURE_LIST.test(p.data)) return p;
     let xml = p.data;
@@ -150,10 +174,7 @@ export function withoutTablesOfFigures(parts) {
       if (over === undefined) continue;
       if (tableSequences.has(over) || /^Table Caption$/i.test(over)) lot = true;
       else lof = true;
-      let start = span.start;
-      const before = Math.max(xml.lastIndexOf('<w:p>', start - 1), xml.lastIndexOf('<w:p ', start - 1));
-      if (before >= 0 && /^<w:p[\s>][\s\S]*?<w:pStyle w:val="TOCHeading"\s*\/>[\s\S]*<\/w:p>\s*$/.test(xml.slice(before, start))) start = before;
-      xml = xml.slice(0, start) + xml.slice(span.end);
+      xml = xml.slice(0, titleStart(xml, span.start, typeof styles === 'string' ? styles : undefined)) + xml.slice(span.end);
     }
     return { ...p, data: xml };
   });
@@ -229,7 +250,10 @@ export function withTableOfContentsAsList(parts) {
       const next = field.slice(end).search(/<w:p[\s>]/);
       at = next < 0 ? -1 : end + next;
     }
-    xml = xml.slice(0, span.start) + out + xml.slice(span.end);
+    const start = titleStart(xml, span.start, text('word/styles.xml'));
+    const title = out && start < span.start ? entryOf(xml.slice(start, span.start)).text : '';
+    const boldTitle = title ? `<w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${title}</w:t></w:r></w:p>` : '';
+    xml = xml.slice(0, start) + boldTitle + out + xml.slice(span.end);
   }
 
   const lvls = Array.from(

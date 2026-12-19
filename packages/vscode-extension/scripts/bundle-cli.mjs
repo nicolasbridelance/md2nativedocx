@@ -118,6 +118,9 @@ const coreBridgeBundle = await build({
   );
 }
 
+// The PDF engine is itself a bundle (packages/cli/scripts/build-pdf-engine.mjs): it comes with its own notices.
+copyFileSync(join(repoRoot, 'packages', 'cli', 'dist', 'THIRD_PARTY_NOTICES.txt'), join(extensionRoot, 'dist', 'licenses', 'vendor-pdf-engine.txt'));
+
 mkdirSync(pandocFilterDir, { recursive: true });
 copyFileSync(luaFilter, luaOut);
 // md2nativedocx.lua loads callouts.lua, crossrefs.lua, criticmarkup.lua and citations.lua from its own directory.

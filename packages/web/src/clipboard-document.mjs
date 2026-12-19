@@ -21,6 +21,7 @@ const TABLE_CSS = 'table{border-collapse:collapse}th,td{border:solid #A6A6A6 1.0
  * Replaces images and raw HTML in a Pandoc AST, in place: an image by its description, raw HTML by nothing.
  * @param {{ blocks: unknown[] }} ast
  * @param {string[]} warnings Receives one line per kind of thing left out.
+ * @returns {{ images: number, raw: number }} How many of each.
  */
 export function removeExternalContent(ast, warnings) {
   let images = 0;
@@ -51,6 +52,7 @@ export function removeExternalContent(ast, warnings) {
   ast.blocks = visit(ast.blocks);
   if (images > 0) warnings.push(`copy for Word: ${images} image(s) left out (a pasted image would be fetched by Word), their description kept`);
   if (raw > 0) warnings.push(`copy for Word: ${raw} piece(s) of raw HTML or other raw markup left out`);
+  return { images, raw };
 }
 
 /**

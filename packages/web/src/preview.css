@@ -66,8 +66,8 @@ h3, h4, h5, h6 { font-size: 12pt; }
 .md2n-abstract { font-size: 10pt; }
 .md2n-abstract > p { margin: 5pt 0 15pt; }
 
-a { color: #4472c4; text-decoration: none; }
-a:hover { text-decoration: underline; }
+a[href] { color: #4472c4; text-decoration: none; }
+a[href]:hover { text-decoration: underline; }
 
 ul, ol { margin: 0; padding-inline-start: 0.5in; }
 li > p { margin: 1.8pt 0; }
@@ -124,5 +124,7 @@ ins, u { text-decoration: underline; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .md2n-section.md2n-here { background-color: transparent; }
   .md2n-figure, .md2n-drawing, figure, tr, pre, blockquote { break-inside: avoid; }
-  a:hover { text-decoration: none; }
+  a[href]:hover { text-decoration: none; }
+  /* Paper cuts what passes the margin, half the outline of a shape at the edge of a full-width drawing included. */
+  .md2n-diagram { max-width: calc(100% - 2px); margin-inline: 1px; }
 }

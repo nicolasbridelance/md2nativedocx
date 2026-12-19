@@ -49,11 +49,12 @@
   "files": [
     "bin",
     "src",
+    "dist",
     "assets",
     "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
-    "build": "echo \"cli: no build step (plain JS)\"",
+    "build": "node scripts/build-pdf-engine.mjs",
     "typecheck": "echo \"cli: no typecheck step\"",
     "test": "node --test test/*.test.mjs",
     "pretest:ci": "mkdir -p reports",
@@ -64,5 +65,8 @@
     "@md2nativedocx/pandoc-filter": "0.16.0",
     "@md2nativedocx/pptx": "0.13.0",
     "adm-zip": "^0.6.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

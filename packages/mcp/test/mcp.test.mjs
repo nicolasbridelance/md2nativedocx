@@ -143,3 +143,20 @@ test('convert_document is always sandboxed: a bibliography the Markdown names is
   assert.ok(!documentXml.includes('Secret title'));
   assert.ok(documentXml.includes('(Lamport 1986)'));
 });
+
+test('convert_document writes a .pdf under the same rules: sandboxed, under the root, never over a file', { skip: !hasPandoc, timeout: 180_000 }, async (t) => {
+  const root = await tmpRoot();
+  await writeFile(join(root, 'secret.bib'), '@misc{secret, title={Secret title}, year={2026}}\n');
+  const client = await connect({ root });
+  const markdown = '---\nbibliography: secret.bib\n---\n\n# T\n\n[@secret] ![x](secret.png)\n\n```mermaid\nflowchart TD\n A --> B\n```\n';
+  const args = { markdown, outputPath: 'out/r.pdf' };
+  const res = await client.callTool({ name: 'convert_document', arguments: args });
+  if (res.isError && res.content[0].text.includes('none was found')) return t.skip('needs Chrome, Edge or Chromium');
+  assert.notEqual(res.isError, true, res.content[0].text);
+  const info = JSON.parse(res.content[0].text);
+  assert.equal((await readFile(info.outputPath)).subarray(0, 5).toString(), '%PDF-');
+  assert.ok(info.warnings.some((w) => w.includes('sandbox mode reads no bibliography')), info.warnings.join('\n'));
+  assert.ok(info.warnings.some((w) => w.includes('1 image(s) left out')), info.warnings.join('\n'));
+  const second = await client.callTool({ name: 'convert_document', arguments: args });
+  assert.equal(second.isError, true);
+});

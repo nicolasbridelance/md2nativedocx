@@ -15,7 +15,7 @@
  * that fix honest on every future change to the package boundaries.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,8 +24,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const packages = ['core', 'pandoc-filter', 'pptx', 'cli'].map((name) => join(root, 'packages', name));
 
-console.log('verify-npm-packages: building packages/core...');
-execFileSync('npm', ['run', 'build', '--workspace=@md2nativedocx/core'], { cwd: root, stdio: 'inherit' });
+console.log('verify-npm-packages: building core, and the PDF engine the cli carries...');
+execFileSync('npm', ['run', 'build', ...['core', 'clipboard', 'pptx', 'cli'].map((name) => `--workspace=@md2nativedocx/${name}`)], { cwd: root, stdio: 'inherit' });
 
 const workDir = mkdtempSync(join(tmpdir(), 'md2nativedocx-npm-verify-'));
 const tarballDir = join(workDir, 'tarballs');
@@ -73,6 +73,11 @@ try {
   if (!slideXml.includes('<p:sp>')) {
     throw new Error('The installed CLI produced a .pptx with no <p:sp> shape — the diagram was not rendered.');
   }
+
+  // The PDF engine is built into the package (dist/pdf-engine.mjs); CI's runners have Chrome.
+  const pdfPath = join(cleanroomDir, 'smoke.pdf');
+  execFileSync(join(cleanroomDir, 'node_modules', '.bin', 'md2nativedocx'), [mdPath, '-o', pdfPath], { cwd: cleanroomDir, stdio: 'inherit' });
+  if (readFileSync(pdfPath).subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error('The installed CLI produced no PDF.');
 
   // The library entry point (`convert()`, ADR 0012), imported by package name as an integrator would,
   // and its type declarations shipped alongside.

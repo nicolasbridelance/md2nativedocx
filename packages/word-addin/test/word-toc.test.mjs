@@ -72,6 +72,22 @@ test('a bookmark name Word would not write is not turned into a link; the text s
   assert.match(xml, /<w:numPr>.*<w:t xml:space="preserve">Evil<\/w:t>/);
 });
 
+test('the title over a table of contents is bold text, not a chapter; it goes with a table that has no entry', () => {
+  const titled = (/** @type {string} */ style) => `<w:p><w:pPr><w:pStyle w:val="${style}"/></w:pPr><w:r><w:t>Sommaire</w:t></w:r></w:p>`;
+  const full = documentOf(withTableOfContentsAsList(parts(heading + titled('TOCHeading') + tocField([entry('TM1', 'A', '_Toc1')]))));
+  assert.match(full, /<w:p><w:r><w:rPr><w:b\/><\/w:rPr><w:t xml:space="preserve">Sommaire<\/w:t><\/w:r><\/w:p><w:p><w:pPr><w:numPr>/);
+  assert.doesNotMatch(full, /TOCHeading/);
+
+  const empty = tocField(['<w:p><w:pPr></w:pPr></w:p>']);
+  assert.equal(documentOf(withTableOfContentsAsList(parts(titled('TOCHeading') + empty + heading))), documentOf(parts(heading)));
+  // A translated Word names the style otherwise; a paragraph of any other style is the document's.
+  const french = parts(titled('En-tte') + empty).map((p) =>
+    p.name === 'word/styles.xml' ? { ...p, data: p.data.replace('</w:styles>', '<w:style w:styleId="En-tte"><w:name w:val="TOC Heading"/></w:style></w:styles>') } : p,
+  );
+  assert.equal(documentOf(withTableOfContentsAsList(french)), documentOf(parts('')));
+  assert.equal(documentOf(withTableOfContentsAsList(parts(titled('Titre1') + empty))), documentOf(parts(titled('Titre1'))));
+});
+
 test('without a table of contents the parts are returned as they were', () => {
   const ps = parts(heading);
   assert.equal(withTableOfContentsAsList(ps), ps);

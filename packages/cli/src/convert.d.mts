@@ -45,9 +45,13 @@ export interface ConvertOptions {
   /**
    * `docx` (default) or `odt`. A `.odt` draws flowcharts as native LibreOffice shapes (other diagram types
    * become a note for now); `layout`, `emojiFont`, SmartArt and native charts apply to `.docx` only, and
-   * `referenceDoc`, when given, must then be a `.odt`.
+   * `referenceDoc`, when given, must then be a `.odt`. A `pdf` (ADR 0022) is the document as the live preview
+   * draws it, printed by the Chrome, Edge or Chromium installed ({@link browserBin}): page size, orientation and
+   * margins of `layout` apply; images, the table of contents, headers and footers are left out, with a warning.
    */
-  format?: 'docx' | 'odt';
+  format?: 'docx' | 'odt' | 'pdf';
+  /** `pdf` only: the browser that prints. Default: the first of Edge, Chrome and Chromium found installed. */
+  browserBin?: string;
   /** Pandoc's working directory, against which relative image paths resolve. Default: `process.cwd()`. */
   cwd?: string;
   /** A `.docx` template to use instead of the bundled one (Pandoc's `--reference-doc`). Must exist. */
@@ -132,7 +136,7 @@ export interface ConversionDiagnostic {
 
 /** A finished document. */
 export interface ConvertResult {
-  /** The `.docx` (or `.odt`) file's bytes. */
+  /** The `.docx` (or `.odt`, or `.pdf`) file's bytes. */
   document: Buffer;
   /**
    * Non-fatal problems in the diagrams (syntax ignored, a SmartArt or chart that failed and was drawn as
@@ -153,8 +157,8 @@ export interface ConvertResult {
 
 /** A conversion that produced no document. */
 export declare class ConversionError extends Error {
-  /** `setup`: filter or reference document · `pandoc`: Pandoc failed or is missing · `postprocess` · `write`: the output file could not be written (open in Word, locked). */
-  readonly stage: 'setup' | 'pandoc' | 'postprocess' | 'write';
+  /** `setup`: filter or reference document · `pandoc`: Pandoc failed or is missing · `postprocess` · `print`: the browser wrote no PDF · `write`: the output file could not be written (open in Word, locked). */
+  readonly stage: 'setup' | 'pandoc' | 'postprocess' | 'print' | 'write';
   /** Pandoc's stderr, when it ran. */
   readonly pandocStderr: string;
 }
