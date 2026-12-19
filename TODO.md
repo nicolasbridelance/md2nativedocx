@@ -165,6 +165,10 @@ son périmètre. Ne pas l'attaquer ni se définir contre lui, mais ne pas lui la
 word » : les pages de conversion Mermaid et PlantUML restent parmi les plus soignées du site. Les diagrammes
 sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 
+- [ ] **Deux défauts du retour `.docx` → Markdown**, vus le 2026-12-19 (présents aussi en 0.22.0), à corriger avec le test
+      ci-dessous : le titre du sommaire (`--toc`) revient en titre `# Table des matières`, son champ étant vide
+      (`word-toc.mjs`) ; une légende qu'aucun `@fig:x` ne cite revient en texte, Pandoc (3.14 compris) ôtant les signets
+      que rien ne vise, et l'avertissement accuse à tort la version de Pandoc (`docxToMarkdown.mjs`, `bookmarksRead`).
 - [ ] **Test de conformance aller-retour**, préalable à la promesse : Markdown → `.docx` → Markdown sur le
   corpus public, en CI, comparé au texte d'origine. Ce qu'il couvre définit le périmètre de la bijection ;
   une page du site (et `docs/coverage.md`) le dit, avec ce qui est accepté et toléré au-delà.
