@@ -1,6 +1,6 @@
 /**
- * `convert()`: Markdown in, finished `.docx` (or `.odt`) bytes out (docs/specs/01-v2-engine-spec.md §6,
- * ADR 0012; `.odt`: ADR 0013).
+ * `convert()`: Markdown in, finished `.docx` (or `.odt`, or `.pdf`) bytes out (docs/specs/01-v2-engine-spec.md §6,
+ * ADR 0012; `.odt`: ADR 0013; `.pdf`: ADR 0022, `pdf.mjs`).
  *
  * The library entry point of `@md2nativedocx/cli`, and what `bin/md2nativedocx.mjs` itself calls. It owns
  * the whole document path: reference document build, Pandoc with the Lua filter (which renders each
@@ -50,7 +50,7 @@ import {
 export class ConversionError extends Error {
   /**
    * @param {string} message
-   * @param {{ stage: 'setup' | 'pandoc' | 'postprocess' | 'write', pandocStderr?: string, cause?: unknown }} details
+   * @param {{ stage: 'setup' | 'pandoc' | 'postprocess' | 'print' | 'write', pandocStderr?: string, cause?: unknown }} details
    */
   constructor(message, { stage, pandocStderr = '', cause } = {}) {
     super(message, cause === undefined ? undefined : { cause });
@@ -397,7 +397,25 @@ async function convertOdt(source, options) {
 }
 
 /**
- * Convert a Markdown document to `.docx`, or `.odt` with `format: 'odt'`. See `convert.d.mts` for the
+ * The `.pdf` path (ADR 0022): the live preview's page, printed by the installed browser. The diagrams are drawn in
+ * this process, not by the Lua filter's bridge, so their problems come from the engine rather than from stderr.
+ */
+async function convertToPdf(source, options) {
+  const cwd = options.cwd ?? process.cwd();
+  const lang = requestedLanguage(options);
+  const citations = citationFiles(options, cwd);
+  const { convertPdf, pdfTitle } = await import('./pdf.mjs');
+  const env = pandocEnvironment(options, { smartArtDir: null, chartDir: null, maxDrawingExtentEmu: null, landscape: null, citations });
+  const markdown = typeof source === 'string' ? source : sourceText(source);
+  if (markdown === undefined) throw new ConversionError(`the input cannot be read: ${source.path}`, { stage: 'setup' });
+  const context = { cwd, env, filterPath: resolveFilterPath(), title: pdfTitle(source), lang };
+  const { document, diagnostics: found, pandocStderr } = await convertPdf(markdown, options, context);
+  const diagnostics = [...found, ...conversionDiagnostics(source, pandocStderr, options).diagnostics];
+  return { document, diagnostics, warnings: diagnostics.map(formatDiagnostic), notes: [], pandocStderr };
+}
+
+/**
+ * Convert a Markdown document to `.docx`, `.odt` with `format: 'odt'`, or `.pdf` with `format: 'pdf'`. See `convert.d.mts` for the
  * option and result types.
  *
  * @param {string | { path: string }} source Markdown text, or a file: a Markdown file (`.md`, `.markdown`,
@@ -408,11 +426,12 @@ async function convertOdt(source, options) {
  */
 export async function convert(source, options = {}) {
   const format = options.format ?? 'docx';
-  if (format !== 'docx' && format !== 'odt') {
-    throw new ConversionError(`unknown format ${JSON.stringify(format)}; expected "docx" or "odt"`, { stage: 'setup' });
+  if (format !== 'docx' && format !== 'odt' && format !== 'pdf') {
+    throw new ConversionError(`unknown format ${JSON.stringify(format)}; expected "docx", "odt" or "pdf"`, { stage: 'setup' });
   }
   requestedLanguage(options); // before any work: a bad tag fails at setup, not after the reference document
   if (format === 'odt') return convertOdt(source, options);
+  if (format === 'pdf') return convertToPdf(source, options);
   const filterPath = resolveFilterPath();
   const cwd = options.cwd ?? process.cwd();
   const customReferenceDoc = options.referenceDoc;

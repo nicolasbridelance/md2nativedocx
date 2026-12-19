@@ -128,7 +128,9 @@ A document rarely goes out once. Someone reads it in Word, suggests changes, com
   flowcharts (PlantUML activity, use case and component diagrams, mind maps, agent flows). Other types: a note for now; see
   [`docs/specs/05-libreoffice-odf-spec.md`](docs/specs/05-libreoffice-odf-spec.md).
 - **PDF and print:** on [md2nativedocx.com](https://md2nativedocx.com/markdown-to-pdf/), through the browser's own
-  print window, diagrams as vector graphics. For now on the site only.
+  print window; or `md2nativedocx report.md -o report.pdf`, printed by the Chrome, Edge or Chromium already
+  installed. Selectable text, diagrams as vector graphics; no table of contents, header or footer yet, and images
+  are left out, with a warning.
 - **PowerPoint (`.pptx`):** `md2nativedocx deck.md -o deck.pptx`, one 16:9 slide per diagram, every shape
   editable ([`packages/pptx`](packages/pptx/README.md)).
 - **draw.io (`.drawio`):** `md2nativedocx doc.md -o doc.drawio`, one draw.io page per diagram: draw.io's own

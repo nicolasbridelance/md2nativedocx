@@ -63,7 +63,7 @@ if (process.argv.slice(2).includes('--version')) {
   }
 }
 
-const USAGE = `Usage: md2nativedocx <input.md> -o <output.docx|output.odt|output.pptx|output.drawio> [options]
+const USAGE = `Usage: md2nativedocx <input.md> -o <output.docx|.odt|.pdf|.pptx|.drawio> [options]
        md2nativedocx <input.docx> -o <output.md> [--images <folder>] [--allow-large-input]
        md2nativedocx <edited.docx> --merge-into <original.md> -o <merged.md> [options]
 
@@ -72,6 +72,10 @@ file holding one diagram: Mermaid (.mmd, .mermaid) or PlantUML (.puml, .plantuml
 
 A .odt output is for LibreOffice: flowcharts become native, editable shapes and connectors;
 other diagram types become a note for now.
+
+A .pdf output is the document in the same styles, diagrams as vector graphics, printed by the
+Chrome, Edge or Chromium already installed (MD2NATIVEDOCX_BROWSER gives the path of another).
+Images, the table of contents, headers and footers are not in it yet; a warning says so.
 
 A .pptx output is a slide deck: one slide per \`\`\`mermaid block, titled with the nearest
 preceding heading (text outside diagrams is not exported).
@@ -93,7 +97,7 @@ the original file is never written to. Changes that cannot be carried are listed
 line. Takes --lang, --bibliography, --csl and --sandbox, as given for the .docx.
 
 Options:
-  -o, --output <file>   Output .docx, .odt, .pptx, .drawio or (from a .docx) .md path (required)
+  -o, --output <file>   Output .docx, .odt, .pdf, .pptx, .drawio or (from a .docx) .md path (required)
   --show-source         .pptx only: show each diagram's Mermaid source beside it
   --reference-doc <file>
                         Word template (.docx) whose styles, page and headers the export uses
@@ -228,18 +232,19 @@ async function main() {
     process.exit(1);
   }
 
-  // Checked before converting, so a typo (`-o report.pdf`) never leaves a .docx under a wrong name.
+  // Checked before converting, so a typo (`-o report.dox`) never leaves a .docx under a wrong name.
   const outputExt = extname(output).toLowerCase();
-  if (outputExt !== '.docx' && outputExt !== '.odt') {
-    process.stderr.write(`Unsupported output extension "${extname(output) || '(none)'}": use .docx, .odt, .pptx or .drawio.\n`);
+  if (outputExt !== '.docx' && outputExt !== '.odt' && outputExt !== '.pdf') {
+    process.stderr.write(`Unsupported output extension "${extname(output) || '(none)'}": use .docx, .odt, .pdf, .pptx or .drawio.\n`);
     process.exit(2);
   }
-  const format = outputExt === '.odt' ? 'odt' : 'docx';
+  const format = /** @type {'docx' | 'odt' | 'pdf'} */ (outputExt.slice(1));
   // Warnings the CLI itself adds to the export's own (same log, same count).
   const cliWarnings = [];
   try {
     assertNotSameFile(input, output);
     if (args.referenceDoc !== undefined) {
+      if (format === 'pdf') throw new CliError('--reference-doc does not apply to a .pdf output', 2);
       // An explicit template that is missing or of the wrong kind fails the export: a CI must not
       // ship a document silently built without it.
       const referenceDoc = resolveSafePath(args.referenceDoc, cwd);
@@ -248,7 +253,7 @@ async function main() {
         throw new CliError(`--reference-doc must be a .${format} file for a .${format} output: ${args.referenceDoc}`, 2);
       }
       options.referenceDoc = referenceDoc;
-    } else if (process.env.MD2NATIVEDOCX_REFERENCE_DOC && !options.referenceDoc) {
+    } else if (process.env.MD2NATIVEDOCX_REFERENCE_DOC && !options.referenceDoc && format !== 'pdf') {
       // The variable stays lenient (the VS Code extension sets it from a setting that may be stale),
       // but never silently.
       cliWarnings.push(`reference document not found, the bundled template was used instead: ${process.env.MD2NATIVEDOCX_REFERENCE_DOC}`);
@@ -281,6 +286,9 @@ async function main() {
   }
   if (format === 'odt' && hasLayoutOptions(options.layout)) {
     process.stderr.write('md2nativedocx (info): page/typography options apply to .docx only; the .odt uses A4 with 2.54 cm margins.\n');
+  }
+  if (format === 'pdf' && hasLayoutOptions(options.layout)) {
+    process.stderr.write('md2nativedocx (info): of the page/typography options, a .pdf takes the page size, orientation and margins.\n');
   }
   // MD2NATIVEDOCX_REFERENCE_DOC names a Word template; a .odt keeps the bundled reference.odt.
   const formatOptions = format === 'odt' && options.referenceDoc && extname(options.referenceDoc).toLowerCase() !== '.odt'
@@ -339,7 +347,7 @@ async function main() {
  * every successful export, not just when there are warnings, for a
  * consistent, discoverable location. */
 function writeExportLog({ input, output, warnings, notes, rawStderr, wordCompatibility }) {
-  const logPath = ['.docx', '.odt'].includes(extname(output).toLowerCase())
+  const logPath = ['.docx', '.odt', '.pdf'].includes(extname(output).toLowerCase())
     ? output.slice(0, -extname(output).length) + '.log'
     : `${output}.log`;
   const lines = [
@@ -358,7 +366,7 @@ function writeExportLog({ input, output, warnings, notes, rawStderr, wordCompati
   if (notes.length > 0) {
     lines.push('Notes (nothing to fix):', ...notes.map((n) => `- ${n}`), '');
   }
-  lines.push('--- Word compatibility check ---', ...formatWordCompatibility(wordCompatibility), '');
+  if (extname(output).toLowerCase() !== '.pdf') lines.push('--- Word compatibility check ---', ...formatWordCompatibility(wordCompatibility), '');
   if (rawStderr && rawStderr.trim().length > 0) {
     lines.push('--- Raw Pandoc/tool output ---', rawStderr.trimEnd(), '');
   }

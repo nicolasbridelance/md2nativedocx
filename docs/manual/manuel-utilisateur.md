@@ -57,6 +57,8 @@ Choisissez le format, puis cliquez sur « Télécharger » : le document est pr�
 
 **PDF et impression.** Le format « PDF » ouvre la fenêtre d'impression du navigateur sur le seul document, tel que l'aperçu le montre : choisissez « Enregistrer au format PDF » comme imprimante. Le bouton « Imprimer », sous les autres formats, ouvre la même fenêtre pour une imprimante. Texte sélectionnable, diagrammes vectoriels, couleurs gardées. Le PDF suit l'aperçu, pas Word : pas d'en-tête ni de pied du document, pas de table des matières (ADR 0022).
 
+En ligne de commande : `md2nativedocx rapport.md -o rapport.pdf`. Le PDF est imprimé par le Chrome, l'Edge ou le Chromium déjà installé (`MD2NATIVEDOCX_BROWSER` donne le chemin d'un autre), au format de page et aux marges réglés pour le `.docx`. Mêmes limites ; les images n'y sont pas encore non plus (leur description reste), et un avertissement dit ce qui manque.
+
 ## Aperçu dans VS Code
 
 Le bouton « Aperçu Word » en haut d'un fichier Markdown (`.md`, `.qmd`, `.Rmd`…) ou d'un fichier de diagramme (`.mmd`, `.puml`…) (ou « Ouvrir l'aperçu Word sur le côté » dans le menu md2nativedocx et la palette de commandes) affiche à côté de l'éditeur le document tel que Word l'affichera : les mêmes styles, les diagrammes tels qu'ils seront dessinés, SmartArt compris. L'aperçu suit la frappe (seule la partie modifiée est redessinée) et reste au même endroit que l'éditeur : faire défiler l'un fait défiler l'autre, et un clic dans l'aperçu place le curseur à cet endroit du texte. Les notes, citations et renvois sont renumérotés sur tout le document dès que vous marquez une pause. Un aperçu laissé ouvert se rouvre au redémarrage de VS Code.

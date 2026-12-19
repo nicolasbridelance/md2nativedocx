@@ -1,6 +1,6 @@
 # @md2nativedocx/cli
 
-Convert **Markdown to native Word (`.docx`)**, LibreOffice (`.odt`), PowerPoint (`.pptx`) or draw.io (`.drawio`). Each element
+Convert **Markdown to native Word (`.docx`)**, LibreOffice (`.odt`), PDF, PowerPoint (`.pptx`) or draw.io (`.drawio`). Each element
 becomes the Word feature it stands for: styles, footnotes and Word equations; **Mermaid and PlantUML
 diagrams as editable shapes, SmartArt and charts**, not pictures; numbered captions and cross-references as
 Word fields; formatted citations; CriticMarkup as tracked changes and comments; callouts as styled boxes.
@@ -55,12 +55,12 @@ The input is Markdown (`.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`, Quarto `.q
 holding one diagram: Mermaid (`.mmd`, `.mermaid`) or PlantUML (`.puml`, `.plantuml`), converted as that diagram alone.
 
 ```
-Usage: md2nativedocx <input.md> -o <output.docx|output.odt|output.pptx|output.drawio> [options]
+Usage: md2nativedocx <input.md> -o <output.docx|.odt|.pdf|.pptx|.drawio> [options]
        md2nativedocx <input.docx> -o <output.md> [--images <folder>] [--allow-large-input]
        md2nativedocx <edited.docx> --merge-into <original.md> -o <merged.md> [options]
 
 Options:
-  -o, --output <file>   Output .docx, .odt, .pptx, .drawio or (from a .docx) .md path (required)
+  -o, --output <file>   Output .docx, .odt, .pdf, .pptx, .drawio or (from a .docx) .md path (required)
   --show-source         .pptx only: show each diagram's Mermaid source beside it
   --reference-doc <file>
                         Word template (.docx) whose styles, page and headers the export uses
@@ -192,6 +192,23 @@ writes the whole file, with a reference document and template shipped in `assets
 `THIRD_PARTY_NOTICES.md` for the template's BSD-3 notice).
 
 From code: `convert(markdown, { format: 'odt' })`.
+
+### PDF
+
+```
+md2nativedocx report.md -o report.pdf
+```
+
+The document in the styles of the `.docx`, its text selectable and its diagrams vector graphics, printed by the
+Chrome, Edge or Chromium already on the machine: nothing is downloaded. `MD2NATIVEDOCX_BROWSER` gives the path of
+another. Footnotes, citations, captions, references, callouts and revisions are in it; the page size, orientation
+and margins are those set for the `.docx` (`MD2NATIVEDOCX_PAGE_SIZE`…). Not in it yet, each with a warning: images
+(their description stays), the table of contents, headers, footers and the title page. Links other than `http`,
+`https`, `mailto`, `tel` or inside the document keep their text only.
+
+The page runs no script and fetches nothing, and the browser works with an empty profile of its own, not yours.
+
+From code: `convert(markdown, { format: 'pdf' })`, with `browserBin` for another browser.
 
 ### draw.io (`.drawio`)
 

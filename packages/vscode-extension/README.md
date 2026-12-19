@@ -321,7 +321,7 @@ contact IT for an exception — rather than the generic "Pandoc could not be fou
 - In `.odt` (LibreOffice), only flowcharts and the types drawn as flowcharts are drawn so far; the others become
   a note. Headers, footers and the title page are for `.docx` only.
 - No PDF and no draw.io export from VS Code: [md2nativedocx.com](https://md2nativedocx.com/markdown-to-pdf/) prints to
-  PDF, and the [command line](https://www.npmjs.com/package/@md2nativedocx/cli) writes `.drawio` files.
+  PDF, and the [command line](https://www.npmjs.com/package/@md2nativedocx/cli) writes both.
 
 Roadmap and full positioning details: see the
 [monorepo README](https://github.com/nicolasbridelance/md2nativedocx#readme).

@@ -983,8 +983,10 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   - **PDF et impression** (ADR 0022, 2026-12-18 : le navigateur imprime l'aperçu, aucune dépendance). Site fait
     (format « PDF » et bouton « Imprimer », fusionné le 2026-12-19, vu en Edge sans interface en français et arabe),
     page « Markdown → PDF » en sept langues comprise.
-    Restes : essai à la main dans Chrome, Firefox et Safari ; **CLI et MCP** `-o rapport.pdf` (Chrome ou Edge installé,
-    `--headless --print-to-pdf`, ADR 0022 §B) ; **VS Code** (ouvrir l'aperçu dans le navigateur, export par §B) ;
+    **CLI et MCP** faits le 2026-12-19 (`-o rapport.pdf`, ADR 0022 §B), non publiés.
+    Restes : essai à la main dans Chrome, Firefox et Safari ; **images dans le PDF du CLI** (le moteur d'aperçu les ôte ; sans
+    `--sandbox`, le CLI pourrait intégrer celles du disque, à décider : ligne du tableau de sécurité) et leur description écrite
+    deux fois quand elles ont une légende ; table des matières, en-tête et pied dans le PDF ; **VS Code** (ouvrir l'aperçu dans le navigateur, export par §B) ;
     **bug vu à l'impression** : une étiquette de lien en bord de diagramme (boucle à droite, exemple arabe de l'accueil) dépasse du cadre du dessin, coupée par la marge du papier
     (le cadre ne compte pas l'étiquette ; voir aussi dans Word) ;
     `.dotx` si quelqu'un le demande ; `.doc`, `.rtf` (perdent les diagrammes) et `.docm` (macros) restent écartés ;

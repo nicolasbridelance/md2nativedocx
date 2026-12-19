@@ -38,6 +38,7 @@ import { fragmentToSvg, smartArtToSvg } from '../../clipboard/dist/index.js';
 import { clipboardRequest, removeExternalContent } from './clipboard-document.mjs';
 import { replaceDiagramBlocks } from './diagram-blocks.mjs';
 import { CALLOUTS_FILTER, CITATIONS_FILTER, CRITIC_FILTER, CROSSREFS_FILTER, prepareMarkdown, readRequest, readResult } from './engine.mjs';
+import { repairDiagramInput } from './diagram-input.mjs';
 import { splitSections } from './preview-sections.mjs';
 
 /**
@@ -58,10 +59,20 @@ import { splitSections } from './preview-sections.mjs';
  * @property {(markdown: string, options?: PreviewOptions) => Promise<string>} whole
  * @property {(markdown: string, options?: PreviewOptions) => Promise<{ html: string, text: string, warnings: string[] }>} copy
  *   The whole document's "Copy for Word" form (clipboard-document.mjs), as the converter writes it with a `.docx`.
+ * @property {(markdown: string, options?: PreviewOptions) => Promise<PrintedDocument>} print The document as `whole`
+ *   writes it, with what a file made from it must report (the PDF of `packages/cli`, ADR 0022).
  * @property {(source: string, options?: PreviewOptions) => DrawnDiagram} diagram One diagram alone, for an editor of it.
  *
  * @typedef {{ html: string, warnings: string[], empty?: boolean, error?: string }} DrawnDiagram `empty`: the core ignored every
  *   line, with a warning for each, and drew nothing; `error`: why it does not draw it at all.
+ *
+ * @typedef {object} PrintedDocument
+ * @property {string} html
+ * @property {Record<string, any>} meta The document's metadata, as Pandoc read it.
+ * @property {DrawnDiagram[]} diagrams Each diagram, in document order.
+ * @property {number} images Images left out, their description kept.
+ * @property {number} raw Pieces of raw HTML or other raw markup left out.
+ * @property {string[]} warnings What was repaired on the way (a diagram without its fence).
  *
  * @typedef {{ convert: (options: Record<string, unknown>, stdin: string, files?: Record<string, string>) =>
  *   PandocAnswer | Promise<PandocAnswer> }} PreviewPandoc
@@ -189,7 +200,7 @@ export function createPreviewer(pandoc, assets) {
   const written = new Generations();
   /** The title block's HTML (`''` when the front matter has none), by its key. */
   const titles = new Generations();
-  /** A diagram's HTML, by its source and options. */
+  /** A diagram as drawn, by its source and options. */
   const drawings = new Generations();
   /** Ids of diagrams drawn by this previewer, unique across previews: a kept drawing keeps its own. */
   let serial = 0;
@@ -228,19 +239,26 @@ export function createPreviewer(pandoc, assets) {
     }
   }
 
-  /** Images and raw HTML out, each diagram replaced by its drawing. */
+  /**
+   * Images and raw HTML out, each diagram replaced by its drawing.
+   * @returns {{ images: number, raw: number, diagrams: DrawnDiagram[] }}
+   */
   function prepareAst(ast, options) {
-    removeExternalContent(ast, []);
+    const left = removeExternalContent(ast, []);
+    /** @type {DrawnDiagram[]} */
+    const diagrams = [];
     const optionsKey = `${options.smartArt !== false}|${options.smartArtStyle ?? ''}`;
     replaceDiagramBlocks(ast, (source) => {
       const key = `${optionsKey}\n${source}`;
-      let html = drawings.get(key);
-      if (html === undefined) {
-        html = drawDiagram(source, options).html;
-        drawings.set(key, html);
+      let drawn = drawings.get(key);
+      if (drawn === undefined) {
+        drawn = drawDiagram(source, options);
+        drawings.set(key, drawn);
       }
-      return { t: 'RawBlock', c: ['html', `<div class="md2n-figure">${html}</div>`] };
+      diagrams.push(drawn);
+      return { t: 'RawBlock', c: ['html', `<div class="md2n-figure">${drawn.html}</div>`] };
     });
+    return { ...left, diagrams };
   }
 
   /**
@@ -298,6 +316,38 @@ export function createPreviewer(pandoc, assets) {
     return html;
   }
 
+  /**
+   * The whole document, numbered across its sections as the `.docx` is.
+   * @returns {Promise<{ html: string, meta: Record<string, any>, diagrams: DrawnDiagram[], images: number, raw: number }>}
+   */
+  async function drawWhole(input, options) {
+    // One reading of the whole document, each section in a fenced div: Pandoc numbers across all of them.
+    const { frontMatter, sections, openFence, openDivs, title } = cut(input, options);
+    const titleHtml = title ? await titleBlock(frontMatter, title, options) : '';
+    titles.turn();
+    if (sections.length === 0) {
+      const meta = frontMatter ? (await read(frontMatter, options)).meta : {};
+      return { html: titleHtml, meta, diagrams: [], images: 0, raw: 0 };
+    }
+    const last = sections.length - 1;
+    const markdown =
+      frontMatter +
+      sections
+        .map((section, i) => {
+          // What the person left open runs to the end of the document, as Pandoc reads it: closed before the section.
+          const close = i === last ? `${openFence ? `\n${openFence}` : ''}${'\n:::'.repeat(openDivs)}` : '';
+          return `::: {${sectionAttributes(section)}}\n${section.text}${close}\n:::\n`;
+        })
+        .join('\n');
+    const ast = await read(markdown, options);
+    const prepared = prepareAst(ast, options);
+    const direction = directionAttributes(ast.meta);
+    for (const block of ast.blocks) if (block.t === 'Div' && block.c[0][1].includes('md2n-section')) block.c[0][2].push(...direction);
+    const html = await writeHtml(ast);
+    drawings.turn();
+    return { html: titleHtml + html, meta: ast.meta, ...prepared };
+  }
+
   return {
     diagram: (source, options = {}) => drawDiagram(source, options),
 
@@ -337,29 +387,11 @@ export function createPreviewer(pandoc, assets) {
       return out;
     },
 
-    async whole(input, options = {}) {
-      // One reading of the whole document, each section in a fenced div: Pandoc numbers across all of them.
-      const { frontMatter, sections, openFence, openDivs, title } = cut(input, options);
-      const titleHtml = title ? await titleBlock(frontMatter, title, options) : '';
-      titles.turn();
-      if (sections.length === 0) return titleHtml;
-      const last = sections.length - 1;
-      const markdown =
-        frontMatter +
-        sections
-          .map((section, i) => {
-            // What the person left open runs to the end of the document, as Pandoc reads it: closed before the section.
-            const close = i === last ? `${openFence ? `\n${openFence}` : ''}${'\n:::'.repeat(openDivs)}` : '';
-            return `::: {${sectionAttributes(section)}}\n${section.text}${close}\n:::\n`;
-          })
-          .join('\n');
-      const ast = await read(markdown, options);
-      prepareAst(ast, options);
-      const direction = directionAttributes(ast.meta);
-      for (const block of ast.blocks) if (block.t === 'Div' && block.c[0][1].includes('md2n-section')) block.c[0][2].push(...direction);
-      const html = await writeHtml(ast);
-      drawings.turn();
-      return titleHtml + html;
+    whole: async (input, options = {}) => (await drawWhole(input, options)).html,
+
+    async print(input, options = {}) {
+      // `prepareMarkdown`'s own list also names unclosed fences, which the caller reports with their line.
+      return { ...(await drawWhole(input, options)), warnings: repairDiagramInput(input).notes };
     },
 
     async copy(input, options = {}) {

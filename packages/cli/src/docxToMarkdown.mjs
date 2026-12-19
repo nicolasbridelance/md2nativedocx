@@ -30,13 +30,15 @@ const MAX_PANDOC_OUTPUT = 1024 * 1024 * 1024;
 /**
  * One Pandoc run in the form `markdownFromWord()` expects of `pandoc.wasm`: options as Pandoc's long option
  * names, standard input, and the files Pandoc may read, written for it in a temporary folder it runs in.
- * Always `--sandbox`. Synchronous, as `pandoc.wasm` is, and with the same LF line ends.
+ * `--sandbox` unless told otherwise. Synchronous, as `pandoc.wasm` is, and with the same LF line ends.
  *
  * @param {string} pandocBin
  * @param {number} [timeoutMs] Longest run; `0` or none for no limit.
+ * @param {{ cwd?: string, env?: NodeJS.ProcessEnv, sandbox?: boolean }} [how] For the PDF (`pdf.mjs`), whose
+ *   Markdown may name a bibliography beside it: the folder to run in, its environment, and whether to sandbox.
  * @returns {(options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string }}
  */
-export function pandocRunner(pandocBin, timeoutMs) {
+export function pandocRunner(pandocBin, timeoutMs, { cwd, env, sandbox = true } = {}) {
   return (options, stdin, files = {}) => {
     const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-'));
     try {
@@ -45,15 +47,19 @@ export function pandocRunner(pandocBin, timeoutMs) {
         if (basename(name) !== name) throw new ConversionError(`unexpected Pandoc input name ${name}`, { stage: 'setup' });
         writeFileSync(join(dir, name), data);
       }
-      const args = ['--sandbox'];
+      const args = sandbox ? ['--sandbox'] : [];
       const inputs = [];
       for (const [key, value] of Object.entries(options)) {
-        if (key === 'input-files') inputs.push(.../** @type {string[]} */ (value));
+        if (key === 'input-files') inputs.push(.../** @type {string[]} */ (value).map((name) => join(dir, name)));
+        else if (key === 'filters') args.push(.../** @type {string[]} */ (value).map((name) => `--lua-filter=${join(dir, name)}`));
+        else if (key === 'template') args.push(`--template=${join(dir, String(value))}`);
+        else if (key === 'html-math-method') args.push(`--${/** @type {{ method: string }} */ (value).method}`);
         else if (value === true) args.push(`--${key}`);
         else if (value !== false && value !== undefined) args.push(`--${key}=${String(value)}`);
       }
       const run = spawnSync(pandocBin, [...args, ...inputs], {
-        cwd: dir,
+        cwd: cwd ?? dir,
+        env,
         input: stdin,
         encoding: 'utf8',
         maxBuffer: MAX_PANDOC_OUTPUT,

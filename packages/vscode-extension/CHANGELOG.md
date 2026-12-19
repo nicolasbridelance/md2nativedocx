@@ -5,6 +5,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **PDF from the command line and the MCP server** (`md2nativedocx report.md -o report.pdf`), printed by the Chrome,
+  Edge or Chromium already installed, diagrams as vector graphics.
+
 ### Fixed
 - **Word to Markdown keeps every caption**: a figure or table no text refers to came back as plain text, and with a
   Pandoc older than 3.8.3 every caption and cross-reference did. They now come back with their label, whatever the
