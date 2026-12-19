@@ -33,6 +33,11 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 - **PlantUML object and entity-relationship diagrams become editable Word diagrams**: objects, `map` and `json`
   boxes with their lines, entities with their attributes and their relations.
 
+### Changed
+- **Markdown tables take the full text width**, their columns in proportion to the dashes of the `|---|` line, in
+  every output (Word, LibreOffice, the site, the Word add-in). Word on the web used to shrink a table until words broke
+  across lines; a diagram in a table cell is now sized to its column.
+
 ### Fixed
 - **An activity diagram with a start or end point is no longer a SmartArt** with the point drawn as a large black
   ellipse across the page: it stays in shapes, where the point is a small disc.

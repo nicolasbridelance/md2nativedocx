@@ -30,12 +30,13 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
            fiche d'essai à lui envoyer : `docs/store/essai-mac.md` (Mac et Safari ; raccourcis : Word ≥ 16.88) ;
      - [ ] Word sur le web dans Safari (même personne), Firefox (connexion du mainteneur), Edge
            (copie du volet corrigée, à revérifier une fois déployée) ; Chrome fait le 2026-12-07 ;
-     - [ ] tableau trop étroit sur le web, à trancher (`docs/store/appsource.md`) ;
+     - [x] tableau trop étroit sur le web : tranché le 2026-12-18, tableaux pleine largeur partout (`--columns=1`) ;
+           à revoir dans Word sur le web une fois déployé ;
      - [ ] manifeste publié chargé par « Charger mon complément » ; captures 1280 × 720 ; compte Partner
-           Center (mainteneur) : bloqué le 2026-12-10 par l'erreur 715-123280 à la création du compte de
-           facturation, appel au support facturation (`docs/store/appsource.md`). En attendant, la page
-           du complément sur le site dit comment l'installer depuis son manifeste (web, Mac, Windows,
-           administrateur Microsoft 365).
+           Center (mainteneur) : compte de facturation créé le 2026-12-18 (Ennead Studio) ; restent les
+           inscriptions « Microsoft 365 et Copilot » et AI Cloud Partner Program (`docs/store/appsource.md`).
+           En attendant, la page du complément sur le site dit comment l'installer depuis son manifeste
+           (web, Mac, Windows, administrateur Microsoft 365).
    - **À essayer sur Mac et sur le web**, pendant les mêmes séances : « Enregistrer en .md… » (repli
      téléchargement), raccourcis (`Ctrl` ou `Command` ?), Markdown en direct (`onParagraphChanged`
      existe-t-il ?), « Ouvrir » sur le web (D3).

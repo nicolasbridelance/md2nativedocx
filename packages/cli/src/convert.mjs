@@ -283,11 +283,20 @@ function requestedLanguage(options) {
 }
 
 /** Pandoc's reader, table-of-contents and sandbox arguments, shared by both formats. */
+/**
+ * Every Markdown table full width, its columns in proportion to the dashes of its `|---|` line: Pandoc gives
+ * relative widths to a table with a line longer than `--columns`, and leaves the others to the reader's
+ * automatic layout, which Word on the web shrinks until words break (« Responsabl/e »). The same rule in the
+ * browser engine (`readRequest`, packages/web/src/engine.mjs): keep the two in step. Only Markdown is read
+ * with it; nothing written as Markdown is, since `--columns` also wraps the text Pandoc writes.
+ */
+const TABLE_WIDTH_ARGS = ['--columns=1'];
+
 function commonPandocArgs(inputPath, options) {
   const args = [];
   // Pandoc picks its reader from the extension and knows neither `.qmd` nor `.Rmd` (Pandoc Markdown plus front
   // matter and code chunks) nor every spelling of `.md`: a Markdown file is named as such (`inputFiles.mjs`).
-  if (isMarkdownPath(inputPath)) args.push('--from', 'markdown');
+  if (isMarkdownPath(inputPath)) args.push('--from', 'markdown', ...TABLE_WIDTH_ARGS);
   const tocDepth = Math.min(4, Math.max(2, Math.round(options.tocDepth ?? 3)));
   if (options.toc) args.push('--toc', `--toc-depth=${tocDepth}`);
   // Pandoc reads only the files named on its command line (input, reference document, template): no image,
