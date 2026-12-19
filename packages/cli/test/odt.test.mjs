@@ -107,7 +107,7 @@ test('convert({ format: "odt" }): other diagram types become a note and a warnin
 });
 
 test('convert(): unknown format and a .docx reference document for a .odt are setup errors', async () => {
-  await assert.rejects(convert('x', { format: 'pdf' }), (err) => err instanceof ConversionError && err.stage === 'setup');
+  await assert.rejects(convert('x', { format: 'rtf' }), (err) => err instanceof ConversionError && err.stage === 'setup');
   await assert.rejects(
     convert('x', { format: 'odt', referenceDoc: join(assets, 'reference.docx') }),
     (err) => err instanceof ConversionError && err.stage === 'setup' && /\.odt reference/.test(err.message),
