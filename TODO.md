@@ -997,8 +997,9 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   - options de page et de typographie (le gabarit se construit déjà dans le navigateur depuis le 2026-12-17,
     `referencePackage.mjs` : reste l'interface), tableaux en paysage (le filtre lit `os.getenv`, absent de `pandoc.wasm` : passer
     par des métadonnées Pandoc, ce qui servirait aussi le CLI) ;
-  - images du Markdown sur le site, pour tous les formats, PDF compris (déposer les fichiers avec le `.md`, passés à `pandoc.wasm` ; celles d'un `.docx` ouvert sur la
-    page le sont déjà, `resources`) ;
+  - ~~images du Markdown sur le site~~ : **fait** le 2026-12-19 pour le `.docx`, le `.odt`, l'aperçu et le PDF (`pictures.mjs`).
+    Restes : « Copier pour Word » les laisse de côté ; SVG ; le `.zip` du Markdown d'un `.docx` ne prend que les images
+    de ce document ; essai à la main dans Firefox et Safari (dépôt d'un dossier) ;
   - `.pptx` : le moteur attend `pandoc.wasm` alors que le deck s'en passe (un diagramme seul pourrait
     partir sans les 17 Mo) ;
   - avertissements du moteur en anglais seulement, même sur la page en français ;
@@ -1142,7 +1143,7 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
       `document.xml` hors de la liste de la règle 7, donc escalade ; à proposer seulement si un usage le
       demande.
 - Déjà notés ailleurs : numérotation automatique des titres et styles de tableau (§4, Phase 8 lot 6),
-  gros diagrammes (§4), images sur le site (§4, « Convertisseur navigateur, restes »).
+  gros diagrammes (§4).
 
 ### 5.2 Word → Markdown hors de l'add-in
 

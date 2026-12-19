@@ -29,6 +29,7 @@ import { markdownFromOfficeHtml } from '../../cli/src/word/word-clipboard.mjs';
 import { flatOpcFromDocx, streamInflater, WordFileRefusedError, WordFileTooLargeError } from '../../cli/src/word/docx-file.mjs';
 import { namedPictures } from '../../cli/src/word/word-pictures.mjs';
 import { keptDiagramSources } from '../../cli/src/word/kept-diagrams.mjs';
+import { pictureAddresses } from './pictures.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
 import { wireLength } from './engine-progress.mjs';
 
@@ -212,7 +213,9 @@ async function runPreview() {
   try {
     const { preview } = await ensureEngine();
     const t0 = performance.now();
-    const options = request.options ?? {};
+    const { pictures, ...given } = request.options ?? {};
+    // The pictures themselves stay with the page (pictures.mjs): their paths are enough to place them.
+    const options = pictures ? { ...given, keepImage: pictureAddresses(/** @type {any} */ (pictures).paths), imagesKey: String(/** @type {any} */ (pictures).version) } : given;
     const result =
       request.mode === 'whole'
         ? { html: await preview.whole(String(request.markdown), options) }
@@ -234,7 +237,7 @@ self.onmessage = (event) => {
         const { convert } = await ensureEngine();
         const t0 = performance.now();
         const result = await convert(String(markdown), options ?? {}, (step, detail) => post({ type: 'progress', id, step, ...detail }));
-        post({ type: 'done', id, format: options?.format ?? 'docx', document: result.document, copy: result.copy, warnings: result.warnings, diagrams: result.diagrams, types: result.types, kinds: result.kinds, sources: result.sources, ms: Math.round(performance.now() - t0) }, [result.document.buffer]);
+        post({ type: 'done', id, format: options?.format ?? 'docx', document: result.document, copy: result.copy, warnings: result.warnings, diagrams: result.diagrams, types: result.types, kinds: result.kinds, sources: result.sources, missingPictures: result.missingPictures, ms: Math.round(performance.now() - t0) }, [result.document.buffer]);
       } catch (err) {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err) });
       }

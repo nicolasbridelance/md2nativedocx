@@ -62,9 +62,10 @@ export function pageFit(room) {
  * @param {() => number} lineCount The Markdown's number of lines: where the last section ends.
  * @param {() => number} [topInset] Height at the top of the view covered by something that stays there (the
  *   VS Code preview's bar), in CSS pixels: the document's top is below it.
+ * @param {(content: DocumentFragment) => void} [prepare] Last changes to a piece of the document before it is shown.
  * @returns {PreviewPage}
  */
-export function createPreviewPage(doc, page, lineCount, topInset = () => 0) {
+export function createPreviewPage(doc, page, lineCount, topInset = () => 0, prepare = () => {}) {
   const win = /** @type {Window & typeof globalThis} */ (doc.defaultView);
   /** Elements of sections drawn before, by key, kept one more round in case a newer text needs them back. */
   let retired = new Map();
@@ -89,6 +90,7 @@ export function createPreviewPage(doc, page, lineCount, topInset = () => 0) {
   function parse(html) {
     const template = doc.createElement('template');
     template.innerHTML = html;
+    prepare(template.content);
     return template.content;
   }
 

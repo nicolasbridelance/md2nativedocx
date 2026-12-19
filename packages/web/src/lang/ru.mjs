@@ -36,7 +36,12 @@ export const messages = {
   openFile: 'Открыть файл .md или .docx',
   loadExample: 'Загрузить пример',
   clear: 'Очистить',
-  dropHint: 'Перетащите сюда файл Markdown или Word',
+  dropHint: 'Перетащите сюда файл Markdown вместе с изображениями или папкой либо файл Word',
+  // The pictures the Markdown names (pictures.mjs). `names` is a list of file names.
+  picturesMissing: (n, names) => `Не хватает изображений (${n}): ${names}. Перетащите их или их папку в редактор либо добавьте здесь. Они остаются в вашем браузере.`,
+  picturesHere: (n) => `Добавлено изображений: ${n}. Они остаются в вашем браузере.`,
+  picturesRefused: (names) => `Не добавлено: ${names}. Подходят изображения PNG, JPEG, GIF, WebP и BMP, не более 20 МБ каждое и 100 МБ в сумме.`,
+  picturesAdd: 'Добавить изображения',
   placeholder: '# Заголовок\n\nНапишите или вставьте сюда Markdown с диаграммами ```mermaid… или вставьте скопированное из Word, Excel или PowerPoint.',
   exampleText: 'Пример: замените его своим текстом.',
   loadedFrom: (name) => `Из ${name}`,

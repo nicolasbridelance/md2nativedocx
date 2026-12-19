@@ -104,7 +104,11 @@ les risques soient identifiés et mesurés. Le Markdown peut venir d'un tiers ; 
 - une photo JPEG garde ses métadonnées, position GPS comprise (vérifié, dans le PDF et dans le `.docx`) ;
 - un lecteur réseau monté (`Z:`) ou un montage Unix est traité comme un disque : la personne y est déjà connectée.
 
-Le site ne lit pas le disque : ses images demanderaient que la personne les dépose avec le Markdown (`TODO.md`).
+Le site ne lit pas le disque : la personne y dépose les images avec le Markdown, ou leur dossier (2026-12-19,
+`packages/web/src/pictures.mjs`), pour le `.docx`, le `.odt` et le PDF. Mêmes formats et mêmes limites
+(`packages/cli/src/pictureCheck.mjs`). Les risques de chemin, de partage et d'adresse web n'y existent pas : rien n'est
+ouvert qui n'ait été déposé, et d'un dossier, seules les images que le texte nomme sont lues. La politique du cadre de
+l'aperçu ne change pas (`img-src data:`).
 
 ## Options écartées
 

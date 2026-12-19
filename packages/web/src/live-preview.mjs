@@ -19,6 +19,7 @@
  */
 
 import { createPreviewPage } from './preview-page.mjs';
+import { missingPictures, showPictures } from './pictures.mjs';
 import { needsWholeDocument } from './preview-sections.mjs';
 
 /** Typing pauses this long (ms) before the changed sections are redrawn. */
@@ -50,9 +51,11 @@ const PAGE_GUTTER = 24;
  * @param {() => Record<string, unknown>} parts.options The preview options (SmartArt, language).
  * @param {(markdown: string, options: Record<string, unknown>) => URL | null} parts.instant Where the instant
  *   preview of this text is served, or `null` when there is none for it.
+ * @param {() => readonly import('./pictures.mjs').Picture[]} parts.pictures The pictures at hand, as the options name them.
+ * @param {(missing: string[]) => void} parts.onMissing Told, after each drawing, the files it could not show.
  * @param {{ get: (key: string) => string | null, set: (key: string, value: string) => void }} parts.store
  */
-export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t, options, store, instant }) {
+export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t, options, store, instant, pictures, onMissing }) {
   /** @type {Document | null} */
   let doc = null;
   /** @type {import('./preview-page.mjs').PreviewPage | null} */
@@ -237,10 +240,13 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     };
     // After the dialog: Chrome's print() returns then, Firefox's at once and says so by this event.
     win.addEventListener('afterprint', done, { once: true });
-    requestAnimationFrame(() => {
-      win.focus();
-      win.print();
-    });
+    // A picture not decoded yet would print as a blank; one that cannot be is left as the browser shows it.
+    void Promise.allSettled([...doc.images].map((img) => img.decode())).then(() =>
+      requestAnimationFrame(() => {
+        win.focus();
+        win.print();
+      }),
+    );
     return true;
   }
 
@@ -299,7 +305,7 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
     const element = doc?.getElementById('page');
     const win = doc?.defaultView;
     if (!doc || !element || !win) return;
-    page = createPreviewPage(doc, element, lineCount);
+    page = createPreviewPage(doc, element, lineCount, undefined, (content) => showPictures(content, pictures()));
     doc.documentElement.lang = document.documentElement.lang;
     showingInstant = false;
     page.progress(wait.text, wait.detail ?? '', wait.percent);
@@ -353,6 +359,7 @@ export function setUpLivePreview({ editor, frame, panel, viewButtons, worker, t,
         shownText = null;
       } else if (message.mode === 'whole') page?.showWhole(message.html);
       else showSections(message.sections);
+      if (doc && message.type === 'preview') onMissing(missingPictures(doc));
       if (printing?.id === message.id) {
         const { title } = printing;
         endPrint(message.type === 'preview' && printFrame(title));

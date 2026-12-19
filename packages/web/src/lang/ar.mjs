@@ -25,7 +25,12 @@ export const messages = {
   openFile: 'فتح ملف ‎.md أو ‎.docx',
   loadExample: 'تحميل مثال',
   clear: 'مسح',
-  dropHint: 'أفلت هنا ملف Markdown أو Word',
+  dropHint: 'أفلت هنا ملف Markdown مع صوره أو مجلده، أو ملف Word',
+  // The pictures the Markdown names (pictures.mjs). `names` is a list of file names.
+  picturesMissing: (n, names) => `صور ناقصة (${n}): ${names}. أفلتها أو أفلت مجلدها على المحرر، أو أضفها هنا. تبقى الصور في متصفحك.`,
+  picturesHere: (n) => `عدد الصور المضافة: ${n}. تبقى الصور في متصفحك.`,
+  picturesRefused: (names) => `لم تُضف: ${names}. يجب أن تكون الصور بصيغة PNG أو JPEG أو GIF أو WebP أو BMP، بحد أقصى 20 ميغابايت لكل صورة و100 ميغابايت للمجموع.`,
+  picturesAdd: 'إضافة صور',
   placeholder: '# العنوان\n\nاكتب أو الصق نص Markdown هنا، مع مخططات ```mermaid… أو الصق محتوى منسوخًا من Word أو Excel أو PowerPoint.',
   exampleText: 'مثال: استبدله بنصك.',
   loadedFrom: (name) => `من ${name}`,

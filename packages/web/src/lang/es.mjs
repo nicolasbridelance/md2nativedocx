@@ -22,7 +22,12 @@ export const messages = {
   openFile: 'Abrir un archivo .md o .docx',
   loadExample: 'Cargar un ejemplo',
   clear: 'Borrar',
-  dropHint: 'Suelte aquí un archivo Markdown o Word',
+  dropHint: 'Suelte aquí un archivo Markdown, con sus imágenes o su carpeta, o un archivo Word',
+  // The pictures the Markdown names (pictures.mjs). `names` is a list of file names.
+  picturesMissing: (n, names) => (n === 1 ? `Falta una imagen: ${names}. Suéltela sobre el editor o añádala aquí. Se queda en su navegador.` : `Faltan ${n} imágenes: ${names}. Suéltelas sobre el editor, o su carpeta, o añádalas aquí. Se quedan en su navegador.`),
+  picturesHere: (n) => (n === 1 ? '1 imagen añadida. Se queda en su navegador.' : `${n} imágenes añadidas. Se quedan en su navegador.`),
+  picturesRefused: (names) => `No se han añadido: ${names}. Las imágenes deben ser PNG, JPEG, GIF, WebP o BMP, de 20 MB como máximo cada una y 100 MB en total.`,
+  picturesAdd: 'Añadir imágenes',
   placeholder: '# Título\n\nEscriba o pegue aquí Markdown, con diagramas ```mermaid… o pegue contenido copiado de Word, Excel o PowerPoint.',
   exampleText: 'Ejemplo: sustitúyalo por su texto.',
   loadedFrom: (name) => `Desde ${name}`,

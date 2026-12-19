@@ -97,6 +97,13 @@ ins, u { text-decoration: underline; }
 .md2n-figure { margin: 9pt 0; }
 /* The PDF's pictures (ADR 0022 §D): within the text width, and on one page with their caption. */
 img { max-width: 100%; max-height: 8in; object-fit: contain; }
+/* A picture the Markdown names and nobody gave (pictures.mjs): its description, then the file's name. Printed, the description alone, as in the .docx. */
+.md2n-missing-picture { display: inline-block; max-width: 100%; padding: 0.5em 0.8em; border: 1px dashed #8a94a6; border-radius: 4px; color: #4b5563; overflow-wrap: anywhere; }
+.md2n-missing-picture::after { content: " (" attr(data-name) ")"; font-family: Consolas, monospace; font-size: 0.85em; }
+@media print {
+  .md2n-missing-picture { display: inline; padding: 0; border: 0; color: inherit; }
+  .md2n-missing-picture::after { content: none; }
+}
 .md2n-drawing { margin: 0; line-height: normal; }
 .md2n-diagram { display: block; max-width: 100%; height: auto; overflow: visible; }
 .md2n-text p, .MsoNoSpacing { margin: 0; }

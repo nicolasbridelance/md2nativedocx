@@ -453,6 +453,12 @@ diapositive garde ses listes, leurs niveaux, le gras, l'italique et les liens ; 
 Markdown. Une diapositive, une zone de texte ou un graphique copiés en entier ne donnent qu'une image : sélectionnez le
 texte lui-même.
 
+**Images sur le site.** Une page web ne lit pas votre disque : déposez les images sur l'éditeur avec votre `.md`, ou le
+dossier entier, ou plus tard avec « Ajouter des images ». Elles sont retrouvées par leur nom, quel que soit le chemin
+écrit dans le Markdown, et vont dans le Word, le LibreOffice, l'aperçu et le PDF, sans quitter votre navigateur. Sous
+l'éditeur, une note nomme celles qui manquent. Une image que le texte ne cite pas y est ajoutée à l'endroit du curseur.
+Formats : PNG, JPEG, GIF, WebP, BMP ; 20 Mo chacune, 100 Mo en tout. « Copier pour Word » ne les prend pas.
+
 Le site fait de même dans le navigateur : « Ouvrir un fichier .md ou .docx », ou un `.docx` déposé sur
 l'éditeur, met le Markdown du document dans l'éditeur, sans rien envoyer nulle part. Sous l'éditeur, une note
 dit ce qui n'a pas été gardé tel quel (liens, images, dessins, révisions…). Au-delà de 50 Mo une fois

@@ -25,7 +25,12 @@ export const messages = {
   openFile: '打开 .md 或 .docx 文件',
   loadExample: '加载示例',
   clear: '清空',
-  dropHint: '将 Markdown 或 Word 文件拖放到此处',
+  dropHint: '将 Markdown 文件（可连同图片或整个文件夹）或 Word 文件拖放到此处',
+  // The pictures the Markdown names (pictures.mjs). `names` is a list of file names.
+  picturesMissing: (n, names) => `缺少 ${n} 张图片：${names}。请将图片或其所在文件夹拖放到编辑器，或在此添加。图片只留在您的浏览器中。`,
+  picturesHere: (n) => `已添加 ${n} 张图片，只留在您的浏览器中。`,
+  picturesRefused: (names) => `未添加：${names}。图片须为 PNG、JPEG、GIF、WebP 或 BMP 格式，每张不超过 20 MB，总计不超过 100 MB。`,
+  picturesAdd: '添加图片',
   placeholder: '# 标题\n\n在此编写或粘贴 Markdown，可包含 ```mermaid 图表…也可粘贴从 Word、Excel 或 PowerPoint 复制的内容。',
   exampleText: '示例：请替换为您自己的文本。',
   loadedFrom: (name) => `来自 ${name}`,

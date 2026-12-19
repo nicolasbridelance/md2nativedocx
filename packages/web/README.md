@@ -97,7 +97,14 @@ for that file only), above 200 MB it refuses. Then the Word add-in's way to Mark
 with the same `pandoc.wasm`. What it did not keep as it was is listed under the editor
 (`src/way-back-notes.mjs`, shared with the add-in). The document's pictures (ADR 0014 §C) stay in the tab: a
 button saves them with the Markdown in a `.zip`, and a conversion of that Markdown puts them back in the
-document (`resources`). `src/zip.mjs` never reads an archive from outside.
+document. `src/zip.mjs` never reads an archive from outside.
+
+Pictures: the page reads no disk and fetches nothing, so the person drops the pictures with the `.md`, alone, or with
+their folder (`src/pictures.mjs`). A Markdown path finds its picture by the file's name, then by the folders in common;
+of a folder, only the pictures the text names are read. They go in the `.docx`, the `.odt`, the preview and the PDF, under
+the limits of the command line's PDF (`packages/cli/src/pictureCheck.mjs`: format read from the bytes, 20 MB each, 100 MB
+in all, 120 million pixels). Missing ones are named under the editor and marked in the preview; a picture dropped that the
+text names nowhere is written in it. The preview's HTML carries only their numbers: the page puts the pictures in.
 
 Content copied in Word, Excel or PowerPoint and pasted into the editor becomes Markdown too (ADR 0014 §D): the browser pastes the plain
 text, the worker reads the HTML (`packages/cli/src/word/word-clipboard.mjs`), and the Markdown replaces the text in
@@ -108,7 +115,7 @@ deck, anything else to read a Word document. The page says when it picked the de
 choice wins for the rest of the visit.
 
 Same output as the CLI (AGENTS.md rule 7 holds: Pandoc writes the package), except what needs a file
-system or environment variables: no images from the Markdown but those of a Word document opened there, no page or typography options yet, no
+system or environment variables: only the pictures the person drops, no page or typography options yet, no
 landscape tables.
 
 ## Commands

@@ -38,6 +38,7 @@ import { HEADER_FOOTER_KEYS, TITLE_PAGE_BREAK_XML, headerFooterPlan } from '../.
 import { patchReferencePackage, resolveMaxDrawingExtentEmu } from '../../cli/src/referencePackage.mjs';
 import { cellDrawingWidth, diagramSourcesOf, replaceDiagramBlocks } from './diagram-blocks.mjs';
 import { diagramTypeCounts } from './feedback-report.mjs';
+import { placePictures } from './pictures.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
 import { clipboardDocument } from './clipboard-document.mjs';
 import { openZip, storedZip, deflatedZip } from './zip.mjs';
@@ -123,8 +124,9 @@ function metaText(value) {
  *   the Word add-in Word's editing language for a new document.
  * @property {Record<string, Uint8Array>} [resources] Files the Markdown's images name, put in pandoc.wasm's
  *   file system for the write pass, under the names the Markdown uses (a name or a relative path, see
- *   wasi.mjs). Only what the caller chose to hand over: the Obsidian plugin reads them from the vault, the site
- *   has those of the Word document opened in its editor. A name taken by the converter's own files is refused.
+ *   wasi.mjs). Only what the caller chose to hand over: the Obsidian plugin reads them from the vault. A name taken by the converter's own files is refused.
+ * @property {Array<{ path: string, data: Blob }>} [pictures] For a `.docx` or `.odt`: pictures the person gave, found by
+ *   the Markdown's image paths (pictures.mjs). The site's; the result's `missingPictures` names those not given.
  * @property {boolean} [mark] Read `==text==` as highlighted text (Pandoc's `mark` extension), as Obsidian writes it.
  * @property {string} [destinationLang] For a `.docx` inserted into an existing document (the Word add-in's
  *   paste): that document's language, which wins over `lang` and over the Markdown's own. The
@@ -143,6 +145,7 @@ function metaText(value) {
  * @property {DiagramKinds} [kinds] For a `.docx`: what those blocks became, for a summary such as the Word
  *   add-in's "3 diagrams (2 SmartArt, 1 Word chart)".
  *
+ * @property {string[]} [missingPictures] With `pictures`: the files the Markdown's images name that are not among them.
  * @property {string[]} [sources] With `markSources`: the sources of the diagrams drawn, in the order of their marks.
  *
  * @typedef {object} DiagramKinds
@@ -298,6 +301,13 @@ export function createConverter(pandoc, assets) {
 
     onProgress('read');
     const ast = readMarkdown(pandoc, assets, markdown, options, warnings);
+    /** @type {{ missingPictures?: string[] }} */
+    const found = {};
+    if (options.pictures) {
+      const { resources, missing } = await placePictures(ast, options.pictures);
+      options = { ...options, resources: { ...options.resources, ...resources } };
+      found.missingPictures = missing;
+    }
 
     const sources = diagramSourcesOf(ast);
     const types = diagramTypeCounts(sources, detectDiagramType);
@@ -308,8 +318,8 @@ export function createConverter(pandoc, assets) {
       done += 1;
       onProgress('diagrams', { done, total });
     };
-    if (options.format === 'odt') return { ...writeOdt(ast, options, warnings, counted, onProgress), types, warnings };
-    if (options.clipboardCopy === false) return { ...(await writeDocx(ast, options, warnings, counted, onProgress)), types, warnings };
+    if (options.format === 'odt') return { ...writeOdt(ast, options, warnings, counted, onProgress), ...found, types, warnings };
+    if (options.clipboardCopy === false) return { ...(await writeDocx(ast, options, warnings, counted, onProgress)), ...found, types, warnings };
     const forCopy = structuredClone(ast);
     const docx = await writeDocx(ast, options, warnings, counted, onProgress);
     // Captions and references as text in the clipboard's HTML (crossrefs.lua writes no field there), callouts as
@@ -323,7 +333,7 @@ export function createConverter(pandoc, assets) {
       }),
     );
     warnings.push(...copy.warnings);
-    return { ...docx, types, copy: { html: copy.html, text: markdown }, warnings };
+    return { ...docx, ...found, types, copy: { html: copy.html, text: markdown }, warnings };
   };
 
   /**

@@ -8,6 +8,7 @@ import { startPandoc } from '../src/pandoc-wasm.mjs';
 import { createConverter } from '../src/engine.mjs';
 import { createPreviewer } from '../src/preview-engine.mjs';
 import { keptDrawer, readDiagram } from '../src/word-diagram.mjs';
+import { pictureAddresses } from '../src/pictures.mjs';
 import { openZip } from '../src/zip.mjs';
 import { markdownFromWord } from '../../cli/src/word/word-markdown.mjs';
 import { flatOpcFromDocx, streamInflater } from '../../cli/src/word/docx-file.mjs';
@@ -189,6 +190,26 @@ if (rtl.length !== 2 || !rtl.every((s) => /^<(?:div|section)\b[^>]*class="md2n-s
 if ((await previewer.whole(rtlMarkdown)).match(/\bdir="rtl"/g)?.length !== 2) fail('preview: the whole reading of a dir: rtl document lost its direction');
 if ((await previewer.sections('# Title\n\nText.\n'))[0]?.html?.includes('dir=')) fail('preview: a direction given to a document that sets none');
 if (!/Première[\s\S]*Seconde/.test(whole) || !/Lamport/.test(whole)) fail('preview: footnotes or bibliography missing from the whole reading');
+
+// Pictures the person gave (pictures.mjs): in the .docx and the .odt whatever path the Markdown writes, the missing
+// ones told; in the preview as addresses the page replaces, never read by anything else.
+const given = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const giving = { clipboardCopy: false, pictures: [{ path: 'projet/img/plan été.png', data: new Blob([given], { type: 'image/png' }) }] };
+const named = 'Voir ![un](../img/plan%20été.png) et ![deux](<C:\\img\\plan été.png>).\n\n![Absente](clip.mp4)\n\n![Web](https://example.com/x.png)\n';
+const withPicture = await convert(named, giving);
+const pictureZip = await openZip(withPicture.document);
+const media = pictureZip.pkg.names().filter((n) => n.startsWith('word/media/'));
+if (media.length !== 1 || !given.equals(Buffer.from(pictureZip.bytes(media[0]) ?? []))) fail(`given pictures: not in the .docx: ${media}`);
+if ((pictureZip.pkg.readText('word/document.xml').match(/<pic:pic\b/g) ?? []).length !== 2) fail('given pictures: not shown twice in the .docx');
+if (/md2n-picture/.test(pictureZip.pkg.readText('word/document.xml'))) console.log('smoke: note: the generated picture name is in document.xml');
+if (JSON.stringify(withPicture.missingPictures) !== '["clip.mp4"]') fail(`given pictures: wrong missing list: ${JSON.stringify(withPicture.missingPictures)}`);
+const odtPicture = await openZip((await convert(named, { ...giving, format: 'odt' })).document);
+if (!odtPicture.pkg.names().some((n) => /^Pictures\/.+\.png$/.test(n))) fail('given pictures: not in the .odt');
+const drawnPictures = await createPreviewer(pandoc, filters).sections(named, { keepImage: pictureAddresses(giving.pictures.map(({ path }) => path)), imagesKey: '1' });
+const drawnHtml = drawnPictures.map((s) => s.html).join('');
+if ((drawnHtml.match(/<img[^>]*src="md2n-picture:0"/g) ?? []).length !== 2 || (drawnHtml.match(/<img[^>]*src="md2n-missing:[0-9a-f]+"/g) ?? []).length !== 1) fail(`given pictures: wrong addresses in the preview: ${drawnHtml}`);
+if (/example\.com|<video|<embed/.test(drawnHtml)) fail('given pictures: something other than a given picture in the preview');
+console.log('smoke: given pictures ok');
 
 // Pictures, both ways (ADR 0014 §C): a Word document's come out beside its Markdown, under a folder name full of
 // what a link has to escape, and go back into the document made from that Markdown.

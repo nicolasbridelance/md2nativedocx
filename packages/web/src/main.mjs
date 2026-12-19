@@ -18,6 +18,7 @@ import { BUILD_INFO } from './build-info.mjs';
 import { WAY_BACK_NOTES, wayBackNotes } from './way-back-notes.mjs';
 import { WORD_FILE_LIMITS } from '../../cli/src/word/docx-file.mjs';
 import { setUpLivePreview } from './live-preview.mjs';
+import { decoded, droppedFiles, fileNameOf, isMarkdownFile, isPictureFile, mentions, pictureFinder, pictureMarkdown, pictureOf, readPictures } from './pictures.mjs';
 import { createDownloadMeter } from './engine-progress.mjs';
 import { openedFileText, repairDiagramInput } from './diagram-input.mjs';
 import { baseName, cleanFileName, documentTitle, outputFileName } from './file-name.mjs';
@@ -86,8 +87,17 @@ let inputVersion = 0;
 /** The Word document being read into the editor, if any; the last one opened wins. @type {null | { id: number, file: File }} */
 let wordJob = null;
 /**
- * The pictures of the Word document in the editor, in the folder its Markdown names. Kept in this tab only: after a
- * reload, the draft names them without having them.
+ * The pictures at hand for the Markdown in the editor (pictures.mjs): those dropped, and those of the Word document
+ * it came from. Kept in this tab only: after a reload, the draft names them without having them.
+ * @type {import('./pictures.mjs').Picture[]}
+ */
+let pictures = [];
+/** Changes with them, so that the preview draws their sections again. */
+let picturesVersion = 0;
+/** What the note under the editor says of them. @type {{ added: number, missing: string[], refused: string[] }} */
+let pictureNews = { added: 0, missing: [], refused: [] };
+/**
+ * The pictures of the Word document in the editor, in the folder its Markdown names: what its `.zip` holds.
  * @type {null | { name: string, folder: string, images: Array<{ name: string, data: Uint8Array }> }}
  */
 let wordPictures = null;
@@ -117,7 +127,9 @@ const preview = setUpLivePreview({
   worker,
   t,
   // What the .docx gets: SmartArt or shapes, and its language.
-  options: () => ({ smartArt: options.smartArt.checked, lang: documentLanguage() }),
+  options: () => ({ smartArt: options.smartArt.checked, lang: documentLanguage(), pictures: { paths: pictures.map(({ path }) => path), version: picturesVersion } }),
+  pictures: () => pictures,
+  onMissing: showMissingPictures,
   store,
   // The page's example, drawn when the site was built, at the site's root like app.js.
   instant: (markdown, previewOptions) =>
@@ -391,7 +403,7 @@ async function prepare(format) {
       nativeCharts: options.nativeCharts.checked,
       diagramSource: options.diagramSource.checked,
       toc: options.toc.checked,
-      ...(wordPictures ? { resources: pictureFiles(wordPictures) } : {}),
+      pictures: pictures.map(({ path, data }) => ({ path, data })),
       ...(format === 'pptx' ? {} : { lang: documentLanguage() }),
     },
   });
@@ -541,6 +553,8 @@ worker.onmessage = (event) => {
     const status = $('result-status');
     status.className = 'status ok';
     status.textContent = t.done((message.ms / 1000).toLocaleString(lang, { maximumFractionDigits: 1 }), message.diagrams);
+    // Said here too: the preview, which says it as the person types, may be out of view.
+    if (message.missingPictures && job.version === inputVersion) showMissingPictures(message.missingPictures);
     const warnings = /** @type {string[]} */ (message.warnings);
     $('warnings').hidden = warnings.length === 0;
     $('warnings-title').textContent = t.warningsTitle(warnings.length);
@@ -616,12 +630,22 @@ editor.addEventListener('input', () => {
   }, 400);
 });
 
-function setText(text, name = '', pictures = null) {
+/**
+ * Another text in the editor, with the pictures that came with it: the last one's are forgotten.
+ * @param {string} text @param {string} [name]
+ * @param {{ given?: import('./pictures.mjs').Picture[], refused?: string[], word?: typeof wordPictures }} [more]
+ */
+function setText(text, name = '', { given = [], refused = [], word = null } = {}) {
   forgetPastes();
+  clearTimeout(missingTimer); // what the last text missed
+  pictures = given;
+  picturesVersion += 1;
+  pictureNews = { added: word ? 0 : given.length, missing: [], refused };
+  renderPictureNote();
   editor.value = text;
   sourceName = name;
   suggestsFormat = !isExample(text);
-  wordPictures = pictures;
+  wordPictures = word;
   store.set(DRAFT_KEY, text);
   inputChanged();
   renderEditorMeta();
@@ -634,13 +658,79 @@ function askForWord(asking) {
   if (!$('convert').classList.toggle('asking', asking)) preview.refresh(); // drawn again at its size
 }
 
-/** @param {File} file */
-async function openFile(file) {
-  askForWord(false);
-  if (/\.docx$/i.test(file.name) || file.type === MIME.docx) return openWordFile(file);
-  hideWordNote();
-  setText(openedFileText(await file.text(), file.name), file.name);
-  editor.focus();
+/**
+ * Files chosen or dropped: a Markdown or a Word document takes the editor's place, the pictures go with the Markdown,
+ * the one just opened or the one already there.
+ * @param {import('./pictures.mjs').DroppedFile[]} files
+ */
+async function openFiles(files) {
+  const images = files.filter(({ file }) => isPictureFile(file.name, file.type));
+  const texts = files.filter((file) => !images.includes(file));
+  // A folder is dropped for its pictures too: its Markdown never takes the place of a text of the person's own.
+  const replaceable = !editor.value.trim() || isExample(editor.value);
+  const chosen = texts.find(({ fromFolder }) => !fromFolder) ?? texts.find(({ path, file }) => isMarkdownFile(path) && (replaceable || file.name === sourceName));
+  if (chosen) {
+    const { file } = chosen;
+    askForWord(false);
+    if (/\.docx$/i.test(file.name) || file.type === MIME.docx) return openWordFile(file);
+    hideWordNote();
+    const text = openedFileText(await file.text(), file.name);
+    const { pictures: given, refused } = await readPictures(namedIn(text, images), 0);
+    setText(text, file.name, { given, refused });
+    editor.focus();
+  } else if (images.length > 0) {
+    askForWord(false);
+    await addPictures(images);
+  }
+}
+
+// --- pictures (pictures.mjs) --------------------------------------------------------------------------------
+
+/** Of a whole folder, only the pictures the text names: the others are not even read. @param {string} text @param {import('./pictures.mjs').DroppedFile[]} images */
+const namedIn = (text, images) => images.filter(({ path, fromFolder }) => !fromFolder || mentions(text, path));
+
+/** Adds pictures to those of the text in the editor; those it names nowhere are written in it, at the caret. @param {import('./pictures.mjs').DroppedFile[]} images */
+async function addPictures(images) {
+  const wanted = namedIn(editor.value, images);
+  const kept = pictures.filter(({ path }) => !wanted.some((image) => image.path === path));
+  const { pictures: given, refused } = await readPictures(wanted, kept.reduce((total, { data }) => total + data.size, 0));
+  pictures = [...kept, ...given];
+  picturesVersion += 1;
+  pictureNews = { ...pictureNews, added: pictures.length - (wordPictures?.images.length ?? 0), refused };
+  const fresh = given.filter(({ path }) => !mentions(editor.value, path)).map(({ path }) => path);
+  if (fresh.length > 0) {
+    const [start, end] = [editor.selectionStart, editor.selectionEnd];
+    replaceInEditor(editor, start, end, placedMarkdown(pictureMarkdown(fresh), editor.value.slice(0, start), editor.value.slice(end)));
+  }
+  inputChanged();
+  renderPictureNote();
+  preview.refresh();
+}
+
+let missingTimer = 0;
+/** Once the typing rests: a name being written is not a missing picture. @param {string[]} missing */
+function showMissingPictures(missing) {
+  clearTimeout(missingTimer);
+  missingTimer = window.setTimeout(() => {
+    pictureNews = { ...pictureNews, missing };
+    renderPictureNote();
+  }, 700);
+}
+
+/** The line under the editor about the text's pictures: those missing, those there, those refused. */
+function renderPictureNote() {
+  const { added, refused } = pictureNews;
+  const isRefused = pictureFinder(refused);
+  const missing = pictureNews.missing.filter((source) => isRefused(source) < 0).map(decoded); // said once, with the reason
+  /** Each name on its own side of the text around it, whatever the directions of the two. @param {string[]} names */
+  const list = (names) => names.slice(0, 5).map((name) => `\u2068${fileNameOf(name)}\u2069`).join(', ') + (names.length > 5 ? '…' : '');
+  const lines = [
+    ...(missing.length > 0 ? [t.picturesMissing(missing.length, list(missing))] : added > 0 ? [t.picturesHere(added)] : []),
+    ...(refused.length > 0 ? [t.picturesRefused(list(refused))] : []),
+  ];
+  $('pictures-text').textContent = lines.join(' ');
+  $('pictures-add').hidden = missing.length + refused.length === 0;
+  $('pictures-note').hidden = lines.length === 0;
 }
 
 // --- a Word document into the editor (ADR 0014 §B) --------------------------------------------------------
@@ -708,12 +798,19 @@ async function saveMarkdown() {
 }
 
 /** The worker's answer for the Word document being read. @param {{ type: string, [key: string]: any }} message */
-function wordFileDone(message) {
+async function wordFileDone(message) {
   const file = /** @type {{ id: number, file: File }} */ (wordJob).file;
   if (message.type === 'markdown') {
     wordJob = null;
     const { images } = message;
-    setText(message.markdown, file.name, images.length > 0 ? { name: file.name, folder: `${wordFileBase(file.name)}-images`, images } : null);
+    const word = images.length > 0 ? { name: file.name, folder: `${wordFileBase(file.name)}-images`, images } : null;
+    const read = await Promise.allSettled(word ? Object.entries(pictureFiles(word)).map(([path, data]) => pictureOf(path, data)) : []);
+    if (wordJob) return; // another document was opened meanwhile
+    setText(message.markdown, file.name, {
+      word,
+      given: read.flatMap((picture) => (picture.status === 'fulfilled' ? [picture.value] : [])),
+      refused: images.filter((/** @type {unknown} */ _, /** @type {number} */ i) => read[i]?.status === 'rejected').map((/** @type {{ name: string }} */ image) => image.name),
+    });
     showWordNote('ok', t.docxDone(file.name), { notes: wayBackNotes({ wayBack: WAY_BACK_NOTES[lang] }, message.report), save: images.length > 0 ? t.docxZip(images.length) : t.docxSave });
     editor.focus();
   } else if (message.refusal === 'size' && message.canOverride) {
@@ -783,17 +880,18 @@ $('docx-anyway').addEventListener('click', () => {
 $('docx-save').addEventListener('click', () => void saveMarkdown());
 
 const fileInput = /** @type {HTMLInputElement} */ ($('file-input'));
+const pictureInput = /** @type {HTMLInputElement} */ ($('pictures-input'));
 const docxInput = /** @type {HTMLInputElement} */ ($('docx-input'));
 $('open-file').addEventListener('click', () => fileInput.click());
 $('docx-choose').addEventListener('click', () => docxInput.click());
+$('pictures-add').addEventListener('click', () => pictureInput.click());
 $('docx-back').addEventListener('click', () => {
   askForWord(false);
   editor.focus();
 });
-for (const input of [fileInput, docxInput]) {
+for (const input of [fileInput, docxInput, pictureInput]) {
   input.addEventListener('change', () => {
-    const file = input.files?.[0];
-    if (file) openFile(file);
+    void openFiles([...(input.files ?? [])].map((file) => ({ path: file.name, file, fromFolder: false })));
     input.value = '';
   });
 }
@@ -918,10 +1016,9 @@ for (const zone of [$('editor-wrap'), $('docx-ask')]) {
   zone.addEventListener('dragleave', () => zone.classList.remove('dragging'));
   zone.addEventListener('drop', (event) => {
     zone.classList.remove('dragging');
-    const file = event.dataTransfer?.files?.[0];
-    if (!file) return;
+    if (!event.dataTransfer?.types.includes('Files')) return;
     event.preventDefault();
-    openFile(file);
+    void droppedFiles(event.dataTransfer).then(openFiles);
   });
 }
 

@@ -95,7 +95,7 @@
             <button type="button" class="secondary" id="load-example" data-text="loadExample"></button>
             <button type="button" class="link-button" id="clear" data-text="clear"></button>
           </div>
-          <input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.mkdn,.qmd,.rmd,.mmd,.mermaid,.puml,.plantuml,.txt,.docx,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+          <input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.mkdn,.qmd,.rmd,.mmd,.mermaid,.puml,.plantuml,.txt,.docx,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg,image/gif,image/webp,image/bmp" multiple hidden>
         </div>
         <div class="editor-wrap" id="editor-wrap">
           <textarea id="markdown" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
@@ -106,6 +106,12 @@
         <p class="preview-note" data-text="previewNote"></p>
         <p class="editor-meta"><span id="source-name"></span><span id="char-count"></span></p>
         <!-- A Word document read into the editor: what happened, what changed on the way, its pictures to save, and the choice to go on above 50 MB. -->
+        <!-- The pictures the Markdown names: those missing, those dropped (pictures.mjs). -->
+        <div class="docx-note" id="pictures-note" role="status" aria-live="polite" hidden>
+          <p class="status" id="pictures-text"></p>
+          <button type="button" class="secondary" id="pictures-add" data-text="picturesAdd" hidden></button>
+          <input type="file" id="pictures-input" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" multiple hidden>
+        </div>
         <div class="docx-note" id="docx-note" role="status" aria-live="polite" hidden>
           <p class="status" id="docx-status"></p>
           <ul id="docx-notes" hidden></ul>

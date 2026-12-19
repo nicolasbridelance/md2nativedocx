@@ -30,7 +30,8 @@ Next, in order: draw.io states, ER, sequence, then the reader
 add-in's store submission waits on the maintainer (new Kbis, Mac and Safari test: `docs/store/`).
 
 Not tried: Excel and PowerPoint for Mac or on the web. LibreOffice and Google Docs/Sheets: `TODO.md`. Left for the PDF:
-pictures on the site (files dropped with the Markdown, every format), table of contents, header and footer, SVG.
+table of contents, header and footer, SVG. Pictures on the site (dropped with the Markdown or their folder, for the `.docx`,
+the `.odt`, the preview and the PDF): done on 2026-12-19, `packages/web/src/pictures.mjs`; Firefox and Safari not tried.
 
 ## Diagram source in every .docx (ADR 0018): done, released in 0.29.0
 
