@@ -15,7 +15,7 @@
  * Whoever calls decides whether pictures are read at all: never under the sandbox (`pdf.mjs`).
  */
 
-import { closeSync, fstatSync, lstatSync, openSync, readFileSync, readlinkSync, statSync } from 'node:fs';
+import { closeSync, existsSync, fstatSync, lstatSync, openSync, readFileSync, readlinkSync, realpathSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pictureFormat } from './word/word-pictures.mjs';
@@ -160,7 +160,9 @@ function pathsOf(target) {
  * @param {string} folder What relative paths start from, as for the `.docx`.
  */
 export function pictureReader(folder) {
-  const base = resolve(folder);
+  // Where the folder really is, as the files found in it are told: it may be reached through a link (macOS's `/var`,
+  // a junction to the share the person works on). The person is already in it: following its links contacts nothing new.
+  const base = existsSync(folder) ? realpathSync(folder) : resolve(folder);
   let total = 0;
   /** @type {string[]} */
   const refused = [];

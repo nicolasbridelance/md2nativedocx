@@ -45,6 +45,17 @@ test('pictureReader: a picture of the disk is read however the Markdown names it
     assert.deepEqual([...reader.outside], ['../up.png'], 'only what is outside the folder is named');
   }));
 
+test('pictureReader: a folder reached through a link is still the document\'s', () =>
+  inFolder((dir) => {
+    mkdirSync(join(dir, 'real'));
+    writeFileSync(join(dir, 'real', 'a.png'), PNG);
+    symlinkSync(join(dir, 'real'), join(dir, 'linked'), 'junction');
+    const reader = pictureReader(join(dir, 'linked'));
+    assert.equal(reader.read('a.png'), ADDRESS);
+    assert.equal(reader.read(join(dir, 'linked', 'a.png')), ADDRESS);
+    assert.deepEqual([...reader.outside], []);
+  }));
+
 test('pictureReader: what is not a bitmap of a bounded size is refused, with its reason', () =>
   inFolder((dir) => {
     writeFileSync(join(dir, 'key.png'), '-----BEGIN PRIVATE KEY-----');
