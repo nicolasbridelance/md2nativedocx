@@ -83,7 +83,9 @@ With a `.docx` comes **Copy for Word** (`src/clipboard-document.mjs`): Pandoc wr
 each diagram as the VML of its shapes (`@md2nativedocx/clipboard`, no SmartArt or charts, which pasted
 HTML cannot carry), and the result card's button puts it on the clipboard (`text/html` plus the Markdown
 as `text/plain`). Word pastes the text with its styles and the diagrams as native shapes in a canvas.
-Images and raw HTML are left out of that HTML, with a warning, so pasting never makes Word fetch anything.
+The pictures the person gave are in that HTML whole, as `data:` addresses Word keeps in the document (`picturesForWord`:
+sizes in pixels, WebP drawn again as PNG, since Word pastes an empty frame for it). Any other image, and raw HTML, is left out with
+a warning, so pasting never makes Word fetch anything.
 
 **PDF and Print** (ADR 0022): no engine, the browser prints. The PDF choice and the Print button draw the whole
 document once more in the preview's frame (`live-preview.mjs`, `print()`), then open the browser's print window on

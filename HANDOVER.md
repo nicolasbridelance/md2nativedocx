@@ -31,7 +31,8 @@ add-in's store submission waits on the maintainer (new Kbis, Mac and Safari test
 
 Not tried: Excel and PowerPoint for Mac or on the web. LibreOffice and Google Docs/Sheets: `TODO.md`. Left for the PDF:
 table of contents, header and footer, SVG. Pictures on the site (dropped with the Markdown or their folder, for the `.docx`,
-the `.odt`, the preview and the PDF): done on 2026-12-19, `packages/web/src/pictures.mjs`; Firefox and Safari not tried.
+the `.odt`, the preview, the PDF and Copy for Word): done on 2026-12-19, `packages/web/src/pictures.mjs`; Firefox and
+Safari not tried. VS Code's Copy for Word still leaves pictures out.
 
 ## Diagram source in every .docx (ADR 0018): done, released in 0.29.0
 

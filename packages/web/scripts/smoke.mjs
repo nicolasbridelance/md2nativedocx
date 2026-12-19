@@ -203,6 +203,9 @@ if (media.length !== 1 || !given.equals(Buffer.from(pictureZip.bytes(media[0]) ?
 if ((pictureZip.pkg.readText('word/document.xml').match(/<pic:pic\b/g) ?? []).length !== 2) fail('given pictures: not shown twice in the .docx');
 if (/md2n-picture/.test(pictureZip.pkg.readText('word/document.xml'))) console.log('smoke: note: the generated picture name is in document.xml');
 if (JSON.stringify(withPicture.missingPictures) !== '["clip.mp4"]') fail(`given pictures: wrong missing list: ${JSON.stringify(withPicture.missingPictures)}`);
+const pictureCopy = (await convert(named, { pictures: giving.pictures })).copy?.html ?? '';
+const copied = [...pictureCopy.matchAll(/\ssrc="([^"]*)"/g)].map(([, source]) => source);
+if (copied.length !== 2 || copied.some((source) => source !== `data:image/png;base64,${given.toString('base64')}`)) fail(`given pictures: wrong addresses in the copy for Word: ${copied.map((s) => s.slice(0, 60))}`);
 const odtPicture = await openZip((await convert(named, { ...giving, format: 'odt' })).document);
 if (!odtPicture.pkg.names().some((n) => /^Pictures\/.+\.png$/.test(n))) fail('given pictures: not in the .odt');
 const drawnPictures = await createPreviewer(pandoc, filters).sections(named, { keepImage: pictureAddresses(giving.pictures.map(({ path }) => path)), imagesKey: '1' });

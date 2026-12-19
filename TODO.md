@@ -998,7 +998,9 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
     `referencePackage.mjs` : reste l'interface), tableaux en paysage (le filtre lit `os.getenv`, absent de `pandoc.wasm` : passer
     par des métadonnées Pandoc, ce qui servirait aussi le CLI) ;
   - ~~images du Markdown sur le site~~ : **fait** le 2026-12-19 pour le `.docx`, le `.odt`, l'aperçu et le PDF (`pictures.mjs`).
-    Restes : « Copier pour Word » les laisse de côté ; SVG ; le `.zip` du Markdown d'un `.docx` ne prend que les images
+    « Copier pour Word » les emporte aussi depuis le même jour (`picturesForWord`, essayé du presse-papiers d'Edge à Word 16).
+    Restes : SVG ; « Copier pour Word » dans VS Code (les images y sont encore laissées de côté ; lecture du disque à
+    encadrer comme pour le PDF, ADR 0022 §D) ; une photo tournée par EXIF y prend sa largeur sur le côté non tourné ; le `.zip` du Markdown d'un `.docx` ne prend que les images
     de ce document ; essai à la main dans Firefox et Safari (dépôt d'un dossier) ;
   - `.pptx` : le moteur attend `pandoc.wasm` alors que le deck s'en passe (un diagramme seul pourrait
     partir sans les 17 Mo) ;

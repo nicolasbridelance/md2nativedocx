@@ -10,8 +10,8 @@
  * - Pandoc never sees the Markdown's own path: in the document handed to it, the picture is renamed ({@link placePictures}).
  */
 
-import { checkedPictureType, PICTURE_LIMITS, PictureRefused } from '../../cli/src/pictureCheck.mjs';
-import { linkTarget } from '../../cli/src/word/word-pictures.mjs';
+import { checkedPictureType, PICTURE_LIMITS, PictureRefused, pictureSize } from '../../cli/src/pictureCheck.mjs';
+import { linkTarget, pictureFormat } from '../../cli/src/word/word-pictures.mjs';
 
 /**
  * @typedef {object} Picture
@@ -172,12 +172,12 @@ async function filesOfEntries(dropped) {
 
 // --- in the worker --------------------------------------------------------------------------------------
 
-/** Each `Image` of a Pandoc AST, whose target `visit` may change. @param {unknown} node @param {(target: [string, string]) => void} visit */
+/** Each `Image` of a Pandoc AST, whose target and attributes `visit` may change. @param {unknown} node @param {(target: [string, string], attr: [string, string[], [string, string][]]) => void} visit */
 function eachImage(node, visit) {
   if (Array.isArray(node)) for (const item of node) eachImage(item, visit);
   else if (node !== null && typeof node === 'object') {
     const el = /** @type {{ t?: string, c?: any }} */ (node);
-    if (el.t === 'Image' && Array.isArray(el.c)) visit(el.c[2]);
+    if (el.t === 'Image' && Array.isArray(el.c)) visit(el.c[2], el.c[0]);
     for (const value of Object.values(el)) eachImage(value, visit);
   }
 }
@@ -207,6 +207,106 @@ export async function placePictures(ast, pictures) {
   const resources = {};
   for (const [name, data] of used) resources[name] = new Uint8Array(await data.arrayBuffer());
   return { resources, missing: [...missing] };
+}
+
+/** What one unit of a Markdown image's size is, in CSS pixels, as Pandoc counts them for a `.docx`. */
+const PIXELS = { '': 1, px: 1, in: 96, inch: 96, cm: 96 / 2.54, mm: 96 / 25.4, pt: 96 / 72, pc: 16, em: 16.5 };
+/** What `width=50%` is half of: the text width of an A4 page with Word's margins (16 cm). The page pasted into is unknown. */
+const TEXT_WIDTH = 605;
+
+/** A Markdown image's `width` or `height` in pixels, `undefined` when it has none that can be read. @param {string | undefined} text @param {number} [whole] */
+function pixels(text, whole) {
+  const [, number, unit] = /^\s*(\d+(?:\.\d+)?|\.\d+)\s*([a-z]*|%)\s*$/i.exec(text ?? '') ?? [];
+  const one = unit === '%' ? (whole ?? NaN) / 100 : PIXELS[/** @type {keyof typeof PIXELS} */ ((unit ?? '').toLowerCase())];
+  const size = Number(number) * one;
+  return size > 0 && size < 100_000 ? Math.max(1, Math.round(size)) : undefined;
+}
+
+/** @param {Uint8Array} bytes */
+function base64(bytes) {
+  let binary = '';
+  for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  return btoa(binary);
+}
+
+/** A picture as PNG, drawn by the browser; `undefined` where it cannot (Node, a damaged picture). @param {Uint8Array} bytes @param {string} type */
+async function drawnAsPng(bytes, type) {
+  if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') return undefined;
+  try {
+    const bitmap = await createImageBitmap(new Blob([/** @type {Uint8Array<ArrayBuffer>} */ (bytes)], { type }));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    return new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
+  } catch {
+    return undefined; // the picture is left out of the copy, with a warning
+  }
+}
+
+/**
+ * The pictures of {@link placePictures} for "Copy for Word", whose HTML carries them whole (`data:` addresses): Word puts
+ * them in the document and has nothing to fetch. Measured in Word 16 (2026-12-19): a picture wider than the page is brought
+ * to the text width; a size is read from `width` and `height` in pixels only, not from a style or a percentage; a WebP
+ * picture pastes as an empty frame, so it is drawn again as PNG.
+ * @param {{ blocks: unknown[] }} ast The copy's own, changed in place: the sizes in pixels.
+ * @param {Record<string, Uint8Array>} resources
+ * @param {(bytes: Uint8Array, type: string) => Promise<Uint8Array | undefined>} [toPng]
+ * @returns {Promise<{ keepImage: (source: string) => string | null | undefined, fill: (html: string) => string, warnings: string[] }>}
+ *   `keepImage`: for `removeExternalContent`; `fill`: puts the bytes in the HTML once Pandoc has written it, which has no
+ *   use for megabytes of text.
+ */
+export async function picturesForWord(ast, resources, toPng = drawnAsPng) {
+  /** @type {Map<string, { address: string, width: number, height: number }>} */
+  const ready = new Map();
+  /** The images this function says why they are left out, by the address they have then. @type {Set<string>} */
+  const leftOut = new Set();
+  for (const [name, given] of Object.entries(resources)) {
+    const type = checkedPictureType(given);
+    const size = pictureSize(given, /** @type {string} */ (pictureFormat(given)));
+    const bytes = type === 'image/webp' ? await toPng(given, type) : given;
+    if (bytes && size) ready.set(name, { address: `data:${type === 'image/webp' ? 'image/png' : type};base64,${base64(bytes)}`, ...size });
+    else leftOut.add(name);
+  }
+  const unreadable = leftOut.size;
+  let total = 0;
+  let tooMany = 0;
+  // Unknown to the document, whose text could otherwise pass for a picture.
+  const mark = `md2n-picture-${crypto.randomUUID()}-`;
+  /** @type {string[]} */
+  const addresses = [];
+  eachImage(ast.blocks, (target, attr) => {
+    const picture = ready.get(target[0]);
+    if (!picture) return;
+    // A picture shown many times is written as many times.
+    if (total + picture.address.length > PICTURE_LIMITS.totalBytes * 1.5) {
+      tooMany += 1;
+      leftOut.add((target[0] = `${mark}left-out`));
+      return;
+    }
+    total += picture.address.length;
+    const wanted = Object.fromEntries(attr[2]);
+    const width = pixels(wanted.width, TEXT_WIDTH);
+    const height = pixels(wanted.height);
+    attr[2] = attr[2].filter(([name]) => name !== 'width' && name !== 'height');
+    if (width ?? height) {
+      const { width: w, height: h } = picture;
+      attr[2].push(['width', String(width ?? Math.max(1, Math.round((/** @type {number} */ (height) * w) / h)))]);
+      attr[2].push(['height', String(height ?? Math.max(1, Math.round((/** @type {number} */ (width) * h) / w)))]);
+    }
+    target[0] = `${mark}${addresses.push(picture.address) - 1}.`;
+  });
+  return {
+    keepImage: (source) => (leftOut.has(source) ? null : source.startsWith(mark) ? source : undefined),
+    fill: (html) =>
+      html
+        .split(mark)
+        .map((piece, i) => (i === 0 ? piece : piece.replace(/^(\d+)\./, (_, n) => addresses[Number(n)])))
+        .join(''),
+    warnings: [
+      ...(unreadable > 0 ? [`copy for Word: ${unreadable} WebP picture(s) left out (this browser could not turn them into PNG), their description kept`] : []),
+      ...(tooMany > 0 ? [`copy for Word: ${tooMany} picture(s) left out (too large together for the clipboard), their description kept`] : []),
+    ],
+  };
 }
 
 /** In the preview's HTML, the address of a picture at hand: its number, for {@link showPictures}. */

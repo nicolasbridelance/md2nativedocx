@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clipboardDocument, removeExternalContent } from '../src/clipboard-document.mjs';
+import { clipboardDocument, removeExternalContent, withWordStyles } from '../src/clipboard-document.mjs';
 import { createPreviewer } from '../src/preview-engine.mjs';
 
 const str = (s) => ({ t: 'Str', c: s });
@@ -60,4 +60,13 @@ test('the preview copies the whole document through a Pandoc that answers later,
   assert.match(html, /<v:group id="md2n1"/);
   assert.equal(text, 'text');
   assert.match(warnings.join(), /1 image\(s\) left out/);
+});
+
+test('a picture and its caption are two paragraphs, the caption in Word\'s Caption style', () => {
+  assert.equal(
+    withWordStyles('<figure id="a">\n<img\nsrc="x" alt="A" />\n<figcaption aria-hidden="true">Figure 1: <em>A</em></figcaption>\n</figure>\n<p>&lt;p&gt;</p>'),
+    '<figure id="a">\n<p class=MsoNormal><img\nsrc="x" alt="A" /></p>\n<p class=MsoCaption>Figure 1: <em>A</em></p>\n</figure>\n<p class=MsoNormal>&lt;p&gt;</p>',
+  );
+  assert.equal(withWordStyles('<p>a <img src="x" /> b</p>'), '<p class=MsoNormal>a <img src="x" /><span style="mso-spacerun:yes">&nbsp;</span>b</p>');
+  assert.equal(withWordStyles('<div data-md2n-caption="1">\n<p>Figure 2</p>\n</div>'), '<div data-md2n-caption="1">\n<p class=MsoCaption>Figure 2</p>\n</div>');
 });

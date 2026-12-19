@@ -38,7 +38,7 @@ import { HEADER_FOOTER_KEYS, TITLE_PAGE_BREAK_XML, headerFooterPlan } from '../.
 import { patchReferencePackage, resolveMaxDrawingExtentEmu } from '../../cli/src/referencePackage.mjs';
 import { cellDrawingWidth, diagramSourcesOf, replaceDiagramBlocks } from './diagram-blocks.mjs';
 import { diagramTypeCounts } from './feedback-report.mjs';
-import { placePictures } from './pictures.mjs';
+import { picturesForWord, placePictures } from './pictures.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
 import { clipboardDocument } from './clipboard-document.mjs';
 import { openZip, storedZip, deflatedZip } from './zip.mjs';
@@ -303,10 +303,13 @@ export function createConverter(pandoc, assets) {
     const ast = readMarkdown(pandoc, assets, markdown, options, warnings);
     /** @type {{ missingPictures?: string[] }} */
     const found = {};
+    /** @type {Record<string, Uint8Array>} */
+    let given = {};
     if (options.pictures) {
       const { resources, missing } = await placePictures(ast, options.pictures);
       options = { ...options, resources: { ...options.resources, ...resources } };
       found.missingPictures = missing;
+      given = resources;
     }
 
     const sources = diagramSourcesOf(ast);
@@ -324,6 +327,7 @@ export function createConverter(pandoc, assets) {
     const docx = await writeDocx(ast, options, warnings, counted, onProgress);
     // Captions and references as text in the clipboard's HTML (crossrefs.lua writes no field there), callouts as
     // coloured tables (callouts.lua), revisions as underline and strike-through (criticmarkup.lua).
+    const pictures = await picturesForWord(forCopy, given);
     const copy = clipboardDocument(forCopy, (pandocOptions, stdin) =>
       pandoc.convert({ ...pandocOptions, filters: [CALLOUTS_FILTER, CROSSREFS_FILTER, CITATIONS_FILTER, CRITIC_FILTER] }, stdin, {
         [CALLOUTS_FILTER]: assets.calloutsFilter,
@@ -331,9 +335,10 @@ export function createConverter(pandoc, assets) {
         [CITATIONS_FILTER]: assets.citationsFilter,
         [CRITIC_FILTER]: assets.criticFilter,
       }),
+      pictures.keepImage,
     );
-    warnings.push(...copy.warnings);
-    return { ...docx, ...found, types, copy: { html: copy.html, text: markdown }, warnings };
+    warnings.push(...copy.warnings, ...pictures.warnings);
+    return { ...docx, ...found, types, copy: { html: pictures.fill(copy.html), text: markdown }, warnings };
   };
 
   /**

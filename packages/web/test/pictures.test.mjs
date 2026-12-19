@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isPictureFile, mentions, namesFile, pictureAddresses, pictureFinder, pictureMarkdown, placePictures, readPictures } from '../src/pictures.mjs';
+import { isPictureFile, mentions, namesFile, pictureAddresses, pictureFinder, pictureMarkdown, picturesForWord, placePictures, readPictures } from '../src/pictures.mjs';
 import { PICTURE_LIMITS } from '../../cli/src/pictureCheck.mjs';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64');
@@ -63,4 +63,26 @@ test('pictureAddresses: a given picture, a missing one, nothing for the web', ()
   assert.equal(address('img/a.png'), 'md2n-picture:0');
   assert.match(address('"><script>.mp4') ?? '', /^md2n-missing:[0-9a-f]+$/);
   assert.equal(address('https://example.com/a.png'), undefined);
+});
+
+test('picturesForWord: the bytes in the HTML, sizes in pixels, WebP as PNG or left out with a word', async () => {
+  const wide = Buffer.from(PNG);
+  wide.writeUInt32BE(200, 16);
+  wide.writeUInt32BE(100, 20);
+  const webp = Buffer.from('RIFF\0\0\0\0WEBPVP8X\0\0\0\0\0\0\0\0\x09\0\0\x04\0\0', 'latin1');
+  const image = (/** @type {string} */ source, /** @type {[string, string][]} */ ...size) => ({ t: 'Image', c: [['', [], size], [], [source, '']] });
+  const images = [image('w.png'), image('w.png', ['width', '3in']), image('w.png', ['width', '50%']), image('w.png', ['height', '2.54cm']), image('w.png', ['width', 'calc(1px)']), image('p.webp'), image('https://x/a.png')];
+  const ast = { blocks: [{ t: 'Para', c: images }] };
+  const other = structuredClone(ast);
+  const made = await picturesForWord(ast, { 'w.png': wide, 'p.webp': webp }, async () => PNG);
+  assert.deepEqual(images.map((el) => el.c[0][2].map(([, v]) => v).join('x')), ['', '288x144', '303x152', '192x96', '', '', '']);
+  const kept = images.map((el) => made.keepImage(el.c[2][0]));
+  assert.ok(kept.slice(0, 6).every((address) => typeof address === 'string') && kept[6] === undefined);
+  const html = made.fill(`<img src="${kept[0]}" /><img src="${kept[5]}" />`);
+  assert.equal(html, `<img src="data:image/png;base64,${wide.toString('base64')}" /><img src="data:image/png;base64,${PNG.toString('base64')}" />`);
+  assert.deepEqual(made.warnings, []);
+
+  const without = await picturesForWord(other, { 'w.png': wide, 'p.webp': webp }, async () => undefined);
+  assert.equal(without.keepImage('p.webp'), null);
+  assert.match(without.warnings.join(), /1 WebP picture/);
 });
