@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { convert } from '../src/convert.mjs';
 import { findBrowser } from '../src/browserPrint.mjs';
-import { PICTURE_LIMITS, pictureReader, pictureSize } from '../src/pdfPictures.mjs';
+import { PICTURE_LIMITS, pictureSize } from '../src/pictureCheck.mjs';
+import { pictureReader } from '../src/pdfPictures.mjs';
 
 /** A red PNG pixel. */
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64');
