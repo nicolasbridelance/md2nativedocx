@@ -32,7 +32,7 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
            (copie du volet corrigée, à revérifier une fois déployée) ; Chrome fait le 2026-12-07 ;
      - [x] tableau trop étroit sur le web : tranché le 2026-12-18, tableaux pleine largeur partout (`--columns=1`) ;
            à revoir dans Word sur le web une fois déployé ;
-     - [ ] manifeste publié chargé par « Charger mon complément » ; captures 1280 × 720 ; compte Partner
+     - [ ] manifeste publié chargé par « Charger mon complément » (Windows) ; compte Partner
            Center (mainteneur) : compte de facturation créé le 2026-12-18 (Ennead Studio) ; restent les
            inscriptions « Microsoft 365 et Copilot » et AI Cloud Partner Program (`docs/store/appsource.md`).
            En attendant, la page du complément sur le site dit comment l'installer depuis son manifeste

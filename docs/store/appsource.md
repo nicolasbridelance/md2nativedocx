@@ -15,7 +15,7 @@ Center), et ce qui reste à faire avant. Préparé le 2026-12-06 (`TODO.md`, ord
 | Essais navigateurs | **En cours, bloquant.** Chrome fait ; Edge fait (2026-12-07 ; copie du volet corrigée, vérifiée en ligne le 2026-12-08) ; Firefox installé, à faire (WebDriver BiDi) ; Safari (macOS) à faire. |
 | Essais Word pour Mac | **À faire, bloquant.** Fiche pas à pas pour la personne qui teste : `docs/store/essai-mac.md` (Word pour Mac et Word dans Safari, tableau de résultats à renvoyer). Raccourcis personnalisés : Word pour Mac 16.88 au moins, selon Microsoft. |
 | Essai sans clavier | **À vérifier.** Toute fonction doit marcher au toucher seul. Les raccourcis Ctrl+Maj+Alt sont un plus ; chaque action a aussi son bouton. |
-| Captures de la fiche | **Français fait (2026-12-18)**, anglais à faire (interface du compte en anglais). Voir plus bas. |
+| Captures de la fiche | **Français (2026-12-18) et anglais (2026-12-19) faits.** Voir plus bas. |
 | Essai du manifeste de production dans un vrai Word | **Fait sur le web, à faire sous Windows.** Word sur le web : chargé par « Charger mon complément », le groupe Markdown est apparu tout de suite dans l'onglet Accueil ; collage et copie faits. Sous Windows : à refaire avec ce manifeste (pas le registre de développement), et vérifier le point du TODO sur le groupe qui n'apparaît qu'après un passage par Compléments. |
 
 Politique de référence : [Microsoft Marketplace certification policies, section 1120](https://learn.microsoft.com/en-us/legal/marketplace/certification-policies).
@@ -191,7 +191,9 @@ l'extension VS Code et la ligne de commande.
 
 Jeu français fait le 2026-12-18 : `docs/store/screenshots/fr/1.png` à `5.png`, document de démonstration
 `docs/store/screenshots/demo-fr.md` (aucune donnée personnelle ; seules les initiales du compte apparaissent en haut à
-droite). Jeu anglais : `en/`, même document en anglais (`demo-en.md`), à faire avec l'interface en anglais.
+droite). Jeu anglais fait le 2026-12-19 : `en/`,
+même document en anglais (`demo-en.md`), Word sur le web en anglais. Sa capture 2 ne montre que la page : Word pour
+Windows reprend la langue d'affichage du compte à chaque démarrage, son ruban reste en français sur ce poste.
 
 1. **Coller du Markdown** (Word sur le web) : le groupe Markdown du ruban, le volet et son bilan, sur la page un titre,
    un tableau et un flowchart en formes Word. Légende : « Markdown in, real Word out. »
