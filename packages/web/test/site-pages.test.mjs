@@ -347,7 +347,8 @@ test('each converter page describes itself as JSON-LD, its questions as the read
 });
 
 test('the sitemap lists every page, tool page and text page in every language, each with its alternates', () => {
-  const xml = renderSitemap(SITE, '2026-12-05');
+  const xml = renderSitemap(SITE);
+  assert.doesNotMatch(xml, /<lastmod\b/);
   const all = [...PAGES, ...TOOLS, ...TEXT_PAGES];
   assert.equal((xml.match(/<loc>/g) ?? []).length, all.length * LANGUAGES.length);
   assert.equal((xml.match(/hreflang="x-default"/g) ?? []).length, all.length * LANGUAGES.length);
