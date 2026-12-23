@@ -265,7 +265,7 @@ function parseArchitectureDiagramSource(text: string): ArchitectureDiagramParseR
   for (let i = 0; i < lines.length; i++) {
     const line = (lines[i] ?? '').trim();
     if (line === '' || line.startsWith('%%')) continue;
-    if (!headerSeen && /^architecture-beta\b/i.test(line)) {
+    if (!headerSeen && /^architecture(?:-beta)?(?![\w-])/i.test(line)) {
       headerSeen = true;
       continue;
     }

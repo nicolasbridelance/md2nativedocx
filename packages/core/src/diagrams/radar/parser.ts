@@ -113,7 +113,7 @@ function parseRadarSource(text: string): RadarParseResult {
       continue;
     }
     if (inFrontmatter) continue;
-    if (/^radar-beta\s*$/i.test(line)) continue;
+    if (/^radar(?:-beta)?\s*:?\s*$/i.test(line)) continue;
 
     let m: RegExpMatchArray | null;
     if ((m = line.match(/^title\s+(.+)$/i))) {

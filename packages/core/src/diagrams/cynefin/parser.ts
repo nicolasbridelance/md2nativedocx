@@ -55,7 +55,7 @@ function parseCynefinDiagramSource(text: string): CynefinParseResult {
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (line.length === 0 || line.startsWith('%%')) continue;
-    if (/^cynefin-beta\b/i.test(line)) continue;
+    if (/^cynefin(?:-beta)?(?![\w-])/i.test(line)) continue;
 
     if (DOMAIN_SET.has(line.toLowerCase())) {
       currentDomain = line.toLowerCase() as CynefinDomain;

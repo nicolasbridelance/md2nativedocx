@@ -66,7 +66,7 @@ function parseVennChartSource(text: string): VennParseResult {
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (line.length === 0 || line.startsWith('%%')) continue;
-    if (/^venn-beta\b/i.test(line)) continue;
+    if (/^venn(?:-beta)?(?![\w-])/i.test(line)) continue;
 
     let match: RegExpMatchArray | null;
 

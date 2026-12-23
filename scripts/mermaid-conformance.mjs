@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Stage 1 of the Mermaid conformance work (TODO §2, "Conformité Mermaid"): run every official example in
- * `test-corpus/mermaid-official/examples.json` through `renderDiagram()` and classify the result.
+ * a corpus (`test-corpus/mermaid-official-13/examples.json`, or `mermaid-official/` for Mermaid 12) through `renderDiagram()` and classify the result.
  *
- *   npm run build -w packages/core && node scripts/mermaid-conformance.mjs [--report] [--page <name>] [--verbose]
+ *   npm run build -w packages/core && node scripts/mermaid-conformance.mjs [--corpus mermaid-official] [--report] [--page <name>] [--verbose]
  *
  * Per example, one status:
  *   - `clean`      : the type expected for the page was detected and rendered with no warning (rendering
@@ -13,12 +13,12 @@
  *   - `wrong-type` : detected as another type than the page documents (e.g. an unknown type drawn as a flowchart);
  *   - `threw`      : renderDiagram threw.
  * `--write-baseline` rewrites `expected-clean.json`, the list the unit test locks.
- * `--report` rewrites `test-corpus/mermaid-official/REPORT.md`. Exit code 0 always: this measures, the
+ * `--report` rewrites the corpus's `REPORT.md`. Exit code 0 always: this measures, the
  * locked expectations live in `packages/core/test/unit/mermaid-official.test.ts`.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -39,6 +39,7 @@ export const PAGE_TYPES = {
   gantt: 'gantt',
   gitgraph: 'gitGraph',
   ishikawa: 'ishikawa',
+  json: null, // `json` and `yaml` (Mermaid 13): recognized, a note stands in
   kanban: 'kanban',
   mindmap: 'mindmap',
   packet: 'packet',
@@ -91,7 +92,9 @@ if (isMain) {
   const args = process.argv.slice(2);
   const only = args.includes('--page') ? args[args.indexOf('--page') + 1] : undefined;
   const verbose = args.includes('--verbose');
-  const data = JSON.parse(readFileSync(join(root, 'test-corpus', 'mermaid-official', 'examples.json'), 'utf8'));
+  const corpus = args.includes('--corpus') ? args[args.indexOf('--corpus') + 1] : 'mermaid-official-13';
+  const dir = resolve(root, 'test-corpus', corpus); // or an absolute folder (scripts/upstream-watch.mjs)
+  const data = JSON.parse(readFileSync(join(dir, 'examples.json'), 'utf8'));
   const rows = [];
   const totals = { clean: 0, warned: 0, 'not-converted': 0, 'wrong-type': 0, threw: 0 };
   for (const [page, examples] of Object.entries(data.pages)) {
@@ -120,7 +123,7 @@ if (isMain) {
     // The examples locked as clean by packages/core/test/unit/mermaid-official.test.ts: raise it after a fix.
     const clean = [];
     for (const [page, examples] of Object.entries(data.pages)) examples.forEach((source, i) => classify(page, source).status === 'clean' && clean.push(`${page}#${i}`));
-    writeFileSync(join(root, 'test-corpus', 'mermaid-official', 'expected-clean.json'), `${JSON.stringify({ tag: data.tag, clean }, null, 1)}
+    writeFileSync(join(dir, 'expected-clean.json'), `${JSON.stringify({ tag: data.tag, clean }, null, 1)}
 `);
     console.log(`baseline: ${clean.length} clean examples locked`);
   }
@@ -128,7 +131,7 @@ if (isMain) {
     const lines = [
       '# Conformité aux exemples officiels de Mermaid (étage 1)',
       '',
-      `Généré par \`node scripts/mermaid-conformance.mjs --report\` sur \`${data.tag}\` (commit \`${data.commit.slice(0, 7)}\`) :`,
+      `Généré par \`node scripts/mermaid-conformance.mjs --corpus ${corpus} --report\` sur \`${data.tag}\` (commit \`${data.commit.slice(0, 7)}\`) :`,
       'chaque bloc d\'exemple des pages de syntaxe de la doc Mermaid passé dans `renderDiagram()`.',
       'Exemples © les auteurs de Mermaid, licence MIT (`LICENSE` dans ce dossier).',
       '',
@@ -142,6 +145,6 @@ if (isMain) {
       '',
       ...rows.flatMap((r) => (r.details.length === 0 ? [] : [`### ${r.page}`, '', ...r.details.map((d) => `- ${d.replace(/\|/g, '\\|').slice(0, 400)}`), ''])),
     ];
-    writeFileSync(join(root, 'test-corpus', 'mermaid-official', 'REPORT.md'), `${lines.join('\n')}\n`);
+    writeFileSync(join(dir, 'REPORT.md'), `${lines.join('\n')}\n`);
   }
 }

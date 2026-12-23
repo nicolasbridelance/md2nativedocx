@@ -95,7 +95,8 @@ const UNKNOWN: DiagramTypeInfo = { type: 'unknown', label: 'Unknown' };
 
 // Header keyword -> type, checked in order against the first significant
 // line. Verified against mermaid.js.org (2026-09-04) — see the spec's §2
-// table. `graph`/`flowchart` are handled separately below, not in this list.
+// table. `graph`/`flowchart` are handled separately below, not in this list. Mermaid 13 (2026-12-16) made
+// `-beta` optional on every type that had it and keeps it as an alias: both spellings are read here.
 const NON_FLOWCHART_HEADERS: Array<{ type: DiagramType; label: string; pattern: RegExp }> = [
   { type: 'sequence', label: 'Sequence diagram', pattern: /^sequenceDiagram\b/i },
   { type: 'class', label: 'Class diagram', pattern: /^classDiagram\b/i },
@@ -111,24 +112,27 @@ const NON_FLOWCHART_HEADERS: Array<{ type: DiagramType; label: string; pattern: 
   { type: 'mindmap', label: 'Mindmap', pattern: /^mindmap\b/i },
   { type: 'timeline', label: 'Timeline', pattern: /^timeline\b/i },
   { type: 'zenuml', label: 'ZenUML', pattern: /^zenuml\b/i },
-  { type: 'sankey', label: 'Sankey diagram', pattern: /^sankey(?:-beta)?\b/i },
-  { type: 'xychart', label: 'XY chart', pattern: /^xychart(?:-beta)?\b/i },
-  { type: 'block', label: 'Block diagram', pattern: /^block(?:-beta)?\b/i },
-  { type: 'packet', label: 'Packet diagram', pattern: /^packet(?:-beta)?\b/i },
+  { type: 'sankey', label: 'Sankey diagram', pattern: /^sankey(?:-beta)?(?![\w-])/i },
+  { type: 'xychart', label: 'XY chart', pattern: /^xychart(?:-beta)?(?![\w-])/i },
+  { type: 'block', label: 'Block diagram', pattern: /^block(?:-beta)?(?![\w-])/i },
+  { type: 'packet', label: 'Packet diagram', pattern: /^packet(?:-beta)?(?![\w-])/i },
   { type: 'kanban', label: 'Kanban board', pattern: /^kanban\b/i },
-  { type: 'architecture', label: 'Architecture diagram', pattern: /^architecture-beta\b/i },
-  { type: 'radar', label: 'Radar chart', pattern: /^radar-beta\b/i },
+  { type: 'architecture', label: 'Architecture diagram', pattern: /^architecture(?:-beta)?(?![\w-])/i },
+  { type: 'radar', label: 'Radar chart', pattern: /^radar(?:-beta)?(?![\w-])/i },
   { type: 'eventModeling', label: 'Event Modeling diagram', pattern: /^eventmodeling\b/i },
-  { type: 'treemap', label: 'Treemap', pattern: /^treemap(?:-beta)?\b/i },
-  { type: 'venn', label: 'Venn diagram', pattern: /^venn-beta\b/i },
-  { type: 'ishikawa', label: 'Ishikawa diagram', pattern: /^ishikawa-beta\b/i },
-  { type: 'wardley', label: 'Wardley map', pattern: /^wardley(?:-beta)?\b/i },
-  { type: 'cynefin', label: 'Cynefin framework', pattern: /^cynefin-beta\b/i },
-  { type: 'treeView', label: 'TreeView', pattern: /^treeView-beta\b/i },
-  { type: 'agentflow', label: 'Agentflow diagram', pattern: /^agentflow-beta\b/i },
-  { type: 'usecase', label: 'Use case diagram', pattern: /^usecase-beta\b/i },
-  { type: 'railroad', label: 'Railroad diagram', pattern: /^railroad(?:-(?:ebnf|abnf|peg))?-beta\b/i },
+  { type: 'treemap', label: 'Treemap', pattern: /^treemap(?:-beta)?(?![\w-])/i },
+  { type: 'venn', label: 'Venn diagram', pattern: /^venn(?:-beta)?(?![\w-])/i },
+  { type: 'ishikawa', label: 'Ishikawa diagram', pattern: /^ishikawa(?:-beta)?(?![\w-])/i },
+  { type: 'wardley', label: 'Wardley map', pattern: /^wardley(?:-beta)?(?![\w-])/i },
+  { type: 'cynefin', label: 'Cynefin framework', pattern: /^cynefin(?:-beta)?(?![\w-])/i },
+  { type: 'treeView', label: 'TreeView', pattern: /^treeView(?:-beta)?(?![\w-])/i },
+  { type: 'agentflow', label: 'Agentflow diagram', pattern: /^agentflow(?:-beta)?(?![\w-])/i },
+  { type: 'usecase', label: 'Use case diagram', pattern: /^usecase(?:-beta)?(?![\w-])/i },
+  { type: 'railroad', label: 'Railroad diagram', pattern: /^railroad(?:-(?:ebnf|abnf|peg))?(?:-beta)?(?![\w-])/i },
   // A Mermaid type not drawn yet goes here as `mermaidUnsupported`: a note instead of a garbled flowchart.
+  { type: 'mermaidUnsupported', label: 'JSON diagram', pattern: /^json(?:-beta)?(?![\w-])/i },
+  { type: 'mermaidUnsupported', label: 'YAML diagram', pattern: /^yaml(?:-beta)?(?![\w-])/i },
+  { type: 'mermaidUnsupported', label: 'c4-beta diagram', pattern: /^c4-beta(?![\w-])/i },
 ];
 
 /**
@@ -164,9 +168,9 @@ export function detectDiagramType(text: string): DiagramTypeInfo {
     }
     if (inFrontmatter) continue;
 
-    // `swimlane-beta` is an alias header, not a distinct diagram type — see
+    // `swimlane` (`swimlane-beta` before Mermaid 13) is an alias header, not a distinct diagram type — see
     // its handling in parser.ts's header regex for why.
-    if (/^(?:graph|flowchart|swimlane-beta)\b/i.test(line)) return FLOWCHART;
+    if (/^(?:(?:graph|flowchart)\b|swimlane(?:-beta)?(?![\w-]))/i.test(line)) return FLOWCHART;
 
     for (const candidate of NON_FLOWCHART_HEADERS) {
       if (candidate.pattern.test(line)) return { type: candidate.type, label: candidate.label };

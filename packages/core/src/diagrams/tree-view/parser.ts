@@ -74,9 +74,9 @@ function parseTreeViewSource(text: string): TreeViewParseResult {
   const headerLine = (lines[header] ?? '').trim();
   const headerRest = headerLine.replace(/^treeView(?:-beta)?/i, '').trim();
   if (headerRest === headerLine) {
-    warnings.push(`Not a treeView-beta header, read as one: ${headerLine}`);
+    warnings.push(`Not a treeView header, read as one: ${headerLine}`);
   } else if (headerRest !== '') {
-    warnings.push(`Unrecognized text after the treeView-beta header ignored: ${headerRest}`);
+    warnings.push(`Unrecognized text after the treeView header ignored: ${headerRest}`);
   }
 
   const body = readHeaderLines(lines.slice(header + 1), ast, warnings);
@@ -137,7 +137,7 @@ const expandTabs = (line: string): string => line.replace(/\t/g, '    ');
 function toLevels(lines: string[], warnings: string[]): Line[] {
   const content = lines.filter((l) => l.trim() !== '' && !l.trim().startsWith('%%') && !isHeaderLine(l));
   for (const l of lines.filter(isHeaderLine)) {
-    warnings.push(`A ${l.trim().split(/[\s:{]/)[0]} line must come right after treeView-beta; ignored: ${l.trim()}`);
+    warnings.push(`A ${l.trim().split(/[\s:{]/)[0]} line must come right after treeView; ignored: ${l.trim()}`);
   }
   const boxDrawing = content.some((l) => !DECORATION_ONLY.test(l) && BOX_CHAR.test(l));
 

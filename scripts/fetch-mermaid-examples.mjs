@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
  * Fetch every example diagram of Mermaid's official syntax pages, for one released version, into
- * `test-corpus/mermaid-official/` (TODO §2, "Conformité Mermaid", stage 1).
+ * `test-corpus/mermaid-official/` (Mermaid 12) or `test-corpus/mermaid-official-<major>/` (13 and later; TODO §2, "Conformité Mermaid", stage 1).
  *
- *   node scripts/fetch-mermaid-examples.mjs mermaid@12.3.0
+ *   node scripts/fetch-mermaid-examples.mjs mermaid@13.0.0 [--out <folder>]
  *
- * Reads `packages/mermaid/src/docs/syntax/*.md` at that tag on GitHub and keeps each fenced block whose
+ * Reads `packages/docs/syntax/*.md` (`packages/mermaid/src/docs/syntax/` before Mermaid 13) at that tag on GitHub and keeps each fenced block whose
  * info string is `mermaid-example` or `mermaid` (the blocks the Mermaid site renders), in page order.
  * Writes `examples.json` ({ tag, commit, pages: { <page>: [source, ...] } }) and Mermaid's MIT `LICENSE`.
  * Run by hand when Mermaid publishes a version; the output is committed, the tests never touch the network.
@@ -17,12 +17,16 @@ import { fileURLToPath } from 'node:url';
 
 const tag = process.argv[2];
 if (!tag || !/^mermaid@\d+\.\d+\.\d+$/.test(tag)) {
-  console.error('Usage: node scripts/fetch-mermaid-examples.mjs mermaid@<x.y.z>');
+  console.error('Usage: node scripts/fetch-mermaid-examples.mjs mermaid@<x.y.z> [--out <folder>]');
   process.exit(2);
 }
 
 const here = dirname(fileURLToPath(import.meta.url));
-const outDir = join(here, '..', 'test-corpus', 'mermaid-official');
+const major = Number(/@(\d+)/.exec(tag)[1]);
+// One corpus per major version: documents keep the syntax they were written in, so both stay tested.
+const outArg = process.argv.indexOf('--out');
+const outDir = outArg > 0 && process.argv[outArg + 1] ? process.argv[outArg + 1] : join(here, '..', 'test-corpus', major < 13 ? 'mermaid-official' : `mermaid-official-${major}`);
+const docsDir = major < 13 ? 'packages/mermaid/src/docs/syntax' : 'packages/docs/syntax';
 const api = 'https://api.github.com/repos/mermaid-js/mermaid';
 const raw = `https://raw.githubusercontent.com/mermaid-js/mermaid/${encodeURIComponent(tag)}`;
 const headers = { 'User-Agent': 'md2nativedocx-conformance', Accept: 'application/vnd.github+json' };
@@ -54,10 +58,10 @@ export function extractExamples(markdown) {
 }
 
 const commit = (await getJson(`${api}/commits/${encodeURIComponent(tag)}`)).sha;
-const listing = await getJson(`${api}/contents/packages/mermaid/src/docs/syntax?ref=${encodeURIComponent(tag)}`);
+const listing = await getJson(`${api}/contents/${docsDir}?ref=${encodeURIComponent(tag)}`);
 const pages = {};
 for (const entry of listing.filter((e) => e.type === 'file' && e.name.endsWith('.md')).sort((a, b) => a.name.localeCompare(b.name))) {
-  const examples = extractExamples(await getText(`${raw}/packages/mermaid/src/docs/syntax/${entry.name}`));
+  const examples = extractExamples(await getText(`${raw}/${docsDir}/${entry.name}`));
   if (examples.length > 0) pages[entry.name.replace(/\.md$/, '')] = examples;
 }
 mkdirSync(outDir, { recursive: true });

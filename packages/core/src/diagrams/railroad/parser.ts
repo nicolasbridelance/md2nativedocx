@@ -39,7 +39,7 @@ const MAX_POSTFIX = 4;
 /** Largest repeat count `N *` kept; a larger one is drawn with this bound. */
 const MAX_COUNT = 9999;
 
-const HEADER = /^railroad(?:-(ebnf|abnf|peg))?-beta\b/i;
+const HEADER = /^railroad(?:-(ebnf|abnf|peg))?(?:-beta)?(?![\w-])/i;
 
 type TokKind = 'id' | 'str' | 'special' | 'numval' | 'repeat' | 'class' | 'p' | 'meta' | 'note';
 interface Tok {
