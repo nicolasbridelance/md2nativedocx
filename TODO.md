@@ -238,6 +238,21 @@ bien. Restes :
 - [ ] **Relecture de l'arabe** par une personne arabophone (traduction faite par l'agent, arabe standard).
 - [ ] **Complément Word, extension VS Code et Obsidian en arabe** : ils restent en six langues.
 
+## Page Entreprise et bandeau d'accueil (demande du mainteneur, 2026-12-23) — reprendre ici
+
+Branche `feat/enterprise-page` (partie de `main`, dans le dossier `md2nativedocx-main`). Écrit : page « Entreprise » en sept langues
+(`ENTERPRISE`, `text-pages.mjs`), ligne de confidentialité vérifiable (« coupez le réseau, la conversion marche toujours ») avec son
+lien, deux boutons de même taille « Markdown → Word » et « Word → Markdown », `npm run test:site-offline` (réussi le 2026-12-23 :
+`.docx`, `.pptx` et `.odt` faits serveur arrêté, aucune requête n'emporte le texte).
+
+- [ ] `npm run build:site -w packages/web` (Node 24), puis `test:site-a11y` et `test:site-offline` sur ce nouveau site.
+- [ ] Voir l'accueil et la page Entreprise à l'écran (français, arabe, 320 px) : les boutons, la ligne plus longue, son lien.
+- [ ] Relire les affirmations de la page contre `docs/compliance/` et le README de l'extension (miroirs, GPO/Intune) ; vérifier que les
+      liens externes répondent ; ajouter `test:site-offline` à `TESTING.md` §9.
+- [ ] Fusionner dans `main`, vérifier le déploiement Pages.
+- [ ] **Décision du mainteneur : proposer une offre de services** (installation, modèle Word, formation, support) ? La page n'en promet
+      aucune et dit « pas de contrat de support ». À voir d'abord : sous quel nom (Ennead Studio ?), et ce que permet l'employeur.
+
 ## Référencement naturel de Word et PowerPoint
 
 Objectif du 2026-12-08 pour chacune des requêtes exactes `md word`, `md docx`, `md pptx` et

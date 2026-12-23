@@ -10,7 +10,8 @@
 Word feature someone would have used by hand, so the people who receive it can keep working on it in Word.**
 
 **Free and open source, in the public domain (CC0). Converted on your own computer: no account, no upload, no
-analytics.**
+analytics.** Check it: load [the converter](https://md2nativedocx.com/), turn off your network, it still converts.
+For IT, security and legal teams: [Enterprise](https://md2nativedocx.com/enterprise/).
 
 Most converters stop at "the text is there". A heading looks like a heading, but the table of figures is
 empty; a diagram is a picture; "see Figure 3" is typed text that goes wrong as soon as a figure moves; a

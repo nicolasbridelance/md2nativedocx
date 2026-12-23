@@ -1,6 +1,6 @@
 // Writes one page of the site: a converter page from src/index.html (its language's text in every data-text
 // element, its own heading, questions and format), a tool page from src/tool.html or a text page
-// (commitments, privacy, terms, support) from src/text-page.html, with the links to its
+// (commitments, enterprise, privacy, terms, support) from src/text-page.html, with the links to its
 // other languages (hreflang, the language menu) and to the other pages. Search engines read this HTML as
 // served, so each page carries its own language's words, not the English copy a script would replace.
 import { LANGUAGE_INFO, MESSAGES } from '../src/i18n.mjs';
@@ -87,7 +87,7 @@ function toolTiles(lang, href, { converter, except }) {
 }
 
 /** The data-text key of each text page's footer link. */
-const FOOTER_KEYS = { commitments: 'footerCommitments', privacy: 'footerPrivacy', terms: 'footerTerms', support: 'footerSupport' };
+const FOOTER_KEYS = { commitments: 'footerCommitments', enterprise: 'footerEnterprise', privacy: 'footerPrivacy', terms: 'footerTerms', support: 'footerSupport' };
 
 /**
  * The footer's links to the text pages, on every page of the site: the store asks a privacy policy, terms

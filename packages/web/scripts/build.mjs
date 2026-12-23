@@ -1,6 +1,6 @@
 // Builds the static site into packages/web/dist/: its pages (one per entry of src/site-pages.mjs and
 // language, from the src/index.html template; one per tool of src/tools.mjs, from src/tool.html; the
-// text pages of src/text-pages.mjs: commitments, privacy, terms, support, from src/text-page.html), their
+// text pages of src/text-pages.mjs: commitments, enterprise, privacy, terms, support, from src/text-page.html), their
 // bundles (page, worker, tool page), the project's reference.docx, reference.odt and .odt template, the
 // link-preview image, the fonts and the tool pages' pictures, a sitemap, the IndexNow key file, the pinned Pandoc
 // release (scripts/fetch-pandoc.mjs), and each page's example already drawn as the live preview shows it

@@ -19,7 +19,7 @@ export const messages = {
   ogImageAlt: 'Mermaid 代码变成 Word 页面，流程图中的方框都是可编辑的形状',
   navGithub: 'GitHub',
   skipToContent: '跳到主要内容',
-  privacy: '一切都在您的浏览器中完成：您的文本不会发送到任何地方。',
+  privacy: '您的文本留在您的电脑上。您可以验证：页面加载完成后断开网络，转换照常进行。',
   languageMenu: '语言',
   editorLabel: '您的 Markdown',
   openFile: '打开 .md 或 .docx 文件',
@@ -202,6 +202,7 @@ export const messages = {
   footerSource: '源代码',
   footerProject: 'GitHub 上的 md2nativedocx（公有领域，CC0）',
   footerCommitments: '我们的承诺',
+  footerEnterprise: '企业',
   commitmentsOthersTitle: '在哪里使用 md2nativedocx',
   footerPrivacy: '隐私',
   footerTerms: '使用条款',
@@ -664,6 +665,50 @@ ${FENCE}
 
 /** 隐私政策、使用条款和支持页面（text-pages.mjs，TextPageText）。 */
 export const policyText = {
+  enterprise: {
+    title: '企业部署：开源的 Markdown 转 Word，在您自己的电脑上运行',
+    description: '在组织中部署 md2nativedocx：开源 (CC0)，文档在您自己的电脑上转换，无需账户，也无许可费用。如何验证、如何安装、安全和法务团队会问什么，以及它的局限。',
+    titleLead: '为您的组织而备，',
+    titleAccent: '有据可查',
+    tagline: '免费、开源，无需谈判：文档在您自己的电脑上转换。本页为 IT、安全和法务团队提供自行核实所需的信息，包括局限。',
+    sections: [
+      {
+        title: '自己验证',
+        items: [
+          { title: '断开网络', text: '打开转换器，等它准备就绪，然后断网：关闭 Wi-Fi，拔掉网线。粘贴文本并下载 Word 文档。它照常工作，因为不需要发送任何内容。我们也在网站服务器停止的情况下运行同样的测试。' },
+          { title: '查看页面发送了什么', text: '打开浏览器的开发者工具 (F12)，进入“网络”标签页，然后转换一份文档。您会看到页面加载自己的文件，没有任何请求携带您的文本。' },
+          { title: '由浏览器强制执行', text: '每个转换页面都带有由浏览器执行的安全策略：不联系其他网站，不加载外来脚本。网站本身只是 GitHub Pages 上的一组普通文件，背后没有可以接收文档的程序。' },
+          { title: '阅读代码', text: '代码及其历史全部公开。npm 包由 GitHub Actions 构建，并附有签名记录，标明其来源提交。' },
+        ],
+      },
+      {
+        title: '四种部署方式',
+        items: [
+          { title: '在浏览器中，无需安装', text: '让团队直接使用本网站，或托管您自己的副本：它是一个由普通文件组成的文件夹，您可以从代码仓库构建，并在内网通过 HTTPS 提供。' },
+          { title: 'VS Code，无需管理员权限', text: '扩展按用户安装。在封闭网络中，它从您的内部镜像获取 Pandoc 和 .NET，仍会核对指纹，设置可通过 GPO 或 Intune 下发。' },
+          { title: '在 Word 中，供所有人使用', text: 'Microsoft 365 管理员可以通过清单文件部署加载项。它尚未进入 Microsoft 商店。其页面来自本网站，Office.js 来自 Microsoft。' },
+          { title: '在流水线和 AI 助手中', text: '命令行和 MCP 服务器在您的机器上运行，需要 Node.js 和 Pandoc。沙盒选项可防止文本让 Pandoc 读取文件或网址；在 MCP 服务器中它始终开启。助手所用的模型可能托管在别处：这由您决定。' },
+        ],
+      },
+      {
+        title: '您的团队会问什么',
+        items: [
+          { title: '法务与采购', text: '代码属于公有领域 (CC0)：无费用，无席位限制，无合同，可用于商业用途。Pandoc 采用 GNU GPL 许可，作为独立程序运行，未经修改。' },
+          { title: '个人数据', text: '没有账户，没有访问分析，任何文档都不会到达我们这里。托管网站的 GitHub 会收到每次访问的技术数据，例如 IP 地址。' },
+          { title: '安全', text: '各项风险及其应对措施均已公开：恶意文本、陷阱文件、依赖项、下载内容。生成的文件不含宏，也不含脚本。' },
+          { title: '您的 Word 模板', text: '将公司的 .docx 交给扩展或命令行：其样式、字体、页眉和页脚会应用于每份文档。' },
+        ],
+      },
+      {
+        title: '决定之前须知',
+        items: [
+          { title: '一位维护者，没有支持合同', text: '项目由一个人公开维护，不提供担保，也不承诺响应时间。由于代码属于公有领域，无论发生什么，您的团队都可以自行维护一份副本。' },
+          { title: '从试点开始', text: '推广之前，请用您自己的几份文档、模板和 Word 版本试用。每种图表会变成什么、有何局限，均已逐一列出。' },
+          { title: '还有问题？', text: '请在 GitHub issue 中提出，不要包含机密内容：答案也会帮到下一个组织。' },
+        ],
+      },
+    ],
+  },
   privacy: {
     title: '隐私政策',
     description: 'md2nativedocx 不收集任何信息：没有账户、没有 Cookie、没有统计分析。您的文档在您自己的电脑上转换——在浏览器、Word 或您的机器中——绝不会发送到任何地方。',
@@ -778,8 +823,9 @@ export const policyText = {
 
 /** The home page's showcase (home-showcase.mjs): same keys as en.mjs. @type {import('./en.mjs').HomeText} */
 export const homeText = {
-  convert: '转换文档',
+  convert: 'Markdown → Word',
   wordToMarkdown: 'Word → Markdown',
+  privacyProof: '如何验证',
   alsoIn: '也可在 {word}、{vscode}、{cli}中使用，并供您的{agents}调用。',
   alsoInNames: { word: 'Word', vscode: 'VS Code', cli: '命令行', agents: 'AI 智能体' },
   heroShotAlt: 'Word 中由形状组成的“网上商店”流程图：一个方框被选中，显示其控点。',

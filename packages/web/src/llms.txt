@@ -37,6 +37,10 @@ What it covers:
 - [Skill for AI agents](https://md2nativedocx.com/skill/): Claude Code, Codex, Cursor write the Word document themselves.
 - [For developers](https://md2nativedocx.com/developers/): `renderDiagram()`, `convert()` and the Pandoc filter, on npm.
 
+## For organisations
+
+- [Enterprise](https://md2nativedocx.com/enterprise/): how to check that no document is sent (turn off the network, it still converts), four ways to deploy, licence and security facts, and the limits (one maintainer, no support contract).
+
 ## Optional
 
 - [Source code and documentation](https://github.com/nicolasbridelance/md2nativedocx)

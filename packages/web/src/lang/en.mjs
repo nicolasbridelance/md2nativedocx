@@ -22,7 +22,7 @@ export const messages = {
   navGithub: 'GitHub',
   // The first link of every page, shown when it gets the keyboard's focus: past the menu, to the page's own content.
   skipToContent: 'Skip to content',
-  privacy: 'Everything happens in your browser: your text is never sent anywhere.',
+  privacy: 'Your text stays on your computer. Check it: once the page has loaded, turn off your network. It still converts.',
   languageMenu: 'Language',
   editorLabel: 'Your Markdown',
   openFile: 'Open a .md or .docx file',
@@ -206,6 +206,7 @@ export const messages = {
   footerSource: 'Source code',
   footerProject: 'md2nativedocx on GitHub (public domain, CC0)',
   footerCommitments: 'Our commitments',
+  footerEnterprise: 'Enterprise',
   commitmentsOthersTitle: 'Where to use md2nativedocx',
   footerPrivacy: 'Privacy',
   footerTerms: 'Terms of use',
@@ -671,6 +672,50 @@ ${FENCE}
 
 /** The privacy policy, the terms of use and the support page (text-pages.mjs, TextPageText). */
 export const policyText = {
+  enterprise: {
+    title: 'Enterprise: Markdown to Word, open source, on your own machines',
+    description: 'Deploy md2nativedocx in an organisation: open source (CC0), documents converted on your own machines, no account and no licence fee. How to check it, how to install it, what your security and legal teams will ask, and its limits.',
+    titleLead: 'For your organisation,',
+    titleAccent: 'with the proof',
+    tagline: 'Free, open source, and nothing to negotiate: documents are converted on your own machines. This page gives your IT, security and legal teams what they need to check it for themselves, limits included.',
+    sections: [
+      {
+        title: 'Check it yourself',
+        items: [
+          { title: 'Turn off the network', text: 'Open the converter, wait until it is ready, then disconnect: Wi-Fi off, cable out. Paste a text and download the Word document. It works because nothing needs to be sent. We run this very test with the site’s server stopped.' },
+          { title: 'Watch what the page sends', text: 'Open the browser’s developer tools (F12), Network tab, and convert a document. You will see the page load its own files, and no request that carries your text.' },
+          { title: 'Let the browser enforce it', text: 'Each converter page carries a security policy that the browser applies: no contact with any other site, no script from elsewhere. The site itself is a set of plain files on GitHub Pages, with no program behind it to receive a document.' },
+          { title: 'Read the code', text: 'All of it is public, with its history. The npm packages are built by GitHub Actions and carry a signed record of the commit they come from.' },
+        ],
+      },
+      {
+        title: 'Four ways to deploy it',
+        items: [
+          { title: 'In the browser, nothing to install', text: 'Send your teams to this site, or host your own copy: it is a folder of plain files that you can build from the repository and serve over HTTPS on your intranet.' },
+          { title: 'VS Code, without administrator rights', text: 'The extension installs for one user. On a closed network, it takes Pandoc and .NET from your internal mirror, still checked against their fingerprint, with settings you push by GPO or Intune.' },
+          { title: 'In Word, for everyone', text: 'A Microsoft 365 administrator can deploy the add-in from its manifest. It is not in Microsoft’s store yet. Its pages come from this site, and Office.js from Microsoft.' },
+          { title: 'In your pipelines and AI assistants', text: 'The command line and the MCP server run on your machines, with Node.js and Pandoc. The sandbox option stops a text from making Pandoc read a file or an address; in the MCP server it is always on. An assistant’s own model may be hosted elsewhere: that part is up to you.' },
+        ],
+      },
+      {
+        title: 'What your teams will ask',
+        items: [
+          { title: 'Legal and procurement', text: 'The code is in the public domain (CC0): no fee, no seats, no contract, commercial use included. Pandoc, under the GNU GPL, runs as a separate program and is not modified.' },
+          { title: 'Personal data', text: 'No account, no analytics, and no document ever reaches us. GitHub, which hosts the site, receives the technical data of each visit, such as the IP address.' },
+          { title: 'Security', text: 'The risks and how each one is handled are published: hostile text, booby-trapped files, dependencies, downloads. Generated files hold no macro and no script.' },
+          { title: 'Your Word template', text: 'Give the extension or the command line your company’s .docx: its styles, fonts, headers and footers are applied to every document.' },
+        ],
+      },
+      {
+        title: 'What to know before you decide',
+        items: [
+          { title: 'One maintainer, no support contract', text: 'The project is maintained by one person, in the open. It comes without warranty and without a guaranteed response time. Since the code is in the public domain, your own team can maintain a copy, whatever happens.' },
+          { title: 'Start with a pilot', text: 'Try it on a few of your own documents, with your template and your version of Word, before rolling it out. Diagrams are listed one by one with what they become, and their limits.' },
+          { title: 'A question left?', text: 'Ask it in a GitHub issue, without anything confidential: the answer will help the next organisation too.' },
+        ],
+      },
+    ],
+  },
   privacy: {
     title: 'Privacy policy',
     description: 'md2nativedocx collects nothing: no account, no cookie, no analytics. Your documents are converted on your own computer, in your browser, in Word or on your machine, and never sent anywhere.',
@@ -785,8 +830,9 @@ export const policyText = {
 
 /** The home page's showcase (home-showcase.mjs, scripts/page-parts.mjs): every language has the same keys. */
 export const homeText = {
-  convert: 'Convert a document',
+  convert: 'Markdown → Word',
   wordToMarkdown: 'Word → Markdown',
+  privacyProof: 'How to check',
   alsoIn: 'Also in {word}, {vscode}, {cli} and for your {agents}.',
   alsoInNames: { word: 'Word', vscode: 'VS Code', cli: 'the command line', agents: 'AI agents' },
   heroShotAlt: 'Word with an “Online shop” flowchart in shapes: one box is selected and shows its handles.',

@@ -16,7 +16,7 @@ export const messages = {
   ogImageAlt: 'Código Mermaid convertido en una página de Word cuyos cuadros de diagrama de flujo son formas editables',
   navGithub: 'GitHub',
   skipToContent: 'Ir al contenido',
-  privacy: 'Todo ocurre en su navegador: su texto no se envía a ninguna parte.',
+  privacy: 'Su texto se queda en su ordenador. Compruébelo: cuando la página haya cargado, corte la red. La conversión sigue funcionando.',
   languageMenu: 'Idioma',
   editorLabel: 'Su Markdown',
   openFile: 'Abrir un archivo .md o .docx',
@@ -199,6 +199,7 @@ export const messages = {
   footerSource: 'Código fuente',
   footerProject: 'md2nativedocx en GitHub (dominio público, CC0)',
   footerCommitments: 'Nuestros compromisos',
+  footerEnterprise: 'Empresas',
   commitmentsOthersTitle: 'Dónde usar md2nativedocx',
   footerPrivacy: 'Privacidad',
   footerTerms: 'Condiciones de uso',
@@ -661,6 +662,50 @@ ${FENCE}
 
 /** La política de privacidad, las condiciones de uso y la página de soporte (text-pages.mjs, TextPageText). */
 export const policyText = {
+  enterprise: {
+    title: 'Empresas: Markdown a Word, código abierto, en sus equipos',
+    description: 'Implantar md2nativedocx en una organización: código abierto (CC0), documentos convertidos en sus propios equipos, sin cuenta ni licencia de pago. Cómo comprobarlo, cómo instalarlo, qué preguntarán seguridad y el equipo jurídico, y sus límites.',
+    titleLead: 'Para su organización,',
+    titleAccent: 'con pruebas',
+    tagline: 'Gratuito, de código abierto y sin nada que negociar: los documentos se convierten en sus propios equipos. Esta página da a los equipos de informática, seguridad y jurídico lo necesario para comprobarlo por sí mismos, límites incluidos.',
+    sections: [
+      {
+        title: 'Compruébelo usted mismo',
+        items: [
+          { title: 'Corte la red', text: 'Abra el conversor, espere a que esté listo y desconéctese: wifi apagada, cable fuera. Pegue un texto y descargue el documento de Word. Funciona porque no hace falta enviar nada. Hacemos esta misma prueba con el servidor del sitio parado.' },
+          { title: 'Mire lo que envía la página', text: 'Abra las herramientas de desarrollo del navegador (F12), pestaña Red, y convierta un documento. Verá que la página carga sus propios archivos, y ninguna petición que lleve su texto.' },
+          { title: 'Deje que el navegador lo imponga', text: 'Cada página del conversor lleva una política de seguridad que el navegador aplica: ningún contacto con otro sitio, ningún script de fuera. El propio sitio es un conjunto de simples archivos en GitHub Pages, sin ningún programa detrás que reciba un documento.' },
+          { title: 'Lea el código', text: 'Es totalmente público, con su historial. Los paquetes npm los construye GitHub Actions y llevan un registro firmado del commit del que proceden.' },
+        ],
+      },
+      {
+        title: 'Cuatro formas de implantarlo',
+        items: [
+          { title: 'En el navegador, sin instalar nada', text: 'Envíe a sus equipos a este sitio, o aloje su propia copia: es una carpeta de simples archivos que puede construir desde el repositorio y servir por HTTPS en su intranet.' },
+          { title: 'VS Code, sin permisos de administrador', text: 'La extensión se instala para un solo usuario. En una red cerrada, toma Pandoc y .NET de su réplica interna, siempre comprobados con su huella, con ajustes que usted distribuye por GPO o Intune.' },
+          { title: 'En Word, para todos', text: 'Un administrador de Microsoft 365 puede implantar el complemento desde su manifiesto. Aún no está en la tienda de Microsoft. Sus páginas vienen de este sitio, y Office.js de Microsoft.' },
+          { title: 'En sus procesos y asistentes de IA', text: 'La línea de comandos y el servidor MCP funcionan en sus máquinas, con Node.js y Pandoc. La opción sandbox impide que un texto haga leer a Pandoc un archivo o una dirección; en el servidor MCP está siempre activa. El modelo del asistente puede estar alojado en otro lugar: esa decisión es suya.' },
+        ],
+      },
+      {
+        title: 'Lo que preguntarán sus equipos',
+        items: [
+          { title: 'Jurídico y compras', text: 'El código está en el dominio público (CC0): sin cuotas, sin licencias por puesto, sin contrato, uso comercial incluido. Pandoc, con licencia GNU GPL, funciona como un programa aparte y no se modifica.' },
+          { title: 'Datos personales', text: 'Sin cuenta, sin analítica, y ningún documento nos llega jamás. GitHub, que aloja el sitio, recibe los datos técnicos de cada visita, como la dirección IP.' },
+          { title: 'Seguridad', text: 'Los riesgos y la respuesta a cada uno están publicados: texto hostil, archivos trampa, dependencias, descargas. Los archivos generados no contienen macros ni scripts.' },
+          { title: 'Su plantilla de Word', text: 'Dé a la extensión o a la línea de comandos el .docx de su empresa: sus estilos, fuentes, encabezados y pies de página se aplican a cada documento.' },
+        ],
+      },
+      {
+        title: 'Qué saber antes de decidir',
+        items: [
+          { title: 'Una sola persona, sin contrato de soporte', text: 'El proyecto lo mantiene una persona, a la vista de todos. Se ofrece sin garantía y sin plazo de respuesta asegurado. Como el código está en el dominio público, su equipo puede mantener una copia, pase lo que pase.' },
+          { title: 'Empiece por un piloto', text: 'Pruébelo con algunos de sus documentos, con su plantilla y su versión de Word, antes de generalizarlo. Cada tipo de diagrama figura con aquello en que se convierte y sus límites.' },
+          { title: '¿Le queda alguna pregunta?', text: 'Hágala en una incidencia de GitHub, sin nada confidencial: la respuesta ayudará también a la siguiente organización.' },
+        ],
+      },
+    ],
+  },
   privacy: {
     title: 'Política de privacidad',
     description: 'md2nativedocx no recopila nada: ni cuenta, ni cookies, ni analítica. Sus documentos se convierten en su propio ordenador, en el navegador, en Word o en su equipo, y nunca se envían a ninguna parte.',
@@ -775,8 +820,9 @@ export const policyText = {
 
 /** The home page's showcase (home-showcase.mjs): same keys as en.mjs. @type {import('./en.mjs').HomeText} */
 export const homeText = {
-  convert: 'Convertir un documento',
+  convert: 'Markdown → Word',
   wordToMarkdown: 'Word → Markdown',
+  privacyProof: 'Cómo comprobarlo',
   alsoIn: 'También en {word}, {vscode}, {cli} y para sus {agents}.',
   alsoInNames: { word: 'Word', vscode: 'VS Code', cli: 'la línea de comandos', agents: 'agentes de IA' },
   heroShotAlt: 'Word con un diagrama de flujo «Tienda en línea» en formas: una caja está seleccionada y muestra sus controladores.',

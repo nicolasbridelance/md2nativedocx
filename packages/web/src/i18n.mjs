@@ -66,8 +66,8 @@ export function commitmentsTextOf() {
 }
 
 /**
- * One text page's text in every language: the privacy policy, the terms of use or the support page.
- * @param {'privacy' | 'terms' | 'support'} id
+ * One text page's text in every language: the enterprise page, the privacy policy, the terms of use or the support page.
+ * @param {'enterprise' | 'privacy' | 'terms' | 'support'} id
  * @returns {Record<Language, import('./text-pages.mjs').TextPageText>}
  */
 export function policyTextOf(id) {

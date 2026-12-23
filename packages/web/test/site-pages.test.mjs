@@ -278,7 +278,7 @@ for (const page of TEXT_PAGES) {
       assert.ok(html.includes(`<li><a href="${`${root}${PAGES[0].path[lang]}` || './'}"><strong>`), 'converter tile');
       for (const tool of TOOLS) assert.ok(html.includes(`<li><a href="${root}${tool.path[lang]}">`), tool.id);
       // The footer of every page of the site links it.
-      const key = /** @type {const} */ ({ commitments: 'footerCommitments', privacy: 'footerPrivacy', terms: 'footerTerms', support: 'footerSupport' })[page.id];
+      const key = /** @type {const} */ ({ commitments: 'footerCommitments', enterprise: 'footerEnterprise', privacy: 'footerPrivacy', terms: 'footerTerms', support: 'footerSupport' })[page.id];
       const link = (/** @type {string} */ from) => `<a href="${rootFrom(from)}${page.path[lang]}" data-text="${key}">${MESSAGES[lang][key]}</a>`;
       for (const p of PAGES) assert.ok(render(p, lang).includes(link(p.path[lang])), p.id);
       for (const tool of TOOLS) assert.ok(renderTool(tool, lang).includes(link(tool.path[lang])), tool.id);

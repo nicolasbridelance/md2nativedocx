@@ -16,7 +16,7 @@ export const messages = {
   ogImageAlt: 'Du code Mermaid devenu une page Word dont les boîtes d’organigramme sont des formes modifiables',
   navGithub: 'GitHub',
   skipToContent: 'Aller au contenu',
-  privacy: 'Tout se passe dans votre navigateur : votre texte n’est envoyé nulle part.',
+  privacy: 'Votre texte reste sur votre ordinateur. Vérifiez-le : une fois la page chargée, coupez le réseau. La conversion marche toujours.',
   languageMenu: 'Langue',
   editorLabel: 'Votre Markdown',
   openFile: 'Ouvrir un fichier .md ou .docx',
@@ -199,6 +199,7 @@ export const messages = {
   footerSource: 'Code source',
   footerProject: 'md2nativedocx sur GitHub (domaine public, CC0)',
   footerCommitments: 'Nos engagements',
+  footerEnterprise: 'Entreprise',
   commitmentsOthersTitle: 'Où utiliser md2nativedocx',
   footerPrivacy: 'Confidentialité',
   footerTerms: 'Conditions d’utilisation',
@@ -661,6 +662,50 @@ ${FENCE}
 
 /** La politique de confidentialité, les conditions d’utilisation et la page d’assistance (text-pages.mjs, TextPageText). */
 export const policyText = {
+  enterprise: {
+    title: 'Entreprise : Markdown vers Word, open source, sur vos postes',
+    description: 'Déployer md2nativedocx dans une organisation : open source (CC0), documents convertis sur vos propres postes, sans compte ni licence à payer. Comment le vérifier, comment l’installer, ce que demanderont la sécurité et le juridique, et ses limites.',
+    titleLead: 'Pour votre organisation,',
+    titleAccent: 'preuves à l’appui',
+    tagline: 'Gratuit, open source, et rien à négocier : les documents sont convertis sur vos propres postes. Cette page donne à la DSI, à la sécurité et au juridique de quoi le vérifier par eux-mêmes, limites comprises.',
+    sections: [
+      {
+        title: 'Vérifiez vous-même',
+        items: [
+          { title: 'Coupez le réseau', text: 'Ouvrez le convertisseur, attendez qu’il soit prêt, puis déconnectez-vous : Wi-Fi coupé, câble débranché. Collez un texte et téléchargez le document Word. Cela marche parce que rien n’a besoin d’être envoyé. Nous faisons ce même essai, serveur du site arrêté.' },
+          { title: 'Regardez ce que la page envoie', text: 'Ouvrez les outils de développement du navigateur (F12), onglet Réseau, et convertissez un document. Vous verrez la page charger ses propres fichiers, et aucune requête qui emporte votre texte.' },
+          { title: 'Laissez le navigateur l’imposer', text: 'Chaque page du convertisseur porte une règle de sécurité que le navigateur applique : aucun contact avec un autre site, aucun script venu d’ailleurs. Le site lui-même n’est qu’un ensemble de fichiers sur GitHub Pages, sans programme derrière pour recevoir un document.' },
+          { title: 'Lisez le code', text: 'Il est entièrement public, avec son historique. Les paquets npm sont construits par GitHub Actions et portent la trace signée du commit dont ils viennent.' },
+        ],
+      },
+      {
+        title: 'Quatre façons de le déployer',
+        items: [
+          { title: 'Dans le navigateur, sans rien installer', text: 'Envoyez vos équipes sur ce site, ou hébergez votre propre copie : c’est un dossier de simples fichiers, que vous pouvez construire depuis le dépôt et servir en HTTPS sur votre intranet.' },
+          { title: 'VS Code, sans droits d’administrateur', text: 'L’extension s’installe pour un seul utilisateur. Sur un réseau fermé, elle prend Pandoc et .NET sur votre miroir interne, toujours contrôlés par leur empreinte, avec des réglages que vous poussez par GPO ou Intune.' },
+          { title: 'Dans Word, pour tout le monde', text: 'Un administrateur Microsoft 365 peut déployer le complément depuis son manifeste. Il n’est pas encore dans la boutique de Microsoft. Ses pages viennent de ce site, et Office.js de Microsoft.' },
+          { title: 'Dans vos chaînes et vos assistants IA', text: 'La ligne de commande et le serveur MCP tournent sur vos machines, avec Node.js et Pandoc. L’option sandbox empêche un texte de faire lire à Pandoc un fichier ou une adresse ; dans le serveur MCP, elle est toujours active. Le modèle de l’assistant, lui, peut être hébergé ailleurs : ce choix vous revient.' },
+        ],
+      },
+      {
+        title: 'Ce que vos équipes demanderont',
+        items: [
+          { title: 'Juridique et achats', text: 'Le code est dans le domaine public (CC0) : ni redevance, ni nombre de postes, ni contrat, usage commercial compris. Pandoc, sous licence GNU GPL, tourne comme un programme séparé et n’est pas modifié.' },
+          { title: 'Données personnelles', text: 'Pas de compte, pas de mesure d’audience, et aucun document ne nous parvient. GitHub, qui héberge le site, reçoit les données techniques de chaque visite, comme l’adresse IP.' },
+          { title: 'Sécurité', text: 'Les risques et la réponse à chacun sont publiés : texte hostile, fichiers piégés, dépendances, téléchargements. Les fichiers produits ne contiennent ni macro ni script.' },
+          { title: 'Votre modèle Word', text: 'Donnez à l’extension ou à la ligne de commande le .docx de votre entreprise : ses styles, polices, en-têtes et pieds de page s’appliquent à chaque document.' },
+        ],
+      },
+      {
+        title: 'À savoir avant de décider',
+        items: [
+          { title: 'Un seul mainteneur, pas de contrat de support', text: 'Le projet est maintenu par une personne, au grand jour. Il est fourni sans garantie et sans délai de réponse assuré. Comme le code est dans le domaine public, votre équipe peut en maintenir une copie, quoi qu’il arrive.' },
+          { title: 'Commencez par un pilote', text: 'Essayez-le sur quelques-uns de vos documents, avec votre modèle et votre version de Word, avant de le généraliser. Chaque type de diagramme est listé avec ce qu’il devient et ses limites.' },
+          { title: 'Encore une question ?', text: 'Posez-la dans un ticket GitHub, sans rien de confidentiel : la réponse servira aussi à l’organisation suivante.' },
+        ],
+      },
+    ],
+  },
   privacy: {
     title: 'Politique de confidentialité',
     description: 'md2nativedocx ne collecte rien : ni compte, ni cookie, ni mesure d’audience. Vos documents sont convertis sur votre propre ordinateur, dans votre navigateur, dans Word ou sur votre machine, et ne sont jamais envoyés nulle part.',
@@ -775,8 +820,9 @@ export const policyText = {
 
 /** The home page's showcase (home-showcase.mjs): same keys as en.mjs. @type {import('./en.mjs').HomeText} */
 export const homeText = {
-  convert: 'Convertir un document',
+  convert: 'Markdown → Word',
   wordToMarkdown: 'Word → Markdown',
+  privacyProof: 'Comment vérifier',
   alsoIn: 'Aussi dans {word}, {vscode}, {cli} et pour vos {agents}.',
   alsoInNames: { word: 'Word', vscode: 'VS Code', cli: 'la ligne de commande', agents: 'agents IA' },
   heroShotAlt: 'Word avec un organigramme « Boutique en ligne » en formes : une boîte est sélectionnée et montre ses poignées.',

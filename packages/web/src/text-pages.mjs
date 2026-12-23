@@ -1,5 +1,6 @@
 /**
- * The site's text pages: the commitments page (commitments.mjs), and the privacy policy, terms of use and
+ * The site's text pages: the commitments page (commitments.mjs), the enterprise page (how to check that nothing is
+ * sent, how to deploy, what IT and legal teams ask, the limits: the essentials of docs/compliance/), and the privacy policy, terms of use and
  * support pages the Microsoft store asks of a Word add-in, which hold for every form of md2nativedocx.
  * Each is one page in every language, written by scripts/build.mjs from src/text-page.html: a heading, then
  * groups of titled paragraphs. Their words are in src/lang/ (commitmentsText, policyText).
@@ -36,7 +37,7 @@ import { COMMITMENTS } from './commitments.mjs';
  */
 /**
  * @typedef {object} TextPage
- * @property {'commitments' | 'privacy' | 'terms' | 'support'} id
+ * @property {'commitments' | 'enterprise' | 'privacy' | 'terms' | 'support'} id
  * @property {Record<Language, string>} path
  * @property {Record<Language, TextPageText>} text
  * @property {Reference[][][]} references Each paragraph's, in the order of the sections and their items
@@ -50,6 +51,36 @@ const ISSUES = { label: 'GitHub Issues', href: `${REPO}/issues` };
 const SECURITY = { label: 'SECURITY.md', href: `${REPO}/blob/main/SECURITY.md` };
 const HISTORY = { label: 'History of this page', href: `${REPO}/commits/main/packages/web/src/lang/en.mjs` };
 const CC0 = { label: 'CC0 1.0 Universal', href: 'https://creativecommons.org/publicdomain/zero/1.0/legalcode' };
+
+const DOCS = `${REPO}/blob/main/docs/compliance`;
+const IT_SECURITY = { label: 'docs/compliance/it-security.md', href: `${DOCS}/it-security.md` };
+
+/**
+ * Its first section is what the home page's privacy line links to. "Turn off the network" is proven by
+ * scripts/test-site-offline.mjs: run it before changing what the pages load.
+ * @type {TextPage}
+ */
+export const ENTERPRISE = {
+  id: 'enterprise',
+  path: { en: 'enterprise/', fr: 'fr/entreprise/', de: 'de/unternehmen/', es: 'es/empresas/', ru: 'ru/enterprise/', zh: 'zh/enterprise/', ar: 'ar/enterprise/' },
+  text: /** @type {Record<Language, TextPageText>} */ (policyTextOf('enterprise')),
+  references: [
+    [
+      [{ label: 'test-site-offline.mjs', href: `${REPO}/blob/main/scripts/test-site-offline.mjs` }],
+      [],
+      [{ label: 'Content Security Policy (MDN)', href: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP' }],
+      [{ label: 'Source code', href: REPO }, { label: 'npm provenance', href: 'https://docs.npmjs.com/generating-provenance-statements' }],
+    ],
+    [
+      [{ label: 'packages/web', href: `${REPO}/tree/main/packages/web` }],
+      [{ label: 'VS Code extension README', href: `${REPO}/blob/main/packages/vscode-extension/README.md` }],
+      [{ label: 'Microsoft 365: deploy add-ins', href: 'https://learn.microsoft.com/microsoft-365/admin/manage/manage-deployment-of-add-ins' }],
+      [{ label: '@md2nativedocx/cli', href: `${REPO}/blob/main/packages/cli/README.md` }, { label: '@md2nativedocx/mcp', href: `${REPO}/blob/main/packages/mcp/README.md` }],
+    ],
+    [[CC0, { label: 'docs/compliance/legal.md', href: `${DOCS}/legal.md` }], [], [IT_SECURITY, SECURITY], []],
+    [[], [{ label: 'docs/coverage.md', href: `${REPO}/blob/main/docs/coverage.md` }], [ISSUES]],
+  ],
+};
 
 /** @type {TextPage} */
 export const PRIVACY = {
@@ -108,6 +139,6 @@ export const SUPPORT = {
 };
 
 /** Every text page, in the order of the footer's links. @type {TextPage[]} */
-export const TEXT_PAGES = [COMMITMENTS, PRIVACY, TERMS, SUPPORT];
+export const TEXT_PAGES = [COMMITMENTS, ENTERPRISE, PRIVACY, TERMS, SUPPORT];
 
 export { LANGUAGES };

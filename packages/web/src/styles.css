@@ -826,9 +826,11 @@ button {
 
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 0; }
 .hero-button { display: inline-flex; align-items: center; justify-content: center; width: auto; min-height: 48px; padding: 11px 22px; font-size: 1rem; font-weight: 700; text-decoration: none; }
+/* There and back: two buttons of the same size, whose labels mirror each other. */
+.hero-actions .hero-button { min-width: 212px; }
 .secondary.hero-button { border-radius: 12px; border-width: 2px; }
-.primary.hero-button::after { content: "\2193" / ""; margin-inline-start: 10px; }
 .hero-privacy { margin: 18px 0 0; color: var(--ok); font-weight: 550; }
+.hero-privacy a { color: inherit; }
 .hero-also { margin: 10px 0 0; color: var(--muted); }
 .hero-also a { color: var(--text); font-weight: 600; }
 

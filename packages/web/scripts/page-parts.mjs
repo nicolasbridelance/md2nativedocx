@@ -5,6 +5,7 @@
 import { homeTextOf } from '../src/i18n.mjs';
 import { FEATURES, HERO, PANDOC } from '../src/home-showcase.mjs';
 import { TOOLS } from '../src/tools.mjs';
+import { ENTERPRISE } from '../src/text-pages.mjs';
 
 /** @typedef {import('../src/site-pages.mjs').Language} Language */
 /** @typedef {(text: string) => string} Escape */
@@ -123,7 +124,7 @@ export function homeHeroBody(lang, href, escape) {
           <a class="primary hero-button" href="#convert" data-open="convert" aria-controls="convert" aria-expanded="false">${escape(h.convert)}</a>
           <a class="secondary hero-button" href="#convert" data-open="docx" aria-controls="convert" aria-expanded="false">${escape(h.wordToMarkdown)}</a>
         </p>
-        <p class="hero-privacy" data-text="privacy"></p>
+        <p class="hero-privacy"><span data-text="privacy"></span> <a href="${href(ENTERPRISE.path[lang])}#enterprise-1">${escape(h.privacyProof)}</a></p>
         <p class="hero-also">${also}</p>`;
 }
 

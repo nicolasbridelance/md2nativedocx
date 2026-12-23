@@ -3,7 +3,7 @@
  * The site's accessibility pass (audit-site-2026-12 §4.3 point 12), in a browser this script starts (its own
  * profile, headless, driven through the DevTools protocol; nothing goes through the person's screen). On the
  * built site (`packages/web/dist`, from `npm run build:site -w packages/web`), served by this script:
- *   - keyboard, on the home page in French and in Arabic: the converter starts folded and Convert a document,
+ *   - keyboard, on the home page in French and in Arabic: the converter starts folded and Markdown → Word,
  *     pressed with Enter, unfolds it with the focus in the editor; Tab reaches every control and comes back to the
  *     start (no trap), each stop shows its focus; the skip link moves the focus into <main>; the format is
  *     chosen with the arrows; Download and Copy for Word, pressed with Enter, keep the focus once done; Escape
@@ -185,7 +185,7 @@ async function unfoldWithKeyboard(cdp) {
   await sleep(400);
   check(
     (await cdp.eval(`document.querySelector('.layout.fold').classList.contains('open') && document.activeElement.id === 'markdown' && document.querySelector('a[data-open="convert"]').getAttribute('aria-expanded') === 'true'`)),
-    'Convert a document, pressed with Enter, unfolds the converter and puts the focus in the editor',
+    'Markdown → Word, pressed with Enter, unfolds the converter and puts the focus in the editor',
   );
 }
 
