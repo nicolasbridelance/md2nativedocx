@@ -71,7 +71,7 @@ editor, Word → Markdown and the merge; turn it off when that text says more th
 [`test-corpus/word-verification/CHECKLIST.md`](../test-corpus/word-verification/CHECKLIST.md).
 
 Mermaid 13 (December 2026) made `-beta` optional: `architecture`, `radar`, `venn`… and the older `architecture-beta`,
-`radar-beta`, `venn-beta`… are the same diagram, and both are read (the shorter names from the releases after CLI 0.24.0 and extension 0.31.1;
+`radar-beta`, `venn-beta`… are the same diagram, and both are read (the shorter names since CLI 0.24.1 and extension 0.31.2;
 `-beta` works in every version). The table uses the names of Mermaid 13.
 
 | Mermaid type | Becomes | When SmartArt or chart applies | Otherwise, and why |

@@ -1,4 +1,4 @@
-# Handover — 2026-12-19
+# Handover — 2026-12-23
 
 One entry point for picking this project back up. It is a single snapshot of the project on this
 date; `git log` has anything newer. Earlier handovers live in this file's git history.
@@ -17,10 +17,15 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-23 (night): Mermaid 13 headers
+
+npm: core 0.14.1, pandoc-filter 0.16.1, pptx 0.13.1, cli and `md2nativedocx` 0.24.1, mcp 0.14.1; extension 0.31.2 (Marketplace,
+Open VSX, tag `vscode-v0.31.2`); Obsidian 0.1.5; skill plugin 0.2.3. Mermaid 13's names without `-beta`, and a labelled arrow
+going back over a node.
+
 ## Released 2026-12-23: extension 0.31.1
 
-Extension only (Marketplace, Open VSX, tag `vscode-v0.31.1`): new listing page and description, exports unchanged. The new npm
-descriptions wait for the next npm release (flowchart routing fixes in `core`).
+Extension only (Marketplace, Open VSX, tag `vscode-v0.31.1`): new listing page and description, exports unchanged.
 
 ## Released 2026-12-19: extension 0.31.0, cli 0.24.0
 

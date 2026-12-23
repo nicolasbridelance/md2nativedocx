@@ -16,7 +16,7 @@
     "check:examples": "node --experimental-wasm-exnref scripts/check-examples.mjs"
   },
   "dependencies": {
-    "@md2nativedocx/core": "0.14.0"
+    "@md2nativedocx/core": "0.14.1"
   },
   "devDependencies": {
     "adm-zip": "^0.6.1",

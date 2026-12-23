@@ -5,7 +5,12 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.31.2] — 2026-12-23
+
 ### Fixed
+- **Diagrams written for Mermaid 13 are read.** Mermaid 13 made `-beta` optional: `architecture`, `radar`, `venn`, `treeView`,
+  `cynefin`, `ishikawa`, `railroad`, `agentflow`, `usecase` and `swimlane` written without it were drawn as garbled
+  flowcharts. Both spellings now work. The new `json`, `yaml` and `c4-beta` diagrams are not drawn yet, and a note says so.
 - **Flowcharts from left to right: the label of an arrow going back is readable.** In `a --> b --> c`, `c -->|no| a`, the
   arrow ran just under the middle box with its label on it. It now goes round, still attached at both ends.
 

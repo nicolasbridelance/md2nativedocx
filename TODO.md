@@ -279,7 +279,7 @@ les pages de github.com passent devant, dont [la présentation de septembre chez
   2026-12-05 : c'est le lien le plus pertinent à obtenir.
 - [ ] Demander l'indexation de l'accueil et de Mermaid → Word dans Search Console une fois les nouveaux titres en ligne, puis relever
   `md2nativedocx`, `word mermaid open source`, `word mermaid native`, `mermaid to word open source` le 2027-01-07 et le 2027-01-21.
-- [ ] Publier les paquets avec leurs nouvelles descriptions (prochaine version : npm et les boutiques ne les montrent qu'alors).
+- [x] Publier les paquets avec leurs nouvelles descriptions : fait le 2026-12-23 (cli 0.24.1, extension 0.31.2).
 
 ### Relevés et requêtes visées
 
