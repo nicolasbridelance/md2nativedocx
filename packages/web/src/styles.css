@@ -843,6 +843,8 @@ button {
 @media (prefers-reduced-motion: reduce) { .layout.fold.open { animation: none; } }
 
 .video-band video { display: block; width: 100%; max-width: 960px; height: auto; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lift); }
+/* Its controls take the focus inside it: the frame says where the keyboard is. */
+.video-band video:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
 .band-intro { margin: -8px 0 18px; max-width: 70ch; color: var(--muted); }
 
 /* One frame for the whole home page (audit-site-2026-12.md §9, mockup C): the Markdown on a dark panel, an arrow,
