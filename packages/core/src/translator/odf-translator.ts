@@ -27,7 +27,7 @@ import type { EdgeType, FlowEdge, Flowchart, LabelToken, LayoutPoint, LayoutResu
 import { escapeXml, validateHexColor } from './xml-escape.js';
 import { LEVEL_GAP, SUBGRAPH_TITLE_HEIGHT } from '../layout/layout.js';
 import { withLateralRoutes } from './parallel-edges.js';
-import { chooseGluePoints, lateralRoutesOf, otherBoxesOf } from './connector-sides.js';
+import { chooseGluePoints, lateralRoutesOf, otherBoxesOf, straightenedLinks } from './connector-sides.js';
 import { boundsOf, subgraphsOuterFirst } from './flowchart-geometry.js';
 import {
   GLUE,
@@ -328,6 +328,7 @@ export function translateToOdf(flowchart: Flowchart, dagreLayout: LayoutResult, 
     dagreLayout,
     lateralRoutesOf(flowchart, dagreLayout, STUB_PX * WRITER_LINE_SPACING_DRAWN),
   );
+  const straightened = straightenedLinks(flowchart, layout, lateral, STUB_PX * WRITER_LINE_SPACING_DRAWN);
   const origin = boundsOf(layout);
   const widthEmu = Math.max(1, (origin.maxX - origin.minX) * EMU_PER_PX);
   const heightEmu = Math.max(1, (origin.maxY - origin.minY) * EMU_PER_PX);
@@ -440,10 +441,11 @@ export function translateToOdf(flowchart: Flowchart, dagreLayout: LayoutResult, 
     // connector's line spacing, so the lane chosen for it is given as that spacing, written so that Writer
     // draws it at the lane's distance.
     const stubPx = around ? (around.gap * scale) / WRITER_LINE_SPACING_DRAWN : undefined;
-    const route = around ? around.points.map(placePoint) : elbowRoute(a, start, b, end, escape);
+    const straight = straightened.has(i);
+    const route = around ? around.points.map(placePoint) : straight ? [p1, p2] : elbowRoute(a, start, b, end, escape);
     const style = sheet.graphic(edgeGraphicProperties(edge, linePt, scale, connectorLabelAnchor(route), stubPx));
     parts.push(
-      `<draw:connector draw:style-name="${style}" draw:name="${name}" draw:type="standard" ` +
+      `<draw:connector draw:style-name="${style}" draw:name="${name}" draw:type="${straight ? 'line' : 'standard'}" ` +
         `svg:x1="${cm(p1.x)}" svg:y1="${cm(p1.y)}" svg:x2="${cm(p2.x)}" svg:y2="${cm(p2.y)}" ` +
         `svg:viewBox="0 0 ${Math.max(1, hmm(Math.abs(p2.x - p1.x)))} ${Math.max(1, hmm(Math.abs(p2.y - p1.y)))}" ` +
         `draw:start-shape="${fromId}" draw:start-glue-point="${figureGlue(edge.from, start)}" draw:end-shape="${toId}" draw:end-glue-point="${figureGlue(edge.to, end)}">` +

@@ -10,7 +10,8 @@
 
 import type { Flowchart, LayoutPoint, LayoutResult } from '../types.js';
 import { facingSides } from './facing-sides.js';
-import { LANE_GAP_PX, lateralRoutes, type LateralRoute } from './parallel-edges.js';
+import { LANE_GAP_PX, lateralRoutes, runAlong, segments, type LateralRoute } from './parallel-edges.js';
+import { segmentCrossesBox as lineCrossesBox } from './path-geometry.js';
 import { GLUE, OUTWARD, elbowRoute, gluePoint } from './odf-connector-route.js';
 import { attachBoxResolver } from './labelled-figure.js';
 
@@ -136,4 +137,43 @@ export function lateralRoutesOf(flowchart: Flowchart, layout: LayoutResult, esca
     },
     gap: LANE_GAP_PX,
   });
+}
+
+/**
+ * The links to draw as one straight line instead of an elbow, by index in `flowchart.edges`: two links with no
+ * node in common whose elbows run along one another. `A --> D` and `B --> C` between the same two ranks both
+ * turn halfway, on one line, so A seems to lead to C as well (seen in draw.io 2026-12-16, in `.odt` too).
+ * Moving one elbow is not enough: with the boxes in columns, the two still share their upright runs. A straight
+ * line says which leads where, and is what Word's output draws. Links that share a node keep their common run:
+ * it reads as a fork or a merge, which it is. A link whose straight line would cross a node keeps its elbow.
+ *
+ * `layout` and `lateral` are the drawing's own ({@link lateralRoutesOf}, `withLateralRoutes`), `escape` as there.
+ */
+export function straightenedLinks(
+  flowchart: Flowchart,
+  layout: LayoutResult,
+  lateral: ReadonlyMap<number, LateralRoute>,
+  escape: number,
+): Set<number> {
+  const attachBox = attachBoxResolver(flowchart, layout);
+  const links = flowchart.edges.flatMap((edge, index) => {
+    const from = attachBox(edge.from);
+    const to = attachBox(edge.to);
+    if (edge.type === 'invisible' || edge.from === edge.to || lateral.has(index) || !from || !to) return [];
+    const obstacles = otherBoxesOf(layout, edge);
+    const { start, end } = chooseGluePoints(from, to, obstacles, flowchart.direction, escape);
+    const runs = segments(elbowRoute(from, start, to, end, escape));
+    const [a, b] = [gluePoint(from, start), gluePoint(to, end)];
+    return [{ index, edge, runs, straight: () => !obstacles.some((box) => lineCrossesBox(a, b, box)) }];
+  });
+  const straightened = new Set<number>();
+  links.forEach((one, i) => {
+    for (const other of links.slice(i + 1)) {
+      const ends = [other.edge.from, other.edge.to];
+      if (ends.includes(one.edge.from) || ends.includes(one.edge.to)) continue;
+      if (!one.runs.some((s) => other.runs.some((t) => runAlong(s[0], s[1], t[0], t[1])))) continue;
+      for (const link of [one, other]) if (link.straight()) straightened.add(link.index);
+    }
+  });
+  return straightened;
 }

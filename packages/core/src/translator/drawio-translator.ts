@@ -23,7 +23,7 @@ import type { EdgeType, FlowEdge, Flowchart, FlowNode, LabelToken, LayoutPoint, 
 import { escapeXml, validateHexColor } from './xml-escape.js';
 import { edge as edgeCell, graphModel, GROUP_FILL, GROUP_LINE, groupStyle, ORIGIN_MARGIN_PX, px, ratio, textHtml, vertex, type CellBox } from './drawio-cells.js';
 import { withLateralRoutes } from './parallel-edges.js';
-import { chooseGluePoints, lateralRoutesOf, otherBoxesOf, type Box } from './connector-sides.js';
+import { chooseGluePoints, lateralRoutesOf, otherBoxesOf, straightenedLinks, type Box } from './connector-sides.js';
 import { boundsOf, subgraphsOuterFirst } from './flowchart-geometry.js';
 import { GLUE } from './odf-connector-route.js';
 import { labelledFigure } from './labelled-figure.js';
@@ -231,17 +231,20 @@ function nodeStyle(node: FlowNode, box: Box): string {
   return `${keys.join(';')};`;
 }
 
+/** Where the label of a straightened link sits, from -1 (its source) to 1 (its target). */
+const STRAIGHT_LABEL_AT = -0.4;
+
 /** Where an edge attaches to its two cells, in each cell's own frame (draw.io's `exitX`/`entryX`...). */
 interface Attachment {
   exit: { x: number; y: number };
   entry: { x: number; y: number };
 }
 
-/** The style of a link, with the points it leaves and enters by when they are fixed. */
-function edgeStyle(edge: FlowEdge, attachment: Attachment | undefined): string {
+/** The style of a link, with the points it leaves and enters by when they are fixed; `straight`: one line, no bend. */
+function edgeStyle(edge: FlowEdge, attachment: Attachment | undefined, straight: boolean): string {
   const kind = LINE_BY_EDGE[edge.type as Exclude<EdgeType, 'invisible'>] ?? LINE_BY_EDGE.arrow;
   const keys = [
-    'edgeStyle=orthogonalEdgeStyle',
+    straight ? 'edgeStyle=none' : 'edgeStyle=orthogonalEdgeStyle',
     'rounded=0',
     'orthogonalLoop=1',
     'jettySize=auto',
@@ -336,6 +339,7 @@ export function translateToDrawio(flowchart: Flowchart, dagreLayout: LayoutResul
   const { warnings } = options;
   // A further link between two nodes already joined goes round them, on its own lane (`parallel-edges.ts`).
   const { layout, routes: lateral } = withLateralRoutes(dagreLayout, lateralRoutesOf(flowchart, dagreLayout, DRAWIO_JETTY_PX));
+  const straightened = straightenedLinks(flowchart, layout, lateral, DRAWIO_JETTY_PX);
   const bounds = boundsOf(layout);
   const shift = (box: Box): Box => ({
     x: box.x - bounds.minX + ORIGIN_MARGIN_PX,
@@ -498,7 +502,12 @@ export function translateToDrawio(flowchart: Flowchart, dagreLayout: LayoutResul
     const parent = container !== undefined ? (cellIds.get(container) ?? '1') : '1';
     const origin = container !== undefined ? absolute.get(container) : undefined;
     const relative = plan.points.map((p) => (origin ? { x: p.x - origin.x, y: p.y - origin.y } : p));
-    cells.push(edgeCell(`e${plan.index + 1}`, parent, labelHtml(edge.labelRuns), edgeStyle(edge, attachments.get(plan)), plan.source, plan.target, relative));
+    const straight = straightened.has(plan.index);
+    // Two straightened links cross in the middle: each keeps its label nearer its own source.
+    const labelAt = straight ? STRAIGHT_LABEL_AT : undefined;
+    cells.push(
+      edgeCell(`e${plan.index + 1}`, parent, labelHtml(edge.labelRuns), edgeStyle(edge, attachments.get(plan), straight), plan.source, plan.target, relative, labelAt),
+    );
   }
   if (invisible > 0) {
     warnings.push(`${invisible} invisible link${invisible === 1 ? '' : 's'} (\`~~~\`) not written: they only spaced the layout.`);

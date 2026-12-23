@@ -82,7 +82,7 @@ function crossesBox(a: LayoutPoint, b: LayoutPoint, box: LayoutBox): boolean {
 }
 
 /** Whether two segments run along the same line for more than a point (a crossing is fine). */
-function runAlong(a1: LayoutPoint, a2: LayoutPoint, b1: LayoutPoint, b2: LayoutPoint): boolean {
+export function runAlong(a1: LayoutPoint, a2: LayoutPoint, b1: LayoutPoint, b2: LayoutPoint): boolean {
   const overlap = (p: number, q: number, r: number, s: number): number =>
     Math.min(Math.max(p, q), Math.max(r, s)) - Math.max(Math.min(p, q), Math.min(r, s));
   const horizontal = (p: LayoutPoint, q: LayoutPoint): boolean => Math.abs(p.y - q.y) < 0.5;
@@ -105,7 +105,7 @@ function samePoint(p: LayoutPoint, q: LayoutPoint): boolean {
 type Segment = [LayoutPoint, LayoutPoint];
 
 /** The segments of a polyline. */
-function segments(points: ReadonlyArray<LayoutPoint>): Segment[] {
+export function segments(points: ReadonlyArray<LayoutPoint>): Segment[] {
   return points.slice(1).map((p, i) => [points[i]!, p]);
 }
 
