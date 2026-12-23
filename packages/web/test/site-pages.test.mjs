@@ -335,6 +335,8 @@ test('each converter page describes itself as JSON-LD, its questions as the read
       const app = data['@graph'].find((node) => node['@type'] === 'WebApplication');
       assert.equal(app.url, `${SITE}${page.path[lang]}`);
       assert.equal(app.inLanguage, LANGUAGE_INFO[lang].tag);
+      const site = data['@graph'].find((node) => node['@type'] === 'WebSite');
+      assert.equal(site?.url, page === PAGES[0] ? SITE : undefined, `${page.id} ${lang}: only the home page names the site`);
       const faq = data['@graph'].find((node) => node['@type'] === 'FAQPage');
       assert.equal(faq?.mainEntity.length ?? 0, page.faq.length, `${page.id} ${lang}`);
     }

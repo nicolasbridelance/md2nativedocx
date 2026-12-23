@@ -5,7 +5,7 @@ import { MERMAID_CONFORMANCE as C, MERMAID_CLEAN_PERCENT as P } from '../mermaid
 /** @type {import('./en.mjs').Messages} */
 export const messages = {
   lang: 'es',
-  eyebrow: 'Gratuito y de código abierto · dominio público',
+  eyebrow: 'Gratuito y de código abierto (CC0) · convertido en su ordenador',
   proofShapes: 'Cada cuadro es una forma de Word que puede reescribir y mover',
   proofSmartArt: 'SmartArt y gráficos de Word con datos editables',
   // The drawing beside the heading: a flowchart's three boxes, and their Mermaid source.
@@ -128,6 +128,8 @@ export const messages = {
   faqOneA: 'Sí. Pegue el código Mermaid solo, con o sin su cerca ```mermaid, o abra un archivo .mmd (.puml para PlantUML). Obtendrá un documento de Word con ese diagrama; Copiar para Word lo pone en el portapapeles, para pegarlo en un documento que ya tenga.',
   faqPrivateQ: '¿Se envía mi documento a un servidor?',
   faqPrivateA: 'No. La página descarga una vez Pandoc y el motor de diagramas, y luego convierte en su ordenador. Su texto nunca sale del navegador, lo que puede comprobar en sus herramientas de desarrollo: la página no tiene permitido contactar con ningún otro sitio.',
+  faqOpenQ: '¿Es de código abierto? ¿Puedo usarlo en el trabajo?',
+  faqOpenA: 'Sí a las dos preguntas. Todo el código está en GitHub, en el dominio público (CC0): úselo, modifíquelo y compártalo, también con fines comerciales, sin pedir permiso ni pagar. No hay cuenta, ni marca de agua, ni contador de visitas. La conversión se hace en su propio ordenador, en este sitio igual que en la extensión de VS Code y en la línea de comandos.',
   faqFormatsQ: '¿Puedo obtener PowerPoint o LibreOffice en lugar de Word?',
   faqFormatsA: 'Sí. PowerPoint (.pptx) da una diapositiva por diagrama, hecha de formas editables. LibreOffice (.odt) dibuja los diagramas de flujo como formas nativas de LibreOffice; los demás tipos de diagramas aún no se dibujan allí.',
   faqDocumentQ: '¿Se convierte bien el resto del documento?',
@@ -207,8 +209,8 @@ export const messages = {
 /** Each page's own text (site-pages.mjs, PageText). */
 export const pageText = {
   'markdown-to-word': {
-    title: 'Markdown a Word, diagramas Mermaid como formas editables',
-    description: 'Conversor gratuito de Markdown a Word (.docx) que convierte los diagramas Mermaid y PlantUML en formas, SmartArt y gráficos de Word editables, no en imágenes. Funciona por completo en su navegador: no se envía nada.',
+    title: 'Markdown a Word, código abierto, diagramas Mermaid editables',
+    description: 'Conversor gratuito y de código abierto de Markdown a Word (.docx). Los diagramas Mermaid y PlantUML se convierten en formas nativas, SmartArt y gráficos de Word editables, no en imágenes. Funciona en su navegador: no se envía nada.',
     titleLead: 'El mismo documento,',
     titleAccent: 'en Markdown y en Word',
     tagline: 'Escriba en Markdown, comparta en Word, vuelva a Markdown. Tablas, ecuaciones, revisiones y diagramas Mermaid o PlantUML siguen siendo editables, en los dos sentidos.',
@@ -216,8 +218,8 @@ export const pageText = {
     catalogText: 'Un documento completo, con sus diagramas como formas, SmartArt y gráficos de Word.',
   },
   'mermaid-to-word': {
-    title: 'Mermaid a Word, como formas editables en lugar de una imagen',
-    description: 'Convierta un diagrama Mermaid a Word (.docx) como formas nativas con flechas unidas, SmartArt o gráficos de Word, en lugar de un PNG. O cópielo directamente en su documento. Gratis, en su navegador.',
+    title: 'Mermaid a Word, código abierto, como formas nativas editables',
+    description: 'Conversor de Mermaid a Word gratuito y de código abierto: formas nativas, SmartArt o gráficos editables. Descargue el .docx o copie el diagrama en Word. Funciona en su navegador: su diagrama se queda en su dispositivo.',
     titleLead: 'Mermaid a Word,',
     titleAccent: 'como formas editables',
     tagline: 'Pegue un diagrama Mermaid y obtenga un documento de Word en el que cada cuadro es una forma real de Word y cada flecha sigue unida. O cópielo directamente en el documento que está escribiendo. No una imagen.',

@@ -1,5 +1,8 @@
 # @md2nativedocx/mcp
 
+Your AI assistant writes Markdown, you get a Word document (or a PDF), its Mermaid and PlantUML diagrams editable in
+Word. Open source (CC0), and the server runs on your own computer. Guide: <https://md2nativedocx.com/mcp-server/>.
+
 MCP server (stdio) over md2nativedocx. Two tools, no document logic of its own:
 
 | Tool | Does | Calls |

@@ -49,13 +49,13 @@ export const PAGES = [
     id: 'markdown-to-word',
     path: { en: '', fr: 'fr/', de: 'de/', es: 'es/', ru: 'ru/', zh: 'zh/', ar: 'ar/' },
     format: null,
-    faq: ['Native', 'Types', 'One', 'Private', 'Formats', 'Document'],
+    faq: ['Native', 'Types', 'One', 'Private', 'Open', 'Formats', 'Document'],
   }),
   withText({
     id: 'mermaid-to-word',
     path: { en: 'mermaid-to-word/', fr: 'fr/mermaid-vers-word/', de: 'de/mermaid-in-word/', es: 'es/mermaid-a-word/', ru: 'ru/mermaid-to-word/', zh: 'zh/mermaid-to-word/', ar: 'ar/mermaid-to-word/' },
     format: 'docx',
-    faq: ['One', 'Paste', 'Native', 'Types', 'Private'],
+    faq: ['One', 'Paste', 'Native', 'Types', 'Private', 'Open'],
   }),
   withText({
     id: 'plantuml-to-word',

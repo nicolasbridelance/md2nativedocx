@@ -10,7 +10,7 @@ import { MERMAID_CONFORMANCE as C, MERMAID_CLEAN_PERCENT as P } from '../mermaid
 
 export const messages = {
   lang: 'en',
-  eyebrow: 'Free and open source · public domain',
+  eyebrow: 'Free and open source (CC0) · converted on your own computer',
   proofShapes: 'Every box is a Word shape you can retype and move',
   proofSmartArt: 'SmartArt and Word charts with editable data',
   // The drawing beside the heading: a flowchart's three boxes, and their Mermaid source.
@@ -135,6 +135,8 @@ export const messages = {
   faqOneA: 'Yes. Paste the Mermaid code alone, with or without its ```mermaid fence, or open a .mmd file (a .puml one for PlantUML). You get a Word document holding that diagram; Copy for Word puts it on the clipboard instead, to paste into a document you already have.',
   faqPrivateQ: 'Is my document sent to a server?',
   faqPrivateA: 'No. The page downloads Pandoc and the diagram engine once, then converts on your computer. Your text never leaves the browser, which you can check in its developer tools: the page is not allowed to contact any other site.',
+  faqOpenQ: 'Is it open source, and can I use it at work?',
+  faqOpenA: 'Yes to both. All the code is on GitHub, in the public domain (CC0): use it, change it and share it, for commercial work too, without asking or paying. There is no account, no watermark and no visit counter. The conversion runs on your own computer, on this site as in the VS Code extension and on the command line.',
   faqFormatsQ: 'Can I get PowerPoint or LibreOffice instead of Word?',
   faqFormatsA: 'Yes. PowerPoint (.pptx) gives one slide per diagram, made of editable shapes. LibreOffice (.odt) draws flowcharts as native LibreOffice shapes; the other diagram types are not drawn there yet.',
   faqDocumentQ: 'Does the rest of the document convert properly?',
@@ -214,8 +216,8 @@ export const messages = {
 /** Each page's own text (site-pages.mjs, PageText). */
 export const pageText = {
   'markdown-to-word': {
-    title: 'Markdown to Word, Mermaid diagrams as editable shapes',
-    description: 'Free Markdown to Word (.docx) converter that turns Mermaid and PlantUML diagrams into editable Word shapes, SmartArt and charts, not images. Runs entirely in your browser: nothing is sent anywhere.',
+    title: 'Open-source Markdown to Word, with editable Mermaid diagrams',
+    description: 'Free, open-source Markdown to Word (.docx) converter. Mermaid and PlantUML diagrams become native, editable Word shapes, SmartArt and charts, not images. It runs in your browser, on your own computer: nothing is sent anywhere.',
     titleLead: 'The same document,',
     titleAccent: 'in Markdown and in Word',
     tagline: 'Write in Markdown, share in Word, come back to Markdown. Tables, equations, tracked changes and Mermaid or PlantUML diagrams stay editable, both ways.',
@@ -223,8 +225,8 @@ export const pageText = {
     catalogText: 'A whole document, its diagrams as Word shapes, SmartArt and charts.',
   },
   'mermaid-to-word': {
-    title: 'Mermaid to Word (.docx) with editable diagrams',
-    description: 'Convert Mermaid to editable Word shapes, SmartArt or charts in your browser. Download a .docx or copy the diagram into Word. Your diagram stays on your device.',
+    title: 'Mermaid to Word, open source, as native editable shapes',
+    description: 'Free, open-source Mermaid to Word converter: native, editable shapes, SmartArt or charts. Download a .docx or copy the diagram into Word. It runs in your browser: your diagram stays on your device.',
     titleLead: 'Mermaid to Word,',
     titleAccent: 'as shapes you can edit',
     tagline: 'Paste a Mermaid flowchart and download the .docx. In desktop Word, rename a step and drag it to one side. Watch the arrows follow.',

@@ -244,6 +244,29 @@ Objectif du 2026-12-08 pour chacune des requêtes exactes `md word`, `md docx`, 
 `mmd pptx` : atteindre la première place organique, sans publicité, et figurer parmi les trois outils
 que l’IA de Google recommande dès sa première réponse. Premier marché proposé : France, en français.
 
+### Pourquoi le site n'est pas premier, même sur son nom (constat du 2026-12-23)
+
+Rien ne bloque côté site : 112 pages en HTTP 200, canoniques et langues cohérentes, le nom dans chaque titre, sitemap sans
+dates artificielles (#45). Mais le domaine n'existe que depuis le 2026-12-06 et presque aucun site tiers n'y mène. Pour le nom,
+les pages de github.com passent devant, dont [la présentation de septembre chez Mermaid](https://github.com/orgs/mermaid-js/discussions/8224),
+écrite avant le site et qui ne le cite pas. Pour « word mermaid open source », le site ne disait « open source » dans aucun titre.
+
+- [x] Titres et descriptions de l'accueil et de Mermaid → Word (sept langues), question « Est-ce open source ? », nom du site et
+  dépôt en JSON-LD (`WebSite`, `SoftwareSourceCode`), `llms.txt`, README, descriptions et mots-clés des paquets (2026-12-23).
+  L'audit conseillait d'attendre le 1er janvier pour toucher aux titres ; changés avant, sur demande du mainteneur, l'échantillon
+  étant trop petit pour servir de témoin. **Nouvelle fenêtre de mesure : 28 jours à partir du 2026-12-24.**
+- [ ] **Mettre à jour la discussion Mermaid #8224** (texte devenu faux par omission, règle du §1) : le site en tête, puis l'état actuel.
+  Accord du mainteneur demandé le 2026-12-23. Un utilisateur y dit s'être servi du projet pour son architecture : lui demander
+  avant de le citer (MD-33).
+- [ ] Description et sujets du dépôt GitHub : y dire « open source » et « local » (même accord).
+- [ ] Relancer la [PR Mermaid #8829](https://github.com/mermaid-js/mermaid/pull/8829) (page des intégrations), sans réponse depuis le
+  2026-12-05 : c'est le lien le plus pertinent à obtenir.
+- [ ] Demander l'indexation de l'accueil et de Mermaid → Word dans Search Console une fois les nouveaux titres en ligne, puis relever
+  `md2nativedocx`, `word mermaid open source`, `word mermaid native`, `mermaid to word open source` le 2027-01-07 et le 2027-01-21.
+- [ ] Publier les paquets avec leurs nouvelles descriptions (prochaine version : npm et les boutiques ne les montrent qu'alors).
+
+### Relevés et requêtes visées
+
 - [ ] **Relever Search Console et Bing Webmaster chaque jour** (décidé par le mainteneur le 2026-12-15 : pas de
   conflit avec la décision « pas de compteur sur le site » du 2026-12-05, qui citait déjà Search Console comme source
   d'audience ; rien ne change sur le site, on lit ce que les moteurs savent déjà). Impressions, clics et position
@@ -274,6 +297,48 @@ que l’IA de Google recommande dès sa première réponse. Premier marché prop
   « Télécharger ce guide en Word » lié au DOCX de leur version publiée. Viser dix manuels qui
   l’adoptent et documentent leur conversion. Proposer aussi le convertisseur au
   [répertoire des intégrations communautaires Mermaid](https://mermaid.js.org/ecosystem/integrations-community.html).
+
+### Adoption : ce qu'on retient des audits du 2026-12-19
+
+Audits de Codex (référencement, Lighthouse, fiches, adoption), en local dans `.git/info/` : ils contiennent des mesures privées, ne
+pas les publier. Les identifiants MD-xx renvoient à leur tableau. Rien ici n'est une décision d'architecture.
+
+**D'abord, la preuve et les personnes**
+- [ ] **Trois Word à télécharger** (MD-04) : incident, projet et qualité sont prêts dans le dossier local, essayés dans Word 16.
+  Revue visuelle, puis les mettre sur le site avec leur Markdown.
+- [ ] **Galerie par métier** (MD-05) : jusqu'à 12 documents, chacun avec « Essayer », « Télécharger le Word », « Voir le Markdown ».
+  Commencer par ces trois et réutiliser les six documents vitrines ; pas de pages quasi identiques.
+- [ ] **Vidéo de 15 à 30 s dans Word** (MD-06) : choisir une forme, changer son texte, la déplacer, ses flèches suivent.
+- [ ] **Cinq essais avec de vraies personnes** (MD-03, MD-07 ; mainteneur) : sans leur expliquer Mermaid, noter le premier blocage,
+  puis demander à J+14 si elles ont refait un document. C'est la mesure qui manque le plus.
+- [ ] **Parcours « réponse d'une IA → rapport Word »** (MD-10, MD-22) : essayer la copie depuis trois assistants, bouton et sélection,
+  puis un exemple de bout en bout. Le collage actuel d'abord ; une extension de navigateur (MD-24) seulement s'il ne suffit pas.
+
+**Fiches et distribution**
+- [ ] **VS Code et Open VSX** (MD-11) : en tête du README, un avant/après en anglais avec une forme sélectionnée et le ruban visible,
+  avant le tableau ; lien vers le guide ; `preview.png` (6 136 px de haut) plus bas.
+- [ ] **npm** (MD-12) : descriptions et mots-clés faits le 2026-12-23. Restent les titres des README, un exemple TypeScript court
+  dans celui de `core`, un exemple d'appel et de réponse dans celui de `mcp`.
+- [ ] **Obsidian** (MD-13) : la soumission du 2026-12-10 n'apparaît pas au catalogue ; voir son état. Préciser dans la description que
+  SmartArt ne vaut que pour Word ; ajouter une capture au README.
+- [ ] **Annuaires MCP** (MD-31) et **guides pour agents et CI** (MD-25) : critères de chaque annuaire, recettes essayées.
+- [ ] **Fiche pour les DSI** (MD-29) : déploiement, confidentialité et hors connexion, vérifiés canal par canal ; partir de
+  `docs/compliance/`. C'est la page qui porte le mieux « local, privé, open source ».
+- [ ] **Démonstrations pour les communautés** (MD-30 : Obsidian, VS Code, Mermaid, PlantUML, DEV) : un texte par lieu, selon ses
+  règles, avec l'accord du mainteneur avant chaque envoi.
+
+**Vitesse du site sur téléphone** (Lighthouse, un seul passage : refaire trois passages avant et après)
+- [ ] JavaScript de départ, 417 Kio (MD-14) : charger à la demande ce qui sert à ouvrir un fichier, coller du Word ou exporter.
+- [ ] Feuille de style et polices (MD-15) : première partie compacte, le reste ensuite ; droite à gauche comprise.
+- [ ] `pandoc.wasm`, 16,5 Mio (MD-16) : essayer le chargement au premier geste ; garder l'actuel si l'attente du premier export est trop longue.
+- [ ] Mermaid → Word sur ordinateur : `#convert` se déplace au chargement (CLS 0,18 en anglais, 0,16 en arabe) ; trouver la cause.
+  Objectifs : LCP de 2,5 s au plus, CLS de 0,10 au plus.
+
+**À étudier ensuite, non engagé** : bilan de conversion chiffré sur le document de la personne (MD-08, MD-21), prévenir avant
+conversion (MD-20), présentations et chartes (MD-09, MD-35, MD-36), pages A4 dans l'aperçu (MD-18), préférences locales (MD-19),
+export d'une sélection (MD-23), lots (MD-26), galerie de preuves datées par type (MD-27, MD-28), insertion puis régénération d'un
+diagramme dans un long Word (MD-34 : l'éditeur du volet, point 0bis, en couvre déjà une partie).
+Écartés : inscription, filigrane, quotas, compteurs ou témoignages inventés, collecte de données.
 
 ## Retours d'usage : échantillon de diagrammes réels (2026-11-30)
 

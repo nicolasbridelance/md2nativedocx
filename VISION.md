@@ -22,6 +22,16 @@ repo*: [`AGENTS.md`](AGENTS.md). *What is open*: [`TODO.md`](TODO.md). *What shi
 If this file and the spec disagree, the spec wins until the maintainer decides otherwise; a step that changes an
 architecture or a public contract still goes through an ADR first.
 
+## Who it is for first
+
+A working hypothesis, to be tested with real people rather than a decision: **someone who writes a report with an AI
+assistant and hands it to a person who must change it in Word**, diagrams included. That reader can check the promise
+alone, in half a minute: open the file, move a shape, watch its arrows follow. Developers, architects, consultants,
+Obsidian and LibreOffice users, researchers and organisations with strict confidentiality rules come through the same door.
+
+What counts is not downloads, which robots inflate, but **people who edit their first document, then come back to make
+a second one**.
+
 ## Three principles
 
 1. **Nothing lost, said precisely.** On a declared scope, Markdown → Word → Markdown gives back the same document: a
@@ -31,7 +41,10 @@ architecture or a public contract still goes through an ADR first.
    said publicly only for what the test covers.
 2. **No editor is mandatory.** Word, VS Code, the browser, the CLI and an AI agent can each change the document on
    their own. Add-ins improve the experience; they never condition interoperability.
-3. **No lock-in.** Open formats, a documented API, CC0, no required proprietary service, no analytics.
+3. **No lock-in, nothing sent.** Open source in the public domain (CC0), open formats, a documented API, no required
+   proprietary service. Documents are converted on the person's own computer: no account, no upload, no analytics, no
+   watermark, no artificial quota. This is a reason to choose the project, so it is said up front, not only in the
+   privacy policy.
 
 ## How it is built
 
@@ -48,6 +61,15 @@ architecture or a public contract still goes through an ADR first.
 The detailed leanings for the round trip (fidelity levels, permissive import, three-way reconciliation, stable
 identifiers) live in [`docs/specs/03-v3-human-editing-roundtrip-spec.md`](docs/specs/03-v3-human-editing-roundtrip-spec.md),
 appendix A.
+
+## How it makes itself known
+
+- **Show before telling.** A real Word file anyone can open and change comes before a list of features.
+- **Only what is true and checked.** No invented figure or testimonial, no promise of perfect fidelity, limits said
+  plainly, no competitor named.
+- **Useful pages, not many pages.** A new page exists because it holds an example or an answer the others do not.
+- **Being recommended by others** is what the project lacks most; it is earned with examples, guides and presence where
+  people already work, not with advertising.
 
 ## Horizons
 

@@ -10,7 +10,7 @@ import { MERMAID_CONFORMANCE as C, MERMAID_CLEAN_PERCENT as P } from '../mermaid
 
 export const messages = {
   lang: 'ar',
-  eyebrow: 'مجاني ومفتوح المصدر · ملك عام',
+  eyebrow: 'مجاني ومفتوح المصدر (CC0) · يجري التحويل على حاسوبك',
   proofShapes: 'كل مربع شكل من أشكال Word يمكنك إعادة كتابته وتحريكه',
   proofSmartArt: 'رسومات SmartArt ومخططات Word ببيانات قابلة للتعديل',
   heroDraft: 'مسودة',
@@ -131,6 +131,8 @@ export const messages = {
   faqOneA: 'نعم. الصق شيفرة Mermaid وحدها، مع سياج ```mermaid أو بدونه، أو افتح ملف ‎.mmd (أو ‎.puml لـ PlantUML). تحصل على مستند Word يحوي ذلك المخطط؛ أما «نسخ إلى Word» فيضعه في الحافظة بدلًا من ذلك، للصقه في مستند لديك.',
   faqPrivateQ: 'هل يُرسَل مستندي إلى خادم؟',
   faqPrivateA: 'لا. تنزّل الصفحة Pandoc ومحرك المخططات مرة واحدة، ثم تحوّل على حاسوبك. لا يغادر نصك المتصفح، ويمكنك التحقق من ذلك في أدوات المطور: الصفحة غير مسموح لها بالاتصال بأي موقع آخر.',
+  faqOpenQ: 'هل هو مفتوح المصدر، وهل يمكنني استخدامه في العمل؟',
+  faqOpenA: 'نعم للسؤالين. الشيفرة كلها على GitHub وفي الملك العام (CC0): استخدمها وعدّلها وشاركها، ولأغراض تجارية أيضًا، دون استئذان أو دفع. لا حساب، ولا علامة مائية، ولا عدّاد زيارات. يجري التحويل على حاسوبك، في هذا الموقع كما في إضافة VS Code وسطر الأوامر.',
   faqFormatsQ: 'هل يمكنني الحصول على PowerPoint أو LibreOffice بدلًا من Word؟',
   faqFormatsA: 'نعم. يعطي PowerPoint (‎.pptx) شريحة لكل مخطط، مكونة من أشكال قابلة للتعديل. ويرسم LibreOffice (‎.odt) المخططات الانسيابية أشكالًا أصلية في LibreOffice؛ أما أنواع المخططات الأخرى فلا تُرسم فيه بعد.',
   faqDocumentQ: 'هل يُحوَّل باقي المستند كما ينبغي؟',
@@ -208,8 +210,8 @@ export const messages = {
 /** Each page's own text (site-pages.mjs, PageText). */
 export const pageText = {
   'markdown-to-word': {
-    title: 'من Markdown إلى Word، مخططات Mermaid أشكالًا قابلة للتعديل',
-    description: 'محوّل مجاني من Markdown إلى Word (‎.docx) يحوّل مخططات Mermaid وPlantUML إلى أشكال Word ورسومات SmartArt ومخططات قابلة للتعديل، لا إلى صور. يعمل كليًا في متصفحك: لا يُرسَل شيء إلى أي مكان.',
+    title: 'من Markdown إلى Word، مفتوح المصدر، بمخططات Mermaid قابلة للتعديل',
+    description: 'محوّل مجاني ومفتوح المصدر من Markdown إلى Word (‎.docx). تصبح مخططات Mermaid وPlantUML أشكال Word أصلية ورسومات SmartArt ومخططات قابلة للتعديل، لا صورًا. يعمل في متصفحك: لا يُرسَل شيء إلى أي مكان.',
     titleLead: 'المستند نفسه،',
     titleAccent: 'في Markdown وفي Word',
     tagline: 'اكتب بـMarkdown، وشارك في Word، ثم عُد إلى Markdown. تبقى الجداول والمعادلات والمراجعات ومخططات Mermaid أو PlantUML قابلة للتعديل، في الاتجاهين.',
@@ -217,8 +219,8 @@ export const pageText = {
     catalogText: 'مستند كامل، ومخططاته أشكال Word ورسومات SmartArt ومخططات.',
   },
   'mermaid-to-word': {
-    title: 'من Mermaid إلى Word (‎.docx) بمخططات قابلة للتعديل',
-    description: 'حوّل Mermaid إلى أشكال Word أو رسومات SmartArt أو مخططات قابلة للتعديل في متصفحك. نزّل ملف ‎.docx أو انسخ المخطط إلى Word. يبقى مخططك على جهازك.',
+    title: 'من Mermaid إلى Word، مفتوح المصدر، بأشكال أصلية قابلة للتعديل',
+    description: 'محوّل مجاني ومفتوح المصدر من Mermaid إلى Word: أشكال أصلية أو رسومات SmartArt أو مخططات قابلة للتعديل. نزّل ملف ‎.docx أو انسخ المخطط إلى Word. يعمل في متصفحك: يبقى مخططك على جهازك.',
     titleLead: 'من Mermaid إلى Word،',
     titleAccent: 'أشكالًا يمكنك تعديلها',
     tagline: 'الصق مخططًا انسيابيًا من Mermaid ونزّل ملف ‎.docx الناتج. في Word لسطح المكتب، أعد تسمية خطوة واسحبها جانبًا. وشاهد الأسهم تتبعها.',

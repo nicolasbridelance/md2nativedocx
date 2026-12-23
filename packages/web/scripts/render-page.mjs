@@ -182,7 +182,7 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
       catalog,
       elsewhere: toolTiles(lang, href, { converter: false }),
       textLinks: textLinks(lang, href),
-      structuredData: structuredData({ url: `${siteUrl}${path}`, lang, name: `md2nativedocx: ${t.title}`, description: t.description, questions }),
+      structuredData: structuredData({ url: `${siteUrl}${path}`, lang, name: `md2nativedocx: ${t.title}`, description: t.description, questions, website: home ? siteUrl : undefined }),
     },
     t,
     lang,
@@ -191,11 +191,12 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
 
 /**
  * The page described for search engines and AI assistants (schema.org JSON-LD): a free web application, and
- * the page's questions with their answers, the same words the reader sees. Every `<` is written as <,
+ * the page's questions with their answers, the same words the reader sees. The home page also names the site
+ * (WebSite, what a search engine shows as the site's name) and where its source code is. Every `<` is written as <,
  * so no text can close the script element.
- * @param {{ url: string, lang: Language, name: string, description: string, questions: { q: string, a: string }[] }} page
+ * @param {{ url: string, lang: Language, name: string, description: string, questions: { q: string, a: string }[], website?: string }} page
  */
-function structuredData({ url, lang, name, description, questions }) {
+function structuredData({ url, lang, name, description, questions, website }) {
   const tag = LANGUAGE_INFO[lang].tag;
   const graph = [
     {
@@ -214,6 +215,19 @@ function structuredData({ url, lang, name, description, questions }) {
       // The repository only: a converter page links the stores through the tool pages, never directly.
       sameAs: ['https://github.com/nicolasbridelance/md2nativedocx'],
     },
+    ...(website
+      ? [
+          { '@type': 'WebSite', '@id': `${website}#website`, name: 'md2nativedocx', alternateName: ['md2nativedocx.com', 'md to native docx'], url: website },
+          {
+            '@type': 'SoftwareSourceCode',
+            '@id': `${website}#source`,
+            name: 'md2nativedocx',
+            codeRepository: 'https://github.com/nicolasbridelance/md2nativedocx',
+            programmingLanguage: 'TypeScript',
+            license: 'https://creativecommons.org/publicdomain/zero/1.0/',
+          },
+        ]
+      : []),
     ...(questions.length > 0
       ? [{
           '@type': 'FAQPage',

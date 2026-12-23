@@ -9,6 +9,9 @@
 **Write in Markdown. Hand over a Word document that is Word through and through: every part of it is the
 Word feature someone would have used by hand, so the people who receive it can keep working on it in Word.**
 
+**Free and open source, in the public domain (CC0). Converted on your own computer: no account, no upload, no
+analytics.**
+
 Most converters stop at "the text is there". A heading looks like a heading, but the table of figures is
 empty; a diagram is a picture; "see Figure 3" is typed text that goes wrong as soon as a figure moves; a
 reviewer's remark is a line in brackets. `md2nativedocx` goes further: it writes each thing **natively**.

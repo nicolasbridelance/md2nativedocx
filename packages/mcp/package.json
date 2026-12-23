@@ -1,7 +1,24 @@
 {
   "name": "@md2nativedocx/mcp",
   "version": "0.14.0",
-  "description": "MCP server for md2nativedocx: Markdown with Mermaid and PlantUML diagrams to Word with native, editable shapes. render_diagram and convert_document tools, each run in a child process killed at a deadline.",
+  "description": "Open-source MCP server that runs on your computer: an AI assistant turns its Markdown into a Word document (.docx) or a PDF, Mermaid and PlantUML diagrams as native, editable Word shapes, SmartArt and charts.",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "markdown-to-word",
+    "markdown-to-docx",
+    "markdown-to-pdf",
+    "mermaid-to-word",
+    "mermaid",
+    "plantuml",
+    "docx",
+    "word",
+    "pdf",
+    "editable",
+    "open-source",
+    "privacy"
+  ],
   "homepage": "https://md2nativedocx.com/mcp-server/",
   "license": "CC0-1.0",
   "repository": {

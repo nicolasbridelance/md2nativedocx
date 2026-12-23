@@ -1,7 +1,7 @@
 {
   "name": "@md2nativedocx/core",
   "version": "0.14.0",
-  "description": "Diagram engine of md2nativedocx (Markdown to native Word): all 32 Mermaid diagram types and 14 PlantUML ones. Pure TypeScript: diagram text -> AST -> layout -> native, editable OOXML/DrawingML shapes for Word, ODF shapes or draw.io pages. No Pandoc, VS Code, or Office.js knowledge.",
+  "description": "Open-source engine that turns Mermaid and PlantUML text into native, editable Word shapes (OOXML/DrawingML), SmartArt and charts, ODF shapes or draw.io pages. Pure TypeScript, for Node.js and the browser, without Pandoc.",
   "keywords": [
     "mermaid",
     "plantuml",
@@ -16,7 +16,11 @@
     "diagram",
     "flowchart",
     "editable",
-    "native-shapes"
+    "native-shapes",
+    "typescript",
+    "odf",
+    "drawio",
+    "open-source"
   ],
   "homepage": "https://md2nativedocx.com/developers/",
   "license": "CC0-1.0",

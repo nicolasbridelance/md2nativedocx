@@ -6,6 +6,8 @@ OOXML/DrawingML XML string (shapes, SmartArt, charts), ODF drawing XML or a draw
 [`@md2nativedocx/pandoc-filter`](https://www.npmjs.com/package/@md2nativedocx/pandoc-filter), not
 meant to be installed directly by most users.
 
+Guide for developers, with examples: <https://md2nativedocx.com/developers/>.
+
 Looking for the actual tool? See [`@md2nativedocx/cli`](https://www.npmjs.com/package/@md2nativedocx/cli)
 or the [VS Code extension](https://marketplace.visualstudio.com/items?itemName=md2nativedocx.md2nativedocx).
 

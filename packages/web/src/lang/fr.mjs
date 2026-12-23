@@ -5,7 +5,7 @@ import { MERMAID_CONFORMANCE as C, MERMAID_CLEAN_PERCENT as P } from '../mermaid
 /** @type {import('./en.mjs').Messages} */
 export const messages = {
   lang: 'fr',
-  eyebrow: 'Gratuit et open source · domaine public',
+  eyebrow: 'Gratuit et open source (CC0) · converti sur votre ordinateur',
   proofShapes: 'Chaque boîte est une forme Word que l’on retape et déplace',
   proofSmartArt: 'SmartArt et graphiques Word aux données modifiables',
   // The drawing beside the heading: a flowchart's three boxes, and their Mermaid source.
@@ -128,6 +128,8 @@ export const messages = {
   faqOneA: 'Oui. Collez le code Mermaid seul, avec ou sans sa clôture ```mermaid, ou ouvrez un fichier .mmd (.puml pour PlantUML). Vous obtenez un document Word qui contient ce diagramme ; Copier pour Word le place plutôt dans le presse-papiers, à coller dans un document existant.',
   faqPrivateQ: 'Mon document est-il envoyé à un serveur ?',
   faqPrivateA: 'Non. La page télécharge une fois Pandoc et le moteur de diagrammes, puis convertit sur votre ordinateur. Votre texte ne quitte pas le navigateur, ce que ses outils de développement permettent de vérifier : la page n’a le droit de contacter aucun autre site.',
+  faqOpenQ: 'Est-ce open source, et puis-je l’utiliser au travail ?',
+  faqOpenA: 'Oui, deux fois. Tout le code est sur GitHub, dans le domaine public (CC0) : utilisez-le, modifiez-le et partagez-le, y compris pour un usage commercial, sans demander ni payer. Pas de compte, pas de filigrane, pas de compteur de visites. La conversion se fait sur votre ordinateur, sur ce site comme dans l’extension VS Code et en ligne de commande.',
   faqFormatsQ: 'Puis-je obtenir du PowerPoint ou du LibreOffice plutôt que du Word ?',
   faqFormatsA: 'Oui. PowerPoint (.pptx) donne une diapositive par diagramme, faite de formes modifiables. LibreOffice (.odt) dessine les organigrammes en formes LibreOffice natives ; les autres types de diagrammes n’y sont pas encore dessinés.',
   faqDocumentQ: 'Le reste du document est-il bien converti ?',
@@ -207,8 +209,8 @@ export const messages = {
 /** Each page's own text (site-pages.mjs, PageText). */
 export const pageText = {
   'markdown-to-word': {
-    title: 'Markdown vers Word, diagrammes Mermaid en formes modifiables',
-    description: 'Convertisseur gratuit de Markdown vers Word (.docx) qui transforme les diagrammes Mermaid et PlantUML en formes Word, SmartArt et graphiques modifiables, pas en images. Tout se passe dans votre navigateur : rien n’est envoyé.',
+    title: 'Markdown vers Word, open source, diagrammes Mermaid modifiables',
+    description: 'Convertisseur gratuit et open source de Markdown vers Word (.docx). Les diagrammes Mermaid et PlantUML deviennent des formes Word natives, des SmartArt et des graphiques modifiables, pas des images. Tout se passe dans votre navigateur : rien n’est envoyé.',
     titleLead: 'Le même document,',
     titleAccent: 'en Markdown et en Word',
     tagline: 'Écrivez en Markdown, partagez en Word, revenez au Markdown. Tableaux, équations, révisions et diagrammes Mermaid ou PlantUML restent modifiables, dans les deux sens.',
@@ -216,8 +218,8 @@ export const pageText = {
     catalogText: 'Un document entier, ses diagrammes en formes Word, SmartArt et graphiques.',
   },
   'mermaid-to-word': {
-    title: 'Convertir Mermaid en Word (.docx) avec des formes modifiables',
-    description: 'Transformez un diagramme Mermaid en formes, SmartArt ou graphiques Word. Téléchargez le .docx ou copiez le diagramme dans Word. La conversion reste locale.',
+    title: 'Mermaid vers Word, open source, en formes natives modifiables',
+    description: 'Convertisseur Mermaid vers Word gratuit et open source : formes natives, SmartArt ou graphiques modifiables. Téléchargez le .docx ou copiez le diagramme dans Word. Tout se passe dans votre navigateur : votre diagramme reste sur votre appareil.',
     titleLead: 'Mermaid vers Word,',
     titleAccent: 'en formes modifiables',
     tagline: 'Collez un organigramme Mermaid et téléchargez le .docx. Dans Word pour ordinateur, renommez une étape et déplacez-la. Les flèches suivent.',

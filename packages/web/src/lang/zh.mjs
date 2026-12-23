@@ -8,7 +8,7 @@ import { MERMAID_CONFORMANCE as C, MERMAID_CLEAN_PERCENT as P } from '../mermaid
 /** @type {import('./en.mjs').Messages} */
 export const messages = {
   lang: 'zh',
-  eyebrow: '免费开源 · 公有领域',
+  eyebrow: '免费开源（CC0）· 在您自己的电脑上转换',
   proofShapes: '每个方框都是 Word 形状，可以改写文字、随意移动',
   proofSmartArt: 'SmartArt 和数据可编辑的 Word 图表',
   // The drawing beside the heading: a flowchart's three boxes, and their Mermaid source.
@@ -131,6 +131,8 @@ export const messages = {
   faqOneA: '可以。单独粘贴 Mermaid 代码（带不带 ```mermaid 围栏都行），或打开 .mmd 文件（PlantUML 则为 .puml 文件）。您会得到一个包含该图表的 Word 文档；“复制到 Word”则会把它放到剪贴板，以便粘贴到已有的文档中。',
   faqPrivateQ: '我的文档会被发送到服务器吗？',
   faqPrivateA: '不会。页面只下载一次 Pandoc 和图表引擎，之后在您的电脑上完成转换。您的文本从不离开浏览器，您可以在浏览器的开发者工具中验证：页面不允许连接任何其他网站。',
+  faqOpenQ: '它是开源的吗？可以在工作中使用吗？',
+  faqOpenA: '都可以。全部代码都在 GitHub 上，属于公有领域 (CC0)：您可以使用、修改和分享，包括商业用途，无需征得许可，也无需付费。没有账户，没有水印，也没有访问统计。转换在您自己的电脑上完成，本网站、VS Code 扩展和命令行都是如此。',
   faqFormatsQ: '可以生成 PowerPoint 或 LibreOffice，而不是 Word 吗？',
   faqFormatsA: '可以。PowerPoint (.pptx) 为每个图表生成一张由可编辑形状组成的幻灯片。LibreOffice (.odt) 将流程图绘制为原生 LibreOffice 形状；其他类型的图表暂时还不会在其中绘制。',
   faqDocumentQ: '文档的其余部分能正确转换吗？',
@@ -210,8 +212,8 @@ export const messages = {
 /** Each page's own text (site-pages.mjs, PageText). */
 export const pageText = {
   'markdown-to-word': {
-    title: 'Markdown 转 Word，Mermaid 图表变成可编辑的形状',
-    description: '免费的 Markdown 转 Word (.docx) 转换器，将 Mermaid 和 PlantUML 图表转换为可编辑的 Word 形状、SmartArt 和图表，而不是图片。完全在浏览器中运行：不发送任何内容。',
+    title: '开源的 Markdown 转 Word，Mermaid 图表可编辑',
+    description: '免费开源的 Markdown 转 Word (.docx) 转换器。Mermaid 和 PlantUML 图表变成可编辑的 Word 原生形状、SmartArt 和图表，而不是图片。在您的浏览器中运行：不发送任何内容。',
     titleLead: '同一份文档，',
     titleAccent: '既是 Markdown，也是 Word',
     tagline: '用 Markdown 写作，用 Word 分享，再回到 Markdown。表格、公式、修订以及 Mermaid 或 PlantUML 图表，双向都可编辑。',
@@ -219,8 +221,8 @@ export const pageText = {
     catalogText: '完整文档，图表变成 Word 形状、SmartArt 和图表。',
   },
   'mermaid-to-word': {
-    title: 'Mermaid 转 Word，生成可编辑的形状而不是图片',
-    description: '将 Mermaid 图表转换为 Word (.docx)：原生形状加相连的箭头、SmartArt 或 Word 图表，而不是 PNG。也可以直接复制到您的文档中。免费，在浏览器中完成。',
+    title: '开源的 Mermaid 转 Word，生成可编辑的原生形状',
+    description: '免费开源的 Mermaid 转 Word 转换器：可编辑的原生形状、SmartArt 或 Word 图表。下载 .docx，或将图表复制到 Word。在您的浏览器中运行：图表始终留在您的设备上。',
     titleLead: 'Mermaid 转 Word，',
     titleAccent: '生成可编辑的形状',
     tagline: '粘贴一个 Mermaid 图表，得到一份 Word 文档，其中每个方框都是真正的 Word 形状，每个箭头都保持连接。也可以直接复制到您正在编写的文档中。而不是图片。',

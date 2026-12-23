@@ -5,7 +5,7 @@ import { MERMAID_CONFORMANCE as C, MERMAID_CLEAN_PERCENT as P } from '../mermaid
 /** @type {import('./en.mjs').Messages} */
 export const messages = {
   lang: 'de',
-  eyebrow: 'Kostenlos und Open Source · gemeinfrei',
+  eyebrow: 'Kostenlos und Open Source (CC0) · auf Ihrem Computer konvertiert',
   proofShapes: 'Jedes Feld ist eine Word-Form, die Sie neu beschriften und verschieben',
   proofSmartArt: 'SmartArt und Word-Diagramme mit bearbeitbaren Daten',
   // The drawing beside the heading: a flowchart's three boxes, and their Mermaid source.
@@ -128,6 +128,8 @@ export const messages = {
   faqOneA: 'Ja. Fügen Sie den Mermaid-Code allein ein, mit oder ohne ```mermaid-Umrahmung, oder öffnen Sie eine .mmd-Datei (für PlantUML eine .puml-Datei). Sie erhalten ein Word-Dokument mit diesem Diagramm; „Für Word kopieren“ legt es stattdessen in die Zwischenablage, zum Einfügen in ein Dokument, das Sie schon haben.',
   faqPrivateQ: 'Wird mein Dokument an einen Server gesendet?',
   faqPrivateA: 'Nein. Die Seite lädt Pandoc und die Diagramm-Engine einmal herunter und konvertiert dann auf Ihrem Computer. Ihr Text verlässt den Browser nie, was Sie in seinen Entwicklertools prüfen können: Die Seite darf keine andere Website kontaktieren.',
+  faqOpenQ: 'Ist es Open Source, und darf ich es bei der Arbeit nutzen?',
+  faqOpenA: 'Ja, beides. Der gesamte Code liegt auf GitHub und ist gemeinfrei (CC0): Sie dürfen ihn nutzen, ändern und weitergeben, auch kommerziell, ohne zu fragen oder zu bezahlen. Es gibt kein Konto, kein Wasserzeichen und keinen Besucherzähler. Konvertiert wird auf Ihrem eigenen Computer, auf dieser Website ebenso wie in der VS-Code-Erweiterung und auf der Kommandozeile.',
   faqFormatsQ: 'Kann ich statt Word auch PowerPoint oder LibreOffice erhalten?',
   faqFormatsA: 'Ja. PowerPoint (.pptx) ergibt eine Folie pro Diagramm aus bearbeitbaren Formen. LibreOffice (.odt) zeichnet Flussdiagramme als native LibreOffice-Formen; die anderen Diagrammtypen werden dort noch nicht gezeichnet.',
   faqDocumentQ: 'Wird der Rest des Dokuments richtig konvertiert?',
@@ -207,8 +209,8 @@ export const messages = {
 /** Each page's own text (site-pages.mjs, PageText). */
 export const pageText = {
   'markdown-to-word': {
-    title: 'Markdown in Word, Mermaid-Diagramme als bearbeitbare Formen',
-    description: 'Kostenloser Konverter von Markdown in Word (.docx), der Mermaid- und PlantUML-Diagramme in bearbeitbare Word-Formen, SmartArt und Diagramme verwandelt, nicht in Bilder. Läuft vollständig in Ihrem Browser: Nichts wird gesendet.',
+    title: 'Markdown in Word, Open Source, mit bearbeitbaren Mermaid-Diagrammen',
+    description: 'Kostenloser Open-Source-Konverter von Markdown in Word (.docx). Mermaid- und PlantUML-Diagramme werden zu nativen, bearbeitbaren Word-Formen, SmartArt und Diagrammen, nicht zu Bildern. Läuft in Ihrem Browser: Nichts wird gesendet.',
     titleLead: 'Dasselbe Dokument,',
     titleAccent: 'in Markdown und in Word',
     tagline: 'Schreiben Sie in Markdown, teilen Sie in Word, kehren Sie zu Markdown zurück. Tabellen, Formeln, Überarbeitungen und Mermaid- oder PlantUML-Diagramme bleiben bearbeitbar, in beide Richtungen.',
@@ -216,8 +218,8 @@ export const pageText = {
     catalogText: 'Ein ganzes Dokument, seine Diagramme als Word-Formen, SmartArt und Diagramme.',
   },
   'mermaid-to-word': {
-    title: 'Mermaid in Word, als bearbeitbare Formen statt als Bild',
-    description: 'Konvertieren Sie ein Mermaid-Diagramm in Word (.docx) als native Formen mit verbundenen Pfeilen, SmartArt oder Word-Diagramme statt als PNG. Oder kopieren Sie es direkt in Ihr Dokument. Kostenlos, in Ihrem Browser.',
+    title: 'Mermaid in Word, Open Source, als native bearbeitbare Formen',
+    description: 'Kostenloser Open-Source-Konverter von Mermaid in Word: native, bearbeitbare Formen, SmartArt oder Word-Diagramme. Laden Sie die .docx herunter oder kopieren Sie das Diagramm in Word. Läuft in Ihrem Browser: Ihr Diagramm bleibt auf Ihrem Gerät.',
     titleLead: 'Mermaid in Word,',
     titleAccent: 'als bearbeitbare Formen',
     tagline: 'Fügen Sie ein Mermaid-Diagramm ein und erhalten Sie ein Word-Dokument, in dem jedes Feld eine echte Word-Form ist und jeder Pfeil verbunden bleibt. Oder kopieren Sie es direkt in das Dokument, an dem Sie schreiben. Kein Bild.',
