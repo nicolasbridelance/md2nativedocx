@@ -270,10 +270,11 @@ les pages de github.com passent devant, dont [la présentation de septembre chez
   dépôt en JSON-LD (`WebSite`, `SoftwareSourceCode`), `llms.txt`, README, descriptions et mots-clés des paquets (2026-12-23).
   L'audit conseillait d'attendre le 1er janvier pour toucher aux titres ; changés avant, sur demande du mainteneur, l'échantillon
   étant trop petit pour servir de témoin. **Nouvelle fenêtre de mesure : 28 jours à partir du 2026-12-24.**
-- [ ] **Mettre à jour la discussion Mermaid #8224** (texte devenu faux par omission, règle du §1) : le site en tête, puis l'état actuel.
-  Accord du mainteneur demandé le 2026-12-23. Un utilisateur y dit s'être servi du projet pour son architecture : lui demander
+- [x] **Mettre à jour la discussion Mermaid #8224** (fait le 2026-12-23) (texte devenu faux par omission, règle du §1) : le site en tête, puis l'état actuel.
+  Un utilisateur y dit s'être servi du projet pour son architecture : lui demander
   avant de le citer (MD-33).
-- [ ] Description et sujets du dépôt GitHub : y dire « open source » et « local » (même accord).
+- [x] Description et sujets du dépôt GitHub : « open source » et « local » (fait le 2026-12-23 ; `open-source` et `local-first`
+  remplacent `drawingml` et `pandoc-filter`, GitHub n'acceptant que 20 sujets).
 - [ ] Relancer la [PR Mermaid #8829](https://github.com/mermaid-js/mermaid/pull/8829) (page des intégrations), sans réponse depuis le
   2026-12-05 : c'est le lien le plus pertinent à obtenir.
 - [ ] Demander l'indexation de l'accueil et de Mermaid → Word dans Search Console une fois les nouveaux titres en ligne, puis relever
