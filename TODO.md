@@ -117,8 +117,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
 8. **draw.io dans les deux sens** (§4, décision du mainteneur le 2026-11-20) : sortie `.drawio` d'abord,
    import ensuite. **Sortie, phase 1 faite le 2026-12-16** (ADR 0020, acceptée sur délégation du mainteneur) :
    `renderDiagramDrawio()` / `buildDrawioFile()` dans `core`, `-o x.drawio` dans le CLI, la famille flowchart, vérifiée
-   dans le vrai draw.io par `npm run test:drawio` (42 pages, 0 problème). Non publié. **Classes faites le 2026-12-16**
-   (classes UML de draw.io, placement partagé avec Word ; fixtures et 38 exemples officiels vérifiés dans draw.io). Suite,
+   dans le vrai draw.io par `npm run test:drawio` (42 pages, 0 problème). **Classes faites le 2026-12-16**
+   (classes UML de draw.io, placement partagé avec Word ; fixtures et 38 exemples officiels vérifiés dans draw.io). Publié dans le CLI. Suite,
    un type à la fois : états, ER (`shape=table`), séquence (`umlLifeline`) ; puis la commande VS Code, le site, l'outil
    MCP. Puis l'import (ADR 0017).
    Vu sur les classes (Word et `.drawio`, placement commun) : le libellé d'une relation qui traverse le bord d'un espace de
@@ -332,7 +332,7 @@ pas les publier. Les identifiants MD-xx renvoient à leur tableau. Rien ici n'es
   code : le Markdown d'origine préservé (commentaires, mise en forme), ce qui n'est pas modifiable, et un ADR.
 - [ ] **Vidéo de 15 à 30 s dans Word** (MD-06) : tournée le 2026-12-23, 18 s, en anglais et en français
   (`docs/showcase/edit-in-word-*.mp4`, refaite par `docs/showcase/edit-src/`), sur l'accueil et Mermaid → Word (lue au clic,
-  `media-src 'self'` sur les seules pages du convertisseur). Restent les fiches VS Code et Open VSX (prochaine version) et les
+  `media-src 'self'` sur les seules pages du convertisseur). Fiches VS Code et Open VSX : en GIF (0.31.1). Restent les
   communautés. La version anglaise n'a pas de ruban (Word en français).
 - [ ] **Cinq essais avec de vraies personnes** (MD-03, MD-07 ; mainteneur) : sans leur expliquer Mermaid, noter le premier blocage,
   puis demander à J+14 si elles ont refait un document. C'est la mesure qui manque le plus.
@@ -340,8 +340,9 @@ pas les publier. Les identifiants MD-xx renvoient à leur tableau. Rien ici n'es
   puis un exemple de bout en bout. Le collage actuel d'abord ; une extension de navigateur (MD-24) seulement s'il ne suffit pas.
 
 **Fiches et distribution**
-- [ ] **VS Code et Open VSX** (MD-11) : en tête du README, un avant/après en anglais avec une forme sélectionnée et le ruban visible,
-  avant le tableau ; lien vers le guide ; `preview.png` (6 136 px de haut) plus bas.
+- [x] **VS Code et Open VSX** (MD-11) : fait le 2026-12-23 (0.31.1) : avant/après en tête du README avec une boîte sélectionnée dans
+  Word, lien vers le guide, clip « on le modifie dans Word », `preview.png` en fin de page. Sans ruban : Word est en français sur
+  ce PC.
 - [ ] **npm** (MD-12) : descriptions et mots-clés faits le 2026-12-23. Restent les titres des README, un exemple TypeScript court
   dans celui de `core`, un exemple d'appel et de réponse dans celui de `mcp`.
 - [ ] **Obsidian** (MD-13) : la soumission du 2026-12-10 n'apparaît pas au catalogue ; voir son état. Préciser dans la description que

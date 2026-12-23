@@ -66,14 +66,11 @@ que le README affirme en toutes lettres : formes vectorielles natives (rectangle
 connecteurs fléchés avec labels), pas une image aplatie. La légende du README le dit explicitement
 ("rendered here for the screenshot") pour ne rien laisser croire de plus que ce que l'image montre.
 
-## Reste ouvert, non bloquant : une vraie capture Word avec poignées de sélection
+## ✅ Une vraie capture Word avec poignées de sélection (2026-12-23)
 
-Si quelqu'un a accès à un Word réel (Windows/Mac) un jour, la version définitive reste supérieure :
-ouvrir [`docs/demo.docx`](demo.docx), cliquer sur la boîte "Accès accordé", capturer la fenêtre
-Word (pas tout l'écran) avec les poignées de sélection (coins + côtés) visibles autour de la
-forme — la preuve visuelle de l'éditabilité native que LibreOffice ne peut pas montrer (il n'a pas
-la même UI de sélection). Remplacerait `demo-word.png` au même chemin, légende du README à ajuster
-en conséquence.
+`docs/showcase/before-after.png` (en tête du README) et `docs/showcase/edit-in-word.gif` (« The result, opened ») viennent des
+images prises dans Word pour Windows par [`docs/showcase/edit-src/`](../../../docs/showcase/edit-src/README.md). Ils remplacent
+`demo-word.png` dans le README ; ce fichier reste, les versions déjà installées l'affichent encore.
 
 ## ✅ GIFs 2-4 — les flux ajoutés depuis (2026-09-02), un GIF par fonction
 

@@ -17,6 +17,7 @@ mkdir -p raw
 MD2NATIVEDOCX_ORIENTATION=landscape node ../../../packages/cli/bin/md2nativedocx.mjs demo-en.md --lang en -o raw/demo-en.docx
 powershell -ExecutionPolicy Bypass -File shoot-edit.ps1 -Lang en
 python build-edit.py en
+python build-edit.py listing   # après « en » : ../before-after.png et ../edit-in-word.gif, pour les fiches et README
 ```
 
 La version anglaise ne montre pas le ruban : sur le PC de tournage, Word est en français. La barre de titre, qui porte le compte,

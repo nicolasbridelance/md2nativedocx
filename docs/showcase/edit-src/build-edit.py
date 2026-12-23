@@ -3,6 +3,8 @@
 
   python build-edit.py en   -> ../edit-in-word-en.mp4 and its poster ../edit-in-word-en.jpg
   python build-edit.py fr   -> the same in French
+  python build-edit.py listing -> ../before-after.png and ../edit-in-word.gif, for the store listings and READMEs,
+                               from the English images and video (stores show no video)
 
 Nothing in Word's images is redrawn: they are only cropped, scaled and timed. The ribbon is shown in the French
 version only (Word on the filming PC is in French); the title bar, which names the account, never is.
@@ -39,9 +41,7 @@ def framed(picture, caption):
     return im
 
 def source_scene(lang, caption, secs=3.4):
-    lines = open(os.path.join(HERE, f'demo-{lang}.md'), encoding='utf-8').read().splitlines()
-    shown = [l for l in lines if not l.strip().startswith(('classDef', 'class ', 'linkStyle'))]
-    shown.insert(-1, '  …')                                # stands for the colour lines, left out: they do not fit
+    shown = shown_source(lang)
     total = sum(map(len, shown)); f = font(44, 'consola.ttf')
     for k in range(int(secs * FPS)):
         left = int(total * ease(k / FPS / 1.9))
@@ -95,4 +95,29 @@ def build(lang):
     last.save(out + '.jpg', quality=88)
     print(f'{lang}: {n / FPS:.1f} s, {os.path.getsize(out + ".mp4") // 1024} KB')
 
-if __name__ == '__main__': build(sys.argv[1])
+def shown_source(lang):
+    lines = open(os.path.join(HERE, f'demo-{lang}.md'), encoding='utf-8').read().splitlines()
+    shown = [l for l in lines if not l.strip().startswith(('classDef', 'class ', 'linkStyle'))]
+    shown.insert(-1, '  …')                                # stands for the colour lines, left out: they do not fit
+    return shown
+
+def listing():
+    out = os.path.join(HERE, '..'); w, pad, step = 1600, 40, 34
+    src = Image.open(os.path.join(HERE, 'raw', 'en', '001-select.png')).convert('RGB')
+    word = src.crop((320, 440, 2240, 800)).resize((w - 2 * pad, 285), Image.LANCZOS)     # the page around the diagram, no ribbon
+    lines = shown_source('en'); code = step * len(lines) + 48; y = 84 + code + 28
+    im = Image.new('RGB', (w, y + 60 + 285 + pad), BG); d = ImageDraw.Draw(im)
+    label, mono = font(34), font(27, 'consola.ttf')
+    d.text((pad, 24), 'Your Markdown', font=label, fill=MUTED)
+    d.rounded_rectangle([pad, 80, w - pad, 80 + code], 16, fill=PANEL)
+    for i, l in enumerate(lines): d.text((pad + 32, 104 + i * step), l, font=mono, fill=ACC if l.startswith(('#', '`')) else INK)
+    d.text((pad, y), 'In Word: every box and arrow is a Word shape. One is selected here.', font=label, fill=MUTED)
+    im.paste(word, (pad, y + 60))
+    im.save(os.path.join(out, 'before-after.png'), optimize=True)
+    # The video without its closing card, small enough for a README.
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', os.path.join(out, 'edit-in-word-en.mp4'), '-filter_complex',
+                    '[0:v]trim=end=14.4,fps=12,scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none',
+                    os.path.join(out, 'edit-in-word.gif')], check=True)
+    for f in ('before-after.png', 'edit-in-word.gif'): print(f, os.path.getsize(os.path.join(out, f)) // 1024, 'KB')
+
+if __name__ == '__main__': listing() if sys.argv[1] == 'listing' else build(sys.argv[1])

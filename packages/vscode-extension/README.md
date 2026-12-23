@@ -7,6 +7,10 @@
 **Write in Markdown. Hand over a Word document anyone can keep editing: every part of it is the Word feature
 someone would have used by hand.**
 
+<img src="https://raw.githubusercontent.com/nicolasbridelance/md2nativedocx/main/docs/showcase/before-after.png" width="800" alt="Top: a Mermaid flowchart typed in Markdown. Bottom: the same flowchart open in Word, the box Order parts selected with its resize handles, its arrows attached"/>
+
+*The picture at the bottom is Word itself. Colour lines of the source are shortened to "…". [Step-by-step guide](https://md2nativedocx.com/vscode-extension/)*
+
 One click exports your Markdown to a complete `.docx`, and each element arrives **natively**:
 
 | In your Markdown | In Word |
@@ -147,10 +151,9 @@ levels, bold, italic and links.
 
 **The result, opened**
 
-<img src="docs/demo-word.png" width="480" alt="The resulting .docx: title, box and diamond shapes, and labeled arrows — every one of them an individually selectable native Word shape, not a flattened image"/>
+<img src="https://raw.githubusercontent.com/nicolasbridelance/md2nativedocx/main/docs/showcase/edit-in-word.gif" width="720" alt="The flowchart opened in Word: the box Order parts is selected, its text becomes Build it, then the box is moved and its arrows follow"/>
 
-*Rendered here for the screenshot — open `docs/demo.docx` directly to try it yourself, including
-moving a shape and watching its connectors follow.*
+*Filmed in Word for Windows, the edits played by a script. To try it yourself, export any diagram, click a box and type.*
 
 ## Where it stands out
 
@@ -166,13 +169,6 @@ Microsoft's own Open XML SDK — not a guess, not a reimplementation. A `.docx` 
 XML and still be a file real Word refuses to open; this check catches that class of problem before
 you do, and the result (a clean "0 errors", or exactly what and where otherwise) lands in the
 export's own `.log` file.
-
-## All 32 Mermaid diagram types
-
-<img src="https://raw.githubusercontent.com/nicolasbridelance/md2nativedocx/main/docs/showcase/preview.png" width="900" alt="Side-by-side gallery of supported Mermaid diagram types: Mermaid.js rendering on the left, md2nativedocx native Word shapes on the right"/>
-
-*Same Mermaid source, two outputs: **left = rendered by Mermaid.js**, **right = md2nativedocx** (native, editable Word shapes,
-rendered here with LibreOffice).*
 
 ## SmartArt for processes, cycles, org charts, mindmaps, timelines and boards
 
@@ -334,6 +330,13 @@ contact IT for an exception — rather than the generic "Pandoc could not be fou
 
 Roadmap and full positioning details: see the
 [monorepo README](https://github.com/nicolasbridelance/md2nativedocx#readme).
+
+## All 32 Mermaid diagram types
+
+<img src="https://raw.githubusercontent.com/nicolasbridelance/md2nativedocx/main/docs/showcase/preview.png" width="900" alt="Side-by-side gallery of supported Mermaid diagram types: Mermaid.js rendering on the left, md2nativedocx native Word shapes on the right"/>
+
+*Same Mermaid source, two outputs: **left = rendered by Mermaid.js**, **right = md2nativedocx** (native, editable Word shapes,
+rendered here with LibreOffice).*
 
 ## License
 

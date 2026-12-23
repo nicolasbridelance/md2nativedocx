@@ -17,6 +17,11 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-23: extension 0.31.1
+
+Extension only (Marketplace, Open VSX, tag `vscode-v0.31.1`): new listing page and description, exports unchanged. The new npm
+descriptions wait for the next npm release (flowchart routing fixes in `core`).
+
 ## Released 2026-12-19: extension 0.31.0, cli 0.24.0
 
 npm: cli and `md2nativedocx` 0.24.0, mcp 0.14.0 (core 0.14.0, pandoc-filter 0.16.0, pptx 0.13.0 unchanged); extension 0.31.0

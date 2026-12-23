@@ -5,6 +5,13 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.31.1] — 2026-12-23
+
+### Changed
+- The extension page opens on a before and after: the Markdown, and the same diagram in Word with one box selected. A short
+  clip shows its text changed and the box moved, arrows following. The description says it is free, open source and
+  converts on your computer. Exports are unchanged.
+
 ## [0.31.0] — 2026-12-19
 
 ### Added
