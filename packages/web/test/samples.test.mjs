@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { detectDiagramType } from '@md2nativedocx/core';
-import { SAMPLES, SAMPLE_PAGES, drawSample } from '../src/samples.mjs';
+import { SAMPLES, SAMPLE_PAGES, drawSample, exampleMenu } from '../src/samples.mjs';
 import { LANGUAGES } from '../src/i18n.mjs';
 import { PAGES } from '../src/site-pages.mjs';
 
@@ -27,7 +27,21 @@ test('together the documents draw the 33 Mermaid types the engine knows, each on
 });
 
 test('the Arabic documents read right to left', () => {
-  for (const doc of SAMPLES.ar) assert.match(doc, /^---\n(?:.*\n)*?dir: rtl\n/);
+  for (const doc of [...SAMPLES.ar, ...exampleMenu('ar').entries.map((e) => e.text)]) assert.match(doc, /^---\n(?:.*\n)*?dir: rtl\n/);
+});
+
+test('the list names every document once, the same ones in every language', () => {
+  const english = exampleMenu('en').entries;
+  assert.equal(new Set(english.map((e) => e.text)).size, english.length);
+  assert.deepEqual(english.map((e) => e.index).filter((i) => i !== null).sort(), [0, 1, 2, 3, 4, 5]);
+  for (const lang of LANGUAGES) {
+    const { random, entries } = exampleMenu(lang);
+    assert.ok(random, lang);
+    entries.forEach((entry, n) => {
+      assert.ok(entry.label && entry.text, `${lang} ${entry.id}`);
+      assert.deepEqual(keywords(entry.text), keywords(english[n]?.text ?? ''), `${lang} ${entry.id}`);
+    });
+  }
 });
 
 test('the pages that draw a sample are pages of the site, Word, PowerPoint or PDF', () => {

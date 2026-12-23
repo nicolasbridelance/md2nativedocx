@@ -569,3 +569,123 @@ flowchart TB
 ${FENCE}
 `,
 ];
+
+/** The entries of "Load an example"’s list (samples.mjs). */
+export const menu = {
+  random: 'Zufällig',
+  minutes: 'Besprechungsprotokoll',
+  procedure: 'Verfahrensanweisung',
+  orgchart: 'Organigramm',
+  quality: 'Qualitätsverbesserung',
+  launch: 'Produkteinführung',
+  review: 'Jahresbericht',
+  architecture: 'Softwarearchitektur',
+  design: 'Entwurf eines Dienstes',
+  workshop: 'Strategie-Workshop',
+  support: 'Zusammenarbeit im Team',
+};
+
+/** Short documents of everyday work, offered by name. */
+export const jobs = {
+  minutes: `---
+title: Öffnung des Kundenportals
+---
+
+## Beschluss vom 8. Juni
+
+Der Ausschuss hat sich für eine schrittweise Einführung entschieden. Die zehn Pilotfilialen erhalten am 15. Juni Zugang. Die allgemeine Einführung hängt von ihren Rückmeldungen ab.
+
+${FENCE}mermaid
+flowchart LR
+  a["Vorbereitung"] --> b["Pilot"] --> c["Auswertung"] --> d["Öffnung"]
+  style d fill:#BBF7D0,stroke:#15803D
+${FENCE}
+
+## Vereinbarte Maßnahmen
+
+| Zuständig | Maßnahme | Termin |
+|---|---|---|
+| Lina | Einladungen versenden | 12. Juni |
+| Samir | Störungen erfassen | 18. Juni |
+| Zoe | Auswertung vorstellen | 19. Juni |
+`,
+  procedure: `---
+title: Offene Bestellungen
+---
+
+## Wiederaufnahme
+
+Bleibt eine Bestellung länger als zehn Minuten offen, suchen Sie vor einem neuen Versuch ihre Kennung im Zahlungsprotokoll.
+
+${FENCE}mermaid
+flowchart TD
+  a["Bestellung finden"] --> b{"Zahlung eingegangen?"}
+  b -- "Ja" --> c["Bestellung bestätigen"]
+  b -- "Nein" --> d["Kunden kontaktieren"]
+  style b fill:#FDE68A,stroke:#B45309
+${FENCE}
+
+## Abschlussprüfung
+
+Vermerken Sie die Zahlungsreferenz oder das Kontaktdatum im Ticket. Schließen Sie das Ticket nach der Bestätigung des Kunden.
+`,
+  orgchart: `---
+title: Die Supportabteilung
+---
+
+## Wer an wen berichtet
+
+Drei Teams betreuen die Kunden, jedes mit eigener Leitung.
+
+${FENCE}mermaid
+flowchart TD
+  n0["Leitung Support"]
+  n1["Erste Ebene"]
+  n2["Technik"]
+  n3["Abrechnung"]
+  n4["Telefon"]
+  n5["Chat"]
+  n6["Störungen"]
+  n7["Integrationen"]
+  n8["Rechnungen"]
+  n0 --> n1
+  n0 --> n2
+  n0 --> n3
+  n1 --> n4
+  n1 --> n5
+  n2 --> n6
+  n2 --> n7
+  n3 --> n8
+${FENCE}
+
+## Kontakte
+
+Rufen Sie bei Notfällen außerhalb der Bürozeiten die technische Leitung an.
+`,
+  quality: `---
+title: Antwortzeiten verkürzen
+---
+
+Das Supportteam will innerhalb von vier Stunden erstmals antworten. Letzte Woche gelang das bei 36 von 50 Anfragen.
+
+## Warum Antworten spät kommen
+
+${FENCE}mermaid
+ishikawa-beta
+  Späte Antworten
+  Menschen
+    Ausfälle
+    Rückstand der Nacht
+  Methode
+    Keine Priorität
+    Sortieren von Hand
+  Werkzeuge
+    Langsame Suche
+    Zwei Postfächer
+${FENCE}
+
+## Versuch dieser Woche
+
+Jeden Morgen bearbeitet eine Person die über Nacht eingegangenen Anfragen. Am Freitag behält das Team diese Regelung bei, wenn mindestens 45 von 50 Anfragen innerhalb von vier Stunden beantwortet wurden.
+`,
+};

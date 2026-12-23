@@ -92,7 +92,11 @@
           </div>
           <div class="editor-actions">
             <button type="button" class="secondary" id="open-file" data-text="openFile"></button>
-            <button type="button" class="secondary" id="load-example" data-text="loadExample"></button>
+            <span class="example-menu">
+              <button type="button" class="secondary" id="load-example" data-text="loadExample"></button>
+              <!-- Filled by example-menu.mjs on the pages that offer documents by name. -->
+              <ul id="example-list" aria-labelledby="load-example" hidden></ul>
+            </span>
             <button type="button" class="link-button" id="clear" data-text="clear"></button>
           </div>
           <input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.mkdn,.qmd,.rmd,.mmd,.mermaid,.puml,.plantuml,.txt,.docx,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg,image/gif,image/webp,image/bmp" multiple hidden>

@@ -6,7 +6,8 @@
 import { MESSAGES, languageOfTag } from './i18n.mjs';
 import { setUpLanguageMenu, store } from './site-nav.mjs';
 import { EXAMPLES } from './examples.mjs';
-import { SAMPLES, SAMPLE_PAGES, drawSample } from './samples.mjs';
+import { SAMPLES, SAMPLE_PAGES, drawSample, exampleMenu } from './samples.mjs';
+import { setUpExampleMenu } from './example-menu.mjs';
 import { instantPreviewPath, showsInstantPreview } from './instant-preview.mjs';
 import { pageById } from './site-pages.mjs';
 import { TRIES } from './home-showcase.mjs';
@@ -611,7 +612,7 @@ function showFeedback(facts) {
 // --- editor --------------------------------------------------------------------------------------
 
 /** One of the site's own examples, not changed since it was loaded. @param {string} text */
-const isExample = (text) => text === EXAMPLES[page.id][lang] || SAMPLES[lang].includes(text) || Object.values(TRIES).some(({ examples }) => examples[lang] === text);
+const isExample = (text) => text === EXAMPLES[page.id][lang] || SAMPLES[lang].includes(text) || exampleMenu(lang).entries.some((e) => e.text === text) || Object.values(TRIES).some(({ examples }) => examples[lang] === text);
 
 function renderEditorMeta() {
   $('source-name').textContent = sourceName ? t.loadedFrom(sourceName) : isExample(editor.value) ? t.exampleText : '';
@@ -895,10 +896,24 @@ for (const input of [fileInput, docxInput, pictureInput]) {
     input.value = '';
   });
 }
-$('load-example').addEventListener('click', () => {
+/** @param {string} text */
+function loadExample(text) {
   hideWordNote();
-  setText(nextExample());
-});
+  setText(text);
+}
+
+if (SAMPLE_PAGES.includes(page.id)) {
+  setUpExampleMenu(/** @type {HTMLButtonElement} */ ($('load-example')), exampleMenu(lang), {
+    random: () => loadExample(nextExample()),
+    pick: (entry) => {
+      // Picked by name, it counts as shown: the next random one is another.
+      if (entry.index !== null) store.set('samples.last', String(entry.index));
+      loadExample(entry.text);
+    },
+  });
+} else {
+  $('load-example').addEventListener('click', () => loadExample(nextExample()));
+}
 
 /**
  * What "Load an example" puts in the editor: on the pages that draw Mermaid in Word, PowerPoint or PDF, another sample

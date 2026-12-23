@@ -570,3 +570,123 @@ flowchart TB
 ${FENCE}
 `,
 ];
+
+/** The entries of "Load an example"’s list (samples.mjs). */
+export const menu = {
+  random: 'A random one',
+  minutes: 'Meeting minutes',
+  procedure: 'Procedure',
+  orgchart: 'Organisation chart',
+  quality: 'Quality improvement',
+  launch: 'Product launch',
+  review: 'Annual report',
+  architecture: 'Software architecture',
+  design: 'Service design',
+  workshop: 'Strategy workshop',
+  support: 'Team workflow',
+};
+
+/** Short documents of everyday work, offered by name. */
+export const jobs = {
+  minutes: `---
+title: Opening the customer portal
+---
+
+## Decision of 8 June
+
+The committee chose a gradual launch. The ten pilot branches open their access on 15 June. The general roll-out will depend on their feedback.
+
+${FENCE}mermaid
+flowchart LR
+  a["Preparation"] --> b["Pilot"] --> c["Review"] --> d["Opening"]
+  style d fill:#BBF7D0,stroke:#15803D
+${FENCE}
+
+## Actions agreed
+
+| Who | Action | Due |
+|---|---|---|
+| Lina | Send the invitations | 12 June |
+| Samir | Collect the incidents | 18 June |
+| Zoe | Present the review | 19 June |
+`,
+  procedure: `---
+title: Pending orders
+---
+
+## How to resume
+
+If an order stays pending for more than ten minutes, look up its identifier in the payment log before trying again.
+
+${FENCE}mermaid
+flowchart TD
+  a["Find the order"] --> b{"Payment received?"}
+  b -- "Yes" --> c["Confirm the order"]
+  b -- "No" --> d["Contact the customer"]
+  style b fill:#FDE68A,stroke:#B45309
+${FENCE}
+
+## Closing check
+
+Record the payment reference or the contact date in the ticket. Close the ticket once the customer confirms.
+`,
+  orgchart: `---
+title: The support department
+---
+
+## Who reports to whom
+
+Three teams answer the customers, each with its own lead.
+
+${FENCE}mermaid
+flowchart TD
+  n0["Head of support"]
+  n1["First line"]
+  n2["Technical"]
+  n3["Billing"]
+  n4["Phone"]
+  n5["Chat"]
+  n6["Incidents"]
+  n7["Integrations"]
+  n8["Invoices"]
+  n0 --> n1
+  n0 --> n2
+  n0 --> n3
+  n1 --> n4
+  n1 --> n5
+  n2 --> n6
+  n2 --> n7
+  n3 --> n8
+${FENCE}
+
+## Contacts
+
+For an emergency outside office hours, call the technical lead.
+`,
+  quality: `---
+title: Cutting response times
+---
+
+The support team aims at a first answer within four hours. Last week, 36 requests out of 50 met that goal.
+
+## Why answers are late
+
+${FENCE}mermaid
+ishikawa-beta
+  Late answers
+  People
+    Absences
+    Night backlog
+  Method
+    No priority rule
+    Manual sorting
+  Tools
+    Slow search
+    Two inboxes
+${FENCE}
+
+## This week’s trial
+
+Each morning, one person handles the requests received overnight. On Friday, the team keeps this rota if at least 45 requests out of 50 got an answer within four hours.
+`,
+};

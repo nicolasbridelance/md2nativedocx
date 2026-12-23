@@ -323,9 +323,10 @@ pas les publier. Les identifiants MD-xx renvoient à leur tableau. Rien ici n'es
 - [x] ~~Trois Word à télécharger (MD-04)~~ : écarté le 2026-12-23. Un visiteur a toute raison de se méfier d'un `.docx` qu'il ne
   connaît pas, et le convertisseur lui fait produire le sien. Les trois documents préparés (incident, projet, qualité) servent au
   menu ci-dessous.
-- [ ] **Menu d'exemples par métier** (MD-05) : « Charger un exemple » propose une liste (compte rendu, procédure, organigramme,
-  architecture, planning…) en plus du tirage au sort ; le choix remplit l'éditeur et l'aperçu, rien à télécharger. Partir des six
-  documents vitrines et des trois de MD-04 ; pas de pages quasi identiques.
+- [x] **Menu d'exemples par métier** (MD-05, fait le 2026-12-23) : sur les pages qui tiraient un document au hasard,
+  « Charger un exemple » ouvre une liste, « Au hasard » puis dix documents nommés (les six vitrines, le compte rendu et la
+  procédure de MD-04, un organigramme, une démarche qualité en Ishikawa), dans les sept langues. Pages .odt et PlantUML
+  inchangées. Les quatre documents courts vérifiés dans Word en français (arabe : démarche qualité).
 - [ ] **Aperçu modifiable, synchronisé avec le Markdown** (idée du mainteneur, 2026-12-19), à étudier à part, non engagé : modifier
   l'aperçu changerait le Markdown, et l'inverse. Un clic dans l'aperçu retrouve déjà sa ligne du Markdown. À régler avant tout
   code : le Markdown d'origine préservé (commentaires, mise en forme), ce qui n'est pas modifiable, et un ADR.
@@ -374,6 +375,9 @@ Aucun échec ni blocage (plus lent : 0,2 s). Corrigé le jour même dans l'analy
 après un espace, identifiants hors ASCII, liens à deux pointes, `@{…}` après un libellé) : les diagrammes
 qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. Restent, par ordre d'intérêt :
 
+- [ ] **Flèche de retour à travers une boîte** (vu dans Word le 2026-12-23) : en `flowchart LR`, `a --> b --> c{…}`,
+      `c -- non --> a` : le retour passe droit dans la boîte `b` et son libellé la recouvre (sans SmartArt, canevas natif).
+      En `TD` avec les mêmes textes français, « Copier pour Word » avertit de liens à plusieurs coudes.
 - [ ] **Lisibilité, le plus fréquent** : 463 organigrammes sur 973 sont réduits sous 7 pt, dont 305 sous
       5 pt et 100 sous 3 pt (avant la mise en page compacte). Sur les 677 dessinés en formes natives :
   - Débordements restants : libellés d'arête et titres de sous-graphe quand le dessin est très réduit.

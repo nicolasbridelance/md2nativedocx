@@ -573,3 +573,123 @@ flowchart TB
 ${FENCE}
 `,
 ];
+
+/** The entries of "Load an example"’s list (samples.mjs). */
+export const menu = {
+  random: '随机示例',
+  minutes: '会议纪要',
+  procedure: '操作流程',
+  orgchart: '组织结构图',
+  quality: '质量改进',
+  launch: '产品发布',
+  review: '年度报告',
+  architecture: '软件架构',
+  design: '服务设计',
+  workshop: '战略研讨会',
+  support: '团队协作',
+};
+
+/** Short documents of everyday work, offered by name. */
+export const jobs = {
+  minutes: `---
+title: 客户门户上线
+---
+
+## 6月8日的决定
+
+委员会决定分步上线。十家试点网点于6月15日开通访问权限，全面推广取决于他们的反馈。
+
+${FENCE}mermaid
+flowchart LR
+  a["准备"] --> b["试点"] --> c["总结"] --> d["开放"]
+  style d fill:#BBF7D0,stroke:#15803D
+${FENCE}
+
+## 商定的行动
+
+| 负责人 | 行动 | 期限 |
+|---|---|---|
+| 李娜 | 发送邀请 | 6月12日 |
+| 王强 | 收集故障 | 6月18日 |
+| 张敏 | 汇报总结 | 6月19日 |
+`,
+  procedure: `---
+title: 待处理订单
+---
+
+## 恢复流程
+
+如果订单待处理超过十分钟，请先在支付日志中查找订单编号，再进行重试。
+
+${FENCE}mermaid
+flowchart TD
+  a["查找订单"] --> b{"已收到付款？"}
+  b -- "是" --> c["确认订单"]
+  b -- "否" --> d["联系客户"]
+  style b fill:#FDE68A,stroke:#B45309
+${FENCE}
+
+## 收尾检查
+
+在工单中记录付款编号或联系日期。客户确认后关闭工单。
+`,
+  orgchart: `---
+title: 客户支持部门
+---
+
+## 汇报关系
+
+三个团队负责答复客户，各有一名主管。
+
+${FENCE}mermaid
+flowchart TD
+  n0["支持总监"]
+  n1["一线团队"]
+  n2["技术团队"]
+  n3["账务团队"]
+  n4["电话"]
+  n5["在线聊天"]
+  n6["故障处理"]
+  n7["系统对接"]
+  n8["发票"]
+  n0 --> n1
+  n0 --> n2
+  n0 --> n3
+  n1 --> n4
+  n1 --> n5
+  n2 --> n6
+  n2 --> n7
+  n3 --> n8
+${FENCE}
+
+## 联系方式
+
+非工作时间遇到紧急情况，请致电技术主管。
+`,
+  quality: `---
+title: 缩短响应时间
+---
+
+支持团队的目标是四小时内首次答复。上周，50个请求中有36个达到了目标。
+
+## 为什么答复迟缓
+
+${FENCE}mermaid
+ishikawa-beta
+  答复迟缓
+  人员
+    缺勤
+    夜间积压
+  方法
+    没有优先级规则
+    手工分拣
+  工具
+    搜索缓慢
+    两个收件箱
+${FENCE}
+
+## 本周试行
+
+每天早上由一人处理夜间收到的请求。周五，如果50个请求中至少有45个在四小时内得到答复，团队就保留这一轮值安排。
+`,
+};

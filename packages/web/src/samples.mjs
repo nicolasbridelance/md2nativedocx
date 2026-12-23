@@ -1,8 +1,9 @@
 /**
  * "Load an example" on the pages whose example is Mermaid in Word, PowerPoint or PDF: each click draws another of six
  * colourful sample documents, which together use every Mermaid type the engine draws, and none comes back before
- * the person has seen them all. The documents are in each language's file (src/lang/samples/); the other pages
- * (.odt, PlantUML) keep their own example, the one thing they announce.
+ * the person has seen them all. The same button lists the documents by the job they serve: those six and four short
+ * ones of everyday work. All are in each language's file (src/lang/samples/); the other pages (.odt, PlantUML) keep
+ * their own example, the one thing they announce.
  */
 
 import { LANGUAGES } from './i18n.mjs';
@@ -18,6 +19,40 @@ const FILES = { en, fr, de, es, ru, zh, ar };
 
 /** The sample documents in each language, in the same order everywhere. @type {Record<import('./i18n.mjs').Language, string[]>} */
 export const SAMPLES = /** @type {Record<import('./i18n.mjs').Language, string[]>} */ (Object.fromEntries(LANGUAGES.map((l) => [l, FILES[l].samples])));
+
+/**
+ * The list's entries, in order: a short document of its own, or one of the six drawn at random (its index).
+ * @type {[id: keyof typeof en.jobs | keyof typeof en.menu, source: 'job' | number][]}
+ */
+const ENTRIES = [
+  ['minutes', 'job'],
+  ['procedure', 'job'],
+  ['orgchart', 'job'],
+  ['quality', 'job'],
+  ['launch', 0],
+  ['review', 1],
+  ['architecture', 2],
+  ['design', 3],
+  ['workshop', 4],
+  ['support', 5],
+];
+
+/**
+ * The list of "Load an example" in one language: its random entry's label, then each document by name.
+ * @param {import('./i18n.mjs').Language} lang
+ * @returns {{ random: string, entries: { id: string, label: string, text: string, index: number | null }[] }}
+ */
+export function exampleMenu(lang) {
+  const { menu, jobs, samples } = FILES[lang];
+  return {
+    random: menu.random,
+    entries: ENTRIES.map(([id, source]) =>
+      source === 'job'
+        ? { id, label: menu[id], text: jobs[/** @type {keyof typeof en.jobs} */ (id)], index: null }
+        : { id, label: menu[id], text: /** @type {string} */ (samples[source]), index: source },
+    ),
+  };
+}
 
 /** The pages (site-pages.mjs ids) whose "Load an example" draws a sample document. */
 export const SAMPLE_PAGES = ['markdown-to-word', 'mermaid-to-word', 'mermaid-to-powerpoint', 'markdown-to-pdf'];

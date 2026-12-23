@@ -569,3 +569,123 @@ flowchart TB
 ${FENCE}
 `,
 ];
+
+/** The entries of "Load an example"’s list (samples.mjs). */
+export const menu = {
+  random: 'Au hasard',
+  minutes: 'Compte rendu',
+  procedure: 'Procédure',
+  orgchart: 'Organigramme',
+  quality: 'Démarche qualité',
+  launch: 'Lancement de produit',
+  review: 'Bilan annuel',
+  architecture: 'Architecture logicielle',
+  design: 'Conception d’un service',
+  workshop: 'Atelier de stratégie',
+  support: 'Organisation d’équipe',
+};
+
+/** Short documents of everyday work, offered by name. */
+export const jobs = {
+  minutes: `---
+title: Ouverture du portail client
+---
+
+## Décision du 8 juin
+
+Le comité retient un lancement progressif. Les dix agences pilotes ouvriront leurs accès le 15 juin. Le déploiement général dépendra de leur retour.
+
+${FENCE}mermaid
+flowchart LR
+  a["Préparation"] --> b["Pilote"] --> c["Bilan"] --> d["Ouverture"]
+  style d fill:#BBF7D0,stroke:#15803D
+${FENCE}
+
+## Actions convenues
+
+| Responsable | Action | Échéance |
+|---|---|---|
+| Lina | Envoyer les invitations | 12 juin |
+| Samir | Recueillir les incidents | 18 juin |
+| Zoé | Présenter le bilan | 19 juin |
+`,
+  procedure: `---
+title: Commandes en attente
+---
+
+## Procédure de reprise
+
+Si une commande reste en attente plus de dix minutes, recherchez son identifiant dans le journal des paiements avant toute relance.
+
+${FENCE}mermaid
+flowchart TD
+  a["Retrouver la commande"] --> b{"Paiement reçu ?"}
+  b -- "Oui" --> c["Confirmer la commande"]
+  b -- "Non" --> d["Contacter le client"]
+  style b fill:#FDE68A,stroke:#B45309
+${FENCE}
+
+## Contrôle de fin
+
+Consignez la référence du paiement ou la date de contact dans le ticket. Fermez le ticket après confirmation du client.
+`,
+  orgchart: `---
+title: Le service support
+---
+
+## Qui répond à qui
+
+Trois équipes répondent aux clients, chacune avec son responsable.
+
+${FENCE}mermaid
+flowchart TD
+  n0["Direction du support"]
+  n1["Premier niveau"]
+  n2["Technique"]
+  n3["Facturation"]
+  n4["Téléphone"]
+  n5["Messagerie"]
+  n6["Incidents"]
+  n7["Intégrations"]
+  n8["Factures"]
+  n0 --> n1
+  n0 --> n2
+  n0 --> n3
+  n1 --> n4
+  n1 --> n5
+  n2 --> n6
+  n2 --> n7
+  n3 --> n8
+${FENCE}
+
+## Contacts
+
+En cas d’urgence hors des heures de bureau, appelez le responsable technique.
+`,
+  quality: `---
+title: Réduire les délais de réponse
+---
+
+L’équipe support vise une première réponse en quatre heures. La semaine dernière, 36 demandes sur 50 ont atteint cet objectif.
+
+## Pourquoi les réponses tardent
+
+${FENCE}mermaid
+ishikawa-beta
+  Réponses tardives
+  Personnes
+    Absences
+    Arriéré de la nuit
+  Méthode
+    Pas de priorité
+    Tri à la main
+  Outils
+    Recherche lente
+    Deux boîtes mail
+${FENCE}
+
+## Essai de la semaine
+
+Chaque matin, une personne traite les demandes reçues pendant la nuit. Vendredi, l’équipe conservera cette rotation si au moins 45 demandes sur 50 reçoivent une réponse dans les quatre heures.
+`,
+};

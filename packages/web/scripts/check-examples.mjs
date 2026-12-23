@@ -12,7 +12,7 @@ import { openZip } from '../src/zip.mjs';
 import { EXAMPLES } from '../src/examples.mjs';
 import { PAGES, LANGUAGES } from '../src/site-pages.mjs';
 import { TRIES } from '../src/home-showcase.mjs';
-import { SAMPLES } from '../src/samples.mjs';
+import { SAMPLES, exampleMenu } from '../src/samples.mjs';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const out = process.argv[2];
@@ -46,6 +46,10 @@ const cases = [
   ...Object.entries(TRIES).map(([id, t]) => ({ id: `try-${id}`, format: t.format ?? 'docx', examples: t.examples })),
   ...SAMPLES.en.flatMap((_, n) =>
     ['docx', 'pptx'].map((format) => ({ id: `sample-${n + 1}`, format, examples: Object.fromEntries(LANGUAGES.map((l) => [l, SAMPLES[l][n]])) })),
+  ),
+  // The short documents the same button offers by name.
+  ...exampleMenu('en').entries.filter((e) => e.index === null).flatMap(({ id }) =>
+    ['docx', 'pptx'].map((format) => ({ id: `job-${id}`, format, examples: Object.fromEntries(LANGUAGES.map((l) => [l, exampleMenu(l).entries.find((e) => e.id === id).text])) })),
   ),
 ];
 

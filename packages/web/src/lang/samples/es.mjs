@@ -569,3 +569,123 @@ flowchart TB
 ${FENCE}
 `,
 ];
+
+/** The entries of "Load an example"’s list (samples.mjs). */
+export const menu = {
+  random: 'Al azar',
+  minutes: 'Acta de reunión',
+  procedure: 'Procedimiento',
+  orgchart: 'Organigrama',
+  quality: 'Mejora de la calidad',
+  launch: 'Lanzamiento de producto',
+  review: 'Informe anual',
+  architecture: 'Arquitectura de software',
+  design: 'Diseño de un servicio',
+  workshop: 'Taller de estrategia',
+  support: 'Trabajo en equipo',
+};
+
+/** Short documents of everyday work, offered by name. */
+export const jobs = {
+  minutes: `---
+title: Apertura del portal de clientes
+---
+
+## Decisión del 8 de junio
+
+El comité ha elegido un lanzamiento gradual. Las diez agencias piloto abrirán sus accesos el 15 de junio. El despliegue general dependerá de sus comentarios.
+
+${FENCE}mermaid
+flowchart LR
+  a["Preparación"] --> b["Piloto"] --> c["Balance"] --> d["Apertura"]
+  style d fill:#BBF7D0,stroke:#15803D
+${FENCE}
+
+## Acciones acordadas
+
+| Responsable | Acción | Plazo |
+|---|---|---|
+| Lina | Enviar las invitaciones | 12 de junio |
+| Samir | Recoger las incidencias | 18 de junio |
+| Zoe | Presentar el balance | 19 de junio |
+`,
+  procedure: `---
+title: Pedidos pendientes
+---
+
+## Cómo reanudar
+
+Si un pedido sigue pendiente más de diez minutos, busque su identificador en el registro de pagos antes de volver a intentarlo.
+
+${FENCE}mermaid
+flowchart TD
+  a["Buscar el pedido"] --> b{"¿Pago recibido?"}
+  b -- "Sí" --> c["Confirmar el pedido"]
+  b -- "No" --> d["Contactar al cliente"]
+  style b fill:#FDE68A,stroke:#B45309
+${FENCE}
+
+## Control final
+
+Anote en el tique la referencia del pago o la fecha de contacto. Cierre el tique cuando el cliente lo confirme.
+`,
+  orgchart: `---
+title: El servicio de soporte
+---
+
+## Quién depende de quién
+
+Tres equipos atienden a los clientes, cada uno con su responsable.
+
+${FENCE}mermaid
+flowchart TD
+  n0["Dirección de soporte"]
+  n1["Primer nivel"]
+  n2["Técnico"]
+  n3["Facturación"]
+  n4["Teléfono"]
+  n5["Chat"]
+  n6["Incidencias"]
+  n7["Integraciones"]
+  n8["Facturas"]
+  n0 --> n1
+  n0 --> n2
+  n0 --> n3
+  n1 --> n4
+  n1 --> n5
+  n2 --> n6
+  n2 --> n7
+  n3 --> n8
+${FENCE}
+
+## Contactos
+
+En caso de urgencia fuera del horario de oficina, llame al responsable técnico.
+`,
+  quality: `---
+title: Reducir los plazos de respuesta
+---
+
+El equipo de soporte quiere dar una primera respuesta en cuatro horas. La semana pasada, 36 solicitudes de 50 cumplieron ese objetivo.
+
+## Por qué se retrasan las respuestas
+
+${FENCE}mermaid
+ishikawa-beta
+  Respuestas tardías
+  Personas
+    Ausencias
+    Atraso de la noche
+  Método
+    Sin prioridades
+    Clasificación a mano
+  Herramientas
+    Búsqueda lenta
+    Dos buzones
+${FENCE}
+
+## Prueba de la semana
+
+Cada mañana, una persona atiende las solicitudes recibidas durante la noche. El viernes, el equipo mantendrá este turno si al menos 45 solicitudes de 50 han recibido respuesta en cuatro horas.
+`,
+};
