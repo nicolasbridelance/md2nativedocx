@@ -297,8 +297,8 @@ les pages de github.com passent devant, dont [la présentation de septembre chez
   fournit le premier témoin pour `md docx`.
 - [ ] **`md word` et `md docx` — une même page.** Sur l’[accueil français](https://md2nativedocx.com/fr/),
   essayer le titre « Convertir Markdown en Word (.docx) gratuitement | md2nativedocx ». Mettre en avant
-  l’ouverture d’un fichier Markdown ordinaire. Proposer un exemple Markdown et son Word téléchargeable
-  où le lecteur peut modifier un libellé Mermaid et un message de séquence PlantUML.
+  l’ouverture d’un fichier Markdown ordinaire. Proposer un exemple à charger dans le convertisseur
+  (pas de Word tout fait à télécharger, voir MD-04), où le lecteur modifie un libellé Mermaid et un message de séquence PlantUML.
 - [ ] **`mmd pptx` — première cible PowerPoint.** Sur la [page Mermaid vers PowerPoint](https://md2nativedocx.com/fr/mermaid-vers-powerpoint/),
   nommer les deux formats dans le titre. Fournir un fichier `.mmd` à ouvrir et le `.pptx` correspondant
   pour que le visiteur puisse déplacer une forme dans PowerPoint.
@@ -320,10 +320,15 @@ Audits de Codex (référencement, Lighthouse, fiches, adoption), en local dans `
 pas les publier. Les identifiants MD-xx renvoient à leur tableau. Rien ici n'est une décision d'architecture.
 
 **D'abord, la preuve et les personnes**
-- [ ] **Trois Word à télécharger** (MD-04) : incident, projet et qualité sont prêts dans le dossier local, essayés dans Word 16.
-  Revue visuelle, puis les mettre sur le site avec leur Markdown.
-- [ ] **Galerie par métier** (MD-05) : jusqu'à 12 documents, chacun avec « Essayer », « Télécharger le Word », « Voir le Markdown ».
-  Commencer par ces trois et réutiliser les six documents vitrines ; pas de pages quasi identiques.
+- [x] ~~Trois Word à télécharger (MD-04)~~ : écarté le 2026-12-23. Un visiteur a toute raison de se méfier d'un `.docx` qu'il ne
+  connaît pas, et le convertisseur lui fait produire le sien. Les trois documents préparés (incident, projet, qualité) servent au
+  menu ci-dessous.
+- [ ] **Menu d'exemples par métier** (MD-05) : « Charger un exemple » propose une liste (compte rendu, procédure, organigramme,
+  architecture, planning…) en plus du tirage au sort ; le choix remplit l'éditeur et l'aperçu, rien à télécharger. Partir des six
+  documents vitrines et des trois de MD-04 ; pas de pages quasi identiques.
+- [ ] **Aperçu modifiable, synchronisé avec le Markdown** (idée du mainteneur, 2026-12-19), à étudier à part, non engagé : modifier
+  l'aperçu changerait le Markdown, et l'inverse. Un clic dans l'aperçu retrouve déjà sa ligne du Markdown. À régler avant tout
+  code : le Markdown d'origine préservé (commentaires, mise en forme), ce qui n'est pas modifiable, et un ADR.
 - [ ] **Vidéo de 15 à 30 s dans Word** (MD-06) : choisir une forme, changer son texte, la déplacer, ses flèches suivent.
 - [ ] **Cinq essais avec de vraies personnes** (MD-03, MD-07 ; mainteneur) : sans leur expliquer Mermaid, noter le premier blocage,
   puis demander à J+14 si elles ont refait un document. C'est la mesure qui manque le plus.
