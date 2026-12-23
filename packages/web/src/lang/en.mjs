@@ -118,6 +118,8 @@ export const messages = {
   emptyInput: 'There is nothing to download yet: write or paste some Markdown first.',
   downloadShortcut: 'Shortcut: Ctrl+Enter (⌘+Enter on a Mac)',
 
+  videoTitle: 'See it in Word',
+  videoText: 'In 18 seconds, without sound: a Mermaid diagram opens in Word as shapes. One box is selected, its text is changed, then it is moved, and its two arrows follow it. The gestures are played by a script in the real Word.',
   howTitle: 'How it works',
   how1Title: 'Write or paste Markdown',
   how1Text: 'Headings, tables, lists, code, maths, and diagrams in ```mermaid or ```plantuml blocks. Or open a file: Markdown (.md, Quarto .qmd, R Markdown .Rmd), or one Mermaid (.mmd) or PlantUML (.puml) diagram.',

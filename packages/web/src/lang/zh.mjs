@@ -114,6 +114,8 @@ export const messages = {
   emptyInput: '还没有可下载的内容：请先编写或粘贴一些 Markdown。',
   downloadShortcut: '快捷键：Ctrl+Enter（Mac 上为 ⌘+Enter）',
 
+  videoTitle: '在 Word 中查看效果',
+  videoText: '18 秒，无声：一张 Mermaid 图表以形状的形式在 Word 中打开。选中一个方框，修改文字，再移动它，两条箭头随之移动。操作由脚本在真实的 Word 中完成。视频为英文。',
   howTitle: '工作原理',
   how1Title: '编写或粘贴 Markdown',
   how1Text: '标题、表格、列表、代码、公式，以及 ```mermaid 或 ```plantuml 代码块中的图表。也可以打开文件：Markdown（.md、Quarto .qmd、R Markdown .Rmd），或单个 Mermaid（.mmd）或 PlantUML（.puml）图表。',

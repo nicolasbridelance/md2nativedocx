@@ -89,6 +89,9 @@ copyFileSync(here('../src/styles.css'), `${dist}/styles.css`);
 cpSync(here('../assets/fonts'), `${dist}/fonts`, { recursive: true });
 // The home page's captures of the real Word, PowerPoint and LibreOffice (home-showcase.mjs, docs/showcase/site/).
 cpSync(here('../assets/showcase'), `${dist}/showcase`, { recursive: true });
+// The video of a diagram edited in Word and its still image (docs/showcase/edit-src/, page-parts.mjs).
+mkdirSync(`${dist}/video`, { recursive: true });
+for (const lang of ['en', 'fr']) for (const ext of ['mp4', 'jpg']) copyFileSync(here(`../../../docs/showcase/edit-in-word-${lang}.${ext}`), `${dist}/video/edit-in-word-${lang}.${ext}`);
 // The live preview's frame and its page style (live-preview.mjs).
 copyFileSync(here('../src/preview.html'), `${dist}/preview.html`);
 copyFileSync(here('../src/preview.css'), `${dist}/preview.css`);

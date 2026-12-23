@@ -111,6 +111,8 @@ export const messages = {
   emptyInput: 'Noch gibt es nichts herunterzuladen: Schreiben oder fügen Sie zuerst Markdown ein.',
   downloadShortcut: 'Tastenkürzel: Strg+Eingabe (⌘+Eingabe auf dem Mac)',
 
+  videoTitle: 'In Word ansehen',
+  videoText: 'In 18 Sekunden, ohne Ton: Ein Mermaid-Diagramm öffnet sich in Word als Formen. Ein Kasten wird ausgewählt, sein Text geändert, dann wird er verschoben, und seine zwei Pfeile folgen ihm. Ein Skript führt die Schritte im echten Word aus. Video auf Englisch.',
   howTitle: 'So funktioniert es',
   how1Title: 'Markdown schreiben oder einfügen',
   how1Text: 'Überschriften, Tabellen, Listen, Code, Formeln und Diagramme in ```mermaid- oder ```plantuml-Blöcken. Oder öffnen Sie eine Datei: Markdown (.md, Quarto .qmd, R Markdown .Rmd) oder ein einzelnes Mermaid- (.mmd) oder PlantUML-Diagramm (.puml).',

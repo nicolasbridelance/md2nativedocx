@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - 'packages/web/**'
+      - 'docs/showcase/edit-in-word-*'
       - 'packages/core/src/**'
       - 'packages/cli/src/**'
       - 'packages/cli/assets/reference.docx'

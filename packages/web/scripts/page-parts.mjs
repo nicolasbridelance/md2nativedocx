@@ -97,6 +97,39 @@ export function howBand() {
 `;
 }
 
+/** The pages that show the video of a diagram edited in Word (PAGES ids). */
+const VIDEO_PAGES = ['markdown-to-word', 'mermaid-to-word'];
+
+/**
+ * The video a page shows, in French on the French pages and in English elsewhere, or undefined. Made by
+ * docs/showcase/edit-src/, copied by build.mjs.
+ * @param {string} pageId
+ * @param {Language} lang
+ */
+export function videoOf(pageId, lang) {
+  if (!VIDEO_PAGES.includes(pageId)) return undefined;
+  const name = `video/edit-in-word-${lang === 'fr' ? 'fr' : 'en'}`;
+  return { src: `${name}.mp4`, poster: `${name}.jpg`, width: 1920, height: 1080, duration: 'PT18S', uploadDate: '2026-12-23T00:00:00Z' };
+}
+
+/**
+ * The band of that video: played only when asked (nothing but its still image is loaded before), silent, and
+ * told in the page's language by the paragraph under its title, its text alternative.
+ * @param {string} pageId
+ * @param {Language} lang
+ * @param {string} root
+ */
+export function videoBand(pageId, lang, root) {
+  const video = videoOf(pageId, lang);
+  if (!video) return '';
+  return `    <section class="band video-band" aria-labelledby="video-title">
+      <h2 id="video-title" data-text="videoTitle"></h2>
+      <p class="band-intro" id="video-text" data-text="videoText"></p>
+      <video controls muted playsinline preload="none" poster="${root}${video.poster}" width="${video.width}" height="${video.height}" aria-labelledby="video-title" aria-describedby="video-text"><source src="${root}${video.src}" type="video/mp4"></video>
+    </section>
+`;
+}
+
 /**
  * The tool pages the home page's hero names, by the placeholder of homeText.alsoIn.
  * @type {Record<string, string>}

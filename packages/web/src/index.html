@@ -8,7 +8,7 @@
   <!-- Nothing leaves the page: scripts, the engine and its data come from this site only, and no request
        can go anywhere else. 'wasm-unsafe-eval' lets the worker compile pandoc.wasm. The one frame is this
        site's preview.html, the live preview, under its own stricter policy (no script, no request). -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; frame-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; frame-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
   <title>{{title}}</title>
@@ -194,6 +194,7 @@
       </aside>
     </div>
 
+{{video}}
 {{showcase}}
     <!-- The questions people ask a search engine or an AI assistant before they find this page (survey of
          2026-12-05 in docs/specs/carnet-idees-produit.md), answered in the words they use; each page picks

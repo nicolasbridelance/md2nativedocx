@@ -125,6 +125,8 @@ export const messages = {
   emptyInput: 'Пока нечего скачивать: сначала напишите или вставьте Markdown.',
   downloadShortcut: 'Сочетание клавиш: Ctrl+Enter (⌘+Enter на Mac)',
 
+  videoTitle: 'Посмотрите в Word',
+  videoText: 'За 18 секунд, без звука: диаграмма Mermaid открывается в Word в виде фигур. Один блок выделяют, меняют его текст, затем перемещают, и две его стрелки следуют за ним. Действия выполняет скрипт в настоящем Word. Видео на английском.',
   howTitle: 'Как это работает',
   how1Title: 'Напишите или вставьте Markdown',
   how1Text: 'Заголовки, таблицы, списки, код, формулы и диаграммы в блоках ```mermaid или ```plantuml. Или откройте файл: Markdown (.md, Quarto .qmd, R Markdown .Rmd) или одну диаграмму Mermaid (.mmd) или PlantUML (.puml).',

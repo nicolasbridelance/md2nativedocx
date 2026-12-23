@@ -111,6 +111,8 @@ export const messages = {
   emptyInput: 'Aún no hay nada que descargar: primero escriba o pegue algo de Markdown.',
   downloadShortcut: 'Atajo: Ctrl+Intro (⌘+Intro en un Mac)',
 
+  videoTitle: 'Véalo en Word',
+  videoText: 'En 18 segundos, sin sonido: un diagrama Mermaid se abre en Word como formas. Se selecciona un cuadro, se cambia su texto y luego se mueve, y sus dos flechas lo siguen. Un script realiza los gestos en el Word real. Vídeo en inglés.',
   howTitle: 'Cómo funciona',
   how1Title: 'Escriba o pegue Markdown',
   how1Text: 'Títulos, tablas, listas, código, fórmulas y diagramas en bloques ```mermaid o ```plantuml. O abra un archivo: Markdown (.md, Quarto .qmd, R Markdown .Rmd), o un solo diagrama Mermaid (.mmd) o PlantUML (.puml).',

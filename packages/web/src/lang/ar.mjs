@@ -114,6 +114,8 @@ export const messages = {
   emptyInput: 'لا شيء لتنزيله بعد: اكتب أو الصق نص Markdown أولًا.',
   downloadShortcut: 'اختصار: Ctrl+Enter (‎⌘+Enter على Mac)',
 
+  videoTitle: 'شاهده في Word',
+  videoText: 'في 18 ثانية، بلا صوت: يُفتح مخطط Mermaid في Word على هيئة أشكال. يُحدَّد مربع ويُغيَّر نصه ثم يُنقَل، فيتبعه سهماه. ينفّذ الحركات نص برمجي في برنامج Word الحقيقي. الفيديو بالإنجليزية.',
   howTitle: 'كيف يعمل',
   how1Title: 'اكتب أو الصق نص Markdown',
   how1Text: 'عناوين وجداول وقوائم وشيفرة ورياضيات، ومخططات في كتل ```mermaid أو ```plantuml. أو افتح ملفًا: Markdown (‎.md، أو ‎.qmd من Quarto، أو ‎.Rmd من R Markdown)، أو مخططًا واحدًا من Mermaid (‎.mmd) أو PlantUML (‎.puml).',

@@ -111,6 +111,8 @@ export const messages = {
   emptyInput: 'Rien à télécharger pour l’instant : écrivez ou collez d’abord du Markdown.',
   downloadShortcut: 'Raccourci : Ctrl+Entrée (⌘+Entrée sur Mac)',
 
+  videoTitle: 'Voyez-le dans Word',
+  videoText: 'En 18 secondes, sans son : un diagramme Mermaid s’ouvre dans Word en vraies formes. Une boîte est sélectionnée, son texte est changé, puis elle est déplacée, et ses deux flèches la suivent. Les gestes sont joués par un script dans le vrai Word.',
   howTitle: 'Comment ça marche',
   how1Title: 'Écrivez ou collez du Markdown',
   how1Text: 'Titres, tableaux, listes, code, formules, et diagrammes dans des blocs ```mermaid ou ```plantuml. Ou ouvrez un fichier : Markdown (.md, Quarto .qmd, R Markdown .Rmd), ou un diagramme Mermaid (.mmd) ou PlantUML (.puml).',

@@ -8,7 +8,7 @@ import { LANGUAGES, PAGES, rootFrom } from '../src/site-pages.mjs';
 import { TOOLS } from '../src/tools.mjs';
 import { TEXT_PAGES } from '../src/text-pages.mjs';
 import { assistantArt, terminalArt, wordAddInArt } from './tool-art.mjs';
-import { converterArt, converterHeroBody, homeHeroBody, homeHeroShot, homeShowcase, howBand } from './page-parts.mjs';
+import { converterArt, converterHeroBody, homeHeroBody, homeHeroShot, homeShowcase, howBand, videoBand, videoOf } from './page-parts.mjs';
 
 /** @typedef {import('../src/site-pages.mjs').Page} Page */
 /** @typedef {import('../src/site-pages.mjs').Language} Language */
@@ -174,6 +174,7 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
         ? homeHeroShot(lang, root, escapeHtml)
         : converterArt(escapeHtml(`  A[${t.heroDraft}] --> B{${t.heroReview}}`), escapeHtml(`  B --> C[${t.heroPublish}]`)),
       layoutClass: home ? ' fold' : '',
+      video: videoBand(page.id, lang, root),
       showcase: home ? homeShowcase(lang, root, escapeHtml) : howBand(),
       downloadLabel: escapeHtml(t.downloadAs[page.format ?? 'docx']),
       footerPandoc: escapeHtml(t.footerPandoc(pandocVersion)),
@@ -182,7 +183,7 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
       catalog,
       elsewhere: toolTiles(lang, href, { converter: false }),
       textLinks: textLinks(lang, href),
-      structuredData: structuredData({ url: `${siteUrl}${path}`, lang, name: `md2nativedocx: ${t.title}`, description: t.description, questions, website: home ? siteUrl : undefined }),
+      structuredData: structuredData({ url: `${siteUrl}${path}`, lang, name: `md2nativedocx: ${t.title}`, description: t.description, questions, website: home ? siteUrl : undefined, video: videoData(page.id, lang, siteUrl, t) }),
     },
     t,
     lang,
@@ -190,13 +191,35 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
 }
 
 /**
+ * The page's video for search engines (schema.org VideoObject), or undefined.
+ * @param {string} pageId
+ * @param {Language} lang
+ * @param {string} siteUrl
+ * @param {{ videoTitle: string, videoText: string }} t
+ */
+function videoData(pageId, lang, siteUrl, t) {
+  const video = videoOf(pageId, lang);
+  if (!video) return undefined;
+  return {
+    '@type': 'VideoObject',
+    name: t.videoTitle,
+    description: t.videoText,
+    thumbnailUrl: `${siteUrl}${video.poster}`,
+    contentUrl: `${siteUrl}${video.src}`,
+    uploadDate: video.uploadDate,
+    duration: video.duration,
+    inLanguage: lang === 'fr' ? 'fr' : 'en',
+  };
+}
+
+/**
  * The page described for search engines and AI assistants (schema.org JSON-LD): a free web application, and
  * the page's questions with their answers, the same words the reader sees. The home page also names the site
  * (WebSite, what a search engine shows as the site's name) and where its source code is. Every `<` is written as <,
  * so no text can close the script element.
- * @param {{ url: string, lang: Language, name: string, description: string, questions: { q: string, a: string }[], website?: string }} page
+ * @param {{ url: string, lang: Language, name: string, description: string, questions: { q: string, a: string }[], website?: string, video?: object }} page
  */
-function structuredData({ url, lang, name, description, questions, website }) {
+function structuredData({ url, lang, name, description, questions, website, video }) {
   const tag = LANGUAGE_INFO[lang].tag;
   const graph = [
     {
@@ -229,6 +252,7 @@ function structuredData({ url, lang, name, description, questions, website }) {
           },
         ]
       : []),
+    ...(video ? [video] : []),
     ...(questions.length > 0
       ? [{
           '@type': 'FAQPage',

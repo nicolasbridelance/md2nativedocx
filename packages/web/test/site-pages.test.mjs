@@ -302,8 +302,25 @@ test('the commitments page quotes the Mermaid figures the core’s CI locks', ()
 test('the tool and text pages keep the converter pages’ security policy', () => {
   const policy = (/** @type {string} */ html) => html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1];
   assert.ok(policy(template));
-  assert.equal(policy(toolTemplate), policy(template));
-  assert.equal(policy(textTemplate), policy(template));
+  // The converter pages alone show a video, the site's own.
+  const withoutVideo = policy(template)?.replace(" media-src 'self';", '');
+  assert.equal(policy(toolTemplate), withoutVideo);
+  assert.equal(policy(textTemplate), withoutVideo);
+});
+
+test('the home and Mermaid to Word pages show the video, in French on the French ones, and load it only when played', () => {
+  for (const page of PAGES) {
+    for (const lang of LANGUAGES) {
+      const html = render(page, lang);
+      const shown = ['markdown-to-word', 'mermaid-to-word'].includes(page.id);
+      assert.equal(html.includes('<video'), shown, `${page.id} ${lang}`);
+      assert.equal(html.includes('"VideoObject"'), shown, `${page.id} ${lang}`);
+      if (!shown) continue;
+      assert.ok(html.includes(`src="${rootFrom(page.path[lang])}video/edit-in-word-${lang === 'fr' ? 'fr' : 'en'}.mp4"`), `${page.id} ${lang}`);
+      assert.match(html, /<video[^>]* preload="none"/);
+      assert.doesNotMatch(html, /<video[^>]* autoplay/);
+    }
+  }
 });
 
 test('the drawing’s source line fits its box in every language', () => {
