@@ -19,7 +19,14 @@ Claude Code, as a plugin (`.claude-plugin/marketplace.json` at the repository's 
 On a Claude Code older than 2.1.275, in two steps: `/plugin marketplace add nicolasbridelance/md2nativedocx`,
 then `/plugin install md2nativedocx@md2nativedocx`.
 
-Codex, Cursor, GitHub Copilot, Gemini CLI and the other agents the [`skills`](https://www.npmjs.com/package/skills)
+Codex, as a plugin (it reads the same marketplace file; tried with Codex 0.180.0):
+
+```sh
+codex plugin marketplace add nicolasbridelance/md2nativedocx
+codex plugin add md2nativedocx@md2nativedocx
+```
+
+Cursor, GitHub Copilot, Gemini CLI and the other agents the [`skills`](https://www.npmjs.com/package/skills)
 command knows:
 
 ```sh
@@ -30,7 +37,8 @@ Or copy `skills/md2nativedocx/` into the agent's skills folder (`~/.claude/skill
 
 ## Checks
 
-`claude plugin validate .` (marketplace) and `claude plugin validate ./plugin` pass; `npx skills add <clone>
+`SKILL.md` names the diagram types with `-beta` (`radar-beta`): every version of Mermaid and of the published CLI
+reads that spelling. `claude plugin validate .` (marketplace) and `claude plugin validate ./plugin` pass; `npx skills add <clone>
 --list` finds the skill. Keep the options and exit codes in `SKILL.md` in step with
 [`packages/cli/README.md`](../packages/cli/README.md).
 

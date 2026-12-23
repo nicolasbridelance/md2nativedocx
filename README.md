@@ -201,7 +201,9 @@ at ([`plugin/`](plugin/README.md); it runs the CLI, so Node.js and Pandoc are ne
 
 ```text
 /plugin install md2nativedocx --marketplace nicolasbridelance/md2nativedocx   # Claude Code
-npx skills add nicolasbridelance/md2nativedocx                                # Codex, Cursor, Copilot…
+codex plugin marketplace add nicolasbridelance/md2nativedocx                  # Codex, then:
+codex plugin add md2nativedocx@md2nativedocx
+npx skills add nicolasbridelance/md2nativedocx                                # Cursor, Copilot, Gemini CLI…
 ```
 
 ### Obsidian plugin
