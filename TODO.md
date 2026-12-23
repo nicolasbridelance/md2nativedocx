@@ -329,7 +329,9 @@ pas les publier. Les identifiants MD-xx renvoient à leur tableau. Rien ici n'es
 - [ ] **Aperçu modifiable, synchronisé avec le Markdown** (idée du mainteneur, 2026-12-19), à étudier à part, non engagé : modifier
   l'aperçu changerait le Markdown, et l'inverse. Un clic dans l'aperçu retrouve déjà sa ligne du Markdown. À régler avant tout
   code : le Markdown d'origine préservé (commentaires, mise en forme), ce qui n'est pas modifiable, et un ADR.
-- [ ] **Vidéo de 15 à 30 s dans Word** (MD-06) : choisir une forme, changer son texte, la déplacer, ses flèches suivent.
+- [ ] **Vidéo de 15 à 30 s dans Word** (MD-06) : tournée le 2026-12-23, 18 s, en anglais et en français
+  (`docs/showcase/edit-in-word-*.mp4`, refaite par `docs/showcase/edit-src/`). Reste à la publier après l'avis du mainteneur : site
+  (accueil et Mermaid → Word), fiches VS Code et Open VSX, communautés. La version anglaise n'a pas de ruban (Word en français).
 - [ ] **Cinq essais avec de vraies personnes** (MD-03, MD-07 ; mainteneur) : sans leur expliquer Mermaid, noter le premier blocage,
   puis demander à J+14 si elles ont refait un document. C'est la mesure qui manque le plus.
 - [ ] **Parcours « réponse d'une IA → rapport Word »** (MD-10, MD-22) : essayer la copie depuis trois assistants, bouton et sélection,
