@@ -245,11 +245,11 @@ Branche `feat/enterprise-page` (partie de `main`, dans le dossier `md2nativedocx
 lien, deux boutons de même taille « Markdown → Word » et « Word → Markdown », `npm run test:site-offline` (réussi le 2026-12-23 :
 `.docx`, `.pptx` et `.odt` faits serveur arrêté, aucune requête n'emporte le texte).
 
-- [ ] `npm run build:site -w packages/web` (Node 24), puis `test:site-a11y` et `test:site-offline` sur ce nouveau site.
-- [ ] Voir l'accueil et la page Entreprise à l'écran (français, arabe, 320 px) : les boutons, la ligne plus longue, son lien.
-- [ ] Relire les affirmations de la page contre `docs/compliance/` et le README de l'extension (miroirs, GPO/Intune) ; vérifier que les
-      liens externes répondent ; ajouter `test:site-offline` à `TESTING.md` §9.
-- [ ] Fusionner dans `main`, vérifier le déploiement Pages.
+- [x] Site reconstruit, `test:site-a11y`, `test:site-offline`, 228 tests du site et lint réussis (2026-12-23).
+- [x] Accueil et page Entreprise vus en français et en arabe, 1280 et 320 px. Corrigé : le `@` des liens de paquets en arabe.
+- [x] Affirmations de la page relues contre `docs/compliance/` et le README de l'extension (miroirs, GPO/Intune) ; liens
+      externes en HTTP 200 ; `test:site-offline` dans `TESTING.md` §9, et il part de l'accueil replié, comme un visiteur.
+- [x] Fusionné dans `main` (2026-12-23).
 - [ ] **Décision du mainteneur : proposer une offre de services** (installation, modèle Word, formation, support) ? La page n'en promet
       aucune et dit « pas de contrat de support ». À voir d'abord : sous quel nom (Ennead Studio ?), et ce que permet l'employeur.
 

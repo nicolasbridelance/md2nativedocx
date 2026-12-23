@@ -248,7 +248,7 @@ protocol, with trusted key presses: nothing goes through the screen. `-- --part 
 one part alone; the three can run side by side. It fails when:
 
 - **keyboard** (home page, French and Arabic, each from an empty storage): the converter is not folded on
-  arrival, or Convert a document, pressed with Enter, does not unfold it with the focus in the editor; Tab
+  arrival, or Markdown → Word, pressed with Enter, does not unfold it with the focus in the editor; Tab
   does not go round the page and back (a trap), a stop
   shows no focus, the editor, the format, Download, Copy for Word or the options are not reached; the
   skip link does not move the focus into `<main>`; the arrows do not choose the format; Download or Copy
@@ -285,6 +285,12 @@ Run against the site as it was before the 2026-12-17 fixes, it reports those 13 
 Then in Windows' own contrast themes (Settings → Accessibility → Contrast themes, *Aquatic* and *Desert*):
 the title, the download button, the view and format chosen and every focus are visible. Note the date and
 what was heard in `docs/specs/audit-site-2026-12.md` §4.3.
+
+**The promise that nothing is sent.** `npm run test:site-offline` (since 2026-12-23; build the site first, about
+15 seconds) proves what the home page and the Enterprise page ask visitors to check: it loads the home page, stops
+its server, then opens the converter and makes a `.docx`, a `.pptx` and an `.odt` of a text never seen before. It
+fails when one is not made, when a request goes to another site, or when a request has a body or holds the text. Run
+it before a change to what the pages load. It does not cover the PDF, which goes through the browser's print window.
 
 ## Is the site understood? (not a test)
 

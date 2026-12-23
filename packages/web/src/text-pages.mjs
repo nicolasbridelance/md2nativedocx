@@ -74,7 +74,7 @@ export const ENTERPRISE = {
     [
       [{ label: 'packages/web', href: `${REPO}/tree/main/packages/web` }],
       [{ label: 'VS Code extension README', href: `${REPO}/blob/main/packages/vscode-extension/README.md` }],
-      [{ label: 'Microsoft 365: deploy add-ins', href: 'https://learn.microsoft.com/microsoft-365/admin/manage/manage-deployment-of-add-ins' }],
+      [{ label: 'manifest.xml', href: 'https://md2nativedocx.com/word/manifest.xml' }, { label: 'Microsoft 365: deploy add-ins', href: 'https://learn.microsoft.com/microsoft-365/admin/manage/manage-deployment-of-add-ins' }],
       [{ label: '@md2nativedocx/cli', href: `${REPO}/blob/main/packages/cli/README.md` }, { label: '@md2nativedocx/mcp', href: `${REPO}/blob/main/packages/mcp/README.md` }],
     ],
     [[CC0, { label: 'docs/compliance/legal.md', href: `${DOCS}/legal.md` }], [], [IT_SECURITY, SECURITY], []],

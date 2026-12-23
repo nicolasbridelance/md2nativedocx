@@ -50,8 +50,9 @@ async function main() {
       if (/^(https?|wss?):/.test(request.url) && !request.url.startsWith(site)) elsewhere.push(request.url);
     });
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
-    await cdp.goto(`${site}/fr/#convert`);
+    await cdp.goto(`${site}/fr/`);
 
+    // The converter stays folded, as a visitor who only loaded the page leaves it.
     // Ready: the engine was asked for and downloaded, and the page has made no request for three seconds.
     let quiet = 0;
     for (let i = 0, last = -1; i < 60 && quiet < 6; i++) {
@@ -65,6 +66,7 @@ async function main() {
     await new Promise((done) => server.close(done));
     check(await fetch(site).then(() => false, () => true), 'the network is cut: the site no longer answers');
 
+    await cdp.eval(`document.querySelector('a[data-open="convert"]').click()`);
     await cdp.eval(`(() => { const e = document.getElementById('markdown'); e.value = ${JSON.stringify(MARKDOWN)}; e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     for (const format of ['docx', 'pptx', 'odt']) {
       await cdp.eval(`document.querySelector('.formats input[value="${format}"]').click()`);

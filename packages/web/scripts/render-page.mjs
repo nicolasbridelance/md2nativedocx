@@ -321,8 +321,9 @@ export function renderTextPage(template, page, lang, { siteUrl }) {
         `    <h2 id="${page.id}-${i + 1}">${escapeHtml(section.title)}</h2>`,
         '    <ul class="feature-list">',
         ...section.items.map((item, j) => {
-          // What the paragraph rests on, below it (text-pages.mjs, references).
-          const refs = (page.references[i]?.[j] ?? []).map((ref) => `<li><a href="${escapeHtml(ref.href)}">${escapeHtml(ref.label)}</a></li>`);
+          // What the paragraph rests on, below it (text-pages.mjs, references). The labels are file and package names:
+          // left to right on the Arabic page too, or the @ of @md2nativedocx/cli goes to its end.
+          const refs = (page.references[i]?.[j] ?? []).map((ref) => `<li><a dir="ltr" href="${escapeHtml(ref.href)}">${escapeHtml(ref.label)}</a></li>`);
           const list = refs.length > 0 ? `<ul class="refs">${refs.join('')}</ul>` : '';
           return `      <li><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p>${list}</li>`;
         }),
