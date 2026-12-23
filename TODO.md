@@ -577,6 +577,25 @@ Ensuite, dans l'ordre :
 
 ## 2. Faisable par l'agent
 
+- [ ] **Mermaid 13 et veille des versions** (demande du mainteneur, 2026-12-23). Fait : `-beta` facultatif sur tous les
+      types (89 exemples officiels de la 13.0.0 étaient lus comme des organigrammes, 0 maintenant ; 516 sur 545 sans
+      avertissement), corpus `test-corpus/mermaid-official-13/` verrouillé à côté de celui de la 12.3.0, veille
+      hebdomadaire (`npm run watch:upstream`, workflow *Upstream watch* : une issue `upstream`). Reste :
+      - [ ] `json` (dessinable par le moteur de `@startjson` : ajouter `direction`, `classDef` / `style` par chemin, `view: collapsed`),
+            puis `yaml` (sans dépendance : même cadrage que `@startyaml`, ordre de travail point 7) ;
+      - [ ] `c4-beta` : nouvelle syntaxe C4, pas documentée sur la page `c4` ; lire `packages/diagram-c4` ;
+      - [ ] diagramme imbriqué dans un nœud (`mermaid id["Titre"] { … }`, organigrammes et états) : ignoré avec un
+            avertissement ; dans un `stateDiagram`, les lignes de l'intérieur sont lues comme des états, à corriger d'abord ;
+      - [ ] différentiel (étage 2) sur la 13 : `mermaidAPI` a disparu, l'outil est à réécrire sur ses nouveaux paquets ;
+      - [ ] règles de texte changées en 13 : `\n` coupe la ligne partout, Markdown lu seulement entre `` "`…`" `` sauf six types.
+            À mesurer avant de suivre : les documents écrits pour la 12 ne doivent pas changer d'aspect.
+- [ ] **Plugins pour agents** (demande du mainteneur, 2026-12-23). Le plugin (`plugin/`) s'installe dans Claude Code et, tel quel,
+      dans Codex (essayé avec Codex 0.180.0). Il n'est dans aucun annuaire public :
+      - [ ] annuaire de Claude (`claude.ai/directory/manage`, compte payant du mainteneur) : **bloquant**, un `npx` lancé par une
+            skill doit être épinglé à une version, avec un `package-lock.json`, et l'éditeur avoir le statut « Verified »
+            (à demander : domaine prouvé). Autre voie : livrer le CLI dans le plugin, sans `npx` ;
+      - [ ] annuaire commun ChatGPT et Codex (`platform.openai.com/plugins`, vérification d'identité du mainteneur) : accepte
+            l'archive au format Claude. Leur doc demande de les contacter d'abord si le plugin a besoin d'exécution locale : c'est notre cas.
 - [ ] **Conformité Mermaid, objectif 1:1** (décidé le 2026-11-19 ; proposé dès 2026-09 par
       `docs/adr/spikes/spike-gantt-parser/spike.md`, jamais fait). Le bug du `;` en séquence a été trouvé
       par un utilisateur, pas par un test : c'est ce que ce chantier doit rendre impossible.

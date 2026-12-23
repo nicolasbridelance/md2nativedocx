@@ -86,11 +86,12 @@ conformance assertions) and by `node scripts/generate-corpus.mjs` (standalone re
 `generated/*.docx` also serves as material for the MVP acceptance criterion (spec §9: manual
 tests in real Word before each release).
 
-**Mermaid's official examples** (`test-corpus/mermaid-official/`, every example block of the syntax pages of
-the Mermaid documentation at a pinned tag), in two stages:
+**Mermaid's official examples** (every example block of the syntax pages of the Mermaid documentation at a pinned
+tag: `test-corpus/mermaid-official/` for Mermaid 12.3.0, `test-corpus/mermaid-official-13/` for 13.0.0, since
+documents keep the syntax they were written in), in two stages:
 
 - *Stage 1*, `node scripts/mermaid-conformance.mjs --report`: each example through `renderDiagram()`, sorted
-  into clean, warned, not drawn, wrong type, failed (`REPORT.md`). Locked by
+  into clean, warned, not drawn, wrong type, failed (`REPORT.md`); `--corpus mermaid-official` for Mermaid 12. Locked by
   `packages/core/test/unit/mermaid-official.test.ts` against `expected-clean.json`. It only sees warnings.
 - *Stage 2*, `node tools/mermaid-differential/differential.mjs --report`: what Mermaid itself parsed (its
   public `mermaidAPI.getDiagramFromText()`, under jsdom) against what our parser produced, fact by fact
@@ -98,7 +99,13 @@ the Mermaid documentation at a pinned tag), in two stages:
   node or a link one side has and the other does not, even without a warning (`DIFFERENTIAL.md`). Locked in
   CI (job *Mermaid differential*) against `expected-match.json`. `mermaid` and `jsdom` are installed only
   in `tools/mermaid-differential/` (`npm ci --prefix tools/mermaid-differential`), never in the workspaces
-  and never shipped. When moving to a new Mermaid tag, refresh the corpus and the tool's pin together.
+  and never shipped. It stays on Mermaid 12.3.0 and its corpus: Mermaid 13 removed
+  `mermaidAPI`, so comparing with 13 needs the tool rewritten on its new packages (`TODO.md` §2).
+
+**What moved upstream**, `npm run watch:upstream` and, every Monday, the *Upstream watch* workflow: a Mermaid, Pandoc or
+PlantUML release newer than the ones checked here opens or updates one GitHub issue (label `upstream`), with the
+official examples of a new Mermaid that this project does not read. The same workflow runs the tests that use Pandoc
+with its latest release.
 
 ## 4. Visual regression
 

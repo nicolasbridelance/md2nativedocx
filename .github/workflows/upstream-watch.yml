@@ -1,0 +1,66 @@
+# Weekly: did Mermaid, Pandoc or PlantUML publish a version this project was not checked against
+# (scripts/upstream-watch.mjs)? One issue, labelled `upstream`, is opened or updated with what moved and, for
+# Mermaid, which of its official examples are not read yet. A second job runs the tests that use Pandoc with its
+# latest release: the CLI runs whatever Pandoc people install, so they meet it before the pins here move.
+name: Upstream watch
+
+on:
+  schedule:
+    - cron: '43 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    name: New Mermaid, Pandoc or PlantUML version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write # the one issue this workflow keeps
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w packages/core
+      - run: node --test scripts/upstream-watch.test.mjs
+      - name: Compare with upstream
+        run: npm run watch:upstream -- --out report.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Open or update the issue
+        run: |
+          [ -s report.md ] || { echo "Nothing moved."; exit 0; }
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          gh label create upstream --description "A dependency or a format we read has a new version" --color 5319E7 --force
+          number=$(gh issue list --label upstream --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file report.md
+          else
+            gh issue create --title "Upstream versions to check" --label upstream --body-file report.md
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+
+  pandoc-latest:
+    name: Tests with the latest Pandoc
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install the latest Pandoc
+        uses: r-lib/actions/setup-pandoc@v2
+        with:
+          pandoc-version: latest
+      - run: npm ci
+      - run: npm run build
+      - name: Tests that run Pandoc (cli, pandoc-filter, mcp)
+        run: npm run test --workspace=@md2nativedocx/cli --workspace=@md2nativedocx/pandoc-filter --workspace=@md2nativedocx/mcp
