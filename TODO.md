@@ -376,9 +376,11 @@ Aucun échec ni blocage (plus lent : 0,2 s). Corrigé le jour même dans l'analy
 après un espace, identifiants hors ASCII, liens à deux pointes, `@{…}` après un libellé) : les diagrammes
 qui perdent ou inventent un élément passent de 73 à 34 sur 1 920 comparés. Restent, par ordre d'intérêt :
 
-- [ ] **Flèche de retour à travers une boîte** (vu dans Word le 2026-12-23) : en `flowchart LR`, `a --> b --> c{…}`,
-      `c -- non --> a` : le retour passe droit dans la boîte `b` et son libellé la recouvre (sans SmartArt, canevas natif).
-      En `TD` avec les mêmes textes français, « Copier pour Word » avertit de liens à plusieurs coudes.
+- [x] **Flèche de retour à travers une boîte** (vu dans Word le 2026-12-23, corrigé le même jour) : en `flowchart LR`,
+      `a --> b --> c{…}`, `c -- non --> a`. La ligne passait à quelques px sous `b` et son libellé le recouvrait ; elle prend
+      maintenant le détour de Dagre quand le libellé n'a de place nulle part sur la ligne droite (`connectorGeometry`). Sur 1 500
+      organigrammes générés : 180 libellés sur une boîte avant, 0 après ; aucun changement sur ceux du dépôt.
+      Reste : en `TD` avec les mêmes textes français, « Copier pour Word » avertit de liens à plusieurs coudes.
 - [ ] **Lisibilité, le plus fréquent** : 463 organigrammes sur 973 sont réduits sous 7 pt, dont 305 sous
       5 pt et 100 sous 3 pt (avant la mise en page compacte). Sur les 677 dessinés en formes natives :
   - Débordements restants : libellés d'arête et titres de sous-graphe quand le dessin est très réduit.

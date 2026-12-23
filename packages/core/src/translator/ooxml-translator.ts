@@ -60,7 +60,7 @@ import { attachBoxResolver, isFigureShape, labelledFigure, type FigurePoint, typ
 import { textColorFor } from './text-color.js';
 import { connectionIndex } from './connection-sites.js';
 import { elbowConnectorGeometry, elbowRoute, type Direction, type ElbowRoute } from './elbow-connector.js';
-import { labelCenterAlongPath } from './path-geometry.js';
+import { clearLabelCenter, labelCenterAlongPath } from './path-geometry.js';
 import { LANE_GAP_PX, lateralRoutes, withLateralRoutes, type LateralRoute } from './parallel-edges.js';
 import { uTurnConnectorGeometry, type UTurnRoute } from './u-turn-connector.js';
 
@@ -533,7 +533,7 @@ function renderContent(
     const around = lateral.get(i);
     const geometry: ConnectorGeometry = around
       ? { stSide: SITE[around.side], endSide: SITE[around.side], points: around.points, uTurnExit: OUTWARD_BY_SIDE[around.side] }
-      : connectorGeometry(from, to, layout.edges[i] ?? [], otherBoxes, flowchart.direction);
+      : connectorGeometry(from, to, layout.edges[i] ?? [], otherBoxes, flowchart.direction, edge.labelRuns);
     // Per-edge stroke color/width from `linkStyle` takes priority over the
     // global default (spec §6.3).
     const edgeLine = hexColor(edge.stroke, line);
@@ -601,7 +601,7 @@ function lateralRoutesOf(flowchart: Flowchart, layout: LayoutResult): Map<number
       const from = attachBox(edge.from);
       const to = attachBox(edge.to);
       if (!from || !to) return [];
-      return connectorGeometry(from, to, layout.edges[i] ?? [], otherBoxesOf(layout, edge), flowchart.direction).points;
+      return connectorGeometry(from, to, layout.edges[i] ?? [], otherBoxesOf(layout, edge), flowchart.direction, edge.labelRuns).points;
     },
     gap: LANE_GAP_PX,
   });
@@ -1073,6 +1073,10 @@ function segmentIntersectsBox(x1: number, y1: number, x2: number, y2: number, bo
  * `otherBoxes`, or a straight line that clears everything, means the simple
  * two-point path — matching what this translator always emitted before edge
  * routing existed, with no dependency on Dagre's point count at all.
+ *
+ * A line that clears every box can still leave no room for its label: a link back over an intermediate
+ * node (`a --> b --> c`, `c -->|no| a`) ran a few px under it with the label on the node (seen in Word,
+ * 2026-12-23). It then takes the detour too, when the label has room there.
  */
 function connectorGeometry(
   from: Box,
@@ -1080,6 +1084,7 @@ function connectorGeometry(
   dagrePoints: LayoutPoint[],
   otherBoxes: Box[],
   direction: Flowchart['direction'],
+  labelRuns: LabelToken[] | null = null,
 ): ConnectorGeometry {
   // A self-loop (`A --> A`): `from`/`to` are the exact same Box object here
   // (both looked up as `layout.nodes[edge.from]`/`layout.nodes[edge.to]` from
@@ -1112,8 +1117,16 @@ function connectorGeometry(
     dagrePoints.length > 2 ? waypointsBetween(dagrePoints.slice(1, -1), start, exit, end, EXIT_BY_SITE[endSide]!) : [];
   const clear = (a: { x: number; y: number }, b: { x: number; y: number }): boolean =>
     !otherBoxes.some((box) => segmentIntersectsBox(a.x, a.y, b.x, b.y, box));
-  if (rawWaypoints.length === 0 || clear(start, end)) return { stSide, endSide, points: [start, end] };
+  const straight: ConnectorGeometry = { stSide, endSide, points: [start, end] };
+  const labelFits = (points: LayoutPoint[]): boolean => {
+    if (!labelRuns || labelRuns.length === 0) return true;
+    const { width, height } = edgeLabelSize(labelRuns);
+    return clearLabelCenter(points, width, height, [from, to, ...otherBoxes]) !== undefined;
+  };
+  const lineClear = clear(start, end);
+  if (rawWaypoints.length === 0 || (lineClear && labelFits(straight.points))) return straight;
   const elbow = elbowRoute(start, end, exit, rawWaypoints, clear);
+  if (lineClear && !(elbow && labelFits(elbow))) return straight;
   if (elbow) return { stSide, endSide, points: elbow, elbowExit: exit };
   return { stSide, endSide, points: [start, ...rawWaypoints, end] };
 }

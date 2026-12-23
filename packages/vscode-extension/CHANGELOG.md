@@ -5,6 +5,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+- **Flowcharts from left to right: the label of an arrow going back is readable.** In `a --> b --> c`, `c -->|no| a`, the
+  arrow ran just under the middle box with its label on it. It now goes round, still attached at both ends.
+
 ## [0.31.1] — 2026-12-23
 
 ### Changed

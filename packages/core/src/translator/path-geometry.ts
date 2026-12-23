@@ -88,16 +88,25 @@ function boxesOverlap(a: PathBox, b: PathBox): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
-/**
- * The centre of a `width` x `height` label on a route: the middle of the route when the label covers none of
- * `obstacles` there, otherwise the point closest to the middle where it covers none, else the middle. A long
- * edge crossing a cluster would otherwise put its label on a node it passes (seen 2026-12-01).
- */
-export function labelCenterAlongPath(points: readonly PathPoint[], width: number, height: number, obstacles: readonly PathBox[]): PathPoint {
+/** The point of a route closest to its middle where a `width` x `height` label covers none of `obstacles`, if any. */
+export function clearLabelCenter(
+  points: readonly PathPoint[],
+  width: number,
+  height: number,
+  obstacles: readonly PathBox[],
+): PathPoint | undefined {
   for (const fraction of LABEL_FRACTIONS) {
     const center = pointAlongPath(points, fraction);
     const label = { x: center.x - width / 2, y: center.y - height / 2, width, height };
     if (!obstacles.some((box) => boxesOverlap(label, box))) return center;
   }
-  return pointAlongPath(points, 0.5);
+  return undefined;
+}
+
+/**
+ * The centre of a `width` x `height` label on a route: {@link clearLabelCenter}, else the middle of the route.
+ * A long edge crossing a cluster would otherwise put its label on a node it passes (seen 2026-12-01).
+ */
+export function labelCenterAlongPath(points: readonly PathPoint[], width: number, height: number, obstacles: readonly PathBox[]): PathPoint {
+  return clearLabelCenter(points, width, height, obstacles) ?? pointAlongPath(points, 0.5);
 }

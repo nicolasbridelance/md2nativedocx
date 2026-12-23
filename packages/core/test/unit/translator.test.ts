@@ -753,3 +753,23 @@ test('a link repeated in a left-right chart goes round below its two nodes', () 
   assert.match(back, /<a:endCxn id="\d+" idx="2"\/>/);
   assert.match(back, /rot="5400000"/);
 });
+
+test('a labelled link back over an intermediate node takes the detour, its label clear of every node', () => {
+  // The straight line ran 5 px under the middle box, with the label on it (seen in Word, 2026-12-23).
+  for (const direction of ['LR', 'RL'] as const) {
+    const { ast } = parseMermaid(`flowchart ${direction}\n a{Goal reached ?} --> b[OK ?] --> c{OK ?}\n c -->|no| a`);
+    const xml = translateToOoxml(ast, layout(ast));
+    const boxOf = (name: string): { x: number; y: number; w: number; h: number } => {
+      const m = new RegExp(`name="${name}"[\\s\\S]*?<a:off x="(-?\\d+)" y="(-?\\d+)"/>\\s*<a:ext cx="(\\d+)" cy="(\\d+)"/>`).exec(xml);
+      assert.ok(m, `expected a shape named ${name}`);
+      return { x: Number(m[1]), y: Number(m[2]), w: Number(m[3]), h: Number(m[4]) };
+    };
+    assert.match(xml, /prst="bentConnector5"/, direction);
+    const label = boxOf('c--a label');
+    for (const id of ['a', 'b', 'c']) {
+      const node = boxOf(id);
+      const apart = label.x >= node.x + node.w || node.x >= label.x + label.w || label.y >= node.y + node.h || node.y >= label.y + label.h;
+      assert.ok(apart, `${direction}: the label covers ${id}`);
+    }
+  }
+});
