@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.31.3] — 2026-12-24
+
 ### Changed
 - When Pandoc is not installed, the extension downloads **Pandoc 3.15** (3.14 before). Reading a Word table whose first row is
   shorter than the others no longer loses columns.

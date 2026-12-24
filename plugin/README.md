@@ -8,6 +8,19 @@ The skill itself is [`skills/md2nativedocx/SKILL.md`](skills/md2nativedocx/SKILL
 The skill carries the command line it runs (`skills/md2nativedocx/cli/`, built from
 [`packages/cli`](../packages/cli)): it downloads nothing. The machine needs **Node.js 18+** and **Pandoc 3.1.3+**. When the [MCP server](../packages/mcp) is installed, the agent calls it instead.
 
+## Try it
+
+- "Write a two-page release procedure as a Word document, with a flowchart of the approval steps."
+- "Convert `docs/architecture.md` to .docx with a table of contents, and tell me which diagrams need fixing."
+- "Turn the Mermaid diagrams of `design.md` into PowerPoint slides I can edit."
+
+## What it reads, writes and sends
+
+It reads the files you point the agent at and writes the document next to them, with a small `.log` of the warnings. It has
+no account, no telemetry and no server. The one possible network access is Pandoc's: a picture the Markdown names by a web
+address is fetched to be put in the document, unless `--sandbox` is given.
+[Privacy](https://md2nativedocx.com/privacy/) · [Support](https://md2nativedocx.com/support/)
+
 ## Install
 
 Claude Code, as a plugin (`.claude-plugin/marketplace.json` at the repository's root lists it):
