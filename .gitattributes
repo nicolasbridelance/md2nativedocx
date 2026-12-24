@@ -7,3 +7,5 @@ packages/cli/assets/md2nativedocx.opendocument text eol=lf
 packages/core/test/golden/fixtures/** text eol=lf
 # Git hooks run by sh: a CRLF checkout would leave a carriage return on every line and break them.
 scripts/git-hooks/* text eol=lf
+# The CLI built into the plugin (scripts/build-plugin.mjs) is compared byte for byte in CI.
+plugin/skills/md2nativedocx/cli/** text=auto eol=lf linguist-generated

@@ -14,8 +14,9 @@ can edit (a SmartArt graphic, a Word chart with its data, or individual shapes j
 - **An MCP tool named `convert_document` (server `md2nativedocx`) is available:** use it. Send the whole
   Markdown in one call with an `outputPath` ending in `.docx`; the file is written under the server's
   folder and the reply names it, with the warnings.
-- **Otherwise, the command line** (`@md2nativedocx/cli` on npm). It needs Node.js 18 or later and
-  Pandoc 3.1.3 or later. Check both first:
+- **Otherwise, the command line that comes with this skill**: `cli/bin/md2nativedocx.mjs`, in the folder of this
+  `SKILL.md`. Nothing to install or download for it, but it needs Node.js 18 or later and Pandoc 3.1.3 or later
+  on the machine. Check both first:
 
   ```sh
   node --version
@@ -74,7 +75,7 @@ Run the command from the folder that holds the Markdown; input and output must s
 a file holding one diagram (`.mmd`, `.mermaid`, `.puml`, `.plantuml`), Quarto (`.qmd`) or R Markdown (`.Rmd`).
 
 ```sh
-npx -y @md2nativedocx/cli report.md -o report.docx
+node "<folder of this SKILL.md>/cli/bin/md2nativedocx.mjs" report.md -o report.docx
 ```
 
 | Option | Use |

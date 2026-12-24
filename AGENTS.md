@@ -134,7 +134,7 @@ md2nativedocx/
 │   ├── obsidian/                 # Obsidian plugin: the browser converter's engine inside a vault (lot C)
 │   └── vscode-extension/         # spec §5.4.b (the Word add-in, on hold, lives on branch word-addin-scaffold)
 ├── .claude-plugin/              # marketplace.json: lists plugin/ for Claude Code's /plugin install
-├── plugin/                       # the skill for AI agents (skills/md2nativedocx/SKILL.md); runs the CLI
+├── plugin/                       # the skill for AI agents (skills/md2nativedocx/SKILL.md) and the CLI it runs, built by build:plugin with each CLI version
 └── docs/
     ├── specs/                     # product specs: cahier_des_charges.md (what/why), UX_SPEC.md,
     │                              # cahier_des_charges_google_slides.md, FUTURE_*_SPEC.md,

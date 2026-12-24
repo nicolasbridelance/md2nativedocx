@@ -212,12 +212,12 @@ function readToken(s: string, pos: number): { token: Token; next: number } | und
     cls = cm[1];
     i += cm[0].length;
   }
-  const token: Token = { id, ...(label !== undefined ? { label } : {}), shape, span, ...(cls ? { cls } : {}) };
+  const cell: Token = { id, ...(label !== undefined ? { label } : {}), shape, span, ...(cls ? { cls } : {}) };
   if (arrow) {
-    token.arrowDirections = arrow.directions;
-    if (arrow.unknown.length > 0) token.unknownDirections = arrow.unknown;
+    cell.arrowDirections = arrow.directions;
+    if (arrow.unknown.length > 0) cell.unknownDirections = arrow.unknown;
   }
-  return { token, next: i };
+  return { token: cell, next: i };
 }
 
 /**

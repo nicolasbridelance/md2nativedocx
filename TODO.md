@@ -593,7 +593,8 @@ Ensuite, dans l'ordre :
       dans Codex (essayé avec Codex 0.180.0). Il n'est dans aucun annuaire public :
       - [ ] annuaire de Claude (`claude.ai/directory/manage`, compte payant du mainteneur) : **bloquant**, un `npx` lancé par une
             skill doit être épinglé à une version, avec un `package-lock.json`, et l'éditeur avoir le statut « Verified »
-            (à demander : domaine prouvé). Autre voie : livrer le CLI dans le plugin, sans `npx` ;
+            (à demander : domaine prouvé). Levé le 2026-12-24 : le CLI est dans le plugin, sans `npx`
+            (`npm run build:plugin`, au commit qui change la version du CLI). Reste l'envoi par le mainteneur ;
       - [ ] annuaire commun ChatGPT et Codex (`platform.openai.com/plugins`, vérification d'identité du mainteneur) : accepte
             l'archive au format Claude. Leur doc demande de les contacter d'abord si le plugin a besoin d'exécution locale : c'est notre cas.
 - [ ] **Conformité Mermaid, objectif 1:1** (décidé le 2026-11-19 ; proposé dès 2026-09 par

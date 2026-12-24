@@ -32,6 +32,7 @@
     "judge:ui": "node scripts/ui-judge.mjs",
     "verify:npm-packages": "node scripts/verify-npm-packages.mjs",
     "audit:gate": "node scripts/audit-gate.mjs",
+    "build:plugin": "node scripts/build-plugin.mjs",
     "hooks:install": "node scripts/install-git-hooks.mjs",
     "watch:upstream": "node scripts/upstream-watch.mjs",
     "stats": "node scripts/stats.mjs --dashboard stats.html"

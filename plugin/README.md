@@ -5,8 +5,8 @@ A skill that teaches an AI coding agent to write Word documents with md2nativedo
 The agent converts the whole document in one step, then fixes the diagrams the warnings point at.
 The skill itself is [`skills/md2nativedocx/SKILL.md`](skills/md2nativedocx/SKILL.md).
 
-The skill runs the command line (`npx @md2nativedocx/cli`), so the machine needs **Node.js 18+** and
-**Pandoc 3.1.3+**. When the [MCP server](../packages/mcp) is installed, the agent calls it instead.
+The skill carries the command line it runs (`skills/md2nativedocx/cli/`, built from
+[`packages/cli`](../packages/cli)): it downloads nothing. The machine needs **Node.js 18+** and **Pandoc 3.1.3+**. When the [MCP server](../packages/mcp) is installed, the agent calls it instead.
 
 ## Install
 
@@ -34,6 +34,12 @@ npx skills add nicolasbridelance/md2nativedocx
 ```
 
 Or copy `skills/md2nativedocx/` into the agent's skills folder (`~/.claude/skills/` for Claude Code).
+
+## Building
+
+`npm run build && npm run build:plugin` at the repository's root puts the CLI into the skill's folder and gives the
+plugin the CLI's version. The result is committed, since agents install from the repository: do it in the commit
+that changes the CLI's version (CI fails otherwise). Third-party notices: `skills/md2nativedocx/cli/licenses/`.
 
 ## Checks
 

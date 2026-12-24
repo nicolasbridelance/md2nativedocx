@@ -71,6 +71,17 @@ jobs:
       - name: One Pandoc version everywhere
         run: node --test scripts/pandoc-version.test.mjs
 
+      - name: The plugin for agents carries the current CLI
+        # Between two releases the sources move ahead of the copy in plugin/, which stays the published version:
+        # a difference only fails the build while that version is not on npm yet.
+        run: |
+          node --test scripts/plugin.test.mjs
+          version=$(node -p "require('./packages/cli/package.json').version")
+          npm run build:plugin
+          git diff --stat --exit-code -- plugin && exit 0
+          npm view "@md2nativedocx/cli@$version" version >/dev/null 2>&1 && exit 0
+          echo "::error::plugin/ is not the CLI $version of these sources: run npm run build:plugin and commit"; exit 1
+
       - name: Open XML schema validation
         run: npm run test:oxml-validate
 
