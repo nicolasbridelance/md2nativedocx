@@ -44,11 +44,12 @@ const options = {
 const languageInput = /** @type {HTMLInputElement} */ ($('opt-lang'));
 const formatInputs = /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('input[name="format"]')]);
 /** Which options mean something for each format (a deck has no SmartArt, charts or table of contents). */
-const OPTIONS_FOR = { docx: ['smartArt', 'nativeCharts', 'diagramSource', 'toc'], odt: ['toc'], pptx: [], pdf: ['smartArt'] };
+const OPTIONS_FOR = { docx: ['smartArt', 'nativeCharts', 'diagramSource', 'toc'], odt: ['toc'], pptx: [], drawio: [], pdf: ['smartArt'] };
 const MIME = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   odt: 'application/vnd.oasis.opendocument.text',
+  drawio: 'application/vnd.jgraph.mxfile',
 };
 
 // The page's language is its address's (/fr/… is French, /zh/… Chinese), written into the HTML by the build.
@@ -109,7 +110,7 @@ let wordPictures = null;
 const wordPastes = new Map();
 /** A document asked for while a paste is being converted: it waits for the Markdown. */
 let waitingForPaste = false;
-/** What the engine writes. @typedef {'docx' | 'pptx' | 'odt'} Format */
+/** What the engine writes. @typedef {'docx' | 'pptx' | 'odt' | 'drawio'} Format */
 /** What the page offers: those, and a PDF, which the browser prints from the preview (ADR 0022). @typedef {Format | 'pdf'} Choice */
 /** The format the person picked on this visit, or the page's own (Mermaid → PowerPoint…); until then the page suggests one from the text. @type {Choice | null} */
 let chosenFormat = page.format;
@@ -190,7 +191,7 @@ function renderFormat() {
   note.textContent = [chosenFormat === null && format === 'pptx' ? t.formatSuggested : '', t.formatNote[format]].filter(Boolean).join(' ');
   note.hidden = !note.textContent;
   for (const [key, input] of Object.entries(options)) input.disabled = !OPTIONS_FOR[format].includes(key);
-  languageInput.disabled = format === 'pptx';
+  languageInput.disabled = format === 'pptx' || format === 'drawio';
 }
 
 for (const input of formatInputs) {
@@ -398,14 +399,14 @@ async function prepare(format) {
     markdown,
     options: {
       format,
-      // A deck's title, in its properties: the document's own, else the file's name; the engine's otherwise.
+      // A deck's title, in its properties (a lone draw.io page's name): the document's own, else the file's name; the engine's otherwise.
       title: documentTitle(named) || cleanFileName(baseName(sourceName)) || undefined,
       smartArt: options.smartArt.checked,
       nativeCharts: options.nativeCharts.checked,
       diagramSource: options.diagramSource.checked,
       toc: options.toc.checked,
       pictures: pictures.map(({ path, data }) => ({ path, data })),
-      ...(format === 'pptx' ? {} : { lang: documentLanguage() }),
+      ...(format === 'pptx' || format === 'drawio' ? {} : { lang: documentLanguage() }),
     },
   });
   if (window.matchMedia('(max-width: 860px)').matches) result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

@@ -247,6 +247,26 @@ test('lang: becomes MD2NATIVEDOCX_LANG, the document language when the Markdown 
   }
 });
 
+test('exportDocument and exportBlock in drawio format write a page per diagram and a .log, without Pandoc', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-drawio-export-test-'));
+  try {
+    const mdPath = join(dir, 'rapport.md');
+    const text = '# Un\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\n## Deux\n\n```mermaid\npie\n  "a": 1\n```\n';
+    writeFileSync(mdPath, text);
+    const names = (path: string) => [...readFileSync(path, 'utf8').matchAll(/<diagram id="[^"]+" name="([^"]+)">/g)].map((m) => m[1]);
+    const whole = await exportDocument(mdPath, '', { format: 'drawio', pandocBin: join(dir, 'no-pandoc') });
+    assert.equal(whole.outputPath, join(dir, 'rapport.drawio'));
+    assert.equal(whole.logPath, join(dir, 'rapport.log'));
+    assert.equal(whole.warningCount, 1, 'the pie is a note');
+    assert.deepEqual(names(whole.outputPath), ['Un', 'Deux']);
+    const one = await exportBlock(mdPath, text, 0, '', { format: 'drawio' });
+    assert.equal(one.outputPath, join(dir, 'rapport-diagram-1.drawio'));
+    assert.deepEqual(names(one.outputPath), ['Un']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('exportBlock in pptx format makes a one-slide deck named after the diagram; showSource is passed through', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-pptx-block-test-'));
   try {

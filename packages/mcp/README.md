@@ -8,7 +8,7 @@ MCP server (stdio) over md2nativedocx. Two tools, no document logic of its own:
 | Tool | Does | Calls |
 |---|---|---|
 | `render_diagram` | Renders one Mermaid (or PlantUML sequence, class, object, entity-relationship, state, activity, use case, component, deployment, mind map, WBS, Gantt, EBNF or JSON) diagram; returns its kind, detected type, warnings, notes, and the XML fragment on request | `renderDiagram()` from `@md2nativedocx/core` |
-| `convert_document` | Converts Markdown to a `.docx` (or a `.pdf`, by its extension) written under the server root; returns the path and the warnings, each with its diagram number and Markdown line (`diagnostics`), and the notes that need no fix | `convert()` from `@md2nativedocx/cli` (needs Pandoc, and for a `.pdf` Chrome, Edge or Chromium) |
+| `convert_document` | Converts Markdown to a `.docx` (or a `.pdf` or a `.drawio`, by its extension) written under the server root; returns the path and the warnings, each with its diagram number and Markdown line (`diagnostics`), and the notes that need no fix | `convert()` from `@md2nativedocx/cli` (needs Pandoc, and for a `.pdf` Chrome, Edge or Chromium; a `.drawio` needs neither) |
 
 ```json
 { "mcpServers": { "md2nativedocx": { "command": "npx", "args": ["-y", "@md2nativedocx/mcp"] } } }
@@ -23,6 +23,10 @@ meant to be assembled into a document by hand.
 `convert_document` also takes `toc`, `smartArt` and `landscapeDiagrams` (off by default): a flowchart moves
 to a landscape page only when that takes its text from below 7 pt to 7 pt or more; the page before may be
 left partly empty. Without it, the "text too small" warning says when it would help.
+
+An `outputPath` ending in `.drawio` gives a draw.io file with the diagrams only, one page each, as draw.io's own shapes;
+the text around them is left out. Flowcharts, class, state, ER and sequence diagrams are drawn; another type becomes a
+note, with a warning. The other options do not apply.
 
 The Markdown's front matter sets the rest: `title`, `author`, `lang`, and for a report to print or file `headertext`,
 `footertext`, `page-numbering: "1 / 1"`, `titlepage: true`, `lof: true` and `lot: true` (lists of figures and tables).
@@ -60,7 +64,7 @@ as editable shapes rather than SmartArt. Leave those blocks as they are.
   Defaults: 30 s for `render_diagram`, 120 s for `convert_document`.
 - **Size.** Diagrams over 500 nodes or 800 edges, or 1 000 000 characters, fail with `DiagramTooLargeError`;
   Markdown is capped at 5 000 000 characters.
-- **Files.** `convert_document` writes only `.docx` and `.pdf` files inside the root, refuses `..`, absolute paths and
+- **Files.** `convert_document` writes only `.docx`, `.pdf` and `.drawio` files inside the root, refuses `..`, absolute paths and
   symlinked directories that leave it, and never overwrites an existing file.
 
 | Variable | Default |

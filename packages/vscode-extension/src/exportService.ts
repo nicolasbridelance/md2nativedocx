@@ -161,12 +161,12 @@ export interface LayoutOptions {
 }
 
 /** Output format of an export: a Word document, a PowerPoint deck (one slide per diagram), an
- * OpenDocument text for LibreOffice (flowcharts as native shapes, ADR 0013), or a PDF printed by the
- * browser already installed (ADR 0022). */
-export type ExportFormat = 'docx' | 'pptx' | 'odt' | 'pdf';
+ * OpenDocument text for LibreOffice (flowcharts as native shapes, ADR 0013), a PDF printed by the
+ * browser already installed (ADR 0022), or a draw.io file (one page per diagram, ADR 0020). */
+export type ExportFormat = 'docx' | 'pptx' | 'odt' | 'pdf' | 'drawio';
 
 export interface RunCliOptions {
-  /** `docx` (default), `pptx`, `odt` or `pdf`. A deck needs no Pandoc and ignores every Word-only option below;
+  /** `docx` (default), `pptx`, `odt`, `pdf` or `drawio`. A deck or a draw.io file needs no Pandoc and ignores every Word-only option below;
    * a `.odt` uses Pandoc and the table of contents, not the Word-only options; a `.pdf` uses Pandoc, SmartArt and,
    * of `layout`, the page size, orientation and margins. */
   format?: ExportFormat;
@@ -363,7 +363,7 @@ function cliFailure(err: Error & { code?: string | number | null }, stderr: stri
  * same basename, `.log` extension, mirroring the CLI's own naming. */
 function logPathFor(output: string): string {
   const ext = extname(output).toLowerCase();
-  return ['.docx', '.pptx', '.odt', '.pdf'].includes(ext) ? `${output.slice(0, -ext.length)}.log` : `${output}.log`;
+  return ['.docx', '.pptx', '.odt', '.pdf', '.drawio'].includes(ext) ? `${output.slice(0, -ext.length)}.log` : `${output}.log`;
 }
 
 /** Read back the warning count the CLI recorded in `output`'s `.log` file
@@ -380,7 +380,7 @@ function readWarningCount(logPath: string): number {
   }
 }
 
-/** Where to write a generated `.docx`, `.pptx`, `.odt` or `.pdf`, honouring `md2nativedocx.outputDirectory`
+/** Where to write a generated `.docx`, `.pptx`, `.odt`, `.pdf` or `.drawio`, honouring `md2nativedocx.outputDirectory`
  * (empty = same folder as the source, the zero-config default). With `timestamp`, the name gets the date and
  * time and the first free name is taken (`md2nativedocx.timestampExports`); without, the fixed name. */
 export function resolveOutputPath(

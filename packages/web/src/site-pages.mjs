@@ -14,7 +14,7 @@ import { LANGUAGES, pageTextOf } from './i18n.mjs';
 export { LANGUAGES };
 
 /** @typedef {import('./i18n.mjs').Language} Language */
-/** @typedef {'docx' | 'pptx' | 'odt' | 'pdf'} Format The engine's three, and the PDF the browser prints from the preview (ADR 0022). */
+/** @typedef {'docx' | 'pptx' | 'odt' | 'drawio' | 'pdf'} Format The engine's four, and the PDF the browser prints from the preview (ADR 0022). */
 /**
  * @typedef {object} PageText
  * @property {string} title The <title> after "md2nativedocx: ", and the link-preview title.

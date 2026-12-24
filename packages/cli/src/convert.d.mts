@@ -48,9 +48,11 @@ export interface ConvertOptions {
    * `referenceDoc`, when given, must then be a `.odt`. A `pdf` (ADR 0022) is the document as the live preview
    * draws it, printed by the Chrome, Edge or Chromium installed ({@link browserBin}): page size, orientation and
    * margins of `layout` apply; the PNG, JPEG, GIF, WebP and BMP pictures of the disk are in it unless {@link sandbox};
-   * other images, the table of contents, headers and footers are left out, with a warning.
+   * other images, the table of contents, headers and footers are left out, with a warning. A `drawio` (ADR 0020)
+   * holds the diagrams only, one draw.io page each: no Pandoc, and no other option applies. Without a diagram,
+   * `convert()` rejects with a `ConversionError` (`stage: 'setup'`).
    */
-  format?: 'docx' | 'odt' | 'pdf';
+  format?: 'docx' | 'odt' | 'pdf' | 'drawio';
   /** `pdf` only: the browser that prints. Default: the first of Edge, Chrome and Chromium found installed. */
   browserBin?: string;
   /** Pandoc's working directory, against which relative image paths resolve. Default: `process.cwd()`. */
@@ -137,7 +139,7 @@ export interface ConversionDiagnostic {
 
 /** A finished document. */
 export interface ConvertResult {
-  /** The `.docx` (or `.odt`, or `.pdf`) file's bytes. */
+  /** The `.docx` (or `.odt`, `.pdf` or `.drawio`) file's bytes. */
   document: Buffer;
   /**
    * Non-fatal problems in the diagrams (syntax ignored, a SmartArt or chart that failed and was drawn as

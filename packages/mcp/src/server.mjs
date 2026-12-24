@@ -30,10 +30,10 @@ export class ToolInputError extends Error {
 
 /**
  * Resolve `rawPath` against `root` and require the result to stay inside it, symlinks in the existing
- * part of the path included. Only `.docx` and `.pdf` files are written.
+ * part of the path included. Only `.docx`, `.pdf` and `.drawio` files are written.
  */
 export async function resolveOutputPath(rawPath, root) {
-  if (!/\.(?:docx|pdf)$/i.test(rawPath)) throw new ToolInputError('outputPath must end in .docx or .pdf');
+  if (!/\.(?:docx|pdf|drawio)$/i.test(rawPath)) throw new ToolInputError('outputPath must end in .docx, .pdf or .drawio');
   const realRoot = await realpath(root);
   const target = resolve(realRoot, rawPath);
   const rel = relative(realRoot, target);
@@ -113,13 +113,14 @@ export function createServer({
       description:
         'Convert a whole Markdown document, in one call, to the final .docx where every ```mermaid (or ```plantuml sequence, class, state, activity, use case, component or deployment) block is an editable Word diagram. ' +
         'An outputPath ending in .pdf gives a PDF instead, its diagrams as vector graphics (needs Chrome, Edge or Chromium on the server; no table of contents, header or footer). ' +
+        'An outputPath ending in .drawio gives a draw.io file: the diagrams only, one page each, as draw.io shapes (needs no Pandoc; types it cannot draw become a note, with a warning). ' +
         'Writes the file under the server root (never overwrites) and returns its path, with each warning tied to its diagram (number and Markdown line) ' +
         'so the right block can be fixed before converting the whole document again. Notes, placed the same way, need no fix: ' +
         'they say why a correct flowchart was drawn as shapes rather than SmartArt. Citations ([@key]) resolve from references: written in the ' +
-        'front matter; a bibliography or citation style file the Markdown names is not read. Needs Pandoc on the server.',
+        'front matter; a bibliography or citation style file the Markdown names is not read. Needs Pandoc on the server, except for a .drawio.',
       inputSchema: {
         markdown: z.string().min(1).max(MAX_MARKDOWN_LENGTH).describe('The Markdown document'),
-        outputPath: z.string().min(1).max(512).describe('Relative path of the .docx (or .pdf) to create, inside the server root'),
+        outputPath: z.string().min(1).max(512).describe('Relative path of the .docx (or .pdf, or .drawio) to create, inside the server root'),
         toc: z.boolean().optional().describe('Add a table of contents'),
         smartArt: z.boolean().optional().describe('SmartArt for diagrams that can be one (default true)'),
         landscapeDiagrams: z
@@ -136,6 +137,7 @@ export function createServer({
         const options = {
           // A run bounded under the job's own deadline: a browser must be stopped by the code that knows how.
           ...(/\.pdf$/i.test(target) ? { format: 'pdf', timeoutMs: Math.ceil(convertTimeoutMs / 2) } : {}),
+          ...(/\.drawio$/i.test(target) ? { format: 'drawio' } : {}),
           ...(toc !== undefined ? { toc } : {}),
           ...(smartArt !== undefined ? { smartArt } : {}),
           ...(landscapeDiagrams === true ? { layout: { landscapeDiagrams } } : {}),

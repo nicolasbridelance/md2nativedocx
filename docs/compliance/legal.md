@@ -120,8 +120,8 @@ service run by this project; there is none.
 | VS Code extension | On first need only: the Pandoc download and the .NET runtime download described above (both from the official publisher or your mirror, hash-checked). Opens `pandoc.org/installing.html` in the browser only if the user clicks that help link. Like the CLI, Pandoc downloads images the Markdown references by URL, unless `md2nativedocx.sandbox.enabled` is on |
 | Browser converter | The page loads its own files from the same site (page, scripts, `reference.docx`, `pandoc.wasm`) and nothing else. Its Content-Security-Policy (`connect-src 'self'`, `font-src 'self'`, no third-party script, font or image) makes any other request impossible, so the Markdown typed or opened never leaves the browser. It keeps a draft and the chosen options in the browser's `localStorage`, and `pandoc.wasm` in its Cache Storage, on the visitor's device. GitHub, as host, receives the usual HTTP requests for those files ([GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies) |
 
-Generated files are written where the user asks and nowhere else. The MCP server writes only `.docx`
-files inside its configured root folder and never overwrites an existing file.
+Generated files are written where the user asks and nowhere else. The MCP server writes only `.docx`,
+`.pdf` and `.drawio` files inside its configured root folder and never overwrites an existing file.
 
 ## Where to check for yourself
 

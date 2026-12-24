@@ -137,10 +137,10 @@ A document rarely goes out once. Someone reads it in Word, suggests changes, com
   are left out, with a warning.
 - **PowerPoint (`.pptx`):** `md2nativedocx deck.md -o deck.pptx`, one 16:9 slide per diagram, every shape
   editable ([`packages/pptx`](packages/pptx/README.md)).
-- **draw.io (`.drawio`):** `md2nativedocx doc.md -o doc.drawio`, one draw.io page per diagram: draw.io's own
+- **draw.io (`.drawio`):** `md2nativedocx doc.md -o doc.drawio`, the VS Code extension, the site or the MCP server: one draw.io page per diagram: draw.io's own
   shapes, connectors attached to them, subgraphs as containers that carry their contents. Flowcharts and the
   types drawn as flowcharts (PlantUML activity, use case and component diagrams, mind maps, agent flows),
-  class diagrams as draw.io's UML classes, and state diagrams; other types: a note for now ([ADR 0020](docs/adr/0020-drawio-output.md)).
+  class diagrams as draw.io's UML classes, state, ER and sequence diagrams; other types: a note for now ([ADR 0020](docs/adr/0020-drawio-output.md)).
 - **Copy for Word:** the browser converter puts a whole document on the clipboard, the VS Code extension one
   diagram; either pastes into an open Word document, diagrams as editable shapes.
 

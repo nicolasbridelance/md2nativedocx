@@ -2,8 +2,7 @@
  * `.drawio` branch of the CLI (`md2nativedocx doc.md -o doc.drawio`, ADR 0020): one draw.io page per diagram,
  * all in one file.
  *
- * Pandoc is not involved: `@md2nativedocx/core` draws each diagram as draw.io cells (`renderDiagramDrawio`) and
- * assembles the pages (`buildDrawioFile`). The diagram blocks are found as for a deck (`extractMermaidBlocks`
+ * Pandoc is not involved: `drawioDocument.mjs` draws each diagram as draw.io cells and assembles the pages. The diagram blocks are found as for a deck (`extractMermaidBlocks`
  * of `@md2nativedocx/pptx`: ```` ```mermaid ````, ```` ```plantuml ````, each named after the heading before
  * it). Text outside diagrams is not part of a `.drawio`, and the CLI says so.
  */
@@ -54,23 +53,9 @@ function parseDrawioArgs(argv) {
  */
 export async function exportDrawio(markdown, options = {}) {
   const { extractMermaidBlocks } = await import('@md2nativedocx/pptx');
-  const { renderDiagramDrawio, buildDrawioFile, drawioNotePage, DiagramTooLargeError } = await import('@md2nativedocx/core');
-  const blocks = extractMermaidBlocks(markdown);
-  const warnings = [];
-  const pages = blocks.map((block, i) => {
-    const fallbackPageName = block.title ?? (blocks.length === 1 && options.fallbackName ? options.fallbackName : `Diagram ${i + 1}`);
-    const where = `diagram ${i + 1} (${fallbackPageName})`;
-    try {
-      const rendered = renderDiagramDrawio(block.text, { fallbackPageName });
-      warnings.push(...rendered.metadata.warnings.map((w) => `${where}: ${w}`));
-      return rendered.page;
-    } catch (err) {
-      if (!(err instanceof DiagramTooLargeError)) throw err;
-      warnings.push(`${where}: ${err.message}`);
-      return drawioNotePage(`This diagram was not converted: ${err.message}.`, fallbackPageName);
-    }
-  });
-  return { document: buildDrawioFile(pages), warnings, pageCount: pages.length };
+  const { drawioDocument } = await import('./drawioDocument.mjs');
+  const { document, pageCount, problems } = drawioDocument(extractMermaidBlocks(markdown), options);
+  return { document, pageCount, warnings: problems.map((p) => `diagram ${p.diagram} (${p.page}): ${p.message}`) };
 }
 
 /** Run the `.drawio` export; resolves to the process exit code. */

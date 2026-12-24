@@ -12,7 +12,7 @@ can edit (a SmartArt graphic, a Word chart with its data, or individual shapes j
 ## 1. Pick the route
 
 - **An MCP tool named `convert_document` (server `md2nativedocx`) is available:** use it. Send the whole
-  Markdown in one call with an `outputPath` ending in `.docx`; the file is written under the server's
+  Markdown in one call with an `outputPath` ending in `.docx` (or `.drawio`, for the diagrams alone in draw.io); the file is written under the server's
   folder and the reply names it, with the warnings.
 - **Otherwise, the command line that comes with this skill**: `cli/bin/md2nativedocx.mjs`, in the folder of this
   `SKILL.md`. Nothing to install or download for it, but it needs Node.js 18 or later and Pandoc 3.1.3 or later
@@ -81,7 +81,7 @@ node "<folder of this SKILL.md>/cli/bin/md2nativedocx.mjs" report.md -o report.d
 | Option | Use |
 |---|---|
 | `-o file.pdf` | PDF, diagrams as vector graphics; needs Chrome, Edge or Chromium installed; pictures of the disk are in it (PNG, JPEG, GIF, WebP, BMP); SVG and web images, table of contents, header and footer are left out, with a warning |
-| `-o file.odt` / `-o file.pptx` / `-o file.drawio` | LibreOffice document (flowcharts as shapes, most other types as a note) / one slide per diagram / one draw.io page per flowchart or class diagram (other types: a note) |
+| `-o file.odt` / `-o file.pptx` / `-o file.drawio` | LibreOffice document (flowcharts as shapes, most other types as a note) / one slide per diagram / one draw.io page per diagram (flowcharts, class, state, ER and sequence diagrams; other types: a note) |
 | `--reference-doc template.docx` | the user's Word template: styles, page, headers |
 | `--toc` | a table of contents |
 | `--lang fr-FR` | document language when the front matter sets none |

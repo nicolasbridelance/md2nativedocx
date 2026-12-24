@@ -67,7 +67,7 @@ suite('md2nativedocx extension host', () => {
 
     const commands = await vscode.commands.getCommands(true);
     assert.ok(commands.includes('md2nativedocx.exportDocument'), 'exportDocument command missing');
-    for (const id of ['exportBlock', 'exportDocumentPdf', 'exportDocumentPptx', 'exportBlockDocx', 'exportBlockPdf', 'exportBlockPptx', 'openSettings', 'showPreview']) {
+    for (const id of ['exportBlock', 'exportDocumentPdf', 'exportDocumentPptx', 'exportBlockDocx', 'exportBlockPdf', 'exportBlockPptx', 'exportDocumentDrawio', 'exportBlockDrawio', 'openSettings', 'showPreview']) {
       assert.ok(commands.includes(`md2nativedocx.${id}`), `${id} command missing`);
     }
   });
@@ -173,10 +173,12 @@ suite('md2nativedocx extension host', () => {
       'md2nativedocx.exportDocumentPdf',
       'md2nativedocx.exportDocumentPptx',
       'md2nativedocx.exportDocumentOdt',
+      'md2nativedocx.exportDocumentDrawio',
       'md2nativedocx.exportBlockDocx',
       'md2nativedocx.exportBlockPdf',
       'md2nativedocx.exportBlockPptx',
       'md2nativedocx.exportBlockOdt',
+      'md2nativedocx.exportBlockDrawio',
       'md2nativedocx.copyBlockForWord',
       'md2nativedocx.pasteWordAsMarkdown',
       'md2nativedocx.openSettings',
@@ -192,6 +194,7 @@ suite('md2nativedocx extension host', () => {
       'md2nativedocx.exportDocumentPdf',
       'md2nativedocx.exportDocumentPptx',
       'md2nativedocx.exportDocumentOdt',
+      'md2nativedocx.exportDocumentDrawio',
       'md2nativedocx.openSettings',
     ]);
     // A .docx gets its own entry, the way back to Markdown, not the export submenu.

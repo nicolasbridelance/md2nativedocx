@@ -134,7 +134,8 @@ A ```` ```plantuml ```` or ```` ```puml ```` block (or any source starting with 
 
 ## In a `.drawio` file
 
-Since 2026-12-16 (ADR 0020), `md2nativedocx doc.md -o doc.drawio` writes one draw.io page per diagram. Drawn:
+Since 2026-12-16 (ADR 0020), `md2nativedocx doc.md -o doc.drawio` writes one draw.io page per diagram; since 2026-12-24, so do the
+VS Code extension, the site and the MCP server (`convert_document` with an `outputPath` in `.drawio`). Drawn:
 the types drawn as flowcharts, the same as in a `.odt`: `flowchart`/`graph` (and text with no recognised
 header), `agentflow-beta`, `usecase-beta`, and PlantUML activity (both syntaxes), use case, component and
 deployment, mind map and WBS diagrams; class diagrams, Mermaid `classDiagram` and PlantUML class and

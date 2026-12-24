@@ -11,7 +11,7 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   converter on GitHub Pages, and now a **skill for AI agents** (`plugin/`, installable by
   `/plugin install md2nativedocx --marketplace nicolasbridelance/md2nativedocx` or
   `npx skills add nicolasbridelance/md2nativedocx`; both checked from GitHub on 2026-12-05 in isolated
-  configs). Same source to `.pptx`, `.odt`, `.drawio` (CLI) and PDF (site). What each type becomes: `docs/coverage.md`.
+  configs). Same source to `.pptx`, `.odt`, `.drawio` and PDF. What each type becomes: `docs/coverage.md`.
 - **Site:** <https://md2nativedocx.com/>, seven languages (Arabic since 2026-12-16), one page per tool
   (extension, Word add-in, MCP server, command line, skill, developers), commitments, privacy, terms and
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.

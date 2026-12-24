@@ -41,6 +41,9 @@ import { ConfigPanelProvider, CONFIG_VIEW_ID } from './configPanel';
 import { canWriteHtmlClipboard, writeHtmlClipboard } from './clipboardWriter';
 import { VIEW_TYPE as PREVIEW_VIEW_TYPE, WordPreview, isPreviewable, type PreviewHost } from './previewPanel';
 
+/** "Draw.io Integration", the draw.io editor for VS Code: used when the person has it, never required. */
+const DRAWIO_EDITOR_ID = 'hediet.vscode-drawio';
+
 let outputChannel: vscode.OutputChannel;
 let extensionContext: vscode.ExtensionContext;
 
@@ -68,6 +71,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('md2nativedocx.exportDocumentOdt', (uri?: vscode.Uri, selection?: vscode.Uri[]) =>
       handleExportDocument(uri, selection, 'odt'),
     ),
+    vscode.commands.registerCommand('md2nativedocx.exportDocumentDrawio', (uri?: vscode.Uri, selection?: vscode.Uri[]) =>
+      handleExportDocument(uri, selection, 'drawio'),
+    ),
     vscode.commands.registerCommand('md2nativedocx.exportDocumentPdf', (uri?: vscode.Uri, selection?: vscode.Uri[]) =>
       handleExportDocument(uri, selection, 'pdf'),
     ),
@@ -77,6 +83,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('md2nativedocx.exportBlockDocx', (uri?: vscode.Uri) => handleExportBlock(uri, undefined, 'docx')),
     vscode.commands.registerCommand('md2nativedocx.exportBlockPptx', (uri?: vscode.Uri) => handleExportBlock(uri, undefined, 'pptx')),
     vscode.commands.registerCommand('md2nativedocx.exportBlockOdt', (uri?: vscode.Uri) => handleExportBlock(uri, undefined, 'odt')),
+    vscode.commands.registerCommand('md2nativedocx.exportBlockDrawio', (uri?: vscode.Uri) => handleExportBlock(uri, undefined, 'drawio')),
     vscode.commands.registerCommand('md2nativedocx.exportBlockPdf', (uri?: vscode.Uri) => handleExportBlock(uri, undefined, 'pdf')),
     vscode.commands.registerCommand('md2nativedocx.copyBlockForWord', (uri?: vscode.Uri, blockIndex?: number) =>
       handleCopyBlock(uri, blockIndex),
@@ -299,7 +306,7 @@ function pptxShowSourceSetting(): boolean {
 }
 
 /**
- * Everything the CLI needs for one export in `format`. A PowerPoint deck needs no Pandoc and none of the
+ * Everything the CLI needs for one export in `format`. A PowerPoint deck or a draw.io file needs no Pandoc and none of the
  * Word-only settings (template, page layout, SmartArt, Word compatibility check), so none is resolved for it.
  */
 /** The options of an export: its format's (below), and the date and time for its name unless the setting is off. */
@@ -310,6 +317,7 @@ async function exportOptions(progress: vscode.Progress<{ message?: string }>, fo
 
 async function formatOptions(progress: vscode.Progress<{ message?: string }>, format: ExportFormat): Promise<RunCliOptions> {
   if (format === 'pptx') return { format, pptxShowSource: pptxShowSourceSetting() };
+  if (format === 'drawio') return { format };
   // LibreOffice: Pandoc and the bundled reference.odt; the template, page layout, SmartArt, charts and the
   // Word compatibility check are Word features (ADR 0013).
   if (format === 'odt') {
@@ -448,7 +456,7 @@ async function handleExportMany(uris: vscode.Uri[], format: ExportFormat): Promi
   if (choice === viewLogs) outputChannel.show();
 }
 
-/** Ask Word, PDF, PowerPoint or LibreOffice (used by "Exporter ce diagramme…"). `undefined` if dismissed. */
+/** Ask Word, PDF, PowerPoint, LibreOffice or draw.io (used by "Exporter ce diagramme…"). `undefined` if dismissed. */
 async function pickFormat(): Promise<ExportFormat | undefined> {
   const pick = await vscode.window.showQuickPick(
     [
@@ -456,6 +464,7 @@ async function pickFormat(): Promise<ExportFormat | undefined> {
       { label: `$(file-pdf) ${vscode.l10n.t('PDF (.pdf)')}`, format: 'pdf' as const },
       { label: `$(preview) ${vscode.l10n.t('PowerPoint (.pptx), one slide')}`, format: 'pptx' as const },
       { label: `$(file-text) ${vscode.l10n.t('LibreOffice (.odt)')}`, format: 'odt' as const },
+      { label: `$(type-hierarchy) ${vscode.l10n.t('draw.io (.drawio)')}`, format: 'drawio' as const },
     ],
     { placeHolder: vscode.l10n.t('Export this diagram to…') },
   );
@@ -463,7 +472,7 @@ async function pickFormat(): Promise<ExportFormat | undefined> {
 }
 
 /**
- * "Exporter ce diagramme…": one diagram, into its own `.docx` or one-slide `.pptx`. `format` comes from a
+ * "Exporter ce diagramme…": one diagram, into its own `.docx`, one-slide `.pptx`, one-page `.drawio`… `format` comes from a
  * direct menu entry; without it (CodeLens, palette) the user picks.
  */
 async function handleExportBlock(
@@ -745,6 +754,7 @@ async function runExportFlow(
     pptx: vscode.l10n.t('Open in PowerPoint'),
     odt: vscode.l10n.t('Open in LibreOffice'),
     pdf: vscode.l10n.t('Open the PDF'),
+    drawio: vscode.l10n.t('Open in draw.io'),
   }[format];
   const revealInExplorer = vscode.l10n.t('Reveal in Explorer');
   const hasWarnings = outcome.warningCount > 0;
@@ -757,7 +767,10 @@ async function runExportFlow(
     ? await vscode.window.showWarningMessage(message, ...actions)
     : await vscode.window.showInformationMessage(message, ...actions);
   if (choice === openFile) {
-    await vscode.env.openExternal(vscode.Uri.file(outcome.outputPath));
+    const file = vscode.Uri.file(outcome.outputPath);
+    // With the draw.io editor installed in VS Code, the diagram opens beside its Markdown; else in the application.
+    if (format === 'drawio' && vscode.extensions.getExtension(DRAWIO_EDITOR_ID)) await vscode.commands.executeCommand('vscode.open', file);
+    else await vscode.env.openExternal(file);
   } else if (choice === revealInExplorer) {
     await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(outcome.outputPath));
   } else if (choice === viewWarnings) {

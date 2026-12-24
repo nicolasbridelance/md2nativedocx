@@ -1,5 +1,5 @@
 /**
- * Markdown to `.docx`, `.odt` or `.pptx` with `pandoc.wasm` and the core, without a server or a
+ * Markdown to `.docx`, `.odt`, `.pptx` or `.drawio` with `pandoc.wasm` and the core, without a server or a
  * subprocess. No DOM here: the page runs it in a Web Worker, the CI smoke test under Node.
  *
  * 1. A diagram pasted without its fence, or fenced with apostrophes, is repaired (diagram-input.mjs), and
@@ -37,6 +37,7 @@ import { documentLanguageTag, isRightToLeftLanguage } from '../../cli/src/docume
 import { HEADER_FOOTER_KEYS, TITLE_PAGE_BREAK_XML, headerFooterPlan } from '../../cli/src/headerFooter.mjs';
 import { patchReferencePackage, resolveMaxDrawingExtentEmu } from '../../cli/src/referencePackage.mjs';
 import { cellDrawingWidth, diagramSourcesOf, replaceDiagramBlocks } from './diagram-blocks.mjs';
+import { drawioDocument } from '../../cli/src/drawioDocument.mjs';
 import { diagramTypeCounts } from './feedback-report.mjs';
 import { picturesForWord, placePictures } from './pictures.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
@@ -101,8 +102,9 @@ function metaText(value) {
 
 /**
  * @typedef {object} ConvertOptions
- * @property {'docx' | 'odt' | 'pptx'} [format] The document to write (default `docx`).
- * @property {string} [title] The document title stored in a `.pptx`'s properties.
+ * @property {'docx' | 'odt' | 'pptx' | 'drawio'} [format] The document to write (default `docx`).
+ * @property {string} [title] The document title: stored in a `.pptx`'s properties, and the page's name in a
+ *   `.drawio` for a lone diagram with neither a title nor a heading.
  * @property {boolean} [smartArt] SmartArt where a diagram fits one (default `true`, as in the CLI).
  * @property {string} [smartArtStyle] The SmartArt look (`colorful` by default, as in the CLI); the core
  *   checks it against its list and falls back to the default for any other value.
@@ -138,9 +140,9 @@ function metaText(value) {
  * @typedef {(step: ConvertStep, detail?: { done?: number, total?: number }) => void} ProgressListener
  *
  * @typedef {object} ConvertResult
- * @property {Uint8Array} document The `.docx`, `.odt` or `.pptx` file.
+ * @property {Uint8Array} document The `.docx`, `.odt`, `.pptx` or `.drawio` file.
  * @property {string[]} warnings For the person converting: diagrams drawn approximately, images left out…
- * @property {number} diagrams How many diagram blocks the document had (slides, for a `.pptx`).
+ * @property {number} diagrams How many diagram blocks the document had (slides, for a `.pptx`; pages, for a `.drawio`).
  * @property {Record<string, number>} types Those blocks per type (`detectDiagramType`), for the feedback report.
  * @property {DiagramKinds} [kinds] For a `.docx`: what those blocks became, for a summary such as the Word
  *   add-in's "3 diagrams (2 SmartArt, 1 Word chart)".
@@ -297,6 +299,11 @@ export function createConverter(pandoc, assets) {
       const sources = extractMermaidBlocks(markdown).map((block) => block.text);
       const deck = await writePptx(markdown, options, sources.length, onProgress);
       return { document: deck.document, diagrams: deck.diagrams, types: diagramTypeCounts(sources, detectDiagramType), warnings: [...warnings, ...deck.warnings] };
+    }
+
+    if (options.format === 'drawio') {
+      const drawn = writeDrawio(markdown, options, onProgress);
+      return { document: drawn.document, diagrams: drawn.sources.length, types: diagramTypeCounts(drawn.sources, detectDiagramType), warnings: [...warnings, ...drawn.warnings] };
     }
 
     onProgress('read');
@@ -487,6 +494,23 @@ export function createConverter(pandoc, assets) {
     const document = await deflatedZip(result.parts.map((part) => [part.name, part.content]));
     onProgress('finish');
     return { document, diagrams: result.slideCount, warnings: result.warnings };
+  }
+
+  /**
+   * One draw.io page per diagram (ADR 0020), named after the heading before it; the rest of the Markdown is left out, as
+   * in the CLI, whose module this is. No Pandoc.
+   */
+  function writeDrawio(markdown, options, onProgress) {
+    onProgress('read');
+    const blocks = extractMermaidBlocks(markdown);
+    if (blocks.length === 0) throw new Error('No diagram found: a .drawio file holds diagrams only.');
+    onProgress('diagrams', { done: 0, total: blocks.length });
+    const { document, problems } = drawioDocument(blocks, { fallbackName: options.title });
+    onProgress('diagrams', { done: blocks.length, total: blocks.length });
+    onProgress('write');
+    const bytes = new TextEncoder().encode(document);
+    onProgress('finish');
+    return { document: bytes, sources: blocks.map((block) => block.text), warnings: problems.map((p) => `diagram ${p.diagram} (${p.page}): ${p.message}`) };
   }
 
   /** Flowcharts as ODF shapes (other types become a note, as in the CLI); Pandoc writes the whole `.odt`. */

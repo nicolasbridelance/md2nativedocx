@@ -41,6 +41,8 @@
   "Open in PowerPoint": "Ouvrir dans PowerPoint",
   "Open in LibreOffice": "Ouvrir dans LibreOffice",
   "LibreOffice (.odt)": "LibreOffice (.odt)",
+  "Open in draw.io": "Ouvrir dans draw.io",
+  "draw.io (.drawio)": "draw.io (.drawio)",
   "Exported {0} files": "{0} fichiers exportés",
   "Exported {0} of {1} files; failed: {2}": "{0} fichiers exportés sur {1} ; échec : {2}",
   "Word (.docx)": "Word (.docx)",

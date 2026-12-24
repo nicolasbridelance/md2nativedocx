@@ -227,5 +227,9 @@ ne le déplace pas ; un message à soi-même est un enfant de sa ligne de vie, c
 en bas par Mermaid ne sont pas écrites : un second nom à tenir à jour. `collections` et `queue` n'ont pas de tête dans draw.io :
 une boîte, avec un avertissement. Vérifié dans draw.io : 6 fixtures et 88 autres diagrammes (exemples officiels et tests), 0 problème.
 
-Reste (hors phase 1) : les autres types ; la commande VS Code, le site et l'outil MCP. Les flèches croisées qui
+**Points d'entrée (2026-12-24).** VS Code (« Exporter en draw.io », document ou diagramme seul), le site (cinquième format) et
+le serveur MCP (`convert_document` avec un `outputPath` en `.drawio`, par `convert(…, { format: 'drawio' })` du CLI). Tous
+partagent `packages/cli/src/drawioDocument.mjs`. Pandoc n'est lancé nulle part.
+
+Reste (hors phase 1) : les autres types. Les flèches croisées qui
 partageaient un même couloir sont tracées droites depuis le 2026-12-24 (`straightenedLinks`).

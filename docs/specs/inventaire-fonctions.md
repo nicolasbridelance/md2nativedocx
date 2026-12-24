@@ -143,7 +143,7 @@ Relevé le 2026-12-17. Rien de tout cela n'est promis sur le site. Suite donnée
 |---|---|---|---|
 | **LibreOffice `.odt`** : le document de Pandoc, avec encadrés, champs de légende et de renvoi, **vraies révisions suivies** ; organigrammes en formes LibreOffice aux connecteurs accrochés | S V O C | Pandoc+ | oui |
 | **PowerPoint `.pptx`** : une diapositive 16:9 par diagramme, toutes les formes modifiables, source Mermaid à côté en option | S V C | Nous | oui |
-| **draw.io `.drawio`** : une page par diagramme, formes de draw.io, connecteurs accrochés, sous-graphes en conteneurs, classes UML (pas encore publié) | C | Nous | oui |
+| **draw.io `.drawio`** : une page par diagramme, formes de draw.io, connecteurs accrochés, sous-graphes en conteneurs, classes UML, états, tables ER, lignes de vie ; ligne de commande, VS Code, site et serveur MCP | C | Nous | oui |
 | **Copier pour Word** : tout le document (site, aperçu VS Code) ou un diagramme (VS Code) dans le presse-papiers, à coller dans un document ouvert, formes modifiables | S V | Nous | oui |
 
 ---

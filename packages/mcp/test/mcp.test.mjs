@@ -160,3 +160,21 @@ test('convert_document writes a .pdf under the same rules: sandboxed, under the 
   const second = await client.callTool({ name: 'convert_document', arguments: args });
   assert.equal(second.isError, true);
 });
+
+test('convert_document writes a .drawio without Pandoc: the diagrams, one page each, warnings placed', async () => {
+  const root = await tmpRoot();
+  const client = await connect({ root });
+  const markdown = '# Flow\n\nProse.\n\n```mermaid\nflowchart TD\n A["<img src=x>"] --> B\n```\n\n# Share\n\n```mermaid\npie\n "a": 1\n```\n';
+  const args = { markdown, outputPath: 'out/d.drawio' };
+  const res = await client.callTool({ name: 'convert_document', arguments: args });
+  assert.notEqual(res.isError, true, res.content[0].text);
+  const info = JSON.parse(res.content[0].text);
+  const file = await readFile(info.outputPath, 'utf8');
+  assert.deepEqual([...file.matchAll(/<diagram id="[^"]+" name="([^"]+)">/g)].map((m) => m[1]), ['Flow', 'Share']);
+  assert.ok(!file.includes('Prose') && !file.includes('<img') && !file.includes('&lt;img'));
+  assert.deepEqual(info.diagnostics.map((d) => [d.diagram, d.line]), [[2, 12]]);
+  const second = await client.callTool({ name: 'convert_document', arguments: args });
+  assert.equal(second.isError, true);
+  const none = await client.callTool({ name: 'convert_document', arguments: { markdown: '# t', outputPath: 'none.drawio' } });
+  assert.match(none.content[0].text, /^ConversionError: no diagram/);
+});

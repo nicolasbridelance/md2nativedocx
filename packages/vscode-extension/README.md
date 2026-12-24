@@ -126,7 +126,14 @@ the types drawn as flowcharts (agent flows, use cases, PlantUML activity, use ca
 Other diagram types are not drawn in `.odt` yet: a note says so in their place. Page and typography settings,
 SmartArt and charts apply to Word only.
 
-**8. And back: a Word document as Markdown**
+**8. draw.io: one page per diagram**
+
+**md2nativedocx → Export to draw.io (.drawio)** (right-click, or the command palette) writes one draw.io file, a page per
+diagram, named after its title or the heading above it: draw.io's own shapes, arrows that follow a shape you move, UML
+classes, ER tables, sequence lifelines. **Open in draw.io** opens it in the draw.io application, or in VS Code if you have the
+Draw.io Integration extension. The text around the diagrams is not exported.
+
+**9. And back: a Word document as Markdown**
 
 Right-click a `.docx` in the file list, **Open Word Document as Markdown**: it opens as Markdown in a new,
 unsaved editor. A reviewer's tracked changes and comments come back as CriticMarkup (`{++…++}`, `{>>…<<}`),
@@ -326,7 +333,8 @@ contact IT for an exception — rather than the generic "Pandoc could not be fou
 - In `.odt` (LibreOffice), only flowcharts and the types drawn as flowcharts are drawn so far; the others become
   a note. Headers, footers and the title page are for `.docx` only.
 - A PDF has no SVG or web pictures, table of contents, header or footer yet.
-- No draw.io export from VS Code: the [command line](https://www.npmjs.com/package/@md2nativedocx/cli) writes it.
+- In `.drawio`, flowcharts and the types drawn as flowcharts, class, state, ER and sequence diagrams are drawn so far; the
+  others become a note.
 
 Roadmap and full positioning details: see the
 [monorepo README](https://github.com/nicolasbridelance/md2nativedocx#readme).

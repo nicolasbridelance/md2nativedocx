@@ -1,6 +1,6 @@
 /**
  * `convert()`: Markdown in, finished `.docx` (or `.odt`, or `.pdf`) bytes out (docs/specs/01-v2-engine-spec.md §6,
- * ADR 0012; `.odt`: ADR 0013; `.pdf`: ADR 0022, `pdf.mjs`).
+ * ADR 0012; `.odt`: ADR 0013; `.pdf`: ADR 0022, `pdf.mjs`; `.drawio`: ADR 0020, `drawioDocument.mjs`).
  *
  * The library entry point of `@md2nativedocx/cli`, and what `bin/md2nativedocx.mjs` itself calls. It owns
  * the whole document path: reference document build, Pandoc with the Lua filter (which renders each
@@ -28,13 +28,13 @@
 import { execFile } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, extname, join, resolve } from 'node:path';
+import { basename, delimiter, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { postProcessDocx, injectSmartArtParts, injectChartParts, injectDiagramSourceParts } from './docxFiles.mjs';
 import { markCriticMarkup } from './criticMarkup.mjs';
 import { rewriteQuartoDiagramCells } from './quartoFences.mjs';
 import { unclosedFenceDiagnostics } from './unclosedFences.mjs';
-import { diagramDiagnostics, formatDiagnostic } from './diagramWarnings.mjs';
+import { diagramDiagnostics, findDiagramFences, formatDiagnostic } from './diagramWarnings.mjs';
 import { documentLanguageTag } from './documentLanguage.mjs';
 import { diagramFileLanguage, isMarkdownPath, markdownOfFile } from './inputFiles.mjs';
 import { HEADER_FOOTER_KEYS, headerFooterPlan } from './headerFooter.mjs';
@@ -424,7 +424,32 @@ async function convertToPdf(source, options) {
 }
 
 /**
- * Convert a Markdown document to `.docx`, `.odt` with `format: 'odt'`, or `.pdf` with `format: 'pdf'`. See `convert.d.mts` for the
+ * The `.drawio` path (ADR 0020): one page per diagram, the text around them left out. No Pandoc and no file read but
+ * the source, so nothing in the Markdown can name one.
+ */
+async function convertToDrawio(source) {
+  const markdown = sourceText(source);
+  if (markdown === undefined) throw new ConversionError(`the input cannot be read: ${source.path}`, { stage: 'setup' });
+  const { extractMermaidBlocks } = await import('@md2nativedocx/pptx');
+  const { drawioDocument } = await import('./drawioDocument.mjs');
+  const blocks = extractMermaidBlocks(markdown);
+  if (blocks.length === 0) {
+    throw new ConversionError('no diagram in the Markdown: a .drawio file holds diagrams only (```mermaid or ```plantuml blocks)', { stage: 'setup' });
+  }
+  const fallbackName = typeof source === 'string' ? undefined : basename(source.path, extname(source.path));
+  const { document, problems } = drawioDocument(blocks, { fallbackName });
+  // Placed as the other formats' are: a line only when the fences found match the blocks drawn.
+  const fences = findDiagramFences(markdown);
+  const placed = problems.map(({ diagram, message }) => {
+    const fence = fences.length === blocks.length ? fences[diagram - 1] : undefined;
+    return { message, diagram, ...(fence ? { language: fence.language, line: fence.line } : {}) };
+  });
+  const diagnostics = [...unclosedFenceDiagnostics(markdown), ...placed];
+  return { document: Buffer.from(document, 'utf8'), diagnostics, warnings: diagnostics.map(formatDiagnostic), notes: [], pandocStderr: '' };
+}
+
+/**
+ * Convert a Markdown document to `.docx`, or to `.odt`, `.pdf` or `.drawio` with `format`. See `convert.d.mts` for the
  * option and result types.
  *
  * @param {string | { path: string }} source Markdown text, or a file: a Markdown file (`.md`, `.markdown`,
@@ -435,9 +460,10 @@ async function convertToPdf(source, options) {
  */
 export async function convert(source, options = {}) {
   const format = options.format ?? 'docx';
-  if (format !== 'docx' && format !== 'odt' && format !== 'pdf') {
-    throw new ConversionError(`unknown format ${JSON.stringify(format)}; expected "docx", "odt" or "pdf"`, { stage: 'setup' });
+  if (format !== 'docx' && format !== 'odt' && format !== 'pdf' && format !== 'drawio') {
+    throw new ConversionError(`unknown format ${JSON.stringify(format)}; expected "docx", "odt", "pdf" or "drawio"`, { stage: 'setup' });
   }
+  if (format === 'drawio') return convertToDrawio(source);
   requestedLanguage(options); // before any work: a bad tag fails at setup, not after the reference document
   if (format === 'odt') return convertOdt(source, options);
   if (format === 'pdf') return convertToPdf(source, options);

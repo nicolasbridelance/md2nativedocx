@@ -218,6 +218,8 @@ md2nativedocx doc.md -o doc.drawio
 md2nativedocx flow.mmd -o flow.drawio
 ```
 
+From code: `convert(markdown, { format: 'drawio' })`, which needs no Pandoc.
+
 Writes one draw.io file (diagrams.net), one page per diagram, named after the diagram's `title:`, else the
 heading before it (the file name, for a `.mmd` or `.puml`). Each page is draw.io's own shapes (diamonds,
 cylinders, stick figures…), connectors attached to them that follow a shape you move, and subgraphs as

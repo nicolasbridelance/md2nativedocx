@@ -5,6 +5,11 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **Export to draw.io.** Right-click a file, or use the command palette: one `.drawio` file, a page per diagram, made of
+  draw.io's own shapes with arrows that follow them. **Export this diagram…** offers it too. Drawn: flowcharts and the types
+  drawn as flowcharts, class, state, ER and sequence diagrams, in Mermaid and PlantUML; any other type becomes a note.
+
 ### Fixed
 - **ER diagrams: two relationships between the same entities are readable.** They were drawn on one another, labels included;
   they are now side by side. A relationship from an entity to itself, which was missing, is now a loop beside it.

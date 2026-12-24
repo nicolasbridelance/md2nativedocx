@@ -1,7 +1,7 @@
 // Smoke test of the browser converter's engine under Node, with the real pandoc.wasm: converts
 // test/fixtures/smoke.md and checks what Word needs (every diagram drawn, SmartArt and chart parts wired,
 // the archive readable), then the same Markdown as a .odt and as a .pptx. Needs Node 24+ with --experimental-wasm-exnref (pandoc.wasm uses WebAssembly
-// exception handling). Usage: node --experimental-wasm-exnref scripts/smoke.mjs [out.docx [out.odt [out.pptx [copy.html]]]]
+// exception handling). Usage: node --experimental-wasm-exnref scripts/smoke.mjs [out.docx [out.odt [out.pptx [copy.html [out.drawio]]]]]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startPandoc } from '../src/pandoc-wasm.mjs';
@@ -156,6 +156,13 @@ const deckNames = deckArchive.pkg.names();
 for (const part of ['[Content_Types].xml', 'ppt/presentation.xml', 'ppt/slides/slide5.xml']) if (!deckNames.includes(part)) fail(`.pptx: missing ${part}`);
 if (!/<p:sp>/.test(deckArchive.pkg.readText('ppt/slides/slide1.xml'))) fail('.pptx: no shape on the first slide');
 if (process.argv[4]) writeFileSync(process.argv[4], deck.document);
+// .drawio: one page per diagram, plain XML, the text around them left out.
+const drawio = await convert(markdown, { format: 'drawio', title: 'Smoke' });
+const drawioXml = new TextDecoder().decode(drawio.document);
+if (drawio.diagrams !== 5 || (drawioXml.match(/<diagram /g) ?? []).length !== 5) fail(`.drawio: expected 5 pages, got ${drawio.diagrams}`);
+if (!/<mxCell id="n1"/.test(drawioXml) || !/<mxCell id="e1"[^>]* source="/.test(drawioXml)) fail('.drawio: the flowchart was not drawn');
+console.log(`smoke: .drawio with ${drawio.diagrams} pages, ${drawio.document.length} bytes`);
+if (process.argv[6]) writeFileSync(process.argv[6], drawio.document);
 // Live preview: sections drawn alone and kept while their text does not change, diagrams as SVG, nothing
 // that could run or reach outside the frame, footnotes numbered across the document by the whole reading.
 const previewer = createPreviewer(pandoc, filters);
