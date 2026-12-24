@@ -1,0 +1,33 @@
+stateDiagram-v2
+  classDef hot fill:#F4B183,stroke:#C55A11
+  [*] --> Idle
+  Idle --> Active : start
+  Active --> Idle : stop
+  state check <<choice>>
+  state split <<fork>>
+  state merge <<join>>
+  Idle --> check : inspect
+  check --> Failed : not ok
+  check --> split : ok
+  split --> Left
+  split --> Right
+  Left --> merge
+  Right --> merge
+  merge --> [*]
+  Active --> Active : tick
+  state Active {
+    [*] --> Heating
+    Heating --> Steady : warm<br>enough
+    state Steady {
+      [*] --> Hold
+      Hold --> Hold : wait
+    }
+    Steady --> [*]
+  }
+  Failed --> Hold : retry
+  note right of Failed : Call the operator
+  note left of Heating
+    Up to 40 °C
+    two lines
+  end note
+  class Failed hot

@@ -137,8 +137,8 @@ A ```` ```plantuml ```` or ```` ```puml ```` block (or any source starting with 
 Since 2026-12-16 (ADR 0020), `md2nativedocx doc.md -o doc.drawio` writes one draw.io page per diagram. Drawn:
 the types drawn as flowcharts, the same as in a `.odt`: `flowchart`/`graph` (and text with no recognised
 header), `agentflow-beta`, `usecase-beta`, and PlantUML activity (both syntaxes), use case, component and
-deployment, mind map and WBS diagrams; and class diagrams, Mermaid `classDiagram` and PlantUML class and
-object diagrams. Every other type gives a page holding a note, and a warning.
+deployment, mind map and WBS diagrams; class diagrams, Mermaid `classDiagram` and PlantUML class and
+object diagrams; and state diagrams, Mermaid `stateDiagram` and PlantUML (since 2026-12-24). Every other type gives a page holding a note, and a warning.
 
 | What | In draw.io |
 |---|---|
@@ -148,6 +148,8 @@ object diagrams. Every other type gives a page holding a note, and a warning.
 | Class | draw.io's UML class (a `swimlane` with a stack layout, as its own palette makes it): the name in the header, `«interface»` above it, one row per attribute and per method, a rule between the two. A member added or removed in draw.io restacks the rest. Colours as in Word. |
 | Class relation | an edge attached to its two classes, straight as in Word, with UML's ends: hollow triangle (inheritance, realization), filled or hollow diamond (composition, aggregation), arrow (association, dependency), dashed where Mermaid dashes. Its label sits on it; each cardinality hangs on its end and moves with it. Two relations between the same classes are drawn side by side, their labels apart (in Word too since 2026-12-16). |
 | Namespace, note, lollipop | a namespace is a container holding its classes; a note is draw.io's note shape, joined to its class by a dotted edge; a provided interface (`A --() I`) is a small circle joined to its class, its name beside it. |
+| State | a rounded box, its PlantUML description lines under its name; `[*]` a black disc or draw.io's end state, a choice a rhombus, a fork or join a black bar. A composite state is a `swimlane` that holds its states and notes, moves them with it and folds; a dashed line inside it separates concurrent regions. Colours as in Word. |
+| Transition | an edge attached to its two states, with Word's bends when it goes round a box; its label hangs beside it. Two transitions between the same states stay side by side; one from a state to itself is draw.io's own loop. |
 | Title | the page's name (`title:`, else the heading before the block, else the file name). |
 | Text outside diagrams | not exported, and the CLI says so. |
 

@@ -489,3 +489,46 @@ test('PlantUML class diagrams take the same path; an empty class diagram gives a
   assert.equal(empty.metadata.warnings.length, 0);
   assert.match(cells(empty.page.graphModel).find((c) => c['id'] === 'note')!['value']!, /has no content/);
 });
+
+test('a state diagram: pseudo-states, composites holding their states, region dividers, notes', () => {
+  const { page, metadata } = render(
+    'stateDiagram-v2\n  [*] --> A\n  state c <<choice>>\n  state f <<fork>>\n  A --> c\n  c --> f\n  f --> [*]\n  state Big {\n    X --> Y\n    --\n    Z\n  }\n  note right of X : Mind <this>',
+  );
+  assert.deepEqual(metadata, { diagramType: 'state', label: 'State diagram', warnings: [], notes: [] });
+  const all = cells(page.graphModel);
+  const named = (value: string) => all.find((c) => c['value'] === value)!;
+  const shapes = all.filter((c) => c['vertex'] === '1').map((c) => style(c['style']!));
+  assert.equal(shapes.filter((s) => s.get('shape') === 'endState').length, 1);
+  assert.equal(shapes.filter((s) => s.has('rhombus')).length, 1);
+  assert.equal(style(named('Big')['style']!).has('swimlane'), true);
+  // Both regions' states, the divider and the note are the composite's own: they move with it.
+  for (const name of ['X', 'Y', 'Z']) assert.equal(named(name)['parent'], named('Big')['id'], name);
+  const divider = all.find((c) => style(c['style'] ?? '').has('line'))!;
+  assert.equal(divider['parent'], named('Big')['id']);
+  const note = all.find((c) => style(c['style'] ?? '').get('shape') === 'note')!;
+  assert.equal(note['parent'], named('Big')['id']);
+  assert.equal(note['value'], 'Mind &lt;this&gt;');
+  // A transition inside the composite lives in it; one between top-level states on the page.
+  const from = (name: string) => all.find((c) => c['edge'] === '1' && c['source'] === named(name)['id'])!;
+  assert.equal(from('X')['parent'], named('Big')['id']);
+  assert.equal(from('A')['parent'], '1');
+});
+
+test('state transitions: twins fixed side by side, a loop on the right side, any other floating', () => {
+  const { page } = render('stateDiagram-v2\n  A --> B : go\n  B --> A : back\n  B --> C\n  C --> C : again');
+  const edges = cells(page.graphModel).filter((c) => c['edge'] === '1').map((c) => style(c['style']!));
+  assert.deepEqual(edges.map((s) => s.has('exitX')), [true, true, false, false]);
+  assert.notEqual(edges[0]!.get('exitX'), edges[1]!.get('entryX'));
+  assert.deepEqual(edges.map((s) => s.get('edgeStyle')), [undefined, undefined, undefined, 'loopEdgeStyle']);
+  assert.equal(edges[3]!.get('direction'), 'west');
+});
+
+test('state texts are escaped twice, colours validated; PlantUML states take the same path', () => {
+  const hostile = render('stateDiagram-v2\n  state "<img src=x>" as E\n  style E fill:url(javascript:1),stroke:#112233').page.graphModel;
+  assert.match(hostile, /value="&amp;lt;img src=x&amp;gt;"/);
+  assert.match(hostile, /fillColor=#D9E2F3;strokeColor=#112233/);
+  const plant = render('@startuml\n[*] --> Open\nOpen : entry / <create>\n@enduml');
+  assert.equal(plant.metadata.diagramType, 'plantumlState');
+  assert.ok(cells(plant.page.graphModel).some((c) => c['value'] === '<b>Open</b><br>entry / &lt;create&gt;'));
+  assert.match(cells(render('stateDiagram-v2\n').page.graphModel).find((c) => c['id'] === 'note')!['value']!, /has no content/);
+});

@@ -118,13 +118,19 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    import ensuite. **Sortie, phase 1 faite le 2026-12-16** (ADR 0020, acceptée sur délégation du mainteneur) :
    `renderDiagramDrawio()` / `buildDrawioFile()` dans `core`, `-o x.drawio` dans le CLI, la famille flowchart, vérifiée
    dans le vrai draw.io par `npm run test:drawio` (42 pages, 0 problème). **Classes faites le 2026-12-16**
-   (classes UML de draw.io, placement partagé avec Word ; fixtures et 38 exemples officiels vérifiés dans draw.io). Publié dans le CLI. Suite,
-   un type à la fois : états, ER (`shape=table`), séquence (`umlLifeline`) ; puis la commande VS Code, le site, l'outil
+   (classes UML de draw.io, placement partagé avec Word ; fixtures et 38 exemples officiels vérifiés dans draw.io). Publié dans le CLI.
+   **États faits le 2026-12-24** (6 fixtures et 40 exemples officiels vérifiés dans draw.io), non publiés : à la publication,
+   ajouter les états à la ligne `.drawio` de `plugin/skills/md2nativedocx/SKILL.md`. Suite,
+   un type à la fois : ER (`shape=table`), séquence (`umlLifeline`) ; puis la commande VS Code, le site, l'outil
    MCP. Puis l'import (ADR 0017).
    ~~Libellé d'une relation de classes sur le titre d'un espace de noms~~ : fait le 2026-12-24, le libellé glisse le long
    de sa ligne (`clearLabelAt`, `class-diagram/layout.ts`), dans Word comme dans draw.io.
    ~~Flèches croisées entre deux rangs superposées dans le même couloir (`.odt` et `.drawio`)~~ : fait le 2026-12-24,
    ces liens sont tracés droits, comme dans Word (`straightenedLinks`, `connector-sides.ts`).
+   Vu le 2026-12-24 sur les états (Word et `.drawio`, placement commun) : quand deux transitions relient les deux mêmes états et
+   qu'une seule contourne une note (`test-corpus/drawio/state-plantuml.puml`, « pay » / « refund »), les deux traits se croisent
+   et chaque libellé se lit sur l'autre. Remède à étudier : écarter ou contourner la paire ensemble (`transitionRoutes`,
+   `state-diagram/layout.ts`).
 9. **ODF phase 2, mesure seulement** (§0) : convertir les formes déjà produites pour Word vers ODF sur
    trois types variés, puis décider. Ne pas étendre aux 28 types avant cette mesure.
 10. **Entretien au fil de l'eau** (§2) : manuel, défaut `crossing-stress-bipartite`.

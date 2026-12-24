@@ -207,6 +207,10 @@ Vu pendant ce travail, corrigé dans les deux sorties : deux relations entre les
 leurs libellés (Word compris). Elles sont maintenant côte à côte, coupées au bord de chaque boîte, leurs libellés écartés
 le long des lignes ; dans draw.io, fixées à leurs propres points pour le rester quand on déplace une classe.
 
-Reste (hors phase 1) : les autres types, un par un (états, ER, séquence) ; la commande VS Code, le site et l'outil MCP ; deux flèches croisées
-qui partagent un même couloir horizontal sur une partie de leur trajet (défaut du tracé commun, aussi dans Word et
-l'`.odt`, noté dans `TODO.md`).
+**États (2026-12-24).** `diagrams/state-diagram/drawio-translator.ts`, sur le même patron : placement extrait dans
+`state-diagram/layout.ts` (sortie Word identique à l'octet sur 62 diagrammes d'états). Un état composite est un `swimlane`
+qui contient ses états et ses notes ; une région n'est pas une cellule, seulement une ligne tiretée dans le composite. Vérifié
+dans draw.io : 6 fixtures et 40 exemples officiels de Mermaid, 0 problème, captures relues.
+
+Reste (hors phase 1) : les autres types, un par un (ER, séquence) ; la commande VS Code, le site et l'outil MCP. Les flèches croisées qui
+partageaient un même couloir sont tracées droites depuis le 2026-12-24 (`straightenedLinks`).

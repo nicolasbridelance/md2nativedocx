@@ -1,0 +1,19 @@
+stateDiagram-v2
+  direction LR
+  [*] --> Keyboard
+  state Keyboard {
+    [*] --> NumOff
+    NumOff --> NumOn : press
+    NumOn --> NumOff : press
+    --
+    [*] --> CapsOff
+    CapsOff --> CapsOn : press
+    CapsOn --> CapsOff : press
+  }
+  state Across {
+    direction LR
+    A1 --> A2
+    --
+    B1 --> B2
+  }
+  Keyboard --> Across : done

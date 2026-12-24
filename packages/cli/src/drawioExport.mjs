@@ -17,7 +17,7 @@ import { diagramFileLanguage, markdownOfFile } from './inputFiles.mjs';
 
 const USAGE = `Usage: md2nativedocx <input.md|input.mmd|input.puml> -o <output.drawio>
 
-One draw.io page per diagram (flowcharts, the types drawn as flowcharts, and class diagrams, for
+One draw.io page per diagram (flowcharts, the types drawn as flowcharts, class and state diagrams, for
 now; any other type gives a page with a note). Each page is named after the diagram's title, or the heading
 before it. Text outside diagrams is not exported.
 `;

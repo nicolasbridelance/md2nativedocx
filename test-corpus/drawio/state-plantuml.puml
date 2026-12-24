@@ -1,0 +1,14 @@
+@startuml
+title Order
+[*] --> Open
+Open : entry / create
+Open : exit / log <it>
+Open --> Paid : pay
+state Paid {
+  state Pick
+  Pick --> Pack
+}
+Paid --> [*]
+Paid -> Open : refund
+note bottom of Open : A note below
+@enduml

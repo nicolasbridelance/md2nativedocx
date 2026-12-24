@@ -1,0 +1,8 @@
+stateDiagram-v2
+  state "<img src=x onerror=alert(1)>" as Evil
+  Evil --> Other : <a href='javascript:x'>link</a> & more
+  state Other {
+    Inner : <script>alert(2)</script>
+  }
+  note right of Evil : <iframe src=//evil>
+  style Evil fill:url(javascript:alert(1)),stroke:#zzz,color:expression(x)
