@@ -41,7 +41,7 @@ async function withPinned(bytes, run) {
 }
 
 test('the engine comes from the project site, at the pinned release', () => {
-  assert.equal(ENGINE_URL, `https://md2nativedocx.com/pandoc/pandoc.wasm?v=${PANDOC_RELEASE.version}`);
+  assert.equal(ENGINE_URL, `https://md2nativedocx.com/pandoc/${PANDOC_RELEASE.version}/pandoc.wasm`);
 });
 
 test('a stored engine with the right fingerprint is used without asking or downloading', () =>

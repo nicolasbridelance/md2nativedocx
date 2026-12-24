@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startPandoc } from '../src/pandoc-wasm.mjs';
+import { PANDOC_RELEASE } from '../src/pandoc-release.mjs';
 import { createConverter } from '../src/engine.mjs';
 import { createPreviewer } from '../src/preview-engine.mjs';
 import { keptDrawer, readDiagram } from '../src/word-diagram.mjs';
@@ -23,7 +24,7 @@ const fail = (message) => {
 };
 
 const t0 = performance.now();
-const module = await WebAssembly.compile(readFileSync(here('../dist/pandoc/pandoc.wasm')));
+const module = await WebAssembly.compile(readFileSync(here(`../dist/${PANDOC_RELEASE.folder}/pandoc.wasm`)));
 const pandoc = await startPandoc(module);
 console.log(`smoke: pandoc.wasm ready in ${Math.round(performance.now() - t0)} ms`);
 

@@ -123,10 +123,10 @@ function fill(template, fields, t, lang) {
  * @param {string} template src/index.html
  * @param {Page} page
  * @param {Language} lang
- * @param {{ siteUrl: string, pandocVersion: string }} site siteUrl ends with '/'.
+ * @param {{ siteUrl: string, pandocVersion: string, pandocFolder: string }} site siteUrl ends with '/'.
  * @returns {string}
  */
-export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
+export function renderPage(template, page, lang, { siteUrl, pandocVersion, pandocFolder }) {
   const t = pageMessages(page, lang);
   const path = page.path[lang];
   const root = rootFrom(path);
@@ -179,6 +179,7 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion }) {
       downloadLabel: escapeHtml(t.downloadAs[page.format ?? 'docx']),
       footerPandoc: escapeHtml(t.footerPandoc(pandocVersion)),
       pandocVersion,
+      pandocFolder,
       faq,
       catalog,
       elsewhere: toolTiles(lang, href, { converter: false }),

@@ -104,7 +104,9 @@ documents keep the syntax they were written in), in two stages:
 
 **What moved upstream**, `npm run watch:upstream` and, every Monday, the *Upstream watch* workflow: a Mermaid, Pandoc or
 PlantUML release newer than the ones checked here opens or updates one GitHub issue (label `upstream`), with the
-official examples of a new Mermaid that this project does not read. The same workflow runs the tests that use Pandoc
+official examples of a new Mermaid that this project does not read. The issue also lists the fixes that have been on
+`main` for more than a week without a release; anything new in it is posted as a comment, and it is closed when
+nothing is left. `scripts/pandoc-version.test.mjs` (CI) fails when the places that name the Pandoc release disagree. The same workflow runs the tests that use Pandoc
 with its latest release.
 
 ## 4. Visual regression

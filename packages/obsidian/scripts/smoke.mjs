@@ -2,7 +2,7 @@
 // test/fixtures/vault goes through prepareNote() and the browser converter's engine, as the plugin's worker runs
 // it, to a .docx and a .odt, and what Obsidian's syntax became is checked in each. The vault is read here with
 // node:fs by a stand-in for the plugin's VaultAccess (which uses Obsidian's vault API, never fs).
-// Needs packages/web/dist/pandoc/pandoc.wasm (npm run build:site -w packages/web) and Node 24+ with
+// Needs packages/web/dist/pandoc/<version>/pandoc.wasm (npm run build:site -w packages/web) and Node 24+ with
 // --experimental-wasm-exnref. Usage: node --experimental-wasm-exnref scripts/smoke.mjs [out.docx [out.odt]]
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { prepareNote } from '../src/obsidian-markdown.mjs';
 import { vaultRelativePath } from '../src/vault-path.mjs';
 import { startPandoc } from '../../web/src/pandoc-wasm.mjs';
+import { PANDOC_RELEASE } from '../../web/src/pandoc-release.mjs';
 import { createConverter } from '../../web/src/engine.mjs';
 import { openZip } from '../../web/src/zip.mjs';
 
@@ -46,7 +47,7 @@ const vault = {
   readBinary: async (file) => new Uint8Array(readFileSync(join(root, file.path))),
 };
 
-const wasm = here('../../web/dist/pandoc/pandoc.wasm');
+const wasm = here(`../../web/dist/${PANDOC_RELEASE.folder}/pandoc.wasm`);
 if (!existsSync(wasm)) fail('no pandoc.wasm: run npm run build:site -w packages/web first');
 const pandoc = await startPandoc(await WebAssembly.compile(readFileSync(wasm)));
 const convert = createConverter(pandoc, {

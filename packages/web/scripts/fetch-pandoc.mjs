@@ -1,11 +1,12 @@
-// Puts the pinned Pandoc release into dist/pandoc/: pandoc.wasm, its license files, and the source of
+// Puts the pinned Pandoc release, and the earlier ones published plugins still download, each into its folder of
+// dist/: pandoc.wasm, its license files, and the source of
 // that release (served next to the binary, GPL-2.0 section 3). The release asset is checked against its
 // SHA-256 before anything is extracted, and pandoc.wasm against its own. Downloads are kept in
 // packages/web/.cache/ so a rebuild does not fetch them again.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PANDOC_RELEASE } from '../src/pandoc-release.mjs';
+import { EARLIER_RELEASES, PANDOC_RELEASE } from '../src/pandoc-release.mjs';
 import { openZip } from '../src/zip.mjs';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -25,10 +26,15 @@ async function cached(url, file) {
   return bytes;
 }
 
-export async function fetchPandoc(outDir) {
-  const { version } = PANDOC_RELEASE;
-  const asset = await cached(PANDOC_RELEASE.assetUrl, `pandoc-${version}-wasm.zip`);
-  if (sha256(asset) !== PANDOC_RELEASE.assetSha256) {
+/** Every release the site serves, checked and written under `dist`. */
+export async function fetchPandocReleases(dist) {
+  for (const release of [PANDOC_RELEASE, ...EARLIER_RELEASES]) await fetchRelease(release, `${dist}/${release.folder}`);
+}
+
+async function fetchRelease(release, outDir) {
+  const { version } = release;
+  const asset = await cached(release.assetUrl, `pandoc-${version}-wasm.zip`);
+  if (sha256(asset) !== release.assetSha256) {
     throw new FetchPandocError(`pandoc-${version}-wasm.zip does not match its pinned SHA-256: delete packages/web/.cache and check the release`);
   }
   // The asset is a known archive (its hash is pinned above), not arbitrary input.
@@ -40,19 +46,18 @@ export async function fetchPandoc(outDir) {
     return bytes;
   };
   const wasm = entry('pandoc.wasm');
-  if (sha256(wasm) !== PANDOC_RELEASE.wasmSha256 || wasm.length !== PANDOC_RELEASE.wasmBytes) {
+  if (sha256(wasm) !== release.wasmSha256 || wasm.length !== release.wasmBytes) {
     throw new FetchPandocError('pandoc.wasm does not match its pinned SHA-256 and size');
   }
   mkdirSync(outDir, { recursive: true });
   writeFileSync(`${outDir}/pandoc.wasm`, wasm);
   writeFileSync(`${outDir}/COPYING.md`, entry('COPYING.md'));
   writeFileSync(`${outDir}/COPYRIGHT`, entry('COPYRIGHT'));
-  const source = await cached(PANDOC_RELEASE.sourceUrl, `pandoc-${version}-source.tar.gz`);
+  const source = await cached(release.sourceUrl, `pandoc-${version}-source.tar.gz`);
   writeFileSync(`${outDir}/pandoc-${version}-source.tar.gz`, source);
-  return { version, wasmBytes: wasm.length, sourceBytes: source.length };
+  console.log(`pandoc ${version}: pandoc.wasm ${wasm.length} bytes, source ${source.length} bytes`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const info = await fetchPandoc(here('../dist/pandoc'));
-  console.log(`pandoc ${info.version}: pandoc.wasm ${info.wasmBytes} bytes, source ${info.sourceBytes} bytes`);
+  await fetchPandocReleases(here('../dist'));
 }

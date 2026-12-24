@@ -4,7 +4,7 @@ Everything in this package is CC0-1.0 except the file below.
 
 ## `assets/md2nativedocx.opendocument`
 
-Derived from Pandoc's `opendocument` template (Pandoc 3.14, `data/templates/default.opendocument`).
+Derived from Pandoc's `opendocument` template (Pandoc 3.15, `data/templates/default.opendocument`).
 Pandoc's templates are dual-licensed under the GNU GPL (version 2 or later) and the BSD 3-Clause
 license; this derived file is distributed under the BSD 3-Clause license. The only changes are a loop
 added inside `office:automatic-styles`, filled by this project's Lua filter with the styles of the

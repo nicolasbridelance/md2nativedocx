@@ -213,8 +213,8 @@ callouts, highlights, wikilinks and diagrams included. Desktop only for now. Det
 [`packages/obsidian/README.md`](packages/obsidian/README.md).
 
 **Network use.** The plugin's conversion engine is Pandoc compiled to WebAssembly (`pandoc.wasm`, about
-63 MB), too large to ship among the three files Obsidian installs. On the first export the plugin asks, then
-downloads it **once** from `https://md2nativedocx.com/pandoc/pandoc.wasm` (the project's own site, where
+64 MB), too large to ship among the three files Obsidian installs. On the first export the plugin asks, then
+downloads it **once** from `https://md2nativedocx.com/pandoc/<version>/pandoc.wasm` (the project's own site, where
 Pandoc's license and source are served next to it) and checks it against a SHA-256 fingerprint written in
 the plugin before running it. The fingerprint is fixed for each plugin version: the plugin never updates
 itself or its engine; a new engine comes only with a new plugin release. That download is its only network

@@ -15,7 +15,7 @@ set -euo pipefail
 
 # Same Pandoc as ci.yml's main jobs. The CLI's minimum (3.1.3) is covered by the
 # pandoc-minimum CI job, not by this environment.
-PANDOC_VERSION="3.14"
+PANDOC_VERSION="3.15"
 LUA_VERSION="5.4"
 DOTNET_SDK_VERSION="10.0.200"
 

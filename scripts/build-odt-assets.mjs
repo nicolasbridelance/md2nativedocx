@@ -31,7 +31,7 @@ const referenceOut = join(cli, 'assets', 'reference.odt');
 const templateOut = join(cli, 'assets', 'md2nativedocx.opendocument');
 
 /** The Pandoc release the template is derived from: the one CI and the extension pin (`ci.yml`). */
-export const PANDOC_VERSION = '3.14';
+export const PANDOC_VERSION = '3.15';
 const FIXED_DATE = new Date('2026-10-08T00:00:00Z');
 
 /** The lines of Pandoc's template after which each addition goes, and the addition. */
@@ -94,7 +94,7 @@ function buildReference() {
 
 function buildTemplate() {
   const version = execFileSync('pandoc', ['--version'], { encoding: 'utf8' }).split('\n')[0];
-  // `pandoc.exe 3.14` on Windows.
+  // `pandoc.exe 3.15` on Windows.
   if (version.trim().replace(/^pandoc\.exe /, 'pandoc ') !== `pandoc ${PANDOC_VERSION}`) {
     throw new Error(`template must be derived from pandoc ${PANDOC_VERSION}, found "${version.trim()}"`);
   }

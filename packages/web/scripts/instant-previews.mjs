@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startPandoc } from '../src/pandoc-wasm.mjs';
+import { PANDOC_RELEASE } from '../src/pandoc-release.mjs';
 import { createPreviewer } from '../src/preview-engine.mjs';
 import { EXAMPLES } from '../src/examples.mjs';
 import { INSTANT_OPTIONS, instantPreviewPath } from '../src/instant-preview.mjs';
@@ -16,7 +17,7 @@ const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const dist = process.argv[2];
 if (!dist) throw new TypeError('usage: instant-previews.mjs <dist>');
 
-const pandoc = await startPandoc(await WebAssembly.compile(readFileSync(join(dist, 'pandoc/pandoc.wasm'))));
+const pandoc = await startPandoc(await WebAssembly.compile(readFileSync(join(dist, PANDOC_RELEASE.folder, 'pandoc.wasm'))));
 const filter = (name) => readFileSync(here(`../../pandoc-filter/${name}.lua`), 'utf8');
 const previewer = createPreviewer(pandoc, {
   calloutsFilter: filter('callouts'),

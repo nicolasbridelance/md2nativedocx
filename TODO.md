@@ -1357,11 +1357,9 @@ VS Code et le site.
         Point de revue prévisible : leur politique interdit d'« installer ou mettre à jour […] leurs
         dépendances » ; notre téléchargement unique, consenti, à empreinte figée par version, est déclaré
         comme tel dans le README racine.
-  - [ ] **avant toute montée de `pandoc.wasm` sur le site** : le plugin télécharge
-        `/pandoc/pandoc.wasm` (le `?v=` est ignoré par Pages) et le compare à l'empreinte figée dans sa
-        version ; dès que le site sert un autre Pandoc, les plugins déjà installés échouent au contrôle
-        d'intégrité jusqu'à leur mise à jour. Servir le moteur sous un chemin versionné
-        (`/pandoc/<version>/pandoc.wasm`) et garder les versions qu'un plugin publié attend encore.
+  - [x] **moteur du site sous un chemin versionné** (2026-12-24, avec la montée en Pandoc 3.15) :
+        `/pandoc/<version>/pandoc.wasm`. La 3.14 reste à `/pandoc/pandoc.wasm`, où les plugins jusqu'à la 0.1.4
+        la demandent (`EARLIER_RELEASES` dans `packages/web/src/pandoc-release.mjs`).
 - [ ] **GitHub Action** : générer le `.docx` (et l'`.odt`) d'une doc à chaque release ou PR, mince
       couche sur le CLI (`npx md2nativedocx`), Pandoc épinglé. À faire avec `--fail-on-warning` (§4) si le
       premier pipeline le demande.

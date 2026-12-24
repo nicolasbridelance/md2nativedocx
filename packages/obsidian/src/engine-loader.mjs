@@ -12,7 +12,7 @@
 import { PANDOC_RELEASE } from '../../web/src/pandoc-release.mjs';
 
 /** The engine on the project's site, the same file the browser converter runs. */
-export const ENGINE_URL = `https://md2nativedocx.com/pandoc/pandoc.wasm?v=${PANDOC_RELEASE.version}`;
+export const ENGINE_URL = `https://md2nativedocx.com/${PANDOC_RELEASE.folder}/pandoc.wasm`;
 const CACHE_NAME = 'md2nativedocx-obsidian-engine';
 
 /**

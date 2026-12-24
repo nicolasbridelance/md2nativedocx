@@ -15,7 +15,7 @@ import { homeTextOf } from '../src/i18n.mjs';
 
 const SITE = 'https://example.test/site/';
 const template = readFileSync(fileURLToPath(new URL('../src/index.html', import.meta.url)), 'utf8');
-const render = (page, lang) => renderPage(template, page, lang, { siteUrl: SITE, pandocVersion: '9.9' });
+const render = (page, lang) => renderPage(template, page, lang, { siteUrl: SITE, pandocVersion: '9.9', pandocFolder: 'pandoc/9.9' });
 const toolTemplate = readFileSync(fileURLToPath(new URL('../src/tool.html', import.meta.url)), 'utf8');
 const renderTool = (tool, lang) => renderToolPage(toolTemplate, tool, lang, { siteUrl: SITE });
 const textTemplate = readFileSync(fileURLToPath(new URL('../src/text-page.html', import.meta.url)), 'utf8');

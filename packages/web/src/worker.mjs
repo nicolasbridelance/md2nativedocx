@@ -43,7 +43,7 @@ const liveCache = {};
 const WARM_MARKDOWN =
   '# Title\n\nSome *text*, **bold**, `code` and a [link](https://example.com).[^1]\n\n- one\n- two\n\n1. first\n2. second\n\n> A quote.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```\ncode\n```\n\n[^1]: A note.\n';
 
-const WASM_URL = `pandoc/pandoc.wasm?v=${PANDOC_RELEASE.version}`;
+const WASM_URL = `${PANDOC_RELEASE.folder}/pandoc.wasm`;
 const CACHE_NAME = 'md2nativedocx-pandoc';
 
 /** A minimal module using `try_table` (WebAssembly exception handling), which `pandoc.wasm` needs. */

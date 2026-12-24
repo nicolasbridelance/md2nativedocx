@@ -59,7 +59,7 @@ on a missing diagram, a warning, or code left in the output.
 
 ## How it works
 
-1. A Web Worker (`src/worker.mjs`) downloads Pandoc's official `pandoc.wasm` (62.5 MB, about 17 MB
+1. A Web Worker (`src/worker.mjs`) downloads Pandoc's official `pandoc.wasm` (64.3 MB, about 17 MB
    compressed), checks its SHA-256 (`src/pandoc-release.mjs`), keeps it in the browser's Cache Storage,
    compiles it and starts it on this project's own in-memory WASI host (`src/wasi.mjs`,
    `src/pandoc-wasm.mjs`). The page (`src/main.mjs`) only shows what is happening, so it never freezes.

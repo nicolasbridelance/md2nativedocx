@@ -142,7 +142,7 @@ test:fuzz && npm audit --omit=dev --audit-level=high`. `test:ci` writes the same
 - **Real Word is checked by hand.** CI validates against Word's schema and renders with LibreOffice; the
   look in real Word is checked by the maintainer for each change that affects rendering
   ([`TESTING.md`](../../TESTING.md), chapters 6 and 7), not by an automated job.
-- **Pandoc versions.** CI, the extension and the browser converter use Pandoc 3.14 (the extension downloads
+- **Pandoc versions.** CI, the extension and the browser converter use Pandoc 3.15 (the extension downloads
   it, the site serves its `pandoc.wasm`). The CLI, the MCP server and the libraries run the Pandoc already
   installed, 3.1.3 or later; CI also tests them with 3.1.3.
 

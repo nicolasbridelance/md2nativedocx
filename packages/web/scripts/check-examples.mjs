@@ -7,6 +7,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startPandoc } from '../src/pandoc-wasm.mjs';
+import { PANDOC_RELEASE } from '../src/pandoc-release.mjs';
 import { createConverter } from '../src/engine.mjs';
 import { openZip } from '../src/zip.mjs';
 import { EXAMPLES } from '../src/examples.mjs';
@@ -20,7 +21,7 @@ const out = process.argv[2];
 const ONLY = process.env.MD2NATIVEDOCX_LANGS?.split(',');
 if (out) mkdirSync(out, { recursive: true });
 
-const pandoc = await startPandoc(await WebAssembly.compile(readFileSync(here('../dist/pandoc/pandoc.wasm'))));
+const pandoc = await startPandoc(await WebAssembly.compile(readFileSync(here(`../dist/${PANDOC_RELEASE.folder}/pandoc.wasm`))));
 const convert = createConverter(pandoc, {
   referenceDocx: readFileSync(here('../../cli/assets/reference.docx')),
   referenceOdt: readFileSync(here('../../cli/assets/reference.odt')),

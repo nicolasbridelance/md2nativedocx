@@ -10,7 +10,7 @@ import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } 
 import { buildInfoDefine } from './build-info-define.mjs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { fetchPandoc } from './fetch-pandoc.mjs';
+import { fetchPandocReleases } from './fetch-pandoc.mjs';
 import { npmPackagesInBundle, renderNotices } from '../../../scripts/third-party-licenses.mjs';
 import { renderTextPage, renderPage, renderSitemap, renderToolPage } from './render-page.mjs';
 import { LANGUAGES, PAGES } from '../src/site-pages.mjs';
@@ -48,9 +48,9 @@ writeFileSync(
   `${dist}/THIRD_PARTY_NOTICES.txt`,
   renderNotices(
     "Third-party code inside this site's scripts (app.js, worker.js, tool.js). The page's own code is public domain (CC0 1.0).\n"
-      + 'Pandoc, which this page runs, has its own license and source next to it: pandoc/COPYING.md, pandoc/COPYRIGHT.\n'
+      + `Pandoc, which this page runs, has its own license and source next to it: ${PANDOC_RELEASE.folder}/COPYING.md, ${PANDOC_RELEASE.folder}/COPYRIGHT.\n`
       + "md2nativedocx.opendocument is Pandoc's opendocument template with one added loop: Copyright (c) 2014-2023,\n"
-      + "John MacFarlane, BSD-3-Clause (the license text, and the templates' dual license, are in pandoc/COPYRIGHT).\n"
+      + `John MacFarlane, BSD-3-Clause (the license text, and the templates' dual license, are in ${PANDOC_RELEASE.folder}/COPYRIGHT).\n`
       + 'The fonts in fonts/ are cut from IBM Plex Sans, IBM Plex Sans Arabic and IBM Plex Mono, Copyright 2017 IBM Corp.,\n'
       + 'under the SIL Open Font License 1.1, whose text is in fonts/OFL.txt.',
     [...bundled.values()].sort((a, b) => a.name.localeCompare(b.name)),
@@ -62,7 +62,7 @@ for (const page of PAGES) {
   for (const lang of LANGUAGES) {
     const folder = `${dist}/${page.path[lang]}`;
     mkdirSync(folder, { recursive: true });
-    writeFileSync(`${folder}index.html`, renderPage(template, page, lang, { siteUrl: SITE_URL, pandocVersion: PANDOC_RELEASE.version }));
+    writeFileSync(`${folder}index.html`, renderPage(template, page, lang, { siteUrl: SITE_URL, pandocVersion: PANDOC_RELEASE.version, pandocFolder: PANDOC_RELEASE.folder }));
   }
 }
 const toolTemplate = readFileSync(here('../src/tool.html'), 'utf8');
@@ -117,8 +117,8 @@ writeFileSync(`${dist}/${INDEXNOW_KEY}.txt`, INDEXNOW_KEY);
 // GitHub Pages runs Jekyll on the site unless told not to; nothing here needs it.
 writeFileSync(`${dist}/.nojekyll`, '');
 
-const pandoc = await fetchPandoc(`${dist}/pandoc`);
+await fetchPandocReleases(dist);
 // Each page's example already drawn, shown while the engine downloads (src/instant-preview.mjs): drawn with
 // that Pandoc, in a Node process given the WebAssembly flag pandoc.wasm needs.
 execFileSync(process.execPath, ['--experimental-wasm-exnref', here('instant-previews.mjs'), dist], { stdio: 'inherit' });
-console.log(`web: built dist/ with Pandoc ${pandoc.version}`);
+console.log(`web: built dist/ with Pandoc ${PANDOC_RELEASE.version}`);

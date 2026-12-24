@@ -85,9 +85,11 @@ works*). Pandoc is distributed under GPL-2.0-or-later (from `jgm/pandoc`'s `COPY
   Pandoc's official, unmodified `pandoc.wasm` (the WebAssembly build Pandoc publishes with each release
   since 3.9), checked against a SHA-256 pinned in `packages/web/src/pandoc-release.mjs` at build time and
   again by the page before it runs. Here the project **does distribute** the Pandoc binary. GPL-2.0
-  section 3 is met by offering the source from the same place: the site serves `pandoc/COPYING.md`,
-  `pandoc/COPYRIGHT` and the source archive of that exact release
-  (`pandoc/pandoc-<version>-source.tar.gz`) next to `pandoc/pandoc.wasm`, all linked from the page footer.
+  section 3 is met by offering the source from the same place: the site serves `COPYING.md`,
+  `COPYRIGHT` and the source archive of that exact release (`pandoc-<version>-source.tar.gz`) next to
+  `pandoc.wasm`, in one folder per version (`pandoc/<version>/`), all linked from the page footer. An earlier
+  release that a published Obsidian plugin still downloads stays served with its own license and source
+  (`EARLIER_RELEASES`; 3.14 at `pandoc/`).
   `pandoc.wasm` stays a separate program: it runs in its own WebAssembly instance, and this project's code
   talks to it only through its published interface (a JSON options object and files in an in-memory file
   system), without modifying or linking it. Two points for a review that needs certainty: whether that

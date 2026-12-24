@@ -45,10 +45,10 @@ cross-references as Word fields, `[@key]` citations from `references:` in the fr
 
 ## Network use
 
-The plugin needs its conversion engine: Pandoc compiled to WebAssembly (`pandoc.wasm`, about 63 MB).
+The plugin needs its conversion engine: Pandoc compiled to WebAssembly (`pandoc.wasm`, about 64 MB).
 Obsidian only installs a plugin's `main.js`, `manifest.json` and `styles.css`, so the engine cannot ship
 with the plugin. On your first export, the plugin asks before downloading it. It downloads it **once**
-from `https://md2nativedocx.com/pandoc/pandoc.wasm` and checks it against its pinned SHA-256 fingerprint
+from `https://md2nativedocx.com/pandoc/<version>/pandoc.wasm` and checks it against its pinned SHA-256 fingerprint
 before running it. It is kept in Obsidian's browser cache, not in your vault.
 
 This is the plugin's **only** network access. No telemetry, no account, no analytics. Your notes and images
