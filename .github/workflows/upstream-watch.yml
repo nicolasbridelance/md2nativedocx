@@ -1,6 +1,7 @@
 # Weekly: did Mermaid, Pandoc or PlantUML publish a version this project was not checked against
 # (scripts/upstream-watch.mjs)? One issue, labelled `upstream`, is opened or updated with what moved and, for
-# Mermaid, which of its official examples are not read yet. A second job runs the tests that use Pandoc with its
+# Mermaid, which of its official examples are not read yet, and with the fixes that wait for a release. Something
+# new in it is also posted as a comment (GitHub notifies nobody of an edit), and it is closed once nothing is left. A second job runs the tests that use Pandoc with its
 # latest release: the CLI runs whatever Pandoc people install, so they meet it before the pins here move.
 name: Upstream watch
 
@@ -21,6 +22,8 @@ jobs:
       issues: write # the one issue this workflow keeps
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the fixes since each package's last version
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -32,14 +35,23 @@ jobs:
         run: npm run watch:upstream -- --out report.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Open or update the issue
+      - name: Open, update or close the issue
         run: |
-          [ -s report.md ] || { echo "Nothing moved."; exit 0; }
+          number=$(gh issue list --label upstream --state open --json number --jq '.[0].number // empty')
+          if [ ! -s report.md ]; then
+            echo "Nothing to do."
+            [ -z "$number" ] || gh issue close "$number" --comment "Everything is up to date and released."
+            exit 0
+          fi
           cat report.md >> "$GITHUB_STEP_SUMMARY"
           gh label create upstream --description "A dependency or a format we read has a new version" --color 5319E7 --force
-          number=$(gh issue list --label upstream --state open --json number --jq '.[0].number // empty')
           if [ -n "$number" ]; then
+            about() { tr -d '\r' | sed -n 's/^<!-- about: \(.*\) -->$/\1/p' | sed 's/, /\n/g' | sort; }
+            gh issue view "$number" --json body --jq .body | about > before.txt
+            about < report.md > after.txt
             gh issue edit "$number" --body-file report.md
+            new=$(comm -13 before.txt after.txt | sed 's/^/- /')
+            [ -z "$new" ] || gh issue comment "$number" --body "New since the last check (details above):"$'\n\n'"$new"
           else
             gh issue create --title "Upstream versions to check" --label upstream --body-file report.md
           fi
