@@ -63,6 +63,8 @@ export const CARDINALITY_ALONG = 22;
 export const CARDINALITY_ASIDE = 12;
 /** Height of a namespace's title band, added above what Dagre laid out. */
 export const NAMESPACE_TITLE_H = 24;
+/** Text size of a namespace's title (10 pt), in half-points. */
+export const NAMESPACE_TITLE_SIZE_HALFPT = 20;
 /**
  * Gap between two relations joining the same two classes: wide enough for their labels (8 pt) and
  * cardinalities not to lie on one another.
@@ -243,7 +245,8 @@ export interface RelationEnds {
   /**
    * Where its label sits along it, from 0 (start) to 1 (end): the middle, unless it shares its pair of
    * classes; then the labels are spread along the lines too, since side by side alone they still meet on a
-   * slanted pair of lines.
+   * slanted pair of lines. Moved along the line when a namespace's title or a class lies there
+   * ({@link clearLabelAt}).
    */
   labelAt: number;
 }
@@ -262,6 +265,51 @@ function borderExit(centre: Point, size: BoxSize, start: Point, to: Point): Poin
   const ty = dy > 0 ? (centre.y + hh - from.y) / dy : dy < 0 ? (centre.y - hh - from.y) / dy : Infinity;
   const t = Math.min(tx, ty);
   return Number.isFinite(t) ? { x: from.x + dx * t, y: from.y + dy * t } : undefined;
+}
+
+/** The box of a relation's label, centred at fraction `at` of its line. */
+function labelBox(label: string, start: Point, end: Point, at: number): Rect {
+  const width = estimateTextWidth(label, LABEL_FONT_PX) + 12;
+  return { x: start.x + (end.x - start.x) * at - width / 2, y: start.y + (end.y - start.y) * at - 10, width, height: 20 };
+}
+
+function overlap(a: Rect, b: Rect): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+/** How far along its line, at most, a label is moved from where it would sit, and by which steps. */
+const LABEL_SHIFT_MAX = 0.35;
+const LABEL_SHIFT_STEP = 0.05;
+
+/**
+ * Where to put a label along its line: at `labelAt`, unless it covers one of `obstacles` there (the title of a
+ * namespace the line enters: seen in Mermaid's own "oversees" example, 2026-12-16). Then the nearest place
+ * clear of them and of the labels already placed, or `labelAt` when there is none.
+ */
+function clearLabelAt(label: string, start: Point, end: Point, labelAt: number, obstacles: readonly Rect[], labels: readonly Rect[]): number {
+  const clear = (at: number, boxes: readonly Rect[]): boolean => !boxes.some((box) => overlap(labelBox(label, start, end, at), box));
+  if (clear(labelAt, obstacles)) return labelAt;
+  for (let step = 1; step * LABEL_SHIFT_STEP <= LABEL_SHIFT_MAX + 1e-9; step++) {
+    for (const at of [labelAt - step * LABEL_SHIFT_STEP, labelAt + step * LABEL_SHIFT_STEP]) {
+      if (at > 0 && at < 1 && clear(at, obstacles) && clear(at, labels)) return at;
+    }
+  }
+  return labelAt;
+}
+
+/** What a relation's label should not cover: the titles of the namespaces, and the classes. */
+function labelObstacles(placed: ClassLayout): Rect[] {
+  const titles = placed.namespaces.flatMap((ns) => {
+    const box = placed.namespaceBoxes.get(ns.id);
+    if (!box) return [];
+    const width = estimateTextWidth(ns.label, pxFromHalfPt(NAMESPACE_TITLE_SIZE_HALFPT)) + 8;
+    return [{ x: box.x + (box.width - width) / 2, y: box.y, width, height: NAMESPACE_TITLE_H }];
+  });
+  const classes = [...placed.centres].map(([id, c]) => {
+    const { width, height } = placed.sizes.get(id)!;
+    return { x: c.x - width / 2, y: c.y - height / 2, width, height };
+  });
+  return [...titles, ...classes];
 }
 
 /**
@@ -307,6 +355,15 @@ export function relationEnds(chart: ClassDiagram, placed: ClassLayout): Map<numb
       const labelAt = rel.from === first ? along : 1 - along;
       ends.set(relIndex, { start: shiftedStart, end: shiftedEnd, shifted: true, labelAt });
     });
+  }
+  const obstacles = labelObstacles(placed);
+  const labels: Rect[] = [];
+  for (const [relIndex, placedEnds] of ends) {
+    const { label } = chart.relationships[relIndex]!;
+    if (!label) continue;
+    const { start, end } = placedEnds;
+    placedEnds.labelAt = clearLabelAt(label, start, end, placedEnds.labelAt, obstacles, labels);
+    labels.push(labelBox(label, start, end, placedEnds.labelAt));
   }
   return ends;
 }

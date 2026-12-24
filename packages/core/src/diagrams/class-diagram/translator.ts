@@ -60,6 +60,7 @@ import {
   LOLLIPOP_D,
   LOLLIPOP_LABEL_GAP,
   NAMESPACE_TITLE_H,
+  NAMESPACE_TITLE_SIZE_HALFPT,
   NOTE_FONT_PX,
   type BoxSize,
 } from './layout.js';
@@ -90,7 +91,6 @@ const PAD_X = 10;
 /** Namespace box: a flowchart subgraph's look (its E8E8E8 fill at 40 % over white, grey dashed border). */
 const NAMESPACE_FILL = 'F6F6F6';
 const NAMESPACE_LINE = '999999';
-const NAMESPACE_TITLE_SIZE_HALFPT = 20;
 /** Note: Mermaid's default note colours (pale yellow, olive border), folded corner, left-aligned lines. */
 const NOTE_FILL = 'FFF5AD';
 const NOTE_LINE = 'AAAA33';

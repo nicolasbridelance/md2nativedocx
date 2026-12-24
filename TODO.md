@@ -121,9 +121,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    (classes UML de draw.io, placement partagé avec Word ; fixtures et 38 exemples officiels vérifiés dans draw.io). Publié dans le CLI. Suite,
    un type à la fois : états, ER (`shape=table`), séquence (`umlLifeline`) ; puis la commande VS Code, le site, l'outil
    MCP. Puis l'import (ADR 0017).
-   Vu sur les classes (Word et `.drawio`, placement commun) : le libellé d'une relation qui traverse le bord d'un espace de
-   noms imbriqué peut tomber sur le titre de celui-ci (exemple officiel « oversees » / « Engineering »). Remède à étudier :
-   déplacer le libellé le long de la ligne hors de la bande de titre.
+   ~~Libellé d'une relation de classes sur le titre d'un espace de noms~~ : fait le 2026-12-24, le libellé glisse le long
+   de sa ligne (`clearLabelAt`, `class-diagram/layout.ts`), dans Word comme dans draw.io.
    ~~Flèches croisées entre deux rangs superposées dans le même couloir (`.odt` et `.drawio`)~~ : fait le 2026-12-24,
    ces liens sont tracés droits, comme dans Word (`straightenedLinks`, `connector-sides.ts`).
 9. **ODF phase 2, mesure seulement** (§0) : convertir les formes déjà produites pour Word vers ODF sur
