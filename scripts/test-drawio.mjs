@@ -214,7 +214,8 @@ function checkPage(ui, expectedCells) {
       const after = ends(e);
       m.beginUpdate(); try { g.moveCells([top], -37, -23); } finally { m.endUpdate(); }
       if (!after) { problems.push('edge ' + e.id + ' lost its route when ' + cell.id + ' moved'); continue; }
-      const moved = Math.hypot(after[at].x - before[at].x, after[at].y - before[at].y);
+      // On the page, not on the screen: draw.io opens a very large page zoomed out.
+      const moved = Math.hypot(after[at].x - before[at].x, after[at].y - before[at].y) / g.view.scale;
       if (moved < 10) problems.push('edge ' + e.id + ' did not follow ' + cell.id + ' (end moved ' + moved.toFixed(1) + ' px)');
     }
   }

@@ -124,10 +124,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    Vu sur les classes (Word et `.drawio`, placement commun) : le libellé d'une relation qui traverse le bord d'un espace de
    noms imbriqué peut tomber sur le titre de celui-ci (exemple officiel « oversees » / « Engineering »). Remède à étudier :
    déplacer le libellé le long de la ligne hors de la bande de titre.
-   Vu pendant ce travail, défaut du tracé commun (Word, `.odt` et `.drawio`) : deux flèches qui se croisent entre deux
-   rangs (A → D et B → C, A et B au-dessus de C et D) prennent le même couloir horizontal à mi-hauteur et s'y superposent
-   sur une partie du trajet (`test-corpus/drawio/activity.puml`, branches Ship/Back-order vers Invoice/Notify). Remède à
-   étudier : décaler ces couloirs, comme `parallel-edges.ts` le fait pour deux liens entre les mêmes nœuds.
+   ~~Flèches croisées entre deux rangs superposées dans le même couloir (`.odt` et `.drawio`)~~ : fait le 2026-12-24,
+   ces liens sont tracés droits, comme dans Word (`straightenedLinks`, `connector-sides.ts`).
 9. **ODF phase 2, mesure seulement** (§0) : convertir les formes déjà produites pour Word vers ODF sur
    trois types variés, puis décider. Ne pas étendre aux 28 types avant cette mesure.
 10. **Entretien au fil de l'eau** (§2) : manuel, défaut `crossing-stress-bipartite`.

@@ -140,6 +140,12 @@ export function lateralRoutesOf(flowchart: Flowchart, layout: LayoutResult, esca
 }
 
 /**
+ * How close the elbows of two unrelated links may run, in layout px, before they read as one: about an
+ * arrowhead's width. In a left-right chart, nodes of unequal width shift each elbow by a few px only.
+ */
+const SAME_CORRIDOR_PX = 12;
+
+/**
  * The links to draw as one straight line instead of an elbow, by index in `flowchart.edges`: two links with no
  * node in common whose elbows run along one another. `A --> D` and `B --> C` between the same two ranks both
  * turn halfway, on one line, so A seems to lead to C as well (seen in draw.io 2026-12-16, in `.odt` too).
@@ -171,7 +177,7 @@ export function straightenedLinks(
     for (const other of links.slice(i + 1)) {
       const ends = [other.edge.from, other.edge.to];
       if (ends.includes(one.edge.from) || ends.includes(one.edge.to)) continue;
-      if (!one.runs.some((s) => other.runs.some((t) => runAlong(s[0], s[1], t[0], t[1])))) continue;
+      if (!one.runs.some((s) => other.runs.some((t) => runAlong(s[0], s[1], t[0], t[1], SAME_CORRIDOR_PX)))) continue;
       for (const link of [one, other]) if (link.straight()) straightened.add(link.index);
     }
   });

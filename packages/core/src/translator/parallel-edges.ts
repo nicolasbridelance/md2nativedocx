@@ -81,17 +81,17 @@ function crossesBox(a: LayoutPoint, b: LayoutPoint, box: LayoutBox): boolean {
   return x1 < box.x + box.width - inset && x2 > box.x + inset && y1 < box.y + box.height - inset && y2 > box.y + inset;
 }
 
-/** Whether two segments run along the same line for more than a point (a crossing is fine). */
-export function runAlong(a1: LayoutPoint, a2: LayoutPoint, b1: LayoutPoint, b2: LayoutPoint): boolean {
+/** Whether two segments run along the same line, or closer than `within`, for more than a point (a crossing is fine). */
+export function runAlong(a1: LayoutPoint, a2: LayoutPoint, b1: LayoutPoint, b2: LayoutPoint, within = SAME_LINE): boolean {
   const overlap = (p: number, q: number, r: number, s: number): number =>
     Math.min(Math.max(p, q), Math.max(r, s)) - Math.max(Math.min(p, q), Math.min(r, s));
   const horizontal = (p: LayoutPoint, q: LayoutPoint): boolean => Math.abs(p.y - q.y) < 0.5;
   const vertical = (p: LayoutPoint, q: LayoutPoint): boolean => Math.abs(p.x - q.x) < 0.5;
   if (horizontal(a1, a2) && horizontal(b1, b2)) {
-    return Math.abs(a1.y - b1.y) < SAME_LINE && overlap(a1.x, a2.x, b1.x, b2.x) > SAME_LINE;
+    return Math.abs(a1.y - b1.y) < within && overlap(a1.x, a2.x, b1.x, b2.x) > SAME_LINE;
   }
   if (vertical(a1, a2) && vertical(b1, b2)) {
-    return Math.abs(a1.x - b1.x) < SAME_LINE && overlap(a1.y, a2.y, b1.y, b2.y) > SAME_LINE;
+    return Math.abs(a1.x - b1.x) < within && overlap(a1.y, a2.y, b1.y, b2.y) > SAME_LINE;
   }
   return false;
 }

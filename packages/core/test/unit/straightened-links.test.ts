@@ -22,6 +22,11 @@ test('two crossing links between the same ranks are drawn straight', () => {
   assert.deepEqual(straightened('flowchart TD\n A --> D\n B --> C'), [0, 1]);
 });
 
+test('left to right, elbows shifted a few pixels by nodes of unequal width still read as one', () => {
+  const nodes = { A: { ...box(0, 0), width: 90 }, B: box(10, 120), C: { ...box(200, 0), width: 100 }, D: box(215, 120) };
+  assert.deepEqual(straightened('flowchart LR\n A --> D\n B --> C', nodes), [0, 1]);
+});
+
 test('a fork, a merge and links side by side keep their elbows', () => {
   assert.deepEqual(straightened('flowchart TD\n A --> C\n A --> D'), []);
   assert.deepEqual(straightened('flowchart TD\n A --> C\n B --> C'), []);
