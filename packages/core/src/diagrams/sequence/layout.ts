@@ -418,7 +418,7 @@ export function layoutSequence(ast: SequenceDiagram, fontWidth = 1): SequenceLay
           dotTo,
           text: { x: textX, y, w: textW, lines },
           // Clear of a central connection's dot, or of an arrowhead, at the sender.
-          ...(item.number === undefined ? {} : { number: { value: item.number, x: self ? xFrom + 8 : xFrom + dir * (item.both ? 18 : dotFrom ? 14 : 10) } }),
+          ...(item.number === undefined ? {} : { number: { value: item.number, x: self ? xFrom + 8 : xFrom + dir * (item.both ? 22 : dotFrom ? 14 : 10) } }),
         });
         if (item.deactivate) closeBar(a, arrowY);
         for (const who of [a, b]) {
