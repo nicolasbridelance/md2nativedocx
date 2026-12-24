@@ -1,0 +1,18 @@
+@startuml
+entity "Long <name>" as e01 {
+  *e1_id : number <<generated>>
+  --
+  *name : text
+  description : text
+}
+entity Order {
+  *order_id : number
+  --
+  *e1_id : number <<FK>>
+  other
+}
+entity Tag
+e01 ||..o{ Order : has
+Order }|--|| Tag
+Order |o--o| Order : next
+@enduml

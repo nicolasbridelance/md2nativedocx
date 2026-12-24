@@ -1,0 +1,23 @@
+erDiagram
+  subgraph Company [The company]
+    subgraph Sales
+      ORDER ||--|{ LINE-ITEM : contains
+      ORDER {
+        int id PK
+        date placed
+      }
+    end
+    CLERK ||--o{ ORDER : handles
+  end
+  CUSTOMER:::vip ||--o{ ORDER : places
+  CUSTOMER {
+    int id PK
+  }
+  LINE-ITEM }o--|| Catalog : refers
+  subgraph Catalog
+    direction LR
+    PRODUCT ||--o{ PRICE : lists
+    PRICE ||--o| PRICE : replaces
+  end
+  classDef vip fill:#fde68a,stroke:#b45309
+  style Catalog fill:#1e3a5f

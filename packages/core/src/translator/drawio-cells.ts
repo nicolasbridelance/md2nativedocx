@@ -92,8 +92,11 @@ export function edgeLabel(id: string, edgeId: string, valueHtml: string, style: 
   );
 }
 
-/** A grouping frame (a flowchart subgraph, a class namespace): dashed grey, its title at the top, a container in draw.io's sense. */
-export function groupStyle(titleFontPx: number): string {
+/**
+ * A grouping frame (a flowchart subgraph, a class namespace, an ER group): dashed grey, its title at the top, a
+ * container in draw.io's sense. `colours` are a styled group's own, hex without `#`, already validated.
+ */
+export function groupStyle(titleFontPx: number, colours: { fill?: string; line?: string; text?: string } = {}): string {
   return (
     [
       'rounded=0',
@@ -101,10 +104,10 @@ export function groupStyle(titleFontPx: number): string {
       'html=1',
       'container=1',
       'dashed=1',
-      `fillColor=#${GROUP_FILL}`,
-      'fillOpacity=40',
-      `strokeColor=#${GROUP_LINE}`,
-      'fontColor=#000000',
+      `fillColor=#${colours.fill ?? GROUP_FILL}`,
+      ...(colours.fill === undefined ? ['fillOpacity=40'] : []),
+      `strokeColor=#${colours.line ?? GROUP_LINE}`,
+      `fontColor=#${colours.text ?? '000000'}`,
       `fontSize=${titleFontPx}`,
       'verticalAlign=top',
       'align=center',

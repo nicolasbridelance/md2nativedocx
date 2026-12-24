@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseErDiagram } from '../../src/diagrams/er-diagram/parser.js';
 import { translateErDiagramToOoxml } from '../../src/diagrams/er-diagram/translator.js';
+import { layoutErDiagram, type Frame } from '../../src/diagrams/er-diagram/layout.js';
 
 function translate(text: string): string {
   const { ast } = parseErDiagram(text);
@@ -218,4 +219,37 @@ test('two relationships between the same entities are both laid out and both lab
   const xml = translate('erDiagram\n  A ||--o{ B : owns\n  A ||--o{ B : rents');
   assert.ok(xml.includes('name="owns background"'));
   assert.ok(xml.includes('name="rents background"'));
+});
+
+const place = (text: string) => layoutErDiagram(parseErDiagram(text).ast, () => ({ width: 100, height: 40 }), { labelPx: 11, fontWidth: 1 });
+const apart = (a: Frame, b: Frame): boolean => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+
+test('two relationships between the same entities are side by side, on their boxes, their labels apart', () => {
+  const placed = place('erDiagram\n  PERSON ||--o{ HOUSE : owns\n  HOUSE ||--o{ PERSON : "is lived in by"');
+  const [one, two] = [placed.routes.get(0)!, placed.routes.get(1)!];
+  assert.ok(one.shifted && two.shifted);
+  assert.ok(Math.abs(one.path[0]!.x - two.path[1]!.x) >= 24, 'far enough apart for their markers');
+  assert.ok(apart(one.label!, two.label!));
+  const person = placed.entityFrames.get('PERSON')!;
+  for (const p of [one.path[0]!, two.path[1]!]) {
+    assert.ok(Math.abs(p.y - (person.y + person.height)) < 0.01 && p.x > person.x && p.x < person.x + person.width);
+  }
+});
+
+test('a relationship from an entity to itself is a loop outside it, clear of its neighbours', () => {
+  for (const [direction, side] of [['TB', 'right'], ['LR', 'bottom']] as const) {
+    const placed = place(`erDiagram\n  direction ${direction}\n  A ||--o{ A : manages\n  A ||--|| B : x\n  A ||--|| C : y`);
+    const loop = placed.routes.get(0)!;
+    assert.equal(loop.loop, side);
+    assert.equal(loop.path.length, 4);
+    for (const f of placed.entityFrames.values()) assert.ok(apart(loop.label!, f), `${direction}: label off the boxes`);
+    assert.ok(placed.extent.maxX + 24 >= loop.label!.x + loop.label!.width - 6);
+    assert.ok(placed.extent.maxY + 24 >= loop.label!.y + loop.label!.height);
+  }
+});
+
+test('an entity or a group named after a built-in property is placed like any other', () => {
+  const xml = translate('erDiagram\n  subgraph constructor\n    __proto__ ||--o{ valueOf : x\n  end\n  subgraph __proto2__\n    toString\n  end');
+  assert.ok(!xml.includes('NaN'));
+  assert.match(xml, />__proto__</);
 });

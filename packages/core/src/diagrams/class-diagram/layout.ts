@@ -14,6 +14,7 @@ import dagre from 'dagre';
 import { layoutWithinLimits, nodeKey, type GraphLimits } from '../../layout/graph-limits.js';
 import { estimateTextWidth, pxFromHalfPt } from '../../layout/layout.js';
 import { edgePoint, parallelEdgeOffset, perpendicularUnit, shiftPoint } from '../../translator/graph-shapes.js';
+import { borderExit } from '../../translator/path-geometry.js';
 import type { ClassBox, ClassDiagram, ClassNamespace, ClassRelationship } from './types.js';
 
 /** A class box's size, and the height of each of its three compartments (0 when empty). */
@@ -249,22 +250,6 @@ export interface RelationEnds {
    * ({@link clearLabelAt}).
    */
   labelAt: number;
-}
-
-/**
- * Where the line from `start` towards `to` leaves the box centred on `centre`: a point on its border. A start
- * outside the box (moved aside further than a thin box is high) is first brought back inside it.
- */
-function borderExit(centre: Point, size: BoxSize, start: Point, to: Point): Point | undefined {
-  const hw = size.width / 2;
-  const hh = size.height / 2;
-  const from = { x: Math.min(centre.x + hw, Math.max(centre.x - hw, start.x)), y: Math.min(centre.y + hh, Math.max(centre.y - hh, start.y)) };
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const tx = dx > 0 ? (centre.x + hw - from.x) / dx : dx < 0 ? (centre.x - hw - from.x) / dx : Infinity;
-  const ty = dy > 0 ? (centre.y + hh - from.y) / dy : dy < 0 ? (centre.y - hh - from.y) / dy : Infinity;
-  const t = Math.min(tx, ty);
-  return Number.isFinite(t) ? { x: from.x + dx * t, y: from.y + dy * t } : undefined;
 }
 
 /** The box of a relation's label, centred at fraction `at` of its line. */

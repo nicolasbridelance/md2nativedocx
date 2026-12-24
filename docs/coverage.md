@@ -138,7 +138,8 @@ Since 2026-12-16 (ADR 0020), `md2nativedocx doc.md -o doc.drawio` writes one dra
 the types drawn as flowcharts, the same as in a `.odt`: `flowchart`/`graph` (and text with no recognised
 header), `agentflow-beta`, `usecase-beta`, and PlantUML activity (both syntaxes), use case, component and
 deployment, mind map and WBS diagrams; class diagrams, Mermaid `classDiagram` and PlantUML class and
-object diagrams; and state diagrams, Mermaid `stateDiagram` and PlantUML (since 2026-12-24). Every other type gives a page holding a note, and a warning.
+object diagrams; and, since 2026-12-24, state diagrams (Mermaid `stateDiagram` and PlantUML) and ER diagrams (Mermaid
+`erDiagram` and PlantUML `entity`). Every other type gives a page holding a note, and a warning.
 
 | What | In draw.io |
 |---|---|
@@ -150,6 +151,9 @@ object diagrams; and state diagrams, Mermaid `stateDiagram` and PlantUML (since 
 | Namespace, note, lollipop | a namespace is a container holding its classes; a note is draw.io's note shape, joined to its class by a dotted edge; a provided interface (`A --() I`) is a small circle joined to its class, its name beside it. |
 | State | a rounded box, its PlantUML description lines under its name; `[*]` a black disc or draw.io's end state, a choice a rhombus, a fork or join a black bar. A composite state is a `swimlane` that holds its states and notes, moves them with it and folds; a dashed line inside it separates concurrent regions. Colours as in Word. |
 | Transition | an edge attached to its two states, with Word's bends when it goes round a box; its label hangs beside it. Two transitions between the same states stay side by side; one from a state to itself is draw.io's own loop. |
+| Entity | draw.io's `table`: the name in the header, one row per attribute, its keys, type and name each in a cell (a column the entity never fills is left out; an attribute's comment is not shown, as in Word). A row added or removed in draw.io lays the table out again. An entity without attributes is a plain box. PlantUML's `--` is a rule between two rows. |
+| ER relationship | an edge attached to its two entities, with real crow's-foot ends (Word has no such arrowhead), dashed when not identifying, its label on it. Two between the same entities are side by side; one from an entity to itself is draw.io's own loop, on its right or, when the diagram flows sideways, below it (both in Word too since 2026-12-24). |
+| ER group (`subgraph`) | a container holding its entities, in its `style`'s colours. |
 | Title | the page's name (`title:`, else the heading before the block, else the file name). |
 | Text outside diagrams | not exported, and the CLI says so. |
 

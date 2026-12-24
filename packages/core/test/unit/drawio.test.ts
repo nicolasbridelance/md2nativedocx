@@ -532,3 +532,56 @@ test('state texts are escaped twice, colours validated; PlantUML states take the
   assert.ok(cells(plant.page.graphModel).some((c) => c['value'] === '<b>Open</b><br>entry / &lt;create&gt;'));
   assert.match(cells(render('stateDiagram-v2\n').page.graphModel).find((c) => c['id'] === 'note')!['value']!, /has no content/);
 });
+
+test('an ER diagram: entities as tables with only the columns they fill, crow\'s feet, dashes', () => {
+  const { page, metadata } = render(
+    'erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER }|..o| TAG : has\n  CUSTOMER {\n    int id PK\n    string name\n  }\n  ORDER {\n    date placed\n  }',
+  );
+  assert.deepEqual(metadata, { diagramType: 'er', label: 'Entity Relationship diagram', warnings: [], notes: [] });
+  const all = cells(page.graphModel);
+  const named = (value: string) => all.find((c) => c['value'] === value)!;
+  const childrenOf = (id: string) => all.filter((c) => c['parent'] === id);
+  const customer = named('CUSTOMER');
+  assert.equal(style(customer['style']!).get('shape'), 'table');
+  const rows = childrenOf(customer['id']!);
+  assert.deepEqual(rows.map((r) => style(r['style']!).get('shape')), ['tableRow', 'tableRow']);
+  assert.deepEqual(rows.map((r) => childrenOf(r['id']!).map((c) => c['value'])), [['PK', 'int', 'id'], ['', 'string', 'name']]);
+  // No key in ORDER: no empty column. The cells of a row fill the table's width.
+  const row = childrenOf(named('ORDER')['id']!)[0]!;
+  assert.deepEqual(childrenOf(row['id']!).map((c) => c['value']), ['date', 'placed']);
+  const widths = childrenOf(row['id']!).map((c) => geometry(page.graphModel, c['id']!).width);
+  assert.ok(Math.abs(widths.reduce((a, b) => a + b, 0) - geometry(page.graphModel, named('ORDER')['id']!).width) < 0.05);
+  assert.equal(style(named('TAG')['style']!).has('shape'), false);
+  const [places, has] = all.filter((c) => c['edge'] === '1').map((c) => style(c['style']!));
+  assert.deepEqual([places!.get('startArrow'), places!.get('endArrow'), places!.has('dashed')], ['ERmandOne', 'ERzeroToMany', false]);
+  assert.deepEqual([has!.get('startArrow'), has!.get('endArrow'), has!.get('dashed')], ['ERoneToMany', 'ERzeroToOne', '1']);
+});
+
+test('ER relationships: twins fixed side by side, a loop on the free side, groups as containers', () => {
+  const edges = (source: string) => cells(render(source).page.graphModel).filter((c) => c['edge'] === '1').map((c) => style(c['style']!));
+  const twins = edges('erDiagram\n  A ||--o{ B : one\n  B ||--o{ A : two\n  A ||--|| C : three');
+  assert.deepEqual(twins.map((s) => s.has('exitX')), [true, true, false]);
+  assert.notEqual(twins[0]!.get('exitX'), twins[1]!.get('entryX'));
+  assert.equal(edges('erDiagram\n  A ||--o{ A : in')[0]!.get('direction'), 'west');
+  assert.equal(edges('erDiagram\n  direction LR\n  A ||--o{ A : in')[0]!.get('direction'), 'south');
+
+  const { page } = render('erDiagram\n  subgraph Out\n    subgraph In\n      A ||--|| B : x\n    end\n    C ||--|| A : y\n  end\n  D ||--|| In : z');
+  const all = cells(page.graphModel);
+  const named = (value: string) => all.find((c) => c['value'] === value)!;
+  assert.equal(named('In')['parent'], named('Out')['id']);
+  assert.equal(named('A')['parent'], named('In')['id']);
+  assert.deepEqual(['x', 'y', 'z'].map((label) => named(label)['parent']), [named('In')['id'], named('Out')['id'], '1']);
+  assert.equal(named('z')['target'], named('In')['id']);
+});
+
+test('ER texts are escaped twice, colours validated; PlantUML entities take the same path', () => {
+  const hostile = render('erDiagram\n  A["<img src=x>"] {\n    string name\n  }\n  style A fill:url(javascript:1),stroke:#112233').page.graphModel;
+  assert.match(hostile, /value="&amp;lt;img src=x&amp;gt;"/);
+  assert.ok(!hostile.includes('javascript'));
+  assert.match(hostile, /strokeColor=#112233/);
+  const plant = render('@startuml\nentity A {\n  id : <int>\n  --\n  name\n}\nentity B\nA ||--o{ B\n@enduml');
+  assert.equal(plant.metadata.diagramType, 'plantumlEr');
+  const rows = cells(plant.page.graphModel).filter((c) => style(c['style'] ?? '').get('shape') === 'tableRow');
+  assert.deepEqual(rows.map((r) => style(r['style']!).get('bottom')), ['1', '0']);
+  assert.match(cells(render('erDiagram\n').page.graphModel).find((c) => c['id'] === 'note')!['value']!, /has no content/);
+});

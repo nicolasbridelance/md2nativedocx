@@ -27,6 +27,10 @@ import type { StateDiagram } from './diagrams/state-diagram/types.js';
 import { parseStateDiagram } from './diagrams/state-diagram/parser.js';
 import { parsePlantUmlState } from './diagrams/plantuml/state-parser.js';
 import { translateStateDiagramToDrawio } from './diagrams/state-diagram/drawio-translator.js';
+import type { ErDiagram } from './diagrams/er-diagram/types.js';
+import { parseErDiagram } from './diagrams/er-diagram/parser.js';
+import { parsePlantUmlEr } from './diagrams/plantuml/er-parser.js';
+import { translateErDiagramToDrawio } from './diagrams/er-diagram/drawio-translator.js';
 
 /** How {@link renderDiagramDrawio} may render a diagram. Every field is optional. */
 export interface DrawioRenderOptions extends GraphLimits {
@@ -63,8 +67,9 @@ export interface DrawioRenderResult {
  *
  * Drawn: the flowchart family (Mermaid flowcharts, text with no recognised header, PlantUML activity,
  * description and outline diagrams, agent flows, use case diagrams), class diagrams (Mermaid and PlantUML,
- * as draw.io's UML classes) and state diagrams (both languages, composite states as containers). Any other recognised type gives a page holding a visible note and a warning,
- * never an empty page.
+ * as draw.io's UML classes), state diagrams (both languages, composite states as containers) and ER diagrams
+ * (both languages, as draw.io's tables). Any other recognised type gives a page holding a visible note and a
+ * warning, never an empty page.
  *
  * Every label and title is escaped twice (draw.io renders labels as HTML) and every colour validated. No
  * link, image, custom property, stencil or plugin is ever written.
@@ -132,12 +137,23 @@ function statePage(parse: (source: string) => { ast: StateDiagram; warnings: str
   };
 }
 
+/** An ER diagram parser's result drawn on a page. */
+function erPage(parse: (source: string) => { ast: ErDiagram; warnings: string[] }): DrawioTypeRenderer {
+  return (source, limits, warnings) => {
+    const parsed = parse(source);
+    warnings.push(...parsed.warnings);
+    return translateErDiagramToDrawio(parsed.ast, limits);
+  };
+}
+
 /** The types drawn besides the flowchart family, one at a time (ADR 0020 §4). */
 const OTHER_TYPES: Readonly<Partial<Record<DiagramType, DrawioTypeRenderer>>> = {
   class: classPage(parseClassDiagram),
   plantumlClass: classPage(parsePlantUmlClass),
   state: statePage(parseStateDiagram),
   plantumlState: statePage(parsePlantUmlState),
+  er: erPage(parseErDiagram),
+  plantumlEr: erPage(parsePlantUmlEr),
 };
 
 /**

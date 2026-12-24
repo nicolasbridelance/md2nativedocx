@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The `.drawio` output checked in real draw.io (ADR 0020, "Vérification"): the flowcharts, class and state diagrams of
+ * The `.drawio` output checked in real draw.io (ADR 0020, "Vérification"): the flowcharts, class, state and ER diagrams of
  * the visual corpus and the draw.io fixtures (`test-corpus/drawio/`) are converted by the real CLI, one file each, and each file
  * is opened in app.diagrams.net through draw.io's own open path, in a browser this script starts (its own
  * profile, headless, driven through the DevTools protocol). For every page it checks that:
@@ -47,14 +47,14 @@ async function main() {
   }
 
   // `.drawio` files named on the command line are checked as they are (any file, not only this project's);
-  // otherwise the inputs are the visual corpus's flowcharts, class and state diagrams and the draw.io fixtures, converted by the CLI.
+  // otherwise the inputs are the visual corpus's flowcharts, class, state and ER diagrams and the draw.io fixtures, converted by the CLI.
   const given = process.argv.slice(2).filter((a, i, all) => a.endsWith('.drawio') && all[i - 1] !== '--shots');
   const visual = join(repoRoot, 'test-corpus', 'visual', 'fixtures');
   const own = join(repoRoot, 'test-corpus', 'drawio');
   const inputs = [
     ...readdirSync(visual)
       .filter((f) => f.endsWith('.mmd'))
-      .filter((f) => /^\s*(graph|flowchart|classDiagram|stateDiagram(-v2)?)\b/.test(readFileSync(join(visual, f), 'utf8').split('\n').find((l) => l.trim() && !l.trim().startsWith('%%')) ?? ''))
+      .filter((f) => /^\s*(graph|flowchart|classDiagram|stateDiagram(-v2)?|erDiagram)\b/.test(readFileSync(join(visual, f), 'utf8').split('\n').find((l) => l.trim() && !l.trim().startsWith('%%')) ?? ''))
       .map((f) => join(visual, f)),
     ...readdirSync(own)
       .filter((f) => /\.(mmd|puml)$/.test(f))
@@ -189,7 +189,8 @@ function checkPage(ui, expectedCells) {
   if (cells.length !== expectedCells) problems.push('draw.io has ' + cells.length + ' cells, the file ' + expectedCells);
   const vertices = cells.filter((c) => c.vertex);
   const edges = cells.filter((c) => c.edge);
-  const containers = vertices.filter((c) => g.isContainer(c));
+  // A table's row is a container too, but its table puts it back where it belongs: the table is what is moved.
+  const containers = vertices.filter((c) => g.isContainer(c) && !g.isTableRow(c));
 
   for (const v of vertices) {
     const shape = g.getCellStyle(v).shape;
@@ -202,6 +203,11 @@ function checkPage(ui, expectedCells) {
     const pts = s && s.absolutePoints;
     return pts && pts.length >= 2 && pts[0] && pts[pts.length - 1] ? [pts[0], pts[pts.length - 1]] : null;
   };
+  // The middle of an edge's route: a loop must move whole, not only by its ends.
+  const middle = (e) => {
+    const pts = g.view.getState(e).absolutePoints.filter(Boolean);
+    return { x: pts.reduce((sum, p) => sum + p.x, 0) / pts.length, y: pts.reduce((sum, p) => sum + p.y, 0) / pts.length };
+  };
   for (const e of edges) {
     if (!e.source || !e.target) { problems.push('edge ' + e.id + ' is not attached at both ends'); continue; }
     if (!ends(e)) { problems.push('edge ' + e.id + ' has no drawn route'); continue; }
@@ -209,14 +215,20 @@ function checkPage(ui, expectedCells) {
     for (const [cell, at] of [[e.source, 0], [e.target, 1]]) {
       if (e.source === e.target && at === 1) continue;
       const before = ends(e);
+      const middleBefore = middle(e);
       const top = topMovable(g, cell);
       g.moveCells([top], 37, 23);
       const after = ends(e);
+      const middleAfter = after && middle(e);
       m.beginUpdate(); try { g.moveCells([top], -37, -23); } finally { m.endUpdate(); }
       if (!after) { problems.push('edge ' + e.id + ' lost its route when ' + cell.id + ' moved'); continue; }
       // On the page, not on the screen: draw.io opens a very large page zoomed out.
       const moved = Math.hypot(after[at].x - before[at].x, after[at].y - before[at].y) / g.view.scale;
       if (moved < 10) problems.push('edge ' + e.id + ' did not follow ' + cell.id + ' (end moved ' + moved.toFixed(1) + ' px)');
+      if (e.source === e.target) {
+        const dx = (middleAfter.x - middleBefore.x) / g.view.scale, dy = (middleAfter.y - middleBefore.y) / g.view.scale;
+        if (Math.abs(dx - 37) > 2 || Math.abs(dy - 23) > 2) problems.push('loop ' + e.id + ' did not move whole with ' + cell.id + ' (' + dx.toFixed(1) + ', ' + dy.toFixed(1) + ')');
+      }
     }
   }
   for (const c of containers) {

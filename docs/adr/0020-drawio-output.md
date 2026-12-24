@@ -212,5 +212,13 @@ le long des lignes ; dans draw.io, fixées à leurs propres points pour le reste
 qui contient ses états et ses notes ; une région n'est pas une cellule, seulement une ligne tiretée dans le composite. Vérifié
 dans draw.io : 6 fixtures et 40 exemples officiels de Mermaid, 0 problème, captures relues.
 
-Reste (hors phase 1) : les autres types, un par un (ER, séquence) ; la commande VS Code, le site et l'outil MCP. Les flèches croisées qui
+**ER (2026-12-24).** `diagrams/er-diagram/drawio-translator.ts`, placement extrait dans `er-diagram/layout.ts`. Une entité est
+un `shape=table` (une ligne par attribut, une cellule par colonne remplie), les extrémités sont de vraies pattes d'oie
+(`ERmandOne`, `ERzeroToOne`, `ERoneToMany`, `ERzeroToMany`), un groupe est un conteneur. Une boucle est tracée par draw.io
+(`loopEdgeStyle`) : avec des points écrits dans le fichier, elle reste sur place quand on déplace l'entité, ce que
+`test:drawio` contrôle maintenant pour toute boucle.
+Vu pendant ce travail, corrigé dans les deux sorties : deux relations entre les mêmes entités se superposaient avec leurs
+libellés, et une relation d'une entité à elle-même n'était pas tracée, son libellé tombant sur le nom.
+
+Reste (hors phase 1) : la séquence, puis les autres types ; la commande VS Code, le site et l'outil MCP. Les flèches croisées qui
 partageaient un même couloir sont tracées droites depuis le 2026-12-24 (`straightenedLinks`).

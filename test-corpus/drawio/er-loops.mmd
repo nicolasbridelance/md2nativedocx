@@ -1,0 +1,12 @@
+erDiagram
+  direction LR
+  PERSON ||--o{ PERSON : "parent of"
+  PERSON |o..o| PERSON : "married to"
+  PERSON ||--o{ HOUSE : owns
+  PERSON }o--|| HOUSE : "lives in"
+  PERSON }o..o{ HOUSE : visits
+  PERSON {
+    string name
+    date born
+    string city
+  }

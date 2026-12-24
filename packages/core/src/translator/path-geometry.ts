@@ -81,11 +81,39 @@ export function pointAlongPath(points: readonly PathPoint[], fraction: number): 
   return points[points.length - 1]!;
 }
 
+/**
+ * Where the line from `start` towards `to` leaves the box centred on `centre`: a point on its border. A start
+ * outside the box (moved aside further than a thin box is high) is first brought back inside it.
+ */
+export function borderExit(centre: PathPoint, size: { width: number; height: number }, start: PathPoint, to: PathPoint): PathPoint | undefined {
+  const hw = size.width / 2;
+  const hh = size.height / 2;
+  const from = { x: Math.min(centre.x + hw, Math.max(centre.x - hw, start.x)), y: Math.min(centre.y + hh, Math.max(centre.y - hh, start.y)) };
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const tx = dx > 0 ? (centre.x + hw - from.x) / dx : dx < 0 ? (centre.x - hw - from.x) / dx : Infinity;
+  const ty = dy > 0 ? (centre.y + hh - from.y) / dy : dy < 0 ? (centre.y - hh - from.y) / dy : Infinity;
+  const t = Math.min(tx, ty);
+  return Number.isFinite(t) ? { x: from.x + dx * t, y: from.y + dy * t } : undefined;
+}
+
 /** Where {@link labelCenterAlongPath} tries a label, by distance from the middle of the route. */
 const LABEL_FRACTIONS = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82];
 
 function boxesOverlap(a: PathBox, b: PathBox): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+/** The fraction of a route closest to `preferred` where a `width` x `height` label covers none of `obstacles`, if any. */
+function clearLabelFraction(points: readonly PathPoint[], width: number, height: number, obstacles: readonly PathBox[], preferred: number): number | undefined {
+  for (const tried of LABEL_FRACTIONS) {
+    const fraction = preferred === 0.5 ? tried : preferred + tried - 0.5;
+    if (fraction <= 0 || fraction >= 1) continue;
+    const center = pointAlongPath(points, fraction);
+    const label = { x: center.x - width / 2, y: center.y - height / 2, width, height };
+    if (!obstacles.some((box) => boxesOverlap(label, box))) return fraction;
+  }
+  return undefined;
 }
 
 /** The point of a route closest to its middle where a `width` x `height` label covers none of `obstacles`, if any. */
@@ -95,12 +123,16 @@ export function clearLabelCenter(
   height: number,
   obstacles: readonly PathBox[],
 ): PathPoint | undefined {
-  for (const fraction of LABEL_FRACTIONS) {
-    const center = pointAlongPath(points, fraction);
-    const label = { x: center.x - width / 2, y: center.y - height / 2, width, height };
-    if (!obstacles.some((box) => boxesOverlap(label, box))) return center;
-  }
-  return undefined;
+  const fraction = clearLabelFraction(points, width, height, obstacles, 0.5);
+  return fraction === undefined ? undefined : pointAlongPath(points, fraction);
+}
+
+/**
+ * How far along a route (0 to 1) the centre of a `width` x `height` label goes: the place nearest to
+ * `preferred` where it covers none of `obstacles`, else `preferred` itself.
+ */
+export function labelFractionAlongPath(points: readonly PathPoint[], width: number, height: number, obstacles: readonly PathBox[], preferred = 0.5): number {
+  return clearLabelFraction(points, width, height, obstacles, preferred) ?? preferred;
 }
 
 /**
@@ -108,5 +140,5 @@ export function clearLabelCenter(
  * A long edge crossing a cluster would otherwise put its label on a node it passes (seen 2026-12-01).
  */
 export function labelCenterAlongPath(points: readonly PathPoint[], width: number, height: number, obstacles: readonly PathBox[]): PathPoint {
-  return clearLabelCenter(points, width, height, obstacles) ?? pointAlongPath(points, 0.5);
+  return pointAlongPath(points, labelFractionAlongPath(points, width, height, obstacles));
 }

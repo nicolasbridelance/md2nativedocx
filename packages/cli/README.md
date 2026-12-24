@@ -223,8 +223,9 @@ heading before it (the file name, for a `.mmd` or `.puml`). Each page is draw.io
 cylinders, stick figures…), connectors attached to them that follow a shape you move, and subgraphs as
 containers that carry their contents; `classDef`/`style`/`linkStyle` colours kept. Flowcharts and the types
 drawn as flowcharts (PlantUML activity, use case, component, deployment, mind map and WBS diagrams, agent flows, use
-cases), class diagrams (Mermaid and PlantUML) as draw.io's UML classes, one row per member, and state
-diagrams (both languages), composite states as containers, for now;
+cases), class diagrams (Mermaid and PlantUML) as draw.io's UML classes, one row per member, state
+diagrams (both languages), composite states as containers, and ER diagrams (both languages) as draw.io's tables
+with crow's-foot ends, for now;
 any other type becomes a page holding a note, and a warning. Text outside diagrams is not
 exported. Pandoc is not involved. The file is plain, uncompressed XML: it reads in a Git diff.
 

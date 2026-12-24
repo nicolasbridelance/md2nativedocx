@@ -5,6 +5,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+- **ER diagrams: two relationships between the same entities are readable.** They were drawn on one another, labels included;
+  they are now side by side. A relationship from an entity to itself, which was missing, is now a loop beside it.
+
 ## [0.31.3] — 2026-12-24
 
 ### Changed
