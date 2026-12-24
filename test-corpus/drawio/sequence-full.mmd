@@ -1,0 +1,31 @@
+sequenceDiagram
+  title Checkout
+  autonumber
+  actor U as User
+  participant W as Web App
+  participant API
+  participant DB@{ "type": "database" } as Orders
+  U->>+W: Place order
+  W->>+API: POST /orders
+  API->>+API: validate the basket
+  API-->>-API: valid
+  API->>DB: INSERT order<br/>(one transaction)
+  DB-->>API: ok
+  Note over API,DB: Retried 3 times
+  loop Every minute
+    W-)API: poll status
+  end
+  alt paid
+    API-->>-W: 200 OK
+  else card refused
+    API--xW: 402
+    API->>API: log failure
+  end
+  Note right of W: done
+  Note left of U: happy
+  create participant M as Mailer
+  W->>M: send receipt
+  destroy M
+  M-->>W: sent
+  W<<->>DB: sync
+  W-->>-U: Confirmation

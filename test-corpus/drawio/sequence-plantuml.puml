@@ -1,0 +1,24 @@
+@startuml
+title Login
+actor User
+boundary Page
+control Auth
+entity Session
+database Users
+autonumber
+User -> Page : credentials
+activate Page
+Page -> Auth ++ : check
+Auth -> Users : find
+Users --> Auth : row
+alt known
+  Auth -> Session ** : create
+  Auth --> Page -- : token
+else unknown
+  Auth ->x Page : refused
+end
+Page --> User : answer
+deactivate Page
+== Later ==
+note over User, Page : logged in
+@enduml

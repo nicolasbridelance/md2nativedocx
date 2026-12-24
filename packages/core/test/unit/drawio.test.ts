@@ -585,3 +585,70 @@ test('ER texts are escaped twice, colours validated; PlantUML entities take the 
   assert.deepEqual(rows.map((r) => style(r['style']!).get('bottom')), ['1', '0']);
   assert.match(cells(render('erDiagram\n').page.graphModel).find((c) => c['id'] === 'note')!['value']!, /has no content/);
 });
+
+test('a sequence diagram: lifelines holding their activations and notes, messages at their own heights', () => {
+  const { page, metadata } = render(
+    'sequenceDiagram\n  autonumber\n  actor U as User\n  participant A as App\n  U->>+A: ask\n  A->>A: think\n  Note right of A: mind <this>\n  Note over U,A: both\n  A--)-U: answer\n  U-xA: bye',
+  );
+  assert.deepEqual(metadata, { diagramType: 'sequence', label: 'Sequence diagram', warnings: [], notes: [] });
+  const all = cells(page.graphModel);
+  const named = (value: string) => all.find((c) => c['value'] === value)!;
+  const user = named('User');
+  const app = named('App');
+  assert.equal(style(user['style']!).get('participant'), 'umlActor');
+  assert.equal(style(app['style']!).get('shape'), 'umlLifeline');
+  // No second heads at the bottom: each participant is one cell.
+  assert.equal(all.filter((c) => style(c['style'] ?? '').get('shape') === 'umlLifeline').length, 2);
+  const bar = all.find((c) => style(c['style'] ?? '').get('targetShapes') === 'umlLifeline')!;
+  assert.equal(bar['parent'], app['id']);
+  assert.equal(named('mind &lt;this&gt;')['parent'], app['id']);
+  assert.equal(named('both')['parent'], '1');
+
+  const ask = named('ask');
+  assert.deepEqual([ask['source'], ask['target'], ask['parent']], [user['id'], bar['id'], '1']);
+  const answer = named('answer');
+  assert.deepEqual([answer['source'], answer['target']], [bar['id'], user['id']]);
+  assert.deepEqual([style(answer['style']!).get('endArrow'), style(answer['style']!).get('dashed')], ['open', '1']);
+  assert.equal(style(named('bye')['style']!).get('endArrow'), 'cross');
+  // Horizontal: both ends at the same height on the page.
+  const s = style(ask['style']!);
+  const barY = geometry(page.graphModel, app['id']!).y + geometry(page.graphModel, bar['id']!).y;
+  assert.ok(Math.abs(geometry(page.graphModel, user['id']!).y + Number(s.get('exitDy')) - (barY + Number(s.get('entryDy')))) < 0.05);
+  // A self-message is its lifeline's own edge, so its bends move with it; each message carries its number.
+  assert.deepEqual([named('think')['parent'], named('think')['source'], named('think')['target']], [app['id'], app['id'], app['id']]);
+  assert.deepEqual(['1', '2', '3', '4'].map((n) => named(n)['parent']), [ask['id'], named('think')['id'], answer['id'], named('bye')['id']]);
+});
+
+test('sequence blocks, groups, creation and destruction', () => {
+  const { page } = render(
+    'sequenceDiagram\n  box Aqua Team\n    participant A\n    participant B\n  end\n  alt yes\n    A->>B: x\n  else no\n    B->>A: y\n  end\n  create participant C\n  B->>C: new\n  destroy C\n  C->>B: end',
+  );
+  const all = cells(page.graphModel);
+  const named = (value: string) => all.find((c) => c['value'] === value)!;
+  assert.deepEqual(['A', 'B', 'C'].map((p) => named(p)['parent']), [named('Team')['id'], named('Team')['id'], '1']);
+  const frame = named('alt');
+  assert.equal(style(frame['style']!).get('shape'), 'umlFrame');
+  assert.deepEqual([named('[yes]')['parent'], named('[no]')['parent']], [frame['id'], frame['id']]);
+  // The creating message ends on the side of the new head.
+  assert.equal(style(named('new')['style']!).get('entryX'), '0');
+  assert.equal(all.find((c) => style(c['style'] ?? '').get('shape') === 'umlDestroy')!['parent'], named('C')['id']);
+
+  // A `rect` goes between the group and the lifelines, which then stay on the page.
+  const rect = cells(render('sequenceDiagram\n  box Aqua Team\n    participant A\n  end\n  rect rgb(255, 0, 0)\n    A->>B: x\n  end').page.graphModel);
+  const ids = rect.map((c) => c['id']);
+  assert.ok(ids.indexOf('g1') < ids.indexOf('k1') && ids.indexOf('k1') < ids.indexOf('p1'));
+  assert.equal(rect.find((c) => c['id'] === 'p1')!['parent'], '1');
+});
+
+test('sequence texts are escaped twice; heads draw.io lacks are said; PlantUML and ZenUML take the same path', () => {
+  const hostile = render('sequenceDiagram\n  participant A as <img src=x>\n  A->>A: <script>x</script>').page.graphModel;
+  assert.match(hostile, /value="&amp;lt;img src=x&amp;gt;"/);
+  assert.ok(!/<script|&lt;script/.test(hostile));
+  assert.match(render('sequenceDiagram\n  participant Q@{ "type": "queue" }\n  Q->>A: x').metadata.warnings.join(), /no queue head/);
+  for (const [source, type] of [['@startuml\nBob -> Alice : hi\n@enduml', 'plantumlSequence'], ['zenuml\n  Bob->Alice: hi', 'zenuml']] as const) {
+    const { page, metadata } = render(source);
+    assert.equal(metadata.diagramType, type);
+    assert.ok(cells(page.graphModel).some((c) => c['value'] === 'hi' && c['edge'] === '1'));
+  }
+  assert.match(cells(render('sequenceDiagram\n').page.graphModel).find((c) => c['id'] === 'note')!['value']!, /has no content/);
+});

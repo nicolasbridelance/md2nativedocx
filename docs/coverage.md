@@ -138,8 +138,8 @@ Since 2026-12-16 (ADR 0020), `md2nativedocx doc.md -o doc.drawio` writes one dra
 the types drawn as flowcharts, the same as in a `.odt`: `flowchart`/`graph` (and text with no recognised
 header), `agentflow-beta`, `usecase-beta`, and PlantUML activity (both syntaxes), use case, component and
 deployment, mind map and WBS diagrams; class diagrams, Mermaid `classDiagram` and PlantUML class and
-object diagrams; and, since 2026-12-24, state diagrams (Mermaid `stateDiagram` and PlantUML) and ER diagrams (Mermaid
-`erDiagram` and PlantUML `entity`). Every other type gives a page holding a note, and a warning.
+object diagrams; and, since 2026-12-24, state diagrams (Mermaid `stateDiagram` and PlantUML), ER diagrams (Mermaid
+`erDiagram` and PlantUML `entity`) and sequence diagrams (Mermaid `sequenceDiagram`, PlantUML and `zenuml`). Every other type gives a page holding a note, and a warning.
 
 | What | In draw.io |
 |---|---|
@@ -154,6 +154,9 @@ object diagrams; and, since 2026-12-24, state diagrams (Mermaid `stateDiagram` a
 | Entity | draw.io's `table`: the name in the header, one row per attribute, its keys, type and name each in a cell (a column the entity never fills is left out; an attribute's comment is not shown, as in Word). A row added or removed in draw.io lays the table out again. An entity without attributes is a plain box. PlantUML's `--` is a rule between two rows. |
 | ER relationship | an edge attached to its two entities, with real crow's-foot ends (Word has no such arrowhead), dashed when not identifying, its label on it. Two between the same entities are side by side; one from an entity to itself is draw.io's own loop, on its right or, when the diagram flows sideways, below it (both in Word too since 2026-12-24). |
 | ER group (`subgraph`) | a container holding its entities, in its `style`'s colours. |
+| Participant | draw.io's UML lifeline, head and dashed line in one shape: a box, or its symbol for an actor, boundary, control, entity or database (`collections` and `queue` have none: a box, with a warning). It takes along its activations, its notes and its messages. The heads Mermaid repeats at the bottom are not written. |
+| Message | an edge attached at its own height to the lifelines or to their activations, with its arrow (filled, open for async, cross, both ends), its text above it and its `autonumber` badge riding on it. A message to oneself belongs to its lifeline and moves with it. |
+| Block, `rect`, `box` | `loop`, `alt`… are draw.io's UML frame, holding their conditions and `else` lines; `rect` a tinted rectangle; `box` a container of its lifelines (except when the diagram also has a `rect`, whose tint must go between the two). |
 | Title | the page's name (`title:`, else the heading before the block, else the file name). |
 | Text outside diagrams | not exported, and the CLI says so. |
 

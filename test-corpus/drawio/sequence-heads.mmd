@@ -1,0 +1,15 @@
+sequenceDiagram
+  box LightBlue Front <office>
+    participant A@{ "type": "boundary" } as Screen
+    participant B@{ "type": "control" } as Controller
+  end
+  box The back office
+    participant C@{ "type": "entity" } as Order
+    participant D@{ "type": "collections" } as Workers
+    participant E@{ "type": "queue" } as Jobs
+  end
+  A->>()B: central
+  B()->>()C: both ends
+  C->D: no head
+  D-->E: no head, dashed
+  E-)A: far, async

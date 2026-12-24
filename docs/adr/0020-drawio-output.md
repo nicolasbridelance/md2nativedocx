@@ -220,5 +220,12 @@ un `shape=table` (une ligne par attribut, une cellule par colonne remplie), les 
 Vu pendant ce travail, corrigé dans les deux sorties : deux relations entre les mêmes entités se superposaient avec leurs
 libellés, et une relation d'une entité à elle-même n'était pas tracée, son libellé tombant sur le nom.
 
-Reste (hors phase 1) : la séquence, puis les autres types ; la commande VS Code, le site et l'outil MCP. Les flèches croisées qui
+**Séquence (2026-12-24).** `diagrams/sequence/drawio-translator.ts`, pour Mermaid, PlantUML et ZenUML ; placement extrait dans
+`sequence/layout.ts` (sortie Word identique à l'octet sur 93 diagrammes). Un participant est un `umlLifeline` qui emporte ses
+activations, ses notes et ses messages ; un message est attaché à sa hauteur en px (`exitDy`), donc une ligne de vie allongée
+ne le déplace pas ; un message à soi-même est un enfant de sa ligne de vie, ce qui fait suivre ses points. Les têtes répétées
+en bas par Mermaid ne sont pas écrites : un second nom à tenir à jour. `collections` et `queue` n'ont pas de tête dans draw.io :
+une boîte, avec un avertissement. Vérifié dans draw.io : 6 fixtures et 88 autres diagrammes (exemples officiels et tests), 0 problème.
+
+Reste (hors phase 1) : les autres types ; la commande VS Code, le site et l'outil MCP. Les flèches croisées qui
 partageaient un même couloir sont tracées droites depuis le 2026-12-24 (`straightenedLinks`).

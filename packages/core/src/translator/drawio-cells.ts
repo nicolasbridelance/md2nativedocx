@@ -93,6 +93,18 @@ export function edgeLabel(id: string, edgeId: string, valueHtml: string, style: 
 }
 
 /**
+ * A small square shape riding on an edge, at its source end moved by `offset` px (its top-left corner): it moves
+ * with the edge.
+ */
+export function edgeBadge(id: string, edgeId: string, valueHtml: string, style: string, size: number, offset: { x: number; y: number }): string {
+  return (
+    `<mxCell id="${id}" value="${escapeXml(valueHtml)}" style="${escapeXml(style)}" vertex="1" connectable="0" parent="${edgeId}">` +
+    `<mxGeometry x="-1" width="${px(size)}" height="${px(size)}" relative="1" as="geometry">` +
+    `<mxPoint x="${px(offset.x)}" y="${px(offset.y)}" as="offset"/></mxGeometry></mxCell>`
+  );
+}
+
+/**
  * A grouping frame (a flowchart subgraph, a class namespace, an ER group): dashed grey, its title at the top, a
  * container in draw.io's sense. `colours` are a styled group's own, hex without `#`, already validated.
  */

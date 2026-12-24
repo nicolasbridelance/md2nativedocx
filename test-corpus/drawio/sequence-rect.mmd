@@ -1,0 +1,18 @@
+sequenceDiagram
+  box Aqua Team
+    participant A
+    participant B
+  end
+  participant C
+  rect rgb(255, 230, 200)
+    A->>B: inside
+    rect rgb(200, 255, 200)
+      B->>C: deeper
+      Note over B: a note
+    end
+  end
+  par one
+    A->>C: x
+  and two
+    C->>B: y
+  end

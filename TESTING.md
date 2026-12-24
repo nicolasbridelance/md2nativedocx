@@ -206,7 +206,7 @@ fonts (`TODO.md`): one Chinese label, in a double circle. `--keep <dir>` keeps t
 `.docx`. Skips when Word is not installed; not in CI.
 
 `npm run test:drawio` (since 2026-12-16, ADR 0020) is the same idea for the `.drawio` output: every
-flowchart, class, state and ER diagram of `test-corpus/visual/fixtures/` and every file of `test-corpus/drawio/` (the
+flowchart, class, state, ER and sequence diagram of `test-corpus/visual/fixtures/` and every file of `test-corpus/drawio/` (the
 other flowchart-family languages, class diagrams in Mermaid and PlantUML, rare shapes, nested containers,
 hostile labels) is converted by the real CLI and
 opened in app.diagrams.net through draw.io's own open path, in a headless Edge or Chrome the script starts

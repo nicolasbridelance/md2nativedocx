@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The `.drawio` output checked in real draw.io (ADR 0020, "Vérification"): the flowcharts, class, state and ER diagrams of
+ * The `.drawio` output checked in real draw.io (ADR 0020, "Vérification"): the flowcharts, class, state, ER and sequence diagrams of
  * the visual corpus and the draw.io fixtures (`test-corpus/drawio/`) are converted by the real CLI, one file each, and each file
  * is opened in app.diagrams.net through draw.io's own open path, in a browser this script starts (its own
  * profile, headless, driven through the DevTools protocol). For every page it checks that:
@@ -47,14 +47,14 @@ async function main() {
   }
 
   // `.drawio` files named on the command line are checked as they are (any file, not only this project's);
-  // otherwise the inputs are the visual corpus's flowcharts, class, state and ER diagrams and the draw.io fixtures, converted by the CLI.
+  // otherwise the inputs are the visual corpus's flowcharts, class, state, ER and sequence diagrams and the draw.io fixtures, converted by the CLI.
   const given = process.argv.slice(2).filter((a, i, all) => a.endsWith('.drawio') && all[i - 1] !== '--shots');
   const visual = join(repoRoot, 'test-corpus', 'visual', 'fixtures');
   const own = join(repoRoot, 'test-corpus', 'drawio');
   const inputs = [
     ...readdirSync(visual)
       .filter((f) => f.endsWith('.mmd'))
-      .filter((f) => /^\s*(graph|flowchart|classDiagram|stateDiagram(-v2)?|erDiagram)\b/.test(readFileSync(join(visual, f), 'utf8').split('\n').find((l) => l.trim() && !l.trim().startsWith('%%')) ?? ''))
+      .filter((f) => /^\s*(graph|flowchart|classDiagram|stateDiagram(-v2)?|erDiagram|sequenceDiagram|zenuml)\b/.test(readFileSync(join(visual, f), 'utf8').split('\n').find((l) => l.trim() && !l.trim().startsWith('%%')) ?? ''))
       .map((f) => join(visual, f)),
     ...readdirSync(own)
       .filter((f) => /\.(mmd|puml)$/.test(f))

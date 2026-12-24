@@ -1,0 +1,8 @@
+sequenceDiagram
+  participant A as <img src=x onerror=alert(1)>
+  participant B as "quoted" & 'single'
+  A->>B: <script>alert(1)</script>
+  Note over A,B: <b>bold</b> [[link]] %placeholder%
+  loop <iframe src=x>
+    B-->>A: javascript:alert(1)
+  end

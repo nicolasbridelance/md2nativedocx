@@ -1,0 +1,14 @@
+zenuml
+  title Order
+  @Actor Client
+  @Database Store
+  Client->Shop.buy() {
+    Shop->Store.reserve() {
+      return ok
+    }
+    if (paid) {
+      Shop->Client: receipt
+    } else {
+      Shop->Client: reminder
+    }
+  }

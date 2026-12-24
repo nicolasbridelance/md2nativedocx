@@ -286,6 +286,41 @@ test('property: an ER diagram\'s .drawio page is well-formed, and no text reache
   );
 });
 
+test('property: a sequence diagram\'s .drawio page is well-formed, and no text reaches draw.io as live HTML (ADR 0020)', () => {
+  const decode = (text: string): string =>
+    text.replace(/&(lt|gt|quot|apos|amp);/g, (_, e: string) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[e] ?? '');
+  const line = (text: string): string => text.replace(/[\n\r]/g, ' ');
+  const id = nodeId.map((n) => n.replace(/-/g, '_'));
+  const seqLine = fc.oneof(
+    fc.tuple(id, fc.constantFrom('->>', '-->>', '->>+', '-->>-', '-x', '--)', '<<->>', '->>()'), id, hostileText).map(([a, arrow, b, text]) => `${a}${arrow}${b}: ${line(text)}`),
+    fc.tuple(fc.constantFrom('participant', 'actor', 'create participant'), id, hostileText).map(([kind, a, label]) => `${kind} ${a} as ${line(label)}`),
+    fc.tuple(fc.constantFrom('left of', 'right of', 'over'), id, hostileText).map(([side, a, text]) => `Note ${side} ${a}: ${line(text)}`),
+    fc.tuple(fc.constantFrom('loop', 'alt', 'rect', 'else', 'box'), hostileText).map(([kind, text]) => `${kind} ${line(text)}`),
+    fc.tuple(fc.constantFrom('activate', 'deactivate', 'destroy'), id).map(([kind, a]) => `${kind} ${a}`),
+    fc.constantFrom('end', 'autonumber'),
+  );
+  fc.assert(
+    fc.property(fc.array(seqLine, { minLength: 1, maxLength: 12 }), id, (lines, outer) => {
+      const source = ['sequenceDiagram', `title ${outer}`, ...lines].join('\n');
+      const { page } = renderDiagramDrawio(source);
+      const file = buildDrawioFile([page]);
+      assertWellFormedXml(file.replace(/^<\?xml[^>]*\?>\n/, ''));
+      for (const m of file.matchAll(/ value="([^"]*)"/g)) {
+        for (const tag of decode(m[1]!).matchAll(/<\/?([A-Za-z][A-Za-z0-9]*)/g)) {
+          assert.ok(['b', 'i', 'br'].includes(tag[1]!), `<${tag[1]}> would reach draw.io's HTML renderer`);
+        }
+      }
+      const structure = file.replace(/ (?:value|name)="[^"]*"/g, '');
+      for (const forbidden of ['link', 'UserObject', '<object', 'placeholders', 'stencil(', 'image', 'data:', 'javascript:', 'http']) {
+        assert.ok(!structure.includes(forbidden), forbidden);
+      }
+      // Read in `structure`, texts removed: a label such as `x=` is written `value="x="`, not a coordinate.
+      for (const m of structure.matchAll(/ (x|y|width|height)="([^"]*)"/g)) assert.ok(Number.isFinite(Number(m[2])), m[0]);
+    }),
+    { numRuns: 300 },
+  );
+});
+
 test('property: PlantUML sequence input never throws and always gives well-formed, escaped XML', async () => {
   const { renderDiagram } = await import('../../src/render-diagram.js');
   const plantLine = fc.oneof(

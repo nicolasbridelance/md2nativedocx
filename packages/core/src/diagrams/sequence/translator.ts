@@ -8,9 +8,8 @@
  * frames (`loop`/`alt`/`opt`/`par`/`critical`/`break` with a tag, a condition
  * and dashed `else`/`and`/`option` dividers; `rect` is a tinted background),
  * `autonumber` badges and `create`/`destroy` (late box / lifeline-ending cross).
- * Differences from Mermaid: column spacing is derived from label widths with a
- * simple per-gap rule rather than Mermaid's own algorithm; arrowhead variety is
- * limited to what DrawingML line ends offer (a cross is drawn as two strokes,
+ * Where everything goes is `layout.ts`'s, shared with the draw.io output.
+ * Differences from Mermaid: arrowhead variety is limited to what DrawingML line ends offer (a cross is drawn as two strokes,
  * the async open arrow as a small triangle). Participants are drawn as their
  * UML symbol (`participant-glyph.ts`): a box, a stick figure for an actor, the
  * boundary / control / entity circles, a database cylinder, a `collections`
@@ -20,9 +19,8 @@
  * Half-arrows and theme styling are ignored.
  */
 
-import type { SequenceDiagram, SequenceItem } from './types.js';
-import { estimateTextWidth } from '../../layout/layout.js';
-import { boxShape, noteParagraph, scalePt, tint, wrapText } from '../../translator/boxes.js';
+import type { SequenceDiagram, SequenceParticipant } from './types.js';
+import { boxShape, noteParagraph, scalePt, tint } from '../../translator/boxes.js';
 import {
   createIdAllocator,
   scaledExtent,
@@ -31,153 +29,20 @@ import {
   type CanvasOptions,
 } from '../../translator/canvas.js';
 import { connector, ellipse, rect } from '../../translator/graph-shapes.js';
-import { GLYPH_BAND, QUEUE_CAP, glyph, glyphKind, glyphShape, queueGlyph, type Glyph } from './participant-glyph.js';
+import { GLYPH_BAND, QUEUE_CAP, glyphShape, queueGlyph } from './participant-glyph.js';
+import { DOT_R, FONT, layoutSequence, LINE_H, SELF_LOOP_H, SELF_LOOP_W, SMALL, STACK, type SequenceBar, type SequenceColumn, type SequenceFrame, type SequenceMessage } from './layout.js';
 
-const PAD = 20;
-const FONT = 11;
-const SMALL = 10;
-const LINE_H = 15;
-const NOTE_W = 130;
-const BAR_W = 10;
-const GAP_MIN = 140;
-const MSG_MAX_W = 240;
 const INK = '333333';
 const PART_FILL = 'ECECFF';
 const PART_LINE = '9370DB';
-/** How far a `collections` box's back copy sits from its front one. */
-const STACK = 6;
-/** Space between a participant group's band and the heads inside it. */
-const BAND_M = 12;
-/** Radius of a central connection's dot. */
-const DOT_R = 5;
-const isHex = (v: string | undefined): v is string => v !== undefined && /^[0-9A-Fa-f]{6}$/.test(v);
-
-interface Frame {
-  kind: string;
-  label: string;
-  startY: number;
-  lo: number;
-  hi: number;
-  depth: number;
-  color?: string;
-  dividers: Array<{ y: number; label: string }>;
-  /** Rightmost x its content reaches beyond the lifelines (a self-message's text, an inner frame). */
-  right: number;
-}
-
-const widest = (lines: string[], fontPx: number): number => Math.max(0, ...lines.map((l) => estimateTextWidth(l, fontPx)));
 
 /** Translate a parsed sequence diagram into a self-contained WordprocessingML paragraph. */
 export function translateSequenceToOoxml(ast: SequenceDiagram, options: CanvasOptions = {}): string {
   const n = ast.participants.length;
   if (n === 0) return noteParagraph('A sequence diagram needs at least one participant to render.');
 
-  const idx = new Map(ast.participants.map((p, i) => [p.id, i] as const));
-  const at = (id: string): number => idx.get(id) ?? 0;
-
-  // Participant heads: widths from their labels; a box holds its label, a symbol (stick figure, boundary...)
-  // stands above it. Heads share the band of the tallest; each sits on the lifeline's top end.
-  const bw = ast.participants.map((p) => Math.min(180, Math.max(90, widest(wrapText(p.label, FONT, 160), FONT) + 24)));
-  const boxLines = ast.participants.map((p, i) => wrapText(p.label, FONT, (bw[i] as number) - 12).slice(0, 3));
-  const glyphs: Array<Glyph | undefined> = ast.participants.map((p) => {
-    const kind = glyphKind(p);
-    return kind ? glyph(kind) : undefined;
-  });
-  const headH = boxLines.map((l, i) => (glyphs[i] ? GLYPH_BAND + 4 + l.length * 14 : Math.max(34, l.length * 14 + 14) + (ast.participants[i]?.kind === 'collections' ? STACK : 0)));
-  const boxH = Math.max(...headH);
-  /** Where in its head a creating message points: a symbol's middle, a box's middle. */
-  const headAnchor = (i: number): number => {
-    const g = glyphs[i];
-    return g ? GLYPH_BAND - g.h / 2 : (headH[i] as number) / 2;
-  };
-  /** Horizontal reach of a head from its lifeline, toward a message arriving from the left (`dir` 1) or the right. */
-  const headReach = (i: number, dir: number): number => {
-    const g = glyphs[i];
-    if (!g) return (bw[i] as number) / 2;
-    return dir > 0 ? g.axis : g.w - g.axis;
-  };
-
-  const msgLines = (text: string, maxW: number): string[] => (text === '' ? [] : wrapText(text, FONT, maxW).slice(0, 5));
-
-  // Horizontal gaps between adjacent lifelines: label widths, then message / note demands.
-  const gap: number[] = [];
-  for (let i = 0; i < n - 1; i++) gap.push(Math.max(GAP_MIN, (bw[i] as number) / 2 + (bw[i + 1] as number) / 2 + 20));
-  let leftNeed = (bw[0] as number) / 2;
-  let rightNeed = (bw[n - 1] as number) / 2;
-  for (const item of ast.items) {
-    if (item.type === 'message') {
-      const a = at(item.from);
-      const b = at(item.to);
-      if (a === b) {
-        const w = widest(msgLines(item.text, 160), FONT) + 60;
-        if (a < n - 1) gap[a] = Math.max(gap[a] as number, w);
-        else rightNeed = Math.max(rightNeed, w);
-      } else {
-        const lo = Math.min(a, b);
-        const hi = Math.max(a, b);
-        const need = (widest(msgLines(item.text, MSG_MAX_W), FONT) + 40) / (hi - lo);
-        for (let g = lo; g < hi; g++) gap[g] = Math.max(gap[g] as number, need);
-      }
-    } else if (item.type === 'note') {
-      const i = at(item.actors[0] ?? '');
-      if (item.placement === 'right') {
-        if (i < n - 1) gap[i] = Math.max(gap[i] as number, NOTE_W + 30);
-        else rightNeed = Math.max(rightNeed, NOTE_W + 20);
-      } else if (item.placement === 'left') {
-        if (i > 0) gap[i - 1] = Math.max(gap[i - 1] as number, NOTE_W + 30);
-        else leftNeed = Math.max(leftNeed, NOTE_W + 20);
-      } else if (i === 0) leftNeed = Math.max(leftNeed, NOTE_W / 2);
-      else if (i === n - 1) rightNeed = Math.max(rightNeed, NOTE_W / 2);
-    }
-  }
-  // Participant groups (`box`): the columns each spans, its title, and how far its band reaches past the
-  // outer lifelines; a title wider than its columns widens the band evenly. Gaps then keep neighbouring
-  // bands (or a band and a lone head) apart.
-  const bands = (ast.boxes ?? []).flatMap((b) => {
-    const cols = b.participants.map((id) => idx.get(id)).filter((i): i is number => i !== undefined);
-    if (cols.length === 0) return [];
-    const lo = Math.min(...cols);
-    const hi = Math.max(...cols);
-    let inner = (bw[lo] as number) / 2 + (bw[hi] as number) / 2 + 2 * BAND_M;
-    for (let g = lo; g < hi; g++) inner += gap[g] as number;
-    const title = b.label === '' ? [] : wrapText(b.label, FONT, Math.max(inner - 16, 160)).slice(0, 3);
-    const extra = Math.max(0, (widest(title, FONT) + 16 - inner) / 2);
-    return [{ lo, hi, title, color: isHex(b.color) ? tint(b.color, 0.55) : undefined, left: (bw[lo] as number) / 2 + BAND_M + extra, right: (bw[hi] as number) / 2 + BAND_M + extra }];
-  });
-  const reachRight = (i: number): number => bands.find((b) => b.hi === i)?.right ?? (bw[i] as number) / 2;
-  const reachLeft = (i: number): number => bands.find((b) => b.lo === i)?.left ?? (bw[i] as number) / 2;
-  for (const b of bands) {
-    if (b.lo > 0) gap[b.lo - 1] = Math.max(gap[b.lo - 1] as number, reachRight(b.lo - 1) + b.left + 10);
-    else leftNeed = Math.max(leftNeed, b.left);
-    if (b.hi < n - 1) gap[b.hi] = Math.max(gap[b.hi] as number, b.right + reachLeft(b.hi + 1) + 10);
-    else rightNeed = Math.max(rightNeed, b.right);
-  }
-  const bandTitleH = bands.length === 0 ? 0 : Math.max(0, ...bands.map((b) => b.title.length)) * LINE_H + 10;
-
-  const cx: number[] = [PAD + leftNeed];
-  for (let i = 1; i < n; i++) cx.push((cx[i - 1] as number) + (gap[i - 1] as number));
-  const W = (cx[n - 1] as number) + rightNeed + PAD;
-
-  // Which participants each block touches (so its frame spans only those).
-  const spans = new Map<number, { lo: number; hi: number }>();
-  const open: number[] = [];
-  ast.items.forEach((item, k) => {
-    if (item.type === 'blockStart') {
-      open.push(k);
-      spans.set(k, { lo: n, hi: -1 });
-    } else if (item.type === 'blockEnd') {
-      open.pop();
-    } else if (item.type === 'message' || item.type === 'note') {
-      const ids = item.type === 'message' ? [item.from, item.to] : item.actors;
-      for (const s of open) {
-        const sp = spans.get(s) as { lo: number; hi: number };
-        for (const id of ids) {
-          sp.lo = Math.min(sp.lo, at(id));
-          sp.hi = Math.max(sp.hi, at(id));
-        }
-      }
-    }
-  });
+  const placed = layoutSequence(ast);
+  const { width: W, height: H } = placed;
 
   // Draw layers, assembled bottom to top once the total height is known.
   const groups: string[] = [];
@@ -215,180 +80,84 @@ export function translateSequenceToOoxml(ast: SequenceDiagram, options: CanvasOp
     line(layer, x - r, y + r, x + r, y - r, { color: INK });
   };
 
-  const titleH = ast.title ? 30 : 0;
   if (ast.title) text(msgs, 0, 6, W, [ast.title], { bold: true, fontPx: FONT + 3, lineH: 18 });
-  const bandTop = titleH + PAD / 2;
-  const topY = bandTop + bandTitleH;
-  let y = topY + boxH + 24;
 
-  const starts: Array<number[]> = ast.participants.map(() => []);
-  const frames: Frame[] = [];
-  const createTop = new Map<number, number>();
-  const destroyAt = new Map<number, number>();
-  const pendingCreate = new Set<number>();
-  const pendingDestroy = new Set<number>();
-  const barX = (i: number, level: number): number => (cx[i] as number) - BAR_W / 2 + level * 4;
-  const closeBar = (i: number, endY: number): void => {
-    const start = starts[i]?.pop();
-    if (start === undefined) return;
-    const level = starts[i]?.length ?? 0;
-    box(bars, barX(i, level), start, BAR_W, Math.max(6, endY - start), 'F2F2F2', INK, 'Activation');
-  };
-  const edge = (i: number): number => ((starts[i]?.length ?? 0) > 0 ? BAR_W / 2 + ((starts[i]?.length ?? 1) - 1) * 4 : 0);
+  const drawBar = (b: SequenceBar): void => box(bars, b.x, b.y, b.w, b.h, 'F2F2F2', INK, 'Activation');
 
-  const closeFrame = (): void => {
-    const f = frames.pop() as Frame;
-    const x0 = (cx[f.lo] as number) - 36 + f.depth * 6;
-    const x1 = Math.max((cx[f.hi] as number) + 36 - f.depth * 6, f.right);
-    const h = y - f.startY;
-    const parent = frames[frames.length - 1];
-    if (parent) parent.right = Math.max(parent.right, x1 + 6);
+  const drawFrame = (f: SequenceFrame): void => {
     if (f.kind === 'rect') {
-      box(bg, x0, f.startY, x1 - x0, h, f.color ? tint(f.color, 0.55) : 'EFEFEF', undefined, 'Background');
+      box(bg, f.x, f.y, f.w, f.h, f.color ? tint(f.color, 0.55) : 'EFEFEF', undefined, 'Background');
       return;
     }
-    box(framesXml, x0, f.startY, x1 - x0, h, undefined, '7F7F7F', `Block ${f.kind}`);
-    const tagW = estimateTextWidth(f.kind, SMALL) + 16;
-    text(frameText, x0, f.startY, tagW, [f.kind], { fontPx: SMALL, bold: true, fill: 'E6E6E6', line: '7F7F7F', lineH: 16 });
-    if (f.label) text(frameText, x0 + tagW + 6, f.startY, x1 - x0 - tagW - 12, [`[${f.label}]`], { align: 'left', fontPx: SMALL, lineH: 16 });
+    box(framesXml, f.x, f.y, f.w, f.h, undefined, '7F7F7F', `Block ${f.kind}`);
+    text(frameText, f.x, f.y, f.tagW, [f.kind], { fontPx: SMALL, bold: true, fill: 'E6E6E6', line: '7F7F7F', lineH: 16 });
+    if (f.label) text(frameText, f.x + f.tagW + 6, f.y, f.w - f.tagW - 12, [`[${f.label}]`], { align: 'left', fontPx: SMALL, lineH: 16 });
     for (const d of f.dividers) {
-      line(framesXml, x0, d.y, x1, d.y, { color: '7F7F7F', dash: 'dash' });
-      if (d.label) text(frameText, x0 + 6, d.y + 2, x1 - x0 - 12, [`[${d.label}]`], { align: 'left', fontPx: SMALL, lineH: 14 });
+      line(framesXml, f.x, d.y, f.x + f.w, d.y, { color: '7F7F7F', dash: 'dash' });
+      if (d.label) text(frameText, f.x + 6, d.y + 2, f.w - 12, [`[${d.label}]`], { align: 'left', fontPx: SMALL, lineH: 14 });
     }
   };
 
-  ast.items.forEach((item: SequenceItem, k) => {
-    switch (item.type) {
-      case 'create':
-        pendingCreate.add(at(item.actor));
-        break;
-      case 'destroy':
-        pendingDestroy.add(at(item.actor));
-        break;
-      case 'activate':
-        starts[at(item.actor)]?.push(y);
-        break;
-      case 'deactivate':
-        closeBar(at(item.actor), Math.max(y - 8, (starts[at(item.actor)]?.[(starts[at(item.actor)]?.length ?? 1) - 1] ?? 0) + 6));
-        break;
-      case 'note': {
-        const i = at(item.actors[0] ?? '');
-        const j = item.placement === 'over' && item.actors[1] !== undefined ? at(item.actors[1]) : i;
-        const w = item.placement === 'over' ? Math.max(NOTE_W, Math.abs((cx[j] as number) - (cx[i] as number)) + 20) : NOTE_W;
-        const x = item.placement === 'left' ? (cx[i] as number) - 10 - w : item.placement === 'right' ? (cx[i] as number) + 10 : Math.min(cx[i] as number, cx[j] as number) - (w - Math.abs((cx[j] as number) - (cx[i] as number))) / 2;
-        const lines = wrapText(item.text, SMALL, w - 12).slice(0, 8);
-        const h = Math.max(1, lines.length) * 12 + 10;
-        box(notes, x, y, w, h, 'FFF2A8', 'BFA900', 'Note');
-        text(notes, x + 6, y + 5, w - 12, lines, { align: 'left', fontPx: SMALL, lineH: 12 });
-        y += h + 10;
-        break;
-      }
-      case 'blockStart': {
-        const sp = spans.get(k) as { lo: number; hi: number };
-        const empty = sp.hi < 0;
-        frames.push({ kind: item.kind, label: item.label, startY: y, lo: empty ? 0 : sp.lo, hi: empty ? n - 1 : sp.hi, depth: frames.length, color: item.color, dividers: [], right: -Infinity });
-        y += item.kind === 'rect' ? 8 : 26;
-        break;
-      }
-      case 'blockElse':
-        frames[frames.length - 1]?.dividers.push({ y: y + 2, label: item.label });
-        y += 24;
-        break;
-      case 'blockEnd':
-        if (frames.length > 0) {
-          closeFrame();
-          y += 14;
-        }
-        break;
-      case 'message': {
-        const a = at(item.from);
-        const b = at(item.to);
-        const self = a === b;
-        const dir = b >= a ? 1 : -1;
-        const lines = msgLines(item.text, self ? 160 : Math.min(MSG_MAX_W, Math.max(100, Math.abs((cx[b] as number) - (cx[a] as number)) - 20)));
-        const textH = lines.length * LINE_H;
-        const arrowY = y + textH + 8;
-        if (item.activate) starts[b]?.push(arrowY);
-        const created = pendingCreate.has(b) && !self;
-        if (created) {
-          createTop.set(b, arrowY - headAnchor(b));
-          pendingCreate.delete(b);
-        }
-        // A central connection's dot sits on the lifeline itself; the arrow stops at its rim.
-        const dotFrom = item.central === 'from' || item.central === 'both';
-        const dotTo = (item.central === 'to' || item.central === 'both') && !created;
-        const xFrom = (cx[a] as number) + dir * (dotFrom ? DOT_R : edge(a));
-        const xTo = created ? (cx[b] as number) - dir * headReach(b, dir) : (cx[b] as number) - dir * (dotTo ? DOT_R : edge(b));
-        const dot = (x: number, at: number): void => later((emu) => void msgs.push(ellipse(nextId(), emu(x - DOT_R), emu(at - DOT_R), emu(2 * DOT_R), emu(2 * DOT_R), INK)));
-        const dash = item.dashed ? 'dash' : 'solid';
-        const headKind = item.head === 'arrow' || item.head === 'open' ? 'triangle' : 'none';
-        const headSize = item.head === 'open' ? 'sm' : 'lg';
-        if (self) {
-          const x0 = (cx[a] as number) + edge(a);
-          line(msgs, x0, arrowY, x0 + 30, arrowY, { dash });
-          line(msgs, x0 + 30, arrowY, x0 + 30, arrowY + 20, { dash });
-          line(msgs, x0 + 30, arrowY + 20, x0, arrowY + 20, { dash, tail: headKind, tailSize: headSize });
-          if (item.head === 'cross') cross(msgs, x0 + 4, arrowY + 20, 4);
-          if (dotFrom) dot(cx[a] as number, arrowY);
-          if (dotTo) dot(cx[a] as number, arrowY + 20);
-          if (lines.length > 0) {
-            const textW = Math.max(...lines.map((l) => estimateTextWidth(l, FONT))) + 4;
-            text(msgs, x0 + 36, y, textW, lines, { align: 'left' });
-            // The enclosing frames widen to hold the text, which sits right of the loop.
-            for (const f of frames) f.right = Math.max(f.right, x0 + 36 + textW + 8);
-          }
-        } else {
-          line(msgs, xFrom, arrowY, xTo, arrowY, { dash, tail: headKind, tailSize: headSize, head: item.both ? 'triangle' : 'none', headSize });
-          if (item.head === 'cross') cross(msgs, xTo - dir * 5, arrowY, 4);
-          if (dotFrom) dot(cx[a] as number, arrowY);
-          if (dotTo) dot(cx[b] as number, arrowY);
-          if (lines.length > 0) {
-            // A short arrow (e.g. to a late-created box) must not clip its label: widen the text box around the midpoint.
-            const w = Math.max(Math.abs(xTo - xFrom) - 8, widest(lines, FONT) + 8);
-            text(msgs, (xFrom + xTo) / 2 - w / 2, y, w, lines);
-          }
-        }
-        if (item.number !== undefined) {
-          // Clear of a central connection's dot at the sender.
-          const bx = self ? xFrom + 8 : xFrom + dir * (dotFrom ? 14 : 10);
-          later((emu) => void msgs.push(ellipse(nextId(), emu(bx - 7), emu(arrowY - 7), emu(14), emu(14), INK)));
-          text(msgs, bx - 7, arrowY - 7, 14, [String(item.number)], { bold: true, color: 'FFFFFF', fontPx: 8, lineH: 14 });
-        }
-        if (item.deactivate) closeBar(a, arrowY);
-        for (const who of [a, b]) {
-          if (pendingDestroy.has(who)) {
-            destroyAt.set(who, arrowY);
-            pendingDestroy.delete(who);
-            cross(msgs, cx[who] as number, arrowY, 7);
-          }
-        }
-        y = Math.max(self ? arrowY + 20 + 14 : arrowY + 14, created ? arrowY - headAnchor(b) + (headH[b] as number) + 8 : 0);
-        break;
-      }
+  const drawMessage = (m: SequenceMessage): void => {
+    const dot = (x: number, at: number): void => later((emu) => void msgs.push(ellipse(nextId(), emu(x - DOT_R), emu(at - DOT_R), emu(2 * DOT_R), emu(2 * DOT_R), INK)));
+    const cxFrom = placed.columns[m.from]!.cx;
+    const cxTo = placed.columns[m.to]!.cx;
+    const dash = m.dashed ? 'dash' : 'solid';
+    const headKind = m.head === 'arrow' || m.head === 'open' ? 'triangle' : 'none';
+    const headSize = m.head === 'open' ? 'sm' : 'lg';
+    const endY = m.self ? m.y + SELF_LOOP_H : m.y;
+    if (m.self) {
+      const right = m.x1 + SELF_LOOP_W;
+      line(msgs, m.x1, m.y, right, m.y, { dash });
+      line(msgs, right, m.y, right, endY, { dash });
+      line(msgs, right, endY, m.x2, endY, { dash, tail: headKind, tailSize: headSize });
+      if (m.head === 'cross') cross(msgs, m.x2 + 4, endY, 4);
+    } else {
+      line(msgs, m.x1, m.y, m.x2, m.y, { dash, tail: headKind, tailSize: headSize, head: m.both ? 'triangle' : 'none', headSize });
+      if (m.head === 'cross') cross(msgs, m.x2 - m.dir * 5, m.y, 4);
     }
-  });
-  while (frames.length > 0) closeFrame();
+    if (m.dotFrom) dot(cxFrom, m.y);
+    if (m.dotTo) dot(cxTo, endY);
+    if (m.text.lines.length > 0) text(msgs, m.text.x, m.text.y, m.text.w, m.text.lines, m.self ? { align: 'left' } : {});
+    if (m.number) {
+      const { value, x } = m.number;
+      later((emu) => void msgs.push(ellipse(nextId(), emu(x - 7), emu(m.y - 7), emu(14), emu(14), INK)));
+      text(msgs, x - 7, m.y - 7, 14, [String(value)], { bold: true, color: 'FFFFFF', fontPx: 8, lineH: 14 });
+    }
+  };
 
-  const bottomY = y + 6;
-  const bandBottom = bottomY + boxH + (bands.length > 0 ? 8 : 0);
-  const H = bandBottom + PAD;
-
-  for (const b of bands) {
-    const x0 = (cx[b.lo] as number) - b.left;
-    const x1 = (cx[b.hi] as number) + b.right;
-    box(groups, x0, bandTop, x1 - x0, bandBottom - bandTop, b.color, b.color ? undefined : 'BFBFBF', 'Participant group');
-    if (b.title.length > 0) text(groups, x0, bandTop + 5, x1 - x0, b.title);
+  for (const e of placed.elements) {
+    switch (e.type) {
+      case 'bar':
+        drawBar(e);
+        break;
+      case 'note':
+        box(notes, e.x, e.y, e.w, e.h, 'FFF2A8', 'BFA900', 'Note');
+        text(notes, e.x + 6, e.y + 5, e.w - 12, e.lines, { align: 'left', fontPx: SMALL, lineH: 12 });
+        break;
+      case 'frame':
+        drawFrame(e);
+        break;
+      case 'message':
+        drawMessage(e);
+        break;
+      case 'end':
+        cross(msgs, e.x, e.y, 7);
+        break;
+    }
   }
 
-  /** Participant `i`'s head (box, stacked boxes, queue or symbol and label) from `top` down, `headH[i]` tall. */
-  const head = (p: (typeof ast.participants)[number], i: number, top: number): void => {
-    const w = bw[i] as number;
-    const h = headH[i] as number;
-    const x = (cx[i] as number) - w / 2;
-    const lines = boxLines[i] as string[];
-    const g = glyphs[i];
+  for (const b of placed.bands) {
+    box(groups, b.x, b.y, b.w, b.h, b.color ? tint(b.color, 0.55) : undefined, b.color ? undefined : 'BFBFBF', 'Participant group');
+    if (b.title.length > 0) text(groups, b.x, b.y + 5, b.w, b.title);
+  }
+
+  /** A participant's head (box, stacked boxes, queue or symbol and label) from `top` down. */
+  const head = (p: SequenceParticipant, c: SequenceColumn, top: number): void => {
+    const { headW: w, headH: h, lines, glyph: g } = c;
+    const x = c.cx - w / 2;
     if (g) {
-      const gx = (cx[i] as number) - g.axis;
+      const gx = c.cx - g.axis;
       const gy = top + GLYPH_BAND - g.h;
       later((emu, _s, thin) => void bg.push(glyphShape(nextId(), emu(gx), emu(gy), emu(g.w), emu(g.h), g, PART_FILL, PART_LINE, thin)));
       text(boxes, x, top + GLYPH_BAND + 4, w, lines, { lineH: 14 });
@@ -413,13 +182,11 @@ export function translateSequenceToOoxml(ast: SequenceDiagram, options: CanvasOp
   };
 
   ast.participants.forEach((p, i) => {
-    // At the top, every head ends where the lifelines start; a late-created one where its message points.
-    const topBoxY = createTop.get(i) ?? topY + boxH - (headH[i] as number);
-    head(p, i, topBoxY);
-    const destroyed = destroyAt.get(i);
-    if (destroyed === undefined) head(p, i, bottomY);
-    line(lifelines, cx[i] as number, topBoxY + (headH[i] as number), cx[i] as number, destroyed ?? bottomY, { color: '999999', dash: 'dash' });
-    for (const start of starts[i] ?? []) box(bars, barX(i, 0), start, BAR_W, Math.max(6, bottomY - 10 - start), 'F2F2F2', INK, 'Activation');
+    const c = placed.columns[i]!;
+    head(p, c, c.top);
+    if (!c.destroyed) head(p, c, placed.bottomHeads);
+    line(lifelines, c.cx, c.top + c.headH, c.cx, c.end, { color: '999999', dash: 'dash' });
+    c.openBars.forEach(drawBar);
   });
 
   const { scale: s } = scaledExtent(W, H, options);
