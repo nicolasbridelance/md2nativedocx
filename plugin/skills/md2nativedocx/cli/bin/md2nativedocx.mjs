@@ -2177,8 +2177,8 @@ var require_adm_zip = __commonJS({
         return null;
       }
       function fixPath(zipPath) {
-        const { join: join10, normalize: normalize2, sep: sep6 } = pth.posix;
-        return join10(pth.isAbsolute(zipPath) ? "/" : ".", normalize2(sep6 + zipPath.split("\\").join(sep6) + sep6));
+        const { join: join11, normalize: normalize2, sep: sep6 } = pth.posix;
+        return join11(pth.isAbsolute(zipPath) ? "/" : ".", normalize2(sep6 + zipPath.split("\\").join(sep6) + sep6));
       }
       function filenameFilter(filterfn) {
         if (filterfn instanceof RegExp) {
@@ -4104,7 +4104,7 @@ function resolvePageSize(pageSize, orientation) {
 }
 function resolveMargins(margins, customCm) {
   if (margins === "custom" && customCm) {
-    const toTwip = (cm2) => Math.round(Number(cm2) * 1440 / 2.54);
+    const toTwip = (cm) => Math.round(Number(cm) * 1440 / 2.54);
     const resolved = {
       top: toTwip(customCm.top),
       right: toTwip(customCm.right),
@@ -4120,8 +4120,8 @@ function resolveLineSpacing(token) {
   if (!token || token === "default") return null;
   return LINE_SPACING_TOKENS[token] ?? null;
 }
-function resolveFontSizeHalfPt(pt3) {
-  const n2 = Number(pt3);
+function resolveFontSizeHalfPt(pt2) {
+  const n2 = Number(pt2);
   if (!Number.isFinite(n2) || n2 <= 0) return void 0;
   return Math.min(Math.max(Math.round(n2 * 2), 12), 144);
 }
@@ -6487,9 +6487,9 @@ function flowchartSource2(items, exact) {
       continue;
     }
     const tol = Math.max(t.box.h, 1);
-    const frame2 = nodes.filter((f) => !titles.has(f) && !hasText(f.text) && contains(f.box, t.box) && t.box.y - f.box.y <= tol).sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
-    if (frame2) {
-      titles.set(frame2, t.text);
+    const frame = nodes.filter((f) => !titles.has(f) && !hasText(f.text) && contains(f.box, t.box) && t.box.y - f.box.y <= tol).sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
+    if (frame) {
+      titles.set(frame, t.text);
       continue;
     }
     const c = centre(t.box);
@@ -8054,9 +8054,9 @@ function editFlowchart(source, base, theirs, changes, ids) {
         settle(c, true);
       } else settle(c, false);
     } else if (c.type === "title") {
-      const frame2 = frameOf2(c.id);
-      const free = frame2 && (/^subgraph\s+[\w-]+\s*\[/.test(frame2.statement.text) || !scan.edges.some((e) => e.from === frame2.id || e.to === frame2.id));
-      if (free) edits.push(labelEdit(source, frame2.label, c.to));
+      const frame = frameOf2(c.id);
+      const free = frame && (/^subgraph\s+[\w-]+\s*\[/.test(frame.statement.text) || !scan.edges.some((e) => e.from === frame.id || e.to === frame.id));
+      if (free) edits.push(labelEdit(source, frame.label, c.to));
       settle(c, Boolean(free));
     } else if (c.type === "grouping") settle(c, false);
   }
@@ -10419,7 +10419,7 @@ function splitTopLevelAmpersand(segment) {
   parts2.push(current);
   return parts2.map((p) => p.trim()).filter((p) => p.length > 0);
 }
-var FLOWCHART_LABEL, SHAPE_BY_SYNTAX, SHAPE_ALIAS_MAP, EDGE_OPERATORS, MID_LABEL_FAMILIES, ID_CHAR, NODE_REF, CLASS_ASSIGN, STYLE_STATEMENT, RESERVED_IDS2, parseMermaid, MermaidParseError;
+var FLOWCHART_LABEL, SHAPE_BY_SYNTAX, SHAPE_ALIAS_MAP, EDGE_OPERATORS, MID_LABEL_FAMILIES, ID_CHAR, NODE_REF, CLASS_ASSIGN, STYLE_STATEMENT, RESERVED_IDS2, parseMermaid;
 var init_parser = __esm({
   "packages/core/dist/parser/parser.js"() {
     "use strict";
@@ -10620,12 +10620,6 @@ var init_parser = __esm({
       "toLocaleString"
     ]);
     parseMermaid = withEntities(parseMermaidSource, { html: true });
-    MermaidParseError = class extends Error {
-      constructor(message) {
-        super(message);
-        this.name = "MermaidParseError";
-      }
-    };
   }
 });
 
@@ -19641,14 +19635,14 @@ function wrapEstimate(label) {
 }
 function nodeDimensions(labelRuns, shape2) {
   let lines5 = 0;
-  let textWidth5 = 1;
+  let textWidth7 = 1;
   for (const line2 of labelLines(labelRuns)) {
     const estimate = wrapEstimate(line2);
     lines5 += estimate.lines;
-    textWidth5 = Math.max(textWidth5, estimate.textWidth);
+    textWidth7 = Math.max(textWidth7, estimate.textWidth);
   }
   const textHeight2 = (lines5 + 0.3) * LINE_HEIGHT_PX;
-  const rectWidth = textWidth5 + 2 * PAD_X;
+  const rectWidth = textWidth7 + 2 * PAD_X;
   const rectHeight = (textHeight2 + 2 * PAD_Y) * HEIGHT_SAFETY_MARGIN;
   if (lines5 === 0 && CIRCLE_SHAPES.has(shape2))
     return { width: MARKER_SIZE_PX, height: MARKER_SIZE_PX };
@@ -19662,21 +19656,21 @@ function nodeDimensions(labelRuns, shape2) {
   }
   if (shape2 === "actor") {
     return {
-      width: Math.max(ACTOR_MIN_WIDTH_PX, textWidth5 + 8),
+      width: Math.max(ACTOR_MIN_WIDTH_PX, textWidth7 + 8),
       height: Math.max(ACTOR_MIN_HEIGHT_PX, (textHeight2 + PAD_Y) * HEIGHT_SAFETY_MARGIN / (1 - ACTOR_FIGURE_RATIO))
     };
   }
   if (shape2 === "interface") {
     const { diameter, minHeight } = INTERFACE_FIGURE_PX;
     return {
-      width: Math.max(ACTOR_MIN_WIDTH_PX, textWidth5 + 8),
+      width: Math.max(ACTOR_MIN_WIDTH_PX, textWidth7 + 8),
       height: Math.max(minHeight, (textHeight2 + PAD_Y) * HEIGHT_SAFETY_MARGIN / (1 - 1.1 * diameter / minHeight))
     };
   }
   const share = TEXT_SHARE_BY_SHAPE[shape2];
   if (share) {
     return {
-      width: Math.max(NODE_WIDTH, share.width ? (textWidth5 + PAD_X) / share.width : rectWidth),
+      width: Math.max(NODE_WIDTH, share.width ? (textWidth7 + PAD_X) / share.width : rectWidth),
       height: Math.max(NODE_HEIGHT, share.height ? (textHeight2 + PAD_Y) * HEIGHT_SAFETY_MARGIN / share.height : rectHeight)
     };
   }
@@ -19945,7 +19939,7 @@ function layoutWithSubgraphDirections(flowchart2, options) {
       subgraphs[id] = { ...box3, x: box3.x + dx, y: box3.y + dy };
     }
     iso.innerEdgeIndexes.forEach((original, k) => {
-      edges[original] = (iso.inner.edges[k] ?? []).map((pt3) => ({ x: pt3.x + dx, y: pt3.y + dy }));
+      edges[original] = (iso.inner.edges[k] ?? []).map((pt2) => ({ x: pt2.x + dx, y: pt2.y + dy }));
     });
     mergedWarnings.push(...iso.inner.warnings);
   }
@@ -20213,11 +20207,11 @@ function clampLabelFrames(content2, canvasCx) {
   return content2.replace(/<wps:wsp>(?:(?!<\/wps:wsp>)[\s\S])*?<\/wps:wsp>/g, (shape2) => {
     if (!shape2.includes(`name="${LABEL_NAME} `))
       return shape2;
-    const frame2 = /<a:off x="(-?\d+)" y="(-?\d+)"\/><a:ext cx="(\d+)"/.exec(shape2);
-    if (!frame2)
+    const frame = /<a:off x="(-?\d+)" y="(-?\d+)"\/><a:ext cx="(\d+)"/.exec(shape2);
+    if (!frame)
       return shape2;
-    const x = Number(frame2[1]);
-    const w = Number(frame2[3]);
+    const x = Number(frame[1]);
+    const w = Number(frame[3]);
     const jc = /<w:jc w:val="(left|center|right)"\/>/.exec(shape2)?.[1] ?? "left";
     let nx;
     let nw;
@@ -20237,7 +20231,7 @@ function clampLabelFrames(content2, canvasCx) {
     }
     if (nw < 1 || nx === x && nw === w)
       return shape2;
-    return shape2.replace(frame2[0], `<a:off x="${nx}" y="${frame2[2]}"/><a:ext cx="${nw}"`);
+    return shape2.replace(frame[0], `<a:off x="${nx}" y="${frame[2]}"/><a:ext cx="${nw}"`);
   });
 }
 var EMU_PER_PX, NS, MIN_FONT_SIZE_HALFPT, MIN_LINE_WIDTH_EMU, HEADING_ROOM_EMU2, DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY, LABEL_NAME;
@@ -20430,7 +20424,7 @@ function diamond(id, x, y, w, h, fill, line2) {
 }
 function textBoxLines(id, x, y, w, h, lines5, sizeHalfPt, opts = {}) {
   const align = opts.align ?? "l";
-  const frame2 = unwrappedTextFrame(x, w, WORD_JC[align]);
+  const frame = unwrappedTextFrame(x, w, WORD_JC[align]);
   const emphasis = (opts.bold ? "<w:b/>" : "") + (opts.italic ? "<w:i/>" : "");
   const color = opts.color ?? "000000";
   const pPr = `<w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="${WORD_JC[align]}"/></w:pPr>`;
@@ -20444,7 +20438,7 @@ function textBoxLines(id, x, y, w, h, lines5, sizeHalfPt, opts = {}) {
     `  <wps:cNvPr id="${id}" name="${LABEL_NAME} ${id}"/>`,
     '  <wps:cNvSpPr txBox="1"/>',
     "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${frame2.x}" y="${y}"/><a:ext cx="${Math.max(1, frame2.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
+    `    <a:xfrm><a:off x="${frame.x}" y="${y}"/><a:ext cx="${Math.max(1, frame.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     '    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',
     "    <a:noFill/>",
     "    <a:ln><a:noFill/></a:ln>",
@@ -20772,20 +20766,41 @@ function pointAlongPath(points2, fraction) {
   }
   return points2[points2.length - 1];
 }
+function borderExit(centre3, size2, start, to) {
+  const hw = size2.width / 2;
+  const hh = size2.height / 2;
+  const from = { x: Math.min(centre3.x + hw, Math.max(centre3.x - hw, start.x)), y: Math.min(centre3.y + hh, Math.max(centre3.y - hh, start.y)) };
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const tx = dx > 0 ? (centre3.x + hw - from.x) / dx : dx < 0 ? (centre3.x - hw - from.x) / dx : Infinity;
+  const ty = dy > 0 ? (centre3.y + hh - from.y) / dy : dy < 0 ? (centre3.y - hh - from.y) / dy : Infinity;
+  const t = Math.min(tx, ty);
+  return Number.isFinite(t) ? { x: from.x + dx * t, y: from.y + dy * t } : void 0;
+}
 function boxesOverlap(a, b) {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
-function clearLabelCenter(points2, width, height, obstacles) {
-  for (const fraction of LABEL_FRACTIONS) {
+function clearLabelFraction(points2, width, height, obstacles, preferred) {
+  for (const tried of LABEL_FRACTIONS) {
+    const fraction = preferred === 0.5 ? tried : preferred + tried - 0.5;
+    if (fraction <= 0 || fraction >= 1)
+      continue;
     const center = pointAlongPath(points2, fraction);
     const label = { x: center.x - width / 2, y: center.y - height / 2, width, height };
     if (!obstacles.some((box3) => boxesOverlap(label, box3)))
-      return center;
+      return fraction;
   }
   return void 0;
 }
+function clearLabelCenter(points2, width, height, obstacles) {
+  const fraction = clearLabelFraction(points2, width, height, obstacles, 0.5);
+  return fraction === void 0 ? void 0 : pointAlongPath(points2, fraction);
+}
+function labelFractionAlongPath(points2, width, height, obstacles, preferred = 0.5) {
+  return clearLabelFraction(points2, width, height, obstacles, preferred) ?? preferred;
+}
 function labelCenterAlongPath(points2, width, height, obstacles) {
-  return clearLabelCenter(points2, width, height, obstacles) ?? pointAlongPath(points2, 0.5);
+  return pointAlongPath(points2, labelFractionAlongPath(points2, width, height, obstacles));
 }
 var CLEARANCE_PX, LABEL_FRACTIONS;
 var init_path_geometry = __esm({
@@ -20815,15 +20830,15 @@ function crossesBox(a, b, box3) {
   const [y1, y2] = a.y <= b.y ? [a.y, b.y] : [b.y, a.y];
   return x1 < box3.x + box3.width - inset && x2 > box3.x + inset && y1 < box3.y + box3.height - inset && y2 > box3.y + inset;
 }
-function runAlong(a1, a2, b1, b2) {
-  const overlap = (p, q, r, s) => Math.min(Math.max(p, q), Math.max(r, s)) - Math.max(Math.min(p, q), Math.min(r, s));
+function runAlong(a1, a2, b1, b2, within = SAME_LINE) {
+  const overlap2 = (p, q, r, s) => Math.min(Math.max(p, q), Math.max(r, s)) - Math.max(Math.min(p, q), Math.min(r, s));
   const horizontal2 = (p, q) => Math.abs(p.y - q.y) < 0.5;
   const vertical = (p, q) => Math.abs(p.x - q.x) < 0.5;
   if (horizontal2(a1, a2) && horizontal2(b1, b2)) {
-    return Math.abs(a1.y - b1.y) < SAME_LINE && overlap(a1.x, a2.x, b1.x, b2.x) > SAME_LINE;
+    return Math.abs(a1.y - b1.y) < within && overlap2(a1.x, a2.x, b1.x, b2.x) > SAME_LINE;
   }
   if (vertical(a1, a2) && vertical(b1, b2)) {
-    return Math.abs(a1.x - b1.x) < SAME_LINE && overlap(a1.y, a2.y, b1.y, b2.y) > SAME_LINE;
+    return Math.abs(a1.x - b1.x) < within && overlap2(a1.y, a2.y, b1.y, b2.y) > SAME_LINE;
   }
   return false;
 }
@@ -21836,13 +21851,13 @@ function textBox(id, x, y, w, h, text2, opts, scaleFactor) {
   const boldAttr = opts.bold ? " <w:b/>" : "";
   const italicAttr = opts.italic ? " <w:i/>" : "";
   const sizeHalfPt = scaledFontSizeHalfPt(opts.sizeHalfPt, scaleFactor);
-  const frame2 = unwrappedTextFrame(x, w, WORD_JC2[opts.align ?? "l"]);
+  const frame = unwrappedTextFrame(x, w, WORD_JC2[opts.align ?? "l"]);
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="${LABEL_NAME} ${id}"/>`,
     '  <wps:cNvSpPr txBox="1"/>',
     "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${frame2.x}" y="${y}"/><a:ext cx="${Math.max(1, frame2.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
+    `    <a:xfrm><a:off x="${frame.x}" y="${y}"/><a:ext cx="${Math.max(1, frame.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     '    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',
     "    <a:noFill/>",
     "    <a:ln><a:noFill/></a:ln>",
@@ -22107,13 +22122,13 @@ function textBox2(id, x, y, w, h, text2, opts, scaleFactor) {
   const boldAttr = opts.bold ? " <w:b/>" : "";
   const italicAttr = opts.italic ? " <w:i/>" : "";
   const sizeHalfPt = scaledFontSizeHalfPt(opts.sizeHalfPt, scaleFactor);
-  const frame2 = unwrappedTextFrame(x, w, "center");
+  const frame = unwrappedTextFrame(x, w, "center");
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="${LABEL_NAME} ${id}"/>`,
     '  <wps:cNvSpPr txBox="1"/>',
     "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${frame2.x}" y="${y}"/><a:ext cx="${Math.max(1, frame2.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
+    `    <a:xfrm><a:off x="${frame.x}" y="${y}"/><a:ext cx="${Math.max(1, frame.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     '    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',
     "    <a:noFill/>",
     "    <a:ln><a:noFill/></a:ln>",
@@ -22176,8 +22191,8 @@ function translateVennToOoxml(chart, options = {}) {
     const dir = overlapping ? normalize({ x: c.x - centroid.x, y: c.y - centroid.y }) : { x: 0, y: -1 };
     const lx = c.x + dir.x * CIRCLE_R * 0.55;
     const ly = c.y + dir.y * CIRCLE_R * 0.55;
-    const labelWidth2 = Math.min(CIRCLE_R * 1.6, estimateTextWidth(set.label, 13) + 8);
-    parts2.push(textBox2(nextId(), scalePt2(lx - labelWidth2 / 2 + dx, s), scalePt2(ly - 9 + dy, s), scalePt2(labelWidth2, s), scalePt2(18, s), set.label, { sizeHalfPt: 17, color: "000000", bold: true }, s));
+    const labelWidth3 = Math.min(CIRCLE_R * 1.6, estimateTextWidth(set.label, 13) + 8);
+    parts2.push(textBox2(nextId(), scalePt2(lx - labelWidth3 / 2 + dx, s), scalePt2(ly - 9 + dy, s), scalePt2(labelWidth3, s), scalePt2(18, s), set.label, { sizeHalfPt: 17, color: "000000", bold: true }, s));
     set.items.forEach((item, k) => {
       const w = Math.min(CIRCLE_R * 1.6, estimateTextWidth(item, 12) + 8);
       parts2.push(textBox2(nextId(), scalePt2(lx - w / 2 + dx, s), scalePt2(ly + 12 + k * 17 + dy, s), scalePt2(w, s), scalePt2(16, s), item, { sizeHalfPt: 15, color: "000000" }, s));
@@ -22192,8 +22207,8 @@ function translateVennToOoxml(chart, options = {}) {
       const top = pos.y - (lines5.length - 1) * 17 / 2;
       lines5.forEach((line2, k) => {
         const isLabel = k === 0 && union.label !== void 0;
-        const labelWidth2 = Math.min(CIRCLE_R * 1.6, estimateTextWidth(line2, 12) + 8);
-        parts2.push(textBox2(nextId(), scalePt2(pos.x - labelWidth2 / 2 + dx, s), scalePt2(top + k * 17 - 8 + dy, s), scalePt2(labelWidth2, s), scalePt2(16, s), line2, { sizeHalfPt: 15, color: "000000", italic: isLabel }, s));
+        const labelWidth3 = Math.min(CIRCLE_R * 1.6, estimateTextWidth(line2, 12) + 8);
+        parts2.push(textBox2(nextId(), scalePt2(pos.x - labelWidth3 / 2 + dx, s), scalePt2(top + k * 17 - 8 + dy, s), scalePt2(labelWidth3, s), scalePt2(16, s), line2, { sizeHalfPt: 15, color: "000000", italic: isLabel }, s));
       });
     }
   }
@@ -22451,14 +22466,14 @@ function boxShape(id, x, y, w, h, lines5, style3, fontPx, scale3) {
   const prst = style3.prst ?? "rect";
   const av = prst === "roundRect" && style3.cornerAdj !== void 0 ? `<a:gd name="adj" fmla="val ${Math.round(style3.cornerAdj)}"/>` : "";
   const invisible = !style3.fill && !style3.line;
-  const frame2 = style3.noWrap && invisible ? unwrappedTextFrame(x, w, jc) : { x, w };
+  const frame = style3.noWrap && invisible ? unwrappedTextFrame(x, w, jc) : { x, w };
   const inset = jc === "center" ? 0 : scalePt3(style3.noWrap ? 2 : 8, scale3);
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="${style3.noWrap && invisible ? LABEL_NAME : "Box"} ${id}"/>`,
     "  <wps:cNvSpPr/>",
     "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${frame2.x}" y="${y}"/><a:ext cx="${Math.max(1, frame2.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
+    `    <a:xfrm><a:off x="${frame.x}" y="${y}"/><a:ext cx="${Math.max(1, frame.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     `    <a:prstGeom prst="${prst}">${av ? `<a:avLst>${av}</a:avLst>` : "<a:avLst/>"}</a:prstGeom>`,
     `    ${fill}`,
     `    ${ln}`,
@@ -22525,15 +22540,15 @@ function labelLines2(runs, fontPx) {
 function fontPxForDepth(depth) {
   return fontSizeForDepth(depth) / 2 * (96 / 72);
 }
-function shapeBox(shape2, textWidth5, textHeight2) {
+function shapeBox(shape2, textWidth7, textHeight2) {
   if (shape2 === "hexagon") {
     const height = textHeight2 + 2 * PAD_Y_PX;
-    return { width: (textWidth5 + 2 * PAD_X_PX + height / 6) * 6 / 5, height };
+    return { width: (textWidth7 + 2 * PAD_X_PX + height / 6) * 6 / 5, height };
   }
   const share = TEXT_AREA_SHARE[shape2];
   const padX = share.x === 1 ? PAD_X_PX : 0;
   const padY = share.y === 1 ? PAD_Y_PX : 0;
-  return { width: (textWidth5 + 2 * padX) / share.x, height: (textHeight2 + 2 * padY) / share.y };
+  return { width: (textWidth7 + 2 * padX) / share.x, height: (textHeight2 + 2 * padY) / share.y };
 }
 function boxSizeFor(node3, depth) {
   const fontPx = fontPxForDepth(depth);
@@ -22541,9 +22556,9 @@ function boxSizeFor(node3, depth) {
   const boldFactor = runs.some((t) => !("break" in t) && t.bold) ? BOLD_WIDTH_FACTOR : 1;
   const lines5 = labelLines2(runs, fontPx);
   const widest3 = Math.max(0, ...lines5.map((line2) => estimateTextWidth(line2, fontPx)));
-  const textWidth5 = widest3 * boldFactor * TEXT_WIDTH_SAFETY + 2 * INSET_X_PX;
+  const textWidth7 = widest3 * boldFactor * TEXT_WIDTH_SAFETY + 2 * INSET_X_PX;
   const textHeight2 = Math.max(1, lines5.length) * fontPx * LINE_SPACING + 2 * INSET_Y_PX;
-  const box3 = shapeBox(node3.shape, textWidth5, textHeight2);
+  const box3 = shapeBox(node3.shape, textWidth7, textHeight2);
   return { width: Math.max(60, box3.width), height: Math.max(depth === 0 ? 48 : 32, box3.height) };
 }
 function layoutTree(root) {
@@ -22879,9 +22894,9 @@ function parseClassDiagramSource(text2) {
   const interfaces = [];
   const currentNamespace = () => {
     for (let i = stack.length - 1; i >= 0; i--) {
-      const frame2 = stack[i];
-      if (frame2.kind === "namespace")
-        return frame2.id;
+      const frame = stack[i];
+      if (frame.kind === "namespace")
+        return frame.id;
     }
     return void 0;
   };
@@ -23168,10 +23183,10 @@ function relationTextRoom(rel) {
   const cards = [rel.fromCardinality, rel.toCardinality].filter((c) => c !== void 0);
   if (!rel.label && cards.length === 0)
     return void 0;
-  const labelWidth2 = rel.label ? estimateTextWidth(rel.label, LABEL_FONT_PX) + 12 : 0;
+  const labelWidth3 = rel.label ? estimateTextWidth(rel.label, LABEL_FONT_PX) + 12 : 0;
   const cardWidth = cards.reduce((sum, c) => sum + estimateTextWidth(c, LABEL_FONT_PX) + 8, 0);
   return {
-    width: Math.max(labelWidth2, cardWidth),
+    width: Math.max(labelWidth3, cardWidth),
     height: (rel.label ? 20 : 0) + (cards.length > 0 ? 2 * CARDINALITY_ASIDE + 18 : 0)
   };
 }
@@ -23286,16 +23301,38 @@ function layoutClassDiagram(chart, sizeOf, limits = {}) {
     interfaceCentres
   };
 }
-function borderExit(centre3, size2, start, to) {
-  const hw = size2.width / 2;
-  const hh = size2.height / 2;
-  const from = { x: Math.min(centre3.x + hw, Math.max(centre3.x - hw, start.x)), y: Math.min(centre3.y + hh, Math.max(centre3.y - hh, start.y)) };
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const tx = dx > 0 ? (centre3.x + hw - from.x) / dx : dx < 0 ? (centre3.x - hw - from.x) / dx : Infinity;
-  const ty = dy > 0 ? (centre3.y + hh - from.y) / dy : dy < 0 ? (centre3.y - hh - from.y) / dy : Infinity;
-  const t = Math.min(tx, ty);
-  return Number.isFinite(t) ? { x: from.x + dx * t, y: from.y + dy * t } : void 0;
+function labelBox(label, start, end, at) {
+  const width = estimateTextWidth(label, LABEL_FONT_PX) + 12;
+  return { x: start.x + (end.x - start.x) * at - width / 2, y: start.y + (end.y - start.y) * at - 10, width, height: 20 };
+}
+function overlap(a, b) {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+function clearLabelAt(label, start, end, labelAt2, obstacles, labels) {
+  const clear = (at, boxes) => !boxes.some((box3) => overlap(labelBox(label, start, end, at), box3));
+  if (clear(labelAt2, obstacles))
+    return labelAt2;
+  for (let step = 1; step * LABEL_SHIFT_STEP <= LABEL_SHIFT_MAX + 1e-9; step++) {
+    for (const at of [labelAt2 - step * LABEL_SHIFT_STEP, labelAt2 + step * LABEL_SHIFT_STEP]) {
+      if (at > 0 && at < 1 && clear(at, obstacles) && clear(at, labels))
+        return at;
+    }
+  }
+  return labelAt2;
+}
+function labelObstacles(placed2) {
+  const titles = placed2.namespaces.flatMap((ns) => {
+    const box3 = placed2.namespaceBoxes.get(ns.id);
+    if (!box3)
+      return [];
+    const width = estimateTextWidth(ns.label, pxFromHalfPt(NAMESPACE_TITLE_SIZE_HALFPT)) + 8;
+    return [{ x: box3.x + (box3.width - width) / 2, y: box3.y, width, height: NAMESPACE_TITLE_H }];
+  });
+  const classes = [...placed2.centres].map(([id, c]) => {
+    const { width, height } = placed2.sizes.get(id);
+    return { x: c.x - width / 2, y: c.y - height / 2, width, height };
+  });
+  return [...titles, ...classes];
 }
 function relationEnds(chart, placed2) {
   const pairKey = (a, b) => [a, b].sort().join("\0");
@@ -23332,9 +23369,19 @@ function relationEnds(chart, placed2) {
       ends.set(relIndex, { start: shiftedStart, end: shiftedEnd, shifted: true, labelAt: labelAt2 });
     });
   }
+  const obstacles = labelObstacles(placed2);
+  const labels = [];
+  for (const [relIndex, placedEnds] of ends) {
+    const { label } = chart.relationships[relIndex];
+    if (!label)
+      continue;
+    const { start, end } = placedEnds;
+    placedEnds.labelAt = clearLabelAt(label, start, end, placedEnds.labelAt, obstacles, labels);
+    labels.push(labelBox(label, start, end, placedEnds.labelAt));
+  }
   return ends;
 }
-var import_dagre3, LABEL_FONT_PX, CARDINALITY_ALONG, CARDINALITY_ASIDE, NAMESPACE_TITLE_H, PARALLEL_RELATION_GAP, LOLLIPOP_D, LOLLIPOP_LABEL_GAP, NOTE_FONT_PX, NOTE_LINE_H, NOTE_PAD, RANKDIR;
+var import_dagre3, LABEL_FONT_PX, CARDINALITY_ALONG, CARDINALITY_ASIDE, NAMESPACE_TITLE_H, NAMESPACE_TITLE_SIZE_HALFPT, PARALLEL_RELATION_GAP, LOLLIPOP_D, LOLLIPOP_LABEL_GAP, NOTE_FONT_PX, NOTE_LINE_H, NOTE_PAD, RANKDIR, LABEL_SHIFT_MAX, LABEL_SHIFT_STEP;
 var init_layout2 = __esm({
   "packages/core/dist/diagrams/class-diagram/layout.js"() {
     "use strict";
@@ -23342,10 +23389,12 @@ var init_layout2 = __esm({
     init_graph_limits();
     init_layout();
     init_graph_shapes();
+    init_path_geometry();
     LABEL_FONT_PX = pxFromHalfPt(16);
     CARDINALITY_ALONG = 22;
     CARDINALITY_ASIDE = 12;
     NAMESPACE_TITLE_H = 24;
+    NAMESPACE_TITLE_SIZE_HALFPT = 20;
     PARALLEL_RELATION_GAP = 24;
     LOLLIPOP_D = 14;
     LOLLIPOP_LABEL_GAP = 6;
@@ -23358,6 +23407,8 @@ var init_layout2 = __esm({
       LR: "LR",
       RL: "RL"
     };
+    LABEL_SHIFT_MAX = 0.35;
+    LABEL_SHIFT_STEP = 0.05;
   }
 });
 
@@ -23563,9 +23614,9 @@ function translateClassDiagramToOoxml(chart, options = {}) {
     if (rel.label) {
       const midX = p1.x + (p2.x - p1.x) * placedEnds.labelAt;
       const midY = p1.y + (p2.y - p1.y) * placedEnds.labelAt;
-      const labelWidth2 = estimateTextWidth(rel.label, LABEL_FONT_PX) + 12;
-      parts2.push(rect(nextId(), scalePt(midX + dx - labelWidth2 / 2, s), scalePt(midY + dy - LABEL_BG_H / 2, s), scalePt(labelWidth2, s), scalePt(LABEL_BG_H, s), "FFFFFF", void 0, `${rel.label} background`));
-      labelTexts.push(textBoxLines(nextId(), scalePt(midX + dx - labelWidth2 / 2, s), scalePt(midY + dy - 10, s), scalePt(labelWidth2, s), scalePt(20, s), [rel.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), { align: "ctr" }));
+      const labelWidth3 = estimateTextWidth(rel.label, LABEL_FONT_PX) + 12;
+      parts2.push(rect(nextId(), scalePt(midX + dx - labelWidth3 / 2, s), scalePt(midY + dy - LABEL_BG_H / 2, s), scalePt(labelWidth3, s), scalePt(LABEL_BG_H, s), "FFFFFF", void 0, `${rel.label} background`));
+      labelTexts.push(textBoxLines(nextId(), scalePt(midX + dx - labelWidth3 / 2, s), scalePt(midY + dy - 10, s), scalePt(labelWidth3, s), scalePt(20, s), [rel.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), { align: "ctr" }));
     }
   });
   parts2.push(...labelTexts);
@@ -23578,7 +23629,7 @@ function translateClassDiagramToOoxml(chart, options = {}) {
   const docPrId = nextId();
   return wrapDrawingCanvas(content2, canvasW, canvasH, docPrId, "Class diagram", options);
 }
-var LINE_COLOR, TITLE_FILL, TITLE_FONT_PX, MEMBER_FONT_PX, TITLE_SIZE_HALFPT, MEMBER_SIZE_HALFPT, LABEL_SIZE_HALFPT, LABEL_BG_H, TITLE_H, ANNOTATION_H, ROW_H, COMPARTMENT_PAD_Y, PAD_X2, NAMESPACE_FILL, NAMESPACE_LINE, NAMESPACE_TITLE_SIZE_HALFPT, NOTE_FILL, NOTE_LINE, STYLE_BY_TYPE;
+var LINE_COLOR, TITLE_FILL, TITLE_FONT_PX, MEMBER_FONT_PX, TITLE_SIZE_HALFPT, MEMBER_SIZE_HALFPT, LABEL_SIZE_HALFPT, LABEL_BG_H, TITLE_H, ANNOTATION_H, ROW_H, COMPARTMENT_PAD_Y, PAD_X2, NAMESPACE_FILL, NAMESPACE_LINE, NOTE_FILL, NOTE_LINE, STYLE_BY_TYPE;
 var init_translator4 = __esm({
   "packages/core/dist/diagrams/class-diagram/translator.js"() {
     "use strict";
@@ -23604,7 +23655,6 @@ var init_translator4 = __esm({
     PAD_X2 = 10;
     NAMESPACE_FILL = "F6F6F6";
     NAMESPACE_LINE = "999999";
-    NAMESPACE_TITLE_SIZE_HALFPT = 20;
     NOTE_FILL = "FFF5AD";
     NOTE_LINE = "AAAA33";
     STYLE_BY_TYPE = {
@@ -23984,12 +24034,15 @@ var init_parser7 = __esm({
   }
 });
 
-// packages/core/dist/diagrams/state-diagram/translator.js
+// packages/core/dist/diagrams/state-diagram/layout.js
+function textWidth(text2, fontPx, metrics) {
+  return estimateTextWidth(text2, fontPx) * metrics.fontWidth;
+}
 function lines3(label) {
   return label.split("\n");
 }
-function labelWidth(label, fontPx) {
-  return Math.max(...lines3(label).map((l) => estimateTextWidth(l, fontPx)));
+function labelWidth(label, fontPx, metrics) {
+  return Math.max(...lines3(label).map((l) => textWidth(l, fontPx, metrics)));
 }
 function transitionLabelHeight(label) {
   return LABEL_H + (lines3(label).length - 1) * LABEL_LINE_H;
@@ -23997,7 +24050,7 @@ function transitionLabelHeight(label) {
 function extraLabelHeight(label) {
   return (lines3(label).length - 1) * LABEL_LINE_H_STATE;
 }
-function sizeForNode(node3, direction) {
+function sizeForNode(node3, direction, metrics) {
   switch (node3.kind) {
     case "start":
       return { width: START_END_SIZE, height: START_END_SIZE };
@@ -24010,7 +24063,7 @@ function sizeForNode(node3, direction) {
       return direction === "LR" || direction === "RL" ? { width: FORK_THICKNESS, height: FORK_LENGTH } : { width: FORK_LENGTH, height: FORK_THICKNESS };
     default: {
       const description = node3.description ?? [];
-      const widest3 = Math.max(labelWidth(node3.label, LABEL_FONT_PX2), ...description.map((l) => estimateTextWidth(l, DESC_FONT_PX)));
+      const widest3 = Math.max(labelWidth(node3.label, metrics.labelPx, metrics), ...description.map((l) => textWidth(l, metrics.descriptionPx, metrics)));
       return {
         width: Math.max(70, widest3 + PAD_X3 * 2),
         height: NORMAL_H + extraLabelHeight(node3.label) + (description.length > 0 ? description.length * DESC_LINE_H + DESC_PAD : 0)
@@ -24018,83 +24071,8 @@ function sizeForNode(node3, direction) {
     }
   }
 }
-function stateLook(node3) {
-  const fill = validateHexColor(node3.fill, FILL);
-  return {
-    fill,
-    line: validateHexColor(node3.stroke, LINE_COLOR2),
-    text: validateHexColor(node3.textColor, textColorFor(fill)),
-    ...node3.bold !== void 0 ? { bold: node3.bold } : {},
-    ...node3.italic !== void 0 ? { italic: node3.italic } : {}
-  };
-}
-function nodeShapes(nextId, node3, size2, x, y, s) {
-  const bx = scalePt(x, s);
-  const by = scalePt(y, s);
-  const w = scalePt(size2.width, s);
-  const h = scalePt(size2.height, s);
-  switch (node3.kind) {
-    case "start":
-      return [ellipse(nextId(), bx, by, w, h, "000000")];
-    case "end": {
-      const innerPad = Math.round(w * 0.28);
-      return [
-        ellipse(nextId(), bx, by, w, h, "FFFFFF", "000000"),
-        ellipse(nextId(), bx + innerPad, by + innerPad, w - 2 * innerPad, h - 2 * innerPad, "000000")
-      ];
-    }
-    case "choice": {
-      const look = stateLook(node3);
-      return [diamond(nextId(), bx, by, w, h, look.fill, look.line)];
-    }
-    case "fork":
-    case "join":
-      return [rect(nextId(), bx, by, w, h, "000000", void 0, node3.id)];
-    default: {
-      const description = node3.description ?? [];
-      const look = stateLook(node3);
-      if (description.length === 0) {
-        return [
-          rect(nextId(), bx, by, w, h, look.fill, look.line, node3.label, true),
-          textBoxLines(nextId(), bx, by, w, h, lines3(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
-            align: "ctr",
-            color: look.text,
-            bold: look.bold ?? false,
-            italic: look.italic ?? false
-          })
-        ];
-      }
-      const titleH = scalePt(NORMAL_H + extraLabelHeight(node3.label), s);
-      return [
-        rect(nextId(), bx, by, w, h, look.fill, look.line, node3.label, true),
-        textBoxLines(nextId(), bx, by, w, titleH, lines3(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
-          align: "ctr",
-          color: look.text,
-          bold: look.bold ?? true,
-          italic: look.italic ?? false
-        }),
-        textBoxLines(nextId(), bx + scalePt(PAD_X3 / 2, s), by + titleH, w - scalePt(PAD_X3, s), h - titleH, description, scaledFontSizeHalfPt(DESC_SIZE_HALFPT, s), {
-          color: look.text
-        })
-      ];
-    }
-  }
-}
-function selfLoop(nextId, cx, cy, size2, label, s) {
-  const x0 = cx + size2.width / 2;
-  const x1 = x0 + SELF_LOOP_W;
-  const y1 = cy - size2.height / 4;
-  const y2 = cy + size2.height / 4;
-  const width = scaledLineWidthEmu(9525, s);
-  const segment = (ax, ay, bx, by, head) => connector(nextId(), scalePt(ax, s), scalePt(ay, s), scalePt(bx, s), scalePt(by, s), LINE_COLOR2, width, "solid", "none", MARKER_SIZE, head ? "triangle" : "none", MARKER_SIZE);
-  const parts2 = [segment(x0, y1, x1, y1, false), segment(x1, y1, x1, y2, false), segment(x1, y2, x0, y2, true)];
-  if (label) {
-    const height = transitionLabelHeight(label);
-    parts2.push(textBoxLines(nextId(), scalePt(x1 + 4, s), scalePt(cy - height / 2, s), scalePt(labelWidth(label, EDGE_LABEL_FONT_PX) + 12, s), scalePt(height, s), lines3(label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
-      align: "l"
-    }));
-  }
-  return parts2;
+function transitionLabelWidth(label, metrics) {
+  return labelWidth(label, metrics.transitionPx, metrics) + 12;
 }
 function centre2(f) {
   return { x: f.x + f.width / 2, y: f.y + f.height / 2 };
@@ -24106,7 +24084,7 @@ function mergeInto(outer, inner, dx, dy) {
   for (const [id, f] of inner.frames)
     outer.frames.set(id, offsetFrame(f, dx, dy));
   for (const d of inner.dividers)
-    outer.dividers.push({ x1: d.x1 + dx, y1: d.y1 + dy, x2: d.x2 + dx, y2: d.y2 + dy });
+    outer.dividers.push({ composite: d.composite, x1: d.x1 + dx, y1: d.y1 + dy, x2: d.x2 + dx, y2: d.y2 + dy });
   for (const [i, p] of inner.labels)
     outer.labels.set(i, { x: p.x + dx, y: p.y + dy });
   for (const [i, points2] of inner.routes)
@@ -24117,23 +24095,23 @@ function mergeInto(outer, inner, dx, dy) {
 function emptyLayout() {
   return { width: 0, height: 0, frames: /* @__PURE__ */ new Map(), dividers: [], labels: /* @__PURE__ */ new Map(), routes: /* @__PURE__ */ new Map(), notes: /* @__PURE__ */ new Map() };
 }
-function selfLoopRooms(chart) {
+function selfLoopRooms(chart, metrics) {
   const rooms = /* @__PURE__ */ new Map();
   for (const t of chart.transitions) {
     if (t.from !== t.to)
       continue;
-    const room = SELF_LOOP_W + (t.label ? labelWidth(t.label, EDGE_LABEL_FONT_PX) + 8 : 0);
+    const room = SELF_LOOP_W + (t.label ? labelWidth(t.label, metrics.transitionPx, metrics) + 8 : 0);
     rooms.set(t.from, Math.max(rooms.get(t.from) ?? 0, room));
   }
   return rooms;
 }
-function noteSize2(note3) {
-  const widest3 = Math.max(0, ...note3.lines.map((line2) => estimateTextWidth(line2, NOTE_FONT_PX2)));
+function noteSize2(note3, metrics) {
+  const widest3 = Math.max(0, ...note3.lines.map((line2) => textWidth(line2, metrics.notePx, metrics)));
   return { width: Math.max(60, widest3 + 2 * NOTE_PAD2 + 12), height: Math.max(1, note3.lines.length) * NOTE_LINE_H2 + 2 * NOTE_PAD2 };
 }
-function memberBox(size2, loopRoom, notes, direction) {
+function memberBox(size2, loopRoom, notes, direction, metrics) {
   const vertical = direction === "TD" || direction === "BT";
-  const bySide = (side) => notes.filter(({ note: note3 }) => note3.side === side).map(({ index, note: note3 }) => ({ index, size: noteSize2(note3) }));
+  const bySide = (side) => notes.filter(({ note: note3 }) => note3.side === side).map(({ index, note: note3 }) => ({ index, size: noteSize2(note3, metrics) }));
   const stackH = (list) => list.reduce((h, n2) => h + n2.size.height, 0) + Math.max(0, list.length - 1) * NOTE_STACK_GAP;
   const placed2 = [];
   const cx = size2.width / 2;
@@ -24169,7 +24147,7 @@ function memberBox(size2, loopRoom, notes, direction) {
     width: maxX - minX,
     height: maxY - minY,
     state: { x: -minX, y: -minY },
-    notes: placed2.map(({ index, frame: frame2 }) => ({ index, frame: offsetFrame(frame2, -minX, -minY) }))
+    notes: placed2.map(({ index, frame }) => ({ index, frame: offsetFrame(frame, -minX, -minY) }))
   };
 }
 function labelBeside(kept, p1, p2, width, height, away) {
@@ -24209,37 +24187,7 @@ function nearestSegment(path, p) {
   }
   return best;
 }
-function compositeShapes(nextId, node3, f, dx, dy, s) {
-  const x = scalePt(f.x + dx, s);
-  const y = scalePt(f.y + dy, s);
-  const w = scalePt(f.width, s);
-  const h = scalePt(f.height, s);
-  const titleH = scalePt(COMPOSITE_TITLE_H + extraLabelHeight(node3.label), s);
-  const inset = scalePt(COMPOSITE_INSET, s);
-  const look = stateLook(node3);
-  return [
-    rect(nextId(), x, y, w, h, look.fill, look.line, node3.label, true, COMPOSITE_RADIUS / Math.max(1, Math.min(f.width, f.height)) * 1e5),
-    rect(nextId(), x + inset, y + titleH, w - 2 * inset, h - titleH - inset, "FFFFFF", look.line, `${node3.label} content`),
-    textBoxLines(nextId(), x, y, w, titleH, lines3(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
-      align: "ctr",
-      color: look.text,
-      bold: look.bold ?? true,
-      italic: look.italic ?? false
-    })
-  ];
-}
-function translateStateDiagramToOoxml(chart, options = {}) {
-  if (chart.states.length === 0) {
-    return [
-      '<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">',
-      '  <w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr>',
-      "  <w:r>",
-      '    <w:rPr><w:i/><w:color w:val="808080"/><w:sz w:val="18"/></w:rPr>',
-      '    <w:t xml:space="preserve">This state diagram has no content to render.</w:t>',
-      "  </w:r>",
-      "</w:p>"
-    ].join("\n");
-  }
+function layoutStateDiagram(chart, metrics, limits) {
   const whole = new import_dagre4.default.graphlib.Graph({ multigraph: true });
   for (const node3 of chart.states)
     whole.setNode(nodeKey(node3.id), {});
@@ -24247,39 +24195,13 @@ function translateStateDiagramToOoxml(chart, options = {}) {
     if (whole.hasNode(nodeKey(t.from)) && whole.hasNode(nodeKey(t.to)))
       whole.setEdge(nodeKey(t.from), nodeKey(t.to), {}, String(i));
   });
-  assertWithinLimits(whole, options);
+  assertWithinLimits(whole, limits);
   const nesting = new Nesting(chart);
-  const laid = new StateLayout(chart, nesting, options).layoutBlock(void 0, chart.direction);
-  const frames = laid.frames;
-  const PAD17 = 24;
-  const canvasW = laid.width + 2 * PAD17;
-  const canvasH = laid.height + 2 * PAD17;
-  const dx = PAD17;
-  const dy = PAD17;
-  const { scale: s } = scaledExtent(canvasW, canvasH, options);
-  const nextId = createIdAllocator();
-  const parts2 = [];
-  const lineWidth = scaledLineWidthEmu(9525, s);
-  for (const node3 of chart.states) {
-    const f = frames.get(node3.id);
-    if (f && nesting.isComposite(node3.id))
-      parts2.push(...compositeShapes(nextId, node3, f, dx, dy, s));
-  }
-  for (const [index, f] of laid.notes) {
-    const note3 = chart.notes[index];
-    const target = frames.get(note3.for);
-    if (target) {
-      const nc = centre2(f);
-      const tc = centre2(target);
-      const a = edgePoint(nc.x, nc.y, f.width / 2, f.height / 2, tc.x, tc.y);
-      const b = edgePoint(tc.x, tc.y, target.width / 2, target.height / 2, nc.x, nc.y);
-      parts2.push(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), NOTE_LINE2, lineWidth, "dash", "none", "sm", "none", "sm"));
-    }
-    parts2.push(boxShape(nextId(), scalePt(f.x + dx, s), scalePt(f.y + dy, s), scalePt(f.width, s), scalePt(f.height, s), note3.lines.length > 0 ? note3.lines : [""], { fill: NOTE_FILL2, line: NOTE_LINE2, color: "000000", align: "left", prst: "foldedCorner" }, NOTE_FONT_PX2, s));
-  }
-  for (const d of laid.dividers) {
-    parts2.push(connector(nextId(), scalePt(d.x1 + dx, s), scalePt(d.y1 + dy, s), scalePt(d.x2 + dx, s), scalePt(d.y2 + dy, s), LINE_COLOR2, lineWidth, "dash", "none", "sm", "none", "sm"));
-  }
+  return { ...new StateLayout(chart, nesting, metrics, limits).layoutBlock(void 0, chart.direction), nesting };
+}
+function transitionRoutes(chart, placed2, metrics) {
+  const { frames, nesting } = placed2;
+  const out = /* @__PURE__ */ new Map();
   const pairKey = (t) => [t.from, t.to].sort().join("\0");
   const pairCount = /* @__PURE__ */ new Map();
   for (const t of chart.transitions)
@@ -24294,7 +24216,13 @@ function translateStateDiagramToOoxml(chart, options = {}) {
     const cFrom = centre2(fFrom);
     const cTo = centre2(fTo);
     if (t.from === t.to) {
-      parts2.push(...selfLoop(nextId, cFrom.x + dx, cFrom.y + dy, fFrom, t.label, s));
+      const x = fFrom.x + fFrom.width + SELF_LOOP_W + 4;
+      const height = t.label ? transitionLabelHeight(t.label) : 0;
+      out.set(transitionIndex, {
+        path: [],
+        shifted: false,
+        ...t.label ? { label: { x, y: cFrom.y - height / 2, width: transitionLabelWidth(t.label, metrics), height, align: "l" } } : {}
+      });
       continue;
     }
     const key = pairKey(t);
@@ -24308,8 +24236,8 @@ function translateStateDiagramToOoxml(chart, options = {}) {
     const p1 = edgePoint(from.x, from.y, fFrom.width / 2, fFrom.height / 2, to.x, to.y);
     const p2 = edgePoint(to.x, to.y, fTo.width / 2, fTo.height / 2, from.x, from.y);
     const skip = /* @__PURE__ */ new Set([t.from, t.to, ...nesting.ancestorsOf(t.from), ...nesting.ancestorsOf(t.to)]);
-    const obstacles = [...[...frames].filter(([id]) => !skip.has(id)).map(([, f]) => f), ...laid.notes.values()];
-    const route = laid.routes.get(transitionIndex);
+    const obstacles = [...[...frames].filter(([id]) => !skip.has(id)).map(([, f]) => f), ...placed2.notes.values()];
+    const route = placed2.routes.get(transitionIndex);
     const routed = route !== void 0 && route.length >= 3 && obstacles.some((f) => segmentCrossesBox(p1, p2, f));
     let path = [p1, p2];
     let away = { x: ux * offset, y: uy * offset };
@@ -24320,66 +24248,34 @@ function translateStateDiagramToOoxml(chart, options = {}) {
       path = [edgePoint(cFrom.x, cFrom.y, fFrom.width / 2, fFrom.height / 2, firstBend.x, firstBend.y), ...inner, edgePoint(cTo.x, cTo.y, fTo.width / 2, fTo.height / 2, lastBend.x, lastBend.y)];
       away = { x: 0, y: 0 };
     }
-    for (let k = 0; k + 1 < path.length; k++) {
-      const a = path[k];
-      const b = path[k + 1];
-      const last = k + 2 === path.length;
-      parts2.push(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), LINE_COLOR2, lineWidth, "solid", "none", MARKER_SIZE, last ? "triangle" : "none", MARKER_SIZE));
-    }
+    const drawn = { path, shifted: offset !== 0 && !routed };
     if (t.label) {
-      const kept = laid.labels.get(transitionIndex) ?? { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
-      const width = labelWidth(t.label, EDGE_LABEL_FONT_PX) + 12;
+      const kept = placed2.labels.get(transitionIndex) ?? { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+      const width = transitionLabelWidth(t.label, metrics);
       const height = transitionLabelHeight(t.label);
       const [segA, segB] = nearestSegment(path, kept);
-      const at = labelBeside(kept, segA, segB, width, height, away);
-      parts2.push(textBoxLines(nextId(), scalePt(at.x + dx, s), scalePt(at.y + dy, s), scalePt(width, s), scalePt(height, s), lines3(t.label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
-        align: at.align
-      }));
+      drawn.label = { ...labelBeside(kept, segA, segB, width, height, away), width, height };
     }
+    out.set(transitionIndex, drawn);
   }
-  for (const node3 of chart.states) {
-    const f = frames.get(node3.id);
-    if (!f || nesting.isComposite(node3.id))
-      continue;
-    parts2.push(...nodeShapes(nextId, node3, f, f.x + dx, f.y + dy, s));
-  }
-  const content2 = parts2.join("\n");
-  const docPrId = nextId();
-  return wrapDrawingCanvas(content2, canvasW, canvasH, docPrId, "State diagram", options);
+  return out;
 }
-var import_dagre4, LINE_COLOR2, FILL, LABEL_FONT_PX2, LABEL_SIZE_HALFPT2, EDGE_LABEL_SIZE_HALFPT, EDGE_LABEL_FONT_PX, NORMAL_H, DESC_FONT_PX, DESC_SIZE_HALFPT, DESC_LINE_H, DESC_PAD, PAD_X3, COMPOSITE_TITLE_H, COMPOSITE_PAD, COMPOSITE_INSET, COMPOSITE_RADIUS, REGION_GAP, NOTE_FILL2, NOTE_LINE2, NOTE_FONT_PX2, NOTE_LINE_H2, NOTE_PAD2, NOTE_GAP, NOTE_STACK_GAP, PARALLEL_GAP, START_END_SIZE, END_OUTER_SIZE, CHOICE_SIZE, FORK_LENGTH, FORK_THICKNESS, LABEL_LINE_H_STATE, RANKDIR2, SELF_LOOP_W, MARKER_SIZE, Nesting, StateLayout, LABEL_H, LABEL_LINE_H, LABEL_GAP;
-var init_translator5 = __esm({
-  "packages/core/dist/diagrams/state-diagram/translator.js"() {
+var import_dagre4, NORMAL_H, DESC_LINE_H, DESC_PAD, PAD_X3, COMPOSITE_TITLE_H, COMPOSITE_PAD, REGION_GAP, NOTE_LINE_H2, NOTE_PAD2, NOTE_GAP, NOTE_STACK_GAP, PARALLEL_GAP, START_END_SIZE, END_OUTER_SIZE, CHOICE_SIZE, FORK_LENGTH, FORK_THICKNESS, SELF_LOOP_W, LABEL_LINE_H_STATE, RANKDIR2, Nesting, StateLayout, LABEL_H, LABEL_LINE_H, LABEL_GAP;
+var init_layout3 = __esm({
+  "packages/core/dist/diagrams/state-diagram/layout.js"() {
     "use strict";
     import_dagre4 = __toESM(require_dagre(), 1);
     init_graph_limits();
-    init_boxes();
-    init_xml_escape();
-    init_text_color();
     init_layout();
-    init_canvas();
     init_graph_shapes();
     init_path_geometry();
-    LINE_COLOR2 = "2F5496";
-    FILL = "D9E2F3";
-    LABEL_FONT_PX2 = 11;
-    LABEL_SIZE_HALFPT2 = 18;
-    EDGE_LABEL_SIZE_HALFPT = 16;
-    EDGE_LABEL_FONT_PX = pxFromHalfPt(EDGE_LABEL_SIZE_HALFPT);
     NORMAL_H = 36;
-    DESC_FONT_PX = 10;
-    DESC_SIZE_HALFPT = 16;
     DESC_LINE_H = 15;
     DESC_PAD = 6;
     PAD_X3 = 12;
     COMPOSITE_TITLE_H = 28;
     COMPOSITE_PAD = 14;
-    COMPOSITE_INSET = 4;
-    COMPOSITE_RADIUS = 8;
     REGION_GAP = 24;
-    NOTE_FILL2 = "FFF5AD";
-    NOTE_LINE2 = "AAAA33";
-    NOTE_FONT_PX2 = 11;
     NOTE_LINE_H2 = 18;
     NOTE_PAD2 = 10;
     NOTE_GAP = 16;
@@ -24390,6 +24286,7 @@ var init_translator5 = __esm({
     CHOICE_SIZE = 34;
     FORK_LENGTH = 50;
     FORK_THICKNESS = 8;
+    SELF_LOOP_W = 22;
     LABEL_LINE_H_STATE = 15;
     RANKDIR2 = {
       TD: "TB",
@@ -24397,8 +24294,6 @@ var init_translator5 = __esm({
       LR: "LR",
       RL: "RL"
     };
-    SELF_LOOP_W = 22;
-    MARKER_SIZE = "sm";
     Nesting = class {
       children = /* @__PURE__ */ new Map();
       regions = /* @__PURE__ */ new Map();
@@ -24463,14 +24358,16 @@ var init_translator5 = __esm({
     StateLayout = class {
       chart;
       nesting;
-      options;
+      metrics;
+      limits;
       loopRooms;
       notesOf = /* @__PURE__ */ new Map();
-      constructor(chart, nesting, options) {
+      constructor(chart, nesting, metrics, limits) {
         this.chart = chart;
         this.nesting = nesting;
-        this.options = options;
-        this.loopRooms = selfLoopRooms(chart);
+        this.metrics = metrics;
+        this.limits = limits;
+        this.loopRooms = selfLoopRooms(chart, metrics);
         (chart.notes ?? []).forEach((note3, index) => {
           const list = this.notesOf.get(note3.for) ?? [];
           list.push({ index, note: note3 });
@@ -24491,12 +24388,12 @@ var init_translator5 = __esm({
             inner.set(node3.id, content2);
             sizes.set(node3.id, { width: content2.width, height: content2.height });
           } else {
-            sizes.set(node3.id, sizeForNode(node3, direction));
+            sizes.set(node3.id, sizeForNode(node3, direction, this.metrics));
           }
         }
         const boxes = /* @__PURE__ */ new Map();
         for (const node3 of members)
-          boxes.set(node3.id, memberBox(sizes.get(node3.id), this.loopRooms.get(node3.id) ?? 0, this.notesOf.get(node3.id) ?? [], direction));
+          boxes.set(node3.id, memberBox(sizes.get(node3.id), this.loopRooms.get(node3.id) ?? 0, this.notesOf.get(node3.id) ?? [], direction, this.metrics));
         const g = new import_dagre4.default.graphlib.Graph({ multigraph: true });
         g.setGraph({ rankdir: RANKDIR2[direction], nodesep: 40, ranksep: 60, marginx: 0, marginy: 0 });
         g.setDefaultEdgeLabel(() => ({}));
@@ -24509,23 +24406,23 @@ var init_translator5 = __esm({
           const b = this.nesting.memberOf(t.to, block2);
           if (a === void 0 || b === void 0 || a === b)
             return;
-          const room = t.label ? { width: labelWidth(t.label, EDGE_LABEL_FONT_PX) + 12, height: transitionLabelHeight(t.label), labelpos: "c" } : {};
+          const room = t.label ? { width: labelWidth(t.label, this.metrics.transitionPx, this.metrics) + 12, height: transitionLabelHeight(t.label), labelpos: "c" } : {};
           g.setEdge(nodeKey(a), nodeKey(b), room, String(i));
         });
-        layoutWithinLimits(g, this.options);
+        layoutWithinLimits(g, this.limits);
         for (const node3 of members) {
           const n2 = g.node(nodeKey(node3.id));
           const size2 = sizes.get(node3.id);
           const box3 = boxes.get(node3.id);
           const left = n2.x - box3.width / 2;
           const top = n2.y - box3.height / 2;
-          const frame2 = { x: left + box3.state.x, y: top + box3.state.y, width: size2.width, height: size2.height };
-          out.frames.set(node3.id, frame2);
+          const frame = { x: left + box3.state.x, y: top + box3.state.y, width: size2.width, height: size2.height };
+          out.frames.set(node3.id, frame);
           for (const { index, frame: f } of box3.notes)
             out.notes.set(index, offsetFrame(f, left, top));
           const content2 = inner.get(node3.id);
           if (content2)
-            mergeInto(out, content2, frame2.x, frame2.y);
+            mergeInto(out, content2, frame.x, frame.y);
         }
         for (const e of g.edges()) {
           const label = g.edge(e);
@@ -24544,7 +24441,7 @@ var init_translator5 = __esm({
         const direction = node3.direction ?? "TD";
         const regions = this.nesting.regions.get(node3.id);
         const content2 = regions ? this.layoutRegions(regions, direction) : this.layoutBlock(node3.id, direction);
-        const titleWidth = labelWidth(node3.label, LABEL_FONT_PX2) + 2 * PAD_X3;
+        const titleWidth = labelWidth(node3.label, this.metrics.labelPx, this.metrics) + 2 * PAD_X3;
         const width = Math.max(content2.width + 2 * COMPOSITE_PAD, titleWidth, 70);
         const height = COMPOSITE_TITLE_H + extraLabelHeight(node3.label) + content2.height + 2 * COMPOSITE_PAD;
         const out = emptyLayout();
@@ -24563,7 +24460,7 @@ var init_translator5 = __esm({
         laid.forEach(({ layout: layout2 }, i) => {
           if (i > 0) {
             const mid = at - REGION_GAP / 2;
-            out.dividers.push(inRow ? { x1: mid, y1: 0, x2: mid, y2: across2 } : { x1: 0, y1: mid, x2: across2, y2: mid });
+            out.dividers.push({ composite: regions[i].parent, ...inRow ? { x1: mid, y1: 0, x2: mid, y2: across2 } : { x1: 0, y1: mid, x2: across2, y2: mid } });
           }
           const dx = inRow ? at : (across2 - layout2.width) / 2;
           const dy = inRow ? (across2 - layout2.height) / 2 : at;
@@ -24579,6 +24476,199 @@ var init_translator5 = __esm({
     LABEL_H = 20;
     LABEL_LINE_H = 12;
     LABEL_GAP = 4;
+  }
+});
+
+// packages/core/dist/diagrams/state-diagram/translator.js
+function stateLook(node3) {
+  const fill = validateHexColor(node3.fill, FILL);
+  return {
+    fill,
+    line: validateHexColor(node3.stroke, LINE_COLOR2),
+    text: validateHexColor(node3.textColor, textColorFor(fill)),
+    ...node3.bold !== void 0 ? { bold: node3.bold } : {},
+    ...node3.italic !== void 0 ? { italic: node3.italic } : {}
+  };
+}
+function nodeShapes(nextId, node3, size2, x, y, s) {
+  const bx = scalePt(x, s);
+  const by = scalePt(y, s);
+  const w = scalePt(size2.width, s);
+  const h = scalePt(size2.height, s);
+  switch (node3.kind) {
+    case "start":
+      return [ellipse(nextId(), bx, by, w, h, "000000")];
+    case "end": {
+      const innerPad = Math.round(w * 0.28);
+      return [
+        ellipse(nextId(), bx, by, w, h, "FFFFFF", "000000"),
+        ellipse(nextId(), bx + innerPad, by + innerPad, w - 2 * innerPad, h - 2 * innerPad, "000000")
+      ];
+    }
+    case "choice": {
+      const look = stateLook(node3);
+      return [diamond(nextId(), bx, by, w, h, look.fill, look.line)];
+    }
+    case "fork":
+    case "join":
+      return [rect(nextId(), bx, by, w, h, "000000", void 0, node3.id)];
+    default: {
+      const description = node3.description ?? [];
+      const look = stateLook(node3);
+      if (description.length === 0) {
+        return [
+          rect(nextId(), bx, by, w, h, look.fill, look.line, node3.label, true),
+          textBoxLines(nextId(), bx, by, w, h, lines3(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
+            align: "ctr",
+            color: look.text,
+            bold: look.bold ?? false,
+            italic: look.italic ?? false
+          })
+        ];
+      }
+      const titleH = scalePt(NORMAL_H + extraLabelHeight(node3.label), s);
+      return [
+        rect(nextId(), bx, by, w, h, look.fill, look.line, node3.label, true),
+        textBoxLines(nextId(), bx, by, w, titleH, lines3(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
+          align: "ctr",
+          color: look.text,
+          bold: look.bold ?? true,
+          italic: look.italic ?? false
+        }),
+        textBoxLines(nextId(), bx + scalePt(PAD_X3 / 2, s), by + titleH, w - scalePt(PAD_X3, s), h - titleH, description, scaledFontSizeHalfPt(DESC_SIZE_HALFPT, s), {
+          color: look.text
+        })
+      ];
+    }
+  }
+}
+function selfLoop(nextId, cx, cy, size2, s) {
+  const x0 = cx + size2.width / 2;
+  const x1 = x0 + SELF_LOOP_W;
+  const y1 = cy - size2.height / 4;
+  const y2 = cy + size2.height / 4;
+  const width = scaledLineWidthEmu(9525, s);
+  const segment = (ax, ay, bx, by, head) => connector(nextId(), scalePt(ax, s), scalePt(ay, s), scalePt(bx, s), scalePt(by, s), LINE_COLOR2, width, "solid", "none", MARKER_SIZE, head ? "triangle" : "none", MARKER_SIZE);
+  return [segment(x0, y1, x1, y1, false), segment(x1, y1, x1, y2, false), segment(x1, y2, x0, y2, true)];
+}
+function compositeShapes(nextId, node3, f, dx, dy, s) {
+  const x = scalePt(f.x + dx, s);
+  const y = scalePt(f.y + dy, s);
+  const w = scalePt(f.width, s);
+  const h = scalePt(f.height, s);
+  const titleH = scalePt(COMPOSITE_TITLE_H + extraLabelHeight(node3.label), s);
+  const inset = scalePt(COMPOSITE_INSET, s);
+  const look = stateLook(node3);
+  return [
+    rect(nextId(), x, y, w, h, look.fill, look.line, node3.label, true, COMPOSITE_RADIUS / Math.max(1, Math.min(f.width, f.height)) * 1e5),
+    rect(nextId(), x + inset, y + titleH, w - 2 * inset, h - titleH - inset, "FFFFFF", look.line, `${node3.label} content`),
+    textBoxLines(nextId(), x, y, w, titleH, lines3(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
+      align: "ctr",
+      color: look.text,
+      bold: look.bold ?? true,
+      italic: look.italic ?? false
+    })
+  ];
+}
+function translateStateDiagramToOoxml(chart, options = {}) {
+  if (chart.states.length === 0) {
+    return [
+      '<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">',
+      '  <w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr>',
+      "  <w:r>",
+      '    <w:rPr><w:i/><w:color w:val="808080"/><w:sz w:val="18"/></w:rPr>',
+      '    <w:t xml:space="preserve">This state diagram has no content to render.</w:t>',
+      "  </w:r>",
+      "</w:p>"
+    ].join("\n");
+  }
+  const laid = layoutStateDiagram(chart, WORD_METRICS, options);
+  const { frames, nesting } = laid;
+  const PAD17 = 24;
+  const canvasW = laid.width + 2 * PAD17;
+  const canvasH = laid.height + 2 * PAD17;
+  const dx = PAD17;
+  const dy = PAD17;
+  const { scale: s } = scaledExtent(canvasW, canvasH, options);
+  const nextId = createIdAllocator();
+  const parts2 = [];
+  const lineWidth = scaledLineWidthEmu(9525, s);
+  for (const node3 of chart.states) {
+    const f = frames.get(node3.id);
+    if (f && nesting.isComposite(node3.id))
+      parts2.push(...compositeShapes(nextId, node3, f, dx, dy, s));
+  }
+  for (const [index, f] of laid.notes) {
+    const note3 = chart.notes[index];
+    const target = frames.get(note3.for);
+    if (target) {
+      const nc = centre2(f);
+      const tc = centre2(target);
+      const a = edgePoint(nc.x, nc.y, f.width / 2, f.height / 2, tc.x, tc.y);
+      const b = edgePoint(tc.x, tc.y, target.width / 2, target.height / 2, nc.x, nc.y);
+      parts2.push(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), NOTE_LINE2, lineWidth, "dash", "none", "sm", "none", "sm"));
+    }
+    parts2.push(boxShape(nextId(), scalePt(f.x + dx, s), scalePt(f.y + dy, s), scalePt(f.width, s), scalePt(f.height, s), note3.lines.length > 0 ? note3.lines : [""], { fill: NOTE_FILL2, line: NOTE_LINE2, color: "000000", align: "left", prst: "foldedCorner" }, NOTE_FONT_PX2, s));
+  }
+  for (const d of laid.dividers) {
+    parts2.push(connector(nextId(), scalePt(d.x1 + dx, s), scalePt(d.y1 + dy, s), scalePt(d.x2 + dx, s), scalePt(d.y2 + dy, s), LINE_COLOR2, lineWidth, "dash", "none", "sm", "none", "sm"));
+  }
+  for (const [transitionIndex, route] of transitionRoutes(chart, laid, WORD_METRICS)) {
+    const t = chart.transitions[transitionIndex];
+    if (t.from === t.to) {
+      const f = frames.get(t.from);
+      const c = centre2(f);
+      parts2.push(...selfLoop(nextId, c.x + dx, c.y + dy, f, s));
+    }
+    const { path, label: at } = route;
+    for (let k = 0; k + 1 < path.length; k++) {
+      const a = path[k];
+      const b = path[k + 1];
+      const last = k + 2 === path.length;
+      parts2.push(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), LINE_COLOR2, lineWidth, "solid", "none", MARKER_SIZE, last ? "triangle" : "none", MARKER_SIZE));
+    }
+    if (t.label && at) {
+      parts2.push(textBoxLines(nextId(), scalePt(at.x + dx, s), scalePt(at.y + dy, s), scalePt(at.width, s), scalePt(at.height, s), lines3(t.label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
+        align: at.align
+      }));
+    }
+  }
+  for (const node3 of chart.states) {
+    const f = frames.get(node3.id);
+    if (!f || nesting.isComposite(node3.id))
+      continue;
+    parts2.push(...nodeShapes(nextId, node3, f, f.x + dx, f.y + dy, s));
+  }
+  const content2 = parts2.join("\n");
+  const docPrId = nextId();
+  return wrapDrawingCanvas(content2, canvasW, canvasH, docPrId, "State diagram", options);
+}
+var LINE_COLOR2, FILL, LABEL_FONT_PX2, LABEL_SIZE_HALFPT2, EDGE_LABEL_SIZE_HALFPT, EDGE_LABEL_FONT_PX, DESC_FONT_PX, DESC_SIZE_HALFPT, COMPOSITE_INSET, COMPOSITE_RADIUS, NOTE_FILL2, NOTE_LINE2, NOTE_FONT_PX2, WORD_METRICS, MARKER_SIZE;
+var init_translator5 = __esm({
+  "packages/core/dist/diagrams/state-diagram/translator.js"() {
+    "use strict";
+    init_layout3();
+    init_boxes();
+    init_xml_escape();
+    init_text_color();
+    init_layout();
+    init_canvas();
+    init_graph_shapes();
+    LINE_COLOR2 = "2F5496";
+    FILL = "D9E2F3";
+    LABEL_FONT_PX2 = 11;
+    LABEL_SIZE_HALFPT2 = 18;
+    EDGE_LABEL_SIZE_HALFPT = 16;
+    EDGE_LABEL_FONT_PX = pxFromHalfPt(EDGE_LABEL_SIZE_HALFPT);
+    DESC_FONT_PX = 10;
+    DESC_SIZE_HALFPT = 16;
+    COMPOSITE_INSET = 4;
+    COMPOSITE_RADIUS = 8;
+    NOTE_FILL2 = "FFF5AD";
+    NOTE_LINE2 = "AAAA33";
+    NOTE_FONT_PX2 = 11;
+    WORD_METRICS = { labelPx: LABEL_FONT_PX2, descriptionPx: DESC_FONT_PX, transitionPx: EDGE_LABEL_FONT_PX, notePx: NOTE_FONT_PX2, fontWidth: 1 };
+    MARKER_SIZE = "sm";
   }
 });
 
@@ -25058,6 +25148,308 @@ var init_parser8 = __esm({
   }
 });
 
+// packages/core/dist/diagrams/er-diagram/layout.js
+function labelWidth2(label, metrics) {
+  return estimateTextWidth(label, metrics.labelPx) * metrics.fontWidth + 2 * LABEL_PAD;
+}
+function layoutFlat(chart, sizes, metrics, limits) {
+  const g = new import_dagre5.default.graphlib.Graph({ multigraph: true });
+  g.setGraph({ rankdir: chart.direction === void 0 || chart.direction === "TD" ? "TB" : chart.direction, nodesep: 50, ranksep: 70, marginx: 0, marginy: 0 });
+  g.setDefaultEdgeLabel(() => ({}));
+  for (const entity of chart.entities) {
+    const size2 = sizes.get(entity.id);
+    g.setNode(nodeKey(entity.id), { width: size2.width, height: size2.height });
+  }
+  chart.relationships.forEach((rel, i) => {
+    if (rel.from === rel.to)
+      return;
+    if (!g.hasNode(nodeKey(rel.from)) || !g.hasNode(nodeKey(rel.to)))
+      return;
+    g.setEdge(nodeKey(rel.from), nodeKey(rel.to), rel.label ? { width: labelWidth2(rel.label, metrics), height: LABEL_ROOM_H, labelpos: "c" } : {}, String(i));
+  });
+  layoutWithinLimits(g, limits);
+  const frames = /* @__PURE__ */ new Map();
+  for (const entity of chart.entities) {
+    const n2 = g.node(nodeKey(entity.id));
+    const size2 = sizes.get(entity.id);
+    frames.set(entityKey(entity.id), { x: n2.x - size2.width / 2, y: n2.y - size2.height / 2, width: size2.width, height: size2.height });
+  }
+  const routes = /* @__PURE__ */ new Map();
+  for (const e of g.edges()) {
+    const points2 = g.edge(e).points;
+    if (points2 && points2.length >= 2)
+      routes.set(Number(e.name), points2);
+  }
+  return { frames, routes };
+}
+function drawableGroups(chart) {
+  const byId = /* @__PURE__ */ new Map();
+  for (const g of chart.groups ?? [])
+    if (!byId.has(g.id))
+      byId.set(g.id, g);
+  const parentOf = /* @__PURE__ */ new Map();
+  for (const g of byId.values()) {
+    let parent = g.parent !== void 0 && byId.has(g.parent) && g.parent !== g.id ? g.parent : void 0;
+    const seen = /* @__PURE__ */ new Set([g.id]);
+    for (let at = parent; at !== void 0; at = byId.get(at)?.parent) {
+      if (seen.has(at)) {
+        parent = void 0;
+        break;
+      }
+      seen.add(at);
+    }
+    parentOf.set(g.id, parent);
+  }
+  return parentOf;
+}
+function layoutGrouped(chart, sizes, parentOf, limits) {
+  const labelOf = new Map((chart.groups ?? []).map((g) => [g.id, g.label]));
+  const directionOf = new Map((chart.groups ?? []).map((g) => [g.id, g.direction]));
+  const subgraphs = [...parentOf.keys()].map((id) => ({
+    id: nodeKey(id),
+    title: labelOf.get(id) ?? id,
+    nodeIds: chart.entities.filter((e) => e.group === id && !parentOf.has(e.id)).map((e) => nodeKey(e.id)),
+    subgraphIds: [...parentOf].filter(([, parent]) => parent === id).map(([child3]) => nodeKey(child3)),
+    ...directionOf.get(id) ? { direction: directionOf.get(id) } : {}
+  }));
+  const entities = chart.entities.filter((e) => !parentOf.has(e.id));
+  const linking = [...chart.relationships.entries()].filter(([, r]) => r.from !== r.to);
+  const flowchart2 = {
+    direction: chart.direction ?? "TD",
+    nodes: entities.map((e) => ({ id: nodeKey(e.id), label: "", labelRuns: [], shape: "rect" })),
+    edges: linking.map(([, r]) => ({
+      from: nodeKey(r.from),
+      to: nodeKey(r.to),
+      type: "line",
+      label: r.label ?? null,
+      labelRuns: r.label ? [{ text: r.label }] : null
+    })),
+    subgraphs
+  };
+  const nodeSizes = new Map(entities.map((e) => [nodeKey(e.id), sizes.get(e.id)]));
+  const laid = layout(flowchart2, { ...limits, nodeSizes });
+  const frames = /* @__PURE__ */ new Map();
+  for (const e of entities) {
+    const box3 = laid.nodes[nodeKey(e.id)];
+    if (box3)
+      frames.set(entityKey(e.id), box3);
+  }
+  for (const id of parentOf.keys()) {
+    const box3 = laid.subgraphs[nodeKey(id)];
+    if (box3)
+      frames.set(groupKey(id), box3);
+  }
+  const routes = /* @__PURE__ */ new Map();
+  laid.edges.forEach((points2, i) => {
+    if (points2.length >= 2)
+      routes.set(linking[i][0], points2);
+  });
+  return { frames, routes };
+}
+function loopSide(direction) {
+  return direction === "LR" || direction === "RL" ? "bottom" : "right";
+}
+function loopRooms(chart, sideOf, metrics) {
+  const rooms = /* @__PURE__ */ new Map();
+  for (const rel of chart.relationships) {
+    if (rel.from !== rel.to)
+      continue;
+    const label = !rel.label ? 0 : sideOf(rel.from) === "right" ? labelWidth2(rel.label, metrics) : LABEL_BOX_H;
+    const room = SELF_LOOP_REACH + label;
+    rooms.set(rel.from, Math.max(rooms.get(rel.from) ?? 0, room));
+  }
+  return rooms;
+}
+function loopPath(f, side, index, count) {
+  const slice = (side === "right" ? f.height : f.width) / count;
+  const middle = (side === "right" ? f.y : f.x) + slice * (index + 0.5);
+  const half = Math.min(SELF_LOOP_HALF, slice * 0.3);
+  const border = side === "right" ? f.x + f.width : f.y + f.height;
+  const outer = border + SELF_LOOP_REACH;
+  const points2 = [
+    [border, middle - half],
+    [outer, middle - half],
+    [outer, middle + half],
+    [border, middle + half]
+  ];
+  return points2.map(([out, along]) => side === "right" ? { x: out, y: along } : { x: along, y: out });
+}
+function labelBox2(label, route, metrics) {
+  const width = labelWidth2(label, metrics);
+  const at = pointAlongPath(route.path, route.labelAt);
+  return {
+    x: route.loop === "right" ? at.x + 1 : at.x - width / 2,
+    y: route.loop === "bottom" ? at.y + 1 : at.y - LABEL_BOX_H / 2,
+    width,
+    height: LABEL_BOX_H
+  };
+}
+function layoutErDiagram(chart, sizeOf, metrics, limits = {}) {
+  const groupDirection = new Map((chart.groups ?? []).map((g) => [g.id, g.direction]));
+  const loopSides = new Map(chart.entities.map((e) => [e.id, loopSide((e.group === void 0 ? void 0 : groupDirection.get(e.group)) ?? chart.direction)]));
+  const sideOf = (id) => loopSides.get(id) ?? "right";
+  const rooms = loopRooms(chart, sideOf, metrics);
+  const roomOf = (id) => {
+    const room = rooms.get(id) ?? 0;
+    return sideOf(id) === "right" ? { width: room, height: 0 } : { width: 0, height: room };
+  };
+  const sizes = new Map(chart.entities.map((entity) => {
+    const { width, height } = sizeOf(entity);
+    const room = roomOf(entity.id);
+    return [entity.id, { width: width + room.width, height: height + room.height }];
+  }));
+  const parentOf = drawableGroups(chart);
+  const raw2 = parentOf.size === 0 ? layoutFlat(chart, sizes, metrics, limits) : layoutGrouped(chart, sizes, parentOf, limits);
+  const entityFrames = /* @__PURE__ */ new Map();
+  for (const { id } of chart.entities) {
+    const f = parentOf.has(id) ? void 0 : raw2.frames.get(entityKey(id));
+    if (f)
+      entityFrames.set(id, { x: f.x, y: f.y, width: f.width - roomOf(id).width, height: f.height - roomOf(id).height });
+  }
+  const groupFrames = /* @__PURE__ */ new Map();
+  for (const id of parentOf.keys()) {
+    const f = raw2.frames.get(groupKey(id));
+    if (f)
+      groupFrames.set(id, f);
+  }
+  const entityGroup = new Map(chart.entities.map((e) => [e.id, e.group]));
+  const holdersOf = (id) => {
+    const out = [];
+    let at = parentOf.has(id) ? parentOf.get(id) : entityGroup.get(id);
+    for (const seen = /* @__PURE__ */ new Set(); at !== void 0 && parentOf.has(at) && !seen.has(at); at = parentOf.get(at)) {
+      seen.add(at);
+      out.push(at);
+    }
+    return out;
+  };
+  const byId = new Map((chart.groups ?? []).map((g) => [g.id, g]));
+  const groups = [...parentOf.keys()].sort((a, b) => holdersOf(a).length - holdersOf(b).length).map((id) => {
+    const parent = parentOf.get(id);
+    return { group: byId.get(id), ...parent === void 0 ? {} : { parent } };
+  });
+  const routes = relationshipRoutes(chart, { entityFrames, groupFrames, holdersOf }, sideOf, raw2.routes, metrics);
+  const extent = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+  const extend = (p, margin) => {
+    extent.minX = Math.min(extent.minX, p.x + margin);
+    extent.minY = Math.min(extent.minY, p.y + margin);
+    extent.maxX = Math.max(extent.maxX, p.x - margin);
+    extent.maxY = Math.max(extent.maxY, p.y - margin);
+  };
+  for (const f of [...entityFrames.values(), ...groupFrames.values()]) {
+    extend(f, 0);
+    extend({ x: f.x + f.width, y: f.y + f.height }, 0);
+  }
+  for (const { path, label } of routes.values()) {
+    for (const p of path)
+      extend(p, DRAWING_MARGIN);
+    if (!label)
+      continue;
+    extend({ x: label.x + LABEL_PAD, y: label.y }, DRAWING_MARGIN);
+    extend({ x: label.x + label.width - LABEL_PAD, y: label.y + label.height }, DRAWING_MARGIN);
+  }
+  return { entityFrames, groups, groupFrames, routes, holdersOf, extent };
+}
+function relationshipRoutes(chart, placed2, sideOf, laidOut, metrics) {
+  const { entityFrames, groupFrames, holdersOf } = placed2;
+  const frameOf2 = (id) => groupFrames.get(id) ?? entityFrames.get(id);
+  const entityBoxes = [...entityFrames.values()];
+  const pairs = /* @__PURE__ */ new Map();
+  chart.relationships.forEach((rel, i) => {
+    if (!frameOf2(rel.from) || !frameOf2(rel.to))
+      return;
+    const key = [rel.from, rel.to].sort().join("\0");
+    pairs.set(key, [...pairs.get(key) ?? [], i]);
+  });
+  const routes = /* @__PURE__ */ new Map();
+  for (const pair of pairs.values()) {
+    const rels = pair.map((i) => chart.relationships[i]);
+    const [firstId, secondId] = [rels[0].from, rels[0].to].sort();
+    if (firstId === secondId) {
+      pair.forEach((i, k) => {
+        const route = { path: loopPath(frameOf2(firstId), sideOf(firstId), k, pair.length), loop: sideOf(firstId), shifted: false, labelAt: 0.5 };
+        const { label } = rels[k];
+        if (label)
+          route.label = labelBox2(label, route, metrics);
+        routes.set(i, route);
+      });
+      continue;
+    }
+    const { ux, uy } = perpendicularUnit(centreOf(frameOf2(firstId)), centreOf(frameOf2(secondId)));
+    const widest3 = Math.max(...rels.map((rel) => rel.label ? labelWidth2(rel.label, metrics) : 0));
+    const facing = Math.min(...[firstId, secondId].map((id) => frameOf2(id).width * Math.abs(ux) + frameOf2(id).height * Math.abs(uy)));
+    const gap = Math.min(PARALLEL_GAP_MAX, Math.max(PARALLEL_GAP_MIN, widest3 / 2 + 2), 0.8 * facing / Math.max(1, rels.length - 1));
+    const straight = rels.map((rel, k) => {
+      const f = frameOf2(rel.from);
+      const t = frameOf2(rel.to);
+      const a = centreOf(f);
+      const b = centreOf(t);
+      const start = edgePoint(a.x, a.y, f.width / 2, f.height / 2, b.x, b.y);
+      const end = edgePoint(b.x, b.y, t.width / 2, t.height / 2, a.x, a.y);
+      const offset = parallelEdgeOffset(k, rels.length, gap);
+      if (offset === 0)
+        return [start, end];
+      const a2 = shiftPoint(a, ux, uy, offset);
+      const b2 = shiftPoint(b, ux, uy, offset);
+      return [borderExit(a, f, a2, b2) ?? start, borderExit(b, t, b2, a2) ?? end];
+    });
+    const own = /* @__PURE__ */ new Set([firstId, secondId, ...holdersOf(firstId), ...holdersOf(secondId)]);
+    const obstacles = [...entityFrames, ...groupFrames].filter(([id]) => !own.has(id)).map(([, f]) => f);
+    const routed = pair.every((i) => (laidOut.get(i)?.length ?? 0) >= 3) && straight.some(([p1, p2]) => obstacles.some((f) => segmentCrossesBox(p1, p2, f)));
+    const labels = [];
+    pair.forEach((i, k) => {
+      const rel = rels[k];
+      let path = straight[k];
+      if (routed) {
+        const f = frameOf2(rel.from);
+        const t = frameOf2(rel.to);
+        const inner = laidOut.get(i).slice(1, -1);
+        const firstBend = inner[0];
+        const lastBend = inner[inner.length - 1];
+        const a = centreOf(f);
+        const b = centreOf(t);
+        path = [
+          edgePoint(a.x, a.y, f.width / 2, f.height / 2, firstBend.x, firstBend.y),
+          ...inner,
+          edgePoint(b.x, b.y, t.width / 2, t.height / 2, lastBend.x, lastBend.y)
+        ];
+      }
+      const route = { path, shifted: rels.length > 1 && !routed, labelAt: 0.5 };
+      if (rel.label) {
+        const along = Math.min(0.8, Math.max(0.2, 0.5 + parallelEdgeOffset(k, rels.length, PARALLEL_LABEL_SPREAD)));
+        const preferred = rel.from === firstId ? along : 1 - along;
+        route.labelAt = labelFractionAlongPath(path, labelWidth2(rel.label, metrics), LABEL_BOX_H, [...entityBoxes, ...labels], preferred);
+        route.label = labelBox2(rel.label, route, metrics);
+        labels.push(route.label);
+      }
+      routes.set(i, route);
+    });
+  }
+  return new Map([...routes].sort(([a], [b]) => a - b));
+}
+var import_dagre5, DRAWING_MARGIN, LABEL_PAD, LABEL_BOX_H, LABEL_ROOM_H, PARALLEL_GAP_MIN, PARALLEL_GAP_MAX, PARALLEL_LABEL_SPREAD, SELF_LOOP_REACH, SELF_LOOP_HALF, entityKey, groupKey, centreOf;
+var init_layout4 = __esm({
+  "packages/core/dist/diagrams/er-diagram/layout.js"() {
+    "use strict";
+    import_dagre5 = __toESM(require_dagre(), 1);
+    init_graph_limits();
+    init_layout();
+    init_graph_shapes();
+    init_path_geometry();
+    DRAWING_MARGIN = 24;
+    LABEL_PAD = 6;
+    LABEL_BOX_H = 14;
+    LABEL_ROOM_H = 20;
+    PARALLEL_GAP_MIN = 24;
+    PARALLEL_GAP_MAX = 48;
+    PARALLEL_LABEL_SPREAD = 0.3;
+    SELF_LOOP_REACH = 26;
+    SELF_LOOP_HALF = 14;
+    entityKey = (id) => `e:${id}`;
+    groupKey = (id) => `g:${id}`;
+    centreOf = (f) => ({ x: f.x + f.width / 2, y: f.y + f.height / 2 });
+  }
+});
+
 // packages/core/dist/diagrams/er-diagram/translator.js
 function attributeDisplay(a) {
   const prefix = a.keys.length > 0 ? `${a.keys.join(",")} ` : "";
@@ -25101,100 +25493,6 @@ function entityShapes(nextId, entity, size2, x, y, s) {
   }
   return parts2;
 }
-function labelRoom(label) {
-  return { width: estimateTextWidth(label, LABEL_FONT_PX3) + 12, height: 20 };
-}
-function layoutFlat(chart, sizes, options) {
-  const g = new import_dagre5.default.graphlib.Graph({ multigraph: true });
-  g.setGraph({ rankdir: chart.direction === void 0 || chart.direction === "TD" ? "TB" : chart.direction, nodesep: 50, ranksep: 70, marginx: 0, marginy: 0 });
-  g.setDefaultEdgeLabel(() => ({}));
-  for (const entity of chart.entities) {
-    const size2 = sizes.get(entity.id);
-    g.setNode(nodeKey(entity.id), { width: size2.width, height: size2.height });
-  }
-  chart.relationships.forEach((rel, i) => {
-    if (!g.hasNode(nodeKey(rel.from)) || !g.hasNode(nodeKey(rel.to)))
-      return;
-    g.setEdge(nodeKey(rel.from), nodeKey(rel.to), rel.label ? { ...labelRoom(rel.label), labelpos: "c" } : {}, String(i));
-  });
-  layoutWithinLimits(g, options);
-  const frames = /* @__PURE__ */ new Map();
-  for (const entity of chart.entities) {
-    const n2 = g.node(nodeKey(entity.id));
-    const size2 = sizes.get(entity.id);
-    frames.set(entityKey(entity.id), { x: n2.x - size2.width / 2, y: n2.y - size2.height / 2, width: size2.width, height: size2.height });
-  }
-  const routes = /* @__PURE__ */ new Map();
-  for (const e of g.edges()) {
-    const points2 = g.edge(e).points;
-    if (points2 && points2.length >= 2)
-      routes.set(Number(e.name), points2);
-  }
-  return { frames, routes };
-}
-function drawableGroups(chart) {
-  const byId = /* @__PURE__ */ new Map();
-  for (const g of chart.groups ?? [])
-    if (!byId.has(g.id))
-      byId.set(g.id, g);
-  const parentOf = /* @__PURE__ */ new Map();
-  for (const g of byId.values()) {
-    let parent = g.parent !== void 0 && byId.has(g.parent) && g.parent !== g.id ? g.parent : void 0;
-    const seen = /* @__PURE__ */ new Set([g.id]);
-    for (let at = parent; at !== void 0; at = byId.get(at)?.parent) {
-      if (seen.has(at)) {
-        parent = void 0;
-        break;
-      }
-      seen.add(at);
-    }
-    parentOf.set(g.id, parent);
-  }
-  return parentOf;
-}
-function layoutGrouped(chart, sizes, parentOf, options) {
-  const labelOf = new Map((chart.groups ?? []).map((g) => [g.id, g.label]));
-  const directionOf = new Map((chart.groups ?? []).map((g) => [g.id, g.direction]));
-  const subgraphs = [...parentOf.keys()].map((id) => ({
-    id,
-    title: labelOf.get(id) ?? id,
-    nodeIds: chart.entities.filter((e) => e.group === id && !parentOf.has(e.id)).map((e) => e.id),
-    subgraphIds: [...parentOf].filter(([, parent]) => parent === id).map(([child3]) => child3),
-    ...directionOf.get(id) ? { direction: directionOf.get(id) } : {}
-  }));
-  const entities = chart.entities.filter((e) => !parentOf.has(e.id));
-  const flowchart2 = {
-    direction: chart.direction ?? "TD",
-    nodes: entities.map((e) => ({ id: e.id, label: "", labelRuns: [], shape: "rect" })),
-    edges: chart.relationships.map((r) => ({
-      from: r.from,
-      to: r.to,
-      type: "line",
-      label: r.label ?? null,
-      labelRuns: r.label ? [{ text: r.label }] : null
-    })),
-    subgraphs
-  };
-  const nodeSizes = new Map(entities.map((e) => [e.id, sizes.get(e.id)]));
-  const laid = layout(flowchart2, { ...options, nodeSizes });
-  const frames = /* @__PURE__ */ new Map();
-  for (const e of entities) {
-    const box3 = laid.nodes[e.id];
-    if (box3)
-      frames.set(entityKey(e.id), box3);
-  }
-  for (const id of parentOf.keys()) {
-    const box3 = laid.subgraphs[id];
-    if (box3)
-      frames.set(groupKey(id), box3);
-  }
-  const routes = /* @__PURE__ */ new Map();
-  laid.edges.forEach((points2, i) => {
-    if (points2.length >= 2)
-      routes.set(i, points2);
-  });
-  return { frames, routes };
-}
 function groupShapes(nextId, group2, f, dx, dy, s) {
   const x = scalePt(f.x + dx, s);
   const y = scalePt(f.y + dy, s);
@@ -25220,20 +25518,9 @@ function translateErDiagramToOoxml(chart, options = {}) {
   const sizes = /* @__PURE__ */ new Map();
   for (const entity of chart.entities)
     sizes.set(entity.id, sizeForEntity(entity));
-  const parentOf = drawableGroups(chart);
-  const { frames, routes } = parentOf.size === 0 ? layoutFlat(chart, sizes, options) : layoutGrouped(chart, sizes, parentOf, options);
-  const frameOf2 = (id) => frames.get(parentOf.has(id) ? groupKey(id) : entityKey(id));
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const f of frames.values()) {
-    minX = Math.min(minX, f.x);
-    maxX = Math.max(maxX, f.x + f.width);
-    minY = Math.min(minY, f.y);
-    maxY = Math.max(maxY, f.y + f.height);
-  }
-  const PAD17 = 24;
+  const placed2 = layoutErDiagram(chart, (entity) => sizes.get(entity.id), METRICS, options);
+  const { minX, minY, maxX, maxY } = placed2.extent;
+  const PAD17 = DRAWING_MARGIN;
   const canvasW = maxX - minX + 2 * PAD17;
   const canvasH = maxY - minY + 2 * PAD17;
   const dx = -minX + PAD17;
@@ -25242,70 +25529,29 @@ function translateErDiagramToOoxml(chart, options = {}) {
   const nextId = createIdAllocator();
   const parts2 = [];
   const labelTexts = [];
-  const depth = (id) => {
-    let d = 0;
-    for (let at = parentOf.get(id); at !== void 0; at = parentOf.get(at))
-      d++;
-    return d;
-  };
-  const byId = new Map((chart.groups ?? []).map((g) => [g.id, g]));
-  for (const id of [...parentOf.keys()].sort((a, b) => depth(a) - depth(b))) {
-    const f = frames.get(groupKey(id));
+  for (const { group: group2 } of placed2.groups) {
+    const f = placed2.groupFrames.get(group2.id);
     if (f)
-      parts2.push(...groupShapes(nextId, byId.get(id), f, dx, dy, s));
+      parts2.push(...groupShapes(nextId, group2, f, dx, dy, s));
   }
-  const holders = (id) => {
-    const out = [];
-    let at = parentOf.has(id) ? id : chart.entities.find((e) => e.id === id)?.group;
-    for (const seen = /* @__PURE__ */ new Set(); at !== void 0 && parentOf.has(at) && !seen.has(at); at = parentOf.get(at)) {
-      seen.add(at);
-      out.push(at);
-    }
-    return out;
-  };
   const lineWidth = scaledLineWidthEmu(9525, s);
-  chart.relationships.forEach((rel, i) => {
-    const fFrom = frameOf2(rel.from);
-    const fTo = frameOf2(rel.to);
-    if (!fFrom || !fTo)
-      return;
-    const nFrom = { x: fFrom.x + fFrom.width / 2, y: fFrom.y + fFrom.height / 2 };
-    const nTo = { x: fTo.x + fTo.width / 2, y: fTo.y + fTo.height / 2 };
-    const p1 = edgePoint(nFrom.x, nFrom.y, fFrom.width / 2, fFrom.height / 2, nTo.x, nTo.y);
-    const p2 = edgePoint(nTo.x, nTo.y, fTo.width / 2, fTo.height / 2, nFrom.x, nFrom.y);
-    const own = /* @__PURE__ */ new Set([rel.from, rel.to, ...holders(rel.from), ...holders(rel.to)]);
-    const obstacles = [
-      ...chart.entities.filter((e) => !own.has(e.id) && !parentOf.has(e.id)).map((e) => frames.get(entityKey(e.id))),
-      ...[...parentOf.keys()].filter((id) => !own.has(id)).map((id) => frames.get(groupKey(id)))
-    ].filter((f) => f !== void 0);
-    const route = routes.get(i);
-    let path = [p1, p2];
-    if (route !== void 0 && route.length >= 3 && obstacles.some((f) => segmentCrossesBox(p1, p2, f))) {
-      const inner = route.slice(1, -1);
-      const firstBend = inner[0];
-      const lastBend = inner[inner.length - 1];
-      path = [
-        edgePoint(nFrom.x, nFrom.y, fFrom.width / 2, fFrom.height / 2, firstBend.x, firstBend.y),
-        ...inner,
-        edgePoint(nTo.x, nTo.y, fTo.width / 2, fTo.height / 2, lastBend.x, lastBend.y)
-      ];
-    }
+  for (const [i, { path, label }] of placed2.routes) {
+    const rel = chart.relationships[i];
     for (let k = 0; k + 1 < path.length; k++) {
       const a = path[k];
       const b = path[k + 1];
       parts2.push(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), LINE_COLOR3, lineWidth, rel.identifying ? "solid" : "dash", k === 0 ? MARKER_BY_CARDINALITY[rel.fromCardinality] : "none", "lg", k + 2 === path.length ? MARKER_BY_CARDINALITY[rel.toCardinality] : "none", "lg"));
     }
-    if (rel.label) {
-      const { width: labelWidth2, height: labelH } = labelRoom(rel.label);
-      const entityBoxes = chart.entities.filter((e) => !parentOf.has(e.id)).map((e) => frames.get(entityKey(e.id))).filter((f) => f !== void 0);
-      const mid = labelCenterAlongPath(path, labelWidth2, LABEL_BG_H2, entityBoxes);
-      parts2.push(rect(nextId(), scalePt(mid.x + dx - labelWidth2 / 2, s), scalePt(mid.y + dy - LABEL_BG_H2 / 2, s), scalePt(labelWidth2, s), scalePt(LABEL_BG_H2, s), "FFFFFF", void 0, `${rel.label} background`));
-      labelTexts.push(textBoxLines(nextId(), scalePt(mid.x + dx - labelWidth2 / 2, s), scalePt(mid.y + dy - labelH / 2, s), scalePt(labelWidth2, s), scalePt(labelH, s), [rel.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT3, s), { align: "ctr" }));
+    if (rel.label && label) {
+      const { width } = label;
+      const mid = { x: label.x + width / 2, y: label.y + label.height / 2 };
+      parts2.push(rect(nextId(), scalePt(mid.x + dx - width / 2, s), scalePt(mid.y + dy - LABEL_BG_H2 / 2, s), scalePt(width, s), scalePt(LABEL_BG_H2, s), "FFFFFF", void 0, `${rel.label} background`));
+      labelTexts.push(textBoxLines(nextId(), scalePt(mid.x + dx - width / 2, s), scalePt(mid.y + dy - LABEL_H2 / 2, s), scalePt(width, s), scalePt(LABEL_H2, s), [rel.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT3, s), { align: "ctr" }));
     }
-  });
+  }
   parts2.push(...labelTexts);
   for (const entity of chart.entities) {
-    const f = parentOf.has(entity.id) ? void 0 : frames.get(entityKey(entity.id));
+    const f = placed2.entityFrames.get(entity.id);
     if (f)
       parts2.push(...entityShapes(nextId, entity, sizes.get(entity.id), f.x + dx, f.y + dy, s));
   }
@@ -25313,19 +25559,17 @@ function translateErDiagramToOoxml(chart, options = {}) {
   const docPrId = nextId();
   return wrapDrawingCanvas(content2, canvasW, canvasH, docPrId, "ER diagram", options);
 }
-var import_dagre5, LINE_COLOR3, TITLE_FILL2, TITLE_FONT_PX2, ATTR_FONT_PX, TITLE_SIZE_HALFPT2, ATTR_SIZE_HALFPT, LABEL_SIZE_HALFPT3, LABEL_FONT_PX3, LABEL_BG_H2, TITLE_H2, ROW_H2, COMPARTMENT_PAD_Y2, PAD_X4, GROUP_FILL, GROUP_LINE, GROUP_TITLE_SIZE_HALFPT, MARKER_BY_CARDINALITY, entityKey, groupKey;
+var LINE_COLOR3, TITLE_FILL2, TITLE_FONT_PX2, ATTR_FONT_PX, TITLE_SIZE_HALFPT2, ATTR_SIZE_HALFPT, LABEL_SIZE_HALFPT3, METRICS, LABEL_H2, LABEL_BG_H2, TITLE_H2, ROW_H2, COMPARTMENT_PAD_Y2, PAD_X4, GROUP_FILL, GROUP_LINE, GROUP_TITLE_SIZE_HALFPT, MARKER_BY_CARDINALITY;
 var init_translator6 = __esm({
   "packages/core/dist/diagrams/er-diagram/translator.js"() {
     "use strict";
-    import_dagre5 = __toESM(require_dagre(), 1);
-    init_graph_limits();
+    init_layout4();
     init_layout();
     init_canvas();
     init_graph_shapes();
     init_boxes();
     init_xml_escape();
     init_text_color();
-    init_path_geometry();
     LINE_COLOR3 = "2F5496";
     TITLE_FILL2 = "D9E2F3";
     TITLE_FONT_PX2 = 13;
@@ -25333,7 +25577,8 @@ var init_translator6 = __esm({
     TITLE_SIZE_HALFPT2 = 22;
     ATTR_SIZE_HALFPT = 18;
     LABEL_SIZE_HALFPT3 = 16;
-    LABEL_FONT_PX3 = pxFromHalfPt(LABEL_SIZE_HALFPT3);
+    METRICS = { labelPx: pxFromHalfPt(LABEL_SIZE_HALFPT3), fontWidth: 1 };
+    LABEL_H2 = 20;
     LABEL_BG_H2 = 14;
     TITLE_H2 = 32;
     ROW_H2 = 16;
@@ -25348,8 +25593,6 @@ var init_translator6 = __esm({
       "one-or-many": "triangle",
       "zero-or-many": "diamond"
     };
-    entityKey = (id) => `e:${id}`;
-    groupKey = (id) => `g:${id}`;
   }
 });
 
@@ -25659,7 +25902,7 @@ var init_parser9 = __esm({
 
 // packages/core/dist/diagrams/requirement-diagram/translator.js
 function relationshipLabelWidth(type) {
-  return estimateTextWidth(`\xAB${type}\xBB`, LABEL_FONT_PX4) + 8;
+  return estimateTextWidth(`\xAB${type}\xBB`, LABEL_FONT_PX3) + 8;
 }
 function fieldLine(label, value) {
   if (value === void 0 || value.length === 0)
@@ -25865,9 +26108,9 @@ function translateRequirementDiagramToOoxml(chart, options = {}) {
     const alongShift = count > 1 ? (index - (count - 1) / 2) * alongStepPx : 0;
     const midX = (p1.x + p2.x) / 2 + canonicalDx / canonicalLen * alongShift;
     const midY = (p1.y + p2.y) / 2 + canonicalDy / canonicalLen * alongShift;
-    const labelWidth2 = relationshipLabelWidth(rel.type);
-    parts2.push(rect(nextId(), scalePt(midX + dx - labelWidth2 / 2, s), scalePt(midY + dy - LABEL_BG_H3 / 2, s), scalePt(labelWidth2, s), scalePt(LABEL_BG_H3, s), "FFFFFF", void 0, `${label} background`));
-    labelTexts.push(textBoxLines(nextId(), scalePt(midX + dx - labelWidth2 / 2, s), scalePt(midY + dy - 10, s), scalePt(labelWidth2, s), scalePt(20, s), [label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT4, s), { align: "ctr" }));
+    const labelWidth3 = relationshipLabelWidth(rel.type);
+    parts2.push(rect(nextId(), scalePt(midX + dx - labelWidth3 / 2, s), scalePt(midY + dy - LABEL_BG_H3 / 2, s), scalePt(labelWidth3, s), scalePt(LABEL_BG_H3, s), "FFFFFF", void 0, `${label} background`));
+    labelTexts.push(textBoxLines(nextId(), scalePt(midX + dx - labelWidth3 / 2, s), scalePt(midY + dy - 10, s), scalePt(labelWidth3, s), scalePt(20, s), [label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT4, s), { align: "ctr" }));
   });
   parts2.push(...labelTexts);
   for (const [name, content2] of boxContents) {
@@ -25879,7 +26122,7 @@ function translateRequirementDiagramToOoxml(chart, options = {}) {
   const docPrId = nextId();
   return wrapDrawingCanvas(contentXml, canvasW, canvasH, docPrId, "Requirement diagram", options);
 }
-var import_dagre6, LINE_COLOR4, TITLE_FILL3, TITLE_FONT_PX3, BODY_FONT_PX, TITLE_SIZE_HALFPT3, BODY_SIZE_HALFPT, LABEL_SIZE_HALFPT4, LABEL_FONT_PX4, LABEL_BG_H3, LABEL_ALONG_STEP_PX, NAME_ROW_H, ROW_H3, COMPARTMENT_PAD_Y3, PAD_X5, CONTAINS_MARKER_PX, RANKDIR3, TYPE_DISPLAY;
+var import_dagre6, LINE_COLOR4, TITLE_FILL3, TITLE_FONT_PX3, BODY_FONT_PX, TITLE_SIZE_HALFPT3, BODY_SIZE_HALFPT, LABEL_SIZE_HALFPT4, LABEL_FONT_PX3, LABEL_BG_H3, LABEL_ALONG_STEP_PX, NAME_ROW_H, ROW_H3, COMPARTMENT_PAD_Y3, PAD_X5, CONTAINS_MARKER_PX, RANKDIR3, TYPE_DISPLAY;
 var init_translator7 = __esm({
   "packages/core/dist/diagrams/requirement-diagram/translator.js"() {
     "use strict";
@@ -25898,7 +26141,7 @@ var init_translator7 = __esm({
     TITLE_SIZE_HALFPT3 = 22;
     BODY_SIZE_HALFPT = 18;
     LABEL_SIZE_HALFPT4 = 16;
-    LABEL_FONT_PX4 = 11;
+    LABEL_FONT_PX3 = 11;
     LABEL_BG_H3 = 14;
     LABEL_ALONG_STEP_PX = 16;
     NAME_ROW_H = 22;
@@ -26729,7 +26972,7 @@ function layoutArchitecture(chart, m, limits = {}) {
   return { nodes, frames: ordered, width, height, warnings };
 }
 var STEP, axisOf, UnionFind;
-var init_layout3 = __esm({
+var init_layout5 = __esm({
   "packages/core/dist/diagrams/architecture-diagram/layout.js"() {
     "use strict";
     init_graph_limits();
@@ -26819,22 +27062,22 @@ function port(p, side) {
       return { x: p.cx, y: p.cy + half };
   }
 }
-function onFrame(point, side, frame2) {
+function onFrame(point, side, frame) {
   switch (side) {
     case "L":
-      return { x: frame2.x, y: point.y };
+      return { x: frame.x, y: point.y };
     case "R":
-      return { x: frame2.x + frame2.w, y: point.y };
+      return { x: frame.x + frame.w, y: point.y };
     case "T":
-      return { x: point.x, y: frame2.y };
+      return { x: point.x, y: frame.y };
     case "B":
-      return { x: point.x, y: frame2.y + frame2.h };
+      return { x: point.x, y: frame.y + frame.h };
   }
 }
 function translateArchitectureDiagramToOoxml(chart, options = {}, warnings) {
   if (chart.nodes.length === 0)
     return noteParagraph("This architecture diagram has no content to render.");
-  const laid = layoutArchitecture(chart, METRICS, options);
+  const laid = layoutArchitecture(chart, METRICS2, options);
   warnings?.push(...laid.warnings);
   const unknownIcons = [...new Set(chart.nodes.map((n2) => n2.icon).filter((i) => i !== void 0 && !BUILT_IN_ICONS.has(i)))];
   if (unknownIcons.length > 0) {
@@ -26845,17 +27088,17 @@ function translateArchitectureDiagramToOoxml(chart, options = {}, warnings) {
   const { scale: s } = scaledExtent(canvasW, canvasH, options);
   const S = (px2) => scalePt(px2 + CANVAS_PAD, s);
   const L = (px2) => scalePt(px2, s);
-  const sz = (pt3) => scaledFontSizeHalfPt(halfPt(pt3), s);
+  const sz = (pt2) => scaledFontSizeHalfPt(halfPt(pt2), s);
   const nextId = createIdAllocator();
   const parts2 = [];
   const byId = new Map(chart.nodes.map((n2) => [n2.id, n2]));
-  for (const [id, frame2] of laid.frames) {
+  for (const [id, frame] of laid.frames) {
     const group2 = byId.get(id);
     const inset = GROUP_ICON + 10;
     const header = group2.title ? group2.title.split("\n").map((text2) => ({ text: text2, sizeHalfPt: sz(GROUP_PT), color: TEXT_COLOR })) : [];
-    parts2.push(shape(nextId(), nameOf(group2), { x: S(frame2.x), y: S(frame2.y), w: L(frame2.w), h: L(frame2.h) }, '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>', void 0, { color: FRAME_COLOR, emu: scaledLineWidthEmu(15875, s), dashed: true }, header, { t: L(4 + Math.max(0, (GROUP_ICON - lineH(GROUP_PT)) / 2)), lr: L(inset), anchor: "t", align: "left" }));
+    parts2.push(shape(nextId(), nameOf(group2), { x: S(frame.x), y: S(frame.y), w: L(frame.w), h: L(frame.h) }, '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>', void 0, { color: FRAME_COLOR, emu: scaledLineWidthEmu(15875, s), dashed: true }, header, { t: L(4 + Math.max(0, (GROUP_ICON - lineH(GROUP_PT)) / 2)), lr: L(inset), anchor: "t", align: "left" }));
     if (group2.icon) {
-      parts2.push(shape(nextId(), `${nameOf(group2)} icon`, { x: S(frame2.x + 4), y: S(frame2.y + 4), w: L(GROUP_ICON), h: L(GROUP_ICON) }, customGeometry(GROUP_ICON, GROUP_ICON, iconPaths(group2.icon, 0, 0, GROUP_ICON)), ICON_FILL, { color: ICON_STROKE, emu: scaledLineWidthEmu(6350, s) }, [], { t: 0, lr: 0, anchor: "t", align: "left" }));
+      parts2.push(shape(nextId(), `${nameOf(group2)} icon`, { x: S(frame.x + 4), y: S(frame.y + 4), w: L(GROUP_ICON), h: L(GROUP_ICON) }, customGeometry(GROUP_ICON, GROUP_ICON, iconPaths(group2.icon, 0, 0, GROUP_ICON)), ICON_FILL, { color: ICON_STROKE, emu: scaledLineWidthEmu(6350, s) }, [], { t: 0, lr: 0, anchor: "t", align: "left" }));
     }
   }
   const edgeLabels = [];
@@ -26864,8 +27107,8 @@ function translateArchitectureDiagramToOoxml(chart, options = {}, warnings) {
     if (!p)
       return void 0;
     const at = port(p, side);
-    const frame2 = toFrame && p.node.parent !== void 0 ? laid.frames.get(p.node.parent) : void 0;
-    return frame2 ? onFrame(at, side, frame2) : at;
+    const frame = toFrame && p.node.parent !== void 0 ? laid.frames.get(p.node.parent) : void 0;
+    return frame ? onFrame(at, side, frame) : at;
   };
   const lineEmu = scaledLineWidthEmu(19050, s);
   chart.edges.forEach((edge4) => {
@@ -26912,7 +27155,7 @@ function translateArchitectureDiagramToOoxml(chart, options = {}, warnings) {
       continue;
     const lines5 = labelLines3(node3);
     const w = Math.max(ICON, LABEL_W);
-    const h = ICON + METRICS.labelHeight(node3);
+    const h = ICON + METRICS2.labelHeight(node3);
     const box3 = { x: S(p.cx - w / 2), y: S(p.cy - ICON / 2), w: L(w), h: L(h) };
     const iconX = (w - ICON) / 2;
     const paragraphs = lines5.map((text2) => ({ text: text2, sizeHalfPt: sz(LABEL_PT), color: TEXT_COLOR }));
@@ -26932,7 +27175,7 @@ function translateArchitectureDiagramToOoxml(chart, options = {}, warnings) {
   const docPrId = nextId();
   return wrapDrawingCanvas(parts2.join("\n"), canvasW, canvasH, docPrId, chart.title ?? "Architecture diagram", options);
 }
-var ICON, GAP, PADDING, CLEARANCE, LABEL_W, GROUP_ICON, CANVAS_PAD, EDGE_COLOR, FRAME_COLOR, TEXT_COLOR, LABEL_PT, GROUP_PT, ICON_TEXT_PT, EDGE_PT, pxOf, lineH, halfPt, LABEL_TOP, labelLines3, METRICS, widest, nameOf, horizontal;
+var ICON, GAP, PADDING, CLEARANCE, LABEL_W, GROUP_ICON, CANVAS_PAD, EDGE_COLOR, FRAME_COLOR, TEXT_COLOR, LABEL_PT, GROUP_PT, ICON_TEXT_PT, EDGE_PT, pxOf, lineH, halfPt, LABEL_TOP, labelLines3, METRICS2, widest, nameOf, horizontal;
 var init_translator8 = __esm({
   "packages/core/dist/diagrams/architecture-diagram/translator.js"() {
     "use strict";
@@ -26943,7 +27186,7 @@ var init_translator8 = __esm({
     init_boxes();
     init_xml_escape();
     init_icons();
-    init_layout3();
+    init_layout5();
     ICON = 56;
     GAP = ICON * 1.5;
     PADDING = ICON / 2;
@@ -26958,12 +27201,12 @@ var init_translator8 = __esm({
     GROUP_PT = 10;
     ICON_TEXT_PT = 9;
     EDGE_PT = 9;
-    pxOf = (pt3) => pt3 * 4 / 3;
-    lineH = (pt3) => Math.ceil(pxOf(pt3) * 1.3);
-    halfPt = (pt3) => Math.round(pt3 * 2);
+    pxOf = (pt2) => pt2 * 4 / 3;
+    lineH = (pt2) => Math.ceil(pxOf(pt2) * 1.3);
+    halfPt = (pt2) => Math.round(pt2 * 2);
     LABEL_TOP = 4;
     labelLines3 = (node3) => node3.kind === "service" && node3.title ? wrapText(node3.title, pxOf(LABEL_PT), LABEL_W) : [];
-    METRICS = {
+    METRICS2 = {
       iconSize: ICON,
       gap: GAP,
       padding: PADDING,
@@ -27715,13 +27958,13 @@ function milestoneDiamond(id, cx, cy, size2, fill) {
 function textBox3(id, x, y, w, h, text2, opts, scaleFactor) {
   const boldAttr = opts.bold ? " <w:b/>" : "";
   const sizeHalfPt = scaledFontSizeHalfPt(opts.sizeHalfPt, scaleFactor);
-  const frame2 = unwrappedTextFrame(x, w, opts.align ?? "left");
+  const frame = unwrappedTextFrame(x, w, opts.align ?? "left");
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="${LABEL_NAME} ${id}"/>`,
     '  <wps:cNvSpPr txBox="1"/>',
     "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${frame2.x}" y="${y}"/><a:ext cx="${Math.max(1, frame2.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
+    `    <a:xfrm><a:off x="${frame.x}" y="${y}"/><a:ext cx="${Math.max(1, frame.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     '    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',
     "    <a:noFill/>",
     "    <a:ln><a:noFill/></a:ln>",
@@ -28272,8 +28515,8 @@ var init_parser12 = __esm({
 function stereotype(el) {
   return el.techn ? `[${STEREOTYPE[el.category]}: ${el.techn}]` : `[${STEREOTYPE[el.category]}]`;
 }
-function wrapped2(text2, pt3, widthPx, fit, style3 = {}) {
-  return wrapText(text2, pxOf2(fit(pt3)), widthPx).map((line2) => ({ text: line2, pt: pt3, ...style3 }));
+function wrapped2(text2, pt2, widthPx, fit, style3 = {}) {
+  return wrapText(text2, pxOf2(fit(pt2)), widthPx).map((line2) => ({ text: line2, pt: pt2, ...style3 }));
 }
 function personHead(w) {
   const r = Math.min(Math.max(w * 0.23, 16), 56);
@@ -28295,8 +28538,8 @@ function measureElement(el, fit) {
   let bodyTop = 0;
   let bodyBottom = 0;
   if (el.category === "person") {
-    const { r, overlap } = personHead(w);
-    bodyTop = 2 * r - overlap;
+    const { r, overlap: overlap2 } = personHead(w);
+    bodyTop = 2 * r - overlap2;
   } else if (el.variant === "db") {
     bodyTop = 2 * DB_CAP;
     bodyBottom = DB_CAP;
@@ -28350,7 +28593,7 @@ function layoutBlock(block2, shapesPerRow, boundariesPerRow, fit) {
   });
   const contentW = Math.max(elementsExtent.w, childExtent.w);
   const contentBottom = childExtent.h > 0 ? childTop + childExtent.h : top + elementsExtent.h;
-  block2.w = Math.max(contentW, framed ? textWidth(block2.header, fit) + 16 : 0, framed ? 120 : 0) + 2 * pad;
+  block2.w = Math.max(contentW, framed ? textWidth2(block2.header, fit) + 16 : 0, framed ? 120 : 0) + 2 * pad;
   block2.h = Math.max(contentBottom + pad, framed ? top + 24 : 0);
   const slack = block2.w - 2 * pad - contentW;
   if (slack > 0 && framed) {
@@ -28425,8 +28668,8 @@ function shapeWithText(id, name, box3, geometry5, fill, line2, paragraphs, inset
 function elementGeometry(el) {
   const { w, h } = el;
   if (el.element.category === "person") {
-    const { r, overlap } = personHead(w);
-    const bodyTop = 2 * r - overlap;
+    const { r, overlap: overlap2 } = personHead(w);
+    const bodyTop = 2 * r - overlap2;
     const bodyH = h - bodyTop;
     const bodyR = Math.min(w * 0.177, bodyH * 0.45);
     return customGeometry(w, h, [
@@ -28448,7 +28691,7 @@ function translateC4DiagramToOoxml(chart, options = {}) {
   let s = scaledExtent(laid.canvasW, laid.canvasH, options).scale;
   for (let pass = 0; pass < 3 && s < 1; pass++) {
     const scale3 = s;
-    laid = layoutDiagram(chart, (pt3) => Math.max(pt3, scaledFontSizeHalfPt(halfPt2(pt3), scale3) / 2 / scale3));
+    laid = layoutDiagram(chart, (pt2) => Math.max(pt2, scaledFontSizeHalfPt(halfPt2(pt2), scale3) / 2 / scale3));
     const next = scaledExtent(laid.canvasW, laid.canvasH, options).scale;
     if (next === s)
       break;
@@ -28456,7 +28699,7 @@ function translateC4DiagramToOoxml(chart, options = {}) {
   }
   const { root, byId, elementsById, canvasW, canvasH } = laid;
   const S = (px2) => scalePt(px2, s);
-  const sz = (pt3) => scaledFontSizeHalfPt(halfPt2(pt3), s);
+  const sz = (pt2) => scaledFontSizeHalfPt(halfPt2(pt2), s);
   const nextId = createIdAllocator();
   const parts2 = [];
   if (chart.title) {
@@ -28534,7 +28777,7 @@ function translateC4DiagramToOoxml(chart, options = {}) {
   const docPrId = nextId();
   return wrapDrawingCanvas(parts2.join("\n"), canvasW, canvasH, docPrId, chart.title ?? "C4 diagram", options);
 }
-var PALETTE, STEREOTYPE, ELEMENT_TEXT, FRAME_COLOR2, REL_COLOR, NAME_PT, STEREO_PT, DESCR_PT, FRAME_LABEL_PT, FRAME_TYPE_PT, FRAME_DESCR_PT, REL_PT, TITLE_PT, pxOf2, lineH2, halfPt2, ELEMENT_W, ELEMENT_PAD_X, ELEMENT_PAD_Y, ELEMENT_MIN_H, SECTION_GAP, CORNER, DB_CAP, QUEUE_CAP, GAP_X, GAP_Y, FRAME_PAD, FRAME_HEADER_GAP, CANVAS_PAD2, DEFAULT_SHAPES_PER_ROW, DEFAULT_BOUNDARIES_PER_ROW, asWritten, textHeight, textWidth, roundRectPreset;
+var PALETTE, STEREOTYPE, ELEMENT_TEXT, FRAME_COLOR2, REL_COLOR, NAME_PT, STEREO_PT, DESCR_PT, FRAME_LABEL_PT, FRAME_TYPE_PT, FRAME_DESCR_PT, REL_PT, TITLE_PT, pxOf2, lineH2, halfPt2, ELEMENT_W, ELEMENT_PAD_X, ELEMENT_PAD_Y, ELEMENT_MIN_H, SECTION_GAP, CORNER, DB_CAP, QUEUE_CAP, GAP_X, GAP_Y, FRAME_PAD, FRAME_HEADER_GAP, CANVAS_PAD2, DEFAULT_SHAPES_PER_ROW, DEFAULT_BOUNDARIES_PER_ROW, asWritten, textHeight, textWidth2, roundRectPreset;
 var init_translator10 = __esm({
   "packages/core/dist/diagrams/c4/translator.js"() {
     "use strict";
@@ -28567,9 +28810,9 @@ var init_translator10 = __esm({
     FRAME_DESCR_PT = 9;
     REL_PT = 9;
     TITLE_PT = 14;
-    pxOf2 = (pt3) => pt3 * 4 / 3;
-    lineH2 = (pt3) => Math.ceil(pxOf2(pt3) * 1.3);
-    halfPt2 = (pt3) => Math.round(pt3 * 2);
+    pxOf2 = (pt2) => pt2 * 4 / 3;
+    lineH2 = (pt2) => Math.ceil(pxOf2(pt2) * 1.3);
+    halfPt2 = (pt2) => Math.round(pt2 * 2);
     ELEMENT_W = 216;
     ELEMENT_PAD_X = 16;
     ELEMENT_PAD_Y = 10;
@@ -28585,9 +28828,9 @@ var init_translator10 = __esm({
     CANVAS_PAD2 = 24;
     DEFAULT_SHAPES_PER_ROW = 4;
     DEFAULT_BOUNDARIES_PER_ROW = 2;
-    asWritten = (pt3) => pt3;
+    asWritten = (pt2) => pt2;
     textHeight = (lines5, fit) => lines5.reduce((sum, l) => sum + lineH2(fit(l.pt)), 0);
-    textWidth = (lines5, fit) => Math.max(0, ...lines5.map((l) => estimateTextWidth(l.text, pxOf2(fit(l.pt))) * (l.bold ? 1.08 : 1)));
+    textWidth2 = (lines5, fit) => Math.max(0, ...lines5.map((l) => estimateTextWidth(l.text, pxOf2(fit(l.pt))) * (l.bold ? 1.08 : 1)));
     roundRectPreset = (w, h, radius) => `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${Math.round(Math.min(radius, Math.min(w, h) / 2) / Math.min(w, h) * 1e5)}"/></a:avLst></a:prstGeom>`;
   }
 });
@@ -29126,12 +29369,12 @@ function placeTransitions(transitions, centre3) {
     const beside = (x, side, y) => t.label ? { label: { text: t.label, w, x: Math.max(0, Math.min(side < 0 ? x - w : x, cx * 2 - w)), y } } : {};
     if (lane.startsWith("row")) {
       const y = (from.y < 0 ? cy - CONFUSION_R - 24 : cy + GRID_SIZE2 / 2 - 14) - index * 30;
-      return { p1: { x: cx + from.x * ARROW_REACH, y }, p2: { x: cx + to.x * ARROW_REACH, y }, ...beside(cx - w / 2, 1, y - LABEL_H2 - 1) };
+      return { p1: { x: cx + from.x * ARROW_REACH, y }, p2: { x: cx + to.x * ARROW_REACH, y }, ...beside(cx - w / 2, 1, y - LABEL_H3 - 1) };
     }
     if (lane.startsWith("column")) {
       const x = cx + from.x * (CONFUSION_R + 20 + index * 14);
       const labelX = cx + from.x * (CONFUSION_R + 24 + (count - 1) * 14);
-      return { p1: { x, y: cy + from.y * ARROW_REACH }, p2: { x, y: cy + to.y * ARROW_REACH }, ...beside(labelX, from.x, cy - LABEL_H2 - 2 - index * LABEL_H2) };
+      return { p1: { x, y: cy + from.y * ARROW_REACH }, p2: { x, y: cy + to.y * ARROW_REACH }, ...beside(labelX, from.x, cy - LABEL_H3 - 2 - index * LABEL_H3) };
     }
     const corner = t.from === "confusion" ? to : from;
     const offset = parallelEdgeOffset(index, count, 24);
@@ -29142,7 +29385,7 @@ function placeTransitions(transitions, centre3) {
     const p1 = t.from === "confusion" ? at(to, circleEdge) : at(from, outer);
     const p2 = t.to === "confusion" ? at(from, circleEdge) : at(to, outer);
     const end = t.from === "confusion" ? p2 : p1;
-    return { p1, p2, ...beside(end.x + corner.x * 2, corner.x, end.y - LABEL_H2 / 2) };
+    return { p1, p2, ...beside(end.x + corner.x * 2, corner.x, end.y - LABEL_H3 / 2) };
   });
 }
 function translateCynefinToOoxml(chart, options = {}) {
@@ -29183,7 +29426,7 @@ function translateCynefinToOoxml(chart, options = {}) {
   for (const { p1, p2, label } of placed2) {
     parts2.push(connector(nextId(), scalePt(p1.x, s), scalePt(p1.y, s), scalePt(p2.x, s), scalePt(p2.y, s), ARROW_COLOR, scaledLineWidthEmu(12700, s), "solid", "none", "sm", "triangle", "sm"));
     if (label) {
-      parts2.push(textBoxLines(nextId(), scalePt(label.x, s), scalePt(label.y, s), scalePt(label.w, s), scalePt(LABEL_H2, s), [label.text], scaledFontSizeHalfPt(TRANSITION_LABEL_SIZE_HALFPT, s), {
+      parts2.push(textBoxLines(nextId(), scalePt(label.x, s), scalePt(label.y, s), scalePt(label.w, s), scalePt(LABEL_H3, s), [label.text], scaledFontSizeHalfPt(TRANSITION_LABEL_SIZE_HALFPT, s), {
         align: "ctr",
         color: ARROW_COLOR
       }));
@@ -29213,7 +29456,7 @@ function translateCynefinToOoxml(chart, options = {}) {
   const docPrId = nextId();
   return wrapDrawingCanvas(content2, canvasW, canvasH, docPrId, chart.title ?? "Cynefin framework", options);
 }
-var GRID_SIZE2, ITEM_SIZE_HALFPT, TRANSITION_LABEL_SIZE_HALFPT, MARGIN2, MARGIN_BOTTOM2, TITLE_H4, NO_TITLE_TOP_MARGIN2, CONFUSION_R, ARROW_REACH, LABEL_H2, GRID_BORDER3, ARROW_COLOR, DOMAIN_FILL, DOMAIN_LABEL, DOMAIN_SUBTITLE, SIDE;
+var GRID_SIZE2, ITEM_SIZE_HALFPT, TRANSITION_LABEL_SIZE_HALFPT, MARGIN2, MARGIN_BOTTOM2, TITLE_H4, NO_TITLE_TOP_MARGIN2, CONFUSION_R, ARROW_REACH, LABEL_H3, GRID_BORDER3, ARROW_COLOR, DOMAIN_FILL, DOMAIN_LABEL, DOMAIN_SUBTITLE, SIDE;
 var init_translator12 = __esm({
   "packages/core/dist/diagrams/cynefin/translator.js"() {
     "use strict";
@@ -29229,7 +29472,7 @@ var init_translator12 = __esm({
     NO_TITLE_TOP_MARGIN2 = 16;
     CONFUSION_R = 68;
     ARROW_REACH = 18;
-    LABEL_H2 = 18;
+    LABEL_H3 = 18;
     GRID_BORDER3 = "BFBFBF";
     ARROW_COLOR = "595959";
     DOMAIN_FILL = {
@@ -29503,10 +29746,10 @@ var init_text = __esm({
 });
 
 // packages/core/dist/smartart/drawing.js
-function cycleBoxWidth(n2, frame2 = CYCLE_FRAME) {
-  let w = 0.3 * frame2.cx;
-  const radius = (width) => (frame2.cy - width) / 2;
-  while (w > 0.08 * frame2.cx && 1.7 * w > 2 * radius(w) * Math.sin(Math.PI / Math.max(3, n2)))
+function cycleBoxWidth(n2, frame = CYCLE_FRAME) {
+  let w = 0.3 * frame.cx;
+  const radius = (width) => (frame.cy - width) / 2;
+  while (w > 0.08 * frame.cx && 1.7 * w > 2 * radius(w) * Math.sin(Math.PI / Math.max(3, n2)))
     w *= 0.97;
   return w;
 }
@@ -29761,7 +30004,7 @@ function deepTreeShapes(root, style3 = "simple", direction = "TD", compact = fal
   }
   const crossTotal = horizontal2 ? totalSpan * boxCross : FW;
   const flowTotal = boxFlow * levels;
-  const frame2 = horizontal2 ? { cx: Math.round(flowTotal), cy: Math.round(crossTotal) } : { cx: FW, cy: Math.round(flowTotal) };
+  const frame = horizontal2 ? { cx: Math.round(flowTotal), cy: Math.round(crossTotal) } : { cx: FW, cy: Math.round(flowTotal) };
   const originCross = (crossTotal - totalSpan * boxCross) / 2;
   const boxW = horizontal2 ? boxFlow : boxCross;
   const boxH = horizontal2 ? boxCross : boxFlow;
@@ -29776,10 +30019,10 @@ function deepTreeShapes(root, style3 = "simple", direction = "TD", compact = fal
   };
   collect(root);
   const font = fitNodeFont(all, boxW, boxH, DEEP_MIN_FONT_PT);
-  const centreOf = /* @__PURE__ */ new Map();
+  const centreOf2 = /* @__PURE__ */ new Map();
   const centre3 = (n2, start) => {
     if (n2.children.length === 0 || isColumn(n2)) {
-      centreOf.set(n2, start + 0.5);
+      centreOf2.set(n2, start + 0.5);
       return;
     }
     let childStart = start;
@@ -29787,13 +30030,13 @@ function deepTreeShapes(root, style3 = "simple", direction = "TD", compact = fal
       centre3(child3, childStart);
       childStart += span(child3) + DEEP_SIBLING_GAP;
     }
-    centreOf.set(n2, (centreOf.get(n2.children[0]) + centreOf.get(n2.children[n2.children.length - 1])) / 2);
+    centreOf2.set(n2, (centreOf2.get(n2.children[0]) + centreOf2.get(n2.children[n2.children.length - 1])) / 2);
   };
   centre3(root, 0);
   const shapes2 = [];
   let nonRootCount = 0;
   const emit = (n2, level, parent) => {
-    const c = originCross + (centreOf.get(n2) - 0.5) * boxCross;
+    const c = originCross + (centreOf2.get(n2) - 0.5) * boxCross;
     const f = level * boxFlow * (1 + DEEP_LEVEL_GAP);
     const r = toRect(c, f, boxCross, boxFlow);
     shapes2.push({
@@ -29878,16 +30121,16 @@ function deepTreeShapes(root, style3 = "simple", direction = "TD", compact = fal
       emit(child3, level + 1, { midCross, flowEnd: f + boxFlow });
   };
   emit(root, 0, void 0);
-  return { shapes: shapes2, frame: frame2 };
+  return { shapes: shapes2, frame };
 }
 function cycleShapes(nodes, transIds, style3 = "simple") {
-  const frame2 = CYCLE_FRAME;
+  const frame = CYCLE_FRAME;
   const n2 = nodes.length;
-  const w = cycleBoxWidth(n2, frame2);
+  const w = cycleBoxWidth(n2, frame);
   const h = 0.6 * w;
-  const radius = (frame2.cy - h) / 2;
+  const radius = (frame.cy - h) / 2;
   const font = fitNodeFont(nodes, w, h);
-  const point = (angle, r) => ({ x: frame2.cx / 2 + r * Math.sin(angle), y: frame2.cy / 2 - r * Math.cos(angle) });
+  const point = (angle, r) => ({ x: frame.cx / 2 + r * Math.sin(angle), y: frame.cy / 2 - r * Math.cos(angle) });
   const shapes2 = [];
   nodes.forEach((node3, i) => {
     const centre3 = point(2 * Math.PI * i / n2, radius);
@@ -30258,14 +30501,14 @@ function generateDeepTree(flowchart2, options = {}) {
     seen.add(n2.id);
     const label = incomingLabel.get(n2.id);
     const childNodes = flowchart2.edges.filter((e) => e.from === n2.id).map((e) => byId.get(e.to)).filter((c) => c !== void 0 && !seen.has(c.id));
-    const pt3 = newId2();
+    const pt2 = newId2();
     const model = {
       id: "",
       // box presentation point, assigned in the second pass
       text: boxText2(n2, label),
       ...nodeGeom(n2) ? { geom: nodeGeom(n2) } : {},
       ...n2.fill ? { fill: n2.fill } : {},
-      pt: pt3,
+      pt: pt2,
       pRoot: "",
       pChildren: "",
       parOf: "",
@@ -30323,14 +30566,14 @@ function generateDeepTree(flowchart2, options = {}) {
   }
   const withDrawing = options.drawing === true;
   const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS4}" xmlns:a="${A_NS4}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="hierarchy" qsTypeId="urn:md2nativedocx/smartart-quickstyle/tree1" qsCatId="simple" csTypeId="urn:md2nativedocx/smartart-colors/tree1" csCatId="accent1"/></dgm:pt>` + contentPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOfCxns.join("")}${presOfCxns.join("")}${presParOfCxns.join("")}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
-  const { shapes: shapes2, frame: frame2 } = deepTreeShapes(root, style3, flowchart2.direction, compact);
+  const { shapes: shapes2, frame } = deepTreeShapes(root, style3, flowchart2.direction, compact);
   return {
     dataXml: xml,
     layoutXml,
     colorsXml: style3 === "simple" ? TREE_COLORS_XML : buildColorsXml(style3, "urn:md2nativedocx/smartart-colors/tree1", ["node1", "node2", "parChTrans1D2"]),
     styleXml: style3 === "simple" ? TREE_STYLE_XML : buildStyleXml(style3, "urn:md2nativedocx/smartart-quickstyle/tree1", ["node1", "node2", "parChTrans1D2"]),
     ...withDrawing ? { drawingXml: buildDiagramDrawingXml(shapes2, style3, options.drawingScale) } : {},
-    frame: frame2
+    frame
   };
 }
 var DGM_NS4, A_NS4, R_NS, TREE_DEEP_LAYOUT_URN, SHAPE, BOX_MARGINS, BOX_RULE, HIER_VARS, TREE_DEEP_LAYOUT_XML, DEEP_DIRECTION, TREE_DEEP_COMPACT_LAYOUT_URN, ALL_CHILDREN_LEAVES, CONN_PARAMS, TREE_DEEP_COMPACT_LAYOUT_XML;
@@ -30517,24 +30760,6 @@ function buildSmartArtDrawingXml(relIds, options = {}) {
     "        </a:graphic>",
     "      </wp:inline>",
     "    </w:drawing>",
-    "  </w:r>",
-    "</w:p>"
-  ].join("\n");
-}
-function buildSmartArtFallbackNoteXml(classification) {
-  const message = escapeXml3(smartArtFallbackMessage(classification));
-  return [
-    '<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">',
-    "  <w:pPr>",
-    '    <w:spacing w:before="0" w:after="120"/>',
-    "  </w:pPr>",
-    "  <w:r>",
-    "    <w:rPr>",
-    "      <w:i/>",
-    '      <w:color w:val="808080"/>',
-    '      <w:sz w:val="18"/>',
-    "    </w:rPr>",
-    `    <w:t xml:space="preserve">${message}</w:t>`,
     "  </w:r>",
     "</w:p>"
   ].join("\n");
@@ -32871,8 +33096,8 @@ function buildTable(value, path, highlighted) {
     row.h = lines5 * LINE_H + ROW_PAD * 2;
     y += row.h;
     if (row.key)
-      table.keyW = Math.max(table.keyW, Math.ceil(textWidth2(row.key, true)) + CELL_PAD * 2);
-    valueW = Math.max(valueW, nested ? DOT_CELL : Math.ceil(textWidth2(row.value, false)) + CELL_PAD * 2);
+      table.keyW = Math.max(table.keyW, Math.ceil(textWidth3(row.key, true)) + CELL_PAD * 2);
+    valueW = Math.max(valueW, nested ? DOT_CELL : Math.ceil(textWidth3(row.value, false)) + CELL_PAD * 2);
     table.rows.push(row);
   }
   if (table.rows.length === 0) {
@@ -32991,7 +33216,7 @@ function translateJsonToOoxml(diagram, options = {}) {
   draw(layout2.root);
   return wrapDrawingCanvas([...tables, ...arrows].join("\n"), layout2.width, layout2.height, nextId(), "JSON data", options);
 }
-var FONT_PX, TEXT_PX, LINE_H, ROW_PAD, CELL_PAD, PAD2, DOT_CELL, DOT2, EMPTY_W, EMPTY_H, H_GAP, V_GAP, RADIUS, FILL2, LINE, HIGHLIGHT, BORDER_EMU, SEPARATOR_EMU, ARROW_EMU, ELLIPSE_RIGHT, ROUND_RECT_LEFT, SCALARS, textWidth2;
+var FONT_PX, TEXT_PX, LINE_H, ROW_PAD, CELL_PAD, PAD2, DOT_CELL, DOT2, EMPTY_W, EMPTY_H, H_GAP, V_GAP, RADIUS, FILL2, LINE, HIGHLIGHT, BORDER_EMU, SEPARATOR_EMU, ARROW_EMU, ELLIPSE_RIGHT, ROUND_RECT_LEFT, SCALARS, textWidth3;
 var init_translator13 = __esm({
   "packages/core/dist/diagrams/json-data/translator.js"() {
     "use strict";
@@ -33021,7 +33246,7 @@ var init_translator13 = __esm({
     ELLIPSE_RIGHT = 6;
     ROUND_RECT_LEFT = 1;
     SCALARS = { true: "\u2612 true", false: "\u2610 false", null: "\u2400" };
-    textWidth2 = (cell, bold) => Math.max(0, ...cell.lines.map((l) => estimateTextWidth(l, TEXT_PX))) * (bold || cell.bold ? 1.08 : 1);
+    textWidth3 = (cell, bold) => Math.max(0, ...cell.lines.map((l) => estimateTextWidth(l, TEXT_PX))) * (bold || cell.bold ? 1.08 : 1);
   }
 });
 
@@ -33136,13 +33361,13 @@ function sliceShape(id, x, y, d, fill, startDeg, endDeg, full, lineEmu) {
   ].join("\n");
 }
 function textBox4(id, x, y, w, h, text2, sizeHalfPt, color, jc, bold, scale3) {
-  const frame2 = unwrappedTextFrame(x, w, jc);
+  const frame = unwrappedTextFrame(x, w, jc);
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="${LABEL_NAME} ${id}"/>`,
     '  <wps:cNvSpPr txBox="1"/>',
     "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${frame2.x}" y="${y}"/><a:ext cx="${Math.max(1, frame2.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
+    `    <a:xfrm><a:off x="${frame.x}" y="${y}"/><a:ext cx="${Math.max(1, frame.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     '    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',
     "    <a:noFill/>",
     "    <a:ln><a:noFill/></a:ln>",
@@ -34805,9 +35030,9 @@ function translateRadarToOoxml(chart, options = {}) {
   const cx = R + LABEL_ROOM;
   const cy = topMargin + R + 40;
   const emu = (v) => scalePt3(v, s);
-  const pt3 = (x, y) => ({ x: emu(x), y: emu(y) });
+  const pt2 = (x, y) => ({ x: emu(x), y: emu(y) });
   const angle = (i) => -Math.PI / 2 + i * 2 * Math.PI / n2;
-  const at = (i, radius) => pt3(cx + Math.cos(angle(i)) * radius, cy + Math.sin(angle(i)) * radius);
+  const at = (i, radius) => pt2(cx + Math.cos(angle(i)) * radius, cy + Math.sin(angle(i)) * radius);
   const thin = scaledLineWidthEmu(9525, s);
   const mid = scaledLineWidthEmu(28575, s);
   const parts2 = [];
@@ -34824,7 +35049,7 @@ function translateRadarToOoxml(chart, options = {}) {
     }
   }
   chart.axes.forEach((axis2, i) => {
-    parts2.push(pathShape(nextId(), [pt3(cx, cy), at(i, R)], false, void 0, 0, AXIS, thin));
+    parts2.push(pathShape(nextId(), [pt2(cx, cy), at(i, R)], false, void 0, 0, AXIS, thin));
     const w = Math.ceil(estimateTextWidth(axis2.label, FONT_PX8)) + 12;
     const ux = Math.cos(angle(i));
     const uy = Math.sin(angle(i));
@@ -34999,7 +35224,7 @@ var init_parser24 = __esm({
 function rowWidth(c) {
   return estimateTextWidth(c.label, FONT_PX9) + 14 + (c.depth - 1) * INDENT2;
 }
-function textWidth3(cat) {
+function textWidth4(cat) {
   return Math.max(estimateTextWidth(cat.label, FONT_PX9) + 24, ...cat.causes.map(rowWidth));
 }
 function translateIshikawaToOoxml(diagram, options = {}) {
@@ -35020,7 +35245,7 @@ function translateIshikawaToOoxml(diagram, options = {}) {
   const slantTop = topH * 0.35;
   const slantBottom = bottomH * 0.35;
   for (const col2 of columns) {
-    const w = Math.max(col2.top ? textWidth3(col2.top) : 0, col2.bottom ? textWidth3(col2.bottom) : 0);
+    const w = Math.max(col2.top ? textWidth4(col2.top) : 0, col2.bottom ? textWidth4(col2.bottom) : 0);
     col2.width = w + Math.max(slantTop, slantBottom) + 20 + COL_GAP4;
   }
   const effectW = Math.ceil(estimateTextWidth(diagram.effect, FONT_PX9 + 1)) + 32;
@@ -35030,13 +35255,13 @@ function translateIshikawaToOoxml(diagram, options = {}) {
   const canvasH = spineY + bottomH + PAD10;
   const { scale: s } = scaledExtent(canvasW, canvasH, options);
   const emu = (v) => scalePt3(v, s);
-  const pt3 = (x2, y) => ({ x: emu(x2), y: emu(y) });
+  const pt2 = (x2, y) => ({ x: emu(x2), y: emu(y) });
   const thin = scaledLineWidthEmu(9525, s);
   const bone = scaledLineWidthEmu(22225, s);
   const spine = scaledLineWidthEmu(38100, s);
   const parts2 = [];
   const spineEndX = PAD10 + bodyW;
-  parts2.push(pathShape(nextId(), [pt3(PAD10, spineY), pt3(spineEndX, spineY)], false, void 0, 0, "404040", spine));
+  parts2.push(pathShape(nextId(), [pt2(PAD10, spineY), pt2(spineEndX, spineY)], false, void 0, 0, "404040", spine));
   parts2.push(boxShape(nextId(), emu(spineEndX), emu(spineY - EFFECT_H / 2), emu(effectW), emu(EFFECT_H), [diagram.effect], { fill: "404040", color: "FFFFFF", bold: true, noWrap: true }, FONT_PX9 + 1, s));
   const drawCategory = (cat, idx, colX, colW, up, regionH, slant) => {
     const color = PALETTE7[idx % PALETTE7.length] ?? "4472C4";
@@ -35046,7 +35271,7 @@ function translateIshikawaToOoxml(diagram, options = {}) {
     const headW = Math.ceil(estimateTextWidth(cat.label, FONT_PX9)) + 24;
     const headY = up ? spineY - regionH : spineY + regionH - HEAD_H;
     const boneStartY = up ? headY + HEAD_H : headY;
-    parts2.push(pathShape(nextId(), [pt3(boneX0, boneStartY), pt3(boneX1, spineY)], false, void 0, 0, color, bone));
+    parts2.push(pathShape(nextId(), [pt2(boneX0, boneStartY), pt2(boneX1, spineY)], false, void 0, 0, color, bone));
     parts2.push(boxShape(nextId(), emu(boneX0 - headW / 2), emu(headY), emu(headW), emu(HEAD_H), [cat.label], { fill: color, color: "FFFFFF", bold: true, noWrap: true }, FONT_PX9, s));
     cat.causes.forEach((cause, r) => {
       const rowY = boneStartY - dir * (r + 0.5) * ROW_H6;
@@ -35054,7 +35279,7 @@ function translateIshikawaToOoxml(diagram, options = {}) {
       const bx = boneX0 + (boneX1 - boneX0) * f;
       const w = Math.ceil(estimateTextWidth(cause.label, FONT_PX9)) + 14;
       const right = bx - 8 - (cause.depth - 1) * INDENT2;
-      parts2.push(boxShape(nextId(), emu(right - w), emu(rowY - ROW_H6 / 2), emu(w), emu(ROW_H6), [cause.label], cause.depth > 1 ? { color: "595959", italic: true, align: "right", noWrap: true } : { color: "000000", align: "right", noWrap: true }, FONT_PX9, s), pathShape(nextId(), [pt3(right, rowY), pt3(bx, rowY)], false, void 0, 0, tint(color, 0.35), thin));
+      parts2.push(boxShape(nextId(), emu(right - w), emu(rowY - ROW_H6 / 2), emu(w), emu(ROW_H6), [cause.label], cause.depth > 1 ? { color: "595959", italic: true, align: "right", noWrap: true } : { color: "000000", align: "right", noWrap: true }, FONT_PX9, s), pathShape(nextId(), [pt2(right, rowY), pt2(bx, rowY)], false, void 0, 0, tint(color, 0.35), thin));
     });
   };
   let x = PAD10;
@@ -35327,7 +35552,7 @@ function translateXyChartToOoxml(chart, options = {}) {
   const canvasH = top + plotH + bottomLabels + (belowTitle ? AXIS_TITLE_H : 0) + PAD11;
   const { scale: s } = scaledExtent(canvasW, canvasH, options);
   const emu = (v) => scalePt3(v, s);
-  const pt3 = (x, y) => ({ x: emu(x), y: emu(y) });
+  const pt2 = (x, y) => ({ x: emu(x), y: emu(y) });
   const thin = scaledLineWidthEmu(9525, s);
   const lineW = scaledLineWidthEmu(28575, s);
   const vFrac = (v) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
@@ -35358,7 +35583,7 @@ function translateXyChartToOoxml(chart, options = {}) {
   ticks.forEach((v, i) => {
     const a = place2(0, vFrac(v));
     const b = place2(1, vFrac(v));
-    parts2.push(pathShape(nextId(), [pt3(a.x, a.y), pt3(b.x, b.y)], false, void 0, 0, GRID2, thin));
+    parts2.push(pathShape(nextId(), [pt2(a.x, a.y), pt2(b.x, b.y)], false, void 0, 0, GRID2, thin));
     const label = tickLabels[i] ?? "";
     if (horizontal2)
       parts2.push(text2(a.x - 30, top + plotH + 4, 60, 18, label, {}));
@@ -35402,7 +35627,7 @@ function translateXyChartToOoxml(chart, options = {}) {
     const color = PALETTE8[si % PALETTE8.length] ?? "4472C4";
     const pts = ser.values.map((v, i) => place2(bandCentre(i), vFrac(v)));
     if (pts.length >= 2)
-      parts2.push(pathShape(nextId(), pts.map((p) => pt3(p.x, p.y)), false, void 0, 0, color, lineW));
+      parts2.push(pathShape(nextId(), pts.map((p) => pt2(p.x, p.y)), false, void 0, 0, color, lineW));
     pts.forEach((p, i) => {
       parts2.push(boxShape(nextId(), emu(p.x - 3), emu(p.y - 3), emu(6), emu(6), [], { fill: color, color: "000000" }, FONT_PX10, s));
       const label = ser.labels[i];
@@ -35412,7 +35637,7 @@ function translateXyChartToOoxml(chart, options = {}) {
       }
     });
   });
-  const baseline = horizontal2 ? [pt3(left, top), pt3(left, top + plotH)] : [pt3(left, top + plotH), pt3(left + plotW, top + plotH)];
+  const baseline = horizontal2 ? [pt2(left, top), pt2(left, top + plotH)] : [pt2(left, top + plotH), pt2(left + plotW, top + plotH)];
   parts2.push(pathShape(nextId(), baseline, false, void 0, 0, AXIS2, lineW));
   if (belowTitle)
     parts2.push(text2(left, top + plotH + bottomLabels, plotW, AXIS_TITLE_H, belowTitle, { bold: true }));
@@ -35621,10 +35846,10 @@ function readToken(s, pos) {
     i += sm[0].length;
   }
   let cls;
-  const cm2 = s.slice(i).match(/^:::([A-Za-z0-9_-]+)/);
-  if (cm2) {
-    cls = cm2[1];
-    i += cm2[0].length;
+  const cm = s.slice(i).match(/^:::([A-Za-z0-9_-]+)/);
+  if (cm) {
+    cls = cm[1];
+    i += cm[0].length;
   }
   const cell = { id, ...label !== void 0 ? { label } : {}, shape: shape2, span, ...cls ? { cls } : {} };
   if (arrow2) {
@@ -36320,11 +36545,11 @@ function translateSankeyToOoxml(diagram, options = {}) {
     const w = Math.ceil(Math.max(estimateTextWidth(b.name, FONT_PX12), estimateTextWidth(formatValue2(b.value), FONT_PX12))) + 12;
     const right = b.x < canvasW / 2;
     const x = right ? b.x + NODE_W + 4 : b.x - 4 - w;
-    parts2.push(boxShape(nextId(), emu(x), emu(b.y + b.h / 2 - LABEL_H3 / 2), emu(w), emu(LABEL_H3), [b.name, formatValue2(b.value)], { color: "000000", align: right ? "left" : "right", noWrap: true }, FONT_PX12 - 1, s));
+    parts2.push(boxShape(nextId(), emu(x), emu(b.y + b.h / 2 - LABEL_H4 / 2), emu(w), emu(LABEL_H4), [b.name, formatValue2(b.value)], { color: "000000", align: right ? "left" : "right", noWrap: true }, FONT_PX12 - 1, s));
   }
   return wrapDrawingCanvas(parts2.join("\n"), canvasW, canvasH, nextId(), "Sankey diagram", options);
 }
-var FONT_PX12, PAD13, NODE_W, NODE_GAP, LABEL_H3, MIN_PLOT_H, MIN_COL_GAP, CURVE_STEPS, PALETTE9;
+var FONT_PX12, PAD13, NODE_W, NODE_GAP, LABEL_H4, MIN_PLOT_H, MIN_COL_GAP, CURVE_STEPS, PALETTE9;
 var init_translator25 = __esm({
   "packages/core/dist/diagrams/sankey/translator.js"() {
     "use strict";
@@ -36336,7 +36561,7 @@ var init_translator25 = __esm({
     PAD13 = 20;
     NODE_W = 14;
     NODE_GAP = 30;
-    LABEL_H3 = 30;
+    LABEL_H4 = 30;
     MIN_PLOT_H = 320;
     MIN_COL_GAP = 220;
     CURVE_STEPS = 16;
@@ -36889,7 +37114,7 @@ function parseEventModelingSource(text2) {
       const reset = m[1].startsWith("r");
       const { namespace, name } = splitName(m[4]);
       const rest = m[5] ?? "";
-      const frame2 = {
+      const frame = {
         id: m[2],
         reset,
         kind: KINDS2[m[3]],
@@ -36897,29 +37122,29 @@ function parseEventModelingSource(text2) {
         sources: []
       };
       if (namespace)
-        frame2.namespace = namespace;
+        frame.namespace = namespace;
       let tail = rest.trim();
       for (let src = /^->>\s*(\d{1,3})\s*/.exec(tail); src; src = /^->>\s*(\d{1,3})\s*/.exec(tail)) {
         if (!full("links", links, MAX_LINKS5)) {
-          frame2.sources.push(src[1]);
+          frame.sources.push(src[1]);
           links++;
         }
         tail = tail.slice(src[0].length);
       }
       const ref = /^\[\[\s*([_a-zA-Z][\w.]*)\s*\]\]/.exec(tail);
       if (ref) {
-        frame2.dataRef = ref[1];
+        frame.dataRef = ref[1];
         tail = tail.slice(ref[0].length).trim();
       }
       if (tail.length > 0) {
         const value = tail.replace(/^`(?:json|jsobj|figma|salt|uri|md|html|text)`\s*/, "");
         if (/^(?:\{.*\}|".*"|'.*')$/.test(value))
-          frame2.inlineData = value.slice(0, MAX_BLOCK_CHARS);
+          frame.inlineData = value.slice(0, MAX_BLOCK_CHARS);
         else
           warnings.push(`Unsupported trailing text ignored: ${line2}`);
       }
       if (!full("frames", ast.frames.length, MAX_FRAMES))
-        ast.frames.push(frame2);
+        ast.frames.push(frame);
     } else if ((m = line2.match(/^data\s+([_a-zA-Z][\w.]*)\s*(.*)$/)) && opensBlock(m[2] ?? "")) {
       block2 = { kind: "data", key: m[1], lines: [] };
     } else if ((m = line2.match(/^note\s+(\d{1,3})\s*(.*)$/)) && opensBlock(m[2] ?? "")) {
@@ -37000,8 +37225,8 @@ var init_parser29 = __esm({
 });
 
 // packages/core/dist/diagrams/event-modeling/translator.js
-function dataLines(frame2, ast) {
-  const raw2 = (frame2.dataRef !== void 0 ? ast.data.get(frame2.dataRef) : void 0) ?? frame2.inlineData;
+function dataLines(frame, ast) {
+  const raw2 = (frame.dataRef !== void 0 ? ast.data.get(frame.dataRef) : void 0) ?? frame.inlineData;
   if (raw2 === void 0)
     return [];
   const flat = raw2.replace(/\s+/g, " ").trim();
@@ -37364,7 +37589,7 @@ function layoutRailroad(diagram) {
   };
 }
 var RAILROAD_FONT_PT, PX_PER_PT, BOX_FONT_PX, NOTE_FONT_PX3, R3, BOX_H2, PAD_X6, GAP_X2, GAP_Y2, HEAD_H2, HEAD_GAP, LEAD, NOTE_LINE_H3, NOTE_PAD3, DOT_R, NOTE_H, RULE_GAP, MARGIN3, TITLE_H8, line;
-var init_layout4 = __esm({
+var init_layout6 = __esm({
   "packages/core/dist/diagrams/railroad/layout.js"() {
     "use strict";
     init_layout();
@@ -37450,7 +37675,7 @@ function translateRailroadToOoxml(diagram, options = {}) {
   const { scale: s } = scaledExtent(layout2.width, layout2.height, options);
   const emu = (v) => scalePt3(v, s);
   const parts2 = [];
-  const text2 = (t, style3, pt3) => boxShape(nextId(), emu(t.x), emu(t.y), emu(t.w), emu(t.h), [t.text], style3, fontArg(pt3), s);
+  const text2 = (t, style3, pt2) => boxShape(nextId(), emu(t.x), emu(t.y), emu(t.w), emu(t.h), [t.text], style3, fontArg(pt2), s);
   const note3 = (b) => boxShape(nextId(), emu(b.x), emu(b.y), emu(b.w), emu(b.h), b.text.split("\n"), STYLES.note, fontArg(RAILROAD_FONT_PT.note), s);
   if (layout2.title)
     parts2.push(text2(layout2.title, { color: "000000", bold: true, align: "left", noWrap: true }, RAILROAD_FONT_PT.title));
@@ -37475,7 +37700,7 @@ var TRACK, HEADING, STYLES, TRACK_EMU, KAPPA, fontArg;
 var init_translator28 = __esm({
   "packages/core/dist/diagrams/railroad/translator.js"() {
     "use strict";
-    init_layout4();
+    init_layout6();
     init_boxes();
     init_canvas();
     TRACK = "404040";
@@ -37488,7 +37713,7 @@ var init_translator28 = __esm({
     };
     TRACK_EMU = 15875;
     KAPPA = 0.5522847498;
-    fontArg = (pt3) => pt3 + 2;
+    fontArg = (pt2) => pt2 + 2;
   }
 });
 
@@ -39632,11 +39857,11 @@ function toAst(direction, elements, frames, links, warnOnce) {
   for (const id of elements.keys())
     for (let p = parentOf(id); p !== void 0 && !used.has(p); p = parentOf(p))
       used.add(p);
-  for (const [id, frame2] of frames) {
+  for (const [id, frame] of frames) {
     if (used.has(id))
       continue;
     frames.delete(id);
-    elements.set(id, { label: frame2.title, shape: "rect", parent: frame2.parent, declared: true });
+    elements.set(id, { label: frame.title, shape: "rect", parent: frame.parent, declared: true });
   }
   const nodes = [];
   for (const [id, e] of elements) {
@@ -39647,10 +39872,10 @@ function toAst(direction, elements, frames, links, warnOnce) {
       frames.get(e.parent)?.nodeIds.push(id);
   }
   const subgraphs = [];
-  for (const [id, frame2] of frames) {
-    subgraphs.push({ id, title: creoleRuns(frame2.title).text, nodeIds: frame2.nodeIds, subgraphIds: frame2.subgraphIds });
-    if (frame2.parent !== void 0)
-      frames.get(frame2.parent)?.subgraphIds.push(id);
+  for (const [id, frame] of frames) {
+    subgraphs.push({ id, title: creoleRuns(frame.title).text, nodeIds: frame.nodeIds, subgraphIds: frame.subgraphIds });
+    if (frame.parent !== void 0)
+      frames.get(frame.parent)?.subgraphIds.push(id);
   }
   const contains2 = (outer, inner) => {
     for (let p = parentOf(inner); p !== void 0; p = parentOf(p))
@@ -40478,12 +40703,6 @@ function withAltText(fragment, alt) {
   const attrs = (alt.descr ? ` descr="${attribute2(alt.descr)}"` : "") + (alt.title ? ` title="${attribute2(alt.title)}"` : "");
   return fragment.replace(/<wp:docPr\b([^>]*?)(\s*\/?)>/g, (whole, existing, end) => /\s(?:descr|title)="/.test(existing) ? whole : `<wp:docPr${existing}${attrs}${end}>`);
 }
-function withOdfAltText(fragment, alt) {
-  if (!alt.descr && !alt.title)
-    return fragment;
-  const elements = (alt.title ? `<svg:title>${escapeXml3(alt.title)}</svg:title>` : "") + (alt.descr ? `<svg:desc>${escapeXml3(alt.descr)}</svg:desc>` : "");
-  return fragment.replace(/<draw:g\b[^>]*>(?!<svg:(?:title|desc)>)/, (open) => open + elements);
-}
 function textsOf(xml) {
   const runs = /<([wa]):t\b[^>]*>([^<]*)<\/\1:t>|<text:p\b[^>]*>((?:(?!<text:p\b|<\/text:p>)[\s\S])*)<\/text:p>/g;
   return [...xml.matchAll(runs)].map((m) => m[3] === void 0 ? clean(m[2] ?? "") : clean(m[3].replace(/<text:line-break\/>/g, " ").replace(/<[^>]*>/g, "")));
@@ -40677,15 +40896,15 @@ var init_participant_glyph = __esm({
   }
 });
 
-// packages/core/dist/diagrams/sequence/translator.js
-function translateSequenceToOoxml(ast, options = {}) {
+// packages/core/dist/diagrams/sequence/layout.js
+function layoutSequence(ast, fontWidth = 1) {
   const n2 = ast.participants.length;
-  if (n2 === 0)
-    return noteParagraph("A sequence diagram needs at least one participant to render.");
+  const font = FONT2 * fontWidth;
+  const small = SMALL2 * fontWidth;
   const idx = new Map(ast.participants.map((p, i) => [p.id, i]));
   const at = (id) => idx.get(id) ?? 0;
-  const bw = ast.participants.map((p) => Math.min(180, Math.max(90, widest2(wrapText(p.label, FONT2, 160), FONT2) + 24)));
-  const boxLines = ast.participants.map((p, i) => wrapText(p.label, FONT2, bw[i] - 12).slice(0, 3));
+  const bw = ast.participants.map((p) => Math.min(180, Math.max(90, widest2(wrapText(p.label, font, 160), font) + 24)));
+  const boxLines = ast.participants.map((p, i) => wrapText(p.label, font, bw[i] - 12).slice(0, 3));
   const glyphs = ast.participants.map((p) => {
     const kind = glyphKind(p);
     return kind ? glyph(kind) : void 0;
@@ -40702,7 +40921,7 @@ function translateSequenceToOoxml(ast, options = {}) {
       return bw[i] / 2;
     return dir > 0 ? g.axis : g.w - g.axis;
   };
-  const msgLines = (text3, maxW) => text3 === "" ? [] : wrapText(text3, FONT2, maxW).slice(0, 5);
+  const msgLines = (text2, maxW) => text2 === "" ? [] : wrapText(text2, font, maxW).slice(0, 5);
   const gap = [];
   for (let i = 0; i < n2 - 1; i++)
     gap.push(Math.max(GAP_MIN, bw[i] / 2 + bw[i + 1] / 2 + 20));
@@ -40713,7 +40932,7 @@ function translateSequenceToOoxml(ast, options = {}) {
       const a = at(item.from);
       const b = at(item.to);
       if (a === b) {
-        const w = widest2(msgLines(item.text, 160), FONT2) + 60;
+        const w = widest2(msgLines(item.text, 160), font) + 60;
         if (a < n2 - 1)
           gap[a] = Math.max(gap[a], w);
         else
@@ -40721,7 +40940,7 @@ function translateSequenceToOoxml(ast, options = {}) {
       } else {
         const lo = Math.min(a, b);
         const hi = Math.max(a, b);
-        const need = (widest2(msgLines(item.text, MSG_MAX_W), FONT2) + 40) / (hi - lo);
+        const need = (widest2(msgLines(item.text, MSG_MAX_W), font) + 40) / (hi - lo);
         for (let g = lo; g < hi; g++)
           gap[g] = Math.max(gap[g], need);
       }
@@ -40752,9 +40971,9 @@ function translateSequenceToOoxml(ast, options = {}) {
     let inner = bw[lo] / 2 + bw[hi] / 2 + 2 * BAND_M;
     for (let g = lo; g < hi; g++)
       inner += gap[g];
-    const title = b.label === "" ? [] : wrapText(b.label, FONT2, Math.max(inner - 16, 160)).slice(0, 3);
-    const extra = Math.max(0, (widest2(title, FONT2) + 16 - inner) / 2);
-    return [{ lo, hi, title, color: isHex(b.color) ? tint(b.color, 0.55) : void 0, left: bw[lo] / 2 + BAND_M + extra, right: bw[hi] / 2 + BAND_M + extra }];
+    const title = b.label === "" ? [] : wrapText(b.label, font, Math.max(inner - 16, 160)).slice(0, 3);
+    const extra = Math.max(0, (widest2(title, font) + 16 - inner) / 2);
+    return [{ lo, hi, title, color: isHex(b.color) ? b.color : void 0, left: bw[lo] / 2 + BAND_M + extra, right: bw[hi] / 2 + BAND_M + extra }];
   });
   const reachRight = (i) => bands.find((b) => b.hi === i)?.right ?? bw[i] / 2;
   const reachLeft = (i) => bands.find((b) => b.lo === i)?.left ?? bw[i] / 2;
@@ -40783,8 +41002,8 @@ function translateSequenceToOoxml(ast, options = {}) {
       open.pop();
     } else if (item.type === "message" || item.type === "note") {
       const ids = item.type === "message" ? [item.from, item.to] : item.actors;
-      for (const s2 of open) {
-        const sp = spans.get(s2);
+      for (const s of open) {
+        const sp = spans.get(s);
         for (const id of ids) {
           sp.lo = Math.min(sp.lo, at(id));
           sp.hi = Math.max(sp.hi, at(id));
@@ -40792,36 +41011,14 @@ function translateSequenceToOoxml(ast, options = {}) {
       }
     }
   });
-  const groups = [];
-  const bg = [];
-  const framesXml = [];
-  const frameText = [];
-  const lifelines = [];
-  const bars = [];
-  const notes = [];
-  const msgs = [];
-  const boxes = [];
-  const nextId = createIdAllocator();
-  const ops = [];
-  const later = (fn) => void ops.push(fn);
-  const text2 = (layer, x, y2, w, lines5, opts = {}) => later((emu2, s2) => {
-    layer.push(boxShape(nextId(), emu2(x), emu2(y2), emu2(w), emu2(lines5.length * (opts.lineH ?? LINE_H7)), lines5, { color: opts.color ?? INK3, align: opts.align ?? "center", bold: opts.bold, italic: opts.italic, noWrap: true, fill: opts.fill, line: opts.line }, opts.fontPx ?? FONT2, s2));
-  });
-  const line2 = (layer, x1, y1, x2, y2, o = {}) => later((emu2, _s, thin2) => {
-    layer.push(connector(nextId(), emu2(x1), emu2(y1), emu2(x2), emu2(y2), o.color ?? "595959", thin2, o.dash ?? "solid", o.head ?? "none", o.headSize ?? "sm", o.tail ?? "none", o.tailSize ?? "sm"));
-  });
-  const box3 = (layer, x, y2, w, h, fill, stroke, name) => later((emu2) => void layer.push(rect(nextId(), emu2(x), emu2(y2), emu2(w), emu2(h), fill, stroke, name)));
-  const cross = (layer, x, y2, r) => {
-    line2(layer, x - r, y2 - r, x + r, y2 + r, { color: INK3 });
-    line2(layer, x - r, y2 + r, x + r, y2 - r, { color: INK3 });
-  };
+  const elements = [];
   const titleH = ast.title ? 30 : 0;
-  if (ast.title)
-    text2(msgs, 0, 6, W, [ast.title], { bold: true, fontPx: FONT2 + 3, lineH: 18 });
   const bandTop = titleH + PAD16 / 2;
   const topY = bandTop + bandTitleH;
   let y = topY + boxH + 24;
   const starts = ast.participants.map(() => []);
+  let barCount = 0;
+  const openBar = (i, from) => void starts[i]?.push({ id: ++barCount, y: from });
   const frames = [];
   const createTop = /* @__PURE__ */ new Map();
   const destroyAt = /* @__PURE__ */ new Map();
@@ -40833,9 +41030,13 @@ function translateSequenceToOoxml(ast, options = {}) {
     if (start === void 0)
       return;
     const level = starts[i]?.length ?? 0;
-    box3(bars, barX(i, level), start, BAR_W, Math.max(6, endY - start), "F2F2F2", INK3, "Activation");
+    elements.push({ type: "bar", id: start.id, participant: i, x: barX(i, level), y: start.y, w: BAR_W, h: Math.max(6, endY - start.y) });
   };
   const edge4 = (i) => (starts[i]?.length ?? 0) > 0 ? BAR_W / 2 + ((starts[i]?.length ?? 1) - 1) * 4 : 0;
+  const barOf = (key, i, instead) => {
+    const top = starts[i]?.[(starts[i]?.length ?? 0) - 1];
+    return top === void 0 || instead ? {} : { [key]: top.id };
+  };
   const closeFrame = () => {
     const f = frames.pop();
     const x0 = cx[f.lo] - 36 + f.depth * 6;
@@ -40844,20 +41045,7 @@ function translateSequenceToOoxml(ast, options = {}) {
     const parent = frames[frames.length - 1];
     if (parent)
       parent.right = Math.max(parent.right, x1 + 6);
-    if (f.kind === "rect") {
-      box3(bg, x0, f.startY, x1 - x0, h, f.color ? tint(f.color, 0.55) : "EFEFEF", void 0, "Background");
-      return;
-    }
-    box3(framesXml, x0, f.startY, x1 - x0, h, void 0, "7F7F7F", `Block ${f.kind}`);
-    const tagW = estimateTextWidth(f.kind, SMALL2) + 16;
-    text2(frameText, x0, f.startY, tagW, [f.kind], { fontPx: SMALL2, bold: true, fill: "E6E6E6", line: "7F7F7F", lineH: 16 });
-    if (f.label)
-      text2(frameText, x0 + tagW + 6, f.startY, x1 - x0 - tagW - 12, [`[${f.label}]`], { align: "left", fontPx: SMALL2, lineH: 16 });
-    for (const d of f.dividers) {
-      line2(framesXml, x0, d.y, x1, d.y, { color: "7F7F7F", dash: "dash" });
-      if (d.label)
-        text2(frameText, x0 + 6, d.y + 2, x1 - x0 - 12, [`[${d.label}]`], { align: "left", fontPx: SMALL2, lineH: 14 });
-    }
+    elements.push({ type: "frame", kind: f.kind, label: f.label, ...f.color === void 0 ? {} : { color: f.color }, x: x0, y: f.startY, w: x1 - x0, h, tagW: widest2([f.kind], small) + 16, dividers: f.dividers });
   };
   ast.items.forEach((item, k) => {
     switch (item.type) {
@@ -40868,20 +41056,19 @@ function translateSequenceToOoxml(ast, options = {}) {
         pendingDestroy.add(at(item.actor));
         break;
       case "activate":
-        starts[at(item.actor)]?.push(y);
+        openBar(at(item.actor), y);
         break;
       case "deactivate":
-        closeBar(at(item.actor), Math.max(y - 8, (starts[at(item.actor)]?.[(starts[at(item.actor)]?.length ?? 1) - 1] ?? 0) + 6));
+        closeBar(at(item.actor), Math.max(y - 8, (starts[at(item.actor)]?.[(starts[at(item.actor)]?.length ?? 1) - 1]?.y ?? 0) + 6));
         break;
       case "note": {
         const i = at(item.actors[0] ?? "");
         const j = item.placement === "over" && item.actors[1] !== void 0 ? at(item.actors[1]) : i;
         const w = item.placement === "over" ? Math.max(NOTE_W, Math.abs(cx[j] - cx[i]) + 20) : NOTE_W;
         const x = item.placement === "left" ? cx[i] - 10 - w : item.placement === "right" ? cx[i] + 10 : Math.min(cx[i], cx[j]) - (w - Math.abs(cx[j] - cx[i])) / 2;
-        const lines5 = wrapText(item.text, SMALL2, w - 12).slice(0, 8);
+        const lines5 = wrapText(item.text, small, w - 12).slice(0, 8);
         const h = Math.max(1, lines5.length) * 12 + 10;
-        box3(notes, x, y, w, h, "FFF2A8", "BFA900", "Note");
-        text2(notes, x + 6, y + 5, w - 12, lines5, { align: "left", fontPx: SMALL2, lineH: 12 });
+        elements.push({ type: "note", from: Math.min(i, j), to: Math.max(i, j), x, y, w, h, lines: lines5 });
         y += h + 10;
         break;
       }
@@ -40911,7 +41098,7 @@ function translateSequenceToOoxml(ast, options = {}) {
         const textH = lines5.length * LINE_H7;
         const arrowY = y + textH + 8;
         if (item.activate)
-          starts[b]?.push(arrowY);
+          openBar(b, arrowY);
         const created = pendingCreate.has(b) && !self2;
         if (created) {
           createTop.set(b, arrowY - headAnchor(b));
@@ -40921,55 +41108,43 @@ function translateSequenceToOoxml(ast, options = {}) {
         const dotTo = (item.central === "to" || item.central === "both") && !created;
         const xFrom = cx[a] + dir * (dotFrom ? DOT_R2 : edge4(a));
         const xTo = created ? cx[b] - dir * headReach(b, dir) : cx[b] - dir * (dotTo ? DOT_R2 : edge4(b));
-        const dot3 = (x, at2) => later((emu2) => void msgs.push(ellipse(nextId(), emu2(x - DOT_R2), emu2(at2 - DOT_R2), emu2(2 * DOT_R2), emu2(2 * DOT_R2), INK3)));
-        const dash = item.dashed ? "dash" : "solid";
-        const headKind = item.head === "arrow" || item.head === "open" ? "triangle" : "none";
-        const headSize = item.head === "open" ? "sm" : "lg";
-        if (self2) {
-          const x0 = cx[a] + edge4(a);
-          line2(msgs, x0, arrowY, x0 + 30, arrowY, { dash });
-          line2(msgs, x0 + 30, arrowY, x0 + 30, arrowY + 20, { dash });
-          line2(msgs, x0 + 30, arrowY + 20, x0, arrowY + 20, { dash, tail: headKind, tailSize: headSize });
-          if (item.head === "cross")
-            cross(msgs, x0 + 4, arrowY + 20, 4);
-          if (dotFrom)
-            dot3(cx[a], arrowY);
-          if (dotTo)
-            dot3(cx[a], arrowY + 20);
-          if (lines5.length > 0) {
-            const textW = Math.max(...lines5.map((l) => estimateTextWidth(l, FONT2))) + 4;
-            text2(msgs, x0 + 36, y, textW, lines5, { align: "left" });
-            for (const f of frames)
-              f.right = Math.max(f.right, x0 + 36 + textW + 8);
-          }
-        } else {
-          line2(msgs, xFrom, arrowY, xTo, arrowY, { dash, tail: headKind, tailSize: headSize, head: item.both ? "triangle" : "none", headSize });
-          if (item.head === "cross")
-            cross(msgs, xTo - dir * 5, arrowY, 4);
-          if (dotFrom)
-            dot3(cx[a], arrowY);
-          if (dotTo)
-            dot3(cx[b], arrowY);
-          if (lines5.length > 0) {
-            const w = Math.max(Math.abs(xTo - xFrom) - 8, widest2(lines5, FONT2) + 8);
-            text2(msgs, (xFrom + xTo) / 2 - w / 2, y, w, lines5);
-          }
-        }
-        if (item.number !== void 0) {
-          const bx = self2 ? xFrom + 8 : xFrom + dir * (dotFrom ? 14 : 10);
-          later((emu2) => void msgs.push(ellipse(nextId(), emu2(bx - 7), emu2(arrowY - 7), emu2(14), emu2(14), INK3)));
-          text2(msgs, bx - 7, arrowY - 7, 14, [String(item.number)], { bold: true, color: "FFFFFF", fontPx: 8, lineH: 14 });
-        }
+        const x0 = cx[a] + edge4(a);
+        const textW = self2 ? widest2(lines5, font) + 4 : Math.max(Math.abs(xTo - xFrom) - 8, widest2(lines5, font) + 8);
+        const textX = self2 ? x0 + SELF_LOOP_W2 + 6 : (xFrom + xTo) / 2 - textW / 2;
+        if (self2 && lines5.length > 0)
+          for (const f of frames)
+            f.right = Math.max(f.right, textX + textW + 8);
+        elements.push({
+          type: "message",
+          from: a,
+          to: b,
+          self: self2,
+          dir,
+          ...barOf("fromBar", a, dotFrom),
+          ...barOf("toBar", b, dotTo || created),
+          x1: self2 ? x0 : xFrom,
+          x2: self2 ? x0 : xTo,
+          y: arrowY,
+          created,
+          dashed: item.dashed,
+          head: item.head,
+          both: item.both,
+          dotFrom,
+          dotTo,
+          text: { x: textX, y, w: textW, lines: lines5 },
+          // Clear of a central connection's dot, or of an arrowhead, at the sender.
+          ...item.number === void 0 ? {} : { number: { value: item.number, x: self2 ? xFrom + 8 : xFrom + dir * (item.both ? 22 : dotFrom ? 14 : 10) } }
+        });
         if (item.deactivate)
           closeBar(a, arrowY);
         for (const who of [a, b]) {
           if (pendingDestroy.has(who)) {
             destroyAt.set(who, arrowY);
             pendingDestroy.delete(who);
-            cross(msgs, cx[who], arrowY, 7);
+            elements.push({ type: "end", participant: who, x: cx[who], y: arrowY });
           }
         }
-        y = Math.max(self2 ? arrowY + 20 + 14 : arrowY + 14, created ? arrowY - headAnchor(b) + headH[b] + 8 : 0);
+        y = Math.max(self2 ? arrowY + SELF_LOOP_H + 14 : arrowY + 14, created ? arrowY - headAnchor(b) + headH[b] + 8 : 0);
         break;
       }
     }
@@ -40979,21 +41154,167 @@ function translateSequenceToOoxml(ast, options = {}) {
   const bottomY = y + 6;
   const bandBottom = bottomY + boxH + (bands.length > 0 ? 8 : 0);
   const H = bandBottom + PAD16;
-  for (const b of bands) {
-    const x0 = cx[b.lo] - b.left;
-    const x1 = cx[b.hi] + b.right;
-    box3(groups, x0, bandTop, x1 - x0, bandBottom - bandTop, b.color, b.color ? void 0 : "BFBFBF", "Participant group");
-    if (b.title.length > 0)
-      text2(groups, x0, bandTop + 5, x1 - x0, b.title);
+  return {
+    width: W,
+    height: H,
+    columns: ast.participants.map((_, i) => {
+      const g = glyphs[i];
+      return {
+        cx: cx[i],
+        headW: bw[i],
+        headH: headH[i],
+        // At the top, every head ends where the lifelines start; a late-created one where its message points.
+        top: createTop.get(i) ?? topY + boxH - headH[i],
+        lines: boxLines[i],
+        ...g ? { glyph: g } : {},
+        end: destroyAt.get(i) ?? bottomY,
+        destroyed: destroyAt.has(i),
+        openBars: (starts[i] ?? []).map((start) => ({ type: "bar", id: start.id, participant: i, x: barX(i, 0), y: start.y, w: BAR_W, h: Math.max(6, bottomY - 10 - start.y) }))
+      };
+    }),
+    bands: bands.map((b) => {
+      const x = cx[b.lo] - b.left;
+      return { lo: b.lo, hi: b.hi, x, y: bandTop, w: cx[b.hi] + b.right - x, h: bandBottom - bandTop, title: b.title, ...b.color === void 0 ? {} : { color: b.color } };
+    }),
+    elements,
+    bottomHeads: bottomY
+  };
+}
+var PAD16, FONT2, SMALL2, LINE_H7, NOTE_W, BAR_W, GAP_MIN, MSG_MAX_W, STACK, BAND_M, DOT_R2, SELF_LOOP_W2, SELF_LOOP_H, isHex, widest2;
+var init_layout7 = __esm({
+  "packages/core/dist/diagrams/sequence/layout.js"() {
+    "use strict";
+    init_layout();
+    init_boxes();
+    init_participant_glyph();
+    PAD16 = 20;
+    FONT2 = 11;
+    SMALL2 = 10;
+    LINE_H7 = 15;
+    NOTE_W = 130;
+    BAR_W = 10;
+    GAP_MIN = 140;
+    MSG_MAX_W = 240;
+    STACK = 6;
+    BAND_M = 12;
+    DOT_R2 = 5;
+    SELF_LOOP_W2 = 30;
+    SELF_LOOP_H = 20;
+    isHex = (v) => v !== void 0 && /^[0-9A-Fa-f]{6}$/.test(v);
+    widest2 = (lines5, fontPx) => Math.max(0, ...lines5.map((l) => estimateTextWidth(l, fontPx)));
   }
-  const head = (p, i, top) => {
-    const w = bw[i];
-    const h = headH[i];
-    const x = cx[i] - w / 2;
-    const lines5 = boxLines[i];
-    const g = glyphs[i];
+});
+
+// packages/core/dist/diagrams/sequence/translator.js
+function translateSequenceToOoxml(ast, options = {}) {
+  const n2 = ast.participants.length;
+  if (n2 === 0)
+    return noteParagraph("A sequence diagram needs at least one participant to render.");
+  const placed2 = layoutSequence(ast);
+  const { width: W, height: H } = placed2;
+  const groups = [];
+  const bg = [];
+  const framesXml = [];
+  const frameText = [];
+  const lifelines = [];
+  const bars = [];
+  const notes = [];
+  const msgs = [];
+  const boxes = [];
+  const nextId = createIdAllocator();
+  const ops = [];
+  const later = (fn) => void ops.push(fn);
+  const text2 = (layer, x, y, w, lines5, opts = {}) => later((emu2, s2) => {
+    layer.push(boxShape(nextId(), emu2(x), emu2(y), emu2(w), emu2(lines5.length * (opts.lineH ?? LINE_H7)), lines5, { color: opts.color ?? INK3, align: opts.align ?? "center", bold: opts.bold, italic: opts.italic, noWrap: true, fill: opts.fill, line: opts.line }, opts.fontPx ?? FONT2, s2));
+  });
+  const line2 = (layer, x1, y1, x2, y2, o = {}) => later((emu2, _s, thin2) => {
+    layer.push(connector(nextId(), emu2(x1), emu2(y1), emu2(x2), emu2(y2), o.color ?? "595959", thin2, o.dash ?? "solid", o.head ?? "none", o.headSize ?? "sm", o.tail ?? "none", o.tailSize ?? "sm"));
+  });
+  const box3 = (layer, x, y, w, h, fill, stroke, name) => later((emu2) => void layer.push(rect(nextId(), emu2(x), emu2(y), emu2(w), emu2(h), fill, stroke, name)));
+  const cross = (layer, x, y, r) => {
+    line2(layer, x - r, y - r, x + r, y + r, { color: INK3 });
+    line2(layer, x - r, y + r, x + r, y - r, { color: INK3 });
+  };
+  if (ast.title)
+    text2(msgs, 0, 6, W, [ast.title], { bold: true, fontPx: FONT2 + 3, lineH: 18 });
+  const drawBar = (b) => box3(bars, b.x, b.y, b.w, b.h, "F2F2F2", INK3, "Activation");
+  const drawFrame = (f) => {
+    if (f.kind === "rect") {
+      box3(bg, f.x, f.y, f.w, f.h, f.color ? tint(f.color, 0.55) : "EFEFEF", void 0, "Background");
+      return;
+    }
+    box3(framesXml, f.x, f.y, f.w, f.h, void 0, "7F7F7F", `Block ${f.kind}`);
+    text2(frameText, f.x, f.y, f.tagW, [f.kind], { fontPx: SMALL2, bold: true, fill: "E6E6E6", line: "7F7F7F", lineH: 16 });
+    if (f.label)
+      text2(frameText, f.x + f.tagW + 6, f.y, f.w - f.tagW - 12, [`[${f.label}]`], { align: "left", fontPx: SMALL2, lineH: 16 });
+    for (const d of f.dividers) {
+      line2(framesXml, f.x, d.y, f.x + f.w, d.y, { color: "7F7F7F", dash: "dash" });
+      if (d.label)
+        text2(frameText, f.x + 6, d.y + 2, f.w - 12, [`[${d.label}]`], { align: "left", fontPx: SMALL2, lineH: 14 });
+    }
+  };
+  const drawMessage = (m) => {
+    const dot3 = (x, at) => later((emu2) => void msgs.push(ellipse(nextId(), emu2(x - DOT_R2), emu2(at - DOT_R2), emu2(2 * DOT_R2), emu2(2 * DOT_R2), INK3)));
+    const cxFrom = placed2.columns[m.from].cx;
+    const cxTo = placed2.columns[m.to].cx;
+    const dash = m.dashed ? "dash" : "solid";
+    const headKind = m.head === "arrow" || m.head === "open" ? "triangle" : "none";
+    const headSize = m.head === "open" ? "sm" : "lg";
+    const endY = m.self ? m.y + SELF_LOOP_H : m.y;
+    if (m.self) {
+      const right = m.x1 + SELF_LOOP_W2;
+      line2(msgs, m.x1, m.y, right, m.y, { dash });
+      line2(msgs, right, m.y, right, endY, { dash });
+      line2(msgs, right, endY, m.x2, endY, { dash, tail: headKind, tailSize: headSize });
+      if (m.head === "cross")
+        cross(msgs, m.x2 + 4, endY, 4);
+    } else {
+      line2(msgs, m.x1, m.y, m.x2, m.y, { dash, tail: headKind, tailSize: headSize, head: m.both ? "triangle" : "none", headSize });
+      if (m.head === "cross")
+        cross(msgs, m.x2 - m.dir * 5, m.y, 4);
+    }
+    if (m.dotFrom)
+      dot3(cxFrom, m.y);
+    if (m.dotTo)
+      dot3(cxTo, endY);
+    if (m.text.lines.length > 0)
+      text2(msgs, m.text.x, m.text.y, m.text.w, m.text.lines, m.self ? { align: "left" } : {});
+    if (m.number) {
+      const { value, x } = m.number;
+      later((emu2) => void msgs.push(ellipse(nextId(), emu2(x - 7), emu2(m.y - 7), emu2(14), emu2(14), INK3)));
+      text2(msgs, x - 7, m.y - 7, 14, [String(value)], { bold: true, color: "FFFFFF", fontPx: 8, lineH: 14 });
+    }
+  };
+  for (const e of placed2.elements) {
+    switch (e.type) {
+      case "bar":
+        drawBar(e);
+        break;
+      case "note":
+        box3(notes, e.x, e.y, e.w, e.h, "FFF2A8", "BFA900", "Note");
+        text2(notes, e.x + 6, e.y + 5, e.w - 12, e.lines, { align: "left", fontPx: SMALL2, lineH: 12 });
+        break;
+      case "frame":
+        drawFrame(e);
+        break;
+      case "message":
+        drawMessage(e);
+        break;
+      case "end":
+        cross(msgs, e.x, e.y, 7);
+        break;
+    }
+  }
+  for (const b of placed2.bands) {
+    box3(groups, b.x, b.y, b.w, b.h, b.color ? tint(b.color, 0.55) : void 0, b.color ? void 0 : "BFBFBF", "Participant group");
+    if (b.title.length > 0)
+      text2(groups, b.x, b.y + 5, b.w, b.title);
+  }
+  const head = (p, c, top) => {
+    const { headW: w, headH: h, lines: lines5, glyph: g } = c;
+    const x = c.cx - w / 2;
     if (g) {
-      const gx = cx[i] - g.axis;
+      const gx = c.cx - g.axis;
       const gy = top + GLYPH_BAND - g.h;
       later((emu2, _s, thin2) => void bg.push(glyphShape(nextId(), emu2(gx), emu2(gy), emu2(g.w), emu2(g.h), g, PART_FILL, PART_LINE, thin2)));
       text2(boxes, x, top + GLYPH_BAND + 4, w, lines5, { lineH: 14 });
@@ -41015,14 +41336,12 @@ function translateSequenceToOoxml(ast, options = {}) {
     text2(boxes, x, top + (h - lines5.length * 14) / 2, w, lines5, { lineH: 14 });
   };
   ast.participants.forEach((p, i) => {
-    const topBoxY = createTop.get(i) ?? topY + boxH - headH[i];
-    head(p, i, topBoxY);
-    const destroyed = destroyAt.get(i);
-    if (destroyed === void 0)
-      head(p, i, bottomY);
-    line2(lifelines, cx[i], topBoxY + headH[i], cx[i], destroyed ?? bottomY, { color: "999999", dash: "dash" });
-    for (const start of starts[i] ?? [])
-      box3(bars, barX(i, 0), start, BAR_W, Math.max(6, bottomY - 10 - start), "F2F2F2", INK3, "Activation");
+    const c = placed2.columns[i];
+    head(p, c, c.top);
+    if (!c.destroyed)
+      head(p, c, placed2.bottomHeads);
+    line2(lifelines, c.cx, c.top + c.headH, c.cx, c.end, { color: "999999", dash: "dash" });
+    c.openBars.forEach(drawBar);
   });
   const { scale: s } = scaledExtent(W, H, options);
   const emu = (v) => scalePt3(v, s);
@@ -41031,31 +41350,18 @@ function translateSequenceToOoxml(ast, options = {}) {
     op(emu, s, thin);
   return wrapDrawingCanvas([...groups, ...bg, ...framesXml, ...lifelines, ...bars, ...frameText, ...notes, ...msgs, ...boxes].join("\n"), W, H, nextId(), "Sequence diagram", options);
 }
-var PAD16, FONT2, SMALL2, LINE_H7, NOTE_W, BAR_W, GAP_MIN, MSG_MAX_W, INK3, PART_FILL, PART_LINE, STACK, BAND_M, DOT_R2, isHex, widest2;
+var INK3, PART_FILL, PART_LINE;
 var init_translator29 = __esm({
   "packages/core/dist/diagrams/sequence/translator.js"() {
     "use strict";
-    init_layout();
     init_boxes();
     init_canvas();
     init_graph_shapes();
     init_participant_glyph();
-    PAD16 = 20;
-    FONT2 = 11;
-    SMALL2 = 10;
-    LINE_H7 = 15;
-    NOTE_W = 130;
-    BAR_W = 10;
-    GAP_MIN = 140;
-    MSG_MAX_W = 240;
+    init_layout7();
     INK3 = "333333";
     PART_FILL = "ECECFF";
     PART_LINE = "9370DB";
-    STACK = 6;
-    BAND_M = 12;
-    DOT_R2 = 5;
-    isHex = (v) => v !== void 0 && /^[0-9A-Fa-f]{6}$/.test(v);
-    widest2 = (lines5, fontPx) => Math.max(0, ...lines5.map((l) => estimateTextWidth(l, fontPx)));
   }
 });
 
@@ -41125,12 +41431,12 @@ function parseZenuml(text2) {
     push({ type: "message", from, to, text: cleanText2(label), dashed, head: "arrow", both: false, activate, deactivate: false });
     return true;
   };
-  const open = (frame2) => {
+  const open = (frame) => {
     if (stack.length >= MAX_DEPTH14) {
       warnOnce("depth", `ZenUML blocks nested deeper than ${MAX_DEPTH14} levels were flattened.`);
       return false;
     }
-    stack.push(frame2);
+    stack.push(frame);
     return true;
   };
   const block2 = (kind, label) => {
@@ -41347,9 +41653,6 @@ function railroadHandler(parse3) {
 function chartTypeEnabled(setting, type) {
   return setting === true || Array.isArray(setting) && setting.includes(type);
 }
-function planDiagram(type, source) {
-  return RENDERERS[type].plan(prepareSource(source, type).source);
-}
 function errorMessage(err) {
   return err instanceof Error ? err.message : String(err);
 }
@@ -41400,7 +41703,7 @@ function renderDiagram(source, options = {}) {
           if (!generated)
             return null;
         }
-        const frame2 = { cx: Math.round(natural.cx * scale3), cy: Math.round(natural.cy * scale3) };
+        const frame = { cx: Math.round(natural.cx * scale3), cy: Math.round(natural.cy * scale3) };
         const placeholder = (rel) => `SMARTART_PLACEHOLDER:${id}:${rel}`;
         const part = {
           kind: "smartart",
@@ -41411,7 +41714,7 @@ function renderDiagram(source, options = {}) {
           styleXml: generated.styleXml,
           ...generated.drawingXml !== void 0 ? { drawingXml: generated.drawingXml } : {}
         };
-        const fragment2 = buildSmartArtDrawingXml({ dm: placeholder("dm"), lo: placeholder("lo"), qs: placeholder("qs"), cs: placeholder("cs") }, { widthEmu: frame2.cx, heightEmu: frame2.cy });
+        const fragment2 = buildSmartArtDrawingXml({ dm: placeholder("dm"), lo: placeholder("lo"), qs: placeholder("qs"), cs: placeholder("cs") }, { widthEmu: frame.cx, heightEmu: frame.cy });
         return { kind: "smartart", fragment: fragment2, parts: [part] };
       } catch (err) {
         warnings.push(`SmartArt path failed, falling back to shapes: ${errorMessage(err)}`);
@@ -41764,33 +42067,6 @@ function elbowRoute2(from, start, to, end, escape) {
   const midY = to.y > from.y ? (from.y + from.height + to.y) / 2 : (to.y + to.height + from.y) / 2;
   return [p1, a, { x: a.x, y: midY }, { x: b.x, y: midY }, b, p2];
 }
-function connectorLabelAnchor(route) {
-  const centre3 = { horizontal: "center", vertical: "middle" };
-  if (route.length < 2)
-    return centre3;
-  const xs = route.map((p) => p.x);
-  const ys = route.map((p) => p.y);
-  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const tolerance = 1e-6 * Math.max(1, maxX - minX, maxY - minY);
-  const middle = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
-  const segments3 = route.slice(1).map((b2, i) => [route[i], b2]);
-  const throughMiddle = segments3.some(([a2, b2]) => Math.min(a2.x, b2.x) - tolerance <= middle.x && middle.x <= Math.max(a2.x, b2.x) + tolerance && Math.min(a2.y, b2.y) - tolerance <= middle.y && middle.y <= Math.max(a2.y, b2.y) + tolerance);
-  if (throughMiddle)
-    return centre3;
-  let [a, b] = segments3[0];
-  let longest = -1;
-  for (const [p, q] of segments3) {
-    const length = Math.abs(q.x - p.x) + Math.abs(q.y - p.y);
-    if (length > longest || length === longest && p.x === q.x)
-      [a, b, longest] = [p, q, length];
-  }
-  if (a.x === b.x) {
-    const horizontal2 = a.x <= minX + tolerance ? "left" : a.x >= maxX - tolerance ? "right" : "center";
-    return { horizontal: horizontal2, vertical: "middle" };
-  }
-  const vertical = a.y <= minY + tolerance ? "top" : a.y >= maxY - tolerance ? "bottom" : "middle";
-  return { horizontal: "center", vertical };
-}
 var GLUE, WRITER_LINE_SPACING_DRAWN, OUTWARD2;
 var init_odf_connector_route = __esm({
   "packages/core/dist/translator/odf-connector-route.js"() {
@@ -41892,13 +42168,44 @@ function lateralRoutesOf2(flowchart2, layout2, escape) {
     gap: LANE_GAP_PX
   });
 }
+function straightenedLinks(flowchart2, layout2, lateral, escape) {
+  const attachBox = attachBoxResolver(flowchart2, layout2);
+  const links = flowchart2.edges.flatMap((edge4, index) => {
+    const from = attachBox(edge4.from);
+    const to = attachBox(edge4.to);
+    if (edge4.type === "invisible" || edge4.from === edge4.to || lateral.has(index) || !from || !to)
+      return [];
+    const obstacles = otherBoxesOf2(layout2, edge4);
+    const { start, end } = chooseGluePoints(from, to, obstacles, flowchart2.direction, escape);
+    const runs = segments(elbowRoute2(from, start, to, end, escape));
+    const [a, b] = [gluePoint(from, start), gluePoint(to, end)];
+    return [{ index, edge: edge4, runs, straight: () => !obstacles.some((box3) => segmentCrossesBox(a, b, box3)) }];
+  });
+  const straightened = /* @__PURE__ */ new Set();
+  links.forEach((one, i) => {
+    for (const other of links.slice(i + 1)) {
+      const ends = [other.edge.from, other.edge.to];
+      if (ends.includes(one.edge.from) || ends.includes(one.edge.to))
+        continue;
+      if (!one.runs.some((s) => other.runs.some((t) => runAlong(s[0], s[1], t[0], t[1], SAME_CORRIDOR_PX))))
+        continue;
+      for (const link of [one, other])
+        if (link.straight())
+          straightened.add(link.index);
+    }
+  });
+  return straightened;
+}
+var SAME_CORRIDOR_PX;
 var init_connector_sides = __esm({
   "packages/core/dist/translator/connector-sides.js"() {
     "use strict";
     init_facing_sides();
     init_parallel_edges();
+    init_path_geometry();
     init_odf_connector_route();
     init_labelled_figure();
+    SAME_CORRIDOR_PX = 12;
   }
 });
 
@@ -41946,168 +42253,7 @@ var init_flowchart_geometry = __esm({
 });
 
 // packages/core/dist/translator/odf-translator.js
-function figureGeometry(shape2, box3) {
-  const w = Math.max(1, Math.round(box3.width * 10));
-  const h = Math.max(1, Math.round(box3.height * 10));
-  const f = labelledFigure(shape2, w, h);
-  const n2 = (v) => Math.round(v);
-  const { cx, cy, r } = f.head;
-  const k = r * 0.5523;
-  const head = `M ${n2(cx + r)} ${n2(cy)} C ${n2(cx + r)} ${n2(cy + k)} ${n2(cx + k)} ${n2(cy + r)} ${n2(cx)} ${n2(cy + r)} C ${n2(cx - k)} ${n2(cy + r)} ${n2(cx - r)} ${n2(cy + k)} ${n2(cx - r)} ${n2(cy)} C ${n2(cx - r)} ${n2(cy - k)} ${n2(cx - k)} ${n2(cy - r)} ${n2(cx)} ${n2(cy - r)} C ${n2(cx + k)} ${n2(cy - r)} ${n2(cx + r)} ${n2(cy - k)} ${n2(cx + r)} ${n2(cy)} Z N`;
-  const strokes = f.strokes.map(([first2, ...rest]) => `M ${n2(first2?.x ?? 0)} ${n2(first2?.y ?? 0)} ${rest.map((p) => `L ${n2(p.x)} ${n2(p.y)}`).join(" ")} F N`).join(" ");
-  const [top, left, bottom, right] = f.sites;
-  const glue = [top, right, bottom, left].map((p) => `${n2(p?.x ?? 0)} ${n2(p?.y ?? 0)}`).join(" ");
-  return `<draw:enhanced-geometry svg:viewBox="0 0 ${w} ${h}" draw:type="non-primitive" draw:enhanced-path="${head} ${strokes}" draw:text-areas="0 ${n2(f.textTop)} ${w} ${h}" draw:glue-points="${glue}"/>`;
-}
-function cm(px2) {
-  return `${round3(px2 * 2.54 / 96)}cm`;
-}
-function hmm(px2) {
-  return Math.round(px2 * 2540 / 96);
-}
-function pt(value) {
-  return `${round3(value)}pt`;
-}
-function round3(value) {
-  return Math.round(value * 1e3) / 1e3;
-}
-function shapeText(sheet, color, fontPt, background) {
-  const highlight = background ? ` fo:background-color="#${background}"` : "";
-  return sheet.paragraph(`<style:paragraph-properties fo:text-align="center"/><style:text-properties fo:font-family="${SHAPE_FONT}" style:font-family-generic="swiss" fo:color="#${color}" fo:font-size="${pt(fontPt)}"${highlight}/>`);
-}
-function translateToOdf(flowchart2, dagreLayout, options) {
-  const prefix = options.idPrefix;
-  const sheet = new StyleSheet(prefix);
-  const { layout: layout2, routes: lateral } = withLateralRoutes(dagreLayout, lateralRoutesOf2(flowchart2, dagreLayout, STUB_PX * WRITER_LINE_SPACING_DRAWN));
-  const origin = boundsOf(layout2);
-  const widthEmu = Math.max(1, (origin.maxX - origin.minX) * EMU_PER_PX);
-  const heightEmu = Math.max(1, (origin.maxY - origin.minY) * EMU_PER_PX);
-  const scale3 = Math.min(1, (options.maxDrawingCx ?? DEFAULT_MAX_DRAWING_CX) / widthEmu, (options.maxDrawingCy ?? DEFAULT_MAX_DRAWING_CY) / heightEmu);
-  const place2 = (box3) => ({
-    x: (box3.x - origin.minX) * scale3,
-    y: (box3.y - origin.minY) * scale3,
-    width: Math.max(1, box3.width * scale3),
-    height: Math.max(1, box3.height * scale3)
-  });
-  const placePoint = (p) => ({ x: (p.x - origin.minX) * scale3, y: (p.y - origin.minY) * scale3 });
-  const fontPt = (base) => Math.max(MIN_FONT_PT, base * scale3);
-  const linePt = (base) => Math.max(MIN_LINE_PT, base * scale3);
-  const parts2 = [];
-  const shapeIds = /* @__PURE__ */ new Map();
-  subgraphsOuterFirst(flowchart2).forEach((sg, i) => {
-    const raw2 = layout2.subgraphs[sg.id];
-    if (!raw2)
-      return;
-    const id = `${prefix}-s${i + 1}`;
-    shapeIds.set(sg.id, id);
-    const box3 = place2(raw2);
-    const style3 = sheet.graphic(`<style:graphic-properties draw:fill="solid" draw:fill-color="#${SUBGRAPH_FILL2}" draw:opacity="40%" draw:stroke="dash" draw:stroke-dash="${ODF_STYLE_NAMES.dash}" svg:stroke-color="#${SUBGRAPH_LINE2}" svg:stroke-width="${pt(linePt(0.75))}" draw:auto-grow-height="false" draw:auto-grow-width="false" draw:textarea-vertical-align="top" fo:min-height="${cm(SUBGRAPH_TITLE_HEIGHT * scale3)}" ${padding(scale3)}/>`);
-    const title = escapeXml3(sg.title);
-    parts2.push(`<draw:custom-shape draw:style-name="${style3}" draw:name="${title}" xml:id="${id}" draw:id="${id}" ${frame(box3)}><text:p text:style-name="${shapeText(sheet, "000000", fontPt(SUBGRAPH_TITLE_FONT_PT))}">${title}</text:p><draw:enhanced-geometry draw:type="rectangle"/></draw:custom-shape>`);
-  });
-  flowchart2.nodes.forEach((node3, i) => {
-    const raw2 = layout2.nodes[node3.id];
-    if (!raw2)
-      return;
-    const id = `${prefix}-n${i + 1}`;
-    shapeIds.set(node3.id, id);
-    const folded = node3.shape === "collapsedGroup";
-    const nodeFill = validateHexColor(node3.fill, folded ? SUBGRAPH_FILL2 : DEFAULT_FILL2);
-    const nodeLine = validateHexColor(node3.stroke, folded ? SUBGRAPH_LINE2 : DEFAULT_LINE2);
-    const style3 = sheet.graphic(`<style:graphic-properties draw:fill="solid" draw:fill-color="#${nodeFill}" draw:stroke="solid" svg:stroke-color="#${nodeLine}" svg:stroke-width="${pt(linePt(LINE_PT))}" draw:auto-grow-height="false" draw:auto-grow-width="false" draw:textarea-vertical-align="middle" ${padding(scale3)}/>`);
-    const textStyle = shapeText(sheet, node3.textColor === void 0 ? isFigureShape(node3.shape) ? "000000" : textColorFor(nodeFill) : validateHexColor(node3.textColor, textColorFor(nodeFill)), fontPt(NODE_FONT_PT));
-    const mirrorAttr = MIRRORED_SHAPES2.has(node3.shape) ? ' draw:mirror-horizontal="true"' : "";
-    const geometry5 = node3.shape === "trapezoid" ? NARROW_TOP_TRAPEZOID : isFigureShape(node3.shape) ? figureGeometry(node3.shape, place2(raw2)) : `<draw:enhanced-geometry draw:type="${ODF_TYPE_BY_SHAPE[node3.shape] ?? "rectangle"}"${mirrorAttr}/>`;
-    parts2.push(`<draw:custom-shape draw:style-name="${style3}" draw:name="${escapeXml3(node3.label)}" xml:id="${id}" draw:id="${id}" ${frame(place2(raw2))}><text:p text:style-name="${textStyle}">${labelSpans(node3.labelRuns, sheet)}</text:p>${geometry5}</draw:custom-shape>`);
-  });
-  const attachBox = attachBoxResolver(flowchart2, layout2);
-  const figureIds = new Set(flowchart2.nodes.filter((node3) => isFigureShape(node3.shape)).map((node3) => node3.id));
-  const figureGlue = (nodeId, side) => figureIds.has(nodeId) ? side + FIRST_OWN_GLUE_POINT : side;
-  flowchart2.edges.forEach((edge4, i) => {
-    const from = attachBox(edge4.from);
-    const to = attachBox(edge4.to);
-    const fromId = shapeIds.get(edge4.from);
-    const toId = shapeIds.get(edge4.to);
-    if (!from || !to || fromId === void 0 || toId === void 0)
-      return;
-    const name = escapeXml3(`${edge4.from}--${edge4.to}`);
-    const labelStyle = () => shapeText(sheet, "000000", fontPt(EDGE_LABEL_FONT_PT), "FFFFFF");
-    const text2 = edge4.labelRuns ? `<text:p text:style-name="${labelStyle()}">${labelSpans(edge4.labelRuns, sheet)}</text:p>` : "";
-    if (edge4.from === edge4.to) {
-      const loopStyle = sheet.graphic(edgeGraphicProperties(edge4, linePt, scale3, { horizontal: "center", vertical: "middle" }));
-      parts2.push(selfLoop2(loopStyle, name, (layout2.edges[i] ?? []).map(placePoint), text2));
-      return;
-    }
-    const a = place2(from);
-    const b = place2(to);
-    const around = lateral.get(i);
-    const escape = STUB_PX * scale3 * WRITER_LINE_SPACING_DRAWN;
-    const { start, end } = around ? { start: GLUE[around.side], end: GLUE[around.side] } : chooseGluePoints(a, b, otherBoxesOf2(layout2, edge4).map(place2), flowchart2.direction, escape);
-    const p1 = gluePoint(a, start);
-    const p2 = gluePoint(b, end);
-    const stubPx = around ? around.gap * scale3 / WRITER_LINE_SPACING_DRAWN : void 0;
-    const route = around ? around.points.map(placePoint) : elbowRoute2(a, start, b, end, escape);
-    const style3 = sheet.graphic(edgeGraphicProperties(edge4, linePt, scale3, connectorLabelAnchor(route), stubPx));
-    parts2.push(`<draw:connector draw:style-name="${style3}" draw:name="${name}" draw:type="standard" svg:x1="${cm(p1.x)}" svg:y1="${cm(p1.y)}" svg:x2="${cm(p2.x)}" svg:y2="${cm(p2.y)}" svg:viewBox="0 0 ${Math.max(1, hmm(Math.abs(p2.x - p1.x)))} ${Math.max(1, hmm(Math.abs(p2.y - p1.y)))}" draw:start-shape="${fromId}" draw:start-glue-point="${figureGlue(edge4.from, start)}" draw:end-shape="${toId}" draw:end-glue-point="${figureGlue(edge4.to, end)}">${text2}</draw:connector>`);
-  });
-  const fragment = `<text:p><draw:g draw:name="${escapeXml3(`Mermaid flowchart ${prefix}`)}" text:anchor-type="as-char" svg:y="0cm">` + parts2.join("") + "</draw:g></text:p>";
-  return { fragment, automaticStyles: sheet.styles };
-}
-function frame(box3) {
-  return `svg:x="${cm(box3.x)}" svg:y="${cm(box3.y)}" svg:width="${cm(box3.width)}" svg:height="${cm(box3.height)}"`;
-}
-function padding(scale3) {
-  const x = cm(TEXT_INSET_X_PX * scale3);
-  const y = cm(TEXT_INSET_Y_PX * scale3);
-  return `fo:padding-left="${x}" fo:padding-right="${x}" fo:padding-top="${y}" fo:padding-bottom="${y}"`;
-}
-function edgeGraphicProperties(edge4, linePt, scale3, anchor, stubPx) {
-  const kind = LINE_BY_EDGE[edge4.type] ?? LINE_BY_EDGE.arrow;
-  const color = validateHexColor(edge4.stroke, DEFAULT_LINE2);
-  const customPx = validStrokeWidthPx(edge4.strokeWidth);
-  const widthPt = linePt(customPx !== void 0 ? customPx * 0.75 : kind.widthPt);
-  const markerWidth = cm(Math.max(4, (widthPt <= LINE_PT ? 10 : 14) * Math.max(scale3, 0.4)));
-  const stroke = kind.invisible ? 'draw:stroke="none"' : kind.dash ? `draw:stroke="dash" draw:stroke-dash="${ODF_STYLE_NAMES.dash}"` : 'draw:stroke="solid"';
-  const markers = kind.invisible ? "" : (kind.start !== "none" ? ` draw:marker-start="${MARKER_NAMES[kind.start]}" draw:marker-start-width="${markerWidth}"` : "") + (kind.end !== "none" ? ` draw:marker-end="${MARKER_NAMES[kind.end]}" draw:marker-end-width="${markerWidth}"` : "");
-  const stub = cm(stubPx ?? STUB_PX * scale3);
-  const stubs = ["start", "end"].flatMap((side) => [`draw:${side}-line-spacing-horizontal="${stub}"`, `draw:${side}-line-spacing-vertical="${stub}"`]).join(" ");
-  return `<style:graphic-properties ${stroke} svg:stroke-color="#${color}" svg:stroke-width="${pt(widthPt)}"${markers} ${stubs} draw:textarea-horizontal-align="${anchor.horizontal}" draw:textarea-vertical-align="${anchor.vertical}"/>`;
-}
-function validStrokeWidthPx(value) {
-  return value !== void 0 && Number.isFinite(value) && value > 0 && value <= 100 ? value : void 0;
-}
-function selfLoop2(style3, name, points2, text2) {
-  if (points2.length < 2)
-    return "";
-  const xs = points2.map((p) => p.x);
-  const ys = points2.map((p) => p.y);
-  const minX = Math.min(...xs);
-  const minY = Math.min(...ys);
-  const w = Math.max(1, Math.max(...xs) - minX);
-  const h = Math.max(1, Math.max(...ys) - minY);
-  const coords = points2.map((p) => `${hmm(p.x - minX)},${hmm(p.y - minY)}`).join(" ");
-  return `<draw:polyline draw:style-name="${style3}" draw:name="${name}" ${frame({ x: minX, y: minY, width: w, height: h })} svg:viewBox="0 0 ${Math.max(1, hmm(w))} ${Math.max(1, hmm(h))}" draw:points="${coords}">${text2}</draw:polyline>`;
-}
-function labelSpans(tokens2, sheet) {
-  return tokens2.map((token) => {
-    if ("break" in token)
-      return "<text:line-break/>";
-    const text2 = escapeXml3(token.text);
-    if (!token.bold && !token.italic)
-      return text2;
-    return `<text:span text:style-name="${sheet.span(Boolean(token.bold), Boolean(token.italic))}">${text2}</text:span>`;
-  }).join("");
-}
-function buildOdfNote(message, idPrefix) {
-  const style3 = `${idPrefix}-note`;
-  return {
-    fragment: `<text:p><text:span text:style-name="${style3}">${escapeXml3(message)}</text:span></text:p>`,
-    automaticStyles: [
-      `<style:style style:name="${style3}" style:family="text"><style:text-properties fo:font-style="italic" fo:color="#808080" fo:font-size="9pt"/></style:style>`
-    ]
-  };
-}
-var ODF_STYLE_NAMES, ODF_GRAPHIC_DEFINITIONS, ODF_ID_PREFIX, DEFAULT_FILL2, DEFAULT_LINE2, SUBGRAPH_FILL2, SUBGRAPH_LINE2, NODE_FONT_PT, SUBGRAPH_TITLE_FONT_PT, EDGE_LABEL_FONT_PT, MIN_FONT_PT, LINE_PT, THICK_LINE_PT, MIN_LINE_PT, TEXT_INSET_X_PX, TEXT_INSET_Y_PX, ODF_TYPE_BY_SHAPE, FIRST_OWN_GLUE_POINT, MIRRORED_SHAPES2, NARROW_TOP_TRAPEZOID, MARKER_NAMES, LINE_BY_EDGE, STUB_PX, StyleSheet, SHAPE_FONT;
+var ODF_STYLE_NAMES, ODF_GRAPHIC_DEFINITIONS, MARKER_NAMES, STUB_PX;
 var init_odf_translator = __esm({
   "packages/core/dist/translator/odf-translator.js"() {
     "use strict";
@@ -42132,190 +42278,16 @@ var init_odf_translator = __esm({
       `<draw:marker draw:name="${ODF_STYLE_NAMES.crossMarker}" svg:viewBox="0 0 30 30" svg:d="M4 0l11 11 11-11 4 4-11 11 11 11-4 4-11-11-11 11-4-4 11-11-11-11z"/>`,
       `<draw:stroke-dash draw:name="${ODF_STYLE_NAMES.dash}" draw:style="rect" draw:dots1="1" draw:dots1-length="0.2cm" draw:distance="0.12cm"/>`
     ].join("");
-    ODF_ID_PREFIX = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
-    DEFAULT_FILL2 = "D9E2F3";
-    DEFAULT_LINE2 = "2F5496";
-    SUBGRAPH_FILL2 = "E8E8E8";
-    SUBGRAPH_LINE2 = "999999";
-    NODE_FONT_PT = 12;
-    SUBGRAPH_TITLE_FONT_PT = 10;
-    EDGE_LABEL_FONT_PT = 8;
-    MIN_FONT_PT = 2;
-    LINE_PT = 1;
-    THICK_LINE_PT = 2;
-    MIN_LINE_PT = 0.25;
-    TEXT_INSET_X_PX = 9.6;
-    TEXT_INSET_Y_PX = 4.8;
-    ODF_TYPE_BY_SHAPE = {
-      rect: "rectangle",
-      bar: "rectangle",
-      // a thin one, sized by the layout
-      roundRect: "round-rectangle",
-      stadium: "flowchart-terminator",
-      diamond: "diamond",
-      cylinder: "can",
-      ellipse: "ellipse",
-      hexagon: "hexagon",
-      parallelogram: "parallelogram",
-      parallelogramAlt: "parallelogram",
-      trapezoid: "trapezoid",
-      // drawn by NARROW_TOP_TRAPEZOID, see there
-      trapezoidAlt: "trapezoid",
-      subroutine: "flowchart-predefined-process",
-      doubleCircle: "ellipse",
-      document: "flowchart-document",
-      card: "flowchart-card",
-      delay: "flowchart-delay",
-      triangle: "flowchart-extract",
-      triangleInverted: "flowchart-merge",
-      windowPane: "flowchart-internal-storage",
-      hourglass: "flowchart-collate",
-      curvedTrapezoid: "flowchart-display",
-      bolt: "lightning",
-      braceLeft: "left-brace",
-      braceRight: "right-brace",
-      bracePair: "brace-pair",
-      crossedCircle: "flowchart-or",
-      filledCircle: "flowchart-summing-junction",
-      paperTape: "flowchart-punched-tape",
-      horizontalCylinder: "flowchart-direct-access-storage",
-      linedCylinder: "flowchart-magnetic-disk",
-      manualInput: "flowchart-manual-input",
-      asymmetric: "pentagon-right",
-      actor: "rectangle",
-      // drawn by figureGeometry (explicit path), never as this preset
-      interface: "rectangle",
-      // same
-      cloud: "cloud",
-      collapsedGroup: "round-rectangle"
-      // a folded subgraph, in the subgraph colours
-    };
-    FIRST_OWN_GLUE_POINT = 4;
-    MIRRORED_SHAPES2 = /* @__PURE__ */ new Set(["parallelogramAlt"]);
-    NARROW_TOP_TRAPEZOID = '<draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="non-primitive" draw:enhanced-path="M 5400 0 L 16200 0 21600 21600 0 21600 Z N" draw:text-areas="2700 0 18900 21600"/>';
     MARKER_NAMES = {
       arrow: ODF_STYLE_NAMES.arrowMarker,
       circle: ODF_STYLE_NAMES.circleMarker,
       cross: ODF_STYLE_NAMES.crossMarker
     };
-    LINE_BY_EDGE = {
-      arrow: { dash: false, widthPt: LINE_PT, start: "none", end: "arrow" },
-      line: { dash: false, widthPt: LINE_PT, start: "none", end: "none" },
-      dotted: { dash: true, widthPt: LINE_PT, start: "none", end: "arrow" },
-      dottedLine: { dash: true, widthPt: LINE_PT, start: "none", end: "none" },
-      thick: { dash: false, widthPt: THICK_LINE_PT, start: "none", end: "arrow" },
-      thickLine: { dash: false, widthPt: THICK_LINE_PT, start: "none", end: "none" },
-      bidirectional: { dash: false, widthPt: LINE_PT, start: "arrow", end: "arrow" },
-      circle: { dash: false, widthPt: LINE_PT, start: "none", end: "circle" },
-      cross: { dash: false, widthPt: LINE_PT, start: "none", end: "cross" },
-      circleBoth: { dash: false, widthPt: LINE_PT, start: "circle", end: "circle" },
-      crossBoth: { dash: false, widthPt: LINE_PT, start: "cross", end: "cross" },
-      invisible: { dash: false, widthPt: LINE_PT, start: "none", end: "none", invisible: true },
-      dottedBidirectional: { dash: true, widthPt: LINE_PT, start: "arrow", end: "arrow" },
-      thickBidirectional: { dash: false, widthPt: THICK_LINE_PT, start: "arrow", end: "arrow" },
-      dottedCircleBoth: { dash: true, widthPt: LINE_PT, start: "circle", end: "circle" },
-      thickCircleBoth: { dash: false, widthPt: THICK_LINE_PT, start: "circle", end: "circle" },
-      dottedCrossBoth: { dash: true, widthPt: LINE_PT, start: "cross", end: "cross" },
-      thickCrossBoth: { dash: false, widthPt: THICK_LINE_PT, start: "cross", end: "cross" },
-      // Hollow arrowheads cannot be drawn by an ODF marker (it is filled with the line colour): a plain arrow stands in.
-      generalization: { dash: false, widthPt: LINE_PT, start: "none", end: "arrow" },
-      realization: { dash: true, widthPt: LINE_PT, start: "none", end: "arrow" }
-    };
     STUB_PX = LEVEL_GAP / 4;
-    StyleSheet = class {
-      prefix;
-      byKey = /* @__PURE__ */ new Map();
-      styles = [];
-      constructor(prefix) {
-        this.prefix = prefix;
-      }
-      /** A graphic style; `body` is its property elements, built only from validated values. */
-      graphic(body2) {
-        return this.add("g", "graphic", body2);
-      }
-      /** A paragraph style. */
-      paragraph(body2) {
-        return this.add("p", "paragraph", body2);
-      }
-      /** A text style for a bold and/or italic span. */
-      span(bold, italic) {
-        const props = [bold ? ' fo:font-weight="bold"' : "", italic ? ' fo:font-style="italic"' : ""].join("");
-        return this.add("t", "text", `<style:text-properties${props}/>`);
-      }
-      add(kind, family, body2) {
-        const key = `${family}|${body2}`;
-        const existing = this.byKey.get(key);
-        if (existing)
-          return existing;
-        const name = `${this.prefix}-${kind}${this.styles.length + 1}`;
-        this.byKey.set(key, name);
-        this.styles.push(`<style:style style:name="${name}" style:family="${family}">${body2}</style:style>`);
-        return name;
-      }
-    };
-    SHAPE_FONT = "'Liberation Sans'";
   }
 });
 
 // packages/core/dist/render-diagram-odf.js
-function renderDiagramOdf(source, options = {}) {
-  const idPrefix = options.idPrefix ?? "md2n";
-  if (!ODF_ID_PREFIX.test(idPrefix)) {
-    throw new RangeError(`idPrefix ${JSON.stringify(idPrefix)} must match ${ODF_ID_PREFIX}`);
-  }
-  const maxSource = options.maxSourceLength ?? DEFAULT_MAX_SOURCE_LENGTH;
-  if (source.length > maxSource)
-    throw new DiagramTooLargeError("source", source.length, maxSource);
-  const { type, label } = detectDiagramType(source);
-  const warnings = [];
-  const parse3 = flowchartParserFor(type);
-  if (parse3 === void 0) {
-    const message = `${label} not converted: .odt output draws flowcharts (and the types drawn as flowcharts) only for now.`;
-    warnings.push(message);
-    return { ...buildOdfNote(message, idPrefix), metadata: { diagramType: type, label, warnings, notes: [] } };
-  }
-  const prepared = prepareSource(source, type);
-  warnings.push(...prepared.warnings);
-  const parsed2 = parse3(prepared.source);
-  const flowchart2 = collapseSubgraphs(parsed2.ast);
-  warnings.push(...parsed2.warnings);
-  if (flowchart2.edges.some((e) => e.type === "generalization" || e.type === "realization")) {
-    warnings.push("Hollow triangles (`--|>`, `..|>`) are drawn as plain arrows in a .odt.");
-  }
-  const canvas = {};
-  if (options.maxDrawingCx !== void 0)
-    canvas.maxDrawingCx = options.maxDrawingCx;
-  if (options.maxDrawingCy !== void 0)
-    canvas.maxDrawingCy = options.maxDrawingCy;
-  if (options.maxNodes !== void 0)
-    canvas.maxNodes = options.maxNodes;
-  if (options.maxEdges !== void 0)
-    canvas.maxEdges = options.maxEdges;
-  if (options.maxWork !== void 0)
-    canvas.maxWork = options.maxWork;
-  const result = layout(flowchart2, canvas);
-  warnings.push(...result.warnings);
-  const translated = translateToOdf(flowchart2, result, { ...canvas, idPrefix });
-  const alt = diagramAltText(translated.fragment, [], prepared.accessibility, prepared.title);
-  const drawing = { ...translated, fragment: withOdfAltText(translated.fragment, alt) };
-  if (prepared.title === void 0)
-    return { ...drawing, metadata: { diagramType: type, label, warnings, notes: [] } };
-  const titleStyle = `${idPrefix}-title`;
-  return {
-    fragment: `<text:p text:style-name="${titleStyle}">${escapeXml3(prepared.title)}</text:p>${drawing.fragment}`,
-    automaticStyles: [
-      `<style:style style:name="${titleStyle}" style:family="paragraph"><style:paragraph-properties fo:text-align="start" fo:keep-with-next="always"/><style:text-properties fo:font-weight="bold" fo:font-size="14pt"/></style:style>`,
-      ...drawing.automaticStyles
-    ],
-    metadata: { diagramType: type, label, warnings, notes: [] }
-  };
-}
-function buildOdfDiagramTooLargeNote(error, idPrefix = "md2n") {
-  if (!ODF_ID_PREFIX.test(idPrefix)) {
-    throw new RangeError(`idPrefix ${JSON.stringify(idPrefix)} must match ${ODF_ID_PREFIX}`);
-  }
-  return buildOdfNote(`This diagram was not converted: ${error.message}.`, idPrefix);
-}
 var init_render_diagram_odf = __esm({
   "packages/core/dist/render-diagram-odf.js"() {
     "use strict";
@@ -42352,24 +42324,28 @@ function linesHtml(lines5) {
 function vertex(id, parent, valueHtml, style3, box3, extra = "") {
   return `<mxCell id="${id}" value="${escapeXml3(valueHtml)}" style="${escapeXml3(style3)}" vertex="1" parent="${parent}"${extra}><mxGeometry x="${px(box3.x)}" y="${px(box3.y)}" width="${px(Math.max(1, box3.width))}" height="${px(Math.max(1, box3.height))}" as="geometry"/></mxCell>`;
 }
-function edge3(id, parent, valueHtml, style3, source, target, points2 = [], labelAt2) {
+function edge3(id, parent, valueHtml, style3, source, target, points2 = [], labelAt2, labelOffset) {
   const pointsXml = points2.length > 0 ? `<Array as="points">${points2.map((p) => `<mxPoint x="${px(p.x)}" y="${px(p.y)}"/>`).join("")}</Array>` : "";
-  return `<mxCell id="${id}" value="${escapeXml3(valueHtml)}" style="${escapeXml3(style3)}" edge="1" parent="${parent}" source="${source}" target="${target}"><mxGeometry${labelAt2 === void 0 ? "" : ` x="${px(Math.max(-1, Math.min(1, labelAt2)))}"`} relative="1" as="geometry">${pointsXml}</mxGeometry></mxCell>`;
+  const offsetXml = labelOffset ? `<mxPoint x="${px(labelOffset.x)}" y="${px(labelOffset.y)}" as="offset"/>` : "";
+  return `<mxCell id="${id}" value="${escapeXml3(valueHtml)}" style="${escapeXml3(style3)}" edge="1" parent="${parent}" source="${source}" target="${target}"><mxGeometry${labelAt2 === void 0 ? "" : ` x="${px(Math.max(-1, Math.min(1, labelAt2)))}"`} relative="1" as="geometry">${pointsXml}${offsetXml}</mxGeometry></mxCell>`;
 }
 function edgeLabel(id, edgeId, valueHtml, style3, at, offset) {
   return `<mxCell id="${id}" value="${escapeXml3(valueHtml)}" style="${escapeXml3(style3)}" vertex="1" connectable="0" parent="${edgeId}"><mxGeometry x="${px(Math.max(-1, Math.min(1, at)))}" relative="1" as="geometry"><mxPoint x="${px(offset.x)}" y="${px(offset.y)}" as="offset"/></mxGeometry></mxCell>`;
 }
-function groupStyle(titleFontPx) {
+function edgeBadge(id, edgeId, valueHtml, style3, size2, offset) {
+  return `<mxCell id="${id}" value="${escapeXml3(valueHtml)}" style="${escapeXml3(style3)}" vertex="1" connectable="0" parent="${edgeId}"><mxGeometry x="-1" width="${px(size2)}" height="${px(size2)}" relative="1" as="geometry"><mxPoint x="${px(offset.x)}" y="${px(offset.y)}" as="offset"/></mxGeometry></mxCell>`;
+}
+function groupStyle(titleFontPx, colours = {}) {
   return [
     "rounded=0",
     "whiteSpace=wrap",
     "html=1",
     "container=1",
     "dashed=1",
-    `fillColor=#${GROUP_FILL3}`,
-    "fillOpacity=40",
-    `strokeColor=#${GROUP_LINE2}`,
-    "fontColor=#000000",
+    `fillColor=#${colours.fill ?? GROUP_FILL3}`,
+    ...colours.fill === void 0 ? ["fillOpacity=40"] : [],
+    `strokeColor=#${colours.line ?? GROUP_LINE2}`,
+    `fontColor=#${colours.text ?? "000000"}`,
     `fontSize=${titleFontPx}`,
     "verticalAlign=top",
     "align=center"
@@ -42434,8 +42410,8 @@ function labelHtml(tokens2) {
 }
 function nodeStyle(node3, box3) {
   const folded = node3.shape === "collapsedGroup";
-  const fill = validateHexColor(node3.fill, folded ? SUBGRAPH_FILL3 : DEFAULT_FILL3);
-  const line2 = validateHexColor(node3.stroke, folded ? SUBGRAPH_LINE3 : DEFAULT_LINE3);
+  const fill = validateHexColor(node3.fill, folded ? SUBGRAPH_FILL2 : DEFAULT_FILL2);
+  const line2 = validateHexColor(node3.stroke, folded ? SUBGRAPH_LINE2 : DEFAULT_LINE2);
   const figure = node3.shape === "actor" || node3.shape === "interface";
   const autoText = figure ? "000000" : textColorFor(node3.shape === "filledCircle" ? line2 : fill);
   const text2 = node3.textColor === void 0 ? autoText : validateHexColor(node3.textColor, autoText);
@@ -42455,15 +42431,15 @@ function nodeStyle(node3, box3) {
     keys.push(`direction=${direction}`);
   return `${keys.join(";")};`;
 }
-function edgeStyle(edge4, attachment) {
-  const kind = LINE_BY_EDGE2[edge4.type] ?? LINE_BY_EDGE2.arrow;
+function edgeStyle(edge4, attachment, straight) {
+  const kind = LINE_BY_EDGE[edge4.type] ?? LINE_BY_EDGE.arrow;
   const keys = [
-    "edgeStyle=orthogonalEdgeStyle",
+    straight ? "edgeStyle=none" : "edgeStyle=orthogonalEdgeStyle",
     "rounded=0",
     "orthogonalLoop=1",
     "jettySize=auto",
     "html=1",
-    `strokeColor=#${validateHexColor(edge4.stroke, DEFAULT_LINE3)}`,
+    `strokeColor=#${validateHexColor(edge4.stroke, DEFAULT_LINE2)}`,
     `strokeWidth=${px(strokeWidthPx(edge4.strokeWidth) ?? kind.widthPx)}`,
     arrowStyle("start", kind.start),
     arrowStyle("end", kind.end),
@@ -42498,20 +42474,21 @@ function nodeGeometry(node3, box3) {
 }
 function braceCells(id, parent, node3, box3, geometry5, relative4) {
   const base = nodeStyle(node3, box3);
-  const labelWidth2 = Math.max(1, box3.width - 2 * geometry5.width);
+  const labelWidth3 = Math.max(1, box3.width - 2 * geometry5.width);
   if (node3.shape === "braceRight") {
     return vertex(id, parent, labelHtml(node3.labelRuns), `${base}labelPosition=left;align=right;labelWidth=${px(box3.width - geometry5.width)};fillColor=none;`, relative4);
   }
   const onlyLeft = node3.shape === "braceLeft";
-  const own = vertex(id, parent, labelHtml(node3.labelRuns), `${base}labelPosition=right;align=${onlyLeft ? "left" : "center"};labelWidth=${px(onlyLeft ? box3.width - geometry5.width : labelWidth2)};fillColor=none;`, relative4);
+  const own = vertex(id, parent, labelHtml(node3.labelRuns), `${base}labelPosition=right;align=${onlyLeft ? "left" : "center"};labelWidth=${px(onlyLeft ? box3.width - geometry5.width : labelWidth3)};fillColor=none;`, relative4);
   if (onlyLeft)
     return own;
-  const closing = vertex(`${id}b`, id, "", `shape=curlyBracket;rounded=1;flipH=1;html=1;fillColor=none;strokeColor=#${validateHexColor(node3.stroke, DEFAULT_LINE3)};`, { x: box3.width - geometry5.width, y: 0, width: geometry5.width, height: box3.height }, ' connectable="0"');
+  const closing = vertex(`${id}b`, id, "", `shape=curlyBracket;rounded=1;flipH=1;html=1;fillColor=none;strokeColor=#${validateHexColor(node3.stroke, DEFAULT_LINE2)};`, { x: box3.width - geometry5.width, y: 0, width: geometry5.width, height: box3.height }, ' connectable="0"');
   return own + closing;
 }
 function translateToDrawio(flowchart2, dagreLayout, options) {
   const { warnings } = options;
   const { layout: layout2, routes: lateral } = withLateralRoutes(dagreLayout, lateralRoutesOf2(flowchart2, dagreLayout, DRAWIO_JETTY_PX));
+  const straightened = straightenedLinks(flowchart2, layout2, lateral, DRAWIO_JETTY_PX);
   const bounds = boundsOf(layout2);
   const shift = (box3) => ({
     x: box3.x - bounds.minX + ORIGIN_MARGIN_PX,
@@ -42653,14 +42630,16 @@ function translateToDrawio(flowchart2, dagreLayout, options) {
     const parent = container !== void 0 ? cellIds.get(container) ?? "1" : "1";
     const origin = container !== void 0 ? absolute.get(container) : void 0;
     const relative4 = plan.points.map((p) => origin ? { x: p.x - origin.x, y: p.y - origin.y } : p);
-    cells.push(edge3(`e${plan.index + 1}`, parent, labelHtml(edge4.labelRuns), edgeStyle(edge4, attachments.get(plan)), plan.source, plan.target, relative4));
+    const straight = straightened.has(plan.index);
+    const labelAt2 = straight ? STRAIGHT_LABEL_AT : void 0;
+    cells.push(edge3(`e${plan.index + 1}`, parent, labelHtml(edge4.labelRuns), edgeStyle(edge4, attachments.get(plan), straight), plan.source, plan.target, relative4, labelAt2));
   }
   if (invisible > 0) {
     warnings.push(`${invisible} invisible link${invisible === 1 ? "" : "s"} (\`~~~\`) not written: they only spaced the layout.`);
   }
   return graphModel(cells);
 }
-var DEFAULT_FILL3, DEFAULT_LINE3, SUBGRAPH_FILL3, SUBGRAPH_LINE3, NODE_FONT_PX, SUBGRAPH_TITLE_FONT_PX, EDGE_LABEL_FONT_PX2, LINE_PX, THICK_LINE_PX, DRAWIO_JETTY_PX, BRACE_WIDTH_PX, STYLE_BY_SHAPE, DIRECTION_BY_SHAPE, LINE_BY_EDGE2, CONSTRAINT_BY_GLUE;
+var DEFAULT_FILL2, DEFAULT_LINE2, SUBGRAPH_FILL2, SUBGRAPH_LINE2, NODE_FONT_PX, SUBGRAPH_TITLE_FONT_PX, EDGE_LABEL_FONT_PX2, LINE_PX, THICK_LINE_PX, DRAWIO_JETTY_PX, BRACE_WIDTH_PX, STYLE_BY_SHAPE, DIRECTION_BY_SHAPE, LINE_BY_EDGE, CONSTRAINT_BY_GLUE, STRAIGHT_LABEL_AT;
 var init_drawio_translator = __esm({
   "packages/core/dist/translator/drawio-translator.js"() {
     "use strict";
@@ -42672,10 +42651,10 @@ var init_drawio_translator = __esm({
     init_odf_connector_route();
     init_labelled_figure();
     init_text_color();
-    DEFAULT_FILL3 = "D9E2F3";
-    DEFAULT_LINE3 = "2F5496";
-    SUBGRAPH_FILL3 = GROUP_FILL3;
-    SUBGRAPH_LINE3 = GROUP_LINE2;
+    DEFAULT_FILL2 = "D9E2F3";
+    DEFAULT_LINE2 = "2F5496";
+    SUBGRAPH_FILL2 = GROUP_FILL3;
+    SUBGRAPH_LINE2 = GROUP_LINE2;
     NODE_FONT_PX = 16;
     SUBGRAPH_TITLE_FONT_PX = 13;
     EDGE_LABEL_FONT_PX2 = 11;
@@ -42732,7 +42711,7 @@ var init_drawio_translator = __esm({
       triangleInverted: "south",
       horizontalCylinder: "south"
     };
-    LINE_BY_EDGE2 = {
+    LINE_BY_EDGE = {
       arrow: { dashed: false, widthPx: LINE_PX, start: "none", end: "block" },
       line: { dashed: false, widthPx: LINE_PX, start: "none", end: "none" },
       dotted: { dashed: true, widthPx: LINE_PX, start: "none", end: "block" },
@@ -42760,6 +42739,7 @@ var init_drawio_translator = __esm({
       [GLUE.bottom]: { x: 0.5, y: 1 },
       [GLUE.left]: { x: 0, y: 0.5 }
     };
+    STRAIGHT_LABEL_AT = -0.4;
   }
 });
 
@@ -42767,16 +42747,16 @@ var init_drawio_translator = __esm({
 function memberDisplay2(m) {
   return m.visibility ? `${m.visibility}${m.text}` : m.text;
 }
-function textWidth4(text2, fontPx) {
+function textWidth5(text2, fontPx) {
   return estimateTextWidth(text2, fontPx) * DRAWIO_FONT_WIDTH;
 }
 function boxSizeFor3(box3) {
   const annotation = box3.annotations?.[0];
-  let width = textWidth4(box3.label, TITLE_FONT_PX4) + 2 * PAD_X7 + 16;
+  let width = textWidth5(box3.label, TITLE_FONT_PX4) + 2 * PAD_X7 + 16;
   if (annotation !== void 0)
-    width = Math.max(width, textWidth4(`\xAB${annotation}\xBB`, TITLE_FONT_PX4) + 2 * PAD_X7);
+    width = Math.max(width, textWidth5(`\xAB${annotation}\xBB`, TITLE_FONT_PX4) + 2 * PAD_X7);
   for (const m of [...box3.attributes, ...box3.methods])
-    width = Math.max(width, textWidth4(memberDisplay2(m), MEMBER_FONT_PX2) + 2 * PAD_X7 + 8);
+    width = Math.max(width, textWidth5(memberDisplay2(m), MEMBER_FONT_PX2) + 2 * PAD_X7 + 8);
   const both = box3.attributes.length > 0 && box3.methods.length > 0;
   const titleH = annotation === void 0 ? TITLE_H9 : ANNOTATED_TITLE_H;
   const attrH = box3.attributes.length * ROW_H7 + (both ? DIVIDER_H : 0);
@@ -42840,7 +42820,7 @@ function relationStyle(type, markerEnd, attachment) {
     ...end("start", markerEnd === "from" || markerEnd === "both"),
     ...end("end", markerEnd === "to" || markerEnd === "both"),
     "fontColor=#000000",
-    `fontSize=${LABEL_FONT_PX5}`,
+    `fontSize=${LABEL_FONT_PX4}`,
     "labelBackgroundColor=#FFFFFF"
   ];
   if (kind.dashed)
@@ -42890,7 +42870,7 @@ function translateClassDiagramToDrawio(chart, options) {
     if (!c)
       continue;
     const u2 = away(itf.classId, c);
-    const nameWidth = textWidth4(itf.label, MEMBER_FONT_PX2);
+    const nameWidth = textWidth5(itf.label, MEMBER_FONT_PX2);
     const reach = LOLLIPOP_D / 2 + LOLLIPOP_LABEL_GAP;
     extend(c.x - LOLLIPOP_D / 2 - (Math.abs(u2.x) > Math.abs(u2.y) && u2.x < 0 ? reach + nameWidth : 0), c.y - LOLLIPOP_D / 2 - (Math.abs(u2.x) <= Math.abs(u2.y) && u2.y < 0 ? reach + 16 : 0));
   }
@@ -42976,7 +42956,7 @@ function translateClassDiagramToDrawio(chart, options) {
       const ux = (other.x - end.x) / length;
       const uy = (other.y - end.y) / length;
       const offset = { x: ux * CARDINALITY_ALONG - uy * CARDINALITY_ASIDE, y: uy * CARDINALITY_ALONG + ux * CARDINALITY_ASIDE };
-      cells.push(edgeLabel(`${id}${suffix}`, id, textHtml(text2), `edgeLabel;html=1;resizable=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=${LABEL_FONT_PX5};labelBackgroundColor=none;`, at, offset));
+      cells.push(edgeLabel(`${id}${suffix}`, id, textHtml(text2), `edgeLabel;html=1;resizable=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=${LABEL_FONT_PX4};labelBackgroundColor=none;`, at, offset));
     }
   });
   (chart.notes ?? []).forEach((note3, i) => {
@@ -42998,7 +42978,7 @@ function translateClassDiagramToDrawio(chart, options) {
   });
   return graphModel(cells);
 }
-var LINE_COLOR7, TITLE_FILL4, NOTE_FILL3, NOTE_LINE3, TITLE_FONT_PX4, MEMBER_FONT_PX2, LABEL_FONT_PX5, NAMESPACE_FONT_PX, ROW_H7, TITLE_H9, ANNOTATED_TITLE_H, DIVIDER_H, PAD_X7, MIN_WIDTH, DRAWIO_FONT_WIDTH, LINE_BY_TYPE;
+var LINE_COLOR7, TITLE_FILL4, NOTE_FILL3, NOTE_LINE3, TITLE_FONT_PX4, MEMBER_FONT_PX2, LABEL_FONT_PX4, NAMESPACE_FONT_PX, ROW_H7, TITLE_H9, ANNOTATED_TITLE_H, DIVIDER_H, PAD_X7, MIN_WIDTH, DRAWIO_FONT_WIDTH, LINE_BY_TYPE;
 var init_drawio_translator2 = __esm({
   "packages/core/dist/diagrams/class-diagram/drawio-translator.js"() {
     "use strict";
@@ -43013,7 +42993,7 @@ var init_drawio_translator2 = __esm({
     NOTE_LINE3 = "AAAA33";
     TITLE_FONT_PX4 = 14;
     MEMBER_FONT_PX2 = 12;
-    LABEL_FONT_PX5 = 11;
+    LABEL_FONT_PX4 = 11;
     NAMESPACE_FONT_PX = 13;
     ROW_H7 = 20;
     TITLE_H9 = 30;
@@ -43032,6 +43012,540 @@ var init_drawio_translator2 = __esm({
       link: { dashed: false, arrow: "none", fill: 0, size: 0 },
       dashedLink: { dashed: true, arrow: "none", fill: 0, size: 0 }
     };
+  }
+});
+
+// packages/core/dist/diagrams/state-diagram/drawio-translator.js
+function lookKeys(node3, bold) {
+  const fill = validateHexColor(node3.fill, FILL4);
+  const fontStyle = (node3.bold ?? bold ? 1 : 0) + (node3.italic ? 2 : 0);
+  return [
+    `fillColor=#${fill}`,
+    `strokeColor=#${validateHexColor(node3.stroke, LINE_COLOR8)}`,
+    `fontColor=#${validateHexColor(node3.textColor, textColorFor(fill))}`,
+    `fontSize=${METRICS3.labelPx}`,
+    `fontStyle=${fontStyle}`
+  ];
+}
+function stateCell(node3) {
+  const style3 = (...keys) => `${keys.join(";")};`;
+  switch (node3.kind) {
+    case "start":
+      return { html: "", style: style3("ellipse", "html=1", "fillColor=#000000", "strokeColor=#000000") };
+    case "end":
+      return { html: "", style: style3("ellipse", "shape=endState", "html=1", "fillColor=#000000", "strokeColor=#000000") };
+    case "choice":
+      return { html: "", style: style3("rhombus", "html=1", ...lookKeys(node3, false)) };
+    case "fork":
+    case "join":
+      return { html: "", style: style3("rounded=0", "html=1", "fillColor=#000000", "strokeColor=none") };
+    default: {
+      const box3 = ["rounded=1", "whiteSpace=wrap", "html=1"];
+      const description = node3.description ?? [];
+      if (description.length === 0)
+        return { html: linesHtml(lines3(node3.label)), style: style3(...box3, ...lookKeys(node3, false)) };
+      const name = node3.bold ?? true ? `<b>${linesHtml(lines3(node3.label))}</b>` : linesHtml(lines3(node3.label));
+      return { html: `${name}<br>${linesHtml(description)}`, style: style3(...box3, ...lookKeys({ ...node3, bold: false }, false)) };
+    }
+  }
+}
+function compositeStyle(node3) {
+  const keys = ["swimlane", "rounded=1", "arcSize=8", "whiteSpace=wrap", "html=1", `startSize=${COMPOSITE_TITLE_H + extraLabelHeight(node3.label)}`];
+  return `${[...keys, "swimlaneFillColor=#FFFFFF", ...lookKeys(node3, true)].join(";")};`;
+}
+function transitionStyle(route, from, to) {
+  const keys = ["html=1", "rounded=0", `strokeColor=#${LINE_COLOR8}`, "endArrow=block", "endFill=1", "endSize=6", "fontColor=#000000", `fontSize=${METRICS3.transitionPx}`, "labelBackgroundColor=none"];
+  const fixed = (exit, entry) => [
+    `exitX=${ratio(exit.x)}`,
+    `exitY=${ratio(exit.y)}`,
+    "exitDx=0",
+    "exitDy=0",
+    `entryX=${ratio(entry.x)}`,
+    `entryY=${ratio(entry.y)}`,
+    "entryDx=0",
+    "entryDy=0"
+  ];
+  const within = (p, f) => ({ x: (p.x - f.x) / f.width, y: (p.y - f.y) / f.height });
+  if (route.path.length === 0)
+    keys.push("edgeStyle=loopEdgeStyle", "direction=west", `segment=${SELF_LOOP_W / 2}`);
+  if (route.shifted)
+    keys.push(...fixed(within(route.path[0], from), within(route.path[route.path.length - 1], to)));
+  return `${keys.join(";")};`;
+}
+function nearestFraction(path, p) {
+  let best = 0.5;
+  let bestDistance = Infinity;
+  let before2 = 0;
+  let total = 0;
+  const lengths = path.slice(1).map((b, i) => Math.hypot(b.x - path[i].x, b.y - path[i].y));
+  for (const length of lengths)
+    total += length;
+  if (total === 0)
+    return best;
+  lengths.forEach((length, i) => {
+    const a = path[i];
+    const b = path[i + 1];
+    const t = length === 0 ? 0 : Math.min(1, Math.max(0, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (length * length)));
+    const distance = Math.hypot(a.x + t * (b.x - a.x) - p.x, a.y + t * (b.y - a.y) - p.y);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = (before2 + t * length) / total;
+    }
+    before2 += length;
+  });
+  return best;
+}
+function labelSpot(route, from) {
+  const box3 = route.label;
+  if (!box3)
+    return void 0;
+  const label = { x: box3.x + box3.width / 2, y: box3.y + box3.height / 2 };
+  const loop = { x: from.x + from.width + SELF_LOOP_W, y: from.y + from.height / 2 };
+  const fraction = route.path.length === 0 ? 0.5 : nearestFraction(route.path, label);
+  const point = route.path.length === 0 ? loop : pointAlongPath(route.path, fraction);
+  return { at: 2 * fraction - 1, offset: { x: label.x - point.x, y: label.y - point.y } };
+}
+function translateStateDiagramToDrawio(chart, limits = {}) {
+  if (chart.states.length === 0)
+    return void 0;
+  const placed2 = layoutStateDiagram(chart, METRICS3, limits);
+  const { frames, nesting } = placed2;
+  const cellIds = new Map(chart.states.map((node3, i) => [node3.id, `s${i + 1}`]));
+  const holders = (id) => nesting.ancestorsOf(id).filter((a) => frames.has(a));
+  const parentOf = (container) => container === void 0 ? "1" : cellIds.get(container);
+  const relative4 = (p, container) => {
+    const origin = container === void 0 ? { x: -ORIGIN_MARGIN_PX, y: -ORIGIN_MARGIN_PX } : frames.get(container);
+    return { ...p, x: p.x - origin.x, y: p.y - origin.y };
+  };
+  const place2 = (box3, container) => [parentOf(container), relative4(box3, container)];
+  const cells = [];
+  const depth = (node3) => holders(node3.id).length;
+  for (const node3 of [...chart.states].sort((a, b) => depth(a) - depth(b))) {
+    const frame = frames.get(node3.id);
+    if (!frame)
+      continue;
+    const [parent, box3] = place2(frame, holders(node3.id)[0]);
+    const { html, style: style3 } = nesting.isComposite(node3.id) ? { html: linesHtml(lines3(node3.label)), style: compositeStyle(node3) } : stateCell(node3);
+    cells.push(vertex(cellIds.get(node3.id), parent, html, style3, box3));
+  }
+  placed2.dividers.forEach((d, i) => {
+    const upright = d.x1 === d.x2;
+    const box3 = upright ? { x: d.x1 - DIVIDER_H2 / 2, y: d.y1, width: DIVIDER_H2, height: d.y2 - d.y1 } : { x: d.x1, y: d.y1 - DIVIDER_H2 / 2, width: d.x2 - d.x1, height: DIVIDER_H2 };
+    const [parent, at] = place2(box3, d.composite);
+    const style3 = `line;html=1;strokeWidth=1;dashed=1;fillColor=none;strokeColor=#${LINE_COLOR8};${upright ? "direction=south;" : ""}`;
+    cells.push(vertex(`d${i + 1}`, parent, "", style3, at, ' connectable="0"'));
+  });
+  for (const [i, route] of transitionRoutes(chart, placed2, METRICS3)) {
+    const t = chart.transitions[i];
+    const around = new Set(holders(t.from));
+    const container = holders(t.to).find((id) => around.has(id));
+    const from = frames.get(t.from);
+    const spot = labelSpot(route, from);
+    cells.push(edge3(`t${i + 1}`, parentOf(container), t.label ? linesHtml(lines3(t.label)) : "", transitionStyle(route, from, frames.get(t.to)), cellIds.get(t.from), cellIds.get(t.to), route.path.slice(1, -1).map((p) => relative4(p, container)), spot?.at, spot?.offset));
+  }
+  for (const [i, frame] of placed2.notes) {
+    const note3 = chart.notes[i];
+    const id = `n${i + 1}`;
+    const [parent, box3] = place2(frame, holders(note3.for)[0]);
+    cells.push(vertex(id, parent, linesHtml(note3.lines), `shape=note;size=12;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=${NOTE_PAD2};spacingTop=${NOTE_PAD2 / 2};fillColor=#${NOTE_FILL4};strokeColor=#${NOTE_LINE4};fontColor=#000000;fontSize=${METRICS3.notePx};`, box3), edge3(`${id}e`, parent, "", `html=1;endArrow=none;startArrow=none;dashed=1;strokeColor=#${NOTE_LINE4};`, id, cellIds.get(note3.for)));
+  }
+  return graphModel(cells);
+}
+var LINE_COLOR8, FILL4, NOTE_FILL4, NOTE_LINE4, METRICS3, DIVIDER_H2;
+var init_drawio_translator3 = __esm({
+  "packages/core/dist/diagrams/state-diagram/drawio-translator.js"() {
+    "use strict";
+    init_path_geometry();
+    init_text_color();
+    init_xml_escape();
+    init_drawio_cells();
+    init_layout3();
+    LINE_COLOR8 = "2F5496";
+    FILL4 = "D9E2F3";
+    NOTE_FILL4 = "FFF5AD";
+    NOTE_LINE4 = "AAAA33";
+    METRICS3 = { labelPx: 12, descriptionPx: 12, transitionPx: 11, notePx: 11, fontWidth: 1.12 };
+    DIVIDER_H2 = 8;
+  }
+});
+
+// packages/core/dist/diagrams/er-diagram/drawio-translator.js
+function textWidth6(text2, fontPx) {
+  return estimateTextWidth(text2, fontPx) * METRICS4.fontWidth;
+}
+function measure(entity) {
+  const columns = COLUMNS.map((text2) => ({
+    text: text2,
+    width: Math.ceil(Math.max(0, ...entity.attributes.map((a) => textWidth6(text2(a), ATTR_FONT_PX2))))
+  })).filter((c) => c.width > 0).map((c) => ({ ...c, width: c.width + 2 * PAD_X8 }));
+  const content2 = columns.reduce((sum, c) => sum + c.width, 0);
+  const width = Math.ceil(Math.max(MIN_WIDTH2, content2, textWidth6(entity.label ?? entity.id, TITLE_FONT_PX5) + 24));
+  if (columns.length > 0)
+    columns[columns.length - 1].width += width - content2;
+  return { width, height: TITLE_H10 + entity.attributes.length * ROW_H8, columns };
+}
+function entityCells(id, parent, entity, table, at) {
+  const styledFill = entity.fill === void 0 ? void 0 : validateHexColor(entity.fill, "FFFFFF");
+  const titleFill = styledFill ?? TITLE_FILL5;
+  const bodyFill = styledFill ?? "FFFFFF";
+  const line2 = validateHexColor(entity.stroke, LINE_COLOR9);
+  const textOn = (fill) => validateHexColor(entity.textColor, textColorFor(fill));
+  const look = `whiteSpace=wrap;html=1;fillColor=#${titleFill};strokeColor=#${line2};fontColor=#${textOn(titleFill)};fontSize=${TITLE_FONT_PX5};fontStyle=1;align=center;`;
+  const title = textHtml(entity.label ?? entity.id);
+  if (table.columns.length === 0)
+    return [vertex(id, parent, title, `rounded=0;verticalAlign=middle;${look}`, at)];
+  const cells = [
+    vertex(id, parent, title, `shape=table;startSize=${px(TITLE_H10)};container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;columnLines=0;resizeLast=1;swimlaneFillColor=#${bodyFill};${look}`, at)
+  ];
+  entity.attributes.forEach((attribute3, r) => {
+    const rowId = `${id}r${r + 1}`;
+    const ruled = entity.attributes[r + 1]?.separatorBefore === true;
+    cells.push(vertex(rowId, id, "", `shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=${ruled ? 1 : 0};strokeColor=#${line2};html=1;`, { x: 0, y: TITLE_H10 + r * ROW_H8, width: at.width, height: ROW_H8 }));
+    let x = 0;
+    table.columns.forEach((column, c) => {
+      cells.push(vertex(`${rowId}c${c + 1}`, rowId, textHtml(column.text(attribute3)), `shape=partialRectangle;fillColor=none;top=0;left=0;bottom=0;right=0;align=left;verticalAlign=middle;spacingLeft=${PAD_X8};overflow=hidden;whiteSpace=wrap;html=1;fontColor=#${textOn(bodyFill)};fontSize=${ATTR_FONT_PX2};`, { x, y: 0, width: column.width, height: ROW_H8 }, ' connectable="0"'));
+      x += column.width;
+    });
+  });
+  return cells;
+}
+function relationshipStyle(rel, route, from, to, loopRank) {
+  const keys = [
+    "html=1",
+    "rounded=0",
+    `strokeColor=#${LINE_COLOR9}`,
+    `startArrow=${END_BY_CARDINALITY[rel.fromCardinality]}`,
+    "startFill=0",
+    `startSize=${END_SIZE}`,
+    `endArrow=${END_BY_CARDINALITY[rel.toCardinality]}`,
+    "endFill=0",
+    `endSize=${END_SIZE}`,
+    "fontColor=#000000",
+    `fontSize=${METRICS4.labelPx}`,
+    "labelBackgroundColor=#FFFFFF"
+  ];
+  if (!rel.identifying)
+    keys.push("dashed=1");
+  if (route.loop)
+    keys.push("edgeStyle=loopEdgeStyle", `direction=${route.loop === "right" ? "west" : "south"}`, `segment=${loopSegment(loopRank)}`);
+  if (route.shifted) {
+    const start = route.path[0];
+    const end = route.path[route.path.length - 1];
+    keys.push(`exitX=${ratio((start.x - from.x) / from.width)}`, `exitY=${ratio((start.y - from.y) / from.height)}`, "exitDx=0", "exitDy=0", `entryX=${ratio((end.x - to.x) / to.width)}`, `entryY=${ratio((end.y - to.y) / to.height)}`, "entryDx=0", "entryDy=0");
+  }
+  return `${keys.join(";")};`;
+}
+function loopSegment(rank) {
+  return SELF_LOOP_REACH / 2 + rank * 9;
+}
+function loopLabelOffset(route, rank, count) {
+  if (!route.loop || !route.label)
+    return void 0;
+  const { width, height } = route.label;
+  if (route.loop === "bottom")
+    return { x: 0, y: height / 2 + 1 };
+  return { x: 2 * (loopSegment(count - 1) - loopSegment(rank)) + width / 2 + 1, y: (rank - (count - 1) / 2) * (height + 2) };
+}
+function groupLook(group2) {
+  const fill = group2.fill === void 0 ? void 0 : validateHexColor(group2.fill, "FFFFFF");
+  return groupStyle(GROUP_FONT_PX, {
+    ...fill === void 0 ? {} : { fill, text: textColorFor(fill) },
+    ...group2.stroke === void 0 ? {} : { line: validateHexColor(group2.stroke, "999999") }
+  });
+}
+function translateErDiagramToDrawio(chart, limits = {}) {
+  if (chart.entities.length === 0)
+    return void 0;
+  const tables = new Map(chart.entities.map((entity) => [entity.id, measure(entity)]));
+  const placed2 = layoutErDiagram(chart, (entity) => tables.get(entity.id), METRICS4, limits);
+  const { entityFrames, groupFrames, holdersOf, extent } = placed2;
+  const groupIds = new Map(placed2.groups.map(({ group: group2 }, i) => [group2.id, `g${i + 1}`]));
+  const entityIds = new Map(chart.entities.map((entity, i) => [entity.id, `e${i + 1}`]));
+  const parentOf = (container) => container === void 0 ? "1" : groupIds.get(container);
+  const relative4 = (p, container) => {
+    const origin = container === void 0 ? { x: extent.minX - ORIGIN_MARGIN_PX, y: extent.minY - ORIGIN_MARGIN_PX } : groupFrames.get(container);
+    return { ...p, x: p.x - origin.x, y: p.y - origin.y };
+  };
+  const holderOf = (id) => holdersOf(id).find((g) => groupFrames.has(g));
+  const cells = [];
+  for (const { group: group2 } of placed2.groups) {
+    const frame = groupFrames.get(group2.id);
+    if (!frame)
+      continue;
+    const container = holderOf(group2.id);
+    cells.push(vertex(groupIds.get(group2.id), parentOf(container), textHtml(group2.label), groupLook(group2), relative4(frame, container)));
+  }
+  for (const entity of chart.entities) {
+    const frame = entityFrames.get(entity.id);
+    if (!frame)
+      continue;
+    const container = holderOf(entity.id);
+    cells.push(...entityCells(entityIds.get(entity.id), parentOf(container), entity, tables.get(entity.id), relative4(frame, container)));
+  }
+  const loops = /* @__PURE__ */ new Map();
+  for (const [i, route] of placed2.routes) {
+    const { from } = chart.relationships[i];
+    if (route.loop)
+      loops.set(from, [...loops.get(from) ?? [], i]);
+  }
+  const loopCells = [];
+  for (const [i, route] of placed2.routes) {
+    const rel = chart.relationships[i];
+    const around = new Set(holdersOf(rel.from));
+    const container = holdersOf(rel.to).find((g) => around.has(g) && groupFrames.has(g));
+    const cellOf2 = (id) => groupIds.get(id) ?? entityIds.get(id);
+    const frameOf2 = (id) => groupFrames.get(id) ?? entityFrames.get(id);
+    const ranks = route.loop ? loops.get(rel.from) : [];
+    const loopRank = Math.max(0, ranks.indexOf(i));
+    (route.loop ? loopCells : cells).push(edge3(`r${i + 1}`, parentOf(container), rel.label ? textHtml(rel.label) : "", relationshipStyle(rel, route, frameOf2(rel.from), frameOf2(rel.to), loopRank), cellOf2(rel.from), cellOf2(rel.to), route.loop ? [] : route.path.slice(1, -1).map((p) => relative4(p, container)), route.labelAt === 0.5 ? void 0 : 2 * route.labelAt - 1, loopLabelOffset(route, loopRank, ranks.length)));
+  }
+  return graphModel([...cells, ...loopCells.reverse()]);
+}
+var LINE_COLOR9, TITLE_FILL5, TITLE_FONT_PX5, ATTR_FONT_PX2, GROUP_FONT_PX, METRICS4, TITLE_H10, ROW_H8, PAD_X8, MIN_WIDTH2, END_BY_CARDINALITY, END_SIZE, COLUMNS;
+var init_drawio_translator4 = __esm({
+  "packages/core/dist/diagrams/er-diagram/drawio-translator.js"() {
+    "use strict";
+    init_layout();
+    init_text_color();
+    init_xml_escape();
+    init_drawio_cells();
+    init_layout4();
+    LINE_COLOR9 = "2F5496";
+    TITLE_FILL5 = "D9E2F3";
+    TITLE_FONT_PX5 = 14;
+    ATTR_FONT_PX2 = 12;
+    GROUP_FONT_PX = 13;
+    METRICS4 = { labelPx: 11, fontWidth: 1.12 };
+    TITLE_H10 = 30;
+    ROW_H8 = 22;
+    PAD_X8 = 6;
+    MIN_WIDTH2 = 100;
+    END_BY_CARDINALITY = {
+      "exactly-one": "ERmandOne",
+      "zero-or-one": "ERzeroToOne",
+      "one-or-many": "ERoneToMany",
+      "zero-or-many": "ERzeroToMany"
+    };
+    END_SIZE = 10;
+    COLUMNS = [(a) => a.keys.join(","), (a) => a.type, (a) => a.name];
+  }
+});
+
+// packages/core/dist/diagrams/sequence/drawio-translator.js
+function lifelineCell(participant, column, ground) {
+  const { glyph: glyph2, cx, top, end } = column;
+  const kind = glyphKind(participant);
+  const keys = [
+    "shape=umlLifeline",
+    "perimeter=lifelinePerimeter",
+    "html=1",
+    "container=1",
+    "dropTarget=0",
+    "collapsible=0",
+    "recursiveResize=0",
+    "outlineConnect=0",
+    "portConstraint=eastwest",
+    `fillColor=#${PART_FILL2}`,
+    `strokeColor=#${PART_LINE2}`,
+    `fontColor=#${INK4}`,
+    `fontSize=${FONT2}`
+  ];
+  if (!glyph2 || !kind) {
+    return { box: { x: cx - column.headW / 2, y: top, width: column.headW, height: end - top }, style: join8([...keys, "whiteSpace=wrap", `size=${px(column.headH)}`]) };
+  }
+  const lineH3 = 14;
+  const y = top + column.headH - column.lines.length * lineH3 - 4 - glyph2.h;
+  return {
+    box: { x: cx - glyph2.w / 2, y, width: glyph2.w, height: end - y },
+    style: join8([...keys, `participant=${HEAD_BY_GLYPH[kind]}`, `size=${px(glyph2.h)}`, "verticalAlign=top", `spacingTop=${px(glyph2.h)}`, `labelBackgroundColor=#${ground}`])
+  };
+}
+function messageCells(id, m, placed2) {
+  const lifeline = (i, x, y) => {
+    const { id: cell, box: box3 } = placed2.lifelines[i];
+    return { cell, x: 0.5, dx: x - (box3.x + box3.width / 2), dy: y - box3.y };
+  };
+  const anchor = (i, bar2, x, y) => {
+    const at = bar2 === void 0 ? void 0 : placed2.bars.get(bar2);
+    return at ? { cell: at.id, x: 0, dx: x - at.bar.x, dy: y - at.bar.y } : lifeline(i, x, y);
+  };
+  const end = ARROW_BY_HEAD[m.head];
+  const keys = [
+    "html=1",
+    "rounded=0",
+    `strokeColor=#${MESSAGE_LINE}`,
+    `endArrow=${end.arrow}`,
+    `endFill=${end.fill}`,
+    `endSize=${end.size}`,
+    // Arrowheads at both ends: the same at the sender's.
+    ...m.both ? [`startArrow=${end.arrow === "none" ? "block" : end.arrow}`, `startFill=${end.arrow === "none" ? 1 : end.fill}`, "startSize=6"] : ["startArrow=none"],
+    `fontColor=#${INK4}`,
+    `fontSize=${FONT2}`,
+    "labelBackgroundColor=none"
+  ];
+  if (m.dashed)
+    keys.push("dashed=1");
+  const label = linesHtml(m.text.lines);
+  const badge = (parent) => m.number === void 0 ? [] : [
+    edgeBadge(`${id}n`, parent, textHtml(String(m.number.value)), `ellipse;html=1;fillColor=#${INK4};strokeColor=none;fontColor=#FFFFFF;fontSize=8;fontStyle=1;spacing=0;`, BADGE_SIZE, { x: m.number.x - m.x1 - BADGE_SIZE / 2, y: -BADGE_SIZE / 2 })
+  ];
+  if (m.self) {
+    const from2 = lifeline(m.from, m.x1, m.y);
+    const to2 = lifeline(m.from, m.x2, m.y + SELF_LOOP_H);
+    const { box: box3 } = placed2.lifelines[m.from];
+    const right = m.x1 + SELF_LOOP_W2 - box3.x;
+    const style4 = join8([...keys, "align=left", "verticalAlign=middle", ...anchorKeys("exit", from2), ...anchorKeys("entry", to2)]);
+    const points2 = [
+      { x: right, y: m.y - box3.y },
+      { x: right, y: m.y + SELF_LOOP_H - box3.y }
+    ];
+    const textMiddle = m.text.y + m.text.lines.length * LINE_H7 / 2;
+    const offset = { x: m.text.x - (m.x1 + SELF_LOOP_W2), y: textMiddle - (m.y + SELF_LOOP_H / 2) };
+    return [edge3(id, from2.cell, label, style4, from2.cell, from2.cell, points2, void 0, offset), ...badge(id)];
+  }
+  const from = anchor(m.from, m.fromBar, m.x1, m.y);
+  const to = m.created ? { ...lifeline(m.to, 0, m.y), x: m.dir === 1 ? 0 : 1, dx: 0 } : anchor(m.to, m.toBar, m.x2, m.y);
+  const style3 = join8([...keys, "align=center", "verticalAlign=bottom", ...anchorKeys("exit", from), ...anchorKeys("entry", to)]);
+  return [edge3(id, "1", label, style3, from.cell, to.cell, [], void 0, { x: 0, y: -4 }), ...badge(id)];
+}
+function frameCells(id, f) {
+  const guard = (guardId, label, x, y) => vertex(guardId, id, textHtml(`[${label}]`), `text;html=1;align=left;verticalAlign=middle;spacing=0;fillColor=none;strokeColor=none;fontColor=#${INK4};fontSize=${SMALL2};`, { x, y, width: Math.max(10, f.w - x - 6), height: GUARD_H }, ' connectable="0"');
+  const cells = [
+    vertex(id, "1", textHtml(f.kind), `shape=umlFrame;html=1;pointerEvents=0;recursiveResize=0;collapsible=0;width=${px(f.tagW)};height=${TAG_H2};fillColor=#${FRAME_TAG};swimlaneFillColor=none;strokeColor=#${FRAME_LINE};fontColor=#${INK4};fontSize=${SMALL2};fontStyle=1;`, { x: f.x, y: f.y, width: f.w, height: f.h }, ' connectable="0"')
+  ];
+  if (f.label)
+    cells.push(guard(`${id}g`, f.label, f.tagW + 6, 1));
+  f.dividers.forEach((d, k) => {
+    const y = d.y - f.y;
+    cells.push(vertex(`${id}d${k + 1}`, id, "", `line;html=1;strokeWidth=1;dashed=1;fillColor=none;strokeColor=#${FRAME_LINE};`, { x: 0, y: y - DIVIDER_H3 / 2, width: f.w, height: DIVIDER_H3 }, ' connectable="0"'));
+    if (d.label)
+      cells.push(guard(`${id}g${k + 1}`, d.label, 6, y + 2));
+  });
+  return cells;
+}
+function translateSequenceToDrawio(ast, warnings) {
+  if (ast.participants.length === 0)
+    return void 0;
+  const layout2 = layoutSequence(ast, DRAWIO_FONT_WIDTH2);
+  const { columns, elements } = layout2;
+  const unlike = [...new Set(ast.participants.flatMap((p) => p.kind === "collections" || p.kind === "queue" ? [p.kind] : []))];
+  if (unlike.length > 0)
+    warnings.push(`draw.io has no ${unlike.join(" or ")} head for a lifeline: drawn as a box.`);
+  const cells = [];
+  const text2 = (id, lines5, style3, box3) => {
+    cells.push(vertex(id, "1", linesHtml(lines5), `text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#${INK4};${style3}`, box3));
+  };
+  if (ast.title)
+    text2("title", [ast.title], `fontStyle=1;fontSize=${FONT2 + 3};`, { x: 0, y: 6, width: layout2.width, height: 18 });
+  const frames = elements.filter((e) => e.type === "frame");
+  const backgrounds = frames.filter((f) => f.kind === "rect");
+  const bandOf = /* @__PURE__ */ new Map();
+  layout2.bands.forEach((b, i) => {
+    const id = `g${i + 1}`;
+    const box3 = { x: b.x, y: b.y, width: b.w, height: layout2.bottomHeads + BAND_FOOT - b.y };
+    const fill = b.color === void 0 ? void 0 : tint(validateHexColor(b.color, RECT_FILL), TINT);
+    const look = fill === void 0 ? `fillColor=none;strokeColor=#${BAND_LINE};` : `fillColor=#${fill};strokeColor=none;`;
+    cells.push(vertex(id, "1", linesHtml(b.title), `rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=center;fontColor=#${INK4};fontSize=${FONT2};${look}`, box3));
+    for (let c = b.lo; c <= b.hi; c++)
+      bandOf.set(c, { id, box: box3, fill: fill ?? "FFFFFF" });
+  });
+  [...backgrounds].reverse().forEach((f, i) => {
+    const fill = f.color === void 0 ? RECT_FILL : tint(validateHexColor(f.color, RECT_FILL), TINT);
+    cells.push(vertex(`k${i + 1}`, "1", "", `rounded=0;html=1;fillColor=#${fill};strokeColor=none;pointerEvents=0;`, { x: f.x, y: f.y, width: f.w, height: f.h }));
+  });
+  const lifelines = [];
+  const bars = /* @__PURE__ */ new Map();
+  const allBars = [...elements.filter((e) => e.type === "bar"), ...columns.flatMap((c) => c.openBars)].sort((a, b) => a.id - b.id);
+  ast.participants.forEach((p, i) => {
+    const column = columns[i];
+    const { box: box3, style: style3 } = lifelineCell(p, column, bandOf.get(i)?.fill ?? "FFFFFF");
+    const id = `p${i + 1}`;
+    const band = backgrounds.length === 0 ? bandOf.get(i) : void 0;
+    lifelines.push({ id, box: box3 });
+    cells.push(vertex(id, band?.id ?? "1", linesHtml(column.lines), style3, band ? { ...box3, x: box3.x - band.box.x, y: box3.y - band.box.y } : box3));
+    for (const bar2 of allBars) {
+      if (bar2.participant !== i)
+        continue;
+      const barId = `b${bar2.id}`;
+      bars.set(bar2.id, { id: barId, bar: bar2 });
+      cells.push(vertex(barId, id, "", `html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;fillColor=#${BAR_FILL};strokeColor=#${INK4};`, {
+        x: bar2.x - box3.x,
+        y: bar2.y - box3.y,
+        width: bar2.w,
+        height: bar2.h
+      }));
+    }
+  });
+  const onLifeline = (id, participant, x, y, size2, style3) => {
+    const { id: parent, box: box3 } = lifelines[participant];
+    cells.push(vertex(id, parent, "", style3, { x: x - size2 / 2 - box3.x, y: y - size2 / 2 - box3.y, width: size2, height: size2 }, ' connectable="0"'));
+  };
+  frames.filter((f) => f.kind !== "rect").reverse().forEach((f, i) => cells.push(...frameCells(`f${i + 1}`, f)));
+  let notes = 0;
+  let messages = 0;
+  const messageXml = [];
+  for (const e of elements) {
+    if (e.type === "note") {
+      const owner = e.from === e.to ? lifelines[e.from] : void 0;
+      const origin = owner?.box ?? { x: 0, y: 0 };
+      cells.push(vertex(`n${++notes}`, owner?.id ?? "1", linesHtml(e.lines), `shape=note;size=8;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;fillColor=#${NOTE_FILL5};strokeColor=#${NOTE_LINE5};fontColor=#${INK4};fontSize=${SMALL2};`, { x: e.x - origin.x, y: e.y - origin.y, width: e.w, height: e.h }));
+    } else if (e.type === "end") {
+      onLifeline(`x${e.participant + 1}`, e.participant, e.x, e.y, 14, `shape=umlDestroy;html=1;strokeWidth=2;strokeColor=#${INK4};`);
+    } else if (e.type === "message") {
+      const id = `m${++messages}`;
+      const dot3 = `ellipse;html=1;fillColor=#${INK4};strokeColor=none;`;
+      if (e.dotFrom)
+        onLifeline(`${id}s`, e.from, columns[e.from].cx, e.y, 2 * DOT_R2, dot3);
+      if (e.dotTo)
+        onLifeline(`${id}t`, e.to, columns[e.to].cx, e.self ? e.y + SELF_LOOP_H : e.y, 2 * DOT_R2, dot3);
+      messageXml.push(...messageCells(id, e, { lifelines, bars }));
+    }
+  }
+  return graphModel([...cells, ...messageXml]);
+}
+var INK4, MESSAGE_LINE, PART_FILL2, PART_LINE2, BAR_FILL, NOTE_FILL5, NOTE_LINE5, FRAME_LINE, FRAME_TAG, RECT_FILL, BAND_LINE, TINT, DRAWIO_FONT_WIDTH2, HEAD_BY_GLYPH, ARROW_BY_HEAD, BAND_FOOT, BADGE_SIZE, TAG_H2, GUARD_H, DIVIDER_H3, join8, anchorKeys;
+var init_drawio_translator5 = __esm({
+  "packages/core/dist/diagrams/sequence/drawio-translator.js"() {
+    "use strict";
+    init_xml_escape();
+    init_boxes();
+    init_drawio_cells();
+    init_participant_glyph();
+    init_layout7();
+    INK4 = "333333";
+    MESSAGE_LINE = "595959";
+    PART_FILL2 = "ECECFF";
+    PART_LINE2 = "9370DB";
+    BAR_FILL = "F2F2F2";
+    NOTE_FILL5 = "FFF2A8";
+    NOTE_LINE5 = "BFA900";
+    FRAME_LINE = "7F7F7F";
+    FRAME_TAG = "E6E6E6";
+    RECT_FILL = "EFEFEF";
+    BAND_LINE = "BFBFBF";
+    TINT = 0.55;
+    DRAWIO_FONT_WIDTH2 = 1.12;
+    HEAD_BY_GLYPH = {
+      actor: "umlActor",
+      boundary: "umlBoundary",
+      control: "umlControl",
+      entity: "umlEntity",
+      // The cylinders draw.io offers elsewhere take their cap from `size`, which is the head's height here.
+      database: "datastore"
+    };
+    ARROW_BY_HEAD = {
+      none: { arrow: "none", fill: 0, size: 0 },
+      arrow: { arrow: "block", fill: 1, size: 6 },
+      open: { arrow: "open", fill: 0, size: 6 },
+      cross: { arrow: "cross", fill: 0, size: 6 }
+    };
+    BAND_FOOT = 10;
+    BADGE_SIZE = 14;
+    TAG_H2 = 16;
+    GUARD_H = 14;
+    DIVIDER_H3 = 8;
+    join8 = (keys) => `${keys.join(";")};`;
+    anchorKeys = (end, a) => [`${end}X=${a.x}`, `${end}Y=0`, `${end}Dx=${px(a.dx)}`, `${end}Dy=${px(a.dy)}`, `${end}Perimeter=0`];
   }
 });
 
@@ -43080,6 +43594,27 @@ function classPage(parse3) {
     return translateClassDiagramToDrawio(parsed2.ast, { ...limits, warnings });
   };
 }
+function statePage(parse3) {
+  return (source, limits, warnings) => {
+    const parsed2 = parse3(source);
+    warnings.push(...parsed2.warnings);
+    return translateStateDiagramToDrawio(parsed2.ast, limits);
+  };
+}
+function erPage(parse3) {
+  return (source, limits, warnings) => {
+    const parsed2 = parse3(source);
+    warnings.push(...parsed2.warnings);
+    return translateErDiagramToDrawio(parsed2.ast, limits);
+  };
+}
+function sequencePage(parse3) {
+  return (source, _limits, warnings) => {
+    const parsed2 = parse3(source);
+    warnings.push(...parsed2.warnings);
+    return translateSequenceToDrawio(parsed2.ast, warnings);
+  };
+}
 function buildDrawioFile(pages) {
   const list = pages.length > 0 ? pages : [{ name: "Page 1", graphModel: '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel>' }];
   const diagrams = list.map((page, i) => `<diagram id="page-${i + 1}" name="${escapeXml3(page.name)}">${page.graphModel}</diagram>`).join("");
@@ -43107,31 +43642,31 @@ var init_render_diagram_drawio = __esm({
     init_parser6();
     init_class_parser();
     init_drawio_translator2();
+    init_parser7();
+    init_state_parser();
+    init_drawio_translator3();
+    init_parser8();
+    init_er_parser();
+    init_drawio_translator4();
+    init_parser30();
+    init_sequence_parser();
+    init_parser33();
+    init_drawio_translator5();
     OTHER_TYPES = {
       class: classPage(parseClassDiagram),
-      plantumlClass: classPage(parsePlantUmlClass)
+      plantumlClass: classPage(parsePlantUmlClass),
+      state: statePage(parseStateDiagram),
+      plantumlState: statePage(parsePlantUmlState),
+      er: erPage(parseErDiagram),
+      plantumlEr: erPage(parsePlantUmlEr),
+      sequence: sequencePage(parseSequence),
+      plantumlSequence: sequencePage(parsePlantUmlSequence),
+      zenuml: sequencePage(parseZenuml)
     };
   }
 });
 
 // packages/core/dist/rendering-plan.js
-function planRendering(source, settings) {
-  const { type, label } = detectDiagramType(source);
-  let capability;
-  try {
-    capability = planDiagram(type, source);
-  } catch (err) {
-    return { type, label, rendering: "invalid", error: err instanceof Error ? err.message : String(err) };
-  }
-  switch (capability.kind) {
-    case "chart":
-      return chartTypeEnabled(settings.nativeCharts, capability.chart) ? { type, label, rendering: "chart" } : { type, label, rendering: "shapes", chartWouldApply: true };
-    case "smartart":
-      return settings.smartArt ? { type, label, rendering: "smartart", smartArt: capability.smartArt } : { type, label, rendering: "shapes", smartArtWouldApply: true };
-    case "shapes":
-      return settings.smartArt && capability.smartArtRejected ? { type, label, rendering: "shapes", smartArtRejected: capability.smartArtRejected } : { type, label, rendering: "shapes" };
-  }
-}
 var init_rendering_plan = __esm({
   "packages/core/dist/rendering-plan.js"() {
     "use strict";
@@ -43141,132 +43676,6 @@ var init_rendering_plan = __esm({
 });
 
 // packages/core/dist/index.js
-var dist_exports = {};
-__export(dist_exports, {
-  CHAIN_COLORS_XML: () => CHAIN_COLORS_XML,
-  CHAIN_LAYOUT_TD_URN: () => CHAIN_LAYOUT_TD_URN,
-  CHAIN_LAYOUT_URN: () => CHAIN_LAYOUT_URN,
-  CHAIN_LAYOUT_XML: () => CHAIN_LAYOUT_XML,
-  CHAIN_LAYOUT_XML_TD: () => CHAIN_LAYOUT_XML_TD,
-  CHAIN_STYLE_XML: () => CHAIN_STYLE_XML,
-  CYCLE_COLORS_XML: () => CYCLE_COLORS_XML,
-  CYCLE_LAYOUT_URN: () => CYCLE_LAYOUT_URN,
-  CYCLE_LAYOUT_XML: () => CYCLE_LAYOUT_XML,
-  CYCLE_STYLE_XML: () => CYCLE_STYLE_XML,
-  DEFAULT_MAX_EDGES: () => DEFAULT_MAX_EDGES,
-  DEFAULT_MAX_NODES: () => DEFAULT_MAX_NODES,
-  DEFAULT_MAX_SOURCE_LENGTH: () => DEFAULT_MAX_SOURCE_LENGTH,
-  DEFAULT_MAX_WORK: () => DEFAULT_MAX_WORK,
-  DiagramTooLargeError: () => DiagramTooLargeError,
-  MermaidParseError: () => MermaidParseError,
-  ODF_GRAPHIC_DEFINITIONS: () => ODF_GRAPHIC_DEFINITIONS,
-  ODF_STYLE_NAMES: () => ODF_STYLE_NAMES,
-  SMARTART_STYLES: () => SMARTART_STYLES,
-  TREE_COLORS_XML: () => TREE_COLORS_XML,
-  TREE_LAYOUT_LR_URN: () => TREE_LAYOUT_LR_URN,
-  TREE_LAYOUT_URN: () => TREE_LAYOUT_URN,
-  TREE_LAYOUT_XML: () => TREE_LAYOUT_XML,
-  TREE_LAYOUT_XML_LR: () => TREE_LAYOUT_XML_LR,
-  TREE_STYLE_XML: () => TREE_STYLE_XML,
-  buildDiagramTooLargeNoteXml: () => buildDiagramTooLargeNoteXml,
-  buildDrawioFile: () => buildDrawioFile,
-  buildOdfDiagramTooLargeNote: () => buildOdfDiagramTooLargeNote,
-  buildSmartArtDrawingXml: () => buildSmartArtDrawingXml,
-  buildSmartArtFallbackNoteXml: () => buildSmartArtFallbackNoteXml,
-  buildUnsupportedDiagramTypeNoteXml: () => buildUnsupportedDiagramTypeNoteXml,
-  classDiagramSmartArtLayout: () => classDiagramSmartArtLayout,
-  classifyTopology: () => classifyTopology,
-  detectDiagramType: () => detectDiagramType,
-  drawioNotePage: () => drawioNotePage,
-  escapeXml: () => escapeXml3,
-  generateChain: () => generateChain,
-  generateClassDiagramSmartArt: () => generateClassDiagramSmartArt,
-  generateCycle: () => generateCycle,
-  generateGitGraphSmartArt: () => generateGitGraphSmartArt,
-  generateJourneySmartArt: () => generateJourneySmartArt,
-  generateKanbanSmartArt: () => generateKanbanSmartArt,
-  generateMindmapSmartArt: () => generateMindmapSmartArt,
-  generateSmartArt: () => generateSmartArt,
-  generateStateDiagramSmartArt: () => generateStateDiagramSmartArt,
-  generateTimelineSmartArt: () => generateTimelineSmartArt,
-  generateTree: () => generateTree,
-  generateTreeViewSmartArt: () => generateTreeViewSmartArt,
-  gitGraphSmartArtLayout: () => gitGraphSmartArtLayout,
-  journeyFitsSmartArt: () => journeyFitsSmartArt,
-  layout: () => layout,
-  layoutRailroad: () => layoutRailroad,
-  mindmapToFlowchart: () => mindmapToFlowchart,
-  parseArchitectureDiagram: () => parseArchitectureDiagram,
-  parseBlock: () => parseBlock,
-  parseC4Diagram: () => parseC4Diagram,
-  parseClassDiagram: () => parseClassDiagram,
-  parseCynefinDiagram: () => parseCynefinDiagram,
-  parseErDiagram: () => parseErDiagram,
-  parseEventModeling: () => parseEventModeling,
-  parseGanttChart: () => parseGanttChart,
-  parseGitGraphDiagram: () => parseGitGraphDiagram,
-  parseIshikawa: () => parseIshikawa,
-  parseJourney: () => parseJourney,
-  parseKanban: () => parseKanban,
-  parseMermaid: () => parseMermaid,
-  parseMindmap: () => parseMindmap,
-  parsePacketDiagram: () => parsePacketDiagram,
-  parsePieChart: () => parsePieChart,
-  parseQuadrantChart: () => parseQuadrantChart,
-  parseRadar: () => parseRadar,
-  parseRailroad: () => parseRailroad,
-  parseRequirementDiagram: () => parseRequirementDiagram,
-  parseSankey: () => parseSankey,
-  parseSequence: () => parseSequence,
-  parseStateDiagram: () => parseStateDiagram,
-  parseTimeline: () => parseTimeline,
-  parseTreeView: () => parseTreeView,
-  parseTreemap: () => parseTreemap,
-  parseVennChart: () => parseVennChart,
-  parseWardley: () => parseWardley,
-  parseXyChart: () => parseXyChart,
-  parseZenuml: () => parseZenuml,
-  planRendering: () => planRendering,
-  renderDiagram: () => renderDiagram,
-  renderDiagramDrawio: () => renderDiagramDrawio,
-  renderDiagramOdf: () => renderDiagramOdf,
-  repeatBounds: () => repeatBounds,
-  stateDiagramSmartArtLayout: () => stateDiagramSmartArtLayout,
-  timelineFitsSmartArt: () => timelineFitsSmartArt,
-  translateArchitectureDiagramToOoxml: () => translateArchitectureDiagramToOoxml,
-  translateBlockToOoxml: () => translateBlockToOoxml,
-  translateC4DiagramToOoxml: () => translateC4DiagramToOoxml,
-  translateClassDiagramToOoxml: () => translateClassDiagramToOoxml,
-  translateCynefinToOoxml: () => translateCynefinToOoxml,
-  translateErDiagramToOoxml: () => translateErDiagramToOoxml,
-  translateEventModelingToOoxml: () => translateEventModelingToOoxml,
-  translateGanttToOoxml: () => translateGanttToOoxml,
-  translateGitGraphToOoxml: () => translateGitGraphToOoxml,
-  translateIshikawaToOoxml: () => translateIshikawaToOoxml,
-  translateJourneyToOoxml: () => translateJourneyToOoxml,
-  translateKanbanToOoxml: () => translateKanbanToOoxml,
-  translateMindmapToOoxml: () => translateMindmapToOoxml,
-  translatePacketToOoxml: () => translatePacketToOoxml,
-  translatePieToChart: () => translatePieToChart,
-  translatePieToOoxml: () => translatePieToOoxml,
-  translateQuadrantToOoxml: () => translateQuadrantToOoxml,
-  translateRadarToChart: () => translateRadarToChart,
-  translateRadarToOoxml: () => translateRadarToOoxml,
-  translateRailroadToOoxml: () => translateRailroadToOoxml,
-  translateRequirementDiagramToOoxml: () => translateRequirementDiagramToOoxml,
-  translateSankeyToOoxml: () => translateSankeyToOoxml,
-  translateSequenceToOoxml: () => translateSequenceToOoxml,
-  translateStateDiagramToOoxml: () => translateStateDiagramToOoxml,
-  translateTimelineToOoxml: () => translateTimelineToOoxml,
-  translateToOoxml: () => translateToOoxml,
-  translateTreeViewToOoxml: () => translateTreeViewToOoxml,
-  translateTreemapToOoxml: () => translateTreemapToOoxml,
-  translateVennToOoxml: () => translateVennToOoxml,
-  translateWardleyToOoxml: () => translateWardleyToOoxml,
-  translateXyChartToChart: () => translateXyChartToChart,
-  translateXyChartToOoxml: () => translateXyChartToOoxml,
-  treeViewToFlowchart: () => treeViewToFlowchart
-});
 var init_dist = __esm({
   "packages/core/dist/index.js"() {
     "use strict";
@@ -43350,7 +43759,7 @@ var init_dist = __esm({
     init_parser29();
     init_translator27();
     init_parser15();
-    init_layout4();
+    init_layout6();
     init_translator28();
     init_parser30();
     init_translator29();
@@ -44999,7 +45408,7 @@ function fragmentToVml(fragmentXml, options = {}) {
   }
   return { html: html.join("\n"), rules: ctx.rules, warnings: [...warnings] };
 }
-function pt2(emu) {
+function pt(emu) {
   return `${Math.round(emu / EMU_PER_PT4 * 100) / 100}pt`;
 }
 function canvasVml(paragraph, canvas, ctx) {
@@ -45020,7 +45429,7 @@ function canvasVml(paragraph, canvas, ctx) {
   }
   const body2 = shapes2.map((wsp) => shapeVml(wsp, ctx)).join("\n");
   const needsDiamond = body2.includes(`type="#_x0000_t4"`);
-  return `<!--[if gte vml 1]><v:group id="${id}" editas="canvas" style='width:${pt2(cx)};height:${pt2(cy)};mso-position-horizontal-relative:char;mso-position-vertical-relative:line' coordsize="${u(cx)},${u(cy)}">
+  return `<!--[if gte vml 1]><v:group id="${id}" editas="canvas" style='width:${pt(cx)};height:${pt(cy)};mso-position-horizontal-relative:char;mso-position-vertical-relative:line' coordsize="${u(cx)},${u(cy)}">
 <v:shapetype id="_x0000_t75" coordsize="21600,21600" o:spt="75" o:preferrelative="t" path="m@4@5l@4@11@9@11@9@5xe" filled="f" stroked="f"><v:stroke joinstyle="miter"/><v:formulas><v:f eqn="if lineDrawn pixelLineWidth 0"/><v:f eqn="sum @0 1 0"/><v:f eqn="sum 0 0 @1"/><v:f eqn="prod @2 1 2"/><v:f eqn="prod @3 21600 pixelWidth"/><v:f eqn="prod @3 21600 pixelHeight"/><v:f eqn="sum @0 0 1"/><v:f eqn="prod @6 1 2"/><v:f eqn="prod @7 21600 pixelWidth"/><v:f eqn="sum @8 21600 0"/><v:f eqn="prod @7 21600 pixelHeight"/><v:f eqn="sum @10 21600 0"/></v:formulas><v:path o:extrusionok="f" gradientshapeok="t" o:connecttype="rect"/><o:lock v:ext="edit" aspectratio="t"/></v:shapetype><v:shape id="${id}_bg" type="#_x0000_t75" style='position:absolute;width:${u(cx)};height:${u(cy)};visibility:visible' filled="t"><v:fill o:detectmouseclick="t"/><v:path o:connecttype="none"/></v:shape>
 ` + (needsDiamond ? `<v:shapetype id="_x0000_t4" coordsize="21600,21600" o:spt="4" path="m10800,0l0,10800l10800,21600l21600,10800xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect" textboxrect="5400,5400,16200,16200"/></v:shapetype>
 ` : "") + `${body2}
@@ -45073,7 +45482,7 @@ function paint(spPr, ctx, isLine) {
   const lineColour = colourOf(child(ln, "a:solidFill"), ctx.warn) ?? { hex: "000000" };
   attrs.push(`strokecolor="#${lineColour.hex.toLowerCase()}"`);
   const w = int(attrsOf(ln)["w"]);
-  attrs.push(`strokeweight="${w > 0 ? pt2(w) : "0.75pt"}"`);
+  attrs.push(`strokeweight="${w > 0 ? pt(w) : "0.75pt"}"`);
   const stroke = [];
   const dash = child(ln, "a:prstDash");
   if (dash) {
@@ -45117,7 +45526,7 @@ function textbox(wsp, ctx) {
     return { style: [], html: "" };
   const bodyPr2 = child(wsp, "wps:bodyPr");
   const a = bodyPr2 ? attrsOf(bodyPr2) : {};
-  const inset = (key, fallback) => pt2(a[key] !== void 0 ? int(a[key]) : fallback);
+  const inset = (key, fallback) => pt(a[key] !== void 0 ? int(a[key]) : fallback);
   const anchor = { t: "top", ctr: "middle", b: "bottom" }[a["anchor"] ?? "t"] ?? "top";
   const style3 = [`v-text-anchor:${anchor}`];
   if (a["wrap"] === "none")
@@ -45138,30 +45547,30 @@ function shapeVml(wsp, ctx) {
   const alt = props["descr"] ?? props["name"];
   const altAttr = alt ? ` alt="${safeText(alt)}"` : "";
   const spPr = child(wsp, "wps:spPr");
-  const frame2 = frameOf(spPr);
+  const frame = frameOf(spPr);
   const prstGeom = spPr ? child(spPr, "a:prstGeom") : void 0;
   const custGeom = spPr ? child(spPr, "a:custGeom") : void 0;
   const prst = prstGeom ? attrsOf(prstGeom)["prst"] ?? "rect" : void 0;
   const cnv = child(wsp, "wps:cNvCnPr");
   if (cnv || prst === "line" || prst === "straightConnector1" || prst?.startsWith("bentConnector") || prst?.startsWith("curvedConnector")) {
-    return connectorVml(wsp, id, altAttr, frame2, prst, prstGeom, custGeom, cnv, spPr, ctx);
+    return connectorVml(wsp, id, altAttr, frame, prst, prstGeom, custGeom, cnv, spPr, ctx);
   }
   const { attrs: paintAttrs, children: paintChildren, fill, stroke } = paint(spPr, ctx, false);
   const text2 = textbox(wsp, ctx);
-  const style3 = positionStyle(frame2, text2.style);
+  const style3 = positionStyle(frame, text2.style);
   const inner = `${paintChildren}${text2.html}`;
   const open = (tag, more = "") => `<v:${tag} id="${id}"${altAttr} style='${style3}'${more} ${paintAttrs}>${inner}</v:${tag}>`;
   if (custGeom) {
-    const path = customPath(custGeom, frame2, ctx.warn);
+    const path = customPath(custGeom, frame, ctx.warn);
     const bare = path.withStroke(false);
     const drawn = path.withStroke(true);
     const bareAttrs = `${fill.attrs} stroked="f"`;
     if (drawn.isEmpty)
-      return freeform(id, altAttr, style3, bareAttrs, `${fill.children}${text2.html}`, bare.toString(), frame2);
+      return freeform(id, altAttr, style3, bareAttrs, `${fill.children}${text2.html}`, bare.toString(), frame);
     const drawnAttrs = drawn.hasFill ? paintAttrs : `filled="f" ${stroke.attrs}`;
     const drawnInner = drawn.hasFill ? inner : `${stroke.children}${text2.html}`;
-    const under = bare.isEmpty ? "" : freeform(`${id}b`, "", positionStyle(frame2), bareAttrs, fill.children, bare.toString(), frame2);
-    return under + freeform(id, altAttr, style3, drawnAttrs, drawnInner, drawn.toString(), frame2);
+    const under = bare.isEmpty ? "" : freeform(`${id}b`, "", positionStyle(frame), bareAttrs, fill.children, bare.toString(), frame);
+    return under + freeform(id, altAttr, style3, drawnAttrs, drawnInner, drawn.toString(), frame);
   }
   switch (prst) {
     case void 0:
@@ -45181,12 +45590,12 @@ function shapeVml(wsp, ctx) {
     case "textNoShape":
       return open("rect");
     default: {
-      const drawing = presetDrawing(prst, frame2.w, frame2.h, adjustments(prstGeom));
+      const drawing = presetDrawing(prst, frame.w, frame.h, adjustments(prstGeom));
       if (!drawing) {
         ctx.warn(`shape "${prst}" has no clipboard drawing; pasted as a rectangle`);
         return open("rect");
       }
-      return freeform(id, altAttr, style3, paintAttrs, inner, drawing.path, frame2, drawing.textbox);
+      return freeform(id, altAttr, style3, paintAttrs, inner, drawing.path, frame, drawing.textbox);
     }
   }
 }
@@ -45552,71 +45961,71 @@ function paths(svg, p) {
 function isConnector(prst) {
   return prst === "line" || prst === "straightConnector1" || Boolean(prst?.startsWith("bentConnector") || prst?.startsWith("curvedConnector"));
 }
-function body(spPr, frame2, ctx) {
+function body(spPr, frame, ctx) {
   const prstGeom = spPr ? child(spPr, "a:prstGeom") : void 0;
   const custGeom = spPr ? child(spPr, "a:custGeom") : void 0;
   const prst = prstGeom ? attrsOf(prstGeom)["prst"] ?? "rect" : void 0;
   const p = paint2(spPr, ctx, false);
-  const w = frame2.emu.w / EMU_PER_UNIT;
-  const h = frame2.emu.h / EMU_PER_UNIT;
+  const w = frame.emu.w / EMU_PER_UNIT;
+  const h = frame.emu.h / EMU_PER_UNIT;
   const rect4 = (more = "") => `<rect width="${n(w)}" height="${n(h)}"${more} ${p.fill} ${p.stroke}/>`;
   if (custGeom)
-    return { drawing: geometry4(frame2, paths(customPath(custGeom, frame2, ctx.warn).toSvg(), p), p.effect) };
+    return { drawing: geometry4(frame, paths(customPath(custGeom, frame, ctx.warn).toSvg(), p), p.effect) };
   switch (prst) {
     case void 0:
     case "rect":
     case "flowChartProcess":
-      return { drawing: geometry4(frame2, rect4(), p.effect) };
+      return { drawing: geometry4(frame, rect4(), p.effect) };
     case "roundRect": {
       const adj = Math.min(Math.max(adjustments(prstGeom)["adj"] ?? 16667, 0), 5e4);
-      return { drawing: geometry4(frame2, rect4(` rx="${n(Math.min(w, h) * adj / 1e5)}"`), p.effect) };
+      return { drawing: geometry4(frame, rect4(` rx="${n(Math.min(w, h) * adj / 1e5)}"`), p.effect) };
     }
     case "ellipse":
     case "flowChartConnector":
-      return { drawing: geometry4(frame2, `<ellipse cx="${n(w / 2)}" cy="${n(h / 2)}" rx="${n(w / 2)}" ry="${n(h / 2)}" ${p.fill} ${p.stroke}/>`, p.effect) };
+      return { drawing: geometry4(frame, `<ellipse cx="${n(w / 2)}" cy="${n(h / 2)}" rx="${n(w / 2)}" ry="${n(h / 2)}" ${p.fill} ${p.stroke}/>`, p.effect) };
     case "diamond":
     case "flowChartDecision":
       return {
-        drawing: geometry4(frame2, `<path d="M${n(w / 2)} 0L${n(w)} ${n(h / 2)}L${n(w / 2)} ${n(h)}L0 ${n(h / 2)}Z" ${p.fill} ${p.stroke}/>`, p.effect),
+        drawing: geometry4(frame, `<path d="M${n(w / 2)} 0L${n(w)} ${n(h / 2)}L${n(w / 2)} ${n(h)}L0 ${n(h / 2)}Z" ${p.fill} ${p.stroke}/>`, p.effect),
         box: [w / 4, h / 4, w * 3 / 4, h * 3 / 4]
       };
     case "textNoShape":
       return { drawing: "" };
     default: {
-      const preset = presetDrawing(prst, frame2.w, frame2.h, adjustments(prstGeom));
+      const preset = presetDrawing(prst, frame.w, frame.h, adjustments(prstGeom));
       if (!preset) {
         ctx.warn(`shape "${prst}" has no preview drawing; shown as a rectangle`);
-        return { drawing: geometry4(frame2, rect4(), p.effect) };
+        return { drawing: geometry4(frame, rect4(), p.effect) };
       }
-      return { drawing: geometry4(frame2, paths(preset.svg, p), p.effect), ...preset.textbox ? { box: preset.textbox } : {} };
+      return { drawing: geometry4(frame, paths(preset.svg, p), p.effect), ...preset.textbox ? { box: preset.textbox } : {} };
     }
   }
 }
 function wpsSvg(wsp, ctx) {
   const spPr = child(wsp, "wps:spPr");
-  const frame2 = frameOf(spPr);
+  const frame = frameOf(spPr);
   const prstGeom = spPr ? child(spPr, "a:prstGeom") : void 0;
   const prst = prstGeom ? attrsOf(prstGeom)["prst"] ?? "rect" : void 0;
   if (child(wsp, "wps:cNvCnPr") || isConnector(prst)) {
     if (descendants2(wsp, "w:txbxContent").length > 0)
       ctx.warn("text on a connector has no preview mapping and was dropped");
-    return connectorSvg(frame2, prst, prstGeom, spPr ? child(spPr, "a:custGeom") : void 0, spPr, ctx);
+    return connectorSvg(frame, prst, prstGeom, spPr ? child(spPr, "a:custGeom") : void 0, spPr, ctx);
   }
-  const { drawing, box: box3 } = body(spPr, frame2, ctx);
+  const { drawing, box: box3 } = body(spPr, frame, ctx);
   const content2 = descendants2(wsp, "w:txbxContent")[0];
   const paragraphs = content2 ? childrenNamed(content2, "w:p") : [];
   const html = paragraphs.map((p) => paragraphHtml(p, ctx.warn, { inBox: true })).join("");
-  const area = box3 ? { x: frame2.emu.x / EMU_PER_UNIT + box3[0], y: frame2.emu.y / EMU_PER_UNIT + box3[1], w: box3[2] - box3[0], h: box3[3] - box3[1] } : void 0;
-  return `<g>${drawing}${html ? textSvg(html, child(wsp, "wps:bodyPr"), frame2, area, [], ctx) : ""}</g>`;
+  const area = box3 ? { x: frame.emu.x / EMU_PER_UNIT + box3[0], y: frame.emu.y / EMU_PER_UNIT + box3[1], w: box3[2] - box3[0], h: box3[3] - box3[1] } : void 0;
+  return `<g>${drawing}${html ? textSvg(html, child(wsp, "wps:bodyPr"), frame, area, [], ctx) : ""}</g>`;
 }
 function dspSvg(sp, ctx) {
   const spPr = child(sp, "dsp:spPr");
-  const frame2 = frameOf(spPr);
+  const frame = frameOf(spPr);
   const prstGeom = spPr ? child(spPr, "a:prstGeom") : void 0;
   const prst = prstGeom ? attrsOf(prstGeom)["prst"] ?? "rect" : void 0;
   if (isConnector(prst))
-    return connectorSvg(frame2, prst, prstGeom, void 0, spPr, ctx);
-  const { drawing } = body(spPr, frame2, ctx);
+    return connectorSvg(frame, prst, prstGeom, void 0, spPr, ctx);
+  const { drawing } = body(spPr, frame, ctx);
   const txBody = child(sp, "dsp:txBody");
   const paragraphs = txBody ? childrenNamed(txBody, "a:p") : [];
   const fontRef = descendants2(child(sp, "dsp:style") ?? { x: [] }, "a:fontRef")[0];
@@ -45628,7 +46037,7 @@ function dspSvg(sp, ctx) {
   const font = FONT_NAME2.test(ctx.theme.minorFont) ? [`font-family:"${ctx.theme.minorFont}",Calibri,Arial,sans-serif`] : [];
   const bodyPr2 = txBody ? child(txBody, "a:bodyPr") : void 0;
   const hasText2 = paragraphs.some((p) => descendants2(p, "a:t").some((t) => rawText(t) !== ""));
-  return `<g>${drawing}${hasText2 ? textSvg(html, bodyPr2, frame2, area, font, ctx) : ""}</g>`;
+  return `<g>${drawing}${hasText2 ? textSvg(html, bodyPr2, frame, area, font, ctx) : ""}</g>`;
 }
 function drawingParagraphHtml(p, textColour, ctx) {
   const pPr = child(p, "a:pPr");
@@ -49919,7 +50328,7 @@ import { randomUUID as randomUUID2 } from "node:crypto";
 import { mkdtempSync as mkdtempSync3, readFileSync as readFileSync7, readdirSync, rmSync as rmSync4, statSync as statSync2, writeFileSync as writeFileSync3 } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir as tmpdir4 } from "node:os";
-import { basename as basename3, dirname as dirname4, extname as extname3, join as join8 } from "node:path";
+import { basename as basename3, dirname as dirname4, extname as extname3, join as join9 } from "node:path";
 function escapeHtml2(text2) {
   return text2.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
@@ -49938,8 +50347,8 @@ function withSafeLinks(html) {
 function printablePage({ body: body2, css, title, lang, layout: layout2 }) {
   const size2 = resolvePageSize(layout2.pageSize, layout2.orientation);
   const margins = resolveMargins(layout2.margins, layout2.marginsCustomCm);
-  const pt3 = (twips) => `${twips / 20}pt`;
-  const sides = [margins.top, margins.right, margins.bottom, margins.left].map(pt3).join(" ");
+  const pt2 = (twips) => `${twips / 20}pt`;
+  const sides = [margins.top, margins.right, margins.bottom, margins.left].map(pt2).join(" ");
   return [
     "<!doctype html>",
     `<html lang="${escapeHtml2(lang)}">`,
@@ -49948,7 +50357,7 @@ function printablePage({ body: body2, css, title, lang, layout: layout2 }) {
     `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">`,
     `<title>${escapeHtml2(title)}</title>`,
     `<style>${css}
-@page { size: ${pt3(size2.w)} ${pt3(size2.h)}; margin: ${sides}; }</style>`,
+@page { size: ${pt2(size2.w)} ${pt2(size2.h)}; margin: ${sides}; }</style>`,
     "</head>",
     `<body><article class="page">${body2}</article></body>`,
     "</html>"
@@ -49987,7 +50396,7 @@ async function convertPdf(markdown, options, { cwd, env, filterPath, title, lang
   } catch (err) {
     throw new ConversionError("the PDF engine is not built: run `npm run build` at the root of the repository", { stage: "setup", cause: err });
   }
-  const assets = Object.fromEntries(Object.entries(FILTERS).map(([key, name]) => [key, readFileSync7(join8(dirname4(filterPath), name), "utf8")]));
+  const assets = Object.fromEntries(Object.entries(FILTERS).map(([key, name]) => [key, readFileSync7(join9(dirname4(filterPath), name), "utf8")]));
   let pandocStderr = "";
   const run = pandocRunner(options.pandocBin ?? "pandoc", options.timeoutMs, { cwd, env, sandbox: options.sandbox === true });
   const pandoc = {
@@ -50013,8 +50422,8 @@ async function convertPdf(markdown, options, { cwd, env, filterPath, title, lang
   const body2 = withSafeLinks(drawn.html);
   const html = body2.html.split(mark3).map((piece, i) => i === 0 ? piece : piece.replace(/^(\d+)\./, (_, n2) => addresses[Number(n2)])).join("");
   await removeOldFolders();
-  const work = mkdtempSync3(join8(tmpdir4(), WORK_PREFIX));
-  const htmlPath = join8(work, "page.html");
+  const work = mkdtempSync3(join9(tmpdir4(), WORK_PREFIX));
+  const htmlPath = join9(work, "page.html");
   try {
     const page = { body: html, css: engine.previewCss, title, lang: metaText2(drawn.meta.lang) || lang || "en", layout: options.layout ?? {} };
     writeFileSync3(htmlPath, printablePage(page), "utf8");
@@ -50034,7 +50443,7 @@ async function removeFolder(folder) {
 }
 async function removeOldFolders() {
   for (const name of readdirSync(tmpdir4()).filter((n2) => n2.startsWith(WORK_PREFIX))) {
-    const folder = join8(tmpdir4(), name);
+    const folder = join9(tmpdir4(), name);
     const age = Date.now() - (statSync2(folder, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
     if (age > ABANDONED_MS) await removeFolder(folder);
   }
@@ -50057,345 +50466,6 @@ var init_pdf = __esm({
     KEPT_TARGET = /^(?:https?:|mailto:|tel:|#)/i;
     WORK_PREFIX = "md2nativedocx-pdf-";
     ABANDONED_MS = 10 * 6e4;
-  }
-});
-
-// packages/cli/src/convert.mjs
-import { execFile } from "node:child_process";
-import { existsSync as existsSync7, mkdtempSync as mkdtempSync4, readFileSync as readFileSync8, rmSync as rmSync5, writeFileSync as writeFileSync4 } from "node:fs";
-import { tmpdir as tmpdir5 } from "node:os";
-import { delimiter as delimiter3, extname as extname4, join as join9, resolve as resolve5 } from "node:path";
-import { fileURLToPath as fileURLToPath2 } from "node:url";
-function resolveFilterPath() {
-  try {
-    return fileURLToPath2(__md2nativedocxResolve("@md2nativedocx/pandoc-filter/md2nativedocx.lua"));
-  } catch (err) {
-    throw new ConversionError(`could not locate @md2nativedocx/pandoc-filter: ${errorMessage2(err)}`, { stage: "setup", cause: err });
-  }
-}
-function errorMessage2(err) {
-  return err instanceof Error ? err.message : String(err);
-}
-function nativeChartsEnv(setting) {
-  if (setting === void 0 || setting === true) return "1";
-  if (setting === false || Array.isArray(setting) && setting.length === 0) return null;
-  return setting.join(",");
-}
-function pandocEnvironment(options, { smartArtDir, chartDir, sourceDir = null, maxDrawingExtentEmu, landscape, citations }) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("MD2NATIVEDOCX_")));
-  if (options.sandbox) env.MD2NATIVEDOCX_SANDBOX = "1";
-  const lang = requestedLanguage(options);
-  if (lang !== void 0) env.MD2NATIVEDOCX_LANG = lang;
-  if (citations.bibliography.length > 0) env.MD2NATIVEDOCX_BIBLIOGRAPHY = citations.bibliography.join(delimiter3);
-  if (citations.csl !== void 0) env.MD2NATIVEDOCX_CSL = citations.csl;
-  if (smartArtDir) env.MD2NATIVEDOCX_SMARTART_DIR = smartArtDir;
-  if (sourceDir) env.MD2NATIVEDOCX_SOURCE_DIR = sourceDir;
-  if (options.smartArtStyle !== void 0) env.MD2NATIVEDOCX_SMARTART_STYLE = options.smartArtStyle;
-  if (options.smartArtDrawing === false) env.MD2NATIVEDOCX_SMARTART_DRAWING = "0";
-  if (chartDir) {
-    env.MD2NATIVEDOCX_CHART_DIR = chartDir;
-    env.MD2NATIVEDOCX_NATIVE_CHARTS = nativeChartsEnv(options.nativeCharts);
-  }
-  env.MD2NATIVEDOCX_NODE_BIN = options.nodeBin ?? process.execPath;
-  const cx = options.maxDrawingCx ?? (maxDrawingExtentEmu ? Math.round(maxDrawingExtentEmu.cx) : void 0);
-  const cy = options.maxDrawingCy ?? (maxDrawingExtentEmu ? Math.round(maxDrawingExtentEmu.cy) : void 0);
-  if (cx !== void 0) env.MD2NATIVEDOCX_MAX_DRAWING_CX = String(cx);
-  if (cy !== void 0) env.MD2NATIVEDOCX_MAX_DRAWING_CY = String(cy);
-  if (landscape?.diagramExtentEmu) {
-    env.MD2NATIVEDOCX_LANDSCAPE_CX = String(Math.round(landscape.diagramExtentEmu.cx));
-    env.MD2NATIVEDOCX_LANDSCAPE_CY = String(Math.round(landscape.diagramExtentEmu.cy));
-  }
-  if (landscape?.tables) env.MD2NATIVEDOCX_LANDSCAPE_TABLES = "1";
-  if (landscape?.diagrams && landscape.diagramExtentEmu) env.MD2NATIVEDOCX_LANDSCAPE_DIAGRAMS = "1";
-  const landscapeGeometry = landscape?.geometry;
-  if (landscapeGeometry) {
-    env.MD2NATIVEDOCX_PAGE_W_TWIPS = String(landscapeGeometry.pgSize.w);
-    env.MD2NATIVEDOCX_PAGE_H_TWIPS = String(landscapeGeometry.pgSize.h);
-    env.MD2NATIVEDOCX_MARGIN_TOP_TWIPS = String(landscapeGeometry.margins.top);
-    env.MD2NATIVEDOCX_MARGIN_RIGHT_TWIPS = String(landscapeGeometry.margins.right);
-    env.MD2NATIVEDOCX_MARGIN_BOTTOM_TWIPS = String(landscapeGeometry.margins.bottom);
-    env.MD2NATIVEDOCX_MARGIN_LEFT_TWIPS = String(landscapeGeometry.margins.left);
-  }
-  return env;
-}
-function citationFiles(options, cwd) {
-  const given = options.bibliography === void 0 ? [] : [options.bibliography].flat();
-  const check = (path, what) => {
-    if (typeof path !== "string" || path === "") {
-      throw new ConversionError(`invalid ${what} path ${JSON.stringify(path)}`, { stage: "setup" });
-    }
-    const absolute = resolve5(cwd, path);
-    if (absolute.includes(delimiter3)) {
-      throw new ConversionError(`${what} path must not contain "${delimiter3}": ${path}`, { stage: "setup" });
-    }
-    if (!existsSync7(absolute)) throw new ConversionError(`${what} not found: ${path}`, { stage: "setup" });
-    return absolute;
-  };
-  return {
-    bibliography: given.map((path) => check(path, "bibliography")),
-    csl: options.csl === void 0 ? void 0 : check(options.csl, "citation style")
-  };
-}
-function landscapeSettings(options, layout2) {
-  const capped = options.maxDrawingCx !== void 0 || options.maxDrawingCy !== void 0;
-  const tables = layout2.landscapeTables === true;
-  const diagrams = layout2.landscapeDiagrams === true;
-  return {
-    tables,
-    diagrams,
-    diagramExtentEmu: capped ? null : resolveLandscapeExtentEmu(layout2),
-    geometry: tables || diagrams ? { pgSize: resolvePageSize(layout2.pageSize, layout2.orientation), margins: resolveMargins(layout2.margins, layout2.marginsCustomCm) } : null
-  };
-}
-function pandocMissingMessage(bin) {
-  return `Pandoc failed (exit ENOENT): ${bin} was not found; install Pandoc 3.1.3 or later (https://pandoc.org/installing.html), or set MD2NATIVEDOCX_PANDOC_BIN`;
-}
-function runPandoc(bin, args, { cwd, env, timeoutMs }) {
-  return new Promise((resolvePromise, reject) => {
-    const execOptions = { cwd, env, maxBuffer: 64 * 1024 * 1024, timeout: timeoutMs ?? 0 };
-    execFile(bin, args, execOptions, (err, _stdout, stderr) => {
-      if (err) {
-        if (err.killed && timeoutMs) {
-          reject(new ConversionError(`Pandoc timed out after ${timeoutMs} ms`, { stage: "pandoc", pandocStderr: stderr ?? "", cause: err }));
-          return;
-        }
-        const message = err.code === "ENOENT" ? pandocMissingMessage(bin) : `Pandoc failed (exit ${err.code ?? "?"})`;
-        reject(new ConversionError(message, { stage: "pandoc", pandocStderr: stderr ?? "", cause: err }));
-      } else {
-        resolvePromise(stderr ?? "");
-      }
-    });
-  });
-}
-function conversionDiagnostics(source, pandocStderr, options, setupWarnings = []) {
-  const text2 = sourceText(source);
-  const fromDiagrams = diagramDiagnostics(pandocStderr, text2);
-  const diagnostics = [
-    ...setupWarnings.map((message) => ({ message })),
-    ...text2 === void 0 ? [] : unclosedFenceDiagnostics(text2),
-    ...fromDiagrams.warnings,
-    ...sandboxWarnings(pandocStderr, options).map((message) => ({ message })),
-    ...citationWarnings(pandocStderr).map((message) => ({ message }))
-  ];
-  return { diagnostics, warnings: diagnostics.map(formatDiagnostic), notes: fromDiagrams.notes };
-}
-function sourceText(source) {
-  try {
-    return typeof source === "string" ? source : markdownOfFile(readFileSync8(source.path, "utf8"), source.path);
-  } catch {
-    return void 0;
-  }
-}
-function prepareMarkdown2(text2) {
-  return markCriticMarkup(rewriteQuartoDiagramCells(text2));
-}
-function inputFile(source, work) {
-  if (typeof source !== "string") {
-    const text2 = sourceText(source);
-    if (text2 === void 0) return source.path;
-    const prepared = prepareMarkdown2(text2);
-    const isDiagramFile = diagramFileLanguage(source.path) !== void 0;
-    if (prepared === text2 && !isDiagramFile) return source.path;
-    const copyPath = join9(work, `input${isDiagramFile ? ".md" : extname4(source.path)}`);
-    writeFileSync4(copyPath, prepared, "utf8");
-    return copyPath;
-  }
-  const inputPath = join9(work, "input.md");
-  writeFileSync4(inputPath, prepareMarkdown2(source), "utf8");
-  return inputPath;
-}
-function requestedLanguage(options) {
-  if (options.lang === void 0) return void 0;
-  const tag = documentLanguageTag(options.lang);
-  if (tag === void 0) {
-    throw new ConversionError(`invalid document language ${JSON.stringify(options.lang)}; expected a language tag such as fr-FR`, { stage: "setup" });
-  }
-  return tag;
-}
-function commonPandocArgs(inputPath, options) {
-  const args = [];
-  if (isMarkdownPath(inputPath)) args.push("--from", "markdown", ...TABLE_WIDTH_ARGS);
-  const tocDepth = Math.min(4, Math.max(2, Math.round(options.tocDepth ?? 3)));
-  if (options.toc) args.push("--toc", `--toc-depth=${tocDepth}`);
-  if (options.sandbox) args.push("--sandbox");
-  return args;
-}
-function sandboxWarnings(stderrText, options) {
-  if (!options.sandbox) return [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const line2 of stderrText.split(/\r?\n/)) {
-    const m = /^\[WARNING\] Could not fetch resource (.+?): /.exec(line2);
-    if (m && m[1]) seen.add(m[1]);
-  }
-  return [...seen].map((src) => `image not embedded (sandbox mode reads no image, file or URL): ${src}`);
-}
-function citationWarnings(stderrText) {
-  const seen = /* @__PURE__ */ new Set();
-  for (const line2 of stderrText.split(/\r?\n/)) {
-    const m = /^\[WARNING\] Citeproc: citation (.+) not found$/.exec(line2.trim());
-    if (m && m[1]) seen.add(m[1]);
-  }
-  return [...seen].map((key) => `citation not found in the bibliography: ${key}`);
-}
-async function headerFooterMeta(inputPath, options, cwd, work) {
-  let text2;
-  try {
-    text2 = readFileSync8(inputPath, "utf8");
-  } catch {
-    return {};
-  }
-  if (!HEADER_FOOTER_KEY_LINE.test(text2)) return {};
-  const template = join9(work, "meta.plain");
-  const out = join9(work, "meta.json");
-  writeFileSync4(template, "$meta-json$", "utf8");
-  const args = [inputPath, "-t", "plain", "--template", template, "-o", out, ...commonPandocArgs(inputPath, { ...options, toc: false })];
-  await runPandoc(options.pandocBin ?? "pandoc", args, { cwd, env: process.env, timeoutMs: options.timeoutMs });
-  const meta = JSON.parse(readFileSync8(out, "utf8"));
-  return meta !== null && typeof meta === "object" && !Array.isArray(meta) ? meta : {};
-}
-function asksHeaderFooter(meta) {
-  return HEADER_FOOTER_KEYS.some((key) => meta[key] !== void 0);
-}
-async function convertOdt(source, options) {
-  const filterPath = resolveFilterPath();
-  const cwd = options.cwd ?? process.cwd();
-  const referenceDoc = options.referenceDoc ?? DEFAULT_REFERENCE_ODT;
-  if (!existsSync7(referenceDoc)) {
-    throw new ConversionError(`reference document not found: ${referenceDoc}`, { stage: "setup" });
-  }
-  if (extname4(referenceDoc).toLowerCase() !== ".odt") {
-    throw new ConversionError(`a .odt output needs a .odt reference document, got ${referenceDoc}`, { stage: "setup" });
-  }
-  const citations = citationFiles(options, cwd);
-  const work = mkdtempSync4(join9(tmpdir5(), "md2nativedocx-convert-"));
-  try {
-    const inputPath = inputFile(source, work);
-    const outputPath = join9(work, "output.odt");
-    const setupWarnings = asksHeaderFooter(await headerFooterMeta(inputPath, options, cwd, work)) ? ["headertext, footertext, page-numbering and titlepage are not written in a .odt yet; the page is numbered as usual"] : [];
-    const pandocArgs = [inputPath, "-o", outputPath, "--lua-filter", filterPath, "--template", ODT_TEMPLATE, "--reference-doc", referenceDoc];
-    pandocArgs.push(...commonPandocArgs(inputPath, options));
-    const env = pandocEnvironment(
-      { ...options, smartArtStyle: void 0, smartArtDrawing: void 0 },
-      { smartArtDir: null, chartDir: null, maxDrawingExtentEmu: resolveMaxDrawingExtentEmu({ pageSize: "A4" }), landscape: null, citations }
-    );
-    const pandocStderr = await runPandoc(options.pandocBin ?? "pandoc", pandocArgs, { cwd, env, timeoutMs: options.timeoutMs });
-    return { document: readFileSync8(outputPath), ...conversionDiagnostics(source, pandocStderr, options, setupWarnings), pandocStderr };
-  } finally {
-    rmSync5(work, { recursive: true, force: true });
-  }
-}
-async function convertToPdf(source, options) {
-  const cwd = options.cwd ?? process.cwd();
-  const lang = requestedLanguage(options);
-  const citations = citationFiles(options, cwd);
-  const { convertPdf: convertPdf2, pdfTitle: pdfTitle2 } = await Promise.resolve().then(() => (init_pdf(), pdf_exports));
-  const env = pandocEnvironment(options, { smartArtDir: null, chartDir: null, maxDrawingExtentEmu: null, landscape: null, citations });
-  const markdown = typeof source === "string" ? source : sourceText(source);
-  if (markdown === void 0) throw new ConversionError(`the input cannot be read: ${source.path}`, { stage: "setup" });
-  const context = { cwd, env, filterPath: resolveFilterPath(), title: pdfTitle2(source), lang };
-  const { document, diagnostics: found, notes, pandocStderr } = await convertPdf2(markdown, options, context);
-  const diagnostics = [...found, ...conversionDiagnostics(source, pandocStderr, options).diagnostics];
-  return { document, diagnostics, warnings: diagnostics.map(formatDiagnostic), notes, pandocStderr };
-}
-async function convert(source, options = {}) {
-  const format = options.format ?? "docx";
-  if (format !== "docx" && format !== "odt" && format !== "pdf") {
-    throw new ConversionError(`unknown format ${JSON.stringify(format)}; expected "docx", "odt" or "pdf"`, { stage: "setup" });
-  }
-  requestedLanguage(options);
-  if (format === "odt") return convertOdt(source, options);
-  if (format === "pdf") return convertToPdf(source, options);
-  const filterPath = resolveFilterPath();
-  const cwd = options.cwd ?? process.cwd();
-  const customReferenceDoc = options.referenceDoc;
-  if (customReferenceDoc !== void 0 && !existsSync7(customReferenceDoc)) {
-    throw new ConversionError(`reference document not found: ${customReferenceDoc}`, { stage: "setup" });
-  }
-  const layout2 = customReferenceDoc ? {} : options.layout ?? {};
-  const citations = citationFiles(options, cwd);
-  const work = mkdtempSync4(join9(tmpdir5(), "md2nativedocx-convert-"));
-  let generatedReferenceDoc = null;
-  try {
-    const inputPath = inputFile(source, work);
-    const outputPath = join9(work, "output.docx");
-    const meta = await headerFooterMeta(inputPath, options, cwd, work);
-    const setupWarnings = [];
-    let headerFooter;
-    if (customReferenceDoc) {
-      if (asksHeaderFooter(meta)) {
-        setupWarnings.push("headertext, footertext, page-numbering and titlepage are ignored: the reference document given keeps its own header and footer");
-      }
-    } else {
-      const resolved = headerFooterPlan(meta, { footerPageNumber: layout2.footerPageNumber, language: requestedLanguage(options) });
-      headerFooter = resolved.plan;
-      setupWarnings.push(...resolved.warnings);
-    }
-    try {
-      generatedReferenceDoc = customReferenceDoc ? null : buildReferenceDoc(DEFAULT_REFERENCE_DOC, { ...layout2, headerFooter });
-    } catch (err) {
-      throw new ConversionError(`reference document setup failed: ${errorMessage2(err)}`, { stage: "setup", cause: err });
-    }
-    const referenceDoc = customReferenceDoc ?? generatedReferenceDoc?.path ?? DEFAULT_REFERENCE_DOC;
-    const pandocArgs = [inputPath, "-o", outputPath, "--lua-filter", filterPath];
-    if (existsSync7(referenceDoc)) pandocArgs.push("--reference-doc", referenceDoc);
-    pandocArgs.push(...commonPandocArgs(inputPath, options));
-    const smartArtDir = options.smartArt !== false ? mkdtempSync4(join9(work, "smartart-")) : null;
-    const chartDir = nativeChartsEnv(options.nativeCharts) !== null ? mkdtempSync4(join9(work, "chart-")) : null;
-    const sourceDir = options.diagramSource !== false ? mkdtempSync4(join9(work, "source-")) : null;
-    const env = pandocEnvironment(options, {
-      smartArtDir,
-      chartDir,
-      sourceDir,
-      // The page's drawing area for the translator, whether or not the reference document needed a patch.
-      maxDrawingExtentEmu: customReferenceDoc ? null : resolveMaxDrawingExtentEmu({ ...layout2, headerFooter }),
-      landscape: customReferenceDoc ? null : landscapeSettings(options, layout2),
-      citations
-    });
-    const pandocStderr = await runPandoc(options.pandocBin ?? "pandoc", pandocArgs, { cwd, env, timeoutMs: options.timeoutMs });
-    try {
-      postProcessDocx(outputPath, { toc: Boolean(options.toc), emojiFont: options.emojiFont !== false });
-      if (smartArtDir) injectSmartArtParts(outputPath, smartArtDir);
-      if (chartDir) injectChartParts(outputPath, chartDir);
-      if (sourceDir) injectDiagramSourceParts(outputPath, sourceDir);
-    } catch (err) {
-      throw new ConversionError(`post-processing failed: ${errorMessage2(err)}`, { stage: "postprocess", pandocStderr, cause: err });
-    }
-    return { document: readFileSync8(outputPath), ...conversionDiagnostics(source, pandocStderr, options, setupWarnings), pandocStderr };
-  } finally {
-    rmSync5(work, { recursive: true, force: true });
-    if (generatedReferenceDoc) rmSync5(generatedReferenceDoc.dir, { recursive: true, force: true });
-  }
-}
-var ConversionError, DEFAULT_REFERENCE_DOC, DEFAULT_REFERENCE_ODT, ODT_TEMPLATE, TABLE_WIDTH_ARGS, HEADER_FOOTER_KEY_LINE;
-var init_convert = __esm({
-  "packages/cli/src/convert.mjs"() {
-    init_docxFiles();
-    init_criticMarkup();
-    init_quartoFences();
-    init_unclosedFences();
-    init_diagramWarnings();
-    init_documentLanguage();
-    init_inputFiles();
-    init_headerFooter();
-    init_referenceDocBuilder();
-    init_docxToMarkdown();
-    ConversionError = class extends Error {
-      /**
-       * @param {string} message
-       * @param {{ stage: 'setup' | 'pandoc' | 'postprocess' | 'print' | 'write', pandocStderr?: string, cause?: unknown }} details
-       */
-      constructor(message, { stage, pandocStderr = "", cause } = {}) {
-        super(message, cause === void 0 ? void 0 : { cause });
-        this.name = "ConversionError";
-        this.stage = stage;
-        this.pandocStderr = pandocStderr;
-      }
-    };
-    DEFAULT_REFERENCE_DOC = fileURLToPath2(new URL("../assets/reference.docx", import.meta.url));
-    DEFAULT_REFERENCE_ODT = fileURLToPath2(new URL("../assets/reference.odt", import.meta.url));
-    ODT_TEMPLATE = fileURLToPath2(new URL("../assets/md2nativedocx.opendocument", import.meta.url));
-    TABLE_WIDTH_ARGS = ["--columns=1"];
-    HEADER_FOOTER_KEY_LINE = new RegExp(`^\\s*(?:${HEADER_FOOTER_KEYS.join("|")})\\s*:`, "m");
   }
 });
 
@@ -55457,8 +55527,8 @@ var init_write_pptx = __esm({
 });
 
 // packages/pptx/dist/index.js
-var dist_exports2 = {};
-__export(dist_exports2, {
+var dist_exports = {};
+__export(dist_exports, {
   PptxConversionError: () => PptxConversionError,
   buildPptx: () => buildPptx,
   buildPptxParts: () => buildPptxParts,
@@ -55481,13 +55551,399 @@ var init_dist2 = __esm({
   }
 });
 
+// packages/cli/src/drawioDocument.mjs
+var drawioDocument_exports = {};
+__export(drawioDocument_exports, {
+  drawioDocument: () => drawioDocument
+});
+function drawioDocument(blocks, options = {}) {
+  const problems = [];
+  const pages = blocks.map((block2, i) => {
+    const page = block2.title ?? (blocks.length === 1 && options.fallbackName ? options.fallbackName : `Diagram ${i + 1}`);
+    try {
+      const rendered = renderDiagramDrawio(block2.text, { fallbackPageName: page });
+      problems.push(...rendered.metadata.warnings.map((message) => ({ diagram: i + 1, page, message })));
+      return rendered.page;
+    } catch (err) {
+      if (!(err instanceof DiagramTooLargeError)) throw err;
+      problems.push({ diagram: i + 1, page, message: err.message });
+      return drawioNotePage(`This diagram was not converted: ${err.message}.`, page);
+    }
+  });
+  return { document: buildDrawioFile(pages), pageCount: pages.length, problems };
+}
+var init_drawioDocument = __esm({
+  "packages/cli/src/drawioDocument.mjs"() {
+    init_dist();
+  }
+});
+
+// packages/cli/src/convert.mjs
+import { execFile } from "node:child_process";
+import { existsSync as existsSync7, mkdtempSync as mkdtempSync4, readFileSync as readFileSync8, rmSync as rmSync5, writeFileSync as writeFileSync4 } from "node:fs";
+import { tmpdir as tmpdir5 } from "node:os";
+import { basename as basename4, delimiter as delimiter3, extname as extname4, join as join10, resolve as resolve5 } from "node:path";
+import { fileURLToPath as fileURLToPath2 } from "node:url";
+function resolveFilterPath() {
+  try {
+    return fileURLToPath2(__md2nativedocxResolve("@md2nativedocx/pandoc-filter/md2nativedocx.lua"));
+  } catch (err) {
+    throw new ConversionError(`could not locate @md2nativedocx/pandoc-filter: ${errorMessage2(err)}`, { stage: "setup", cause: err });
+  }
+}
+function errorMessage2(err) {
+  return err instanceof Error ? err.message : String(err);
+}
+function nativeChartsEnv(setting) {
+  if (setting === void 0 || setting === true) return "1";
+  if (setting === false || Array.isArray(setting) && setting.length === 0) return null;
+  return setting.join(",");
+}
+function pandocEnvironment(options, { smartArtDir, chartDir, sourceDir = null, maxDrawingExtentEmu, landscape, citations }) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("MD2NATIVEDOCX_")));
+  if (options.sandbox) env.MD2NATIVEDOCX_SANDBOX = "1";
+  const lang = requestedLanguage(options);
+  if (lang !== void 0) env.MD2NATIVEDOCX_LANG = lang;
+  if (citations.bibliography.length > 0) env.MD2NATIVEDOCX_BIBLIOGRAPHY = citations.bibliography.join(delimiter3);
+  if (citations.csl !== void 0) env.MD2NATIVEDOCX_CSL = citations.csl;
+  if (smartArtDir) env.MD2NATIVEDOCX_SMARTART_DIR = smartArtDir;
+  if (sourceDir) env.MD2NATIVEDOCX_SOURCE_DIR = sourceDir;
+  if (options.smartArtStyle !== void 0) env.MD2NATIVEDOCX_SMARTART_STYLE = options.smartArtStyle;
+  if (options.smartArtDrawing === false) env.MD2NATIVEDOCX_SMARTART_DRAWING = "0";
+  if (chartDir) {
+    env.MD2NATIVEDOCX_CHART_DIR = chartDir;
+    env.MD2NATIVEDOCX_NATIVE_CHARTS = nativeChartsEnv(options.nativeCharts);
+  }
+  env.MD2NATIVEDOCX_NODE_BIN = options.nodeBin ?? process.execPath;
+  const cx = options.maxDrawingCx ?? (maxDrawingExtentEmu ? Math.round(maxDrawingExtentEmu.cx) : void 0);
+  const cy = options.maxDrawingCy ?? (maxDrawingExtentEmu ? Math.round(maxDrawingExtentEmu.cy) : void 0);
+  if (cx !== void 0) env.MD2NATIVEDOCX_MAX_DRAWING_CX = String(cx);
+  if (cy !== void 0) env.MD2NATIVEDOCX_MAX_DRAWING_CY = String(cy);
+  if (landscape?.diagramExtentEmu) {
+    env.MD2NATIVEDOCX_LANDSCAPE_CX = String(Math.round(landscape.diagramExtentEmu.cx));
+    env.MD2NATIVEDOCX_LANDSCAPE_CY = String(Math.round(landscape.diagramExtentEmu.cy));
+  }
+  if (landscape?.tables) env.MD2NATIVEDOCX_LANDSCAPE_TABLES = "1";
+  if (landscape?.diagrams && landscape.diagramExtentEmu) env.MD2NATIVEDOCX_LANDSCAPE_DIAGRAMS = "1";
+  const landscapeGeometry = landscape?.geometry;
+  if (landscapeGeometry) {
+    env.MD2NATIVEDOCX_PAGE_W_TWIPS = String(landscapeGeometry.pgSize.w);
+    env.MD2NATIVEDOCX_PAGE_H_TWIPS = String(landscapeGeometry.pgSize.h);
+    env.MD2NATIVEDOCX_MARGIN_TOP_TWIPS = String(landscapeGeometry.margins.top);
+    env.MD2NATIVEDOCX_MARGIN_RIGHT_TWIPS = String(landscapeGeometry.margins.right);
+    env.MD2NATIVEDOCX_MARGIN_BOTTOM_TWIPS = String(landscapeGeometry.margins.bottom);
+    env.MD2NATIVEDOCX_MARGIN_LEFT_TWIPS = String(landscapeGeometry.margins.left);
+  }
+  return env;
+}
+function citationFiles(options, cwd) {
+  const given = options.bibliography === void 0 ? [] : [options.bibliography].flat();
+  const check = (path, what) => {
+    if (typeof path !== "string" || path === "") {
+      throw new ConversionError(`invalid ${what} path ${JSON.stringify(path)}`, { stage: "setup" });
+    }
+    const absolute = resolve5(cwd, path);
+    if (absolute.includes(delimiter3)) {
+      throw new ConversionError(`${what} path must not contain "${delimiter3}": ${path}`, { stage: "setup" });
+    }
+    if (!existsSync7(absolute)) throw new ConversionError(`${what} not found: ${path}`, { stage: "setup" });
+    return absolute;
+  };
+  return {
+    bibliography: given.map((path) => check(path, "bibliography")),
+    csl: options.csl === void 0 ? void 0 : check(options.csl, "citation style")
+  };
+}
+function landscapeSettings(options, layout2) {
+  const capped = options.maxDrawingCx !== void 0 || options.maxDrawingCy !== void 0;
+  const tables = layout2.landscapeTables === true;
+  const diagrams = layout2.landscapeDiagrams === true;
+  return {
+    tables,
+    diagrams,
+    diagramExtentEmu: capped ? null : resolveLandscapeExtentEmu(layout2),
+    geometry: tables || diagrams ? { pgSize: resolvePageSize(layout2.pageSize, layout2.orientation), margins: resolveMargins(layout2.margins, layout2.marginsCustomCm) } : null
+  };
+}
+function pandocMissingMessage(bin) {
+  return `Pandoc failed (exit ENOENT): ${bin} was not found; install Pandoc 3.1.3 or later (https://pandoc.org/installing.html), or set MD2NATIVEDOCX_PANDOC_BIN`;
+}
+function runPandoc(bin, args, { cwd, env, timeoutMs }) {
+  return new Promise((resolvePromise, reject) => {
+    const execOptions = { cwd, env, maxBuffer: 64 * 1024 * 1024, timeout: timeoutMs ?? 0 };
+    execFile(bin, args, execOptions, (err, _stdout, stderr) => {
+      if (err) {
+        if (err.killed && timeoutMs) {
+          reject(new ConversionError(`Pandoc timed out after ${timeoutMs} ms`, { stage: "pandoc", pandocStderr: stderr ?? "", cause: err }));
+          return;
+        }
+        const message = err.code === "ENOENT" ? pandocMissingMessage(bin) : `Pandoc failed (exit ${err.code ?? "?"})`;
+        reject(new ConversionError(message, { stage: "pandoc", pandocStderr: stderr ?? "", cause: err }));
+      } else {
+        resolvePromise(stderr ?? "");
+      }
+    });
+  });
+}
+function conversionDiagnostics(source, pandocStderr, options, setupWarnings = []) {
+  const text2 = sourceText(source);
+  const fromDiagrams = diagramDiagnostics(pandocStderr, text2);
+  const diagnostics = [
+    ...setupWarnings.map((message) => ({ message })),
+    ...text2 === void 0 ? [] : unclosedFenceDiagnostics(text2),
+    ...fromDiagrams.warnings,
+    ...sandboxWarnings(pandocStderr, options).map((message) => ({ message })),
+    ...citationWarnings(pandocStderr).map((message) => ({ message }))
+  ];
+  return { diagnostics, warnings: diagnostics.map(formatDiagnostic), notes: fromDiagrams.notes };
+}
+function sourceText(source) {
+  try {
+    return typeof source === "string" ? source : markdownOfFile(readFileSync8(source.path, "utf8"), source.path);
+  } catch {
+    return void 0;
+  }
+}
+function prepareMarkdown2(text2) {
+  return markCriticMarkup(rewriteQuartoDiagramCells(text2));
+}
+function inputFile(source, work) {
+  if (typeof source !== "string") {
+    const text2 = sourceText(source);
+    if (text2 === void 0) return source.path;
+    const prepared = prepareMarkdown2(text2);
+    const isDiagramFile = diagramFileLanguage(source.path) !== void 0;
+    if (prepared === text2 && !isDiagramFile) return source.path;
+    const copyPath = join10(work, `input${isDiagramFile ? ".md" : extname4(source.path)}`);
+    writeFileSync4(copyPath, prepared, "utf8");
+    return copyPath;
+  }
+  const inputPath = join10(work, "input.md");
+  writeFileSync4(inputPath, prepareMarkdown2(source), "utf8");
+  return inputPath;
+}
+function requestedLanguage(options) {
+  if (options.lang === void 0) return void 0;
+  const tag = documentLanguageTag(options.lang);
+  if (tag === void 0) {
+    throw new ConversionError(`invalid document language ${JSON.stringify(options.lang)}; expected a language tag such as fr-FR`, { stage: "setup" });
+  }
+  return tag;
+}
+function commonPandocArgs(inputPath, options) {
+  const args = [];
+  if (isMarkdownPath(inputPath)) args.push("--from", "markdown", ...TABLE_WIDTH_ARGS);
+  const tocDepth = Math.min(4, Math.max(2, Math.round(options.tocDepth ?? 3)));
+  if (options.toc) args.push("--toc", `--toc-depth=${tocDepth}`);
+  if (options.sandbox) args.push("--sandbox");
+  return args;
+}
+function sandboxWarnings(stderrText, options) {
+  if (!options.sandbox) return [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const line2 of stderrText.split(/\r?\n/)) {
+    const m = /^\[WARNING\] Could not fetch resource (.+?): /.exec(line2);
+    if (m && m[1]) seen.add(m[1]);
+  }
+  return [...seen].map((src) => `image not embedded (sandbox mode reads no image, file or URL): ${src}`);
+}
+function citationWarnings(stderrText) {
+  const seen = /* @__PURE__ */ new Set();
+  for (const line2 of stderrText.split(/\r?\n/)) {
+    const m = /^\[WARNING\] Citeproc: citation (.+) not found$/.exec(line2.trim());
+    if (m && m[1]) seen.add(m[1]);
+  }
+  return [...seen].map((key) => `citation not found in the bibliography: ${key}`);
+}
+async function headerFooterMeta(inputPath, options, cwd, work) {
+  let text2;
+  try {
+    text2 = readFileSync8(inputPath, "utf8");
+  } catch {
+    return {};
+  }
+  if (!HEADER_FOOTER_KEY_LINE.test(text2)) return {};
+  const template = join10(work, "meta.plain");
+  const out = join10(work, "meta.json");
+  writeFileSync4(template, "$meta-json$", "utf8");
+  const args = [inputPath, "-t", "plain", "--template", template, "-o", out, ...commonPandocArgs(inputPath, { ...options, toc: false })];
+  await runPandoc(options.pandocBin ?? "pandoc", args, { cwd, env: process.env, timeoutMs: options.timeoutMs });
+  const meta = JSON.parse(readFileSync8(out, "utf8"));
+  return meta !== null && typeof meta === "object" && !Array.isArray(meta) ? meta : {};
+}
+function asksHeaderFooter(meta) {
+  return HEADER_FOOTER_KEYS.some((key) => meta[key] !== void 0);
+}
+async function convertOdt(source, options) {
+  const filterPath = resolveFilterPath();
+  const cwd = options.cwd ?? process.cwd();
+  const referenceDoc = options.referenceDoc ?? DEFAULT_REFERENCE_ODT;
+  if (!existsSync7(referenceDoc)) {
+    throw new ConversionError(`reference document not found: ${referenceDoc}`, { stage: "setup" });
+  }
+  if (extname4(referenceDoc).toLowerCase() !== ".odt") {
+    throw new ConversionError(`a .odt output needs a .odt reference document, got ${referenceDoc}`, { stage: "setup" });
+  }
+  const citations = citationFiles(options, cwd);
+  const work = mkdtempSync4(join10(tmpdir5(), "md2nativedocx-convert-"));
+  try {
+    const inputPath = inputFile(source, work);
+    const outputPath = join10(work, "output.odt");
+    const setupWarnings = asksHeaderFooter(await headerFooterMeta(inputPath, options, cwd, work)) ? ["headertext, footertext, page-numbering and titlepage are not written in a .odt yet; the page is numbered as usual"] : [];
+    const pandocArgs = [inputPath, "-o", outputPath, "--lua-filter", filterPath, "--template", ODT_TEMPLATE, "--reference-doc", referenceDoc];
+    pandocArgs.push(...commonPandocArgs(inputPath, options));
+    const env = pandocEnvironment(
+      { ...options, smartArtStyle: void 0, smartArtDrawing: void 0 },
+      { smartArtDir: null, chartDir: null, maxDrawingExtentEmu: resolveMaxDrawingExtentEmu({ pageSize: "A4" }), landscape: null, citations }
+    );
+    const pandocStderr = await runPandoc(options.pandocBin ?? "pandoc", pandocArgs, { cwd, env, timeoutMs: options.timeoutMs });
+    return { document: readFileSync8(outputPath), ...conversionDiagnostics(source, pandocStderr, options, setupWarnings), pandocStderr };
+  } finally {
+    rmSync5(work, { recursive: true, force: true });
+  }
+}
+async function convertToPdf(source, options) {
+  const cwd = options.cwd ?? process.cwd();
+  const lang = requestedLanguage(options);
+  const citations = citationFiles(options, cwd);
+  const { convertPdf: convertPdf2, pdfTitle: pdfTitle2 } = await Promise.resolve().then(() => (init_pdf(), pdf_exports));
+  const env = pandocEnvironment(options, { smartArtDir: null, chartDir: null, maxDrawingExtentEmu: null, landscape: null, citations });
+  const markdown = typeof source === "string" ? source : sourceText(source);
+  if (markdown === void 0) throw new ConversionError(`the input cannot be read: ${source.path}`, { stage: "setup" });
+  const context = { cwd, env, filterPath: resolveFilterPath(), title: pdfTitle2(source), lang };
+  const { document, diagnostics: found, notes, pandocStderr } = await convertPdf2(markdown, options, context);
+  const diagnostics = [...found, ...conversionDiagnostics(source, pandocStderr, options).diagnostics];
+  return { document, diagnostics, warnings: diagnostics.map(formatDiagnostic), notes, pandocStderr };
+}
+async function convertToDrawio(source) {
+  const markdown = sourceText(source);
+  if (markdown === void 0) throw new ConversionError(`the input cannot be read: ${source.path}`, { stage: "setup" });
+  const { extractMermaidBlocks: extractMermaidBlocks2 } = await Promise.resolve().then(() => (init_dist2(), dist_exports));
+  const { drawioDocument: drawioDocument2 } = await Promise.resolve().then(() => (init_drawioDocument(), drawioDocument_exports));
+  const blocks = extractMermaidBlocks2(markdown);
+  if (blocks.length === 0) {
+    throw new ConversionError("no diagram in the Markdown: a .drawio file holds diagrams only (```mermaid or ```plantuml blocks)", { stage: "setup" });
+  }
+  const fallbackName = typeof source === "string" ? void 0 : basename4(source.path, extname4(source.path));
+  const { document, problems } = drawioDocument2(blocks, { fallbackName });
+  const fences = findDiagramFences(markdown);
+  const placed2 = problems.map(({ diagram, message }) => {
+    const fence = fences.length === blocks.length ? fences[diagram - 1] : void 0;
+    return { message, diagram, ...fence ? { language: fence.language, line: fence.line } : {} };
+  });
+  const diagnostics = [...unclosedFenceDiagnostics(markdown), ...placed2];
+  return { document: Buffer.from(document, "utf8"), diagnostics, warnings: diagnostics.map(formatDiagnostic), notes: [], pandocStderr: "" };
+}
+async function convert(source, options = {}) {
+  const format = options.format ?? "docx";
+  if (format !== "docx" && format !== "odt" && format !== "pdf" && format !== "drawio") {
+    throw new ConversionError(`unknown format ${JSON.stringify(format)}; expected "docx", "odt", "pdf" or "drawio"`, { stage: "setup" });
+  }
+  if (format === "drawio") return convertToDrawio(source);
+  requestedLanguage(options);
+  if (format === "odt") return convertOdt(source, options);
+  if (format === "pdf") return convertToPdf(source, options);
+  const filterPath = resolveFilterPath();
+  const cwd = options.cwd ?? process.cwd();
+  const customReferenceDoc = options.referenceDoc;
+  if (customReferenceDoc !== void 0 && !existsSync7(customReferenceDoc)) {
+    throw new ConversionError(`reference document not found: ${customReferenceDoc}`, { stage: "setup" });
+  }
+  const layout2 = customReferenceDoc ? {} : options.layout ?? {};
+  const citations = citationFiles(options, cwd);
+  const work = mkdtempSync4(join10(tmpdir5(), "md2nativedocx-convert-"));
+  let generatedReferenceDoc = null;
+  try {
+    const inputPath = inputFile(source, work);
+    const outputPath = join10(work, "output.docx");
+    const meta = await headerFooterMeta(inputPath, options, cwd, work);
+    const setupWarnings = [];
+    let headerFooter;
+    if (customReferenceDoc) {
+      if (asksHeaderFooter(meta)) {
+        setupWarnings.push("headertext, footertext, page-numbering and titlepage are ignored: the reference document given keeps its own header and footer");
+      }
+    } else {
+      const resolved = headerFooterPlan(meta, { footerPageNumber: layout2.footerPageNumber, language: requestedLanguage(options) });
+      headerFooter = resolved.plan;
+      setupWarnings.push(...resolved.warnings);
+    }
+    try {
+      generatedReferenceDoc = customReferenceDoc ? null : buildReferenceDoc(DEFAULT_REFERENCE_DOC, { ...layout2, headerFooter });
+    } catch (err) {
+      throw new ConversionError(`reference document setup failed: ${errorMessage2(err)}`, { stage: "setup", cause: err });
+    }
+    const referenceDoc = customReferenceDoc ?? generatedReferenceDoc?.path ?? DEFAULT_REFERENCE_DOC;
+    const pandocArgs = [inputPath, "-o", outputPath, "--lua-filter", filterPath];
+    if (existsSync7(referenceDoc)) pandocArgs.push("--reference-doc", referenceDoc);
+    pandocArgs.push(...commonPandocArgs(inputPath, options));
+    const smartArtDir = options.smartArt !== false ? mkdtempSync4(join10(work, "smartart-")) : null;
+    const chartDir = nativeChartsEnv(options.nativeCharts) !== null ? mkdtempSync4(join10(work, "chart-")) : null;
+    const sourceDir = options.diagramSource !== false ? mkdtempSync4(join10(work, "source-")) : null;
+    const env = pandocEnvironment(options, {
+      smartArtDir,
+      chartDir,
+      sourceDir,
+      // The page's drawing area for the translator, whether or not the reference document needed a patch.
+      maxDrawingExtentEmu: customReferenceDoc ? null : resolveMaxDrawingExtentEmu({ ...layout2, headerFooter }),
+      landscape: customReferenceDoc ? null : landscapeSettings(options, layout2),
+      citations
+    });
+    const pandocStderr = await runPandoc(options.pandocBin ?? "pandoc", pandocArgs, { cwd, env, timeoutMs: options.timeoutMs });
+    try {
+      postProcessDocx(outputPath, { toc: Boolean(options.toc), emojiFont: options.emojiFont !== false });
+      if (smartArtDir) injectSmartArtParts(outputPath, smartArtDir);
+      if (chartDir) injectChartParts(outputPath, chartDir);
+      if (sourceDir) injectDiagramSourceParts(outputPath, sourceDir);
+    } catch (err) {
+      throw new ConversionError(`post-processing failed: ${errorMessage2(err)}`, { stage: "postprocess", pandocStderr, cause: err });
+    }
+    return { document: readFileSync8(outputPath), ...conversionDiagnostics(source, pandocStderr, options, setupWarnings), pandocStderr };
+  } finally {
+    rmSync5(work, { recursive: true, force: true });
+    if (generatedReferenceDoc) rmSync5(generatedReferenceDoc.dir, { recursive: true, force: true });
+  }
+}
+var ConversionError, DEFAULT_REFERENCE_DOC, DEFAULT_REFERENCE_ODT, ODT_TEMPLATE, TABLE_WIDTH_ARGS, HEADER_FOOTER_KEY_LINE;
+var init_convert = __esm({
+  "packages/cli/src/convert.mjs"() {
+    init_docxFiles();
+    init_criticMarkup();
+    init_quartoFences();
+    init_unclosedFences();
+    init_diagramWarnings();
+    init_documentLanguage();
+    init_inputFiles();
+    init_headerFooter();
+    init_referenceDocBuilder();
+    init_docxToMarkdown();
+    ConversionError = class extends Error {
+      /**
+       * @param {string} message
+       * @param {{ stage: 'setup' | 'pandoc' | 'postprocess' | 'print' | 'write', pandocStderr?: string, cause?: unknown }} details
+       */
+      constructor(message, { stage, pandocStderr = "", cause } = {}) {
+        super(message, cause === void 0 ? void 0 : { cause });
+        this.name = "ConversionError";
+        this.stage = stage;
+        this.pandocStderr = pandocStderr;
+      }
+    };
+    DEFAULT_REFERENCE_DOC = fileURLToPath2(new URL("../assets/reference.docx", import.meta.url));
+    DEFAULT_REFERENCE_ODT = fileURLToPath2(new URL("../assets/reference.odt", import.meta.url));
+    ODT_TEMPLATE = fileURLToPath2(new URL("../assets/md2nativedocx.opendocument", import.meta.url));
+    TABLE_WIDTH_ARGS = ["--columns=1"];
+    HEADER_FOOTER_KEY_LINE = new RegExp(`^\\s*(?:${HEADER_FOOTER_KEYS.join("|")})\\s*:`, "m");
+  }
+});
+
 // packages/cli/src/pptxExport.mjs
 var pptxExport_exports = {};
 __export(pptxExport_exports, {
   runPptxCli: () => runPptxCli
 });
 import { existsSync as existsSync9, readFileSync as readFileSync9 } from "node:fs";
-import { basename as basename4, extname as extname5 } from "node:path";
+import { basename as basename5, extname as extname5 } from "node:path";
 function parsePptxArgs(argv) {
   const args = { input: null, output: null, showSource: false };
   for (let i = 0; i < argv.length; i++) {
@@ -55522,10 +55978,10 @@ async function runPptxCli(argv, cwd) {
     const output = resolveSafePath(args.output, cwd);
     if (!existsSync9(input)) throw new CliError(`Input file not found: ${args.input}`, 1);
     assertNotSameFile(input, output);
-    const { exportPptx: exportPptx2, PptxConversionError: PptxConversionError2 } = await Promise.resolve().then(() => (init_dist2(), dist_exports2));
+    const { exportPptx: exportPptx2, PptxConversionError: PptxConversionError2 } = await Promise.resolve().then(() => (init_dist2(), dist_exports));
     let result;
     try {
-      result = await exportPptx2(markdownOfFile(readFileSync9(input, "utf8"), input), { title: basename4(input), showSource: args.showSource });
+      result = await exportPptx2(markdownOfFile(readFileSync9(input, "utf8"), input), { title: basename5(input), showSource: args.showSource });
     } catch (err) {
       if (err instanceof PptxConversionError2) throw new CliError(`md2nativedocx: ${err.message}`, 1);
       throw err;
@@ -55543,7 +55999,7 @@ async function runPptxCli(argv, cwd) {
       for (const w of result.warnings) process.stderr.write(`md2nativedocx: ${w}
 `);
     }
-    process.stdout.write(`Wrote ${basename4(output)} (${result.slideCount} slide${result.slideCount === 1 ? "" : "s"})
+    process.stdout.write(`Wrote ${basename5(output)} (${result.slideCount} slide${result.slideCount === 1 ? "" : "s"})
 `);
     return 0;
   } catch (err) {
@@ -55594,7 +56050,7 @@ __export(drawioExport_exports, {
   runDrawioCli: () => runDrawioCli
 });
 import { existsSync as existsSync10, readFileSync as readFileSync10 } from "node:fs";
-import { basename as basename5, extname as extname6 } from "node:path";
+import { basename as basename6, extname as extname6 } from "node:path";
 function parseDrawioArgs(argv) {
   const args = { input: null, output: null };
   for (let i = 0; i < argv.length; i++) {
@@ -55616,24 +56072,10 @@ function parseDrawioArgs(argv) {
   return args;
 }
 async function exportDrawio(markdown, options = {}) {
-  const { extractMermaidBlocks: extractMermaidBlocks2 } = await Promise.resolve().then(() => (init_dist2(), dist_exports2));
-  const { renderDiagramDrawio: renderDiagramDrawio2, buildDrawioFile: buildDrawioFile2, drawioNotePage: drawioNotePage2, DiagramTooLargeError: DiagramTooLargeError2 } = await Promise.resolve().then(() => (init_dist(), dist_exports));
-  const blocks = extractMermaidBlocks2(markdown);
-  const warnings = [];
-  const pages = blocks.map((block2, i) => {
-    const fallbackPageName = block2.title ?? (blocks.length === 1 && options.fallbackName ? options.fallbackName : `Diagram ${i + 1}`);
-    const where = `diagram ${i + 1} (${fallbackPageName})`;
-    try {
-      const rendered = renderDiagramDrawio2(block2.text, { fallbackPageName });
-      warnings.push(...rendered.metadata.warnings.map((w) => `${where}: ${w}`));
-      return rendered.page;
-    } catch (err) {
-      if (!(err instanceof DiagramTooLargeError2)) throw err;
-      warnings.push(`${where}: ${err.message}`);
-      return drawioNotePage2(`This diagram was not converted: ${err.message}.`, fallbackPageName);
-    }
-  });
-  return { document: buildDrawioFile2(pages), warnings, pageCount: pages.length };
+  const { extractMermaidBlocks: extractMermaidBlocks2 } = await Promise.resolve().then(() => (init_dist2(), dist_exports));
+  const { drawioDocument: drawioDocument2 } = await Promise.resolve().then(() => (init_drawioDocument(), drawioDocument_exports));
+  const { document, pageCount, problems } = drawioDocument2(extractMermaidBlocks2(markdown), options);
+  return { document, pageCount, warnings: problems.map((p) => `diagram ${p.diagram} (${p.page}): ${p.message}`) };
 }
 async function runDrawioCli(argv, cwd) {
   try {
@@ -55649,7 +56091,7 @@ async function runDrawioCli(argv, cwd) {
     assertNotSameFile(input, output);
     const text2 = readFileSync10(input, "utf8");
     const isDiagramFile = diagramFileLanguage(input) !== void 0;
-    const result = await exportDrawio(markdownOfFile(text2, input), { fallbackName: basename5(input, extname6(input)) });
+    const result = await exportDrawio(markdownOfFile(text2, input), { fallbackName: basename6(input, extname6(input)) });
     if (result.pageCount === 0) {
       throw new CliError(`No diagram in ${args.input}: a .drawio file holds diagrams only (\`\`\`mermaid or \`\`\`plantuml blocks).`, 1);
     }
@@ -55667,7 +56109,7 @@ async function runDrawioCli(argv, cwd) {
 `);
     }
     if (!isDiagramFile) process.stderr.write("md2nativedocx (info): only the diagrams are in the .drawio; the rest of the Markdown is not.\n");
-    process.stdout.write(`Wrote ${basename5(output)} (${result.pageCount} page${result.pageCount === 1 ? "" : "s"})
+    process.stdout.write(`Wrote ${basename6(output)} (${result.pageCount} page${result.pageCount === 1 ? "" : "s"})
 `);
     return 0;
   } catch (err) {
@@ -55706,8 +56148,8 @@ var init_drawioExport = __esm({
     init_inputFiles();
     USAGE2 = `Usage: md2nativedocx <input.md|input.mmd|input.puml> -o <output.drawio>
 
-One draw.io page per diagram (flowcharts, the types drawn as flowcharts, and class diagrams, for
-now; any other type gives a page with a note). Each page is named after the diagram's title, or the heading
+One draw.io page per diagram (flowcharts, the types drawn as flowcharts, class, state, ER and
+sequence diagrams, for now; any other type gives a page with a note). Each page is named after the diagram's title, or the heading
 before it. Text outside diagrams is not exported.
 `;
   }
@@ -55837,13 +56279,13 @@ function parse2(lines5) {
   const top = lines5[0];
   if (top.includes("=") || lines5.some((l) => l.includes("	"))) return null;
   const widths = top.slice(1, -1).split("+").map((s) => s.length);
-  const frame2 = top.replace(/[-:]/g, "-");
+  const frame = top.replace(/[-:]/g, "-");
   const rows = [];
   let header = false;
   let first2 = 1;
   for (let i = 1; i < lines5.length; i++) {
     if (!lines5[i].startsWith("+")) continue;
-    if (lines5[i].replace(/[-:=]/g, "-") !== frame2 || i === first2) return null;
+    if (lines5[i].replace(/[-:=]/g, "-") !== frame || i === first2) return null;
     if (lines5[i].includes("=")) {
       if (rows.length > 0) return null;
       header = true;
@@ -56036,8 +56478,8 @@ function writePipe(table, rows, columns, alignments) {
     const room = own === void 0 ? drawn ? width : 0 : table.bars ? displayWidth(own) : 0;
     const right = lead.length > 1 && trail.length <= 1;
     const [before2, after] = [right ? lead.slice(0, 1) : lead, right ? trail : trail.slice(0, 1)];
-    const padding2 = " ".repeat(Math.max(0, room - displayWidth(before2 + text2 + after)));
-    return right ? padding2 + before2 + text2 + after : before2 + text2 + after + padding2;
+    const padding = " ".repeat(Math.max(0, room - displayWidth(before2 + text2 + after)));
+    return right ? padding + before2 + text2 + after : before2 + text2 + after + padding;
   };
   const lines5 = rows.map(({ from, cells }) => {
     const row = table.rows[from];
@@ -56810,7 +57252,7 @@ __export(mergeCli_exports, {
   runMergeCli: () => runMergeCli
 });
 import { readFileSync as readFileSync11 } from "node:fs";
-import { basename as basename6, extname as extname7 } from "node:path";
+import { basename as basename7, extname as extname7 } from "node:path";
 function parseMergeArgs(argv, cwd) {
   const args = { options: {} };
   const bibliography = [];
@@ -56835,9 +57277,9 @@ function parseMergeArgs(argv, cwd) {
   if (bibliography.length > 0) args.options.bibliography = bibliography;
   const { input, original, output } = args;
   if (!input || !original || !output) throw new CliError(USAGE3, 2);
-  if (extname7(input).toLowerCase() !== ".docx") throw new CliError(`--merge-into takes a .docx input, not ${basename6(input)}`, 2);
+  if (extname7(input).toLowerCase() !== ".docx") throw new CliError(`--merge-into takes a .docx input, not ${basename7(input)}`, 2);
   for (const file of [original, output]) {
-    if (!isMarkdownPath(file)) throw new CliError(`--merge-into reads and writes Markdown (${MARKDOWN_EXTENSIONS.join(", ")}), not ${basename6(file)}`, 2);
+    if (!isMarkdownPath(file)) throw new CliError(`--merge-into reads and writes Markdown (${MARKDOWN_EXTENSIONS.join(", ")}), not ${basename7(file)}`, 2);
   }
   if (args.options.lang !== void 0 && documentLanguageTag(args.options.lang) === void 0) {
     throw new CliError(`Invalid document language "${args.options.lang}" (--lang): expected a language tag such as fr-FR.`, 2);
@@ -56865,7 +57307,7 @@ async function runMergeCli(argv, cwd, envOptions) {
       err
     );
     if (missing?.code === "ENOENT" && missing.path) {
-      process.stderr.write(`Input file not found: ${basename6(missing.path)}
+      process.stderr.write(`Input file not found: ${basename7(missing.path)}
 `);
       return 1;
     }
@@ -56877,15 +57319,15 @@ async function runMergeCli(argv, cwd, envOptions) {
     }
     throw err;
   }
-  const name = basename6(args.original);
+  const name = basename7(args.original);
   const line2 = (m) => `${m.line === void 0 ? "" : `${name}, line ${m.line}: `}${m.message}
 `;
   if (result.warnings.length > 0) process.stdout.write(`Warnings: ${result.warnings.length}
 `);
   for (const w of result.warnings) process.stderr.write(`md2nativedocx: ${line2(w)}`);
   for (const n2 of result.notes) process.stderr.write(`md2nativedocx (info): ${line2(n2)}`);
-  process.stdout.write(`Merged ${result.applied} change(s) from ${basename6(args.input)}
-Wrote ${basename6(args.output)}
+  process.stdout.write(`Merged ${result.applied} change(s) from ${basename7(args.input)}
+Wrote ${basename7(args.output)}
 `);
   return 0;
 }
@@ -56908,7 +57350,7 @@ init_convert();
 init_documentLanguage();
 init_diagramWarnings();
 init_writeOutputSafely();
-import { basename as basename7, extname as extname8 } from "node:path";
+import { basename as basename8, extname as extname8 } from "node:path";
 import { existsSync as existsSync11 } from "node:fs";
 
 // packages/cli/src/wordCheck.mjs
@@ -57341,10 +57783,10 @@ ${USAGE4}`);
   const wordCompatibility = format === "docx" ? runWordCompatibilityCheck(output) : null;
   let logName = null;
   try {
-    logName = basename7(writeExportLog({ input, output, warnings, notes, rawStderr: result.pandocStderr, wordCompatibility }));
+    logName = basename8(writeExportLog({ input, output, warnings, notes, rawStderr: result.pandocStderr, wordCompatibility }));
   } catch (err) {
     if (!(err instanceof ConversionError)) throw err;
-    process.stderr.write(`md2nativedocx: the export log could not be written (${err.message}); ${basename7(output)} was written.
+    process.stderr.write(`md2nativedocx: the export log could not be written (${err.message}); ${basename8(output)} was written.
 `);
   }
   if (warnings.length > 0) {
@@ -57355,7 +57797,7 @@ ${USAGE4}`);
   }
   for (const note3 of notes) process.stderr.write(`md2nativedocx (info): ${note3}
 `);
-  process.stdout.write(`Wrote ${basename7(output)}
+  process.stdout.write(`Wrote ${basename8(output)}
 `);
 }
 function writeExportLog({ input, output, warnings, notes, rawStderr, wordCompatibility }) {

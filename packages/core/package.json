@@ -1,6 +1,6 @@
 {
   "name": "@md2nativedocx/core",
-  "version": "0.14.1",
+  "version": "0.15.0",
   "description": "Open-source engine that turns Mermaid and PlantUML text into native, editable Word shapes (OOXML/DrawingML), SmartArt and charts, ODF shapes or draw.io pages. Pure TypeScript, for Node.js and the browser, without Pandoc.",
   "keywords": [
     "mermaid",

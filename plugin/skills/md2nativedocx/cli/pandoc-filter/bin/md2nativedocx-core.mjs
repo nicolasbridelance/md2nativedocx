@@ -7716,7 +7716,7 @@ var require_dagre = __commonJS({
 // packages/pandoc-filter/bin/md2nativedocx-core.mjs
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { randomBytes, randomUUID } from "node:crypto";
-import { join } from "node:path";
+import { join as join2 } from "node:path";
 
 // packages/core/dist/parser/normalize-statements.js
 function stripBom(text2) {
@@ -10683,14 +10683,14 @@ function wrapEstimate(label) {
 }
 function nodeDimensions(labelRuns, shape2) {
   let lines3 = 0;
-  let textWidth5 = 1;
+  let textWidth7 = 1;
   for (const line2 of labelLines(labelRuns)) {
     const estimate = wrapEstimate(line2);
     lines3 += estimate.lines;
-    textWidth5 = Math.max(textWidth5, estimate.textWidth);
+    textWidth7 = Math.max(textWidth7, estimate.textWidth);
   }
   const textHeight2 = (lines3 + 0.3) * LINE_HEIGHT_PX;
-  const rectWidth = textWidth5 + 2 * PAD_X;
+  const rectWidth = textWidth7 + 2 * PAD_X;
   const rectHeight = (textHeight2 + 2 * PAD_Y) * HEIGHT_SAFETY_MARGIN;
   if (lines3 === 0 && CIRCLE_SHAPES.has(shape2))
     return { width: MARKER_SIZE_PX, height: MARKER_SIZE_PX };
@@ -10704,21 +10704,21 @@ function nodeDimensions(labelRuns, shape2) {
   }
   if (shape2 === "actor") {
     return {
-      width: Math.max(ACTOR_MIN_WIDTH_PX, textWidth5 + 8),
+      width: Math.max(ACTOR_MIN_WIDTH_PX, textWidth7 + 8),
       height: Math.max(ACTOR_MIN_HEIGHT_PX, (textHeight2 + PAD_Y) * HEIGHT_SAFETY_MARGIN / (1 - ACTOR_FIGURE_RATIO))
     };
   }
   if (shape2 === "interface") {
     const { diameter, minHeight } = INTERFACE_FIGURE_PX;
     return {
-      width: Math.max(ACTOR_MIN_WIDTH_PX, textWidth5 + 8),
+      width: Math.max(ACTOR_MIN_WIDTH_PX, textWidth7 + 8),
       height: Math.max(minHeight, (textHeight2 + PAD_Y) * HEIGHT_SAFETY_MARGIN / (1 - 1.1 * diameter / minHeight))
     };
   }
   const share = TEXT_SHARE_BY_SHAPE[shape2];
   if (share) {
     return {
-      width: Math.max(NODE_WIDTH, share.width ? (textWidth5 + PAD_X) / share.width : rectWidth),
+      width: Math.max(NODE_WIDTH, share.width ? (textWidth7 + PAD_X) / share.width : rectWidth),
       height: Math.max(NODE_HEIGHT, share.height ? (textHeight2 + PAD_Y) * HEIGHT_SAFETY_MARGIN / share.height : rectHeight)
     };
   }
@@ -11719,21 +11719,42 @@ function pointAlongPath(points, fraction) {
   }
   return points[points.length - 1];
 }
+function borderExit(centre2, size2, start, to) {
+  const hw = size2.width / 2;
+  const hh = size2.height / 2;
+  const from = { x: Math.min(centre2.x + hw, Math.max(centre2.x - hw, start.x)), y: Math.min(centre2.y + hh, Math.max(centre2.y - hh, start.y)) };
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const tx = dx > 0 ? (centre2.x + hw - from.x) / dx : dx < 0 ? (centre2.x - hw - from.x) / dx : Infinity;
+  const ty = dy > 0 ? (centre2.y + hh - from.y) / dy : dy < 0 ? (centre2.y - hh - from.y) / dy : Infinity;
+  const t = Math.min(tx, ty);
+  return Number.isFinite(t) ? { x: from.x + dx * t, y: from.y + dy * t } : void 0;
+}
 var LABEL_FRACTIONS = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82];
 function boxesOverlap(a, b) {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
-function clearLabelCenter(points, width, height, obstacles) {
-  for (const fraction of LABEL_FRACTIONS) {
+function clearLabelFraction(points, width, height, obstacles, preferred) {
+  for (const tried of LABEL_FRACTIONS) {
+    const fraction = preferred === 0.5 ? tried : preferred + tried - 0.5;
+    if (fraction <= 0 || fraction >= 1)
+      continue;
     const center = pointAlongPath(points, fraction);
     const label = { x: center.x - width / 2, y: center.y - height / 2, width, height };
     if (!obstacles.some((box3) => boxesOverlap(label, box3)))
-      return center;
+      return fraction;
   }
   return void 0;
 }
+function clearLabelCenter(points, width, height, obstacles) {
+  const fraction = clearLabelFraction(points, width, height, obstacles, 0.5);
+  return fraction === void 0 ? void 0 : pointAlongPath(points, fraction);
+}
+function labelFractionAlongPath(points, width, height, obstacles, preferred = 0.5) {
+  return clearLabelFraction(points, width, height, obstacles, preferred) ?? preferred;
+}
 function labelCenterAlongPath(points, width, height, obstacles) {
-  return clearLabelCenter(points, width, height, obstacles) ?? pointAlongPath(points, 0.5);
+  return pointAlongPath(points, labelFractionAlongPath(points, width, height, obstacles));
 }
 
 // packages/core/dist/translator/parallel-edges.js
@@ -11764,15 +11785,15 @@ function crossesBox(a, b, box3) {
   const [y1, y2] = a.y <= b.y ? [a.y, b.y] : [b.y, a.y];
   return x1 < box3.x + box3.width - inset && x2 > box3.x + inset && y1 < box3.y + box3.height - inset && y2 > box3.y + inset;
 }
-function runAlong(a1, a2, b1, b2) {
-  const overlap = (p, q, r, s) => Math.min(Math.max(p, q), Math.max(r, s)) - Math.max(Math.min(p, q), Math.min(r, s));
+function runAlong(a1, a2, b1, b2, within = SAME_LINE) {
+  const overlap2 = (p, q, r, s) => Math.min(Math.max(p, q), Math.max(r, s)) - Math.max(Math.min(p, q), Math.min(r, s));
   const horizontal2 = (p, q) => Math.abs(p.y - q.y) < 0.5;
   const vertical = (p, q) => Math.abs(p.x - q.x) < 0.5;
   if (horizontal2(a1, a2) && horizontal2(b1, b2)) {
-    return Math.abs(a1.y - b1.y) < SAME_LINE && overlap(a1.x, a2.x, b1.x, b2.x) > SAME_LINE;
+    return Math.abs(a1.y - b1.y) < within && overlap2(a1.x, a2.x, b1.x, b2.x) > SAME_LINE;
   }
   if (vertical(a1, a2) && vertical(b1, b2)) {
-    return Math.abs(a1.x - b1.x) < SAME_LINE && overlap(a1.y, a2.y, b1.y, b2.y) > SAME_LINE;
+    return Math.abs(a1.x - b1.x) < within && overlap2(a1.y, a2.y, b1.y, b2.y) > SAME_LINE;
   }
   return false;
 }
@@ -13063,8 +13084,8 @@ function translateVennToOoxml(chart, options2 = {}) {
     const dir = overlapping ? normalize({ x: c.x - centroid.x, y: c.y - centroid.y }) : { x: 0, y: -1 };
     const lx = c.x + dir.x * CIRCLE_R * 0.55;
     const ly = c.y + dir.y * CIRCLE_R * 0.55;
-    const labelWidth2 = Math.min(CIRCLE_R * 1.6, estimateTextWidth(set.label, 13) + 8);
-    parts2.push(textBox2(nextId(), scalePt2(lx - labelWidth2 / 2 + dx, s), scalePt2(ly - 9 + dy, s), scalePt2(labelWidth2, s), scalePt2(18, s), set.label, { sizeHalfPt: 17, color: "000000", bold: true }, s));
+    const labelWidth3 = Math.min(CIRCLE_R * 1.6, estimateTextWidth(set.label, 13) + 8);
+    parts2.push(textBox2(nextId(), scalePt2(lx - labelWidth3 / 2 + dx, s), scalePt2(ly - 9 + dy, s), scalePt2(labelWidth3, s), scalePt2(18, s), set.label, { sizeHalfPt: 17, color: "000000", bold: true }, s));
     set.items.forEach((item, k) => {
       const w = Math.min(CIRCLE_R * 1.6, estimateTextWidth(item, 12) + 8);
       parts2.push(textBox2(nextId(), scalePt2(lx - w / 2 + dx, s), scalePt2(ly + 12 + k * 17 + dy, s), scalePt2(w, s), scalePt2(16, s), item, { sizeHalfPt: 15, color: "000000" }, s));
@@ -13079,8 +13100,8 @@ function translateVennToOoxml(chart, options2 = {}) {
       const top = pos.y - (lines3.length - 1) * 17 / 2;
       lines3.forEach((line2, k) => {
         const isLabel = k === 0 && union.label !== void 0;
-        const labelWidth2 = Math.min(CIRCLE_R * 1.6, estimateTextWidth(line2, 12) + 8);
-        parts2.push(textBox2(nextId(), scalePt2(pos.x - labelWidth2 / 2 + dx, s), scalePt2(top + k * 17 - 8 + dy, s), scalePt2(labelWidth2, s), scalePt2(16, s), line2, { sizeHalfPt: 15, color: "000000", italic: isLabel }, s));
+        const labelWidth3 = Math.min(CIRCLE_R * 1.6, estimateTextWidth(line2, 12) + 8);
+        parts2.push(textBox2(nextId(), scalePt2(pos.x - labelWidth3 / 2 + dx, s), scalePt2(top + k * 17 - 8 + dy, s), scalePt2(labelWidth3, s), scalePt2(16, s), line2, { sizeHalfPt: 15, color: "000000", italic: isLabel }, s));
       });
     }
   }
@@ -13407,15 +13428,15 @@ function labelLines2(runs, fontPx) {
 function fontPxForDepth(depth) {
   return fontSizeForDepth(depth) / 2 * (96 / 72);
 }
-function shapeBox(shape2, textWidth5, textHeight2) {
+function shapeBox(shape2, textWidth7, textHeight2) {
   if (shape2 === "hexagon") {
     const height = textHeight2 + 2 * PAD_Y_PX;
-    return { width: (textWidth5 + 2 * PAD_X_PX + height / 6) * 6 / 5, height };
+    return { width: (textWidth7 + 2 * PAD_X_PX + height / 6) * 6 / 5, height };
   }
   const share = TEXT_AREA_SHARE[shape2];
   const padX = share.x === 1 ? PAD_X_PX : 0;
   const padY = share.y === 1 ? PAD_Y_PX : 0;
-  return { width: (textWidth5 + 2 * padX) / share.x, height: (textHeight2 + 2 * padY) / share.y };
+  return { width: (textWidth7 + 2 * padX) / share.x, height: (textHeight2 + 2 * padY) / share.y };
 }
 function boxSizeFor(node3, depth) {
   const fontPx = fontPxForDepth(depth);
@@ -13423,9 +13444,9 @@ function boxSizeFor(node3, depth) {
   const boldFactor = runs.some((t) => !("break" in t) && t.bold) ? BOLD_WIDTH_FACTOR : 1;
   const lines3 = labelLines2(runs, fontPx);
   const widest3 = Math.max(0, ...lines3.map((line2) => estimateTextWidth(line2, fontPx)));
-  const textWidth5 = widest3 * boldFactor * TEXT_WIDTH_SAFETY + 2 * INSET_X_PX;
+  const textWidth7 = widest3 * boldFactor * TEXT_WIDTH_SAFETY + 2 * INSET_X_PX;
   const textHeight2 = Math.max(1, lines3.length) * fontPx * LINE_SPACING + 2 * INSET_Y_PX;
-  const box3 = shapeBox(node3.shape, textWidth5, textHeight2);
+  const box3 = shapeBox(node3.shape, textWidth7, textHeight2);
   return { width: Math.max(60, box3.width), height: Math.max(depth === 0 ? 48 : 32, box3.height) };
 }
 function layoutTree(root) {
@@ -13988,6 +14009,7 @@ var LABEL_FONT_PX = pxFromHalfPt(16);
 var CARDINALITY_ALONG = 22;
 var CARDINALITY_ASIDE = 12;
 var NAMESPACE_TITLE_H = 24;
+var NAMESPACE_TITLE_SIZE_HALFPT = 20;
 var PARALLEL_RELATION_GAP = 24;
 var LOLLIPOP_D = 14;
 var LOLLIPOP_LABEL_GAP = 6;
@@ -14018,10 +14040,10 @@ function relationTextRoom(rel) {
   const cards = [rel.fromCardinality, rel.toCardinality].filter((c) => c !== void 0);
   if (!rel.label && cards.length === 0)
     return void 0;
-  const labelWidth2 = rel.label ? estimateTextWidth(rel.label, LABEL_FONT_PX) + 12 : 0;
+  const labelWidth3 = rel.label ? estimateTextWidth(rel.label, LABEL_FONT_PX) + 12 : 0;
   const cardWidth = cards.reduce((sum, c) => sum + estimateTextWidth(c, LABEL_FONT_PX) + 8, 0);
   return {
-    width: Math.max(labelWidth2, cardWidth),
+    width: Math.max(labelWidth3, cardWidth),
     height: (rel.label ? 20 : 0) + (cards.length > 0 ? 2 * CARDINALITY_ASIDE + 18 : 0)
   };
 }
@@ -14136,16 +14158,40 @@ function layoutClassDiagram(chart, sizeOf, limits = {}) {
     interfaceCentres
   };
 }
-function borderExit(centre2, size2, start, to) {
-  const hw = size2.width / 2;
-  const hh = size2.height / 2;
-  const from = { x: Math.min(centre2.x + hw, Math.max(centre2.x - hw, start.x)), y: Math.min(centre2.y + hh, Math.max(centre2.y - hh, start.y)) };
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const tx = dx > 0 ? (centre2.x + hw - from.x) / dx : dx < 0 ? (centre2.x - hw - from.x) / dx : Infinity;
-  const ty = dy > 0 ? (centre2.y + hh - from.y) / dy : dy < 0 ? (centre2.y - hh - from.y) / dy : Infinity;
-  const t = Math.min(tx, ty);
-  return Number.isFinite(t) ? { x: from.x + dx * t, y: from.y + dy * t } : void 0;
+function labelBox(label, start, end, at) {
+  const width = estimateTextWidth(label, LABEL_FONT_PX) + 12;
+  return { x: start.x + (end.x - start.x) * at - width / 2, y: start.y + (end.y - start.y) * at - 10, width, height: 20 };
+}
+function overlap(a, b) {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+var LABEL_SHIFT_MAX = 0.35;
+var LABEL_SHIFT_STEP = 0.05;
+function clearLabelAt(label, start, end, labelAt, obstacles, labels) {
+  const clear = (at, boxes) => !boxes.some((box3) => overlap(labelBox(label, start, end, at), box3));
+  if (clear(labelAt, obstacles))
+    return labelAt;
+  for (let step = 1; step * LABEL_SHIFT_STEP <= LABEL_SHIFT_MAX + 1e-9; step++) {
+    for (const at of [labelAt - step * LABEL_SHIFT_STEP, labelAt + step * LABEL_SHIFT_STEP]) {
+      if (at > 0 && at < 1 && clear(at, obstacles) && clear(at, labels))
+        return at;
+    }
+  }
+  return labelAt;
+}
+function labelObstacles(placed) {
+  const titles = placed.namespaces.flatMap((ns) => {
+    const box3 = placed.namespaceBoxes.get(ns.id);
+    if (!box3)
+      return [];
+    const width = estimateTextWidth(ns.label, pxFromHalfPt(NAMESPACE_TITLE_SIZE_HALFPT)) + 8;
+    return [{ x: box3.x + (box3.width - width) / 2, y: box3.y, width, height: NAMESPACE_TITLE_H }];
+  });
+  const classes = [...placed.centres].map(([id, c]) => {
+    const { width, height } = placed.sizes.get(id);
+    return { x: c.x - width / 2, y: c.y - height / 2, width, height };
+  });
+  return [...titles, ...classes];
 }
 function relationEnds(chart, placed) {
   const pairKey = (a, b) => [a, b].sort().join("\0");
@@ -14182,6 +14228,16 @@ function relationEnds(chart, placed) {
       ends.set(relIndex, { start: shiftedStart, end: shiftedEnd, shifted: true, labelAt });
     });
   }
+  const obstacles = labelObstacles(placed);
+  const labels = [];
+  for (const [relIndex, placedEnds] of ends) {
+    const { label } = chart.relationships[relIndex];
+    if (!label)
+      continue;
+    const { start, end } = placedEnds;
+    placedEnds.labelAt = clearLabelAt(label, start, end, placedEnds.labelAt, obstacles, labels);
+    labels.push(labelBox(label, start, end, placedEnds.labelAt));
+  }
   return ends;
 }
 
@@ -14201,7 +14257,6 @@ var COMPARTMENT_PAD_Y = 6;
 var PAD_X2 = 10;
 var NAMESPACE_FILL = "F6F6F6";
 var NAMESPACE_LINE = "999999";
-var NAMESPACE_TITLE_SIZE_HALFPT = 20;
 var NOTE_FILL = "FFF5AD";
 var NOTE_LINE = "AAAA33";
 var STYLE_BY_TYPE = {
@@ -14418,9 +14473,9 @@ function translateClassDiagramToOoxml(chart, options2 = {}) {
     if (rel.label) {
       const midX = p1.x + (p2.x - p1.x) * placedEnds.labelAt;
       const midY = p1.y + (p2.y - p1.y) * placedEnds.labelAt;
-      const labelWidth2 = estimateTextWidth(rel.label, LABEL_FONT_PX) + 12;
-      parts2.push(rect(nextId(), scalePt(midX + dx - labelWidth2 / 2, s), scalePt(midY + dy - LABEL_BG_H / 2, s), scalePt(labelWidth2, s), scalePt(LABEL_BG_H, s), "FFFFFF", void 0, `${rel.label} background`));
-      labelTexts.push(textBoxLines(nextId(), scalePt(midX + dx - labelWidth2 / 2, s), scalePt(midY + dy - 10, s), scalePt(labelWidth2, s), scalePt(20, s), [rel.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), { align: "ctr" }));
+      const labelWidth3 = estimateTextWidth(rel.label, LABEL_FONT_PX) + 12;
+      parts2.push(rect(nextId(), scalePt(midX + dx - labelWidth3 / 2, s), scalePt(midY + dy - LABEL_BG_H / 2, s), scalePt(labelWidth3, s), scalePt(LABEL_BG_H, s), "FFFFFF", void 0, `${rel.label} background`));
+      labelTexts.push(textBoxLines(nextId(), scalePt(midX + dx - labelWidth3 / 2, s), scalePt(midY + dy - 10, s), scalePt(labelWidth3, s), scalePt(20, s), [rel.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), { align: "ctr" }));
     }
   });
   parts2.push(...labelTexts);
@@ -14784,28 +14839,18 @@ function parseStateDiagramSource(text2) {
   };
 }
 
-// packages/core/dist/diagrams/state-diagram/translator.js
+// packages/core/dist/diagrams/state-diagram/layout.js
 var import_dagre4 = __toESM(require_dagre(), 1);
-var LINE_COLOR2 = "2F5496";
-var FILL = "D9E2F3";
-var LABEL_FONT_PX2 = 11;
-var LABEL_SIZE_HALFPT2 = 18;
-var EDGE_LABEL_SIZE_HALFPT = 16;
-var EDGE_LABEL_FONT_PX = pxFromHalfPt(EDGE_LABEL_SIZE_HALFPT);
+function textWidth(text2, fontPx, metrics) {
+  return estimateTextWidth(text2, fontPx) * metrics.fontWidth;
+}
 var NORMAL_H = 36;
-var DESC_FONT_PX = 10;
-var DESC_SIZE_HALFPT = 16;
 var DESC_LINE_H = 15;
 var DESC_PAD = 6;
 var PAD_X3 = 12;
 var COMPOSITE_TITLE_H = 28;
 var COMPOSITE_PAD = 14;
-var COMPOSITE_INSET = 4;
-var COMPOSITE_RADIUS = 8;
 var REGION_GAP = 24;
-var NOTE_FILL2 = "FFF5AD";
-var NOTE_LINE2 = "AAAA33";
-var NOTE_FONT_PX2 = 11;
 var NOTE_LINE_H2 = 18;
 var NOTE_PAD2 = 10;
 var NOTE_GAP = 16;
@@ -14816,11 +14861,12 @@ var END_OUTER_SIZE = 26;
 var CHOICE_SIZE = 34;
 var FORK_LENGTH = 50;
 var FORK_THICKNESS = 8;
+var SELF_LOOP_W = 22;
 function lines(label) {
   return label.split("\n");
 }
-function labelWidth(label, fontPx) {
-  return Math.max(...lines(label).map((l) => estimateTextWidth(l, fontPx)));
+function labelWidth(label, fontPx, metrics) {
+  return Math.max(...lines(label).map((l) => textWidth(l, fontPx, metrics)));
 }
 function transitionLabelHeight(label) {
   return LABEL_H + (lines(label).length - 1) * LABEL_LINE_H;
@@ -14835,7 +14881,7 @@ var RANKDIR2 = {
   LR: "LR",
   RL: "RL"
 };
-function sizeForNode(node3, direction) {
+function sizeForNode(node3, direction, metrics) {
   switch (node3.kind) {
     case "start":
       return { width: START_END_SIZE, height: START_END_SIZE };
@@ -14848,7 +14894,7 @@ function sizeForNode(node3, direction) {
       return direction === "LR" || direction === "RL" ? { width: FORK_THICKNESS, height: FORK_LENGTH } : { width: FORK_LENGTH, height: FORK_THICKNESS };
     default: {
       const description = node3.description ?? [];
-      const widest3 = Math.max(labelWidth(node3.label, LABEL_FONT_PX2), ...description.map((l) => estimateTextWidth(l, DESC_FONT_PX)));
+      const widest3 = Math.max(labelWidth(node3.label, metrics.labelPx, metrics), ...description.map((l) => textWidth(l, metrics.descriptionPx, metrics)));
       return {
         width: Math.max(70, widest3 + PAD_X3 * 2),
         height: NORMAL_H + extraLabelHeight(node3.label) + (description.length > 0 ? description.length * DESC_LINE_H + DESC_PAD : 0)
@@ -14856,86 +14902,9 @@ function sizeForNode(node3, direction) {
     }
   }
 }
-function stateLook(node3) {
-  const fill = validateHexColor(node3.fill, FILL);
-  return {
-    fill,
-    line: validateHexColor(node3.stroke, LINE_COLOR2),
-    text: validateHexColor(node3.textColor, textColorFor(fill)),
-    ...node3.bold !== void 0 ? { bold: node3.bold } : {},
-    ...node3.italic !== void 0 ? { italic: node3.italic } : {}
-  };
+function transitionLabelWidth(label, metrics) {
+  return labelWidth(label, metrics.transitionPx, metrics) + 12;
 }
-function nodeShapes(nextId, node3, size2, x, y, s) {
-  const bx = scalePt(x, s);
-  const by = scalePt(y, s);
-  const w = scalePt(size2.width, s);
-  const h = scalePt(size2.height, s);
-  switch (node3.kind) {
-    case "start":
-      return [ellipse(nextId(), bx, by, w, h, "000000")];
-    case "end": {
-      const innerPad = Math.round(w * 0.28);
-      return [
-        ellipse(nextId(), bx, by, w, h, "FFFFFF", "000000"),
-        ellipse(nextId(), bx + innerPad, by + innerPad, w - 2 * innerPad, h - 2 * innerPad, "000000")
-      ];
-    }
-    case "choice": {
-      const look = stateLook(node3);
-      return [diamond(nextId(), bx, by, w, h, look.fill, look.line)];
-    }
-    case "fork":
-    case "join":
-      return [rect(nextId(), bx, by, w, h, "000000", void 0, node3.id)];
-    default: {
-      const description = node3.description ?? [];
-      const look = stateLook(node3);
-      if (description.length === 0) {
-        return [
-          rect(nextId(), bx, by, w, h, look.fill, look.line, node3.label, true),
-          textBoxLines(nextId(), bx, by, w, h, lines(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
-            align: "ctr",
-            color: look.text,
-            bold: look.bold ?? false,
-            italic: look.italic ?? false
-          })
-        ];
-      }
-      const titleH = scalePt(NORMAL_H + extraLabelHeight(node3.label), s);
-      return [
-        rect(nextId(), bx, by, w, h, look.fill, look.line, node3.label, true),
-        textBoxLines(nextId(), bx, by, w, titleH, lines(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
-          align: "ctr",
-          color: look.text,
-          bold: look.bold ?? true,
-          italic: look.italic ?? false
-        }),
-        textBoxLines(nextId(), bx + scalePt(PAD_X3 / 2, s), by + titleH, w - scalePt(PAD_X3, s), h - titleH, description, scaledFontSizeHalfPt(DESC_SIZE_HALFPT, s), {
-          color: look.text
-        })
-      ];
-    }
-  }
-}
-var SELF_LOOP_W = 22;
-function selfLoop(nextId, cx, cy, size2, label, s) {
-  const x0 = cx + size2.width / 2;
-  const x1 = x0 + SELF_LOOP_W;
-  const y1 = cy - size2.height / 4;
-  const y2 = cy + size2.height / 4;
-  const width = scaledLineWidthEmu(9525, s);
-  const segment = (ax, ay, bx, by, head) => connector(nextId(), scalePt(ax, s), scalePt(ay, s), scalePt(bx, s), scalePt(by, s), LINE_COLOR2, width, "solid", "none", MARKER_SIZE, head ? "triangle" : "none", MARKER_SIZE);
-  const parts2 = [segment(x0, y1, x1, y1, false), segment(x1, y1, x1, y2, false), segment(x1, y2, x0, y2, true)];
-  if (label) {
-    const height = transitionLabelHeight(label);
-    parts2.push(textBoxLines(nextId(), scalePt(x1 + 4, s), scalePt(cy - height / 2, s), scalePt(labelWidth(label, EDGE_LABEL_FONT_PX) + 12, s), scalePt(height, s), lines(label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
-      align: "l"
-    }));
-  }
-  return parts2;
-}
-var MARKER_SIZE = "sm";
 function centre(f) {
   return { x: f.x + f.width / 2, y: f.y + f.height / 2 };
 }
@@ -14946,7 +14915,7 @@ function mergeInto(outer, inner, dx, dy) {
   for (const [id, f] of inner.frames)
     outer.frames.set(id, offsetFrame(f, dx, dy));
   for (const d of inner.dividers)
-    outer.dividers.push({ x1: d.x1 + dx, y1: d.y1 + dy, x2: d.x2 + dx, y2: d.y2 + dy });
+    outer.dividers.push({ composite: d.composite, x1: d.x1 + dx, y1: d.y1 + dy, x2: d.x2 + dx, y2: d.y2 + dy });
   for (const [i, p] of inner.labels)
     outer.labels.set(i, { x: p.x + dx, y: p.y + dy });
   for (const [i, points] of inner.routes)
@@ -15018,23 +14987,23 @@ var Nesting = class {
     return void 0;
   }
 };
-function selfLoopRooms(chart) {
+function selfLoopRooms(chart, metrics) {
   const rooms = /* @__PURE__ */ new Map();
   for (const t of chart.transitions) {
     if (t.from !== t.to)
       continue;
-    const room = SELF_LOOP_W + (t.label ? labelWidth(t.label, EDGE_LABEL_FONT_PX) + 8 : 0);
+    const room = SELF_LOOP_W + (t.label ? labelWidth(t.label, metrics.transitionPx, metrics) + 8 : 0);
     rooms.set(t.from, Math.max(rooms.get(t.from) ?? 0, room));
   }
   return rooms;
 }
-function noteSize2(note3) {
-  const widest3 = Math.max(0, ...note3.lines.map((line2) => estimateTextWidth(line2, NOTE_FONT_PX2)));
+function noteSize2(note3, metrics) {
+  const widest3 = Math.max(0, ...note3.lines.map((line2) => textWidth(line2, metrics.notePx, metrics)));
   return { width: Math.max(60, widest3 + 2 * NOTE_PAD2 + 12), height: Math.max(1, note3.lines.length) * NOTE_LINE_H2 + 2 * NOTE_PAD2 };
 }
-function memberBox(size2, loopRoom, notes, direction) {
+function memberBox(size2, loopRoom, notes, direction, metrics) {
   const vertical = direction === "TD" || direction === "BT";
-  const bySide = (side) => notes.filter(({ note: note3 }) => note3.side === side).map(({ index, note: note3 }) => ({ index, size: noteSize2(note3) }));
+  const bySide = (side) => notes.filter(({ note: note3 }) => note3.side === side).map(({ index, note: note3 }) => ({ index, size: noteSize2(note3, metrics) }));
   const stackH = (list) => list.reduce((h, n) => h + n.size.height, 0) + Math.max(0, list.length - 1) * NOTE_STACK_GAP;
   const placed = [];
   const cx = size2.width / 2;
@@ -15076,14 +15045,16 @@ function memberBox(size2, loopRoom, notes, direction) {
 var StateLayout = class {
   chart;
   nesting;
-  options;
+  metrics;
+  limits;
   loopRooms;
   notesOf = /* @__PURE__ */ new Map();
-  constructor(chart, nesting, options2) {
+  constructor(chart, nesting, metrics, limits) {
     this.chart = chart;
     this.nesting = nesting;
-    this.options = options2;
-    this.loopRooms = selfLoopRooms(chart);
+    this.metrics = metrics;
+    this.limits = limits;
+    this.loopRooms = selfLoopRooms(chart, metrics);
     (chart.notes ?? []).forEach((note3, index) => {
       const list = this.notesOf.get(note3.for) ?? [];
       list.push({ index, note: note3 });
@@ -15104,12 +15075,12 @@ var StateLayout = class {
         inner.set(node3.id, content);
         sizes.set(node3.id, { width: content.width, height: content.height });
       } else {
-        sizes.set(node3.id, sizeForNode(node3, direction));
+        sizes.set(node3.id, sizeForNode(node3, direction, this.metrics));
       }
     }
     const boxes = /* @__PURE__ */ new Map();
     for (const node3 of members)
-      boxes.set(node3.id, memberBox(sizes.get(node3.id), this.loopRooms.get(node3.id) ?? 0, this.notesOf.get(node3.id) ?? [], direction));
+      boxes.set(node3.id, memberBox(sizes.get(node3.id), this.loopRooms.get(node3.id) ?? 0, this.notesOf.get(node3.id) ?? [], direction, this.metrics));
     const g = new import_dagre4.default.graphlib.Graph({ multigraph: true });
     g.setGraph({ rankdir: RANKDIR2[direction], nodesep: 40, ranksep: 60, marginx: 0, marginy: 0 });
     g.setDefaultEdgeLabel(() => ({}));
@@ -15122,10 +15093,10 @@ var StateLayout = class {
       const b = this.nesting.memberOf(t.to, block2);
       if (a === void 0 || b === void 0 || a === b)
         return;
-      const room = t.label ? { width: labelWidth(t.label, EDGE_LABEL_FONT_PX) + 12, height: transitionLabelHeight(t.label), labelpos: "c" } : {};
+      const room = t.label ? { width: labelWidth(t.label, this.metrics.transitionPx, this.metrics) + 12, height: transitionLabelHeight(t.label), labelpos: "c" } : {};
       g.setEdge(nodeKey(a), nodeKey(b), room, String(i));
     });
-    layoutWithinLimits(g, this.options);
+    layoutWithinLimits(g, this.limits);
     for (const node3 of members) {
       const n = g.node(nodeKey(node3.id));
       const size2 = sizes.get(node3.id);
@@ -15157,7 +15128,7 @@ var StateLayout = class {
     const direction = node3.direction ?? "TD";
     const regions = this.nesting.regions.get(node3.id);
     const content = regions ? this.layoutRegions(regions, direction) : this.layoutBlock(node3.id, direction);
-    const titleWidth = labelWidth(node3.label, LABEL_FONT_PX2) + 2 * PAD_X3;
+    const titleWidth = labelWidth(node3.label, this.metrics.labelPx, this.metrics) + 2 * PAD_X3;
     const width = Math.max(content.width + 2 * COMPOSITE_PAD, titleWidth, 70);
     const height = COMPOSITE_TITLE_H + extraLabelHeight(node3.label) + content.height + 2 * COMPOSITE_PAD;
     const out = emptyLayout();
@@ -15176,7 +15147,7 @@ var StateLayout = class {
     laid.forEach(({ layout: layout2 }, i) => {
       if (i > 0) {
         const mid = at - REGION_GAP / 2;
-        out.dividers.push(inRow ? { x1: mid, y1: 0, x2: mid, y2: across2 } : { x1: 0, y1: mid, x2: across2, y2: mid });
+        out.dividers.push({ composite: regions[i].parent, ...inRow ? { x1: mid, y1: 0, x2: mid, y2: across2 } : { x1: 0, y1: mid, x2: across2, y2: mid } });
       }
       const dx = inRow ? at : (across2 - layout2.width) / 2;
       const dy = inRow ? (across2 - layout2.height) / 2 : at;
@@ -15229,6 +15200,167 @@ function nearestSegment(path, p) {
   }
   return best;
 }
+function layoutStateDiagram(chart, metrics, limits) {
+  const whole = new import_dagre4.default.graphlib.Graph({ multigraph: true });
+  for (const node3 of chart.states)
+    whole.setNode(nodeKey(node3.id), {});
+  chart.transitions.forEach((t, i) => {
+    if (whole.hasNode(nodeKey(t.from)) && whole.hasNode(nodeKey(t.to)))
+      whole.setEdge(nodeKey(t.from), nodeKey(t.to), {}, String(i));
+  });
+  assertWithinLimits(whole, limits);
+  const nesting = new Nesting(chart);
+  return { ...new StateLayout(chart, nesting, metrics, limits).layoutBlock(void 0, chart.direction), nesting };
+}
+function transitionRoutes(chart, placed, metrics) {
+  const { frames, nesting } = placed;
+  const out = /* @__PURE__ */ new Map();
+  const pairKey = (t) => [t.from, t.to].sort().join("\0");
+  const pairCount = /* @__PURE__ */ new Map();
+  for (const t of chart.transitions)
+    if (t.from !== t.to)
+      pairCount.set(pairKey(t), (pairCount.get(pairKey(t)) ?? 0) + 1);
+  const pairSeen = /* @__PURE__ */ new Map();
+  for (const [transitionIndex, t] of chart.transitions.entries()) {
+    const fFrom = frames.get(t.from);
+    const fTo = frames.get(t.to);
+    if (!fFrom || !fTo)
+      continue;
+    const cFrom = centre(fFrom);
+    const cTo = centre(fTo);
+    if (t.from === t.to) {
+      const x = fFrom.x + fFrom.width + SELF_LOOP_W + 4;
+      const height = t.label ? transitionLabelHeight(t.label) : 0;
+      out.set(transitionIndex, {
+        path: [],
+        shifted: false,
+        ...t.label ? { label: { x, y: cFrom.y - height / 2, width: transitionLabelWidth(t.label, metrics), height, align: "l" } } : {}
+      });
+      continue;
+    }
+    const key = pairKey(t);
+    const index = pairSeen.get(key) ?? 0;
+    pairSeen.set(key, index + 1);
+    const offset = parallelEdgeOffset(index, pairCount.get(key) ?? 1, PARALLEL_GAP);
+    const [first, second] = t.from < t.to ? [cFrom, cTo] : [cTo, cFrom];
+    const { ux, uy } = perpendicularUnit(first, second);
+    const from = shiftPoint(cFrom, ux, uy, offset);
+    const to = shiftPoint(cTo, ux, uy, offset);
+    const p1 = edgePoint(from.x, from.y, fFrom.width / 2, fFrom.height / 2, to.x, to.y);
+    const p2 = edgePoint(to.x, to.y, fTo.width / 2, fTo.height / 2, from.x, from.y);
+    const skip = /* @__PURE__ */ new Set([t.from, t.to, ...nesting.ancestorsOf(t.from), ...nesting.ancestorsOf(t.to)]);
+    const obstacles = [...[...frames].filter(([id]) => !skip.has(id)).map(([, f]) => f), ...placed.notes.values()];
+    const route = placed.routes.get(transitionIndex);
+    const routed = route !== void 0 && route.length >= 3 && obstacles.some((f) => segmentCrossesBox(p1, p2, f));
+    let path = [p1, p2];
+    let away = { x: ux * offset, y: uy * offset };
+    if (routed) {
+      const inner = route.slice(1, -1);
+      const firstBend = inner[0];
+      const lastBend = inner[inner.length - 1];
+      path = [edgePoint(cFrom.x, cFrom.y, fFrom.width / 2, fFrom.height / 2, firstBend.x, firstBend.y), ...inner, edgePoint(cTo.x, cTo.y, fTo.width / 2, fTo.height / 2, lastBend.x, lastBend.y)];
+      away = { x: 0, y: 0 };
+    }
+    const drawn = { path, shifted: offset !== 0 && !routed };
+    if (t.label) {
+      const kept = placed.labels.get(transitionIndex) ?? { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+      const width = transitionLabelWidth(t.label, metrics);
+      const height = transitionLabelHeight(t.label);
+      const [segA, segB] = nearestSegment(path, kept);
+      drawn.label = { ...labelBeside(kept, segA, segB, width, height, away), width, height };
+    }
+    out.set(transitionIndex, drawn);
+  }
+  return out;
+}
+
+// packages/core/dist/diagrams/state-diagram/translator.js
+var LINE_COLOR2 = "2F5496";
+var FILL = "D9E2F3";
+var LABEL_FONT_PX2 = 11;
+var LABEL_SIZE_HALFPT2 = 18;
+var EDGE_LABEL_SIZE_HALFPT = 16;
+var EDGE_LABEL_FONT_PX = pxFromHalfPt(EDGE_LABEL_SIZE_HALFPT);
+var DESC_FONT_PX = 10;
+var DESC_SIZE_HALFPT = 16;
+var COMPOSITE_INSET = 4;
+var COMPOSITE_RADIUS = 8;
+var NOTE_FILL2 = "FFF5AD";
+var NOTE_LINE2 = "AAAA33";
+var NOTE_FONT_PX2 = 11;
+function stateLook(node3) {
+  const fill = validateHexColor(node3.fill, FILL);
+  return {
+    fill,
+    line: validateHexColor(node3.stroke, LINE_COLOR2),
+    text: validateHexColor(node3.textColor, textColorFor(fill)),
+    ...node3.bold !== void 0 ? { bold: node3.bold } : {},
+    ...node3.italic !== void 0 ? { italic: node3.italic } : {}
+  };
+}
+function nodeShapes(nextId, node3, size2, x, y, s) {
+  const bx = scalePt(x, s);
+  const by = scalePt(y, s);
+  const w = scalePt(size2.width, s);
+  const h = scalePt(size2.height, s);
+  switch (node3.kind) {
+    case "start":
+      return [ellipse(nextId(), bx, by, w, h, "000000")];
+    case "end": {
+      const innerPad = Math.round(w * 0.28);
+      return [
+        ellipse(nextId(), bx, by, w, h, "FFFFFF", "000000"),
+        ellipse(nextId(), bx + innerPad, by + innerPad, w - 2 * innerPad, h - 2 * innerPad, "000000")
+      ];
+    }
+    case "choice": {
+      const look = stateLook(node3);
+      return [diamond(nextId(), bx, by, w, h, look.fill, look.line)];
+    }
+    case "fork":
+    case "join":
+      return [rect(nextId(), bx, by, w, h, "000000", void 0, node3.id)];
+    default: {
+      const description = node3.description ?? [];
+      const look = stateLook(node3);
+      if (description.length === 0) {
+        return [
+          rect(nextId(), bx, by, w, h, look.fill, look.line, node3.label, true),
+          textBoxLines(nextId(), bx, by, w, h, lines(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
+            align: "ctr",
+            color: look.text,
+            bold: look.bold ?? false,
+            italic: look.italic ?? false
+          })
+        ];
+      }
+      const titleH = scalePt(NORMAL_H + extraLabelHeight(node3.label), s);
+      return [
+        rect(nextId(), bx, by, w, h, look.fill, look.line, node3.label, true),
+        textBoxLines(nextId(), bx, by, w, titleH, lines(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
+          align: "ctr",
+          color: look.text,
+          bold: look.bold ?? true,
+          italic: look.italic ?? false
+        }),
+        textBoxLines(nextId(), bx + scalePt(PAD_X3 / 2, s), by + titleH, w - scalePt(PAD_X3, s), h - titleH, description, scaledFontSizeHalfPt(DESC_SIZE_HALFPT, s), {
+          color: look.text
+        })
+      ];
+    }
+  }
+}
+function selfLoop(nextId, cx, cy, size2, s) {
+  const x0 = cx + size2.width / 2;
+  const x1 = x0 + SELF_LOOP_W;
+  const y1 = cy - size2.height / 4;
+  const y2 = cy + size2.height / 4;
+  const width = scaledLineWidthEmu(9525, s);
+  const segment = (ax, ay, bx, by, head) => connector(nextId(), scalePt(ax, s), scalePt(ay, s), scalePt(bx, s), scalePt(by, s), LINE_COLOR2, width, "solid", "none", MARKER_SIZE, head ? "triangle" : "none", MARKER_SIZE);
+  return [segment(x0, y1, x1, y1, false), segment(x1, y1, x1, y2, false), segment(x1, y2, x0, y2, true)];
+}
+var WORD_METRICS = { labelPx: LABEL_FONT_PX2, descriptionPx: DESC_FONT_PX, transitionPx: EDGE_LABEL_FONT_PX, notePx: NOTE_FONT_PX2, fontWidth: 1 };
+var MARKER_SIZE = "sm";
 function compositeShapes(nextId, node3, f, dx, dy, s) {
   const x = scalePt(f.x + dx, s);
   const y = scalePt(f.y + dy, s);
@@ -15260,17 +15392,8 @@ function translateStateDiagramToOoxml(chart, options2 = {}) {
       "</w:p>"
     ].join("\n");
   }
-  const whole = new import_dagre4.default.graphlib.Graph({ multigraph: true });
-  for (const node3 of chart.states)
-    whole.setNode(nodeKey(node3.id), {});
-  chart.transitions.forEach((t, i) => {
-    if (whole.hasNode(nodeKey(t.from)) && whole.hasNode(nodeKey(t.to)))
-      whole.setEdge(nodeKey(t.from), nodeKey(t.to), {}, String(i));
-  });
-  assertWithinLimits(whole, options2);
-  const nesting = new Nesting(chart);
-  const laid = new StateLayout(chart, nesting, options2).layoutBlock(void 0, chart.direction);
-  const frames = laid.frames;
+  const laid = layoutStateDiagram(chart, WORD_METRICS, options2);
+  const { frames, nesting } = laid;
   const PAD17 = 24;
   const canvasW = laid.width + 2 * PAD17;
   const canvasH = laid.height + 2 * PAD17;
@@ -15300,59 +15423,22 @@ function translateStateDiagramToOoxml(chart, options2 = {}) {
   for (const d of laid.dividers) {
     parts2.push(connector(nextId(), scalePt(d.x1 + dx, s), scalePt(d.y1 + dy, s), scalePt(d.x2 + dx, s), scalePt(d.y2 + dy, s), LINE_COLOR2, lineWidth, "dash", "none", "sm", "none", "sm"));
   }
-  const pairKey = (t) => [t.from, t.to].sort().join("\0");
-  const pairCount = /* @__PURE__ */ new Map();
-  for (const t of chart.transitions)
-    if (t.from !== t.to)
-      pairCount.set(pairKey(t), (pairCount.get(pairKey(t)) ?? 0) + 1);
-  const pairSeen = /* @__PURE__ */ new Map();
-  for (const [transitionIndex, t] of chart.transitions.entries()) {
-    const fFrom = frames.get(t.from);
-    const fTo = frames.get(t.to);
-    if (!fFrom || !fTo)
-      continue;
-    const cFrom = centre(fFrom);
-    const cTo = centre(fTo);
+  for (const [transitionIndex, route] of transitionRoutes(chart, laid, WORD_METRICS)) {
+    const t = chart.transitions[transitionIndex];
     if (t.from === t.to) {
-      parts2.push(...selfLoop(nextId, cFrom.x + dx, cFrom.y + dy, fFrom, t.label, s));
-      continue;
+      const f = frames.get(t.from);
+      const c = centre(f);
+      parts2.push(...selfLoop(nextId, c.x + dx, c.y + dy, f, s));
     }
-    const key = pairKey(t);
-    const index = pairSeen.get(key) ?? 0;
-    pairSeen.set(key, index + 1);
-    const offset = parallelEdgeOffset(index, pairCount.get(key) ?? 1, PARALLEL_GAP);
-    const [first, second] = t.from < t.to ? [cFrom, cTo] : [cTo, cFrom];
-    const { ux, uy } = perpendicularUnit(first, second);
-    const from = shiftPoint(cFrom, ux, uy, offset);
-    const to = shiftPoint(cTo, ux, uy, offset);
-    const p1 = edgePoint(from.x, from.y, fFrom.width / 2, fFrom.height / 2, to.x, to.y);
-    const p2 = edgePoint(to.x, to.y, fTo.width / 2, fTo.height / 2, from.x, from.y);
-    const skip = /* @__PURE__ */ new Set([t.from, t.to, ...nesting.ancestorsOf(t.from), ...nesting.ancestorsOf(t.to)]);
-    const obstacles = [...[...frames].filter(([id]) => !skip.has(id)).map(([, f]) => f), ...laid.notes.values()];
-    const route = laid.routes.get(transitionIndex);
-    const routed = route !== void 0 && route.length >= 3 && obstacles.some((f) => segmentCrossesBox(p1, p2, f));
-    let path = [p1, p2];
-    let away = { x: ux * offset, y: uy * offset };
-    if (routed) {
-      const inner = route.slice(1, -1);
-      const firstBend = inner[0];
-      const lastBend = inner[inner.length - 1];
-      path = [edgePoint(cFrom.x, cFrom.y, fFrom.width / 2, fFrom.height / 2, firstBend.x, firstBend.y), ...inner, edgePoint(cTo.x, cTo.y, fTo.width / 2, fTo.height / 2, lastBend.x, lastBend.y)];
-      away = { x: 0, y: 0 };
-    }
+    const { path, label: at } = route;
     for (let k = 0; k + 1 < path.length; k++) {
       const a = path[k];
       const b = path[k + 1];
       const last = k + 2 === path.length;
       parts2.push(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), LINE_COLOR2, lineWidth, "solid", "none", MARKER_SIZE, last ? "triangle" : "none", MARKER_SIZE));
     }
-    if (t.label) {
-      const kept = laid.labels.get(transitionIndex) ?? { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
-      const width = labelWidth(t.label, EDGE_LABEL_FONT_PX) + 12;
-      const height = transitionLabelHeight(t.label);
-      const [segA, segB] = nearestSegment(path, kept);
-      const at = labelBeside(kept, segA, segB, width, height, away);
-      parts2.push(textBoxLines(nextId(), scalePt(at.x + dx, s), scalePt(at.y + dy, s), scalePt(width, s), scalePt(height, s), lines(t.label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
+    if (t.label && at) {
+      parts2.push(textBoxLines(nextId(), scalePt(at.x + dx, s), scalePt(at.y + dy, s), scalePt(at.width, s), scalePt(at.height, s), lines(t.label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
         align: at.align
       }));
     }
@@ -15835,8 +15921,299 @@ function parseErDiagramSource(text2) {
   };
 }
 
-// packages/core/dist/diagrams/er-diagram/translator.js
+// packages/core/dist/diagrams/er-diagram/layout.js
 var import_dagre5 = __toESM(require_dagre(), 1);
+var DRAWING_MARGIN = 24;
+var LABEL_PAD = 6;
+var LABEL_BOX_H = 14;
+var LABEL_ROOM_H = 20;
+var PARALLEL_GAP_MIN = 24;
+var PARALLEL_GAP_MAX = 48;
+var PARALLEL_LABEL_SPREAD = 0.3;
+var SELF_LOOP_REACH = 26;
+var SELF_LOOP_HALF = 14;
+function labelWidth2(label, metrics) {
+  return estimateTextWidth(label, metrics.labelPx) * metrics.fontWidth + 2 * LABEL_PAD;
+}
+var entityKey = (id) => `e:${id}`;
+var groupKey = (id) => `g:${id}`;
+function layoutFlat(chart, sizes, metrics, limits) {
+  const g = new import_dagre5.default.graphlib.Graph({ multigraph: true });
+  g.setGraph({ rankdir: chart.direction === void 0 || chart.direction === "TD" ? "TB" : chart.direction, nodesep: 50, ranksep: 70, marginx: 0, marginy: 0 });
+  g.setDefaultEdgeLabel(() => ({}));
+  for (const entity of chart.entities) {
+    const size2 = sizes.get(entity.id);
+    g.setNode(nodeKey(entity.id), { width: size2.width, height: size2.height });
+  }
+  chart.relationships.forEach((rel, i) => {
+    if (rel.from === rel.to)
+      return;
+    if (!g.hasNode(nodeKey(rel.from)) || !g.hasNode(nodeKey(rel.to)))
+      return;
+    g.setEdge(nodeKey(rel.from), nodeKey(rel.to), rel.label ? { width: labelWidth2(rel.label, metrics), height: LABEL_ROOM_H, labelpos: "c" } : {}, String(i));
+  });
+  layoutWithinLimits(g, limits);
+  const frames = /* @__PURE__ */ new Map();
+  for (const entity of chart.entities) {
+    const n = g.node(nodeKey(entity.id));
+    const size2 = sizes.get(entity.id);
+    frames.set(entityKey(entity.id), { x: n.x - size2.width / 2, y: n.y - size2.height / 2, width: size2.width, height: size2.height });
+  }
+  const routes = /* @__PURE__ */ new Map();
+  for (const e of g.edges()) {
+    const points = g.edge(e).points;
+    if (points && points.length >= 2)
+      routes.set(Number(e.name), points);
+  }
+  return { frames, routes };
+}
+function drawableGroups(chart) {
+  const byId = /* @__PURE__ */ new Map();
+  for (const g of chart.groups ?? [])
+    if (!byId.has(g.id))
+      byId.set(g.id, g);
+  const parentOf = /* @__PURE__ */ new Map();
+  for (const g of byId.values()) {
+    let parent = g.parent !== void 0 && byId.has(g.parent) && g.parent !== g.id ? g.parent : void 0;
+    const seen = /* @__PURE__ */ new Set([g.id]);
+    for (let at = parent; at !== void 0; at = byId.get(at)?.parent) {
+      if (seen.has(at)) {
+        parent = void 0;
+        break;
+      }
+      seen.add(at);
+    }
+    parentOf.set(g.id, parent);
+  }
+  return parentOf;
+}
+function layoutGrouped(chart, sizes, parentOf, limits) {
+  const labelOf = new Map((chart.groups ?? []).map((g) => [g.id, g.label]));
+  const directionOf = new Map((chart.groups ?? []).map((g) => [g.id, g.direction]));
+  const subgraphs = [...parentOf.keys()].map((id) => ({
+    id: nodeKey(id),
+    title: labelOf.get(id) ?? id,
+    nodeIds: chart.entities.filter((e) => e.group === id && !parentOf.has(e.id)).map((e) => nodeKey(e.id)),
+    subgraphIds: [...parentOf].filter(([, parent]) => parent === id).map(([child]) => nodeKey(child)),
+    ...directionOf.get(id) ? { direction: directionOf.get(id) } : {}
+  }));
+  const entities = chart.entities.filter((e) => !parentOf.has(e.id));
+  const linking = [...chart.relationships.entries()].filter(([, r]) => r.from !== r.to);
+  const flowchart2 = {
+    direction: chart.direction ?? "TD",
+    nodes: entities.map((e) => ({ id: nodeKey(e.id), label: "", labelRuns: [], shape: "rect" })),
+    edges: linking.map(([, r]) => ({
+      from: nodeKey(r.from),
+      to: nodeKey(r.to),
+      type: "line",
+      label: r.label ?? null,
+      labelRuns: r.label ? [{ text: r.label }] : null
+    })),
+    subgraphs
+  };
+  const nodeSizes = new Map(entities.map((e) => [nodeKey(e.id), sizes.get(e.id)]));
+  const laid = layout(flowchart2, { ...limits, nodeSizes });
+  const frames = /* @__PURE__ */ new Map();
+  for (const e of entities) {
+    const box3 = laid.nodes[nodeKey(e.id)];
+    if (box3)
+      frames.set(entityKey(e.id), box3);
+  }
+  for (const id of parentOf.keys()) {
+    const box3 = laid.subgraphs[nodeKey(id)];
+    if (box3)
+      frames.set(groupKey(id), box3);
+  }
+  const routes = /* @__PURE__ */ new Map();
+  laid.edges.forEach((points, i) => {
+    if (points.length >= 2)
+      routes.set(linking[i][0], points);
+  });
+  return { frames, routes };
+}
+function loopSide(direction) {
+  return direction === "LR" || direction === "RL" ? "bottom" : "right";
+}
+function loopRooms(chart, sideOf, metrics) {
+  const rooms = /* @__PURE__ */ new Map();
+  for (const rel of chart.relationships) {
+    if (rel.from !== rel.to)
+      continue;
+    const label = !rel.label ? 0 : sideOf(rel.from) === "right" ? labelWidth2(rel.label, metrics) : LABEL_BOX_H;
+    const room = SELF_LOOP_REACH + label;
+    rooms.set(rel.from, Math.max(rooms.get(rel.from) ?? 0, room));
+  }
+  return rooms;
+}
+var centreOf = (f) => ({ x: f.x + f.width / 2, y: f.y + f.height / 2 });
+function loopPath(f, side, index, count) {
+  const slice = (side === "right" ? f.height : f.width) / count;
+  const middle = (side === "right" ? f.y : f.x) + slice * (index + 0.5);
+  const half = Math.min(SELF_LOOP_HALF, slice * 0.3);
+  const border = side === "right" ? f.x + f.width : f.y + f.height;
+  const outer = border + SELF_LOOP_REACH;
+  const points = [
+    [border, middle - half],
+    [outer, middle - half],
+    [outer, middle + half],
+    [border, middle + half]
+  ];
+  return points.map(([out, along]) => side === "right" ? { x: out, y: along } : { x: along, y: out });
+}
+function labelBox2(label, route, metrics) {
+  const width = labelWidth2(label, metrics);
+  const at = pointAlongPath(route.path, route.labelAt);
+  return {
+    x: route.loop === "right" ? at.x + 1 : at.x - width / 2,
+    y: route.loop === "bottom" ? at.y + 1 : at.y - LABEL_BOX_H / 2,
+    width,
+    height: LABEL_BOX_H
+  };
+}
+function layoutErDiagram(chart, sizeOf, metrics, limits = {}) {
+  const groupDirection = new Map((chart.groups ?? []).map((g) => [g.id, g.direction]));
+  const loopSides = new Map(chart.entities.map((e) => [e.id, loopSide((e.group === void 0 ? void 0 : groupDirection.get(e.group)) ?? chart.direction)]));
+  const sideOf = (id) => loopSides.get(id) ?? "right";
+  const rooms = loopRooms(chart, sideOf, metrics);
+  const roomOf = (id) => {
+    const room = rooms.get(id) ?? 0;
+    return sideOf(id) === "right" ? { width: room, height: 0 } : { width: 0, height: room };
+  };
+  const sizes = new Map(chart.entities.map((entity) => {
+    const { width, height } = sizeOf(entity);
+    const room = roomOf(entity.id);
+    return [entity.id, { width: width + room.width, height: height + room.height }];
+  }));
+  const parentOf = drawableGroups(chart);
+  const raw = parentOf.size === 0 ? layoutFlat(chart, sizes, metrics, limits) : layoutGrouped(chart, sizes, parentOf, limits);
+  const entityFrames = /* @__PURE__ */ new Map();
+  for (const { id } of chart.entities) {
+    const f = parentOf.has(id) ? void 0 : raw.frames.get(entityKey(id));
+    if (f)
+      entityFrames.set(id, { x: f.x, y: f.y, width: f.width - roomOf(id).width, height: f.height - roomOf(id).height });
+  }
+  const groupFrames = /* @__PURE__ */ new Map();
+  for (const id of parentOf.keys()) {
+    const f = raw.frames.get(groupKey(id));
+    if (f)
+      groupFrames.set(id, f);
+  }
+  const entityGroup = new Map(chart.entities.map((e) => [e.id, e.group]));
+  const holdersOf = (id) => {
+    const out = [];
+    let at = parentOf.has(id) ? parentOf.get(id) : entityGroup.get(id);
+    for (const seen = /* @__PURE__ */ new Set(); at !== void 0 && parentOf.has(at) && !seen.has(at); at = parentOf.get(at)) {
+      seen.add(at);
+      out.push(at);
+    }
+    return out;
+  };
+  const byId = new Map((chart.groups ?? []).map((g) => [g.id, g]));
+  const groups = [...parentOf.keys()].sort((a, b) => holdersOf(a).length - holdersOf(b).length).map((id) => {
+    const parent = parentOf.get(id);
+    return { group: byId.get(id), ...parent === void 0 ? {} : { parent } };
+  });
+  const routes = relationshipRoutes(chart, { entityFrames, groupFrames, holdersOf }, sideOf, raw.routes, metrics);
+  const extent = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+  const extend = (p, margin) => {
+    extent.minX = Math.min(extent.minX, p.x + margin);
+    extent.minY = Math.min(extent.minY, p.y + margin);
+    extent.maxX = Math.max(extent.maxX, p.x - margin);
+    extent.maxY = Math.max(extent.maxY, p.y - margin);
+  };
+  for (const f of [...entityFrames.values(), ...groupFrames.values()]) {
+    extend(f, 0);
+    extend({ x: f.x + f.width, y: f.y + f.height }, 0);
+  }
+  for (const { path, label } of routes.values()) {
+    for (const p of path)
+      extend(p, DRAWING_MARGIN);
+    if (!label)
+      continue;
+    extend({ x: label.x + LABEL_PAD, y: label.y }, DRAWING_MARGIN);
+    extend({ x: label.x + label.width - LABEL_PAD, y: label.y + label.height }, DRAWING_MARGIN);
+  }
+  return { entityFrames, groups, groupFrames, routes, holdersOf, extent };
+}
+function relationshipRoutes(chart, placed, sideOf, laidOut, metrics) {
+  const { entityFrames, groupFrames, holdersOf } = placed;
+  const frameOf = (id) => groupFrames.get(id) ?? entityFrames.get(id);
+  const entityBoxes = [...entityFrames.values()];
+  const pairs = /* @__PURE__ */ new Map();
+  chart.relationships.forEach((rel, i) => {
+    if (!frameOf(rel.from) || !frameOf(rel.to))
+      return;
+    const key = [rel.from, rel.to].sort().join("\0");
+    pairs.set(key, [...pairs.get(key) ?? [], i]);
+  });
+  const routes = /* @__PURE__ */ new Map();
+  for (const pair of pairs.values()) {
+    const rels = pair.map((i) => chart.relationships[i]);
+    const [firstId, secondId] = [rels[0].from, rels[0].to].sort();
+    if (firstId === secondId) {
+      pair.forEach((i, k) => {
+        const route = { path: loopPath(frameOf(firstId), sideOf(firstId), k, pair.length), loop: sideOf(firstId), shifted: false, labelAt: 0.5 };
+        const { label } = rels[k];
+        if (label)
+          route.label = labelBox2(label, route, metrics);
+        routes.set(i, route);
+      });
+      continue;
+    }
+    const { ux, uy } = perpendicularUnit(centreOf(frameOf(firstId)), centreOf(frameOf(secondId)));
+    const widest3 = Math.max(...rels.map((rel) => rel.label ? labelWidth2(rel.label, metrics) : 0));
+    const facing = Math.min(...[firstId, secondId].map((id) => frameOf(id).width * Math.abs(ux) + frameOf(id).height * Math.abs(uy)));
+    const gap = Math.min(PARALLEL_GAP_MAX, Math.max(PARALLEL_GAP_MIN, widest3 / 2 + 2), 0.8 * facing / Math.max(1, rels.length - 1));
+    const straight = rels.map((rel, k) => {
+      const f = frameOf(rel.from);
+      const t = frameOf(rel.to);
+      const a = centreOf(f);
+      const b = centreOf(t);
+      const start = edgePoint(a.x, a.y, f.width / 2, f.height / 2, b.x, b.y);
+      const end = edgePoint(b.x, b.y, t.width / 2, t.height / 2, a.x, a.y);
+      const offset = parallelEdgeOffset(k, rels.length, gap);
+      if (offset === 0)
+        return [start, end];
+      const a2 = shiftPoint(a, ux, uy, offset);
+      const b2 = shiftPoint(b, ux, uy, offset);
+      return [borderExit(a, f, a2, b2) ?? start, borderExit(b, t, b2, a2) ?? end];
+    });
+    const own = /* @__PURE__ */ new Set([firstId, secondId, ...holdersOf(firstId), ...holdersOf(secondId)]);
+    const obstacles = [...entityFrames, ...groupFrames].filter(([id]) => !own.has(id)).map(([, f]) => f);
+    const routed = pair.every((i) => (laidOut.get(i)?.length ?? 0) >= 3) && straight.some(([p1, p2]) => obstacles.some((f) => segmentCrossesBox(p1, p2, f)));
+    const labels = [];
+    pair.forEach((i, k) => {
+      const rel = rels[k];
+      let path = straight[k];
+      if (routed) {
+        const f = frameOf(rel.from);
+        const t = frameOf(rel.to);
+        const inner = laidOut.get(i).slice(1, -1);
+        const firstBend = inner[0];
+        const lastBend = inner[inner.length - 1];
+        const a = centreOf(f);
+        const b = centreOf(t);
+        path = [
+          edgePoint(a.x, a.y, f.width / 2, f.height / 2, firstBend.x, firstBend.y),
+          ...inner,
+          edgePoint(b.x, b.y, t.width / 2, t.height / 2, lastBend.x, lastBend.y)
+        ];
+      }
+      const route = { path, shifted: rels.length > 1 && !routed, labelAt: 0.5 };
+      if (rel.label) {
+        const along = Math.min(0.8, Math.max(0.2, 0.5 + parallelEdgeOffset(k, rels.length, PARALLEL_LABEL_SPREAD)));
+        const preferred = rel.from === firstId ? along : 1 - along;
+        route.labelAt = labelFractionAlongPath(path, labelWidth2(rel.label, metrics), LABEL_BOX_H, [...entityBoxes, ...labels], preferred);
+        route.label = labelBox2(rel.label, route, metrics);
+        labels.push(route.label);
+      }
+      routes.set(i, route);
+    });
+  }
+  return new Map([...routes].sort(([a], [b]) => a - b));
+}
+
+// packages/core/dist/diagrams/er-diagram/translator.js
 var LINE_COLOR3 = "2F5496";
 var TITLE_FILL2 = "D9E2F3";
 var TITLE_FONT_PX2 = 13;
@@ -15844,7 +16221,8 @@ var ATTR_FONT_PX = 10;
 var TITLE_SIZE_HALFPT2 = 22;
 var ATTR_SIZE_HALFPT = 18;
 var LABEL_SIZE_HALFPT3 = 16;
-var LABEL_FONT_PX3 = pxFromHalfPt(LABEL_SIZE_HALFPT3);
+var METRICS = { labelPx: pxFromHalfPt(LABEL_SIZE_HALFPT3), fontWidth: 1 };
+var LABEL_H2 = 20;
 var LABEL_BG_H2 = 14;
 var TITLE_H2 = 32;
 var ROW_H2 = 16;
@@ -15901,102 +16279,6 @@ function entityShapes(nextId, entity, size2, x, y, s) {
   }
   return parts2;
 }
-var entityKey = (id) => `e:${id}`;
-var groupKey = (id) => `g:${id}`;
-function labelRoom(label) {
-  return { width: estimateTextWidth(label, LABEL_FONT_PX3) + 12, height: 20 };
-}
-function layoutFlat(chart, sizes, options2) {
-  const g = new import_dagre5.default.graphlib.Graph({ multigraph: true });
-  g.setGraph({ rankdir: chart.direction === void 0 || chart.direction === "TD" ? "TB" : chart.direction, nodesep: 50, ranksep: 70, marginx: 0, marginy: 0 });
-  g.setDefaultEdgeLabel(() => ({}));
-  for (const entity of chart.entities) {
-    const size2 = sizes.get(entity.id);
-    g.setNode(nodeKey(entity.id), { width: size2.width, height: size2.height });
-  }
-  chart.relationships.forEach((rel, i) => {
-    if (!g.hasNode(nodeKey(rel.from)) || !g.hasNode(nodeKey(rel.to)))
-      return;
-    g.setEdge(nodeKey(rel.from), nodeKey(rel.to), rel.label ? { ...labelRoom(rel.label), labelpos: "c" } : {}, String(i));
-  });
-  layoutWithinLimits(g, options2);
-  const frames = /* @__PURE__ */ new Map();
-  for (const entity of chart.entities) {
-    const n = g.node(nodeKey(entity.id));
-    const size2 = sizes.get(entity.id);
-    frames.set(entityKey(entity.id), { x: n.x - size2.width / 2, y: n.y - size2.height / 2, width: size2.width, height: size2.height });
-  }
-  const routes = /* @__PURE__ */ new Map();
-  for (const e of g.edges()) {
-    const points = g.edge(e).points;
-    if (points && points.length >= 2)
-      routes.set(Number(e.name), points);
-  }
-  return { frames, routes };
-}
-function drawableGroups(chart) {
-  const byId = /* @__PURE__ */ new Map();
-  for (const g of chart.groups ?? [])
-    if (!byId.has(g.id))
-      byId.set(g.id, g);
-  const parentOf = /* @__PURE__ */ new Map();
-  for (const g of byId.values()) {
-    let parent = g.parent !== void 0 && byId.has(g.parent) && g.parent !== g.id ? g.parent : void 0;
-    const seen = /* @__PURE__ */ new Set([g.id]);
-    for (let at = parent; at !== void 0; at = byId.get(at)?.parent) {
-      if (seen.has(at)) {
-        parent = void 0;
-        break;
-      }
-      seen.add(at);
-    }
-    parentOf.set(g.id, parent);
-  }
-  return parentOf;
-}
-function layoutGrouped(chart, sizes, parentOf, options2) {
-  const labelOf = new Map((chart.groups ?? []).map((g) => [g.id, g.label]));
-  const directionOf = new Map((chart.groups ?? []).map((g) => [g.id, g.direction]));
-  const subgraphs = [...parentOf.keys()].map((id) => ({
-    id,
-    title: labelOf.get(id) ?? id,
-    nodeIds: chart.entities.filter((e) => e.group === id && !parentOf.has(e.id)).map((e) => e.id),
-    subgraphIds: [...parentOf].filter(([, parent]) => parent === id).map(([child]) => child),
-    ...directionOf.get(id) ? { direction: directionOf.get(id) } : {}
-  }));
-  const entities = chart.entities.filter((e) => !parentOf.has(e.id));
-  const flowchart2 = {
-    direction: chart.direction ?? "TD",
-    nodes: entities.map((e) => ({ id: e.id, label: "", labelRuns: [], shape: "rect" })),
-    edges: chart.relationships.map((r) => ({
-      from: r.from,
-      to: r.to,
-      type: "line",
-      label: r.label ?? null,
-      labelRuns: r.label ? [{ text: r.label }] : null
-    })),
-    subgraphs
-  };
-  const nodeSizes = new Map(entities.map((e) => [e.id, sizes.get(e.id)]));
-  const laid = layout(flowchart2, { ...options2, nodeSizes });
-  const frames = /* @__PURE__ */ new Map();
-  for (const e of entities) {
-    const box3 = laid.nodes[e.id];
-    if (box3)
-      frames.set(entityKey(e.id), box3);
-  }
-  for (const id of parentOf.keys()) {
-    const box3 = laid.subgraphs[id];
-    if (box3)
-      frames.set(groupKey(id), box3);
-  }
-  const routes = /* @__PURE__ */ new Map();
-  laid.edges.forEach((points, i) => {
-    if (points.length >= 2)
-      routes.set(i, points);
-  });
-  return { frames, routes };
-}
 function groupShapes(nextId, group2, f, dx, dy, s) {
   const x = scalePt(f.x + dx, s);
   const y = scalePt(f.y + dy, s);
@@ -16022,20 +16304,9 @@ function translateErDiagramToOoxml(chart, options2 = {}) {
   const sizes = /* @__PURE__ */ new Map();
   for (const entity of chart.entities)
     sizes.set(entity.id, sizeForEntity(entity));
-  const parentOf = drawableGroups(chart);
-  const { frames, routes } = parentOf.size === 0 ? layoutFlat(chart, sizes, options2) : layoutGrouped(chart, sizes, parentOf, options2);
-  const frameOf = (id) => frames.get(parentOf.has(id) ? groupKey(id) : entityKey(id));
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const f of frames.values()) {
-    minX = Math.min(minX, f.x);
-    maxX = Math.max(maxX, f.x + f.width);
-    minY = Math.min(minY, f.y);
-    maxY = Math.max(maxY, f.y + f.height);
-  }
-  const PAD17 = 24;
+  const placed = layoutErDiagram(chart, (entity) => sizes.get(entity.id), METRICS, options2);
+  const { minX, minY, maxX, maxY } = placed.extent;
+  const PAD17 = DRAWING_MARGIN;
   const canvasW = maxX - minX + 2 * PAD17;
   const canvasH = maxY - minY + 2 * PAD17;
   const dx = -minX + PAD17;
@@ -16044,70 +16315,29 @@ function translateErDiagramToOoxml(chart, options2 = {}) {
   const nextId = createIdAllocator();
   const parts2 = [];
   const labelTexts = [];
-  const depth = (id) => {
-    let d = 0;
-    for (let at = parentOf.get(id); at !== void 0; at = parentOf.get(at))
-      d++;
-    return d;
-  };
-  const byId = new Map((chart.groups ?? []).map((g) => [g.id, g]));
-  for (const id of [...parentOf.keys()].sort((a, b) => depth(a) - depth(b))) {
-    const f = frames.get(groupKey(id));
+  for (const { group: group2 } of placed.groups) {
+    const f = placed.groupFrames.get(group2.id);
     if (f)
-      parts2.push(...groupShapes(nextId, byId.get(id), f, dx, dy, s));
+      parts2.push(...groupShapes(nextId, group2, f, dx, dy, s));
   }
-  const holders = (id) => {
-    const out = [];
-    let at = parentOf.has(id) ? id : chart.entities.find((e) => e.id === id)?.group;
-    for (const seen = /* @__PURE__ */ new Set(); at !== void 0 && parentOf.has(at) && !seen.has(at); at = parentOf.get(at)) {
-      seen.add(at);
-      out.push(at);
-    }
-    return out;
-  };
   const lineWidth = scaledLineWidthEmu(9525, s);
-  chart.relationships.forEach((rel, i) => {
-    const fFrom = frameOf(rel.from);
-    const fTo = frameOf(rel.to);
-    if (!fFrom || !fTo)
-      return;
-    const nFrom = { x: fFrom.x + fFrom.width / 2, y: fFrom.y + fFrom.height / 2 };
-    const nTo = { x: fTo.x + fTo.width / 2, y: fTo.y + fTo.height / 2 };
-    const p1 = edgePoint(nFrom.x, nFrom.y, fFrom.width / 2, fFrom.height / 2, nTo.x, nTo.y);
-    const p2 = edgePoint(nTo.x, nTo.y, fTo.width / 2, fTo.height / 2, nFrom.x, nFrom.y);
-    const own = /* @__PURE__ */ new Set([rel.from, rel.to, ...holders(rel.from), ...holders(rel.to)]);
-    const obstacles = [
-      ...chart.entities.filter((e) => !own.has(e.id) && !parentOf.has(e.id)).map((e) => frames.get(entityKey(e.id))),
-      ...[...parentOf.keys()].filter((id) => !own.has(id)).map((id) => frames.get(groupKey(id)))
-    ].filter((f) => f !== void 0);
-    const route = routes.get(i);
-    let path = [p1, p2];
-    if (route !== void 0 && route.length >= 3 && obstacles.some((f) => segmentCrossesBox(p1, p2, f))) {
-      const inner = route.slice(1, -1);
-      const firstBend = inner[0];
-      const lastBend = inner[inner.length - 1];
-      path = [
-        edgePoint(nFrom.x, nFrom.y, fFrom.width / 2, fFrom.height / 2, firstBend.x, firstBend.y),
-        ...inner,
-        edgePoint(nTo.x, nTo.y, fTo.width / 2, fTo.height / 2, lastBend.x, lastBend.y)
-      ];
-    }
+  for (const [i, { path, label }] of placed.routes) {
+    const rel = chart.relationships[i];
     for (let k = 0; k + 1 < path.length; k++) {
       const a = path[k];
       const b = path[k + 1];
       parts2.push(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), LINE_COLOR3, lineWidth, rel.identifying ? "solid" : "dash", k === 0 ? MARKER_BY_CARDINALITY[rel.fromCardinality] : "none", "lg", k + 2 === path.length ? MARKER_BY_CARDINALITY[rel.toCardinality] : "none", "lg"));
     }
-    if (rel.label) {
-      const { width: labelWidth2, height: labelH } = labelRoom(rel.label);
-      const entityBoxes = chart.entities.filter((e) => !parentOf.has(e.id)).map((e) => frames.get(entityKey(e.id))).filter((f) => f !== void 0);
-      const mid = labelCenterAlongPath(path, labelWidth2, LABEL_BG_H2, entityBoxes);
-      parts2.push(rect(nextId(), scalePt(mid.x + dx - labelWidth2 / 2, s), scalePt(mid.y + dy - LABEL_BG_H2 / 2, s), scalePt(labelWidth2, s), scalePt(LABEL_BG_H2, s), "FFFFFF", void 0, `${rel.label} background`));
-      labelTexts.push(textBoxLines(nextId(), scalePt(mid.x + dx - labelWidth2 / 2, s), scalePt(mid.y + dy - labelH / 2, s), scalePt(labelWidth2, s), scalePt(labelH, s), [rel.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT3, s), { align: "ctr" }));
+    if (rel.label && label) {
+      const { width } = label;
+      const mid = { x: label.x + width / 2, y: label.y + label.height / 2 };
+      parts2.push(rect(nextId(), scalePt(mid.x + dx - width / 2, s), scalePt(mid.y + dy - LABEL_BG_H2 / 2, s), scalePt(width, s), scalePt(LABEL_BG_H2, s), "FFFFFF", void 0, `${rel.label} background`));
+      labelTexts.push(textBoxLines(nextId(), scalePt(mid.x + dx - width / 2, s), scalePt(mid.y + dy - LABEL_H2 / 2, s), scalePt(width, s), scalePt(LABEL_H2, s), [rel.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT3, s), { align: "ctr" }));
     }
-  });
+  }
   parts2.push(...labelTexts);
   for (const entity of chart.entities) {
-    const f = parentOf.has(entity.id) ? void 0 : frames.get(entityKey(entity.id));
+    const f = placed.entityFrames.get(entity.id);
     if (f)
       parts2.push(...entityShapes(nextId, entity, sizes.get(entity.id), f.x + dx, f.y + dy, s));
   }
@@ -16414,11 +16644,11 @@ var BODY_FONT_PX = 10;
 var TITLE_SIZE_HALFPT3 = 22;
 var BODY_SIZE_HALFPT = 18;
 var LABEL_SIZE_HALFPT4 = 16;
-var LABEL_FONT_PX4 = 11;
+var LABEL_FONT_PX3 = 11;
 var LABEL_BG_H3 = 14;
 var LABEL_ALONG_STEP_PX = 16;
 function relationshipLabelWidth(type) {
-  return estimateTextWidth(`\xAB${type}\xBB`, LABEL_FONT_PX4) + 8;
+  return estimateTextWidth(`\xAB${type}\xBB`, LABEL_FONT_PX3) + 8;
 }
 var NAME_ROW_H = 22;
 var ROW_H3 = 20;
@@ -16643,9 +16873,9 @@ function translateRequirementDiagramToOoxml(chart, options2 = {}) {
     const alongShift = count > 1 ? (index - (count - 1) / 2) * alongStepPx : 0;
     const midX = (p1.x + p2.x) / 2 + canonicalDx / canonicalLen * alongShift;
     const midY = (p1.y + p2.y) / 2 + canonicalDy / canonicalLen * alongShift;
-    const labelWidth2 = relationshipLabelWidth(rel.type);
-    parts2.push(rect(nextId(), scalePt(midX + dx - labelWidth2 / 2, s), scalePt(midY + dy - LABEL_BG_H3 / 2, s), scalePt(labelWidth2, s), scalePt(LABEL_BG_H3, s), "FFFFFF", void 0, `${label} background`));
-    labelTexts.push(textBoxLines(nextId(), scalePt(midX + dx - labelWidth2 / 2, s), scalePt(midY + dy - 10, s), scalePt(labelWidth2, s), scalePt(20, s), [label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT4, s), { align: "ctr" }));
+    const labelWidth3 = relationshipLabelWidth(rel.type);
+    parts2.push(rect(nextId(), scalePt(midX + dx - labelWidth3 / 2, s), scalePt(midY + dy - LABEL_BG_H3 / 2, s), scalePt(labelWidth3, s), scalePt(LABEL_BG_H3, s), "FFFFFF", void 0, `${label} background`));
+    labelTexts.push(textBoxLines(nextId(), scalePt(midX + dx - labelWidth3 / 2, s), scalePt(midY + dy - 10, s), scalePt(labelWidth3, s), scalePt(20, s), [label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT4, s), { align: "ctr" }));
   });
   parts2.push(...labelTexts);
   for (const [name, content] of boxContents) {
@@ -17491,7 +17721,7 @@ var lineH = (pt2) => Math.ceil(pxOf(pt2) * 1.3);
 var halfPt = (pt2) => Math.round(pt2 * 2);
 var LABEL_TOP = 4;
 var labelLines3 = (node3) => node3.kind === "service" && node3.title ? wrapText(node3.title, pxOf(LABEL_PT), LABEL_W) : [];
-var METRICS = {
+var METRICS2 = {
   iconSize: ICON,
   gap: GAP,
   padding: PADDING,
@@ -17576,7 +17806,7 @@ var horizontal = (side) => side === "L" || side === "R";
 function translateArchitectureDiagramToOoxml(chart, options2 = {}, warnings) {
   if (chart.nodes.length === 0)
     return noteParagraph("This architecture diagram has no content to render.");
-  const laid = layoutArchitecture(chart, METRICS, options2);
+  const laid = layoutArchitecture(chart, METRICS2, options2);
   warnings?.push(...laid.warnings);
   const unknownIcons = [...new Set(chart.nodes.map((n) => n.icon).filter((i) => i !== void 0 && !BUILT_IN_ICONS.has(i)))];
   if (unknownIcons.length > 0) {
@@ -17654,7 +17884,7 @@ function translateArchitectureDiagramToOoxml(chart, options2 = {}, warnings) {
       continue;
     const lines3 = labelLines3(node3);
     const w = Math.max(ICON, LABEL_W);
-    const h = ICON + METRICS.labelHeight(node3);
+    const h = ICON + METRICS2.labelHeight(node3);
     const box3 = { x: S(p.cx - w / 2), y: S(p.cy - ICON / 2), w: L(w), h: L(h) };
     const iconX = (w - ICON) / 2;
     const paragraphs = lines3.map((text2) => ({ text: text2, sizeHalfPt: sz(LABEL_PT), color: TEXT_COLOR }));
@@ -18970,7 +19200,7 @@ function wrapped(text2, pt2, widthPx, fit, style3 = {}) {
   return wrapText(text2, pxOf2(fit(pt2)), widthPx).map((line2) => ({ text: line2, pt: pt2, ...style3 }));
 }
 var textHeight = (lines3, fit) => lines3.reduce((sum, l) => sum + lineH2(fit(l.pt)), 0);
-var textWidth = (lines3, fit) => Math.max(0, ...lines3.map((l) => estimateTextWidth(l.text, pxOf2(fit(l.pt))) * (l.bold ? 1.08 : 1)));
+var textWidth2 = (lines3, fit) => Math.max(0, ...lines3.map((l) => estimateTextWidth(l.text, pxOf2(fit(l.pt))) * (l.bold ? 1.08 : 1)));
 function personHead(w) {
   const r = Math.min(Math.max(w * 0.23, 16), 56);
   return { r, overlap: r * 0.27 };
@@ -18991,8 +19221,8 @@ function measureElement(el, fit) {
   let bodyTop = 0;
   let bodyBottom = 0;
   if (el.category === "person") {
-    const { r, overlap } = personHead(w);
-    bodyTop = 2 * r - overlap;
+    const { r, overlap: overlap2 } = personHead(w);
+    bodyTop = 2 * r - overlap2;
   } else if (el.variant === "db") {
     bodyTop = 2 * DB_CAP;
     bodyBottom = DB_CAP;
@@ -19046,7 +19276,7 @@ function layoutBlock(block2, shapesPerRow, boundariesPerRow, fit) {
   });
   const contentW = Math.max(elementsExtent.w, childExtent.w);
   const contentBottom = childExtent.h > 0 ? childTop + childExtent.h : top + elementsExtent.h;
-  block2.w = Math.max(contentW, framed ? textWidth(block2.header, fit) + 16 : 0, framed ? 120 : 0) + 2 * pad;
+  block2.w = Math.max(contentW, framed ? textWidth2(block2.header, fit) + 16 : 0, framed ? 120 : 0) + 2 * pad;
   block2.h = Math.max(contentBottom + pad, framed ? top + 24 : 0);
   const slack = block2.w - 2 * pad - contentW;
   if (slack > 0 && framed) {
@@ -19122,8 +19352,8 @@ var roundRectPreset = (w, h, radius) => `<a:prstGeom prst="roundRect"><a:avLst><
 function elementGeometry(el) {
   const { w, h } = el;
   if (el.element.category === "person") {
-    const { r, overlap } = personHead(w);
-    const bodyTop = 2 * r - overlap;
+    const { r, overlap: overlap2 } = personHead(w);
+    const bodyTop = 2 * r - overlap2;
     const bodyH = h - bodyTop;
     const bodyR = Math.min(w * 0.177, bodyH * 0.45);
     return customGeometry(w, h, [
@@ -19703,7 +19933,7 @@ var TITLE_H4 = 34;
 var NO_TITLE_TOP_MARGIN2 = 16;
 var CONFUSION_R = 68;
 var ARROW_REACH = 18;
-var LABEL_H2 = 18;
+var LABEL_H3 = 18;
 var GRID_BORDER3 = "BFBFBF";
 var ARROW_COLOR = "595959";
 var DOMAIN_FILL = {
@@ -19783,12 +20013,12 @@ function placeTransitions(transitions, centre2) {
     const beside = (x, side, y) => t.label ? { label: { text: t.label, w, x: Math.max(0, Math.min(side < 0 ? x - w : x, cx * 2 - w)), y } } : {};
     if (lane.startsWith("row")) {
       const y = (from.y < 0 ? cy - CONFUSION_R - 24 : cy + GRID_SIZE2 / 2 - 14) - index * 30;
-      return { p1: { x: cx + from.x * ARROW_REACH, y }, p2: { x: cx + to.x * ARROW_REACH, y }, ...beside(cx - w / 2, 1, y - LABEL_H2 - 1) };
+      return { p1: { x: cx + from.x * ARROW_REACH, y }, p2: { x: cx + to.x * ARROW_REACH, y }, ...beside(cx - w / 2, 1, y - LABEL_H3 - 1) };
     }
     if (lane.startsWith("column")) {
       const x = cx + from.x * (CONFUSION_R + 20 + index * 14);
       const labelX = cx + from.x * (CONFUSION_R + 24 + (count - 1) * 14);
-      return { p1: { x, y: cy + from.y * ARROW_REACH }, p2: { x, y: cy + to.y * ARROW_REACH }, ...beside(labelX, from.x, cy - LABEL_H2 - 2 - index * LABEL_H2) };
+      return { p1: { x, y: cy + from.y * ARROW_REACH }, p2: { x, y: cy + to.y * ARROW_REACH }, ...beside(labelX, from.x, cy - LABEL_H3 - 2 - index * LABEL_H3) };
     }
     const corner = t.from === "confusion" ? to : from;
     const offset = parallelEdgeOffset(index, count, 24);
@@ -19799,7 +20029,7 @@ function placeTransitions(transitions, centre2) {
     const p1 = t.from === "confusion" ? at(to, circleEdge) : at(from, outer);
     const p2 = t.to === "confusion" ? at(from, circleEdge) : at(to, outer);
     const end = t.from === "confusion" ? p2 : p1;
-    return { p1, p2, ...beside(end.x + corner.x * 2, corner.x, end.y - LABEL_H2 / 2) };
+    return { p1, p2, ...beside(end.x + corner.x * 2, corner.x, end.y - LABEL_H3 / 2) };
   });
 }
 function translateCynefinToOoxml(chart, options2 = {}) {
@@ -19840,7 +20070,7 @@ function translateCynefinToOoxml(chart, options2 = {}) {
   for (const { p1, p2, label } of placed) {
     parts2.push(connector(nextId(), scalePt(p1.x, s), scalePt(p1.y, s), scalePt(p2.x, s), scalePt(p2.y, s), ARROW_COLOR, scaledLineWidthEmu(12700, s), "solid", "none", "sm", "triangle", "sm"));
     if (label) {
-      parts2.push(textBoxLines(nextId(), scalePt(label.x, s), scalePt(label.y, s), scalePt(label.w, s), scalePt(LABEL_H2, s), [label.text], scaledFontSizeHalfPt(TRANSITION_LABEL_SIZE_HALFPT, s), {
+      parts2.push(textBoxLines(nextId(), scalePt(label.x, s), scalePt(label.y, s), scalePt(label.w, s), scalePt(LABEL_H3, s), [label.text], scaledFontSizeHalfPt(TRANSITION_LABEL_SIZE_HALFPT, s), {
         align: "ctr",
         color: ARROW_COLOR
       }));
@@ -20381,10 +20611,10 @@ function deepTreeShapes(root, style3 = "simple", direction = "TD", compact = fal
   };
   collect(root);
   const font = fitNodeFont(all, boxW, boxH, DEEP_MIN_FONT_PT);
-  const centreOf = /* @__PURE__ */ new Map();
+  const centreOf2 = /* @__PURE__ */ new Map();
   const centre2 = (n, start) => {
     if (n.children.length === 0 || isColumn(n)) {
-      centreOf.set(n, start + 0.5);
+      centreOf2.set(n, start + 0.5);
       return;
     }
     let childStart = start;
@@ -20392,13 +20622,13 @@ function deepTreeShapes(root, style3 = "simple", direction = "TD", compact = fal
       centre2(child, childStart);
       childStart += span(child) + DEEP_SIBLING_GAP;
     }
-    centreOf.set(n, (centreOf.get(n.children[0]) + centreOf.get(n.children[n.children.length - 1])) / 2);
+    centreOf2.set(n, (centreOf2.get(n.children[0]) + centreOf2.get(n.children[n.children.length - 1])) / 2);
   };
   centre2(root, 0);
   const shapes2 = [];
   let nonRootCount = 0;
   const emit = (n, level, parent) => {
-    const c = originCross + (centreOf.get(n) - 0.5) * boxCross;
+    const c = originCross + (centreOf2.get(n) - 0.5) * boxCross;
     const f = level * boxFlow * (1 + DEEP_LEVEL_GAP);
     const r = toRect(c, f, boxCross, boxFlow);
     shapes2.push({
@@ -23282,7 +23512,7 @@ function valueCell(value) {
   const shown2 = SCALARS[value.type];
   return shown2 !== void 0 ? { lines: [shown2], bold: false, italic: false } : cellText(value.text);
 }
-var textWidth2 = (cell, bold) => Math.max(0, ...cell.lines.map((l) => estimateTextWidth(l, TEXT_PX))) * (bold || cell.bold ? 1.08 : 1);
+var textWidth3 = (cell, bold) => Math.max(0, ...cell.lines.map((l) => estimateTextWidth(l, TEXT_PX))) * (bold || cell.bold ? 1.08 : 1);
 function buildTable(value, path, highlighted) {
   const table = { rows: [], keyed: value.kind === "object", keyW: 0, w: 0, h: 0, band: 0, x: 0, y: 0 };
   const entries = value.kind === "object" ? value.entries.map((e) => ({ key: e.key, value: e.value, path: [...path, e.key] })) : value.kind === "array" ? value.items.map((item, i) => ({ value: item, path: [...path, String(i)] })) : [{ value, path }];
@@ -23302,8 +23532,8 @@ function buildTable(value, path, highlighted) {
     row.h = lines3 * LINE_H + ROW_PAD * 2;
     y += row.h;
     if (row.key)
-      table.keyW = Math.max(table.keyW, Math.ceil(textWidth2(row.key, true)) + CELL_PAD * 2);
-    valueW = Math.max(valueW, nested ? DOT_CELL : Math.ceil(textWidth2(row.value, false)) + CELL_PAD * 2);
+      table.keyW = Math.max(table.keyW, Math.ceil(textWidth3(row.key, true)) + CELL_PAD * 2);
+    valueW = Math.max(valueW, nested ? DOT_CELL : Math.ceil(textWidth3(row.value, false)) + CELL_PAD * 2);
     table.rows.push(row);
   }
   if (table.rows.length === 0) {
@@ -25248,7 +25478,7 @@ var PALETTE7 = ["4472C4", "ED7D31", "70AD47", "FFC000", "7030A0", "5B9BD5", "C00
 function rowWidth(c) {
   return estimateTextWidth(c.label, FONT_PX9) + 14 + (c.depth - 1) * INDENT2;
 }
-function textWidth3(cat) {
+function textWidth4(cat) {
   return Math.max(estimateTextWidth(cat.label, FONT_PX9) + 24, ...cat.causes.map(rowWidth));
 }
 function translateIshikawaToOoxml(diagram, options2 = {}) {
@@ -25269,7 +25499,7 @@ function translateIshikawaToOoxml(diagram, options2 = {}) {
   const slantTop = topH * 0.35;
   const slantBottom = bottomH * 0.35;
   for (const col of columns) {
-    const w = Math.max(col.top ? textWidth3(col.top) : 0, col.bottom ? textWidth3(col.bottom) : 0);
+    const w = Math.max(col.top ? textWidth4(col.top) : 0, col.bottom ? textWidth4(col.bottom) : 0);
     col.width = w + Math.max(slantTop, slantBottom) + 20 + COL_GAP4;
   }
   const effectW = Math.ceil(estimateTextWidth(diagram.effect, FONT_PX9 + 1)) + 32;
@@ -26406,7 +26636,7 @@ var FONT_PX12 = 12;
 var PAD13 = 20;
 var NODE_W = 14;
 var NODE_GAP = 30;
-var LABEL_H3 = 30;
+var LABEL_H4 = 30;
 var MIN_PLOT_H = 320;
 var MIN_COL_GAP = 220;
 var CURVE_STEPS = 16;
@@ -26510,7 +26740,7 @@ function translateSankeyToOoxml(diagram, options2 = {}) {
     const w = Math.ceil(Math.max(estimateTextWidth(b.name, FONT_PX12), estimateTextWidth(formatValue2(b.value), FONT_PX12))) + 12;
     const right = b.x < canvasW / 2;
     const x = right ? b.x + NODE_W + 4 : b.x - 4 - w;
-    parts2.push(boxShape(nextId(), emu(x), emu(b.y + b.h / 2 - LABEL_H3 / 2), emu(w), emu(LABEL_H3), [b.name, formatValue2(b.value)], { color: "000000", align: right ? "left" : "right", noWrap: true }, FONT_PX12 - 1, s));
+    parts2.push(boxShape(nextId(), emu(x), emu(b.y + b.h / 2 - LABEL_H4 / 2), emu(w), emu(LABEL_H4), [b.name, formatValue2(b.value)], { color: "000000", align: right ? "left" : "right", noWrap: true }, FONT_PX12 - 1, s));
   }
   return wrapDrawingCanvas(parts2.join("\n"), canvasW, canvasH, nextId(), "Sankey diagram", options2);
 }
@@ -30689,7 +30919,7 @@ function glyphShape(id, x, y, w, h, g, fill, line2, lineEmu) {
   ].join("\n");
 }
 
-// packages/core/dist/diagrams/sequence/translator.js
+// packages/core/dist/diagrams/sequence/layout.js
 var PAD16 = 20;
 var FONT2 = 11;
 var SMALL2 = 10;
@@ -30698,22 +30928,21 @@ var NOTE_W = 130;
 var BAR_W = 10;
 var GAP_MIN = 140;
 var MSG_MAX_W = 240;
-var INK3 = "333333";
-var PART_FILL = "ECECFF";
-var PART_LINE = "9370DB";
 var STACK = 6;
 var BAND_M = 12;
 var DOT_R2 = 5;
+var SELF_LOOP_W2 = 30;
+var SELF_LOOP_H = 20;
 var isHex = (v) => v !== void 0 && /^[0-9A-Fa-f]{6}$/.test(v);
 var widest2 = (lines3, fontPx) => Math.max(0, ...lines3.map((l) => estimateTextWidth(l, fontPx)));
-function translateSequenceToOoxml(ast, options2 = {}) {
+function layoutSequence(ast, fontWidth = 1) {
   const n = ast.participants.length;
-  if (n === 0)
-    return noteParagraph("A sequence diagram needs at least one participant to render.");
+  const font = FONT2 * fontWidth;
+  const small = SMALL2 * fontWidth;
   const idx = new Map(ast.participants.map((p, i) => [p.id, i]));
   const at = (id) => idx.get(id) ?? 0;
-  const bw = ast.participants.map((p) => Math.min(180, Math.max(90, widest2(wrapText(p.label, FONT2, 160), FONT2) + 24)));
-  const boxLines = ast.participants.map((p, i) => wrapText(p.label, FONT2, bw[i] - 12).slice(0, 3));
+  const bw = ast.participants.map((p) => Math.min(180, Math.max(90, widest2(wrapText(p.label, font, 160), font) + 24)));
+  const boxLines = ast.participants.map((p, i) => wrapText(p.label, font, bw[i] - 12).slice(0, 3));
   const glyphs = ast.participants.map((p) => {
     const kind = glyphKind(p);
     return kind ? glyph(kind) : void 0;
@@ -30730,7 +30959,7 @@ function translateSequenceToOoxml(ast, options2 = {}) {
       return bw[i] / 2;
     return dir > 0 ? g.axis : g.w - g.axis;
   };
-  const msgLines = (text3, maxW) => text3 === "" ? [] : wrapText(text3, FONT2, maxW).slice(0, 5);
+  const msgLines = (text2, maxW) => text2 === "" ? [] : wrapText(text2, font, maxW).slice(0, 5);
   const gap = [];
   for (let i = 0; i < n - 1; i++)
     gap.push(Math.max(GAP_MIN, bw[i] / 2 + bw[i + 1] / 2 + 20));
@@ -30741,7 +30970,7 @@ function translateSequenceToOoxml(ast, options2 = {}) {
       const a = at(item.from);
       const b = at(item.to);
       if (a === b) {
-        const w = widest2(msgLines(item.text, 160), FONT2) + 60;
+        const w = widest2(msgLines(item.text, 160), font) + 60;
         if (a < n - 1)
           gap[a] = Math.max(gap[a], w);
         else
@@ -30749,7 +30978,7 @@ function translateSequenceToOoxml(ast, options2 = {}) {
       } else {
         const lo = Math.min(a, b);
         const hi = Math.max(a, b);
-        const need = (widest2(msgLines(item.text, MSG_MAX_W), FONT2) + 40) / (hi - lo);
+        const need = (widest2(msgLines(item.text, MSG_MAX_W), font) + 40) / (hi - lo);
         for (let g = lo; g < hi; g++)
           gap[g] = Math.max(gap[g], need);
       }
@@ -30780,9 +31009,9 @@ function translateSequenceToOoxml(ast, options2 = {}) {
     let inner = bw[lo] / 2 + bw[hi] / 2 + 2 * BAND_M;
     for (let g = lo; g < hi; g++)
       inner += gap[g];
-    const title = b.label === "" ? [] : wrapText(b.label, FONT2, Math.max(inner - 16, 160)).slice(0, 3);
-    const extra = Math.max(0, (widest2(title, FONT2) + 16 - inner) / 2);
-    return [{ lo, hi, title, color: isHex(b.color) ? tint(b.color, 0.55) : void 0, left: bw[lo] / 2 + BAND_M + extra, right: bw[hi] / 2 + BAND_M + extra }];
+    const title = b.label === "" ? [] : wrapText(b.label, font, Math.max(inner - 16, 160)).slice(0, 3);
+    const extra = Math.max(0, (widest2(title, font) + 16 - inner) / 2);
+    return [{ lo, hi, title, color: isHex(b.color) ? b.color : void 0, left: bw[lo] / 2 + BAND_M + extra, right: bw[hi] / 2 + BAND_M + extra }];
   });
   const reachRight = (i) => bands.find((b) => b.hi === i)?.right ?? bw[i] / 2;
   const reachLeft = (i) => bands.find((b) => b.lo === i)?.left ?? bw[i] / 2;
@@ -30811,8 +31040,8 @@ function translateSequenceToOoxml(ast, options2 = {}) {
       open.pop();
     } else if (item.type === "message" || item.type === "note") {
       const ids = item.type === "message" ? [item.from, item.to] : item.actors;
-      for (const s2 of open) {
-        const sp = spans.get(s2);
+      for (const s of open) {
+        const sp = spans.get(s);
         for (const id of ids) {
           sp.lo = Math.min(sp.lo, at(id));
           sp.hi = Math.max(sp.hi, at(id));
@@ -30820,36 +31049,14 @@ function translateSequenceToOoxml(ast, options2 = {}) {
       }
     }
   });
-  const groups = [];
-  const bg = [];
-  const framesXml = [];
-  const frameText = [];
-  const lifelines = [];
-  const bars = [];
-  const notes = [];
-  const msgs = [];
-  const boxes = [];
-  const nextId = createIdAllocator();
-  const ops = [];
-  const later = (fn) => void ops.push(fn);
-  const text2 = (layer, x, y2, w, lines3, opts = {}) => later((emu2, s2) => {
-    layer.push(boxShape(nextId(), emu2(x), emu2(y2), emu2(w), emu2(lines3.length * (opts.lineH ?? LINE_H7)), lines3, { color: opts.color ?? INK3, align: opts.align ?? "center", bold: opts.bold, italic: opts.italic, noWrap: true, fill: opts.fill, line: opts.line }, opts.fontPx ?? FONT2, s2));
-  });
-  const line2 = (layer, x1, y1, x2, y2, o = {}) => later((emu2, _s, thin2) => {
-    layer.push(connector(nextId(), emu2(x1), emu2(y1), emu2(x2), emu2(y2), o.color ?? "595959", thin2, o.dash ?? "solid", o.head ?? "none", o.headSize ?? "sm", o.tail ?? "none", o.tailSize ?? "sm"));
-  });
-  const box3 = (layer, x, y2, w, h, fill, stroke, name) => later((emu2) => void layer.push(rect(nextId(), emu2(x), emu2(y2), emu2(w), emu2(h), fill, stroke, name)));
-  const cross = (layer, x, y2, r) => {
-    line2(layer, x - r, y2 - r, x + r, y2 + r, { color: INK3 });
-    line2(layer, x - r, y2 + r, x + r, y2 - r, { color: INK3 });
-  };
+  const elements = [];
   const titleH = ast.title ? 30 : 0;
-  if (ast.title)
-    text2(msgs, 0, 6, W, [ast.title], { bold: true, fontPx: FONT2 + 3, lineH: 18 });
   const bandTop = titleH + PAD16 / 2;
   const topY = bandTop + bandTitleH;
   let y = topY + boxH + 24;
   const starts = ast.participants.map(() => []);
+  let barCount = 0;
+  const openBar = (i, from) => void starts[i]?.push({ id: ++barCount, y: from });
   const frames = [];
   const createTop = /* @__PURE__ */ new Map();
   const destroyAt = /* @__PURE__ */ new Map();
@@ -30861,9 +31068,13 @@ function translateSequenceToOoxml(ast, options2 = {}) {
     if (start === void 0)
       return;
     const level = starts[i]?.length ?? 0;
-    box3(bars, barX(i, level), start, BAR_W, Math.max(6, endY - start), "F2F2F2", INK3, "Activation");
+    elements.push({ type: "bar", id: start.id, participant: i, x: barX(i, level), y: start.y, w: BAR_W, h: Math.max(6, endY - start.y) });
   };
   const edge4 = (i) => (starts[i]?.length ?? 0) > 0 ? BAR_W / 2 + ((starts[i]?.length ?? 1) - 1) * 4 : 0;
+  const barOf = (key, i, instead) => {
+    const top = starts[i]?.[(starts[i]?.length ?? 0) - 1];
+    return top === void 0 || instead ? {} : { [key]: top.id };
+  };
   const closeFrame = () => {
     const f = frames.pop();
     const x0 = cx[f.lo] - 36 + f.depth * 6;
@@ -30872,20 +31083,7 @@ function translateSequenceToOoxml(ast, options2 = {}) {
     const parent = frames[frames.length - 1];
     if (parent)
       parent.right = Math.max(parent.right, x1 + 6);
-    if (f.kind === "rect") {
-      box3(bg, x0, f.startY, x1 - x0, h, f.color ? tint(f.color, 0.55) : "EFEFEF", void 0, "Background");
-      return;
-    }
-    box3(framesXml, x0, f.startY, x1 - x0, h, void 0, "7F7F7F", `Block ${f.kind}`);
-    const tagW = estimateTextWidth(f.kind, SMALL2) + 16;
-    text2(frameText, x0, f.startY, tagW, [f.kind], { fontPx: SMALL2, bold: true, fill: "E6E6E6", line: "7F7F7F", lineH: 16 });
-    if (f.label)
-      text2(frameText, x0 + tagW + 6, f.startY, x1 - x0 - tagW - 12, [`[${f.label}]`], { align: "left", fontPx: SMALL2, lineH: 16 });
-    for (const d of f.dividers) {
-      line2(framesXml, x0, d.y, x1, d.y, { color: "7F7F7F", dash: "dash" });
-      if (d.label)
-        text2(frameText, x0 + 6, d.y + 2, x1 - x0 - 12, [`[${d.label}]`], { align: "left", fontPx: SMALL2, lineH: 14 });
-    }
+    elements.push({ type: "frame", kind: f.kind, label: f.label, ...f.color === void 0 ? {} : { color: f.color }, x: x0, y: f.startY, w: x1 - x0, h, tagW: widest2([f.kind], small) + 16, dividers: f.dividers });
   };
   ast.items.forEach((item, k) => {
     switch (item.type) {
@@ -30896,20 +31094,19 @@ function translateSequenceToOoxml(ast, options2 = {}) {
         pendingDestroy.add(at(item.actor));
         break;
       case "activate":
-        starts[at(item.actor)]?.push(y);
+        openBar(at(item.actor), y);
         break;
       case "deactivate":
-        closeBar(at(item.actor), Math.max(y - 8, (starts[at(item.actor)]?.[(starts[at(item.actor)]?.length ?? 1) - 1] ?? 0) + 6));
+        closeBar(at(item.actor), Math.max(y - 8, (starts[at(item.actor)]?.[(starts[at(item.actor)]?.length ?? 1) - 1]?.y ?? 0) + 6));
         break;
       case "note": {
         const i = at(item.actors[0] ?? "");
         const j = item.placement === "over" && item.actors[1] !== void 0 ? at(item.actors[1]) : i;
         const w = item.placement === "over" ? Math.max(NOTE_W, Math.abs(cx[j] - cx[i]) + 20) : NOTE_W;
         const x = item.placement === "left" ? cx[i] - 10 - w : item.placement === "right" ? cx[i] + 10 : Math.min(cx[i], cx[j]) - (w - Math.abs(cx[j] - cx[i])) / 2;
-        const lines3 = wrapText(item.text, SMALL2, w - 12).slice(0, 8);
+        const lines3 = wrapText(item.text, small, w - 12).slice(0, 8);
         const h = Math.max(1, lines3.length) * 12 + 10;
-        box3(notes, x, y, w, h, "FFF2A8", "BFA900", "Note");
-        text2(notes, x + 6, y + 5, w - 12, lines3, { align: "left", fontPx: SMALL2, lineH: 12 });
+        elements.push({ type: "note", from: Math.min(i, j), to: Math.max(i, j), x, y, w, h, lines: lines3 });
         y += h + 10;
         break;
       }
@@ -30939,7 +31136,7 @@ function translateSequenceToOoxml(ast, options2 = {}) {
         const textH = lines3.length * LINE_H7;
         const arrowY = y + textH + 8;
         if (item.activate)
-          starts[b]?.push(arrowY);
+          openBar(b, arrowY);
         const created = pendingCreate.has(b) && !self2;
         if (created) {
           createTop.set(b, arrowY - headAnchor(b));
@@ -30949,55 +31146,43 @@ function translateSequenceToOoxml(ast, options2 = {}) {
         const dotTo = (item.central === "to" || item.central === "both") && !created;
         const xFrom = cx[a] + dir * (dotFrom ? DOT_R2 : edge4(a));
         const xTo = created ? cx[b] - dir * headReach(b, dir) : cx[b] - dir * (dotTo ? DOT_R2 : edge4(b));
-        const dot3 = (x, at2) => later((emu2) => void msgs.push(ellipse(nextId(), emu2(x - DOT_R2), emu2(at2 - DOT_R2), emu2(2 * DOT_R2), emu2(2 * DOT_R2), INK3)));
-        const dash = item.dashed ? "dash" : "solid";
-        const headKind = item.head === "arrow" || item.head === "open" ? "triangle" : "none";
-        const headSize = item.head === "open" ? "sm" : "lg";
-        if (self2) {
-          const x0 = cx[a] + edge4(a);
-          line2(msgs, x0, arrowY, x0 + 30, arrowY, { dash });
-          line2(msgs, x0 + 30, arrowY, x0 + 30, arrowY + 20, { dash });
-          line2(msgs, x0 + 30, arrowY + 20, x0, arrowY + 20, { dash, tail: headKind, tailSize: headSize });
-          if (item.head === "cross")
-            cross(msgs, x0 + 4, arrowY + 20, 4);
-          if (dotFrom)
-            dot3(cx[a], arrowY);
-          if (dotTo)
-            dot3(cx[a], arrowY + 20);
-          if (lines3.length > 0) {
-            const textW = Math.max(...lines3.map((l) => estimateTextWidth(l, FONT2))) + 4;
-            text2(msgs, x0 + 36, y, textW, lines3, { align: "left" });
-            for (const f of frames)
-              f.right = Math.max(f.right, x0 + 36 + textW + 8);
-          }
-        } else {
-          line2(msgs, xFrom, arrowY, xTo, arrowY, { dash, tail: headKind, tailSize: headSize, head: item.both ? "triangle" : "none", headSize });
-          if (item.head === "cross")
-            cross(msgs, xTo - dir * 5, arrowY, 4);
-          if (dotFrom)
-            dot3(cx[a], arrowY);
-          if (dotTo)
-            dot3(cx[b], arrowY);
-          if (lines3.length > 0) {
-            const w = Math.max(Math.abs(xTo - xFrom) - 8, widest2(lines3, FONT2) + 8);
-            text2(msgs, (xFrom + xTo) / 2 - w / 2, y, w, lines3);
-          }
-        }
-        if (item.number !== void 0) {
-          const bx = self2 ? xFrom + 8 : xFrom + dir * (dotFrom ? 14 : 10);
-          later((emu2) => void msgs.push(ellipse(nextId(), emu2(bx - 7), emu2(arrowY - 7), emu2(14), emu2(14), INK3)));
-          text2(msgs, bx - 7, arrowY - 7, 14, [String(item.number)], { bold: true, color: "FFFFFF", fontPx: 8, lineH: 14 });
-        }
+        const x0 = cx[a] + edge4(a);
+        const textW = self2 ? widest2(lines3, font) + 4 : Math.max(Math.abs(xTo - xFrom) - 8, widest2(lines3, font) + 8);
+        const textX = self2 ? x0 + SELF_LOOP_W2 + 6 : (xFrom + xTo) / 2 - textW / 2;
+        if (self2 && lines3.length > 0)
+          for (const f of frames)
+            f.right = Math.max(f.right, textX + textW + 8);
+        elements.push({
+          type: "message",
+          from: a,
+          to: b,
+          self: self2,
+          dir,
+          ...barOf("fromBar", a, dotFrom),
+          ...barOf("toBar", b, dotTo || created),
+          x1: self2 ? x0 : xFrom,
+          x2: self2 ? x0 : xTo,
+          y: arrowY,
+          created,
+          dashed: item.dashed,
+          head: item.head,
+          both: item.both,
+          dotFrom,
+          dotTo,
+          text: { x: textX, y, w: textW, lines: lines3 },
+          // Clear of a central connection's dot, or of an arrowhead, at the sender.
+          ...item.number === void 0 ? {} : { number: { value: item.number, x: self2 ? xFrom + 8 : xFrom + dir * (item.both ? 22 : dotFrom ? 14 : 10) } }
+        });
         if (item.deactivate)
           closeBar(a, arrowY);
         for (const who of [a, b]) {
           if (pendingDestroy.has(who)) {
             destroyAt.set(who, arrowY);
             pendingDestroy.delete(who);
-            cross(msgs, cx[who], arrowY, 7);
+            elements.push({ type: "end", participant: who, x: cx[who], y: arrowY });
           }
         }
-        y = Math.max(self2 ? arrowY + 20 + 14 : arrowY + 14, created ? arrowY - headAnchor(b) + headH[b] + 8 : 0);
+        y = Math.max(self2 ? arrowY + SELF_LOOP_H + 14 : arrowY + 14, created ? arrowY - headAnchor(b) + headH[b] + 8 : 0);
         break;
       }
     }
@@ -31007,21 +31192,146 @@ function translateSequenceToOoxml(ast, options2 = {}) {
   const bottomY = y + 6;
   const bandBottom = bottomY + boxH + (bands.length > 0 ? 8 : 0);
   const H = bandBottom + PAD16;
-  for (const b of bands) {
-    const x0 = cx[b.lo] - b.left;
-    const x1 = cx[b.hi] + b.right;
-    box3(groups, x0, bandTop, x1 - x0, bandBottom - bandTop, b.color, b.color ? void 0 : "BFBFBF", "Participant group");
-    if (b.title.length > 0)
-      text2(groups, x0, bandTop + 5, x1 - x0, b.title);
+  return {
+    width: W,
+    height: H,
+    columns: ast.participants.map((_, i) => {
+      const g = glyphs[i];
+      return {
+        cx: cx[i],
+        headW: bw[i],
+        headH: headH[i],
+        // At the top, every head ends where the lifelines start; a late-created one where its message points.
+        top: createTop.get(i) ?? topY + boxH - headH[i],
+        lines: boxLines[i],
+        ...g ? { glyph: g } : {},
+        end: destroyAt.get(i) ?? bottomY,
+        destroyed: destroyAt.has(i),
+        openBars: (starts[i] ?? []).map((start) => ({ type: "bar", id: start.id, participant: i, x: barX(i, 0), y: start.y, w: BAR_W, h: Math.max(6, bottomY - 10 - start.y) }))
+      };
+    }),
+    bands: bands.map((b) => {
+      const x = cx[b.lo] - b.left;
+      return { lo: b.lo, hi: b.hi, x, y: bandTop, w: cx[b.hi] + b.right - x, h: bandBottom - bandTop, title: b.title, ...b.color === void 0 ? {} : { color: b.color } };
+    }),
+    elements,
+    bottomHeads: bottomY
+  };
+}
+
+// packages/core/dist/diagrams/sequence/translator.js
+var INK3 = "333333";
+var PART_FILL = "ECECFF";
+var PART_LINE = "9370DB";
+function translateSequenceToOoxml(ast, options2 = {}) {
+  const n = ast.participants.length;
+  if (n === 0)
+    return noteParagraph("A sequence diagram needs at least one participant to render.");
+  const placed = layoutSequence(ast);
+  const { width: W, height: H } = placed;
+  const groups = [];
+  const bg = [];
+  const framesXml = [];
+  const frameText = [];
+  const lifelines = [];
+  const bars = [];
+  const notes = [];
+  const msgs = [];
+  const boxes = [];
+  const nextId = createIdAllocator();
+  const ops = [];
+  const later = (fn) => void ops.push(fn);
+  const text2 = (layer, x, y, w, lines3, opts = {}) => later((emu2, s2) => {
+    layer.push(boxShape(nextId(), emu2(x), emu2(y), emu2(w), emu2(lines3.length * (opts.lineH ?? LINE_H7)), lines3, { color: opts.color ?? INK3, align: opts.align ?? "center", bold: opts.bold, italic: opts.italic, noWrap: true, fill: opts.fill, line: opts.line }, opts.fontPx ?? FONT2, s2));
+  });
+  const line2 = (layer, x1, y1, x2, y2, o = {}) => later((emu2, _s, thin2) => {
+    layer.push(connector(nextId(), emu2(x1), emu2(y1), emu2(x2), emu2(y2), o.color ?? "595959", thin2, o.dash ?? "solid", o.head ?? "none", o.headSize ?? "sm", o.tail ?? "none", o.tailSize ?? "sm"));
+  });
+  const box3 = (layer, x, y, w, h, fill, stroke, name) => later((emu2) => void layer.push(rect(nextId(), emu2(x), emu2(y), emu2(w), emu2(h), fill, stroke, name)));
+  const cross = (layer, x, y, r) => {
+    line2(layer, x - r, y - r, x + r, y + r, { color: INK3 });
+    line2(layer, x - r, y + r, x + r, y - r, { color: INK3 });
+  };
+  if (ast.title)
+    text2(msgs, 0, 6, W, [ast.title], { bold: true, fontPx: FONT2 + 3, lineH: 18 });
+  const drawBar = (b) => box3(bars, b.x, b.y, b.w, b.h, "F2F2F2", INK3, "Activation");
+  const drawFrame = (f) => {
+    if (f.kind === "rect") {
+      box3(bg, f.x, f.y, f.w, f.h, f.color ? tint(f.color, 0.55) : "EFEFEF", void 0, "Background");
+      return;
+    }
+    box3(framesXml, f.x, f.y, f.w, f.h, void 0, "7F7F7F", `Block ${f.kind}`);
+    text2(frameText, f.x, f.y, f.tagW, [f.kind], { fontPx: SMALL2, bold: true, fill: "E6E6E6", line: "7F7F7F", lineH: 16 });
+    if (f.label)
+      text2(frameText, f.x + f.tagW + 6, f.y, f.w - f.tagW - 12, [`[${f.label}]`], { align: "left", fontPx: SMALL2, lineH: 16 });
+    for (const d of f.dividers) {
+      line2(framesXml, f.x, d.y, f.x + f.w, d.y, { color: "7F7F7F", dash: "dash" });
+      if (d.label)
+        text2(frameText, f.x + 6, d.y + 2, f.w - 12, [`[${d.label}]`], { align: "left", fontPx: SMALL2, lineH: 14 });
+    }
+  };
+  const drawMessage = (m) => {
+    const dot3 = (x, at) => later((emu2) => void msgs.push(ellipse(nextId(), emu2(x - DOT_R2), emu2(at - DOT_R2), emu2(2 * DOT_R2), emu2(2 * DOT_R2), INK3)));
+    const cxFrom = placed.columns[m.from].cx;
+    const cxTo = placed.columns[m.to].cx;
+    const dash = m.dashed ? "dash" : "solid";
+    const headKind = m.head === "arrow" || m.head === "open" ? "triangle" : "none";
+    const headSize = m.head === "open" ? "sm" : "lg";
+    const endY = m.self ? m.y + SELF_LOOP_H : m.y;
+    if (m.self) {
+      const right = m.x1 + SELF_LOOP_W2;
+      line2(msgs, m.x1, m.y, right, m.y, { dash });
+      line2(msgs, right, m.y, right, endY, { dash });
+      line2(msgs, right, endY, m.x2, endY, { dash, tail: headKind, tailSize: headSize });
+      if (m.head === "cross")
+        cross(msgs, m.x2 + 4, endY, 4);
+    } else {
+      line2(msgs, m.x1, m.y, m.x2, m.y, { dash, tail: headKind, tailSize: headSize, head: m.both ? "triangle" : "none", headSize });
+      if (m.head === "cross")
+        cross(msgs, m.x2 - m.dir * 5, m.y, 4);
+    }
+    if (m.dotFrom)
+      dot3(cxFrom, m.y);
+    if (m.dotTo)
+      dot3(cxTo, endY);
+    if (m.text.lines.length > 0)
+      text2(msgs, m.text.x, m.text.y, m.text.w, m.text.lines, m.self ? { align: "left" } : {});
+    if (m.number) {
+      const { value, x } = m.number;
+      later((emu2) => void msgs.push(ellipse(nextId(), emu2(x - 7), emu2(m.y - 7), emu2(14), emu2(14), INK3)));
+      text2(msgs, x - 7, m.y - 7, 14, [String(value)], { bold: true, color: "FFFFFF", fontPx: 8, lineH: 14 });
+    }
+  };
+  for (const e of placed.elements) {
+    switch (e.type) {
+      case "bar":
+        drawBar(e);
+        break;
+      case "note":
+        box3(notes, e.x, e.y, e.w, e.h, "FFF2A8", "BFA900", "Note");
+        text2(notes, e.x + 6, e.y + 5, e.w - 12, e.lines, { align: "left", fontPx: SMALL2, lineH: 12 });
+        break;
+      case "frame":
+        drawFrame(e);
+        break;
+      case "message":
+        drawMessage(e);
+        break;
+      case "end":
+        cross(msgs, e.x, e.y, 7);
+        break;
+    }
   }
-  const head = (p, i, top) => {
-    const w = bw[i];
-    const h = headH[i];
-    const x = cx[i] - w / 2;
-    const lines3 = boxLines[i];
-    const g = glyphs[i];
+  for (const b of placed.bands) {
+    box3(groups, b.x, b.y, b.w, b.h, b.color ? tint(b.color, 0.55) : void 0, b.color ? void 0 : "BFBFBF", "Participant group");
+    if (b.title.length > 0)
+      text2(groups, b.x, b.y + 5, b.w, b.title);
+  }
+  const head = (p, c, top) => {
+    const { headW: w, headH: h, lines: lines3, glyph: g } = c;
+    const x = c.cx - w / 2;
     if (g) {
-      const gx = cx[i] - g.axis;
+      const gx = c.cx - g.axis;
       const gy = top + GLYPH_BAND - g.h;
       later((emu2, _s, thin2) => void bg.push(glyphShape(nextId(), emu2(gx), emu2(gy), emu2(g.w), emu2(g.h), g, PART_FILL, PART_LINE, thin2)));
       text2(boxes, x, top + GLYPH_BAND + 4, w, lines3, { lineH: 14 });
@@ -31043,14 +31353,12 @@ function translateSequenceToOoxml(ast, options2 = {}) {
     text2(boxes, x, top + (h - lines3.length * 14) / 2, w, lines3, { lineH: 14 });
   };
   ast.participants.forEach((p, i) => {
-    const topBoxY = createTop.get(i) ?? topY + boxH - headH[i];
-    head(p, i, topBoxY);
-    const destroyed = destroyAt.get(i);
-    if (destroyed === void 0)
-      head(p, i, bottomY);
-    line2(lifelines, cx[i], topBoxY + headH[i], cx[i], destroyed ?? bottomY, { color: "999999", dash: "dash" });
-    for (const start of starts[i] ?? [])
-      box3(bars, barX(i, 0), start, BAR_W, Math.max(6, bottomY - 10 - start), "F2F2F2", INK3, "Activation");
+    const c = placed.columns[i];
+    head(p, c, c.top);
+    if (!c.destroyed)
+      head(p, c, placed.bottomHeads);
+    line2(lifelines, c.cx, c.top + c.headH, c.cx, c.end, { color: "999999", dash: "dash" });
+    c.openBars.forEach(drawBar);
   });
   const { scale: s } = scaledExtent(W, H, options2);
   const emu = (v) => scalePt3(v, s);
@@ -31764,6 +32072,35 @@ function lateralRoutesOf2(flowchart2, layout2, escape) {
     gap: LANE_GAP_PX
   });
 }
+var SAME_CORRIDOR_PX = 12;
+function straightenedLinks(flowchart2, layout2, lateral, escape) {
+  const attachBox = attachBoxResolver(flowchart2, layout2);
+  const links = flowchart2.edges.flatMap((edge4, index) => {
+    const from = attachBox(edge4.from);
+    const to = attachBox(edge4.to);
+    if (edge4.type === "invisible" || edge4.from === edge4.to || lateral.has(index) || !from || !to)
+      return [];
+    const obstacles = otherBoxesOf2(layout2, edge4);
+    const { start, end } = chooseGluePoints(from, to, obstacles, flowchart2.direction, escape);
+    const runs = segments(elbowRoute2(from, start, to, end, escape));
+    const [a, b] = [gluePoint(from, start), gluePoint(to, end)];
+    return [{ index, edge: edge4, runs, straight: () => !obstacles.some((box3) => segmentCrossesBox(a, b, box3)) }];
+  });
+  const straightened = /* @__PURE__ */ new Set();
+  links.forEach((one, i) => {
+    for (const other of links.slice(i + 1)) {
+      const ends = [other.edge.from, other.edge.to];
+      if (ends.includes(one.edge.from) || ends.includes(one.edge.to))
+        continue;
+      if (!one.runs.some((s) => other.runs.some((t) => runAlong(s[0], s[1], t[0], t[1], SAME_CORRIDOR_PX))))
+        continue;
+      for (const link of [one, other])
+        if (link.straight())
+          straightened.add(link.index);
+    }
+  });
+  return straightened;
+}
 
 // packages/core/dist/translator/flowchart-geometry.js
 function subgraphsOuterFirst(flowchart2) {
@@ -31971,6 +32308,7 @@ function translateToOdf(flowchart2, dagreLayout, options2) {
   const prefix = options2.idPrefix;
   const sheet = new StyleSheet(prefix);
   const { layout: layout2, routes: lateral } = withLateralRoutes(dagreLayout, lateralRoutesOf2(flowchart2, dagreLayout, STUB_PX * WRITER_LINE_SPACING_DRAWN));
+  const straightened = straightenedLinks(flowchart2, layout2, lateral, STUB_PX * WRITER_LINE_SPACING_DRAWN);
   const origin = boundsOf(layout2);
   const widthEmu = Math.max(1, (origin.maxX - origin.minX) * EMU_PER_PX);
   const heightEmu = Math.max(1, (origin.maxY - origin.minY) * EMU_PER_PX);
@@ -32038,9 +32376,10 @@ function translateToOdf(flowchart2, dagreLayout, options2) {
     const p1 = gluePoint(a, start);
     const p2 = gluePoint(b, end);
     const stubPx = around ? around.gap * scale3 / WRITER_LINE_SPACING_DRAWN : void 0;
-    const route = around ? around.points.map(placePoint) : elbowRoute2(a, start, b, end, escape);
+    const straight = straightened.has(i);
+    const route = around ? around.points.map(placePoint) : straight ? [p1, p2] : elbowRoute2(a, start, b, end, escape);
     const style3 = sheet.graphic(edgeGraphicProperties(edge4, linePt, scale3, connectorLabelAnchor(route), stubPx));
-    parts2.push(`<draw:connector draw:style-name="${style3}" draw:name="${name}" draw:type="standard" svg:x1="${cm(p1.x)}" svg:y1="${cm(p1.y)}" svg:x2="${cm(p2.x)}" svg:y2="${cm(p2.y)}" svg:viewBox="0 0 ${Math.max(1, hmm(Math.abs(p2.x - p1.x)))} ${Math.max(1, hmm(Math.abs(p2.y - p1.y)))}" draw:start-shape="${fromId}" draw:start-glue-point="${figureGlue(edge4.from, start)}" draw:end-shape="${toId}" draw:end-glue-point="${figureGlue(edge4.to, end)}">${text2}</draw:connector>`);
+    parts2.push(`<draw:connector draw:style-name="${style3}" draw:name="${name}" draw:type="${straight ? "line" : "standard"}" svg:x1="${cm(p1.x)}" svg:y1="${cm(p1.y)}" svg:x2="${cm(p2.x)}" svg:y2="${cm(p2.y)}" svg:viewBox="0 0 ${Math.max(1, hmm(Math.abs(p2.x - p1.x)))} ${Math.max(1, hmm(Math.abs(p2.y - p1.y)))}" draw:start-shape="${fromId}" draw:start-glue-point="${figureGlue(edge4.from, start)}" draw:end-shape="${toId}" draw:end-glue-point="${figureGlue(edge4.to, end)}">${text2}</draw:connector>`);
   });
   const fragment = `<text:p><draw:g draw:name="${escapeXml(`Mermaid flowchart ${prefix}`)}" text:anchor-type="as-char" svg:y="0cm">` + parts2.join("") + "</draw:g></text:p>";
   return { fragment, automaticStyles: sheet.styles };
@@ -32183,24 +32522,28 @@ function linesHtml(lines3) {
 function vertex(id, parent, valueHtml, style3, box3, extra = "") {
   return `<mxCell id="${id}" value="${escapeXml(valueHtml)}" style="${escapeXml(style3)}" vertex="1" parent="${parent}"${extra}><mxGeometry x="${px(box3.x)}" y="${px(box3.y)}" width="${px(Math.max(1, box3.width))}" height="${px(Math.max(1, box3.height))}" as="geometry"/></mxCell>`;
 }
-function edge3(id, parent, valueHtml, style3, source, target, points = [], labelAt) {
+function edge3(id, parent, valueHtml, style3, source, target, points = [], labelAt, labelOffset) {
   const pointsXml = points.length > 0 ? `<Array as="points">${points.map((p) => `<mxPoint x="${px(p.x)}" y="${px(p.y)}"/>`).join("")}</Array>` : "";
-  return `<mxCell id="${id}" value="${escapeXml(valueHtml)}" style="${escapeXml(style3)}" edge="1" parent="${parent}" source="${source}" target="${target}"><mxGeometry${labelAt === void 0 ? "" : ` x="${px(Math.max(-1, Math.min(1, labelAt)))}"`} relative="1" as="geometry">${pointsXml}</mxGeometry></mxCell>`;
+  const offsetXml = labelOffset ? `<mxPoint x="${px(labelOffset.x)}" y="${px(labelOffset.y)}" as="offset"/>` : "";
+  return `<mxCell id="${id}" value="${escapeXml(valueHtml)}" style="${escapeXml(style3)}" edge="1" parent="${parent}" source="${source}" target="${target}"><mxGeometry${labelAt === void 0 ? "" : ` x="${px(Math.max(-1, Math.min(1, labelAt)))}"`} relative="1" as="geometry">${pointsXml}${offsetXml}</mxGeometry></mxCell>`;
 }
 function edgeLabel(id, edgeId, valueHtml, style3, at, offset) {
   return `<mxCell id="${id}" value="${escapeXml(valueHtml)}" style="${escapeXml(style3)}" vertex="1" connectable="0" parent="${edgeId}"><mxGeometry x="${px(Math.max(-1, Math.min(1, at)))}" relative="1" as="geometry"><mxPoint x="${px(offset.x)}" y="${px(offset.y)}" as="offset"/></mxGeometry></mxCell>`;
 }
-function groupStyle(titleFontPx) {
+function edgeBadge(id, edgeId, valueHtml, style3, size2, offset) {
+  return `<mxCell id="${id}" value="${escapeXml(valueHtml)}" style="${escapeXml(style3)}" vertex="1" connectable="0" parent="${edgeId}"><mxGeometry x="-1" width="${px(size2)}" height="${px(size2)}" relative="1" as="geometry"><mxPoint x="${px(offset.x)}" y="${px(offset.y)}" as="offset"/></mxGeometry></mxCell>`;
+}
+function groupStyle(titleFontPx, colours = {}) {
   return [
     "rounded=0",
     "whiteSpace=wrap",
     "html=1",
     "container=1",
     "dashed=1",
-    `fillColor=#${GROUP_FILL3}`,
-    "fillOpacity=40",
-    `strokeColor=#${GROUP_LINE2}`,
-    "fontColor=#000000",
+    `fillColor=#${colours.fill ?? GROUP_FILL3}`,
+    ...colours.fill === void 0 ? ["fillOpacity=40"] : [],
+    `strokeColor=#${colours.line ?? GROUP_LINE2}`,
+    `fontColor=#${colours.text ?? "000000"}`,
     `fontSize=${titleFontPx}`,
     "verticalAlign=top",
     "align=center"
@@ -32225,7 +32568,7 @@ var NOTE_FILL3 = "FFF5AD";
 var NOTE_LINE3 = "AAAA33";
 var TITLE_FONT_PX4 = 14;
 var MEMBER_FONT_PX2 = 12;
-var LABEL_FONT_PX5 = 11;
+var LABEL_FONT_PX4 = 11;
 var NAMESPACE_FONT_PX = 13;
 var ROW_H7 = 20;
 var TITLE_H9 = 30;
@@ -32247,16 +32590,16 @@ var LINE_BY_TYPE = {
 function memberDisplay2(m) {
   return m.visibility ? `${m.visibility}${m.text}` : m.text;
 }
-function textWidth4(text2, fontPx) {
+function textWidth5(text2, fontPx) {
   return estimateTextWidth(text2, fontPx) * DRAWIO_FONT_WIDTH;
 }
 function boxSizeFor3(box3) {
   const annotation = box3.annotations?.[0];
-  let width = textWidth4(box3.label, TITLE_FONT_PX4) + 2 * PAD_X7 + 16;
+  let width = textWidth5(box3.label, TITLE_FONT_PX4) + 2 * PAD_X7 + 16;
   if (annotation !== void 0)
-    width = Math.max(width, textWidth4(`\xAB${annotation}\xBB`, TITLE_FONT_PX4) + 2 * PAD_X7);
+    width = Math.max(width, textWidth5(`\xAB${annotation}\xBB`, TITLE_FONT_PX4) + 2 * PAD_X7);
   for (const m of [...box3.attributes, ...box3.methods])
-    width = Math.max(width, textWidth4(memberDisplay2(m), MEMBER_FONT_PX2) + 2 * PAD_X7 + 8);
+    width = Math.max(width, textWidth5(memberDisplay2(m), MEMBER_FONT_PX2) + 2 * PAD_X7 + 8);
   const both = box3.attributes.length > 0 && box3.methods.length > 0;
   const titleH = annotation === void 0 ? TITLE_H9 : ANNOTATED_TITLE_H;
   const attrH = box3.attributes.length * ROW_H7 + (both ? DIVIDER_H : 0);
@@ -32320,7 +32663,7 @@ function relationStyle(type, markerEnd, attachment) {
     ...end("start", markerEnd === "from" || markerEnd === "both"),
     ...end("end", markerEnd === "to" || markerEnd === "both"),
     "fontColor=#000000",
-    `fontSize=${LABEL_FONT_PX5}`,
+    `fontSize=${LABEL_FONT_PX4}`,
     "labelBackgroundColor=#FFFFFF"
   ];
   if (kind.dashed)
@@ -32370,7 +32713,7 @@ function translateClassDiagramToDrawio(chart, options2) {
     if (!c)
       continue;
     const u = away(itf.classId, c);
-    const nameWidth = textWidth4(itf.label, MEMBER_FONT_PX2);
+    const nameWidth = textWidth5(itf.label, MEMBER_FONT_PX2);
     const reach = LOLLIPOP_D / 2 + LOLLIPOP_LABEL_GAP;
     extend(c.x - LOLLIPOP_D / 2 - (Math.abs(u.x) > Math.abs(u.y) && u.x < 0 ? reach + nameWidth : 0), c.y - LOLLIPOP_D / 2 - (Math.abs(u.x) <= Math.abs(u.y) && u.y < 0 ? reach + 16 : 0));
   }
@@ -32456,7 +32799,7 @@ function translateClassDiagramToDrawio(chart, options2) {
       const ux = (other.x - end.x) / length;
       const uy = (other.y - end.y) / length;
       const offset = { x: ux * CARDINALITY_ALONG - uy * CARDINALITY_ASIDE, y: uy * CARDINALITY_ALONG + ux * CARDINALITY_ASIDE };
-      cells.push(edgeLabel(`${id}${suffix}`, id, textHtml(text2), `edgeLabel;html=1;resizable=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=${LABEL_FONT_PX5};labelBackgroundColor=none;`, at, offset));
+      cells.push(edgeLabel(`${id}${suffix}`, id, textHtml(text2), `edgeLabel;html=1;resizable=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=${LABEL_FONT_PX4};labelBackgroundColor=none;`, at, offset));
     }
   });
   (chart.notes ?? []).forEach((note3, i) => {
@@ -32479,6 +32822,507 @@ function translateClassDiagramToDrawio(chart, options2) {
   return graphModel(cells);
 }
 
+// packages/core/dist/diagrams/state-diagram/drawio-translator.js
+var LINE_COLOR8 = "2F5496";
+var FILL4 = "D9E2F3";
+var NOTE_FILL4 = "FFF5AD";
+var NOTE_LINE4 = "AAAA33";
+var METRICS3 = { labelPx: 12, descriptionPx: 12, transitionPx: 11, notePx: 11, fontWidth: 1.12 };
+var DIVIDER_H2 = 8;
+function lookKeys(node3, bold) {
+  const fill = validateHexColor(node3.fill, FILL4);
+  const fontStyle = (node3.bold ?? bold ? 1 : 0) + (node3.italic ? 2 : 0);
+  return [
+    `fillColor=#${fill}`,
+    `strokeColor=#${validateHexColor(node3.stroke, LINE_COLOR8)}`,
+    `fontColor=#${validateHexColor(node3.textColor, textColorFor(fill))}`,
+    `fontSize=${METRICS3.labelPx}`,
+    `fontStyle=${fontStyle}`
+  ];
+}
+function stateCell(node3) {
+  const style3 = (...keys) => `${keys.join(";")};`;
+  switch (node3.kind) {
+    case "start":
+      return { html: "", style: style3("ellipse", "html=1", "fillColor=#000000", "strokeColor=#000000") };
+    case "end":
+      return { html: "", style: style3("ellipse", "shape=endState", "html=1", "fillColor=#000000", "strokeColor=#000000") };
+    case "choice":
+      return { html: "", style: style3("rhombus", "html=1", ...lookKeys(node3, false)) };
+    case "fork":
+    case "join":
+      return { html: "", style: style3("rounded=0", "html=1", "fillColor=#000000", "strokeColor=none") };
+    default: {
+      const box3 = ["rounded=1", "whiteSpace=wrap", "html=1"];
+      const description = node3.description ?? [];
+      if (description.length === 0)
+        return { html: linesHtml(lines(node3.label)), style: style3(...box3, ...lookKeys(node3, false)) };
+      const name = node3.bold ?? true ? `<b>${linesHtml(lines(node3.label))}</b>` : linesHtml(lines(node3.label));
+      return { html: `${name}<br>${linesHtml(description)}`, style: style3(...box3, ...lookKeys({ ...node3, bold: false }, false)) };
+    }
+  }
+}
+function compositeStyle(node3) {
+  const keys = ["swimlane", "rounded=1", "arcSize=8", "whiteSpace=wrap", "html=1", `startSize=${COMPOSITE_TITLE_H + extraLabelHeight(node3.label)}`];
+  return `${[...keys, "swimlaneFillColor=#FFFFFF", ...lookKeys(node3, true)].join(";")};`;
+}
+function transitionStyle(route, from, to) {
+  const keys = ["html=1", "rounded=0", `strokeColor=#${LINE_COLOR8}`, "endArrow=block", "endFill=1", "endSize=6", "fontColor=#000000", `fontSize=${METRICS3.transitionPx}`, "labelBackgroundColor=none"];
+  const fixed = (exit, entry) => [
+    `exitX=${ratio(exit.x)}`,
+    `exitY=${ratio(exit.y)}`,
+    "exitDx=0",
+    "exitDy=0",
+    `entryX=${ratio(entry.x)}`,
+    `entryY=${ratio(entry.y)}`,
+    "entryDx=0",
+    "entryDy=0"
+  ];
+  const within = (p, f) => ({ x: (p.x - f.x) / f.width, y: (p.y - f.y) / f.height });
+  if (route.path.length === 0)
+    keys.push("edgeStyle=loopEdgeStyle", "direction=west", `segment=${SELF_LOOP_W / 2}`);
+  if (route.shifted)
+    keys.push(...fixed(within(route.path[0], from), within(route.path[route.path.length - 1], to)));
+  return `${keys.join(";")};`;
+}
+function nearestFraction(path, p) {
+  let best = 0.5;
+  let bestDistance = Infinity;
+  let before = 0;
+  let total = 0;
+  const lengths = path.slice(1).map((b, i) => Math.hypot(b.x - path[i].x, b.y - path[i].y));
+  for (const length of lengths)
+    total += length;
+  if (total === 0)
+    return best;
+  lengths.forEach((length, i) => {
+    const a = path[i];
+    const b = path[i + 1];
+    const t = length === 0 ? 0 : Math.min(1, Math.max(0, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (length * length)));
+    const distance = Math.hypot(a.x + t * (b.x - a.x) - p.x, a.y + t * (b.y - a.y) - p.y);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = (before + t * length) / total;
+    }
+    before += length;
+  });
+  return best;
+}
+function labelSpot(route, from) {
+  const box3 = route.label;
+  if (!box3)
+    return void 0;
+  const label = { x: box3.x + box3.width / 2, y: box3.y + box3.height / 2 };
+  const loop = { x: from.x + from.width + SELF_LOOP_W, y: from.y + from.height / 2 };
+  const fraction = route.path.length === 0 ? 0.5 : nearestFraction(route.path, label);
+  const point = route.path.length === 0 ? loop : pointAlongPath(route.path, fraction);
+  return { at: 2 * fraction - 1, offset: { x: label.x - point.x, y: label.y - point.y } };
+}
+function translateStateDiagramToDrawio(chart, limits = {}) {
+  if (chart.states.length === 0)
+    return void 0;
+  const placed = layoutStateDiagram(chart, METRICS3, limits);
+  const { frames, nesting } = placed;
+  const cellIds = new Map(chart.states.map((node3, i) => [node3.id, `s${i + 1}`]));
+  const holders = (id) => nesting.ancestorsOf(id).filter((a) => frames.has(a));
+  const parentOf = (container) => container === void 0 ? "1" : cellIds.get(container);
+  const relative = (p, container) => {
+    const origin = container === void 0 ? { x: -ORIGIN_MARGIN_PX, y: -ORIGIN_MARGIN_PX } : frames.get(container);
+    return { ...p, x: p.x - origin.x, y: p.y - origin.y };
+  };
+  const place2 = (box3, container) => [parentOf(container), relative(box3, container)];
+  const cells = [];
+  const depth = (node3) => holders(node3.id).length;
+  for (const node3 of [...chart.states].sort((a, b) => depth(a) - depth(b))) {
+    const frame2 = frames.get(node3.id);
+    if (!frame2)
+      continue;
+    const [parent, box3] = place2(frame2, holders(node3.id)[0]);
+    const { html, style: style3 } = nesting.isComposite(node3.id) ? { html: linesHtml(lines(node3.label)), style: compositeStyle(node3) } : stateCell(node3);
+    cells.push(vertex(cellIds.get(node3.id), parent, html, style3, box3));
+  }
+  placed.dividers.forEach((d, i) => {
+    const upright = d.x1 === d.x2;
+    const box3 = upright ? { x: d.x1 - DIVIDER_H2 / 2, y: d.y1, width: DIVIDER_H2, height: d.y2 - d.y1 } : { x: d.x1, y: d.y1 - DIVIDER_H2 / 2, width: d.x2 - d.x1, height: DIVIDER_H2 };
+    const [parent, at] = place2(box3, d.composite);
+    const style3 = `line;html=1;strokeWidth=1;dashed=1;fillColor=none;strokeColor=#${LINE_COLOR8};${upright ? "direction=south;" : ""}`;
+    cells.push(vertex(`d${i + 1}`, parent, "", style3, at, ' connectable="0"'));
+  });
+  for (const [i, route] of transitionRoutes(chart, placed, METRICS3)) {
+    const t = chart.transitions[i];
+    const around = new Set(holders(t.from));
+    const container = holders(t.to).find((id) => around.has(id));
+    const from = frames.get(t.from);
+    const spot = labelSpot(route, from);
+    cells.push(edge3(`t${i + 1}`, parentOf(container), t.label ? linesHtml(lines(t.label)) : "", transitionStyle(route, from, frames.get(t.to)), cellIds.get(t.from), cellIds.get(t.to), route.path.slice(1, -1).map((p) => relative(p, container)), spot?.at, spot?.offset));
+  }
+  for (const [i, frame2] of placed.notes) {
+    const note3 = chart.notes[i];
+    const id = `n${i + 1}`;
+    const [parent, box3] = place2(frame2, holders(note3.for)[0]);
+    cells.push(vertex(id, parent, linesHtml(note3.lines), `shape=note;size=12;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=${NOTE_PAD2};spacingTop=${NOTE_PAD2 / 2};fillColor=#${NOTE_FILL4};strokeColor=#${NOTE_LINE4};fontColor=#000000;fontSize=${METRICS3.notePx};`, box3), edge3(`${id}e`, parent, "", `html=1;endArrow=none;startArrow=none;dashed=1;strokeColor=#${NOTE_LINE4};`, id, cellIds.get(note3.for)));
+  }
+  return graphModel(cells);
+}
+
+// packages/core/dist/diagrams/er-diagram/drawio-translator.js
+var LINE_COLOR9 = "2F5496";
+var TITLE_FILL5 = "D9E2F3";
+var TITLE_FONT_PX5 = 14;
+var ATTR_FONT_PX2 = 12;
+var GROUP_FONT_PX = 13;
+var METRICS4 = { labelPx: 11, fontWidth: 1.12 };
+var TITLE_H10 = 30;
+var ROW_H8 = 22;
+var PAD_X8 = 6;
+var MIN_WIDTH2 = 100;
+var END_BY_CARDINALITY = {
+  "exactly-one": "ERmandOne",
+  "zero-or-one": "ERzeroToOne",
+  "one-or-many": "ERoneToMany",
+  "zero-or-many": "ERzeroToMany"
+};
+var END_SIZE = 10;
+var COLUMNS = [(a) => a.keys.join(","), (a) => a.type, (a) => a.name];
+function textWidth6(text2, fontPx) {
+  return estimateTextWidth(text2, fontPx) * METRICS4.fontWidth;
+}
+function measure(entity) {
+  const columns = COLUMNS.map((text2) => ({
+    text: text2,
+    width: Math.ceil(Math.max(0, ...entity.attributes.map((a) => textWidth6(text2(a), ATTR_FONT_PX2))))
+  })).filter((c) => c.width > 0).map((c) => ({ ...c, width: c.width + 2 * PAD_X8 }));
+  const content = columns.reduce((sum, c) => sum + c.width, 0);
+  const width = Math.ceil(Math.max(MIN_WIDTH2, content, textWidth6(entity.label ?? entity.id, TITLE_FONT_PX5) + 24));
+  if (columns.length > 0)
+    columns[columns.length - 1].width += width - content;
+  return { width, height: TITLE_H10 + entity.attributes.length * ROW_H8, columns };
+}
+function entityCells(id, parent, entity, table, at) {
+  const styledFill = entity.fill === void 0 ? void 0 : validateHexColor(entity.fill, "FFFFFF");
+  const titleFill = styledFill ?? TITLE_FILL5;
+  const bodyFill = styledFill ?? "FFFFFF";
+  const line2 = validateHexColor(entity.stroke, LINE_COLOR9);
+  const textOn = (fill) => validateHexColor(entity.textColor, textColorFor(fill));
+  const look = `whiteSpace=wrap;html=1;fillColor=#${titleFill};strokeColor=#${line2};fontColor=#${textOn(titleFill)};fontSize=${TITLE_FONT_PX5};fontStyle=1;align=center;`;
+  const title = textHtml(entity.label ?? entity.id);
+  if (table.columns.length === 0)
+    return [vertex(id, parent, title, `rounded=0;verticalAlign=middle;${look}`, at)];
+  const cells = [
+    vertex(id, parent, title, `shape=table;startSize=${px(TITLE_H10)};container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;columnLines=0;resizeLast=1;swimlaneFillColor=#${bodyFill};${look}`, at)
+  ];
+  entity.attributes.forEach((attribute2, r) => {
+    const rowId = `${id}r${r + 1}`;
+    const ruled = entity.attributes[r + 1]?.separatorBefore === true;
+    cells.push(vertex(rowId, id, "", `shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=${ruled ? 1 : 0};strokeColor=#${line2};html=1;`, { x: 0, y: TITLE_H10 + r * ROW_H8, width: at.width, height: ROW_H8 }));
+    let x = 0;
+    table.columns.forEach((column, c) => {
+      cells.push(vertex(`${rowId}c${c + 1}`, rowId, textHtml(column.text(attribute2)), `shape=partialRectangle;fillColor=none;top=0;left=0;bottom=0;right=0;align=left;verticalAlign=middle;spacingLeft=${PAD_X8};overflow=hidden;whiteSpace=wrap;html=1;fontColor=#${textOn(bodyFill)};fontSize=${ATTR_FONT_PX2};`, { x, y: 0, width: column.width, height: ROW_H8 }, ' connectable="0"'));
+      x += column.width;
+    });
+  });
+  return cells;
+}
+function relationshipStyle(rel, route, from, to, loopRank) {
+  const keys = [
+    "html=1",
+    "rounded=0",
+    `strokeColor=#${LINE_COLOR9}`,
+    `startArrow=${END_BY_CARDINALITY[rel.fromCardinality]}`,
+    "startFill=0",
+    `startSize=${END_SIZE}`,
+    `endArrow=${END_BY_CARDINALITY[rel.toCardinality]}`,
+    "endFill=0",
+    `endSize=${END_SIZE}`,
+    "fontColor=#000000",
+    `fontSize=${METRICS4.labelPx}`,
+    "labelBackgroundColor=#FFFFFF"
+  ];
+  if (!rel.identifying)
+    keys.push("dashed=1");
+  if (route.loop)
+    keys.push("edgeStyle=loopEdgeStyle", `direction=${route.loop === "right" ? "west" : "south"}`, `segment=${loopSegment(loopRank)}`);
+  if (route.shifted) {
+    const start = route.path[0];
+    const end = route.path[route.path.length - 1];
+    keys.push(`exitX=${ratio((start.x - from.x) / from.width)}`, `exitY=${ratio((start.y - from.y) / from.height)}`, "exitDx=0", "exitDy=0", `entryX=${ratio((end.x - to.x) / to.width)}`, `entryY=${ratio((end.y - to.y) / to.height)}`, "entryDx=0", "entryDy=0");
+  }
+  return `${keys.join(";")};`;
+}
+function loopSegment(rank) {
+  return SELF_LOOP_REACH / 2 + rank * 9;
+}
+function loopLabelOffset(route, rank, count) {
+  if (!route.loop || !route.label)
+    return void 0;
+  const { width, height } = route.label;
+  if (route.loop === "bottom")
+    return { x: 0, y: height / 2 + 1 };
+  return { x: 2 * (loopSegment(count - 1) - loopSegment(rank)) + width / 2 + 1, y: (rank - (count - 1) / 2) * (height + 2) };
+}
+function groupLook(group2) {
+  const fill = group2.fill === void 0 ? void 0 : validateHexColor(group2.fill, "FFFFFF");
+  return groupStyle(GROUP_FONT_PX, {
+    ...fill === void 0 ? {} : { fill, text: textColorFor(fill) },
+    ...group2.stroke === void 0 ? {} : { line: validateHexColor(group2.stroke, "999999") }
+  });
+}
+function translateErDiagramToDrawio(chart, limits = {}) {
+  if (chart.entities.length === 0)
+    return void 0;
+  const tables = new Map(chart.entities.map((entity) => [entity.id, measure(entity)]));
+  const placed = layoutErDiagram(chart, (entity) => tables.get(entity.id), METRICS4, limits);
+  const { entityFrames, groupFrames, holdersOf, extent } = placed;
+  const groupIds = new Map(placed.groups.map(({ group: group2 }, i) => [group2.id, `g${i + 1}`]));
+  const entityIds = new Map(chart.entities.map((entity, i) => [entity.id, `e${i + 1}`]));
+  const parentOf = (container) => container === void 0 ? "1" : groupIds.get(container);
+  const relative = (p, container) => {
+    const origin = container === void 0 ? { x: extent.minX - ORIGIN_MARGIN_PX, y: extent.minY - ORIGIN_MARGIN_PX } : groupFrames.get(container);
+    return { ...p, x: p.x - origin.x, y: p.y - origin.y };
+  };
+  const holderOf = (id) => holdersOf(id).find((g) => groupFrames.has(g));
+  const cells = [];
+  for (const { group: group2 } of placed.groups) {
+    const frame2 = groupFrames.get(group2.id);
+    if (!frame2)
+      continue;
+    const container = holderOf(group2.id);
+    cells.push(vertex(groupIds.get(group2.id), parentOf(container), textHtml(group2.label), groupLook(group2), relative(frame2, container)));
+  }
+  for (const entity of chart.entities) {
+    const frame2 = entityFrames.get(entity.id);
+    if (!frame2)
+      continue;
+    const container = holderOf(entity.id);
+    cells.push(...entityCells(entityIds.get(entity.id), parentOf(container), entity, tables.get(entity.id), relative(frame2, container)));
+  }
+  const loops = /* @__PURE__ */ new Map();
+  for (const [i, route] of placed.routes) {
+    const { from } = chart.relationships[i];
+    if (route.loop)
+      loops.set(from, [...loops.get(from) ?? [], i]);
+  }
+  const loopCells = [];
+  for (const [i, route] of placed.routes) {
+    const rel = chart.relationships[i];
+    const around = new Set(holdersOf(rel.from));
+    const container = holdersOf(rel.to).find((g) => around.has(g) && groupFrames.has(g));
+    const cellOf = (id) => groupIds.get(id) ?? entityIds.get(id);
+    const frameOf = (id) => groupFrames.get(id) ?? entityFrames.get(id);
+    const ranks = route.loop ? loops.get(rel.from) : [];
+    const loopRank = Math.max(0, ranks.indexOf(i));
+    (route.loop ? loopCells : cells).push(edge3(`r${i + 1}`, parentOf(container), rel.label ? textHtml(rel.label) : "", relationshipStyle(rel, route, frameOf(rel.from), frameOf(rel.to), loopRank), cellOf(rel.from), cellOf(rel.to), route.loop ? [] : route.path.slice(1, -1).map((p) => relative(p, container)), route.labelAt === 0.5 ? void 0 : 2 * route.labelAt - 1, loopLabelOffset(route, loopRank, ranks.length)));
+  }
+  return graphModel([...cells, ...loopCells.reverse()]);
+}
+
+// packages/core/dist/diagrams/sequence/drawio-translator.js
+var INK4 = "333333";
+var MESSAGE_LINE = "595959";
+var PART_FILL2 = "ECECFF";
+var PART_LINE2 = "9370DB";
+var BAR_FILL = "F2F2F2";
+var NOTE_FILL5 = "FFF2A8";
+var NOTE_LINE5 = "BFA900";
+var FRAME_LINE = "7F7F7F";
+var FRAME_TAG = "E6E6E6";
+var RECT_FILL = "EFEFEF";
+var BAND_LINE = "BFBFBF";
+var TINT = 0.55;
+var DRAWIO_FONT_WIDTH2 = 1.12;
+var HEAD_BY_GLYPH = {
+  actor: "umlActor",
+  boundary: "umlBoundary",
+  control: "umlControl",
+  entity: "umlEntity",
+  // The cylinders draw.io offers elsewhere take their cap from `size`, which is the head's height here.
+  database: "datastore"
+};
+var ARROW_BY_HEAD = {
+  none: { arrow: "none", fill: 0, size: 0 },
+  arrow: { arrow: "block", fill: 1, size: 6 },
+  open: { arrow: "open", fill: 0, size: 6 },
+  cross: { arrow: "cross", fill: 0, size: 6 }
+};
+var BAND_FOOT = 10;
+var BADGE_SIZE = 14;
+var TAG_H2 = 16;
+var GUARD_H = 14;
+var DIVIDER_H3 = 8;
+var join = (keys) => `${keys.join(";")};`;
+function lifelineCell(participant, column, ground) {
+  const { glyph: glyph2, cx, top, end } = column;
+  const kind = glyphKind(participant);
+  const keys = [
+    "shape=umlLifeline",
+    "perimeter=lifelinePerimeter",
+    "html=1",
+    "container=1",
+    "dropTarget=0",
+    "collapsible=0",
+    "recursiveResize=0",
+    "outlineConnect=0",
+    "portConstraint=eastwest",
+    `fillColor=#${PART_FILL2}`,
+    `strokeColor=#${PART_LINE2}`,
+    `fontColor=#${INK4}`,
+    `fontSize=${FONT2}`
+  ];
+  if (!glyph2 || !kind) {
+    return { box: { x: cx - column.headW / 2, y: top, width: column.headW, height: end - top }, style: join([...keys, "whiteSpace=wrap", `size=${px(column.headH)}`]) };
+  }
+  const lineH3 = 14;
+  const y = top + column.headH - column.lines.length * lineH3 - 4 - glyph2.h;
+  return {
+    box: { x: cx - glyph2.w / 2, y, width: glyph2.w, height: end - y },
+    style: join([...keys, `participant=${HEAD_BY_GLYPH[kind]}`, `size=${px(glyph2.h)}`, "verticalAlign=top", `spacingTop=${px(glyph2.h)}`, `labelBackgroundColor=#${ground}`])
+  };
+}
+var anchorKeys = (end, a) => [`${end}X=${a.x}`, `${end}Y=0`, `${end}Dx=${px(a.dx)}`, `${end}Dy=${px(a.dy)}`, `${end}Perimeter=0`];
+function messageCells(id, m, placed) {
+  const lifeline = (i, x, y) => {
+    const { id: cell, box: box3 } = placed.lifelines[i];
+    return { cell, x: 0.5, dx: x - (box3.x + box3.width / 2), dy: y - box3.y };
+  };
+  const anchor = (i, bar2, x, y) => {
+    const at = bar2 === void 0 ? void 0 : placed.bars.get(bar2);
+    return at ? { cell: at.id, x: 0, dx: x - at.bar.x, dy: y - at.bar.y } : lifeline(i, x, y);
+  };
+  const end = ARROW_BY_HEAD[m.head];
+  const keys = [
+    "html=1",
+    "rounded=0",
+    `strokeColor=#${MESSAGE_LINE}`,
+    `endArrow=${end.arrow}`,
+    `endFill=${end.fill}`,
+    `endSize=${end.size}`,
+    // Arrowheads at both ends: the same at the sender's.
+    ...m.both ? [`startArrow=${end.arrow === "none" ? "block" : end.arrow}`, `startFill=${end.arrow === "none" ? 1 : end.fill}`, "startSize=6"] : ["startArrow=none"],
+    `fontColor=#${INK4}`,
+    `fontSize=${FONT2}`,
+    "labelBackgroundColor=none"
+  ];
+  if (m.dashed)
+    keys.push("dashed=1");
+  const label = linesHtml(m.text.lines);
+  const badge = (parent) => m.number === void 0 ? [] : [
+    edgeBadge(`${id}n`, parent, textHtml(String(m.number.value)), `ellipse;html=1;fillColor=#${INK4};strokeColor=none;fontColor=#FFFFFF;fontSize=8;fontStyle=1;spacing=0;`, BADGE_SIZE, { x: m.number.x - m.x1 - BADGE_SIZE / 2, y: -BADGE_SIZE / 2 })
+  ];
+  if (m.self) {
+    const from2 = lifeline(m.from, m.x1, m.y);
+    const to2 = lifeline(m.from, m.x2, m.y + SELF_LOOP_H);
+    const { box: box3 } = placed.lifelines[m.from];
+    const right = m.x1 + SELF_LOOP_W2 - box3.x;
+    const style4 = join([...keys, "align=left", "verticalAlign=middle", ...anchorKeys("exit", from2), ...anchorKeys("entry", to2)]);
+    const points = [
+      { x: right, y: m.y - box3.y },
+      { x: right, y: m.y + SELF_LOOP_H - box3.y }
+    ];
+    const textMiddle = m.text.y + m.text.lines.length * LINE_H7 / 2;
+    const offset = { x: m.text.x - (m.x1 + SELF_LOOP_W2), y: textMiddle - (m.y + SELF_LOOP_H / 2) };
+    return [edge3(id, from2.cell, label, style4, from2.cell, from2.cell, points, void 0, offset), ...badge(id)];
+  }
+  const from = anchor(m.from, m.fromBar, m.x1, m.y);
+  const to = m.created ? { ...lifeline(m.to, 0, m.y), x: m.dir === 1 ? 0 : 1, dx: 0 } : anchor(m.to, m.toBar, m.x2, m.y);
+  const style3 = join([...keys, "align=center", "verticalAlign=bottom", ...anchorKeys("exit", from), ...anchorKeys("entry", to)]);
+  return [edge3(id, "1", label, style3, from.cell, to.cell, [], void 0, { x: 0, y: -4 }), ...badge(id)];
+}
+function frameCells(id, f) {
+  const guard = (guardId, label, x, y) => vertex(guardId, id, textHtml(`[${label}]`), `text;html=1;align=left;verticalAlign=middle;spacing=0;fillColor=none;strokeColor=none;fontColor=#${INK4};fontSize=${SMALL2};`, { x, y, width: Math.max(10, f.w - x - 6), height: GUARD_H }, ' connectable="0"');
+  const cells = [
+    vertex(id, "1", textHtml(f.kind), `shape=umlFrame;html=1;pointerEvents=0;recursiveResize=0;collapsible=0;width=${px(f.tagW)};height=${TAG_H2};fillColor=#${FRAME_TAG};swimlaneFillColor=none;strokeColor=#${FRAME_LINE};fontColor=#${INK4};fontSize=${SMALL2};fontStyle=1;`, { x: f.x, y: f.y, width: f.w, height: f.h }, ' connectable="0"')
+  ];
+  if (f.label)
+    cells.push(guard(`${id}g`, f.label, f.tagW + 6, 1));
+  f.dividers.forEach((d, k) => {
+    const y = d.y - f.y;
+    cells.push(vertex(`${id}d${k + 1}`, id, "", `line;html=1;strokeWidth=1;dashed=1;fillColor=none;strokeColor=#${FRAME_LINE};`, { x: 0, y: y - DIVIDER_H3 / 2, width: f.w, height: DIVIDER_H3 }, ' connectable="0"'));
+    if (d.label)
+      cells.push(guard(`${id}g${k + 1}`, d.label, 6, y + 2));
+  });
+  return cells;
+}
+function translateSequenceToDrawio(ast, warnings) {
+  if (ast.participants.length === 0)
+    return void 0;
+  const layout2 = layoutSequence(ast, DRAWIO_FONT_WIDTH2);
+  const { columns, elements } = layout2;
+  const unlike = [...new Set(ast.participants.flatMap((p) => p.kind === "collections" || p.kind === "queue" ? [p.kind] : []))];
+  if (unlike.length > 0)
+    warnings.push(`draw.io has no ${unlike.join(" or ")} head for a lifeline: drawn as a box.`);
+  const cells = [];
+  const text2 = (id, lines3, style3, box3) => {
+    cells.push(vertex(id, "1", linesHtml(lines3), `text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#${INK4};${style3}`, box3));
+  };
+  if (ast.title)
+    text2("title", [ast.title], `fontStyle=1;fontSize=${FONT2 + 3};`, { x: 0, y: 6, width: layout2.width, height: 18 });
+  const frames = elements.filter((e) => e.type === "frame");
+  const backgrounds = frames.filter((f) => f.kind === "rect");
+  const bandOf = /* @__PURE__ */ new Map();
+  layout2.bands.forEach((b, i) => {
+    const id = `g${i + 1}`;
+    const box3 = { x: b.x, y: b.y, width: b.w, height: layout2.bottomHeads + BAND_FOOT - b.y };
+    const fill = b.color === void 0 ? void 0 : tint(validateHexColor(b.color, RECT_FILL), TINT);
+    const look = fill === void 0 ? `fillColor=none;strokeColor=#${BAND_LINE};` : `fillColor=#${fill};strokeColor=none;`;
+    cells.push(vertex(id, "1", linesHtml(b.title), `rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;align=center;fontColor=#${INK4};fontSize=${FONT2};${look}`, box3));
+    for (let c = b.lo; c <= b.hi; c++)
+      bandOf.set(c, { id, box: box3, fill: fill ?? "FFFFFF" });
+  });
+  [...backgrounds].reverse().forEach((f, i) => {
+    const fill = f.color === void 0 ? RECT_FILL : tint(validateHexColor(f.color, RECT_FILL), TINT);
+    cells.push(vertex(`k${i + 1}`, "1", "", `rounded=0;html=1;fillColor=#${fill};strokeColor=none;pointerEvents=0;`, { x: f.x, y: f.y, width: f.w, height: f.h }));
+  });
+  const lifelines = [];
+  const bars = /* @__PURE__ */ new Map();
+  const allBars = [...elements.filter((e) => e.type === "bar"), ...columns.flatMap((c) => c.openBars)].sort((a, b) => a.id - b.id);
+  ast.participants.forEach((p, i) => {
+    const column = columns[i];
+    const { box: box3, style: style3 } = lifelineCell(p, column, bandOf.get(i)?.fill ?? "FFFFFF");
+    const id = `p${i + 1}`;
+    const band = backgrounds.length === 0 ? bandOf.get(i) : void 0;
+    lifelines.push({ id, box: box3 });
+    cells.push(vertex(id, band?.id ?? "1", linesHtml(column.lines), style3, band ? { ...box3, x: box3.x - band.box.x, y: box3.y - band.box.y } : box3));
+    for (const bar2 of allBars) {
+      if (bar2.participant !== i)
+        continue;
+      const barId = `b${bar2.id}`;
+      bars.set(bar2.id, { id: barId, bar: bar2 });
+      cells.push(vertex(barId, id, "", `html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;fillColor=#${BAR_FILL};strokeColor=#${INK4};`, {
+        x: bar2.x - box3.x,
+        y: bar2.y - box3.y,
+        width: bar2.w,
+        height: bar2.h
+      }));
+    }
+  });
+  const onLifeline = (id, participant, x, y, size2, style3) => {
+    const { id: parent, box: box3 } = lifelines[participant];
+    cells.push(vertex(id, parent, "", style3, { x: x - size2 / 2 - box3.x, y: y - size2 / 2 - box3.y, width: size2, height: size2 }, ' connectable="0"'));
+  };
+  frames.filter((f) => f.kind !== "rect").reverse().forEach((f, i) => cells.push(...frameCells(`f${i + 1}`, f)));
+  let notes = 0;
+  let messages = 0;
+  const messageXml = [];
+  for (const e of elements) {
+    if (e.type === "note") {
+      const owner = e.from === e.to ? lifelines[e.from] : void 0;
+      const origin = owner?.box ?? { x: 0, y: 0 };
+      cells.push(vertex(`n${++notes}`, owner?.id ?? "1", linesHtml(e.lines), `shape=note;size=8;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;fillColor=#${NOTE_FILL5};strokeColor=#${NOTE_LINE5};fontColor=#${INK4};fontSize=${SMALL2};`, { x: e.x - origin.x, y: e.y - origin.y, width: e.w, height: e.h }));
+    } else if (e.type === "end") {
+      onLifeline(`x${e.participant + 1}`, e.participant, e.x, e.y, 14, `shape=umlDestroy;html=1;strokeWidth=2;strokeColor=#${INK4};`);
+    } else if (e.type === "message") {
+      const id = `m${++messages}`;
+      const dot3 = `ellipse;html=1;fillColor=#${INK4};strokeColor=none;`;
+      if (e.dotFrom)
+        onLifeline(`${id}s`, e.from, columns[e.from].cx, e.y, 2 * DOT_R2, dot3);
+      if (e.dotTo)
+        onLifeline(`${id}t`, e.to, columns[e.to].cx, e.self ? e.y + SELF_LOOP_H : e.y, 2 * DOT_R2, dot3);
+      messageXml.push(...messageCells(id, e, { lifelines, bars }));
+    }
+  }
+  return graphModel([...cells, ...messageXml]);
+}
+
 // packages/core/dist/render-diagram-drawio.js
 function classPage(parse) {
   return (source, limits, warnings) => {
@@ -32487,9 +33331,37 @@ function classPage(parse) {
     return translateClassDiagramToDrawio(parsed2.ast, { ...limits, warnings });
   };
 }
+function statePage(parse) {
+  return (source, limits, warnings) => {
+    const parsed2 = parse(source);
+    warnings.push(...parsed2.warnings);
+    return translateStateDiagramToDrawio(parsed2.ast, limits);
+  };
+}
+function erPage(parse) {
+  return (source, limits, warnings) => {
+    const parsed2 = parse(source);
+    warnings.push(...parsed2.warnings);
+    return translateErDiagramToDrawio(parsed2.ast, limits);
+  };
+}
+function sequencePage(parse) {
+  return (source, _limits, warnings) => {
+    const parsed2 = parse(source);
+    warnings.push(...parsed2.warnings);
+    return translateSequenceToDrawio(parsed2.ast, warnings);
+  };
+}
 var OTHER_TYPES = {
   class: classPage(parseClassDiagram),
-  plantumlClass: classPage(parsePlantUmlClass)
+  plantumlClass: classPage(parsePlantUmlClass),
+  state: statePage(parseStateDiagram),
+  plantumlState: statePage(parsePlantUmlState),
+  er: erPage(parseErDiagram),
+  plantumlEr: erPage(parsePlantUmlEr),
+  sequence: sequencePage(parseSequence),
+  plantumlSequence: sequencePage(parsePlantUmlSequence),
+  zenuml: sequencePage(parseZenuml)
 };
 
 // packages/pandoc-filter/bin/md2nativedocx-core.mjs
@@ -32506,8 +33378,8 @@ var cellWidth = cellWidthAt >= 0 ? Number(flags[cellWidthAt + 1]) : void 0;
 var input = inputPath ? readFileSync(inputPath, "utf8") : readFileSync(0, "utf8");
 var TEXT_WIDTH_DEFAULT_EMU = 6.5 * 914400;
 var CELL_MARGINS_EMU = 2 * 108 * 635;
-function cellDrawingWidth(textWidth5, share) {
-  const column = textWidth5 * share;
+function cellDrawingWidth(textWidth7, share) {
+  const column = textWidth7 * share;
   return Math.round(Math.max(column - CELL_MARGINS_EMU, column / 10));
 }
 function positiveIntFromEnv(name) {
@@ -32539,19 +33411,19 @@ if (cellWidth !== void 0 && cellWidth > 0 && cellWidth <= 1) {
 }
 function writePart(part) {
   if (part.kind === "smartart") {
-    const dir = join(smartArtDir, part.id);
+    const dir = join2(smartArtDir, part.id);
     mkdirSync(dir, { recursive: true });
-    if (part.drawingXml !== void 0) writeFileSync(join(dir, "drawing.xml"), part.drawingXml, "utf8");
-    writeFileSync(join(dir, "data.xml"), part.dataXml, "utf8");
-    writeFileSync(join(dir, "layout.xml"), part.layoutXml, "utf8");
-    writeFileSync(join(dir, "colors.xml"), part.colorsXml, "utf8");
-    writeFileSync(join(dir, "quickStyle.xml"), part.styleXml, "utf8");
+    if (part.drawingXml !== void 0) writeFileSync(join2(dir, "drawing.xml"), part.drawingXml, "utf8");
+    writeFileSync(join2(dir, "data.xml"), part.dataXml, "utf8");
+    writeFileSync(join2(dir, "layout.xml"), part.layoutXml, "utf8");
+    writeFileSync(join2(dir, "colors.xml"), part.colorsXml, "utf8");
+    writeFileSync(join2(dir, "quickStyle.xml"), part.styleXml, "utf8");
   } else {
-    const dir = join(chartDir, part.id);
+    const dir = join2(chartDir, part.id);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "chart.xml"), part.chartXml, "utf8");
-    writeFileSync(join(dir, "data.json"), JSON.stringify(part.workbook), "utf8");
-    writeFileSync(join(dir, "meta.json"), JSON.stringify({ hasWorkbook: part.hasWorkbook }), "utf8");
+    writeFileSync(join2(dir, "chart.xml"), part.chartXml, "utf8");
+    writeFileSync(join2(dir, "data.json"), JSON.stringify(part.workbook), "utf8");
+    writeFileSync(join2(dir, "meta.json"), JSON.stringify({ hasWorkbook: part.hasWorkbook }), "utf8");
   }
 }
 function renderOdf() {
@@ -32579,7 +33451,7 @@ function readableInLandscape(portrait) {
 function keptSource() {
   if (!sourceDir) return "";
   const id = randomBytes(8).toString("hex");
-  writeFileSync(join(sourceDir, `${id}.txt`), input, "utf8");
+  writeFileSync(join2(sourceDir, `${id}.txt`), input, "utf8");
   return sourceMark(id);
 }
 function renderDocx() {

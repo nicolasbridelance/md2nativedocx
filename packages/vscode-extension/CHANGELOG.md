@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.32.0] — 2026-12-24
+
 ### Added
 - **Export to draw.io.** Right-click a file, or use the command palette: one `.drawio` file, a page per diagram, made of
   draw.io's own shapes with arrows that follow them. **Export this diagram…** offers it too. Drawn: flowcharts and the types
@@ -13,6 +15,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ### Fixed
 - **ER diagrams: two relationships between the same entities are readable.** They were drawn on one another, labels included;
   they are now side by side. A relationship from an entity to itself, which was missing, is now a loop beside it.
+- **Class diagrams: a relation's label no longer lands on a namespace's title.** It moves along its line.
+- **Sequence diagrams: with `autonumber`, the number of a two-way message no longer covers its arrowhead.**
+- **LibreOffice: crossing links between the same two rows are readable.** They ran along one another; they are now drawn
+  straight, as in Word.
 
 ## [0.31.3] — 2026-12-24
 
