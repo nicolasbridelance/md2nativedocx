@@ -91,9 +91,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
            reste (mindmap, kanban et pie se modifient souvent déjà dans Word, par SmartArt ou graphique).
 0ter. **Assistants IA — à faire maintenant** (décidé le 2026-12-25, passe avant l'import `.drawio` du point 8 ; détail et mesure au
    §4, « Assistants IA ») :
-   - [~] b. skill essayée dans le chat claude.ai le 2026-12-25 : elle se déclenche seule, Pandoc 3.1.3 et Node 22 y sont. Le
-         plugin y perd le droit d'exécution, donc tous les schémas échouaient : corrigé dans le filtre (lancé par Node,
-         chemins entre guillemets), **à publier** avec la prochaine version du CLI, puis essai à refaire ;
+   - [x] b. skill essayée dans le chat claude.ai, corrigée, publiée (cli et plugin 0.26.0) et essayée de nouveau le 2026-12-25 :
+         les trois schémas sortent au premier passage (détail au §4) ;
    - [ ] c. annuaire de Claude : envoi par le mainteneur (dossier prêt, `docs/store/agent-directories.md`), de préférence après b ;
          OpenAI : vérification d'identité et message, par le mainteneur aussi ;
    - [ ] d. exports par défaut des assistants, mesurés dans le banc séparé.
@@ -1096,13 +1095,16 @@ ce que Word contient (hors périmètre, règles 1 et 7).
 Mesuré sur un document témoin (Claude Docs, export du 2026-12-25 : deux Mermaid, une équation, un tableau). Dans le `.docx`
 de Claude, les deux diagrammes sont du **code source** (aucun dessin, aucune image) ; l'équation est native, le tableau aussi.
 Son export Markdown garde les blocs `mermaid` : passé dans notre CLI, il donne des formes et des connecteurs attachés, et
-depuis `equations.lua` (blocs ` ```math ` et ` ```latex `) une équation native. Pas encore publié.
+depuis `equations.lua` (blocs ` ```math ` et ` ```latex `) une équation native (publié : cli 0.26.0).
 Un seul essai, par le connecteur : le menu Export de l'interface, ChatGPT, Gemini et Copilot ne sont pas mesurés.
 
-- [~] **Skill dans claude.ai** (chat, pas Claude Code) : essayée le 2026-12-25 (offre Pro, demande qui ne nomme pas le plugin).
-      Pandoc est déjà dans le bac à sable, en 3.1.3, notre minimum exact : ne pas relever ce minimum sans y penser. Droit
-      d'exécution perdu à l'installation : corrigé, à publier. Claude a aussi réduit les schémas en modifiant le XML du `.docx`,
-      faute de connaître les réglages de taille : `SKILL.md` les donne maintenant. Reste : refaire l'essai avec la version publiée.
+- [x] **Skill dans claude.ai** (chat, pas Claude Code) : essayée deux fois le 2026-12-25 (offre Pro, demande qui ne nomme pas le
+      plugin). Pandoc est déjà dans le bac à sable, en 3.1.3, notre minimum exact : ne pas relever ce minimum sans y penser. Le
+      premier essai perdait tous les schémas (droit d'exécution perdu à l'installation) ; avec le plugin 0.26.0, le CLI est lancé
+      depuis son dossier, sans copie ni réparation, et les réglages de taille servent.
+- [ ] **Taille d'un seul schéma** : au second essai, Claude a encore modifié le `.docx` à la main, pour un camembert moins haut que
+      les autres schémas et des libellés plus grands. `MD2NATIVEDOCX_MAX_DRAWING_CY` vaut pour tous les schémas à la fois :
+      étudier une hauteur par schéma, écrite dans le Markdown.
 - [ ] **Exports par défaut des assistants** : à mesurer dans le banc séparé, avec son évaluateur, avant toute communication ;
       aucun concurrent nommé en public.
 - Écarté pour l'instant : MCP distant (service à opérer, le document quitterait l'ordinateur : voir ci-dessous) ; Gemini (MCP
