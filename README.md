@@ -283,7 +283,7 @@ npm run test:oxml-validate  # schema validation via Microsoft's Open XML SDK (ne
 
 ## About
 
-md2nativedocx is made by [Ennead Studio](https://ennead-studio.fr/), an independent studio in Paris,
+md2nativedocx is made by [Ennead Studio](https://ennead-studio.fr/), an independent studio in Versailles,
 under the sign of Seshat, the Egyptian goddess of writing and measurement. Like every Ennead project, it is
 built with restraint: it runs on your machine, your documents stay with you, and the code is open.
 
