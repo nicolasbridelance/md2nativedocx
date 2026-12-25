@@ -348,6 +348,14 @@ pas les publier. Les identifiants MD-xx renvoient à leur tableau. Rien ici n'es
   (`docs/showcase/edit-in-word-*.mp4`, refaite par `docs/showcase/edit-src/`), sur l'accueil et Mermaid → Word (lue au clic,
   `media-src 'self'` sur les seules pages du convertisseur). Fiches VS Code et Open VSX : en GIF (0.31.1). Restent les
   communautés. La version anglaise n'a pas de ruban (Word en français).
+- [x] **Vidéos du site et image d'un document entier** (2026-12-25) : `docs/showcase/site-offline-en.mp4` (réseau coupé),
+  `round-trip-en.mp4` (suivi des modifications de Word rendu en Markdown), `whole-document.png`, refaites par
+  `docs/showcase/tour-src/`. En anglais seulement, pas encore sur le site.
+- [ ] **Équations en ligne perdues à l'aller-retour** (vu le 2026-12-25) : Word → Markdown les écrit ``$`F`$`` (writer `gfm` de
+  Pandoc), que Markdown → Word ne relit pas : le `.docx` et l'aperçu gardent le texte au lieu d'une équation. Les blocs
+  ` ```math ` sont relus (`equations.lua`). Pandoc 3.1.3 n'a pas d'extension `tex_math_gfm` pour `markdown`. À corriger des deux côtés :
+  écrire `$F$`, et lire aussi la forme de GitHub.
+- [ ] **Accueil anglais : l'exemple est en français** (vu le 2026-12-25) : « Boutique en ligne » (`packages/web/src/home-showcase.mjs`).
 - [ ] **Cinq essais avec de vraies personnes** (MD-03, MD-07 ; mainteneur) : sans leur expliquer Mermaid, noter le premier blocage,
   puis demander à J+14 si elles ont refait un document. C'est la mesure qui manque le plus.
 - [ ] **Parcours « réponse d'une IA → rapport Word »** (MD-10, MD-22) : essayer la copie depuis trois assistants, bouton et sélection,
