@@ -30,6 +30,7 @@
     "crossrefs.lua",
     "criticmarkup.lua",
     "citations.lua",
+    "equations.lua",
     "bin"
   ],
   "scripts": {

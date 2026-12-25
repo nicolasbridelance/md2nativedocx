@@ -147,7 +147,8 @@ kept, the problem is reported on stderr, and the exit code stays `0`.
 ## What the document gets
 
 Pandoc reads the Markdown and writes headings, lists, tables, footnotes, code and LaTeX math (as Word
-equations); a table takes the full text width, its columns in proportion to the dashes of its `|---|` line. On top of
+equations: `$…$`, `$$…$$`, a ` ```math ` block, or a ` ```latex ` block that is one formula, as AI assistants write them;
+` ```tex ` stays code); a table takes the full text width, its columns in proportion to the dashes of its `|---|` line. On top of
 that:
 
 | In the Markdown | In the `.docx` |

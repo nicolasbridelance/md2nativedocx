@@ -51,7 +51,7 @@ const webview = await build({
 });
 copyFileSync(join(packages, 'web', 'src', 'preview.css'), join(outDir, 'preview.css'));
 copyFileSync(join(extensionRoot, 'preview', 'bar.css'), join(outDir, 'bar.css'));
-for (const name of ['callouts.lua', 'crossrefs.lua', 'criticmarkup.lua', 'citations.lua']) copyFileSync(join(packages, 'pandoc-filter', name), join(outDir, name));
+for (const name of ['callouts.lua', 'crossrefs.lua', 'criticmarkup.lua', 'citations.lua', 'equations.lua']) copyFileSync(join(packages, 'pandoc-filter', name), join(outDir, name));
 
 const licensesDir = join(extensionRoot, 'dist', 'licenses');
 mkdirSync(licensesDir, { recursive: true });

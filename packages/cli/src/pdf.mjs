@@ -20,7 +20,7 @@ import { HEADER_FOOTER_KEYS } from './headerFooter.mjs';
 import { pictureReader } from './pdfPictures.mjs';
 import { resolveMargins, resolvePageSize } from './referenceDocBuilder.mjs';
 
-const FILTERS = { calloutsFilter: 'callouts.lua', crossrefsFilter: 'crossrefs.lua', criticFilter: 'criticmarkup.lua', citationsFilter: 'citations.lua' };
+const FILTERS = { calloutsFilter: 'callouts.lua', crossrefsFilter: 'crossrefs.lua', criticFilter: 'criticmarkup.lua', citationsFilter: 'citations.lua', equationsFilter: 'equations.lua' };
 
 /** A tag Pandoc wrote: its attribute values are quoted, `"` inside them escaped. */
 const LINK_TAG = /<a\b(?:[^>"]|"[^"]*")*>/g;

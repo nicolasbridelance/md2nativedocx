@@ -177,11 +177,17 @@ export const CRITIC_FILTER = 'criticmarkup.lua';
  */
 export const CITATIONS_FILTER = 'citations.lua';
 
+/**
+ * The equation filter, the CLI's `equations.lua`: a formula in a ` ```math ` or ` ```latex ` block. On the first pass
+ * only, which hands the others Pandoc's own `Math`.
+ */
+export const EQUATIONS_FILTER = 'equations.lua';
+
 /** The template that makes Pandoc print a document's metadata as JSON, its values as plain text (as the CLI reads it). */
 const META_TEMPLATE = 'meta.plain';
 
 /** The names of the converter's own files in pandoc.wasm's file system, which no resource may take. */
-const OWN_FILES = new Set(['reference.docx', 'reference.odt', 'md2nativedocx.opendocument', 'output.docx', 'output.odt', CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER]);
+const OWN_FILES = new Set(['reference.docx', 'reference.odt', 'md2nativedocx.opendocument', 'output.docx', 'output.odt', CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER]);
 
 /**
  * The caller's resources, checked: a name of the converter's own files would replace a filter or the reference
@@ -238,9 +244,9 @@ export function readRequest(assets, markdown, options) {
     // columns: 1 makes every table full width, its columns in proportion to the dashes of its `|---|` line,
     // instead of an automatic layout Word on the web shrinks until words break. Same as the CLI's
     // TABLE_WIDTH_ARGS (packages/cli/src/convert.mjs): keep the two in step.
-    { from: options.mark ? 'markdown+mark' : 'markdown', to: 'json', columns: 1, filters: [CRITIC_FILTER, CROSSREFS_FILTER] },
+    { from: options.mark ? 'markdown+mark' : 'markdown', to: 'json', columns: 1, filters: [CRITIC_FILTER, EQUATIONS_FILTER, CROSSREFS_FILTER] },
     markCriticMarkup(markdown),
-    { [CRITIC_FILTER]: assets.criticFilter, [CROSSREFS_FILTER]: assets.crossrefsFilter },
+    { [CRITIC_FILTER]: assets.criticFilter, [EQUATIONS_FILTER]: assets.equationsFilter, [CROSSREFS_FILTER]: assets.crossrefsFilter },
   ];
 }
 
@@ -280,7 +286,7 @@ export function readMarkdown(pandoc, assets, markdown, options, warnings) {
 /**
  * @param {PandocRunner} pandoc
  *   A started `pandoc.wasm` (pandoc-wasm.mjs).
- * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string, calloutsFilter: string, crossrefsFilter: string, criticFilter: string, citationsFilter: string }} assets
+ * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string, calloutsFilter: string, crossrefsFilter: string, criticFilter: string, citationsFilter: string, equationsFilter: string }} assets
  *   The CLI's bundled `reference.docx`, `reference.odt` and `md2nativedocx.opendocument` template (packages/cli/assets),
  *   and the callout, cross-reference, CriticMarkup and citation filters the CLI runs
  *   (`packages/pandoc-filter/callouts.lua`, `crossrefs.lua`, `criticmarkup.lua`, `citations.lua`),

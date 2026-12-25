@@ -47,6 +47,8 @@ page (`.docx`): `headertext: ["Release process", "Internal"]` (left and right), 
 `page-numbering: "1 / 1"` ("Page 2 of 4"), `titlepage: true`; and `lof: true` / `lot: true` for lists of
 figures and tables.
 
+Equations: `$…$` in a sentence, `$$…$$` on its own line; they become Word equations.
+
 Put each diagram in its own fenced block:
 
 ````markdown

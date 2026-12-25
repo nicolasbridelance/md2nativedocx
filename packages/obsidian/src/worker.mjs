@@ -18,6 +18,7 @@ import calloutsFilter from '../../pandoc-filter/callouts.lua';
 import crossrefsFilter from '../../pandoc-filter/crossrefs.lua';
 import criticFilter from '../../pandoc-filter/criticmarkup.lua';
 import citationsFilter from '../../pandoc-filter/citations.lua';
+import equationsFilter from '../../pandoc-filter/equations.lua';
 
 /** @type {ReturnType<typeof createConverter> | null} */
 let convert = null;
@@ -32,7 +33,7 @@ self.onmessage = (event) => {
     queue = queue.then(async () => {
       try {
         const pandoc = await startPandoc(await WebAssembly.compile(message.wasm));
-        convert = createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter });
+        convert = createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter });
         post({ type: 'ready' });
       } catch (err) {
         post({ type: 'start-failed', message: err instanceof Error ? err.message : String(err) });

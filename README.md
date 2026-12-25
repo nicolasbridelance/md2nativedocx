@@ -22,7 +22,7 @@ reviewer's remark is a line in brackets. `md2nativedocx` goes further: it writes
 | `# Headings`, lists, **bold**, footnotes | Word's heading and list styles, the Navigation Pane, real footnotes |
 | `--toc`, `lof: true`, `lot: true` | A table of contents titled in the document's language, and Word's tables of figures and of tables, already filled in |
 | Tables | Word tables across the full text width, columns in proportion to the dashes of the `\|---\|` line, header row repeated on every page; optionally on their own landscape page |
-| `$E = mc^2$`, `$$…$$` | Word equations you edit with Word's equation editor |
+| `$E = mc^2$`, `$$…$$`, ` ```math ` | Word equations you edit with Word's equation editor |
 | ` ```mermaid `, ` ```plantuml ` | Shapes with attached connectors, **SmartArt**, or **Word charts** with *Edit Data*, never a picture |
 | `![Plan](plan.png){#fig:plan}`, `: Costs {#tbl:costs}` | Numbered captions in Word's own caption fields; *Insert Table of Figures* lists them |
 | `@fig:plan`, `[-@tbl:costs]` | Cross-references Word renumbers (F9) and follows (Ctrl+click) |

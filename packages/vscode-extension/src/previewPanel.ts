@@ -311,6 +311,7 @@ export class WordPreview implements vscode.Disposable {
       crossrefsFilter: filter('crossrefs.lua'),
       criticFilter: filter('criticmarkup.lua'),
       citationsFilter: filter('citations.lua'),
+      equationsFilter: filter('equations.lua'),
     });
     return this.previewer;
   }

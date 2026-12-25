@@ -234,6 +234,14 @@ $$\int_{0}^{\infty} e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}$$
 
 $$\sum_{k=1}^{n} k = \frac{n(n+1)}{2} \qquad \begin{pmatrix} a & b \\ c & d \end{pmatrix}$$
 
+Un bloc de code `math` (la syntaxe de GitHub) donne la même chose :
+
+```math
+\sigma = \sqrt{\frac{1}{n} \sum_{i=1}^{n} (x_i - \mu)^2}
+```
+
+Un bloc `latex` aussi, quand il ne contient qu'une formule : c'est ainsi que certains assistants IA les écrivent. Du LaTeX qui n'est pas une formule (un document, une définition, une liste, un commentaire) reste du code. Pour montrer la source d'une formule, utilisez un bloc `tex`, qui reste toujours du code.
+
 Les équations doivent être éditables dans Word (objet équation natif), pas des images.
 
 ## 5. Code

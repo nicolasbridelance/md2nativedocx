@@ -71,7 +71,7 @@ export async function vendorCli({ outDir, licensesDir }) {
   writeFileSync(join(outDir, 'package.json'), `${JSON.stringify({ name, version, private: true }, null, 2)}\n`);
 
   // md2nativedocx.lua loads the others from its own directory.
-  for (const file of ['md2nativedocx.lua', 'callouts.lua', 'crossrefs.lua', 'criticmarkup.lua', 'citations.lua']) copyText(join(filterDir, file), join(filterOut, file));
+  for (const file of ['md2nativedocx.lua', 'callouts.lua', 'crossrefs.lua', 'criticmarkup.lua', 'citations.lua', 'equations.lua']) copyText(join(filterDir, file), join(filterOut, file));
   mkdirSync(join(outDir, 'assets'), { recursive: true });
   for (const file of ['reference.docx', 'reference.odt', 'md2nativedocx.opendocument']) copyFileSync(join(cliDir, 'assets', file), join(outDir, 'assets', file));
 

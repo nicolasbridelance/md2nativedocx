@@ -91,7 +91,6 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
            reste (mindmap, kanban et pie se modifient souvent déjà dans Word, par SmartArt ou graphique).
 0ter. **Assistants IA — à faire maintenant** (décidé le 2026-12-25, passe avant l'import `.drawio` du point 8 ; détail et mesure au
    §4, « Assistants IA ») :
-   - [ ] a. blocs ` ```math ` convertis en équations, puis règle pour ` ```latex ` ;
    - [ ] b. skill essayée dans le chat claude.ai, et corrigée si Pandoc y manque ;
    - [ ] c. annuaire de Claude : envoi par le mainteneur (dossier prêt, `docs/store/agent-directories.md`), de préférence après b ;
          OpenAI : vérification d'identité et message, par le mainteneur aussi ;
@@ -1094,12 +1093,10 @@ ce que Word contient (hors périmètre, règles 1 et 7).
 
 Mesuré sur un document témoin (Claude Docs, export du 2026-12-25 : deux Mermaid, une équation, un tableau). Dans le `.docx`
 de Claude, les deux diagrammes sont du **code source** (aucun dessin, aucune image) ; l'équation est native, le tableau aussi.
-Son export Markdown garde les blocs `mermaid` : passé dans notre CLI, il donne des formes et des connecteurs attachés.
+Son export Markdown garde les blocs `mermaid` : passé dans notre CLI, il donne des formes et des connecteurs attachés, et
+depuis `equations.lua` (blocs ` ```math ` et ` ```latex `) une équation native. Pas encore publié.
 Un seul essai, par le connecteur : le menu Export de l'interface, ChatGPT, Gemini et Copilot ne sont pas mesurés.
 
-- [ ] **Équations des assistants.** Claude Docs écrit ses formules dans un bloc ` ```latex `, GitHub dans ` ```math ` : les deux
-      restent du code dans notre `.docx`. ` ```math ` ne prête pas à confusion : à convertir en équation (filtre Lua, Pandoc fait
-      le reste). ` ```latex ` peut être un vrai extrait de code : décider d'une règle avant.
 - [ ] **Skill dans claude.ai** (chat, pas Claude Code) : essayer l'archive de `plugin/` telle quelle. Risque : Pandoc absent du
       bac à sable. Son réseau autorise PyPI sur les offres individuelles : `pypandoc_binary` contient Pandoc. Sur Enterprise,
       réseau coupé par défaut. Selon l'essai, ajouter la marche à suivre dans `SKILL.md`.

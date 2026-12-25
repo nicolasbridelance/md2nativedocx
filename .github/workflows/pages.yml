@@ -18,6 +18,8 @@ on:
       - 'packages/pandoc-filter/callouts.lua'
       - 'packages/pandoc-filter/crossrefs.lua'
       - 'packages/pandoc-filter/criticmarkup.lua'
+      - 'packages/pandoc-filter/citations.lua'
+      - 'packages/pandoc-filter/equations.lua'
       - 'packages/clipboard/src/**'
       # The Word add-in is built into /word/ of the same site (step below): its changes deploy too.
       - 'packages/word-addin/**'

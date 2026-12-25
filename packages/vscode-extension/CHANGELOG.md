@@ -5,6 +5,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **Equations written in a code block become Word equations**: a ` ```math ` block, as on GitHub, and a ` ```latex ` block
+  that holds one formula, as AI assistants write them. LaTeX that is not a formula stays code, and so does ` ```tex `.
+
 ## [0.32.0] — 2026-12-25
 
 ### Added

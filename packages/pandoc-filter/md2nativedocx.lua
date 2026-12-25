@@ -533,6 +533,9 @@ local critic_filters = dofile(filter_dir .. 'criticmarkup.lua')
 -- with what it may read limited under the sandbox. After the references are numbered, so that `@fig:x` is no
 -- longer a citation when citeproc looks for its key.
 local citation_filters = dofile(filter_dir .. 'citations.lua')
+-- Equations written in a ```math or ```latex block, equations.lua, also run as is by the browser converter. Right
+-- after CriticMarkup has put its marks back in code.
+local equation_filters = dofile(filter_dir .. 'equations.lua')
 
 -- Header, footer and title page (ADR 0021 part B). The CLI reads `headertext`, `footertext`, `page-numbering`
 -- and `titlepage` before Pandoc runs and puts the header and footer in the reference document; here, in a .docx
@@ -565,7 +568,7 @@ local title_page_filter = {
 -- would make Pandoc ignore those element handlers entirely — two separate
 -- tables keep the mermaid conversion above completely unaffected.
 return {
-  direction_filter, critic_filters[1], top_level_filter, cell_width_filter, crossref_filters[1], mermaid_filter, odf_styles_filter, callout_filters[1],
+  direction_filter, critic_filters[1], equation_filters[1], top_level_filter, cell_width_filter, crossref_filters[1], mermaid_filter, odf_styles_filter, callout_filters[1],
   crossref_filters[2], citation_filters[1], landscape_diagram_filter, landscape_table_filter, critic_filters[2],
   title_page_filter,
 }

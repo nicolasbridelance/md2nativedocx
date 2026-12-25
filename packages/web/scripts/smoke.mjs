@@ -33,6 +33,7 @@ const filters = {
   crossrefsFilter: readFileSync(here('../../pandoc-filter/crossrefs.lua'), 'utf8'),
   criticFilter: readFileSync(here('../../pandoc-filter/criticmarkup.lua'), 'utf8'),
   citationsFilter: readFileSync(here('../../pandoc-filter/citations.lua'), 'utf8'),
+  equationsFilter: readFileSync(here('../../pandoc-filter/equations.lua'), 'utf8'),
 };
 const convert = createConverter(pandoc, {
   referenceDocx: readFileSync(here('../../cli/assets/reference.docx')),
@@ -64,6 +65,9 @@ if (/TargetMode="External"/.test(pkg.readText('word/_rels/document.xml.rels'))) 
 if (!/<w:ins [^>]*w:author=/.test(documentXml) || !/<w:del [^>]*w:author=/.test(documentXml)) fail('CriticMarkup: no Word revision');
 if (!names.includes('word/comments.xml') || !pkg.readText('word/comments.xml').includes('À revoir.')) fail('CriticMarkup: no Word comment');
 if (/\{\+\+|\{--|\{==|\{>>/.test(documentXml)) fail('CriticMarkup: a delimiter was left in the text');
+// Equations written in a code block (equations.lua), LaTeX that is no formula left as code.
+if ((documentXml.match(/<m:oMath>/g) ?? []).length !== 3 || !documentXml.includes('Kept as code')) fail('equations: the math block, the latex block and $…$ are not three Word equations');
+if (result.warnings.some((w) => w.includes('TeX math'))) fail('equations: a warning for LaTeX kept as code');
 // Citations: citeproc from `references:`, the bibliography file the document names not read (with a warning).
 if (!documentXml.includes('(Lamport 1986)') || !documentXml.includes('A Document Preparation System')) fail('citation not resolved');
 if (!result.warnings.some((w) => w.includes('not-read.bib'))) fail('no warning for the bibliography file not read');

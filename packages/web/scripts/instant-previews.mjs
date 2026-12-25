@@ -24,6 +24,7 @@ const previewer = createPreviewer(pandoc, {
   crossrefsFilter: filter('crossrefs'),
   criticFilter: filter('criticmarkup'),
   citationsFilter: filter('citations'),
+  equationsFilter: filter('equations'),
 });
 
 mkdirSync(join(dist, 'instant'), { recursive: true });

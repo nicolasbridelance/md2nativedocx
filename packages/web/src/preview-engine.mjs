@@ -195,7 +195,7 @@ class Generations {
 
 /**
  * @param {PreviewPandoc} pandoc
- * @param {{ calloutsFilter: string, crossrefsFilter: string, criticFilter: string, citationsFilter: string }} assets The filters the converter runs.
+ * @param {{ calloutsFilter: string, crossrefsFilter: string, criticFilter: string, citationsFilter: string, equationsFilter: string }} assets The filters the converter runs.
  * @returns {Previewer}
  */
 export function createPreviewer(pandoc, assets) {

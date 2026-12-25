@@ -23,6 +23,18 @@ Texte avec **gras**, une relecture : {++ ajout ++}, {-- retrait --}, {== ce pass
 |---|---|
 | 1 | 2 |
 
+```math
+E = \frac{a}{b}
+```
+
+```latex
+\begin{aligned} a &= b \\ c &= d \end{aligned}
+```
+
+```latex
+\section{Kept as code}
+```
+
 ```mermaid
 flowchart LR
   A[Début] --> B{Choix}

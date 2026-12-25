@@ -58,6 +58,7 @@ const convert = createConverter(pandoc, {
   crossrefsFilter: readFileSync(here('../../pandoc-filter/crossrefs.lua'), 'utf8'),
   criticFilter: readFileSync(here('../../pandoc-filter/criticmarkup.lua'), 'utf8'),
   citationsFilter: readFileSync(here('../../pandoc-filter/citations.lua'), 'utf8'),
+  equationsFilter: readFileSync(here('../../pandoc-filter/equations.lua'), 'utf8'),
 });
 
 const notePath = 'notes/Projet.md';
