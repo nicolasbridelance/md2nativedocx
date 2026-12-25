@@ -57,9 +57,6 @@ a second one**.
 - **The source is the model.** For declarative diagrams the text (Mermaid, PlantUML) is the model and the Word shapes
   are its rendering; it travels inside every `.docx` (ADR 0016, ADR 0018). Editing goes through the diagram's
   concepts, not shape coordinates.
-- **No editor of our own.** Assistants, Word and code editors already are good places to write, and others are building
-  the next ones. Our part begins when the document leaves them: real Office objects, and the way back. Small editing
-  gestures in the Word pane write to the diagram's text; they do not make a new editor.
 - **Extract before abstracting**, never rewrite a working translator for cleanliness alone (ADR 0012).
 - **Security does not bend to ambition.** Every string escaped, no external relationship, no DTD, a deterministic
   merge with no LLM in it (AGENTS.md, ADR 0015).
@@ -82,6 +79,11 @@ appendix A.
 Hopes and images, not commitments. Each becomes work only through the TODO and, where needed, an ADR.
 
 - **The reference between Word and Markdown**: the obvious choice, with nothing to buy and nothing to fear legally.
+- **`mdocx`** (working name): a `.docx` restricted to what Markdown can carry both ways, so that the whole file, not only a
+  part of it, is in bijection with its Markdown. Word opens it as an ordinary document. The public conformance test
+  (principle 1) is what would define that subset.
+- **An editor of our own**, in the long run: not planned, not ruled out. If it comes, it is one more way to change the
+  document, never a required one (principle 2).
 - **Where people write with an assistant**: whichever assistant it is, asking for a Word document gives one whose
   diagrams and equations can be edited. First through what runs on the person's computer or in the assistant's own
   workspace; a service of ours that would receive documents is not the way (principle 3).
