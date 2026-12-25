@@ -1,6 +1,6 @@
 {
   "name": "md2nativedocx",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "description": "Open-source Markdown to Word (.docx) converter with native, editable Mermaid and PlantUML diagrams; also PDF, PowerPoint, LibreOffice and draw.io. Run it with: npx md2nativedocx report.md -o report.docx",
   "license": "CC0-1.0",
   "repository": {
@@ -39,6 +39,6 @@
     "bin"
   ],
   "dependencies": {
-    "@md2nativedocx/cli": "0.25.0"
+    "@md2nativedocx/cli": "0.26.0"
   }
 }

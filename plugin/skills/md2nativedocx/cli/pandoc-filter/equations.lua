@@ -1,0 +1,65 @@
+-- equations.lua — Pandoc Lua filter for equations written in a fenced code block.
+--
+-- Pandoc's Markdown reads `$$…$$`. AI assistants and GitHub also write a formula as a fenced block, which Pandoc
+-- keeps as code:
+--   ```math    GitHub's syntax: always an equation.
+--   ```latex   Claude's documents write their formulas so, but a document about LaTeX shows its code so too. An
+--              equation only when the whole block is one formula (`is_formula` below); otherwise it stays code.
+--              ```tex always stays code: the way to show a formula's source.
+-- The block becomes Pandoc's own display `Math`, exactly what `$$…$$` gives: a native equation in a .docx or .odt.
+--
+-- One filter for every channel: md2nativedocx.lua runs it in the CLI (and so the VS Code extension and the MCP
+-- server), and the browser converter hands this very file to pandoc.wasm on its first pass.
+--
+-- Security (AGENTS.md rule 2): no raw XML here. The text only ever goes through Pandoc's math writer.
+
+-- Signs of LaTeX code rather than of one formula. The first two lines are what Pandoc's math reader accepts all the
+-- same (definitions, emphasis of running text, comments). It refuses the others by itself, but Pandoc before 3.2
+-- would then print a warning about a block that rightly stays code.
+local CODE_ONLY = {
+  '\\newcommand', '\\renewcommand', '\\providecommand', '\\DeclareMathOperator', '\\def%f[%A]',
+  '\\textbf', '\\textit', '\\emph', '%f[%%\\]%%',
+  '\\documentclass', '\\usepackage', '\\chapter', '\\[sub]*section', '\\item', '\\caption', '\\includegraphics', '\\cite',
+  '\\input', '\\begin{document}', '\\begin{tabular', '\\begin{table', '\\begin{figure', '\\begin{tikz', '%f[$\\]%$', '%f[\\]\\%[', '%f[\\]\\%(',
+}
+
+-- The text as one display formula. A blank line ends a paragraph in TeX and is an error inside a formula.
+local function display_math(text)
+  return pandoc.Math('DisplayMath', (text:gsub('\n[ \t\r]*\n%s*', '\n'):gsub('^%s+', ''):gsub('%s+$', '')))
+end
+
+-- `read()` without the warnings Pandoc logs meanwhile (`pandoc.log.silence`, since Pandoc 3.2).
+local function silently(read)
+  if not (pandoc.log and pandoc.log.silence) then return read() end
+  return select(2, pandoc.log.silence(read))
+end
+
+local function is_formula(text)
+  -- A sign of mathematics: Pandoc's math reader takes plain words for a product of letters.
+  if not text:find('[\\^_=]') then return false end
+  for _, pattern in ipairs(CODE_ONLY) do
+    if text:find(pattern) then return false end
+  end
+  -- Pandoc's own reader decides: a document, a `\section`, a list, a TikZ drawing or `$…$` is no formula to it, and
+  -- it then writes the TeX as text, without `<math`.
+  -- Silently: a block that stays code is not a formula gone wrong.
+  local html = silently(function()
+    return pandoc.write(pandoc.Pandoc({ pandoc.Para({ display_math(text) }) }), 'html', { html_math_method = 'mathml' })
+  end)
+  return html:find('<math', 1, true) ~= nil
+end
+
+local equation_filter = {
+  CodeBlock = function(block)
+    local language = block.classes[1]
+    if language ~= 'math' and language ~= 'latex' then return nil end
+    if not block.text:find('%S') then return nil end
+    if language == 'latex' and not is_formula(block.text) then return nil end
+    local paragraph = pandoc.Para({ display_math(block.text) })
+    if block.identifier == '' then return paragraph end
+    -- Kept as the target of a link (`[the formula](#energy)`).
+    return pandoc.Div({ paragraph }, pandoc.Attr(block.identifier))
+  end,
+}
+
+return { equation_filter }

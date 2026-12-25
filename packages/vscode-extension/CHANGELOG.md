@@ -5,9 +5,15 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.33.0] — 2026-12-25
+
 ### Added
 - **Equations written in a code block become Word equations**: a ` ```math ` block, as on GitHub, and a ` ```latex ` block
   that holds one formula, as AI assistants write them. LaTeX that is not a formula stays code, and so does ` ```tex `.
+
+### Fixed
+- **macOS and Linux: diagrams are drawn whatever the installation folder.** A space in its path, or files installed without
+  their executable permission, left every diagram out of the document.
 
 ## [0.32.0] — 2026-12-25
 

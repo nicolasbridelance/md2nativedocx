@@ -17,6 +17,12 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-25 (second): equations, plugin in claude.ai
+
+npm: pandoc-filter 0.18.0, cli and `md2nativedocx` 0.26.0, mcp 0.15.1 (core 0.15.0 and pptx 0.14.0 unchanged); extension 0.33.0,
+plugin 0.26.0. Obsidian stays at 0.1.6: its equations in code blocks wait for its next version. `math` and `latex` blocks become
+Word equations; diagrams no longer need the bridge's executable bit, which claude.ai drops.
+
 ## Released 2026-12-25: .drawio everywhere
 
 npm: core 0.15.0, pandoc-filter 0.17.0, pptx 0.14.0, cli and `md2nativedocx` 0.25.0, mcp 0.15.0; extension 0.32.0, Obsidian
