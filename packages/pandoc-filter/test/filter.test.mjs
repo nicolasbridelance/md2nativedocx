@@ -232,3 +232,16 @@ test('titlepage: a page break opens the body after the title block; the header a
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('the bridge runs without its executable bit, from a folder whose name holds a space and a quote', () => {
+  // claude.ai unpacks the plugin without the executable bit (seen 2026-12-25).
+  const dir = mkdtempSync(join(tmpdir(), "md2nativedocx l'essai "));
+  const bridge = join(dir, 'bridge.mjs');
+  writeFileSync(bridge, "process.stdout.write('<w:p><w:r><w:t>drawn by the bridge</w:t></w:r></w:p>');\n", { mode: 0o644 });
+  try {
+    const xml = runPandoc('```mermaid\ngraph TD\n  A --> B\n```\n', { PANDOC_FILTER_CORE: bridge });
+    assert.ok(xml.includes('drawn by the bridge'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

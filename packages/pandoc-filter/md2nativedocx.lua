@@ -26,30 +26,30 @@ local core_bin = os.getenv('PANDOC_FILTER_CORE')
 
 local is_windows = package.config:sub(1, 1) == '\\'
 
--- Windows has no `#!/usr/bin/env node` handling and no default association
--- for `.mjs`, so the bridge must be launched through Node explicitly there —
--- a bare `core_bin` invocation (below, still used unchanged on Unix) never
--- worked on Windows at all, confirmed 2026-09-08 by a from-scratch Windows
--- CI run (every diagram silently dropped: run_core_file failed, the
--- CodeBlock handler below left the raw ```mermaid text in place instead of
--- a drawing). `MD2NATIVEDOCX_NODE_BIN` is set by bin/md2nativedocx.mjs to
--- `process.execPath` (the editor's own bundled Node/Electron binary, same
--- fix already applied one process up in exportService.ts's runCli() for
--- 0.5.1) — falls back to a bare `node` only for a standalone `pandoc
--- --lua-filter` invocation with no CLI wrapping it. The whole command is
--- wrapped in one extra quote pair because `cmd /c` (what io.popen uses on
--- Windows) strips the outermost pair when the string starts with a quote —
--- needed here since `node_bin` itself can contain spaces (e.g. "...\Microsoft
--- VS Code\Code.exe" when it's the editor's own binary).
+-- The bridge is always launched through Node, never by its `#!/usr/bin/env node`
+-- line. Windows does not read that line (every diagram was dropped there until
+-- 2026-09-08), and on Unix it needs the file's executable bit, which an install
+-- can lose: claude.ai unpacks the plugin without it, and every diagram failed
+-- with "Permission denied" (seen 2026-12-25).
+-- `MD2NATIVEDOCX_NODE_BIN` is set by the CLI (convert.mjs) to the Node it runs
+-- on, the editor's own in VS Code; a bare `node` only serves a standalone
+-- `pandoc --lua-filter` run.
 --
+-- Paths are quoted, since they may hold spaces: in single quotes for `sh`; on
+-- Windows in double quotes, plus one pair around the whole command because
+-- `cmd /c` (what io.popen uses there) strips the outermost pair.
+local function sh_quote(path)
+  return "'" .. path:gsub("'", "'\\''") .. "'"
+end
+
 -- `flags` is a fixed string this filter builds itself ('--top-level', or
 -- '--odf md2n' .. a counter, and '--cell-width' with a number it formats), never document text.
 local function core_command(tmp, flags)
   local extra = flags and (' ' .. flags) or ''
-  if not is_windows then
-    return core_bin .. ' ' .. tmp .. extra
-  end
   local node_bin = os.getenv('MD2NATIVEDOCX_NODE_BIN') or 'node'
+  if not is_windows then
+    return sh_quote(node_bin) .. ' ' .. sh_quote(core_bin) .. ' ' .. sh_quote(tmp) .. extra
+  end
   return '""' .. node_bin .. '" "' .. core_bin .. '" "' .. tmp .. '"' .. extra .. '"'
 end
 
