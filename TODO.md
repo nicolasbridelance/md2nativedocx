@@ -1078,6 +1078,24 @@ ce que Word contient (hors périmètre, règles 1 et 7).
   en version ; celui de la cible ODF l'est (`scripts/install-libreoffice-pinned.sh`). Pas urgent : la dérive observée venait des polices, réglée par
   `test-corpus/visual/fontconfig/fonts.conf`.
 
+### Assistants IA : Claude, ChatGPT, Gemini (étudié le 2026-12-25)
+
+Mesuré sur un document témoin (Claude Docs, export du 2026-12-25 : deux Mermaid, une équation, un tableau). Dans le `.docx`
+de Claude, les deux diagrammes sont du **code source** (aucun dessin, aucune image) ; l'équation est native, le tableau aussi.
+Son export Markdown garde les blocs `mermaid` : passé dans notre CLI, il donne des formes et des connecteurs attachés.
+Un seul essai, par le connecteur : le menu Export de l'interface, ChatGPT, Gemini et Copilot ne sont pas mesurés.
+
+- [ ] **Équations des assistants.** Claude Docs écrit ses formules dans un bloc ` ```latex `, GitHub dans ` ```math ` : les deux
+      restent du code dans notre `.docx`. ` ```math ` ne prête pas à confusion : à convertir en équation (filtre Lua, Pandoc fait
+      le reste). ` ```latex ` peut être un vrai extrait de code : décider d'une règle avant.
+- [ ] **Skill dans claude.ai** (chat, pas Claude Code) : essayer l'archive de `plugin/` telle quelle. Risque : Pandoc absent du
+      bac à sable. Son réseau autorise PyPI sur les offres individuelles : `pypandoc_binary` contient Pandoc. Sur Enterprise,
+      réseau coupé par défaut. Selon l'essai, ajouter la marche à suivre dans `SKILL.md`.
+- [ ] **Exports par défaut des assistants** : à mesurer dans le banc séparé, avec son évaluateur, avant toute communication ;
+      aucun concurrent nommé en public.
+- Écarté pour l'instant : MCP distant (service à opérer, le document quitterait l'ordinateur : voir ci-dessous) ; Gemini (MCP
+  personnalisé réservé aux États-Unis, en anglais, compte personnel).
+
 ### Pistes de distribution (revue externe du 2026-11-19, rien d'engagé)
 
 Les correctifs CLI de la même revue sont faits (b65f055, 863f586 : extension inconnue refusée, entrée
