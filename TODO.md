@@ -1026,9 +1026,11 @@ change l'ordre de travail ci-dessus (choix du mainteneur).
 - [ ] **Étape 3, un modèle intermédiaire que Word et VS Code partagent** : l'ADR 0016 (volet) et la comparaison de VS Code
       (ADR 0015) lisent déjà le même texte ; décrire le contrat avant d'en ajouter un troisième usage.
 - [ ] **Étapes 4 et 5, corpus de conformité public** et contrat de `convert()` / `renderDiagram()` documenté (§2bis).
-- [ ] **`mdocx`** (vision du mainteneur, long terme ; nom de travail) : un `.docx` restreint à ce qui est en bijection complète avec le
-      Markdown. Premier pas utile : le corpus d'aller-retour en CI, dont le périmètre dira ce que le sous-ensemble contient. À
-      cadrer ensuite par un ADR : comment un fichier se déclare `mdocx`, et ce qui se passe quand Word y ajoute autre chose.
+- [ ] **`mdocx`** (vision du mainteneur, long terme ; nom de travail) : formellement un `.docx` (ni
+      format ni extension à part), restreint à ce que md2nativedocx convertit dans les deux sens sans perte (défini par le mainteneur
+      le 2026-12-25). Premier pas utile : le corpus d'aller-retour en CI, dont le périmètre dira ce que le sous-ensemble contient.
+      Ouvert, à cadrer par un ADR : comment vérifier qu'un `.docx` est conforme, ce qui se passe quand Word y ajoute autre chose, si
+      la mise en forme (gabarit) en fait partie.
 - [ ] **Critères mesurables** plutôt que « le meilleur » : N cycles Word ⇄ Markdown sans dérive sur le corpus (`test-corpus/`).
 
 À débattre, **non engagé** (voir spec 03, annexe A.2) : positions déplacées à la main gardées (niveau « géométrique »,

@@ -79,9 +79,10 @@ appendix A.
 Hopes and images, not commitments. Each becomes work only through the TODO and, where needed, an ADR.
 
 - **The reference between Word and Markdown**: the obvious choice, with nothing to buy and nothing to fear legally.
-- **`mdocx`** (working name): a `.docx` restricted to what Markdown can carry both ways, so that the whole file, not only a
-  part of it, is in bijection with its Markdown. Word opens it as an ordinary document. The public conformance test
-  (principle 1) is what would define that subset.
+- **`mdocx`** (working name): formally a `.docx`, restricted to what md2nativedocx converts both ways without loss,
+  diagrams included, so that the whole file, not only a part of it, is in bijection with its Markdown. Not a new format:
+  Word opens it as the ordinary document it is. The subset grows with the engine, as the public conformance test
+  (principle 1) proves it.
 - **An editor of our own**, in the long run: not planned, not ruled out. If it comes, it is one more way to change the
   document, never a required one (principle 2).
 - **Where people write with an assistant**: whichever assistant it is, asking for a Word document gives one whose
