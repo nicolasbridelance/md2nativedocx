@@ -93,8 +93,13 @@ try {
     await cdp.send('DOM.setFileInputFiles', { nodeId, files: [join(here, 'raw', 'reviewed.docx')] });
     let text = '';
     for (let i = 0; i < 60 && !text.includes('{++'); i++) { await shot('read'); await sleep(250); text = await cdp.eval(`document.getElementById('markdown').value`); }
-    await cdp.eval(`(() => { const e = document.getElementById('markdown'); e.setSelectionRange(0, 0); e.scrollTop = 0; document.getElementById('convert').scrollIntoView(); })()`);
+    await cdp.eval(`document.getElementById('convert').scrollIntoView()`);
     await sleep(2500);
+    // Once the preview is drawn: it follows the Markdown's scrolling, so both start from the top.
+    await cdp.eval(`(() => { const e = document.getElementById('markdown'); e.setSelectionRange(0, 0); e.scrollTop = 200; })()`);
+    await sleep(400);
+    await cdp.eval(`document.getElementById('markdown').scrollTop = 0`);
+    await sleep(800);
     await shot('done');
     writeFileSync(join(here, 'raw', 'back.md'), text);
     console.log(text.slice(0, 900));
