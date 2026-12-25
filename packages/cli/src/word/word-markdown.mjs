@@ -43,6 +43,7 @@ import { bodyParagraphTexts } from './word-paragraphs.mjs';
 import { withTableOfContentsAsList, withoutTableOfContents, withoutTablesOfFigures } from './word-toc.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
 import { withTightLists } from './word-lists.mjs';
+import { withDollarMath } from './word-math.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
 import { withCalloutMarkers, withCallouts } from './word-callouts.mjs';
 import { tableCaptionNumbers, withCaptionLinks, withCrossReferences, withoutCaptionLinks } from './word-crossrefs.mjs';
@@ -648,14 +649,14 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   /** @param {unknown[][]} captions @returns {string[]} */
   const renderCaptions = (captions) => {
     if (captions.length === 0) return [];
-    const doc = { ...JSON.parse(read.stdout), meta: {}, blocks: captions.map((c) => ({ t: 'Para', c })) };
+    const doc = { ...JSON.parse(read.stdout), meta: {}, blocks: withDollarMath(captions.map((c) => ({ t: 'Para', c }))) };
     const md = convert({ from: 'json', to: 'gfm-raw_html', wrap: 'none' }, JSON.stringify(doc)).stdout;
     return md.replace(/\r\n/g, '\n').trimEnd().split('\n\n');
   };
   const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, typeof main?.data === 'string' ? tableCaptionNumbers(main.data) : undefined);
   // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
   const ast = /** @type {{ meta: Record<string, unknown> }} */ (
-    withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report, options.merge), created, options.merge))
+    withDollarMath(withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report, options.merge), created, options.merge)))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   for (const key of /** @type {const} */ (['lof', 'lot'])) if (figureLists[key]) ast.meta[key] = { t: 'MetaBool', c: true };

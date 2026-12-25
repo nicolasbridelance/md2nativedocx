@@ -1,4 +1,7 @@
--- equations.lua — Pandoc Lua filter for equations written in a fenced code block.
+-- equations.lua — Pandoc Lua filter for equations written GitHub's way or in a fenced code block.
+--
+-- GitHub also takes an inline formula between `$` and backticks. Pandoc's Markdown reads it as an equation whose TeX
+-- includes the backticks, which Word would show as quotes: they are taken off.
 --
 -- Pandoc's Markdown reads `$$…$$`. AI assistants and GitHub also write a formula as a fenced block, which Pandoc
 -- keeps as code:
@@ -50,6 +53,10 @@ local function is_formula(text)
 end
 
 local equation_filter = {
+  Math = function(math)
+    local tex = math.mathtype == 'InlineMath' and math.text:match('^`([^`]*%S[^`]*)`$')
+    return tex and pandoc.Math('InlineMath', tex) or nil
+  end,
   CodeBlock = function(block)
     local language = block.classes[1]
     if language ~= 'math' and language ~= 'latex' then return nil end

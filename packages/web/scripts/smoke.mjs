@@ -68,6 +68,17 @@ if (/\{\+\+|\{--|\{==|\{>>/.test(documentXml)) fail('CriticMarkup: a delimiter w
 // Equations written in a code block (equations.lua), LaTeX that is no formula left as code.
 if ((documentXml.match(/<m:oMath>/g) ?? []).length !== 3 || !documentXml.includes('Kept as code')) fail('equations: the math block, the latex block and $…$ are not three Word equations');
 if (result.warnings.some((w) => w.includes('TeX math'))) fail('equations: a warning for LaTeX kept as code');
+// Inline equations there and back: read in GitHub's form too, written `$…$` whatever this Pandoc's own form is.
+const formulas = 'Costs $`F_{1}`$ over $n$ orders.\n\n| Size |\n|------|\n| $`|x|`$ |\n';
+const formulasIn = async (/** @type {string} */ text) => {
+  const { document } = await convert(text, { clipboardCopy: false });
+  const equations = ((await openZip(document)).pkg.readText('word/document.xml').match(/<m:oMath>/g) ?? []).length;
+  return { equations, markdown: markdownFromWord(pandoc.convert, await flatOpcFromDocx(document, { inflate: streamInflater })).markdown };
+};
+const once = await formulasIn(formulas);
+const twice = await formulasIn(once.markdown);
+if (once.equations !== 3 || twice.equations !== 3) fail(`inline equations: ${once.equations} then ${twice.equations}, not 3:\n${once.markdown}`);
+if (once.markdown.includes('$`') || !once.markdown.includes('$n$')) fail(`inline equations not written between dollars:\n${once.markdown}`);
 // Citations: citeproc from `references:`, the bibliography file the document names not read (with a warning).
 if (!documentXml.includes('(Lamport 1986)') || !documentXml.includes('A Document Preparation System')) fail('citation not resolved');
 if (!result.warnings.some((w) => w.includes('not-read.bib'))) fail('no warning for the bibliography file not read');

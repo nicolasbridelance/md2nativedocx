@@ -351,10 +351,9 @@ pas les publier. Les identifiants MD-xx renvoient à leur tableau. Rien ici n'es
 - [x] **Vidéos du site et image d'un document entier** (2026-12-25) : `docs/showcase/site-offline-en.mp4` (réseau coupé),
   `round-trip-en.mp4` (suivi des modifications de Word rendu en Markdown), `whole-document.png`, refaites par
   `docs/showcase/tour-src/`. En anglais seulement, pas encore sur le site.
-- [ ] **Équations en ligne perdues à l'aller-retour** (vu le 2026-12-25) : Word → Markdown les écrit ``$`F`$`` (writer `gfm` de
-  Pandoc), que Markdown → Word ne relit pas : le `.docx` et l'aperçu gardent le texte au lieu d'une équation. Les blocs
-  ` ```math ` sont relus (`equations.lua`). Pandoc 3.1.3 n'a pas d'extension `tex_math_gfm` pour `markdown`. À corriger des deux côtés :
-  écrire `$F$`, et lire aussi la forme de GitHub.
+- [x] **Équations en ligne perdues à l'aller-retour** (vu et corrigé le 2026-12-25, à publier) : Pandoc récent les écrivait
+  ``$`F`$``, que Markdown → Word gardait avec ses accents graves. Word → Markdown écrit maintenant `$F$` (`word-math.mjs`), et la
+  forme de GitHub est relue (`equations.lua`). Aller-retour vérifié sous Pandoc 3.15 par `smoke.mjs`.
 - [ ] **Accueil anglais : l'exemple est en français** (vu le 2026-12-25) : « Boutique en ligne » (`packages/web/src/home-showcase.mjs`).
 - [ ] **Cinq essais avec de vraies personnes** (MD-03, MD-07 ; mainteneur) : sans leur expliquer Mermaid, noter le premier blocage,
   puis demander à J+14 si elles ont refait un document. C'est la mesure qui manque le plus.

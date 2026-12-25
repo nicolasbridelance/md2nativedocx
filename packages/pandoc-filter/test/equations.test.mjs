@@ -47,6 +47,14 @@ test('a latex block is an equation when the whole block is one formula', () => {
   for (const [i, block] of blocks(formulas.map((f) => fence('latex', f)).join('\n')).entries()) assert.equal(block.c[0].t, 'Math', formulas[i]);
 });
 
+test("GitHub's inline form is the same equation as between dollars", () => {
+  const github = blocks('Costs $`F_1`$ over **$`n`$**.\n\n| a |\n|---|\n| $`x^2`$ |\n');
+  assert.deepEqual(github, blocks('Costs $F_1$ over **$n$**.\n\n| a |\n|---|\n| $x^2$ |\n'));
+  // Code about it stays code, and a quote inside a formula stays there.
+  assert.deepEqual(blocks('`` $`x`$ ``')[0].c[0].t, 'Code');
+  assert.equal(blocks('$\\text{`a\'}$')[0].c[0].c[1], "\\text{`a'}");
+});
+
 test('LaTeX shown as code stays code, and so do other languages and empty blocks', () => {
   const code = [
     '\\documentclass{article}\n\\begin{document}\nHi\n\\end{document}',

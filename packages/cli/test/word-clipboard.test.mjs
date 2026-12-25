@@ -62,7 +62,7 @@ test("an equation is read from Word's own, not from its picture", { skip }, asyn
     '<p class=MsoNormal>Soit <!--[if gte msEquation 12]><m:oMath><m:sSup><m:e><i><span><m:r>x</m:r></span></i></m:e><m:sup><i><span><m:r>2</m:r></span></i></m:sup></m:sSup></m:oMath><![endif]-->' +
       '<![if !msEquation]><span><img width=9 height=19 src="file:///C:/clip.png"></span><![endif]> ici.</p>',
   );
-  assert.match(markdown, /^Soit \$`?x\^\{?2\}?`?\$ ici\.\s*$/); // Pandoc 3.14 writes GitHub's $`…`$
+  assert.match(markdown, /^Soit \$x\^\{?2\}?\$ ici\.\s*$/); // never GitHub's $`…`$, whatever Pandoc writes
   assert.equal(report.images, 0);
 });
 
