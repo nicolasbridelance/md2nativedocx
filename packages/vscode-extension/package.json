@@ -804,7 +804,7 @@
     "test:ci": "node --experimental-test-module-mocks --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml dist-test/test/unit/*.test.js",
     "pretest:extension-host": "tsc -p tsconfig.test.json",
     "test:extension-host": "node scripts/run-extension-host-tests.mjs",
-    "bundle": "node scripts/bundle-cli.mjs && node scripts/bundle-oxml-validator.mjs",
+    "bundle": "npm --prefix ../.. run build:vendored && node scripts/bundle-cli.mjs && node scripts/bundle-oxml-validator.mjs",
     "prepackage": "npm run build && npm run bundle",
     "package": "vsce package --no-dependencies -o md2nativedocx.vsix --baseContentUrl https://github.com/nicolasbridelance/md2nativedocx/blob/main/packages/vscode-extension/ --baseImagesUrl https://github.com/nicolasbridelance/md2nativedocx/raw/main/packages/vscode-extension/",
     "publish:ovsx": "npm run package && npx --yes ovsx@1.4.0 publish md2nativedocx.vsix",
