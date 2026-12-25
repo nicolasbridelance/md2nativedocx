@@ -49,7 +49,8 @@ text and table. The first paste of a new installation downloads Pandoc (about 10
 
 Next, in order: the draw.io reader
 (ADR 0017); a Markdown → Word → Markdown round trip in CI; 26 drifting `.docx` visual baselines and PR #44. The Word
-add-in's store submission waits on the maintainer (new Kbis, Mac and Safari test: `docs/store/`).
+add-in's store submission waits on the maintainer (company verification in Partner Center, with the Kbis received
+on 2026-12-24; Mac, Safari and Firefox tests; the published manifest in Word for Windows: `docs/store/`).
 
 Not tried: Excel and PowerPoint for Mac or on the web. LibreOffice and Google Docs/Sheets: `TODO.md`. Left for the PDF:
 table of contents, header and footer, SVG. Pictures on the site (dropped with the Markdown or their folder, for the `.docx`,
@@ -386,8 +387,8 @@ Still open for the add-in (`TODO.md` item 0): ribbon captures in the Colorful an
 100/150 % (the maintainer's account theme); Alt+Q and the ribbon group with an add-in installed by
 "Upload my add-in" or by an admin; Word on the web for "Open"; store submission (domain
 `md2nativedocx.com`, Partner Center account, listing screenshots); a `.mcpb` for Claude Desktop.
-Partner Center (2026-12-10): blocked by error 715-123280 when Microsoft creates the organization's billing
-account; the maintainer calls billing support (`docs/store/appsource.md`). Meanwhile the site's add-in page
+Partner Center: enrolled as Ennead Studio, company verification still to pass (2026-12-25,
+`docs/store/appsource.md`). Meanwhile the site's add-in page
 installs it from its manifest: Word on the web, Mac (`wef` folder), Windows (registry value under
 `WEF\Developer`, checked on this machine: Word lists it, Home > Add-ins > md2nativedocx at each start) and
 an organization's Microsoft 365 administrator.
@@ -433,7 +434,7 @@ feedback, new PlantUML types, draw.io, ODF phase 2.
 
 - Merge `feat/word-addin-spikes` into `main` (or let the next session do it after the CLI tests).
 - R4.2 (compatibility mode) in the light of the accessibility checker.
-- Add-in: theme captures; Partner Center account (call billing support about error 715-123280).
+- Add-in: theme captures; Partner Center company verification (`docs/store/appsource.md`).
 - npm: require 2FA on the packages; check the old classic token is revoked.
 - Real PlantUML and Mermaid diagrams of your own to try.
 
