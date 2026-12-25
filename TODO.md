@@ -93,7 +93,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    §4, « Assistants IA ») :
    - [x] b. skill essayée dans le chat claude.ai, corrigée, publiée (cli et plugin 0.26.0) et essayée de nouveau le 2026-12-25 :
          les trois schémas sortent au premier passage (détail au §4) ;
-   - [ ] c. annuaire de Claude : envoi par le mainteneur (dossier prêt, `docs/store/agent-directories.md`), de préférence après b ;
+   - [ ] c. annuaire de Claude : le CLI embarqué demande le statut « Verified » (entreprise et domaine prouvés), à obtenir avant
+         l'envoi ; constat du 2026-12-25 dans `docs/store/agent-directories.md` ;
          OpenAI : vérification d'identité et message, par le mainteneur aussi ;
    - [ ] d. exports par défaut des assistants, mesurés dans le banc séparé.
 1. **§5.1, lot A — ce que tout document attend** : ~~encadrés~~, ~~légendes et renvois en vrais champs Word~~,

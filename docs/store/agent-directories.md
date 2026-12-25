@@ -10,10 +10,24 @@ conditions en son nom.
 | Où | `claude.ai/directory/manage` | `platform.openai.com/plugins` |
 | Ce qu'on envoie | le dépôt GitHub, dossier `plugin`, branche `main` | une archive ZIP de `plugin/` |
 | Compte | offre payante : en place | organisation avec « Apps Management » en écriture, identité vérifiée : **à faire** |
-| Accord préalable | aucun trouvé | **sans doute nécessaire** : les plugins qui lancent des programmes locaux passent par une voie réservée aux partenaires autorisés |
-| Prêt | oui | après la réponse d'OpenAI |
+| Accord préalable | **statut « Verified » nécessaire** (vu dans le formulaire le 2026-12-25) | **sans doute nécessaire** : les plugins qui lancent des programmes locaux passent par une voie réservée aux partenaires autorisés |
+| Prêt | après le statut « Verified » | après la réponse d'OpenAI |
 
 ## Claude
+
+**Validation essayée le 2026-12-25** (rien n'a été envoyé), sur `main` : 6 contrôles sur 7 réussis, un point bloquant et deux
+« sera refusé ».
+
+- Bloquant : scripts, programmes et fichiers hors liste (`md2nativedocx.opendocument`, le CLI) ne sont acceptés que des
+  organisations « Verified ». Pour les autres, 500 Kio au plus hors images.
+- Sera refusé : `reference.docx`, que le contrôle ne peut pas lire ; et « peut lire un secret de la machine », signalé sur
+  `plugin.json`, cause à trouver. Un refus peut faire l'objet d'un appel.
+
+Le statut se demande dans *Help and appeals* : offre payante (en place), domaine prouvé par un enregistrement DNS TXT, puis
+une personne d'Anthropic vérifie que le nom légal et le site correspondent au domaine. Il atteste une **vraie entreprise**, pas
+la qualité du plugin.
+
+Ensuite, l'envoi :
 
 1. Ouvrir `claude.ai/directory/manage`, nouveau plugin.
 2. Dépôt : `nicolasbridelance/md2nativedocx`. Chemin du plugin : `plugin`. Branche : `main`. Puis *Validate*.
