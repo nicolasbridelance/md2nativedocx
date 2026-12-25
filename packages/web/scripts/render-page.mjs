@@ -249,7 +249,7 @@ function structuredData({ url, lang, name, description, questions, website, vide
             codeRepository: 'https://github.com/nicolasbridelance/md2nativedocx',
             programmingLanguage: 'TypeScript',
             license: 'https://creativecommons.org/publicdomain/zero/1.0/',
-            author: { '@type': 'Organization', '@id': 'https://ennead-studio.github.io/#studio', name: 'Ennead Studio', url: 'https://ennead-studio.github.io/' },
+            author: { '@type': 'Organization', '@id': 'https://ennead-studio.fr/#studio', name: 'Ennead Studio', url: 'https://ennead-studio.fr/' },
           },
         ]
       : []),
