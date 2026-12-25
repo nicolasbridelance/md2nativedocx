@@ -15,7 +15,7 @@
 > §1, §2, §2bis, §3, §4, §R). §5, ajouté le 2026-12-08, couvre le champ Markdown ⇄ Word au-delà des
 > diagrammes.
 
-## Ordre de travail (revu le 2026-12-08)
+## Ordre de travail (revu le 2026-12-25)
 
 Le produit est complet pour les diagrammes (Markdown + Mermaid/PlantUML → Word éditable, et retour) et
 publié partout (npm, Marketplace, Open VSX, MCP, site, add-in). Décision du mainteneur du 2026-12-08 :
@@ -89,6 +89,13 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
            après chaque geste (refusé si autre chose a changé), grande fenêtre Office à essayer (volet trop étroit).
          - Ordre : prototype jetable séquence + flowchart dans une page locale, puis Gantt, puis classes/ER/états, puis le
            reste (mindmap, kanban et pie se modifient souvent déjà dans Word, par SmartArt ou graphique).
+0ter. **Assistants IA — à faire maintenant** (décidé le 2026-12-25, passe avant l'import `.drawio` du point 8 ; détail et mesure au
+   §4, « Assistants IA ») :
+   - [ ] a. blocs ` ```math ` convertis en équations, puis règle pour ` ```latex ` ;
+   - [ ] b. skill essayée dans le chat claude.ai, et corrigée si Pandoc y manque ;
+   - [ ] c. annuaire de Claude : envoi par le mainteneur (dossier prêt, `docs/store/agent-directories.md`), de préférence après b ;
+         OpenAI : vérification d'identité et message, par le mainteneur aussi ;
+   - [ ] d. exports par défaut des assistants, mesurés dans le banc séparé.
 1. **§5.1, lot A — ce que tout document attend** : ~~encadrés~~, ~~légendes et renvois en vrais champs Word~~,
    ~~citations et bibliographie~~ (faits le 2026-12-08, restes au §5.1). Coût faible, touche tout le monde.
    Suite proposée le 2026-12-17 : tables des figures et des tableaux (`lof`, `lot`), puis en-têtes et pieds de
@@ -1078,7 +1085,7 @@ ce que Word contient (hors périmètre, règles 1 et 7).
   en version ; celui de la cible ODF l'est (`scripts/install-libreoffice-pinned.sh`). Pas urgent : la dérive observée venait des polices, réglée par
   `test-corpus/visual/fontconfig/fonts.conf`.
 
-### Assistants IA : Claude, ChatGPT, Gemini (étudié le 2026-12-25)
+### Assistants IA : Claude, ChatGPT, Gemini (étudié le 2026-12-25, engagé : point 0ter de l'ordre de travail)
 
 Mesuré sur un document témoin (Claude Docs, export du 2026-12-25 : deux Mermaid, une équation, un tableau). Dans le `.docx`
 de Claude, les deux diagrammes sont du **code source** (aucun dessin, aucune image) ; l'équation est native, le tableau aussi.
@@ -1094,7 +1101,8 @@ Un seul essai, par le connecteur : le menu Export de l'interface, ChatGPT, Gemin
 - [ ] **Exports par défaut des assistants** : à mesurer dans le banc séparé, avec son évaluateur, avant toute communication ;
       aucun concurrent nommé en public.
 - Écarté pour l'instant : MCP distant (service à opérer, le document quitterait l'ordinateur : voir ci-dessous) ; Gemini (MCP
-  personnalisé réservé aux États-Unis, en anglais, compte personnel).
+  personnalisé réservé aux États-Unis, en anglais, compte personnel) ; Google Workspace, Copilot, n8n, Make, Zapier et
+  Power Automate, tant que personne ne les demande.
 
 ### Pistes de distribution (revue externe du 2026-11-19, rien d'engagé)
 

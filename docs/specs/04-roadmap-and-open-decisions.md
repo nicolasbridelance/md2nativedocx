@@ -11,6 +11,10 @@
 > **2026-10-08 : nouvelle priorité 0, la cible LibreOffice / ODF** (§2 ci-dessous,
 > `docs/specs/05-libreoffice-odf-spec.md`). Elle passe avant les priorités 1 à 8, qui restent valables.
 
+> **2026-12-25 : les assistants IA deviennent un canal à part entière** (« AI assistants » au §2, réponse sur MCP au §6).
+> Priorités 0, 2, 3 et 6 : livrées pour l'essentiel (`.odt`, `renderDiagram()`, `convert()`, serveur MCP). L'ordre de travail
+> qui fait foi est celui de `TODO.md`.
+
 ## 1. Product phases
 
 ### V1 — Current product
@@ -66,6 +70,25 @@ without rendering Mermaid as editable shapes. Spec: `docs/specs/05-libreoffice-o
 
 Priorities 1-8 below keep their order; V2 work continues where it serves this target or is already
 under way (spec 05 §8).
+
+### AI assistants (added 2026-12-25)
+
+People write with an assistant, which already produces Markdown and Mermaid. First measure, one document exported from
+Claude Docs: both Mermaid diagrams reach Word as source code, the equation as a native one. The same document's Markdown
+export, through our CLI, gives native shapes with attached connectors, but leaves the equation as code.
+
+In order (detail in `TODO.md`, « Assistants IA »):
+
+1. read what assistants write: equations in fenced blocks;
+2. the skill (`plugin/`) working in the claude.ai chat, then in ChatGPT;
+3. a listing in the assistants' plugin directories (submission by the maintainer);
+4. the assistants' own Word exports measured in the separate benchmark, before any public claim.
+
+Already there: the engine bundled with the skill, the local MCP server, the browser converter.
+
+Not now: a hosted MCP server or REST API, and the interactive apps that would need one (a service to operate, and
+documents would leave the person's computer); Gemini (custom MCP servers limited to personal accounts in the US, in
+English, on 2026-12-25); Google Workspace, Microsoft 365 Copilot, n8n, Make, Zapier and Power Automate, until someone asks.
 
 ### Priority 1 — Real Word demo
 
@@ -143,7 +166,7 @@ After identity/provenance support exists, test whether Word retains enough infor
 - Do not build a universal IR before a third genuinely different target or second source implementation proves the need.
 - Do not rewrite the 29 Mermaid translators for architectural cleanliness alone.
 - Do not build a full graphical editor in V2.
-- Do not build a SaaS platform before demand is validated.
+- Do not build a SaaS platform before demand is validated. This includes a hosted MCP server.
 - Do not maintain large bespoke plugins for every Markdown editor if CLI/Pandoc/SDK integrations suffice.
 - Do not position PowerPoint generation alone as the core moat; that space is already active.
 
@@ -301,6 +324,8 @@ Revisit when a genuinely different third target is selected, for example:
 - Which capabilities remain permanently free/open to maximize adoption?
 - Is OEM support the first serious paid offer?
 - Does MCP become the primary AI distribution channel?
+  > **État au 2026-12-25.** Non, pas à lui seul. La skill embarque le moteur et tourne là où l'assistant exécute du code ;
+  > le serveur MCP reste local. Un MCP distant demanderait un service hébergé : écarté tant que « rien n'est envoyé » tient.
 - Does Word round-trip create enough value to justify V3 investment?
 - Can diagrams.net serve as the first visual editor rather than building a custom one?
 - Is Mermaid the canonical source in round-trip workflows or simply one supported textual representation?

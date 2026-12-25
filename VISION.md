@@ -29,6 +29,9 @@ assistant and hands it to a person who must change it in Word**, diagrams includ
 alone, in half a minute: open the file, move a shape, watch its arrows follow. Developers, architects, consultants,
 Obsidian and LibreOffice users, researchers and organisations with strict confidentiality rules come through the same door.
 
+That writer may never have heard of Markdown: their assistant writes it for them. So the promise has to hold where the
+assistant works, with no syntax to learn and no tool to name.
+
 What counts is not downloads, which robots inflate, but **people who edit their first document, then come back to make
 a second one**.
 
@@ -54,6 +57,9 @@ a second one**.
 - **The source is the model.** For declarative diagrams the text (Mermaid, PlantUML) is the model and the Word shapes
   are its rendering; it travels inside every `.docx` (ADR 0016, ADR 0018). Editing goes through the diagram's
   concepts, not shape coordinates.
+- **No editor of our own.** Assistants, Word and code editors already are good places to write, and others are building
+  the next ones. Our part begins when the document leaves them: real Office objects, and the way back. Small editing
+  gestures in the Word pane write to the diagram's text; they do not make a new editor.
 - **Extract before abstracting**, never rewrite a working translator for cleanliness alone (ADR 0012).
 - **Security does not bend to ambition.** Every string escaped, no external relationship, no DTD, a deterministic
   merge with no LLM in it (AGENTS.md, ADR 0015).
@@ -76,6 +82,9 @@ appendix A.
 Hopes and images, not commitments. Each becomes work only through the TODO and, where needed, an ADR.
 
 - **The reference between Word and Markdown**: the obvious choice, with nothing to buy and nothing to fear legally.
+- **Where people write with an assistant**: whichever assistant it is, asking for a Word document gives one whose
+  diagrams and equations can be edited. First through what runs on the person's computer or in the assistant's own
+  workspace; a service of ours that would receive documents is not the way (principle 3).
 - **Visio (`.vsdx`) and draw.io**, read and written the way diagrams already are, so the project covers the drawings
   people actually make, not only the ones they type.
 - **A contribution back to Pandoc**, far off: once what we add is mature and shaped like Pandoc, offering part of it

@@ -20,8 +20,7 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
 ## Released 2026-12-25: .drawio everywhere
 
 npm: core 0.15.0, pandoc-filter 0.17.0, pptx 0.14.0, cli and `md2nativedocx` 0.25.0, mcp 0.15.0; extension 0.32.0, Obsidian
-0.1.6, plugin 0.25.0. State, ER and sequence diagrams in `.drawio`; `.drawio` from VS Code, the site and the MCP server. Next:
-reading `.drawio` (ADR 0017).
+0.1.6, plugin 0.25.0. State, ER and sequence diagrams in `.drawio`; `.drawio` from VS Code, the site and the MCP server.
 
 ## Released 2026-12-24: extension 0.31.3, Obsidian 0.1.5, plugin 0.24.1
 
@@ -47,8 +46,8 @@ CLI, the MCP server and VS Code (ADR 0022), with the pictures of the disk (§D, 
 PowerPoint as Markdown (ADR 0014 §D), tried in a real VS Code window through the Windows clipboard: Excel cells, PowerPoint
 text and table. The first paste of a new installation downloads Pandoc (about 10 s, shown in the status bar).
 
-Next, in order: the draw.io reader
-(ADR 0017); a Markdown → Word → Markdown round trip in CI; 26 drifting `.docx` visual baselines and PR #44. The Word
+Next, in order: AI assistants (`TODO.md`, point 0ter: equations in fenced blocks, the skill in the claude.ai chat);
+the draw.io reader (ADR 0017); a Markdown → Word → Markdown round trip in CI; 26 drifting `.docx` visual baselines and PR #44. The Word
 add-in's store submission waits on the maintainer (company verification in Partner Center, with the Kbis received
 on 2026-12-24; Mac, Safari and Firefox tests; the published manifest in Word for Windows: `docs/store/`).
 
