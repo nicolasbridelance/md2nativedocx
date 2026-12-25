@@ -20,12 +20,23 @@ conditions en son nom.
 
 - Bloquant : scripts, programmes et fichiers hors liste (`md2nativedocx.opendocument`, le CLI) ne sont acceptés que des
   organisations « Verified ». Pour les autres, 500 Kio au plus hors images.
-- Sera refusé : `reference.docx`, que le contrôle ne peut pas lire ; et « peut lire un secret de la machine », signalé sur
-  `plugin.json`, cause à trouver. Un refus peut faire l'objet d'un appel.
+- Sera refusé : `reference.docx`, que le contrôle ne peut pas lire. Son message renvoie au point bloquant : à revoir une fois
+  le statut obtenu.
+- Sera refusé : « May use a credential from the user's machine » (`MCP_FORWARDS_CREDENTIAL_ENV`, affiché sur `plugin.json`).
+  Le détail, à déplier, associe une variable d'environnement lue par `criticmarkup.lua` (la seule est `SOURCE_DATE_EPOCH`,
+  une date) et un « envoi » vers `http://www.w3.org/1999/xlink`, qui est un espace de noms XML de `md2nativedocx.opendocument`.
+  Faux positif : sans le dossier `cli/`, il disparaît ; écrire autrement les lectures de variables n'y change rien (essayé
+  le 2026-12-25). S'il reste après le statut, faire appel, avec ce texte :
 
-Le statut se demande dans *Help and appeals* : offre payante (en place), domaine prouvé par un enregistrement DNS TXT, puis
-une personne d'Anthropic vérifie que le nom légal et le site correspondent au domaine. Il atteste une **vraie entreprise**, pas
-la qualité du plugin.
+> This finding pairs two things that are not a credential and not a network call. The environment variable read in
+> `criticmarkup.lua` is `SOURCE_DATE_EPOCH`, the reproducible-builds timestamp, used to date tracked changes.
+> `http://www.w3.org/1999/xlink` in `md2nativedocx.opendocument` is an XML namespace declaration required by the
+> OpenDocument format; nothing ever connects to it. The plugin reads no credential.
+
+**Domaine prouvé le 2026-12-25** : `ennead-studio.fr`, par un enregistrement TXT à garder dans la zone DNS. Le statut se
+demande dans *Help and appeals* : nom légal, site web, message facultatif, aucune condition à accepter. Une personne
+d'Anthropic vérifie ensuite que le nom légal et le site correspondent au domaine. Le statut atteste une **vraie entreprise**,
+pas la qualité du plugin.
 
 Ensuite, l'envoi :
 
