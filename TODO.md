@@ -34,8 +34,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
            à revoir dans Word sur le web une fois déployé ;
      - [ ] manifeste publié chargé par « Charger mon complément » (Windows) ; compte Partner
            Center (mainteneur) : inscrit au nom d'Ennead Studio, nouveau Kbis reçu le 2026-12-24 ; adresse
-           alignée le 2026-12-25 ; la vérification relancée a été refusée (étape *Employment*, demande close) :
-           support Microsoft à saisir avant toute autre démarche (`docs/store/appsource.md`).
+           alignée le 2026-12-25 ; la vérification relancée a été refusée (étape *Employment*, demande close) ;
+           support Microsoft saisi le 2026-12-25, réponse à attendre avant toute autre démarche (`docs/store/appsource.md`).
            En attendant, la page du complément sur le site dit comment l'installer depuis son manifeste
            (web, Mac, Windows, administrateur Microsoft 365).
    - **À essayer sur Mac et sur le web**, pendant les mêmes séances : « Enregistrer en .md… » (repli

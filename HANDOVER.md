@@ -387,7 +387,7 @@ Still open for the add-in (`TODO.md` item 0): ribbon captures in the Colorful an
 100/150 % (the maintainer's account theme); Alt+Q and the ribbon group with an add-in installed by
 "Upload my add-in" or by an admin; Word on the web for "Open"; store submission (domain
 `md2nativedocx.com`, Partner Center account, listing screenshots); a `.mcpb` for Claude Desktop.
-Partner Center: enrolled as Ennead Studio, company verification refused, support to contact (2026-12-25,
+Partner Center: enrolled as Ennead Studio, company verification refused, support request open (2026-12-25,
 `docs/store/appsource.md`). Meanwhile the site's add-in page
 installs it from its manifest: Word on the web, Mac (`wef` folder), Windows (registry value under
 `WEF\Developer`, checked on this machine: Word lists it, Home > Add-ins > md2nativedocx at each start) and
