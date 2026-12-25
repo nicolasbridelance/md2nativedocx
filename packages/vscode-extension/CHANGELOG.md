@@ -5,7 +5,7 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
-## [0.32.0] — 2026-12-24
+## [0.32.0] — 2026-12-25
 
 ### Added
 - **Export to draw.io.** Right-click a file, or use the command palette: one `.drawio` file, a page per diagram, made of

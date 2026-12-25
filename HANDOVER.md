@@ -17,7 +17,7 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
-## Released 2026-12-24 (evening): .drawio everywhere
+## Released 2026-12-25: .drawio everywhere
 
 npm: core 0.15.0, pandoc-filter 0.17.0, pptx 0.14.0, cli and `md2nativedocx` 0.25.0, mcp 0.15.0; extension 0.32.0, Obsidian
 0.1.6, plugin 0.25.0. State, ER and sequence diagrams in `.drawio`; `.drawio` from VS Code, the site and the MCP server. Next:
