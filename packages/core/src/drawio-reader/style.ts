@@ -67,7 +67,7 @@ const FIGURES: ReadonlyMap<string, DrawioFigure> = new Map<string, DrawioFigure>
   ['mxgraph.flowchart.summing_function', 'crossedCircle'],
   ['rhombus', 'diamond'],
   ['mxgraph.flowchart.decision', 'diamond'],
-  ['triangle', 'triangle'],
+  ['triangle', 'triangleRight'],
   ['mxgraph.flowchart.extract_or_measurement', 'triangle'],
   ['mxgraph.flowchart.merge_or_storage', 'triangleInverted'],
   ['hexagon', 'hexagon'],
@@ -124,6 +124,13 @@ const FIGURES: ReadonlyMap<string, DrawioFigure> = new Map<string, DrawioFigure>
   ['edgeLabel', 'text'],
 ]);
 
+/** What a figure not drawn here looks like from afar: the outline draw.io stops its connectors at. */
+const PERIMETERS: ReadonlyMap<string, DrawioFigure> = new Map<string, DrawioFigure>([
+  ['ellipsePerimeter', 'ellipse'],
+  ['rhombusPerimeter', 'diamond'],
+  ['hexagonPerimeter2', 'hexagon'],
+]);
+
 /** The figure a style names, and whether draw.io's own is one this project does not draw. */
 export function figureOf(style: DrawioStyle): { figure: DrawioFigure; unknown: boolean } {
   const shape = style.get('shape');
@@ -131,7 +138,7 @@ export function figureOf(style: DrawioStyle): { figure: DrawioFigure; unknown: b
   if (shape !== undefined) {
     const figure = FIGURES.get(shape);
     // A `stencil(…)` is a compressed drawing of its own: never decompressed.
-    return figure === undefined ? { figure: 'rect', unknown: true } : { figure, unknown: false };
+    return figure === undefined ? { figure: PERIMETERS.get(style.get('perimeter') ?? '') ?? 'rect', unknown: true } : { figure, unknown: false };
   }
   for (const [key, value] of style) {
     const figure = value === '' ? FIGURES.get(key) : undefined;

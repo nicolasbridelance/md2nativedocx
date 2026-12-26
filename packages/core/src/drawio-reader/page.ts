@@ -7,13 +7,15 @@ import { labelText, readLabel, type DrawioLabel, type LabelLosses } from './labe
 import type { RawCell } from './cells.js';
 import { DrawioRefusedError } from './limits.js';
 import { arrowOf, boundedNumber, colour, figureOf, isOn, oneOf, parseStyle, type DrawioStyle } from './style.js';
-import type { DrawioBox, DrawioConnector, DrawioEnd, DrawioPage, DrawioPoint, DrawioShape, DrawioTextStyle } from './types.js';
+import type { DrawioBox, DrawioConnector, DrawioEnd, DrawioInset, DrawioPage, DrawioPoint, DrawioShape, DrawioTextStyle } from './types.js';
 
 /** Farthest coordinate and largest size read, in px: a hundred thousand A4 pages side by side. */
 const MAX_COORDINATE = 1e6;
 /** draw.io's own defaults. */
 const DEFAULT_FONT_PX = 12;
 const DEFAULT_HEADER_PX = 40;
+const DEFAULT_SPACING_PX = 2;
+const FRAME_TAB_PX = { width: 60, height: 30 };
 const LIFELINE_HEAD_PX = 40;
 const BLACK = '000000';
 const WHITE = 'FFFFFF';
@@ -44,7 +46,7 @@ const LOSS_SENTENCES: ReadonlyArray<[keyof Losses, (n: string, many: boolean) =>
   ['links', (n, many) => `${n} link${many ? 's' : ''} or action${many ? 's' : ''} removed, the text kept.`],
   ['tooltips', (n, many) => `${n} tooltip${many ? 's' : ''} left out.`],
   ['metadata', (n, many) => `custom properties of ${n} element${many ? 's' : ''} left out.`],
-  ['unknownFigures', (n, many) => `${n} shape${many ? 's' : ''} of a kind not drawn here made ${many ? 'rectangles' : 'a rectangle'}.`],
+  ['unknownFigures', (n, many) => `${n} shape${many ? 's' : ''} of a kind not drawn here made ${many ? 'plain shapes' : 'a plain shape'}.`],
   ['loose', (n, many) => `${n} connector${many ? 's' : ''} without a start or an end left out.`],
   ['invisibleLines', (n, many) => `${n} connector${many ? 's' : ''} without a visible line left out.`],
   ['cutLabels', (n, many) => `${n} label${many ? 's' : ''} cut: too long.`],
@@ -99,12 +101,21 @@ function childrenOf(cells: ReadonlyMap<string, RawCell>): { roots: string[]; chi
 }
 
 function textStyle(style: DrawioStyle, onConnector: boolean): DrawioTextStyle {
+  // draw.io's named style `text` has its own defaults.
+  const named = style.get('text') === '' && !onConnector;
   return {
     colour: colour(style.get('fontColor'), BLACK) ?? BLACK,
     sizePx: boundedNumber(style.get('fontSize'), onConnector ? 11 : DEFAULT_FONT_PX, 1, 400),
-    align: oneOf(style.get('align'), ['left', 'center', 'right'], 'center'),
-    verticalAlign: oneOf(style.get('verticalAlign'), ['top', 'middle', 'bottom'], 'middle'),
+    align: oneOf(style.get('align'), ['left', 'center', 'right'], named ? 'left' : 'center'),
+    verticalAlign: oneOf(style.get('verticalAlign'), ['top', 'middle', 'bottom'], named ? 'top' : 'middle'),
   };
+}
+
+/** draw.io's `spacing`, and what each side adds to it. A negative room is no room. */
+function textInset(style: DrawioStyle): DrawioInset {
+  const all = boundedNumber(style.get('spacing'), DEFAULT_SPACING_PX, 0, 1000);
+  const side = (name: string): number => Math.max(0, all + boundedNumber(style.get(`spacing${name}`), 0, -1000, 1000));
+  return { left: side('Left'), top: side('Top'), right: side('Right'), bottom: side('Bottom') };
 }
 
 /** Whether a style paints no text at all, which draw.io then does not show. */
@@ -183,6 +194,10 @@ export function readPage(name: string, cells: ReadonlyMap<string, RawCell>): Dra
         if (loose !== undefined) result.point = pointOf(loose, parent.origin);
         if (terminal !== undefined && style.has(`${prefix}X`) && style.has(`${prefix}Y`)) {
           result.at = { x: boundedNumber(style.get(`${prefix}X`), 0.5, 0, 1), y: boundedNumber(style.get(`${prefix}Y`), 0.5, 0, 1) };
+          const dx = boundedNumber(style.get(`${prefix}Dx`), 0, -MAX_COORDINATE, MAX_COORDINATE);
+          const dy = boundedNumber(style.get(`${prefix}Dy`), 0, -MAX_COORDINATE, MAX_COORDINATE);
+          if (dx !== 0 || dy !== 0) result.atOffset = { x: dx, y: dy };
+          if (style.get(`${prefix}Perimeter`) === '0') result.exact = true;
         }
         return result;
       };
@@ -194,13 +209,14 @@ export function readPage(name: string, cells: ReadonlyMap<string, RawCell>): Dra
         start: end('start', source, geometry.sourcePoint),
         end: end('end', target, geometry.targetPoint),
         points: geometry.points.map((p) => pointOf(p, parent.origin)),
-        route: isOn(style, 'curved') ? 'curved' : router === undefined || router === '' || router === 'none' ? 'straight' : 'orthogonal',
+        route: router === undefined || router === '' || router === 'none' ? 'straight' : router === 'entityRelationEdgeStyle' ? 'sideways' : 'orthogonal',
+        curved: isOn(style, 'curved'),
         stroke: { colour: colourOfLine, widthPx: boundedNumber(style.get('strokeWidth'), 1, 0.1, 100), dashed: isOn(style, 'dashed') },
         labels: [],
       };
       const label = labelOf(cell, style);
       if (label.length > 0) {
-        connector.labels.push({ label, text: textStyle(style, true), at: boundedNumber(geometry.attributes.get('x'), 0, -1, 1), offset: pointOf(geometry.offset, { x: 0, y: coordinate(geometry.attributes.get('y')) }) });
+        connector.labels.push({ label, text: textStyle(style, true), at: boundedNumber(geometry.attributes.get('x'), 0, -1, 1), across: coordinate(geometry.attributes.get('y')), offset: pointOf(geometry.offset, { x: 0, y: 0 }) });
       }
       joined.push({ connector, source, target });
       return { ...inside, connector };
@@ -214,7 +230,7 @@ export function readPage(name: string, cells: ReadonlyMap<string, RawCell>): Dra
           label,
           text: textStyle(style, true),
           at: boundedNumber(geometry.attributes.get('x'), 0, -1, 1),
-          offset: pointOf(geometry.offset, { x: 0, y: coordinate(geometry.attributes.get('y')) }),
+          across: coordinate(geometry.attributes.get('y')), offset: pointOf(geometry.offset, { x: 0, y: 0 }),
         });
       }
       return inside;
@@ -252,6 +268,8 @@ export function readPage(name: string, cells: ReadonlyMap<string, RawCell>): Dra
       box,
       label,
       text: textStyle(style, false),
+      wrap: style.get('whiteSpace') === 'wrap',
+      inset: textInset(style),
       fill: colour(style.get('fillColor'), bare ? undefined : WHITE),
       stroke: {
         colour: colour(style.get('strokeColor'), bare ? undefined : BLACK),
@@ -271,8 +289,15 @@ export function readPage(name: string, cells: ReadonlyMap<string, RawCell>): Dra
     if (figure === 'swimlane') {
       shape.headerSize = boundedNumber(style.get('startSize'), DEFAULT_HEADER_PX, 0, MAX_COORDINATE);
       if (style.get('horizontal') === '0') shape.headerOnLeft = true;
+      const body = colour(style.get('swimlaneFillColor'), undefined);
+      if (body !== undefined) shape.bodyFill = body;
     } else if (figure === 'lifeline') {
       shape.headerSize = boundedNumber(style.get('size'), LIFELINE_HEAD_PX, 0, MAX_COORDINATE);
+      const participant = style.get('participant');
+      if (participant === 'umlActor') shape.head = 'actor';
+      else if (participant !== undefined && ['umlEntity', 'umlBoundary', 'umlControl'].includes(participant)) shape.head = 'ellipse';
+    } else if (figure === 'frame') {
+      shape.tab = { width: boundedNumber(style.get('width'), FRAME_TAB_PX.width, 0, MAX_COORDINATE), height: boundedNumber(style.get('height'), FRAME_TAB_PX.height, 0, MAX_COORDINATE) };
     }
     // A plain group (no fill, no line, no text) draws nothing: its contents stand on their own.
     if (figure === 'text' && !terminals.has(id) && labelText(label).trim() === '' && shape.fill === undefined && shape.stroke.colour === undefined) return inside;
@@ -303,8 +328,12 @@ export function readPage(name: string, cells: ReadonlyMap<string, RawCell>): Dra
     }
     if (from !== undefined) connector.start.shape = from;
     if (to !== undefined) connector.end.shape = to;
-    if (from === undefined) delete connector.start.at;
-    if (to === undefined) delete connector.end.at;
+    for (const end of [connector.start, connector.end]) {
+      if (end.shape !== undefined) continue;
+      delete end.at;
+      delete end.atOffset;
+      delete end.exact;
+    }
     if ((from === undefined && connector.start.point === undefined) || (to === undefined && connector.end.point === undefined)) {
       losses.loose += 1;
       continue;

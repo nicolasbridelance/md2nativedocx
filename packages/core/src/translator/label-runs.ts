@@ -3,7 +3,7 @@
  * translators that draw Markdown labels (flowchart nodes and edge labels, mindmap nodes).
  */
 
-import type { LabelToken } from '../types.js';
+import type { LabelRun } from '../types.js';
 import { escapeXml } from './xml-escape.js';
 
 /**
@@ -14,17 +14,18 @@ import { escapeXml } from './xml-escape.js';
  * a new line within this same paragraph instead of starting a new
  * (differently-spaced) paragraph. Every text run is XML-escaped here.
  */
-export function renderLabelRuns(tokens: LabelToken[], color: string, sizeHalfPt: number): string {
+export function renderLabelRuns(tokens: ReadonlyArray<(LabelRun & { underline?: boolean }) | { break: true }>, color: string, sizeHalfPt: number): string {
   return tokens
     .map((token) => {
       if ('break' in token) {
         return ['          <w:r>', '            <w:br/>', '          </w:r>'].join('\n');
       }
-      // CT_RPr is an ordered sequence (ECMA-376 §17.3.2.28): b, i, color, sz.
+      // CT_RPr is an ordered sequence (ECMA-376 §17.3.2.28): b, i, color, sz, u.
       const rPr: string[] = [];
       if (token.bold) rPr.push('<w:b/>');
       if (token.italic) rPr.push('<w:i/>');
       rPr.push(`<w:color w:val="${color}"/>`, `<w:sz w:val="${sizeHalfPt}"/>`);
+      if (token.underline) rPr.push('<w:u w:val="single"/>');
       return [
         '          <w:r>',
         `            <w:rPr>${rPr.join('')}</w:rPr>`,

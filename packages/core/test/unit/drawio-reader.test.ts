@@ -231,7 +231,7 @@ test('a stencil or an unknown shape is a rectangle, its content never inflated',
   });
   assert.equal(calls, 0);
   assert.deepEqual(pages[0]!.shapes.map((s) => s.figure), ['rect', 'rect']);
-  assert.deepEqual(pages[0]!.warnings, ['2 shapes of a kind not drawn here made rectangles.']);
+  assert.deepEqual(pages[0]!.warnings, ['2 shapes of a kind not drawn here made plain shapes.']);
 });
 
 test('what is hidden in draw.io is left out: a layer, an element, the contents of a folded container', async () => {

@@ -12,6 +12,8 @@ import type { NodeShape } from '../types.js';
 /** The figure of a shape. What draw.io has and this list does not is a `rect`, and is reported. */
 export type DrawioFigure =
   | Exclude<NodeShape, 'bar' | 'collapsedGroup' | 'filledCircle' | 'braceLeft' | 'braceRight' | 'bracePair'>
+  /** A triangle pointing right, draw.io's own; `triangle` points up. */
+  | 'triangleRight'
   /** A label on its own, with no outline. */
   | 'text'
   /** A box with a header band ({@link DrawioShape.headerSize}): a swimlane, a UML class, a table. */
@@ -55,6 +57,14 @@ export interface DrawioTextStyle {
   verticalAlign: 'top' | 'middle' | 'bottom';
 }
 
+/** Room kept between a box and its text, in px. */
+export interface DrawioInset {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 export interface DrawioStroke {
   /** `undefined`: no line. */
   colour: DrawioColour | undefined;
@@ -71,6 +81,9 @@ export interface DrawioShape {
   box: DrawioBox;
   label: DrawioLabel;
   text: DrawioTextStyle;
+  /** The text goes on to a new line at the edge of the box; else it runs past it. */
+  wrap: boolean;
+  inset: DrawioInset;
   /** Where the label stands from the box, when not in it. */
   labelSide?: 'left' | 'right' | 'above' | 'below';
   /** `undefined`: no fill. */
@@ -87,8 +100,14 @@ export interface DrawioShape {
   opacity: number;
   /** Size of the header band of a `swimlane`, and of the head of a `lifeline`. */
   headerSize?: number;
+  /** Size of the title's tab on a `frame`. */
+  tab?: { width: number; height: number };
+  /** What heads a `lifeline`, when not a box. */
+  head?: 'actor' | 'ellipse';
   /** The header stands on the left instead of on top. */
   headerOnLeft?: true;
+  /** Fill of a `swimlane` below its header, which `fill` paints. */
+  bodyFill?: DrawioColour;
 }
 
 /** What a line ends with. */
@@ -99,6 +118,10 @@ export interface DrawioEnd {
   shape?: string;
   /** Where on that shape, from 0 to 1 of its width and height, when the drawing fixes it. */
   at?: DrawioPoint;
+  /** How far from `at`, in px. */
+  atOffset?: DrawioPoint;
+  /** `at` is meant as it is, even inside the figure; otherwise the end stands on the figure's outline. */
+  exact?: true;
   /** Where the end is when attached to nothing. */
   point?: DrawioPoint;
   arrow: DrawioArrow;
@@ -112,6 +135,8 @@ export interface DrawioConnectorLabel {
   text: DrawioTextStyle;
   /** Along the connector, from -1 (its start) to 1 (its end). */
   at: number;
+  /** How far to the side of the line, in px: the left of someone walking from its start when positive. */
+  across: number;
   /** How far from there, in px. */
   offset: DrawioPoint;
 }
@@ -123,7 +148,10 @@ export interface DrawioConnector {
   end: DrawioEnd;
   /** The bends the drawing fixes, in order. */
   points: DrawioPoint[];
-  route: 'straight' | 'orthogonal' | 'curved';
+  /** `sideways` is `orthogonal`, leaving and arriving by the left or right side only. */
+  route: 'straight' | 'orthogonal' | 'sideways';
+  /** Drawn smooth. */
+  curved: boolean;
   stroke: DrawioStroke & { colour: DrawioColour };
   labels: DrawioConnectorLabel[];
 }

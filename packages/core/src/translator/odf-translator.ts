@@ -40,6 +40,7 @@ import {
 import { DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY, EMU_PER_PX, type CanvasOptions } from './canvas.js';
 import { attachBoxResolver, isFigureShape, labelledFigure, type FigureShape } from './labelled-figure.js';
 import { textColorFor } from './text-color.js';
+import { SHAPE_FONT, StyleSheet, cm, hmm, pt } from './odf-styles.js';
 
 /**
  * Names of the `office:styles` definitions the diagram styles refer to. The `reference.odt` handed to
@@ -239,61 +240,6 @@ interface Box {
   height: number;
 }
 
-/** px -> cm at 96 DPI, as an ODF length. */
-function cm(px: number): string {
-  return `${round3((px * 2.54) / 96)}cm`;
-}
-
-/** px -> 1/100 mm, the unit of `svg:viewBox` and `draw:points` here. */
-function hmm(px: number): number {
-  return Math.round((px * 2540) / 96);
-}
-
-function pt(value: number): string {
-  return `${round3(value)}pt`;
-}
-
-function round3(value: number): number {
-  return Math.round(value * 1000) / 1000;
-}
-
-/**
- * Automatic styles of one drawing, deduplicated by content: two nodes with the same colours share a
- * style. Names are `<prefix>-g<n>` (graphic) and `<prefix>-t<n>` (text spans).
- */
-class StyleSheet {
-  private readonly byKey = new Map<string, string>();
-  readonly styles: string[] = [];
-
-  constructor(private readonly prefix: string) {}
-
-  /** A graphic style; `body` is its property elements, built only from validated values. */
-  graphic(body: string): string {
-    return this.add('g', 'graphic', body);
-  }
-
-  /** A paragraph style. */
-  paragraph(body: string): string {
-    return this.add('p', 'paragraph', body);
-  }
-
-  /** A text style for a bold and/or italic span. */
-  span(bold: boolean, italic: boolean): string {
-    const props = [bold ? ' fo:font-weight="bold"' : '', italic ? ' fo:font-style="italic"' : ''].join('');
-    return this.add('t', 'text', `<style:text-properties${props}/>`);
-  }
-
-  private add(kind: string, family: string, body: string): string {
-    const key = `${family}|${body}`;
-    const existing = this.byKey.get(key);
-    if (existing) return existing;
-    const name = `${this.prefix}-${kind}${this.styles.length + 1}`;
-    this.byKey.set(key, name);
-    this.styles.push(`<style:style style:name="${name}" style:family="${family}">${body}</style:style>`);
-    return name;
-  }
-}
-
 /**
  * The paragraph style of a shape's text: centred, with its font, colour and size. They go here and not on the
  * graphic style: LibreOffice ignores paragraph properties set there, and the paragraph style's own
@@ -309,9 +255,6 @@ function shapeText(sheet: StyleSheet, color: string, fontPt: number, background?
       `<style:text-properties fo:font-family="${SHAPE_FONT}" style:font-family-generic="swiss" fo:color="#${color}" fo:font-size="${pt(fontPt)}"${highlight}/>`,
   );
 }
-
-/** The font of shape text: the bundled reference.odt's for drawings (its `graphic` default style). */
-const SHAPE_FONT = "'Liberation Sans'";
 
 /**
  * Translate a flowchart and its layout into one ODF drawing.
