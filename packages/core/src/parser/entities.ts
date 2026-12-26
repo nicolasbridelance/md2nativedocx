@@ -61,6 +61,11 @@ export function decodeMermaidEntities(text: string): string {
   return text.replace(MERMAID_ENTITY, (whole, ref: string) => decodeReference(whole, ref));
 }
 
+/** Decode HTML's `&name;`, `&#123;` and `&#x7b;` in text taken from HTML; an unknown name is left as written. */
+export function decodeHtmlEntities(text: string): string {
+  return text.replace(HTML_ENTITY, (whole, ref: string) => decodeHtmlReference(whole, ref));
+}
+
 /** The character for HTML's `&name;`, `&#123;` or `&#x7b;` (`ref` is what stands between `&` and `;`). */
 function decodeHtmlReference(whole: string, ref: string): string {
   if (ref.startsWith('#x')) return decodeReference(whole, String(Number.parseInt(ref.slice(2), 16)));

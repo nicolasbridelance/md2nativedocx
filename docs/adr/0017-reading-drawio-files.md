@@ -1,7 +1,7 @@
 # ADR 0017 — Lire un fichier `.drawio` : limites de sécurité
 
-- **Statut :** **Accepté** (accord du mainteneur, 2026-12-14 : « sécurise au mieux »). Décidé **avant le code** : aucun
-  lecteur `.drawio` n'existe encore.
+- **Statut :** **Accepté** (accord du mainteneur, 2026-12-14 : « sécurise au mieux »). Décidé **avant le code**. Lecteur
+  écrit le 2026-12-26 (`packages/core/src/drawio-reader/`), pas encore relié à un point d'entrée.
 - **Lié :** `AGENTS.md`, règles 2, 3 et 5 et tableau de sécurité ; ADR 0014 (lecture de Word), mêmes principes ; `TODO.md` §4.
 
 ## Contexte
@@ -60,6 +60,8 @@ Tout texte gardé est échappé à l'écriture (règle 2) et perd les caractère
 
 - Lecteur écrit par le projet (CC0), sans dépendance. La décompression est donnée par l'appelant, avec le contrat
   `Inflater` de `docx-file.mjs`, qui s'arrête à la limite ; le même lecteur sert donc Node et le navigateur.
+- « Éléments par page » compte les `mxCell`, comme les éléments d'un canevas dans l'ADR 0014. Le lecteur ajoute une borne plus
+  stricte que le tableau : 40 000 éléments XML par page, sans quoi rien ne limiterait les points d'un seul lien.
 - Lecture en temps linéaire : aucune expression dont le coût croît au carré de la longueur.
 - **Pas de livraison sans** : un test par ligne de A et de B (dont une DTD cachée dans une page compressée et une bombe),
   des tests par propriétés (`fast-check`) sur le fichier et sur les libellés, et zéro erreur de `test:oxml-validate` et

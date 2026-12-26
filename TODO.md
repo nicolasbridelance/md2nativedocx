@@ -130,7 +130,11 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    (classes UML de draw.io, placement partagé avec Word ; fixtures et 38 exemples officiels vérifiés dans draw.io). Publié dans le CLI.
    **États faits le 2026-12-24** (6 fixtures et 40 exemples officiels vérifiés dans draw.io), **ER et séquence faits le même jour**
    (12 fixtures et 115 autres diagrammes vérifiés dans draw.io), comme les
-   points d'entrée VS Code, site et serveur MCP. Suite : l'import (ADR 0017).
+   points d'entrée VS Code, site et serveur MCP. **Import (ADR 0017), commencé le 2026-12-26** sur `feat/drawio-reader` : le
+   lecteur est fait (`core/src/drawio-reader/`, un test par ligne de l'ADR, tests par propriétés, 120 fichiers du dépôt public
+   `jgraph/drawio-diagrams` lus sans refus). Suite : dessiner ses pages en Word et en `.odt` (liens libres, textes sans cadre,
+   tailles de texte et alignements, que le modèle des flowcharts ne porte pas), puis `x.drawio -o x.docx` dans le CLI, puis VS Code et le site.
+   Les icônes (AWS, etc.) deviennent des rectangles, avec un avertissement.
    ~~Libellé d'une relation de classes sur le titre d'un espace de noms~~ : fait le 2026-12-24, le libellé glisse le long
    de sa ligne (`clearLabelAt`, `class-diagram/layout.ts`), dans Word comme dans draw.io.
    ~~Flèches croisées entre deux rangs superposées dans le même couloir (`.odt` et `.drawio`)~~ : fait le 2026-12-24,
@@ -1184,7 +1188,7 @@ protégée, `--reference-doc`/`--toc`/`--version`, journal non bloquant, README 
   (depuis le modèle positionné, avant DrawingML ; phase 1 faite le 2026-12-16, ADR 0020, voir l'ordre de travail,
   point 8), import `.drawio` → formes Word ensuite. L'import lit un
   fichier extérieur : ses limites de sécurité sont décidées (ADR 0017 et tableau d'`AGENTS.md`, accord du
-  2026-12-14), le lecteur reste à écrire. SVG par diagramme en complément. VSDX seulement sur demande.
+  2026-12-14), le lecteur est écrit (2026-12-26), son dessin reste à faire. SVG par diagramme en complément. VSDX seulement sur demande.
 
 Écartées après discussion (2026-09-08), à rouvrir seulement sur un besoin concret : binaire compilé
 par OS (coût récurrent de signature macOS/Windows), réécriture du moteur en Python (doublon sans
