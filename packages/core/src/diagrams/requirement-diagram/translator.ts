@@ -22,7 +22,7 @@
  */
 
 import dagre from 'dagre';
-import { layoutWithinLimits, nodeKey } from '../../layout/graph-limits.js';
+import { layoutWithinLimits, nodeKey } from '../../layout/dagre-layout.js';
 import { REQUIREMENT_TYPES } from './types.js';
 import type { Requirement, RequirementBoxStyle, RequirementDiagram, RequirementElement } from './types.js';
 import { estimateTextWidth } from '../../layout/layout.js';

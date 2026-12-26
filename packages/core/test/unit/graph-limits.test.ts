@@ -6,8 +6,8 @@ import {
   DiagramTooLargeError,
   DEFAULT_MAX_EDGES,
   DEFAULT_MAX_NODES,
-  estimateLayoutWork,
 } from '../../src/layout/graph-limits.js';
+import { estimateLayoutWork } from '../../src/layout/dagre-layout.js';
 import { buildDiagramTooLargeNoteXml } from '../../src/translator/unsupported-diagram-note.js';
 
 const chain = (header: string, nodes: number, edge: (a: number, b: number) => string): string => {

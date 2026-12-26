@@ -19,7 +19,8 @@
  */
 
 import dagre from 'dagre';
-import { layoutWithinLimits, nodeKey, type GraphLimits } from '../../layout/graph-limits.js';
+import { layoutWithinLimits, nodeKey } from '../../layout/dagre-layout.js';
+import type { GraphLimits } from '../../layout/graph-limits.js';
 import { estimateTextWidth, layout } from '../../layout/layout.js';
 import { edgePoint, parallelEdgeOffset, perpendicularUnit, shiftPoint } from '../../translator/graph-shapes.js';
 import { borderExit, labelFractionAlongPath, pointAlongPath, segmentCrossesBox, type PathPoint } from '../../translator/path-geometry.js';

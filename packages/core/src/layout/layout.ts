@@ -12,7 +12,8 @@
  */
 
 import dagre from 'dagre';
-import { assertWithinLimits, safeDagreLayout, type GraphLimits } from './graph-limits.js';
+import { assertWithinLimits, safeDagreLayout } from './dagre-layout.js';
+import type { GraphLimits } from './graph-limits.js';
 import type {
   Flowchart,
   FlowEdge,

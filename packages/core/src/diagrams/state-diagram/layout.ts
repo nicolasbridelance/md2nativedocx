@@ -17,7 +17,8 @@
  */
 
 import dagre from 'dagre';
-import { assertWithinLimits, layoutWithinLimits, nodeKey, type GraphLimits } from '../../layout/graph-limits.js';
+import { assertWithinLimits, layoutWithinLimits, nodeKey } from '../../layout/dagre-layout.js';
+import type { GraphLimits } from '../../layout/graph-limits.js';
 import { estimateTextWidth } from '../../layout/layout.js';
 import { edgePoint, parallelEdgeOffset, perpendicularUnit, shiftPoint } from '../../translator/graph-shapes.js';
 import { segmentCrossesBox } from '../../translator/path-geometry.js';
