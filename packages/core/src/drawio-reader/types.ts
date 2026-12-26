@@ -28,6 +28,8 @@ export type DrawioFigure =
   | 'lifeline'
   /** UML frame: an outline with its title in a corner tab. */
   | 'frame'
+  /** UML final state: a full disc in an empty ring. */
+  | 'endState'
   /** The X that ends a UML lifeline. */
   | 'cross'
   /** Where a picture was. The picture itself is never opened nor carried over. */
@@ -83,9 +85,12 @@ export interface DrawioShape {
   text: DrawioTextStyle;
   /** The text goes on to a new line at the edge of the box; else it runs past it. */
   wrap: boolean;
+  /** Below 0, the text goes that far past the edge. */
   inset: DrawioInset;
-  /** Where the label stands from the box, when not in it. */
-  labelSide?: 'left' | 'right' | 'above' | 'below';
+  /** Where the label stands from the box, when not in it: past one of its sides, or past a corner. */
+  labelSide?: { across?: 'left' | 'right'; updown?: 'above' | 'below' };
+  /** The sides of a `rect` that have a line, when not all four. */
+  linedSides?: { top: boolean; right: boolean; bottom: boolean; left: boolean };
   /** `undefined`: no fill. */
   fill: DrawioColour | undefined;
   stroke: DrawioStroke;
@@ -106,8 +111,11 @@ export interface DrawioShape {
   head?: 'actor' | 'ellipse';
   /** The header stands on the left instead of on top. */
   headerOnLeft?: true;
-  /** Connectors held by no point of it meet it level with their other end, not towards its middle: a UML activation bar. */
-  levelEnds?: true;
+  /**
+   * How connectors held by no point of it meet it, when not on its outline towards its middle: `level` with their
+   * other end (a UML activation bar), or in its `middle`.
+   */
+  meets?: 'level' | 'middle';
   /** Fill of a `swimlane` below its header, which `fill` paints. */
   bodyFill?: DrawioColour;
 }
@@ -141,17 +149,25 @@ export interface DrawioConnectorLabel {
   across: number;
   /** How far from there, in px. */
   offset: DrawioPoint;
+  /** What hides the line behind the text; `undefined`: nothing. */
+  background: DrawioColour | undefined;
 }
 
 export interface DrawioConnector {
   /** `c1`, `c2`… in the order draw.io paints them. */
   id: string;
+  /** How many of the page's shapes are painted before it; the others hide it where they cover it. */
+  over: number;
   start: DrawioEnd;
   end: DrawioEnd;
   /** The bends the drawing fixes, in order. */
   points: DrawioPoint[];
-  /** `sideways` is `orthogonal`, leaving and arriving by the left or right side only. */
-  route: 'straight' | 'orthogonal' | 'sideways';
+  /**
+   * `sideways` is `orthogonal`, leaving and arriving by the left or right side only. The two elbows have one run
+   * between two parallel ones, moved by the first of {@link DrawioConnector.points}: across for `elbowAcross`
+   * (sides to sides), down for `elbowDown` (bottom to top).
+   */
+  route: 'straight' | 'orthogonal' | 'sideways' | 'elbowAcross' | 'elbowDown';
   /** Drawn smooth. */
   curved: boolean;
   stroke: DrawioStroke & { colour: DrawioColour };

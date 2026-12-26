@@ -16,6 +16,8 @@ export interface FigurePath {
   steps: PathStep[];
   /** Painted with the shape's fill; only its line otherwise. */
   filled: boolean;
+  /** Not outlined: only its fill shows. */
+  unlined?: true;
 }
 
 export interface Figure {
@@ -80,6 +82,10 @@ const PATHS: Readonly<Record<Exclude<DrawioFigure, 'swimlane' | 'frame'>, (w: nu
   doubleCircle: (w, h) => {
     const gap = Math.min(4, w / 6, h / 6);
     return [filled(...oval(w / 2, h / 2, w / 2, h / 2)), open(...oval(w / 2, h / 2, w / 2 - gap, h / 2 - gap))];
+  },
+  endState: (w, h) => {
+    const gap = Math.min(4, w / 5, h / 5);
+    return [open(...oval(w / 2, h / 2, w / 2, h / 2)), filled(...oval(w / 2, h / 2, w / 2 - gap, h / 2 - gap))];
   },
   crossedCircle: (w, h) => {
     const dx = (w / 2) * Math.SQRT1_2;
@@ -236,7 +242,7 @@ export function mapSteps(steps: readonly PathStep[], map: (p: DrawioPoint) => Dr
 }
 
 /** Figures that look the same whichever way they point, or that draw.io does not turn. */
-const UNTURNED: ReadonlySet<DrawioFigure> = new Set(['rect', 'roundRect', 'stadium', 'ellipse', 'interface', 'doubleCircle', 'crossedCircle', 'diamond', 'text', 'picture', 'cross', 'swimlane', 'frame', 'lifeline']);
+const UNTURNED: ReadonlySet<DrawioFigure> = new Set(['rect', 'roundRect', 'stadium', 'ellipse', 'interface', 'doubleCircle', 'endState', 'crossedCircle', 'diamond', 'text', 'picture', 'cross', 'swimlane', 'frame', 'lifeline']);
 const QUARTER_TURNS = { east: 0, south: 1, west: 2, north: 3 } as const;
 
 /** Whether the figure is drawn turned or mirrored, `rotation` apart (it turns the text too). */
@@ -268,6 +274,11 @@ export function figureOfShape(shape: DrawioShape): Figure {
     const th = Math.min(shape.tab?.height ?? 0, h);
     const cut = Math.min(10, tw / 3, th / 3);
     return { paths: [filled(...poly([[0, 0], [tw, 0], [tw, th - cut], [tw - cut, th], [0, th]])), open(...rectangle(w, h))], textBox: { ...whole, width: tw, height: th } };
+  }
+  if (shape.figure === 'rect' && shape.linedSides !== undefined) {
+    const { top, right, bottom, left } = shape.linedSides;
+    const sides = ([[top, [0, 0], [w, 0]], [right, [w, 0], [w, h]], [bottom, [w, h], [0, h]], [left, [0, h], [0, 0]]] as const).filter(([on]) => on);
+    return { paths: [{ ...filled(...rectangle(w, h)), unlined: true }, open(...sides.flatMap(([, from, to]) => poly([from, to], false)))], textBox: whole };
   }
   const draw = PATHS[shape.figure === 'lifeline' ? (shape.head ?? 'lifeline') : shape.figure];
   if (!isTurned(shape)) {

@@ -74,7 +74,7 @@ function customGeometry(shape: DrawnShape, w: number, h: number, scale: Scale): 
   }));
   const drawn = paths.map((path) => {
     const steps = stepsXml(mapSteps(path.steps, (p) => ({ x: scale.length(p.x), y: scale.length(p.y) })));
-    return `<a:path w="${w}" h="${h}"${path.filled ? '' : ' fill="none"'}>${steps}</a:path>`;
+    return `<a:path w="${w}" h="${h}"${path.filled ? '' : ' fill="none"'}${path.unlined ? ' stroke="0"' : ''}>${steps}</a:path>`;
   });
   return [
     '      <a:custGeom><a:avLst/>',
@@ -111,7 +111,7 @@ function shapeXml(id: number, shape: DrawnShape, scale: Scale): string {
       `      <w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="${style.align}"/></w:pPr>`,
       renderLabelRuns(text.label, style.colour, scaledFontSizeHalfPt(style.sizePx * HALF_POINTS_PER_PX, scale.factor)),
       '    </w:p></w:txbxContent></wps:txbx>',
-      `    <wps:bodyPr rot="0" vert="horz" wrap="square" lIns="${scale.length(inset.left)}" tIns="${scale.length(inset.top)}" rIns="${scale.length(inset.right)}" bIns="${scale.length(inset.bottom)}" anchor="${ANCHOR[style.verticalAlign]}" anchorCtr="0"><a:noAutofit/></wps:bodyPr>`,
+      `    <wps:bodyPr rot="0" vert="${text.upwards ? 'vert270' : 'horz'}" wrap="square" lIns="${scale.length(inset.left)}" tIns="${scale.length(inset.top)}" rIns="${scale.length(inset.right)}" bIns="${scale.length(inset.bottom)}" anchor="${ANCHOR[style.verticalAlign]}" anchorCtr="0"><a:noAutofit/></wps:bodyPr>`,
     );
   } else {
     body.push('    <wps:bodyPr/>');

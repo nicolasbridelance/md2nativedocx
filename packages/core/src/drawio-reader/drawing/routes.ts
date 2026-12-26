@@ -29,6 +29,8 @@ export interface Route {
 export const JETTY_PX = 20;
 /** What a bend weighs against length, in px, when choosing the sides. */
 const BEND_COST_PX = 25;
+/** What using a side of one shape and the top or bottom of the other weighs: a little more than one bend. */
+const SIDE_ENTRY_COST_PX = 30;
 /** Weighs more than any detour: a line that runs through the shapes it joins. */
 const THROUGH_COST_PX = 1e7;
 const SAME_PX = 0.01;
@@ -76,7 +78,8 @@ function exitTowards(terminal: Terminal, to: DrawioPoint): DrawioPoint {
     const { x, y, width, height } = terminal.bounds;
     return { x: x + width / 2, y: Math.min(y + height, Math.max(y, to.y)) };
   }
-  if (terminal.shape.levelEnds) return levelWith(terminal.bounds, to);
+  if (terminal.shape.meets === 'level') return levelWith(terminal.bounds, to);
+  if (terminal.shape.meets === 'middle') return terminal.centre;
   return crossing(terminal.outline, terminal.centre, to) ?? terminal.centre;
 }
 
@@ -164,6 +167,31 @@ function portOf(end: DrawioEnd, terminal: Terminal | undefined, sideways: boolea
   return { terminal, fixed, box: terminal.bounds, sides: fixed === undefined ? [GLUE.right, GLUE.left, GLUE.bottom, GLUE.top] : [nearestSide(terminal.bounds, fixed)] };
 }
 
+/**
+ * draw.io's elbow: out of each end along one axis (`down`: up or down), and one run across at the bend the drawing
+ * gives, else midway between the two shapes. A corner inside a shape is no corner: the line then meets that shape
+ * from the next one, straight across.
+ */
+function elbow(a: Port, b: Port, down: boolean, bend: DrawioPoint | undefined): DrawioPoint[] {
+  // Worked out as if it went down; across is the same with the axes exchanged.
+  const flip = (p: DrawioPoint): DrawioPoint => (down ? p : { x: p.y, y: p.x });
+  const flipBox = (box: DrawioBox): DrawioBox => (down ? box : { x: box.y, y: box.x, width: box.height, height: box.width });
+  const [boxA, boxB] = [flipBox(a.box), flipBox(b.box)];
+  const pt = bend === undefined ? undefined : flip(bend);
+  const between = (from: number, size: number, from2: number, size2: number): number => (Math.max(from, from2) + Math.min(from + size, from2 + size2)) / 2;
+  const across = pt?.y ?? between(boxA.y, boxA.height, boxB.y, boxB.height);
+  const isIn = (p: DrawioPoint, box: DrawioBox): boolean => within(p.x, box.x, box.width) && within(p.y, box.y, box.height);
+  const corner = (port: Port, box: DrawioBox): DrawioPoint => {
+    if (port.fixed !== undefined) return { x: flip(port.fixed).x, y: across };
+    return { x: pt !== undefined && within(pt.x, box.x, box.width) ? pt.x : box.x + box.width / 2, y: across };
+  };
+  const corners = [corner(a, boxA), corner(b, boxB)].filter((p) => !isIn(p, boxA) && !isIn(p, boxB));
+  if (corners.length === 0) corners.push({ x: pt?.x ?? between(boxA.x, boxA.width, boxB.x, boxB.width), y: across });
+  const end = (port: Port, box: DrawioBox, next: DrawioPoint): DrawioPoint => (port.fixed === undefined ? levelWith(box, next) : flip(port.fixed));
+  const points = [end(a, boxA, corners[0]!), ...corners, end(b, boxB, corners[corners.length - 1]!)];
+  return onOutlines(simplified(points.map(flip)), a, b);
+}
+
 /** The way between two shapes with no bend fixed. */
 function freeOrthogonal(a: Port, b: Port): DrawioPoint[] {
   let best: DrawioPoint[] = [];
@@ -173,7 +201,12 @@ function freeOrthogonal(a: Port, b: Port): DrawioPoint[] {
       const from = a.fixed === undefined ? a.box : centredOn(a.box, a.fixed, start);
       const to = b.fixed === undefined ? b.box : centredOn(b.box, b.fixed, end);
       const points = simplified(elbowRoute(from, start, to, end, JETTY_PX));
-      let cost = (points.length - 2) * BEND_COST_PX;
+      // Measured from the middle of each shape: which side of a wide or a tall one is used is no gain.
+      const half = (port: Port, side: number): number => (port.fixed !== undefined ? 0 : (isVertical(side) ? port.box.height : port.box.width) / 2);
+      let cost = (points.length - 2) * BEND_COST_PX + half(a, start) + half(b, end);
+      // Held at the top or the bottom of one shape, draw.io takes the other the same way rather than by a side.
+      const sideways = (isVertical(start) && b.fixed === undefined) || (isVertical(end) && b.fixed !== undefined && a.fixed === undefined);
+      if (points.length === 3 && sideways) cost += SIDE_ENTRY_COST_PX;
       for (let i = 1; i < points.length; i++) {
         const [p, q] = [points[i - 1]!, points[i]!];
         cost += Math.abs(q.x - p.x) + Math.abs(q.y - p.y);
@@ -191,6 +224,10 @@ function onOutlines(points: DrawioPoint[], a: Port, b: Port): DrawioPoint[] {
   const out = [...points];
   const settle = (port: Port, at: number, next: number): void => {
     if (port.terminal === undefined || port.fixed !== undefined) return;
+    if (port.terminal.shape.meets === 'middle') {
+      out[at] = out[at]!.x === out[next]!.x ? { x: out[at]!.x, y: port.terminal.centre.y } : { x: port.terminal.centre.x, y: out[at]!.y };
+      return;
+    }
     if (port.terminal.shape.figure === 'lifeline') {
       if (out[at]!.y === out[next]!.y) out[at] = { x: port.terminal.centre.x, y: out[at]!.y };
       return;
@@ -292,6 +329,7 @@ export function routeOf(connector: DrawioConnector, terminals: ReadonlyMap<strin
     const a = portOf(connector.start, from, connector.route === 'sideways');
     const b = portOf(connector.end, to, connector.route === 'sideways');
     if (from !== undefined && from === to && bends.length === 0 && (a.fixed === undefined || b.fixed === undefined)) points = loop(from);
+    else if (connector.route === 'elbowDown' || connector.route === 'elbowAcross') points = elbow(a, b, connector.route === 'elbowDown', bends[0]);
     else points = bends.length === 0 ? freeOrthogonal(a, b) : orthogonalThrough(a, b, bends);
   }
   // A line of no length still has two ends.

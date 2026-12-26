@@ -7,7 +7,7 @@ import { labelText, readLabel, type DrawioLabel, type LabelLosses } from './labe
 import type { RawCell } from './cells.js';
 import { DrawioRefusedError } from './limits.js';
 import { arrowOf, boundedNumber, colour, figureOf, isOn, oneOf, parseStyle, type DrawioStyle } from './style.js';
-import type { DrawioBox, DrawioConnector, DrawioEnd, DrawioInset, DrawioPage, DrawioPoint, DrawioShape, DrawioTextStyle } from './types.js';
+import type { DrawioBox, DrawioConnector, DrawioConnectorLabel, DrawioEnd, DrawioInset, DrawioPage, DrawioPoint, DrawioShape, DrawioTextStyle } from './types.js';
 
 /** Farthest coordinate and largest size read, in px: a hundred thousand A4 pages side by side. */
 const MAX_COORDINATE = 1e6;
@@ -15,6 +15,8 @@ const MAX_COORDINATE = 1e6;
 const DEFAULT_FONT_PX = 12;
 const DEFAULT_HEADER_PX = 40;
 const DEFAULT_SPACING_PX = 2;
+const TOP_SPACING_PX = 5;
+const BOTTOM_SPACING_PX = 1;
 const FRAME_TAB_PX = { width: 60, height: 30 };
 const LIFELINE_HEAD_PX = 40;
 const BLACK = '000000';
@@ -59,6 +61,10 @@ interface Place {
   box?: DrawioBox;
   /** The shape its children move with. */
   shape?: string;
+  /** The colours its children may take for their own (`inherit`). */
+  paint?: { fill: string | undefined; stroke: string | undefined };
+  /** The lines a table draws between its rows and columns, for what is in it. */
+  table?: { holds: 'rows' | 'cells'; rowLines: boolean; columnLines: boolean };
   /** The connector its children are labels of. */
   connector?: DrawioConnector;
   hidden: boolean;
@@ -111,11 +117,12 @@ function textStyle(style: DrawioStyle, onConnector: boolean): DrawioTextStyle {
   };
 }
 
-/** draw.io's `spacing`, and what each side adds to it. A negative room is no room. */
+/** draw.io's `spacing`, what each side adds to it, and what it always leaves above a text set at the top and below one at the bottom. */
 function textInset(style: DrawioStyle): DrawioInset {
   const all = boundedNumber(style.get('spacing'), DEFAULT_SPACING_PX, 0, 1000);
-  const side = (name: string): number => Math.max(0, all + boundedNumber(style.get(`spacing${name}`), 0, -1000, 1000));
-  return { left: side('Left'), top: side('Top'), right: side('Right'), bottom: side('Bottom') };
+  const side = (name: string): number => all + boundedNumber(style.get(`spacing${name}`), 0, -1000, 1000);
+  const { verticalAlign } = textStyle(style, false);
+  return { left: side('Left'), top: side('Top') + (verticalAlign === 'top' ? TOP_SPACING_PX : 0), right: side('Right'), bottom: side('Bottom') + (verticalAlign === 'bottom' ? BOTTOM_SPACING_PX : 0) };
 }
 
 /** Whether a style paints no text at all, which draw.io then does not show. */
@@ -125,9 +132,55 @@ const hidesText = (style: DrawioStyle): boolean =>
 function labelSide(style: DrawioStyle): DrawioShape['labelSide'] {
   const vertical = style.get('verticalLabelPosition');
   const horizontal = style.get('labelPosition');
-  if (vertical === 'top') return 'above';
-  if (vertical === 'bottom') return 'below';
-  return horizontal === 'left' || horizontal === 'right' ? horizontal : undefined;
+  const side: NonNullable<DrawioShape['labelSide']> = {};
+  if (vertical === 'top' || vertical === 'bottom') side.updown = vertical === 'top' ? 'above' : 'below';
+  if (horizontal === 'left' || horizontal === 'right') side.across = horizontal;
+  return side.updown === undefined && side.across === undefined ? undefined : side;
+}
+
+/** draw.io's shapes whose `top`, `right`, `bottom` and `left` keys each switch a side's line. */
+const SIDED: ReadonlySet<string | undefined> = new Set(['partialRectangle', 'tableRow']);
+
+function linedSides(style: DrawioStyle): DrawioShape['linedSides'] {
+  if (!SIDED.has(style.get('shape'))) return undefined;
+  const sides = { top: isOn(style, 'top', true), right: isOn(style, 'right', true), bottom: isOn(style, 'bottom', true), left: isOn(style, 'left', true) };
+  return Object.values(sides).every((on) => on) ? undefined : sides;
+}
+
+const ROUTES: ReadonlyMap<string, DrawioConnector['route']> = new Map<string, DrawioConnector['route']>([
+  ['', 'straight'],
+  ['none', 'straight'],
+  ['entityRelationEdgeStyle', 'sideways'],
+  ['sideToSideEdgeStyle', 'elbowAcross'],
+  ['topToBottomEdgeStyle', 'elbowDown'],
+]);
+
+/** How a connector's style says it goes; draw.io's many squared-off routers are one here. */
+function routeKind(style: DrawioStyle): DrawioConnector['route'] {
+  const router = style.get('edgeStyle') ?? '';
+  if (router === 'elbowEdgeStyle') return style.get('elbow') === 'vertical' ? 'elbowDown' : 'elbowAcross';
+  return ROUTES.get(router) ?? 'orthogonal';
+}
+
+/** What hides the line behind a connector's label: white when the style says nothing. */
+const labelBackground = (style: DrawioStyle): string | undefined => colour(style.get('labelBackgroundColor'), WHITE);
+
+/** A connector's label: `geometry` gives its place along the line, its style how far it keeps from there. */
+function connectorLabel(label: DrawioLabel, style: DrawioStyle, geometry: NonNullable<RawCell['geometry']>): DrawioConnectorLabel {
+  const text = textStyle(style, true);
+  const inset = textInset(style);
+  const { x, y } = pointOf(geometry.offset, { x: 0, y: 0 });
+  return {
+    label,
+    text,
+    at: boundedNumber(geometry.attributes.get('x'), 0, -1, 1),
+    across: coordinate(geometry.attributes.get('y')),
+    offset: {
+      x: x + (text.align === 'left' ? inset.left : text.align === 'right' ? -inset.right : 0),
+      y: y + (text.verticalAlign === 'top' ? inset.top : text.verticalAlign === 'bottom' ? -inset.bottom : 0),
+    },
+    background: labelBackground(style),
+  };
 }
 
 /** Read one page. `name` is the page's name, already cleaned. */
@@ -179,6 +232,7 @@ export function readPage(name: string, cells: ReadonlyMap<string, RawCell>): Dra
       if ([...wrapper.keys()].some((key) => !['id', 'label', 'link', 'linkTarget', 'tooltip', 'placeholders'].includes(key))) losses.metadata += 1;
     }
     const inside: Place = { origin: parent.origin, hidden: attributes.get('collapsed') === '1' };
+    if (parent.paint !== undefined) inside.paint = parent.paint;
     const opacity = boundedNumber(style.get('opacity'), 100, 0, 100);
 
     if (isEdge) {
@@ -203,21 +257,19 @@ export function readPage(name: string, cells: ReadonlyMap<string, RawCell>): Dra
       };
       const source = attributes.get('source');
       const target = attributes.get('target');
-      const router = style.get('edgeStyle');
       const connector: DrawioConnector = {
         id: '',
+        over: shapes.length,
         start: end('start', source, geometry.sourcePoint),
         end: end('end', target, geometry.targetPoint),
         points: geometry.points.map((p) => pointOf(p, parent.origin)),
-        route: router === undefined || router === '' || router === 'none' ? 'straight' : router === 'entityRelationEdgeStyle' ? 'sideways' : 'orthogonal',
+        route: routeKind(style),
         curved: isOn(style, 'curved'),
         stroke: { colour: colourOfLine, widthPx: boundedNumber(style.get('strokeWidth'), 1, 0.1, 100), dashed: isOn(style, 'dashed') },
         labels: [],
       };
       const label = labelOf(cell, style);
-      if (label.length > 0) {
-        connector.labels.push({ label, text: textStyle(style, true), at: boundedNumber(geometry.attributes.get('x'), 0, -1, 1), across: coordinate(geometry.attributes.get('y')), offset: pointOf(geometry.offset, { x: 0, y: 0 }) });
-      }
+      if (label.length > 0) connector.labels.push(connectorLabel(label, style, geometry));
       joined.push({ connector, source, target });
       return { ...inside, connector };
     }
@@ -225,14 +277,7 @@ export function readPage(name: string, cells: ReadonlyMap<string, RawCell>): Dra
     const relative = geometry.attributes.get('relative') === '1';
     if (parent.connector !== undefined && relative) {
       const label = labelOf(cell, style);
-      if (label.length > 0) {
-        parent.connector.labels.push({
-          label,
-          text: textStyle(style, true),
-          at: boundedNumber(geometry.attributes.get('x'), 0, -1, 1),
-          across: coordinate(geometry.attributes.get('y')), offset: pointOf(geometry.offset, { x: 0, y: 0 }),
-        });
-      }
+      if (label.length > 0) parent.connector.labels.push(connectorLabel(label, style, geometry));
       return inside;
     }
 
@@ -262,6 +307,11 @@ export function readPage(name: string, cells: ReadonlyMap<string, RawCell>): Dra
     if (figure === 'picture' || style.has('image')) losses.images += 1;
     const bare = figure === 'text' || figure === 'picture';
     const label = labelOf(cell, style);
+    const inherited = (key: string, own: 'fill' | 'stroke', fallback: string | undefined): string | undefined =>
+      style.get(key) === 'inherit' && parent.paint !== undefined ? parent.paint[own] : colour(style.get(key), fallback);
+    const stroke = inherited('strokeColor', 'stroke', bare ? undefined : BLACK);
+    const fill = style.get('fillColor') === 'strokeColor' ? stroke : inherited('fillColor', 'fill', bare ? undefined : WHITE);
+    inside.paint = { fill, stroke };
     const shape: DrawioShape = {
       id: `s${shapes.length + 1}`,
       figure: figure === 'rect' && isOn(style, 'rounded') ? (boundedNumber(style.get('arcSize'), 15, 0, 100) >= 40 ? 'stadium' : 'roundRect') : figure,
@@ -270,9 +320,10 @@ export function readPage(name: string, cells: ReadonlyMap<string, RawCell>): Dra
       text: textStyle(style, false),
       wrap: style.get('whiteSpace') === 'wrap',
       inset: textInset(style),
-      fill: colour(style.get('fillColor'), bare ? undefined : WHITE),
+      // A text on its own shows its background as a box does its fill.
+      fill: fill ?? (figure === 'text' ? colour(style.get('labelBackgroundColor'), undefined) : undefined),
       stroke: {
-        colour: colour(style.get('strokeColor'), bare ? undefined : BLACK),
+        colour: stroke,
         widthPx: boundedNumber(style.get('strokeWidth'), 1, 0.1, 100),
         dashed: isOn(style, 'dashed'),
       },
@@ -286,7 +337,21 @@ export function readPage(name: string, cells: ReadonlyMap<string, RawCell>): Dra
     if (parent.shape !== undefined) shape.parent = parent.shape;
     const side = labelSide(style);
     if (side !== undefined) shape.labelSide = side;
-    if (style.get('perimeter') === 'orthogonalPerimeter') shape.levelEnds = true;
+    const perimeter = style.get('perimeter');
+    if (perimeter === 'orthogonalPerimeter' || perimeter === 'centerPerimeter') shape.meets = perimeter === 'centerPerimeter' ? 'middle' : 'level';
+    let lined = linedSides(style);
+    if (style.get('shape') === 'table') inside.table = { holds: 'rows', rowLines: isOn(style, 'rowLines', true), columnLines: isOn(style, 'columnLines', true) };
+    if (parent.table !== undefined && lined !== undefined) {
+      const isRow = parent.table.holds === 'rows';
+      if (isRow) inside.table = { ...parent.table, holds: 'cells' };
+      // The table's own lines, each drawn by what comes before it.
+      const isLast = children.get(attributes.get('parent') ?? '')?.at(-1) === id;
+      if (!isLast) lined = isRow ? { ...lined, bottom: lined.bottom || parent.table.rowLines } : { ...lined, right: lined.right || parent.table.columnLines };
+    }
+    if (lined !== undefined) {
+      if (Object.values(lined).some((on) => on)) shape.linedSides = lined;
+      else shape.stroke.colour = undefined;
+    }
     if (figure === 'swimlane') {
       shape.headerSize = boundedNumber(style.get('startSize'), DEFAULT_HEADER_PX, 0, MAX_COORDINATE);
       if (style.get('horizontal') === '0') shape.headerOnLeft = true;

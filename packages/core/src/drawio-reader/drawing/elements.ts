@@ -16,6 +16,8 @@ export interface DrawnText {
   label: DrawioLabel;
   style: DrawioTextStyle;
   inset: DrawioInset;
+  /** Read from bottom to top, the head to the left. */
+  upwards?: true;
 }
 
 export interface DrawnShape {
@@ -82,6 +84,8 @@ const LINE_HEIGHT = 1.25;
 const TEXT_WIDTH_RATIO = 0.87;
 /** Room left free around the page, in px, for what a line end or a thick border adds. */
 const MARGIN_PX = 2;
+/** What a text's own frame adds to its estimated width, so that no application wraps it earlier. */
+const TEXT_MARGIN = 1.1;
 const NO_STROKE: DrawioStroke = { colour: undefined, widthPx: 1, dashed: false };
 /** An end no further than this from the middle of a side is there, in px. */
 const MIDDLE_PX = 1.5;
@@ -124,6 +128,9 @@ function textSize(label: DrawioLabel, sizePx: number, width?: number): { width: 
   };
 }
 
+/** Width of the longest word, which goes past the edge rather than be cut. */
+const longestWord = (label: DrawioLabel, sizePx: number): number => Math.max(0, ...labelText(label).split(/\s+/).map((word) => estimateTextWidth(word, sizePx) * TEXT_WIDTH_RATIO));
+
 const plainBox = (box: DrawioBox): Figure => {
   const { width: w, height: h } = box;
   return {
@@ -150,25 +157,24 @@ function turnedWith(box: DrawioBox, centre: DrawioPoint, rotation: number): Draw
   return { ...box, x: middle.x - box.width / 2, y: middle.y - box.height / 2 };
 }
 
-/** The label of a shape that stands beside it. */
-function labelBeside(shape: DrawioShape): DrawnShape {
-  const { box, label, text, inset, labelSide } = shape;
-  const upDown = labelSide === 'above' || labelSide === 'below';
-  const size = textSize(label, text.sizePx, shape.wrap ? box.width : undefined);
-  const width = shape.wrap ? box.width : size.width * 1.1;
-  if (upDown) {
-    const held = heldTo(box, { width, height: size.height }, text);
-    return textFrame(label, text, { ...held, y: labelSide === 'above' ? box.y - size.height - inset.bottom : box.y + box.height + inset.top }, shape.opacity);
-  }
-  const held = heldTo(box, { width, height: size.height }, text);
-  return textFrame(label, text, { ...held, x: labelSide === 'left' ? box.x - width - inset.right : box.x + box.width + inset.left }, shape.opacity);
+/** The label of a shape that stands beside it: in a box as large as the shape, next to it. */
+function labelBeside(shape: DrawioShape, { across, updown }: NonNullable<DrawioShape['labelSide']>): DrawnShape {
+  const { box, label, text, inset } = shape;
+  const area = {
+    x: box.x + (across === 'left' ? -box.width : across === 'right' ? box.width : 0) + inset.left,
+    y: box.y + (updown === 'above' ? -box.height : updown === 'below' ? box.height : 0) + inset.top,
+    width: box.width - inset.left - inset.right,
+    height: box.height - inset.top - inset.bottom,
+  };
+  const size = textSize(label, text.sizePx, shape.wrap ? Math.max(box.width, longestWord(label, text.sizePx)) : undefined);
+  return textFrame(label, text, heldTo(area, { width: size.width * TEXT_MARGIN + text.sizePx / 3, height: size.height }, text), shape.opacity);
 }
 
 /** A page's shape as drawn: its figure, and its text in it or, where it has no room, over it. */
 function drawShape(shape: DrawioShape): DrawnShape[] {
   const { box, rotation, opacity, stroke } = shape;
   const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  if (shape.figure === 'line') return isEmpty(shape.label) ? [] : [labelBeside({ ...shape, labelSide: shape.labelSide ?? 'below' })];
+  if (shape.figure === 'line') return isEmpty(shape.label) ? [] : [labelBeside(shape, shape.labelSide ?? { updown: 'below' })];
 
   const lifeline = shape.figure === 'lifeline';
   const own = lifeline ? { ...shape, box: { ...box, height: Math.min(box.height, shape.headerSize ?? 0) } } : shape;
@@ -190,13 +196,15 @@ function drawShape(shape: DrawioShape): DrawnShape[] {
   out.push(drawn);
 
   const asRect = shape.figure === 'text' || picture || (lifeline && shape.head === undefined);
-  const ready = asRect ? PRESETS.rect : isTurned(shape) ? undefined : PRESETS[shape.figure];
+  const ready = asRect ? PRESETS.rect : isTurned(shape) || shape.linedSides !== undefined ? undefined : PRESETS[shape.figure];
   if (ready !== undefined) drawn.preset = ready.preset;
   if (isEmpty(shape.label)) return out;
-  if (shape.labelSide !== undefined) return [...out, labelBeside(own)];
+  if (shape.labelSide !== undefined) return [...out, labelBeside(own, shape.labelSide)];
 
   const { textBox } = figure;
-  const { inset } = shape;
+  // Set in the middle of its band, whatever the style says of its height.
+  const style = shape.figure === 'swimlane' ? { ...shape.text, verticalAlign: 'middle' as const } : shape.text;
+  const inset = { left: Math.max(0, shape.inset.left), top: Math.max(0, shape.inset.top), right: Math.max(0, shape.inset.right), bottom: Math.max(0, shape.inset.bottom) };
   const room: DrawioBox = {
     x: textBox.x + inset.left,
     y: textBox.y + inset.top,
@@ -204,26 +212,23 @@ function drawShape(shape: DrawioShape): DrawnShape[] {
     height: Math.max(1, textBox.height - inset.top - inset.bottom),
   };
   if (shape.headerOnLeft) {
-    // Read upwards, along the header.
-    const along: DrawioBox = { x: textBox.width / 2 - textBox.height / 2, y: textBox.height / 2 - textBox.width / 2, width: textBox.height, height: textBox.width };
-    const placed = turnedWith({ ...along, x: box.x + along.x, y: box.y + along.y }, centre, rotation);
-    out.push(textFrame(shape.label, { ...shape.text, verticalAlign: 'middle' }, placed, opacity, (rotation + 270) % 360));
-    return out;
+    const title = textFrame(shape.label, style, turnedWith({ ...textBox, x: box.x, y: box.y }, centre, rotation), opacity, rotation);
+    title.text!.upwards = true;
+    return [...out, title];
   }
   const fits = (width: number, height: number): boolean => {
     const size = textSize(shape.label, shape.text.sizePx, shape.wrap ? width : undefined);
-    const longestWord = shape.wrap ? Math.max(0, ...labelText(shape.label).split(/\s+/).map((word) => estimateTextWidth(word, shape.text.sizePx) * TEXT_WIDTH_RATIO)) : 0;
-    return size.width <= width && longestWord <= width && size.height <= height;
+    return size.width <= width && (!shape.wrap || longestWord(shape.label, shape.text.sizePx) <= width) && size.height <= height;
   };
   if (fits(room.width, room.height)) {
-    drawn.text = { label: shape.label, style: shape.text, inset };
-    if (ready !== undefined && !fits(room.width * ready.room[0], room.height * ready.room[1])) delete drawn.preset;
+    drawn.text = { label: shape.label, style, inset };
+    if (ready !== undefined && !fits((room.width * ready.room[0]) / (ready.room[0] < 1 ? TEXT_MARGIN : 1), room.height * ready.room[1])) delete drawn.preset;
     return out;
   }
   // Past the edges, as draw.io lets it: in a frame of its own, for Word cuts what goes past a shape's edges.
-  const size = textSize(shape.label, shape.text.sizePx, shape.wrap ? room.width : undefined);
-  const held = heldTo(room, { width: shape.wrap ? room.width : Math.max(room.width, size.width * 1.1), height: Math.max(room.height, size.height) }, shape.text);
-  out.push(textFrame(shape.label, shape.text, turnedWith({ ...held, x: box.x + held.x, y: box.y + held.y }, centre, rotation), opacity, rotation));
+  const size = textSize(shape.label, shape.text.sizePx, shape.wrap ? Math.max(room.width, longestWord(shape.label, shape.text.sizePx)) : undefined);
+  const held = heldTo(room, { width: Math.max(room.width, size.width * (size.width > room.width || !shape.wrap ? TEXT_MARGIN : 1)), height: Math.max(room.height, size.height) }, style);
+  out.push(textFrame(shape.label, style, turnedWith({ ...held, x: box.x + held.x, y: box.y + held.y }, centre, rotation), opacity, rotation));
   return out;
 }
 
@@ -310,11 +315,11 @@ function drawConnector(connector: DrawioConnector, terminals: ReadonlyMap<string
   if (from !== undefined) line.from = attach(points[0]!, points[1]!, from);
   if (to !== undefined) line.to = attach(points[last]!, points[last - 1]!, to);
 
-  const labels = connector.labels.map(({ label, text, at, across, offset }) => {
+  const labels = connector.labels.map(({ label, text, at, across, offset, background }) => {
     const p = pointOnRoute(route, at, across);
     const size = textSize(label, text.sizePx);
     const point = { x: p.x + offset.x, y: p.y + offset.y, width: 0, height: 0 };
-    return textFrame(label, text, heldTo(point, { width: size.width * 1.1 + 4, height: size.height }, text), 100, 0, 'FFFFFF');
+    return textFrame(label, text, heldTo(point, { width: size.width * TEXT_MARGIN + text.sizePx / 3, height: size.height }, text), 100, 0, background);
   });
   return { line, marks, labels };
 }
@@ -339,22 +344,27 @@ export function layOutPage(page: DrawioPage, hasArrow: (end: DrawioEnd) => boole
   const terminals = new Map<string, Terminal>();
   const drawn = new Map<string, DrawnShape>();
   let smallestTextPx: number | undefined;
-  for (const shape of page.shapes) {
+  /** What draws each shape, laid out before any line: a line may be painted before what it joins. */
+  const partsOf = page.shapes.map((shape) => {
     terminals.set(shape.id, terminalOf(shape));
     const line = ownLine(shape);
-    if (line !== undefined) elements.push(line);
-    for (const part of drawShape(shape)) {
-      elements.push(part);
-      // Lines meet a lifeline anywhere along it, not at its head: they are left on their own.
-      if (part.id !== undefined && shape.figure !== 'lifeline') drawn.set(part.id, part);
-    }
-  }
+    const parts = drawShape(shape);
+    // Lines meet a lifeline anywhere along it, not at its head: they are left on their own.
+    if (shape.figure !== 'lifeline') for (const part of parts) if (part.id !== undefined) drawn.set(part.id, part);
+    return line === undefined ? parts : [line, ...parts];
+  });
   const labels: DrawnShape[] = [];
+  let painted = 0;
+  const paintUpTo = (count: number): void => {
+    while (painted < count) elements.push(...partsOf[painted++]!);
+  };
   for (const connector of page.connectors) {
+    paintUpTo(connector.over);
     const parts = drawConnector(connector, terminals, drawn, hasArrow);
     elements.push(parts.line, ...parts.marks);
     labels.push(...parts.labels);
   }
+  paintUpTo(partsOf.length);
   elements.push(...labels);
 
   let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];

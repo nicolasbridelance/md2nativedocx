@@ -85,8 +85,14 @@ function spans(label: DrawioLabel, sheet: StyleSheet): string {
 }
 
 function shapeXml(shape: DrawnShape, { sheet, ids, place, factor }: Context): string {
-  const { text, rotation, figure } = shape;
-  const box: DrawioBox = { ...place(shape.box), width: Math.max(0.1, shape.box.width * factor), height: Math.max(0.1, shape.box.height * factor) };
+  const { text, figure } = shape;
+  let box: DrawioBox = { ...place(shape.box), width: Math.max(0.1, shape.box.width * factor), height: Math.max(0.1, shape.box.height * factor) };
+  let { rotation } = shape;
+  if (text?.upwards) {
+    // LibreOffice has no text read upwards in a shape: the frame itself is laid along it, then turned.
+    box = { x: box.x + (box.width - box.height) / 2, y: box.y + (box.height - box.width) / 2, width: box.height, height: box.width };
+    rotation = (rotation + 270) % 360;
+  }
   const inset = text?.inset ?? { left: 0, top: 0, right: 0, bottom: 0 };
   const fill = shape.fill === undefined ? 'draw:fill="none"' : `draw:fill="solid" draw:fill-color="#${shape.fill}"${shape.opacity < 100 ? ` draw:opacity="${Math.round(shape.opacity)}%"` : ''}`;
   const style = sheet.graphic(
@@ -116,7 +122,7 @@ function shapeXml(shape: DrawnShape, { sheet, ids, place, factor }: Context): st
     const units = (px: number): number => Math.round(px * UNITS);
     const { textBox } = figure;
     // Each path is a set of its own (`N`), which `F` leaves without a fill.
-    const data = figure.paths.map((path) => `${pathData(path.steps, units)} ${path.filled ? '' : 'F '}N`).join(' ');
+    const data = figure.paths.map((path) => `${pathData(path.steps, units)} ${path.filled ? '' : 'F '}${path.unlined ? 'S ' : ''}N`).join(' ');
     geometry =
       `<draw:enhanced-geometry svg:viewBox="0 0 ${Math.max(1, units(shape.box.width))} ${Math.max(1, units(shape.box.height))}" draw:type="non-primitive" draw:enhanced-path="${data}" ` +
       `draw:text-areas="${units(textBox.x)} ${units(textBox.y)} ${units(textBox.x + textBox.width)} ${units(textBox.y + textBox.height)}"${glue(units(shape.box.width), units(shape.box.height))}/>`;
@@ -197,7 +203,7 @@ function jettyOf({ points }: Route): number {
 function lineXml(line: DrawnLine, context: Context): { xml: string; attached: boolean } {
   const { sheet, ids, place, factor } = context;
   const { from, to, route } = line;
-  const markerWidth = cm(Math.max(4, (line.stroke.widthPx <= 1.5 ? 10 : 14) * Math.max(factor, 0.4)));
+  const markerWidth = cm(Math.max(4, (line.stroke.widthPx <= 1.5 ? 8 : 11) * Math.max(factor, 0.4)));
   const marker = (at: 'start' | 'end', arrow: DrawioArrow): string => (MARKERS[arrow] === undefined ? '' : ` draw:marker-${at}="${MARKERS[arrow]}" draw:marker-${at}-width="${markerWidth}"`);
   const spacing = cm((jettyOf(route) * factor) / WRITER_LINE_SPACING_DRAWN);
   const style = (connector: boolean): string =>
