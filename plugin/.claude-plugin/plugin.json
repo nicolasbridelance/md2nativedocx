@@ -1,7 +1,7 @@
 {
   "name": "md2nativedocx",
   "description": "Markdown to Word (.docx), LibreOffice (.odt), PowerPoint (.pptx) and draw.io, Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts.",
-  "version": "0.26.1",
+  "version": "0.26.2",
   "author": { "name": "Nicolas Bridelance" },
   "homepage": "https://md2nativedocx.com/",
   "repository": "https://github.com/nicolasbridelance/md2nativedocx",

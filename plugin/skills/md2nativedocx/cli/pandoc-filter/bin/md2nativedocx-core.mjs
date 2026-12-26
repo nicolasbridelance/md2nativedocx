@@ -10481,8 +10481,10 @@ function detectPlantUmlType(header, text2) {
 // packages/core/dist/layout/layout.js
 var import_dagre2 = __toESM(require_dagre(), 1);
 
-// packages/core/dist/layout/graph-limits.js
+// packages/core/dist/layout/dagre-layout.js
 var import_dagre = __toESM(require_dagre(), 1);
+
+// packages/core/dist/layout/graph-limits.js
 var DEFAULT_MAX_NODES = 500;
 var DEFAULT_MAX_EDGES = 800;
 var DEFAULT_MAX_WORK = 15e5;
@@ -10499,6 +10501,8 @@ var DiagramTooLargeError = class extends Error {
     this.max = max;
   }
 };
+
+// packages/core/dist/layout/dagre-layout.js
 function layoutWithinLimits(g, limits = {}) {
   assertWithinLimits(g, limits);
   safeDagreLayout(g);

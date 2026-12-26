@@ -17,6 +17,11 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-26 (second): npm pages and core types
+
+npm: core 0.15.1, pandoc-filter 0.18.2, pptx 0.14.1, cli and `md2nativedocx` 0.26.2, mcp 0.15.3; plugin 0.26.2 (extension 0.33.1 and
+Obsidian unchanged). New README titles and examples; `core` compiles in a strict TypeScript project without `skipLibCheck`.
+
 ## Released 2026-12-26: equations in the round trip
 
 npm: pandoc-filter 0.18.1, cli and `md2nativedocx` 0.26.1, mcp 0.15.2; extension 0.33.1, plugin 0.26.1 (core, pptx and Obsidian

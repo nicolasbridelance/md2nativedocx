@@ -364,7 +364,7 @@ pas les publier. Les identifiants MD-xx renvoient à leur tableau. Rien ici n'es
   Word, lien vers le guide, clip « on le modifie dans Word », `preview.png` en fin de page. Sans ruban : Word est en français sur
   ce PC.
 - [x] **npm** (MD-12) : descriptions et mots-clés faits le 2026-12-23, titres des README, exemple TypeScript de `core` et appel avec
-  réponse de `mcp` le 2026-12-26 (exemples exécutés). Visible sur npm à la prochaine publication, avec le correctif des types de
+  réponse de `mcp` le 2026-12-26 (exemples exécutés). Publié le 2026-12-26 (`core` 0.15.1), avec le correctif des types de
   `core` (un projet TypeScript strict ne compilait pas sans `skipLibCheck`).
 - [ ] **Obsidian** (MD-13) : la soumission du 2026-12-10 n'apparaît pas au catalogue ; voir son état. Préciser dans la description que
   SmartArt ne vaut que pour Word ; ajouter une capture au README.

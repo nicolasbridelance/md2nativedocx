@@ -19485,6 +19485,30 @@ var require_dagre = __commonJS({
 });
 
 // packages/core/dist/layout/graph-limits.js
+var DEFAULT_MAX_NODES, DEFAULT_MAX_EDGES, DEFAULT_MAX_WORK, DiagramTooLargeError;
+var init_graph_limits = __esm({
+  "packages/core/dist/layout/graph-limits.js"() {
+    "use strict";
+    DEFAULT_MAX_NODES = 500;
+    DEFAULT_MAX_EDGES = 800;
+    DEFAULT_MAX_WORK = 15e5;
+    DiagramTooLargeError = class extends Error {
+      limit;
+      actual;
+      max;
+      constructor(limit, actual, max) {
+        const what = limit === "source" ? "characters of source" : limit === "work" ? "units of estimated layout work" : limit;
+        super(`diagram too large: ${actual} ${what}, the limit is ${max}`);
+        this.name = "DiagramTooLargeError";
+        this.limit = limit;
+        this.actual = actual;
+        this.max = max;
+      }
+    };
+  }
+});
+
+// packages/core/dist/layout/dagre-layout.js
 function layoutWithinLimits(g, limits = {}) {
   assertWithinLimits(g, limits);
   safeDagreLayout(g);
@@ -19579,27 +19603,12 @@ function estimateLayoutWork(g) {
       dummies += Math.max(0, rank.get(w) - rank.get(v) - 1);
   return ranks * dummies + nodes.length + dummies;
 }
-var import_dagre, DEFAULT_MAX_NODES, DEFAULT_MAX_EDGES, DEFAULT_MAX_WORK, DiagramTooLargeError;
-var init_graph_limits = __esm({
-  "packages/core/dist/layout/graph-limits.js"() {
+var import_dagre;
+var init_dagre_layout = __esm({
+  "packages/core/dist/layout/dagre-layout.js"() {
     "use strict";
     import_dagre = __toESM(require_dagre(), 1);
-    DEFAULT_MAX_NODES = 500;
-    DEFAULT_MAX_EDGES = 800;
-    DEFAULT_MAX_WORK = 15e5;
-    DiagramTooLargeError = class extends Error {
-      limit;
-      actual;
-      max;
-      constructor(limit, actual, max) {
-        const what = limit === "source" ? "characters of source" : limit === "work" ? "units of estimated layout work" : limit;
-        super(`diagram too large: ${actual} ${what}, the limit is ${max}`);
-        this.name = "DiagramTooLargeError";
-        this.limit = limit;
-        this.actual = actual;
-        this.max = max;
-      }
-    };
+    init_graph_limits();
   }
 });
 
@@ -20055,7 +20064,7 @@ var init_layout = __esm({
   "packages/core/dist/layout/layout.js"() {
     "use strict";
     import_dagre2 = __toESM(require_dagre(), 1);
-    init_graph_limits();
+    init_dagre_layout();
     init_label_runs();
     NODE_WIDTH = 70;
     NODE_HEIGHT = 40;
@@ -23421,7 +23430,7 @@ var init_layout2 = __esm({
   "packages/core/dist/diagrams/class-diagram/layout.js"() {
     "use strict";
     import_dagre3 = __toESM(require_dagre(), 1);
-    init_graph_limits();
+    init_dagre_layout();
     init_layout();
     init_graph_shapes();
     init_path_geometry();
@@ -24300,7 +24309,7 @@ var init_layout3 = __esm({
   "packages/core/dist/diagrams/state-diagram/layout.js"() {
     "use strict";
     import_dagre4 = __toESM(require_dagre(), 1);
-    init_graph_limits();
+    init_dagre_layout();
     init_layout();
     init_graph_shapes();
     init_path_geometry();
@@ -25466,7 +25475,7 @@ var init_layout4 = __esm({
   "packages/core/dist/diagrams/er-diagram/layout.js"() {
     "use strict";
     import_dagre5 = __toESM(require_dagre(), 1);
-    init_graph_limits();
+    init_dagre_layout();
     init_layout();
     init_graph_shapes();
     init_path_geometry();
@@ -26162,7 +26171,7 @@ var init_translator7 = __esm({
   "packages/core/dist/diagrams/requirement-diagram/translator.js"() {
     "use strict";
     import_dagre6 = __toESM(require_dagre(), 1);
-    init_graph_limits();
+    init_dagre_layout();
     init_layout();
     init_label();
     init_canvas();
