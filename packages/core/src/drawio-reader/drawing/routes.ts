@@ -76,7 +76,16 @@ function exitTowards(terminal: Terminal, to: DrawioPoint): DrawioPoint {
     const { x, y, width, height } = terminal.bounds;
     return { x: x + width / 2, y: Math.min(y + height, Math.max(y, to.y)) };
   }
+  if (terminal.shape.levelEnds) return levelWith(terminal.bounds, to);
   return crossing(terminal.outline, terminal.centre, to) ?? terminal.centre;
+}
+
+/** The point of a box's edge straight across from `to`; its nearest corner when `to` is level with no side. */
+function levelWith({ x, y, width, height }: DrawioBox, to: DrawioPoint): DrawioPoint {
+  const px = Math.min(x + width, Math.max(x, to.x));
+  const py = Math.min(y + height, Math.max(y, to.y));
+  // `to` is inside the box: straight up or down from it, by the nearer side.
+  return px === to.x && py === to.y ? { x: px, y: to.y < y + height / 2 ? y : y + height } : { x: px, y: py };
 }
 
 /** The point the drawing fixes for this end, if it does. */
@@ -274,11 +283,10 @@ export function routeOf(connector: DrawioConnector, terminals: ReadonlyMap<strin
     const end = fixedPoint(connector.end, to);
     if (from !== undefined && from === to && bends.length === 0 && (start === undefined || end === undefined)) points = loop(from);
     else {
-      points = [
-        start ?? exitTowards(from!, bends[0] ?? end ?? to!.centre),
-        ...bends,
-        end ?? exitTowards(to!, bends[bends.length - 1] ?? start ?? from!.centre),
-      ];
+      // The end first, towards the middle of the other shape, then the start towards that end: draw.io's order,
+      // which shows when an end stands level with the other.
+      const last = end ?? exitTowards(to!, bends[bends.length - 1] ?? start ?? from!.centre);
+      points = [start ?? exitTowards(from!, bends[0] ?? last), ...bends, last];
     }
   } else {
     const a = portOf(connector.start, from, connector.route === 'sideways');

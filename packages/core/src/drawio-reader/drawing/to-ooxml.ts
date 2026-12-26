@@ -23,6 +23,10 @@ const HALF_POINTS_PER_PX = 1.5;
 const LINE_ENDS: Readonly<Partial<Record<DrawioArrow, string>>> = { triangle: 'triangle', open: 'arrow', oval: 'oval', diamond: 'diamond' };
 const ANCHOR = { top: 't', middle: 'ctr', bottom: 'b' } as const;
 
+/** The middles of a shape's sides (top, left, bottom, right) in DrawingML's words, and the way each side faces. */
+const MIDDLES = [['hc', 't'], ['l', 'vc'], ['hc', 'b'], ['r', 'vc']] as const;
+const SITE_ANGLES = [16200000, 10800000, 5400000, 0] as const;
+
 interface Scale {
   /** px of the page to whole EMU of the canvas. */
   x(px: number): number;
@@ -56,14 +60,18 @@ function stepsXml(steps: readonly PathStep[]): string {
 }
 
 /**
- * A figure as a custom geometry. Its four attachment points are the middles of the box's sides, in the order of a
- * rectangle's. They and the text area are given as shares of the shape, not in EMU: LibreOffice reads absolute
+ * A figure as a custom geometry. Its attachment points are the middles of the box's sides, in the order of a
+ * rectangle's, then the shape's own. They and the text area are given as shares of the shape, not in EMU: LibreOffice reads absolute
  * values in another unit (`figureGeometryXml` in `ooxml-translator.ts`).
  */
 function customGeometry(shape: DrawnShape, w: number, h: number, scale: Scale): string {
   const { textBox, paths } = shape.figure;
   const share = (value: number, of: number): number => (of === 0 ? 0 : Math.round((value / of) * 100000));
   const guide = (name: string, side: 'w' | 'h', value: number): string => `<a:gd name="${name}" fmla="*/ ${side} ${value} 100000"/>`;
+  const sites = shape.sites.map(({ at, side }, i) => ({
+    guides: guide(`siteX${i}`, 'w', share(at.x, shape.box.width)) + guide(`siteY${i}`, 'h', share(at.y, shape.box.height)),
+    xml: `<a:cxn ang="${SITE_ANGLES[side]}"><a:pos x="siteX${i}" y="siteY${i}"/></a:cxn>`,
+  }));
   const drawn = paths.map((path) => {
     const steps = stepsXml(mapSteps(path.steps, (p) => ({ x: scale.length(p.x), y: scale.length(p.y) })));
     return `<a:path w="${w}" h="${h}"${path.filled ? '' : ' fill="none"'}>${steps}</a:path>`;
@@ -71,15 +79,17 @@ function customGeometry(shape: DrawnShape, w: number, h: number, scale: Scale): 
   return [
     '      <a:custGeom><a:avLst/>',
     `        <a:gdLst>${guide('textL', 'w', share(textBox.x, shape.box.width))}${guide('textT', 'h', share(textBox.y, shape.box.height))}` +
-      `${guide('textR', 'w', share(textBox.x + textBox.width, shape.box.width))}${guide('textB', 'h', share(textBox.y + textBox.height, shape.box.height))}</a:gdLst>`,
+      `${guide('textR', 'w', share(textBox.x + textBox.width, shape.box.width))}${guide('textB', 'h', share(textBox.y + textBox.height, shape.box.height))}${sites.map((s) => s.guides).join('')}</a:gdLst>`,
     '        <a:ahLst/>',
-    '        <a:cxnLst><a:cxn ang="16200000"><a:pos x="hc" y="t"/></a:cxn><a:cxn ang="10800000"><a:pos x="l" y="vc"/></a:cxn>' +
-      '<a:cxn ang="5400000"><a:pos x="hc" y="b"/></a:cxn><a:cxn ang="0"><a:pos x="r" y="vc"/></a:cxn></a:cxnLst>',
+    `        <a:cxnLst>${MIDDLES.map(([x, y], side) => `<a:cxn ang="${SITE_ANGLES[side]}"><a:pos x="${x}" y="${y}"/></a:cxn>`).join('')}${sites.map((s) => s.xml).join('')}</a:cxnLst>`,
     '        <a:rect l="textL" t="textT" r="textR" b="textB"/>',
     `        <a:pathLst>${drawn.join('')}</a:pathLst>`,
     '      </a:custGeom>',
   ].join('\n');
 }
+
+/** Word's own shape, unless a line holds to it where that one has no site: Word and LibreOffice would move the line to one. */
+const presetOf = (shape: DrawnShape): DrawnShape['preset'] => (shape.sites.length === 0 ? shape.preset : undefined);
 
 function presetGeometry(shape: DrawnShape): string {
   // The corners draw.io rounds by default, and the half circles that end a terminator.
@@ -112,7 +122,7 @@ function shapeXml(id: number, shape: DrawnShape, scale: Scale): string {
     onlyText ? '    <wps:cNvSpPr txBox="1"/>' : '    <wps:cNvSpPr/>',
     '    <wps:spPr>',
     `      <a:xfrm${rotation === 0 ? '' : ` rot="${Math.round(rotation * 60000)}"`}><a:off x="${scale.x(box.x)}" y="${scale.y(box.y)}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm>`,
-    shape.preset === undefined ? customGeometry(shape, w, h, scale) : presetGeometry(shape),
+    presetOf(shape) === undefined ? customGeometry(shape, w, h, scale) : presetGeometry(shape),
     `      ${paint(shape.fill, shape.opacity)}`,
     strokeXml(shape.stroke, shape.opacity, scale),
     '    </wps:spPr>',
@@ -146,20 +156,19 @@ function straightGeometry(a: DrawioPoint, b: DrawioPoint): string {
 function lineXml(id: number, line: DrawnLine, scale: Scale, ids: ReadonlyMap<DrawnShape, number>): string {
   const place = (p: DrawioPoint): DrawioPoint => ({ x: scale.x(p.x), y: scale.y(p.y) });
   const points = line.route.points.map(place);
-  const geometry =
-    points.length === 2
-      ? straightGeometry(points[0]!, points[1]!)
-      : isBentRoute(points)
-        ? bentConnectorGeometry(points, line.route.curved)
-        : freeGeometry(mapSteps(routeSteps(line.route), place));
+  const bent = isBentRoute(points);
+  const free = points.length > 2 && !bent;
+  const geometry = free ? freeGeometry(mapSteps(routeSteps(line.route), place)) : bent ? bentConnectorGeometry(points, line.route.curved) : straightGeometry(points[0]!, points[1]!);
 
   const { from, to } = line;
-  // A line from a shape to itself is no connector: LibreOffice then draws a way of its own (`renderEdge`).
-  const loops = from !== undefined && from.shape === to?.shape;
+  // Neither a line from a shape to itself nor a free-form one is a connector: LibreOffice would draw a way of its
+  // own (`renderEdge`), and Word does not keep a free-form one attached (`elbow-connector.ts`).
+  const loose = free || (from !== undefined && from.shape === to?.shape);
   const site = (tag: 'stCxn' | 'endCxn', end: Attachment | undefined, other: DrawioPoint): string => {
-    if (end === undefined || loops) return '';
+    if (end === undefined || loose) return '';
     const towardsLeft = other.x < scale.x(end.shape.box.x + end.shape.box.width / 2);
-    return `<a:${tag} id="${ids.get(end.shape)!}" idx="${connectionIndex(end.shape.preset, end.side, towardsLeft)}"/>`;
+    const index = end.site === undefined ? connectionIndex(presetOf(end.shape), end.side, towardsLeft) : MIDDLES.length + end.site;
+    return `<a:${tag} id="${ids.get(end.shape)!}" idx="${index}"/>`;
   };
   const connections = site('stCxn', from, points[points.length - 1]!) + site('endCxn', to, points[0]!);
   const size = line.stroke.widthPx * scale.factor < 0.75 ? 'sm' : 'med';
@@ -167,7 +176,7 @@ function lineXml(id: number, line: DrawnLine, scale: Scale, ids: ReadonlyMap<Dra
   return [
     '  <wps:wsp>',
     `    <wps:cNvPr id="${id}" name="Connector ${id}"/>`,
-    loops ? '    <wps:cNvSpPr/>' : `    <wps:cNvCnPr>${connections}</wps:cNvCnPr>`,
+    loose ? '    <wps:cNvSpPr/>' : `    <wps:cNvCnPr>${connections}</wps:cNvCnPr>`,
     '    <wps:spPr>',
     geometry,
     ...(points.length === 2 ? [] : ['      <a:noFill/>']),

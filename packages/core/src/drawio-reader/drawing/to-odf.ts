@@ -6,15 +6,15 @@
 
 import { diagramAltText, withOdfAltText } from '../../translator/alt-text.js';
 import { scaledExtent } from '../../translator/canvas.js';
-import { GLUE, WRITER_LINE_SPACING_DRAWN, elbowRoute } from '../../translator/odf-connector-route.js';
+import { GLUE, OUTWARD, WRITER_LINE_SPACING_DRAWN, elbowRoute } from '../../translator/odf-connector-route.js';
 import { SHAPE_FONT, StyleSheet, cm, hmm, pt } from '../../translator/odf-styles.js';
 import { ODF_ID_PREFIX, ODF_STYLE_NAMES, type OdfTranslateOptions } from '../../translator/odf-translator.js';
 import { escapeXml } from '../../translator/xml-escape.js';
 import { labelText, type DrawioLabel } from '../label.js';
 import type { DrawioArrow, DrawioBox, DrawioPage, DrawioPoint, DrawioStroke } from '../types.js';
-import { layOutPage, type Attachment, type DrawnLine, type DrawnShape } from './elements.js';
+import { layOutPage, type Attachment, type DrawnLine, type DrawnShape, type Side } from './elements.js';
 import { mapSteps, type PathStep } from './figures.js';
-import { JETTY_PX, routeSteps } from './routes.js';
+import { JETTY_PX, routeSteps, simplified, type Route } from './routes.js';
 
 /** LibreOffice's own shapes for the figures that have one. */
 const PRESET_TYPES: Readonly<Partial<Record<NonNullable<DrawnShape['preset']>, string>>> = {
@@ -37,8 +37,16 @@ const MARKERS: Readonly<Partial<Record<DrawioArrow, string>>> = { triangle: ODF_
 const GLUE_OF_SIDE = [GLUE.top, GLUE.left, GLUE.bottom, GLUE.right] as const;
 /** Units of a drawn figure's own space per px. */
 const UNITS = 10;
-/** A way LibreOffice would choose itself is given to it as a connector when no point is further off than this, in px. */
-const SAME_WAY_PX = 3;
+/** The space LibreOffice's own shapes count their glue points in, whatever their size (measured on each, 2026-12-26). */
+const PRESET_UNITS = 21600;
+/** Those that place a glue point of their own elsewhere than asked: they are drawn as figures when they need one. */
+const MISPLACE_GLUE: ReadonlySet<DrawnShape['preset']> = new Set(['roundRect', 'cylinder', 'cloud']);
+/** Every shape has four glue points; those it is given are numbered after them. */
+const FIRST_OWN_GLUE_POINT = 4;
+/** A corner of LibreOffice's way moved by less than this is left where it is, in px. */
+const SAME_WAY_PX = 0.5;
+/** Share of the room between two shapes given to the straight runs out of them. */
+const ROOM_USED = 0.8;
 const MIN_LINE_PT = 0.25;
 const MIN_FONT_PT = 2;
 
@@ -95,9 +103,15 @@ function shapeXml(shape: DrawnShape, { sheet, ids, place, factor }: Context): st
     );
     paragraph = `<text:p text:style-name="${paragraphStyle}">${spans(text.label, sheet)}</text:p>`;
   }
+  const glue = (w: number, h: number): string =>
+    gluePoints(shape).length === 0
+      ? ''
+      : ` draw:glue-points="${gluePoints(shape)
+          .map((p) => `${Math.round((p.x / Math.max(shape.box.width, 0.1)) * w)} ${Math.round((p.y / Math.max(shape.box.height, 0.1)) * h)}`)
+          .join(' ')}"`;
   let geometry: string;
-  if (shape.preset !== undefined) {
-    geometry = `<draw:enhanced-geometry draw:type="${PRESET_TYPES[shape.preset] ?? 'rectangle'}"/>`;
+  if (shape.preset !== undefined && !(gluePoints(shape).length > 0 && MISPLACE_GLUE.has(shape.preset))) {
+    geometry = `<draw:enhanced-geometry draw:type="${PRESET_TYPES[shape.preset] ?? 'rectangle'}"${glue(PRESET_UNITS, PRESET_UNITS)}/>`;
   } else {
     const units = (px: number): number => Math.round(px * UNITS);
     const { textBox } = figure;
@@ -105,7 +119,7 @@ function shapeXml(shape: DrawnShape, { sheet, ids, place, factor }: Context): st
     const data = figure.paths.map((path) => `${pathData(path.steps, units)} ${path.filled ? '' : 'F '}N`).join(' ');
     geometry =
       `<draw:enhanced-geometry svg:viewBox="0 0 ${Math.max(1, units(shape.box.width))} ${Math.max(1, units(shape.box.height))}" draw:type="non-primitive" draw:enhanced-path="${data}" ` +
-      `draw:text-areas="${units(textBox.x)} ${units(textBox.y)} ${units(textBox.x + textBox.width)} ${units(textBox.y + textBox.height)}"/>`;
+      `draw:text-areas="${units(textBox.x)} ${units(textBox.y)} ${units(textBox.x + textBox.width)} ${units(textBox.y + textBox.height)}"${glue(units(shape.box.width), units(shape.box.height))}/>`;
   }
   const id = ids.get(shape);
   const name = text === undefined ? '' : labelText(text.label).replace(/\s+/g, ' ').trim();
@@ -125,12 +139,59 @@ function placement(box: DrawioBox, rotation: number): string {
   return `svg:width="${cm(box.width)}" svg:height="${cm(box.height)}" draw:transform="rotate(${(-a).toFixed(6)}) translate(${cm(x)} ${cm(y)})"`;
 }
 
-/** Whether LibreOffice, given only the two sides a line joins, draws the way it should go. */
-function isOwnWay(line: DrawnLine, from: Attachment, to: Attachment): boolean {
-  if (line.route.curved || from.shape.rotation !== 0 || to.shape.rotation !== 0 || !from.inMiddle || !to.inMiddle) return false;
-  const own = elbowRoute(from.shape.box, GLUE_OF_SIDE[from.side]!, to.shape.box, GLUE_OF_SIDE[to.side]!, JETTY_PX);
-  const { points } = line.route;
-  return own.length === points.length && own.every((p, i) => Math.hypot(p.x - points[i]!.x, p.y - points[i]!.y) <= SAME_WAY_PX);
+/** The glue points a shape is given: the middles of its sides when it is turned (its first four do not turn), then its sites. */
+function gluePoints(shape: DrawnShape): DrawioPoint[] {
+  const { width: w, height: h } = shape.box;
+  const middles = [{ x: w / 2, y: 0 }, { x: 0, y: h / 2 }, { x: w / 2, y: h }, { x: w, y: h / 2 }];
+  return [...(shape.rotation === 0 ? [] : middles), ...shape.sites.map((site) => site.at)];
+}
+
+/** The number of the glue point a line holds to. */
+function glueOf({ shape, side, site }: Attachment): number {
+  const turned = shape.rotation !== 0;
+  if (site !== undefined) return FIRST_OWN_GLUE_POINT + (turned ? 4 : 0) + site;
+  return turned ? FIRST_OWN_GLUE_POINT + side : GLUE_OF_SIDE[side];
+}
+
+/**
+ * How far each run between the first and the last must move (`draw:line-skew`) for LibreOffice's own way between two
+ * shapes to be the line's, in px; `undefined` when it does not turn as many times, or not the same way. Past two
+ * bends LibreOffice's way is not known well enough to be corrected (measured on 159 pages, 2026-12-26).
+ */
+function skewsOf(route: Route, from: Attachment, to: Attachment): number[] | undefined {
+  const { points } = route;
+  if (points.length > 4 || from.shape.rotation !== 0 || to.shape.rotation !== 0) return undefined;
+  const leaves = (end: DrawioPoint, next: DrawioPoint, side: Side): boolean => {
+    const out = OUTWARD[GLUE_OF_SIDE[side]]!;
+    return (next.x - end.x) * out.x + (next.y - end.y) * out.y > 0;
+  };
+  if (!leaves(points[0]!, points[1]!, from.side) || !leaves(points[points.length - 1]!, points[points.length - 2]!, to.side)) return undefined;
+  const at = { start: points[0]!, end: points[points.length - 1]! };
+  const own = simplified(elbowRoute(from.shape.box, GLUE_OF_SIDE[from.side], to.shape.box, GLUE_OF_SIDE[to.side], JETTY_PX, at));
+  if (own.length !== points.length) return undefined;
+  const skews: number[] = [];
+  for (let i = 1; i < points.length; i++) {
+    const vertical = Math.abs(points[i]!.x - points[i - 1]!.x) < SAME_WAY_PX;
+    if (!vertical && Math.abs(points[i]!.y - points[i - 1]!.y) >= SAME_WAY_PX) return undefined;
+    if (vertical !== Math.abs(own[i]!.x - own[i - 1]!.x) < SAME_WAY_PX) return undefined;
+    if (i > 1 && i < points.length - 1) skews.push(vertical ? points[i]!.x - own[i]!.x : points[i]!.y - own[i]!.y);
+  }
+  return skews.map((skew) => (Math.abs(skew) < SAME_WAY_PX ? 0 : skew));
+}
+
+/**
+ * How far a line runs straight out of its shapes, in px. LibreOffice goes a long way round when both runs do not fit
+ * between the two shapes, so close ones get shorter runs.
+ */
+function jettyOf({ points }: Route): number {
+  if (points.length < 3 || points.length > 4) return JETTY_PX;
+  const run = (i: number): number => Math.abs(points[i]!.x - points[i - 1]!.x) + Math.abs(points[i]!.y - points[i - 1]!.y);
+  const first = run(1);
+  const last = run(points.length - 1);
+  const [a, b, c, d] = points as [DrawioPoint, DrawioPoint, DrawioPoint, DrawioPoint];
+  // Back the way it came (a U), nothing limits it; across (a Z), both runs share the gap; around one corner, each has its leg.
+  if (points.length === 4 && (b.x - a.x) * (d.x - c.x) + (b.y - a.y) * (d.y - c.y) < 0) return JETTY_PX;
+  return Math.min(JETTY_PX, ROOM_USED * (points.length === 4 ? (first + last) / 2 : Math.min(first, last)));
 }
 
 function lineXml(line: DrawnLine, context: Context): { xml: string; attached: boolean } {
@@ -138,7 +199,7 @@ function lineXml(line: DrawnLine, context: Context): { xml: string; attached: bo
   const { from, to, route } = line;
   const markerWidth = cm(Math.max(4, (line.stroke.widthPx <= 1.5 ? 10 : 14) * Math.max(factor, 0.4)));
   const marker = (at: 'start' | 'end', arrow: DrawioArrow): string => (MARKERS[arrow] === undefined ? '' : ` draw:marker-${at}="${MARKERS[arrow]}" draw:marker-${at}-width="${markerWidth}"`);
-  const spacing = cm((JETTY_PX * factor) / WRITER_LINE_SPACING_DRAWN);
+  const spacing = cm((jettyOf(route) * factor) / WRITER_LINE_SPACING_DRAWN);
   const style = (connector: boolean): string =>
     sheet.graphic(
       `<style:graphic-properties draw:fill="none" ${strokeProps(line.stroke, 100, factor)}${marker('start', line.startArrow)}${marker('end', line.endArrow)}` +
@@ -152,16 +213,16 @@ function lineXml(line: DrawnLine, context: Context): { xml: string; attached: bo
   const box = { x, y, width: Math.max(...points.map((p) => p.x)) - x, height: Math.max(...points.map((p) => p.y)) - y };
   const view = `svg:viewBox="0 0 ${Math.max(1, hmm(box.width))} ${Math.max(1, hmm(box.height))}"`;
 
-  const holds = (end: Attachment | undefined): boolean => end === undefined || (end.inMiddle && end.shape.rotation === 0);
-  const attached =
-    from?.shape !== to?.shape && (straight ? holds(from) && holds(to) : from !== undefined && to !== undefined && isOwnWay(line, from, to));
+  const skews = straight ? [] : from !== undefined && to !== undefined ? skewsOf(route, from, to) : undefined;
+  const attached = skews !== undefined && (from === undefined || from.shape !== to?.shape);
   if (attached) {
     const [a, b] = [place(route.points[0]!), place(route.points[route.points.length - 1]!)];
-    const hold = (at: 'start' | 'end', end: Attachment | undefined): string => (end === undefined ? '' : ` draw:${at}-shape="${ids.get(end.shape)!}" draw:${at}-glue-point="${GLUE_OF_SIDE[end.side]!}"`);
+    const hold = (at: 'start' | 'end', end: Attachment | undefined): string => (end === undefined ? '' : ` draw:${at}-shape="${ids.get(end.shape)!}" draw:${at}-glue-point="${glueOf(end)}"`);
+    const skew = skews.some((s) => s !== 0) ? ` draw:line-skew="${skews.map((s) => cm(s * factor)).join(' ')}"` : '';
     return {
       attached,
       xml:
-        `<draw:connector draw:style-name="${style(true)}" draw:type="${straight ? 'line' : 'standard'}" svg:x1="${cm(a.x)}" svg:y1="${cm(a.y)}" svg:x2="${cm(b.x)}" svg:y2="${cm(b.y)}" ${view}` +
+        `<draw:connector draw:style-name="${style(true)}" draw:type="${straight ? 'line' : route.curved ? 'curve' : 'standard'}"${skew} svg:x1="${cm(a.x)}" svg:y1="${cm(a.y)}" svg:x2="${cm(b.x)}" svg:y2="${cm(b.y)}" ${view}` +
         `${hold('start', from)}${hold('end', to)}/>`,
     };
   }

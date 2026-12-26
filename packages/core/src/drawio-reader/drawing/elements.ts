@@ -33,17 +33,28 @@ export interface DrawnShape {
   /** 1 to 100. */
   opacity: number;
   text?: DrawnText;
+  /** Where lines hold to it apart from the middles of its sides. */
+  sites: Site[];
+}
+
+/** The sides of a box, in the order Word numbers them on a rectangle. */
+export const SIDE = { top: 0, left: 1, bottom: 2, right: 3 } as const;
+export type Side = (typeof SIDE)[keyof typeof SIDE];
+
+/** A point lines attach to, from the top left of the shape's box before its rotation. */
+export interface Site {
+  at: DrawioPoint;
+  /** The side a line leaves by. */
+  side: Side;
 }
 
 /** What a line holds to. */
 export interface Attachment {
   shape: DrawnShape;
-  /** The side it is nearest to, before the shape's rotation: 0 top, 1 left, 2 bottom, 3 right. */
-  side: 0 | 1 | 2 | 3;
-  /** The end is in the middle of that side, where the applications themselves attach a line. */
-  inMiddle: boolean;
-  /** The end, from the top left of the shape's box before its rotation. */
-  at: DrawioPoint;
+  /** The side it holds to, before the shape's rotation. */
+  side: Side;
+  /** Its place in {@link DrawnShape.sites}; `undefined` in the middle of the side, where every shape has one. */
+  site: number | undefined;
 }
 
 export interface DrawnLine {
@@ -72,6 +83,10 @@ const TEXT_WIDTH_RATIO = 0.87;
 /** Room left free around the page, in px, for what a line end or a thick border adds. */
 const MARGIN_PX = 2;
 const NO_STROKE: DrawioStroke = { colour: undefined, widthPx: 1, dashed: false };
+/** An end no further than this from the middle of a side is there, in px. */
+const MIDDLE_PX = 1.5;
+/** Ends no further apart than this share a site, in px. */
+const SAME_SITE_PX = 0.5;
 const NO_INSET: DrawioInset = { left: 0, top: 0, right: 0, bottom: 0 };
 /** Said in place of a picture: a light grey box. */
 const PICTURE_FILL = 'F2F2F2';
@@ -119,7 +134,7 @@ const plainBox = (box: DrawioBox): Figure => {
 
 /** A text on its own. */
 function textFrame(label: DrawioLabel, style: DrawioTextStyle, box: DrawioBox, opacity: number, rotation = 0, fill?: string): DrawnShape {
-  return { kind: 'shape', box, rotation, preset: 'rect', figure: plainBox(box), fill, stroke: NO_STROKE, opacity, text: { label, style, inset: NO_INSET } };
+  return { kind: 'shape', box, rotation, preset: 'rect', figure: plainBox(box), fill, stroke: NO_STROKE, opacity, text: { label, style, inset: NO_INSET }, sites: [] };
 }
 
 /** A box of `size` holding to `area` by the side the text is set against. */
@@ -168,6 +183,7 @@ function drawShape(shape: DrawioShape): DrawnShape[] {
     fill: picture ? PICTURE_FILL : shape.fill,
     stroke: picture ? { colour: PICTURE_LINE, widthPx: 1, dashed: true } : stroke,
     opacity,
+    sites: [],
   };
   const out: DrawnShape[] = [];
   if (shape.bodyFill !== undefined) out.push({ ...drawn, id: undefined, preset: 'rect', figure: plainBox(box), fill: shape.bodyFill, stroke: NO_STROKE } as DrawnShape);
@@ -235,15 +251,29 @@ function ownLine(shape: DrawioShape): DrawnLine | undefined {
   };
 }
 
-function attachmentOf(end: DrawioPoint, shape: DrawnShape): Attachment {
+/** Hold a line that ends at `end`, coming from `next`, to a shape, which is given a site there if it has none. */
+function attach(end: DrawioPoint, next: DrawioPoint, shape: DrawnShape): Attachment {
   const { box } = shape;
   const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const p = rotate(end, centre, -shape.rotation);
-  const at = { x: p.x - box.x, y: p.y - box.y };
+  const local = (p: DrawioPoint): DrawioPoint => {
+    const q = rotate(p, centre, -shape.rotation);
+    return { x: q.x - box.x, y: q.y - box.y };
+  };
+  const at = local(end);
+  const from = local(next);
   const middles: DrawioPoint[] = [{ x: box.width / 2, y: 0 }, { x: 0, y: box.height / 2 }, { x: box.width / 2, y: box.height }, { x: box.width, y: box.height / 2 }];
-  const far = middles.map((m) => Math.hypot(m.x - at.x, m.y - at.y));
-  const side = far.indexOf(Math.min(...far)) as Attachment['side'];
-  return { shape, side, inMiddle: far[side]! <= 1.5, at };
+  const middle = middles.findIndex((m) => Math.hypot(m.x - at.x, m.y - at.y) <= MIDDLE_PX);
+  if (middle >= 0) return { shape, side: middle as Side, site: undefined };
+  // The nearest side; at a corner, the one the line comes from.
+  const away = [Math.abs(at.y), Math.abs(at.x), Math.abs(box.height - at.y), Math.abs(box.width - at.x)];
+  const outwards = [at.y - from.y, at.x - from.x, from.y - at.y, from.x - at.x];
+  const nearest = Math.min(...away) + SAME_SITE_PX;
+  let side: Side = SIDE.top;
+  let best = -Infinity;
+  for (const s of [SIDE.top, SIDE.left, SIDE.bottom, SIDE.right]) if (away[s]! <= nearest && outwards[s]! > best) [side, best] = [s, outwards[s]!];
+  let site = shape.sites.findIndex((s) => s.side === side && Math.hypot(s.at.x - at.x, s.at.y - at.y) <= SAME_SITE_PX);
+  if (site < 0) site = shape.sites.push({ at, side }) - 1;
+  return { shape, side, site };
 }
 
 /** A figure given in the page's px, as a shape of its own. */
@@ -253,7 +283,7 @@ function markShape(path: FigurePath, fill: string, stroke: DrawioStroke): DrawnS
   const y = Math.min(...points.map((p) => p.y));
   const box = { x, y, width: Math.max(...points.map((p) => p.x)) - x, height: Math.max(...points.map((p) => p.y)) - y };
   const steps = mapSteps(path.steps, (p) => ({ x: p.x - x, y: p.y - y }));
-  return { kind: 'shape', box, rotation: 0, figure: { paths: [{ ...path, steps }], textBox: { ...box, x: 0, y: 0 } }, fill: path.filled ? fill : undefined, stroke, opacity: 100 };
+  return { kind: 'shape', box, rotation: 0, figure: { paths: [{ ...path, steps }], textBox: { ...box, x: 0, y: 0 } }, fill: path.filled ? fill : undefined, stroke, opacity: 100, sites: [] };
 }
 
 function drawConnector(connector: DrawioConnector, terminals: ReadonlyMap<string, Terminal>, drawn: ReadonlyMap<string, DrawnShape>, hasArrow: (end: DrawioEnd) => boolean): { line: DrawnLine; marks: DrawnShape[]; labels: DrawnShape[] } {
@@ -277,8 +307,8 @@ function drawConnector(connector: DrawioConnector, terminals: ReadonlyMap<string
   };
   const from = connector.start.shape === undefined ? undefined : drawn.get(connector.start.shape);
   const to = connector.end.shape === undefined ? undefined : drawn.get(connector.end.shape);
-  if (from !== undefined) line.from = attachmentOf(points[0]!, from);
-  if (to !== undefined) line.to = attachmentOf(points[last]!, to);
+  if (from !== undefined) line.from = attach(points[0]!, points[1]!, from);
+  if (to !== undefined) line.to = attach(points[last]!, points[last - 1]!, to);
 
   const labels = connector.labels.map(({ label, text, at, across, offset }) => {
     const p = pointOnRoute(route, at, across);

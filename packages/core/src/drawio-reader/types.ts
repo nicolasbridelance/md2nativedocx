@@ -106,6 +106,8 @@ export interface DrawioShape {
   head?: 'actor' | 'ellipse';
   /** The header stands on the left instead of on top. */
   headerOnLeft?: true;
+  /** Connectors held by no point of it meet it level with their other end, not towards its middle: a UML activation bar. */
+  levelEnds?: true;
   /** Fill of a `swimlane` below its header, which `fill` paints. */
   bodyFill?: DrawioColour;
 }

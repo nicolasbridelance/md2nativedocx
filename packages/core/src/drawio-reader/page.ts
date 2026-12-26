@@ -286,6 +286,7 @@ export function readPage(name: string, cells: ReadonlyMap<string, RawCell>): Dra
     if (parent.shape !== undefined) shape.parent = parent.shape;
     const side = labelSide(style);
     if (side !== undefined) shape.labelSide = side;
+    if (style.get('perimeter') === 'orthogonalPerimeter') shape.levelEnds = true;
     if (figure === 'swimlane') {
       shape.headerSize = boundedNumber(style.get('startSize'), DEFAULT_HEADER_PX, 0, MAX_COORDINATE);
       if (style.get('horizontal') === '0') shape.headerOnLeft = true;

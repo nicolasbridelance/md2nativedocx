@@ -52,17 +52,19 @@ export function gluePoint(box: LayoutBox, glue: number): LayoutPoint {
  *   across through the middle of the gap between the two boxes (the "cancelled" link of
  *   `test-corpus/word-verification/odt-connector-labels.md`, from Order's bottom to Deliver's left, higher up:
  *   down, along under Pack, up, into Deliver).
+ * `at` gives the ends that are not in the middle of their side.
  */
-export function elbowRoute(from: LayoutBox, start: number, to: LayoutBox, end: number, escape: number): LayoutPoint[] {
-  const p1 = gluePoint(from, start);
-  const p2 = gluePoint(to, end);
+export function elbowRoute(from: LayoutBox, start: number, to: LayoutBox, end: number, escape: number, at: { start?: LayoutPoint; end?: LayoutPoint } = {}): LayoutPoint[] {
+  const p1 = at.start ?? gluePoint(from, start);
+  const p2 = at.end ?? gluePoint(to, end);
   const out1 = OUTWARD[start]!;
   const out2 = OUTWARD[end]!;
   const vertical = (glue: number): boolean => glue === GLUE.top || glue === GLUE.bottom;
   /** Whether `q` lies strictly ahead of `p` in direction `out`. */
   const ahead = (p: LayoutPoint, out: LayoutPoint, q: LayoutPoint): boolean => (q.x - p.x) * out.x + (q.y - p.y) * out.y > 0;
   if (start === end) {
-    const reach = Math.max(p1.x * out1.x + p1.y * out1.y, p2.x * out1.x + p2.y * out1.y) + escape;
+    // Past the boxes themselves, wherever on them the ends are.
+    const reach = Math.max(...[gluePoint(from, start), gluePoint(to, end)].map((p) => p.x * out1.x + p.y * out1.y)) + escape;
     return vertical(start)
       ? [p1, { x: p1.x, y: reach * out1.y }, { x: p2.x, y: reach * out1.y }, p2]
       : [p1, { x: reach * out1.x, y: p1.y }, { x: reach * out1.x, y: p2.y }, p2];
