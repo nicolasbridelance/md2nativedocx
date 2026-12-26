@@ -5268,6 +5268,40 @@ var init_word_lists = __esm({
   }
 });
 
+// packages/cli/src/word/word-math.mjs
+function dollarMath(tex, inTable) {
+  let text2 = tex.replace(/\s+/g, " ").trim();
+  if (!text2 || text2.includes("$")) return null;
+  if ((/\\+$/.exec(text2)?.[0].length ?? 0) % 2 === 1) text2 += " {}";
+  if (inTable) text2 = text2.replace(/\\[\s\S]|\|/g, (m) => m === "|" ? "\\vert " : m === "\\|" ? "\\Vert " : m).trim();
+  return `$${text2}$`;
+}
+function withDollarMath(node3, inTable = false) {
+  if (Array.isArray(node3)) {
+    return (
+      /** @type {T} */
+      /** @type {unknown} */
+      node3.map((item, i) => {
+        if (item?.t !== "Math" || item.c[0]?.t !== "InlineMath") return withDollarMath(item, inTable);
+        const next = node3[i + 1];
+        const text2 = next?.t === "Str" && /^\d/.test(next.c) ? null : dollarMath(item.c[1], inTable);
+        return text2 === null ? item : { t: "RawInline", c: ["gfm", text2] };
+      })
+    );
+  }
+  if (!node3 || typeof node3 !== "object") return node3;
+  const inside = inTable || /** @type {Node} */
+  node3.t === "Table";
+  return (
+    /** @type {T} */
+    Object.fromEntries(Object.entries(node3).map(([key, value]) => [key, withDollarMath(value, inside)]))
+  );
+}
+var init_word_math = __esm({
+  "packages/cli/src/word/word-math.mjs"() {
+  }
+});
+
 // packages/cli/src/word/word-critic.mjs
 function wrapped(open, content2, close) {
   let start = 0;
@@ -7167,14 +7201,14 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   const withDiagrams = withMermaidBlocks(calloutPrefix ? withCallouts(read_, calloutPrefix) : read_, diagrams, report, created);
   const renderCaptions = (captions) => {
     if (captions.length === 0) return [];
-    const doc = { ...JSON.parse(read.stdout), meta: {}, blocks: captions.map((c) => ({ t: "Para", c })) };
+    const doc = { ...JSON.parse(read.stdout), meta: {}, blocks: withDollarMath(captions.map((c) => ({ t: "Para", c }))) };
     const md = convert3({ from: "json", to: "gfm-raw_html", wrap: "none" }, JSON.stringify(doc)).stdout;
     return md.replace(/\r\n/g, "\n").trimEnd().split("\n\n");
   };
   const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, typeof main2?.data === "string" ? tableCaptionNumbers(main2.data) : void 0);
   const ast = (
     /** @type {{ meta: Record<string, unknown> }} */
-    withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report, options.merge), created, options.merge))
+    withDollarMath(withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report, options.merge), created, options.merge)))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   for (
@@ -7195,6 +7229,7 @@ var init_word_markdown = __esm({
     init_word_toc();
     init_word_table_cells();
     init_word_lists();
+    init_word_math();
     init_word_critic();
     init_word_callouts();
     init_word_crossrefs();

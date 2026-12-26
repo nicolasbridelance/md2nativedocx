@@ -17,6 +17,11 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-26: equations in the round trip
+
+npm: pandoc-filter 0.18.1, cli and `md2nativedocx` 0.26.1, mcp 0.15.2; extension 0.33.1, plugin 0.26.1 (core, pptx and Obsidian
+unchanged). Equations inside a sentence survive Word → Markdown → Word.
+
 ## Released 2026-12-25 (second): equations, plugin in claude.ai
 
 npm: pandoc-filter 0.18.0, cli and `md2nativedocx` 0.26.0, mcp 0.15.1 (core 0.15.0 and pptx 0.14.0 unchanged); extension 0.33.0,

@@ -351,7 +351,7 @@ pas les publier. Les identifiants MD-xx renvoient à leur tableau. Rien ici n'es
 - [x] **Vidéos du site et image d'un document entier** (2026-12-25) : `docs/showcase/site-offline-en.mp4` (réseau coupé),
   `round-trip-en.mp4` (suivi des modifications de Word rendu en Markdown), `whole-document.png`, refaites par
   `docs/showcase/tour-src/`. En anglais seulement, pas encore sur le site.
-- [x] **Équations en ligne perdues à l'aller-retour** (vu et corrigé le 2026-12-25, à publier) : Pandoc récent les écrivait
+- [x] **Équations en ligne perdues à l'aller-retour** (vu et corrigé le 2026-12-25, publié le 2026-12-26) : Pandoc récent les écrivait
   ``$`F`$``, que Markdown → Word gardait avec ses accents graves. Word → Markdown écrit maintenant `$F$` (`word-math.mjs`), et la
   forme de GitHub est relue (`equations.lua`). Aller-retour vérifié sous Pandoc 3.15 par `smoke.mjs`.
 - [ ] **Cinq essais avec de vraies personnes** (MD-03, MD-07 ; mainteneur) : sans leur expliquer Mermaid, noter le premier blocage,

@@ -5,6 +5,12 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.33.1] — 2026-12-26
+
+### Fixed
+- **Equations inside a sentence survive the round trip**: Word to Markdown writes them as `$F$`, and Markdown to Word also
+  reads GitHub's form, a formula between ``$` `` and `` `$ ``. They came back with stray backticks.
+
 ## [0.33.0] — 2026-12-25
 
 ### Added
