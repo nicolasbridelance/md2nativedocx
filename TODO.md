@@ -132,22 +132,21 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    (12 fixtures et 115 autres diagrammes vérifiés dans draw.io), comme les
    points d'entrée VS Code, site et serveur MCP. **Import (ADR 0017), commencé le 2026-12-26** sur `feat/drawio-reader` : le
    lecteur est fait (`core/src/drawio-reader/`, un test par ligne de l'ADR, tests par propriétés, 120 fichiers du dépôt public
-   `jgraph/drawio-diagrams` lus sans refus). Suite : dessiner ses pages en Word et en `.odt` (liens libres, textes sans cadre,
-   tailles de texte et alignements, que le modèle des flowcharts ne porte pas), puis `x.drawio -o x.docx` dans le CLI, puis VS Code et le site.
+   `jgraph/drawio-diagrams` lus sans refus).
    Les icônes (AWS, etc.) deviennent des rectangles, avec un avertissement.
-   **Dessin des pages, premier jet le 2026-12-26** (`core/src/drawio-reader/drawing/`, interne, sans test à lui) : les 159 pages
-   des 120 fichiers se dessinent sans erreur en Word et en `.odt`, comparées à draw.io sur 16 fichiers, dans LibreOffice
-   seulement. Reste à faire, dans l'ordre :
-   - `perimeter=orthogonalPerimeter` : l'extrémité libre sort à la hauteur de l'autre (messages de séquence en diagonale) ;
-   - liens attachés ailleurs qu'au milieu d'un côté : donner à la forme dessinée ses propres points d'attache (`a:cxnLst`,
-     `draw:glue-points`), sinon LibreOffice les ramène au milieu dans le `.docx`, et 1 245 liens sur 2 317 restent libres en `.odt` ;
-     un tracé libre (`a:custGeom`) ne doit pas porter `stCxn`/`endCxn`, LibreOffice le retrace ;
-   - titre de bande à gauche dans le `.docx` : `vert="vert270"`, pas une rotation de 270° ;
-   - `tableRow`/`partialRectangle` : ne tracer que les côtés demandés (`top=0`, `left=0`…) ; `endState` : anneau vide, centre plein ;
-   - texte : titre de `swimlane` toujours centré en hauteur, 5 px de plus en haut (`verticalAlign=top`) et 1 px en bas, mot plus large que
-     sa boîte non coupé, `labelBackgroundColor`, fond des étiquettes de lien plus serré, place comptée trop large dans l'ellipse ;
-   - lien « Yes » de `templates/flowcharts/cross_functional_flowchart_1.xml`, qui part par le bas au lieu de la droite ; flèches `.odt` un peu grandes ;
-   - puis : vrai Word, `test:oxml-validate`, `test:odf-validate`, tests unitaires et par propriétés du dessin, export public de `core` (à présenter).
+   **Dessin des pages, fait le 2026-12-26** (`core/src/drawio-reader/drawing/`, encore interne à `core`) : les 159 pages des
+   120 fichiers se dessinent en Word et en `.odt`, comparées à draw.io sur 16 fichiers dans LibreOffice et le vrai Word ; les deux
+   validateurs ne trouvent rien dans nos dessins ; 470 liens de 39 pages restent attachés et suivent les formes déplacées dans le
+   vrai Word ; tests unitaires et par propriétés. **Suite : export public de `core` (accord du mainteneur), puis `x.drawio -o x.docx`
+   dans le CLI, puis VS Code et le site.** Limites connues :
+   - couleur du texte écrite dans le HTML d'un libellé (`<font color>`) non reprise : du texte blanc devient noir, illisible sur
+     fond noir ; l'ajouter étend la liste fermée des mises en forme de l'ADR 0017, décision du mainteneur ;
+   - portes logiques, icônes BPMN et autres figures spécialisées en rectangles (signalé) ; coudes arrondis dessinés droits ;
+     `dashPattern` pointillé dessiné en tirets ;
+   - `.docx` ouvert dans LibreOffice : titres de bande à gauche mal tournés, certains liens en L ou à plus de quatre coudes retracés ;
+     justes dans Word ;
+   - `.odt` : environ 300 liens sur 2 317 au bon tracé mais non attachés, une dizaine retracés autrement par LibreOffice ;
+   - une flèche plus longue que le dernier segment de son lien penche dans Word ; le fond blanc d'une étiquette peut couper un lien voisin.
    ~~Libellé d'une relation de classes sur le titre d'un espace de noms~~ : fait le 2026-12-24, le libellé glisse le long
    de sa ligne (`clearLabelAt`, `class-diagram/layout.ts`), dans Word comme dans draw.io.
    ~~Flèches croisées entre deux rangs superposées dans le même couloir (`.odt` et `.drawio`)~~ : fait le 2026-12-24,
