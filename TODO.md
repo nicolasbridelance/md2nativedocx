@@ -354,7 +354,6 @@ pas les publier. Les identifiants MD-xx renvoient à leur tableau. Rien ici n'es
 - [x] **Équations en ligne perdues à l'aller-retour** (vu et corrigé le 2026-12-25, à publier) : Pandoc récent les écrivait
   ``$`F`$``, que Markdown → Word gardait avec ses accents graves. Word → Markdown écrit maintenant `$F$` (`word-math.mjs`), et la
   forme de GitHub est relue (`equations.lua`). Aller-retour vérifié sous Pandoc 3.15 par `smoke.mjs`.
-- [ ] **Accueil anglais : l'exemple est en français** (vu le 2026-12-25) : « Boutique en ligne » (`packages/web/src/home-showcase.mjs`).
 - [ ] **Cinq essais avec de vraies personnes** (MD-03, MD-07 ; mainteneur) : sans leur expliquer Mermaid, noter le premier blocage,
   puis demander à J+14 si elles ont refait un document. C'est la mesure qui manque le plus.
 - [ ] **Parcours « réponse d'une IA → rapport Word »** (MD-10, MD-22) : essayer la copie depuis trois assistants, bouton et sélection,

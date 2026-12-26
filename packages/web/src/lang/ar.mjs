@@ -845,7 +845,7 @@ export const homeText = {
   heroWhere: '، مربع محدد: يتحرك وتتبعه أسهمه.',
   apps: { word: 'Word', powerpoint: 'PowerPoint', libreoffice: 'LibreOffice Writer' },
   getTitle: 'ما الذي يصبح عليه نصك',
-  getIntro: 'لقطات من Word وPowerPoint وLibreOffice، التقطها برنامج نصي ولم يُجرَ عليها سوى القص. يظهر Word هنا بالفرنسية، في جميع لغات هذا الموقع.',
+  getIntro: 'لقطات من Word وPowerPoint وLibreOffice، التقطها برنامج نصي ولم يُجرَ عليها سوى القص. نص الأمثلة بالإنجليزية، وما يضيفه Word نفسه في الهامش بالفرنسية.',
   stamp: 'فقط مع md2nativedocx',
   tryIt: 'فتح مثال',
   openDocx: 'فتح ملف ‎.docx',
@@ -889,7 +889,7 @@ export const homeText = {
       tab: 'PowerPoint',
       title: 'المخطط نفسه، شريحةً',
       text: 'اختر ‎.pptx فيصبح كل مخطط شريحة مكوّنة من أشكال PowerPoint، عنوانها العنوان الفرعي الذي يسبقها.',
-      alt: 'برنامج PowerPoint مع شريحة «Boutique en ligne» المكوّنة من أشكال.',
+      alt: 'برنامج PowerPoint مع شريحة «Online shop» المكوّنة من أشكال.',
       where: '، شريحة مصنوعة من الأشكال.',
     },
     odt: {

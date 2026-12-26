@@ -833,7 +833,7 @@ export const homeText = {
   heroWhere: ', una caja seleccionada: se mueve y sus flechas la siguen.',
   apps: { word: 'Word', powerpoint: 'PowerPoint', libreoffice: 'LibreOffice Writer' },
   getTitle: 'En qué se convierte su texto',
-  getIntro: 'Capturas de Word, PowerPoint y LibreOffice, tomadas por un script y solo recortadas. Word está en francés aquí, en todos los idiomas de este sitio.',
+  getIntro: 'Capturas de Word, PowerPoint y LibreOffice, tomadas por un script y solo recortadas. El texto de los ejemplos está en inglés; lo que el propio Word añade en el margen, en francés.',
   stamp: 'Solo con md2nativedocx',
   tryIt: 'Abrir un ejemplo',
   openDocx: 'Abrir un .docx',
@@ -877,7 +877,7 @@ export const homeText = {
       tab: 'PowerPoint',
       title: 'El mismo diagrama, en diapositiva',
       text: 'Elija .pptx: cada diagrama se convierte en una diapositiva hecha de formas de PowerPoint, titulada con el subtítulo que la precede.',
-      alt: 'PowerPoint con la diapositiva «Boutique en ligne», hecha de formas.',
+      alt: 'PowerPoint con la diapositiva «Online shop», hecha de formas.',
       where: ', una diapositiva hecha de formas.',
     },
     odt: {

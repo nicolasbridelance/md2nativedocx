@@ -3,7 +3,7 @@
 // first and unfolds the converter on request (audit-site-2026-12.md §8 and §9, mockup C); the conversion pages,
 // where people arrive to convert, keep the converter right under their heading.
 import { homeTextOf } from '../src/i18n.mjs';
-import { FEATURES, HERO, PANDOC } from '../src/home-showcase.mjs';
+import { FEATURES, HERO, PANDOC, shownIn } from '../src/home-showcase.mjs';
 import { TOOLS } from '../src/tools.mjs';
 import { ENTERPRISE } from '../src/text-pages.mjs';
 
@@ -210,10 +210,12 @@ function stamp(id, label, root, escape) {
  * One frame: the Markdown, an arrow, the capture of what it became with the line that names its application.
  * @param {import('../src/home-showcase.mjs').Frame & { back?: true }} frame
  * @param {{ alt: string, where: string, app: string }} words
- * @param {{ root: string, escape: Escape, stampLabel?: string, stampId?: string, lead?: boolean, after?: string }} options
+ * @param {{ lang: Language, root: string, escape: Escape, stampLabel?: string, stampId?: string, lead?: boolean, after?: string }} options
  *   lead: the hero's capture, loaded first; after: HTML put after the caption's words (the hero's Try it).
  */
-function frame({ file, markdown, capture, app, back }, words, { root, escape, stampLabel, stampId, lead, after = '' }) {
+function frame(framed, words, { lang, root, escape, stampLabel, stampId, lead, after = '' }) {
+  const { app, back } = framed;
+  const { file, markdown, capture } = shownIn(framed, lang);
   const loading = lead ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"';
   return `<div class="frame${back ? ' back' : ''}">
           <div class="frame-md"><p class="frame-file">${escape(file)}</p>${source(markdown, escape)}</div>
@@ -234,7 +236,7 @@ function frame({ file, markdown, capture, app, back }, words, { root, escape, st
 export function homeHeroShot(lang, root, escape) {
   const h = homeTextOf(lang);
   const tryIt = ` <a class="try" href="#convert" data-try="shapes" aria-controls="convert">${escape(h.tryIt)}</a>`;
-  return `      ${frame(HERO, { alt: h.heroShotAlt, where: h.heroWhere, app: h.apps[HERO.app] }, { root, escape, lead: true, after: tryIt })}`;
+  return `      ${frame(HERO, { alt: h.heroShotAlt, where: h.heroWhere, app: h.apps[HERO.app] }, { lang, root, escape, lead: true, after: tryIt })}`;
 }
 
 /**
@@ -255,7 +257,7 @@ export function homeShowcase(lang, root, escape) {
       ? `<a class="try" href="#convert" data-try="${f.action.try}" aria-controls="convert" aria-describedby="${titleId}">${escape(h.tryIt)}</a>`
       : `<a class="try" href="#convert" data-open="docx" aria-controls="convert" aria-describedby="${titleId}">${escape(h.openDocx)}</a>`;
     return `      <article class="feature" id="feature-${f.id}" aria-labelledby="${titleId}">
-        ${frame(f, { alt: text.alt, where: text.where, app: h.apps[f.app] }, { root, escape, stampLabel: f.stamp ? h.stamp : undefined, stampId: f.id })}
+        ${frame(f, { alt: text.alt, where: text.where, app: h.apps[f.app] }, { lang, root, escape, stampLabel: f.stamp ? h.stamp : undefined, stampId: f.id })}
         <div class="feature-caption">
           <div><h3 id="${titleId}">${escape(text.title)}</h3><p>${escape(text.text)}</p></div>
           <p class="feature-action">${action}</p>
@@ -275,7 +277,7 @@ ${features}
     <section class="band pandoc-band" aria-labelledby="pandoc-title">
       <h2 id="pandoc-title">${escape(h.pandocTitle)}</h2>
       <p class="band-intro">${escape(h.pandocIntro)}</p>
-      ${frame(PANDOC, { alt: h.pandocAlt, where: h.pandocWhere, app: h.apps[PANDOC.app] }, { root, escape })}
+      ${frame(PANDOC, { alt: h.pandocAlt, where: h.pandocWhere, app: h.apps[PANDOC.app] }, { lang, root, escape })}
       <div class="feature-caption">
         <p>${escape(h.pandocText)} <a href="https://pandoc.org/">pandoc.org</a></p>
         <p class="feature-action"><a class="try" href="#convert" data-try="pandoc" aria-controls="convert" aria-describedby="pandoc-title">${escape(h.tryIt)}</a></p>

@@ -847,7 +847,7 @@ export const homeText = {
   heroWhere: ', выделен один блок: он перемещается, стрелки следуют за ним.',
   apps: { word: 'Word', powerpoint: 'PowerPoint', libreoffice: 'LibreOffice Writer' },
   getTitle: 'Чем становится ваш текст',
-  getIntro: 'Снимки Word, PowerPoint и LibreOffice, сделанные скриптом и только обрезанные. Word здесь на французском, на всех языках этого сайта.',
+  getIntro: 'Снимки Word, PowerPoint и LibreOffice, сделанные скриптом и только обрезанные. Текст примеров на английском; то, что сам Word добавляет на полях, на французском.',
   stamp: 'Только с md2nativedocx',
   tryIt: 'Открыть пример',
   openDocx: 'Открыть .docx',
@@ -891,7 +891,7 @@ export const homeText = {
       tab: 'PowerPoint',
       title: 'Та же схема — слайдом',
       text: 'Выберите .pptx: каждая диаграмма становится слайдом из фигур PowerPoint с заголовком из подзаголовка перед ней.',
-      alt: 'PowerPoint со слайдом «Boutique en ligne» из фигур.',
+      alt: 'PowerPoint со слайдом «Online shop» из фигур.',
       where: ', слайд из фигур.',
     },
     odt: {

@@ -833,7 +833,7 @@ export const homeText = {
   heroWhere: ', ein Kästchen ausgewählt: Es lässt sich verschieben, seine Pfeile folgen.',
   apps: { word: 'Word', powerpoint: 'PowerPoint', libreoffice: 'LibreOffice Writer' },
   getTitle: 'Was aus Ihrem Text wird',
-  getIntro: 'Aufnahmen von Word, PowerPoint und LibreOffice, per Skript erstellt und nur zugeschnitten. Word ist hier auf Französisch, in allen Sprachen dieser Website.',
+  getIntro: 'Aufnahmen von Word, PowerPoint und LibreOffice, per Skript erstellt und nur zugeschnitten. Der Text der Beispiele ist auf Englisch; was Word selbst am Rand hinzufügt, ist auf Französisch.',
   stamp: 'Nur mit md2nativedocx',
   tryIt: 'Beispiel öffnen',
   openDocx: '.docx öffnen',
@@ -877,7 +877,7 @@ export const homeText = {
       tab: 'PowerPoint',
       title: 'Dasselbe Diagramm als Folie',
       text: 'Wählen Sie .pptx: Jedes Diagramm wird eine Folie aus PowerPoint-Formen, betitelt mit der Zwischenüberschrift davor.',
-      alt: 'PowerPoint mit der Folie „Boutique en ligne“ aus Formen.',
+      alt: 'PowerPoint mit der Folie „Online shop“ aus Formen.',
       where: ', eine Folie aus Formen.',
     },
     odt: {

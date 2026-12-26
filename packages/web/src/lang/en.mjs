@@ -843,7 +843,7 @@ export const homeText = {
   heroWhere: ', one box selected: it moves, its arrows follow.',
   apps: { word: 'Word', powerpoint: 'PowerPoint', libreoffice: 'LibreOffice Writer' },
   getTitle: 'What your text becomes',
-  getIntro: 'Captures of Word, PowerPoint and LibreOffice, taken by a script and only cropped. Word is in French here, in every language of this site.',
+  getIntro: 'Captures of Word, PowerPoint and LibreOffice, taken by a script and only cropped. The words Word itself adds in the margin are in French.',
   stamp: 'Only with md2nativedocx',
   tryIt: 'Open an example',
   openDocx: 'Open a .docx',

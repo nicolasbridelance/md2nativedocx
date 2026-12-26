@@ -10,7 +10,7 @@ import { TOOLS } from '../src/tools.mjs';
 import { COMMITMENTS } from '../src/commitments.mjs';
 import { TEXT_PAGES } from '../src/text-pages.mjs';
 import { MERMAID_CONFORMANCE } from '../src/mermaid-conformance.mjs';
-import { FEATURES, TRIES } from '../src/home-showcase.mjs';
+import { FEATURES, HERO, PANDOC, TRIES, shownIn } from '../src/home-showcase.mjs';
 import { homeTextOf } from '../src/i18n.mjs';
 
 const SITE = 'https://example.test/site/';
@@ -185,7 +185,9 @@ for (const page of PAGES) {
       if (page === PAGES[0]) {
         // The home page: the promise and its captures first, the converter folded under the heading.
         assert.ok(html.includes('<div class="layout fold" id="convert">'));
-        assert.ok(html.includes(`<img src="${root}showcase/word-shapes.webp"`));
+        // French captures on the French page, English ones on every other.
+        for (const f of [HERO, ...FEATURES, PANDOC]) assert.ok(html.includes(`<img src="${root}${shownIn(f, lang).capture.src}"`), f.app);
+        assert.equal(/showcase\/en\//.test(html), lang !== 'fr');
         for (const f of FEATURES) {
           assert.ok(html.includes(`id="feature-${f.id}"`), f.id);
           assert.ok(html.includes(`role="tab" id="tab-${f.id}" aria-controls="feature-${f.id}"`), `tab ${f.id}`);

@@ -836,7 +836,7 @@ export const homeText = {
   heroWhere: '，选中一个方框：可以移动，箭头随之跟随。',
   apps: { word: 'Word', powerpoint: 'PowerPoint', libreoffice: 'LibreOffice Writer' },
   getTitle: '您的文本会变成什么',
-  getIntro: 'Word、PowerPoint 和 LibreOffice 的截图，由脚本拍摄，仅作裁剪。本站所有语言中，截图里的 Word 均为法语界面。',
+  getIntro: 'Word、PowerPoint 和 LibreOffice 的截图，由脚本拍摄，仅作裁剪。示例文字为英文；Word 自身在页边添加的文字为法语。',
   stamp: '仅 md2nativedocx 可以',
   tryIt: '打开示例',
   openDocx: '打开 .docx',
@@ -880,7 +880,7 @@ export const homeText = {
       tab: 'PowerPoint',
       title: '同一张图，变成幻灯片',
       text: '选择 .pptx：每个图表都会成为一张由 PowerPoint 形状组成的幻灯片，标题取自其前面的小标题。',
-      alt: 'PowerPoint 中由形状组成的“Boutique en ligne”幻灯片。',
+      alt: 'PowerPoint 中由形状组成的“Online shop”幻灯片。',
       where: '，由形状组成的幻灯片。',
     },
     odt: {

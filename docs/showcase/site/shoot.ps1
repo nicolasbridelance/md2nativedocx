@@ -1,7 +1,7 @@
 ﻿# Captures of the home page's "What you get" section, taken in the real Word, PowerPoint and LibreOffice.
 # Each application window alone is captured (PrintWindow), never the screen; the title bar, which shows the
 # Office account, is cut off by crop.py. Run convert.sh first, then crop.py. See README.md.
-param([string]$only = "", [switch]$probe)
+param([string]$only = "", [ValidateSet("fr", "en")][string]$lang = "fr", [switch]$probe)
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing, UIAutomationClient, UIAutomationTypes
 Add-Type @"
@@ -17,7 +17,7 @@ public static class W32 {
 "@
 [W32]::SetProcessDPIAware() | Out-Null
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$out = Join-Path $here "out"
+$out = if ($lang -eq "en") { Join-Path $here "out\en" } else { Join-Path $here "out" }
 $raw = Join-Path $out "raw"; New-Item -ItemType Directory -Force $raw | Out-Null
 
 function Save-Window([IntPtr]$h, [string]$name) {
@@ -57,6 +57,7 @@ if ((Want "formes") -or (Want "smartart") -or (Want "graphiques") -or (Want "doc
       $win.View.Type = 3                              # print layout
       $win.View.Zoom.Percentage = $zoom
       $win.DisplayRulers = $false
+      $d.ShowSpellingErrors = $false; $d.ShowGrammaticalErrors = $false
       $win.Activate()
       return $d
     }
@@ -66,7 +67,7 @@ if ((Want "formes") -or (Want "smartart") -or (Want "graphiques") -or (Want "doc
       $d = Open-Doc "formes.docx" 150
       $canvas = $d.Shapes.Item(1)
       $d.ActiveWindow.ScrollIntoView($canvas.Anchor, $true)
-      foreach ($i in $canvas.CanvasItems) { if ($i.TextFrame.HasText -and $i.TextFrame.TextRange.Text.Trim() -eq "Journal sécurité") { $i.Select() } }
+      foreach ($i in $canvas.CanvasItems) { if ($i.TextFrame.HasText -and $i.TextFrame.TextRange.Text.Trim() -eq $(if ($lang -eq "en") { "Security log" } else { "Journal sécurité" })) { $i.Select() } }
       Start-Sleep 1
       if ($probe) { Select-Tab (Hwnd $d) "?" }
       Select-Tab (Hwnd $d) "Format de forme"
