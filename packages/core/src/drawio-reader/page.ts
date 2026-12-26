@@ -143,8 +143,7 @@ const SIDED: ReadonlySet<string | undefined> = new Set(['partialRectangle', 'tab
 
 function linedSides(style: DrawioStyle): DrawioShape['linedSides'] {
   if (!SIDED.has(style.get('shape'))) return undefined;
-  const sides = { top: isOn(style, 'top', true), right: isOn(style, 'right', true), bottom: isOn(style, 'bottom', true), left: isOn(style, 'left', true) };
-  return Object.values(sides).every((on) => on) ? undefined : sides;
+  return { top: isOn(style, 'top', true), right: isOn(style, 'right', true), bottom: isOn(style, 'bottom', true), left: isOn(style, 'left', true) };
 }
 
 const ROUTES: ReadonlyMap<string, DrawioConnector['route']> = new Map<string, DrawioConnector['route']>([
@@ -349,8 +348,9 @@ export function readPage(name: string, cells: ReadonlyMap<string, RawCell>): Dra
       if (!isLast) lined = isRow ? { ...lined, bottom: lined.bottom || parent.table.rowLines } : { ...lined, right: lined.right || parent.table.columnLines };
     }
     if (lined !== undefined) {
-      if (Object.values(lined).some((on) => on)) shape.linedSides = lined;
-      else shape.stroke.colour = undefined;
+      const count = Object.values(lined).filter((on) => on).length;
+      if (count === 0) shape.stroke.colour = undefined;
+      else if (count < 4) shape.linedSides = lined;
     }
     if (figure === 'swimlane') {
       shape.headerSize = boundedNumber(style.get('startSize'), DEFAULT_HEADER_PX, 0, MAX_COORDINATE);

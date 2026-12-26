@@ -6,9 +6,12 @@ import { readDrawioFile } from '../../src/drawio-reader/index.js';
 import { labelText, readLabel } from '../../src/drawio-reader/label.js';
 import { DrawioRefusedError } from '../../src/drawio-reader/limits.js';
 import type { DrawioPage } from '../../src/drawio-reader/types.js';
+import { drawPageOdf } from '../../src/drawio-reader/drawing/to-odf.js';
+import { drawPageOoxml } from '../../src/drawio-reader/drawing/to-ooxml.js';
 import { escapeXml } from '../../src/translator/xml-escape.js';
+import { assertWellFormedXml } from '../well-formed-xml.js';
 
-/** Property-based tests on the `.drawio` reader (ADR 0017 §D): the file, and the HTML of its labels. */
+/** Property-based tests on the `.drawio` reader (ADR 0017 §D): the file, the HTML of its labels, and what is drawn of it. */
 
 const inflate = (data: Uint8Array, limit: number): Uint8Array => inflateRawSync(data, { maxOutputLength: limit + 1 });
 const COLOUR = /^[0-9A-F]{6}$/;
@@ -21,7 +24,7 @@ function assertClean(pages: DrawioPage[]): void {
   JSON.stringify(pages, (key, value: unknown) => {
     if (typeof value === 'number') assert.ok(Number.isFinite(value) && Math.abs(value) <= 2e6, `${key} = ${value}`);
     if (typeof value === 'string') {
-      if (key === 'colour' || key === 'fill') assert.match(value, COLOUR);
+      if (key === 'colour' || key === 'fill' || key === 'bodyFill' || key === 'background') assert.match(value, COLOUR);
       else if (key === 'text' || key === 'name') assert.doesNotMatch(value, FORBIDDEN);
       else if (key === 'id' || key === 'parent' || key === 'shape') assert.match(value, /^[sc]\d+$/);
       else if (/^\d+$/.test(key)) assert.match(value, /^(?:\d+ |custom properties of \d)[a-z0-9 ,().]+$/); // a warning
@@ -36,6 +39,22 @@ function assertClean(pages: DrawioPage[]): void {
   }
 }
 
+/** What would make Word or LibreOffice open, run or fetch something (AGENTS.md rule 3). */
+const REACHING_OUT = /<(?:a:hlinkClick|a:blip|w:hyperlink|w:instrText|w:fldSimple|w:object|text:a|draw:a|draw:image|draw:object|draw:plugin|draw:applet|draw:floating-frame|office:)|r:(?:id|embed|link)=|xlink:|TargetMode/;
+
+/** Every page read gives a drawing of finite numbers and well-formed XML, for Word and for LibreOffice. */
+function assertDrawable(pages: DrawioPage[]): void {
+  pages.forEach((page, i) => {
+    const odf = drawPageOdf(page, { idPrefix: `d${i}` });
+    for (const xml of [drawPageOoxml(page).fragment, odf.fragment, ...odf.automaticStyles]) {
+      assertWellFormedXml(xml);
+      const structure = xml.replace(/>[^<]*</g, '><').replace(/ (?:name|descr|title|draw:name)="[^"]*"/g, '');
+      assert.doesNotMatch(structure, /NaN|Infinity|undefined|null/);
+      assert.doesNotMatch(structure, REACHING_OUT);
+    }
+  });
+}
+
 async function readOrRefuse(bytes: Uint8Array): Promise<void> {
   let pages: DrawioPage[];
   try {
@@ -45,6 +64,7 @@ async function readOrRefuse(bytes: Uint8Array): Promise<void> {
     return;
   }
   assertClean(pages);
+  assertDrawable(pages);
 }
 
 const text = fc.oneof(fc.string({ maxLength: 30 }), fc.string({ unit: 'binary', maxLength: 30 }));
@@ -53,8 +73,10 @@ const id = fc.constantFrom('a', 'b', 'c', 'd', '__proto__');
 const parent = fc.oneof({ weight: 4, arbitrary: fc.constant('1') }, { weight: 1, arbitrary: id });
 const number = fc.oneof(fc.double().map(String), fc.constantFrom('1e999', '-5', '10', '', 'x'));
 const styleItem = fc.tuple(
-  fc.constantFrom('shape', 'html', 'fillColor', 'strokeColor', 'fontColor', 'align', 'edgeStyle', 'endArrow', 'rotation', 'opacity', 'startSize', 'image', 'exitX', 'exitY', 'swimlane', 'curved'),
-  fc.oneof(text, number, fc.constantFrom('1', '#fff', 'none', 'red', 'image', 'swimlane', 'constructor', 'toString')),
+  fc.constantFrom('shape', 'html', 'fillColor', 'strokeColor', 'fontColor', 'align', 'edgeStyle', 'endArrow', 'rotation', 'opacity', 'startSize', 'image', 'exitX', 'exitY', 'exitDx', 'entryX', 'entryY', 'entryPerimeter', 'swimlane', 'horizontal', 'curved',
+    'perimeter', 'elbow', 'labelBackgroundColor', 'top', 'left', 'rowLines', 'columnLines', 'labelPosition', 'verticalLabelPosition', 'spacing', 'spacingLeft', 'direction', 'flipH', 'rounded', 'startArrow'),
+  fc.oneof(text, number, fc.constantFrom('1', '#fff', 'none', 'red', 'image', 'swimlane', 'constructor', 'toString',
+    'inherit', '0', '0.25', 'orthogonalEdgeStyle', 'elbowEdgeStyle', 'entityRelationEdgeStyle', 'vertical', 'centerPerimeter', 'orthogonalPerimeter', 'table', 'tableRow', 'partialRectangle', 'umlLifeline', 'umlFrame', 'endState', 'rhombus', 'cloud', 'cylinder3', 'block', 'ERmany', 'left', 'right', 'top', 'bottom', 'south')),
 );
 const cell = fc
   .record({ id, parent, source: id, target: id, kind: fc.constantFrom('vertex', 'edge', 'other'), value: text, style: fc.array(styleItem, { maxLength: 6 }), x: number, y: number, width: number, height: number, relative: fc.constantFrom('0', '1'), visible: fc.constantFrom('0', '1', '1', '1') })

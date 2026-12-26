@@ -9,6 +9,7 @@ import { buildDrawioFile, renderDiagramDrawio } from '../../src/render-diagram-d
 import { renderDiagram } from '../../src/render-diagram.js';
 import { parsePlantUmlClass } from '../../src/diagrams/plantuml/class-parser.js';
 import { parsePlantUmlEr } from '../../src/diagrams/plantuml/er-parser.js';
+import { assertWellFormedXml } from '../well-formed-xml.js';
 
 /**
  * Property-based tests on the untrusted-input boundary (AGENTS.md Security
@@ -24,39 +25,6 @@ const hostileText = fc.oneof(fc.string({ maxLength: 40 }), fc.string({ unit: 'bi
 
 // Arbitrary node ids (must be alphanumeric/underscore/dash to be valid).
 const nodeId = fc.stringMatching(/^[A-Za-z0-9_-]{1,12}$/);
-
-// Parse XML with DTD and external entities disabled (AGENTS.md rule #5).
-function assertWellFormedXml(xml: string): void {
-  // Minimal well-formedness check: balanced tags and no raw `<`/`>` in text.
-  // We rely on the translator's escaping (rule #2) to guarantee this.
-  assert.ok(
-    // eslint-disable-next-line no-control-regex -- matching control characters is the whole point
-    !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(xml),
-    'character forbidden in XML 1.0',
-  );
-  const stack: string[] = [];
-  const re = /<(\/?)([A-Za-z0-9:_-]+)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>|([^<]+)/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(xml)) !== null) {
-    if (m[0].startsWith('<')) {
-      const closing = m[1] === '/';
-      const selfClosing = m[4] === '/';
-      const name = m[2]!;
-      if (selfClosing) continue;
-      if (closing) {
-        const top = stack.pop();
-        assert.equal(top, name, `mismatched closing tag </${name}>`);
-      } else {
-        stack.push(name);
-      }
-    } else {
-      // Text content must not contain raw `<` or `>`.
-      assert.ok(!m[5]!.includes('<'), 'raw < in text content');
-      assert.ok(!m[5]!.includes('>'), 'raw > in text content');
-    }
-  }
-  assert.equal(stack.length, 0, 'unclosed tags remain');
-}
 
 test('property: parser never throws on arbitrary hostile text', () => {
   fc.assert(
