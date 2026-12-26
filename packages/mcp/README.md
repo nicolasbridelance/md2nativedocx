@@ -1,4 +1,4 @@
-# @md2nativedocx/mcp
+# @md2nativedocx/mcp — Word documents from your AI assistant
 
 Your AI assistant writes Markdown, you get a Word document (or a PDF), its Mermaid and PlantUML diagrams editable in
 Word. Open source (CC0), and the server runs on your own computer. Guide: <https://md2nativedocx.com/mcp-server/>.
@@ -31,22 +31,30 @@ note, with a warning. The other options do not apply.
 The Markdown's front matter sets the rest: `title`, `author`, `lang`, and for a report to print or file `headertext`,
 `footertext`, `page-numbering: "1 / 1"`, `titlepage: true`, `lof: true` and `lot: true` (lists of figures and tables).
 
-````json
-{ "markdown": "# Release report\n\n```mermaid\nflowchart LR\n  A --> B\n```\n...", "outputPath": "report.docx" }
-````
+A call, with a loop in the first diagram and a mistyped arrow in the second:
 
-The reply names the file and every warning, as lines and as data, then the notes:
+```json
+{
+  "name": "convert_document",
+  "arguments": {
+    "outputPath": "report.docx",
+    "markdown": "# Release report\n\n```mermaid\nflowchart LR\n  A[Draft] --> B{Approved?}\n  B -->|no| A\n  B -->|yes| C[Publish]\n```\n\n```mermaid\nclassDiagram\n  Order --> Customer\n  Order ~~> Invoice\n```\n"
+  }
+}
+```
+
+Its reply names the file and every warning, as lines and as data, then the notes:
 
 ```json
 {
   "outputPath": "/work/report.docx",
-  "bytes": 13327,
-  "warnings": ["warning: diagram 2, line 9: Unsupported line ignored: Order ~~> Foo"],
+  "bytes": 12393,
+  "warnings": ["warning: diagram 2, line 10: Unsupported line ignored: Order ~~> Invoice"],
   "diagnostics": [
-    { "message": "Unsupported line ignored: Order ~~> Foo", "diagram": 2, "language": "mermaid", "line": 9 }
+    { "message": "Unsupported line ignored: Order ~~> Invoice", "diagram": 2, "language": "mermaid", "line": 10 }
   ],
   "notes": [
-    { "message": "Native shapes used (diagram shape not recognized by SmartArt export).", "diagram": 3, "language": "mermaid", "line": 21 }
+    { "message": "Native shapes used (diagram shape not recognized by SmartArt export).", "diagram": 1, "language": "mermaid", "line": 3 }
   ]
 }
 ```
@@ -56,6 +64,26 @@ the Markdown (left out when it cannot be found for certain). To fix a warning, c
 `convert_document` again with the whole document and a new `outputPath`, since an existing file is never
 overwritten. `notes` need no fix: they say why a correct diagram (here a flowchart with a loop) was drawn
 as editable shapes rather than SmartArt. Leave those blocks as they are.
+
+## Checking one diagram
+
+```json
+{ "name": "render_diagram", "arguments": { "source": "flowchart LR\n  A[Draft] --> B[Review] --> C[Publish]" } }
+```
+
+```json
+{
+  "kind": "shapes",
+  "diagramType": "flowchart",
+  "label": "Flowchart",
+  "warnings": [],
+  "notes": [],
+  "parts": [],
+  "fragmentLength": 7836
+}
+```
+
+No warning: the diagram converts as written. `"includeFragment": true` adds the XML itself.
 
 ## Guardrails
 

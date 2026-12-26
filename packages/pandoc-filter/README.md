@@ -1,4 +1,4 @@
-# @md2nativedocx/pandoc-filter
+# @md2nativedocx/pandoc-filter — Mermaid and PlantUML as native Word shapes in Pandoc
 
 Pandoc Lua filters of `md2nativedocx` (**Markdown → native Word, diagrams included**). `md2nativedocx.lua` converts ` ```mermaid ` and ` ```plantuml ` code blocks into native OOXML/DrawingML fragments
 via the [`@md2nativedocx/core`](https://www.npmjs.com/package/@md2nativedocx/core) engine, and loads the

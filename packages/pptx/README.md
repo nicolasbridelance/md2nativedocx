@@ -1,4 +1,4 @@
-# @md2nativedocx/pptx
+# @md2nativedocx/pptx — Mermaid diagrams as native PowerPoint slides
 
 The `.pptx` side of `md2nativedocx` (Markdown → native Word/PowerPoint, Mermaid diagrams included): Markdown with Mermaid diagrams → `.pptx`, **one 16:9 slide per ```` ```mermaid ```` block**, with native,
 individually editable PowerPoint/Google Slides shapes (no pictures).

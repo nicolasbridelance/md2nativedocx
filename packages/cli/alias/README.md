@@ -1,4 +1,4 @@
-# md2nativedocx
+# md2nativedocx — Markdown to Word (.docx) from the command line
 
 The `md2nativedocx` command under its own name on npm:
 

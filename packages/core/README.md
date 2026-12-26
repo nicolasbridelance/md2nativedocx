@@ -1,15 +1,46 @@
-# @md2nativedocx/core
+# @md2nativedocx/core — Mermaid and PlantUML to native, editable Word shapes
 
-The diagram engine of `md2nativedocx` (**Markdown → native Word, diagrams included**). Pure TypeScript: Mermaid or PlantUML diagram text → intermediate AST → layout coordinates →
-OOXML/DrawingML XML string (shapes, SmartArt, charts), ODF drawing XML or a draw.io page. Entry points: `renderDiagram()`
-(Word), `renderDiagramOdf()` (LibreOffice), `renderDiagramDrawio()` and `buildDrawioFile()` (draw.io). No Pandoc, VS Code, or Office.js knowledge — a dependency of
-[`@md2nativedocx/pandoc-filter`](https://www.npmjs.com/package/@md2nativedocx/pandoc-filter), not
-meant to be installed directly by most users.
+Give it the text of a Mermaid or PlantUML diagram, get back shapes someone can edit in Word: shapes with attached
+connectors, SmartArt or a Word chart, never a picture. Also LibreOffice shapes and draw.io pages. Pure TypeScript, in
+Node.js or a browser, without Pandoc or Word.
+
+To convert a whole Markdown document, use [`@md2nativedocx/cli`](https://www.npmjs.com/package/@md2nativedocx/cli)
+or the [VS Code extension](https://marketplace.visualstudio.com/items?itemName=md2nativedocx.md2nativedocx): they run
+this engine for you.
+
+## Example
+
+```sh
+npm install @md2nativedocx/core
+```
+
+```ts
+import { writeFile } from 'node:fs/promises';
+import { buildDrawioFile, renderDiagram, renderDiagramDrawio } from '@md2nativedocx/core';
+
+const source = `flowchart LR
+  draft[Draft] --> review{Approved?}
+  review -->|yes| publish[Publish]
+  review -->|no| draft`;
+
+// Word: the paragraphs to insert in word/document.xml
+const { kind, fragment, metadata } = renderDiagram(source);
+console.log(kind, metadata.label, metadata.warnings); // shapes Flowchart []
+await writeFile('review.xml', fragment);
+
+// draw.io: a complete file, ready to open
+const { page } = renderDiagramDrawio(source);
+await writeFile('review.drawio', buildDrawioFile([page]));
+```
+
+- `fragment` is WordprocessingML for a document you build yourself, not a `.docx`. Its drawing ids restart at 1 in
+  every fragment: renumber them when you insert several.
+- `renderDiagram(source, { smartArt: true, nativeCharts: true })` allows SmartArt and Word charts. `kind` then says
+  what the diagram became, and `parts` holds the extra package parts to add to the `.docx`.
+- `renderDiagramOdf()` does the same for LibreOffice (`.odt`).
+- A diagram that is too large throws `DiagramTooLargeError`; the limits are options.
 
 Guide for developers, with examples: <https://md2nativedocx.com/developers/>.
-
-Looking for the actual tool? See [`@md2nativedocx/cli`](https://www.npmjs.com/package/@md2nativedocx/cli)
-or the [VS Code extension](https://marketplace.visualstudio.com/items?itemName=md2nativedocx.md2nativedocx).
 
 Full project, architecture, and license details: <https://github.com/nicolasbridelance/md2nativedocx>
 

@@ -1,4 +1,4 @@
-# @md2nativedocx/cli
+# @md2nativedocx/cli — Markdown to Word (.docx), and back
 
 Convert **Markdown to native Word (`.docx`)**, LibreOffice (`.odt`), PDF, PowerPoint (`.pptx`) or draw.io (`.drawio`). Each element
 becomes the Word feature it stands for: styles, footnotes and Word equations; **Mermaid and PlantUML
