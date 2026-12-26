@@ -47,7 +47,7 @@
   "dependencies": {
     "@md2nativedocx/cli": "0.26.2",
     "@md2nativedocx/core": "0.15.1",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "zod": "^4.6.7"
   }
 }
