@@ -36,6 +36,17 @@ test('a very tall diagram is told to go horizontal, not vertical again', () => {
   assert.doesNotMatch(w, /TB/);
 });
 
+test('link labels too small to read warn while the boxes are still readable', () => {
+  // Codex's first document (2026-12-27): a height cap left "Yes" and "No" at 5.5 pt, with no warning.
+  const source =
+    'flowchart TD\n A[Submit ticket] --> B{QA sign-off?}\n B -- Yes --> C{Manager approval?}\n B -- No --> D[Hold and revise]\n C -- No --> D\n C -- Yes --> E[Deploy in window]';
+  const capped = renderDiagram(source, { maxDrawingCy: 3_600_000 }).metadata;
+  assert.equal(capped.textFit?.readable, true);
+  assert.match(capped.warnings.join('|'), /the text on its links is 5(\.5)? pt \(below 6 pt, hard to read\)\. Try a horizontal direction/);
+  assert.deepEqual(renderDiagram(source).metadata.warnings, []);
+  assert.deepEqual(renderDiagram(source.replace(/-- (Yes|No) -->/g, '-->'), { maxDrawingCy: 3_600_000 }).metadata.warnings, []);
+});
+
 test('metadata.textFit says whether the node text stays readable, and a larger area can make it so', () => {
   const source = 'flowchart LR\n' + Array.from({ length: 7 }, (_, i) => `N${i}[Processing step ${i}] --> N${i + 1}[Processing step ${i + 1}]`).join('\n');
   const narrow = renderDiagram(source, { maxDrawingCx: 5_700_000 }).metadata.textFit;

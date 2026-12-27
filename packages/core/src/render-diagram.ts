@@ -430,6 +430,13 @@ function titleParagraphXml(title: string | undefined, align: 'center' | 'left' =
 const MIN_READABLE_FONT_PT = 7;
 
 /**
+ * The same for the text on a flowchart's links, which starts at 8 pt: at 7 pt nearly every diagram scaled at all
+ * would warn. Below 6 pt "Yes" and "No" are hard to read while the boxes still are (Codex's first document,
+ * 2026-12-27: 5.5 pt, no warning).
+ */
+const MIN_READABLE_LINK_FONT_PT = 6;
+
+/**
  * A stick figure or an interface is drawn by this project's own geometry, which a SmartArt box cannot take
  * (it would be a rectangle): a flowchart with one stays in shapes, whatever its topology.
  */
@@ -483,12 +490,17 @@ const renderFlowchartWith = (parse: FlowchartParser): TypeRenderer => (source, c
   const result = layout(ast, ctx.canvas);
   ctx.warnings.push(...result.warnings);
   const fragment = translateToOoxml(ast, result, ctx.canvas);
-  const { fontPt, tooTall } = nodeTextFit(result, ctx.canvas);
+  const { fontPt, linkFontPt, tooTall } = nodeTextFit(result, ctx.canvas);
   ctx.textFit = { nodeTextPt: fontPt, readable: fontPt >= MIN_READABLE_FONT_PT };
-  if (!ctx.textFit.readable) {
+  const smallText = !ctx.textFit.readable
+    ? `node text is ${fontPt} pt (below ${MIN_READABLE_FONT_PT} pt, hard to read)`
+    : linkFontPt < MIN_READABLE_LINK_FONT_PT && ast.edges.some((edge) => edge.labelRuns)
+      ? `the text on its links is ${linkFontPt} pt (below ${MIN_READABLE_LINK_FONT_PT} pt, hard to read)`
+      : undefined;
+  if (smallText !== undefined) {
     // The advice follows the axis that overflows: a vertical direction only helps a diagram too wide.
     ctx.warnings.push(
-      `diagram scaled down to fit the page: node text is ${fontPt} pt (below ${MIN_READABLE_FONT_PT} pt, hard to read). ` +
+      `diagram scaled down to fit the page: ${smallText}. ` +
         (tooTall
           ? 'Try a horizontal direction (LR), split the diagram, or use fewer levels.'
           : 'Try a vertical direction (TB), split the diagram, or use fewer nodes per level.'),

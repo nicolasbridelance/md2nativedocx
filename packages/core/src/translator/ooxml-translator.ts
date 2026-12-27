@@ -105,6 +105,9 @@ const NODE_FONT_SIZE_HALFPT = 24;
  * 12pt text plus insets at scale 1 (seen in real Word, 2026-11-16, R4.4); a diagram scaled to ~50% hid it.
  */
 const SUBGRAPH_TITLE_FONT_SIZE_HALFPT = 20;
+
+/** Text on a link, in half-points: 8 pt, the size `edgeLabelSize` (layout.ts) measures its box for. */
+const EDGE_LABEL_FONT_SIZE_HALFPT = 16;
 /** Never scale a run below this — a diagram scaled small enough to hit this
  * floor already has other legibility problems (see TODO.md's "lisibilité
  * des gros diagrammes" entry); this only prevents an invalid/zero `w:sz`. */
@@ -429,10 +432,11 @@ function maxExtentOf(options: TranslateOptions): { cx: number; cy: number } {
 /**
  * How the node labels fit the page, for the warning when a diagram became too small to read (TODO R2.3):
  * `fontPt`, their size in points as written in the `.docx` (the base 12 pt scaled down by the factor that
- * fits the diagram on the page), and `tooTall`, whether the content overflows the page more in height
+ * fits the diagram on the page), `linkFontPt`, that a label on a link has (base
+ * 8 pt), and `tooTall`, whether the content overflows the page more in height
  * than in width.
  */
-export function nodeTextFit(layout: LayoutResult, options: TranslateOptions = {}): { fontPt: number; tooTall: boolean } {
+export function nodeTextFit(layout: LayoutResult, options: TranslateOptions = {}): { fontPt: number; linkFontPt: number; tooTall: boolean } {
   // Without the flowchart, lanes of a second link between two nodes (`lateralRoutesOf`) are not counted:
   // at most a few lane widths, which moves the scale by a hair.
   const bb = computeBoundingBox(layout);
@@ -440,6 +444,7 @@ export function nodeTextFit(layout: LayoutResult, options: TranslateOptions = {}
   const { scale } = scaledExtent(bb, maxExtent);
   return {
     fontPt: scaledFontSizeHalfPt(NODE_FONT_SIZE_HALFPT, scale) / 2,
+    linkFontPt: scaledFontSizeHalfPt(EDGE_LABEL_FONT_SIZE_HALFPT, scale) / 2,
     tooTall: bb.height / maxExtent.cy > bb.width / maxExtent.cx,
   };
 }
@@ -1388,7 +1393,7 @@ function renderEdgeLabel(
     '      <w:txbxContent>',
     '        <w:p>',
     `          ${CENTERED_BOX_PARAGRAPH}`,
-    renderLabelRuns(labelRuns, '000000', scaledFontSizeHalfPt(16, scale)),
+    renderLabelRuns(labelRuns, '000000', scaledFontSizeHalfPt(EDGE_LABEL_FONT_SIZE_HALFPT, scale)),
     '        </w:p>',
     '      </w:txbxContent>',
     '    </wps:txbx>',
