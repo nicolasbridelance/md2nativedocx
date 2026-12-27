@@ -860,6 +860,9 @@ async function writeMarkdownFile(markdown, name) {
   showByHand(markdown, t.documentOutLabel, t.saveByHand);
 }
 
+/** The Save As dialog is open: Chromium refuses a second one, so a double click must not ask for it. */
+let choosingFile = false;
+
 /**
  * The Save As dialog, then the file written. Cancelling the dialog writes nothing and says so; a refusal
  * other than a cancel (a policy, a folder the browser protects) falls back to the Markdown by hand.
@@ -867,6 +870,8 @@ async function writeMarkdownFile(markdown, name) {
  * @param {string} name
  */
 async function pickAndWrite(markdown, name) {
+  if (choosingFile) return;
+  choosingFile = true;
   let handle;
   try {
     handle = await /** @type {any} */ (window).showSaveFilePicker({
@@ -880,6 +885,8 @@ async function pickAndWrite(markdown, name) {
     }
     showByHand(markdown, t.documentOutLabel, t.saveByHand);
     return;
+  } finally {
+    choosingFile = false;
   }
   try {
     const writable = await handle.createWritable();
