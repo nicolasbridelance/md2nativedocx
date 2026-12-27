@@ -211,11 +211,15 @@ export function resourceFiles(options) {
 /**
  * Pandoc's own messages worth showing: what it could not do, not what it loaded. A Lua filter's warning (a
  * reference to a missing label, from crossrefs.lua, which has no stderr in pandoc.wasm) is shown as the filter
- * wrote it, without Pandoc's "Scripting warning at <file> line…" prefix.
+ * wrote it, without Pandoc's "Scripting warning at <file> line…" prefix. Pandoc's messages about its own words
+ * (`Abstract`, `Figure`, `Table`) are left out: it writes them for every `.docx` in a language it has no
+ * translation file for, `zh-CN` included, whether or not the document uses the word; crossrefs.lua gives the
+ * Chinese ones the document shows.
  */
 export function pandocWarnings(warnings) {
   return warnings
     .filter((w) => w.verbosity === 'WARNING' || w.verbosity === 'ERROR')
+    .filter((w) => w.type !== 'CouldNotLoadTranslations' && w.type !== 'NoTranslation')
     .map((w) => {
       if (w.type === 'CouldNotFetchResource') return `image not included (no file or URL is read here): ${w.resource ?? w.pretty ?? ''}`;
       if (w.type === 'ScriptingWarning' && typeof w.message === 'string') return w.message;

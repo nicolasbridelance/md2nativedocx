@@ -228,11 +228,6 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   2026-12-19) ; ces trois-là donnent aussi du HTML, encore collé en texte brut. Mesurer d'abord ce qu'ils copient.
 - [ ] **Volet Word : carte après un collage** (`judge:ui -- --pane`, 2026-12-19 ; un modèle sur trois) : « Collé : 1
   diagramme (1 SmartArt). » ne dit pas que le texte et les tableaux sont arrivés aussi. Mineur, à trancher.
-- [ ] **`lang: zh-CN` dans le Markdown** : Pandoc cherche `translations/zh.yaml`, qu'il n'a pas (ses fichiers sont
-  `zh-Hans` et `zh-Hant`), et avertit « Could not load translations for zh-CN ». Vu le 2026-12-27 : la langue
-  passée par la page le déclenche aussi, donc tout visiteur chinois du site voit deux avertissements en anglais sur chaque `.docx`.
-  Faire correspondre `zh-CN`/`zh-SG` à `zh-Hans` et `zh-TW`/`zh-HK` à `zh-Hant` pour les traductions,
-  en gardant le `w:lang` de Word ; l'exemple chinois de l'accueil se passe de `lang:` d'ici là.
 - [ ] **Comparaison honnête** sur l'interopérabilité entière (diagrammes, document, retour vers Markdown,
   formats, outils, licence), chaque affirmation vérifiée dans Word et datée. **Sans nommer aucun concurrent ni le
   critiquer** (mainteneur, 2026-12-17) : des affirmations générales seulement (« la plupart des convertisseurs… »).

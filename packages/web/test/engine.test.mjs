@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ODT_DRAWING_EXTENT, setDocumentLanguage, setDocumentDirection, readResult, resourceFiles } from '../src/engine.mjs';
+import { ODT_DRAWING_EXTENT, setDocumentLanguage, setDocumentDirection, readResult, resourceFiles, pandocWarnings } from '../src/engine.mjs';
 import { resolveMaxDrawingExtentEmu } from '../../cli/src/referenceDocBuilder.mjs';
 
 test('a .odt diagram gets the same room as in the CLI (A4, the bundled reference.odt)', () => {
@@ -79,4 +79,14 @@ test('the default language never turns a document right to left: only the Markdo
   assert.equal(english.meta.dir, undefined);
   const arabic = readResult(read({ lang: { t: 'MetaString', c: 'ar' } }), { destinationLang: 'en-US' }, []);
   assert.deepEqual(arabic.meta.dir, { t: 'MetaString', c: 'rtl' });
+});
+
+test('Pandoc\'s messages about its own translated words are not shown, its other warnings are', () => {
+  const shown = pandocWarnings([
+    { type: 'CouldNotLoadTranslations', verbosity: 'WARNING', lang: 'zh-CN', pretty: 'Could not load translations for zh-CN' },
+    { type: 'NoTranslation', verbosity: 'WARNING', term: 'Abstract', pretty: 'The term Abstract has no translation defined.' },
+    { type: 'LoadedResource', verbosity: 'INFO', pretty: 'Loaded reference.docx' },
+    { type: 'ScriptingWarning', verbosity: 'WARNING', message: 'reference to a missing label', pretty: 'Scripting warning' },
+  ]);
+  assert.deepEqual(shown, ['reference to a missing label']);
 });

@@ -200,6 +200,19 @@ test('the table of contents is titled in the document language, never as a stray
   assert.ok(!convert(md).xml.includes('TOCHeading'));
 });
 
+test('a Chinese abstract is titled, which Pandoc cannot do for zh-CN or zh-TW', () => {
+  // Read in HTML: Pandoc 3.1.3's .docx writer has a fixed `Abstract`, whatever the title given. The .docx of a
+  // recent Pandoc is checked by the browser converter's smoke test.
+  const page = (/** @type {string} */ md) => convert(md, 'html', filter, ['--standalone']).xml;
+  for (const lang of ['zh-CN', 'zh-TW']) {
+    const md = `---\ntitle: T\nabstract: AAA\nlang: ${lang}\n---\n\nText.\n`;
+    assert.ok(page(md).includes('>摘要<'), lang);
+    const own = page(md.replace('abstract: AAA', 'abstract: AAA\nabstract-title: 概述'));
+    assert.ok(own.includes('>概述<') && !own.includes('摘要'), 'a title of the document\'s own is kept');
+  }
+  assert.ok(!page('---\ntitle: T\nlang: zh-CN\n---\n\nText.\n').includes('摘要'), 'no abstract, no title');
+});
+
 test('Arabic captions and references take Word\'s Arabic labels, the Arabic comma and conjunction', () => {
   const md = '---\nlang: ar\nlof: true\n---\n\n# واحد\n\n![أ](a.png){#fig:a}\n\n![ب](b.png){#fig:b}\n\n![ج](c.png){#fig:c}\n\nانظر [@fig:a; @fig:b; @fig:c].\n';
   const text = listText(convert(md).xml);

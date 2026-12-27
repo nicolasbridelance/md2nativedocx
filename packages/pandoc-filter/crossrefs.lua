@@ -53,7 +53,9 @@ local CAPTION_ATTRIBUTE = 'md2n-caption'
 -- in a PDF. `toc`: the title of the table of contents, which Pandoc writes in English whatever the language
 -- (`Table of Contents` in a .docx, nothing in a .odt) unless `toc-title` is given: babel's `\contentsname`,
 -- except in English, where it is Pandoc's own. `comma`: between the numbers of a list of references, when
--- not `,`.
+-- not `,`. `abstract`: the title over the abstract, only where Pandoc has none: it translates it for the other
+-- languages, but looks for Chinese in `translations/zh.yaml`, while its files are `zh-Hans` and `zh-Hant`
+-- (seen with 3.14 and 3.15), and the title was missing. The word is the same in both scripts.
 local WORDS = {
   en = { fig = 'Figure', tbl = 'Table', figs = 'figures', tbls = 'tables', ['and'] = 'and', sep = ': ', lower = true,
     lof = 'List of Figures', lot = 'List of Tables', toc = 'Table of Contents' },
@@ -66,7 +68,7 @@ local WORDS = {
   ru = { fig = 'Рисунок', tbl = 'Таблица', figs = 'рисунки', tbls = 'таблицы', ['and'] = 'и', sep = ' – ', lower = true,
     lof = 'Список иллюстраций', lot = 'Список таблиц', toc = 'Содержание' },
   zh = { fig = '图', tbl = '表', figs = '图', tbls = '表', ['and'] = '和', sep = ' ', lower = false,
-    lof = '插图', lot = '表格', toc = '目录' },
+    lof = '插图', lot = '表格', toc = '目录', abstract = '摘要' },
   -- Arabic: Word's own caption labels; arabi's list titles.
   ar = { fig = 'شكل', tbl = 'جدول', figs = 'الأشكال', tbls = 'الجداول', ['and'] = 'و', comma = '،', sep = ': ', lower = false,
     lof = 'قائمة الأشكال', lot = 'قائمة الجداول', toc = 'المحتويات' },
@@ -574,6 +576,9 @@ local number_filter = {
     -- property, which a document without a table of contents has no reason to carry.
     if (is_docx or is_odt) and PANDOC_WRITER_OPTIONS.table_of_contents and doc.meta['toc-title'] == nil then
       doc.meta['toc-title'] = pandoc.MetaString(words.toc)
+    end
+    if words.abstract and doc.meta.abstract ~= nil and doc.meta['abstract-title'] == nil then
+      doc.meta['abstract-title'] = pandoc.MetaString(words.abstract)
     end
     targets, counters, target_count, missing = {}, { fig = 0, tbl = 0 }, 0, {}
     collect(doc)

@@ -133,6 +133,13 @@ if (/xlink:href="(?:https?|file):|office:scripts|script:event-listener/.test(con
 if (!/<office:annotation office:name="md2n-comment-1">[\s\S]*À revoir\.[\s\S]*<office:annotation-end office:name="md2n-comment-1"\/>/.test(content)) fail('.odt: CriticMarkup comment not an annotation');
 if (process.argv[3]) writeFileSync(process.argv[3], odt.document);
 
+// A Chinese browser's language: no warning of Pandoc's about its own words, the abstract titled, Word's tag kept.
+const chinese = await convert('---\ntitle: T\nabstract: AAA\n---\n\nText.\n', { lang: 'zh-CN', clipboardCopy: false });
+if (chinese.warnings.length > 0) fail(`zh-CN: unexpected warnings: ${chinese.warnings.join(' | ')}`);
+const chinesePkg = (await openZip(chinese.document)).pkg;
+if (!chinesePkg.readText('word/document.xml').includes('>摘要<')) fail('zh-CN: the abstract has no title');
+if (!chinesePkg.readText('word/styles.xml').includes('w:eastAsia="zh-CN"')) fail('zh-CN: the document language is not zh-CN');
+
 // Header, footer and title page from the front matter (ADR 0021), as in the CLI: the bundled reference document
 // patched (parts, relationships, `w:sectPr` pinned to A4, whose text width then bounds the diagrams), the body opened
 // on page 2, the keys out of the custom document properties; in a .odt and in the add-in's paste, a warning.
