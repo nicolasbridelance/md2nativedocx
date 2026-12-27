@@ -53,8 +53,8 @@
   },
   "devDependencies": {
     "@types/dagre": "^0.7.54",
-    "@types/node": "^26.6.6",
-    "fast-check": "^4.10.2",
+    "@types/node": "^26.6.12",
+    "fast-check": "^5.0.1",
     "typescript": "^5.5.4"
   },
   "dependencies": {
