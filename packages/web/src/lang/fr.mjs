@@ -226,6 +226,9 @@ export const messages = {
   footerPrivacy: 'Confidentialité',
   footerTerms: 'Conditions d’utilisation',
   footerSupport: 'Assistance',
+  footerLegal: 'Mentions légales',
+  // {studio} is the link to the studio's site.
+  footerMadeBy: 'Conçu par {studio}, studio indépendant à Versailles',
   updatedOn: (date) => `Dernière mise à jour : ${date}`,
 };
 
@@ -801,7 +804,40 @@ export const policyText = {
         title: 'Cette politique',
         items: [
           { title: 'Modifications', text: 'Toute modification de cette politique est publiée sur cette page avec une nouvelle date, et tout son historique est public dans le dépôt du projet. md2nativedocx ne se mettra pas à collecter quoi que ce soit sans l’annoncer d’abord ici.' },
-          { title: 'Questions', text: 'md2nativedocx est un projet open source, sans entreprise derrière lui. Posez toute question sur cette politique dans un ticket GitHub.' },
+          { title: 'Vos droits', text: 'Si vous nous écrivez, votre adresse et votre message ne servent qu’à vous répondre. Selon le RGPD, vous pouvez demander à les consulter, à les corriger ou à les effacer, ou vous opposer à leur usage, à ennead.studio@gmail.com. Vous pouvez aussi adresser une réclamation à la CNIL.' },
+          { title: 'Questions', text: 'md2nativedocx est un projet open source édité par Ennead Studio (SAS, Versailles), responsable de cette politique. Écrivez à ennead.studio@gmail.com, ou ouvrez un ticket GitHub si votre question peut être publique.' },
+        ],
+      },
+    ],
+  },
+  legal: {
+    title: 'Mentions légales',
+    description: 'Qui édite et qui héberge md2nativedocx : Ennead Studio, société à Versailles, et GitHub Pages. Immatriculation, siège, contact et droits.',
+    titleLead: 'Qui est derrière',
+    titleAccent: 'md2nativedocx',
+    tagline: 'md2nativedocx est édité par Ennead Studio, studio indépendant à Versailles. Voici qui nous sommes, qui héberge ce site et comment nous joindre.',
+    sections: [
+      {
+        title: 'Éditeur',
+        items: [
+          { title: 'Société', text: 'Ennead Studio, société par actions simplifiée (SAS) au capital de 1 000 €.' },
+          { title: 'Immatriculation', text: 'RCS Versailles 994 368 595. TVA intracommunautaire : FR01994368595.' },
+          { title: 'Siège social', text: '4 bis rue du Pont Colbert, 78000 Versailles, France.' },
+          { title: 'Directeur de la publication', text: 'Nicolas Bridelance, président d’Ennead Studio.' },
+          { title: 'Contact', text: 'Par courriel, pour toute question sur ce site ou sur md2nativedocx.' },
+        ],
+      },
+      {
+        title: 'Hébergement',
+        items: [
+          { title: 'GitHub Pages', text: 'Ce site est hébergé par GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.' },
+        ],
+      },
+      {
+        title: 'Droits et données',
+        items: [
+          { title: 'Propriété intellectuelle', text: 'Le code et les textes de md2nativedocx sont dans le domaine public (CC0 1.0). Les logiciels tiers et les marques appartiennent à leurs titulaires, comme l’expliquent les conditions d’utilisation.' },
+          { title: 'Données personnelles', text: 'Ce site ne dépose aucun cookie et ne mesure pas son audience. La politique de confidentialité, en lien au bas de chaque page, donne le détail et vos droits.' },
         ],
       },
     ],

@@ -93,9 +93,9 @@ test('the shared texts and each page’s own exist in every language, with the s
       assert.deepEqual(shape(page.text[lang]), shape(page.text.en), `${page.id} ${lang}`);
       assert.deepEqual(counts(page.text[lang]), counts(page.text.en), `${page.id} ${lang}`);
     }
-    // Each paragraph's references, item for item, as https links to a page outside this site.
+    // Each paragraph's references, item for item, as https links to a page outside this site, or the contact address.
     assert.deepEqual(page.references.map((refs) => refs.length), counts(page.text.en), `${page.id} references`);
-    for (const ref of page.references.flat(2)) assert.match(ref.href, /^https:\/\/[^/]+\//, ref.label);
+    for (const ref of page.references.flat(2)) assert.match(ref.href, /^(?:https:\/\/[^/]+\/|mailto:[^@\s]+@[^@\s]+$)/, ref.label);
   }
 });
 
@@ -301,11 +301,14 @@ for (const page of TEXT_PAGES) {
       assert.ok(html.includes(`<li><a href="${`${root}${PAGES[0].path[lang]}` || './'}"><strong>`), 'converter tile');
       for (const tool of TOOLS) assert.ok(html.includes(`<li><a href="${root}${tool.path[lang]}">`), tool.id);
       // The footer of every page of the site links it.
-      const key = /** @type {const} */ ({ commitments: 'footerCommitments', enterprise: 'footerEnterprise', privacy: 'footerPrivacy', terms: 'footerTerms', support: 'footerSupport' })[page.id];
+      const key = /** @type {const} */ ({ commitments: 'footerCommitments', enterprise: 'footerEnterprise', privacy: 'footerPrivacy', terms: 'footerTerms', legal: 'footerLegal', support: 'footerSupport' })[page.id];
       const link = (/** @type {string} */ from) => `<a href="${rootFrom(from)}${page.path[lang]}" data-text="${key}">${MESSAGES[lang][key]}</a>`;
       for (const p of PAGES) assert.ok(render(p, lang).includes(link(p.path[lang])), p.id);
       for (const tool of TOOLS) assert.ok(renderTool(tool, lang).includes(link(tool.path[lang])), tool.id);
       for (const other of TEXT_PAGES) assert.ok(renderText(other, lang).includes(link(other.path[lang])), other.id);
+      // …and says who makes the site, with a link to the studio.
+      assert.ok(MESSAGES[lang].footerMadeBy.includes('{studio}'));
+      for (const footer of [html, render(PAGES[0], lang), renderTool(TOOLS[0], lang)]) assert.match(footer, /<p>[^<{]*<a href="https:\/\/ennead-studio\.fr\/">Ennead Studio<\/a>[^<{]*<\/p>/);
     });
   }
 }

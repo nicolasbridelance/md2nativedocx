@@ -229,6 +229,9 @@ export const messages = {
   footerPrivacy: '隐私',
   footerTerms: '使用条款',
   footerSupport: '支持',
+  footerLegal: '法律声明',
+  // {studio} is the link to the studio's site.
+  footerMadeBy: '由法国凡尔赛的独立工作室 {studio} 制作',
   updatedOn: (date) => `最后更新：${date}`,
 };
 
@@ -804,7 +807,40 @@ export const policyText = {
         title: '关于本政策',
         items: [
           { title: '变更', text: '本政策的任何变更都会在本页以新日期发布，其完整历史在项目仓库中公开。md2nativedocx 如要开始收集任何信息，必先在此说明。' },
-          { title: '问题', text: 'md2nativedocx 是一个开源项目，背后没有公司。关于本政策的任何问题，请在 GitHub issue 中提出。' },
+          { title: '您的权利', text: '如果您写信给我们，您的地址和邮件内容仅用于回复您。根据 GDPR，您可以通过 ennead.studio@gmail.com 要求查阅、更正或删除这些信息，或反对其使用。您也可以向数据保护机构投诉，在法国为 CNIL。' },
+          { title: '问题', text: 'md2nativedocx 是由 Ennead Studio（SAS，法国凡尔赛）发布的开源项目，该公司对本政策负责。请写信至 ennead.studio@gmail.com；如果问题可以公开，也可在 GitHub issue 中提出。' },
+        ],
+      },
+    ],
+  },
+  legal: {
+    title: '法律声明',
+    description: 'md2nativedocx 的发布者与托管方：位于法国凡尔赛的 Ennead Studio 公司和 GitHub Pages。公司信息、联系方式与权利说明。',
+    titleLead: '谁在制作',
+    titleAccent: 'md2nativedocx',
+    tagline: 'md2nativedocx 由法国凡尔赛的独立工作室 Ennead Studio 发布。本页说明我们是谁、网站由谁托管以及如何联系我们。',
+    sections: [
+      {
+        title: '发布者',
+        items: [
+          { title: '公司', text: 'Ennead Studio，法国简化股份公司（SAS），注册资本 1,000 欧元。' },
+          { title: '注册信息', text: 'RCS Versailles 994 368 595。欧盟增值税号：FR01994368595。' },
+          { title: '注册地址', text: '4 bis rue du Pont Colbert, 78000 Versailles，法国。' },
+          { title: '出版负责人', text: 'Nicolas Bridelance，Ennead Studio 总裁。' },
+          { title: '联系方式', text: '有关本网站或 md2nativedocx 的任何问题，请发送电子邮件。' },
+        ],
+      },
+      {
+        title: '托管',
+        items: [
+          { title: 'GitHub Pages', text: '本网站由 GitHub, Inc. 托管，地址：88 Colin P. Kelly Jr. Street, San Francisco, CA 94107，美国。' },
+        ],
+      },
+      {
+        title: '权利与数据',
+        items: [
+          { title: '知识产权', text: 'md2nativedocx 的代码和文字属于公有领域（CC0 1.0）。第三方软件和商标归其各自所有者所有，详见使用条款。' },
+          { title: '个人数据', text: '本网站不使用 Cookie，也不统计访问量。每页底部链接的隐私政策说明了详情和您的权利。' },
         ],
       },
     ],

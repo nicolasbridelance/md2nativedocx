@@ -2,6 +2,7 @@
  * The site's text pages: the commitments page (commitments.mjs), the enterprise page (how to check that nothing is
  * sent, how to deploy, what IT and legal teams ask, the limits: the essentials of docs/compliance/), and the privacy policy, terms of use and
  * support pages the Microsoft store asks of a Word add-in, which hold for every form of md2nativedocx.
+ * The legal notice names the publisher and the host, as French law asks (LCEN, article 1-1); same facts as ennead-studio.fr.
  * Each is one page in every language, written by scripts/build.mjs from src/text-page.html: a heading, then
  * groups of titled paragraphs. Their words are in src/lang/ (commitmentsText, policyText).
  *
@@ -37,7 +38,7 @@ import { COMMITMENTS } from './commitments.mjs';
  */
 /**
  * @typedef {object} TextPage
- * @property {'commitments' | 'enterprise' | 'privacy' | 'terms' | 'support'} id
+ * @property {'commitments' | 'enterprise' | 'privacy' | 'terms' | 'legal' | 'support'} id
  * @property {Record<Language, string>} path
  * @property {Record<Language, TextPageText>} text
  * @property {Reference[][][]} references Each paragraph's, in the order of the sections and their items
@@ -50,6 +51,8 @@ const REPO = 'https://github.com/nicolasbridelance/md2nativedocx';
 const ISSUES = { label: 'GitHub Issues', href: `${REPO}/issues` };
 const SECURITY = { label: 'SECURITY.md', href: `${REPO}/blob/main/SECURITY.md` };
 const HISTORY = { label: 'History of this page', href: `${REPO}/commits/main/packages/web/src/lang/en.mjs` };
+const STUDIO = { label: 'ennead-studio.fr', href: 'https://ennead-studio.fr/' };
+const EMAIL = { label: 'ennead.studio@gmail.com', href: 'mailto:ennead.studio@gmail.com' };
 const CC0 = { label: 'CC0 1.0 Universal', href: 'https://creativecommons.org/publicdomain/zero/1.0/legalcode' };
 
 const DOCS = `${REPO}/blob/main/docs/compliance`;
@@ -87,7 +90,7 @@ export const PRIVACY = {
   id: 'privacy',
   path: { en: 'privacy/', fr: 'fr/confidentialite/', de: 'de/datenschutz/', es: 'es/privacidad/', ru: 'ru/privacy/', zh: 'zh/privacy/', ar: 'ar/privacy/' },
   text: /** @type {Record<Language, TextPageText>} */ (policyTextOf('privacy')),
-  updated: '2026-12-13',
+  updated: '2026-12-27',
   references: [
     [[], [{ label: 'Source code', href: REPO }], [], []],
     [
@@ -100,7 +103,7 @@ export const PRIVACY = {
       [{ label: 'Pandoc User’s Guide: --sandbox', href: 'https://pandoc.org/MANUAL.html#option--sandbox' }],
     ],
     [[ISSUES], [SECURITY]],
-    [[HISTORY], [ISSUES]],
+    [[HISTORY], [EMAIL, { label: 'CNIL', href: 'https://www.cnil.fr/' }], [EMAIL, ISSUES]],
   ],
 };
 
@@ -123,6 +126,19 @@ export const TERMS = {
 };
 
 /** @type {TextPage} */
+export const LEGAL = {
+  id: 'legal',
+  path: { en: 'legal/', fr: 'fr/mentions-legales/', de: 'de/impressum/', es: 'es/aviso-legal/', ru: 'ru/legal/', zh: 'zh/legal/', ar: 'ar/legal/' },
+  text: /** @type {Record<Language, TextPageText>} */ (policyTextOf('legal')),
+  updated: '2026-12-27',
+  references: [
+    [[STUDIO], [], [], [], [EMAIL]],
+    [[{ label: 'GitHub Support', href: 'https://support.github.com/' }]],
+    [[CC0], []],
+  ],
+};
+
+/** @type {TextPage} */
 export const SUPPORT = {
   id: 'support',
   path: { en: 'support/', fr: 'fr/assistance/', de: 'de/hilfe/', es: 'es/soporte/', ru: 'ru/support/', zh: 'zh/support/', ar: 'ar/support/' },
@@ -139,6 +155,6 @@ export const SUPPORT = {
 };
 
 /** Every text page, in the order of the footer's links. @type {TextPage[]} */
-export const TEXT_PAGES = [COMMITMENTS, ENTERPRISE, PRIVACY, TERMS, SUPPORT];
+export const TEXT_PAGES = [COMMITMENTS, ENTERPRISE, PRIVACY, TERMS, LEGAL, SUPPORT];
 
 export { LANGUAGES };

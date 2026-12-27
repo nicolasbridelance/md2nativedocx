@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- The template of the text pages (src/text-pages.mjs: commitments, privacy, terms, support):
+<!-- The template of the text pages (src/text-pages.mjs: commitments, enterprise, privacy, terms, legal, support):
      scripts/build.mjs fills it as it fills index.html. Its <head> and top bar are tool.html's;
      test/site-pages.test.mjs checks the same policy. -->
 <html lang="{{lang}}" dir="{{dir}}">
@@ -69,7 +69,8 @@
   </main>
 
   <footer class="site-footer">
-    <p><a href="https://github.com/nicolasbridelance/md2nativedocx" data-text="footerProject"></a>. {{textLinks}} · <a href="https://ennead-studio.fr/">Ennead Studio</a></p>
+    <p><a href="https://github.com/nicolasbridelance/md2nativedocx" data-text="footerProject"></a>. {{textLinks}}</p>
+    <p>{{madeBy}}</p>
   </footer>
 </body>
 </html>

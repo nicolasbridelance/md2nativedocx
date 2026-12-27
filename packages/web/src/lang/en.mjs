@@ -233,6 +233,9 @@ export const messages = {
   footerPrivacy: 'Privacy',
   footerTerms: 'Terms of use',
   footerSupport: 'Support',
+  footerLegal: 'Legal notice',
+  // {studio} is the link to the studio's site.
+  footerMadeBy: 'Made by {studio}, an independent studio in Versailles, France',
   updatedOn: (date) => `Last updated: ${date}`,
 };
 
@@ -811,7 +814,40 @@ export const policyText = {
         title: 'This policy',
         items: [
           { title: 'Changes', text: 'A change to this policy is published on this page with a new date, and its whole history is public in the project’s repository. md2nativedocx will not start collecting anything without saying so here first.' },
-          { title: 'Questions', text: 'md2nativedocx is an open-source project with no company behind it. Ask any question about this policy in a GitHub issue.' },
+          { title: 'Your rights', text: 'If you write to us, your address and your message are used only to answer you. Under the GDPR you can ask to see, correct or erase them, or object to their use, at ennead.studio@gmail.com. You can also complain to your data protection authority, the CNIL in France.' },
+          { title: 'Questions', text: 'md2nativedocx is an open-source project published by Ennead Studio (SAS, Versailles, France), which is responsible for this policy. Write to ennead.studio@gmail.com, or ask in a GitHub issue if your question can be public.' },
+        ],
+      },
+    ],
+  },
+  legal: {
+    title: 'Legal notice',
+    description: 'Who publishes md2nativedocx and who hosts it: Ennead Studio, a French company in Versailles, and GitHub Pages. Company details, contact, rights.',
+    titleLead: 'Who is behind',
+    titleAccent: 'md2nativedocx',
+    tagline: 'md2nativedocx is published by Ennead Studio, an independent studio in Versailles, France. Here is who we are, who hosts this site and how to reach us.',
+    sections: [
+      {
+        title: 'Publisher',
+        items: [
+          { title: 'Company', text: 'Ennead Studio, a French simplified joint-stock company (SAS) with a share capital of €1,000.' },
+          { title: 'Registration', text: 'RCS Versailles 994 368 595. EU VAT number: FR01994368595.' },
+          { title: 'Registered office', text: '4 bis rue du Pont Colbert, 78000 Versailles, France.' },
+          { title: 'Publication director', text: 'Nicolas Bridelance, president of Ennead Studio.' },
+          { title: 'Contact', text: 'By email, for any question about this site or md2nativedocx.' },
+        ],
+      },
+      {
+        title: 'Hosting',
+        items: [
+          { title: 'GitHub Pages', text: 'This site is hosted by GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, United States.' },
+        ],
+      },
+      {
+        title: 'Rights and data',
+        items: [
+          { title: 'Intellectual property', text: 'The code and texts of md2nativedocx are in the public domain (CC0 1.0). Third-party software and trademarks belong to their owners, as the terms of use explain.' },
+          { title: 'Personal data', text: 'This site sets no cookie and measures no audience. The privacy policy, linked at the bottom of every page, gives the details and your rights.' },
         ],
       },
     ],

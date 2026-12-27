@@ -1,6 +1,6 @@
 // Writes one page of the site: a converter page from src/index.html (its language's text in every data-text
 // element, its own heading, questions and format), a tool page from src/tool.html or a text page
-// (commitments, enterprise, privacy, terms, support) from src/text-page.html, with the links to its
+// (commitments, enterprise, privacy, terms, legal, support) from src/text-page.html, with the links to its
 // other languages (hreflang, the language menu) and to the other pages. Search engines read this HTML as
 // served, so each page carries its own language's words, not the English copy a script would replace.
 import { LANGUAGE_INFO, MESSAGES } from '../src/i18n.mjs';
@@ -103,7 +103,7 @@ function toolTiles(lang, href, { converter, except }) {
 }
 
 /** The data-text key of each text page's footer link. */
-const FOOTER_KEYS = { commitments: 'footerCommitments', enterprise: 'footerEnterprise', privacy: 'footerPrivacy', terms: 'footerTerms', support: 'footerSupport' };
+const FOOTER_KEYS = { commitments: 'footerCommitments', enterprise: 'footerEnterprise', privacy: 'footerPrivacy', terms: 'footerTerms', legal: 'footerLegal', support: 'footerSupport' };
 
 /**
  * The footer's links to the text pages, on every page of the site: the store asks a privacy policy, terms
@@ -113,6 +113,14 @@ const FOOTER_KEYS = { commitments: 'footerCommitments', enterprise: 'footerEnter
  */
 function textLinks(lang, href) {
   return TEXT_PAGES.map((p) => `<a href="${href(p.path[lang])}" data-text="${FOOTER_KEYS[p.id]}"></a>`).join(' · ');
+}
+
+/**
+ * The footer's last line: who makes md2nativedocx, with the link to the studio's site.
+ * @param {Language} lang
+ */
+function madeBy(lang) {
+  return escapeHtml(MESSAGES[lang].footerMadeBy).replace('{studio}', '<a href="https://ennead-studio.fr/">Ennead Studio</a>');
 }
 
 /**
@@ -204,6 +212,7 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion, pando
       catalog,
       elsewhere: toolTiles(lang, href, { converter: false }),
       textLinks: textLinks(lang, href),
+      madeBy: madeBy(lang),
       structuredData: structuredData({ url: `${siteUrl}${path}`, lang, name: pageTitle(t.title), description: t.description, questions, website: home ? siteUrl : undefined, video: videoData(page.id, lang, siteUrl, t) }),
     },
     t,
@@ -370,6 +379,7 @@ export function renderToolPage(template, tool, lang, { siteUrl }) {
       snippet: tool.snippet ? `    <pre class="tool-snippet"><code>${escapeHtml(tool.snippet)}</code></pre>` : '',
       others: toolTiles(lang, href, { converter: true, except: tool }),
       textLinks: textLinks(lang, href),
+      madeBy: madeBy(lang),
     },
     t,
     lang,
@@ -432,6 +442,7 @@ export function renderTextPage(template, page, lang, { siteUrl }) {
       sections,
       others: toolTiles(lang, href, { converter: true }),
       textLinks: textLinks(lang, href),
+      madeBy: madeBy(lang),
     },
     t,
     lang,

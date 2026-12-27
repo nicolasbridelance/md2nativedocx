@@ -32,6 +32,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
            (copie du volet corrigée, à revérifier une fois déployée) ; Chrome fait le 2026-12-07 ;
      - [x] tableau trop étroit sur le web : tranché le 2026-12-18, tableaux pleine largeur partout (`--columns=1`) ;
            à revoir dans Word sur le web une fois déployé ;
+     - [ ] **Mentions légales : deux numéros de téléphone** (mainteneur), demandés par la loi (LCEN) pour l'éditeur et pour l'hébergeur,
+           absents du site (`legal` dans `packages/web/src/lang/*.mjs`) et d'ennead-studio.fr. Ceux de GitHub trouvés en ligne se contredisent.
      - [ ] manifeste publié chargé par « Charger mon complément » (Windows) ; compte Partner
            Center (mainteneur) : inscrit au nom d'Ennead Studio, nouveau Kbis reçu le 2026-12-24 ; adresse
            alignée le 2026-12-25 ; la vérification relancée a été refusée (étape *Employment*, demande close) ;
