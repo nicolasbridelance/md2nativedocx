@@ -104,13 +104,13 @@ export function renderDiagramOdf(source: string, options: OdfRenderOptions = {})
   const alt = diagramAltText(translated.fragment, [], prepared.accessibility, prepared.title);
   const drawing = { ...translated, fragment: withOdfAltText(translated.fragment, alt) };
   if (prepared.title === undefined) return { ...drawing, metadata: { diagramType: type, label, warnings, notes: [] } };
-  // A frontmatter `title:` is drawn above the diagram, as in the .docx: bold, aligned with the drawing's
-  // left edge, kept with it.
+  // A frontmatter `title:` is drawn above the diagram, as in the .docx: bold, in the drawing's own
+  // paragraph style (`Figure`, centred in the project's reference.odt), kept with it.
   const titleStyle = `${idPrefix}-title`;
   return {
     fragment: `<text:p text:style-name="${titleStyle}">${escapeXml(prepared.title)}</text:p>${drawing.fragment}`,
     automaticStyles: [
-      `<style:style style:name="${titleStyle}" style:family="paragraph"><style:paragraph-properties fo:text-align="start" fo:keep-with-next="always"/><style:text-properties fo:font-weight="bold" fo:font-size="14pt"/></style:style>`,
+      `<style:style style:name="${titleStyle}" style:family="paragraph" style:parent-style-name="Figure"><style:paragraph-properties fo:keep-with-next="always"/><style:text-properties fo:font-weight="bold" fo:font-size="14pt"/></style:style>`,
       ...drawing.automaticStyles,
     ],
     metadata: { diagramType: type, label, warnings, notes: [] },

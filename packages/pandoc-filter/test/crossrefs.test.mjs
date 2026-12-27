@@ -125,6 +125,8 @@ test('in a .odt, a diagram takes the figure style, the captioned one when it has
   const drawing = '```mermaid\ngraph LR\n  A --> B\n```\n';
   assert.match(convert(drawing, 'odt', fullFilter).xml, /<text:p text:style-name="Figure"><draw:g /);
   assert.match(convert(drawing.replace('mermaid', '{.mermaid #fig:f caption="F"}'), 'odt', fullFilter).xml, /<text:p text:style-name="FigureWithCaption"><draw:g /);
+  const titled = convert(drawing.replace('graph LR', '---\ntitle: T\n---\ngraph LR'), 'odt', fullFilter).xml;
+  assert.match(titled, /T<\/text:p>\s*<text:p text:style-name="Figure"><draw:g /);
 });
 
 test('hostile caption text is escaped by Pandoc, and a label never enters the XML (rule 2)', () => {

@@ -396,9 +396,11 @@ local function styled_drawing(block, style)
   if block.t ~= 'RawBlock' then return nil end
   if is_odt and block.format == 'opendocument' then
     -- A captioned note (a type not drawn in a .odt) stays with its caption too; one without a caption is plain text.
-    local rest = block.text:match('^<text:p>(.*)$')
-    if rest and style == 'Figure' and not rest:match('^<draw:g ') then return nil end
-    return rest and pandoc.RawBlock('opendocument', '<text:p text:style-name="' .. style .. '">' .. rest) or nil
+    -- The core gives a diagram's title a style based on `Figure`: only the drawing under it is styled here.
+    local styled = '<text:p text:style-name="' .. style .. '">'
+    local text, count = block.text:gsub('<text:p>(<draw:g )', styled .. '%1', 1)
+    if count == 0 and style ~= 'Figure' then text, count = block.text:gsub('^<text:p>', styled) end
+    return count > 0 and pandoc.RawBlock('opendocument', text) or nil
   end
   if not is_docx or block.format ~= 'openxml' then return nil end
   local text, count = block.text:gsub('(<w:p[^>]*>)(%s*<w:r>%s*<w:drawing>)',
