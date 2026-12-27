@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseMermaid } from '../../src/parser/index.js';
 import { layout } from '../../src/layout/layout.js';
 import { translateToOoxml } from '../../src/translator/ooxml-translator.js';
@@ -26,8 +26,8 @@ const hostileText = fc.oneof(fc.string({ maxLength: 40 }), fc.string({ unit: 'bi
 // Arbitrary node ids (must be alphanumeric/underscore/dash to be valid).
 const nodeId = fc.stringMatching(/^[A-Za-z0-9_-]{1,12}$/);
 
-test('property: parser never throws on arbitrary hostile text', () => {
-  fc.assert(
+test('property: parser never throws on arbitrary hostile text', async () => {
+  await fc.assert(
     fc.property(fc.array(hostileText, { minLength: 0, maxLength: 20 }), (lines) => {
       const input = lines.join('\n');
       // Must not throw; must return a well-formed AST.
@@ -41,8 +41,8 @@ test('property: parser never throws on arbitrary hostile text', () => {
   );
 });
 
-test('property: translator output is always well-formed XML (no raw injection)', () => {
-  fc.assert(
+test('property: translator output is always well-formed XML (no raw injection)', async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.record({
@@ -65,8 +65,8 @@ test('property: translator output is always well-formed XML (no raw injection)',
   );
 });
 
-test('property: every node id in the AST has a layout box', () => {
-  fc.assert(
+test('property: every node id in the AST has a layout box', async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.record({ id: nodeId, label: hostileText }),
@@ -88,8 +88,8 @@ test('property: every node id in the AST has a layout box', () => {
   );
 });
 
-test('property: ODF output is always well-formed XML, with no hostile markup (AGENTS.md rules 2 and 3)', () => {
-  fc.assert(
+test('property: ODF output is always well-formed XML, with no hostile markup (AGENTS.md rules 2 and 3)', async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.record({ id: nodeId, label: hostileText, edge: hostileText }), { minLength: 1, maxLength: 8 }),
       hostileText,
@@ -113,10 +113,10 @@ test('property: ODF output is always well-formed XML, with no hostile markup (AG
   );
 });
 
-test('property: a .drawio file is always well-formed XML, and no label reaches draw.io as live HTML (ADR 0020)', () => {
+test('property: a .drawio file is always well-formed XML, and no label reaches draw.io as live HTML (ADR 0020)', async () => {
   const decode = (text: string): string =>
     text.replace(/&(lt|gt|quot|apos|amp);/g, (_, e: string) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[e] ?? '');
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.array(fc.record({ id: nodeId, label: hostileText, edge: hostileText }), { minLength: 1, maxLength: 8 }),
       hostileText,
@@ -148,7 +148,7 @@ test('property: a .drawio file is always well-formed XML, and no label reaches d
   );
 });
 
-test('property: a class diagram\'s .drawio page is well-formed, and no text reaches draw.io as live HTML (ADR 0020)', () => {
+test('property: a class diagram\'s .drawio page is well-formed, and no text reaches draw.io as live HTML (ADR 0020)', async () => {
   const decode = (text: string): string =>
     text.replace(/&(lt|gt|quot|apos|amp);/g, (_, e: string) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[e] ?? '');
   const classLine = fc.oneof(
@@ -162,7 +162,7 @@ test('property: a class diagram\'s .drawio page is well-formed, and no text reac
     fc.tuple(nodeId, hostileText).map(([id, text]) => `<<${text.replace(/[<>\n\r]/g, '')}>> ${id.replace(/-/g, '_')}`),
     fc.tuple(nodeId, hostileText).map(([id, css]) => `style ${id.replace(/-/g, '_')} fill:${css.replace(/[\n\r]/g, '')}`),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(classLine, { minLength: 1, maxLength: 12 }), hostileText, (lines, ns) => {
       const source = ['classDiagram', `namespace N${ns.replace(/[^A-Za-z0-9_]/g, '')} {`, ...lines.slice(0, 2), '}', ...lines.slice(2)].join('\n');
       const { page } = renderDiagramDrawio(source);
@@ -184,7 +184,7 @@ test('property: a class diagram\'s .drawio page is well-formed, and no text reac
   );
 });
 
-test('property: a state diagram\'s .drawio page is well-formed, and no text reaches draw.io as live HTML (ADR 0020)', () => {
+test('property: a state diagram\'s .drawio page is well-formed, and no text reaches draw.io as live HTML (ADR 0020)', async () => {
   const decode = (text: string): string =>
     text.replace(/&(lt|gt|quot|apos|amp);/g, (_, e: string) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[e] ?? '');
   const line = (text: string): string => text.replace(/[\n\r]/g, ' ');
@@ -198,7 +198,7 @@ test('property: a state diagram\'s .drawio page is well-formed, and no text reac
     fc.tuple(id, hostileText).map(([a, css]) => `style ${a} fill:${line(css)}`),
     fc.constant('--'),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(stateLine, { minLength: 1, maxLength: 12 }), id, (lines, outer) => {
       const source = ['stateDiagram-v2', `state ${outer} {`, ...lines.slice(0, 5), '}', ...lines.slice(5)].join('\n');
       const { page } = renderDiagramDrawio(source);
@@ -220,7 +220,7 @@ test('property: a state diagram\'s .drawio page is well-formed, and no text reac
   );
 });
 
-test('property: an ER diagram\'s .drawio page is well-formed, and no text reaches draw.io as live HTML (ADR 0020)', () => {
+test('property: an ER diagram\'s .drawio page is well-formed, and no text reaches draw.io as live HTML (ADR 0020)', async () => {
   const decode = (text: string): string =>
     text.replace(/&(lt|gt|quot|apos|amp);/g, (_, e: string) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[e] ?? '');
   const line = (text: string): string => text.replace(/[\n\r]/g, ' ');
@@ -232,7 +232,7 @@ test('property: an ER diagram\'s .drawio page is well-formed, and no text reache
     fc.tuple(id, hostileText, hostileText).map(([a, type, name]) => `${a} {\n${line(type)} ${line(name)} PK\n}`),
     fc.tuple(id, hostileText).map(([a, css]) => `style ${a} fill:${line(css)}`),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(erLine, { minLength: 1, maxLength: 12 }), id, (lines, outer) => {
       const source = ['erDiagram', `subgraph ${outer}`, ...lines.slice(0, 5), 'end', ...lines.slice(5)].join('\n');
       const { page } = renderDiagramDrawio(source);
@@ -254,7 +254,7 @@ test('property: an ER diagram\'s .drawio page is well-formed, and no text reache
   );
 });
 
-test('property: a sequence diagram\'s .drawio page is well-formed, and no text reaches draw.io as live HTML (ADR 0020)', () => {
+test('property: a sequence diagram\'s .drawio page is well-formed, and no text reaches draw.io as live HTML (ADR 0020)', async () => {
   const decode = (text: string): string =>
     text.replace(/&(lt|gt|quot|apos|amp);/g, (_, e: string) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[e] ?? '');
   const line = (text: string): string => text.replace(/[\n\r]/g, ' ');
@@ -267,7 +267,7 @@ test('property: a sequence diagram\'s .drawio page is well-formed, and no text r
     fc.tuple(fc.constantFrom('activate', 'deactivate', 'destroy'), id).map(([kind, a]) => `${kind} ${a}`),
     fc.constantFrom('end', 'autonumber'),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(seqLine, { minLength: 1, maxLength: 12 }), id, (lines, outer) => {
       const source = ['sequenceDiagram', `title ${outer}`, ...lines].join('\n');
       const { page } = renderDiagramDrawio(source);
@@ -298,7 +298,7 @@ test('property: PlantUML sequence input never throws and always gives well-forme
     fc.tuple(fc.constantFrom('note over A :', 'alt', 'else', 'group', 'loop', 'ref over A :', '== ', 'title'), hostileText).map(([k, t]) => `${k} ${t}`),
     fc.constantFrom('end', 'return', 'activate A', 'deactivate A', 'end note', '@enduml', 'A -> B ++ : x', 'B -> C ** : y'),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(plantLine, { minLength: 0, maxLength: 25 }), (lines) => {
       const result = renderDiagram(`@startuml\n${lines.join('\n')}\n@enduml`);
       assertWellFormedXml(result.fragment);
@@ -318,7 +318,7 @@ test('property: PlantUML activity input never throws and always gives well-forme
     hostileText.map((t) => `|${t}|`),
     fc.constantFrom('start', 'stop', 'end', 'else', 'endif', 'endwhile', 'endswitch', 'repeat', 'break', 'fork', 'fork again', 'end fork', '}', 'kill', 'label l', 'goto l', '-[hidden]->', 'note right', 'end note', '@enduml'),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(activityLine, { minLength: 0, maxLength: 25 }), (lines) => {
       const result = renderDiagram(`@startuml\n${lines.join('\n')}\n@enduml`);
       assertWellFormedXml(result.fragment);
@@ -338,7 +338,7 @@ test('property: PlantUML state input never throws and always gives well-formed, 
     fc.tuple(nodeId, hostileText).map(([id, t]) => `${id} : ${t}`),
     fc.constantFrom('}', '--', '||', 'note left of A', 'end note', 'skinparam state {', '<style>', '</style>', 'json j {', '@enduml'),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(stateLine, { minLength: 0, maxLength: 25 }), (lines) => {
       const result = renderDiagram(`@startuml\n${lines.join('\n')}\n@enduml`);
       assertWellFormedXml(result.fragment);
@@ -358,7 +358,7 @@ test('property: PlantUML class input never throws and always gives well-formed, 
     fc.tuple(nodeId, hostileText).map(([id, t]) => `${id} : ${t}`),
     fc.constantFrom('}', 'package p {', 'note left of A', 'end note', 'skinparam class {', '<style>', '</style>', '@enduml', 'left to right direction'),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(classLine, { minLength: 0, maxLength: 25 }), (lines) => {
       const result = renderDiagram(`@startuml\n${lines.join('\n')}\n@enduml`);
       assertWellFormedXml(result.fragment);
@@ -378,7 +378,7 @@ test('property: railroad input (any dialect) never throws and always gives well-
     fc.constantFrom('\ntitle ', '\naccTitle: ', '\naccDescr { x }', '\n'),
   );
   const header = fc.constantFrom('railroad-beta', 'railroad-ebnf-beta', 'railroad-abnf-beta', 'railroad-peg-beta');
-  fc.assert(
+  await fc.assert(
     fc.property(header, fc.array(token, { minLength: 0, maxLength: 60 }), (h, toks) => {
       const result = renderDiagram(`${h}\n${toks.join(' ')}`);
       assertWellFormedXml(result.fragment);
@@ -397,7 +397,7 @@ test('property: mindmap input never throws and always gives well-formed, escaped
     fc.constantFrom('::icon(', '::icon(fa fa-book)', ':::', ':::urgent large', '%% c', 'mindmap'),
   );
   const line = fc.tuple(fc.integer({ min: 0, max: 8 }), fc.array(token, { maxLength: 6 })).map(([indent, toks]) => ' '.repeat(indent) + toks.join(''));
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(line, { maxLength: 25 }), fc.boolean(), (lines, smartArt) => {
       const result = renderDiagram(`mindmap\n${lines.join('\n')}`, { smartArt });
       assertWellFormedXml(result.fragment);
@@ -422,7 +422,7 @@ test('property: requirement diagram input never throws and always gives well-for
     fc.constantFrom('direction LR', 'style ', 'classDef ', 'class ', 'fill:#f9f,stroke:#333,color:red', 'font-weight:bold', '%% c'),
   );
   const line = fc.array(token, { maxLength: 6 }).map((toks) => toks.join(''));
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(line, { maxLength: 25 }), (lines) => {
       const result = renderDiagram(`requirementDiagram\n${lines.join('\n')}`);
       assertWellFormedXml(result.fragment);
@@ -442,7 +442,7 @@ test('property: tree view input never throws and always gives well-formed, escap
     fc.constantFrom('title ', 'accTitle: ', 'accDescr: ', 'accDescr {', '}', '%% c'),
   );
   const line = fc.array(token, { maxLength: 6 }).map((toks) => toks.join(''));
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(line, { maxLength: 25 }), fc.boolean(), (lines, smartArt) => {
       const result = renderDiagram(`treeView-beta\n${lines.join('\n')}`, { smartArt });
       assertWellFormedXml(result.fragment);
@@ -465,7 +465,7 @@ test('property: architecture input never throws and always gives well-formed, es
     fc.constantFrom('align row ', 'align column ', 'title ', 'accTitle: ', 'accDescr: ', 'accDescr {', '}', '%% c'),
   );
   const line = fc.array(token, { maxLength: 7 }).map((toks) => toks.join(''));
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(line, { maxLength: 25 }), (lines) => {
       const result = renderDiagram(`architecture-beta\n${lines.join('\n')}`);
       assertWellFormedXml(result.fragment);
@@ -475,12 +475,12 @@ test('property: architecture input never throws and always gives well-formed, es
   );
 });
 
-test('property: PlantUML description diagrams with hostile text give well-formed XML and never throw', () => {
+test('property: PlantUML description diagrams with hostile text give well-formed XML and never throw', async () => {
   const part = fc.oneof(
     hostileText,
     fc.constantFrom('[', ']', '(', ')', ':', '"', '{', '}', '-->', '..|>', '-(0-', ' as ', 'node ', 'actor ', 'note left of ', 'end note', '<<', '>>', '#red', '\n'),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(fc.array(part, { maxLength: 8 }), { maxLength: 12 }), (lines) => {
       const source = `@startuml\ncomponent Seed\n${lines.map((l) => l.join('')).join('\n')}\n@enduml`;
       assertWellFormedXml(renderDiagram(source).fragment);
@@ -488,7 +488,7 @@ test('property: PlantUML description diagrams with hostile text give well-formed
   );
 });
 
-test('fuzz: PlantUML object and entity lines never throw, and hostile text never reaches the XML raw', () => {
+test('fuzz: PlantUML object and entity lines never throw, and hostile text never reaches the XML raw', async () => {
   const line = fc.oneof(
     hostileText,
     hostileText.map((t) => `object "${t}" as o {`),
@@ -498,7 +498,7 @@ test('fuzz: PlantUML object and entity lines never throw, and hostile text never
     hostileText.map((t) => `a }o..|| b : ${t}`),
     fc.constantFrom('}', '{', 'json j [', 'package p {', 'p::q --> o', 'e ||--o{ o'),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(line, { maxLength: 12 }), (lines) => {
       const source = `@startuml\n${lines.join('\n')}\n<w:evil/>\n@enduml`;
       for (const parse of [parsePlantUmlClass, parsePlantUmlEr]) assert.doesNotThrow(() => parse(source));
@@ -508,7 +508,7 @@ test('fuzz: PlantUML object and entity lines never throw, and hostile text never
   );
 });
 
-test('fuzz: PlantUML mind map and WBS lines never throw, and hostile text never reaches the XML raw', () => {
+test('fuzz: PlantUML mind map and WBS lines never throw, and hostile text never reaches the XML raw', async () => {
   const line = fc.oneof(
     hostileText,
     hostileText.map((t) => `** ${t}`),
@@ -517,7 +517,7 @@ test('fuzz: PlantUML mind map and WBS lines never throw, and hostile text never 
     hostileText.map((t) => `***:${t}\n${t};`),
     fc.constantFrom('* r', '**_', 'left side', 'a -> b', '**(a) x', '**(b) y', '<style>', '</style>', 'title'),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.constantFrom('mindmap', 'wbs'), fc.array(line, { maxLength: 12 }), (kind, lines) => {
       const source = `@start${kind}\n${lines.join('\n')}\n** <w:evil/>\n@end${kind}`;
       const { fragment } = renderDiagram(source, { smartArt: true });
@@ -527,7 +527,7 @@ test('fuzz: PlantUML mind map and WBS lines never throw, and hostile text never 
   );
 });
 
-test('fuzz: PlantUML Gantt lines never throw, and hostile text never reaches the XML raw', () => {
+test('fuzz: PlantUML Gantt lines never throw, and hostile text never reaches the XML raw', async () => {
   const line = fc.oneof(
     hostileText.map((t) => `[${t}] requires 2 days`),
     hostileText.map((t) => `[A] starts at [${t}]'s end and is colored in ${t}`),
@@ -536,7 +536,7 @@ test('fuzz: PlantUML Gantt lines never throw, and hostile text never reaches the
     hostileText.map((t) => `[A] ${t}`),
     fc.constantFrom('Project starts 2020-07-01', 'saturday are closed', '2020-07-03 to 2020-07-09 is closed', 'then [B] requires 1 week', '[A] -> [B]', '[B] happens at [A]\'s end', 'today is 2 days after start', 'Separator just at [A]\'s start', 'printscale monthly', 'note bottom', 'end note'),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(line, { maxLength: 12 }), (lines) => {
       const source = `@startgantt\n${lines.join('\n')}\n[<w:evil/>] requires 1 day\n@endgantt`;
       const { fragment } = renderDiagram(source);
@@ -545,7 +545,7 @@ test('fuzz: PlantUML Gantt lines never throw, and hostile text never reaches the
   );
 });
 
-test('fuzz: PlantUML EBNF lines never throw, and hostile text never reaches the XML raw', () => {
+test('fuzz: PlantUML EBNF lines never throw, and hostile text never reaches the XML raw', async () => {
   const line = fc.oneof(
     hostileText.map((t) => `r = "${t}" | '${t}';`),
     hostileText.map((t) => `(* ${t} *)`),
@@ -555,7 +555,7 @@ test('fuzz: PlantUML EBNF lines never throw, and hostile text never reaches the 
     hostileText.map((t) => t),
     fc.constantFrom('a = b - c;', 'e = ??;', '<style>', '</style>', '!pragma compact', 'x = (y};', '(* open', '*)', 'r = 9 *;', 'été = "x";'),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(line, { maxLength: 12 }), (lines) => {
       const source = `@startebnf\nr = "<w:evil/>";\n${lines.join('\n')}\n@endebnf`;
       const { fragment } = renderDiagram(source);
@@ -564,7 +564,7 @@ test('fuzz: PlantUML EBNF lines never throw, and hostile text never reaches the 
   );
 });
 
-test('fuzz: PlantUML old activity syntax lines never throw, and hostile text never reaches the XML raw', () => {
+test('fuzz: PlantUML old activity syntax lines never throw, and hostile text never reaches the XML raw', async () => {
   const line = fc.oneof(
     hostileText.map((t) => `--> "${t}"`),
     hostileText.map((t) => `-->[${t}] ${t}`),
@@ -575,7 +575,7 @@ test('fuzz: PlantUML old activity syntax lines never throw, and hostile text nev
     hostileText.map((t) => `${t} --> (*)`),
     fc.constantFrom('(*) --> A', '(*top) -up-> "B"', 'else', 'endif', '}', 'A -[hidden]-> B', '..> (*)', '--> ===B1===', 'note right', 'end note', '"', 'left to right direction'),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(line, { maxLength: 12 }), (lines) => {
       const source = `@startuml\n(*) --> "<w:evil/>"\n${lines.join('\n')}\n@enduml`;
       const { fragment } = renderDiagram(source);
@@ -584,7 +584,7 @@ test('fuzz: PlantUML old activity syntax lines never throw, and hostile text nev
   );
 });
 
-test('fuzz: PlantUML JSON never throws, and hostile text never reaches the XML raw', () => {
+test('fuzz: PlantUML JSON never throws, and hostile text never reaches the XML raw', async () => {
   const scalar = fc.oneof(hostileText.map((t) => JSON.stringify(t)), fc.constantFrom('1', '-1.5e3', 'true', 'false', 'null'));
   const value: fc.Arbitrary<string> = fc.letrec<{ v: string }>((tie) => ({
     v: fc.oneof(
@@ -602,7 +602,7 @@ test('fuzz: PlantUML JSON never throws, and hostile text never reaches the XML r
   );
   // Broken JSON too: cut anywhere.
   const body = fc.oneof(value, fc.tuple(value, fc.nat()).map(([v, n]) => v.slice(0, n % (v.length + 1))));
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(before, { maxLength: 4 }), body, (lines, v) => {
       const source = `@startjson\n${lines.join('\n')}\n{"<x:evil/>": ${v}}\n@endjson`;
       const { fragment } = renderDiagram(source);

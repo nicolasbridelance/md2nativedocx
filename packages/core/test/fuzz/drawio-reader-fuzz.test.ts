@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { readDrawioFile } from '../../src/drawio-reader/index.js';
 import { labelText, readLabel } from '../../src/drawio-reader/label.js';
 import { DrawioRefusedError } from '../../src/drawio-reader/limits.js';
@@ -88,7 +88,7 @@ const cell = fc
 const drawing = fc.uniqueArray(cell, { maxLength: 6, selector: (xml) => /id="([^"]*)"/.exec(xml)![1] }).map((cells) => `<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells.join('')}</root></mxGraphModel>`);
 
 test('any bytes are read clean or refused, never another error', async () => {
-  await fc.assert(fc.asyncProperty(fc.uint8Array({ maxLength: 300 }), readOrRefuse), { numRuns: 500 });
+  await fc.assert(fc.property(fc.uint8Array({ maxLength: 300 }), readOrRefuse), { numRuns: 500 });
 });
 
 test('any text in the file, a page or a compressed page is read clean or refused', async () => {
@@ -100,13 +100,13 @@ test('any text in the file, a page or a compressed page is read clean or refused
     (t) => `<mxGraphModel ${t}/>`,
     (t) => `<mxGraphModel><root>${t}</root></mxGraphModel>`,
   );
-  await fc.assert(fc.asyncProperty(wrap, text, (w, t) => readOrRefuse(new TextEncoder().encode(w(t)))), { numRuns: 1000 });
+  await fc.assert(fc.property(wrap, text, (w, t) => readOrRefuse(new TextEncoder().encode(w(t)))), { numRuns: 1000 });
 });
 
 test('any drawing gives values from closed sets, plain or compressed', async () => {
   let read = 0;
   await fc.assert(
-    fc.asyncProperty(drawing, fc.boolean(), async (xml, packed) => {
+    fc.property(drawing, fc.boolean(), async (xml, packed) => {
       const page = packed ? deflateRawSync(encodeURIComponent(xml)).toString('base64') : xml;
       const bytes = new TextEncoder().encode(`<mxfile><diagram name="p">${page}</diagram></mxfile>`);
       await readOrRefuse(bytes);
@@ -119,7 +119,7 @@ test('any drawing gives values from closed sets, plain or compressed', async () 
 
 test('any drawing cut or damaged anywhere is read clean or refused', async () => {
   await fc.assert(
-    fc.asyncProperty(drawing, fc.nat(), fc.nat(), text, (xml, a, b, inserted) => {
+    fc.property(drawing, fc.nat(), fc.nat(), text, (xml, a, b, inserted) => {
       const at = a % (xml.length + 1);
       return readOrRefuse(new TextEncoder().encode(xml.slice(0, at) + inserted + xml.slice(at + (b % 20))));
     }),
@@ -132,8 +132,8 @@ const htmlPiece = fc.oneof(
   fc.constantFrom('<b>', '</b>', '<i>', '<div>', '</div>', '<br>', '<', '>', '"', "'", '<a href="', '">', '<!--', '-->', '&lt;', '&#1;', '&#x41;', '<img src=x>', '<td>', '<p hidden>', '</p>', ' ', '<font color="', '<font color=red>', '<span style="color:', 'rgb(1,2,300)', 'light-dark(', 'transparent', '#fff', ';', '</font>', '</span>'),
 );
 
-test('any label gives plain text without forbidden characters', () => {
-  fc.assert(
+test('any label gives plain text without forbidden characters', async () => {
+  await fc.assert(
     fc.property(fc.array(htmlPiece, { maxLength: 40 }), fc.boolean(), (pieces, html) => {
       const label = readLabel(pieces.join(''), html, 0, { images: 0, links: 0, hiddenTexts: 0, cutLabels: 0 });
       assert.doesNotMatch(labelText(label), FORBIDDEN);
@@ -143,9 +143,9 @@ test('any label gives plain text without forbidden characters', () => {
   );
 });
 
-test('text a label hides never comes out, whatever stands around it', () => {
+test('text a label hides never comes out, whatever stands around it', async () => {
   const hiding = fc.constantFrom('<span style="display:none">', '<div style="color:red; visibility : hidden">', '<b hidden>', '<script>', '<style>');
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(fc.constantFrom('<b>', '</b>', '<div>', '</div>', '<br>', 'x', ' ', '&amp;', '<i>', '</i>'), { maxLength: 20 }), hiding, (before, open) => {
       const name = /^<(\w+)/.exec(open)![1];
       const label = readLabel(`${before.join('')}${open}SECRET</${name}>`, true, 0, { images: 0, links: 0, hiddenTexts: 0, cutLabels: 0 });
