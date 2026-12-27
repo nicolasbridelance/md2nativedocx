@@ -131,8 +131,8 @@ Each new `DiagramType` also goes in `render-diagram.ts`, `render-diagram-odf.ts`
 Test bench: the examples in the `<textarea>` of each plantuml.com page (never committed), none may lose a line silently.
 
 **draw.io:** `.drawio` output done (ADR 0020). Reading `.drawio` files, on the terms of ADR 0017 (row in the `AGENTS.md`
-security table): in the CLI since 2026-12-27 (`x.drawio -o x.docx` or `.odt`), not released yet; VS Code and the site next
-(`TODO.md`, point 8).
+security table): in the CLI (`x.drawio -o x.docx` or `.odt`), VS Code and the site since 2026-12-27; the CLI and the site share
+`packages/cli/src/drawioMarkdown.mjs`. Known limits: `TODO.md`, point 8.
 
 ## Session 2026-12-13: pictures from Word to Markdown
 

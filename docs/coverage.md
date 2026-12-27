@@ -165,7 +165,7 @@ Checked in real draw.io by `npm run test:drawio` (see `TESTING.md`, chapter 6).
 
 ## From a `.drawio` file
 
-Since 2026-12-27 (ADR 0017), `md2nativedocx schema.drawio -o schema.docx` (or `.odt`) draws each page as native shapes, where
+Since 2026-12-27 (ADR 0017), `md2nativedocx schema.drawio -o schema.docx` (or `.odt`), VS Code and the site draw each page as native shapes, where
 draw.io puts them, under a heading with the page's name when there are several.
 
 | In draw.io | In Word and LibreOffice |

@@ -141,7 +141,8 @@ A document rarely goes out once. Someone reads it in Word, suggests changes, com
   shapes, connectors attached to them, subgraphs as containers that carry their contents. Flowcharts and the
   types drawn as flowcharts (PlantUML activity, use case and component diagrams, mind maps, agent flows),
   class diagrams as draw.io's UML classes, state, ER and sequence diagrams; other types: a note for now ([ADR 0020](docs/adr/0020-drawio-output.md)).
-- **From draw.io:** `md2nativedocx schema.drawio -o schema.docx` (or `.odt`) draws each page of a draw.io file as native,
+- **From draw.io:** `md2nativedocx schema.drawio -o schema.docx` (or `.odt`), a right-click on the file in VS Code, or the file
+  dropped on the site: each page of a draw.io file becomes native,
   editable shapes with attached connectors. draw.io is not needed; pictures are left out and special shapes become
   rectangles, with a warning ([ADR 0017](docs/adr/0017-reading-drawio-files.md)).
 - **Copy for Word:** the browser converter puts a whole document on the clipboard, the VS Code extension one

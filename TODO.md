@@ -139,7 +139,9 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    validateurs ne trouvent rien dans nos dessins ; 470 liens de 39 pages restent attachés et suivent les formes déplacées dans le
    vrai Word ; tests unitaires et par propriétés. **Fait le 2026-12-27 : `renderDrawioFile()` public dans `core`,
    `x.drawio -o x.docx` ou `.odt` dans le CLI** (`cli/src/drawioSource.mjs`), couleur du texte des libellés (ADR 0017 étendu) ; les 120
-   fichiers convertis sans refus, zéro erreur des deux validateurs. **Suite : VS Code et le site, puis publication.** Limites connues :
+   fichiers convertis sans refus, zéro erreur des deux validateurs. **VS Code et le site faits le même jour** (clic droit
+   sur le fichier ou son onglet ; fichier ouvert ou déposé sur la page, le texte de l'éditeur ne change pas). Idée : une page
+   « draw.io vers Word » sur le site. Limites connues :
    - portes logiques, icônes BPMN et autres figures spécialisées en rectangles (signalé) ; coudes arrondis dessinés droits ;
      `dashPattern` pointillé dessiné en tirets ;
    - `.docx` ouvert dans LibreOffice : titres de bande à gauche mal tournés, certains liens en L ou à plus de quatre coudes retracés ;
