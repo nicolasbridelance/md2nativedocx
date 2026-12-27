@@ -50,9 +50,38 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
+// packages/cli/src/inputFiles.mjs
+import { extname } from "node:path";
+function isMarkdownPath(path) {
+  return MARKDOWN_EXTENSIONS.includes(extname(path).toLowerCase());
+}
+function isDrawioPath(path) {
+  return extname(path).toLowerCase() === ".drawio";
+}
+function diagramFileLanguage(path) {
+  return Object.hasOwn(DIAGRAM_FILE_LANGUAGES, extname(path).toLowerCase()) ? DIAGRAM_FILE_LANGUAGES[extname(path).toLowerCase()] : void 0;
+}
+function markdownOfFile(text2, path) {
+  const language = diagramFileLanguage(path);
+  if (language === void 0) return text2;
+  const longestRun = Math.max(0, ...(text2.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(Math.max(3, longestRun + 1));
+  return `${fence}${language}
+${text2.replace(/\s+$/, "")}
+${fence}
+`;
+}
+var MARKDOWN_EXTENSIONS, DIAGRAM_FILE_LANGUAGES;
+var init_inputFiles = __esm({
+  "packages/cli/src/inputFiles.mjs"() {
+    MARKDOWN_EXTENSIONS = Object.freeze([".md", ".markdown", ".mdown", ".mkd", ".mkdn", ".qmd", ".rmd"]);
+    DIAGRAM_FILE_LANGUAGES = Object.freeze({ ".mmd": "mermaid", ".mermaid": "mermaid", ".puml": "plantuml", ".plantuml": "plantuml" });
+  }
+});
+
 // packages/cli/src/cliSupport.mjs
 import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { resolve, isAbsolute, relative, sep } from "node:path";
+import { basename, extname as extname2, resolve, isAbsolute, relative, sep } from "node:path";
 function resolveSafePath(rawPath, cwd) {
   const abs = isAbsolute(rawPath) ? rawPath : resolve(cwd, rawPath);
   if (!isAbsolute(rawPath)) {
@@ -78,6 +107,11 @@ function assertNotSameFile(input, output) {
     throw new CliError(`The output would overwrite the input file: ${output}`, 2);
   }
 }
+function assertDrawioOutput(input, output) {
+  if (isDrawioPath(input) && !/^\.(?:docx|odt)$/i.test(extname2(output))) {
+    throw new CliError(`A .drawio input needs a .docx or .odt output, not ${basename(output)}`, 2);
+  }
+}
 function cliVersion() {
   try {
     return JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version ?? "unknown";
@@ -88,6 +122,7 @@ function cliVersion() {
 var CliError;
 var init_cliSupport = __esm({
   "packages/cli/src/cliSupport.mjs"() {
+    init_inputFiles();
     CliError = class extends Error {
       constructor(message, exitCode = 1) {
         super(message);
@@ -1585,14 +1620,14 @@ var require_zipEntry = __commonJS({
       function parseExtra(data) {
         try {
           var offset = 0;
-          var signature, size2, part;
+          var signature, size3, part;
           while (offset + 4 < data.length) {
             signature = data.readUInt16LE(offset);
             offset += 2;
-            size2 = data.readUInt16LE(offset);
+            size3 = data.readUInt16LE(offset);
             offset += 2;
-            part = data.slice(offset, offset + size2);
-            offset += size2;
+            part = data.slice(offset, offset + size3);
+            offset += size3;
             if (Constants.ID_ZIP64 === signature) {
               parseZip64ExtendedInformation(part);
             }
@@ -1602,11 +1637,11 @@ var require_zipEntry = __commonJS({
         }
       }
       function parseZip64ExtendedInformation(data) {
-        var size2, compressedSize, offset, diskNumStart;
+        var size3, compressedSize, offset, diskNumStart;
         if (data.length >= Constants.EF_ZIP64_SCOMP) {
-          size2 = readUInt64LE(data, Constants.EF_ZIP64_SUNCOMP);
+          size3 = readUInt64LE(data, Constants.EF_ZIP64_SUNCOMP);
           if (_centralHeader.size === Constants.EF_ZIP64_OR_32) {
-            _centralHeader.size = size2;
+            _centralHeader.size = size3;
           }
         }
         if (data.length >= Constants.EF_ZIP64_RHO) {
@@ -3038,7 +3073,7 @@ function withChartLanguage(chartXml, tag) {
   const element = `<c:lang val="${tag}"/>`;
   let xml = chartXml.replace(/<c:lang\b[^>]*\/>/, "");
   if (/<c:date1904\b[^>]*\/>/.test(xml)) xml = xml.replace(/<c:date1904\b[^>]*\/>/, (date) => date + element);
-  else xml = xml.replace(/<c:chartSpace\b[^>]*>/, (open) => open + element);
+  else xml = xml.replace(/<c:chartSpace\b[^>]*>/, (open2) => open2 + element);
   return withDrawingLanguage(xml, tag);
 }
 var DOC_DEFAULTS_LANG, RUN_PROPERTIES;
@@ -3559,7 +3594,7 @@ ${fence}
 }
 function withSourceControls(xml, idFor) {
   const inserts = [];
-  const open = [];
+  const open2 = [];
   let last = { start: -1, end: -1 };
   for (const m of xml.matchAll(/<(\/?)w:p(?=[\s>/])[^>]*?(\/?)>|<!--md2n-source:([0-9a-f]+)-->/g)) {
     if (m[3] !== void 0) {
@@ -3571,8 +3606,8 @@ function withSourceControls(xml, idFor) {
         text: `<w:sdt xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml"><w:sdtPr><w:tag w:val="${tagOf(id)}"/><w15:appearance w15:val="hidden"/></w:sdtPr><w:sdtContent>`
       });
       inserts.push({ at: m.index, text: "</w:sdtContent></w:sdt>" });
-    } else if (m[1]) last = { start: open.pop() ?? -1, end: m.index + m[0].length };
-    else if (!m[2]) open.push(m.index);
+    } else if (m[1]) last = { start: open2.pop() ?? -1, end: m.index + m[0].length };
+    else if (!m[2]) open2.push(m.index);
   }
   let out = "";
   let at = 0;
@@ -3883,10 +3918,10 @@ function findDiagramFences(text2) {
   const lines5 = text2.split(/\r\n|\r|\n/);
   const fences = [];
   for (let i = 0; i < lines5.length; i++) {
-    const open = FENCE_OPEN.exec((lines5[i] ?? "").trim());
-    if (!open) continue;
-    const marker = open[1] ?? "";
-    const info = (open[2] ?? "").trim();
+    const open2 = FENCE_OPEN.exec((lines5[i] ?? "").trim());
+    if (!open2) continue;
+    const marker = open2[1] ?? "";
+    const info = (open2[2] ?? "").trim();
     if (marker.startsWith("`") && info.includes("`")) continue;
     const language = firstClass(info);
     if (language !== void 0 && DIAGRAM_LANGUAGES.has(language)) fences.push({ line: i + 1, language });
@@ -3946,32 +3981,6 @@ var init_diagramWarnings = __esm({
     NOTE = "md2nativedocx (info): ";
     DIAGRAM_LANGUAGES = /* @__PURE__ */ new Set(["mermaid", "plantuml", "puml"]);
     FENCE_OPEN = /^(`{3,}|~{3,})\s*(.*)$/;
-  }
-});
-
-// packages/cli/src/inputFiles.mjs
-import { extname } from "node:path";
-function isMarkdownPath(path) {
-  return MARKDOWN_EXTENSIONS.includes(extname(path).toLowerCase());
-}
-function diagramFileLanguage(path) {
-  return Object.hasOwn(DIAGRAM_FILE_LANGUAGES, extname(path).toLowerCase()) ? DIAGRAM_FILE_LANGUAGES[extname(path).toLowerCase()] : void 0;
-}
-function markdownOfFile(text2, path) {
-  const language = diagramFileLanguage(path);
-  if (language === void 0) return text2;
-  const longestRun = Math.max(0, ...(text2.match(/`+/g) ?? []).map((run) => run.length));
-  const fence = "`".repeat(Math.max(3, longestRun + 1));
-  return `${fence}${language}
-${text2.replace(/\s+$/, "")}
-${fence}
-`;
-}
-var MARKDOWN_EXTENSIONS, DIAGRAM_FILE_LANGUAGES;
-var init_inputFiles = __esm({
-  "packages/cli/src/inputFiles.mjs"() {
-    MARKDOWN_EXTENSIONS = Object.freeze([".md", ".markdown", ".mdown", ".mkd", ".mkdn", ".qmd", ".rmd"]);
-    DIAGRAM_FILE_LANGUAGES = Object.freeze({ ".mmd": "mermaid", ".mermaid": "mermaid", ".puml": "plantuml", ".plantuml": "plantuml" });
   }
 });
 
@@ -4104,7 +4113,7 @@ function resolvePageSize(pageSize, orientation) {
 }
 function resolveMargins(margins, customCm) {
   if (margins === "custom" && customCm) {
-    const toTwip = (cm) => Math.round(Number(cm) * 1440 / 2.54);
+    const toTwip = (cm2) => Math.round(Number(cm2) * 1440 / 2.54);
     const resolved = {
       top: toTwip(customCm.top),
       right: toTwip(customCm.right),
@@ -4120,8 +4129,8 @@ function resolveLineSpacing(token) {
   if (!token || token === "default") return null;
   return LINE_SPACING_TOKENS[token] ?? null;
 }
-function resolveFontSizeHalfPt(pt2) {
-  const n2 = Number(pt2);
+function resolveFontSizeHalfPt(pt3) {
+  const n2 = Number(pt3);
   if (!Number.isFinite(n2) || n2 <= 0) return void 0;
   return Math.min(Math.max(Math.round(n2 * 2), 12), 144);
 }
@@ -4190,23 +4199,23 @@ function patchTableHeaderColor(stylesXml, tableHeaderColor) {
   if (!safe) return stylesXml;
   return stylesXml.replace(
     /(<w:style[^>]*\bw:styleId="Table"[^>]*>[\s\S]*?<w:tblStylePr w:type="firstRow">[\s\S]*?<w:tcPr>)([\s\S]*?)(<\/w:tcPr>)/,
-    (whole, open, inner, close) => {
+    (whole, open2, inner, close) => {
       const shd = `<w:shd w:val="clear" w:color="auto" w:fill="${safe}"/>`;
       let nextInner;
       if (/<w:shd\b[^>]*\/>/.test(inner)) nextInner = inner.replace(/<w:shd\b[^>]*\/>/, shd);
       else if (/<w:vAlign\b/.test(inner)) nextInner = inner.replace(/<w:vAlign\b/, `${shd}<w:vAlign`);
       else nextInner = `${inner}${shd}`;
-      return `${open}${nextInner}${close}`;
+      return `${open2}${nextInner}${close}`;
     }
   );
 }
 function patchSectPr(documentXml, { pgSize, margins, references = [], titlePage = false } = {}) {
   if (!pgSize && !margins && references.length === 0 && !titlePage) return documentXml;
-  const size2 = pgSize ?? DEFAULT_PAGE_SIZE;
+  const size3 = pgSize ?? DEFAULT_PAGE_SIZE;
   const mar = margins ?? MARGIN_PRESETS_TWIPS.normal;
-  const orientAttr = size2.orientation === "landscape" ? ' w:orient="landscape"' : "";
+  const orientAttr = size3.orientation === "landscape" ? ' w:orient="landscape"' : "";
   const refs = references.map(({ kind, type, rId }) => `<w:${kind}Reference w:type="${type}" r:id="${rId}"/>`).join("");
-  const sectPr = `<w:sectPr>${refs}<w:pgSz w:w="${size2.w}" w:h="${size2.h}"${orientAttr}/><w:pgMar w:top="${mar.top}" w:right="${mar.right}" w:bottom="${mar.bottom}" w:left="${mar.left}" w:header="708" w:footer="708" w:gutter="0"/>${titlePage ? "<w:titlePg/>" : ""}</w:sectPr>`;
+  const sectPr = `<w:sectPr>${refs}<w:pgSz w:w="${size3.w}" w:h="${size3.h}"${orientAttr}/><w:pgMar w:top="${mar.top}" w:right="${mar.right}" w:bottom="${mar.bottom}" w:left="${mar.left}" w:header="708" w:footer="708" w:gutter="0"/>${titlePage ? "<w:titlePg/>" : ""}</w:sectPr>`;
   return documentXml.replace(/<w:sectPr\s*\/>/, sectPr);
 }
 function nextRelationshipId(relsXml) {
@@ -4277,9 +4286,9 @@ function patchReferencePackage(pkg, rawOptions = {}) {
   if (needsFooter) {
     let rels = pkg.readText("word/_rels/document.xml.rels");
     let contentTypes2 = pkg.readText("[Content_Types].xml");
-    const size2 = pgSize ?? DEFAULT_PAGE_SIZE;
+    const size3 = pgSize ?? DEFAULT_PAGE_SIZE;
     const sides = mar ?? MARGIN_PRESETS_TWIPS.normal;
-    for (const part of headerFooterParts(plan, size2.w - sides.left - sides.right)) {
+    for (const part of headerFooterParts(plan, size3.w - sides.left - sides.right)) {
       const patched = patchRelsForPart(rels, part.kind, part.name.slice("word/".length));
       rels = patched.xml;
       references.push({ kind: part.kind, type: part.type, rId: patched.rId });
@@ -4306,11 +4315,11 @@ function resolveLandscapeExtentEmu({ pageSize, orientation, margins, marginsCust
   if (orientation === "landscape") return null;
   return textAreaEmu(resolvePageSize(pageSize, "landscape"), margins, marginsCustomCm, LANDSCAPE_ROOM_EMU);
 }
-function textAreaEmu(size2, margins, marginsCustomCm, reservedCy) {
+function textAreaEmu(size3, margins, marginsCustomCm, reservedCy) {
   const mar = margins !== void 0 ? resolveMargins(margins, marginsCustomCm) : MARGIN_PRESETS_TWIPS.normal;
   const TWIP_TO_EMU = 635;
-  const cx = (size2.w - mar.left - mar.right) * TWIP_TO_EMU;
-  const cy = (size2.h - mar.top - mar.bottom) * TWIP_TO_EMU - reservedCy;
+  const cx = (size3.w - mar.left - mar.right) * TWIP_TO_EMU;
+  const cy = (size3.h - mar.top - mar.bottom) * TWIP_TO_EMU - reservedCy;
   return { cx: Math.max(1, cx), cy: Math.max(1, cy) };
 }
 var PAGE_SIZES_TWIPS, MARGIN_PRESETS_TWIPS, LINE_SPACING_TOKENS, XML_ATTR_ESCAPES, DEFAULT_PAGE_SIZE, JUSTIFY_VALUES, HEADING_ROOM_EMU, LANDSCAPE_ROOM_EMU;
@@ -4519,7 +4528,7 @@ var init_pictureFolder = __esm({
 
 // packages/cli/src/writeOutputSafely.mjs
 import { closeSync, existsSync as existsSync4, fsyncSync, openSync, renameSync, rmSync as rmSync2, writeSync } from "node:fs";
-import { basename, dirname, join as join4 } from "node:path";
+import { basename as basename2, dirname, join as join4 } from "node:path";
 function wordLockFileNames(fileName) {
   return [.../* @__PURE__ */ new Set([`~$${fileName}`, `~$${fileName.slice(2)}`])];
 }
@@ -4528,7 +4537,7 @@ function writeError(message, cause) {
 }
 function writeOutputSafely(target, data) {
   const dir = dirname(target);
-  const name = basename(target);
+  const name = basename2(target);
   for (const lock of wordLockFileNames(name)) {
     if (existsSync4(join4(dir, lock))) {
       throw writeError(`${name} is open in Word: close it or export under another name.`);
@@ -4692,7 +4701,7 @@ async function readDocxEntries(bytes, { inflate, allowLarge = false, limits = WO
     const method = u16(at + 10);
     const crc = u32(at + 16);
     const compressedSize = u32(at + 20);
-    const size2 = u32(at + 24);
+    const size3 = u32(at + 24);
     const nameLength = u16(at + 28);
     const extraLength = u16(at + 30);
     const commentLength = u16(at + 32);
@@ -4706,7 +4715,7 @@ async function readDocxEntries(bytes, { inflate, allowLarge = false, limits = WO
     }
     at += 46 + nameLength + extraLength + commentLength;
     if (flags & (FLAG_ENCRYPTED | FLAG_STRONG_ENCRYPTION)) throw new WordFileRefusedError("it is encrypted (password-protected)");
-    if (compressedSize === 4294967295 || size2 === 4294967295 || localAt === 4294967295) throw new WordFileRefusedError("ZIP64 archives are not read");
+    if (compressedSize === 4294967295 || size3 === 4294967295 || localAt === 4294967295) throw new WordFileRefusedError("ZIP64 archives are not read");
     if (diskStart !== 0) throw new WordFileRefusedError("multi-disk archives are not read");
     if (!isPlainEntryName(name)) throw new WordFileRefusedError(`the entry name ${JSON.stringify(name)} is not a plain path inside the archive`);
     if (name.endsWith("/")) continue;
@@ -4732,7 +4741,7 @@ async function readDocxEntries(bytes, { inflate, allowLarge = false, limits = WO
       content2 = inflated;
     }
     total += content2.length;
-    if (content2.length !== size2 || crc32(content2) !== crc) throw new WordFileRefusedError(`the entry ${name} is damaged (size or checksum)`);
+    if (content2.length !== size3 || crc32(content2) !== crc) throw new WordFileRefusedError(`the entry ${name} is damaged (size or checksum)`);
     entries.set(name, content2);
   }
   return entries;
@@ -4870,13 +4879,13 @@ function decodeText(text2) {
 }
 function bodyParagraphTexts(documentXml) {
   const texts = [];
-  const open = [];
+  const open2 = [];
   let outside = 0;
   let inText = false;
   for (const m of documentXml.matchAll(/<(\/?)([\w.-]+(?::[\w.-]+)?)[^>]*?(\/?)>|([^<]+)/g)) {
     const [, closing, name, selfClosing, data] = m;
     if (data !== void 0) {
-      if (inText && !outside && open.length) open[open.length - 1].push(decodeText(data));
+      if (inText && !outside && open2.length) open2[open2.length - 1].push(decodeText(data));
     } else if (OUTSIDE_BODY.has(name)) {
       if (closing) outside = Math.max(0, outside - 1);
       else if (!selfClosing) outside++;
@@ -4884,10 +4893,10 @@ function bodyParagraphTexts(documentXml) {
       inText = !closing && !selfClosing;
     } else if (name === "w:p" && !outside) {
       if (selfClosing) texts.push("");
-      else if (!closing) open.push([]);
-      else if (open.length) texts.push(
+      else if (!closing) open2.push([]);
+      else if (open2.length) texts.push(
         /** @type {string[]} */
-        open.pop().join("")
+        open2.pop().join("")
       );
     }
   }
@@ -4903,10 +4912,10 @@ var init_word_paragraphs = __esm({
 
 // packages/cli/src/word/word-toc.mjs
 function elementEnd(xml, tag, from) {
-  const open = new RegExp(`<${tag}[\\s>]|</${tag}>`, "g");
-  open.lastIndex = from;
+  const open2 = new RegExp(`<${tag}[\\s>]|</${tag}>`, "g");
+  open2.lastIndex = from;
   let depth = 0;
-  for (let m = open.exec(xml); m; m = open.exec(xml)) {
+  for (let m = open2.exec(xml); m; m = open2.exec(xml)) {
     depth += m[0].startsWith("</") ? -1 : 1;
     if (depth === 0) return m.index + m[0].length;
   }
@@ -4950,7 +4959,7 @@ function entryOf(paragraph) {
   return { text: text2.trim(), anchor: BOOKMARK.test(anchor) ? anchor : "" };
 }
 function tocSpans(xml) {
-  const spans = [];
+  const spans2 = [];
   const instr = /<w:instrText\b[^>]*>\s*TOC\b/g;
   for (let m = instr.exec(xml); m; m = instr.exec(xml)) {
     const begin = xml.lastIndexOf('w:fldCharType="begin"', m.index);
@@ -4969,10 +4978,10 @@ function tocSpans(xml) {
     }
     const paragraphEnd = fieldEnd < 0 ? -1 : xml.indexOf("</w:p>", fieldEnd);
     if (paragraphEnd < 0) continue;
-    spans.push({ start: paragraphStart, end: paragraphEnd + "</w:p>".length });
+    spans2.push({ start: paragraphStart, end: paragraphEnd + "</w:p>".length });
     instr.lastIndex = paragraphEnd;
   }
-  return spans;
+  return spans2;
 }
 function titleStart(xml, start, stylesXml) {
   const before2 = Math.max(xml.lastIndexOf("<w:p>", start - 1), xml.lastIndexOf("<w:p ", start - 1));
@@ -5028,8 +5037,8 @@ function withoutTableOfContents(parts2) {
 function withTableOfContentsAsList(parts2) {
   const document = parts2.find((p) => p.name === "word/document.xml");
   if (!document || typeof document.data !== "string") return parts2;
-  const spans = tocSpans(document.data);
-  if (spans.length === 0) return parts2;
+  const spans2 = tocSpans(document.data);
+  if (spans2.length === 0) return parts2;
   const text2 = (name) => {
     const data = parts2.find((p) => p.name === name)?.data;
     return typeof data === "string" ? data : void 0;
@@ -5044,7 +5053,7 @@ function withTableOfContentsAsList(parts2) {
   const abstractId = highest(/<w:abstractNum\b[^>]*\bw:abstractNumId="(\d+)"/g) + 1;
   const numId = highest(/<w:num\b[^>]*\bw:numId="(\d+)"/g) + 1;
   let xml = document.data;
-  for (const span of spans.reverse()) {
+  for (const span of spans2.reverse()) {
     const field = xml.slice(span.start, span.end);
     let out2 = "";
     for (let at = field.search(/<w:p[\s>]/); at >= 0; ) {
@@ -5303,13 +5312,13 @@ var init_word_math = __esm({
 });
 
 // packages/cli/src/word/word-critic.mjs
-function wrapped(open, content2, close) {
+function wrapped(open2, content2, close) {
   let start = 0;
   let end = content2.length;
   while (start < end && isBlank2(content2[start])) start++;
   while (end > start && isBlank2(content2[end - 1])) end--;
   if (start === end) return content2;
-  return [...content2.slice(0, start), delimiter(open), ...content2.slice(start, end), delimiter(close), ...content2.slice(end)];
+  return [...content2.slice(0, start), delimiter(open2), ...content2.slice(start, end), delimiter(close), ...content2.slice(end)];
 }
 function withoutPassages(node3) {
   if (Array.isArray(node3)) return (
@@ -5760,20 +5769,20 @@ function flowchartNode(id, label, prst) {
     prst
   ] : void 0;
   if (name) return `${id}@{ shape: ${name}, label: ${quoted3} }`;
-  const [open, close] = prst && SHAPE_BY_PRST[
+  const [open2, close] = prst && SHAPE_BY_PRST[
     /** @type {keyof typeof SHAPE_BY_PRST} */
     prst
   ] || ["[", "]"];
-  return `${id}${open}${quoted3}${close}`;
+  return `${id}${open2}${quoted3}${close}`;
 }
 function flowLabel(tokens2, special = '"<>`') {
   const label = tokens2.map((t) => {
     if ("break" in t) return "<br/>";
     const text2 = escapeMermaid(t.text, special);
     if (!text2.trim()) return text2;
-    const open = (t.bold ? "<b>" : "") + (t.italic ? "<i>" : "");
+    const open2 = (t.bold ? "<b>" : "") + (t.italic ? "<i>" : "");
     const close = (t.italic ? "</i>" : "") + (t.bold ? "</b>" : "");
-    return open + text2 + close;
+    return open2 + text2 + close;
   }).join("").replace(/^(<br\/>)+|(<br\/>)+$/g, "");
   return label.trim() ? label : " ";
 }
@@ -6430,8 +6439,8 @@ function drawingItems(block2) {
     const box3 = xfrm ? { x: Number(xfrm[2]), y: Number(xfrm[3]), w: Number(xfrm[4]), h: Number(xfrm[5]) } : { x: 0, y: 0, w: 0, h: 0 };
     const paths2 = [...spPr.matchAll(/<a:path\b([^>]*)>([\s\S]*?)<\/a:path>/g)];
     const path = paths2.length === 1 ? paths2[0] : void 0;
-    const open = path && !/<a:(?:close|arcTo|cubicBezTo|quadBezTo)\b/.test(path[2]) && !connector3;
-    const corners = open ? [...path[2].matchAll(/<a:pt x="(-?\d+)" y="(-?\d+)"\s*\/>/g)].map((p) => (
+    const open2 = path && !/<a:(?:close|arcTo|cubicBezTo|quadBezTo)\b/.test(path[2]) && !connector3;
+    const corners = open2 ? [...path[2].matchAll(/<a:pt x="(-?\d+)" y="(-?\d+)"\s*\/>/g)].map((p) => (
       /** @type {[number, number]} */
       [Number(p[1]), Number(p[2])]
     )) : [];
@@ -6521,9 +6530,9 @@ function flowchartSource2(items, exact) {
       continue;
     }
     const tol = Math.max(t.box.h, 1);
-    const frame = nodes.filter((f) => !titles.has(f) && !hasText(f.text) && contains(f.box, t.box) && t.box.y - f.box.y <= tol).sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
-    if (frame) {
-      titles.set(frame, t.text);
+    const frame2 = nodes.filter((f) => !titles.has(f) && !hasText(f.text) && contains(f.box, t.box) && t.box.y - f.box.y <= tol).sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
+    if (frame2) {
+      titles.set(frame2, t.text);
       continue;
     }
     const c = centre(t.box);
@@ -6782,10 +6791,10 @@ function readInSections(read, parts2, cache) {
   const main2 = parts2.find((p) => p.name === "word/document.xml");
   const styles = parts2.find((p) => p.name === "word/styles.xml");
   const xml = typeof main2?.data === "string" ? main2.data : "";
-  const open = /<w:body>/.exec(xml);
+  const open2 = /<w:body>/.exec(xml);
   const close = xml.lastIndexOf("</w:body>");
-  if (!open || close < open.index) return read(parts2);
-  const start = open.index + open[0].length;
+  if (!open2 || close < open2.index) return read(parts2);
+  const start = open2.index + open2[0].length;
   const head = xml.slice(0, start);
   const tail = xml.slice(close);
   const context = head + tail + parts2.filter((p) => p !== main2).map(partKey).join("\n");
@@ -6846,9 +6855,9 @@ function fromBase64(text2, name) {
   return bytes;
 }
 function partsFromFlatOpc(flatOpc, { allowLarge = false, limits = WORD_CONTENT_LIMITS } = {}) {
-  const size2 = flatOpc.length;
-  if (size2 > limits.refuseAbove) throw new WordContentTooLargeError(size2, limits.refuseAbove, false);
-  if (size2 > limits.confirmAbove && !allowLarge) throw new WordContentTooLargeError(size2, limits.confirmAbove, true);
+  const size3 = flatOpc.length;
+  if (size3 > limits.refuseAbove) throw new WordContentTooLargeError(size3, limits.refuseAbove, false);
+  if (size3 > limits.confirmAbove && !allowLarge) throw new WordContentTooLargeError(size3, limits.confirmAbove, true);
   if (/<!DOCTYPE|<!ENTITY/i.test(flatOpc)) {
     throw new WordContentRefusedError("it declares a document type or entities, which Word never writes (XML external entity risk)");
   }
@@ -7265,12 +7274,12 @@ var init_word_markdown = __esm({
        * @param {number} limit
        * @param {boolean} canOverride
        */
-      constructor(size2, limit, canOverride) {
+      constructor(size3, limit, canOverride) {
         super(
-          `md2nativedocx: the selection is ${megabytes2(size2)} MB of Word content, above the ${megabytes2(limit)} MB ` + (canOverride ? "read without asking" : "that can ever be read")
+          `md2nativedocx: the selection is ${megabytes2(size3)} MB of Word content, above the ${megabytes2(limit)} MB ` + (canOverride ? "read without asking" : "that can ever be read")
         );
         this.name = "WordContentTooLargeError";
-        this.size = size2;
+        this.size = size3;
         this.limit = limit;
         this.canOverride = canOverride;
       }
@@ -7293,14 +7302,14 @@ function isFlowchart(source) {
   return /^\s*(?:---\n[\s\S]*?\n[ \t]*---[ \t]*\n\s*)?(?:%%[^\n]*\n\s*)*(?:graph|flowchart)\b/.test(source);
 }
 function statementSpans(source) {
-  const spans = [];
+  const spans2 = [];
   const front = /^\s*---\n[\s\S]*?\n[ \t]*---[ \t]*(?=\n)/.exec(source)?.[0].length ?? 0;
   let start = front;
   let depth = 0;
   let quoted3 = false;
   const push = (end) => {
     const text2 = source.slice(start, end);
-    if (text2.trim()) spans.push({ start: start + (text2.length - text2.trimStart().length), end: start + text2.trimEnd().length });
+    if (text2.trim()) spans2.push({ start: start + (text2.length - text2.trimStart().length), end: start + text2.trimEnd().length });
     depth = 0;
   };
   for (let i = front; i < source.length; i++) {
@@ -7329,7 +7338,7 @@ function statementSpans(source) {
     }
   }
   if (start < source.length) push(source.length);
-  return spans;
+  return spans2;
 }
 function labelAt(source, start, end) {
   while (start < end && /\s/.test(source[start])) start++;
@@ -7355,7 +7364,7 @@ function nodeAt(source, at, limit) {
   let end = at + id.length;
   const node3 = { id, start: at, end, classed: false };
   const shapeStart2 = skipBlank(source, end, limit);
-  const brackets = SHAPES.find(([open]) => source.startsWith(open, shapeStart2));
+  const brackets = SHAPES.find(([open2]) => source.startsWith(open2, shapeStart2));
   if (source.startsWith("@{", end)) {
     const props = /^@\{(?:"[^"]*"|[^"}])*\}/.exec(source.slice(end, limit))?.[0];
     if (!props) return null;
@@ -7368,8 +7377,8 @@ function nodeAt(source, at, limit) {
     }
     end = node3.shape.end;
   } else if (brackets && shapeStart2 < limit) {
-    const [open, closings] = brackets;
-    const inner = shapeStart2 + open.length;
+    const [open2, closings] = brackets;
+    const inner = shapeStart2 + open2.length;
     const text2 = skipBlank(source, inner, limit);
     const from = source[text2] === '"' ? source.indexOf('"', text2 + 1) + 1 : inner;
     if (source[text2] === '"' && from === 0) return null;
@@ -7378,7 +7387,7 @@ function nodeAt(source, at, limit) {
     const close = closes.reduce((a, b) => b.i < a.i ? b : a);
     end = close.i + close.c.length;
     node3.shape = { start: shapeStart2, end };
-    node3.open = `${open}${close.c}`;
+    node3.open = `${open2}${close.c}`;
     node3.label = labelAt(source, inner, close.i);
   }
   const cls = /^\s*:::\s*[\w-]+/.exec(source.slice(end, limit))?.[0];
@@ -7432,24 +7441,24 @@ function styleColours(text2) {
 }
 function scanFlowchart(source) {
   const scan = { statements: [], nodes: /* @__PURE__ */ new Map(), edges: [], subgraphs: [] };
-  const open = [];
+  const open2 = [];
   for (const { start, end } of statementSpans(source)) {
     const text2 = source.slice(start, end);
-    const statement = { start, end, kind: "other", scope: open[open.length - 1] ?? -1, groups: [], links: [], text: text2 };
+    const statement = { start, end, kind: "other", scope: open2[open2.length - 1] ?? -1, groups: [], links: [], text: text2 };
     scan.statements.push(statement);
     const word = /^(?:(graph|flowchart|subgraph|style|linkStyle|classDef|class|click|direction|accTitle|accDescr)(?![\w-])|end$)/.exec(text2)?.[0];
     if (word === "graph" || word === "flowchart") statement.kind = "header";
     else if (word === "style" || word === "class" || word === "click" || word === "linkStyle") statement.kind = word;
     else if (word === "end") {
       statement.kind = "end";
-      open.pop();
+      open2.pop();
     } else if (word === "subgraph") {
       statement.kind = "subgraph";
       const head = start + (/^subgraph\s*/.exec(text2)?.[0].length ?? 0);
       const bracketed = /^([\w-]+)\s*\[([\s\S]*)\]$/.exec(source.slice(head, end));
       const label = bracketed ? labelAt(source, end - 1 - bracketed[2].length, end - 1) : labelAt(source, head, end);
       scan.subgraphs.push({ id: bracketed?.[1] ?? label.text, title: label.text, label, statement });
-      open.push(scan.subgraphs.length - 1);
+      open2.push(scan.subgraphs.length - 1);
     } else if (!word) {
       const groups = [];
       const links = [];
@@ -7900,8 +7909,8 @@ function labelEdit(source, label, text2) {
   const inQuotes = source[label.start - 1] === '"' && source[label.end] === '"';
   return { start: label.start, end: label.end, text: inQuotes || PLAIN.test(text2) && !/\bend\b/i.test(text2) ? text2 : `"${text2}"` };
 }
-function bracketsOf(open) {
-  const m = /^([[({>]+[/\\-]?)([/\\-]?[\])}]+)$/.exec(open);
+function bracketsOf(open2) {
+  const m = /^([[({>]+[/\\-]?)([/\\-]?[\])}]+)$/.exec(open2);
   return m ? [m[1], m[2]] : null;
 }
 function newId(label, taken) {
@@ -8089,9 +8098,9 @@ function editFlowchart(source, base, theirs, changes, ids) {
         settle(c, true);
       } else settle(c, false);
     } else if (c.type === "title") {
-      const frame = frameOf2(c.id);
-      const free = frame && (/^subgraph\s+[\w-]+\s*\[/.test(frame.statement.text) || !scan.edges.some((e) => e.from === frame.id || e.to === frame.id));
-      if (free) edits.push(labelEdit(source, frame.label, c.to));
+      const frame2 = frameOf2(c.id);
+      const free = frame2 && (/^subgraph\s+[\w-]+\s*\[/.test(frame2.statement.text) || !scan.edges.some((e) => e.from === frame2.id || e.to === frame2.id));
+      if (free) edits.push(labelEdit(source, frame2.label, c.to));
       settle(c, Boolean(free));
     } else if (c.type === "grouping") settle(c, false);
   }
@@ -8288,13 +8297,13 @@ __export(docxToMarkdown_exports, {
 import { spawnSync } from "node:child_process";
 import { mkdtempSync as mkdtempSync2, readFileSync as readFileSync4, rmSync as rmSync3, writeFileSync as writeFileSync2 } from "node:fs";
 import { tmpdir as tmpdir2 } from "node:os";
-import { basename as basename2, dirname as dirname2, extname as extname2, join as join5, relative as relative2 } from "node:path";
+import { basename as basename3, dirname as dirname2, extname as extname3, join as join5, relative as relative2 } from "node:path";
 function pandocRunner(pandocBin, timeoutMs, { cwd, env, sandbox = true } = {}) {
   return (options, stdin, files = {}) => {
     const dir = mkdtempSync2(join5(tmpdir2(), "md2nativedocx-"));
     try {
       for (const [name, data] of Object.entries(files)) {
-        if (basename2(name) !== name) throw new ConversionError(`unexpected Pandoc input name ${name}`, { stage: "setup" });
+        if (basename3(name) !== name) throw new ConversionError(`unexpected Pandoc input name ${name}`, { stage: "setup" });
         writeFileSync2(join5(dir, name), data);
       }
       const args = sandbox ? ["--sandbox"] : [];
@@ -8422,12 +8431,12 @@ async function runDocxToMarkdownCli(argv, cwd, envOptions) {
       else throw new CliError(`Unexpected argument: ${a}`, 2);
     }
     if (!input || !output) throw new CliError("Usage: md2nativedocx <input.docx> -o <output.md> [--images <folder>] [--allow-large-input]", 2);
-    if (extname2(input).toLowerCase() !== ".docx") throw new CliError(`A Markdown output (-o ${basename2(output)}) needs a .docx input, not ${basename2(input)}`, 2);
+    if (extname3(input).toLowerCase() !== ".docx") throw new CliError(`A Markdown output (-o ${basename3(output)}) needs a .docx input, not ${basename3(input)}`, 2);
     input = resolveSafePath(input, cwd);
     if (output !== "-") {
       output = resolveSafePath(output, cwd);
       assertNotSameFile(input, output);
-      images ??= join5(dirname2(output), `${basename2(output, extname2(output))}-images`);
+      images ??= join5(dirname2(output), `${basename3(output, extname3(output))}-images`);
     }
     if (images) images = resolveSafePath(images, cwd);
   } catch (err) {
@@ -8448,7 +8457,7 @@ async function runDocxToMarkdownCli(argv, cwd, envOptions) {
       /** @type {{ code?: string }} */
       err?.code === "ENOENT"
     ) {
-      process.stderr.write(`Input file not found: ${basename2(input)}
+      process.stderr.write(`Input file not found: ${basename3(input)}
 `);
       return 1;
     }
@@ -8474,14 +8483,14 @@ async function runDocxToMarkdownCli(argv, cwd, envOptions) {
   const lines5 = reportLines(result.report, folder !== void 0);
   const warnings = [...result.warnings, ...lines5.warnings];
   const notes = [...lines5.notes];
-  if (images && folder && folder.images.length > 0) notes.push(`${folder.images.length} picture file(s) in ${basename2(images)}, to keep beside the Markdown`);
+  if (images && folder && folder.images.length > 0) notes.push(`${folder.images.length} picture file(s) in ${basename3(images)}, to keep beside the Markdown`);
   if (warnings.length > 0 && !toStdout) process.stdout.write(`Warnings: ${warnings.length}
 `);
   for (const warning of warnings) process.stderr.write(`md2nativedocx: ${warning}
 `);
   for (const note3 of notes) process.stderr.write(`md2nativedocx (info): ${note3}
 `);
-  await new Promise((done) => process.stdout.write(toStdout ? result.markdown : `Wrote ${basename2(output)}
+  await new Promise((done) => process.stdout.write(toStdout ? result.markdown : `Wrote ${basename3(output)}
 `, done));
   return 0;
 }
@@ -8520,23 +8529,23 @@ function encodeFrame(text2) {
 }
 function frameReader(onMessage) {
   let pending = [];
-  let size2 = 0;
+  let size3 = 0;
   let needed = 2;
   let message = [];
   return (chunk) => {
     pending.push(chunk);
-    size2 += chunk.length;
-    while (size2 >= needed) {
+    size3 += chunk.length;
+    while (size3 >= needed) {
       const bytes = pending.length === 1 ? pending[0] : Buffer.concat(pending);
       pending = [bytes];
       const short = bytes[1] & 127;
       const head = short === 127 ? 10 : short === 126 ? 4 : 2;
-      if (size2 < head) {
+      if (size3 < head) {
         needed = head;
         return;
       }
       const length = short === 127 ? Number(bytes.readBigUInt64BE(2)) : short === 126 ? bytes.readUInt16BE(2) : short;
-      if (size2 < head + length) {
+      if (size3 < head + length) {
         needed = head + length;
         return;
       }
@@ -8549,7 +8558,7 @@ function frameReader(onMessage) {
         }
       }
       pending = [bytes.subarray(head + length)];
-      size2 -= head + length;
+      size3 -= head + length;
       needed = 2;
     }
   };
@@ -8786,9 +8795,9 @@ var init_browserPrint = __esm({
 function checkedPictureType(data) {
   const format = pictureFormat(data);
   if (format === null) throw new PictureRefused("not a PNG, JPEG, GIF, WebP or BMP picture");
-  const size2 = pictureSize(data, format);
-  if (size2 === null || size2.width === 0 || size2.height === 0) throw new PictureRefused("damaged: it does not say its size");
-  if (size2.width * size2.height > PICTURE_LIMITS.pixels) throw new PictureRefused(`more than ${PICTURE_LIMITS.pixels / 1e6} million pixels`);
+  const size3 = pictureSize(data, format);
+  if (size3 === null || size3.width === 0 || size3.height === 0) throw new PictureRefused("damaged: it does not say its size");
+  if (size3.width * size3.height > PICTURE_LIMITS.pixels) throw new PictureRefused(`more than ${PICTURE_LIMITS.pixels / 1e6} million pixels`);
   return MEDIA_TYPES[format];
 }
 function pictureSize(data, format) {
@@ -8909,7 +8918,7 @@ function pictureReader(folder) {
   let total = 0;
   const refused = [];
   const outside = /* @__PURE__ */ new Set();
-  const open = (target) => {
+  const open2 = (target) => {
     let missing;
     for (const path of pathsOf(target)) {
       if (path.includes("\0")) throw new PictureRefused("not a path");
@@ -8939,7 +8948,7 @@ function pictureReader(folder) {
      */
     read(target) {
       try {
-        const { file, data } = open(target);
+        const { file, data } = open2(target);
         const type = checkedPictureType(data);
         if (total + data.length > PICTURE_LIMITS.totalBytes) throw new PictureRefused(`the pictures together pass ${PICTURE_LIMITS.totalBytes / MB2} MB`);
         total += data.length;
@@ -9378,6 +9387,9 @@ var init_css_style = __esm({
 // packages/core/dist/parser/entities.js
 function decodeMermaidEntities(text2) {
   return text2.replace(MERMAID_ENTITY, (whole, ref) => decodeReference(whole, ref));
+}
+function decodeHtmlEntities(text2) {
+  return text2.replace(HTML_ENTITY, (whole, ref) => decodeHtmlReference(whole, ref));
 }
 function decodeHtmlReference(whole, ref) {
   if (ref.startsWith("#x"))
@@ -10104,8 +10116,8 @@ function parseMermaidSource(text2) {
   }
   if (subgraphStack.length > 0) {
     warnings.push("Unclosed `subgraph` block.");
-    for (const open of [...subgraphStack].reverse())
-      closeSubgraph(open, claimedBySubgraph);
+    for (const open2 of [...subgraphStack].reverse())
+      closeSubgraph(open2, claimedBySubgraph);
   }
   for (const node3 of nodes.values()) {
     if (node3.shape !== "bolt" || node3.label === "")
@@ -10244,10 +10256,10 @@ function unsupportedLineReason(line2) {
   return /(^|[^-=.])->/.test(outside) ? "`->` is not a link, use `-->`" : null;
 }
 function matchShapeSyntax(rest) {
-  for (const { open, close, shape: shape2 } of SHAPE_BY_SYNTAX) {
-    if (!rest.startsWith(open) || !rest.endsWith(close))
+  for (const { open: open2, close, shape: shape2 } of SHAPE_BY_SYNTAX) {
+    if (!rest.startsWith(open2) || !rest.endsWith(close))
       continue;
-    const inner = rest.slice(open.length, rest.length - close.length).trim();
+    const inner = rest.slice(open2.length, rest.length - close.length).trim();
     if (!closesOnlyAtEnd(inner, close[close.length - 1]))
       continue;
     const parsed2 = parseLabel(stripQuotedLabel(inner), FLOWCHART_LABEL);
@@ -10674,12 +10686,12 @@ function blankDirectives(text2) {
   let out = "";
   let at = 0;
   for (; ; ) {
-    const open = text2.indexOf("%%{", at);
-    if (open === -1)
+    const open2 = text2.indexOf("%%{", at);
+    if (open2 === -1)
       return out + text2.slice(at);
-    const close = text2.indexOf("}%%", open + 3);
+    const close = text2.indexOf("}%%", open2 + 3);
     const end = close === -1 ? text2.length : close + 3;
-    out += text2.slice(at, open) + text2.slice(open, end).replace(/[^\r\n]/g, "");
+    out += text2.slice(at, open2) + text2.slice(open2, end).replace(/[^\r\n]/g, "");
     at = end;
   }
 }
@@ -10850,7 +10862,7 @@ function parsePlantUmlActivity(source) {
     connect2(id);
   };
   const labelled = (list, label) => list.map((t) => label ? { id: t.id, label } : t);
-  const open = (block2) => {
+  const open2 = (block2) => {
     if (blocks.length >= MAX_DEPTH) {
       warnOnce("depth", `Activity blocks nested deeper than ${MAX_DEPTH} levels were ignored.`);
       return false;
@@ -11008,7 +11020,7 @@ function parsePlantUmlActivity(source) {
       if (!d)
         continue;
       const yes = words === "if then" ? parens[1] : parens[2] ?? parens[1];
-      if (!open({ kind: "if", diamond: d, pending: [{ id: d }], ends: [], hasElse: false }))
+      if (!open2({ kind: "if", diamond: d, pending: [{ id: d }], ends: [], hasElse: false }))
         continue;
       tails = [{ id: d, ...yes ? { label: yes } : {} }];
     } else if (ctl && words === "else" && "w" in ctl[0]) {
@@ -11031,7 +11043,7 @@ function parsePlantUmlActivity(source) {
         const d = diamond2(text2);
         if (!d)
           continue;
-        if (!open({ kind: "switch", diamond: d, ends: [], started: false }))
+        if (!open2({ kind: "switch", diamond: d, ends: [], started: false }))
           continue;
         tails = [];
       } else {
@@ -11053,7 +11065,7 @@ function parsePlantUmlActivity(source) {
       const d = diamond2(parens[0] ?? "");
       if (!d)
         continue;
-      if (!open({ kind: "while", diamond: d, breaks: [] }))
+      if (!open2({ kind: "while", diamond: d, breaks: [] }))
         continue;
       tails = [{ id: d, ...parens[1] ? { label: parens[1] } : {} }];
     } else if (ctl && (words === "endwhile" || words === "end while")) {
@@ -11097,7 +11109,7 @@ function parsePlantUmlActivity(source) {
         addEdge(from, b.start, label);
       tails = [{ id: d, ...notLabel ? { label: notLabel } : {} }, ...b.breaks];
     } else if (/^repeat\b/i.test(line2)) {
-      if (!open({ kind: "repeat", startTails: tails, breaks: [] }))
+      if (!open2({ kind: "repeat", startTails: tails, breaks: [] }))
         continue;
       const rest = line2.slice("repeat".length).trim();
       if (rest.startsWith(":")) {
@@ -11105,22 +11117,22 @@ function parsePlantUmlActivity(source) {
         step(text2, "roundRect", runs);
       }
     } else if (/^backward\s*:/i.test(line2)) {
-      const loop = [...blocks].reverse().find((b) => b.kind === "repeat" || b.kind === "while");
+      const loop2 = [...blocks].reverse().find((b) => b.kind === "repeat" || b.kind === "while");
       const text2 = line2.slice(line2.indexOf(":") + 1).replace(/;$/, "");
-      if (loop && (loop.kind === "repeat" || loop.kind === "while"))
-        loop.backward = text2;
+      if (loop2 && (loop2.kind === "repeat" || loop2.kind === "while"))
+        loop2.backward = text2;
       else
         warnings.push(`\`backward\` outside a loop ignored: ${line2}`);
     } else if (/^break$/i.test(line2)) {
-      const loop = [...blocks].reverse().find((b) => b.kind === "repeat" || b.kind === "while");
-      if (loop && (loop.kind === "repeat" || loop.kind === "while"))
-        loop.breaks.push(...tails);
+      const loop2 = [...blocks].reverse().find((b) => b.kind === "repeat" || b.kind === "while");
+      if (loop2 && (loop2.kind === "repeat" || loop2.kind === "while"))
+        loop2.breaks.push(...tails);
       else
         warnings.push("`break` outside a loop ignored.");
       tails = [];
     } else if (/^(?:fork|split)$/i.test(line2)) {
       warnOnce("fork", "Fork and split bars are not drawn; their branches are side by side.");
-      if (!open({ kind: "fork", origin: tails, ends: [] }))
+      if (!open2({ kind: "fork", origin: tails, ends: [] }))
         continue;
     } else if (/^(?:fork|split)\s+again$/i.test(line2)) {
       const b = top("fork");
@@ -11148,7 +11160,7 @@ function parsePlantUmlActivity(source) {
     } else if ((m = line2.match(/^(partition|group|package|rectangle|card)\s/i)) && line2.endsWith("{")) {
       const raw2 = line2.slice(m[1].length, -1).trim().replace(/^#\S+\s+/, "");
       const title = creoleRuns(unquote(raw2)).text;
-      if (open({ kind: "group", subgraph: newSubgraph(title, container()) }))
+      if (open2({ kind: "group", subgraph: newSubgraph(title, container()) }))
         groupStack.push(subgraphs[subgraphs.length - 1]?.id);
     } else if (line2 === "}") {
       const b = blocks[blocks.length - 1];
@@ -11354,7 +11366,7 @@ function parsePlantUmlLegacyActivity(source) {
     partitionStack[partitionStack.length - 1]?.nodeIds.push(id);
     return id;
   };
-  const filled = (id) => {
+  const filled2 = (id) => {
     const node3 = id === void 0 ? void 0 : nodes.find((n2) => n2.id === id);
     if (node3)
       [node3.fill, node3.stroke] = ["000000", "000000"];
@@ -11364,14 +11376,14 @@ function parsePlantUmlLegacyActivity(source) {
     if (end.kind === "circle") {
       const key = asSource || end.top ? "(*start)" : "(*end)";
       let id2 = names.get(key);
-      if (id2 === void 0 && (id2 = filled(addNode("", "ellipse"))) !== void 0)
+      if (id2 === void 0 && (id2 = filled2(addNode("", "ellipse"))) !== void 0)
         names.set(key, id2);
       return id2;
     }
     if (end.kind === "bar") {
       const key = `===${end.name}`;
       let id2 = names.get(key);
-      if (id2 === void 0 && (id2 = filled(addNode("", "bar"))) !== void 0)
+      if (id2 === void 0 && (id2 = filled2(addNode("", "bar"))) !== void 0)
         names.set(key, id2);
       hasBar = true;
       return id2;
@@ -12389,9 +12401,9 @@ var require_mapCacheSet = __commonJS({
   "node_modules/lodash/_mapCacheSet.js"(exports2, module) {
     var getMapData = require_getMapData();
     function mapCacheSet(key, value) {
-      var data = getMapData(this, key), size2 = data.size;
+      var data = getMapData(this, key), size3 = data.size;
       data.set(key, value);
-      this.size += data.size == size2 ? 0 : 1;
+      this.size += data.size == size3 ? 0 : 1;
       return this;
     }
     module.exports = mapCacheSet;
@@ -14605,7 +14617,7 @@ var require_isEmpty = __commonJS({
     var setTag = "[object Set]";
     var objectProto = Object.prototype;
     var hasOwnProperty = objectProto.hasOwnProperty;
-    function isEmpty(value) {
+    function isEmpty2(value) {
       if (value == null) {
         return true;
       }
@@ -14626,7 +14638,7 @@ var require_isEmpty = __commonJS({
       }
       return true;
     }
-    module.exports = isEmpty;
+    module.exports = isEmpty2;
   }
 });
 
@@ -14815,7 +14827,7 @@ var require_size = __commonJS({
     var stringSize = require_stringSize();
     var mapTag = "[object Map]";
     var setTag = "[object Set]";
-    function size2(collection) {
+    function size3(collection) {
       if (collection == null) {
         return 0;
       }
@@ -14828,7 +14840,7 @@ var require_size = __commonJS({
       }
       return baseKeys(collection).length;
     }
-    module.exports = size2;
+    module.exports = size3;
   }
 });
 
@@ -17446,31 +17458,31 @@ var require_util2 = __commonJS({
       return v;
     }
     function simplify(g) {
-      var simplified = new Graph().setGraph(g.graph());
+      var simplified2 = new Graph().setGraph(g.graph());
       _.forEach(g.nodes(), function(v) {
-        simplified.setNode(v, g.node(v));
+        simplified2.setNode(v, g.node(v));
       });
       _.forEach(g.edges(), function(e) {
-        var simpleLabel = simplified.edge(e.v, e.w) || { weight: 0, minlen: 1 };
+        var simpleLabel = simplified2.edge(e.v, e.w) || { weight: 0, minlen: 1 };
         var label = g.edge(e);
-        simplified.setEdge(e.v, e.w, {
+        simplified2.setEdge(e.v, e.w, {
           weight: simpleLabel.weight + label.weight,
           minlen: Math.max(simpleLabel.minlen, label.minlen)
         });
       });
-      return simplified;
+      return simplified2;
     }
     function asNonCompoundGraph(g) {
-      var simplified = new Graph({ multigraph: g.isMultigraph() }).setGraph(g.graph());
+      var simplified2 = new Graph({ multigraph: g.isMultigraph() }).setGraph(g.graph());
       _.forEach(g.nodes(), function(v) {
         if (!g.children(v).length) {
-          simplified.setNode(v, g.node(v));
+          simplified2.setNode(v, g.node(v));
         }
       });
       _.forEach(g.edges(), function(e) {
-        simplified.setEdge(e, g.edge(e));
+        simplified2.setEdge(e, g.edge(e));
       });
-      return simplified;
+      return simplified2;
     }
     function successorWeights(g) {
       var weightMap = _.map(g.nodes(), function(v) {
@@ -17731,10 +17743,10 @@ var require_feasible_tree = __commonJS({
     function feasibleTree(g) {
       var t = new Graph({ directed: false });
       var start = g.nodes()[0];
-      var size2 = g.nodeCount();
+      var size3 = g.nodeCount();
       t.setNode(start, {});
       var edge4, delta;
-      while (tightTree(t, g) < size2) {
+      while (tightTree(t, g) < size3) {
         edge4 = findMinSlackEdge(t, g);
         delta = t.hasNode(edge4.v) ? slack(g, edge4) : -slack(g, edge4);
         shiftRanks(t, g, delta);
@@ -17965,9 +17977,9 @@ var require_parent_dummy_chains = __commonJS({
       _.forEach(g.graph().dummyChains, function(v) {
         var node3 = g.node(v);
         var edgeObj = node3.edgeObj;
-        var pathData = findPath(g, postorderNums, edgeObj.v, edgeObj.w);
-        var path = pathData.path;
-        var lca = pathData.lca;
+        var pathData2 = findPath(g, postorderNums, edgeObj.v, edgeObj.w);
+        var path = pathData2.path;
+        var lca = pathData2.lca;
         var pathIdx = 0;
         var pathV = path[pathIdx];
         var ascending = true;
@@ -19983,7 +19995,7 @@ function layoutWithSubgraphDirections(flowchart2, options) {
       subgraphs[id] = { ...box3, x: box3.x + dx, y: box3.y + dy };
     }
     iso.innerEdgeIndexes.forEach((original, k) => {
-      edges[original] = (iso.inner.edges[k] ?? []).map((pt2) => ({ x: pt2.x + dx, y: pt2.y + dy }));
+      edges[original] = (iso.inner.edges[k] ?? []).map((pt3) => ({ x: pt3.x + dx, y: pt3.y + dy }));
     });
     mergedWarnings.push(...iso.inner.warnings);
   }
@@ -20251,11 +20263,11 @@ function clampLabelFrames(content2, canvasCx) {
   return content2.replace(/<wps:wsp>(?:(?!<\/wps:wsp>)[\s\S])*?<\/wps:wsp>/g, (shape2) => {
     if (!shape2.includes(`name="${LABEL_NAME} `))
       return shape2;
-    const frame = /<a:off x="(-?\d+)" y="(-?\d+)"\/><a:ext cx="(\d+)"/.exec(shape2);
-    if (!frame)
+    const frame2 = /<a:off x="(-?\d+)" y="(-?\d+)"\/><a:ext cx="(\d+)"/.exec(shape2);
+    if (!frame2)
       return shape2;
-    const x = Number(frame[1]);
-    const w = Number(frame[3]);
+    const x = Number(frame2[1]);
+    const w = Number(frame2[3]);
     const jc = /<w:jc w:val="(left|center|right)"\/>/.exec(shape2)?.[1] ?? "left";
     let nx;
     let nw;
@@ -20275,7 +20287,7 @@ function clampLabelFrames(content2, canvasCx) {
     }
     if (nw < 1 || nx === x && nw === w)
       return shape2;
-    return shape2.replace(frame[0], `<a:off x="${nx}" y="${frame[2]}"/><a:ext cx="${nw}"`);
+    return shape2.replace(frame2[0], `<a:off x="${nx}" y="${frame2[2]}"/><a:ext cx="${nw}"`);
   });
 }
 var EMU_PER_PX, NS, MIN_FONT_SIZE_HALFPT, MIN_LINE_WIDTH_EMU, HEADING_ROOM_EMU2, DEFAULT_MAX_DRAWING_CX, DEFAULT_MAX_DRAWING_CY, LABEL_NAME;
@@ -20313,7 +20325,9 @@ function renderLabelRuns(tokens2, color, sizeHalfPt) {
       rPr.push("<w:b/>");
     if (token.italic)
       rPr.push("<w:i/>");
-    rPr.push(`<w:color w:val="${color}"/>`, `<w:sz w:val="${sizeHalfPt}"/>`);
+    rPr.push(`<w:color w:val="${token.colour ?? color}"/>`, `<w:sz w:val="${sizeHalfPt}"/>`);
+    if (token.underline)
+      rPr.push('<w:u w:val="single"/>');
     return [
       "          <w:r>",
       `            <w:rPr>${rPr.join("")}</w:rPr>`,
@@ -20397,7 +20411,7 @@ function shiftPoint(p, ux, uy, amount) {
 }
 function rect(id, x, y, w, h, fill, line2, name, roundRect = false, cornerAdj) {
   const fillXml2 = fill ? `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>` : "<a:noFill/>";
-  const lineXml = line2 ? `<a:ln w="9525"><a:solidFill><a:srgbClr val="${line2}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>";
+  const lineXml3 = line2 ? `<a:ln w="9525"><a:solidFill><a:srgbClr val="${line2}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>";
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="${escapeXml3(name)}"/>`,
@@ -20406,7 +20420,7 @@ function rect(id, x, y, w, h, fill, line2, name, roundRect = false, cornerAdj) {
     `    <a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${Math.max(1, w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     roundRect && cornerAdj !== void 0 ? `    <a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${Math.round(cornerAdj)}"/></a:avLst></a:prstGeom>` : `    <a:prstGeom prst="${roundRect ? "roundRect" : "rect"}"><a:avLst/></a:prstGeom>`,
     fillXml2,
-    lineXml,
+    lineXml3,
     "  </wps:spPr>",
     "  <wps:bodyPr/>",
     "</wps:wsp>"
@@ -20420,7 +20434,7 @@ function presetShape(id, x, y, w, h, prst, fill, line2, name, transform2 = {}) {
   const fy = Math.round(y + (h - fh) / 2);
   const attrs = `${turns ? ` rot="${turns * 54e5}"` : ""}${transform2.flipH ? ' flipH="1"' : ""}${transform2.flipV ? ' flipV="1"' : ""}`;
   const fillXml2 = fill ? `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>` : "<a:noFill/>";
-  const lineXml = line2 ? `<a:ln w="9525"><a:solidFill><a:srgbClr val="${line2}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>";
+  const lineXml3 = line2 ? `<a:ln w="9525"><a:solidFill><a:srgbClr val="${line2}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>";
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="${escapeXml3(name)}"/>`,
@@ -20429,14 +20443,14 @@ function presetShape(id, x, y, w, h, prst, fill, line2, name, transform2 = {}) {
     `    <a:xfrm${attrs}><a:off x="${fx}" y="${fy}"/><a:ext cx="${Math.max(1, fw)}" cy="${Math.max(1, fh)}"/></a:xfrm>`,
     `    <a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>`,
     fillXml2,
-    lineXml,
+    lineXml3,
     "  </wps:spPr>",
     "  <wps:bodyPr/>",
     "</wps:wsp>"
   ].join("\n");
 }
 function ellipse(id, x, y, w, h, fill, line2) {
-  const lineXml = line2 ? `<a:ln w="9525"><a:solidFill><a:srgbClr val="${line2}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>";
+  const lineXml3 = line2 ? `<a:ln w="9525"><a:solidFill><a:srgbClr val="${line2}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>";
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="Shape ${id}"/>`,
@@ -20445,7 +20459,7 @@ function ellipse(id, x, y, w, h, fill, line2) {
     `    <a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${Math.max(1, w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     '    <a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>',
     `    <a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>`,
-    lineXml,
+    lineXml3,
     "  </wps:spPr>",
     "  <wps:bodyPr/>",
     "</wps:wsp>"
@@ -20468,7 +20482,7 @@ function diamond(id, x, y, w, h, fill, line2) {
 }
 function textBoxLines(id, x, y, w, h, lines5, sizeHalfPt, opts = {}) {
   const align = opts.align ?? "l";
-  const frame = unwrappedTextFrame(x, w, WORD_JC[align]);
+  const frame2 = unwrappedTextFrame(x, w, WORD_JC[align]);
   const emphasis = (opts.bold ? "<w:b/>" : "") + (opts.italic ? "<w:i/>" : "");
   const color = opts.color ?? "000000";
   const pPr = `<w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="${WORD_JC[align]}"/></w:pPr>`;
@@ -20482,7 +20496,7 @@ function textBoxLines(id, x, y, w, h, lines5, sizeHalfPt, opts = {}) {
     `  <wps:cNvPr id="${id}" name="${LABEL_NAME} ${id}"/>`,
     '  <wps:cNvSpPr txBox="1"/>',
     "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${frame.x}" y="${y}"/><a:ext cx="${Math.max(1, frame.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
+    `    <a:xfrm><a:off x="${frame2.x}" y="${y}"/><a:ext cx="${Math.max(1, frame2.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     '    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',
     "    <a:noFill/>",
     "    <a:ln><a:noFill/></a:ln>",
@@ -20583,16 +20597,16 @@ function interfaceFigure(width, height) {
 }
 function actorFigure(width, height) {
   const fh = height * ACTOR_FIGURE_RATIO;
-  const size2 = Math.min(fh * 0.84, width * 1.3);
+  const size3 = Math.min(fh * 0.84, width * 1.3);
   const cx = width / 2;
-  const top = (fh - size2) / 2;
-  const r = size2 * 0.15;
+  const top = (fh - size3) / 2;
+  const r = size3 * 0.15;
   const neck = top + 2 * r;
-  const hip = top + size2 * 0.62;
-  const arms = top + size2 * 0.38;
-  const armSpan = size2 * 0.3;
-  const legSpan = size2 * 0.24;
-  const bottom = top + size2;
+  const hip = top + size3 * 0.62;
+  const arms = top + size3 * 0.38;
+  const armSpan = size3 * 0.3;
+  const legSpan = size3 * 0.24;
+  const bottom = top + size3;
   const bounds = { x: cx - armSpan, y: top, width: 2 * armSpan, height: height - top };
   return {
     head: { cx, cy: top + r, r },
@@ -20619,12 +20633,12 @@ function attachBoxResolver(flowchart2, layout2) {
     const figure = figures.get(id);
     if (!figure)
       return box3;
-    let attach2 = attachBoxes.get(id);
-    if (!attach2) {
-      attach2 = figureConnectBox(figure, box3);
-      attachBoxes.set(id, attach2);
+    let attach3 = attachBoxes.get(id);
+    if (!attach3) {
+      attach3 = figureConnectBox(figure, box3);
+      attachBoxes.set(id, attach3);
     }
-    return attach2;
+    return attach3;
   };
 }
 var init_labelled_figure = __esm({
@@ -20728,7 +20742,7 @@ function elbowConnectorGeometry(route, exit) {
   const flipH = vertical ? exit.y < 0 : exit.x < 0;
   const flipV = vertical ? w.x > 0 : w.y < 0;
   const centre3 = { x: start.x + (exit.x * cx + w.x * cy) / 2, y: start.y + (exit.y * cx + w.y * cy) / 2 };
-  const adj = (value, size2) => Math.round(value * 1e5 / size2);
+  const adj = (value, size3) => Math.round(value * 1e5 / size3);
   const adj1 = adj(dot(sub(legOut, start), exit), cx);
   const adj2 = adj(laneAcross, cy);
   const adj3 = adj(dot(sub(legBack, start), exit), cx);
@@ -20810,9 +20824,9 @@ function pointAlongPath(points2, fraction) {
   }
   return points2[points2.length - 1];
 }
-function borderExit(centre3, size2, start, to) {
-  const hw = size2.width / 2;
-  const hh = size2.height / 2;
+function borderExit(centre3, size3, start, to) {
+  const hw = size3.width / 2;
+  const hh = size3.height / 2;
   const from = { x: Math.min(centre3.x + hw, Math.max(centre3.x - hw, start.x)), y: Math.min(centre3.y + hh, Math.max(centre3.y - hh, start.y)) };
   const dx = to.x - from.x;
   const dy = to.y - from.y;
@@ -20874,15 +20888,15 @@ function crossesBox(a, b, box3) {
   const [y1, y2] = a.y <= b.y ? [a.y, b.y] : [b.y, a.y];
   return x1 < box3.x + box3.width - inset && x2 > box3.x + inset && y1 < box3.y + box3.height - inset && y2 > box3.y + inset;
 }
-function runAlong(a1, a2, b1, b2, within = SAME_LINE) {
+function runAlong(a1, a2, b1, b2, within2 = SAME_LINE) {
   const overlap2 = (p, q, r, s) => Math.min(Math.max(p, q), Math.max(r, s)) - Math.max(Math.min(p, q), Math.min(r, s));
   const horizontal2 = (p, q) => Math.abs(p.y - q.y) < 0.5;
   const vertical = (p, q) => Math.abs(p.x - q.x) < 0.5;
   if (horizontal2(a1, a2) && horizontal2(b1, b2)) {
-    return Math.abs(a1.y - b1.y) < within && overlap2(a1.x, a2.x, b1.x, b2.x) > SAME_LINE;
+    return Math.abs(a1.y - b1.y) < within2 && overlap2(a1.x, a2.x, b1.x, b2.x) > SAME_LINE;
   }
   if (vertical(a1, a2) && vertical(b1, b2)) {
-    return Math.abs(a1.x - b1.x) < within && overlap2(a1.y, a2.y, b1.y, b2.y) > SAME_LINE;
+    return Math.abs(a1.x - b1.x) < within2 && overlap2(a1.y, a2.y, b1.y, b2.y) > SAME_LINE;
   }
   return false;
 }
@@ -20901,7 +20915,7 @@ function uRoute(from, to, side, gap) {
   return [start, onLane(start), onLane(end), end];
 }
 function lateralRoutes(input) {
-  const { edges, box: box3, obstacles, direction, routeOf, gap } = input;
+  const { edges, box: box3, obstacles, direction, routeOf: routeOf2, gap } = input;
   const seen = /* @__PURE__ */ new Set();
   const extra = [];
   edges.forEach((edge4, i) => {
@@ -20917,7 +20931,7 @@ function lateralRoutes(input) {
   if (extra.length === 0)
     return routes;
   const extraSet = new Set(extra);
-  const taken = edges.flatMap((_, i) => extraSet.has(i) ? [] : segments(routeOf(i)));
+  const taken = edges.flatMap((_, i) => extraSet.has(i) ? [] : segments(routeOf2(i)));
   const sides = direction === "LR" || direction === "RL" ? ["bottom", "top"] : ["right", "left"];
   for (const i of extra) {
     const from = box3(edges[i].from);
@@ -21448,11 +21462,11 @@ function connectorGeometry(from, to, dagrePoints, otherBoxes, direction, labelRu
   const lineClear = clear(start, end);
   if (rawWaypoints.length === 0 || lineClear && labelFits(straight.points))
     return straight;
-  const elbow2 = elbowRoute(start, end, exit, rawWaypoints, clear);
-  if (lineClear && !(elbow2 && labelFits(elbow2)))
+  const elbow3 = elbowRoute(start, end, exit, rawWaypoints, clear);
+  if (lineClear && !(elbow3 && labelFits(elbow3)))
     return straight;
-  if (elbow2)
-    return { stSide, endSide, points: elbow2, elbowExit: exit };
+  if (elbow3)
+    return { stSide, endSide, points: elbow3, elbowExit: exit };
   return { stSide, endSide, points: [start, ...rawWaypoints, end] };
 }
 function straightConnectorGeometry(startX, startY, endX, endY) {
@@ -21538,9 +21552,9 @@ function renderEdge(fromId, toId, sites, name, type, geometry5, line2, strokeWid
     return connectorXml;
   const tip = emuPoints[emuPoints.length - 1];
   const before2 = emuPoints[emuPoints.length - 2] ?? tip;
-  const size2 = HOLLOW_SIZE_PX.triangle;
+  const size3 = HOLLOW_SIZE_PX.triangle;
   const unit = EMU_PER_PX2 * scale3;
-  const triangle = hollowMarker(nextId(), "triangle", tip, before2, Math.round(size2.length * unit), Math.round(size2.width * unit), line2, scaledLineWidth(baseWidthEmu, scale3));
+  const triangle = hollowMarker(nextId(), "triangle", tip, before2, Math.round(size3.length * unit), Math.round(size3.width * unit), line2, scaledLineWidth(baseWidthEmu, scale3));
   return `${connectorXml}
 ${triangle}`;
 }
@@ -21549,10 +21563,10 @@ function edgeLabelSizeEmu(labelRuns) {
   return { cx: Math.round(width * EMU_PER_PX2), cy: Math.round(height * EMU_PER_PX2) };
 }
 function renderEdgeLabel(edgeName, labelRuns, points2, boxes, id, scale3) {
-  const size2 = edgeLabelSizeEmu(labelRuns);
-  const mid = labelCenterAlongPath(points2, size2.cx / EMU_PER_PX2, size2.cy / EMU_PER_PX2, boxes);
-  const cx = Math.round(size2.cx * scale3);
-  const cy = Math.round(size2.cy * scale3);
+  const size3 = edgeLabelSizeEmu(labelRuns);
+  const mid = labelCenterAlongPath(points2, size3.cx / EMU_PER_PX2, size3.cy / EMU_PER_PX2, boxes);
+  const cx = Math.round(size3.cx * scale3);
+  const cy = Math.round(size3.cy * scale3);
   const x = Math.round(mid.x * EMU_PER_PX2 * scale3 - cx / 2);
   const y = Math.round(mid.y * EMU_PER_PX2 * scale3 - cy / 2);
   const insetEmu = Math.round(EDGE_LABEL_PAD_X_PX / 2 * EMU_PER_PX2 * scale3);
@@ -21861,7 +21875,7 @@ var init_parser3 = __esm({
 // packages/core/dist/diagrams/quadrant/translator.js
 function rect2(id, x, y, w, h, fill, line2) {
   const fillXml2 = fill ? `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>` : "<a:noFill/>";
-  const lineXml = line2 ? `<a:ln w="9525"><a:solidFill><a:srgbClr val="${line2}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>";
+  const lineXml3 = line2 ? `<a:ln w="9525"><a:solidFill><a:srgbClr val="${line2}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>";
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="Shape ${id}"/>`,
@@ -21870,7 +21884,7 @@ function rect2(id, x, y, w, h, fill, line2) {
     `    <a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${Math.max(1, w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     '    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',
     fillXml2,
-    lineXml,
+    lineXml3,
     "  </wps:spPr>",
     "  <wps:bodyPr/>",
     "</wps:wsp>"
@@ -21895,13 +21909,13 @@ function textBox(id, x, y, w, h, text2, opts, scaleFactor) {
   const boldAttr = opts.bold ? " <w:b/>" : "";
   const italicAttr = opts.italic ? " <w:i/>" : "";
   const sizeHalfPt = scaledFontSizeHalfPt(opts.sizeHalfPt, scaleFactor);
-  const frame = unwrappedTextFrame(x, w, WORD_JC2[opts.align ?? "l"]);
+  const frame2 = unwrappedTextFrame(x, w, WORD_JC2[opts.align ?? "l"]);
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="${LABEL_NAME} ${id}"/>`,
     '  <wps:cNvSpPr txBox="1"/>',
     "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${frame.x}" y="${y}"/><a:ext cx="${Math.max(1, frame.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
+    `    <a:xfrm><a:off x="${frame2.x}" y="${y}"/><a:ext cx="${Math.max(1, frame2.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     '    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',
     "    <a:noFill/>",
     "    <a:ln><a:noFill/></a:ln>",
@@ -22166,13 +22180,13 @@ function textBox2(id, x, y, w, h, text2, opts, scaleFactor) {
   const boldAttr = opts.bold ? " <w:b/>" : "";
   const italicAttr = opts.italic ? " <w:i/>" : "";
   const sizeHalfPt = scaledFontSizeHalfPt(opts.sizeHalfPt, scaleFactor);
-  const frame = unwrappedTextFrame(x, w, "center");
+  const frame2 = unwrappedTextFrame(x, w, "center");
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="${LABEL_NAME} ${id}"/>`,
     '  <wps:cNvSpPr txBox="1"/>',
     "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${frame.x}" y="${y}"/><a:ext cx="${Math.max(1, frame.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
+    `    <a:xfrm><a:off x="${frame2.x}" y="${y}"/><a:ext cx="${Math.max(1, frame2.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     '    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',
     "    <a:noFill/>",
     "    <a:ln><a:noFill/></a:ln>",
@@ -22502,22 +22516,22 @@ function wrapText(text2, fontPx, widthPx) {
   return out;
 }
 function boxShape(id, x, y, w, h, lines5, style3, fontPx, scale3) {
-  const size2 = scaledFontSizeHalfPt(fontPx * 2 - 4, scale3);
+  const size3 = scaledFontSizeHalfPt(fontPx * 2 - 4, scale3);
   const jc = style3.align ?? "center";
-  const paragraphs = lines5.map((line2) => `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="${jc}"/></w:pPr><w:r><w:rPr>${style3.bold ? "<w:b/>" : ""}${style3.italic ? "<w:i/>" : ""}<w:color w:val="${style3.color}"/><w:sz w:val="${size2}"/></w:rPr><w:t xml:space="preserve">${escapeXml3(line2)}</w:t></w:r></w:p>`).join("");
+  const paragraphs = lines5.map((line2) => `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="${jc}"/></w:pPr><w:r><w:rPr>${style3.bold ? "<w:b/>" : ""}${style3.italic ? "<w:i/>" : ""}<w:color w:val="${style3.color}"/><w:sz w:val="${size3}"/></w:rPr><w:t xml:space="preserve">${escapeXml3(line2)}</w:t></w:r></w:p>`).join("");
   const fill = style3.fill ? `<a:solidFill><a:srgbClr val="${style3.fill}"/></a:solidFill>` : "<a:noFill/>";
   const ln = style3.line ? `<a:ln w="${scaledLineWidthEmu(style3.lineEmu ?? 9525, scale3)}"><a:solidFill><a:srgbClr val="${style3.line}"/></a:solidFill>${style3.dashed ? '<a:prstDash val="dash"/>' : ""}</a:ln>` : "<a:ln><a:noFill/></a:ln>";
   const prst = style3.prst ?? "rect";
   const av = prst === "roundRect" && style3.cornerAdj !== void 0 ? `<a:gd name="adj" fmla="val ${Math.round(style3.cornerAdj)}"/>` : "";
   const invisible = !style3.fill && !style3.line;
-  const frame = style3.noWrap && invisible ? unwrappedTextFrame(x, w, jc) : { x, w };
+  const frame2 = style3.noWrap && invisible ? unwrappedTextFrame(x, w, jc) : { x, w };
   const inset = jc === "center" ? 0 : scalePt3(style3.noWrap ? 2 : 8, scale3);
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="${style3.noWrap && invisible ? LABEL_NAME : "Box"} ${id}"/>`,
     "  <wps:cNvSpPr/>",
     "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${frame.x}" y="${y}"/><a:ext cx="${Math.max(1, frame.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
+    `    <a:xfrm><a:off x="${frame2.x}" y="${y}"/><a:ext cx="${Math.max(1, frame2.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     `    <a:prstGeom prst="${prst}">${av ? `<a:avLst>${av}</a:avLst>` : "<a:avLst/>"}</a:prstGeom>`,
     `    ${fill}`,
     `    ${ln}`,
@@ -22617,14 +22631,14 @@ function layoutTree(root) {
       const span = (endAngle - startAngle) * (weights[i] ?? 1) / totalWeight;
       const childAngle = angle + span / 2;
       const radius = depth * RING_GAP;
-      const size2 = boxSizeFor(child3, depth);
+      const size3 = boxSizeFor(child3, depth);
       const childColor = depth === 1 ? BRANCH_COLORS[i % BRANCH_COLORS.length] ?? ROOT_COLOR : color;
       layout2.set(child3, {
         x: radius * Math.cos(childAngle),
         y: radius * Math.sin(childAngle),
         depth,
-        width: size2.width,
-        height: size2.height,
+        width: size3.width,
+        height: size3.height,
         color: childColor
       });
       place2(child3, depth + 1, angle, angle + span, childColor);
@@ -22938,9 +22952,9 @@ function parseClassDiagramSource(text2) {
   const interfaces = [];
   const currentNamespace = () => {
     for (let i = stack.length - 1; i >= 0; i--) {
-      const frame = stack[i];
-      if (frame.kind === "namespace")
-        return frame.id;
+      const frame2 = stack[i];
+      if (frame2.kind === "namespace")
+        return frame2.id;
     }
     return void 0;
   };
@@ -23253,9 +23267,9 @@ function layoutClassDiagram(chart, sizeOf, limits = {}) {
   g.setGraph({ rankdir: RANKDIR[chart.direction], nodesep: 50, ranksep: 70, marginx: 0, marginy: 0 });
   g.setDefaultEdgeLabel(() => ({}));
   for (const box3 of chart.classes) {
-    const size2 = sizeOf(box3);
-    sizes.set(box3.id, size2);
-    g.setNode(nodeKey(box3.id), { width: size2.width, height: size2.height });
+    const size3 = sizeOf(box3);
+    sizes.set(box3.id, size3);
+    g.setNode(nodeKey(box3.id), { width: size3.width, height: size3.height });
   }
   for (const ns of namespaces)
     g.setNode(namespaceKey(ns.id), { width: 0, height: 0 });
@@ -23341,7 +23355,7 @@ function layoutClassDiagram(chart, sizeOf, limits = {}) {
     centres,
     namespaces,
     namespaceBoxes,
-    notes: noteSizes.map((size2, i) => ({ size: size2, centre: noteCentres[i] })),
+    notes: noteSizes.map((size3, i) => ({ size: size3, centre: noteCentres[i] })),
     interfaceCentres
   };
 }
@@ -23478,14 +23492,14 @@ function boxSizeFor2(box3) {
   const titleH = TITLE_H + (annotation === void 0 ? 0 : ANNOTATION_H);
   return { width, height: titleH + attrH + methodH, titleH, attrH, methodH };
 }
-function classBoxShapes(nextId, box3, size2, x, y, s) {
+function classBoxShapes(nextId, box3, size3, x, y, s) {
   const parts2 = [];
   const bx = scalePt(x, s);
   const by = scalePt(y, s);
-  const w = scalePt(size2.width, s);
-  const titleH = scalePt(size2.titleH, s);
-  const attrH = scalePt(size2.attrH, s);
-  const methodH = scalePt(size2.methodH, s);
+  const w = scalePt(size3.width, s);
+  const titleH = scalePt(size3.titleH, s);
+  const attrH = scalePt(size3.attrH, s);
+  const methodH = scalePt(size3.methodH, s);
   const totalH = titleH + attrH + methodH;
   const borderW = scaledLineWidthEmu(9525, s);
   const styledFill = box3.fill === void 0 ? void 0 : validateHexColor(box3.fill, "FFFFFF");
@@ -23552,18 +23566,18 @@ function translateClassDiagramToOoxml(chart, options = {}) {
   }
   for (const box3 of chart.classes) {
     const n2 = centres.get(box3.id);
-    const size2 = sizes.get(box3.id);
-    minX = Math.min(minX, n2.x - size2.width / 2);
-    maxX = Math.max(maxX, n2.x + size2.width / 2);
-    minY = Math.min(minY, n2.y - size2.height / 2);
-    maxY = Math.max(maxY, n2.y + size2.height / 2);
+    const size3 = sizes.get(box3.id);
+    minX = Math.min(minX, n2.x - size3.width / 2);
+    maxX = Math.max(maxX, n2.x + size3.width / 2);
+    minY = Math.min(minY, n2.y - size3.height / 2);
+    maxY = Math.max(maxY, n2.y + size3.height / 2);
   }
   noteCentres.forEach((c, i) => {
-    const size2 = noteSizes[i];
-    minX = Math.min(minX, c.x - size2.width / 2);
-    maxX = Math.max(maxX, c.x + size2.width / 2);
-    minY = Math.min(minY, c.y - size2.height / 2);
-    maxY = Math.max(maxY, c.y + size2.height / 2);
+    const size3 = noteSizes[i];
+    minX = Math.min(minX, c.x - size3.width / 2);
+    maxX = Math.max(maxX, c.x + size3.width / 2);
+    minY = Math.min(minY, c.y - size3.height / 2);
+    maxY = Math.max(maxY, c.y + size3.height / 2);
   });
   for (const box3 of nsBoxes.values()) {
     minX = Math.min(minX, box3.x);
@@ -23592,15 +23606,15 @@ function translateClassDiagramToOoxml(chart, options = {}) {
   }
   notes.forEach((note3, i) => {
     const c = noteCentres[i];
-    const size2 = noteSizes[i];
+    const size3 = noteSizes[i];
     const target = note3.for === void 0 ? void 0 : centres.get(note3.for);
     if (target) {
       const targetSize = sizes.get(note3.for);
-      const a = edgePoint(c.x, c.y, size2.width / 2, size2.height / 2, target.x, target.y);
+      const a = edgePoint(c.x, c.y, size3.width / 2, size3.height / 2, target.x, target.y);
       const b = edgePoint(target.x, target.y, targetSize.width / 2, targetSize.height / 2, c.x, c.y);
       parts2.push(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), NOTE_LINE, scaledLineWidthEmu(9525, s), "dash", "none", "sm", "none", "sm"));
     }
-    parts2.push(boxShape(nextId(), scalePt(c.x - size2.width / 2 + dx, s), scalePt(c.y - size2.height / 2 + dy, s), scalePt(size2.width, s), scalePt(size2.height, s), note3.text.split("\n"), { fill: NOTE_FILL, line: NOTE_LINE, color: "000000", align: "left", prst: "foldedCorner" }, NOTE_FONT_PX, s));
+    parts2.push(boxShape(nextId(), scalePt(c.x - size3.width / 2 + dx, s), scalePt(c.y - size3.height / 2 + dy, s), scalePt(size3.width, s), scalePt(size3.height, s), note3.text.split("\n"), { fill: NOTE_FILL, line: NOTE_LINE, color: "000000", align: "left", prst: "foldedCorner" }, NOTE_FONT_PX, s));
   });
   for (const itf of interfaces) {
     const c = interfaceCentres.get(itf.id);
@@ -23636,9 +23650,9 @@ function translateClassDiagramToOoxml(chart, options = {}) {
     const tailMarker = atTo ? style3.marker : "none";
     parts2.push(connector(nextId(), scalePt(p1.x + dx, s), scalePt(p1.y + dy, s), scalePt(p2.x + dx, s), scalePt(p2.y + dy, s), LINE_COLOR, scaledLineWidthEmu(9525, s), style3.dash, headMarker, style3.size, tailMarker, style3.size));
     if (style3.hollow !== void 0) {
-      const size2 = HOLLOW_SIZE_PX[style3.hollow];
+      const size3 = HOLLOW_SIZE_PX[style3.hollow];
       for (const [tip, other] of [...atFrom ? [[p1, p2]] : [], ...atTo ? [[p2, p1]] : []]) {
-        parts2.push(hollowMarker(nextId(), style3.hollow, { x: scalePt(tip.x + dx, s), y: scalePt(tip.y + dy, s) }, { x: scalePt(other.x + dx, s), y: scalePt(other.y + dy, s) }, scalePt(size2.length, s), scalePt(size2.width, s), LINE_COLOR, scaledLineWidthEmu(9525, s)));
+        parts2.push(hollowMarker(nextId(), style3.hollow, { x: scalePt(tip.x + dx, s), y: scalePt(tip.y + dy, s) }, { x: scalePt(other.x + dx, s), y: scalePt(other.y + dy, s) }, scalePt(size3.length, s), scalePt(size3.width, s), LINE_COLOR, scaledLineWidthEmu(9525, s)));
       }
     }
     for (const [text2, at, other] of [
@@ -23666,8 +23680,8 @@ function translateClassDiagramToOoxml(chart, options = {}) {
   parts2.push(...labelTexts);
   for (const box3 of chart.classes) {
     const n2 = centres.get(box3.id);
-    const size2 = sizes.get(box3.id);
-    parts2.push(...classBoxShapes(nextId, box3, size2, n2.x - size2.width / 2 + dx, n2.y - size2.height / 2 + dy, s));
+    const size3 = sizes.get(box3.id);
+    parts2.push(...classBoxShapes(nextId, box3, size3, n2.x - size3.width / 2 + dx, n2.y - size3.height / 2 + dy, s));
   }
   const content2 = parts2.join("\n");
   const docPrId = nextId();
@@ -24153,13 +24167,13 @@ function noteSize2(note3, metrics) {
   const widest3 = Math.max(0, ...note3.lines.map((line2) => textWidth(line2, metrics.notePx, metrics)));
   return { width: Math.max(60, widest3 + 2 * NOTE_PAD2 + 12), height: Math.max(1, note3.lines.length) * NOTE_LINE_H2 + 2 * NOTE_PAD2 };
 }
-function memberBox(size2, loopRoom, notes, direction, metrics) {
+function memberBox(size3, loopRoom, notes, direction, metrics) {
   const vertical = direction === "TD" || direction === "BT";
   const bySide = (side) => notes.filter(({ note: note3 }) => note3.side === side).map(({ index, note: note3 }) => ({ index, size: noteSize2(note3, metrics) }));
   const stackH = (list) => list.reduce((h, n2) => h + n2.size.height, 0) + Math.max(0, list.length - 1) * NOTE_STACK_GAP;
   const placed2 = [];
-  const cx = size2.width / 2;
-  const cy = size2.height / 2;
+  const cx = size3.width / 2;
+  const cy = size3.height / 2;
   const stack = (list, x, top2) => {
     let y = top2;
     for (const n2 of list) {
@@ -24173,14 +24187,14 @@ function memberBox(size2, loopRoom, notes, direction, metrics) {
   const bottom = bySide("bottom");
   const sideTop = (list) => vertical ? cy - stackH(list) / 2 : cy + NOTE_STACK_GAP;
   stack(left, (w) => -NOTE_GAP - w, sideTop(left));
-  stack(right, () => size2.width + loopRoom + NOTE_GAP, sideTop(right));
+  stack(right, () => size3.width + loopRoom + NOTE_GAP, sideTop(right));
   const across2 = (w) => vertical ? cx + NOTE_STACK_GAP : cx - w / 2;
   stack(top, across2, -NOTE_GAP - stackH(top));
-  stack(bottom, across2, size2.height + NOTE_GAP);
+  stack(bottom, across2, size3.height + NOTE_GAP);
   let minX = 0;
   let minY = 0;
-  let maxX = size2.width + loopRoom;
-  let maxY = size2.height;
+  let maxX = size3.width + loopRoom;
+  let maxY = size3.height;
   for (const { frame: f } of placed2) {
     minX = Math.min(minX, f.x);
     minY = Math.min(minY, f.y);
@@ -24191,7 +24205,7 @@ function memberBox(size2, loopRoom, notes, direction, metrics) {
     width: maxX - minX,
     height: maxY - minY,
     state: { x: -minX, y: -minY },
-    notes: placed2.map(({ index, frame }) => ({ index, frame: offsetFrame(frame, -minX, -minY) }))
+    notes: placed2.map(({ index, frame: frame2 }) => ({ index, frame: offsetFrame(frame2, -minX, -minY) }))
   };
 }
 function labelBeside(kept, p1, p2, width, height, away) {
@@ -24456,17 +24470,17 @@ var init_layout3 = __esm({
         layoutWithinLimits(g, this.limits);
         for (const node3 of members) {
           const n2 = g.node(nodeKey(node3.id));
-          const size2 = sizes.get(node3.id);
+          const size3 = sizes.get(node3.id);
           const box3 = boxes.get(node3.id);
           const left = n2.x - box3.width / 2;
           const top = n2.y - box3.height / 2;
-          const frame = { x: left + box3.state.x, y: top + box3.state.y, width: size2.width, height: size2.height };
-          out.frames.set(node3.id, frame);
+          const frame2 = { x: left + box3.state.x, y: top + box3.state.y, width: size3.width, height: size3.height };
+          out.frames.set(node3.id, frame2);
           for (const { index, frame: f } of box3.notes)
             out.notes.set(index, offsetFrame(f, left, top));
           const content2 = inner.get(node3.id);
           if (content2)
-            mergeInto(out, content2, frame.x, frame.y);
+            mergeInto(out, content2, frame2.x, frame2.y);
         }
         for (const e of g.edges()) {
           const label = g.edge(e);
@@ -24534,11 +24548,11 @@ function stateLook(node3) {
     ...node3.italic !== void 0 ? { italic: node3.italic } : {}
   };
 }
-function nodeShapes(nextId, node3, size2, x, y, s) {
+function nodeShapes(nextId, node3, size3, x, y, s) {
   const bx = scalePt(x, s);
   const by = scalePt(y, s);
-  const w = scalePt(size2.width, s);
-  const h = scalePt(size2.height, s);
+  const w = scalePt(size3.width, s);
+  const h = scalePt(size3.height, s);
   switch (node3.kind) {
     case "start":
       return [ellipse(nextId(), bx, by, w, h, "000000")];
@@ -24586,11 +24600,11 @@ function nodeShapes(nextId, node3, size2, x, y, s) {
     }
   }
 }
-function selfLoop(nextId, cx, cy, size2, s) {
-  const x0 = cx + size2.width / 2;
+function selfLoop(nextId, cx, cy, size3, s) {
+  const x0 = cx + size3.width / 2;
   const x1 = x0 + SELF_LOOP_W;
-  const y1 = cy - size2.height / 4;
-  const y2 = cy + size2.height / 4;
+  const y1 = cy - size3.height / 4;
+  const y2 = cy + size3.height / 4;
   const width = scaledLineWidthEmu(9525, s);
   const segment = (ax, ay, bx, by, head) => connector(nextId(), scalePt(ax, s), scalePt(ay, s), scalePt(bx, s), scalePt(by, s), LINE_COLOR2, width, "solid", "none", MARKER_SIZE, head ? "triangle" : "none", MARKER_SIZE);
   return [segment(x0, y1, x1, y1, false), segment(x1, y1, x1, y2, false), segment(x1, y2, x0, y2, true)];
@@ -24723,9 +24737,9 @@ function isKeyRun(word) {
 function readAttributes(text2) {
   const words = [];
   for (const [word] of text2.matchAll(ATTRIBUTE_TOKEN)) {
-    const open = words[words.length - 1];
-    if (open !== void 0 && !open.startsWith('"') && (open.split("~").length - 1) % 2 === 1)
-      words[words.length - 1] = `${open} ${word}`;
+    const open2 = words[words.length - 1];
+    if (open2 !== void 0 && !open2.startsWith('"') && (open2.split("~").length - 1) % 2 === 1)
+      words[words.length - 1] = `${open2} ${word}`;
     else
       words.push(word);
   }
@@ -24755,10 +24769,10 @@ function stripQuotes3(text2) {
 }
 function parseSubgraphHeader2(rest) {
   const text2 = rest.trim();
-  const open = text2.indexOf("[");
-  if (open > 0 && text2.endsWith("]")) {
-    const id2 = stripQuotes3(text2.slice(0, open));
-    const label = stripQuotes3(text2.slice(open + 1, -1));
+  const open2 = text2.indexOf("[");
+  if (open2 > 0 && text2.endsWith("]")) {
+    const id2 = stripQuotes3(text2.slice(0, open2));
+    const label = stripQuotes3(text2.slice(open2 + 1, -1));
     return id2 === "" ? void 0 : { id: id2, label: label === "" ? id2 : label };
   }
   const id = stripQuotes3(text2);
@@ -24840,9 +24854,9 @@ function parseErDiagramSource(text2) {
   const innermost = () => openGroups[openGroups.length - 1];
   const innermostDrawn = () => {
     for (let i = openGroups.length - 1; i >= 0; i--) {
-      const open = openGroups[i];
-      if (open)
-        return open;
+      const open2 = openGroups[i];
+      if (open2)
+        return open2;
     }
     return void 0;
   };
@@ -24949,10 +24963,10 @@ function parseErDiagramSource(text2) {
     if (directionMatch) {
       const requested = directionMatch[1].toUpperCase();
       const value = requested === "TB" ? "TD" : requested;
-      const open = innermost();
-      if (open)
-        open.group.direction = value;
-      else if (open === void 0)
+      const open2 = innermost();
+      if (open2)
+        open2.group.direction = value;
+      else if (open2 === void 0)
         direction = value;
       continue;
     }
@@ -25201,8 +25215,8 @@ function layoutFlat(chart, sizes, metrics, limits) {
   g.setGraph({ rankdir: chart.direction === void 0 || chart.direction === "TD" ? "TB" : chart.direction, nodesep: 50, ranksep: 70, marginx: 0, marginy: 0 });
   g.setDefaultEdgeLabel(() => ({}));
   for (const entity of chart.entities) {
-    const size2 = sizes.get(entity.id);
-    g.setNode(nodeKey(entity.id), { width: size2.width, height: size2.height });
+    const size3 = sizes.get(entity.id);
+    g.setNode(nodeKey(entity.id), { width: size3.width, height: size3.height });
   }
   chart.relationships.forEach((rel, i) => {
     if (rel.from === rel.to)
@@ -25215,8 +25229,8 @@ function layoutFlat(chart, sizes, metrics, limits) {
   const frames = /* @__PURE__ */ new Map();
   for (const entity of chart.entities) {
     const n2 = g.node(nodeKey(entity.id));
-    const size2 = sizes.get(entity.id);
-    frames.set(entityKey(entity.id), { x: n2.x - size2.width / 2, y: n2.y - size2.height / 2, width: size2.width, height: size2.height });
+    const size3 = sizes.get(entity.id);
+    frames.set(entityKey(entity.id), { x: n2.x - size3.width / 2, y: n2.y - size3.height / 2, width: size3.width, height: size3.height });
   }
   const routes = /* @__PURE__ */ new Map();
   for (const e of g.edges()) {
@@ -25508,7 +25522,7 @@ function sizeForEntity(entity) {
   const attrH = entity.attributes.length > 0 ? entity.attributes.length * ROW_H2 + COMPARTMENT_PAD_Y2 : 0;
   return { width, height: TITLE_H2 + attrH, titleH: TITLE_H2, attrH };
 }
-function entityShapes(nextId, entity, size2, x, y, s) {
+function entityShapes(nextId, entity, size3, x, y, s) {
   const fill = entity.fill === void 0 ? void 0 : validateHexColor(entity.fill, "FFFFFF");
   const line2 = validateHexColor(entity.stroke, LINE_COLOR3);
   const text2 = validateHexColor(entity.textColor, textColorFor(fill ?? "FFFFFF"));
@@ -25516,9 +25530,9 @@ function entityShapes(nextId, entity, size2, x, y, s) {
   const parts2 = [];
   const bx = scalePt(x, s);
   const by = scalePt(y, s);
-  const w = scalePt(size2.width, s);
-  const titleH = scalePt(size2.titleH, s);
-  const attrH = scalePt(size2.attrH, s);
+  const w = scalePt(size3.width, s);
+  const titleH = scalePt(size3.titleH, s);
+  const attrH = scalePt(size3.attrH, s);
   const totalH = titleH + attrH;
   const borderW = scaledLineWidthEmu(9525, s);
   parts2.push(rect(nextId(), bx, by, w, totalH, fill ?? "FFFFFF", line2, entity.label ?? entity.id));
@@ -25747,16 +25761,16 @@ function parseRequirementDiagramSource(text2) {
     for (const name of names)
       boxNamed(name)?.classes.push(...classNames);
   };
-  let open = null;
+  let open2 = null;
   for (const rawLine of text2.split(/\r?\n/)) {
     const line2 = rawLine.trim();
     if (line2.length === 0 || line2.startsWith("%") || line2.startsWith("#"))
       continue;
     if (/^requirementDiagram\b/i.test(line2))
       continue;
-    if (open) {
+    if (open2) {
       if (line2 === "}") {
-        open = null;
+        open2 = null;
         continue;
       }
       const colonIdx = line2.indexOf(":");
@@ -25766,29 +25780,29 @@ function parseRequirementDiagramSource(text2) {
       }
       const key = line2.slice(0, colonIdx).trim().toLowerCase();
       const value = unquote2(line2.slice(colonIdx + 1));
-      if (open.kind === "requirement") {
-        const req = open.req;
+      if (open2.kind === "requirement") {
+        const req = open2.req;
         if (key === "id")
           req.id = value;
         else if (key === "text")
           req.text = value;
         else if (key === "risk") {
           req.risk = RISK_DISPLAY.get(value.toLowerCase()) ?? value;
-          if (!RISK_DISPLAY.has(value.toLowerCase()) && !open.discard) {
+          if (!RISK_DISPLAY.has(value.toLowerCase()) && !open2.discard) {
             warnings.push(`Risk "${value}" of requirement "${req.name}" is not Low, Medium or High (Mermaid rejects it); shown as written.`);
           }
         } else if (key === "verifymethod") {
           req.verifyMethod = VERIFY_DISPLAY.get(value.toLowerCase()) ?? value;
-          if (!VERIFY_DISPLAY.has(value.toLowerCase()) && !open.discard) {
+          if (!VERIFY_DISPLAY.has(value.toLowerCase()) && !open2.discard) {
             warnings.push(`Verify method "${value}" of requirement "${req.name}" is not Analysis, Demonstration, Inspection or Test (Mermaid rejects it); shown as written.`);
           }
         } else
           warnings.push(`Unsupported requirement field ignored: ${line2}`);
       } else {
         if (key === "type")
-          open.el.type = value;
+          open2.el.type = value;
         else if (key === "docref")
-          open.el.docRef = value;
+          open2.el.docRef = value;
         else
           warnings.push(`Unsupported element field ignored: ${line2}`);
       }
@@ -25817,7 +25831,7 @@ function parseRequirementDiagramSource(text2) {
           elements.set(name, el);
           boxes.set(key, { style: el, classes: [], inline: [] });
         }
-        open = { kind: "element", el, discard };
+        open2 = { kind: "element", el, discard };
       } else {
         const type = TYPE_BY_LOWER.get(keyword2.toLowerCase());
         if (type === void 0)
@@ -25831,9 +25845,9 @@ function parseRequirementDiagramSource(text2) {
           requirements.set(name, req);
           boxes.set(key, { style: req, classes: [], inline: [] });
         }
-        open = { kind: "requirement", req, discard };
+        open2 = { kind: "requirement", req, discard };
       }
-      if (!open.discard)
+      if (!open2.discard)
         addClasses([name], classes);
       continue;
     }
@@ -25868,7 +25882,7 @@ function parseRequirementDiagramSource(text2) {
     }
     warnings.push(`Unsupported line ignored: ${line2}`);
   }
-  if (open) {
+  if (open2) {
     warnings.push('One or more requirement/element blocks were not closed with a matching "}".');
   }
   const undefinedClasses = /* @__PURE__ */ new Set();
@@ -25992,13 +26006,13 @@ function sizeForBox(content2) {
   const bodyH = bodyRows === 0 ? 0 : bodyRows * ROW_H3 + COMPARTMENT_PAD_Y3;
   return { width, height: titleH + bodyH, titleH, bodyH };
 }
-function boxShapes(nextId, content2, size2, x, y, s) {
+function boxShapes(nextId, content2, size3, x, y, s) {
   const parts2 = [];
   const bx = scalePt(x, s);
   const by = scalePt(y, s);
-  const w = scalePt(size2.width, s);
-  const titleH = scalePt(size2.titleH, s);
-  const bodyH = scalePt(size2.bodyH, s);
+  const w = scalePt(size3.width, s);
+  const titleH = scalePt(size3.titleH, s);
+  const bodyH = scalePt(size3.bodyH, s);
   const totalH = titleH + bodyH;
   const borderW = scaledLineWidthEmu(9525, s);
   const plainName = visualLines(content2.name).join(" ");
@@ -26073,9 +26087,9 @@ function translateRequirementDiagramToOoxml(chart, options = {}) {
   g.setGraph({ rankdir: RANKDIR3[chart.direction ?? "TD"], nodesep: 50, ranksep: 70, marginx: 0, marginy: 0 });
   g.setDefaultEdgeLabel(() => ({}));
   for (const [name, content2] of boxContents) {
-    const size2 = sizeForBox(content2);
-    sizes.set(name, size2);
-    g.setNode(nodeKey(name), { width: size2.width, height: size2.height });
+    const size3 = sizeForBox(content2);
+    sizes.set(name, size3);
+    g.setNode(nodeKey(name), { width: size3.width, height: size3.height });
   }
   const roomByEdge = /* @__PURE__ */ new Map();
   for (const rel of chart.relationships) {
@@ -26097,11 +26111,11 @@ function translateRequirementDiagramToOoxml(chart, options = {}) {
   let maxY = -Infinity;
   for (const name of boxContents.keys()) {
     const n2 = g.node(nodeKey(name));
-    const size2 = sizes.get(name);
-    minX = Math.min(minX, n2.x - size2.width / 2);
-    maxX = Math.max(maxX, n2.x + size2.width / 2);
-    minY = Math.min(minY, n2.y - size2.height / 2);
-    maxY = Math.max(maxY, n2.y + size2.height / 2);
+    const size3 = sizes.get(name);
+    minX = Math.min(minX, n2.x - size3.width / 2);
+    maxX = Math.max(maxX, n2.x + size3.width / 2);
+    minY = Math.min(minY, n2.y - size3.height / 2);
+    maxY = Math.max(maxY, n2.y + size3.height / 2);
   }
   const PAD17 = 24;
   const canvasW = maxX - minX + 2 * PAD17;
@@ -26159,8 +26173,8 @@ function translateRequirementDiagramToOoxml(chart, options = {}) {
   parts2.push(...labelTexts);
   for (const [name, content2] of boxContents) {
     const n2 = g.node(nodeKey(name));
-    const size2 = sizes.get(name);
-    parts2.push(...boxShapes(nextId, content2, size2, n2.x - size2.width / 2 + dx, n2.y - size2.height / 2 + dy, s));
+    const size3 = sizes.get(name);
+    parts2.push(...boxShapes(nextId, content2, size3, n2.x - size3.width / 2 + dx, n2.y - size3.height / 2 + dy, s));
   }
   const contentXml = parts2.join("\n");
   const docPrId = nextId();
@@ -26539,8 +26553,8 @@ var init_parser10 = __esm({
           return inner.trim();
         this.pos = start + 1;
         const close = this.text.indexOf("]", this.pos);
-        const open = this.text.indexOf("[", this.pos);
-        if (close < 0 || open >= 0 && open < close || close === this.pos) {
+        const open2 = this.text.indexOf("[", this.pos);
+        if (close < 0 || open2 >= 0 && open2 < close || close === this.pos) {
           this.pos = start;
           return void 0;
         }
@@ -26632,17 +26646,17 @@ function cloud(p) {
 function unknown(p) {
   p.move(31, 30).arc(9, 9, 180, 270).line(40, 47).circle(40, 56, 1.6);
 }
-function iconPaths(name, x, y, size2) {
-  const square = new Pen(x, y, size2).box(0, 0, 80, 80, 0).toString();
-  const pen = new Pen(x, y, size2);
+function iconPaths(name, x, y, size3) {
+  const square = new Pen(x, y, size3).box(0, 0, 80, 80, 0).toString();
+  const pen = new Pen(x, y, size3);
   (GLYPHS[name] ?? unknown)(pen);
   const glyph2 = pen.toString();
   return glyph2 ? [["norm", square, { stroke: false }], ["none", glyph2]] : [["norm", square, { stroke: false }]];
 }
-function bareServicePath(x, y, size2) {
-  const r = 5 * size2 / 80;
+function bareServicePath(x, y, size3) {
+  const r = 5 * size3 / 80;
   const u2 = pathUnits;
-  return `<a:moveTo><a:pt x="${u2(x)}" y="${u2(y + size2)}"/></a:moveTo><a:lnTo><a:pt x="${u2(x)}" y="${u2(y + r)}"/></a:lnTo><a:arcTo wR="${u2(r)}" hR="${u2(r)}" stAng="${180 * DEG}" swAng="${90 * DEG}"/><a:lnTo><a:pt x="${u2(x + size2 - r)}" y="${u2(y)}"/></a:lnTo><a:arcTo wR="${u2(r)}" hR="${u2(r)}" stAng="${270 * DEG}" swAng="${90 * DEG}"/><a:lnTo><a:pt x="${u2(x + size2)}" y="${u2(y + size2)}"/></a:lnTo><a:close/>`;
+  return `<a:moveTo><a:pt x="${u2(x)}" y="${u2(y + size3)}"/></a:moveTo><a:lnTo><a:pt x="${u2(x)}" y="${u2(y + r)}"/></a:lnTo><a:arcTo wR="${u2(r)}" hR="${u2(r)}" stAng="${180 * DEG}" swAng="${90 * DEG}"/><a:lnTo><a:pt x="${u2(x + size3 - r)}" y="${u2(y)}"/></a:lnTo><a:arcTo wR="${u2(r)}" hR="${u2(r)}" stAng="${270 * DEG}" swAng="${90 * DEG}"/><a:lnTo><a:pt x="${u2(x + size3)}" y="${u2(y + size3)}"/></a:lnTo><a:close/>`;
 }
 var ICON_FILL, ICON_STROKE, BUILT_IN_ICONS, DEG, Pen, GLYPHS;
 var init_icons = __esm({
@@ -26658,10 +26672,10 @@ var init_icons = __esm({
       oy;
       ops = [];
       k;
-      constructor(ox, oy, size2) {
+      constructor(ox, oy, size3) {
         this.ox = ox;
         this.oy = oy;
-        this.k = size2 / 80;
+        this.k = size3 / 80;
       }
       pt(x, y) {
         return `<a:pt x="${pathUnits(this.ox + x * this.k)}" y="${pathUnits(this.oy + y * this.k)}"/>`;
@@ -26952,14 +26966,14 @@ function layoutArchitecture(chart, m, limits = {}) {
       const values = ids.map((id) => grid.get(id)[axis2]);
       const lo = Math.floor(Math.min(...values));
       const hi = Math.ceil(Math.max(...values));
-      const spans = partGroups.map((g) => {
+      const spans2 = partGroups.map((g) => {
         const inside = ids.filter((id) => ancestors(id).includes(g.id)).map((id) => grid.get(id)[axis2]);
         return { min: Math.min(...inside), max: Math.max(...inside), header: axis2 === "y" ? m.headerExtraHeight(g) : 0 };
       });
       const pos = /* @__PURE__ */ new Map([[lo, 0]]);
       for (let k = lo; k < hi; k++) {
-        const borders = spans.filter((s) => s.max >= k && s.max < k + 1 || s.min > k && s.min <= k + 1).length;
-        const headers = spans.filter((s) => s.min > k && s.min <= k + 1).reduce((sum, s) => sum + s.header, 0);
+        const borders = spans2.filter((s) => s.max >= k && s.max < k + 1 || s.min > k && s.min <= k + 1).length;
+        const headers = spans2.filter((s) => s.min > k && s.min <= k + 1).reduce((sum, s) => sum + s.header, 0);
         const row = ids.filter((id) => grid.get(id)[axis2] >= k && grid.get(id)[axis2] < k + 1);
         const next = ids.filter((id) => grid.get(id)[axis2] > k && grid.get(id)[axis2] <= k + 1);
         let step;
@@ -27106,16 +27120,16 @@ function port(p, side) {
       return { x: p.cx, y: p.cy + half };
   }
 }
-function onFrame(point, side, frame) {
+function onFrame(point, side, frame2) {
   switch (side) {
     case "L":
-      return { x: frame.x, y: point.y };
+      return { x: frame2.x, y: point.y };
     case "R":
-      return { x: frame.x + frame.w, y: point.y };
+      return { x: frame2.x + frame2.w, y: point.y };
     case "T":
-      return { x: point.x, y: frame.y };
+      return { x: point.x, y: frame2.y };
     case "B":
-      return { x: point.x, y: frame.y + frame.h };
+      return { x: point.x, y: frame2.y + frame2.h };
   }
 }
 function translateArchitectureDiagramToOoxml(chart, options = {}, warnings) {
@@ -27132,17 +27146,17 @@ function translateArchitectureDiagramToOoxml(chart, options = {}, warnings) {
   const { scale: s } = scaledExtent(canvasW, canvasH, options);
   const S = (px2) => scalePt(px2 + CANVAS_PAD, s);
   const L = (px2) => scalePt(px2, s);
-  const sz = (pt2) => scaledFontSizeHalfPt(halfPt(pt2), s);
+  const sz = (pt3) => scaledFontSizeHalfPt(halfPt(pt3), s);
   const nextId = createIdAllocator();
   const parts2 = [];
   const byId = new Map(chart.nodes.map((n2) => [n2.id, n2]));
-  for (const [id, frame] of laid.frames) {
+  for (const [id, frame2] of laid.frames) {
     const group2 = byId.get(id);
     const inset = GROUP_ICON + 10;
     const header = group2.title ? group2.title.split("\n").map((text2) => ({ text: text2, sizeHalfPt: sz(GROUP_PT), color: TEXT_COLOR })) : [];
-    parts2.push(shape(nextId(), nameOf(group2), { x: S(frame.x), y: S(frame.y), w: L(frame.w), h: L(frame.h) }, '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>', void 0, { color: FRAME_COLOR, emu: scaledLineWidthEmu(15875, s), dashed: true }, header, { t: L(4 + Math.max(0, (GROUP_ICON - lineH(GROUP_PT)) / 2)), lr: L(inset), anchor: "t", align: "left" }));
+    parts2.push(shape(nextId(), nameOf(group2), { x: S(frame2.x), y: S(frame2.y), w: L(frame2.w), h: L(frame2.h) }, '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>', void 0, { color: FRAME_COLOR, emu: scaledLineWidthEmu(15875, s), dashed: true }, header, { t: L(4 + Math.max(0, (GROUP_ICON - lineH(GROUP_PT)) / 2)), lr: L(inset), anchor: "t", align: "left" }));
     if (group2.icon) {
-      parts2.push(shape(nextId(), `${nameOf(group2)} icon`, { x: S(frame.x + 4), y: S(frame.y + 4), w: L(GROUP_ICON), h: L(GROUP_ICON) }, customGeometry(GROUP_ICON, GROUP_ICON, iconPaths(group2.icon, 0, 0, GROUP_ICON)), ICON_FILL, { color: ICON_STROKE, emu: scaledLineWidthEmu(6350, s) }, [], { t: 0, lr: 0, anchor: "t", align: "left" }));
+      parts2.push(shape(nextId(), `${nameOf(group2)} icon`, { x: S(frame2.x + 4), y: S(frame2.y + 4), w: L(GROUP_ICON), h: L(GROUP_ICON) }, customGeometry(GROUP_ICON, GROUP_ICON, iconPaths(group2.icon, 0, 0, GROUP_ICON)), ICON_FILL, { color: ICON_STROKE, emu: scaledLineWidthEmu(6350, s) }, [], { t: 0, lr: 0, anchor: "t", align: "left" }));
     }
   }
   const edgeLabels = [];
@@ -27151,8 +27165,8 @@ function translateArchitectureDiagramToOoxml(chart, options = {}, warnings) {
     if (!p)
       return void 0;
     const at = port(p, side);
-    const frame = toFrame && p.node.parent !== void 0 ? laid.frames.get(p.node.parent) : void 0;
-    return frame ? onFrame(at, side, frame) : at;
+    const frame2 = toFrame && p.node.parent !== void 0 ? laid.frames.get(p.node.parent) : void 0;
+    return frame2 ? onFrame(at, side, frame2) : at;
   };
   const lineEmu = scaledLineWidthEmu(19050, s);
   chart.edges.forEach((edge4) => {
@@ -27203,16 +27217,16 @@ function translateArchitectureDiagramToOoxml(chart, options = {}, warnings) {
     const box3 = { x: S(p.cx - w / 2), y: S(p.cy - ICON / 2), w: L(w), h: L(h) };
     const iconX = (w - ICON) / 2;
     const paragraphs = lines5.map((text2) => ({ text: text2, sizeHalfPt: sz(LABEL_PT), color: TEXT_COLOR }));
-    const textInset = { t: L(ICON + LABEL_TOP), lr: 0, anchor: "t", align: "center" };
+    const textInset2 = { t: L(ICON + LABEL_TOP), lr: 0, anchor: "t", align: "center" };
     const name = nameOf(node3);
     if (node3.icon !== void 0 || node3.iconText !== void 0) {
-      parts2.push(shape(nextId(), name, box3, customGeometry(w, h, iconPaths(node3.icon ?? "blank", iconX, 0, ICON)), ICON_FILL, { color: ICON_STROKE, emu: scaledLineWidthEmu(12700, s) }, paragraphs, textInset));
+      parts2.push(shape(nextId(), name, box3, customGeometry(w, h, iconPaths(node3.icon ?? "blank", iconX, 0, ICON)), ICON_FILL, { color: ICON_STROKE, emu: scaledLineWidthEmu(12700, s) }, paragraphs, textInset2));
       if (node3.iconText !== void 0) {
         const text2 = wrapText(node3.iconText, pxOf(ICON_TEXT_PT), ICON - 6).map((t) => ({ text: t, sizeHalfPt: sz(ICON_TEXT_PT), color: ICON_STROKE }));
         parts2.push(shape(nextId(), `${name} text`, { x: S(p.cx - ICON / 2), y: S(p.cy - ICON / 2), w: L(ICON), h: L(ICON) }, '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>', void 0, void 0, text2, { t: 0, lr: L(3), anchor: "ctr", align: "center" }));
       }
     } else {
-      parts2.push(shape(nextId(), name, box3, customGeometry(w, h, [["none", bareServicePath(iconX, 0, ICON)]]), void 0, { color: FRAME_COLOR, emu: scaledLineWidthEmu(15875, s), dashed: true }, paragraphs, textInset));
+      parts2.push(shape(nextId(), name, box3, customGeometry(w, h, [["none", bareServicePath(iconX, 0, ICON)]]), void 0, { color: FRAME_COLOR, emu: scaledLineWidthEmu(15875, s), dashed: true }, paragraphs, textInset2));
     }
   }
   parts2.push(...edgeLabels);
@@ -27245,9 +27259,9 @@ var init_translator8 = __esm({
     GROUP_PT = 10;
     ICON_TEXT_PT = 9;
     EDGE_PT = 9;
-    pxOf = (pt2) => pt2 * 4 / 3;
-    lineH = (pt2) => Math.ceil(pxOf(pt2) * 1.3);
-    halfPt = (pt2) => Math.round(pt2 * 2);
+    pxOf = (pt3) => pt3 * 4 / 3;
+    lineH = (pt3) => Math.ceil(pxOf(pt3) * 1.3);
+    halfPt = (pt3) => Math.round(pt3 * 2);
     LABEL_TOP = 4;
     labelLines3 = (node3) => node3.kind === "service" && node3.title ? wrapText(node3.title, pxOf(LABEL_PT), LABEL_W) : [];
     METRICS2 = {
@@ -27835,9 +27849,9 @@ function firstTick(t0, step, weekday) {
     case "second":
     case "minute":
     case "hour": {
-      const size2 = step.every * UNIT_MS[step.unit];
+      const size3 = step.every * UNIT_MS[step.unit];
       const day = startOfDay(date).getTime();
-      return new Date(day + Math.ceil((t0 - day) / size2) * size2);
+      return new Date(day + Math.ceil((t0 - day) / size3) * size3);
     }
     case "day": {
       let d = startOfDay(date);
@@ -27953,7 +27967,7 @@ function scale2(px2, factor) {
 }
 function rect3(id, x, y, w, h, fill, line2) {
   const fillXml2 = fill ? `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>` : "<a:noFill/>";
-  const lineXml = line2 ? `<a:ln w="6350"><a:solidFill><a:srgbClr val="${line2}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>";
+  const lineXml3 = line2 ? `<a:ln w="6350"><a:solidFill><a:srgbClr val="${line2}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>";
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="Shape ${id}"/>`,
@@ -27962,7 +27976,7 @@ function rect3(id, x, y, w, h, fill, line2) {
     `    <a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${Math.max(1, w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     '    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',
     fillXml2,
-    lineXml,
+    lineXml3,
     "  </wps:spPr>",
     "  <wps:bodyPr/>",
     "</wps:wsp>"
@@ -27983,14 +27997,14 @@ function bar(id, x, y, w, h, fill, line2) {
     "</wps:wsp>"
   ].join("\n");
 }
-function milestoneDiamond(id, cx, cy, size2, fill) {
-  const half = Math.round(size2 / 2);
+function milestoneDiamond(id, cx, cy, size3, fill) {
+  const half = Math.round(size3 / 2);
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="Milestone ${id}"/>`,
     "  <wps:cNvSpPr/>",
     "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${cx - half}" y="${cy - half}"/><a:ext cx="${Math.max(1, size2)}" cy="${Math.max(1, size2)}"/></a:xfrm>`,
+    `    <a:xfrm><a:off x="${cx - half}" y="${cy - half}"/><a:ext cx="${Math.max(1, size3)}" cy="${Math.max(1, size3)}"/></a:xfrm>`,
     '    <a:prstGeom prst="diamond"><a:avLst/></a:prstGeom>',
     `    <a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>`,
     '    <a:ln w="6350"><a:solidFill><a:srgbClr val="595959"/></a:solidFill></a:ln>',
@@ -28002,13 +28016,13 @@ function milestoneDiamond(id, cx, cy, size2, fill) {
 function textBox3(id, x, y, w, h, text2, opts, scaleFactor) {
   const boldAttr = opts.bold ? " <w:b/>" : "";
   const sizeHalfPt = scaledFontSizeHalfPt(opts.sizeHalfPt, scaleFactor);
-  const frame = unwrappedTextFrame(x, w, opts.align ?? "left");
+  const frame2 = unwrappedTextFrame(x, w, opts.align ?? "left");
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="${LABEL_NAME} ${id}"/>`,
     '  <wps:cNvSpPr txBox="1"/>',
     "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${frame.x}" y="${y}"/><a:ext cx="${Math.max(1, frame.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
+    `    <a:xfrm><a:off x="${frame2.x}" y="${y}"/><a:ext cx="${Math.max(1, frame2.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     '    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',
     "    <a:noFill/>",
     "    <a:ln><a:noFill/></a:ln>",
@@ -28559,8 +28573,8 @@ var init_parser12 = __esm({
 function stereotype(el) {
   return el.techn ? `[${STEREOTYPE[el.category]}: ${el.techn}]` : `[${STEREOTYPE[el.category]}]`;
 }
-function wrapped2(text2, pt2, widthPx, fit, style3 = {}) {
-  return wrapText(text2, pxOf2(fit(pt2)), widthPx).map((line2) => ({ text: line2, pt: pt2, ...style3 }));
+function wrapped2(text2, pt3, widthPx, fit, style3 = {}) {
+  return wrapText(text2, pxOf2(fit(pt3)), widthPx).map((line2) => ({ text: line2, pt: pt3, ...style3 }));
 }
 function personHead(w) {
   const r = Math.min(Math.max(w * 0.23, 16), 56);
@@ -28568,8 +28582,8 @@ function personHead(w) {
 }
 function measureElement(el, fit) {
   const sections = [el.label, stereotype(el), el.description ?? ""];
-  const longestWord = Math.max(0, ...sections.flatMap((s, i) => s.split(/\s+/).map((word) => estimateTextWidth(word, pxOf2(fit([NAME_PT, STEREO_PT, DESCR_PT][i]))) * (i === 0 ? 1.08 : 1))));
-  const w = Math.max(ELEMENT_W, Math.ceil(longestWord) + 2 * ELEMENT_PAD_X);
+  const longestWord2 = Math.max(0, ...sections.flatMap((s, i) => s.split(/\s+/).map((word) => estimateTextWidth(word, pxOf2(fit([NAME_PT, STEREO_PT, DESCR_PT][i]))) * (i === 0 ? 1.08 : 1))));
+  const w = Math.max(ELEMENT_W, Math.ceil(longestWord2) + 2 * ELEMENT_PAD_X);
   const wrapW = w - 2 * ELEMENT_PAD_X;
   const lines5 = [
     ...wrapped2(el.label, NAME_PT, wrapW, fit, { bold: true }),
@@ -28735,7 +28749,7 @@ function translateC4DiagramToOoxml(chart, options = {}) {
   let s = scaledExtent(laid.canvasW, laid.canvasH, options).scale;
   for (let pass = 0; pass < 3 && s < 1; pass++) {
     const scale3 = s;
-    laid = layoutDiagram(chart, (pt2) => Math.max(pt2, scaledFontSizeHalfPt(halfPt2(pt2), scale3) / 2 / scale3));
+    laid = layoutDiagram(chart, (pt3) => Math.max(pt3, scaledFontSizeHalfPt(halfPt2(pt3), scale3) / 2 / scale3));
     const next = scaledExtent(laid.canvasW, laid.canvasH, options).scale;
     if (next === s)
       break;
@@ -28743,7 +28757,7 @@ function translateC4DiagramToOoxml(chart, options = {}) {
   }
   const { root, byId, elementsById, canvasW, canvasH } = laid;
   const S = (px2) => scalePt(px2, s);
-  const sz = (pt2) => scaledFontSizeHalfPt(halfPt2(pt2), s);
+  const sz = (pt3) => scaledFontSizeHalfPt(halfPt2(pt3), s);
   const nextId = createIdAllocator();
   const parts2 = [];
   if (chart.title) {
@@ -28854,9 +28868,9 @@ var init_translator10 = __esm({
     FRAME_DESCR_PT = 9;
     REL_PT = 9;
     TITLE_PT = 14;
-    pxOf2 = (pt2) => pt2 * 4 / 3;
-    lineH2 = (pt2) => Math.ceil(pxOf2(pt2) * 1.3);
-    halfPt2 = (pt2) => Math.round(pt2 * 2);
+    pxOf2 = (pt3) => pt3 * 4 / 3;
+    lineH2 = (pt3) => Math.ceil(pxOf2(pt3) * 1.3);
+    halfPt2 = (pt3) => Math.round(pt3 * 2);
     ELEMENT_W = 216;
     ELEMENT_PAD_X = 16;
     ELEMENT_PAD_Y = 10;
@@ -28872,7 +28886,7 @@ var init_translator10 = __esm({
     CANVAS_PAD2 = 24;
     DEFAULT_SHAPES_PER_ROW = 4;
     DEFAULT_BOUNDARIES_PER_ROW = 2;
-    asWritten = (pt2) => pt2;
+    asWritten = (pt3) => pt3;
     textHeight = (lines5, fit) => lines5.reduce((sum, l) => sum + lineH2(fit(l.pt)), 0);
     textWidth2 = (lines5, fit) => Math.max(0, ...lines5.map((l) => estimateTextWidth(l.text, pxOf2(fit(l.pt))) * (l.bold ? 1.08 : 1)));
     roundRectPreset = (w, h, radius) => `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${Math.round(Math.min(radius, Math.min(w, h) / 2) / Math.min(w, h) * 1e5)}"/></a:avLst></a:prstGeom>`;
@@ -29790,10 +29804,10 @@ var init_text = __esm({
 });
 
 // packages/core/dist/smartart/drawing.js
-function cycleBoxWidth(n2, frame = CYCLE_FRAME) {
-  let w = 0.3 * frame.cx;
-  const radius = (width) => (frame.cy - width) / 2;
-  while (w > 0.08 * frame.cx && 1.7 * w > 2 * radius(w) * Math.sin(Math.PI / Math.max(3, n2)))
+function cycleBoxWidth(n2, frame2 = CYCLE_FRAME) {
+  let w = 0.3 * frame2.cx;
+  const radius = (width) => (frame2.cy - width) / 2;
+  while (w > 0.08 * frame2.cx && 1.7 * w > 2 * radius(w) * Math.sin(Math.PI / Math.max(3, n2)))
     w *= 0.97;
   return w;
 }
@@ -29826,11 +29840,11 @@ function shapeXml(shape2, style3) {
   const lineWidth = profile.lineW;
   const line2 = isConn ? `<a:ln w="19050" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="${shape2.accent ?? "accent1"}"><a:shade val="60000"/></a:schemeClr></a:solidFill><a:prstDash val="solid"/></a:ln>` : isArrow ? "<a:ln><a:noFill/></a:ln>" : validateHexColor(shape2.line, "") ? `<a:ln w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="${validateHexColor(shape2.line, "")}"/></a:solidFill><a:prstDash val="solid"/></a:ln>` : `<a:ln w="${lineWidth}" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="lt1"/></a:solidFill><a:prstDash val="solid"/></a:ln>`;
   const effects = isArrow || shape2.line !== void 0 ? "<a:effectLst/>" : profile.effectIdx === 2 ? SHADOW : profile.effectIdx === 1 ? LIGHT_SHADOW : "<a:effectLst/>";
-  const colour = textColorOnFill(fill || void 0);
+  const colour2 = textColorOnFill(fill || void 0);
   const lnIdx = isConn ? 2 : isArrow ? 0 : profile.lnIdx;
   const fillIdx = isConn ? 0 : isArrow ? 1 : profile.fillIdx;
   const effectIdx = isArrow ? 0 : profile.effectIdx;
-  const styleXml = `<dsp:style><a:lnRef idx="${lnIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:lnRef><a:fillRef idx="${fillIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:fillRef><a:effectRef idx="${effectIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="${colour}"/></a:fontRef></dsp:style>`;
+  const styleXml = `<dsp:style><a:lnRef idx="${lnIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:lnRef><a:fillRef idx="${fillIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:fillRef><a:effectRef idx="${effectIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="${colour2}"/></a:fontRef></dsp:style>`;
   const sz = shape2.fontSize ?? 1800;
   const inset = Math.max(0, Math.round(sz / 100 * EMU_PER_PT * 0.15));
   const textBody = isArrow ? '<dsp:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></dsp:txBody>' : `<dsp:txBody><a:bodyPr spcFirstLastPara="0" vert="horz" wrap="square" lIns="${inset}" tIns="${inset}" rIns="${inset}" bIns="${inset}" numCol="1" spcCol="1270" anchor="ctr" anchorCtr="0"><a:noAutofit/></a:bodyPr><a:lstStyle/><a:p><a:pPr marL="0" lvl="0" indent="0" algn="ctr"><a:lnSpc><a:spcPct val="90000"/></a:lnSpc><a:spcBef><a:spcPct val="0"/></a:spcBef><a:spcAft><a:spcPct val="35000"/></a:spcAft><a:buNone/></a:pPr>${paragraphRunsXml(shape2.text ?? [], ` sz="${sz}" kern="1200"`)}</a:p></dsp:txBody>`;
@@ -29856,22 +29870,22 @@ function buildDiagramDrawingXml(shapes2, style3 = "simple", scale3 = 1) {
   const drawn = scale3 === 1 ? shapes2 : shapes2.map((shape2) => scaleShape(shape2, scale3));
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dsp:drawing xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" xmlns:dsp="http://schemas.microsoft.com/office/drawing/2008/diagram" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><dsp:spTree><dsp:nvGrpSpPr><dsp:cNvPr id="0" name=""/><dsp:cNvGrpSpPr/></dsp:nvGrpSpPr><dsp:grpSpPr/>' + drawn.map((shape2) => shapeXml(shape2, style3)).join("") + "</dsp:spTree></dsp:drawing>";
 }
-function textFits(labels, cx, cy, size2) {
+function textFits(labels, cx, cy, size3) {
   const widthPt = cx / EMU_PER_PT;
   const heightPt = cy / EMU_PER_PT;
   const lineSets = labels.map(textLines);
   const words = lineSets.flatMap((lines6) => lines6.flatMap((l) => l.split(/\s+/)));
-  const longestWord = Math.max(1, ...words.map((w) => w.length));
+  const longestWord2 = Math.max(1, ...words.map((w) => w.length));
   const maxLines = Math.max(3, ...lineSets.map((lines6) => lines6.length));
-  const usable = widthPt - 2 * size2 * 0.3;
-  const perLine = Math.max(1, Math.floor(usable / (size2 * 0.55)));
+  const usable = widthPt - 2 * size3 * 0.3;
+  const perLine = Math.max(1, Math.floor(usable / (size3 * 0.55)));
   const lines5 = Math.max(1, ...lineSets.map((ls) => ls.reduce((sum, l) => sum + Math.max(1, Math.ceil(l.length / perLine)), 0)));
-  return longestWord <= perLine && lines5 <= maxLines && lines5 * size2 * 1.1 <= heightPt;
+  return longestWord2 <= perLine && lines5 <= maxLines && lines5 * size3 * 1.1 <= heightPt;
 }
 function fitFontSize(labels, cx, cy, minPt = 10) {
-  for (let size2 = 24; size2 > minPt; size2 -= 1) {
-    if (textFits(labels, cx, cy, size2))
-      return size2 * 100;
+  for (let size3 = 24; size3 > minPt; size3 -= 1) {
+    if (textFits(labels, cx, cy, size3))
+      return size3 * 100;
   }
   return minPt * 100;
 }
@@ -30048,7 +30062,7 @@ function deepTreeShapes(root, style3 = "simple", direction = "TD", compact = fal
   }
   const crossTotal = horizontal2 ? totalSpan * boxCross : FW;
   const flowTotal = boxFlow * levels;
-  const frame = horizontal2 ? { cx: Math.round(flowTotal), cy: Math.round(crossTotal) } : { cx: FW, cy: Math.round(flowTotal) };
+  const frame2 = horizontal2 ? { cx: Math.round(flowTotal), cy: Math.round(crossTotal) } : { cx: FW, cy: Math.round(flowTotal) };
   const originCross = (crossTotal - totalSpan * boxCross) / 2;
   const boxW = horizontal2 ? boxFlow : boxCross;
   const boxH = horizontal2 ? boxCross : boxFlow;
@@ -30165,16 +30179,16 @@ function deepTreeShapes(root, style3 = "simple", direction = "TD", compact = fal
       emit(child3, level + 1, { midCross, flowEnd: f + boxFlow });
   };
   emit(root, 0, void 0);
-  return { shapes: shapes2, frame };
+  return { shapes: shapes2, frame: frame2 };
 }
 function cycleShapes(nodes, transIds, style3 = "simple") {
-  const frame = CYCLE_FRAME;
+  const frame2 = CYCLE_FRAME;
   const n2 = nodes.length;
-  const w = cycleBoxWidth(n2, frame);
+  const w = cycleBoxWidth(n2, frame2);
   const h = 0.6 * w;
-  const radius = (frame.cy - h) / 2;
+  const radius = (frame2.cy - h) / 2;
   const font = fitNodeFont(nodes, w, h);
-  const point = (angle, r) => ({ x: frame.cx / 2 + r * Math.sin(angle), y: frame.cy / 2 - r * Math.cos(angle) });
+  const point = (angle, r) => ({ x: frame2.cx / 2 + r * Math.sin(angle), y: frame2.cy / 2 - r * Math.cos(angle) });
   const shapes2 = [];
   nodes.forEach((node3, i) => {
     const centre3 = point(2 * Math.PI * i / n2, radius);
@@ -30545,14 +30559,14 @@ function generateDeepTree(flowchart2, options = {}) {
     seen.add(n2.id);
     const label = incomingLabel.get(n2.id);
     const childNodes = flowchart2.edges.filter((e) => e.from === n2.id).map((e) => byId.get(e.to)).filter((c) => c !== void 0 && !seen.has(c.id));
-    const pt2 = newId2();
+    const pt3 = newId2();
     const model = {
       id: "",
       // box presentation point, assigned in the second pass
       text: boxText2(n2, label),
       ...nodeGeom(n2) ? { geom: nodeGeom(n2) } : {},
       ...n2.fill ? { fill: n2.fill } : {},
-      pt: pt2,
+      pt: pt3,
       pRoot: "",
       pChildren: "",
       parOf: "",
@@ -30610,14 +30624,14 @@ function generateDeepTree(flowchart2, options = {}) {
   }
   const withDrawing = options.drawing === true;
   const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS4}" xmlns:a="${A_NS4}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="hierarchy" qsTypeId="urn:md2nativedocx/smartart-quickstyle/tree1" qsCatId="simple" csTypeId="urn:md2nativedocx/smartart-colors/tree1" csCatId="accent1"/></dgm:pt>` + contentPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOfCxns.join("")}${presOfCxns.join("")}${presParOfCxns.join("")}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
-  const { shapes: shapes2, frame } = deepTreeShapes(root, style3, flowchart2.direction, compact);
+  const { shapes: shapes2, frame: frame2 } = deepTreeShapes(root, style3, flowchart2.direction, compact);
   return {
     dataXml: xml,
     layoutXml,
     colorsXml: style3 === "simple" ? TREE_COLORS_XML : buildColorsXml(style3, "urn:md2nativedocx/smartart-colors/tree1", ["node1", "node2", "parChTrans1D2"]),
     styleXml: style3 === "simple" ? TREE_STYLE_XML : buildStyleXml(style3, "urn:md2nativedocx/smartart-quickstyle/tree1", ["node1", "node2", "parChTrans1D2"]),
     ...withDrawing ? { drawingXml: buildDiagramDrawingXml(shapes2, style3, options.drawingScale) } : {},
-    frame
+    frame: frame2
   };
 }
 var DGM_NS4, A_NS4, R_NS, TREE_DEEP_LAYOUT_URN, SHAPE, BOX_MARGINS, BOX_RULE, HIER_VARS, TREE_DEEP_LAYOUT_XML, DEEP_DIRECTION, TREE_DEEP_COMPACT_LAYOUT_URN, ALL_CHILDREN_LEAVES, CONN_PARAMS, TREE_DEEP_COMPACT_LAYOUT_XML;
@@ -31893,7 +31907,7 @@ function parsePlantUmlGantt(source) {
     }
     return d;
   };
-  const spans = /* @__PURE__ */ new Map();
+  const spans2 = /* @__PURE__ */ new Map();
   const unknown2 = /* @__PURE__ */ new Set();
   const instantDay = (i) => {
     if (i.kind === "day")
@@ -31903,7 +31917,7 @@ function parsePlantUmlGantt(source) {
       unknown2.add(i.name);
       return null;
     }
-    const span = spans.get(target);
+    const span = spans2.get(target);
     if (!span)
       return void 0;
     const base = i.edge === "start" ? span.s : span.e;
@@ -31963,7 +31977,7 @@ function parsePlantUmlGantt(source) {
       pending.delete(task);
       progress = true;
       if (span !== null && !tooFar(span.s) && !tooFar(span.e))
-        spans.set(task, span);
+        spans2.set(task, span);
       else if (span !== null)
         warnings.push(`Task more than a hundred years away from the start, left out: ${task.text}`);
     }
@@ -31977,7 +31991,7 @@ function parsePlantUmlGantt(source) {
   const date = (day) => new Date(day * MS_PER_DAY);
   const ganttTasks = [];
   for (const task of tasks) {
-    const span = spans.get(task);
+    const span = spans2.get(task);
     if (!span || task.deleted)
       continue;
     const tags = [];
@@ -32009,7 +32023,7 @@ function parsePlantUmlGantt(source) {
     ganttTasks.push({ id: `marker-${ganttTasks.length}`, text: marker.text, start: date(day), end: date(day), tags: ["vert"] });
   }
   const shadedDays2 = [];
-  const placed2 = [...spans.values()];
+  const placed2 = [...spans2.values()];
   if (placed2.length > 0) {
     const first2 = Math.min(...placed2.map((p) => p.s));
     const last = Math.max(...placed2.map((p) => p.e + 1));
@@ -32624,10 +32638,10 @@ var init_parser15 = __esm({
         return inner;
       }
       /** Skip to the matching closer of a group that is too deep (or to the end of the rule). */
-      skipGroup(open, closer) {
+      skipGroup(open2, closer) {
         let level = 1;
         while (this.pos < this.toks.length && !this.isP(";")) {
-          if (this.isP(open))
+          if (this.isP(open2))
             level++;
           else if (this.isP(closer) && --level === 0) {
             this.pos++;
@@ -33405,13 +33419,13 @@ function sliceShape(id, x, y, d, fill, startDeg, endDeg, full, lineEmu) {
   ].join("\n");
 }
 function textBox4(id, x, y, w, h, text2, sizeHalfPt, color, jc, bold, scale3) {
-  const frame = unwrappedTextFrame(x, w, jc);
+  const frame2 = unwrappedTextFrame(x, w, jc);
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="${LABEL_NAME} ${id}"/>`,
     '  <wps:cNvSpPr txBox="1"/>',
     "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${frame.x}" y="${y}"/><a:ext cx="${Math.max(1, frame.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
+    `    <a:xfrm><a:off x="${frame2.x}" y="${y}"/><a:ext cx="${Math.max(1, frame2.w)}" cy="${Math.max(1, h)}"/></a:xfrm>`,
     '    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',
     "    <a:noFill/>",
     "    <a:ln><a:noFill/></a:ln>",
@@ -33425,13 +33439,13 @@ function textBox4(id, x, y, w, h, text2, sizeHalfPt, color, jc, bold, scale3) {
     "</wps:wsp>"
   ].join("\n");
 }
-function swatch(id, x, y, size2, fill) {
+function swatch(id, x, y, size3, fill) {
   return [
     "<wps:wsp>",
     `  <wps:cNvPr id="${id}" name="Legend ${id}"/>`,
     "  <wps:cNvSpPr/>",
     "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${size2}" cy="${size2}"/></a:xfrm>`,
+    `    <a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${size3}" cy="${size3}"/></a:xfrm>`,
     '    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',
     `    <a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>`,
     "    <a:ln><a:noFill/></a:ln>",
@@ -33553,8 +33567,8 @@ function titleXml(text2, sizeHundredthsPt = 1400) {
 }
 function solidSpPr(fill, line2, alphaPercent) {
   const fillXml2 = fill === void 0 ? "<a:noFill/>" : `<a:solidFill><a:srgbClr val="${fill}">${alphaPercent === void 0 ? "" : `<a:alpha val="${alphaPercent * 1e3}"/>`}</a:srgbClr></a:solidFill>`;
-  const lineXml = line2 === void 0 ? "" : `<a:ln w="28575"><a:solidFill><a:srgbClr val="${line2}"/></a:solidFill></a:ln>`;
-  return `<c:spPr>${fillXml2}${lineXml}</c:spPr>`;
+  const lineXml3 = line2 === void 0 ? "" : `<a:ln w="28575"><a:solidFill><a:srgbClr val="${line2}"/></a:solidFill></a:ln>`;
+  return `<c:spPr>${fillXml2}${lineXml3}</c:spPr>`;
 }
 function chartSpace(plotAreaXml, opts) {
   const hasTitle = opts.title !== void 0 && opts.title !== "";
@@ -33848,11 +33862,11 @@ function parseItem(line2) {
     meta = rest.slice(at + 2, rest.trimEnd().length - 1);
     rest = rest.slice(0, at).trim();
   }
-  const open = rest.indexOf("[");
+  const open2 = rest.indexOf("[");
   const close = rest.lastIndexOf("]");
-  if (open >= 0 && close > open) {
-    const title = rest.slice(open + 1, close).trim();
-    const id = rest.slice(0, open).trim();
+  if (open2 >= 0 && close > open2) {
+    const title = rest.slice(open2 + 1, close).trim();
+    const id = rest.slice(0, open2).trim();
     if (title.length === 0)
       return void 0;
     return { id: id || title, title, meta };
@@ -35074,9 +35088,9 @@ function translateRadarToOoxml(chart, options = {}) {
   const cx = R + LABEL_ROOM;
   const cy = topMargin + R + 40;
   const emu = (v) => scalePt3(v, s);
-  const pt2 = (x, y) => ({ x: emu(x), y: emu(y) });
+  const pt3 = (x, y) => ({ x: emu(x), y: emu(y) });
   const angle = (i) => -Math.PI / 2 + i * 2 * Math.PI / n2;
-  const at = (i, radius) => pt2(cx + Math.cos(angle(i)) * radius, cy + Math.sin(angle(i)) * radius);
+  const at = (i, radius) => pt3(cx + Math.cos(angle(i)) * radius, cy + Math.sin(angle(i)) * radius);
   const thin = scaledLineWidthEmu(9525, s);
   const mid = scaledLineWidthEmu(28575, s);
   const parts2 = [];
@@ -35093,7 +35107,7 @@ function translateRadarToOoxml(chart, options = {}) {
     }
   }
   chart.axes.forEach((axis2, i) => {
-    parts2.push(pathShape(nextId(), [pt2(cx, cy), at(i, R)], false, void 0, 0, AXIS, thin));
+    parts2.push(pathShape(nextId(), [pt3(cx, cy), at(i, R)], false, void 0, 0, AXIS, thin));
     const w = Math.ceil(estimateTextWidth(axis2.label, FONT_PX8)) + 12;
     const ux = Math.cos(angle(i));
     const uy = Math.sin(angle(i));
@@ -35101,9 +35115,9 @@ function translateRadarToOoxml(chart, options = {}) {
     const ly = cy + uy * (R + 12) - 10 + uy * 6;
     parts2.push(text2(lx, ly, w, 20, axis2.label, {}));
   });
-  chart.curves.forEach((curve, ci) => {
+  chart.curves.forEach((curve2, ci) => {
     const color = PALETTE6[ci % PALETTE6.length] ?? "4472C4";
-    const ring = curve.values.map((v, i) => {
+    const ring = curve2.values.map((v, i) => {
       const frac = Math.min(1, Math.max(0, (v - chart.min) / (chart.max - chart.min)));
       return at(i, R * frac);
     });
@@ -35111,10 +35125,10 @@ function translateRadarToOoxml(chart, options = {}) {
   });
   if (showLegend) {
     const lx = cx + R + LABEL_ROOM + 10;
-    chart.curves.forEach((curve, ci) => {
+    chart.curves.forEach((curve2, ci) => {
       const color = PALETTE6[ci % PALETTE6.length] ?? "4472C4";
       const y = cy - R + ci * 26;
-      parts2.push(boxShape(nextId(), emu(lx), emu(y + 4), emu(14), emu(14), [], { fill: color, color: "000000" }, FONT_PX8, s), text2(lx + 20, y, LEGEND_W - 20, 22, curve.label, { align: "left" }));
+      parts2.push(boxShape(nextId(), emu(lx), emu(y + 4), emu(14), emu(14), [], { fill: color, color: "000000" }, FONT_PX8, s), text2(lx + 20, y, LEGEND_W - 20, 22, curve2.label, { align: "left" }));
     });
   }
   return wrapDrawingCanvas(parts2.join("\n"), canvasW, canvasH, nextId(), chart.title ?? "Radar chart", options);
@@ -35148,11 +35162,11 @@ function translateRadarToChart(chart, chartId, options = {}) {
   const embedWorkbook = options.embedWorkbook === true;
   const labels = chart.axes.map((a) => a.label);
   const last = labels.length + 1;
-  const series = chart.curves.map((curve, i) => {
+  const series = chart.curves.map((curve2, i) => {
     const color = SERIES_PALETTE[i % SERIES_PALETTE.length] ?? "4472C4";
     const column = columnLetters(i + 1);
-    return `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx>${strRef(`${SHEET_NAME}!$${column}$1`, [curve.label])}</c:tx>` + // Mermaid fills each curve with a translucent colour and a solid outline.
-    solidSpPr(color, color, 35) + `<c:cat>${strRef(`${SHEET_NAME}!$A$2:$A$${last}`, labels)}</c:cat><c:val>${numRef(`${SHEET_NAME}!$${column}$2:$${column}$${last}`, curve.values)}</c:val></c:ser>`;
+    return `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx>${strRef(`${SHEET_NAME}!$${column}$1`, [curve2.label])}</c:tx>` + // Mermaid fills each curve with a translucent colour and a solid outline.
+    solidSpPr(color, color, 35) + `<c:cat>${strRef(`${SHEET_NAME}!$A$2:$A$${last}`, labels)}</c:cat><c:val>${numRef(`${SHEET_NAME}!$${column}$2:$${column}$${last}`, curve2.values)}</c:val></c:ser>`;
   }).join("");
   const majorUnit = (chart.max - chart.min) / Math.max(1, chart.ticks);
   const plotArea2 = `<c:plotArea><c:layout/><c:radarChart><c:radarStyle val="filled"/><c:varyColors val="0"/>${series}<c:axId val="${CAT_AX}"/><c:axId val="${VAL_AX}"/></c:radarChart><c:catAx><c:axId val="${CAT_AX}"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="${VAL_AX}"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx><c:valAx><c:axId val="${VAL_AX}"/><c:scaling><c:orientation val="minMax"/><c:max val="${chart.max}"/><c:min val="${chart.min}"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/><c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="cross"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="${CAT_AX}"/><c:crosses val="autoZero"/><c:crossBetween val="between"/><c:majorUnit val="${majorUnit}"/></c:valAx></c:plotArea>`;
@@ -35299,13 +35313,13 @@ function translateIshikawaToOoxml(diagram, options = {}) {
   const canvasH = spineY + bottomH + PAD10;
   const { scale: s } = scaledExtent(canvasW, canvasH, options);
   const emu = (v) => scalePt3(v, s);
-  const pt2 = (x2, y) => ({ x: emu(x2), y: emu(y) });
+  const pt3 = (x2, y) => ({ x: emu(x2), y: emu(y) });
   const thin = scaledLineWidthEmu(9525, s);
   const bone = scaledLineWidthEmu(22225, s);
   const spine = scaledLineWidthEmu(38100, s);
   const parts2 = [];
   const spineEndX = PAD10 + bodyW;
-  parts2.push(pathShape(nextId(), [pt2(PAD10, spineY), pt2(spineEndX, spineY)], false, void 0, 0, "404040", spine));
+  parts2.push(pathShape(nextId(), [pt3(PAD10, spineY), pt3(spineEndX, spineY)], false, void 0, 0, "404040", spine));
   parts2.push(boxShape(nextId(), emu(spineEndX), emu(spineY - EFFECT_H / 2), emu(effectW), emu(EFFECT_H), [diagram.effect], { fill: "404040", color: "FFFFFF", bold: true, noWrap: true }, FONT_PX9 + 1, s));
   const drawCategory = (cat, idx, colX, colW, up, regionH, slant) => {
     const color = PALETTE7[idx % PALETTE7.length] ?? "4472C4";
@@ -35315,7 +35329,7 @@ function translateIshikawaToOoxml(diagram, options = {}) {
     const headW = Math.ceil(estimateTextWidth(cat.label, FONT_PX9)) + 24;
     const headY = up ? spineY - regionH : spineY + regionH - HEAD_H;
     const boneStartY = up ? headY + HEAD_H : headY;
-    parts2.push(pathShape(nextId(), [pt2(boneX0, boneStartY), pt2(boneX1, spineY)], false, void 0, 0, color, bone));
+    parts2.push(pathShape(nextId(), [pt3(boneX0, boneStartY), pt3(boneX1, spineY)], false, void 0, 0, color, bone));
     parts2.push(boxShape(nextId(), emu(boneX0 - headW / 2), emu(headY), emu(headW), emu(HEAD_H), [cat.label], { fill: color, color: "FFFFFF", bold: true, noWrap: true }, FONT_PX9, s));
     cat.causes.forEach((cause, r) => {
       const rowY = boneStartY - dir * (r + 0.5) * ROW_H6;
@@ -35323,7 +35337,7 @@ function translateIshikawaToOoxml(diagram, options = {}) {
       const bx = boneX0 + (boneX1 - boneX0) * f;
       const w = Math.ceil(estimateTextWidth(cause.label, FONT_PX9)) + 14;
       const right = bx - 8 - (cause.depth - 1) * INDENT2;
-      parts2.push(boxShape(nextId(), emu(right - w), emu(rowY - ROW_H6 / 2), emu(w), emu(ROW_H6), [cause.label], cause.depth > 1 ? { color: "595959", italic: true, align: "right", noWrap: true } : { color: "000000", align: "right", noWrap: true }, FONT_PX9, s), pathShape(nextId(), [pt2(right, rowY), pt2(bx, rowY)], false, void 0, 0, tint(color, 0.35), thin));
+      parts2.push(boxShape(nextId(), emu(right - w), emu(rowY - ROW_H6 / 2), emu(w), emu(ROW_H6), [cause.label], cause.depth > 1 ? { color: "595959", italic: true, align: "right", noWrap: true } : { color: "000000", align: "right", noWrap: true }, FONT_PX9, s), pathShape(nextId(), [pt3(right, rowY), pt3(bx, rowY)], false, void 0, 0, tint(color, 0.35), thin));
     });
   };
   let x = PAD10;
@@ -35507,12 +35521,12 @@ function parseXyChartSource(text2) {
       for (const item of items.slice(0, MAX_POINTS)) {
         const cut = item.search(/\s/);
         const numText = cut < 0 ? item : item.slice(0, cut);
-        const labelText = cut < 0 ? "" : item.slice(cut).trim();
+        const labelText2 = cut < 0 ? "" : item.slice(cut).trim();
         const n2 = Number(numText);
         if (numText === "" || !Number.isFinite(n2))
           bad++;
         values.push(Number.isFinite(n2) ? n2 : 0);
-        labels.push(labelText.length > 0 ? unquote3(labelText) : void 0);
+        labels.push(labelText2.length > 0 ? unquote3(labelText2) : void 0);
       }
       if (bad > 0)
         warnings.push(`${bad} non-numeric value(s) in a ${keyword} series were replaced by 0.`);
@@ -35596,7 +35610,7 @@ function translateXyChartToOoxml(chart, options = {}) {
   const canvasH = top + plotH + bottomLabels + (belowTitle ? AXIS_TITLE_H : 0) + PAD11;
   const { scale: s } = scaledExtent(canvasW, canvasH, options);
   const emu = (v) => scalePt3(v, s);
-  const pt2 = (x, y) => ({ x: emu(x), y: emu(y) });
+  const pt3 = (x, y) => ({ x: emu(x), y: emu(y) });
   const thin = scaledLineWidthEmu(9525, s);
   const lineW = scaledLineWidthEmu(28575, s);
   const vFrac = (v) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
@@ -35627,7 +35641,7 @@ function translateXyChartToOoxml(chart, options = {}) {
   ticks.forEach((v, i) => {
     const a = place2(0, vFrac(v));
     const b = place2(1, vFrac(v));
-    parts2.push(pathShape(nextId(), [pt2(a.x, a.y), pt2(b.x, b.y)], false, void 0, 0, GRID2, thin));
+    parts2.push(pathShape(nextId(), [pt3(a.x, a.y), pt3(b.x, b.y)], false, void 0, 0, GRID2, thin));
     const label = tickLabels[i] ?? "";
     if (horizontal2)
       parts2.push(text2(a.x - 30, top + plotH + 4, 60, 18, label, {}));
@@ -35671,7 +35685,7 @@ function translateXyChartToOoxml(chart, options = {}) {
     const color = PALETTE8[si % PALETTE8.length] ?? "4472C4";
     const pts = ser.values.map((v, i) => place2(bandCentre(i), vFrac(v)));
     if (pts.length >= 2)
-      parts2.push(pathShape(nextId(), pts.map((p) => pt2(p.x, p.y)), false, void 0, 0, color, lineW));
+      parts2.push(pathShape(nextId(), pts.map((p) => pt3(p.x, p.y)), false, void 0, 0, color, lineW));
     pts.forEach((p, i) => {
       parts2.push(boxShape(nextId(), emu(p.x - 3), emu(p.y - 3), emu(6), emu(6), [], { fill: color, color: "000000" }, FONT_PX10, s));
       const label = ser.labels[i];
@@ -35681,7 +35695,7 @@ function translateXyChartToOoxml(chart, options = {}) {
       }
     });
   });
-  const baseline = horizontal2 ? [pt2(left, top), pt2(left, top + plotH)] : [pt2(left, top + plotH), pt2(left + plotW, top + plotH)];
+  const baseline = horizontal2 ? [pt3(left, top), pt3(left, top + plotH)] : [pt3(left, top + plotH), pt3(left + plotW, top + plotH)];
   parts2.push(pathShape(nextId(), baseline, false, void 0, 0, AXIS2, lineW));
   if (belowTitle)
     parts2.push(text2(left, top + plotH + bottomLabels, plotW, AXIS_TITLE_H, belowTitle, { bold: true }));
@@ -35890,10 +35904,10 @@ function readToken(s, pos) {
     i += sm[0].length;
   }
   let cls;
-  const cm = s.slice(i).match(/^:::([A-Za-z0-9_-]+)/);
-  if (cm) {
-    cls = cm[1];
-    i += cm[0].length;
+  const cm2 = s.slice(i).match(/^:::([A-Za-z0-9_-]+)/);
+  if (cm2) {
+    cls = cm2[1];
+    i += cm2[0].length;
   }
   const cell = { id, ...label !== void 0 ? { label } : {}, shape: shape2, span, ...cls ? { cls } : {} };
   if (arrow2) {
@@ -35955,14 +35969,14 @@ function parseBlockSource(text2) {
       return void 0;
     }
     count++;
-    const isSpace = t.id === "space" && t.label === void 0;
-    const cell = newCell(isSpace ? "space" : "block", isSpace ? void 0 : t.id, t.label ?? t.id, t.shape, t.span);
-    if (t.label !== void 0 && !isSpace)
+    const isSpace2 = t.id === "space" && t.label === void 0;
+    const cell = newCell(isSpace2 ? "space" : "block", isSpace2 ? void 0 : t.id, t.label ?? t.id, t.shape, t.span);
+    if (t.label !== void 0 && !isSpace2)
       Object.assign(cell, richLabel(t.label));
     if (t.arrowDirections)
       cell.arrowDirections = t.arrowDirections;
     current().children.push(cell);
-    if (!isSpace)
+    if (!isSpace2)
       byId.set(t.id, cell);
     return cell;
   };
@@ -36568,7 +36582,7 @@ function translateSankeyToOoxml(diagram, options = {}) {
     const y1 = inPort.get(l) ?? b.y;
     a.outY += th;
     const xm = (x0 + x1) / 2;
-    const curve = (ya, yb) => Array.from({ length: CURVE_STEPS + 1 }, (_, i) => {
+    const curve2 = (ya, yb) => Array.from({ length: CURVE_STEPS + 1 }, (_, i) => {
       const t = i / CURVE_STEPS;
       const u2 = 1 - t;
       return {
@@ -36576,8 +36590,8 @@ function translateSankeyToOoxml(diagram, options = {}) {
         y: u2 * u2 * u2 * ya + 3 * u2 * u2 * t * ya + 3 * u2 * t * t * yb + t * t * t * yb
       };
     });
-    const top = curve(y0, y1);
-    const bottom = curve(y0 + th, y1 + th).reverse();
+    const top = curve2(y0, y1);
+    const bottom = curve2(y0 + th, y1 + th).reverse();
     const color = PALETTE9[a.index % PALETTE9.length];
     parts2.push(pathShape(nextId(), [...top, ...bottom].map((p) => ({ x: emu(p.x), y: emu(p.y) })), true, color, 45, color, thin));
   }
@@ -36702,10 +36716,10 @@ function parseWardleySource(text2) {
       }
       if (m = line2.match(/^component\s+(.+)$/i)) {
         const body2 = m[1] ?? "";
-        const open = body2.indexOf("[");
+        const open2 = body2.indexOf("[");
         const single = SINGLE.exec(body2);
         const e = single ? toPercent(Number(single[1])) : void 0;
-        const name = unquote5(open === -1 ? body2 : body2.slice(0, open));
+        const name = unquote5(open2 === -1 ? body2 : body2.slice(0, open2));
         if (e === void 0 || name === "") {
           warnings.push(`Pipeline component ignored (bad or out-of-range [evolution]): ${line2}`);
           continue;
@@ -37158,7 +37172,7 @@ function parseEventModelingSource(text2) {
       const reset = m[1].startsWith("r");
       const { namespace, name } = splitName(m[4]);
       const rest = m[5] ?? "";
-      const frame = {
+      const frame2 = {
         id: m[2],
         reset,
         kind: KINDS2[m[3]],
@@ -37166,29 +37180,29 @@ function parseEventModelingSource(text2) {
         sources: []
       };
       if (namespace)
-        frame.namespace = namespace;
+        frame2.namespace = namespace;
       let tail = rest.trim();
       for (let src = /^->>\s*(\d{1,3})\s*/.exec(tail); src; src = /^->>\s*(\d{1,3})\s*/.exec(tail)) {
         if (!full("links", links, MAX_LINKS5)) {
-          frame.sources.push(src[1]);
+          frame2.sources.push(src[1]);
           links++;
         }
         tail = tail.slice(src[0].length);
       }
       const ref = /^\[\[\s*([_a-zA-Z][\w.]*)\s*\]\]/.exec(tail);
       if (ref) {
-        frame.dataRef = ref[1];
+        frame2.dataRef = ref[1];
         tail = tail.slice(ref[0].length).trim();
       }
       if (tail.length > 0) {
         const value = tail.replace(/^`(?:json|jsobj|figma|salt|uri|md|html|text)`\s*/, "");
         if (/^(?:\{.*\}|".*"|'.*')$/.test(value))
-          frame.inlineData = value.slice(0, MAX_BLOCK_CHARS);
+          frame2.inlineData = value.slice(0, MAX_BLOCK_CHARS);
         else
           warnings.push(`Unsupported trailing text ignored: ${line2}`);
       }
       if (!full("frames", ast.frames.length, MAX_FRAMES))
-        ast.frames.push(frame);
+        ast.frames.push(frame2);
     } else if ((m = line2.match(/^data\s+([_a-zA-Z][\w.]*)\s*(.*)$/)) && opensBlock(m[2] ?? "")) {
       block2 = { kind: "data", key: m[1], lines: [] };
     } else if ((m = line2.match(/^note\s+(\d{1,3})\s*(.*)$/)) && opensBlock(m[2] ?? "")) {
@@ -37269,8 +37283,8 @@ var init_parser29 = __esm({
 });
 
 // packages/core/dist/diagrams/event-modeling/translator.js
-function dataLines(frame, ast) {
-  const raw2 = (frame.dataRef !== void 0 ? ast.data.get(frame.dataRef) : void 0) ?? frame.inlineData;
+function dataLines(frame2, ast) {
+  const raw2 = (frame2.dataRef !== void 0 ? ast.data.get(frame2.dataRef) : void 0) ?? frame2.inlineData;
   if (raw2 === void 0)
     return [];
   const flat = raw2.replace(/\s+/g, " ").trim();
@@ -37558,8 +37572,8 @@ function bareBlock(node3) {
     case "repeat": {
       if (node3.max === 0)
         return sequence([]);
-      const loop = oneOrMore(block(node3.element), repeatBounds(node3.min, node3.max));
-      return node3.min === 0 ? optional(loop) : loop;
+      const loop2 = oneOrMore(block(node3.element), repeatBounds(node3.min, node3.max));
+      return node3.min === 0 ? optional(loop2) : loop2;
     }
   }
 }
@@ -37719,7 +37733,7 @@ function translateRailroadToOoxml(diagram, options = {}) {
   const { scale: s } = scaledExtent(layout2.width, layout2.height, options);
   const emu = (v) => scalePt3(v, s);
   const parts2 = [];
-  const text2 = (t, style3, pt2) => boxShape(nextId(), emu(t.x), emu(t.y), emu(t.w), emu(t.h), [t.text], style3, fontArg(pt2), s);
+  const text2 = (t, style3, pt3) => boxShape(nextId(), emu(t.x), emu(t.y), emu(t.w), emu(t.h), [t.text], style3, fontArg(pt3), s);
   const note3 = (b) => boxShape(nextId(), emu(b.x), emu(b.y), emu(b.w), emu(b.h), b.text.split("\n"), STYLES.note, fontArg(RAILROAD_FONT_PT.note), s);
   if (layout2.title)
     parts2.push(text2(layout2.title, { color: "000000", bold: true, align: "left", noWrap: true }, RAILROAD_FONT_PT.title));
@@ -37757,7 +37771,7 @@ var init_translator28 = __esm({
     };
     TRACK_EMU = 15875;
     KAPPA = 0.5522847498;
-    fontArg = (pt2) => pt2 + 2;
+    fontArg = (pt3) => pt3 + 2;
   }
 });
 
@@ -37940,11 +37954,11 @@ function parseSequenceSource(text2) {
       declare(id, void 0, false);
       push({ type: m[1], actor: id });
     } else if (m = line2.match(/^note\s+(left of|right of|over)\s+([^:]+):(.*)$/i)) {
-      const placement = m[1].toLowerCase().startsWith("left") ? "left" : m[1].toLowerCase().startsWith("right") ? "right" : "over";
+      const placement2 = m[1].toLowerCase().startsWith("left") ? "left" : m[1].toLowerCase().startsWith("right") ? "right" : "over";
       const actors = m[2].split(",").map((a) => a.trim()).filter((a) => a.length > 0);
       for (const a of actors)
         declare(a, void 0, false);
-      push({ type: "note", placement, actors: placement === "over" ? actors.slice(0, 2) : actors.slice(0, 1), text: cleanText2(m[3]) });
+      push({ type: "note", placement: placement2, actors: placement2 === "over" ? actors.slice(0, 2) : actors.slice(0, 1), text: cleanText2(m[3]) });
     } else if ((m = line2.match(/^box\b\s*(.*)$/)) && !splitArrow(line2.split(":")[0])) {
       openBox = { ...parseBoxHeader(m[1]), participants: [] };
       (ast.boxes ??= []).push(openBox);
@@ -38025,10 +38039,10 @@ function parseSequenceSource(text2) {
       warnings.push(`Unsupported line ignored: ${line2}`);
     }
   }
-  const open = stack.filter((s) => s === "block").length;
-  if (open > 0) {
-    warnings.push(`${open} block(s) were never closed with \`end\`; closed automatically.`);
-    for (let i = 0; i < open; i++)
+  const open2 = stack.filter((s) => s === "block").length;
+  if (open2 > 0) {
+    warnings.push(`${open2} block(s) were never closed with \`end\`; closed automatically.`);
+    for (let i = 0; i < open2; i++)
       push({ type: "blockEnd" });
   }
   return { ast, warnings };
@@ -38320,9 +38334,9 @@ function parsePlantUmlSequence(source) {
     } else if (/^\.\.\./.test(line2) || /^\|\|\d*\|*$/.test(line2)) {
     } else if ((m = line2.match(/^box\b\s*(.*)$/i)) && !/^box\s*[-<]/i.test(line2)) {
       const header = m[1].trim();
-      const colour = /(?:^|\s)#(\w+)\s*$/.exec(header);
-      const fill = colour ? parseHexColor(colour[1]) : null;
-      openBox = { label: text(unquote6(colour ? header.slice(0, colour.index) : header)), ...fill ? { color: fill } : {}, participants: [] };
+      const colour2 = /(?:^|\s)#(\w+)\s*$/.exec(header);
+      const fill = colour2 ? parseHexColor(colour2[1]) : null;
+      openBox = { label: text(unquote6(colour2 ? header.slice(0, colour2.index) : header)), ...fill ? { color: fill } : {}, participants: [] };
       (ast.boxes ??= []).push(openBox);
       stack.push("box");
     } else if (/^end\s*box$/i.test(line2)) {
@@ -38402,10 +38416,10 @@ function parsePlantUmlSequence(source) {
   }
   if (multi)
     warnings.push("A multi-line block (`note`, `ref`, `legend`, ...) was never closed; its text was dropped.");
-  const open = stack.filter((s) => s === "group").length;
-  if (open > 0) {
-    warnings.push(`${open} group(s) were never closed with \`end\`; closed automatically.`);
-    for (let i = 0; i < open; i++)
+  const open2 = stack.filter((s) => s === "group").length;
+  if (open2 > 0) {
+    warnings.push(`${open2} group(s) were never closed with \`end\`; closed automatically.`);
+    for (let i = 0; i < open2; i++)
       push({ type: "blockEnd" });
   }
   const first2 = ast.participants[0]?.id;
@@ -38838,7 +38852,7 @@ function parsePlantUmlEr(source) {
     byId.set(id, entity);
     return entity;
   };
-  let open;
+  let open2;
   let separator = false;
   let multi;
   let inBlockComment = false;
@@ -38867,21 +38881,21 @@ function parsePlantUmlEr(source) {
         inBlockComment = true;
       continue;
     }
-    if (open) {
+    if (open2) {
       if (line2 === "}") {
-        open = void 0;
+        open2 = void 0;
       } else if (/^(?:--|\.\.|==|__)/.test(line2)) {
         if (/^(?:--|\.\.|==|__).+?(?:--|\.\.|==|__)$/.test(line2))
           warnOnce("titles", "Titles inside separator lines are not shown.");
         separator = true;
-      } else if (open.attributes.length >= MAX_ATTRIBUTES) {
+      } else if (open2.attributes.length >= MAX_ATTRIBUTES) {
         warnOnce("attributes", `Entities limited to ${MAX_ATTRIBUTES} attributes each; the rest were ignored.`);
       } else {
         const attribute3 = { type: "", name: shown(line2), keys: [] };
-        if (separator && open.attributes.length > 0)
+        if (separator && open2.attributes.length > 0)
           attribute3.separatorBefore = true;
         separator = false;
-        open.attributes.push(attribute3);
+        open2.attributes.push(attribute3);
       }
       continue;
     }
@@ -38900,7 +38914,7 @@ function parsePlantUmlEr(source) {
       if (entity && label !== void 0)
         entity.label = shown(label);
       if (rest === "{") {
-        open = entity ?? { id, attributes: [] };
+        open2 = entity ?? { id, attributes: [] };
         separator = false;
       } else if (rest !== "" && rest !== "{}") {
         warnings.push(`Unsupported part of a declaration ignored: ${line2}`);
@@ -38956,7 +38970,7 @@ function parsePlantUmlEr(source) {
   }
   if (multi)
     warnings.push("A multi-line block (`note`, `legend`, `<style>`) was never closed; the rest was ignored.");
-  if (open)
+  if (open2)
     warnings.push("An entity block was never closed; closed automatically.");
   return { ast, warnings };
 }
@@ -39037,9 +39051,9 @@ function parsePlantUmlOutline(source) {
       return warnOnce("nodes", `Diagram limited to ${MAX_NODES7} elements; the rest were ignored.`);
     const id = `__o${nodes.length}`;
     const node3 = { id, label: label.text, labelRuns: label.runs, shape: wbs ? "rect" : "roundRect" };
-    const colour = /\[#(\w+)\]/.exec(modifiers)?.[1];
-    if (colour !== void 0) {
-      const hex2 = parseHexColor(`#${colour}`) ?? parseHexColor(colour);
+    const colour2 = /\[#(\w+)\]/.exec(modifiers)?.[1];
+    if (colour2 !== void 0) {
+      const hex2 = parseHexColor(`#${colour2}`) ?? parseHexColor(colour2);
       if (hex2 !== null)
         node3.fill = hex2;
       else
@@ -39594,11 +39608,11 @@ function parsePlantUmlDescription(source) {
   const frames = /* @__PURE__ */ new Map();
   const aliases = /* @__PURE__ */ new Map();
   const links = [];
-  const open = [];
+  const open2 = [];
   const container = () => {
-    for (let i = open.length - 1; i >= 0; i--)
-      if (open[i] !== void 0)
-        return open[i];
+    for (let i = open2.length - 1; i >= 0; i--)
+      if (open2[i] !== void 0)
+        return open2[i];
     return void 0;
   };
   let direction = "TD";
@@ -39636,9 +39650,9 @@ function parsePlantUmlDescription(source) {
       addLink(id, target, "dottedLine", "");
   };
   const openFrame = (id) => {
-    if (open.length >= MAX_DEPTH13) {
+    if (open2.length >= MAX_DEPTH13) {
       warnOnce("depth", `Frames nested deeper than ${MAX_DEPTH13} levels were ignored.`);
-      open.push(void 0);
+      open2.push(void 0);
       return;
     }
     const known = elements.get(id);
@@ -39646,7 +39660,7 @@ function parsePlantUmlDescription(source) {
       elements.delete(id);
       frames.set(id, { id, title: known.label, nodeIds: [], subgraphIds: [], parent: known.parent });
     }
-    open.push(frames.has(id) ? id : void 0);
+    open2.push(frames.has(id) ? id : void 0);
   };
   let block2;
   let inBlockComment = false;
@@ -39809,16 +39823,16 @@ function parsePlantUmlDescription(source) {
     }
     let m;
     if (line2 === "}") {
-      if (open.length === 0)
+      if (open2.length === 0)
         warnings.push("`}` without an open frame ignored.");
       else
-        open.pop();
+        open2.pop();
     } else if (/^left\s+to\s+right\s+direction$/i.test(line2)) {
       direction = "LR";
     } else if (/^top\s+to\s+bottom\s+direction$/i.test(line2)) {
       direction = "TD";
     } else if (/^together\s*\{$/i.test(line2)) {
-      open.push(void 0);
+      open2.push(void 0);
     } else if (/^note\b/i.test(line2)) {
       readNote(line2);
     } else if (/^!include/i.test(line2)) {
@@ -39877,7 +39891,7 @@ function parsePlantUmlDescription(source) {
   }
   if (block2)
     warnings.push("A multi-line block (`note`, `[...]`, `<style>`) was never closed; its text was dropped.");
-  if (open.length > 0)
+  if (open2.length > 0)
     warnings.push("One or more frames were never closed with `}`.");
   return { ast: toAst(direction, elements, frames, links, warnOnce), warnings };
 }
@@ -39901,11 +39915,11 @@ function toAst(direction, elements, frames, links, warnOnce) {
   for (const id of elements.keys())
     for (let p = parentOf(id); p !== void 0 && !used.has(p); p = parentOf(p))
       used.add(p);
-  for (const [id, frame] of frames) {
+  for (const [id, frame2] of frames) {
     if (used.has(id))
       continue;
     frames.delete(id);
-    elements.set(id, { label: frame.title, shape: "rect", parent: frame.parent, declared: true });
+    elements.set(id, { label: frame2.title, shape: "rect", parent: frame2.parent, declared: true });
   }
   const nodes = [];
   for (const [id, e] of elements) {
@@ -39916,10 +39930,10 @@ function toAst(direction, elements, frames, links, warnOnce) {
       frames.get(e.parent)?.nodeIds.push(id);
   }
   const subgraphs = [];
-  for (const [id, frame] of frames) {
-    subgraphs.push({ id, title: creoleRuns(frame.title).text, nodeIds: frame.nodeIds, subgraphIds: frame.subgraphIds });
-    if (frame.parent !== void 0)
-      frames.get(frame.parent)?.subgraphIds.push(id);
+  for (const [id, frame2] of frames) {
+    subgraphs.push({ id, title: creoleRuns(frame2.title).text, nodeIds: frame2.nodeIds, subgraphIds: frame2.subgraphIds });
+    if (frame2.parent !== void 0)
+      frames.get(frame2.parent)?.subgraphIds.push(id);
   }
   const contains2 = (outer, inner) => {
     for (let p = parentOf(inner); p !== void 0; p = parentOf(p))
@@ -40747,6 +40761,12 @@ function withAltText(fragment, alt) {
   const attrs = (alt.descr ? ` descr="${attribute2(alt.descr)}"` : "") + (alt.title ? ` title="${attribute2(alt.title)}"` : "");
   return fragment.replace(/<wp:docPr\b([^>]*?)(\s*\/?)>/g, (whole, existing, end) => /\s(?:descr|title)="/.test(existing) ? whole : `<wp:docPr${existing}${attrs}${end}>`);
 }
+function withOdfAltText(fragment, alt) {
+  if (!alt.descr && !alt.title)
+    return fragment;
+  const elements = (alt.title ? `<svg:title>${escapeXml3(alt.title)}</svg:title>` : "") + (alt.descr ? `<svg:desc>${escapeXml3(alt.descr)}</svg:desc>` : "");
+  return fragment.replace(/<draw:g\b[^>]*>(?!<svg:(?:title|desc)>)/, (open2) => open2 + elements);
+}
 function textsOf(xml) {
   const runs = /<([wa]):t\b[^>]*>([^<]*)<\/\1:t>|<text:p\b[^>]*>((?:(?!<text:p\b|<\/text:p>)[\s\S])*)<\/text:p>/g;
   return [...xml.matchAll(runs)].map((m) => m[3] === void 0 ? clean(m[2] ?? "") : clean(m[3].replace(/<text:line-break\/>/g, " ").replace(/<[^>]*>/g, "")));
@@ -41036,18 +41056,18 @@ function layoutSequence(ast, fontWidth = 1) {
   for (let i = 1; i < n2; i++)
     cx.push(cx[i - 1] + gap[i - 1]);
   const W = cx[n2 - 1] + rightNeed + PAD16;
-  const spans = /* @__PURE__ */ new Map();
-  const open = [];
+  const spans2 = /* @__PURE__ */ new Map();
+  const open2 = [];
   ast.items.forEach((item, k) => {
     if (item.type === "blockStart") {
-      open.push(k);
-      spans.set(k, { lo: n2, hi: -1 });
+      open2.push(k);
+      spans2.set(k, { lo: n2, hi: -1 });
     } else if (item.type === "blockEnd") {
-      open.pop();
+      open2.pop();
     } else if (item.type === "message" || item.type === "note") {
       const ids = item.type === "message" ? [item.from, item.to] : item.actors;
-      for (const s of open) {
-        const sp = spans.get(s);
+      for (const s of open2) {
+        const sp = spans2.get(s);
         for (const id of ids) {
           sp.lo = Math.min(sp.lo, at(id));
           sp.hi = Math.max(sp.hi, at(id));
@@ -41117,7 +41137,7 @@ function layoutSequence(ast, fontWidth = 1) {
         break;
       }
       case "blockStart": {
-        const sp = spans.get(k);
+        const sp = spans2.get(k);
         const empty = sp.hi < 0;
         frames.push({ kind: item.kind, label: item.label, startY: y, lo: empty ? 0 : sp.lo, hi: empty ? n2 - 1 : sp.hi, depth: frames.length, color: item.color, dividers: [], right: -Infinity });
         y += item.kind === "rect" ? 8 : 26;
@@ -41475,16 +41495,16 @@ function parseZenuml(text2) {
     push({ type: "message", from, to, text: cleanText2(label), dashed, head: "arrow", both: false, activate, deactivate: false });
     return true;
   };
-  const open = (frame) => {
+  const open2 = (frame2) => {
     if (stack.length >= MAX_DEPTH14) {
       warnOnce("depth", `ZenUML blocks nested deeper than ${MAX_DEPTH14} levels were flattened.`);
       return false;
     }
-    stack.push(frame);
+    stack.push(frame2);
     return true;
   };
   const block2 = (kind, label) => {
-    if (open({ type: "block" }))
+    if (open2({ type: "block" }))
       push({ type: "blockStart", kind, label: cleanText2(label) });
   };
   for (const rawLine of text2.split(/\r?\n/)) {
@@ -41550,7 +41570,7 @@ function parseZenuml(text2) {
         push({ type: "create", actor: m[1] });
         message(from, m[1], `new ${m[1]}${m[2] ?? ""}`, false, false);
         if (opens)
-          open({ type: "call", target: m[1], caller: from });
+          open2({ type: "call", target: m[1], caller: from });
       }
     } else if (line2.includes("->") || assignment(line2) !== void 0 || new RegExp(String.raw`^${ID4}\.`).test(line2)) {
       let variable;
@@ -41589,9 +41609,9 @@ function parseZenuml(text2) {
       }
       const hasBody = opens;
       if (message(from, target, label, dashed, hasBody) && hasBody)
-        open({ type: "call", target, caller: from });
+        open2({ type: "call", target, caller: from });
       else if (hasBody)
-        open({ type: "block" });
+        open2({ type: "block" });
       if (variable !== void 0 && !hasBody)
         message(target, from, variable, true, false);
     } else if ((m = line2.match(new RegExp(String.raw`^(${ID4})(?:\s+as\s+(.+))?$`))) && !opens) {
@@ -41599,7 +41619,7 @@ function parseZenuml(text2) {
     } else {
       warnings.push(`Unsupported line ignored: ${rawLine.trim()}`);
       if (opens)
-        open({ type: "block" });
+        open2({ type: "block" });
     }
   }
   while (stack.length > 0) {
@@ -41747,7 +41767,7 @@ function renderDiagram(source, options = {}) {
           if (!generated)
             return null;
         }
-        const frame = { cx: Math.round(natural.cx * scale3), cy: Math.round(natural.cy * scale3) };
+        const frame2 = { cx: Math.round(natural.cx * scale3), cy: Math.round(natural.cy * scale3) };
         const placeholder = (rel) => `SMARTART_PLACEHOLDER:${id}:${rel}`;
         const part = {
           kind: "smartart",
@@ -41758,7 +41778,7 @@ function renderDiagram(source, options = {}) {
           styleXml: generated.styleXml,
           ...generated.drawingXml !== void 0 ? { drawingXml: generated.drawingXml } : {}
         };
-        const fragment2 = buildSmartArtDrawingXml({ dm: placeholder("dm"), lo: placeholder("lo"), qs: placeholder("qs"), cs: placeholder("cs") }, { widthEmu: frame.cx, heightEmu: frame.cy });
+        const fragment2 = buildSmartArtDrawingXml({ dm: placeholder("dm"), lo: placeholder("lo"), qs: placeholder("qs"), cs: placeholder("cs") }, { widthEmu: frame2.cx, heightEmu: frame2.cy });
         return { kind: "smartart", fragment: fragment2, parts: [part] };
       } catch (err) {
         warnings.push(`SmartArt path failed, falling back to shapes: ${errorMessage(err)}`);
@@ -42075,15 +42095,15 @@ function gluePoint(box3, glue) {
       return { x: box3.x + box3.width / 2, y: box3.y };
   }
 }
-function elbowRoute2(from, start, to, end, escape) {
-  const p1 = gluePoint(from, start);
-  const p2 = gluePoint(to, end);
+function elbowRoute2(from, start, to, end, escape, at = {}) {
+  const p1 = at.start ?? gluePoint(from, start);
+  const p2 = at.end ?? gluePoint(to, end);
   const out1 = OUTWARD2[start];
   const out2 = OUTWARD2[end];
   const vertical = (glue) => glue === GLUE.top || glue === GLUE.bottom;
   const ahead = (p, out, q) => (q.x - p.x) * out.x + (q.y - p.y) * out.y > 0;
   if (start === end) {
-    const reach = Math.max(p1.x * out1.x + p1.y * out1.y, p2.x * out1.x + p2.y * out1.y) + escape;
+    const reach = Math.max(...[gluePoint(from, start), gluePoint(to, end)].map((p) => p.x * out1.x + p.y * out1.y)) + escape;
     return vertical(start) ? [p1, { x: p1.x, y: reach * out1.y }, { x: p2.x, y: reach * out1.y }, p2] : [p1, { x: reach * out1.x, y: p1.y }, { x: reach * out1.x, y: p2.y }, p2];
   }
   if (vertical(start) !== vertical(end)) {
@@ -42296,8 +42316,65 @@ var init_flowchart_geometry = __esm({
   }
 });
 
+// packages/core/dist/translator/odf-styles.js
+function cm(px2) {
+  return `${round3(px2 * 2.54 / 96)}cm`;
+}
+function hmm(px2) {
+  return Math.round(px2 * 2540 / 96);
+}
+function pt(value) {
+  return `${round3(value)}pt`;
+}
+function round3(value) {
+  return Math.round(value * 1e3) / 1e3;
+}
+var SHAPE_FONT, StyleSheet;
+var init_odf_styles = __esm({
+  "packages/core/dist/translator/odf-styles.js"() {
+    "use strict";
+    SHAPE_FONT = "'Liberation Sans'";
+    StyleSheet = class {
+      prefix;
+      byKey = /* @__PURE__ */ new Map();
+      styles = [];
+      constructor(prefix) {
+        this.prefix = prefix;
+      }
+      /** A graphic style; `body` is its property elements, built only from validated values. */
+      graphic(body2) {
+        return this.add("g", "graphic", body2);
+      }
+      /** A paragraph style. */
+      paragraph(body2) {
+        return this.add("p", "paragraph", body2);
+      }
+      /** A text style for a bold, italic, underlined and/or coloured span; `colour` is six checked hexadecimal digits. */
+      span(bold, italic, underline = false, colour2) {
+        const props = [
+          colour2 === void 0 ? "" : ` fo:color="#${colour2}"`,
+          bold ? ' fo:font-weight="bold"' : "",
+          italic ? ' fo:font-style="italic"' : "",
+          underline ? ' style:text-underline-style="solid" style:text-underline-width="auto" style:text-underline-color="font-color"' : ""
+        ].join("");
+        return this.add("t", "text", `<style:text-properties${props}/>`);
+      }
+      add(kind, family, body2) {
+        const key = `${family}|${body2}`;
+        const existing = this.byKey.get(key);
+        if (existing)
+          return existing;
+        const name = `${this.prefix}-${kind}${this.styles.length + 1}`;
+        this.byKey.set(key, name);
+        this.styles.push(`<style:style style:name="${name}" style:family="${family}">${body2}</style:style>`);
+        return name;
+      }
+    };
+  }
+});
+
 // packages/core/dist/translator/odf-translator.js
-var ODF_STYLE_NAMES, ODF_GRAPHIC_DEFINITIONS, MARKER_NAMES, STUB_PX;
+var ODF_STYLE_NAMES, ODF_GRAPHIC_DEFINITIONS, ODF_ID_PREFIX, MARKER_NAMES, STUB_PX;
 var init_odf_translator = __esm({
   "packages/core/dist/translator/odf-translator.js"() {
     "use strict";
@@ -42310,6 +42387,7 @@ var init_odf_translator = __esm({
     init_canvas();
     init_labelled_figure();
     init_text_color();
+    init_odf_styles();
     ODF_STYLE_NAMES = {
       arrowMarker: "md2nArrow",
       circleMarker: "md2nCircle",
@@ -42322,6 +42400,7 @@ var init_odf_translator = __esm({
       `<draw:marker draw:name="${ODF_STYLE_NAMES.crossMarker}" svg:viewBox="0 0 30 30" svg:d="M4 0l11 11 11-11 4 4-11 11 11 11-4 4-11-11-11 11-4-4 11-11-11-11z"/>`,
       `<draw:stroke-dash draw:name="${ODF_STYLE_NAMES.dash}" draw:style="rect" draw:dots1="1" draw:dots1-length="0.2cm" draw:distance="0.12cm"/>`
     ].join("");
+    ODF_ID_PREFIX = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
     MARKER_NAMES = {
       arrow: ODF_STYLE_NAMES.arrowMarker,
       circle: ODF_STYLE_NAMES.circleMarker,
@@ -42376,8 +42455,8 @@ function edge3(id, parent, valueHtml, style3, source, target, points2 = [], labe
 function edgeLabel(id, edgeId, valueHtml, style3, at, offset) {
   return `<mxCell id="${id}" value="${escapeXml3(valueHtml)}" style="${escapeXml3(style3)}" vertex="1" connectable="0" parent="${edgeId}"><mxGeometry x="${px(Math.max(-1, Math.min(1, at)))}" relative="1" as="geometry"><mxPoint x="${px(offset.x)}" y="${px(offset.y)}" as="offset"/></mxGeometry></mxCell>`;
 }
-function edgeBadge(id, edgeId, valueHtml, style3, size2, offset) {
-  return `<mxCell id="${id}" value="${escapeXml3(valueHtml)}" style="${escapeXml3(style3)}" vertex="1" connectable="0" parent="${edgeId}"><mxGeometry x="-1" width="${px(size2)}" height="${px(size2)}" relative="1" as="geometry"><mxPoint x="${px(offset.x)}" y="${px(offset.y)}" as="offset"/></mxGeometry></mxCell>`;
+function edgeBadge(id, edgeId, valueHtml, style3, size3, offset) {
+  return `<mxCell id="${id}" value="${escapeXml3(valueHtml)}" style="${escapeXml3(style3)}" vertex="1" connectable="0" parent="${edgeId}"><mxGeometry x="-1" width="${px(size3)}" height="${px(size3)}" relative="1" as="geometry"><mxPoint x="${px(offset.x)}" y="${px(offset.y)}" as="offset"/></mxGeometry></mxCell>`;
 }
 function groupStyle(titleFontPx, colours = {}) {
   return [
@@ -42807,7 +42886,7 @@ function boxSizeFor3(box3) {
   const methodH = box3.methods.length * ROW_H7;
   return { width: Math.ceil(Math.max(MIN_WIDTH, width)), height: titleH + attrH + methodH, titleH, attrH, methodH };
 }
-function classCells(id, parent, box3, size2, at) {
+function classCells(id, parent, box3, size3, at) {
   const styledFill = box3.fill === void 0 ? void 0 : validateHexColor(box3.fill, "FFFFFF");
   const bodyFill = styledFill ?? "FFFFFF";
   const titleFill = styledFill ?? TITLE_FILL4;
@@ -42822,7 +42901,7 @@ function classCells(id, parent, box3, size2, at) {
     "verticalAlign=middle",
     "childLayout=stackLayout",
     "horizontal=1",
-    `startSize=${px(size2.titleH)}`,
+    `startSize=${px(size3.titleH)}`,
     "horizontalStack=0",
     "resizeParent=1",
     "resizeParentMax=0",
@@ -42839,7 +42918,7 @@ function classCells(id, parent, box3, size2, at) {
   ].join(";");
   const cells = [vertex(id, parent, title, `${swimlane};`, at)];
   const row = (memberId, member2, y2) => vertex(memberId, id, textHtml(memberDisplay2(member2)), `text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=${PAD_X7};spacingRight=${PAD_X7};overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#${textOn(bodyFill)};fontSize=${MEMBER_FONT_PX2};`, { x: 0, y: y2, width: at.width, height: ROW_H7 });
-  let y = size2.titleH;
+  let y = size3.titleH;
   box3.attributes.forEach((m, k) => {
     cells.push(row(`${id}a${k + 1}`, m, y));
     y += ROW_H7;
@@ -42902,8 +42981,8 @@ function translateClassDiagramToDrawio(chart, options) {
   };
   for (const cls of chart.classes) {
     const c = centres.get(cls.id);
-    const size2 = sizes.get(cls.id);
-    extend(c.x - size2.width / 2, c.y - size2.height / 2);
+    const size3 = sizes.get(cls.id);
+    extend(c.x - size3.width / 2, c.y - size3.height / 2);
   }
   for (const note3 of placed2.notes)
     extend(note3.centre.x - note3.size.width / 2, note3.centre.y - note3.size.height / 2);
@@ -42952,13 +43031,13 @@ function translateClassDiagramToDrawio(chart, options) {
   const classContainer = /* @__PURE__ */ new Map();
   chart.classes.forEach((cls, i) => {
     const c = centres.get(cls.id);
-    const size2 = sizes.get(cls.id);
+    const size3 = sizes.get(cls.id);
     const id = `c${i + 1}`;
     const container = drawnContainer(cls.namespace);
-    const { parent, box: box3 } = place2(container, { x: c.x - size2.width / 2 + dx, y: c.y - size2.height / 2 + dy, width: size2.width, height: size2.height });
+    const { parent, box: box3 } = place2(container, { x: c.x - size3.width / 2 + dx, y: c.y - size3.height / 2 + dy, width: size3.width, height: size3.height });
     classCell.set(cls.id, id);
     classContainer.set(cls.id, container);
-    cells.push(...classCells(id, parent, cls, size2, box3));
+    cells.push(...classCells(id, parent, cls, size3, box3));
   });
   const commonContainer = (a, b) => {
     const chain = (id) => {
@@ -42974,8 +43053,8 @@ function translateClassDiagramToDrawio(chart, options) {
   const ends = relationEnds(chart, placed2);
   const onClass = (classId, p) => {
     const c = centres.get(classId);
-    const size2 = sizes.get(classId);
-    return { x: (p.x - (c.x - size2.width / 2)) / size2.width, y: (p.y - (c.y - size2.height / 2)) / size2.height };
+    const size3 = sizes.get(classId);
+    return { x: (p.x - (c.x - size3.width / 2)) / size3.width, y: (p.y - (c.y - size3.height / 2)) / size3.height };
   };
   chart.relationships.forEach((rel, i) => {
     if (rel.type === "lollipop")
@@ -43004,9 +43083,9 @@ function translateClassDiagramToDrawio(chart, options) {
     }
   });
   (chart.notes ?? []).forEach((note3, i) => {
-    const { size: size2, centre: centre3 } = placed2.notes[i];
+    const { size: size3, centre: centre3 } = placed2.notes[i];
     const id = `t${i + 1}`;
-    cells.push(vertex(id, "1", linesHtml(note3.text.split("\n")), `shape=note;size=12;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=${NOTE_PAD};spacingTop=${NOTE_PAD / 2};fillColor=#${NOTE_FILL3};strokeColor=#${NOTE_LINE3};fontColor=#000000;fontSize=${NOTE_FONT_PX};`, { x: centre3.x - size2.width / 2 + dx, y: centre3.y - size2.height / 2 + dy, width: size2.width, height: size2.height }));
+    cells.push(vertex(id, "1", linesHtml(note3.text.split("\n")), `shape=note;size=12;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=${NOTE_PAD};spacingTop=${NOTE_PAD / 2};fillColor=#${NOTE_FILL3};strokeColor=#${NOTE_LINE3};fontColor=#000000;fontSize=${NOTE_FONT_PX};`, { x: centre3.x - size3.width / 2 + dx, y: centre3.y - size3.height / 2 + dy, width: size3.width, height: size3.height }));
     const target = note3.for === void 0 ? void 0 : classCell.get(note3.for);
     if (target !== void 0)
       cells.push(edge3(`${id}e`, "1", "", `html=1;endArrow=none;startArrow=none;dashed=1;strokeColor=#${NOTE_LINE3};`, id, target));
@@ -43109,11 +43188,11 @@ function transitionStyle(route, from, to) {
     "entryDx=0",
     "entryDy=0"
   ];
-  const within = (p, f) => ({ x: (p.x - f.x) / f.width, y: (p.y - f.y) / f.height });
+  const within2 = (p, f) => ({ x: (p.x - f.x) / f.width, y: (p.y - f.y) / f.height });
   if (route.path.length === 0)
     keys.push("edgeStyle=loopEdgeStyle", "direction=west", `segment=${SELF_LOOP_W / 2}`);
   if (route.shifted)
-    keys.push(...fixed(within(route.path[0], from), within(route.path[route.path.length - 1], to)));
+    keys.push(...fixed(within2(route.path[0], from), within2(route.path[route.path.length - 1], to)));
   return `${keys.join(";")};`;
 }
 function nearestFraction(path, p) {
@@ -43144,9 +43223,9 @@ function labelSpot(route, from) {
   if (!box3)
     return void 0;
   const label = { x: box3.x + box3.width / 2, y: box3.y + box3.height / 2 };
-  const loop = { x: from.x + from.width + SELF_LOOP_W, y: from.y + from.height / 2 };
+  const loop2 = { x: from.x + from.width + SELF_LOOP_W, y: from.y + from.height / 2 };
   const fraction = route.path.length === 0 ? 0.5 : nearestFraction(route.path, label);
-  const point = route.path.length === 0 ? loop : pointAlongPath(route.path, fraction);
+  const point = route.path.length === 0 ? loop2 : pointAlongPath(route.path, fraction);
   return { at: 2 * fraction - 1, offset: { x: label.x - point.x, y: label.y - point.y } };
 }
 function translateStateDiagramToDrawio(chart, limits = {}) {
@@ -43165,10 +43244,10 @@ function translateStateDiagramToDrawio(chart, limits = {}) {
   const cells = [];
   const depth = (node3) => holders(node3.id).length;
   for (const node3 of [...chart.states].sort((a, b) => depth(a) - depth(b))) {
-    const frame = frames.get(node3.id);
-    if (!frame)
+    const frame2 = frames.get(node3.id);
+    if (!frame2)
       continue;
-    const [parent, box3] = place2(frame, holders(node3.id)[0]);
+    const [parent, box3] = place2(frame2, holders(node3.id)[0]);
     const { html, style: style3 } = nesting.isComposite(node3.id) ? { html: linesHtml(lines3(node3.label)), style: compositeStyle(node3) } : stateCell(node3);
     cells.push(vertex(cellIds.get(node3.id), parent, html, style3, box3));
   }
@@ -43187,10 +43266,10 @@ function translateStateDiagramToDrawio(chart, limits = {}) {
     const spot = labelSpot(route, from);
     cells.push(edge3(`t${i + 1}`, parentOf(container), t.label ? linesHtml(lines3(t.label)) : "", transitionStyle(route, from, frames.get(t.to)), cellIds.get(t.from), cellIds.get(t.to), route.path.slice(1, -1).map((p) => relative4(p, container)), spot?.at, spot?.offset));
   }
-  for (const [i, frame] of placed2.notes) {
+  for (const [i, frame2] of placed2.notes) {
     const note3 = chart.notes[i];
     const id = `n${i + 1}`;
-    const [parent, box3] = place2(frame, holders(note3.for)[0]);
+    const [parent, box3] = place2(frame2, holders(note3.for)[0]);
     cells.push(vertex(id, parent, linesHtml(note3.lines), `shape=note;size=12;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=${NOTE_PAD2};spacingTop=${NOTE_PAD2 / 2};fillColor=#${NOTE_FILL4};strokeColor=#${NOTE_LINE4};fontColor=#000000;fontSize=${METRICS3.notePx};`, box3), edge3(`${id}e`, parent, "", `html=1;endArrow=none;startArrow=none;dashed=1;strokeColor=#${NOTE_LINE4};`, id, cellIds.get(note3.for)));
   }
   return graphModel(cells);
@@ -43313,18 +43392,18 @@ function translateErDiagramToDrawio(chart, limits = {}) {
   const holderOf = (id) => holdersOf(id).find((g) => groupFrames.has(g));
   const cells = [];
   for (const { group: group2 } of placed2.groups) {
-    const frame = groupFrames.get(group2.id);
-    if (!frame)
+    const frame2 = groupFrames.get(group2.id);
+    if (!frame2)
       continue;
     const container = holderOf(group2.id);
-    cells.push(vertex(groupIds.get(group2.id), parentOf(container), textHtml(group2.label), groupLook(group2), relative4(frame, container)));
+    cells.push(vertex(groupIds.get(group2.id), parentOf(container), textHtml(group2.label), groupLook(group2), relative4(frame2, container)));
   }
   for (const entity of chart.entities) {
-    const frame = entityFrames.get(entity.id);
-    if (!frame)
+    const frame2 = entityFrames.get(entity.id);
+    if (!frame2)
       continue;
     const container = holderOf(entity.id);
-    cells.push(...entityCells(entityIds.get(entity.id), parentOf(container), entity, tables.get(entity.id), relative4(frame, container)));
+    cells.push(...entityCells(entityIds.get(entity.id), parentOf(container), entity, tables.get(entity.id), relative4(frame2, container)));
   }
   const loops = /* @__PURE__ */ new Map();
   for (const [i, route] of placed2.routes) {
@@ -43520,9 +43599,9 @@ function translateSequenceToDrawio(ast, warnings) {
       }));
     }
   });
-  const onLifeline = (id, participant, x, y, size2, style3) => {
+  const onLifeline = (id, participant, x, y, size3, style3) => {
     const { id: parent, box: box3 } = lifelines[participant];
-    cells.push(vertex(id, parent, "", style3, { x: x - size2 / 2 - box3.x, y: y - size2 / 2 - box3.y, width: size2, height: size2 }, ' connectable="0"'));
+    cells.push(vertex(id, parent, "", style3, { x: x - size3 / 2 - box3.x, y: y - size3 / 2 - box3.y, width: size3, height: size3 }, ' connectable="0"'));
   };
   frames.filter((f) => f.kind !== "rect").reverse().forEach((f, i) => cells.push(...frameCells(`f${i + 1}`, f)));
   let notes = 0;
@@ -43710,6 +43789,2651 @@ var init_render_diagram_drawio = __esm({
   }
 });
 
+// packages/core/dist/drawio-reader/limits.js
+function fileTooLarge() {
+  return new DrawioRefusedError(`it is larger than ${megabytes3(DRAWIO_LIMITS.maxFileBytes)} MB`);
+}
+function inflatesTooMuch() {
+  return new DrawioRefusedError(`it decompresses to more than ${megabytes3(DRAWIO_LIMITS.maxInflatedBytes)} MB`);
+}
+var DRAWIO_LIMITS, DrawioRefusedError, megabytes3;
+var init_limits = __esm({
+  "packages/core/dist/drawio-reader/limits.js"() {
+    "use strict";
+    DRAWIO_LIMITS = Object.freeze({
+      /** Bytes of the file, measured before anything is read. */
+      maxFileBytes: 20 * 1024 * 1024,
+      /** Bytes decompressed, all pages together, counted while inflating. */
+      maxInflatedBytes: 50 * 1024 * 1024,
+      maxPages: 100,
+      /** `mxCell` elements of one page, draw.io's own root and layers included. */
+      maxCellsPerPage: 2e3,
+      /**
+       * XML elements of one page, whatever they are. Not in the ADR's table, only stricter: a cell is a few
+       * elements (its geometry, its points), and nothing else bounds how many points one connector has.
+       */
+      maxXmlElementsPerPage: 4e4,
+      /** Nesting of XML elements, the root being the first level. */
+      maxXmlDepth: 32,
+      /** Characters of one label's text. The rest is cut, and said. */
+      maxLabelLength: 1e4
+    });
+    DrawioRefusedError = class extends Error {
+      reason;
+      constructor(reason) {
+        super(`this .drawio file is refused: ${reason}`);
+        this.name = "DrawioRefusedError";
+        this.reason = reason;
+      }
+    };
+    megabytes3 = (bytes) => Math.round(bytes / (1024 * 1024));
+  }
+});
+
+// packages/core/dist/drawio-reader/style.js
+function parseStyle2(style3) {
+  const result = /* @__PURE__ */ new Map();
+  for (const item of style3.split(";")) {
+    const equals = item.indexOf("=");
+    const key = (equals < 0 ? item : item.slice(0, equals)).trim();
+    if (key !== "")
+      result.set(key, equals < 0 ? "" : item.slice(equals + 1).trim());
+  }
+  return result;
+}
+function boundedNumber(value, fallback, min, max) {
+  if (value === void 0 || value.length > 40 || !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d{1,3})?$/.test(value))
+    return fallback;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= min && number <= max ? number : fallback;
+}
+function colour(value, fallback) {
+  if (value === void 0 || value.length > 200)
+    return fallback;
+  let name = value.trim().toLowerCase();
+  if (name.startsWith("light-dark("))
+    name = /^(?:rgba?\([^()]*\)|[^,()]*)/.exec(name.slice("light-dark(".length).trimStart())[0].trim();
+  if (name === "none" || name === "transparent")
+    return void 0;
+  const rgb = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*(\d?\.?\d{1,20})\s*)?\)$/.exec(name);
+  if (rgb) {
+    if (rgb[4] !== void 0 && Number(rgb[4]) === 0)
+      return void 0;
+    name = `#${rgb.slice(1, 4).map((c) => Math.min(255, Number(c)).toString(16).padStart(2, "0")).join("")}`;
+  }
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(name);
+  const hex2 = short ? short.slice(1).map((c) => c + c).join("") : name.startsWith("#") ? name.slice(1) : CSS_NAMED_COLORS.get(name);
+  const checked = validateHexColor(hex2, "");
+  return checked === "" ? fallback : checked;
+}
+function figureOf(style3) {
+  const shape2 = style3.get("shape");
+  if (style3.has("image") && shape2 === void 0)
+    return { figure: "picture", unknown: false };
+  if (shape2 !== void 0) {
+    const figure = FIGURES.get(shape2);
+    return figure === void 0 ? { figure: PERIMETERS.get(style3.get("perimeter") ?? "") ?? "rect", unknown: true } : { figure, unknown: false };
+  }
+  for (const [key, value] of style3) {
+    const figure = value === "" ? FIGURES.get(key) : void 0;
+    if (figure !== void 0)
+      return { figure, unknown: false };
+  }
+  return { figure: "rect", unknown: false };
+}
+function arrowOf2(style3, at) {
+  const name = style3.get(`${at}Arrow`);
+  const arrow2 = name === void 0 || name === "" ? at === "end" ? "triangle" : "none" : ARROWS2.get(name) ?? "triangle";
+  return { arrow: arrow2, filled: isOn(style3, `${at}Fill`, true) };
+}
+function oneOf(value, allowed, fallback) {
+  return allowed.find((a) => a === value) ?? fallback;
+}
+var isOn, FIGURES, PERIMETERS, ARROWS2;
+var init_style = __esm({
+  "packages/core/dist/drawio-reader/style.js"() {
+    "use strict";
+    init_css_named_colors();
+    init_xml_escape();
+    isOn = (style3, key, fallback = false) => style3.has(key) ? style3.get(key) === "1" : fallback;
+    FIGURES = /* @__PURE__ */ new Map([
+      ["label", "rect"],
+      ["rectangle", "rect"],
+      ["rect", "rect"],
+      ["partialRectangle", "rect"],
+      ["tableRow", "rect"],
+      ["module", "rect"],
+      ["component", "rect"],
+      ["ext", "rect"],
+      ["ellipse", "ellipse"],
+      ["mxgraph.flowchart.start_1", "ellipse"],
+      ["mxgraph.flowchart.start_2", "ellipse"],
+      ["mxgraph.flowchart.on-page_reference", "ellipse"],
+      ["doubleEllipse", "doubleCircle"],
+      ["endState", "endState"],
+      ["startState", "ellipse"],
+      ["sumEllipse", "crossedCircle"],
+      ["mxgraph.flowchart.summing_function", "crossedCircle"],
+      ["rhombus", "diamond"],
+      ["mxgraph.flowchart.decision", "diamond"],
+      ["triangle", "triangleRight"],
+      ["mxgraph.flowchart.extract_or_measurement", "triangle"],
+      ["mxgraph.flowchart.merge_or_storage", "triangleInverted"],
+      ["hexagon", "hexagon"],
+      ["mxgraph.flowchart.preparation", "hexagon"],
+      ["parallelogram", "parallelogram"],
+      ["mxgraph.flowchart.data", "parallelogram"],
+      ["trapezoid", "trapezoid"],
+      ["mxgraph.flowchart.manual_operation", "trapezoidAlt"],
+      ["cylinder", "cylinder"],
+      ["cylinder2", "cylinder"],
+      ["cylinder3", "cylinder"],
+      ["mxgraph.flowchart.database", "cylinder"],
+      ["datastore", "cylinder"],
+      ["mxgraph.flowchart.direct_data", "horizontalCylinder"],
+      ["process", "subroutine"],
+      ["mxgraph.flowchart.predefined_process", "subroutine"],
+      ["mxgraph.flowchart.process", "rect"],
+      ["mxgraph.flowchart.terminator", "stadium"],
+      ["document", "document"],
+      ["mxgraph.flowchart.document", "document"],
+      ["card", "card"],
+      ["mxgraph.flowchart.card", "card"],
+      ["delay", "delay"],
+      ["mxgraph.flowchart.delay", "delay"],
+      ["internalStorage", "windowPane"],
+      ["mxgraph.flowchart.internal_storage", "windowPane"],
+      ["collate", "hourglass"],
+      ["mxgraph.flowchart.collate", "hourglass"],
+      ["display", "curvedTrapezoid"],
+      ["mxgraph.flowchart.display", "curvedTrapezoid"],
+      ["mxgraph.basic.flash", "bolt"],
+      ["tape", "paperTape"],
+      ["mxgraph.flowchart.paper_tape", "paperTape"],
+      ["manualInput", "manualInput"],
+      ["mxgraph.flowchart.manual_input", "manualInput"],
+      ["mxgraph.arrows2.arrow", "asymmetric"],
+      ["umlActor", "actor"],
+      ["actor", "actor"],
+      ["cloud", "cloud"],
+      ["curlyBracket", "brace"],
+      ["note", "note"],
+      ["note2", "note"],
+      ["swimlane", "swimlane"],
+      ["table", "swimlane"],
+      ["umlLifeline", "lifeline"],
+      ["umlFrame", "frame"],
+      ["umlDestroy", "cross"],
+      ["line", "line"],
+      ["image", "picture"],
+      ["icon", "picture"],
+      ["imageBackground", "picture"],
+      ["text", "text"],
+      ["group", "text"],
+      ["edgeLabel", "text"]
+    ]);
+    PERIMETERS = /* @__PURE__ */ new Map([
+      ["ellipsePerimeter", "ellipse"],
+      ["rhombusPerimeter", "diamond"],
+      ["hexagonPerimeter2", "hexagon"]
+    ]);
+    ARROWS2 = /* @__PURE__ */ new Map([
+      ["none", "none"],
+      ["classic", "triangle"],
+      ["classicThin", "triangle"],
+      ["block", "triangle"],
+      ["blockThin", "triangle"],
+      ["async", "triangle"],
+      ["open", "open"],
+      ["openThin", "open"],
+      ["openAsync", "open"],
+      ["oval", "oval"],
+      ["circle", "oval"],
+      ["circlePlus", "oval"],
+      ["diamond", "diamond"],
+      ["diamondThin", "diamond"],
+      ["halfCircle", "open"],
+      ["cross", "cross"],
+      ["ERone", "one"],
+      ["ERmandOne", "exactlyOne"],
+      ["ERmany", "many"],
+      ["ERoneToMany", "oneOrMany"],
+      ["ERzeroToOne", "zeroOrOne"],
+      ["ERzeroToMany", "zeroOrMany"]
+    ]);
+  }
+});
+
+// packages/core/dist/drawio-reader/label.js
+function htmlColour(value) {
+  const read = colour(value, "");
+  return read === "" ? void 0 : read ?? null;
+}
+function readTag(html, at) {
+  const closing = html[at + 1] === "/";
+  let i = at + (closing ? 2 : 1);
+  const nameStart = i;
+  while (i < html.length && !isSpace(html[i]) && html[i] !== "/" && html[i] !== ">")
+    i++;
+  const tag = { name: html.slice(nameStart, i).toLowerCase(), closing, hidden: false, format: 0, colour: void 0, hasHref: false, end: html.length };
+  let styled = false;
+  while (i < html.length) {
+    while (isSpace(html[i]) || html[i] === "/")
+      i++;
+    if (html[i] === ">") {
+      tag.end = i + 1;
+      return tag;
+    }
+    const keyStart = i;
+    if (i < html.length)
+      i++;
+    while (i < html.length && !isSpace(html[i]) && html[i] !== "/" && html[i] !== ">" && html[i] !== "=")
+      i++;
+    const key = html.slice(keyStart, i).toLowerCase();
+    while (isSpace(html[i]))
+      i++;
+    let value = "";
+    if (html[i] === "=") {
+      i++;
+      while (isSpace(html[i]))
+        i++;
+      const quote = html[i];
+      if (quote === '"' || quote === "'") {
+        const end = html.indexOf(quote, i + 1);
+        if (end < 0)
+          return tag;
+        value = html.slice(i + 1, end);
+        i = end + 1;
+      } else {
+        const valueStart = i;
+        while (i < html.length && !isSpace(html[i]) && html[i] !== ">")
+          i++;
+        value = html.slice(valueStart, i);
+      }
+    }
+    if (key === "hidden")
+      tag.hidden = true;
+    if (key === "href" && value !== "")
+      tag.hasHref = true;
+    if (key === "color" && tag.name === "font" && !styled)
+      tag.colour = htmlColour(decodeHtmlEntities(value));
+    if (key === "style") {
+      const style3 = decodeHtmlEntities(value).replace(/\s+/g, "").toLowerCase();
+      if (HIDING_STYLE.test(style3))
+        tag.hidden = true;
+      if (BOLD_STYLE.test(style3))
+        tag.format |= FONT_BOLD;
+      if (ITALIC_STYLE.test(style3))
+        tag.format |= FONT_ITALIC;
+      if (UNDERLINE_STYLE.test(style3))
+        tag.format |= FONT_UNDERLINE;
+      for (const [, value2] of style3.matchAll(COLOUR_STYLE)) {
+        const read = htmlColour(value2);
+        if (read === void 0)
+          continue;
+        tag.colour = read;
+        styled = true;
+      }
+    }
+  }
+  return tag;
+}
+function readHtmlLabel(html, fontStyle, losses) {
+  const out = new LabelBuilder();
+  const open2 = [];
+  let tooDeep = 0;
+  let hiddenText = false;
+  let lineHasText = false;
+  let edge4 = false;
+  let space;
+  const state = () => open2[open2.length - 1] ?? { format: fontStyle, colour: void 0, hidden: false };
+  const show = (raw2) => {
+    const look = state();
+    if (look.hidden || look.colour === null || tooDeep > 0) {
+      if (raw2.trim() !== "")
+        hiddenText = true;
+      return;
+    }
+    for (const piece of raw2.split(/([ \t\r\n\f]+)/)) {
+      if (piece === "")
+        continue;
+      if (isSpace(piece[0])) {
+        if (lineHasText && !edge4)
+          space ??= look;
+        continue;
+      }
+      if (edge4)
+        out.break();
+      if (space !== void 0)
+        out.text(" ", space);
+      out.text(decodeHtmlEntities(piece), look);
+      edge4 = false;
+      space = void 0;
+      lineHasText = true;
+    }
+  };
+  const blockEdge = () => {
+    if (lineHasText)
+      edge4 = true;
+    lineHasText = false;
+    space = void 0;
+  };
+  let at = 0;
+  while (at < html.length) {
+    const lt = html.indexOf("<", at);
+    if (lt < 0) {
+      show(html.slice(at));
+      break;
+    }
+    if (lt > at)
+      show(html.slice(at, lt));
+    const next = html[lt + 1] ?? "";
+    if (html.startsWith("<!--", lt)) {
+      const end = html.indexOf("-->", lt + 4);
+      at = end < 0 ? html.length : end + 3;
+      continue;
+    }
+    if (next === "!" || next === "?") {
+      const end = html.indexOf(">", lt);
+      at = end < 0 ? html.length : end + 1;
+      continue;
+    }
+    if (!/[A-Za-z]/.test(next === "/" ? html[lt + 2] ?? "" : next)) {
+      show("<");
+      at = lt + 1;
+      continue;
+    }
+    const tag = readTag(html, lt);
+    at = tag.end;
+    if (tag.closing) {
+      if (BLOCKS2.has(tag.name))
+        blockEdge();
+      if (tooDeep > 0) {
+        tooDeep -= 1;
+        continue;
+      }
+      const from = open2.map((o) => o.name).lastIndexOf(tag.name);
+      if (from >= 0)
+        open2.length = from;
+      continue;
+    }
+    if (tag.name === "img" || tag.name === "svg")
+      losses.images += 1;
+    if (tag.name === "a" && tag.hasHref)
+      losses.links += 1;
+    const rawEnd = RAW_TEXT_END.get(tag.name);
+    if (rawEnd) {
+      rawEnd.lastIndex = at;
+      at = rawEnd.exec(html)?.index ?? html.length;
+      continue;
+    }
+    if (tag.name === "br") {
+      if (state().hidden || tooDeep > 0)
+        continue;
+      if (edge4)
+        out.break();
+      out.break();
+      edge4 = false;
+      space = void 0;
+      lineHasText = false;
+      continue;
+    }
+    if (BLOCKS2.has(tag.name))
+      blockEdge();
+    if ((tag.name === "td" || tag.name === "th") && lineHasText)
+      space ??= state();
+    if (VOID_ELEMENTS.has(tag.name))
+      continue;
+    if (tooDeep > 0 || open2.length >= MAX_OPEN_ELEMENTS) {
+      tooDeep += 1;
+      continue;
+    }
+    const outer = state();
+    open2.push({ name: tag.name, format: outer.format | tag.format | (FORMATTING.get(tag.name) ?? 0), colour: tag.colour === void 0 ? outer.colour : tag.colour, hidden: outer.hidden || tag.hidden });
+  }
+  if (hiddenText)
+    losses.hiddenTexts += 1;
+  if (out.cut)
+    losses.cutLabels += 1;
+  return out.finish();
+}
+function readPlainLabel(text2, fontStyle, losses) {
+  const out = new LabelBuilder();
+  text2.split(/\r\n|\r|\n/).forEach((line2, i) => {
+    if (i > 0)
+      out.break();
+    out.text(line2, { format: fontStyle, colour: void 0 });
+  });
+  if (out.cut)
+    losses.cutLabels += 1;
+  return out.finish();
+}
+function readLabel2(value, html, fontStyle, losses) {
+  return html ? readHtmlLabel(value, fontStyle, losses) : readPlainLabel(value, fontStyle, losses);
+}
+function labelText(label) {
+  return label.map((token) => "break" in token ? "\n" : token.text).join("");
+}
+var FONT_BOLD, FONT_ITALIC, FONT_UNDERLINE, RAW_TEXT_END, VOID_ELEMENTS, BLOCKS2, FORMATTING, MAX_OPEN_ELEMENTS, HIDING_STYLE, BOLD_STYLE, ITALIC_STYLE, UNDERLINE_STYLE, COLOUR_STYLE, LabelBuilder, isSpace;
+var init_label2 = __esm({
+  "packages/core/dist/drawio-reader/label.js"() {
+    "use strict";
+    init_entities();
+    init_limits();
+    init_style();
+    FONT_BOLD = 1;
+    FONT_ITALIC = 2;
+    FONT_UNDERLINE = 4;
+    RAW_TEXT_END = /* @__PURE__ */ new Map([
+      ["script", /<\/script/gi],
+      ["style", /<\/style/gi],
+      ["title", /<\/title/gi],
+      ["textarea", /<\/textarea/gi],
+      ["iframe", /<\/iframe/gi],
+      ["noscript", /<\/noscript/gi],
+      ["template", /<\/template/gi],
+      ["object", /<\/object/gi],
+      ["svg", /<\/svg/gi]
+    ]);
+    VOID_ELEMENTS = /* @__PURE__ */ new Set(["br", "img", "hr", "input", "wbr", "col", "embed", "source", "track", "area", "base", "link", "meta"]);
+    BLOCKS2 = /* @__PURE__ */ new Set([
+      "address",
+      "article",
+      "blockquote",
+      "center",
+      "dd",
+      "div",
+      "dl",
+      "dt",
+      "footer",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "header",
+      "hr",
+      "li",
+      "main",
+      "ol",
+      "p",
+      "pre",
+      "section",
+      "table",
+      "tbody",
+      "tfoot",
+      "thead",
+      "tr",
+      "ul"
+    ]);
+    FORMATTING = /* @__PURE__ */ new Map([
+      ["b", FONT_BOLD],
+      ["strong", FONT_BOLD],
+      ["h1", FONT_BOLD],
+      ["h2", FONT_BOLD],
+      ["h3", FONT_BOLD],
+      ["h4", FONT_BOLD],
+      ["h5", FONT_BOLD],
+      ["h6", FONT_BOLD],
+      ["th", FONT_BOLD],
+      ["i", FONT_ITALIC],
+      ["em", FONT_ITALIC],
+      ["u", FONT_UNDERLINE],
+      ["ins", FONT_UNDERLINE]
+    ]);
+    MAX_OPEN_ELEMENTS = 64;
+    HIDING_STYLE = /(?:^|;)(?:display:none|visibility:(?:hidden|collapse)|font-size:0(?:px|pt|em|rem|%)?(?:;|!|$)|opacity:0(?:\.0*)?(?:;|!|$))/;
+    BOLD_STYLE = /(?:^|;)font-weight:(?:bold|bolder|[6-9]00)/;
+    ITALIC_STYLE = /(?:^|;)font-style:italic/;
+    UNDERLINE_STYLE = /(?:^|;)text-decoration(?:-line)?:underline/;
+    COLOUR_STYLE = /(?:^|;)color:([^;!]*)/g;
+    LabelBuilder = class {
+      tokens = [];
+      length = 0;
+      cut = false;
+      text(text2, { format, colour: own }) {
+        let clean2 = text2.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
+        const room = DRAWIO_LIMITS.maxLabelLength - this.length;
+        if (clean2.length > room) {
+          this.cut = true;
+          clean2 = clean2.slice(0, room).replace(/[\uD800-\uDBFF]$/, "");
+        }
+        if (clean2 === "")
+          return;
+        this.length += clean2.length;
+        const run = { text: clean2 };
+        if (format & FONT_BOLD)
+          run.bold = true;
+        if (format & FONT_ITALIC)
+          run.italic = true;
+        if (format & FONT_UNDERLINE)
+          run.underline = true;
+        if (typeof own === "string")
+          run.colour = own;
+        const last = this.tokens[this.tokens.length - 1];
+        if (last && "text" in last && last.bold === run.bold && last.italic === run.italic && last.underline === run.underline && last.colour === run.colour)
+          last.text += clean2;
+        else
+          this.tokens.push(run);
+      }
+      break() {
+        if (this.length >= DRAWIO_LIMITS.maxLabelLength) {
+          this.cut = true;
+          return;
+        }
+        this.length += 1;
+        this.tokens.push({ break: true });
+      }
+      /** The label, without the line breaks that end it. */
+      finish() {
+        while (this.tokens.length > 0 && "break" in this.tokens[this.tokens.length - 1])
+          this.tokens.pop();
+        return this.tokens;
+      }
+    };
+    isSpace = (c) => c === " " || c === "\n" || c === "	" || c === "\r" || c === "\f";
+  }
+});
+
+// packages/core/dist/drawio-reader/drawing/arrows.js
+function arrowMarks(arrow2, tip, from, lineWidthPx) {
+  const length = Math.hypot(from.x - tip.x, from.y - tip.y);
+  const [ux, uy] = length === 0 ? [1, 0] : [(from.x - tip.x) / length, (from.y - tip.y) / length];
+  const size3 = 1 + (Math.min(lineWidthPx, 10) - 1) / 4;
+  const at = (along, across2) => ({ x: tip.x + (ux * along - uy * across2) * size3, y: tip.y + (uy * along + ux * across2) * size3 });
+  return MARKS[arrow2].map((mark3) => {
+    if ("ring" in mark3) {
+      const { ring: r, at: c } = mark3;
+      const k = r * CIRCLE;
+      const bend = (a, b, end) => {
+        const [p, q, e] = [at(...a), at(...b), at(...end)];
+        return { to: "curve", x1: p.x, y1: p.y, x2: q.x, y2: q.y, x: e.x, y: e.y };
+      };
+      return {
+        filled: true,
+        steps: [
+          { to: "move", ...at(c - r, 0) },
+          bend([c - r, k], [c - k, r], [c, r]),
+          bend([c + k, r], [c + r, k], [c + r, 0]),
+          bend([c + r, -k], [c + k, -r], [c, -r]),
+          bend([c - k, -r], [c - r, -k], [c - r, 0]),
+          { to: "close" }
+        ]
+      };
+    }
+    const steps = mark3.points.map(([along, across2], i) => ({ to: i === 0 ? "move" : "line", ...at(along, across2) }));
+    return { filled: mark3.closed === true, steps: mark3.closed ? [...steps, { to: "close" }] : steps };
+  });
+}
+var MARKS, CIRCLE;
+var init_arrows = __esm({
+  "packages/core/dist/drawio-reader/drawing/arrows.js"() {
+    "use strict";
+    MARKS = {
+      triangle: [{ points: [[0, 0], [12, 6], [12, -6]], closed: true }],
+      open: [{ points: [[9, 5], [0, 0], [9, -5]] }],
+      oval: [{ ring: 4, at: 4 }],
+      diamond: [{ points: [[0, 0], [9, 5], [18, 0], [9, -5]], closed: true }],
+      cross: [{ points: [[4, 5], [14, -5]] }, { points: [[4, -5], [14, 5]] }],
+      one: [{ points: [[8, 6], [8, -6]] }],
+      exactlyOne: [{ points: [[6, 6], [6, -6]] }, { points: [[11, 6], [11, -6]] }],
+      many: [{ points: [[0, 6], [11, 0], [0, -6]] }],
+      oneOrMany: [{ points: [[0, 6], [11, 0], [0, -6]] }, { points: [[14, 6], [14, -6]] }],
+      zeroOrOne: [{ points: [[6, 6], [6, -6]] }, { ring: 4, at: 14 }],
+      zeroOrMany: [{ points: [[0, 6], [11, 0], [0, -6]] }, { ring: 4, at: 15 }]
+    };
+    CIRCLE = 0.5523;
+  }
+});
+
+// packages/core/dist/drawio-reader/drawing/figures.js
+function oval(cx, cy, rx, ry) {
+  const kx = rx * ROUND2;
+  const ky = ry * ROUND2;
+  return [
+    { to: "move", x: cx, y: cy - ry },
+    curve(cx + kx, cy - ry, cx + rx, cy - ky, cx + rx, cy),
+    curve(cx + rx, cy + ky, cx + kx, cy + ry, cx, cy + ry),
+    curve(cx - kx, cy + ry, cx - rx, cy + ky, cx - rx, cy),
+    curve(cx - rx, cy - ky, cx - kx, cy - ry, cx, cy - ry),
+    { to: "close" }
+  ];
+}
+function roundedBox(w, h, r) {
+  const k = r * (1 - ROUND2);
+  return [
+    { to: "move", x: r, y: 0 },
+    { to: "line", x: w - r, y: 0 },
+    curve(w - k, 0, w, k, w, r),
+    { to: "line", x: w, y: h - r },
+    curve(w, h - k, w - k, h, w - r, h),
+    { to: "line", x: r, y: h },
+    curve(k, h, 0, h - k, 0, h - r),
+    { to: "line", x: 0, y: r },
+    curve(0, k, k, 0, r, 0),
+    { to: "close" }
+  ];
+}
+function mapSteps(steps, map) {
+  return steps.map((step) => {
+    if (step.to === "close")
+      return step;
+    const { x, y } = map(step);
+    if (step.to !== "curve")
+      return { to: step.to, x, y };
+    const a = map({ x: step.x1, y: step.y1 });
+    const b = map({ x: step.x2, y: step.y2 });
+    return curve(a.x, a.y, b.x, b.y, x, y);
+  });
+}
+function isTurned(shape2) {
+  return !UNTURNED.has(shape2.figure) && (shape2.direction !== "east" || shape2.flipH || shape2.flipV);
+}
+function placeInBox(shape2, at) {
+  const turned = [at, { x: 1 - at.y, y: at.x }, { x: 1 - at.x, y: 1 - at.y }, { x: at.y, y: 1 - at.x }][QUARTER_TURNS[shape2.direction]];
+  return { x: (shape2.flipH ? 1 - turned.x : turned.x) * shape2.box.width, y: (shape2.flipV ? 1 - turned.y : turned.y) * shape2.box.height };
+}
+function figureOfShape(shape2) {
+  const { width: w, height: h } = shape2.box;
+  const whole = { x: 0, y: 0, width: w, height: h };
+  if (shape2.figure === "swimlane") {
+    const left = shape2.headerOnLeft === true;
+    const size3 = Math.min(shape2.headerSize ?? 0, left ? w : h);
+    const header = left ? { ...whole, width: size3 } : { ...whole, height: size3 };
+    return { paths: [filled(...rectangle(header.width, header.height)), open(...rectangle(w, h))], textBox: header };
+  }
+  if (shape2.figure === "frame") {
+    const tw = Math.min(shape2.tab?.width ?? 0, w);
+    const th = Math.min(shape2.tab?.height ?? 0, h);
+    const cut = Math.min(10, tw / 3, th / 3);
+    return { paths: [filled(...poly([[0, 0], [tw, 0], [tw, th - cut], [tw - cut, th], [0, th]])), open(...rectangle(w, h))], textBox: { ...whole, width: tw, height: th } };
+  }
+  if (shape2.figure === "rect" && shape2.linedSides !== void 0) {
+    const { top, right, bottom, left } = shape2.linedSides;
+    const sides = [[top, [0, 0], [w, 0]], [right, [w, 0], [w, h]], [bottom, [w, h], [0, h]], [left, [0, h], [0, 0]]].filter(([on]) => on);
+    return { paths: [{ ...filled(...rectangle(w, h)), unlined: true }, open(...sides.flatMap(([, from, to]) => poly([from, to], false)))], textBox: whole };
+  }
+  const draw = PATHS[shape2.figure === "lifeline" ? shape2.head ?? "lifeline" : shape2.figure];
+  if (!isTurned(shape2)) {
+    const lid = shape2.figure === "cylinder" ? Math.min(15, h / 4) : 0;
+    return { paths: draw(w, h), textBox: { ...whole, y: lid, height: h - lid } };
+  }
+  const onSide = shape2.direction === "north" || shape2.direction === "south";
+  const [ow, oh] = onSide ? [h, w] : [w, h];
+  const paths2 = draw(ow, oh).map((path) => ({
+    ...path,
+    steps: mapSteps(path.steps, ({ x, y }) => placeInBox(shape2, { x: ow === 0 ? 0 : x / ow, y: oh === 0 ? 0 : y / oh }))
+  }));
+  return { paths: paths2, textBox: whole };
+}
+function outlineOf(shape2) {
+  const { width: w, height: h } = shape2.box;
+  const box3 = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
+  if (["swimlane", "frame", "lifeline", "actor", "cloud", "brace", "line", "cross", "hourglass", "bolt"].includes(shape2.figure))
+    return box3;
+  const points2 = [];
+  let from = { x: 0, y: 0 };
+  for (const step of figureOfShape(shape2).paths[0].steps) {
+    if (step.to === "close")
+      continue;
+    if (step.to === "curve") {
+      for (let i = 1; i < CURVE_PIECES; i++) {
+        const t = i / CURVE_PIECES;
+        const u2 = 1 - t;
+        const at = (a, b, c, d) => u2 * u2 * u2 * a + 3 * u2 * u2 * t * b + 3 * u2 * t * t * c + t * t * t * d;
+        points2.push({ x: at(from.x, step.x1, step.x2, step.x), y: at(from.y, step.y1, step.y2, step.y) });
+      }
+    }
+    from = { x: step.x, y: step.y };
+    points2.push(from);
+  }
+  return points2;
+}
+var ROUND2, poly, curve, filled, open, rectangle, PATHS, UNTURNED, QUARTER_TURNS, CURVE_PIECES;
+var init_figures = __esm({
+  "packages/core/dist/drawio-reader/drawing/figures.js"() {
+    "use strict";
+    ROUND2 = 0.5523;
+    poly = (points2, closed = true) => [
+      ...points2.map(([x, y], i) => ({ to: i === 0 ? "move" : "line", x, y })),
+      ...closed ? [{ to: "close" }] : []
+    ];
+    curve = (x1, y1, x2, y2, x, y) => ({ to: "curve", x1, y1, x2, y2, x, y });
+    filled = (...steps) => ({ steps, filled: true });
+    open = (...steps) => ({ steps, filled: false });
+    rectangle = (w, h) => poly([[0, 0], [w, 0], [w, h], [0, h]]);
+    PATHS = {
+      rect: (w, h) => [filled(...rectangle(w, h))],
+      text: (w, h) => [filled(...rectangle(w, h))],
+      picture: (w, h) => [filled(...rectangle(w, h))],
+      // Only its head: the line below is drawn apart, being dashed.
+      lifeline: (w, h) => [filled(...rectangle(w, h))],
+      roundRect: (w, h) => [filled(...roundedBox(w, h, Math.min(w, h) * 0.15))],
+      stadium: (w, h) => [filled(...roundedBox(w, h, Math.min(w, h) / 2))],
+      ellipse: (w, h) => [filled(...oval(w / 2, h / 2, w / 2, h / 2))],
+      interface: (w, h) => [filled(...oval(w / 2, h / 2, w / 2, h / 2))],
+      doubleCircle: (w, h) => {
+        const gap = Math.min(4, w / 6, h / 6);
+        return [filled(...oval(w / 2, h / 2, w / 2, h / 2)), open(...oval(w / 2, h / 2, w / 2 - gap, h / 2 - gap))];
+      },
+      endState: (w, h) => {
+        const gap = Math.min(4, w / 5, h / 5);
+        return [open(...oval(w / 2, h / 2, w / 2, h / 2)), filled(...oval(w / 2, h / 2, w / 2 - gap, h / 2 - gap))];
+      },
+      crossedCircle: (w, h) => {
+        const dx = w / 2 * Math.SQRT1_2;
+        const dy = h / 2 * Math.SQRT1_2;
+        return [
+          filled(...oval(w / 2, h / 2, w / 2, h / 2)),
+          open(...poly([[w / 2 - dx, h / 2 - dy], [w / 2 + dx, h / 2 + dy]], false), ...poly([[w / 2 + dx, h / 2 - dy], [w / 2 - dx, h / 2 + dy]], false))
+        ];
+      },
+      diamond: (w, h) => [filled(...poly([[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]]))],
+      triangle: (w, h) => [filled(...poly([[w / 2, 0], [w, h], [0, h]]))],
+      triangleRight: (w, h) => [filled(...poly([[0, 0], [w, h / 2], [0, h]]))],
+      triangleInverted: (w, h) => [filled(...poly([[0, 0], [w, 0], [w / 2, h]]))],
+      hexagon: (w, h) => [filled(...poly([[w / 4, 0], [w * 0.75, 0], [w, h / 2], [w * 0.75, h], [w / 4, h], [0, h / 2]]))],
+      parallelogram: (w, h) => [filled(...poly([[w * 0.2, 0], [w, 0], [w * 0.8, h], [0, h]]))],
+      parallelogramAlt: (w, h) => [filled(...poly([[0, 0], [w * 0.8, 0], [w, h], [w * 0.2, h]]))],
+      trapezoid: (w, h) => [filled(...poly([[w * 0.2, 0], [w * 0.8, 0], [w, h], [0, h]]))],
+      trapezoidAlt: (w, h) => [filled(...poly([[0, 0], [w, 0], [w * 0.8, h], [w * 0.2, h]]))],
+      cylinder: (w, h) => {
+        const lid = Math.min(15, h / 4);
+        const k = lid * ROUND2;
+        const side = w / 2 * (1 - ROUND2);
+        return [
+          filled({ to: "move", x: 0, y: lid }, curve(0, lid - k, side, 0, w / 2, 0), curve(w - side, 0, w, lid - k, w, lid), { to: "line", x: w, y: h - lid }, curve(w, h - lid + k, w - side, h, w / 2, h), curve(side, h, 0, h - lid + k, 0, h - lid), { to: "close" }),
+          open({ to: "move", x: 0, y: lid }, curve(0, lid + k, side, 2 * lid, w / 2, 2 * lid), curve(w - side, 2 * lid, w, lid + k, w, lid))
+        ];
+      },
+      linedCylinder: (w, h) => PATHS.cylinder(w, h),
+      horizontalCylinder: (w, h) => (
+        // The upright one laid on its side, its lid to the right.
+        PATHS.cylinder(h, w).map((path) => ({ ...path, steps: mapSteps(path.steps, ({ x, y }) => ({ x: w - y, y: x })) }))
+      ),
+      subroutine: (w, h) => [filled(...rectangle(w, h)), open(...poly([[w * 0.1, 0], [w * 0.1, h]], false), ...poly([[w * 0.9, 0], [w * 0.9, h]], false))],
+      windowPane: (w, h) => {
+        const at = Math.min(20, w / 4, h / 4);
+        return [filled(...rectangle(w, h)), open(...poly([[at, 0], [at, h]], false), ...poly([[0, at], [w, at]], false))];
+      },
+      document: (w, h) => {
+        const base = h * 0.85;
+        const swing = h * 0.3;
+        return [filled({ to: "move", x: 0, y: 0 }, { to: "line", x: w, y: 0 }, { to: "line", x: w, y: base }, curve(w * 0.65, base - swing, w * 0.35, base + swing, 0, base), { to: "close" })];
+      },
+      paperTape: (w, h) => {
+        const high = h * 0.12;
+        const swing = h * 0.24;
+        return [
+          filled({ to: "move", x: 0, y: high }, curve(w * 0.35, high + swing, w * 0.65, high - swing, w, high), { to: "line", x: w, y: h - high }, curve(w * 0.65, h - high - swing, w * 0.35, h - high + swing, 0, h - high), { to: "close" })
+        ];
+      },
+      card: (w, h) => {
+        const cut = Math.min(30, w / 3, h / 3);
+        return [filled(...poly([[cut, 0], [w, 0], [w, h], [0, h], [0, cut]]))];
+      },
+      note: (w, h) => {
+        const fold = Math.min(30, w / 3, h / 3);
+        return [filled(...poly([[0, 0], [w - fold, 0], [w, fold], [w, h], [0, h]])), open(...poly([[w - fold, 0], [w - fold, fold], [w, fold]], false))];
+      },
+      manualInput: (w, h) => [filled(...poly([[0, Math.min(30, h / 3)], [w, 0], [w, h], [0, h]]))],
+      asymmetric: (w, h) => {
+        const tip = Math.min(h / 2, w / 3);
+        return [filled(...poly([[0, 0], [w - tip, 0], [w, h / 2], [w - tip, h], [0, h]]))];
+      },
+      delay: (w, h) => {
+        const r = Math.min(w / 2, h / 2);
+        const k = h / 2 * (1 - ROUND2);
+        return [
+          filled({ to: "move", x: 0, y: 0 }, { to: "line", x: w - r, y: 0 }, curve(w - r * (1 - ROUND2), 0, w, k, w, h / 2), curve(w, h - k, w - r * (1 - ROUND2), h, w - r, h), { to: "line", x: 0, y: h }, { to: "close" })
+        ];
+      },
+      curvedTrapezoid: (w, h) => {
+        const s = Math.min(w / 4, h / 2);
+        return [
+          filled({ to: "move", x: 0, y: h / 2 }, { to: "line", x: s, y: 0 }, { to: "line", x: w - s, y: 0 }, curve(w - s * 0.3, h * 0.1, w, h * 0.3, w, h / 2), curve(w, h * 0.7, w - s * 0.3, h * 0.9, w - s, h), { to: "line", x: s, y: h }, { to: "close" })
+        ];
+      },
+      hourglass: (w, h) => [filled(...poly([[0, 0], [w, 0], [0, h], [w, h]]))],
+      bolt: (w, h) => [filled(...poly([[w * 0.6, 0], [w * 0.15, h * 0.55], [w * 0.45, h * 0.5], [w * 0.3, h], [w * 0.9, h * 0.38], [w * 0.55, h * 0.42]]))],
+      cloud: (w, h) => {
+        const lobes = [[0.2, 0.75], [0.04, 0.5], [0.22, 0.24], [0.52, 0.12], [0.8, 0.27], [0.96, 0.52], [0.8, 0.8], [0.5, 0.88]];
+        const steps = [{ to: "move", x: lobes[0][0] * w, y: lobes[0][1] * h }];
+        lobes.forEach(([x, y], i) => {
+          const [nx, ny] = lobes[(i + 1) % lobes.length];
+          const out = (px2, py) => [(px2 + (px2 - 0.5) * 0.3) * w, (py + (py - 0.5) * 0.36) * h];
+          steps.push(curve(...out(x, y), ...out(nx, ny), nx * w, ny * h));
+        });
+        return [filled(...steps, { to: "close" })];
+      },
+      brace: (w, h) => {
+        const m = w / 2;
+        const r = Math.min(m, h / 4);
+        return [
+          open({ to: "move", x: w, y: 0 }, curve(m, 0, m, 0, m, r), { to: "line", x: m, y: h / 2 - r }, curve(m, h / 2, m, h / 2, 0, h / 2), curve(m, h / 2, m, h / 2, m, h / 2 + r), { to: "line", x: m, y: h - r }, curve(m, h, m, h, w, h))
+        ];
+      },
+      line: (w, h) => [open(...poly([[0, h / 2], [w, h / 2]], false))],
+      cross: (w, h) => [open(...poly([[0, 0], [w, h]], false), ...poly([[w, 0], [0, h]], false))],
+      actor: (w, h) => {
+        const neck = h * 0.25;
+        const hip = h * 0.65;
+        return [
+          filled(...oval(w / 2, neck / 2, Math.min(w / 4, neck / 2), neck / 2)),
+          open(...poly([[w / 2, neck], [w / 2, hip]], false), ...poly([[0, h * 0.35], [w, h * 0.35]], false), ...poly([[0, h], [w / 2, hip], [w, h]], false))
+        ];
+      }
+    };
+    UNTURNED = /* @__PURE__ */ new Set(["rect", "roundRect", "stadium", "ellipse", "interface", "doubleCircle", "endState", "crossedCircle", "diamond", "text", "picture", "cross", "swimlane", "frame", "lifeline"]);
+    QUARTER_TURNS = { east: 0, south: 1, west: 2, north: 3 };
+    CURVE_PIECES = 12;
+  }
+});
+
+// packages/core/dist/drawio-reader/drawing/routes.js
+function rotate(p, centre3, degrees) {
+  if (degrees === 0)
+    return p;
+  const a = degrees * Math.PI / 180;
+  const dx = p.x - centre3.x;
+  const dy = p.y - centre3.y;
+  return { x: centre3.x + dx * Math.cos(a) - dy * Math.sin(a), y: centre3.y + dx * Math.sin(a) + dy * Math.cos(a) };
+}
+function terminalOf(shape2) {
+  const { box: box3 } = shape2;
+  const centre3 = { x: box3.x + box3.width / 2, y: box3.y + box3.height / 2 };
+  const outline = outlineOf(shape2).map((p) => rotate({ x: box3.x + p.x, y: box3.y + p.y }, centre3, shape2.rotation));
+  const xs = outline.map((p) => p.x);
+  const ys = outline.map((p) => p.y);
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  return { shape: shape2, centre: centre3, outline, bounds: { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y } };
+}
+function crossing(outline, from, to) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  let farthest = -1;
+  outline.forEach((a, i) => {
+    const b = outline[(i + 1) % outline.length];
+    const ex = b.x - a.x;
+    const ey = b.y - a.y;
+    const cross = dx * ey - dy * ex;
+    if (cross === 0)
+      return;
+    const t = ((a.x - from.x) * ey - (a.y - from.y) * ex) / cross;
+    const s = ((a.x - from.x) * dy - (a.y - from.y) * dx) / cross;
+    if (t >= 0 && s >= -1e-9 && s <= 1 + 1e-9)
+      farthest = Math.max(farthest, t);
+  });
+  return farthest < 0 ? void 0 : { x: from.x + dx * farthest, y: from.y + dy * farthest };
+}
+function exitTowards(terminal, to) {
+  if (terminal.shape.figure === "lifeline") {
+    const { x, y, width, height } = terminal.bounds;
+    return { x: x + width / 2, y: Math.min(y + height, Math.max(y, to.y)) };
+  }
+  if (terminal.shape.meets === "level")
+    return levelWith(terminal.bounds, to);
+  if (terminal.shape.meets === "middle")
+    return terminal.centre;
+  return crossing(terminal.outline, terminal.centre, to) ?? terminal.centre;
+}
+function levelWith({ x, y, width, height }, to) {
+  const px2 = Math.min(x + width, Math.max(x, to.x));
+  const py = Math.min(y + height, Math.max(y, to.y));
+  return px2 === to.x && py === to.y ? { x: px2, y: to.y < y + height / 2 ? y : y + height } : { x: px2, y: py };
+}
+function fixedPoint(end, terminal) {
+  if (terminal === void 0)
+    return end.point;
+  if (end.at === void 0)
+    return void 0;
+  const { shape: shape2, centre: centre3 } = terminal;
+  const local = placeInBox(shape2, end.at);
+  const given = rotate({ x: shape2.box.x + local.x, y: shape2.box.y + local.y }, centre3, shape2.rotation);
+  const on = end.exact === true || shape2.figure === "lifeline" ? given : crossing(terminal.outline, centre3, given) ?? given;
+  return { x: on.x + (end.atOffset?.x ?? 0), y: on.y + (end.atOffset?.y ?? 0) };
+}
+function nearestSide(box3, p) {
+  const distances = [
+    [GLUE.left, Math.abs(p.x - box3.x)],
+    [GLUE.right, Math.abs(p.x - box3.x - box3.width)],
+    [GLUE.top, Math.abs(p.y - box3.y)],
+    [GLUE.bottom, Math.abs(p.y - box3.y - box3.height)]
+  ];
+  return distances.reduce((best, d) => d[1] < best[1] ? d : best)[0];
+}
+function centredOn(box3, p, side) {
+  if (isVertical(side)) {
+    const half2 = Math.max(p.x - box3.x, box3.x + box3.width - p.x, 0);
+    return { x: p.x - half2, y: side === GLUE.top ? p.y : box3.y, width: 2 * half2, height: side === GLUE.top ? Math.max(0, box3.y + box3.height - p.y) : Math.max(0, p.y - box3.y) };
+  }
+  const half = Math.max(p.y - box3.y, box3.y + box3.height - p.y, 0);
+  return { x: side === GLUE.left ? p.x : box3.x, y: p.y - half, width: side === GLUE.left ? Math.max(0, box3.x + box3.width - p.x) : Math.max(0, p.x - box3.x), height: 2 * half };
+}
+function runsThrough(a, b, box3) {
+  return Math.max(a.x, b.x) > box3.x + 1 && Math.min(a.x, b.x) < box3.x + box3.width - 1 && Math.max(a.y, b.y) > box3.y + 1 && Math.min(a.y, b.y) < box3.y + box3.height - 1;
+}
+function simplified(points2) {
+  const out = [];
+  for (const p of points2) {
+    for (; ; ) {
+      const last = out[out.length - 1];
+      const before2 = out[out.length - 2];
+      if (last !== void 0 && Math.abs(last.x - p.x) < SAME_PX && Math.abs(last.y - p.y) < SAME_PX)
+        out.pop();
+      else if (before2 !== void 0 && (Math.abs(before2.x - last.x) < SAME_PX && Math.abs(last.x - p.x) < SAME_PX || Math.abs(before2.y - last.y) < SAME_PX && Math.abs(last.y - p.y) < SAME_PX))
+        out.pop();
+      else
+        break;
+    }
+    out.push(p);
+  }
+  return out;
+}
+function portOf(end, terminal, sideways) {
+  const fixed = fixedPoint(end, terminal);
+  if (terminal === void 0)
+    return { terminal, fixed, box: { ...fixed, width: 0, height: 0 }, sides: [GLUE.right, GLUE.left, GLUE.bottom, GLUE.top] };
+  if ((sideways || terminal.shape.figure === "lifeline") && fixed === void 0)
+    return { terminal, fixed, box: terminal.bounds, sides: [GLUE.right, GLUE.left] };
+  return { terminal, fixed, box: terminal.bounds, sides: fixed === void 0 ? [GLUE.right, GLUE.left, GLUE.bottom, GLUE.top] : [nearestSide(terminal.bounds, fixed)] };
+}
+function elbow2(a, b, down, bend) {
+  const flip = (p) => down ? p : { x: p.y, y: p.x };
+  const flipBox = (box3) => down ? box3 : { x: box3.y, y: box3.x, width: box3.height, height: box3.width };
+  const [boxA, boxB] = [flipBox(a.box), flipBox(b.box)];
+  const pt3 = bend === void 0 ? void 0 : flip(bend);
+  const between = (from, size3, from2, size22) => (Math.max(from, from2) + Math.min(from + size3, from2 + size22)) / 2;
+  const across2 = pt3?.y ?? between(boxA.y, boxA.height, boxB.y, boxB.height);
+  const isIn = (p, box3) => within(p.x, box3.x, box3.width) && within(p.y, box3.y, box3.height);
+  const corner = (port2, box3) => {
+    if (port2.fixed !== void 0)
+      return { x: flip(port2.fixed).x, y: across2 };
+    return { x: pt3 !== void 0 && within(pt3.x, box3.x, box3.width) ? pt3.x : box3.x + box3.width / 2, y: across2 };
+  };
+  const corners = [corner(a, boxA), corner(b, boxB)].filter((p) => !isIn(p, boxA) && !isIn(p, boxB));
+  if (corners.length === 0)
+    corners.push({ x: pt3?.x ?? between(boxA.x, boxA.width, boxB.x, boxB.width), y: across2 });
+  const end = (port2, box3, next) => port2.fixed === void 0 ? levelWith(box3, next) : flip(port2.fixed);
+  const points2 = [end(a, boxA, corners[0]), ...corners, end(b, boxB, corners[corners.length - 1])];
+  return onOutlines(simplified(points2.map(flip)), a, b);
+}
+function freeOrthogonal(a, b) {
+  let best = [];
+  let lowest = Infinity;
+  for (const start of a.sides) {
+    for (const end of b.sides) {
+      const from = a.fixed === void 0 ? a.box : centredOn(a.box, a.fixed, start);
+      const to = b.fixed === void 0 ? b.box : centredOn(b.box, b.fixed, end);
+      const points2 = simplified(elbowRoute2(from, start, to, end, JETTY_PX));
+      const half = (port2, side) => port2.fixed !== void 0 ? 0 : (isVertical(side) ? port2.box.height : port2.box.width) / 2;
+      let cost = (points2.length - 2) * BEND_COST_PX + half(a, start) + half(b, end);
+      const sideways = isVertical(start) && b.fixed === void 0 || isVertical(end) && b.fixed !== void 0 && a.fixed === void 0;
+      if (points2.length === 3 && sideways)
+        cost += SIDE_ENTRY_COST_PX;
+      for (let i = 1; i < points2.length; i++) {
+        const [p, q] = [points2[i - 1], points2[i]];
+        cost += Math.abs(q.x - p.x) + Math.abs(q.y - p.y);
+        if (runsThrough(p, q, a.box) || runsThrough(p, q, b.box))
+          cost += THROUGH_COST_PX;
+      }
+      if (cost < lowest - 1e-6)
+        [best, lowest] = [points2, cost];
+    }
+  }
+  return onOutlines(best, a, b);
+}
+function onOutlines(points2, a, b) {
+  if (points2.length < 2)
+    return points2;
+  const out = [...points2];
+  const settle = (port2, at, next) => {
+    if (port2.terminal === void 0 || port2.fixed !== void 0)
+      return;
+    if (port2.terminal.shape.meets === "middle") {
+      out[at] = out[at].x === out[next].x ? { x: out[at].x, y: port2.terminal.centre.y } : { x: port2.terminal.centre.x, y: out[at].y };
+      return;
+    }
+    if (port2.terminal.shape.figure === "lifeline") {
+      if (out[at].y === out[next].y)
+        out[at] = { x: port2.terminal.centre.x, y: out[at].y };
+      return;
+    }
+    const [p, q] = [out[at], out[next]];
+    const inside = p.x === q.x ? { x: p.x, y: port2.terminal.centre.y } : { x: port2.terminal.centre.x, y: p.y };
+    const met = crossing(port2.terminal.outline, inside, p.x === inside.x && p.y === inside.y ? q : p);
+    if (met !== void 0)
+      out[at] = p.x === q.x ? { x: p.x, y: met.y } : { x: met.x, y: p.y };
+  };
+  settle(a, 0, 1);
+  settle(b, out.length - 1, out.length - 2);
+  return out;
+}
+function meets(port2, p) {
+  const { box: box3 } = port2;
+  if (within(p.x, box3.x, box3.width))
+    return { point: { x: p.x, y: p.y < box3.y + box3.height / 2 ? box3.y : box3.y + box3.height }, vertical: true };
+  if (within(p.y, box3.y, box3.height))
+    return { point: { x: p.x < box3.x + box3.width / 2 ? box3.x : box3.x + box3.width, y: p.y }, vertical: false };
+  return void 0;
+}
+function orthogonalThrough(a, b, bends) {
+  const middle = (port2, side) => ({
+    x: port2.box.x + (side === GLUE.left ? 0 : side === GLUE.right ? port2.box.width : port2.box.width / 2),
+    y: port2.box.y + (side === GLUE.top ? 0 : side === GLUE.bottom ? port2.box.height : port2.box.height / 2)
+  });
+  const first2 = bends[0];
+  let start;
+  let vertical;
+  const met = a.fixed === void 0 ? meets(a, first2) : void 0;
+  if (a.fixed !== void 0) {
+    start = a.fixed;
+    vertical = a.terminal === void 0 ? Math.abs(first2.x - start.x) < Math.abs(first2.y - start.y) : isVertical(a.sides[0]);
+  } else if (met !== void 0) {
+    start = met.point;
+    vertical = met.vertical;
+  } else {
+    const side = first2.x > a.box.x ? GLUE.right : GLUE.left;
+    start = middle(a, side);
+    vertical = false;
+  }
+  const points2 = [start];
+  const goTo = (q, verticalFirst) => {
+    const p = points2[points2.length - 1];
+    if (Math.abs(p.x - q.x) >= SAME_PX && Math.abs(p.y - q.y) >= SAME_PX) {
+      points2.push(verticalFirst ? { x: p.x, y: q.y } : { x: q.x, y: p.y });
+      vertical = !verticalFirst;
+    } else if (Math.abs(p.x - q.x) >= SAME_PX || Math.abs(p.y - q.y) >= SAME_PX) {
+      vertical = Math.abs(p.x - q.x) < SAME_PX;
+    }
+    points2.push(q);
+  };
+  for (const bend of bends)
+    goTo(bend, vertical);
+  const last = points2[points2.length - 1];
+  if (b.fixed !== void 0) {
+    goTo(b.fixed, b.terminal === void 0 ? vertical : !isVertical(b.sides[0]));
+  } else {
+    const straightOn = meets(b, last);
+    if (straightOn !== void 0)
+      points2.push(straightOn.point);
+    else if (vertical)
+      goTo(middle(b, last.x < b.box.x ? GLUE.left : GLUE.right), true);
+    else
+      goTo(middle(b, last.y < b.box.y ? GLUE.top : GLUE.bottom), false);
+  }
+  return onOutlines(simplified(points2), a, b);
+}
+function loop(terminal) {
+  const { x, y, width, height } = terminal.bounds;
+  const reach = x + width + JETTY_PX;
+  const half = Math.min(JETTY_PX, height / 2) / 2;
+  const cy = y + height / 2;
+  const on = (py) => ({ x: crossing(terminal.outline, { x: x + width / 2, y: py }, { x: reach, y: py })?.x ?? x + width, y: py });
+  return [on(cy - half), { x: reach, y: cy - half }, { x: reach, y: cy + half }, on(cy + half)];
+}
+function routeOf(connector3, terminals) {
+  const from = connector3.start.shape === void 0 ? void 0 : terminals.get(connector3.start.shape);
+  const to = connector3.end.shape === void 0 ? void 0 : terminals.get(connector3.end.shape);
+  const bends = connector3.points;
+  let points2;
+  if (connector3.route === "straight") {
+    const start = fixedPoint(connector3.start, from);
+    const end = fixedPoint(connector3.end, to);
+    if (from !== void 0 && from === to && bends.length === 0 && (start === void 0 || end === void 0))
+      points2 = loop(from);
+    else {
+      const last = end ?? exitTowards(to, bends[bends.length - 1] ?? start ?? from.centre);
+      points2 = [start ?? exitTowards(from, bends[0] ?? last), ...bends, last];
+    }
+  } else {
+    const a = portOf(connector3.start, from, connector3.route === "sideways");
+    const b = portOf(connector3.end, to, connector3.route === "sideways");
+    if (from !== void 0 && from === to && bends.length === 0 && (a.fixed === void 0 || b.fixed === void 0))
+      points2 = loop(from);
+    else if (connector3.route === "elbowDown" || connector3.route === "elbowAcross")
+      points2 = elbow2(a, b, connector3.route === "elbowDown", bends[0]);
+    else
+      points2 = bends.length === 0 ? freeOrthogonal(a, b) : orthogonalThrough(a, b, bends);
+  }
+  if (points2.length === 1)
+    points2 = [points2[0], points2[0]];
+  return { points: points2, curved: connector3.curved && points2.length > 2 };
+}
+function routeSteps({ points: points2, curved }) {
+  const steps = [{ to: "move", ...points2[0] }];
+  if (!curved)
+    return [...steps, ...points2.slice(1).map((p) => ({ to: "line", ...p }))];
+  let from = points2[0];
+  for (let i = 1; i < points2.length - 1; i++) {
+    const bend = points2[i];
+    const end = i === points2.length - 2 ? points2[i + 1] : middleOf(bend, points2[i + 1]);
+    steps.push({ to: "curve", x1: from.x + 2 / 3 * (bend.x - from.x), y1: from.y + 2 / 3 * (bend.y - from.y), x2: end.x + 2 / 3 * (bend.x - end.x), y2: end.y + 2 / 3 * (bend.y - end.y), ...end });
+    from = end;
+  }
+  return steps;
+}
+function traced(route) {
+  if (!route.curved)
+    return route.points;
+  const { points: points2 } = route;
+  const out = [points2[0]];
+  let from = points2[0];
+  for (let i = 1; i < points2.length - 1; i++) {
+    const bend = points2[i];
+    const end = i === points2.length - 2 ? points2[i + 1] : middleOf(bend, points2[i + 1]);
+    for (let k = 1; k <= 8; k++) {
+      const t = k / 8;
+      const u2 = 1 - t;
+      out.push({ x: u2 * u2 * from.x + 2 * u2 * t * bend.x + t * t * end.x, y: u2 * u2 * from.y + 2 * u2 * t * bend.y + t * t * end.y });
+    }
+    from = end;
+  }
+  return out;
+}
+function pointOnRoute(route, at, across2) {
+  const points2 = traced(route);
+  const lengths = points2.slice(1).map((p, i) => Math.hypot(p.x - points2[i].x, p.y - points2[i].y));
+  let left = lengths.reduce((sum, l) => sum + l, 0) * (at + 1) / 2;
+  for (let i = 0; i < lengths.length; i++) {
+    const length = lengths[i];
+    if (left > length && i < lengths.length - 1) {
+      left -= length;
+      continue;
+    }
+    if (length === 0)
+      continue;
+    const [p, q] = [points2[i], points2[i + 1]];
+    const [ux, uy] = [(q.x - p.x) / length, (q.y - p.y) / length];
+    return { x: p.x + ux * left + uy * across2, y: p.y + uy * left - ux * across2 };
+  }
+  return points2[0];
+}
+var JETTY_PX, BEND_COST_PX, SIDE_ENTRY_COST_PX, THROUGH_COST_PX, SAME_PX, isVertical, within, middleOf;
+var init_routes = __esm({
+  "packages/core/dist/drawio-reader/drawing/routes.js"() {
+    "use strict";
+    init_odf_connector_route();
+    init_figures();
+    JETTY_PX = 20;
+    BEND_COST_PX = 25;
+    SIDE_ENTRY_COST_PX = 30;
+    THROUGH_COST_PX = 1e7;
+    SAME_PX = 0.01;
+    isVertical = (side) => side === GLUE.top || side === GLUE.bottom;
+    within = (value, start, size3) => value > start + SAME_PX && value < start + size3 - SAME_PX;
+    middleOf = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  }
+});
+
+// packages/core/dist/drawio-reader/drawing/elements.js
+function textSize(label, sizePx, width) {
+  const text2 = labelText(label);
+  const lines5 = width === void 0 ? text2.split("\n") : wrapText(text2, sizePx * TEXT_WIDTH_RATIO, Math.max(1, width));
+  return {
+    width: Math.max(0, ...lines5.map((line2) => estimateTextWidth(line2, sizePx) * TEXT_WIDTH_RATIO)),
+    height: lines5.length * sizePx * LINE_HEIGHT2
+  };
+}
+function textFrame(label, style3, box3, opacity, rotation = 0, fill) {
+  return { kind: "shape", box: box3, rotation, preset: "rect", figure: plainBox(box3), fill, stroke: NO_STROKE, opacity, text: { label, style: style3, inset: NO_INSET }, sites: [] };
+}
+function heldTo(area, size3, style3) {
+  const x = style3.align === "left" ? area.x : style3.align === "right" ? area.x + area.width - size3.width : area.x + (area.width - size3.width) / 2;
+  const y = style3.verticalAlign === "top" ? area.y : style3.verticalAlign === "bottom" ? area.y + area.height - size3.height : area.y + (area.height - size3.height) / 2;
+  return { x, y, ...size3 };
+}
+function turnedWith(box3, centre3, rotation) {
+  const middle = rotate({ x: box3.x + box3.width / 2, y: box3.y + box3.height / 2 }, centre3, rotation);
+  return { ...box3, x: middle.x - box3.width / 2, y: middle.y - box3.height / 2 };
+}
+function labelBeside2(shape2, { across: across2, updown }) {
+  const { box: box3, label, text: text2, inset } = shape2;
+  const area = {
+    x: box3.x + (across2 === "left" ? -box3.width : across2 === "right" ? box3.width : 0) + inset.left,
+    y: box3.y + (updown === "above" ? -box3.height : updown === "below" ? box3.height : 0) + inset.top,
+    width: box3.width - inset.left - inset.right,
+    height: box3.height - inset.top - inset.bottom
+  };
+  const size3 = textSize(label, text2.sizePx, shape2.wrap ? Math.max(box3.width, longestWord(label, text2.sizePx)) : void 0);
+  return textFrame(label, text2, heldTo(area, { width: size3.width * TEXT_MARGIN + text2.sizePx / 3, height: size3.height }, text2), shape2.opacity);
+}
+function drawShape(shape2) {
+  const { box: box3, rotation, opacity, stroke } = shape2;
+  const centre3 = { x: box3.x + box3.width / 2, y: box3.y + box3.height / 2 };
+  if (shape2.figure === "line")
+    return isEmpty(shape2.label) ? [] : [labelBeside2(shape2, shape2.labelSide ?? { updown: "below" })];
+  const lifeline = shape2.figure === "lifeline";
+  const own = lifeline ? { ...shape2, box: { ...box3, height: Math.min(box3.height, shape2.headerSize ?? 0) } } : shape2;
+  const figure = figureOfShape(own);
+  const picture = shape2.figure === "picture";
+  const drawn = {
+    kind: "shape",
+    id: shape2.id,
+    box: lifeline ? turnedWith(own.box, centre3, rotation) : own.box,
+    rotation,
+    figure,
+    fill: picture ? PICTURE_FILL : shape2.fill,
+    stroke: picture ? { colour: PICTURE_LINE, widthPx: 1, dashed: true } : stroke,
+    opacity,
+    sites: []
+  };
+  const out = [];
+  if (shape2.bodyFill !== void 0)
+    out.push({ ...drawn, id: void 0, preset: "rect", figure: plainBox(box3), fill: shape2.bodyFill, stroke: NO_STROKE });
+  out.push(drawn);
+  const asRect = shape2.figure === "text" || picture || lifeline && shape2.head === void 0;
+  const ready = asRect ? PRESETS.rect : isTurned(shape2) || shape2.linedSides !== void 0 ? void 0 : PRESETS[shape2.figure];
+  if (ready !== void 0)
+    drawn.preset = ready.preset;
+  if (isEmpty(shape2.label))
+    return out;
+  if (shape2.labelSide !== void 0)
+    return [...out, labelBeside2(own, shape2.labelSide)];
+  const { textBox: textBox6 } = figure;
+  const style3 = shape2.figure === "swimlane" ? { ...shape2.text, verticalAlign: "middle" } : shape2.text;
+  const inset = { left: Math.max(0, shape2.inset.left), top: Math.max(0, shape2.inset.top), right: Math.max(0, shape2.inset.right), bottom: Math.max(0, shape2.inset.bottom) };
+  const room = {
+    x: textBox6.x + inset.left,
+    y: textBox6.y + inset.top,
+    width: Math.max(1, textBox6.width - inset.left - inset.right),
+    height: Math.max(1, textBox6.height - inset.top - inset.bottom)
+  };
+  if (shape2.headerOnLeft) {
+    const title = textFrame(shape2.label, style3, turnedWith({ ...textBox6, x: box3.x, y: box3.y }, centre3, rotation), opacity, rotation);
+    title.text.upwards = true;
+    return [...out, title];
+  }
+  const fits = (width, height) => {
+    const size4 = textSize(shape2.label, shape2.text.sizePx, shape2.wrap ? width : void 0);
+    return size4.width <= width && (!shape2.wrap || longestWord(shape2.label, shape2.text.sizePx) <= width) && size4.height <= height;
+  };
+  if (fits(room.width, room.height)) {
+    drawn.text = { label: shape2.label, style: style3, inset };
+    if (ready !== void 0 && !fits(room.width * ready.room[0] / (ready.room[0] < 1 ? TEXT_MARGIN : 1), room.height * ready.room[1]))
+      delete drawn.preset;
+    return out;
+  }
+  const size3 = textSize(shape2.label, shape2.text.sizePx, shape2.wrap ? Math.max(room.width, longestWord(shape2.label, shape2.text.sizePx)) : void 0);
+  const held = heldTo(room, { width: Math.max(room.width, size3.width * (size3.width > room.width || !shape2.wrap ? TEXT_MARGIN : 1)), height: Math.max(room.height, size3.height) }, style3);
+  out.push(textFrame(shape2.label, style3, turnedWith({ ...held, x: box3.x + held.x, y: box3.y + held.y }, centre3, rotation), opacity, rotation));
+  return out;
+}
+function ownLine(shape2) {
+  const { box: box3, stroke } = shape2;
+  if (stroke.colour === void 0)
+    return void 0;
+  const centre3 = { x: box3.x + box3.width / 2, y: box3.y + box3.height / 2 };
+  let ends;
+  if (shape2.figure === "line") {
+    ends = shape2.direction === "north" || shape2.direction === "south" ? [{ x: centre3.x, y: box3.y }, { x: centre3.x, y: box3.y + box3.height }] : [{ x: box3.x, y: centre3.y }, { x: box3.x + box3.width, y: centre3.y }];
+  } else if (shape2.figure === "lifeline") {
+    const top = box3.y + Math.min(box3.height, shape2.headerSize ?? 0);
+    ends = [{ x: centre3.x, y: top }, { x: centre3.x, y: box3.y + box3.height }];
+  } else
+    return void 0;
+  return {
+    kind: "line",
+    route: { points: ends.map((p) => rotate(p, centre3, shape2.rotation)), curved: false },
+    stroke: { ...stroke, colour: stroke.colour, dashed: stroke.dashed || shape2.figure === "lifeline" },
+    startArrow: "none",
+    endArrow: "none"
+  };
+}
+function attach(end, next, shape2) {
+  const { box: box3 } = shape2;
+  const centre3 = { x: box3.x + box3.width / 2, y: box3.y + box3.height / 2 };
+  const local = (p) => {
+    const q = rotate(p, centre3, -shape2.rotation);
+    return { x: q.x - box3.x, y: q.y - box3.y };
+  };
+  const at = local(end);
+  const from = local(next);
+  const middles = [{ x: box3.width / 2, y: 0 }, { x: 0, y: box3.height / 2 }, { x: box3.width / 2, y: box3.height }, { x: box3.width, y: box3.height / 2 }];
+  const middle = middles.findIndex((m) => Math.hypot(m.x - at.x, m.y - at.y) <= MIDDLE_PX);
+  if (middle >= 0)
+    return { shape: shape2, side: middle, site: void 0 };
+  const away = [Math.abs(at.y), Math.abs(at.x), Math.abs(box3.height - at.y), Math.abs(box3.width - at.x)];
+  const outwards = [at.y - from.y, at.x - from.x, from.y - at.y, from.x - at.x];
+  const nearest = Math.min(...away) + SAME_SITE_PX;
+  let side = SIDE2.top;
+  let best = -Infinity;
+  for (const s of [SIDE2.top, SIDE2.left, SIDE2.bottom, SIDE2.right])
+    if (away[s] <= nearest && outwards[s] > best)
+      [side, best] = [s, outwards[s]];
+  let site = shape2.sites.findIndex((s) => s.side === side && Math.hypot(s.at.x - at.x, s.at.y - at.y) <= SAME_SITE_PX);
+  if (site < 0)
+    site = shape2.sites.push({ at, side }) - 1;
+  return { shape: shape2, side, site };
+}
+function markShape(path, fill, stroke) {
+  const points2 = path.steps.flatMap((s) => s.to === "close" ? [] : s.to === "curve" ? [{ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }, s] : [s]);
+  const x = Math.min(...points2.map((p) => p.x));
+  const y = Math.min(...points2.map((p) => p.y));
+  const box3 = { x, y, width: Math.max(...points2.map((p) => p.x)) - x, height: Math.max(...points2.map((p) => p.y)) - y };
+  const steps = mapSteps(path.steps, (p) => ({ x: p.x - x, y: p.y - y }));
+  return { kind: "shape", box: box3, rotation: 0, figure: { paths: [{ ...path, steps }], textBox: { ...box3, x: 0, y: 0 } }, fill: path.filled ? fill : void 0, stroke, opacity: 100, sites: [] };
+}
+function drawConnector(connector3, terminals, drawn, hasArrow) {
+  const route = routeOf(connector3, terminals);
+  const { points: points2 } = route;
+  const { stroke } = connector3;
+  const marks = [];
+  const endOf2 = (end, tip, before2) => {
+    if (end.arrow === "none" || hasArrow(end))
+      return end.arrow;
+    const fill = end.filled && ["triangle", "diamond", "oval"].includes(end.arrow) ? stroke.colour : "FFFFFF";
+    for (const path of arrowMarks(end.arrow, tip, before2, stroke.widthPx))
+      marks.push(markShape(path, fill, { ...stroke, dashed: false }));
+    return "none";
+  };
+  const last = points2.length - 1;
+  const line2 = {
+    kind: "line",
+    route,
+    stroke,
+    startArrow: endOf2(connector3.start, points2[0], points2[1]),
+    endArrow: endOf2(connector3.end, points2[last], points2[last - 1])
+  };
+  const from = connector3.start.shape === void 0 ? void 0 : drawn.get(connector3.start.shape);
+  const to = connector3.end.shape === void 0 ? void 0 : drawn.get(connector3.end.shape);
+  if (from !== void 0)
+    line2.from = attach(points2[0], points2[1], from);
+  if (to !== void 0)
+    line2.to = attach(points2[last], points2[last - 1], to);
+  const labels = connector3.labels.map(({ label, text: text2, at, across: across2, offset, background }) => {
+    const p = pointOnRoute(route, at, across2);
+    const size3 = textSize(label, text2.sizePx);
+    const point = { x: p.x + offset.x, y: p.y + offset.y, width: 0, height: 0 };
+    return textFrame(label, text2, heldTo(point, { width: size3.width * TEXT_MARGIN + text2.sizePx / 3, height: size3.height }, text2), 100, 0, background);
+  });
+  return { line: line2, marks, labels };
+}
+function cornersOf(element) {
+  const half = element.stroke.colour === void 0 ? 0 : element.stroke.widthPx / 2;
+  const grown = (p) => [{ x: p.x - half, y: p.y - half }, { x: p.x + half, y: p.y + half }];
+  if (element.kind === "line")
+    return element.route.points.flatMap(grown);
+  const { x, y, width, height } = element.box;
+  const centre3 = { x: x + width / 2, y: y + height / 2 };
+  return [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }].flatMap((p) => grown(rotate(p, centre3, element.rotation)));
+}
+function layOutPage(page, hasArrow) {
+  const elements = [];
+  const terminals = /* @__PURE__ */ new Map();
+  const drawn = /* @__PURE__ */ new Map();
+  let smallestTextPx;
+  const partsOf = page.shapes.map((shape2) => {
+    terminals.set(shape2.id, terminalOf(shape2));
+    const line2 = ownLine(shape2);
+    const parts2 = drawShape(shape2);
+    if (shape2.figure !== "lifeline") {
+      for (const part of parts2)
+        if (part.id !== void 0)
+          drawn.set(part.id, part);
+    }
+    return line2 === void 0 ? parts2 : [line2, ...parts2];
+  });
+  const labels = [];
+  let painted = 0;
+  const paintUpTo = (count) => {
+    while (painted < count)
+      elements.push(...partsOf[painted++]);
+  };
+  for (const connector3 of page.connectors) {
+    paintUpTo(connector3.over);
+    const parts2 = drawConnector(connector3, terminals, drawn, hasArrow);
+    elements.push(parts2.line, ...parts2.marks);
+    labels.push(...parts2.labels);
+  }
+  paintUpTo(partsOf.length);
+  elements.push(...labels);
+  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const element of elements) {
+    if (element.kind === "shape" && element.text !== void 0)
+      smallestTextPx = Math.min(smallestTextPx ?? Infinity, element.text.style.sizePx);
+    for (const p of cornersOf(element)) {
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x);
+      maxY = Math.max(maxY, p.y);
+    }
+  }
+  const bounds = elements.length === 0 ? { x: 0, y: 0, width: 0, height: 0 } : { x: minX - MARGIN_PX, y: minY - MARGIN_PX, width: maxX - minX + 2 * MARGIN_PX, height: maxY - minY + 2 * MARGIN_PX };
+  return { elements, bounds, smallestTextPx };
+}
+var SIDE2, LINE_HEIGHT2, TEXT_WIDTH_RATIO, MARGIN_PX, TEXT_MARGIN, NO_STROKE, MIDDLE_PX, SAME_SITE_PX, NO_INSET, PICTURE_FILL, PICTURE_LINE, PRESETS, isEmpty, longestWord, plainBox;
+var init_elements = __esm({
+  "packages/core/dist/drawio-reader/drawing/elements.js"() {
+    "use strict";
+    init_layout();
+    init_boxes();
+    init_label2();
+    init_arrows();
+    init_figures();
+    init_routes();
+    SIDE2 = { top: 0, left: 1, bottom: 2, right: 3 };
+    LINE_HEIGHT2 = 1.25;
+    TEXT_WIDTH_RATIO = 0.87;
+    MARGIN_PX = 2;
+    TEXT_MARGIN = 1.1;
+    NO_STROKE = { colour: void 0, widthPx: 1, dashed: false };
+    MIDDLE_PX = 1.5;
+    SAME_SITE_PX = 0.5;
+    NO_INSET = { left: 0, top: 0, right: 0, bottom: 0 };
+    PICTURE_FILL = "F2F2F2";
+    PICTURE_LINE = "BFBFBF";
+    PRESETS = {
+      rect: { preset: "rect", room: [1, 1] },
+      roundRect: { preset: "roundRect", room: [0.95, 0.95] },
+      stadium: { preset: "stadium", room: [0.85, 0.9] },
+      ellipse: { preset: "ellipse", room: [0.7, 0.7] },
+      crossedCircle: { preset: "crossedCircle", room: [0.7, 0.7] },
+      cylinder: { preset: "cylinder", room: [1, 0.85] },
+      diamond: { preset: "diamond", room: [0.5, 0.5] },
+      triangle: { preset: "triangle", room: [0.5, 0.5] },
+      triangleInverted: { preset: "triangleInverted", room: [0.5, 0.5] },
+      subroutine: { preset: "subroutine", room: [0.75, 1] },
+      document: { preset: "document", room: [1, 0.8] },
+      delay: { preset: "delay", room: [0.8, 0.7] },
+      cloud: { preset: "cloud", room: [0.65, 0.65] }
+    };
+    isEmpty = (label) => labelText(label).trim() === "";
+    longestWord = (label, sizePx) => Math.max(0, ...labelText(label).split(/\s+/).map((word) => estimateTextWidth(word, sizePx) * TEXT_WIDTH_RATIO));
+    plainBox = (box3) => {
+      const { width: w, height: h } = box3;
+      return {
+        paths: [{ filled: true, steps: [{ to: "move", x: 0, y: 0 }, { to: "line", x: w, y: 0 }, { to: "line", x: w, y: h }, { to: "line", x: 0, y: h }, { to: "close" }] }],
+        textBox: { x: 0, y: 0, width: w, height: h }
+      };
+    };
+  }
+});
+
+// packages/core/dist/drawio-reader/drawing/to-odf.js
+function strokeProps(stroke, opacity, factor) {
+  if (stroke.colour === void 0)
+    return 'draw:stroke="none"';
+  const kind = stroke.dashed ? `draw:stroke="dash" draw:stroke-dash="${ODF_STYLE_NAMES.dash}"` : 'draw:stroke="solid"';
+  return `${kind} svg:stroke-color="#${stroke.colour}" svg:stroke-width="${pt(Math.max(MIN_LINE_PT, stroke.widthPx * 0.75 * factor))}"${opacity < 100 ? ` svg:stroke-opacity="${Math.round(opacity)}%"` : ""}`;
+}
+function pathData(steps, units) {
+  const n2 = (...values) => values.map(units).join(" ");
+  return steps.map((s) => s.to === "close" ? "Z" : s.to === "curve" ? `C ${n2(s.x1, s.y1, s.x2, s.y2, s.x, s.y)}` : `${s.to === "move" ? "M" : "L"} ${n2(s.x, s.y)}`).join(" ");
+}
+function spans(label, sheet) {
+  return label.map((token) => {
+    if ("break" in token)
+      return "<text:line-break/>";
+    const text2 = escapeXml3(token.text);
+    if (!token.bold && !token.italic && !token.underline && token.colour === void 0)
+      return text2;
+    return `<text:span text:style-name="${sheet.span(token.bold === true, token.italic === true, token.underline === true, token.colour)}">${text2}</text:span>`;
+  }).join("");
+}
+function shapeXml2(shape2, { sheet, ids, place: place2, factor }) {
+  const { text: text2, figure } = shape2;
+  let box3 = { ...place2(shape2.box), width: Math.max(0.1, shape2.box.width * factor), height: Math.max(0.1, shape2.box.height * factor) };
+  let { rotation } = shape2;
+  if (text2?.upwards) {
+    box3 = { x: box3.x + (box3.width - box3.height) / 2, y: box3.y + (box3.height - box3.width) / 2, width: box3.height, height: box3.width };
+    rotation = (rotation + 270) % 360;
+  }
+  const inset = text2?.inset ?? { left: 0, top: 0, right: 0, bottom: 0 };
+  const fill = shape2.fill === void 0 ? 'draw:fill="none"' : `draw:fill="solid" draw:fill-color="#${shape2.fill}"${shape2.opacity < 100 ? ` draw:opacity="${Math.round(shape2.opacity)}%"` : ""}`;
+  const style3 = sheet.graphic(`<style:graphic-properties ${fill} ${strokeProps(shape2.stroke, shape2.opacity, factor)} draw:auto-grow-height="false" draw:auto-grow-width="false" fo:wrap-option="wrap" draw:textarea-vertical-align="${text2?.style.verticalAlign ?? "middle"}" fo:padding-left="${cm(inset.left * factor)}" fo:padding-right="${cm(inset.right * factor)}" fo:padding-top="${cm(inset.top * factor)}" fo:padding-bottom="${cm(inset.bottom * factor)}"/>`);
+  let paragraph = "";
+  if (text2 !== void 0) {
+    const align = { left: "start", center: "center", right: "end" }[text2.style.align];
+    const paragraphStyle = sheet.paragraph(`<style:paragraph-properties fo:text-align="${align}"/><style:text-properties fo:font-family="${SHAPE_FONT}" style:font-family-generic="swiss" fo:color="#${text2.style.colour}" fo:font-size="${pt(Math.max(MIN_FONT_PT, text2.style.sizePx * 0.75 * factor))}"/>`);
+    paragraph = `<text:p text:style-name="${paragraphStyle}">${spans(text2.label, sheet)}</text:p>`;
+  }
+  const glue = (w, h) => gluePoints(shape2).length === 0 ? "" : ` draw:glue-points="${gluePoints(shape2).map((p) => `${Math.round(p.x / Math.max(shape2.box.width, 0.1) * w)} ${Math.round(p.y / Math.max(shape2.box.height, 0.1) * h)}`).join(" ")}"`;
+  let geometry5;
+  if (shape2.preset !== void 0 && !(gluePoints(shape2).length > 0 && MISPLACE_GLUE.has(shape2.preset))) {
+    geometry5 = `<draw:enhanced-geometry draw:type="${PRESET_TYPES[shape2.preset] ?? "rectangle"}"${glue(PRESET_UNITS, PRESET_UNITS)}/>`;
+  } else {
+    const units = (px2) => Math.round(px2 * UNITS);
+    const { textBox: textBox6 } = figure;
+    const data = figure.paths.map((path) => `${pathData(path.steps, units)} ${path.filled ? "" : "F "}${path.unlined ? "S " : ""}N`).join(" ");
+    geometry5 = `<draw:enhanced-geometry svg:viewBox="0 0 ${Math.max(1, units(shape2.box.width))} ${Math.max(1, units(shape2.box.height))}" draw:type="non-primitive" draw:enhanced-path="${data}" draw:text-areas="${units(textBox6.x)} ${units(textBox6.y)} ${units(textBox6.x + textBox6.width)} ${units(textBox6.y + textBox6.height)}"${glue(units(shape2.box.width), units(shape2.box.height))}/>`;
+  }
+  const id = ids.get(shape2);
+  const name = text2 === void 0 ? "" : labelText(text2.label).replace(/\s+/g, " ").trim();
+  return `<draw:custom-shape draw:style-name="${style3}"${name === "" ? "" : ` draw:name="${escapeXml3(name)}"`}${id === void 0 ? "" : ` xml:id="${id}" draw:id="${id}"`} ${placement(box3, rotation)}>${paragraph}${geometry5}</draw:custom-shape>`;
+}
+function placement(box3, rotation) {
+  if (rotation === 0)
+    return frame(box3);
+  const a = rotation * Math.PI / 180;
+  const [cx, cy] = [box3.x + box3.width / 2, box3.y + box3.height / 2];
+  const x = cx - box3.width / 2 * Math.cos(a) + box3.height / 2 * Math.sin(a);
+  const y = cy - box3.width / 2 * Math.sin(a) - box3.height / 2 * Math.cos(a);
+  return `svg:width="${cm(box3.width)}" svg:height="${cm(box3.height)}" draw:transform="rotate(${(-a).toFixed(6)}) translate(${cm(x)} ${cm(y)})"`;
+}
+function gluePoints(shape2) {
+  const { width: w, height: h } = shape2.box;
+  const middles = [{ x: w / 2, y: 0 }, { x: 0, y: h / 2 }, { x: w / 2, y: h }, { x: w, y: h / 2 }];
+  return [...shape2.rotation === 0 ? [] : middles, ...shape2.sites.map((site) => site.at)];
+}
+function glueOf({ shape: shape2, side, site }) {
+  const turned = shape2.rotation !== 0;
+  if (site !== void 0)
+    return FIRST_OWN_GLUE_POINT + (turned ? 4 : 0) + site;
+  return turned ? FIRST_OWN_GLUE_POINT + side : GLUE_OF_SIDE[side];
+}
+function skewsOf(route, from, to) {
+  const { points: points2 } = route;
+  if (points2.length > 4 || from.shape.rotation !== 0 || to.shape.rotation !== 0)
+    return void 0;
+  const leaves = (end, next, side) => {
+    const out = OUTWARD2[GLUE_OF_SIDE[side]];
+    return (next.x - end.x) * out.x + (next.y - end.y) * out.y > 0;
+  };
+  if (!leaves(points2[0], points2[1], from.side) || !leaves(points2[points2.length - 1], points2[points2.length - 2], to.side))
+    return void 0;
+  const at = { start: points2[0], end: points2[points2.length - 1] };
+  const own = simplified(elbowRoute2(from.shape.box, GLUE_OF_SIDE[from.side], to.shape.box, GLUE_OF_SIDE[to.side], JETTY_PX, at));
+  if (own.length !== points2.length)
+    return void 0;
+  const skews = [];
+  for (let i = 1; i < points2.length; i++) {
+    const vertical = Math.abs(points2[i].x - points2[i - 1].x) < SAME_WAY_PX;
+    if (!vertical && Math.abs(points2[i].y - points2[i - 1].y) >= SAME_WAY_PX)
+      return void 0;
+    if (vertical !== Math.abs(own[i].x - own[i - 1].x) < SAME_WAY_PX)
+      return void 0;
+    if (i > 1 && i < points2.length - 1)
+      skews.push(vertical ? points2[i].x - own[i].x : points2[i].y - own[i].y);
+  }
+  return skews.map((skew) => Math.abs(skew) < SAME_WAY_PX ? 0 : skew);
+}
+function jettyOf({ points: points2 }) {
+  if (points2.length < 3 || points2.length > 4)
+    return JETTY_PX;
+  const run = (i) => Math.abs(points2[i].x - points2[i - 1].x) + Math.abs(points2[i].y - points2[i - 1].y);
+  const first2 = run(1);
+  const last = run(points2.length - 1);
+  const [a, b, c, d] = points2;
+  if (points2.length === 4 && (b.x - a.x) * (d.x - c.x) + (b.y - a.y) * (d.y - c.y) < 0)
+    return JETTY_PX;
+  return Math.min(JETTY_PX, ROOM_USED * (points2.length === 4 ? (first2 + last) / 2 : Math.min(first2, last)));
+}
+function lineXml(line2, context) {
+  const { sheet, ids, place: place2, factor } = context;
+  const { from, to, route } = line2;
+  const markerWidth = cm(Math.max(4, (line2.stroke.widthPx <= 1.5 ? 8 : 11) * Math.max(factor, 0.4)));
+  const marker = (at, arrow2) => MARKERS[arrow2] === void 0 ? "" : ` draw:marker-${at}="${MARKERS[arrow2]}" draw:marker-${at}-width="${markerWidth}"`;
+  const spacing = cm(jettyOf(route) * factor / WRITER_LINE_SPACING_DRAWN);
+  const style3 = (connector3) => sheet.graphic(`<style:graphic-properties draw:fill="none" ${strokeProps(line2.stroke, 100, factor)}${marker("start", line2.startArrow)}${marker("end", line2.endArrow)}${connector3 ? ["start", "end"].map((at) => ` draw:${at}-line-spacing-horizontal="${spacing}" draw:${at}-line-spacing-vertical="${spacing}"`).join("") : ""}/>`);
+  const straight = route.points.length === 2;
+  const steps = mapSteps(routeSteps(route), place2);
+  const points2 = steps.flatMap((s) => s.to === "close" ? [] : s.to === "curve" ? [{ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }, s] : [s]);
+  const x = Math.min(...points2.map((p) => p.x));
+  const y = Math.min(...points2.map((p) => p.y));
+  const box3 = { x, y, width: Math.max(...points2.map((p) => p.x)) - x, height: Math.max(...points2.map((p) => p.y)) - y };
+  const view = `svg:viewBox="0 0 ${Math.max(1, hmm(box3.width))} ${Math.max(1, hmm(box3.height))}"`;
+  const skews = straight ? [] : from !== void 0 && to !== void 0 ? skewsOf(route, from, to) : void 0;
+  const attached = skews !== void 0 && (from === void 0 || from.shape !== to?.shape);
+  if (attached) {
+    const [a, b] = [place2(route.points[0]), place2(route.points[route.points.length - 1])];
+    const hold = (at, end) => end === void 0 ? "" : ` draw:${at}-shape="${ids.get(end.shape)}" draw:${at}-glue-point="${glueOf(end)}"`;
+    const skew = skews.some((s) => s !== 0) ? ` draw:line-skew="${skews.map((s) => cm(s * factor)).join(" ")}"` : "";
+    return {
+      attached,
+      xml: `<draw:connector draw:style-name="${style3(true)}" draw:type="${straight ? "line" : route.curved ? "curve" : "standard"}"${skew} svg:x1="${cm(a.x)}" svg:y1="${cm(a.y)}" svg:x2="${cm(b.x)}" svg:y2="${cm(b.y)}" ${view}${hold("start", from)}${hold("end", to)}/>`
+    };
+  }
+  const local = mapSteps(steps, (p) => ({ x: p.x - x, y: p.y - y }));
+  return { attached: from === void 0 && to === void 0, xml: `<draw:path draw:style-name="${style3(false)}" ${frame({ ...box3, width: Math.max(0.01, box3.width), height: Math.max(0.01, box3.height) })} ${view} svg:d="${pathData(local, hmm)}"/>` };
+}
+function drawPageOdf(page, options) {
+  if (!ODF_ID_PREFIX.test(options.idPrefix))
+    throw new RangeError(`idPrefix ${JSON.stringify(options.idPrefix)} must match ${ODF_ID_PREFIX}`);
+  const { elements, bounds, smallestTextPx } = layOutPage(page, (end) => end.filled && MARKERS[end.arrow] !== void 0);
+  if (elements.length === 0)
+    return { fragment: "", automaticStyles: [], looseLines: 0, smallestTextPt: void 0 };
+  const { scale: factor } = scaledExtent(bounds.width, bounds.height, options);
+  const ids = /* @__PURE__ */ new Map();
+  for (const element of elements)
+    if (element.kind === "shape" && element.id !== void 0)
+      ids.set(element, `${options.idPrefix}-${element.id}`);
+  const sheet = new StyleSheet(options.idPrefix);
+  const context = { sheet, prefix: options.idPrefix, factor, ids, place: (p) => ({ x: (p.x - bounds.x) * factor, y: (p.y - bounds.y) * factor }) };
+  let looseLines = 0;
+  const parts2 = elements.map((element) => {
+    if (element.kind === "shape")
+      return shapeXml2(element, context);
+    const { xml, attached } = lineXml(element, context);
+    if (!attached)
+      looseLines += 1;
+    return xml;
+  });
+  const fragment = `<text:p><draw:g draw:name="${escapeXml3(page.name)}" text:anchor-type="as-char" svg:y="0cm">${parts2.join("")}</draw:g></text:p>`;
+  return {
+    fragment: withOdfAltText(fragment, diagramAltText(fragment, [], {}, page.name)),
+    automaticStyles: sheet.styles,
+    looseLines,
+    smallestTextPt: smallestTextPx === void 0 ? void 0 : smallestTextPx * 0.75 * factor
+  };
+}
+var PRESET_TYPES, MARKERS, GLUE_OF_SIDE, UNITS, PRESET_UNITS, MISPLACE_GLUE, FIRST_OWN_GLUE_POINT, SAME_WAY_PX, ROOM_USED, MIN_LINE_PT, MIN_FONT_PT, frame;
+var init_to_odf = __esm({
+  "packages/core/dist/drawio-reader/drawing/to-odf.js"() {
+    "use strict";
+    init_alt_text();
+    init_canvas();
+    init_odf_connector_route();
+    init_odf_styles();
+    init_odf_translator();
+    init_xml_escape();
+    init_label2();
+    init_elements();
+    init_figures();
+    init_routes();
+    PRESET_TYPES = {
+      rect: "rectangle",
+      roundRect: "round-rectangle",
+      stadium: "flowchart-terminator",
+      ellipse: "ellipse",
+      crossedCircle: "flowchart-or",
+      diamond: "diamond",
+      cylinder: "can",
+      triangle: "flowchart-extract",
+      triangleInverted: "flowchart-merge",
+      subroutine: "flowchart-predefined-process",
+      document: "flowchart-document",
+      delay: "flowchart-delay",
+      cloud: "cloud"
+    };
+    MARKERS = { triangle: ODF_STYLE_NAMES.arrowMarker, oval: ODF_STYLE_NAMES.circleMarker };
+    GLUE_OF_SIDE = [GLUE.top, GLUE.left, GLUE.bottom, GLUE.right];
+    UNITS = 10;
+    PRESET_UNITS = 21600;
+    MISPLACE_GLUE = /* @__PURE__ */ new Set(["roundRect", "cylinder", "cloud"]);
+    FIRST_OWN_GLUE_POINT = 4;
+    SAME_WAY_PX = 0.5;
+    ROOM_USED = 0.8;
+    MIN_LINE_PT = 0.25;
+    MIN_FONT_PT = 2;
+    frame = (box3) => `svg:x="${cm(box3.x)}" svg:y="${cm(box3.y)}" svg:width="${cm(box3.width)}" svg:height="${cm(box3.height)}"`;
+  }
+});
+
+// packages/core/dist/translator/bent-connector.js
+function isBentRoute(points2) {
+  if (points2.length < 3 || points2.length > 6)
+    return false;
+  return points2.every((p, i) => {
+    if (i === 0)
+      return true;
+    const before2 = points2[i - 1];
+    const horizontal2 = p.y === before2.y && p.x !== before2.x;
+    if (!horizontal2 && !(p.x === before2.x && p.y !== before2.y))
+      return false;
+    if (i === 1)
+      return true;
+    const two = points2[i - 2];
+    return horizontal2 !== (before2.y === two.y);
+  });
+}
+function bentConnectorGeometry2(points2, curved = false) {
+  const start = points2[0];
+  const end = points2[points2.length - 1];
+  const vertical = points2[1].x === start.x;
+  const along = (p) => vertical ? p.y - start.y : p.x - start.x;
+  const across2 = (p) => vertical ? p.x - start.x : p.y - start.y;
+  const signAlong = along(end) < 0 ? -1 : 1;
+  const signAcross = across2(end) < 0 ? -1 : 1;
+  const corners = points2.slice(1, -1).map((p) => ({ u: along(p) * signAlong, v: across2(p) * signAcross }));
+  const thinnest = (values) => Math.max(1, ...values.map((v) => Math.ceil(Math.abs(v) * 1e5 / MAX_ADJ2)));
+  const cx = Math.max(Math.abs(along(end)), thinnest(corners.map((c) => c.u)));
+  const cy = Math.max(Math.abs(across2(end)), thinnest(corners.map((c) => c.v)));
+  const bends = points2.length - 2;
+  const adjustments2 = bends === 1 ? [] : [corners[0].u / cx, ...bends > 2 ? [corners[1].v / cy] : [], ...bends > 3 ? [corners[2].u / cx] : []];
+  const flipH = signAlong < 0;
+  const flipV = vertical ? signAcross > 0 : signAcross < 0;
+  const centre3 = vertical ? { x: start.x + signAcross * cy / 2, y: start.y + signAlong * cx / 2 } : { x: start.x + signAlong * cx / 2, y: start.y + signAcross * cy / 2 };
+  return [
+    `      <a:xfrm${vertical ? ' rot="5400000"' : ""}${flipH ? ' flipH="1"' : ""}${flipV ? ' flipV="1"' : ""}>`,
+    `        <a:off x="${Math.round(centre3.x - cx / 2)}" y="${Math.round(centre3.y - cy / 2)}"/>`,
+    `        <a:ext cx="${cx}" cy="${cy}"/>`,
+    "      </a:xfrm>",
+    `      <a:prstGeom prst="${curved ? "curved" : "bent"}Connector${bends + 1}">`,
+    "        <a:avLst>",
+    ...adjustments2.map((value, i) => `          <a:gd name="adj${bends === 2 ? 1 : i + 1}" fmla="val ${Math.round(value * 1e5)}"/>`),
+    "        </a:avLst>",
+    "      </a:prstGeom>"
+  ].join("\n");
+}
+var MAX_ADJ2;
+var init_bent_connector = __esm({
+  "packages/core/dist/translator/bent-connector.js"() {
+    "use strict";
+    MAX_ADJ2 = 2 ** 31 - 1;
+  }
+});
+
+// packages/core/dist/drawio-reader/drawing/to-ooxml.js
+function strokeXml(stroke, opacity, scale3, ends = "") {
+  if (stroke.colour === void 0)
+    return "      <a:ln><a:noFill/></a:ln>";
+  return `      <a:ln w="${scaledLineWidthEmu(stroke.widthPx * EMU_PER_PX, scale3.factor)}">${paint(stroke.colour, opacity)}<a:prstDash val="${stroke.dashed ? "dash" : "solid"}"/>${ends}</a:ln>`;
+}
+function paint(colour2, opacity) {
+  if (colour2 === void 0)
+    return "<a:noFill/>";
+  return `<a:solidFill><a:srgbClr val="${colour2}">${opacity < 100 ? `<a:alpha val="${Math.round(opacity * 1e3)}"/>` : ""}</a:srgbClr></a:solidFill>`;
+}
+function stepsXml(steps) {
+  const point = (x, y) => `<a:pt x="${Math.round(x)}" y="${Math.round(y)}"/>`;
+  return steps.map((s) => s.to === "close" ? "<a:close/>" : s.to === "curve" ? `<a:cubicBezTo>${point(s.x1, s.y1)}${point(s.x2, s.y2)}${point(s.x, s.y)}</a:cubicBezTo>` : `<a:${s.to === "move" ? "moveTo" : "lnTo"}>${point(s.x, s.y)}</a:${s.to === "move" ? "moveTo" : "lnTo"}>`).join("");
+}
+function customGeometry2(shape2, w, h, scale3) {
+  const { textBox: textBox6, paths: paths2 } = shape2.figure;
+  const share = (value, of) => of === 0 ? 0 : Math.round(value / of * 1e5);
+  const guide = (name, side, value) => `<a:gd name="${name}" fmla="*/ ${side} ${value} 100000"/>`;
+  const sites = shape2.sites.map(({ at, side }, i) => ({
+    guides: guide(`siteX${i}`, "w", share(at.x, shape2.box.width)) + guide(`siteY${i}`, "h", share(at.y, shape2.box.height)),
+    xml: `<a:cxn ang="${SITE_ANGLES[side]}"><a:pos x="siteX${i}" y="siteY${i}"/></a:cxn>`
+  }));
+  const drawn = paths2.map((path) => {
+    const steps = stepsXml(mapSteps(path.steps, (p) => ({ x: scale3.length(p.x), y: scale3.length(p.y) })));
+    return `<a:path w="${w}" h="${h}"${path.filled ? "" : ' fill="none"'}${path.unlined ? ' stroke="0"' : ""}>${steps}</a:path>`;
+  });
+  return [
+    "      <a:custGeom><a:avLst/>",
+    `        <a:gdLst>${guide("textL", "w", share(textBox6.x, shape2.box.width))}${guide("textT", "h", share(textBox6.y, shape2.box.height))}${guide("textR", "w", share(textBox6.x + textBox6.width, shape2.box.width))}${guide("textB", "h", share(textBox6.y + textBox6.height, shape2.box.height))}${sites.map((s) => s.guides).join("")}</a:gdLst>`,
+    "        <a:ahLst/>",
+    `        <a:cxnLst>${MIDDLES.map(([x, y], side) => `<a:cxn ang="${SITE_ANGLES[side]}"><a:pos x="${x}" y="${y}"/></a:cxn>`).join("")}${sites.map((s) => s.xml).join("")}</a:cxnLst>`,
+    '        <a:rect l="textL" t="textT" r="textR" b="textB"/>',
+    `        <a:pathLst>${drawn.join("")}</a:pathLst>`,
+    "      </a:custGeom>"
+  ].join("\n");
+}
+function presetGeometry(shape2) {
+  const corner = shape2.preset === "stadium" ? 5e4 : shape2.preset === "roundRect" ? 15e3 : void 0;
+  return `      <a:prstGeom prst="${PRST_BY_SHAPE[shape2.preset]}"><a:avLst>${corner === void 0 ? "" : `<a:gd name="adj" fmla="val ${corner}"/>`}</a:avLst></a:prstGeom>`;
+}
+function shapeXml3(id, shape2, scale3) {
+  const { box: box3, text: text2, rotation } = shape2;
+  const w = Math.max(1, scale3.length(box3.width));
+  const h = Math.max(1, scale3.length(box3.height));
+  const label = text2 === void 0 ? "" : labelText(text2.label).replace(/\s+/g, " ").trim();
+  const onlyText = text2 !== void 0 && shape2.stroke.colour === void 0;
+  const body2 = [];
+  if (text2 !== void 0) {
+    const { style: style3, inset } = text2;
+    body2.push("    <wps:txbx><w:txbxContent><w:p>", `      <w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="${style3.align}"/></w:pPr>`, renderLabelRuns(text2.label, style3.colour, scaledFontSizeHalfPt(style3.sizePx * HALF_POINTS_PER_PX, scale3.factor)), "    </w:p></w:txbxContent></wps:txbx>", `    <wps:bodyPr rot="0" vert="${text2.upwards ? "vert270" : "horz"}" wrap="square" lIns="${scale3.length(inset.left)}" tIns="${scale3.length(inset.top)}" rIns="${scale3.length(inset.right)}" bIns="${scale3.length(inset.bottom)}" anchor="${ANCHOR[style3.verticalAlign]}" anchorCtr="0"><a:noAutofit/></wps:bodyPr>`);
+  } else {
+    body2.push("    <wps:bodyPr/>");
+  }
+  return [
+    "  <wps:wsp>",
+    `    <wps:cNvPr id="${id}" name="${onlyText ? "Text" : "Shape"} ${id}"${label === "" ? "" : ` descr="${escapeXml3(label)}"`}/>`,
+    onlyText ? '    <wps:cNvSpPr txBox="1"/>' : "    <wps:cNvSpPr/>",
+    "    <wps:spPr>",
+    `      <a:xfrm${rotation === 0 ? "" : ` rot="${Math.round(rotation * 6e4)}"`}><a:off x="${scale3.x(box3.x)}" y="${scale3.y(box3.y)}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm>`,
+    presetOf(shape2) === void 0 ? customGeometry2(shape2, w, h, scale3) : presetGeometry(shape2),
+    `      ${paint(shape2.fill, shape2.opacity)}`,
+    strokeXml(shape2.stroke, shape2.opacity, scale3),
+    "    </wps:spPr>",
+    ...body2,
+    "  </wps:wsp>"
+  ].join("\n");
+}
+function freeGeometry(steps) {
+  const points2 = steps.flatMap((s) => s.to === "close" ? [] : s.to === "curve" ? [{ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }, s] : [s]);
+  const x = Math.min(...points2.map((p) => p.x));
+  const y = Math.min(...points2.map((p) => p.y));
+  const w = Math.max(1, Math.max(...points2.map((p) => p.x)) - x);
+  const h = Math.max(1, Math.max(...points2.map((p) => p.y)) - y);
+  return [
+    `      <a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm>`,
+    '      <a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/>',
+    `        <a:pathLst><a:path w="${w}" h="${h}" fill="none">${stepsXml(mapSteps(steps, (p) => ({ x: p.x - x, y: p.y - y })))}</a:path></a:pathLst>`,
+    "      </a:custGeom>"
+  ].join("\n");
+}
+function straightGeometry(a, b) {
+  return [
+    `      <a:xfrm${b.x < a.x ? ' flipH="1"' : ""}${b.y < a.y ? ' flipV="1"' : ""}><a:off x="${Math.min(a.x, b.x)}" y="${Math.min(a.y, b.y)}"/><a:ext cx="${Math.abs(b.x - a.x)}" cy="${Math.abs(b.y - a.y)}"/></a:xfrm>`,
+    '      <a:prstGeom prst="line"><a:avLst/></a:prstGeom>'
+  ].join("\n");
+}
+function lineXml2(id, line2, scale3, ids) {
+  const place2 = (p) => ({ x: scale3.x(p.x), y: scale3.y(p.y) });
+  const points2 = line2.route.points.map(place2);
+  const bent = isBentRoute(points2);
+  const free = points2.length > 2 && !bent;
+  const geometry5 = free ? freeGeometry(mapSteps(routeSteps(line2.route), place2)) : bent ? bentConnectorGeometry2(points2, line2.route.curved) : straightGeometry(points2[0], points2[1]);
+  const { from, to } = line2;
+  const loose = free || from !== void 0 && from.shape === to?.shape;
+  const site = (tag, end2, other) => {
+    if (end2 === void 0 || loose)
+      return "";
+    const towardsLeft = other.x < scale3.x(end2.shape.box.x + end2.shape.box.width / 2);
+    const index = end2.site === void 0 ? connectionIndex(presetOf(end2.shape), end2.side, towardsLeft) : MIDDLES.length + end2.site;
+    return `<a:${tag} id="${ids.get(end2.shape)}" idx="${index}"/>`;
+  };
+  const connections = site("stCxn", from, points2[points2.length - 1]) + site("endCxn", to, points2[0]);
+  const size3 = line2.stroke.widthPx * scale3.factor < 0.75 ? "sm" : "med";
+  const end = (tag, arrow2) => LINE_ENDS[arrow2] === void 0 ? "" : `<a:${tag} type="${LINE_ENDS[arrow2]}" w="${size3}" len="${size3}"/>`;
+  return [
+    "  <wps:wsp>",
+    `    <wps:cNvPr id="${id}" name="Connector ${id}"/>`,
+    loose ? "    <wps:cNvSpPr/>" : `    <wps:cNvCnPr>${connections}</wps:cNvCnPr>`,
+    "    <wps:spPr>",
+    geometry5,
+    ...points2.length === 2 ? [] : ["      <a:noFill/>"],
+    strokeXml(line2.stroke, 100, scale3, end("headEnd", line2.startArrow) + end("tailEnd", line2.endArrow)),
+    "    </wps:spPr>",
+    "    <wps:bodyPr/>",
+    "  </wps:wsp>"
+  ].join("\n");
+}
+function drawPageOoxml(page, options = {}) {
+  const { elements, bounds, smallestTextPx } = layOutPage(page, (end) => end.arrow === "open" || end.filled && LINE_ENDS[end.arrow] !== void 0);
+  if (elements.length === 0)
+    return { fragment: "", smallestTextPt: void 0 };
+  const { scale: factor } = scaledExtent(bounds.width, bounds.height, options);
+  const length = (px2) => Math.round(px2 * EMU_PER_PX * factor);
+  const scale3 = { factor, length, x: (px2) => length(px2 - bounds.x), y: (px2) => length(px2 - bounds.y) };
+  const nextId = createIdAllocator();
+  const drawingId = nextId();
+  const ids = new Map(elements.map((element) => [element, nextId()]));
+  const shapeIds = new Map([...ids].filter((entry) => entry[0].kind === "shape"));
+  const content2 = elements.map((element) => element.kind === "shape" ? shapeXml3(ids.get(element), element, scale3) : lineXml2(ids.get(element), element, scale3, shapeIds));
+  const fragment = wrapDrawingCanvas(content2.join("\n"), bounds.width, bounds.height, drawingId, page.name, options);
+  return {
+    fragment: withAltText(fragment, diagramAltText(fragment, [], {}, page.name)),
+    smallestTextPt: smallestTextPx === void 0 ? void 0 : smallestTextPx * 0.75 * factor
+  };
+}
+var HALF_POINTS_PER_PX, LINE_ENDS, ANCHOR, MIDDLES, SITE_ANGLES, presetOf;
+var init_to_ooxml = __esm({
+  "packages/core/dist/drawio-reader/drawing/to-ooxml.js"() {
+    "use strict";
+    init_alt_text();
+    init_bent_connector();
+    init_canvas();
+    init_connection_sites();
+    init_label_runs2();
+    init_ooxml_translator();
+    init_xml_escape();
+    init_label2();
+    init_elements();
+    init_figures();
+    init_routes();
+    HALF_POINTS_PER_PX = 1.5;
+    LINE_ENDS = { triangle: "triangle", open: "arrow", oval: "oval", diamond: "diamond" };
+    ANCHOR = { top: "t", middle: "ctr", bottom: "b" };
+    MIDDLES = [["hc", "t"], ["l", "vc"], ["hc", "b"], ["r", "vc"]];
+    SITE_ANGLES = [162e5, 108e5, 54e5, 0];
+    presetOf = (shape2) => shape2.sites.length === 0 ? shape2.preset : void 0;
+  }
+});
+
+// packages/core/dist/drawio-reader/cells.js
+var WRAPPERS, CellCollector;
+var init_cells = __esm({
+  "packages/core/dist/drawio-reader/cells.js"() {
+    "use strict";
+    init_limits();
+    WRAPPERS = /* @__PURE__ */ new Set(["UserObject", "object"]);
+    CellCollector = class {
+      cells = /* @__PURE__ */ new Map();
+      elements = 0;
+      cellCount = 0;
+      wrapper;
+      cell;
+      geometry;
+      inPoints = false;
+      open(name, attributes2) {
+        this.elements += 1;
+        if (this.elements > DRAWIO_LIMITS.maxXmlElementsPerPage)
+          throw new DrawioRefusedError(`a page has more than ${DRAWIO_LIMITS.maxXmlElementsPerPage} XML elements`);
+        if (WRAPPERS.has(name) && this.cell === void 0) {
+          this.wrapper = attributes2;
+        } else if (name === "mxCell") {
+          this.addCell(attributes2);
+        } else if (name === "mxGeometry" && this.cell !== void 0 && this.cell.geometry === void 0 && attributes2.get("as") === "geometry") {
+          this.geometry = this.cell.geometry = { attributes: attributes2, points: [] };
+        } else if (name === "Array" && this.geometry !== void 0 && attributes2.get("as") === "points") {
+          this.inPoints = true;
+        } else if (name === "mxPoint" && this.geometry !== void 0) {
+          const as = attributes2.get("as");
+          if (this.inPoints)
+            this.geometry.points.push(attributes2);
+          else if (as === "offset" || as === "sourcePoint" || as === "targetPoint")
+            this.geometry[as] = attributes2;
+        }
+      }
+      close(name) {
+        if (name === "mxCell")
+          this.cell = void 0;
+        else if (name === "mxGeometry")
+          this.geometry = void 0;
+        else if (name === "Array")
+          this.inPoints = false;
+        else if (WRAPPERS.has(name))
+          this.wrapper = void 0;
+      }
+      text() {
+      }
+      addCell(attributes2) {
+        this.cellCount += 1;
+        if (this.cellCount > DRAWIO_LIMITS.maxCellsPerPage)
+          throw new DrawioRefusedError(`a page has more than ${DRAWIO_LIMITS.maxCellsPerPage} elements`);
+        const id = this.wrapper?.get("id") ?? attributes2.get("id") ?? `\0${this.cellCount}`;
+        if (this.cells.has(id))
+          throw new DrawioRefusedError("two elements of a page have the same id");
+        this.cell = this.wrapper === void 0 ? { attributes: attributes2 } : { attributes: attributes2, wrapper: this.wrapper };
+        this.cells.set(id, this.cell);
+      }
+    };
+  }
+});
+
+// packages/core/dist/drawio-reader/page.js
+function childrenOf(cells) {
+  const roots = [];
+  const children2 = /* @__PURE__ */ new Map();
+  const known = /* @__PURE__ */ new Map();
+  let orphans = 0;
+  for (const [id, cell] of cells) {
+    const parent = cell.attributes.get("parent");
+    if (parent === void 0)
+      roots.push(id);
+    else if (children2.has(parent))
+      children2.get(parent).push(id);
+    else
+      children2.set(parent, [id]);
+    const chain = /* @__PURE__ */ new Set();
+    let at = id;
+    let reaches2;
+    while (reaches2 === void 0) {
+      if (at === void 0)
+        reaches2 = true;
+      else if (known.has(at))
+        reaches2 = known.get(at);
+      else if (chain.has(at))
+        throw new DrawioRefusedError("elements are inside one another in a loop");
+      else if (!cells.has(at))
+        reaches2 = false;
+      else {
+        chain.add(at);
+        at = cells.get(at).attributes.get("parent");
+      }
+    }
+    for (const walked of chain)
+      known.set(walked, reaches2);
+    if (!reaches2)
+      orphans += 1;
+  }
+  return { roots, children: children2, orphans };
+}
+function textStyle(style3, onConnector) {
+  const named = style3.get("text") === "" && !onConnector;
+  return {
+    colour: colour(style3.get("fontColor"), BLACK) ?? BLACK,
+    sizePx: boundedNumber(style3.get("fontSize"), onConnector ? 11 : DEFAULT_FONT_PX, 1, 400),
+    align: oneOf(style3.get("align"), ["left", "center", "right"], named ? "left" : "center"),
+    verticalAlign: oneOf(style3.get("verticalAlign"), ["top", "middle", "bottom"], named ? "top" : "middle")
+  };
+}
+function textInset(style3) {
+  const all = boundedNumber(style3.get("spacing"), DEFAULT_SPACING_PX, 0, 1e3);
+  const side = (name) => all + boundedNumber(style3.get(`spacing${name}`), 0, -1e3, 1e3);
+  const { verticalAlign } = textStyle(style3, false);
+  return { left: side("Left"), top: side("Top") + (verticalAlign === "top" ? TOP_SPACING_PX : 0), right: side("Right"), bottom: side("Bottom") + (verticalAlign === "bottom" ? BOTTOM_SPACING_PX : 0) };
+}
+function labelSide(style3) {
+  const vertical = style3.get("verticalLabelPosition");
+  const horizontal2 = style3.get("labelPosition");
+  const side = {};
+  if (vertical === "top" || vertical === "bottom")
+    side.updown = vertical === "top" ? "above" : "below";
+  if (horizontal2 === "left" || horizontal2 === "right")
+    side.across = horizontal2;
+  return side.updown === void 0 && side.across === void 0 ? void 0 : side;
+}
+function linedSides(style3) {
+  if (!SIDED.has(style3.get("shape")))
+    return void 0;
+  return { top: isOn(style3, "top", true), right: isOn(style3, "right", true), bottom: isOn(style3, "bottom", true), left: isOn(style3, "left", true) };
+}
+function routeKind(style3) {
+  const router = style3.get("edgeStyle") ?? "";
+  if (router === "elbowEdgeStyle")
+    return style3.get("elbow") === "vertical" ? "elbowDown" : "elbowAcross";
+  return ROUTES.get(router) ?? "orthogonal";
+}
+function connectorLabel(label, style3, geometry5) {
+  const text2 = textStyle(style3, true);
+  const inset = textInset(style3);
+  const { x, y } = pointOf(geometry5.offset, { x: 0, y: 0 });
+  return {
+    label,
+    text: text2,
+    at: boundedNumber(geometry5.attributes.get("x"), 0, -1, 1),
+    across: coordinate(geometry5.attributes.get("y")),
+    offset: {
+      x: x + (text2.align === "left" ? inset.left : text2.align === "right" ? -inset.right : 0),
+      y: y + (text2.verticalAlign === "top" ? inset.top : text2.verticalAlign === "bottom" ? -inset.bottom : 0)
+    },
+    background: labelBackground(style3)
+  };
+}
+function readPage(name, cells) {
+  const { roots, children: children2, orphans } = childrenOf(cells);
+  const losses = {
+    hidden: 0,
+    orphans,
+    metadata: 0,
+    tooltips: 0,
+    unknownFigures: 0,
+    loose: 0,
+    invisibleLines: 0,
+    images: 0,
+    links: 0,
+    hiddenTexts: 0,
+    cutLabels: 0
+  };
+  const shapes2 = [];
+  const connectors = [];
+  const shapeIds = /* @__PURE__ */ new Map();
+  const joined2 = [];
+  const terminals = /* @__PURE__ */ new Set();
+  for (const { attributes: attributes2 } of cells.values()) {
+    for (const end of [attributes2.get("source"), attributes2.get("target")])
+      if (end !== void 0)
+        terminals.add(end);
+  }
+  const labelOf = (cell, style3) => {
+    const label = readLabel2(cell.wrapper?.get("label") ?? cell.attributes.get("value") ?? "", isOn(style3, "html"), boundedNumber(style3.get("fontStyle"), 0, 0, 15), losses);
+    if (label.length === 0 || !hidesText(style3))
+      return label;
+    losses.hiddenTexts += 1;
+    return [];
+  };
+  const visit = (id, cell, parent) => {
+    const { attributes: attributes2, wrapper, geometry: geometry5 } = cell;
+    const isVertex = attributes2.get("vertex") === "1";
+    const isEdge = attributes2.get("edge") === "1";
+    const style3 = parseStyle2(attributes2.get("style") ?? "");
+    if (parent.hidden || attributes2.get("visible") === "0") {
+      if (isVertex || isEdge)
+        losses.hidden += 1;
+      if (isVertex && parent.shape !== void 0)
+        shapeIds.set(id, parent.shape);
+      return { ...parent, hidden: true };
+    }
+    if (!isVertex && !isEdge)
+      return parent;
+    if (geometry5 === void 0)
+      return parent;
+    if (wrapper !== void 0) {
+      if (wrapper.has("link"))
+        losses.links += 1;
+      if (wrapper.has("tooltip"))
+        losses.tooltips += 1;
+      if ([...wrapper.keys()].some((key) => !["id", "label", "link", "linkTarget", "tooltip", "placeholders"].includes(key)))
+        losses.metadata += 1;
+    }
+    const inside = { origin: parent.origin, hidden: attributes2.get("collapsed") === "1" };
+    if (parent.paint !== void 0)
+      inside.paint = parent.paint;
+    const opacity = boundedNumber(style3.get("opacity"), 100, 0, 100);
+    if (isEdge) {
+      const colourOfLine = colour(style3.get("strokeColor"), BLACK);
+      if (parent.shape !== void 0)
+        inside.shape = parent.shape;
+      if (colourOfLine === void 0 || opacity === 0) {
+        losses.invisibleLines += 1;
+        return inside;
+      }
+      const end = (at, terminal, loose) => {
+        const prefix = at === "start" ? "exit" : "entry";
+        const result = arrowOf2(style3, at);
+        if (loose !== void 0)
+          result.point = pointOf(loose, parent.origin);
+        if (terminal !== void 0 && style3.has(`${prefix}X`) && style3.has(`${prefix}Y`)) {
+          result.at = { x: boundedNumber(style3.get(`${prefix}X`), 0.5, 0, 1), y: boundedNumber(style3.get(`${prefix}Y`), 0.5, 0, 1) };
+          const dx = boundedNumber(style3.get(`${prefix}Dx`), 0, -MAX_COORDINATE, MAX_COORDINATE);
+          const dy = boundedNumber(style3.get(`${prefix}Dy`), 0, -MAX_COORDINATE, MAX_COORDINATE);
+          if (dx !== 0 || dy !== 0)
+            result.atOffset = { x: dx, y: dy };
+          if (style3.get(`${prefix}Perimeter`) === "0")
+            result.exact = true;
+        }
+        return result;
+      };
+      const source = attributes2.get("source");
+      const target = attributes2.get("target");
+      const connector3 = {
+        id: "",
+        over: shapes2.length,
+        start: end("start", source, geometry5.sourcePoint),
+        end: end("end", target, geometry5.targetPoint),
+        points: geometry5.points.map((p) => pointOf(p, parent.origin)),
+        route: routeKind(style3),
+        curved: isOn(style3, "curved"),
+        stroke: { colour: colourOfLine, widthPx: boundedNumber(style3.get("strokeWidth"), 1, 0.1, 100), dashed: isOn(style3, "dashed") },
+        labels: []
+      };
+      const label2 = labelOf(cell, style3);
+      if (label2.length > 0)
+        connector3.labels.push(connectorLabel(label2, style3, geometry5));
+      joined2.push({ connector: connector3, source, target });
+      return { ...inside, connector: connector3 };
+    }
+    const relative4 = geometry5.attributes.get("relative") === "1";
+    if (parent.connector !== void 0 && relative4) {
+      const label2 = labelOf(cell, style3);
+      if (label2.length > 0)
+        parent.connector.labels.push(connectorLabel(label2, style3, geometry5));
+      return inside;
+    }
+    const box3 = { x: 0, y: 0, width: size2(geometry5.attributes.get("width")), height: size2(geometry5.attributes.get("height")) };
+    if (relative4 && parent.box !== void 0) {
+      const { x, y } = pointOf(geometry5.offset, parent.box);
+      box3.x = x + boundedNumber(geometry5.attributes.get("x"), 0, -1e3, 1e3) * parent.box.width;
+      box3.y = y + boundedNumber(geometry5.attributes.get("y"), 0, -1e3, 1e3) * parent.box.height;
+    } else {
+      Object.assign(box3, pointOf(geometry5.attributes, parent.origin));
+    }
+    if (Math.abs(box3.x) > MAX_COORDINATE || Math.abs(box3.y) > MAX_COORDINATE) {
+      box3.x = parent.origin.x;
+      box3.y = parent.origin.y;
+    }
+    inside.origin = { x: box3.x, y: box3.y };
+    inside.box = box3;
+    if (parent.shape !== void 0)
+      inside.shape = parent.shape;
+    if (opacity === 0) {
+      losses.hidden += 1;
+      return inside;
+    }
+    const { figure, unknown: unknown2 } = figureOf(style3);
+    if (unknown2)
+      losses.unknownFigures += 1;
+    if (figure === "picture" || style3.has("image"))
+      losses.images += 1;
+    const bare = figure === "text" || figure === "picture";
+    const label = labelOf(cell, style3);
+    const inherited = (key, own, fallback) => style3.get(key) === "inherit" && parent.paint !== void 0 ? parent.paint[own] : colour(style3.get(key), fallback);
+    const stroke = inherited("strokeColor", "stroke", bare ? void 0 : BLACK);
+    const fill = style3.get("fillColor") === "strokeColor" ? stroke : inherited("fillColor", "fill", bare ? void 0 : WHITE);
+    inside.paint = { fill, stroke };
+    const shape2 = {
+      id: `s${shapes2.length + 1}`,
+      figure: figure === "rect" && isOn(style3, "rounded") ? boundedNumber(style3.get("arcSize"), 15, 0, 100) >= 40 ? "stadium" : "roundRect" : figure,
+      box: box3,
+      label,
+      text: textStyle(style3, false),
+      wrap: style3.get("whiteSpace") === "wrap",
+      inset: textInset(style3),
+      // A text on its own shows its background as a box does its fill.
+      fill: fill ?? (figure === "text" ? colour(style3.get("labelBackgroundColor"), void 0) : void 0),
+      stroke: {
+        colour: stroke,
+        widthPx: boundedNumber(style3.get("strokeWidth"), 1, 0.1, 100),
+        dashed: isOn(style3, "dashed")
+      },
+      rounded: isOn(style3, "rounded"),
+      rotation: (boundedNumber(style3.get("rotation"), 0, -3600, 3600) % 360 + 360) % 360,
+      direction: oneOf(style3.get("direction"), ["north", "east", "south", "west"], "east"),
+      flipH: isOn(style3, "flipH"),
+      flipV: isOn(style3, "flipV"),
+      opacity
+    };
+    if (parent.shape !== void 0)
+      shape2.parent = parent.shape;
+    const side = labelSide(style3);
+    if (side !== void 0)
+      shape2.labelSide = side;
+    const perimeter = style3.get("perimeter");
+    if (perimeter === "orthogonalPerimeter" || perimeter === "centerPerimeter")
+      shape2.meets = perimeter === "centerPerimeter" ? "middle" : "level";
+    let lined = linedSides(style3);
+    if (style3.get("shape") === "table")
+      inside.table = { holds: "rows", rowLines: isOn(style3, "rowLines", true), columnLines: isOn(style3, "columnLines", true) };
+    if (parent.table !== void 0 && lined !== void 0) {
+      const isRow = parent.table.holds === "rows";
+      if (isRow)
+        inside.table = { ...parent.table, holds: "cells" };
+      const isLast = children2.get(attributes2.get("parent") ?? "")?.at(-1) === id;
+      if (!isLast)
+        lined = isRow ? { ...lined, bottom: lined.bottom || parent.table.rowLines } : { ...lined, right: lined.right || parent.table.columnLines };
+    }
+    if (lined !== void 0) {
+      const count = Object.values(lined).filter((on) => on).length;
+      if (count === 0)
+        shape2.stroke.colour = void 0;
+      else if (count < 4)
+        shape2.linedSides = lined;
+    }
+    if (figure === "swimlane") {
+      shape2.headerSize = boundedNumber(style3.get("startSize"), DEFAULT_HEADER_PX, 0, MAX_COORDINATE);
+      if (style3.get("horizontal") === "0")
+        shape2.headerOnLeft = true;
+      const body2 = colour(style3.get("swimlaneFillColor"), void 0);
+      if (body2 !== void 0)
+        shape2.bodyFill = body2;
+    } else if (figure === "lifeline") {
+      shape2.headerSize = boundedNumber(style3.get("size"), LIFELINE_HEAD_PX, 0, MAX_COORDINATE);
+      const participant = style3.get("participant");
+      if (participant === "umlActor")
+        shape2.head = "actor";
+      else if (participant !== void 0 && ["umlEntity", "umlBoundary", "umlControl"].includes(participant))
+        shape2.head = "ellipse";
+    } else if (figure === "frame") {
+      shape2.tab = { width: boundedNumber(style3.get("width"), FRAME_TAB_PX.width, 0, MAX_COORDINATE), height: boundedNumber(style3.get("height"), FRAME_TAB_PX.height, 0, MAX_COORDINATE) };
+    }
+    if (figure === "text" && !terminals.has(id) && labelText(label).trim() === "" && shape2.fill === void 0 && shape2.stroke.colour === void 0)
+      return inside;
+    shapes2.push(shape2);
+    shapeIds.set(id, shape2.id);
+    inside.shape = shape2.id;
+    return inside;
+  };
+  const stack = [];
+  const push = (ids, place2) => {
+    for (let i = ids.length - 1; i >= 0; i--)
+      stack.push({ id: ids[i], place: place2 });
+  };
+  push(roots, { origin: { x: 0, y: 0 }, hidden: false });
+  for (let next = stack.pop(); next !== void 0; next = stack.pop()) {
+    push(children2.get(next.id) ?? [], visit(next.id, cells.get(next.id), next.place));
+  }
+  for (const { connector: connector3, source, target } of joined2) {
+    const from = source === void 0 ? void 0 : shapeIds.get(source);
+    const to = target === void 0 ? void 0 : shapeIds.get(target);
+    if (from !== void 0 && from === to && source !== target) {
+      losses.hidden += 1;
+      continue;
+    }
+    if (from !== void 0)
+      connector3.start.shape = from;
+    if (to !== void 0)
+      connector3.end.shape = to;
+    for (const end of [connector3.start, connector3.end]) {
+      if (end.shape !== void 0)
+        continue;
+      delete end.at;
+      delete end.atOffset;
+      delete end.exact;
+    }
+    if (from === void 0 && connector3.start.point === void 0 || to === void 0 && connector3.end.point === void 0) {
+      losses.loose += 1;
+      continue;
+    }
+    connector3.id = `c${connectors.length + 1}`;
+    connectors.push(connector3);
+  }
+  const warnings = LOSS_SENTENCES.filter(([key]) => losses[key] > 0).map(([key, sentence]) => sentence(String(losses[key]), losses[key] > 1));
+  return { name, shapes: shapes2, connectors, warnings };
+}
+var MAX_COORDINATE, DEFAULT_FONT_PX, DEFAULT_HEADER_PX, DEFAULT_SPACING_PX, TOP_SPACING_PX, BOTTOM_SPACING_PX, FRAME_TAB_PX, LIFELINE_HEAD_PX, BLACK, WHITE, coordinate, size2, pointOf, LOSS_SENTENCES, hidesText, SIDED, ROUTES, labelBackground;
+var init_page = __esm({
+  "packages/core/dist/drawio-reader/page.js"() {
+    "use strict";
+    init_label2();
+    init_limits();
+    init_style();
+    MAX_COORDINATE = 1e6;
+    DEFAULT_FONT_PX = 12;
+    DEFAULT_HEADER_PX = 40;
+    DEFAULT_SPACING_PX = 2;
+    TOP_SPACING_PX = 5;
+    BOTTOM_SPACING_PX = 1;
+    FRAME_TAB_PX = { width: 60, height: 30 };
+    LIFELINE_HEAD_PX = 40;
+    BLACK = "000000";
+    WHITE = "FFFFFF";
+    coordinate = (value) => boundedNumber(value, 0, -MAX_COORDINATE, MAX_COORDINATE);
+    size2 = (value) => boundedNumber(value, 0, 0, MAX_COORDINATE);
+    pointOf = (p, origin) => ({
+      x: origin.x + coordinate(p?.get("x")),
+      y: origin.y + coordinate(p?.get("y"))
+    });
+    LOSS_SENTENCES = [
+      ["hidden", (n2, many) => `${n2} hidden element${many ? "s" : ""} (hidden, in a hidden layer or in a folded container) left out.`],
+      ["hiddenTexts", (n2, many) => `${n2} label${many ? "s" : ""} had text draw.io does not show, left out.`],
+      ["orphans", (n2, many) => `${n2} element${many ? "s" : ""} attached to nothing on the page left out.`],
+      ["images", (n2, many) => `${n2} picture${many ? "s" : ""} not carried over (never opened).`],
+      ["links", (n2, many) => `${n2} link${many ? "s" : ""} or action${many ? "s" : ""} removed, the text kept.`],
+      ["tooltips", (n2, many) => `${n2} tooltip${many ? "s" : ""} left out.`],
+      ["metadata", (n2, many) => `custom properties of ${n2} element${many ? "s" : ""} left out.`],
+      ["unknownFigures", (n2, many) => `${n2} shape${many ? "s" : ""} of a kind not drawn here made ${many ? "plain shapes" : "a plain shape"}.`],
+      ["loose", (n2, many) => `${n2} connector${many ? "s" : ""} without a start or an end left out.`],
+      ["invisibleLines", (n2, many) => `${n2} connector${many ? "s" : ""} without a visible line left out.`],
+      ["cutLabels", (n2, many) => `${n2} label${many ? "s" : ""} cut: too long.`]
+    ];
+    hidesText = (style3) => isOn(style3, "noLabel") || boundedNumber(style3.get("textOpacity"), 100, 0, 100) === 0 || boundedNumber(style3.get("fontSize"), DEFAULT_FONT_PX, 0, 400) === 0 || style3.get("fontColor") === "none";
+    SIDED = /* @__PURE__ */ new Set(["partialRectangle", "tableRow"]);
+    ROUTES = /* @__PURE__ */ new Map([
+      ["", "straight"],
+      ["none", "straight"],
+      ["entityRelationEdgeStyle", "sideways"],
+      ["sideToSideEdgeStyle", "elbowAcross"],
+      ["topToBottomEdgeStyle", "elbowDown"]
+    ]);
+    labelBackground = (style3) => colour(style3.get("labelBackgroundColor"), WHITE);
+  }
+});
+
+// packages/core/dist/drawio-reader/xml-events.js
+function checkXmlText(xml) {
+  if (FORBIDDEN.test(xml))
+    throw new DrawioRefusedError("it holds characters XML forbids (or is not UTF-8)");
+  if (/<!(?:DOCTYPE|ENTITY)/i.test(xml)) {
+    throw new DrawioRefusedError("it declares a document type or entities, which draw.io never writes (XML external entity risk)");
+  }
+}
+function referencedCharacter(ref) {
+  const code = /^x[0-9A-Fa-f]{1,6}$/.test(ref) ? Number.parseInt(ref.slice(1), 16) : /^\d{1,7}$/.test(ref) ? Number(ref) : -1;
+  const character = code > 0 && code <= 1114111 ? String.fromCodePoint(code) : "";
+  if (character === "" || FORBIDDEN.test(character))
+    throw damaged("a reference to a character XML forbids");
+  return character;
+}
+function decode(text2) {
+  if (!text2.includes("&"))
+    return text2;
+  return text2.replace(/&(?:([A-Za-z]{2,4}|#[0-9A-Za-z]{1,7});)?/g, (_whole, ref) => {
+    if (ref?.startsWith("#"))
+      return referencedCharacter(ref.slice(1));
+    const character = ref === void 0 ? void 0 : PREDEFINED.get(ref);
+    if (character === void 0)
+      throw damaged("an unknown entity");
+    return character;
+  });
+}
+function matchAt2(expression, text2, at) {
+  expression.lastIndex = at;
+  return expression.exec(text2)?.[0] ?? "";
+}
+function readXml(xml, handler) {
+  checkXmlText(xml);
+  const open2 = [];
+  let rootSeen = false;
+  let at = 0;
+  const text2 = (value) => {
+    if (value === "")
+      return;
+    if (open2.length > 0)
+      handler.text(decode(value));
+    else if (value.trim() !== "")
+      throw damaged("text outside its root");
+  };
+  if (xml.startsWith("<?xml")) {
+    const end = xml.indexOf("?>");
+    if (end < 0)
+      throw damaged("an unfinished declaration");
+    const encoding = /\sencoding\s*=\s*["']([^"']*)["']/.exec(xml.slice(0, Math.min(end, 200)))?.[1];
+    if (encoding !== void 0 && encoding.toLowerCase() !== "utf-8")
+      throw new DrawioRefusedError("it is not in UTF-8");
+    at = end + 2;
+  }
+  while (at < xml.length) {
+    const tag = xml.indexOf("<", at);
+    if (tag < 0) {
+      text2(xml.slice(at));
+      break;
+    }
+    text2(xml.slice(at, tag));
+    if (xml.startsWith("<!--", tag)) {
+      const end = xml.indexOf("-->", tag + 4);
+      if (end < 0)
+        throw damaged("an unfinished comment");
+      at = end + 3;
+      continue;
+    }
+    if (xml[tag + 1] === "!" || xml[tag + 1] === "?")
+      throw damaged("a declaration or an instruction");
+    if (xml[tag + 1] === "/") {
+      const name2 = matchAt2(NAME7, xml, tag + 2);
+      const end = tag + 2 + name2.length;
+      const close = end + matchAt2(SPACE, xml, end).length;
+      if (name2 === "" || xml[close] !== ">" || open2.pop() !== name2)
+        throw damaged("a closing tag that closes nothing");
+      handler.close(name2);
+      at = close + 1;
+      continue;
+    }
+    const name = matchAt2(NAME7, xml, tag + 1);
+    if (name === "")
+      throw damaged("a stray <");
+    if (open2.length === 0 && rootSeen)
+      throw damaged("more than one root");
+    rootSeen = true;
+    const attributes2 = /* @__PURE__ */ new Map();
+    at = tag + 1 + name.length;
+    for (; ; ) {
+      const space = matchAt2(SPACE, xml, at);
+      at += space.length;
+      if (xml[at] === ">" || xml.startsWith("/>", at))
+        break;
+      const key = matchAt2(ATTRIBUTE_NAME, xml, at);
+      if (space === "" || key === "")
+        throw damaged("an unfinished tag");
+      at += key.length;
+      at += matchAt2(SPACE, xml, at).length;
+      if (xml[at] !== "=")
+        throw damaged("an attribute without a value");
+      at += 1;
+      at += matchAt2(SPACE, xml, at).length;
+      const quote = xml[at];
+      const end = quote === '"' || quote === "'" ? xml.indexOf(quote, at + 1) : -1;
+      if (end < 0)
+        throw damaged("an attribute without its quotes");
+      const raw2 = xml.slice(at + 1, end);
+      if (raw2.includes("<"))
+        throw damaged("a < in an attribute");
+      if (attributes2.has(key))
+        throw damaged("an attribute given twice");
+      attributes2.set(key, decode(raw2.replace(/[\t\r\n]/g, " ")));
+      at = end + 1;
+    }
+    if (open2.length + 1 > DRAWIO_LIMITS.maxXmlDepth) {
+      throw new DrawioRefusedError(`its elements are nested more than ${DRAWIO_LIMITS.maxXmlDepth} levels deep`);
+    }
+    handler.open(name, attributes2);
+    if (xml[at] === "/") {
+      handler.close(name);
+      at += 2;
+    } else {
+      open2.push(name);
+      at += 1;
+    }
+  }
+  if (open2.length > 0)
+    throw damaged("an element never closed");
+  if (!rootSeen)
+    throw damaged("no element at all");
+}
+var FORBIDDEN, NAME7, ATTRIBUTE_NAME, SPACE, PREDEFINED, damaged;
+var init_xml_events = __esm({
+  "packages/core/dist/drawio-reader/xml-events.js"() {
+    "use strict";
+    init_limits();
+    FORBIDDEN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+    NAME7 = /[A-Za-z_][A-Za-z0-9_.:-]*/y;
+    ATTRIBUTE_NAME = /[^\s=<>"'/&]+/y;
+    SPACE = /\s*/y;
+    PREDEFINED = /* @__PURE__ */ new Map([
+      ["amp", "&"],
+      ["lt", "<"],
+      ["gt", ">"],
+      ["quot", '"'],
+      ["apos", "'"]
+    ]);
+    damaged = (what) => new DrawioRefusedError(`it is not well-formed XML (${what})`);
+  }
+});
+
+// packages/core/dist/drawio-reader/index.js
+function decodeUtf8(bytes) {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new DrawioRefusedError("it is not in UTF-8");
+  }
+}
+function fromBase642(text2) {
+  if (text2.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(text2))
+    throw new DrawioRefusedError("a page is neither a drawing nor base64 text");
+  const binary = atob(text2);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++)
+    bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+async function readDrawioFile(bytes, options) {
+  if (bytes.length > DRAWIO_LIMITS.maxFileBytes)
+    throw fileTooLarge();
+  const file = new FileCollector(false);
+  readXml(decodeUtf8(bytes), file);
+  let left = DRAWIO_LIMITS.maxInflatedBytes;
+  const pages = [];
+  for (const { name, cells, packed } of file.pages) {
+    const text2 = packed.join("").trim();
+    if (cells !== void 0) {
+      if (text2 !== "")
+        throw new DrawioRefusedError("a page holds two drawings");
+      pages.push(readPage(name, cells.cells));
+      continue;
+    }
+    if (text2 === "") {
+      pages.push({ name, shapes: [], connectors: [], warnings: [] });
+      continue;
+    }
+    let inflated;
+    const data = fromBase642(text2);
+    try {
+      inflated = await options.inflate(data, left);
+    } catch {
+      throw new DrawioRefusedError("a page cannot be decompressed");
+    }
+    if (inflated === null || inflated.length > left)
+      throw inflatesTooMuch();
+    left -= inflated.length;
+    pages.push(readPage(name, readPackedPage(decodeUtf8(inflated))));
+  }
+  return pages;
+}
+function readPackedPage(encoded) {
+  checkXmlText(encoded);
+  let xml;
+  try {
+    xml = decodeURIComponent(encoded);
+  } catch {
+    throw new DrawioRefusedError("a page is not properly encoded");
+  }
+  const model = new FileCollector(true);
+  readXml(xml, model);
+  return model.pages[0].cells.cells;
+}
+var MAX_NAME_LENGTH, FileCollector;
+var init_drawio_reader = __esm({
+  "packages/core/dist/drawio-reader/index.js"() {
+    "use strict";
+    init_cells();
+    init_limits();
+    init_page();
+    init_xml_events();
+    MAX_NAME_LENGTH = 200;
+    FileCollector = class {
+      onlyModel;
+      pages = [];
+      depth = 0;
+      page;
+      model;
+      modelDepth = 0;
+      constructor(onlyModel) {
+        this.onlyModel = onlyModel;
+      }
+      open(name, attributes2) {
+        this.depth += 1;
+        if (this.model !== void 0) {
+          this.model.open(name, attributes2);
+          return;
+        }
+        if (name === "mxGraphModel" && (this.depth === 1 || this.depth === 3 && this.page !== void 0)) {
+          if (this.depth === 1)
+            this.page = this.addPage(void 0);
+          if (this.page.cells !== void 0)
+            throw new DrawioRefusedError("a page holds two drawings");
+          this.model = this.page.cells = new CellCollector();
+          this.modelDepth = this.depth;
+          return;
+        }
+        if (this.onlyModel)
+          throw new DrawioRefusedError("a decompressed page is not a plain drawing");
+        if (this.depth === 1 && name !== "mxfile")
+          throw new DrawioRefusedError("it is not a draw.io drawing (libraries and other files are not read)");
+        if (this.depth === 2 && name === "diagram")
+          this.page = this.addPage(attributes2.get("name"));
+      }
+      close(name) {
+        if (this.model !== void 0 && this.depth > this.modelDepth)
+          this.model.close(name);
+        else if (this.model !== void 0)
+          this.model = void 0;
+        else if (this.depth === 2)
+          this.page = void 0;
+        this.depth -= 1;
+      }
+      text(value) {
+        if (this.model === void 0 && this.page !== void 0 && this.depth === 2)
+          this.page.packed.push(value);
+      }
+      addPage(name) {
+        if (this.pages.length >= DRAWIO_LIMITS.maxPages)
+          throw new DrawioRefusedError(`it has more than ${DRAWIO_LIMITS.maxPages} pages`);
+        const clean2 = (name ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_NAME_LENGTH).replace(/[\uD800-\uDBFF]$/, "");
+        const page = { name: clean2 === "" ? `Page-${this.pages.length + 1}` : clean2, packed: [] };
+        this.pages.push(page);
+        return page;
+      }
+    };
+  }
+});
+
+// packages/core/dist/render-drawio-file.js
+async function renderDrawioFile(bytes, options) {
+  const { format, inflate, idPrefix = "drawio", maxDrawingCx, maxDrawingCy } = options;
+  if (format !== "docx" && format !== "odt")
+    throw new RangeError(`format ${JSON.stringify(format)} must be "docx" or "odt"`);
+  if (!ID_PREFIX.test(idPrefix))
+    throw new RangeError(`idPrefix ${JSON.stringify(idPrefix)} must match ${ID_PREFIX}`);
+  const canvas = { ...maxDrawingCx === void 0 ? {} : { maxDrawingCx }, ...maxDrawingCy === void 0 ? {} : { maxDrawingCy } };
+  const pages = (await readDrawioFile(bytes, { inflate })).map((page, i) => {
+    const { name, warnings } = page;
+    if (format === "docx")
+      return { name, warnings, automaticStyles: [], ...drawPageOoxml(page, canvas) };
+    const { looseLines, ...drawn } = drawPageOdf(page, { ...canvas, idPrefix: `${idPrefix}-p${i + 1}` });
+    if (looseLines === 0)
+      return { name, warnings, ...drawn };
+    const many = looseLines > 1;
+    return { name, ...drawn, warnings: [...warnings, `${looseLines} connector${many ? "s" : ""} drawn in place but not attached: ${many ? "they do" : "it does"} not follow the shapes when they are moved.`] };
+  });
+  return { pages };
+}
+var ID_PREFIX;
+var init_render_drawio_file = __esm({
+  "packages/core/dist/render-drawio-file.js"() {
+    "use strict";
+    init_to_odf();
+    init_to_ooxml();
+    init_drawio_reader();
+    ID_PREFIX = /^[A-Za-z][A-Za-z0-9_-]{0,23}$/;
+  }
+});
+
 // packages/core/dist/rendering-plan.js
 var init_rendering_plan = __esm({
   "packages/core/dist/rendering-plan.js"() {
@@ -43758,6 +46482,8 @@ var init_dist = __esm({
     init_render_diagram_odf();
     init_odf_translator();
     init_render_diagram_drawio();
+    init_render_drawio_file();
+    init_limits();
     init_rendering_plan();
     init_classify();
     init_chain();
@@ -43915,7 +46641,7 @@ function star(w, h, points2, inner) {
   return polygon2(...p);
 }
 function presetDrawing(prst, w, h, adj) {
-  const draw = PRESETS[prst];
+  const draw = PRESETS2[prst];
   if (!draw)
     return void 0;
   const { shape: shape2, textbox: textbox2 } = draw(Math.max(w, 1), Math.max(h, 1), adj);
@@ -45284,7 +48010,7 @@ function customPath(custGeom, f, warn) {
     const ph = int(a["h"]) || 0;
     const sx = pw > 0 ? f.w / pw : 1 / EMU_PER_UNIT;
     const sy = ph > 0 ? f.h / ph : 1 / EMU_PER_UNIT;
-    const pointOf = (node3) => {
+    const pointOf2 = (node3) => {
       const p = attrsOf(node3 ?? { x: [] });
       if (!/^-?\d+$/.test(p["x"] ?? "") || !/^-?\d+$/.test(p["y"] ?? ""))
         warn("a path point given by a formula has no clipboard mapping; drawn at 0");
@@ -45297,7 +48023,7 @@ function customPath(custGeom, f, warn) {
       const tag = tagOf2(cmd);
       const pts = childrenNamed(cmd, "a:pt");
       if (tag === "a:moveTo") {
-        const p = pointOf(pts[0]);
+        const p = pointOf2(pts[0]);
         builder.move(p.x, p.y, { fill: !noFill, stroke });
         started = true;
       } else if (!started && tag !== "#text") {
@@ -45305,11 +48031,11 @@ function customPath(custGeom, f, warn) {
         started = true;
       }
       if (tag === "a:lnTo")
-        builder.line(pointOf(pts[0]));
+        builder.line(pointOf2(pts[0]));
       else if (tag === "a:cubicBezTo")
-        builder.curve(pointOf(pts[0]), pointOf(pts[1]), pointOf(pts[2]));
+        builder.curve(pointOf2(pts[0]), pointOf2(pts[1]), pointOf2(pts[2]));
       else if (tag === "a:quadBezTo")
-        builder.quad(pointOf(pts[0]), pointOf(pts[1]));
+        builder.quad(pointOf2(pts[0]), pointOf2(pts[1]));
       else if (tag === "a:arcTo")
         arcTo(builder, attrsOf(cmd), sx, sy);
       else if (tag === "a:close")
@@ -45342,7 +48068,7 @@ function arcTo(builder, a, sx, sy) {
   const centre3 = { x: pen.x - rx * Math.cos(t1), y: pen.y - ry * Math.sin(t1) };
   builder.ellipseArc(centre3, rx, ry, t1, delta);
 }
-function isOn(node3) {
+function isOn2(node3) {
   const val2 = attrsOf(node3)["w:val"];
   return val2 === void 0 || !["0", "false", "off"].includes(val2);
 }
@@ -45359,16 +48085,16 @@ function runStyle(rPr, warn) {
       if (Number.isFinite(half) && half > 0 && half < 3200)
         css.push(`font-size:${half / 2}pt`);
     } else if (tag === "w:b") {
-      if (isOn(prop2))
+      if (isOn2(prop2))
         css.push("font-weight:bold");
     } else if (tag === "w:i") {
-      if (isOn(prop2))
+      if (isOn2(prop2))
         css.push("font-style:italic");
     } else if (tag === "w:u") {
       if ((a["w:val"] ?? "single") !== "none")
         decorations.push("underline");
     } else if (tag === "w:strike") {
-      if (isOn(prop2))
+      if (isOn2(prop2))
         decorations.push("line-through");
     } else if (tag === "w:color") {
       const val2 = a["w:val"] ?? "";
@@ -45408,11 +48134,11 @@ function paragraphHtml(wp, warn, options = {}) {
   const runs = [];
   for (const run of childrenNamed(wp, "w:r")) {
     const style22 = runStyle(child(run, "w:rPr"), warn);
-    const open = style22 ? `<span style='${style22}'>` : "<span>";
+    const open2 = style22 ? `<span style='${style22}'>` : "<span>";
     for (const piece of kids(run)) {
       const tag = tagOf2(piece);
       if (tag === "w:t")
-        runs.push(`${open}${safeText(rawText(piece))}</span>`);
+        runs.push(`${open2}${safeText(rawText(piece))}</span>`);
       else if (tag === "w:br")
         runs.push("<br>");
       else if (tag === "w:tab")
@@ -45427,8 +48153,8 @@ function paragraphHtml(wp, warn, options = {}) {
 }
 function fragmentToVml(fragmentXml, options = {}) {
   const prefix = options.idPrefix ?? "md2n";
-  if (!ID_PREFIX.test(prefix))
-    throw new ClipboardConversionError(`idPrefix ${JSON.stringify(prefix)} must match ${ID_PREFIX}`);
+  if (!ID_PREFIX2.test(prefix))
+    throw new ClipboardConversionError(`idPrefix ${JSON.stringify(prefix)} must match ${ID_PREFIX2}`);
   const warnings = /* @__PURE__ */ new Set();
   const ctx = { prefix, warn: (msg) => void warnings.add(msg), rules: [], ids: /* @__PURE__ */ new Set() };
   const html = [];
@@ -45452,7 +48178,7 @@ function fragmentToVml(fragmentXml, options = {}) {
   }
   return { html: html.join("\n"), rules: ctx.rules, warnings: [...warnings] };
 }
-function pt(emu) {
+function pt2(emu) {
   return `${Math.round(emu / EMU_PER_PT4 * 100) / 100}pt`;
 }
 function canvasVml(paragraph, canvas, ctx) {
@@ -45473,7 +48199,7 @@ function canvasVml(paragraph, canvas, ctx) {
   }
   const body2 = shapes2.map((wsp) => shapeVml(wsp, ctx)).join("\n");
   const needsDiamond = body2.includes(`type="#_x0000_t4"`);
-  return `<!--[if gte vml 1]><v:group id="${id}" editas="canvas" style='width:${pt(cx)};height:${pt(cy)};mso-position-horizontal-relative:char;mso-position-vertical-relative:line' coordsize="${u(cx)},${u(cy)}">
+  return `<!--[if gte vml 1]><v:group id="${id}" editas="canvas" style='width:${pt2(cx)};height:${pt2(cy)};mso-position-horizontal-relative:char;mso-position-vertical-relative:line' coordsize="${u(cx)},${u(cy)}">
 <v:shapetype id="_x0000_t75" coordsize="21600,21600" o:spt="75" o:preferrelative="t" path="m@4@5l@4@11@9@11@9@5xe" filled="f" stroked="f"><v:stroke joinstyle="miter"/><v:formulas><v:f eqn="if lineDrawn pixelLineWidth 0"/><v:f eqn="sum @0 1 0"/><v:f eqn="sum 0 0 @1"/><v:f eqn="prod @2 1 2"/><v:f eqn="prod @3 21600 pixelWidth"/><v:f eqn="prod @3 21600 pixelHeight"/><v:f eqn="sum @0 0 1"/><v:f eqn="prod @6 1 2"/><v:f eqn="prod @7 21600 pixelWidth"/><v:f eqn="sum @8 21600 0"/><v:f eqn="prod @7 21600 pixelHeight"/><v:f eqn="sum @10 21600 0"/></v:formulas><v:path o:extrusionok="f" gradientshapeok="t" o:connecttype="rect"/><o:lock v:ext="edit" aspectratio="t"/></v:shapetype><v:shape id="${id}_bg" type="#_x0000_t75" style='position:absolute;width:${u(cx)};height:${u(cy)};visibility:visible' filled="t"><v:fill o:detectmouseclick="t"/><v:path o:connecttype="none"/></v:shape>
 ` + (needsDiamond ? `<v:shapetype id="_x0000_t4" coordsize="21600,21600" o:spt="4" path="m10800,0l0,10800l10800,21600l21600,10800xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect" textboxrect="5400,5400,16200,16200"/></v:shapetype>
 ` : "") + `${body2}
@@ -45489,7 +48215,7 @@ function positionStyle(f, extra = []) {
   css.push("visibility:visible", ...extra);
   return css.join(";");
 }
-function paint(spPr, ctx, isLine) {
+function paint2(spPr, ctx, isLine) {
   const attrs = [];
   const children2 = [];
   let fillAttrCount = 0;
@@ -45502,11 +48228,11 @@ function paint(spPr, ctx, isLine) {
   });
   if (!isLine) {
     const solid = spPr ? child(spPr, "a:solidFill") : void 0;
-    const colour = colourOf(solid, ctx.warn);
-    if (colour) {
-      attrs.push(`fillcolor="#${colour.hex.toLowerCase()}"`);
-      if (colour.alpha !== void 0)
-        children2.push(`<v:fill opacity="${Math.round(colour.alpha * 100) / 100}"/>`);
+    const colour2 = colourOf(solid, ctx.warn);
+    if (colour2) {
+      attrs.push(`fillcolor="#${colour2.hex.toLowerCase()}"`);
+      if (colour2.alpha !== void 0)
+        children2.push(`<v:fill opacity="${Math.round(colour2.alpha * 100) / 100}"/>`);
     } else {
       if (spPr && !child(spPr, "a:noFill")) {
         for (const k of kids(spPr))
@@ -45526,7 +48252,7 @@ function paint(spPr, ctx, isLine) {
   const lineColour = colourOf(child(ln, "a:solidFill"), ctx.warn) ?? { hex: "000000" };
   attrs.push(`strokecolor="#${lineColour.hex.toLowerCase()}"`);
   const w = int(attrsOf(ln)["w"]);
-  attrs.push(`strokeweight="${w > 0 ? pt(w) : "0.75pt"}"`);
+  attrs.push(`strokeweight="${w > 0 ? pt2(w) : "0.75pt"}"`);
   const stroke = [];
   const dash = child(ln, "a:prstDash");
   if (dash) {
@@ -45570,7 +48296,7 @@ function textbox(wsp, ctx) {
     return { style: [], html: "" };
   const bodyPr2 = child(wsp, "wps:bodyPr");
   const a = bodyPr2 ? attrsOf(bodyPr2) : {};
-  const inset = (key, fallback) => pt(a[key] !== void 0 ? int(a[key]) : fallback);
+  const inset = (key, fallback) => pt2(a[key] !== void 0 ? int(a[key]) : fallback);
   const anchor = { t: "top", ctr: "middle", b: "bottom" }[a["anchor"] ?? "t"] ?? "top";
   const style3 = [`v-text-anchor:${anchor}`];
   if (a["wrap"] === "none")
@@ -45591,55 +48317,55 @@ function shapeVml(wsp, ctx) {
   const alt = props["descr"] ?? props["name"];
   const altAttr = alt ? ` alt="${safeText(alt)}"` : "";
   const spPr = child(wsp, "wps:spPr");
-  const frame = frameOf(spPr);
+  const frame2 = frameOf(spPr);
   const prstGeom = spPr ? child(spPr, "a:prstGeom") : void 0;
   const custGeom = spPr ? child(spPr, "a:custGeom") : void 0;
   const prst = prstGeom ? attrsOf(prstGeom)["prst"] ?? "rect" : void 0;
   const cnv = child(wsp, "wps:cNvCnPr");
   if (cnv || prst === "line" || prst === "straightConnector1" || prst?.startsWith("bentConnector") || prst?.startsWith("curvedConnector")) {
-    return connectorVml(wsp, id, altAttr, frame, prst, prstGeom, custGeom, cnv, spPr, ctx);
+    return connectorVml(wsp, id, altAttr, frame2, prst, prstGeom, custGeom, cnv, spPr, ctx);
   }
-  const { attrs: paintAttrs, children: paintChildren, fill, stroke } = paint(spPr, ctx, false);
+  const { attrs: paintAttrs, children: paintChildren, fill, stroke } = paint2(spPr, ctx, false);
   const text2 = textbox(wsp, ctx);
-  const style3 = positionStyle(frame, text2.style);
+  const style3 = positionStyle(frame2, text2.style);
   const inner = `${paintChildren}${text2.html}`;
-  const open = (tag, more = "") => `<v:${tag} id="${id}"${altAttr} style='${style3}'${more} ${paintAttrs}>${inner}</v:${tag}>`;
+  const open2 = (tag, more = "") => `<v:${tag} id="${id}"${altAttr} style='${style3}'${more} ${paintAttrs}>${inner}</v:${tag}>`;
   if (custGeom) {
-    const path = customPath(custGeom, frame, ctx.warn);
+    const path = customPath(custGeom, frame2, ctx.warn);
     const bare = path.withStroke(false);
     const drawn = path.withStroke(true);
     const bareAttrs = `${fill.attrs} stroked="f"`;
     if (drawn.isEmpty)
-      return freeform(id, altAttr, style3, bareAttrs, `${fill.children}${text2.html}`, bare.toString(), frame);
+      return freeform(id, altAttr, style3, bareAttrs, `${fill.children}${text2.html}`, bare.toString(), frame2);
     const drawnAttrs = drawn.hasFill ? paintAttrs : `filled="f" ${stroke.attrs}`;
     const drawnInner = drawn.hasFill ? inner : `${stroke.children}${text2.html}`;
-    const under = bare.isEmpty ? "" : freeform(`${id}b`, "", positionStyle(frame), bareAttrs, fill.children, bare.toString(), frame);
-    return under + freeform(id, altAttr, style3, drawnAttrs, drawnInner, drawn.toString(), frame);
+    const under = bare.isEmpty ? "" : freeform(`${id}b`, "", positionStyle(frame2), bareAttrs, fill.children, bare.toString(), frame2);
+    return under + freeform(id, altAttr, style3, drawnAttrs, drawnInner, drawn.toString(), frame2);
   }
   switch (prst) {
     case void 0:
     case "rect":
     case "flowChartProcess":
-      return open("rect");
+      return open2("rect");
     case "roundRect": {
       const adj = adjustments(prstGeom)["adj"] ?? 16667;
-      return open("roundrect", ` arcsize="${Math.round(Math.min(Math.max(adj, 0), 5e4) / 1e5 * 65536)}f"`);
+      return open2("roundrect", ` arcsize="${Math.round(Math.min(Math.max(adj, 0), 5e4) / 1e5 * 65536)}f"`);
     }
     case "ellipse":
     case "flowChartConnector":
-      return open("oval");
+      return open2("oval");
     case "diamond":
     case "flowChartDecision":
       return `<v:shape id="${id}"${altAttr} type="#_x0000_t4" style='${style3}' ${paintAttrs}>${inner}</v:shape>`;
     case "textNoShape":
-      return open("rect");
+      return open2("rect");
     default: {
-      const drawing = presetDrawing(prst, frame.w, frame.h, adjustments(prstGeom));
+      const drawing = presetDrawing(prst, frame2.w, frame2.h, adjustments(prstGeom));
       if (!drawing) {
         ctx.warn(`shape "${prst}" has no clipboard drawing; pasted as a rectangle`);
-        return open("rect");
+        return open2("rect");
       }
-      return freeform(id, altAttr, style3, paintAttrs, inner, drawing.path, frame, drawing.textbox);
+      return freeform(id, altAttr, style3, paintAttrs, inner, drawing.path, frame2, drawing.textbox);
     }
   }
 }
@@ -45653,7 +48379,7 @@ function vmlId(ctx, sourceId) {
   return `${ctx.prefix}_s${/^\d+$/.test(sourceId) ? sourceId : "x"}`;
 }
 function connectorVml(wsp, id, altAttr, f, prst, prstGeom, custGeom, cnv, spPr, ctx) {
-  const { attrs: paintAttrs, children: paintChildren } = paint(spPr, ctx, true);
+  const { attrs: paintAttrs, children: paintChildren } = paint2(spPr, ctx, true);
   if (descendants2(wsp, "w:txbxContent").length > 0)
     ctx.warn("text on a connector has no clipboard mapping and was dropped");
   if (custGeom) {
@@ -45661,7 +48387,7 @@ function connectorVml(wsp, id, altAttr, f, prst, prstGeom, custGeom, cnv, spPr, 
   }
   if (prst === "line" || prst === "straightConnector1") {
     const [a, b] = placed([{ x: 0, y: 0 }, { x: f.emu.w, y: f.emu.h }], f);
-    attach(cnv, id, ctx);
+    attach2(cnv, id, ctx);
     const kind = cnv ? ` o:connectortype="straight"` : "";
     const flips = [b.x < a.x ? "x" : "", b.y < a.y ? "y" : ""].filter(Boolean).join(" ");
     const style3 = `position:absolute;${flips ? `flip:${flips};` : ""}visibility:visible`;
@@ -45671,7 +48397,7 @@ function connectorVml(wsp, id, altAttr, f, prst, prstGeom, custGeom, cnv, spPr, 
   }
   const adj = adjustments(prstGeom);
   if (prst === "bentConnector3" && f.rot === 0) {
-    attach(cnv, id, ctx);
+    attach2(cnv, id, ctx);
     const a = Math.round((adj["adj1"] ?? 5e4) / 1e5 * VML_SPACE);
     return `<v:shape id="${id}"${altAttr} o:spt="34" adj="${a}" path="m,l@0,0@0,21600,21600,21600e" coordsize="21600,21600" style='${positionStyle(f)}' o:connectortype="elbow" filled="f" ${paintAttrs}><v:formulas><v:f eqn="val #0"/></v:formulas><v:path arrowok="t" fillok="f" o:connecttype="none"/>${paintChildren}</v:shape>`;
   }
@@ -45691,7 +48417,7 @@ function connectorVml(wsp, id, altAttr, f, prst, prstGeom, custGeom, cnv, spPr, 
   const box3 = { x: left, y: top, w: width, h: height, rot: 0, flipH: false, flipV: false, emu: f.emu };
   return `<v:shape id="${id}"${altAttr} coordsize="${width},${height}" path="${path.toString()}" style='${positionStyle(box3)}' filled="f" ${paintAttrs}>${paintChildren}</v:shape>`;
 }
-function attach(cnv, id, ctx) {
+function attach2(cnv, id, ctx) {
   if (!cnv)
     return;
   const proxies = [];
@@ -45844,8 +48570,8 @@ function smartArtToSvg(fragmentXml, drawingXml, options = {}) {
 }
 function convert2(fragmentXml, options, draw) {
   const prefix = options.idPrefix ?? "md2n";
-  if (!ID_PREFIX2.test(prefix))
-    throw new ClipboardConversionError(`idPrefix ${JSON.stringify(prefix)} must match ${ID_PREFIX2}`);
+  if (!ID_PREFIX22.test(prefix))
+    throw new ClipboardConversionError(`idPrefix ${JSON.stringify(prefix)} must match ${ID_PREFIX22}`);
   const warnings = /* @__PURE__ */ new Set();
   const warn = (msg) => void warnings.add(msg);
   const html = [];
@@ -45887,17 +48613,17 @@ function svgOf(paragraph, shapes2, ctx) {
 ${defs}${shapes2.join("\n")}
 </svg>`;
 }
-function fillAttrs(colour, name) {
-  return `${name}="#${colour.hex}"${colour.alpha !== void 0 ? ` ${name}-opacity="${n(colour.alpha)}"` : ""}`;
+function fillAttrs(colour2, name) {
+  return `${name}="#${colour2.hex}"${colour2.alpha !== void 0 ? ` ${name}-opacity="${n(colour2.alpha)}"` : ""}`;
 }
-function paint2(spPr, ctx, isLine) {
+function paint22(spPr, ctx, isLine) {
   let fill = 'fill="none"';
   if (!isLine && spPr) {
     const solid = child(spPr, "a:solidFill");
     const gradient = child(spPr, "a:gradFill");
-    const colour2 = solid ? resolveColour(solid, ctx.theme, ctx.warn) : void 0;
-    if (colour2)
-      fill = fillAttrs(colour2, "fill");
+    const colour22 = solid ? resolveColour(solid, ctx.theme, ctx.warn) : void 0;
+    if (colour22)
+      fill = fillAttrs(colour22, "fill");
     else if (gradient)
       fill = `fill="url(#${gradientDef(gradient, ctx)})"`;
     else if (!child(spPr, "a:noFill")) {
@@ -45911,10 +48637,10 @@ function paint2(spPr, ctx, isLine) {
   const ln = spPr ? child(spPr, "a:ln") : void 0;
   if (!ln || child(ln, "a:noFill"))
     return { fill, stroke: 'stroke="none"', plainStroke: 'stroke="none"', effect };
-  const colour = resolveColour(child(ln, "a:solidFill"), ctx.theme, ctx.warn) ?? { hex: "000000" };
+  const colour2 = resolveColour(child(ln, "a:solidFill"), ctx.theme, ctx.warn) ?? { hex: "000000" };
   const emuWidth = int(attrsOf(ln)["w"]);
   const width = (emuWidth > 0 ? emuWidth : 9525) / EMU_PER_UNIT;
-  const attrs = [fillAttrs(colour, "stroke"), `stroke-width="${n(width)}"`];
+  const attrs = [fillAttrs(colour2, "stroke"), `stroke-width="${n(width)}"`];
   const dash = child(ln, "a:prstDash");
   if (dash) {
     const val2 = attrsOf(dash)["val"] ?? "solid";
@@ -45938,7 +48664,7 @@ function paint2(spPr, ctx, isLine) {
       continue;
     if (!ARROW22[type])
       ctx.warn(`arrowhead "${type}" has no preview mapping; drawn as a plain arrow`);
-    attrs.push(`${name}="url(#${markerDef(ctx, ARROW22[type] ? type : "triangle", a["w"] ?? "med", a["len"] ?? "med", colour.hex, width)})"`);
+    attrs.push(`${name}="url(#${markerDef(ctx, ARROW22[type] ? type : "triangle", a["w"] ?? "med", a["len"] ?? "med", colour2.hex, width)})"`);
   }
   return { fill, stroke: attrs.join(" "), plainStroke, effect };
 }
@@ -45961,9 +48687,9 @@ function gradientDef(gradFill, ctx) {
   const stops = [];
   const gsLst = child(gradFill, "a:gsLst");
   for (const gs of gsLst ? childrenNamed(gsLst, "a:gs") : []) {
-    const colour = resolveColour(gs, ctx.theme, ctx.warn) ?? { hex: "000000" };
+    const colour2 = resolveColour(gs, ctx.theme, ctx.warn) ?? { hex: "000000" };
     const offset = Math.min(Math.max(int(attrsOf(gs)["pos"]) / 1e5, 0), 1);
-    stops.push(`<stop offset="${n(offset)}" stop-color="#${colour.hex}"${colour.alpha !== void 0 ? ` stop-opacity="${n(colour.alpha)}"` : ""}/>`);
+    stops.push(`<stop offset="${n(offset)}" stop-color="#${colour2.hex}"${colour2.alpha !== void 0 ? ` stop-opacity="${n(colour2.alpha)}"` : ""}/>`);
   }
   const lin = child(gradFill, "a:lin");
   if (!lin)
@@ -45976,13 +48702,13 @@ function gradientDef(gradFill, ctx) {
 }
 function shadowDef(shadow, ctx) {
   const a = attrsOf(shadow);
-  const colour = resolveColour(shadow, ctx.theme, ctx.warn) ?? { hex: "000000", alpha: 0.35 };
+  const colour2 = resolveColour(shadow, ctx.theme, ctx.warn) ?? { hex: "000000", alpha: 0.35 };
   const dist = int(a["dist"]) / EMU_PER_UNIT;
   const dir = int(a["dir"]) / 6e4 * (Math.PI / 180);
   const blur = int(a["blurRad"]) / EMU_PER_UNIT / 2;
-  const id = defId(ctx, "shadow", n(dist), n(blur), int(a["dir"]), colour.hex, n(colour.alpha ?? 1));
+  const id = defId(ctx, "shadow", n(dist), n(blur), int(a["dir"]), colour2.hex, n(colour2.alpha ?? 1));
   if (!ctx.defs.has(id)) {
-    ctx.defs.set(id, `<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="${n(dist * Math.cos(dir))}" dy="${n(dist * Math.sin(dir))}" stdDeviation="${n(blur)}" flood-color="#${colour.hex}" flood-opacity="${n(colour.alpha ?? 1)}"/></filter>`);
+    ctx.defs.set(id, `<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="${n(dist * Math.cos(dir))}" dy="${n(dist * Math.sin(dir))}" stdDeviation="${n(blur)}" flood-color="#${colour2.hex}" flood-opacity="${n(colour2.alpha ?? 1)}"/></filter>`);
   }
   return id;
 }
@@ -46005,83 +48731,83 @@ function paths(svg, p) {
 function isConnector(prst) {
   return prst === "line" || prst === "straightConnector1" || Boolean(prst?.startsWith("bentConnector") || prst?.startsWith("curvedConnector"));
 }
-function body(spPr, frame, ctx) {
+function body(spPr, frame2, ctx) {
   const prstGeom = spPr ? child(spPr, "a:prstGeom") : void 0;
   const custGeom = spPr ? child(spPr, "a:custGeom") : void 0;
   const prst = prstGeom ? attrsOf(prstGeom)["prst"] ?? "rect" : void 0;
-  const p = paint2(spPr, ctx, false);
-  const w = frame.emu.w / EMU_PER_UNIT;
-  const h = frame.emu.h / EMU_PER_UNIT;
+  const p = paint22(spPr, ctx, false);
+  const w = frame2.emu.w / EMU_PER_UNIT;
+  const h = frame2.emu.h / EMU_PER_UNIT;
   const rect4 = (more = "") => `<rect width="${n(w)}" height="${n(h)}"${more} ${p.fill} ${p.stroke}/>`;
   if (custGeom)
-    return { drawing: geometry4(frame, paths(customPath(custGeom, frame, ctx.warn).toSvg(), p), p.effect) };
+    return { drawing: geometry4(frame2, paths(customPath(custGeom, frame2, ctx.warn).toSvg(), p), p.effect) };
   switch (prst) {
     case void 0:
     case "rect":
     case "flowChartProcess":
-      return { drawing: geometry4(frame, rect4(), p.effect) };
+      return { drawing: geometry4(frame2, rect4(), p.effect) };
     case "roundRect": {
       const adj = Math.min(Math.max(adjustments(prstGeom)["adj"] ?? 16667, 0), 5e4);
-      return { drawing: geometry4(frame, rect4(` rx="${n(Math.min(w, h) * adj / 1e5)}"`), p.effect) };
+      return { drawing: geometry4(frame2, rect4(` rx="${n(Math.min(w, h) * adj / 1e5)}"`), p.effect) };
     }
     case "ellipse":
     case "flowChartConnector":
-      return { drawing: geometry4(frame, `<ellipse cx="${n(w / 2)}" cy="${n(h / 2)}" rx="${n(w / 2)}" ry="${n(h / 2)}" ${p.fill} ${p.stroke}/>`, p.effect) };
+      return { drawing: geometry4(frame2, `<ellipse cx="${n(w / 2)}" cy="${n(h / 2)}" rx="${n(w / 2)}" ry="${n(h / 2)}" ${p.fill} ${p.stroke}/>`, p.effect) };
     case "diamond":
     case "flowChartDecision":
       return {
-        drawing: geometry4(frame, `<path d="M${n(w / 2)} 0L${n(w)} ${n(h / 2)}L${n(w / 2)} ${n(h)}L0 ${n(h / 2)}Z" ${p.fill} ${p.stroke}/>`, p.effect),
+        drawing: geometry4(frame2, `<path d="M${n(w / 2)} 0L${n(w)} ${n(h / 2)}L${n(w / 2)} ${n(h)}L0 ${n(h / 2)}Z" ${p.fill} ${p.stroke}/>`, p.effect),
         box: [w / 4, h / 4, w * 3 / 4, h * 3 / 4]
       };
     case "textNoShape":
       return { drawing: "" };
     default: {
-      const preset = presetDrawing(prst, frame.w, frame.h, adjustments(prstGeom));
+      const preset = presetDrawing(prst, frame2.w, frame2.h, adjustments(prstGeom));
       if (!preset) {
         ctx.warn(`shape "${prst}" has no preview drawing; shown as a rectangle`);
-        return { drawing: geometry4(frame, rect4(), p.effect) };
+        return { drawing: geometry4(frame2, rect4(), p.effect) };
       }
-      return { drawing: geometry4(frame, paths(preset.svg, p), p.effect), ...preset.textbox ? { box: preset.textbox } : {} };
+      return { drawing: geometry4(frame2, paths(preset.svg, p), p.effect), ...preset.textbox ? { box: preset.textbox } : {} };
     }
   }
 }
 function wpsSvg(wsp, ctx) {
   const spPr = child(wsp, "wps:spPr");
-  const frame = frameOf(spPr);
+  const frame2 = frameOf(spPr);
   const prstGeom = spPr ? child(spPr, "a:prstGeom") : void 0;
   const prst = prstGeom ? attrsOf(prstGeom)["prst"] ?? "rect" : void 0;
   if (child(wsp, "wps:cNvCnPr") || isConnector(prst)) {
     if (descendants2(wsp, "w:txbxContent").length > 0)
       ctx.warn("text on a connector has no preview mapping and was dropped");
-    return connectorSvg(frame, prst, prstGeom, spPr ? child(spPr, "a:custGeom") : void 0, spPr, ctx);
+    return connectorSvg(frame2, prst, prstGeom, spPr ? child(spPr, "a:custGeom") : void 0, spPr, ctx);
   }
-  const { drawing, box: box3 } = body(spPr, frame, ctx);
+  const { drawing, box: box3 } = body(spPr, frame2, ctx);
   const content2 = descendants2(wsp, "w:txbxContent")[0];
   const paragraphs = content2 ? childrenNamed(content2, "w:p") : [];
   const html = paragraphs.map((p) => paragraphHtml(p, ctx.warn, { inBox: true })).join("");
-  const area = box3 ? { x: frame.emu.x / EMU_PER_UNIT + box3[0], y: frame.emu.y / EMU_PER_UNIT + box3[1], w: box3[2] - box3[0], h: box3[3] - box3[1] } : void 0;
-  return `<g>${drawing}${html ? textSvg(html, child(wsp, "wps:bodyPr"), frame, area, [], ctx) : ""}</g>`;
+  const area = box3 ? { x: frame2.emu.x / EMU_PER_UNIT + box3[0], y: frame2.emu.y / EMU_PER_UNIT + box3[1], w: box3[2] - box3[0], h: box3[3] - box3[1] } : void 0;
+  return `<g>${drawing}${html ? textSvg(html, child(wsp, "wps:bodyPr"), frame2, area, [], ctx) : ""}</g>`;
 }
 function dspSvg(sp, ctx) {
   const spPr = child(sp, "dsp:spPr");
-  const frame = frameOf(spPr);
+  const frame2 = frameOf(spPr);
   const prstGeom = spPr ? child(spPr, "a:prstGeom") : void 0;
   const prst = prstGeom ? attrsOf(prstGeom)["prst"] ?? "rect" : void 0;
   if (isConnector(prst))
-    return connectorSvg(frame, prst, prstGeom, void 0, spPr, ctx);
-  const { drawing } = body(spPr, frame, ctx);
+    return connectorSvg(frame2, prst, prstGeom, void 0, spPr, ctx);
+  const { drawing } = body(spPr, frame2, ctx);
   const txBody = child(sp, "dsp:txBody");
   const paragraphs = txBody ? childrenNamed(txBody, "a:p") : [];
   const fontRef = descendants2(child(sp, "dsp:style") ?? { x: [] }, "a:fontRef")[0];
   const textColour = resolveColour(fontRef, ctx.theme, ctx.warn)?.hex ?? "000000";
   const html = paragraphs.map((p) => drawingParagraphHtml(p, textColour, ctx)).join("");
   const txXfrm = child(sp, "dsp:txXfrm");
-  const textFrame = txXfrm ? frameOf({ "dsp:spPr": [{ "a:xfrm": kids(txXfrm) }] }) : void 0;
-  const area = textFrame ? { x: textFrame.emu.x / EMU_PER_UNIT, y: textFrame.emu.y / EMU_PER_UNIT, w: textFrame.emu.w / EMU_PER_UNIT, h: textFrame.emu.h / EMU_PER_UNIT } : void 0;
+  const textFrame2 = txXfrm ? frameOf({ "dsp:spPr": [{ "a:xfrm": kids(txXfrm) }] }) : void 0;
+  const area = textFrame2 ? { x: textFrame2.emu.x / EMU_PER_UNIT, y: textFrame2.emu.y / EMU_PER_UNIT, w: textFrame2.emu.w / EMU_PER_UNIT, h: textFrame2.emu.h / EMU_PER_UNIT } : void 0;
   const font = FONT_NAME2.test(ctx.theme.minorFont) ? [`font-family:"${ctx.theme.minorFont}",Calibri,Arial,sans-serif`] : [];
   const bodyPr2 = txBody ? child(txBody, "a:bodyPr") : void 0;
   const hasText2 = paragraphs.some((p) => descendants2(p, "a:t").some((t) => rawText(t) !== ""));
-  return `<g>${drawing}${hasText2 ? textSvg(html, bodyPr2, frame, area, font, ctx) : ""}</g>`;
+  return `<g>${drawing}${hasText2 ? textSvg(html, bodyPr2, frame2, area, font, ctx) : ""}</g>`;
 }
 function drawingParagraphHtml(p, textColour, ctx) {
   const pPr = child(p, "a:pPr");
@@ -46143,7 +48869,7 @@ function textSvg(html, bodyPr2, f, area, extraStyle, ctx) {
   return `<foreignObject x="${n(box3.x * k)}" y="${n(box3.y * k)}" width="${n(Math.max(box3.w, 1) * k)}" height="${n(Math.max(box3.h, 1) * k)}"${turn} overflow="visible"><div xmlns="http://www.w3.org/1999/xhtml" class="md2n-text" style='${style3.join(";")}'>${html}</div></foreignObject>`;
 }
 function connectorSvg(f, prst, prstGeom, custGeom, spPr, ctx) {
-  const p = paint2(spPr, ctx, true);
+  const p = paint22(spPr, ctx, true);
   if (custGeom) {
     const svg = customPath(custGeom, f, ctx.warn).toSvg();
     return geometry4(f, `<path d="${svg.fill}${svg.outline}" fill="none" ${p.stroke}/>`);
@@ -46251,8 +48977,8 @@ function removeExternalContent(ast, warnings, keepImage = () => void 0) {
             const [[id, classes, attributes2], description, [source, title]] = item.c;
             const kept = keepImage(source);
             if (typeof kept === "string") {
-              const size2 = attributes2.filter(([name]) => name === "width" || name === "height");
-              out.push({ t: "Image", c: [[id, classes, size2], visit(description), [kept, title]] });
+              const size3 = attributes2.filter(([name]) => name === "width" || name === "height");
+              out.push({ t: "Image", c: [[id, classes, size3], visit(description), [kept, title]] });
               continue;
             }
             if (kept === void 0) images += 1;
@@ -46452,17 +49178,17 @@ ${markdown.replace(/\s+$/, "")}
   const lines5 = markdown.split(/\r?\n/);
   const notes = [];
   for (let i = 0; i < lines5.length; i++) {
-    const open = MISTYPED_OPEN.exec(lines5[i] ?? "");
-    if (!open) continue;
+    const open2 = MISTYPED_OPEN.exec(lines5[i] ?? "");
+    if (!open2) continue;
     let close = lines5.findIndex((line2, j) => j > i && MISTYPED_CLOSE.test(line2));
     if (close < 0) {
       if (!bareDiagramLanguage(lines5.slice(i + 1).join("\n"))) continue;
       while (lines5.length > i + 1 && (lines5[lines5.length - 1] ?? "").trim() === "") lines5.pop();
       close = lines5.push("") - 1;
     }
-    lines5[i] = `${open[1]}\`\`\`${open[2]}`;
+    lines5[i] = `${open2[1]}\`\`\`${open2[2]}`;
     lines5[close] = `${MISTYPED_CLOSE.exec(lines5[close] ?? "")?.[1] ?? ""}\`\`\``;
-    notes.push(`line ${i + 1}: the diagram block opens with apostrophes (''') instead of backquotes (\`\`\`): converted as a diagram anyway. Other Markdown tools need \`\`\`${open[2]} and a closing \`\`\` line.`);
+    notes.push(`line ${i + 1}: the diagram block opens with apostrophes (''') instead of backquotes (\`\`\`): converted as a diagram anyway. Other Markdown tools need \`\`\`${open2[2]} and a closing \`\`\` line.`);
     i = close;
   }
   return { markdown: notes.length > 0 ? lines5.join("\n") : markdown, notes };
@@ -46778,9 +49504,10 @@ ${section.text}${close}
     }
   };
 }
-var ClipboardConversionError, ENTITY, PathBuilder, DEG2, ANGLE, PRESETS, DRAWN_PRESETS, nameStartChar, nameChar, nameRegexp, regexName, isName, DANGEROUS_PROPERTY_NAMES, criticalProperties, defaultOptions, doubleQuote, singleQuote, CURRENCY, XML, COMMON_HTML, ENTITY_ACTION, SPECIAL_CHARS, LIMIT_TIER_EXTERNAL, LIMIT_TIER_BASE, LIMIT_TIER_ALL, NCR_LEVEL, XML10_ALLOWED_C0, EntityDecoder, defaultOnDangerousProperty, defaultOptions2, buildOptions, METADATA_SYMBOL, XmlNode, nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, nameStartCharAscii, nameCharAscii, regexesAscii, getRegexes, qName, DocTypeReader, skipWhitespace, SCRIPT_ZEROS, NOT_DIGIT, HIGH_MAP, LOW_MAX, LOW_MIN, TABLE_OFFSET, TABLE_SIZE, TABLE, CHAR_0, CHAR_9, CHAR_MINUS, MINUS_SET, anynum_default, hexRegex, binRegex, octRegex, numRegex, consider, eNotationRegx, Expression, ExpressionSet, MatcherView, Matcher, HTML_PATTERNS, html_default, XML_PATTERNS, xml_default, SVG_PATTERNS, svg_default, SQL_PATTERNS, sql_default, SHELL_PATTERNS, shell_default, REDOS_PATTERNS, redos_default, sep4, NOSQL_PATTERNS, nosql_default, LOG_PATTERNS, log_default, SQL_STRICT_EXTRA, SQL_STRICT_PATTERNS, sql_strict_default, NAMED, ENTITY_RE, VALID_CONTEXTS, OrderedObjParser, attrsRegx, parseXml, METADATA_SYMBOL2, XMLParser, ATTR_KEY, ATTR_PREFIX, parser, EMU_PER_UNIT, HEX6, HEX62, FONT_NAME, ALIGN, EMU_PER_PT4, VML_SPACE, ID_PREFIX, DASH, ARROW5, ARROW_WIDTH, ARROW_LENGTH, NO_SPACING_STYLE, REFERENCE_THEME, ALIASES, PRESET, HEX63, PX_PER_UNIT, SCALE, EMU_PER_PT22, ID_PREFIX2, FONT_NAME2, DASH2, ARROW22, ARROW_SIZE, ARROW_MIN_WIDTH, ALIGN2, DIAGRAM_LANGUAGES2, CELL_MARGINS_EMU, TABLE_CSS, CAPTION_CSS, UUID_SOURCE2, UUID_RE2, LANGUAGE_TAG2, RTL_LANGUAGES2, RTL_SCRIPTS2, EXTENDED_PICTOGRAPHIC_RE2, GRAPHEME_SEGMENTER2, SECTPR_INNER2, SECTPR_ONLY_PARA2, SETTINGS_AFTER_UPDATE_FIELDS2, SMARTART_PLACEHOLDER_RE2, PLACEHOLDER_RE2, DELIMITERS2, FIRST_MARK2, mark2, ANY_MARK2, CONSTRUCT2, BLANK_LINE2, ANY_FENCE4, ANY_FENCE22, QUARTO_DIAGRAM_OPEN2, ANY_FENCE32, OPEN_MERMAID2, HEADER_FOOTER_KEYS2, PAGE_SIZES_TWIPS2, DEFAULT_PAGE_SIZE2, HEADING_ROOM_EMU3, LANDSCAPE_ROOM_EMU2, MB3, PICTURE_LIMITS2, PIXELS, HEADER_LINE, ANY_FENCE42, MISTYPED_OPEN, MISTYPED_CLOSE, CRC_TABLE2, ATTR_PREFIX2, parser2, XML_DECL2, NS_A, NS_R, NS_P, REL_BASE2, EMPTY_TREE_HEAD, ROOT_RELS_XML, PRES_PROPS_XML, VIEW_PROPS_XML, TABLE_STYLES_XML, SLIDE_RELS_XML, SLIDE_MASTER_XML, SLIDE_MASTER_RELS_XML, SLIDE_LAYOUT_XML, SLIDE_LAYOUT_RELS_XML, FILL_LIST, THEME_XML, DOCX_TEXT_WIDTH_DEFAULT_EMU, ODT_DRAWING_EXTENT, CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, FENCE, DIV_OPEN, DIV_CLOSE, ATX, SETEXT, NOTE_DEFINITION, LINK_DEFINITION, TITLE_FIELDS, TITLE_TEMPLATE_NAME, TITLE_TEMPLATE, Generations, preview_default;
+var ClipboardConversionError, ENTITY, PathBuilder, DEG2, ANGLE, PRESETS2, DRAWN_PRESETS, nameStartChar, nameChar, nameRegexp, regexName, isName, DANGEROUS_PROPERTY_NAMES, criticalProperties, defaultOptions, doubleQuote, singleQuote, CURRENCY, XML, COMMON_HTML, ENTITY_ACTION, SPECIAL_CHARS, LIMIT_TIER_EXTERNAL, LIMIT_TIER_BASE, LIMIT_TIER_ALL, NCR_LEVEL, XML10_ALLOWED_C0, EntityDecoder, defaultOnDangerousProperty, defaultOptions2, buildOptions, METADATA_SYMBOL, XmlNode, nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, nameStartCharAscii, nameCharAscii, regexesAscii, getRegexes, qName, DocTypeReader, skipWhitespace, SCRIPT_ZEROS, NOT_DIGIT, HIGH_MAP, LOW_MAX, LOW_MIN, TABLE_OFFSET, TABLE_SIZE, TABLE, CHAR_0, CHAR_9, CHAR_MINUS, MINUS_SET, anynum_default, hexRegex, binRegex, octRegex, numRegex, consider, eNotationRegx, Expression, ExpressionSet, MatcherView, Matcher, HTML_PATTERNS, html_default, XML_PATTERNS, xml_default, SVG_PATTERNS, svg_default, SQL_PATTERNS, sql_default, SHELL_PATTERNS, shell_default, REDOS_PATTERNS, redos_default, sep4, NOSQL_PATTERNS, nosql_default, LOG_PATTERNS, log_default, SQL_STRICT_EXTRA, SQL_STRICT_PATTERNS, sql_strict_default, NAMED, ENTITY_RE, VALID_CONTEXTS, OrderedObjParser, attrsRegx, parseXml, METADATA_SYMBOL2, XMLParser, ATTR_KEY, ATTR_PREFIX, parser, EMU_PER_UNIT, HEX6, HEX62, FONT_NAME, ALIGN, EMU_PER_PT4, VML_SPACE, ID_PREFIX2, DASH, ARROW5, ARROW_WIDTH, ARROW_LENGTH, NO_SPACING_STYLE, REFERENCE_THEME, ALIASES, PRESET, HEX63, PX_PER_UNIT, SCALE, EMU_PER_PT22, ID_PREFIX22, FONT_NAME2, DASH2, ARROW22, ARROW_SIZE, ARROW_MIN_WIDTH, ALIGN2, DIAGRAM_LANGUAGES2, CELL_MARGINS_EMU, TABLE_CSS, CAPTION_CSS, UUID_SOURCE2, UUID_RE2, LANGUAGE_TAG2, RTL_LANGUAGES2, RTL_SCRIPTS2, EXTENDED_PICTOGRAPHIC_RE2, GRAPHEME_SEGMENTER2, SECTPR_INNER2, SECTPR_ONLY_PARA2, SETTINGS_AFTER_UPDATE_FIELDS2, SMARTART_PLACEHOLDER_RE2, PLACEHOLDER_RE2, DELIMITERS2, FIRST_MARK2, mark2, ANY_MARK2, CONSTRUCT2, BLANK_LINE2, ANY_FENCE4, ANY_FENCE22, QUARTO_DIAGRAM_OPEN2, ANY_FENCE32, OPEN_MERMAID2, HEADER_FOOTER_KEYS2, PAGE_SIZES_TWIPS2, DEFAULT_PAGE_SIZE2, HEADING_ROOM_EMU3, LANDSCAPE_ROOM_EMU2, MAX_DRAWIO_FILE_BYTES, CRC_TABLE2, WORD_FILE_LIMITS2, MB3, PICTURE_LIMITS2, PIXELS, HEADER_LINE, ANY_FENCE42, MISTYPED_OPEN, MISTYPED_CLOSE, ATTR_PREFIX2, parser2, XML_DECL2, NS_A, NS_R, NS_P, REL_BASE2, EMPTY_TREE_HEAD, ROOT_RELS_XML, PRES_PROPS_XML, VIEW_PROPS_XML, TABLE_STYLES_XML, SLIDE_RELS_XML, SLIDE_MASTER_XML, SLIDE_MASTER_RELS_XML, SLIDE_LAYOUT_XML, SLIDE_LAYOUT_RELS_XML, FILL_LIST, THEME_XML, DOCX_TEXT_WIDTH_DEFAULT_EMU, ODT_DRAWING_EXTENT, CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, FENCE, DIV_OPEN, DIV_CLOSE, ATX, SETEXT, NOTE_DEFINITION, LINK_DEFINITION, TITLE_FIELDS, TITLE_TEMPLATE_NAME, TITLE_TEMPLATE, Generations, preview_default;
 var init_pdf_engine = __esm({
   "packages/cli/dist/pdf-engine.mjs"() {
+    init_dist();
     init_dist();
     init_dist();
     init_dist();
@@ -46881,7 +49608,7 @@ var init_pdf_engine = __esm({
        * strings when there are none). A sub-path with neither fill nor outline draws nothing and is left out.
        */
       toSvg() {
-        const data = (filled, stroked) => this.subPaths.filter((sp) => sp.fill === filled && sp.stroke === stroked).map((sp) => `M${xy(sp.start)}${sp.segments.map(svgSegment).join("")}`).join("");
+        const data = (filled2, stroked) => this.subPaths.filter((sp) => sp.fill === filled2 && sp.stroke === stroked).map((sp) => `M${xy(sp.start)}${sp.segments.map(svgSegment).join("")}`).join("");
         return { fill: data(true, true), outline: data(false, true), bare: data(true, false) };
       }
       /** The segments of the open sub-path, starting one at the origin when nothing was moved to. */
@@ -46893,7 +49620,7 @@ var init_pdf_engine = __esm({
     };
     DEG2 = Math.PI / 180;
     ANGLE = 6e4;
-    PRESETS = {
+    PRESETS2 = {
       can(w, h, adj) {
         return cylinder(w, h, Math.min(w, h) * ratio2(adj, "adj", 25e3) / 2);
       },
@@ -47049,7 +49776,7 @@ var init_pdf_engine = __esm({
         };
       }
     };
-    DRAWN_PRESETS = Object.keys(PRESETS);
+    DRAWN_PRESETS = Object.keys(PRESETS2);
     nameStartChar = ":A-Za-z_\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD";
     nameChar = nameStartChar + "\\-.\\d\\u00B7\\u0300-\\u036F\\u203F-\\u2040";
     nameRegexp = "[" + nameStartChar + "][" + nameChar + "]*";
@@ -49990,7 +52717,7 @@ var init_pdf_engine = __esm({
     ALIGN = { center: "center", left: "left", start: "left", right: "right", end: "right", both: "justify" };
     EMU_PER_PT4 = 12700;
     VML_SPACE = 21600;
-    ID_PREFIX = /^[A-Za-z][\w-]{0,31}$/;
+    ID_PREFIX2 = /^[A-Za-z][\w-]{0,31}$/;
     DASH = {
       solid: "",
       dash: "dash",
@@ -50031,7 +52758,7 @@ var init_pdf_engine = __esm({
     PX_PER_UNIT = 4 / 300;
     SCALE = `scale(${PX_PER_UNIT.toFixed(8)})`;
     EMU_PER_PT22 = 12700;
-    ID_PREFIX2 = /^[A-Za-z][\w-]{0,31}$/;
+    ID_PREFIX22 = /^[A-Za-z][\w-]{0,31}$/;
     FONT_NAME2 = /^[\w .-]{1,64}$/;
     DASH2 = {
       solid: [],
@@ -50124,6 +52851,24 @@ var init_pdf_engine = __esm({
     DEFAULT_PAGE_SIZE2 = resolvePageSize2("A4", "portrait");
     HEADING_ROOM_EMU3 = 685800;
     LANDSCAPE_ROOM_EMU2 = 2 * HEADING_ROOM_EMU3;
+    MAX_DRAWIO_FILE_BYTES = 20 * 1024 * 1024;
+    CRC_TABLE2 = (() => {
+      const table = new Uint32Array(256);
+      for (let n2 = 0; n2 < 256; n2++) {
+        let c = n2;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+        table[n2] = c >>> 0;
+      }
+      return table;
+    })();
+    WORD_FILE_LIMITS2 = Object.freeze({
+      /** Decompressed bytes, all entries together, read without asking. */
+      confirmAbove: 50 * 1024 * 1024,
+      /** Decompressed bytes never read, whatever the person says. */
+      refuseAbove: 200 * 1024 * 1024,
+      /** Entries in the archive. */
+      maxEntries: 1e4
+    });
     MB3 = 1024 * 1024;
     PICTURE_LIMITS2 = Object.freeze({
       /** One file. */
@@ -50138,15 +52883,6 @@ var init_pdf_engine = __esm({
     ANY_FENCE42 = /^\s*(?:`{3,}|~{3,})/m;
     MISTYPED_OPEN = /^(\s*)['’‘´]{3,}\s*(mermaid|plantuml|puml)\s*$/i;
     MISTYPED_CLOSE = /^(\s*)['’‘´]{3,}\s*$/;
-    CRC_TABLE2 = (() => {
-      const table = new Uint32Array(256);
-      for (let n2 = 0; n2 < 256; n2++) {
-        let c = n2;
-        for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
-        table[n2] = c >>> 0;
-      }
-      return table;
-    })();
     ATTR_PREFIX2 = "@_";
     parser2 = new XMLParser({
       preserveOrder: true,
@@ -50374,7 +53110,7 @@ import { randomUUID as randomUUID2 } from "node:crypto";
 import { mkdtempSync as mkdtempSync3, readFileSync as readFileSync7, readdirSync, rmSync as rmSync4, statSync as statSync2, writeFileSync as writeFileSync3 } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir as tmpdir4 } from "node:os";
-import { basename as basename3, dirname as dirname4, extname as extname3, join as join9 } from "node:path";
+import { basename as basename4, dirname as dirname4, extname as extname4, join as join9 } from "node:path";
 function escapeHtml2(text2) {
   return text2.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
@@ -50391,10 +53127,10 @@ function withSafeLinks(html) {
   return { html: safe, dropped };
 }
 function printablePage({ body: body2, css, title, lang, layout: layout2 }) {
-  const size2 = resolvePageSize(layout2.pageSize, layout2.orientation);
+  const size3 = resolvePageSize(layout2.pageSize, layout2.orientation);
   const margins = resolveMargins(layout2.margins, layout2.marginsCustomCm);
-  const pt2 = (twips) => `${twips / 20}pt`;
-  const sides = [margins.top, margins.right, margins.bottom, margins.left].map(pt2).join(" ");
+  const pt3 = (twips) => `${twips / 20}pt`;
+  const sides = [margins.top, margins.right, margins.bottom, margins.left].map(pt3).join(" ");
   return [
     "<!doctype html>",
     `<html lang="${escapeHtml2(lang)}">`,
@@ -50403,7 +53139,7 @@ function printablePage({ body: body2, css, title, lang, layout: layout2 }) {
     `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">`,
     `<title>${escapeHtml2(title)}</title>`,
     `<style>${css}
-@page { size: ${pt2(size2.w)} ${pt2(size2.h)}; margin: ${sides}; }</style>`,
+@page { size: ${pt3(size3.w)} ${pt3(size3.h)}; margin: ${sides}; }</style>`,
     "</head>",
     `<body><article class="page">${body2}</article></body>`,
     "</html>"
@@ -50495,7 +53231,7 @@ async function removeOldFolders() {
   }
 }
 function pdfTitle(source) {
-  return typeof source === "string" ? "Document" : basename3(source.path, extname3(source.path));
+  return typeof source === "string" ? "Document" : basename4(source.path, extname4(source.path));
 }
 var FILTERS, LINK_TAG, KEPT_TARGET, WORK_PREFIX, ABANDONED_MS;
 var init_pdf = __esm({
@@ -55007,7 +57743,7 @@ var init_xml_tree = __esm({
 });
 
 // packages/pptx/dist/text-conversion.js
-function isOn2(node3) {
+function isOn3(node3) {
   const val2 = attrsOf2(node3)["w:val"];
   return val2 === void 0 || !["0", "false", "off"].includes(val2);
 }
@@ -55029,16 +57765,16 @@ function runProperties(rPr, warn, scale3) {
         attrs.push(`sz="${Math.min(MAX_SZ, Math.max(MIN_SZ, Math.round(half * HALF_POINT_TO_HUNDREDTHS * scale3)))}"`);
       }
     } else if (tag === "w:b") {
-      if (isOn2(prop2))
+      if (isOn3(prop2))
         attrs.push('b="1"');
     } else if (tag === "w:i") {
-      if (isOn2(prop2))
+      if (isOn3(prop2))
         attrs.push('i="1"');
     } else if (tag === "w:u") {
       if ((a["w:val"] ?? "single") !== "none")
         attrs.push('u="sng"');
     } else if (tag === "w:strike") {
-      if (isOn2(prop2))
+      if (isOn3(prop2))
         attrs.push('strike="sngStrike"');
     } else if (tag === "w:color") {
       const val2 = a["w:val"] ?? "";
@@ -55108,9 +57844,9 @@ var init_text_conversion = __esm({
 });
 
 // packages/pptx/dist/fragment-converter.js
-function convertFragment(fragmentXml, placement) {
-  const scale3 = placement.scale ?? 1;
-  const offset = { x: placement.x, y: placement.y };
+function convertFragment(fragmentXml, placement2) {
+  const scale3 = placement2.scale ?? 1;
+  const offset = { x: placement2.x, y: placement2.y };
   const roots = parseFragment2(fragmentXml);
   const root = roots[0];
   if (!root)
@@ -55160,11 +57896,11 @@ function splitParagraphs(root) {
   const others = paragraphs.slice(drawingAt + 1);
   return title === "" ? { others } : { title, others };
 }
-function groupXml(shapes2, id, docPr, offset, size2) {
+function groupXml(shapes2, id, docPr, offset, size3) {
   const attr2 = (key) => docPr[key] ? ` ${key}="${docPr[key].replace(/"/g, "&quot;").replace(/</g, "&lt;")}"` : "";
   const name = docPr["name"] ? attr2("name") : ' name="Diagram"';
   const off = `x="${Math.round(offset.x)}" y="${Math.round(offset.y)}"`;
-  const ext = `cx="${Math.round(size2.cx)}" cy="${Math.round(size2.cy)}"`;
+  const ext = `cx="${Math.round(size3.cx)}" cy="${Math.round(size3.cy)}"`;
   return `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="${id}"${name}${attr2("descr")}${attr2("title")}/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off ${off}/><a:ext ${ext}/><a:chOff ${off}/><a:chExt ${ext}/></a:xfrm></p:grpSpPr>${shapes2.join("")}</p:grpSp>`;
 }
 function toInt(value) {
@@ -55324,11 +58060,11 @@ function sourceFontSize(lines5, box3) {
   const EMU_PER_PT5 = 12700;
   const widthPt = (box3.cx - 2 * 91440) / EMU_PER_PT5;
   const heightPt = (box3.cy - 2 * 45720) / EMU_PER_PT5;
-  for (let size2 = 14; size2 > 6; size2 -= 0.5) {
-    const charsPerLine = Math.max(1, Math.floor(widthPt / (size2 * 0.6)));
+  for (let size3 = 14; size3 > 6; size3 -= 0.5) {
+    const charsPerLine = Math.max(1, Math.floor(widthPt / (size3 * 0.6)));
     const rows = lines5.reduce((sum, l) => sum + Math.max(1, Math.ceil(l.length / charsPerLine)), 0);
-    if (rows * size2 * 1.25 <= heightPt)
-      return Math.round(size2 * 100);
+    if (rows * size3 * 1.25 <= heightPt)
+      return Math.round(size3 * 100);
   }
   return 600;
 }
@@ -55444,10 +58180,10 @@ function extractMermaidBlocks(markdown) {
   let i = 0;
   while (i < lines5.length) {
     const line2 = lines5[i] ?? "";
-    const open = FENCE_OPEN2.exec(line2);
-    if (open) {
-      const fence = open[1] ?? "```";
-      const lang = (open[2] ?? "").toLowerCase().replace(/^\{\.?/, "").replace(/\}$/, "");
+    const open2 = FENCE_OPEN2.exec(line2);
+    if (open2) {
+      const fence = open2[1] ?? "```";
+      const lang = (open2[2] ?? "").toLowerCase().replace(/^\{\.?/, "").replace(/\}$/, "");
       const body2 = [];
       i++;
       while (i < lines5.length && !isClosingFence(lines5[i] ?? "", fence)) {
@@ -55624,11 +58360,95 @@ var init_drawioDocument = __esm({
   }
 });
 
+// packages/cli/src/drawioMarkdown.mjs
+function markdownText(text2) {
+  return text2.replace(/\s+/g, " ").trim().replace(/[!-/:-@[-`{-~]/g, "\\$&");
+}
+function rawBlock(xml, language) {
+  const longestRun = (xml.match(/`+/g) ?? []).reduce((longest, run) => Math.max(longest, run.length), 0);
+  const fence = "`".repeat(Math.max(3, longestRun + 1));
+  return `${fence}{=${language}}
+${xml}
+${fence}
+`;
+}
+function assertDrawioFileSize(size3) {
+  if (size3 > MAX_DRAWIO_FILE_BYTES2) throw new DrawioRefusedError(`it is larger than ${MAX_DRAWIO_FILE_BYTES2 / (1024 * 1024)} MB`);
+}
+async function drawioMarkdown(bytes, { format, inflate, maxDrawingCx, maxDrawingCy }) {
+  const { pages } = await renderDrawioFile(bytes, { format, inflate, maxDrawingCx, maxDrawingCy });
+  if (pages.every((page) => page.fragment === "")) throw new EmptyDrawioError();
+  const several = pages.length > 1;
+  const problems = [];
+  const blocks = [];
+  pages.forEach(({ name, fragment, warnings, smallestTextPt }, i) => {
+    const say = (message) => problems.push(several ? `page ${i + 1} (${name}): ${message}` : message);
+    warnings.forEach(say);
+    if (fragment === "") {
+      say("empty page left out.");
+      return;
+    }
+    if (smallestTextPt !== void 0 && smallestTextPt < MIN_READABLE_FONT_PT2) {
+      say(`drawing scaled down to fit the page: its smallest text is ${Math.round(smallestTextPt * 10) / 10} pt (below ${MIN_READABLE_FONT_PT2} pt, hard to read).`);
+    }
+    if (several) blocks.push(`# ${markdownText(name)}
+`);
+    blocks.push(rawBlock(fragment, format === "odt" ? "opendocument" : "openxml"));
+  });
+  return { markdown: blocks.join("\n"), automaticStyles: pages.flatMap((page) => page.automaticStyles), problems, pageCount: pages.filter((page) => page.fragment !== "").length };
+}
+var MAX_DRAWIO_FILE_BYTES2, MIN_READABLE_FONT_PT2, EmptyDrawioError;
+var init_drawioMarkdown = __esm({
+  "packages/cli/src/drawioMarkdown.mjs"() {
+    init_dist();
+    MAX_DRAWIO_FILE_BYTES2 = 20 * 1024 * 1024;
+    MIN_READABLE_FONT_PT2 = 7;
+    EmptyDrawioError = class extends Error {
+      constructor() {
+        super("this .drawio file has nothing to draw: its pages are empty");
+        this.name = "EmptyDrawioError";
+      }
+    };
+  }
+});
+
+// packages/cli/src/drawioSource.mjs
+var drawioSource_exports = {};
+__export(drawioSource_exports, {
+  drawioSource: () => drawioSource
+});
+import { readFileSync as readFileSync8, statSync as statSync3 } from "node:fs";
+function readFile(path) {
+  try {
+    assertDrawioFileSize(statSync3(path).size);
+    return readFileSync8(path);
+  } catch (err) {
+    if (err instanceof DrawioRefusedError) throw err;
+    throw new ConversionError(`the input cannot be read: ${path}`, { stage: "setup", cause: err });
+  }
+}
+async function drawioSource(path, options) {
+  try {
+    return await drawioMarkdown(readFile(path), { ...options, inflate: zlibInflater });
+  } catch (err) {
+    if (err instanceof DrawioRefusedError || err instanceof EmptyDrawioError) throw new ConversionError(err.message, { stage: "setup", cause: err });
+    throw err;
+  }
+}
+var init_drawioSource = __esm({
+  "packages/cli/src/drawioSource.mjs"() {
+    init_dist();
+    init_convert();
+    init_drawioMarkdown();
+    init_docx_file_node();
+  }
+});
+
 // packages/cli/src/convert.mjs
 import { execFile } from "node:child_process";
-import { existsSync as existsSync7, mkdtempSync as mkdtempSync4, readFileSync as readFileSync8, rmSync as rmSync5, writeFileSync as writeFileSync4 } from "node:fs";
+import { existsSync as existsSync7, mkdtempSync as mkdtempSync4, readFileSync as readFileSync9, rmSync as rmSync5, writeFileSync as writeFileSync4 } from "node:fs";
 import { tmpdir as tmpdir5 } from "node:os";
-import { basename as basename4, delimiter as delimiter3, extname as extname4, join as join10, resolve as resolve5 } from "node:path";
+import { basename as basename5, delimiter as delimiter3, extname as extname5, join as join10, resolve as resolve5 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 function resolveFilterPath() {
   try {
@@ -55745,7 +58565,7 @@ function conversionDiagnostics(source, pandocStderr, options, setupWarnings = []
 }
 function sourceText(source) {
   try {
-    return typeof source === "string" ? source : markdownOfFile(readFileSync8(source.path, "utf8"), source.path);
+    return typeof source === "string" ? source : markdownOfFile(readFileSync9(source.path, "utf8"), source.path);
   } catch {
     return void 0;
   }
@@ -55760,7 +58580,7 @@ function inputFile(source, work) {
     const prepared = prepareMarkdown2(text2);
     const isDiagramFile = diagramFileLanguage(source.path) !== void 0;
     if (prepared === text2 && !isDiagramFile) return source.path;
-    const copyPath = join10(work, `input${isDiagramFile ? ".md" : extname4(source.path)}`);
+    const copyPath = join10(work, `input${isDiagramFile ? ".md" : extname5(source.path)}`);
     writeFileSync4(copyPath, prepared, "utf8");
     return copyPath;
   }
@@ -55804,7 +58624,7 @@ function citationWarnings(stderrText) {
 async function headerFooterMeta(inputPath, options, cwd, work) {
   let text2;
   try {
-    text2 = readFileSync8(inputPath, "utf8");
+    text2 = readFileSync9(inputPath, "utf8");
   } catch {
     return {};
   }
@@ -55814,20 +58634,20 @@ async function headerFooterMeta(inputPath, options, cwd, work) {
   writeFileSync4(template, "$meta-json$", "utf8");
   const args = [inputPath, "-t", "plain", "--template", template, "-o", out, ...commonPandocArgs(inputPath, { ...options, toc: false })];
   await runPandoc(options.pandocBin ?? "pandoc", args, { cwd, env: process.env, timeoutMs: options.timeoutMs });
-  const meta = JSON.parse(readFileSync8(out, "utf8"));
+  const meta = JSON.parse(readFileSync9(out, "utf8"));
   return meta !== null && typeof meta === "object" && !Array.isArray(meta) ? meta : {};
 }
 function asksHeaderFooter(meta) {
   return HEADER_FOOTER_KEYS.some((key) => meta[key] !== void 0);
 }
-async function convertOdt(source, options) {
+async function convertOdt(source, options, automaticStyles = []) {
   const filterPath = resolveFilterPath();
   const cwd = options.cwd ?? process.cwd();
   const referenceDoc = options.referenceDoc ?? DEFAULT_REFERENCE_ODT;
   if (!existsSync7(referenceDoc)) {
     throw new ConversionError(`reference document not found: ${referenceDoc}`, { stage: "setup" });
   }
-  if (extname4(referenceDoc).toLowerCase() !== ".odt") {
+  if (extname5(referenceDoc).toLowerCase() !== ".odt") {
     throw new ConversionError(`a .odt output needs a .odt reference document, got ${referenceDoc}`, { stage: "setup" });
   }
   const citations = citationFiles(options, cwd);
@@ -55838,12 +58658,17 @@ async function convertOdt(source, options) {
     const setupWarnings = asksHeaderFooter(await headerFooterMeta(inputPath, options, cwd, work)) ? ["headertext, footertext, page-numbering and titlepage are not written in a .odt yet; the page is numbered as usual"] : [];
     const pandocArgs = [inputPath, "-o", outputPath, "--lua-filter", filterPath, "--template", ODT_TEMPLATE, "--reference-doc", referenceDoc];
     pandocArgs.push(...commonPandocArgs(inputPath, options));
+    if (automaticStyles.length > 0) {
+      const defaultsPath = join10(work, "defaults.yaml");
+      writeFileSync4(defaultsPath, JSON.stringify({ variables: { "md2n-automatic-styles": automaticStyles } }), "utf8");
+      pandocArgs.push("--defaults", defaultsPath);
+    }
     const env = pandocEnvironment(
       { ...options, smartArtStyle: void 0, smartArtDrawing: void 0 },
       { smartArtDir: null, chartDir: null, maxDrawingExtentEmu: resolveMaxDrawingExtentEmu({ pageSize: "A4" }), landscape: null, citations }
     );
     const pandocStderr = await runPandoc(options.pandocBin ?? "pandoc", pandocArgs, { cwd, env, timeoutMs: options.timeoutMs });
-    return { document: readFileSync8(outputPath), ...conversionDiagnostics(source, pandocStderr, options, setupWarnings), pandocStderr };
+    return { document: readFileSync9(outputPath), ...conversionDiagnostics(source, pandocStderr, options, setupWarnings), pandocStderr };
   } finally {
     rmSync5(work, { recursive: true, force: true });
   }
@@ -55870,7 +58695,7 @@ async function convertToDrawio(source) {
   if (blocks.length === 0) {
     throw new ConversionError("no diagram in the Markdown: a .drawio file holds diagrams only (```mermaid or ```plantuml blocks)", { stage: "setup" });
   }
-  const fallbackName = typeof source === "string" ? void 0 : basename4(source.path, extname4(source.path));
+  const fallbackName = typeof source === "string" ? void 0 : basename5(source.path, extname5(source.path));
   const { document, problems } = drawioDocument2(blocks, { fallbackName });
   const fences = findDiagramFences(markdown);
   const placed2 = problems.map(({ diagram, message }) => {
@@ -55880,11 +58705,33 @@ async function convertToDrawio(source) {
   const diagnostics = [...unclosedFenceDiagnostics(markdown), ...placed2];
   return { document: Buffer.from(document, "utf8"), diagnostics, warnings: diagnostics.map(formatDiagnostic), notes: [], pandocStderr: "" };
 }
+async function convertDrawioFile(path, format, options) {
+  if (format !== "docx" && format !== "odt") {
+    throw new ConversionError(`a .drawio file converts to "docx" or "odt", not to "${format}"`, { stage: "setup" });
+  }
+  const { drawioSource: drawioSource2 } = await Promise.resolve().then(() => (init_drawioSource(), drawioSource_exports));
+  const layout2 = options.layout ?? {};
+  let extent = null;
+  if (format === "odt") extent = resolveMaxDrawingExtentEmu({ pageSize: "A4" });
+  else if (options.referenceDoc === void 0) {
+    const headerFooter = headerFooterPlan({}, { footerPageNumber: layout2.footerPageNumber, language: requestedLanguage(options) }).plan;
+    extent = resolveMaxDrawingExtentEmu({ ...layout2, headerFooter });
+  }
+  const { markdown, automaticStyles, problems } = await drawioSource2(path, {
+    format,
+    maxDrawingCx: options.maxDrawingCx ?? (extent ? Math.round(extent.cx) : void 0),
+    maxDrawingCy: options.maxDrawingCy ?? (extent ? Math.round(extent.cy) : void 0)
+  });
+  const result = format === "odt" ? await convertOdt(markdown, options, automaticStyles) : await convert(markdown, { ...options, format });
+  const diagnostics = [...problems.map((message) => ({ message })), ...result.diagnostics];
+  return { ...result, diagnostics, warnings: diagnostics.map(formatDiagnostic) };
+}
 async function convert(source, options = {}) {
   const format = options.format ?? "docx";
   if (format !== "docx" && format !== "odt" && format !== "pdf" && format !== "drawio") {
     throw new ConversionError(`unknown format ${JSON.stringify(format)}; expected "docx", "odt", "pdf" or "drawio"`, { stage: "setup" });
   }
+  if (typeof source !== "string" && isDrawioPath(source.path)) return convertDrawioFile(source.path, format, options);
   if (format === "drawio") return convertToDrawio(source);
   requestedLanguage(options);
   if (format === "odt") return convertOdt(source, options);
@@ -55944,7 +58791,7 @@ async function convert(source, options = {}) {
     } catch (err) {
       throw new ConversionError(`post-processing failed: ${errorMessage2(err)}`, { stage: "postprocess", pandocStderr, cause: err });
     }
-    return { document: readFileSync8(outputPath), ...conversionDiagnostics(source, pandocStderr, options, setupWarnings), pandocStderr };
+    return { document: readFileSync9(outputPath), ...conversionDiagnostics(source, pandocStderr, options, setupWarnings), pandocStderr };
   } finally {
     rmSync5(work, { recursive: true, force: true });
     if (generatedReferenceDoc) rmSync5(generatedReferenceDoc.dir, { recursive: true, force: true });
@@ -55988,8 +58835,8 @@ var pptxExport_exports = {};
 __export(pptxExport_exports, {
   runPptxCli: () => runPptxCli
 });
-import { existsSync as existsSync9, readFileSync as readFileSync9 } from "node:fs";
-import { basename as basename5, extname as extname5 } from "node:path";
+import { existsSync as existsSync9, readFileSync as readFileSync10 } from "node:fs";
+import { basename as basename6, extname as extname6 } from "node:path";
 function parsePptxArgs(argv) {
   const args = { input: null, output: null, showSource: false };
   for (let i = 0; i < argv.length; i++) {
@@ -56024,10 +58871,11 @@ async function runPptxCli(argv, cwd) {
     const output = resolveSafePath(args.output, cwd);
     if (!existsSync9(input)) throw new CliError(`Input file not found: ${args.input}`, 1);
     assertNotSameFile(input, output);
+    assertDrawioOutput(input, output);
     const { exportPptx: exportPptx2, PptxConversionError: PptxConversionError2 } = await Promise.resolve().then(() => (init_dist2(), dist_exports));
     let result;
     try {
-      result = await exportPptx2(markdownOfFile(readFileSync9(input, "utf8"), input), { title: basename5(input), showSource: args.showSource });
+      result = await exportPptx2(markdownOfFile(readFileSync10(input, "utf8"), input), { title: basename6(input), showSource: args.showSource });
     } catch (err) {
       if (err instanceof PptxConversionError2) throw new CliError(`md2nativedocx: ${err.message}`, 1);
       throw err;
@@ -56045,7 +58893,7 @@ async function runPptxCli(argv, cwd) {
       for (const w of result.warnings) process.stderr.write(`md2nativedocx: ${w}
 `);
     }
-    process.stdout.write(`Wrote ${basename5(output)} (${result.slideCount} slide${result.slideCount === 1 ? "" : "s"})
+    process.stdout.write(`Wrote ${basename6(output)} (${result.slideCount} slide${result.slideCount === 1 ? "" : "s"})
 `);
     return 0;
   } catch (err) {
@@ -56060,7 +58908,7 @@ async function runPptxCli(argv, cwd) {
   }
 }
 function writePptxLog(input, output, warnings, slideCount) {
-  const logPath = output.slice(0, -extname5(output).length) + ".log";
+  const logPath = output.slice(0, -extname6(output).length) + ".log";
   const lines5 = [
     "md2nativedocx export log",
     `Date: ${(/* @__PURE__ */ new Date()).toISOString()}`,
@@ -56095,8 +58943,8 @@ __export(drawioExport_exports, {
   exportDrawio: () => exportDrawio,
   runDrawioCli: () => runDrawioCli
 });
-import { existsSync as existsSync10, readFileSync as readFileSync10 } from "node:fs";
-import { basename as basename6, extname as extname6 } from "node:path";
+import { existsSync as existsSync10, readFileSync as readFileSync11 } from "node:fs";
+import { basename as basename7, extname as extname7 } from "node:path";
 function parseDrawioArgs(argv) {
   const args = { input: null, output: null };
   for (let i = 0; i < argv.length; i++) {
@@ -56135,9 +58983,10 @@ async function runDrawioCli(argv, cwd) {
     const output = resolveSafePath(args.output, cwd);
     if (!existsSync10(input)) throw new CliError(`Input file not found: ${args.input}`, 1);
     assertNotSameFile(input, output);
-    const text2 = readFileSync10(input, "utf8");
+    assertDrawioOutput(input, output);
+    const text2 = readFileSync11(input, "utf8");
     const isDiagramFile = diagramFileLanguage(input) !== void 0;
-    const result = await exportDrawio(markdownOfFile(text2, input), { fallbackName: basename6(input, extname6(input)) });
+    const result = await exportDrawio(markdownOfFile(text2, input), { fallbackName: basename7(input, extname7(input)) });
     if (result.pageCount === 0) {
       throw new CliError(`No diagram in ${args.input}: a .drawio file holds diagrams only (\`\`\`mermaid or \`\`\`plantuml blocks).`, 1);
     }
@@ -56155,7 +59004,7 @@ async function runDrawioCli(argv, cwd) {
 `);
     }
     if (!isDiagramFile) process.stderr.write("md2nativedocx (info): only the diagrams are in the .drawio; the rest of the Markdown is not.\n");
-    process.stdout.write(`Wrote ${basename6(output)} (${result.pageCount} page${result.pageCount === 1 ? "" : "s"})
+    process.stdout.write(`Wrote ${basename7(output)} (${result.pageCount} page${result.pageCount === 1 ? "" : "s"})
 `);
     return 0;
   } catch (err) {
@@ -56170,7 +59019,7 @@ async function runDrawioCli(argv, cwd) {
   }
 }
 function writeDrawioLog(input, output, warnings, pageCount) {
-  const logPath = output.slice(0, -extname6(output).length) + ".log";
+  const logPath = output.slice(0, -extname7(output).length) + ".log";
   const lines5 = [
     "md2nativedocx export log",
     `Date: ${(/* @__PURE__ */ new Date()).toISOString()}`,
@@ -56325,13 +59174,13 @@ function parse2(lines5) {
   const top = lines5[0];
   if (top.includes("=") || lines5.some((l) => l.includes("	"))) return null;
   const widths = top.slice(1, -1).split("+").map((s) => s.length);
-  const frame = top.replace(/[-:]/g, "-");
+  const frame2 = top.replace(/[-:]/g, "-");
   const rows = [];
   let header = false;
   let first2 = 1;
   for (let i = 1; i < lines5.length; i++) {
     if (!lines5[i].startsWith("+")) continue;
-    if (lines5[i].replace(/[-:=]/g, "-") !== frame || i === first2) return null;
+    if (lines5[i].replace(/[-:=]/g, "-") !== frame2 || i === first2) return null;
     if (lines5[i].includes("=")) {
       if (rows.length > 0) return null;
       header = true;
@@ -56572,10 +59421,10 @@ function tableFences(table) {
   );
 }
 function tableText({ grid, source, rows, columns, alignments }, fill) {
-  const filled = rows.map(({ from, cells }) => ({ from, cells: cells.map(fill) }));
-  if ("raw" in grid) return { text: writePipe(grid, filled, columns, alignments), widened: false };
-  const same = rows.length === grid.rows.length && columns.length === grid.widths.length && columns.every((from, c) => from === c) && filled.every(({ from, cells }, r) => from === r && cells.every((t, c) => t === grid.rows[r].cells[c].text));
-  return same ? { text: source, widened: false } : writeGrid(grid, filled, columns);
+  const filled2 = rows.map(({ from, cells }) => ({ from, cells: cells.map(fill) }));
+  if ("raw" in grid) return { text: writePipe(grid, filled2, columns, alignments), widened: false };
+  const same = rows.length === grid.rows.length && columns.length === grid.widths.length && columns.every((from, c) => from === c) && filled2.every(({ from, cells }, r) => from === r && cells.every((t, c) => t === grid.rows[r].cells[c].text));
+  return same ? { text: source, widened: false } : writeGrid(grid, filled2, columns);
 }
 function pipeTables(block2) {
   return [...block2.matchAll(/^([ \t>]*)(\|.*\|)[ \t]*\n\1\|[-:| ]+\|[ \t]*(?:\n\1\|.*\|[ \t]*)*$/gm)].map((m) => {
@@ -56608,9 +59457,9 @@ function pairColumns(was, now, header) {
   }
   if (a.length === b.length && pairs.every((from, c) => from < 0 || from === c)) return b.map((_, c) => c);
   const left = a.flatMap((_, c) => pairs.includes(c) ? [] : [c]);
-  const open = b.flatMap((_, c) => pairs[c] < 0 ? [c] : []);
-  pairInPlace(left.map((c) => whole(a)[c]), open.map((c) => whole(b)[c])).forEach((from, k) => {
-    if (from >= 0) pairs[open[k]] = left[from];
+  const open2 = b.flatMap((_, c) => pairs[c] < 0 ? [c] : []);
+  pairInPlace(left.map((c) => whole(a)[c]), open2.map((c) => whole(b)[c])).forEach((from, k) => {
+    if (from >= 0) pairs[open2[k]] = left[from];
   });
   return [...pairs];
 }
@@ -57297,8 +60146,8 @@ var mergeCli_exports = {};
 __export(mergeCli_exports, {
   runMergeCli: () => runMergeCli
 });
-import { readFileSync as readFileSync11 } from "node:fs";
-import { basename as basename7, extname as extname7 } from "node:path";
+import { readFileSync as readFileSync12 } from "node:fs";
+import { basename as basename8, extname as extname8 } from "node:path";
 function parseMergeArgs(argv, cwd) {
   const args = { options: {} };
   const bibliography = [];
@@ -57323,9 +60172,9 @@ function parseMergeArgs(argv, cwd) {
   if (bibliography.length > 0) args.options.bibliography = bibliography;
   const { input, original, output } = args;
   if (!input || !original || !output) throw new CliError(USAGE3, 2);
-  if (extname7(input).toLowerCase() !== ".docx") throw new CliError(`--merge-into takes a .docx input, not ${basename7(input)}`, 2);
+  if (extname8(input).toLowerCase() !== ".docx") throw new CliError(`--merge-into takes a .docx input, not ${basename8(input)}`, 2);
   for (const file of [original, output]) {
-    if (!isMarkdownPath(file)) throw new CliError(`--merge-into reads and writes Markdown (${MARKDOWN_EXTENSIONS.join(", ")}), not ${basename7(file)}`, 2);
+    if (!isMarkdownPath(file)) throw new CliError(`--merge-into reads and writes Markdown (${MARKDOWN_EXTENSIONS.join(", ")}), not ${basename8(file)}`, 2);
   }
   if (args.options.lang !== void 0 && documentLanguageTag(args.options.lang) === void 0) {
     throw new CliError(`Invalid document language "${args.options.lang}" (--lang): expected a language tag such as fr-FR.`, 2);
@@ -57339,7 +60188,7 @@ async function runMergeCli(argv, cwd, envOptions) {
   let args;
   try {
     args = parseMergeArgs(argv, cwd);
-    const original = readFileSync11(args.original, "utf8");
+    const original = readFileSync12(args.original, "utf8");
     result = await mergeWordEdits(original, { path: args.input }, { ...envOptions, ...args.options, cwd });
     writeOutputSafely(args.output, result.markdown);
   } catch (err) {
@@ -57353,7 +60202,7 @@ async function runMergeCli(argv, cwd, envOptions) {
       err
     );
     if (missing?.code === "ENOENT" && missing.path) {
-      process.stderr.write(`Input file not found: ${basename7(missing.path)}
+      process.stderr.write(`Input file not found: ${basename8(missing.path)}
 `);
       return 1;
     }
@@ -57365,15 +60214,15 @@ async function runMergeCli(argv, cwd, envOptions) {
     }
     throw err;
   }
-  const name = basename7(args.original);
+  const name = basename8(args.original);
   const line2 = (m) => `${m.line === void 0 ? "" : `${name}, line ${m.line}: `}${m.message}
 `;
   if (result.warnings.length > 0) process.stdout.write(`Warnings: ${result.warnings.length}
 `);
   for (const w of result.warnings) process.stderr.write(`md2nativedocx: ${line2(w)}`);
   for (const n2 of result.notes) process.stderr.write(`md2nativedocx (info): ${line2(n2)}`);
-  process.stdout.write(`Merged ${result.applied} change(s) from ${basename7(args.input)}
-Wrote ${basename7(args.output)}
+  process.stdout.write(`Merged ${result.applied} change(s) from ${basename8(args.input)}
+Wrote ${basename8(args.output)}
 `);
   return 0;
 }
@@ -57396,7 +60245,7 @@ init_convert();
 init_documentLanguage();
 init_diagramWarnings();
 init_writeOutputSafely();
-import { basename as basename8, extname as extname8 } from "node:path";
+import { basename as basename9, extname as extname9 } from "node:path";
 import { existsSync as existsSync11 } from "node:fs";
 
 // packages/cli/src/wordCheck.mjs
@@ -57583,6 +60432,7 @@ if (process.argv.slice(2).includes("--version")) {
   }
 }
 var USAGE4 = `Usage: md2nativedocx <input.md> -o <output.docx|.odt|.pdf|.pptx|.drawio> [options]
+       md2nativedocx <input.drawio> -o <output.docx|.odt> [options]
        md2nativedocx <input.docx> -o <output.md> [--images <folder>] [--allow-large-input]
        md2nativedocx <edited.docx> --merge-into <original.md> -o <merged.md> [options]
 
@@ -57602,6 +60452,11 @@ preceding heading (text outside diagrams is not exported).
 A .drawio output is for draw.io (diagrams.net): one page per diagram, its shapes, containers and
 attached connectors editable there (flowcharts and the types drawn as flowcharts, for now).
 Text outside diagrams is not exported.
+
+A .drawio input gives a document with each of its pages drawn as native, editable shapes and
+attached connectors, under a heading with the page's name when there are several. Pictures,
+links and hidden elements are left out, and special shapes drawn as rectangles; a warning says
+so. draw.io is not needed, and nothing the file names is opened.
 
 A .docx input with a .md output goes the other way, Word to Markdown: tracked changes and
 comments become CriticMarkup, and the diagrams md2nativedocx wrote their Mermaid source.
@@ -57748,9 +60603,9 @@ ${USAGE4}`);
 `);
     process.exit(1);
   }
-  const outputExt = extname8(output).toLowerCase();
+  const outputExt = extname9(output).toLowerCase();
   if (outputExt !== ".docx" && outputExt !== ".odt" && outputExt !== ".pdf") {
-    process.stderr.write(`Unsupported output extension "${extname8(output) || "(none)"}": use .docx, .odt, .pdf, .pptx or .drawio.
+    process.stderr.write(`Unsupported output extension "${extname9(output) || "(none)"}": use .docx, .odt, .pdf, .pptx or .drawio.
 `);
     process.exit(2);
   }
@@ -57761,11 +60616,12 @@ ${USAGE4}`);
   const cliWarnings = [];
   try {
     assertNotSameFile(input, output);
+    assertDrawioOutput(input, output);
     if (args.referenceDoc !== void 0) {
       if (format === "pdf") throw new CliError("--reference-doc does not apply to a .pdf output", 2);
       const referenceDoc = resolveSafePath(args.referenceDoc, cwd);
       if (!existsSync11(referenceDoc)) throw new CliError(`Reference document not found: ${args.referenceDoc}`, 2);
-      if (extname8(referenceDoc).toLowerCase() !== `.${format}`) {
+      if (extname9(referenceDoc).toLowerCase() !== `.${format}`) {
         throw new CliError(`--reference-doc must be a .${format} file for a .${format} output: ${args.referenceDoc}`, 2);
       }
       options.referenceDoc = referenceDoc;
@@ -57801,7 +60657,7 @@ ${USAGE4}`);
   if (format === "pdf" && hasLayoutOptions(options.layout)) {
     process.stderr.write("md2nativedocx (info): of the page/typography options, a .pdf takes the page size, orientation and margins.\n");
   }
-  const formatOptions = format === "odt" && options.referenceDoc && extname8(options.referenceDoc).toLowerCase() !== ".odt" ? { ...options, referenceDoc: void 0 } : options;
+  const formatOptions = format === "odt" && options.referenceDoc && extname9(options.referenceDoc).toLowerCase() !== ".odt" ? { ...options, referenceDoc: void 0 } : options;
   let result;
   try {
     result = await convert({ path: input }, { ...formatOptions, cwd, format });
@@ -57829,10 +60685,10 @@ ${USAGE4}`);
   const wordCompatibility = format === "docx" ? runWordCompatibilityCheck(output) : null;
   let logName = null;
   try {
-    logName = basename8(writeExportLog({ input, output, warnings, notes, rawStderr: result.pandocStderr, wordCompatibility }));
+    logName = basename9(writeExportLog({ input, output, warnings, notes, rawStderr: result.pandocStderr, wordCompatibility }));
   } catch (err) {
     if (!(err instanceof ConversionError)) throw err;
-    process.stderr.write(`md2nativedocx: the export log could not be written (${err.message}); ${basename8(output)} was written.
+    process.stderr.write(`md2nativedocx: the export log could not be written (${err.message}); ${basename9(output)} was written.
 `);
   }
   if (warnings.length > 0) {
@@ -57843,11 +60699,11 @@ ${USAGE4}`);
   }
   for (const note3 of notes) process.stderr.write(`md2nativedocx (info): ${note3}
 `);
-  process.stdout.write(`Wrote ${basename8(output)}
+  process.stdout.write(`Wrote ${basename9(output)}
 `);
 }
 function writeExportLog({ input, output, warnings, notes, rawStderr, wordCompatibility }) {
-  const logPath = [".docx", ".odt", ".pdf"].includes(extname8(output).toLowerCase()) ? output.slice(0, -extname8(output).length) + ".log" : `${output}.log`;
+  const logPath = [".docx", ".odt", ".pdf"].includes(extname9(output).toLowerCase()) ? output.slice(0, -extname9(output).length) + ".log" : `${output}.log`;
   const lines5 = [
     "md2nativedocx export log",
     `Date: ${(/* @__PURE__ */ new Date()).toISOString()}`,
@@ -57864,7 +60720,7 @@ function writeExportLog({ input, output, warnings, notes, rawStderr, wordCompati
   if (notes.length > 0) {
     lines5.push("Notes (nothing to fix):", ...notes.map((n2) => `- ${n2}`), "");
   }
-  if (extname8(output).toLowerCase() !== ".pdf") lines5.push("--- Word compatibility check ---", ...formatWordCompatibility(wordCompatibility), "");
+  if (extname9(output).toLowerCase() !== ".pdf") lines5.push("--- Word compatibility check ---", ...formatWordCompatibility(wordCompatibility), "");
   if (rawStderr && rawStderr.trim().length > 0) {
     lines5.push("--- Raw Pandoc/tool output ---", rawStderr.trimEnd(), "");
   }

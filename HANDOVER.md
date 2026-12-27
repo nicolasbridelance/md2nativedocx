@@ -17,6 +17,11 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-27: draw.io files to Word and LibreOffice
+
+npm: core 0.16.0, pandoc-filter 0.18.3, pptx 0.14.2, cli and `md2nativedocx` 0.27.0, mcp 0.15.4; extension 0.34.0, plugin 0.27.0 (Obsidian
+unchanged). A `.drawio` file becomes a `.docx` or a `.odt` in the CLI, VS Code and on the site (ADR 0017).
+
 ## Released 2026-12-26 (second): npm pages and core types
 
 npm: core 0.15.1, pandoc-filter 0.18.2, pptx 0.14.1, cli and `md2nativedocx` 0.26.2, mcp 0.15.3; plugin 0.26.2 (extension 0.33.1 and

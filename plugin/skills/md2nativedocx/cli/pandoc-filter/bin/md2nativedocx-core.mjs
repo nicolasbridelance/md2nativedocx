@@ -5675,31 +5675,31 @@ var require_util = __commonJS({
       return v;
     }
     function simplify(g) {
-      var simplified = new Graph().setGraph(g.graph());
+      var simplified2 = new Graph().setGraph(g.graph());
       _.forEach(g.nodes(), function(v) {
-        simplified.setNode(v, g.node(v));
+        simplified2.setNode(v, g.node(v));
       });
       _.forEach(g.edges(), function(e) {
-        var simpleLabel = simplified.edge(e.v, e.w) || { weight: 0, minlen: 1 };
+        var simpleLabel = simplified2.edge(e.v, e.w) || { weight: 0, minlen: 1 };
         var label = g.edge(e);
-        simplified.setEdge(e.v, e.w, {
+        simplified2.setEdge(e.v, e.w, {
           weight: simpleLabel.weight + label.weight,
           minlen: Math.max(simpleLabel.minlen, label.minlen)
         });
       });
-      return simplified;
+      return simplified2;
     }
     function asNonCompoundGraph(g) {
-      var simplified = new Graph({ multigraph: g.isMultigraph() }).setGraph(g.graph());
+      var simplified2 = new Graph({ multigraph: g.isMultigraph() }).setGraph(g.graph());
       _.forEach(g.nodes(), function(v) {
         if (!g.children(v).length) {
-          simplified.setNode(v, g.node(v));
+          simplified2.setNode(v, g.node(v));
         }
       });
       _.forEach(g.edges(), function(e) {
-        simplified.setEdge(e, g.edge(e));
+        simplified2.setEdge(e, g.edge(e));
       });
-      return simplified;
+      return simplified2;
     }
     function successorWeights(g) {
       var weightMap = _.map(g.nodes(), function(v) {
@@ -11269,7 +11269,9 @@ function renderLabelRuns(tokens, color, sizeHalfPt) {
       rPr.push("<w:b/>");
     if (token.italic)
       rPr.push("<w:i/>");
-    rPr.push(`<w:color w:val="${color}"/>`, `<w:sz w:val="${sizeHalfPt}"/>`);
+    rPr.push(`<w:color w:val="${token.colour ?? color}"/>`, `<w:sz w:val="${sizeHalfPt}"/>`);
+    if (token.underline)
+      rPr.push('<w:u w:val="single"/>');
     return [
       "          <w:r>",
       `            <w:rPr>${rPr.join("")}</w:rPr>`,
@@ -11816,7 +11818,7 @@ function uRoute(from, to, side, gap) {
   return [start, onLane(start), onLane(end), end];
 }
 function lateralRoutes(input2) {
-  const { edges, box: box3, obstacles, direction, routeOf, gap } = input2;
+  const { edges, box: box3, obstacles, direction, routeOf: routeOf2, gap } = input2;
   const seen = /* @__PURE__ */ new Set();
   const extra = [];
   edges.forEach((edge4, i) => {
@@ -11832,7 +11834,7 @@ function lateralRoutes(input2) {
   if (extra.length === 0)
     return routes;
   const extraSet = new Set(extra);
-  const taken = edges.flatMap((_, i) => extraSet.has(i) ? [] : segments(routeOf(i)));
+  const taken = edges.flatMap((_, i) => extraSet.has(i) ? [] : segments(routeOf2(i)));
   const sides = direction === "LR" || direction === "RL" ? ["bottom", "top"] : ["right", "left"];
   for (const i of extra) {
     const from = box3(edges[i].from);
@@ -20370,11 +20372,11 @@ function shapeXml(shape2, style3) {
   const lineWidth = profile.lineW;
   const line2 = isConn ? `<a:ln w="19050" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="${shape2.accent ?? "accent1"}"><a:shade val="60000"/></a:schemeClr></a:solidFill><a:prstDash val="solid"/></a:ln>` : isArrow ? "<a:ln><a:noFill/></a:ln>" : validateHexColor(shape2.line, "") ? `<a:ln w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="${validateHexColor(shape2.line, "")}"/></a:solidFill><a:prstDash val="solid"/></a:ln>` : `<a:ln w="${lineWidth}" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="lt1"/></a:solidFill><a:prstDash val="solid"/></a:ln>`;
   const effects = isArrow || shape2.line !== void 0 ? "<a:effectLst/>" : profile.effectIdx === 2 ? SHADOW : profile.effectIdx === 1 ? LIGHT_SHADOW : "<a:effectLst/>";
-  const colour = textColorOnFill(fill || void 0);
+  const colour2 = textColorOnFill(fill || void 0);
   const lnIdx = isConn ? 2 : isArrow ? 0 : profile.lnIdx;
   const fillIdx = isConn ? 0 : isArrow ? 1 : profile.fillIdx;
   const effectIdx = isArrow ? 0 : profile.effectIdx;
-  const styleXml = `<dsp:style><a:lnRef idx="${lnIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:lnRef><a:fillRef idx="${fillIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:fillRef><a:effectRef idx="${effectIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="${colour}"/></a:fontRef></dsp:style>`;
+  const styleXml = `<dsp:style><a:lnRef idx="${lnIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:lnRef><a:fillRef idx="${fillIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:fillRef><a:effectRef idx="${effectIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="${colour2}"/></a:fontRef></dsp:style>`;
   const sz = shape2.fontSize ?? 1800;
   const inset = Math.max(0, Math.round(sz / 100 * EMU_PER_PT * 0.15));
   const textBody = isArrow ? '<dsp:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></dsp:txBody>' : `<dsp:txBody><a:bodyPr spcFirstLastPara="0" vert="horz" wrap="square" lIns="${inset}" tIns="${inset}" rIns="${inset}" bIns="${inset}" numCol="1" spcCol="1270" anchor="ctr" anchorCtr="0"><a:noAutofit/></a:bodyPr><a:lstStyle/><a:p><a:pPr marL="0" lvl="0" indent="0" algn="ctr"><a:lnSpc><a:spcPct val="90000"/></a:lnSpc><a:spcBef><a:spcPct val="0"/></a:spcBef><a:spcAft><a:spcPct val="35000"/></a:spcAft><a:buNone/></a:pPr>${paragraphRunsXml(shape2.text ?? [], ` sz="${sz}" kern="1200"`)}</a:p></dsp:txBody>`;
@@ -25706,12 +25708,12 @@ function parseXyChartSource(text2) {
       for (const item of items.slice(0, MAX_POINTS)) {
         const cut = item.search(/\s/);
         const numText = cut < 0 ? item : item.slice(0, cut);
-        const labelText = cut < 0 ? "" : item.slice(cut).trim();
+        const labelText2 = cut < 0 ? "" : item.slice(cut).trim();
         const n = Number(numText);
         if (numText === "" || !Number.isFinite(n))
           bad++;
         values.push(Number.isFinite(n) ? n : 0);
-        labels.push(labelText.length > 0 ? unquote3(labelText) : void 0);
+        labels.push(labelText2.length > 0 ? unquote3(labelText2) : void 0);
       }
       if (bad > 0)
         warnings.push(`${bad} non-numeric value(s) in a ${keyword} series were replaced by 0.`);
@@ -28412,9 +28414,9 @@ function parsePlantUmlSequence(source) {
     } else if (/^\.\.\./.test(line2) || /^\|\|\d*\|*$/.test(line2)) {
     } else if ((m = line2.match(/^box\b\s*(.*)$/i)) && !/^box\s*[-<]/i.test(line2)) {
       const header = m[1].trim();
-      const colour = /(?:^|\s)#(\w+)\s*$/.exec(header);
-      const fill = colour ? parseHexColor(colour[1]) : null;
-      openBox = { label: text(unquote6(colour ? header.slice(0, colour.index) : header)), ...fill ? { color: fill } : {}, participants: [] };
+      const colour2 = /(?:^|\s)#(\w+)\s*$/.exec(header);
+      const fill = colour2 ? parseHexColor(colour2[1]) : null;
+      openBox = { label: text(unquote6(colour2 ? header.slice(0, colour2.index) : header)), ...fill ? { color: fill } : {}, participants: [] };
       (ast.boxes ??= []).push(openBox);
       stack.push("box");
     } else if (/^end\s*box$/i.test(line2)) {
@@ -29093,9 +29095,9 @@ function parsePlantUmlOutline(source) {
       return warnOnce("nodes", `Diagram limited to ${MAX_NODES7} elements; the rest were ignored.`);
     const id = `__o${nodes.length}`;
     const node3 = { id, label: label.text, labelRuns: label.runs, shape: wbs ? "rect" : "roundRect" };
-    const colour = /\[#(\w+)\]/.exec(modifiers)?.[1];
-    if (colour !== void 0) {
-      const hex = parseHexColor(`#${colour}`) ?? parseHexColor(colour);
+    const colour2 = /\[#(\w+)\]/.exec(modifiers)?.[1];
+    if (colour2 !== void 0) {
+      const hex = parseHexColor(`#${colour2}`) ?? parseHexColor(colour2);
       if (hex !== null)
         node3.fill = hex;
       else
@@ -31926,15 +31928,15 @@ function gluePoint(box3, glue) {
       return { x: box3.x + box3.width / 2, y: box3.y };
   }
 }
-function elbowRoute2(from, start, to, end, escape) {
-  const p1 = gluePoint(from, start);
-  const p2 = gluePoint(to, end);
+function elbowRoute2(from, start, to, end, escape, at = {}) {
+  const p1 = at.start ?? gluePoint(from, start);
+  const p2 = at.end ?? gluePoint(to, end);
   const out1 = OUTWARD2[start];
   const out2 = OUTWARD2[end];
   const vertical = (glue) => glue === GLUE.top || glue === GLUE.bottom;
   const ahead = (p, out, q) => (q.x - p.x) * out.x + (q.y - p.y) * out.y > 0;
   if (start === end) {
-    const reach = Math.max(p1.x * out1.x + p1.y * out1.y, p2.x * out1.x + p2.y * out1.y) + escape;
+    const reach = Math.max(...[gluePoint(from, start), gluePoint(to, end)].map((p) => p.x * out1.x + p.y * out1.y)) + escape;
     return vertical(start) ? [p1, { x: p1.x, y: reach * out1.y }, { x: p2.x, y: reach * out1.y }, p2] : [p1, { x: reach * out1.x, y: p1.y }, { x: reach * out1.x, y: p2.y }, p2];
   }
   if (vertical(start) !== vertical(end)) {
@@ -32144,6 +32146,57 @@ function boundsOf(layout2) {
   return minX === Infinity ? { minX: 0, minY: 0, maxX: 0, maxY: 0 } : { minX, minY, maxX, maxY };
 }
 
+// packages/core/dist/translator/odf-styles.js
+function cm(px2) {
+  return `${round3(px2 * 2.54 / 96)}cm`;
+}
+function hmm(px2) {
+  return Math.round(px2 * 2540 / 96);
+}
+function pt(value) {
+  return `${round3(value)}pt`;
+}
+function round3(value) {
+  return Math.round(value * 1e3) / 1e3;
+}
+var SHAPE_FONT = "'Liberation Sans'";
+var StyleSheet = class {
+  prefix;
+  byKey = /* @__PURE__ */ new Map();
+  styles = [];
+  constructor(prefix) {
+    this.prefix = prefix;
+  }
+  /** A graphic style; `body` is its property elements, built only from validated values. */
+  graphic(body) {
+    return this.add("g", "graphic", body);
+  }
+  /** A paragraph style. */
+  paragraph(body) {
+    return this.add("p", "paragraph", body);
+  }
+  /** A text style for a bold, italic, underlined and/or coloured span; `colour` is six checked hexadecimal digits. */
+  span(bold, italic, underline = false, colour2) {
+    const props = [
+      colour2 === void 0 ? "" : ` fo:color="#${colour2}"`,
+      bold ? ' fo:font-weight="bold"' : "",
+      italic ? ' fo:font-style="italic"' : "",
+      underline ? ' style:text-underline-style="solid" style:text-underline-width="auto" style:text-underline-color="font-color"' : ""
+    ].join("");
+    return this.add("t", "text", `<style:text-properties${props}/>`);
+  }
+  add(kind, family, body) {
+    const key = `${family}|${body}`;
+    const existing = this.byKey.get(key);
+    if (existing)
+      return existing;
+    const name = `${this.prefix}-${kind}${this.styles.length + 1}`;
+    this.byKey.set(key, name);
+    this.styles.push(`<style:style style:name="${name}" style:family="${family}">${body}</style:style>`);
+    return name;
+  }
+};
+
 // packages/core/dist/translator/odf-translator.js
 var ODF_STYLE_NAMES = {
   arrowMarker: "md2nArrow",
@@ -32260,54 +32313,10 @@ var LINE_BY_EDGE = {
   realization: { dash: true, widthPt: LINE_PT, start: "none", end: "arrow" }
 };
 var STUB_PX = LEVEL_GAP / 4;
-function cm(px2) {
-  return `${round3(px2 * 2.54 / 96)}cm`;
-}
-function hmm(px2) {
-  return Math.round(px2 * 2540 / 96);
-}
-function pt(value) {
-  return `${round3(value)}pt`;
-}
-function round3(value) {
-  return Math.round(value * 1e3) / 1e3;
-}
-var StyleSheet = class {
-  prefix;
-  byKey = /* @__PURE__ */ new Map();
-  styles = [];
-  constructor(prefix) {
-    this.prefix = prefix;
-  }
-  /** A graphic style; `body` is its property elements, built only from validated values. */
-  graphic(body) {
-    return this.add("g", "graphic", body);
-  }
-  /** A paragraph style. */
-  paragraph(body) {
-    return this.add("p", "paragraph", body);
-  }
-  /** A text style for a bold and/or italic span. */
-  span(bold, italic) {
-    const props = [bold ? ' fo:font-weight="bold"' : "", italic ? ' fo:font-style="italic"' : ""].join("");
-    return this.add("t", "text", `<style:text-properties${props}/>`);
-  }
-  add(kind, family, body) {
-    const key = `${family}|${body}`;
-    const existing = this.byKey.get(key);
-    if (existing)
-      return existing;
-    const name = `${this.prefix}-${kind}${this.styles.length + 1}`;
-    this.byKey.set(key, name);
-    this.styles.push(`<style:style style:name="${name}" style:family="${family}">${body}</style:style>`);
-    return name;
-  }
-};
 function shapeText(sheet, color, fontPt, background) {
   const highlight = background ? ` fo:background-color="#${background}"` : "";
   return sheet.paragraph(`<style:paragraph-properties fo:text-align="center"/><style:text-properties fo:font-family="${SHAPE_FONT}" style:font-family-generic="swiss" fo:color="#${color}" fo:font-size="${pt(fontPt)}"${highlight}/>`);
 }
-var SHAPE_FONT = "'Liberation Sans'";
 function translateToOdf(flowchart2, dagreLayout, options2) {
   const prefix = options2.idPrefix;
   const sheet = new StyleSheet(prefix);
@@ -33367,6 +33376,33 @@ var OTHER_TYPES = {
   plantumlSequence: sequencePage(parsePlantUmlSequence),
   zenuml: sequencePage(parseZenuml)
 };
+
+// packages/core/dist/drawio-reader/limits.js
+var DRAWIO_LIMITS = Object.freeze({
+  /** Bytes of the file, measured before anything is read. */
+  maxFileBytes: 20 * 1024 * 1024,
+  /** Bytes decompressed, all pages together, counted while inflating. */
+  maxInflatedBytes: 50 * 1024 * 1024,
+  maxPages: 100,
+  /** `mxCell` elements of one page, draw.io's own root and layers included. */
+  maxCellsPerPage: 2e3,
+  /**
+   * XML elements of one page, whatever they are. Not in the ADR's table, only stricter: a cell is a few
+   * elements (its geometry, its points), and nothing else bounds how many points one connector has.
+   */
+  maxXmlElementsPerPage: 4e4,
+  /** Nesting of XML elements, the root being the first level. */
+  maxXmlDepth: 32,
+  /** Characters of one label's text. The rest is cut, and said. */
+  maxLabelLength: 1e4
+});
+
+// packages/core/dist/drawio-reader/drawing/to-odf.js
+var MARKERS = { triangle: ODF_STYLE_NAMES.arrowMarker, oval: ODF_STYLE_NAMES.circleMarker };
+var GLUE_OF_SIDE = [GLUE.top, GLUE.left, GLUE.bottom, GLUE.right];
+
+// packages/core/dist/translator/bent-connector.js
+var MAX_ADJ2 = 2 ** 31 - 1;
 
 // packages/pandoc-filter/bin/md2nativedocx-core.mjs
 var NOTE_PREFIX = "md2nativedocx (info): ";
