@@ -1,7 +1,8 @@
 # ADR 0017 — Lire un fichier `.drawio` : limites de sécurité
 
 - **Statut :** **Accepté** (accord du mainteneur, 2026-12-14 : « sécurise au mieux »). Décidé **avant le code**. Lecteur
-  écrit le 2026-12-26 (`packages/core/src/drawio-reader/`), pas encore relié à un point d'entrée.
+  écrit le 2026-12-26 (`packages/core/src/drawio-reader/`), relié au CLI le 2026-12-27 par `renderDrawioFile()`. Étendu le
+  2026-12-27 à la couleur du texte des libellés (§B, accord du mainteneur).
 - **Lié :** `AGENTS.md`, règles 2, 3 et 5 et tableau de sécurité ; ADR 0014 (lecture de Word), mêmes principes ; `TODO.md` §4.
 
 ## Contexte
@@ -39,7 +40,7 @@ dérogation.** Un diagramme réel reste loin de ces valeurs ; aucune option ne v
 
 | Élément | Traitement |
 |---|---|
-| Libellé HTML | Réduit à son texte et à une liste fermée de mises en forme (gras, italique, souligné, retour à la ligne), réécrites par le projet. Jamais donné à un navigateur (`innerHTML`, `DOMParser`). 10 000 caractères au plus. |
+| Libellé HTML | Réduit à son texte et à une liste fermée de mises en forme (gras, italique, souligné, retour à la ligne, et depuis le 2026-12-27 couleur du texte), réécrites par le projet. La couleur (`<font color>`, `color:`) passe le même contrôle que celles des styles, `rgb(…)` étant lu comme trois nombres ; un texte transparent n'est pas repris. Jamais donné à un navigateur (`innerHTML`, `DOMParser`). 10 000 caractères au plus. |
 | Image (URL, `file:`, partage réseau, `data:`, `<img>` d'un libellé), police distante | Jamais ouverte ni reprise ; la forme garde son texte. |
 | Lien et action (`link`, `<a href>`, `data:action/json`, `javascript:`) | Jamais émis, quel que soit le schéma (règle 3) ; le texte reste. |
 | Forme `stencil(…)` ou inconnue | Jamais décompressée : rectangle. |
@@ -60,6 +61,8 @@ Tout texte gardé est échappé à l'écriture (règle 2) et perd les caractère
 
 - Lecteur écrit par le projet (CC0), sans dépendance. La décompression est donnée par l'appelant, avec le contrat
   `Inflater` de `docx-file.mjs`, qui s'arrête à la limite ; le même lecteur sert donc Node et le navigateur.
+- API publique de `core` (accord du mainteneur, 2026-12-27) : `renderDrawioFile()`, `DrawioRefusedError`, `Inflater`. Le
+  modèle lu dans le fichier reste interne.
 - « Éléments par page » compte les `mxCell`, comme les éléments d'un canevas dans l'ADR 0014. Le lecteur ajoute une borne plus
   stricte que le tableau : 40 000 éléments XML par page, sans quoi rien ne limiterait les points d'un seul lien.
 - Lecture en temps linéaire : aucune expression dont le coût croît au carré de la longueur.

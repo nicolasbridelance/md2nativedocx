@@ -136,6 +136,13 @@ export { ODF_STYLE_NAMES, ODF_GRAPHIC_DEFINITIONS } from './translator/odf-trans
 export { renderDiagramDrawio, buildDrawioFile, drawioNotePage } from './render-diagram-drawio.js';
 export type { DrawioRenderOptions, DrawioRenderResult, DrawioPage } from './render-diagram-drawio.js';
 
+// The other way: a `.drawio` file in, its pages as Word or LibreOffice shapes out (ADR 0017). What is read from the
+// file stays internal; the caller gives the inflating, so nothing here depends on Node or the browser.
+export { renderDrawioFile } from './render-drawio-file.js';
+export type { DrawioFileOptions, DrawioFileResult, DrawnDrawioPage } from './render-drawio-file.js';
+export { DrawioRefusedError } from './drawio-reader/limits.js';
+export type { Inflater } from './drawio-reader/index.js';
+
 // What a diagram will become in Word (SmartArt, chart, shapes), without generating it — for editor UIs.
 export { planRendering } from './rendering-plan.js';
 export type { RenderingPlan, RenderingSettings } from './rendering-plan.js';

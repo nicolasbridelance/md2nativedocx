@@ -129,7 +129,7 @@ test('any drawing cut or damaged anywhere is read clean or refused', async () =>
 
 const htmlPiece = fc.oneof(
   text,
-  fc.constantFrom('<b>', '</b>', '<i>', '<div>', '</div>', '<br>', '<', '>', '"', "'", '<a href="', '">', '<!--', '-->', '&lt;', '&#1;', '&#x41;', '<img src=x>', '<td>', '<p hidden>', '</p>', ' '),
+  fc.constantFrom('<b>', '</b>', '<i>', '<div>', '</div>', '<br>', '<', '>', '"', "'", '<a href="', '">', '<!--', '-->', '&lt;', '&#1;', '&#x41;', '<img src=x>', '<td>', '<p hidden>', '</p>', ' ', '<font color="', '<font color=red>', '<span style="color:', 'rgb(1,2,300)', 'light-dark(', 'transparent', '#fff', ';', '</font>', '</span>'),
 );
 
 test('any label gives plain text without forbidden characters', () => {
@@ -137,7 +137,7 @@ test('any label gives plain text without forbidden characters', () => {
     fc.property(fc.array(htmlPiece, { maxLength: 40 }), fc.boolean(), (pieces, html) => {
       const label = readLabel(pieces.join(''), html, 0, { images: 0, links: 0, hiddenTexts: 0, cutLabels: 0 });
       assert.doesNotMatch(labelText(label), FORBIDDEN);
-      for (const token of label) assert.ok('break' in token || token.text !== '');
+      for (const token of label) assert.ok('break' in token || (token.text !== '' && (token.colour === undefined || COLOUR.test(token.colour))));
     }),
     { numRuns: 2000 },
   );

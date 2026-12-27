@@ -33,13 +33,19 @@ export const isOn = (style: DrawioStyle, key: string, fallback = false): boolean
 
 /**
  * A colour as six hexadecimal digits; `undefined` for `none`, which paints nothing; `fallback` for anything not
- * understood. `light-dark(a, b)`, which draw.io writes since its dark mode, gives its light colour.
+ * understood. `light-dark(a, b)`, which draw.io writes since its dark mode, gives its light colour; `rgb(…)`, which
+ * browsers write in the labels edited in them, is read as three numbers.
  */
 export function colour(value: string | undefined, fallback: string | undefined): string | undefined {
   if (value === undefined || value.length > 200) return fallback;
   let name = value.trim().toLowerCase();
-  if (name.startsWith('light-dark(')) name = name.slice('light-dark('.length).split(',')[0]!.trim();
+  if (name.startsWith('light-dark(')) name = /^(?:rgba?\([^()]*\)|[^,()]*)/.exec(name.slice('light-dark('.length).trimStart())![0].trim();
   if (name === 'none' || name === 'transparent') return undefined;
+  const rgb = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*(\d?\.?\d{1,20})\s*)?\)$/.exec(name);
+  if (rgb) {
+    if (rgb[4] !== undefined && Number(rgb[4]) === 0) return undefined;
+    name = `#${rgb.slice(1, 4).map((c) => Math.min(255, Number(c)).toString(16).padStart(2, '0')).join('')}`;
+  }
   const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(name);
   const hex = short ? short.slice(1).map((c) => c + c).join('') : name.startsWith('#') ? name.slice(1) : CSS_NAMED_COLORS.get(name);
   const checked = validateHexColor(hex, '');

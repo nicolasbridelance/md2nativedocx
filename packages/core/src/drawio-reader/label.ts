@@ -1,15 +1,16 @@
 /**
- * A draw.io label reduced to its text and four formattings (ADR 0017 §B): bold, italic, underline, line break.
+ * A draw.io label reduced to its text and five formattings (ADR 0017 §B): bold, italic, underline, colour, line break.
  *
  * draw.io writes an `html=1` label as HTML. That HTML is never given to a browser (no `innerHTML`, no
  * `DOMParser`): it is scanned here, once, front to back. Tags give a formatting of the closed list or nothing;
  * a link keeps its words and loses its target; a picture is dropped; text the person does not see in draw.io
- * (`display:none`, a script, a comment) is not carried over. The tokens hold plain text, which the translators
- * escape like any other.
+ * (`display:none`, a transparent colour, a script, a comment) is not carried over. The tokens hold plain text, which
+ * the translators escape like any other, and colours `colour()` checked.
  */
 
 import { decodeHtmlEntities } from '../parser/entities.js';
 import { DRAWIO_LIMITS } from './limits.js';
+import { colour } from './style.js';
 
 /** A run of a label's text, all in one formatting. */
 export interface DrawioRun {
@@ -17,6 +18,8 @@ export interface DrawioRun {
   bold?: true;
   italic?: true;
   underline?: true;
+  /** Six hexadecimal digits, when the label's HTML gives the text a colour of its own. */
+  colour?: string;
 }
 
 /** A label's content: runs of text and line breaks. Empty when the element has no label. */
@@ -80,6 +83,19 @@ const HIDING_STYLE = /(?:^|;)(?:display:none|visibility:(?:hidden|collapse)|font
 const BOLD_STYLE = /(?:^|;)font-weight:(?:bold|bolder|[6-9]00)/;
 const ITALIC_STYLE = /(?:^|;)font-style:italic/;
 const UNDERLINE_STYLE = /(?:^|;)text-decoration(?:-line)?:underline/;
+const COLOUR_STYLE = /(?:^|;)color:([^;!]*)/g;
+
+/** How a piece of text looks. `colour`: `undefined` for the element's own, `null` for one that paints nothing. */
+interface Look {
+  format: number;
+  colour: string | null | undefined;
+}
+
+/** A colour of the HTML: checked digits, `null` when it paints nothing, `undefined` when it says nothing understood. */
+function htmlColour(value: string): string | null | undefined {
+  const read = colour(value, '');
+  return read === '' ? undefined : (read ?? null);
+}
 
 /** Builds a label, joining runs of one formatting and stopping at the length limit. */
 class LabelBuilder {
@@ -87,7 +103,7 @@ class LabelBuilder {
   private length = 0;
   cut = false;
 
-  text(text: string, format: number): void {
+  text(text: string, { format, colour: own }: Look): void {
     // Characters XML forbids can still come out of an HTML reference (`&#1;`): they are dropped.
     // eslint-disable-next-line no-control-regex -- matching control characters is the whole point
     let clean = text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '');
@@ -103,8 +119,9 @@ class LabelBuilder {
     if (format & FONT_BOLD) run.bold = true;
     if (format & FONT_ITALIC) run.italic = true;
     if (format & FONT_UNDERLINE) run.underline = true;
+    if (typeof own === 'string') run.colour = own;
     const last = this.tokens[this.tokens.length - 1];
-    if (last && 'text' in last && last.bold === run.bold && last.italic === run.italic && last.underline === run.underline) last.text += clean;
+    if (last && 'text' in last && last.bold === run.bold && last.italic === run.italic && last.underline === run.underline && last.colour === run.colour) last.text += clean;
     else this.tokens.push(run);
   }
 
@@ -130,6 +147,8 @@ interface Tag {
   closing: boolean;
   hidden: boolean;
   format: number;
+  /** Of its `style`, else of `<font color>`; `undefined` when it gives none. */
+  colour: Look['colour'];
   hasHref: boolean;
   end: number;
 }
@@ -142,7 +161,8 @@ function readTag(html: string, at: number): Tag {
   let i = at + (closing ? 2 : 1);
   const nameStart = i;
   while (i < html.length && !isSpace(html[i]) && html[i] !== '/' && html[i] !== '>') i++;
-  const tag: Tag = { name: html.slice(nameStart, i).toLowerCase(), closing, hidden: false, format: 0, hasHref: false, end: html.length };
+  const tag: Tag = { name: html.slice(nameStart, i).toLowerCase(), closing, hidden: false, format: 0, colour: undefined, hasHref: false, end: html.length };
+  let styled = false;
   while (i < html.length) {
     while (isSpace(html[i]) || html[i] === '/') i++;
     if (html[i] === '>') {
@@ -173,12 +193,19 @@ function readTag(html: string, at: number): Tag {
     }
     if (key === 'hidden') tag.hidden = true;
     if (key === 'href' && value !== '') tag.hasHref = true;
+    if (key === 'color' && tag.name === 'font' && !styled) tag.colour = htmlColour(decodeHtmlEntities(value));
     if (key === 'style') {
       const style = decodeHtmlEntities(value).replace(/\s+/g, '').toLowerCase();
       if (HIDING_STYLE.test(style)) tag.hidden = true;
       if (BOLD_STYLE.test(style)) tag.format |= FONT_BOLD;
       if (ITALIC_STYLE.test(style)) tag.format |= FONT_ITALIC;
       if (UNDERLINE_STYLE.test(style)) tag.format |= FONT_UNDERLINE;
+      for (const [, value] of style.matchAll(COLOUR_STYLE)) {
+        const read = htmlColour(value!);
+        if (read === undefined) continue;
+        tag.colour = read;
+        styled = true;
+      }
     }
   }
   return tag;
@@ -187,32 +214,32 @@ function readTag(html: string, at: number): Tag {
 /** An `html=1` label. `fontStyle` is the element's own formatting, which every run starts from. */
 function readHtmlLabel(html: string, fontStyle: number, losses: LabelLosses): DrawioLabel {
   const out = new LabelBuilder();
-  const open: Array<{ name: string; format: number; hidden: boolean }> = [];
+  const open: Array<Look & { name: string; hidden: boolean }> = [];
   let tooDeep = 0;
   let hiddenText = false;
   // White space as a browser shows it: one space for a run, none at the start of a line. A block's edge is a
   // line break only once something follows it.
   let lineHasText = false;
   let edge = false;
-  /** The formatting of a space seen but not written yet: the one where it stands, not of what follows. */
-  let space: number | undefined;
+  /** The look of a space seen but not written yet: the one where it stands, not of what follows. */
+  let space: Look | undefined;
 
-  const state = (): { format: number; hidden: boolean } => open[open.length - 1] ?? { format: fontStyle, hidden: false };
+  const state = (): Look & { hidden: boolean } => open[open.length - 1] ?? { format: fontStyle, colour: undefined, hidden: false };
   const show = (raw: string): void => {
-    const { format, hidden } = state();
-    if (hidden || tooDeep > 0) {
+    const look = state();
+    if (look.hidden || look.colour === null || tooDeep > 0) {
       if (raw.trim() !== '') hiddenText = true;
       return;
     }
     for (const piece of raw.split(/([ \t\r\n\f]+)/)) {
       if (piece === '') continue;
       if (isSpace(piece[0])) {
-        if (lineHasText && !edge) space ??= format;
+        if (lineHasText && !edge) space ??= look;
         continue;
       }
       if (edge) out.break();
       if (space !== undefined) out.text(' ', space);
-      out.text(decodeHtmlEntities(piece), format);
+      out.text(decodeHtmlEntities(piece), look);
       edge = false;
       space = undefined;
       lineHasText = true;
@@ -280,14 +307,14 @@ function readHtmlLabel(html: string, fontStyle: number, losses: LabelLosses): Dr
     }
     if (BLOCKS.has(tag.name)) blockEdge();
     // Two cells of a table row are two words, not one.
-    if ((tag.name === 'td' || tag.name === 'th') && lineHasText) space ??= state().format;
+    if ((tag.name === 'td' || tag.name === 'th') && lineHasText) space ??= state();
     if (VOID_ELEMENTS.has(tag.name)) continue;
     if (tooDeep > 0 || open.length >= MAX_OPEN_ELEMENTS) {
       tooDeep += 1;
       continue;
     }
     const outer = state();
-    open.push({ name: tag.name, format: outer.format | tag.format | (FORMATTING.get(tag.name) ?? 0), hidden: outer.hidden || tag.hidden });
+    open.push({ name: tag.name, format: outer.format | tag.format | (FORMATTING.get(tag.name) ?? 0), colour: tag.colour === undefined ? outer.colour : tag.colour, hidden: outer.hidden || tag.hidden });
   }
   if (hiddenText) losses.hiddenTexts += 1;
   if (out.cut) losses.cutLabels += 1;
@@ -299,7 +326,7 @@ function readPlainLabel(text: string, fontStyle: number, losses: LabelLosses): D
   const out = new LabelBuilder();
   text.split(/\r\n|\r|\n/).forEach((line, i) => {
     if (i > 0) out.break();
-    out.text(line, fontStyle);
+    out.text(line, { format: fontStyle, colour: undefined });
   });
   if (out.cut) losses.cutLabels += 1;
   return out.finish();

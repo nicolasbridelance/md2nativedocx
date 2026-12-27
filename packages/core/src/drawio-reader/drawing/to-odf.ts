@@ -78,8 +78,8 @@ function spans(label: DrawioLabel, sheet: StyleSheet): string {
     .map((token) => {
       if ('break' in token) return '<text:line-break/>';
       const text = escapeXml(token.text);
-      if (!token.bold && !token.italic && !token.underline) return text;
-      return `<text:span text:style-name="${sheet.span(token.bold === true, token.italic === true, token.underline === true)}">${text}</text:span>`;
+      if (!token.bold && !token.italic && !token.underline && token.colour === undefined) return text;
+      return `<text:span text:style-name="${sheet.span(token.bold === true, token.italic === true, token.underline === true, token.colour)}">${text}</text:span>`;
     })
     .join('');
 }

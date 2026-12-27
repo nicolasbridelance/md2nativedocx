@@ -44,9 +44,10 @@ export class StyleSheet {
     return this.add('p', 'paragraph', body);
   }
 
-  /** A text style for a bold, italic and/or underlined span. */
-  span(bold: boolean, italic: boolean, underline = false): string {
+  /** A text style for a bold, italic, underlined and/or coloured span; `colour` is six checked hexadecimal digits. */
+  span(bold: boolean, italic: boolean, underline = false, colour?: string): string {
     const props = [
+      colour === undefined ? '' : ` fo:color="#${colour}"`,
       bold ? ' fo:font-weight="bold"' : '',
       italic ? ' fo:font-style="italic"' : '',
       underline ? ' style:text-underline-style="solid" style:text-underline-width="auto" style:text-underline-color="font-color"' : '',

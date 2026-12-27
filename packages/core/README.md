@@ -38,6 +38,9 @@ await writeFile('review.drawio', buildDrawioFile([page]));
 - `renderDiagram(source, { smartArt: true, nativeCharts: true })` allows SmartArt and Word charts. `kind` then says
   what the diagram became, and `parts` holds the extra package parts to add to the `.docx`.
 - `renderDiagramOdf()` does the same for LibreOffice (`.odt`).
+- `renderDrawioFile(bytes, { format: 'docx', inflate })` goes the other way: each page of a `.drawio` file as Word (or
+  `odt`) shapes. You give the raw-deflate function, for example Node's `inflateRawSync` with `maxOutputLength`. A file it
+  will not read throws `DrawioRefusedError`.
 - A diagram that is too large throws `DiagramTooLargeError`; the limits are options.
 
 Guide for developers, with examples: <https://md2nativedocx.com/developers/>.

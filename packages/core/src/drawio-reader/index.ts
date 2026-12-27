@@ -7,7 +7,7 @@
  * what is left out of it is counted in each page's `warnings`.
  *
  * Pure, like the rest of `core`: no file system, no network, draw.io never run. Inflating is the caller's.
- * Internal to `core` for now: exported once the drawing of these pages is.
+ * Internal to `core`: `renderDrawioFile()` (`../render-drawio-file.ts`) is what integrations call.
  */
 
 import { CellCollector } from './cells.js';

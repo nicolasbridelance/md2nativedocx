@@ -12,9 +12,10 @@ import { escapeXml } from './xml-escape.js';
  * holding a bare `w:br` — WordprocessingML requires the break element inside a
  * run, but that run carries no `w:rPr`/`w:t` of its own — so a `<br/>` moves to
  * a new line within this same paragraph instead of starting a new
- * (differently-spaced) paragraph. Every text run is XML-escaped here.
+ * (differently-spaced) paragraph. Every text run is XML-escaped here. A token's `colour` (six hexadecimal
+ * digits, already checked) replaces `color` for its run.
  */
-export function renderLabelRuns(tokens: ReadonlyArray<(LabelRun & { underline?: boolean }) | { break: true }>, color: string, sizeHalfPt: number): string {
+export function renderLabelRuns(tokens: ReadonlyArray<(LabelRun & { underline?: boolean; colour?: string }) | { break: true }>, color: string, sizeHalfPt: number): string {
   return tokens
     .map((token) => {
       if ('break' in token) {
@@ -24,7 +25,7 @@ export function renderLabelRuns(tokens: ReadonlyArray<(LabelRun & { underline?: 
       const rPr: string[] = [];
       if (token.bold) rPr.push('<w:b/>');
       if (token.italic) rPr.push('<w:i/>');
-      rPr.push(`<w:color w:val="${color}"/>`, `<w:sz w:val="${sizeHalfPt}"/>`);
+      rPr.push(`<w:color w:val="${token.colour ?? color}"/>`, `<w:sz w:val="${sizeHalfPt}"/>`);
       if (token.underline) rPr.push('<w:u w:val="single"/>');
       return [
         '          <w:r>',

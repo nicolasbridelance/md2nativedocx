@@ -151,7 +151,7 @@ const html = (value: string, fontStyle = 0): { label: DrawioLabel; losses: Retur
   return { label: readLabel(value, true, fontStyle, losses), losses };
 };
 
-test('an HTML label: its text and four formattings, nothing else', () => {
+test('an HTML label: its text and five formattings, nothing else', () => {
   assert.deepEqual(html('a <b>bold <i>both</i></b><br><u>under</u>').label, [
     { text: 'a ' },
     { text: 'bold ', bold: true },
@@ -161,7 +161,7 @@ test('an HTML label: its text and four formattings, nothing else', () => {
   ]);
   assert.deepEqual(html('<span style="font-weight: 700; font-style:italic">x</span><font color="red" style="font-size:20px">y</font>', 4).label, [
     { text: 'x', bold: true, italic: true, underline: true },
-    { text: 'y', underline: true },
+    { text: 'y', underline: true, colour: 'FF0000' },
   ]);
   const text = (value: string): string => labelText(html(value).label);
   assert.equal(text('<div>one</div><div><br></div><div>two</div>'), 'one\n\ntwo');
@@ -170,6 +170,27 @@ test('an HTML label: its text and four formattings, nothing else', () => {
   assert.equal(text('<table><tr><td>a</td><td>b</td></tr><tr><td>c</td></tr></table>'), 'a b\nc');
   assert.equal(text('1 < 2 <3 && x'), '1 < 2 <3 && x');
   assert.equal(text('x&#1;y'), 'xy');
+});
+
+test('an HTML label: a colour is checked digits or the element\'s own, never text of the file', () => {
+  const colours = (value: string): Array<string | undefined> => html(value).label.map((t) => ('text' in t ? t.colour : 'break'));
+  assert.deepEqual(colours('a<font color="#fff">b</font><span style="COLOR : rgb(255, 0, 128)">c<b>d</b></span>e'), [undefined, 'FFFFFF', 'FF0080', 'FF0080', undefined]);
+  assert.deepEqual(colours('<font color="blue" style="color: light-dark(rgb(1, 2, 3), rgb(4, 5, 6));">a</font>'), ['010203']);
+  assert.deepEqual(colours('<font style="color:#00ff00 !important" color="blue">a</font>'), ['00FF00']);
+  // The last declaration understood wins, the way CSS reads them; `background-color` is another property.
+  assert.deepEqual(colours('<i style="color:red;color:var(--x, #000);background-color:#123456">a</i>'), ['FF0000']);
+  for (const bad of ['#12', 'url(http://evil.example)', 'rgb(1,2)', 'rgb(1,2,3', '&quot;/&gt;&lt;x y=&quot;', 'expression(1)', 'inherit', '']) {
+    assert.deepEqual(colours(`<font color="${bad}">a</font><font style="color:${bad}">b</font>`), [undefined], bad);
+  }
+  assert.deepEqual(colours('<font color="red">a</font><font color="#ff0000">b</font>'), ['FF0000']);
+});
+
+test('an HTML label: transparent text is not seen in draw.io, so it does not come out', () => {
+  for (const clear of ['transparent', 'rgba(1, 2, 3, 0)', 'rgba(1,2,3,0.0)']) {
+    const { label, losses } = html(`ok <span style="color:${clear}">secret <b style="color:red">seen</b></span>`);
+    assert.equal(labelText(label), 'ok seen', clear);
+    assert.equal(losses.hiddenTexts, 1);
+  }
 });
 
 test('an HTML label: scripts, comments and hidden text never come out', () => {
