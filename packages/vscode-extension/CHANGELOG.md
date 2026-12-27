@@ -5,7 +5,12 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **Word to Markdown keeps the language of code blocks** (` ```python `), for documents written from this version on, and
+  code always comes back in a fence.
+
 ### Fixed
+- **Word to Markdown**: two code blocks in a row no longer come back as one.
 - **A `<br>` breaks the line in Word**, in a table cell or a paragraph. It was dropped, and the words around it were glued
   together.
 - **Word to Markdown**: a horizontal rule comes back as a rule, no longer as `[drawing]`, and a diagram's title no longer

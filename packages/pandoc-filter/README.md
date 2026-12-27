@@ -4,7 +4,8 @@ Pandoc Lua filters of `md2nativedocx` (**Markdown → native Word, diagrams incl
 via the [`@md2nativedocx/core`](https://www.npmjs.com/package/@md2nativedocx/core) engine, and loads the
 filters that turn callouts into styled tables (`callouts.lua`), captions and `@fig:x` into Word fields
 and `lof` / `lot` into Word's tables of figures (`crossrefs.lua`), `[@key]` into formatted citations (`citations.lua`) and CriticMarkup into tracked changes
-and comments (`criticmarkup.lua`; its delimiters are first protected by the CLI). A
+and comments (`criticmarkup.lua`; its delimiters are first protected by the CLI), and keep each code block's language
+for the way back from Word (`codeblocks.lua`). A
 dependency of [`@md2nativedocx/cli`](https://www.npmjs.com/package/@md2nativedocx/cli), not meant
 to be installed directly by most users.
 

@@ -5,14 +5,14 @@ Written by `npm run test:roundtrip -- --write`; do not edit. What the columns me
 | Group | Same text | Same document, written another way | Changed |
 |---|---:|---:|---:|
 | added-by-md2nativedocx | 7 | 6 | 4 |
-| code-math | 2 | 6 | 6 |
+| code-math | 8 | 9 | 0 |
 | document | 1 | 2 | 8 |
 | headings | 5 | 1 | 2 |
 | links-notes-pictures | 9 | 3 | 0 |
-| lists | 4 | 11 | 6 |
+| lists | 4 | 12 | 5 |
 | tables | 0 | 9 | 3 |
 | text | 17 | 10 | 7 |
-| documents | 0 | 0 | 3 |
+| documents | 0 | 2 | 1 |
 | site | 20 | 18 | 4 |
 | mermaid | 0 | 120 | 2 |
 | plantuml | 0 | 9 | 0 |
@@ -22,11 +22,11 @@ Written by `npm run test:roundtrip -- --write`; do not edit. What the columns me
 Each of these comes back as the same document, and CI fails if one no longer does.
 
 - **added-by-md2nativedocx**: callout-note, callout-all-github, callout-paragraphs-and-list, critic-insertion, critic-deletion, critic-substitution, critic-comment, critic-highlight-comment, figure-diagram-caption, table-caption-numbered, diagram-flowchart, diagram-between-paragraphs, diagram-plantuml
-- **code-math**: code-block, code-block-indented, math-inline, math-display, math-fraction-sum, math-matrix, math-greek, math-fence
+- **code-math**: code-block, code-block-language, code-block-empty-lines, code-block-unknown-language, code-block-indented, code-block-with-fence, code-block-special-characters, code-block-tabs, math-inline, math-display, math-fraction-sum, math-matrix, math-greek, math-fence, code-blocks-in-a-row, code-block-language-with-symbols, code-block-empty
 - **document**: title-block, title-block-several-authors, title-with-colon
 - **headings**: levels-1-to-6, heading-with-formatting, heading-underlined-syntax, same-heading-twice, heading-with-accents, internal-link
 - **links-notes-pictures**: link, link-bare, link-email, link-title, link-formatted, link-reference, link-relative, footnote, footnote-named, footnote-inline, footnotes-several, footnote-paragraphs
-- **lists**: bullets, bullets-star, numbers, numbers-start, numbers-parenthesis, nested-bullets, nested-three-levels, nested-mixed, item-with-paragraphs, item-with-quote, tasks, two-lists, numbered-lists-restart, numbered-list-continues, list-with-formatting
+- **lists**: bullets, bullets-star, numbers, numbers-start, numbers-parenthesis, nested-bullets, nested-three-levels, nested-mixed, item-with-paragraphs, item-with-code, item-with-quote, tasks, two-lists, numbered-lists-restart, numbered-list-continues, list-with-formatting
 - **tables**: table, table-alignment, table-formatting, table-empty-cells, table-pipe-in-cell, table-single-column, table-long-cells, table-without-header, two-tables
 - **text**: paragraphs, wrapped-paragraph, bold, italic, bold-italic, bold-holding-italic, underscore-emphasis, strikethrough, inline-code, inline-code-special, highlight, hard-break-backslash, hard-break-spaces, special-characters, escaped-characters, snake-case-and-numbers, dashes-and-ellipsis, typed-dashes, non-breaking-space, french, chinese, arabic, russian, horizontal-rule, block-quote, block-quote-paragraphs, line-starting-like-a-list
 
@@ -120,116 +120,6 @@ Comes back as:
 As shown (Lovelace 1843).
 
 Lovelace, Ada. 1843. “Notes.” Preprint.
-```
-
-### code-math/code-block-language
-
-Written:
-
-````text
-```python
-def f(x):
-    # a comment
-    return x * 2
-```
-````
-
-Comes back as:
-
-```text
-    def f(x):
-        # a comment
-        return x * 2
-```
-
-### code-math/code-block-empty-lines
-
-Written:
-
-````text
-```js
-const a = 1;
-
-const b = 2;
-```
-````
-
-Comes back as:
-
-```text
-    const a = 1;
-
-    const b = 2;
-```
-
-### code-math/code-block-unknown-language
-
-Written:
-
-````text
-```mylang
-do something
-```
-````
-
-Comes back as:
-
-```text
-    do something
-```
-
-### code-math/code-block-with-fence
-
-Written:
-
-`````text
-````markdown
-```js
-x
-```
-````
-`````
-
-Comes back as:
-
-````text
-    ```js
-    x
-    ```
-````
-
-### code-math/code-block-special-characters
-
-Written:
-
-````text
-```html
-<p class="a">A & B</p>
-```
-````
-
-Comes back as:
-
-```text
-    <p class="a">A & B</p>
-```
-
-### code-math/code-block-tabs
-
-Written:
-
-````text
-```make
-all:
-	echo done
-```
-````
-
-Comes back as:
-
-```text
-    all:
-        echo done
 ```
 
 ### document/title-block-subtitle-abstract
@@ -472,30 +362,6 @@ Comes back as:
 - Second item.
 ```
 
-### lists/item-with-code
-
-Written:
-
-````text
-1. Install:
-
-    ```bash
-    npm install
-    ```
-
-2. Run.
-````
-
-Comes back as:
-
-```text
-1.  Install:
-
-        npm install
-
-2.  Run.
-```
-
 ### lists/item-with-table
 
 Written:
@@ -736,9 +602,7 @@ Roses are red,\
 
 ## Whole documents and diagrams that change
 
-- `documents/large-report`: `` block 14: {"t":"CodeBlock","c":[["",["python"],[]],"def check_shape_count(docx_path, expected_min=300):\n # Compte les wps:wsp — chaque forme doit rester indivi… ``; `` block 16: {"t":"CodeBlock","c":[["",["powershell"],[]],"$word = New-Object -ComObject Word.Application\n$doc = $word.Documents.Open(\"large-report.docx\")\nWrit… ``
 - `documents/medium-report`: `` blocks from 6: {"t":"BulletList","c":[[{"t":"Plain","c":[{"t":"Str","c":"Les"},{"t":"Space"},{"t":"Str","c":"labels"},{"t":"Space"},{"t":"Str","c":"multi-lignes… ``
-- `documents/mixed-content`: `` block 17: {"t":"CodeBlock","c":[["",["python"],[]],"def process(message, attempts=0):\n if attempts >= MAX_RETRIES:\n # ne plus retenter indéfiniment\n return d… ``
 - `site/markdown-to-word-ar`: `` meta dir: {"t":"MetaInlines","c":[{"t":"Str","c":"rtl"}]} → undefined… ``
 - `site/plantuml-to-word-ar`: `` meta dir: {"t":"MetaInlines","c":[{"t":"Str","c":"rtl"}]} → undefined… ``
 - `site/markdown-to-libreoffice-ar`: `` meta dir: {"t":"MetaInlines","c":[{"t":"Str","c":"rtl"}]} → undefined… ``

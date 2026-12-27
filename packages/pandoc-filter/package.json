@@ -31,6 +31,7 @@
     "criticmarkup.lua",
     "citations.lua",
     "equations.lua",
+    "codeblocks.lua",
     "bin"
   ],
   "scripts": {

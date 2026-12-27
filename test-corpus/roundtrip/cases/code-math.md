@@ -65,3 +65,35 @@ With $\alpha + \beta \leq \gamma$ and $\sqrt{x}$.
 ```math
 E = mc^2
 ```
+
+<!-- case: code-blocks-in-a-row -->
+```bash
+npm install
+```
+
+```json
+{ "a": 1 }
+```
+
+```
+no language
+```
+
+```
+none here either
+```
+
+<!-- case: code-block-language-with-symbols -->
+```c#
+var a = 1;
+```
+
+Between.
+
+```objective-c
+int a;
+```
+
+<!-- case: code-block-empty -->
+```python
+```

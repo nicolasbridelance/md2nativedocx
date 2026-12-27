@@ -34,6 +34,7 @@ const filters = {
   criticFilter: readFileSync(here('../../pandoc-filter/criticmarkup.lua'), 'utf8'),
   citationsFilter: readFileSync(here('../../pandoc-filter/citations.lua'), 'utf8'),
   equationsFilter: readFileSync(here('../../pandoc-filter/equations.lua'), 'utf8'),
+  codeFilter: readFileSync(here('../../pandoc-filter/codeblocks.lua'), 'utf8'),
 };
 const convert = createConverter(pandoc, {
   referenceDocx: readFileSync(here('../../cli/assets/reference.docx')),
@@ -79,6 +80,10 @@ const once = await formulasIn(formulas);
 const twice = await formulasIn(once.markdown);
 if (once.equations !== 3 || twice.equations !== 3) fail(`inline equations: ${once.equations} then ${twice.equations}, not 3:\n${once.markdown}`);
 if (once.markdown.includes('$`') || !once.markdown.includes('$n$')) fail(`inline equations not written between dollars:\n${once.markdown}`);
+// Code blocks there and back: each with its language, two in a row still two (codeblocks.lua, word-code.mjs).
+const codeBlocks = '```python\nx = 1\n```\n\n```c#\nvar a;\n```\n\n```\nplain\n```\n';
+const codeBack = (await formulasIn(codeBlocks)).markdown;
+if (codeBack !== codeBlocks) fail(`code blocks changed on the way back from Word:\n${codeBack}`);
 // Citations: citeproc from `references:`, the bibliography file the document names not read (with a warning).
 if (!documentXml.includes('(Lamport 1986)') || !documentXml.includes('A Document Preparation System')) fail('citation not resolved');
 if (!result.warnings.some((w) => w.includes('not-read.bib'))) fail('no warning for the bibliography file not read');

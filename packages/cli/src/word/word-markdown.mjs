@@ -31,6 +31,7 @@
  * - a title, subtitle, author, date or abstract paragraph comes back as YAML front matter, the form the
  *   Markdown → Word direction turns into those paragraphs again ({@link BODY_METADATA});
  * - a callout table this project wrote comes back as a GitHub alert, `> [!NOTE]` (`word-callouts.mjs`);
+ * - a code block is fenced, with its language when this project wrote the document (`word-code.mjs`);
  * - this project's numbered captions and cross-references come back in crossrefs.lua's syntax, `@fig:x`
  *   (`word-crossrefs.mjs`);
  * - tracked changes and comments come back as CriticMarkup (`{++ ++}`, `{-- --}`, `{>> <<}`), counted, the
@@ -46,6 +47,7 @@ import { withTightLists } from './word-lists.mjs';
 import { withDollarMath } from './word-math.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
 import { withCalloutMarkers, withCallouts } from './word-callouts.mjs';
+import { withCodeLanguages, withCodeMarkers } from './word-code.mjs';
 import { tableCaptionNumbers, withCaptionLinks, withCrossReferences, withoutCaptionLinks } from './word-crossrefs.mjs';
 import { pictureTargets, withoutSvgTwins, withPictureCaptions } from './word-pictures.mjs';
 import { mermaidFromSmartArt } from './word-smartart.mjs';
@@ -537,20 +539,18 @@ export function withMermaidBlocks(node, diagrams, report, created) {
 }
 
 /**
- * Each code block made by {@link withMermaidBlocks} that is still a block (not read into a table cell) as raw
- * Markdown: Pandoc's `gfm` writer would put a space in ```` ``` mermaid ````, which is not how people write it.
+ * Each code block still a block (not read into a table cell) as raw Markdown, fenced as people write it: Pandoc's `gfm`
+ * writer would put a space in ```` ``` mermaid ````, and indent a block without a language, which joins two in a row.
  * The fence is longer than any run of backticks in the source. The block ends with a line break: without it,
  * Pandoc writes two raw blocks in a row with no blank line between them (seen with Pandoc 3.1.3, two charts in
  * consecutive paragraphs).
- * @param {unknown} node @param {Set<unknown>} created
- * @param {boolean} [every] Every code block, not only those: Pandoc indents one without a language, when people
- *   fence it, and the merge compares with what people write (ADR 0015).
+ * @param {unknown} node
  * @returns {unknown}
  */
-export function withRawMermaidFences(node, created, every = false) {
-  if (Array.isArray(node)) return node.map((item) => withRawMermaidFences(item, created, every));
+export function withRawFences(node) {
+  if (Array.isArray(node)) return node.map(withRawFences);
   if (!node || typeof node !== 'object') return node;
-  if (created.has(node) || (every && /** @type {{ t?: string }} */ (node).t === 'CodeBlock')) {
+  if (/** @type {{ t?: string }} */ (node).t === 'CodeBlock') {
     const [[id, classes, attributes], source] = /** @type {{ c: [[string, string[], Array<[string, string]>], string] }} */ (node).c;
     const fence = '`'.repeat(Math.max(3, ...[...source.matchAll(/`+/g)].map((m) => m[0].length + 1)));
     // A numbered diagram (word-crossrefs.mjs): its label and caption as Pandoc attributes, the caption's
@@ -559,7 +559,7 @@ export function withRawMermaidFences(node, created, every = false) {
     const info = id ? `{.${classes[0] ?? 'mermaid'} #${id}${caption ? ` caption="${caption.replace(/[\\"]/g, '\\$&')}"` : ''}}` : (classes[0] ?? '');
     return { t: 'RawBlock', c: ['gfm', `${fence}${info}\n${source}\n${fence}\n`] };
   }
-  for (const key of Object.keys(node)) /** @type {any} */ (node)[key] = withRawMermaidFences(/** @type {any} */ (node)[key], created, every);
+  for (const key of Object.keys(node)) /** @type {any} */ (node)[key] = withRawFences(/** @type {any} */ (node)[key]);
   return node;
 }
 
@@ -652,6 +652,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   /** @type {Map<string, Diagram>} */
   let diagrams = new Map();
   let calloutPrefix = '';
+  let codePrefix = '';
   // Tables of figures first: they are `TOC` fields too, and come back as `lof`/`lot`, not as a list of links.
   const figureLists = withoutTablesOfFigures(given);
   const parts = (options.merge ? withoutTableOfContents(figureLists.parts) : withTableOfContentsAsList(figureLists.parts)).map((p) => {
@@ -661,7 +662,12 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     drawings = placed.drawings;
     const marked = withCalloutMarkers(options.pictures ? withoutSvgTwins(placed.xml) : placed.xml);
     calloutPrefix = marked.prefix;
-    return { ...p, data: marked.xml };
+    // Not for the merge: it compares with a document that may have been written before these bookmarks, or have lost
+    // them in another editor, and would take each language missing there for one removed.
+    if (options.merge) return { ...p, data: marked.xml };
+    const code = withCodeMarkers(marked.xml);
+    codePrefix = code.prefix;
+    return { ...p, data: code.xml };
   });
   // `track-changes: all`: revisions and comments come as spans, written as CriticMarkup below (Pandoc's default
   // would accept every revision and drop every comment, silently).
@@ -681,7 +687,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const created = new Set();
   // CriticMarkup and callouts after `sanitize`, which drops raw inlines: their delimiters are raw Markdown. Callouts
   // before the cells are flattened, which would otherwise count each callout as a table of several lines.
-  const clean = sanitize(JSON.parse(read.stdout), report, options.pictures ? pictureTargets(given, options.pictures) : () => null);
+  const clean = sanitize(codePrefix ? withCodeLanguages(JSON.parse(read.stdout), codePrefix) : JSON.parse(read.stdout), report, options.pictures ? pictureTargets(given, options.pictures) : () => null);
   const read_ = withCriticMarkup(options.pictures ? withPictureCaptions(clean) : clean, report);
   const withDiagrams = withMermaidBlocks(calloutPrefix ? withCallouts(read_, calloutPrefix) : read_, diagrams, report, created);
   // Captions and references once the diagrams are blocks, each caption written as one line of Markdown by Pandoc.
@@ -695,7 +701,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, typeof main?.data === 'string' ? tableCaptionNumbers(main.data) : undefined);
   // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
   const ast = /** @type {{ meta: Record<string, unknown> }} */ (
-    withDollarMath(withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report, options.merge), created, options.merge)))
+    withDollarMath(withTightLists(withRawFences(withSingleLineCells(numbered, report, options.merge))))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   for (const key of /** @type {const} */ (['lof', 'lot'])) if (figureLists[key]) ast.meta[key] = { t: 'MetaBool', c: true };

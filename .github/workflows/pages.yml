@@ -20,6 +20,7 @@ on:
       - 'packages/pandoc-filter/criticmarkup.lua'
       - 'packages/pandoc-filter/citations.lua'
       - 'packages/pandoc-filter/equations.lua'
+      - 'packages/pandoc-filter/codeblocks.lua'
       - 'packages/clipboard/src/**'
       # The Word add-in is built into /word/ of the same site (step below): its changes deploy too.
       - 'packages/word-addin/**'

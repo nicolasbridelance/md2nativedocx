@@ -188,11 +188,17 @@ export const CITATIONS_FILTER = 'citations.lua';
  */
 export const EQUATIONS_FILTER = 'equations.lua';
 
+/**
+ * The code block filter, the CLI's `codeblocks.lua`: each block's language and start, kept in the `.docx` for the way
+ * back. Only when the `.docx` is written.
+ */
+export const CODE_FILTER = 'codeblocks.lua';
+
 /** The template that makes Pandoc print a document's metadata as JSON, its values as plain text (as the CLI reads it). */
 const META_TEMPLATE = 'meta.plain';
 
 /** The names of the converter's own files in pandoc.wasm's file system, which no resource may take. */
-const OWN_FILES = new Set(['reference.docx', 'reference.odt', 'md2nativedocx.opendocument', 'output.docx', 'output.odt', CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER]);
+const OWN_FILES = new Set(['reference.docx', 'reference.odt', 'md2nativedocx.opendocument', 'output.docx', 'output.odt', CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, CODE_FILTER]);
 
 /**
  * The caller's resources, checked: a name of the converter's own files would replace a filter or the reference
@@ -295,7 +301,7 @@ export function readMarkdown(pandoc, assets, markdown, options, warnings) {
 /**
  * @param {PandocRunner} pandoc
  *   A started `pandoc.wasm` (pandoc-wasm.mjs).
- * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string, calloutsFilter: string, crossrefsFilter: string, criticFilter: string, citationsFilter: string, equationsFilter: string }} assets
+ * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string, calloutsFilter: string, crossrefsFilter: string, criticFilter: string, citationsFilter: string, equationsFilter: string, codeFilter: string }} assets
  *   The CLI's bundled `reference.docx`, `reference.odt` and `md2nativedocx.opendocument` template (packages/cli/assets),
  *   and the callout, cross-reference, CriticMarkup and citation filters the CLI runs
  *   (`packages/pandoc-filter/callouts.lua`, `crossrefs.lua`, `criticmarkup.lua`, `citations.lua`),
@@ -477,7 +483,7 @@ export function createConverter(pandoc, assets) {
     });
 
     onProgress('write');
-    const pandocOptions = { from: 'json', to: 'docx', 'output-file': 'output.docx', 'reference-doc': 'reference.docx', filters: [CALLOUTS_FILTER, CROSSREFS_FILTER, CITATIONS_FILTER, CRITIC_FILTER] };
+    const pandocOptions = { from: 'json', to: 'docx', 'output-file': 'output.docx', 'reference-doc': 'reference.docx', filters: [CALLOUTS_FILTER, CROSSREFS_FILTER, CITATIONS_FILTER, CRITIC_FILTER, CODE_FILTER] };
     if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
     const written = pandoc.convert(pandocOptions, JSON.stringify(ast), {
       ...resourceFiles(options),
@@ -486,6 +492,7 @@ export function createConverter(pandoc, assets) {
       [CROSSREFS_FILTER]: assets.crossrefsFilter,
       [CITATIONS_FILTER]: assets.citationsFilter,
       [CRITIC_FILTER]: assets.criticFilter,
+      [CODE_FILTER]: assets.codeFilter,
     });
     if (!written.output || written.output.length === 0) throw new Error(written.stderr.trim() || 'Pandoc wrote no document');
     warnings.push(...pandocWarnings(written.warnings));

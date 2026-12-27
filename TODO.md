@@ -198,10 +198,12 @@ son périmètre. Ne pas l'attaquer ni se définir contre lui, mais ne pas lui la
 word » : les pages de conversion Mermaid et PlantUML restent parmi les plus soignées du site. Les diagrammes
 sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 
-- [x] **Test de conformance aller-retour** (2026-12-27) : `npm run test:roundtrip`, en CI, 305 allers-retours dont 260
+- [x] **Test de conformance aller-retour** (2026-12-27) : `npm run test:roundtrip`, en CI, 308 allers-retours dont 272
   rendent le même document. Périmètre et restes : `test-corpus/roundtrip/REPORT.md`.
 - [ ] **Élargir le périmètre de l'aller-retour**, par ordre d'utilité (chaque ligne est un cas du rapport) :
-  1. langage des blocs de code (```` ```python ```` revient sans langage, tout document technique est touché) ;
+  1. ~~langage des blocs de code~~ (fait le 2026-12-27, `codeblocks.lua` et `word-code.mjs` : un signet masqué par bloc ;
+     deux blocs qui se suivent ne sont plus fusionnés). Reste : les attributs (`.numberLines`, `startFrom`), et un
+     collage de Word, dont le HTML n'est pas lu pour ces signets ;
   2. liste, tableau, diagramme ou code dans un élément de liste ou une citation, citations imbriquées ;
   3. légende de tableau sans identifiant, listes à lettres, listes aérées ;
   4. en-tête YAML : `lang`, `dir`, `abstract`, `headertext`, `footertext`, `lot` seul ;
