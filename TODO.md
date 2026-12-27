@@ -221,9 +221,6 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   et `order-flow` reroutés par LibreOffice, liens auparavant superposés désormais visibles).
 - [ ] **Coller depuis LibreOffice, Google Docs et Google Sheets** : Word, Excel et PowerPoint sont lus (ADR 0014 §D,
   2026-12-19) ; ces trois-là donnent aussi du HTML, encore collé en texte brut. Mesurer d'abord ce qu'ils copient.
-- [ ] **Diagrammes centrés en `.odt` aussi** (2026-12-27) : le `.docx`, l'aperçu et le PDF centrent les diagrammes et leurs
-  légendes ; le `.odt` les laisse à gauche. Il faut changer les styles de `reference.odt`, hors de la liste de la règle 7 :
-  accord du mainteneur d'abord.
 - [ ] **Volet Word : carte après un collage** (`judge:ui -- --pane`, 2026-12-19 ; un modèle sur trois) : « Collé : 1
   diagramme (1 SmartArt). » ne dit pas que le texte et les tableaux sont arrivés aussi. Mineur, à trancher.
 - [ ] **Comparaison honnête** sur l'interopérabilité entière (diagrammes, document, retour vers Markdown,

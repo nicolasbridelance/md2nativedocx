@@ -384,16 +384,23 @@ local function document_language(meta)
   return (lang:match('^(%a+)') or 'en'):lower()
 end
 
--- In a .docx, every diagram takes the paragraph style Pandoc gives an image: `Figure`, which centres it and sets
--- it apart from the heading or text around it in the reference .docx, or `Captioned Figure`, which also keeps it
--- with its caption. A style rather than direct formatting, so a person's own template decides. The core writes
+-- Every diagram takes the paragraph style Pandoc gives an image: `Figure`, which centres it and sets
+-- it apart from the heading or text around it in the reference documents, or `Captioned Figure` (.odt:
+-- `FigureWithCaption`), which also keeps it with its caption. A style rather than direct formatting, so a person's own template decides. The core writes
 -- the drawing in a paragraph without properties, under the diagram's title when it has one (aligned left, like a
 -- drawing without a style): that title takes the same style, to stay over its drawing. Anything else is left as
 -- it is. Only the first drawing's paragraph matches: the text inside the shapes holds no drawing.
 local CORE_TITLE = '<w:pPr><w:keepNext/><w:jc w:val="left"/></w:pPr>'
 
 local function styled_drawing(block, style)
-  if block.t ~= 'RawBlock' or block.format ~= 'openxml' then return nil end
+  if block.t ~= 'RawBlock' then return nil end
+  if is_odt and block.format == 'opendocument' then
+    -- A captioned note (a type not drawn in a .odt) stays with its caption too; one without a caption is plain text.
+    local rest = block.text:match('^<text:p>(.*)$')
+    if rest and style == 'Figure' and not rest:match('^<draw:g ') then return nil end
+    return rest and pandoc.RawBlock('opendocument', '<text:p text:style-name="' .. style .. '">' .. rest) or nil
+  end
+  if not is_docx or block.format ~= 'openxml' then return nil end
   local text, count = block.text:gsub('(<w:p[^>]*>)(%s*<w:r>%s*<w:drawing>)',
     '%1<w:pPr><w:pStyle w:val="' .. style .. '"/></w:pPr>%2', 1)
   if count == 0 then return nil end
@@ -402,18 +409,6 @@ local function styled_drawing(block, style)
     text = text:sub(1, first - 1) .. '<w:pPr><w:pStyle w:val="Figure"/><w:keepNext/></w:pPr>' .. text:sub(last + 1)
   end
   return pandoc.RawBlock('openxml', text)
-end
-
--- A captioned diagram's drawing, kept with its caption on the same page (`FigureWithCaption` in the reference .odt).
-
-local function captioned_drawing(block)
-  if block.t ~= 'RawBlock' then return block end
-  if block.format == 'openxml' then return styled_drawing(block, 'CaptionedFigure') or block end
-  if block.format == 'opendocument' then
-    local rest = block.text:match('^<text:p>(.*)$')
-    if rest then return pandoc.RawBlock('opendocument', '<text:p text:style-name="FigureWithCaption">' .. rest) end
-  end
-  return block
 end
 
 -- A wrapped diagram: its drawing (or its code, when the core could not read it), then its caption paragraph.
@@ -427,7 +422,7 @@ local function unwrap_figure(div)
   end
   if target then prepend_caption(caption, target) end
   local out = pandoc.Blocks({})
-  for _, block in ipairs(div.content) do out:insert((is_docx or is_odt) and captioned_drawing(block) or block) end
+  for _, block in ipairs(div.content) do out:insert(styled_drawing(block, is_odt and 'FigureWithCaption' or 'CaptionedFigure') or block) end
   if #caption > 0 then
     local style = (is_docx and 'Image Caption') or (is_odt and 'FigureCaption') or nil
     local attributes = { [CAPTION_ATTRIBUTE] = '1' }
@@ -614,9 +609,7 @@ local number_filter = {
       Cite = cite_references,
     })
     -- A walk of its own, after the captioned diagrams above took their style: a drawing already styled is left alone.
-    if is_docx then
-      doc = doc:walk({ RawBlock = function(block) return styled_drawing(block, 'Figure') end })
-    end
+    doc = doc:walk({ RawBlock = function(block) return styled_drawing(block, 'Figure') end })
     insert_lists(doc)
     return doc
   end,

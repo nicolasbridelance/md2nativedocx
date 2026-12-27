@@ -85,7 +85,8 @@ Operating instructions for any AI coding agent (Claude Code, Cursor, Codex, or s
    Pandoc produced. The only project files handed to Pandoc are the derived `opendocument` template
    (its two differences from Pandoc's: a variable inside `office:automatic-styles` for the diagram
    styles, and one at the start of `office:text` for the `text:tracked-changes` block of CriticMarkup's
-   revisions, added 2026-12-08 with the maintainer's sign-off) and the project's own `reference.odt` (arrow `draw:marker` definitions; never Pandoc's
+   revisions, added 2026-12-08 with the maintainer's sign-off) and the project's own `reference.odt` (arrow `draw:marker` definitions and, since 2026-12-27 with the
+   maintainer's sign-off, centred `Figure`, `FigureWithCaption` and `FigureCaption` paragraph styles; never Pandoc's
    `reference.odt`). Since ADR 0021 (2026-12-17), the project's `reference.odt` may be copied per document with a header and a
    footer added to its page styles (`style:header`, `style:footer`, their `-first` forms and their paragraph styles):
    escaped text, no field but `text:page-number` and `text:page-count`, no other part changed. Anything beyond that

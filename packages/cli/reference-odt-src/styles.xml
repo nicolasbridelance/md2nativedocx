@@ -80,11 +80,9 @@
   </style:style>
   <style:style style:name="Table" style:family="paragraph" style:parent-style-name="Caption" style:class="extra"/>
   <style:style style:name="TableCaption" style:family="paragraph" style:parent-style-name="Caption" style:class="extra"/>
-  <style:style style:name="FigureCaption" style:family="paragraph" style:parent-style-name="Caption" style:class="extra"/>
-  <style:style style:name="Figure" style:family="paragraph" style:parent-style-name="Standard" style:class="extra"/>
-  <style:style style:name="FigureWithCaption" style:family="paragraph" style:parent-style-name="Figure" style:class="extra">
-   <style:paragraph-properties fo:keep-with-next="always"/>
-  </style:style>
+  <style:style style:name="FigureCaption" style:family="paragraph" style:parent-style-name="Caption" style:class="extra"><style:paragraph-properties fo:text-align="center" style:justify-single-word="false"/></style:style>
+  <style:style style:name="Figure" style:family="paragraph" style:parent-style-name="Standard" style:class="extra"><style:paragraph-properties fo:text-align="center" style:justify-single-word="false" fo:margin-top="0.25cm" fo:margin-bottom="0.25cm"/></style:style>
+  <style:style style:name="FigureWithCaption" style:family="paragraph" style:parent-style-name="Figure" style:class="extra"><style:paragraph-properties fo:margin-bottom="0.1cm" fo:keep-with-next="always"/></style:style>
   <style:style style:name="Contents_20_Heading" style:display-name="Contents Heading" style:family="paragraph" style:parent-style-name="Heading" style:class="index">
    <style:paragraph-properties fo:margin-top="0.42cm" fo:margin-bottom="0.21cm"/>
    <style:text-properties fo:font-size="16pt"/>

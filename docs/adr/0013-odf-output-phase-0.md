@@ -81,7 +81,8 @@ Vérifié dans le fichier `copyright` du paquet Debian de Pandoc 3.1.3 : les gab
   et ce qui doit différer des styles par défaut de LibreOffice), sous CC0 comme le reste du dépôt.
   À vérifier en phase 1 : que Pandoc s'en contente pour les titres, le code et les tableaux. Repli :
   un document vierge enregistré par LibreOffice, complété des marqueurs. Jamais le `reference.odt` de
-  Pandoc.
+  Pandoc. *Ajout du 2026-12-27, accord du mainteneur :* les styles `Figure`, `FigureWithCaption` et
+  `FigureCaption` y centrent les diagrammes, les images légendées et leurs légendes, comme en `.docx`.
 
 ## Décision 3 — Règles d'`AGENTS.md` pour le `.odt`
 

@@ -121,6 +121,12 @@ test('a diagram without a caption takes the figure style, its title with it; oth
   assert.ok(convert('A\n\n```{=openxml}\n' + breakXml + '\n```\n\nB\n').xml.includes(breakXml));
 });
 
+test('in a .odt, a diagram takes the figure style, the captioned one when it has a caption', () => {
+  const drawing = '```mermaid\ngraph LR\n  A --> B\n```\n';
+  assert.match(convert(drawing, 'odt', fullFilter).xml, /<text:p text:style-name="Figure"><draw:g /);
+  assert.match(convert(drawing.replace('mermaid', '{.mermaid #fig:f caption="F"}'), 'odt', fullFilter).xml, /<text:p text:style-name="FigureWithCaption"><draw:g /);
+});
+
 test('hostile caption text is escaped by Pandoc, and a label never enters the XML (rule 2)', () => {
   // A caption attribute is read as Markdown, where a tag would be raw HTML (dropped from a .docx): bare characters.
   const md = '```{.mermaid #fig:x caption="a & b < c > \'d\'"}\nnot a diagram\n```\n\n![\\<w:p\\> & x](x.png){#fig:y}\n';
