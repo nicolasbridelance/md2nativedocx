@@ -118,6 +118,8 @@ function pandocEnvironment(options, { smartArtDir, chartDir, sourceDir = null, m
   // md2nativedocx.lua needs it on Windows (no shebang handling there, so it cannot run a bare .mjs). Our
   // own interpreter is always Node: a system Node, or the VS Code extension's Electron run as Node.
   env.MD2NATIVEDOCX_NODE_BIN = options.nodeBin ?? process.execPath;
+  // The page's own text width, whatever cap a drawing has: the filter fits the tables of list items to it.
+  if (maxDrawingExtentEmu) env.MD2NATIVEDOCX_TEXT_WIDTH_CX = String(Math.round(maxDrawingExtentEmu.cx));
   // An explicit drawing cap wins over the page-derived one (e.g. a diagram meant for a half-width cell).
   const cx = options.maxDrawingCx ?? (maxDrawingExtentEmu ? Math.round(maxDrawingExtentEmu.cx) : undefined);
   const cy = options.maxDrawingCy ?? (maxDrawingExtentEmu ? Math.round(maxDrawingExtentEmu.cy) : undefined);

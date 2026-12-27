@@ -480,7 +480,7 @@ export function createConverter(pandoc, assets) {
         counted();
       }
       return { t: 'RawBlock', c: ['openxml', fragment] };
-    });
+    }, extent?.cx ?? DOCX_TEXT_WIDTH_DEFAULT_EMU);
 
     onProgress('write');
     const pandocOptions = { from: 'json', to: 'docx', 'output-file': 'output.docx', 'reference-doc': 'reference.docx', filters: [CALLOUTS_FILTER, CROSSREFS_FILTER, CITATIONS_FILTER, CRITIC_FILTER, CODE_FILTER] };

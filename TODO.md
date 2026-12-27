@@ -213,8 +213,8 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   4. en-tête YAML : `lang`, `dir`, `abstract`, `headertext`, `footertext`, `lot` seul ;
   5. diagramme que le moteur ne sait pas dessiner (carte de Wardley vide) : sa source n'est pas gardée.
   À vérifier aussi : que chaque perte est annoncée (principe 1 de VISION.md), le rapport ne le dit pas.
-- [ ] **Tableau dans un élément de liste** : il dépasse la marge droite de la page dans Word (largeur 100 % plus le retrait
-  de l'élément ; vu le 2026-12-27 dans Word, Pandoc 3.15).
+- [x] **Tableau dans un élément de liste** (2026-12-27) : il s'arrête à la marge droite, à tous les niveaux, dans une cellule
+  aussi ; un diagramme dans une de ses cellules suit la largeur (`md2nativedocx.lua`, `diagram-blocks.mjs` ; vu dans Word).
 - [ ] **Page du périmètre** sur le site et dans `docs/coverage.md` : ce qui revient à l'identique, ce qui est toléré.
 - [ ] **Titre et promesse de l'accueil**, sept langues (arabe compris) : *Markdown ⇄ Word, sans rien perdre* (décidé le
   2026-12-16), adossé au test ci-dessus et à la page du périmètre ; d'ici là, *Le même document, en Markdown

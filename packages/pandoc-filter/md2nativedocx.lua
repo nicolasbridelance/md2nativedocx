@@ -199,7 +199,26 @@ local top_level_filter = {
 -- share: keep the two in step.
 local CELL_WIDTH = 'md2n-cell-width'
 
+-- A table in a list item starts at the item's indent, and Pandoc still gives it the width it would have at the margin:
+-- in Word it ran past the right margin by that indent. In a .docx, this same pass narrows its columns to the room left,
+-- before its cells are measured. Pandoc indents by LIST_INDENT a level and counts the levels afresh in a cell.
+-- Twips; the text width comes from the CLI, which knows the page (packages/cli/src/convert.mjs), 6.5 inches without it.
+local LIST_INDENT = 720
+local CELL_MARGINS = 2 * 108
+local TEXT_WIDTH = (tonumber(os.getenv('MD2NATIVEDOCX_TEXT_WIDTH_CX') or '') or 5943600) / 635
+
 local mark_cell_widths
+
+-- What to multiply the column widths of a table by so that it ends at the margin: 1 when it already fits. `widths` as in
+-- mark_rows, `depth` the list items around the table, `fraction` as in mark_cell_widths. Never below a tenth of the room.
+local function list_table_scale(widths, depth, fraction)
+  if FORMAT ~= 'docx' or depth == 0 then return 1 end
+  local total = 0
+  for _, width in ipairs(widths) do total = total + width end
+  if total == 0 then return 1 end
+  local room = fraction and math.max(TEXT_WIDTH * fraction - CELL_MARGINS, TEXT_WIDTH * fraction / 10) or TEXT_WIDTH
+  return math.min(1, math.max(1 - depth * LIST_INDENT / room, 0.1) / total)
+end
 
 -- `rows` of one table section; `widths` the table's column widths (a number, or nil when Pandoc has none),
 -- `fraction` the share of the text width the table itself has. A cell spanning rows keeps its columns
@@ -221,7 +240,7 @@ local function mark_rows(rows, widths, fraction)
         end
         share = share + widths[k]
       end
-      if share then cell.contents = mark_cell_widths(cell.contents, fraction * share) end
+      if share then cell.contents = mark_cell_widths(cell.contents, fraction * share, 0) end
       for k = col, col + cell.col_span - 1 do taken[k] = cell.row_span end
       col = col + cell.col_span
       cells[c] = cell
@@ -233,8 +252,9 @@ local function mark_rows(rows, widths, fraction)
   return rows
 end
 
--- `fraction`: the share of the text width the blocks have, nil outside any table with widths.
-mark_cell_widths = function(blocks, fraction)
+-- `fraction`: the share of the text width the blocks have, nil outside any table with widths; `depth`: the list items
+-- around them, in the same cell.
+mark_cell_widths = function(blocks, fraction, depth)
   for i = 1, #blocks do
     local block = blocks[i]
     local t = block.t
@@ -244,6 +264,17 @@ mark_cell_widths = function(blocks, fraction)
     elseif t == 'Table' then
       local widths = {}
       for k, spec in ipairs(block.colspecs) do widths[k] = spec[2] end
+      local scale = list_table_scale(widths, depth, fraction)
+      if scale < 1 then
+        local colspecs = block.colspecs
+        for k, spec in ipairs(colspecs) do
+          if widths[k] then
+            widths[k] = widths[k] * scale
+            colspecs[k] = { spec[1], widths[k] }
+          end
+        end
+        block.colspecs = colspecs
+      end
       local outer = fraction or 1
       local head = block.head
       head.rows = mark_rows(head.rows, widths, outer)
@@ -260,17 +291,17 @@ mark_cell_widths = function(blocks, fraction)
       foot.rows = mark_rows(foot.rows, widths, outer)
       block.foot = foot
     elseif t == 'BlockQuote' or t == 'Div' or t == 'Figure' then
-      block.content = mark_cell_widths(block.content, fraction)
+      block.content = mark_cell_widths(block.content, fraction, depth)
     elseif t == 'BulletList' or t == 'OrderedList' then
       local items = block.content
-      for k = 1, #items do items[k] = mark_cell_widths(items[k], fraction) end
+      for k = 1, #items do items[k] = mark_cell_widths(items[k], fraction, depth + 1) end
       block.content = items
     elseif t == 'DefinitionList' then
       local items = block.content
       for k = 1, #items do
         local item = items[k]
         local definitions = item[2]
-        for d = 1, #definitions do definitions[d] = mark_cell_widths(definitions[d], fraction) end
+        for d = 1, #definitions do definitions[d] = mark_cell_widths(definitions[d], fraction, depth) end
         item[2] = definitions
         items[k] = item
       end
@@ -283,7 +314,7 @@ end
 
 local cell_width_filter = {
   Pandoc = function(doc)
-    doc.blocks = mark_cell_widths(doc.blocks, nil)
+    doc.blocks = mark_cell_widths(doc.blocks, nil, 0)
     return doc
   end,
 }

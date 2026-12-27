@@ -191,6 +191,36 @@ test('a diagram in a table cell with a width is fitted to its column, less the c
   assert.ok(cx > expected * 0.95, `${cx} uses the column, not a smaller share`);
 });
 
+/** Each table's indent (twips) and width (fiftieths of a percent), in order. */
+function tableWidths(markdown, env) {
+  const xml = runPandocWithEnv(markdown, { ...process.env, PANDOC_FILTER_CORE: coreBin, ...env });
+  return [...xml.matchAll(/<w:tblPr>[\s\S]*?<\/w:tblPr>/g)].map(([properties]) => [
+    Number(/<w:tblInd\b[^>]*\sw:w="(\d+)"/.exec(properties)?.[1] ?? 0),
+    Number(/<w:tblW\b[^>]*\sw:w="(\d+)"/.exec(properties)?.[1]),
+  ]);
+}
+
+test('a table in a list item ends at the margin: its width gives up what its indent takes', () => {
+  const rule = `+${'-'.repeat(40)}+${'-'.repeat(40)}+`;
+  const grid = [rule, `| ${'a'.padEnd(38)} | ${'b'.padEnd(38)} |`, rule];
+  const indented = (n) => grid.map((line) => ' '.repeat(n) + line).join('\n');
+  const markdown = `${indented(0)}\n\n- one\n\n${indented(2)}\n\n  - two\n\n${indented(4)}\n`;
+  const twips = 9026; // A4, margins of an inch
+  const measured = tableWidths(markdown, { MD2NATIVEDOCX_TEXT_WIDTH_CX: String(twips * 635) });
+  assert.deepEqual(measured.map(([indent]) => indent), [0, 720, 1440]);
+  for (const [indent, width] of measured) {
+    const end = indent + (width / 5000) * twips;
+    assert.ok(end <= twips + 2 && end > twips - 10, `ends at ${end}, margin at ${twips}`);
+  }
+});
+
+test('a diagram in a table of a list item is fitted to the narrower column', () => {
+  const inItem = `- one\n\n${gridTableWith(WIDE_FLOWCHART).replace(/^(?=.)/gm, '  ')}`;
+  const cx = firstExtentCx(runPandocWithEnv(inItem, CELL_ENV));
+  const column = (TEXT_WIDTH - 720 * 635) * 0.25 - 2 * 108 * 635;
+  assert.ok(cx <= column + 635 && cx > column * 0.95, `${cx} fits in ${column}`);
+});
+
 test('a share the document writes itself outside a table is ignored', () => {
   const md = WIDE_FLOWCHART.join('\n').replace('```mermaid', '```{.mermaid md2n-cell-width="0.1000"}') + '\n';
   const cx = firstExtentCx(runPandocWithEnv(md, CELL_ENV));

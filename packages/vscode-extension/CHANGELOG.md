@@ -5,6 +5,14 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **Word to Markdown keeps blocks where they were written**: a table, a diagram, a callout or code inside a list item, and
+  a list, code, a table or another quotation inside a quotation, for documents written from this version on. The list goes
+  on with its numbering.
+
+### Fixed
+- A table inside a list item stops at the right margin in Word, at every level, instead of running past it.
+
 ## [0.36.0] — 2026-12-27
 
 ### Added

@@ -44,6 +44,24 @@ export function cellDrawingWidth(textWidth, share) {
   return Math.round(Math.max(column - CELL_MARGINS_EMU, column / 10));
 }
 
+/** Twips Pandoc indents a table by for each list item around it: the Lua filter's `LIST_INDENT`. */
+const LIST_INDENT_EMU = 720 * 635;
+
+/**
+ * What to multiply the column widths of a table in a list item by so that it ends at the margin: 1 when it already
+ * fits. The Lua filter's `list_table_scale`, which says why: keep the two in step.
+ * @param {Array<number | undefined>} widths
+ * @param {number} depth The list items around the table, in the same cell.
+ * @param {number | undefined} share The share of the text width its cell has, if it is in one.
+ * @param {number} textWidth EMU
+ */
+function listTableScale(widths, depth, share, textWidth) {
+  const total = widths.reduce((/** @type {number} */ sum, width) => sum + (width ?? 0), 0);
+  if (depth === 0 || total === 0) return 1;
+  const room = share === undefined ? textWidth : cellDrawingWidth(textWidth, share);
+  return Math.min(1, Math.max(1 - (depth * LIST_INDENT_EMU) / room, 0.1) / total);
+}
+
 /** A column's width as a share of the text width, or `undefined` when Pandoc gives it none. */
 function columnWidth(colspec) {
   const width = Array.isArray(colspec) ? colspec[1] : undefined;
@@ -61,9 +79,11 @@ function columnWidth(colspec) {
  *
  * @param {{ blocks: unknown[] }} ast Modified in place.
  * @param {(source: string, block: object, cellShare: number | undefined) => object} render
+ * @param {number} [docxTextWidth] For a `.docx`, the page's text width in EMU: a table in a list item is then narrowed
+ *   to the room its indent leaves.
  * @returns {number} How many diagram blocks were found.
  */
-export function replaceDiagramBlocks(ast, render) {
+export function replaceDiagramBlocks(ast, render, docxTextWidth) {
   let found = 0;
   /**
    * Rows of one table section. A cell spanning rows keeps its columns taken in the rows below, so the next
@@ -93,7 +113,7 @@ export function replaceDiagramBlocks(ast, render) {
             }
             cellShare += widths[k];
           }
-          cell[4] = visit(cell[4], cellShare === undefined ? undefined : Number((share * cellShare).toFixed(4)));
+          cell[4] = visit(cell[4], cellShare === undefined ? undefined : Number((share * cellShare).toFixed(4)), 0);
           for (let k = col; k < col + colSpan; k++) taken[k] = rowSpan;
           col += colSpan;
         }
@@ -102,10 +122,10 @@ export function replaceDiagramBlocks(ast, render) {
     }
     return rows;
   };
-  /** @param {number | undefined} share */
-  const visit = (node, share) => {
+  /** @param {number | undefined} share @param {number} depth The list items around the node, in the same cell. */
+  const visit = (node, share, depth) => {
     if (Array.isArray(node)) {
-      for (let i = 0; i < node.length; i++) node[i] = visit(node[i], share);
+      for (let i = 0; i < node.length; i++) node[i] = visit(node[i], share, depth);
       return node;
     }
     if (node === null || typeof node !== 'object') return node;
@@ -121,8 +141,16 @@ export function replaceDiagramBlocks(ast, render) {
       // [attr, caption, colspecs, head, bodies, foot]; the caption keeps the share around the table.
       const [, caption, colspecs, head, bodies, foot] = node.c;
       const widths = Array.isArray(colspecs) ? colspecs.map(columnWidth) : [];
+      const scale = docxTextWidth === undefined ? 1 : listTableScale(widths, depth, share, docxTextWidth);
+      if (scale < 1) {
+        widths.forEach((width, k) => {
+          if (width === undefined) return;
+          widths[k] = width * scale;
+          colspecs[k][1].c = widths[k];
+        });
+      }
       const outer = share ?? 1;
-      node.c[1] = visit(caption, share);
+      node.c[1] = visit(caption, share, depth);
       if (Array.isArray(head)) head[1] = visitRows(head[1], widths, outer);
       if (Array.isArray(bodies)) {
         for (const body of bodies) {
@@ -134,10 +162,11 @@ export function replaceDiagramBlocks(ast, render) {
       if (Array.isArray(foot)) foot[1] = visitRows(foot[1], widths, outer);
       return node;
     }
-    for (const key of Object.keys(node)) node[key] = visit(node[key], share);
+    const inner = node.t === 'BulletList' || node.t === 'OrderedList' ? depth + 1 : depth;
+    for (const key of Object.keys(node)) node[key] = visit(node[key], share, inner);
     return node;
   };
-  ast.blocks = visit(ast.blocks, undefined);
+  ast.blocks = visit(ast.blocks, undefined, 0);
   return found;
 }
 

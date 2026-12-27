@@ -88,6 +88,30 @@ test('nested tables multiply their shares, rounded as the Lua filter does', () =
   assert.deepEqual(shares, { inner: 0.1667 });
 });
 
+test('for a .docx, a table in a list item is narrowed by its indent, and a cell starts afresh', () => {
+  const textWidth = 7200 * 635; // ten list indents
+  const inner = table([1], [row(cell([]))]);
+  const outer = table([0.5, 0.5], [row(cell([diagram('cell')]), cell([{ t: 'BulletList', c: [[inner]] }]))]);
+  const half = table([0.5], [row(cell([]))]);
+  const build = () => ({ blocks: [{ t: 'OrderedList', c: [[1, { t: 'Decimal' }, { t: 'Period' }], [[structuredClone(outer), structuredClone(half)]]] }] });
+  const widthsOf = (t) => t.c[2].map((spec) => spec[1].c);
+  const shares = [];
+  const keep = (_source, block, share) => (shares.push(share), block);
+
+  const docx = build();
+  replaceDiagramBlocks(docx, keep, textWidth);
+  const [fitted, untouched] = docx.blocks[0].c[1][0];
+  assert.deepEqual(widthsOf(fitted), [0.45, 0.45]);
+  assert.deepEqual(widthsOf(untouched), [0.5]);
+  const [narrow] = widthsOf(fitted.c[4][0][3][0][1][1][4][0].c[0][0]);
+  assert.ok(Math.abs(narrow - (1 - 720 / (7200 * 0.45 - 216))) < 1e-9, String(narrow));
+
+  const other = build();
+  replaceDiagramBlocks(other, keep);
+  assert.deepEqual(widthsOf(other.blocks[0].c[1][0][0]), [0.5, 0.5]);
+  assert.deepEqual(shares, [0.45, 0.5]);
+});
+
 test('cellDrawingWidth takes the cell margins off the column, never below a tenth of it', () => {
   assert.equal(cellDrawingWidth(5943600, 0.25), Math.round(5943600 * 0.25 - 2 * 108 * 635));
   assert.equal(cellDrawingWidth(5943600, 0.01), Math.round(5943600 * 0.01 / 10));
