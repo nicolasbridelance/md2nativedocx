@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.nicolasbridelance/md2nativedocx",
+  "title": "md2nativedocx",
+  "description": "Markdown to Word (.docx) or PDF, on your computer: Mermaid and PlantUML diagrams as editable shapes.",
+  "websiteUrl": "https://md2nativedocx.com/mcp-server/",
+  "repository": {
+    "url": "https://github.com/nicolasbridelance/md2nativedocx",
+    "source": "github",
+    "subfolder": "packages/mcp"
+  },
+  "version": "0.15.5",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@md2nativedocx/mcp",
+      "version": "0.15.5",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "MD2NATIVEDOCX_MCP_ROOT",
+          "description": "Folder the documents are written in (the current directory by default)",
+          "format": "filepath",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

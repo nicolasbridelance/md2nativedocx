@@ -19,7 +19,7 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
 
 ## Released 2026-12-27: draw.io files to Word and LibreOffice
 
-npm: core 0.16.0, pandoc-filter 0.18.3, pptx 0.14.2, cli and `md2nativedocx` 0.27.0, mcp 0.15.4; extension 0.34.0, plugin 0.27.0 (Obsidian
+npm: core 0.16.0, pandoc-filter 0.18.3, pptx 0.14.2, cli and `md2nativedocx` 0.27.0, mcp 0.15.5; extension 0.34.0, plugin 0.27.0 (Obsidian
 unchanged). A `.drawio` file becomes a `.docx` or a `.odt` in the CLI, VS Code and on the site (ADR 0017).
 
 ## Released 2026-12-26 (second): npm pages and core types

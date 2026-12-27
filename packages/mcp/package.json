@@ -1,6 +1,7 @@
 {
   "name": "@md2nativedocx/mcp",
-  "version": "0.15.4",
+  "version": "0.15.5",
+  "mcpName": "io.github.nicolasbridelance/md2nativedocx",
   "description": "Open-source MCP server that runs on your computer: an AI assistant turns its Markdown into a Word document (.docx) or a PDF, Mermaid and PlantUML diagrams as native, editable Word shapes, SmartArt and charts.",
   "keywords": [
     "mcp",
