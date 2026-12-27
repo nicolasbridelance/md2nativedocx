@@ -53,7 +53,9 @@ local CAPTION_ATTRIBUTE = 'md2n-caption'
 -- in a PDF. `toc`: the title of the table of contents, which Pandoc writes in English whatever the language
 -- (`Table of Contents` in a .docx, nothing in a .odt) unless `toc-title` is given: babel's `\contentsname`,
 -- except in English, where it is Pandoc's own. `comma`: between the numbers of a list of references, when
--- not `,`.
+-- not `,`. `abstract`: the title over the abstract, only where Pandoc has none: it translates it for the other
+-- languages, but looks for Chinese in `translations/zh.yaml`, while its files are `zh-Hans` and `zh-Hant`
+-- (seen with 3.14 and 3.15), and the title was missing. The word is the same in both scripts.
 local WORDS = {
   en = { fig = 'Figure', tbl = 'Table', figs = 'figures', tbls = 'tables', ['and'] = 'and', sep = ': ', lower = true,
     lof = 'List of Figures', lot = 'List of Tables', toc = 'Table of Contents' },
@@ -66,7 +68,7 @@ local WORDS = {
   ru = { fig = 'Рисунок', tbl = 'Таблица', figs = 'рисунки', tbls = 'таблицы', ['and'] = 'и', sep = ' – ', lower = true,
     lof = 'Список иллюстраций', lot = 'Список таблиц', toc = 'Содержание' },
   zh = { fig = '图', tbl = '表', figs = '图', tbls = '表', ['and'] = '和', sep = ' ', lower = false,
-    lof = '插图', lot = '表格', toc = '目录' },
+    lof = '插图', lot = '表格', toc = '目录', abstract = '摘要' },
   -- Arabic: Word's own caption labels; arabi's list titles.
   ar = { fig = 'شكل', tbl = 'جدول', figs = 'الأشكال', tbls = 'الجداول', ['and'] = 'و', comma = '،', sep = ': ', lower = false,
     lof = 'قائمة الأشكال', lot = 'قائمة الجداول', toc = 'المحتويات' },
@@ -382,29 +384,33 @@ local function document_language(meta)
   return (lang:match('^(%a+)') or 'en'):lower()
 end
 
--- The diagram's drawing in the paragraph style Pandoc gives a captioned image, which keeps it with its caption
--- on the same page (`Captioned Figure` in the reference .docx, `FigureWithCaption` in the reference .odt). The
--- core writes each diagram as one paragraph without properties, after md2nativedocx.lua's optional landscape
--- marker; anything else is left as it is.
-local LANDSCAPE_MARKER = '<!--md2n-landscape-->'
+-- Every diagram takes the paragraph style Pandoc gives an image: `Figure`, which centres it and sets
+-- it apart from the heading or text around it in the reference documents, or `Captioned Figure` (.odt:
+-- `FigureWithCaption`), which also keeps it with its caption. A style rather than direct formatting, so a person's own template decides. The core writes
+-- the drawing in a paragraph without properties, under the diagram's title when it has one (aligned left, like a
+-- drawing without a style): that title takes the same style, to stay over its drawing. Anything else is left as
+-- it is. Only the first drawing's paragraph matches: the text inside the shapes holds no drawing.
+local CORE_TITLE = '<w:pPr><w:keepNext/><w:jc w:val="left"/></w:pPr>'
 
-local function captioned_drawing(block)
-  if block.t ~= 'RawBlock' then return block end
-  local text = block.text
-  local marker = ''
-  if text:sub(1, #LANDSCAPE_MARKER) == LANDSCAPE_MARKER then
-    marker, text = LANDSCAPE_MARKER, text:sub(#LANDSCAPE_MARKER + 1)
+local function styled_drawing(block, style)
+  if block.t ~= 'RawBlock' then return nil end
+  if is_odt and block.format == 'opendocument' then
+    -- A captioned note (a type not drawn in a .odt) stays with its caption too; one without a caption is plain text.
+    -- The core gives a diagram's title a style based on `Figure`: only the drawing under it is styled here.
+    local styled = '<text:p text:style-name="' .. style .. '">'
+    local text, count = block.text:gsub('<text:p>(<draw:g )', styled .. '%1', 1)
+    if count == 0 and style ~= 'Figure' then text, count = block.text:gsub('^<text:p>', styled) end
+    return count > 0 and pandoc.RawBlock('opendocument', text) or nil
   end
-  if block.format == 'openxml' then
-    local open, rest = text:match('^(<w:p[^>]*>)(.*)$')
-    if open and open:sub(-2) ~= '/>' and not rest:match('^%s*<w:pPr') then
-      return pandoc.RawBlock('openxml', marker .. open .. '<w:pPr><w:pStyle w:val="CaptionedFigure"/></w:pPr>' .. rest)
-    end
-  elseif block.format == 'opendocument' then
-    local rest = text:match('^<text:p>(.*)$')
-    if rest then return pandoc.RawBlock('opendocument', '<text:p text:style-name="FigureWithCaption">' .. rest) end
+  if not is_docx or block.format ~= 'openxml' then return nil end
+  local text, count = block.text:gsub('(<w:p[^>]*>)(%s*<w:r>%s*<w:drawing>)',
+    '%1<w:pPr><w:pStyle w:val="' .. style .. '"/></w:pPr>%2', 1)
+  if count == 0 then return nil end
+  local first, last = text:find(CORE_TITLE, 1, true)
+  if first and first < text:find('<w:drawing>', 1, true) then
+    text = text:sub(1, first - 1) .. '<w:pPr><w:pStyle w:val="Figure"/><w:keepNext/></w:pPr>' .. text:sub(last + 1)
   end
-  return block
+  return pandoc.RawBlock('openxml', text)
 end
 
 -- A wrapped diagram: its drawing (or its code, when the core could not read it), then its caption paragraph.
@@ -418,7 +424,7 @@ local function unwrap_figure(div)
   end
   if target then prepend_caption(caption, target) end
   local out = pandoc.Blocks({})
-  for _, block in ipairs(div.content) do out:insert((is_docx or is_odt) and captioned_drawing(block) or block) end
+  for _, block in ipairs(div.content) do out:insert(styled_drawing(block, is_odt and 'FigureWithCaption' or 'CaptionedFigure') or block) end
   if #caption > 0 then
     local style = (is_docx and 'Image Caption') or (is_odt and 'FigureCaption') or nil
     local attributes = { [CAPTION_ATTRIBUTE] = '1' }
@@ -575,6 +581,9 @@ local number_filter = {
     if (is_docx or is_odt) and PANDOC_WRITER_OPTIONS.table_of_contents and doc.meta['toc-title'] == nil then
       doc.meta['toc-title'] = pandoc.MetaString(words.toc)
     end
+    if words.abstract and doc.meta.abstract ~= nil and doc.meta['abstract-title'] == nil then
+      doc.meta['abstract-title'] = pandoc.MetaString(words.abstract)
+    end
     targets, counters, target_count, missing = {}, { fig = 0, tbl = 0 }, 0, {}
     collect(doc)
     if wants(doc.meta, 'lof') or wants(doc.meta, 'lot') then collect_caption_texts(doc) end
@@ -601,6 +610,8 @@ local number_filter = {
       end,
       Cite = cite_references,
     })
+    -- A walk of its own, after the captioned diagrams above took their style: a drawing already styled is left alone.
+    doc = doc:walk({ RawBlock = function(block) return styled_drawing(block, 'Figure') end })
     insert_lists(doc)
     return doc
   end,

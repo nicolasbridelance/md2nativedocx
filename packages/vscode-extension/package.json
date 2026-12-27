@@ -853,6 +853,6 @@
     "typescript": "^5.5.4"
   },
   "dependencies": {
-    "@md2nativedocx/cli": "0.27.0"
+    "@md2nativedocx/cli": "0.28.0"
   }
 }

@@ -11175,7 +11175,7 @@ var MIN_LINE_WIDTH_EMU = 3175;
 function scaledLineWidthEmu(baseEmu, scale3) {
   return Math.max(MIN_LINE_WIDTH_EMU, Math.round(baseEmu * scale3));
 }
-var HEADING_ROOM_EMU = 685800;
+var HEADING_ROOM_EMU = 822960;
 var DEFAULT_MAX_DRAWING_CX = 5943600;
 var DEFAULT_MAX_DRAWING_CY = 8229600 - HEADING_ROOM_EMU;
 function nativeExtent(widthPx, heightPx) {
@@ -11926,6 +11926,7 @@ var SUBGRAPH_LINE = "999999";
 var SUBGRAPH_BORDER_WIDTH_EMU = 9525;
 var NODE_FONT_SIZE_HALFPT = 24;
 var SUBGRAPH_TITLE_FONT_SIZE_HALFPT = 20;
+var EDGE_LABEL_FONT_SIZE_HALFPT = 16;
 var MIN_FONT_SIZE_HALFPT2 = 4;
 function scaledFontSizeHalfPt2(baseHalfPt, scale3) {
   return Math.max(MIN_FONT_SIZE_HALFPT2, Math.round(baseHalfPt * scale3));
@@ -12078,6 +12079,7 @@ function nodeTextFit(layout2, options2 = {}) {
   const { scale: scale3 } = scaledExtent2(bb, maxExtent);
   return {
     fontPt: scaledFontSizeHalfPt2(NODE_FONT_SIZE_HALFPT, scale3) / 2,
+    linkFontPt: scaledFontSizeHalfPt2(EDGE_LABEL_FONT_SIZE_HALFPT, scale3) / 2,
     tooTall: bb.height / maxExtent.cy > bb.width / maxExtent.cx
   };
 }
@@ -12581,7 +12583,7 @@ function renderEdgeLabel(edgeName, labelRuns, points, boxes, id, scale3) {
     "      <w:txbxContent>",
     "        <w:p>",
     `          ${CENTERED_BOX_PARAGRAPH}`,
-    renderLabelRuns(labelRuns, "000000", scaledFontSizeHalfPt2(16, scale3)),
+    renderLabelRuns(labelRuns, "000000", scaledFontSizeHalfPt2(EDGE_LABEL_FONT_SIZE_HALFPT, scale3)),
     "        </w:p>",
     "      </w:txbxContent>",
     "    </wps:txbx>",
@@ -31642,6 +31644,7 @@ function titleParagraphXml(title, align = "center") {
   return title ? `<w:p><w:pPr><w:keepNext/><w:jc w:val="${align}"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="28"/></w:rPr><w:t xml:space="preserve">${escapeXml(title)}</w:t></w:r></w:p>` : "";
 }
 var MIN_READABLE_FONT_PT = 7;
+var MIN_READABLE_LINK_FONT_PT = 6;
 var hasFigure = (ast) => ast.nodes.some((node3) => isFigureShape(node3.shape));
 var hasPoint = (ast) => ast.nodes.some((node3) => CIRCLE_SHAPES.has(node3.shape) && node3.label.trim() === "");
 var shapesOnlyReason = (ast, fromParser) => fromParser ?? (hasFigure(ast) ? "a SmartArt cannot draw a stick figure or an interface" : hasPoint(ast) ? "a SmartArt cannot draw a start or end point" : void 0);
@@ -31669,10 +31672,11 @@ var renderFlowchartWith = (parse) => (source, ctx) => {
   const result = layout(ast, ctx.canvas);
   ctx.warnings.push(...result.warnings);
   const fragment = translateToOoxml(ast, result, ctx.canvas);
-  const { fontPt, tooTall } = nodeTextFit(result, ctx.canvas);
+  const { fontPt, linkFontPt, tooTall } = nodeTextFit(result, ctx.canvas);
   ctx.textFit = { nodeTextPt: fontPt, readable: fontPt >= MIN_READABLE_FONT_PT };
-  if (!ctx.textFit.readable) {
-    ctx.warnings.push(`diagram scaled down to fit the page: node text is ${fontPt} pt (below ${MIN_READABLE_FONT_PT} pt, hard to read). ` + (tooTall ? "Try a horizontal direction (LR), split the diagram, or use fewer levels." : "Try a vertical direction (TB), split the diagram, or use fewer nodes per level."));
+  const smallText = !ctx.textFit.readable ? `node text is ${fontPt} pt (below ${MIN_READABLE_FONT_PT} pt, hard to read)` : linkFontPt < MIN_READABLE_LINK_FONT_PT && ast.edges.some((edge4) => edge4.labelRuns) ? `the text on its links is ${linkFontPt} pt (below ${MIN_READABLE_LINK_FONT_PT} pt, hard to read)` : void 0;
+  if (smallText !== void 0) {
+    ctx.warnings.push(`diagram scaled down to fit the page: ${smallText}. ` + (tooTall ? "Try a horizontal direction (LR), split the diagram, or use fewer levels." : "Try a vertical direction (TB), split the diagram, or use fewer nodes per level."));
   }
   if (ctx.options.smartArt) {
     const classification = classifyTopology(ast);
@@ -32499,7 +32503,7 @@ function renderDiagramOdf(source, options2 = {}) {
   return {
     fragment: `<text:p text:style-name="${titleStyle}">${escapeXml(prepared.title)}</text:p>${drawing.fragment}`,
     automaticStyles: [
-      `<style:style style:name="${titleStyle}" style:family="paragraph"><style:paragraph-properties fo:text-align="start" fo:keep-with-next="always"/><style:text-properties fo:font-weight="bold" fo:font-size="14pt"/></style:style>`,
+      `<style:style style:name="${titleStyle}" style:family="paragraph" style:parent-style-name="Figure"><style:paragraph-properties fo:keep-with-next="always"/><style:text-properties fo:font-weight="bold" fo:font-size="14pt"/></style:style>`,
       ...drawing.automaticStyles
     ],
     metadata: { diagramType: type, label, warnings, notes: [] }

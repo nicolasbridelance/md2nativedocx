@@ -4348,7 +4348,7 @@ var init_referencePackage = __esm({
     XML_ATTR_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
     DEFAULT_PAGE_SIZE = resolvePageSize("A4", "portrait");
     JUSTIFY_VALUES = /* @__PURE__ */ new Set(["both", "right", "center"]);
-    HEADING_ROOM_EMU = 685800;
+    HEADING_ROOM_EMU = 822960;
     LANDSCAPE_ROOM_EMU = 2 * HEADING_ROOM_EMU;
   }
 });
@@ -20307,7 +20307,7 @@ var init_canvas = __esm({
     };
     MIN_FONT_SIZE_HALFPT = 4;
     MIN_LINE_WIDTH_EMU = 3175;
-    HEADING_ROOM_EMU2 = 685800;
+    HEADING_ROOM_EMU2 = 822960;
     DEFAULT_MAX_DRAWING_CX = 5943600;
     DEFAULT_MAX_DRAWING_CY = 8229600 - HEADING_ROOM_EMU2;
     LABEL_NAME = "Label";
@@ -21097,6 +21097,7 @@ function nodeTextFit(layout2, options = {}) {
   const { scale: scale3 } = scaledExtent2(bb, maxExtent);
   return {
     fontPt: scaledFontSizeHalfPt2(NODE_FONT_SIZE_HALFPT, scale3) / 2,
+    linkFontPt: scaledFontSizeHalfPt2(EDGE_LABEL_FONT_SIZE_HALFPT, scale3) / 2,
     tooTall: bb.height / maxExtent.cy > bb.width / maxExtent.cx
   };
 }
@@ -21587,7 +21588,7 @@ function renderEdgeLabel(edgeName, labelRuns, points2, boxes, id, scale3) {
     "      <w:txbxContent>",
     "        <w:p>",
     `          ${CENTERED_BOX_PARAGRAPH}`,
-    renderLabelRuns(labelRuns, "000000", scaledFontSizeHalfPt2(16, scale3)),
+    renderLabelRuns(labelRuns, "000000", scaledFontSizeHalfPt2(EDGE_LABEL_FONT_SIZE_HALFPT, scale3)),
     "        </w:p>",
     "      </w:txbxContent>",
     "    </wps:txbx>",
@@ -21626,7 +21627,7 @@ function computeBoundingBox(layout2) {
     return { width: 0, height: 0 };
   return { width: maxX - minX, height: maxY - minY };
 }
-var EMU_PER_PX2, DEFAULT_FILL, DEFAULT_LINE, SUBGRAPH_FILL, SUBGRAPH_LINE, SUBGRAPH_BORDER_WIDTH_EMU, NODE_FONT_SIZE_HALFPT, SUBGRAPH_TITLE_FONT_SIZE_HALFPT, MIN_FONT_SIZE_HALFPT2, MIN_LINE_WIDTH_EMU2, PRST_BY_SHAPE, MIRRORED_SHAPES, LINE_STYLE_BY_EDGE, NS2, CENTERED_BOX_PARAGRAPH, NODE_TEXT_INSET_X, NODE_TEXT_INSET_Y, OUTWARD_BY_SIDE, SITE, EXIT_BY_SITE;
+var EMU_PER_PX2, DEFAULT_FILL, DEFAULT_LINE, SUBGRAPH_FILL, SUBGRAPH_LINE, SUBGRAPH_BORDER_WIDTH_EMU, NODE_FONT_SIZE_HALFPT, SUBGRAPH_TITLE_FONT_SIZE_HALFPT, EDGE_LABEL_FONT_SIZE_HALFPT, MIN_FONT_SIZE_HALFPT2, MIN_LINE_WIDTH_EMU2, PRST_BY_SHAPE, MIRRORED_SHAPES, LINE_STYLE_BY_EDGE, NS2, CENTERED_BOX_PARAGRAPH, NODE_TEXT_INSET_X, NODE_TEXT_INSET_Y, OUTWARD_BY_SIDE, SITE, EXIT_BY_SITE;
 var init_ooxml_translator = __esm({
   "packages/core/dist/translator/ooxml-translator.js"() {
     "use strict";
@@ -21651,6 +21652,7 @@ var init_ooxml_translator = __esm({
     SUBGRAPH_BORDER_WIDTH_EMU = 9525;
     NODE_FONT_SIZE_HALFPT = 24;
     SUBGRAPH_TITLE_FONT_SIZE_HALFPT = 20;
+    EDGE_LABEL_FONT_SIZE_HALFPT = 16;
     MIN_FONT_SIZE_HALFPT2 = 4;
     MIN_LINE_WIDTH_EMU2 = 3175;
     PRST_BY_SHAPE = {
@@ -41809,7 +41811,7 @@ function renderDiagram(source, options = {}) {
     metadata.textFit = ctx.textFit;
   return { ...rendered, fragment, metadata };
 }
-var DEFAULT_MAX_SOURCE_LENGTH, SHAPES4, shapes, shapeOf, MIN_READABLE_FONT_PT, hasFigure, hasPoint, shapesOnlyReason, renderFlowchartWith, planFlowchartWith, flowchartHandler, flowchart, RENDERERS, PART_ID;
+var DEFAULT_MAX_SOURCE_LENGTH, SHAPES4, shapes, shapeOf, MIN_READABLE_FONT_PT, MIN_READABLE_LINK_FONT_PT, hasFigure, hasPoint, shapesOnlyReason, renderFlowchartWith, planFlowchartWith, flowchartHandler, flowchart, RENDERERS, PART_ID;
 var init_render_diagram = __esm({
   "packages/core/dist/render-diagram.js"() {
     "use strict";
@@ -41912,6 +41914,7 @@ var init_render_diagram = __esm({
     shapes = (fragment) => ({ kind: "shapes", fragment, parts: [] });
     shapeOf = (layout2) => layout2 ? { layout: layout2 } : void 0;
     MIN_READABLE_FONT_PT = 7;
+    MIN_READABLE_LINK_FONT_PT = 6;
     hasFigure = (ast) => ast.nodes.some((node3) => isFigureShape(node3.shape));
     hasPoint = (ast) => ast.nodes.some((node3) => CIRCLE_SHAPES.has(node3.shape) && node3.label.trim() === "");
     shapesOnlyReason = (ast, fromParser) => fromParser ?? (hasFigure(ast) ? "a SmartArt cannot draw a stick figure or an interface" : hasPoint(ast) ? "a SmartArt cannot draw a start or end point" : void 0);
@@ -41925,10 +41928,11 @@ var init_render_diagram = __esm({
       const result = layout(ast, ctx.canvas);
       ctx.warnings.push(...result.warnings);
       const fragment = translateToOoxml(ast, result, ctx.canvas);
-      const { fontPt, tooTall } = nodeTextFit(result, ctx.canvas);
+      const { fontPt, linkFontPt, tooTall } = nodeTextFit(result, ctx.canvas);
       ctx.textFit = { nodeTextPt: fontPt, readable: fontPt >= MIN_READABLE_FONT_PT };
-      if (!ctx.textFit.readable) {
-        ctx.warnings.push(`diagram scaled down to fit the page: node text is ${fontPt} pt (below ${MIN_READABLE_FONT_PT} pt, hard to read). ` + (tooTall ? "Try a horizontal direction (LR), split the diagram, or use fewer levels." : "Try a vertical direction (TB), split the diagram, or use fewer nodes per level."));
+      const smallText = !ctx.textFit.readable ? `node text is ${fontPt} pt (below ${MIN_READABLE_FONT_PT} pt, hard to read)` : linkFontPt < MIN_READABLE_LINK_FONT_PT && ast.edges.some((edge4) => edge4.labelRuns) ? `the text on its links is ${linkFontPt} pt (below ${MIN_READABLE_LINK_FONT_PT} pt, hard to read)` : void 0;
+      if (smallText !== void 0) {
+        ctx.warnings.push(`diagram scaled down to fit the page: ${smallText}. ` + (tooTall ? "Try a horizontal direction (LR), split the diagram, or use fewer levels." : "Try a vertical direction (TB), split the diagram, or use fewer nodes per level."));
       }
       if (ctx.options.smartArt) {
         const classification = classifyTopology(ast);
@@ -49211,7 +49215,7 @@ function metaText(value) {
   return value.c.map((inline) => inline.t === "Str" ? inline.c : inline.t === "Space" ? " " : "").join("");
 }
 function pandocWarnings(warnings) {
-  return warnings.filter((w) => w.verbosity === "WARNING" || w.verbosity === "ERROR").map((w) => {
+  return warnings.filter((w) => w.verbosity === "WARNING" || w.verbosity === "ERROR").filter((w) => w.type !== "CouldNotLoadTranslations" && w.type !== "NoTranslation").map((w) => {
     if (w.type === "CouldNotFetchResource") return `image not included (no file or URL is read here): ${w.resource ?? w.pretty ?? ""}`;
     if (w.type === "ScriptingWarning" && typeof w.message === "string") return w.message;
     return w.pretty ?? String(w.type);
@@ -52849,7 +52853,7 @@ var init_pdf_engine = __esm({
       Legal: { w: 12240, h: 20160 }
     };
     DEFAULT_PAGE_SIZE2 = resolvePageSize2("A4", "portrait");
-    HEADING_ROOM_EMU3 = 685800;
+    HEADING_ROOM_EMU3 = 822960;
     LANDSCAPE_ROOM_EMU2 = 2 * HEADING_ROOM_EMU3;
     MAX_DRAWIO_FILE_BYTES = 20 * 1024 * 1024;
     CRC_TABLE2 = (() => {
@@ -52913,7 +52917,7 @@ var init_pdf_engine = __esm({
     FILL_LIST = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>'.repeat(3);
     THEME_XML = XML_DECL2 + `<a:theme ${NS_A} name="md2nativedocx"><a:themeElements><a:clrScheme name="md2nativedocx"><a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="44546A"/></a:dk2><a:lt2><a:srgbClr val="E7E6E6"/></a:lt2><a:accent1><a:srgbClr val="4472C4"/></a:accent1><a:accent2><a:srgbClr val="ED7D31"/></a:accent2><a:accent3><a:srgbClr val="A5A5A5"/></a:accent3><a:accent4><a:srgbClr val="FFC000"/></a:accent4><a:accent5><a:srgbClr val="5B9BD5"/></a:accent5><a:accent6><a:srgbClr val="70AD47"/></a:accent6><a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink></a:clrScheme><a:fontScheme name="md2nativedocx"><a:majorFont><a:latin typeface="Calibri Light"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="md2nativedocx"><a:fillStyleLst>${FILL_LIST}</a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst>${FILL_LIST}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`;
     DOCX_TEXT_WIDTH_DEFAULT_EMU = 6.5 * 914400;
-    ODT_DRAWING_EXTENT = Object.freeze({ cx: 5731510, cy: 8177530 });
+    ODT_DRAWING_EXTENT = Object.freeze({ cx: 5731510, cy: 8040370 });
     CALLOUTS_FILTER = "callouts.lua";
     CROSSREFS_FILTER = "crossrefs.lua";
     CRITIC_FILTER = "criticmarkup.lua";
@@ -53039,8 +53043,9 @@ th, td { padding: 0 5.4pt; vertical-align: top; text-align: left; }
 thead th, thead td { border-bottom: 1px solid #000000; vertical-align: bottom; }
 td > p, th > p { margin: 1.8pt 0; }
 
-figure { margin: 9pt 0; }
+figure { margin: 9pt 0; text-align: center; }
 figcaption, caption, .caption { font-style: italic; margin: 0 0 6pt; text-align: left; }
+figcaption, [data-md2n-caption] { text-align: center; }
 
 hr { border: none; border-top: 1px solid #a6a6a6; margin: 12pt 0; }
 mark { background: #ffff00; }
@@ -53062,7 +53067,9 @@ img { max-width: 100%; max-height: 8in; object-fit: contain; }
   .md2n-missing-picture::after { content: none; }
 }
 .md2n-drawing { margin: 0; line-height: normal; }
-.md2n-diagram { display: block; max-width: 100%; height: auto; overflow: visible; }
+/* Centred, its title with it, like the \`Figure\` style of the .docx. */
+.md2n-figure > p { text-align: center !important; }
+.md2n-diagram { display: block; margin-inline: auto; max-width: 100%; height: auto; overflow: visible; }
 .md2n-text p, .MsoNoSpacing { margin: 0; }
 .md2n-source { color: #3b3b3b; background: #f6f6f6; padding: 6pt; }
 .md2n-error { color: #b42318; font-size: 10pt; margin-top: 0; }
@@ -53092,7 +53099,7 @@ img { max-width: 100%; max-height: 8in; object-fit: contain; }
   .md2n-figure, .md2n-drawing, figure, tr, pre, blockquote { break-inside: avoid; }
   a[href]:hover { text-decoration: none; }
   /* Paper cuts what passes the margin, half the outline of a shape at the edge of a full-width drawing included. */
-  .md2n-diagram { max-width: calc(100% - 2px); margin-inline: 1px; }
+  .md2n-diagram { max-width: calc(100% - 2px); margin-inline: auto; }
 }
 `;
   }

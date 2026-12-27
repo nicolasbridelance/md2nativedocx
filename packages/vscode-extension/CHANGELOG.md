@@ -5,6 +5,13 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Changed
+- **Diagrams are centred**, with space under the heading above them, and so are captions and captioned pictures, in Word,
+  LibreOffice and PDF. With your own template, its `Figure` style decides.
+
+### Fixed
+- **A warning when the text on a flowchart's links is too small to read** (below 6 pt), not only when its boxes are.
+
 ## [0.34.0] — 2026-12-27
 
 ### Added

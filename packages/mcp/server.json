@@ -9,12 +9,12 @@
     "source": "github",
     "subfolder": "packages/mcp"
   },
-  "version": "0.15.5",
+  "version": "0.15.6",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@md2nativedocx/mcp",
-      "version": "0.15.5",
+      "version": "0.15.6",
       "transport": {
         "type": "stdio"
       },
