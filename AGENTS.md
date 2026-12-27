@@ -211,6 +211,7 @@ All of these exist; `TESTING.md` says which ones CI runs and when:
 | `npm run lint` | ESLint, including `eslint-plugin-security` (see Security section) |
 | `npm run test --workspaces` | unit + golden-file tests (spec §9) |
 | `npm run test:fuzz -w packages/core` | property-based tests on the parser/translator boundary |
+| `npm run test:roundtrip` | Markdown → `.docx` → Markdown on `test-corpus/roundtrip/`, the documents and every official Mermaid example, compared with the scope recorded in `expected.json` (Pandoc at the version CI pins) |
 | `npm run test:visual` | LibreOffice-headless render + pixel-diff regression (spec §9) |
 | `npm run test:oxml-validate` | Open XML **schema** validation against generated `.docx` files (`.NET` SDK required) — see "Diagnosing 'Word won't open the file'" below |
 | `npm run test:drawio` | every flowchart, class, state, ER and sequence diagram of the visual corpus and of `test-corpus/drawio/` opened in real draw.io (app.diagrams.net, in a headless Edge or Chrome the script starts): every cell kept, every shape known, every connector attached and following a moved shape, containers carrying their contents, no live HTML; screenshots for review (manual) |
@@ -222,7 +223,7 @@ All of these exist; `TESTING.md` says which ones CI runs and when:
 | `npm run test:site-offline` | the promise of the home and enterprise pages: the built site loaded in a headless browser, its server stopped, then a `.docx`, a `.pptx` and an `.odt` made; no request carries the text (manual; run it when what the pages load changes) |
 | `npm run judge:ui` | asks three vision models, through OpenRouter, whether the built site is understood: what they expect of each click, then what really happened. An opinion to check, no pass or fail (manual; needs `OPENROUTER_API_KEY`, costs about $0.05; sends only screenshots of the public site). `-- --pane`: the Word add-in's pane, in a stand-in for Word |
 
-See `TESTING.md` for the full picture: why testing is split into nine chapters, what each one
+See `TESTING.md` for the full picture: why testing is split into ten chapters, what each one
 actually catches that the others can't, and where each one lives on disk — this table is just
 the commands.
 

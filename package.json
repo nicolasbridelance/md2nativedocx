@@ -18,6 +18,7 @@
     "test": "npm run test --workspaces",
     "test:ci": "npm run test:ci --workspaces",
     "test:fuzz": "npm run test:fuzz -w packages/core",
+    "test:roundtrip": "node scripts/test-roundtrip.mjs",
     "test:visual": "node scripts/test-visual.mjs",
     "test:visual:update-baseline": "node scripts/test-visual.mjs --update-baseline",
     "test:oxml-validate": "node scripts/test-oxml-validate.mjs",

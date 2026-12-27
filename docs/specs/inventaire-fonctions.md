@@ -132,6 +132,7 @@ Relevé le 2026-12-17. Rien de tout cela n'est promis sur le site. Suite donnée
 | Images du document enregistrées à côté du Markdown (PNG, JPEG, GIF, WebP, BMP) ; sur le site, un `.zip` | S V C | Nous | |
 | **Fusion des retouches de Word dans le Markdown d'origine** : ce que personne n'a touché garde votre texte au caractère près, une boîte renommée devient la plus petite modification du Mermaid, ce qui ne passe pas est listé avec sa ligne | V C | Nous | oui |
 | **Coller du Word en Markdown** (un passage copié dans Word) | S V | Nous | |
+| Aller-retour vérifié à chaque envoi de code, construction par construction (`test-corpus/roundtrip/REPORT.md`) | S V W C | Nous | |
 | Ce qui n'a pas été gardé tel quel est toujours dit (liens, images, dessins) | S V W C | Nous | |
 | Fichiers hostiles ou énormes refusés ou demandés (50 Mo / 200 Mo, bombes zip) | S V C | Nous | |
 

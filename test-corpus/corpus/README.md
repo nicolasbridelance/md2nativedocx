@@ -99,7 +99,7 @@ tolérance de parsing plus permissive (ex. URL avec espace non échappé) — pa
 couverture.
 
 **Le vrai trou, trouvé en testant manuellement plutôt que via CommonMark** : le HTML brut
-(`<img>`, `<br/>`, `<div>`, `<strong>` en HTML, etc.) est **silencieusement supprimé** dans le
+(`<img>`, `<div>`, `<strong>` en HTML, etc. ; `<br>` est lu comme un saut de ligne depuis le 2026-12-27, `equations.lua`) est **silencieusement supprimé** dans le
 `.docx` — aucune erreur, aucun warning. Le writer docx de Pandoc n'a pas d'équivalent OOXML pour
 du HTML arbitraire (contrairement à ses writers html/pdf). C'est une limitation de Pandoc, pas un
 choix de scope de ce projet (cahier des charges §2) — mais elle mérite d'être connue car le HTML

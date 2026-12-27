@@ -1,0 +1,77 @@
+<!-- case: table -->
+| Name | Role |
+|---|---|
+| Ada | Author |
+| Alan | Reader |
+
+<!-- case: table-alignment -->
+| Left | Centre | Right |
+|:---|:---:|---:|
+| a | b | 1 |
+| c | d | 20 |
+
+<!-- case: table-formatting -->
+| Item | Note |
+|---|---|
+| **bold** | `code` |
+| *italic* | [link](https://example.org) |
+
+<!-- case: table-empty-cells -->
+| A | B | C |
+|---|---|---|
+| 1 |  | 3 |
+|  | 2 |  |
+
+<!-- case: table-pipe-in-cell -->
+| Expression | Meaning |
+|---|---|
+| a \| b | or |
+
+<!-- case: table-single-column -->
+| Only |
+|---|
+| one |
+| two |
+
+<!-- case: table-long-cells -->
+| Topic | Explanation |
+|---|---|
+| Storage | The documents stay on the computer of the person who converts them, and nothing is ever sent to a server of any kind. |
+| Format | The file is a Word document like any other, which can be opened, changed and sent back by people who have never heard of Markdown. |
+
+<!-- case: table-caption -->
+| A | B |
+|---|---|
+| 1 | 2 |
+
+: The results.
+
+<!-- case: table-without-header -->
+|   |   |
+|---|---|
+| a | b |
+| c | d |
+
+<!-- case: table-line-break-in-cell -->
+| A | B |
+|---|---|
+| one<br>two | 2 |
+
+<!-- case: table-grid-several-lines -->
++-------+-------------+
+| A     | B           |
++=======+=============+
+| one   | - first     |
+|       | - second    |
++-------+-------------+
+
+<!-- case: two-tables -->
+| A | B |
+|---|---|
+| 1 | 2 |
+
+Between.
+
+| C | D |
+|---|---|
+| 3 | 4 |

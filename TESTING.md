@@ -3,9 +3,9 @@
 > This file exists because the test directory grew by successive additions rather than by
 > design, and that ended up being confusing — see `docs/history/TODO_ARCHIVE.md` (2026-08-07) for the history of
 > that finding and the cleanup that followed. This document gives the missing overview: the
-> project's nine test chapters, what each one guarantees, where it lives, and how to add a case.
+> project's ten test chapters, what each one guarantees, where it lives, and how to add a case.
 
-## The nine chapters
+## The ten chapters
 
 | # | Chapter | Where | Automated | What it guarantees |
 |---|---|---|---|---|
@@ -18,6 +18,7 @@
 | 7 | [Manual Word acceptance checklist](#7-manual-word-acceptance-checklist) | `test-corpus/word-verification/` | no, manual, real Word required | spec §9 release gate: known LibreOffice-only-verified defects and a crossing-heavy adversarial case, opened and eyeballed in actual Word |
 | 8 | [Historical spikes](#8-historical-spikes) | `docs/adr/spikes/` | no, archive | evidence that motivated ADR 0001/0002 |
 | 9 | [Site accessibility](#9-site-accessibility) | `scripts/test-site-a11y.mjs` | no, manual (Edge or Chrome), plus a pass with NVDA by hand | the browser converter's site works with the keyboard, at 200 % and 400 % zoom, in Windows high contrast, and gives a screen reader names it can read |
+| 10 | [Round trip](#10-round-trip) | `test-corpus/roundtrip/`, `scripts/test-roundtrip.mjs` | yes, on every push | Markdown → `.docx` → Markdown gives back the same document, on a scope recorded case by case |
 
 Commands: see `AGENTS.md` → "Build, test, lint" for the `npm run ...` list.
 
@@ -57,6 +58,9 @@ Each chapter answers a question none of the others can answer alone:
 - Chapter 9 is about the **site**, not the documents: the unit tests of `packages/web` check what the
   page computes, never whether someone on a keyboard, at 400 % zoom, in high contrast or with a screen
   reader can use it. Its first run found 13 such defects that all 192 unit tests passed over.
+- Chapter 10 is the only one that goes there **and back**: the others check each direction on what we thought to
+  assert. Its first run found a horizontal rule coming back as `[drawing]`, a diagram's title doubled at each trip and
+  words glued where a `<br>` stood, none of which any of the CLI's tests had seen.
 
 ## 1. Unit
 
@@ -302,6 +306,16 @@ what was heard in `docs/specs/audit-site-2026-12.md` §4.3.
 its server, then opens the converter and makes a `.docx`, a `.pptx` and an `.odt` of a text never seen before. It
 fails when one is not made, when a request goes to another site, or when a request has a body or holds the text. Run
 it before a change to what the pages load. It does not cover the PDF, which goes through the browser's print window.
+
+## 10. Round trip
+
+`npm run test:roundtrip` (since 2026-12-27; `npm run build:vendored` first) converts each case to `.docx` and back and
+compares Pandoc's reading of both texts. Its corpus, what counts as the same document and how to add a case:
+[`test-corpus/roundtrip/README.md`](test-corpus/roundtrip/README.md); what comes back and what does not:
+[`REPORT.md`](test-corpus/roundtrip/REPORT.md). `-- --part text` takes some twenty seconds, `diagrams` about a minute.
+
+It fails when a case is no longer what `expected.json` records, better or worse. The record holds for the Pandoc
+version CI pins: another one may read or write a construct otherwise (`MD2NATIVEDOCX_PANDOC_PATH` names the one to use).
 
 ## Is the site understood? (not a test)
 

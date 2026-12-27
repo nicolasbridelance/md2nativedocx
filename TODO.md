@@ -198,9 +198,18 @@ son périmètre. Ne pas l'attaquer ni se définir contre lui, mais ne pas lui la
 word » : les pages de conversion Mermaid et PlantUML restent parmi les plus soignées du site. Les diagrammes
 sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 
-- [ ] **Test de conformance aller-retour**, préalable à la promesse : Markdown → `.docx` → Markdown sur le
-  corpus public, en CI, comparé au texte d'origine. Ce qu'il couvre définit le périmètre de la bijection ;
-  une page du site (et `docs/coverage.md`) le dit, avec ce qui est accepté et toléré au-delà.
+- [x] **Test de conformance aller-retour** (2026-12-27) : `npm run test:roundtrip`, en CI, 305 allers-retours dont 260
+  rendent le même document. Périmètre et restes : `test-corpus/roundtrip/REPORT.md`.
+- [ ] **Élargir le périmètre de l'aller-retour**, par ordre d'utilité (chaque ligne est un cas du rapport) :
+  1. langage des blocs de code (```` ```python ```` revient sans langage, tout document technique est touché) ;
+  2. liste, tableau, diagramme ou code dans un élément de liste ou une citation, citations imbriquées ;
+  3. légende de tableau sans identifiant, listes à lettres, listes aérées ;
+  4. en-tête YAML : `lang`, `dir`, `abstract`, `headertext`, `footertext`, `lot` seul ;
+  5. diagramme que le moteur ne sait pas dessiner (carte de Wardley vide) : sa source n'est pas gardée.
+  À vérifier aussi : que chaque perte est annoncée (principe 1 de VISION.md), le rapport ne le dit pas.
+- [ ] **Page du périmètre** sur le site et dans `docs/coverage.md` : ce qui revient à l'identique, ce qui est toléré.
+- [ ] **CLI publiée sur npm : 1,3 s perdue par diagramme** (mesuré le 2026-12-27 sous Windows) : le pont relit les 200
+  modules de `core` à chaque diagramme. Regroupé en un fichier, comme dans l'extension et le plugin : 0,25 s au lieu de 1,5 s.
 - [ ] **Titre et promesse de l'accueil**, sept langues (arabe compris) : *Markdown ⇄ Word, sans rien perdre* (décidé le
   2026-12-16), adossé au test ci-dessus et à la page du périmètre ; d'ici là, *Le même document, en Markdown
   et en Word*. Les diagrammes modifiables en preuve dans le sous-titre, juste sous le titre. Garder la requête

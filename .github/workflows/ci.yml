@@ -137,6 +137,37 @@ jobs:
       - name: Tests that run Pandoc (cli, pandoc-filter, mcp)
         run: npm run test --workspace=@md2nativedocx/cli --workspace=@md2nativedocx/pandoc-filter --workspace=@md2nativedocx/mcp
 
+  # VISION.md, principle 1: Markdown -> .docx -> Markdown gives back the same document, on the scope recorded in
+  # test-corpus/roundtrip/expected.json. Two parts side by side: the diagrams, each drawn twice, take the longest.
+  roundtrip:
+    name: Round trip (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [text, diagrams]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Pandoc (pinned, same as the other jobs)
+        uses: r-lib/actions/setup-pandoc@v2
+        with:
+          pandoc-version: '3.15'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build:vendored
+
+      - name: Markdown to Word and back
+        run: npm run test:roundtrip -- --part ${{ matrix.part }}
+
   # 2026-09-08: the build-test job above has always run on ubuntu-latest only.
   # That gap is exactly how a universal, on-by-default Windows export failure
   # (unzip/zip absent from stock Windows) and a separate Windows-only .vsix
