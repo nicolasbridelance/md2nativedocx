@@ -17,6 +17,12 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-27 (third): code blocks through Word, and a faster CLI
+
+npm: pandoc-filter 0.20.0, cli and `md2nativedocx` 0.29.0, mcp 0.15.7 (core 0.16.1 and pptx 0.14.3 unchanged); extension 0.36.0,
+Obsidian 0.1.8, plugin 0.29.0. A code block keeps its language through Word, `<br>` breaks the line, and the npm package
+carries the bridge as one file (`packages/pandoc-filter/scripts/bundle-bridge.mjs`): about 0.5 s less per diagram on Windows.
+
 ## Released 2026-12-27: draw.io files to Word and LibreOffice
 
 npm: core 0.16.0, pandoc-filter 0.18.3, pptx 0.14.2, cli and `md2nativedocx` 0.27.0, mcp 0.15.5; extension 0.34.0, plugin 0.27.0 (Obsidian
