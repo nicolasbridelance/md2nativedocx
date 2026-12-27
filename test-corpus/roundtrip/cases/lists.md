@@ -129,3 +129,75 @@ Other term
 - **Bold**: text
 - `code`: text
 - [link](https://example.org)
+
+<!-- case: item-with-diagram -->
+1. The process:
+
+    ```mermaid
+    flowchart LR
+      A --> B
+    ```
+
+    What it means.
+
+2. Next.
+
+<!-- case: item-with-callout -->
+1. Before you start:
+
+    > [!WARNING]
+    > Save your work.
+    >
+    > - twice
+
+2. Go.
+
+<!-- case: nested-item-with-table -->
+- Outer:
+    - Inner:
+
+        | A | B |
+        |---|---|
+        | 1 | 2 |
+
+    - Next inner.
+
+    | C | D |
+    |---|---|
+    | 3 | 4 |
+
+- Next outer.
+
+<!-- case: item-with-everything -->
+1. All of it:
+
+    ```mermaid
+    flowchart LR
+      A --> B
+    ```
+
+    ```mermaid
+    flowchart LR
+      C --> D
+    ```
+
+    | A | B |
+    |---|---|
+    | 1 | 2 |
+
+    ```bash
+    npm install
+    ```
+
+    > A quotation.
+    >
+    > - with a list
+
+2. Next.
+
+<!-- case: item-starting-with-table -->
+- | A | B |
+  |---|---|
+  | 1 | 2 |
+
+- Next.

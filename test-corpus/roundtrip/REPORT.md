@@ -4,14 +4,14 @@ Written by `npm run test:roundtrip -- --write`; do not edit. What the columns me
 
 | Group | Same text | Same document, written another way | Changed |
 |---|---:|---:|---:|
-| added-by-md2nativedocx | 7 | 6 | 4 |
+| added-by-md2nativedocx | 7 | 7 | 3 |
 | code-math | 8 | 9 | 0 |
 | document | 1 | 2 | 8 |
 | headings | 5 | 1 | 2 |
 | links-notes-pictures | 9 | 3 | 0 |
-| lists | 4 | 12 | 5 |
+| lists | 4 | 17 | 5 |
 | tables | 0 | 9 | 3 |
-| text | 17 | 10 | 7 |
+| text | 22 | 12 | 5 |
 | documents | 0 | 2 | 1 |
 | site | 20 | 18 | 4 |
 | mermaid | 0 | 120 | 2 |
@@ -21,14 +21,14 @@ Written by `npm run test:roundtrip -- --write`; do not edit. What the columns me
 
 Each of these comes back as the same document, and CI fails if one no longer does.
 
-- **added-by-md2nativedocx**: callout-note, callout-all-github, callout-paragraphs-and-list, critic-insertion, critic-deletion, critic-substitution, critic-comment, critic-highlight-comment, figure-diagram-caption, table-caption-numbered, diagram-flowchart, diagram-between-paragraphs, diagram-plantuml
+- **added-by-md2nativedocx**: callout-note, callout-all-github, callout-paragraphs-and-list, critic-insertion, critic-deletion, critic-substitution, critic-comment, critic-highlight-comment, figure-diagram-caption, table-caption-numbered, diagram-flowchart, diagram-between-paragraphs, diagram-plantuml, diagram-in-list
 - **code-math**: code-block, code-block-language, code-block-empty-lines, code-block-unknown-language, code-block-indented, code-block-with-fence, code-block-special-characters, code-block-tabs, math-inline, math-display, math-fraction-sum, math-matrix, math-greek, math-fence, code-blocks-in-a-row, code-block-language-with-symbols, code-block-empty
 - **document**: title-block, title-block-several-authors, title-with-colon
 - **headings**: levels-1-to-6, heading-with-formatting, heading-underlined-syntax, same-heading-twice, heading-with-accents, internal-link
 - **links-notes-pictures**: link, link-bare, link-email, link-title, link-formatted, link-reference, link-relative, footnote, footnote-named, footnote-inline, footnotes-several, footnote-paragraphs
-- **lists**: bullets, bullets-star, numbers, numbers-start, numbers-parenthesis, nested-bullets, nested-three-levels, nested-mixed, item-with-paragraphs, item-with-code, item-with-quote, tasks, two-lists, numbered-lists-restart, numbered-list-continues, list-with-formatting
+- **lists**: bullets, bullets-star, numbers, numbers-start, numbers-parenthesis, nested-bullets, nested-three-levels, nested-mixed, item-with-paragraphs, item-with-code, item-with-quote, item-with-table, tasks, two-lists, numbered-lists-restart, numbered-list-continues, list-with-formatting, item-with-diagram, item-with-callout, nested-item-with-table, item-with-everything
 - **tables**: table, table-alignment, table-formatting, table-empty-cells, table-pipe-in-cell, table-single-column, table-long-cells, table-without-header, two-tables
-- **text**: paragraphs, wrapped-paragraph, bold, italic, bold-italic, bold-holding-italic, underscore-emphasis, strikethrough, inline-code, inline-code-special, highlight, hard-break-backslash, hard-break-spaces, special-characters, escaped-characters, snake-case-and-numbers, dashes-and-ellipsis, typed-dashes, non-breaking-space, french, chinese, arabic, russian, horizontal-rule, block-quote, block-quote-paragraphs, line-starting-like-a-list
+- **text**: paragraphs, wrapped-paragraph, bold, italic, bold-italic, bold-holding-italic, underscore-emphasis, strikethrough, inline-code, inline-code-special, highlight, hard-break-backslash, hard-break-spaces, special-characters, escaped-characters, snake-case-and-numbers, dashes-and-ellipsis, typed-dashes, non-breaking-space, french, chinese, arabic, russian, horizontal-rule, block-quote, block-quote-paragraphs, block-quote-nested, block-quote-with-list, block-quote-with-code, block-quote-with-table, block-quote-with-diagram, block-quote-three-levels, block-quote-in-item-of-quote, line-starting-like-a-list
 
 ## Outside the scope
 
@@ -66,34 +66,6 @@ Comes back as:
 > [!TIP]
 > The text.
 ```
-
-### added-by-md2nativedocx/diagram-in-list
-
-Written:
-
-````text
-1. The process:
-
-    ```mermaid
-    flowchart LR
-      A --> B
-    ```
-
-2. Next.
-````
-
-Comes back as:
-
-````text
-1.  The process:
-
-```mermaid
-flowchart LR
-  A --> B
-```
-
-1.  Next.
-````
 
 ### added-by-md2nativedocx/citation
 
@@ -362,32 +334,6 @@ Comes back as:
 - Second item.
 ```
 
-### lists/item-with-table
-
-Written:
-
-```text
-- An item:
-
-    | A | B |
-    |---|---|
-    | 1 | 2 |
-
-- Another.
-```
-
-Comes back as:
-
-```text
-- An item:
-
-| A   | B   |
-|-----|-----|
-| 1   | 2   |
-
-- Another.
-```
-
 ### lists/definition-list
 
 Written:
@@ -427,6 +373,28 @@ Comes back as:
 ```text
 1)  First example.
 2)  Second example.
+```
+
+### lists/item-starting-with-table
+
+Written:
+
+```text
+- | A | B |
+  |---|---|
+  | 1 | 2 |
+
+- Next.
+```
+
+Comes back as:
+
+```text
+| A   | B   |
+|-----|-----|
+| 1   | 2   |
+
+- Next.
 ```
 
 ### tables/table-caption
@@ -544,44 +512,6 @@ Comes back as:
 
 ```text
 Done ✅️, warning ⚠️, family 👨‍👩‍👧.
-```
-
-### text/block-quote-nested
-
-Written:
-
-```text
-> Outside.
->
-> > Inside.
-```
-
-Comes back as:
-
-```text
-> Outside.
->
-> Inside.
-```
-
-### text/block-quote-with-list
-
-Written:
-
-```text
-> A list:
->
-> - one
-> - two
-```
-
-Comes back as:
-
-```text
-> A list:
-
-- one
-- two
 ```
 
 ### text/line-block

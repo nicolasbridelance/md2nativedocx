@@ -84,6 +84,12 @@ if (once.markdown.includes('$`') || !once.markdown.includes('$n$')) fail(`inline
 const codeBlocks = '```python\nx = 1\n```\n\n```c#\nvar a;\n```\n\n```\nplain\n```\n';
 const codeBack = (await formulasIn(codeBlocks)).markdown;
 if (codeBack !== codeBlocks) fail(`code blocks changed on the way back from Word:\n${codeBack}`);
+// A list item keeps its table and its diagram, a quotation its list and the quotation inside it (codeblocks.lua, word-nesting.mjs).
+const nested = '1.  One:\n\n    | A   | B   |\n    |-----|-----|\n    | 1   | 2   |\n\n    ```mermaid\n    flowchart LR\n      A --> B\n    ```\n\n2.  Two.\n\n> Said:\n>\n> - a\n> - b\n>\n> > Inside.\n';
+const nestedBack = (await formulasIn(nested)).markdown;
+// The diagram is read from its drawing here, with ids of its own: only its place counts.
+const placeOnly = (/** @type {string} */ text) => text.replace(/(    ```mermaid\n)(?: {4}(?!```).*\n)+/, '$1');
+if (placeOnly(nestedBack) !== placeOnly(nested)) fail(`blocks left their list item or quotation on the way back from Word:\n${nestedBack}`);
 // Citations: citeproc from `references:`, the bibliography file the document names not read (with a warning).
 if (!documentXml.includes('(Lamport 1986)') || !documentXml.includes('A Document Preparation System')) fail('citation not resolved');
 if (!result.warnings.some((w) => w.includes('not-read.bib'))) fail('no warning for the bibliography file not read');

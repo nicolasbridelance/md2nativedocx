@@ -189,8 +189,8 @@ export const CITATIONS_FILTER = 'citations.lua';
 export const EQUATIONS_FILTER = 'equations.lua';
 
 /**
- * The code block filter, the CLI's `codeblocks.lua`: each block's language and start, kept in the `.docx` for the way
- * back. Only when the `.docx` is written.
+ * The code block filter, the CLI's `codeblocks.lua`: each block's language and start, and what a list item or a
+ * quotation holds, kept in the `.docx` for the way back. Only when the `.docx` is written.
  */
 export const CODE_FILTER = 'codeblocks.lua';
 

@@ -32,6 +32,8 @@
  *   Markdown → Word direction turns into those paragraphs again ({@link BODY_METADATA});
  * - a callout table this project wrote comes back as a GitHub alert, `> [!NOTE]` (`word-callouts.mjs`);
  * - a code block is fenced, with its language when this project wrote the document (`word-code.mjs`);
+ * - a table, a drawing or a callout stays in its list item, and a quotation keeps the list, code or quotation inside it,
+ *   when this project wrote the document (`word-nesting.mjs`);
  * - this project's numbered captions and cross-references come back in crossrefs.lua's syntax, `@fig:x`
  *   (`word-crossrefs.mjs`);
  * - tracked changes and comments come back as CriticMarkup (`{++ ++}`, `{-- --}`, `{>> <<}`), counted, the
@@ -48,6 +50,7 @@ import { withDollarMath } from './word-math.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
 import { withCalloutMarkers, withCallouts } from './word-callouts.mjs';
 import { withCodeLanguages, withCodeMarkers } from './word-code.mjs';
+import { withNesting, withNestingMarkers } from './word-nesting.mjs';
 import { tableCaptionNumbers, withCaptionLinks, withCrossReferences, withoutCaptionLinks } from './word-crossrefs.mjs';
 import { pictureTargets, withoutSvgTwins, withPictureCaptions } from './word-pictures.mjs';
 import { mermaidFromSmartArt } from './word-smartart.mjs';
@@ -653,6 +656,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   let diagrams = new Map();
   let calloutPrefix = '';
   let codePrefix = '';
+  let nestingPrefix = '';
   // Tables of figures first: they are `TOC` fields too, and come back as `lof`/`lot`, not as a list of links.
   const figureLists = withoutTablesOfFigures(given);
   const parts = (options.merge ? withoutTableOfContents(figureLists.parts) : withTableOfContentsAsList(figureLists.parts)).map((p) => {
@@ -667,7 +671,10 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     if (options.merge) return { ...p, data: marked.xml };
     const code = withCodeMarkers(marked.xml);
     codePrefix = code.prefix;
-    return { ...p, data: code.xml };
+    const styles = given.find((part) => part.name === 'word/styles.xml')?.data;
+    const nesting = withNestingMarkers(code.xml, typeof styles === 'string' ? styles : '');
+    nestingPrefix = nesting.prefix;
+    return { ...p, data: nesting.xml };
   });
   // `track-changes: all`: revisions and comments come as spans, written as CriticMarkup below (Pandoc's default
   // would accept every revision and drop every comment, silently).
@@ -687,7 +694,9 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const created = new Set();
   // CriticMarkup and callouts after `sanitize`, which drops raw inlines: their delimiters are raw Markdown. Callouts
   // before the cells are flattened, which would otherwise count each callout as a table of several lines.
-  const clean = sanitize(codePrefix ? withCodeLanguages(JSON.parse(read.stdout), codePrefix) : JSON.parse(read.stdout), report, options.pictures ? pictureTargets(given, options.pictures) : () => null);
+  const tree = JSON.parse(read.stdout);
+  if (nestingPrefix) tree.blocks = withNesting(tree.blocks, nestingPrefix);
+  const clean = sanitize(codePrefix ? withCodeLanguages(tree, codePrefix) : tree, report, options.pictures ? pictureTargets(given, options.pictures) : () => null);
   const read_ = withCriticMarkup(options.pictures ? withPictureCaptions(clean) : clean, report);
   const withDiagrams = withMermaidBlocks(calloutPrefix ? withCallouts(read_, calloutPrefix) : read_, diagrams, report, created);
   // Captions and references once the diagrams are blocks, each caption written as one line of Markdown by Pandoc.

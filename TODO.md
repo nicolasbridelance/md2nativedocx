@@ -198,17 +198,23 @@ son périmètre. Ne pas l'attaquer ni se définir contre lui, mais ne pas lui la
 word » : les pages de conversion Mermaid et PlantUML restent parmi les plus soignées du site. Les diagrammes
 sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 
-- [x] **Test de conformance aller-retour** (2026-12-27) : `npm run test:roundtrip`, en CI, 308 allers-retours dont 272
+- [x] **Test de conformance aller-retour** (2026-12-27) : `npm run test:roundtrip`, en CI, 318 allers-retours dont 285
   rendent le même document. Périmètre et restes : `test-corpus/roundtrip/REPORT.md`.
 - [ ] **Élargir le périmètre de l'aller-retour**, par ordre d'utilité (chaque ligne est un cas du rapport) :
   1. ~~langage des blocs de code~~ (fait le 2026-12-27, `codeblocks.lua` et `word-code.mjs` : un signet masqué par bloc ;
      deux blocs qui se suivent ne sont plus fusionnés). Reste : les attributs (`.numberLines`, `startFrom`), et un
      collage de Word, dont le HTML n'est pas lu pour ces signets ;
-  2. liste, tableau, diagramme ou code dans un élément de liste ou une citation, citations imbriquées ;
+  2. ~~liste, tableau, diagramme ou code dans un élément de liste ou une citation, citations imbriquées~~ (fait le
+     2026-12-27, même filtre et `word-nesting.mjs` : un signet masqué par bloc imbriqué ; vérifié après modification et
+     enregistrement dans Word). Restent : un élément qui **commence** par un tableau ou un diagramme, que Word montre sans
+     puce ni numéro (à l'écriture, Pandoc) ; une liste ou une citation dans un encadré ou une cellule ; la fusion
+     (ADR 0015), qui ignore ces signets comme ceux du code ;
   3. légende de tableau sans identifiant, listes à lettres, listes aérées ;
   4. en-tête YAML : `lang`, `dir`, `abstract`, `headertext`, `footertext`, `lot` seul ;
   5. diagramme que le moteur ne sait pas dessiner (carte de Wardley vide) : sa source n'est pas gardée.
   À vérifier aussi : que chaque perte est annoncée (principe 1 de VISION.md), le rapport ne le dit pas.
+- [ ] **Tableau dans un élément de liste** : il dépasse la marge droite de la page dans Word (largeur 100 % plus le retrait
+  de l'élément ; vu le 2026-12-27 dans Word, Pandoc 3.15).
 - [ ] **Page du périmètre** sur le site et dans `docs/coverage.md` : ce qui revient à l'identique, ce qui est toléré.
 - [ ] **Titre et promesse de l'accueil**, sept langues (arabe compris) : *Markdown ⇄ Word, sans rien perdre* (décidé le
   2026-12-16), adossé au test ci-dessus et à la page du périmètre ; d'ici là, *Le même document, en Markdown

@@ -113,6 +113,46 @@ After.
 > - one
 > - two
 
+<!-- case: block-quote-with-code -->
+> Run:
+>
+> ```bash
+> npm install
+> ```
+
+<!-- case: block-quote-with-table -->
+> The results:
+>
+> | A | B |
+> |---|---|
+> | 1 | 2 |
+>
+> As said.
+
+<!-- case: block-quote-with-diagram -->
+> The process:
+>
+> ```mermaid
+> flowchart LR
+>   A --> B
+> ```
+
+<!-- case: block-quote-three-levels -->
+> One.
+>
+> > Two.
+> >
+> > > Three.
+>
+> One again.
+
+<!-- case: block-quote-in-item-of-quote -->
+> 1. An item:
+>
+>     > quoted there
+>
+> 2. Next.
+
 <!-- case: line-block -->
 | Roses are red,
 |   violets are blue.
