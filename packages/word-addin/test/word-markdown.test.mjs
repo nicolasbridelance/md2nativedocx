@@ -93,7 +93,7 @@ test('a link that could run code keeps its text and loses its target; raw HTML i
   const { report } = markdownFromWord(convert, flat(''));
   assert.equal(report.unsafeLinks, 2);
   const written = calls[1];
-  assert.equal(written.options.to, 'gfm-raw_html+yaml_metadata_block');
+  assert.equal(written.options.to, 'gfm-raw_html+yaml_metadata_block+fancy_lists');
   assert.match(written.stdin, /https:\/\/example.com/);
   assert.match(written.stdin, /#part/);
   assert.doesNotMatch(written.stdin, /javascript|data:text|<script>/i);

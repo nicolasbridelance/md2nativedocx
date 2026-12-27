@@ -9,8 +9,8 @@ Written by `npm run test:roundtrip -- --write`; do not edit. What the columns me
 | document | 1 | 2 | 8 |
 | headings | 5 | 1 | 2 |
 | links-notes-pictures | 9 | 3 | 0 |
-| lists | 4 | 17 | 5 |
-| tables | 0 | 9 | 3 |
+| lists | 5 | 24 | 3 |
+| tables | 0 | 12 | 2 |
 | text | 22 | 12 | 5 |
 | documents | 0 | 2 | 1 |
 | site | 20 | 18 | 4 |
@@ -26,8 +26,8 @@ Each of these comes back as the same document, and CI fails if one no longer doe
 - **document**: title-block, title-block-several-authors, title-with-colon
 - **headings**: levels-1-to-6, heading-with-formatting, heading-underlined-syntax, same-heading-twice, heading-with-accents, internal-link
 - **links-notes-pictures**: link, link-bare, link-email, link-title, link-formatted, link-reference, link-relative, footnote, footnote-named, footnote-inline, footnotes-several, footnote-paragraphs
-- **lists**: bullets, bullets-star, numbers, numbers-start, numbers-parenthesis, nested-bullets, nested-three-levels, nested-mixed, item-with-paragraphs, item-with-code, item-with-quote, item-with-table, tasks, two-lists, numbered-lists-restart, numbered-list-continues, list-with-formatting, item-with-diagram, item-with-callout, nested-item-with-table, item-with-everything
-- **tables**: table, table-alignment, table-formatting, table-empty-cells, table-pipe-in-cell, table-single-column, table-long-cells, table-without-header, two-tables
+- **lists**: bullets, bullets-star, numbers, numbers-start, letters, numbers-parenthesis, nested-bullets, nested-three-levels, nested-mixed, loose-list, item-with-paragraphs, item-with-code, item-with-quote, item-with-table, tasks, two-lists, numbered-lists-restart, numbered-list-continues, letters-roman-parentheses, letters-nested, loose-numbers, loose-holding-tight, tight-holding-loose, nested-item-with-callout, list-with-formatting, item-with-diagram, item-with-callout, nested-item-with-table, item-with-everything
+- **tables**: table, table-alignment, table-formatting, table-empty-cells, table-pipe-in-cell, table-single-column, table-long-cells, table-caption, table-caption-formatted, table-caption-in-list, table-without-header, two-tables
 - **text**: paragraphs, wrapped-paragraph, bold, italic, bold-italic, bold-holding-italic, underscore-emphasis, strikethrough, inline-code, inline-code-special, highlight, hard-break-backslash, hard-break-spaces, special-characters, escaped-characters, snake-case-and-numbers, dashes-and-ellipsis, typed-dashes, non-breaking-space, french, chinese, arabic, russian, horizontal-rule, block-quote, block-quote-paragraphs, block-quote-nested, block-quote-with-list, block-quote-with-code, block-quote-with-table, block-quote-with-diagram, block-quote-three-levels, block-quote-in-item-of-quote, line-starting-like-a-list
 
 ## Outside the scope
@@ -301,39 +301,6 @@ Comes back as:
 Text.
 ```
 
-### lists/letters
-
-Written:
-
-```text
-a. first
-b. second
-```
-
-Comes back as:
-
-```text
-1.  first
-2.  second
-```
-
-### lists/loose-list
-
-Written:
-
-```text
-- First item.
-
-- Second item.
-```
-
-Comes back as:
-
-```text
-- First item.
-- Second item.
-```
-
 ### lists/definition-list
 
 Written:
@@ -371,8 +338,9 @@ Written:
 Comes back as:
 
 ```text
-1)  First example.
-2)  Second example.
+(1) First example.
+
+(2) Second example.
 ```
 
 ### lists/item-starting-with-table
@@ -395,28 +363,6 @@ Comes back as:
 | 1   | 2   |
 
 - Next.
-```
-
-### tables/table-caption
-
-Written:
-
-```text
-| A | B |
-|---|---|
-| 1 | 2 |
-
-: The results.
-```
-
-Comes back as:
-
-```text
-| A   | B   |
-|-----|-----|
-| 1   | 2   |
-
-The results.
 ```
 
 ### tables/table-line-break-in-cell

@@ -111,6 +111,67 @@ Between.
 3. c
 4. d
 
+<!-- case: letters-roman-parentheses -->
+A) first
+B) second
+
+Between.
+
+iv. fourth
+v. fifth
+
+Between.
+
+(1) one
+(2) two
+
+<!-- case: letters-nested -->
+1. first
+    a. detail
+    b. other detail
+        i. finer
+        ii. finer still
+2. second
+
+<!-- case: loose-numbers -->
+1. First item.
+
+2. Second item, **bold**.
+
+3. *Third* item.
+
+<!-- case: loose-holding-tight -->
+- First item.
+    - tight
+    - still tight
+
+- Second item.
+
+<!-- case: tight-holding-loose -->
+- [ ] to do
+- [x] done
+
+Between.
+
+a. First.
+
+b. Second.
+
+<!-- case: nested-item-with-callout -->
+1. First.
+
+    - Deeper:
+
+        > [!WARNING] Mind this
+        > A paragraph.
+        >
+        > - a list
+        > - in it
+
+    - Next.
+
+2. Second.
+
 <!-- case: definition-list -->
 Term
 

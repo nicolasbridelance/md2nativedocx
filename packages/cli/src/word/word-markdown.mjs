@@ -45,7 +45,7 @@
 import { bodyParagraphTexts } from './word-paragraphs.mjs';
 import { withTableOfContentsAsList, withoutTableOfContents, withoutTablesOfFigures } from './word-toc.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
-import { withTightLists } from './word-lists.mjs';
+import { withListMarkers, withMarkedLists, withTableCaptions, withTightLists } from './word-lists.mjs';
 import { withDollarMath } from './word-math.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
 import { withCalloutMarkers, withCallouts } from './word-callouts.mjs';
@@ -657,6 +657,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   let calloutPrefix = '';
   let codePrefix = '';
   let nestingPrefix = '';
+  let listPrefix = '';
   // Tables of figures first: they are `TOC` fields too, and come back as `lof`/`lot`, not as a list of links.
   const figureLists = withoutTablesOfFigures(given);
   const parts = (options.merge ? withoutTableOfContents(figureLists.parts) : withTableOfContentsAsList(figureLists.parts)).map((p) => {
@@ -671,8 +672,14 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     if (options.merge) return { ...p, data: marked.xml };
     const code = withCodeMarkers(marked.xml);
     codePrefix = code.prefix;
-    const styles = given.find((part) => part.name === 'word/styles.xml')?.data;
-    const nesting = withNestingMarkers(code.xml, typeof styles === 'string' ? styles : '');
+    const textOf = (/** @type {string} */ name) => {
+      const data = given.find((part) => part.name === name)?.data;
+      return typeof data === 'string' ? data : '';
+    };
+    const styles = textOf('word/styles.xml');
+    const lists = withListMarkers(code.xml, styles, textOf('word/numbering.xml'));
+    listPrefix = lists.prefix;
+    const nesting = withNestingMarkers(lists.xml, styles);
     nestingPrefix = nesting.prefix;
     return { ...p, data: nesting.xml };
   });
@@ -696,6 +703,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   // before the cells are flattened, which would otherwise count each callout as a table of several lines.
   const tree = JSON.parse(read.stdout);
   if (nestingPrefix) tree.blocks = withNesting(tree.blocks, nestingPrefix);
+  withMarkedLists(tree.blocks, listPrefix);
   const clean = sanitize(codePrefix ? withCodeLanguages(tree, codePrefix) : tree, report, options.pictures ? pictureTargets(given, options.pictures) : () => null);
   const read_ = withCriticMarkup(options.pictures ? withPictureCaptions(clean) : clean, report);
   const withDiagrams = withMermaidBlocks(calloutPrefix ? withCallouts(read_, calloutPrefix) : read_, diagrams, report, created);
@@ -710,14 +718,15 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, typeof main?.data === 'string' ? tableCaptionNumbers(main.data) : undefined);
   // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
   const ast = /** @type {{ meta: Record<string, unknown> }} */ (
-    withDollarMath(withTightLists(withRawFences(withSingleLineCells(numbered, report, options.merge))))
+    withDollarMath(withTightLists(withRawFences(withSingleLineCells(withTableCaptions(numbered, listPrefix), report, options.merge))))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   for (const key of /** @type {const} */ (['lof', 'lot'])) if (figureLists[key]) ast.meta[key] = { t: 'MetaBool', c: true };
   // `-raw_html`: Markdown that stays Markdown, no HTML a viewer could run; `wrap: none`: one line per paragraph;
+  // `fancy_lists`: a list keeps the marker `withMarkedLists` left it, every other one being numbered;
   // `standalone` with `yaml_metadata_block`: the metadata kept above as front matter, nothing when there is none.
   const written = convert(
-    { from: 'json', to: 'gfm-raw_html+yaml_metadata_block', wrap: 'none', standalone: true },
+    { from: 'json', to: 'gfm-raw_html+yaml_metadata_block+fancy_lists', wrap: 'none', standalone: true },
     JSON.stringify(ast),
   );
   return { markdown: written.stdout, report, ...(paragraphs ? { paragraphs } : {}), ...(options.merge ? { drawings } : {}) };

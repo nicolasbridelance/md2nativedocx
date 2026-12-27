@@ -21,6 +21,8 @@
  * `partsFromFlatOpc()` (no document type, no entity declaration).
  */
 
+import { xmlText } from './mermaid-text.mjs';
+
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
 /** Character data back to text: the five named entities and numeric references. @param {string} text */
@@ -64,4 +66,15 @@ export function bodyParagraphTexts(documentXml) {
     }
   }
   return texts;
+}
+
+/**
+ * The ids of the paragraph styles that have one of these names, in lower case. Word translates a style's id with its
+ * interface, never its name.
+ * @param {string} styles `word/styles.xml` @param {ReadonlySet<string>} names @returns {Set<string>}
+ */
+export function styleIdsNamed(styles, names) {
+  const ids = new Set();
+  for (const m of styles.matchAll(/<w:style\b[^>]*\sw:styleId="([^"]*)"[^>]*>\s*<w:name\s+w:val="([^"]*)"/g)) if (names.has(xmlText(m[2]).toLowerCase())) ids.add(m[1]);
+  return ids;
 }

@@ -46,6 +46,34 @@
 
 : The results.
 
+<!-- case: table-caption-formatted -->
+Before.
+
+| A | B |
+|---|---|
+| 1 | 2 |
+
+: The *results* of [2026](https://example.org).
+
+| C | D |
+|---|---|
+| 3 | 4 |
+
+: Others.
+
+After.
+
+<!-- case: table-caption-in-list -->
+1. An item:
+
+    | A | B |
+    |---|---|
+    | 1 | 2 |
+
+    : The results.
+
+2. Another.
+
 <!-- case: table-without-header -->
 |   |   |
 |---|---|

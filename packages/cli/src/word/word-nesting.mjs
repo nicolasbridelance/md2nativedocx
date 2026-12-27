@@ -15,7 +15,7 @@
  * broken, duplicated or crossed with another is ignored: the content is always read, at worst outside its item.
  */
 
-import { xmlText } from './mermaid-text.mjs';
+import { styleIdsNamed } from './word-paragraphs.mjs';
 
 /** @typedef {{ t: string, c?: any }} Node */
 /** @typedef {{ xml: string, tag: string }} Sibling */
@@ -104,13 +104,6 @@ function rangesOf(siblings, isPlainText) {
 /** Pandoc's indent, in twips, for what goes on in a list item, by level: its own lists', whatever the template. */
 const INDENT = 720;
 
-/** The ids of the styles of ordinary text. @param {string} styles */
-function textStyleIds(styles) {
-  const ids = new Set();
-  for (const m of styles.matchAll(/<w:style\b[^>]*\sw:styleId="([^"]*)"[^>]*>\s*<w:name\s+w:val="([^"]*)"/g)) if (TEXT_STYLES.has(xmlText(m[2]).toLowerCase())) ids.add(m[1]);
-  return ids;
-}
-
 /**
  * `document.xml` with the content of each bookmark apart, between marker paragraphs, and the markers' prefix (`''`
  * when there is no such bookmark).
@@ -125,7 +118,7 @@ export function withNestingMarkers(xml, styles) {
   while (xml.includes(prefix)) prefix += 'X';
 
   const siblings = siblingsOf(xml.slice(start, end));
-  const textStyles = textStyleIds(styles);
+  const textStyles = styleIdsNamed(styles, TEXT_STYLES);
   const isPlainText = (/** @type {Sibling} */ s) => {
     if (s.tag !== 'w:p' || isListParagraph(s) || isIndented(s) || !/<w:t[\s>]/.test(s.xml)) return isBookmark(s);
     const style = /<w:pStyle\s+w:val="([^"]*)"/.exec(propertiesOf(s))?.[1];

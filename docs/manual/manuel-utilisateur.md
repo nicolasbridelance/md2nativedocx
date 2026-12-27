@@ -417,7 +417,8 @@ Dans l'autre sens, « Copier en Markdown » du complément Word écrit les modif
 commentaires du document dans cette même notation (sans leur auteur, que CriticMarkup ne porte pas) : on
 relit dans Word, on récupère les remarques dans le Markdown. Les encadrés y redeviennent eux aussi des
 `> [!NOTE]`, les tables des figures et des tableaux des `lof: true` et `lot: true` dans l'en-tête, et les légendes et renvois des `{#fig:…}` et `@fig:…` (avec des étiquettes tirées des légendes,
-celles d'origine n'étant pas gardées dans le `.docx`).
+celles d'origine n'étant pas gardées dans le `.docx`). Une liste écrite `a.`, `iv.` ou `(1)` garde ses repères ; une
+liste à lettres faite dans Word revient numérotée `1.`, `2.`, car GitHub affiche les lettres comme du simple texte.
 
 Le CLI fait le même chemin depuis un fichier : `md2nativedocx rapport.docx -o rapport.md`. Les diagrammes
 écrits par md2nativedocx (flowcharts, SmartArt, graphiques) y redeviennent des blocs ```` ```mermaid ````,
