@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.36.0] — 2026-12-27
+
 ### Added
 - **Word to Markdown keeps the language of code blocks** (` ```python `), for documents written from this version on, and
   code always comes back in a fence.

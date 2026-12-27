@@ -1,4 +1,9 @@
--- equations.lua — Pandoc Lua filter for equations written GitHub's way or in a fenced code block.
+-- equations.lua — Pandoc Lua filter for what GitHub and AI assistants write that Pandoc's Markdown does not read as
+-- meant: equations written GitHub's way or in a fenced code block, and `<br>`.
+--
+-- `<br>` is the only way to break a line in a cell of a Markdown table. Pandoc keeps it as raw HTML, which its Word,
+-- LibreOffice and PowerPoint writers drop, gluing the words on each side: it becomes Pandoc's own line break. A
+-- paragraph of nothing but `<br>` is left as it is: there are no words to separate.
 --
 -- GitHub also takes an inline formula between `$` and backticks. Pandoc's Markdown reads it as an equation whose TeX
 -- includes the backticks, which Word would show as quotes: they are taken off.
@@ -52,7 +57,20 @@ local function is_formula(text)
   return html:find('<math', 1, true) ~= nil
 end
 
+local function is_br(inline)
+  return inline.t == 'RawInline' and inline.format == 'html' and inline.text:lower():match('^<br%s*/?>$') ~= nil
+end
+
 local equation_filter = {
+  Inlines = function(inlines)
+    local breaks, words = false, false
+    for _, inline in ipairs(inlines) do
+      if is_br(inline) then breaks = true
+      elseif inline.t ~= 'Space' and inline.t ~= 'SoftBreak' then words = true end
+    end
+    if not (breaks and words) then return nil end
+    return inlines:map(function(inline) return is_br(inline) and pandoc.LineBreak() or inline end)
+  end,
   Math = function(math)
     local tex = math.mathtype == 'InlineMath' and math.text:match('^`([^`]*%S[^`]*)`$')
     return tex and pandoc.Math('InlineMath', tex) or nil

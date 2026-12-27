@@ -5549,6 +5549,70 @@ var init_word_callouts = __esm({
   }
 });
 
+// packages/cli/src/word/word-code.mjs
+function languageOfBookmark(name) {
+  const m = /^_md2nCode_[0-9a-f]{8}(?:_(\w+))?$/.exec(name);
+  if (!m) return null;
+  const language = (m[1] ?? "").replace(/_([0-9a-f]{2})/g, (_, hex2) => String.fromCharCode(parseInt(hex2, 16)));
+  return /^[A-Za-z0-9][A-Za-z0-9_+#.-]*$/.test(language) ? language : "";
+}
+function withCodeMarkers(xml) {
+  let prefix = "MDNDXCODE";
+  while (xml.includes(prefix)) prefix += "X";
+  let out = "";
+  let at = 0;
+  let content2 = -1;
+  let waiting = null;
+  const mark3 = (language) => {
+    const properties = CODE_STYLE.exec(xml.slice(content2, xml.indexOf("</w:p>", content2)));
+    const place2 = properties ? content2 + properties[0].length : -1;
+    if (place2 < 0 || place2 <= at) return;
+    const hex2 = [...language].map((c) => c.charCodeAt(0).toString(16)).join("");
+    out += `${xml.slice(at, place2)}<w:r><w:t>${prefix}${hex2}Z</w:t></w:r>`;
+    at = place2;
+  };
+  for (const m of xml.matchAll(/<w:p(?=[\s>/])[^>]*>|<\/w:p>|<w:bookmarkStart\b[^>]*\bw:name="(_md2nCode_\w+)"[^>]*>/g)) {
+    if (m[1] !== void 0) {
+      const language = languageOfBookmark(m[1]);
+      if (language === null) continue;
+      if (content2 >= 0) mark3(language);
+      else waiting ??= language;
+    } else if (m[0] === "</w:p>") content2 = -1;
+    else {
+      content2 = m[0].endsWith("/>") ? -1 : m.index + m[0].length;
+      if (waiting !== null && content2 >= 0) mark3(waiting);
+      waiting = null;
+    }
+  }
+  return { xml: out + xml.slice(at), prefix };
+}
+function withCodeLanguages(node3, prefix) {
+  const marker = new RegExp(`${prefix}((?:[0-9a-f]{2})*)Z`);
+  const cut = (block2) => {
+    const [before2, ...pieces] = String(block2.c[1]).split(marker);
+    const blocks = before2 ? [{ t: "CodeBlock", c: [block2.c[0], before2.replace(/\n$/, "")] }] : [];
+    for (let i = 0; i < pieces.length; i += 2) {
+      const language = pieces[i].replace(/../g, (hex2) => String.fromCharCode(parseInt(hex2, 16)));
+      const code = i + 2 < pieces.length ? pieces[i + 1].replace(/\n$/, "") : pieces[i + 1];
+      blocks.push({ t: "CodeBlock", c: [["", language ? [language] : [], []], code] });
+    }
+    return blocks;
+  };
+  const walk = (n2) => {
+    if (Array.isArray(n2)) return n2.flatMap((item) => item?.t === "CodeBlock" && marker.test(item.c[1]) ? cut(item) : [walk(item)]);
+    if (!n2 || typeof n2 !== "object") return n2;
+    for (const key of Object.keys(n2)) n2[key] = walk(n2[key]);
+    return n2;
+  };
+  return walk(node3);
+}
+var CODE_STYLE;
+var init_word_code = __esm({
+  "packages/cli/src/word/word-code.mjs"() {
+    CODE_STYLE = /^<w:pPr>(?:(?!<\/w:pPr>)[\s\S])*?<w:pStyle\s+w:val="SourceCode"\s*\/>[\s\S]*?<\/w:pPr>/;
+  }
+});
+
 // packages/cli/src/word/word-crossrefs.mjs
 function withReferencesAsLinks(xml) {
   let out = "";
@@ -6945,6 +7009,13 @@ function withDrawingPlaceholders(xml, report, diagramSource2, describe, kept) {
       continue;
     }
     if (drawingML ? block2.includes("<pic:pic") : !block2.includes("<w:pict") || block2.includes("<v:imagedata")) continue;
+    if (!drawingML && /<v:rect\b[^>]*\so:hr="t"/.test(block2)) {
+      const rule = `${prefix}${diagrams.size}Z`;
+      diagrams.set(rule, { source: "", placeholder: "", rule: true });
+      out += xml.slice(at, m.index) + `<w:t xml:space="preserve">${rule}</w:t>`;
+      at = end;
+      continue;
+    }
     let alt = "";
     if (drawingML) {
       const docPr = /<wp:docPr\b[^>]*>/.exec(block2)?.[0] ?? "";
@@ -6969,10 +7040,21 @@ function withDrawingPlaceholders(xml, report, diagramSource2, describe, kept) {
     } else {
       report.drawings++;
     }
-    out += xml.slice(at, m.index) + `<w:t xml:space="preserve">${replacement}</w:t>`;
+    const above = keptSource === void 0 ? xml.slice(at, m.index) : withoutTitleAbove(xml.slice(at, m.index), keptSource);
+    out += above + `<w:t xml:space="preserve">${replacement}</w:t>`;
     at = end;
   }
   return { xml: out + xml.slice(at), diagrams, drawings };
+}
+function withoutTitleAbove(before2, source) {
+  const control = Math.max(before2.lastIndexOf("<w:sdt>"), before2.lastIndexOf("<w:sdt "));
+  const start = control < 0 ? -1 : Math.max(before2.lastIndexOf("<w:p>", control), before2.lastIndexOf("<w:p ", control));
+  if (start < 0) return before2;
+  const paragraph = before2.slice(start, control);
+  if (!/<\/w:p>\s*$/.test(paragraph) || !/<w:keepNext\s*\/>/.test(paragraph) || !/<w:b\s*\/>/.test(paragraph)) return before2;
+  const text2 = [...paragraph.matchAll(/<w:t\b[^>]*>([^<]*)<\/w:t>/g)].map((t) => xmlText(t[1])).join("").trim();
+  const said = source.split("\n").some((line2) => /^\s*title\b/.test(line2) && line2.trim().replace(/^title\s*:?\s*/, "").replace(/^(["'])(.*)\1$/, "$2") === text2);
+  return text2 && said ? before2.slice(0, start) + before2.slice(control) : before2;
 }
 function drawingText(block2) {
   const own = block2.includes("<w:drawing") ? block2.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, "") : block2;
@@ -7050,7 +7132,11 @@ function withMermaidBlocks(node3, diagrams, report, created) {
         n2
       );
       if (el.t === "Str" && hasMarker(el.c)) {
-        return { t: "Str", c: el.c.replace(marker, (key) => (report.drawings++, diagrams.get(key)?.placeholder ?? "")) };
+        return { t: "Str", c: el.c.replace(marker, (key) => {
+          const diagram = diagrams.get(key);
+          if (!diagram?.rule) report.drawings++;
+          return diagram?.placeholder ?? "";
+        }) };
       }
       for (const key of Object.keys(el)) el[key] = walk(
         /** @type {any} */
@@ -7081,11 +7167,15 @@ function withMermaidBlocks(node3, diagrams, report, created) {
       ) {
         if (m.index > last) current.push({ t: "Str", c: inline.c.slice(last, m.index) });
         flush();
+        last = m.index + m[0].length;
+        if (diagrams.get(m[0])?.rule) {
+          blocks.push({ t: "HorizontalRule" });
+          continue;
+        }
         const source = diagrams.get(m[0])?.source ?? "";
         const block2 = { t: "CodeBlock", c: [["", [/^\s*@start/.test(source) ? "plantuml" : "mermaid"], []], source] };
         created.add(block2);
         blocks.push(block2);
-        last = m.index + m[0].length;
       }
       if (last < inline.c.length) current.push({ t: "Str", c: inline.c.slice(last) });
     }
@@ -7094,11 +7184,13 @@ function withMermaidBlocks(node3, diagrams, report, created) {
   };
   return walk(node3);
 }
-function withRawMermaidFences(node3, created, every = false) {
-  if (Array.isArray(node3)) return node3.map((item) => withRawMermaidFences(item, created, every));
+function withRawFences(node3) {
+  if (Array.isArray(node3)) return node3.map(withRawFences);
   if (!node3 || typeof node3 !== "object") return node3;
-  if (created.has(node3) || every && /** @type {{ t?: string }} */
-  node3.t === "CodeBlock") {
+  if (
+    /** @type {{ t?: string }} */
+    node3.t === "CodeBlock"
+  ) {
     const [[id, classes, attributes2], source] = (
       /** @type {{ c: [[string, string[], Array<[string, string]>], string] }} */
       node3.c
@@ -7111,11 +7203,9 @@ ${source}
 ${fence}
 `] };
   }
-  for (const key of Object.keys(node3)) node3[key] = withRawMermaidFences(
+  for (const key of Object.keys(node3)) node3[key] = withRawFences(
     /** @type {any} */
-    node3[key],
-    created,
-    every
+    node3[key]
   );
   return node3;
 }
@@ -7185,6 +7275,7 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   let drawings = [];
   let diagrams = /* @__PURE__ */ new Map();
   let calloutPrefix = "";
+  let codePrefix = "";
   const figureLists = withoutTablesOfFigures(given);
   const parts2 = (options.merge ? withoutTableOfContents(figureLists.parts) : withTableOfContentsAsList(figureLists.parts)).map((p) => {
     if (p.name !== "word/document.xml" || typeof p.data !== "string") return p;
@@ -7193,7 +7284,10 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
     drawings = placed2.drawings;
     const marked = withCalloutMarkers(options.pictures ? withoutSvgTwins(placed2.xml) : placed2.xml);
     calloutPrefix = marked.prefix;
-    return { ...p, data: marked.xml };
+    if (options.merge) return { ...p, data: marked.xml };
+    const code = withCodeMarkers(marked.xml);
+    codePrefix = code.prefix;
+    return { ...p, data: code.xml };
   });
   let failure = "";
   const readDocx2 = (ps) => {
@@ -7205,7 +7299,7 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   const read = { stdout: options.cache ? readInSections(readDocx2, parts2, options.cache) : readDocx2(parts2) };
   if (!read.stdout) throw new WordContentRefusedError(`Pandoc could not read it (${failure || "no detail"})`);
   const created = /* @__PURE__ */ new Set();
-  const clean2 = sanitize(JSON.parse(read.stdout), report, options.pictures ? pictureTargets(given, options.pictures) : () => null);
+  const clean2 = sanitize(codePrefix ? withCodeLanguages(JSON.parse(read.stdout), codePrefix) : JSON.parse(read.stdout), report, options.pictures ? pictureTargets(given, options.pictures) : () => null);
   const read_ = withCriticMarkup(options.pictures ? withPictureCaptions(clean2) : clean2, report);
   const withDiagrams = withMermaidBlocks(calloutPrefix ? withCallouts(read_, calloutPrefix) : read_, diagrams, report, created);
   const renderCaptions = (captions) => {
@@ -7217,7 +7311,7 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, typeof main2?.data === "string" ? tableCaptionNumbers(main2.data) : void 0);
   const ast = (
     /** @type {{ meta: Record<string, unknown> }} */
-    withDollarMath(withTightLists(withRawMermaidFences(withSingleLineCells(numbered, report, options.merge), created, options.merge)))
+    withDollarMath(withTightLists(withRawFences(withSingleLineCells(numbered, report, options.merge))))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   for (
@@ -7241,6 +7335,7 @@ var init_word_markdown = __esm({
     init_word_math();
     init_word_critic();
     init_word_callouts();
+    init_word_code();
     init_word_crossrefs();
     init_word_pictures();
     init_word_smartart();
