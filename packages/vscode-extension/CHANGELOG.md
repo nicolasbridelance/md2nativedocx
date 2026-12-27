@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.37.0] — 2026-12-27
+
 ### Added
 - **Word to Markdown keeps blocks where they were written**: a table, a diagram, a callout or code inside a list item, and
   a list, code, a table or another quotation inside a quotation, for documents written from this version on. The list goes

@@ -17,6 +17,12 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-27 (fourth): blocks inside lists and quotations
+
+npm: pandoc-filter 0.21.0, cli and `md2nativedocx` 0.30.0, mcp 0.15.8 (core 0.16.1 and pptx 0.14.3 unchanged); extension 0.37.0,
+Obsidian 0.1.9, plugin 0.30.0. Tables, diagrams, callouts and code come back from Word in the list item or quotation they were
+written in, and a table in a list item stops at the right margin.
+
 ## Released 2026-12-27 (third): code blocks through Word, and a faster CLI
 
 npm: pandoc-filter 0.20.0, cli and `md2nativedocx` 0.29.0, mcp 0.15.7 (core 0.16.1 and pptx 0.14.3 unchanged); extension 0.36.0,

@@ -5613,6 +5613,173 @@ var init_word_code = __esm({
   }
 });
 
+// packages/cli/src/word/word-nesting.mjs
+function siblingsOf(body2) {
+  const siblings = [];
+  let depth = 0;
+  let from = 0;
+  for (const m of body2.matchAll(/<(\/?)([\w.-]+(?::[\w.-]+)?)[^>]*?(\/?)>/g)) {
+    if (m[1]) depth--;
+    else if (!m[3]) depth++;
+    if (depth > 0 || depth === 0 && !m[1] && !m[3]) continue;
+    const end = m.index + m[0].length;
+    siblings.push({ xml: body2.slice(from, end), tag: m[2] });
+    from = end;
+  }
+  if (from < body2.length) siblings.push({ xml: body2.slice(from), tag: "" });
+  return siblings;
+}
+function rangesOf(siblings, isPlainText) {
+  const open2 = /* @__PURE__ */ new Map();
+  const seen = /* @__PURE__ */ new Set();
+  const ranges = [];
+  siblings.forEach((s, i) => {
+    for (const m of s.xml.matchAll(/<w:bookmark(Start|End)\b[^>]*>/g)) {
+      const wordId = /\sw:id="([^"]*)"/.exec(m[0])?.[1] ?? "";
+      if (m[1] === "Start") {
+        const name = NAME.exec(/\sw:name="([^"]*)"/.exec(m[0])?.[1] ?? "");
+        if (!name || seen.has(name[1])) continue;
+        seen.add(name[1]);
+        open2.set(wordId, { id: name[1], kind: (
+          /** @type {'b' | 'q'} */
+          name[2]
+        ), depth: Number(name[3]), first: i, last: i });
+        continue;
+      }
+      const range = open2.get(wordId);
+      if (!range) continue;
+      open2.delete(wordId);
+      range.last = range.first === i || CONTENT.test(s.xml.slice(0, m.index)) ? i : i - 1;
+      while (range.first < range.last && isBookmark(siblings[range.first])) range.first++;
+      while (range.last > range.first && isBookmark(siblings[range.last])) range.last--;
+      if (range.kind === "q") while (range.last > range.first && isPlainText(siblings[range.last])) range.last--;
+      ranges.push(range);
+    }
+  });
+  ranges.sort((a, b) => a.first - b.first || b.last - a.last || a.depth - b.depth);
+  const around = [];
+  return ranges.filter((range) => {
+    while (around.length && around[around.length - 1].last < range.first) around.pop();
+    if (around.length && around[around.length - 1].last < range.last) return false;
+    around.push(range);
+    return true;
+  });
+}
+function textStyleIds(styles) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const m of styles.matchAll(/<w:style\b[^>]*\sw:styleId="([^"]*)"[^>]*>\s*<w:name\s+w:val="([^"]*)"/g)) if (TEXT_STYLES.has(xmlText(m[2]).toLowerCase())) ids.add(m[1]);
+  return ids;
+}
+function withNestingMarkers(xml, styles) {
+  const start = xml.indexOf("<w:body>") + "<w:body>".length;
+  const end = xml.lastIndexOf("</w:body>");
+  if (!xml.includes("_md2nIn_") || start < "<w:body>".length || end < start) return { xml, prefix: "" };
+  let prefix = "MDNDXNEST";
+  while (xml.includes(prefix)) prefix += "X";
+  const siblings = siblingsOf(xml.slice(start, end));
+  const textStyles = textStyleIds(styles);
+  const isPlainText = (s) => {
+    if (s.tag !== "w:p" || isListParagraph(s) || isIndented(s) || !/<w:t[\s>]/.test(s.xml)) return isBookmark(s);
+    const style3 = /<w:pStyle\s+w:val="([^"]*)"/.exec(propertiesOf(s))?.[1];
+    return style3 === void 0 || textStyles.has(style3);
+  };
+  const ranges = rangesOf(siblings, isPlainText);
+  const paragraph = (text2, properties = "") => `<w:p>${properties}<w:r><w:t>${prefix}${text2}Z</w:t></w:r></w:p>`;
+  const freed = (part, depth) => part.replace(/<w:ind\b[^>]*\/>/g, (indent) => depth > 0 && /\sw:(?:left|start)="(\d+)"/.exec(indent)?.[1] === String(depth * INDENT) ? "" : indent);
+  let next = 0;
+  const written = (from, to, depth) => {
+    let out = "";
+    let moved = "";
+    let inList = false;
+    for (let i = from; i <= to; i++) {
+      const range = ranges[next]?.first === i && ranges[next].last <= to ? ranges[next] : void 0;
+      if (range) {
+        next++;
+        const content2 = freed(written(range.first, range.last, range.depth), range.depth);
+        const place2 = inList && range.depth > depth;
+        const apart = paragraph(`o${range.kind}${range.id}`) + content2 + paragraph(`c${range.kind}${range.id}`);
+        if (place2) {
+          out += paragraph(`p${range.kind}${range.id}`, `<w:pPr><w:ind w:left="${range.depth * INDENT}" w:firstLine="0"/></w:pPr>`);
+          moved += apart;
+        } else {
+          out += moved + paragraph(`p${range.kind}${range.id}`) + apart;
+          moved = "";
+          inList = false;
+        }
+        i = range.last;
+        continue;
+      }
+      const s = siblings[i];
+      if (!isBookmark(s)) {
+        inList = isListParagraph(s) || inList && isIndented(s);
+        if (!inList) {
+          out += moved;
+          moved = "";
+        }
+      }
+      out += s.xml;
+    }
+    return out + moved;
+  };
+  return { xml: xml.slice(0, start) + written(0, siblings.length - 1, 0) + xml.slice(end), prefix };
+}
+function withNesting(blocks, prefix) {
+  const marker = new RegExp(`^${prefix}([ocp])([bq])([0-9a-f]{8})Z$`);
+  const markerOf = (block2) => (block2.t === "Para" || block2.t === "Plain") && block2.c.length === 1 && block2.c[0].t === "Str" ? marker.exec(block2.c[0].c) : null;
+  const contents2 = /* @__PURE__ */ new Map();
+  const stack = [{ id: "", blocks: [] }];
+  for (const block2 of blocks) {
+    const m = markerOf(block2);
+    const top = stack[stack.length - 1];
+    if (m?.[1] === "o") stack.push({ id: m[3], blocks: [] });
+    else if (m?.[1] === "c" && top.id === m[3]) contents2.set(
+      m[3],
+      /** @type {any} */
+      stack.pop().blocks
+    );
+    else if (m?.[1] !== "c") top.blocks.push(block2);
+  }
+  const body2 = stack.flatMap((open2) => open2.blocks);
+  const placed2 = (node3) => {
+    if (Array.isArray(node3)) {
+      return node3.flatMap((item) => {
+        const m = item?.t ? markerOf(item) : null;
+        if (!m) return [placed2(item)];
+        const content2 = contents2.get(m[3]);
+        if (!content2) return [];
+        contents2.delete(m[3]);
+        return m[2] === "q" ? [{ t: "BlockQuote", c: placed2(unquoted(content2)) }] : placed2(content2);
+      });
+    }
+    if (!node3 || typeof node3 !== "object") return node3;
+    return Object.fromEntries(Object.entries(node3).map(([key, value]) => [key, placed2(value)]));
+  };
+  const out = placed2(body2);
+  return contents2.size ? [...out, ...[...contents2.values()].flatMap(placed2)] : out;
+}
+function unquoted(blocks) {
+  return blocks.flatMap((block2) => {
+    if (block2.t === "BlockQuote") return unquoted(block2.c);
+    if (block2.t === "BulletList") return [{ t: block2.t, c: block2.c.map(unquoted) }];
+    if (block2.t === "OrderedList") return [{ t: block2.t, c: [block2.c[0], block2.c[1].map(unquoted)] }];
+    return [block2];
+  });
+}
+var NAME, TEXT_STYLES, propertiesOf, isListParagraph, isIndented, isBookmark, CONTENT, INDENT;
+var init_word_nesting = __esm({
+  "packages/cli/src/word/word-nesting.mjs"() {
+    init_mermaid_text();
+    NAME = /^_md2nIn_([0-9a-f]{8})_([bq])([0-9])$/;
+    TEXT_STYLES = /* @__PURE__ */ new Set(["normal", "body text", "first paragraph", "compact"]);
+    propertiesOf = (s) => s.tag === "w:p" ? /^\s*<w:p(?:\s[^>]*)?>\s*(<w:pPr\b(?:(?!<\/w:pPr>)[\s\S])*<\/w:pPr>)/.exec(s.xml)?.[1] ?? "" : "";
+    isListParagraph = (s) => /<w:numPr>(?:(?!<\/w:numPr>)[\s\S])*<w:numId\s+w:val="[1-9]\d*"/.test(propertiesOf(s));
+    isIndented = (s) => /<w:ind\b[^>]*\sw:(?:left|start)="[1-9]/.test(propertiesOf(s));
+    isBookmark = (s) => s.tag.startsWith("w:bookmark");
+    CONTENT = /<w:t[\s>]|<w:tbl>|<w:drawing[\s>]|<w:pict[\s>]|<m:oMath/;
+    INDENT = 720;
+  }
+});
+
 // packages/cli/src/word/word-crossrefs.mjs
 function withReferencesAsLinks(xml) {
   let out = "";
@@ -7276,6 +7443,7 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   let diagrams = /* @__PURE__ */ new Map();
   let calloutPrefix = "";
   let codePrefix = "";
+  let nestingPrefix = "";
   const figureLists = withoutTablesOfFigures(given);
   const parts2 = (options.merge ? withoutTableOfContents(figureLists.parts) : withTableOfContentsAsList(figureLists.parts)).map((p) => {
     if (p.name !== "word/document.xml" || typeof p.data !== "string") return p;
@@ -7287,7 +7455,10 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
     if (options.merge) return { ...p, data: marked.xml };
     const code = withCodeMarkers(marked.xml);
     codePrefix = code.prefix;
-    return { ...p, data: code.xml };
+    const styles = given.find((part) => part.name === "word/styles.xml")?.data;
+    const nesting = withNestingMarkers(code.xml, typeof styles === "string" ? styles : "");
+    nestingPrefix = nesting.prefix;
+    return { ...p, data: nesting.xml };
   });
   let failure = "";
   const readDocx2 = (ps) => {
@@ -7299,7 +7470,9 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   const read = { stdout: options.cache ? readInSections(readDocx2, parts2, options.cache) : readDocx2(parts2) };
   if (!read.stdout) throw new WordContentRefusedError(`Pandoc could not read it (${failure || "no detail"})`);
   const created = /* @__PURE__ */ new Set();
-  const clean2 = sanitize(codePrefix ? withCodeLanguages(JSON.parse(read.stdout), codePrefix) : JSON.parse(read.stdout), report, options.pictures ? pictureTargets(given, options.pictures) : () => null);
+  const tree = JSON.parse(read.stdout);
+  if (nestingPrefix) tree.blocks = withNesting(tree.blocks, nestingPrefix);
+  const clean2 = sanitize(codePrefix ? withCodeLanguages(tree, codePrefix) : tree, report, options.pictures ? pictureTargets(given, options.pictures) : () => null);
   const read_ = withCriticMarkup(options.pictures ? withPictureCaptions(clean2) : clean2, report);
   const withDiagrams = withMermaidBlocks(calloutPrefix ? withCallouts(read_, calloutPrefix) : read_, diagrams, report, created);
   const renderCaptions = (captions) => {
@@ -7336,6 +7509,7 @@ var init_word_markdown = __esm({
     init_word_critic();
     init_word_callouts();
     init_word_code();
+    init_word_nesting();
     init_word_crossrefs();
     init_word_pictures();
     init_word_smartart();
@@ -25174,7 +25348,7 @@ function parseErDiagramSource(text2) {
     warnings
   };
 }
-var CARDINALITY_SYMBOLS, CARDINALITY_WORDS, LINE_SYMBOLS, LINE_WORDS, NAME, CLASS_SUFFIX3, MAX_GROUP_DEPTH, ATTRIBUTE_TOKEN, KEYS, WORD_START, splitList, Cursor, parseErDiagram;
+var CARDINALITY_SYMBOLS, CARDINALITY_WORDS, LINE_SYMBOLS, LINE_WORDS, NAME2, CLASS_SUFFIX3, MAX_GROUP_DEPTH, ATTRIBUTE_TOKEN, KEYS, WORD_START, splitList, Cursor, parseErDiagram;
 var init_parser8 = __esm({
   "packages/core/dist/diagrams/er-diagram/parser.js"() {
     "use strict";
@@ -25212,7 +25386,7 @@ var init_parser8 = __esm({
       ["optionally to", false],
       ["to", true]
     ];
-    NAME = /[\p{L}\p{N}_][\p{L}\p{N}_-]*/uy;
+    NAME2 = /[\p{L}\p{N}_][\p{L}\p{N}_-]*/uy;
     CLASS_SUFFIX3 = /:::[\w,-]+/y;
     MAX_GROUP_DEPTH = 20;
     ATTRIBUTE_TOKEN = /"[^"]*"|[^\s"]+/g;
@@ -25261,7 +25435,7 @@ var init_parser8 = __esm({
             this.at = close + 1;
           }
         } else {
-          id = this.readSticky(NAME);
+          id = this.readSticky(NAME2);
         }
         if (id === void 0) {
           this.at = start;
@@ -34903,7 +35077,7 @@ function translateTreeViewToOoxml(diagram, options = {}) {
     return noteParagraph("This tree view has no nodes to render.");
   const rows = withImplicitRoot(diagram);
   const nextId = createIdAllocator();
-  const textX = (d) => PAD9 + d * INDENT + STUB + 4;
+  const textX = (d) => PAD9 + d * INDENT2 + STUB + 4;
   const labelW = rows.map((nd) => Math.ceil(estimateTextWidth(nd.label, FONT_PX7)) + TEXT_PAD * 2);
   const descW = rows.map((nd) => nd.description ? Math.ceil(estimateTextWidth(nd.description, FONT_PX7)) + TEXT_PAD * 2 : 0);
   const labelRight = Math.max(...rows.map((nd, i) => textX(nd.depth) + (labelW[i] ?? 0)));
@@ -34956,7 +35130,7 @@ function translateTreeViewToOoxml(diagram, options = {}) {
   const name = diagram.title ?? diagram.accTitle ?? "Tree view";
   return wrapDrawingCanvas(parts2.join("\n"), canvasW, canvasH, nextId(), name, options);
 }
-var PAD9, INDENT, ROW_H5, FONT_PX7, LINE2, STUB, TEXT_PAD, DESC_GAP, BAND_OVERHANG, LINE_COLOR6, DESCRIPTION_COLOR, HIGHLIGHT_FILL, HIGHLIGHT_STROKE;
+var PAD9, INDENT2, ROW_H5, FONT_PX7, LINE2, STUB, TEXT_PAD, DESC_GAP, BAND_OVERHANG, LINE_COLOR6, DESCRIPTION_COLOR, HIGHLIGHT_FILL, HIGHLIGHT_STROKE;
 var init_translator20 = __esm({
   "packages/core/dist/diagrams/tree-view/translator.js"() {
     "use strict";
@@ -34965,7 +35139,7 @@ var init_translator20 = __esm({
     init_canvas();
     init_layout();
     PAD9 = 24;
-    INDENT = 26;
+    INDENT2 = 26;
     ROW_H5 = 26;
     FONT_PX7 = 14;
     LINE2 = 1;
@@ -35377,7 +35551,7 @@ var init_parser24 = __esm({
 
 // packages/core/dist/diagrams/ishikawa/translator.js
 function rowWidth(c) {
-  return estimateTextWidth(c.label, FONT_PX9) + 14 + (c.depth - 1) * INDENT2;
+  return estimateTextWidth(c.label, FONT_PX9) + 14 + (c.depth - 1) * INDENT3;
 }
 function textWidth4(cat) {
   return Math.max(estimateTextWidth(cat.label, FONT_PX9) + 24, ...cat.causes.map(rowWidth));
@@ -35433,7 +35607,7 @@ function translateIshikawaToOoxml(diagram, options = {}) {
       const f = (rowY - boneStartY) / (spineY - boneStartY);
       const bx = boneX0 + (boneX1 - boneX0) * f;
       const w = Math.ceil(estimateTextWidth(cause.label, FONT_PX9)) + 14;
-      const right = bx - 8 - (cause.depth - 1) * INDENT2;
+      const right = bx - 8 - (cause.depth - 1) * INDENT3;
       parts2.push(boxShape(nextId(), emu(right - w), emu(rowY - ROW_H6 / 2), emu(w), emu(ROW_H6), [cause.label], cause.depth > 1 ? { color: "595959", italic: true, align: "right", noWrap: true } : { color: "000000", align: "right", noWrap: true }, FONT_PX9, s), pathShape(nextId(), [pt3(right, rowY), pt3(bx, rowY)], false, void 0, 0, tint(color, 0.35), thin));
     });
   };
@@ -35447,7 +35621,7 @@ function translateIshikawaToOoxml(diagram, options = {}) {
   }
   return wrapDrawingCanvas(parts2.join("\n"), canvasW, canvasH, nextId(), diagram.effect, options);
 }
-var FONT_PX9, ROW_H6, HEAD_H, PAD10, INDENT2, COL_GAP4, EFFECT_H, PALETTE7;
+var FONT_PX9, ROW_H6, HEAD_H, PAD10, INDENT3, COL_GAP4, EFFECT_H, PALETTE7;
 var init_translator22 = __esm({
   "packages/core/dist/diagrams/ishikawa/translator.js"() {
     "use strict";
@@ -35459,7 +35633,7 @@ var init_translator22 = __esm({
     ROW_H6 = 22;
     HEAD_H = 30;
     PAD10 = 24;
-    INDENT2 = 14;
+    INDENT3 = 14;
     COL_GAP4 = 16;
     EFFECT_H = 56;
     PALETTE7 = ["4472C4", "ED7D31", "70AD47", "FFC000", "7030A0", "5B9BD5", "C00000", "2E8B8B"];
@@ -38248,7 +38422,7 @@ function parsePlantUmlSequence(source) {
   };
   const declareFrom = (kind, rest) => {
     const body2 = rest.replace(/<<.*?>>/g, "").replace(/\s+order\s+-?\d+\s*$/i, "").replace(/\s+#\S+\s*$/, "").trim();
-    const m = new RegExp(String.raw`^(${NAME2})(?:\s+as\s+(${NAME2}))?$`).exec(body2);
+    const m = new RegExp(String.raw`^(${NAME3})(?:\s+as\s+(${NAME3}))?$`).exec(body2);
     if (!m) {
       warnings.push(`Participant ignored: ${rest}`);
       return void 0;
@@ -38530,7 +38704,7 @@ function parsePlantUmlSequence(source) {
   });
   return { ast, warnings };
 }
-var MAX_PARTICIPANTS2, MAX_ITEMS4, MAX_DEPTH11, MAX_LINE4, PARTICIPANT_KINDS, GROUPS, NAME2, ARROW3, MESSAGE, MULTILINE_PARTICIPANT, multilineName, unquote6, text;
+var MAX_PARTICIPANTS2, MAX_ITEMS4, MAX_DEPTH11, MAX_LINE4, PARTICIPANT_KINDS, GROUPS, NAME3, ARROW3, MESSAGE, MULTILINE_PARTICIPANT, multilineName, unquote6, text;
 var init_sequence_parser = __esm({
   "packages/core/dist/diagrams/plantuml/sequence-parser.js"() {
     "use strict";
@@ -38552,10 +38726,10 @@ var init_sequence_parser = __esm({
       ["group", "group"],
       ["partition", "group"]
     ]);
-    NAME2 = String.raw`"[^"]+"|[^\s"<>:\-\[\]?]+`;
+    NAME3 = String.raw`"[^"]+"|[^\s"<>:\-\[\]?]+`;
     ARROW3 = String.raw`([xo]?(?:<<?|\\\\?|\/\/?)?)(-+(?:\[[^\]]*\])?-*)((?:>>?|\\\\?|\/\/?)?[xo]?)`;
-    MESSAGE = new RegExp(String.raw`^(?<from>${NAME2}|\[|\?)?\s*${ARROW3}\s*(?<to>${NAME2}|\]|\?)?(?:\s+as\s+(?<alias>${NAME2}))?\s*(?<color1>#\w+)?\s*(?<mods>(?:\+\+|--|\*\*|!!)(?:\s*(?:\+\+|--|\*\*|!!))*)?\s*(?<color2>#\w+)?\s*(?::(?<text>.*))?$`);
-    MULTILINE_PARTICIPANT = new RegExp(String.raw`^(participant|actor|boundary|control|entity|database|collections|queue)\s+(${NAME2})\s*\[$`, "i");
+    MESSAGE = new RegExp(String.raw`^(?<from>${NAME3}|\[|\?)?\s*${ARROW3}\s*(?<to>${NAME3}|\]|\?)?(?:\s+as\s+(?<alias>${NAME3}))?\s*(?<color1>#\w+)?\s*(?<mods>(?:\+\+|--|\*\*|!!)(?:\s*(?:\+\+|--|\*\*|!!))*)?\s*(?<color2>#\w+)?\s*(?::(?<text>.*))?$`);
+    MULTILINE_PARTICIPANT = new RegExp(String.raw`^(participant|actor|boundary|control|entity|database|collections|queue)\s+(${NAME3})\s*\[$`, "i");
     multilineName = (body2) => body2.split("\n").map((l) => l.trim().replace(/^=+\s*/, "").replace(/""/g, "")).filter((l) => l !== "" && !/^[-=.]{2,}$/.test(l)).join("\\n");
     unquote6 = (s) => s.trim().replace(/^"(.*)"$/, "$1");
     text = (raw2) => cleanText2(raw2.replace(/\\n/g, "<br/>"));
@@ -38760,8 +38934,8 @@ function parsePlantUmlClass(source) {
       continue;
     }
     let m;
-    line2 = line2.replace(/^[-#~+](?=(?:abstract|class|interface|enum)\b)/i, "").replace(/^\(\)\s+/, "circle ").replace(/^<>\s+/, "diamond ").replace(new RegExp(String.raw`^(${NAME3})\s*\[[^\]]*\]\s*(?=[-.<^*o#x}+(])`), "$1 ");
-    if (m = line2.match(new RegExp(String.raw`^\(\s*(${NAME3})\s*,\s*(${NAME3})\s*\)\s*\.+\s*(${NAME3})$`))) {
+    line2 = line2.replace(/^[-#~+](?=(?:abstract|class|interface|enum)\b)/i, "").replace(/^\(\)\s+/, "circle ").replace(/^<>\s+/, "diamond ").replace(new RegExp(String.raw`^(${NAME4})\s*\[[^\]]*\]\s*(?=[-.<^*o#x}+(])`), "$1 ");
+    if (m = line2.match(new RegExp(String.raw`^\(\s*(${NAME4})\s*,\s*(${NAME4})\s*\)\s*\.+\s*(${NAME4})$`))) {
       warnOnce("assocclass", "Association classes (`(A, B) .. C`) are drawn as dotted links to both classes.");
       const c = unquote7(m[3]);
       relate(unquote7(m[1]), c, "dashedLink", "none");
@@ -38810,7 +38984,7 @@ function parsePlantUmlClass(source) {
       const kind = m[1].toLowerCase().replace(/\s+/g, " ");
       let id = unquote7(m[2]);
       let label;
-      const alias = new RegExp(String.raw`^as\s+(${NAME3})\s*`, "i").exec(rest);
+      const alias = new RegExp(String.raw`^as\s+(${NAME4})\s*`, "i").exec(rest);
       if (alias) {
         const other = alias[1];
         if (m[2].startsWith('"'))
@@ -38881,11 +39055,11 @@ function parsePlantUmlClass(source) {
         warnOnce("ends", "Relation ends `#`, `x`, `}`, `{`, `+` and `()` are drawn as plain lines.");
       const label = (g.label ?? "").trim().replace(/^[<>]\s*|\s*[<>]$/g, "").trim();
       relate(endOf2(unquote7(g.a)), endOf2(unquote7(g.b)), type, markerEnd, label === "" ? void 0 : label, cardinalities);
-    } else if (m = line2.match(new RegExp(String.raw`^(${NAME3})\s*:\s*(.+)$`))) {
+    } else if (m = line2.match(new RegExp(String.raw`^(${NAME4})\s*:\s*(.+)$`))) {
       const box3 = ensure(unquote7(m[1]));
       if (box3)
         addMember(box3, m[2]);
-    } else if (m = line2.match(new RegExp(String.raw`^(${NAME3})\s*\{$`))) {
+    } else if (m = line2.match(new RegExp(String.raw`^(${NAME4})\s*\{$`))) {
       const box3 = ensure(unquote7(m[1]));
       blocks.push(box3 ?? "skip");
     } else {
@@ -38900,7 +39074,7 @@ function parsePlantUmlClass(source) {
     warnings.push("One or more `{` blocks were never closed; closed automatically.");
   return { ast, warnings };
 }
-var MAX_CLASSES, MAX_RELATIONS, MAX_MEMBERS, MAX_LINE5, MAX_JSON, MAX_JSON_DEPTH, KINDS4, NAME3, DECLARATION, LEFT_END, RIGHT_END, card, SHAFT, RELATION, unquote7, plain2, MAP_ENTRY;
+var MAX_CLASSES, MAX_RELATIONS, MAX_MEMBERS, MAX_LINE5, MAX_JSON, MAX_JSON_DEPTH, KINDS4, NAME4, DECLARATION, LEFT_END, RIGHT_END, card, SHAFT, RELATION, unquote7, plain2, MAP_ENTRY;
 var init_class_parser = __esm({
   "packages/core/dist/diagrams/plantuml/class-parser.js"() {
     "use strict";
@@ -38911,13 +39085,13 @@ var init_class_parser = __esm({
     MAX_JSON = 1e5;
     MAX_JSON_DEPTH = 10;
     KINDS4 = String.raw`abstract\s+class|abstract|class|interface|enum|annotation|struct|exception|entity|protocol|metaclass|stereotype|record|dataclass|circle|diamond|object|map|json`;
-    NAME3 = String.raw`"[^"]+"|[\w.$À-￿]+(?:::[\w.$À-￿]+)*`;
-    DECLARATION = new RegExp(String.raw`^(${KINDS4})\s+(${NAME3})(.*)$`, "i");
+    NAME4 = String.raw`"[^"]+"|[\w.$À-￿]+(?:::[\w.$À-￿]+)*`;
+    DECLARATION = new RegExp(String.raw`^(${KINDS4})\s+(${NAME4})(.*)$`, "i");
     LEFT_END = String.raw`<\||\^|\*|o|<|#|x|\}|\+|\(\)`;
     RIGHT_END = String.raw`\|>|\^|\*|o|>|#|x|\{|\+|\(\)`;
     card = (group2) => String.raw`(?:"(?<${group2}>[^"]*)"(?:\/\S+)?\s*)?`;
     SHAFT = String.raw`(?:-+|\.+)(?:(?:up|down|left|right|u|d|l|r|le|ri|do)?(?:\[[^\]]*\])?)(?:-*|\.*)`;
-    RELATION = new RegExp(String.raw`^(?<a>${NAME3})\s*${card("ca")}(?<l>${LEFT_END})?(?<shaft>${SHAFT})(?<r>${RIGHT_END})?\s*${card("cb")}(?<b>${NAME3})(?:\s+#\S+)?\s*(?::(?<label>.*))?$`, "i");
+    RELATION = new RegExp(String.raw`^(?<a>${NAME4})\s*${card("ca")}(?<l>${LEFT_END})?(?<shaft>${SHAFT})(?<r>${RIGHT_END})?\s*${card("cb")}(?<b>${NAME4})(?:\s+#\S+)?\s*(?::(?<label>.*))?$`, "i");
     unquote7 = (s) => s.trim().replace(/^"(.*)"$/, "$1");
     plain2 = (s) => s.replace(/\*\*(?=\S)([^*]*[^*\s])\*\*/g, "$1");
     MAP_ENTRY = /^(.*?)\s*(?:=>|(\*-+(?:left|right|up|down)?-*>))\s*(.*)$/;
@@ -39071,7 +39245,7 @@ function parsePlantUmlEr(source) {
     warnings.push("An entity block was never closed; closed automatically.");
   return { ast, warnings };
 }
-var MAX_ENTITIES, MAX_RELATIONS2, MAX_ATTRIBUTES, MAX_LINE6, NAME4, DECLARATION2, RELATION2, CARDINALITY, unquote8, shown;
+var MAX_ENTITIES, MAX_RELATIONS2, MAX_ATTRIBUTES, MAX_LINE6, NAME5, DECLARATION2, RELATION2, CARDINALITY, unquote8, shown;
 var init_er_parser = __esm({
   "packages/core/dist/diagrams/plantuml/er-parser.js"() {
     "use strict";
@@ -39079,9 +39253,9 @@ var init_er_parser = __esm({
     MAX_RELATIONS2 = 600;
     MAX_ATTRIBUTES = 100;
     MAX_LINE6 = 2e3;
-    NAME4 = String.raw`"[^"]+"|[\w.$À-￿]+`;
-    DECLARATION2 = new RegExp(String.raw`^entity\s+(${NAME4})(?:\s+as\s+(${NAME4}))?(.*)$`, "i");
-    RELATION2 = new RegExp(String.raw`^(?<a>${NAME4})\s*(?<l>\|o|\|\||\}o|\}\|)?(?<shaft>(?:-+|\.+)(?:(?:up|down|left|right|u|d|l|r)?(?:\[[^\]]*\])?)(?:-*|\.*))(?<r>o\||\|\||o\{|\|\{)?\s*(?<b>${NAME4})\s*(?::(?<label>.*))?$`, "i");
+    NAME5 = String.raw`"[^"]+"|[\w.$À-￿]+`;
+    DECLARATION2 = new RegExp(String.raw`^entity\s+(${NAME5})(?:\s+as\s+(${NAME5}))?(.*)$`, "i");
+    RELATION2 = new RegExp(String.raw`^(?<a>${NAME5})\s*(?<l>\|o|\|\||\}o|\}\|)?(?<shaft>(?:-+|\.+)(?:(?:up|down|left|right|u|d|l|r)?(?:\[[^\]]*\])?)(?:-*|\.*))(?<r>o\||\|\||o\{|\|\{)?\s*(?<b>${NAME5})\s*(?::(?<label>.*))?$`, "i");
     CARDINALITY = {
       "|o": "zero-or-one",
       "o|": "zero-or-one",
@@ -39484,7 +39658,7 @@ function parsePlantUmlState(source) {
     } else if (/^legend\b/i.test(line2)) {
       warnOnce("legend", "`legend` blocks are ignored.");
       multi = /^end\s*legend$/i;
-    } else if (m = line2.match(new RegExp(String.raw`^note\s+(left|right|top|bottom)\s+of\s+(${NAME5})(.*)$`, "i"))) {
+    } else if (m = line2.match(new RegExp(String.raw`^note\s+(left|right|top|bottom)\s+of\s+(${NAME6})(.*)$`, "i"))) {
       const side = m[1].toLowerCase();
       const target = endpoint(m[2], "to");
       const rest = m[3].replace(/^\s*#\S*/, "").trim();
@@ -39500,11 +39674,11 @@ function parsePlantUmlState(source) {
       warnOnce("note", "Floating notes and notes on links are not drawn in state diagrams.");
       if (!/(?<!:):(?!:)/.test(line2) && !/^[hr]?note\s+"[^"]*"/i.test(line2))
         multi = /^end\s*[hr]?note$/i;
-    } else if (m = line2.match(new RegExp(String.raw`^state\s+(${NAME5})(.*)$`, "i"))) {
+    } else if (m = line2.match(new RegExp(String.raw`^state\s+(${NAME6})(.*)$`, "i"))) {
       let rest = m[2].trim();
       let id = unquote9(m[1]);
       let label;
-      const alias = new RegExp(String.raw`^as\s+(${NAME5})\s*`, "i").exec(rest);
+      const alias = new RegExp(String.raw`^as\s+(${NAME6})\s*`, "i").exec(rest);
       if (alias) {
         const other = alias[1];
         if (m[1].startsWith('"'))
@@ -39572,7 +39746,7 @@ function parsePlantUmlState(source) {
         continue;
       const label = oneLine3(m.groups.label ?? "");
       transitions.push(label === "" ? { from, to } : { from, to, label });
-    } else if (m = line2.match(new RegExp(String.raw`^(${NAME5})\s*:\s*(.*)$`))) {
+    } else if (m = line2.match(new RegExp(String.raw`^(${NAME6})\s*:\s*(.*)$`))) {
       const node3 = state(unquote9(m[1]));
       if (node3)
         describe(node3, m[2]);
@@ -39600,7 +39774,7 @@ function parsePlantUmlState(source) {
     warnings
   };
 }
-var MAX_STATES, MAX_TRANSITIONS, MAX_DESCRIPTION, MAX_LINE8, MAX_NOTES2, MAX_NOTE_LINES, MAX_DEPTH12, NAME5, TRANSITION, REVERSED, PSEUDO, unquote9, oneLine3;
+var MAX_STATES, MAX_TRANSITIONS, MAX_DESCRIPTION, MAX_LINE8, MAX_NOTES2, MAX_NOTE_LINES, MAX_DEPTH12, NAME6, TRANSITION, REVERSED, PSEUDO, unquote9, oneLine3;
 var init_state_parser = __esm({
   "packages/core/dist/diagrams/plantuml/state-parser.js"() {
     "use strict";
@@ -39611,9 +39785,9 @@ var init_state_parser = __esm({
     MAX_NOTES2 = 100;
     MAX_NOTE_LINES = 50;
     MAX_DEPTH12 = 32;
-    NAME5 = String.raw`\[\*\]|\[H\*?\]|"[^"]+"|[\w.$À-￿]+(?:\[H\*?\])?`;
-    TRANSITION = new RegExp(String.raw`^(?<a>${NAME5})\s*x?-+(?<dir>up|down|left|right|u|d|l|r|le|ri|do)?(?<style>\[[^\]]*\])?-*>o?\s*(?<b>${NAME5})\s*(?::(?<label>.*))?$`, "i");
-    REVERSED = new RegExp(String.raw`^(?<b>${NAME5})\s*o?<-*(?<style>\[[^\]]*\])?(?<dir>up|down|left|right|u|d|l|r|le|ri|do)?-+x?\s*(?<a>${NAME5})\s*(?::(?<label>.*))?$`, "i");
+    NAME6 = String.raw`\[\*\]|\[H\*?\]|"[^"]+"|[\w.$À-￿]+(?:\[H\*?\])?`;
+    TRANSITION = new RegExp(String.raw`^(?<a>${NAME6})\s*x?-+(?<dir>up|down|left|right|u|d|l|r|le|ri|do)?(?<style>\[[^\]]*\])?-*>o?\s*(?<b>${NAME6})\s*(?::(?<label>.*))?$`, "i");
+    REVERSED = new RegExp(String.raw`^(?<b>${NAME6})\s*o?<-*(?<style>\[[^\]]*\])?(?<dir>up|down|left|right|u|d|l|r|le|ri|do)?-+x?\s*(?<a>${NAME6})\s*(?::(?<label>.*))?$`, "i");
     PSEUDO = /* @__PURE__ */ new Map([
       ["choice", "choice"],
       ["fork", "fork"],
@@ -40049,7 +40223,7 @@ function toAst(direction, elements, frames, links, warnOnce) {
   }
   return { direction, nodes, edges, subgraphs };
 }
-var MAX_NODES8, MAX_EDGES3, MAX_DEPTH13, MAX_TEXT_LINES3, MAX_LINE9, KEYWORD_SHAPES, FORM_SHAPES, NAME6, REF_PATTERNS, ARROW4;
+var MAX_NODES8, MAX_EDGES3, MAX_DEPTH13, MAX_TEXT_LINES3, MAX_LINE9, KEYWORD_SHAPES, FORM_SHAPES, NAME7, REF_PATTERNS, ARROW4;
 var init_description_parser = __esm({
   "packages/core/dist/diagrams/plantuml/description-parser.js"() {
     "use strict";
@@ -40100,14 +40274,14 @@ var init_description_parser = __esm({
       actor: "actor",
       interface: "interface"
     };
-    NAME6 = String.raw`[\p{L}\p{N}_$@]+(?:\.[\p{L}\p{N}_$]+)*`;
+    NAME7 = String.raw`[\p{L}\p{N}_$@]+(?:\.[\p{L}\p{N}_$]+)*`;
     REF_PATTERNS = [
-      { form: "interface", pattern: new RegExp(String.raw`^\(\)\s*(?:"([^"]*)"|(${NAME6}))`, "u") },
+      { form: "interface", pattern: new RegExp(String.raw`^\(\)\s*(?:"([^"]*)"|(${NAME7}))`, "u") },
       { form: "component", pattern: /^\[([^\]]*)\]/ },
       { form: "usecase", pattern: /^\(([^)]*)\)\/?/ },
       { form: "actor", pattern: /^:([^:]+):\/?/ },
       { form: "quoted", pattern: /^"([^"]*)"/ },
-      { form: "bare", pattern: new RegExp(`^(${NAME6})`, "u") }
+      { form: "bare", pattern: new RegExp(`^(${NAME7})`, "u") }
     ];
     ARROW4 = new RegExp(String.raw`^(<\|\||<\||<<|<|\*|o|\+|#|x|\}|\{|\^|0\)|0|\)|@|\\+|/+)?` + String.raw`([-.=~]+(?:\[[^\]]*\])?(?:(?:left|right|up|down|le|ri|do|l|r|u|d)(?=[-.=~[(0)]))?(?:\[[^\]]*\])?(?:(?:\(0\)|\(0|0\)|0|\()(?=[-.=~]))?[-.=~]*)` + String.raw`(:\|>|\|\|>|\\+|//+|\|>|>>|>|\*|o(?![\p{L}\p{N}_])|\+|#|x(?![\p{L}\p{N}_])|\}|\{|\^|\(0|0|\(|@)?`, "u");
   }
@@ -46294,7 +46468,7 @@ function readXml(xml, handler) {
     if (xml[tag + 1] === "!" || xml[tag + 1] === "?")
       throw damaged("a declaration or an instruction");
     if (xml[tag + 1] === "/") {
-      const name2 = matchAt2(NAME7, xml, tag + 2);
+      const name2 = matchAt2(NAME8, xml, tag + 2);
       const end = tag + 2 + name2.length;
       const close = end + matchAt2(SPACE, xml, end).length;
       if (name2 === "" || xml[close] !== ">" || open2.pop() !== name2)
@@ -46303,7 +46477,7 @@ function readXml(xml, handler) {
       at = close + 1;
       continue;
     }
-    const name = matchAt2(NAME7, xml, tag + 1);
+    const name = matchAt2(NAME8, xml, tag + 1);
     if (name === "")
       throw damaged("a stray <");
     if (open2.length === 0 && rootSeen)
@@ -46354,13 +46528,13 @@ function readXml(xml, handler) {
   if (!rootSeen)
     throw damaged("no element at all");
 }
-var FORBIDDEN, NAME7, ATTRIBUTE_NAME, SPACE, PREDEFINED, damaged;
+var FORBIDDEN, NAME8, ATTRIBUTE_NAME, SPACE, PREDEFINED, damaged;
 var init_xml_events = __esm({
   "packages/core/dist/drawio-reader/xml-events.js"() {
     "use strict";
     init_limits();
     FORBIDDEN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
-    NAME7 = /[A-Za-z_][A-Za-z0-9_.:-]*/y;
+    NAME8 = /[A-Za-z_][A-Za-z0-9_.:-]*/y;
     ATTRIBUTE_NAME = /[^\s=<>"'/&]+/y;
     SPACE = /\s*/y;
     PREDEFINED = /* @__PURE__ */ new Map([
@@ -48993,11 +49167,21 @@ ${text2}
 @enduml`;
   return text2;
 }
+function cellDrawingWidth(textWidth7, share) {
+  const column = textWidth7 * share;
+  return Math.round(Math.max(column - CELL_MARGINS_EMU, column / 10));
+}
+function listTableScale(widths, depth, share, textWidth7) {
+  const total = widths.reduce((sum, width) => sum + (width ?? 0), 0);
+  if (depth === 0 || total === 0) return 1;
+  const room = share === void 0 ? textWidth7 : cellDrawingWidth(textWidth7, share);
+  return Math.min(1, Math.max(1 - depth * LIST_INDENT_EMU / room, 0.1) / total);
+}
 function columnWidth(colspec) {
   const width = Array.isArray(colspec) ? colspec[1] : void 0;
   return width?.t === "ColWidth" && typeof width.c === "number" ? width.c : void 0;
 }
-function replaceDiagramBlocks(ast, render) {
+function replaceDiagramBlocks(ast, render, docxTextWidth) {
   let found = 0;
   const visitRows = (rows, widths, share) => {
     if (!Array.isArray(rows)) return rows;
@@ -49019,7 +49203,7 @@ function replaceDiagramBlocks(ast, render) {
             }
             cellShare += widths[k];
           }
-          cell[4] = visit(cell[4], cellShare === void 0 ? void 0 : Number((share * cellShare).toFixed(4)));
+          cell[4] = visit(cell[4], cellShare === void 0 ? void 0 : Number((share * cellShare).toFixed(4)), 0);
           for (let k = col2; k < col2 + colSpan; k++) taken[k] = rowSpan;
           col2 += colSpan;
         }
@@ -49028,9 +49212,9 @@ function replaceDiagramBlocks(ast, render) {
     }
     return rows;
   };
-  const visit = (node3, share) => {
+  const visit = (node3, share, depth) => {
     if (Array.isArray(node3)) {
-      for (let i = 0; i < node3.length; i++) node3[i] = visit(node3[i], share);
+      for (let i = 0; i < node3.length; i++) node3[i] = visit(node3[i], share, depth);
       return node3;
     }
     if (node3 === null || typeof node3 !== "object") return node3;
@@ -49045,8 +49229,16 @@ function replaceDiagramBlocks(ast, render) {
     if (node3.t === "Table" && Array.isArray(node3.c)) {
       const [, caption, colspecs, head, bodies, foot] = node3.c;
       const widths = Array.isArray(colspecs) ? colspecs.map(columnWidth) : [];
+      const scale3 = docxTextWidth === void 0 ? 1 : listTableScale(widths, depth, share, docxTextWidth);
+      if (scale3 < 1) {
+        widths.forEach((width, k) => {
+          if (width === void 0) return;
+          widths[k] = width * scale3;
+          colspecs[k][1].c = widths[k];
+        });
+      }
       const outer = share ?? 1;
-      node3.c[1] = visit(caption, share);
+      node3.c[1] = visit(caption, share, depth);
       if (Array.isArray(head)) head[1] = visitRows(head[1], widths, outer);
       if (Array.isArray(bodies)) {
         for (const body2 of bodies) {
@@ -49058,10 +49250,11 @@ function replaceDiagramBlocks(ast, render) {
       if (Array.isArray(foot)) foot[1] = visitRows(foot[1], widths, outer);
       return node3;
     }
-    for (const key of Object.keys(node3)) node3[key] = visit(node3[key], share);
+    const inner = node3.t === "BulletList" || node3.t === "OrderedList" ? depth + 1 : depth;
+    for (const key of Object.keys(node3)) node3[key] = visit(node3[key], share, inner);
     return node3;
   };
-  ast.blocks = visit(ast.blocks, void 0);
+  ast.blocks = visit(ast.blocks, void 0, 0);
   return found;
 }
 function removeExternalContent(ast, warnings, keepImage = () => void 0) {
@@ -49603,7 +49796,7 @@ ${section.text}${close}
     }
   };
 }
-var ClipboardConversionError, ENTITY, PathBuilder, DEG2, ANGLE, PRESETS2, DRAWN_PRESETS, nameStartChar, nameChar, nameRegexp, regexName, isName, DANGEROUS_PROPERTY_NAMES, criticalProperties, defaultOptions, doubleQuote, singleQuote, CURRENCY, XML, COMMON_HTML, ENTITY_ACTION, SPECIAL_CHARS, LIMIT_TIER_EXTERNAL, LIMIT_TIER_BASE, LIMIT_TIER_ALL, NCR_LEVEL, XML10_ALLOWED_C0, EntityDecoder, defaultOnDangerousProperty, defaultOptions2, buildOptions, METADATA_SYMBOL, XmlNode, nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, nameStartCharAscii, nameCharAscii, regexesAscii, getRegexes, qName, DocTypeReader, skipWhitespace, SCRIPT_ZEROS, NOT_DIGIT, HIGH_MAP, LOW_MAX, LOW_MIN, TABLE_OFFSET, TABLE_SIZE, TABLE, CHAR_0, CHAR_9, CHAR_MINUS, MINUS_SET, anynum_default, hexRegex, binRegex, octRegex, numRegex, consider, eNotationRegx, Expression, ExpressionSet, MatcherView, Matcher, HTML_PATTERNS, html_default, XML_PATTERNS, xml_default, SVG_PATTERNS, svg_default, SQL_PATTERNS, sql_default, SHELL_PATTERNS, shell_default, REDOS_PATTERNS, redos_default, sep4, NOSQL_PATTERNS, nosql_default, LOG_PATTERNS, log_default, SQL_STRICT_EXTRA, SQL_STRICT_PATTERNS, sql_strict_default, NAMED, ENTITY_RE, VALID_CONTEXTS, OrderedObjParser, attrsRegx, parseXml, METADATA_SYMBOL2, XMLParser, ATTR_KEY, ATTR_PREFIX, parser, EMU_PER_UNIT, HEX6, HEX62, FONT_NAME, ALIGN, EMU_PER_PT4, VML_SPACE, ID_PREFIX2, DASH, ARROW5, ARROW_WIDTH, ARROW_LENGTH, NO_SPACING_STYLE, REFERENCE_THEME, ALIASES, PRESET, HEX63, PX_PER_UNIT, SCALE, EMU_PER_PT22, ID_PREFIX22, FONT_NAME2, DASH2, ARROW22, ARROW_SIZE, ARROW_MIN_WIDTH, ALIGN2, DIAGRAM_LANGUAGES2, CELL_MARGINS_EMU, TABLE_CSS, CAPTION_CSS, UUID_SOURCE2, UUID_RE2, LANGUAGE_TAG2, RTL_LANGUAGES2, RTL_SCRIPTS2, EXTENDED_PICTOGRAPHIC_RE2, GRAPHEME_SEGMENTER2, SECTPR_INNER2, SECTPR_ONLY_PARA2, SETTINGS_AFTER_UPDATE_FIELDS2, SMARTART_PLACEHOLDER_RE2, PLACEHOLDER_RE2, DELIMITERS2, FIRST_MARK2, mark2, ANY_MARK2, CONSTRUCT2, BLANK_LINE2, ANY_FENCE4, ANY_FENCE22, QUARTO_DIAGRAM_OPEN2, ANY_FENCE32, OPEN_MERMAID2, HEADER_FOOTER_KEYS2, PAGE_SIZES_TWIPS2, DEFAULT_PAGE_SIZE2, HEADING_ROOM_EMU3, LANDSCAPE_ROOM_EMU2, MAX_DRAWIO_FILE_BYTES, CRC_TABLE2, WORD_FILE_LIMITS2, MB3, PICTURE_LIMITS2, PIXELS, HEADER_LINE, ANY_FENCE42, MISTYPED_OPEN, MISTYPED_CLOSE, ATTR_PREFIX2, parser2, XML_DECL2, NS_A, NS_R, NS_P, REL_BASE2, EMPTY_TREE_HEAD, ROOT_RELS_XML, PRES_PROPS_XML, VIEW_PROPS_XML, TABLE_STYLES_XML, SLIDE_RELS_XML, SLIDE_MASTER_XML, SLIDE_MASTER_RELS_XML, SLIDE_LAYOUT_XML, SLIDE_LAYOUT_RELS_XML, FILL_LIST, THEME_XML, DOCX_TEXT_WIDTH_DEFAULT_EMU, ODT_DRAWING_EXTENT, CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, FENCE, DIV_OPEN, DIV_CLOSE, ATX, SETEXT, NOTE_DEFINITION, LINK_DEFINITION, TITLE_FIELDS, TITLE_TEMPLATE_NAME, TITLE_TEMPLATE, Generations, preview_default;
+var ClipboardConversionError, ENTITY, PathBuilder, DEG2, ANGLE, PRESETS2, DRAWN_PRESETS, nameStartChar, nameChar, nameRegexp, regexName, isName, DANGEROUS_PROPERTY_NAMES, criticalProperties, defaultOptions, doubleQuote, singleQuote, CURRENCY, XML, COMMON_HTML, ENTITY_ACTION, SPECIAL_CHARS, LIMIT_TIER_EXTERNAL, LIMIT_TIER_BASE, LIMIT_TIER_ALL, NCR_LEVEL, XML10_ALLOWED_C0, EntityDecoder, defaultOnDangerousProperty, defaultOptions2, buildOptions, METADATA_SYMBOL, XmlNode, nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, nameStartCharAscii, nameCharAscii, regexesAscii, getRegexes, qName, DocTypeReader, skipWhitespace, SCRIPT_ZEROS, NOT_DIGIT, HIGH_MAP, LOW_MAX, LOW_MIN, TABLE_OFFSET, TABLE_SIZE, TABLE, CHAR_0, CHAR_9, CHAR_MINUS, MINUS_SET, anynum_default, hexRegex, binRegex, octRegex, numRegex, consider, eNotationRegx, Expression, ExpressionSet, MatcherView, Matcher, HTML_PATTERNS, html_default, XML_PATTERNS, xml_default, SVG_PATTERNS, svg_default, SQL_PATTERNS, sql_default, SHELL_PATTERNS, shell_default, REDOS_PATTERNS, redos_default, sep4, NOSQL_PATTERNS, nosql_default, LOG_PATTERNS, log_default, SQL_STRICT_EXTRA, SQL_STRICT_PATTERNS, sql_strict_default, NAMED, ENTITY_RE, VALID_CONTEXTS, OrderedObjParser, attrsRegx, parseXml, METADATA_SYMBOL2, XMLParser, ATTR_KEY, ATTR_PREFIX, parser, EMU_PER_UNIT, HEX6, HEX62, FONT_NAME, ALIGN, EMU_PER_PT4, VML_SPACE, ID_PREFIX2, DASH, ARROW5, ARROW_WIDTH, ARROW_LENGTH, NO_SPACING_STYLE, REFERENCE_THEME, ALIASES, PRESET, HEX63, PX_PER_UNIT, SCALE, EMU_PER_PT22, ID_PREFIX22, FONT_NAME2, DASH2, ARROW22, ARROW_SIZE, ARROW_MIN_WIDTH, ALIGN2, DIAGRAM_LANGUAGES2, CELL_MARGINS_EMU, LIST_INDENT_EMU, TABLE_CSS, CAPTION_CSS, UUID_SOURCE2, UUID_RE2, LANGUAGE_TAG2, RTL_LANGUAGES2, RTL_SCRIPTS2, EXTENDED_PICTOGRAPHIC_RE2, GRAPHEME_SEGMENTER2, SECTPR_INNER2, SECTPR_ONLY_PARA2, SETTINGS_AFTER_UPDATE_FIELDS2, SMARTART_PLACEHOLDER_RE2, PLACEHOLDER_RE2, DELIMITERS2, FIRST_MARK2, mark2, ANY_MARK2, CONSTRUCT2, BLANK_LINE2, ANY_FENCE4, ANY_FENCE22, QUARTO_DIAGRAM_OPEN2, ANY_FENCE32, OPEN_MERMAID2, HEADER_FOOTER_KEYS2, PAGE_SIZES_TWIPS2, DEFAULT_PAGE_SIZE2, HEADING_ROOM_EMU3, LANDSCAPE_ROOM_EMU2, MAX_DRAWIO_FILE_BYTES, CRC_TABLE2, WORD_FILE_LIMITS2, MB3, PICTURE_LIMITS2, PIXELS, HEADER_LINE, ANY_FENCE42, MISTYPED_OPEN, MISTYPED_CLOSE, ATTR_PREFIX2, parser2, XML_DECL2, NS_A, NS_R, NS_P, REL_BASE2, EMPTY_TREE_HEAD, ROOT_RELS_XML, PRES_PROPS_XML, VIEW_PROPS_XML, TABLE_STYLES_XML, SLIDE_RELS_XML, SLIDE_MASTER_XML, SLIDE_MASTER_RELS_XML, SLIDE_LAYOUT_XML, SLIDE_LAYOUT_RELS_XML, FILL_LIST, THEME_XML, DOCX_TEXT_WIDTH_DEFAULT_EMU, ODT_DRAWING_EXTENT, CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, FENCE, DIV_OPEN, DIV_CLOSE, ATX, SETEXT, NOTE_DEFINITION, LINK_DEFINITION, TITLE_FIELDS, TITLE_TEMPLATE_NAME, TITLE_TEMPLATE, Generations, preview_default;
 var init_pdf_engine = __esm({
   "packages/cli/dist/pdf-engine.mjs"() {
     init_dist();
@@ -52884,6 +53077,7 @@ var init_pdf_engine = __esm({
     ALIGN2 = { l: "left", ctr: "center", r: "right", just: "justify" };
     DIAGRAM_LANGUAGES2 = /* @__PURE__ */ new Set(["mermaid", "plantuml", "puml"]);
     CELL_MARGINS_EMU = 2 * 108 * 635;
+    LIST_INDENT_EMU = 720 * 635;
     TABLE_CSS = "table{border-collapse:collapse}th,td{border:solid #A6A6A6 1.0pt;padding:2pt 5pt;vertical-align:top}th{background:#F2F2F2}";
     CAPTION_CSS = "p.MsoCaption{mso-style-priority:35;mso-style-unhide:no;mso-style-qformat:yes;mso-style-next:Normal;margin:0cm 0cm 10.0pt 0cm;font-size:9.0pt;font-style:italic;color:#44546A;mso-ascii-theme-font:minor-latin;mso-hansi-theme-font:minor-latin;mso-fareast-theme-font:minor-fareast;mso-bidi-theme-font:minor-bidi}";
     UUID_SOURCE2 = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -58583,6 +58777,7 @@ function pandocEnvironment(options, { smartArtDir, chartDir, sourceDir = null, m
     env.MD2NATIVEDOCX_NATIVE_CHARTS = nativeChartsEnv(options.nativeCharts);
   }
   env.MD2NATIVEDOCX_NODE_BIN = options.nodeBin ?? process.execPath;
+  if (maxDrawingExtentEmu) env.MD2NATIVEDOCX_TEXT_WIDTH_CX = String(Math.round(maxDrawingExtentEmu.cx));
   const cx = options.maxDrawingCx ?? (maxDrawingExtentEmu ? Math.round(maxDrawingExtentEmu.cx) : void 0);
   const cy = options.maxDrawingCy ?? (maxDrawingExtentEmu ? Math.round(maxDrawingExtentEmu.cy) : void 0);
   if (cx !== void 0) env.MD2NATIVEDOCX_MAX_DRAWING_CX = String(cx);
