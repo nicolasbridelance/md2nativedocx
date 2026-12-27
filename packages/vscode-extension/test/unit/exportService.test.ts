@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -262,6 +262,23 @@ test('exportDocument and exportBlock in drawio format write a page per diagram a
     const one = await exportBlock(mdPath, text, 0, '', { format: 'drawio' });
     assert.equal(one.outputPath, join(dir, 'rapport-diagram-1.drawio'));
     assert.deepEqual(names(one.outputPath), ['Un']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('exportDocument turns a .drawio file into a .docx and a .odt named after it, with the warnings counted', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-drawio-source-test-'));
+  try {
+    const source = join(dir, 'Schéma.drawio');
+    copyFileSync(join(__dirname, '../../../../../test-corpus/drawio-import/shapes.drawio'), source);
+    for (const format of ['docx', 'odt'] as const) {
+      const result = await exportDocument(source, '', { format });
+      assert.equal(result.outputPath, join(dir, `Schéma.${format}`));
+      assert.ok(existsSync(result.outputPath));
+      assert.equal(result.warningCount, 1, 'the logic gate drawn as a rectangle');
+    }
+    await assert.rejects(exportDocument(source, '', { format: 'pdf' }), /needs a \.docx or \.odt output/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

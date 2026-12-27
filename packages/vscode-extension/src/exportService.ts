@@ -10,6 +10,7 @@ import {
   wrapMermaidSource,
   diagramFileLang,
   EXPORTABLE_EXTENSIONS,
+  isDrawioPath,
   MARKDOWN_EXTENSIONS,
   type MermaidBlock,
 } from './mermaidBlocks';
@@ -395,13 +396,13 @@ export function resolveOutputPath(
   return freePath(join(dir, `${timestamped(outputBaseName, timestamp)}.${format}`), existsSync);
 }
 
-/** `sourcePath`'s filename with its extension stripped when it is one of `EXPORTABLE_EXTENSIONS` — unlike
+/** `sourcePath`'s filename with its extension stripped when it is one of `EXPORTABLE_EXTENSIONS` or `.drawio` — unlike
  * `path.basename(sourcePath, '.md')`, which only strips an exact `.md` suffix and would otherwise leave a
  * `.qmd`/`.mmd` source's own extension sitting in the middle of the generated `.docx` filename. */
 function sourceBaseName(sourcePath: string): string {
   const base = basename(sourcePath);
   const ext = extname(base);
-  return EXPORTABLE_EXTENSIONS.includes(ext.toLowerCase()) ? base.slice(0, base.length - ext.length) : base;
+  return EXPORTABLE_EXTENSIONS.includes(ext.toLowerCase()) || isDrawioPath(base) ? base.slice(0, base.length - ext.length) : base;
 }
 
 export async function exportDocument(

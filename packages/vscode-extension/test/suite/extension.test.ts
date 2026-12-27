@@ -197,6 +197,16 @@ suite('md2nativedocx extension host', () => {
       'md2nativedocx.exportDocumentDrawio',
       'md2nativedocx.openSettings',
     ]);
+    // A .drawio becomes a Word or a LibreOffice document only (ADR 0017), from the file or its tab.
+    for (const place of ['explorer/context', 'editor/context', 'editor/title/context']) {
+      const entry = contributes.menus?.[place]?.find((e) => e.submenu === 'md2nativedocx.drawioSubmenu');
+      assert.equal(entry?.when, 'resourceExtname =~ /^\\.drawio$/i', place);
+    }
+    assert.deepEqual((contributes.menus?.['md2nativedocx.drawioSubmenu'] ?? []).map((e) => e.command), [
+      'md2nativedocx.exportDocument',
+      'md2nativedocx.exportDocumentOdt',
+      'md2nativedocx.openSettings',
+    ]);
     // A .docx gets its own entry, the way back to Markdown, not the export submenu.
     const back = contributes.menus?.['explorer/context']?.find((e) => e.command === 'md2nativedocx.wordToMarkdown');
     assert.equal(back?.when, 'resourceExtname == .docx');

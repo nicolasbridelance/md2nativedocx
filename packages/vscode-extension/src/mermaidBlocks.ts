@@ -187,6 +187,12 @@ export function isExportablePath(filePath: string): boolean {
   return EXPORTABLE_EXTENSIONS.includes(extensionOf(filePath));
 }
 
+/** Whether `filePath` is a draw.io file: exported to Word or LibreOffice only (ADR 0017), and no text the previews,
+ * CodeLenses or block commands read, so not one of {@link EXPORTABLE_EXTENSIONS}. */
+export function isDrawioPath(filePath: string): boolean {
+  return extensionOf(filePath) === '.drawio';
+}
+
 /** The fence language of a diagram file (`.mmd`, `.mermaid`, `.puml`, `.plantuml`), or `undefined` for a
  * Markdown file, which may contain zero or more fenced diagram blocks. */
 export function diagramFileLang(filePath: string): 'mermaid' | 'plantuml' | undefined {

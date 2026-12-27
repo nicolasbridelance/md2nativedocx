@@ -133,6 +133,10 @@ diagram, named after its title or the heading above it: draw.io's own shapes, ar
 classes, ER tables, sequence lifelines. **Open in draw.io** opens it in the draw.io application, or in VS Code if you have the
 Draw.io Integration extension. The text around the diagrams is not exported.
 
+The other way too: right-click a `.drawio` file, or its tab, **md2nativedocx → Export to Word** or **Export to LibreOffice
+(.odt)**. Each page becomes native shapes with their arrows attached, under its own heading when there are several. What is
+simplified or left out is in the warnings; a specialised shape (a logic gate, a cloud provider's icon) becomes a rectangle.
+
 **9. And back: a Word document as Markdown**
 
 Right-click a `.docx` in the file list, **Open Word Document as Markdown**: it opens as Markdown in a new,

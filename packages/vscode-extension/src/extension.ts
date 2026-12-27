@@ -5,7 +5,7 @@ import { MermaidCodeLensProvider } from './codeLensProvider';
 import { planFor, planHover } from './diagramPlan';
 import { documentLanguageSetting, nativeChartTypesSetting, sandboxEnabledSetting } from './settings';
 import { registerStatusBar } from './statusBar';
-import { parseMermaidBlocks, isExportablePath, isDiagramFilePath, diagramFileSource, MARKDOWN_EXTENSIONS, EXPORTABLE_GLOB } from './mermaidBlocks';
+import { parseMermaidBlocks, isExportablePath, isDiagramFilePath, isDrawioPath, diagramFileSource, MARKDOWN_EXTENSIONS, EXPORTABLE_GLOB } from './mermaidBlocks';
 import {
   exportDocument,
   exportBlock,
@@ -284,9 +284,9 @@ function resolveAgainstWorkspace(rawPath: string): string {
 
 /**
  * The file a command works on: the one it was called on, the Markdown of the Word preview when it was called on the
- * preview (its tab gives a `webview-panel:` URI, its page an object that is no URI) or from it, else the active editor's.
+ * preview (its tab gives a `webview-panel:` URI, its page an object that is no URI) or from it, else the active editor's. With `drawio`, a draw.io file too, which the Draw.io Integration extension shows in an editor of its own.
  */
-async function resolveExportableUri(target: unknown): Promise<vscode.Uri | null> {
+async function resolveExportableUri(target: unknown, { drawio = false } = {}): Promise<vscode.Uri | null> {
   const onFile = target instanceof vscode.Uri && target.scheme !== 'webview-panel';
   const uri = onFile ? target : WordPreview.documentUri(target !== undefined);
   if (uri?.scheme === 'untitled') {
@@ -296,6 +296,10 @@ async function resolveExportableUri(target: unknown): Promise<vscode.Uri | null>
   if (uri) return uri;
   const active = vscode.window.activeTextEditor;
   if (active && isExportablePath(active.document.uri.fsPath)) return active.document.uri;
+  if (drawio) {
+    const tab = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+    if ((tab instanceof vscode.TabInputCustom || tab instanceof vscode.TabInputText) && isDrawioPath(tab.uri.fsPath)) return tab.uri;
+  }
   void vscode.window.showErrorMessage(vscode.l10n.t('Open a Markdown (.md, .qmd, .Rmd), Mermaid (.mmd) or PlantUML (.puml) file first.'));
   return null;
 }
@@ -376,7 +380,10 @@ async function saveIfDirty(uris: readonly vscode.Uri[]): Promise<void> {
   }
 }
 
-/** Export one document (Markdown, or a diagram file such as `.mmd` or `.puml`) in `format`. */
+/** What a draw.io file can become (ADR 0017). */
+const isDrawioTarget = (format: ExportFormat): boolean => format === 'docx' || format === 'odt';
+
+/** Export one document (Markdown, a diagram file such as `.mmd` or `.puml`, or a draw.io file) in `format`. */
 function exportOne(uri: vscode.Uri, options: RunCliOptions): Promise<ExportResult> {
   return isDiagramFilePath(uri.fsPath)
     ? exportDiagramFile(uri.fsPath, outputDirectorySetting(), options)
@@ -396,13 +403,17 @@ async function handleExportDocument(
   /** Called once the export itself has ended, written or failed, before its notification is answered. */
   onEnded?: () => void,
 ): Promise<void> {
-  const many = (Array.isArray(selection) ? (selection as vscode.Uri[]) : []).filter((u) => isExportablePath(u.fsPath));
+  const many = (Array.isArray(selection) ? (selection as vscode.Uri[]) : []).filter((u) => isExportablePath(u.fsPath) || (isDrawioTarget(format) && isDrawioPath(u.fsPath)));
   if (many.length > 1) {
     await handleExportMany(many, format);
     return;
   }
-  const uri = await resolveExportableUri(uriArg);
+  const uri = await resolveExportableUri(uriArg, { drawio: true });
   if (!uri) return;
+  if (isDrawioPath(uri.fsPath) && !isDrawioTarget(format)) {
+    void vscode.window.showInformationMessage(vscode.l10n.t('A draw.io file can be exported to Word or LibreOffice only.'));
+    return;
+  }
   // Pandoc reads the file from disk (images, relative paths): unsaved edits would be silently left out.
   await saveIfDirty([uri]);
   await runExportFlow(

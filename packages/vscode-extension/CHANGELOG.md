@@ -5,6 +5,11 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **draw.io files to Word and LibreOffice.** Right-click a `.drawio` file, or its tab: each page becomes native shapes with
+  arrows attached to them, under its own heading when there are several. What is simplified or left out is listed in the
+  warnings; a specialised shape (a logic gate, a cloud provider's icon) becomes a rectangle.
+
 ## [0.33.1] — 2026-12-26
 
 ### Fixed

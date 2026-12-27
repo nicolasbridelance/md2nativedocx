@@ -1,4 +1,5 @@
 {
+  "A draw.io file can be exported to Word or LibreOffice only.": "Файл draw.io можно экспортировать только в Word или LibreOffice.",
   "Open a Markdown (.md, .qmd, .Rmd), Mermaid (.mmd) or PlantUML (.puml) file first.": "Сначала откройте файл Markdown (.md, .qmd, .Rmd), Mermaid (.mmd) или PlantUML (.puml).",
   "No mermaid diagram found in this document.": "В этом документе не найдено ни одной диаграммы mermaid.",
   "Diagram {0}": "Диаграмма {0}",

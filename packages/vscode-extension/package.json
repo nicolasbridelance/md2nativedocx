@@ -291,6 +291,20 @@
           "group": "4_settings@1"
         }
       ],
+      "md2nativedocx.drawioSubmenu": [
+        {
+          "command": "md2nativedocx.exportDocument",
+          "group": "1_document@1"
+        },
+        {
+          "command": "md2nativedocx.exportDocumentOdt",
+          "group": "1_document@2"
+        },
+        {
+          "command": "md2nativedocx.openSettings",
+          "group": "2_settings@1"
+        }
+      ],
       "md2nativedocx.previewSubmenu": [
         {
           "command": "md2nativedocx.exportDocument",
@@ -344,12 +358,22 @@
           "submenu": "md2nativedocx.submenu",
           "when": "resourceExtname =~ /^\\.(md|markdown|mdown|mkd|mkdn|qmd|rmd|mmd|mermaid|puml|plantuml)$/i",
           "group": "7_modification"
+        },
+        {
+          "submenu": "md2nativedocx.drawioSubmenu",
+          "when": "resourceExtname =~ /^\\.drawio$/i",
+          "group": "7_modification"
         }
       ],
       "editor/context": [
         {
           "submenu": "md2nativedocx.submenu",
           "when": "resourceExtname =~ /^\\.(md|markdown|mdown|mkd|mkdn|qmd|rmd|mmd|mermaid|puml|plantuml)$/i",
+          "group": "1_modification"
+        },
+        {
+          "submenu": "md2nativedocx.drawioSubmenu",
+          "when": "resourceExtname =~ /^\\.drawio$/i",
           "group": "1_modification"
         }
       ],
@@ -361,6 +385,11 @@
         }
       ],
       "editor/title/context": [
+        {
+          "submenu": "md2nativedocx.drawioSubmenu",
+          "when": "resourceExtname =~ /^\\.drawio$/i",
+          "group": "1_modification"
+        },
         {
           "submenu": "md2nativedocx.submenu",
           "when": "resourceExtname =~ /^\\.(md|markdown|mdown|mkd|mkdn|qmd|rmd|mmd|mermaid|puml|plantuml)$/i",
@@ -791,6 +820,10 @@
       },
       {
         "id": "md2nativedocx.previewSubmenu",
+        "label": "md2nativedocx"
+      },
+      {
+        "id": "md2nativedocx.drawioSubmenu",
         "label": "md2nativedocx"
       }
     ]

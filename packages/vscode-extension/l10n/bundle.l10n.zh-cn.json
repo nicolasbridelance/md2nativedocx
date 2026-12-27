@@ -1,4 +1,5 @@
 {
+  "A draw.io file can be exported to Word or LibreOffice only.": "draw.io 文件只能导出为 Word 或 LibreOffice。",
   "Open a Markdown (.md, .qmd, .Rmd), Mermaid (.mmd) or PlantUML (.puml) file first.": "请先打开一个 Markdown（.md、.qmd、.Rmd）、Mermaid（.mmd）或 PlantUML（.puml）文件。",
   "No mermaid diagram found in this document.": "此文档中未找到任何 mermaid 图表。",
   "Diagram {0}": "图表 {0}",
