@@ -8,6 +8,7 @@
  * paragraph texts as well, word-paragraphs.mjs, and the sections read kept for its next reading,
  * word-read-cache.mjs), `{ type: 'warm', read }` to run Pandoc once at a quiet time (no answer), and
  * for a `.docx` dropped on the page `{ type: 'docx-to-markdown', id, bytes, allowLarge, imageFolder }` (docx-file.mjs, ADR 0014 §B and §C).
+ * For a `.drawio` file, `{ type: 'convert-drawio', id, file, options }` (ADR 0017), answered by `done` or `failed`.
  * For the add-in's diagram editor: `{ type: 'draw-diagram', id, source, options }`, answered by `diagram` (its preview,
  * `html`, or why it is not drawn, `error`), and `{ type: 'read-diagram', id, flatOpc, kept }`, answered by
  * `diagram-source` (word-diagram.mjs).
@@ -29,6 +30,7 @@ import { markdownFromOfficeHtml } from '../../cli/src/word/word-clipboard.mjs';
 import { flatOpcFromDocx, streamInflater, WordFileRefusedError, WordFileTooLargeError } from '../../cli/src/word/docx-file.mjs';
 import { namedPictures } from '../../cli/src/word/word-pictures.mjs';
 import { keptDiagramSources } from '../../cli/src/word/kept-diagrams.mjs';
+import { assertDrawioFileSize } from '../../cli/src/drawioMarkdown.mjs';
 import { pictureAddresses } from './pictures.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
 import { wireLength } from './engine-progress.mjs';
@@ -239,6 +241,19 @@ self.onmessage = (event) => {
         const t0 = performance.now();
         const result = await convert(String(markdown), options ?? {}, (step, detail) => post({ type: 'progress', id, step, ...detail }));
         post({ type: 'done', id, format: options?.format ?? 'docx', document: result.document, copy: result.copy, warnings: result.warnings, diagrams: result.diagrams, types: result.types, kinds: result.kinds, sources: result.sources, missingPictures: result.missingPictures, ms: Math.round(performance.now() - t0) }, [result.document.buffer]);
+      } catch (err) {
+        post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err) });
+      }
+    });
+  } else if (message?.type === 'convert-drawio') {
+    const { id, file, options } = message;
+    queue = queue.then(async () => {
+      try {
+        assertDrawioFileSize(file.size); // before any of it is read
+        const drawio = new Uint8Array(await file.arrayBuffer());
+        const { convert } = await ensureEngine();
+        const result = await convert({ drawio }, options);
+        post({ type: 'done', id, document: result.document, warnings: result.warnings, diagrams: result.diagrams }, [result.document.buffer]);
       } catch (err) {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err) });
       }

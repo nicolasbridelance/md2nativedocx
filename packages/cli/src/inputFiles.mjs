@@ -10,7 +10,7 @@
  *   or PlantUML (`.puml`, `.plantuml`). It is converted as one fenced block, the same document a ```` ```mermaid ````
  *   block alone would make.
  *
- * - **A draw.io file** (`.drawio`), for a `.docx` or a `.odt` only: `drawioSource.mjs` draws its pages.
+ * - **A draw.io file** (`.drawio`), for a `.docx` or a `.odt` only: `drawioMarkdown.mjs` draws its pages.
  *
  * Any other extension is left to Pandoc, as before.
  */

@@ -99,7 +99,7 @@
             </span>
             <button type="button" class="link-button" id="clear" data-text="clear"></button>
           </div>
-          <input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.mkdn,.qmd,.rmd,.mmd,.mermaid,.puml,.plantuml,.txt,.docx,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg,image/gif,image/webp,image/bmp" multiple hidden>
+          <input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.mkdn,.qmd,.rmd,.mmd,.mermaid,.puml,.plantuml,.txt,.docx,text/markdown,text/plain,.drawio,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg,image/gif,image/webp,image/bmp" multiple hidden>
         </div>
         <div class="editor-wrap" id="editor-wrap">
           <textarea id="markdown" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
@@ -109,7 +109,7 @@
         </div>
         <p class="preview-note" data-text="previewNote"></p>
         <p class="editor-meta"><span id="source-name"></span><span id="char-count"></span></p>
-        <!-- A Word document read into the editor: what happened, what changed on the way, its pictures to save, and the choice to go on above 50 MB. -->
+        <!-- A Word document read into the editor, or a draw.io file to convert: what happened, what changed on the way, its pictures to save, and the choice to go on above 50 MB. -->
         <!-- The pictures the Markdown names: those missing, those dropped (pictures.mjs). -->
         <div class="docx-note" id="pictures-note" role="status" aria-live="polite" hidden>
           <p class="status" id="pictures-text"></p>
@@ -122,6 +122,9 @@
           <!-- The Markdown as it stands in the editor: a .md, or a .zip with the document's pictures beside it. -->
           <button type="button" class="secondary" id="docx-save" hidden></button>
           <button type="button" class="secondary" id="docx-anyway" data-text="docxOpenAnyway" hidden></button>
+          <!-- A draw.io file (ADR 0017): not text to edit, so its two documents are offered here. -->
+          <button type="button" class="secondary" id="drawio-docx" hidden></button>
+          <button type="button" class="secondary" id="drawio-odt" hidden></button>
         </div>
       </section>
 

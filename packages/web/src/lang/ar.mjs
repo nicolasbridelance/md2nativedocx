@@ -22,10 +22,10 @@ export const messages = {
   privacy: 'يبقى نصك على حاسوبك. تحقّق بنفسك: بعد تحميل الصفحة، اقطع الشبكة، وسيستمر التحويل في العمل.',
   languageMenu: 'اللغة',
   editorLabel: 'نص Markdown الخاص بك',
-  openFile: 'فتح ملف ‎.md أو ‎.docx',
+  openFile: 'فتح ملف ‎.md أو ‎.docx أو ‎.drawio',
   loadExample: 'تحميل مثال',
   clear: 'مسح',
-  dropHint: 'أفلت هنا ملف Markdown مع صوره أو مجلده، أو ملف Word',
+  dropHint: 'أفلت هنا ملف Markdown مع صوره أو مجلده، أو ملف Word، أو ملف draw.io',
   // The pictures the Markdown names (pictures.mjs). `names` is a list of file names.
   picturesMissing: (n, names) => `صور ناقصة (${n}): ${names}. أفلتها أو أفلت مجلدها على المحرر، أو أضفها هنا. تبقى الصور في متصفحك.`,
   picturesHere: (n) => `عدد الصور المضافة: ${n}. تبقى الصور في متصفحك.`,
@@ -47,6 +47,9 @@ export const messages = {
   docxTooLargeNever: (limit) => `يتجاوز هذا المستند ${limit} ميغابايت بعد فك ضغطه، وهذه الصفحة لا تقرأ مستندًا بهذا الحجم أبدًا.`,
   docxUnreadable: 'تتعذر قراءة هذا الملف كمستند Word:',
   docxFailed: 'تعذرت قراءة مستند Word:',
+  // A draw.io file opened or dropped (ADR 0017): it becomes a Word or LibreOffice document, the editor is not touched.
+  drawioReady: (name) => `${name} ملف draw.io: تتحول كل صفحة إلى أشكال قابلة للتحرير مع أسهمها المتصلة. ويبقى النص في المحرر كما هو.`,
+  drawioFailed: 'تعذر تحويل ملف draw.io:',
   pasteReading: 'لُصق المحتوى نصًا عاديًا. تنسيقه في الطريق، بصيغة Markdown…',
   pasteDone: 'أصبح المحتوى الملصوق نص Markdown. التراجع (Ctrl+Z) يعيد النص العادي.',
   pasteChanged: 'يبقى المحتوى الملصوق نصًا عاديًا: عُدّل قبل انتهاء التحويل. الصقه مجددًا للحصول على Markdown.',

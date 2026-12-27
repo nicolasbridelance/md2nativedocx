@@ -19,10 +19,10 @@ export const messages = {
   privacy: 'Su texto se queda en su ordenador. Compruébelo: cuando la página haya cargado, corte la red. La conversión sigue funcionando.',
   languageMenu: 'Idioma',
   editorLabel: 'Su Markdown',
-  openFile: 'Abrir un archivo .md o .docx',
+  openFile: 'Abrir un archivo .md, .docx o .drawio',
   loadExample: 'Cargar un ejemplo',
   clear: 'Borrar',
-  dropHint: 'Suelte aquí un archivo Markdown, con sus imágenes o su carpeta, o un archivo Word',
+  dropHint: 'Suelte aquí un archivo Markdown, con sus imágenes o su carpeta, un archivo Word o un archivo draw.io',
   // The pictures the Markdown names (pictures.mjs). `names` is a list of file names.
   picturesMissing: (n, names) => (n === 1 ? `Falta una imagen: ${names}. Suéltela sobre el editor o añádala aquí. Se queda en su navegador.` : `Faltan ${n} imágenes: ${names}. Suéltelas sobre el editor, o su carpeta, o añádalas aquí. Se quedan en su navegador.`),
   picturesHere: (n) => (n === 1 ? '1 imagen añadida. Se queda en su navegador.' : `${n} imágenes añadidas. Se quedan en su navegador.`),
@@ -44,6 +44,9 @@ export const messages = {
   docxTooLargeNever: (limit) => `Este documento ocupa más de ${limit} MB una vez descomprimido, lo que esta página nunca lee.`,
   docxUnreadable: 'Este archivo no se puede leer como documento de Word:',
   docxFailed: 'No se pudo leer el documento de Word:',
+  // A draw.io file opened or dropped (ADR 0017): it becomes a Word or LibreOffice document, the editor is not touched.
+  drawioReady: (name) => `${name} es un archivo draw.io: cada página se convierte en formas editables, con sus flechas conectadas. El texto del editor no cambia.`,
+  drawioFailed: 'No se pudo convertir el archivo draw.io:',
   pasteReading: 'Contenido pegado como texto sin formato. Su formato llega en Markdown…',
   pasteDone: 'El contenido pegado es ahora Markdown. Deshacer (Ctrl+Z) recupera el texto sin formato.',
   pasteChanged: 'El contenido pegado queda como texto sin formato: se modificó antes de terminar la conversión. Péguelo de nuevo para tenerlo en Markdown.',

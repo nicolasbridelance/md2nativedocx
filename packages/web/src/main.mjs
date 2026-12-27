@@ -89,6 +89,12 @@ let inputVersion = 0;
 /** The Word document being read into the editor, if any; the last one opened wins. @type {null | { id: number, file: File }} */
 let wordJob = null;
 /**
+ * The draw.io file at hand (ADR 0017), beside the text in the editor, which it leaves alone: the document being made
+ * from it, if any, and those already made, by format.
+ * @type {null | { file: File, making: null | { id: number, format: 'docx' | 'odt' }, made: Partial<Record<'docx' | 'odt', { url: string, name: string, warnings: string[] }>> }}
+ */
+let drawing = null;
+/**
  * The pictures at hand for the Markdown in the editor (pictures.mjs): those dropped, and those of the Word document
  * it came from. Kept in this tab only: after a reload, the draft names them without having them.
  * @type {import('./pictures.mjs').Picture[]}
@@ -517,6 +523,8 @@ worker.onmessage = (event) => {
   if (wordPastes.has(message.id) && (message.type === 'markdown' || message.type === 'failed')) return wordPasteDone(message);
   if (wordJob && message.id === wordJob.id && (message.type === 'markdown' || message.type === 'failed')) {
     wordFileDone(message);
+  } else if (drawing?.making && message.id === drawing.making.id && (message.type === 'done' || message.type === 'failed')) {
+    drawioDone(message);
   } else if (message.type === 'engine') {
     engine = { ...engine, ...message };
     if (message.phase === 'download' || message.phase === 'cache') engineDownload = downloadMeter.update(message, performance.now());
@@ -582,6 +590,7 @@ worker.onerror = (event) => {
   engine = { phase: 'failed', reason: 'internal' };
   renderEngine();
   forgetPastes();
+  if (drawing?.making) drawioDone({ type: 'failed', message: t.engineInternal });
   const lost = preparing() ? job : null;
   if (lost) {
     job = null;
@@ -662,7 +671,7 @@ function askForWord(asking) {
 
 /**
  * Files chosen or dropped: a Markdown or a Word document takes the editor's place, the pictures go with the Markdown,
- * the one just opened or the one already there.
+ * the one just opened or the one already there. A draw.io file leaves the text as it is.
  * @param {import('./pictures.mjs').DroppedFile[]} files
  */
 async function openFiles(files) {
@@ -675,6 +684,7 @@ async function openFiles(files) {
     const { file } = chosen;
     askForWord(false);
     if (/\.docx$/i.test(file.name) || file.type === MIME.docx) return openWordFile(file);
+    if (/\.drawio$/i.test(file.name)) return openDrawioFile(file);
     hideWordNote();
     const text = openedFileText(await file.text(), file.name);
     const { pictures: given, refused } = await readPictures(namedIn(text, images), 0);
@@ -741,13 +751,13 @@ function renderPictureNote() {
 const mib = (n) => Math.round(n / (1024 * 1024));
 
 /**
- * The note under the editor about a Word document.
+ * The note under the editor about a Word document or a draw.io file.
  * @param {'' | 'ok' | 'error'} kind
  * @param {string} text
- * @param {{ notes?: string[], anyway?: boolean, save?: string }} [more] What the way back changed; the choice
- *   to go on; what the button that saves the Markdown says (none without it).
+ * @param {{ notes?: string[], anyway?: boolean, save?: string, drawio?: boolean }} [more] What the way back changed; the choice
+ *   to go on; what the button that saves the Markdown says (none without it); the two documents of a draw.io file.
  */
-function showWordNote(kind, text, { notes = [], anyway = false, save = '' } = {}) {
+function showWordNote(kind, text, { notes = [], anyway = false, save = '', drawio = false } = {}) {
   const status = $('docx-status');
   status.className = kind ? `status ${kind}` : 'status';
   status.textContent = text;
@@ -756,11 +766,13 @@ function showWordNote(kind, text, { notes = [], anyway = false, save = '' } = {}
   $('docx-anyway').hidden = !anyway;
   $('docx-save').textContent = save;
   $('docx-save').hidden = !save;
+  for (const format of DRAWIO_TARGETS) $(`drawio-${format}`).hidden = !drawio;
   $('docx-note').hidden = false;
 }
 
 function hideWordNote() {
   wordJob = null;
+  forgetDrawing();
   $('docx-note').hidden = true;
 }
 
@@ -771,6 +783,7 @@ function hideWordNote() {
  * @param {boolean} [allowLarge]
  */
 async function openWordFile(file, allowLarge = false) {
+  forgetDrawing();
   const id = nextJobId++;
   wordJob = { id, file };
   // The archive's own bytes count too: past the hard limit it is not even loaded into memory. (A ZIP can
@@ -825,6 +838,65 @@ async function wordFileDone(message) {
     showWordNote('error', `${message.refusal === 'content' ? t.docxUnreadable : t.docxFailed} ${message.reason ?? message.message}`);
   }
 }
+
+// --- a draw.io file to a Word or LibreOffice document (ADR 0017) ------------------------------------------------
+
+/** What a draw.io file can become. */
+const DRAWIO_TARGETS = /** @type {const} */ (['docx', 'odt']);
+
+function forgetDrawing() {
+  for (const made of Object.values(drawing?.made ?? {})) URL.revokeObjectURL(made.url);
+  drawing = null;
+}
+
+/** Offers the documents a draw.io file can become. Nothing of it is read before one is asked for. @param {File} file */
+function openDrawioFile(file) {
+  hideWordNote();
+  drawing = { file, making: null, made: {} };
+  for (const format of DRAWIO_TARGETS) {
+    $(`drawio-${format}`).textContent = t.downloadAs[format];
+    $(`drawio-${format}`).removeAttribute('aria-disabled'); // a conversion of the file before this one may be left
+  }
+  showWordNote('', t.drawioReady(file.name), { drawio: true });
+  $('docx-note').scrollIntoView({ block: 'nearest' });
+  $('drawio-docx').focus({ preventScroll: true });
+}
+
+/** The document asked for, saved again if it was already made. @param {'docx' | 'odt'} format */
+function convertDrawing(format) {
+  if (!drawing || drawing.making) return;
+  if (drawing.made[format]) return saveDrawing(format);
+  if (engine.phase === 'failed' || engine.phase === 'idle' || engine.phase === 'saveData') startEngine();
+  drawing.making = { id: nextJobId++, format };
+  showWordNote('', t.preparing, { drawio: true });
+  for (const target of DRAWIO_TARGETS) $(`drawio-${target}`).setAttribute('aria-disabled', 'true');
+  worker.postMessage({ type: 'convert-drawio', id: drawing.making.id, file: drawing.file, options: { format, toc: options.toc.checked, lang: documentLanguage() } });
+}
+
+/** The worker's answer for the draw.io file at hand. @param {{ type: string, [key: string]: any }} message */
+function drawioDone(message) {
+  const current = /** @type {NonNullable<typeof drawing>} */ (drawing);
+  const { format } = /** @type {{ format: 'docx' | 'odt' }} */ (current.making);
+  current.making = null;
+  for (const target of DRAWIO_TARGETS) $(`drawio-${target}`).removeAttribute('aria-disabled');
+  if (message.type === 'failed') return showWordNote('error', `${t.drawioFailed} ${message.message}`, { drawio: true });
+  current.made[format] = {
+    url: URL.createObjectURL(new Blob([message.document], { type: MIME[format] })),
+    name: outputFileName({ sourceName: current.file.name, markdown: '', untitled: t.untitled, extension: `.${format}` }),
+    warnings: message.warnings,
+  };
+  saveDrawing(format);
+}
+
+/** @param {'docx' | 'odt'} format */
+function saveDrawing(format) {
+  const made = drawing?.made[format];
+  if (!made) return;
+  saveFile(made.url, made.name);
+  showWordNote('ok', t.downloaded(made.name), { notes: made.warnings, drawio: true });
+}
+
+for (const format of DRAWIO_TARGETS) $(`drawio-${format}`).addEventListener('click', () => convertDrawing(format));
 
 // --- Word, Excel or PowerPoint content pasted into the editor (ADR 0014 §D) ------------------------------------------------------
 

@@ -33,10 +33,10 @@ export const messages = {
   privacy: 'Ваш текст остаётся на вашем компьютере. Проверьте: когда страница загрузится, отключите сеть. Преобразование продолжит работать.',
   languageMenu: 'Язык',
   editorLabel: 'Ваш Markdown',
-  openFile: 'Открыть файл .md или .docx',
+  openFile: 'Открыть файл .md, .docx или .drawio',
   loadExample: 'Загрузить пример',
   clear: 'Очистить',
-  dropHint: 'Перетащите сюда файл Markdown вместе с изображениями или папкой либо файл Word',
+  dropHint: 'Перетащите сюда файл Markdown вместе с изображениями или папкой, файл Word или файл draw.io',
   // The pictures the Markdown names (pictures.mjs). `names` is a list of file names.
   picturesMissing: (n, names) => `Не хватает изображений (${n}): ${names}. Перетащите их или их папку в редактор либо добавьте здесь. Они остаются в вашем браузере.`,
   picturesHere: (n) => `Добавлено изображений: ${n}. Они остаются в вашем браузере.`,
@@ -58,6 +58,9 @@ export const messages = {
   docxTooLargeNever: (limit) => `После распаковки этот документ больше ${limit} МБ, а такие эта страница не читает никогда.`,
   docxUnreadable: 'Этот файл нельзя прочитать как документ Word:',
   docxFailed: 'Не удалось прочитать документ Word:',
+  // A draw.io file opened or dropped (ADR 0017): it becomes a Word or LibreOffice document, the editor is not touched.
+  drawioReady: (name) => `${name} — файл draw.io: каждая страница станет редактируемыми фигурами с присоединёнными стрелками. Текст в редакторе не изменится.`,
+  drawioFailed: 'Не удалось преобразовать файл draw.io:',
   pasteReading: 'Вставлено как обычный текст. Оформление сейчас появится в виде Markdown…',
   pasteDone: 'Вставленное содержимое теперь в Markdown. Отмена (Ctrl+Z) вернёт обычный текст.',
   pasteChanged: 'Вставленное содержимое осталось обычным текстом: его изменили до окончания преобразования. Вставьте его ещё раз, чтобы получить Markdown.',

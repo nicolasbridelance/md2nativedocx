@@ -19,10 +19,10 @@ export const messages = {
   privacy: 'Ihr Text bleibt auf Ihrem Computer. Prüfen Sie es: Trennen Sie nach dem Laden der Seite das Netzwerk. Die Konvertierung läuft weiter.',
   languageMenu: 'Sprache',
   editorLabel: 'Ihr Markdown',
-  openFile: '.md- oder .docx-Datei öffnen',
+  openFile: '.md-, .docx- oder .drawio-Datei öffnen',
   loadExample: 'Beispiel laden',
   clear: 'Leeren',
-  dropHint: 'Markdown-Datei mit ihren Bildern oder ihrem Ordner hier ablegen, oder eine Word-Datei',
+  dropHint: 'Markdown-Datei mit ihren Bildern oder ihrem Ordner hier ablegen, eine Word-Datei oder eine draw.io-Datei',
   // The pictures the Markdown names (pictures.mjs). `names` is a list of file names.
   picturesMissing: (n, names) => (n === 1 ? `Bild fehlt: ${names}. Legen Sie es auf dem Editor ab oder fügen Sie es hier hinzu. Es bleibt in Ihrem Browser.` : `${n} Bilder fehlen: ${names}. Legen Sie sie oder ihren Ordner auf dem Editor ab oder fügen Sie sie hier hinzu. Sie bleiben in Ihrem Browser.`),
   picturesHere: (n) => (n === 1 ? '1 Bild hinzugefügt. Es bleibt in Ihrem Browser.' : `${n} Bilder hinzugefügt. Sie bleiben in Ihrem Browser.`),
@@ -44,6 +44,9 @@ export const messages = {
   docxTooLargeNever: (limit) => `Dieses Dokument ist entpackt größer als ${limit} MB, was diese Seite nie liest.`,
   docxUnreadable: 'Diese Datei kann nicht als Word-Dokument gelesen werden:',
   docxFailed: 'Das Word-Dokument konnte nicht gelesen werden:',
+  // A draw.io file opened or dropped (ADR 0017): it becomes a Word or LibreOffice document, the editor is not touched.
+  drawioReady: (name) => `${name} ist eine draw.io-Datei: Jede Seite wird zu bearbeitbaren Formen mit verbundenen Pfeilen. Der Text im Editor bleibt unverändert.`,
+  drawioFailed: 'Die draw.io-Datei konnte nicht umgewandelt werden:',
   pasteReading: 'Inhalt als reiner Text eingefügt. Seine Formatierung folgt als Markdown…',
   pasteDone: 'Der eingefügte Inhalt ist jetzt Markdown. Rückgängig (Strg+Z) stellt den reinen Text wieder her.',
   pasteChanged: 'Der eingefügte Inhalt bleibt reiner Text: Er wurde vor dem Ende der Umwandlung geändert. Fügen Sie ihn erneut ein, um Markdown zu erhalten.',

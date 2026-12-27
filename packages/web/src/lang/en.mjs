@@ -25,10 +25,10 @@ export const messages = {
   privacy: 'Your text stays on your computer. Check it: once the page has loaded, turn off your network. It still converts.',
   languageMenu: 'Language',
   editorLabel: 'Your Markdown',
-  openFile: 'Open a .md or .docx file',
+  openFile: 'Open a .md, .docx or .drawio file',
   loadExample: 'Load an example',
   clear: 'Clear',
-  dropHint: 'Drop a Markdown file here, with its pictures or its folder, or a Word file',
+  dropHint: 'Drop a Markdown file here, with its pictures or its folder, a Word file or a draw.io file',
   // The pictures the Markdown names (pictures.mjs). `names` is a list of file names.
   picturesMissing: (n, names) => (n === 1 ? `Picture missing: ${names}. Drop it on the editor, or add it here. It stays in your browser.` : `${n} pictures missing: ${names}. Drop them on the editor, or their folder, or add them here. They stay in your browser.`),
   picturesHere: (n) => (n === 1 ? '1 picture added. It stays in your browser.' : `${n} pictures added. They stay in your browser.`),
@@ -51,6 +51,9 @@ export const messages = {
   docxTooLargeNever: (limit) => `This document is more than ${limit} MB once decompressed, which this page never reads.`,
   docxUnreadable: 'This file cannot be read as a Word document:',
   docxFailed: 'The Word document could not be read:',
+  // A draw.io file opened or dropped (ADR 0017): it becomes a Word or LibreOffice document, the editor is not touched.
+  drawioReady: (name) => `${name} is a draw.io file: each page becomes shapes you can edit, with their arrows attached. The text in the editor stays as it is.`,
+  drawioFailed: 'The draw.io file could not be converted:',
   pasteReading: 'Pasted as plain text. Its formatting is on its way, as Markdown…',
   pasteDone: 'The pasted content is now Markdown. Undo (Ctrl+Z) brings the plain text back.',
   pasteChanged: 'The pasted content stays plain text: it was edited before the conversion ended. Paste it again to get Markdown.',

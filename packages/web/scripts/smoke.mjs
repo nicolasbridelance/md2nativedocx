@@ -178,6 +178,22 @@ if (drawio.diagrams !== 5 || (drawioXml.match(/<diagram /g) ?? []).length !== 5)
 if (!/<mxCell id="n1"/.test(drawioXml) || !/<mxCell id="e1"[^>]* source="/.test(drawioXml)) fail('.drawio: the flowchart was not drawn');
 console.log(`smoke: .drawio with ${drawio.diagrams} pages, ${drawio.document.length} bytes`);
 if (process.argv[6]) writeFileSync(process.argv[6], drawio.document);
+// A .drawio file as a source (ADR 0017): two pages of native shapes in Word and in LibreOffice, the one shape not drawn as
+// itself told, no other format.
+const drawing = readFileSync(here('../../../test-corpus/drawio-import/shapes.drawio'));
+for (const format of /** @type {const} */ (['docx', 'odt'])) {
+  const made = await convert({ drawio: drawing }, { format, lang: 'fr' });
+  if (made.diagrams !== 2 || made.warnings.length !== 1) fail(`.drawio to .${format}: ${made.diagrams} pages, ${made.warnings.join('; ')}`);
+  const xml = (await openZip(made.document)).pkg.readText(format === 'odt' ? 'content.xml' : 'word/document.xml');
+  if ((xml.match(format === 'odt' ? /<draw:connector\b/g : /<a:stCxn\b/g) ?? []).length === 0) fail(`.drawio to .${format}: no attached connector`);
+  if (format === 'odt') {
+    const [styles, body] = xml.split('</office:automatic-styles>');
+    for (const [, name] of (body ?? '').matchAll(/draw:style-name="(drawio-[^"]+)"/g)) if (!styles?.includes(`style:name="${name}"`)) fail(`.drawio to .odt: style ${name} missing`);
+  }
+}
+if (await convert({ drawio: drawing }, { format: 'pptx' }).then(() => true, () => false)) fail('.drawio to .pptx was not refused');
+if (await convert({ drawio: new TextEncoder().encode('<!DOCTYPE x><mxfile/>') }).then(() => true, () => false)) fail('a .drawio with a document type was not refused');
+console.log('smoke: .drawio as a source ok');
 // Live preview: sections drawn alone and kept while their text does not change, diagrams as SVG, nothing
 // that could run or reach outside the frame, footnotes numbered across the document by the whole reading.
 const previewer = createPreviewer(pandoc, filters);

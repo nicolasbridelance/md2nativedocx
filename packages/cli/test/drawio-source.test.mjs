@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import AdmZip from 'adm-zip';
 import { DrawioRefusedError, renderDrawioFile } from '@md2nativedocx/core';
 import { ConversionError, convert } from '../src/convert.mjs';
-import { MAX_DRAWIO_FILE_BYTES } from '../src/drawioSource.mjs';
+import { MAX_DRAWIO_FILE_BYTES } from '../src/drawioMarkdown.mjs';
 
 /** A `.drawio` file as the source of a `.docx` or a `.odt` (ADR 0017). */
 

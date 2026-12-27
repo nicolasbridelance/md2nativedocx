@@ -20,6 +20,9 @@
  *
  * A `.pptx` is the CLI's deck (ADR 0010): one slide per diagram, built by `@md2nativedocx/pptx` from the
  * core's shapes, without Pandoc; this side only zips its parts.
+ *
+ * A `.drawio` file is a source too, for a `.docx` or a `.odt` (ADR 0017): its pages are drawn by the CLI's
+ * drawioMarkdown.mjs as a document that holds only them, which then takes the same path.
  */
 
 import { detectDiagramType, renderDiagram, renderDiagramOdf, DiagramTooLargeError, buildDiagramTooLargeNoteXml, buildOdfDiagramTooLargeNote } from '@md2nativedocx/core';
@@ -38,6 +41,8 @@ import { HEADER_FOOTER_KEYS, TITLE_PAGE_BREAK_XML, headerFooterPlan } from '../.
 import { patchReferencePackage, resolveMaxDrawingExtentEmu } from '../../cli/src/referencePackage.mjs';
 import { cellDrawingWidth, diagramSourcesOf, replaceDiagramBlocks } from './diagram-blocks.mjs';
 import { drawioDocument } from '../../cli/src/drawioDocument.mjs';
+import { drawioMarkdown } from '../../cli/src/drawioMarkdown.mjs';
+import { streamInflater } from '../../cli/src/word/docx-file.mjs';
 import { diagramTypeCounts } from './feedback-report.mjs';
 import { picturesForWord, placePictures } from './pictures.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
@@ -294,12 +299,13 @@ export function readMarkdown(pandoc, assets, markdown, options, warnings) {
  */
 export function createConverter(pandoc, assets) {
   /**
-   * @param {string} input
+   * @param {string | { drawio: Uint8Array }} input Markdown, or a `.drawio` file's bytes (to `docx` or `odt` only).
    * @param {ConvertOptions} [options]
    * @param {ProgressListener} [onProgress]
    * @returns {Promise<ConvertResult>}
    */
   return async function convertMarkdown(input, options = {}, onProgress = () => {}) {
+    if (typeof input !== 'string') return convertDrawio(input.drawio, options, onProgress);
     const { markdown, warnings } = prepareMarkdown(input);
     if (options.format === 'pptx') {
       const sources = extractMermaidBlocks(markdown).map((block) => block.text);
@@ -353,6 +359,27 @@ export function createConverter(pandoc, assets) {
     warnings.push(...copy.warnings, ...pictures.warnings);
     return { ...docx, ...found, types, copy: { html: pictures.fill(copy.html), text: markdown }, warnings };
   };
+
+  /**
+   * A `.drawio` file, each page as native shapes. The Markdown made of it is read as it is: none of the repairs a
+   * person's text gets ({@link prepareMarkdown}).
+   * @param {Uint8Array} bytes
+   * @param {ConvertOptions} options
+   * @param {ProgressListener} onProgress
+   * @returns {Promise<ConvertResult>} `diagrams`: the pages drawn.
+   */
+  async function convertDrawio(bytes, options, onProgress) {
+    const format = options.format ?? 'docx';
+    if (format !== 'docx' && format !== 'odt') throw new Error(`a .drawio file converts to "docx" or "odt", not to "${format}"`);
+    onProgress('read');
+    const extent = format === 'odt' ? ODT_DRAWING_EXTENT : options.drawingExtent;
+    const { markdown, automaticStyles, problems, pageCount } = await drawioMarkdown(bytes, { format, inflate: streamInflater, maxDrawingCx: extent?.cx, maxDrawingCy: extent?.cy });
+    onProgress('diagrams', { done: pageCount, total: pageCount });
+    const warnings = [...problems];
+    const ast = readMarkdown(pandoc, assets, markdown, options, warnings);
+    const written = format === 'odt' ? writeOdt(ast, options, warnings, () => {}, onProgress, automaticStyles) : await writeDocx(ast, options, warnings, () => {}, onProgress);
+    return { document: written.document, diagrams: pageCount, types: {}, warnings };
+  }
 
   /**
    * The header and footer variables of the front matter (ADR 0021: `headertext`, `footertext`, `page-numbering`,
@@ -519,13 +546,16 @@ export function createConverter(pandoc, assets) {
     return { document: bytes, sources: blocks.map((block) => block.text), warnings: problems.map((p) => `diagram ${p.diagram} (${p.page}): ${p.message}`) };
   }
 
-  /** Flowcharts as ODF shapes (other types become a note, as in the CLI); Pandoc writes the whole `.odt`. */
-  function writeOdt(ast, options, warnings, counted, onProgress) {
+  /**
+   * Flowcharts as ODF shapes (other types become a note, as in the CLI); Pandoc writes the whole `.odt`.
+   * `drawnStyles`: the automatic styles of drawings already in `ast` (a `.drawio` file's pages).
+   */
+  function writeOdt(ast, options, warnings, counted, onProgress, drawnStyles = []) {
     if (takeHeaderFooterMeta(ast) !== null) {
       warnings.push('headertext, footertext, page-numbering and titlepage are not written in a .odt yet; the page is numbered as usual');
     }
     /** @type {string[]} */
-    const styles = [];
+    const styles = [...drawnStyles];
     let index = 0;
     const found = replaceDiagramBlocks(ast, (source, block, cellShare) => {
       index += 1;

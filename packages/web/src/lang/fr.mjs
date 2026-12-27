@@ -19,10 +19,10 @@ export const messages = {
   privacy: 'Votre texte reste sur votre ordinateur. Vérifiez-le : une fois la page chargée, coupez le réseau. La conversion marche toujours.',
   languageMenu: 'Langue',
   editorLabel: 'Votre Markdown',
-  openFile: 'Ouvrir un fichier .md ou .docx',
+  openFile: 'Ouvrir un fichier .md, .docx ou .drawio',
   loadExample: 'Charger un exemple',
   clear: 'Effacer',
-  dropHint: 'Déposez ici un fichier Markdown, avec ses images ou son dossier, ou un fichier Word',
+  dropHint: 'Déposez ici un fichier Markdown, avec ses images ou son dossier, un fichier Word ou un fichier draw.io',
   // The pictures the Markdown names (pictures.mjs). `names` is a list of file names.
   picturesMissing: (n, names) => (n === 1 ? `Image manquante : ${names}. Déposez-la sur l’éditeur, ou ajoutez-la ici. Elle reste dans votre navigateur.` : `${n} images manquantes : ${names}. Déposez-les sur l’éditeur, ou leur dossier, ou ajoutez-les ici. Elles restent dans votre navigateur.`),
   picturesHere: (n) => (n === 1 ? '1 image ajoutée. Elle reste dans votre navigateur.' : `${n} images ajoutées. Elles restent dans votre navigateur.`),
@@ -44,6 +44,9 @@ export const messages = {
   docxTooLargeNever: (limit) => `Ce document fait plus de ${limit} Mo une fois décompressé, ce que cette page ne lit jamais.`,
   docxUnreadable: 'Ce fichier ne peut pas être lu comme un document Word :',
   docxFailed: 'Le document Word n’a pas pu être lu :',
+  // A draw.io file opened or dropped (ADR 0017): it becomes a Word or LibreOffice document, the editor is not touched.
+  drawioReady: (name) => `${name} est un fichier draw.io : chaque page devient des formes modifiables, avec leurs flèches attachées. Le texte de l’éditeur ne change pas.`,
+  drawioFailed: 'Le fichier draw.io n’a pas pu être converti :',
   pasteReading: 'Contenu collé en texte brut. Sa mise en forme arrive en Markdown…',
   pasteDone: 'Le contenu collé est maintenant du Markdown. Annuler (Ctrl+Z) remet le texte brut.',
   pasteChanged: 'Le contenu collé reste en texte brut : il a été modifié avant la fin de la conversion. Collez-le de nouveau pour l’avoir en Markdown.',

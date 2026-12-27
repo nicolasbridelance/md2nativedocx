@@ -22,10 +22,10 @@ export const messages = {
   privacy: '您的文本留在您的电脑上。您可以验证：页面加载完成后断开网络，转换照常进行。',
   languageMenu: '语言',
   editorLabel: '您的 Markdown',
-  openFile: '打开 .md 或 .docx 文件',
+  openFile: '打开 .md、.docx 或 .drawio 文件',
   loadExample: '加载示例',
   clear: '清空',
-  dropHint: '将 Markdown 文件（可连同图片或整个文件夹）或 Word 文件拖放到此处',
+  dropHint: '将 Markdown 文件（可连同图片或整个文件夹）、Word 文件或 draw.io 文件拖放到此处',
   // The pictures the Markdown names (pictures.mjs). `names` is a list of file names.
   picturesMissing: (n, names) => `缺少 ${n} 张图片：${names}。请将图片或其所在文件夹拖放到编辑器，或在此添加。图片只留在您的浏览器中。`,
   picturesHere: (n) => `已添加 ${n} 张图片，只留在您的浏览器中。`,
@@ -47,6 +47,9 @@ export const messages = {
   docxTooLargeNever: (limit) => `此文档解压后超过 ${limit} MB，本页面从不读取这样的文档。`,
   docxUnreadable: '此文件无法作为 Word 文档读取：',
   docxFailed: '无法读取该 Word 文档：',
+  // A draw.io file opened or dropped (ADR 0017): it becomes a Word or LibreOffice document, the editor is not touched.
+  drawioReady: (name) => `${name} 是 draw.io 文件：每一页都会变成可编辑的形状，箭头保持连接。编辑器中的文本不变。`,
+  drawioFailed: '无法转换该 draw.io 文件：',
   pasteReading: '内容已作为纯文本粘贴，正在将其格式转换为 Markdown…',
   pasteDone: '粘贴的内容现已转为 Markdown。撤消（Ctrl+Z）可恢复纯文本。',
   pasteChanged: '粘贴的内容保持为纯文本：转换完成前内容已被修改。请重新粘贴以获得 Markdown。',
