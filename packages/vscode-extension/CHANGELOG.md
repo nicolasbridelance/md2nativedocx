@@ -8,6 +8,9 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ### Added
 - **Word to Markdown keeps lists as they were written**: lettered, Roman and `(1)` lists keep their markers, and items
   separated by blank lines stay so. A list made in Word is still numbered `1.`, which every Markdown viewer shows.
+- **Word to Markdown keeps the rest of the front matter**: the language, right-to-left direction, abstract, header, footer,
+  page numbering, title page and list of tables come back as you wrote them. A header with more than a line of text and a
+  page number (a logo, a table) is left out, and a warning says so.
 - **Word to Markdown keeps a table's caption** (`: Caption`) when it has no number, for the tables md2nativedocx wrote.
 
 ### Fixed

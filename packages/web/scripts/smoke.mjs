@@ -292,6 +292,12 @@ for (const format of /** @type {const} */ (['docx', 'odt'])) {
   if (again.warnings.length > 0 || media.length !== 1) fail(`pictures: lost on the way to .${format}: ${again.warnings.join('; ')}`);
 }
 
+// The front matter of a .docx dropped on the page: what the document says of itself, as it was written.
+const front = '---\ntitle: Le rapport\nlang: fr-FR\nheadertext:\n- Ada\n- Brouillon\npage-numbering: 1 / 1\ntitlepage: true\nabstract: Ce que ça dit.\n---\n\nTexte.\n';
+const frontDocument = (await convert(front, { clipboardCopy: false })).document;
+const frontBack = markdownFromWord(pandoc.convert, await flatOpcFromDocx(frontDocument, { inflate: streamInflater }), { whole: true });
+if (frontBack.markdown.trim() !== front.trim() || frontBack.report.headersLeft) fail(`front matter not read back:\n${frontBack.markdown}`);
+
 // The add-in's diagram editor: each drawing marked with its source, one diagram drawn alone, and a source read from a
 // drawing, the kept one brought up to date with what was typed in Word.
 const FLOW = 'flowchart TD\n  %% kept\n  A[Start] --> B{OK?}\n  B -->|no| A\n  B -->|yes| C[End]\n  C --> A';

@@ -342,7 +342,7 @@ self.onmessage = (event) => {
         // The file's limits are the ones that apply: the flat text's, made for the add-in's selections, is
         // passed (base64 makes pictures a third larger), within its own hard ceiling, as in the CLI.
         const pictures = namedPictures(String(imageFolder));
-        const result = markdownFromWord(pandoc.convert, flatOpc, { allowLarge: true, pictures: pictures.store, kept: kept.sources });
+        const result = markdownFromWord(pandoc.convert, flatOpc, { allowLarge: true, pictures: pictures.store, kept: kept.sources, whole: true });
         reportKept(result.report, kept);
         post({ type: 'markdown', id, ...result, images: pictures.images, ms: Math.round(performance.now() - t0) }, pictures.images.map((image) => image.data.buffer));
       } catch (err) {

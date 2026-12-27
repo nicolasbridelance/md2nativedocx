@@ -148,10 +148,14 @@ function titleStart(xml, start, stylesXml) {
 /** A table of figures: a `TOC` field over a caption sequence (`\c "Figure"`) or caption styles (`\t "Image Caption"`). */
 const FIGURE_LIST = /<w:instrText\b[^>]*>\s*TOC\b[^<]*\\[ct]\s/;
 
+/** The word tables are numbered with in each language: `tbl` in `crossrefs.lua` (a test compares them), and Word's own. */
+export const TABLE_WORDS = new Set(['Table', 'Tableau', 'Tabelle', 'Tabla', 'Таблица', '表', 'جدول']);
+
 /**
  * The parts without their tables of figures, and which lists they were: `lof` and `lot` of the front matter, the
  * form `crossrefs.lua` writes them from (ADR 0021). A list of tables is one over the sequence the document's
- * `Table Caption` paragraphs number, or over that style; any other is a list of figures. The title paragraph
+ * `Table Caption` paragraphs number, over that style, or over the word tables are numbered with, which is all there is
+ * to tell it by in a document without a numbered table; any other is a list of figures. The title paragraph
  * before the field (style `TOC Heading`) goes with it: in Markdown the list is a key, not text.
  * @template {{ name: string, data: string | Uint8Array }} P
  * @param {P[]} parts
@@ -172,7 +176,7 @@ export function withoutTablesOfFigures(parts) {
       const instr = /<w:instrText\b[^>]*>([^<]*)<\/w:instrText>/.exec(field)?.[1] ?? '';
       const over = /\\[ct]\s+(?:&quot;|")([^"&]*)(?:&quot;|")/.exec(instr)?.[1];
       if (over === undefined) continue;
-      if (tableSequences.has(over) || /^Table Caption$/i.test(over)) lot = true;
+      if (tableSequences.has(over) || TABLE_WORDS.has(over) || /^Table Caption$/i.test(over)) lot = true;
       else lof = true;
       xml = xml.slice(0, titleStart(xml, span.start, typeof styles === 'string' ? styles : undefined)) + xml.slice(span.end);
     }

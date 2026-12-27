@@ -50,6 +50,71 @@ footertext: Draft
 
 Text.
 
+<!-- case: abstract-several-paragraphs -->
+---
+title: Le rapport
+lang: fr-FR
+abstract: |
+  Ce que ça dit, **en gras**.
+
+  Second paragraphe.
+---
+
+Texte.
+
+<!-- case: abstract-title -->
+---
+title: The report
+abstract-title: Summary
+abstract: What it says.
+---
+
+Text.
+
+<!-- case: right-to-left -->
+---
+title: تقرير
+lang: ar
+headertext: سري
+---
+
+نص.
+
+<!-- case: direction -->
+---
+dir: rtl
+---
+
+نص.
+
+<!-- case: header-left-and-right -->
+---
+title: The report
+headertext:
+- Ada & Alan
+- "Draft: 2"
+footertext: Confidential
+page-numbering: 1 / 1
+titlepage: true
+---
+
+Text.
+
+<!-- case: page-number -->
+---
+page-numbering: i
+---
+
+Text.
+
+<!-- case: list-of-tables -->
+---
+lang: fr-FR
+lot: true
+---
+
+Texte.
+
 <!-- case: list-of-figures -->
 ---
 lof: true

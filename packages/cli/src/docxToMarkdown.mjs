@@ -134,7 +134,7 @@ export async function readDocx(source, options) {
     // selections, is passed (base64 makes pictures a third larger), within its own hard ceiling.
     // The merge compares the drawings themselves (ADR 0015); everything else writes a kept source where there is one.
     const kept = options.merge ? undefined : await keptDiagramSources(flatOpc, drawWith(options), { allowLarge: true });
-    const result = markdownFromWord(run, flatOpc, { allowLarge: true, merge: options.merge, pictures: options.pictures, kept: kept?.sources });
+    const result = markdownFromWord(run, flatOpc, { allowLarge: true, merge: options.merge, pictures: options.pictures, kept: kept?.sources, whole: true });
     if (kept?.applied) result.report.keptChanges = kept.applied;
     return { ...result, warnings: kept ? keptWarnings(kept) : [] };
   } catch (err) {
@@ -197,6 +197,7 @@ export function reportLines(report, picturesTaken = false) {
     [report.looseEnds, 'arrow(s) or arrow label(s) attached to nothing in Word, left out of their diagram'],
     [report.unsafeLinks, 'link(s) kept as text: their target was not http, https, mailto or tel'],
     [report.tablesFlattened, 'table(s) with cells of several lines, each cell brought to one line'],
+    [report.headersLeft ?? 0, 'header(s) or footer(s) left out: more than one line of text and a page number, or different from one section to another'],
   ];
   /** @type {Array<[number, string]>} */
   const kept = [

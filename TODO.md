@@ -198,7 +198,7 @@ son périmètre. Ne pas l'attaquer ni se définir contre lui, mais ne pas lui la
 word » : les pages de conversion Mermaid et PlantUML restent parmi les plus soignées du site. Les diagrammes
 sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 
-- [x] **Test de conformance aller-retour** (2026-12-27) : `npm run test:roundtrip`, en CI, 318 allers-retours dont 285
+- [x] **Test de conformance aller-retour** (2026-12-27) : `npm run test:roundtrip`, en CI, 333 allers-retours dont 311
   rendent le même document. Périmètre et restes : `test-corpus/roundtrip/REPORT.md`.
 - [ ] **Élargir le périmètre de l'aller-retour**, par ordre d'utilité (chaque ligne est un cas du rapport) :
   1. ~~langage des blocs de code~~ (fait le 2026-12-27, `codeblocks.lua` et `word-code.mjs` : un signet masqué par bloc ;
@@ -214,7 +214,11 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
      Restent : une liste à lettres faite dans Word revient en `1.`, sans avertissement (GitHub n'affiche pas `a.`) ; un
      collage de Word et la fusion (ADR 0015), qui ne lisent pas ces signes ; la légende d'un tableau dans une liste, que
      Pandoc n'écrit pas dans le style des légendes ;
-  4. en-tête YAML : `lang`, `dir`, `abstract`, `headertext`, `footertext`, `lot` seul ;
+  4. ~~en-tête YAML : `lang`, `dir`, `abstract`, `headertext`, `footertext`, `lot` seul~~ (fait le 2026-12-27, avec
+     `page-numbering` et `titlepage`, `word-front-matter.mjs` : lus où Pandoc et le gabarit les écrivent, que Word garde ;
+     vérifié après modification et enregistrement dans Word). Restent : `toc`, qui revient en liste de liens ; le
+     complément Word (Copier et Enregistrer en .md), qui ne lit ni la langue ni les en-têtes et ne le dit pas ; la fusion
+     (ADR 0015), qui ignore un en-tête modifié dans Word, sans le dire ;
   5. diagramme que le moteur ne sait pas dessiner (carte de Wardley vide) : sa source n'est pas gardée.
   À vérifier aussi : que chaque perte est annoncée (principe 1 de VISION.md), le rapport ne le dit pas.
 - [x] **Tableau dans un élément de liste** (2026-12-27) : il s'arrête à la marge droite, à tous les niveaux, dans une cellule
@@ -1333,8 +1337,7 @@ paquet hors de la liste de la règle 7 reste une escalade, item par item.
         désormais, reste l'interface) ; réglages d'en-tête dans l'extension (aujourd'hui l'en-tête YAML seul) ;
   - [ ] `.odt` : `reference.odt` construit par document (styles de page, `text:page-number`, `text:page-count`),
         page de titre comprise ; aujourd'hui un avertissement ;
-  - [ ] retour Word → Markdown : relire nos en-têtes en `headertext`/`footertext` ; un en-tête qui n'est pas le
-        nôtre est signalé comme non repris (ADR 0014), jamais perdu en silence ;
+  - [x] retour Word → Markdown (2026-12-27) : en-têtes relus, ceux que l'en-tête YAML ne sait pas dire sont comptés ;
   - [ ] `test:word-pagination` étendu (en-tête sur chaque page, « page X sur Y », page de titre) ; LibreOffice en
         paysage garde les positions du portrait (`w:ptab` lu comme une tabulation) : à revoir si un usage le demande.
 - [ ] **Cases à cocher** des listes de tâches : aujourd'hui des glyphes ☐/☒ (`postprocess.mjs`, police).

@@ -6,14 +6,14 @@ Written by `npm run test:roundtrip -- --write`; do not edit. What the columns me
 |---|---:|---:|---:|
 | added-by-md2nativedocx | 7 | 7 | 3 |
 | code-math | 8 | 9 | 0 |
-| document | 1 | 2 | 8 |
+| document | 14 | 0 | 4 |
 | headings | 5 | 1 | 2 |
 | links-notes-pictures | 9 | 3 | 0 |
 | lists | 5 | 24 | 3 |
 | tables | 0 | 12 | 2 |
 | text | 22 | 12 | 5 |
 | documents | 0 | 2 | 1 |
-| site | 20 | 18 | 4 |
+| site | 21 | 21 | 0 |
 | mermaid | 0 | 120 | 2 |
 | plantuml | 0 | 9 | 0 |
 
@@ -23,7 +23,7 @@ Each of these comes back as the same document, and CI fails if one no longer doe
 
 - **added-by-md2nativedocx**: callout-note, callout-all-github, callout-paragraphs-and-list, critic-insertion, critic-deletion, critic-substitution, critic-comment, critic-highlight-comment, figure-diagram-caption, table-caption-numbered, diagram-flowchart, diagram-between-paragraphs, diagram-plantuml, diagram-in-list
 - **code-math**: code-block, code-block-language, code-block-empty-lines, code-block-unknown-language, code-block-indented, code-block-with-fence, code-block-special-characters, code-block-tabs, math-inline, math-display, math-fraction-sum, math-matrix, math-greek, math-fence, code-blocks-in-a-row, code-block-language-with-symbols, code-block-empty
-- **document**: title-block, title-block-several-authors, title-with-colon
+- **document**: title-block, title-block-several-authors, title-block-subtitle-abstract, title-with-colon, language, header-and-footer, abstract-several-paragraphs, abstract-title, right-to-left, direction, header-left-and-right, page-number, list-of-tables, list-of-figures
 - **headings**: levels-1-to-6, heading-with-formatting, heading-underlined-syntax, same-heading-twice, heading-with-accents, internal-link
 - **links-notes-pictures**: link, link-bare, link-email, link-title, link-formatted, link-reference, link-relative, footnote, footnote-named, footnote-inline, footnotes-several, footnote-paragraphs
 - **lists**: bullets, bullets-star, numbers, numbers-start, letters, numbers-parenthesis, nested-bullets, nested-three-levels, nested-mixed, loose-list, item-with-paragraphs, item-with-code, item-with-quote, item-with-table, tasks, two-lists, numbered-lists-restart, numbered-list-continues, letters-roman-parentheses, letters-nested, loose-numbers, loose-holding-tight, tight-holding-loose, nested-item-with-callout, list-with-formatting, item-with-diagram, item-with-callout, nested-item-with-table, item-with-everything
@@ -92,105 +92,6 @@ Comes back as:
 As shown (Lovelace 1843).
 
 Lovelace, Ada. 1843. “Notes.” Preprint.
-```
-
-### document/title-block-subtitle-abstract
-
-Written:
-
-```text
----
-title: The report
-subtitle: A subtitle
-abstract: What it says.
----
-
-Text.
-```
-
-Comes back as:
-
-```text
----
-subtitle: A subtitle
-title: The report
----
-
-Abstract
-
-What it says.
-
-Text.
-```
-
-### document/language
-
-Written:
-
-```text
----
-title: Le rapport
-lang: fr-FR
----
-
-Texte.
-```
-
-Comes back as:
-
-```text
----
-title: Le rapport
----
-
-Texte.
-```
-
-### document/header-and-footer
-
-Written:
-
-```text
----
-title: The report
-headertext: Confidential
-footertext: Draft
----
-
-Text.
-```
-
-Comes back as:
-
-```text
----
-title: The report
----
-
-Text.
-```
-
-### document/list-of-figures
-
-Written:
-
-```text
----
-lof: true
-lot: true
----
-
-Text.
-```
-
-Comes back as:
-
-```text
----
-lof: true
----
-
-Text.
 ```
 
 ### document/html-comment
@@ -479,9 +380,5 @@ Roses are red,\
 ## Whole documents and diagrams that change
 
 - `documents/medium-report`: `` blocks from 6: {"t":"BulletList","c":[[{"t":"Plain","c":[{"t":"Str","c":"Les"},{"t":"Space"},{"t":"Str","c":"labels"},{"t":"Space"},{"t":"Str","c":"multi-lignes… ``
-- `site/markdown-to-word-ar`: `` meta dir: {"t":"MetaInlines","c":[{"t":"Str","c":"rtl"}]} → undefined… ``
-- `site/plantuml-to-word-ar`: `` meta dir: {"t":"MetaInlines","c":[{"t":"Str","c":"rtl"}]} → undefined… ``
-- `site/markdown-to-libreoffice-ar`: `` meta dir: {"t":"MetaInlines","c":[{"t":"Str","c":"rtl"}]} → undefined… ``
-- `site/markdown-to-pdf-ar`: `` meta dir: {"t":"MetaInlines","c":[{"t":"Str","c":"rtl"}]} → undefined… ``
 - `mermaid/wardley-1`: `` block 2: {"t":"CodeBlock","c":[["",["mermaid"],[]],"wardley-beta\ntitle Your Map Title\nsize [1100, 600]"]} → {"t":"Para","c":[{"t":"Emph","c":[{"t":"Str","c":"… ``
 - `mermaid/wardley-4`: `` block 3: {"t":"CodeBlock","c":[["",["mermaid"],[]],"wardley-beta\ntitle Custom Size\nsize [800, 1000]"]} → {"t":"Para","c":[{"t":"Emph","c":[{"t":"Str","c":"A"}… ``

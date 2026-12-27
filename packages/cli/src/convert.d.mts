@@ -195,6 +195,8 @@ export interface WordMarkdownReport {
   revisions: number;
   /** Comments written as CriticMarkup. */
   comments: number;
+  /** Headers and footers the front matter cannot say, left out; absent when there is none. */
+  headersLeft?: number;
 }
 
 /**

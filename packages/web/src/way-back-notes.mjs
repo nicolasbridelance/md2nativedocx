@@ -10,6 +10,7 @@ const fr = {
   drawings: (n) => (n === 1 ? '1 dessin (formes, SmartArt ou graphique) est devenu [drawing: …], avec son texte de remplacement.' : `${n} dessins (formes, SmartArt ou graphiques) sont devenus [drawing: …], avec leur texte de remplacement.`),
   looseEnds: (n) => (n === 1 ? '1 flèche ou libellé de flèche, rattaché à rien dans Word, n’est pas repris dans son diagramme.' : `${n} flèches ou libellés de flèche, rattachés à rien dans Word, ne sont pas repris dans leur diagramme.`),
   tables: (n) => (n === 1 ? '1 tableau avait des cellules de plusieurs lignes (paragraphes, liste, tableau imbriqué) : chacune tient sur une ligne, ses parties séparées par « ; ».' : `${n} tableaux avaient des cellules de plusieurs lignes (paragraphes, liste, tableau imbriqué) : chacune tient sur une ligne, ses parties séparées par « ; ».`),
+  headers: (n) => (n === 1 ? '1 en-tête ou pied de page n’est pas repris : il contient autre chose qu’une ligne de texte et un numéro de page, ou change d’une section à l’autre.' : `${n} en-têtes ou pieds de page ne sont pas repris : ils contiennent autre chose qu’une ligne de texte et un numéro de page, ou changent d’une section à l’autre.`),
   revisions: (n) => (n === 1 ? '1 modification suivie est écrite en CriticMarkup ({++ ajout ++}, {-- retrait --}, {~~ avant ~> après ~~}), sans son auteur.' : `${n} modifications suivies sont écrites en CriticMarkup ({++ ajout ++}, {-- retrait --}, {~~ avant ~> après ~~}), sans leur auteur.`),
   comments: (n) => (n === 1 ? '1 commentaire est écrit en CriticMarkup ({== passage ==}{>> commentaire <<}), sans son auteur.' : `${n} commentaires sont écrits en CriticMarkup ({== passage ==}{>> commentaire <<}), sans leur auteur.`),
   keptSources: (n) => (n === 1 ? '1 diagramme est écrit à partir du texte Mermaid ou PlantUML gardé avec lui dans le document.' : `${n} diagrammes sont écrits à partir du texte Mermaid ou PlantUML gardé avec eux dans le document.`),
@@ -24,6 +25,7 @@ const en = {
   drawings: (n) => (n === 1 ? '1 drawing (shapes, SmartArt or chart) became [drawing: …], with its alternative text.' : `${n} drawings (shapes, SmartArt or charts) became [drawing: …], with their alternative text.`),
   looseEnds: (n) => (n === 1 ? '1 arrow or arrow label, attached to nothing in Word, is left out of its diagram.' : `${n} arrows or arrow labels, attached to nothing in Word, are left out of their diagram.`),
   tables: (n) => (n === 1 ? '1 table had cells of several lines (paragraphs, a list, a nested table): each now fits on one line, its parts separated by “;”.' : `${n} tables had cells of several lines (paragraphs, a list, a nested table): each now fits on one line, its parts separated by “;”.`),
+  headers: (n) => (n === 1 ? '1 header or footer was left out: it holds more than a line of text and a page number, or changes from one section to another.' : `${n} headers or footers were left out: they hold more than a line of text and a page number, or change from one section to another.`),
   revisions: (n) => (n === 1 ? '1 tracked change is written as CriticMarkup ({++ added ++}, {-- deleted --}, {~~ old ~> new ~~}), without its author.' : `${n} tracked changes are written as CriticMarkup ({++ added ++}, {-- deleted --}, {~~ old ~> new ~~}), without their authors.`),
   comments: (n) => (n === 1 ? '1 comment is written as CriticMarkup ({== passage ==}{>> comment <<}), without its author.' : `${n} comments are written as CriticMarkup ({== passage ==}{>> comment <<}), without their authors.`),
   keptSources: (n) => (n === 1 ? '1 diagram is written from the Mermaid or PlantUML text kept with it in the document.' : `${n} diagrams are written from the Mermaid or PlantUML text kept with them in the document.`),
@@ -38,6 +40,7 @@ const de = {
   drawings: (n) => (n === 1 ? '1 Zeichnung (Formen, SmartArt oder Diagramm) wurde zu [drawing: …], mit ihrem Alternativtext.' : `${n} Zeichnungen (Formen, SmartArt oder Diagramme) wurden zu [drawing: …], mit ihrem Alternativtext.`),
   looseEnds: (n) => (n === 1 ? '1 Pfeil oder eine Pfeilbeschriftung, in Word mit nichts verbunden, fehlt im Diagramm.' : `${n} Pfeile oder Pfeilbeschriftungen, in Word mit nichts verbunden, fehlen in ihrem Diagramm.`),
   tables: (n) => (n === 1 ? '1 Tabelle hatte mehrzeilige Zellen (Absätze, eine Liste, eine verschachtelte Tabelle): Jede steht jetzt in einer Zeile, ihre Teile durch „;“ getrennt.' : `${n} Tabellen hatten mehrzeilige Zellen (Absätze, eine Liste, eine verschachtelte Tabelle): Jede steht jetzt in einer Zeile, ihre Teile durch „;“ getrennt.`),
+  headers: (n) => (n === 1 ? '1 Kopf- oder Fußzeile wurde nicht übernommen: Sie enthält mehr als eine Textzeile und eine Seitenzahl oder ändert sich von Abschnitt zu Abschnitt.' : `${n} Kopf- oder Fußzeilen wurden nicht übernommen: Sie enthalten mehr als eine Textzeile und eine Seitenzahl oder ändern sich von Abschnitt zu Abschnitt.`),
   revisions: (n) => (n === 1 ? '1 nachverfolgte Änderung ist als CriticMarkup geschrieben ({++ eingefügt ++}, {-- gelöscht --}, {~~ alt ~> neu ~~}), ohne ihren Autor.' : `${n} nachverfolgte Änderungen sind als CriticMarkup geschrieben ({++ eingefügt ++}, {-- gelöscht --}, {~~ alt ~> neu ~~}), ohne ihre Autoren.`),
   comments: (n) => (n === 1 ? '1 Kommentar ist als CriticMarkup geschrieben ({== Stelle ==}{>> Kommentar <<}), ohne seinen Autor.' : `${n} Kommentare sind als CriticMarkup geschrieben ({== Stelle ==}{>> Kommentar <<}), ohne ihre Autoren.`),
   keptSources: (n) => (n === 1 ? '1 Diagramm ist aus dem im Dokument mitgespeicherten Mermaid- oder PlantUML-Text geschrieben.' : `${n} Diagramme sind aus dem im Dokument mitgespeicherten Mermaid- oder PlantUML-Text geschrieben.`),
@@ -52,6 +55,7 @@ const es = {
   drawings: (n) => (n === 1 ? '1 dibujo (formas, SmartArt o gráfico) se convirtió en [drawing: …], con su texto alternativo.' : `${n} dibujos (formas, SmartArt o gráficos) se convirtieron en [drawing: …], con su texto alternativo.`),
   looseEnds: (n) => (n === 1 ? '1 flecha o etiqueta de flecha, sin conectar a nada en Word, no se incluye en su diagrama.' : `${n} flechas o etiquetas de flecha, sin conectar a nada en Word, no se incluyen en su diagrama.`),
   tables: (n) => (n === 1 ? '1 tabla tenía celdas de varias líneas (párrafos, una lista, una tabla anidada): cada una cabe ahora en una línea, sus partes separadas por «;».' : `${n} tablas tenían celdas de varias líneas (párrafos, una lista, una tabla anidada): cada una cabe ahora en una línea, sus partes separadas por «;».`),
+  headers: (n) => (n === 1 ? '1 encabezado o pie de página no se ha incluido: contiene algo más que una línea de texto y un número de página, o cambia de una sección a otra.' : `${n} encabezados o pies de página no se han incluido: contienen algo más que una línea de texto y un número de página, o cambian de una sección a otra.`),
   revisions: (n) => (n === 1 ? '1 cambio con seguimiento se escribe en CriticMarkup ({++ añadido ++}, {-- eliminado --}, {~~ antes ~> después ~~}), sin su autor.' : `${n} cambios con seguimiento se escriben en CriticMarkup ({++ añadido ++}, {-- eliminado --}, {~~ antes ~> después ~~}), sin sus autores.`),
   comments: (n) => (n === 1 ? '1 comentario se escribe en CriticMarkup ({== pasaje ==}{>> comentario <<}), sin su autor.' : `${n} comentarios se escriben en CriticMarkup ({== pasaje ==}{>> comentario <<}), sin sus autores.`),
   keptSources: (n) => (n === 1 ? '1 diagrama se escribe a partir del texto Mermaid o PlantUML guardado con él en el documento.' : `${n} diagramas se escriben a partir del texto Mermaid o PlantUML guardado con ellos en el documento.`),
@@ -66,6 +70,7 @@ const ru = {
   drawings: (n) => `Графические объекты (фигуры, SmartArt, диаграммы), ставшие [drawing: …] с замещающим текстом: ${n}.`,
   looseEnds: (n) => `Стрелки и подписи стрелок, ни к чему не присоединённые в Word и не вошедшие в схему: ${n}.`,
   tables: (n) => `Таблицы с многострочными ячейками (абзацы, список, вложенная таблица), где каждая ячейка теперь в одну строку, части разделены «;»: ${n}.`,
+  headers: (n) => `Верхние и нижние колонтитулы, не вошедшие в текст (в них не только строка текста и номер страницы, либо они меняются от раздела к разделу): ${n}.`,
   revisions: (n) => `Записанные в CriticMarkup исправления ({++ добавлено ++}, {-- удалено --}, {~~ было ~> стало ~~}), без авторов: ${n}.`,
   comments: (n) => `Записанные в CriticMarkup примечания ({== фрагмент ==}{>> примечание <<}), без авторов: ${n}.`,
   keptSources: (n) => `Диаграммы, записанные из текста Mermaid или PlantUML, сохранённого вместе с ними в документе: ${n}.`,
@@ -80,6 +85,7 @@ const zh = {
   drawings: (n) => `${n} 个绘图（形状、SmartArt 或图表）变为 [drawing: …]，附带其替代文字。`,
   looseEnds: (n) => `${n} 个箭头或箭头标签在 Word 中未连接任何形状，未写入图表。`,
   tables: (n) => `${n} 个表格含有多行单元格（多个段落、列表或嵌套表格）：每个单元格现在只占一行，各部分以“;”分隔。`,
+  headers: (n) => `${n} 个页眉或页脚未保留：其内容不只是一行文字和页码，或在各节之间不同。`,
   revisions: (n) => `${n} 处修订已写成 CriticMarkup（{++ 新增 ++}、{-- 删除 --}、{~~ 原文 ~> 新文 ~~}），不含作者。`,
   comments: (n) => `${n} 条批注已写成 CriticMarkup（{== 段落 ==}{>> 批注 <<}），不含作者。`,
   keptSources: (n) => `${n} 个图表根据随文档保存的 Mermaid 或 PlantUML 文本写出。`,
@@ -95,6 +101,7 @@ const ar = {
   drawings: (n) => `رسوم (أشكال أو SmartArt أو مخططات) أصبحت [drawing: …] مع نصها البديل: ${n}`,
   looseEnds: (n) => `أسهم أو تسميات أسهم غير مرتبطة بشيء في Word، تُركت خارج مخططها: ${n}`,
   tables: (n) => `جداول كانت فيها خلايا من عدة أسطر (فقرات أو قائمة أو جدول متداخل): أصبحت كل خلية في سطر واحد، وأجزاؤها مفصولة بـ «;»: ${n}`,
+  headers: (n) => `رؤوس أو تذييلات صفحات لم تُنقل (فيها أكثر من سطر نص ورقم صفحة، أو تختلف من مقطع إلى آخر): ${n}`,
   revisions: (n) => `تعديلات متعقَّبة مكتوبة بصيغة CriticMarkup ({++ إضافة ++}، {-- حذف --}، {~~ قبل ~> بعد ~~})، دون مؤلفيها: ${n}`,
   comments: (n) => `تعليقات مكتوبة بصيغة CriticMarkup ({== مقطع ==}{>> تعليق <<})، دون مؤلفيها: ${n}`,
   keptSources: (n) => `مخططات مكتوبة من نص Mermaid أو PlantUML المحفوظ معها في المستند: ${n}`,
@@ -110,7 +117,7 @@ export const WAY_BACK_NOTES = { fr, en, de, es, ru, zh, ar };
  * The notes of a way back as Markdown: one for each kind of thing it did not keep as it was in Word, none when
  * it kept everything.
  * @param {{ wayBack: typeof en }} t A language's texts, holding its notes as `wayBack`.
- * @param {{ unsafeLinks: number, images: number, drawings: number, looseEnds: number, tablesFlattened: number, revisions: number, comments: number, keptSources?: number, keptChanges?: number, keptNotCarried?: number, keptSetAside?: number }} report What
+ * @param {{ unsafeLinks: number, images: number, drawings: number, looseEnds: number, tablesFlattened: number, revisions: number, comments: number, headersLeft?: number, keptSources?: number, keptChanges?: number, keptNotCarried?: number, keptSetAside?: number }} report What
  *   `markdownFromWord()` counted, and for a `.docx` what bringing its kept diagram texts up to date did (ADR 0018).
  * @returns {string[]}
  */
@@ -121,6 +128,7 @@ export function wayBackNotes(t, report) {
     ...(report.drawings ? [t.wayBack.drawings(report.drawings)] : []),
     ...(report.looseEnds ? [t.wayBack.looseEnds(report.looseEnds)] : []),
     ...(report.tablesFlattened ? [t.wayBack.tables(report.tablesFlattened)] : []),
+    ...(report.headersLeft ? [t.wayBack.headers(report.headersLeft)] : []),
     ...(report.revisions ? [t.wayBack.revisions(report.revisions)] : []),
     ...(report.comments ? [t.wayBack.comments(report.comments)] : []),
     ...(report.keptSources ? [t.wayBack.keptSources(report.keptSources)] : []),

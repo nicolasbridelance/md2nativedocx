@@ -252,15 +252,16 @@ From code: `convert({ path: 'schema.drawio' }, { format: 'docx' })`.
 md2nativedocx report.docx -o report.md
 ```
 
-A `.docx` input with a `.md` output goes the other way, with the engine of the Word add-in: the title block
-becomes YAML front matter, tracked changes and comments become CriticMarkup, callouts `> [!NOTE]`, numbered
-captions and cross-references `{#fig:x}` and `@fig:x`, and the diagrams md2nativedocx wrote (flowcharts,
-SmartArt, charts) their ```` ```mermaid ```` source, edits made in Word included. A diagram whose text the document
-keeps (every `.docx` md2nativedocx writes, unless `--no-diagram-source`) comes back as that exact Mermaid or PlantUML
-text, `%%` comments included, with the edits made in Word that it can take; an edit it cannot take is said in a warning. Markdown that comes back
-converts to the same document again. Lists written `a.`, `iv.` or `(1)` keep their markers; a list made in Word is
-numbered `1.`, since GitHub shows letters as plain text. An arrow left attached to nothing in Word (its box was deleted), or a label
-without its arrow, is left out of its diagram.
+A `.docx` input with a `.md` output goes the other way, with the engine of the Word add-in: the title block becomes
+YAML front matter, with the document's language, header, footer and page numbering (a header with more than a line of
+text and a page number, such as a logo, is left out with a warning), tracked changes and comments become CriticMarkup,
+callouts `> [!NOTE]`, numbered captions and cross-references `{#fig:x}` and `@fig:x`, and the diagrams md2nativedocx
+wrote (flowcharts, SmartArt, charts) their ```` ```mermaid ```` source, edits made in Word included. A diagram whose
+text the document keeps (every `.docx` md2nativedocx writes, unless `--no-diagram-source`) comes back as that exact
+Mermaid or PlantUML text, `%%` comments included, with the edits made in Word that it can take; an edit it cannot take
+is said in a warning. Markdown that comes back converts to the same document again. Lists written `a.`, `iv.` or `(1)`
+keep their markers; a list made in Word is numbered `1.`, since GitHub shows letters as plain text. An arrow left
+attached to nothing in Word (its box was deleted), or a label without its arrow, is left out of its diagram.
 
 Pictures are written as files in `report-images/`, beside the Markdown (`--images <folder>` to choose another), and
 shown where they were. They come at their original size: plain Markdown has no width, so only a picture with a

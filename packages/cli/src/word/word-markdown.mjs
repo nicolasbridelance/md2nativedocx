@@ -29,7 +29,8 @@
  * - a list of one-paragraph items comes back tight, one item per line, not with a blank line between
  *   items as Pandoc reads every list Word made (`word-lists.mjs`);
  * - a title, subtitle, author, date or abstract paragraph comes back as YAML front matter, the form the
- *   Markdown → Word direction turns into those paragraphs again ({@link BODY_METADATA});
+ *   Markdown → Word direction turns into those paragraphs again ({@link BODY_METADATA}); a whole document's language,
+ *   header, footer and page number too, a header this form cannot say being counted (`word-front-matter.mjs`);
  * - a callout table this project wrote comes back as a GitHub alert, `> [!NOTE]` (`word-callouts.mjs`);
  * - a code block is fenced, with its language when this project wrote the document (`word-code.mjs`);
  * - a table, a drawing or a callout stays in its list item, and a quotation keeps the list, code or quotation inside it,
@@ -44,6 +45,7 @@
 
 import { bodyParagraphTexts } from './word-paragraphs.mjs';
 import { withTableOfContentsAsList, withoutTableOfContents, withoutTablesOfFigures } from './word-toc.mjs';
+import { frontMatterFromPackage, withoutAbstractTitle } from './word-front-matter.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
 import { withListMarkers, withMarkedLists, withTableCaptions, withTightLists } from './word-lists.mjs';
 import { withDollarMath } from './word-math.mjs';
@@ -87,9 +89,12 @@ export const SAFE_SCHEMES = Object.freeze(['http', 'https', 'mailto', 'tel']);
  * Author, Date and Abstract out of the body into these fields; without them the document's title would
  * vanish from the Markdown. Any other field is left out, so that nothing but the selected text (no file
  * property, should a package ever carry `docProps`) can reach the clipboard. `lof` and `lot` are added when the
- * body holds a table of figures (`withoutTablesOfFigures`), read from its field, not from any property.
+ * body holds a table of figures (`withoutTablesOfFigures`), read from its field, not from any property. A document
+ * read whole (`whole`) also gives its language, direction, header and footer (`word-front-matter.mjs`).
  */
 const BODY_METADATA = new Set(['title', 'subtitle', 'author', 'date', 'abstract']);
+
+const FRONT_MATTER_ORDER = ['title', 'subtitle', 'author', 'date', 'lang', 'dir', 'headertext', 'footertext', 'page-numbering', 'titlepage', 'lof', 'lot', 'abstract-title', 'abstract'];
 
 /** The content is larger than a limit: `canOverride` says whether the person may choose to go on. */
 export class WordContentTooLargeError extends Error {
@@ -217,6 +222,8 @@ export function docxFromParts(parts) {
  * @property {number} revisions Tracked insertions, deletions and replacements written as CriticMarkup
  *   (`word-critic.mjs`), instead of accepted without a word.
  * @property {number} comments Comments written as CriticMarkup, instead of dropped.
+ * @property {number} [headersLeft] Headers and footers of a document read whole that `headertext`, `footertext` and
+ *   `page-numbering` cannot say (`word-front-matter.mjs`), left out; absent when there is none.
  * @property {number} [keptSources] Diagrams written from the Mermaid or PlantUML text kept with them in the document
  *   (ADR 0016, ADR 0018) rather than read from their drawing: with `markdownFromWord`'s `kept`, absent when none was.
  * @property {number} [keptChanges] Changes made in Word carried into those texts (`keptDiagramSources()`'s `applied`),
@@ -631,7 +638,7 @@ export function drawingsOf(parts) {
  * @param {(options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string }} convert
  *   One `pandoc.wasm` run (`startPandoc(...).convert`).
  * @param {string} flatOpc What `getOoxml()` returned for the selection or the document.
- * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean, merge?: boolean, pictures?: import('./word-pictures.mjs').PictureStore, cache?: import('./word-read-cache.mjs').ReadCache, kept?: ReadonlyMap<string, string> }} [options]
+ * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean, merge?: boolean, pictures?: import('./word-pictures.mjs').PictureStore, cache?: import('./word-read-cache.mjs').ReadCache, kept?: ReadonlyMap<string, string>, whole?: boolean }} [options]
  *   `allowLarge`, `limits`: see {@link partsFromFlatOpc}; `paragraphs`: also return the text of each body
  *   paragraph as Word counts them (`word-paragraphs.mjs`), for the add-in's live Markdown; `cache`: read the
  *   body section by section, keeping each section's reading there for the next call (`word-read-cache.mjs`,
@@ -639,7 +646,8 @@ export function drawingsOf(parts) {
  *   Word's edits compares (ADR 0015): drawings as tokens described in `drawings`, labels that do not depend on the
  *   captions' words, no table of contents; `pictures`: receives each picture's bytes and names it in the Markdown;
  *   `kept`: the source to write for a drawing whose kept source is known, by its key (`keptDiagramSources()`,
- *   `kept-diagrams.mjs`), counted in `keptSources`.
+ *   `kept-diagrams.mjs`), counted in `keptSources`; `whole`: this is a whole document, not a passage: its language,
+ *   header and footer are written too (`word-front-matter.mjs`). Not with `merge`, whose original has its own.
  * @returns {{ markdown: string, report: WordMarkdownReport, paragraphs?: string[], drawings?: MergeDrawing[] }}
  * @throws {WordContentTooLargeError | WordContentRefusedError}
  */
@@ -660,7 +668,8 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   let listPrefix = '';
   // Tables of figures first: they are `TOC` fields too, and come back as `lof`/`lot`, not as a list of links.
   const figureLists = withoutTablesOfFigures(given);
-  const parts = (options.merge ? withoutTableOfContents(figureLists.parts) : withTableOfContentsAsList(figureLists.parts)).map((p) => {
+  const abstract = withoutAbstractTitle(figureLists.parts);
+  const parts = (options.merge ? withoutTableOfContents(abstract.parts) : withTableOfContentsAsList(abstract.parts)).map((p) => {
     if (p.name !== 'word/document.xml' || typeof p.data !== 'string') return p;
     const placed = withDrawingPlaceholders(p.data, report, diagramsOf.source, options.merge ? diagramsOf.describe : undefined, options.kept);
     diagrams = placed.diagrams;
@@ -722,6 +731,16 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   for (const key of /** @type {const} */ (['lof', 'lot'])) if (figureLists[key]) ast.meta[key] = { t: 'MetaBool', c: true };
+  // Not for the merge: the title Pandoc writes by itself depends on its version, and is no one's edit.
+  if (abstract.title && !options.merge) ast.meta['abstract-title'] = abstract.title;
+  if (options.whole && !options.merge) {
+    const { meta, headersLeft } = frontMatterFromPackage(given);
+    Object.assign(ast.meta, meta);
+    if (headersLeft) report.headersLeft = headersLeft;
+  }
+  // In the order people write them, the abstract last: it may be long.
+  const rank = (/** @type {string} */ key) => FRONT_MATTER_ORDER.indexOf(key) + 1 || FRONT_MATTER_ORDER.length + 1;
+  ast.meta = Object.fromEntries(Object.entries(ast.meta).sort(([a], [b]) => rank(a) - rank(b)));
   // `-raw_html`: Markdown that stays Markdown, no HTML a viewer could run; `wrap: none`: one line per paragraph;
   // `fancy_lists`: a list keeps the marker `withMarkedLists` left it, every other one being numbered;
   // `standalone` with `yaml_metadata_block`: the metadata kept above as front matter, nothing when there is none.

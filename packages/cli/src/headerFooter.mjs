@@ -35,10 +35,10 @@ export const TITLE_PAGE_BREAK_XML =
 const W_NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
 
 /** `PAGE` switches for Typst's numbering symbols. */
-const PAGE_FORMATS = { 1: '', i: ' \\* roman', I: ' \\* ROMAN', a: ' \\* alphabetic', A: ' \\* ALPHABETIC' };
+export const PAGE_FORMATS = { 1: '', i: ' \\* roman', I: ' \\* ROMAN', a: ' \\* alphabetic', A: ' \\* ALPHABETIC' };
 
 /** « Page 2 of 3 » per language: the text before the page, between page and total, after the total. */
-const PAGE_OF_TOTAL = {
+export const PAGE_OF_TOTAL = {
   en: ['Page ', ' of ', ''],
   fr: ['Page ', ' sur ', ''],
   de: ['Seite ', ' von ', ''],

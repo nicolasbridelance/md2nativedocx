@@ -304,7 +304,7 @@ test('docxToMarkdown: captions come back with their label, cited or not, whateve
 test('docxToMarkdown: the table of contents Word has not filled yet leaves nothing, its title included', async () => {
   const { document } = await convert('---\nlang: fr\n---\n\n# Introduction\n\nTexte.\n', { toc: true });
   const { markdown } = await docxToMarkdown(document);
-  assert.equal(markdown.trim(), '# Introduction\n\nTexte.');
+  assert.equal(markdown.trim(), '---\nlang: fr\n---\n\n# Introduction\n\nTexte.');
 });
 
 /** A 1 x 1 PNG. */
