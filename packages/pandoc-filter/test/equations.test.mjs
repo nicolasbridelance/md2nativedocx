@@ -36,6 +36,13 @@ test('a math block is what $$ gives, an equation in Word', () => {
   assert.ok(xml.includes('&lt;'), 'text escaped by Pandoc');
 });
 
+test('<br> is a line break between words, and nothing else is', () => {
+  assert.deepEqual(blocks('a<br>b<BR />c\n'), blocks('a\\\nb\\\nc\n'));
+  const cell = JSON.stringify(blocks('| A |\n|---|\n| **x**<br/>y |\n'));
+  assert.ok(cell.includes('{"t":"Strong","c":[{"t":"Str","c":"x"}]},{"t":"LineBreak"},{"t":"Str","c":"y"}'), cell);
+  for (const untouched of ['<br>\n', '`a<br>b`\n', 'a<broken>b\n']) assert.ok(!JSON.stringify(blocks(untouched)).includes('LineBreak'), untouched);
+});
+
 test('a latex block is an equation when the whole block is one formula', () => {
   const formulas = [
     'E = \\frac{m c^2}{\\sqrt{1 - v^2/c^2}}',

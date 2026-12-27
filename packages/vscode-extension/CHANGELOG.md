@@ -5,6 +5,12 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+- **A `<br>` breaks the line in Word**, in a table cell or a paragraph. It was dropped, and the words around it were glued
+  together.
+- **Word to Markdown**: a horizontal rule comes back as a rule, no longer as `[drawing]`, and a diagram's title no longer
+  comes back twice.
+
 ## [0.35.0] — 2026-12-27
 
 ### Changed

@@ -267,7 +267,11 @@ function sourceControls(xml) {
  *
  * A drawing in a content control naming a kept source ({@link sourceControls}) has a key, `<id>:<n>`, `n` counting the
  * drawings before it with that id (Word copies the control with the drawing). `kept` may give the source to write for
- * that key; `describe` gives the key in `drawings`.
+ * that key; `describe` gives the key in `drawings`. The title paragraph this project writes above such a drawing goes
+ * with it, since the kept source says it already ({@link withoutTitleAbove}).
+ *
+ * A horizontal rule, which Word and Pandoc write as a VML rectangle marked `o:hr`, is not a drawing: it leaves a marker
+ * too, for {@link withMermaidBlocks} to write `---` (Pandoc reads it by itself, but not yet in 3.1.3).
  * @param {string} xml @param {WordMarkdownReport} report
  * @param {(block: string) => string | null} diagramSource
  * @param {((block: string) => Omit<MergeDrawing, 'token' | 'source' | 'placeholder'>) | undefined} describe For the
@@ -312,6 +316,13 @@ function withDrawingPlaceholders(xml, report, diagramSource, describe, kept) {
       continue;
     }
     if (drawingML ? block.includes('<pic:pic') : !block.includes('<w:pict') || block.includes('<v:imagedata')) continue;
+    if (!drawingML && /<v:rect\b[^>]*\so:hr="t"/.test(block)) {
+      const rule = `${prefix}${diagrams.size}Z`;
+      diagrams.set(rule, { source: '', placeholder: '', rule: true });
+      out += xml.slice(at, m.index) + `<w:t xml:space="preserve">${rule}</w:t>`;
+      at = end;
+      continue;
+    }
     let alt = '';
     if (drawingML) {
       const docPr = /<wp:docPr\b[^>]*>/.exec(block)?.[0] ?? '';
@@ -339,16 +350,36 @@ function withDrawingPlaceholders(xml, report, diagramSource, describe, kept) {
     } else {
       report.drawings++;
     }
-    out += xml.slice(at, m.index) + `<w:t xml:space="preserve">${replacement}</w:t>`;
+    const above = keptSource === undefined ? xml.slice(at, m.index) : withoutTitleAbove(xml.slice(at, m.index), keptSource);
+    out += above + `<w:t xml:space="preserve">${replacement}</w:t>`;
     at = end;
   }
   return { xml: out + xml.slice(at), diagrams, drawings };
 }
 
 /**
+ * What comes before a drawing whose source is kept, without the paragraph holding the diagram's title when that
+ * paragraph is the last one before the drawing's content control: `core` writes one (bold, kept with the next) for a
+ * title the drawing has no place for. Left in, it would be a paragraph more at each round trip. A title changed in Word
+ * no longer says what the source says: it stays, as the text it now is.
+ * @param {string} before Ends inside the drawing's own paragraph. @param {string} source The kept source.
+ */
+function withoutTitleAbove(before, source) {
+  const control = Math.max(before.lastIndexOf('<w:sdt>'), before.lastIndexOf('<w:sdt '));
+  const start = control < 0 ? -1 : Math.max(before.lastIndexOf('<w:p>', control), before.lastIndexOf('<w:p ', control));
+  if (start < 0) return before;
+  const paragraph = before.slice(start, control);
+  if (!/<\/w:p>\s*$/.test(paragraph) || !/<w:keepNext\s*\/>/.test(paragraph) || !/<w:b\s*\/>/.test(paragraph)) return before;
+  const text = [...paragraph.matchAll(/<w:t\b[^>]*>([^<]*)<\/w:t>/g)].map((t) => xmlText(t[1])).join('').trim();
+  // Mermaid's front matter (`title: "…"`) and its or PlantUML's statement (`title …`).
+  const said = source.split('\n').some((line) => /^\s*title\b/.test(line) && line.trim().replace(/^title\s*:?\s*/, '').replace(/^(["'])(.*)\1$/, '$2') === text);
+  return text && said ? before.slice(0, start) + before.slice(control) : before;
+}
+
+/**
  * A diagram found in the document: its Mermaid source, and the placeholder it falls back to where a block
- * cannot go (a heading, a link's text).
- * @typedef {{ source: string, placeholder: string }} Diagram
+ * cannot go (a heading, a link's text). `rule`: a horizontal rule instead.
+ * @typedef {{ source: string, placeholder: string, rule?: boolean }} Diagram
  */
 
 /**
@@ -455,7 +486,11 @@ export function withMermaidBlocks(node, diagrams, report, created) {
     if (n && typeof n === 'object') {
       const el = /** @type {{ t?: string, c?: any }} */ (n);
       if (el.t === 'Str' && hasMarker(el.c)) {
-        return { t: 'Str', c: el.c.replace(marker, (key) => (report.drawings++, diagrams.get(key)?.placeholder ?? '')) };
+        return { t: 'Str', c: el.c.replace(marker, (key) => {
+          const diagram = diagrams.get(key);
+          if (!diagram?.rule) report.drawings++;
+          return diagram?.placeholder ?? '';
+        }) };
       }
       for (const key of Object.keys(el)) /** @type {any} */ (el)[key] = walk(/** @type {any} */ (el)[key]);
     }
@@ -482,12 +517,16 @@ export function withMermaidBlocks(node, diagrams, report, created) {
       for (const m of /** @type {string} */ (inline.c).matchAll(marker)) {
         if (m.index > last) current.push({ t: 'Str', c: inline.c.slice(last, m.index) });
         flush();
+        last = m.index + m[0].length;
+        if (diagrams.get(m[0])?.rule) {
+          blocks.push({ t: 'HorizontalRule' });
+          continue;
+        }
         const source = diagrams.get(m[0])?.source ?? '';
         // A kept PlantUML source (ADR 0018) is written as the block it was read from; every other reading is Mermaid.
         const block = { t: 'CodeBlock', c: [['', [/^\s*@start/.test(source) ? 'plantuml' : 'mermaid'], []], source] };
         created.add(block);
         blocks.push(block);
-        last = m.index + m[0].length;
       }
       if (last < inline.c.length) current.push({ t: 'Str', c: inline.c.slice(last) });
     }

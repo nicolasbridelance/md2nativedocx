@@ -218,6 +218,33 @@ test('docxToMarkdown: a change its kept text cannot take is said, and a part not
   assert.match(two.markdown, /"One"[\s\S]*"Two"/);
 });
 
+test('docxToMarkdown: a horizontal rule is a rule, not a drawing', async () => {
+  const { document } = await convert('Before.\n\n---\n\nAfter.\n');
+  const { markdown, report } = await docxToMarkdown(document);
+  assert.match(markdown, /^Before\.\n\n-{3,}\n\nAfter\.\n$/);
+  assert.equal(report.drawings, 0);
+});
+
+test('docxToMarkdown: a diagram title stays in its source alone, unless it was changed in Word', async () => {
+  // Front matter, above shapes; a statement, above a SmartArt whose drawing does not name it.
+  for (const source of ['---\ntitle: "Q&A <1>"\n---\nerDiagram\n  A ||--o{ B : has', 'timeline\n    title My years\n    2002 : One\n    2004 : Two']) {
+    const markdown = `Before.\n\n**Bold**\n\n\`\`\`mermaid\n${source}\n\`\`\`\n`;
+    const { document } = await convert(markdown);
+    assert.equal((await docxToMarkdown(document)).markdown, markdown);
+  }
+  const { document } = await convert('```mermaid\n---\ntitle: Orders\n---\nerDiagram\n  A ||--o{ B : has\n```\n');
+  const changed = await withPart(new Uint8Array(document), 'word/document.xml', (xml) => xml.replace('>Orders</w:t>', '>All orders</w:t>'));
+  assert.match((await docxToMarkdown(changed)).markdown, /^\*\*All orders\*\*\n\n```mermaid/);
+});
+
+test('docxToMarkdown: a line break written <br> keeps its words apart', async () => {
+  const { document } = await convert('One<br>two.\n\n| A | B |\n|---|---|\n| three<br/>four | 5 |\n');
+  const { markdown, report } = await docxToMarkdown(document);
+  assert.match(markdown, /^One(\\|  )\ntwo\.\n/);
+  assert.match(markdown, /\| three; four +\| 5/);
+  assert.equal(report.tablesFlattened, 1);
+});
+
 test('CLI: .docx to .md, refusals and usage errors', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'md2n-docx2md-'));
   try {
