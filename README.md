@@ -53,7 +53,7 @@ a SmartArt restyled from Word's own tab.*
 |---|---|---|
 | Anywhere, no install | [md2nativedocx.com](https://md2nativedocx.com/) | `.docx`, `.odt`, `.pptx`, PDF or print, or *Copy for Word* to paste into an open document |
 | VS Code, VSCodium, Cursor, Windsurf | [Extension](packages/vscode-extension/README.md) ([Marketplace](https://marketplace.visualstudio.com/items?itemName=md2nativedocx.md2nativedocx), [Open VSX](https://open-vsx.org/extension/md2nativedocx/md2nativedocx)) | One click per file or per diagram, a Word preview that follows your typing; Pandoc downloaded for you |
-| Obsidian | [Plugin](packages/obsidian/README.md) (on its way to Obsidian's plugin directory) | A note, its embeds, images and callouts, to `.docx` or `.odt` |
+| Obsidian | [Plugin](packages/obsidian/README.md) ([Obsidian's plugin directory](https://community.obsidian.md/plugins/md-to-native-docx)) | A note, its embeds, images and callouts, to `.docx` or `.odt` |
 | Scripts, CI, build tools | [CLI and `convert()`](packages/cli/README.md) (`@md2nativedocx/cli` on npm) | `md2nativedocx report.md -o report.docx` |
 | An AI assistant | [MCP server](packages/mcp/README.md), [skill for coding agents](plugin/README.md) | The agent writes Markdown, the person gets an editable Word file |
 | Word itself | Word add-in ([install it from its manifest](https://md2nativedocx.com/word-add-in/); Microsoft's store in preparation) | Paste Markdown as Word, copy Word as Markdown, save a document as `.md` |

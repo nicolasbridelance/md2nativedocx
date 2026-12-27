@@ -374,9 +374,10 @@ pas les publier. Les identifiants MD-xx renvoient à leur tableau. Rien ici n'es
 - [x] **npm** (MD-12) : descriptions et mots-clés faits le 2026-12-23, titres des README, exemple TypeScript de `core` et appel avec
   réponse de `mcp` le 2026-12-26 (exemples exécutés). Publié le 2026-12-26 (`core` 0.15.1), avec le correctif des types de
   `core` (un projet TypeScript strict ne compilait pas sans `skipLibCheck`).
-- [ ] **Obsidian** (MD-13) : la soumission du 2026-12-10 n'apparaît pas au catalogue ; voir son état. Préciser dans la description que
-  SmartArt ne vaut que pour Word ; ajouter une capture au README.
-- [ ] **Annuaires MCP** (MD-31) et **guides pour agents et CI** (MD-25) : critères de chaque annuaire, recettes essayées.
+- [ ] **Obsidian** (MD-13) : publié au catalogue le 2026-12-27 (0.1.6), page du site le même jour. Préciser dans la description que
+  SmartArt ne vaut que pour Word ; ajouter une capture au README. Note « Caution » de la revue automatique : 64 avertissements, presque
+  tous hors du plugin (extension VS Code, volet Word, CSS du site) ; `eslint-plugin-obsidianmd` pour les reproduire.
+- [ ] **Annuaires MCP** (MD-31 ; registre officiel : à chaque publication de `mcp`, par `publish.yml`, depuis le 2026-12-27) et **guides pour agents et CI** (MD-25) : critères de chaque annuaire, recettes essayées.
 - [ ] **Fiche pour les DSI** (MD-29) : déploiement, confidentialité et hors connexion, vérifiés canal par canal ; partir de
   `docs/compliance/`. C'est la page qui porte le mieux « local, privé, open source ».
 - [ ] **Démonstrations pour les communautés** (MD-30 : Obsidian, VS Code, Mermaid, PlantUML, DEV) : un texte par lieu, selon ses
@@ -1411,7 +1412,7 @@ VS Code et le site.
         README racine porte la déclaration d'accès réseau exigée par leur politique ; une étiquette `x.y.z`
         poussée sur `main` lance `.github/workflows/obsidian-release.yml` (build, tests, release jamais
         « latest », le badge `.vsix` du site visant `releases/latest`). Release `0.1.0` faite le 2026-12-09 par
-        le workflow. Reste : la soumission sur community.obsidian.md (compte GitHub du mainteneur), puis badge sur le site.
+        le workflow. Publié sur community.obsidian.md le 2026-12-27, avec sa page et son badge sur le site.
         Point de revue prévisible : leur politique interdit d'« installer ou mettre à jour […] leurs
         dépendances » ; notre téléchargement unique, consenti, à empreinte figée par version, est déclaré
         comme tel dans le README racine.

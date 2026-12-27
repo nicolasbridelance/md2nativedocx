@@ -186,7 +186,7 @@ export function videoBand(pageId, lang, root) {
  * The tool pages the home page's hero names, by the placeholder of homeText.alsoIn.
  * @type {Record<string, string>}
  */
-const ALSO_IN = { word: 'word-add-in', vscode: 'vscode-extension', cli: 'command-line', agents: 'skill' };
+const ALSO_IN = { word: 'word-add-in', vscode: 'vscode-extension', obsidian: 'obsidian-plugin', cli: 'command-line', agents: 'skill' };
 
 /**
  * The home page's hero, under its heading: the two ways into the converter (they unfold it, main.mjs), the

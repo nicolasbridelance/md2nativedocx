@@ -111,7 +111,7 @@ test('the home page’s showcase and its examples exist in every language, with 
   // Each placeholder of the hero's sentence names a tool, and every language uses all four.
   for (const lang of LANGUAGES) {
     const h = homeTextOf(lang);
-    assert.deepEqual((h.alsoIn.match(/\{\w+\}/g) ?? []).sort(), ['{agents}', '{cli}', '{vscode}', '{word}'], lang);
+    assert.deepEqual((h.alsoIn.match(/\{\w+\}/g) ?? []).sort(), ['{agents}', '{cli}', '{obsidian}', '{vscode}', '{word}'], lang);
   }
 });
 

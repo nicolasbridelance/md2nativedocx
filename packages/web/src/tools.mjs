@@ -72,6 +72,22 @@ export const TOOLS = [
     image: { src: 'tools/vscode-export.gif', width: 960, height: 600 },
   }),
   withText({
+    id: 'obsidian-plugin',
+    path: { en: 'obsidian-plugin/', fr: 'fr/plugin-obsidian/', de: 'de/obsidian-plugin/', es: 'es/plugin-obsidian/', ru: 'ru/obsidian-plugin/', zh: 'zh/obsidian-plugin/', ar: 'ar/obsidian-plugin/' },
+    stores: [{ id: 'obsidian', name: 'Obsidian', href: 'https://community.obsidian.md/plugins/md-to-native-docx' }],
+    image: null,
+    art: {
+      kind: 'terminal',
+      lines: [
+        { text: '# Report' },
+        { text: '![[Architecture#Overview]]' },
+        { text: '> [!warning] Before Friday' },
+        { text: '```mermaid' },
+        { text: '→ report.docx', dim: true },
+      ],
+    },
+  }),
+  withText({
     id: 'word-add-in',
     path: { en: 'word-add-in/', fr: 'fr/complement-word/', de: 'de/word-add-in/', es: 'es/complemento-word/', ru: 'ru/word-add-in/', zh: 'zh/word-add-in/', ar: 'ar/word-add-in/' },
     // Until Microsoft's store lists it: the manifest npm run build:site writes (packages/word-addin/scripts/

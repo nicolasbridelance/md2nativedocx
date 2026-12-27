@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # create the release and upload its three assets
+      id-token: write # sign the attestation below
+      attestations: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -55,6 +57,15 @@ jobs:
 
       - name: Test
         run: npm test -w packages/obsidian
+
+      # Obsidian's review asks for it: proof that these files were built here, from this commit.
+      - name: Attest the assets
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            packages/obsidian/dist/main.js
+            packages/obsidian/dist/manifest.json
+            packages/obsidian/dist/styles.css
 
       - name: Create the release
         env:

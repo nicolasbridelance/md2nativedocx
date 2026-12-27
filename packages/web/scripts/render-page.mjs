@@ -37,6 +37,7 @@ const BADGE_ICONS = {
   openvsx: '<path d="M8 6 3 11l5 5M14 6l5 5-5 5M12.5 4.5l-3 13"/>',
   npm: '<path d="M3.5 7 11 3l7.5 4v8L11 19l-7.5-4z M3.5 7 11 11l7.5-4 M11 11v8"/>',
   source: '<path d="M6 7.5v7 M16 10.5c0 3.5-10 1.5-10 4 M8 5.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M8 16.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M18 8.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0"/>',
+  obsidian: '<path d="M8 4.5H5v13h3 M14 4.5h3v13h-3 M9 11h4"/>',
   soon: '<path d="M6 2.5h7l4 4V19.5H6z M13 2.5v4h4 M8.5 11h6 M8.5 14h6 M8.5 17h4"/>',
   manifest: '<path d="M6 2.5h7l4 4V19.5H6z M13 2.5v4h4 M10 11l-2 2.5 2 2.5 M13 11l2 2.5-2 2.5"/>',
 };
