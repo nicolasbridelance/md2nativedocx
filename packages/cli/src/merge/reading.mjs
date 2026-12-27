@@ -14,6 +14,7 @@ import { frontMatterOf, markdownBlocks } from './markdown-blocks.mjs';
  * @property {string[]} cells The same blocks, where the parts of a table's cell were still marked ({@link CELL_BREAK}).
  * @property {string[]} notes The text of footnote 1, 2…, in order.
  * @property {MergeDrawing[]} drawings In document order; each one's token stands in a block.
+ * @property {number} headersLeft Headers and footers the front matter cannot say (`word-front-matter.mjs`).
  */
 
 /** A pipe table's row without its padding, which every row shares and one longer cell changes. @param {string} line */
@@ -58,12 +59,12 @@ export function captionUnder(caption, label) {
 
 const CELL_MARKS = new RegExp(`[${CELL_BREAK}${CELL_ITEM}${CELL_SPAN}]`, 'g');
 
-/** @param {{ markdown: string, drawings?: MergeDrawing[] }} read @returns {Reading} */
-export function readingOf({ markdown, drawings = [] }) {
+/** @param {{ markdown: string, drawings?: MergeDrawing[], report?: { headersLeft?: number } }} read @returns {Reading} */
+export function readingOf({ markdown, drawings = [], report }) {
   const front = frontMatterOf(markdown);
   const body = withPlainTables(withBareTokens(markdown.slice(front.length), drawings));
   /** @type {Reading} */
-  const reading = { front, blocks: [], cells: [], notes: [], drawings };
+  const reading = { front, blocks: [], cells: [], notes: [], drawings, headersLeft: report?.headersLeft ?? 0 };
   for (const { text } of markdownBlocks(body)) {
     const note = /^\[\^(\d+)\]:[ \t]*/.exec(text);
     if (note) reading.notes[Number(note[1]) - 1] = text.slice(note[0].length).replace(CELL_MARKS, '');

@@ -89,6 +89,12 @@ cellules fusionnées ou scindées dans Word sont signalées. Vérifié dans Word
 coupée-collée, dans les deux sortes de tableaux) ; sur le manuel, par édition du XML, colonnes échangées dans tous les tableaux :
 tout revient, les 32 diagrammes compris.
 
+## Fait : l'en-tête et le pied de page (2026-12-27)
+
+Un texte d'en-tête ou de pied, ou un numéro de page, changé dans Word est reporté dans l'en-tête YAML quand il y tient sur une
+ligne ; sinon (textes à gauche et à droite, logo, plusieurs lignes) il est signalé. Un en-tête que le Markdown ne demande pas est
+signalé, pas ajouté : il peut venir du modèle ou d'un réglage, que la fusion ne connaît pas.
+
 ## Limites connues
 
 - Un tableau aux cellules fusionnées est gardé tel quel et signalé. Un tableau tracé avec des espaces (*simple*, *multiline*) est

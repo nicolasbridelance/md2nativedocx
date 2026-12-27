@@ -216,9 +216,10 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
      Pandoc n'écrit pas dans le style des légendes ;
   4. ~~en-tête YAML : `lang`, `dir`, `abstract`, `headertext`, `footertext`, `lot` seul~~ (fait le 2026-12-27, avec
      `page-numbering` et `titlepage`, `word-front-matter.mjs` : lus où Pandoc et le gabarit les écrivent, que Word garde ;
-     vérifié après modification et enregistrement dans Word). Restent : `toc`, qui revient en liste de liens ; le
-     complément Word (Copier et Enregistrer en .md), qui ne lit ni la langue ni les en-têtes et ne le dit pas ; la fusion
-     (ADR 0015), qui ignore un en-tête modifié dans Word, sans le dire ;
+     vérifié après modification et enregistrement dans Word). Restent : `toc`, qui revient en liste de liens. Fait aussi le
+     2026-12-27, non publié : le complément Word (Enregistrer en .md ; Copier prend un passage, sans en-tête) lit les en-têtes,
+     et la langue du texte, faute de recevoir les propriétés du document (vérifié sur le `WordOpenXML` de Word, pas encore dans
+     le complément lui-même) ; la fusion (ADR 0015) reporte un en-tête retouché et signale ce qu'elle ne peut pas reporter ;
   5. diagramme que le moteur ne sait pas dessiner (carte de Wardley vide) : sa source n'est pas gardée.
   À vérifier aussi : que chaque perte est annoncée (principe 1 de VISION.md), le rapport ne le dit pas.
 - [x] **Tableau dans un élément de liste** (2026-12-27) : il s'arrête à la marge droite, à tous les niveaux, dans une cellule

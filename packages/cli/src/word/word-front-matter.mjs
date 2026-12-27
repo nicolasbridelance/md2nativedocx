@@ -5,7 +5,8 @@
  * Everything is read where Pandoc and `headerFooter.mjs` wrote it, and Word keeps it there when it saves the document
  * (Word 16, 2026-12-27): no mark of our own.
  * - `lang`: the document's language property (`dc:language`). Pandoc writes it for a document that has a `lang`; Word
- *   gives a document of its own none, so a report typed in a French Word does not come back with one.
+ *   gives a document of its own none, so a report typed in a French Word does not come back with one. The Word add-in
+ *   is not given the properties: it says the language of the document's text instead, which Word always has.
  * - `dir`: the document property Pandoc makes of it, left out when the language already says it.
  * - `headertext`, `footertext`, `page-numbering`: a header or footer in one of the shapes `headerFooter.mjs` writes,
  *   whoever wrote it: one centred line, or one line with its left, middle and right texts. Any other one (a logo, a
@@ -40,12 +41,18 @@ function xmlOf(parts, name) {
   return typeof data === 'string' ? data : '';
 }
 
+/** What Pandoc's own styles say when the Markdown has no `lang`: as text language, no sign of one. */
+const NO_LANGUAGE = 'en-US';
+
 /**
  * The language and direction the document declares.
- * @param {Part[]} parts @returns {{ lang?: string, dir?: string }}
+ * @param {Part[]} parts
+ * @param {string} [textLanguage] The language of its text, for a document given without its properties (the add-in).
+ * @returns {{ lang?: string, dir?: string }}
  */
-function languageOf(parts) {
-  const lang = /<dc:language>\s*([^<]*?)\s*<\/dc:language>/.exec(xmlOf(parts, 'docProps/core.xml'))?.[1] ?? '';
+function languageOf(parts, textLanguage) {
+  const core = xmlOf(parts, 'docProps/core.xml');
+  const lang = core ? (/<dc:language>\s*([^<]*?)\s*<\/dc:language>/.exec(core)?.[1] ?? '') : textLanguage && textLanguage !== NO_LANGUAGE ? textLanguage : '';
   const dir = /<property\b[^>]*\bname="dir"[^>]*>\s*<vt:lpwstr>\s*(rtl|ltr)\s*<\/vt:lpwstr>/.exec(xmlOf(parts, 'docProps/custom.xml'))?.[1];
   const known = LANGUAGE_TAG.test(lang) ? lang : undefined;
   const natural = isRightToLeftLanguage(known) ? 'rtl' : undefined;
@@ -188,14 +195,14 @@ function lineShown(parts, document, kind) {
 /**
  * The front matter keys a document read whole gives besides its title block, and the number of headers and footers it
  * has that no key can say.
- * @param {Part[]} parts
+ * @param {Part[]} parts @param {string} [textLanguage] As for {@link languageOf}.
  * @returns {{ meta: Record<string, unknown>, headersLeft: number }}
  */
-export function frontMatterFromPackage(parts) {
+export function frontMatterFromPackage(parts, textLanguage) {
   const document = xmlOf(parts, 'word/document.xml');
   /** @type {Record<string, unknown>} */
   const meta = {};
-  for (const [key, value] of Object.entries(languageOf(parts))) meta[key] = metaText(value);
+  for (const [key, value] of Object.entries(languageOf(parts, textLanguage))) meta[key] = metaText(value);
   const header = lineShown(parts, document, 'header');
   const footer = lineShown(parts, document, 'footer');
   for (const [key, values] of /** @type {const} */ ([['headertext', header.values], ['footertext', footer.values]])) {
@@ -221,14 +228,15 @@ const ABSTRACT_TITLES = { en: 'Abstract', fr: 'Résumé', de: 'Zusammenfassung',
  * title when the front matter has to say it: not when it is the one Pandoc writes by itself in the document's language,
  * nor its English one, which versions without a translation write in any language.
  * @template {Part} P
- * @param {P[]} parts @returns {{ parts: P[], title?: unknown }}
+ * @param {P[]} parts @param {string} [textLanguage] As for {@link languageOf}.
+ * @returns {{ parts: P[], title?: unknown }}
  */
-export function withoutAbstractTitle(parts) {
+export function withoutAbstractTitle(parts, textLanguage) {
   const document = xmlOf(parts, 'word/document.xml');
   const paragraph = /<w:p(?=[\s>])[^>]*>\s*<w:pPr>(?:(?!<\/w:pPr>)[\s\S])*?<w:pStyle\s+w:val="AbstractTitle"\s*\/>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/.exec(document)?.[0];
   if (!paragraph) return { parts };
   const title = [...paragraph.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((m) => xmlText(m[1])).join('').replace(/\s+/g, ' ').trim();
-  const language = (languageOf(parts).lang ?? 'en').split('-')[0].toLowerCase();
+  const language = (languageOf(parts, textLanguage).lang ?? 'en').split('-')[0].toLowerCase();
   const usual = title === ABSTRACT_TITLES.en || title === ABSTRACT_TITLES[/** @type {keyof typeof ABSTRACT_TITLES} */ (language)];
   return {
     parts: parts.map((p) => (p.name === 'word/document.xml' ? { ...p, data: document.replace(paragraph, () => '') } : p)),

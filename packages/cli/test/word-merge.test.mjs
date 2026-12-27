@@ -135,6 +135,26 @@ test('mergeWordEdits: an image typed in Word is escaped text; one that gets out 
   assert.ok(escaped.warnings.some((w) => /refer to something new.*image secret\.png/.test(w.message)), JSON.stringify(escaped));
 });
 
+/** A document with a header and a footer, one of its parts edited. @param {string} text @param {string} was @param {string} is */
+const editedHeader = (text, was, is) => edited(text, (xml) => xml.replace(was, () => is), 'word/header1.xml');
+const HEADED = SOURCE.replace('lang: fr\n', 'lang: fr\nheadertext: Projet Alpha\nfootertext: [Interne, V1]\npage-numbering: 1 / 1\ntitlepage: true\n');
+
+test('mergeWordEdits: a header left alone changes nothing, one retyped in Word is carried', async () => {
+  assert.deepEqual(await mergeWordEdits(HEADED, (await convert(HEADED)).document), { markdown: HEADED, applied: 0, warnings: [], notes: [] });
+  const merged = await mergeWordEdits(HEADED, await editedHeader(HEADED, 'Projet Alpha', 'Projet Bêta'));
+  assert.deepEqual(merged, { markdown: HEADED.replace('Alpha', 'Bêta'), applied: 1, warnings: [], notes: [] });
+});
+
+test('mergeWordEdits: a header the front matter cannot say, or the Markdown does not ask for, is reported', async () => {
+  const rich = await mergeWordEdits(HEADED, await editedHeader(HEADED, '</w:p>', '</w:p><w:p><w:r><w:t>Seconde ligne</w:t></w:r></w:p>'));
+  assert.equal(rich.markdown, HEADED);
+  assert.deepEqual(rich.warnings.map((w) => /more than one line of text/.test(w.message)), [true]);
+  const added = await mergeWordEdits(SOURCE, (await convert(HEADED)).document);
+  assert.equal(added.markdown.replace('titlepage: true\n', ''), SOURCE);
+  assert.deepEqual(added.warnings.map((w) => w.message.split('front matter: ')[1]).sort(), ['footertext: [Interne, V1]', 'headertext: Projet Alpha']);
+  assert.match(added.notes.map((n) => n.message).join(), /page-numbering: 1 \/ 1/);
+});
+
 test('mergeWordEdits: refuses a document made from something else', async () => {
   const other = await convert('# Autre\n\nRien à voir.\n\nVraiment aucun rapport avec lui.\n');
   await assert.rejects(mergeWordEdits(SOURCE, other.document), /does not look made from this Markdown/);

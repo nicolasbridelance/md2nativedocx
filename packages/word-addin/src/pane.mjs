@@ -222,10 +222,13 @@ function convert(markdown, drawingExtent, language = {}) {
  *   body paragraph, as Word counts them, and the sections read kept in the worker for its next reading.
  * @param {string[]} [sourceParts] The XML of the document's kept-source parts (`sourcePartsXml()`): each diagram then
  *   comes back as the text the document keeps for it (ADR 0018), brought up to date with what was changed in Word.
+ * @param {boolean} [whole] With `sourceParts`, the whole document, not a passage: its language, header, footer and page
+ *   number are written as front matter, and one it cannot say is counted (word-front-matter.mjs). `getOoxml()` gives the
+ *   headers but not the document's properties: the language is its text's (destination-language.mjs).
  * @returns {Promise<{ markdown: string, report: import('../../cli/src/word/word-markdown.mjs').WordMarkdownReport, paragraphs?: string[], ms: number }>}
  */
-function toMarkdown(flatOpc, allowLarge, paragraphs = false, sourceParts = undefined) {
-  return ask({ type: 'to-markdown', flatOpc, allowLarge, paragraphs, ...(sourceParts ? { sourceParts } : {}) });
+function toMarkdown(flatOpc, allowLarge, paragraphs = false, sourceParts = undefined, whole = false) {
+  return ask({ type: 'to-markdown', flatOpc, allowLarge, paragraphs, ...(sourceParts ? { sourceParts, whole, textLanguage: documentLanguage(flatOpc) } : {}) });
 }
 
 // --- Word ---------------------------------------------------------------------------------------------
@@ -807,7 +810,7 @@ async function saveAsMarkdown(allowLarge = false) {
   showFeedback(null);
   showCard('busy', t.verbs.save.busy);
   try {
-    const result = await toMarkdown(await documentOoxml(), allowLarge, false, await sourcePartsXml());
+    const result = await toMarkdown(await documentOoxml(), allowLarge, false, await sourcePartsXml(), true);
     if (!result.markdown.trim()) {
       showCard('info', t.emptyDocument);
       return;

@@ -2,7 +2,7 @@
  * The converter's worker: everything slow happens here, so the page stays responsive. It downloads
  * `pandoc.wasm` (or takes it from the browser's cache), checks its SHA-256, compiles it, then converts
  * on request. Messages, page to worker: `{ type: 'start' }`, `{ type: 'convert', id, markdown, options }`, and
- * for the Word add-in's way back `{ type: 'to-markdown', id, flatOpc, allowLarge, paragraphs, sourceParts }`
+ * for the Word add-in's way back `{ type: 'to-markdown', id, flatOpc, allowLarge, paragraphs, sourceParts, whole, textLanguage }`
  * (word-markdown.mjs, ADR 0014; with `sourceParts`, the XML of the document's custom XML parts, which `getOoxml()`
  * leaves out, each diagram comes back as the text the document keeps for it, ADR 0018; with `paragraphs`, the live Markdown's reading of the whole document: the body's
  * paragraph texts as well, word-paragraphs.mjs, and the sections read kept for its next reading,
@@ -264,7 +264,7 @@ self.onmessage = (event) => {
     pendingPreview = { id: message.id, mode: message.mode === 'whole' ? 'whole' : 'sections', markdown: message.markdown, options: message.options, known: message.known };
     if (!waiting) queue = queue.then(runPreview);
   } else if (message?.type === 'to-markdown') {
-    const { id, flatOpc, allowLarge, paragraphs, sourceParts } = message;
+    const { id, flatOpc, allowLarge, paragraphs, sourceParts, whole, textLanguage } = message;
     queue = queue.then(async () => {
       try {
         const { pandoc } = await ensureEngine();
@@ -276,7 +276,7 @@ self.onmessage = (event) => {
           const content = String(flatOpc);
           const { convert } = await ensureEngine();
           const kept = await keptDiagramSources(content, keptDrawer(convert), { allowLarge: allowLarge === true, sourceParts });
-          const result = markdownFromWord(pandoc.convert, content, { allowLarge: allowLarge === true, kept: kept.sources });
+          const result = markdownFromWord(pandoc.convert, content, { allowLarge: allowLarge === true, kept: kept.sources, whole: whole === true, textLanguage });
           reportKept(result.report, kept);
           post({ type: 'markdown', id, ...result, ms: Math.round(performance.now() - t0) });
           return;

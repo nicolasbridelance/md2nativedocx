@@ -638,7 +638,7 @@ export function drawingsOf(parts) {
  * @param {(options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string }} convert
  *   One `pandoc.wasm` run (`startPandoc(...).convert`).
  * @param {string} flatOpc What `getOoxml()` returned for the selection or the document.
- * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean, merge?: boolean, pictures?: import('./word-pictures.mjs').PictureStore, cache?: import('./word-read-cache.mjs').ReadCache, kept?: ReadonlyMap<string, string>, whole?: boolean }} [options]
+ * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean, merge?: boolean, pictures?: import('./word-pictures.mjs').PictureStore, cache?: import('./word-read-cache.mjs').ReadCache, kept?: ReadonlyMap<string, string>, whole?: boolean, textLanguage?: string }} [options]
  *   `allowLarge`, `limits`: see {@link partsFromFlatOpc}; `paragraphs`: also return the text of each body
  *   paragraph as Word counts them (`word-paragraphs.mjs`), for the add-in's live Markdown; `cache`: read the
  *   body section by section, keeping each section's reading there for the next call (`word-read-cache.mjs`,
@@ -647,7 +647,9 @@ export function drawingsOf(parts) {
  *   captions' words, no table of contents; `pictures`: receives each picture's bytes and names it in the Markdown;
  *   `kept`: the source to write for a drawing whose kept source is known, by its key (`keptDiagramSources()`,
  *   `kept-diagrams.mjs`), counted in `keptSources`; `whole`: this is a whole document, not a passage: its language,
- *   header and footer are written too (`word-front-matter.mjs`). Not with `merge`, whose original has its own.
+ *   header and footer are written too (`word-front-matter.mjs`), with `merge` its header and footer only: no one edits
+ *   the document's language property, and it depends on the conversion's settings; `textLanguage`: the language of the
+ *   document's text, for one given without its properties (the add-in's).
  * @returns {{ markdown: string, report: WordMarkdownReport, paragraphs?: string[], drawings?: MergeDrawing[] }}
  * @throws {WordContentTooLargeError | WordContentRefusedError}
  */
@@ -668,7 +670,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   let listPrefix = '';
   // Tables of figures first: they are `TOC` fields too, and come back as `lof`/`lot`, not as a list of links.
   const figureLists = withoutTablesOfFigures(given);
-  const abstract = withoutAbstractTitle(figureLists.parts);
+  const abstract = withoutAbstractTitle(figureLists.parts, options.textLanguage);
   const parts = (options.merge ? withoutTableOfContents(abstract.parts) : withTableOfContentsAsList(abstract.parts)).map((p) => {
     if (p.name !== 'word/document.xml' || typeof p.data !== 'string') return p;
     const placed = withDrawingPlaceholders(p.data, report, diagramsOf.source, options.merge ? diagramsOf.describe : undefined, options.kept);
@@ -733,8 +735,9 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   for (const key of /** @type {const} */ (['lof', 'lot'])) if (figureLists[key]) ast.meta[key] = { t: 'MetaBool', c: true };
   // Not for the merge: the title Pandoc writes by itself depends on its version, and is no one's edit.
   if (abstract.title && !options.merge) ast.meta['abstract-title'] = abstract.title;
-  if (options.whole && !options.merge) {
-    const { meta, headersLeft } = frontMatterFromPackage(given);
+  if (options.whole) {
+    const { meta, headersLeft } = frontMatterFromPackage(given, options.textLanguage);
+    if (options.merge) for (const key of ['lang', 'dir']) delete meta[key];
     Object.assign(ast.meta, meta);
     if (headersLeft) report.headersLeft = headersLeft;
   }

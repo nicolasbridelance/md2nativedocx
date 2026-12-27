@@ -5,6 +5,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+- **Merging Word's edits no longer ignores the header and footer**: a header, footer or page number changed in Word is carried
+  into the front matter when it fits on one line. Any other change to them is reported instead of being left out silently.
+
 ## [0.38.0] — 2026-12-27
 
 ### Added

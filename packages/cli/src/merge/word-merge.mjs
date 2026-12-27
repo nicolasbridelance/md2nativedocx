@@ -190,13 +190,27 @@ function frontEntries(front) {
   return entries;
 }
 
+/** An entry on one line, a list as `[a, b]`, to be copied from a message. @param {string} entry */
+function oneLine(entry) {
+  const items = [...entry.matchAll(/^- (.*)$/gm)].map(([, item]) => (/^["']/.test(item) || !/[,[\]{}]/.test(item) ? item || '""' : JSON.stringify(item)));
+  return items.length > 0 ? `${entry.slice(0, entry.indexOf(':'))}: [${items.join(', ')}]` : entry;
+}
+
+/** What the header and footer say, as front matter. */
+const HEADER_KEYS = new Set(['headertext', 'footertext', 'page-numbering']);
+
 /**
- * The author's front matter with the title block's changes.
- * @param {string} front @param {string} base @param {string} theirs @param {MergeMessage[]} warnings
+ * The author's front matter with the changes of the title block, the header and the footer.
+ *
+ * A header the Markdown does not ask for is reported, not carried: it may have been typed in Word, but also come from
+ * the template or the page number setting the document was made with, which the merge is not told.
+ * @param {string} front @param {Reading} base @param {Reading} theirs @param {MergeMessage[]} warnings @param {MergeMessage[]} notes
  * @returns {{ front: string, applied: number, kept: Set<string> }} `kept`: the entries left as they were, reported.
  */
-function mergeFront(front, base, theirs, warnings) {
-  const [was, is] = [frontEntries(base), frontEntries(theirs)];
+function mergeFront(front, base, theirs, warnings, notes) {
+  const [was, is] = [frontEntries(base.front), frontEntries(theirs.front)];
+  const unreadable = theirs.headersLeft > base.headersLeft;
+  if (unreadable) warnings.push({ message: 'a header or footer of the Word document holds more than one line of text and a page number, or changes from one section to another: it is not in the Markdown' });
   let out = front;
   let applied = 0;
   /** @type {Set<string>} */
@@ -205,9 +219,20 @@ function mergeFront(front, base, theirs, warnings) {
     const [before, after] = [was.get(key)?.text, is.get(key)?.text];
     if (before === after) continue;
     const own = frontEntries(out).get(key);
+    if (HEADER_KEYS.has(key) && before === undefined) {
+      const found = `the Word document has a ${key === 'headertext' ? 'header' : key === 'footertext' ? 'footer' : 'page number'} the Markdown does not ask for; to keep it, write in the front matter: ${oneLine(after ?? '')}`;
+      (key === 'page-numbering' ? notes : warnings).push({ message: found });
+      kept.add(key);
+      continue;
+    }
+    // Not deleted but replaced by one no key can say, reported above: the author's own is the closest there is.
+    if (HEADER_KEYS.has(key) && after === undefined && unreadable) {
+      kept.add(key);
+      continue;
+    }
     const single = [before, after, own?.text].every((t) => t === undefined || (!t.includes('\n') && !/:\s*[[{|>]/.test(t)));
     if (!single || (before !== undefined && !own)) {
-      warnings.push({ line: own ? front.slice(0, front.indexOf(own.text)).split('\n').length : 1, message: `the ${key} was changed in Word and is kept as it was; Word says: ${excerpt(after ?? '(nothing)')}` });
+      warnings.push({ line: own ? front.slice(0, front.indexOf(own.text)).split('\n').length : 1, message: `the ${key} was changed in Word and is kept as it was; Word says: ${excerpt(oneLine(after ?? '(nothing)'))}` });
       kept.add(key);
       continue;
     }
@@ -580,7 +605,7 @@ export async function mergeWordEdits(original, edited, options = {}) {
     if (own) edits.push({ start: own.start, end: own.end + (/^\n*/.exec(text.slice(own.end))?.[0].length ?? 0), text: '' });
   }
 
-  const title = mergeFront(front, base.front, theirs.front, warnings);
+  const title = mergeFront(front, base, theirs, warnings, notes);
   applied += title.applied;
   // At one place: the block first, then what was added after it.
   edits.sort((x, y) => x.start - y.start || x.end - y.end);

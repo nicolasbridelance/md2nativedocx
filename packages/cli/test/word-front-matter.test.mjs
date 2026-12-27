@@ -43,6 +43,14 @@ test('every header and footer the front matter can ask for is read back as it wa
   }
 });
 
+test('without the document properties, the language is the one given for its text', () => {
+  const langOf = (/** @type {{ name: string, data: string }[]} */ parts, /** @type {string} */ given) => /** @type {any} */ (frontMatterFromPackage(parts, given).meta).lang;
+  assert.equal(text(langOf([], 'fr-FR')), 'fr-FR');
+  assert.equal(langOf([], 'en-US'), undefined);
+  assert.equal(langOf([], 'fr"\nx: y'), undefined);
+  assert.equal(langOf([{ name: 'docProps/core.xml', data: '<cp:coreProperties/>' }], 'fr-FR'), undefined);
+});
+
 test('a header with anything else is counted, an empty one is not', () => {
   assert.deepEqual(read([header(centred(`${run('Split')}${run(' by Word')}`))]), { headertext: 'Split by Word' });
   assert.deepEqual(read([header(centred(''))]), {});

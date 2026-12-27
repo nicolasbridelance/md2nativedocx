@@ -889,7 +889,7 @@ async function handleMergeWordEdits(uriArg?: vscode.Uri, originalArg?: vscode.Ur
     { location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Merging Word\'s edits…'), cancellable: false },
     async (progress) => {
       try {
-        const options = { pandocBin: await resolvePandocBin(progress), sandbox: sandboxEnabledSetting(), lang: documentLanguageSetting(), allowLarge };
+        const options = { pandocBin: await resolvePandocBin(progress), sandbox: sandboxEnabledSetting(), lang: documentLanguageSetting(), allowLarge, footerPageNumber: vscode.workspace.getConfiguration('md2nativedocx').get<boolean>('layout.footerPageNumber') };
         return { ok: true, result: await mergeWordEdits(target.fsPath, { path: original.fsPath, text }, options) };
       } catch (error) {
         return { ok: false, error };

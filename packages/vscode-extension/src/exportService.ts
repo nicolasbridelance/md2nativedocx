@@ -528,7 +528,7 @@ export interface WordMergeResult extends WordToMarkdownResult {
 export async function mergeWordEdits(
   sourcePath: string,
   original: { path: string; text: string },
-  options: { pandocBin?: string; allowLarge?: boolean; sandbox?: boolean; lang?: string } = {},
+  options: { pandocBin?: string; allowLarge?: boolean; sandbox?: boolean; lang?: string; footerPageNumber?: boolean } = {},
 ): Promise<WordMergeResult> {
   const { stdout, ...result } = await fromWord(sourcePath, options, original);
   return { ...result, applied: Number(/^Merged (\d+) change/m.exec(stdout)?.[1] ?? 0) };
@@ -574,7 +574,7 @@ function messages(stderr: string): Pick<WordToMarkdownResult, 'warnings' | 'note
 /** Runs the CLI on a `.docx`, alone or with the Markdown to merge it into. */
 async function fromWord(
   sourcePath: string,
-  options: { pandocBin?: string; allowLarge?: boolean; sandbox?: boolean; lang?: string },
+  options: { pandocBin?: string; allowLarge?: boolean; sandbox?: boolean; lang?: string; footerPageNumber?: boolean },
   original?: { path: string; text: string },
 ): Promise<WordToMarkdownResult & { stdout: string }> {
   const cliBin = resolveCliBin();
@@ -582,6 +582,7 @@ async function fromWord(
   if (options.pandocBin) env.MD2NATIVEDOCX_PANDOC_BIN = options.pandocBin;
   if (options.sandbox) env.MD2NATIVEDOCX_SANDBOX = '1';
   if (options.lang) env.MD2NATIVEDOCX_LANG = options.lang;
+  if (options.footerPageNumber) env.MD2NATIVEDOCX_FOOTER_PAGE_NUMBER = '1';
   const large = options.allowLarge ? ['--allow-large-input'] : [];
   if (!original) {
     const read = (images: string[]) => runWordCli([cliBin, sourcePath, '-o', '-', ...images, ...large], dirname(sourcePath), env, sourcePath);
