@@ -15,7 +15,7 @@
         "displayName": "md2nativedocx",
         "shortDescription": "Word docs, editable diagrams",
         "longDescription": "Ask for a report, a specification or a procedure, and get a real Word document. Mermaid and PlantUML diagrams become SmartArt, Word charts or shapes joined by connectors: click a box, change its text, move it, and the arrows follow. Also writes LibreOffice, PowerPoint, draw.io and PDF files. Everything runs on your computer, with Node.js 18 or later and Pandoc 3.1.3 or later.",
-        "developerName": "Nicolas Bridelance",
+        "developerName": "Ennead Studio",
         "category": "Productivity",
         "capabilities": ["Read", "Write"],
         "websiteURL": "https://md2nativedocx.com/",

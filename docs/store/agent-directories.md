@@ -76,7 +76,7 @@ avec Codex 0.180.0 : installation correcte. Le portail, lui, n'a pas été essay
 
 L'envoi, par le mainteneur :
 
-1. Vérifier son identité : `platform.openai.com/settings/organization/general`.
+1. Vérification de l'entreprise (Ennead Studio, éditeur affiché) : envoyée le 2026-12-27, statut dans `platform.openai.com/settings/organization/general`.
 2. Faire l'archive : `git archive --format=zip -o md2nativedocx-plugin.zip HEAD:plugin`.
 3. `platform.openai.com/plugins`, *Create plugin*, *Skills only*, *Upload ZIP*.
 4. Relire la fiche importée, corriger ce que les contrôles signalent, envoyer.
