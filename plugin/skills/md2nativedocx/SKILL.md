@@ -49,6 +49,15 @@ figures and tables.
 
 Equations: `$…$` in a sentence, `$$…$$` on its own line; they become Word equations.
 
+A page break (`.docx`) is this block, on its own between two blank lines; use it only where the user wants a new page
+(headings already stay with their text):
+
+````markdown
+```{=openxml}
+<w:p><w:r><w:br w:type="page"/></w:r></w:p>
+```
+````
+
 Put each diagram in its own fenced block:
 
 ````markdown
@@ -97,7 +106,7 @@ number of pages, use them instead of editing the `.docx` afterwards:
 | Variable | Use |
 |---|---|
 | `MD2NATIVEDOCX_PAGE_SIZE=A4` | A4 pages (Letter by default): set it for a reader outside North America |
-| `MD2NATIVEDOCX_MAX_DRAWING_CY=2500000` | no diagram taller than this, in EMU (360000 per cm, so about 7 cm here); the whole diagram shrinks, text included, and a warning says when it gets hard to read |
+| `MD2NATIVEDOCX_MAX_DRAWING_CY=2500000` | no diagram taller than this, in EMU (360000 per cm, so about 7 cm here); the whole diagram shrinks, text included, and a warning says when it gets hard to read: then turn a tall `flowchart TD` into `LR`, or allow more height |
 
 Exit code `0` means the document was written, warnings or not; `1` a conversion failure (Pandoc missing
 or failing); `2` a usage error (bad option, a path outside the folder, the output open in Word).
