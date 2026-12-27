@@ -41,6 +41,8 @@ jobs:
   build:
     name: Build and smoke-test the site
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.changed.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
 
@@ -78,6 +80,12 @@ jobs:
           npm run build:site -w packages/word-addin
           cp -r packages/word-addin/dist packages/web/dist/word
 
+      # What this deployment changes, read against the live site: the sitemap's dates, and the only
+      # addresses announced to IndexNow (announcing unchanged pages at each deployment teaches engines to ignore us).
+      - name: Date the changed pages in the sitemap
+        id: changed
+        run: node packages/web/scripts/changed-pages.mjs
+
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5
@@ -99,18 +107,19 @@ jobs:
         uses: actions/deploy-pages@v5
 
       # Tells IndexNow search engines (Bing and the others sharing it) that the pages changed, so they
-      # recrawl them within days instead of whenever they next pass. The list is the deployed sitemap's. The key file is the one build.mjs
+      # recrawl them within days instead of whenever they next pass. The list is the changed pages'. The key file is the one build.mjs
       # writes (same INDEXNOW_KEY). A refusal or outage there must not mark a good deployment as failed,
       # hence continue-on-error; the HTTP status stays visible in the step log.
       - name: Announce the deployment to IndexNow
+        if: needs.build.outputs.changed != '[]'
         continue-on-error: true
         env:
+          CHANGED: ${{ needs.build.outputs.changed }}
           SITE_URL: https://md2nativedocx.com/
           INDEXNOW_KEY: e8b16ea04357be7051163c9957036b89 # gitleaks:allow (public by design, served by the site)
         run: |
-          urls=$(curl -sSf "${SITE_URL}sitemap.xml" | grep -o '<loc>[^<]*</loc>' | sed -e 's/<loc>/"/' -e 's#</loc>#"#' | paste -sd, -)
-          body=$(printf '{"host":"md2nativedocx.com","key":"%s","keyLocation":"%s%s.txt","urlList":[%s]}' \
-            "$INDEXNOW_KEY" "$SITE_URL" "$INDEXNOW_KEY" "$urls")
+          body=$(printf '{"host":"md2nativedocx.com","key":"%s","keyLocation":"%s%s.txt","urlList":%s}' \
+            "$INDEXNOW_KEY" "$SITE_URL" "$INDEXNOW_KEY" "$CHANGED")
           status=$(curl -sS -o /dev/stderr -w '%{http_code}' -X POST https://api.indexnow.org/indexnow \
             -H 'Content-Type: application/json; charset=utf-8' --data "$body")
           echo "IndexNow answered HTTP $status"

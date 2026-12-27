@@ -234,7 +234,7 @@ export const messages = {
 export const pageText = {
   'markdown-to-word': {
     title: 'من Markdown إلى Word، مفتوح المصدر، بمخططات Mermaid قابلة للتعديل',
-    description: 'محوّل مجاني ومفتوح المصدر من Markdown إلى Word (‎.docx). تصبح مخططات Mermaid وPlantUML أشكال Word أصلية ورسومات SmartArt ومخططات قابلة للتعديل، لا صورًا. يعمل في متصفحك: لا يُرسَل شيء إلى أي مكان.',
+    description: 'محوّل مجاني ومفتوح المصدر من Markdown إلى Word (.docx): مخططات Mermaid وPlantUML أشكال قابلة للتعديل لا صور. يعمل في متصفحك دون إرسال أي شيء.',
     titleLead: 'المستند نفسه،',
     titleAccent: 'في Markdown وفي Word',
     tagline: 'اكتب بـMarkdown، وشارك في Word، ثم عُد إلى Markdown. تبقى الجداول والمعادلات والمراجعات ومخططات Mermaid أو PlantUML قابلة للتعديل، في الاتجاهين.',
@@ -243,7 +243,7 @@ export const pageText = {
   },
   'mermaid-to-word': {
     title: 'من Mermaid إلى Word، مفتوح المصدر، بأشكال أصلية قابلة للتعديل',
-    description: 'محوّل مجاني ومفتوح المصدر من Mermaid إلى Word: أشكال أصلية أو رسومات SmartArt أو مخططات قابلة للتعديل. نزّل ملف ‎.docx أو انسخ المخطط إلى Word. يعمل في متصفحك: يبقى مخططك على جهازك.',
+    description: 'محوّل مجاني ومفتوح المصدر من Mermaid إلى Word: أشكال أو SmartArt أو رسوم بيانية قابلة للتعديل، لا صور. ملف .docx أو نسخ مباشر، في متصفحك.',
     titleLead: 'من Mermaid إلى Word،',
     titleAccent: 'أشكالًا يمكنك تعديلها',
     tagline: 'الصق مخططًا انسيابيًا من Mermaid ونزّل ملف ‎.docx الناتج. في Word لسطح المكتب، أعد تسمية خطوة واسحبها جانبًا. وشاهد الأسهم تتبعها.',
@@ -252,7 +252,7 @@ export const pageText = {
   },
   'plantuml-to-word': {
     title: 'من PlantUML إلى Word، أشكالًا قابلة للتعديل',
-    description: 'حوّل مخططات PlantUML للتسلسل والخريطة الذهنية وWBS وGantt وEBNF وJSON والفئات والكائنات والكيانات والعلاقات والحالات والأنشطة وحالات الاستخدام والمكونات إلى Word (‎.docx) أشكالًا أصلية قابلة للتعديل. دون Java ودون خادم PlantUML: يعمل في متصفحك.',
+    description: 'محوّل مجاني من PlantUML إلى Word: مخططات التسلسل والأصناف والنشاط والحالات وغيرها أشكالًا قابلة للتعديل. دون Java ودون خادم، في متصفحك.',
     titleLead: 'من PlantUML إلى Word،',
     titleAccent: 'أشكالًا يمكنك تعديلها',
     tagline: 'الصق مخططات PlantUML للتسلسل أو الخريطة الذهنية أو WBS أو Gantt أو EBNF أو JSON أو الفئات أو الكائنات أو الكيانات والعلاقات أو الحالات أو الأنشطة أو حالات الاستخدام أو المكونات أو النشر، أو افتح ملف ‎.puml، واحصل على مستند Word كل عنصر فيه شكل قابل للتعديل. دون Java ودون خادم PlantUML: كل شيء يعمل في متصفحك.',
@@ -261,7 +261,7 @@ export const pageText = {
   },
   'drawio-to-word': {
     title: 'من draw.io إلى Word، أشكالًا قابلة للتعديل',
-    description: 'محوّل مجاني ومفتوح المصدر من draw.io (diagrams.net) إلى Word: تصبح كل صفحة من ملف ‎.drawio أشكالًا أصلية قابلة للتعديل في Word بأسهم متصلة، لا صورة. ويدعم LibreOffice أيضًا. يعمل في متصفحك: يبقى ملفك على حاسوبك.',
+    description: 'محوّل مجاني من draw.io (diagrams.net) إلى Word: كل صفحة من ملف .drawio تصبح أشكالًا قابلة للتعديل بأسهم متصلة. يعمل في متصفحك.',
     titleLead: 'من draw.io إلى Word،',
     titleAccent: 'أشكالًا يمكنك تعديلها',
     tagline: 'افتح ملف ‎.drawio ونزّل مستند Word. وفي Word، أعد كتابة مربع واسحبه فتتبعه أسهمه. لا صور، ولا حاجة إلى draw.io.',
@@ -276,7 +276,7 @@ export const pageText = {
   },
   'mermaid-to-powerpoint': {
     title: 'من Mermaid إلى PowerPoint، شريحة قابلة للتعديل لكل مخطط',
-    description: 'حوّل مخططات Mermaid إلى عرض PowerPoint (‎.pptx): شريحة لكل مخطط، وكل مربع شكل يمكنك إعادة كتابته وتحريكه وتغيير مظهره. مجاني، في متصفحك، ولا يُرسَل شيء إلى أي مكان.',
+    description: 'حوّل مخططات Mermaid إلى عرض PowerPoint (.pptx): شريحة لكل مخطط، وكل شيء قابل للتعديل. مجاني، في متصفحك، دون إرسال أي شيء.',
     titleLead: 'من Mermaid إلى PowerPoint،',
     titleAccent: 'شريحة لكل مخطط',
     tagline: 'الصق مخططات Mermaid، واحصل على عرض PowerPoint فيه شريحة لكل مخطط، عنوانها العنوان الذي يسبقه. كل مربع شكل يمكنك إعادة كتابته وتحريكه وتغيير مظهره.',
@@ -291,7 +291,7 @@ export const pageText = {
     how3Text: 'انقر مربعًا لإعادة كتابته أو تحريكه أو تغيير مظهره كأي شكل آخر في PowerPoint.',
   },
   'markdown-to-libreoffice': {
-    title: 'من Markdown إلى LibreOffice (‎.odt)، المخططات الانسيابية أشكالًا أصلية',
+    title: 'من Markdown إلى LibreOffice (‎.odt)، مخططات انسيابية أصلية',
     description: 'حوّل Markdown إلى نص OpenDocument (‎.odt) لبرنامج LibreOffice Writer، مع رسم مخططات Mermaid الانسيابية أشكالًا وموصلات أصلية في LibreOffice. مجاني، في متصفحك.',
     titleLead: 'من Markdown إلى LibreOffice،',
     titleAccent: 'مع المخططات الانسيابية',
@@ -323,8 +323,8 @@ export const pageText = {
 /** Each tool page’s own text (tools.mjs, ToolText). */
 export const toolText = {
   'vscode-extension': {
-    title: 'إضافة VS Code: من Markdown إلى Word، المخططات أشكالًا قابلة للتعديل',
-    description: 'إضافة مجانية لـ VS Code تصدّر Markdown إلى Word (‎.docx) وPowerPoint وLibreOffice، ومخططات Mermaid وPlantUML أشكالًا ورسومات SmartArt ومخططات قابلة للتعديل. على VS Code Marketplace وعلى Open VSX لـ VSCodium وCursor وWindsurf.',
+    title: 'إضافة VS Code: من Markdown إلى Word، بمخططات قابلة للتعديل',
+    description: 'إضافة مجانية لـ VS Code: صدّر Markdown إلى Word أو PDF أو PowerPoint أو LibreOffice، بمخططات قابلة للتعديل في Word. متوفرة أيضًا على Open VSX.',
     titleLead: 'صدّر إلى Word',
     titleAccent: 'دون مغادرة VS Code',
     tagline: 'نقرة واحدة تحوّل نص Markdown الذي تحرره إلى مستند Word كامل، مخططاته أشكال ورسومات SmartArt ومخططات يستطيع قراؤك تعديلها. لـ VS Code، وعبر Open VSX لـ VSCodium وCursor وWindsurf.',
@@ -345,8 +345,8 @@ export const toolText = {
     ],
   },
   'obsidian-plugin': {
-    title: 'إضافة Obsidian: ملاحظاتك في Word والمخططات أشكال قابلة للتعديل',
-    description: 'إضافة مجانية ومفتوحة المصدر لبرنامج Obsidian تصدّر الملاحظة إلى Word‏ (.docx) أو LibreOffice‏ (.odt)، بما فيها الملاحظات المضمّنة والتنبيهات والصور، وتجعل مخططات Mermaid وPlantUML أشكالًا قابلة للتعديل. يجري التحويل على حاسوبك ولا يُرسل شيء.',
+    title: 'إضافة Obsidian: ملاحظاتك في Word بمخططات قابلة للتعديل',
+    description: 'إضافة Obsidian مجانية ومفتوحة المصدر: صدّر ملاحظة إلى Word (.docx) أو LibreOffice، مع الصور ومربعات التنبيه والمخططات القابلة للتعديل.',
     titleLead: 'ملاحظاتك في Word،',
     titleAccent: 'ومعها مخططاتها',
     tagline: 'أمر واحد يحوّل ملاحظة Obsidian إلى مستند Word جاهز للتسليم: الملاحظات والصور المضمّنة في مواضعها، والتنبيهات في إطارات ملوّنة، والمخططات أشكال يستطيع قرّاؤك تعديلها.',
@@ -367,8 +367,8 @@ export const toolText = {
     ],
   },
   'word-add-in': {
-    title: 'وظيفة Word الإضافية: Markdown إلى Word وبالعكس، المخططات أشكالًا قابلة للتعديل',
-    description: 'وظيفة md2nativedocx الإضافية لبرنامج Microsoft Word: الصق نص Markdown أو افتح ملف ‎.md، ومخططات Mermaid وPlantUML فيه أشكالًا ورسومات SmartArt ومخططات قابلة للتعديل؛ وانسخ Word عائدًا بصيغة Markdown، وتلك المخططات عائدة بصيغة Mermaid. يجري التحويل داخل Word، ولا يُرسَل شيء إلى أي مكان. تُثبَّت من ملف البيان إلى أن تصبح في متجر Microsoft.',
+    title: 'وظيفة Word الإضافية: من Markdown إلى Word وبالعكس',
+    description: 'وظيفة إضافية مجانية لـ Microsoft Word: الصق Markdown أو افتح ملف .md، بمخططات قابلة للتعديل، وانسخ مستند Word من جديد بصيغة Markdown.',
     titleLead: 'نص Markdown في Word،',
     titleAccent: 'بلصقة واحدة',
     tagline: 'انسخ نص Markdown من أي مكان، من إجابة مساعد ذكاء اصطناعي أو من ملف README، والصقه في مستند Word: العناوين والجداول والقوائم بأنماط Word، والمخططات أشكال ورسومات SmartArt ومخططات يمكنك تعديلها.',
@@ -398,8 +398,8 @@ export const toolText = {
     ],
   },
   'mcp-server': {
-    title: 'خادم MCP: مساعد ذكاء اصطناعي يسلّمك مستند Word، ومخططاته قابلة للتعديل',
-    description: 'خادم MCP مجاني لـ Claude وCursor وVS Code وأي عميل MCP: يحوّل المساعد نص Markdown الذي يكتبه إلى مستند Word (‎.docx) جاهز، مخططات Mermaid وPlantUML فيه أشكال ورسومات SmartArt ومخططات قابلة للتعديل. يعمل على حاسوبك.',
+    title: 'خادم MCP لمستندات Word بمخططات قابلة للتعديل',
+    description: 'خادم MCP مجاني لـ Claude وCursor وVS Code وأي عميل MCP: يكتب مساعدك الذكي مستند Word بمخططات قابلة للتعديل، على جهازك.',
     titleLead: 'من محادثة',
     titleAccent: 'إلى مستند Word',
     tagline: 'اطلب من مساعد الذكاء الاصطناعي تقريرًا أو مواصفات أو إجراءً في ملف Word: يكتب نص Markdown، ويستدعي md2nativedocx، ويسلّمك ملف ‎.docx مخططاته أشكال ورسومات SmartArt ومخططات يمكنك تعديلها.',
@@ -420,8 +420,8 @@ export const toolText = {
     ],
   },
   'command-line': {
-    title: 'سطر الأوامر: من Markdown إلى Word من طرفية أو سكربت أو CI',
-    description: 'سطر أوامر مجاني لـ Windows وmacOS وLinux: يحوّل npx @md2nativedocx/cli نص Markdown إلى مستند Word (‎.docx) أو LibreOffice (‎.odt) أو PowerPoint (‎.pptx)، ومخططات Mermaid وPlantUML أشكالًا ورسومات SmartArt ومخططات قابلة للتعديل. للسكربتات وخطافات Git وCI.',
+    title: 'من Markdown إلى Word من سطر الأوامر أو سكربت أو CI',
+    description: 'سطر أوامر مجاني لـ Windows وmacOS وLinux: يحوّل npx @md2nativedocx/cli ملفات Markdown إلى .docx أو .odt أو .pptx بمخططات قابلة للتعديل.',
     titleLead: 'من Markdown إلى Word',
     titleAccent: 'بأمر واحد',
     tagline: 'حوّل من طرفية أو سكربت بناء أو مسار CI: مستند Word نفسه الذي تنتجه إضافة VS Code، بقالبك وجدول محتويات والمخططات أشكالًا ورسومات SmartArt ومخططات يستطيع قراؤك تعديلها.',
@@ -441,8 +441,8 @@ export const toolText = {
     ],
   },
   skill: {
-    title: 'مهارة لوكلاء الذكاء الاصطناعي: من Markdown إلى Word، والمخططات قابلة للتعديل',
-    description: 'مهارة مجانية لـ Claude Code وCodex وCursor ووكلاء ذكاء اصطناعي آخرين: تعلّم الوكيل كتابة مستند Word (‎.docx) بـ md2nativedocx، مخططات Mermaid وPlantUML فيه أشكال ورسومات SmartArt ومخططات قابلة للتعديل، وإصلاح التحذيرات بنفسه.',
+    title: 'مهارة لوكلاء الذكاء الاصطناعي: من Markdown إلى Word',
+    description: 'مهارة مجانية لـ Claude Code وCodex وCursor وغيرها من الوكلاء: يكتب وكيلك مستندات Word (.docx) بمخططات قابلة للتعديل.',
     titleLead: 'علّم وكيلك',
     titleAccent: 'كتابة مستندات Word',
     tagline: 'ثبّت المهارة مرة واحدة. حين تطلب من وكيل البرمجة تقريرًا أو مواصفات أو إجراءً في ملف Word، يكتب نص Markdown، ويشغّل md2nativedocx، ويصلح المخططات التي تشير إليها التحذيرات، ويسلّمك ملف ‎.docx الناتج.',
@@ -464,7 +464,7 @@ export const toolText = {
   },
   developers: {
     title: 'للمطورين: محرك md2nativedocx في مكتبات npm',
-    description: 'مكتبات md2nativedocx على npm، في الملك العام (CC0): تحوّل renderDiagram()‎ مخطط Mermaid إلى XML أصلي لـ Word دون Pandoc، وتكتب convert()‎ ملف ‎.docx كاملًا، وexportPptx()‎ ملف ‎.pptx، ومرشح Lua لـ Pandoc لمسارك الخاص.',
+    description: 'مكتبات npm في الملك العام (CC0): حوّل Mermaid إلى XML أصلي لـ Word، واكتب ملف .docx أو .pptx كاملًا، وأضف مرشح Lua إلى سلسلة Pandoc.',
     titleLead: 'المحرك،',
     titleAccent: 'في شيفرتك أنت',
     tagline: 'المكتبات التي تقف وراء الإضافة وخادم MCP وهذا الموقع، على npm وفي الملك العام: ارسم مخططًا واحدًا بصيغة XML لـ Word، أو حوّل مستندًا كاملًا من Node، أو أدخل المخططات في أمر Pandoc الخاص بك.',
@@ -488,7 +488,7 @@ export const toolText = {
 /** The commitments page (commitments.mjs, CommitmentsText). */
 export const commitmentsText = {
   title: 'التزاماتنا: الجودة والمعايير والأمان',
-  description: 'ما يتحقق منه md2nativedocx قبل كل إصدار (مخطط Word نفسه، وWord الحقيقي، وثلاثة أنظمة تشغيل)، والمعايير التي يتبعها (Markdown عبر Pandoc، وأمثلة Mermaid الرسمية، وOffice Open XML، وOpenDocument)، وما لا يضعه أبدًا في مستند.',
+  description: 'ما يتحقق منه md2nativedocx قبل كل إصدار، في Word الحقيقي ووفق مخططه، والمعايير التي يتبعها، وما لا يضعه أبدًا في مستند.',
   titleLead: 'ما نعد به،',
   titleAccent: 'وكيف نتحقق منه',
   tagline: 'المستند الذي تسلّمه لغيرك يجب أن يُفتح، ويبدو سليمًا، ويكون آمنًا. إليك ما يتحقق منه md2nativedocx قبل إصدار أي نسخة، والمعايير التي يتبعها، وما لا يفعله أبدًا.',
@@ -735,7 +735,7 @@ ${FENCE}
 export const policyText = {
   enterprise: {
     title: 'للمؤسسات: من Markdown إلى Word، مفتوح المصدر، على أجهزتكم',
-    description: 'نشر md2nativedocx في مؤسسة: مفتوح المصدر (CC0)، تُحوَّل المستندات على أجهزتكم، دون حساب أو رسوم ترخيص. كيف تتحققون منه، وكيف تثبّتونه، وما ستسأل عنه فرق الأمن والشؤون القانونية، وما حدوده.',
+    description: 'انشر md2nativedocx في مؤسستك: مفتوح المصدر (CC0)، والتحويل على أجهزتكم، دون حساب ودون رسوم ترخيص. معلومات للأمن والشؤون القانونية.',
     titleLead: 'لمؤسستكم،',
     titleAccent: 'بالدليل',
     tagline: 'مجاني ومفتوح المصدر ولا شيء للتفاوض عليه: تُحوَّل المستندات على أجهزتكم. تقدّم هذه الصفحة لفرق تقنية المعلومات والأمن والشؤون القانونية ما يلزم للتحقق بأنفسهم، بما في ذلك الحدود.',
@@ -779,7 +779,7 @@ export const policyText = {
   },
   privacy: {
     title: 'سياسة الخصوصية',
-    description: 'لا يجمع md2nativedocx شيئًا: لا حساب، ولا ملفات تعريف ارتباط، ولا تحليلات. تُحوَّل مستنداتك على حاسوبك أنت، في متصفحك أو في Word أو على جهازك، ولا تُرسَل إلى أي مكان أبدًا.',
+    description: 'لا يجمع md2nativedocx أي شيء: لا حساب ولا ملفات تعريف ارتباط ولا تحليلات. تُحوَّل مستنداتك على جهازك ولا تُرسل إلى أي مكان.',
     titleLead: 'مستنداتك',
     titleAccent: 'تبقى معك',
     tagline: 'تشمل هذه السياسة كل أشكال md2nativedocx: هذا الموقع، ووظيفة Word الإضافية، وإضافة VS Code، وسطر الأوامر، وخادم MCP. باختصار: لا نجمع شيئًا، ولا تغادر مستنداتك حاسوبك أبدًا.',

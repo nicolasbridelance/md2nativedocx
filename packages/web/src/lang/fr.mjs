@@ -233,7 +233,7 @@ export const messages = {
 export const pageText = {
   'markdown-to-word': {
     title: 'Markdown vers Word, open source, diagrammes Mermaid modifiables',
-    description: 'Convertisseur gratuit et open source de Markdown vers Word (.docx). Les diagrammes Mermaid et PlantUML deviennent des formes Word natives, des SmartArt et des graphiques modifiables, pas des images. Tout se passe dans votre navigateur : rien n’est envoyé.',
+    description: 'Convertisseur Markdown vers Word (.docx) gratuit et open source : diagrammes Mermaid et PlantUML en formes Word modifiables. Dans le navigateur, sans envoi.',
     titleLead: 'Le même document,',
     titleAccent: 'en Markdown et en Word',
     tagline: 'Écrivez en Markdown, partagez en Word, revenez au Markdown. Tableaux, équations, révisions et diagrammes Mermaid ou PlantUML restent modifiables, dans les deux sens.',
@@ -242,7 +242,7 @@ export const pageText = {
   },
   'mermaid-to-word': {
     title: 'Mermaid vers Word, open source, en formes natives modifiables',
-    description: 'Convertisseur Mermaid vers Word gratuit et open source : formes natives, SmartArt ou graphiques modifiables. Téléchargez le .docx ou copiez le diagramme dans Word. Tout se passe dans votre navigateur : votre diagramme reste sur votre appareil.',
+    description: 'Convertisseur Mermaid vers Word gratuit et open source : formes, SmartArt ou graphiques modifiables, pas des images. En .docx ou en copie, dans le navigateur.',
     titleLead: 'Mermaid vers Word,',
     titleAccent: 'en formes modifiables',
     tagline: 'Collez un organigramme Mermaid et téléchargez le .docx. Dans Word pour ordinateur, renommez une étape et déplacez-la. Les flèches suivent.',
@@ -251,7 +251,7 @@ export const pageText = {
   },
   'plantuml-to-word': {
     title: 'PlantUML vers Word, en formes modifiables',
-    description: 'Convertissez des diagrammes PlantUML de séquence, cartes mentales, WBS, Gantt, EBNF, JSON, de classes, d’objets, entité-association, d’états, d’activité, de cas d’utilisation et de composants en Word (.docx), en formes natives modifiables. Ni Java ni serveur PlantUML : tout se passe dans votre navigateur.',
+    description: 'Convertisseur PlantUML vers Word gratuit : séquence, classes, activité, états et autres diagrammes en formes modifiables. Sans Java ni serveur.',
     titleLead: 'PlantUML vers Word,',
     titleAccent: 'en formes modifiables',
     tagline: 'Collez des diagrammes PlantUML de séquence, cartes mentales, WBS, Gantt, EBNF, JSON, de classes, d’objets, entité-association, d’états, d’activité, de cas d’utilisation, de composants ou de déploiement, ou ouvrez un fichier .puml, obtenez un document Word où chaque élément est une forme Word modifiable. Ni Java ni serveur PlantUML : tout se passe dans votre navigateur.',
@@ -260,7 +260,7 @@ export const pageText = {
   },
   'drawio-to-word': {
     title: 'draw.io vers Word, en formes modifiables',
-    description: 'Convertisseur draw.io (diagrams.net) vers Word, gratuit et open source : chaque page d’un fichier .drawio devient des formes Word natives et modifiables, flèches attachées, pas une image. LibreOffice aussi. Tout se passe dans votre navigateur : votre fichier reste sur votre ordinateur.',
+    description: 'Convertisseur draw.io (diagrams.net) vers Word gratuit : chaque page d’un .drawio devient des formes Word modifiables, flèches attachées. Dans le navigateur.',
     titleLead: 'draw.io vers Word,',
     titleAccent: 'en formes modifiables',
     tagline: 'Ouvrez un fichier .drawio et téléchargez un document Word. Dans Word, retapez une boîte et déplacez-la : ses flèches suivent. Pas d’image, et pas besoin de draw.io.',
@@ -274,8 +274,8 @@ export const pageText = {
     how3Text: 'Cliquez une boîte pour la retaper, déplacez-la et ses flèches suivent, changez sa couleur comme celle de toute forme Word.',
   },
   'mermaid-to-powerpoint': {
-    title: 'Mermaid vers PowerPoint, une diapositive modifiable par diagramme',
-    description: 'Transformez des diagrammes Mermaid en présentation PowerPoint (.pptx) : une diapositive par diagramme, chaque boîte une forme que l’on retape, déplace et restyle. Gratuit, dans votre navigateur, rien n’est envoyé.',
+    title: 'Mermaid vers PowerPoint, une diapositive par diagramme',
+    description: 'Transformez vos diagrammes Mermaid en présentation PowerPoint (.pptx) : une diapositive par diagramme, tout reste modifiable. Gratuit, rien n’est envoyé.',
     titleLead: 'Mermaid vers PowerPoint,',
     titleAccent: 'une diapositive par diagramme',
     tagline: 'Collez des diagrammes Mermaid, obtenez une présentation PowerPoint avec une diapositive par diagramme, titrée par l’intertitre qui le précède. Chaque boîte est une forme que l’on retape, déplace et restyle.',
@@ -291,7 +291,7 @@ export const pageText = {
   },
   'markdown-to-libreoffice': {
     title: 'Markdown vers LibreOffice (.odt), organigrammes en formes natives',
-    description: 'Convertissez du Markdown en texte OpenDocument (.odt) pour LibreOffice Writer, avec les organigrammes Mermaid dessinés en formes et connecteurs LibreOffice natifs. Gratuit, dans votre navigateur.',
+    description: 'Convertisseur Markdown vers LibreOffice Writer (.odt) gratuit : organigrammes Mermaid en formes et connecteurs natifs. Dans le navigateur, rien n’est envoyé.',
     titleLead: 'Markdown vers LibreOffice,',
     titleAccent: 'organigrammes compris',
     tagline: 'Collez du Markdown, obtenez un texte OpenDocument (.odt) pour LibreOffice Writer, où les organigrammes Mermaid sont des formes LibreOffice natives aux connecteurs attachés.',
@@ -305,7 +305,7 @@ export const pageText = {
   },
   'markdown-to-pdf': {
     title: 'Markdown vers PDF, diagrammes dessinés en vectoriel net',
-    description: 'Convertissez du Markdown en PDF, diagrammes Mermaid et PlantUML compris, dessinés en graphiques vectoriels nets, texte sélectionnable. Gratuit, dans votre navigateur, rien n’est envoyé.',
+    description: 'Convertisseur Markdown vers PDF gratuit : diagrammes Mermaid et PlantUML en vectoriel net, texte sélectionnable. Dans le navigateur, rien n’est envoyé.',
     titleLead: 'Markdown vers PDF,',
     titleAccent: 'diagrammes compris',
     tagline: 'Collez du Markdown, obtenez un PDF par la fenêtre d’impression de votre navigateur : titres, tableaux, listes et formules, et diagrammes Mermaid et PlantUML dessinés en vectoriel, que l’on peut agrandir sans perte.',
@@ -321,8 +321,8 @@ export const pageText = {
 
 export const toolText = {
   'vscode-extension': {
-    title: 'Extension VS Code : Markdown vers Word, diagrammes en formes modifiables',
-    description: 'Extension VS Code gratuite qui exporte le Markdown vers Word (.docx), PowerPoint et LibreOffice, les diagrammes Mermaid et PlantUML en formes, SmartArt et graphiques modifiables. Sur le VS Code Marketplace et sur Open VSX pour VSCodium, Cursor et Windsurf.',
+    title: 'Extension VS Code : Markdown vers Word, diagrammes modifiables',
+    description: 'Extension VS Code gratuite : exportez du Markdown vers Word, PDF, PowerPoint ou LibreOffice, diagrammes modifiables dans Word. Aussi sur Open VSX.',
     titleLead: 'Exportez vers Word',
     titleAccent: 'sans quitter VS Code',
     tagline: 'Un clic transforme le Markdown que vous éditez en document Word complet, ses diagrammes en formes, SmartArt et graphiques que vos lecteurs peuvent modifier. Pour VS Code, et via Open VSX pour VSCodium, Cursor et Windsurf.',
@@ -343,8 +343,8 @@ export const toolText = {
     ],
   },
   'obsidian-plugin': {
-    title: 'Plugin Obsidian : vos notes en Word, diagrammes en formes modifiables',
-    description: 'Plugin Obsidian gratuit et open source qui exporte une note vers Word (.docx) ou LibreOffice (.odt) : notes intégrées, encadrés et images compris, diagrammes Mermaid et PlantUML en formes modifiables. Converti sur votre ordinateur, rien n’est envoyé nulle part.',
+    title: 'Plugin Obsidian : vos notes en Word, diagrammes modifiables',
+    description: 'Plugin Obsidian gratuit et open source : exportez une note vers Word (.docx) ou LibreOffice, avec encadrés, images et diagrammes modifiables.',
     titleLead: 'Vos notes dans Word,',
     titleAccent: 'diagrammes compris',
     tagline: 'Une commande transforme une note Obsidian en document Word prêt à transmettre : les notes et images intégrées à leur place, les encadrés en couleur, les diagrammes en formes que vos lecteurs peuvent modifier.',
@@ -365,8 +365,8 @@ export const toolText = {
     ],
   },
   'word-add-in': {
-    title: 'Complément Word : du Markdown dans Word et retour, diagrammes en formes modifiables',
-    description: 'Le complément md2nativedocx pour Microsoft Word : collez du Markdown ou ouvrez un fichier .md, ses diagrammes Mermaid et PlantUML en formes, SmartArt et graphiques modifiables ; copiez Word en Markdown, ces diagrammes redevenus du Mermaid. Converti dans Word, rien n’est envoyé nulle part. S’installe depuis son manifeste en attendant la boutique de Microsoft.',
+    title: 'Complément Word : Markdown vers Word et retour',
+    description: 'Complément Microsoft Word gratuit : collez du Markdown ou ouvrez un .md, diagrammes en formes modifiables, puis recopiez votre document Word en Markdown.',
     titleLead: 'Du Markdown dans Word,',
     titleAccent: 'en un collage',
     tagline: 'Copiez du Markdown d’où vous voulez, la réponse d’un assistant IA ou un README, et collez-le dans votre document Word : titres, tableaux et listes en styles Word, diagrammes en formes, SmartArt et graphiques modifiables.',
@@ -396,8 +396,8 @@ export const toolText = {
     ],
   },
   'mcp-server': {
-    title: 'Serveur MCP : un assistant IA vous remet un document Word, diagrammes modifiables',
-    description: 'Serveur MCP gratuit pour Claude, Cursor, VS Code et tout client MCP : l’assistant convertit le Markdown qu’il écrit en un document Word (.docx) fini, ses diagrammes Mermaid et PlantUML en formes, SmartArt et graphiques modifiables. Tourne sur votre ordinateur.',
+    title: 'Serveur MCP pour documents Word, diagrammes modifiables',
+    description: 'Serveur MCP gratuit pour Claude, Cursor, VS Code et tout client MCP : votre assistant IA écrit un document Word aux diagrammes modifiables, sur votre poste.',
     titleLead: 'D’une conversation',
     titleAccent: 'à un document Word',
     tagline: 'Demandez à votre assistant IA un rapport, une spécification ou une procédure en fichier Word : il écrit le Markdown, appelle md2nativedocx et vous remet un .docx dont les diagrammes sont des formes, des SmartArt et des graphiques modifiables.',
@@ -418,8 +418,8 @@ export const toolText = {
     ],
   },
   'command-line': {
-    title: 'Ligne de commande : Markdown vers Word depuis un terminal, un script ou la CI',
-    description: 'Ligne de commande gratuite pour Windows, macOS et Linux : npx @md2nativedocx/cli convertit du Markdown en document Word (.docx), LibreOffice (.odt) ou PowerPoint (.pptx), les diagrammes Mermaid et PlantUML en formes, SmartArt et graphiques modifiables. Pour les scripts, les hooks Git et la CI.',
+    title: 'Markdown vers Word en ligne de commande, en script ou en CI',
+    description: 'Ligne de commande gratuite pour Windows, macOS et Linux : npx @md2nativedocx/cli convertit du Markdown en .docx, .odt ou .pptx, diagrammes modifiables.',
     titleLead: 'Markdown vers Word',
     titleAccent: 'en une commande',
     tagline: 'Convertissez depuis un terminal, un script de build ou une chaîne de CI : le même document Word que l’extension VS Code, avec votre modèle, une table des matières et des diagrammes en formes, SmartArt et graphiques que vos lecteurs peuvent modifier.',
@@ -440,7 +440,7 @@ export const toolText = {
   },
   skill: {
     title: 'Skill pour agents IA : Markdown vers Word, diagrammes modifiables',
-    description: 'Skill gratuite pour Claude Code, Codex, Cursor et d’autres agents IA : elle apprend à l’agent à écrire un document Word (.docx) avec md2nativedocx, ses diagrammes Mermaid et PlantUML en formes, SmartArt et graphiques modifiables, et à corriger lui-même les avertissements.',
+    description: 'Skill gratuite pour Claude Code, Codex, Cursor et d’autres agents IA : votre agent écrit des documents Word (.docx) aux diagrammes modifiables.',
     titleLead: 'Apprenez à votre agent',
     titleAccent: 'à écrire des documents Word',
     tagline: 'Installez la skill une fois. Quand vous demandez à votre agent de code un rapport, une spécification ou une procédure en fichier Word, il écrit le Markdown, lance md2nativedocx, corrige les diagrammes que signalent les avertissements et vous remet le .docx.',
@@ -461,8 +461,8 @@ export const toolText = {
     ],
   },
   developers: {
-    title: 'Pour les développeurs : le moteur de md2nativedocx en bibliothèques npm',
-    description: 'Les bibliothèques de md2nativedocx sur npm, dans le domaine public (CC0) : renderDiagram() convertit un diagramme Mermaid en XML Word natif sans Pandoc, convert() écrit un .docx complet, exportPptx() un .pptx, et un filtre Lua pour votre propre chaîne Pandoc.',
+    title: 'Développeurs : le moteur md2nativedocx en bibliothèques npm',
+    description: 'Bibliothèques npm du domaine public (CC0) : du Mermaid en XML Word natif, un .docx ou un .pptx complet, et un filtre Lua pour votre chaîne Pandoc.',
     titleLead: 'Le moteur,',
     titleAccent: 'dans votre propre code',
     tagline: 'Les bibliothèques de l’extension, du serveur MCP et de ce site, sur npm et dans le domaine public : rendez un diagramme en XML Word, convertissez un document entier depuis Node, ou ajoutez les diagrammes à votre propre commande Pandoc.',
@@ -486,7 +486,7 @@ export const toolText = {
 /** The commitments page (commitments.mjs, CommitmentsText). */
 export const commitmentsText = {
   title: 'Nos engagements : qualité, standards et sécurité',
-  description: 'Ce que md2nativedocx vérifie avant chaque version (le schéma de Word lui-même, le vrai Word, trois systèmes d’exploitation), les standards qu’il suit (Markdown par Pandoc, exemples officiels de Mermaid, Office Open XML, OpenDocument) et ce qu’il ne met jamais dans un document.',
+  description: 'Ce que md2nativedocx vérifie avant chaque version, dans le vrai Word et avec son schéma, les standards qu’il suit et ce qu’il ne met jamais dans un document.',
   titleLead: 'Ce que nous promettons,',
   titleAccent: 'et comment nous le vérifions',
   tagline: 'Un document que l’on transmet doit s’ouvrir, s’afficher correctement et ne faire courir aucun risque. Voici ce que md2nativedocx vérifie avant chaque version, les standards qu’il suit et ce qu’il ne fait jamais.',
@@ -722,8 +722,8 @@ ${FENCE}
 /** La politique de confidentialité, les conditions d’utilisation et la page d’assistance (text-pages.mjs, TextPageText). */
 export const policyText = {
   enterprise: {
-    title: 'Entreprise : Markdown vers Word, open source, sur vos postes',
-    description: 'Déployer md2nativedocx dans une organisation : open source (CC0), documents convertis sur vos propres postes, sans compte ni licence à payer. Comment le vérifier, comment l’installer, ce que demanderont la sécurité et le juridique, et ses limites.',
+    title: 'Markdown vers Word en entreprise, sur vos propres postes',
+    description: 'Déployez md2nativedocx dans votre organisation : open source (CC0), conversion sur vos postes, sans compte ni licence à payer. Sécurité et juridique.',
     titleLead: 'Pour votre organisation,',
     titleAccent: 'preuves à l’appui',
     tagline: 'Gratuit, open source, et rien à négocier : les documents sont convertis sur vos propres postes. Cette page donne à la DSI, à la sécurité et au juridique de quoi le vérifier par eux-mêmes, limites comprises.',
@@ -767,7 +767,7 @@ export const policyText = {
   },
   privacy: {
     title: 'Politique de confidentialité',
-    description: 'md2nativedocx ne collecte rien : ni compte, ni cookie, ni mesure d’audience. Vos documents sont convertis sur votre propre ordinateur, dans votre navigateur, dans Word ou sur votre machine, et ne sont jamais envoyés nulle part.',
+    description: 'md2nativedocx ne collecte rien : ni compte, ni cookie, ni mesure d’audience. Vos documents sont convertis sur votre ordinateur et jamais envoyés.',
     titleLead: 'Vos documents',
     titleAccent: 'restent chez vous',
     tagline: 'Cette politique couvre toutes les formes de md2nativedocx : ce site, l’add-in Word, l’extension VS Code, la ligne de commande et le serveur MCP. En bref, nous ne collectons rien, et vos documents ne quittent jamais votre ordinateur.',
@@ -808,7 +808,7 @@ export const policyText = {
   },
   terms: {
     title: 'Conditions d’utilisation',
-    description: 'md2nativedocx est gratuit et dans le domaine public (CC0 1.0) : utilisez-le pour tout, y compris un usage commercial. Il est fourni sans garantie : vérifiez les documents qu’il produit avant de vous y fier.',
+    description: 'md2nativedocx est gratuit et dans le domaine public (CC0 1.0) : utilisez-le pour tout, y compris un usage commercial. Il est fourni sans garantie.',
     titleLead: 'Libre d’utilisation,',
     titleAccent: 'pour tout usage',
     tagline: 'Ces conditions couvrent toutes les formes de md2nativedocx : ce site, l’add-in Word, l’extension VS Code, la ligne de commande et le serveur MCP.',
@@ -846,7 +846,7 @@ export const policyText = {
   },
   support: {
     title: 'Assistance',
-    description: 'De l’aide pour md2nativedocx : le manuel, ce que devient chaque diagramme, comment signaler un problème sur GitHub et comment signaler une faille de sécurité en privé.',
+    description: 'De l’aide pour md2nativedocx : le manuel, ce que devient chaque diagramme, et comment signaler un problème ou une faille de sécurité.',
     titleLead: 'Besoin d’aide ?',
     titleAccent: 'Voici où chercher',
     tagline: 'md2nativedocx est gratuit et développé au grand jour sur GitHub. Voici où trouver une réponse, et comment signaler un problème pour qu’il soit corrigé.',

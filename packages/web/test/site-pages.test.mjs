@@ -7,7 +7,7 @@ import { EXAMPLES } from '../src/examples.mjs';
 import { drawioExample } from '../src/drawio-example.mjs';
 import { drawioExampleOf } from '../src/i18n.mjs';
 import { LANGUAGE_INFO, MESSAGES, languageOfTag } from '../src/i18n.mjs';
-import { renderPage, renderSitemap, renderTextPage, renderToolPage } from '../scripts/render-page.mjs';
+import { DESCRIPTION_LIMIT, TITLE_LIMIT, pageTitle, renderPage, renderSitemap, renderTextPage, renderToolPage } from '../scripts/render-page.mjs';
 import { TOOLS } from '../src/tools.mjs';
 import { COMMITMENTS } from '../src/commitments.mjs';
 import { TEXT_PAGES } from '../src/text-pages.mjs';
@@ -193,7 +193,7 @@ for (const page of PAGES) {
         assert.equal(links, p === page ? 0 : 1, `link to ${p.id}`);
       }
       assert.ok(html.includes(`<span class="accent" data-text="titleAccent">${page.text[lang].titleAccent}</span>`));
-      assert.ok(html.includes(`<title>md2nativedocx: ${page.text[lang].title}</title>`));
+      assert.ok(html.includes(`<title>${pageTitle(page.text[lang].title)}</title>`));
       const t = MESSAGES[lang];
       assert.ok(html.includes(`<meta property="og:image:alt" content="${t.ogImageAlt}">`));
       if (page === PAGES[0]) {
@@ -258,7 +258,10 @@ for (const tool of TOOLS) {
       assert.ok(html.includes(`<link rel="canonical" href="${SITE}${tool.path[lang]}">`));
       for (const l of LANGUAGES) assert.ok(html.includes(`hreflang="${LANGUAGE_INFO[l].tag}" href="${SITE}${tool.path[l]}"`), `alternate ${l}`);
       assert.ok(html.includes(`<script type="module" src="${root}tool.js"></script>`));
-      assert.ok(html.includes(`<title>md2nativedocx: ${tool.text[lang].title}</title>`));
+      assert.ok(html.includes(`<title>${pageTitle(tool.text[lang].title)}</title>`));
+      const [app] = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)?.[1] ?? '{}')['@graph'];
+      assert.equal(app['@type'], 'SoftwareApplication');
+      assert.equal(app.url, `${SITE}${tool.path[lang]}`);
       assert.equal((html.match(/<h3>/g) ?? []).length, tool.text[lang].features.length);
       // The converter and the other tools, never itself.
       assert.ok(html.includes(`<li><a href="${`${root}${PAGES[0].path[lang]}` || './'}"><strong>`), 'converter tile');
@@ -290,7 +293,7 @@ for (const page of TEXT_PAGES) {
       assert.ok(html.includes(`<link rel="canonical" href="${SITE}${page.path[lang]}">`));
       for (const l of LANGUAGES) assert.ok(html.includes(`hreflang="${LANGUAGE_INFO[l].tag}" href="${SITE}${page.path[l]}"`), `alternate ${l}`);
       assert.ok(html.includes(`<script type="module" src="${root}tool.js"></script>`));
-      assert.ok(html.includes(`<title>md2nativedocx: ${text.title}</title>`));
+      assert.ok(html.includes(`<title>${pageTitle(text.title)}</title>`));
       assert.equal((html.match(/<h3>/g) ?? []).length, text.sections.flatMap((s) => s.items).length);
       // A policy says when it last changed, in the page's language.
       assert.equal(html.includes('<p class="updated">'), Boolean(page.updated));
@@ -383,6 +386,18 @@ test('each converter page describes itself as JSON-LD, its questions as the read
   const html = render(hostile, 'en');
   assert.ok(!html.includes('</script><script>alert(1)'));
   assert.equal(jsonLd(html)['@graph'][0].description, '</script><script>alert(1)</script>');
+});
+
+test('titles and descriptions fit what search engines show, and no two pages share one', () => {
+  for (const lang of LANGUAGES) {
+    const texts = [...PAGES, ...TOOLS, ...TEXT_PAGES].map((page) => page.text[lang]);
+    for (const { title, description } of texts) {
+      assert.ok([...pageTitle(title)].length <= TITLE_LIMIT, `${lang}: ${title}`);
+      assert.ok([...description].length <= DESCRIPTION_LIMIT, `${lang}: ${description}`);
+    }
+    assert.equal(new Set(texts.map((t) => t.title)).size, texts.length, lang);
+    assert.equal(new Set(texts.map((t) => t.description)).size, texts.length, lang);
+  }
 });
 
 test('the sitemap lists every page, tool page and text page in every language, each with its alternates', () => {

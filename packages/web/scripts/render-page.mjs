@@ -51,6 +51,21 @@ function badge({ icon, kicker, name, href, download }) {
   return `        <li><a class="badge" data-store="${icon}"${save} href="${href}"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true" focusable="false">${BADGE_ICONS[icon]}</svg><span><small>${escapeHtml(kicker)}</small> <strong>${escapeHtml(name)}</strong></span></a></li>`;
 }
 
+/** The most a page's <title> may hold: past it, search engines cut the end (site-pages.test.mjs checks each page). */
+export const TITLE_LIMIT = 65;
+/** The most a page's description may hold, for the same reason. */
+export const DESCRIPTION_LIMIT = 160;
+
+/**
+ * The page's <title>: what the page does first, since that is what people search for and what a search engine keeps
+ * when it cuts; the site's name after it when there is room (og:site_name and WebSite give it on every page).
+ * @param {string} title
+ */
+export function pageTitle(title) {
+  const named = `${title} | md2nativedocx`;
+  return [...named].length <= TITLE_LIMIT ? named : title;
+}
+
 /**
  * A page's links to its own twins: hreflang alternates, and the language menu (each name in its own language).
  * @param {Record<Language, string>} paths
@@ -159,7 +174,7 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion, pando
     {
       lang: LANGUAGE_INFO[lang].tag,
       dir: LANGUAGE_INFO[lang].dir,
-      title: escapeHtml(`md2nativedocx: ${t.title}`),
+      title: escapeHtml(pageTitle(t.title)),
       description: escapeHtml(t.description),
       url: `${siteUrl}${path}`,
       ...languageParts(page.path, lang, siteUrl, href),
@@ -189,7 +204,7 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion, pando
       catalog,
       elsewhere: toolTiles(lang, href, { converter: false }),
       textLinks: textLinks(lang, href),
-      structuredData: structuredData({ url: `${siteUrl}${path}`, lang, name: `md2nativedocx: ${t.title}`, description: t.description, questions, website: home ? siteUrl : undefined, video: videoData(page.id, lang, siteUrl, t) }),
+      structuredData: structuredData({ url: `${siteUrl}${path}`, lang, name: pageTitle(t.title), description: t.description, questions, website: home ? siteUrl : undefined, video: videoData(page.id, lang, siteUrl, t) }),
     },
     t,
     lang,
@@ -230,17 +245,9 @@ function structuredData({ url, lang, name, description, questions, website, vide
   const graph = [
     {
       '@type': 'WebApplication',
-      '@id': `${url}#app`,
-      name,
-      url,
-      description,
-      inLanguage: tag,
-      applicationCategory: 'BusinessApplication',
+      ...freeSoftware({ url, tag, name, description }),
       operatingSystem: 'Any (web browser)',
       browserRequirements: 'Requires JavaScript and WebAssembly',
-      isAccessibleForFree: true,
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-      license: 'https://creativecommons.org/publicdomain/zero/1.0/',
       // The repository only: a converter page links the stores through the tool pages, never directly.
       sameAs: ['https://github.com/nicolasbridelance/md2nativedocx'],
     },
@@ -268,8 +275,46 @@ function structuredData({ url, lang, name, description, questions, website, vide
         }]
       : []),
   ];
+  return jsonLd(graph);
+}
+
+/** @param {{ url: string, tag: string, name: string, description: string }} page What every form of the project says of itself. */
+function freeSoftware({ url, tag, name, description }) {
+  return {
+    '@id': `${url}#app`,
+    name,
+    url,
+    description,
+    inLanguage: tag,
+    applicationCategory: 'BusinessApplication',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    license: 'https://creativecommons.org/publicdomain/zero/1.0/',
+  };
+}
+
+/** @param {object[]} graph */
+function jsonLd(graph) {
   const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
   return `  <script type="application/ld+json">${json}</script>`;
+}
+
+/**
+ * A tool page described the same way: a free program, and the stores and registries that carry it.
+ * @param {Tool} tool
+ * @param {Language} lang
+ * @param {string} siteUrl
+ */
+function toolData(tool, lang, siteUrl) {
+  const { title, description } = tool.text[lang];
+  const sameAs = tool.stores.map((store) => store.href).filter((href) => href.startsWith('https://'));
+  return jsonLd([
+    {
+      '@type': 'SoftwareApplication',
+      ...freeSoftware({ url: `${siteUrl}${tool.path[lang]}`, tag: LANGUAGE_INFO[lang].tag, name: pageTitle(title), description }),
+      ...(sameAs.length > 0 ? { sameAs } : {}),
+    },
+  ]);
 }
 
 /**
@@ -306,7 +351,7 @@ export function renderToolPage(template, tool, lang, { siteUrl }) {
     {
       lang: LANGUAGE_INFO[lang].tag,
       dir: LANGUAGE_INFO[lang].dir,
-      title: escapeHtml(`md2nativedocx: ${own.title}`),
+      title: escapeHtml(pageTitle(own.title)),
       description: escapeHtml(own.description),
       url: `${siteUrl}${path}`,
       ...languageParts(tool.path, lang, siteUrl, href),
@@ -315,6 +360,7 @@ export function renderToolPage(template, tool, lang, { siteUrl }) {
       root,
       home: href(PAGES[0]?.path[lang] ?? ''),
       tool: tool.id,
+      structuredData: toolData(tool, lang, siteUrl),
       languageName: escapeHtml(LANGUAGE_INFO[lang].name),
       status: own.status ? `      <p class="tool-status">${escapeHtml(own.status)}</p>` : '',
       stores,
@@ -369,7 +415,7 @@ export function renderTextPage(template, page, lang, { siteUrl }) {
     {
       lang: LANGUAGE_INFO[lang].tag,
       dir: LANGUAGE_INFO[lang].dir,
-      title: escapeHtml(`md2nativedocx: ${own.title}`),
+      title: escapeHtml(pageTitle(own.title)),
       description: escapeHtml(own.description),
       url: `${siteUrl}${path}`,
       ...languageParts(page.path, lang, siteUrl, href),
@@ -394,7 +440,7 @@ export function renderTextPage(template, page, lang, { siteUrl }) {
 
 /**
  * The sitemap, each page listing its languages (the hreflang annotations, as Google reads them there too).
- * Omit lastmod until we track significant changes per page.
+ * No date here: scripts/changed-pages.mjs adds each page's lastmod when the site is deployed.
  * @param {string} siteUrl
  */
 export function renderSitemap(siteUrl) {

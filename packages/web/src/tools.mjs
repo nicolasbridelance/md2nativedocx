@@ -28,7 +28,7 @@ import { LANGUAGES, toolTextOf } from './i18n.mjs';
  */
 /**
  * @typedef {object} ToolText
- * @property {string} title The <title> after "md2nativedocx: ", and the link-preview title.
+ * @property {string} title The <title> (render-page.mjs adds the site's name when it fits), and the link-preview title.
  * @property {string} description The search-result snippet.
  * @property {string} titleLead
  * @property {string} titleAccent

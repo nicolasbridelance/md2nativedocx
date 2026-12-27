@@ -325,7 +325,7 @@ export const pageText = {
 export const toolText = {
   'vscode-extension': {
     title: 'VS Code 扩展：Markdown 转 Word，图表为可编辑形状',
-    description: '免费的 VS Code 扩展，将 Markdown 导出为 Word (.docx)、PowerPoint 和 LibreOffice，Mermaid 和 PlantUML 图表成为可编辑的形状、SmartArt 和图表。可从 VS Code Marketplace 获取，也可通过 Open VSX 用于 VSCodium、Cursor 和 Windsurf。',
+    description: '免费的 VS Code 扩展：把 Markdown 导出为 Word、PDF、PowerPoint 或 LibreOffice，图表在 Word 中可编辑。也可从 Open VSX 安装。',
     titleLead: '导出到 Word，',
     titleAccent: '无需离开 VS Code',
     tagline: '一键将您正在编辑的 Markdown 变成完整的 Word 文档，其中的图表成为读者可以编辑的形状、SmartArt 和图表。适用于 VS Code，并可通过 Open VSX 用于 VSCodium、Cursor 和 Windsurf。',
@@ -369,7 +369,7 @@ export const toolText = {
   },
   'word-add-in': {
     title: 'Word 加载项：Markdown 进出 Word，图表为可编辑形状',
-    description: '适用于 Microsoft Word 的 md2nativedocx 加载项：粘贴 Markdown 或打开 .md 文件，其中的 Mermaid 和 PlantUML 图表成为可编辑的形状、SmartArt 和图表；将 Word 复制为 Markdown，这些图表重新变回 Mermaid。在 Word 内部转换，不向任何地方发送内容。上架 Microsoft 商店之前，通过其清单安装。',
+    description: '免费的 Microsoft Word 加载项：粘贴 Markdown 或打开 .md 文件，Mermaid 和 PlantUML 图表成为可编辑形状；还能把 Word 内容复制回 Markdown。',
     titleLead: 'Markdown 进入 Word，',
     titleAccent: '只需一次粘贴',
     tagline: '从任何地方复制 Markdown，例如 AI 助手的回答或 README，然后粘贴到 Word 文档中：标题、表格和列表成为 Word 样式，图表成为可编辑的形状、SmartArt 和图表。',
@@ -399,7 +399,7 @@ export const toolText = {
     ],
   },
   'mcp-server': {
-    title: 'MCP 服务器：AI 助手交给您一份 Word 文档，图表均可编辑',
+    title: '用于 Word 文档的 MCP 服务器，图表均可编辑',
     description: '免费的 MCP 服务器，适用于 Claude、Cursor、VS Code 及任何 MCP 客户端：助手把它编写的 Markdown 转换为完整的 Word 文档（.docx），Mermaid 和 PlantUML 图表成为可编辑的形状、SmartArt 和图表。在您的电脑上运行。',
     titleLead: '从一段对话',
     titleAccent: '到一份 Word 文档',
@@ -421,8 +421,8 @@ export const toolText = {
     ],
   },
   'command-line': {
-    title: '命令行：在终端、脚本或 CI 中把 Markdown 转为 Word',
-    description: '免费的命令行工具，支持 Windows、macOS 和 Linux：npx @md2nativedocx/cli 把 Markdown 转换为 Word 文档（.docx）、LibreOffice（.odt）或 PowerPoint（.pptx），Mermaid 和 PlantUML 图表成为可编辑的形状、SmartArt 和图表。适用于脚本、Git 钩子和 CI。',
+    title: '用命令行、脚本或 CI 把 Markdown 转为 Word',
+    description: '免费的命令行工具，支持 Windows、macOS 和 Linux：npx @md2nativedocx/cli 把 Markdown 转为 .docx、.odt 或 .pptx，图表可编辑。',
     titleLead: 'Markdown 转 Word，',
     titleAccent: '一条命令搞定',
     tagline: '在终端、构建脚本或 CI 流水线中转换：得到与 VS Code 扩展相同的 Word 文档，使用您的模板、带目录，图表都是读者可以编辑的形状、SmartArt 和图表。',
@@ -465,7 +465,7 @@ export const toolText = {
   },
   developers: {
     title: '面向开发者：以 npm 库形式提供的 md2nativedocx 引擎',
-    description: 'md2nativedocx 在 npm 上的库，属于公有领域（CC0）：renderDiagram() 无需 Pandoc 即可把 Mermaid 图表转换为原生 Word XML，convert() 写出完整的 .docx，exportPptx() 写出 .pptx，另有一个用于您自己 Pandoc 流程的 Lua 过滤器。',
+    description: '公有领域（CC0）的 npm 库：把 Mermaid 转为 Word 原生 XML，生成完整的 .docx 或 .pptx，并为您的 Pandoc 流程提供 Lua 过滤器。',
     titleLead: '引擎，',
     titleAccent: '用在您自己的代码里',
     tagline: '扩展、MCP 服务器和本网站背后的库，发布在 npm 上并属于公有领域：把单个图表渲染为 Word XML，在 Node 中转换整份文档，或把图表接入您自己的 Pandoc 命令。',

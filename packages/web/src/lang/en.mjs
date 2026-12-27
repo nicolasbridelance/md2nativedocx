@@ -240,7 +240,7 @@ export const messages = {
 export const pageText = {
   'markdown-to-word': {
     title: 'Open-source Markdown to Word, with editable Mermaid diagrams',
-    description: 'Free, open-source Markdown to Word (.docx) converter. Mermaid and PlantUML diagrams become native, editable Word shapes, SmartArt and charts, not images. It runs in your browser, on your own computer: nothing is sent anywhere.',
+    description: 'Free, open-source Markdown to Word (.docx) converter: Mermaid and PlantUML diagrams become editable Word shapes, not images. In your browser, nothing sent.',
     titleLead: 'The same document,',
     titleAccent: 'in Markdown and in Word',
     tagline: 'Write in Markdown, share in Word, come back to Markdown. Tables, equations, tracked changes and Mermaid or PlantUML diagrams stay editable, both ways.',
@@ -249,7 +249,7 @@ export const pageText = {
   },
   'mermaid-to-word': {
     title: 'Mermaid to Word, open source, as native editable shapes',
-    description: 'Free, open-source Mermaid to Word converter: native, editable shapes, SmartArt or charts. Download a .docx or copy the diagram into Word. It runs in your browser: your diagram stays on your device.',
+    description: 'Free, open-source Mermaid to Word converter: editable shapes, SmartArt or charts, not images. Download a .docx or copy into Word. Runs in your browser.',
     titleLead: 'Mermaid to Word,',
     titleAccent: 'as shapes you can edit',
     tagline: 'Paste a Mermaid flowchart and download the .docx. In desktop Word, rename a step and drag it to one side. Watch the arrows follow.',
@@ -258,7 +258,7 @@ export const pageText = {
   },
   'plantuml-to-word': {
     title: 'PlantUML to Word, as editable shapes',
-    description: 'Convert PlantUML sequence, mind map, WBS, Gantt, EBNF, JSON, class, object, entity-relationship, state, activity, use case and component diagrams to Word (.docx) as native, editable shapes. No Java, no PlantUML server: it runs in your browser.',
+    description: 'Free PlantUML to Word converter: sequence, class, activity, state and other diagrams as editable shapes. No Java, no server: it runs in your browser.',
     titleLead: 'PlantUML to Word,',
     titleAccent: 'as shapes you can edit',
     tagline: 'Paste PlantUML sequence, mind map, WBS, Gantt, EBNF, JSON, class, object, entity-relationship, state, activity, use case, component or deployment diagrams, or open a .puml file, get a Word document where every element is an editable Word shape. No Java, no PlantUML server: it all runs in your browser.',
@@ -267,7 +267,7 @@ export const pageText = {
   },
   'drawio-to-word': {
     title: 'draw.io to Word, as editable shapes',
-    description: 'Free, open-source draw.io (diagrams.net) to Word converter: each page of a .drawio file becomes native, editable Word shapes with attached arrows, not an image. LibreOffice too. It runs in your browser: your file stays on your computer.',
+    description: 'Free draw.io (diagrams.net) to Word converter: each page of a .drawio file becomes editable Word shapes with attached arrows. Runs in your browser.',
     titleLead: 'draw.io to Word,',
     titleAccent: 'as shapes you can edit',
     tagline: 'Open a .drawio file and download a Word document. In Word, retype a box and drag it: its arrows follow. No image, and no need for draw.io.',
@@ -282,7 +282,7 @@ export const pageText = {
   },
   'mermaid-to-powerpoint': {
     title: 'Mermaid to PowerPoint, one editable slide per diagram',
-    description: 'Turn Mermaid diagrams into a PowerPoint deck (.pptx): one slide per diagram, every box a shape you can retype, move and restyle. Free, in your browser, nothing sent anywhere.',
+    description: 'Turn Mermaid diagrams into a PowerPoint deck (.pptx): one slide per diagram, every box a shape you can edit. Free, in your browser, nothing sent.',
     titleLead: 'Mermaid to PowerPoint,',
     titleAccent: 'one slide per diagram',
     tagline: 'Paste Mermaid diagrams, get a PowerPoint deck with one slide per diagram, titled with the heading above it. Every box is a shape you can retype, move and restyle.',
@@ -298,7 +298,7 @@ export const pageText = {
   },
   'markdown-to-libreoffice': {
     title: 'Markdown to LibreOffice (.odt), flowcharts as native shapes',
-    description: 'Convert Markdown to an OpenDocument text (.odt) for LibreOffice Writer, with Mermaid flowcharts drawn as native LibreOffice shapes and connectors. Free, in your browser.',
+    description: 'Free Markdown to LibreOffice Writer (.odt) converter: Mermaid flowcharts become native shapes and connectors. It runs in your browser, nothing sent.',
     titleLead: 'Markdown to LibreOffice,',
     titleAccent: 'flowcharts included',
     tagline: 'Paste Markdown, get an OpenDocument text (.odt) for LibreOffice Writer, where Mermaid flowcharts are native LibreOffice shapes with attached connectors.',
@@ -312,7 +312,7 @@ export const pageText = {
   },
   'markdown-to-pdf': {
     title: 'Markdown to PDF, diagrams drawn as sharp vector graphics',
-    description: 'Turn Markdown into a PDF, Mermaid and PlantUML diagrams included, drawn as sharp vector graphics with selectable text. Free, in your browser, nothing sent anywhere.',
+    description: 'Free Markdown to PDF converter: Mermaid and PlantUML diagrams drawn as sharp vector graphics, with selectable text. In your browser, nothing sent.',
     titleLead: 'Markdown to PDF,',
     titleAccent: 'diagrams included',
     tagline: 'Paste Markdown, get a PDF through your browser’s print window: headings, tables, lists and maths, and Mermaid and PlantUML diagrams drawn as vector graphics you can zoom into.',
@@ -329,8 +329,8 @@ export const pageText = {
 /** Each tool page’s own text (tools.mjs, ToolText). */
 export const toolText = {
   'vscode-extension': {
-    title: 'VS Code extension: Markdown to Word, diagrams as editable shapes',
-    description: 'Free VS Code extension that exports Markdown to Word (.docx), PowerPoint and LibreOffice, Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts. On the VS Code Marketplace and on Open VSX for VSCodium, Cursor and Windsurf.',
+    title: 'VS Code extension: Markdown to Word, diagrams editable',
+    description: 'Free VS Code extension: export Markdown to Word, PDF, PowerPoint or LibreOffice, Mermaid and PlantUML diagrams editable in Word. Also on Open VSX.',
     titleLead: 'Export to Word',
     titleAccent: 'without leaving VS Code',
     tagline: 'One click turns the Markdown you are editing into a complete Word document, its diagrams as shapes, SmartArt and charts your readers can edit. For VS Code, and through Open VSX for VSCodium, Cursor and Windsurf.',
@@ -352,7 +352,7 @@ export const toolText = {
   },
   'obsidian-plugin': {
     title: 'Obsidian plugin: notes to Word, diagrams as editable shapes',
-    description: 'Free, open-source Obsidian plugin that exports a note to Word (.docx) or LibreOffice (.odt): embeds, callouts and images included, Mermaid and PlantUML diagrams as shapes you can edit. Converted on your computer, nothing sent anywhere.',
+    description: 'Free, open-source Obsidian plugin: export a note to Word (.docx) or LibreOffice, with embeds, callouts, images and editable diagrams. Nothing sent.',
     titleLead: 'Your notes in Word,',
     titleAccent: 'diagrams included',
     tagline: 'One command turns an Obsidian note into a Word document you can hand over: its embedded notes and images in place, its callouts as coloured boxes, its diagrams as shapes your readers can edit.',
@@ -373,8 +373,8 @@ export const toolText = {
     ],
   },
   'word-add-in': {
-    title: 'Word add-in: Markdown into Word and back, diagrams as editable shapes',
-    description: 'The md2nativedocx add-in for Microsoft Word: paste Markdown or open a .md file, its Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts; copy Word back as Markdown, those diagrams back as Mermaid. Converted inside Word, nothing sent anywhere. Installed from its manifest until it is in Microsoft’s store.',
+    title: 'Word add-in: Markdown to Word and back, diagrams editable',
+    description: 'Free Microsoft Word add-in: paste Markdown or open a .md file, with Mermaid and PlantUML as editable shapes, and copy Word back as Markdown.',
     titleLead: 'Markdown in Word,',
     titleAccent: 'in one paste',
     tagline: 'Copy Markdown from anywhere, an AI assistant’s answer or a README, and paste it into your Word document: headings, tables and lists as Word styles, diagrams as shapes, SmartArt and charts you can edit.',
@@ -404,8 +404,8 @@ export const toolText = {
     ],
   },
   'mcp-server': {
-    title: 'MCP server: an AI assistant hands you a Word document, diagrams editable',
-    description: 'Free MCP server for Claude, Cursor, VS Code and any MCP client: the assistant turns the Markdown it writes into a finished Word document (.docx), its Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts. Runs on your computer.',
+    title: 'MCP server for Word documents, with editable diagrams',
+    description: 'Free MCP server for Claude, Cursor, VS Code and any MCP client: your AI assistant writes a Word document (.docx) with editable diagrams, on your computer.',
     titleLead: 'From a conversation',
     titleAccent: 'to a Word document',
     tagline: 'Ask your AI assistant for a report, a specification or a procedure as a Word file: it writes the Markdown, calls md2nativedocx and hands you a .docx whose diagrams are shapes, SmartArt and charts you can edit.',
@@ -426,8 +426,8 @@ export const toolText = {
     ],
   },
   'command-line': {
-    title: 'Command line: Markdown to Word from a terminal, a script or CI',
-    description: 'Free command line for Windows, macOS and Linux: npx @md2nativedocx/cli turns Markdown into a Word document (.docx), LibreOffice (.odt) or PowerPoint (.pptx), Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts. For scripts, Git hooks and CI.',
+    title: 'Markdown to Word from the command line, a script or CI',
+    description: 'Free command line for Windows, macOS and Linux: npx @md2nativedocx/cli turns Markdown into .docx, .odt or .pptx, with editable diagrams. For scripts and CI.',
     titleLead: 'Markdown to Word',
     titleAccent: 'in one command',
     tagline: 'Convert from a terminal, a build script or a CI pipeline: the same Word document as the VS Code extension, with your template, a table of contents and the diagrams as shapes, SmartArt and charts your readers can edit.',
@@ -448,7 +448,7 @@ export const toolText = {
   },
   skill: {
     title: 'Skill for AI agents: Markdown to Word, diagrams editable',
-    description: 'Free skill for Claude Code, Codex, Cursor and other AI agents: it teaches the agent to write a Word document (.docx) with md2nativedocx, its Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts, and to fix the warnings itself.',
+    description: 'Free skill for Claude Code, Codex, Cursor and other AI agents: your agent writes Word documents (.docx) with editable Mermaid and PlantUML diagrams.',
     titleLead: 'Teach your agent',
     titleAccent: 'to write Word documents',
     tagline: 'Install the skill once. When you ask your coding agent for a report, a specification or a procedure as a Word file, it writes the Markdown, runs md2nativedocx, fixes the diagrams the warnings point at and hands you the .docx.',
@@ -470,7 +470,7 @@ export const toolText = {
   },
   developers: {
     title: 'For developers: the md2nativedocx engine as npm libraries',
-    description: 'The md2nativedocx libraries on npm, in the public domain (CC0): renderDiagram() turns a Mermaid diagram into native Word XML without Pandoc, convert() writes a whole .docx, exportPptx() a .pptx, and a Pandoc Lua filter for your own pipeline.',
+    description: 'npm libraries in the public domain (CC0): turn Mermaid into native Word XML, write a whole .docx or .pptx, or add a Lua filter to your Pandoc pipeline.',
     titleLead: 'The engine,',
     titleAccent: 'in your own code',
     tagline: 'The libraries behind the extension, the MCP server and this site, on npm and in the public domain: render one diagram as Word XML, convert a whole document from Node, or bring the diagrams into your own Pandoc command.',
@@ -494,7 +494,7 @@ export const toolText = {
 /** The commitments page (commitments.mjs, CommitmentsText). */
 export const commitmentsText = {
   title: 'Our commitments: quality, standards and safety',
-  description: 'What md2nativedocx checks before every release (Word’s own schema, real Word, three operating systems), the standards it follows (Markdown through Pandoc, Mermaid’s official examples, Office Open XML, OpenDocument) and what it never puts in a document.',
+  description: 'What md2nativedocx checks before every release, in real Word and against Word’s own schema, the standards it follows, and what it never puts in a document.',
   titleLead: 'What we promise,',
   titleAccent: 'and how we check it',
   tagline: 'A document you hand on has to open, look right and be safe. Here is what md2nativedocx checks before any version is released, the standards it follows, and what it never does.',
@@ -732,8 +732,8 @@ ${FENCE}
 /** The privacy policy, the terms of use and the support page (text-pages.mjs, TextPageText). */
 export const policyText = {
   enterprise: {
-    title: 'Enterprise: Markdown to Word, open source, on your own machines',
-    description: 'Deploy md2nativedocx in an organisation: open source (CC0), documents converted on your own machines, no account and no licence fee. How to check it, how to install it, what your security and legal teams will ask, and its limits.',
+    title: 'Markdown to Word for enterprise, on your own machines',
+    description: 'Deploy md2nativedocx in your organisation: open source (CC0), documents converted on your own machines, no account, no licence fee. Security and legal facts.',
     titleLead: 'For your organisation,',
     titleAccent: 'with the proof',
     tagline: 'Free, open source, and nothing to negotiate: documents are converted on your own machines. This page gives your IT, security and legal teams what they need to check it for themselves, limits included.',
@@ -777,7 +777,7 @@ export const policyText = {
   },
   privacy: {
     title: 'Privacy policy',
-    description: 'md2nativedocx collects nothing: no account, no cookie, no analytics. Your documents are converted on your own computer, in your browser, in Word or on your machine, and never sent anywhere.',
+    description: 'md2nativedocx collects nothing: no account, no cookie, no analytics. Your documents are converted on your own computer and never sent anywhere.',
     titleLead: 'Your documents',
     titleAccent: 'stay with you',
     tagline: 'This policy covers every form of md2nativedocx: this website, the Word add-in, the VS Code extension, the command line and the MCP server. In short, we collect nothing, and your documents never leave your computer.',
@@ -818,7 +818,7 @@ export const policyText = {
   },
   terms: {
     title: 'Terms of use',
-    description: 'md2nativedocx is free and in the public domain (CC0 1.0): use it for anything, including commercial work. It comes with no warranty: check the documents it makes before you rely on them.',
+    description: 'md2nativedocx is free and in the public domain (CC0 1.0): use it for anything, commercial work included. It comes with no warranty.',
     titleLead: 'Free to use,',
     titleAccent: 'for any purpose',
     tagline: 'These terms cover every form of md2nativedocx: this website, the Word add-in, the VS Code extension, the command line and the MCP server.',

@@ -17,7 +17,7 @@ export { LANGUAGES };
 /** @typedef {'docx' | 'pptx' | 'odt' | 'drawio' | 'pdf'} Format The engine's four, and the PDF the browser prints from the preview (ADR 0022). */
 /**
  * @typedef {object} PageText
- * @property {string} title The <title> after "md2nativedocx: ", and the link-preview title.
+ * @property {string} title The <title> (render-page.mjs adds the site's name when it fits), and the link-preview title.
  * @property {string} description The search-result snippet and link-preview description.
  * @property {string} titleLead The heading's first line.
  * @property {string} titleAccent The heading's coloured second line.
