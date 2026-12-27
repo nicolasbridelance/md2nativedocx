@@ -122,11 +122,18 @@ function buildFixtures(workDir) {
     return join(workDir, `${name}.odt`);
   };
 
+  const drawioDir = join(repoRoot, 'test-corpus', 'drawio-import');
+  const fromDrawio = (file) => {
+    execFileSync(process.execPath, [cli, join(drawioDir, file), '-o', `${file}.odt`], { cwd: workDir, stdio: 'pipe' });
+    return join(workDir, `${file}.odt`);
+  };
+
   return [
     { name: 'CLI: every Pandoc style, bundled reference.odt and template', path: viaCli('styles', ALL_STYLES_MD) },
     { name: 'CLI: every flowchart of the visual corpus', path: viaCli('flowcharts', flowchartCorpusMd()) },
     { name: 'CLI: CriticMarkup revisions, comment and highlight, citations', path: viaCli('review', REVIEW_MD) },
     { name: 'CLI: captions, references, lists of figures and tables', path: viaCli('captions', CAPTIONS_MD) },
+    ...readdirSync(drawioDir).filter((f) => f.endsWith('.drawio')).sort().map((f) => ({ name: `CLI: ${f}, a draw.io file`, path: fromDrawio(f) })),
   ];
 }
 

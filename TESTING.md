@@ -155,6 +155,8 @@ printed for visibility, never failed on. The bundled `reference.docx`, rewritten
 **Adding a case**: add an entry to `SMARTART_FIXTURES` (or `PLAIN_FIXTURE_NAMES`, reusing a
 `test-corpus/visual/fixtures/*.mmd` file) in `scripts/test-oxml-validate.mjs`.
 
+Both validators also convert every file of `test-corpus/drawio-import/` (draw.io files read as a source, ADR 0017).
+
 **ODF (`.odt`), since 2026-10-08.** `scripts/test-odf-validate.mjs` runs the ODF Toolkit's
 `odfvalidator` (Apache-2.0, the validator behind odfvalidator.org; jar fetched from Maven Central
 into `~/.cache/md2nativedocx/` and checked against a pinned SHA-256). Every document must have

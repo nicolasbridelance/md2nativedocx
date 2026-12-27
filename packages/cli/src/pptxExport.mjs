@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
-import { CliError, assertNotSameFile, resolveSafePath } from './cliSupport.mjs';
+import { CliError, assertDrawioOutput, assertNotSameFile, resolveSafePath } from './cliSupport.mjs';
 import { ConversionError } from './convert.mjs';
 import { writeOutputSafely } from './writeOutputSafely.mjs';
 import { markdownOfFile } from './inputFiles.mjs';
@@ -54,6 +54,7 @@ export async function runPptxCli(argv, cwd) {
     const output = resolveSafePath(args.output, cwd);
     if (!existsSync(input)) throw new CliError(`Input file not found: ${args.input}`, 1);
     assertNotSameFile(input, output);
+    assertDrawioOutput(input, output);
 
     const { exportPptx, PptxConversionError } = await import('@md2nativedocx/pptx');
     let result;

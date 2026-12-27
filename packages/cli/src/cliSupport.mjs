@@ -4,7 +4,8 @@
  */
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { resolve, isAbsolute, relative, sep } from 'node:path';
+import { basename, extname, resolve, isAbsolute, relative, sep } from 'node:path';
+import { isDrawioPath } from './inputFiles.mjs';
 
 /** Typed error for CLI-level failures. */
 export class CliError extends Error {
@@ -48,6 +49,13 @@ export function assertNotSameFile(input, output) {
   };
   if (canonical(input) === canonical(output)) {
     throw new CliError(`The output would overwrite the input file: ${output}`, 2);
+  }
+}
+
+/** A `.drawio` input becomes a Word or LibreOffice document (ADR 0017), nothing else: any other output is a usage error. */
+export function assertDrawioOutput(input, output) {
+  if (isDrawioPath(input) && !/^\.(?:docx|odt)$/i.test(extname(output))) {
+    throw new CliError(`A .drawio input needs a .docx or .odt output, not ${basename(output)}`, 2);
   }
 }
 

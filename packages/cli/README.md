@@ -56,6 +56,7 @@ holding one diagram: Mermaid (`.mmd`, `.mermaid`) or PlantUML (`.puml`, `.plantu
 
 ```
 Usage: md2nativedocx <input.md> -o <output.docx|.odt|.pdf|.pptx|.drawio> [options]
+       md2nativedocx <input.drawio> -o <output.docx|.odt> [options]
        md2nativedocx <input.docx> -o <output.md> [--images <folder>] [--allow-large-input]
        md2nativedocx <edited.docx> --merge-into <original.md> -o <merged.md> [options]
 
@@ -231,6 +232,19 @@ diagrams (both languages), composite states as containers, ER diagrams (both lan
 with crow's-foot ends, and sequence diagrams (both languages and ZenUML) as draw.io's UML lifelines, for now;
 any other type becomes a page holding a note, and a warning. Text outside diagrams is not
 exported. Pandoc is not involved. The file is plain, uncompressed XML: it reads in a Git diff.
+
+### From draw.io to Word
+
+```sh
+md2nativedocx schema.drawio -o schema.docx
+md2nativedocx schema.drawio -o schema.odt
+```
+
+Each page is drawn as native, editable shapes with attached connectors, in its own colours, under a heading with the
+page's name when the file has several. draw.io is not needed. Pictures, links and hidden elements are left out, and
+special shapes (cloud icons, logic gates) become rectangles; the warnings count them. The file is treated as untrusted:
+nothing it names is opened, and a file above 20 MB, or one that is not a plain draw.io drawing, is refused.
+From code: `convert({ path: 'schema.drawio' }, { format: 'docx' })`.
 
 ## From Word back to Markdown
 

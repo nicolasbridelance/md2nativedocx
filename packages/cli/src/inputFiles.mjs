@@ -10,6 +10,8 @@
  *   or PlantUML (`.puml`, `.plantuml`). It is converted as one fenced block, the same document a ```` ```mermaid ````
  *   block alone would make.
  *
+ * - **A draw.io file** (`.drawio`), for a `.docx` or a `.odt` only: `drawioSource.mjs` draws its pages.
+ *
  * Any other extension is left to Pandoc, as before.
  */
 
@@ -24,6 +26,11 @@ export const DIAGRAM_FILE_LANGUAGES = Object.freeze({ '.mmd': 'mermaid', '.merma
 /** Whether `path` names a Markdown file (case ignored). */
 export function isMarkdownPath(path) {
   return MARKDOWN_EXTENSIONS.includes(extname(path).toLowerCase());
+}
+
+/** Whether `path` names a draw.io file (case ignored). */
+export function isDrawioPath(path) {
+  return extname(path).toLowerCase() === '.drawio';
 }
 
 /**

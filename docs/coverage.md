@@ -163,6 +163,20 @@ object diagrams; and, since 2026-12-24, state diagrams (Mermaid `stateDiagram` a
 
 Checked in real draw.io by `npm run test:drawio` (see `TESTING.md`, chapter 6).
 
+## From a `.drawio` file
+
+Since 2026-12-27 (ADR 0017), `md2nativedocx schema.drawio -o schema.docx` (or `.odt`) draws each page as native shapes, where
+draw.io puts them, under a heading with the page's name when there are several.
+
+| In draw.io | In Word and LibreOffice |
+|---|---|
+| Common shapes, flowchart and UML shapes, swimlanes, tables, lifelines | the same figure, with its colours, line, opacity, rotation and text placement |
+| Special shapes (AWS and other icons, logic gates, BPMN) | a plain shape with its text, and a warning |
+| Connectors | attached to their two shapes, with draw.io's bends and ends. In a `.odt`, some are drawn in place but not attached; a warning counts them |
+| Label | its text, bold, italic, underline, colour and line breaks; other formatting (sizes, fonts, lists) is not kept |
+| Pictures, links, tooltips, custom properties, hidden elements | left out, and counted in a warning |
+| A page larger than the paper | scaled down to fit; a warning says so when its text falls below 7 pt |
+
 ## What was ruled out, and the evidence
 
 These were each tried or examined against real Word files before being dropped. Reopen only with new

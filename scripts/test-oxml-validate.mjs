@@ -42,6 +42,8 @@ const cli = join(repoRoot, 'packages', 'cli', 'bin', 'md2nativedocx.mjs');
 const validatorDir = join(here, 'oxml-validator');
 const visualFixturesDir = join(repoRoot, 'test-corpus', 'visual', 'fixtures');
 
+const drawioImportDir = join(repoRoot, 'test-corpus', 'drawio-import');
+
 /** SmartArt-eligible shapes (chain/tree/cycle) — the code path this test
  * exists for, since the diagram-part schema violations this tool was built
  * to catch only ever occur when a diagram is SmartArt, not the default
@@ -211,6 +213,22 @@ function main() {
         console.error(`✖ oxml-plain-${name}: ${diagramErrors.length} schema error(s) under word/diagrams/`);
       } else {
         console.log(`✔ oxml-plain-${name}: 0 schema errors under word/diagrams/`);
+      }
+    }
+
+    // Pages of `.drawio` files drawn as shapes (ADR 0017).
+    for (const file of readdirSync(drawioImportDir).filter((f) => f.endsWith('.drawio')).sort()) {
+      const docxPath = join(workDir, `${file}.docx`);
+      execFileSync('node', [cli, join(drawioImportDir, file), '-o', docxPath], { stdio: 'pipe' });
+      const { diagramErrors, pandocErrors, otherErrors } = validate(docxPath);
+      knownOtherErrorTotal += pandocErrors.length;
+      unclassified.push(...otherErrors.map((e) => ({ file: basename(docxPath), ...e })));
+      if (diagramErrors.length > 0) {
+        failures++;
+        console.error(`✖ ${file}: ${diagramErrors.length} schema error(s) in its drawings`);
+        for (const e of diagramErrors.slice(0, 20)) console.error(`    ${e.Path}: ${e.Description}`);
+      } else {
+        console.log(`✔ ${file}: 0 schema errors in its drawings`);
       }
     }
 

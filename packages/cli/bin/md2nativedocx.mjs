@@ -24,7 +24,7 @@
 
 import { basename, extname } from 'node:path';
 import { existsSync } from 'node:fs';
-import { CliError, assertNotSameFile, cliVersion, resolveSafePath } from '../src/cliSupport.mjs';
+import { CliError, assertDrawioOutput, assertNotSameFile, cliVersion, resolveSafePath } from '../src/cliSupport.mjs';
 import { ConversionError, convert } from '../src/convert.mjs';
 import { documentLanguageTag } from '../src/documentLanguage.mjs';
 import { placedMessage } from '../src/diagramWarnings.mjs';
@@ -64,6 +64,7 @@ if (process.argv.slice(2).includes('--version')) {
 }
 
 const USAGE = `Usage: md2nativedocx <input.md> -o <output.docx|.odt|.pdf|.pptx|.drawio> [options]
+       md2nativedocx <input.drawio> -o <output.docx|.odt> [options]
        md2nativedocx <input.docx> -o <output.md> [--images <folder>] [--allow-large-input]
        md2nativedocx <edited.docx> --merge-into <original.md> -o <merged.md> [options]
 
@@ -83,6 +84,11 @@ preceding heading (text outside diagrams is not exported).
 A .drawio output is for draw.io (diagrams.net): one page per diagram, its shapes, containers and
 attached connectors editable there (flowcharts and the types drawn as flowcharts, for now).
 Text outside diagrams is not exported.
+
+A .drawio input gives a document with each of its pages drawn as native, editable shapes and
+attached connectors, under a heading with the page's name when there are several. Pictures,
+links and hidden elements are left out, and special shapes drawn as rectangles; a warning says
+so. draw.io is not needed, and nothing the file names is opened.
 
 A .docx input with a .md output goes the other way, Word to Markdown: tracked changes and
 comments become CriticMarkup, and the diagrams md2nativedocx wrote their Mermaid source.
@@ -243,6 +249,7 @@ async function main() {
   const cliWarnings = [];
   try {
     assertNotSameFile(input, output);
+    assertDrawioOutput(input, output);
     if (args.referenceDoc !== undefined) {
       if (format === 'pdf') throw new CliError('--reference-doc does not apply to a .pdf output', 2);
       // An explicit template that is missing or of the wrong kind fails the export: a CI must not

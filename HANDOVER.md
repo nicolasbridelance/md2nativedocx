@@ -130,8 +130,9 @@ Each new `DiagramType` also goes in `render-diagram.ts`, `render-diagram-odf.ts`
 `docs/coverage.md`, the READMEs, the MCP descriptions and `packages/web/src/diagram-input.mjs` (each new `@start…` word).
 Test bench: the examples in the `<textarea>` of each plantuml.com page (never committed), none may lose a line silently.
 
-**draw.io:** `.drawio` output first (flowcharts and class diagrams done, ADR 0020). Reading `.drawio` files was agreed on
-2026-12-14, on the terms of ADR 0017 (row in the `AGENTS.md` security table): read it before writing the reader.
+**draw.io:** `.drawio` output done (ADR 0020). Reading `.drawio` files, on the terms of ADR 0017 (row in the `AGENTS.md`
+security table): in the CLI since 2026-12-27 (`x.drawio -o x.docx` or `.odt`), not released yet; VS Code and the site next
+(`TODO.md`, point 8).
 
 ## Session 2026-12-13: pictures from Word to Markdown
 

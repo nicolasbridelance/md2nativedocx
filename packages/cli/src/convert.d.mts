@@ -172,8 +172,9 @@ export declare class ConversionError extends Error {
  * environment variables: behavior comes from `options` only.
  *
  * @param source Markdown text, or `{ path }` of a file: Markdown (`.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`,
- *   `.qmd`, `.Rmd`, read as Markdown), one diagram (`.mmd`, `.mermaid`, `.puml`, `.plantuml`), or any other file
- *   whose extension picks Pandoc's reader.
+ *   `.qmd`, `.Rmd`, read as Markdown), one diagram (`.mmd`, `.mermaid`, `.puml`, `.plantuml`), a draw.io file
+ *   (`.drawio`, to `docx` or `odt` only: each page drawn as native shapes; refused past the limits of ADR 0017, with
+ *   `stage: 'setup'`), or any other file whose extension picks Pandoc's reader.
  * @throws {ConversionError} when no document could be produced.
  */
 export declare function convert(source: string | { path: string }, options?: ConvertOptions): Promise<ConvertResult>;

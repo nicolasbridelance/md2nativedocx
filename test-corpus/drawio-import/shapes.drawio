@@ -1,0 +1,29 @@
+<mxfile host="md2nativedocx">
+  <diagram name="Order flow">
+    <mxGraphModel><root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="a" value='&lt;font color="#ffffff"&gt;White on &lt;b&gt;dark&lt;/b&gt;&lt;/font&gt;' style="rounded=1;html=1;fillColor=#1F2937;strokeColor=none;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="120" height="60" as="geometry"/></mxCell>
+        <mxCell id="b" value="Valid?" style="rhombus;html=1;fillColor=#FEF3C7;" vertex="1" parent="1"><mxGeometry x="220" y="-10" width="120" height="80" as="geometry"/></mxCell>
+        <mxCell id="c" value='Orders &lt;span style="color: rgb(200, 30, 30)"&gt;&lt;u&gt;late&lt;/u&gt;&lt;/span&gt;' style="shape=cylinder3;html=1;fillColor=#DBEAFE;" vertex="1" parent="1"><mxGeometry x="440" y="0" width="100" height="80" as="geometry"/></mxCell>
+        <mxCell id="d" value="Rejected &amp; &lt;i&gt;closed&lt;/i&gt;" style="html=1;dashed=1;opacity=60;" vertex="1" parent="1"><mxGeometry x="220" y="160" width="120" height="60" as="geometry"/></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e2" value="yes" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="b" target="c"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e3" value="no" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;" edge="1" parent="1" source="b" target="d"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;exitX=0;exitY=0.25;entryX=0.25;entryY=1;endArrow=block;endFill=0;" edge="1" parent="1" source="d" target="a"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+    </root></mxGraphModel>
+  </diagram>
+  <diagram name="Model *v2* &lt;draft&gt;">
+    <mxGraphModel><root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="s" value="Account" style="swimlane;html=1;startSize=26;fillColor=#E0E7FF;swimlaneFillColor=#ffffff;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="160" height="90" as="geometry"/></mxCell>
+        <mxCell id="s1" value="+ balance: Money" style="text;html=1;align=left;verticalAlign=top;spacingLeft=4;strokeColor=none;fillColor=none;" vertex="1" parent="s"><mxGeometry x="0" y="26" width="160" height="26" as="geometry"/></mxCell>
+        <mxCell id="n" value="A note, turned" style="shape=note;html=1;rotation=15;fillColor=#FFF9C4;" vertex="1" parent="1"><mxGeometry x="260" y="0" width="120" height="60" as="geometry"/></mxCell>
+        <mxCell id="l" value="Side" style="swimlane;html=1;horizontal=0;startSize=30;" vertex="1" parent="1"><mxGeometry x="0" y="140" width="240" height="80" as="geometry"/></mxCell>
+        <mxCell id="g" value="Gate" style="shape=mxgraph.electrical.logic_gates.logic_gate;operation=and;html=1;" vertex="1" parent="1"><mxGeometry x="300" y="150" width="100" height="60" as="geometry"/></mxCell>
+        <mxCell id="m1" value="" style="endArrow=ERmany;startArrow=ERmandOne;html=1;" edge="1" parent="1" source="s" target="n"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="m2" value="" style="curved=1;edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="l" target="g"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+    </root></mxGraphModel>
+  </diagram>
+</mxfile>

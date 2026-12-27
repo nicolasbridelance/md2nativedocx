@@ -134,13 +134,12 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    lecteur est fait (`core/src/drawio-reader/`, un test par ligne de l'ADR, tests par propriétés, 120 fichiers du dépôt public
    `jgraph/drawio-diagrams` lus sans refus).
    Les icônes (AWS, etc.) deviennent des rectangles, avec un avertissement.
-   **Dessin des pages, fait le 2026-12-26** (`core/src/drawio-reader/drawing/`, encore interne à `core`) : les 159 pages des
+   **Dessin des pages, fait le 2026-12-26** (`core/src/drawio-reader/drawing/`) : les 159 pages des
    120 fichiers se dessinent en Word et en `.odt`, comparées à draw.io sur 16 fichiers dans LibreOffice et le vrai Word ; les deux
    validateurs ne trouvent rien dans nos dessins ; 470 liens de 39 pages restent attachés et suivent les formes déplacées dans le
-   vrai Word ; tests unitaires et par propriétés. **Suite : export public de `core` (accord du mainteneur), puis `x.drawio -o x.docx`
-   dans le CLI, puis VS Code et le site.** Limites connues :
-   - couleur du texte écrite dans le HTML d'un libellé (`<font color>`) non reprise : du texte blanc devient noir, illisible sur
-     fond noir ; l'ajouter étend la liste fermée des mises en forme de l'ADR 0017, décision du mainteneur ;
+   vrai Word ; tests unitaires et par propriétés. **Fait le 2026-12-27 : `renderDrawioFile()` public dans `core`,
+   `x.drawio -o x.docx` ou `.odt` dans le CLI** (`cli/src/drawioSource.mjs`), couleur du texte des libellés (ADR 0017 étendu) ; les 120
+   fichiers convertis sans refus, zéro erreur des deux validateurs. **Suite : VS Code et le site, puis publication.** Limites connues :
    - portes logiques, icônes BPMN et autres figures spécialisées en rectangles (signalé) ; coudes arrondis dessinés droits ;
      `dashPattern` pointillé dessiné en tirets ;
    - `.docx` ouvert dans LibreOffice : titres de bande à gauche mal tournés, certains liens en L ou à plus de quatre coudes retracés ;

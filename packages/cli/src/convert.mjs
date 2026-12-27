@@ -1,6 +1,7 @@
 /**
  * `convert()`: Markdown in, finished `.docx` (or `.odt`, or `.pdf`) bytes out (docs/specs/01-v2-engine-spec.md §6,
- * ADR 0012; `.odt`: ADR 0013; `.pdf`: ADR 0022, `pdf.mjs`; `.drawio`: ADR 0020, `drawioDocument.mjs`).
+ * ADR 0012; `.odt`: ADR 0013; `.pdf`: ADR 0022, `pdf.mjs`; `.drawio`: ADR 0020, `drawioDocument.mjs`). A `.drawio`
+ * file is a source too (ADR 0017, `drawioSource.mjs`).
  *
  * The library entry point of `@md2nativedocx/cli`, and what `bin/md2nativedocx.mjs` itself calls. It owns
  * the whole document path: reference document build, Pandoc with the Lua filter (which renders each
@@ -36,7 +37,7 @@ import { rewriteQuartoDiagramCells } from './quartoFences.mjs';
 import { unclosedFenceDiagnostics } from './unclosedFences.mjs';
 import { diagramDiagnostics, findDiagramFences, formatDiagnostic } from './diagramWarnings.mjs';
 import { documentLanguageTag } from './documentLanguage.mjs';
-import { diagramFileLanguage, isMarkdownPath, markdownOfFile } from './inputFiles.mjs';
+import { diagramFileLanguage, isDrawioPath, isMarkdownPath, markdownOfFile } from './inputFiles.mjs';
 import { HEADER_FOOTER_KEYS, headerFooterPlan } from './headerFooter.mjs';
 import {
   buildReferenceDoc,
@@ -371,8 +372,11 @@ function asksHeaderFooter(meta) {
   return HEADER_FOOTER_KEYS.some((key) => meta[key] !== undefined);
 }
 
-/** The `.odt` path: Pandoc writes the whole package, nothing is done to it afterwards (rule 7). */
-async function convertOdt(source, options) {
+/**
+ * The `.odt` path: Pandoc writes the whole package, nothing is done to it afterwards (rule 7).
+ * `automaticStyles`: those of drawings already in the source (`convertDrawioFile`), for the template.
+ */
+async function convertOdt(source, options, automaticStyles = []) {
   const filterPath = resolveFilterPath();
   const cwd = options.cwd ?? process.cwd();
   const referenceDoc = options.referenceDoc ?? DEFAULT_REFERENCE_ODT;
@@ -392,6 +396,12 @@ async function convertOdt(source, options) {
       : [];
     const pandocArgs = [inputPath, '-o', outputPath, '--lua-filter', filterPath, '--template', ODT_TEMPLATE, '--reference-doc', referenceDoc];
     pandocArgs.push(...commonPandocArgs(inputPath, options));
+    if (automaticStyles.length > 0) {
+      // A template variable, written as it is; JSON is YAML, which a defaults file is.
+      const defaultsPath = join(work, 'defaults.yaml');
+      writeFileSync(defaultsPath, JSON.stringify({ variables: { 'md2n-automatic-styles': automaticStyles } }), 'utf8');
+      pandocArgs.push('--defaults', defaultsPath);
+    }
     // Diagrams are scaled to fit the bundled reference.odt's text area (A4, 2.54 cm margins), less the room
     // a heading needs above a page-tall diagram.
     const env = pandocEnvironment(
@@ -449,11 +459,38 @@ async function convertToDrawio(source) {
 }
 
 /**
+ * A `.drawio` file (ADR 0017) as a `.docx` or a `.odt`: its pages are drawn first, then Pandoc is handed a document
+ * that holds only them, on the same path as any Markdown.
+ */
+async function convertDrawioFile(path, format, options) {
+  if (format !== 'docx' && format !== 'odt') {
+    throw new ConversionError(`a .drawio file converts to "docx" or "odt", not to "${format}"`, { stage: 'setup' });
+  }
+  const { drawioSource } = await import('./drawioSource.mjs');
+  const layout = options.layout ?? {};
+  let extent = null; // under a custom Word template: its page is unknown
+  if (format === 'odt') extent = resolveMaxDrawingExtentEmu({ pageSize: 'A4' });
+  else if (options.referenceDoc === undefined) {
+    const headerFooter = headerFooterPlan({}, { footerPageNumber: layout.footerPageNumber, language: requestedLanguage(options) }).plan;
+    extent = resolveMaxDrawingExtentEmu({ ...layout, headerFooter });
+  }
+  const { markdown, automaticStyles, problems } = await drawioSource(path, {
+    format,
+    maxDrawingCx: options.maxDrawingCx ?? (extent ? Math.round(extent.cx) : undefined),
+    maxDrawingCy: options.maxDrawingCy ?? (extent ? Math.round(extent.cy) : undefined),
+  });
+  const result = format === 'odt' ? await convertOdt(markdown, options, automaticStyles) : await convert(markdown, { ...options, format });
+  const diagnostics = [...problems.map((message) => ({ message })), ...result.diagnostics];
+  return { ...result, diagnostics, warnings: diagnostics.map(formatDiagnostic) };
+}
+
+/**
  * Convert a Markdown document to `.docx`, or to `.odt`, `.pdf` or `.drawio` with `format`. See `convert.d.mts` for the
  * option and result types.
  *
  * @param {string | { path: string }} source Markdown text, or a file: a Markdown file (`.md`, `.markdown`,
- *   `.qmd`, `.Rmd`… read as Markdown), a diagram file (`.mmd`, `.mermaid`, `.puml`, `.plantuml`: one diagram), or
+ *   `.qmd`, `.Rmd`… read as Markdown), a diagram file (`.mmd`, `.mermaid`, `.puml`, `.plantuml`: one diagram), a
+ *   draw.io file (`.drawio`, to `docx` or `odt`), or
  *   another file whose extension picks Pandoc's reader.
  * @param {import('./convert.d.mts').ConvertOptions} [options]
  * @returns {Promise<import('./convert.d.mts').ConvertResult>}
@@ -463,6 +500,7 @@ export async function convert(source, options = {}) {
   if (format !== 'docx' && format !== 'odt' && format !== 'pdf' && format !== 'drawio') {
     throw new ConversionError(`unknown format ${JSON.stringify(format)}; expected "docx", "odt", "pdf" or "drawio"`, { stage: 'setup' });
   }
+  if (typeof source !== 'string' && isDrawioPath(source.path)) return convertDrawioFile(source.path, format, options);
   if (format === 'drawio') return convertToDrawio(source);
   requestedLanguage(options); // before any work: a bad tag fails at setup, not after the reference document
   if (format === 'odt') return convertOdt(source, options);
