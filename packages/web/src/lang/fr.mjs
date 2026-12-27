@@ -202,6 +202,7 @@ export const messages = {
   copyHint: 'Puis collez-le dans un document existant (Ctrl+V). Texte, tableaux et formes des diagrammes restent modifiables ; SmartArt et graphiques arrivent en formes.',
   copied: 'Copié. Collez-le dans votre document Word avec Ctrl+V (⌘+V sur Mac).',
   copyRefused: (reason) => `Le navigateur n’a pas permis la copie (${reason}). Utilisez plutôt le téléchargement.`,
+  copyFreeFormLinks: 'Les liens à plusieurs coudes sont collés en lignes libres : ils ne suivent pas leurs boîtes. Dans le document téléchargé, ils les suivent.',
   intoExisting: 'Pour garder aussi SmartArt et graphiques : téléchargez le document, ouvrez-le, faites Ctrl+A puis Ctrl+C, et collez dans votre document.',
   warningsTitle: (n) => `${n} remarque${n > 1 ? 's' : ''} sur cette conversion`,
   failed: 'La conversion a échoué :',

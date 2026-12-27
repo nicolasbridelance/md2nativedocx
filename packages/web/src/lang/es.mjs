@@ -202,6 +202,7 @@ export const messages = {
   copyHint: 'Luego péguelo en un documento que ya tenga (Ctrl+V). El texto, las tablas y las formas de los diagramas siguen siendo editables; SmartArt y gráficos llegan como formas.',
   copied: 'Copiado. Péguelo en su documento de Word con Ctrl+V (⌘+V en un Mac).',
   copyRefused: (reason) => `El navegador no permitió copiar (${reason}). Use la descarga en su lugar.`,
+  copyFreeFormLinks: 'Los enlaces con varios codos se pegan como líneas libres: no siguen a sus cajas. En el documento descargado sí las siguen.',
   intoExisting: 'Para conservar también SmartArt y gráficos: descargue el documento, ábralo, pulse Ctrl+E y luego Ctrl+C, y pegue en su documento.',
   warningsTitle: (n) => `${n} nota${n > 1 ? 's' : ''} sobre esta conversión`,
   failed: 'La conversión falló:',

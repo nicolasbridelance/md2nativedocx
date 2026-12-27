@@ -205,6 +205,7 @@ export const messages = {
   copyHint: '然后粘贴到已有的文档中 (Ctrl+V)。文本、表格和图表形状仍可编辑；SmartArt 和图表会以形状的形式粘贴。',
   copied: '已复制。用 Ctrl+V（Mac 上为 ⌘+V）粘贴到您的 Word 文档中。',
   copyRefused: (reason) => `浏览器不允许复制（${reason}）。请改用下载。`,
+  copyFreeFormLinks: '有多处转折的连线会粘贴为自由线条，不会跟随所连的方框移动；在下载的文档中则会跟随。',
   intoExisting: '若要同时保留 SmartArt 和图表：下载文档并打开，按 Ctrl+A 再按 Ctrl+C，然后粘贴到您的文档中。',
   warningsTitle: (n) => `关于本次转换的 ${n} 条说明`,
   failed: '转换失败：',

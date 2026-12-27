@@ -209,6 +209,7 @@ export const messages = {
   copyHint: 'Then paste it into a document you already have (Ctrl+V). Text, tables and diagram shapes stay editable; SmartArt and charts arrive as shapes.',
   copied: 'Copied. Paste it into your Word document with Ctrl+V (⌘+V on a Mac).',
   copyRefused: (reason) => `The browser did not allow the copy (${reason}). Use the download instead.`,
+  copyFreeFormLinks: 'Links with several bends are pasted as free-form lines: they do not follow their boxes. In the downloaded document, they do.',
   intoExisting: 'To keep SmartArt and charts too: download the document, open it, press Ctrl+A then Ctrl+C, and paste into your document.',
   warningsTitle: (n) => `${n} note${n > 1 ? 's' : ''} about this conversion`,
   failed: 'The conversion failed:',

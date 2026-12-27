@@ -24,6 +24,7 @@ import { decoded, droppedFiles, fileNameOf, isMarkdownFile, isPictureFile, menti
 import { createDownloadMeter } from './engine-progress.mjs';
 import { openedFileText, repairDiagramInput } from './diagram-input.mjs';
 import { baseName, cleanFileName, documentTitle, outputFileName } from './file-name.mjs';
+import { copyNote } from './copy-notes.mjs';
 import { deflatedZip } from './zip.mjs';
 import { pastedAt, replaceInEditor, staysPlain } from './word-paste.mjs';
 import { isOfficeHtml, officeApp, placedMarkdown } from '../../cli/src/word/word-clipboard.mjs';
@@ -85,7 +86,7 @@ let nextJobId = 1;
 let sourceName = '';
 /**
  * A prepared document: its file (an object URL), the name it is saved under and, for Word, its clipboard form.
- * @typedef {{ version: number, format: Format, name: string, url: string, copy: { html: string, text: string } | null, downloaded: boolean }} Made
+ * @typedef {{ version: number, format: Format, name: string, url: string, warnings: string[], copy: { html: string, text: string, warnings: string[] } | null, downloaded: boolean }} Made
  */
 /** The last document prepared, kept while the text, format and options it was made from stay the same. @type {Made | null} */
 let made = null;
@@ -491,6 +492,13 @@ async function printDocument() {
   }
 }
 
+/** The notes under the result: those of the file, and after a copy those of the copy too. @param {string[]} warnings */
+function showWarnings(warnings) {
+  $('warnings').hidden = warnings.length === 0;
+  $('warnings-title').textContent = t.warningsTitle(warnings.length);
+  $('warnings-list').replaceChildren(...warnings.map((w) => Object.assign(document.createElement('li'), { textContent: w })));
+}
+
 /** Says why there is nothing to copy (empty text, failed conversion): the page already shows the reason. */
 class NothingToCopy extends Error {}
 
@@ -516,6 +524,8 @@ async function copyForWord() {
     ]);
     status.textContent = t.copied;
     $('into-hint').hidden = false;
+    const copied = await copy;
+    if (made?.copy === copied) showWarnings([...made.warnings, ...copied.warnings.map((w) => copyNote(w, t))]);
   } catch (err) {
     if (await copy.then(() => false, (reason) => reason instanceof NothingToCopy)) return; // the page says why
     status.textContent = t.copyRefused(err instanceof Error ? err.message : String(err));
@@ -562,6 +572,7 @@ worker.onmessage = (event) => {
       format,
       name: outputFileName({ sourceName, markdown: repairDiagramInput(job.markdown).markdown, untitled: t.untitled, extension: `.${format}` }),
       url: URL.createObjectURL(new Blob([message.document], { type: MIME[format] })),
+      warnings: message.warnings,
       copy: message.copy ?? null,
       downloaded: false,
     };
@@ -571,9 +582,7 @@ worker.onmessage = (event) => {
     // Said here too: the preview, which says it as the person types, may be out of view.
     if (message.missingPictures && job.version === inputVersion) showMissingPictures(message.missingPictures);
     const warnings = /** @type {string[]} */ (message.warnings);
-    $('warnings').hidden = warnings.length === 0;
-    $('warnings-title').textContent = t.warningsTitle(warnings.length);
-    $('warnings-list').replaceChildren(...warnings.map((w) => Object.assign(document.createElement('li'), { textContent: w })));
+    showWarnings(warnings);
     showFeedback({ format, types: message.types ?? {}, kinds: message.kinds, warnings, ms: message.ms });
     job.settle(made);
     renderAction();

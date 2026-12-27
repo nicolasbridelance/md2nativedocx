@@ -219,11 +219,6 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   plus grand dans `direction-and-asymmetric-shape` et `edge-types`, etc. Retrouver le commit de chacun, puis
   remplacer. Les 32 `.odt` ont été remplacés le 2026-12-17 (texte en sans, ae62e0c ; `direction-and-asymmetric-shape`
   et `order-flow` reroutés par LibreOffice, liens auparavant superposés désormais visibles).
-- [ ] **Remarques de « Copier pour Word » montrées après un téléchargement** : tout organigramme avec un retour
-  (boucle) affiche « links with several bends are pasted as free-form lines… » sous le `.docx` téléchargé, en
-  anglais, alors qu'elle ne concerne que la copie. Les montrer seulement après Copier pour Word, traduites. Les
-  exemples de l'accueil évitent les boucles pour cette raison (cycle du SmartArt remplacé par un processus et un
-  organigramme dans `tryExamples.smartart`).
 - [ ] **Coller depuis LibreOffice, Google Docs et Google Sheets** : Word, Excel et PowerPoint sont lus (ADR 0014 §D,
   2026-12-19) ; ces trois-là donnent aussi du HTML, encore collé en texte brut. Mesurer d'abord ce qu'ils copient.
 - [ ] **Volet Word : carte après un collage** (`judge:ui -- --pane`, 2026-12-19 ; un modèle sur trois) : « Collé : 1

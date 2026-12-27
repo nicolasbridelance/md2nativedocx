@@ -202,6 +202,7 @@ export const messages = {
   copyHint: 'Fügen Sie es dann in ein vorhandenes Dokument ein (Strg+V). Text, Tabellen und Diagrammformen bleiben bearbeitbar; SmartArt und Diagramme kommen als Formen an.',
   copied: 'Kopiert. Fügen Sie es mit Strg+V (⌘+V auf dem Mac) in Ihr Word-Dokument ein.',
   copyRefused: (reason) => `Der Browser hat das Kopieren nicht erlaubt (${reason}). Verwenden Sie stattdessen den Download.`,
+  copyFreeFormLinks: 'Verbindungen mit mehreren Knicken werden als freie Linien eingefügt: Sie folgen ihren Kästen nicht. Im heruntergeladenen Dokument folgen sie ihnen.',
   intoExisting: 'Damit auch SmartArt und Diagramme erhalten bleiben: Laden Sie das Dokument herunter, öffnen Sie es, drücken Sie Strg+A und dann Strg+C, und fügen Sie in Ihr Dokument ein.',
   warningsTitle: (n) => `${n} ${n > 1 ? 'Hinweise' : 'Hinweis'} zu dieser Konvertierung`,
   failed: 'Die Konvertierung ist fehlgeschlagen:',

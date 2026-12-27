@@ -160,8 +160,8 @@ function metaText(value) {
  * @property {number} smartart SmartArt graphics.
  * @property {number} chart Native Word charts.
  * @property {number} code Left as source code: the core could not read them.
- * @property {{ html: string, text: string }} [copy] For a `.docx`: the clipboard form, `text/html` (diagrams
- *   as native shapes) and `text/plain` (the Markdown).
+ * @property {{ html: string, text: string, warnings: string[] }} [copy] For a `.docx`: the clipboard form, `text/html`
+ *   (diagrams as native shapes) and `text/plain` (the Markdown), with what is true of the copy only, not of the file.
  */
 
 /** The callout filter's name in pandoc.wasm's file system: the CLI's `callouts.lua`, the same file. */
@@ -360,8 +360,7 @@ export function createConverter(pandoc, assets) {
       }),
       pictures.keepImage,
     );
-    warnings.push(...copy.warnings, ...pictures.warnings);
-    return { ...docx, ...found, types, copy: { html: pictures.fill(copy.html), text: markdown }, warnings };
+    return { ...docx, ...found, types, copy: { html: pictures.fill(copy.html), text: markdown, warnings: [...copy.warnings, ...pictures.warnings] }, warnings };
   };
 
   /**
