@@ -10,8 +10,8 @@ conditions en son nom.
 | Où | `claude.ai/directory/manage` | `platform.openai.com/plugins` |
 | Ce qu'on envoie | le dépôt GitHub, dossier `plugin`, branche `main` | une archive ZIP de `plugin/` |
 | Compte | offre payante : en place | organisation avec « Apps Management » en écriture, identité vérifiée : **à faire** |
-| Accord préalable | **statut « Verified » nécessaire** (vu dans le formulaire le 2026-12-25) | **sans doute nécessaire** : les plugins qui lancent des programmes locaux passent par une voie réservée aux partenaires autorisés |
-| Prêt | après le statut « Verified » | après la réponse d'OpenAI |
+| Accord préalable | **statut « Verified » nécessaire** (vu dans le formulaire le 2026-12-25) | **pas demandé d'office** à un plugin sans serveur MCP (relu le 2026-12-27) ; à demander si le portail refuse `requires_local_executor` |
+| Prêt | après le statut « Verified » | après la vérification d'identité |
 
 ## Claude
 
@@ -65,9 +65,25 @@ Sources : [envoi](https://claude.com/docs/plugins/submit),
 
 ## ChatGPT et Codex
 
-Message à envoyer avant tout, à son contact chez OpenAI ou au support de la plateforme, avec l'identifiant de l'organisation :
+Relu le 2026-12-27 : l'accord préalable réservé aux partenaires vise les **serveurs MCP locaux**. Un plugin fait seulement de
+skills suit l'envoi normal, en déclarant `requires_local_executor` ; il porte alors la mention « Desktop only » et ne
+s'installe que depuis l'application de bureau. Leur guide pour les plugins Claude conseille tout de même d'écrire à son contact
+OpenAI quand le plugin a besoin d'exécuter en local : un refus reste possible.
 
-> Subject: Codex plugin that runs a bundled local program: is approval needed before submission?
+La fiche est dans `plugin/plugin.json` (format Agent Plugins, réglages sous `extensions.com.openai`), avec le même nom, la même
+version et la même description que `plugin/.claude-plugin/plugin.json` ; `scripts/plugin.test.mjs` le vérifie. Essayé
+avec Codex 0.180.0 : installation correcte. Le portail, lui, n'a pas été essayé.
+
+L'envoi, par le mainteneur :
+
+1. Vérifier son identité : `platform.openai.com/settings/organization/general`.
+2. Faire l'archive : `git archive --format=zip -o md2nativedocx-plugin.zip HEAD:plugin`.
+3. `platform.openai.com/plugins`, *Create plugin*, *Skills only*, *Upload ZIP*.
+4. Relire la fiche importée, corriger ce que les contrôles signalent, envoyer.
+
+Si le portail répond que `requires_local_executor` n'est pas autorisé, envoyer ce message, avec l'identifiant de l'organisation :
+
+> Subject: Skills-only plugin: `requires_local_executor` refused by the portal
 >
 > Hello,
 >
@@ -78,37 +94,14 @@ Message à envoyer avant tout, à son contact chez OpenAI ou au support de la pl
 > plugin, on the user's machine, with Node.js and Pandoc already installed there. It downloads no code, needs no account,
 > and has no server of ours.
 >
-> Your documentation says that plugins relying on local programs are limited to approved partners. Does that apply to a
-> skills-only plugin like this one? If so, could my organization be approved? Organization ID: [org-…]
+> The portal reports that `requires_local_executor` isn't allowed for my organization. Could you confirm its submission
+> access? Organization ID: [org-…]
 >
 > Source: https://github.com/nicolasbridelance/md2nativedocx/tree/main/plugin
 > It already installs in Codex with `codex plugin marketplace add nicolasbridelance/md2nativedocx`.
 >
 > Thank you,
 > Nicolas Bridelance
-
-Textes de la fiche (limites : nom affiché et sous-titre 30 caractères, demandes 128) :
-
-| Champ | Texte |
-|---|---|
-| Display name | `md2nativedocx` |
-| Short description | `Word docs, editable diagrams` |
-| Developer name | `Nicolas Bridelance` |
-| Website | `https://md2nativedocx.com/` |
-| Support | `https://md2nativedocx.com/support/` |
-| Privacy policy | `https://md2nativedocx.com/privacy/` |
-| Terms of service | `https://md2nativedocx.com/terms/` |
-| Prompts | les trois exemples de `plugin/README.md` |
-| Icône | `plugin/.claude-plugin/icon.png` |
-
-Long description :
-
-> Ask for a report, a specification or a procedure, and get a real Word document. Mermaid and PlantUML diagrams become
-> SmartArt, Word charts or shapes joined by connectors: click a box, change its text, move it, and the arrows follow. Also
-> writes LibreOffice, PowerPoint, draw.io and PDF files. Everything runs on your computer, with Node.js and Pandoc.
-
-Les champs propres à OpenAI vont dans `plugin.json`, sous `extensions.com.openai.interface` : à ajouter une fois leur accord
-reçu, et à revérifier dans leur formulaire.
 
 Sources : [envoi](https://developers.openai.com/plugins/deploy/submission),
 [programmes locaux](https://developers.openai.com/plugins/deploy/desktop-only),

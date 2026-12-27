@@ -51,7 +51,7 @@ Or copy `skills/md2nativedocx/` into the agent's skills folder (`~/.claude/skill
 ## Building
 
 `npm run build && npm run build:plugin` at the repository's root puts the CLI into the skill's folder and gives the
-plugin the CLI's version. The result is committed, since agents install from the repository: do it in the commit
+plugin's two manifests (`.claude-plugin/plugin.json`, and `plugin.json` for ChatGPT and Codex) the CLI's version. The result is committed, since agents install from the repository: do it in the commit
 that changes the CLI's version (CI fails otherwise). Third-party notices: `skills/md2nativedocx/cli/licenses/`.
 
 ## Checks

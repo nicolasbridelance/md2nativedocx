@@ -20,6 +20,9 @@ const { version } = await vendorCli({ outDir, licensesDir: join(outDir, 'license
 writeFileSync(join(outDir, 'licenses', 'opendocument-template.md'), readFileSync(join(root, 'packages', 'cli', 'THIRD_PARTY_NOTICES.md'), 'utf8').replace(/\r\n/g, '\n'));
 
 // Agents update an installed plugin only when its version changes.
-const manifest = join(root, 'plugin', '.claude-plugin', 'plugin.json');
-writeFileSync(manifest, readFileSync(manifest, 'utf8').replace(/("version": ")[^"]+/, `$1${version}`));
+// Two manifests: Claude's, and the Agent Plugins one OpenAI reads (ChatGPT, Codex).
+for (const path of ['.claude-plugin/plugin.json', 'plugin.json']) {
+  const manifest = join(root, 'plugin', path);
+  writeFileSync(manifest, readFileSync(manifest, 'utf8').replace(/("version": ")[^"]+/, `$1${version}`));
+}
 console.log(`Plugin ready with the CLI ${version}`);

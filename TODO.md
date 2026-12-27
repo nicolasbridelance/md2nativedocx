@@ -626,9 +626,9 @@ Ensuite, dans l'ordre :
             (à demander : domaine prouvé). Levé le 2026-12-24 : le CLI est dans le plugin, sans `npx`
             (`npm run build:plugin`, au commit qui change la version du CLI). Reste l'envoi par le mainteneur
             (`docs/store/agent-directories.md`) ;
-      - [ ] annuaire commun ChatGPT et Codex (`platform.openai.com/plugins`, vérification d'identité du mainteneur) : accepte
-            l'archive au format Claude. Leur doc réserve les plugins qui lancent un programme local à des partenaires autorisés :
-            message prêt dans `docs/store/agent-directories.md`.
+      - [ ] annuaire commun ChatGPT et Codex (`platform.openai.com/plugins`, vérification d'identité du mainteneur) : fiche
+            prête dans `plugin/plugin.json` (2026-12-27). L'accord réservé aux partenaires vise les serveurs MCP locaux, pas une
+            skill seule. Reste l'envoi par le mainteneur (`docs/store/agent-directories.md`).
 - [ ] **Conformité Mermaid, objectif 1:1** (décidé le 2026-11-19 ; proposé dès 2026-09 par
       `docs/adr/spikes/spike-gantt-parser/spike.md`, jamais fait). Le bug du `;` en séquence a été trouvé
       par un utilisateur, pas par un test : c'est ce que ce chantier doit rendre impossible.

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "md2nativedocx",
+  "version": "0.27.0",
+  "description": "Markdown to Word (.docx), LibreOffice (.odt), PowerPoint (.pptx) and draw.io, Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts.",
+  "author": { "name": "Nicolas Bridelance" },
+  "homepage": "https://md2nativedocx.com/",
+  "repository": "https://github.com/nicolasbridelance/md2nativedocx",
+  "license": "CC0-1.0",
+  "keywords": ["markdown", "word", "docx", "mermaid", "plantuml", "smartart"],
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "md2nativedocx",
+        "shortDescription": "Word docs, editable diagrams",
+        "longDescription": "Ask for a report, a specification or a procedure, and get a real Word document. Mermaid and PlantUML diagrams become SmartArt, Word charts or shapes joined by connectors: click a box, change its text, move it, and the arrows follow. Also writes LibreOffice, PowerPoint, draw.io and PDF files. Everything runs on your computer, with Node.js 18 or later and Pandoc 3.1.3 or later.",
+        "developerName": "Nicolas Bridelance",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"],
+        "websiteURL": "https://md2nativedocx.com/",
+        "supportURL": "https://md2nativedocx.com/support/",
+        "privacyPolicyURL": "https://md2nativedocx.com/privacy/",
+        "termsOfServiceURL": "https://md2nativedocx.com/terms/",
+        "defaultPrompt": [
+          "Write a two-page release procedure as a Word document, with a flowchart of the approval steps.",
+          "Convert docs/architecture.md to .docx with a table of contents, and tell me which diagrams need fixing.",
+          "Turn the Mermaid diagrams of design.md into PowerPoint slides I can edit."
+        ],
+        "composerIcon": "./.claude-plugin/icon.png",
+        "logo": "./.claude-plugin/icon.png"
+      }
+    }
+  }
+}
