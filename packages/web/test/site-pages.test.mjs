@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LANGUAGES, PAGES, rootFrom } from '../src/site-pages.mjs';
 import { EXAMPLES } from '../src/examples.mjs';
+import { drawioExample } from '../src/drawio-example.mjs';
+import { drawioExampleOf } from '../src/i18n.mjs';
 import { LANGUAGE_INFO, MESSAGES, languageOfTag } from '../src/i18n.mjs';
 import { renderPage, renderSitemap, renderTextPage, renderToolPage } from '../scripts/render-page.mjs';
 import { TOOLS } from '../src/tools.mjs';
@@ -41,7 +43,7 @@ test('the Arabic pages read right to left, their examples too', () => {
     assert.match(html, /<html lang="ar" dir="rtl">/, page.id);
     assert.match(render(page, 'fr'), /<html lang="fr" dir="ltr">/, page.id);
     // An example with prose sets dir: rtl, without which Word lays Arabic paragraphs out left to right.
-    const example = EXAMPLES[page.id].ar;
+    const example = EXAMPLES[page.id]?.ar ?? ''; // the draw.io page's is a file
     if (/^#|^\|/m.test(example) && page.format !== 'pptx') assert.match(example, /^---\n(?:.*\n)*?dir: rtl\n/, page.id);
   }
   // A file extension in Arabic text keeps its dot in front (a left-to-right mark before it).
@@ -57,7 +59,7 @@ test('every page has an address per language, none shared, and an example in eac
   for (const path of paths) assert.match(path, /^(?:[a-z0-9-]+\/)*$/);
   for (const page of PAGES) {
     for (const lang of LANGUAGES) {
-      assert.ok(EXAMPLES[page.id]?.[lang], `${page.id} ${lang}`);
+      assert.ok(page.source === 'drawio' ? drawioExample(lang).xml : EXAMPLES[page.id]?.[lang], `${page.id} ${lang}`);
       // Each language's pages live in its own folder, so a crawler sees one tree per language.
       if (lang !== 'en') assert.ok(page.path[lang].startsWith(`${lang}/`), `${page.id} ${lang}`);
     }
@@ -110,6 +112,18 @@ test('the home page’s showcase and its examples exist in every language, with 
   for (const lang of LANGUAGES) {
     const h = homeTextOf(lang);
     assert.deepEqual((h.alsoIn.match(/\{\w+\}/g) ?? []).sort(), ['{agents}', '{cli}', '{vscode}', '{word}'], lang);
+  }
+});
+
+test('the draw.io page’s example has the same labels in every language, escaped in its file', () => {
+  for (const lang of LANGUAGES) {
+    const labels = drawioExampleOf(lang);
+    assert.deepEqual(shape(labels), shape(drawioExampleOf('en')), lang);
+    assert.match(labels.file, /^[a-z]+\.drawio$/);
+    const { name, xml } = drawioExample(lang);
+    assert.equal(name, labels.file);
+    assert.equal((xml.match(/<diagram /g) ?? []).length, 2, lang);
+    assert.doesNotMatch(xml.replace(/<[^<>]*>/g, ''), /\S/, `${lang}: a label broke out of its attribute`);
   }
 });
 
@@ -205,8 +219,12 @@ for (const page of PAGES) {
       } else {
         // The drawing beside the heading speaks the page's language, boxes and source alike.
         assert.ok(html.includes(`data-text="heroReview">${t.heroReview}</text>`));
-        assert.ok(html.includes(`>  A[${t.heroDraft}] --&gt; B{${t.heroReview}}</text>`));
-        assert.ok(html.includes('<div class="layout" id="convert">'));
+        const drawio = page.source === 'drawio';
+        assert.equal(html.includes(`>  A[${t.heroDraft}] --&gt; B{${t.heroReview}}</text>`), !drawio);
+        assert.ok(html.includes(`<div class="layout${drawio ? ' drawing' : ''}" id="convert">`));
+        // The draw.io page asks for its file; everywhere, the note about an opened file is there once.
+        assert.equal(html.includes('id="drawio-ask"'), drawio);
+        assert.equal(html.split('id="docx-note"').length - 1, 1);
         assert.doesNotMatch(html, /data-try=/);
       }
     });

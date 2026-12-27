@@ -140,8 +140,8 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    vrai Word ; tests unitaires et par propriétés. **Fait le 2026-12-27 : `renderDrawioFile()` public dans `core`,
    `x.drawio -o x.docx` ou `.odt` dans le CLI** (`cli/src/drawioSource.mjs`), couleur du texte des libellés (ADR 0017 étendu) ; les 120
    fichiers convertis sans refus, zéro erreur des deux validateurs. **VS Code et le site faits le même jour** (clic droit
-   sur le fichier ou son onglet ; fichier ouvert ou déposé sur la page, le texte de l'éditeur ne change pas). Idée : une page
-   « draw.io vers Word » sur le site. Limites connues :
+   sur le fichier ou son onglet ; fichier ouvert ou déposé sur la page, le texte de l'éditeur ne change pas). **Page
+   « draw.io vers Word » du site faite le même jour**, dans les 7 langues. Limites connues :
    - portes logiques, icônes BPMN et autres figures spécialisées en rectangles (signalé) ; coudes arrondis dessinés droits ;
      `dashPattern` pointillé dessiné en tirets ;
    - `.docx` ouvert dans LibreOffice : titres de bande à gauche mal tournés, certains liens en L ou à plus de quatre coudes retracés ;
@@ -229,8 +229,9 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 - [ ] **Volet Word : carte après un collage** (`judge:ui -- --pane`, 2026-12-19 ; un modèle sur trois) : « Collé : 1
   diagramme (1 SmartArt). » ne dit pas que le texte et les tableaux sont arrivés aussi. Mineur, à trancher.
 - [ ] **`lang: zh-CN` dans le Markdown** : Pandoc cherche `translations/zh.yaml`, qu'il n'a pas (ses fichiers sont
-  `zh-Hans` et `zh-Hant`), et avertit « Could not load translations for zh-CN ». La langue passée par la page ne le
-  déclenche pas. Faire correspondre `zh-CN`/`zh-SG` à `zh-Hans` et `zh-TW`/`zh-HK` à `zh-Hant` pour les traductions,
+  `zh-Hans` et `zh-Hant`), et avertit « Could not load translations for zh-CN ». Vu le 2026-12-27 : la langue
+  passée par la page le déclenche aussi, donc tout visiteur chinois du site voit deux avertissements en anglais sur chaque `.docx`.
+  Faire correspondre `zh-CN`/`zh-SG` à `zh-Hans` et `zh-TW`/`zh-HK` à `zh-Hant` pour les traductions,
   en gardant le `w:lang` de Word ; l'exemple chinois de l'accueil se passe de `lang:` d'ici là.
 - [ ] **Comparaison honnête** sur l'interopérabilité entière (diagrammes, document, retour vers Markdown,
   formats, outils, licence), chaque affirmation vérifiée dans Word et datée. **Sans nommer aucun concurrent ni le

@@ -6,6 +6,7 @@
 import { MESSAGES, languageOfTag } from './i18n.mjs';
 import { setUpLanguageMenu, store } from './site-nav.mjs';
 import { EXAMPLES } from './examples.mjs';
+import { drawioExample } from './drawio-example.mjs';
 import { SAMPLES, SAMPLE_PAGES, drawSample, exampleMenu } from './samples.mjs';
 import { setUpExampleMenu } from './example-menu.mjs';
 import { instantPreviewPath, showsInstantPreview } from './instant-preview.mjs';
@@ -57,6 +58,10 @@ const lang = languageOfTag(document.documentElement.lang) ?? 'en';
 const page = pageById(document.body.dataset.page);
 const t = { ...MESSAGES[lang], ...page.text[lang] };
 const redirecting = setUpLanguageMenu(lang);
+/** The draw.io page asks for a file in place of the editor, which stays empty and out of sight. */
+const drawingPage = page.source === 'drawio';
+/** The text the page opens on; the draw.io page's example is a file (drawio-example.mjs). */
+const pageExample = drawingPage ? '' : EXAMPLES[page.id][lang];
 
 /** Each page keeps its own draft, so a page reached from a search opens on its own example. */
 const DRAFT_KEY = page.id === 'markdown-to-word' ? 'draft' : `draft.${page.id}`;
@@ -141,7 +146,7 @@ const preview = setUpLivePreview({
   store,
   // The page's example, drawn when the site was built, at the site's root like app.js.
   instant: (markdown, previewOptions) =>
-    showsInstantPreview(markdown, EXAMPLES[page.id][lang], previewOptions) ? new URL(instantPreviewPath(page.id, lang), import.meta.url) : null,
+    !drawingPage && showsInstantPreview(markdown, pageExample, previewOptions) ? new URL(instantPreviewPath(page.id, lang), import.meta.url) : null,
 });
 
 // --- text ----------------------------------------------------------------------------------------
@@ -622,7 +627,7 @@ function showFeedback(facts) {
 // --- editor --------------------------------------------------------------------------------------
 
 /** One of the site's own examples, not changed since it was loaded. @param {string} text */
-const isExample = (text) => text === EXAMPLES[page.id][lang] || SAMPLES[lang].includes(text) || exampleMenu(lang).entries.some((e) => e.text === text) || Object.values(TRIES).some(({ examples }) => examples[lang] === text);
+const isExample = (text) => text === pageExample || SAMPLES[lang].includes(text) || exampleMenu(lang).entries.some((e) => e.text === text) || Object.values(TRIES).some(({ examples }) => examples[lang] === text);
 
 function renderEditorMeta() {
   $('source-name').textContent = sourceName ? t.loadedFrom(sourceName) : isExample(editor.value) ? t.exampleText : '';
@@ -675,6 +680,7 @@ function askForWord(asking) {
  * @param {import('./pictures.mjs').DroppedFile[]} files
  */
 async function openFiles(files) {
+  if (drawingPage) return openOnDrawingPage(files.map(({ file }) => file));
   const images = files.filter(({ file }) => isPictureFile(file.name, file.type));
   const texts = files.filter((file) => !images.includes(file));
   // A folder is dropped for its pictures too: its Markdown never takes the place of a text of the person's own.
@@ -844,9 +850,25 @@ async function wordFileDone(message) {
 /** What a draw.io file can become. */
 const DRAWIO_TARGETS = /** @type {const} */ (['docx', 'odt']);
 
+/** The documents made from the draw.io file are out of date: an option changed, or the file did. */
+function forgetDrawn() {
+  if (!drawing) return;
+  for (const made of Object.values(drawing.made)) URL.revokeObjectURL(made.url);
+  drawing.made = {};
+}
+
 function forgetDrawing() {
-  for (const made of Object.values(drawing?.made ?? {})) URL.revokeObjectURL(made.url);
+  forgetDrawn();
   drawing = null;
+}
+
+/** The draw.io page takes a draw.io file and nothing else: another one is named, so the person knows why. @param {File[]} files */
+function openOnDrawingPage(files) {
+  const file = files.find(({ name }) => /\.drawio$/i.test(name));
+  if (file) return openDrawioFile(file);
+  if (!files[0]) return;
+  hideWordNote();
+  showWordNote('error', t.drawioOnly(files[0].name));
 }
 
 /** Offers the documents a draw.io file can become. Nothing of it is read before one is asked for. @param {File} file */
@@ -857,7 +879,7 @@ function openDrawioFile(file) {
     $(`drawio-${format}`).textContent = t.downloadAs[format];
     $(`drawio-${format}`).removeAttribute('aria-disabled'); // a conversion of the file before this one may be left
   }
-  showWordNote('', t.drawioReady(file.name), { drawio: true });
+  showWordNote('', drawingPage ? t.drawioChosen(file.name) : t.drawioReady(file.name), { drawio: true });
   $('docx-note').scrollIntoView({ block: 'nearest' });
   $('drawio-docx').focus({ preventScroll: true });
 }
@@ -870,7 +892,7 @@ function convertDrawing(format) {
   drawing.making = { id: nextJobId++, format };
   showWordNote('', t.preparing, { drawio: true });
   for (const target of DRAWIO_TARGETS) $(`drawio-${target}`).setAttribute('aria-disabled', 'true');
-  worker.postMessage({ type: 'convert-drawio', id: drawing.making.id, file: drawing.file, options: { format, toc: options.toc.checked, lang: documentLanguage() } });
+  worker.postMessage({ type: 'convert-drawio', id: drawing.making.id, file: drawing.file, options: { format, toc: !drawingPage && options.toc.checked, lang: documentLanguage() } });
 }
 
 /** The worker's answer for the draw.io file at hand. @param {{ type: string, [key: string]: any }} message */
@@ -969,6 +991,18 @@ for (const input of [fileInput, docxInput, pictureInput]) {
     input.value = '';
   });
 }
+if (drawingPage) {
+  const drawioInput = /** @type {HTMLInputElement} */ ($('drawio-input'));
+  $('drawio-choose').addEventListener('click', () => drawioInput.click());
+  drawioInput.addEventListener('change', () => {
+    openOnDrawingPage([...(drawioInput.files ?? [])]);
+    drawioInput.value = '';
+  });
+  $('drawio-try').addEventListener('click', () => {
+    const { name, xml } = drawioExample(lang);
+    openDrawioFile(new File([xml], name, { type: MIME.drawio }));
+  });
+}
 /** @param {string} text */
 function loadExample(text) {
   hideWordNote();
@@ -994,7 +1028,7 @@ if (SAMPLE_PAGES.includes(page.id)) {
  * elsewhere, the page's own example.
  */
 function nextExample() {
-  if (!SAMPLE_PAGES.includes(page.id)) return EXAMPLES[page.id][lang];
+  if (!SAMPLE_PAGES.includes(page.id)) return pageExample;
   /** @type {unknown} */
   let left = [];
   try {
@@ -1095,7 +1129,7 @@ if (tablist) {
   tablist.hidden = false;
 }
 
-for (const zone of [$('editor-wrap'), $('docx-ask')]) {
+for (const zone of [$('editor-wrap'), $('docx-ask'), ...(drawingPage ? [$('drawio-ask')] : [])]) {
   zone.addEventListener('dragover', (event) => {
     if (!event.dataTransfer?.types.includes('Files')) return;
     event.preventDefault();
@@ -1118,6 +1152,7 @@ for (const [key, input] of Object.entries(options)) {
   input.addEventListener('change', () => {
     store.set(`option.${key}`, String(input.checked));
     inputChanged();
+    forgetDrawn();
     if (key === 'smartArt') preview.refresh();
   });
 }
@@ -1125,6 +1160,7 @@ languageInput.value = store.get('option.lang') ?? '';
 languageInput.addEventListener('input', () => {
   store.set('option.lang', languageInput.value.trim());
   inputChanged();
+  forgetDrawn();
   renderLanguageOption();
   preview.refresh();
 });
@@ -1143,7 +1179,7 @@ engineAction.addEventListener('click', startEngine);
 // other page would then open on.
 if (!redirecting) {
   // First visit: the example, so there is something to convert; afterwards, the last draft (even empty).
-  setText(store.get(DRAFT_KEY) ?? EXAMPLES[page.id][lang]);
+  if (!drawingPage) setText(store.get(DRAFT_KEY) ?? pageExample);
   applyLanguage();
   // Start downloading the engine right away (it is what the page is for), unless the browser asks to save
   // data: then the person decides.

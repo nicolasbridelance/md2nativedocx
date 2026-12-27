@@ -30,6 +30,8 @@ export { LANGUAGES };
 /**
  * @typedef {object} Page
  * @property {string} id Also the key of its example in EXAMPLES and of its text in each language file.
+ * @property {'drawio'} [source] What the page converts when it is not a text: a draw.io file (ADR 0017), asked for in place
+ *   of the editor. Its example is a file too (drawio-example.mjs), and it writes a .docx or a .odt.
  * @property {Record<Language, string>} path Below the site's root, '' or ending with '/'. The words of a
  *   path are the language's own where a search in it uses them (fr, de, es), English otherwise (ru, zh).
  * @property {Format | null} format The format offered first; null lets the text decide (format-choice.mjs).
@@ -62,6 +64,13 @@ export const PAGES = [
     path: { en: 'plantuml-to-word/', fr: 'fr/plantuml-vers-word/', de: 'de/plantuml-in-word/', es: 'es/plantuml-a-word/', ru: 'ru/plantuml-to-word/', zh: 'zh/plantuml-to-word/', ar: 'ar/plantuml-to-word/' },
     format: 'docx',
     faq: ['PlantUml', 'PlantUmlTypes', 'Paste', 'Private'],
+  }),
+  withText({
+    id: 'drawio-to-word',
+    source: 'drawio',
+    path: { en: 'drawio-to-word/', fr: 'fr/drawio-vers-word/', de: 'de/drawio-in-word/', es: 'es/drawio-a-word/', ru: 'ru/drawio-to-word/', zh: 'zh/drawio-to-word/', ar: 'ar/drawio-to-word/' },
+    format: 'docx',
+    faq: ['Drawio', 'DrawioKept', 'DrawioPages', 'DrawioInto', 'Private', 'Open'],
   }),
   withText({
     id: 'mermaid-to-powerpoint',

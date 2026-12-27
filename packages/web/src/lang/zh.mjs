@@ -50,6 +50,12 @@ export const messages = {
   // A draw.io file opened or dropped (ADR 0017): it becomes a Word or LibreOffice document, the editor is not touched.
   drawioReady: (name) => `${name} 是 draw.io 文件：每一页都会变成可编辑的形状，箭头保持连接。编辑器中的文本不变。`,
   drawioFailed: '无法转换该 draw.io 文件：',
+  // The draw.io → Word page: a file to choose, in place of the editor.
+  drawioChoose: '选择一个 .drawio 文件，或把它拖放到这里：文件的每一页都会变成可在 Word 或 LibreOffice 中编辑的形状。',
+  drawioChooseButton: '选择 draw.io 文件',
+  drawioTry: '用示例试一试',
+  drawioChosen: (name) => `${name} 已就绪：每一页都会变成可编辑的形状，箭头保持连接。`,
+  drawioOnly: (name) => `${name} 不是 .drawio 文件。请在 draw.io 中将图表保存为 .drawio 格式，然后选择该文件。`,
   pasteReading: '内容已作为纯文本粘贴，正在将其格式转换为 Markdown…',
   pasteDone: '粘贴的内容现已转为 Markdown。撤消（Ctrl+Z）可恢复纯文本。',
   pasteChanged: '粘贴的内容保持为纯文本：转换完成前内容已被修改。请重新粘贴以获得 Markdown。',
@@ -156,6 +162,14 @@ export const messages = {
   faqOdtA: '流程图，绘制为原生 LibreOffice 形状，移动方框时连接符仍保持连接。其他类型的 Mermaid 图表暂时不会在 .odt 中绘制：每个都会留下一条说明。文档的其余部分（标题、表格、列表、公式）照常转换。',
   faqPdfQ: '如何得到 PDF，图表清晰吗？',
   faqPdfA: '点击“保存为 PDF”：浏览器的打印窗口只显示该文档，您选择“另存为 PDF”作为目标即可。文字保持可选中，图表以矢量图形绘制，在任何缩放下都清晰。不会上传任何内容：PDF 由您自己的浏览器生成。',
+  faqDrawioQ: 'draw.io 图表能否在 Word 中变成可编辑的形状，而不是图片？',
+  faqDrawioA: '可以，这正是本页面的用途。图表导出为图片后，就无法再在 Word 中修改。在这里，每个方框都会变成 Word 形状，可以改写文字、移动或更改颜色；箭头是连接符，移动方框时仍保持连接。转换文件不需要 draw.io，编辑结果也不需要。',
+  faqDrawioKeptQ: '我的 draw.io 文件中哪些内容会保留？',
+  faqDrawioKeptA: '形状及其位置、颜色、线条和旋转，泳道和表格，连接符及其折点和箭头样式，以及文字的粗体、斜体、下划线和颜色。字号和字体不会保留。专用图标（云服务商、BPMN、逻辑门）会变成带文字的普通形状；图片和链接会被略去。每次转换后，页面都会列出所做的更改。',
+  faqDrawioPagesQ: '我的文件有多个页面，会怎样处理？',
+  faqDrawioPagesA: '所有页面依次放入同一个文档，每一页都以其名称作为标题。比纸张宽的页面会缩小以适应版面；如果文字因此小到难以阅读，会有说明提醒您。',
+  faqDrawioIntoQ: '如何把图表放进已有的文档？',
+  faqDrawioIntoA: '下载 Word 文件并打开，单击绘图的边缘将其选中，复制后粘贴到您的文档中。它仍由可编辑的形状组成。',
   catalogTitle: '其他转换',
 
   elsewhereTitle: '也可以在您常用的工具中使用',
@@ -245,6 +259,21 @@ export const pageText = {
     tagline: '粘贴 PlantUML 时序图、思维导图、WBS、甘特图、EBNF 语法图、JSON 数据图、类图、对象图、实体关系图、状态图、活动图、用例图、组件图或部署图，或打开 .puml 文件，得到一份 Word 文档，其中每个元素都是可编辑的 Word 形状。无需 Java，无需 PlantUML 服务器：一切都在浏览器中运行。',
     catalog: 'PlantUML → Word',
     catalogText: '时序图、类图、状态图、活动图、用例图、组件图和部署图变成 Word 形状。',
+  },
+  'drawio-to-word': {
+    title: 'draw.io 转 Word，生成可编辑的形状',
+    description: '免费开源的 draw.io (diagrams.net) 转 Word 工具：.drawio 文件的每一页都会变成原生、可编辑的 Word 形状，箭头保持连接，而不是图片。也支持 LibreOffice。在浏览器中运行：您的文件留在您的电脑上。',
+    titleLead: 'draw.io 转 Word，',
+    titleAccent: '生成可编辑的形状',
+    tagline: '打开 .drawio 文件，下载 Word 文档。在 Word 中改写方框里的文字并拖动它：箭头随之移动。不是图片，也不需要 draw.io。',
+    catalog: 'draw.io → Word',
+    catalogText: '.drawio 文件的每一页变成 Word 或 LibreOffice 形状。',
+    proofSmartArt: '保留颜色、折点和箭头样式，所有页面放入一个文档',
+    privacy: '您的文件留在您的电脑上。您可以验证：引擎就绪后断开网络，转换照常进行。',
+    how1Title: '选择您的 .drawio 文件',
+    how1Text: '把文件拖放到本页面，或从电脑中选择。手边没有文件？试试示例。',
+    how2Text: '本页面自行读取 draw.io 文件，把每个形状绘制为原生 Word 形状，而不是图片。随后由标准文档转换器 Pandoc 写出文档。',
+    how3Text: '单击方框即可改写文字，拖动它时箭头随之移动；像其他 Word 形状一样更改颜色。',
   },
   'mermaid-to-powerpoint': {
     title: 'Mermaid 转 PowerPoint，每个图表一张可编辑的幻灯片',
@@ -1054,4 +1083,22 @@ ${FENCE}
 
 {==自动提醒==}{>>上线前请与法务确认。<<}在客户两天未回复后发出。
 `,
+};
+
+/** The labels of the draw.io → Word page's example (drawio-example.mjs). */
+export const drawioExample = {
+  file: 'order.drawio',
+  pages: ['订单处理', '系统'],
+  received: '收到订单',
+  inStock: '有库存？',
+  yes: '是',
+  no: '否',
+  ship: '发货',
+  supplier: '向供应商订货',
+  invoice: '发票',
+  browser: '浏览器',
+  cloud: '私有云',
+  web: 'Web 服务器',
+  orders: '订单',
+  mail: '电子邮件',
 };

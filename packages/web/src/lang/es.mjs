@@ -47,6 +47,12 @@ export const messages = {
   // A draw.io file opened or dropped (ADR 0017): it becomes a Word or LibreOffice document, the editor is not touched.
   drawioReady: (name) => `${name} es un archivo draw.io: cada página se convierte en formas editables, con sus flechas conectadas. El texto del editor no cambia.`,
   drawioFailed: 'No se pudo convertir el archivo draw.io:',
+  // The draw.io → Word page: a file to choose, in place of the editor.
+  drawioChoose: 'Elija un archivo .drawio o suéltelo aquí: cada una de sus páginas se convierte en formas editables, en Word o LibreOffice.',
+  drawioChooseButton: 'Elegir un archivo draw.io',
+  drawioTry: 'Probar con un ejemplo',
+  drawioChosen: (name) => `${name} está listo: cada página se convierte en formas editables, con sus flechas conectadas.`,
+  drawioOnly: (name) => `${name} no es un archivo .drawio. En draw.io, guarde su diagrama como .drawio y elija ese archivo.`,
   pasteReading: 'Contenido pegado como texto sin formato. Su formato llega en Markdown…',
   pasteDone: 'El contenido pegado es ahora Markdown. Deshacer (Ctrl+Z) recupera el texto sin formato.',
   pasteChanged: 'El contenido pegado queda como texto sin formato: se modificó antes de terminar la conversión. Péguelo de nuevo para tenerlo en Markdown.',
@@ -153,6 +159,14 @@ export const messages = {
   faqOdtA: 'Los diagramas de flujo, como formas nativas de LibreOffice cuyos conectores siguen unidos cuando se mueve un cuadro. Los demás tipos de diagramas Mermaid aún no se dibujan en .odt: cada uno queda como una nota. El resto del documento (títulos, tablas, listas, fórmulas) se convierte como de costumbre.',
   faqPdfQ: '¿Cómo obtengo un PDF y son nítidos los diagramas?',
   faqPdfA: 'Pulse Guardar como PDF: la ventana de impresión de su navegador se abre solo con el documento y usted elige «Guardar como PDF» como destino. El texto sigue siendo seleccionable y los diagramas se dibujan como gráficos vectoriales, así que siguen nítidos con cualquier zoom. No se sube nada: es su propio navegador quien crea el PDF.',
+  faqDrawioQ: '¿Puede un diagrama de draw.io convertirse en formas editables en Word, en lugar de una imagen?',
+  faqDrawioA: 'Sí, eso es lo que hace esta página. Exportado como imagen, un diagrama ya no se puede corregir en Word. Aquí cada cuadro se convierte en una forma de Word que puede reescribir, mover o recolorear, y sus flechas son conectores que siguen unidos cuando se mueve el cuadro. No hace falta draw.io ni para convertir el archivo ni para editar el resultado.',
+  faqDrawioKeptQ: '¿Qué se conserva de mi archivo draw.io?',
+  faqDrawioKeptA: 'Las formas, su posición, sus colores, sus líneas y su rotación, los carriles y las tablas, los conectores con sus codos y puntas de flecha, y el texto con su negrita, cursiva, subrayado y color. El tamaño y el tipo de letra no se conservan. Los iconos especializados (proveedores de nube, BPMN, puertas lógicas) se convierten en formas sencillas con su texto; las imágenes y los enlaces se omiten. La página enumera lo que ha cambiado después de cada conversión.',
+  faqDrawioPagesQ: 'Mi archivo tiene varias páginas. ¿Qué pasa con ellas?',
+  faqDrawioPagesA: 'Todas van al mismo documento, una tras otra, cada una bajo un título con su nombre. Una página más ancha que el papel se reduce para que quepa, y una nota le avisa si su texto queda demasiado pequeño para leerse.',
+  faqDrawioIntoQ: '¿Cómo pongo el diagrama en un documento que ya tengo?',
+  faqDrawioIntoA: 'Descargue el archivo de Word y ábralo, haga clic en el borde del dibujo para seleccionarlo, cópielo y péguelo en su documento. Sigue compuesto de formas editables.',
   catalogTitle: 'Otras conversiones',
 
   elsewhereTitle: 'También donde ya trabaja',
@@ -242,6 +256,21 @@ export const pageText = {
     tagline: 'Pegue diagramas PlantUML de secuencia, mapas mentales, WBS, Gantt, EBNF, JSON, de clases, de objetos, de entidad-relación, de estados, de actividad, de casos de uso, de componentes o de despliegue, o abra un archivo .puml, y obtenga un documento de Word en el que cada elemento es una forma de Word editable. Sin Java ni servidor PlantUML: todo funciona en su navegador.',
     catalog: 'PlantUML → Word',
     catalogText: 'Diagramas de secuencia, clases, estados, actividad, casos de uso, componentes y despliegue como formas de Word.',
+  },
+  'drawio-to-word': {
+    title: 'draw.io a Word, como formas editables',
+    description: 'Conversor de draw.io (diagrams.net) a Word, gratuito y de código abierto: cada página de un archivo .drawio se convierte en formas de Word nativas y editables, con flechas conectadas, no en una imagen. También para LibreOffice. Funciona en su navegador: su archivo se queda en su ordenador.',
+    titleLead: 'draw.io a Word,',
+    titleAccent: 'como formas editables',
+    tagline: 'Abra un archivo .drawio y descargue un documento de Word. En Word, reescriba un cuadro y arrástrelo: sus flechas lo siguen. Sin imágenes y sin necesidad de draw.io.',
+    catalog: 'draw.io → Word',
+    catalogText: 'Cada página de un archivo .drawio como formas de Word o LibreOffice.',
+    proofSmartArt: 'Colores, codos y puntas de flecha conservados, todas las páginas en un documento',
+    privacy: 'Su archivo se queda en su ordenador. Compruébelo: cuando el motor esté listo, corte la red. La conversión sigue funcionando.',
+    how1Title: 'Elija su archivo .drawio',
+    how1Text: 'Suéltelo en esta página o elíjalo en su ordenador. ¿No tiene ninguno a mano? Pruebe el ejemplo.',
+    how2Text: 'La propia página lee el archivo draw.io y dibuja cada forma como una forma nativa de Word, no como una imagen. Después, Pandoc, el conversor de documentos de referencia, escribe el documento.',
+    how3Text: 'Haga clic en un cuadro para reescribirlo, arrástrelo y sus flechas lo siguen, cambie su color como el de cualquier otra forma de Word.',
   },
   'mermaid-to-powerpoint': {
     title: 'Mermaid a PowerPoint, una diapositiva editable por diagrama',
@@ -1054,4 +1083,22 @@ ${FENCE}
 {==El recordatorio automático==}{>>A validar con el servicio jurídico antes de la apertura.<<} sale
 tras dos días sin respuesta del cliente.
 `,
+};
+
+/** The labels of the draw.io → Word page's example (drawio-example.mjs). */
+export const drawioExample = {
+  file: 'pedido.drawio',
+  pages: ['Gestión de un pedido', 'Sistema'],
+  received: 'Pedido recibido',
+  inStock: '¿En stock?',
+  yes: 'Sí',
+  no: 'No',
+  ship: 'Enviar',
+  supplier: 'Pedir al proveedor',
+  invoice: 'Factura',
+  browser: 'Navegador',
+  cloud: 'Nube privada',
+  web: 'Servidor web',
+  orders: 'Pedidos',
+  mail: 'Correo',
 };

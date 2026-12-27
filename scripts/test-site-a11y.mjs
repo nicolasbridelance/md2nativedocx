@@ -291,7 +291,8 @@ async function treeProblems(cdp) {
     if (/^(button|link|textbox|checkbox|radio|combobox|DisclosureTriangle)$/.test(role(n)) && !name(n)) problems.push(`${role(n)} without a name`);
     if (role(n) === 'image' && !name(n)) problems.push('image without alt');
   }
-  if (await cdp.eval(`!!document.getElementById('download-button')`)) {
+  // Not on the draw.io page, whose downloads come with the file (their names are checked above like any button's).
+  if (await cdp.eval(`!!document.getElementById('download-button')?.checkVisibility() || !!document.querySelector('.layout.fold')`)) {
     // The button itself, whatever it says ("Download as Word (.docx)", "Save as PDF"…): its node in the tree.
     const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
     const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#download-button' });

@@ -8,7 +8,7 @@ on npm.
 ## Pages
 
 One converter, several ways in (`src/site-pages.mjs`): Markdown → Word (the home page), Mermaid → Word,
-PlantUML → Word, Mermaid → PowerPoint, Markdown → LibreOffice and Markdown → PDF (printed by the browser, ADR 0022),
+PlantUML → Word, draw.io → Word, Mermaid → PowerPoint, Markdown → LibreOffice and Markdown → PDF (printed by the browser, ADR 0022),
 each in seven languages: the six of the VS Code extension (English, French, German, Spanish, Russian, Simplified
 Chinese) and Arabic, at its own address
 (`mermaid-to-word/`, `fr/mermaid-vers-word/`, `de/mermaid-in-word/`, `zh/mermaid-to-word/`, `ar/mermaid-to-word/`…).
@@ -52,6 +52,10 @@ The home page shows the promise first (`src/home-showcase.mjs`, `scripts/page-pa
 real Word, PowerPoint and LibreOffice (`assets/showcase/`, made by `docs/showcase/site/`), a section for what
 Pandoc writes, and a "Try it" button per feature that loads its example into the converter, folded under the
 heading until a button unfolds it. The conversion pages keep the converter right under their heading.
+
+The draw.io → Word page (`source: 'drawio'` in `src/site-pages.mjs`) asks for a `.drawio` file in place of the editor
+(`drawioAsk` in `scripts/page-parts.mjs`) and gives a `.docx` or a `.odt`. Its example is a file of two pages, written by
+`src/drawio-example.mjs` with the labels of each language's file.
 
 A page promises only what its example gives: `npm run check:examples` converts each one in its page's
 format, and each example of the home page's "Try it" buttons in its own, with the real `pandoc.wasm` and fails

@@ -54,6 +54,12 @@ export const messages = {
   // A draw.io file opened or dropped (ADR 0017): it becomes a Word or LibreOffice document, the editor is not touched.
   drawioReady: (name) => `${name} is a draw.io file: each page becomes shapes you can edit, with their arrows attached. The text in the editor stays as it is.`,
   drawioFailed: 'The draw.io file could not be converted:',
+  // The draw.io → Word page: a file to choose, in place of the editor.
+  drawioChoose: 'Choose a .drawio file, or drop it here: each of its pages becomes shapes you can edit, in Word or LibreOffice.',
+  drawioChooseButton: 'Choose a draw.io file',
+  drawioTry: 'Try with an example',
+  drawioChosen: (name) => `${name} is ready: each page becomes shapes you can edit, with their arrows attached.`,
+  drawioOnly: (name) => `${name} is not a .drawio file. In draw.io, save your diagram as .drawio, then choose that file.`,
   pasteReading: 'Pasted as plain text. Its formatting is on its way, as Markdown…',
   pasteDone: 'The pasted content is now Markdown. Undo (Ctrl+Z) brings the plain text back.',
   pasteChanged: 'The pasted content stays plain text: it was edited before the conversion ended. Paste it again to get Markdown.',
@@ -160,6 +166,14 @@ export const messages = {
   faqOdtA: 'Flowcharts, as native LibreOffice shapes whose connectors stay attached when a box moves. The other Mermaid diagram types are not drawn in .odt yet: each is left as a note. The rest of the document (headings, tables, lists, maths) converts as usual.',
   faqPdfQ: 'How do I get a PDF, and are the diagrams sharp?',
   faqPdfA: 'Click Save as PDF: your browser’s print window opens on the document alone, and you choose “Save as PDF” as the destination. The text stays selectable and the diagrams are drawn as vector graphics, so they stay sharp at any zoom. Nothing is uploaded: your own browser makes the PDF.',
+  faqDrawioQ: 'Can a draw.io diagram become editable shapes in Word, rather than an image?',
+  faqDrawioA: 'Yes, that is what this page does. Exported as an image, a diagram can no longer be corrected in Word. Here every box becomes a Word shape you can retype, move or recolour, and its arrows are connectors that stay attached when the box moves. You do not need draw.io to convert the file, and your readers do not need it to edit the result.',
+  faqDrawioKeptQ: 'What is kept from my draw.io file?',
+  faqDrawioKeptA: 'Shapes, their position, colours, lines and rotation, swimlanes and tables, connectors with their bends and arrowheads, and text with its bold, italic, underline and colour. Font sizes and typefaces are not carried over. Specialised icons (cloud providers, BPMN, logic gates) become plain shapes with their text; pictures and links are left out. The page lists what it changed after each conversion.',
+  faqDrawioPagesQ: 'My file has several pages. What happens to them?',
+  faqDrawioPagesA: 'They all go into the same document, one after another, each under a heading with the page’s name. A page wider than the paper is scaled down to fit, and a note warns you if its text becomes too small to read.',
+  faqDrawioIntoQ: 'How do I put the diagram into a document I already have?',
+  faqDrawioIntoA: 'Download the Word file and open it, click the edge of the drawing to select it, copy it, then paste it into your document. It stays made of shapes you can edit.',
   catalogTitle: 'Other conversions',
 
   elsewhereTitle: 'Also where you already work',
@@ -249,6 +263,21 @@ export const pageText = {
     tagline: 'Paste PlantUML sequence, mind map, WBS, Gantt, EBNF, JSON, class, object, entity-relationship, state, activity, use case, component or deployment diagrams, or open a .puml file, get a Word document where every element is an editable Word shape. No Java, no PlantUML server: it all runs in your browser.',
     catalog: 'PlantUML → Word',
     catalogText: 'Sequence, class, state, activity, use case, component and deployment diagrams as Word shapes.',
+  },
+  'drawio-to-word': {
+    title: 'draw.io to Word, as editable shapes',
+    description: 'Free, open-source draw.io (diagrams.net) to Word converter: each page of a .drawio file becomes native, editable Word shapes with attached arrows, not an image. LibreOffice too. It runs in your browser: your file stays on your computer.',
+    titleLead: 'draw.io to Word,',
+    titleAccent: 'as shapes you can edit',
+    tagline: 'Open a .drawio file and download a Word document. In Word, retype a box and drag it: its arrows follow. No image, and no need for draw.io.',
+    catalog: 'draw.io → Word',
+    catalogText: 'Each page of a .drawio file as Word or LibreOffice shapes.',
+    proofSmartArt: 'Colours, bends and arrowheads kept, every page in one document',
+    privacy: 'Your file stays on your computer. Check it: once the engine is ready, turn off your network. It still converts.',
+    how1Title: 'Choose your .drawio file',
+    how1Text: 'Drop it on this page or choose it on your computer. No file at hand? Try the example.',
+    how2Text: 'The page reads the draw.io file itself and draws each shape as a native Word shape, not as a picture. Pandoc, the standard document converter, then writes the document.',
+    how3Text: 'Click a box to retype it, drag it and its arrows follow, change its colour like any other Word shape.',
   },
   'mermaid-to-powerpoint': {
     title: 'Mermaid to PowerPoint, one editable slide per diagram',
@@ -1066,4 +1095,22 @@ ${FENCE}
 {==The automatic reminder==}{>>To be checked with the legal team before opening.<<} is sent
 after two days without an answer from the customer.
 `,
+};
+
+/** The labels of the draw.io → Word page's example (drawio-example.mjs). @typedef {typeof drawioExample} DrawioExample */
+export const drawioExample = {
+  file: 'order.drawio',
+  pages: ['Order handling', 'System'],
+  received: 'Order received',
+  inStock: 'In stock?',
+  yes: 'Yes',
+  no: 'No',
+  ship: 'Ship',
+  supplier: 'Order from supplier',
+  invoice: 'Invoice',
+  browser: 'Browser',
+  cloud: 'Private cloud',
+  web: 'Web server',
+  orders: 'Orders',
+  mail: 'Email',
 };

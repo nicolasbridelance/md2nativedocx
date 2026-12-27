@@ -16,6 +16,7 @@ What it covers:
 - Flowcharts as Word shapes whose arrows stay attached when a box is moved; processes, cycles, org charts, mindmaps and timelines as SmartArt; pie, bar, line and radar charts as Word charts with Edit Data.
 - Header, footer, page numbers ("Page 2 of 4"), title page, table of contents, lists of figures and tables, citations, tracked changes and comments, from the Markdown itself.
 - Output: Word (.docx), PowerPoint (.pptx, one editable slide per diagram), LibreOffice (.odt), PDF (printed by the browser; also from the command line) and draw.io (.drawio, one page per diagram).
+- Input: Markdown, one Mermaid or PlantUML diagram, or a draw.io file (.drawio), whose pages become Word or LibreOffice shapes.
 - And back: a Word document (.docx) becomes Markdown again, its tracked changes, comments and diagrams included.
 - Free, no account, no macros; the diagrams it draws never refer to anything outside the file.
 
@@ -24,6 +25,7 @@ What it covers:
 - [Markdown to Word converter](https://md2nativedocx.com/): paste Markdown or open a file (.md, Quarto .qmd, R Markdown .Rmd, a Mermaid .mmd or PlantUML .puml diagram), download the .docx; runs in the browser.
 - [Mermaid to Word](https://md2nativedocx.com/mermaid-to-word/): one diagram as editable Word shapes, downloaded or copied into an open document.
 - [PlantUML to Word](https://md2nativedocx.com/plantuml-to-word/)
+- [draw.io to Word](https://md2nativedocx.com/drawio-to-word/): a .drawio (diagrams.net) file, each page as editable Word or LibreOffice shapes with attached connectors, not a picture; draw.io is not needed.
 - [Mermaid to PowerPoint](https://md2nativedocx.com/mermaid-to-powerpoint/)
 - [Markdown to LibreOffice (.odt)](https://md2nativedocx.com/markdown-to-libreoffice/)
 - [Markdown to PDF](https://md2nativedocx.com/markdown-to-pdf/): through the browser's print window, diagrams as sharp vector graphics

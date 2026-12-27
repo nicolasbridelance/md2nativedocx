@@ -80,6 +80,7 @@
         <input type="file" id="docx-input" accept=".docx" hidden>
       </section>
 
+{{drawioAsk}}
       <section class="editor-panel" id="editor-panel" aria-labelledby="editor-label">
         <div class="editor-bar">
           <label id="editor-label" for="markdown" data-text="editorLabel"></label>
@@ -109,23 +110,13 @@
         </div>
         <p class="preview-note" data-text="previewNote"></p>
         <p class="editor-meta"><span id="source-name"></span><span id="char-count"></span></p>
-        <!-- A Word document read into the editor, or a draw.io file to convert: what happened, what changed on the way, its pictures to save, and the choice to go on above 50 MB. -->
         <!-- The pictures the Markdown names: those missing, those dropped (pictures.mjs). -->
         <div class="docx-note" id="pictures-note" role="status" aria-live="polite" hidden>
           <p class="status" id="pictures-text"></p>
           <button type="button" class="secondary" id="pictures-add" data-text="picturesAdd" hidden></button>
           <input type="file" id="pictures-input" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" multiple hidden>
         </div>
-        <div class="docx-note" id="docx-note" role="status" aria-live="polite" hidden>
-          <p class="status" id="docx-status"></p>
-          <ul id="docx-notes" hidden></ul>
-          <!-- The Markdown as it stands in the editor: a .md, or a .zip with the document's pictures beside it. -->
-          <button type="button" class="secondary" id="docx-save" hidden></button>
-          <button type="button" class="secondary" id="docx-anyway" data-text="docxOpenAnyway" hidden></button>
-          <!-- A draw.io file (ADR 0017): not text to edit, so its two documents are offered here. -->
-          <button type="button" class="secondary" id="drawio-docx" hidden></button>
-          <button type="button" class="secondary" id="drawio-odt" hidden></button>
-        </div>
+{{editorNote}}
       </section>
 
       <aside class="side">

@@ -93,6 +93,15 @@ export function tryExamplesOf(id) {
 }
 
 /**
+ * The labels of the draw.io → Word page's example (drawio-example.mjs) in one language.
+ * @param {Language} lang
+ * @returns {import('./lang/en.mjs').DrawioExample}
+ */
+export function drawioExampleOf(lang) {
+  return FILES[lang].drawioExample;
+}
+
+/**
  * The home page's showcase text (home-showcase.mjs) in one language.
  * @param {Language} lang
  * @returns {import('./lang/en.mjs').HomeText}

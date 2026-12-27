@@ -47,6 +47,12 @@ export const messages = {
   // A draw.io file opened or dropped (ADR 0017): it becomes a Word or LibreOffice document, the editor is not touched.
   drawioReady: (name) => `${name} ist eine draw.io-Datei: Jede Seite wird zu bearbeitbaren Formen mit verbundenen Pfeilen. Der Text im Editor bleibt unverändert.`,
   drawioFailed: 'Die draw.io-Datei konnte nicht umgewandelt werden:',
+  // The draw.io → Word page: a file to choose, in place of the editor.
+  drawioChoose: 'Wählen Sie eine .drawio-Datei oder legen Sie sie hier ab: Jede ihrer Seiten wird zu bearbeitbaren Formen, in Word oder LibreOffice.',
+  drawioChooseButton: 'draw.io-Datei auswählen',
+  drawioTry: 'Mit einem Beispiel ausprobieren',
+  drawioChosen: (name) => `${name} ist bereit: Jede Seite wird zu bearbeitbaren Formen mit verbundenen Pfeilen.`,
+  drawioOnly: (name) => `${name} ist keine .drawio-Datei. Speichern Sie Ihr Diagramm in draw.io als .drawio und wählen Sie dann diese Datei.`,
   pasteReading: 'Inhalt als reiner Text eingefügt. Seine Formatierung folgt als Markdown…',
   pasteDone: 'Der eingefügte Inhalt ist jetzt Markdown. Rückgängig (Strg+Z) stellt den reinen Text wieder her.',
   pasteChanged: 'Der eingefügte Inhalt bleibt reiner Text: Er wurde vor dem Ende der Umwandlung geändert. Fügen Sie ihn erneut ein, um Markdown zu erhalten.',
@@ -153,6 +159,14 @@ export const messages = {
   faqOdtA: 'Flussdiagramme, als native LibreOffice-Formen, deren Verbinder beim Verschieben eines Felds verbunden bleiben. Die anderen Mermaid-Diagrammtypen werden in .odt noch nicht gezeichnet: An ihrer Stelle steht jeweils ein Hinweis. Der Rest des Dokuments (Überschriften, Tabellen, Listen, Formeln) wird wie gewohnt konvertiert.',
   faqPdfQ: 'Wie erhalte ich ein PDF, und sind die Diagramme scharf?',
   faqPdfA: 'Klicken Sie auf Als PDF speichern: Das Druckfenster Ihres Browsers öffnet sich nur mit dem Dokument, und Sie wählen „Als PDF speichern“ als Ziel. Der Text bleibt markierbar, die Diagramme sind Vektorgrafiken und bleiben bei jedem Zoom scharf. Nichts wird hochgeladen: Ihr eigener Browser erzeugt das PDF.',
+  faqDrawioQ: 'Kann ein draw.io-Diagramm in Word zu bearbeitbaren Formen werden statt zu einem Bild?',
+  faqDrawioA: 'Ja, genau das macht diese Seite. Als Bild exportiert lässt sich ein Diagramm in Word nicht mehr korrigieren. Hier wird jedes Feld zu einer Word-Form, die Sie neu beschriften, verschieben oder umfärben, und seine Pfeile sind Verbinder, die beim Verschieben verbunden bleiben. draw.io brauchen weder Sie zum Umwandeln noch Ihre Leser zum Bearbeiten.',
+  faqDrawioKeptQ: 'Was bleibt von meiner draw.io-Datei erhalten?',
+  faqDrawioKeptA: 'Formen mit Position, Farben, Linien und Drehung, Swimlanes und Tabellen, Verbinder mit ihren Knicken und Pfeilspitzen sowie Text mit Fett, Kursiv, Unterstreichung und Farbe. Schriftgrößen und Schriftarten werden nicht übernommen. Spezielle Symbole (Cloud-Anbieter, BPMN, Logikgatter) werden zu einfachen Formen mit ihrem Text; Bilder und Links entfallen. Nach jeder Umwandlung listet die Seite auf, was sie geändert hat.',
+  faqDrawioPagesQ: 'Meine Datei hat mehrere Seiten. Was passiert damit?',
+  faqDrawioPagesA: 'Sie kommen alle nacheinander in dasselbe Dokument, jede unter einer Überschrift mit ihrem Namen. Eine Seite, die breiter als das Papier ist, wird verkleinert, und ein Hinweis warnt Sie, wenn ihr Text dadurch zu klein zum Lesen wird.',
+  faqDrawioIntoQ: 'Wie bringe ich das Diagramm in ein vorhandenes Dokument?',
+  faqDrawioIntoA: 'Laden Sie die Word-Datei herunter und öffnen Sie sie, klicken Sie auf den Rand der Zeichnung, um sie auszuwählen, kopieren Sie sie und fügen Sie sie in Ihr Dokument ein. Sie besteht weiterhin aus bearbeitbaren Formen.',
   catalogTitle: 'Weitere Konvertierungen',
 
   elsewhereTitle: 'Auch dort, wo Sie schon arbeiten',
@@ -242,6 +256,21 @@ export const pageText = {
     tagline: 'Fügen Sie PlantUML-Sequenz-, Mindmap-, WBS-, Gantt-, EBNF-, JSON-, Klassen-, Objekt-, ER-, Zustands-, Aktivitäts-, Anwendungsfall-, Komponenten- oder Verteilungsdiagramme ein oder öffnen Sie eine .puml-Datei, und erhalten Sie ein Word-Dokument, in dem jedes Element eine bearbeitbare Word-Form ist. Ohne Java, ohne PlantUML-Server: Alles läuft in Ihrem Browser.',
     catalog: 'PlantUML → Word',
     catalogText: 'Sequenz-, Klassen-, Zustands-, Aktivitäts-, Anwendungsfall-, Komponenten- und Verteilungsdiagramme als Word-Formen.',
+  },
+  'drawio-to-word': {
+    title: 'draw.io in Word, als bearbeitbare Formen',
+    description: 'Kostenloser Open-Source-Konverter von draw.io (diagrams.net) in Word: Jede Seite einer .drawio-Datei wird zu nativen, bearbeitbaren Word-Formen mit verbundenen Pfeilen, nicht zu einem Bild. Auch für LibreOffice. Er läuft im Browser: Ihre Datei bleibt auf Ihrem Computer.',
+    titleLead: 'draw.io in Word,',
+    titleAccent: 'als bearbeitbare Formen',
+    tagline: 'Öffnen Sie eine .drawio-Datei und laden Sie ein Word-Dokument herunter. Beschriften Sie in Word ein Feld neu und ziehen Sie es: Seine Pfeile folgen. Kein Bild, und draw.io ist nicht nötig.',
+    catalog: 'draw.io → Word',
+    catalogText: 'Jede Seite einer .drawio-Datei als Word- oder LibreOffice-Formen.',
+    proofSmartArt: 'Farben, Knicke und Pfeilspitzen bleiben erhalten, alle Seiten in einem Dokument',
+    privacy: 'Ihre Datei bleibt auf Ihrem Computer. Prüfen Sie es: Trennen Sie das Netzwerk, sobald die Engine bereit ist. Die Konvertierung läuft weiter.',
+    how1Title: '.drawio-Datei auswählen',
+    how1Text: 'Legen Sie sie auf dieser Seite ab oder wählen Sie sie auf Ihrem Computer aus. Keine Datei zur Hand? Probieren Sie das Beispiel.',
+    how2Text: 'Die Seite liest die draw.io-Datei selbst und zeichnet jede Form als native Word-Form, nicht als Bild. Pandoc, der Standard-Dokumentkonverter, schreibt anschließend das Dokument.',
+    how3Text: 'Klicken Sie auf ein Feld, um es neu zu beschriften, ziehen Sie es und seine Pfeile folgen, ändern Sie seine Farbe wie bei jeder anderen Word-Form.',
   },
   'mermaid-to-powerpoint': {
     title: 'Mermaid in PowerPoint, eine bearbeitbare Folie pro Diagramm',
@@ -1054,4 +1083,22 @@ ${FENCE}
 {==Die automatische Erinnerung==}{>>Vor dem Start mit der Rechtsabteilung klären.<<} geht nach
 zwei Tagen ohne Antwort des Kunden hinaus.
 `,
+};
+
+/** The labels of the draw.io → Word page's example (drawio-example.mjs). */
+export const drawioExample = {
+  file: 'bestellung.drawio',
+  pages: ['Bestellabwicklung', 'System'],
+  received: 'Bestellung eingegangen',
+  inStock: 'Auf Lager?',
+  yes: 'Ja',
+  no: 'Nein',
+  ship: 'Versenden',
+  supplier: 'Beim Lieferanten bestellen',
+  invoice: 'Rechnung',
+  browser: 'Browser',
+  cloud: 'Private Cloud',
+  web: 'Webserver',
+  orders: 'Bestellungen',
+  mail: 'E-Mail',
 };

@@ -27,13 +27,70 @@ ${getIt}
 }
 
 /**
- * A conversion page's picture: Mermaid source becoming a Word page whose shapes can be selected and edited.
- * Colours come from styles.css (classes only: the CSP allows no inline style).
- * @param {string} code1 The source's first line, escaped.
- * @param {string} code2 Its second line, escaped.
+ * What happened to the Word document or the draw.io file just opened (main.mjs, showWordNote): under the editor, or in the
+ * draw.io page's panel, whose first download is then the page's main button.
+ * @param {{ drawioFirst?: boolean }} [options]
  */
-export function converterArt(code1, code2) {
-  return `      <!-- Mermaid source becoming a Word page whose shapes can be selected and edited. Colours come from
+export function fileNote({ drawioFirst = false } = {}) {
+  const main = drawioFirst ? 'primary' : 'secondary';
+  return `        <!-- A Word document read into the editor, or a draw.io file to convert: what happened, what changed on the way, its pictures to save, and the choice to go on above 50 MB. -->
+        <div class="docx-note" id="docx-note" role="status" aria-live="polite" hidden>
+          <p class="status" id="docx-status"></p>
+          <ul id="docx-notes" hidden></ul>
+          <!-- The Markdown as it stands in the editor: a .md, or a .zip with the document's pictures beside it. -->
+          <button type="button" class="secondary" id="docx-save" hidden></button>
+          <button type="button" class="secondary" id="docx-anyway" data-text="docxOpenAnyway" hidden></button>
+          <!-- A draw.io file (ADR 0017): not text to edit, so its two documents are offered here. -->
+          <button type="button" class="${main}" id="drawio-docx" hidden></button>
+          <button type="button" class="secondary" id="drawio-odt" hidden></button>
+        </div>`;
+}
+
+/**
+ * The draw.io page's panel, in place of the editor (styles.css, ".layout.drawing"): the file to choose or drop, an example,
+ * and the way to the converter for whoever has Markdown.
+ * @param {string} title The page's name in the list of conversions, escaped.
+ * @param {string} converter The converter's address on the home page.
+ */
+export function drawioAsk(title, converter) {
+  return `      <section class="drawio-ask" id="drawio-ask" aria-labelledby="drawio-ask-title">
+        <h2 id="drawio-ask-title"><bdi dir="ltr">${title}</bdi></h2>
+        <p data-text="drawioChoose"></p>
+        <div class="drawio-actions">
+          <button type="button" class="primary" id="drawio-choose" data-text="drawioChooseButton"></button>
+          <button type="button" class="secondary" id="drawio-try" data-text="drawioTry"></button>
+        </div>
+        <input type="file" id="drawio-input" accept=".drawio" hidden>
+${fileNote({ drawioFirst: true })}
+        <a class="link-button" href="${converter}" data-text="docxBack"></a>
+      </section>
+`;
+}
+
+/** The source of the picture on the pages that start from a text: a Mermaid block. @param {string} code1 @param {string} code2 */
+const mermaidSource = (code1, code2) => `          <text class="art-code-name" x="16" y="172">report.md</text>
+          <text class="art-code-text dim" x="16" y="198">\`\`\`mermaid</text>
+          <text class="art-code-text" x="16" y="215">flowchart TD</text>
+          <text class="art-code-text" x="16" y="232">${code1}</text>
+          <text class="art-code-text" x="16" y="249">${code2}</text>
+          <text class="art-code-text dim" x="16" y="266">\`\`\`</text>`;
+
+/** The source of the picture on the draw.io page: the same three shapes on a drawing's canvas. */
+const DRAWIO_SOURCE = `          <text class="art-code-name" x="16" y="172">report.drawio</text>
+          <rect class="art-page" x="12" y="183" width="190" height="91" rx="6"/>
+          <rect class="art-node" x="22" y="217" width="40" height="24" rx="4"/>
+          <path class="art-edge" d="M62 229 H80" marker-end="url(#art-tip)"/>
+          <polygon class="art-node decision" points="107,208 131,229 107,250 83,229"/>
+          <path class="art-edge" d="M131 229 H149" marker-end="url(#art-tip)"/>
+          <rect class="art-node" x="152" y="217" width="40" height="24" rx="4"/>`;
+
+/**
+ * A conversion page's picture: its source , a Mermaid block or a draw.io file, becoming a Word page whose shapes can be selected
+ * and edited. Colours come from styles.css (classes only: the CSP allows no inline style).
+ * @param {{ drawio: true } | { drawio?: false, code1: string, code2: string }} source The Mermaid block's two lines, escaped.
+ */
+export function converterArt(source) {
+  return `      <!-- The source becoming a Word page whose shapes can be selected and edited. Colours come from
            styles.css (classes only: the CSP allows no inline style). -->
       <figure class="hero-art" aria-hidden="true">
         <svg viewBox="0 0 460 316" width="460" height="316" focusable="false">
@@ -74,12 +131,7 @@ export function converterArt(code1, code2) {
           <path class="art-flow" d="M150 146 C 150 106, 220 104, 292 104" marker-end="url(#art-flow-tip)"/>
 
           <rect class="art-code" x="0" y="150" width="214" height="136" rx="12"/>
-          <text class="art-code-name" x="16" y="172">report.md</text>
-          <text class="art-code-text dim" x="16" y="198">\`\`\`mermaid</text>
-          <text class="art-code-text" x="16" y="215">flowchart TD</text>
-          <text class="art-code-text" x="16" y="232">${code1}</text>
-          <text class="art-code-text" x="16" y="249">${code2}</text>
-          <text class="art-code-text dim" x="16" y="266">\`\`\`</text>
+${source.drawio ? DRAWIO_SOURCE : mermaidSource(source.code1, source.code2)}
         </svg>
       </figure>`;
 }

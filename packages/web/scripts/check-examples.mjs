@@ -14,6 +14,8 @@ import { EXAMPLES } from '../src/examples.mjs';
 import { PAGES, LANGUAGES } from '../src/site-pages.mjs';
 import { TRIES } from '../src/home-showcase.mjs';
 import { SAMPLES, exampleMenu } from '../src/samples.mjs';
+import { drawioExample } from '../src/drawio-example.mjs';
+import { drawioExampleOf } from '../src/i18n.mjs';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const out = process.argv[2];
@@ -44,7 +46,7 @@ async function visibleText(format, document) {
 // page's "Try it" buttons load (home-showcase.mjs), then each
 // sample document, in both formats of the pages that draw them.
 const cases = [
-  ...PAGES.map((page) => ({ id: page.id, format: page.format === 'pdf' ? 'docx' : page.format ?? 'docx', examples: EXAMPLES[page.id] })),
+  ...PAGES.filter((page) => page.source !== 'drawio').map((page) => ({ id: page.id, format: page.format === 'pdf' ? 'docx' : page.format ?? 'docx', examples: EXAMPLES[page.id] })),
   ...Object.entries(TRIES).map(([id, t]) => ({ id: `try-${id}`, format: t.format ?? 'docx', examples: t.examples })),
   ...SAMPLES.en.flatMap((_, n) =>
     ['docx', 'pptx'].map((format) => ({ id: `sample-${n + 1}`, format, examples: Object.fromEntries(LANGUAGES.map((l) => [l, SAMPLES[l][n]])) })),
@@ -70,6 +72,22 @@ for (const { id, format, examples } of cases) {
     console.log(`${problems.length ? 'FAIL' : 'ok  '} ${id} (${lang}, .${format})${problems.length ? `: ${problems.join('; ')}` : ''}`);
     failures += problems.length ? 1 : 0;
     if (out) writeFileSync(`${out}/${id}.${lang}.${format}`, result.document);
+  }
+}
+// The draw.io page's example, a file, in the two formats the page offers: its two pages drawn, each label there.
+for (const lang of ONLY ?? LANGUAGES) {
+  const { file, pages, ...labels } = drawioExampleOf(lang);
+  for (const format of ['docx', 'odt']) {
+    const result = await convert({ drawio: new TextEncoder().encode(drawioExample(lang).xml) }, { format });
+    const text = await visibleText(format, result.document);
+    const problems = [];
+    if (result.diagrams !== pages.length) problems.push(`${result.diagrams} of ${pages.length} pages drawn`);
+    if (result.warnings.length) problems.push(`warnings: ${result.warnings.join(' | ')}`);
+    const missing = [...pages, ...Object.values(labels)].filter((label) => !text.includes(label));
+    if (missing.length) problems.push(`missing: ${missing.join(', ')}`);
+    console.log(`${problems.length ? 'FAIL' : 'ok  '} drawio-to-word (${lang}, .${format})${problems.length ? `: ${problems.join('; ')}` : ''}`);
+    failures += problems.length ? 1 : 0;
+    if (out) writeFileSync(`${out}/drawio-to-word.${lang}.${format}`, result.document);
   }
 }
 if (failures) process.exit(1);

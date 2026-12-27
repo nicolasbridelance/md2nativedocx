@@ -8,7 +8,7 @@ import { LANGUAGES, PAGES, rootFrom } from '../src/site-pages.mjs';
 import { TOOLS } from '../src/tools.mjs';
 import { TEXT_PAGES } from '../src/text-pages.mjs';
 import { assistantArt, terminalArt, wordAddInArt } from './tool-art.mjs';
-import { converterArt, converterHeroBody, homeHeroBody, homeHeroShot, homeShowcase, howBand, videoBand, videoOf } from './page-parts.mjs';
+import { converterArt, converterHeroBody, drawioAsk, fileNote, homeHeroBody, homeHeroShot, homeShowcase, howBand, videoBand, videoOf } from './page-parts.mjs';
 
 /** @typedef {import('../src/site-pages.mjs').Page} Page */
 /** @typedef {import('../src/site-pages.mjs').Language} Language */
@@ -132,6 +132,7 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion, pando
   const root = rootFrom(path);
   const href = (/** @type {string} */ target) => (root + target) || './';
   const home = page === PAGES[0];
+  const drawio = page.source === 'drawio';
 
   const questions = page.faq.map((key) => {
     const q = t[/** @type {keyof typeof t} */ (`faq${key}Q`)];
@@ -172,8 +173,11 @@ export function renderPage(template, page, lang, { siteUrl, pandocVersion, pando
       // The drawing's Mermaid source, with the words of its boxes.
       heroVisual: home
         ? homeHeroShot(lang, root, escapeHtml)
-        : converterArt(escapeHtml(`  A[${t.heroDraft}] --> B{${t.heroReview}}`), escapeHtml(`  B --> C[${t.heroPublish}]`)),
-      layoutClass: home ? ' fold' : '',
+        : converterArt(drawio ? { drawio } : { code1: escapeHtml(`  A[${t.heroDraft}] --> B{${t.heroReview}}`), code2: escapeHtml(`  B --> C[${t.heroPublish}]`) }),
+      layoutClass: home ? ' fold' : drawio ? ' drawing' : '',
+      // The note about an opened file has one place: under the editor, or in the draw.io page's own panel.
+      editorNote: drawio ? '' : fileNote(),
+      drawioAsk: drawio ? drawioAsk(escapeHtml(t.catalog), `${href(PAGES[0]?.path[lang] ?? '')}#convert`) : '',
       video: videoBand(page.id, lang, root),
       showcase: home ? homeShowcase(lang, root, escapeHtml) : howBand(),
       downloadLabel: escapeHtml(t.downloadAs[page.format ?? 'docx']),
