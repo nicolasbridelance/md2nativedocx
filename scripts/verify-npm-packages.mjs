@@ -45,6 +45,11 @@ try {
   writeFileSync(join(cleanroomDir, 'package.json'), '{"name":"cleanroom","private":true}\n');
   execFileSync('npm', ['install', '--no-audit', '--no-fund', ...tarballs], { cwd: cleanroomDir, stdio: 'inherit' });
 
+  // Without it the filter falls back to bin/, which works but costs about a second per diagram on Windows.
+  if (!existsSync(join(cleanroomDir, 'node_modules', '@md2nativedocx', 'pandoc-filter', 'dist', 'md2nativedocx-core.mjs'))) {
+    throw new Error('The installed @md2nativedocx/pandoc-filter has no bundled core bridge (dist/md2nativedocx-core.mjs).');
+  }
+
   console.log('verify-npm-packages: running the installed CLI end to end...');
   const mdPath = join(cleanroomDir, 'smoke.md');
   const docxPath = join(cleanroomDir, 'smoke.docx');

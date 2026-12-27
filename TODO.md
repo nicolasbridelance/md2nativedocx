@@ -210,8 +210,6 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   5. diagramme que le moteur ne sait pas dessiner (carte de Wardley vide) : sa source n'est pas gardée.
   À vérifier aussi : que chaque perte est annoncée (principe 1 de VISION.md), le rapport ne le dit pas.
 - [ ] **Page du périmètre** sur le site et dans `docs/coverage.md` : ce qui revient à l'identique, ce qui est toléré.
-- [ ] **CLI publiée sur npm : 1,3 s perdue par diagramme** (mesuré le 2026-12-27 sous Windows) : le pont relit les 200
-  modules de `core` à chaque diagramme. Regroupé en un fichier, comme dans l'extension et le plugin : 0,25 s au lieu de 1,5 s.
 - [ ] **Titre et promesse de l'accueil**, sept langues (arabe compris) : *Markdown ⇄ Word, sans rien perdre* (décidé le
   2026-12-16), adossé au test ci-dessus et à la page du périmètre ; d'ici là, *Le même document, en Markdown
   et en Word*. Les diagrammes modifiables en preuve dans le sous-titre, juste sous le titre. Garder la requête

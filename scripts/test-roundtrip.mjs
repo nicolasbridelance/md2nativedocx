@@ -31,6 +31,7 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isMainThread, parentPort, Worker } from 'node:worker_threads';
+import { bundleBridge } from '../packages/pandoc-filter/scripts/bundle-bridge.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const corpus = join(root, 'test-corpus', 'roundtrip');
@@ -203,21 +204,6 @@ function runAll(cases) {
   });
 }
 
-/**
- * The bridge the filter starts once per diagram, bundled into one file for this run: the same code, without the two
- * hundred modules Node would load again for every one of the thousand diagrams drawn here.
- * @param {string} dir
- */
-async function bundledBridge(dir) {
-  const { build } = await import('esbuild');
-  const outfile = join(dir, 'md2nativedocx-core.mjs');
-  await build({
-    entryPoints: [join(root, 'packages', 'pandoc-filter', 'bin', 'md2nativedocx-core.mjs')],
-    outfile, absWorkingDir: root, bundle: true, platform: 'node', format: 'esm', target: 'node18', logLevel: 'error',
-  });
-  return outfile;
-}
-
 // --- The declared scope and the report ------------------------------------------------------------------
 
 const expectedPath = join(corpus, 'expected.json');
@@ -286,7 +272,9 @@ if (isMainThread) {
   /** @type {Map<string, Result>} */
   let results;
   try {
-    process.env.PANDOC_FILTER_CORE = await bundledBridge(dir);
+    // One file for the bridge, as in the npm package: about a thousand diagrams are drawn here.
+    process.env.PANDOC_FILTER_CORE = join(dir, 'md2nativedocx-core.mjs');
+    await bundleBridge(process.env.PANDOC_FILTER_CORE);
     results = await runAll(cases);
   } finally {
     rmSync(dir, { recursive: true, force: true });

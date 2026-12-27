@@ -37,7 +37,8 @@ No library under a copyleft license (GPL, AGPL, LGPL) is included in any channel
 
 **Notices.** The npm packages are installed by npm with each dependency's own `LICENSE` file. Where this
 project bundles third-party code into its own files, the build writes the notices next to it:
-`dist/licenses/` inside the `.vsix`, and
+`dist/licenses/` inside the `.vsix`, `dist/THIRD_PARTY_NOTICES.txt` inside the npm packages
+`@md2nativedocx/cli` and `@md2nativedocx/pandoc-filter`, and
 [`THIRD_PARTY_NOTICES.txt`](https://md2nativedocx.com/THIRD_PARTY_NOTICES.txt) on
 the site, linked from the page footer. Those files are generated from what the build really bundled
 (`scripts/third-party-licenses.mjs`), and the build fails if a bundled package has a license outside MIT,
@@ -129,7 +130,7 @@ Generated files are written where the user asks and nowhere else. The MCP server
 |---|---|
 | Project license, legal text | [`LICENSE`](../../LICENSE) |
 | Licenses of an npm package's dependencies | In an empty folder: `npm install @md2nativedocx/mcp` (or `cli`), then any license scanner, for example `npx license-checker --summary` |
-| Notices of bundled code | `dist/licenses/` in the `.vsix` (a zip file); `THIRD_PARTY_NOTICES.txt` on the site |
+| Notices of bundled code | `dist/licenses/` in the `.vsix` (a zip file); `dist/THIRD_PARTY_NOTICES.txt` in the npm packages `cli` and `pandoc-filter`; `THIRD_PARTY_NOTICES.txt` on the site |
 | Pandoc and .NET runtime notices (extension) | [`packages/vscode-extension/THIRD_PARTY_NOTICES.md`](../../packages/vscode-extension/THIRD_PARTY_NOTICES.md) |
 | Pinned Pandoc release of the site, and its hash | [`packages/web/src/pandoc-release.mjs`](../../packages/web/src/pandoc-release.mjs) |
 | Network calls in the code | `grep -rn -e "fetch(" -e "https.get(" -e "https.request(" -e "openExternal" packages/*/src` |

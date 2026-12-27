@@ -5,8 +5,8 @@
 //
 // The list is read from what the build really included (esbuild's metafile, the validator's deps.json), never
 // kept by hand: a dependency added later gets its notice, or fails the build if its license is not one the
-// project accepts. Packages published to npm are not concerned: npm installs each dependency with its own
-// LICENSE file.
+// project accepts. In the packages published to npm, only the bundled files are concerned (the CLI's PDF engine, the
+// filter's core bridge): npm installs each dependency with its own LICENSE file.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 

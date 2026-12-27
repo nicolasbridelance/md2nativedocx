@@ -32,9 +32,12 @@
     "citations.lua",
     "equations.lua",
     "codeblocks.lua",
-    "bin"
+    "bin",
+    "dist"
   ],
   "scripts": {
+    "prepack": "node scripts/bundle-bridge.mjs",
+    "postpack": "node scripts/bundle-bridge.mjs --clean",
     "build": "echo \"pandoc-filter: no build step (Lua + JS bridge)\"",
     "typecheck": "echo \"pandoc-filter: no typecheck step\"",
     "test": "node --test test/*.test.mjs",
@@ -43,5 +46,8 @@
   },
   "dependencies": {
     "@md2nativedocx/core": "0.16.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

@@ -18,11 +18,21 @@
 --     OOXML relationship); the core guarantees this.
 --
 -- The path to the core bridge binary is configurable via the PANDOC_FILTER_CORE
--- environment variable, defaulting to the sibling bin/ script.
+-- environment variable. By default it is dist/md2nativedocx-core.mjs, the same
+-- script with the core inside, which starts several times faster and exists
+-- only in the npm package (scripts/bundle-bridge.mjs); else the sibling bin/
+-- script.
 
-local core_bin = os.getenv('PANDOC_FILTER_CORE')
-  or (debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or '')
-    .. 'bin/md2nativedocx-core.mjs'
+local function default_core_bin()
+  local here = debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or ''
+  local bundled = here .. 'dist/md2nativedocx-core.mjs'
+  local file = io.open(bundled, 'r')
+  if not file then return here .. 'bin/md2nativedocx-core.mjs' end
+  file:close()
+  return bundled
+end
+
+local core_bin = os.getenv('PANDOC_FILTER_CORE') or default_core_bin()
 
 local is_windows = package.config:sub(1, 1) == '\\'
 
