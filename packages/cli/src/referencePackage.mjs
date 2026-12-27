@@ -460,12 +460,12 @@ export function patchReferencePackage(pkg, rawOptions = {}) {
 }
 
 /**
- * Height kept free above a page-tall diagram (0.75in), as core's default drawing area does
+ * Height kept free above a page-tall diagram (0.9in), as core's default drawing area does
  * (`DEFAULT_MAX_DRAWING_CY` in `packages/core/src/translator/canvas.ts`, where the measurement is noted):
  * a heading keeps with the next paragraph, and with no room left Word and LibreOffice leave it alone at
  * the bottom of the previous page.
  */
-const HEADING_ROOM_EMU = 685800;
+const HEADING_ROOM_EMU = 822960;
 
 /**
  * Usable page area in EMU for `TranslateOptions.maxDrawingCx`/`maxDrawingCy`

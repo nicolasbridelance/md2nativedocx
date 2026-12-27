@@ -113,7 +113,7 @@ function assertConformantDocx(docxPath, name) {
   // less 0.75in leaves a heading above it alone on the previous page (core's DEFAULT_MAX_DRAWING_CY).
   for (const [, cx, cy] of xml.matchAll(/<wp:extent cx="(\d+)" cy="(\d+)"\/>/g)) {
     assert.ok(Number(cx) <= 5943600, `${ctx}: extent cx ${cx} exceeds the usable page width`);
-    assert.ok(Number(cy) <= 8229600 - 685800, `${ctx}: extent cy ${cy} leaves no room for a heading`);
+    assert.ok(Number(cy) <= 8229600 - 822960, `${ctx}: extent cy ${cy} leaves no room for a heading`);
   }
 
   // No external OOXML relationship (rule #3).

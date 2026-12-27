@@ -111,6 +111,16 @@ test('a drawn diagram takes the captioned-figure paragraph style, its caption th
   assert.match(xml, /<w:pStyle w:val="ImageCaption" \/><\/w:pPr><w:bookmarkStart/);
 });
 
+test('a diagram without a caption takes the figure style, its title with it; other raw Word XML is left alone', () => {
+  const plain = convert('# H\n\n```mermaid\ngraph LR\n  A --> B\n```\n', 'docx', fullFilter).xml;
+  assert.match(plain, /<w:p [^>]*><w:pPr><w:pStyle w:val="Figure"\/><\/w:pPr>\s*<w:r>\s*<w:drawing>/);
+  const titled = convert('```mermaid\n---\ntitle: T\n---\ngraph LR\n  A --> B\n```\n', 'docx', fullFilter).xml;
+  assert.match(titled, /<w:pPr><w:pStyle w:val="Figure"\/><w:keepNext\/><\/w:pPr><w:r><w:rPr><w:b\/>/);
+  assert.equal(titled.match(/<w:pStyle w:val="Figure"\/>/g)?.length, 2);
+  const breakXml = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+  assert.ok(convert('A\n\n```{=openxml}\n' + breakXml + '\n```\n\nB\n').xml.includes(breakXml));
+});
+
 test('hostile caption text is escaped by Pandoc, and a label never enters the XML (rule 2)', () => {
   // A caption attribute is read as Markdown, where a tag would be raw HTML (dropped from a .docx): bare characters.
   const md = '```{.mermaid #fig:x caption="a & b < c > \'d\'"}\nnot a diagram\n```\n\n![\\<w:p\\> & x](x.png){#fig:y}\n';

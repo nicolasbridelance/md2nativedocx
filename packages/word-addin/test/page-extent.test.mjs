@@ -12,7 +12,7 @@ test('same area as the CLI for the same page: A4 with normal margins', () => {
 
 test('Letter with 1 in margins gives the core default (468 pt wide)', () => {
   const extent = drawingExtentFromPageSetup({ pageWidth: 612, pageHeight: 792, leftMargin: 72, rightMargin: 72, topMargin: 72, bottomMargin: 72 });
-  assert.deepEqual(extent, { cx: 5943600, cy: 8229600 - 685800 });
+  assert.deepEqual(extent, { cx: 5943600, cy: 8229600 - 822960 });
 });
 
 test('a French Word default page (A4, 2.5 cm margins) is narrower than the core default', () => {
@@ -24,8 +24,8 @@ test('a French Word default page (A4, 2.5 cm margins) is narrower than the core 
 
 test('a side gutter narrows the area, a top gutter shortens it', () => {
   const page = { pageWidth: 600, pageHeight: 800, leftMargin: 50, rightMargin: 50, topMargin: 50, bottomMargin: 50, gutter: 20 };
-  assert.deepEqual(drawingExtentFromPageSetup({ ...page, gutterPosition: 'Left' }), { cx: 480 * 12700, cy: 700 * 12700 - 685800 });
-  assert.deepEqual(drawingExtentFromPageSetup({ ...page, gutterPosition: 'Top' }), { cx: 500 * 12700, cy: 680 * 12700 - 685800 });
+  assert.deepEqual(drawingExtentFromPageSetup({ ...page, gutterPosition: 'Left' }), { cx: 480 * 12700, cy: 700 * 12700 - 822960 });
+  assert.deepEqual(drawingExtentFromPageSetup({ ...page, gutterPosition: 'Top' }), { cx: 500 * 12700, cy: 680 * 12700 - 822960 });
 });
 
 test('missing, non-numeric or impossible values keep the core default (null)', () => {
@@ -41,11 +41,11 @@ test('a section in columns gives the narrowest column, never more than the text 
   assert.equal(drawingExtentFromPageSetup(page, [468])?.cx, 468 * 12700, 'one column: the text width');
   assert.equal(drawingExtentFromPageSetup(page, [600, 600])?.cx, 468 * 12700, 'never wider than the text area');
   assert.equal(drawingExtentFromPageSetup(page, [216, NaN])?.cx, 468 * 12700, 'an unreadable width: the text width');
-  assert.equal(drawingExtentFromPageSetup(page, [216, 216])?.cy, 648 * 12700 - 685800, 'height unchanged');
+  assert.equal(drawingExtentFromPageSetup(page, [216, 216])?.cy, 648 * 12700 - 822960, 'height unchanged');
 });
 
 test('a table cell narrows the area to its width less its padding, height unchanged', () => {
-  const page = { cx: 468 * 12700, cy: 648 * 12700 - 685800 };
+  const page = { cx: 468 * 12700, cy: 648 * 12700 - 822960 };
   assert.deepEqual(drawingExtentInCell(page, { width: 200, paddingLeft: 5.4, paddingRight: 5.4 }), { cx: Math.round(189.2 * 12700), cy: page.cy });
   assert.deepEqual(drawingExtentInCell(page, { width: 600 }), page, 'never wider than the section');
   assert.deepEqual(drawingExtentInCell(null, { width: 200 }), { cx: 200 * 12700, cy: DEFAULT_DRAWING_EXTENT.cy }, 'unknown page: the core default, narrowed');

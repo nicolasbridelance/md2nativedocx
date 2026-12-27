@@ -4,15 +4,15 @@
  * of a page other than the bundled reference.docx's.
  *
  * The rule is the CLI's (`resolveMaxDrawingExtentEmu` in packages/cli/src/referenceDocBuilder.mjs): the page
- * less its margins, and less 0.75 in of height so a heading fits above a page-tall diagram. Here the page
+ * less its margins, and less 0.9 in of height so a heading fits above a page-tall diagram. Here the page
  * comes from Word (`Section.pageSetup`, WordApiDesktop 1.3), in points, gutter included. In a section set
  * in columns the width is the narrowest column's: Word does not say which column the cursor is in, and a
  * drawing that fits the narrowest fits them all.
  */
 
 const EMU_PER_PT = 12700;
-/** Height kept free above a page-tall diagram (0.75 in), as in the CLI and the core's default. */
-const HEADING_ROOM_EMU = 685800;
+/** Height kept free above a page-tall diagram (0.9 in), as in the CLI and the core's default. */
+const HEADING_ROOM_EMU = 822960;
 
 /**
  * @typedef {object} PageSetupPoints What `Word.PageSetup` gives, in points.

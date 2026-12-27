@@ -384,26 +384,33 @@ local function document_language(meta)
   return (lang:match('^(%a+)') or 'en'):lower()
 end
 
--- The diagram's drawing in the paragraph style Pandoc gives a captioned image, which keeps it with its caption
--- on the same page (`Captioned Figure` in the reference .docx, `FigureWithCaption` in the reference .odt). The
--- core writes each diagram as one paragraph without properties, after md2nativedocx.lua's optional landscape
--- marker; anything else is left as it is.
-local LANDSCAPE_MARKER = '<!--md2n-landscape-->'
+-- In a .docx, every diagram takes the paragraph style Pandoc gives an image: `Figure`, which centres it and sets
+-- it apart from the heading or text around it in the reference .docx, or `Captioned Figure`, which also keeps it
+-- with its caption. A style rather than direct formatting, so a person's own template decides. The core writes
+-- the drawing in a paragraph without properties, under the diagram's title when it has one (aligned left, like a
+-- drawing without a style): that title takes the same style, to stay over its drawing. Anything else is left as
+-- it is. Only the first drawing's paragraph matches: the text inside the shapes holds no drawing.
+local CORE_TITLE = '<w:pPr><w:keepNext/><w:jc w:val="left"/></w:pPr>'
+
+local function styled_drawing(block, style)
+  if block.t ~= 'RawBlock' or block.format ~= 'openxml' then return nil end
+  local text, count = block.text:gsub('(<w:p[^>]*>)(%s*<w:r>%s*<w:drawing>)',
+    '%1<w:pPr><w:pStyle w:val="' .. style .. '"/></w:pPr>%2', 1)
+  if count == 0 then return nil end
+  local first, last = text:find(CORE_TITLE, 1, true)
+  if first and first < text:find('<w:drawing>', 1, true) then
+    text = text:sub(1, first - 1) .. '<w:pPr><w:pStyle w:val="Figure"/><w:keepNext/></w:pPr>' .. text:sub(last + 1)
+  end
+  return pandoc.RawBlock('openxml', text)
+end
+
+-- A captioned diagram's drawing, kept with its caption on the same page (`FigureWithCaption` in the reference .odt).
 
 local function captioned_drawing(block)
   if block.t ~= 'RawBlock' then return block end
-  local text = block.text
-  local marker = ''
-  if text:sub(1, #LANDSCAPE_MARKER) == LANDSCAPE_MARKER then
-    marker, text = LANDSCAPE_MARKER, text:sub(#LANDSCAPE_MARKER + 1)
-  end
-  if block.format == 'openxml' then
-    local open, rest = text:match('^(<w:p[^>]*>)(.*)$')
-    if open and open:sub(-2) ~= '/>' and not rest:match('^%s*<w:pPr') then
-      return pandoc.RawBlock('openxml', marker .. open .. '<w:pPr><w:pStyle w:val="CaptionedFigure"/></w:pPr>' .. rest)
-    end
-  elseif block.format == 'opendocument' then
-    local rest = text:match('^<text:p>(.*)$')
+  if block.format == 'openxml' then return styled_drawing(block, 'CaptionedFigure') or block end
+  if block.format == 'opendocument' then
+    local rest = block.text:match('^<text:p>(.*)$')
     if rest then return pandoc.RawBlock('opendocument', '<text:p text:style-name="FigureWithCaption">' .. rest) end
   end
   return block
@@ -606,6 +613,10 @@ local number_filter = {
       end,
       Cite = cite_references,
     })
+    -- A walk of its own, after the captioned diagrams above took their style: a drawing already styled is left alone.
+    if is_docx then
+      doc = doc:walk({ RawBlock = function(block) return styled_drawing(block, 'Figure') end })
+    end
     insert_lists(doc)
     return doc
   end,

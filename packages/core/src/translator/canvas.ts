@@ -74,13 +74,14 @@ export function scaledLineWidthEmu(baseEmu: number, scale: number): number {
 }
 
 /**
- * Height kept free above a page-tall drawing (0.75in), so a heading fits on the same page. Headings keep
+ * Height kept free above a page-tall drawing (0.9in), so a heading fits on the same page. Headings keep
  * with the next paragraph; a drawing as tall as the text area leaves no room for one, and Word and
  * LibreOffice then leave the heading alone at the bottom of the previous page. Measured on 2026-11-26 with
  * the bundled reference document: a Heading 1 needs about 46pt in Word (kept at 47pt of room, orphaned at
- * 45pt) and less in LibreOffice 26.2.7; 0.75in adds a margin for a slightly larger heading style.
+ * 45pt) and less in LibreOffice 26.2.7. The `Figure` style adds 9pt between the heading and the drawing since
+ * 2026-12-27; 0.9in (65pt) leaves a margin for a slightly larger heading style.
  */
-const HEADING_ROOM_EMU = 685800;
+const HEADING_ROOM_EMU = 822960;
 
 /**
  * Default drawing area in EMU, shared by every translator (`.docx` flowcharts, the other canvas

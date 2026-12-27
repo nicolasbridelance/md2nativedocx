@@ -63,7 +63,7 @@ const DOCX_TEXT_WIDTH_DEFAULT_EMU = 6.5 * 914400;
  * the CLI passes for a `.odt` (`resolveMaxDrawingExtentEmu({ pageSize: 'A4' })`, which reads files and so
  * cannot run here). test/engine.test.mjs checks that the two agree.
  */
-export const ODT_DRAWING_EXTENT = Object.freeze({ cx: 5731510, cy: 8177530 });
+export const ODT_DRAWING_EXTENT = Object.freeze({ cx: 5731510, cy: 8040370 });
 
 /**
  * `ast` with `lang` in its metadata when the Markdown sets none, or whatever it sets when `override`:
