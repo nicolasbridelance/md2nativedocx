@@ -209,12 +209,18 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
      enregistrement dans Word). Restent : un élément qui **commence** par un tableau ou un diagramme, que Word montre sans
      puce ni numéro (à l'écriture, Pandoc) ; une liste ou une citation dans un encadré ou une cellule ; la fusion
      (ADR 0015), qui ignore ces signets comme ceux du code ;
-  3. légende de tableau sans identifiant, listes à lettres, listes aérées ;
+  3. ~~légende de tableau sans identifiant, listes à lettres, listes aérées~~ (fait le 2026-12-27, `word-lists.mjs` : lus dans
+     les styles et la numérotation de Pandoc, que Word garde ; vérifié après modification et enregistrement dans Word).
+     Restent : une liste à lettres faite dans Word revient en `1.`, sans avertissement (GitHub n'affiche pas `a.`) ; un
+     collage de Word et la fusion (ADR 0015), qui ne lisent pas ces signes ; la légende d'un tableau dans une liste, que
+     Pandoc n'écrit pas dans le style des légendes ;
   4. en-tête YAML : `lang`, `dir`, `abstract`, `headertext`, `footertext`, `lot` seul ;
   5. diagramme que le moteur ne sait pas dessiner (carte de Wardley vide) : sa source n'est pas gardée.
   À vérifier aussi : que chaque perte est annoncée (principe 1 de VISION.md), le rapport ne le dit pas.
 - [x] **Tableau dans un élément de liste** (2026-12-27) : il s'arrête à la marge droite, à tous les niveaux, dans une cellule
   aussi ; un diagramme dans une de ses cellules suit la largeur (`md2nativedocx.lua`, `diagram-blocks.mjs` ; vu dans Word).
+- [x] **Encadré dans un élément de liste** (2026-12-27) : il suit le retrait de son élément et un diagramme y tient
+  (`callouts.lua`, première passe ; vu dans Word). Avec un Pandoc antérieur à 3.14 il reste à la marge. Pas en `.odt`.
 - [ ] **Page du périmètre** sur le site et dans `docs/coverage.md` : ce qui revient à l'identique, ce qui est toléré.
 - [ ] **Titre et promesse de l'accueil**, sept langues (arabe compris) : *Markdown ⇄ Word, sans rien perdre* (décidé le
   2026-12-16), adossé au test ci-dessus et à la page du périmètre ; d'ici là, *Le même document, en Markdown

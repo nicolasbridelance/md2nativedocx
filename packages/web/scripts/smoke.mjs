@@ -90,6 +90,12 @@ const nestedBack = (await formulasIn(nested)).markdown;
 // The diagram is read from its drawing here, with ids of its own: only its place counts.
 const placeOnly = (/** @type {string} */ text) => text.replace(/(    ```mermaid\n)(?: {4}(?!```).*\n)+/, '$1');
 if (placeOnly(nestedBack) !== placeOnly(nested)) fail(`blocks left their list item or quotation on the way back from Word:\n${nestedBack}`);
+// A list's marker and its blank lines, the caption of a table without a number, a callout in its item (word-lists.mjs).
+const lists = 'a.  One.\n\n    > [!NOTE]\n    > In the item.\n\nb.  Two.\n\nBetween.\n\n- Loose.\n\n- Still.\n\n| A   | B   |\n|-----|-----|\n| 1   | 2   |\n\n: The results.\n';
+const listsBack = (await formulasIn(lists)).markdown;
+if (listsBack !== lists) fail(`lists or a caption changed on the way back from Word:\n${listsBack}`);
+const listsPackage = (await openZip((await convert(lists, { clipboardCopy: false })).document)).pkg.readText('word/document.xml');
+if (!/<w:tblStyle w:val="CalloutNote"\s*\/>\s*<w:tblW w:type="pct" w:w="46\d\d"\s*\/>[\s\S]{0,60}<w:tblInd w:w="720"/.test(listsPackage)) fail('a callout in a list item does not follow its indent');
 // Citations: citeproc from `references:`, the bibliography file the document names not read (with a warning).
 if (!documentXml.includes('(Lamport 1986)') || !documentXml.includes('A Document Preparation System')) fail('citation not resolved');
 if (!result.warnings.some((w) => w.includes('not-read.bib'))) fail('no warning for the bibliography file not read');

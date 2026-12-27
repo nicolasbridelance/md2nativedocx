@@ -194,6 +194,14 @@ export const EQUATIONS_FILTER = 'equations.lua';
  */
 export const CODE_FILTER = 'codeblocks.lua';
 
+/** Whether a list holds a quotation or a div, which may be a callout. @param {any} node @param {boolean} [inList] @returns {boolean} */
+function hasBlockInList(node, inList = false) {
+  if (Array.isArray(node)) return node.some((item) => hasBlockInList(item, inList));
+  if (node === null || typeof node !== 'object') return false;
+  if (inList && (node.t === 'BlockQuote' || node.t === 'Div')) return true;
+  return hasBlockInList(node.c, inList || node.t === 'BulletList' || node.t === 'OrderedList');
+}
+
 /** The template that makes Pandoc print a document's metadata as JSON, its values as plain text (as the CLI reads it). */
 const META_TEMPLATE = 'meta.plain';
 
@@ -432,8 +440,20 @@ export function createConverter(pandoc, assets) {
     return { bytes: await reference.toBytes(), extent: resolveMaxDrawingExtentEmu({ headerFooter: plan }) };
   }
 
+  /**
+   * The callouts inside list items as Pandoc tables, by `callouts.lua` (which says why), before the widths of a list's
+   * tables are computed. No Pandoc run for a document without a quotation or a div in a list.
+   */
+  function calloutsOfListsAsTables(ast) {
+    if (!hasBlockInList(ast.blocks)) return ast;
+    const run = pandoc.convert({ from: 'json', to: 'json', filters: [CALLOUTS_FILTER] }, JSON.stringify(ast), { [CALLOUTS_FILTER]: assets.calloutsFilter });
+    if (!run.stdout) throw new Error(run.stderr.trim() || 'Pandoc could not read the callouts');
+    return JSON.parse(run.stdout);
+  }
+
   /** Diagrams as DrawingML, SmartArt and charts; Pandoc writes the `.docx`, the CLI's steps finish it. */
   async function writeDocx(ast, options, warnings, counted, onProgress) {
+    ast = calloutsOfListsAsTables(ast);
     const reference = await docxReference(ast, options, warnings);
     const extent = options.drawingExtent ?? reference.extent;
     /** @type {Array<{ kind: 'smartart' | 'chart', id: string }>} */

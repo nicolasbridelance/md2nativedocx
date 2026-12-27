@@ -5,6 +5,14 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **Word to Markdown keeps lists as they were written**: lettered, Roman and `(1)` lists keep their markers, and items
+  separated by blank lines stay so. A list made in Word is still numbered `1.`, which every Markdown viewer shows.
+- **Word to Markdown keeps a table's caption** (`: Caption`) when it has no number, for the tables md2nativedocx wrote.
+
+### Fixed
+- A callout inside a list item starts at the item's indent in Word, instead of the left margin, and a diagram in it fits.
+
 ## [0.37.0] — 2026-12-27
 
 ### Added

@@ -98,3 +98,16 @@ test('HTML ("Copy for Word"): a coloured one-column table, the title in bold, co
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a callout in a list item is a table of the item: indented with it, its text indented once, in a cell that ends with a paragraph', (t) => {
+  const version = /(\d+)\.(\d+)/.exec(execFileSync('pandoc', ['--version'], { encoding: 'utf8' })) ?? [];
+  if (Number(version[1]) === 3 && Number(version[2]) < 14) return t.skip('Pandoc before 3.14 has no style for a table');
+  const xml = convert('- item\n\n    > [!TIP] Title & \\<b\\>\n    > In it.\n    >\n    > > [!NOTE]\n    > > Inside.\n\n> [!NOTE]\n> At the margin.\n').replace(/>\s+</g, '><');
+  const table = xml.slice(xml.indexOf('<w:tbl>'), xml.indexOf('At the margin'));
+  assert.match(table, /<w:tblStyle w:val="Callout ?Tip" \/>/);
+  assert.match(table, /<w:tblInd w:w="720"/);
+  assert.ok(!/<w:ind /.test(table), 'no paragraph of the cell takes the indent of the item');
+  assert.ok(table.includes('Title') && table.includes('&amp;') && table.includes('&lt;b&gt;'));
+  assert.match(table, /<\/w:tbl><w:p ?\/><\/w:tc>/);
+  assert.ok(xml.includes('<w:tblStyle w:val="CalloutNote"/>'), 'one outside a list is unchanged');
+});
