@@ -17,6 +17,12 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-27 (sixth): nothing lost without a word
+
+npm: pandoc-filter 0.22.1, cli and `md2nativedocx` 0.31.1, mcp 0.15.10 (core 0.16.1 and pptx 0.14.3 unchanged); extension 0.38.1,
+Obsidian 0.1.11, plugin 0.31.1. A diagram that could not be drawn comes back from Word as its text; the merge carries or reports a
+header changed in Word; the Word add-in's Save as .md reads headers and language. Round trips: 313 of 333 give the same document.
+
 ## Released 2026-12-27 (fifth): front matter, lists and captions through Word
 
 npm: pandoc-filter 0.22.0, cli and `md2nativedocx` 0.31.0, mcp 0.15.9 (core 0.16.1 and pptx 0.14.3 unchanged); extension 0.38.0,

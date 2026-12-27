@@ -5182,8 +5182,9 @@ function xmlOf(parts2, name) {
   const data = parts2.find((p) => p.name === name)?.data;
   return typeof data === "string" ? data : "";
 }
-function languageOf(parts2) {
-  const lang = /<dc:language>\s*([^<]*?)\s*<\/dc:language>/.exec(xmlOf(parts2, "docProps/core.xml"))?.[1] ?? "";
+function languageOf(parts2, textLanguage) {
+  const core = xmlOf(parts2, "docProps/core.xml");
+  const lang = core ? /<dc:language>\s*([^<]*?)\s*<\/dc:language>/.exec(core)?.[1] ?? "" : textLanguage && textLanguage !== NO_LANGUAGE ? textLanguage : "";
   const dir = /<property\b[^>]*\bname="dir"[^>]*>\s*<vt:lpwstr>\s*(rtl|ltr)\s*<\/vt:lpwstr>/.exec(xmlOf(parts2, "docProps/custom.xml"))?.[1];
   const known = LANGUAGE_TAG2.test(lang) ? lang : void 0;
   const natural = isRightToLeftLanguage(known) ? "rtl" : void 0;
@@ -5279,10 +5280,10 @@ function lineShown(parts2, document, kind) {
   const [first2] = read.values();
   return { ...first2, left: left + Math.max(0, read.size - 1) };
 }
-function frontMatterFromPackage(parts2) {
+function frontMatterFromPackage(parts2, textLanguage) {
   const document = xmlOf(parts2, "word/document.xml");
   const meta = {};
-  for (const [key, value] of Object.entries(languageOf(parts2))) meta[key] = metaText(value);
+  for (const [key, value] of Object.entries(languageOf(parts2, textLanguage))) meta[key] = metaText(value);
   const header = lineShown(parts2, document, "header");
   const footer = lineShown(parts2, document, "footer");
   for (
@@ -5301,12 +5302,12 @@ function hasTitlePage(document) {
     ([, spacing]) => /\bw:line="20"/.test(spacing) && /\bw:lineRule="exact"/.test(spacing)
   );
 }
-function withoutAbstractTitle(parts2) {
+function withoutAbstractTitle(parts2, textLanguage) {
   const document = xmlOf(parts2, "word/document.xml");
   const paragraph = /<w:p(?=[\s>])[^>]*>\s*<w:pPr>(?:(?!<\/w:pPr>)[\s\S])*?<w:pStyle\s+w:val="AbstractTitle"\s*\/>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/.exec(document)?.[0];
   if (!paragraph) return { parts: parts2 };
   const title = [...paragraph.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((m) => xmlText(m[1])).join("").replace(/\s+/g, " ").trim();
-  const language = (languageOf(parts2).lang ?? "en").split("-")[0].toLowerCase();
+  const language = (languageOf(parts2, textLanguage).lang ?? "en").split("-")[0].toLowerCase();
   const usual = title === ABSTRACT_TITLES.en || title === ABSTRACT_TITLES[
     /** @type {keyof typeof ABSTRACT_TITLES} */
     language
@@ -5316,7 +5317,7 @@ function withoutAbstractTitle(parts2) {
     ...title && !usual ? { title: metaText(title) } : {}
   };
 }
-var LANGUAGE_TAG2, MIDDLE, RIGHT, TOTAL, PAGES, metaText, hasField, ABSTRACT_TITLES;
+var LANGUAGE_TAG2, MIDDLE, RIGHT, TOTAL, PAGES, metaText, NO_LANGUAGE, hasField, ABSTRACT_TITLES;
 var init_word_front_matter = __esm({
   "packages/cli/src/word/word-front-matter.mjs"() {
     init_documentLanguage();
@@ -5328,6 +5329,7 @@ var init_word_front_matter = __esm({
     TOTAL = "";
     PAGES = Object.entries(PAGE_FORMATS).map(([symbol, format], i) => ({ symbol, format, char: String.fromCharCode(16 + i) }));
     metaText = (text2) => ({ t: "MetaInlines", c: text2.split(" ").flatMap((word, i) => [...i ? [{ t: "Space" }] : [], ...word ? [{ t: "Str", c: word }] : []]) });
+    NO_LANGUAGE = "en-US";
     hasField = (text2) => text2.includes(TOTAL) || PAGES.some(({ char }) => text2.includes(char));
     ABSTRACT_TITLES = { en: "Abstract", fr: "R\xE9sum\xE9", de: "Zusammenfassung", es: "Resumen", ru: "\u0410\u043D\u043D\u043E\u0442\u0430\u0446\u0438\u044F", zh: "\u6458\u8981", ar: "\u0645\u0644\u062E\u0635" };
   }
@@ -7408,7 +7410,53 @@ function sourceControls(xml) {
   }
   return found;
 }
+function diagramNotes(xml) {
+  const found = [];
+  for (const m of xml.matchAll(/<w:sdt(?=[\s>])[^>]*>/g)) {
+    const end = elementEnd(xml, "w:sdt", m.index);
+    if (end < 0) break;
+    const control = xml.slice(m.index, end);
+    const id = idOf(/<w:tag\s+w:val="([^"]*)"/.exec(control)?.[1]);
+    if (!id || control.indexOf("<w:sdt>", 1) > 0 || /<w:(?:drawing|pict|tbl)[\s>]/.test(control)) continue;
+    const runs = control.match(/<w:r(?=[\s>])[^>]*>[\s\S]*?<\/w:r>/g) ?? [];
+    const textOf = (part) => [...part.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((t) => xmlText(t[1])).join("");
+    if (!runs.some((run) => /<w:i\s*\/>/.test(run) && /<w:color\s+w:val="808080"/.test(run) && textOf(run).trim())) continue;
+    const plain3 = (control.match(/<\/w:p>/g) ?? []).length === 1 && !/<w:(?:ins|del|moveFrom|moveTo|commentReference|commentRangeStart|footnoteReference|endnoteReference)\b/.test(control);
+    found.push({ start: m.index, end, id, text: textOf(control).trim(), plain: plain3 });
+  }
+  return found;
+}
+function withNotesAsDiagrams(xml, kept, marker) {
+  let out = "";
+  let at = 0;
+  for (const { start, end, id, text: text2, plain: plain3 } of diagramNotes(xml)) {
+    const source = kept.get(id);
+    if (source === void 0) continue;
+    const run = `<w:r><w:t>${marker(source, text2)}</w:t></w:r>`;
+    const control = xml.slice(start, end);
+    let first2 = true;
+    const written = plain3 && kept.has(noteKey(id, text2)) ? control.replace(/<w:r(?=[\s>])[^>]*>[\s\S]*?<\/w:r>/g, () => {
+      const here = first2 ? run : "";
+      first2 = false;
+      return here;
+    }) : control.replace(/<\/w:p>(?![\s\S]*<\/w:p>)/, () => `${run}</w:p>`);
+    out += xml.slice(at, start) + written;
+    at = end;
+  }
+  return out + xml.slice(at);
+}
 function withDrawingPlaceholders(xml, report, diagramSource2, describe, kept) {
+  let prefix = "MDNDXDIAGRAM";
+  while (xml.includes(prefix)) prefix += "X";
+  const diagrams = /* @__PURE__ */ new Map();
+  if (kept && !describe) {
+    xml = withNotesAsDiagrams(xml, kept, (source, text2) => {
+      const token = `${prefix}${diagrams.size}Z`;
+      diagrams.set(token, { source, placeholder: text2 });
+      report.keptSources = (report.keptSources ?? 0) + 1;
+      return token;
+    });
+  }
   const controls = sourceControls(xml);
   const seen = /* @__PURE__ */ new Map();
   const keyAt = (at2) => {
@@ -7418,9 +7466,6 @@ function withDrawingPlaceholders(xml, report, diagramSource2, describe, kept) {
     seen.set(id, n2 + 1);
     return `${id}:${n2}`;
   };
-  let prefix = "MDNDXDIAGRAM";
-  while (xml.includes(prefix)) prefix += "X";
-  const diagrams = /* @__PURE__ */ new Map();
   const drawings = [];
   let out = "";
   let at = 0;
@@ -7711,7 +7756,7 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   let nestingPrefix = "";
   let listPrefix = "";
   const figureLists = withoutTablesOfFigures(given);
-  const abstract = withoutAbstractTitle(figureLists.parts);
+  const abstract = withoutAbstractTitle(figureLists.parts, options.textLanguage);
   const parts2 = (options.merge ? withoutTableOfContents(abstract.parts) : withTableOfContentsAsList(abstract.parts)).map((p) => {
     if (p.name !== "word/document.xml" || typeof p.data !== "string") return p;
     const placed2 = withDrawingPlaceholders(p.data, report, diagramsOf.source, options.merge ? diagramsOf.describe : void 0, options.kept);
@@ -7767,8 +7812,9 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
     ["lof", "lot"]
   ) if (figureLists[key]) ast.meta[key] = { t: "MetaBool", c: true };
   if (abstract.title && !options.merge) ast.meta["abstract-title"] = abstract.title;
-  if (options.whole && !options.merge) {
-    const { meta, headersLeft } = frontMatterFromPackage(given);
+  if (options.whole) {
+    const { meta, headersLeft } = frontMatterFromPackage(given, options.textLanguage);
+    if (options.merge) for (const key of ["lang", "dir"]) delete meta[key];
     Object.assign(ast.meta, meta);
     if (headersLeft) report.headersLeft = headersLeft;
   }
@@ -7780,7 +7826,7 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   );
   return { markdown: written.stdout, report, ...paragraphs ? { paragraphs } : {}, ...options.merge ? { drawings } : {} };
 }
-var WORD_CONTENT_LIMITS, SAFE_SCHEMES, BODY_METADATA, FRONT_MATTER_ORDER, WordContentTooLargeError, WordContentRefusedError, ENTITIES4, attr;
+var WORD_CONTENT_LIMITS, SAFE_SCHEMES, BODY_METADATA, FRONT_MATTER_ORDER, WordContentTooLargeError, WordContentRefusedError, ENTITIES4, attr, noteKey;
 var init_word_markdown = __esm({
   "packages/cli/src/word/word-markdown.mjs"() {
     init_word_paragraphs();
@@ -7847,6 +7893,7 @@ var init_word_markdown = __esm({
     };
     ENTITIES4 = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
     attr = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+    noteKey = (id, text2) => `${id}=${text2}`;
   }
 });
 
@@ -8809,6 +8856,19 @@ async function keptDiagramSources(flatOpc, draw, options = {}) {
       }
     }
   }
+  const document = parts2.find((part) => part.name === "word/document.xml")?.data;
+  for (const { id, text: text2 } of typeof document === "string" ? diagramNotes(document) : []) {
+    const source = kept.get(id);
+    if (source === void 0 || sources.has(noteKey(id, text2))) continue;
+    sources.set(id, source);
+    try {
+      const drawn = partsFromFlatOpc(await draw(diagramFence(source), { smartArt: false, nativeCharts: false }), { allowLarge: true });
+      const xml = String(drawn.find((part) => part.name === "word/document.xml")?.data ?? "");
+      const written = [...xml.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((t) => xmlText(t[1])).join("").trim();
+      if (written === text2) sources.set(noteKey(id, text2), source);
+    } catch {
+    }
+  }
   let applied = 0;
   for (const item of theirs) {
     const base = bases.get(item);
@@ -8833,6 +8893,7 @@ var init_kept_diagrams = __esm({
   "packages/cli/src/word/kept-diagrams.mjs"() {
     init_word_markdown();
     init_diagram_source();
+    init_mermaid_text();
     init_flowchart_edit();
     ITEM = /^customXml\/item\d+\.xml$/;
   }
@@ -23782,7 +23843,7 @@ var init_parser6 = __esm({
 function interfaceKey(id) {
   return `itf:${id}`;
 }
-function noteKey(index) {
+function noteKey2(index) {
   return `note:${index}`;
 }
 function namespaceKey(id) {
@@ -23839,9 +23900,9 @@ function layoutClassDiagram(chart, sizeOf, limits = {}) {
   const notes = chart.notes ?? [];
   const noteSizes = notes.map((note3) => noteSize(note3.text));
   notes.forEach((note3, i) => {
-    g.setNode(noteKey(i), noteSizes[i]);
+    g.setNode(noteKey2(i), noteSizes[i]);
     if (note3.for !== void 0 && g.hasNode(nodeKey(note3.for)))
-      g.setEdge(noteKey(i), nodeKey(note3.for));
+      g.setEdge(noteKey2(i), nodeKey(note3.for));
   });
   const interfaces = chart.interfaces ?? [];
   for (const itf of interfaces) {
@@ -23881,7 +23942,7 @@ function layoutClassDiagram(chart, sizeOf, limits = {}) {
       interfaceCentres.set(itf.id, { x: n2.x, y: n2.y });
   }
   const noteCentres = notes.map((_, i) => {
-    const n2 = g.node(noteKey(i));
+    const n2 = g.node(noteKey2(i));
     return { x: n2.x, y: n2.y };
   });
   const namespaceBoxes = /* @__PURE__ */ new Map();
@@ -60133,10 +60194,10 @@ function captionUnder(caption, label) {
 
 : ${caption ?? ""}${label ? ` {#${label}}` : ""}`;
 }
-function readingOf({ markdown, drawings = [] }) {
+function readingOf({ markdown, drawings = [], report }) {
   const front = frontMatterOf(markdown);
   const body2 = withPlainTables(withBareTokens(markdown.slice(front.length), drawings));
-  const reading = { front, blocks: [], cells: [], notes: [], drawings };
+  const reading = { front, blocks: [], cells: [], notes: [], drawings, headersLeft: report?.headersLeft ?? 0 };
   for (const { text: text2 } of markdownBlocks(body2)) {
     const note3 = /^\[\^(\d+)\]:[ \t]*/.exec(text2);
     if (note3) reading.notes[Number(note3[1]) - 1] = text2.slice(note3[0].length).replace(CELL_MARKS, "");
@@ -60282,8 +60343,14 @@ function frontEntries(front) {
   });
   return entries;
 }
-function mergeFront(front, base, theirs, warnings) {
-  const [was, is] = [frontEntries(base), frontEntries(theirs)];
+function oneLine4(entry) {
+  const items = [...entry.matchAll(/^- (.*)$/gm)].map(([, item]) => /^["']/.test(item) || !/[,[\]{}]/.test(item) ? item || '""' : JSON.stringify(item));
+  return items.length > 0 ? `${entry.slice(0, entry.indexOf(":"))}: [${items.join(", ")}]` : entry;
+}
+function mergeFront(front, base, theirs, warnings, notes) {
+  const [was, is] = [frontEntries(base.front), frontEntries(theirs.front)];
+  const unreadable = theirs.headersLeft > base.headersLeft;
+  if (unreadable) warnings.push({ message: "a header or footer of the Word document holds more than one line of text and a page number, or changes from one section to another: it is not in the Markdown" });
   let out = front;
   let applied = 0;
   const kept = /* @__PURE__ */ new Set();
@@ -60291,9 +60358,19 @@ function mergeFront(front, base, theirs, warnings) {
     const [before2, after] = [was.get(key)?.text, is.get(key)?.text];
     if (before2 === after) continue;
     const own = frontEntries(out).get(key);
+    if (HEADER_KEYS.has(key) && before2 === void 0) {
+      const found = `the Word document has a ${key === "headertext" ? "header" : key === "footertext" ? "footer" : "page number"} the Markdown does not ask for; to keep it, write in the front matter: ${oneLine4(after ?? "")}`;
+      (key === "page-numbering" ? notes : warnings).push({ message: found });
+      kept.add(key);
+      continue;
+    }
+    if (HEADER_KEYS.has(key) && after === void 0 && unreadable) {
+      kept.add(key);
+      continue;
+    }
     const single = [before2, after, own?.text].every((t) => t === void 0 || !t.includes("\n") && !/:\s*[[{|>]/.test(t));
     if (!single || before2 !== void 0 && !own) {
-      warnings.push({ line: own ? front.slice(0, front.indexOf(own.text)).split("\n").length : 1, message: `the ${key} was changed in Word and is kept as it was; Word says: ${excerpt(after ?? "(nothing)")}` });
+      warnings.push({ line: own ? front.slice(0, front.indexOf(own.text)).split("\n").length : 1, message: `the ${key} was changed in Word and is kept as it was; Word says: ${excerpt(oneLine4(after ?? "(nothing)"))}` });
       kept.add(key);
       continue;
     }
@@ -60631,7 +60708,7 @@ ${joined2}` });
     const own = name === void 0 || used.has(name) ? void 0 : definitions.get(name);
     if (own) edits.push({ start: own.start, end: own.end + (/^\n*/.exec(text2.slice(own.end))?.[0].length ?? 0), text: "" });
   }
-  const title = mergeFront(front, base.front, theirs.front, warnings);
+  const title = mergeFront(front, base, theirs, warnings, notes);
   applied += title.applied;
   edits.sort((x, y) => x.start - y.start || x.end - y.end);
   let body2 = "";
@@ -60704,7 +60781,7 @@ ${closing.join("\n\n")}
   for (const { line: line2, problems } of fences.values()) for (const p of problems) warnings.push({ line: line2 + 1, message: `diagram not changed as in Word: ${p}` });
   return { markdown: bom + (crlf ? markdown.replace(/\n/g, "\r\n") : markdown), applied, warnings, notes };
 }
-var SAME_DOCUMENT;
+var SAME_DOCUMENT, HEADER_KEYS;
 var init_word_merge = __esm({
   "packages/cli/src/merge/word-merge.mjs"() {
     init_convert();
@@ -60720,6 +60797,7 @@ var init_word_merge = __esm({
     init_reading();
     init_text_merge();
     SAME_DOCUMENT = 0.5;
+    HEADER_KEYS = /* @__PURE__ */ new Set(["headertext", "footertext", "page-numbering"]);
   }
 });
 

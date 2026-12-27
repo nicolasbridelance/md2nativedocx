@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.38.1] — 2026-12-27
+
 ### Fixed
 - **Word to Markdown gives back the text of a diagram that could not be drawn** (an empty map, a diagram too large), instead of
   the note that stands for it in Word.
