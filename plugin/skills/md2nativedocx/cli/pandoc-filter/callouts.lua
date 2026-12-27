@@ -305,4 +305,45 @@ local callout_filter = {
   end,
 }
 
-return { callout_filter }
+-- In a .docx, a callout inside a list item is one of Pandoc's own tables, in the same table style, not raw XML: Pandoc
+-- then indents it with its item and no longer indents the text inside it a second time. Run before the pass that
+-- narrows the tables of a list item and measures the drawings in their cells (md2nativedocx.lua's cell_width_filter),
+-- so it is one more table for that pass. The browser converter does that pass on the JSON AST, and so runs this file
+-- on it first, with `json` as the format. Pandoc 3.1.3 ignores a table's `custom-style`: before 3.14, the version this
+-- was checked with, the callout stays at the margin.
+local list_callouts = (FORMAT == 'docx' or FORMAT == 'json') and PANDOC_VERSION >= pandoc.types.Version('3.14')
+
+local function callout_table(family, keyword, title, body, lang)
+  local heading = pandoc.Div({ pandoc.Para(title or default_title(family, keyword, lang)) }, pandoc.Attr('', {}, { { 'custom-style', 'Callout Title' } }))
+  local tbl = pandoc.Table(
+    { long = {} },
+    { { pandoc.AlignDefault, 1 } },
+    pandoc.TableHead({ pandoc.Row({ pandoc.Cell({ heading }) }) }),
+    { { attr = pandoc.Attr(), row_head_columns = 0, head = {}, body = { pandoc.Row({ pandoc.Cell(body) }) } } },
+    pandoc.TableFoot()
+  )
+  tbl.attr = pandoc.Attr('', {}, { { 'custom-style', 'Callout ' .. CALLOUT_STYLE_SUFFIX[family] } })
+  return tbl
+end
+
+local list_callout_filter = {
+  Pandoc = function(doc)
+    if not list_callouts then return nil end
+    local lang = document_language(doc.meta)
+    local in_list = {
+      BlockQuote = function(quote)
+        local family, keyword, title, body = quote_callout(quote)
+        if family then return callout_table(family, keyword, title, body, lang) end
+      end,
+      Div = function(div)
+        local family, keyword, title, body = div_callout(div)
+        if family then return callout_table(family, keyword, title, body, lang) end
+      end,
+    }
+    local function within(list) return list:walk(in_list) end
+    return doc:walk({ BulletList = within, OrderedList = within })
+  end,
+}
+
+-- md2nativedocx.lua takes these by their place.
+return { list_callout_filter, callout_filter }

@@ -559,7 +559,8 @@ local landscape_diagram_filter = {
 
 -- Callouts (`> [!NOTE]`, Quarto and Obsidian callouts) live in their own filter, callouts.lua, which the
 -- browser converter runs as is in pandoc.wasm: it needs no system command, unlike the diagrams. Run after
--- the ODF styles above, to whose list it adds its own.
+-- the ODF styles above, to whose list it adds its own; those of a .docx's list items, its first pass, become tables
+-- before the widths are measured.
 local filter_dir = debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or ''
 local callout_filters = dofile(filter_dir .. 'callouts.lua')
 -- Numbered captions and cross-references, crossrefs.lua, also run as is by the browser converter. Its first
@@ -612,7 +613,7 @@ local title_page_filter = {
 -- would make Pandoc ignore those element handlers entirely — two separate
 -- tables keep the mermaid conversion above completely unaffected.
 return {
-  direction_filter, critic_filters[1], equation_filters[1], top_level_filter, cell_width_filter, crossref_filters[1], mermaid_filter, odf_styles_filter, callout_filters[1],
+  direction_filter, critic_filters[1], equation_filters[1], top_level_filter, callout_filters[1], cell_width_filter, crossref_filters[1], mermaid_filter, odf_styles_filter, callout_filters[2],
   crossref_filters[2], citation_filters[1], landscape_diagram_filter, landscape_table_filter, critic_filters[2],
   title_page_filter, code_filters[1], code_filters[2],
 }

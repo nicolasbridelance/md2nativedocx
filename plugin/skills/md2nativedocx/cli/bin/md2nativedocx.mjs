@@ -4866,6 +4866,52 @@ var init_docx_file_node = __esm({
   }
 });
 
+// packages/cli/src/word/mermaid-text.mjs
+function xmlText(s) {
+  return s.replace(/&(?:(amp|lt|gt|quot|apos)|#(\d+)|#x([0-9a-fA-F]+));/g, (whole, name, dec, hex2) => {
+    if (name) return XML_ENTITIES[
+      /** @type {keyof typeof XML_ENTITIES} */
+      name
+    ];
+    const code = dec ? Number(dec) : Number.parseInt(hex2, 16);
+    return code <= 1114111 ? String.fromCodePoint(code) : whole;
+  });
+}
+function attributes(tag) {
+  return Object.fromEntries([...tag.matchAll(/([\w:]+)\s*=\s*"([^"]*)"/g)].map((a) => [a[1], xmlText(a[2])]));
+}
+function elementEnd(xml, tag, from) {
+  const tags = new RegExp(`<${tag}(?=[\\s>/])[^>]*>|</${tag}>`, "g");
+  tags.lastIndex = from;
+  let depth = 0;
+  for (let m = tags.exec(xml); m; m = tags.exec(xml)) {
+    if (m[0].startsWith("</")) depth--;
+    else if (!m[0].endsWith("/>")) depth++;
+    if (depth === 0) return m.index + m[0].length;
+  }
+  return -1;
+}
+function escapeMermaid(text2, special) {
+  return text2.replace(
+    /(#(?=(?:\d{1,7}|[A-Za-z][A-Za-z0-9]{1,8});))|(&(?=(?:#x?[0-9A-Fa-f]{1,7}|[A-Za-z][A-Za-z0-9]{1,8});))|([\s\S])/gu,
+    (_, hash, amp, c) => {
+      if (hash) return "#35;";
+      if (amp) return "#38;";
+      return special.includes(c) && c !== "#" ? `#${ENTITY_NAMES[
+        /** @type {keyof typeof ENTITY_NAMES} */
+        c
+      ] ?? c.codePointAt(0)};` : c;
+    }
+  );
+}
+var XML_ENTITIES, ENTITY_NAMES;
+var init_mermaid_text = __esm({
+  "packages/cli/src/word/mermaid-text.mjs"() {
+    XML_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+    ENTITY_NAMES = Object.freeze({ '"': "quot", "<": "lt", ">": "gt" });
+  }
+});
+
 // packages/cli/src/word/word-paragraphs.mjs
 function decodeText(text2) {
   return text2.replace(/&(#[xX][0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (match, entity) => {
@@ -4902,16 +4948,22 @@ function bodyParagraphTexts(documentXml) {
   }
   return texts;
 }
+function styleIdsNamed(styles, names) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const m of styles.matchAll(/<w:style\b[^>]*\sw:styleId="([^"]*)"[^>]*>\s*<w:name\s+w:val="([^"]*)"/g)) if (names.has(xmlText(m[2]).toLowerCase())) ids.add(m[1]);
+  return ids;
+}
 var ENTITIES3, OUTSIDE_BODY;
 var init_word_paragraphs = __esm({
   "packages/cli/src/word/word-paragraphs.mjs"() {
+    init_mermaid_text();
     ENTITIES3 = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
     OUTSIDE_BODY = /* @__PURE__ */ new Set(["w:txbxContent", "mc:Fallback"]);
   }
 });
 
 // packages/cli/src/word/word-toc.mjs
-function elementEnd(xml, tag, from) {
+function elementEnd2(xml, tag, from) {
   const open2 = new RegExp(`<${tag}[\\s>]|</${tag}>`, "g");
   open2.lastIndex = from;
   let depth = 0;
@@ -5011,7 +5063,7 @@ function withoutTablesOfFigures(parts2) {
       const instr = /<w:instrText\b[^>]*>([^<]*)<\/w:instrText>/.exec(field)?.[1] ?? "";
       const over = /\\[ct]\s+(?:&quot;|")([^"&]*)(?:&quot;|")/.exec(instr)?.[1];
       if (over === void 0) continue;
-      if (tableSequences.has(over) || /^Table Caption$/i.test(over)) lot = true;
+      if (tableSequences.has(over) || TABLE_WORDS.has(over) || /^Table Caption$/i.test(over)) lot = true;
       else lof = true;
       xml = xml.slice(0, titleStart(xml, span.start, typeof styles === "string" ? styles : void 0)) + xml.slice(span.end);
     }
@@ -5024,7 +5076,7 @@ function withoutTableOfContents(parts2) {
     if (p.name !== "word/document.xml" || typeof p.data !== "string") return p;
     let xml = p.data;
     for (let at = xml.indexOf("<w:sdt>"); at >= 0; ) {
-      const end = elementEnd(xml, "w:sdt", at);
+      const end = elementEnd2(xml, "w:sdt", at);
       if (end < 0) break;
       const toc = /<w:docPartGallery\b[^>]*w:val="Table of Contents"/.test(xml.slice(at, end));
       if (toc) xml = xml.slice(0, at) + xml.slice(end);
@@ -5057,7 +5109,7 @@ function withTableOfContentsAsList(parts2) {
     const field = xml.slice(span.start, span.end);
     let out2 = "";
     for (let at = field.search(/<w:p[\s>]/); at >= 0; ) {
-      const end = elementEnd(field, "w:p", at);
+      const end = elementEnd2(field, "w:p", at);
       if (end < 0) break;
       const paragraph = field.slice(at, end);
       const { text: entryText, anchor } = entryOf(paragraph);
@@ -5113,7 +5165,7 @@ function withTableOfContentsAsList(parts2) {
   }
   return out;
 }
-var NUMBERING_TYPE, NUMBERING_REL, W_NS2, BOOKMARK, FIGURE_LIST;
+var NUMBERING_TYPE, NUMBERING_REL, W_NS2, BOOKMARK, FIGURE_LIST, TABLE_WORDS;
 var init_word_toc = __esm({
   "packages/cli/src/word/word-toc.mjs"() {
     NUMBERING_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml";
@@ -5121,6 +5173,163 @@ var init_word_toc = __esm({
     W_NS2 = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     BOOKMARK = /^[\p{L}\p{N}_.-]{1,64}$/u;
     FIGURE_LIST = /<w:instrText\b[^>]*>\s*TOC\b[^<]*\\[ct]\s/;
+    TABLE_WORDS = /* @__PURE__ */ new Set(["Table", "Tableau", "Tabelle", "Tabla", "\u0422\u0430\u0431\u043B\u0438\u0446\u0430", "\u8868", "\u062C\u062F\u0648\u0644"]);
+  }
+});
+
+// packages/cli/src/word/word-front-matter.mjs
+function xmlOf(parts2, name) {
+  const data = parts2.find((p) => p.name === name)?.data;
+  return typeof data === "string" ? data : "";
+}
+function languageOf(parts2) {
+  const lang = /<dc:language>\s*([^<]*?)\s*<\/dc:language>/.exec(xmlOf(parts2, "docProps/core.xml"))?.[1] ?? "";
+  const dir = /<property\b[^>]*\bname="dir"[^>]*>\s*<vt:lpwstr>\s*(rtl|ltr)\s*<\/vt:lpwstr>/.exec(xmlOf(parts2, "docProps/custom.xml"))?.[1];
+  const known = LANGUAGE_TAG2.test(lang) ? lang : void 0;
+  const natural = isRightToLeftLanguage(known) ? "rtl" : void 0;
+  return { ...known ? { lang: known } : {}, ...dir && dir !== natural ? { dir } : {} };
+}
+function lineOf(paragraph) {
+  let text2 = "";
+  const fields = [];
+  const field = (code) => {
+    const instruction = xmlText(code).replace(/\\\*\s*MERGEFORMAT\b/i, "").replace(/\s+/g, " ").trim();
+    if (/^NUMPAGES$/i.test(instruction)) return TOTAL;
+    const plain3 = instruction.replace(/^PAGE\b/i, "PAGE").replace(/ \\\* Arabic$/i, "");
+    return PAGES.find(({ format }) => plain3 === `PAGE${format}`)?.char ?? null;
+  };
+  const simple = paragraph.replace(/<w:fldSimple\b[^>]*\bw:instr="([^"]*)"[^>]*>[\s\S]*?<\/w:fldSimple>/g, (_, code) => `<w:fldChar w:fldCharType="begin"/><w:instrText>${code}</w:instrText><w:fldChar w:fldCharType="end"/>`);
+  const token = /<w:fldChar\b[^>]*\bw:fldCharType="(begin|separate|end)"[^>]*>|<w:instrText\b[^>]*>([^<]*)<\/w:instrText>|<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:ptab\b[^>]*\bw:alignment="(center|right)"[^>]*>|<(w:tab|w:br|w:cr|w:sym|w:drawing|w:pict|w:object|w:hyperlink|w:sdt|m:oMath)(?=[\s/>])[^>]*>/g;
+  for (const m of simple.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, "").matchAll(token)) {
+    const open2 = fields[fields.length - 1];
+    if (m[1] === "begin") fields.push({ code: "", result: false });
+    else if (m[1] === "separate") {
+      if (open2) open2.result = true;
+    } else if (m[1] === "end") {
+      const done = fields.pop();
+      const char = done ? field(done.code) : null;
+      if (char === null || fields.length) return null;
+      text2 += char;
+    } else if (m[2] !== void 0) {
+      if (open2 && !open2.result) open2.code += m[2];
+    } else if (m[3] !== void 0) {
+      if (!open2) text2 += xmlText(m[3]);
+    } else if (m[4]) text2 += m[4] === "center" ? MIDDLE : RIGHT;
+    else return null;
+  }
+  return fields.length ? null : text2;
+}
+function slotsOf(xml) {
+  const paragraphs = xml.match(/<w:p(?=[\s>])[^>]*>[\s\S]*?<\/w:p>/g) ?? [];
+  const lines5 = paragraphs.map(lineOf);
+  if (lines5.every((line3) => line3 !== null && !line3.trim()) && !/<w:tbl>/.test(xml)) return void 0;
+  const line2 = lines5[0];
+  if (lines5.length !== 1 || line2 === null || /<w:tbl>/.test(xml)) return null;
+  const [left, middle, right, ...more] = line2.split(new RegExp(`[${MIDDLE}${RIGHT}]`)).map((s) => s.replace(/\s+/g, " ").trim());
+  if (middle === void 0) return /<w:jc\s+w:val="center"\s*\/>/.test(paragraphs[0]) ? { left: "", middle: left, right: "" } : null;
+  return right !== void 0 && more.length === 0 && line2.indexOf(MIDDLE) < line2.indexOf(RIGHT) ? { left, middle, right } : null;
+}
+function withoutNumber(slots) {
+  const forms = [
+    ...PAGES.map(({ symbol, char }) => ({ text: char, number: symbol })),
+    ...Object.values(PAGE_OF_TOTAL).map(([before2, between, after]) => ({ text: `${before2}${PAGES[0].char}${between}${TOTAL}${after}`.trim(), number: "1 / 1" }))
+  ];
+  for (const { text: text2, number } of forms) {
+    if (slots.middle === text2) return { slots: { ...slots, middle: "" }, number };
+    if (slots.right === text2) return { slots: { ...slots, right: "" }, number };
+    if (slots.right.endsWith(` ${text2}`)) return { slots: { ...slots, right: slots.right.slice(0, -text2.length - 1) }, number };
+  }
+  return { slots };
+}
+function valuesOf({ left, middle, right }) {
+  if ([left, middle, right].some(hasField)) return null;
+  if (!left && !right) return middle ? [middle] : void 0;
+  return middle ? null : [left, right];
+}
+function lineShown(parts2, document, kind) {
+  const targets = /* @__PURE__ */ new Map();
+  for (const [relationship2] of xmlOf(parts2, "word/_rels/document.xml.rels").matchAll(/<Relationship\b[^>]*>/g)) {
+    const id = /\bId="([^"]*)"/.exec(relationship2)?.[1];
+    const target = /\bTarget="([^"]*)"/.exec(relationship2)?.[1];
+    if (id && target) targets.set(id, target.startsWith("/") ? target.slice(1) : `word/${target}`);
+  }
+  const evenPages = /<w:evenAndOddHeaders(?:\s+w:val="(?:1|true|on)")?\s*\/>/.test(xmlOf(parts2, "word/settings.xml"));
+  const shown2 = /* @__PURE__ */ new Set();
+  const others = /* @__PURE__ */ new Set();
+  for (const [section] of document.matchAll(/<w:sectPr\b[^>]*>[\s\S]*?<\/w:sectPr>/g)) {
+    const firstPage = /<w:titlePg(?:\s+w:val="(?:1|true|on)")?\s*\/>/.test(section);
+    for (const [reference] of section.matchAll(new RegExp(`<w:${kind}Reference\\b[^>]*>`, "g"))) {
+      const part = targets.get(/\br:id="([^"]*)"/.exec(reference)?.[1] ?? "");
+      const type = /\bw:type="([^"]*)"/.exec(reference)?.[1];
+      if (!part) continue;
+      if (type === "default") shown2.add(part);
+      else if (type === "first" ? firstPage : evenPages) others.add(part);
+    }
+  }
+  let left = [...others].filter((name) => slotsOf(xmlOf(parts2, name)) !== void 0).length;
+  const read = /* @__PURE__ */ new Map();
+  for (const name of shown2) {
+    const slots = slotsOf(xmlOf(parts2, name));
+    if (slots === void 0) continue;
+    const { slots: texts, number } = slots && kind === "footer" ? withoutNumber(slots) : { slots, number: void 0 };
+    const values = texts ? valuesOf(texts) : null;
+    if (values === null) left++;
+    else read.set(JSON.stringify([values, number]), { values, number });
+  }
+  const [first2] = read.values();
+  return { ...first2, left: left + Math.max(0, read.size - 1) };
+}
+function frontMatterFromPackage(parts2) {
+  const document = xmlOf(parts2, "word/document.xml");
+  const meta = {};
+  for (const [key, value] of Object.entries(languageOf(parts2))) meta[key] = metaText(value);
+  const header = lineShown(parts2, document, "header");
+  const footer = lineShown(parts2, document, "footer");
+  for (
+    const [key, values] of
+    /** @type {const} */
+    [["headertext", header.values], ["footertext", footer.values]]
+  ) {
+    if (values) meta[key] = values.length === 1 ? metaText(values[0]) : { t: "MetaList", c: values.map(metaText) };
+  }
+  if (footer.number) meta["page-numbering"] = metaText(footer.number);
+  if (hasTitlePage(document)) meta.titlepage = { t: "MetaBool", c: true };
+  return { meta, headersLeft: header.left + footer.left };
+}
+function hasTitlePage(document) {
+  return [...document.matchAll(/<w:p(?=[\s>])[^>]*>\s*<w:pPr>\s*<w:pageBreakBefore\s*\/>\s*(<w:spacing\b[^>]*>)\s*<\/w:pPr>\s*<\/w:p>/g)].some(
+    ([, spacing]) => /\bw:line="20"/.test(spacing) && /\bw:lineRule="exact"/.test(spacing)
+  );
+}
+function withoutAbstractTitle(parts2) {
+  const document = xmlOf(parts2, "word/document.xml");
+  const paragraph = /<w:p(?=[\s>])[^>]*>\s*<w:pPr>(?:(?!<\/w:pPr>)[\s\S])*?<w:pStyle\s+w:val="AbstractTitle"\s*\/>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/.exec(document)?.[0];
+  if (!paragraph) return { parts: parts2 };
+  const title = [...paragraph.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((m) => xmlText(m[1])).join("").replace(/\s+/g, " ").trim();
+  const language = (languageOf(parts2).lang ?? "en").split("-")[0].toLowerCase();
+  const usual = title === ABSTRACT_TITLES.en || title === ABSTRACT_TITLES[
+    /** @type {keyof typeof ABSTRACT_TITLES} */
+    language
+  ];
+  return {
+    parts: parts2.map((p) => p.name === "word/document.xml" ? { ...p, data: document.replace(paragraph, () => "") } : p),
+    ...title && !usual ? { title: metaText(title) } : {}
+  };
+}
+var LANGUAGE_TAG2, MIDDLE, RIGHT, TOTAL, PAGES, metaText, hasField, ABSTRACT_TITLES;
+var init_word_front_matter = __esm({
+  "packages/cli/src/word/word-front-matter.mjs"() {
+    init_documentLanguage();
+    init_headerFooter();
+    init_mermaid_text();
+    LANGUAGE_TAG2 = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$/;
+    MIDDLE = "";
+    RIGHT = "";
+    TOTAL = "";
+    PAGES = Object.entries(PAGE_FORMATS).map(([symbol, format], i) => ({ symbol, format, char: String.fromCharCode(16 + i) }));
+    metaText = (text2) => ({ t: "MetaInlines", c: text2.split(" ").flatMap((word, i) => [...i ? [{ t: "Space" }] : [], ...word ? [{ t: "Str", c: word }] : []]) });
+    hasField = (text2) => text2.includes(TOTAL) || PAGES.some(({ char }) => text2.includes(char));
+    ABSTRACT_TITLES = { en: "Abstract", fr: "R\xE9sum\xE9", de: "Zusammenfassung", es: "Resumen", ru: "\u0410\u043D\u043D\u043E\u0442\u0430\u0446\u0438\u044F", zh: "\u6458\u8981", ar: "\u0645\u0644\u062E\u0635" };
   }
 });
 
@@ -5251,29 +5460,136 @@ function isOneParagraph(item) {
   if (!first2 || first2.t !== "Para" && first2.t !== "Plain") return false;
   return rest.length === 0 || rest.length === 1 && (rest[0].t === "BulletList" || rest[0].t === "OrderedList");
 }
-function tightened(items) {
+function markedLists(numbering) {
+  const own = /* @__PURE__ */ new Set();
+  for (const m of numbering.matchAll(/<w:abstractNum\b[^>]*\bw:abstractNumId="(\d+)"[^>]*>\s*<w:nsid\s+w:val="([^"]*)"/g)) {
+    if (PANDOC_NUMBERING.test(m[2])) own.add(m[1]);
+  }
+  const ids = /* @__PURE__ */ new Set();
+  for (const m of numbering.matchAll(/<w:num\b[^>]*\bw:numId="(\d+)"[^>]*>\s*<w:abstractNumId\s+w:val="(\d+)"/g)) if (own.has(m[2])) ids.add(m[1]);
+  return ids;
+}
+function withListMarkers(xml, styles, numbering) {
+  const loose = styleIdsNamed(styles, /* @__PURE__ */ new Set(["first paragraph"]));
+  const captions = styleIdsNamed(styles, /* @__PURE__ */ new Set(["table caption"]));
+  const tight = styleIdsNamed(styles, /* @__PURE__ */ new Set(["compact"]));
+  const isOverCaptionedTable = (end) => {
+    CAPTIONED_TABLE.lastIndex = end;
+    return CAPTIONED_TABLE.test(xml);
+  };
+  const marked = markedLists(numbering);
+  let prefix = "MDNDXLIST";
+  while (xml.includes(prefix)) prefix += "X";
+  let found = false;
+  const out = xml.replace(/(<w:p(?:\s[^>]*)?>\s*<w:pPr\b(?:(?!<\/w:pPr>)[\s\S])*<\/w:pPr>)((?:(?!<\/w:p>)[\s\S])*)/g, (paragraph, start, content2, at) => {
+    const style3 = /<w:pStyle\s+w:val="([^"]*)"/.exec(start)?.[1] ?? "";
+    const list = /<w:numId\s+w:val="([1-9]\d*)"/.exec(start)?.[1];
+    let letters = "";
+    if (list !== void 0) letters = (loose.has(style3) ? "l" : "") + (marked.has(list) ? "m" : "");
+    else if ((captions.has(style3) || tight.has(style3) && isOverCaptionedTable(at + paragraph.length)) && !content2.includes('w:name="_Ref_md2n_')) letters = "c";
+    if (!letters) return paragraph;
+    found = true;
+    return `${start}<w:r><w:t>${prefix}${letters}Z</w:t></w:r>${content2}`;
+  });
+  return found ? { xml: out, prefix } : { xml, prefix: "" };
+}
+function unmarked(inlines, length) {
+  const rest = inlines[0].c.slice(length);
+  return rest ? [{ t: "Str", c: rest }, ...inlines.slice(1)] : inlines.slice(1);
+}
+function withMarkedLists(node3, prefix) {
+  if (Array.isArray(node3)) {
+    for (const item of node3) withMarkedLists(item, prefix);
+    return node3;
+  }
+  if (!node3 || typeof node3 !== "object") return node3;
+  const el = (
+    /** @type {Node & { loose?: boolean }} */
+    node3
+  );
+  if (el.t === "BulletList" || el.t === "OrderedList") {
+    let letters = "";
+    for (
+      const [first2] of
+      /** @type {Node[][]} */
+      el.t === "BulletList" ? el.c : el.c[1]
+    ) {
+      const mark3 = first2?.t === "Para" || first2?.t === "Plain" ? markOf(first2.c, prefix, "lm") : null;
+      if (!mark3) continue;
+      letters += mark3[1];
+      first2.c = unmarked(first2.c, mark3[0].length);
+    }
+    if (letters.includes("l")) el.loose = true;
+    if (el.t === "OrderedList" && !letters.includes("m")) {
+      const [start, , delimiter4] = el.c[0];
+      el.c[0] = [start, { t: "Decimal" }, { t: delimiter4.t === "TwoParens" ? "OneParen" : delimiter4.t }];
+    }
+  }
+  for (const value of Object.values(el)) withMarkedLists(value, prefix);
+  return node3;
+}
+function withTableCaptions(node3, prefix) {
+  if (!prefix) return node3;
+  const anywhere = new RegExp(`^${prefix}[lmc]+Z`);
+  const walk = (n2, inTable) => {
+    if (Array.isArray(n2)) {
+      const out = [];
+      const captionAt = (i) => {
+        if (inTable || n2[i]?.t !== "Table") return void 0;
+        const own = n2[i].c[1][1].length === 1 ? n2[i].c[1][1][0] : void 0;
+        return [own, n2[i - 1]].find((block2) => (block2?.t === "Para" || block2?.t === "Plain") && markOf(block2.c, prefix, "c"));
+      };
+      const captions = n2.map((_, i) => captionAt(i));
+      n2.forEach((item, i) => {
+        if (captions[i + 1] === item && item !== void 0) return;
+        const caption = captions[i];
+        const text2 = caption ? walk(unmarked(
+          caption.c,
+          /** @type {any} */
+          markOf(caption.c, prefix, "c")[0].length
+        ), false) : [];
+        if (caption) item.c[1] = [null, []];
+        const walked = walk(item, inTable);
+        if (!(walked?.t === "Str" && walked.c === "")) out.push(walked);
+        if (text2.length) out.push({ t: "Para", c: [{ t: "RawInline", c: ["gfm", ": "] }, ...text2] });
+      });
+      return out;
+    }
+    if (!n2 || typeof n2 !== "object") return n2;
+    if (n2.t === "Str") return typeof n2.c === "string" && anywhere.test(n2.c) ? { t: "Str", c: n2.c.replace(anywhere, "") } : n2;
+    for (const key of Object.keys(n2)) n2[key] = walk(n2[key], inTable || n2.t === "Table");
+    return n2;
+  };
+  return walk(node3, false);
+}
+function tightened(items, loose) {
   const walked = items.map((item) => (
     /** @type {Node[]} */
     withTightLists(item)
   ));
-  if (!walked.every(isOneParagraph)) return walked;
+  if (loose || !walked.every(isOneParagraph)) return walked;
   return walked.map(([first2, ...rest]) => [{ t: "Plain", c: first2.c }, ...rest]);
 }
 function withTightLists(node3) {
   if (Array.isArray(node3)) return node3.map(withTightLists);
   if (!node3 || typeof node3 !== "object") return node3;
   const el = (
-    /** @type {Node} */
+    /** @type {Node & { loose?: boolean }} */
     node3
   );
-  if (el.t === "BulletList") return { t: "BulletList", c: tightened(el.c) };
-  if (el.t === "OrderedList") return { t: "OrderedList", c: [el.c[0], tightened(el.c[1])] };
+  if (el.t === "BulletList") return { t: "BulletList", c: tightened(el.c, el.loose) };
+  if (el.t === "OrderedList") return { t: "OrderedList", c: [el.c[0], tightened(el.c[1], el.loose)] };
   const out = {};
   for (const [key, value] of Object.entries(el)) out[key] = withTightLists(value);
   return out;
 }
+var CAPTIONED_TABLE, PANDOC_NUMBERING, markOf;
 var init_word_lists = __esm({
   "packages/cli/src/word/word-lists.mjs"() {
+    init_word_paragraphs();
+    CAPTIONED_TABLE = /<\/w:p>\s*(?:<w:bookmark[^>]*>\s*)*<w:tbl>(?:(?!<\/w:tblPr>)[\s\S])*<w:tblCaption\s/y;
+    PANDOC_NUMBERING = /^0*A99(?:[5-8][0-3]|[34]3)\d+$/i;
+    markOf = (inlines, prefix, letters) => prefix && inlines?.[0]?.t === "Str" ? new RegExp(`^${prefix}([${letters}]+)Z`).exec(inlines[0].c) : null;
   }
 });
 
@@ -5407,52 +5723,6 @@ var init_word_critic = __esm({
   }
 });
 
-// packages/cli/src/word/mermaid-text.mjs
-function xmlText(s) {
-  return s.replace(/&(?:(amp|lt|gt|quot|apos)|#(\d+)|#x([0-9a-fA-F]+));/g, (whole, name, dec, hex2) => {
-    if (name) return XML_ENTITIES[
-      /** @type {keyof typeof XML_ENTITIES} */
-      name
-    ];
-    const code = dec ? Number(dec) : Number.parseInt(hex2, 16);
-    return code <= 1114111 ? String.fromCodePoint(code) : whole;
-  });
-}
-function attributes(tag) {
-  return Object.fromEntries([...tag.matchAll(/([\w:]+)\s*=\s*"([^"]*)"/g)].map((a) => [a[1], xmlText(a[2])]));
-}
-function elementEnd2(xml, tag, from) {
-  const tags = new RegExp(`<${tag}(?=[\\s>/])[^>]*>|</${tag}>`, "g");
-  tags.lastIndex = from;
-  let depth = 0;
-  for (let m = tags.exec(xml); m; m = tags.exec(xml)) {
-    if (m[0].startsWith("</")) depth--;
-    else if (!m[0].endsWith("/>")) depth++;
-    if (depth === 0) return m.index + m[0].length;
-  }
-  return -1;
-}
-function escapeMermaid(text2, special) {
-  return text2.replace(
-    /(#(?=(?:\d{1,7}|[A-Za-z][A-Za-z0-9]{1,8});))|(&(?=(?:#x?[0-9A-Fa-f]{1,7}|[A-Za-z][A-Za-z0-9]{1,8});))|([\s\S])/gu,
-    (_, hash, amp, c) => {
-      if (hash) return "#35;";
-      if (amp) return "#38;";
-      return special.includes(c) && c !== "#" ? `#${ENTITY_NAMES[
-        /** @type {keyof typeof ENTITY_NAMES} */
-        c
-      ] ?? c.codePointAt(0)};` : c;
-    }
-  );
-}
-var XML_ENTITIES, ENTITY_NAMES;
-var init_mermaid_text = __esm({
-  "packages/cli/src/word/mermaid-text.mjs"() {
-    XML_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-    ENTITY_NAMES = Object.freeze({ '"': "quot", "<": "lt", ">": "gt" });
-  }
-});
-
 // packages/cli/src/word/word-callouts.mjs
 function withCalloutMarkers(xml) {
   let prefix = "MDNDXCALLOUT";
@@ -5462,7 +5732,7 @@ function withCalloutMarkers(xml) {
   for (const m of xml.matchAll(STYLE)) {
     const tableStart = xml.lastIndexOf("<w:tbl>", m.index);
     const rowEnd = xml.indexOf("</w:tr>", m.index);
-    if (tableStart < 0 || rowEnd < 0 || tableStart < at || elementEnd2(xml, "w:tbl", tableStart) < m.index) continue;
+    if (tableStart < 0 || rowEnd < 0 || tableStart < at || elementEnd(xml, "w:tbl", tableStart) < m.index) continue;
     const text2 = /<w:t(?:\s[^>]*)?>/g;
     text2.lastIndex = m.index;
     const t = text2.exec(xml);
@@ -5665,11 +5935,6 @@ function rangesOf(siblings, isPlainText) {
     return true;
   });
 }
-function textStyleIds(styles) {
-  const ids = /* @__PURE__ */ new Set();
-  for (const m of styles.matchAll(/<w:style\b[^>]*\sw:styleId="([^"]*)"[^>]*>\s*<w:name\s+w:val="([^"]*)"/g)) if (TEXT_STYLES.has(xmlText(m[2]).toLowerCase())) ids.add(m[1]);
-  return ids;
-}
 function withNestingMarkers(xml, styles) {
   const start = xml.indexOf("<w:body>") + "<w:body>".length;
   const end = xml.lastIndexOf("</w:body>");
@@ -5677,7 +5942,7 @@ function withNestingMarkers(xml, styles) {
   let prefix = "MDNDXNEST";
   while (xml.includes(prefix)) prefix += "X";
   const siblings = siblingsOf(xml.slice(start, end));
-  const textStyles = textStyleIds(styles);
+  const textStyles = styleIdsNamed(styles, TEXT_STYLES);
   const isPlainText = (s) => {
     if (s.tag !== "w:p" || isListParagraph(s) || isIndented(s) || !/<w:t[\s>]/.test(s.xml)) return isBookmark(s);
     const style3 = /<w:pStyle\s+w:val="([^"]*)"/.exec(propertiesOf(s))?.[1];
@@ -5768,7 +6033,7 @@ function unquoted(blocks) {
 var NAME, TEXT_STYLES, propertiesOf, isListParagraph, isIndented, isBookmark, CONTENT, INDENT;
 var init_word_nesting = __esm({
   "packages/cli/src/word/word-nesting.mjs"() {
-    init_mermaid_text();
+    init_word_paragraphs();
     NAME = /^_md2nIn_([0-9a-f]{8})_([bq])([0-9])$/;
     TEXT_STYLES = /* @__PURE__ */ new Set(["normal", "body text", "first paragraph", "compact"]);
     propertiesOf = (s) => s.tag === "w:p" ? /^\s*<w:p(?:\s[^>]*)?>\s*(<w:pPr\b(?:(?!<\/w:pPr>)[\s\S])*<\/w:pPr>)/.exec(s.xml)?.[1] ?? "" : "";
@@ -6497,7 +6762,7 @@ function connectorRules(settingsXml) {
 function children(inner, start) {
   const out = [];
   for (let m = start.exec(inner); m; m = start.exec(inner)) {
-    const end = elementEnd2(inner, m[1], m.index);
+    const end = elementEnd(inner, m[1], m.index);
     if (end < 0) return null;
     out.push({ tag: m[1], xml: inner.slice(m.index, end) });
     start.lastIndex = end;
@@ -6507,7 +6772,7 @@ function children(inner, start) {
 function content(block2, head, tag) {
   const m = head.exec(block2);
   if (!m) return null;
-  const end = elementEnd2(block2, tag, m.index);
+  const end = elementEnd(block2, tag, m.index);
   return end < 0 ? null : block2.slice(m.index + m[0].length, end - `</${tag}>`.length);
 }
 function polygon(path) {
@@ -7130,7 +7395,7 @@ function sourceControls(xml) {
   const found = [];
   const start = /<w:sdt(?=[\s>])[^>]*>/g;
   for (let m = start.exec(xml); m; m = start.exec(xml)) {
-    const end = elementEnd2(xml, "w:sdt", m.index);
+    const end = elementEnd(xml, "w:sdt", m.index);
     if (end < 0) break;
     const props = /^<w:sdt\b[^>]*>\s*<w:sdtPr\b[^>]*>([\s\S]*?)<\/w:sdtPr>/.exec(xml.slice(m.index, end))?.[1] ?? "";
     const tag = /<w:tag\s+w:val="([^"]*)"/.exec(props)?.[1];
@@ -7162,7 +7427,7 @@ function withDrawingPlaceholders(xml, report, diagramSource2, describe, kept) {
   const start = /<mc:AlternateContent[\s>]|<w:drawing[\s>]|<w:pict[\s>]/g;
   for (let m = start.exec(xml); m; m = start.exec(xml)) {
     const tag = m[0].startsWith("<mc:") ? "mc:AlternateContent" : m[0].startsWith("<w:drawing") ? "w:drawing" : "w:pict";
-    const end = elementEnd2(xml, tag, m.index);
+    const end = elementEnd(xml, tag, m.index);
     if (end < 0) break;
     const block2 = xml.slice(m.index, end);
     start.lastIndex = end;
@@ -7444,8 +7709,10 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   let calloutPrefix = "";
   let codePrefix = "";
   let nestingPrefix = "";
+  let listPrefix = "";
   const figureLists = withoutTablesOfFigures(given);
-  const parts2 = (options.merge ? withoutTableOfContents(figureLists.parts) : withTableOfContentsAsList(figureLists.parts)).map((p) => {
+  const abstract = withoutAbstractTitle(figureLists.parts);
+  const parts2 = (options.merge ? withoutTableOfContents(abstract.parts) : withTableOfContentsAsList(abstract.parts)).map((p) => {
     if (p.name !== "word/document.xml" || typeof p.data !== "string") return p;
     const placed2 = withDrawingPlaceholders(p.data, report, diagramsOf.source, options.merge ? diagramsOf.describe : void 0, options.kept);
     diagrams = placed2.diagrams;
@@ -7455,8 +7722,14 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
     if (options.merge) return { ...p, data: marked.xml };
     const code = withCodeMarkers(marked.xml);
     codePrefix = code.prefix;
-    const styles = given.find((part) => part.name === "word/styles.xml")?.data;
-    const nesting = withNestingMarkers(code.xml, typeof styles === "string" ? styles : "");
+    const textOf = (name) => {
+      const data = given.find((part) => part.name === name)?.data;
+      return typeof data === "string" ? data : "";
+    };
+    const styles = textOf("word/styles.xml");
+    const lists = withListMarkers(code.xml, styles, textOf("word/numbering.xml"));
+    listPrefix = lists.prefix;
+    const nesting = withNestingMarkers(lists.xml, styles);
     nestingPrefix = nesting.prefix;
     return { ...p, data: nesting.xml };
   });
@@ -7472,6 +7745,7 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   const created = /* @__PURE__ */ new Set();
   const tree = JSON.parse(read.stdout);
   if (nestingPrefix) tree.blocks = withNesting(tree.blocks, nestingPrefix);
+  withMarkedLists(tree.blocks, listPrefix);
   const clean2 = sanitize(codePrefix ? withCodeLanguages(tree, codePrefix) : tree, report, options.pictures ? pictureTargets(given, options.pictures) : () => null);
   const read_ = withCriticMarkup(options.pictures ? withPictureCaptions(clean2) : clean2, report);
   const withDiagrams = withMermaidBlocks(calloutPrefix ? withCallouts(read_, calloutPrefix) : read_, diagrams, report, created);
@@ -7484,7 +7758,7 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, typeof main2?.data === "string" ? tableCaptionNumbers(main2.data) : void 0);
   const ast = (
     /** @type {{ meta: Record<string, unknown> }} */
-    withDollarMath(withTightLists(withRawFences(withSingleLineCells(numbered, report, options.merge))))
+    withDollarMath(withTightLists(withRawFences(withSingleLineCells(withTableCaptions(numbered, listPrefix), report, options.merge))))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   for (
@@ -7492,17 +7766,26 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
     /** @type {const} */
     ["lof", "lot"]
   ) if (figureLists[key]) ast.meta[key] = { t: "MetaBool", c: true };
+  if (abstract.title && !options.merge) ast.meta["abstract-title"] = abstract.title;
+  if (options.whole && !options.merge) {
+    const { meta, headersLeft } = frontMatterFromPackage(given);
+    Object.assign(ast.meta, meta);
+    if (headersLeft) report.headersLeft = headersLeft;
+  }
+  const rank = (key) => FRONT_MATTER_ORDER.indexOf(key) + 1 || FRONT_MATTER_ORDER.length + 1;
+  ast.meta = Object.fromEntries(Object.entries(ast.meta).sort(([a], [b]) => rank(a) - rank(b)));
   const written = convert3(
-    { from: "json", to: "gfm-raw_html+yaml_metadata_block", wrap: "none", standalone: true },
+    { from: "json", to: "gfm-raw_html+yaml_metadata_block+fancy_lists", wrap: "none", standalone: true },
     JSON.stringify(ast)
   );
   return { markdown: written.stdout, report, ...paragraphs ? { paragraphs } : {}, ...options.merge ? { drawings } : {} };
 }
-var WORD_CONTENT_LIMITS, SAFE_SCHEMES, BODY_METADATA, WordContentTooLargeError, WordContentRefusedError, ENTITIES4, attr;
+var WORD_CONTENT_LIMITS, SAFE_SCHEMES, BODY_METADATA, FRONT_MATTER_ORDER, WordContentTooLargeError, WordContentRefusedError, ENTITIES4, attr;
 var init_word_markdown = __esm({
   "packages/cli/src/word/word-markdown.mjs"() {
     init_word_paragraphs();
     init_word_toc();
+    init_word_front_matter();
     init_word_table_cells();
     init_word_lists();
     init_word_math();
@@ -7537,6 +7820,7 @@ var init_word_markdown = __esm({
     });
     SAFE_SCHEMES = Object.freeze(["http", "https", "mailto", "tel"]);
     BODY_METADATA = /* @__PURE__ */ new Set(["title", "subtitle", "author", "date", "abstract"]);
+    FRONT_MATTER_ORDER = ["title", "subtitle", "author", "date", "lang", "dir", "headertext", "footertext", "page-numbering", "titlepage", "lof", "lot", "abstract-title", "abstract"];
     WordContentTooLargeError = class extends Error {
       /**
        * @param {number} size
@@ -8628,7 +8912,7 @@ async function readDocx(source, options) {
     const flatOpc = await flatOpcFromDocx(bytes, { inflate: zlibInflater, allowLarge: options.allowLarge });
     const run = pandocRunner(options.pandocBin ?? "pandoc", options.timeoutMs);
     const kept = options.merge ? void 0 : await keptDiagramSources(flatOpc, drawWith(options), { allowLarge: true });
-    const result = markdownFromWord(run, flatOpc, { allowLarge: true, merge: options.merge, pictures: options.pictures, kept: kept?.sources });
+    const result = markdownFromWord(run, flatOpc, { allowLarge: true, merge: options.merge, pictures: options.pictures, kept: kept?.sources, whole: true });
     if (kept?.applied) result.report.keptChanges = kept.applied;
     return { ...result, warnings: kept ? keptWarnings(kept) : [] };
   } catch (err) {
@@ -8667,7 +8951,8 @@ function reportLines(report, picturesTaken = false) {
     [report.drawings, "drawing(s) md2nativedocx did not write, kept as [drawing: \u2026] with their alternative text"],
     [report.looseEnds, "arrow(s) or arrow label(s) attached to nothing in Word, left out of their diagram"],
     [report.unsafeLinks, "link(s) kept as text: their target was not http, https, mailto or tel"],
-    [report.tablesFlattened, "table(s) with cells of several lines, each cell brought to one line"]
+    [report.tablesFlattened, "table(s) with cells of several lines, each cell brought to one line"],
+    [report.headersLeft ?? 0, "header(s) or footer(s) left out: more than one line of text and a page number, or different from one section to another"]
   ];
   const kept = [
     [report.keptSources ?? 0, "diagram(s) written from the Mermaid or PlantUML text kept with them in the document"],
@@ -49333,7 +49618,7 @@ function clipboardRequest(ast, keepImage) {
 function documentLanguageTag2(value) {
   if (typeof value !== "string") return void 0;
   const tag = value.trim();
-  if (!LANGUAGE_TAG2.test(tag)) return void 0;
+  if (!LANGUAGE_TAG3.test(tag)) return void 0;
   let locale;
   try {
     locale = new Intl.Locale(tag);
@@ -49494,10 +49779,10 @@ function setDocumentLanguage(ast, lang, { override = false } = {}) {
 function setDocumentDirection(ast) {
   const meta = ast.meta ?? {};
   if (Object.prototype.hasOwnProperty.call(meta, "dir")) return;
-  if (!isRightToLeftLanguage2(metaText(meta.lang))) return;
+  if (!isRightToLeftLanguage2(metaText2(meta.lang))) return;
   ast.meta = { ...meta, dir: { t: "MetaString", c: "rtl" } };
 }
-function metaText(value) {
+function metaText2(value) {
   if (value?.t === "MetaString") return String(value.c);
   if (value?.t !== "MetaInlines") return "";
   return value.c.map((inline) => inline.t === "Str" ? inline.c : inline.t === "Space" ? " " : "").join("");
@@ -49796,7 +50081,7 @@ ${section.text}${close}
     }
   };
 }
-var ClipboardConversionError, ENTITY, PathBuilder, DEG2, ANGLE, PRESETS2, DRAWN_PRESETS, nameStartChar, nameChar, nameRegexp, regexName, isName, DANGEROUS_PROPERTY_NAMES, criticalProperties, defaultOptions, doubleQuote, singleQuote, CURRENCY, XML, COMMON_HTML, ENTITY_ACTION, SPECIAL_CHARS, LIMIT_TIER_EXTERNAL, LIMIT_TIER_BASE, LIMIT_TIER_ALL, NCR_LEVEL, XML10_ALLOWED_C0, EntityDecoder, defaultOnDangerousProperty, defaultOptions2, buildOptions, METADATA_SYMBOL, XmlNode, nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, nameStartCharAscii, nameCharAscii, regexesAscii, getRegexes, qName, DocTypeReader, skipWhitespace, SCRIPT_ZEROS, NOT_DIGIT, HIGH_MAP, LOW_MAX, LOW_MIN, TABLE_OFFSET, TABLE_SIZE, TABLE, CHAR_0, CHAR_9, CHAR_MINUS, MINUS_SET, anynum_default, hexRegex, binRegex, octRegex, numRegex, consider, eNotationRegx, Expression, ExpressionSet, MatcherView, Matcher, HTML_PATTERNS, html_default, XML_PATTERNS, xml_default, SVG_PATTERNS, svg_default, SQL_PATTERNS, sql_default, SHELL_PATTERNS, shell_default, REDOS_PATTERNS, redos_default, sep4, NOSQL_PATTERNS, nosql_default, LOG_PATTERNS, log_default, SQL_STRICT_EXTRA, SQL_STRICT_PATTERNS, sql_strict_default, NAMED, ENTITY_RE, VALID_CONTEXTS, OrderedObjParser, attrsRegx, parseXml, METADATA_SYMBOL2, XMLParser, ATTR_KEY, ATTR_PREFIX, parser, EMU_PER_UNIT, HEX6, HEX62, FONT_NAME, ALIGN, EMU_PER_PT4, VML_SPACE, ID_PREFIX2, DASH, ARROW5, ARROW_WIDTH, ARROW_LENGTH, NO_SPACING_STYLE, REFERENCE_THEME, ALIASES, PRESET, HEX63, PX_PER_UNIT, SCALE, EMU_PER_PT22, ID_PREFIX22, FONT_NAME2, DASH2, ARROW22, ARROW_SIZE, ARROW_MIN_WIDTH, ALIGN2, DIAGRAM_LANGUAGES2, CELL_MARGINS_EMU, LIST_INDENT_EMU, TABLE_CSS, CAPTION_CSS, UUID_SOURCE2, UUID_RE2, LANGUAGE_TAG2, RTL_LANGUAGES2, RTL_SCRIPTS2, EXTENDED_PICTOGRAPHIC_RE2, GRAPHEME_SEGMENTER2, SECTPR_INNER2, SECTPR_ONLY_PARA2, SETTINGS_AFTER_UPDATE_FIELDS2, SMARTART_PLACEHOLDER_RE2, PLACEHOLDER_RE2, DELIMITERS2, FIRST_MARK2, mark2, ANY_MARK2, CONSTRUCT2, BLANK_LINE2, ANY_FENCE4, ANY_FENCE22, QUARTO_DIAGRAM_OPEN2, ANY_FENCE32, OPEN_MERMAID2, HEADER_FOOTER_KEYS2, PAGE_SIZES_TWIPS2, DEFAULT_PAGE_SIZE2, HEADING_ROOM_EMU3, LANDSCAPE_ROOM_EMU2, MAX_DRAWIO_FILE_BYTES, CRC_TABLE2, WORD_FILE_LIMITS2, MB3, PICTURE_LIMITS2, PIXELS, HEADER_LINE, ANY_FENCE42, MISTYPED_OPEN, MISTYPED_CLOSE, ATTR_PREFIX2, parser2, XML_DECL2, NS_A, NS_R, NS_P, REL_BASE2, EMPTY_TREE_HEAD, ROOT_RELS_XML, PRES_PROPS_XML, VIEW_PROPS_XML, TABLE_STYLES_XML, SLIDE_RELS_XML, SLIDE_MASTER_XML, SLIDE_MASTER_RELS_XML, SLIDE_LAYOUT_XML, SLIDE_LAYOUT_RELS_XML, FILL_LIST, THEME_XML, DOCX_TEXT_WIDTH_DEFAULT_EMU, ODT_DRAWING_EXTENT, CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, FENCE, DIV_OPEN, DIV_CLOSE, ATX, SETEXT, NOTE_DEFINITION, LINK_DEFINITION, TITLE_FIELDS, TITLE_TEMPLATE_NAME, TITLE_TEMPLATE, Generations, preview_default;
+var ClipboardConversionError, ENTITY, PathBuilder, DEG2, ANGLE, PRESETS2, DRAWN_PRESETS, nameStartChar, nameChar, nameRegexp, regexName, isName, DANGEROUS_PROPERTY_NAMES, criticalProperties, defaultOptions, doubleQuote, singleQuote, CURRENCY, XML, COMMON_HTML, ENTITY_ACTION, SPECIAL_CHARS, LIMIT_TIER_EXTERNAL, LIMIT_TIER_BASE, LIMIT_TIER_ALL, NCR_LEVEL, XML10_ALLOWED_C0, EntityDecoder, defaultOnDangerousProperty, defaultOptions2, buildOptions, METADATA_SYMBOL, XmlNode, nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, nameStartCharAscii, nameCharAscii, regexesAscii, getRegexes, qName, DocTypeReader, skipWhitespace, SCRIPT_ZEROS, NOT_DIGIT, HIGH_MAP, LOW_MAX, LOW_MIN, TABLE_OFFSET, TABLE_SIZE, TABLE, CHAR_0, CHAR_9, CHAR_MINUS, MINUS_SET, anynum_default, hexRegex, binRegex, octRegex, numRegex, consider, eNotationRegx, Expression, ExpressionSet, MatcherView, Matcher, HTML_PATTERNS, html_default, XML_PATTERNS, xml_default, SVG_PATTERNS, svg_default, SQL_PATTERNS, sql_default, SHELL_PATTERNS, shell_default, REDOS_PATTERNS, redos_default, sep4, NOSQL_PATTERNS, nosql_default, LOG_PATTERNS, log_default, SQL_STRICT_EXTRA, SQL_STRICT_PATTERNS, sql_strict_default, NAMED, ENTITY_RE, VALID_CONTEXTS, OrderedObjParser, attrsRegx, parseXml, METADATA_SYMBOL2, XMLParser, ATTR_KEY, ATTR_PREFIX, parser, EMU_PER_UNIT, HEX6, HEX62, FONT_NAME, ALIGN, EMU_PER_PT4, VML_SPACE, ID_PREFIX2, DASH, ARROW5, ARROW_WIDTH, ARROW_LENGTH, NO_SPACING_STYLE, REFERENCE_THEME, ALIASES, PRESET, HEX63, PX_PER_UNIT, SCALE, EMU_PER_PT22, ID_PREFIX22, FONT_NAME2, DASH2, ARROW22, ARROW_SIZE, ARROW_MIN_WIDTH, ALIGN2, DIAGRAM_LANGUAGES2, CELL_MARGINS_EMU, LIST_INDENT_EMU, TABLE_CSS, CAPTION_CSS, UUID_SOURCE2, UUID_RE2, LANGUAGE_TAG3, RTL_LANGUAGES2, RTL_SCRIPTS2, EXTENDED_PICTOGRAPHIC_RE2, GRAPHEME_SEGMENTER2, SECTPR_INNER2, SECTPR_ONLY_PARA2, SETTINGS_AFTER_UPDATE_FIELDS2, SMARTART_PLACEHOLDER_RE2, PLACEHOLDER_RE2, DELIMITERS2, FIRST_MARK2, mark2, ANY_MARK2, CONSTRUCT2, BLANK_LINE2, ANY_FENCE4, ANY_FENCE22, QUARTO_DIAGRAM_OPEN2, ANY_FENCE32, OPEN_MERMAID2, HEADER_FOOTER_KEYS2, PAGE_SIZES_TWIPS2, DEFAULT_PAGE_SIZE2, HEADING_ROOM_EMU3, LANDSCAPE_ROOM_EMU2, MAX_DRAWIO_FILE_BYTES, CRC_TABLE2, WORD_FILE_LIMITS2, MB3, PICTURE_LIMITS2, PIXELS, HEADER_LINE, ANY_FENCE42, MISTYPED_OPEN, MISTYPED_CLOSE, ATTR_PREFIX2, parser2, XML_DECL2, NS_A, NS_R, NS_P, REL_BASE2, EMPTY_TREE_HEAD, ROOT_RELS_XML, PRES_PROPS_XML, VIEW_PROPS_XML, TABLE_STYLES_XML, SLIDE_RELS_XML, SLIDE_MASTER_XML, SLIDE_MASTER_RELS_XML, SLIDE_LAYOUT_XML, SLIDE_LAYOUT_RELS_XML, FILL_LIST, THEME_XML, DOCX_TEXT_WIDTH_DEFAULT_EMU, ODT_DRAWING_EXTENT, CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, FENCE, DIV_OPEN, DIV_CLOSE, ATX, SETEXT, NOTE_DEFINITION, LINK_DEFINITION, TITLE_FIELDS, TITLE_TEMPLATE_NAME, TITLE_TEMPLATE, Generations, preview_default;
 var init_pdf_engine = __esm({
   "packages/cli/dist/pdf-engine.mjs"() {
     init_dist();
@@ -53082,7 +53367,7 @@ var init_pdf_engine = __esm({
     CAPTION_CSS = "p.MsoCaption{mso-style-priority:35;mso-style-unhide:no;mso-style-qformat:yes;mso-style-next:Normal;margin:0cm 0cm 10.0pt 0cm;font-size:9.0pt;font-style:italic;color:#44546A;mso-ascii-theme-font:minor-latin;mso-hansi-theme-font:minor-latin;mso-fareast-theme-font:minor-fareast;mso-bidi-theme-font:minor-bidi}";
     UUID_SOURCE2 = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
     UUID_RE2 = new RegExp(`^${UUID_SOURCE2}$`);
-    LANGUAGE_TAG2 = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$/;
+    LANGUAGE_TAG3 = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$/;
     RTL_LANGUAGES2 = Object.freeze([
       "ar",
       "arz",
@@ -53441,7 +53726,7 @@ function printablePage({ body: body2, css, title, lang, layout: layout2 }) {
     "</html>"
   ].join("\n");
 }
-function metaText2(value) {
+function metaText3(value) {
   if (value?.t === "MetaString") return String(value.c);
   if (value?.t === "MetaInlines") return value.c.map((i) => i.t === "Str" ? i.c : " ").join("");
   return "";
@@ -53503,7 +53788,7 @@ async function convertPdf(markdown, options, { cwd, env, filterPath, title, lang
   const work = mkdtempSync3(join9(tmpdir4(), WORK_PREFIX));
   const htmlPath = join9(work, "page.html");
   try {
-    const page = { body: html, css: engine.previewCss, title, lang: metaText2(drawn.meta.lang) || lang || "en", layout: options.layout ?? {} };
+    const page = { body: html, css: engine.previewCss, title, lang: metaText3(drawn.meta.lang) || lang || "en", layout: options.layout ?? {} };
     writeFileSync3(htmlPath, printablePage(page), "utf8");
     const document = await printToPdf(htmlPath, { work, browserBin: options.browserBin, timeoutMs: options.timeoutMs });
     const notes = [...pictures.outside].map((target) => ({ message: `image taken from outside the document's folder: ${target}` }));

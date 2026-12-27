@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "md2nativedocx",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "description": "Markdown to Word (.docx), LibreOffice (.odt), PowerPoint (.pptx) and draw.io, Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts.",
   "author": { "name": "Nicolas Bridelance" },
   "homepage": "https://md2nativedocx.com/",

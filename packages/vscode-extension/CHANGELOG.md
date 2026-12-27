@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.38.0] — 2026-12-27
+
 ### Added
 - **Word to Markdown keeps lists as they were written**: lettered, Roman and `(1)` lists keep their markers, and items
   separated by blank lines stay so. A list made in Word is still numbered `1.`, which every Markdown viewer shows.

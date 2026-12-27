@@ -17,6 +17,12 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-27 (fifth): front matter, lists and captions through Word
+
+npm: pandoc-filter 0.22.0, cli and `md2nativedocx` 0.31.0, mcp 0.15.9 (core 0.16.1 and pptx 0.14.3 unchanged); extension 0.38.0,
+Obsidian 0.1.10, plugin 0.31.0. Language, abstract, header, footer, page numbering, lettered and loose lists and table captions
+come back from Word as written; a callout in a list item follows its indent. Round trips: 311 of 333 give the same document.
+
 ## Released 2026-12-27 (fourth): blocks inside lists and quotations
 
 npm: pandoc-filter 0.21.0, cli and `md2nativedocx` 0.30.0, mcp 0.15.8 (core 0.16.1 and pptx 0.14.3 unchanged); extension 0.37.0,
