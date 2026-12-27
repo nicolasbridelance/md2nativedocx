@@ -220,7 +220,9 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
      2026-12-27, non publié : le complément Word (Enregistrer en .md ; Copier prend un passage, sans en-tête) lit les en-têtes,
      et la langue du texte, faute de recevoir les propriétés du document (vérifié sur le `WordOpenXML` de Word, pas encore dans
      le complément lui-même) ; la fusion (ADR 0015) reporte un en-tête retouché et signale ce qu'elle ne peut pas reporter ;
-  5. diagramme que le moteur ne sait pas dessiner (carte de Wardley vide) : sa source n'est pas gardée.
+  5. ~~diagramme que le moteur ne sait pas dessiner (carte de Wardley vide, diagramme trop grand)~~ (fait le 2026-12-27 : sa source,
+     gardée avec la note qui le remplace, revient à la place de la note ; une note retouchée dans Word reste à côté ; vérifié après
+     enregistrement dans Word).
   À vérifier aussi : que chaque perte est annoncée (principe 1 de VISION.md), le rapport ne le dit pas.
 - [x] **Tableau dans un élément de liste** (2026-12-27) : il s'arrête à la marge droite, à tous les niveaux, dans une cellule
   aussi ; un diagramme dans une de ses cellules suit la largeur (`md2nativedocx.lua`, `diagram-blocks.mjs` ; vu dans Word).

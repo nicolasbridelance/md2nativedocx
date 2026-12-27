@@ -490,6 +490,7 @@ export function createConverter(pandoc, assets) {
           warnings.push(err.message);
           kinds.shapes += 1;
           fragment = buildDiagramTooLargeNoteXml(err);
+          if (options.markSources || options.diagramSource !== false) fragment += sourceMark(drawn.push(source) - 1);
         } else {
           // As in the CLI, a diagram the core cannot read stays as its source code, with a warning.
           warnings.push(`diagram left as code: ${err instanceof Error ? err.message : String(err)}`);

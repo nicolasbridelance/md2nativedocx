@@ -14,8 +14,9 @@
  * is drawn again only by the core, which never runs a PlantUML preprocessor directive.
  */
 
-import { drawingsOf, partsFromFlatOpc } from './word-markdown.mjs';
+import { diagramNotes, drawingsOf, noteKey, partsFromFlatOpc } from './word-markdown.mjs';
 import { diagramFence, readSourcePart, SOURCE_NAMESPACE } from './diagram-source.mjs';
+import { xmlText } from './mermaid-text.mjs';
 import { mergeDiagram } from '../merge/flowchart-edit.mjs';
 
 /**
@@ -29,7 +30,8 @@ import { mergeDiagram } from '../merge/flowchart-edit.mjs';
 
 /**
  * @typedef {object} KeptDiagrams
- * @property {Map<string, string>} sources The source to write for a drawing, by its key (`markdownFromWord`'s `kept`).
+ * @property {Map<string, string>} sources The source to write for a drawing, by its key (`markdownFromWord`'s `kept`);
+ *   for a diagram a note stands for, by its id, and by `noteKey()` too when the note is as the engine writes it.
  * @property {number} applied Changes made in Word carried into the kept sources.
  * @property {number} setAside Parts in this project's namespace not in the form it writes, or two with one id: their
  *   diagrams are read from the drawing.
@@ -129,6 +131,23 @@ export async function keptDiagramSources(flatOpc, draw, options = {}) {
       } catch {
         bases.set(item, undefined); // compared with nothing: the kept source is written as it is
       }
+    }
+  }
+
+  // A diagram that could not be drawn: the note in its place says so. Its source comes back, and the note goes when it
+  // is the one the engine writes for that source; one changed in Word, or by another version, stays beside it.
+  const document = parts.find((part) => part.name === 'word/document.xml')?.data;
+  for (const { id, text } of typeof document === 'string' ? diagramNotes(document) : []) {
+    const source = kept.get(id);
+    if (source === undefined || sources.has(noteKey(id, text))) continue;
+    sources.set(id, source);
+    try {
+      const drawn = partsFromFlatOpc(await draw(diagramFence(source), { smartArt: false, nativeCharts: false }), { allowLarge: true });
+      const xml = String(drawn.find((part) => part.name === 'word/document.xml')?.data ?? '');
+      const written = [...xml.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((t) => xmlText(t[1])).join('').trim();
+      if (written === text) sources.set(noteKey(id, text), source);
+    } catch {
+      // Not drawn at all any more: compared with nothing, so the note stays beside its source.
     }
   }
 

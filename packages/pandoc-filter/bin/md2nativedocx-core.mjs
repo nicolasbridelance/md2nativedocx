@@ -244,7 +244,7 @@ function renderDocx() {
     if (!(err instanceof DiagramTooLargeError)) throw err;
     // Deliberate fallback: an oversized diagram becomes a visible note, the rest of the document converts.
     process.stderr.write(`md2nativedocx: warning: ${err.message}\n`);
-    return buildDiagramTooLargeNoteXml(err);
+    return buildDiagramTooLargeNoteXml(err) + keptSource();
   }
 }
 

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
+import AdmZip from 'adm-zip';
 import { convert } from '@md2nativedocx/cli';
 import { crc32, storedZip, writeArchive } from '../src/word/stored-zip.mjs';
 import { flatOpcFromDocx, readDocxEntries, streamInflater, WordFileRefusedError, WordFileTooLargeError, WORD_FILE_LIMITS } from '../src/word/docx-file.mjs';
@@ -216,6 +217,30 @@ test('docxToMarkdown: a change its kept text cannot take is said, and a part not
   assert.equal(two.report.keptSources, 1);
   assert.match(two.warnings.join('\n'), /1 diagram text\(s\) kept in the document were not in the form md2nativedocx writes/);
   assert.match(two.markdown, /"One"[\s\S]*"Two"/);
+});
+
+test('docxToMarkdown: a diagram that could not be drawn comes back as its text, not as the note in its place', async () => {
+  const large = `flowchart TD\n${Array.from({ length: 6000 }, (_, i) => `  n${i} --> n${i + 1}`).join('\n')}`;
+  const source = `Before.\n\n\`\`\`mermaid\nwardley-beta\ntitle Empty\n\`\`\`\n\nBetween.\n\n\`\`\`mermaid\n${large}\n\`\`\`\n\nAfter.\n`;
+  const { document } = await convert(source);
+  const { markdown, report } = await docxToMarkdown(document);
+  assert.equal(markdown.trim(), source.trim());
+  assert.equal(report.keptSources, 2);
+
+  /** @param {(xml: string) => string} change */
+  const reread = async (change) => {
+    const zip = new AdmZip(document);
+    const xml = zip.readAsText('word/document.xml');
+    assert.notEqual(change(xml), xml);
+    zip.updateFile('word/document.xml', Buffer.from(change(xml), 'utf8'));
+    return (await docxToMarkdown(zip.toBuffer())).markdown;
+  };
+  // Changed in Word: what was written there stays, with the source.
+  assert.match(await reread((xml) => xml.replace('A Wardley map needs', 'TODO: A Wardley map needs')), /\*TODO: A Wardley map needs[^\n]*\*\n\n```mermaid\nwardley-beta/);
+  // Deleted in Word: gone, and text typed in its place is that text only.
+  const noted = /<w:r>(?:(?!<\/w:r>)[\s\S])*A Wardley map needs[\s\S]*?<\/w:r>/;
+  assert.doesNotMatch(await reread((xml) => xml.replace(noted, '')), /wardley/i);
+  assert.match(await reread((xml) => xml.replace(noted, '<w:r><w:t>Typed.</w:t></w:r>')), /^Before\.\n\nTyped\.\n\nBetween\./);
 });
 
 test('docxToMarkdown: a horizontal rule is a rule, not a drawing', async () => {

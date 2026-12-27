@@ -14,7 +14,7 @@ Written by `npm run test:roundtrip -- --write`; do not edit. What the columns me
 | text | 22 | 12 | 5 |
 | documents | 0 | 2 | 1 |
 | site | 21 | 21 | 0 |
-| mermaid | 0 | 120 | 2 |
+| mermaid | 0 | 122 | 0 |
 | plantuml | 0 | 9 | 0 |
 
 ## In the scope
@@ -380,5 +380,3 @@ Roses are red,\
 ## Whole documents and diagrams that change
 
 - `documents/medium-report`: `` blocks from 6: {"t":"BulletList","c":[[{"t":"Plain","c":[{"t":"Str","c":"Les"},{"t":"Space"},{"t":"Str","c":"labels"},{"t":"Space"},{"t":"Str","c":"multi-lignes… ``
-- `mermaid/wardley-1`: `` block 2: {"t":"CodeBlock","c":[["",["mermaid"],[]],"wardley-beta\ntitle Your Map Title\nsize [1100, 600]"]} → {"t":"Para","c":[{"t":"Emph","c":[{"t":"Str","c":"… ``
-- `mermaid/wardley-4`: `` block 3: {"t":"CodeBlock","c":[["",["mermaid"],[]],"wardley-beta\ntitle Custom Size\nsize [800, 1000]"]} → {"t":"Para","c":[{"t":"Emph","c":[{"t":"Str","c":"A"}… ``

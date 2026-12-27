@@ -6,6 +6,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ## [Unreleased]
 
 ### Fixed
+- **Word to Markdown gives back the text of a diagram that could not be drawn** (an empty map, a diagram too large), instead of
+  the note that stands for it in Word.
 - **Merging Word's edits no longer ignores the header and footer**: a header, footer or page number changed in Word is carried
   into the front matter when it fits on one line. Any other change to them is reported instead of being left out silently.
 

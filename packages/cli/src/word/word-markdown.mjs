@@ -259,6 +259,61 @@ function sourceControls(xml) {
 }
 
 /**
+ * The notes standing for a diagram that could not be drawn (an empty map, a diagram too large), in the content control
+ * naming its kept source. Known by the grey italics `core` writes them in (`noteParagraph()`, `buildNoteParagraph()`):
+ * a control emptied of its drawing in Word, or typed in since, is not one.
+ * @param {string} xml `word/document.xml`.
+ * @returns {Array<{ start: number, end: number, id: string, text: string, plain: boolean }>} `text`: what it says now;
+ *   `plain`: one paragraph, with nothing of Word's own in it (a comment, a tracked change).
+ */
+export function diagramNotes(xml) {
+  const found = [];
+  for (const m of xml.matchAll(/<w:sdt(?=[\s>])[^>]*>/g)) {
+    const end = elementEnd(xml, 'w:sdt', m.index);
+    if (end < 0) break;
+    const control = xml.slice(m.index, end);
+    const id = idOf(/<w:tag\s+w:val="([^"]*)"/.exec(control)?.[1]);
+    if (!id || control.indexOf('<w:sdt>', 1) > 0 || /<w:(?:drawing|pict|tbl)[\s>]/.test(control)) continue;
+    const runs = control.match(/<w:r(?=[\s>])[^>]*>[\s\S]*?<\/w:r>/g) ?? [];
+    const textOf = (/** @type {string} */ part) => [...part.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((t) => xmlText(t[1])).join('');
+    if (!runs.some((run) => /<w:i\s*\/>/.test(run) && /<w:color\s+w:val="808080"/.test(run) && textOf(run).trim())) continue;
+    const plain = (control.match(/<\/w:p>/g) ?? []).length === 1 && !/<w:(?:ins|del|moveFrom|moveTo|commentReference|commentRangeStart|footnoteReference|endnoteReference)\b/.test(control);
+    found.push({ start: m.index, end, id, text: textOf(control).trim(), plain });
+  }
+  return found;
+}
+
+/** The key, in `kept`, of a note that still says what `core` wrote. @param {string} id @param {string} text */
+export const noteKey = (id, text) => `${id}=${text}`;
+
+/**
+ * `document.xml` with a marker for each diagram that a note stands for: in place of the note, or after it when it was
+ * changed in Word, so that nothing written there is lost.
+ * @param {string} xml @param {ReadonlyMap<string, string>} kept @param {(source: string, text: string) => string} marker
+ */
+function withNotesAsDiagrams(xml, kept, marker) {
+  let out = '';
+  let at = 0;
+  for (const { start, end, id, text, plain } of diagramNotes(xml)) {
+    const source = kept.get(id);
+    if (source === undefined) continue;
+    const run = `<w:r><w:t>${marker(source, text)}</w:t></w:r>`;
+    const control = xml.slice(start, end);
+    let first = true;
+    const written = plain && kept.has(noteKey(id, text))
+      ? control.replace(/<w:r(?=[\s>])[^>]*>[\s\S]*?<\/w:r>/g, () => {
+          const here = first ? run : '';
+          first = false;
+          return here;
+        })
+      : control.replace(/<\/w:p>(?![\s\S]*<\/w:p>)/, () => `${run}</w:p>`);
+    out += xml.slice(at, start) + written;
+    at = end;
+  }
+  return out + xml.slice(at);
+}
+
+/**
  * `document.xml` with every drawing that holds no picture replaced by a text placeholder carrying its
  * alternative text. Two forms, both met in what Word gives:
  * - DrawingML, `w:drawing`: a picture is a `pic:pic`, which Pandoc reads; anything else takes `wp:docPr`'s
@@ -280,7 +335,8 @@ function sourceControls(xml) {
  * A drawing in a content control naming a kept source ({@link sourceControls}) has a key, `<id>:<n>`, `n` counting the
  * drawings before it with that id (Word copies the control with the drawing). `kept` may give the source to write for
  * that key; `describe` gives the key in `drawings`. The title paragraph this project writes above such a drawing goes
- * with it, since the kept source says it already ({@link withoutTitleAbove}).
+ * with it, since the kept source says it already ({@link withoutTitleAbove}). A diagram that could not be drawn has a
+ * note in place of the drawing ({@link withNotesAsDiagrams}).
  *
  * A horizontal rule, which Word and Pandoc write as a VML rectangle marked `o:hr`, is not a drawing: it leaves a marker
  * too, for {@link withMermaidBlocks} to write `---` (Pandoc reads it by itself, but not yet in 3.1.3).
@@ -292,6 +348,18 @@ function sourceControls(xml) {
  * @returns {{ xml: string, diagrams: Map<string, Diagram>, drawings: MergeDrawing[] }}
  */
 function withDrawingPlaceholders(xml, report, diagramSource, describe, kept) {
+  let prefix = 'MDNDXDIAGRAM';
+  while (xml.includes(prefix)) prefix += 'X';
+  /** @type {Map<string, Diagram>} */
+  const diagrams = new Map();
+  if (kept && !describe) {
+    xml = withNotesAsDiagrams(xml, kept, (source, text) => {
+      const token = `${prefix}${diagrams.size}Z`;
+      diagrams.set(token, { source, placeholder: text });
+      report.keptSources = (report.keptSources ?? 0) + 1;
+      return token;
+    });
+  }
   const controls = sourceControls(xml);
   /** @type {Map<string, number>} */
   const seen = new Map();
@@ -303,10 +371,6 @@ function withDrawingPlaceholders(xml, report, diagramSource, describe, kept) {
     seen.set(id, n + 1);
     return `${id}:${n}`;
   };
-  let prefix = 'MDNDXDIAGRAM';
-  while (xml.includes(prefix)) prefix += 'X';
-  /** @type {Map<string, Diagram>} */
-  const diagrams = new Map();
   /** @type {MergeDrawing[]} */
   const drawings = [];
   let out = '';
