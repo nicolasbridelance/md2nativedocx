@@ -104,8 +104,8 @@ test('a SmartArt is drawn from its pre-rendered drawing, painted with the theme'
   const out = smartArtToSvg(result.fragment, part.drawingXml, { idPrefix: 's' });
   assert.equal(out.html.match(/<svg /g)?.length, 1);
   for (const label of ['Start', 'Review', 'End']) assert.ok(out.html.includes(`>${label}</span>`), label);
-  // The colourful look paints the first box with the theme's accent2, its text with lt1 (white).
-  assert.ok(out.html.includes(`fill="#${REFERENCE_THEME.colours['accent2']}"`));
+  // The default look paints every box with the theme's accent1, its text with lt1 (white).
+  assert.ok(out.html.includes(`fill="#${REFERENCE_THEME.colours['accent1']}"`));
   assert.match(out.html, /color:#FFFFFF/);
   assert.deepEqual(out.warnings, []);
 });
