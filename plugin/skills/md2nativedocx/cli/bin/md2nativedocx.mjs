@@ -3944,20 +3944,20 @@ function diagramDiagnostics(stderrText, sourceText2) {
   const notes = [];
   const seen = [];
   let current;
-  for (const raw2 of stderrText.split(/\r?\n/)) {
-    const marker = MARKER.exec(raw2);
+  for (const raw3 of stderrText.split(/\r?\n/)) {
+    const marker = MARKER.exec(raw3);
     if (marker) {
       current = { index: Number(marker[1]), language: marker[2] ?? "" };
       seen.push(current);
       continue;
     }
-    if (DOCUMENT_MARKER.test(raw2)) {
+    if (DOCUMENT_MARKER.test(raw3)) {
       current = void 0;
       continue;
     }
-    const isNote = raw2.startsWith(NOTE);
-    if (!isNote && !raw2.startsWith(OURS) || raw2.trim().length === 0) continue;
-    const message = isNote ? raw2.slice(NOTE.length) : raw2.slice(OURS.length).replace(/^warning:\s*/, "");
+    const isNote = raw3.startsWith(NOTE);
+    if (!isNote && !raw3.startsWith(OURS) || raw3.trim().length === 0) continue;
+    const message = isNote ? raw3.slice(NOTE.length) : raw3.slice(OURS.length).replace(/^warning:\s*/, "");
     (isNote ? notes : warnings).push(current ? { message, diagram: current.index, language: current.language } : { message });
   }
   const fences = sourceText2 === void 0 ? [] : findDiagramFences(sourceText2);
@@ -5335,11 +5335,265 @@ var init_word_front_matter = __esm({
   }
 });
 
+// packages/cli/src/word/word-nesting.mjs
+function siblingsOf(body2) {
+  const siblings = [];
+  let depth = 0;
+  let from = 0;
+  for (const m of body2.matchAll(/<(\/?)([\w.-]+(?::[\w.-]+)?)[^>]*?(\/?)>/g)) {
+    if (m[1]) depth--;
+    else if (!m[3]) depth++;
+    if (depth > 0 || depth === 0 && !m[1] && !m[3]) continue;
+    const end = m.index + m[0].length;
+    siblings.push({ xml: body2.slice(from, end), tag: m[2] });
+    from = end;
+  }
+  if (from < body2.length) siblings.push({ xml: body2.slice(from), tag: "" });
+  return siblings;
+}
+function rangesOf(siblings, isPlainText) {
+  const open2 = /* @__PURE__ */ new Map();
+  const seen = /* @__PURE__ */ new Set();
+  const ranges = [];
+  siblings.forEach((s, i) => {
+    for (const m of s.xml.matchAll(/<w:bookmark(Start|End)\b[^>]*>/g)) {
+      const wordId = /\sw:id="([^"]*)"/.exec(m[0])?.[1] ?? "";
+      if (m[1] === "Start") {
+        const name = NAME.exec(/\sw:name="([^"]*)"/.exec(m[0])?.[1] ?? "");
+        if (!name || seen.has(name[1])) continue;
+        seen.add(name[1]);
+        open2.set(wordId, { id: name[1], kind: (
+          /** @type {'b' | 'q'} */
+          name[2]
+        ), depth: Number(name[3]), first: i, last: i });
+        continue;
+      }
+      const range = open2.get(wordId);
+      if (!range) continue;
+      open2.delete(wordId);
+      range.last = range.first === i || CONTENT.test(s.xml.slice(0, m.index)) ? i : i - 1;
+      while (range.first < range.last && isBookmark(siblings[range.first])) range.first++;
+      while (range.last > range.first && isBookmark(siblings[range.last])) range.last--;
+      if (range.kind === "q") while (range.last > range.first && isPlainText(siblings[range.last])) range.last--;
+      ranges.push(range);
+    }
+  });
+  ranges.sort((a, b) => a.first - b.first || b.last - a.last || a.depth - b.depth);
+  const around = [];
+  return ranges.filter((range) => {
+    while (around.length && around[around.length - 1].last < range.first) around.pop();
+    if (around.length && around[around.length - 1].last < range.last) return false;
+    around.push(range);
+    return true;
+  });
+}
+function withNestingMarkers(xml, styles) {
+  const start = xml.indexOf("<w:body>") + "<w:body>".length;
+  const end = xml.lastIndexOf("</w:body>");
+  if (!xml.includes("_md2nIn_") || start < "<w:body>".length || end < start) return { xml, prefix: "" };
+  let prefix = "MDNDXNEST";
+  while (xml.includes(prefix)) prefix += "X";
+  const siblings = siblingsOf(xml.slice(start, end));
+  const textStyles = styleIdsNamed(styles, TEXT_STYLES);
+  const isPlainText = (s) => {
+    if (s.tag !== "w:p" || isListParagraph(s) || isIndented(s) || !/<w:t[\s>]/.test(s.xml)) return isBookmark(s);
+    const style3 = /<w:pStyle\s+w:val="([^"]*)"/.exec(propertiesOf(s))?.[1];
+    return style3 === void 0 || textStyles.has(style3);
+  };
+  const ranges = rangesOf(siblings, isPlainText);
+  const paragraph = (text2, properties = "") => `<w:p>${properties}<w:r><w:t>${prefix}${text2}Z</w:t></w:r></w:p>`;
+  const freed = (part, depth) => part.replace(/<w:ind\b[^>]*\/>/g, (indent) => depth > 0 && /\sw:(?:left|start)="(\d+)"/.exec(indent)?.[1] === String(depth * INDENT) ? "" : indent);
+  let next = 0;
+  const written = (from, to, depth) => {
+    let out = "";
+    let moved = "";
+    let inList = false;
+    for (let i = from; i <= to; i++) {
+      const range = ranges[next]?.first === i && ranges[next].last <= to ? ranges[next] : void 0;
+      if (range) {
+        next++;
+        const content2 = freed(written(range.first, range.last, range.depth), range.depth);
+        const place2 = inList && range.depth > depth;
+        const apart = paragraph(`o${range.kind}${range.id}`) + content2 + paragraph(`c${range.kind}${range.id}`);
+        if (place2) {
+          out += paragraph(`p${range.kind}${range.id}`, `<w:pPr><w:ind w:left="${range.depth * INDENT}" w:firstLine="0"/></w:pPr>`);
+          moved += apart;
+        } else {
+          out += moved + paragraph(`p${range.kind}${range.id}`) + apart;
+          moved = "";
+          inList = false;
+        }
+        i = range.last;
+        continue;
+      }
+      const s = siblings[i];
+      if (!isBookmark(s)) {
+        inList = isListParagraph(s) || inList && isIndented(s);
+        if (!inList) {
+          out += moved;
+          moved = "";
+        }
+      }
+      out += s.xml;
+    }
+    return out + moved;
+  };
+  return { xml: xml.slice(0, start) + written(0, siblings.length - 1, 0) + xml.slice(end), prefix };
+}
+function withNesting(blocks, prefix) {
+  const marker = new RegExp(`^${prefix}([ocp])([bq])([0-9a-f]{8})Z$`);
+  const markerOf = (block2) => (block2.t === "Para" || block2.t === "Plain") && block2.c.length === 1 && block2.c[0].t === "Str" ? marker.exec(block2.c[0].c) : null;
+  const contents2 = /* @__PURE__ */ new Map();
+  const stack = [{ id: "", blocks: [] }];
+  for (const block2 of blocks) {
+    const m = markerOf(block2);
+    const top = stack[stack.length - 1];
+    if (m?.[1] === "o") stack.push({ id: m[3], blocks: [] });
+    else if (m?.[1] === "c" && top.id === m[3]) contents2.set(
+      m[3],
+      /** @type {any} */
+      stack.pop().blocks
+    );
+    else if (m?.[1] !== "c") top.blocks.push(block2);
+  }
+  const body2 = stack.flatMap((open2) => open2.blocks);
+  const placed2 = (node3) => {
+    if (Array.isArray(node3)) {
+      return node3.flatMap((item) => {
+        const m = item?.t ? markerOf(item) : null;
+        if (!m) return [placed2(item)];
+        const content2 = contents2.get(m[3]);
+        if (!content2) return [];
+        contents2.delete(m[3]);
+        return m[2] === "q" ? [{ t: "BlockQuote", c: placed2(unquoted(content2)) }] : placed2(content2);
+      });
+    }
+    if (!node3 || typeof node3 !== "object") return node3;
+    return Object.fromEntries(Object.entries(node3).map(([key, value]) => [key, placed2(value)]));
+  };
+  const out = placed2(body2);
+  return contents2.size ? [...out, ...[...contents2.values()].flatMap(placed2)] : out;
+}
+function unquoted(blocks) {
+  return blocks.flatMap((block2) => {
+    if (block2.t === "BlockQuote") return unquoted(block2.c);
+    if (block2.t === "BulletList") return [{ t: block2.t, c: block2.c.map(unquoted) }];
+    if (block2.t === "OrderedList") return [{ t: block2.t, c: [block2.c[0], block2.c[1].map(unquoted)] }];
+    return [block2];
+  });
+}
+var NAME, TEXT_STYLES, propertiesOf, isListParagraph, isIndented, isBookmark, CONTENT, INDENT;
+var init_word_nesting = __esm({
+  "packages/cli/src/word/word-nesting.mjs"() {
+    init_word_paragraphs();
+    NAME = /^_md2nIn_([0-9a-f]{8})_([bq])([0-9])$/;
+    TEXT_STYLES = /* @__PURE__ */ new Set(["normal", "body text", "first paragraph", "compact"]);
+    propertiesOf = (s) => s.tag === "w:p" ? /^\s*<w:p(?:\s[^>]*)?>\s*(<w:pPr\b(?:(?!<\/w:pPr>)[\s\S])*<\/w:pPr>)/.exec(s.xml)?.[1] ?? "" : "";
+    isListParagraph = (s) => /<w:numPr>(?:(?!<\/w:numPr>)[\s\S])*<w:numId\s+w:val="[1-9]\d*"/.test(propertiesOf(s));
+    isIndented = (s) => /<w:ind\b[^>]*\sw:(?:left|start)="[1-9]/.test(propertiesOf(s));
+    isBookmark = (s) => s.tag.startsWith("w:bookmark");
+    CONTENT = /<w:t[\s>]|<w:tbl>|<w:drawing[\s>]|<w:pict[\s>]|<m:oMath/;
+    INDENT = 720;
+  }
+});
+
+// packages/cli/src/word/word-page-breaks.mjs
+function breaksOf(xml) {
+  const open2 = [];
+  const breaks = [];
+  for (const m of xml.matchAll(/<(\/?)([\w.-]+(?::[\w.-]+)?)[^>]*?(\/?)>/g)) {
+    if (m[1]) open2.pop();
+    else if (!m[3]) open2.push(m[2]);
+    else if (PAGE_BREAK.test(m[0]) && !open2.includes("w:del") && !open2.includes("w:txbxContent")) {
+      breaks.push({ start: m.index, end: m.index + m[0].length, open: [...open2] });
+    }
+  }
+  return breaks;
+}
+function withPageBreakMarkers(xml) {
+  const start = xml.indexOf("<w:body>") + "<w:body>".length;
+  const end = xml.lastIndexOf("</w:body>");
+  if (!/w:type="page"|<w:pageBreakBefore/.test(xml) || start < "<w:body>".length || end < start) return { xml, prefix: "" };
+  let prefix = "MDNDXPAGE";
+  while (xml.includes(prefix)) prefix += "X";
+  const marker = `<w:p><w:r><w:t>${prefix}Z</w:t></w:r></w:p>`;
+  let out = "";
+  let first2 = true;
+  for (const sibling of siblingsOf(xml.slice(start, end))) {
+    if (sibling.tag !== "w:p") {
+      out += sibling.xml;
+      first2 &&= !SHOWN.test(sibling.xml);
+      continue;
+    }
+    const properties = propertiesOf(sibling);
+    let before2 = !first2 && BREAK_BEFORE.test(properties) && !isTitlePageBreak(properties, sibling.xml) ? marker : "";
+    let after = "";
+    const whole = isListParagraph(sibling) || /<w:pStyle\s+w:val="(?:Heading|Titre)/i.test(properties);
+    let rest = sibling.xml;
+    let cut = "";
+    let taken = 0;
+    for (const found of breaksOf(sibling.xml)) {
+      const head = rest.slice(0, found.start - taken);
+      const tail = rest.slice(found.end - taken);
+      if (!SHOWN.test(head)) {
+        before2 += marker;
+        rest = head + tail;
+        taken += found.end - found.start;
+      } else if (SHOWN.test(tail) && !whole && found.open.join() === "w:p,w:r") {
+        const run = head.slice(Math.max(head.lastIndexOf("<w:r>"), head.lastIndexOf("<w:r ")));
+        const style3 = /<w:rPr>[\s\S]*?<\/w:rPr>/.exec(run)?.[0] ?? "";
+        cut += `${head}</w:r></w:p>${marker}`;
+        const reopened = `<w:p>${properties}<w:r>${style3}`;
+        rest = reopened + tail;
+        taken = found.end - reopened.length;
+      } else {
+        after += marker;
+        rest = head + tail;
+        taken += found.end - found.start;
+      }
+    }
+    out += before2 + cut + rest + after;
+    first2 &&= !SHOWN.test(sibling.xml) && !before2 && !after;
+  }
+  return { xml: xml.slice(0, start) + out + xml.slice(end), prefix };
+}
+function withPageBreaks(node3, prefix) {
+  if (!prefix) return node3;
+  if (Array.isArray(node3)) return node3.map((item) => withPageBreaks(item, prefix));
+  if (!node3 || typeof node3 !== "object") return node3;
+  const el = (
+    /** @type {Node} */
+    node3
+  );
+  if ((el.t === "Para" || el.t === "Plain") && el.c.length === 1 && el.c[0].t === "Str" && el.c[0].c === `${prefix}Z`) {
+    return { t: "RawBlock", c: ["gfm", "\\newpage\n"] };
+  }
+  for (const key of Object.keys(el)) el[key] = withPageBreaks(
+    /** @type {any} */
+    el[key],
+    prefix
+  );
+  return el;
+}
+var PAGE_BREAK, BREAK_BEFORE, SHOWN, isTitlePageBreak;
+var init_word_page_breaks = __esm({
+  "packages/cli/src/word/word-page-breaks.mjs"() {
+    init_word_nesting();
+    PAGE_BREAK = /^<w:br\s[^>]*w:type="page"[^>]*\/>$/;
+    BREAK_BEFORE = /<w:pageBreakBefore(?:\s*\/>|\s+w:val="(?:1|true|on)"\s*\/>)/;
+    SHOWN = /<(?:w:t|w:drawing|w:pict|w:object|w:sym|w:footnoteReference|w:endnoteReference|m:oMath)[\s>/]/;
+    isTitlePageBreak = (properties, xml) => !SHOWN.test(xml) && /\bw:line="20"/.test(properties) && /\bw:lineRule="exact"/.test(properties);
+  }
+});
+
 // packages/cli/src/word/word-table-cells.mjs
 function isSingleLine(blocks) {
   if (blocks.length === 0) return true;
   if (blocks.length > 1 || blocks[0].t !== "Plain" && blocks[0].t !== "Para") return false;
   return !blocks[0].c.some((inline) => inline.t === "LineBreak");
+}
+function isOnlyLines(blocks) {
+  return blocks.every((block2) => block2.t === "Plain" || block2.t === "Para" || block2.t === "Div" && isOnlyLines(block2.c[1]));
 }
 function lines(inlines) {
   const out = [[]];
@@ -5353,11 +5607,8 @@ function joined(parts2, marks, separator) {
   const out = [];
   for (const part of parts2.map(trimmed).filter((p) => p.length > 0)) {
     if (out.length) {
-      const last = out[out.length - 1];
       if (marks && !separator) out.push(str(CELL_BREAK));
-      if (separator) out.push(...separator);
-      else if (last.t === "Str" && SENTENCE_END.test(last.c)) out.push({ t: "Space" });
-      else out.push(str(";"), { t: "Space" });
+      out.push(...separator ?? [{ ...LINE_BREAK }]);
     }
     out.push(...part);
   }
@@ -5432,9 +5683,9 @@ function withSingleLineCells(node3, report, marks = false) {
     for (const cells of tableRows(el)) {
       for (const cell of cells) {
         if (!isSingleLine(cell[4])) {
+          changed ||= !isOnlyLines(cell[4]);
           const line2 = joined(blockParts(cell[4], marks), marks);
           cell[4] = line2.length ? [{ t: "Plain", c: line2 }] : [];
-          changed = true;
         }
         if (marks && (cell[2] > 1 || cell[3] > 1)) cell[4] = [{ t: "Plain", c: [str(CELL_SPAN), ...cell[4][0]?.c ?? []] }];
       }
@@ -5445,13 +5696,13 @@ function withSingleLineCells(node3, report, marks = false) {
   for (const value of Object.values(el)) withSingleLineCells(value, report, marks);
   return node3;
 }
-var CELL_BREAK, CELL_ITEM, CELL_SPAN, SENTENCE_END, str;
+var CELL_BREAK, CELL_ITEM, CELL_SPAN, LINE_BREAK, str;
 var init_word_table_cells = __esm({
   "packages/cli/src/word/word-table-cells.mjs"() {
     CELL_BREAK = "\uFDD0";
     CELL_ITEM = "\uFDD1";
     CELL_SPAN = "\uFDD2";
-    SENTENCE_END = /[.!?:;。！？：；]$/;
+    LINE_BREAK = Object.freeze({ t: "RawInline", c: ["gfm", "<br>"] });
     str = (c) => ({ t: "Str", c });
   }
 });
@@ -5626,6 +5877,40 @@ function withDollarMath(node3, inTable = false) {
 }
 var init_word_math = __esm({
   "packages/cli/src/word/word-math.mjs"() {
+  }
+});
+
+// packages/cli/src/word/word-inlines.mjs
+function hasText(node3) {
+  if (Array.isArray(node3)) return node3.some(hasText);
+  if (!node3 || typeof node3 !== "object") return false;
+  if (node3.t === "Str") return node3.c.trim() !== "";
+  if (node3.t === "Code" || node3.t === "Math" || node3.t === "RawInline" || node3.t === "Image") return true;
+  return hasText(node3.c);
+}
+function withInlineMarks(node3, inLink = false) {
+  if (Array.isArray(node3)) {
+    return node3.flatMap((item) => {
+      if (item?.t === "Underline" || item?.t === "SmallCaps") {
+        const content2 = withInlineMarks(item.c, inLink);
+        if (!hasText(item.c) || item.t === "Underline" && inLink) return content2;
+        return [raw("["), ...content2, raw(item.t === "Underline" ? "]{.underline}" : "]{.smallcaps}")];
+      }
+      if (item?.t === "Superscript" && item.c.every((c) => c.t === "Str") && !HAS_CHARACTERS.test(item.c.map((c) => c.c).join(""))) {
+        return [raw("^"), ...item.c, raw("^")];
+      }
+      return [withInlineMarks(item, inLink)];
+    });
+  }
+  if (!node3 || typeof node3 !== "object") return node3;
+  return Object.fromEntries(Object.entries(node3).map(([key, value]) => [key, withInlineMarks(value, inLink || node3.t === "Link")]));
+}
+var HAS_CHARACTERS, raw, withoutSpareSelectors;
+var init_word_inlines = __esm({
+  "packages/cli/src/word/word-inlines.mjs"() {
+    HAS_CHARACTERS = /^[0-9+\-=()]*$/;
+    raw = (text2) => ({ t: "RawInline", c: ["gfm", text2] });
+    withoutSpareSelectors = (text2) => text2.replace(new RegExp("(\\p{Emoji_Presentation})\\uFE0F", "gu"), "$1");
   }
 });
 
@@ -5885,168 +6170,6 @@ var init_word_code = __esm({
   }
 });
 
-// packages/cli/src/word/word-nesting.mjs
-function siblingsOf(body2) {
-  const siblings = [];
-  let depth = 0;
-  let from = 0;
-  for (const m of body2.matchAll(/<(\/?)([\w.-]+(?::[\w.-]+)?)[^>]*?(\/?)>/g)) {
-    if (m[1]) depth--;
-    else if (!m[3]) depth++;
-    if (depth > 0 || depth === 0 && !m[1] && !m[3]) continue;
-    const end = m.index + m[0].length;
-    siblings.push({ xml: body2.slice(from, end), tag: m[2] });
-    from = end;
-  }
-  if (from < body2.length) siblings.push({ xml: body2.slice(from), tag: "" });
-  return siblings;
-}
-function rangesOf(siblings, isPlainText) {
-  const open2 = /* @__PURE__ */ new Map();
-  const seen = /* @__PURE__ */ new Set();
-  const ranges = [];
-  siblings.forEach((s, i) => {
-    for (const m of s.xml.matchAll(/<w:bookmark(Start|End)\b[^>]*>/g)) {
-      const wordId = /\sw:id="([^"]*)"/.exec(m[0])?.[1] ?? "";
-      if (m[1] === "Start") {
-        const name = NAME.exec(/\sw:name="([^"]*)"/.exec(m[0])?.[1] ?? "");
-        if (!name || seen.has(name[1])) continue;
-        seen.add(name[1]);
-        open2.set(wordId, { id: name[1], kind: (
-          /** @type {'b' | 'q'} */
-          name[2]
-        ), depth: Number(name[3]), first: i, last: i });
-        continue;
-      }
-      const range = open2.get(wordId);
-      if (!range) continue;
-      open2.delete(wordId);
-      range.last = range.first === i || CONTENT.test(s.xml.slice(0, m.index)) ? i : i - 1;
-      while (range.first < range.last && isBookmark(siblings[range.first])) range.first++;
-      while (range.last > range.first && isBookmark(siblings[range.last])) range.last--;
-      if (range.kind === "q") while (range.last > range.first && isPlainText(siblings[range.last])) range.last--;
-      ranges.push(range);
-    }
-  });
-  ranges.sort((a, b) => a.first - b.first || b.last - a.last || a.depth - b.depth);
-  const around = [];
-  return ranges.filter((range) => {
-    while (around.length && around[around.length - 1].last < range.first) around.pop();
-    if (around.length && around[around.length - 1].last < range.last) return false;
-    around.push(range);
-    return true;
-  });
-}
-function withNestingMarkers(xml, styles) {
-  const start = xml.indexOf("<w:body>") + "<w:body>".length;
-  const end = xml.lastIndexOf("</w:body>");
-  if (!xml.includes("_md2nIn_") || start < "<w:body>".length || end < start) return { xml, prefix: "" };
-  let prefix = "MDNDXNEST";
-  while (xml.includes(prefix)) prefix += "X";
-  const siblings = siblingsOf(xml.slice(start, end));
-  const textStyles = styleIdsNamed(styles, TEXT_STYLES);
-  const isPlainText = (s) => {
-    if (s.tag !== "w:p" || isListParagraph(s) || isIndented(s) || !/<w:t[\s>]/.test(s.xml)) return isBookmark(s);
-    const style3 = /<w:pStyle\s+w:val="([^"]*)"/.exec(propertiesOf(s))?.[1];
-    return style3 === void 0 || textStyles.has(style3);
-  };
-  const ranges = rangesOf(siblings, isPlainText);
-  const paragraph = (text2, properties = "") => `<w:p>${properties}<w:r><w:t>${prefix}${text2}Z</w:t></w:r></w:p>`;
-  const freed = (part, depth) => part.replace(/<w:ind\b[^>]*\/>/g, (indent) => depth > 0 && /\sw:(?:left|start)="(\d+)"/.exec(indent)?.[1] === String(depth * INDENT) ? "" : indent);
-  let next = 0;
-  const written = (from, to, depth) => {
-    let out = "";
-    let moved = "";
-    let inList = false;
-    for (let i = from; i <= to; i++) {
-      const range = ranges[next]?.first === i && ranges[next].last <= to ? ranges[next] : void 0;
-      if (range) {
-        next++;
-        const content2 = freed(written(range.first, range.last, range.depth), range.depth);
-        const place2 = inList && range.depth > depth;
-        const apart = paragraph(`o${range.kind}${range.id}`) + content2 + paragraph(`c${range.kind}${range.id}`);
-        if (place2) {
-          out += paragraph(`p${range.kind}${range.id}`, `<w:pPr><w:ind w:left="${range.depth * INDENT}" w:firstLine="0"/></w:pPr>`);
-          moved += apart;
-        } else {
-          out += moved + paragraph(`p${range.kind}${range.id}`) + apart;
-          moved = "";
-          inList = false;
-        }
-        i = range.last;
-        continue;
-      }
-      const s = siblings[i];
-      if (!isBookmark(s)) {
-        inList = isListParagraph(s) || inList && isIndented(s);
-        if (!inList) {
-          out += moved;
-          moved = "";
-        }
-      }
-      out += s.xml;
-    }
-    return out + moved;
-  };
-  return { xml: xml.slice(0, start) + written(0, siblings.length - 1, 0) + xml.slice(end), prefix };
-}
-function withNesting(blocks, prefix) {
-  const marker = new RegExp(`^${prefix}([ocp])([bq])([0-9a-f]{8})Z$`);
-  const markerOf = (block2) => (block2.t === "Para" || block2.t === "Plain") && block2.c.length === 1 && block2.c[0].t === "Str" ? marker.exec(block2.c[0].c) : null;
-  const contents2 = /* @__PURE__ */ new Map();
-  const stack = [{ id: "", blocks: [] }];
-  for (const block2 of blocks) {
-    const m = markerOf(block2);
-    const top = stack[stack.length - 1];
-    if (m?.[1] === "o") stack.push({ id: m[3], blocks: [] });
-    else if (m?.[1] === "c" && top.id === m[3]) contents2.set(
-      m[3],
-      /** @type {any} */
-      stack.pop().blocks
-    );
-    else if (m?.[1] !== "c") top.blocks.push(block2);
-  }
-  const body2 = stack.flatMap((open2) => open2.blocks);
-  const placed2 = (node3) => {
-    if (Array.isArray(node3)) {
-      return node3.flatMap((item) => {
-        const m = item?.t ? markerOf(item) : null;
-        if (!m) return [placed2(item)];
-        const content2 = contents2.get(m[3]);
-        if (!content2) return [];
-        contents2.delete(m[3]);
-        return m[2] === "q" ? [{ t: "BlockQuote", c: placed2(unquoted(content2)) }] : placed2(content2);
-      });
-    }
-    if (!node3 || typeof node3 !== "object") return node3;
-    return Object.fromEntries(Object.entries(node3).map(([key, value]) => [key, placed2(value)]));
-  };
-  const out = placed2(body2);
-  return contents2.size ? [...out, ...[...contents2.values()].flatMap(placed2)] : out;
-}
-function unquoted(blocks) {
-  return blocks.flatMap((block2) => {
-    if (block2.t === "BlockQuote") return unquoted(block2.c);
-    if (block2.t === "BulletList") return [{ t: block2.t, c: block2.c.map(unquoted) }];
-    if (block2.t === "OrderedList") return [{ t: block2.t, c: [block2.c[0], block2.c[1].map(unquoted)] }];
-    return [block2];
-  });
-}
-var NAME, TEXT_STYLES, propertiesOf, isListParagraph, isIndented, isBookmark, CONTENT, INDENT;
-var init_word_nesting = __esm({
-  "packages/cli/src/word/word-nesting.mjs"() {
-    init_word_paragraphs();
-    NAME = /^_md2nIn_([0-9a-f]{8})_([bq])([0-9])$/;
-    TEXT_STYLES = /* @__PURE__ */ new Set(["normal", "body text", "first paragraph", "compact"]);
-    propertiesOf = (s) => s.tag === "w:p" ? /^\s*<w:p(?:\s[^>]*)?>\s*(<w:pPr\b(?:(?!<\/w:pPr>)[\s\S])*<\/w:pPr>)/.exec(s.xml)?.[1] ?? "" : "";
-    isListParagraph = (s) => /<w:numPr>(?:(?!<\/w:numPr>)[\s\S])*<w:numId\s+w:val="[1-9]\d*"/.test(propertiesOf(s));
-    isIndented = (s) => /<w:ind\b[^>]*\sw:(?:left|start)="[1-9]/.test(propertiesOf(s));
-    isBookmark = (s) => s.tag.startsWith("w:bookmark");
-    CONTENT = /<w:t[\s>]|<w:tbl>|<w:drawing[\s>]|<w:pict[\s>]|<m:oMath/;
-    INDENT = 720;
-  }
-});
-
 // packages/cli/src/word/word-crossrefs.mjs
 function withReferencesAsLinks(xml) {
   let out = "";
@@ -6200,9 +6323,9 @@ function withCrossReferences(ast, created, render, byIndex = false, overTables =
               /** @type {any[]} */
               rewrite(el.c[1])
             );
-            if (m[2]) return [raw(`[-@${target.label}]`)];
+            if (m[2]) return [raw2(`[-@${target.label}]`)];
             const upper = new RegExp("^\\p{Lu}", "u").test(plainText3(el.c[1]));
-            return [raw(`@${upper ? target.label[0].toUpperCase() + target.label.slice(1) : target.label}`)];
+            return [raw2(`@${upper ? target.label[0].toUpperCase() + target.label.slice(1) : target.label}`)];
           }
         }
         return [rewrite(item)];
@@ -6224,7 +6347,7 @@ function withCrossReferences(ast, created, render, byIndex = false, overTables =
   for (const { block: block2, picture, label, text: text2 } of pictureCaptions) {
     const attributes2 = pictureAttributes(label, picture, plainText3(text2));
     if (text2.length > 0) picture.c[1] = rewrite(text2);
-    block2.c = [picture, raw(attributes2)];
+    block2.c = [picture, raw2(attributes2)];
   }
   const placeTables = (n2) => {
     if (Array.isArray(n2)) {
@@ -6232,8 +6355,8 @@ function withCrossReferences(ast, created, render, byIndex = false, overTables =
         const placed2 = tableCaptions.find((c) => c.table === item);
         if (!placed2) return [placeTables(item)];
         placed2.table.c[1] = [null, []];
-        return [placeTables(item), { t: "Para", c: [raw(": "), .../** @type {Node[]} */
-        rewrite(placed2.text), raw(` {#${placed2.label}}`)] }];
+        return [placeTables(item), { t: "Para", c: [raw2(": "), .../** @type {Node[]} */
+        rewrite(placed2.text), raw2(` {#${placed2.label}}`)] }];
       });
     }
     if (n2 && typeof n2 === "object") for (const [key, value] of Object.entries(n2)) n2[key] = placeTables(value);
@@ -6241,7 +6364,7 @@ function withCrossReferences(ast, created, render, byIndex = false, overTables =
   };
   return placeTables(out);
 }
-var BOOKMARK2, LINK, STOP_WORDS, KEEP, RUN, EMPTY_ELEMENTS, isBlank4, isAnchor, raw;
+var BOOKMARK2, LINK, STOP_WORDS, KEEP, RUN, EMPTY_ELEMENTS, isBlank4, isAnchor, raw2;
 var init_word_crossrefs = __esm({
   "packages/cli/src/word/word-crossrefs.mjs"() {
     init_word_pictures();
@@ -6255,7 +6378,7 @@ var init_word_crossrefs = __esm({
     EMPTY_ELEMENTS = /^(?:\s|<[^<>]*\/>)*$/;
     isBlank4 = (el) => el?.t === "Space" || el?.t === "SoftBreak" || el?.t === "LineBreak";
     isAnchor = (el) => el.t === "Span" && BOOKMARK2.test(el.c[0][0]) && el.c[1].length === 0;
-    raw = (text2) => ({ t: "RawInline", c: ["gfm", text2] });
+    raw2 = (text2) => ({ t: "RawInline", c: ["gfm", text2] });
   }
 });
 
@@ -6983,7 +7106,7 @@ function edgeLine(from, to, start, end, line2, label) {
 }
 function flowchartSource2(items, exact) {
   for (const it of items) {
-    if (!it.ends || hasText(it.text) || it.fill) continue;
+    if (!it.ends || hasText2(it.text) || it.fill) continue;
     const [p, q] = it.ends;
     const looped = /^(.+)--\1(?: \(\d+\))?$/.exec(baseName(it))?.[1];
     const shapes2 = items.filter((n2) => n2 !== it && !n2.connector && !n2.ends);
@@ -6994,7 +7117,7 @@ function flowchartSource2(items, exact) {
   }
   const lines5 = items.filter((it) => it.connector);
   const attached = new Set(lines5.flatMap((c) => [c.from, c.to]));
-  const nodes = items.filter((it) => !it.connector && (attached.has(it.key) || it.stroked || !hasText(it.text)));
+  const nodes = items.filter((it) => !it.connector && (attached.has(it.key) || it.stroked || !hasText2(it.text)));
   const nodeKeys = new Set(nodes.map((n2) => n2.key));
   const connectors = lines5.filter((c) => c.from && c.to && nodeKeys.has(c.from) && nodeKeys.has(c.to));
   if (!connectors.length) return null;
@@ -7028,7 +7151,7 @@ function flowchartSource2(items, exact) {
       continue;
     }
     const tol = Math.max(t.box.h, 1);
-    const frame2 = nodes.filter((f) => !titles.has(f) && !hasText(f.text) && contains(f.box, t.box) && t.box.y - f.box.y <= tol).sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
+    const frame2 = nodes.filter((f) => !titles.has(f) && !hasText2(f.text) && contains(f.box, t.box) && t.box.y - f.box.y <= tol).sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
     if (frame2) {
       titles.set(frame2, t.text);
       continue;
@@ -7097,7 +7220,7 @@ function flowchartSource2(items, exact) {
   const usualStroke = common((n2) => n2.stroked ? n2.stroke : void 0);
   const border = median(plainNodes.filter((n2) => n2.stroked).map((n2) => n2.weight));
   const out = [`flowchart ${exact ? "TD" : direction}`];
-  const textOf = (n2) => hasText(n2.text) ? n2.text : titles.get(n2) ?? [];
+  const textOf = (n2) => hasText2(n2.text) ? n2.text : titles.get(n2) ?? [];
   const declaration = (n2) => {
     const text2 = textOf(n2);
     const label = flowLabel(text2);
@@ -7116,7 +7239,7 @@ function flowchartSource2(items, exact) {
     for (const n2 of nodes.filter((m) => parent.get(m) === holder)) {
       if (frames.includes(n2)) {
         const title = textOf(n2);
-        out.push(`${indent}subgraph ${idOf2(n2.key)}${hasText(title) ? ` ["${flowLabel(title)}"]` : ""}`);
+        out.push(`${indent}subgraph ${idOf2(n2.key)}${hasText2(title) ? ` ["${flowLabel(title)}"]` : ""}`);
         declare(n2, `${indent}  `);
         out.push(`${indent}end`);
       } else {
@@ -7131,7 +7254,7 @@ function flowchartSource2(items, exact) {
       dashed: c.dashed,
       thick: border !== void 0 && c.weight > border * 1.5,
       invisible: !c.stroked
-    }, label && hasText(label) ? flowLabel(label, '"<>`|') : void 0);
+    }, label && hasText2(label) ? flowLabel(label, '"<>`|') : void 0);
     if (line2 === null) return null;
     out.push(`  ${line2}`);
   }
@@ -7151,7 +7274,7 @@ function mermaidFromCanvas(block2, rules, report, options = {}) {
   if (report) report.looseEnds += flowchart2.loose;
   return flowchart2.source;
 }
-var MAX_ITEMS, PRST_BY_SPT, PRST_BY_VML_TAG, SAME_SHAPE, END_BY_TYPE, RESERVED_IDS, hasText, plain, contains, centre, baseName, labelledEdge;
+var MAX_ITEMS, PRST_BY_SPT, PRST_BY_VML_TAG, SAME_SHAPE, END_BY_TYPE, RESERVED_IDS, hasText2, plain, contains, centre, baseName, labelledEdge;
 var init_word_flowchart = __esm({
   "packages/cli/src/word/word-flowchart.mjs"() {
     init_mermaid_text();
@@ -7242,7 +7365,7 @@ var init_word_flowchart = __esm({
       "propertyIsEnumerable",
       "toLocaleString"
     ]);
-    hasText = (tokens2) => tokens2.some((t) => !("break" in t) && t.text.trim());
+    hasText2 = (tokens2) => tokens2.some((t) => !("break" in t) && t.text.trim());
     plain = (tokens2) => tokens2.map((t) => "break" in t ? "\n" : t.text).join("").trim();
     contains = (outer, inner) => inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h && inner.w * inner.h < outer.w * outer.h;
     centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
@@ -7755,16 +7878,21 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   let codePrefix = "";
   let nestingPrefix = "";
   let listPrefix = "";
+  let pagePrefix = "";
   const figureLists = withoutTablesOfFigures(given);
   const abstract = withoutAbstractTitle(figureLists.parts, options.textLanguage);
   const parts2 = (options.merge ? withoutTableOfContents(abstract.parts) : withTableOfContentsAsList(abstract.parts)).map((p) => {
     if (p.name !== "word/document.xml" || typeof p.data !== "string") return p;
-    const placed2 = withDrawingPlaceholders(p.data, report, diagramsOf.source, options.merge ? diagramsOf.describe : void 0, options.kept);
+    const placed2 = withDrawingPlaceholders(withoutSpareSelectors(p.data), report, diagramsOf.source, options.merge ? diagramsOf.describe : void 0, options.kept);
     diagrams = placed2.diagrams;
     drawings = placed2.drawings;
     const marked = withCalloutMarkers(options.pictures ? withoutSvgTwins(placed2.xml) : placed2.xml);
     calloutPrefix = marked.prefix;
-    if (options.merge) return { ...p, data: marked.xml };
+    if (options.merge) {
+      const pages2 = withPageBreakMarkers(marked.xml);
+      pagePrefix = pages2.prefix;
+      return { ...p, data: pages2.xml };
+    }
     const code = withCodeMarkers(marked.xml);
     codePrefix = code.prefix;
     const textOf = (name) => {
@@ -7776,7 +7904,9 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
     listPrefix = lists.prefix;
     const nesting = withNestingMarkers(lists.xml, styles);
     nestingPrefix = nesting.prefix;
-    return { ...p, data: nesting.xml };
+    const pages = withPageBreakMarkers(nesting.xml);
+    pagePrefix = pages.prefix;
+    return { ...p, data: pages.xml };
   });
   let failure = "";
   const readDocx2 = (ps) => {
@@ -7788,7 +7918,7 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   const read = { stdout: options.cache ? readInSections(readDocx2, parts2, options.cache) : readDocx2(parts2) };
   if (!read.stdout) throw new WordContentRefusedError(`Pandoc could not read it (${failure || "no detail"})`);
   const created = /* @__PURE__ */ new Set();
-  const tree = JSON.parse(read.stdout);
+  const tree = JSON.parse(withoutSpareSelectors(read.stdout));
   if (nestingPrefix) tree.blocks = withNesting(tree.blocks, nestingPrefix);
   withMarkedLists(tree.blocks, listPrefix);
   const clean2 = sanitize(codePrefix ? withCodeLanguages(tree, codePrefix) : tree, report, options.pictures ? pictureTargets(given, options.pictures) : () => null);
@@ -7796,14 +7926,14 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   const withDiagrams = withMermaidBlocks(calloutPrefix ? withCallouts(read_, calloutPrefix) : read_, diagrams, report, created);
   const renderCaptions = (captions) => {
     if (captions.length === 0) return [];
-    const doc = { ...JSON.parse(read.stdout), meta: {}, blocks: withDollarMath(captions.map((c) => ({ t: "Para", c }))) };
+    const doc = { ...JSON.parse(read.stdout), meta: {}, blocks: withInlineMarks(withDollarMath(captions.map((c) => ({ t: "Para", c })))) };
     const md = convert3({ from: "json", to: "gfm-raw_html", wrap: "none" }, JSON.stringify(doc)).stdout;
     return md.replace(/\r\n/g, "\n").trimEnd().split("\n\n");
   };
   const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, typeof main2?.data === "string" ? tableCaptionNumbers(main2.data) : void 0);
   const ast = (
-    /** @type {{ meta: Record<string, unknown> }} */
-    withDollarMath(withTightLists(withRawFences(withSingleLineCells(withTableCaptions(numbered, listPrefix), report, options.merge))))
+    /** @type {{ meta: Record<string, unknown>, blocks: unknown[] }} */
+    withInlineMarks(withDollarMath(withTightLists(withRawFences(withSingleLineCells(withTableCaptions(withPageBreaks(numbered, pagePrefix), listPrefix), report, options.merge)))))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   for (
@@ -7815,13 +7945,14 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   if (options.whole) {
     const { meta, headersLeft } = frontMatterFromPackage(given, options.textLanguage);
     if (options.merge) for (const key of ["lang", "dir"]) delete meta[key];
-    Object.assign(ast.meta, meta);
+    const empty = ast.blocks.length === 0 && [ast.meta, meta].every((m) => Object.keys(m).every((key) => key === "lang" || key === "dir"));
+    if (!empty) Object.assign(ast.meta, meta);
     if (headersLeft) report.headersLeft = headersLeft;
   }
   const rank = (key) => FRONT_MATTER_ORDER.indexOf(key) + 1 || FRONT_MATTER_ORDER.length + 1;
   ast.meta = Object.fromEntries(Object.entries(ast.meta).sort(([a], [b]) => rank(a) - rank(b)));
   const written = convert3(
-    { from: "json", to: "gfm-raw_html+yaml_metadata_block+fancy_lists", wrap: "none", standalone: true },
+    { from: "json", to: "gfm-raw_html+yaml_metadata_block+fancy_lists+definition_lists", wrap: "none", standalone: true },
     JSON.stringify(ast)
   );
   return { markdown: written.stdout, report, ...paragraphs ? { paragraphs } : {}, ...options.merge ? { drawings } : {} };
@@ -7832,9 +7963,11 @@ var init_word_markdown = __esm({
     init_word_paragraphs();
     init_word_toc();
     init_word_front_matter();
+    init_word_page_breaks();
     init_word_table_cells();
     init_word_lists();
     init_word_math();
+    init_word_inlines();
     init_word_critic();
     init_word_callouts();
     init_word_code();
@@ -9012,7 +9145,7 @@ function reportLines(report, picturesTaken = false) {
     [report.drawings, "drawing(s) md2nativedocx did not write, kept as [drawing: \u2026] with their alternative text"],
     [report.looseEnds, "arrow(s) or arrow label(s) attached to nothing in Word, left out of their diagram"],
     [report.unsafeLinks, "link(s) kept as text: their target was not http, https, mailto or tel"],
-    [report.tablesFlattened, "table(s) with cells of several lines, each cell brought to one line"],
+    [report.tablesFlattened, "table(s) with a list, a nested table or code in a cell, written as plain lines"],
     [report.headersLeft ?? 0, "header(s) or footer(s) left out: more than one line of text and a page number, or different from one section to another"]
   ];
   const kept = [
@@ -10380,8 +10513,8 @@ var init_entities = __esm({
 });
 
 // packages/core/dist/parser/parser.js
-function normalizeShapeAlias(raw2) {
-  return SHAPE_ALIAS_MAP[stripQuotedLabel(raw2.trim()).toLowerCase()] ?? "rect";
+function normalizeShapeAlias(raw3) {
+  return SHAPE_ALIAS_MAP[stripQuotedLabel(raw3.trim()).toLowerCase()] ?? "rect";
 }
 function parseAtShapeProps(inner) {
   const props = /* @__PURE__ */ new Map();
@@ -10808,7 +10941,7 @@ function linkSubgraphEndpoints(nodes, edges, subgraphs, collapsedViews, warnings
 }
 function parseSubgraphHeader(line2) {
   const rest = line2.replace(/^subgraph\b/i, "").trim();
-  const title = (raw2) => parseLabel(raw2, FLOWCHART_LABEL).text;
+  const title = (raw3) => parseLabel(raw3, FLOWCHART_LABEL).text;
   const withTitle = rest.match(/^([A-Za-z0-9_-]+)\s*\[\s*"([^"]*)"\s*\]/);
   if (withTitle) {
     return { id: withTitle[1], title: title(withTitle[2]), nodeIds: [], subgraphIds: [] };
@@ -11377,8 +11510,8 @@ function endsAction(line2) {
   const opener = { ">": "<", "]": "[", "}": "{" }[last];
   return opener === void 0 || !body2.slice(0, -1).includes(opener);
 }
-function creoleRuns(raw2) {
-  const lines5 = raw2.replace(/\\n/g, "\n").replace(/<br\s*\/?>/gi, "\n").split("\n").map((l) => l.replace(/\\t/g, " ").replace(/\[\[([^\]]*)\]\]/g, (_, inner) => inner.includes(" ") ? inner.slice(inner.indexOf(" ") + 1) : inner).replace(/<img:[^>]*>/gi, "").replace(/<&[\w-]+>/g, "").replace(/<U\+([0-9A-F]{4,6})>/gi, (_, hex2) => String.fromCodePoint(Math.min(parseInt(hex2, 16), 1114111))).replace(/<\/?(?:b|i|u|s|color|size|font|back|strike|w|plain)\b[^>]*>/gi, "").replace(/""|__|~~|\^\^/g, "").replace(/--([^-\s][^-]*?)--/g, "$1").trim()).filter((l, i, all) => l !== "" || i > 0 && i < all.length - 1);
+function creoleRuns(raw3) {
+  const lines5 = raw3.replace(/\\n/g, "\n").replace(/<br\s*\/?>/gi, "\n").split("\n").map((l) => l.replace(/\\t/g, " ").replace(/\[\[([^\]]*)\]\]/g, (_, inner) => inner.includes(" ") ? inner.slice(inner.indexOf(" ") + 1) : inner).replace(/<img:[^>]*>/gi, "").replace(/<&[\w-]+>/g, "").replace(/<U\+([0-9A-F]{4,6})>/gi, (_, hex2) => String.fromCodePoint(Math.min(parseInt(hex2, 16), 1114111))).replace(/<\/?(?:b|i|u|s|color|size|font|back|strike|w|plain)\b[^>]*>/gi, "").replace(/""|__|~~|\^\^/g, "").replace(/--([^-\s][^-]*?)--/g, "$1").trim()).filter((l, i, all) => l !== "" || i > 0 && i < all.length - 1);
   const runs = [];
   lines5.forEach((line2, i) => {
     if (i > 0)
@@ -11773,8 +11906,8 @@ function parsePlantUmlActivity(source) {
         lanes.set(name, newSubgraph(creoleRuns(title).text));
       lane = lanes.get(name);
     } else if ((m = line2.match(/^(partition|group|package|rectangle|card)\s/i)) && line2.endsWith("{")) {
-      const raw2 = line2.slice(m[1].length, -1).trim().replace(/^#\S+\s+/, "");
-      const title = creoleRuns(unquote(raw2)).text;
+      const raw3 = line2.slice(m[1].length, -1).trim().replace(/^#\S+\s+/, "");
+      const title = creoleRuns(unquote(raw3)).text;
       if (open2({ kind: "group", subgraph: newSubgraph(title, container()) }))
         groupStack.push(subgraphs[subgraphs.length - 1]?.id);
     } else if (line2 === "}") {
@@ -25974,16 +26107,16 @@ function layoutErDiagram(chart, sizeOf, metrics, limits = {}) {
     return [entity.id, { width: width + room.width, height: height + room.height }];
   }));
   const parentOf = drawableGroups(chart);
-  const raw2 = parentOf.size === 0 ? layoutFlat(chart, sizes, metrics, limits) : layoutGrouped(chart, sizes, parentOf, limits);
+  const raw3 = parentOf.size === 0 ? layoutFlat(chart, sizes, metrics, limits) : layoutGrouped(chart, sizes, parentOf, limits);
   const entityFrames = /* @__PURE__ */ new Map();
   for (const { id } of chart.entities) {
-    const f = parentOf.has(id) ? void 0 : raw2.frames.get(entityKey(id));
+    const f = parentOf.has(id) ? void 0 : raw3.frames.get(entityKey(id));
     if (f)
       entityFrames.set(id, { x: f.x, y: f.y, width: f.width - roomOf(id).width, height: f.height - roomOf(id).height });
   }
   const groupFrames = /* @__PURE__ */ new Map();
   for (const id of parentOf.keys()) {
-    const f = raw2.frames.get(groupKey(id));
+    const f = raw3.frames.get(groupKey(id));
     if (f)
       groupFrames.set(id, f);
   }
@@ -26002,7 +26135,7 @@ function layoutErDiagram(chart, sizeOf, metrics, limits = {}) {
     const parent = parentOf.get(id);
     return { group: byId.get(id), ...parent === void 0 ? {} : { parent } };
   });
-  const routes = relationshipRoutes(chart, { entityFrames, groupFrames, holdersOf }, sideOf, raw2.routes, metrics);
+  const routes = relationshipRoutes(chart, { entityFrames, groupFrames, holdersOf }, sideOf, raw3.routes, metrics);
   const extent = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
   const extend = (p, margin) => {
     extent.minX = Math.min(extent.minX, p.x + margin);
@@ -26913,8 +27046,8 @@ function stripComment(text2) {
   const at = text2.indexOf("%%");
   return (at < 0 ? text2 : text2.slice(0, at)).trim();
 }
-function displayText(raw2, markdown) {
-  const { runs } = parseLabel(raw2, { markdown });
+function displayText(raw3, markdown) {
+  const { runs } = parseLabel(raw3, { markdown });
   const text2 = runs.map((r) => "break" in r ? "\n" : r.text).join("").trim();
   return { text: text2, emphasis: runs.some((r) => !("break" in r) && (r.bold === true || r.italic === true)) };
 }
@@ -26925,8 +27058,8 @@ function parseArchitectureDiagramSource(text2) {
   const alignments = [];
   const lines5 = text2.split(/\r?\n/);
   let headerSeen = false;
-  const shown2 = (raw2, markdown, line2) => {
-    const { text: text3, emphasis } = displayText(raw2, markdown);
+  const shown2 = (raw3, markdown, line2) => {
+    const { text: text3, emphasis } = displayText(raw3, markdown);
     if (emphasis)
       warnings.push(`Bold and italic are not drawn in an architecture diagram; the text is kept without them: ${line2}`);
     return text3;
@@ -28259,66 +28392,66 @@ function parseGanttChartSource(text2) {
   }
   const rules = { excludes, includes, weekend, dateFormat };
   const knownIds = new Set(rawTasks.map((t) => t.id));
-  function readStart(raw2) {
-    if (raw2.startRaw === void 0)
+  function readStart(raw3) {
+    if (raw3.startRaw === void 0)
       return { kind: "previous" };
-    const afterMatch = AFTER_RE.exec(raw2.startRaw);
+    const afterMatch = AFTER_RE.exec(raw3.startRaw);
     if (afterMatch) {
       const ids = (afterMatch[1] ?? "").split(/\s+/).filter((id) => id.length > 0);
       const unknown2 = ids.filter((id) => !knownIds.has(id));
       if (unknown2.length > 0) {
-        warnings.push(`"after" names unknown task id(s) ${unknown2.join(", ")}${unknown2.length === ids.length ? ", chained from the previous task instead" : ""}: ${raw2.line}`);
+        warnings.push(`"after" names unknown task id(s) ${unknown2.join(", ")}${unknown2.length === ids.length ? ", chained from the previous task instead" : ""}: ${raw3.line}`);
       }
       const known = ids.filter((id) => knownIds.has(id));
       return known.length > 0 ? { kind: "after", ids: known } : { kind: "previous" };
     }
-    const strict = parseDateStrict(raw2.startRaw, dateFormat);
+    const strict = parseDateStrict(raw3.startRaw, dateFormat);
     if (strict)
       return { kind: "date", date: strict };
-    const lenient = parseDateStrict(raw2.startRaw, dateFormat, { lenient: true });
-    const loose = parseDateLoose(raw2.startRaw);
+    const lenient = parseDateStrict(raw3.startRaw, dateFormat, { lenient: true });
+    const loose = parseDateLoose(raw3.startRaw);
     if (lenient && loose && lenient.getTime() !== loose.getTime()) {
-      warnings.push(`Start date "${raw2.startRaw}" read with dateFormat "${dateFormat}" as ${formatDate(lenient, "YYYY-MM-DD")}; Mermaid reads it as ${formatDate(loose, "YYYY-MM-DD")}. Pad it to the format (${formatDate(lenient, dateFormat)}) to get the same date everywhere: ${raw2.line}`);
+      warnings.push(`Start date "${raw3.startRaw}" read with dateFormat "${dateFormat}" as ${formatDate(lenient, "YYYY-MM-DD")}; Mermaid reads it as ${formatDate(loose, "YYYY-MM-DD")}. Pad it to the format (${formatDate(lenient, dateFormat)}) to get the same date everywhere: ${raw3.line}`);
     }
     const date = lenient ?? loose;
     if (date)
       return { kind: "date", date };
-    warnings.push(`Task ignored (invalid start date "${raw2.startRaw}" for dateFormat "${dateFormat}"): ${raw2.line}`);
+    warnings.push(`Task ignored (invalid start date "${raw3.startRaw}" for dateFormat "${dateFormat}"): ${raw3.line}`);
     return void 0;
   }
-  function readEnd(raw2) {
-    const untilMatch = UNTIL_RE.exec(raw2.endRaw);
+  function readEnd(raw3) {
+    const untilMatch = UNTIL_RE.exec(raw3.endRaw);
     if (untilMatch) {
       const ids = (untilMatch[1] ?? "").split(/\s+/).filter((id) => knownIds.has(id));
       if (ids.length > 0)
         return { kind: "until", ids };
-      warnings.push(`Task ignored (unresolvable "until" reference): ${raw2.line}`);
+      warnings.push(`Task ignored (unresolvable "until" reference): ${raw3.line}`);
       return void 0;
     }
-    const manual = parseDateStrict(raw2.endRaw, ISO_DATE) !== null;
-    const date = parseDateStrict(raw2.endRaw, dateFormat);
+    const manual = parseDateStrict(raw3.endRaw, ISO_DATE) !== null;
+    const date = parseDateStrict(raw3.endRaw, dateFormat);
     if (date)
       return { kind: "date", date: inclusiveEndDates ? addDays(date, 1) : date, manual };
-    const duration = DURATION_RE.exec(raw2.endRaw);
+    const duration = DURATION_RE.exec(raw3.endRaw);
     const amount = Number(duration?.[1]);
     if (duration && Number.isFinite(amount))
       return { kind: "duration", amount, unit: duration[2], manual };
-    warnings.push(`Invalid end/duration "${raw2.endRaw}", task drawn with no duration: ${raw2.line}`);
+    warnings.push(`Invalid end/duration "${raw3.endRaw}", task drawn with no duration: ${raw3.line}`);
     return { kind: "duration", amount: 0, unit: "ms", manual };
   }
   const pending = [];
-  for (const raw2 of rawTasks) {
-    const start = readStart(raw2);
+  for (const raw3 of rawTasks) {
+    const start = readStart(raw3);
     if (!start)
       continue;
     if (start.kind === "previous" && pending.length === 0) {
-      warnings.push(`Task ignored (no start date and no previous task to chain from): ${raw2.line}`);
+      warnings.push(`Task ignored (no start date and no previous task to chain from): ${raw3.line}`);
       continue;
     }
-    const end = readEnd(raw2);
+    const end = readEnd(raw3);
     if (!end)
       continue;
-    pending.push({ raw: raw2, start, end, previous: pending[pending.length - 1] });
+    pending.push({ raw: raw3, start, end, previous: pending[pending.length - 1] });
   }
   const byId = new Map(pending.map((t) => [t.raw.id, t]));
   function stretchPastExcludes(start, end) {
@@ -29526,10 +29659,10 @@ function parseAttrs(rest) {
 function tagFields(tags) {
   return tags.length > 0 ? { tag: tags[0], tags } : {};
 }
-function normalizeCommitType(raw2) {
-  if (!raw2)
+function normalizeCommitType(raw3) {
+  if (!raw3)
     return void 0;
-  const upper = raw2.toUpperCase();
+  const upper = raw3.toUpperCase();
   return upper === "NORMAL" || upper === "REVERSE" || upper === "HIGHLIGHT" ? upper : void 0;
 }
 function parseGitGraphDiagramSource(text2) {
@@ -32342,12 +32475,12 @@ function parsePlantUmlGantt(source) {
   };
   let inBlockComment = false;
   let block2;
-  for (const raw2 of source.split(/\r?\n/)) {
-    if (raw2.length > MAX_LINE3) {
+  for (const raw3 of source.split(/\r?\n/)) {
+    if (raw3.length > MAX_LINE3) {
       warnOnce("long-line", `Lines longer than ${MAX_LINE3} characters are ignored.`);
       continue;
     }
-    const line2 = raw2.trim();
+    const line2 = raw3.trim();
     if (inBlockComment) {
       if (line2.includes("'/"))
         inBlockComment = false;
@@ -32704,8 +32837,8 @@ function decodeString(quoted3) {
   }
   return out;
 }
-function unquoteTitle(raw2) {
-  const t = raw2.trim();
+function unquoteTitle(raw3) {
+  const t = raw3.trim();
   if (t.length >= 2 && (t[0] === '"' || t[0] === "'") && t.endsWith(t[0]))
     return decodeString(t);
   return t;
@@ -32800,9 +32933,9 @@ function tokenize(body2, dialect, warnings, plantuml = false) {
         i += m[0].length;
       } else {
         const end = body2.indexOf("\n", i);
-        const raw2 = body2.slice(i + 1, end < 0 ? body2.length : end);
+        const raw3 = body2.slice(i + 1, end < 0 ? body2.length : end);
         warnings.push("Railroad: a string has no closing quote; it runs to the end of its line.");
-        toks.push({ k: "str", v: raw2 });
+        toks.push({ k: "str", v: raw3 });
         i = end < 0 ? body2.length : end;
       }
       continue;
@@ -33348,8 +33481,8 @@ function parsePlantUmlEbnf(source) {
   const kept = [];
   let inStyle = false;
   let started = false;
-  for (const raw2 of lines5) {
-    const line2 = raw2.trim();
+  for (const raw3 of lines5) {
+    const line2 = raw3.trim();
     if (inStyle) {
       if (/<\/style>/i.test(line2))
         inStyle = false;
@@ -33389,7 +33522,7 @@ function parsePlantUmlEbnf(source) {
       kept.push("");
       continue;
     }
-    kept.push(raw2);
+    kept.push(raw3);
   }
   if (inStyle)
     warnings.push("A `<style>` block was never closed; the rest was ignored.");
@@ -33433,12 +33566,12 @@ function parsePlantUmlJson(source) {
   let jsonLine = 0;
   let inStyle = false;
   let started = false;
-  for (const [i, raw2] of lines5.entries()) {
-    const line2 = raw2.trim();
+  for (const [i, raw3] of lines5.entries()) {
+    const line2 = raw3.trim();
     if (/^@end\w*/i.test(line2))
       break;
     if (jsonLine > 0) {
-      json.push(raw2);
+      json.push(raw3);
       continue;
     }
     if (inStyle) {
@@ -33485,7 +33618,7 @@ function parsePlantUmlJson(source) {
     }
     if (/^[[{"\-0-9]|^(?:true|false|null)\b/.test(line2)) {
       jsonLine = i + 1;
-      json.push(raw2);
+      json.push(raw3);
       continue;
     }
     warnings.push(`Line ignored before the JSON: ${line2.slice(0, 80)}`);
@@ -33729,8 +33862,8 @@ var init_json_parser = __esm({
 });
 
 // packages/core/dist/diagrams/json-data/translator.js
-function cellText(raw2) {
-  let text2 = raw2;
+function cellText(raw3) {
+  let text2 = raw3;
   let bold = false;
   let italic = false;
   const whole = (re) => {
@@ -33935,10 +34068,10 @@ function parseSliceLine(line2) {
   const rest = line2.slice(close + 1).trim();
   if (!rest.startsWith(":"))
     return void 0;
-  const raw2 = rest.slice(1).trim();
-  if (!INTEGER.test(raw2) && !DECIMAL.test(raw2))
+  const raw3 = rest.slice(1).trim();
+  if (!INTEGER.test(raw3) && !DECIMAL.test(raw3))
     return void 0;
-  return { label: line2.slice(1, close), value: Number(raw2) };
+  return { label: line2.slice(1, close), value: Number(raw3) };
 }
 function parsePieChartSource(text2) {
   const warnings = [];
@@ -34791,9 +34924,9 @@ var init_translator17 = __esm({
 function toHex(value) {
   return parseHexColor(value) ?? void 0;
 }
-function indentOf2(raw2) {
+function indentOf2(raw3) {
   let n2 = 0;
-  for (const ch of raw2) {
+  for (const ch of raw3) {
     if (ch === " ")
       n2 += 1;
     else if (ch === "	")
@@ -34869,9 +35002,9 @@ function parseTreemapSource(text2) {
       rest = rest.slice(0, classAt).trim();
     }
     if (rest.startsWith(":")) {
-      const raw2 = rest.slice(1).trim().replace(/,/g, "");
-      const value = Number(raw2);
-      if (raw2.length === 0 || !Number.isFinite(value) || value < 0) {
+      const raw3 = rest.slice(1).trim().replace(/,/g, "");
+      const value = Number(raw3);
+      if (raw3.length === 0 || !Number.isFinite(value) || value < 0) {
         warnings.push(`Treemap value must be a non-negative number, ignored: ${line2}`);
         continue;
       }
@@ -35628,16 +35761,16 @@ function parseRadarSource(text2) {
       warnings.push(`Unsupported line ignored: ${line2}`);
     }
   }
-  const curves = rawCurves.map((raw2) => {
+  const curves = rawCurves.map((raw3) => {
     const values = axes.map(() => min);
-    const parts2 = splitTopLevel(raw2.body);
+    const parts2 = splitTopLevel(raw3.body);
     if (parts2.length > 0 && parts2.every((p) => p.includes(":"))) {
       for (const part of parts2) {
         const [key, val2] = part.split(":").map((s) => s.trim());
         const index = axes.findIndex((a) => a.id === key);
         const num = Number(val2);
         if (index < 0 || val2 === void 0 || val2 === "" || !Number.isFinite(num)) {
-          warnings.push(`Curve "${raw2.id}": entry "${part}" ignored (unknown axis or bad number).`);
+          warnings.push(`Curve "${raw3.id}": entry "${part}" ignored (unknown axis or bad number).`);
           continue;
         }
         values[index] = num;
@@ -35646,16 +35779,16 @@ function parseRadarSource(text2) {
       parts2.forEach((part, i) => {
         const num = Number(part);
         if (part === "" || !Number.isFinite(num)) {
-          warnings.push(`Curve "${raw2.id}": value "${part}" is not a number; treated as ${min}.`);
+          warnings.push(`Curve "${raw3.id}": value "${part}" is not a number; treated as ${min}.`);
           return;
         }
         if (i < values.length)
           values[i] = num;
         else if (i === values.length)
-          warnings.push(`Curve "${raw2.id}" has more values than axes; extra values ignored.`);
+          warnings.push(`Curve "${raw3.id}" has more values than axes; extra values ignored.`);
       });
     }
-    return { id: raw2.id, label: raw2.label, values };
+    return { id: raw3.id, label: raw3.label, values };
   });
   const dataMax = Math.max(min + 1, ...curves.flatMap((c) => c.values));
   let max = maxOpt ?? dataMax;
@@ -36166,9 +36299,9 @@ var init_parser25 = __esm({
 });
 
 // packages/core/dist/diagrams/xychart/translator.js
-function niceStep(raw2) {
-  const mag = Math.pow(10, Math.floor(Math.log10(raw2)));
-  const f = raw2 / mag;
+function niceStep(raw3) {
+  const mag = Math.pow(10, Math.floor(Math.log10(raw3)));
+  const f = raw3 / mag;
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag;
 }
 function formatTick(v, step) {
@@ -36447,8 +36580,8 @@ function unquote4(s) {
     return t.slice(1, -1);
   return t;
 }
-function richLabel(raw2) {
-  const { text: text2, runs } = parseLabel(raw2);
+function richLabel(raw3) {
+  const { text: text2, runs } = parseLabel(raw3);
   return { label: text2, labelRuns: runs };
 }
 function newCell(kind, id, label, shape2, span) {
@@ -37901,10 +38034,10 @@ var init_parser29 = __esm({
 
 // packages/core/dist/diagrams/event-modeling/translator.js
 function dataLines(frame2, ast) {
-  const raw2 = (frame2.dataRef !== void 0 ? ast.data.get(frame2.dataRef) : void 0) ?? frame2.inlineData;
-  if (raw2 === void 0)
+  const raw3 = (frame2.dataRef !== void 0 ? ast.data.get(frame2.dataRef) : void 0) ?? frame2.inlineData;
+  if (raw3 === void 0)
     return [];
-  const flat = raw2.replace(/\s+/g, " ").trim();
+  const flat = raw3.replace(/\s+/g, " ").trim();
   if (flat === "")
     return [];
   const lines5 = wrapText(flat, SMALL, CARD_W2 - 12);
@@ -38414,8 +38547,8 @@ var init_participant_kind = __esm({
 });
 
 // packages/core/dist/diagrams/sequence/parser.js
-function cleanText2(raw2) {
-  return decodeMermaidEntities(raw2.replace(/<br\s*\/?>/gi, "\n")).trim().slice(0, MAX_TEXT);
+function cleanText2(raw3) {
+  return decodeMermaidEntities(raw3.replace(/<br\s*\/?>/gi, "\n")).trim().slice(0, MAX_TEXT);
 }
 function splitArrow(head) {
   for (let i = 1; i < head.length; i++) {
@@ -39078,7 +39211,7 @@ var init_sequence_parser = __esm({
     MULTILINE_PARTICIPANT = new RegExp(String.raw`^(participant|actor|boundary|control|entity|database|collections|queue)\s+(${NAME3})\s*\[$`, "i");
     multilineName = (body2) => body2.split("\n").map((l) => l.trim().replace(/^=+\s*/, "").replace(/""/g, "")).filter((l) => l !== "" && !/^[-=.]{2,}$/.test(l)).join("\\n");
     unquote6 = (s) => s.trim().replace(/^"(.*)"$/, "$1");
-    text = (raw2) => cleanText2(raw2.replace(/\\n/g, "<br/>"));
+    text = (raw3) => cleanText2(raw3.replace(/\\n/g, "<br/>"));
   }
 });
 
@@ -39174,8 +39307,8 @@ function parsePlantUmlClass(source) {
   };
   const objects = /* @__PURE__ */ new Set();
   const maps = /* @__PURE__ */ new Set();
-  const addMember = (box3, raw2) => {
-    let line2 = raw2.replace(/\{(?:static|classifier|abstract|field|method)\}\s*/gi, "").trim();
+  const addMember = (box3, raw3) => {
+    let line2 = raw3.replace(/\{(?:static|classifier|abstract|field|method)\}\s*/gi, "").trim();
     if (line2 === "" || /^(?:--|\.\.|==|__)/.test(line2))
       return;
     if (box3.attributes.length + box3.methods.length >= MAX_MEMBERS)
@@ -39635,12 +39768,12 @@ function parsePlantUmlOutline(source) {
   const stack = [];
   const leftEdges = /* @__PURE__ */ new Set();
   let leftSide = false;
-  const addNode = (marker, modifiers, indent, raw2) => {
+  const addNode = (marker, modifiers, indent, raw3) => {
     const depth = indent + marker.length - 1;
     while (stack.length > 0 && stack[stack.length - 1].depth >= depth)
       stack.pop();
     const parent = stack[stack.length - 1];
-    let text2 = raw2;
+    let text2 = raw3;
     if (STYLE_TAG.test(text2)) {
       warnOnce("style-tag", "Styles (`<<name>>`) are ignored.");
       text2 = text2.replace(STYLE_TAG, "");
@@ -39895,8 +40028,8 @@ function parsePlantUmlState(source) {
   };
   let pseudo = 0;
   const pseudoOf = /* @__PURE__ */ new Map();
-  const endpoint = (raw2, role) => {
-    const name = raw2.trim();
+  const endpoint = (raw3, role) => {
+    const name = raw3.trim();
     if (name === "[*]") {
       const key = `${role}:${scope() ?? ""}`;
       const known = pseudoOf.get(key);
@@ -40962,8 +41095,8 @@ function parseAgentflowSource(source) {
       b.warnOnce("props", "Properties set with `id@{ ... }` (instruction, protocol, endpoint...) are not drawn.");
     }
   };
-  for (const raw2 of bodyLines) {
-    const line2 = raw2.trim().slice(0, FLOW_LIMITS.line);
+  for (const raw3 of bodyLines) {
+    const line2 = raw3.trim().slice(0, FLOW_LIMITS.line);
     if (line2 === "" || line2.startsWith("%%"))
       continue;
     if (!sawHeader) {
@@ -43259,11 +43392,11 @@ function translateToDrawio(flowchart2, dagreLayout, options) {
   };
   const cells = [];
   subgraphsOuterFirst(flowchart2).forEach((sg, i) => {
-    const raw2 = layout2.subgraphs[sg.id];
-    if (!raw2)
+    const raw3 = layout2.subgraphs[sg.id];
+    if (!raw3)
       return;
     const id = `s${i + 1}`;
-    const box3 = shift(raw2);
+    const box3 = shift(raw3);
     const parent = parentCell(sg.id);
     cellIds.set(sg.id, id);
     absolute.set(sg.id, box3);
@@ -43271,11 +43404,11 @@ function translateToDrawio(flowchart2, dagreLayout, options) {
   });
   const routingBox = /* @__PURE__ */ new Map();
   flowchart2.nodes.forEach((node3, i) => {
-    const raw2 = layout2.nodes[node3.id];
-    if (!raw2)
+    const raw3 = layout2.nodes[node3.id];
+    if (!raw3)
       return;
     const id = `n${i + 1}`;
-    const box3 = shift(raw2);
+    const box3 = shift(raw3);
     const geometry5 = nodeGeometry(node3, box3);
     const parent = parentCell(node3.id);
     cellIds.set(node3.id, id);
@@ -43636,11 +43769,11 @@ function translateClassDiagramToDrawio(chart, options) {
   };
   const cells = [];
   namespaces.forEach((ns, i) => {
-    const raw2 = namespaceBoxes.get(ns.id);
-    if (!raw2)
+    const raw3 = namespaceBoxes.get(ns.id);
+    if (!raw3)
       return;
     const id = `g${i + 1}`;
-    const box3 = { x: raw2.x + dx, y: raw2.y + dy, width: raw2.width, height: raw2.height };
+    const box3 = { x: raw3.x + dx, y: raw3.y + dy, width: raw3.width, height: raw3.height };
     const { parent, box: relative4 } = place2(drawnContainer(ns.parent), box3);
     nsCell.set(ns.id, id);
     nsAbsolute.set(ns.id, box3);
@@ -44706,14 +44839,14 @@ function readHtmlLabel(html, fontStyle, losses) {
   let edge4 = false;
   let space;
   const state = () => open2[open2.length - 1] ?? { format: fontStyle, colour: void 0, hidden: false };
-  const show = (raw2) => {
+  const show = (raw3) => {
     const look = state();
     if (look.hidden || look.colour === null || tooDeep > 0) {
-      if (raw2.trim() !== "")
+      if (raw3.trim() !== "")
         hiddenText = true;
       return;
     }
-    for (const piece of raw2.split(/([ \t\r\n\f]+)/)) {
+    for (const piece of raw3.split(/([ \t\r\n\f]+)/)) {
       if (piece === "")
         continue;
       if (isSpace(piece[0])) {
@@ -46849,12 +46982,12 @@ function readXml(xml, handler) {
       const end = quote === '"' || quote === "'" ? xml.indexOf(quote, at + 1) : -1;
       if (end < 0)
         throw damaged("an attribute without its quotes");
-      const raw2 = xml.slice(at + 1, end);
-      if (raw2.includes("<"))
+      const raw3 = xml.slice(at + 1, end);
+      if (raw3.includes("<"))
         throw damaged("a < in an attribute");
       if (attributes2.has(key))
         throw damaged("an attribute given twice");
-      attributes2.set(key, decode(raw2.replace(/[\t\r\n]/g, " ")));
+      attributes2.set(key, decode(raw3.replace(/[\t\r\n]/g, " ")));
       at = end + 1;
     }
     if (open2.length + 1 > DRAWIO_LIMITS.maxXmlDepth) {
@@ -47643,11 +47776,11 @@ function mergeEntityMaps(...maps) {
   for (const map of maps) {
     if (!map) continue;
     for (const key of Object.keys(map)) {
-      const raw2 = map[key];
-      if (typeof raw2 === "string") {
-        out[key] = raw2;
-      } else if (raw2 && typeof raw2 === "object" && raw2.val !== void 0) {
-        const val2 = raw2.val;
+      const raw3 = map[key];
+      if (typeof raw3 === "string") {
+        out[key] = raw3;
+      } else if (raw3 && typeof raw3 === "object" && raw3.val !== void 0) {
+        const val2 = raw3.val;
         if (typeof val2 === "string") {
           out[key] = val2;
         }
@@ -47656,11 +47789,11 @@ function mergeEntityMaps(...maps) {
   }
   return out;
 }
-function parseLimitTiers(raw2) {
-  if (!raw2 || raw2 === LIMIT_TIER_EXTERNAL) return /* @__PURE__ */ new Set([LIMIT_TIER_EXTERNAL]);
-  if (raw2 === LIMIT_TIER_ALL) return /* @__PURE__ */ new Set([LIMIT_TIER_ALL]);
-  if (raw2 === LIMIT_TIER_BASE) return /* @__PURE__ */ new Set([LIMIT_TIER_BASE]);
-  if (Array.isArray(raw2)) return new Set(raw2);
+function parseLimitTiers(raw3) {
+  if (!raw3 || raw3 === LIMIT_TIER_EXTERNAL) return /* @__PURE__ */ new Set([LIMIT_TIER_EXTERNAL]);
+  if (raw3 === LIMIT_TIER_ALL) return /* @__PURE__ */ new Set([LIMIT_TIER_ALL]);
+  if (raw3 === LIMIT_TIER_BASE) return /* @__PURE__ */ new Set([LIMIT_TIER_BASE]);
+  if (Array.isArray(raw3)) return new Set(raw3);
   return /* @__PURE__ */ new Set([LIMIT_TIER_EXTERNAL]);
 }
 function parseNCRConfig(ncr) {
@@ -48487,9 +48620,9 @@ function kids(node3) {
   return Array.isArray(value) ? value : [];
 }
 function attrsOf(node3) {
-  const raw2 = node3[ATTR_KEY] ?? {};
+  const raw3 = node3[ATTR_KEY] ?? {};
   const out = {};
-  for (const [k, v] of Object.entries(raw2))
+  for (const [k, v] of Object.entries(raw3))
     out[k.slice(ATTR_PREFIX.length)] = String(v);
   return out;
 }
@@ -49425,8 +49558,8 @@ function dspSvg(sp, ctx) {
   const area = textFrame2 ? { x: textFrame2.emu.x / EMU_PER_UNIT, y: textFrame2.emu.y / EMU_PER_UNIT, w: textFrame2.emu.w / EMU_PER_UNIT, h: textFrame2.emu.h / EMU_PER_UNIT } : void 0;
   const font = FONT_NAME2.test(ctx.theme.minorFont) ? [`font-family:"${ctx.theme.minorFont}",Calibri,Arial,sans-serif`] : [];
   const bodyPr2 = txBody ? child(txBody, "a:bodyPr") : void 0;
-  const hasText2 = paragraphs.some((p) => descendants2(p, "a:t").some((t) => rawText(t) !== ""));
-  return `<g>${drawing}${hasText2 ? textSvg(html, bodyPr2, frame2, area, font, ctx) : ""}</g>`;
+  const hasText3 = paragraphs.some((p) => descendants2(p, "a:t").some((t) => rawText(t) !== ""));
+  return `<g>${drawing}${hasText3 ? textSvg(html, bodyPr2, frame2, area, font, ctx) : ""}</g>`;
 }
 function drawingParagraphHtml(p, textColour, ctx) {
   const pPr = child(p, "a:pPr");
@@ -49605,7 +49738,7 @@ function replaceDiagramBlocks(ast, render, docxTextWidth) {
 }
 function removeExternalContent(ast, warnings, keepImage = () => void 0) {
   let images = 0;
-  let raw2 = 0;
+  let raw3 = 0;
   const visit = (node3) => {
     if (Array.isArray(node3)) {
       const out = [];
@@ -49623,8 +49756,8 @@ function removeExternalContent(ast, warnings, keepImage = () => void 0) {
             out.push(...visit(item.c[1]));
             continue;
           }
-          if ((item.t === "RawBlock" || item.t === "RawInline") && Array.isArray(item.c)) {
-            raw2 += 1;
+          if ((item.t === "RawBlock" || item.t === "RawInline") && Array.isArray(item.c) && !isPageBreak(item)) {
+            raw3 += 1;
             continue;
           }
         }
@@ -49638,8 +49771,18 @@ function removeExternalContent(ast, warnings, keepImage = () => void 0) {
   };
   ast.blocks = visit(ast.blocks);
   if (images > 0) warnings.push(`copy for Word: ${images} image(s) left out (a pasted image would be fetched by Word), their description kept`);
-  if (raw2 > 0) warnings.push(`copy for Word: ${raw2} piece(s) of raw HTML or other raw markup left out`);
-  return { images, raw: raw2 };
+  if (raw3 > 0) warnings.push(`copy for Word: ${raw3} piece(s) of raw HTML or other raw markup left out`);
+  return { images, raw: raw3 };
+}
+function isPageBreak(block2) {
+  return block2?.t === "RawBlock" && (block2.c[0] === "tex" || block2.c[0] === "latex") && /^\s*\\(?:newpage|pagebreak)\s*$/.test(block2.c[1]);
+}
+function withWordPageBreaks(node3) {
+  if (Array.isArray(node3)) return node3.map(withWordPageBreaks);
+  if (node3 === null || typeof node3 !== "object") return node3;
+  if (isPageBreak(node3)) return { t: "RawBlock", c: ["html", WORD_PAGE_BREAK] };
+  for (const key of Object.keys(node3)) node3[key] = withWordPageBreaks(node3[key]);
+  return node3;
 }
 function withWordStyles(html) {
   return html.replace(/(<div data-md2n-caption="1">\n)<p>/g, "$1<p class=MsoCaption>").replace(/(<figure[^>]*>\n)(<img\s[^>]*>|[^<\n][^\n]*)(?=\n<figcaption)/g, "$1<p>$2</p>").replace(
@@ -49650,6 +49793,7 @@ function withWordStyles(html) {
 function clipboardRequest(ast, keepImage) {
   const warnings = [];
   removeExternalContent(ast, warnings, keepImage);
+  ast.blocks = withWordPageBreaks(ast.blocks);
   const rules = [];
   let index = 0;
   replaceDiagramBlocks(ast, (source, block2) => {
@@ -49979,12 +50123,13 @@ function createPreviewer(pandoc, assets) {
   const titles = new Generations();
   const drawings = new Generations();
   let serial = 0;
-  const filters = [CALLOUTS_FILTER, CROSSREFS_FILTER, CITATIONS_FILTER, CRITIC_FILTER];
+  const filters = [CALLOUTS_FILTER, CROSSREFS_FILTER, CITATIONS_FILTER, CRITIC_FILTER, PAGE_BREAKS_FILTER];
   const filterFiles = {
     [CALLOUTS_FILTER]: assets.calloutsFilter,
     [CROSSREFS_FILTER]: assets.crossrefsFilter,
     [CITATIONS_FILTER]: assets.citationsFilter,
-    [CRITIC_FILTER]: assets.criticFilter
+    [CRITIC_FILTER]: assets.criticFilter,
+    [PAGE_BREAKS_FILTER]: assets.pageBreaksFilter
   };
   function drawDiagram(source, options) {
     const idPrefix = `d${serial}`;
@@ -50142,7 +50287,7 @@ ${section.text}${close}
     }
   };
 }
-var ClipboardConversionError, ENTITY, PathBuilder, DEG2, ANGLE, PRESETS2, DRAWN_PRESETS, nameStartChar, nameChar, nameRegexp, regexName, isName, DANGEROUS_PROPERTY_NAMES, criticalProperties, defaultOptions, doubleQuote, singleQuote, CURRENCY, XML, COMMON_HTML, ENTITY_ACTION, SPECIAL_CHARS, LIMIT_TIER_EXTERNAL, LIMIT_TIER_BASE, LIMIT_TIER_ALL, NCR_LEVEL, XML10_ALLOWED_C0, EntityDecoder, defaultOnDangerousProperty, defaultOptions2, buildOptions, METADATA_SYMBOL, XmlNode, nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, nameStartCharAscii, nameCharAscii, regexesAscii, getRegexes, qName, DocTypeReader, skipWhitespace, SCRIPT_ZEROS, NOT_DIGIT, HIGH_MAP, LOW_MAX, LOW_MIN, TABLE_OFFSET, TABLE_SIZE, TABLE, CHAR_0, CHAR_9, CHAR_MINUS, MINUS_SET, anynum_default, hexRegex, binRegex, octRegex, numRegex, consider, eNotationRegx, Expression, ExpressionSet, MatcherView, Matcher, HTML_PATTERNS, html_default, XML_PATTERNS, xml_default, SVG_PATTERNS, svg_default, SQL_PATTERNS, sql_default, SHELL_PATTERNS, shell_default, REDOS_PATTERNS, redos_default, sep4, NOSQL_PATTERNS, nosql_default, LOG_PATTERNS, log_default, SQL_STRICT_EXTRA, SQL_STRICT_PATTERNS, sql_strict_default, NAMED, ENTITY_RE, VALID_CONTEXTS, OrderedObjParser, attrsRegx, parseXml, METADATA_SYMBOL2, XMLParser, ATTR_KEY, ATTR_PREFIX, parser, EMU_PER_UNIT, HEX6, HEX62, FONT_NAME, ALIGN, EMU_PER_PT4, VML_SPACE, ID_PREFIX2, DASH, ARROW5, ARROW_WIDTH, ARROW_LENGTH, NO_SPACING_STYLE, REFERENCE_THEME, ALIASES, PRESET, HEX63, PX_PER_UNIT, SCALE, EMU_PER_PT22, ID_PREFIX22, FONT_NAME2, DASH2, ARROW22, ARROW_SIZE, ARROW_MIN_WIDTH, ALIGN2, DIAGRAM_LANGUAGES2, CELL_MARGINS_EMU, LIST_INDENT_EMU, TABLE_CSS, CAPTION_CSS, UUID_SOURCE2, UUID_RE2, LANGUAGE_TAG3, RTL_LANGUAGES2, RTL_SCRIPTS2, EXTENDED_PICTOGRAPHIC_RE2, GRAPHEME_SEGMENTER2, SECTPR_INNER2, SECTPR_ONLY_PARA2, SETTINGS_AFTER_UPDATE_FIELDS2, SMARTART_PLACEHOLDER_RE2, PLACEHOLDER_RE2, DELIMITERS2, FIRST_MARK2, mark2, ANY_MARK2, CONSTRUCT2, BLANK_LINE2, ANY_FENCE4, ANY_FENCE22, QUARTO_DIAGRAM_OPEN2, ANY_FENCE32, OPEN_MERMAID2, HEADER_FOOTER_KEYS2, PAGE_SIZES_TWIPS2, DEFAULT_PAGE_SIZE2, HEADING_ROOM_EMU3, LANDSCAPE_ROOM_EMU2, MAX_DRAWIO_FILE_BYTES, CRC_TABLE2, WORD_FILE_LIMITS2, MB3, PICTURE_LIMITS2, PIXELS, HEADER_LINE, ANY_FENCE42, MISTYPED_OPEN, MISTYPED_CLOSE, ATTR_PREFIX2, parser2, XML_DECL2, NS_A, NS_R, NS_P, REL_BASE2, EMPTY_TREE_HEAD, ROOT_RELS_XML, PRES_PROPS_XML, VIEW_PROPS_XML, TABLE_STYLES_XML, SLIDE_RELS_XML, SLIDE_MASTER_XML, SLIDE_MASTER_RELS_XML, SLIDE_LAYOUT_XML, SLIDE_LAYOUT_RELS_XML, FILL_LIST, THEME_XML, DOCX_TEXT_WIDTH_DEFAULT_EMU, ODT_DRAWING_EXTENT, CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, FENCE, DIV_OPEN, DIV_CLOSE, ATX, SETEXT, NOTE_DEFINITION, LINK_DEFINITION, TITLE_FIELDS, TITLE_TEMPLATE_NAME, TITLE_TEMPLATE, Generations, preview_default;
+var ClipboardConversionError, ENTITY, PathBuilder, DEG2, ANGLE, PRESETS2, DRAWN_PRESETS, nameStartChar, nameChar, nameRegexp, regexName, isName, DANGEROUS_PROPERTY_NAMES, criticalProperties, defaultOptions, doubleQuote, singleQuote, CURRENCY, XML, COMMON_HTML, ENTITY_ACTION, SPECIAL_CHARS, LIMIT_TIER_EXTERNAL, LIMIT_TIER_BASE, LIMIT_TIER_ALL, NCR_LEVEL, XML10_ALLOWED_C0, EntityDecoder, defaultOnDangerousProperty, defaultOptions2, buildOptions, METADATA_SYMBOL, XmlNode, nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, nameStartCharAscii, nameCharAscii, regexesAscii, getRegexes, qName, DocTypeReader, skipWhitespace, SCRIPT_ZEROS, NOT_DIGIT, HIGH_MAP, LOW_MAX, LOW_MIN, TABLE_OFFSET, TABLE_SIZE, TABLE, CHAR_0, CHAR_9, CHAR_MINUS, MINUS_SET, anynum_default, hexRegex, binRegex, octRegex, numRegex, consider, eNotationRegx, Expression, ExpressionSet, MatcherView, Matcher, HTML_PATTERNS, html_default, XML_PATTERNS, xml_default, SVG_PATTERNS, svg_default, SQL_PATTERNS, sql_default, SHELL_PATTERNS, shell_default, REDOS_PATTERNS, redos_default, sep4, NOSQL_PATTERNS, nosql_default, LOG_PATTERNS, log_default, SQL_STRICT_EXTRA, SQL_STRICT_PATTERNS, sql_strict_default, NAMED, ENTITY_RE, VALID_CONTEXTS, OrderedObjParser, attrsRegx, parseXml, METADATA_SYMBOL2, XMLParser, ATTR_KEY, ATTR_PREFIX, parser, EMU_PER_UNIT, HEX6, HEX62, FONT_NAME, ALIGN, EMU_PER_PT4, VML_SPACE, ID_PREFIX2, DASH, ARROW5, ARROW_WIDTH, ARROW_LENGTH, NO_SPACING_STYLE, REFERENCE_THEME, ALIASES, PRESET, HEX63, PX_PER_UNIT, SCALE, EMU_PER_PT22, ID_PREFIX22, FONT_NAME2, DASH2, ARROW22, ARROW_SIZE, ARROW_MIN_WIDTH, ALIGN2, DIAGRAM_LANGUAGES2, CELL_MARGINS_EMU, LIST_INDENT_EMU, TABLE_CSS, CAPTION_CSS, WORD_PAGE_BREAK, UUID_SOURCE2, UUID_RE2, LANGUAGE_TAG3, RTL_LANGUAGES2, RTL_SCRIPTS2, EXTENDED_PICTOGRAPHIC_RE2, GRAPHEME_SEGMENTER2, SECTPR_INNER2, SECTPR_ONLY_PARA2, SETTINGS_AFTER_UPDATE_FIELDS2, SMARTART_PLACEHOLDER_RE2, PLACEHOLDER_RE2, DELIMITERS2, FIRST_MARK2, mark2, ANY_MARK2, CONSTRUCT2, BLANK_LINE2, ANY_FENCE4, ANY_FENCE22, QUARTO_DIAGRAM_OPEN2, ANY_FENCE32, OPEN_MERMAID2, HEADER_FOOTER_KEYS2, PAGE_SIZES_TWIPS2, DEFAULT_PAGE_SIZE2, HEADING_ROOM_EMU3, LANDSCAPE_ROOM_EMU2, MAX_DRAWIO_FILE_BYTES, CRC_TABLE2, WORD_FILE_LIMITS2, MB3, PICTURE_LIMITS2, PIXELS, HEADER_LINE, ANY_FENCE42, MISTYPED_OPEN, MISTYPED_CLOSE, ATTR_PREFIX2, parser2, XML_DECL2, NS_A, NS_R, NS_P, REL_BASE2, EMPTY_TREE_HEAD, ROOT_RELS_XML, PRES_PROPS_XML, VIEW_PROPS_XML, TABLE_STYLES_XML, SLIDE_RELS_XML, SLIDE_MASTER_XML, SLIDE_MASTER_RELS_XML, SLIDE_LAYOUT_XML, SLIDE_LAYOUT_RELS_XML, FILL_LIST, THEME_XML, DOCX_TEXT_WIDTH_DEFAULT_EMU, ODT_DRAWING_EXTENT, CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, PAGE_BREAKS_FILTER, FENCE, DIV_OPEN, DIV_CLOSE, ATX, SETEXT, NOTE_DEFINITION, LINK_DEFINITION, TITLE_FIELDS, TITLE_TEMPLATE_NAME, TITLE_TEMPLATE, Generations, preview_default;
 var init_pdf_engine = __esm({
   "packages/cli/dist/pdf-engine.mjs"() {
     init_dist();
@@ -53426,6 +53571,7 @@ var init_pdf_engine = __esm({
     LIST_INDENT_EMU = 720 * 635;
     TABLE_CSS = "table{border-collapse:collapse}th,td{border:solid #A6A6A6 1.0pt;padding:2pt 5pt;vertical-align:top}th{background:#F2F2F2}";
     CAPTION_CSS = "p.MsoCaption{mso-style-priority:35;mso-style-unhide:no;mso-style-qformat:yes;mso-style-next:Normal;margin:0cm 0cm 10.0pt 0cm;font-size:9.0pt;font-style:italic;color:#44546A;mso-ascii-theme-font:minor-latin;mso-hansi-theme-font:minor-latin;mso-fareast-theme-font:minor-fareast;mso-bidi-theme-font:minor-bidi}";
+    WORD_PAGE_BREAK = '<br clear="all" style="mso-special-character:line-break;page-break-before:always">';
     UUID_SOURCE2 = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
     UUID_RE2 = new RegExp(`^${UUID_SOURCE2}$`);
     LANGUAGE_TAG3 = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$/;
@@ -53558,6 +53704,7 @@ var init_pdf_engine = __esm({
     CRITIC_FILTER = "criticmarkup.lua";
     CITATIONS_FILTER = "citations.lua";
     EQUATIONS_FILTER = "equations.lua";
+    PAGE_BREAKS_FILTER = "pagebreaks.lua";
     FENCE = /^ {0,3}(`{3,}|~{3,})/;
     DIV_OPEN = /^ {0,3}:{3,}\s*[^\s:]/;
     DIV_CLOSE = /^ {0,3}:{3,}\s*$/;
@@ -53692,6 +53839,8 @@ ins, u { text-decoration: underline; }
 
 /* Diagrams: the drawing paragraph and the text in its shapes, as Word sets them. */
 .md2n-figure { margin: 9pt 0; }
+/* \`\\newpage\`: a line where the page ends on screen, a real break on paper (below). */
+.md2n-page-break { border-top: 1px dashed #b0b0b0; margin: 18pt 0; }
 /* The PDF's pictures (ADR 0022 \xA7D): within the text width, and on one page with their caption. */
 img { max-width: 100%; max-height: 8in; object-fit: contain; }
 /* A picture the Markdown names and nobody gave (pictures.mjs): its description, then the file's name. Printed, the description alone, as in the .docx. */
@@ -53732,6 +53881,7 @@ img { max-width: 100%; max-height: 8in; object-fit: contain; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .md2n-section.md2n-here { background-color: transparent; }
   .md2n-figure, .md2n-drawing, figure, tr, pre, blockquote { break-inside: avoid; }
+  .md2n-page-break { break-after: page; border: 0; margin: 0; }
   a[href]:hover { text-decoration: none; }
   /* Paper cuts what passes the margin, half the outline of a shape at the edge of a full-width drawing included. */
   .md2n-diagram { max-width: calc(100% - 2px); margin-inline: auto; }
@@ -53885,7 +54035,7 @@ var init_pdf = __esm({
     init_headerFooter();
     init_pdfPictures();
     init_referenceDocBuilder();
-    FILTERS = { calloutsFilter: "callouts.lua", crossrefsFilter: "crossrefs.lua", criticFilter: "criticmarkup.lua", citationsFilter: "citations.lua", equationsFilter: "equations.lua" };
+    FILTERS = { calloutsFilter: "callouts.lua", crossrefsFilter: "crossrefs.lua", criticFilter: "criticmarkup.lua", citationsFilter: "citations.lua", equationsFilter: "equations.lua", pageBreaksFilter: "pagebreaks.lua" };
     LINK_TAG = /<a\b(?:[^>"]|"[^"]*")*>/g;
     KEPT_TARGET = /^(?:https?:|mailto:|tel:|#)/i;
     WORK_PREFIX = "md2nativedocx-pdf-";
@@ -54383,11 +54533,11 @@ function mergeEntityMaps2(...maps) {
   for (const map of maps) {
     if (!map) continue;
     for (const key of Object.keys(map)) {
-      const raw2 = map[key];
-      if (typeof raw2 === "string") {
-        out[key] = raw2;
-      } else if (raw2 && typeof raw2 === "object" && raw2.val !== void 0) {
-        const val2 = raw2.val;
+      const raw3 = map[key];
+      if (typeof raw3 === "string") {
+        out[key] = raw3;
+      } else if (raw3 && typeof raw3 === "object" && raw3.val !== void 0) {
+        const val2 = raw3.val;
         if (typeof val2 === "string") {
           out[key] = val2;
         }
@@ -54396,11 +54546,11 @@ function mergeEntityMaps2(...maps) {
   }
   return out;
 }
-function parseLimitTiers2(raw2) {
-  if (!raw2 || raw2 === LIMIT_TIER_EXTERNAL2) return /* @__PURE__ */ new Set([LIMIT_TIER_EXTERNAL2]);
-  if (raw2 === LIMIT_TIER_ALL2) return /* @__PURE__ */ new Set([LIMIT_TIER_ALL2]);
-  if (raw2 === LIMIT_TIER_BASE2) return /* @__PURE__ */ new Set([LIMIT_TIER_BASE2]);
-  if (Array.isArray(raw2)) return new Set(raw2);
+function parseLimitTiers2(raw3) {
+  if (!raw3 || raw3 === LIMIT_TIER_EXTERNAL2) return /* @__PURE__ */ new Set([LIMIT_TIER_EXTERNAL2]);
+  if (raw3 === LIMIT_TIER_ALL2) return /* @__PURE__ */ new Set([LIMIT_TIER_ALL2]);
+  if (raw3 === LIMIT_TIER_BASE2) return /* @__PURE__ */ new Set([LIMIT_TIER_BASE2]);
+  if (Array.isArray(raw3)) return new Set(raw3);
   return /* @__PURE__ */ new Set([LIMIT_TIER_EXTERNAL2]);
 }
 function parseNCRConfig2(ncr) {
@@ -58316,9 +58466,9 @@ function kids2(node3) {
   return Array.isArray(value) ? value : [];
 }
 function attrsOf2(node3) {
-  const raw2 = node3[ATTR_KEY2] ?? {};
+  const raw3 = node3[ATTR_KEY2] ?? {};
   const out = {};
-  for (const [k, v] of Object.entries(raw2))
+  for (const [k, v] of Object.entries(raw3))
     out[k.slice(ATTR_PREFIX3.length)] = String(v);
   return out;
 }
@@ -59987,17 +60137,17 @@ function pipeSources(text2) {
     const start = offset + prefix.length;
     const last = offset + lines5.slice(i, j - 1).reduce((n2, l) => n2 + l.length + 1, 0);
     if (cut[0].cells.length === count && cut.every((c) => c.cells.length <= count)) {
-      const raw2 = cut.map(({ cells }) => Array.from({ length: count }, (_, c) => cells[c] ?? " "));
+      const raw3 = cut.map(({ cells }) => Array.from({ length: count }, (_, c) => cells[c] ?? " "));
       tables.push({
         start,
         end: last + prefix.length + own[own.length - 1].length,
         prefix,
         lines: own,
-        raw: raw2,
-        widths: raw2[1].map((r) => r.length),
+        raw: raw3,
+        widths: raw3[1].map((r) => r.length),
         header: true,
         bars: cut.every((c) => c.bars),
-        rows: raw2.flatMap((cells, line2) => line2 === 1 ? [] : [{ line: line2, cells: cells.map((c) => ({ text: c.trim() })) }])
+        rows: raw3.flatMap((cells, line2) => line2 === 1 ? [] : [{ line: line2, cells: cells.map((c) => ({ text: c.trim() })) }])
       });
     }
     offset = last;
@@ -60079,7 +60229,7 @@ function pipeTables(block2) {
   });
 }
 function cellMarkdown(cell, diagram) {
-  const parts2 = cell.replace(CELL_SPAN, "").replace(new RegExp(`\`(${diagram}\\w+)\``, "g"), "$1").split(new RegExp(`${CELL_BREAK};? ?`));
+  const parts2 = cell.replace(CELL_SPAN, "").replace(new RegExp(`\`(${diagram}\\w+)\``, "g"), "$1").split(new RegExp(`${CELL_BREAK}(?:<br>)?`));
   return parts2.map((part, i) => {
     const item = part.startsWith(CELL_ITEM);
     const gap = i === 0 ? "" : item && parts2[i - 1].startsWith(CELL_ITEM) ? "\n" : "\n\n";

@@ -5,13 +5,20 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.39.0] — 2026-12-28
+
 ### Added
 - **Page breaks**: `\newpage` (or `\pagebreak`) alone on its line starts a new page in Word, LibreOffice, the PDF and
   the preview, and a page break made in Word comes back as `\newpage`. It was dropped without a word, both ways.
 
 ### Changed
+- **Word to Markdown keeps underline, small capitals, superscript letters and definition lists**, written as Pandoc
+  writes them (`[word]{.underline}`, `[word]{.smallcaps}`, `1^er^`, `: Definition`), and emoji as they were.
 - **Word to Markdown keeps the lines of a table cell**: paragraphs and line breaks come back separated by `<br>`, instead of
   `; `. A warning now only names tables where a cell held a list, a nested table or code, written as plain lines.
+
+### Fixed
+- A list item that starts with a table, a diagram or a callout keeps its bullet or number in Word, on a line above it.
 
 ## [0.38.1] — 2026-12-27
 

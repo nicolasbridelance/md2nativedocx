@@ -17,6 +17,12 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-28: table cells, page breaks, underline
+
+npm: pandoc-filter 0.23.0, cli and `md2nativedocx` 0.32.0, mcp 0.15.11 (core 0.16.1 and pptx 0.14.3 unchanged); extension 0.39.0,
+Obsidian 0.1.12, plugin 0.32.0. `\newpage` is a page break and comes back from Word; the lines of a table cell come back split
+by `<br>`; underline, small capitals and definition lists survive Word. Round trips: 324 of 338 give the same document.
+
 ## Released 2026-12-27 (sixth): nothing lost without a word
 
 npm: pandoc-filter 0.22.1, cli and `md2nativedocx` 0.31.1, mcp 0.15.10 (core 0.16.1 and pptx 0.14.3 unchanged); extension 0.38.1,
