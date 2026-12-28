@@ -1157,6 +1157,17 @@ Un seul essai, par le connecteur : le menu Export de l'interface, ChatGPT, Gemin
       plugin). Pandoc est déjà dans le bac à sable, en 3.1.3, notre minimum exact : ne pas relever ce minimum sans y penser. Le
       premier essai perdait tous les schémas (droit d'exécution perdu à l'installation) ; avec le plugin 0.26.0, le CLI est lancé
       depuis son dossier, sans copie ni réparation, et les réglages de taille servent.
+- [x] **« Fais-moi un Word » dans ChatGPT**, essayé le 2026-12-28 (web, offre Plus, chat éphémère sans mémoire, un seul essai). Sans nous :
+      `python-docx`, et le schéma demandé est un **tableau** avec des caractères ↓ ↙ ↘, aucun dessin. Son bac à sable a Node 22.16.0 et
+      Pandoc 3.1.11.1, sans réseau : notre archive jointe au chat y tourne sans rien installer (5 formes, 4 connecteurs attachés,
+      une page dans Word). Reste :
+  - [ ] **allure du document** : celui de ChatGPT est plus soigné que le nôtre (tableau à en-tête coloré, colonnes à la mesure du
+        texte, pied de page) ; le nôtre a un tableau nu et deux colonnes égales. Le plus important ;
+  - [ ] `--sandbox` y échoue (Pandoc, code 97 : `data/data/docx/[Content_Types].xml` introuvable) : à reproduire, puis à corriger
+        ou à dire dans `SKILL.md`, sans affaiblir le bac à sable ;
+  - [ ] schéma `LR` à 6 pt et trop haut en `TD` pour tenir dans la page : à guider dans `SKILL.md` ou à corriger dans le moteur ;
+  - [ ] l'aperçu de ChatGPT laisse un blanc à la place des formes : chercher si un repli dans le `.docx` l'éviterait ;
+  - [ ] import comme skill personnel (*Plugins*, *Skills*, *Importer depuis votre ordinateur*, proposé en offre Plus) : pas essayé.
 - [ ] **Taille d'un seul schéma** : au second essai, Claude a encore modifié le `.docx` à la main, pour un camembert moins haut que
       les autres schémas et des libellés plus grands. `MD2NATIVEDOCX_MAX_DRAWING_CY` vaut pour tous les schémas à la fois :
       étudier une hauteur par schéma, écrite dans le Markdown.
