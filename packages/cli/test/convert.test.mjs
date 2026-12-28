@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import AdmZip from 'adm-zip';
 import { ConversionError, convert } from '@md2nativedocx/cli';
+import { pandocFailureMessage } from '../src/convert.mjs';
 import { readConvertOptionsFromEnv } from '../src/envOptions.mjs';
 import { idOf, readSourcePart } from '../src/word/diagram-source.mjs';
 
@@ -240,6 +241,12 @@ test('sandbox leaves a local image out, says so, and still draws the diagram', a
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('a Pandoc that cannot read its own data files under the sandbox is named as the cause', () => {
+  assert.match(pandocFailureMessage('pandoc', ['--sandbox'], 97), /^Pandoc failed \(exit 97\): this Pandoc cannot write a document in sandbox mode/);
+  assert.equal(pandocFailureMessage('pandoc', [], 97), 'Pandoc failed (exit 97)');
+  assert.equal(pandocFailureMessage('pandoc', ['--sandbox'], 1), 'Pandoc failed (exit 1)');
 });
 
 test('sandbox applies to .odt too', async () => {

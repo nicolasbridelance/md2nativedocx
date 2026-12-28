@@ -197,6 +197,18 @@ export function pandocMissingMessage(bin) {
   return `Pandoc failed (exit ENOENT): ${bin} was not found; install Pandoc 3.1.3 or later (https://pandoc.org/installing.html), or set MD2NATIVEDOCX_PANDOC_BIN`;
 }
 
+/**
+ * Why Pandoc failed. Exit 97 is a data file it could not find: under `--sandbox`, a Pandoc built without its data files
+ * inside it (Debian's and Ubuntu's package) may not read its own, and writes no document at all.
+ * @param {string} bin @param {string[]} args @param {string | number | null | undefined} code
+ */
+export function pandocFailureMessage(bin, args, code) {
+  if (code === 'ENOENT') return pandocMissingMessage(bin);
+  const message = `Pandoc failed (exit ${code ?? '?'})`;
+  if (code !== 97 || !args.includes('--sandbox')) return message;
+  return `${message}: this Pandoc cannot write a document in sandbox mode, because its package (Debian's or Ubuntu's) keeps its data files outside the program; install the official release (https://pandoc.org/installing.html), or set MD2NATIVEDOCX_PANDOC_BIN to it`;
+}
+
 function runPandoc(bin, args, { cwd, env, timeoutMs }) {
   return new Promise((resolvePromise, reject) => {
     // `timeout: 0` (the default) means no limit. On expiry Node kills Pandoc; a bridge process the filter
@@ -208,8 +220,7 @@ function runPandoc(bin, args, { cwd, env, timeoutMs }) {
           reject(new ConversionError(`Pandoc timed out after ${timeoutMs} ms`, { stage: 'pandoc', pandocStderr: stderr ?? '', cause: err }));
           return;
         }
-        const message = err.code === 'ENOENT' ? pandocMissingMessage(bin) : `Pandoc failed (exit ${err.code ?? '?'})`;
-        reject(new ConversionError(message, { stage: 'pandoc', pandocStderr: stderr ?? '', cause: err }));
+        reject(new ConversionError(pandocFailureMessage(bin, args, err.code), { stage: 'pandoc', pandocStderr: stderr ?? '', cause: err }));
       } else {
         resolvePromise(stderr ?? '');
       }
