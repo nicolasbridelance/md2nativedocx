@@ -431,7 +431,8 @@ le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sen
   « Ctrl+C » : pas de seconde zone. Elle revient au document dès que la sélection ou le contenu de Word
   change. En
   lecture seule : c'est le texte qu'« Enregistrer en .md » écrirait, avec les mêmes notes (liens, images,
-  dessins, tableaux), sans l'en-tête YAML (langue, en-tête et pied de page). Les diagrammes y sont donc écrits à
+  dessins, tableaux). L'en-tête YAML y est donc (langue, en-tête et pied de page, depuis le 2026-12-28) ; ses
+  lignes, titre compris, suivent la frappe à l'arrêt seulement. Les diagrammes y sont écrits à
   partir de leur texte gardé (ADR 0018, depuis le 2026-12-28) ; le worker ne les redessine que quand ils changent. Garde-fous : rien n'est converti quand le volet est caché ou pendant une action ; au-delà de 5
   millions de caractères de contenu Word (images comprises), le bloc renvoie à « Enregistrer en .md » au
   lieu de convertir.

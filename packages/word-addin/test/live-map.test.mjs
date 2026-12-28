@@ -46,3 +46,26 @@ test('a line leads to the first paragraph on it, else the last one before it', (
   assert.equal(paragraphOfLine(lines, 1), 0);
   assert.equal(paragraphOfLine([3], 1), -1);
 });
+
+test('in the front matter, only what the body shows is a paragraph: not a header with the same words', () => {
+  const front = [
+    '---', //                      0
+    'title: The report', //        1
+    'date: 2026', //               2
+    'lang: en', //                 3
+    'headertext:', //              4
+    '- Introduction', //           5
+    'footertext: Conclusion', //   6
+    'abstract: |', //              7
+    '  First line.', //            8
+    '', //                         9
+    '  Second line.', //          10
+    '---', //                     11
+    '', //                        12
+    '# Introduction', //          13
+    '', //                        14
+    'Conclusion', //              15
+  ].join('\n');
+  assert.deepEqual(mapParagraphs(['The report', '2026', 'First line.', 'Second line.', 'Introduction', 'Conclusion'], front), [1, 2, 8, 10, 13, 15]);
+  assert.deepEqual(mapParagraphs(['Date', 'Introduction'], front), [-1, 13], 'a key is not text of the body');
+});

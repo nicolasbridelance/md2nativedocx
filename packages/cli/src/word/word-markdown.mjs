@@ -792,7 +792,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   };
   const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, typeof main?.data === 'string' ? tableCaptionNumbers(main.data) : undefined);
   // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
-  const ast = /** @type {{ meta: Record<string, unknown> }} */ (
+  const ast = /** @type {{ meta: Record<string, unknown>, blocks: unknown[] }} */ (
     withDollarMath(withTightLists(withRawFences(withSingleLineCells(withTableCaptions(numbered, listPrefix), report, options.merge))))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
@@ -802,7 +802,9 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   if (options.whole) {
     const { meta, headersLeft } = frontMatterFromPackage(given, options.textLanguage);
     if (options.merge) for (const key of ['lang', 'dir']) delete meta[key];
-    Object.assign(ast.meta, meta);
+    // An empty document has a language too: it stays empty.
+    const empty = ast.blocks.length === 0 && [ast.meta, meta].every((m) => Object.keys(m).every((key) => key === 'lang' || key === 'dir'));
+    if (!empty) Object.assign(ast.meta, meta);
     if (headersLeft) report.headersLeft = headersLeft;
   }
   // In the order people write them, the abstract last: it may be long.

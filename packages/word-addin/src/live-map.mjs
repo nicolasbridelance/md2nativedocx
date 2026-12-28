@@ -9,7 +9,13 @@
  * `|`, `\`…), punctuation and spacing differ between the two, and a link's target, written only in the
  * Markdown, comes after the text that starts the paragraph. A paragraph not found (empty, a drawing, text
  * Pandoc changed) gets the line of the last paragraph before it that was found.
+ *
+ * In the front matter, only what the body shows is looked in (the title block and the abstract): a header or a
+ * language there is no paragraph of the body, and one with the same words would be taken for it.
  */
+
+/** The front matter keys whose text is paragraphs of the body, in the order Word shows them. */
+const BODY_KEYS = new Set(['title', 'subtitle', 'author', 'date', 'abstract-title', 'abstract']);
 
 /** As many characters of a paragraph as are looked for: enough to tell it apart, short enough to survive an edit late in it. */
 const KEY_LENGTH = 40;
@@ -23,6 +29,29 @@ export function comparable(text) {
 }
 
 /**
+ * How many lines the front matter takes at the top, its delimiters included: 0 without one.
+ * @param {string[]} lines
+ */
+export function frontMatterLength(lines) {
+  return lines[0] === '---' ? lines.indexOf('---', 1) + 1 : 0;
+}
+
+/**
+ * The lines as the body's paragraphs are looked for in them: in the front matter, the text of {@link BODY_KEYS} alone.
+ * @param {string[]} lines
+ */
+function bodyText(lines) {
+  const end = frontMatterLength(lines);
+  let shown = false;
+  return lines.map((line, index) => {
+    if (index >= end) return line;
+    const key = /^([\w-]+):/.exec(line);
+    if (key) shown = BODY_KEYS.has(key[1]);
+    return shown ? line.slice(key?.[0].length ?? 0) : '';
+  });
+}
+
+/**
  * The Markdown line of each paragraph, -1 when none could be found.
  * @param {string[]} paragraphs Each Word paragraph's text, in document order.
  * @param {string} markdown The document's Markdown.
@@ -33,7 +62,7 @@ export function mapParagraphs(paragraphs, markdown) {
   let flat = '';
   /** @type {number[]} */
   const lineAt = [];
-  markdown.split('\n').forEach((line, index) => {
+  bodyText(markdown.split('\n')).forEach((line, index) => {
     const part = comparable(line);
     if (!part) return;
     flat += part;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blockMarks, codeLines, exactLine, lineDelta, splicedLine } from '../src/live-edit.mjs';
+import { blockMarks, literalLines, exactLine, lineDelta, splicedLine } from '../src/live-edit.mjs';
 
 test('block marks: headings, bullets, numbers, quotes, task items', () => {
   assert.deepEqual(blockMarks('## Title'), { prefix: '## ', quote: '', kind: 'heading' });
@@ -59,7 +59,11 @@ test('no exact line when the block changes or is not one line', () => {
 
 test('lines of fenced code blocks', () => {
   const lines = ['a', '```js', 'code', '```', 'b', '~~~~', '```', '~~~~', 'c'];
-  assert.deepEqual([...codeLines(lines)], [1, 2, 3, 5, 6, 7]);
+  assert.deepEqual([...literalLines(lines)], [1, 2, 3, 5, 6, 7]);
+});
+
+test('the front matter is not Markdown text either: no change is spliced into YAML', () => {
+  assert.deepEqual([...literalLines(['---', 'title: A', '---', '', 'text', '```', 'code', '```'])], [0, 1, 2, 5, 6, 7]);
 });
 
 test('the delta replaces only the lines that differ', () => {

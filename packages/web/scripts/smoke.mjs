@@ -297,6 +297,13 @@ const front = '---\ntitle: Le rapport\nlang: fr-FR\nheadertext:\n- Ada\n- Brouil
 const frontDocument = (await convert(front, { clipboardCopy: false })).document;
 const frontBack = markdownFromWord(pandoc.convert, await flatOpcFromDocx(frontDocument, { inflate: streamInflater }), { whole: true });
 if (frontBack.markdown.trim() !== front.trim() || frontBack.report.headersLeft) fail(`front matter not read back:\n${frontBack.markdown}`);
+// The add-in's live Markdown, which "Copy all" copies, has it too; an empty document stays empty, whatever its language.
+const frontFlat = await flatOpcFromDocx(frontDocument, { inflate: streamInflater });
+const liveFront = markdownFromWord(pandoc.convert, frontFlat, { whole: true, textLanguage: 'fr-FR', paragraphs: true, cache: {} });
+if (liveFront.markdown !== frontBack.markdown) fail(`front matter not in the live Markdown:\n${liveFront.markdown}`);
+const emptyFlat = await flatOpcFromDocx((await convert('', { clipboardCopy: false })).document, { inflate: streamInflater });
+const emptyBack = markdownFromWord(pandoc.convert, emptyFlat, { whole: true, textLanguage: 'fr-FR' }).markdown;
+if (emptyBack.trim()) fail(`an empty document did not stay empty:\n${emptyBack}`);
 
 // The add-in's diagram editor: each drawing marked with its source, one diagram drawn alone, and a source read from a
 // drawing, the kept one brought up to date with what was typed in Word.

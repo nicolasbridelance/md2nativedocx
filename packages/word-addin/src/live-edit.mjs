@@ -12,11 +12,13 @@
  *
  * A line where this cannot be done exactly is left as it is, for the reconciliation on the whole document a
  * few seconds later, which stays the reference: a line several paragraphs share (a table row, a cell made
- * one line), a line in a code block, a paragraph with a line break, a change of the block's kind (a
+ * one line), a line in a code block or in the front matter (YAML, quoted by rules of its own), a paragraph with a line break, a change of the block's kind (a
  * paragraph made a heading, a list item made a quote), a paragraph whose text cannot be found in its line.
  *
  * And for the reconciliation, {@link lineDelta}: only the lines that differ are replaced in the pane.
  */
+
+import { frontMatterLength } from './live-map.mjs';
 
 /** The block marks at the start of a line: quote marks, indentation, then a heading's or a list item's. */
 const BLOCK = /^((?:[ \t]*>[ \t]?)*)([ \t]*)(#{1,6}[ \t]+|[-*+][ \t]+(?:\[[ xX]\][ \t]+)?|\d{1,9}[.)][ \t]+)?/;
@@ -104,15 +106,18 @@ export function exactLine(line, markdown) {
 }
 
 /**
- * The lines in a fenced code block, fences included: a paragraph there is code, not text to splice.
+ * The lines that are not Markdown text, where a paragraph's change cannot be spliced: those of the front matter and of
+ * the fenced code blocks, delimiters included.
  * @param {string[]} lines
  * @returns {Set<number>}
  */
-export function codeLines(lines) {
-  const inside = new Set();
+export function literalLines(lines) {
+  const front = frontMatterLength(lines);
+  const inside = new Set(lines.slice(0, front).keys());
   /** @type {string | null} */
   let fence = null;
   lines.forEach((line, i) => {
+    if (i < front) return;
     const open = /^[ \t]{0,3}(`{3,}|~{3,})/.exec(line)?.[1];
     if (fence === null && open) {
       fence = open;

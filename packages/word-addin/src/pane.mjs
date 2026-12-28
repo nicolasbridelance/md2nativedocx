@@ -51,7 +51,7 @@ import { drawingExtentFromPageSetup, drawingExtentInCell } from './page-extent.m
 import { ICON_STYLES, SMARTART_STYLES, THEMES, DEFAULTS, loadSettings, saveSettings } from './settings.mjs';
 import { markdownFileName, savedLine, summary, textFor, wayBackNotes } from './pane-text.mjs';
 import { lineOfParagraph, mapParagraphs, paragraphOfLine } from './live-map.mjs';
-import { codeLines, exactLine, lineDelta, splicedLine } from './live-edit.mjs';
+import { exactLine, lineDelta, literalLines, splicedLine } from './live-edit.mjs';
 import { feedbackIssueUrl } from '../../web/src/feedback-report.mjs';
 import { BUILD_INFO } from '../../web/src/build-info.mjs';
 
@@ -1222,7 +1222,8 @@ let cursorTimer = 0;
 const refresh = { running: false, again: false, lastReadMs: 0, done: 0 };
 /**
  * The Markdown shown, as lines (`rows`) and whole; the line each of the document's paragraphs became
- * (live-map.mjs) and the text that line was written from (`texts`); the lines of code blocks; whether a
+ * (live-map.mjs) and the text that line was written from (`texts`); the lines that are not Markdown text (`literal`:
+ * front matter, code blocks); whether a
  * paragraph was added or removed since (`moved`: the paragraphs' lines no longer known until the next refresh).
  */
 const live = {
@@ -1230,7 +1231,7 @@ const live = {
   rows: /** @type {string[]} */ ([]),
   lines: /** @type {number[]} */ ([]),
   texts: /** @type {string[]} */ ([]),
-  code: /** @type {Set<number>} */ (new Set()),
+  literal: /** @type {Set<number>} */ (new Set()),
   moved: false,
   here: -1,
   pinned: false,
@@ -1278,7 +1279,7 @@ function warmUp(read) {
 
 /** @param {string} hint Shown alone, in place of the Markdown. */
 function showLiveHint(hint) {
-  Object.assign(live, { markdown: '', rows: [], lines: [], texts: [], code: new Set(), here: -1 });
+  Object.assign(live, { markdown: '', rows: [], lines: [], texts: [], literal: new Set(), here: -1 });
   $('live-text').replaceChildren();
   $('live-text').hidden = true;
   $('live-copy').hidden = true;
@@ -1309,7 +1310,7 @@ function showLiveMarkdown(markdown, paragraphs, notes) {
   for (let i = 0; i < removed; i++) box.children[start]?.remove();
   box.insertBefore(fragmentOf(added), box.children[start] ?? null);
   box.hidden = false;
-  Object.assign(live, { markdown, rows, lines: mapParagraphs(paragraphs, markdown), texts: paragraphs, code: codeLines(rows), moved: false, here: -1 });
+  Object.assign(live, { markdown, rows, lines: mapParagraphs(paragraphs, markdown), texts: paragraphs, literal: literalLines(rows), moved: false, here: -1 });
   $('live-copy').hidden = false;
   $('live-readonly').hidden = false;
   $('live-hint').textContent = notes;
@@ -1341,8 +1342,8 @@ async function refreshLive() {
     });
     refresh.lastReadMs = performance.now() - started;
     if (flatOpc.length > LIVE_MAX_CHARS) return showLiveHint(t.live.tooLarge);
-    // With the kept diagram texts, as Save as .md: "Copy all" copies what is shown.
-    const result = await toMarkdown(flatOpc, false, true, await sourcePartsXml());
+    // With the kept diagram texts and the front matter, as Save as .md: "Copy all" copies what is shown.
+    const result = await toMarkdown(flatOpc, false, true, await sourcePartsXml(), true);
     refresh.done++;
     const markdown = result.markdown.replace(/\s+$/, '');
     if (!markdown) return showLiveHint(t.live.empty);
@@ -1366,7 +1367,7 @@ async function refreshLive() {
  */
 function ownLine(index) {
   const line = live.lines[index] ?? -1;
-  if (line < 0 || live.code.has(line) || /^\s*\|/.test(live.rows[line] ?? '|')) return -1;
+  if (line < 0 || live.literal.has(line) || /^\s*\|/.test(live.rows[line] ?? '|')) return -1;
   if (live.lines.some((other, j) => other === line && j !== index)) return -1;
   return line;
 }
