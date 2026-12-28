@@ -42,8 +42,8 @@ fails when a case leaves it, and also when one enters it, so that the record sta
   the bibliography being in the document.
 - **Word has no place for it**: an HTML comment, which the author keeps out of the document; `<kbd>` and other HTML
   tags, whose text stays (`documents/medium-report` has a `<strong>`); `{.unnumbered}`, without effect here.
-- **A real limit**: several lines in a table cell are brought to one, and the person is told; `<br>` would keep them, but
-  ADR 0014 writes no HTML. A page break is dropped, and nothing says so.
+- **A real limit**: a list in a table cell comes back as lines split by `<br>`, without its bullets, and the person is
+  told. A page break is dropped, and nothing says so.
 
 ## Adding a case
 

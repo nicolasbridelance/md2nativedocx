@@ -44,9 +44,9 @@ test("a copy made by Word reads as the document's Markdown", { skip }, async () 
   has('{== Avant **gras commente** apres. ==}{>> Deux mots <<}');
   assert.match(markdown, /\{~~ ancien +~> nouveau ~~\}/);
   assert.doesNotMatch(markdown, /secret cache/, 'hidden text stays hidden');
-  assert.doesNotMatch(markdown, /<[a-z]+|md2n|MDNDX/i, 'no HTML and no mark of this project');
+  assert.doesNotMatch(markdown, /<(?!br>)[a-z]+|md2n|MDNDX/i, 'no HTML but a cell\'s <br>, and no mark of this project');
   assert.equal(formatted, true);
-  assert.deepEqual({ ...report }, { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 1, revisions: 1, comments: 1 });
+  assert.deepEqual({ ...report }, { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0, revisions: 1, comments: 1 });
 });
 
 test('a note is written where it is called, a link to a bookmark of Word keeps its text', { skip }, async () => {
@@ -100,7 +100,7 @@ test("Excel's cells are a table, the numbers a narrow column hides taken from th
   const markdown = await office(html, captured('excel-clipboard.txt'));
   assert.match(markdown, /^\| Poste +\| +Annee 1 \| Part \| Lien +\|\n\|-+\|-+:\|-+:\|-+\|\n/);
   assert.match(markdown, /\| Materiel +\| +12000,50\.00 \| +25% \| a \\\| b +\|/);
-  assert.match(markdown, /\| Licences; an 2 \| +-3500,0\.00 \| +75% \| \\<x\\> & y +\|/);
+  assert.match(markdown, /\| Licences<br>an 2 \| +-3500,0\.00 \| +75% \| \\<x\\> & y +\|/);
   assert.match(markdown, /\[Site\]\(https:\/\/example\.com\/a\)/);
   // Another plain text than these cells': no number goes to the wrong place.
   assert.match(await office(html, 'a\tb'), /Materiel +\| +(?:\\?#){3} /);
@@ -120,7 +120,7 @@ test("PowerPoint's text keeps its lists, levels, bold, italic and links", { skip
 });
 
 test("PowerPoint's table, which has no plain text, is a table", { skip }, async () => {
-  assert.match(await office(captured('powerpoint-table-clipboard.html')), /^\| Nom +\| Valeur \|\n\|-+\|-+\|\n\| Serveur \| 1; 2 +\|\s*$/);
+  assert.match(await office(captured('powerpoint-table-clipboard.html')), /^\| Nom +\| Valeur \|\n\|-+\|-+\|\n\| Serveur \| 1<br>2 +\|\s*$/);
 });
 
 test('Excel and PowerPoint open no way out that Word has not', { skip }, async () => {

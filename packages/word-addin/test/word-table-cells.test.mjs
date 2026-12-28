@@ -19,7 +19,7 @@ const table = (head, ...rows) => ({
 const lineOf = (c) => {
   assert.equal(c[4].length, 1);
   assert.equal(c[4][0].t, 'Plain');
-  const text = (i) => (i.t === 'Space' ? ' ' : i.t === 'Code' ? `\`${i.c[1]}\`` : i.t === 'Strong' ? i.c.map(text).join('') : i.c);
+  const text = (i) => (i.t === 'Space' ? ' ' : i.t === 'Code' ? `\`${i.c[1]}\`` : i.t === 'Strong' ? i.c.map(text).join('') : i.t === 'RawInline' ? i.c[1] : i.c);
   return c[4][0].c.map(text).join('');
 };
 const bodyCell = (t, r, c) => t.c[4][0][3][r][1][c];
@@ -33,7 +33,7 @@ test('a table of single lines is left as it is and not counted', () => {
   assert.equal(report.tablesFlattened, 0);
 });
 
-test('paragraphs and line breaks are joined by “; ”, by a space after the end of a sentence', () => {
+test('paragraphs and line breaks are joined by <br>, and nothing is reported as lost', () => {
   const t = table(
     row(cell(plain('A')), cell(plain('B'))),
     row(cell(para('first'), para('second')), cell(para('One sentence.'), para('Another one'))),
@@ -41,11 +41,11 @@ test('paragraphs and line breaks are joined by “; ”, by a space after the en
   );
   const report = { tablesFlattened: 0 };
   withSingleLineCells({ blocks: [t] }, report);
-  assert.equal(lineOf(bodyCell(t, 0, 0)), 'first; second');
-  assert.equal(lineOf(bodyCell(t, 0, 1)), 'One sentence. Another one');
-  assert.equal(lineOf(bodyCell(t, 1, 0)), 'line; break');
-  assert.equal(lineOf(bodyCell(t, 1, 1)), 'x; y');
-  assert.equal(report.tablesFlattened, 1);
+  assert.equal(lineOf(bodyCell(t, 0, 0)), 'first<br>second');
+  assert.equal(lineOf(bodyCell(t, 0, 1)), 'One sentence.<br>Another one');
+  assert.equal(lineOf(bodyCell(t, 1, 0)), 'line<br>break');
+  assert.equal(lineOf(bodyCell(t, 1, 1)), 'x<br>y');
+  assert.equal(report.tablesFlattened, 0);
 });
 
 test('lists, a heading, code and a definition become parts of the line; formatting inside is kept', () => {
@@ -62,26 +62,27 @@ test('lists, a heading, code and a definition become parts of the line; formatti
     ),
   );
   withSingleLineCells({ blocks: [t] }, { tablesFlattened: 0 });
-  assert.equal(lineOf(bodyCell(t, 0, 0)), 'Items: a; b; b1');
-  assert.equal(lineOf(bodyCell(t, 0, 1)), '3. c; 4. bold');
+  assert.equal(lineOf(bodyCell(t, 0, 0)), 'Items:<br>a<br>b<br>b1');
+  assert.equal(lineOf(bodyCell(t, 0, 1)), '3. c<br>4. bold');
   assert.deepEqual(bodyCell(t, 0, 1)[4][0].c.at(-1), bold);
-  assert.equal(lineOf(bodyCell(t, 1, 0)), 'Title; `x = 1`; `y = 2`');
-  assert.equal(lineOf(bodyCell(t, 1, 1)), 'term: meaning; alone');
+  assert.equal(lineOf(bodyCell(t, 1, 0)), 'Title<br>`x = 1`<br>`y = 2`');
+  assert.equal(lineOf(bodyCell(t, 1, 1)), 'term: meaning<br>alone');
 });
 
-test('a nested table is read into its cell, cells by “, ”, rows by “; ”; the head row is flattened too', () => {
+test('a nested table is read into its cell, cells by “, ”, rows by <br>; the head row is flattened too', () => {
   const inner = table(row(cell(plain('k')), cell(plain('v'))), row(cell(plain('a')), cell(para('1'), para('2'))));
   const t = table(row(cell(para('Head'), para('more')), cell(plain('B'))), row(cell(inner), cell(plain('x'))));
   const report = { tablesFlattened: 0 };
   withSingleLineCells({ blocks: [{ t: 'Div', c: [A, [t]] }] }, report);
-  assert.equal(lineOf(t.c[3][1][0][1][0]), 'Head; more');
-  assert.equal(lineOf(bodyCell(t, 0, 0)), 'k, v; a, 1; 2');
+  assert.equal(lineOf(t.c[3][1][0][1][0]), 'Head<br>more');
+  assert.equal(lineOf(bodyCell(t, 0, 0)), 'k, v<br>a, 1<br>2');
   assert.equal(report.tablesFlattened, 1);
 });
 
 test('a cell with nothing to read becomes empty, and each table changed counts once', () => {
   const t1 = table(row(cell(plain('A'))), row(cell({ t: 'HorizontalRule' }, { t: 'Null' })));
-  const t2 = table(row(cell(plain('A'))), row(cell(para('a'), para('b'))), row(cell(para('c'), para('d'))));
+  const list = { t: 'BulletList', c: [[plain('a')], [plain('b')]] };
+  const t2 = table(row(cell(plain('A'))), row(cell(list)), row(cell(list)));
   const report = { tablesFlattened: 0 };
   withSingleLineCells({ blocks: [t1, t2] }, report);
   assert.deepEqual(bodyCell(t1, 0, 0)[4], []);

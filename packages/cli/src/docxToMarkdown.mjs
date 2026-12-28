@@ -196,7 +196,7 @@ export function reportLines(report, picturesTaken = false) {
     [report.drawings, 'drawing(s) md2nativedocx did not write, kept as [drawing: …] with their alternative text'],
     [report.looseEnds, 'arrow(s) or arrow label(s) attached to nothing in Word, left out of their diagram'],
     [report.unsafeLinks, 'link(s) kept as text: their target was not http, https, mailto or tel'],
-    [report.tablesFlattened, 'table(s) with cells of several lines, each cell brought to one line'],
+    [report.tablesFlattened, 'table(s) with a list, a nested table or code in a cell, written as plain lines'],
     [report.headersLeft ?? 0, 'header(s) or footer(s) left out: more than one line of text and a page number, or different from one section to another'],
   ];
   /** @type {Array<[number, string]>} */

@@ -428,6 +428,9 @@ d'origine : seule une image à légende numérotée garde la largeur qu'elle a d
 que les lecteurs de Markdown n'affichent pas (EMF par exemple), devient `[image: …]`, et un avertissement la compte.
 Le souligné, les petites capitales et les exposants à lettres reviennent comme Pandoc les écrit (`[mot]{.underline}`,
 `[mot]{.smallcaps}`, `1^er^`), et une liste de définitions en `: Définition` : GitHub n'a pas ces formes et les montre telles quelles.
+Dans une cellule de tableau, les paragraphes et les retours à la ligne reviennent séparés par `<br>`, que GitHub affiche
+comme des lignes ; une liste, un tableau imbriqué ou du code dans une cellule deviennent eux aussi de simples lignes, et un
+avertissement le dit.
 
 L'en-tête YAML revient avec le bloc de titre et le résumé, mais aussi la langue et le sens de lecture (`lang`, `dir`),
 l'en-tête et le pied de page (`headertext`, `footertext`), le numéro de page (`page-numbering`) et `titlepage`. Un

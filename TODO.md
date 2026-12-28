@@ -224,9 +224,8 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
      enregistrement dans Word).
   6. ~~souligné, petites capitales, exposants à lettres, listes de définitions, sélecteur d'emoji, élément de liste qui commence
      par un tableau, un diagramme ou un encadré~~ (fait le 2026-12-28, `word-inlines.mjs` et `codeblocks.lua` ; vérifié après
-     modification et enregistrement dans Word). Les cas qui changent encore sont triés dans `test-corpus/roundtrip/README.md`.
-     Restent : le saut de page, perdu sans un mot ; `<br>` dans une cellule plutôt que `; ` (**accord du mainteneur** : l'ADR 0014
-     n'écrit aucun HTML) ; un indice à lettres (`CO~eq~` revient en `CO_(eq)`) ; plusieurs définitions d'un même terme,
+     modification et enregistrement dans Word ; `<br>` entre les lignes d'une cellule, accord du mainteneur, ADR 0014). Les cas qui changent encore sont triés dans `test-corpus/roundtrip/README.md`.
+     Restent : le saut de page, perdu sans un mot ; un indice à lettres (`CO~eq~` revient en `CO_(eq)`) ; plusieurs définitions d'un même terme,
      réunies en une ; un élément numéroté qui commence par un tableau, que Pandoc relit comme une ligne de ce tableau.
   À vérifier aussi : que chaque perte est annoncée (principe 1 de VISION.md), le rapport ne le dit pas.
 - [x] **Tableau dans un élément de liste** (2026-12-27) : il s'arrête à la marge droite, à tous les niveaux, dans une cellule

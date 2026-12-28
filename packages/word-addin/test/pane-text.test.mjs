@@ -50,7 +50,7 @@ test('copy as Markdown: "Copied." alone, then one note per kind of thing not kep
   assert.equal(notes.length, 5);
   assert.match(notes[0], /^1 link kept its text/);
   assert.match(notes[1], /^3 drawings .* became \[drawing: …\]/);
-  assert.match(notes[2], /^1 table had cells of several lines/);
+  assert.match(notes[2], /^1 table had a cell with a list/);
   assert.match(notes[3], /^2 tracked changes are written as CriticMarkup/);
   assert.match(notes[4], /^1 comment is written as CriticMarkup/);
   for (const t of Object.values(PANE_TEXTS)) {

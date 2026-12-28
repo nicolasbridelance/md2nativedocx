@@ -266,8 +266,8 @@ test('docxToMarkdown: a line break written <br> keeps its words apart', async ()
   const { document } = await convert('One<br>two.\n\n| A | B |\n|---|---|\n| three<br/>four | 5 |\n');
   const { markdown, report } = await docxToMarkdown(document);
   assert.match(markdown, /^One(\\|  )\ntwo\.\n/);
-  assert.match(markdown, /\| three; four +\| 5/);
-  assert.equal(report.tablesFlattened, 1);
+  assert.match(markdown, /\| three<br>four +\| 5/);
+  assert.equal(report.tablesFlattened, 0);
 });
 
 test('CLI: .docx to .md, refusals and usage errors', async () => {

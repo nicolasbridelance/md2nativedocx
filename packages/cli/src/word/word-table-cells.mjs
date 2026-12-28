@@ -7,12 +7,13 @@
  * elsewhere), writes the bare word `[TABLE]` in its place: the whole table lost, nothing said (verified
  * 2026-12-05 with Pandoc 3.1.3 and 3.14; a caption, merged cells or a long cell do not cause it).
  *
- * So, in the Pandoc AST, every cell that is not a single line becomes one: its parts joined by `; `, or by a
- * space after a part that already ends a sentence (`.`, `!`, `?`, `:`, `;` and their full-width forms). The
+ * So, in the Pandoc AST, every cell that is not a single line becomes one, its parts joined by `<br>`: the one
+ * HTML tag this project writes, a fixed text of its own and never anything from the document (ADR 0014). The
  * parts are its paragraphs and line breaks, a list's items (numbered when the list is), a definition's term
  * and definitions, a code block's lines, and a nested table's cells (`, ` within a row, rows as parts).
- * Formatting inside a line (bold, links, code spans, notes) is kept. The tables changed are counted, for the
- * pane to say so.
+ * Formatting inside a line (bold, links, code spans, notes) is kept. Paragraphs and line breaks stay the lines
+ * they were; the tables where a cell held more than that (a list, a heading, code, a nested table…) are counted,
+ * for the pane to say so.
  *
  * The merge of Word's edits (ADR 0015) needs to know where the parts were, to put them back in a grid table: with
  * `marks`, {@link CELL_BREAK} stands before each separator, {@link CELL_ITEM} before each item of a bullet list, and
@@ -24,7 +25,8 @@ export const CELL_BREAK = '\ufdd0';
 export const CELL_ITEM = '\ufdd1';
 export const CELL_SPAN = '\ufdd2';
 
-const SENTENCE_END = /[.!?:;。！？：；]$/;
+/** Between two parts of a cell. The writer is `gfm-raw_html`: only a raw text of its own format goes through. */
+const LINE_BREAK = Object.freeze({ t: 'RawInline', c: ['gfm', '<br>'] });
 
 /** @typedef {{ t: string, c?: any }} Node */
 
@@ -43,6 +45,14 @@ function isSingleLine(blocks) {
 }
 
 /**
+ * Whether a cell holds only what comes back as it was: paragraphs and line breaks.
+ * @param {Node[]} blocks @returns {boolean}
+ */
+function isOnlyLines(blocks) {
+  return blocks.every((block) => block.t === 'Plain' || block.t === 'Para' || (block.t === 'Div' && isOnlyLines(block.c[1])));
+}
+
+/**
  * Inlines split at their line breaks; soft breaks become spaces.
  * @param {Node[]} inlines @returns {Node[][]}
  */
@@ -57,9 +67,9 @@ function lines(inlines) {
 }
 
 /**
- * Parts joined into one line: `; ` between them, a space only after a part that ends a sentence.
+ * Parts joined into one line, `<br>` between them.
  * @param {Node[][]} parts @param {boolean} marks See {@link CELL_BREAK}.
- * @param {Node[]} [separator] What goes between parts instead of `; `.
+ * @param {Node[]} [separator] What goes between parts instead of `<br>`.
  * @returns {Node[]}
  */
 function joined(parts, marks, separator) {
@@ -67,11 +77,8 @@ function joined(parts, marks, separator) {
   const out = [];
   for (const part of parts.map(trimmed).filter((p) => p.length > 0)) {
     if (out.length) {
-      const last = out[out.length - 1];
       if (marks && !separator) out.push(str(CELL_BREAK));
-      if (separator) out.push(...separator);
-      else if (last.t === 'Str' && SENTENCE_END.test(last.c)) out.push({ t: 'Space' });
-      else out.push(str(';'), { t: 'Space' });
+      out.push(...(separator ?? [{ ...LINE_BREAK }]));
     }
     out.push(...part);
   }
@@ -149,7 +156,7 @@ function tableRows(table) {
  * Rewrites the Pandoc AST in place: in every table, each cell that is not a single line becomes one.
  * Nested tables inside a cell are read into that cell's line, so only tables outside cells remain tables.
  * @param {unknown} node A Pandoc AST, or part of one.
- * @param {{ tablesFlattened: number }} report Counts the tables that had a cell changed.
+ * @param {{ tablesFlattened: number }} report Counts the tables where a cell lost more than its lines.
  * @param {boolean} [marks] For the merge: where the parts of a cell were is marked.
  * @returns {unknown} `node`.
  */
@@ -165,9 +172,9 @@ export function withSingleLineCells(node, report, marks = false) {
     for (const cells of tableRows(el)) {
       for (const cell of cells) {
         if (!isSingleLine(cell[4])) {
+          changed ||= !isOnlyLines(cell[4]);
           const line = joined(blockParts(cell[4], marks), marks);
           cell[4] = line.length ? [{ t: 'Plain', c: line }] : [];
-          changed = true;
         }
         if (marks && (cell[2] > 1 || cell[3] > 1)) cell[4] = [{ t: 'Plain', c: [str(CELL_SPAN), ...(cell[4][0]?.c ?? [])] }];
       }

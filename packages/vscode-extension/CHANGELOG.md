@@ -5,6 +5,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Changed
+- **Word to Markdown keeps the lines of a table cell**: paragraphs and line breaks come back separated by `<br>`, instead of
+  `; `. A warning now only names tables where a cell held a list, a nested table or code, written as plain lines.
+
 ## [0.38.1] — 2026-12-27
 
 ### Fixed

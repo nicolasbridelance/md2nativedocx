@@ -116,7 +116,7 @@
  "tables/table-caption-formatted": "same",
  "tables/table-caption-in-list": "same",
  "tables/table-without-header": "same",
- "tables/table-line-break-in-cell": "changed",
+ "tables/table-line-break-in-cell": "same",
  "tables/table-grid-several-lines": "changed",
  "tables/two-tables": "same",
  "text/paragraphs": "exact",

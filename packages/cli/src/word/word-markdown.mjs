@@ -220,8 +220,8 @@ export function docxFromParts(parts) {
  *   chart and a canvas of shapes and connectors that reads as a flowchart come back as Mermaid, not counted.
  * @property {number} looseEnds Arrows attached to nothing at one end, and labels without their arrow, left out of a
  *   flowchart: what stays in Word when a box or an arrow is deleted (`word-flowchart.mjs`).
- * @property {number} tablesFlattened Tables with a cell of several lines (paragraphs, a list, a nested
- *   table…) brought to one line each (`word-table-cells.mjs`), which Markdown would otherwise lose whole.
+ * @property {number} tablesFlattened Tables with a cell holding more than lines (a list, a nested table…),
+ *   written as lines split by `<br>` (`word-table-cells.mjs`), which Markdown would otherwise lose whole.
  * @property {number} revisions Tracked insertions, deletions and replacements written as CriticMarkup
  *   (`word-critic.mjs`), instead of accepted without a word.
  * @property {number} comments Comments written as CriticMarkup, instead of dropped.

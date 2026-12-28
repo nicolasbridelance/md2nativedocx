@@ -79,7 +79,7 @@ export function pipeTables(block) {
  * @param {string} cell @param {string} diagram What a diagram's word begins with.
  */
 function cellMarkdown(cell, diagram) {
-  const parts = cell.replace(CELL_SPAN, '').replace(new RegExp(`\`(${diagram}\\w+)\``, 'g'), '$1').split(new RegExp(`${CELL_BREAK};? ?`));
+  const parts = cell.replace(CELL_SPAN, '').replace(new RegExp(`\`(${diagram}\\w+)\``, 'g'), '$1').split(new RegExp(`${CELL_BREAK}(?:<br>)?`));
   return parts
     .map((part, i) => {
       const item = part.startsWith(CELL_ITEM);

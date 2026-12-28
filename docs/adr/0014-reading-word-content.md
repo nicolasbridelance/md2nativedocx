@@ -58,7 +58,7 @@ outil d'IA) où il pourrait s'exécuter :
 | Élément | Traitement | Signalé |
 |---|---|---|
 | Lien dont le schéma n'est pas `http`, `https`, `mailto`, `tel` (`javascript:`, `data:`, `vbscript:`, `file:`…) ; relatif ou `#ancre` gardé | le texte reste, la cible disparaît | oui, compté |
-| HTML brut | jamais écrit (`gfm-raw_html`) | — (rien de visible ne se perd) |
+| HTML brut | jamais écrit (`gfm-raw_html`), sauf `<br>` entre les lignes d'une cellule de tableau : une balise fixe écrite par le projet, jamais un texte venu du document (un « <br> » tapé dans Word est échappé). Accord du mainteneur, 2026-12-28 | — (rien de visible ne se perd) |
 | Image | remplacée par `[image: texte de remplacement]` (le fichier n'existe pas à côté du Markdown) ; un fichier à côté du Markdown quand l'appelant en écrit (§C, 2026-12-13) | oui, compté |
 | Dessin que Pandoc ne lit pas (formes, SmartArt, graphique) | remplacé à sa place par `[drawing: texte de remplacement]` | oui, compté |
 | SmartArt écrit par le projet (URN `urn:md2nativedocx/smartart-layout/…`) | bloc ```` ```mermaid ```` à sa place, lu dans sa partie de données (`packages/web/src/word-smartart.mjs`) | non : rien de ce qu'il montre ne se perd |
