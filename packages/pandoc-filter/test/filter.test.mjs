@@ -168,7 +168,7 @@ const WIDE_FLOWCHART = ['```mermaid', 'flowchart LR', '  A --> B', '  B --> C', 
 /** A grid table whose first column takes 18/72 = 0.25 of the text width, the diagram in its first cell. */
 test('table columns: equal dashes give each column the room its text needs, uneven dashes are kept', () => {
   const grid = (markdown) => {
-    const xml = runPandocWithEnv(markdown, {});
+    const xml = runPandocWithEnv(markdown, process.env);
     const widths = [...xml.matchAll(/<w:gridCol w:w="(\d+)"/g)].map((m) => Number(m[1]));
     const total = widths.reduce((sum, width) => sum + width, 0);
     return widths.map((width) => width / total);
