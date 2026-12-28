@@ -52,7 +52,7 @@ export function removeExternalContent(ast, warnings, keepImage = () => undefined
             out.push(...visit(item.c[1])); // the description's inlines
             continue;
           }
-          if ((item.t === 'RawBlock' || item.t === 'RawInline') && Array.isArray(item.c)) {
+          if ((item.t === 'RawBlock' || item.t === 'RawInline') && Array.isArray(item.c) && !isPageBreak(item)) {
             raw += 1;
             continue;
           }
@@ -69,6 +69,23 @@ export function removeExternalContent(ast, warnings, keepImage = () => undefined
   if (images > 0) warnings.push(`copy for Word: ${images} image(s) left out (a pasted image would be fetched by Word), their description kept`);
   if (raw > 0) warnings.push(`copy for Word: ${raw} piece(s) of raw HTML or other raw markup left out`);
   return { images, raw };
+}
+
+/** Word's own page break, as it writes it on the clipboard. */
+const WORD_PAGE_BREAK = '<br clear="all" style="mso-special-character:line-break;page-break-before:always">';
+
+/** `\newpage` or `\pagebreak` alone in its paragraph, which `pagebreaks.lua` writes as a page break. @param {any} block */
+function isPageBreak(block) {
+  return block?.t === 'RawBlock' && (block.c[0] === 'tex' || block.c[0] === 'latex') && /^\s*\\(?:newpage|pagebreak)\s*$/.test(block.c[1]);
+}
+
+/** The page breaks of a list of blocks, in quotations, lists and divs too, as Word's HTML. @param {any} node @returns {any} */
+function withWordPageBreaks(node) {
+  if (Array.isArray(node)) return node.map(withWordPageBreaks);
+  if (node === null || typeof node !== 'object') return node;
+  if (isPageBreak(node)) return { t: 'RawBlock', c: ['html', WORD_PAGE_BREAK] };
+  for (const key of Object.keys(node)) node[key] = withWordPageBreaks(node[key]);
+  return node;
 }
 
 /**
@@ -117,6 +134,7 @@ export function clipboardRequest(ast, keepImage) {
   /** @type {string[]} */
   const warnings = [];
   removeExternalContent(ast, warnings, keepImage);
+  ast.blocks = withWordPageBreaks(ast.blocks);
   /** @type {string[]} */
   const rules = [];
   let index = 0;

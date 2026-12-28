@@ -96,6 +96,8 @@ ins, u { text-decoration: underline; }
 
 /* Diagrams: the drawing paragraph and the text in its shapes, as Word sets them. */
 .md2n-figure { margin: 9pt 0; }
+/* `\newpage`: a line where the page ends on screen, a real break on paper (below). */
+.md2n-page-break { border-top: 1px dashed #b0b0b0; margin: 18pt 0; }
 /* The PDF's pictures (ADR 0022 §D): within the text width, and on one page with their caption. */
 img { max-width: 100%; max-height: 8in; object-fit: contain; }
 /* A picture the Markdown names and nobody gave (pictures.mjs): its description, then the file's name. Printed, the description alone, as in the .docx. */
@@ -136,6 +138,7 @@ img { max-width: 100%; max-height: 8in; object-fit: contain; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .md2n-section.md2n-here { background-color: transparent; }
   .md2n-figure, .md2n-drawing, figure, tr, pre, blockquote { break-inside: avoid; }
+  .md2n-page-break { break-after: page; border: 0; margin: 0; }
   a[href]:hover { text-decoration: none; }
   /* Paper cuts what passes the margin, half the outline of a shape at the edge of a full-width drawing included. */
   .md2n-diagram { max-width: calc(100% - 2px); margin-inline: auto; }

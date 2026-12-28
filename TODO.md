@@ -225,7 +225,11 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   6. ~~souligné, petites capitales, exposants à lettres, listes de définitions, sélecteur d'emoji, élément de liste qui commence
      par un tableau, un diagramme ou un encadré~~ (fait le 2026-12-28, `word-inlines.mjs` et `codeblocks.lua` ; vérifié après
      modification et enregistrement dans Word ; `<br>` entre les lignes d'une cellule, accord du mainteneur, ADR 0014). Les cas qui changent encore sont triés dans `test-corpus/roundtrip/README.md`.
-     Restent : le saut de page, perdu sans un mot ; un indice à lettres (`CO~eq~` revient en `CO_(eq)`) ; plusieurs définitions d'un même terme,
+     Saut de page `\newpage` aller et retour (2026-12-28, `pagebreaks.lua` et `word-page-breaks.mjs`, vérifié
+     après enregistrement dans Word). La fusion (ADR 0015) reporte
+     ceux ajoutés ou retirés dans Word ; d'un document écrit avant cette version, qui n'a pas le saut, elle retire le
+     `\newpage` en le signalant. Restent : « Coller du Word en Markdown » (`word-html.mjs`) ne lit pas les sauts de page,
+     sans avertissement ; un indice à lettres (`CO~eq~` revient en `CO_(eq)`) ; plusieurs définitions d'un même terme,
      réunies en une ; un élément numéroté qui commence par un tableau, que Pandoc relit comme une ligne de ce tableau.
   À vérifier aussi : que chaque perte est annoncée (principe 1 de VISION.md), le rapport ne le dit pas.
 - [x] **Tableau dans un élément de liste** (2026-12-27) : il s'arrête à la marge droite, à tous les niveaux, dans une cellule

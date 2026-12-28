@@ -29,7 +29,7 @@ const TEXT_STYLES = new Set(['normal', 'body text', 'first paragraph', 'compact'
  * The elements directly under the body, in order; what stands between them (nothing, or spaces) stays with the next.
  * @param {string} body @returns {Sibling[]}
  */
-function siblingsOf(body) {
+export function siblingsOf(body) {
   /** @type {Sibling[]} */
   const siblings = [];
   let depth = 0;
@@ -47,9 +47,9 @@ function siblingsOf(body) {
 }
 
 /** A paragraph's own properties. @param {Sibling} s */
-const propertiesOf = (s) => (s.tag === 'w:p' ? (/^\s*<w:p(?:\s[^>]*)?>\s*(<w:pPr\b(?:(?!<\/w:pPr>)[\s\S])*<\/w:pPr>)/.exec(s.xml)?.[1] ?? '') : '');
+export const propertiesOf = (s) => (s.tag === 'w:p' ? (/^\s*<w:p(?:\s[^>]*)?>\s*(<w:pPr\b(?:(?!<\/w:pPr>)[\s\S])*<\/w:pPr>)/.exec(s.xml)?.[1] ?? '') : '');
 /** @param {Sibling} s */
-const isListParagraph = (s) => /<w:numPr>(?:(?!<\/w:numPr>)[\s\S])*<w:numId\s+w:val="[1-9]\d*"/.test(propertiesOf(s));
+export const isListParagraph = (s) => /<w:numPr>(?:(?!<\/w:numPr>)[\s\S])*<w:numId\s+w:val="[1-9]\d*"/.test(propertiesOf(s));
 /** What goes on in an item: a paragraph with the item's indent. @param {Sibling} s */
 const isIndented = (s) => /<w:ind\b[^>]*\sw:(?:left|start)="[1-9]/.test(propertiesOf(s));
 /** @param {Sibling} s */

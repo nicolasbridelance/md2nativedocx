@@ -155,6 +155,21 @@ test('mergeWordEdits: a header the front matter cannot say, or the Markdown does
   assert.match(added.notes.map((n) => n.message).join(), /page-numbering: 1 \/ 1/);
 });
 
+test('mergeWordEdits: a page break the author wrote stays, whatever else was edited', async () => {
+  const markdown = 'Before.\n\n\\newpage\n\nAfter.\n';
+  const document = await edited(markdown, (xml) => xml.replace('>After.<', '>Later.<'));
+  const merged = await mergeWordEdits(markdown, document);
+  assert.equal(merged.markdown, markdown.replace('After.', 'Later.'));
+});
+
+test('mergeWordEdits: a page break added or removed in Word is carried', async () => {
+  const added = await edited('Before.\n\nAfter.\n', (xml) => xml.replace(/<w:p>(?=(?:(?!<\/w:p>)[\s\S])*>After\.<)/, '<w:p><w:r><w:br w:type="page"/></w:r></w:p><w:p>'));
+  assert.equal((await mergeWordEdits('Before.\n\nAfter.\n', added)).markdown, 'Before.\n\n\\newpage\n\nAfter.\n');
+  const markdown = 'Before.\n\n\\newpage\n\nAfter.\n';
+  const removed = await edited(markdown, (xml) => xml.replace('<w:br w:type="page" />', '').replace('<w:br w:type="page"/>', ''));
+  assert.equal((await mergeWordEdits(markdown, removed)).markdown, 'Before.\n\nAfter.\n');
+});
+
 test('mergeWordEdits: refuses a document made from something else', async () => {
   const other = await convert('# Autre\n\nRien à voir.\n\nVraiment aucun rapport avec lui.\n');
   await assert.rejects(mergeWordEdits(SOURCE, other.document), /does not look made from this Markdown/);

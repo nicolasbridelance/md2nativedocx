@@ -48,6 +48,7 @@
 import { bodyParagraphTexts } from './word-paragraphs.mjs';
 import { withTableOfContentsAsList, withoutTableOfContents, withoutTablesOfFigures } from './word-toc.mjs';
 import { frontMatterFromPackage, withoutAbstractTitle } from './word-front-matter.mjs';
+import { withPageBreakMarkers, withPageBreaks } from './word-page-breaks.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
 import { withListMarkers, withMarkedLists, withTableCaptions, withTightLists } from './word-lists.mjs';
 import { withDollarMath } from './word-math.mjs';
@@ -735,6 +736,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   let codePrefix = '';
   let nestingPrefix = '';
   let listPrefix = '';
+  let pagePrefix = '';
   // Tables of figures first: they are `TOC` fields too, and come back as `lof`/`lot`, not as a list of links.
   const figureLists = withoutTablesOfFigures(given);
   const abstract = withoutAbstractTitle(figureLists.parts, options.textLanguage);
@@ -747,7 +749,12 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     calloutPrefix = marked.prefix;
     // Not for the merge: it compares with a document that may have been written before these bookmarks, or have lost
     // them in another editor, and would take each language missing there for one removed.
-    if (options.merge) return { ...p, data: marked.xml };
+    // Page breaks are read for the merge too: without them a `\newpage` of the author has no place to stay.
+    if (options.merge) {
+      const pages = withPageBreakMarkers(marked.xml);
+      pagePrefix = pages.prefix;
+      return { ...p, data: pages.xml };
+    }
     const code = withCodeMarkers(marked.xml);
     codePrefix = code.prefix;
     const textOf = (/** @type {string} */ name) => {
@@ -759,7 +766,10 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     listPrefix = lists.prefix;
     const nesting = withNestingMarkers(lists.xml, styles);
     nestingPrefix = nesting.prefix;
-    return { ...p, data: nesting.xml };
+    // Last: a marker paragraph between two items would end the list for the passes above.
+    const pages = withPageBreakMarkers(nesting.xml);
+    pagePrefix = pages.prefix;
+    return { ...p, data: pages.xml };
   });
   // `track-changes: all`: revisions and comments come as spans, written as CriticMarkup below (Pandoc's default
   // would accept every revision and drop every comment, silently).
@@ -797,7 +807,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, typeof main?.data === 'string' ? tableCaptionNumbers(main.data) : undefined);
   // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
   const ast = /** @type {{ meta: Record<string, unknown>, blocks: unknown[] }} */ (
-    withInlineMarks(withDollarMath(withTightLists(withRawFences(withSingleLineCells(withTableCaptions(numbered, listPrefix), report, options.merge)))))
+    withInlineMarks(withDollarMath(withTightLists(withRawFences(withSingleLineCells(withTableCaptions(withPageBreaks(numbered, pagePrefix), listPrefix), report, options.merge)))))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   for (const key of /** @type {const} */ (['lof', 'lot'])) if (figureLists[key]) ast.meta[key] = { t: 'MetaBool', c: true };

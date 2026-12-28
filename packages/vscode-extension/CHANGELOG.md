@@ -5,6 +5,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **Page breaks**: `\newpage` (or `\pagebreak`) alone on its line starts a new page in Word, LibreOffice, the PDF and
+  the preview, and a page break made in Word comes back as `\newpage`. It was dropped without a word, both ways.
+
 ### Changed
 - **Word to Markdown keeps the lines of a table cell**: paragraphs and line breaks come back separated by `<br>`, instead of
   `; `. A warning now only names tables where a cell held a list, a nested table or code, written as plain lines.

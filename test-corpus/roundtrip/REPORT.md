@@ -6,7 +6,7 @@ Written by `npm run test:roundtrip -- --write`; do not edit. What the columns me
 |---|---:|---:|---:|
 | added-by-md2nativedocx | 7 | 7 | 3 |
 | code-math | 8 | 9 | 0 |
-| document | 14 | 0 | 4 |
+| document | 15 | 0 | 4 |
 | headings | 5 | 1 | 2 |
 | links-notes-pictures | 9 | 3 | 0 |
 | lists | 5 | 28 | 1 |
@@ -23,7 +23,7 @@ Each of these comes back as the same document, and CI fails if one no longer doe
 
 - **added-by-md2nativedocx**: callout-note, callout-all-github, callout-paragraphs-and-list, critic-insertion, critic-deletion, critic-substitution, critic-comment, critic-highlight-comment, figure-diagram-caption, table-caption-numbered, diagram-flowchart, diagram-between-paragraphs, diagram-plantuml, diagram-in-list
 - **code-math**: code-block, code-block-language, code-block-empty-lines, code-block-unknown-language, code-block-indented, code-block-with-fence, code-block-special-characters, code-block-tabs, math-inline, math-display, math-fraction-sum, math-matrix, math-greek, math-fence, code-blocks-in-a-row, code-block-language-with-symbols, code-block-empty
-- **document**: title-block, title-block-several-authors, title-block-subtitle-abstract, title-with-colon, language, header-and-footer, abstract-several-paragraphs, abstract-title, right-to-left, direction, header-left-and-right, page-number, list-of-tables, list-of-figures
+- **document**: title-block, title-block-several-authors, title-block-subtitle-abstract, title-with-colon, language, header-and-footer, abstract-several-paragraphs, abstract-title, right-to-left, direction, header-left-and-right, page-number, list-of-tables, list-of-figures, newpage
 - **headings**: levels-1-to-6, heading-with-formatting, heading-underlined-syntax, same-heading-twice, heading-with-accents, internal-link
 - **links-notes-pictures**: link, link-bare, link-email, link-title, link-formatted, link-reference, link-relative, footnote, footnote-named, footnote-inline, footnotes-several, footnote-paragraphs
 - **lists**: bullets, bullets-star, numbers, numbers-start, letters, numbers-parenthesis, nested-bullets, nested-three-levels, nested-mixed, loose-list, item-with-paragraphs, item-with-code, item-with-quote, item-with-table, tasks, two-lists, numbered-lists-restart, numbered-list-continues, letters-roman-parentheses, letters-nested, loose-numbers, loose-holding-tight, tight-holding-loose, nested-item-with-callout, definition-list, list-with-formatting, item-with-diagram, item-with-callout, nested-item-with-table, item-with-everything, item-starting-with-table, numbered-item-starting-with-diagram, definition-of-two-paragraphs
@@ -146,6 +146,8 @@ Comes back as:
 
 ```text
 Before.
+
+\newpage
 
 After.
 ```

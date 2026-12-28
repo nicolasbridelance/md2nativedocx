@@ -37,7 +37,7 @@ import { renderDiagram, DiagramTooLargeError, buildDiagramTooLargeNoteXml } from
 import { fragmentToSvg, smartArtToSvg } from '../../clipboard/dist/index.js';
 import { clipboardRequest, removeExternalContent } from './clipboard-document.mjs';
 import { replaceDiagramBlocks } from './diagram-blocks.mjs';
-import { CALLOUTS_FILTER, CITATIONS_FILTER, CRITIC_FILTER, CROSSREFS_FILTER, prepareMarkdown, readRequest, readResult } from './engine.mjs';
+import { CALLOUTS_FILTER, CITATIONS_FILTER, CRITIC_FILTER, CROSSREFS_FILTER, PAGE_BREAKS_FILTER, prepareMarkdown, readRequest, readResult } from './engine.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
 import { splitSections } from './preview-sections.mjs';
 
@@ -195,7 +195,7 @@ class Generations {
 
 /**
  * @param {PreviewPandoc} pandoc
- * @param {{ calloutsFilter: string, crossrefsFilter: string, criticFilter: string, citationsFilter: string, equationsFilter: string }} assets The filters the converter runs.
+ * @param {{ calloutsFilter: string, crossrefsFilter: string, criticFilter: string, citationsFilter: string, equationsFilter: string, pageBreaksFilter: string }} assets The filters the converter runs.
  * @returns {Previewer}
  */
 export function createPreviewer(pandoc, assets) {
@@ -208,12 +208,13 @@ export function createPreviewer(pandoc, assets) {
   /** Ids of diagrams drawn by this previewer, unique across previews: a kept drawing keeps its own. */
   let serial = 0;
 
-  const filters = [CALLOUTS_FILTER, CROSSREFS_FILTER, CITATIONS_FILTER, CRITIC_FILTER];
+  const filters = [CALLOUTS_FILTER, CROSSREFS_FILTER, CITATIONS_FILTER, CRITIC_FILTER, PAGE_BREAKS_FILTER];
   const filterFiles = {
     [CALLOUTS_FILTER]: assets.calloutsFilter,
     [CROSSREFS_FILTER]: assets.crossrefsFilter,
     [CITATIONS_FILTER]: assets.citationsFilter,
     [CRITIC_FILTER]: assets.criticFilter,
+    [PAGE_BREAKS_FILTER]: assets.pageBreaksFilter,
   };
   /**
    * One diagram as preview HTML: its SVG, or its source and why it stays code (as in the `.docx`).

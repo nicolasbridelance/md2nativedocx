@@ -59,6 +59,7 @@ const convert = createConverter(pandoc, {
   criticFilter: readFileSync(here('../../pandoc-filter/criticmarkup.lua'), 'utf8'),
   citationsFilter: readFileSync(here('../../pandoc-filter/citations.lua'), 'utf8'),
   equationsFilter: readFileSync(here('../../pandoc-filter/equations.lua'), 'utf8'),
+  pageBreaksFilter: readFileSync(here('../../pandoc-filter/pagebreaks.lua'), 'utf8'),
   codeFilter: readFileSync(here('../../pandoc-filter/codeblocks.lua'), 'utf8'),
 });
 

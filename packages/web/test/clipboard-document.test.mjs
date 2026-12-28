@@ -53,9 +53,9 @@ test('the preview copies the whole document through a Pandoc that answers later,
       return { stdout: `<p>text</p>${JSON.parse(stdin).blocks[1].c[1]}`, stderr: '' };
     },
   };
-  const { html, text, warnings } = await createPreviewer(pandoc, { calloutsFilter: 'a', crossrefsFilter: 'b', criticFilter: 'c', citationsFilter: 'd' }).copy('text');
+  const { html, text, warnings } = await createPreviewer(pandoc, { calloutsFilter: 'a', crossrefsFilter: 'b', criticFilter: 'c', citationsFilter: 'd', pageBreaksFilter: 'e' }).copy('text');
   assert.equal(calls.length, 2);
-  assert.equal(calls[1].options.filters.length, 4);
+  assert.equal(calls[1].options.filters.length, 5);
   for (const name of calls[1].options.filters) assert.ok(calls[1].files[name], `${name} not handed to Pandoc`);
   assert.match(html, /<v:group id="md2n1"/);
   assert.equal(text, 'text');
@@ -69,4 +69,16 @@ test('a picture and its caption are two paragraphs, the caption in Word\'s Capti
   );
   assert.equal(withWordStyles('<p>a <img src="x" /> b</p>'), '<p class=MsoNormal>a <img src="x" /><span style="mso-spacerun:yes">&nbsp;</span>b</p>');
   assert.equal(withWordStyles('<div data-md2n-caption="1">\n<p>Figure 2</p>\n</div>'), '<div data-md2n-caption="1">\n<p class=MsoCaption>Figure 2</p>\n</div>');
+});
+
+test('a page break is Word\'s own in the copy, and no raw markup left out', () => {
+  const ast = { meta: {}, blocks: [{ t: 'BulletList', c: [[{ t: 'RawBlock', c: ['tex', '\\newpage'] }]] }, { t: 'RawBlock', c: ['tex', '\\vspace{1em}'] }] };
+  let seen;
+  const { warnings } = clipboardDocument(ast, (options, stdin) => {
+    seen = JSON.parse(stdin);
+    return { stdout: '<p>a</p>', stderr: '' };
+  });
+  assert.deepEqual(seen.blocks[0].c[0][0].c, ['html', '<br clear="all" style="mso-special-character:line-break;page-break-before:always">']);
+  assert.equal(seen.blocks.length, 1);
+  assert.equal(warnings.length, 1);
 });

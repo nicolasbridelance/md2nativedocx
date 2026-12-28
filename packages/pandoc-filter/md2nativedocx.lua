@@ -578,6 +578,8 @@ local citation_filters = dofile(filter_dir .. 'citations.lua')
 -- Equations written in a ```math or ```latex block, equations.lua, also run as is by the browser converter. Right
 -- after CriticMarkup has put its marks back in code.
 local equation_filters = dofile(filter_dir .. 'equations.lua')
+-- `\newpage` as a page break, pagebreaks.lua, also run as is by the browser converter.
+local page_break_filters = dofile(filter_dir .. 'pagebreaks.lua')
 -- The language and the start of each code block, and what is inside a list item or a quotation, codeblocks.lua, also run as is by the browser converter. Last, once
 -- every diagram is drawn and the passes that look at neighbouring blocks are done. Nothing outside a .docx.
 local code_filters = dofile(filter_dir .. 'codeblocks.lua')
@@ -615,5 +617,5 @@ local title_page_filter = {
 return {
   direction_filter, critic_filters[1], equation_filters[1], top_level_filter, callout_filters[1], cell_width_filter, crossref_filters[1], mermaid_filter, odf_styles_filter, callout_filters[2],
   crossref_filters[2], citation_filters[1], landscape_diagram_filter, landscape_table_filter, critic_filters[2],
-  title_page_filter, code_filters[1], code_filters[2],
+  title_page_filter, page_break_filters[1], code_filters[1], code_filters[2],
 }

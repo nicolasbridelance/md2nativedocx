@@ -50,6 +50,7 @@
  "document/html-comment": "changed",
  "document/html-inline": "changed",
  "document/page-break": "changed",
+ "document/newpage": "exact",
  "document/custom-style": "changed",
  "headings/levels-1-to-6": "exact",
  "headings/heading-with-formatting": "exact",

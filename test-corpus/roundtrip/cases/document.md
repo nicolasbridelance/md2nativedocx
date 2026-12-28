@@ -142,6 +142,13 @@ Before.
 
 After.
 
+<!-- case: newpage -->
+Before.
+
+\newpage
+
+After.
+
 <!-- case: custom-style -->
 ::: {custom-style="Quote"}
 In a style of its own.

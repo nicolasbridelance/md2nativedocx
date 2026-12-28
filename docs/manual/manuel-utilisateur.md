@@ -282,6 +282,9 @@ Ligne HTML brute : <span>texte dans un span</span> et un commentaire <!-- invisi
 
 Texte avec emojis : ✅ ❌ ⚠️ 🚀 ⭐.
 
+**Saut de page :** `\newpage` (ou `\pagebreak`) seul sur sa ligne commence une nouvelle page, dans Word, LibreOffice,
+le PDF et l'aperçu. GitHub n'a pas cette forme et la montre telle quelle.
+
 ### Encadrés
 
 Les encadrés de GitHub (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), ceux d'Obsidian
@@ -431,6 +434,7 @@ Le souligné, les petites capitales et les exposants à lettres reviennent comme
 Dans une cellule de tableau, les paragraphes et les retours à la ligne reviennent séparés par `<br>`, que GitHub affiche
 comme des lignes ; une liste, un tableau imbriqué ou du code dans une cellule deviennent eux aussi de simples lignes, et un
 avertissement le dit.
+Un saut de page fait dans Word (Ctrl+Entrée, ou « Saut de page avant » sur un paragraphe) revient en `\newpage`.
 
 L'en-tête YAML revient avec le bloc de titre et le résumé, mais aussi la langue et le sens de lecture (`lang`, `dir`),
 l'en-tête et le pied de page (`headertext`, `footertext`), le numéro de page (`page-numbering`) et `titlepage`. Un

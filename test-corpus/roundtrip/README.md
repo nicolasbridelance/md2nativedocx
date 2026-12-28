@@ -43,7 +43,8 @@ fails when a case leaves it, and also when one enters it, so that the record sta
 - **Word has no place for it**: an HTML comment, which the author keeps out of the document; `<kbd>` and other HTML
   tags, whose text stays (`documents/medium-report` has a `<strong>`); `{.unnumbered}`, without effect here.
 - **A real limit**: a list in a table cell comes back as lines split by `<br>`, without its bullets, and the person is
-  told. A page break is dropped, and nothing says so.
+  told. A page break written as a raw
+  OpenXML block comes back as `\newpage`, the way it is written in Markdown (`document/page-break`).
 
 ## Adding a case
 

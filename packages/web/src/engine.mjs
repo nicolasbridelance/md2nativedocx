@@ -194,6 +194,9 @@ export const EQUATIONS_FILTER = 'equations.lua';
  */
 export const CODE_FILTER = 'codeblocks.lua';
 
+/** The page break filter, the CLI's `pagebreaks.lua`: `\newpage` as each format's own break. Run when writing. */
+export const PAGE_BREAKS_FILTER = 'pagebreaks.lua';
+
 /** Whether a list holds a quotation or a div, which may be a callout. @param {any} node @param {boolean} [inList] @returns {boolean} */
 function hasBlockInList(node, inList = false) {
   if (Array.isArray(node)) return node.some((item) => hasBlockInList(item, inList));
@@ -309,7 +312,7 @@ export function readMarkdown(pandoc, assets, markdown, options, warnings) {
 /**
  * @param {PandocRunner} pandoc
  *   A started `pandoc.wasm` (pandoc-wasm.mjs).
- * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string, calloutsFilter: string, crossrefsFilter: string, criticFilter: string, citationsFilter: string, equationsFilter: string, codeFilter: string }} assets
+ * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string, calloutsFilter: string, crossrefsFilter: string, criticFilter: string, citationsFilter: string, equationsFilter: string, codeFilter: string, pageBreaksFilter: string }} assets
  *   The CLI's bundled `reference.docx`, `reference.odt` and `md2nativedocx.opendocument` template (packages/cli/assets),
  *   and the callout, cross-reference, CriticMarkup and citation filters the CLI runs
  *   (`packages/pandoc-filter/callouts.lua`, `crossrefs.lua`, `criticmarkup.lua`, `citations.lua`),
@@ -504,7 +507,7 @@ export function createConverter(pandoc, assets) {
     }, extent?.cx ?? DOCX_TEXT_WIDTH_DEFAULT_EMU);
 
     onProgress('write');
-    const pandocOptions = { from: 'json', to: 'docx', 'output-file': 'output.docx', 'reference-doc': 'reference.docx', filters: [CALLOUTS_FILTER, CROSSREFS_FILTER, CITATIONS_FILTER, CRITIC_FILTER, CODE_FILTER] };
+    const pandocOptions = { from: 'json', to: 'docx', 'output-file': 'output.docx', 'reference-doc': 'reference.docx', filters: [CALLOUTS_FILTER, CROSSREFS_FILTER, CITATIONS_FILTER, CRITIC_FILTER, PAGE_BREAKS_FILTER, CODE_FILTER] };
     if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
     const written = pandoc.convert(pandocOptions, JSON.stringify(ast), {
       ...resourceFiles(options),
@@ -514,6 +517,7 @@ export function createConverter(pandoc, assets) {
       [CITATIONS_FILTER]: assets.citationsFilter,
       [CRITIC_FILTER]: assets.criticFilter,
       [CODE_FILTER]: assets.codeFilter,
+      [PAGE_BREAKS_FILTER]: assets.pageBreaksFilter,
     });
     if (!written.output || written.output.length === 0) throw new Error(written.stderr.trim() || 'Pandoc wrote no document');
     warnings.push(...pandocWarnings(written.warnings));
@@ -626,7 +630,7 @@ export function createConverter(pandoc, assets) {
       'output-file': 'output.odt',
       'reference-doc': 'reference.odt',
       template: 'md2nativedocx.opendocument',
-      filters: [CALLOUTS_FILTER, CROSSREFS_FILTER, CITATIONS_FILTER, CRITIC_FILTER],
+      filters: [CALLOUTS_FILTER, CROSSREFS_FILTER, CITATIONS_FILTER, CRITIC_FILTER, PAGE_BREAKS_FILTER],
     };
     if (options.toc) Object.assign(pandocOptions, { toc: true, 'toc-depth': 3 });
     const written = pandoc.convert(pandocOptions, JSON.stringify(ast), {
@@ -637,6 +641,7 @@ export function createConverter(pandoc, assets) {
       [CROSSREFS_FILTER]: assets.crossrefsFilter,
       [CITATIONS_FILTER]: assets.citationsFilter,
       [CRITIC_FILTER]: assets.criticFilter,
+      [PAGE_BREAKS_FILTER]: assets.pageBreaksFilter,
     });
     if (!written.output || written.output.length === 0) throw new Error(written.stderr.trim() || 'Pandoc wrote no document');
     warnings.push(...pandocWarnings(written.warnings));

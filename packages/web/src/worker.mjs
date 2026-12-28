@@ -158,7 +158,7 @@ async function startEngine() {
     return new Uint8Array(await r.arrayBuffer());
   };
   const text = (b) => new TextDecoder().decode(b);
-  const [bytes, referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter, codeFilter] = await Promise.all([
+  const [bytes, referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter, codeFilter, pageBreaksFilter] = await Promise.all([
     loadWasm(),
     asset('reference.docx'),
     asset('reference.odt'),
@@ -169,6 +169,7 @@ async function startEngine() {
     asset('citations.lua').then(text),
     asset('equations.lua').then(text),
     asset('codeblocks.lua').then(text),
+    asset('pagebreaks.lua').then(text),
   ]);
   post({ type: 'engine', phase: 'compile' });
   let module;
@@ -181,8 +182,8 @@ async function startEngine() {
   post({ type: 'engine', phase: 'ready', ms: Math.round(performance.now() - t0), pandocVersion: PANDOC_RELEASE.version });
   // The converter, the live preview, and Pandoc itself for the add-in's way back, which needs no core.
   return {
-    convert: createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter, codeFilter }),
-    preview: createPreviewer(pandoc, { calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter }),
+    convert: createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter, codeFilter, pageBreaksFilter }),
+    preview: createPreviewer(pandoc, { calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter, pageBreaksFilter }),
     pandoc,
   };
 }
