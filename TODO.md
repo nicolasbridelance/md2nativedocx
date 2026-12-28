@@ -41,7 +41,7 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
            En attendant, la page du complément sur le site dit comment l'installer depuis son manifeste
            (web, Mac, Windows, administrateur Microsoft 365).
    - **À essayer sur Mac et sur le web**, pendant les mêmes séances : « Enregistrer en .md… » (repli
-     téléchargement), raccourcis (`Ctrl` ou `Command` ?), Markdown en direct (`onParagraphChanged`
+     téléchargement ; web fait dans Chrome le 2026-12-28, restent Safari, Firefox et Mac), raccourcis (`Ctrl` ou `Command` ?), Markdown en direct (`onParagraphChanged`
      existe-t-il ?), « Ouvrir » sur le web (D3).
    - **Décision du mainteneur** : style SmartArt par défaut face au vérificateur d'accessibilité
      (« colorful » signalé « contraste dur à lire », comme un SmartArt fait dans Word) : garder, passer à
