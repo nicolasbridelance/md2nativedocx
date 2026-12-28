@@ -76,7 +76,7 @@ export interface ConvertOptions {
   emojiFont?: boolean;
   /** SmartArt for the diagrams that can be one. Default `true`. */
   smartArt?: boolean;
-  /** SmartArt look; unknown values fall back to `colorful`. */
+  /** SmartArt look; unknown values fall back to `subtle`. */
   smartArtStyle?: string;
   /** Ship the pre-rendered SmartArt drawing, so Word and LibreOffice show the same geometry. Default `true`. */
   smartArtDrawing?: boolean;

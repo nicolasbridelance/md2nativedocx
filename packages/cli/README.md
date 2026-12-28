@@ -177,7 +177,7 @@ diagram type: [`docs/coverage.md`](https://github.com/nicolasbridelance/md2nativ
 |---|---|
 | `MD2NATIVEDOCX_ENABLE_SMARTART=0` | No SmartArt: those diagrams as shapes. Same as `--no-smartart` |
 | `MD2NATIVEDOCX_NATIVE_CHARTS=0` (or `pie,xychart`) | No Word charts (or only those types) |
-| `MD2NATIVEDOCX_SMARTART_STYLE` | SmartArt look: `simple`, `subtle`, `moderate`, `intense-accent`, `colorful` (default), `colorful-moderate`, `intense` |
+| `MD2NATIVEDOCX_SMARTART_STYLE` | SmartArt look: `simple`, `subtle` (default), `moderate`, `intense-accent`, `colorful`, `colorful-moderate`, `intense` |
 
 ### LibreOffice (`.odt`)
 

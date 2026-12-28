@@ -10,7 +10,7 @@ function memoryStorage(initial = {}) {
 }
 
 test('defaults are the VS Code extension’s, the pane following Word, the ribbon’s icon style', () => {
-  assert.deepEqual({ ...DEFAULTS }, { smartArt: true, smartArtStyle: 'colorful', nativeCharts: true, keepSources: true, theme: 'word', iconStyle: 'C' });
+  assert.deepEqual({ ...DEFAULTS }, { smartArt: true, smartArtStyle: 'subtle', nativeCharts: true, keepSources: true, theme: 'word', iconStyle: 'C' });
   assert.deepEqual(loadSettings(memoryStorage()), { ...DEFAULTS });
   assert.deepEqual(loadSettings(null), { ...DEFAULTS });
 });

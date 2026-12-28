@@ -484,7 +484,7 @@
               "colorful-moderate",
               "intense"
             ],
-            "default": "colorful",
+            "default": "subtle",
             "enumDescriptions": [
               "%configuration.smartArt.style.simple%",
               "%configuration.smartArt.style.subtle%",

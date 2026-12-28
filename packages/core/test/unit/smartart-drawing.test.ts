@@ -206,9 +206,10 @@ test('profiles map to the theme fill/effect indexes they name, in the quick styl
 
 test('single-palette profiles use one accent for nodes, colorful ones several', () => {
   const src = 'flowchart LR\n A --> B --> C --> D';
-  const accents = (style: (typeof SMARTART_STYLES)[number]) =>
-    new Set([...(generateSmartArt(flow(src), { drawing: true, style })?.drawingXml ?? '').matchAll(/<a:schemeClr val="(accent\d)"/g)].map((m) => m[1]));
+  const accents = (style: (typeof SMARTART_STYLES)[number], source = src) =>
+    new Set([...(generateSmartArt(flow(source), { drawing: true, style })?.drawingXml ?? '').matchAll(/<a:schemeClr val="(accent\d)"/g)].map((m) => m[1]));
   assert.equal(accents('subtle').size, 1);
+  assert.deepEqual([...accents('subtle', 'flowchart TD\n R --> A\n R --> B')], ['accent1']);
   assert.equal(accents('moderate').size, 1);
   assert.ok(accents('colorful-moderate').size > 1);
   assert.ok(accents('intense').size > 1);

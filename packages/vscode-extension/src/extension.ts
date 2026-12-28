@@ -163,10 +163,10 @@ function referenceDocumentSetting(): string | undefined {
   return resolved;
 }
 
-/** `md2nativedocx.smartArt.style` — look profile of the SmartArt diagrams (default `colorful`). */
+/** `md2nativedocx.smartArt.style` — look profile of the SmartArt diagrams (default `subtle`). */
 function smartArtStyleSetting(): SmartArtStyleName {
-  const value = vscode.workspace.getConfiguration('md2nativedocx').get<string>('smartArt.style', 'colorful');
-  return (SMARTART_STYLE_NAMES as readonly string[]).includes(value) ? (value as SmartArtStyleName) : 'colorful';
+  const value = vscode.workspace.getConfiguration('md2nativedocx').get<string>('smartArt.style', 'subtle');
+  return (SMARTART_STYLE_NAMES as readonly string[]).includes(value) ? (value as SmartArtStyleName) : 'subtle';
 }
 
 

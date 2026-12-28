@@ -66,8 +66,8 @@ test('a SmartArt wider than maxDrawingCx shrinks, frame and cached drawing alike
 test('an unknown SmartArt style falls back to the default instead of failing', () => {
   const src = 'graph LR\n  A --> B --> C';
   const bogus = renderDiagram(src, { smartArt: true, smartArtStyle: 'nope' as never, newPartId: counter() });
-  const colorful = renderDiagram(src, { smartArt: true, smartArtStyle: 'colorful', newPartId: counter() });
-  assert.deepEqual(bogus, colorful);
+  const byDefault = renderDiagram(src, { smartArt: true, smartArtStyle: 'subtle', newPartId: counter() });
+  assert.deepEqual(bogus, byDefault);
 });
 
 test('a merge stays shapes with SmartArt on; the reason is a note, never a warning nor text in the document', () => {

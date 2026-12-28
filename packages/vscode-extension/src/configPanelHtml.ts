@@ -107,7 +107,7 @@ export const PANEL_SETTINGS: Readonly<Record<SettingField, readonly [path: strin
   outputDirectory: ['outputDirectory', ''],
   timestampExports: ['timestampExports', true],
   smartArtEnabled: ['smartArt.enabled', true],
-  smartArtStyle: ['smartArt.style', 'colorful'],
+  smartArtStyle: ['smartArt.style', 'subtle'],
   nativeChartsEnabled: ['nativeCharts.enabled', true],
   pptxShowSource: ['pptx.showSource', false],
   diagramSourceEnabled: ['diagramSource.enabled', true],

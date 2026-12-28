@@ -11,6 +11,9 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   Your own Word template, accent colour and table header colour still apply.
 - **Table columns follow their text** in Word when the `|---|---|` line has equal dashes, and a column is never
   narrower than its longest word. Uneven dashes still set the proportions.
+- **SmartArt diagrams are blue by default** (the document's first accent colour, white text), easier to read than one
+  colour per shape, some of them yellow or grey. The former look is still there: `md2nativedocx.smartArt.style`, `colorful`.
+  The one-colour looks no longer paint the lower levels of a tree in orange.
 
 ### Fixed
 - In sandbox mode, a Pandoc from Debian's or Ubuntu's package failed with a bare "exit 97": the message now says why

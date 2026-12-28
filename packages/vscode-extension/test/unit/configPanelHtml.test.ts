@@ -31,7 +31,7 @@ function baseState(overrides: Partial<ConfigState> = {}): ConfigState {
     outputDirectory: '',
     timestampExports: true,
     smartArtEnabled: true,
-    smartArtStyle: 'colorful',
+    smartArtStyle: 'subtle',
     nativeChartsEnabled: true,
     pptxShowSource: false,
     diagramSourceEnabled: true,

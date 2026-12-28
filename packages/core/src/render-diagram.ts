@@ -27,7 +27,7 @@ import { generateSmartArt, type SmartArtGenerated, type SmartArtGeneratedLayout 
 import { DRAWING_FRAME, DRAWING_REL_TOKEN } from './smartart/drawing.js';
 import { buildSmartArtDrawingXml, smartArtFallbackMessage } from './smartart/embed.js';
 import type { SmartArtGenerateOptions } from './smartart/generate-options.js';
-import { SMARTART_STYLES, type SmartArtStyle } from './smartart/styles.js';
+import { DEFAULT_SMARTART_STYLE, SMARTART_STYLES, type SmartArtStyle } from './smartart/styles.js';
 import { generateMindmapSmartArt, generateTreeViewSmartArt, mindmapToFlowchart, treeViewToFlowchart } from './smartart/from-tree.js';
 import {
   generateJourneySmartArt,
@@ -140,7 +140,7 @@ export interface RenderOptions extends CanvasOptions {
    * drawing alike, as shapes are.
    */
   smartArt?: boolean;
-  /** SmartArt look (default `colorful`). An unknown value falls back to the default. */
+  /** SmartArt look (default `subtle`: one accent, white outline). An unknown value falls back to the default. */
   smartArtStyle?: SmartArtStyle;
   /**
    * Include the pre-rendered `dsp:drawing` part, so Word and LibreOffice show the same geometry
@@ -741,7 +741,7 @@ export function renderDiagram(source: string, options: RenderOptions = {}): Rend
       if (!options.smartArt) return null;
       const id = newPartId();
       try {
-        const style = options.smartArtStyle && SMARTART_STYLES.includes(options.smartArtStyle) ? options.smartArtStyle : 'colorful';
+        const style = options.smartArtStyle && SMARTART_STYLES.includes(options.smartArtStyle) ? options.smartArtStyle : DEFAULT_SMARTART_STYLE;
         const drawing = options.smartArtDrawing !== false;
         let generated = generate({ drawing, style });
         if (!generated) return null;

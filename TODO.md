@@ -43,9 +43,6 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
    - **À essayer sur Mac et sur le web**, pendant les mêmes séances : « Enregistrer en .md… » (repli
      téléchargement ; web fait dans Chrome le 2026-12-28, restent Safari, Firefox et Mac), raccourcis (`Ctrl` ou `Command` ?), Markdown en direct (`onParagraphChanged`
      existe-t-il ?), « Ouvrir » sur le web (D3).
-   - **Décision du mainteneur** : style SmartArt par défaut face au vérificateur d'accessibilité
-     (« colorful » signalé « contraste dur à lire », comme un SmartArt fait dans Word) : garder, passer à
-     un style d'une couleur foncée (`accent1`), ou ne garder que des accents foncés.
    - Restes mineurs :
      - [ ] flowchart rendu en Mermaid : à voir en vrais clics, et avec un connecteur attaché à la main
            (`BeginConnect` refuse par COM) ; stade dessiné en arrondi (`PRST_BY_SHAPE` n'écrit pas

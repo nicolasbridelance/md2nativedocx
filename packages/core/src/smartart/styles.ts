@@ -3,7 +3,10 @@
  * tab); they differ in the colour and style definitions this project writes, and in how the pre-rendered
  * `dsp:drawing` (`drawing.ts`) paints the shapes so the cached rendering and Word's own agree:
  *
- * - `simple`   — one accent, flat fill: the original look (default, unchanged).
+ * - `simple`   — the theme's first accent, flat fill, no outline.
+ * - `subtle`   — `simple` with a white outline: the default look. White text on the first accent passes
+ *   Word's accessibility checker (contrast above 4.5:1), which white on the yellow or grey accents of
+ *   `colorful` does not.
  * - `colorful` — a different theme accent per shape (accent 2..6 repeating, like Word's "Colorful –
  *   Accent Colors"), white outline.
  * - `intense`  — `colorful` plus the theme's gradient fill, drop shadow and a heavier outline, the way
@@ -20,7 +23,7 @@
  * 3 line styles, 3 fills — 3 = gradient — and 3 effects — 2 = drop shadow).
  */
 export interface StyleProfile {
-  /** `single`: accent 1 (accent 2 for children); `colorful`: a different accent per shape. */
+  /** `single`: accent 1 for every shape; `colorful`: a different accent per shape. */
   palette: 'single' | 'colorful';
   /** Theme line style of node shapes (0 = none, so the outline is invisible). */
   lnIdx: 0 | 2;
@@ -46,6 +49,9 @@ export const STYLE_PROFILES = {
 /** Look profile of a SmartArt diagram (a key of {@link STYLE_PROFILES}). */
 export type SmartArtStyle = keyof typeof STYLE_PROFILES;
 
+/** The look a diagram gets when nothing, or an unknown name, is asked for. */
+export const DEFAULT_SMARTART_STYLE: SmartArtStyle = 'subtle';
+
 /** Every accepted profile name, for validating user input (settings, environment variables). */
 export const SMARTART_STYLES = Object.keys(STYLE_PROFILES) as SmartArtStyle[];
 
@@ -67,7 +73,7 @@ const CHILD_ACCENT_CYCLE = ['accent3', 'accent4', 'accent5', 'accent6', 'accent2
 export function accentOf(style: SmartArtStyle, label: StyleLabel, index: number): string {
   // A parent-to-child connector takes the root's accent (its line is that accent, darkened).
   if (label === 'parChTrans1D2') return accentOf(style, 'node1', 0);
-  if (profileOf(style).palette === 'single') return label === 'node2' ? 'accent2' : 'accent1';
+  if (profileOf(style).palette === 'single') return 'accent1';
   const cycle = label === 'node2' ? CHILD_ACCENT_CYCLE : ACCENT_CYCLE;
   return cycle[index % cycle.length] as string;
 }

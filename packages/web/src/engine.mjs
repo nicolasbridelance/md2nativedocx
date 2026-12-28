@@ -111,7 +111,7 @@ function metaText(value) {
  * @property {string} [title] The document title: stored in a `.pptx`'s properties, and the page's name in a
  *   `.drawio` for a lone diagram with neither a title nor a heading.
  * @property {boolean} [smartArt] SmartArt where a diagram fits one (default `true`, as in the CLI).
- * @property {string} [smartArtStyle] The SmartArt look (`colorful` by default, as in the CLI); the core
+ * @property {string} [smartArtStyle] The SmartArt look (`subtle` by default, as in the CLI); the core
  *   checks it against its list and falls back to the default for any other value.
  * @property {boolean} [nativeCharts] Word charts for pie, xychart and radar (default `true`).
  * @property {boolean} [toc] A table of contents after the title.

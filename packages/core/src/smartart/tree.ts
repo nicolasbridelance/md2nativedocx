@@ -313,8 +313,8 @@ export const TREE_COLORS_XML =
   '<dgm:txEffectClrLst/>' +
   '</dgm:styleLbl>' +
   '<dgm:styleLbl name="node2">' +
-  '<dgm:fillClrLst><a:schemeClr val="accent2"/></dgm:fillClrLst>' +
-  '<dgm:linClrLst><a:schemeClr val="accent2"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst>' +
+  '<dgm:fillClrLst><a:schemeClr val="accent1"/></dgm:fillClrLst>' +
+  '<dgm:linClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst>' +
   '<dgm:effectClrLst/><dgm:txLinClrLst/>' +
   '<dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst>' +
   '<dgm:txEffectClrLst/>' +
@@ -343,9 +343,9 @@ export const TREE_STYLE_XML =
   '</dgm:styleLbl>' +
   '<dgm:styleLbl name="node2">' +
   '<dgm:style>' +
-  '<a:lnRef idx="0"><a:schemeClr val="accent2"/></a:lnRef>' +
-  '<a:fillRef idx="1"><a:schemeClr val="accent2"/></a:fillRef>' +
-  '<a:effectRef idx="0"><a:schemeClr val="accent2"/></a:effectRef>' +
+  '<a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef>' +
+  '<a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef>' +
+  '<a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef>' +
   '<a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef>' +
   '</dgm:style>' +
   '</dgm:styleLbl>' +

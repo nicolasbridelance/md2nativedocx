@@ -25,7 +25,7 @@ export const ICON_STYLES = /** @type {const} */ (['C', 'A', 'B']);
  */
 
 /** @type {Readonly<Settings>} */
-export const DEFAULTS = Object.freeze({ smartArt: true, smartArtStyle: 'colorful', nativeCharts: true, keepSources: true, theme: 'word', iconStyle: 'C' });
+export const DEFAULTS = Object.freeze({ smartArt: true, smartArtStyle: 'subtle', nativeCharts: true, keepSources: true, theme: 'word', iconStyle: 'C' });
 
 const KEY = 'md2nativedocx.word.settings';
 
