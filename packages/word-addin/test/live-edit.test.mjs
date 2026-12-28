@@ -62,6 +62,10 @@ test('lines of fenced code blocks', () => {
   assert.deepEqual([...literalLines(lines)], [1, 2, 3, 5, 6, 7]);
 });
 
+test('a definition read alone is no longer a definition: its line waits for the whole reading', () => {
+  assert.equal(exactLine(': Its text', 'Its new text'), null);
+});
+
 test('the front matter is not Markdown text either: no change is spliced into YAML', () => {
   assert.deepEqual([...literalLines(['---', 'title: A', '---', '', 'text', '```', 'code', '```'])], [0, 1, 2, 5, 6, 7]);
 });

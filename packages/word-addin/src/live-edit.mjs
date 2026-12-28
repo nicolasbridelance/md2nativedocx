@@ -100,7 +100,8 @@ export function exactLine(line, markdown) {
   if (!written || written.includes('\n')) return null; // emptied, front matter, a line break, a drawing…
   const now = blockMarks(line);
   const alone = blockMarks(written);
-  if (alone.kind !== now.kind || alone.quote) return null;
+  // A definition alone is no longer one of its list.
+  if (alone.kind !== now.kind || alone.quote || /^\s*: /.test(line)) return null;
   // A heading's level is the paragraph's own; a list item's marks depend on the items around it.
   return now.kind === 'heading' ? now.quote + written : now.prefix + written.slice(alone.prefix.length);
 }

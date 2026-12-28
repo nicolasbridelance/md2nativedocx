@@ -161,3 +161,9 @@ After.
 2026\. That year.
 
 \- Not a list.
+
+<!-- case: superscript-letters -->
+The 10^th^ of May, le 1^er^ mai.
+
+<!-- case: underline-and-formatting -->
+Some [underlined *and italic*, **bold**]{.underline} words.

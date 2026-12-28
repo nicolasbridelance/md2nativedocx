@@ -198,7 +198,7 @@ son périmètre. Ne pas l'attaquer ni se définir contre lui, mais ne pas lui la
 word » : les pages de conversion Mermaid et PlantUML restent parmi les plus soignées du site. Les diagrammes
 sont la porte d'entrée, l'interopérabilité ce qui fait rester.
 
-- [x] **Test de conformance aller-retour** (2026-12-27) : `npm run test:roundtrip`, en CI, 333 allers-retours dont 311
+- [x] **Test de conformance aller-retour** (2026-12-27) : `npm run test:roundtrip`, en CI, 337 allers-retours dont 322
   rendent le même document. Périmètre et restes : `test-corpus/roundtrip/REPORT.md`.
 - [ ] **Élargir le périmètre de l'aller-retour**, par ordre d'utilité (chaque ligne est un cas du rapport) :
   1. ~~langage des blocs de code~~ (fait le 2026-12-27, `codeblocks.lua` et `word-code.mjs` : un signet masqué par bloc ;
@@ -206,8 +206,7 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
      collage de Word, dont le HTML n'est pas lu pour ces signets ;
   2. ~~liste, tableau, diagramme ou code dans un élément de liste ou une citation, citations imbriquées~~ (fait le
      2026-12-27, même filtre et `word-nesting.mjs` : un signet masqué par bloc imbriqué ; vérifié après modification et
-     enregistrement dans Word). Restent : un élément qui **commence** par un tableau ou un diagramme, que Word montre sans
-     puce ni numéro (à l'écriture, Pandoc) ; une liste ou une citation dans un encadré ou une cellule ; la fusion
+     enregistrement dans Word). Restent : une liste ou une citation dans un encadré ou une cellule ; la fusion
      (ADR 0015), qui ignore ces signets comme ceux du code ;
   3. ~~légende de tableau sans identifiant, listes à lettres, listes aérées~~ (fait le 2026-12-27, `word-lists.mjs` : lus dans
      les styles et la numérotation de Pandoc, que Word garde ; vérifié après modification et enregistrement dans Word).
@@ -223,6 +222,12 @@ sont la porte d'entrée, l'interopérabilité ce qui fait rester.
   5. ~~diagramme que le moteur ne sait pas dessiner (carte de Wardley vide, diagramme trop grand)~~ (fait le 2026-12-27 : sa source,
      gardée avec la note qui le remplace, revient à la place de la note ; une note retouchée dans Word reste à côté ; vérifié après
      enregistrement dans Word).
+  6. ~~souligné, petites capitales, exposants à lettres, listes de définitions, sélecteur d'emoji, élément de liste qui commence
+     par un tableau, un diagramme ou un encadré~~ (fait le 2026-12-28, `word-inlines.mjs` et `codeblocks.lua` ; vérifié après
+     modification et enregistrement dans Word). Les cas qui changent encore sont triés dans `test-corpus/roundtrip/README.md`.
+     Restent : le saut de page, perdu sans un mot ; `<br>` dans une cellule plutôt que `; ` (**accord du mainteneur** : l'ADR 0014
+     n'écrit aucun HTML) ; un indice à lettres (`CO~eq~` revient en `CO_(eq)`) ; plusieurs définitions d'un même terme,
+     réunies en une ; un élément numéroté qui commence par un tableau, que Pandoc relit comme une ligne de ce tableau.
   À vérifier aussi : que chaque perte est annoncée (principe 1 de VISION.md), le rapport ne le dit pas.
 - [x] **Tableau dans un élément de liste** (2026-12-27) : il s'arrête à la marge droite, à tous les niveaux, dans une cellule
   aussi ; un diagramme dans une de ses cellules suit la largeur (`md2nativedocx.lua`, `diagram-blocks.mjs` ; vu dans Word).

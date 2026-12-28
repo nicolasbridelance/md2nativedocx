@@ -9,9 +9,9 @@ Written by `npm run test:roundtrip -- --write`; do not edit. What the columns me
 | document | 14 | 0 | 4 |
 | headings | 5 | 1 | 2 |
 | links-notes-pictures | 9 | 3 | 0 |
-| lists | 5 | 24 | 3 |
+| lists | 5 | 28 | 1 |
 | tables | 0 | 12 | 2 |
-| text | 22 | 12 | 5 |
+| text | 27 | 12 | 2 |
 | documents | 0 | 2 | 1 |
 | site | 21 | 21 | 0 |
 | mermaid | 0 | 122 | 0 |
@@ -26,9 +26,9 @@ Each of these comes back as the same document, and CI fails if one no longer doe
 - **document**: title-block, title-block-several-authors, title-block-subtitle-abstract, title-with-colon, language, header-and-footer, abstract-several-paragraphs, abstract-title, right-to-left, direction, header-left-and-right, page-number, list-of-tables, list-of-figures
 - **headings**: levels-1-to-6, heading-with-formatting, heading-underlined-syntax, same-heading-twice, heading-with-accents, internal-link
 - **links-notes-pictures**: link, link-bare, link-email, link-title, link-formatted, link-reference, link-relative, footnote, footnote-named, footnote-inline, footnotes-several, footnote-paragraphs
-- **lists**: bullets, bullets-star, numbers, numbers-start, letters, numbers-parenthesis, nested-bullets, nested-three-levels, nested-mixed, loose-list, item-with-paragraphs, item-with-code, item-with-quote, item-with-table, tasks, two-lists, numbered-lists-restart, numbered-list-continues, letters-roman-parentheses, letters-nested, loose-numbers, loose-holding-tight, tight-holding-loose, nested-item-with-callout, list-with-formatting, item-with-diagram, item-with-callout, nested-item-with-table, item-with-everything
+- **lists**: bullets, bullets-star, numbers, numbers-start, letters, numbers-parenthesis, nested-bullets, nested-three-levels, nested-mixed, loose-list, item-with-paragraphs, item-with-code, item-with-quote, item-with-table, tasks, two-lists, numbered-lists-restart, numbered-list-continues, letters-roman-parentheses, letters-nested, loose-numbers, loose-holding-tight, tight-holding-loose, nested-item-with-callout, definition-list, list-with-formatting, item-with-diagram, item-with-callout, nested-item-with-table, item-with-everything, item-starting-with-table, numbered-item-starting-with-diagram, definition-of-two-paragraphs
 - **tables**: table, table-alignment, table-formatting, table-empty-cells, table-pipe-in-cell, table-single-column, table-long-cells, table-caption, table-caption-formatted, table-caption-in-list, table-without-header, two-tables
-- **text**: paragraphs, wrapped-paragraph, bold, italic, bold-italic, bold-holding-italic, underscore-emphasis, strikethrough, inline-code, inline-code-special, highlight, hard-break-backslash, hard-break-spaces, special-characters, escaped-characters, snake-case-and-numbers, dashes-and-ellipsis, typed-dashes, non-breaking-space, french, chinese, arabic, russian, horizontal-rule, block-quote, block-quote-paragraphs, block-quote-nested, block-quote-with-list, block-quote-with-code, block-quote-with-table, block-quote-with-diagram, block-quote-three-levels, block-quote-in-item-of-quote, line-starting-like-a-list
+- **text**: paragraphs, wrapped-paragraph, bold, italic, bold-italic, bold-holding-italic, underscore-emphasis, strikethrough, inline-code, inline-code-special, underline, highlight, small-caps, hard-break-backslash, hard-break-spaces, special-characters, escaped-characters, snake-case-and-numbers, dashes-and-ellipsis, typed-dashes, non-breaking-space, french, chinese, arabic, russian, emoji, horizontal-rule, block-quote, block-quote-paragraphs, block-quote-nested, block-quote-with-list, block-quote-with-code, block-quote-with-table, block-quote-with-diagram, block-quote-three-levels, block-quote-in-item-of-quote, line-starting-like-a-list, superscript-letters, underline-and-formatting
 
 ## Outside the scope
 
@@ -202,30 +202,6 @@ Comes back as:
 Text.
 ```
 
-### lists/definition-list
-
-Written:
-
-```text
-Term
-
-:   Its definition.
-
-Other term
-
-:   Another definition.
-```
-
-Comes back as:
-
-```text
-Term  
-Its definition.
-
-Other term  
-Another definition.
-```
-
 ### lists/example-list
 
 Written:
@@ -242,28 +218,6 @@ Comes back as:
 (1) First example.
 
 (2) Second example.
-```
-
-### lists/item-starting-with-table
-
-Written:
-
-```text
-- | A | B |
-  |---|---|
-  | 1 | 2 |
-
-- Next.
-```
-
-Comes back as:
-
-```text
-| A   | B   |
-|-----|-----|
-| 1   | 2   |
-
-- Next.
 ```
 
 ### tables/table-line-break-in-cell
@@ -319,48 +273,6 @@ Comes back as:
 H₂O and x².
 ```
 
-### text/underline
-
-Written:
-
-```text
-An [underlined]{.underline} word.
-```
-
-Comes back as:
-
-```text
-An *underlined* word.
-```
-
-### text/small-caps
-
-Written:
-
-```text
-A word in [small caps]{.smallcaps}.
-```
-
-Comes back as:
-
-```text
-A word in SMALL CAPS.
-```
-
-### text/emoji
-
-Written:
-
-```text
-Done ✅, warning ⚠️, family 👨‍👩‍👧.
-```
-
-Comes back as:
-
-```text
-Done ✅️, warning ⚠️, family 👨‍👩‍👧.
-```
-
 ### text/line-block
 
 Written:
@@ -379,4 +291,4 @@ Roses are red,\
 
 ## Whole documents and diagrams that change
 
-- `documents/medium-report`: `` blocks from 6: {"t":"BulletList","c":[[{"t":"Plain","c":[{"t":"Str","c":"Les"},{"t":"Space"},{"t":"Str","c":"labels"},{"t":"Space"},{"t":"Str","c":"multi-lignes… ``
+- `documents/medium-report`: `` block 6: {"t":"BulletList","c":[[{"t":"Plain","c":[{"t":"Str","c":"Les"},{"t":"Space"},{"t":"Str","c":"labels"},{"t":"Space"},{"t":"Str","c":"multi-lignes"},{"t… ``; `` block 8: {"t":"DefinitionList","c":[[[{"t":"Str","c":"Parseur"}],[[{"t":"Plain","c":[{"t":"Str","c":"Transforme"},{"t":"Space"},{"t":"Str","c":"le"},{"t":"Space… ``

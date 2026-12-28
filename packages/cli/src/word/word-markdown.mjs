@@ -35,6 +35,8 @@
  * - a code block is fenced, with its language when this project wrote the document (`word-code.mjs`);
  * - a table, a drawing or a callout stays in its list item, and a quotation keeps the list, code or quotation inside it,
  *   when this project wrote the document (`word-nesting.mjs`);
+ * - underlined text, small capitals and superscripts are written in Pandoc's Markdown, and a definition list as one
+ *   (`word-inlines.mjs`): GitHub's has none of them;
  * - this project's numbered captions and cross-references come back in crossrefs.lua's syntax, `@fig:x`
  *   (`word-crossrefs.mjs`);
  * - tracked changes and comments come back as CriticMarkup (`{++ ++}`, `{-- --}`, `{>> <<}`), counted, the
@@ -49,6 +51,7 @@ import { frontMatterFromPackage, withoutAbstractTitle } from './word-front-matte
 import { withSingleLineCells } from './word-table-cells.mjs';
 import { withListMarkers, withMarkedLists, withTableCaptions, withTightLists } from './word-lists.mjs';
 import { withDollarMath } from './word-math.mjs';
+import { withInlineMarks, withoutSpareSelectors } from './word-inlines.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
 import { withCalloutMarkers, withCallouts } from './word-callouts.mjs';
 import { withCodeLanguages, withCodeMarkers } from './word-code.mjs';
@@ -737,7 +740,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const abstract = withoutAbstractTitle(figureLists.parts, options.textLanguage);
   const parts = (options.merge ? withoutTableOfContents(abstract.parts) : withTableOfContentsAsList(abstract.parts)).map((p) => {
     if (p.name !== 'word/document.xml' || typeof p.data !== 'string') return p;
-    const placed = withDrawingPlaceholders(p.data, report, diagramsOf.source, options.merge ? diagramsOf.describe : undefined, options.kept);
+    const placed = withDrawingPlaceholders(withoutSpareSelectors(p.data), report, diagramsOf.source, options.merge ? diagramsOf.describe : undefined, options.kept);
     diagrams = placed.diagrams;
     drawings = placed.drawings;
     const marked = withCalloutMarkers(options.pictures ? withoutSvgTwins(placed.xml) : placed.xml);
@@ -776,7 +779,8 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const created = new Set();
   // CriticMarkup and callouts after `sanitize`, which drops raw inlines: their delimiters are raw Markdown. Callouts
   // before the cells are flattened, which would otherwise count each callout as a table of several lines.
-  const tree = JSON.parse(read.stdout);
+  // The emoji selectors again: Word saves one in a run of its own, which Pandoc joins to the emoji.
+  const tree = JSON.parse(withoutSpareSelectors(read.stdout));
   if (nestingPrefix) tree.blocks = withNesting(tree.blocks, nestingPrefix);
   withMarkedLists(tree.blocks, listPrefix);
   const clean = sanitize(codePrefix ? withCodeLanguages(tree, codePrefix) : tree, report, options.pictures ? pictureTargets(given, options.pictures) : () => null);
@@ -786,14 +790,14 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   /** @param {unknown[][]} captions @returns {string[]} */
   const renderCaptions = (captions) => {
     if (captions.length === 0) return [];
-    const doc = { ...JSON.parse(read.stdout), meta: {}, blocks: withDollarMath(captions.map((c) => ({ t: 'Para', c }))) };
+    const doc = { ...JSON.parse(read.stdout), meta: {}, blocks: withInlineMarks(withDollarMath(captions.map((c) => ({ t: 'Para', c })))) };
     const md = convert({ from: 'json', to: 'gfm-raw_html', wrap: 'none' }, JSON.stringify(doc)).stdout;
     return md.replace(/\r\n/g, '\n').trimEnd().split('\n\n');
   };
   const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, typeof main?.data === 'string' ? tableCaptionNumbers(main.data) : undefined);
   // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
   const ast = /** @type {{ meta: Record<string, unknown>, blocks: unknown[] }} */ (
-    withDollarMath(withTightLists(withRawFences(withSingleLineCells(withTableCaptions(numbered, listPrefix), report, options.merge))))
+    withInlineMarks(withDollarMath(withTightLists(withRawFences(withSingleLineCells(withTableCaptions(numbered, listPrefix), report, options.merge)))))
   );
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   for (const key of /** @type {const} */ (['lof', 'lot'])) if (figureLists[key]) ast.meta[key] = { t: 'MetaBool', c: true };
@@ -811,10 +815,11 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const rank = (/** @type {string} */ key) => FRONT_MATTER_ORDER.indexOf(key) + 1 || FRONT_MATTER_ORDER.length + 1;
   ast.meta = Object.fromEntries(Object.entries(ast.meta).sort(([a], [b]) => rank(a) - rank(b)));
   // `-raw_html`: Markdown that stays Markdown, no HTML a viewer could run; `wrap: none`: one line per paragraph;
+  // `definition_lists`: `Term` / `: Definition`, which only Pandoc's own styles make;
   // `fancy_lists`: a list keeps the marker `withMarkedLists` left it, every other one being numbered;
   // `standalone` with `yaml_metadata_block`: the metadata kept above as front matter, nothing when there is none.
   const written = convert(
-    { from: 'json', to: 'gfm-raw_html+yaml_metadata_block+fancy_lists', wrap: 'none', standalone: true },
+    { from: 'json', to: 'gfm-raw_html+yaml_metadata_block+fancy_lists+definition_lists', wrap: 'none', standalone: true },
     JSON.stringify(ast),
   );
   return { markdown: written.stdout, report, ...(paragraphs ? { paragraphs } : {}), ...(options.merge ? { drawings } : {}) };

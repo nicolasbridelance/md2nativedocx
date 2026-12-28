@@ -69,6 +69,13 @@ local function leaves_list(block)
   return block.t == 'Table' or block.t == 'HorizontalRule' or block.t == 'Figure' or (block.t == 'RawBlock' and block.format == 'openxml')
 end
 
+-- An item that starts with such a block would have no bullet or number, and the next one would take its number: an
+-- empty line carries them, above the block. Read back, it is left out (word-nesting.mjs).
+local function with_first_line(blocks)
+  if #blocks > 0 and leaves_list(blocks[1]) then blocks:insert(1, pandoc.Plain({ pandoc.RawInline('openxml', '<w:r><w:t></w:t></w:r>') })) end
+  return blocks
+end
+
 -- `depth`: the list items around these blocks; `quoted`: inside a quotation; `keep`: in a list item that starts with
 -- a paragraph, without which Word shows no item at all.
 local function nested(blocks, depth, quoted, keep)
@@ -79,8 +86,9 @@ local function nested(blocks, depth, quoted, keep)
     if block.t == 'BulletList' or block.t == 'OrderedList' then
       local items = block.content
       for k = 1, #items do
-        local first = items[k][1]
-        items[k] = nested(items[k], depth + 1, quoted, first ~= nil and (first.t == 'Para' or first.t == 'Plain' or first.t == 'CodeBlock'))
+        local item = with_first_line(items[k])
+        local first = item[1]
+        items[k] = nested(item, depth + 1, quoted, first ~= nil and (first.t == 'Para' or first.t == 'Plain' or first.t == 'CodeBlock'))
       end
       block.content = items
       out:insert(block)

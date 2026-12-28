@@ -34,6 +34,17 @@ Nobody edits the document in Word in between: what an edit made in Word becomes 
 `expected.json` records the result of each case with the Pandoc version CI pins. The first two are the scope: the test
 fails when a case leaves it, and also when one enters it, so that the record stays true.
 
+## Why the others change (sorted 2026-12-28)
+
+- **Nothing is lost, only written another way**: a callout in Obsidian's or Quarto's form comes back in GitHub's; `(@)`
+  as the number it has; a heading's own id, and the links to it, as the id GitHub gives it; `H~2~O` as `H₂O` (GitHub
+  strikes `~2~` through); a line block as lines ended by `\`; the `Quote` style as a quotation; a citation as its text,
+  the bibliography being in the document.
+- **Word has no place for it**: an HTML comment, which the author keeps out of the document; `<kbd>` and other HTML
+  tags, whose text stays (`documents/medium-report` has a `<strong>`); `{.unnumbered}`, without effect here.
+- **A real limit**: several lines in a table cell are brought to one, and the person is told; `<br>` would keep them, but
+  ADR 0014 writes no HTML. A page break is dropped, and nothing says so.
+
 ## Adding a case
 
 In a file of `cases/`, a line `<!-- case: its-name -->`, then the Markdown. Then `--write`, and read what changed in

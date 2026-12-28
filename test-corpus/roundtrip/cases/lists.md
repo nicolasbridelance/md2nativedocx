@@ -262,3 +262,18 @@ Other term
   | 1 | 2 |
 
 - Next.
+
+<!-- case: numbered-item-starting-with-diagram -->
+1. ```mermaid
+   flowchart LR
+     A --> B
+   ```
+
+2. Next.
+
+<!-- case: definition-of-two-paragraphs -->
+Term
+
+:   Its definition.
+
+    More of it.
