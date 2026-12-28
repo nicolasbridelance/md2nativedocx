@@ -1341,7 +1341,8 @@ async function refreshLive() {
     });
     refresh.lastReadMs = performance.now() - started;
     if (flatOpc.length > LIVE_MAX_CHARS) return showLiveHint(t.live.tooLarge);
-    const result = await toMarkdown(flatOpc, false, true);
+    // With the kept diagram texts, as Save as .md: "Copy all" copies what is shown.
+    const result = await toMarkdown(flatOpc, false, true, await sourcePartsXml());
     refresh.done++;
     const markdown = result.markdown.replace(/\s+$/, '');
     if (!markdown) return showLiveHint(t.live.empty);

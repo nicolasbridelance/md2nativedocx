@@ -8,7 +8,7 @@ import { startPandoc } from '../src/pandoc-wasm.mjs';
 import { PANDOC_RELEASE } from '../src/pandoc-release.mjs';
 import { createConverter } from '../src/engine.mjs';
 import { createPreviewer } from '../src/preview-engine.mjs';
-import { keptDrawer, readDiagram } from '../src/word-diagram.mjs';
+import { keptDrawer, readDiagram, rememberingDrawer } from '../src/word-diagram.mjs';
 import { pictureAddresses } from '../src/pictures.mjs';
 import { openZip } from '../src/zip.mjs';
 import { markdownFromWord } from '../../cli/src/word/word-markdown.mjs';
@@ -332,6 +332,18 @@ const keptGiven = await keptDiagramSources(withoutParts, keptDrawer(convert), {
 });
 const givenBack = markdownFromWord(pandoc.convert, withoutParts, { kept: keptGiven.sources });
 if (givenBack.markdown !== keptBack.markdown || givenBack.report.keptSources !== 2) fail(`kept sources given beside the content not read back:\n${givenBack.markdown}`);
+// The add-in's live Markdown, which "Copy all" copies: the same diagrams, drawn once for as long as they do not change.
+const liveDrawer = rememberingDrawer(keptDrawer(convert));
+const liveCache = {};
+const liveParts = { allowLarge: true, sourceParts: keptPkg.names().filter((n) => /^customXml\/item\d+\.xml$/.test(n)).map((n) => keptPkg.readText(n)) };
+for (const reading of ['first', 'next']) {
+  const started = performance.now();
+  const liveKept = await keptDiagramSources(withoutParts, liveDrawer.draw, liveParts);
+  liveDrawer.settle();
+  const live = markdownFromWord(pandoc.convert, withoutParts, { kept: liveKept.sources, paragraphs: true, cache: liveCache });
+  console.log(`smoke: ${reading} live reading in ${Math.round(performance.now() - started)} ms`);
+  if (live.markdown !== keptBack.markdown || live.report.keptSources !== 2) fail(`live Markdown, ${reading} reading:\n${live.markdown}`);
+}
 const alone = previewer.diagram(FLOW);
 if (alone.error || !alone.html.includes('<svg')) fail(`diagram preview: ${alone.error}`);
 if (!previewer.diagram('not a diagram').empty || alone.empty) fail('diagram preview: a source the core cannot draw not told from one it can');

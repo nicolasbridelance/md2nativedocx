@@ -24,7 +24,7 @@
 import { startPandoc } from './pandoc-wasm.mjs';
 import { createConverter } from './engine.mjs';
 import { createPreviewer } from './preview-engine.mjs';
-import { keptDrawer, readDiagram } from './word-diagram.mjs';
+import { keptDrawer, readDiagram, rememberingDrawer } from './word-diagram.mjs';
 import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from '../../cli/src/word/word-markdown.mjs';
 import { markdownFromOfficeHtml } from '../../cli/src/word/word-clipboard.mjs';
 import { flatOpcFromDocx, streamInflater, WordFileRefusedError, WordFileTooLargeError } from '../../cli/src/word/docx-file.mjs';
@@ -37,6 +37,9 @@ import { wireLength } from './engine-progress.mjs';
 
 /** The live Markdown's sections already read (word-read-cache.mjs): one live view per add-in pane. */
 const liveCache = {};
+
+/** The live Markdown's kept diagram texts already drawn again (`rememberingDrawer`); made with the first one. */
+let liveDrawer = /** @type {ReturnType<typeof rememberingDrawer> | null} */ (null);
 
 /**
  * What a warm-up converts: a little of each kind of block, so that the browser has compiled the parts of
@@ -267,21 +270,26 @@ self.onmessage = (event) => {
     const { id, flatOpc, allowLarge, paragraphs, sourceParts, whole, textLanguage } = message;
     queue = queue.then(async () => {
       try {
-        const { pandoc } = await ensureEngine();
+        const { convert, pandoc } = await ensureEngine();
         const t0 = performance.now();
         const live = paragraphs === true;
-        if (Array.isArray(sourceParts) && !live) {
-          // Copy or Save as .md: each diagram as the text the document keeps for it (ADR 0018), as for a dropped .docx.
-          // The size is checked first, by the reading of the content itself, before any kept text is drawn again.
-          const content = String(flatOpc);
-          const { convert } = await ensureEngine();
-          const kept = await keptDiagramSources(content, keptDrawer(convert), { allowLarge: allowLarge === true, sourceParts });
-          const result = markdownFromWord(pandoc.convert, content, { allowLarge: allowLarge === true, kept: kept.sources, whole: whole === true, textLanguage });
-          reportKept(result.report, kept);
-          post({ type: 'markdown', id, ...result, ms: Math.round(performance.now() - t0) });
-          return;
+        const content = String(flatOpc);
+        /** @type {import('../../cli/src/word/kept-diagrams.mjs').KeptDiagrams | null} */
+        let kept = null;
+        if (Array.isArray(sourceParts)) {
+          // Each diagram as the text the document keeps for it (ADR 0018), as for a dropped .docx. The size is checked
+          // first, by the reading of the content itself, before any kept text is drawn again.
+          const draw = live ? (liveDrawer ??= rememberingDrawer(keptDrawer(convert))) : { draw: keptDrawer(convert), settle: () => {} };
+          kept = await keptDiagramSources(content, draw.draw, { allowLarge: allowLarge === true, sourceParts });
+          draw.settle();
         }
-        const result = markdownFromWord(pandoc.convert, String(flatOpc), { allowLarge: allowLarge === true, paragraphs: live, ...(live ? { cache: liveCache } : {}) });
+        const result = markdownFromWord(pandoc.convert, content, {
+          allowLarge: allowLarge === true,
+          paragraphs: live,
+          ...(live ? { cache: liveCache } : {}),
+          ...(kept ? { kept: kept.sources, whole: whole === true, textLanguage } : {}),
+        });
+        if (kept) reportKept(result.report, kept);
         post({ type: 'markdown', id, ...result, ms: Math.round(performance.now() - t0) });
       } catch (err) {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusalOf(err) });

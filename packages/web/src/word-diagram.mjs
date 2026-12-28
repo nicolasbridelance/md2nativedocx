@@ -32,6 +32,32 @@ export function keptDrawer(convert) {
 }
 
 /**
+ * A drawer that remembers what it drew, for the live Markdown: it reads the document again after each pause in the
+ * typing, and its kept texts have seldom changed since. A text refused is remembered as well: it would be refused again.
+ * @param {import('../../cli/src/word/kept-diagrams.mjs').DrawDiagrams} draw
+ * @returns {{ draw: import('../../cli/src/word/kept-diagrams.mjs').DrawDiagrams, settle: () => void }} `settle`, once
+ *   a reading is done, forgets what that reading did not ask for.
+ */
+export function rememberingDrawer(draw) {
+  /** @type {Map<string, Promise<string>>} */
+  let known = new Map();
+  /** @type {Map<string, Promise<string>>} */
+  let used = new Map();
+  return {
+    draw(markdown, kinds) {
+      const key = JSON.stringify([kinds.smartArt, kinds.nativeCharts, markdown]);
+      const drawn = used.get(key) ?? known.get(key) ?? draw(markdown, kinds);
+      used.set(key, drawn);
+      return drawn;
+    },
+    settle() {
+      known = used;
+      used = new Map();
+    },
+  };
+}
+
+/**
  * @param {{ convert: ReturnType<typeof import('./engine.mjs').createConverter>, pandoc: import('./engine.mjs').PandocRunner }} engine
  * @param {string} flatOpc The drawing, as Word's `getOoxml()` gives it.
  * @param {string | null} kept The source kept with it.
