@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.40.0] — 2026-12-28
+
 ### Changed
 - **A more polished Word document**: tables have a tinted header row, thin rules and more room around the text; the
   title is on the left, headings are bold and closer to their text; quotations have a rule and code a light background.
@@ -14,6 +16,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 - **SmartArt diagrams are blue by default** (the document's first accent colour, white text), easier to read than one
   colour per shape, some of them yellow or grey. The former look is still there: `md2nativedocx.smartArt.style`, `colorful`.
   The one-colour looks no longer paint the lower levels of a tree in orange.
+- **The Word template carries the project's signature**, the same for everyone: its theme is named Ennead. It says nothing
+  about you or your document.
 
 ### Fixed
 - In sandbox mode, a Pandoc from Debian's or Ubuntu's package failed with a bare "exit 97": the message now says why

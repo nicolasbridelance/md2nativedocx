@@ -17,6 +17,12 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-28 (second): a more polished Word document
+
+npm: core 0.17.0, pandoc-filter 0.24.0, pptx 0.14.4, cli and `md2nativedocx` 0.33.0, mcp 0.15.12; extension 0.40.0, Obsidian
+0.1.13, plugin 0.33.0. New look of the Word template, signed Ennead; table columns as wide as their text; SmartArt in one blue
+accent by default (`subtle`); a clear message when Debian's Pandoc refuses `--sandbox`.
+
 ## Released 2026-12-28: table cells, page breaks, underline
 
 npm: pandoc-filter 0.23.0, cli and `md2nativedocx` 0.32.0, mcp 0.15.11 (core 0.16.1 and pptx 0.14.3 unchanged); extension 0.39.0,

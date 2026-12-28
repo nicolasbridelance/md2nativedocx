@@ -30437,7 +30437,7 @@ function accentOf(style3, label, index) {
   if (label === "parChTrans1D2")
     return accentOf(style3, "node1", 0);
   if (profileOf(style3).palette === "single")
-    return label === "node2" ? "accent2" : "accent1";
+    return "accent1";
   const cycle = label === "node2" ? CHILD_ACCENT_CYCLE : ACCENT_CYCLE;
   return cycle[index % cycle.length];
 }
@@ -30477,7 +30477,7 @@ function buildStyleXml(style3, uniqueId, labels) {
   }).join("");
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:styleDef xmlns:dgm="${DGM_NS}" xmlns:a="${A_NS}" uniqueId="${uniqueId}" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="simple" pri="10100"/></dgm:catLst>` + defs + "</dgm:styleDef>";
 }
-var STYLE_PROFILES, SMARTART_STYLES, DGM_NS, A_NS, ACCENT_CYCLE, CHILD_ACCENT_CYCLE, clr, CONN_STYLE_DEF, CARD_COLORS_DEF, CARD_STYLE_DEF;
+var STYLE_PROFILES, DEFAULT_SMARTART_STYLE, SMARTART_STYLES, DGM_NS, A_NS, ACCENT_CYCLE, CHILD_ACCENT_CYCLE, clr, CONN_STYLE_DEF, CARD_COLORS_DEF, CARD_STYLE_DEF;
 var init_styles = __esm({
   "packages/core/dist/smartart/styles.js"() {
     "use strict";
@@ -30490,6 +30490,7 @@ var init_styles = __esm({
       "colorful-moderate": { palette: "colorful", lnIdx: 2, fillIdx: 2, effectIdx: 1, lineW: 19050 },
       intense: { palette: "colorful", lnIdx: 2, fillIdx: 3, effectIdx: 2, lineW: 25400 }
     };
+    DEFAULT_SMARTART_STYLE = "subtle";
     SMARTART_STYLES = Object.keys(STYLE_PROFILES);
     DGM_NS = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
     A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -31261,8 +31262,8 @@ var init_tree = __esm({
     TREE_LAYOUT_XML_LR = withConnPts(TREE_LAYOUT_XML, "rCtr", "lCtr").replace(`uniqueId="${TREE_LAYOUT_URN}"`, `uniqueId="${TREE_LAYOUT_LR_URN}"`).replace('<dgm:constr type="w" for="ch" forName="level1Main" refType="w"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h" fact="0.35"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h" fact="0.55"/><dgm:constr type="t" for="ch" forName="level1Children" refType="h" fact="0.45"/><dgm:constr type="l" for="ch" forName="level1Children" val="0"/>', '<dgm:constr type="w" for="ch" forName="level1Main" refType="w" fact="0.35"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w" fact="0.55"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h"/><dgm:constr type="t" for="ch" forName="level1Children" val="0"/><dgm:constr type="l" for="ch" forName="level1Children" refType="w" fact="0.45"/>').replace('<dgm:layoutNode name="level1Children"><dgm:alg type="lin"/><dgm:shape/>', '<dgm:layoutNode name="level1Children"><dgm:alg type="lin"><dgm:param type="linDir" val="fromT"/></dgm:alg><dgm:shape/>');
     TREE_LAYOUT_XML_BT = withConnPts(TREE_LAYOUT_XML, "tCtr", "bCtr").replace(`uniqueId="${TREE_LAYOUT_URN}"`, `uniqueId="${TREE_LAYOUT_BT_URN}"`).replace('<dgm:constr type="w" for="ch" forName="level1Main" refType="w"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h" fact="0.35"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h" fact="0.55"/><dgm:constr type="t" for="ch" forName="level1Children" refType="h" fact="0.45"/><dgm:constr type="l" for="ch" forName="level1Children" val="0"/>', '<dgm:constr type="w" for="ch" forName="level1Main" refType="w"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h" fact="0.35"/><dgm:constr type="t" for="ch" forName="level1Main" refType="h" fact="0.65"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h" fact="0.55"/><dgm:constr type="t" for="ch" forName="level1Children" val="0"/><dgm:constr type="l" for="ch" forName="level1Children" val="0"/>');
     TREE_LAYOUT_XML_RL = withConnPts(TREE_LAYOUT_XML_LR, "lCtr", "rCtr").replace(`uniqueId="${TREE_LAYOUT_LR_URN}"`, `uniqueId="${TREE_LAYOUT_RL_URN}"`).replace('<dgm:constr type="w" for="ch" forName="level1Main" refType="w" fact="0.35"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w" fact="0.55"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h"/><dgm:constr type="t" for="ch" forName="level1Children" val="0"/><dgm:constr type="l" for="ch" forName="level1Children" refType="w" fact="0.45"/>', '<dgm:constr type="w" for="ch" forName="level1Main" refType="w" fact="0.35"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" refType="w" fact="0.65"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w" fact="0.55"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h"/><dgm:constr type="t" for="ch" forName="level1Children" val="0"/><dgm:constr type="l" for="ch" forName="level1Children" val="0"/>');
-    TREE_COLORS_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:colorsDef xmlns:dgm="${DGM_NS3}" xmlns:a="${A_NS3}" uniqueId="urn:md2nativedocx/smartart-colors/tree1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="mainScheme" pri="1"/></dgm:catLst><dgm:styleLbl name="node1"><dgm:fillClrLst><a:schemeClr val="accent1"/></dgm:fillClrLst><dgm:linClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl><dgm:styleLbl name="node2"><dgm:fillClrLst><a:schemeClr val="accent2"/></dgm:fillClrLst><dgm:linClrLst><a:schemeClr val="accent2"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl>` + connColorsDef("simple") + "</dgm:colorsDef>";
-    TREE_STYLE_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:styleDef xmlns:dgm="${DGM_NS3}" xmlns:a="${A_NS3}" uniqueId="urn:md2nativedocx/smartart-quickstyle/tree1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="simple" pri="1"/></dgm:catLst><dgm:styleLbl name="node1"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dgm:style></dgm:styleLbl><dgm:styleLbl name="node2"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent2"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent2"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent2"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dgm:style></dgm:styleLbl>` + CONN_STYLE_DEF + "</dgm:styleDef>";
+    TREE_COLORS_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:colorsDef xmlns:dgm="${DGM_NS3}" xmlns:a="${A_NS3}" uniqueId="urn:md2nativedocx/smartart-colors/tree1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="mainScheme" pri="1"/></dgm:catLst><dgm:styleLbl name="node1"><dgm:fillClrLst><a:schemeClr val="accent1"/></dgm:fillClrLst><dgm:linClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl><dgm:styleLbl name="node2"><dgm:fillClrLst><a:schemeClr val="accent1"/></dgm:fillClrLst><dgm:linClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl>` + connColorsDef("simple") + "</dgm:colorsDef>";
+    TREE_STYLE_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:styleDef xmlns:dgm="${DGM_NS3}" xmlns:a="${A_NS3}" uniqueId="urn:md2nativedocx/smartart-quickstyle/tree1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="simple" pri="1"/></dgm:catLst><dgm:styleLbl name="node1"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dgm:style></dgm:styleLbl><dgm:styleLbl name="node2"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dgm:style></dgm:styleLbl>` + CONN_STYLE_DEF + "</dgm:styleDef>";
     TREE_LAYOUT_BY_DIRECTION = {
       TD: { layoutXml: TREE_LAYOUT_XML, layoutUrn: TREE_LAYOUT_URN },
       LR: { layoutXml: TREE_LAYOUT_XML_LR, layoutUrn: TREE_LAYOUT_LR_URN },
@@ -42505,7 +42506,7 @@ function renderDiagram(source, options = {}) {
         return null;
       const id = newPartId();
       try {
-        const style3 = options.smartArtStyle && SMARTART_STYLES.includes(options.smartArtStyle) ? options.smartArtStyle : "colorful";
+        const style3 = options.smartArtStyle && SMARTART_STYLES.includes(options.smartArtStyle) ? options.smartArtStyle : DEFAULT_SMARTART_STYLE;
         const drawing = options.smartArtDrawing !== false;
         let generated = generate({ drawing, style: style3 });
         if (!generated)
@@ -49639,6 +49640,117 @@ function connectorSvg(f, prst, prstGeom, custGeom, spPr, ctx) {
   const d = `M${n(first2.x)} ${n(first2.y)}${rest.map((q) => `L${n(q.x)} ${n(q.y)}`).join("")}`;
   return `<g transform="${SCALE}"><path d="${d}" fill="none" stroke-linejoin="round" ${p.stroke}/></g>`;
 }
+function charTwips(char, code) {
+  if (code >= 11904) return 220;
+  if (NARROW.test(char)) return 76;
+  if (WIDE.test(char)) return 200;
+  return /^[A-Z]$/.test(char) ? 146 : 124;
+}
+function collectText(node3, text2) {
+  if (Array.isArray(node3)) return node3.every((item) => collectText(item, text2));
+  if (node3 === null || typeof node3 !== "object") return true;
+  if (NOT_TEXT.has(node3.t)) return false;
+  if (node3.t === "Note") return true;
+  if (node3.t === "Str") text2.push(node3.c);
+  else if (node3.t === "Code" || node3.t === "Math") text2.push(node3.c[1]);
+  else if (node3.t === "Space" || node3.t === "SoftBreak") text2.push(" ");
+  else if (node3.t === "LineBreak") text2.push("\n");
+  else {
+    if (node3.t === "Para" || node3.t === "Plain") text2.push("\n");
+    return collectText(node3.c, text2);
+  }
+  return true;
+}
+function measureCell(contents2) {
+  const text2 = [];
+  if (!collectText(contents2, text2)) return null;
+  let word = 0;
+  let line2 = 0;
+  let widestWord = 0;
+  let widestLine = 0;
+  for (const char of text2.join("")) {
+    if (char === "\n") {
+      word = 0;
+      line2 = 0;
+      continue;
+    }
+    const code = (
+      /** @type {number} */
+      char.codePointAt(0)
+    );
+    const width = charTwips(char, code);
+    line2 += width;
+    word = char === " " ? 0 : code >= 11904 ? width : word + width;
+    widestWord = Math.max(widestWord, word);
+    widestLine = Math.max(widestLine, line2);
+    if (char === "-") word = 0;
+  }
+  return { word: widestWord, line: widestLine };
+}
+function measureRows(rows, words, lines5, weight) {
+  if (!Array.isArray(rows)) return true;
+  const taken = [];
+  for (const row of rows) {
+    let col2 = 0;
+    for (const cell of row[1]) {
+      while ((taken[col2] ?? 0) > 0) col2 += 1;
+      const [, , rowSpan, colSpan, contents2] = cell;
+      const size3 = measureCell(contents2);
+      if (size3 === null) return false;
+      if (colSpan === 1 && col2 < words.length) {
+        words[col2] = Math.max(words[col2], size3.word * weight);
+        lines5[col2] = Math.max(lines5[col2], size3.line * weight);
+      }
+      for (let k = col2; k < col2 + colSpan; k++) taken[k] = rowSpan;
+      col2 += colSpan;
+    }
+    for (let k = 0; k < taken.length; k++) if (taken[k]) taken[k] -= 1;
+  }
+  return true;
+}
+function contentWidths(table, widths, room) {
+  const [, , , head, bodies, foot] = table;
+  if (widths.length < 2) return null;
+  const total = widths.some((width) => width === void 0) ? 1 : widths.reduce((all, width) => all + Number(width), 0);
+  room *= total;
+  const words = widths.map(() => 0);
+  const lines5 = widths.map(() => 0);
+  if (!measureRows(head?.[1], words, lines5, HEADER_WEIGHT)) return null;
+  for (const body2 of bodies ?? []) {
+    if (!measureRows(body2[2], words, lines5, HEADER_WEIGHT) || !measureRows(body2[3], words, lines5, 1)) return null;
+  }
+  if (!measureRows(foot?.[1], words, lines5, 1)) return null;
+  const floors = words.map((word) => Math.min(word + CELL_MARGINS, 0.4 * room) / room);
+  const wanted = lines5.map((line2, k) => Math.max((line2 + CELL_MARGINS) / room, floors[k]));
+  const sum = (values) => values.reduce((all, value) => all + value, 0);
+  const uneven = widths.every((width) => width !== void 0) && widths.some((width) => Math.abs(Number(width) - Number(widths[0])) > 1e-6);
+  const given = (
+    /** @type {number[]} */
+    uneven ? widths.map((width) => Number(width) / total) : []
+  );
+  let out;
+  if (given.length > 0) {
+    const spare = sum(given.map((width, k) => Math.max(width - floors[k], 0)));
+    const short = sum(given.map((width, k) => Math.max(floors[k] - width, 0)));
+    if (short === 0 || short > spare) return null;
+    out = given.map((width, k) => width < floors[k] ? floors[k] : width - (width - floors[k]) * short / spare);
+  } else if (sum(floors) >= 1) {
+    out = floors.map((floor) => floor / sum(floors));
+  } else if (sum(wanted) <= 1) {
+    out = wanted.map((width) => width / sum(wanted));
+  } else {
+    const capped = (level) => wanted.map((width, k) => Math.min(width, Math.max(level, floors[k])));
+    let low = 0;
+    let high = 1;
+    for (let i = 0; i < 40; i++) {
+      const level = (low + high) / 2;
+      if (sum(capped(level)) > 1) high = level;
+      else low = level;
+    }
+    out = capped(low);
+  }
+  return out.map((width) => Math.floor(width * total * 1e4) / 1e4);
+}
 function diagramSource(language, text2) {
   if (!language || !DIAGRAM_LANGUAGES2.has(language)) return null;
   if (language !== "mermaid" && !/^\s*@start/.test(text2)) return `@startuml
@@ -49707,7 +49819,17 @@ function replaceDiagramBlocks(ast, render, docxTextWidth) {
     }
     if (node3.t === "Table" && Array.isArray(node3.c)) {
       const [, caption, colspecs, head, bodies, foot] = node3.c;
-      const widths = Array.isArray(colspecs) ? colspecs.map(columnWidth) : [];
+      let widths = Array.isArray(colspecs) ? colspecs.map(columnWidth) : [];
+      if (docxTextWidth !== void 0) {
+        const room = Math.max((docxTextWidth * (share ?? 1) - depth * LIST_INDENT_EMU) / 635, 1440);
+        const fitted = contentWidths(node3.c, widths, room);
+        if (fitted) {
+          fitted.forEach((width, k) => {
+            colspecs[k][1] = { t: "ColWidth", c: width };
+          });
+          widths = fitted;
+        }
+      }
       const scale3 = docxTextWidth === void 0 ? 1 : listTableScale(widths, depth, share, docxTextWidth);
       if (scale3 < 1) {
         widths.forEach((width, k) => {
@@ -50287,7 +50409,7 @@ ${section.text}${close}
     }
   };
 }
-var ClipboardConversionError, ENTITY, PathBuilder, DEG2, ANGLE, PRESETS2, DRAWN_PRESETS, nameStartChar, nameChar, nameRegexp, regexName, isName, DANGEROUS_PROPERTY_NAMES, criticalProperties, defaultOptions, doubleQuote, singleQuote, CURRENCY, XML, COMMON_HTML, ENTITY_ACTION, SPECIAL_CHARS, LIMIT_TIER_EXTERNAL, LIMIT_TIER_BASE, LIMIT_TIER_ALL, NCR_LEVEL, XML10_ALLOWED_C0, EntityDecoder, defaultOnDangerousProperty, defaultOptions2, buildOptions, METADATA_SYMBOL, XmlNode, nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, nameStartCharAscii, nameCharAscii, regexesAscii, getRegexes, qName, DocTypeReader, skipWhitespace, SCRIPT_ZEROS, NOT_DIGIT, HIGH_MAP, LOW_MAX, LOW_MIN, TABLE_OFFSET, TABLE_SIZE, TABLE, CHAR_0, CHAR_9, CHAR_MINUS, MINUS_SET, anynum_default, hexRegex, binRegex, octRegex, numRegex, consider, eNotationRegx, Expression, ExpressionSet, MatcherView, Matcher, HTML_PATTERNS, html_default, XML_PATTERNS, xml_default, SVG_PATTERNS, svg_default, SQL_PATTERNS, sql_default, SHELL_PATTERNS, shell_default, REDOS_PATTERNS, redos_default, sep4, NOSQL_PATTERNS, nosql_default, LOG_PATTERNS, log_default, SQL_STRICT_EXTRA, SQL_STRICT_PATTERNS, sql_strict_default, NAMED, ENTITY_RE, VALID_CONTEXTS, OrderedObjParser, attrsRegx, parseXml, METADATA_SYMBOL2, XMLParser, ATTR_KEY, ATTR_PREFIX, parser, EMU_PER_UNIT, HEX6, HEX62, FONT_NAME, ALIGN, EMU_PER_PT4, VML_SPACE, ID_PREFIX2, DASH, ARROW5, ARROW_WIDTH, ARROW_LENGTH, NO_SPACING_STYLE, REFERENCE_THEME, ALIASES, PRESET, HEX63, PX_PER_UNIT, SCALE, EMU_PER_PT22, ID_PREFIX22, FONT_NAME2, DASH2, ARROW22, ARROW_SIZE, ARROW_MIN_WIDTH, ALIGN2, DIAGRAM_LANGUAGES2, CELL_MARGINS_EMU, LIST_INDENT_EMU, TABLE_CSS, CAPTION_CSS, WORD_PAGE_BREAK, UUID_SOURCE2, UUID_RE2, LANGUAGE_TAG3, RTL_LANGUAGES2, RTL_SCRIPTS2, EXTENDED_PICTOGRAPHIC_RE2, GRAPHEME_SEGMENTER2, SECTPR_INNER2, SECTPR_ONLY_PARA2, SETTINGS_AFTER_UPDATE_FIELDS2, SMARTART_PLACEHOLDER_RE2, PLACEHOLDER_RE2, DELIMITERS2, FIRST_MARK2, mark2, ANY_MARK2, CONSTRUCT2, BLANK_LINE2, ANY_FENCE4, ANY_FENCE22, QUARTO_DIAGRAM_OPEN2, ANY_FENCE32, OPEN_MERMAID2, HEADER_FOOTER_KEYS2, PAGE_SIZES_TWIPS2, DEFAULT_PAGE_SIZE2, HEADING_ROOM_EMU3, LANDSCAPE_ROOM_EMU2, MAX_DRAWIO_FILE_BYTES, CRC_TABLE2, WORD_FILE_LIMITS2, MB3, PICTURE_LIMITS2, PIXELS, HEADER_LINE, ANY_FENCE42, MISTYPED_OPEN, MISTYPED_CLOSE, ATTR_PREFIX2, parser2, XML_DECL2, NS_A, NS_R, NS_P, REL_BASE2, EMPTY_TREE_HEAD, ROOT_RELS_XML, PRES_PROPS_XML, VIEW_PROPS_XML, TABLE_STYLES_XML, SLIDE_RELS_XML, SLIDE_MASTER_XML, SLIDE_MASTER_RELS_XML, SLIDE_LAYOUT_XML, SLIDE_LAYOUT_RELS_XML, FILL_LIST, THEME_XML, DOCX_TEXT_WIDTH_DEFAULT_EMU, ODT_DRAWING_EXTENT, CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, PAGE_BREAKS_FILTER, FENCE, DIV_OPEN, DIV_CLOSE, ATX, SETEXT, NOTE_DEFINITION, LINK_DEFINITION, TITLE_FIELDS, TITLE_TEMPLATE_NAME, TITLE_TEMPLATE, Generations, preview_default;
+var ClipboardConversionError, ENTITY, PathBuilder, DEG2, ANGLE, PRESETS2, DRAWN_PRESETS, nameStartChar, nameChar, nameRegexp, regexName, isName, DANGEROUS_PROPERTY_NAMES, criticalProperties, defaultOptions, doubleQuote, singleQuote, CURRENCY, XML, COMMON_HTML, ENTITY_ACTION, SPECIAL_CHARS, LIMIT_TIER_EXTERNAL, LIMIT_TIER_BASE, LIMIT_TIER_ALL, NCR_LEVEL, XML10_ALLOWED_C0, EntityDecoder, defaultOnDangerousProperty, defaultOptions2, buildOptions, METADATA_SYMBOL, XmlNode, nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, nameStartCharAscii, nameCharAscii, regexesAscii, getRegexes, qName, DocTypeReader, skipWhitespace, SCRIPT_ZEROS, NOT_DIGIT, HIGH_MAP, LOW_MAX, LOW_MIN, TABLE_OFFSET, TABLE_SIZE, TABLE, CHAR_0, CHAR_9, CHAR_MINUS, MINUS_SET, anynum_default, hexRegex, binRegex, octRegex, numRegex, consider, eNotationRegx, Expression, ExpressionSet, MatcherView, Matcher, HTML_PATTERNS, html_default, XML_PATTERNS, xml_default, SVG_PATTERNS, svg_default, SQL_PATTERNS, sql_default, SHELL_PATTERNS, shell_default, REDOS_PATTERNS, redos_default, sep4, NOSQL_PATTERNS, nosql_default, LOG_PATTERNS, log_default, SQL_STRICT_EXTRA, SQL_STRICT_PATTERNS, sql_strict_default, NAMED, ENTITY_RE, VALID_CONTEXTS, OrderedObjParser, attrsRegx, parseXml, METADATA_SYMBOL2, XMLParser, ATTR_KEY, ATTR_PREFIX, parser, EMU_PER_UNIT, HEX6, HEX62, FONT_NAME, ALIGN, EMU_PER_PT4, VML_SPACE, ID_PREFIX2, DASH, ARROW5, ARROW_WIDTH, ARROW_LENGTH, NO_SPACING_STYLE, REFERENCE_THEME, ALIASES, PRESET, HEX63, PX_PER_UNIT, SCALE, EMU_PER_PT22, ID_PREFIX22, FONT_NAME2, DASH2, ARROW22, ARROW_SIZE, ARROW_MIN_WIDTH, ALIGN2, CELL_MARGINS, NARROW, WIDE, NOT_TEXT, HEADER_WEIGHT, DIAGRAM_LANGUAGES2, CELL_MARGINS_EMU, LIST_INDENT_EMU, TABLE_CSS, CAPTION_CSS, WORD_PAGE_BREAK, UUID_SOURCE2, UUID_RE2, LANGUAGE_TAG3, RTL_LANGUAGES2, RTL_SCRIPTS2, EXTENDED_PICTOGRAPHIC_RE2, GRAPHEME_SEGMENTER2, SECTPR_INNER2, SECTPR_ONLY_PARA2, SETTINGS_AFTER_UPDATE_FIELDS2, SMARTART_PLACEHOLDER_RE2, PLACEHOLDER_RE2, DELIMITERS2, FIRST_MARK2, mark2, ANY_MARK2, CONSTRUCT2, BLANK_LINE2, ANY_FENCE4, ANY_FENCE22, QUARTO_DIAGRAM_OPEN2, ANY_FENCE32, OPEN_MERMAID2, HEADER_FOOTER_KEYS2, PAGE_SIZES_TWIPS2, DEFAULT_PAGE_SIZE2, HEADING_ROOM_EMU3, LANDSCAPE_ROOM_EMU2, MAX_DRAWIO_FILE_BYTES, CRC_TABLE2, WORD_FILE_LIMITS2, MB3, PICTURE_LIMITS2, PIXELS, HEADER_LINE, ANY_FENCE42, MISTYPED_OPEN, MISTYPED_CLOSE, ATTR_PREFIX2, parser2, XML_DECL2, NS_A, NS_R, NS_P, REL_BASE2, EMPTY_TREE_HEAD, ROOT_RELS_XML, PRES_PROPS_XML, VIEW_PROPS_XML, TABLE_STYLES_XML, SLIDE_RELS_XML, SLIDE_MASTER_XML, SLIDE_MASTER_RELS_XML, SLIDE_LAYOUT_XML, SLIDE_LAYOUT_RELS_XML, FILL_LIST, THEME_XML, DOCX_TEXT_WIDTH_DEFAULT_EMU, ODT_DRAWING_EXTENT, CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, PAGE_BREAKS_FILTER, FENCE, DIV_OPEN, DIV_CLOSE, ATX, SETEXT, NOTE_DEFINITION, LINK_DEFINITION, TITLE_FIELDS, TITLE_TEMPLATE_NAME, TITLE_TEMPLATE, Generations, preview_default;
 var init_pdf_engine = __esm({
   "packages/cli/dist/pdf-engine.mjs"() {
     init_dist();
@@ -53566,6 +53688,11 @@ var init_pdf_engine = __esm({
     ARROW_SIZE = { sm: 2, med: 3, lg: 5 };
     ARROW_MIN_WIDTH = 200;
     ALIGN2 = { l: "left", ctr: "center", r: "right", just: "justify" };
+    CELL_MARGINS = 2 * 108;
+    NARROW = /^[iljtfI.,;:'|!()[\] ]$/;
+    WIDE = /^[mwMW%@]$/;
+    NOT_TEXT = /* @__PURE__ */ new Set(["CodeBlock", "RawBlock", "Table", "Figure", "Image"]);
+    HEADER_WEIGHT = 1.08;
     DIAGRAM_LANGUAGES2 = /* @__PURE__ */ new Set(["mermaid", "plantuml", "puml"]);
     CELL_MARGINS_EMU = 2 * 108 * 635;
     LIST_INDENT_EMU = 720 * 635;
@@ -59327,6 +59454,12 @@ function landscapeSettings(options, layout2) {
 function pandocMissingMessage(bin) {
   return `Pandoc failed (exit ENOENT): ${bin} was not found; install Pandoc 3.1.3 or later (https://pandoc.org/installing.html), or set MD2NATIVEDOCX_PANDOC_BIN`;
 }
+function pandocFailureMessage(bin, args, code) {
+  if (code === "ENOENT") return pandocMissingMessage(bin);
+  const message = `Pandoc failed (exit ${code ?? "?"})`;
+  if (code !== 97 || !args.includes("--sandbox")) return message;
+  return `${message}: this Pandoc cannot write a document in sandbox mode, because its package (Debian's or Ubuntu's) keeps its data files outside the program; install the official release (https://pandoc.org/installing.html), or set MD2NATIVEDOCX_PANDOC_BIN to it`;
+}
 function runPandoc(bin, args, { cwd, env, timeoutMs }) {
   return new Promise((resolvePromise, reject) => {
     const execOptions = { cwd, env, maxBuffer: 64 * 1024 * 1024, timeout: timeoutMs ?? 0 };
@@ -59336,8 +59469,7 @@ function runPandoc(bin, args, { cwd, env, timeoutMs }) {
           reject(new ConversionError(`Pandoc timed out after ${timeoutMs} ms`, { stage: "pandoc", pandocStderr: stderr ?? "", cause: err }));
           return;
         }
-        const message = err.code === "ENOENT" ? pandocMissingMessage(bin) : `Pandoc failed (exit ${err.code ?? "?"})`;
-        reject(new ConversionError(message, { stage: "pandoc", pandocStderr: stderr ?? "", cause: err }));
+        reject(new ConversionError(pandocFailureMessage(bin, args, err.code), { stage: "pandoc", pandocStderr: stderr ?? "", cause: err }));
       } else {
         resolvePromise(stderr ?? "");
       }
