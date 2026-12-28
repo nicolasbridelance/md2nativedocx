@@ -831,15 +831,14 @@ async function saveAsMarkdown(allowLarge = false) {
 /**
  * Writes the Markdown to a file. The system's Save As dialog where the pane has it (`showSaveFilePicker`:
  * Word for Windows, verified 2026-12-05 in 16.0.20625); it needs the click that started the save to be
- * recent, so after a long conversion (the engine's first download) one more click asks for it. Elsewhere a
- * download; and where the pane cannot even download, the Markdown to copy by hand. Never "Saved" for a
+ * recent, so after a long conversion (the engine's first download) one more click asks for it. Elsewhere
+ * (Word on the web, where the pane is a frame of another site and Chromium refuses it the dialog) a download; and where the pane cannot even download, the Markdown to copy by hand. Never "Saved" for a
  * file that was not written.
  * @param {string} markdown
  * @param {string} name
  */
 async function writeMarkdownFile(markdown, name) {
-  const picker = /** @type {any} */ (window).showSaveFilePicker;
-  if (typeof picker === 'function') {
+  if (canChooseFile()) {
     if (navigator.userActivation && !navigator.userActivation.isActive) {
       showCard('info', t.saveChoose, { actions: [{ label: t.verbs.save.button, run: () => void pickAndWrite(markdown, name) }] });
       return;
@@ -858,6 +857,16 @@ async function writeMarkdownFile(markdown, name) {
     return;
   }
   showByHand(markdown, t.documentOutLabel, t.saveByHand);
+}
+
+/**
+ * Whether the pane may open the Save As dialog. Chromium has the function in every frame but refuses the call in a
+ * frame inside another site's page, as the pane is in Word on the web (seen in Chrome, 2026-12-28).
+ * `ancestorOrigins` exists wherever the function does.
+ */
+function canChooseFile() {
+  return typeof (/** @type {any} */ (window).showSaveFilePicker) === 'function'
+    && [...(location.ancestorOrigins ?? [])].every((origin) => origin === location.origin);
 }
 
 /** The Save As dialog is open: Chromium refuses a second one, so a double click must not ask for it. */

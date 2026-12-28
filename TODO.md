@@ -47,6 +47,9 @@ après l'add-in, viser **tout le champ entre Markdown et Word**, pas seulement l
      (« colorful » signalé « contraste dur à lire », comme un SmartArt fait dans Word) : garder, passer à
      un style d'une couleur foncée (`accent1`), ou ne garder que des accents foncés.
    - Restes mineurs :
+     - [ ] « Tout copier » (volet) copie le Markdown en direct, qui ne lit pas les sources gardées (ADR 0018) : un
+           diagramme que ses formes ne redonnent pas (séquence…) y devient `[drawing: …]`, alors qu'« Enregistrer
+           en .md » le rend (vu dans Word sur le web le 2026-12-28 ; toutes plateformes) ;
      - [ ] flowchart rendu en Mermaid : à voir en vrais clics, et avec un connecteur attaché à la main
            (`BeginConnect` refuse par COM) ; stade dessiné en arrondi (`PRST_BY_SHAPE` n'écrit pas
            `adj` 50000) : le corriger change le rendu, donc round Word et baselines ;

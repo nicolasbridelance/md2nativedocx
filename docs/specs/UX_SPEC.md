@@ -327,8 +327,8 @@ trop longtemps pour que le geste compte encore (premier téléchargement du mote
 clic de plus (« Le Markdown est prêt… »). Nom proposé : celui du document, en `.md` ; « Document.md » pour
 un document jamais enregistré. Boîte annulée : « Rien n'a été enregistré. » La boîte est celle de Windows
 (`showSaveFilePicker` de WebView2) ; elle refuse les dossiers système comme `AppData`, comme Edge. Là où
-le volet n'a pas cette boîte (Word pour Mac, Word sur le web dans Firefox ou Safari), un téléchargement,
-puis, s'il n'y en a pas non plus, le Markdown à copier à la main : non essayé sur ces plateformes.
+le volet n'a pas cette boîte (Word pour Mac ; Word sur le web, où Chromium la refuse au volet, cadre d'un autre
+site, et où Firefox et Safari ne l'ont pas), un téléchargement, puis, s'il n'y en a pas non plus, le Markdown à copier à la main : non essayé sur ces plateformes.
 
 Règles :
 
