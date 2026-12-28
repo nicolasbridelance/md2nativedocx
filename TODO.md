@@ -1167,7 +1167,13 @@ Un seul essai, par le connecteur : le menu Export de l'interface, ChatGPT, Gemin
         ou à dire dans `SKILL.md`, sans affaiblir le bac à sable ;
   - [ ] schéma `LR` à 6 pt et trop haut en `TD` pour tenir dans la page : à guider dans `SKILL.md` ou à corriger dans le moteur ;
   - [ ] l'aperçu de ChatGPT laisse un blanc à la place des formes : chercher si un repli dans le `.docx` l'éviterait ;
-  - [ ] import comme skill personnel (*Plugins*, *Skills*, *Importer depuis votre ordinateur*, proposé en offre Plus) : pas essayé.
+  - [x] import comme skill personnel (*Plugins*, *Skills*, *Importer depuis votre ordinateur*), le 2026-12-28, offre Plus : accepté.
+        Même demande sans nommer le skill : ignoré en chat éphémère (absent de sa liste de skills), **utilisé de lui-même en chat
+        normal** (source Mermaid dans `customXml/`, 4 connecteurs attachés). Essai biaisé : la mémoire du compte connaît
+        md2nativedocx et le modèle n'était pas le même ;
+  - [ ] refaire cet essai sur un compte neutre, avant toute communication ;
+  - [ ] proposer l'archive du skill au téléchargement (version GitHub, page du site avec les étapes pour ChatGPT et Claude) :
+        sans annuaire, son nombre de téléchargements sur GitHub est la seule mesure, et elle ne trace personne.
 - [ ] **Taille d'un seul schéma** : au second essai, Claude a encore modifié le `.docx` à la main, pour un camembert moins haut que
       les autres schémas et des libellés plus grands. `MD2NATIVEDOCX_MAX_DRAWING_CY` vaut pour tous les schémas à la fois :
       étudier une hauteur par schéma, écrite dans le Markdown.
