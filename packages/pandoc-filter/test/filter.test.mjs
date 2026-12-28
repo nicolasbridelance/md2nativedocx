@@ -166,6 +166,20 @@ test('pandoc filter converts a ```plantuml sequence block, with or without @star
 const WIDE_FLOWCHART = ['```mermaid', 'flowchart LR', '  A --> B', '  B --> C', '  C --> D', '  D --> E', '```'];
 
 /** A grid table whose first column takes 18/72 = 0.25 of the text width, the diagram in its first cell. */
+test('table columns: equal dashes give each column the room its text needs, uneven dashes are kept', () => {
+  const grid = (markdown) => {
+    const xml = runPandocWithEnv(markdown, {});
+    const widths = [...xml.matchAll(/<w:gridCol w:w="(\d+)"/g)].map((m) => Number(m[1]));
+    const total = widths.reduce((sum, width) => sum + width, 0);
+    return widths.map((width) => width / total);
+  };
+  const long = 'a sentence that goes on and on, well past the width of one line of the page, to be wrapped';
+  const [number, action, comment] = grid(`| N | Action | Comment |\n|---|---|---|\n| 1 | Backup | ${long} |\n`);
+  assert.ok(number < 0.06 && action < 0.15 && comment > 0.75, `${number} ${action} ${comment}`);
+  const [first] = grid(`| N | Comment |\n|----|------|\n| 1 | ${long} |\n`);
+  assert.ok(Math.abs(first - 0.4) < 0.01, String(first));
+});
+
 function gridTableWith(firstCell) {
   const pad = (text, n) => text.padEnd(n, ' ');
   const rows = firstCell.map((line, i) => `| ${pad(line, 15)} | ${pad(i === 0 ? 'Notes' : '', 51)} |`);

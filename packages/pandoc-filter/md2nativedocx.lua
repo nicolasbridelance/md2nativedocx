@@ -207,6 +207,136 @@ local LIST_INDENT = 720
 local CELL_MARGINS = 2 * 108
 local TEXT_WIDTH = (tonumber(os.getenv('MD2NATIVEDOCX_TEXT_WIDTH_CX') or '') or 5943600) / 635
 
+-- Column widths by content, in a .docx. A pipe table gets widths in proportion to the dashes of its `|---|` line
+-- (TABLE_WIDTH_ARGS in packages/cli/src/convert.mjs): with the same dashes everywhere, which ask for nothing, Word
+-- wraps a long cell next to a half empty column. Here a table with equal columns, or without widths, keeps its
+-- width (the text width by default), each column with the room its text needs, the longest ones sharing what is left. A table with uneven widths
+-- keeps them, except a column too narrow for its longest word, which Word would cut in the middle. A table holding a diagram, a picture, code or another table is left as it is. Widths are estimated for
+-- the 11 pt body font. packages/web/src/table-widths.mjs computes the same: keep the two in step.
+local NARROW = "^[iljtfI.,;:'|!()%[%] ]$"
+
+local function char_twips(char, code)
+  if code >= 0x2E80 then return 220 end
+  if char:match(NARROW) then return 76 end
+  if char:match('^[mwMW%%@]$') then return 200 end
+  if char:match('^%u$') then return 146 end
+  return 124
+end
+
+-- The widest word and the widest line of one cell, in twips; nil when it holds something other than text.
+local function measure_cell(cell)
+  local text = {}
+  local plain = true
+  local function add(value) return function() text[#text + 1] = value end end
+  local function add_text(el) text[#text + 1] = el.text end
+  local function other() plain = false end
+  cell.contents:walk({
+    traverse = 'topdown',
+    Para = add('\n'), Plain = add('\n'), LineBreak = add('\n'), Space = add(' '), SoftBreak = add(' '),
+    Str = add_text, Code = add_text, Math = add_text,
+    Note = function(note) return note, false end,
+    CodeBlock = other, RawBlock = other, Table = other, Figure = other, Image = other,
+  })
+  if not plain then return nil end
+  local word, line, widest_word, widest_line = 0, 0, 0, 0
+  for _, code in utf8.codes(table.concat(text)) do
+    local char = utf8.char(code)
+    if char == '\n' then
+      word, line = 0, 0
+    else
+      local width = char_twips(char, code)
+      line = line + width
+      -- Word breaks a line at a space, after a hyphen and between two ideographs.
+      word = (char == ' ' and 0) or (code >= 0x2E80 and width) or word + width
+      widest_word = math.max(widest_word, word)
+      widest_line = math.max(widest_line, line)
+      if char == '-' then word = 0 end
+    end
+  end
+  return widest_word, widest_line
+end
+
+-- `rows` measured into `words` and `lines`, by column. False when a cell holds something other than text.
+local function measure_rows(rows, words, lines, bold)
+  local taken = {}
+  for _, row in ipairs(rows) do
+    local col = 1
+    for _, cell in ipairs(row.cells) do
+      while (taken[col] or 0) > 0 do col = col + 1 end
+      local word, line = measure_cell(cell)
+      if not word then return false end
+      if cell.col_span == 1 and words[col] then
+        words[col] = math.max(words[col], word * bold)
+        lines[col] = math.max(lines[col], line * bold)
+      end
+      for k = col, col + cell.col_span - 1 do taken[k] = cell.row_span end
+      col = col + cell.col_span
+    end
+    for k, left in pairs(taken) do taken[k] = left - 1 end
+  end
+  return true
+end
+
+-- The new widths, shares of `room` (twips), or nil to leave the table alone. `widths` as in mark_rows, `count` columns.
+local function content_widths(tbl, widths, count, room)
+  if count < 2 then return nil end
+  local words, lines, total = {}, {}, 0
+  for k = 1, count do
+    words[k], lines[k] = 0, 0
+    total = total and widths[k] and total + widths[k]
+  end
+  total = total or 1
+  room = room * total
+  if not measure_rows(tbl.head.rows, words, lines, 1.08) then return nil end
+  for _, body in ipairs(tbl.bodies) do
+    if not measure_rows(body.head, words, lines, 1.08) or not measure_rows(body.body, words, lines, 1) then return nil end
+  end
+  if not measure_rows(tbl.foot.rows, words, lines, 1) then return nil end
+  local floors, given = 0, false
+  for k = 1, count do
+    -- One word never takes more than 40 % of the room: a long URL is cut rather than the other columns.
+    words[k] = math.min(words[k] + CELL_MARGINS, 0.4 * room) / room
+    lines[k] = math.max((lines[k] + CELL_MARGINS) / room, words[k])
+    floors = floors + words[k]
+    if widths[k] and widths[1] and math.abs(widths[k] - widths[1]) > 1e-6 then given = true end
+  end
+  for k = 1, count do
+    if not widths[k] then given = false end
+    widths[k] = widths[k] and widths[k] / total
+  end
+  local out = {}
+  if given then
+    local spare, short = 0, 0
+    for k = 1, count do
+      spare = spare + math.max(widths[k] - words[k], 0)
+      short = short + math.max(words[k] - widths[k], 0)
+    end
+    if short == 0 or short > spare then return nil end
+    for k = 1, count do
+      out[k] = widths[k] < words[k] and words[k] or widths[k] - (widths[k] - words[k]) * short / spare
+    end
+  elseif floors >= 1 then
+    for k = 1, count do out[k] = words[k] / floors end
+  else
+    local wanted = 0
+    for k = 1, count do wanted = wanted + lines[k] end
+    if wanted <= 1 then
+      for k = 1, count do out[k] = lines[k] / wanted end
+    else
+      -- The height `level` at which columns capped to it fill the room, by bisection.
+      local low, high = 0, 1
+      for _ = 1, 40 do
+        local level, sum = (low + high) / 2, 0
+        for k = 1, count do sum = sum + math.min(lines[k], math.max(level, words[k])) end
+        if sum > 1 then high = level else low = level end
+      end
+      for k = 1, count do out[k] = math.min(lines[k], math.max(low, words[k])) end
+    end
+  end
+  for k = 1, count do out[k] = math.floor(out[k] * total * 10000) / 10000 end
+  return out
+end
+
 local mark_cell_widths
 
 -- What to multiply the column widths of a table by so that it ends at the margin: 1 when it already fits. `widths` as in
@@ -264,6 +394,16 @@ mark_cell_widths = function(blocks, fraction, depth)
     elseif t == 'Table' then
       local widths = {}
       for k, spec in ipairs(block.colspecs) do widths[k] = spec[2] end
+      if FORMAT == 'docx' then
+        local room = math.max(TEXT_WIDTH * (fraction or 1) - depth * LIST_INDENT, 1440)
+        local fitted = content_widths(block, { table.unpack(widths, 1, #block.colspecs) }, #block.colspecs, room)
+        if fitted then
+          local colspecs = block.colspecs
+          for k, spec in ipairs(colspecs) do colspecs[k] = { spec[1], fitted[k] } end
+          block.colspecs = colspecs
+          widths = fitted
+        end
+      end
       local scale = list_table_scale(widths, depth, fraction)
       if scale < 1 then
         local colspecs = block.colspecs

@@ -5,6 +5,17 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Changed
+- **A more polished Word document**: tables have a tinted header row, thin rules and more room around the text; the
+  title is on the left, headings are bold and closer to their text; quotations have a rule and code a light background.
+  Your own Word template, accent colour and table header colour still apply.
+- **Table columns follow their text** in Word when the `|---|---|` line has equal dashes, and a column is never
+  narrower than its longest word. Uneven dashes still set the proportions.
+
+### Fixed
+- In sandbox mode, a Pandoc from Debian's or Ubuntu's package failed with a bare "exit 97": the message now says why
+  and what to install.
+
 ## [0.39.0] — 2026-12-28
 
 ### Added

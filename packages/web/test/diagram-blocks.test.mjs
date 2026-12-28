@@ -112,6 +112,28 @@ test('for a .docx, a table in a list item is narrowed by its indent, and a cell 
   assert.deepEqual(shares, [0.45, 0.5]);
 });
 
+test('for a .docx, equal columns get the room their text needs, uneven ones keep theirs unless a word would be cut', () => {
+  const cell = (text) => [['', [], []], { t: 'AlignDefault' }, 1, 1, [{ t: 'Plain', c: text.split(' ').flatMap((word, i) => (i ? [{ t: 'Space' }] : []).concat({ t: 'Str', c: word })) }]];
+  const widths = (columns, ...rows) => {
+    const table = {
+      t: 'Table',
+      c: [['', [], []], [null, []], columns.map((c) => [{ t: 'AlignDefault' }, c === null ? { t: 'ColWidthDefault' } : { t: 'ColWidth', c }]), [['', [], []], []],
+        [[['', [], []], 0, [], rows.map((row) => [['', [], []], row.map(cell)])]], [['', [], []], []]],
+    };
+    replaceDiagramBlocks({ blocks: [table] }, (_source, block) => block, 5943600);
+    return table.c[2].map((spec) => spec[1].c);
+  };
+  const long = 'a sentence that goes on and on, well past the width of one line of the page, to be wrapped';
+  const [number, action, comment] = widths([1 / 3, 1 / 3, 1 / 3], ['1', 'Backup', long]);
+  assert.ok(number < 0.06 && action < 0.15 && comment > 0.75, `${number} ${action} ${comment}`);
+  assert.deepEqual(widths([null, null, null], ['1', 'Backup', long]), [number, action, comment]);
+  assert.deepEqual(widths([0.4, 0.6], ['1', long]), [0.4, 0.6]);
+  const [word, rest] = widths([0.1, 0.9], ['Infrastructure', long]);
+  assert.ok(word > 0.17 && Math.abs(word + rest - 1) < 0.001, `${word} ${rest}`);
+  const half = widths([0.25, 0.25], ['1', long]);
+  assert.ok(half[0] < 0.1 && Math.abs(half[0] + half[1] - 0.5) < 0.001, half.join(' '));
+});
+
 test('cellDrawingWidth takes the cell margins off the column, never below a tenth of it', () => {
   assert.equal(cellDrawingWidth(5943600, 0.25), Math.round(5943600 * 0.25 - 2 * 108 * 635));
   assert.equal(cellDrawingWidth(5943600, 0.01), Math.round(5943600 * 0.01 / 10));

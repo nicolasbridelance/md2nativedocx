@@ -47,6 +47,8 @@ page (`.docx`): `headertext: ["Release process", "Internal"]` (left and right), 
 `page-numbering: "1 / 1"` ("Page 2 of 4"), `titlepage: true`; and `lof: true` / `lot: true` for lists of
 figures and tables.
 
+Tables: with equal dashes (`|---|---|`) each column gets the room its text needs; uneven dashes set the proportions.
+
 Equations: `$…$` in a sentence, `$$…$$` on its own line; they become Word equations.
 
 A page break (`.docx`) is this block, on its own between two blank lines; use it only where the user wants a new page
@@ -98,7 +100,7 @@ node "<folder of this SKILL.md>/cli/bin/md2nativedocx.mjs" report.md -o report.d
 | `--lang fr-FR` | document language when the front matter sets none |
 | `--no-smartart` | flowcharts as shapes, never SmartArt: for a document whose Word edits will be merged back (`--merge-into`) |
 | `--no-diagram-source` | the diagrams' text must not travel in the `.docx` (it is kept there, unseen, by default): a `%%` comment says more than the drawing |
-| `--sandbox` | the Markdown came from somewhere else: Pandoc then reads no image, file, URL or network share it names |
+| `--sandbox` | the Markdown came from somewhere else: Pandoc then reads no image, file, URL or network share it names. Exit 97 means the machine's Pandoc (Debian's or Ubuntu's package) cannot do it: say so, and convert without it only if the Markdown names no file or address, or the user agrees |
 
 Page and diagram size are environment variables, set in front of the command. When the document must hold in a given
 number of pages, use them instead of editing the `.docx` afterwards:

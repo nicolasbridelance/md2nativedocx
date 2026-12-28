@@ -6,6 +6,8 @@
  * Which blocks, and the `@startuml` rule, are the Lua filter's `CodeBlock` handler: keep the two in step.
  */
 
+import { contentWidths } from './table-widths.mjs';
+
 /** Code block languages that hold a diagram. */
 const DIAGRAM_LANGUAGES = new Set(['mermaid', 'plantuml', 'puml']);
 
@@ -79,8 +81,8 @@ function columnWidth(colspec) {
  *
  * @param {{ blocks: unknown[] }} ast Modified in place.
  * @param {(source: string, block: object, cellShare: number | undefined) => object} render
- * @param {number} [docxTextWidth] For a `.docx`, the page's text width in EMU: a table in a list item is then narrowed
- *   to the room its indent leaves.
+ * @param {number} [docxTextWidth] For a `.docx`, the page's text width in EMU: a table then gets columns as wide as
+ *   their text needs, and in a list item is narrowed to the room its indent leaves.
  * @returns {number} How many diagram blocks were found.
  */
 export function replaceDiagramBlocks(ast, render, docxTextWidth) {
@@ -140,7 +142,17 @@ export function replaceDiagramBlocks(ast, render, docxTextWidth) {
     if (node.t === 'Table' && Array.isArray(node.c)) {
       // [attr, caption, colspecs, head, bodies, foot]; the caption keeps the share around the table.
       const [, caption, colspecs, head, bodies, foot] = node.c;
-      const widths = Array.isArray(colspecs) ? colspecs.map(columnWidth) : [];
+      let widths = Array.isArray(colspecs) ? colspecs.map(columnWidth) : [];
+      if (docxTextWidth !== undefined) {
+        const room = Math.max((docxTextWidth * (share ?? 1) - depth * LIST_INDENT_EMU) / 635, 1440);
+        const fitted = contentWidths(node.c, widths, room);
+        if (fitted) {
+          fitted.forEach((width, k) => {
+            colspecs[k][1] = { t: 'ColWidth', c: width };
+          });
+          widths = fitted;
+        }
+      }
       const scale = docxTextWidth === undefined ? 1 : listTableScale(widths, depth, share, docxTextWidth);
       if (scale < 1) {
         widths.forEach((width, k) => {

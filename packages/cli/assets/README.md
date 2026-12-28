@@ -1,8 +1,9 @@
 # `reference.docx`
 
-Passed to Pandoc via `--reference-doc` so generated documents use Word's current default look
-(Aptos font scheme, the modern "Office" colour scheme, accent1 `#4472C4`, flat non-bold heading
-hierarchy, 11 pt body text with 1.08 line spacing and 8 pt after) instead of Pandoc's own bundled
+Passed to Pandoc via `--reference-doc` so generated documents look finished as they come
+(Aptos font scheme, the modern "Office" colour scheme, accent1 `#4472C4`, bold headings in its darker
+shade, title on the left, tables with a tinted header row and thin rules, 11 pt body text with 1.08 line
+spacing; restyled 2026-12-28, checked in real Word) instead of Pandoc's own bundled
 default, which is the 2007-2010 Office look (Calibri/Cambria, bold coloured headings).
 
 **Written by this project, from scratch (2026-10-08).** Every part comes from
@@ -17,9 +18,9 @@ Edit a part there, rebuild, and commit both. The build is reproducible (fixed ti
 Why: the previous file was derived from Pandoc's default `reference.docx`, which Pandoc distributes
 under GPL-2+ only (its templates are dual GPL-2+/BSD-3, its other data files are not), while this
 project is CC0. The maintainer chose to rebuild it (ADR 0013, `docs/adr/0013-odf-output-phase-0.md`).
-The new parts keep the same visual values: a LibreOffice render of a document using every Pandoc
+The new parts kept the same visual values at the time: a LibreOffice render of a document using every Pandoc
 style (title block, abstract, headings, lists, footnote, code, table with caption, definition list,
-diagram) is pixel-identical to the previous one. They contain no sample text and no relationship to
+diagram) was pixel-identical to the previous one. They contain no sample text and no relationship to
 anything outside the package (the old file carried an unused `http://example.com` link from
 Pandoc's sample document).
 
@@ -33,11 +34,11 @@ What the rest of the code relies on (`src/referenceDocBuilder.mjs`, tested in
   colours); a `Table` style with a `firstRow` conditional `w:tcPr`;
 - `word/document.xml`: an empty `<w:sectPr />`, which `patchSectPr` fills.
 
-Styles Pandoc adds at conversion time (syntax highlighting `SourceCode`, `*Tok`) are not in this
-file: Pandoc writes them itself.
+The `Table` style is the default table style, so every other table style inherits its rules: the callout
+styles turn them off (`nil`).
 
-**To verify in a real Word** (no Word in this environment; checked with LibreOffice and the Open XML
-validator): heading styling and whether Word's current built-in template still matches.
+The character styles of syntax highlighting (`*Tok`) are not in this file: Pandoc writes them itself.
+`SourceCode` is here since 2026-12-28, for its background.
 
 # `reference.odt` and `md2nativedocx.opendocument`
 

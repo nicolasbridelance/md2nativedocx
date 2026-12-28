@@ -1161,10 +1161,12 @@ Un seul essai, par le connecteur : le menu Export de l'interface, ChatGPT, Gemin
       `python-docx`, et le schéma demandé est un **tableau** avec des caractères ↓ ↙ ↘, aucun dessin. Son bac à sable a Node 22.16.0 et
       Pandoc 3.1.11.1, sans réseau : notre archive jointe au chat y tourne sans rien installer (5 formes, 4 connecteurs attachés,
       une page dans Word). Reste :
-  - [ ] **allure du document** : celui de ChatGPT est plus soigné que le nôtre (tableau à en-tête coloré, colonnes à la mesure du
-        texte, pied de page) ; le nôtre a un tableau nu et deux colonnes égales. Le plus important ;
-  - [ ] `--sandbox` y échoue (Pandoc, code 97 : `data/data/docx/[Content_Types].xml` introuvable) : à reproduire, puis à corriger
-        ou à dire dans `SKILL.md`, sans affaiblir le bac à sable ;
+  - [x] **allure du document**, le 2026-12-28 : `reference.docx` restylé (titres, tableaux, citation, code), colonnes à la mesure du
+        texte (`content_widths` du filtre, `table-widths.mjs` du site). Reste, à décider : les couleurs du SmartArt (texte blanc
+        sur jaune, peu lisible), et la même allure dans le `.odt` ;
+  - [x] `--sandbox` y échoue (Pandoc, code 97) : le paquet Debian de Pandoc garde ses fichiers de données hors du programme, et son
+        propre bac à sable lui interdit de les lire (lu dans `Data.hs` et `PandocPure.hs` de la 3.1.11.1, non reproduit ici).
+        Message clair et consigne dans `SKILL.md`, le 2026-12-28 ;
   - [ ] schéma `LR` à 6 pt et trop haut en `TD` pour tenir dans la page : à guider dans `SKILL.md` ou à corriger dans le moteur ;
   - [ ] l'aperçu de ChatGPT laisse un blanc à la place des formes : chercher si un repli dans le `.docx` l'éviterait ;
   - [x] import comme skill personnel (*Plugins*, *Skills*, *Importer depuis votre ordinateur*), le 2026-12-28, offre Plus : accepté.
