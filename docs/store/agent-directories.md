@@ -9,9 +9,9 @@ conditions en son nom.
 |---|---|---|
 | Où | `claude.ai/directory/manage` | `platform.openai.com/plugins` |
 | Ce qu'on envoie | le dépôt GitHub, dossier `plugin`, branche `main` | une archive ZIP de `plugin/` |
-| Compte | offre payante : en place | organisation avec « Apps Management » en écriture, identité vérifiée : **à faire** |
+| Compte | offre payante : en place | organisation avec « Apps Management » en écriture, identité vérifiée : **en place** (vu le 2026-12-28) |
 | Accord préalable | **statut « Verified » nécessaire** (vu dans le formulaire le 2026-12-25) | **pas demandé d'office** à un plugin sans serveur MCP (relu le 2026-12-27) ; à demander si le portail refuse `requires_local_executor` |
-| Prêt | après le statut « Verified » | après la vérification d'identité |
+| Prêt | après le statut « Verified » | **bloqué** : plugins faits seulement de skills refusés pour l'instant (2026-12-28) |
 
 ## Claude
 
@@ -65,6 +65,10 @@ Sources : [envoi](https://claude.com/docs/plugins/submit),
 
 ## ChatGPT et Codex
 
+**Essayé le 2026-12-28** avec l'archive 0.32.0, entreprise vérifiée : le portail refuse dès l'import, avant tout contrôle de
+la fiche. « Skills-only plugins are not accepted. We are not accepting more skills-only submissions at this time. » Rien n'a
+été envoyé. À réessayer de temps en temps ; inutile de refaire l'archive à chaque version d'ici là.
+
 Relu le 2026-12-27 : l'accord préalable réservé aux partenaires vise les **serveurs MCP locaux**. Un plugin fait seulement de
 skills suit l'envoi normal, en déclarant `requires_local_executor` ; il porte alors la mention « Desktop only » et ne
 s'installe que depuis l'application de bureau. Leur guide pour les plugins Claude conseille tout de même d'écrire à son contact
@@ -76,7 +80,7 @@ avec Codex 0.180.0 : installation correcte. Le portail, lui, n'a pas été essay
 
 L'envoi, par le mainteneur :
 
-1. Vérification de l'entreprise (Ennead Studio, éditeur affiché) : envoyée le 2026-12-27, statut dans `platform.openai.com/settings/organization/general`.
+1. Vérification de l'entreprise (Ennead Studio, éditeur affiché) : acquise (vu le 2026-12-28), statut dans `platform.openai.com/settings/organization/general`.
 2. Faire l'archive : `git archive --format=zip -o md2nativedocx-plugin.zip HEAD:plugin`.
 3. `platform.openai.com/plugins`, *Create plugin*, *Skills only*, *Upload ZIP*.
 4. Relire la fiche importée, corriger ce que les contrôles signalent, envoyer.
