@@ -141,7 +141,7 @@ export const messages = {
   faqPrivateQ: 'Wird mein Dokument an einen Server gesendet?',
   faqPrivateA: 'Nein. Die Seite lädt Pandoc und die Diagramm-Engine einmal herunter und konvertiert dann auf Ihrem Computer. Ihr Text verlässt den Browser nie, was Sie in seinen Entwicklertools prüfen können: Die Seite darf keine andere Website kontaktieren.',
   faqOpenQ: 'Ist es Open Source, und darf ich es bei der Arbeit nutzen?',
-  faqOpenA: 'Ja, beides. Der gesamte Code liegt auf GitHub und ist gemeinfrei (CC0): Sie dürfen ihn nutzen, ändern und weitergeben, auch kommerziell, ohne zu fragen oder zu bezahlen. Es gibt kein Konto, kein Wasserzeichen und keinen Besucherzähler. Konvertiert wird auf Ihrem eigenen Computer, auf dieser Website ebenso wie in der VS-Code-Erweiterung und auf der Kommandozeile.',
+  faqOpenA: 'Ja, beides. Der gesamte Code liegt auf GitHub und ist gemeinfrei (CC0): Sie dürfen ihn nutzen, ändern und weitergeben, auch kommerziell, ohne zu fragen oder zu bezahlen. Es gibt kein Konto, kein Wasserzeichen auf Ihren Seiten und keinen Besucherzähler. Die Datei trägt die Signatur des Projekts, für alle dieselbe, die nichts über Sie verrät. Konvertiert wird auf Ihrem eigenen Computer, auf dieser Website ebenso wie in der VS-Code-Erweiterung und auf der Kommandozeile.',
   faqFormatsQ: 'Kann ich statt Word auch PowerPoint oder LibreOffice erhalten?',
   faqFormatsA: 'Ja. PowerPoint (.pptx) ergibt eine Folie pro Diagramm aus bearbeitbaren Formen. LibreOffice (.odt) zeichnet Flussdiagramme als native LibreOffice-Formen; die anderen Diagrammtypen werden dort noch nicht gezeichnet. draw.io (.drawio) ergibt eine Seite pro Diagramm aus den Formen von draw.io.',
   faqDocumentQ: 'Wird der Rest des Dokuments richtig konvertiert?',

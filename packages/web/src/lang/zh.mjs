@@ -144,7 +144,7 @@ export const messages = {
   faqPrivateQ: '我的文档会被发送到服务器吗？',
   faqPrivateA: '不会。页面只下载一次 Pandoc 和图表引擎，之后在您的电脑上完成转换。您的文本从不离开浏览器，您可以在浏览器的开发者工具中验证：页面不允许连接任何其他网站。',
   faqOpenQ: '它是开源的吗？可以在工作中使用吗？',
-  faqOpenA: '都可以。全部代码都在 GitHub 上，属于公有领域 (CC0)：您可以使用、修改和分享，包括商业用途，无需征得许可，也无需付费。没有账户，没有水印，也没有访问统计。转换在您自己的电脑上完成，本网站、VS Code 扩展和命令行都是如此。',
+  faqOpenA: '都可以。全部代码都在 GitHub 上，属于公有领域 (CC0)：您可以使用、修改和分享，包括商业用途，无需征得许可，也无需付费。没有账户，页面上没有水印，也没有访问统计。文件带有本项目的签名，所有人的都相同，不包含任何关于您的信息。转换在您自己的电脑上完成，本网站、VS Code 扩展和命令行都是如此。',
   faqFormatsQ: '可以生成 PowerPoint 或 LibreOffice，而不是 Word 吗？',
   faqFormatsA: '可以。PowerPoint (.pptx) 为每个图表生成一张由可编辑形状组成的幻灯片。LibreOffice (.odt) 将流程图绘制为原生 LibreOffice 形状；其他类型的图表暂时还不会在其中绘制。draw.io (.drawio) 为每个图表生成一页，使用 draw.io 自带的形状。',
   faqDocumentQ: '文档的其余部分能正确转换吗？',

@@ -141,7 +141,7 @@ export const messages = {
   faqPrivateQ: '¿Se envía mi documento a un servidor?',
   faqPrivateA: 'No. La página descarga una vez Pandoc y el motor de diagramas, y luego convierte en su ordenador. Su texto nunca sale del navegador, lo que puede comprobar en sus herramientas de desarrollo: la página no tiene permitido contactar con ningún otro sitio.',
   faqOpenQ: '¿Es de código abierto? ¿Puedo usarlo en el trabajo?',
-  faqOpenA: 'Sí a las dos preguntas. Todo el código está en GitHub, en el dominio público (CC0): úselo, modifíquelo y compártalo, también con fines comerciales, sin pedir permiso ni pagar. No hay cuenta, ni marca de agua, ni contador de visitas. La conversión se hace en su propio ordenador, en este sitio igual que en la extensión de VS Code y en la línea de comandos.',
+  faqOpenA: 'Sí a las dos preguntas. Todo el código está en GitHub, en el dominio público (CC0): úselo, modifíquelo y compártalo, también con fines comerciales, sin pedir permiso ni pagar. No hay cuenta, ni marca de agua en sus páginas, ni contador de visitas. El archivo lleva la firma del proyecto, la misma para todos, que no dice nada de usted. La conversión se hace en su propio ordenador, en este sitio igual que en la extensión de VS Code y en la línea de comandos.',
   faqFormatsQ: '¿Puedo obtener PowerPoint o LibreOffice en lugar de Word?',
   faqFormatsA: 'Sí. PowerPoint (.pptx) da una diapositiva por diagrama, hecha de formas editables. LibreOffice (.odt) dibuja los diagramas de flujo como formas nativas de LibreOffice; los demás tipos de diagramas aún no se dibujan allí. draw.io (.drawio) da una página por diagrama, con las formas de draw.io.',
   faqDocumentQ: '¿Se convierte bien el resto del documento?',

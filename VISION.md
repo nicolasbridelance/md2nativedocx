@@ -46,7 +46,7 @@ a second one**.
    their own. Add-ins improve the experience; they never condition interoperability.
 3. **No lock-in, nothing sent.** Open source in the public domain (CC0), open formats, a documented API, no required
    proprietary service. Documents are converted on the person's own computer: no account, no upload, no analytics, no
-   watermark, no artificial quota. This is a reason to choose the project, so it is said up front, not only in the
+   watermark on the page, no artificial quota. This is a reason to choose the project, so it is said up front, not only in the
    privacy policy.
 
 ## How it is built

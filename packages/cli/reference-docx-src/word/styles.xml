@@ -75,7 +75,7 @@
     <w:name w:val="Abstract"/>
     <w:basedOn w:val="Normal"/>
     <w:next w:val="BodyText"/>
-    <w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="100" w:after="300"/></w:pPr>
+    <w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="101" w:after="302"/></w:pPr>
     <w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="Bibliography">
@@ -159,14 +159,14 @@
     <w:name w:val="Block Text"/>
     <w:basedOn w:val="BodyText"/>
     <w:next w:val="BodyText"/>
-    <w:pPr><w:pBdr><w:left w:val="single" w:sz="18" w:space="10" w:color="BFBFBF"/></w:pBdr><w:spacing w:before="160" w:after="160"/><w:ind w:left="480" w:right="480" w:firstLine="0"/></w:pPr>
+    <w:pPr><w:pBdr><w:left w:val="single" w:sz="18" w:space="10" w:color="BFBFBF"/></w:pBdr><w:spacing w:before="160" w:after="160"/><w:ind w:left="485" w:right="485" w:firstLine="0"/></w:pPr>
     <w:rPr><w:color w:val="595959"/></w:rPr>
   </w:style>
   <w:style w:type="paragraph" w:customStyle="1" w:styleId="SourceCode">
     <w:name w:val="Source Code"/>
     <w:basedOn w:val="Normal"/>
     <w:link w:val="VerbatimChar"/>
-    <w:pPr><w:shd w:val="clear" w:color="auto" w:fill="F5F5F5"/><w:wordWrap w:val="off"/><w:spacing w:before="120" w:after="160"/></w:pPr>
+    <w:pPr><w:shd w:val="clear" w:color="auto" w:fill="F5F5F5"/><w:wordWrap w:val="off"/><w:spacing w:before="119" w:after="161"/></w:pPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="FootnoteText">
     <w:name w:val="Footnote Text"/>
@@ -204,7 +204,7 @@
   <w:style w:type="paragraph" w:styleId="Figure">
     <w:name w:val="Figure"/>
     <w:basedOn w:val="Normal"/>
-    <w:pPr><w:spacing w:before="180" w:after="180"/><w:jc w:val="center"/></w:pPr>
+    <w:pPr><w:spacing w:before="181" w:after="181"/><w:jc w:val="center"/></w:pPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="CaptionedFigure">
     <w:name w:val="Captioned Figure"/>
@@ -216,7 +216,7 @@
     <w:basedOn w:val="Heading1"/>
     <w:next w:val="BodyText"/>
     <w:qFormat/>
-    <w:pPr><w:spacing w:before="240" w:line="259" w:lineRule="auto"/><w:outlineLvl w:val="9"/></w:pPr>
+    <w:pPr><w:spacing w:before="238" w:line="259" w:lineRule="auto"/><w:outlineLvl w:val="9"/></w:pPr>
     <w:rPr><w:rFonts w:asciiTheme="majorHAnsi" w:eastAsiaTheme="majorEastAsia" w:hAnsiTheme="majorHAnsi" w:cstheme="majorBidi"/><w:color w:val="2F5496" w:themeColor="accent1" w:themeShade="BF"/></w:rPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="Header">
@@ -242,6 +242,12 @@
   </w:style>
   <w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont">
     <w:name w:val="Default Paragraph Font"/>
+  </w:style>
+  <w:style w:type="character" w:customStyle="1" w:styleId="Ennead">
+    <w:name w:val="Ennead"/>
+    <w:basedOn w:val="DefaultParagraphFont"/>
+    <w:uiPriority w:val="99"/>
+    <w:semiHidden/>
   </w:style>
   <w:style w:type="character" w:styleId="BodyTextChar">
     <w:name w:val="Body Text Char"/>
@@ -315,7 +321,7 @@
     <w:name w:val="Callout Note"/>
     <w:tblPr>
       <w:tblBorders><w:top w:val="nil"/><w:left w:val="single" w:sz="24" w:space="0" w:color="1F5FAD"/><w:bottom w:val="nil"/><w:insideH w:val="nil"/></w:tblBorders>
-      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="170" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="170" w:type="dxa"/></w:tblCellMar>
+      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="171" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="171" w:type="dxa"/></w:tblCellMar>
     </w:tblPr>
     <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F0F5FC"/></w:tcPr>
     <w:tblStylePr w:type="firstRow">
@@ -327,7 +333,7 @@
     <w:name w:val="Callout Tip"/>
     <w:tblPr>
       <w:tblBorders><w:top w:val="nil"/><w:left w:val="single" w:sz="24" w:space="0" w:color="25703A"/><w:bottom w:val="nil"/><w:insideH w:val="nil"/></w:tblBorders>
-      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="170" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="170" w:type="dxa"/></w:tblCellMar>
+      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="171" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="171" w:type="dxa"/></w:tblCellMar>
     </w:tblPr>
     <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F1F8F2"/></w:tcPr>
     <w:tblStylePr w:type="firstRow">
@@ -339,7 +345,7 @@
     <w:name w:val="Callout Important"/>
     <w:tblPr>
       <w:tblBorders><w:top w:val="nil"/><w:left w:val="single" w:sz="24" w:space="0" w:color="6B3FA0"/><w:bottom w:val="nil"/><w:insideH w:val="nil"/></w:tblBorders>
-      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="170" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="170" w:type="dxa"/></w:tblCellMar>
+      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="171" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="171" w:type="dxa"/></w:tblCellMar>
     </w:tblPr>
     <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F6F2FB"/></w:tcPr>
     <w:tblStylePr w:type="firstRow">
@@ -351,7 +357,7 @@
     <w:name w:val="Callout Warning"/>
     <w:tblPr>
       <w:tblBorders><w:top w:val="nil"/><w:left w:val="single" w:sz="24" w:space="0" w:color="8A5A00"/><w:bottom w:val="nil"/><w:insideH w:val="nil"/></w:tblBorders>
-      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="170" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="170" w:type="dxa"/></w:tblCellMar>
+      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="171" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="171" w:type="dxa"/></w:tblCellMar>
     </w:tblPr>
     <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="FCF7EA"/></w:tcPr>
     <w:tblStylePr w:type="firstRow">
@@ -363,7 +369,7 @@
     <w:name w:val="Callout Caution"/>
     <w:tblPr>
       <w:tblBorders><w:top w:val="nil"/><w:left w:val="single" w:sz="24" w:space="0" w:color="B3261E"/><w:bottom w:val="nil"/><w:insideH w:val="nil"/></w:tblBorders>
-      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="170" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="170" w:type="dxa"/></w:tblCellMar>
+      <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="171" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="171" w:type="dxa"/></w:tblCellMar>
     </w:tblPr>
     <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="FCF1F0"/></w:tcPr>
     <w:tblStylePr w:type="firstRow">

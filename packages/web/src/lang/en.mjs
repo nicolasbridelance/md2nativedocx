@@ -148,7 +148,7 @@ export const messages = {
   faqPrivateQ: 'Is my document sent to a server?',
   faqPrivateA: 'No. The page downloads Pandoc and the diagram engine once, then converts on your computer. Your text never leaves the browser, which you can check in its developer tools: the page is not allowed to contact any other site.',
   faqOpenQ: 'Is it open source, and can I use it at work?',
-  faqOpenA: 'Yes to both. All the code is on GitHub, in the public domain (CC0): use it, change it and share it, for commercial work too, without asking or paying. There is no account, no watermark and no visit counter. The conversion runs on your own computer, on this site as in the VS Code extension and on the command line.',
+  faqOpenA: 'Yes to both. All the code is on GitHub, in the public domain (CC0): use it, change it and share it, for commercial work too, without asking or paying. There is no account, no watermark on your pages and no visit counter. The file carries the project’s signature, the same for everyone, which says nothing about you. The conversion runs on your own computer, on this site as in the VS Code extension and on the command line.',
   faqFormatsQ: 'Can I get PowerPoint or LibreOffice instead of Word?',
   faqFormatsA: 'Yes. PowerPoint (.pptx) gives one slide per diagram, made of editable shapes. LibreOffice (.odt) draws flowcharts as native LibreOffice shapes; the other diagram types are not drawn there yet. draw.io (.drawio) gives one page per diagram, in draw.io’s own shapes.',
   faqDocumentQ: 'Does the rest of the document convert properly?',

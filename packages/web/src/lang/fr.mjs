@@ -141,7 +141,7 @@ export const messages = {
   faqPrivateQ: 'Mon document est-il envoyé à un serveur ?',
   faqPrivateA: 'Non. La page télécharge une fois Pandoc et le moteur de diagrammes, puis convertit sur votre ordinateur. Votre texte ne quitte pas le navigateur, ce que ses outils de développement permettent de vérifier : la page n’a le droit de contacter aucun autre site.',
   faqOpenQ: 'Est-ce open source, et puis-je l’utiliser au travail ?',
-  faqOpenA: 'Oui, deux fois. Tout le code est sur GitHub, dans le domaine public (CC0) : utilisez-le, modifiez-le et partagez-le, y compris pour un usage commercial, sans demander ni payer. Pas de compte, pas de filigrane, pas de compteur de visites. La conversion se fait sur votre ordinateur, sur ce site comme dans l’extension VS Code et en ligne de commande.',
+  faqOpenA: 'Oui, deux fois. Tout le code est sur GitHub, dans le domaine public (CC0) : utilisez-le, modifiez-le et partagez-le, y compris pour un usage commercial, sans demander ni payer. Pas de compte, pas de filigrane sur vos pages, pas de compteur de visites. Le fichier porte la signature du projet, la même pour tous, qui ne dit rien de vous. La conversion se fait sur votre ordinateur, sur ce site comme dans l’extension VS Code et en ligne de commande.',
   faqFormatsQ: 'Puis-je obtenir du PowerPoint ou du LibreOffice plutôt que du Word ?',
   faqFormatsA: 'Oui. PowerPoint (.pptx) donne une diapositive par diagramme, faite de formes modifiables. LibreOffice (.odt) dessine les organigrammes en formes LibreOffice natives ; les autres types de diagrammes n’y sont pas encore dessinés. draw.io (.drawio) donne une page par diagramme, dans les formes de draw.io.',
   faqDocumentQ: 'Le reste du document est-il bien converti ?',
