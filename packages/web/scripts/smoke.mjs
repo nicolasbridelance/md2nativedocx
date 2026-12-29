@@ -370,7 +370,7 @@ for (const source of [FLOW, SEQUENCE]) {
   const same = await readDiagram({ convert, pandoc }, word, source);
   if (same.source !== source || same.applied || same.problems.length) fail(`diagram source: an untouched drawing read as changed: ${JSON.stringify(same)}`);
   const typed = await readDiagram({ convert, pandoc }, word.replaceAll('>End<', '>Finish<').replaceAll('>Hello<', '>Bye<'), source);
-  if (source === FLOW ? typed.source !== source.replace('End', 'Finish') || typed.applied !== 1 : typed.source !== source || typed.problems.length !== 1) fail(`diagram source: ${JSON.stringify(typed)}`);
+  if (typed.source !== source.replace('End', 'Finish').replace('Hello', 'Bye') || typed.applied !== 1 || typed.problems.length) fail(`diagram source: ${JSON.stringify(typed)}`);
   const unkept = await readDiagram({ convert, pandoc }, word, null);
   if (source === FLOW ? !/^flowchart/.test(unkept.source ?? '') : unkept.source !== null) fail(`diagram source without one kept: ${unkept.source}`);
 }
