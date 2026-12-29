@@ -1171,6 +1171,13 @@ Un seul essai, par le connecteur : le menu Export de l'interface, ChatGPT, Gemin
         normal** (source Mermaid dans `customXml/`, 4 connecteurs attachés). Essai biaisé : la mémoire du compte connaît
         md2nativedocx et le modèle n'était pas le même ;
   - [ ] refaire cet essai sur un compte neutre, avant toute communication ;
+        Sans compte du tout (2026-12-29, un essai par demande) : ChatGPT dit ne pas pouvoir joindre de `.docx`, et charger un
+        fichier demande une connexion, donc le skill ne peut pas y être essayé. Il faut un compte gratuit sans historique ;
+  - [ ] **copie d'une réponse de ChatGPT sans compte** (2026-12-29), les deux copies perdent le schéma dans le CLI 0.33.0 :
+        « Copy code » d'un bloc `markdown` donne un ` ```mermaid ` jamais fermé (la clôture intérieure ferme le bloc
+        extérieur) : 0 forme et un avertissement ; clôture ajoutée, 13 connecteurs attachés. « Copy response » donne un texte
+        sans aucun repère Markdown (ni clôture, ni titre, ni tableau) et un HTML complet : 0 forme, 0 tableau, **sans
+        avertissement**. À étudier : fermer nous-mêmes le bloc, et lire ce HTML au collage. Site non essayé ;
   - [ ] proposer l'archive du skill au téléchargement (version GitHub, page du site avec les étapes pour ChatGPT et Claude) :
         sans annuaire, son nombre de téléchargements sur GitHub est la seule mesure, et elle ne trace personne.
 - [ ] **Taille d'un seul schéma** : au second essai, Claude a encore modifié le `.docx` à la main, pour un camembert moins haut que
