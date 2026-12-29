@@ -26,8 +26,11 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
       reste retiré. Aussi pour le titre du document, l'en-tête d'un tableau, un terme défini et une légende de figure, que le corpus ne
       montrait pas. `:---` est gardé plutôt que rangé dans « le même document » : une page web peut centrer un en-tête sans alignement.
       Un `.docx` écrit avant ces signets perd encore cette mise en forme une fois enregistré par Word.
-- [ ] **Retouches réelles dans le banc** : il tape puis efface une lettre ; ajouter un mot, une ligne de tableau, une boîte.
-      « Enregistrer sous » aussi : Word y change un lien relatif (`other.md`) en `file:///…`, que la lecture retire (vu le 2026-12-29).
+- [x] **Retouches réelles dans le banc** (2026-12-29) : `test-corpus/roundtrip/edits.md`, 18 cas faits par le vrai Word (mots,
+      puces, lignes et colonnes de tableau, code, lien, boîte ajoutée ou renommée, SmartArt), chacun avec le Markdown attendu.
+      Le second cycle passe par « Enregistrer sous », où Word rend absolu tout lien relatif : une empreinte du chemin, dans un signet
+      masqué, le fait revenir (`word-links.mjs`). Un `.docx` écrit avant ce signet perd encore ces liens.
+      Pas encore dans ces cas : une flèche ajoutée (Word refuse de l'attacher par automatisation), une image, un tableau fusionné.
 - [ ] **Un message pour chaque cas hors périmètre**, ou sa raison écrite, avec un test.
 - [ ] **`--check` dans la CLI** : dit si un `.docx` est conforme, sinon où il ne l'est pas ; puis dans le volet Word et VS Code.
 - [ ] **Fusion** : tableaux aux cellules fusionnées ; identité stable pour séquence, classes, états et ER.

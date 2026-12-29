@@ -19,8 +19,10 @@ npm run test:roundtrip -- --write          # records a gain or a new case
 - Diagrams: the 541 official Mermaid examples and the PlantUML files of `test-corpus/drawio/`.
 
 `npm run test:roundtrip:word` also passes each document through real Word, twice (`TESTING.md`, chapter 10);
-`expected-word.json` lists what Word takes out of the scope today. Nobody changes the content in between: what an edit made in Word becomes is the merge's own tests
-(`packages/cli/test/word-merge.test.mjs`, ADR 0015).
+`expected-word.json` lists what Word takes out of the scope today. Their content does not change in between. `edits.md` holds the cases where it does: a text,
+the edits real Word makes to it (`<!-- do: ["type-after", "found text", " added"] -->`, listed in `scripts/word-resave.ps1`), and the
+text that must come back. Merging such edits into the original Markdown is tested apart (`packages/cli/test/word-merge.test.mjs`,
+ADR 0015).
 
 ## What the results mean
 

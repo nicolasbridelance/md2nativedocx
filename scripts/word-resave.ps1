@@ -4,22 +4,97 @@
 
 .DESCRIPTION
   One Word of its own per call: several calls can run side by side, and a Word already open is left alone. A letter
-  is typed at the end of each document and deleted, so that Word writes the file again as after a person's work.
+  is typed at the end of each document and deleted, so that Word writes the file again as after a person's work; or the
+  edits given with the document are made (the switch in Edit-Document lists them).
   One line of JSON per file: its path, and the error if Word could not do it.
 
 .PARAMETER List
-  A UTF-8 text file with one path per line.
+  A UTF-8 text file with one line of JSON per document: { path, saveAs, edits }. With saveAs, the document is saved
+  under another name (Save As) instead of in place. Each edit is a list: its name, then its arguments.
 #>
 param([Parameter(Mandatory = $true)][string]$List)
 $ErrorActionPreference = 'Stop'
+
+# The place of a text in the document, once. An edit that finds nothing is an error, never a test that passes.
+function Find-Text($doc, [string]$text) {
+  $range = $doc.Content
+  $range.Find.ClearFormatting()
+  if (-not $range.Find.Execute($text, $true)) { throw "not in the document: $text" }
+  return $range
+}
+
+# The shape of a diagram that holds exactly this text, and its canvas.
+function Find-Box($doc, [string]$text) {
+  foreach ($shape in $doc.Shapes) {
+    if ($shape.Type -ne 20) { continue }
+    for ($i = 1; $i -le $shape.CanvasItems.Count; $i++) {
+      $item = $shape.CanvasItems.Item($i)
+      if ($item.Connector -or -not $item.TextFrame.HasText) { continue }
+      if ($item.TextFrame.TextRange.Text.Trim() -eq $text) { return @{ canvas = $shape; box = $item } }
+    }
+  }
+  throw "no box: $text"
+}
+
+function Edit-Document($doc, $edit) {
+  $name, $find, $rest = @($edit)
+  $rest = @($rest)
+  switch ($name) {
+    # Words typed right after a text.
+    'type-after' { (Find-Text $doc $find).InsertAfter($rest[0]) }
+    'delete' { [void](Find-Text $doc $find).Delete() }
+    'bold' { (Find-Text $doc $find).Bold = 1 }
+    # Enter at the end of the text's paragraph, then words: Word chooses the new paragraph's style, as it does for a person.
+    'enter-after' {
+      $end = (Find-Text $doc $find).Paragraphs.Item(1).Range.End - 1
+      $doc.Range($end, $end).Select()
+      $doc.ActiveWindow.Selection.TypeParagraph()
+      $doc.ActiveWindow.Selection.TypeText($rest[0])
+    }
+    # A row under the text's own, or a column to its right, one text per cell.
+    'row-after' {
+      (Find-Text $doc $find).Cells.Item(1).Select()
+      $doc.ActiveWindow.Selection.InsertRowsBelow(1)
+      $cells = @($doc.ActiveWindow.Selection.Cells | ForEach-Object { $_.Range })
+      for ($i = 0; $i -lt $rest.Count; $i++) { $cells[$i].Text = $rest[$i] }
+    }
+    'column-after' {
+      (Find-Text $doc $find).Cells.Item(1).Select()
+      $doc.ActiveWindow.Selection.InsertColumnsRight()
+      $cells = @($doc.ActiveWindow.Selection.Cells | ForEach-Object { $_.Range })
+      for ($i = 0; $i -lt $rest.Count; $i++) { $cells[$i].Text = $rest[$i] }
+    }
+    'row-delete' { [void](Find-Text $doc $find).Rows.Item(1).Delete() }
+    'box-text' { (Find-Box $doc $find).box.TextFrame.TextRange.Text = $rest[0] }
+    'box-delete' { [void](Find-Box $doc $find).box.Delete() }
+    # A rectangle drawn in the diagram's canvas, linked to nothing.
+    'box-add' {
+      $box = (Find-Box $doc $find).canvas.CanvasItems.AddShape(1, 2, 2, 60, 24)
+      $box.TextFrame.TextRange.Text = $rest[0]
+    }
+    'smartart-text' {
+      foreach ($shape in $doc.InlineShapes) {
+        if (-not $shape.HasSmartArt) { continue }
+        foreach ($node in $shape.SmartArt.AllNodes) {
+          if ($node.TextFrame2.TextRange.Text -eq $find) { $node.TextFrame2.TextRange.Text = $rest[0]; return }
+        }
+      }
+      throw "no SmartArt text: $find"
+    }
+    default { throw "unknown edit: $name" }
+  }
+}
+
 $word = New-Object -ComObject Word.Application
 try {
   $word.Visible = $false
   $word.DisplayAlerts = 0
   $word.AutomationSecurity = 3
-  foreach ($path in [IO.File]::ReadAllLines($List)) {
+  foreach ($line in [IO.File]::ReadAllLines($List)) {
+    $job = $line | ConvertFrom-Json
+    $path = $job.path
     # Word swaps two files to save, which is refused while anything else (a virus scanner) reads one of them, and stays
-    # refused for that open document: each try is a new copy, opened anew. Not SaveAs2, which rewrites relative links.
+    # refused for that open document: each try is a new copy, opened anew.
     for ($try = 1; $try -le 5; $try++) {
       $message = $null
       $doc = $null
@@ -29,11 +104,18 @@ try {
         # Not read-only, not in the recent files, no conversion asked.
         $doc = $word.Documents.Open($copy, $false, $false, $false)
         $doc.TrackRevisions = $false
-        $end = $doc.Content.End - 1
-        $doc.Range($end, $end).InsertAfter('x')
-        [void]$doc.Range($end, $end + 1).Delete()
+        if ($job.edits) {
+          foreach ($edit in $job.edits) { Edit-Document $doc $edit }
+        } else {
+          $end = $doc.Content.End - 1
+          $doc.Range($end, $end).InsertAfter('x')
+          [void]$doc.Range($end, $end + 1).Delete()
+        }
         $doc.Saved = $false
-        $doc.Save()
+        if ($job.saveAs) {
+          $copy = "$path.$try.as.docx"
+          $doc.SaveAs2($copy, 12, $false, '', $false)
+        } else { $doc.Save() }
       } catch { $message = $_.Exception.Message }
       if ($doc) { $doc.Close([ref]0) }
       if (-not $message) {
