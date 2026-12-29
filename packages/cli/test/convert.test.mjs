@@ -94,12 +94,15 @@ test('convert(): a correct flowchart SmartArt cannot take is a placed note, not 
   ]);
 });
 
-test('convert(): an unclosed fence is a diagnostic with its line and no diagram number', async () => {
-  const { diagnostics, warnings } = await convert('# T\n\n```mermaid\ngraph TD\n  A --> B\n');
+test('convert(): an unclosed fence is closed, with a diagnostic at its line and no diagram number', async () => {
+  const { document, diagnostics, warnings } = await convert('# T\n\n```mermaid\ngraph TD\n  A --> B\n\nUn texte qui suit le schéma.\n', { smartArt: false });
   assert.equal(diagnostics.length, 1);
   assert.equal(diagnostics[0]?.line, 3);
   assert.equal(diagnostics[0]?.diagram, undefined);
   assert.match(warnings[0] ?? '', /^warning: line 3: the ```mermaid block is never closed/);
+  const xml = documentXml(document);
+  assert.match(xml, /<a:stCxn/, 'the diagram is drawn');
+  assert.match(xml, /Un texte qui suit/);
 });
 
 test('convert(): labels with XML metacharacters reach document.xml escaped', async () => {

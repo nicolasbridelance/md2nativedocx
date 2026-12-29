@@ -4,7 +4,7 @@ import { findUnclosedMermaidFences, isExportablePath, isDiagramFilePath, MARKDOW
 const CODE = 'md2nativedocx.unclosedMermaidFence';
 
 /** Editor diagnostics for an unclosed ```mermaid fence (TODO §R1.5), with a Quick Fix that adds the closing
- * fence. Without it Pandoc turns the rest of the file into plain code and says nothing. */
+ * fence. The export closes it by itself, at the place the Quick Fix gives. */
 export function registerUnclosedFenceDiagnostics(context: vscode.ExtensionContext): void {
   const collection = vscode.languages.createDiagnosticCollection('md2nativedocx');
 
@@ -14,7 +14,7 @@ export function registerUnclosedFenceDiagnostics(context: vscode.ExtensionContex
       const line = document.lineAt(fence.fenceLine);
       const diagnostic = new vscode.Diagnostic(
         line.range,
-        vscode.l10n.t('This ```mermaid block is never closed: everything after it is treated as plain code and no diagram is exported.'),
+        vscode.l10n.t('This ```mermaid block is never closed: the export has to guess where it ends.'),
         vscode.DiagnosticSeverity.Warning,
       );
       diagnostic.code = CODE;

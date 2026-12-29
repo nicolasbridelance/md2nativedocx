@@ -155,7 +155,7 @@
   "SmartArt — grouped list": "SmartArt — lista agrupada",
   "{0} is open in Word (or locked): close it, or export under another name.": "{0} está abierto en Word (o bloqueado): ciérrelo o exporte con otro nombre.",
   "Export as…": "Exportar como…",
-  "This ```mermaid block is never closed: everything after it is treated as plain code and no diagram is exported.": "Este bloque ```mermaid nunca se cierra: todo lo que sigue se trata como código sin formato y no se exporta ningún diagrama.",
+  "This ```mermaid block is never closed: the export has to guess where it ends.": "Este bloque ```mermaid nunca se cierra: la exportación tiene que adivinar dónde termina.",
   "Add the closing ```": "Añadir el ``` de cierre",
   "Search settings": "Buscar un ajuste",
   "No setting matches this search.": "Ningún ajuste coincide con esta búsqueda.",

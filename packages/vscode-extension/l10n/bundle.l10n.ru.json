@@ -155,7 +155,7 @@
   "SmartArt — grouped list": "SmartArt — сгруппированный список",
   "{0} is open in Word (or locked): close it, or export under another name.": "Файл {0} открыт в Word (или заблокирован): закройте его или экспортируйте под другим именем.",
   "Export as…": "Экспортировать как…",
-  "This ```mermaid block is never closed: everything after it is treated as plain code and no diagram is exported.": "Блок ```mermaid не закрыт: всё после него считается обычным кодом, и ни одна диаграмма не экспортируется.",
+  "This ```mermaid block is never closed: the export has to guess where it ends.": "Блок ```mermaid не закрыт: при экспорте приходится угадывать, где он заканчивается.",
   "Add the closing ```": "Добавить закрывающие ```",
   "Search settings": "Поиск параметра",
   "No setting matches this search.": "Ни один параметр не соответствует поиску.",

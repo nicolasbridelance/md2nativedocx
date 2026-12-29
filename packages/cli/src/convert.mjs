@@ -34,7 +34,7 @@ import { fileURLToPath } from 'node:url';
 import { postProcessDocx, injectSmartArtParts, injectChartParts, injectDiagramSourceParts } from './docxFiles.mjs';
 import { markCriticMarkup } from './criticMarkup.mjs';
 import { rewriteQuartoDiagramCells } from './quartoFences.mjs';
-import { unclosedFenceDiagnostics } from './unclosedFences.mjs';
+import { closeMermaidFences, unclosedFenceDiagnostics } from './unclosedFences.mjs';
 import { diagramDiagnostics, findDiagramFences, formatDiagnostic } from './diagramWarnings.mjs';
 import { documentLanguageTag } from './documentLanguage.mjs';
 import { diagramFileLanguage, isDrawioPath, isMarkdownPath, markdownOfFile } from './inputFiles.mjs';
@@ -239,7 +239,7 @@ function runPandoc(bin, args, { cwd, env, timeoutMs }) {
  */
 function conversionDiagnostics(source, pandocStderr, options, setupWarnings = []) {
   const text = sourceText(source);
-  const fromDiagrams = diagramDiagnostics(pandocStderr, text);
+  const fromDiagrams = diagramDiagnostics(pandocStderr, text === undefined ? undefined : closeMermaidFences(text).text);
   const diagnostics = [
     ...setupWarnings.map((message) => ({ message })),
     ...(text === undefined ? [] : unclosedFenceDiagnostics(text)),
@@ -262,11 +262,12 @@ function sourceText(source) {
 
 /**
  * The Markdown as Pandoc should read it: Quarto diagram cells (```` ```{mermaid} ````) rewritten, CriticMarkup
- * delimiters marked for the filter. Neither adds or removes a line.
+ * delimiters marked for the filter, a ```mermaid fence left open closed. Only the last may add a line, and where a
+ * blank one can give it its place it does not.
  * @param {string} text
  */
 function prepareMarkdown(text) {
-  return markCriticMarkup(rewriteQuartoDiagramCells(text));
+  return markCriticMarkup(closeMermaidFences(rewriteQuartoDiagramCells(text)).text);
 }
 
 /**
@@ -441,7 +442,7 @@ async function convertToPdf(source, options) {
   const markdown = typeof source === 'string' ? source : sourceText(source);
   if (markdown === undefined) throw new ConversionError(`the input cannot be read: ${source.path}`, { stage: 'setup' });
   const context = { cwd, env, filterPath: resolveFilterPath(), title: pdfTitle(source), lang };
-  const { document, diagnostics: found, notes, pandocStderr } = await convertPdf(markdown, options, context);
+  const { document, diagnostics: found, notes, pandocStderr } = await convertPdf(closeMermaidFences(markdown).text, options, context);
   const diagnostics = [...found, ...conversionDiagnostics(source, pandocStderr, options).diagnostics];
   return { document, diagnostics, warnings: diagnostics.map(formatDiagnostic), notes, pandocStderr };
 }
@@ -455,14 +456,15 @@ async function convertToDrawio(source) {
   if (markdown === undefined) throw new ConversionError(`the input cannot be read: ${source.path}`, { stage: 'setup' });
   const { extractMermaidBlocks } = await import('@md2nativedocx/pptx');
   const { drawioDocument } = await import('./drawioDocument.mjs');
-  const blocks = extractMermaidBlocks(markdown);
+  const closed = closeMermaidFences(markdown).text;
+  const blocks = extractMermaidBlocks(closed);
   if (blocks.length === 0) {
     throw new ConversionError('no diagram in the Markdown: a .drawio file holds diagrams only (```mermaid or ```plantuml blocks)', { stage: 'setup' });
   }
   const fallbackName = typeof source === 'string' ? undefined : basename(source.path, extname(source.path));
   const { document, problems } = drawioDocument(blocks, { fallbackName });
   // Placed as the other formats' are: a line only when the fences found match the blocks drawn.
-  const fences = findDiagramFences(markdown);
+  const fences = findDiagramFences(closed);
   const placed = problems.map(({ diagram, message }) => {
     const fence = fences.length === blocks.length ? fences[diagram - 1] : undefined;
     return { message, diagram, ...(fence ? { language: fence.language, line: fence.line } : {}) };

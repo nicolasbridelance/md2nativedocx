@@ -98,15 +98,28 @@ export function parseMermaidBlocks(text: string): MermaidBlock[] {
   return blocks;
 }
 
-/** A ```mermaid fence that is never closed (TODO §R1.5). Pandoc turns it into a code block running to the
- * end of the file, silently: the diagram and everything after it stop being converted. */
+/** After a blank line, what starts a block of Markdown and no line of a diagram. */
+const MARKDOWN_BLOCK = /^(?:[-*+] |\d+[.)] |> |\||(?:-{3,}|\*{3,})\s*$)/;
+/** What a line of a diagram has and a sentence has not. */
+const DIAGRAM_SIGNS = /--|==|->|<-|-[)x]|::|[[\]{}|]|^note (?:over|left|right)\b/i;
+/** Four words or more (or Chinese), a capital first, a full stop last. */
+const SENTENCE = /^(?:\p{Lu}\S*(?:\s+\S+){3,}|\p{Lo}.*)[.!?…:。！？：]["»”)]*$/u;
+
+function isProse(line: string, indent: number): boolean {
+  const text = line.trim();
+  if (line.length - line.trimStart().length > indent) return false;
+  return MARKDOWN_BLOCK.test(text) || (SENTENCE.test(text) && !DIAGRAM_SIGNS.test(text));
+}
+
+/** A ```mermaid fence that is never closed (TODO §R1.5). Pandoc alone would turn it into a code block running to
+ * the end of the file; the export closes it where {@link UnclosedMermaidFence.suggestedCloseBeforeLine} says. */
 export interface UnclosedMermaidFence {
   /** 0-based line of the opening fence. */
   fenceLine: number;
   /** The fence marker to close with (```` ``` ```` or longer). */
   marker: string;
   /** 0-based line before which a closing fence is most likely meant: the next heading or fenced block
-   * after the opening, else the end of the file (`lineCount`). */
+   * after the opening, or Markdown after a blank line, else the end of the file (`lineCount`). */
   suggestedCloseBeforeLine: number;
 }
 
@@ -125,8 +138,14 @@ export function findUnclosedMermaidFences(text: string): UnclosedMermaidFence[] 
     while (j < lines.length && !closeRe.test((lines[j] ?? '').trim())) j++;
     if (j >= lines.length) {
       if (!mermaid) return [];
+      const opening = lines[i] ?? '';
+      const indent = opening.length - opening.trimStart().length;
       let at = i + 1;
-      while (at < lines.length && !HEADING.test(lines[at] ?? '') && !ANY_FENCE.test((lines[at] ?? '').trim())) at++;
+      while (at < lines.length) {
+        const line = lines[at] ?? '';
+        if (HEADING.test(line) || ANY_FENCE.test(line.trim()) || (at > i + 1 && (lines[at - 1] ?? '').trim() === '' && isProse(line, indent))) break;
+        at++;
+      }
       return [{ fenceLine: i, marker, suggestedCloseBeforeLine: at }];
     }
     i = j;

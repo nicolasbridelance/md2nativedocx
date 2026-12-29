@@ -5,6 +5,11 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+- **A Mermaid block whose closing ``` line is missing is exported as a diagram**, with a warning saying where it was closed.
+  This is what an AI assistant's answer often gives when copied from its Markdown block. Until now the diagram and all
+  that followed came out as plain code.
+
 ## [0.40.0] — 2026-12-28
 
 ### Changed

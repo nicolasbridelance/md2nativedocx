@@ -35,7 +35,7 @@ import { newSourceId, sourceMark } from '../../cli/src/word/diagram-source.mjs';
 import { memoryPartsSource } from '../../cli/src/docxPackage.mjs';
 import { markCriticMarkup } from '../../cli/src/criticMarkup.mjs';
 import { rewriteQuartoDiagramCells } from '../../cli/src/quartoFences.mjs';
-import { unclosedFenceWarnings } from '../../cli/src/unclosedFences.mjs';
+import { closeMermaidFences, unclosedFenceWarnings } from '../../cli/src/unclosedFences.mjs';
 import { documentLanguageTag, isRightToLeftLanguage } from '../../cli/src/documentLanguage.mjs';
 import { HEADER_FOOTER_KEYS, TITLE_PAGE_BREAK_XML, headerFooterPlan } from '../../cli/src/headerFooter.mjs';
 import { patchReferencePackage, resolveMaxDrawingExtentEmu } from '../../cli/src/referencePackage.mjs';
@@ -252,8 +252,8 @@ export function pandocWarnings(warnings) {
  */
 export function prepareMarkdown(input) {
   const repaired = repairDiagramInput(input);
-  const markdown = rewriteQuartoDiagramCells(repaired.markdown);
-  return { markdown, warnings: [...repaired.notes, ...unclosedFenceWarnings(markdown)] };
+  const written = rewriteQuartoDiagramCells(repaired.markdown);
+  return { markdown: closeMermaidFences(written).text, warnings: [...repaired.notes, ...unclosedFenceWarnings(written)] };
 }
 
 /**

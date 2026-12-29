@@ -146,6 +146,12 @@ test('findUnclosedMermaidFences: suggests the end of the file when nothing follo
   assert.deepEqual(findUnclosedMermaidFences('```js\nlet a\n\n```mermaid\ngraph TD\n'), []);
 });
 
+test('findUnclosedMermaidFences: a sentence after a blank line is not the diagram, a line of the diagram is', () => {
+  const at = (body: string) => findUnclosedMermaidFences('```mermaid\n' + body).at(0)?.suggestedCloseBeforeLine;
+  assert.equal(at('graph TD\n  A-->B\n\nUn texte qui suit le schéma.\n'), 4);
+  assert.equal(at('sequenceDiagram\nA->>B: Bonjour\n\nB->>A: Comment vas-tu ce matin ?'), 5);
+});
+
 test('plantuml/puml fences are diagram blocks; a missing @startuml header is added, the fence language kept', () => {
   const blocks = parseMermaidBlocks('# Seq\n\n```plantuml\nAlice -> Bob: hi\n```\n\n```puml\n@startuml\nA -> B\n@enduml\n```\n');
   assert.equal(blocks.length, 2);
