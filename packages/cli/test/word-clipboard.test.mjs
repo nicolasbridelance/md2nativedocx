@@ -226,6 +226,45 @@ test('a nested list flattened in the plain text is read from the HTML', { skip }
   assert.match(markdown, /^## Titre\n\nSoit \$a < \\frac\{S\}\{N\}\$\.\n\n(?:\$\$M = 1\$\$|``` math\nM = 1\n```)\n\n> Citation\n\n1\.  Un\n    - Sous\n2\.  Deux\n*$/);
 });
 
+// What Copilot put on the clipboard (2026-12-29, *Copier*, personal account): code without a name, a `div` a line, and
+// the inline formulas' delimiters without their backslashes. Its plain text has a line that starts with `# `, in Python.
+const COPILOT = readFileSync(new URL('./fixtures/copilot-clipboard.html', import.meta.url), 'utf8');
+const COPILOT_PLAIN = readFileSync(new URL('./fixtures/copilot-clipboard.txt', import.meta.url), 'utf8');
+
+test("Copilot's answer reads as the Markdown it was", { skip }, async () => {
+  assert.equal(isStructuredHtml(COPILOT, COPILOT_PLAIN), true, 'a comment in Python is not a heading');
+  const { markdown, report } = await markdownFromOfficeHtml(pandocRunner('pandoc'), COPILOT, { plain: COPILOT_PLAIN });
+  const has = (/** @type {string} */ part) => assert.ok(markdown.includes(part), `missing:\n${part}\n\nin:\n${markdown}`);
+  has('# 📘 Comment calculer une moyenne ?\n\n## 1. Définition');
+  has('la formule est : $\\bar{x}=\\frac{x_1+x_2+\\cdots+x_n}{n}$, où (n) désigne');
+  has('\\boxed{\\bar{x}=\\frac{\\sum_{i=1}^{n}x_i}{n}}');
+  has('1.  **Additionner les valeurs**\n    - Exemple : 10, 12 et 14.');
+  assert.match(markdown, /\| Valeur +\| Nombre \|\n\|-+\|-+:\|\n/);
+  has('```\nnotes = [10, 12, 14]\n\nmoyenne = sum(notes) / len(notes)\n\nprint("Moyenne :", moyenne)\n# Résultat : 12.0\n```');
+  has('```mermaid\nflowchart TD\n    A[Début] --> B[Additionner les valeurs]\n    B --> C');
+  assert.deepEqual(Object.values(report).filter(Boolean), []);
+});
+
+test('code copied a div a line, without a heading or a table around it', { skip }, async () => {
+  const code = (/** @type {string[]} */ ...lines) => `<p><span></span></p>${lines.map((line) => `<div><span>${line}</span></div>`).join('')}<p></p>`;
+  const page = async (/** @type {string} */ html) => (await markdownFromOfficeHtml(pandocRunner('pandoc'), html)).markdown.trim();
+  const diagram = code('sequenceDiagram', '&nbsp;&nbsp;&nbsp; A-&gt;&gt;B: un&lt;br/&gt;deux');
+  assert.equal(isStructuredHtml(diagram, 'sequenceDiagram\n    A->>B: un<br/>deux'), true);
+  assert.equal(await page(diagram), '```mermaid\nsequenceDiagram\n    A->>B: un<br/>deux\n```');
+  assert.equal(await page(code('if a &lt; b:', '', '&nbsp;&nbsp;&nbsp; f("$\\alpha$")')), '```\nif a < b:\n\n    f("$\\alpha$")\n```');
+  assert.equal(await page(code('graph = plot(x)')), '```\ngraph = plot(x)\n```', 'not a diagram');
+  assert.equal(await page(code('@startuml', 'A -&gt; B', '@enduml')), '```plantuml\n@startuml\nA -> B\n@enduml\n```');
+});
+
+test('TeX left as text is a formula; a path or a price is not', { skip }, async () => {
+  const page = async (/** @type {string} */ html) => (await markdownFromOfficeHtml(pandocRunner('pandoc'), html)).markdown.trim();
+  assert.equal(await page('<p>Soit $n \\times m$ et (voir (\\frac{a}{f(b)})).</p>'), 'Soit $n \\times m$ et (voir $\\frac{a}{f(b)}$).');
+  assert.equal(await page('<p><code>$\\alpha$</code></p>'), '`$\\alpha$`');
+  for (const text of ['le dossier (C:\\Users\\nom)', 'le partage (\\\\serveur\\commun)', 'le fichier (src\\bin)', 'de 5 $ à 10 $ (HT)']) {
+    assert.ok(!cleanOfficeHtml(`<p>${text}</p>`, { images: 0, drawings: 0, looseEnds: 0 }).formulas.length, text);
+  }
+});
+
 test("a page's HTML goes through the same allowlist", { skip }, async () => {
   const page = async (/** @type {string} */ html) => (await markdownFromOfficeHtml(pandocRunner('pandoc'), html)).markdown.trim();
   assert.equal(await page('<h2 onclick="x()">T</h2><script>alert(1)</script><button>Copy</button><p><a href="javascript:x()">lien</a></p>'), '## T\n\nlien');
@@ -237,6 +276,6 @@ test("a page's HTML goes through the same allowlist", { skip }, async () => {
 
 test("a page made to be slow is read in time", () => {
   const started = Date.now();
-  for (const piece of ['<math><annotation ', '<div><pre>', '<span>\n', 'mermaid<pre><code class="language-']) cleanOfficeHtml(piece.repeat(20_000), { images: 0, drawings: 0, looseEnds: 0 });
+  for (const piece of ['<math><annotation ', '<div><pre>', '<span>\n', 'mermaid<pre><code class="language-', '(\\', '$\\a', '<p><span></span></p><div><span>', '<h1>a']) cleanOfficeHtml(piece.repeat(20_000), { images: 0, drawings: 0, looseEnds: 0 });
   assert.ok(Date.now() - started < 5_000, `${Date.now() - started} ms`);
 });

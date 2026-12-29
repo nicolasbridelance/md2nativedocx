@@ -160,6 +160,10 @@ validé) et le TeX d'une équation (l'annotation `application/x-tex` de son Math
 à Pandoc. Gemini donne du
 Markdown, mais ses sous-listes y perdent leur retrait : quand le HTML a une liste dans une autre et que le texte brut n'en a
 aucune en retrait, c'est le HTML qui est lu, et le TeX vient alors de son attribut `data-math`, par le même chemin.
+Copilot copie son code en une `div` par ligne, sans langage : ces lignes redeviennent un bloc de code, dit Mermaid ou
+PlantUML d'après son début. Ses formules en ligne restent en TeX dans le texte (`(\frac{a}{b})`, `$…$`) : elles sont
+reconnues à leurs commandes, avec une longueur et un nombre d'essais bornés, et suivent le même chemin. Un `# ` du texte brut
+ne prouve plus qu'il est du Markdown si les titres du HTML y sont nus.
 Les boutons et ce qui est marqué `aria-hidden` sont laissés de côté. Le gras que ChatGPT ne met que dans ses
 classes CSS est perdu.
 

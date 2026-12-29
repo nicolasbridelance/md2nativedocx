@@ -1,0 +1,60 @@
+📘 Comment calculer une moyenne ?
+1. Définition
+
+La moyenne arithmétique représente la valeur obtenue en additionnant plusieurs nombres, puis en divisant leur somme par leur quantité.
+
+Dans une phrase, la formule est : xˉ=x1+x2+⋯+xnn\bar{x}=\frac{x_1+x_2+\cdots+x_n}{n}, où nn désigne le nombre de valeurs.
+
+2. Formule générale
+xˉ=∑i=1nxin\boxed{\bar{x}=\frac{\sum_{i=1}^{n}x_i}{n}}
+3. Étapes du calcul
+
+Additionner les valeurs
+
+Exemple : 10, 12 et 14.
+Somme : 10 + 12 + 14 = 36.
+
+Compter les valeurs
+
+Il y a 3 nombres.
+
+Diviser
+
+Moyenne : 36 ÷ 3 = 12.
+4. Exemple sous forme de tableau
+Valeur	Nombre
+Note 1	10
+Note 2	12
+Note 3	14
+Moyenne	12
+5. Citation
+
+« La moyenne arithmétique est la somme des valeurs divisée par leur nombre. »
+
+Cette phrase résume le principe du calcul.
+
+6. Calcul en Python
+notes = [10, 12, 14]
+
+moyenne = sum(notes) / len(notes)
+
+print("Moyenne :", moyenne)
+# Résultat : 12.0
+
+7. Diagramme Mermaid
+flowchart TD
+    A[Début] --> B[Additionner les valeurs]
+    B --> C[Compter les valeurs]
+    C --> D[Diviser la somme par le nombre]
+    D --> E[Obtenir la moyenne]
+    E --> F[Fin]
+
+8. Pour aller plus loin
+
+📚 Consultez https://fr.wikipedia.org/wiki/Moyenne_arithm%C3%A9tique.
+
+✅ À retenir
+
+Moyenne = Somme des valeurs ÷ Nombre de valeurs
+
+C'est une méthode simple pour résumer plusieurs nombres par une seule valeur.

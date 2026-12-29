@@ -47,8 +47,85 @@ export function isOfficeHtml(html) {
   return app === 'excel' ? /<td\b[\s\S]*?<td\b/i.test(html) : app !== null;
 }
 
-/** A heading, a table's rule or a fence: what the plain text of a page has when it is the page's Markdown. */
-const IS_MARKDOWN = /^ {0,3}(?:#{1,6} |`{3}|~{3}|\|? *:?-{3,}:? *\|)/m;
+/** A table's rule or a fence: what the plain text of a page has when it is the page's Markdown. */
+const IS_MARKDOWN = /^ {0,3}(?:`{3}|~{3}|\|? *:?-{3,}:? *\|)/m;
+
+/**
+ * True when the plain text has the page's headings as Markdown. A `# ` alone does not say so: it also starts a comment
+ * in Python or in a shell, in an answer whose own headings stand bare (Copilot's *Copy*, 2026-12-29).
+ * @param {string} html @param {string} plain
+ */
+function hasMarkdownHeadings(html, plain) {
+  if (!/^ {0,3}#{1,6} /m.test(plain)) return false;
+  const lines = new Set(plain.split('\n').map((line) => line.replace(/\s+/g, ' ').trim()));
+  let found = false;
+  for (const [, content] of html.matchAll(/<h[1-6]\b[^<>]{0,1000}>([^]{0,1000}?)<\/h[1-6]>/gi)) {
+    const heading = xmlText(content.replace(/<[^<>]*>/g, '').replace(/&nbsp;/g, ' ')).replace(/\s+/g, ' ').trim();
+    if (lines.has(heading)) return false;
+    found = true;
+  }
+  return found;
+}
+
+/**
+ * A block of code as Copilot copies it (2026-12-29): an empty paragraph, then a `div` a line, and no word of what it is.
+ */
+const LINES_OF_CODE = /<p><span><\/span><\/p>((?:<div><span>[^<]*<\/span><\/div>)+)(?:<p><\/p>)?/g;
+
+/** How a Mermaid diagram starts, for a block of code whose language was not copied. */
+const MERMAID_START =
+  /^\s*(?:%%\{|(?:flowchart|graph)[ \t]+(?:TB|TD|BT|RL|LR)\b|(?:sequenceDiagram|classDiagram(?:-v2)?|stateDiagram(?:-v2)?|erDiagram|gantt|mindmap|timeline|gitGraph|journey|quadrantChart|requirementDiagram|(?:xychart|sankey|block|packet|architecture|radar)(?:-beta)?|C4(?:Context|Container|Component|Dynamic|Deployment)):?[ \t]*(?:\n|$)|pie(?:[ \t]+(?:showData|title)\b|[ \t]*\n))/;
+
+/** Copilot's blocks of code as any other page writes them. @param {string} html */
+function withPreformattedCode(html) {
+  return html.replace(LINES_OF_CODE, (_, /** @type {string} */ lines) => {
+    const code = lines.slice('<div><span>'.length, -'</span></div>'.length).split('</span></div><div><span>').join('\n').replace(/&nbsp;|\u00a0/g, ' ').trimEnd();
+    if (!code) return '';
+    const language = MERMAID_START.test(code) ? 'mermaid' : /^\s*@start(?:uml|mindmap|wbs|gantt|json|yaml)\b/.test(code) ? 'plantuml' : '';
+    return `<pre><code${language ? ` class="language-${language}"` : ''}>${code}</code></pre>`;
+  });
+}
+
+/** The longest formula looked for in a text, and how many places are tried in a page: the time stays that of reading it. */
+const MAX_FORMULA = 400;
+const MAX_FORMULA_TRIES = 10_000;
+
+/**
+ * True for TeX left as text: a command, and nothing that reads as a sentence or as a Windows path.
+ * @param {string} text Still escaped.
+ */
+function isTex(text) {
+  const tex = text.replace(/&#?\w{1,31};/g, ' ');
+  if (!/(?:^|[^\w\\:])\\[A-Za-z]+/.test(tex) || /[A-Za-z]:\\|^\\\\/.test(tex)) return false;
+  return !/\p{L}{4}/u.test(tex.replace(/\\(?:text|mathrm|operatorname)\{[^{}]*\}|\\[A-Za-z]+/g, ' '));
+}
+
+/**
+ * The formula written from `at` in a text, between dollars or, their backslashes lost, between the parentheses of
+ * `\(…\)`; null when there is none.
+ * @param {string} text @param {number} at Where a `$` or a `(` is. @returns {string | null}
+ */
+function formulaAt(text, at) {
+  const limit = Math.min(text.length, at + MAX_FORMULA);
+  let end = -1;
+  if (text[at] === '$') {
+    end = text.slice(at + 1, limit).indexOf('$');
+    if (end >= 0) end += at + 1;
+  } else {
+    for (let i = at, depth = 0; i < limit; i++) {
+      if (text[i] === '(') depth++;
+      else if (text[i] === ')' && --depth === 0) {
+        end = i;
+        break;
+      }
+    }
+  }
+  const tex = end < 0 ? '' : text.slice(at + 1, end);
+  return isTex(tex) ? tex : null;
+}
+
+/** TeX without the Markdown escapes Copilot leaves in it (`\_`), those of a text inside it apart. @param {string} tex */
+const withoutEscapes = (tex) => tex.replace(/(\\(?:text\w{0,2}|mathrm|operatorname)\{[^{}]*\})|\\([_*])/g, (_, text, sign) => text ?? sign);
 
 /** A list item at the margin, then one under another, in Markdown. */
 const ITEM = /^(?:[-*+]|\d{1,9}[.)])[ \t]/m;
@@ -66,14 +143,14 @@ function hasNestedList(html) {
 
 /**
  * True when a page other than Office put on the clipboard HTML with headings, a table or a diagram's code, and a plain
- * text that is not their Markdown, or whose nested lists have lost their indentation (Gemini's *Copy*, 2026-12-29). A
+ * text that is not their Markdown (ChatGPT, Copilot), or whose nested lists have lost their indentation (Gemini's *Copy*, 2026-12-29). A
  * page that gives its Markdown as plain text is otherwise left alone, and so is this project's own *Copy for Word*.
  * @param {string} html @param {string} plain
  */
 export function isStructuredHtml(html, plain) {
   if (officeApp(html) !== null || /<meta\s+name=["']?Generator["']?\s+content=["']?md2nativedocx/i.test(html.slice(0, 20_000))) return false;
-  if (!/<(?:h[1-6]|table)[\s>]|\b(?:data-code-language=["']?|lang(?:uage)?-)(?:mermaid|plantuml)\b/i.test(html)) return false;
-  return !IS_MARKDOWN.test(plain) || (ITEM.test(plain) && !NESTED_ITEM.test(plain) && hasNestedList(html));
+  if (!/<(?:h[1-6]|table)[\s>]|\b(?:data-code-language=["']?|lang(?:uage)?-)(?:mermaid|plantuml)\b/i.test(html) && html.search(LINES_OF_CODE) < 0) return false;
+  return !(IS_MARKDOWN.test(plain) || hasMarkdownHeadings(html, plain)) || (ITEM.test(plain) && !NESTED_ITEM.test(plain) && hasNestedList(html));
 }
 
 /** The language a page gives its code, as a word safe in an attribute, or ''. @param {Record<string, string>} a */
@@ -335,7 +412,8 @@ export function cleanOfficeHtml(source, report, plain = '') {
   // eslint-disable-next-line no-control-regex -- removing them is the point
   // After the page's end there can be what Windows left in the clipboard's memory (seen with Excel and PowerPoint).
   const end = source.lastIndexOf('</html>');
-  const input = (end < 0 ? source : source.slice(0, end)).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const page = (end < 0 ? source : source.slice(0, end)).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const input = app === null ? withPreformattedCode(page) : page;
   let prefix = 'MDNDXCLIP';
   while (input.includes(prefix)) prefix += 'X';
   const calloutPrefix = `${prefix}CALLOUT`;
@@ -393,6 +471,25 @@ export function cleanOfficeHtml(source, report, plain = '') {
     write(`<span class="md2n-tex" formula="${formulas.length}"></span>`);
     formulas.push({ tex: xmlText(tex).replace(/\u00a0|&nbsp;/g, ' ').trim(), display });
     formatted = true;
+  };
+
+  let tries = 0;
+  /** A page's text, the formulas left in it as TeX read as such. @param {string} text */
+  const writeText = (text) => {
+    let from = 0;
+    if (text.includes('\\') && !top().drop && !stack.some((f) => f.code || INLINE[f.tag] === 'code')) {
+      for (let at = 0; at < text.length && tries < MAX_FORMULA_TRIES; at++) {
+        if (text[at] !== '$' && text[at] !== '(') continue;
+        tries++;
+        const tex = formulaAt(text, at);
+        if (tex === null) continue;
+        write(escapeText(text.slice(from, at)));
+        formula(tex, false);
+        from = at + tex.length + 2;
+        at = from - 1;
+      }
+    }
+    write(escapeText(text.slice(from)));
   };
 
   /** A picture or a drawing as its alternative text. @param {'image' | 'drawing'} kind @param {string} alt Still escaped. */
@@ -508,7 +605,7 @@ export function cleanOfficeHtml(source, report, plain = '') {
     if (token.kind === 'math') {
       // A page's equation: its TeX, which KaTeX and MathJax leave in the MathML for whoever copies.
       const tex = app === null && !top().drop ? /<annotation\b[^>]{0,100}\bapplication\/x-tex\b[^>]{0,100}>([^<]*)</.exec(token.text)?.[1] : undefined;
-      if (tex) formula(tex, /^<math\b[^>]*\bdisplay=["']?block/i.test(token.text));
+      if (tex) formula(withoutEscapes(tex), /^<math\b[^>]*\bdisplay=["']?block/i.test(token.text));
       else if (app === null) placeholder('drawing', '');
       continue;
     }
@@ -523,7 +620,8 @@ export function cleanOfficeHtml(source, report, plain = '') {
         text = text.replace(/\n */g, ' ');
         afterBreak = false;
       }
-      write(escapeText(text));
+      if (app === null) writeText(text);
+      else write(escapeText(text));
       continue;
     }
 
@@ -664,7 +762,7 @@ export function cleanOfficeHtml(source, report, plain = '') {
       else if (tag === 'td' || tag === 'th') {
         const name = tag === 'th' || stack.findLast((f) => f.tag === 'tr')?.marker === 'th' ? 'th' : 'td';
         const spans = ['colspan', 'rowspan'].filter((k) => /^\d{1,4}$/.test(a[k] ?? '')).map((k) => ` ${k}="${a[k]}"`).join('');
-        const align = app === 'excel' ? /^(?:right|center)$/i.exec(a.align ?? '')?.[0].toLowerCase() : undefined;
+        const align = app === 'excel' || app === null ? /^(?:right|center)$/i.exec(a.align ?? '')?.[0].toLowerCase() : undefined;
         push(tag, (content, self) => {
           let text = content;
           if (app === 'excel' && !isBlank(content)) {

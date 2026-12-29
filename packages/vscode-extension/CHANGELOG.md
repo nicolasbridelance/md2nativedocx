@@ -6,7 +6,7 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ## [Unreleased]
 
 ### Added
-- **Paste an AI assistant's answer as Markdown**: what ChatGPT's *Copy response* gives, or any web page with headings, a table
+- **Paste an AI assistant's answer as Markdown**: what ChatGPT's and Copilot's copy buttons give, or any web page with headings, a table
   or a diagram, is offered as Markdown after a paste and in *Paste As…*, as Word content already was. The plain text of
   such a copy has lost its headings, tables and diagrams. Gemini's *Copy* is offered too when its plain text has lost the
   indentation of nested lists.

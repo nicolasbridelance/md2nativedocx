@@ -1184,7 +1184,10 @@ Un seul essai, par le connecteur : le menu Export de l'interface, ChatGPT, Gemin
     - [x] réponses de Claude et de Gemini, le 2026-12-29 (un essai chacun, par leur bouton de copie). Claude : son texte brut est
           du Markdown complet, rien à faire. Gemini, sans compte : du Markdown dont les sous-listes perdent leur retrait ; le HTML
           est lu à la place (équations `data-math` comprises) ;
-    - [ ] réponse de Copilot : il demande une connexion, à essayer avec un compte ;
+    - [x] réponse de Copilot (compte personnel), le 2026-12-29, deux essais. Son code n'a ni nom de langage ni balise de code, ses
+          formules en ligne perdent leurs délimiteurs, et un commentaire Python passait pour un titre Markdown : les trois sont
+          corrigés. Reste perdu : une formule en ligne d'une seule lettre, copiée `(n)`, et le langage d'un code autre que
+          Mermaid ou PlantUML ;
   - [x] archive du skill au téléchargement, le 2026-12-29 : `md2nativedocx-skill.zip` (`npm run build:skill-zip`), jointe à chaque
         version GitHub de l'extension, et page du skill avec les étapes pour Claude et ChatGPT. Son nombre de téléchargements sur
         GitHub est la seule mesure, et elle ne trace personne. Reste : l'essayer par le bouton d'envoi de claude.ai (seul le plugin
