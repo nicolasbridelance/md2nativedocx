@@ -17,6 +17,12 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-29 (second): an AI assistant's answer pasted in VS Code
+
+npm: cli and `md2nativedocx` 0.33.2, mcp 0.15.14; extension 0.41.0, plugin 0.33.2; everything else unchanged. The answers of ChatGPT,
+Gemini and Copilot, copied with their own button, paste as Markdown in VS Code, as on the site and in the Word pane: headings, nested
+lists, tables, code, formulas and diagrams. Claude's copy already was Markdown. Not tried: that paste in Word on the web or on a Mac.
+
 ## Released 2026-12-29: a diagram block left open
 
 npm: cli and `md2nativedocx` 0.33.1, mcp 0.15.13 (core 0.17.0, pandoc-filter 0.24.0 and pptx 0.14.4 unchanged); extension 0.40.1,

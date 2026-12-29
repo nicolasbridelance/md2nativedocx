@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.41.0] — 2026-12-29
+
 ### Added
 - **Paste an AI assistant's answer as Markdown**: what ChatGPT's and Copilot's copy buttons give, or any web page with headings, a table
   or a diagram, is offered as Markdown after a paste and in *Paste As…*, as Word content already was. The plain text of
