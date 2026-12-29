@@ -78,6 +78,8 @@ export interface SequenceNote {
 /** A block (`loop`, `alt`...), or the tinted background of a `rect`. */
 export interface SequenceFrame {
   type: 'frame';
+  /** Its number among the diagram's blocks, from 1, in the order they open. */
+  index: number;
   kind: string;
   label: string;
   color?: string;
@@ -161,6 +163,7 @@ export interface SequenceLayout {
 export const isHex = (v: string | undefined): v is string => v !== undefined && /^[0-9A-Fa-f]{6}$/.test(v);
 
 interface OpenFrame {
+  index: number;
   kind: string;
   label: string;
   startY: number;
@@ -302,6 +305,7 @@ export function layoutSequence(ast: SequenceDiagram, fontWidth = 1): SequenceLay
   let barCount = 0;
   const openBar = (i: number, from: number): void => void starts[i]?.push({ id: ++barCount, y: from });
   const frames: OpenFrame[] = [];
+  let frameCount = 0;
   const createTop = new Map<number, number>();
   const destroyAt = new Map<number, number>();
   const pendingCreate = new Set<number>();
@@ -328,7 +332,7 @@ export function layoutSequence(ast: SequenceDiagram, fontWidth = 1): SequenceLay
     const h = y - f.startY;
     const parent = frames[frames.length - 1];
     if (parent) parent.right = Math.max(parent.right, x1 + 6);
-    elements.push({ type: 'frame', kind: f.kind, label: f.label, ...(f.color === undefined ? {} : { color: f.color }), x: x0, y: f.startY, w: x1 - x0, h, tagW: widest([f.kind], small) + 16, dividers: f.dividers });
+    elements.push({ type: 'frame', index: f.index, kind: f.kind, label: f.label, ...(f.color === undefined ? {} : { color: f.color }), x: x0, y: f.startY, w: x1 - x0, h, tagW: widest([f.kind], small) + 16, dividers: f.dividers });
   };
 
   ast.items.forEach((item: SequenceItem, k) => {
@@ -359,7 +363,7 @@ export function layoutSequence(ast: SequenceDiagram, fontWidth = 1): SequenceLay
       case 'blockStart': {
         const sp = spans.get(k) as { lo: number; hi: number };
         const empty = sp.hi < 0;
-        frames.push({ kind: item.kind, label: item.label, startY: y, lo: empty ? 0 : sp.lo, hi: empty ? n - 1 : sp.hi, depth: frames.length, color: item.color, dividers: [], right: -Infinity });
+        frames.push({ index: ++frameCount, kind: item.kind, label: item.label, startY: y, lo: empty ? 0 : sp.lo, hi: empty ? n - 1 : sp.hi, depth: frames.length, color: item.color, dividers: [], right: -Infinity });
         y += item.kind === 'rect' ? 8 : 26;
         break;
       }

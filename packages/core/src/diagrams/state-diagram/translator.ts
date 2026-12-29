@@ -47,6 +47,7 @@ import {
   type CanvasOptions,
 } from '../../translator/canvas.js';
 import { connector, diamond, edgePoint, ellipse, rect, scalePt, textBoxLines } from '../../translator/graph-shapes.js';
+import { ShapeNames } from '../../translator/shape-names.js';
 
 const LINE_COLOR = '2F5496';
 const FILL = 'D9E2F3';
@@ -83,7 +84,7 @@ function stateLook(node: StateNode): { fill: string; line: string; text: string;
   };
 }
 
-function nodeShapes(nextId: () => number, node: StateNode, size: NodeSize, x: number, y: number, s: number): string[] {
+function nodeShapes(nextId: () => number, names: ShapeNames, node: StateNode, size: NodeSize, x: number, y: number, s: number): string[] {
   const bx = scalePt(x, s);
   const by = scalePt(y, s);
   const w = scalePt(size.width, s);
@@ -112,27 +113,39 @@ function nodeShapes(nextId: () => number, node: StateNode, size: NodeSize, x: nu
       if (description.length === 0) {
         return [
           rect(nextId(), bx, by, w, h, look.fill, look.line, node.label, true),
-          textBoxLines(nextId(), bx, by, w, h, lines(node.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), {
-            align: 'ctr',
-            color: look.text,
-            bold: look.bold ?? false,
-            italic: look.italic ?? false,
-          }),
+          names.name(
+            textBoxLines(nextId(), bx, by, w, h, lines(node.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), {
+              align: 'ctr',
+              color: look.text,
+              bold: look.bold ?? false,
+              italic: look.italic ?? false,
+            }),
+            node.id,
+            'state',
+          ),
         ];
       }
       // Label in the top band (bold unless a style says otherwise), description lines below it, in the same box.
       const titleH = scalePt(NORMAL_H + extraLabelHeight(node.label), s);
       return [
         rect(nextId(), bx, by, w, h, look.fill, look.line, node.label, true),
-        textBoxLines(nextId(), bx, by, w, titleH, lines(node.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), {
-          align: 'ctr',
-          color: look.text,
-          bold: look.bold ?? true,
-          italic: look.italic ?? false,
-        }),
-        textBoxLines(nextId(), bx + scalePt(PAD_X / 2, s), by + titleH, w - scalePt(PAD_X, s), h - titleH, description, scaledFontSizeHalfPt(DESC_SIZE_HALFPT, s), {
-          color: look.text,
-        }),
+        names.name(
+          textBoxLines(nextId(), bx, by, w, titleH, lines(node.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), {
+            align: 'ctr',
+            color: look.text,
+            bold: look.bold ?? true,
+            italic: look.italic ?? false,
+          }),
+          node.id,
+          'state',
+        ),
+        names.name(
+          textBoxLines(nextId(), bx + scalePt(PAD_X / 2, s), by + titleH, w - scalePt(PAD_X, s), h - titleH, description, scaledFontSizeHalfPt(DESC_SIZE_HALFPT, s), {
+            color: look.text,
+          }),
+          node.id,
+          'description',
+        ),
       ];
     }
   }
@@ -140,14 +153,14 @@ function nodeShapes(nextId: () => number, node: StateNode, size: NodeSize, x: nu
 
 /** A transition from a state to itself: out of the right side, down, and back in with the arrowhead.
  * A straight connector would have zero length there. */
-function selfLoop(nextId: () => number, cx: number, cy: number, size: NodeSize, s: number): string[] {
+function selfLoop(nextId: () => number, name: (shape: string) => string, cx: number, cy: number, size: NodeSize, s: number): string[] {
   const x0 = cx + size.width / 2;
   const x1 = x0 + SELF_LOOP_W;
   const y1 = cy - size.height / 4;
   const y2 = cy + size.height / 4;
   const width = scaledLineWidthEmu(9525, s);
   const segment = (ax: number, ay: number, bx: number, by: number, head: boolean): string =>
-    connector(nextId(), scalePt(ax, s), scalePt(ay, s), scalePt(bx, s), scalePt(by, s), LINE_COLOR, width, 'solid', 'none', MARKER_SIZE, head ? 'triangle' : 'none', MARKER_SIZE);
+    name(connector(nextId(), scalePt(ax, s), scalePt(ay, s), scalePt(bx, s), scalePt(by, s), LINE_COLOR, width, 'solid', 'none', MARKER_SIZE, head ? 'triangle' : 'none', MARKER_SIZE));
   return [segment(x0, y1, x1, y1, false), segment(x1, y1, x1, y2, false), segment(x1, y2, x0, y2, true)];
 }
 
@@ -160,7 +173,7 @@ const WORD_METRICS: StateMetrics = { labelPx: LABEL_FONT_PX, descriptionPx: DESC
 const MARKER_SIZE = 'sm';
 
 /** The shapes of a composite state: its box and title band, the white content area below the title. */
-function compositeShapes(nextId: () => number, node: StateNode, f: Frame, dx: number, dy: number, s: number): string[] {
+function compositeShapes(nextId: () => number, names: ShapeNames, node: StateNode, f: Frame, dx: number, dy: number, s: number): string[] {
   const x = scalePt(f.x + dx, s);
   const y = scalePt(f.y + dy, s);
   const w = scalePt(f.width, s);
@@ -173,12 +186,16 @@ function compositeShapes(nextId: () => number, node: StateNode, f: Frame, dx: nu
   return [
     rect(nextId(), x, y, w, h, look.fill, look.line, node.label, true, (COMPOSITE_RADIUS / Math.max(1, Math.min(f.width, f.height))) * 100000),
     rect(nextId(), x + inset, y + titleH, w - 2 * inset, h - titleH - inset, 'FFFFFF', look.line, `${node.label} content`),
-    textBoxLines(nextId(), x, y, w, titleH, lines(node.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), {
-      align: 'ctr',
-      color: look.text,
-      bold: look.bold ?? true,
-      italic: look.italic ?? false,
-    }),
+    names.name(
+      textBoxLines(nextId(), x, y, w, titleH, lines(node.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), {
+        align: 'ctr',
+        color: look.text,
+        bold: look.bold ?? true,
+        italic: look.italic ?? false,
+      }),
+      node.id,
+      'state',
+    ),
   ];
 }
 
@@ -210,6 +227,7 @@ export function translateStateDiagramToOoxml(chart: StateDiagram, options: Canva
   const { scale: s } = scaledExtent(canvasW, canvasH, options);
 
   const nextId = createIdAllocator();
+  const names = new ShapeNames();
   const parts: string[] = [];
   const lineWidth = scaledLineWidthEmu(9525, s);
 
@@ -217,7 +235,7 @@ export function translateStateDiagramToOoxml(chart: StateDiagram, options: Canva
   // then the region dividers, the transitions, and the other states on top.
   for (const node of chart.states) {
     const f = frames.get(node.id);
-    if (f && nesting.isComposite(node.id)) parts.push(...compositeShapes(nextId, node, f, dx, dy, s));
+    if (f && nesting.isComposite(node.id)) parts.push(...compositeShapes(nextId, names, node, f, dx, dy, s));
   }
   // Notes: the dotted line to their state first, then the note itself.
   for (const [index, f] of laid.notes) {
@@ -228,19 +246,29 @@ export function translateStateDiagramToOoxml(chart: StateDiagram, options: Canva
       const tc = centre(target);
       const a = edgePoint(nc.x, nc.y, f.width / 2, f.height / 2, tc.x, tc.y);
       const b = edgePoint(tc.x, tc.y, target.width / 2, target.height / 2, nc.x, nc.y);
-      parts.push(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), NOTE_LINE, lineWidth, 'dash', 'none', 'sm', 'none', 'sm'));
+      parts.push(
+        names.name(
+          connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), NOTE_LINE, lineWidth, 'dash', 'none', 'sm', 'none', 'sm'),
+          index + 1,
+          'note line',
+        ),
+      );
     }
     parts.push(
-      boxShape(
-        nextId(),
-        scalePt(f.x + dx, s),
-        scalePt(f.y + dy, s),
-        scalePt(f.width, s),
-        scalePt(f.height, s),
-        note.lines.length > 0 ? note.lines : [''],
-        { fill: NOTE_FILL, line: NOTE_LINE, color: '000000', align: 'left', prst: 'foldedCorner' },
-        NOTE_FONT_PX,
-        s,
+      names.name(
+        boxShape(
+          nextId(),
+          scalePt(f.x + dx, s),
+          scalePt(f.y + dy, s),
+          scalePt(f.width, s),
+          scalePt(f.height, s),
+          note.lines.length > 0 ? note.lines : [''],
+          { fill: NOTE_FILL, line: NOTE_LINE, color: '000000', align: 'left', prst: 'foldedCorner' },
+          NOTE_FONT_PX,
+          s,
+        ),
+        index + 1,
+        'note',
       ),
     );
   }
@@ -250,10 +278,11 @@ export function translateStateDiagramToOoxml(chart: StateDiagram, options: Canva
 
   for (const [transitionIndex, route] of transitionRoutes(chart, laid, WORD_METRICS)) {
     const t = chart.transitions[transitionIndex]!;
+    const named = (shape: string): string => names.name(shape, transitionIndex + 1, 'transition');
     if (t.from === t.to) {
       const f = frames.get(t.from)!;
       const c = centre(f);
-      parts.push(...selfLoop(nextId, c.x + dx, c.y + dy, f, s));
+      parts.push(...selfLoop(nextId, named, c.x + dx, c.y + dy, f, s));
     }
     // One connector per segment, the arrowhead on the last.
     const { path, label: at } = route;
@@ -262,14 +291,18 @@ export function translateStateDiagramToOoxml(chart: StateDiagram, options: Canva
       const b = path[k + 1]!;
       const last = k + 2 === path.length;
       parts.push(
-        connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), LINE_COLOR, lineWidth, 'solid', 'none', MARKER_SIZE, last ? 'triangle' : 'none', MARKER_SIZE),
+        named(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), LINE_COLOR, lineWidth, 'solid', 'none', MARKER_SIZE, last ? 'triangle' : 'none', MARKER_SIZE)),
       );
     }
     if (t.label && at) {
       parts.push(
-        textBoxLines(nextId(), scalePt(at.x + dx, s), scalePt(at.y + dy, s), scalePt(at.width, s), scalePt(at.height, s), lines(t.label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
-          align: at.align,
-        }),
+        names.name(
+          textBoxLines(nextId(), scalePt(at.x + dx, s), scalePt(at.y + dy, s), scalePt(at.width, s), scalePt(at.height, s), lines(t.label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
+            align: at.align,
+          }),
+          transitionIndex + 1,
+          'transition label',
+        ),
       );
     }
   }
@@ -277,10 +310,10 @@ export function translateStateDiagramToOoxml(chart: StateDiagram, options: Canva
   for (const node of chart.states) {
     const f = frames.get(node.id);
     if (!f || nesting.isComposite(node.id)) continue;
-    parts.push(...nodeShapes(nextId, node, f, f.x + dx, f.y + dy, s));
+    parts.push(...nodeShapes(nextId, names, node, f, f.x + dx, f.y + dy, s));
   }
 
   const content = parts.join('\n');
   const docPrId = nextId();
-  return wrapDrawingCanvas(content, canvasW, canvasH, docPrId, 'State diagram', options);
+  return names.write(wrapDrawingCanvas(content, canvasW, canvasH, docPrId, 'State diagram', options));
 }

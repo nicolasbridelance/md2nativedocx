@@ -64,6 +64,7 @@ import {
   NOTE_FONT_PX,
   type BoxSize,
 } from './layout.js';
+import { ShapeNames } from '../../translator/shape-names.js';
 
 const LINE_COLOR = '2F5496';
 const TITLE_FILL = 'D9E2F3';
@@ -133,7 +134,7 @@ function boxSizeFor(box: ClassBox): BoxSize {
   return { width, height: titleH + attrH + methodH, titleH, attrH, methodH };
 }
 
-function classBoxShapes(nextId: () => number, box: ClassBox, size: BoxSize, x: number, y: number, s: number): string[] {
+function classBoxShapes(nextId: () => number, names: ShapeNames, box: ClassBox, size: BoxSize, x: number, y: number, s: number): string[] {
   const parts: string[] = [];
   const bx = scalePt(x, s);
   const by = scalePt(y, s);
@@ -167,42 +168,56 @@ function classBoxShapes(nextId: () => number, box: ClassBox, size: BoxSize, x: n
 
   const annotation = annotationLine(box);
   if (annotation === undefined) {
-    parts.push(textBoxLines(nextId(), bx, by, w, titleH, [box.label], scaledFontSizeHalfPt(TITLE_SIZE_HALFPT, s), { bold: true, align: 'ctr', color: textOn(titleFill) }));
+    parts.push(names.name(textBoxLines(nextId(), bx, by, w, titleH, [box.label], scaledFontSizeHalfPt(TITLE_SIZE_HALFPT, s), { bold: true, align: 'ctr', color: textOn(titleFill) }), box.id, 'class'));
   } else {
     // `«interface»` in the member size, then the name in bold, in the same title compartment.
     const annotationH = scalePt(ANNOTATION_H + 4, s);
-    parts.push(textBoxLines(nextId(), bx, by + scalePt(2, s), w, annotationH, [annotation], scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s), { align: 'ctr', color: textOn(titleFill) }));
     parts.push(
-      textBoxLines(nextId(), bx, by + scalePt(ANNOTATION_H, s), w, titleH - scalePt(ANNOTATION_H, s), [box.label], scaledFontSizeHalfPt(TITLE_SIZE_HALFPT, s), { bold: true, align: 'ctr', color: textOn(titleFill) }),
+      names.name(textBoxLines(nextId(), bx, by + scalePt(2, s), w, annotationH, [annotation], scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s), { align: 'ctr', color: textOn(titleFill) }), box.id, 'annotation'),
+    );
+    parts.push(
+      names.name(
+        textBoxLines(nextId(), bx, by + scalePt(ANNOTATION_H, s), w, titleH - scalePt(ANNOTATION_H, s), [box.label], scaledFontSizeHalfPt(TITLE_SIZE_HALFPT, s), { bold: true, align: 'ctr', color: textOn(titleFill) }),
+        box.id,
+        'class',
+      ),
     );
   }
 
   const padX = scalePt(PAD_X, s);
   if (attrH > 0) {
     parts.push(
-      textBoxLines(
-        nextId(),
-        bx + padX,
-        by + titleH,
-        w - 2 * padX,
-        attrH,
-        box.attributes.map(memberDisplay),
-        scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s),
-        { color: textOn(bodyFill) },
+      names.name(
+        textBoxLines(
+          nextId(),
+          bx + padX,
+          by + titleH,
+          w - 2 * padX,
+          attrH,
+          box.attributes.map(memberDisplay),
+          scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s),
+          { color: textOn(bodyFill) },
+        ),
+        box.id,
+        'attributes',
       ),
     );
   }
   if (methodH > 0) {
     parts.push(
-      textBoxLines(
-        nextId(),
-        bx + padX,
-        by + titleH + attrH,
-        w - 2 * padX,
-        methodH,
-        box.methods.map(memberDisplay),
-        scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s),
-        { color: textOn(bodyFill) },
+      names.name(
+        textBoxLines(
+          nextId(),
+          bx + padX,
+          by + titleH + attrH,
+          w - 2 * padX,
+          methodH,
+          box.methods.map(memberDisplay),
+          scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s),
+          { color: textOn(bodyFill) },
+        ),
+        box.id,
+        'methods',
       ),
     );
   }
@@ -275,6 +290,7 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
   const { scale: s } = scaledExtent(canvasW, canvasH, options);
 
   const nextId = createIdAllocator();
+  const names = new ShapeNames();
   const parts: string[] = [];
   /**
    * Label texts, drawn after every line and label background: a background masks the lines under its label,
@@ -291,7 +307,7 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
     const y = scalePt(box.y + dy, s);
     const w = scalePt(box.width, s);
     parts.push(boxShape(nextId(), x, y, w, scalePt(box.height, s), [''], { fill: NAMESPACE_FILL, line: NAMESPACE_LINE, color: '000000', dashed: true }, MEMBER_FONT_PX, s));
-    parts.push(textBoxLines(nextId(), x, y, w, scalePt(NAMESPACE_TITLE_H, s), [ns.label], scaledFontSizeHalfPt(NAMESPACE_TITLE_SIZE_HALFPT, s), { align: 'ctr' }));
+    parts.push(names.name(textBoxLines(nextId(), x, y, w, scalePt(NAMESPACE_TITLE_H, s), [ns.label], scaledFontSizeHalfPt(NAMESPACE_TITLE_SIZE_HALFPT, s), { align: 'ctr' }), ns.id, 'namespace'));
   }
 
   // Notes: the dotted line to their class first, then the note itself.
@@ -304,26 +320,34 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
       const a = edgePoint(c.x, c.y, size.width / 2, size.height / 2, target.x, target.y);
       const b = edgePoint(target.x, target.y, targetSize.width / 2, targetSize.height / 2, c.x, c.y);
       parts.push(
-        connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), NOTE_LINE, scaledLineWidthEmu(9525, s), 'dash', 'none', 'sm', 'none', 'sm'),
+        names.name(
+          connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), NOTE_LINE, scaledLineWidthEmu(9525, s), 'dash', 'none', 'sm', 'none', 'sm'),
+          i + 1,
+          'note line',
+        ),
       );
     }
     parts.push(
-      boxShape(
-        nextId(),
-        scalePt(c.x - size.width / 2 + dx, s),
-        scalePt(c.y - size.height / 2 + dy, s),
-        scalePt(size.width, s),
-        scalePt(size.height, s),
-        note.text.split('\n'),
-        { fill: NOTE_FILL, line: NOTE_LINE, color: '000000', align: 'left', prst: 'foldedCorner' },
-        NOTE_FONT_PX,
-        s,
+      names.name(
+        boxShape(
+          nextId(),
+          scalePt(c.x - size.width / 2 + dx, s),
+          scalePt(c.y - size.height / 2 + dy, s),
+          scalePt(size.width, s),
+          scalePt(size.height, s),
+          note.text.split('\n'),
+          { fill: NOTE_FILL, line: NOTE_LINE, color: '000000', align: 'left', prst: 'foldedCorner' },
+          NOTE_FONT_PX,
+          s,
+        ),
+        i + 1,
+        'note',
       ),
     );
   });
 
   // Lollipops: a line from the class to a hollow circle, the interface's name just beyond it.
-  for (const itf of interfaces) {
+  for (const [i, itf] of interfaces.entries()) {
     const c = interfaceCentres.get(itf.id);
     const owner = centres.get(itf.classId);
     if (!c || !owner) continue;
@@ -334,7 +358,11 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
     const start = edgePoint(owner.x, owner.y, ownerSize.width / 2, ownerSize.height / 2, c.x, c.y);
     const end = { x: c.x - (ux * LOLLIPOP_D) / 2, y: c.y - (uy * LOLLIPOP_D) / 2 };
     parts.push(
-      connector(nextId(), scalePt(start.x + dx, s), scalePt(start.y + dy, s), scalePt(end.x + dx, s), scalePt(end.y + dy, s), LINE_COLOR, scaledLineWidthEmu(9525, s), 'solid', 'none', 'sm', 'none', 'sm'),
+      names.name(
+        connector(nextId(), scalePt(start.x + dx, s), scalePt(start.y + dy, s), scalePt(end.x + dx, s), scalePt(end.y + dy, s), LINE_COLOR, scaledLineWidthEmu(9525, s), 'solid', 'none', 'sm', 'none', 'sm'),
+        i + 1,
+        'interface line',
+      ),
     );
     const d = scalePt(LOLLIPOP_D, s);
     parts.push(boxShape(nextId(), scalePt(c.x - LOLLIPOP_D / 2 + dx, s), scalePt(c.y - LOLLIPOP_D / 2 + dy, s), d, d, [''], { fill: 'FFFFFF', line: LINE_COLOR, color: '000000', prst: 'ellipse' }, MEMBER_FONT_PX, s));
@@ -343,7 +371,11 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
     const lx = c.x + ux * (beyond + width / 2);
     const ly = c.y + uy * (beyond + 10);
     parts.push(
-      textBoxLines(nextId(), scalePt(lx - width / 2 + dx, s), scalePt(ly - 10 + dy, s), scalePt(width, s), scalePt(20, s), [itf.label], scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s), { align: 'ctr' }),
+      names.name(
+        textBoxLines(nextId(), scalePt(lx - width / 2 + dx, s), scalePt(ly - 10 + dy, s), scalePt(width, s), scalePt(20, s), [itf.label], scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s), { align: 'ctr' }),
+        i + 1,
+        'interface',
+      ),
     );
   }
 
@@ -359,19 +391,23 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
     const headMarker = atFrom ? style.marker : 'none';
     const tailMarker = atTo ? style.marker : 'none';
     parts.push(
-      connector(
-        nextId(),
-        scalePt(p1.x + dx, s),
-        scalePt(p1.y + dy, s),
-        scalePt(p2.x + dx, s),
-        scalePt(p2.y + dy, s),
-        LINE_COLOR,
-        scaledLineWidthEmu(9525, s),
-        style.dash,
-        headMarker,
-        style.size,
-        tailMarker,
-        style.size,
+      names.name(
+        connector(
+          nextId(),
+          scalePt(p1.x + dx, s),
+          scalePt(p1.y + dy, s),
+          scalePt(p2.x + dx, s),
+          scalePt(p2.y + dy, s),
+          LINE_COLOR,
+          scaledLineWidthEmu(9525, s),
+          style.dash,
+          headMarker,
+          style.size,
+          tailMarker,
+          style.size,
+        ),
+        relIndex + 1,
+        'relation',
       ),
     );
     if (style.hollow !== undefined) {
@@ -393,9 +429,9 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
       }
     }
     // Cardinalities just off each end, on one side of the line, clear of the end's marker.
-    for (const [text, at, other] of [
-      [rel.fromCardinality, p1, p2],
-      [rel.toCardinality, p2, p1],
+    for (const [text, at, other, role] of [
+      [rel.fromCardinality, p1, p2, 'relation start'],
+      [rel.toCardinality, p2, p1, 'relation end'],
     ] as const) {
       if (text === undefined) continue;
       const length = Math.hypot(other.x - at.x, other.y - at.y) || 1;
@@ -405,15 +441,19 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
       const cy = at.y + uy * CARDINALITY_ALONG + ux * CARDINALITY_ASIDE;
       const width = estimateTextWidth(text, LABEL_FONT_PX) + 8;
       labelTexts.push(
-        textBoxLines(
-          nextId(),
-          scalePt(cx + dx - width / 2, s),
-          scalePt(cy + dy - 9, s),
-          scalePt(width, s),
-          scalePt(18, s),
-          [text],
-          scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s),
-          { align: 'ctr' },
+        names.name(
+          textBoxLines(
+            nextId(),
+            scalePt(cx + dx - width / 2, s),
+            scalePt(cy + dy - 9, s),
+            scalePt(width, s),
+            scalePt(18, s),
+            [text],
+            scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s),
+            { align: 'ctr' },
+          ),
+          relIndex + 1,
+          role,
         ),
       );
     }
@@ -427,15 +467,19 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
         rect(nextId(), scalePt(midX + dx - labelWidth / 2, s), scalePt(midY + dy - LABEL_BG_H / 2, s), scalePt(labelWidth, s), scalePt(LABEL_BG_H, s), 'FFFFFF', undefined, `${rel.label} background`),
       );
       labelTexts.push(
-        textBoxLines(
-          nextId(),
-          scalePt(midX + dx - labelWidth / 2, s),
-          scalePt(midY + dy - 10, s),
-          scalePt(labelWidth, s),
-          scalePt(20, s),
-          [rel.label],
-          scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s),
-          { align: 'ctr' },
+        names.name(
+          textBoxLines(
+            nextId(),
+            scalePt(midX + dx - labelWidth / 2, s),
+            scalePt(midY + dy - 10, s),
+            scalePt(labelWidth, s),
+            scalePt(20, s),
+            [rel.label],
+            scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s),
+            { align: 'ctr' },
+          ),
+          relIndex + 1,
+          'relation label',
         ),
       );
     }
@@ -445,10 +489,10 @@ export function translateClassDiagramToOoxml(chart: ClassDiagram, options: Canva
   for (const box of chart.classes) {
     const n = centres.get(box.id)!;
     const size = sizes.get(box.id)!;
-    parts.push(...classBoxShapes(nextId, box, size, n.x - size.width / 2 + dx, n.y - size.height / 2 + dy, s));
+    parts.push(...classBoxShapes(nextId, names, box, size, n.x - size.width / 2 + dx, n.y - size.height / 2 + dy, s));
   }
 
   const content = parts.join('\n');
   const docPrId = nextId();
-  return wrapDrawingCanvas(content, canvasW, canvasH, docPrId, 'Class diagram', options);
+  return names.write(wrapDrawingCanvas(content, canvasW, canvasH, docPrId, 'Class diagram', options));
 }

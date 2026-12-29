@@ -36,6 +36,7 @@ import { connector, rect, scalePt, textBoxLines, type ArrowMarker } from '../../
 import { boxShape } from '../../translator/boxes.js';
 import { validateHexColor } from '../../translator/xml-escape.js';
 import { textColorFor } from '../../translator/text-color.js';
+import { ShapeNames } from '../../translator/shape-names.js';
 
 const LINE_COLOR = '2F5496';
 const TITLE_FILL = 'D9E2F3';
@@ -89,7 +90,7 @@ function sizeForEntity(entity: ErEntity): EntitySize {
   return { width, height: TITLE_H + attrH, titleH: TITLE_H, attrH };
 }
 
-function entityShapes(nextId: () => number, entity: ErEntity, size: EntitySize, x: number, y: number, s: number): string[] {
+function entityShapes(nextId: () => number, names: ShapeNames, entity: ErEntity, size: EntitySize, x: number, y: number, s: number): string[] {
   // A style colours the whole box, title band included; the border and divider take its stroke.
   const fill = entity.fill === undefined ? undefined : validateHexColor(entity.fill, 'FFFFFF');
   const line = validateHexColor(entity.stroke, LINE_COLOR);
@@ -110,20 +111,24 @@ function entityShapes(nextId: () => number, entity: ErEntity, size: EntitySize, 
     parts.push(rect(nextId(), bx, by + titleH - Math.round(borderW / 2), w, borderW, line, undefined, 'Divider'));
   }
 
-  parts.push(textBoxLines(nextId(), bx, by, w, titleH, [entity.label ?? entity.id], scaledFontSizeHalfPt(TITLE_SIZE_HALFPT, s), { bold: true, align: 'ctr', color: titleText }));
+  parts.push(names.name(textBoxLines(nextId(), bx, by, w, titleH, [entity.label ?? entity.id], scaledFontSizeHalfPt(TITLE_SIZE_HALFPT, s), { bold: true, align: 'ctr', color: titleText }), entity.id, 'entity'));
 
   const padX = scalePt(PAD_X, s);
   if (attrH > 0) {
     parts.push(
-      textBoxLines(
-        nextId(),
-        bx + padX,
-        by + titleH,
-        w - 2 * padX,
-        attrH,
-        entity.attributes.map(attributeDisplay),
-        scaledFontSizeHalfPt(ATTR_SIZE_HALFPT, s),
-        { color: text },
+      names.name(
+        textBoxLines(
+          nextId(),
+          bx + padX,
+          by + titleH,
+          w - 2 * padX,
+          attrH,
+          entity.attributes.map(attributeDisplay),
+          scaledFontSizeHalfPt(ATTR_SIZE_HALFPT, s),
+          { color: text },
+        ),
+        entity.id,
+        'attributes',
       ),
     );
     entity.attributes.forEach((a, i) => {
@@ -134,14 +139,18 @@ function entityShapes(nextId: () => number, entity: ErEntity, size: EntitySize, 
 }
 
 /** A group's dashed box and its title band, coloured by its `style` when it has one. */
-function groupShapes(nextId: () => number, group: ErGroup, f: Frame, dx: number, dy: number, s: number): string[] {
+function groupShapes(nextId: () => number, names: ShapeNames, group: ErGroup, f: Frame, dx: number, dy: number, s: number): string[] {
   const x = scalePt(f.x + dx, s);
   const y = scalePt(f.y + dy, s);
   const w = scalePt(f.width, s);
   const fill = validateHexColor(group.fill, GROUP_FILL);
   return [
     boxShape(nextId(), x, y, w, scalePt(f.height, s), [''], { fill, line: validateHexColor(group.stroke, GROUP_LINE), color: '000000', dashed: true }, ATTR_FONT_PX, s),
-    textBoxLines(nextId(), x, y, w, scalePt(SUBGRAPH_TITLE_HEIGHT, s), [group.label], scaledFontSizeHalfPt(GROUP_TITLE_SIZE_HALFPT, s), { align: 'ctr', color: textColorFor(fill) }),
+    names.name(
+      textBoxLines(nextId(), x, y, w, scalePt(SUBGRAPH_TITLE_HEIGHT, s), [group.label], scaledFontSizeHalfPt(GROUP_TITLE_SIZE_HALFPT, s), { align: 'ctr', color: textColorFor(fill) }),
+      group.id,
+      'entity group',
+    ),
   ];
 }
 
@@ -174,6 +183,7 @@ export function translateErDiagramToOoxml(chart: ErDiagram, options: CanvasOptio
   const { scale: s } = scaledExtent(canvasW, canvasH, options);
 
   const nextId = createIdAllocator();
+  const names = new ShapeNames();
   const parts: string[] = [];
   /**
    * Label texts, drawn after every line and label background: a background masks the lines under its label,
@@ -184,7 +194,7 @@ export function translateErDiagramToOoxml(chart: ErDiagram, options: CanvasOptio
   // Group boxes first, an enclosing group before the ones inside it, so they stay behind everything.
   for (const { group } of placed.groups) {
     const f = placed.groupFrames.get(group.id);
-    if (f) parts.push(...groupShapes(nextId, group, f, dx, dy, s));
+    if (f) parts.push(...groupShapes(nextId, names, group, f, dx, dy, s));
   }
 
   const lineWidth = scaledLineWidthEmu(9525, s);
@@ -196,19 +206,23 @@ export function translateErDiagramToOoxml(chart: ErDiagram, options: CanvasOptio
       const a = path[k]!;
       const b = path[k + 1]!;
       parts.push(
-        connector(
-          nextId(),
-          scalePt(a.x + dx, s),
-          scalePt(a.y + dy, s),
-          scalePt(b.x + dx, s),
-          scalePt(b.y + dy, s),
-          LINE_COLOR,
-          lineWidth,
-          rel.identifying ? 'solid' : 'dash',
-          k === 0 ? MARKER_BY_CARDINALITY[rel.fromCardinality] : 'none',
-          'lg',
-          k + 2 === path.length ? MARKER_BY_CARDINALITY[rel.toCardinality] : 'none',
-          'lg',
+        names.name(
+          connector(
+            nextId(),
+            scalePt(a.x + dx, s),
+            scalePt(a.y + dy, s),
+            scalePt(b.x + dx, s),
+            scalePt(b.y + dy, s),
+            LINE_COLOR,
+            lineWidth,
+            rel.identifying ? 'solid' : 'dash',
+            k === 0 ? MARKER_BY_CARDINALITY[rel.fromCardinality] : 'none',
+            'lg',
+            k + 2 === path.length ? MARKER_BY_CARDINALITY[rel.toCardinality] : 'none',
+            'lg',
+          ),
+          i + 1,
+          'relation',
         ),
       );
     }
@@ -221,15 +235,19 @@ export function translateErDiagramToOoxml(chart: ErDiagram, options: CanvasOptio
         rect(nextId(), scalePt(mid.x + dx - width / 2, s), scalePt(mid.y + dy - LABEL_BG_H / 2, s), scalePt(width, s), scalePt(LABEL_BG_H, s), 'FFFFFF', undefined, `${rel.label} background`),
       );
       labelTexts.push(
-        textBoxLines(
-          nextId(),
-          scalePt(mid.x + dx - width / 2, s),
-          scalePt(mid.y + dy - LABEL_H / 2, s),
-          scalePt(width, s),
-          scalePt(LABEL_H, s),
-          [rel.label],
-          scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s),
-          { align: 'ctr' },
+        names.name(
+          textBoxLines(
+            nextId(),
+            scalePt(mid.x + dx - width / 2, s),
+            scalePt(mid.y + dy - LABEL_H / 2, s),
+            scalePt(width, s),
+            scalePt(LABEL_H, s),
+            [rel.label],
+            scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s),
+            { align: 'ctr' },
+          ),
+          i + 1,
+          'relation label',
         ),
       );
     }
@@ -238,10 +256,10 @@ export function translateErDiagramToOoxml(chart: ErDiagram, options: CanvasOptio
 
   for (const entity of chart.entities) {
     const f = placed.entityFrames.get(entity.id);
-    if (f) parts.push(...entityShapes(nextId, entity, sizes.get(entity.id)!, f.x + dx, f.y + dy, s));
+    if (f) parts.push(...entityShapes(nextId, names, entity, sizes.get(entity.id)!, f.x + dx, f.y + dy, s));
   }
 
   const content = parts.join('\n');
   const docPrId = nextId();
-  return wrapDrawingCanvas(content, canvasW, canvasH, docPrId, 'ER diagram', options);
+  return names.write(wrapDrawingCanvas(content, canvasW, canvasH, docPrId, 'ER diagram', options));
 }

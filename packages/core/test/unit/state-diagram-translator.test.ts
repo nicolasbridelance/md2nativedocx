@@ -169,7 +169,7 @@ test('a note is a folded-corner box on its side of the state, joined by a dotted
   );
   assert.equal((xml.match(/prst="foldedCorner"/g) ?? []).length, 2);
   const all = boxes(xml);
-  const notes = all.filter((b) => xml.includes(`name="${b.name}"`) && /^Box /.test(b.name));
+  const notes = all.filter((b) => xml.includes(`name="${b.name}"`) && /^\d+: note$/.test(b.name));
   assert.equal(notes.length, 2);
   const [right, left] = notes as [(typeof notes)[0], (typeof notes)[0]];
   const s1 = box(xml, 'The state with a note');
