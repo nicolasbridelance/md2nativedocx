@@ -11,6 +11,7 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 - **Word to Markdown says what else Markdown has no words for**, and where it is: merged cells, a check box or a list to choose from, an
   endnote, a field such as a date, an embedded object. Until now each was replaced by its text, or left out, without a word.
+  *Paste Word as Markdown* says it of merged cells and endnotes.
 
 ### Fixed
 - **`©`, `™`, `☐` or `✔` stay the characters you typed**: the export added an invisible one that made them colour emojis, and that came

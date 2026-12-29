@@ -46,7 +46,7 @@ test("a copy made by Word reads as the document's Markdown", { skip }, async () 
   assert.doesNotMatch(markdown, /secret cache/, 'hidden text stays hidden');
   assert.doesNotMatch(markdown, /<(?!br>)[a-z]+|md2n|MDNDX/i, 'no HTML but a cell\'s <br>, and no mark of this project');
   assert.equal(formatted, true);
-  assert.deepEqual({ ...report }, { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0, revisions: 1, comments: 1 });
+  assert.deepEqual({ ...report }, { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0, revisions: 1, comments: 1, beyond: [{ kind: 'merged', places: ['r1 c1'], count: 1 }] });
 });
 
 test('a note is written where it is called, a link to a bookmark of Word keeps its text', { skip }, async () => {
@@ -55,6 +55,19 @@ test('a note is written where it is called, a link to a bookmark of Word keeps i
       '<div style=\'mso-element:footnote-list\'><div style=\'mso-element:footnote\' id=ftn1><p class=MsoFootnoteText><a style=\'mso-footnote-id:ftn1\' href="#_ftnref1"><span>[1]</span></a> Sa source.</p></div></div>',
   );
   assert.match(markdown, /^Un fait\[\^1\] et la suite\.\n\n\[\^1\]: Sa source\.\s*$/);
+});
+
+test('merged cells and endnotes are said, with where they are; cells of one column and one row are not', { skip }, async () => {
+  const { report } = await read(
+    '<table class=MsoTableGrid><tr><td colspan=1 rowspan=1><p class=MsoNormal>a</p></td></tr></table>' +
+      '<table class=MsoTableGrid><tr><td colspan=2><p class=MsoNormal>&nbsp;</p></td></tr><tr><td rowspan=2><p class=MsoNormal>North &amp; <b>South</b></p></td><td><p class=MsoNormal>b</p></td></tr></table>' +
+      '<p class=MsoNormal>Un fait<a style=\'mso-endnote-id:edn1\' href="#_edn1" name="_ednref1"><span>[i]</span></a></p>' +
+      '<div style=\'mso-element:endnote-list\'><div style=\'mso-element:endnote\' id=edn1><p class=MsoEndnoteText><a style=\'mso-endnote-id:edn1\' href="#_ednref1"><span>[i]</span></a> Sa source.</p></div></div>',
+  );
+  assert.deepEqual(report.beyond, [
+    { kind: 'merged', places: ['North & South'], count: 1 },
+    { kind: 'endnote', places: ['Un fait'], count: 1 },
+  ]);
 });
 
 test("an equation is read from Word's own, not from its picture", { skip }, async () => {

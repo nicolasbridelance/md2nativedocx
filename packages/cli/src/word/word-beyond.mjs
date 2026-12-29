@@ -11,7 +11,11 @@
 
 import { elementEnd, xmlText } from './mermaid-text.mjs';
 
-/** @typedef {{ what: string, places: string[], count: number }} Beyond `places`: the start of the text where each is. */
+/** @typedef {'merged' | 'control' | 'object' | 'endnote' | 'field' | 'unknown'} BeyondKind */
+/**
+ * @typedef {{ kind: BeyondKind, name?: string, places: string[], count: number }} Beyond `name`: which field (none for a
+ *   calculation) or which unknown element; `places`: the text where each is.
+ */
 
 /** Read, or only a mark of Word's own. */
 const KNOWN = new Set(
@@ -41,24 +45,24 @@ function shortened(text) {
 
 /**
  * @param {string} xml `word/document.xml`, `word/footnotes.xml` or `word/endnotes.xml`
- * @returns {Array<{ what: string, place: string }>} In document order.
+ * @returns {Array<{ kind: BeyondKind, name?: string, place: string }>} In document order.
  */
 function foundIn(xml) {
   /** Each paragraph's text, in the order they start. @type {string[]} */
   const texts = [];
   /** The paragraphs open here (one in a table cell is not inside another, a broken document's might be). @type {number[]} */
   const open = [];
-  /** `at`: the paragraph it is in, or the next one to start. @type {Array<{ what: string, at: number }>} */
+  /** `at`: the paragraph it is in, or the next one to start. @type {Array<{ kind: BeyondKind, name?: string, at: number }>} */
   const found = [];
   /** The fields open here, each its instruction. @type {string[]} */
   const fields = [];
   /** The tables open here: a table is said once for its merged cells. @type {boolean[]} */
   const tables = [];
-  const say = (/** @type {string} */ what) => found.push({ what, at: open.length ? open[open.length - 1] : texts.length });
+  const say = (/** @type {BeyondKind} */ kind, /** @type {string | undefined} */ name = undefined) => found.push({ kind, name, at: open.length ? open[open.length - 1] : texts.length });
   const field = (/** @type {string} */ instruction) => {
     const name = /^\s*([A-Za-z]+)/.exec(instruction)?.[1].toUpperCase();
     // `= A1+B1`, a calculation, has no name.
-    if (name === undefined ? instruction.trim() : !FIELDS.has(name)) say(`field that Word updates (${name ?? 'a calculation'}), written as the text it shows now`);
+    if (name === undefined ? instruction.trim() : !FIELDS.has(name)) say('field', name);
   };
   const tag = /<(\/?)([A-Za-z][\w.-]*:[\w.-]+)([^>]*?)(\/?)>/g;
   for (let m = tag.exec(xml); m; m = tag.exec(xml)) {
@@ -75,10 +79,10 @@ function foundIn(xml) {
       const block = xml.slice(m.index, end);
       if (name === 'w:tcPr' && CELL.test(block) && tables.length && !tables[tables.length - 1]) {
         tables[tables.length - 1] = true;
-        say('table with merged cells, written with each cell apart');
-      } else if (name === 'w:sdtPr' && CONTROL.test(block)) say('form control (check box, list or date), written as the text it shows now');
-      else if (name === 'w:object') say('object of another program (a worksheet, for example), left out');
-      else if (!PASSED.has(name)) say(`content this version does not know (${name})`);
+        say('merged');
+      } else if (name === 'w:sdtPr' && CONTROL.test(block)) say('control');
+      else if (name === 'w:object') say('object');
+      else if (!PASSED.has(name)) say('unknown', name);
       tag.lastIndex = end;
       continue;
     }
@@ -87,7 +91,7 @@ function foundIn(xml) {
       texts.push('');
     } else if (name === 'w:tbl' && !empty) tables.push(false);
     else if (name === 'w:t' && !empty && open.length) texts[open[open.length - 1]] += xmlText(xml.slice(inside, xml.indexOf('<', inside)));
-    else if (name === 'w:endnoteReference') say('endnote, written as a footnote');
+    else if (name === 'w:endnoteReference') say('endnote');
     else if (name === 'w:fldSimple') field(xmlText(/\sw:instr="([^"]*)"/.exec(attributes)?.[1] ?? ''));
     else if (name === 'w:instrText' && !empty && fields.length) fields[fields.length - 1] += xmlText(xml.slice(inside, xml.indexOf('<', inside)));
     else if (name === 'w:fldChar') {
@@ -100,10 +104,10 @@ function foundIn(xml) {
       } else if (type === 'end') field(fields.pop() ?? '');
     }
   }
-  return found.map(({ what, at }) => {
+  return found.map(({ kind, name, at }) => {
     // An empty paragraph says nothing of the place: the next text does, or the last one before.
     const place = texts.slice(at).find((text) => text.trim()) ?? texts.slice(0, at).reverse().find((text) => text.trim()) ?? '';
-    return { what, place };
+    return { kind, name, place };
   });
 }
 
@@ -113,28 +117,52 @@ function foundIn(xml) {
  * @returns {Beyond[]}
  */
 export function beyondMarkdown(parts) {
-  /** @type {Map<string, Beyond>} */
-  const kinds = new Map();
+  /** @type {Beyond[]} */
+  const kinds = [];
   for (const name of ['document', 'footnotes', 'endnotes']) {
     const xml = parts.find((part) => part.name === `word/${name}.xml`)?.data;
     if (typeof xml !== 'string') continue;
-    for (const { what, place } of foundIn(xml)) {
-      const kind = kinds.get(what) ?? { what, places: [], count: 0 };
-      kinds.set(what, kind);
-      kind.count++;
-      kind.places.push(place);
-    }
+    for (const { kind, name: which, place } of foundIn(xml)) addBeyond(kinds, kind, place, which);
   }
-  return [...kinds.values()];
+  return kinds;
 }
 
+/**
+ * Counts one more of a kind. @param {Beyond[]} kinds @param {BeyondKind} kind @param {string} place @param {string} [name]
+ */
+export function addBeyond(kinds, kind, place, name) {
+  let same = kinds.find((k) => k.kind === kind && k.name === name);
+  if (!same) kinds.push((same = { kind, ...(name === undefined ? {} : { name }), places: [], count: 0 }));
+  same.count++;
+  same.places.push(place);
+}
+
+/** @type {Record<BeyondKind, (name?: string) => string>} */
+const WHAT = {
+  merged: () => 'table with merged cells, written with each cell apart',
+  control: () => 'form control (check box, list or date), written as the text it shows now',
+  object: () => 'object of another program (a worksheet, for example), left out',
+  endnote: () => 'endnote, written as a footnote',
+  field: (name = 'a calculation') => `field that Word updates (${name}), written as the text it shows now`,
+  unknown: (name) => `content this version does not know (${name})`,
+};
+
 /** One line for a person. @param {Beyond} beyond */
-export function beyondLine({ what, places, count }) {
-  return withPlaces(`${count} ${what}`, places);
+export function beyondLine({ kind, name, places, count }) {
+  return withPlaces(`${count} ${WHAT[kind](name)}`, places);
+}
+
+/**
+ * The first places something is at, each short and told once; `more` when there are others.
+ * @param {string[]} places
+ */
+export function firstPlaces(places) {
+  const some = [...new Set(places.map(shortened).filter(Boolean))];
+  return { first: some.slice(0, MAX_PLACES), more: some.length > MAX_PLACES };
 }
 
 /** A message with the first places it is about. @param {string} message @param {string[]} places */
 export function withPlaces(message, places) {
-  const some = [...new Set(places.map(shortened).filter(Boolean))];
-  return `${message}${some.length ? `: ${some.slice(0, MAX_PLACES).map((place) => `“${place}”`).join(', ')}${some.length > MAX_PLACES ? '…' : ''}` : ''}`;
+  const { first, more } = firstPlaces(places);
+  return `${message}${first.length ? `: ${first.map((place) => `“${place}”`).join(', ')}${more ? '…' : ''}` : ''}`;
 }

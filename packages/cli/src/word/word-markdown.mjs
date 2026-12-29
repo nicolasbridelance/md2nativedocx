@@ -45,6 +45,7 @@
  *   (`options.pictures`): then it is named, `![…](…)`, and its bytes are the caller's (`word-pictures.mjs`).
  */
 
+import { beyondMarkdown } from './word-beyond.mjs';
 import { bodyParagraphTexts } from './word-paragraphs.mjs';
 import { withTableOfContentsAsList, withoutTableOfContents, withoutTablesOfFigures } from './word-toc.mjs';
 import { withDroppedFormatting } from './word-emphasis.mjs';
@@ -238,6 +239,8 @@ export function docxFromParts(parts) {
  * @property {number} [keptNotCarried] Kept texts whose drawing was changed in Word in ways they cannot take (`notCarried`).
  * @property {{ unsafeLinks: string[], tablesFlattened: string[] }} [places] With `markdownFromWord`'s `places`: the text of
  *   each of these, to say where it is.
+ * @property {import('./word-beyond.mjs').Beyond[]} [beyond] What else Markdown has no words for (merged cells, a check box, a
+ *   field…), and where; absent when there is none, and with `merge`.
  * @property {number} [keptSetAside] Kept texts not in the form this project writes, set aside (`setAside`).
  */
 
@@ -738,6 +741,9 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const report = { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0, revisions: 0, comments: 0, ...(options.places ? { places: { unsafeLinks: [], tablesFlattened: [] } } : {}) };
   const given = withRelativeLinksIn(partsFromFlatOpc(flatOpc, options));
   const main = given.find((p) => p.name === 'word/document.xml');
+  // Not for the merge, which leaves alone what Markdown cannot say.
+  const beyond = options.merge ? [] : beyondMarkdown(given);
+  if (beyond.length) report.beyond = beyond;
   const paragraphs = options.paragraphs && typeof main?.data === 'string' ? bodyParagraphTexts(main.data) : undefined;
   const diagramsOf = diagramSources(given, report);
   /** @type {MergeDrawing[]} */

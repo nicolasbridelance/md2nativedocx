@@ -70,9 +70,9 @@ export interface WordPasteEngine {
     convert: (options: PandocOptions, stdin: string, files?: Record<string, string | Uint8Array>) => Promise<PandocAnswer>,
     html: string,
     options?: { plain?: string },
-  ): Promise<{ markdown: string; report: Record<string, number> }>;
+  ): Promise<{ markdown: string; report: Record<string, unknown> }>;
   placedMarkdown(markdown: string, before: string, after: string): string;
-  wayBackNotes(texts: { wayBack: unknown }, report: Record<string, number>): string[];
+  wayBackNotes(texts: { wayBack: unknown }, report: Record<string, unknown>): string[];
   WAY_BACK_NOTES: Record<string, unknown>;
 }
 

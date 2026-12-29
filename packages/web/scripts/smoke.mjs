@@ -301,6 +301,12 @@ const front = '---\ntitle: Le rapport\nlang: fr-FR\nheadertext:\n- Ada\n- Brouil
 const frontDocument = (await convert(front, { clipboardCopy: false })).document;
 const frontBack = markdownFromWord(pandoc.convert, await flatOpcFromDocx(frontDocument, { inflate: streamInflater }), { whole: true });
 if (frontBack.markdown.trim() !== front.trim() || frontBack.report.headersLeft) fail(`front matter not read back:\n${frontBack.markdown}`);
+// What Markdown has no words for is in the report the page and the add-in write their notes from, the live Markdown's too.
+const beyondFlat = await flatOpcFromDocx(readFileSync(here('../../cli/test/fixtures/word-beyond.docx')), { inflate: streamInflater });
+for (const how of [{ whole: true }, { whole: true, paragraphs: true, cache: {} }]) {
+  const kinds = markdownFromWord(pandoc.convert, beyondFlat, how).report.beyond?.map((b) => b.kind).sort().join(' ');
+  if (kinds !== 'control endnote field merged') fail(`what Markdown has no words for is not said: ${kinds}`);
+}
 // The add-in's live Markdown, which "Copy all" copies, has it too; an empty document stays empty, whatever its language.
 const frontFlat = await flatOpcFromDocx(frontDocument, { inflate: streamInflater });
 const liveFront = markdownFromWord(pandoc.convert, frontFlat, { whole: true, textLanguage: 'fr-FR', paragraphs: true, cache: {} });

@@ -21,8 +21,8 @@ import { pictureFolder, writePictures } from './pictureFolder.mjs';
 import { writeOutputSafely } from './writeOutputSafely.mjs';
 import { flatOpcFromDocx, WordFileRefusedError, WordFileTooLargeError } from './word/docx-file.mjs';
 import { zlibInflater } from './word/docx-file-node.mjs';
-import { markdownFromWord, partsFromFlatOpc, WordContentRefusedError, WordContentTooLargeError } from './word/word-markdown.mjs';
-import { beyondLine, beyondMarkdown } from './word/word-beyond.mjs';
+import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from './word/word-markdown.mjs';
+import { beyondLine } from './word/word-beyond.mjs';
 import { keptDiagramSources } from './word/kept-diagrams.mjs';
 
 /** Pandoc's output can be the whole document as JSON: far above `spawnSync`'s 1 MB default. */
@@ -137,9 +137,7 @@ export async function readDocx(source, options) {
     const kept = options.merge ? undefined : await keptDiagramSources(flatOpc, drawWith(options), { allowLarge: true });
     const result = markdownFromWord(run, flatOpc, { allowLarge: true, merge: options.merge, pictures: options.pictures, kept: kept?.sources, whole: true, places: options.places });
     if (kept?.applied) result.report.keptChanges = kept.applied;
-    // Not for the merge, which leaves alone what Markdown cannot say.
-    const beyond = options.merge ? [] : beyondMarkdown(partsFromFlatOpc(flatOpc, { allowLarge: true })).map(beyondLine);
-    return { ...result, warnings: [...(kept ? keptWarnings(kept) : []), ...beyond] };
+    return { ...result, warnings: [...(kept ? keptWarnings(kept) : []), ...(result.report.beyond ?? []).map(beyondLine)] };
   } catch (err) {
     if (err instanceof WordFileTooLargeError || err instanceof WordFileRefusedError) {
       throw new ConversionError(err.message, { stage: 'setup', cause: err });

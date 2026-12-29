@@ -827,7 +827,7 @@ async function copyAsMarkdown(allowLarge = false) {
       showCard('ok', summary(t, 'copy', undefined, 0));
     }
     showNotes(notes);
-    showFeedback(feedbackFacts(action, { types: {}, warnings: notes, ms: result.ms }));
+    showFeedback(feedbackFacts(action, { types: {}, warnings: wayBackNotes(t, result.report, { quoting: false }), ms: result.ms }));
   } catch (err) {
     showFailure(err, action, () => void copyAsMarkdown(allowLarge));
   } finally {
@@ -869,7 +869,7 @@ async function saveAsMarkdown(allowLarge = false) {
     const notes = wayBackNotes(t, result.report);
     const name = markdownFileName(Office.context.document.url, result.markdown, t.untitled);
     showNotes(notes);
-    showFeedback(feedbackFacts('save', { types: {}, warnings: notes, ms: result.ms }));
+    showFeedback(feedbackFacts('save', { types: {}, warnings: wayBackNotes(t, result.report, { quoting: false }), ms: result.ms }));
     await writeMarkdownFile(result.markdown, name);
   } catch (err) {
     showFailure(err, 'save', () => void saveAsMarkdown(allowLarge));

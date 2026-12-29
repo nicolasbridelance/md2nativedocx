@@ -133,7 +133,7 @@ async function markdownOf(paste: Pending, host: WordPasteHost, chosen: boolean):
     const { markdown, report } = await engine.markdownFromOfficeHtml((options, stdin, files) => runner.convert(options, stdin, files), paste.html, { plain: paste.plain });
     const language = vscode.env.language.slice(0, 2);
     const wayBack = engine.WAY_BACK_NOTES[language] ?? engine.WAY_BACK_NOTES['en'];
-    const kept = engine.wayBackNotes({ wayBack }, { ...report, unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0 });
+    const kept = engine.wayBackNotes({ wayBack }, { ...report, unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0, beyond: undefined });
     const changed = engine.wayBackNotes({ wayBack }, { ...report, revisions: 0, comments: 0 });
     for (const note of [...kept, ...changed]) host.log(note);
     if (chosen && changed.length > 0) host.changed(changed.length);

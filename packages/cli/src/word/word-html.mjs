@@ -21,6 +21,7 @@
  */
 
 import { attributes, xmlText } from './mermaid-text.mjs';
+import { addBeyond } from './word-beyond.mjs';
 import { connectorRules, mermaidFromCanvas } from './word-flowchart.mjs';
 
 /**
@@ -399,10 +400,18 @@ function itemNumber(marker) {
   return /^[([]?(?:[A-Za-z]{1,6}[.)\]]|[一二三四五六七八九十]+[、.)）])/.test(text) ? 1 : null;
 }
 
+/** The first text of what was written here, to say where something is. @param {string} html */
+function firstText(html) {
+  // eslint-disable-next-line no-control-regex -- the marks of a comment and of a narrow cell, not text
+  const texts = html.replace(/([\u0001\u0002])\d+\1/g, '').split(/<\/(?:p|h[1-6]|li|t[dh])>|<br>/).map((part) => xmlText(part.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ')).trim());
+  return texts.find(Boolean) ?? '';
+}
+
 /**
  * An Office application's clipboard HTML, read and written again.
  * @param {string} source
- * @param {{ images: number, drawings: number, looseEnds: number }} report Counts what became a placeholder.
+ * @param {{ images: number, drawings: number, looseEnds: number, beyond?: import('./word-beyond.mjs').Beyond[] }} report Counts what became a
+ *   placeholder, and what else Markdown has no words for.
  * @param {string} [plain] The clipboard's plain text: it has the numbers Excel's HTML shows as `###`.
  * @returns {CleanHtml}
  */
@@ -438,7 +447,7 @@ export function cleanOfficeHtml(source, report, plain = '') {
 
   /**
    * An open element: what it wrote so far, and what it becomes once closed. `drop`: nothing inside is written.
-   * @typedef {{ tag: string, out: string, drop: boolean, close: (content: string, self: Frame) => string, marker?: string, code?: boolean, language?: string, tail?: boolean, plain?: boolean, align?: string, paragraph?: boolean, headed?: boolean }} Frame
+   * @typedef {{ tag: string, out: string, drop: boolean, close: (content: string, self: Frame) => string, marker?: string, code?: boolean, language?: string, tail?: boolean, plain?: boolean, align?: string, paragraph?: boolean, headed?: boolean, merged?: boolean }} Frame
    */
   /** @type {Frame} */
   const root = { tag: '', out: '', drop: false, close: (c) => c };
@@ -686,6 +695,7 @@ export function cleanOfficeHtml(source, report, plain = '') {
         // In the note itself, the number that points back to the text.
         if (!stack.some((f) => f.tag === 'note')) {
           formatted = true;
+          if (/mso-endnote-id/.test(style) && !top().drop) addBeyond((report.beyond ??= []), 'endnote', firstText(paragraph()?.out ?? ''));
           write(`<span class="md2n-note" note="${note}"></span>`);
         }
         push('a', through, { drop: true });
@@ -751,7 +761,10 @@ export function cleanOfficeHtml(source, report, plain = '') {
       if (tag === 'table') {
         formatted = true;
         const family = /^Callout(Note|Tip|Important|Warning|Caution)$/.exec(cls)?.[1];
-        push(tag, (content) => `<table>${content}</table>`, family ? { marker: `${calloutPrefix}${family.toLowerCase()}Z` } : {});
+        push(tag, (content, self) => {
+          if (self.merged) addBeyond((report.beyond ??= []), 'merged', firstText(content));
+          return `<table>${content}</table>`;
+        }, family ? { marker: `${calloutPrefix}${family.toLowerCase()}Z` } : {});
       } else if (tag === 'tr') {
         // Word says which row is the header; in Excel and PowerPoint it is the first one, which Markdown needs anyway.
         const table = stack.findLast((f) => f.tag === 'table');
@@ -762,6 +775,8 @@ export function cleanOfficeHtml(source, report, plain = '') {
       else if (tag === 'td' || tag === 'th') {
         const name = tag === 'th' || stack.findLast((f) => f.tag === 'tr')?.marker === 'th' ? 'th' : 'td';
         const spans = ['colspan', 'rowspan'].filter((k) => /^\d{1,4}$/.test(a[k] ?? '')).map((k) => ` ${k}="${a[k]}"`).join('');
+        const table = stack.findLast((f) => f.tag === 'table');
+        if (table && ['colspan', 'rowspan'].some((k) => /^\d{1,4}$/.test(a[k] ?? '') && Number(a[k]) > 1)) table.merged = true;
         const align = app === 'excel' || app === null ? /^(?:right|center)$/i.exec(a.align ?? '')?.[0].toLowerCase() : undefined;
         push(tag, (content, self) => {
           let text = content;

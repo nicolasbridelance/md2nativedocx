@@ -197,6 +197,8 @@ export interface WordMarkdownReport {
   comments: number;
   /** Headers and footers the front matter cannot say, left out; absent when there is none. */
   headersLeft?: number;
+  /** What else Markdown has no words for, each kind with the text where it is; absent when there is none. Said in `warnings` too. */
+  beyond?: Array<{ kind: 'merged' | 'control' | 'object' | 'endnote' | 'field' | 'unknown'; name?: string; places: string[]; count: number }>;
 }
 
 /**
