@@ -9,7 +9,12 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 - **What Word and LibreOffice have no place for is said**: HTML tags such as `<kbd>` or `<img>`, and raw TeX outside equations,
   used to disappear without a word. The export now names them, and notes how many HTML comments stayed out of the document.
 
+- **Word to Markdown says what else Markdown has no words for**, and where it is: merged cells, a check box or a list to choose from, an
+  endnote, a field such as a date, an embedded object. Until now each was replaced by its text, or left out, without a word.
+
 ### Fixed
+- **`©`, `™`, `☐` or `✔` stay the characters you typed**: the export added an invisible one that made them colour emojis, and that came
+  back in the Markdown.
 - **Word to Markdown: a diagram's title no longer comes back twice** when the diagram ends the document and something was
   typed after it in Word.
 - **Word to Markdown: a time line whose section name has a line break keeps its source** once saved by Word, instead of being read as

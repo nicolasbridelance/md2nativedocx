@@ -318,6 +318,10 @@ It fails when a case is no longer what `expected.json` records, better or worse,
 person the message `outside.json` expects. The record holds for the Pandoc
 version CI pins: another one may read or write a construct otherwise (`MD2NATIVEDOCX_PANDOC_PATH` names the one to use).
 
+`npm run test:roundtrip -- --check` (since 2026-12-29; under a minute for `--part text`) runs the CLI's `--check` on the `.docx` of each
+case: every one conforms, but those whose loss is told on the way back. Documents Word itself wrote are in
+`packages/cli/test/fixtures/word-*.docx` (`check-docx.test.mjs`).
+
 `npm run test:roundtrip:word` (since 2026-12-29; Windows with desktop Word; manual, about six minutes, same `--part` and
 `--only`) has real Word open, touch and save each `.docx` before it is read back, and starts again from the Markdown
 read: two cycles, `-- --cycles <n>` for more. It finds what nothing else here can, since Word writes the whole file again its own

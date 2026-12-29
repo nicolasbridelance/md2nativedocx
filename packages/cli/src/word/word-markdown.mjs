@@ -54,7 +54,7 @@ import { withPageBreakMarkers, withPageBreaks } from './word-page-breaks.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
 import { withListMarkers, withMarkedLists, withTableCaptions, withTightLists } from './word-lists.mjs';
 import { withDollarMath } from './word-math.mjs';
-import { withInlineMarks, withoutSpareSelectors } from './word-inlines.mjs';
+import { plainText, withInlineMarks, withoutSpareSelectors } from './word-inlines.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
 import { withCalloutMarkers, withCallouts } from './word-callouts.mjs';
 import { withCodeLanguages, withCodeMarkers } from './word-code.mjs';
@@ -236,6 +236,8 @@ export function docxFromParts(parts) {
  * @property {number} [keptChanges] Changes made in Word carried into those texts (`keptDiagramSources()`'s `applied`),
  *   set by the caller that brought them up to date.
  * @property {number} [keptNotCarried] Kept texts whose drawing was changed in Word in ways they cannot take (`notCarried`).
+ * @property {{ unsafeLinks: string[], tablesFlattened: string[] }} [places] With `markdownFromWord`'s `places`: the text of
+ *   each of these, to say where it is.
  * @property {number} [keptSetAside] Kept texts not in the form this project writes, set aside (`setAside`).
  */
 
@@ -679,6 +681,7 @@ export function sanitize(node, report, pictureTarget) {
     const [, content, [url]] = el.c;
     if (!isSafeTarget(String(url))) {
       report.unsafeLinks++;
+      report.places?.unsafeLinks.push(plainText(content));
       return { __splice: /** @type {unknown[]} */ (sanitize(content, report, pictureTarget)) };
     }
   }
@@ -715,7 +718,7 @@ export function drawingsOf(parts) {
  * @param {(options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string }} convert
  *   One `pandoc.wasm` run (`startPandoc(...).convert`).
  * @param {string} flatOpc What `getOoxml()` returned for the selection or the document.
- * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean, merge?: boolean, pictures?: import('./word-pictures.mjs').PictureStore, cache?: import('./word-read-cache.mjs').ReadCache, kept?: ReadonlyMap<string, string>, whole?: boolean, textLanguage?: string }} [options]
+ * @param {{ allowLarge?: boolean, limits?: typeof WORD_CONTENT_LIMITS, paragraphs?: boolean, merge?: boolean, pictures?: import('./word-pictures.mjs').PictureStore, cache?: import('./word-read-cache.mjs').ReadCache, kept?: ReadonlyMap<string, string>, whole?: boolean, textLanguage?: string, places?: boolean }} [options]
  *   `allowLarge`, `limits`: see {@link partsFromFlatOpc}; `paragraphs`: also return the text of each body
  *   paragraph as Word counts them (`word-paragraphs.mjs`), for the add-in's live Markdown; `cache`: read the
  *   body section by section, keeping each section's reading there for the next call (`word-read-cache.mjs`,
@@ -726,13 +729,13 @@ export function drawingsOf(parts) {
  *   `kept-diagrams.mjs`), counted in `keptSources`; `whole`: this is a whole document, not a passage: its language,
  *   header and footer are written too (`word-front-matter.mjs`), with `merge` its header and footer only: no one edits
  *   the document's language property, and it depends on the conversion's settings; `textLanguage`: the language of the
- *   document's text, for one given without its properties (the add-in's).
+ *   document's text, for one given without its properties (the add-in's); `places`: also say, in the report, where some of what it counts is.
  * @returns {{ markdown: string, report: WordMarkdownReport, paragraphs?: string[], drawings?: MergeDrawing[] }}
  * @throws {WordContentTooLargeError | WordContentRefusedError}
  */
 export function markdownFromWord(convert, flatOpc, options = {}) {
   /** @type {WordMarkdownReport} */
-  const report = { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0, revisions: 0, comments: 0 };
+  const report = { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0, revisions: 0, comments: 0, ...(options.places ? { places: { unsafeLinks: [], tablesFlattened: [] } } : {}) };
   const given = withRelativeLinksIn(partsFromFlatOpc(flatOpc, options));
   const main = given.find((p) => p.name === 'word/document.xml');
   const paragraphs = options.paragraphs && typeof main?.data === 'string' ? bodyParagraphTexts(main.data) : undefined;

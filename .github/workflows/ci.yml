@@ -168,6 +168,11 @@ jobs:
       - name: Markdown to Word and back
         run: npm run test:roundtrip -- --part ${{ matrix.part }}
 
+      # Diagrams come back from their kept source: checked by hand before a release, too slow for every push.
+      - name: Every document conforms (--check)
+        if: matrix.part == 'text'
+        run: npm run test:roundtrip -- --part text --check
+
   # 2026-09-08: the build-test job above has always run on ubuntu-latest only.
   # That gap is exactly how a universal, on-by-default Windows export failure
   # (unzip/zip absent from stock Windows) and a separate Windows-only .vsix

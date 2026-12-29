@@ -4,6 +4,7 @@
  *
  *   npm run build:vendored
  *   npm run test:roundtrip [-- --part text|diagrams] [-- --only <text>] [-- --write]
+ *   npm run test:roundtrip -- --check [--part …] [--only …]
  *   npm run test:roundtrip:word [-- --cycles <n>] [-- --part …] [-- --only …]
  *
  * What goes through (`test-corpus/roundtrip/README.md`):
@@ -28,6 +29,9 @@
  * the way to Word (`toWord`) or back (`toMarkdown`), which the test looks for in what the conversion really says, or the
  * `reason` there is none. The test also fails when a case of the scope is told that something was left out.
  *
+ * `--check` runs the CLI's `--check` on the `.docx` of each case instead: every one conforms, but those whose loss is told on
+ * the way back (`toMarkdown` in `outside.json`).
+ *
  * `--word` puts real Word in the middle (Windows with desktop Word; manual): each `.docx` is opened, touched and saved
  * again by Word (`word-resave.ps1`) before it is read, and the Markdown read starts the next cycle, two by default. Every
  * cycle is compared with the original text, and with the cycle before: once a text comes back as it was, every later
@@ -51,8 +55,8 @@ const corpus = join(root, 'test-corpus', 'roundtrip');
 const pandocBin = process.env.MD2NATIVEDOCX_PANDOC_PATH || 'pandoc';
 
 /** `markdown`: the text to come back; `start`, `edits`: with real Word, the text converted first and what is done to it (`word-resave.ps1`). @typedef {{ id: string, markdown: string, start?: string, edits?: string[][] }} Case */
-/** One case in a worker: all the way, or only to the `.docx` it writes (`write`), or only back from one (`read`). @typedef {Case & { text?: string, write?: string, read?: string }} Job */
-/** @typedef {{ id: string, status: 'exact' | 'same' | 'changed', after: string, differences: string[], said: Said }} Result */
+/** One case in a worker: all the way, or only to the `.docx` it writes (`write`), or only back from one (`read`). @typedef {Case & { text?: string, write?: string, read?: string, check?: boolean }} Job */
+/** @typedef {{ id: string, status: 'exact' | 'same' | 'changed', after: string, differences: string[], said: Said, found?: string[] }} Result */
 /** What the conversion told the person, in each direction. @typedef {{ toWord: string[], toMarkdown: string[] }} Said */
 
 // --- One case, in a worker ------------------------------------------------------------------------------
@@ -138,14 +142,18 @@ function differencesOf(before, after) {
 
 if (!isMainThread) {
   const cli = (/** @type {string} */ file) => import(pathToFileURL(join(root, 'packages', 'cli', 'src', file)).href);
-  const [{ convert }, { docxToMarkdown, reportLines }, { markCriticMarkup }] = await Promise.all(['convert.mjs', 'docxToMarkdown.mjs', 'criticMarkup.mjs'].map(cli));
-  parentPort?.on('message', async (/** @type {Job} */ { id, markdown, text = markdown, write, read }) => {
+  const [{ convert }, { docxToMarkdown, reportLines }, { markCriticMarkup }, { checkDocx }] = await Promise.all(['convert.mjs', 'docxToMarkdown.mjs', 'criticMarkup.mjs', 'checkDocx.mjs'].map(cli));
+  parentPort?.on('message', async (/** @type {Job} */ { id, markdown, text = markdown, write, read, check }) => {
     try {
       const converted = read ? undefined : await convert(text, { pandocBin });
       const document = converted?.document ?? readFileSync(/** @type {string} */ (read));
       if (write) {
         writeFileSync(write, document);
         parentPort?.postMessage({ id });
+        return;
+      }
+      if (check) {
+        parentPort?.postMessage({ id, found: await checkDocx(new Uint8Array(document), { pandocBin }) });
         return;
       }
       const { markdown: after, report, warnings } = await docxToMarkdown(document, { pandocBin });
@@ -407,6 +415,8 @@ if (isMainThread) {
   if (part !== undefined && part !== 'text' && part !== 'diagrams') throw new Error('--part is text or diagrams');
   if (write && (only || part)) throw new Error('--write needs every case: no --only, no --part');
   const withWord = args.includes('--word');
+  const withCheck = args.includes('--check');
+  if (withCheck && (withWord || write)) throw new Error('--check goes with neither --word nor --write');
   if (withWord && write) throw new Error('--write records the result without Word');
   if (withWord && (process.platform !== 'win32' || spawnSync('reg', ['query', 'HKCR\\Word.Application\\CLSID'], { stdio: 'pipe' }).status !== 0)) {
     console.log('test:roundtrip:word skipped: needs Windows with desktop Word.');
@@ -423,12 +433,18 @@ if (isMainThread) {
     process.env.PANDOC_FILTER_CORE = join(dir, 'md2nativedocx-core.mjs');
     await bundleBridge(process.env.PANDOC_FILTER_CORE);
     if (withWord) await runWithWord(cases, Number(valueOf('--cycles') ?? 2), dir);
-    else results = await runAll(cases);
+    else results = await runAll(cases.map((c) => ({ ...c, check: withCheck })));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 
   if (withWord) process.exit();
+  if (withCheck) {
+    const wrong = cases.filter(({ id }) => Boolean(results.get(id)?.found?.length) !== Boolean(outside[id]?.toMarkdown));
+    for (const { id } of wrong) console.error(`\n${id}: ${results.get(id)?.found?.join('\n  ') || 'conforms, though something is lost on the way back'}`);
+    console.log(`${cases.length} documents checked, ${wrong.length} not as expected`);
+    process.exit(wrong.length ? 1 : 0);
+  }
   const count = (/** @type {string} */ status) => [...results.values()].filter((r) => r.status === status).length;
   console.log(`${cases.length} round trips: ${count('exact')} same text, ${count('same')} same document, ${count('changed')} changed`);
   const told = cases.map((c) => [c.id, toldWrongly(/** @type {Result} */ (results.get(c.id)))]).filter(([, problem]) => problem);

@@ -50,6 +50,16 @@ export function withInlineMarks(node, inLink = false) {
   return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, withInlineMarks(value, inLink || node.t === 'Link')]));
 }
 
+/** The text of a part of the Pandoc AST, for a message that says where something is. @param {any} node @returns {string} */
+export function plainText(node) {
+  if (Array.isArray(node)) return node.map(plainText).join('');
+  if (!node || typeof node !== 'object') return '';
+  if (node.t === 'Str') return node.c;
+  if (node.t === 'Space' || node.t === 'SoftBreak' || node.t === 'LineBreak' || node.t === 'RawInline') return ' ';
+  if (node.t === 'Code' || node.t === 'Math') return node.c[1];
+  return plainText(node.c);
+}
+
 /**
  * Text without the emoji selector (U+FE0F) after a character that is an emoji without it: `postprocess.mjs` adds one
  * after each lone emoji. After any other (`⚠️`, `❤️`) it changes what is shown, and people type it: it stays.

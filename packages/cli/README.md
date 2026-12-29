@@ -58,6 +58,7 @@ holding one diagram: Mermaid (`.mmd`, `.mermaid`) or PlantUML (`.puml`, `.plantu
 Usage: md2nativedocx <input.md> -o <output.docx|.odt|.pdf|.pptx|.drawio> [options]
        md2nativedocx <input.drawio> -o <output.docx|.odt> [options]
        md2nativedocx <input.docx> -o <output.md> [--images <folder>] [--allow-large-input]
+       md2nativedocx <input.docx> --check [--allow-large-input]
        md2nativedocx <edited.docx> --merge-into <original.md> -o <merged.md> [options]
 
 Options:
@@ -76,6 +77,9 @@ Options:
   --no-diagram-source   Do not keep each diagram's Mermaid or PlantUML text, unseen, in the .docx
   --sandbox             For Markdown you did not write (see Requirements)
   --merge-into <file>   .docx to .md only: the Markdown the .docx was made from
+  --check               .docx only: say whether Markdown can give back all of its content and
+                        structure, and otherwise what it cannot, and where. Nothing is written.
+                        Exit codes: 0 it can, 1 it cannot, 2 the document could not be checked
   --images <folder>     .docx to .md only: where the pictures go (default <output>-images)
   --allow-large-input   .docx to .md only: read a document that decompresses to more than
                         50 MB (never more than 200 MB)

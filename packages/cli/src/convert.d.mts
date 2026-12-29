@@ -226,6 +226,6 @@ export declare function docxToMarkdown(
   /** The files `imageFolder` must hold, named by md2nativedocx (`image-1.png`), each picture once. */
   images: Array<{ name: string; data: Uint8Array }>;
   report: WordMarkdownReport;
-  /** What the installed Pandoc could not read that a newer one does (today: captions with Pandoc 3.1.3). */
+  /** What else the Markdown does not say as the document does, with its place: merged cells, a form control, an endnote… */
   warnings: string[];
 }>;

@@ -21,7 +21,8 @@ import { pictureFolder, writePictures } from './pictureFolder.mjs';
 import { writeOutputSafely } from './writeOutputSafely.mjs';
 import { flatOpcFromDocx, WordFileRefusedError, WordFileTooLargeError } from './word/docx-file.mjs';
 import { zlibInflater } from './word/docx-file-node.mjs';
-import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from './word/word-markdown.mjs';
+import { markdownFromWord, partsFromFlatOpc, WordContentRefusedError, WordContentTooLargeError } from './word/word-markdown.mjs';
+import { beyondLine, beyondMarkdown } from './word/word-beyond.mjs';
 import { keptDiagramSources } from './word/kept-diagrams.mjs';
 
 /** Pandoc's output can be the whole document as JSON: far above `spawnSync`'s 1 MB default. */
@@ -106,7 +107,7 @@ export function pandocRunner(pandocBin, timeoutMs, { cwd, env, sandbox = true } 
  *   folder the Markdown names pictures in, relative to it (`report-images`).
  * @returns {Promise<{ markdown: string, report: WordMarkdownReport, warnings: string[], images: Array<{ name: string, data: Uint8Array }> }>}
  *   `images`: the files `imageFolder` must hold, nothing being written here; `warnings`: what the diagram texts
- *   kept in the document could not take.
+ *   kept in the document could not take, and what else Markdown has no words for (`word/word-beyond.mjs`).
  * @throws {ConversionError} `stage: 'setup'` when the file is refused or too large (`cause` says which), `pandoc`
  *   when Pandoc fails.
  */
@@ -122,7 +123,7 @@ export async function docxToMarkdown(source, options = {}) {
  * option of that name), its drawings in `drawings`.
  *
  * @param {Uint8Array | { path: string }} source
- * @param {{ allowLarge?: boolean, pandocBin?: string, timeoutMs?: number, merge?: boolean, pictures?: import('./word/word-pictures.mjs').PictureStore }} options
+ * @param {{ allowLarge?: boolean, pandocBin?: string, timeoutMs?: number, merge?: boolean, places?: boolean, pictures?: import('./word/word-pictures.mjs').PictureStore }} options
  * @returns {Promise<{ markdown: string, report: WordMarkdownReport, warnings: string[], drawings?: import('./word/word-markdown.mjs').MergeDrawing[] }>}
  */
 export async function readDocx(source, options) {
@@ -134,9 +135,11 @@ export async function readDocx(source, options) {
     // selections, is passed (base64 makes pictures a third larger), within its own hard ceiling.
     // The merge compares the drawings themselves (ADR 0015); everything else writes a kept source where there is one.
     const kept = options.merge ? undefined : await keptDiagramSources(flatOpc, drawWith(options), { allowLarge: true });
-    const result = markdownFromWord(run, flatOpc, { allowLarge: true, merge: options.merge, pictures: options.pictures, kept: kept?.sources, whole: true });
+    const result = markdownFromWord(run, flatOpc, { allowLarge: true, merge: options.merge, pictures: options.pictures, kept: kept?.sources, whole: true, places: options.places });
     if (kept?.applied) result.report.keptChanges = kept.applied;
-    return { ...result, warnings: kept ? keptWarnings(kept) : [] };
+    // Not for the merge, which leaves alone what Markdown cannot say.
+    const beyond = options.merge ? [] : beyondMarkdown(partsFromFlatOpc(flatOpc, { allowLarge: true })).map(beyondLine);
+    return { ...result, warnings: [...(kept ? keptWarnings(kept) : []), ...beyond] };
   } catch (err) {
     if (err instanceof WordFileTooLargeError || err instanceof WordFileRefusedError) {
       throw new ConversionError(err.message, { stage: 'setup', cause: err });

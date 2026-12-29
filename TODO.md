@@ -36,7 +36,12 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
       TeX brut laissés de côté, et compte les commentaires HTML (`pagebreaks.lua`), dans tous les canaux.
 - [ ] **Balises HTML courantes en vraie mise en forme** : `<sub>`, `<sup>`, `<u>`, `<b>`, `<strong>`, `<em>` ont un équivalent dans Word
       et sont fréquentes dans les README. Elles sont aujourd'hui signalées, pas rendues.
-- [ ] **`--check` dans la CLI** : dit si un `.docx` est conforme, sinon où il ne l'est pas ; puis dans le volet Word et VS Code.
+- [x] **`--check` dans la CLI** (2026-12-29) : `md2nativedocx rapport.docx --check` dit si un `.docx` est conforme, sinon ce qui ne l'est pas et
+      où (`checkDocx.mjs`, `word-beyond.mjs`). Vérifié sur tout le corpus (`npm run test:roundtrip -- --check`) et sur deux documents
+      écrits par Word lui-même. La lecture ordinaire de la CLI, et donc de VS Code, dit aussi ce que Markdown n'a pas de mots pour dire.
+- [ ] **Les mêmes messages sur le site et dans le volet Word** : cellules fusionnées, case à cocher, note de fin, champ, objet
+      (`beyondMarkdown()` est prêt ; il faut les phrases en sept langues dans `way-back-notes.mjs`). Puis `--check` dans le volet et VS Code.
+- [ ] **`--check` sur davantage de documents Word réels**, que le projet n'a pas écrits : deux seulement aujourd'hui.
 - [ ] **Fusion** : tableaux aux cellules fusionnées ; identité stable pour séquence, classes, états et ER.
 - [ ] **Interfaces figées par écrit** : options de la CLI, réglages de VS Code, `convert()`, API de `core`, forme de la source gardée.
 - [ ] **Word sur Mac et sur le web** : le même essai, pour les faire entrer dans la garantie.

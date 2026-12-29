@@ -20,6 +20,8 @@
  * {@link CELL_SPAN} at the start of a cell that covers several, which no pipe table can say.
  */
 
+import { plainText } from './word-inlines.mjs';
+
 /** Three of Unicode's noncharacters, kept for a program's own use: no text has them. */
 export const CELL_BREAK = '\ufdd0';
 export const CELL_ITEM = '\ufdd1';
@@ -156,7 +158,7 @@ function tableRows(table) {
  * Rewrites the Pandoc AST in place: in every table, each cell that is not a single line becomes one.
  * Nested tables inside a cell are read into that cell's line, so only tables outside cells remain tables.
  * @param {unknown} node A Pandoc AST, or part of one.
- * @param {{ tablesFlattened: number }} report Counts the tables where a cell lost more than its lines.
+ * @param {{ tablesFlattened: number, places?: { tablesFlattened: string[] } }} report Counts the tables where a cell lost more than its lines.
  * @param {boolean} [marks] For the merge: where the parts of a cell were is marked.
  * @returns {unknown} `node`.
  */
@@ -169,17 +171,23 @@ export function withSingleLineCells(node, report, marks = false) {
   const el = /** @type {Node} */ (node);
   if (el.t === 'Table') {
     let changed = false;
+    let place = '';
     for (const cells of tableRows(el)) {
       for (const cell of cells) {
         if (!isSingleLine(cell[4])) {
-          changed ||= !isOnlyLines(cell[4]);
+          const more = !isOnlyLines(cell[4]);
           const line = joined(blockParts(cell[4], marks), marks);
+          if (more && !changed) place = plainText(line);
+          changed ||= more;
           cell[4] = line.length ? [{ t: 'Plain', c: line }] : [];
         }
         if (marks && (cell[2] > 1 || cell[3] > 1)) cell[4] = [{ t: 'Plain', c: [str(CELL_SPAN), ...(cell[4][0]?.c ?? [])] }];
       }
     }
-    if (changed) report.tablesFlattened++;
+    if (changed) {
+      report.tablesFlattened++;
+      report.places?.tablesFlattened.push(place);
+    }
     return node;
   }
   for (const value of Object.values(el)) withSingleLineCells(value, report, marks);

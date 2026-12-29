@@ -455,6 +455,11 @@ exemple). Pour un document dont le texte des diagrammes en dit plus que le dessi
 (ou `MD2NATIVEDOCX_DIAGRAM_SOURCE=0`), réglage `md2nativedocx.diagramSource.enabled` de VS Code, case « Texte des diagrammes gardé dans le
 fichier » du site, réglage « Garder le texte des diagrammes » d'Obsidian.
 
+**Savoir avant de convertir :** `md2nativedocx rapport.docx --check` dit si Markdown peut rendre tout le contenu et la structure du
+document, et sinon ce qu'il ne peut pas, et où : cellules fusionnées, case à cocher, note de fin, champ de date, zone de texte…
+La mise en forme (polices, couleurs, marges) ne compte pas : elle appartient au modèle Word. Rien n'est écrit. Code de sortie : 0 si
+le document est conforme, 1 sinon, 2 s'il n'a pas pu être vérifié.
+
 Un document qui fait plus de 50 Mo une fois décompressé demande `--allow-large-input` ; au-delà de 200 Mo, il est refusé.
 
 Quand le document vient d'un Markdown que vous avez encore, mieux vaut y **fusionner** les retouches :
