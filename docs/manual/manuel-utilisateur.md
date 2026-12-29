@@ -451,9 +451,10 @@ autre (logo, tableau, plusieurs lignes, différent d'une section à l'autre) est
 complément Word garde, invisible dans Word, le texte Mermaid ou PlantUML de chacun de ses diagrammes. Au retour en
 Markdown (CLI, VS Code, site), un diagramme revient donc tel que vous l'avez écrit, commentaires `%%` et blocs
 ```` ```plantuml ```` compris, et non tel que le dessin permet de le relire. Les retouches faites dans Word y sont
-reportées quand le texte peut les prendre (une boîte renommée, ajoutée ou supprimée) ; sinon un avertissement le dit, et
-le diagramme est relu depuis son dessin, ou écrit depuis son texte sans la retouche (un diagramme de séquence, par
-exemple). Pour un document dont le texte des diagrammes en dit plus que le dessin, désactivez-le : `--no-diagram-source`
+reportées quand le texte peut les prendre : une boîte renommée, ajoutée ou supprimée dans un flowchart ; un texte changé, un
+message, une relation, une transition ou une note supprimés, un membre de classe ou un attribut ajouté dans un diagramme de séquence,
+de classes, d'états ou entité-relation en Mermaid. Sinon un avertissement le dit, et le diagramme est relu depuis son dessin,
+ou écrit depuis son texte sans la retouche (une boîte ajoutée à un diagramme de séquence, par exemple). Pour un document dont le texte des diagrammes en dit plus que le dessin, désactivez-le : `--no-diagram-source`
 (ou `MD2NATIVEDOCX_DIAGRAM_SOURCE=0`), réglage `md2nativedocx.diagramSource.enabled` de VS Code, case « Texte des diagrammes gardé dans le
 fichier » du site, réglage « Garder le texte des diagrammes » d'Obsidian.
 
@@ -471,7 +472,7 @@ le `.docx`, « Fusionner les retouches de Word dans le Markdown d'origine », qu
 que personne n'a touché dans Word garde votre texte au caractère près, sources Mermaid comprises ; une boîte
 renommée, recolorée, ajoutée ou supprimée devient la plus petite modification de votre Mermaid. `rapport.md` n'est
 jamais modifié. Ce qui ne peut pas être reporté est signalé avec sa ligne : une retouche sur une citation mise en
-forme, dans un diagramme de séquence, des cellules fusionnées dans un tableau écrit avec des barres (`| a | b |`), une boîte déplacée d'un sous-graphe à un autre.
+forme, une boîte ou une flèche ajoutée dans un diagramme de séquence, de classes, d'états ou entité-relation, des cellules fusionnées dans un tableau écrit avec des barres (`| a | b |`), une boîte déplacée d'un sous-graphe à un autre.
 Si vous savez que le document reviendra, convertissez-le avec `--no-smartart` (dans VS Code, réglage
 `md2nativedocx.smartArt.enabled` désactivé) : en formes, un flowchart garde ses identifiants, alors
 qu'un SmartArt n'a que ses textes (une boîte renommée à côté d'une boîte ajoutée peut y être prise pour l'autre). Gardez le SmartArt pour les cartes mentales et les frises : leurs textes renommés en

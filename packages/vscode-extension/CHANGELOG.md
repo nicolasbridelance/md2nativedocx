@@ -3,9 +3,14 @@
 All notable changes to `md2nativedocx` are documented here. Format inspired by
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.42.0] — 2026-12-29
 
 ### Added
+- **Word's edits to a sequence, class, state or entity-relationship diagram come back in its Mermaid**: a message, a note, a name, a
+  label or a cardinality changed, a class member or an attribute changed, added or deleted, a message, a relation, a transition or a
+  note deleted. Until now these edits were only named in a warning. What the Mermaid cannot take, such as a box or an arrow added in Word,
+  still is, and so are edits to these diagrams in PlantUML. For documents exported from this version on.
+
 - **What Word and LibreOffice have no place for is said**: HTML tags such as `<kbd>` or `<img>`, and raw TeX outside equations,
   used to disappear without a word. The export now names them, and notes how many HTML comments stayed out of the document.
 
@@ -17,6 +22,9 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   split in Word now come back in a grid table (`+---+---+`). Such a table used to be kept as it was, with a warning.
 
 ### Fixed
+- **Word to Markdown: Word documents that md2nativedocx did not write come back more complete.** Were lost without a word: a table with
+  a line break inside bold text or with an equation in a cell, text after a backslash (`K:\folder`), subscript letters, the target of a
+  link to a bookmark, a column's alignment when one of its cells is empty.
 - **`©`, `™`, `☐` or `✔` stay the characters you typed**: the export added an invisible one that made them colour emojis, and that came
   back in the Markdown.
 - **Word to Markdown: a diagram's title no longer comes back twice** when the diagram ends the document and something was

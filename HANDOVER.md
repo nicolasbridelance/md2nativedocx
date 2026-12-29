@@ -17,6 +17,13 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-29 (third): Word's edits to four more diagram types come back
+
+npm: core 0.18.0, pandoc-filter 0.25.0, pptx 0.14.5, cli and `md2nativedocx` 0.34.0, mcp 0.15.15; extension 0.42.0, Obsidian 0.1.15,
+plugin 0.34.0. Sequence, class, state and ER diagrams: texts, members, attributes and deletions made in Word are carried into the Mermaid,
+tried in real Word (`test-corpus/roundtrip/edits.md`). Tables with merged cells are merged too, `--check` says whether Markdown can give
+back a Word document, and the readings name what Markdown has no words for. Left before 1.0.0: top of `TODO.md`.
+
 ## Released 2026-12-29 (second): an AI assistant's answer pasted in VS Code
 
 npm: cli and `md2nativedocx` 0.33.2, mcp 0.15.14; extension 0.41.0, plugin 0.33.2; everything else unchanged. The answers of ChatGPT,

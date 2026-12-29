@@ -293,7 +293,9 @@ md2nativedocx edited.docx --merge-into notes.md -o merged.md
 When the document was made from a Markdown file you still have, this carries the edits made in Word into it
 instead of writing a new one. Whatever was left alone in Word keeps your text to the character. An edited
 paragraph is edited in place, so its line breaks and citations stay. A flowchart gets the smallest edit of its
-Mermaid: a box or an arrow renamed, recoloured, added or deleted. Tracked changes and comments arrive as
+Mermaid: a box or an arrow renamed, recoloured, added or deleted. In a Mermaid sequence, class, state or
+entity-relationship diagram: a text changed, a message, relation, transition or note deleted, a class member or an
+attribute changed, added or deleted. Tracked changes and comments arrive as
 CriticMarkup.
 
 `notes.md` is never written to: compare `merged.md` with it. The merged file is converted again and compared with
@@ -301,7 +303,9 @@ the Word document, and what differs is listed, with its line when it is known. N
 warning:
 
 - an edit on something the conversion wrote (a formatted citation, the bibliography);
-- an edit in a diagram that cannot be read back from Word (sequence, class drawn as shapes, C4…);
+- a box or an arrow added to a sequence, class, state or entity-relationship diagram, or a participant, class, state or
+  entity deleted from it;
+- an edit in a diagram that cannot be read back from Word (these four types in PlantUML, C4…);
 - cells merged in Word in a table written with pipes (a grid table takes them), or an edit that does not fit in a table drawn with
   spaces instead of `|` (other tables are merged cell by cell, diagrams included, with the rows and columns added,
   deleted or moved);

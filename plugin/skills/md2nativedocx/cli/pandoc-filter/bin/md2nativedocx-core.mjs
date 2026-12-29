@@ -14249,6 +14249,25 @@ function relationEnds(chart, placed) {
   return ends;
 }
 
+// packages/core/dist/translator/shape-names.js
+var ShapeNames = class {
+  names = /* @__PURE__ */ new Map();
+  /** Remember what `shape` (one `wps:wsp`) draws; returns it unchanged. */
+  name(shape2, key, role) {
+    const id = /<wps:cNvPr id="(\d+)"/.exec(shape2)?.[1];
+    if (id !== void 0)
+      this.names.set(id, `${String(key).replace(/\s+/g, " ").trim()}: ${role}`);
+    return shape2;
+  }
+  /** The drawing with the names given. The keys are the source's own text: escaped here (AGENTS.md rule 2). */
+  write(drawing) {
+    return drawing.replace(/(<wps:cNvPr id="(\d+)" name=")[^"]*"/g, (whole, head, id) => {
+      const name = this.names.get(id);
+      return name === void 0 ? whole : `${head}${escapeXml(name)}"`;
+    });
+  }
+};
+
 // packages/core/dist/diagrams/class-diagram/translator.js
 var LINE_COLOR = "2F5496";
 var TITLE_FILL = "D9E2F3";
@@ -14301,7 +14320,7 @@ function boxSizeFor2(box3) {
   const titleH = TITLE_H + (annotation === void 0 ? 0 : ANNOTATION_H);
   return { width, height: titleH + attrH + methodH, titleH, attrH, methodH };
 }
-function classBoxShapes(nextId, box3, size2, x, y, s) {
+function classBoxShapes(nextId, names, box3, size2, x, y, s) {
   const parts2 = [];
   const bx = scalePt(x, s);
   const by = scalePt(y, s);
@@ -14328,18 +14347,18 @@ function classBoxShapes(nextId, box3, size2, x, y, s) {
   }
   const annotation = annotationLine(box3);
   if (annotation === void 0) {
-    parts2.push(textBoxLines(nextId(), bx, by, w, titleH, [box3.label], scaledFontSizeHalfPt(TITLE_SIZE_HALFPT, s), { bold: true, align: "ctr", color: textOn(titleFill) }));
+    parts2.push(names.name(textBoxLines(nextId(), bx, by, w, titleH, [box3.label], scaledFontSizeHalfPt(TITLE_SIZE_HALFPT, s), { bold: true, align: "ctr", color: textOn(titleFill) }), box3.id, "class"));
   } else {
     const annotationH = scalePt(ANNOTATION_H + 4, s);
-    parts2.push(textBoxLines(nextId(), bx, by + scalePt(2, s), w, annotationH, [annotation], scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s), { align: "ctr", color: textOn(titleFill) }));
-    parts2.push(textBoxLines(nextId(), bx, by + scalePt(ANNOTATION_H, s), w, titleH - scalePt(ANNOTATION_H, s), [box3.label], scaledFontSizeHalfPt(TITLE_SIZE_HALFPT, s), { bold: true, align: "ctr", color: textOn(titleFill) }));
+    parts2.push(names.name(textBoxLines(nextId(), bx, by + scalePt(2, s), w, annotationH, [annotation], scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s), { align: "ctr", color: textOn(titleFill) }), box3.id, "annotation"));
+    parts2.push(names.name(textBoxLines(nextId(), bx, by + scalePt(ANNOTATION_H, s), w, titleH - scalePt(ANNOTATION_H, s), [box3.label], scaledFontSizeHalfPt(TITLE_SIZE_HALFPT, s), { bold: true, align: "ctr", color: textOn(titleFill) }), box3.id, "class"));
   }
   const padX = scalePt(PAD_X2, s);
   if (attrH > 0) {
-    parts2.push(textBoxLines(nextId(), bx + padX, by + titleH, w - 2 * padX, attrH, box3.attributes.map(memberDisplay), scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s), { color: textOn(bodyFill) }));
+    parts2.push(names.name(textBoxLines(nextId(), bx + padX, by + titleH, w - 2 * padX, attrH, box3.attributes.map(memberDisplay), scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s), { color: textOn(bodyFill) }), box3.id, "attributes"));
   }
   if (methodH > 0) {
-    parts2.push(textBoxLines(nextId(), bx + padX, by + titleH + attrH, w - 2 * padX, methodH, box3.methods.map(memberDisplay), scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s), { color: textOn(bodyFill) }));
+    parts2.push(names.name(textBoxLines(nextId(), bx + padX, by + titleH + attrH, w - 2 * padX, methodH, box3.methods.map(memberDisplay), scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s), { color: textOn(bodyFill) }), box3.id, "methods"));
   }
   return parts2;
 }
@@ -14401,6 +14420,7 @@ function translateClassDiagramToOoxml(chart, options2 = {}) {
   const dy = -minY + PAD17;
   const { scale: s } = scaledExtent(canvasW, canvasH, options2);
   const nextId = createIdAllocator();
+  const names = new ShapeNames();
   const parts2 = [];
   const labelTexts = [];
   for (const ns of namespaces) {
@@ -14411,7 +14431,7 @@ function translateClassDiagramToOoxml(chart, options2 = {}) {
     const y = scalePt(box3.y + dy, s);
     const w = scalePt(box3.width, s);
     parts2.push(boxShape(nextId(), x, y, w, scalePt(box3.height, s), [""], { fill: NAMESPACE_FILL, line: NAMESPACE_LINE, color: "000000", dashed: true }, MEMBER_FONT_PX, s));
-    parts2.push(textBoxLines(nextId(), x, y, w, scalePt(NAMESPACE_TITLE_H, s), [ns.label], scaledFontSizeHalfPt(NAMESPACE_TITLE_SIZE_HALFPT, s), { align: "ctr" }));
+    parts2.push(names.name(textBoxLines(nextId(), x, y, w, scalePt(NAMESPACE_TITLE_H, s), [ns.label], scaledFontSizeHalfPt(NAMESPACE_TITLE_SIZE_HALFPT, s), { align: "ctr" }), ns.id, "namespace"));
   }
   notes.forEach((note3, i) => {
     const c = noteCentres[i];
@@ -14421,11 +14441,11 @@ function translateClassDiagramToOoxml(chart, options2 = {}) {
       const targetSize = sizes.get(note3.for);
       const a = edgePoint(c.x, c.y, size2.width / 2, size2.height / 2, target.x, target.y);
       const b = edgePoint(target.x, target.y, targetSize.width / 2, targetSize.height / 2, c.x, c.y);
-      parts2.push(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), NOTE_LINE, scaledLineWidthEmu(9525, s), "dash", "none", "sm", "none", "sm"));
+      parts2.push(names.name(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), NOTE_LINE, scaledLineWidthEmu(9525, s), "dash", "none", "sm", "none", "sm"), i + 1, "note line"));
     }
-    parts2.push(boxShape(nextId(), scalePt(c.x - size2.width / 2 + dx, s), scalePt(c.y - size2.height / 2 + dy, s), scalePt(size2.width, s), scalePt(size2.height, s), note3.text.split("\n"), { fill: NOTE_FILL, line: NOTE_LINE, color: "000000", align: "left", prst: "foldedCorner" }, NOTE_FONT_PX, s));
+    parts2.push(names.name(boxShape(nextId(), scalePt(c.x - size2.width / 2 + dx, s), scalePt(c.y - size2.height / 2 + dy, s), scalePt(size2.width, s), scalePt(size2.height, s), note3.text.split("\n"), { fill: NOTE_FILL, line: NOTE_LINE, color: "000000", align: "left", prst: "foldedCorner" }, NOTE_FONT_PX, s), i + 1, "note"));
   });
-  for (const itf of interfaces) {
+  for (const [i, itf] of interfaces.entries()) {
     const c = interfaceCentres.get(itf.id);
     const owner = centres.get(itf.classId);
     if (!c || !owner)
@@ -14436,14 +14456,14 @@ function translateClassDiagramToOoxml(chart, options2 = {}) {
     const uy = (c.y - owner.y) / length;
     const start = edgePoint(owner.x, owner.y, ownerSize.width / 2, ownerSize.height / 2, c.x, c.y);
     const end = { x: c.x - ux * LOLLIPOP_D / 2, y: c.y - uy * LOLLIPOP_D / 2 };
-    parts2.push(connector(nextId(), scalePt(start.x + dx, s), scalePt(start.y + dy, s), scalePt(end.x + dx, s), scalePt(end.y + dy, s), LINE_COLOR, scaledLineWidthEmu(9525, s), "solid", "none", "sm", "none", "sm"));
+    parts2.push(names.name(connector(nextId(), scalePt(start.x + dx, s), scalePt(start.y + dy, s), scalePt(end.x + dx, s), scalePt(end.y + dy, s), LINE_COLOR, scaledLineWidthEmu(9525, s), "solid", "none", "sm", "none", "sm"), i + 1, "interface line"));
     const d = scalePt(LOLLIPOP_D, s);
     parts2.push(boxShape(nextId(), scalePt(c.x - LOLLIPOP_D / 2 + dx, s), scalePt(c.y - LOLLIPOP_D / 2 + dy, s), d, d, [""], { fill: "FFFFFF", line: LINE_COLOR, color: "000000", prst: "ellipse" }, MEMBER_FONT_PX, s));
     const width = estimateTextWidth(itf.label, MEMBER_FONT_PX) + 8;
     const beyond = LOLLIPOP_D / 2 + LOLLIPOP_LABEL_GAP;
     const lx = c.x + ux * (beyond + width / 2);
     const ly = c.y + uy * (beyond + 10);
-    parts2.push(textBoxLines(nextId(), scalePt(lx - width / 2 + dx, s), scalePt(ly - 10 + dy, s), scalePt(width, s), scalePt(20, s), [itf.label], scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s), { align: "ctr" }));
+    parts2.push(names.name(textBoxLines(nextId(), scalePt(lx - width / 2 + dx, s), scalePt(ly - 10 + dy, s), scalePt(width, s), scalePt(20, s), [itf.label], scaledFontSizeHalfPt(MEMBER_SIZE_HALFPT, s), { align: "ctr" }), i + 1, "interface"));
   }
   const ends = relationEnds(chart, placed);
   chart.relationships.forEach((rel, relIndex) => {
@@ -14457,16 +14477,16 @@ function translateClassDiagramToOoxml(chart, options2 = {}) {
     const atTo = rel.markerEnd === "to" || rel.markerEnd === "both";
     const headMarker = atFrom ? style3.marker : "none";
     const tailMarker = atTo ? style3.marker : "none";
-    parts2.push(connector(nextId(), scalePt(p1.x + dx, s), scalePt(p1.y + dy, s), scalePt(p2.x + dx, s), scalePt(p2.y + dy, s), LINE_COLOR, scaledLineWidthEmu(9525, s), style3.dash, headMarker, style3.size, tailMarker, style3.size));
+    parts2.push(names.name(connector(nextId(), scalePt(p1.x + dx, s), scalePt(p1.y + dy, s), scalePt(p2.x + dx, s), scalePt(p2.y + dy, s), LINE_COLOR, scaledLineWidthEmu(9525, s), style3.dash, headMarker, style3.size, tailMarker, style3.size), relIndex + 1, "relation"));
     if (style3.hollow !== void 0) {
       const size2 = HOLLOW_SIZE_PX[style3.hollow];
       for (const [tip, other] of [...atFrom ? [[p1, p2]] : [], ...atTo ? [[p2, p1]] : []]) {
         parts2.push(hollowMarker(nextId(), style3.hollow, { x: scalePt(tip.x + dx, s), y: scalePt(tip.y + dy, s) }, { x: scalePt(other.x + dx, s), y: scalePt(other.y + dy, s) }, scalePt(size2.length, s), scalePt(size2.width, s), LINE_COLOR, scaledLineWidthEmu(9525, s)));
       }
     }
-    for (const [text2, at, other] of [
-      [rel.fromCardinality, p1, p2],
-      [rel.toCardinality, p2, p1]
+    for (const [text2, at, other, role] of [
+      [rel.fromCardinality, p1, p2, "relation start"],
+      [rel.toCardinality, p2, p1, "relation end"]
     ]) {
       if (text2 === void 0)
         continue;
@@ -14476,25 +14496,25 @@ function translateClassDiagramToOoxml(chart, options2 = {}) {
       const cx = at.x + ux * CARDINALITY_ALONG - uy * CARDINALITY_ASIDE;
       const cy = at.y + uy * CARDINALITY_ALONG + ux * CARDINALITY_ASIDE;
       const width = estimateTextWidth(text2, LABEL_FONT_PX) + 8;
-      labelTexts.push(textBoxLines(nextId(), scalePt(cx + dx - width / 2, s), scalePt(cy + dy - 9, s), scalePt(width, s), scalePt(18, s), [text2], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), { align: "ctr" }));
+      labelTexts.push(names.name(textBoxLines(nextId(), scalePt(cx + dx - width / 2, s), scalePt(cy + dy - 9, s), scalePt(width, s), scalePt(18, s), [text2], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), { align: "ctr" }), relIndex + 1, role));
     }
     if (rel.label) {
       const midX = p1.x + (p2.x - p1.x) * placedEnds.labelAt;
       const midY = p1.y + (p2.y - p1.y) * placedEnds.labelAt;
       const labelWidth3 = estimateTextWidth(rel.label, LABEL_FONT_PX) + 12;
       parts2.push(rect(nextId(), scalePt(midX + dx - labelWidth3 / 2, s), scalePt(midY + dy - LABEL_BG_H / 2, s), scalePt(labelWidth3, s), scalePt(LABEL_BG_H, s), "FFFFFF", void 0, `${rel.label} background`));
-      labelTexts.push(textBoxLines(nextId(), scalePt(midX + dx - labelWidth3 / 2, s), scalePt(midY + dy - 10, s), scalePt(labelWidth3, s), scalePt(20, s), [rel.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), { align: "ctr" }));
+      labelTexts.push(names.name(textBoxLines(nextId(), scalePt(midX + dx - labelWidth3 / 2, s), scalePt(midY + dy - 10, s), scalePt(labelWidth3, s), scalePt(20, s), [rel.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT, s), { align: "ctr" }), relIndex + 1, "relation label"));
     }
   });
   parts2.push(...labelTexts);
   for (const box3 of chart.classes) {
     const n = centres.get(box3.id);
     const size2 = sizes.get(box3.id);
-    parts2.push(...classBoxShapes(nextId, box3, size2, n.x - size2.width / 2 + dx, n.y - size2.height / 2 + dy, s));
+    parts2.push(...classBoxShapes(nextId, names, box3, size2, n.x - size2.width / 2 + dx, n.y - size2.height / 2 + dy, s));
   }
   const content = parts2.join("\n");
   const docPrId = nextId();
-  return wrapDrawingCanvas(content, canvasW, canvasH, docPrId, "Class diagram", options2);
+  return names.write(wrapDrawingCanvas(content, canvasW, canvasH, docPrId, "Class diagram", options2));
 }
 
 // packages/core/dist/diagrams/state-diagram/parser.js
@@ -15306,7 +15326,7 @@ function stateLook(node3) {
     ...node3.italic !== void 0 ? { italic: node3.italic } : {}
   };
 }
-function nodeShapes(nextId, node3, size2, x, y, s) {
+function nodeShapes(nextId, names, node3, size2, x, y, s) {
   const bx = scalePt(x, s);
   const by = scalePt(y, s);
   const w = scalePt(size2.width, s);
@@ -15334,42 +15354,42 @@ function nodeShapes(nextId, node3, size2, x, y, s) {
       if (description.length === 0) {
         return [
           rect(nextId(), bx, by, w, h, look.fill, look.line, node3.label, true),
-          textBoxLines(nextId(), bx, by, w, h, lines(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
+          names.name(textBoxLines(nextId(), bx, by, w, h, lines(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
             align: "ctr",
             color: look.text,
             bold: look.bold ?? false,
             italic: look.italic ?? false
-          })
+          }), node3.id, "state")
         ];
       }
       const titleH = scalePt(NORMAL_H + extraLabelHeight(node3.label), s);
       return [
         rect(nextId(), bx, by, w, h, look.fill, look.line, node3.label, true),
-        textBoxLines(nextId(), bx, by, w, titleH, lines(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
+        names.name(textBoxLines(nextId(), bx, by, w, titleH, lines(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
           align: "ctr",
           color: look.text,
           bold: look.bold ?? true,
           italic: look.italic ?? false
-        }),
-        textBoxLines(nextId(), bx + scalePt(PAD_X3 / 2, s), by + titleH, w - scalePt(PAD_X3, s), h - titleH, description, scaledFontSizeHalfPt(DESC_SIZE_HALFPT, s), {
+        }), node3.id, "state"),
+        names.name(textBoxLines(nextId(), bx + scalePt(PAD_X3 / 2, s), by + titleH, w - scalePt(PAD_X3, s), h - titleH, description, scaledFontSizeHalfPt(DESC_SIZE_HALFPT, s), {
           color: look.text
-        })
+        }), node3.id, "description")
       ];
     }
   }
 }
-function selfLoop(nextId, cx, cy, size2, s) {
+function selfLoop(nextId, name, cx, cy, size2, s) {
   const x0 = cx + size2.width / 2;
   const x1 = x0 + SELF_LOOP_W;
   const y1 = cy - size2.height / 4;
   const y2 = cy + size2.height / 4;
   const width = scaledLineWidthEmu(9525, s);
-  const segment = (ax, ay, bx, by, head) => connector(nextId(), scalePt(ax, s), scalePt(ay, s), scalePt(bx, s), scalePt(by, s), LINE_COLOR2, width, "solid", "none", MARKER_SIZE, head ? "triangle" : "none", MARKER_SIZE);
+  const segment = (ax, ay, bx, by, head) => name(connector(nextId(), scalePt(ax, s), scalePt(ay, s), scalePt(bx, s), scalePt(by, s), LINE_COLOR2, width, "solid", "none", MARKER_SIZE, head ? "triangle" : "none", MARKER_SIZE));
   return [segment(x0, y1, x1, y1, false), segment(x1, y1, x1, y2, false), segment(x1, y2, x0, y2, true)];
 }
 var WORD_METRICS = { labelPx: LABEL_FONT_PX2, descriptionPx: DESC_FONT_PX, transitionPx: EDGE_LABEL_FONT_PX, notePx: NOTE_FONT_PX2, fontWidth: 1 };
 var MARKER_SIZE = "sm";
-function compositeShapes(nextId, node3, f, dx, dy, s) {
+function compositeShapes(nextId, names, node3, f, dx, dy, s) {
   const x = scalePt(f.x + dx, s);
   const y = scalePt(f.y + dy, s);
   const w = scalePt(f.width, s);
@@ -15380,12 +15400,12 @@ function compositeShapes(nextId, node3, f, dx, dy, s) {
   return [
     rect(nextId(), x, y, w, h, look.fill, look.line, node3.label, true, COMPOSITE_RADIUS / Math.max(1, Math.min(f.width, f.height)) * 1e5),
     rect(nextId(), x + inset, y + titleH, w - 2 * inset, h - titleH - inset, "FFFFFF", look.line, `${node3.label} content`),
-    textBoxLines(nextId(), x, y, w, titleH, lines(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
+    names.name(textBoxLines(nextId(), x, y, w, titleH, lines(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
       align: "ctr",
       color: look.text,
       bold: look.bold ?? true,
       italic: look.italic ?? false
-    })
+    }), node3.id, "state")
   ];
 }
 function translateStateDiagramToOoxml(chart, options2 = {}) {
@@ -15409,12 +15429,13 @@ function translateStateDiagramToOoxml(chart, options2 = {}) {
   const dy = PAD17;
   const { scale: s } = scaledExtent(canvasW, canvasH, options2);
   const nextId = createIdAllocator();
+  const names = new ShapeNames();
   const parts2 = [];
   const lineWidth = scaledLineWidthEmu(9525, s);
   for (const node3 of chart.states) {
     const f = frames.get(node3.id);
     if (f && nesting.isComposite(node3.id))
-      parts2.push(...compositeShapes(nextId, node3, f, dx, dy, s));
+      parts2.push(...compositeShapes(nextId, names, node3, f, dx, dy, s));
   }
   for (const [index, f] of laid.notes) {
     const note3 = chart.notes[index];
@@ -15424,42 +15445,43 @@ function translateStateDiagramToOoxml(chart, options2 = {}) {
       const tc = centre(target);
       const a = edgePoint(nc.x, nc.y, f.width / 2, f.height / 2, tc.x, tc.y);
       const b = edgePoint(tc.x, tc.y, target.width / 2, target.height / 2, nc.x, nc.y);
-      parts2.push(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), NOTE_LINE2, lineWidth, "dash", "none", "sm", "none", "sm"));
+      parts2.push(names.name(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), NOTE_LINE2, lineWidth, "dash", "none", "sm", "none", "sm"), index + 1, "note line"));
     }
-    parts2.push(boxShape(nextId(), scalePt(f.x + dx, s), scalePt(f.y + dy, s), scalePt(f.width, s), scalePt(f.height, s), note3.lines.length > 0 ? note3.lines : [""], { fill: NOTE_FILL2, line: NOTE_LINE2, color: "000000", align: "left", prst: "foldedCorner" }, NOTE_FONT_PX2, s));
+    parts2.push(names.name(boxShape(nextId(), scalePt(f.x + dx, s), scalePt(f.y + dy, s), scalePt(f.width, s), scalePt(f.height, s), note3.lines.length > 0 ? note3.lines : [""], { fill: NOTE_FILL2, line: NOTE_LINE2, color: "000000", align: "left", prst: "foldedCorner" }, NOTE_FONT_PX2, s), index + 1, "note"));
   }
   for (const d of laid.dividers) {
     parts2.push(connector(nextId(), scalePt(d.x1 + dx, s), scalePt(d.y1 + dy, s), scalePt(d.x2 + dx, s), scalePt(d.y2 + dy, s), LINE_COLOR2, lineWidth, "dash", "none", "sm", "none", "sm"));
   }
   for (const [transitionIndex, route] of transitionRoutes(chart, laid, WORD_METRICS)) {
     const t = chart.transitions[transitionIndex];
+    const named = (shape2) => names.name(shape2, transitionIndex + 1, "transition");
     if (t.from === t.to) {
       const f = frames.get(t.from);
       const c = centre(f);
-      parts2.push(...selfLoop(nextId, c.x + dx, c.y + dy, f, s));
+      parts2.push(...selfLoop(nextId, named, c.x + dx, c.y + dy, f, s));
     }
     const { path, label: at } = route;
     for (let k = 0; k + 1 < path.length; k++) {
       const a = path[k];
       const b = path[k + 1];
       const last = k + 2 === path.length;
-      parts2.push(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), LINE_COLOR2, lineWidth, "solid", "none", MARKER_SIZE, last ? "triangle" : "none", MARKER_SIZE));
+      parts2.push(named(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), LINE_COLOR2, lineWidth, "solid", "none", MARKER_SIZE, last ? "triangle" : "none", MARKER_SIZE)));
     }
     if (t.label && at) {
-      parts2.push(textBoxLines(nextId(), scalePt(at.x + dx, s), scalePt(at.y + dy, s), scalePt(at.width, s), scalePt(at.height, s), lines(t.label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
+      parts2.push(names.name(textBoxLines(nextId(), scalePt(at.x + dx, s), scalePt(at.y + dy, s), scalePt(at.width, s), scalePt(at.height, s), lines(t.label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
         align: at.align
-      }));
+      }), transitionIndex + 1, "transition label"));
     }
   }
   for (const node3 of chart.states) {
     const f = frames.get(node3.id);
     if (!f || nesting.isComposite(node3.id))
       continue;
-    parts2.push(...nodeShapes(nextId, node3, f, f.x + dx, f.y + dy, s));
+    parts2.push(...nodeShapes(nextId, names, node3, f, f.x + dx, f.y + dy, s));
   }
   const content = parts2.join("\n");
   const docPrId = nextId();
-  return wrapDrawingCanvas(content, canvasW, canvasH, docPrId, "State diagram", options2);
+  return names.write(wrapDrawingCanvas(content, canvasW, canvasH, docPrId, "State diagram", options2));
 }
 
 // packages/core/dist/diagrams/er-diagram/parser.js
@@ -16258,7 +16280,7 @@ function sizeForEntity(entity) {
   const attrH = entity.attributes.length > 0 ? entity.attributes.length * ROW_H2 + COMPARTMENT_PAD_Y2 : 0;
   return { width, height: TITLE_H2 + attrH, titleH: TITLE_H2, attrH };
 }
-function entityShapes(nextId, entity, size2, x, y, s) {
+function entityShapes(nextId, names, entity, size2, x, y, s) {
   const fill = entity.fill === void 0 ? void 0 : validateHexColor(entity.fill, "FFFFFF");
   const line2 = validateHexColor(entity.stroke, LINE_COLOR3);
   const text2 = validateHexColor(entity.textColor, textColorFor(fill ?? "FFFFFF"));
@@ -16276,10 +16298,10 @@ function entityShapes(nextId, entity, size2, x, y, s) {
   if (attrH > 0) {
     parts2.push(rect(nextId(), bx, by + titleH - Math.round(borderW / 2), w, borderW, line2, void 0, "Divider"));
   }
-  parts2.push(textBoxLines(nextId(), bx, by, w, titleH, [entity.label ?? entity.id], scaledFontSizeHalfPt(TITLE_SIZE_HALFPT2, s), { bold: true, align: "ctr", color: titleText }));
+  parts2.push(names.name(textBoxLines(nextId(), bx, by, w, titleH, [entity.label ?? entity.id], scaledFontSizeHalfPt(TITLE_SIZE_HALFPT2, s), { bold: true, align: "ctr", color: titleText }), entity.id, "entity"));
   const padX = scalePt(PAD_X4, s);
   if (attrH > 0) {
-    parts2.push(textBoxLines(nextId(), bx + padX, by + titleH, w - 2 * padX, attrH, entity.attributes.map(attributeDisplay), scaledFontSizeHalfPt(ATTR_SIZE_HALFPT, s), { color: text2 }));
+    parts2.push(names.name(textBoxLines(nextId(), bx + padX, by + titleH, w - 2 * padX, attrH, entity.attributes.map(attributeDisplay), scaledFontSizeHalfPt(ATTR_SIZE_HALFPT, s), { color: text2 }), entity.id, "attributes"));
     entity.attributes.forEach((a, i) => {
       if (a.separatorBefore)
         parts2.push(rect(nextId(), bx, by + titleH + scalePt(i * ROW_H2, s), w, borderW, line2, void 0, "Separator"));
@@ -16287,14 +16309,14 @@ function entityShapes(nextId, entity, size2, x, y, s) {
   }
   return parts2;
 }
-function groupShapes(nextId, group2, f, dx, dy, s) {
+function groupShapes(nextId, names, group2, f, dx, dy, s) {
   const x = scalePt(f.x + dx, s);
   const y = scalePt(f.y + dy, s);
   const w = scalePt(f.width, s);
   const fill = validateHexColor(group2.fill, GROUP_FILL);
   return [
     boxShape(nextId(), x, y, w, scalePt(f.height, s), [""], { fill, line: validateHexColor(group2.stroke, GROUP_LINE), color: "000000", dashed: true }, ATTR_FONT_PX, s),
-    textBoxLines(nextId(), x, y, w, scalePt(SUBGRAPH_TITLE_HEIGHT, s), [group2.label], scaledFontSizeHalfPt(GROUP_TITLE_SIZE_HALFPT, s), { align: "ctr", color: textColorFor(fill) })
+    names.name(textBoxLines(nextId(), x, y, w, scalePt(SUBGRAPH_TITLE_HEIGHT, s), [group2.label], scaledFontSizeHalfPt(GROUP_TITLE_SIZE_HALFPT, s), { align: "ctr", color: textColorFor(fill) }), group2.id, "entity group")
   ];
 }
 function translateErDiagramToOoxml(chart, options2 = {}) {
@@ -16321,12 +16343,13 @@ function translateErDiagramToOoxml(chart, options2 = {}) {
   const dy = -minY + PAD17;
   const { scale: s } = scaledExtent(canvasW, canvasH, options2);
   const nextId = createIdAllocator();
+  const names = new ShapeNames();
   const parts2 = [];
   const labelTexts = [];
   for (const { group: group2 } of placed.groups) {
     const f = placed.groupFrames.get(group2.id);
     if (f)
-      parts2.push(...groupShapes(nextId, group2, f, dx, dy, s));
+      parts2.push(...groupShapes(nextId, names, group2, f, dx, dy, s));
   }
   const lineWidth = scaledLineWidthEmu(9525, s);
   for (const [i, { path, label }] of placed.routes) {
@@ -16334,24 +16357,24 @@ function translateErDiagramToOoxml(chart, options2 = {}) {
     for (let k = 0; k + 1 < path.length; k++) {
       const a = path[k];
       const b = path[k + 1];
-      parts2.push(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), LINE_COLOR3, lineWidth, rel.identifying ? "solid" : "dash", k === 0 ? MARKER_BY_CARDINALITY[rel.fromCardinality] : "none", "lg", k + 2 === path.length ? MARKER_BY_CARDINALITY[rel.toCardinality] : "none", "lg"));
+      parts2.push(names.name(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), LINE_COLOR3, lineWidth, rel.identifying ? "solid" : "dash", k === 0 ? MARKER_BY_CARDINALITY[rel.fromCardinality] : "none", "lg", k + 2 === path.length ? MARKER_BY_CARDINALITY[rel.toCardinality] : "none", "lg"), i + 1, "relation"));
     }
     if (rel.label && label) {
       const { width } = label;
       const mid = { x: label.x + width / 2, y: label.y + label.height / 2 };
       parts2.push(rect(nextId(), scalePt(mid.x + dx - width / 2, s), scalePt(mid.y + dy - LABEL_BG_H2 / 2, s), scalePt(width, s), scalePt(LABEL_BG_H2, s), "FFFFFF", void 0, `${rel.label} background`));
-      labelTexts.push(textBoxLines(nextId(), scalePt(mid.x + dx - width / 2, s), scalePt(mid.y + dy - LABEL_H2 / 2, s), scalePt(width, s), scalePt(LABEL_H2, s), [rel.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT3, s), { align: "ctr" }));
+      labelTexts.push(names.name(textBoxLines(nextId(), scalePt(mid.x + dx - width / 2, s), scalePt(mid.y + dy - LABEL_H2 / 2, s), scalePt(width, s), scalePt(LABEL_H2, s), [rel.label], scaledFontSizeHalfPt(LABEL_SIZE_HALFPT3, s), { align: "ctr" }), i + 1, "relation label"));
     }
   }
   parts2.push(...labelTexts);
   for (const entity of chart.entities) {
     const f = placed.entityFrames.get(entity.id);
     if (f)
-      parts2.push(...entityShapes(nextId, entity, sizes.get(entity.id), f.x + dx, f.y + dy, s));
+      parts2.push(...entityShapes(nextId, names, entity, sizes.get(entity.id), f.x + dx, f.y + dy, s));
   }
   const content = parts2.join("\n");
   const docPrId = nextId();
-  return wrapDrawingCanvas(content, canvasW, canvasH, docPrId, "ER diagram", options2);
+  return names.write(wrapDrawingCanvas(content, canvasW, canvasH, docPrId, "ER diagram", options2));
 }
 
 // packages/core/dist/diagrams/requirement-diagram/types.js
@@ -31068,6 +31091,7 @@ function layoutSequence(ast, fontWidth = 1) {
   let barCount = 0;
   const openBar = (i, from) => void starts[i]?.push({ id: ++barCount, y: from });
   const frames = [];
+  let frameCount = 0;
   const createTop = /* @__PURE__ */ new Map();
   const destroyAt = /* @__PURE__ */ new Map();
   const pendingCreate = /* @__PURE__ */ new Set();
@@ -31093,7 +31117,7 @@ function layoutSequence(ast, fontWidth = 1) {
     const parent = frames[frames.length - 1];
     if (parent)
       parent.right = Math.max(parent.right, x1 + 6);
-    elements.push({ type: "frame", kind: f.kind, label: f.label, ...f.color === void 0 ? {} : { color: f.color }, x: x0, y: f.startY, w: x1 - x0, h, tagW: widest2([f.kind], small) + 16, dividers: f.dividers });
+    elements.push({ type: "frame", index: f.index, kind: f.kind, label: f.label, ...f.color === void 0 ? {} : { color: f.color }, x: x0, y: f.startY, w: x1 - x0, h, tagW: widest2([f.kind], small) + 16, dividers: f.dividers });
   };
   ast.items.forEach((item, k) => {
     switch (item.type) {
@@ -31123,7 +31147,7 @@ function layoutSequence(ast, fontWidth = 1) {
       case "blockStart": {
         const sp = spans.get(k);
         const empty = sp.hi < 0;
-        frames.push({ kind: item.kind, label: item.label, startY: y, lo: empty ? 0 : sp.lo, hi: empty ? n - 1 : sp.hi, depth: frames.length, color: item.color, dividers: [], right: -Infinity });
+        frames.push({ index: ++frameCount, kind: item.kind, label: item.label, startY: y, lo: empty ? 0 : sp.lo, hi: empty ? n - 1 : sp.hi, depth: frames.length, color: item.color, dividers: [], right: -Infinity });
         y += item.kind === "rect" ? 8 : 26;
         break;
       }
@@ -31249,21 +31273,23 @@ function translateSequenceToOoxml(ast, options2 = {}) {
   const msgs = [];
   const boxes = [];
   const nextId = createIdAllocator();
+  const names = new ShapeNames();
+  const named = (shape2, of) => of ? names.name(shape2, of[0], of[1]) : shape2;
   const ops = [];
   const later = (fn) => void ops.push(fn);
   const text2 = (layer, x, y, w, lines3, opts = {}) => later((emu2, s2) => {
-    layer.push(boxShape(nextId(), emu2(x), emu2(y), emu2(w), emu2(lines3.length * (opts.lineH ?? LINE_H7)), lines3, { color: opts.color ?? INK3, align: opts.align ?? "center", bold: opts.bold, italic: opts.italic, noWrap: true, fill: opts.fill, line: opts.line }, opts.fontPx ?? FONT2, s2));
+    layer.push(named(boxShape(nextId(), emu2(x), emu2(y), emu2(w), emu2(lines3.length * (opts.lineH ?? LINE_H7)), lines3, { color: opts.color ?? INK3, align: opts.align ?? "center", bold: opts.bold, italic: opts.italic, noWrap: true, fill: opts.fill, line: opts.line }, opts.fontPx ?? FONT2, s2), opts.of));
   });
   const line2 = (layer, x1, y1, x2, y2, o = {}) => later((emu2, _s, thin2) => {
-    layer.push(connector(nextId(), emu2(x1), emu2(y1), emu2(x2), emu2(y2), o.color ?? "595959", thin2, o.dash ?? "solid", o.head ?? "none", o.headSize ?? "sm", o.tail ?? "none", o.tailSize ?? "sm"));
+    layer.push(named(connector(nextId(), emu2(x1), emu2(y1), emu2(x2), emu2(y2), o.color ?? "595959", thin2, o.dash ?? "solid", o.head ?? "none", o.headSize ?? "sm", o.tail ?? "none", o.tailSize ?? "sm"), o.of));
   });
   const box3 = (layer, x, y, w, h, fill, stroke, name) => later((emu2) => void layer.push(rect(nextId(), emu2(x), emu2(y), emu2(w), emu2(h), fill, stroke, name)));
-  const cross = (layer, x, y, r) => {
-    line2(layer, x - r, y - r, x + r, y + r, { color: INK3 });
-    line2(layer, x - r, y + r, x + r, y - r, { color: INK3 });
+  const cross = (layer, x, y, r, of) => {
+    line2(layer, x - r, y - r, x + r, y + r, { color: INK3, of });
+    line2(layer, x - r, y + r, x + r, y - r, { color: INK3, of });
   };
   if (ast.title)
-    text2(msgs, 0, 6, W, [ast.title], { bold: true, fontPx: FONT2 + 3, lineH: 18 });
+    text2(msgs, 0, 6, W, [ast.title], { bold: true, fontPx: FONT2 + 3, lineH: 18, of: [1, "title"] });
   const drawBar = (b) => box3(bars, b.x, b.y, b.w, b.h, "F2F2F2", INK3, "Activation");
   const drawFrame = (f) => {
     if (f.kind === "rect") {
@@ -31271,16 +31297,19 @@ function translateSequenceToOoxml(ast, options2 = {}) {
       return;
     }
     box3(framesXml, f.x, f.y, f.w, f.h, void 0, "7F7F7F", `Block ${f.kind}`);
-    text2(frameText, f.x, f.y, f.tagW, [f.kind], { fontPx: SMALL2, bold: true, fill: "E6E6E6", line: "7F7F7F", lineH: 16 });
+    text2(frameText, f.x, f.y, f.tagW, [f.kind], { fontPx: SMALL2, bold: true, fill: "E6E6E6", line: "7F7F7F", lineH: 16, of: [f.index, "block kind"] });
     if (f.label)
-      text2(frameText, f.x + f.tagW + 6, f.y, f.w - f.tagW - 12, [`[${f.label}]`], { align: "left", fontPx: SMALL2, lineH: 16 });
-    for (const d of f.dividers) {
+      text2(frameText, f.x + f.tagW + 6, f.y, f.w - f.tagW - 12, [`[${f.label}]`], { align: "left", fontPx: SMALL2, lineH: 16, of: [f.index, "block"] });
+    for (const [i, d] of f.dividers.entries()) {
       line2(framesXml, f.x, d.y, f.x + f.w, d.y, { color: "7F7F7F", dash: "dash" });
       if (d.label)
-        text2(frameText, f.x + 6, d.y + 2, f.w - 12, [`[${d.label}]`], { align: "left", fontPx: SMALL2, lineH: 14 });
+        text2(frameText, f.x + 6, d.y + 2, f.w - 12, [`[${d.label}]`], { align: "left", fontPx: SMALL2, lineH: 14, of: [`${f.index}.${i + 1}`, "block"] });
     }
   };
+  let messageCount = 0;
   const drawMessage = (m) => {
+    const index = ++messageCount;
+    const of = [index, "message arrow"];
     const dot3 = (x, at) => later((emu2) => void msgs.push(ellipse(nextId(), emu2(x - DOT_R2), emu2(at - DOT_R2), emu2(2 * DOT_R2), emu2(2 * DOT_R2), INK3)));
     const cxFrom = placed.columns[m.from].cx;
     const cxTo = placed.columns[m.to].cx;
@@ -31290,28 +31319,29 @@ function translateSequenceToOoxml(ast, options2 = {}) {
     const endY = m.self ? m.y + SELF_LOOP_H : m.y;
     if (m.self) {
       const right = m.x1 + SELF_LOOP_W2;
-      line2(msgs, m.x1, m.y, right, m.y, { dash });
-      line2(msgs, right, m.y, right, endY, { dash });
-      line2(msgs, right, endY, m.x2, endY, { dash, tail: headKind, tailSize: headSize });
+      line2(msgs, m.x1, m.y, right, m.y, { dash, of });
+      line2(msgs, right, m.y, right, endY, { dash, of });
+      line2(msgs, right, endY, m.x2, endY, { dash, tail: headKind, tailSize: headSize, of });
       if (m.head === "cross")
-        cross(msgs, m.x2 + 4, endY, 4);
+        cross(msgs, m.x2 + 4, endY, 4, of);
     } else {
-      line2(msgs, m.x1, m.y, m.x2, m.y, { dash, tail: headKind, tailSize: headSize, head: m.both ? "triangle" : "none", headSize });
+      line2(msgs, m.x1, m.y, m.x2, m.y, { dash, tail: headKind, tailSize: headSize, head: m.both ? "triangle" : "none", headSize, of });
       if (m.head === "cross")
-        cross(msgs, m.x2 - m.dir * 5, m.y, 4);
+        cross(msgs, m.x2 - m.dir * 5, m.y, 4, of);
     }
     if (m.dotFrom)
       dot3(cxFrom, m.y);
     if (m.dotTo)
       dot3(cxTo, endY);
     if (m.text.lines.length > 0)
-      text2(msgs, m.text.x, m.text.y, m.text.w, m.text.lines, m.self ? { align: "left" } : {});
+      text2(msgs, m.text.x, m.text.y, m.text.w, m.text.lines, { ...m.self ? { align: "left" } : {}, of: [index, "message"] });
     if (m.number) {
       const { value, x } = m.number;
       later((emu2) => void msgs.push(ellipse(nextId(), emu2(x - 7), emu2(m.y - 7), emu2(14), emu2(14), INK3)));
-      text2(msgs, x - 7, m.y - 7, 14, [String(value)], { bold: true, color: "FFFFFF", fontPx: 8, lineH: 14 });
+      text2(msgs, x - 7, m.y - 7, 14, [String(value)], { bold: true, color: "FFFFFF", fontPx: 8, lineH: 14, of: [index, "message number"] });
     }
   };
+  let noteCount = 0;
   for (const e of placed.elements) {
     switch (e.type) {
       case "bar":
@@ -31319,7 +31349,7 @@ function translateSequenceToOoxml(ast, options2 = {}) {
         break;
       case "note":
         box3(notes, e.x, e.y, e.w, e.h, "FFF2A8", "BFA900", "Note");
-        text2(notes, e.x + 6, e.y + 5, e.w - 12, e.lines, { align: "left", fontPx: SMALL2, lineH: 12 });
+        text2(notes, e.x + 6, e.y + 5, e.w - 12, e.lines, { align: "left", fontPx: SMALL2, lineH: 12, of: [++noteCount, "note"] });
         break;
       case "frame":
         drawFrame(e);
@@ -31332,42 +31362,43 @@ function translateSequenceToOoxml(ast, options2 = {}) {
         break;
     }
   }
-  for (const b of placed.bands) {
+  for (const [i, b] of placed.bands.entries()) {
     box3(groups, b.x, b.y, b.w, b.h, b.color ? tint(b.color, 0.55) : void 0, b.color ? void 0 : "BFBFBF", "Participant group");
     if (b.title.length > 0)
-      text2(groups, b.x, b.y + 5, b.w, b.title);
+      text2(groups, b.x, b.y + 5, b.w, b.title, { of: [i + 1, "participant group"] });
   }
-  const head = (p, c, top) => {
+  const head = (p, c, top, role) => {
+    const of = [p.id, role];
     const { headW: w, headH: h, lines: lines3, glyph: g } = c;
     const x = c.cx - w / 2;
     if (g) {
       const gx = c.cx - g.axis;
       const gy = top + GLYPH_BAND - g.h;
       later((emu2, _s, thin2) => void bg.push(glyphShape(nextId(), emu2(gx), emu2(gy), emu2(g.w), emu2(g.h), g, PART_FILL, PART_LINE, thin2)));
-      text2(boxes, x, top + GLYPH_BAND + 4, w, lines3, { lineH: 14 });
+      text2(boxes, x, top + GLYPH_BAND + 4, w, lines3, { lineH: 14, of });
       return;
     }
     if (p.kind === "collections") {
       box3(bg, x + STACK, top, w - STACK, h - STACK, PART_FILL, PART_LINE, `Participant ${p.id}`);
       box3(bg, x, top + STACK, w - STACK, h - STACK, PART_FILL, PART_LINE, `Participant ${p.id}`);
-      text2(boxes, x, top + STACK + (h - STACK - lines3.length * 14) / 2, w - STACK, lines3, { lineH: 14 });
+      text2(boxes, x, top + STACK + (h - STACK - lines3.length * 14) / 2, w - STACK, lines3, { lineH: 14, of });
       return;
     }
     if (p.kind === "queue") {
       const drum = queueGlyph(w, h);
       later((emu2, _s, thin2) => void bg.push(glyphShape(nextId(), emu2(x), emu2(top), emu2(w), emu2(h), drum, PART_FILL, PART_LINE, thin2)));
-      text2(boxes, x, top + (h - lines3.length * 14) / 2, w - 2 * QUEUE_CAP2, lines3, { lineH: 14 });
+      text2(boxes, x, top + (h - lines3.length * 14) / 2, w - 2 * QUEUE_CAP2, lines3, { lineH: 14, of });
       return;
     }
     box3(bg, x, top, w, h, PART_FILL, PART_LINE, `Participant ${p.id}`);
-    text2(boxes, x, top + (h - lines3.length * 14) / 2, w, lines3, { lineH: 14 });
+    text2(boxes, x, top + (h - lines3.length * 14) / 2, w, lines3, { lineH: 14, of });
   };
   ast.participants.forEach((p, i) => {
     const c = placed.columns[i];
-    head(p, c, c.top);
+    head(p, c, c.top, "participant");
     if (!c.destroyed)
-      head(p, c, placed.bottomHeads);
-    line2(lifelines, c.cx, c.top + c.headH, c.cx, c.end, { color: "999999", dash: "dash" });
+      head(p, c, placed.bottomHeads, "participant below");
+    line2(lifelines, c.cx, c.top + c.headH, c.cx, c.end, { color: "999999", dash: "dash", of: [p.id, "lifeline"] });
     c.openBars.forEach(drawBar);
   });
   const { scale: s } = scaledExtent(W, H, options2);
@@ -31375,7 +31406,7 @@ function translateSequenceToOoxml(ast, options2 = {}) {
   const thin = scaledLineWidthEmu(9525, s);
   for (const op of ops)
     op(emu, s, thin);
-  return wrapDrawingCanvas([...groups, ...bg, ...framesXml, ...lifelines, ...bars, ...frameText, ...notes, ...msgs, ...boxes].join("\n"), W, H, nextId(), "Sequence diagram", options2);
+  return names.write(wrapDrawingCanvas([...groups, ...bg, ...framesXml, ...lifelines, ...bars, ...frameText, ...notes, ...msgs, ...boxes].join("\n"), W, H, nextId(), "Sequence diagram", options2));
 }
 
 // packages/core/dist/diagrams/zenuml/parser.js
