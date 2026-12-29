@@ -190,6 +190,7 @@
   "Show notes": "Показать примечания",
   "{0} note(s) in the log.": "Примечаний в журнале: {0}.",
   "Could not copy the diagram: {0}": "Не удалось скопировать диаграмму: {0}",
+  "Paste as Markdown": "Вставить как Markdown",
   "Paste from Office as Markdown": "Вставить из Office как Markdown",
   "The content was pasted as plain text: {0}": "Содержимое вставлено как обычный текст: {0}",
   "Converting to Markdown…": "Преобразование в Markdown…",

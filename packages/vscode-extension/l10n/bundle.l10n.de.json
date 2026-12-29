@@ -190,6 +190,7 @@
   "Show notes": "Hinweise anzeigen",
   "{0} note(s) in the log.": "{0} Hinweis(e) im Protokoll.",
   "Could not copy the diagram: {0}": "Das Diagramm konnte nicht kopiert werden: {0}",
+  "Paste as Markdown": "Als Markdown einfügen",
   "Paste from Office as Markdown": "Aus Office als Markdown einfügen",
   "The content was pasted as plain text: {0}": "Der Inhalt wurde als reiner Text eingefügt: {0}",
   "Converting to Markdown…": "Umwandlung in Markdown…",

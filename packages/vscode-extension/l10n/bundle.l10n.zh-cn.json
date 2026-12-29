@@ -190,6 +190,7 @@
   "Show notes": "显示说明",
   "{0} note(s) in the log.": "日志中有 {0} 条说明。",
   "Could not copy the diagram: {0}": "无法复制图表：{0}",
+  "Paste as Markdown": "粘贴为 Markdown",
   "Paste from Office as Markdown": "将 Office 内容粘贴为 Markdown",
   "The content was pasted as plain text: {0}": "内容已作为纯文本粘贴：{0}",
   "Converting to Markdown…": "正在转换为 Markdown…",

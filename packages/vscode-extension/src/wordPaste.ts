@@ -5,6 +5,7 @@ import { MARKDOWN_GLOB } from './mermaidBlocks';
 
 /**
  * "Paste from Office as Markdown": what was copied in Word, Excel or PowerPoint, pasted into a Markdown file as Markdown (ADR 0014 §D).
+ * So is an AI assistant's answer, or any page with headings, a table or a diagram whose plain text has lost them.
  *
  * VS Code gives an extension the clipboard's HTML only through its paste API (final since 1.97). The extension
  * still runs on older versions, without this command. Ctrl+V keeps pasting plain text: the Markdown is offered by
@@ -90,14 +91,18 @@ export function registerWordPaste(host: WordPasteHost): vscode.Disposable[] {
       {
         async provideDocumentPasteEdits(document, ranges, data, context) {
           const html = (await data.get('text/html')?.asString()) ?? '';
-          if (html === '' || !loadEngine().isOfficeHtml(html)) return undefined;
+          if (html === '') return undefined;
+          const plain = (await data.get('text/plain')?.asString()) ?? '';
+          const engine = loadEngine();
+          const office = engine.isOfficeHtml(html);
+          if (!office && !engine.isStructuredHtml(html, plain)) return undefined;
           const at = ranges[0] ?? new vscode.Range(0, 0, 0, 0);
-          const edit = new api.DocumentPasteEdit('', vscode.l10n.t('Paste from Office as Markdown'), kind);
+          const edit = new api.DocumentPasteEdit('', office ? vscode.l10n.t('Paste from Office as Markdown') : vscode.l10n.t('Paste as Markdown'), kind);
           edit.yieldTo = [api.DocumentDropOrPasteEditKind.Text];
           const eol = /\r\n/g;
           const paste: Pending = {
             html,
-            plain: (await data.get('text/plain')?.asString()) ?? '',
+            plain,
             before: document.getText(new vscode.Range(new vscode.Position(0, 0), at.start)).replace(eol, '\n'),
             after: document.getText(new vscode.Range(at.end, document.lineAt(document.lineCount - 1).range.end)).replace(eol, '\n'),
           };
@@ -135,7 +140,7 @@ async function markdownOf(paste: Pending, host: WordPasteHost, chosen: boolean):
     return engine.placedMarkdown(markdown, paste.before, paste.after);
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
-    host.log(`paste from Office: ${reason}`);
+    host.log(`paste as Markdown: ${reason}`);
     if (chosen) void vscode.window.showErrorMessage(vscode.l10n.t('The content was pasted as plain text: {0}', reason));
     return paste.plain;
   } finally {

@@ -65,6 +65,7 @@ interface Previewer {
 /** The reading of an Office application's clipboard, in the same bundle as the preview (wordPaste.ts). */
 export interface WordPasteEngine {
   isOfficeHtml(html: string): boolean;
+  isStructuredHtml(html: string, plain: string): boolean;
   markdownFromOfficeHtml(
     convert: (options: PandocOptions, stdin: string, files?: Record<string, string | Uint8Array>) => Promise<PandocAnswer>,
     html: string,

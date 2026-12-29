@@ -194,6 +194,7 @@
   "Show notes": "Voir les remarques",
   "{0} note(s) in the log.": "{0} remarque(s) dans le journal.",
   "Could not copy the diagram: {0}": "Impossible de copier le diagramme : {0}",
+  "Paste as Markdown": "Coller en Markdown",
   "Paste from Office as Markdown": "Coller depuis Office en Markdown",
   "The content was pasted as plain text: {0}": "Le contenu a été collé en texte brut : {0}",
   "Converting to Markdown…": "Conversion en Markdown…",

@@ -42,6 +42,7 @@
 import { openZip } from '../../web/src/zip.mjs';
 import { flatOpcFromPackage } from './flat-opc.mjs';
 import { createDiagramEditor } from './diagram-editor.mjs';
+import { isStructuredHtml } from '../../cli/src/word/word-clipboard.mjs';
 import { newSourceId, withSourceControls } from '../../cli/src/word/diagram-source.mjs';
 import { holdsDrawing, withFreshDrawingIds, withParagraphLook, withRoomAfterDiagram } from './diagram-ooxml.mjs';
 import { SourceStore, canKeepSources, selectedControl, selectedPlace, sourcePartsXml } from './diagram-store.mjs';
@@ -704,7 +705,36 @@ async function pasteClipboard() {
     showCard('error', t.emptyClipboard, { actions: [{ label: t.retry, run: () => void pasteClipboard() }] });
     return;
   }
-  await convertInPlace(text, 'paste');
+  await convertInPlace(await pastedMarkdown(await clipboardHtml(), text), 'paste');
+}
+
+/** The clipboard's HTML, or '' when it has none or the pane may not read it: its plain text is then what is pasted. */
+async function clipboardHtml() {
+  try {
+    const item = (await navigator.clipboard.read()).find(({ types }) => types.includes('text/html'));
+    return item ? await (await item.getType('text/html')).text() : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * What to convert of a paste: the plain text, or the Markdown of its HTML when that text has lost the headings, tables or
+ * diagrams of the page it comes from, as an AI assistant's answer has (ADR 0014 §D). HTML that cannot be read
+ * leaves the plain text.
+ * @param {string} html @param {string} plain
+ */
+async function pastedMarkdown(html, plain) {
+  if (busy || !isStructuredHtml(html, plain)) return plain;
+  setBusy(true);
+  showCard('busy', t.verbs.paste.busy);
+  try {
+    return (await ask({ type: 'clipboard-to-markdown', html, plain })).markdown || plain;
+  } catch {
+    return plain;
+  } finally {
+    setBusy(false);
+  }
 }
 
 /** The clipboard could not be read: the card says to paste into the box, which takes the focus if it can. */
@@ -1679,7 +1709,10 @@ function wire() {
   const entry = /** @type {HTMLTextAreaElement} */ ($('entry'));
   entry.addEventListener('paste', (event) => {
     event.preventDefault(); // the Markdown goes into the document, not into the box
-    enter(event.clipboardData?.getData('text/plain') ?? '', 'paste');
+    if (busy) return;
+    const plain = event.clipboardData?.getData('text/plain') ?? '';
+    placeResult('to-word');
+    void pastedMarkdown(event.clipboardData?.getData('text/html') ?? '', plain).then((markdown) => enter(markdown, 'paste'));
   });
   // Not an editor (§2.4): typing, deleting and the like do nothing; a paste or a drop is taken above.
   entry.addEventListener('beforeinput', (event) => event.preventDefault());

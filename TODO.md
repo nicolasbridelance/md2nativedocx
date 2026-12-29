@@ -1177,8 +1177,9 @@ Un seul essai, par le connecteur : le menu Export de l'interface, ChatGPT, Gemin
         ` ```mermaid ` jamais fermé : il est fermé avant Pandoc, avec un avertissement (`unclosedFences.mjs` : CLI, MCP, VS Code,
         site). « Copy response » donne un texte brut sans repère Markdown et un HTML complet : le site lit ce HTML au collage
         (ADR 0014 §D). Reste :
-    - [ ] la même lecture dans VS Code (`wordPaste.ts` ne propose que le contenu Office) et dans le volet Word (il ne lit
-          que le texte brut) ;
+    - [x] la même lecture dans VS Code (*Coller en Markdown*, après un collage ou par *Coller en tant que…*) et dans le volet
+          Word (zone de collage et bouton du ruban), le 2026-12-29. Reste à l'essayer dans le vrai Word, le bouton du ruban surtout :
+          le volet y lit le HTML par `navigator.clipboard.read()`, que le navigateur nettoie ;
     - [ ] essayer les réponses de Claude, Gemini et Copilot ;
   - [x] archive du skill au téléchargement, le 2026-12-29 : `md2nativedocx-skill.zip` (`npm run build:skill-zip`), jointe à chaque
         version GitHub de l'extension, et page du skill avec les étapes pour Claude et ChatGPT. Son nombre de téléchargements sur
