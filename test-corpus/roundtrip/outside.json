@@ -40,5 +40,8 @@
  },
  "documents/medium-report": {
   "toWord": "HTML tags left out, the document has no place for them (text between tags is kept): <strong>"
+ },
+ "added-by-md2nativedocx/figure-label-of-its-own": {
+  "reason": "The label is not in the .docx (no label from the Markdown enters Word's XML): a new one is made from the caption's words, and every reference follows it."
  }
 }

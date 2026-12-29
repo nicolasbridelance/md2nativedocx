@@ -47,24 +47,28 @@ A sentence{>>to check<<} with a comment.
 A {==commented passage==}{>>to check<<} here.
 
 <!-- case: figure-diagram-caption -->
-```mermaid
+```{.mermaid #fig:process caption="The process"}
 flowchart LR
   A[Start] --> B[End]
 ```
-
-: The process {#fig:process}
 
 See @fig:process.
 
 <!-- case: figure-diagram-caption-formatted -->
-```mermaid
+```{.mermaid #fig:whole-process caption="The *whole* **process**"}
 flowchart LR
   A[Start] --> B[End]
 ```
 
-: The *whole* **process** {#fig:process}
+See @fig:whole-process.
 
-See @fig:process.
+<!-- case: figure-label-of-its-own -->
+```{.mermaid #fig:p1 caption="The process"}
+flowchart LR
+  A[Start] --> B[End]
+```
+
+See @fig:p1.
 
 <!-- case: table-caption-numbered -->
 | A | B |

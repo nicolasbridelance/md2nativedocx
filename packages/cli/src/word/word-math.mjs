@@ -23,6 +23,12 @@ function dollarMath(tex, inTable) {
 }
 
 /**
+ * The zero-width space Pandoc writes after an equation that ends a paragraph, so that Word keeps it in the line: no text.
+ * @param {Node} item @param {Node | undefined} before
+ */
+const isSpacer = (item, before) => item?.t === 'Str' && item.c === '\u200b' && before?.t === 'Math';
+
+/**
  * Each inline `Math` of a Pandoc AST as raw Markdown. After every pass that reads the AST, before Pandoc writes it.
  * @template T
  * @param {T} node @param {boolean} [inTable]
@@ -30,10 +36,10 @@ function dollarMath(tex, inTable) {
  */
 export function withDollarMath(node, inTable = false) {
   if (Array.isArray(node)) {
-    return /** @type {T} */ (/** @type {unknown} */ (node.map((item, i) => {
+    return /** @type {T} */ (/** @type {unknown} */ (node.filter((item, i) => !isSpacer(item, node[i - 1])).map((item, i, items) => {
       if (item?.t !== 'Math' || item.c[0]?.t !== 'InlineMath') return withDollarMath(item, inTable);
       // `$x$2` is money to Pandoc, not an equation: its own writer decides there.
-      const next = node[i + 1];
+      const next = items[i + 1];
       const text = next?.t === 'Str' && /^\d/.test(next.c) ? null : dollarMath(item.c[1], inTable);
       return text === null ? item : { t: 'RawInline', c: ['gfm', text] };
     })));

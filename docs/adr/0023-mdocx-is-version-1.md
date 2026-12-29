@@ -29,7 +29,7 @@ Le test d'aller-retour convertit et relit, sans que Word touche au fichier. Une 
 
 Le **contenu et la structure**. Pour un document du périmètre, Markdown → Word → Markdown rend le même document, y compris
 quand il a été enregistré par Word entre-temps, autant de fois qu'on veut. « Le même document » a une seule définition, celle
-du test (`comparable()` dans `scripts/test-roundtrip.mjs`). Le périmètre est la liste des cas que le test déclare.
+du test (`comparable()` dans `packages/cli/src/sameDocument.mjs`, dont se sert aussi `--check`). Le périmètre est la liste des cas que le test déclare.
 
 **La mise en forme n'en fait pas partie** : polices, couleurs, marges et tailles appartiennent au gabarit Word, et la place
 d'une forme déplacée à la main au dessin. Un document dont on a changé la police reste conforme. Autrement, le Markdown

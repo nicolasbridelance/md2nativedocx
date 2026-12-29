@@ -23,10 +23,10 @@ const KNOWN = new Set(
     'ins del delText delInstrText moveFrom moveTo moveFromRangeStart moveFromRangeEnd moveToRangeStart moveToRangeEnd ' +
     'commentRangeStart commentRangeEnd commentReference annotationRef bookmarkStart bookmarkEnd ' +
     'footnotes endnotes footnote endnote footnoteReference endnoteReference footnoteRef endnoteRef separator continuationSeparator ' +
-    'fldChar fldSimple instrText proofErr permStart permEnd lastRenderedPageBreak background').split(' ').map((name) => `w:${name}`),
+    'dir bdo fldChar fldSimple instrText proofErr permStart permEnd lastRenderedPageBreak background').split(' ').map((name) => `w:${name}`),
 );
 /** Read whole by others (drawings, equations), or formatting: what is inside is not looked at, but for {@link CELL} and {@link CONTROL}. */
-const PASSED = new Set(['w:drawing', 'w:pict', 'mc:AlternateContent', 'm:oMath', 'm:oMathPara', 'w:rPr', 'w:pPr', 'w:tblPr', 'w:tblPrEx', 'w:tblGrid', 'w:trPr', 'w:tcPr', 'w:sectPr', 'w:sdtPr', 'w:sdtEndPr', 'w:background']);
+const PASSED = new Set(['w:drawing', 'w:pict', 'mc:AlternateContent', 'm:oMath', 'm:oMathPara', 'w:rPr', 'w:pPr', 'w:tblPr', 'w:tblPrEx', 'w:tblGrid', 'w:trPr', 'w:tcPr', 'w:sectPr', 'w:sdtPr', 'w:sdtEndPr', 'w:background', 'w:smartTagPr', 'w:customXmlPr', 'w:ffData']);
 /** Fields the reader makes something of: links, captions and their references, tables of contents. */
 const FIELDS = new Set(['HYPERLINK', 'TOC', 'SEQ', 'REF', 'PAGEREF', 'NOTEREF']);
 
@@ -82,7 +82,8 @@ function foundIn(xml) {
         say('merged');
       } else if (name === 'w:sdtPr' && CONTROL.test(block)) say('control');
       else if (name === 'w:object') say('object');
-      else if (!PASSED.has(name)) say('unknown', name);
+      // A symbol of the Symbol font is read as the character it shows, by every Pandoc; of another, not by all.
+      else if (!PASSED.has(name) && !(name === 'w:sym' && /\sw:font="Symbol"/.test(attributes))) say('unknown', name);
       tag.lastIndex = end;
       continue;
     }

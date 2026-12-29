@@ -5,7 +5,7 @@
  * It conforms when
  * - the reader met nothing it does not know, or only changes (`word/word-beyond.mjs`);
  * - it left nothing out (its own report);
- * - the Markdown it gives, converted to Word and read again, gives itself, and the same people as authors of the tracked
+ * - the Markdown it gives, converted to Word and read again, gives the same document (`sameDocument.mjs`), and the same people as authors of the tracked
  *   changes and comments, whose names CriticMarkup has no place for.
  *
  * Security: the Markdown comes from a document that is not trusted, so it is converted again with Pandoc's sandbox; the
@@ -16,7 +16,8 @@ import { readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { convert, ConversionError } from './convert.mjs';
 import { CliError, resolveSafePath } from './cliSupport.mjs';
-import { readDocx, reportLines } from './docxToMarkdown.mjs';
+import { pandocRunner, readDocx, reportLines } from './docxToMarkdown.mjs';
+import { differencesOf, treeOf } from './sameDocument.mjs';
 import { pictureFolder } from './pictureFolder.mjs';
 import { flatOpcFromDocx } from './word/docx-file.mjs';
 import { zlibInflater } from './word/docx-file-node.mjs';
@@ -31,19 +32,32 @@ async function authorsOf(bytes) {
   return new Set([...flat.matchAll(/<w:(?:ins|del|moveFrom|moveTo|comment)\s[^>]*?\bw:author="([^"]*)"/g)].map((m) => m[1]));
 }
 
-/** Where two texts part, as lines for a person. @param {string} before @param {string} after @returns {string[]} */
-function changedLines(before, after) {
+/**
+ * A line as compared to say where two texts part: its quotation marks, dashes and dots typed one way, and without the marks
+ * of bold and italic, which may stop at a line break and start again.
+ * @param {string} line
+ */
+const typed = (line) => line.replace(/\*|~~/g, '').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...').replace(/—/g, '---').replace(/–/g, '--').trimEnd();
+
+/**
+ * Where two texts that are not the same document part, for a person.
+ * @param {string} before @param {string} after @param {(line: string) => string} [as] How a line is compared.
+ * @returns {string}
+ */
+function whereTheyPart(before, after, as = typed) {
   const [a, b] = [before, after].map((text) => text.trimEnd().split('\n'));
+  const same = (/** @type {number} */ i, /** @type {number} */ j) => as(a[i]) === as(b[j]);
   let start = 0;
-  while (start < a.length && start < b.length && a[start] === b[start]) start++;
-  if (start === a.length && start === b.length) return [];
+  while (start < a.length && start < b.length && same(start, start)) start++;
   let end = 0;
-  while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+  while (end < a.length - start && end < b.length - start && same(a.length - 1 - end, b.length - 1 - end)) end++;
+  // Only what `typed` sets aside differs: said as it is.
+  if (as === typed && start === a.length && start === b.length) return whereTheyPart(before, after, (line) => line);
   const shown = (/** @type {string[]} */ lines) => {
     const some = lines.filter((line) => line.trim());
     return some.length ? some.slice(0, MAX_LINES_SHOWN).join(' / ') + (some.length > MAX_LINES_SHOWN ? ' …' : '') : 'nothing';
   };
-  return [`text that does not come back the same after a round trip: “${shown(a.slice(start, a.length - end))}” becomes “${shown(b.slice(start, b.length - end))}”`];
+  return `text that does not come back the same after a round trip: “${shown(a.slice(start, a.length - end))}” becomes “${shown(b.slice(start, b.length - end))}”`;
 }
 
 /**
@@ -76,7 +90,11 @@ export async function checkDocx(bytes, options = {}) {
   const { markdown } = folder.images.length ? await readDocx(bytes, options) : read;
   const again = await convert(markdown, { pandocBin, timeoutMs, sandbox: true });
   const written = new Uint8Array(again.document);
-  found.push(...changedLines(markdown, (await readDocx(written, { pandocBin, timeoutMs })).markdown));
+  const back = (await readDocx(written, { pandocBin, timeoutMs })).markdown;
+  if (back !== markdown) {
+    const pandoc = pandocRunner(pandocBin ?? 'pandoc', timeoutMs);
+    if (differencesOf(treeOf(pandoc, markdown), treeOf(pandoc, back)).length) found.push(whereTheyPart(markdown, back));
+  }
   if (read.report.revisions || read.report.comments) {
     const kept = await authorsOf(written);
     const lost = [...(await authorsOf(bytes))].filter((author) => !kept.has(author));

@@ -47,3 +47,8 @@ A claim[^1].
 [^1]: First paragraph.
 
     Second paragraph.
+
+<!-- case: link-to-bookmark -->
+[]{#Foo}The target.
+
+[Back to it](#Foo), [nowhere](#gone).

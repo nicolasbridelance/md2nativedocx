@@ -19,7 +19,8 @@
  *   - `changed`: something of the document itself differs.
  *
  * "One tree" is Pandoc's own, by the reader the conversion uses. What is set aside, and so what the project calls "the
- * same document", is spelled out in {@link comparable} and nowhere else: anything not listed there counts.
+ * same document", is spelled out in `comparable()` (`packages/cli/src/sameDocument.mjs`) and nowhere else, `--check` included:
+ * anything not listed there counts.
  *
  * `expected.json` holds the status of each case, and is the declared scope: `exact` and `same` are in it. The test
  * fails when a case differs from it, in either direction, so that a gain is recorded too. `--write` rewrites it and
@@ -61,88 +62,10 @@ const pandocBin = process.env.MD2NATIVEDOCX_PANDOC_PATH || 'pandoc';
 
 // --- One case, in a worker ------------------------------------------------------------------------------
 
-const filters = ['criticmarkup', 'equations', 'crossrefs'].map((name) => `--lua-filter=${join(root, 'packages', 'pandoc-filter', `${name}.lua`)}`);
-
-/**
- * Pandoc's tree of a Markdown text, read as `convert()` reads it: the same reader, and the filters that give their
- * meaning to CriticMarkup, `math` blocks and captions.
- * @param {string} markdown @param {(text: string) => string} markCriticMarkup
- */
-function treeOf(markdown, markCriticMarkup) {
-  const args = ['--from', 'markdown', '--to', 'json', '--columns=1', ...filters];
-  const run = spawnSync(pandocBin, args, { input: markCriticMarkup(markdown), encoding: 'utf8', maxBuffer: 1 << 28, windowsHide: true });
-  if (run.status !== 0) throw new Error(`Pandoc failed: ${run.stderr || run.error?.message}`);
-  const { meta, blocks } = JSON.parse(run.stdout);
-  return { meta: comparable(meta), blocks: comparable(blocks) };
-}
-
-/** An equation without what TeX does not read: spaces, and braces around one character. @param {string} tex */
-const equation = (tex) => tex.replace(/(?<!\\)\{\s*(\w)\s*\}/g, ' $1 ').replace(/(\\[A-Za-z]+)\s+(?=[A-Za-z])/g, '$1\0').replace(/\s+/g, '').replace(/\0/g, ' ');
-
-/**
- * The tree without what makes no difference to the document, which is the whole list of what "the same document" sets
- * aside: a line break of the source inside a paragraph (a space); quotation marks typed straight or curved; the
- * proportions of a table's columns, read from the dashes under its header; spaces and optional braces in an equation; the date given
- * to a tracked change or comment, which is the conversion's; `@startuml` and `@enduml`, optional in a PlantUML block.
- * @param {any} node @returns {any}
- */
-function comparable(node) {
-  if (Array.isArray(node)) {
-    /** @type {any[]} */
-    const out = [];
-    for (const item of node.flatMap(quotesAsText).map(comparable)) {
-      const last = out[out.length - 1];
-      if (item?.t === 'Str' && last?.t === 'Str') out[out.length - 1] = { t: 'Str', c: last.c + item.c };
-      else out.push(item);
-    }
-    return out;
-  }
-  if (node === null || typeof node !== 'object') return node;
-  if (node.t === 'SoftBreak') return { t: 'Space' };
-  if (node.t === 'ColWidth') return { t: 'ColWidthDefault' };
-  if (node.t === 'Math') return { t: 'Math', c: [node.c[0], equation(node.c[1])] };
-  if (node.t === 'CodeBlock' && node.c[0][1][0] === 'plantuml') {
-    return { t: 'CodeBlock', c: [node.c[0], node.c[1].replace(/^\s*@startuml[ \t]*\n/, '').replace(/\n@enduml\s*$/, '')] };
-  }
-  if (node.t === 'Span' && REVISIONS.has(node.c[0][1][0])) {
-    const attributes = node.c[0][2].filter((/** @type {[string, string]} */ [key]) => key !== 'date').sort();
-    return { t: 'Span', c: [[node.c[0][0], node.c[0][1], attributes], comparable(node.c[1])] };
-  }
-  return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, comparable(value)]));
-}
-
-/** What CriticMarkup becomes: dated by the conversion when the text gives no date. */
-const REVISIONS = new Set(['insertion', 'deletion', 'comment-start']);
-
-/** @param {any} node @returns {any[]} */
-function quotesAsText(node) {
-  if (node?.t !== 'Quoted') return [node];
-  const [open, close] = node.c[0].t === 'DoubleQuote' ? '“”' : '‘’';
-  return [{ t: 'Str', c: open }, ...node.c[1].flatMap(quotesAsText), { t: 'Str', c: close }];
-}
-
-/** Top-level blocks and metadata keys that differ, each as `before → after`. @param {any} before @param {any} after */
-function differencesOf(before, after) {
-  const out = [];
-  for (const key of new Set([...Object.keys(before.meta), ...Object.keys(after.meta)])) {
-    const [a, b] = [JSON.stringify(before.meta[key]), JSON.stringify(after.meta[key])];
-    if (a !== b) out.push(`meta ${key}: ${a} → ${b}`);
-  }
-  const [a, b] = [before.blocks, after.blocks].map((blocks) => blocks.map((/** @type {any} */ block) => JSON.stringify(block)));
-  // Common start and end set aside: what is left is where the documents part.
-  let start = 0;
-  while (start < a.length && start < b.length && a[start] === b[start]) start++;
-  let end = 0;
-  while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
-  const [left, right] = [a.slice(start, a.length - end), b.slice(start, b.length - end)];
-  if (left.length === right.length) left.forEach((block, i) => block !== right[i] && out.push(`block ${start + i + 1}: ${block} → ${right[i]}`));
-  else out.push(`blocks from ${start + 1}: ${left.join(' ')} → ${right.join(' ')}`);
-  return out;
-}
-
 if (!isMainThread) {
   const cli = (/** @type {string} */ file) => import(pathToFileURL(join(root, 'packages', 'cli', 'src', file)).href);
-  const [{ convert }, { docxToMarkdown, reportLines }, { markCriticMarkup }, { checkDocx }] = await Promise.all(['convert.mjs', 'docxToMarkdown.mjs', 'criticMarkup.mjs', 'checkDocx.mjs'].map(cli));
+  const [{ convert }, { docxToMarkdown, reportLines, pandocRunner }, { treeOf, differencesOf }, { checkDocx }] = await Promise.all(['convert.mjs', 'docxToMarkdown.mjs', 'sameDocument.mjs', 'checkDocx.mjs'].map(cli));
+  const pandoc = pandocRunner(pandocBin);
   parentPort?.on('message', async (/** @type {Job} */ { id, markdown, text = markdown, write, read, check }) => {
     try {
       const converted = read ? undefined : await convert(text, { pandocBin });
@@ -162,7 +85,7 @@ if (!isMainThread) {
         toMarkdown: [...warnings, ...reportLines(report).warnings],
       };
       const exact = after.trimEnd() === markdown.trimEnd();
-      const differences = exact ? [] : differencesOf(treeOf(markdown, markCriticMarkup), treeOf(after, markCriticMarkup));
+      const differences = exact ? [] : differencesOf(treeOf(pandoc, markdown), treeOf(pandoc, after));
       parentPort?.postMessage({ id, status: exact ? 'exact' : differences.length ? 'changed' : 'same', after, differences, said });
     } catch (err) {
       parentPort?.postMessage({ id, error: err instanceof Error ? err.message : String(err) });

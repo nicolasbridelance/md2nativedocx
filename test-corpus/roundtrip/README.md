@@ -28,10 +28,11 @@ ADR 0015).
 
 - **Same text**: character for character.
 - **Same document**: Pandoc reads one tree from both texts, though they are written differently (`*` or `-` for a list,
-  a paragraph on one line or several). Set aside, and nothing else: straight or curved quotation marks, the
+  a paragraph on one line or several). Set aside, and nothing else: straight or curved quotation marks, bold or
+  italics that stop at a line break and start again after it, an empty paragraph (`&nbsp;`), the
   proportions of a table's columns, spaces and optional braces in an equation, the date the conversion gives to a
   tracked change, and `@startuml` / `@enduml` around a PlantUML block, which are optional. The code that decides is
-  `comparable()` in `scripts/test-roundtrip.mjs`.
+  `comparable()` in `packages/cli/src/sameDocument.mjs`, for `--check` too.
 - **Changed**: anything else, however small. `outside.json` says what the person is told.
 
 `expected.json` records the result of each case with the Pandoc version CI pins. The first two are the scope: the test

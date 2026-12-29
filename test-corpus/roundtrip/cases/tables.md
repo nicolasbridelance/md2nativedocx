@@ -114,3 +114,14 @@ Between.
 | C | D |
 |---|---|
 | 3 | 4 |
+
+<!-- case: aligned-with-empty-cells -->
+|     | Left | Right |
+|:---:|:-----|------:|
+| x   |      | 1     |
+|     | a    |       |
+
+<!-- case: bold-line-break-and-equation -->
+| Name | Value |
+|------|-------|
+| **First<br>second** | $x^2$ |

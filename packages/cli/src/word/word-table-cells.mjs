@@ -46,8 +46,18 @@ const str = (c) => ({ t: 'Str', c });
 function isSingleLine(blocks) {
   if (blocks.length === 0) return true;
   if (blocks.length > 1 || (blocks[0].t !== 'Plain' && blocks[0].t !== 'Para')) return false;
-  return !blocks[0].c.some((/** @type {Node} */ inline) => inline.t === 'LineBreak');
+  return !hasBreak(blocks[0].c);
 }
+
+/** Whether inlines hold a line break, however deep in their formatting. @param {any} node @returns {boolean} */
+function hasBreak(node) {
+  if (Array.isArray(node)) return node.some(hasBreak);
+  if (!node || typeof node !== 'object' || node.t === 'Note') return false;
+  return node.t === 'LineBreak' || hasBreak(node.c);
+}
+
+/** Formatting whose content is its `c`: cut at a line break, each line keeps it. */
+const FORMATTING = new Set(['Strong', 'Emph', 'Strikeout', 'Underline', 'SmallCaps']);
 
 /**
  * Whether a cell holds only what comes back as it was: paragraphs and line breaks.
@@ -57,8 +67,16 @@ function isOnlyLines(blocks) {
   return blocks.every((block) => block.t === 'Plain' || block.t === 'Para' || (block.t === 'Div' && isOnlyLines(block.c[1])));
 }
 
+/** Inlines whose line breaks cannot cut them (a link's text), each written `<br>` where it is. @param {any} node @returns {any} */
+function withBreaksInside(node) {
+  if (Array.isArray(node)) return node.map(withBreaksInside);
+  if (!node || typeof node !== 'object' || node.t === 'Note') return node;
+  if (node.t === 'LineBreak') return { ...LINE_BREAK };
+  return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, withBreaksInside(value)]));
+}
+
 /**
- * Inlines split at their line breaks; soft breaks become spaces.
+ * Inlines split at their line breaks, those inside bold and other formatting too; soft breaks become spaces.
  * @param {Node[]} inlines @returns {Node[][]}
  */
 function lines(inlines) {
@@ -66,7 +84,14 @@ function lines(inlines) {
   const out = [[]];
   for (const inline of inlines) {
     if (inline.t === 'LineBreak') out.push([]);
-    else out[out.length - 1].push(inline.t === 'SoftBreak' ? { t: 'Space' } : inline);
+    else if (hasBreak(inline)) {
+      if (!FORMATTING.has(inline.t)) out[out.length - 1].push(withBreaksInside(inline));
+      else {
+        const [first, ...rest] = lines(inline.c).map((line) => (line.length ? [{ t: inline.t, c: line }] : []));
+        out[out.length - 1].push(...first);
+        out.push(...rest);
+      }
+    } else out[out.length - 1].push(inline.t === 'SoftBreak' ? { t: 'Space' } : inline);
   }
   return out;
 }
@@ -158,6 +183,41 @@ function tableRows(table) {
 }
 
 /**
+ * Gives each column the alignment its cells agree on. Pandoc gives it one only when every cell has it, and an empty cell
+ * has none; in a column of empty cells there is nothing to align. @param {Node} table
+ */
+function withColumnAlignments(table) {
+  /** @type {Array<Set<string>>} */
+  const said = table.c[2].map(() => new Set());
+  /** Columns still taken by a cell of a row above, by how many rows. @type {number[]} */
+  const taken = said.map(() => 0);
+  for (const cells of tableRows(table)) {
+    let column = 0;
+    for (const cell of cells) {
+      while (taken[column] > 0) column++;
+      if (cell[3] === 1 && cell[4].length) said[column]?.add(cell[1].t);
+      for (let i = 0; i < cell[3]; i++) taken[column++] = cell[2];
+    }
+    for (let i = 0; i < taken.length; i++) taken[i] = Math.max(0, taken[i] - 1);
+  }
+  table.c[2].forEach((/** @type {[{ t: string }, unknown]} */ column, /** @type {number} */ i) => {
+    if (said[i].size < 2) column[0] = { t: [...said[i]][0] ?? 'AlignDefault' };
+  });
+}
+
+/**
+ * Equations on a line of their own, in a table, as equations in the text: the block they would be written as (` ``` math `)
+ * takes several lines, which no pipe table can hold. @param {any} node
+ */
+function withInlineEquations(node) {
+  if (Array.isArray(node)) node.forEach(withInlineEquations);
+  else if (node && typeof node === 'object') {
+    if (node.t === 'Math') node.c[0] = { t: 'InlineMath' };
+    else Object.values(node).forEach(withInlineEquations);
+  }
+}
+
+/**
  * Rewrites the Pandoc AST in place: in every table, each cell that is not a single line becomes one.
  * Nested tables inside a cell are read into that cell's line, so only tables outside cells remain tables.
  * @param {unknown} node A Pandoc AST, or part of one.
@@ -173,6 +233,8 @@ export function withSingleLineCells(node, report, marks = false) {
   if (!node || typeof node !== 'object') return node;
   const el = /** @type {Node} */ (node);
   if (el.t === 'Table') {
+    withColumnAlignments(el);
+    withInlineEquations(el);
     let changed = false;
     let place = '';
     for (const cells of tableRows(el)) {

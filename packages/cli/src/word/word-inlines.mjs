@@ -4,18 +4,33 @@
  *
  * GitHub's Markdown has none of the three, and Pandoc's writer for it changes the text instead: underlined text becomes
  * italic, small capitals become capitals, and a superscript Unicode has no characters for becomes `^(th)`. A superscript
- * it has them for stays `x²`, which every viewer shows; so do subscripts (`H₂O`), whose `~` GitHub would strike through.
+ * it has them for stays `x²`, which every viewer shows; so do subscripts (`H₂O`). Any other subscript is `x~max~`, though
+ * GitHub strikes that through: its writer's `x_(max)` is no subscript to anyone, and breaks the italics around it.
+ *
+ * A backslash of the text is written twice. Pandoc's writer for GitHub leaves it alone before a letter, but the reader of
+ * the Markdown → Word direction takes `\log`, or the end of `K:\folder`, for a TeX command and drops it.
  *
  * The marks are raw Markdown, so this comes after `sanitize`, which drops what is raw.
  */
 
 /** @typedef {{ t: string, c?: any }} Node */
 
-/** What Unicode has superscript characters for, as Pandoc's writer uses them. */
+/** What Unicode has superscript and subscript characters for, as Pandoc's writer uses them. */
 const HAS_CHARACTERS = /^[0-9+\-=()]*$/;
 
 /** @param {string} text @returns {Node} */
 const raw = (text) => ({ t: 'RawInline', c: ['gfm', text] });
+
+/**
+ * Whether a superscript or subscript can be written between two marks: a space or a mark in it would end it for Pandoc.
+ * @param {Node[]} inlines
+ */
+function isMarkable(inlines) {
+  if (!inlines.length || !inlines.every((c) => c.t === 'Str' || c.t === 'Code')) return false;
+  if (inlines.some((c) => c.t === 'Code')) return !/[\s^~]/.test(plainText(inlines));
+  const text = plainText(inlines);
+  return !HAS_CHARACTERS.test(text) && !/[\s^~]/.test(text);
+}
 
 /** Whether inlines show something: a run of underlined spaces, as in a form to fill in, does not. @param {any} node @returns {boolean} */
 function hasText(node) {
@@ -39,14 +54,19 @@ export function withInlineMarks(node, inLink = false) {
         if (!hasText(item.c) || (item.t === 'Underline' && inLink)) return content;
         return [raw('['), ...content, raw(item.t === 'Underline' ? ']{.underline}' : ']{.smallcaps}')];
       }
-      // A space would end the superscript for Pandoc: left to its writer, as is anything but text.
-      if (item?.t === 'Superscript' && item.c.every((/** @type {Node} */ c) => c.t === 'Str') && !HAS_CHARACTERS.test(item.c.map((/** @type {Node} */ c) => c.c).join(''))) {
-        return [raw('^'), ...item.c, raw('^')];
+      if ((item?.t === 'Superscript' || item?.t === 'Subscript') && isMarkable(item.c)) {
+        const mark = item.t === 'Superscript' ? '^' : '~';
+        return [raw(mark), ...withInlineMarks(item.c, inLink), raw(mark)];
+      }
+      if (item?.t === 'Str' && item.c.includes('\\')) {
+        return item.c.split(/(\\)/).filter(Boolean).map((/** @type {string} */ part) => (part === '\\' ? raw('\\\\') : { t: 'Str', c: part }));
       }
       return [withInlineMarks(item, inLink)];
     });
   }
   if (!node || typeof node !== 'object') return node;
+  // A paragraph that opens with a colon of its own would be read as the definition of the one before.
+  if ((node.t === 'Para' || node.t === 'Plain') && node.c[0]?.t === 'Str' && node.c[0].c === ':') return { t: node.t, c: [raw('\\:'), ...withInlineMarks(node.c.slice(1), inLink)] };
   return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, withInlineMarks(value, inLink || node.t === 'Link')]));
 }
 

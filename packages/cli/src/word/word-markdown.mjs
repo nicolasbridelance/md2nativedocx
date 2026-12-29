@@ -37,6 +37,7 @@
  *   when this project wrote the document (`word-nesting.mjs`);
  * - underlined text, small capitals and superscripts are written in Pandoc's Markdown, and a definition list as one
  *   (`word-inlines.mjs`): GitHub's has none of them;
+ * - a bookmark a link leads to is written `[]{#name}` (`word-anchors.mjs`);
  * - this project's numbered captions and cross-references come back in crossrefs.lua's syntax, `@fig:x`
  *   (`word-crossrefs.mjs`);
  * - tracked changes and comments come back as CriticMarkup (`{++ ++}`, `{-- --}`, `{>> <<}`), counted, the
@@ -46,6 +47,7 @@
  */
 
 import { beyondMarkdown } from './word-beyond.mjs';
+import { withAnchors } from './word-anchors.mjs';
 import { bodyParagraphTexts } from './word-paragraphs.mjs';
 import { withTableOfContentsAsList, withoutTableOfContents, withoutTablesOfFigures } from './word-toc.mjs';
 import { withDroppedFormatting } from './word-emphasis.mjs';
@@ -655,6 +657,13 @@ export function withRawFences(node) {
   return node;
 }
 
+/**
+ * `document.xml` without the `w:dir` and `w:bdo` around text of the other direction, which Pandoc before 3.15 (seen with
+ * 3.1.3) drops with that text. The letters say their direction by themselves.
+ * @param {string} xml
+ */
+const withoutDirectionWrappers = (xml) => xml.replace(/<\/?w:(?:dir|bdo)(?=[\s>/])[^>]*>/g, '');
+
 /** @param {string} url */
 function isSafeTarget(url) {
   const trimmed = url.trim();
@@ -765,7 +774,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const parts = (options.merge ? withoutTableOfContents(abstract.parts) : withTableOfContentsAsList(abstract.parts)).map((p) => {
     if (p.name !== 'word/document.xml' || typeof p.data !== 'string') return p;
     // For the merge too, or bold Word dropped from a heading would pass for bold someone took out.
-    const formatted = withDroppedFormatting(p.data, textOf('word/styles.xml'));
+    const formatted = withDroppedFormatting(withoutDirectionWrappers(p.data), textOf('word/styles.xml'));
     const placed = withDrawingPlaceholders(withoutSpareSelectors(formatted), report, diagramsOf.source, options.merge ? diagramsOf.describe : undefined, options.kept);
     diagrams = placed.diagrams;
     drawings = placed.drawings;
@@ -829,6 +838,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const ast = /** @type {{ meta: Record<string, unknown>, blocks: unknown[] }} */ (
     withInlineMarks(withDollarMath(withTightLists(withRawFences(withSingleLineCells(withTableCaptions(withPageBreaks(numbered, pagePrefix), listPrefix), report, options.merge)))))
   );
+  ast.blocks = withAnchors(ast.blocks);
   ast.meta = Object.fromEntries(Object.entries(ast.meta).filter(([key]) => BODY_METADATA.has(key)));
   for (const key of /** @type {const} */ (['lof', 'lot'])) if (figureLists[key]) ast.meta[key] = { t: 'MetaBool', c: true };
   // Not for the merge: the title Pandoc writes by itself depends on its version, and is no one's edit.

@@ -434,7 +434,9 @@ et ses images sont écrites dans le dossier `rapport-images`, à côté du Markd
 d'origine : seule une image à légende numérotée garde la largeur qu'elle a dans Word. Une image liée, ou d'un format
 que les lecteurs de Markdown n'affichent pas (EMF par exemple), devient `[image: …]`, et un avertissement la compte.
 Le souligné, les petites capitales et les exposants à lettres reviennent comme Pandoc les écrit (`[mot]{.underline}`,
-`[mot]{.smallcaps}`, `1^er^`), et une liste de définitions en `: Définition` : GitHub n'a pas ces formes et les montre telles quelles.
+`[mot]{.smallcaps}`, `1^er^`), de même qu'un indice à lettres (`x~max~`), et une liste de définitions en `: Définition` : GitHub n'a pas
+ces formes et les montre telles quelles (l'indice, lui, y paraît barré). Un signet vers lequel un lien du document mène revient en
+`[]{#nom}`, à sa place.
 Dans une cellule de tableau, les paragraphes et les retours à la ligne reviennent séparés par `<br>`, que GitHub affiche
 comme des lignes ; une liste, un tableau imbriqué ou du code dans une cellule deviennent eux aussi de simples lignes, et un
 avertissement le dit.

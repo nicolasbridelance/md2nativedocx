@@ -170,3 +170,18 @@ The 10^th^ of May, le 1^er^ mai.
 
 <!-- case: underline-and-formatting -->
 Some [underlined *and italic*, **bold**]{.underline} words.
+
+<!-- case: subscript-letters -->
+The value x~max~, and *R~ij~ in italics*.
+
+<!-- case: backslashes -->
+The \\log command, in K:\\work\\MB and \\\\server\\share.
+
+<!-- case: bold-across-line-break -->
+**First line\
+second line**
+
+<!-- case: paragraph-starting-with-a-colon -->
+Term
+
+\: not its definition
