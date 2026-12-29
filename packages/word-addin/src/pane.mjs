@@ -41,6 +41,7 @@
 
 import { openZip } from '../../web/src/zip.mjs';
 import { flatOpcFromPackage } from './flat-opc.mjs';
+import { withFreshLists } from './fresh-lists.mjs';
 import { createDiagramEditor } from './diagram-editor.mjs';
 import { isStructuredHtml } from '../../cli/src/word/word-clipboard.mjs';
 import { newSourceId, withSourceControls } from '../../cli/src/word/diagram-source.mjs';
@@ -371,7 +372,12 @@ async function destinationLanguage(target) {
 async function insertable(docx, change) {
   const archive = await openZip(docx);
   const pkg = withDestinationStyles(archive.pkg);
-  return flatOpcFromPackage({ ...pkg, readText: (name) => (name === 'word/document.xml' ? withFreshDrawingIds(change(pkg.readText(name))) : pkg.readText(name)) }, archive.bytes);
+  const readText = (/** @type {string} */ name) => {
+    const text = pkg.readText(name);
+    if (name === 'word/document.xml') return withFreshDrawingIds(change(text));
+    return name === 'word/numbering.xml' ? withFreshLists(text) : text;
+  };
+  return flatOpcFromPackage({ ...pkg, readText }, archive.bytes);
 }
 
 /** The diagrams' texts kept in this document (ADR 0016). */
@@ -695,7 +701,7 @@ async function pasteClipboard() {
   }
   let text;
   try {
-    text = await navigator.clipboard.readText();
+    text = await clipboardText();
   } catch {
     // Permission refused (§2.9): the box takes over, without an error.
     pointToEntry();
@@ -706,6 +712,21 @@ async function pasteClipboard() {
     return;
   }
   await convertInPlace(await pastedMarkdown(await clipboardHtml(), text), 'paste');
+}
+
+/**
+ * The clipboard's plain text. The first time, the click on "Allow" takes the focus from the pane, and the reading just
+ * allowed is refused for that reason alone (seen in Word, 2026-12-29): the pane takes the focus back and reads again.
+ */
+async function clipboardText() {
+  try {
+    return await navigator.clipboard.readText();
+  } catch (err) {
+    const { state } = await navigator.permissions.query({ name: /** @type {PermissionName} */ ('clipboard-read') });
+    if (state !== 'granted' || document.hasFocus()) throw err;
+    await showPane();
+    return navigator.clipboard.readText();
+  }
 }
 
 /** The clipboard's HTML, or '' when it has none or the pane may not read it: its plain text is then what is pasted. */
