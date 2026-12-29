@@ -48,6 +48,7 @@
 import { bodyParagraphTexts } from './word-paragraphs.mjs';
 import { withTableOfContentsAsList, withoutTableOfContents, withoutTablesOfFigures } from './word-toc.mjs';
 import { withDroppedFormatting } from './word-emphasis.mjs';
+import { withRelativeLinksIn } from './word-links.mjs';
 import { frontMatterFromPackage, withoutAbstractTitle } from './word-front-matter.mjs';
 import { withPageBreakMarkers, withPageBreaks } from './word-page-breaks.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
@@ -732,7 +733,7 @@ export function drawingsOf(parts) {
 export function markdownFromWord(convert, flatOpc, options = {}) {
   /** @type {WordMarkdownReport} */
   const report = { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0, revisions: 0, comments: 0 };
-  const given = partsFromFlatOpc(flatOpc, options);
+  const given = withRelativeLinksIn(partsFromFlatOpc(flatOpc, options));
   const main = given.find((p) => p.name === 'word/document.xml');
   const paragraphs = options.paragraphs && typeof main?.data === 'string' ? bodyParagraphTexts(main.data) : undefined;
   const diagramsOf = diagramSources(given, report);

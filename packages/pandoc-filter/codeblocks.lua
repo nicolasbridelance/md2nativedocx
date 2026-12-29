@@ -26,6 +26,13 @@
 --   _md2nEmph_<8 hexadecimal digits>_<b|i>    bold or italic text, where a style may be bold or italic
 --   _md2nLeft_<8 hexadecimal digits>          in the first cell of a column aligned left (`:---`)
 --
+-- The fifth kind, read back by word-links.mjs (same rule), around each relative link, which Word's Save As makes absolute:
+--
+--   _md2nLink_<8 hexadecimal digits>_<FNV-1a, 32 bits, of the path without its fragment, `%20` and the like decoded>
+--
+-- Inside the link, not around it: Word writes a link next to a bookmark's end as a `HYPERLINK` field. An encoded `?`
+-- stays encoded, `%3f`. A bold or italic link of the two kinds above has their bookmark inside it for the same reason.
+--
 -- One filter for every channel: md2nativedocx.lua runs it in the CLI (and so the VS Code extension and the MCP server),
 -- and the browser converter hands this very file to pandoc.wasm when it writes a .docx. After the diagrams are drawn.
 --
@@ -134,11 +141,37 @@ end
 local function emphasised(letter)
   return function(inline)
     local first, last = emphasis_ends('Emph', pandoc.utils.stringify(inline), '_' .. letter)
+    if #inline.content == 1 and inline.content[1].t == 'Link' then
+      inline.content[1].content:insert(1, first)
+      inline.content[1].content:insert(last)
+      return inline
+    end
     return { first, inline, last }
   end
 end
 
 local EMPHASIS = { Strong = emphasised('b'), Emph = emphasised('i') }
+
+-- FNV-1a, 32 bits: a few lines on both sides, where the reader has no SHA-1.
+local function checksum(text)
+  local hash = 0x811c9dc5
+  for i = 1, #text do hash = ((hash ~ text:byte(i)) * 0x01000193) & 0xffffffff end
+  return string.format('%08x', hash)
+end
+
+local function relative_link(link)
+  local path = link.target:gsub('#.*$', '')
+  if path == '' or path:match('^%a[%w+.-]*:') then return nil end
+  path = path:gsub('%%(%x%x)', function(hex)
+    -- An encoded `?` is part of the file's name, which a plain one ends: told apart.
+    if hex:lower() == '3f' then return '%3f' end
+    return string.char(tonumber(hex, 16))
+  end)
+  local first, last = emphasis_ends('Link', path, '_' .. checksum(path))
+  link.content:insert(1, first)
+  link.content:insert(last)
+  return link
+end
 
 -- Marks the first cell of each column aligned left. A cell that starts with a list or a table has no line for it.
 local function mark_left_columns(tbl)
@@ -229,6 +262,7 @@ return {
     end,
   },
   {
+    Link = relative_link,
     CodeBlock = function(block)
       count = count + 1
       local name = '_md2nCode_' .. pandoc.utils.sha1(count .. '\n' .. block.text):sub(1, 8)

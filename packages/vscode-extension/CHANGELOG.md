@@ -13,6 +13,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 - **Word to Markdown: bold in a heading, a title, a table's header or a defined term, italic in a caption and `:---` columns come
   back** once the document was saved by Word, which drops them when its styles already say it. Bold taken out in Word stays
   out. For documents exported from this version on.
+- **Word to Markdown: relative links come back after *Save As***. Word turns `other.md` into a full path on your disk, and the link
+  was lost. For documents exported from this version on.
 
 ## [0.41.0] — 2026-12-29
 
