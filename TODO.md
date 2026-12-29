@@ -1180,7 +1180,10 @@ Un seul essai, par le connecteur : le menu Export de l'interface, ChatGPT, Gemin
     - [x] la même lecture dans VS Code (*Coller en Markdown*, après un collage ou par *Coller en tant que…*) et dans le volet
           Word (zone de collage et bouton du ruban), le 2026-12-29. Reste à l'essayer dans le vrai Word, le bouton du ruban surtout :
           le volet y lit le HTML par `navigator.clipboard.read()`, que le navigateur nettoie ;
-    - [ ] essayer les réponses de Claude, Gemini et Copilot ;
+    - [x] réponses de Claude et de Gemini, le 2026-12-29 (un essai chacun, par leur bouton de copie). Claude : son texte brut est
+          du Markdown complet, rien à faire. Gemini, sans compte : du Markdown dont les sous-listes perdent leur retrait ; le HTML
+          est lu à la place (équations `data-math` comprises) ;
+    - [ ] réponse de Copilot : il demande une connexion, à essayer avec un compte ;
   - [x] archive du skill au téléchargement, le 2026-12-29 : `md2nativedocx-skill.zip` (`npm run build:skill-zip`), jointe à chaque
         version GitHub de l'extension, et page du skill avec les étapes pour Claude et ChatGPT. Son nombre de téléchargements sur
         GitHub est la seule mesure, et elle ne trace personne. Reste : l'essayer par le bouton d'envoi de claude.ai (seul le plugin

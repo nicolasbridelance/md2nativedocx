@@ -213,6 +213,19 @@ test("an assistant's answer reads as the Markdown it was", { skip }, async () =>
   assert.deepEqual(Object.values(report).filter(Boolean), []);
 });
 
+// The shape of Gemini's *Copy* (2026-12-29): its plain text is Markdown, with the nested items at the margin.
+test('a nested list flattened in the plain text is read from the HTML', { skip }, async () => {
+  const html =
+    '<div><h2>Titre</h2><div>Soit <span class="math-inline" data-math="a &lt; \\frac{S}{N}">$a &lt; \\frac{S}{N}$</span>.</div><br><div><div class="math-block" data-math="M = 1">$$M = 1$$</div></div>' +
+    '<blockquote><div>Citation</div><br></blockquote><ol start="1"><li><p>Un</p><ul><li><p>Sous</p></li></ul></li><li><p>Deux</p></li></ol></div>';
+  const flat = '## Titre\n\nSoit $a < \\frac{S}{N}$.\n\n$$M = 1$$\n\n> Citation\n\n1. Un\n* Sous\n\n\n2. Deux\n';
+  assert.equal(isStructuredHtml(html, flat), true);
+  assert.equal(isStructuredHtml(html, flat.replace('* Sous', '   * Sous')), false, 'its Markdown is right');
+  assert.equal(isStructuredHtml('<h2>T</h2><ul><li>a</li></ul><ol><li>b</li></ol>', '## T\n\n* a\n\n1. b'), false, 'nothing nested');
+  const { markdown } = await markdownFromOfficeHtml(pandocRunner('pandoc'), html, { plain: flat });
+  assert.match(markdown, /^## Titre\n\nSoit \$a < \\frac\{S\}\{N\}\$\.\n\n(?:\$\$M = 1\$\$|``` math\nM = 1\n```)\n\n> Citation\n\n1\.  Un\n    - Sous\n2\.  Deux\n*$/);
+});
+
 test("a page's HTML goes through the same allowlist", { skip }, async () => {
   const page = async (/** @type {string} */ html) => (await markdownFromOfficeHtml(pandocRunner('pandoc'), html)).markdown.trim();
   assert.equal(await page('<h2 onclick="x()">T</h2><script>alert(1)</script><button>Copy</button><p><a href="javascript:x()">lien</a></p>'), '## T\n\nlien');

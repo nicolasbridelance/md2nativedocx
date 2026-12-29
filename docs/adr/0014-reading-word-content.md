@@ -157,7 +157,10 @@ ChatGPT sans compte donne un texte brut sans titres, tableau ni clôtures, et un
 le HTML d'une page, quand il a un titre, un tableau ou un code Mermaid ou PlantUML **et** que le texte brut n'est pas déjà du
 Markdown. Mêmes contrôles, sans en changer aucun. Ce que la liste fermée gagne : la langue d'un bloc de code (un mot,
 validé) et le TeX d'une équation (l'annotation `application/x-tex` de son MathML), qui ne passe jamais par le HTML donné
-à Pandoc. Les boutons et ce qui est marqué `aria-hidden` sont laissés de côté. Le gras que ChatGPT ne met que dans ses
+à Pandoc. Gemini donne du
+Markdown, mais ses sous-listes y perdent leur retrait : quand le HTML a une liste dans une autre et que le texte brut n'en a
+aucune en retrait, c'est le HTML qui est lu, et le TeX vient alors de son attribut `data-math`, par le même chemin.
+Les boutons et ce qui est marqué `aria-hidden` sont laissés de côté. Le gras que ChatGPT ne met que dans ses
 classes CSS est perdu.
 
 Le collage ordinaire n'attend jamais : le site colle le texte brut puis le remplace (Ctrl+Z le remet) ; dans VS Code,

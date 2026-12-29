@@ -50,16 +50,30 @@ export function isOfficeHtml(html) {
 /** A heading, a table's rule or a fence: what the plain text of a page has when it is the page's Markdown. */
 const IS_MARKDOWN = /^ {0,3}(?:#{1,6} |`{3}|~{3}|\|? *:?-{3,}:? *\|)/m;
 
+/** A list item at the margin, then one under another, in Markdown. */
+const ITEM = /^(?:[-*+]|\d{1,9}[.)])[ \t]/m;
+const NESTED_ITEM = /^(?: {2,}|\t)\s*(?:[-*+]|\d{1,9}[.)])[ \t]/m;
+
+/** True when a list of the HTML is inside another one's item. @param {string} html */
+function hasNestedList(html) {
+  let items = 0;
+  for (const [, close, tag] of html.matchAll(/<(\/?)(li|ul|ol)(?=[\s>])/gi)) {
+    if (tag.toLowerCase() === 'li') items = Math.max(0, items + (close ? -1 : 1));
+    else if (!close && items > 0) return true;
+  }
+  return false;
+}
+
 /**
  * True when a page other than Office put on the clipboard HTML with headings, a table or a diagram's code, and a plain
- * text that is not their Markdown. A page that gives its Markdown as plain text is left alone, and so is this project's
- * own *Copy for Word*.
+ * text that is not their Markdown, or whose nested lists have lost their indentation (Gemini's *Copy*, 2026-12-29). A
+ * page that gives its Markdown as plain text is otherwise left alone, and so is this project's own *Copy for Word*.
  * @param {string} html @param {string} plain
  */
 export function isStructuredHtml(html, plain) {
   if (officeApp(html) !== null || /<meta\s+name=["']?Generator["']?\s+content=["']?md2nativedocx/i.test(html.slice(0, 20_000))) return false;
   if (!/<(?:h[1-6]|table)[\s>]|\b(?:data-code-language=["']?|lang(?:uage)?-)(?:mermaid|plantuml)\b/i.test(html)) return false;
-  return !IS_MARKDOWN.test(plain);
+  return !IS_MARKDOWN.test(plain) || (ITEM.test(plain) && !NESTED_ITEM.test(plain) && hasNestedList(html));
 }
 
 /** The language a page gives its code, as a word safe in an attribute, or ''. @param {Record<string, string>} a */
@@ -125,6 +139,9 @@ const BLOCKS = new Set(['ul', 'ol', 'li', 'blockquote', 'table', 'thead', 'tbody
 
 /** A block this file wrote. */
 const HAS_BLOCK = /<(?:p|pre|h[1-6]|ul|ol|table|blockquote|div|hr)\b/;
+
+/** The end of one, where a page's `<br>` is only room for the eye. */
+const ENDS_WITH_BLOCK = /(?:<\/(?:p|pre|h[1-6]|ul|ol|table|blockquote|div)>|<hr>)\s*$/;
 
 /** A text with nothing to read in it. @param {string} html */
 const isBlank = (html) => !/md2n-(?:note|math|tex)/.test(html) && !/[^\s\u00a0]/.test(html.replace(/&nbsp;|&#160;/g, ' ').replace(/<[^>]*>/g, ''));
@@ -371,6 +388,13 @@ export function cleanOfficeHtml(source, report, plain = '') {
     return `${open}${c}${close}`;
   };
 
+  /** A page's equation. @param {string} tex Still escaped. @param {boolean} display */
+  const formula = (tex, display) => {
+    write(`<span class="md2n-tex" formula="${formulas.length}"></span>`);
+    formulas.push({ tex: xmlText(tex).replace(/\u00a0|&nbsp;/g, ' ').trim(), display });
+    formatted = true;
+  };
+
   /** A picture or a drawing as its alternative text. @param {'image' | 'drawing'} kind @param {string} alt Still escaped. */
   const placeholder = (kind, alt) => {
     if (stack.some((f) => f.tag === 'marker')) return; // a picture used as a bullet
@@ -484,11 +508,8 @@ export function cleanOfficeHtml(source, report, plain = '') {
     if (token.kind === 'math') {
       // A page's equation: its TeX, which KaTeX and MathJax leave in the MathML for whoever copies.
       const tex = app === null && !top().drop ? /<annotation\b[^>]{0,100}\bapplication\/x-tex\b[^>]{0,100}>([^<]*)</.exec(token.text)?.[1] : undefined;
-      if (tex) {
-        write(`<span class="md2n-tex" formula="${formulas.length}"></span>`);
-        formulas.push({ tex: xmlText(tex).replace(/\u00a0|&nbsp;/g, ' ').trim(), display: /^<math\b[^>]*\bdisplay=["']?block/i.test(token.text) });
-        formatted = true;
-      } else if (app === null) placeholder('drawing', '');
+      if (tex) formula(tex, /^<math\b[^>]*\bdisplay=["']?block/i.test(token.text));
+      else if (app === null) placeholder('drawing', '');
       continue;
     }
 
@@ -518,7 +539,8 @@ export function cleanOfficeHtml(source, report, plain = '') {
     if (token.empty) {
       const frame = paragraph();
       if (tag === 'br' && !/page-break-before|mso-break-type|clear/.test(`${style}${'clear' in a ? 'clear' : ''}`)) {
-        write(frame?.code ? '\n' : '<br>');
+        const betweenBlocks = app === null && !frame && ENDS_WITH_BLOCK.test(top().out.slice(-40));
+        if (!betweenBlocks) write(frame?.code ? '\n' : '<br>');
         afterBreak = true;
       } else if (tag === 'img' && !top().drop) placeholder('image', a.alt ?? '');
       else if (tag === 'hr' && !/msocomoff/.test(cls)) write('<hr>');
@@ -528,6 +550,16 @@ export function cleanOfficeHtml(source, report, plain = '') {
     // A page's buttons, and what it draws a second time for the eye alone (KaTeX), are not its text.
     const forTheEye = app === null && (tag === 'button' || a['aria-hidden'] === 'true');
     if (forTheEye || /display:\s*none|mso-hide:\s*(?:all|screen)/.test(style)) {
+      push(tag, through, { drop: true });
+      continue;
+    }
+
+    // Gemini's equations: their TeX is an attribute, and their content repeats it.
+    const tex = app === null && (tag === 'span' || tag === 'div') && !top().drop ? a['data-math']?.trim() : undefined;
+    if (tex) {
+      if (tag === 'div') write('<p>');
+      formula(tex, tag === 'div');
+      if (tag === 'div') write('</p>');
       push(tag, through, { drop: true });
       continue;
     }
