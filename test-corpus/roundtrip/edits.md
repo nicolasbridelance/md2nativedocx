@@ -192,3 +192,259 @@ flowchart LR
   %% kept
   A[Plan] --> B[Build it] --> C[Ship]
 ```
+
+<!-- edit: sequence-texts-changed -->
+```mermaid
+sequenceDiagram
+  %% kept
+  participant A as Alice
+  participant B
+  A->>B: Hello
+  loop every day
+    B->>A: check
+  end
+  B--xA: no
+  Note over A,B: first note
+  A->>B: Hello
+```
+<!-- do: ["shape-text", "4: message", "Hello", "Goodbye"] -->
+<!-- do: ["shape-text", "1: block", "every day", "weekly"] -->
+<!-- do: ["shape-text", "1: note", "first", "other"] -->
+<!-- do: ["shape-text", "A: participant", "Alice", "Zoé"] -->
+```mermaid
+sequenceDiagram
+  %% kept
+  participant A as Zoé
+  participant B
+  A->>B: Hello
+  loop weekly
+    B->>A: check
+  end
+  B--xA: no
+  Note over A,B: other note
+  A->>B: Goodbye
+```
+
+<!-- edit: sequence-message-deleted -->
+```mermaid
+sequenceDiagram
+  %% kept
+  participant A as Alice
+  participant B
+  A->>B: Hello
+  loop every day
+    B->>A: check
+  end
+  B--xA: no
+  Note over A,B: first note
+  A->>B: Hello
+```
+<!-- do: ["shape-delete", "3: message", "3: message arrow"] -->
+```mermaid
+sequenceDiagram
+  %% kept
+  participant A as Alice
+  participant B
+  A->>B: Hello
+  loop every day
+    B->>A: check
+  end
+  Note over A,B: first note
+  A->>B: Hello
+```
+
+<!-- edit: class-texts-changed -->
+```mermaid
+classDiagram
+  %% kept
+  class Order {
+    +id: int
+    +total() Money
+  }
+  class Line
+  Order "1" *-- "many" Line : has
+  Order --> Line : counts
+  note for Order "Read me"
+```
+<!-- do: ["shape-text", "1: relation label", "has", "holds"] -->
+<!-- do: ["shape-text", "Order: attributes", "int", "uuid"] -->
+<!-- do: ["shape-text", "1: note", "me", "this"] -->
+```mermaid
+classDiagram
+  %% kept
+  class Order {
+    +id: uuid
+    +total() Money
+  }
+  class Line
+  Order "1" *-- "many" Line : holds
+  Order --> Line : counts
+  note for Order "Read this"
+```
+
+<!-- edit: class-member-added -->
+```mermaid
+classDiagram
+  %% kept
+  class Order {
+    +id: int
+    +total() Money
+  }
+  class Line
+  Order "1" *-- "many" Line : has
+  Order --> Line : counts
+  note for Order "Read me"
+```
+<!-- do: ["shape-line-after", "Order: attributes", "+id: int", "+date: Date"] -->
+```mermaid
+classDiagram
+  %% kept
+  class Order {
+    +id: int
+    +date: Date
+    +total() Money
+  }
+  class Line
+  Order "1" *-- "many" Line : has
+  Order --> Line : counts
+  note for Order "Read me"
+```
+
+<!-- edit: class-relation-deleted -->
+```mermaid
+classDiagram
+  %% kept
+  class Order {
+    +id: int
+    +total() Money
+  }
+  class Line
+  Order "1" *-- "many" Line : has
+  Order --> Line : counts
+  note for Order "Read me"
+```
+<!-- do: ["shape-delete", "2: relation", "2: relation label"] -->
+```mermaid
+classDiagram
+  %% kept
+  class Order {
+    +id: int
+    +total() Money
+  }
+  class Line
+  Order "1" *-- "many" Line : has
+  note for Order "Read me"
+```
+
+<!-- edit: state-texts-changed -->
+```mermaid
+stateDiagram-v2
+  %% kept
+  [*] --> Idle
+  state "Long name" as L
+  Idle --> L : start
+  L --> Idle : stop
+  note right of Idle : short
+```
+<!-- do: ["shape-text", "L: state", "Long", "Short"] -->
+<!-- do: ["shape-text", "2: transition label", "start", "begin"] -->
+<!-- do: ["shape-text", "1: note", "short", "brief"] -->
+```mermaid
+stateDiagram-v2
+  %% kept
+  [*] --> Idle
+  state "Short name" as L
+  Idle --> L : begin
+  L --> Idle : stop
+  note right of Idle : brief
+```
+
+<!-- edit: state-transition-deleted -->
+```mermaid
+stateDiagram-v2
+  %% kept
+  [*] --> Idle
+  state "Long name" as L
+  Idle --> L : start
+  L --> Idle : stop
+  note right of Idle : short
+```
+<!-- do: ["shape-delete", "3: transition", "3: transition label"] -->
+```mermaid
+stateDiagram-v2
+  %% kept
+  [*] --> Idle
+  state "Long name" as L
+  Idle --> L : start
+  note right of Idle : short
+```
+
+<!-- edit: er-texts-changed -->
+```mermaid
+erDiagram
+  %% kept
+  CUSTOMER ||--o{ ORDER : places
+  CUSTOMER ||--o{ ORDER : cancels
+  CUSTOMER {
+    string id PK
+    string name
+  }
+```
+<!-- do: ["shape-text", "1: relation label", "places", "sends"] -->
+<!-- do: ["shape-text", "CUSTOMER: attributes", "PK string", "PK uuid"] -->
+```mermaid
+erDiagram
+  %% kept
+  CUSTOMER ||--o{ ORDER : sends
+  CUSTOMER ||--o{ ORDER : cancels
+  CUSTOMER {
+    uuid id PK
+    string name
+  }
+```
+
+<!-- edit: er-attribute-added -->
+```mermaid
+erDiagram
+  %% kept
+  CUSTOMER ||--o{ ORDER : places
+  CUSTOMER ||--o{ ORDER : cancels
+  CUSTOMER {
+    string id PK
+    string name
+  }
+```
+<!-- do: ["shape-line-after", "CUSTOMER: attributes", "string name", "date born"] -->
+```mermaid
+erDiagram
+  %% kept
+  CUSTOMER ||--o{ ORDER : places
+  CUSTOMER ||--o{ ORDER : cancels
+  CUSTOMER {
+    string id PK
+    string name
+    date born
+  }
+```
+
+<!-- edit: er-relation-deleted -->
+```mermaid
+erDiagram
+  %% kept
+  CUSTOMER ||--o{ ORDER : places
+  CUSTOMER ||--o{ ORDER : cancels
+  CUSTOMER {
+    string id PK
+    string name
+  }
+```
+<!-- do: ["shape-delete", "2: relation", "2: relation label"] -->
+```mermaid
+erDiagram
+  %% kept
+  CUSTOMER ||--o{ ORDER : places
+  CUSTOMER {
+    string id PK
+    string name
+  }
+```

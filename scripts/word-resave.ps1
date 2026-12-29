@@ -36,6 +36,27 @@ function Find-Box($doc, [string]$text) {
   throw "no box: $text"
 }
 
+# The first shape of a diagram with this name, or with this name and the number the CLI adds to make names unique. The
+# names say which element of the source a shape draws.
+function Find-Shape($doc, [string]$named) {
+  foreach ($shape in $doc.Shapes) {
+    if ($shape.Type -ne 20) { continue }
+    for ($i = 1; $i -le $shape.CanvasItems.Count; $i++) {
+      $item = $shape.CanvasItems.Item($i)
+      if ($item.Name -cmatch "^$([regex]::Escape($named))( \d+)?$") { return $item }
+    }
+  }
+  throw "no shape named: $named"
+}
+
+# The place of a text in a named shape.
+function Find-ShapeText($doc, [string]$named, [string]$text) {
+  $range = (Find-Shape $doc $named).TextFrame.TextRange
+  $range.Find.ClearFormatting()
+  if (-not $range.Find.Execute($text, $true)) { throw "not in ${named}: $text" }
+  return $range
+}
+
 function Edit-Document($doc, $edit) {
   $name, $find, $rest = @($edit)
   $rest = @($rest)
@@ -67,6 +88,17 @@ function Edit-Document($doc, $edit) {
     'row-delete' { [void](Find-Text $doc $find).Rows.Item(1).Delete() }
     'box-text' { (Find-Box $doc $find).box.TextFrame.TextRange.Text = $rest[0] }
     'box-delete' { [void](Find-Box $doc $find).box.Delete() }
+    # In a shape found by its name: words typed over others, a line typed under another, the shapes themselves deleted.
+    'shape-text' { (Find-ShapeText $doc $find $rest[0]).Text = $rest[1] }
+    'shape-line-after' { (Find-ShapeText $doc $find $rest[0]).InsertAfter("`r" + $rest[1]) }
+    # One element may be drawn by several shapes of the same name (the cross of a lost message): all go.
+    'shape-delete' {
+      foreach ($named in @($find) + $rest) {
+        if (-not $named) { continue }
+        (Find-Shape $doc $named).Delete()
+        while ($true) { try { $again = Find-Shape $doc $named } catch { break }; $again.Delete() }
+      }
+    }
     # A rectangle drawn in the diagram's canvas, linked to nothing.
     'box-add' {
       $box = (Find-Box $doc $find).canvas.CanvasItems.AddShape(1, 2, 2, 60, 24)
