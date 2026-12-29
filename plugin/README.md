@@ -23,6 +23,10 @@ address is fetched to be put in the document, unless `--sandbox` is given.
 
 ## Install
 
+Claude or ChatGPT in the browser: download
+[`md2nativedocx-skill.zip`](https://github.com/nicolasbridelance/md2nativedocx/releases/latest/download/md2nativedocx-skill.zip)
+and add it as it is, from *Plugins*. Claude needs code execution allowed; ChatGPT offers it on some plans only.
+
 Claude Code, as a plugin (`.claude-plugin/marketplace.json` at the repository's root lists it):
 
 ```text

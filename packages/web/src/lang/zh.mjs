@@ -446,12 +446,12 @@ export const toolText = {
   },
   skill: {
     title: 'AI 智能体技能（Skill）：Markdown 转 Word，图表可编辑',
-    description: '免费的技能，适用于 Claude Code、Codex、Cursor 及其他 AI 智能体：它教智能体用 md2nativedocx 编写 Word 文档（.docx），Mermaid 和 PlantUML 图表成为可编辑的形状、SmartArt 和图表，并自行修正警告。',
+    description: '免费的技能，适用于 Claude、ChatGPT、Codex、Cursor 及其他 AI 智能体：它教智能体用 md2nativedocx 编写 Word 文档（.docx），Mermaid 和 PlantUML 图表成为可编辑的形状、SmartArt 和图表，并自行修正警告。',
     titleLead: '教会您的智能体',
     titleAccent: '编写 Word 文档',
     tagline: '只需安装一次技能。当您让编程智能体把报告、规格说明或操作流程做成 Word 文件时，它会编写 Markdown、运行 md2nativedocx、修正警告所指出的图表，然后把 .docx 交给您。',
     catalog: 'AI 智能体技能',
-    catalogText: 'Claude Code、Codex、Cursor：由智能体自己写出 Word 文档。',
+    catalogText: 'Claude、ChatGPT、Codex、Cursor：由智能体自己写出 Word 文档。',
     artAsk: '请把它做成 Word 文档',
     features: [
       { title: '需要时才使用', text: '当您要求 Word 文档、.docx 或可编辑的图表时，智能体会读取这项技能；其他时候不会用到它。' },
@@ -459,7 +459,16 @@ export const toolText = {
       { title: '自行修正', text: '每条警告都指出是哪个图表、在哪一行：智能体会修正该代码块并重新转换，无需您动手。' },
       { title: 'MCP 服务器或命令行', text: '如果已安装 MCP 服务器，智能体会调用它；否则就用 Node.js 和 Pandoc 运行命令行。' },
     ],
-    stepsTitle: '安装',
+    chat: {
+      title: '在浏览器中的 Claude 或 ChatGPT 里使用',
+      steps: [
+        '用上方的按钮下载 md2nativedocx-skill.zip，无需解压，也无需安装其他任何东西。',
+        '在 Claude 中打开插件页面，选择添加，然后上传该文件。设置中须允许执行代码。',
+        '在 ChatGPT 中打开插件页面，进入 Skills，选择添加，然后上传该文件。OpenAI 仅在部分套餐中提供此功能。',
+        '在新对话中要求生成 Word 文档。文档在助手自己的工作环境中生成：md2nativedocx 不会收到任何内容。',
+      ],
+    },
+    stepsTitle: '在编程智能体中使用',
     steps: [
       '如果电脑上还没有 Node.js 和 Pandoc（pandoc.org），请先安装：技能会运行命令行工具。',
       '在 Claude Code 中安装插件；其他智能体则按下方所示，用 npx skills 添加技能。',

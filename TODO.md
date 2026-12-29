@@ -1180,8 +1180,10 @@ Un seul essai, par le connecteur : le menu Export de l'interface, ChatGPT, Gemin
     - [ ] la même lecture dans VS Code (`wordPaste.ts` ne propose que le contenu Office) et dans le volet Word (il ne lit
           que le texte brut) ;
     - [ ] essayer les réponses de Claude, Gemini et Copilot ;
-  - [ ] proposer l'archive du skill au téléchargement (version GitHub, page du site avec les étapes pour ChatGPT et Claude) :
-        sans annuaire, son nombre de téléchargements sur GitHub est la seule mesure, et elle ne trace personne.
+  - [x] archive du skill au téléchargement, le 2026-12-29 : `md2nativedocx-skill.zip` (`npm run build:skill-zip`), jointe à chaque
+        version GitHub de l'extension, et page du skill avec les étapes pour Claude et ChatGPT. Son nombre de téléchargements sur
+        GitHub est la seule mesure, et elle ne trace personne. Reste : l'essayer par le bouton d'envoi de claude.ai (seul le plugin
+        y a été essayé). L'aide d'OpenAI ne cite que Business, Enterprise, Healthcare et Edu ; un compte Plus l'a accepté le 2026-12-28 ;
 - [ ] **Taille d'un seul schéma** : au second essai, Claude a encore modifié le `.docx` à la main, pour un camembert moins haut que
       les autres schémas et des libellés plus grands. `MD2NATIVEDOCX_MAX_DRAWING_CY` vaut pour tous les schémas à la fois :
       étudier une hauteur par schéma, écrite dans le Markdown.

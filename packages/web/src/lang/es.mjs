@@ -443,12 +443,12 @@ export const toolText = {
   },
   skill: {
     title: 'Skill para agentes de IA: de Markdown a Word, diagramas editables',
-    description: 'Skill gratuita para Claude Code, Codex, Cursor y otros agentes de IA: su agente escribe documentos de Word (.docx) con diagramas editables.',
+    description: 'Skill gratuita para Claude, ChatGPT, Codex, Cursor y otros agentes de IA: su agente escribe documentos de Word (.docx) con diagramas editables.',
     titleLead: 'Enseñe a su agente',
     titleAccent: 'a escribir documentos de Word',
     tagline: 'Instale la skill una vez. Cuando pida a su agente de programación un informe, una especificación o un procedimiento como archivo de Word, escribe el Markdown, ejecuta md2nativedocx, corrige los diagramas que señalan las advertencias y le entrega el .docx.',
     catalog: 'Skill para agentes de IA',
-    catalogText: 'Claude Code, Codex, Cursor: el agente escribe él mismo el documento de Word.',
+    catalogText: 'Claude, ChatGPT, Codex, Cursor: el agente escribe él mismo el documento de Word.',
     artAsk: 'Conviértelo en un documento de Word',
     features: [
       { title: 'Se usa cuando hace falta', text: 'El agente lee la skill cuando pide un documento de Word, un .docx o diagramas editables, y la deja de lado en los demás casos.' },
@@ -456,7 +456,16 @@ export const toolText = {
       { title: 'Se corrige solo', text: 'Cada advertencia nombra el diagrama y su línea: el agente corrige ese bloque y vuelve a convertir, sin usted.' },
       { title: 'Servidor MCP o línea de comandos', text: 'Si el servidor MCP está instalado, el agente lo llama; si no, ejecuta la línea de comandos con Node.js y Pandoc.' },
     ],
-    stepsTitle: 'Instálela',
+    chat: {
+      title: 'En Claude o ChatGPT, desde el navegador',
+      steps: [
+        'Descargue md2nativedocx-skill.zip con el botón de arriba, sin descomprimirlo. No hay nada más que instalar.',
+        'En Claude, abra los plugins, elija añadir uno y suba el archivo. La ejecución de código debe estar permitida en los ajustes.',
+        'En ChatGPT, abra los plugins, luego las skills, elija añadir una y suba el archivo. OpenAI solo lo ofrece en algunos planes.',
+        'Pida un documento de Word en un chat nuevo. Se escribe en el espacio de trabajo del asistente: md2nativedocx no recibe nada.',
+      ],
+    },
+    stepsTitle: 'En un agente de programación',
     steps: [
       'Instale Node.js y Pandoc (pandoc.org) si aún no están en su ordenador: la skill ejecuta la línea de comandos.',
       'En Claude Code, instale el plugin; para los demás agentes, añada la skill con npx skills, como se indica abajo.',

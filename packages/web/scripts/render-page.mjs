@@ -38,6 +38,7 @@ const BADGE_ICONS = {
   npm: '<path d="M3.5 7 11 3l7.5 4v8L11 19l-7.5-4z M3.5 7 11 11l7.5-4 M11 11v8"/>',
   source: '<path d="M6 7.5v7 M16 10.5c0 3.5-10 1.5-10 4 M8 5.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M8 16.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M18 8.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0"/>',
   obsidian: '<path d="M8 4.5H5v13h3 M14 4.5h3v13h-3 M9 11h4"/>',
+  archive: '<path d="M11 3v10 M7 9.5l4 4 4-4 M4 15.5v3h14v-3"/>',
   soon: '<path d="M6 2.5h7l4 4V19.5H6z M13 2.5v4h4 M8.5 11h6 M8.5 14h6 M8.5 17h4"/>',
   manifest: '<path d="M6 2.5h7l4 4V19.5H6z M13 2.5v4h4 M10 11l-2 2.5 2 2.5 M13 11l2 2.5-2 2.5"/>',
 };
@@ -316,7 +317,7 @@ function jsonLd(graph) {
  */
 function toolData(tool, lang, siteUrl) {
   const { title, description } = tool.text[lang];
-  const sameAs = tool.stores.map((store) => store.href).filter((href) => href.startsWith('https://'));
+  const sameAs = tool.stores.filter((store) => !store.download).map((store) => store.href).filter((href) => href.startsWith('https://'));
   return jsonLd([
     {
       '@type': 'SoftwareApplication',
@@ -375,6 +376,15 @@ export function renderToolPage(template, tool, lang, { siteUrl }) {
       stores,
       visual,
       features: own.features.map((f) => `      <li><h3>${escapeHtml(f.title)}</h3><p>${escapeHtml(f.text)}</p></li>`).join('\n'),
+      chat: own.chat
+        ? `    <section class="band how" aria-labelledby="chat-title">
+      <h2 id="chat-title">${escapeHtml(own.chat.title)}</h2>
+      <ol class="how-steps">
+${own.chat.steps.map((s) => `      <li><p>${escapeHtml(s)}</p></li>`).join('\n')}
+      </ol>
+    </section>
+`
+        : '',
       steps: own.steps.map((s) => `      <li><p>${escapeHtml(s)}</p></li>`).join('\n'),
       snippet: tool.snippet ? `    <pre class="tool-snippet"><code>${escapeHtml(tool.snippet)}</code></pre>` : '',
       others: toolTiles(lang, href, { converter: true, except: tool }),

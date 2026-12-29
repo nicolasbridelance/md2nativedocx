@@ -443,12 +443,12 @@ export const toolText = {
   },
   skill: {
     title: 'Skill für KI-Agenten: Markdown nach Word, Diagramme bearbeitbar',
-    description: 'Kostenloser Skill für Claude Code, Codex, Cursor und andere KI-Agenten: Ihr Agent schreibt Word-Dokumente (.docx) mit bearbeitbaren Diagrammen.',
+    description: 'Kostenloser Skill für Claude, ChatGPT, Codex, Cursor und andere KI-Agenten: Ihr Agent schreibt Word-Dokumente (.docx) mit bearbeitbaren Diagrammen.',
     titleLead: 'Bringen Sie Ihrem Agenten bei,',
     titleAccent: 'Word-Dokumente zu schreiben',
     tagline: 'Installieren Sie den Skill einmal. Wenn Sie Ihren Coding-Agenten um einen Bericht, eine Spezifikation oder eine Anleitung als Word-Datei bitten, schreibt er das Markdown, führt md2nativedocx aus, korrigiert die Diagramme, auf die die Warnungen zeigen, und übergibt Ihnen die .docx.',
     catalog: 'Skill für KI-Agenten',
-    catalogText: 'Claude Code, Codex, Cursor: Der Agent schreibt das Word-Dokument selbst.',
+    catalogText: 'Claude, ChatGPT, Codex, Cursor: Der Agent schreibt das Word-Dokument selbst.',
     artAsk: 'Mach bitte ein Word-Dokument daraus',
     features: [
       { title: 'Genutzt, wenn er gebraucht wird', text: 'Der Agent liest den Skill, wenn Sie ein Word-Dokument, eine .docx oder bearbeitbare Diagramme verlangen, und lässt ihn sonst beiseite.' },
@@ -456,7 +456,16 @@ export const toolText = {
       { title: 'Er korrigiert sich selbst', text: 'Jede Warnung nennt das Diagramm und seine Zeile: Der Agent korrigiert diesen Block und konvertiert erneut, ohne Sie.' },
       { title: 'MCP-Server oder Kommandozeile', text: 'Ist der MCP-Server installiert, ruft der Agent ihn auf; sonst führt er die Kommandozeile mit Node.js und Pandoc aus.' },
     ],
-    stepsTitle: 'Installieren',
+    chat: {
+      title: 'In Claude oder ChatGPT, im Browser',
+      steps: [
+        'Laden Sie md2nativedocx-skill.zip mit der Schaltfläche oben herunter und entpacken Sie die Datei nicht. Mehr ist nicht zu installieren.',
+        'Öffnen Sie in Claude die Plugins, fügen Sie eines hinzu und laden Sie die Datei hoch. Die Codeausführung muss in den Einstellungen erlaubt sein.',
+        'Öffnen Sie in ChatGPT die Plugins, dann die Skills, fügen Sie einen hinzu und laden Sie die Datei hoch. OpenAI bietet dies nur in manchen Tarifen an.',
+        'Bitten Sie in einem neuen Chat um ein Word-Dokument. Es entsteht in der Arbeitsumgebung des Assistenten: md2nativedocx erhält nichts.',
+      ],
+    },
+    stepsTitle: 'In einem Coding-Agenten',
     steps: [
       'Installieren Sie Node.js und Pandoc (pandoc.org), falls sie noch nicht auf Ihrem Rechner sind: Der Skill führt die Kommandozeile aus.',
       'Installieren Sie in Claude Code das Plugin; für die anderen Agenten fügen Sie den Skill wie unten gezeigt mit npx skills hinzu.',

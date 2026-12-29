@@ -23,6 +23,9 @@ npm: cli and `md2nativedocx` 0.33.1, mcp 0.15.13 (core 0.17.0, pandoc-filter 0.2
 Obsidian 0.1.14, plugin 0.33.1. A Mermaid block without its closing line, as an AI assistant's "Copy code" gives it, is closed and
 drawn, with a warning. The site also reads the HTML of an assistant's answer when it is pasted.
 
+From this release on, each `vscode-v*` GitHub release also carries `md2nativedocx-skill.zip` (`npm run build:skill-zip`, run on the
+release commit): the site's skill page links `releases/latest/download/md2nativedocx-skill.zip`.
+
 ## Released 2026-12-28 (second): a more polished Word document
 
 npm: core 0.17.0, pandoc-filter 0.24.0, pptx 0.14.4, cli and `md2nativedocx` 0.33.0, mcp 0.15.12; extension 0.40.0, Obsidian

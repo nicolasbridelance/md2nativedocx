@@ -451,12 +451,12 @@ export const toolText = {
   },
   skill: {
     title: 'Skill for AI agents: Markdown to Word, diagrams editable',
-    description: 'Free skill for Claude Code, Codex, Cursor and other AI agents: your agent writes Word documents (.docx) with editable Mermaid and PlantUML diagrams.',
+    description: 'Free skill for Claude, ChatGPT, Codex, Cursor and other AI agents: your agent writes Word documents (.docx) with editable Mermaid and PlantUML diagrams.',
     titleLead: 'Teach your agent',
     titleAccent: 'to write Word documents',
     tagline: 'Install the skill once. When you ask your coding agent for a report, a specification or a procedure as a Word file, it writes the Markdown, runs md2nativedocx, fixes the diagrams the warnings point at and hands you the .docx.',
     catalog: 'Skill for AI agents',
-    catalogText: 'Claude Code, Codex, Cursor: the agent writes the Word document itself.',
+    catalogText: 'Claude, ChatGPT, Codex, Cursor: the agent writes the Word document itself.',
     artAsk: 'Make it a Word document, please',
     features: [
       { title: 'Used when it is needed', text: 'The agent reads the skill when you ask for a Word document, a .docx or diagrams you can edit, and leaves it aside otherwise.' },
@@ -464,7 +464,16 @@ export const toolText = {
       { title: 'It corrects itself', text: 'Each warning names the diagram and its line: the agent fixes that block and converts again, without you.' },
       { title: 'MCP server or command line', text: 'With the MCP server installed, the agent calls it; otherwise it runs the command line with Node.js and Pandoc.' },
     ],
-    stepsTitle: 'Install it',
+    chat: {
+      title: 'In Claude or ChatGPT, in your browser',
+      steps: [
+        'Download md2nativedocx-skill.zip with the button above and leave it zipped. There is nothing else to install.',
+        'In Claude, open Plugins, choose Add, then upload the file. Code execution must be allowed in the settings.',
+        'In ChatGPT, open Plugins, then Skills, choose Add, then upload the file. OpenAI offers this on some plans only.',
+        'Ask for a Word document in a new chat. It is written in the assistant’s own workspace: md2nativedocx receives nothing.',
+      ],
+    },
+    stepsTitle: 'In a coding agent',
     steps: [
       'Install Node.js and Pandoc (pandoc.org) if they are not on your computer yet: the skill runs the command line.',
       'In Claude Code, install the plugin; for the other agents, add the skill with npx skills, as below.',

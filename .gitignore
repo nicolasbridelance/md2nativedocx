@@ -12,6 +12,7 @@ packages/*/reports/
 # Browser-automation session logs (Playwright MCP), written at the repo root
 .playwright-mcp/
 *.vsix
+md2nativedocx-skill.zip
 # Compiled JS/maps emitted into src/ by tsc (should not be committed)
 packages/**/src/**/*.js
 packages/**/src/**/*.js.map

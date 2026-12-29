@@ -35,6 +35,7 @@
     "audit:gate": "node scripts/audit-gate.mjs",
     "build:vendored": "npm run build -w packages/core -w packages/pptx -w packages/clipboard -w packages/cli",
     "build:plugin": "npm run build:vendored && node scripts/build-plugin.mjs",
+    "build:skill-zip": "git -c core.autocrlf=false archive --format=zip --prefix=md2nativedocx/ -o md2nativedocx-skill.zip HEAD:plugin/skills/md2nativedocx",
     "hooks:install": "node scripts/install-git-hooks.mjs",
     "watch:upstream": "node scripts/upstream-watch.mjs",
     "stats": "node scripts/stats.mjs --dashboard stats.html"

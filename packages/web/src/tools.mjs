@@ -17,7 +17,7 @@ import { LANGUAGES, toolTextOf } from './i18n.mjs';
  *   for a tool on several packages of one store, the store's name above each package's.
  * @property {true} [toolPageOnly] Not repeated under the converter pages' heading: those badges are for
  *   the tools most readers install, the others have their tile.
- * @property {string} [download] A file of this site rather than a store: the name it is saved under.
+ * @property {string} [download] A file rather than a store: the name it is saved under.
  */
 /**
  * @typedef {{ kind: 'word' }
@@ -39,6 +39,7 @@ import { LANGUAGES, toolTextOf } from './i18n.mjs';
  * @property {string} [status] Said first on a tool not available yet.
  * @property {string} [imageAlt]
  * @property {{ title: string, text: string }[]} features
+ * @property {{ title: string, steps: string[] }} [chat] Said before the steps: installing it in an assistant's chat, in the browser.
  * @property {string} stepsTitle
  * @property {string[]} steps
  */
@@ -151,9 +152,13 @@ export const TOOLS = [
   withText({
     id: 'skill',
     path: { en: 'skill/', fr: 'fr/skill/', de: 'de/skill/', es: 'es/skill/', ru: 'ru/skill/', zh: 'zh/skill/', ar: 'ar/skill/' },
-    stores: [{ id: 'source', name: 'GitHub', href: 'https://github.com/nicolasbridelance/md2nativedocx/tree/main/plugin/skills/md2nativedocx', toolPageOnly: true }],
+    stores: [
+      // Attached to each extension release under this one name (npm run build:skill-zip), so that "latest" always has it.
+      { id: 'archive', kicker: 'Claude, ChatGPT', name: 'md2nativedocx-skill.zip', href: 'https://github.com/nicolasbridelance/md2nativedocx/releases/latest/download/md2nativedocx-skill.zip', download: 'md2nativedocx-skill.zip', toolPageOnly: true },
+      { id: 'source', name: 'GitHub', href: 'https://github.com/nicolasbridelance/md2nativedocx/tree/main/plugin/skills/md2nativedocx', toolPageOnly: true },
+    ],
     image: null,
-    art: { kind: 'assistant', name: 'md2nativedocx', call: 'npx @md2nativedocx/cli report.md', width: 362 },
+    art: { kind: 'assistant', name: 'md2nativedocx', call: 'npx @md2nativedocx/cli report.md', width: 386 },
     // plugin/README.md: the plugin for Claude Code (.claude-plugin/marketplace.json at the repository's
     // root), the skills CLI for the other agents (it finds plugin/skills/md2nativedocx/SKILL.md).
     snippet: [

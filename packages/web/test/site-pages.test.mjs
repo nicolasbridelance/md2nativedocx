@@ -268,6 +268,8 @@ for (const tool of TOOLS) {
       for (const other of TOOLS) assert.equal(html.includes(`<li><a href="${root}${other.path[lang]}">`), other !== tool, other.id);
       // What to paste or run, escaped, on the page of a tool that has some only.
       assert.equal(html.includes('<pre class="tool-snippet"><code>'), tool.snippet !== undefined);
+      // The skill page first says how to add it in an assistant's chat.
+      assert.equal(html.includes('id="chat-title"'), tool.id === 'skill');
       if (tool.id === 'mcp-server') assert.ok(html.includes('<pre class="tool-snippet"><code>{\n  &quot;mcpServers&quot;'));
       // A badge per store, leading to the store, under its own first line when it has one.
       for (const store of tool.stores) {
