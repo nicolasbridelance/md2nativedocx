@@ -1542,5 +1542,5 @@ VS Code et le site.
       D1 à D5 faits : `--merge-into` dans la CLI, comparaison dans VS Code (publiés le 2026-12-13). D4 : `--no-smartart`
       (publié le 2026-12-13). Diagrammes et textes des tableaux à grille :
       faits et publiés le 2026-12-13 (cli 0.17.0, extension 0.24.0). Colonnes ajoutées, supprimées ou déplacées, et tableaux
-      à barres fusionnés par cellule : faits le 2026-12-13 (cli 0.18.0, extension 0.25.0). Reste, signalés : tableaux aux
-      tableaux tracés avec des espaces (*simple*, *multiline*).
+      à barres fusionnés par cellule : faits le 2026-12-13 (cli 0.18.0, extension 0.25.0). Cellules
+      fusionnées : 2026-12-29. Reste, signalés : tableaux tracés avec des espaces (*simple*, *multiline*).
