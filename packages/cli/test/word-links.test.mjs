@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import AdmZip from 'adm-zip';
 import { convert } from '@md2nativedocx/cli';
 import { docxToMarkdown } from '../src/docxToMarkdown.mjs';
-import { relativePath, withRelativeLinks } from '../src/word/word-links.mjs';
+import { relativePath, withPlainLinkFields, withRelativeLinks } from '../src/word/word-links.mjs';
 
 const LINKS = '[a](other.md) [b](../../up.md) [c](sub/x.md#part) [d](my%20file.md) [e](./dot.md) [f](/docs/x.md) [g](docs/) [h](été/Ça.md?x=1&y=2) [i](a%3Fb.md)';
 const HEADING = '## [first](h%20h.md) in a heading';
@@ -64,4 +64,14 @@ test('a target that would run something never comes back from a forged checksum'
   const { document } = await convert('See [this](javascript%3Aalert(1)).\n');
   const { markdown } = await docxToMarkdown(savedAs(document, 'C:\\x', () => 'javascript:alert(1)'));
   assert.doesNotMatch(markdown, /javascript:/);
+});
+
+test('a link field keeps its address and its place, without the switches Pandoc 3.1.3 stops at', () => {
+  const field = (/** @type {string} */ code) => `<w:instrText xml:space="preserve">${code}</w:instrText>`;
+  const plain = (/** @type {string} */ code) => withPlainLinkFields(field(code)).replace(/<[^>]*>/g, '').trim().replace(/\s+/g, ' ');
+  assert.equal(plain(' HYPERLINK "https://a.b/x" \\h '), 'HYPERLINK "https://a.b/x"');
+  assert.equal(plain('HYPERLINK "https://a.b/x" \\o "a \\"tip\\" \\h" \\t "_blank"'), 'HYPERLINK "https://a.b/x"');
+  assert.equal(plain('HYPERLINK "C:\\\\here\\\\o.md" \\l "part" \\h'), 'HYPERLINK "C:\\\\here\\\\o.md" \\l "part"');
+  assert.equal(plain('HYPERLINK \\h \\l "part"'), 'HYPERLINK \\l "part"');
+  assert.equal(plain('TOC \\o "1-3" \\h'), 'TOC \\o "1-3" \\h');
 });

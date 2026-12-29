@@ -15,6 +15,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   out. For documents exported from this version on.
 - **Word to Markdown: relative links come back after *Save As***. Word turns `other.md` into a full path on your disk, and the link
   was lost. For documents exported from this version on.
+- **Word to Markdown: links Word writes as a field, with a tooltip for example, are kept** with older versions of Pandoc
+  (3.1.3) too, which dropped them.
 
 ## [0.41.0] — 2026-12-29
 

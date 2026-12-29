@@ -112,7 +112,19 @@ export function withRelativeLinks(xml, rels) {
 }
 
 /**
- * The parts of a document with the relative links of its text and of its notes as they were written.
+ * The `HYPERLINK` fields without the switches that say nothing of the target (`\\h`, a tooltip `\\o "…"`, a frame
+ * `\\t "…"`): Pandoc 3.1.3 drops the whole link of a field that has one, without a word. `\\l`, the place in the
+ * document, stays.
+ * @param {string} xml @returns {string}
+ */
+export function withPlainLinkFields(xml) {
+  return xml.replace(/(<w:instrText\b[^>]*>\s*HYPERLINK\s)([^<]*)/g, (_, start, rest) =>
+    start + rest.replace(/\\[ot]\s*"(?:[^"\\]|\\.)*"|\\[hmn](?![a-z])|("(?:[^"\\]|\\.)*")/gi, (/** @type {string} */ _switch, /** @type {string | undefined} */ quoted) => quoted ?? ''));
+}
+
+/**
+ * The parts of a document with the relative links of its text and of its notes as they were written, and their link
+ * fields in the form every Pandoc reads.
  * @template {{ name: string, data: string | Uint8Array }} P
  * @param {P[]} parts
  * @returns {P[]}
@@ -124,9 +136,10 @@ export function withRelativeLinksIn(parts) {
   for (const name of ['document', 'footnotes', 'endnotes']) {
     const [part, relsPart] = [`word/${name}.xml`, `word/_rels/${name}.xml.rels`];
     const [xml, rels] = [text(part), text(relsPart)];
-    if (typeof xml !== 'string' || typeof rels !== 'string') continue;
-    const read = withRelativeLinks(xml, rels);
-    changed.set(part, read.xml).set(relsPart, read.rels);
+    if (typeof xml !== 'string') continue;
+    const read = typeof rels === 'string' ? withRelativeLinks(xml, rels) : { xml };
+    changed.set(part, withPlainLinkFields(read.xml));
+    if (read.rels !== undefined) changed.set(relsPart, read.rels);
   }
   return parts.map((part) => (changed.has(part.name) ? { ...part, data: /** @type {string} */ (changed.get(part.name)) } : part));
 }
