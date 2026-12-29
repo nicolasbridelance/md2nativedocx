@@ -82,7 +82,8 @@ Hopes and images, not commitments. Each becomes work only through the TODO and, 
 - **`mdocx`** (working name): formally a `.docx`, restricted to what md2nativedocx converts both ways without loss,
   diagrams included, so that the whole file, not only a part of it, is in bijection with its Markdown. Not a new format:
   Word opens it as the ordinary document it is. The subset grows with the engine, as the public conformance test
-  (principle 1) proves it.
+  (principle 1) proves it. It is what version 1.0.0 will be
+  ([ADR 0023](docs/adr/0023-mdocx-is-version-1.md), 2026-12-29).
 - **An editor of our own**, in the long run: not planned, not ruled out. If it comes, it is one more way to change the
   document, never a required one (principle 2).
 - **Where people write with an assistant**: whichever assistant it is, asking for a Word document gives one whose

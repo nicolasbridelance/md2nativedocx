@@ -20301,8 +20301,11 @@ function textLines(text2) {
   for (const token of text2) {
     if ("break" in token)
       lines3.push("");
-    else
-      lines3[lines3.length - 1] += token.text;
+    else {
+      const [first = "", ...rest] = token.text.split("\n");
+      lines3[lines3.length - 1] += first;
+      lines3.push(...rest);
+    }
   }
   return lines3;
 }
@@ -20320,10 +20323,8 @@ function paragraphRunsXml(text2, rPrAttrs = "", color) {
   return text2.map((token) => {
     if ("break" in token)
       return `<a:br>${rPr("")}</a:br>`;
-    if (token.text === "")
-      return "";
     const style3 = `${token.bold ? ' b="1"' : ""}${token.italic ? ' i="1"' : ""}`;
-    return `<a:r>${rPr(style3)}<a:t>${escapeXml(token.text)}</a:t></a:r>`;
+    return token.text.split("\n").map((line2) => line2 === "" ? "" : `<a:r>${rPr(style3)}<a:t>${escapeXml(line2)}</a:t></a:r>`).join(`<a:br>${rPr("")}</a:br>`);
   }).join("");
 }
 function pointTextXml(text2, fill) {

@@ -4,7 +4,12 @@ import { generateChain } from '../../src/smartart/chain.js';
 import { generateCycle } from '../../src/smartart/cycle.js';
 import { generateTree } from '../../src/smartart/tree.js';
 import { parseMermaid } from '../../src/parser/index.js';
-import { boxText, pointTextXml } from '../../src/smartart/text.js';
+import { boxText, pointTextXml, textLines } from '../../src/smartart/text.js';
+
+test('a line feed left in a plain text is a line break too, for Word and for the font fitting', () => {
+  assert.equal(pointTextXml([{ text: 'Q1\nRelease' }]), pointTextXml([{ text: 'Q1' }, { break: true }, { text: 'Release' }]));
+  assert.deepEqual(textLines([{ text: 'Q1\nRelease' }, { text: ' 2' }]), ['Q1', 'Release 2']);
+});
 
 test('box text: <br/> becomes <a:br/>, an edge label is merged into a plain first run', () => {
   const node = parseMermaid('flowchart LR\n  A[a<br/>b]').ast.nodes[0]!;

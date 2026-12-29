@@ -18,7 +18,8 @@ npm run test:roundtrip -- --write          # records a gain or a new case
 - Whole documents: `test-corpus/corpus/source/*.md` and the examples of the site, in its seven languages.
 - Diagrams: the 541 official Mermaid examples and the PlantUML files of `test-corpus/drawio/`.
 
-Nobody edits the document in Word in between: what an edit made in Word becomes is the merge's own tests
+`npm run test:roundtrip:word` also passes each document through real Word, twice (`TESTING.md`, chapter 10);
+`expected-word.json` lists what Word takes out of the scope today. Nobody changes the content in between: what an edit made in Word becomes is the merge's own tests
 (`packages/cli/test/word-merge.test.mjs`, ADR 0015).
 
 ## What the results mean

@@ -53,7 +53,11 @@ function pointText(body) {
       const run = piece[1] ?? '';
       const rPr = /<a:rPr\b[^>]*>/.exec(run)?.[0] ?? '';
       const text = xmlText([...run.matchAll(/<a:t>([^<]*)<\/a:t>|<a:t\/>/g)].map((t) => t[1] ?? '').join(''));
-      if (text) tokens.push({ text, ...(/\sb="(1|true)"/.test(rPr) ? { bold: true } : {}), ...(/\si="(1|true)"/.test(rPr) ? { italic: true } : {}) });
+      // A line feed in the text was a section's line break until 2026-12-29.
+      text.split('\n').forEach((line, i) => {
+        if (i > 0) tokens.push({ break: true });
+        if (line) tokens.push({ text: line, ...(/\sb="(1|true)"/.test(rPr) ? { bold: true } : {}), ...(/\si="(1|true)"/.test(rPr) ? { italic: true } : {}) });
+      });
     }
   }
   return tokens;

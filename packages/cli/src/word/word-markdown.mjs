@@ -186,7 +186,8 @@ export function partsFromFlatOpc(flatOpc, { allowLarge = false, limits = WORD_CO
     const body = m[2];
     const xml = /^\s*<pkg:xmlData>([\s\S]*)<\/pkg:xmlData>\s*$/.exec(body);
     const binary = /^\s*<pkg:binaryData>([\s\S]*)<\/pkg:binaryData>\s*$/.exec(body);
-    if (xml) parts.push({ name, contentType, data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n${xml[1]}` });
+    // Word ends the lines of some parts as Windows does (a SmartArt's texts): to XML that is a line feed (§2.11).
+    if (xml) parts.push({ name, contentType, data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n${xml[1].replace(/\r\n?/g, '\n')}` });
     else if (binary) parts.push({ name, contentType, data: fromBase64(binary[1], rawName) });
     else throw new WordContentRefusedError(`the part ${rawName} holds neither XML nor binary data`);
   }
@@ -441,12 +442,18 @@ function withDrawingPlaceholders(xml, report, diagramSource, describe, kept) {
  * What comes before a drawing whose source is kept, without the paragraph holding the diagram's title when that
  * paragraph is the last one before the drawing's content control: `core` writes one (bold, kept with the next) for a
  * title the drawing has no place for. Left in, it would be a paragraph more at each round trip. A title changed in Word
- * no longer says what the source says: it stays, as the text it now is.
+ * no longer says what the source says: it stays, as the text it now is. The control is around the drawing's paragraph as
+ * this project writes it, and inside it once someone has typed at the end of a document that ends with the diagram.
  * @param {string} before Ends inside the drawing's own paragraph. @param {string} source The kept source.
  */
 function withoutTitleAbove(before, source) {
-  const control = Math.max(before.lastIndexOf('<w:sdt>'), before.lastIndexOf('<w:sdt '));
-  const start = control < 0 ? -1 : Math.max(before.lastIndexOf('<w:p>', control), before.lastIndexOf('<w:p ', control));
+  const paragraphAt = (/** @type {number} */ from) => (from < 0 ? -1 : Math.max(before.lastIndexOf('<w:p>', from), before.lastIndexOf('<w:p ', from)));
+  let control = Math.max(before.lastIndexOf('<w:sdt>'), before.lastIndexOf('<w:sdt '));
+  let start = paragraphAt(control);
+  if (start >= 0 && !before.slice(start, control).includes('</w:p>')) {
+    control = start;
+    start = paragraphAt(control - 1);
+  }
   if (start < 0) return before;
   const paragraph = before.slice(start, control);
   if (!/<\/w:p>\s*$/.test(paragraph) || !/<w:keepNext\s*\/>/.test(paragraph) || !/<w:b\s*\/>/.test(paragraph)) return before;

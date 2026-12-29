@@ -317,6 +317,12 @@ compares Pandoc's reading of both texts. Its corpus, what counts as the same doc
 It fails when a case is no longer what `expected.json` records, better or worse. The record holds for the Pandoc
 version CI pins: another one may read or write a construct otherwise (`MD2NATIVEDOCX_PANDOC_PATH` names the one to use).
 
+`npm run test:roundtrip:word` (since 2026-12-29; Windows with desktop Word; manual, about six minutes, same `--part` and
+`--only`) has real Word open, touch and save each `.docx` before it is read back, and starts again from the Markdown
+read: two cycles, `-- --cycles <n>` for more. It finds what nothing else here can, since Word writes the whole file again its own
+way. `expected-word.json` lists the cases Word still takes out of the scope. Run it before a release that changes what is written
+to or read from Word. It uses Words of its own and leaves alone one already open.
+
 ## Is the site understood? (not a test)
 
 `npm run judge:ui` (since 2026-12-19; build the site first) plays nine journeys on the home page and asks three

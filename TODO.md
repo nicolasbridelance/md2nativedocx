@@ -15,6 +15,22 @@
 > §1, §2, §2bis, §3, §4, §R). §5, ajouté le 2026-12-08, couvre le champ Markdown ⇄ Word au-delà des
 > diagrammes.
 
+## mdocx, la 1.0.0 (ADR 0023, décidé le 2026-12-29) — priorité
+
+La 1.0.0 sort quand un document du périmètre revient le même après être passé par Word, et que c'est prouvé. Dans l'ordre :
+
+- [x] **Banc avec le vrai Word au milieu** (2026-12-29) : `npm run test:roundtrip:word`, deux cycles. Corrigés aussitôt : le titre
+      d'un schéma en fin de document revenu en double à chaque cycle ; un SmartArt cru modifié pour ses fins de ligne Windows.
+- [ ] **Vider `test-corpus/roundtrip/expected-word.json`** : Word retire la mise en forme que le style donne déjà. Le gras dans un
+      titre, l'italique dans une légende de tableau, l'alignement `:---` (que Word n'écrit pas : c'est son défaut). Pistes : un signet
+      masqué, comme pour les blocs de code ; pour `:---`, le ranger dans « le même document », les deux se lisant pareil.
+- [ ] **Retouches réelles dans le banc** : il tape puis efface une lettre ; ajouter un mot, une ligne de tableau, une boîte.
+- [ ] **Un message pour chaque cas hors périmètre**, ou sa raison écrite, avec un test.
+- [ ] **`--check` dans la CLI** : dit si un `.docx` est conforme, sinon où il ne l'est pas ; puis dans le volet Word et VS Code.
+- [ ] **Fusion** : tableaux aux cellules fusionnées ; identité stable pour séquence, classes, états et ER.
+- [ ] **Interfaces figées par écrit** : options de la CLI, réglages de VS Code, `convert()`, API de `core`, forme de la source gardée.
+- [ ] **Word sur Mac et sur le web** : le même essai, pour les faire entrer dans la garantie.
+
 ## Ordre de travail (revu le 2026-12-25)
 
 Le produit est complet pour les diagrammes (Markdown + Mermaid/PlantUML → Word éditable, et retour) et
@@ -1081,8 +1097,7 @@ change l'ordre de travail ci-dessus (choix du mainteneur).
 - [ ] **`mdocx`** (vision du mainteneur, long terme ; nom de travail) : formellement un `.docx` (ni
       format ni extension à part), restreint à ce que md2nativedocx convertit dans les deux sens sans perte (défini par le mainteneur
       le 2026-12-25). Premier pas utile : le corpus d'aller-retour en CI, dont le périmètre dira ce que le sous-ensemble contient.
-      Ouvert, à cadrer par un ADR : comment vérifier qu'un `.docx` est conforme, ce qui se passe quand Word y ajoute autre chose, si
-      la mise en forme (gabarit) en fait partie.
+      Cadré par l'ADR 0023 (2026-12-29) : c'est la 1.0.0, suivie en tête de ce fichier.
 - [ ] **Critères mesurables** plutôt que « le meilleur » : N cycles Word ⇄ Markdown sans dérive sur le corpus (`test-corpus/`).
 
 À débattre, **non engagé** (voir spec 03, annexe A.2) : positions déplacées à la main gardées (niveau « géométrique »,

@@ -19,12 +19,16 @@ export function boxText(node: FlowNode, edgeLabel?: string | null): LabelToken[]
   return [{ text: `${edgeLabel} : ` }, ...runs];
 }
 
-/** Plain lines of `text`, one per line break (for font fitting). */
+/** Plain lines of `text`, one per line break, a `\n` in a token included (for font fitting). */
 export function textLines(text: LabelToken[]): string[] {
   const lines = [''];
   for (const token of text) {
     if ('break' in token) lines.push('');
-    else lines[lines.length - 1] += token.text;
+    else {
+      const [first = '', ...rest] = token.text.split('\n');
+      lines[lines.length - 1] += first;
+      lines.push(...rest);
+    }
   }
   return lines;
 }
@@ -43,7 +47,8 @@ export function textColorOnFill(fill: string | undefined): 'dk1' | 'lt1' {
 
 /**
  * `<a:r>`/`<a:br>` children of one `<a:p>` for `text`; `rPrAttrs` are extra `a:rPr` attributes (size…),
- * `color` a theme colour every run is written in (none: the style's own).
+ * `color` a theme colour every run is written in (none: the style's own). A `\n` left in a token (a section's name is
+ * plain text) is a line break too: in `<a:t>` it would show as a space.
  */
 export function paragraphRunsXml(text: LabelToken[], rPrAttrs = '', color?: 'dk1' | 'lt1'): string {
   const fill = color ? `<a:solidFill><a:schemeClr val="${color}"/></a:solidFill>` : '';
@@ -51,9 +56,11 @@ export function paragraphRunsXml(text: LabelToken[], rPrAttrs = '', color?: 'dk1
   return text
     .map((token) => {
       if ('break' in token) return `<a:br>${rPr('')}</a:br>`;
-      if (token.text === '') return '';
       const style = `${token.bold ? ' b="1"' : ''}${token.italic ? ' i="1"' : ''}`;
-      return `<a:r>${rPr(style)}<a:t>${escapeXml(token.text)}</a:t></a:r>`;
+      return token.text
+        .split('\n')
+        .map((line) => (line === '' ? '' : `<a:r>${rPr(style)}<a:t>${escapeXml(line)}</a:t></a:r>`))
+        .join(`<a:br>${rPr('')}</a:br>`);
     })
     .join('');
 }

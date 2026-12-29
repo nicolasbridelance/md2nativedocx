@@ -5,6 +5,12 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+- **Word to Markdown: a diagram's title no longer comes back twice** when the diagram ends the document and something was
+  typed after it in Word.
+- **Word to Markdown: a time line whose section name has a line break keeps its source** once saved by Word, instead of being read as
+  changed. In Word, that line break is now one, not a space.
+
 ## [0.41.0] — 2026-12-29
 
 ### Added

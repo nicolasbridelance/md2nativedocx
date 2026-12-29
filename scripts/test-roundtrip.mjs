@@ -4,6 +4,7 @@
  *
  *   npm run build:vendored
  *   npm run test:roundtrip [-- --part text|diagrams] [-- --only <text>] [-- --write]
+ *   npm run test:roundtrip:word [-- --cycles <n>] [-- --part …] [-- --only …]
  *
  * What goes through (`test-corpus/roundtrip/README.md`):
  *   - `test-corpus/roundtrip/cases/*.md`: one Markdown construct per case;
@@ -23,9 +24,15 @@
  * fails when a case differs from it, in either direction, so that a gain is recorded too. `--write` rewrites it and
  * `REPORT.md`, which shows what each `changed` case becomes.
  *
+ * `--word` puts real Word in the middle (Windows with desktop Word; manual): each `.docx` is opened, touched and saved
+ * again by Word (`word-resave.ps1`) before it is read, and the Markdown read starts the next cycle, two by default. Every
+ * cycle is compared with the original text, and with the cycle before: once a text comes back as it was, every later
+ * cycle gives it again, the conversion being deterministic. `expected-word.json` lists the cases of the scope Word
+ * is known to take out of it; the test fails when another one leaves, drifts, or when one of these no longer does.
+ *
  * Pandoc: `MD2NATIVEDOCX_PANDOC_PATH` or the one on `PATH`. The expected statuses are those of the version CI pins.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -38,6 +45,7 @@ const corpus = join(root, 'test-corpus', 'roundtrip');
 const pandocBin = process.env.MD2NATIVEDOCX_PANDOC_PATH || 'pandoc';
 
 /** @typedef {{ id: string, markdown: string }} Case */
+/** One case in a worker: all the way, or only to the `.docx` it writes (`write`), or only back from one (`read`). @typedef {Case & { text?: string, write?: string, read?: string }} Job */
 /** @typedef {{ id: string, status: 'exact' | 'same' | 'changed', after: string, differences: string[] }} Result */
 
 // --- One case, in a worker ------------------------------------------------------------------------------
@@ -124,9 +132,14 @@ function differencesOf(before, after) {
 if (!isMainThread) {
   const cli = (/** @type {string} */ file) => import(pathToFileURL(join(root, 'packages', 'cli', 'src', file)).href);
   const [{ convert }, { docxToMarkdown }, { markCriticMarkup }] = await Promise.all(['convert.mjs', 'docxToMarkdown.mjs', 'criticMarkup.mjs'].map(cli));
-  parentPort?.on('message', async (/** @type {Case} */ { id, markdown }) => {
+  parentPort?.on('message', async (/** @type {Job} */ { id, markdown, text = markdown, write, read }) => {
     try {
-      const { document } = await convert(markdown, { pandocBin });
+      const document = read ? readFileSync(read) : (await convert(text, { pandocBin })).document;
+      if (write) {
+        writeFileSync(write, document);
+        parentPort?.postMessage({ id });
+        return;
+      }
       const { markdown: after } = await docxToMarkdown(document, { pandocBin });
       const exact = after.trimEnd() === markdown.trimEnd();
       const differences = exact ? [] : differencesOf(treeOf(markdown, markCriticMarkup), treeOf(after, markCriticMarkup));
@@ -174,7 +187,7 @@ async function allCases() {
   return cases;
 }
 
-/** Every case through a pool of workers, longest first. @param {Case[]} cases @returns {Promise<Map<string, Result>>} */
+/** Every case through a pool of workers, longest first. @param {Job[]} cases @returns {Promise<Map<string, Result>>} */
 function runAll(cases) {
   const queue = [...cases].sort((a, b) => b.markdown.length - a.markdown.length);
   /** @type {Map<string, Result>} */
@@ -202,6 +215,78 @@ function runAll(cases) {
       next();
     }
   });
+}
+
+// --- With real Word in the middle -----------------------------------------------------------------------
+
+/** Words run side by side: each takes a core and about 200 MB. */
+const WORDS = 3;
+
+/** Has Word save each file again. @param {string[]} files @param {string} dir @returns {Promise<Map<string, string>>} Word's error by file. */
+async function resaveInWord(files, dir) {
+  /** @type {Map<string, string>} */
+  const errors = new Map();
+  const shares = Array.from({ length: Math.min(WORDS, files.length) }, (_, i) => files.filter((_file, at) => at % WORDS === i));
+  await Promise.all(
+    shares.map(async (share, i) => {
+      const list = join(dir, `list-${i}.txt`);
+      writeFileSync(list, share.join('\n'));
+      const script = join(root, 'scripts', 'word-resave.ps1');
+      const run = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-List', list], { windowsHide: true });
+      let [out, err] = ['', ''];
+      run.stdout.on('data', (data) => (out += data));
+      run.stderr.on('data', (data) => (err += data));
+      await new Promise((resolve) => run.on('close', resolve));
+      const done = out.split(/\r?\n/).filter((line) => line.startsWith('{')).map((line) => JSON.parse(line));
+      for (const { path, error } of done) if (error) errors.set(path, error);
+      for (const file of share) if (!done.some(({ path }) => path === file)) errors.set(file, `Word stopped before it: ${err.trim().slice(0, 300)}`);
+    }),
+  );
+  return errors;
+}
+
+/** The cycles, and what leaves the scope in each. @param {Case[]} cases @param {number} cycles @param {string} dir */
+async function runWithWord(cases, cycles, dir) {
+  const expected = JSON.parse(readFileSync(expectedPath, 'utf8'));
+  /** @type {Map<string, string>} */
+  const texts = new Map(cases.map((c) => [c.id, c.markdown]));
+  /** @type {string[]} */
+  const known = JSON.parse(readFileSync(join(corpus, 'expected-word.json'), 'utf8'));
+  /** @type {Set<string>} */
+  const lost = new Set();
+  /** @type {Set<string>} */
+  const unread = new Set();
+  for (let cycle = 1; cycle <= cycles; cycle++) {
+    const jobs = cases.map((c, i) => ({ ...c, text: texts.get(c.id), file: join(dir, `${cycle}-${i}.docx`) }));
+    await runAll(jobs.map(({ file, ...job }) => ({ ...job, write: file })));
+    const errors = await resaveInWord(jobs.map((job) => job.file), dir);
+    for (const { id, file } of jobs) if (errors.has(file)) console.error(`\n${id}: Word: ${errors.get(file)}`);
+    const results = await runAll(jobs.filter((job) => !errors.has(job.file)).map(({ file, ...job }) => ({ ...job, read: file })));
+    let still = 0;
+    for (const { id, file } of jobs) {
+      const result = results.get(id);
+      const kept = result !== undefined && result.status !== 'changed';
+      if (errors.has(file)) unread.add(id);
+      const drifts = cycle > 1 && !unread.has(id) && result?.after !== texts.get(id);
+      if (result) texts.set(id, result.after);
+      if (result && !kept && expected[id] !== 'changed' && !lost.has(id)) {
+        lost.add(id);
+        if (!known.includes(id)) console.error(`\n${id}: leaves the scope in cycle ${cycle}\n${result?.after.slice(0, 1500)}\n${result?.differences.map((d) => `  ${d.slice(0, 1000)}`).join('\n')}`);
+      } else if (drifts && result) {
+        lost.add(id);
+        console.error(`\n${id}: written differently from the cycle before\n${result.after.slice(0, 500)}`);
+      }
+      if (kept) still++;
+    }
+    console.log(`cycle ${cycle}: ${still} of ${cases.length} documents are the same as at the start`);
+  }
+  const problems = [
+    ['Lost or changed by Word', [...lost].filter((id) => !known.includes(id))],
+    ['Not saved by Word', [...unread]],
+    ['Kept now, to take out of expected-word.json', known.filter((id) => texts.has(id) && !unread.has(id) && !lost.has(id))],
+  ].filter(([, ids]) => ids.length);
+  for (const [what, ids] of problems) console.error(`\n${what}: ${/** @type {string[]} */ (ids).join(', ')}`);
+  if (problems.length) process.exitCode = 1;
 }
 
 // --- The declared scope and the report ------------------------------------------------------------------
@@ -265,21 +350,29 @@ if (isMainThread) {
   const [only, part, write] = [valueOf('--only'), valueOf('--part'), args.includes('--write')];
   if (part !== undefined && part !== 'text' && part !== 'diagrams') throw new Error('--part is text or diagrams');
   if (write && (only || part)) throw new Error('--write needs every case: no --only, no --part');
+  const withWord = args.includes('--word');
+  if (withWord && write) throw new Error('--write records the result without Word');
+  if (withWord && (process.platform !== 'win32' || spawnSync('reg', ['query', 'HKCR\\Word.Application\\CLSID'], { stdio: 'pipe' }).status !== 0)) {
+    console.log('test:roundtrip:word skipped: needs Windows with desktop Word.');
+    process.exit(0);
+  }
   const all = await allCases();
   const cases = all.filter((c) => (!only || c.id.includes(only)) && (!part || isDiagrams(c.id) === (part === 'diagrams')));
 
   const dir = mkdtempSync(join(tmpdir(), 'md2n-roundtrip-'));
   /** @type {Map<string, Result>} */
-  let results;
+  let results = new Map();
   try {
     // One file for the bridge, as in the npm package: about a thousand diagrams are drawn here.
     process.env.PANDOC_FILTER_CORE = join(dir, 'md2nativedocx-core.mjs');
     await bundleBridge(process.env.PANDOC_FILTER_CORE);
-    results = await runAll(cases);
+    if (withWord) await runWithWord(cases, Number(valueOf('--cycles') ?? 2), dir);
+    else results = await runAll(cases);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 
+  if (withWord) process.exit();
   const count = (/** @type {string} */ status) => [...results.values()].filter((r) => r.status === status).length;
   console.log(`${cases.length} round trips: ${count('exact')} same text, ${count('same')} same document, ${count('changed')} changed`);
   if (write) {

@@ -262,6 +262,33 @@ test('docxToMarkdown: a diagram title stays in its source alone, unless it was c
   assert.match((await docxToMarkdown(changed)).markdown, /^\*\*All orders\*\*\n\n```mermaid/);
 });
 
+// What Word 16 made of these two documents once a letter was typed at their end and they were saved (2026-12-29).
+test('docxToMarkdown: a diagram ending the document keeps its title once, its control moved into the paragraph by Word', async () => {
+  const markdown = '```mermaid\njourney\n    title My day\n    section Work\n      Make tea: 5: Me\n```\n';
+  const zip = new AdmZip(Buffer.from((await convert(markdown)).document));
+  const xml = zip.readAsText('word/document.xml');
+  const moved = xml.replace(/(<w:sdt\b[^>]*>[\s\S]*?<w:sdtContent>)(<w:p\b[^>]*>\s*<w:pPr>[\s\S]*?<\/w:pPr>)([\s\S]*?)<\/w:p>(<\/w:sdtContent><\/w:sdt>)/, '$2$1$3$4</w:p>');
+  assert.notEqual(moved, xml);
+  zip.updateFile('word/document.xml', Buffer.from(moved));
+  assert.equal((await docxToMarkdown(zip.toBuffer())).markdown, markdown);
+});
+
+test("docxToMarkdown: a line feed in a SmartArt's text, as versions before 2026-12-29 wrote it and Word saves it, is no change", async () => {
+  const markdown = '```mermaid\ntimeline\n    section 2023 Q1 <br> Release\n      One : a : b\n      Two : c\n```\n';
+  const { document } = await convert(markdown);
+  const lineBreak = 'Q1</a:t></a:r><a:br><a:rPr lang="en-US"/></a:br><a:r><a:rPr lang="en-US"/><a:t>Release';
+  const name = new AdmZip(Buffer.from(document)).getEntries().map((e) => e.entryName).find((n) => /^word\/diagrams\/data\d+\.xml$/.test(n)) ?? '';
+  for (const lineEnd of ['\n', '\r\n']) {
+    const saved = await withPart(new Uint8Array(document), name, (xml) => {
+      assert.ok(xml.includes(lineBreak));
+      return xml.replace(lineBreak, `Q1${lineEnd}Release`);
+    });
+    const { markdown: back, report } = await docxToMarkdown(saved);
+    assert.equal(back, markdown);
+    assert.equal(report.keptChanges ?? 0, 0);
+  }
+});
+
 test('docxToMarkdown: a line break written <br> keeps its words apart', async () => {
   const { document } = await convert('One<br>two.\n\n| A | B |\n|---|---|\n| three<br/>four | 5 |\n');
   const { markdown, report } = await docxToMarkdown(document);

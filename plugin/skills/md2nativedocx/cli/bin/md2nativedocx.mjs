@@ -6487,7 +6487,10 @@ function pointText(body2) {
       const run = piece[1] ?? "";
       const rPr = /<a:rPr\b[^>]*>/.exec(run)?.[0] ?? "";
       const text2 = xmlText([...run.matchAll(/<a:t>([^<]*)<\/a:t>|<a:t\/>/g)].map((t) => t[1] ?? "").join(""));
-      if (text2) tokens2.push({ text: text2, .../\sb="(1|true)"/.test(rPr) ? { bold: true } : {}, .../\si="(1|true)"/.test(rPr) ? { italic: true } : {} });
+      text2.split("\n").forEach((line2, i) => {
+        if (i > 0) tokens2.push({ break: true });
+        if (line2) tokens2.push({ text: line2, .../\sb="(1|true)"/.test(rPr) ? { bold: true } : {}, .../\si="(1|true)"/.test(rPr) ? { italic: true } : {} });
+      });
     }
   }
   return tokens2;
@@ -7529,7 +7532,7 @@ function partsFromFlatOpc(flatOpc, { allowLarge = false, limits = WORD_CONTENT_L
     const xml = /^\s*<pkg:xmlData>([\s\S]*)<\/pkg:xmlData>\s*$/.exec(body2);
     const binary = /^\s*<pkg:binaryData>([\s\S]*)<\/pkg:binaryData>\s*$/.exec(body2);
     if (xml) parts2.push({ name, contentType, data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-${xml[1]}` });
+${xml[1].replace(/\r\n?/g, "\n")}` });
     else if (binary) parts2.push({ name, contentType, data: fromBase64(binary[1], rawName) });
     else throw new WordContentRefusedError(`the part ${rawName} holds neither XML nor binary data`);
   }
@@ -7676,8 +7679,13 @@ function withDrawingPlaceholders(xml, report, diagramSource2, describe, kept) {
   return { xml: out + xml.slice(at), diagrams, drawings };
 }
 function withoutTitleAbove(before2, source) {
-  const control = Math.max(before2.lastIndexOf("<w:sdt>"), before2.lastIndexOf("<w:sdt "));
-  const start = control < 0 ? -1 : Math.max(before2.lastIndexOf("<w:p>", control), before2.lastIndexOf("<w:p ", control));
+  const paragraphAt = (from) => from < 0 ? -1 : Math.max(before2.lastIndexOf("<w:p>", from), before2.lastIndexOf("<w:p ", from));
+  let control = Math.max(before2.lastIndexOf("<w:sdt>"), before2.lastIndexOf("<w:sdt "));
+  let start = paragraphAt(control);
+  if (start >= 0 && !before2.slice(start, control).includes("</w:p>")) {
+    control = start;
+    start = paragraphAt(control - 1);
+  }
   if (start < 0) return before2;
   const paragraph = before2.slice(start, control);
   if (!/<\/w:p>\s*$/.test(paragraph) || !/<w:keepNext\s*\/>/.test(paragraph) || !/<w:b\s*\/>/.test(paragraph)) return before2;
@@ -30547,8 +30555,11 @@ function textLines(text2) {
   for (const token of text2) {
     if ("break" in token)
       lines5.push("");
-    else
-      lines5[lines5.length - 1] += token.text;
+    else {
+      const [first2 = "", ...rest] = token.text.split("\n");
+      lines5[lines5.length - 1] += first2;
+      lines5.push(...rest);
+    }
   }
   return lines5;
 }
@@ -30566,10 +30577,8 @@ function paragraphRunsXml(text2, rPrAttrs = "", color) {
   return text2.map((token) => {
     if ("break" in token)
       return `<a:br>${rPr("")}</a:br>`;
-    if (token.text === "")
-      return "";
     const style3 = `${token.bold ? ' b="1"' : ""}${token.italic ? ' i="1"' : ""}`;
-    return `<a:r>${rPr(style3)}<a:t>${escapeXml3(token.text)}</a:t></a:r>`;
+    return token.text.split("\n").map((line2) => line2 === "" ? "" : `<a:r>${rPr(style3)}<a:t>${escapeXml3(line2)}</a:t></a:r>`).join(`<a:br>${rPr("")}</a:br>`);
   }).join("");
 }
 function pointTextXml(text2, fill) {
