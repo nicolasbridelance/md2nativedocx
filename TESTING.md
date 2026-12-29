@@ -273,7 +273,7 @@ one part alone; the three can run side by side. It fails when:
   ask for a `.docx` alone, in its own panel;
 - **header**: the logo, the name, GitHub and the language are not on one line, on any page;
 - **zoom**: any page of the seven languages scrolls sideways at 640 px shown at scale 2 (200 %) or at
-  320 px (400 %, WCAG 1.4.10); the failure names the element that reaches past the page;
+  320 px (400 %, WCAG 1.4.10), or in a window of 1200 px; the failure names the element that reaches past the page;
 - **screen reader**: the browser's accessibility tree (what NVDA is given) of any page has no language,
   not exactly one `h1`, no `main` landmark, a control or image without a name; on the home page (its
   converter unfolded, as its button does: folded, it is rightly out of the tree), the

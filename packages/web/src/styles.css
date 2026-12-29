@@ -1045,6 +1045,12 @@ button {
   white-space: pre;
 }
 
+/* The page's margin is all there is beside the frame: turned, a stamp's box is 9 px wider than itself on each side. */
+@media (max-width: 1280px) {
+  .stamp { right: -6px; }
+  [dir="rtl"] .stamp { right: auto; left: -6px; }
+}
+
 @media (max-width: 860px) {
   /* One under the other: the Markdown, the arrow pointing down, the result. */
   .frame { grid-template-columns: minmax(0, 1fr); }

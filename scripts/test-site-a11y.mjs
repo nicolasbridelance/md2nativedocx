@@ -116,8 +116,8 @@ async function main() {
         return results.flat();
       };
 
-      console.log('zoom 200 % and 320 px, every page');
-      for (const [width, scale, label] of [[640, 2, '200 %'], [320, 1, '320 px']]) {
+      console.log('zoom 200 %, 320 px and a window of 1200 px, every page');
+      for (const [width, scale, label] of [[640, 2, '200 %'], [320, 1, '320 px'], [1200, 1, '1200 px']]) {
         for (const tab of tabs) await tab.send('Emulation.setDeviceMetricsOverride', { width: Number(width), height: 800, deviceScaleFactor: Number(scale), mobile: false });
         const wide = await everyPage(async (tab, page) => {
           const extra = await tab.eval('document.documentElement.scrollWidth - document.documentElement.clientWidth');
