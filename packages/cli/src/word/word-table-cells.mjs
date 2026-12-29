@@ -17,15 +17,18 @@
  *
  * The merge of Word's edits (ADR 0015) needs to know where the parts were, to put them back in a grid table: with
  * `marks`, {@link CELL_BREAK} stands before each separator, {@link CELL_ITEM} before each item of a bullet list, and
- * {@link CELL_SPAN} at the start of a cell that covers several, which no pipe table can say.
+ * {@link CELL_SPAN} at the start of a cell that covers several, which no pipe table can say, followed by a
+ * {@link CELL_WIDE} for each column more and a {@link CELL_TALL} for each row more.
  */
 
 import { plainText } from './word-inlines.mjs';
 
-/** Three of Unicode's noncharacters, kept for a program's own use: no text has them. */
+/** Some of Unicode's noncharacters, kept for a program's own use: no text has them. */
 export const CELL_BREAK = '\ufdd0';
 export const CELL_ITEM = '\ufdd1';
 export const CELL_SPAN = '\ufdd2';
+export const CELL_WIDE = '\ufdd3';
+export const CELL_TALL = '\ufdd4';
 
 /** Between two parts of a cell. The writer is `gfm-raw_html`: only a raw text of its own format goes through. */
 const LINE_BREAK = Object.freeze({ t: 'RawInline', c: ['gfm', '<br>'] });
@@ -181,7 +184,7 @@ export function withSingleLineCells(node, report, marks = false) {
           changed ||= more;
           cell[4] = line.length ? [{ t: 'Plain', c: line }] : [];
         }
-        if (marks && (cell[2] > 1 || cell[3] > 1)) cell[4] = [{ t: 'Plain', c: [str(CELL_SPAN), ...(cell[4][0]?.c ?? [])] }];
+        if (marks && (cell[2] > 1 || cell[3] > 1)) cell[4] = [{ t: 'Plain', c: [str(CELL_SPAN + CELL_WIDE.repeat(cell[3] - 1) + CELL_TALL.repeat(cell[2] - 1)), ...(cell[4][0]?.c ?? [])] }];
       }
     }
     if (changed) {

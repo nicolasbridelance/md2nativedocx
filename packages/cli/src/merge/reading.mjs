@@ -3,7 +3,7 @@
  * blocks whose spelling does not depend on the rest of the document, footnotes apart, drawings as tokens.
  */
 
-import { CELL_BREAK, CELL_ITEM, CELL_SPAN } from '../word/word-table-cells.mjs';
+import { CELL_BREAK, CELL_ITEM, CELL_SPAN, CELL_TALL, CELL_WIDE } from '../word/word-table-cells.mjs';
 import { frontMatterOf, markdownBlocks } from './markdown-blocks.mjs';
 
 /**
@@ -57,7 +57,7 @@ export function captionUnder(caption, label) {
   return caption === undefined && label === undefined ? '' : `\n\n: ${caption ?? ''}${label ? ` {#${label}}` : ''}`;
 }
 
-const CELL_MARKS = new RegExp(`[${CELL_BREAK}${CELL_ITEM}${CELL_SPAN}]`, 'g');
+const CELL_MARKS = new RegExp(`[${CELL_BREAK}${CELL_ITEM}${CELL_SPAN}${CELL_WIDE}${CELL_TALL}]`, 'g');
 
 /** @param {{ markdown: string, drawings?: MergeDrawing[], report?: { headersLeft?: number } }} read @returns {Reading} */
 export function readingOf({ markdown, drawings = [], report }) {

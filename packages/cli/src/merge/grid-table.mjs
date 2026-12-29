@@ -4,8 +4,14 @@
  * after it, and Pandoc no longer sees a table. So a table is taken apart into cells, and only what changed is drawn
  * again: the rows of the cells edited, and every line only when a column has to be wider.
  *
- * A table with merged cells is not taken apart ({@link gridTables} says so): it is reported, not merged.
+ * A table with merged cells is read and drawn by `span-table.mjs`, into the same rows of cells. One whose borders make no
+ * table is not taken apart ({@link gridTables} says so): it is reported, not merged.
  */
+
+import { parseSpans } from './span-table.mjs';
+
+/** What takes no column: accents typed apart, joiners. */
+export const ZERO_WIDTH = /[\p{M}​-‍⁠]/u;
 
 const BORDER = /^\+(?:[-=:]+\+)+$/;
 /** A line that begins so is something else than the rest of a paragraph. */
@@ -22,14 +28,16 @@ const OPENS_BLOCK = /^(?:[-+*#>|:~`=]|\(?[\w#@]{1,4}[.)](?:\s|$))/;
  * @property {string[]} lines Its lines, without the prefix.
  * @property {number[]} widths Each column's, its spaces included.
  * @property {boolean} header Whether its first row is a header.
+ * @property {number} [headerRows] How many, for a table with merged cells.
  * @property {Row[]} rows
+ * @property {import('./span-table.mjs').Span[]} [spans] Its merged cells, in order: each one's text is at its first place.
  */
 
 /** The columns a text takes, as Pandoc counts them: two for a wide East Asian character or an emoji. @param {string} text */
 export function displayWidth(text) {
   let width = 0;
   for (const c of text) {
-    if (/[\p{M}​-‍⁠]/u.test(c)) continue;
+    if (ZERO_WIDTH.test(c)) continue;
     width += /[ᄀ-ᅟ⺀-〾ぁ-꓏가-힣豈-﫿︰-﹯＀-｠￠-￦]|\p{Emoji_Presentation}|[\u{20000}-\u{3fffd}]/u.test(c) ? 2 : 1;
   }
   return width;
@@ -91,7 +99,7 @@ function parse(lines) {
 /**
  * The grid tables of a text, code blocks apart.
  * @param {string} text
- * @returns {{ grids: Grid[], irregular: boolean }} `irregular`: one of them has merged cells, or borders out of line.
+ * @returns {{ grids: Grid[], irregular: boolean }} `irregular`: one of them has borders out of line.
  */
 export function gridTables(text) {
   const lines = text.split('\n');
@@ -113,7 +121,7 @@ export function gridTables(text) {
       own.push(lines[j].slice(lead.length).trimEnd());
       end += lines[j].length + 1;
     }
-    const table = parse(own);
+    const table = parse(own) ?? parseSpans(own);
     if (table) grids.push({ start: offset + lead.length, end: end - 1, prefix: lead, lines: own, ...table });
     else irregular = true;
     offset = end - lines[j - 1].length - 1;
@@ -127,7 +135,7 @@ export function gridTables(text) {
  * word) stays, and makes the column wider.
  * @param {string} text @param {number} width
  */
-function wrapped(text, width) {
+export function wrapped(text, width) {
   let fence = '';
   return text
     .split('\n')
@@ -154,7 +162,7 @@ function wrapped(text, width) {
 }
 
 /** The widest a column added in Word begins: a longer text is wrapped. @param {Grid} grid */
-const usualWidth = (grid) => Math.round(grid.widths.reduce((sum, w) => sum + w, 0) / grid.widths.length);
+export const usualWidth = (grid) => Math.round(grid.widths.reduce((sum, w) => sum + w, 0) / grid.widths.length);
 
 /**
  * The table with some of its cells changed, its other lines as they were.

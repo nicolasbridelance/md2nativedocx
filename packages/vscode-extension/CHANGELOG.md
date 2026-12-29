@@ -13,6 +13,9 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   endnote, a field such as a date, an embedded object. Until now each was replaced by its text, or left out, without a word.
   *Paste Word as Markdown* says it of merged cells and endnotes.
 
+- **Merging Word's edits takes tables with merged cells**: a text changed, a row or a column added or deleted, and cells merged or
+  split in Word now come back in a grid table (`+---+---+`). Such a table used to be kept as it was, with a warning.
+
 ### Fixed
 - **`©`, `™`, `☐` or `✔` stay the characters you typed**: the export added an invisible one that made them colour emojis, and that came
   back in the Markdown.

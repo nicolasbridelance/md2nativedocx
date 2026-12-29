@@ -95,10 +95,19 @@ Un texte d'en-tête ou de pied, ou un numéro de page, changé dans Word est rep
 ligne ; sinon (textes à gauche et à droite, logo, plusieurs lignes) il est signalé. Un en-tête que le Markdown ne demande pas est
 signalé, pas ajouté : il peut venir du modèle ou d'un réglage, que la fusion ne connaît pas.
 
+## Fait : les cellules fusionnées (2026-12-29)
+
+`span-table.mjs` lit un tableau à grille aux cellules fusionnées en suivant ses bordures, et le rend sous la même forme que les
+autres : le texte d'une cellule fusionnée est à sa première place, les places qu'elle couvre sont vides. Le lecteur marque, pour la
+fusion seulement, combien de colonnes et de lignes chaque cellule couvre. Le tableau prend la forme qu'il a dans Word : texte
+retouché, ligne ou colonne ajoutée ou supprimée, cellules fusionnées ou scindées, y compris dans un tableau qui n'en avait pas.
+Vérifié dans Word 16 (texte d'une cellule fusionnée, ligne insérée, cellules fusionnées en largeur et en hauteur). Gardés tels quels
+et signalés : une cellule fusionnée entre l'en-tête et le corps, des bordures qui ne s'alignent pas.
+
 ## Limites connues
 
-- Un tableau aux cellules fusionnées est gardé tel quel et signalé. Un tableau tracé avec des espaces (*simple*, *multiline*) est
-  fusionné comme un texte : ce qui n'y tient pas est signalé.
+- Des cellules fusionnées dans Word dans un tableau à barres sont signalées : cette écriture n'en a pas, seul leur texte est repris.
+- Un tableau tracé avec des espaces (*simple*, *multiline*) est fusionné comme un texte : ce qui n'y tient pas est signalé.
 - Une boîte déplacée dans un autre sous-graphe est signalée : la géométrie ne dit pas si c'était voulu.
 - Un diagramme qui n'est pas un flowchart mais dessiné en SmartArt (carte mentale, classes) ne reçoit que les textes renommés.
 

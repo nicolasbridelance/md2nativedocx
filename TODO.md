@@ -45,7 +45,8 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
 - [ ] **Au collage, dire aussi les champs et les cases à cocher** : le HTML de Word les marque autrement que le `.docx`.
 - [ ] **`--check` dans le volet et VS Code**.
 - [ ] **`--check` sur davantage de documents Word réels**, que le projet n'a pas écrits : deux seulement aujourd'hui.
-- [ ] **Fusion** : tableaux aux cellules fusionnées ; identité stable pour séquence, classes, états et ER.
+- [x] **Fusion des tableaux aux cellules fusionnées** (2026-12-29) : `span-table.mjs`, vérifié dans le vrai Word (ADR 0015).
+- [ ] **Fusion : identité stable** pour séquence, classes, états et ER.
 - [ ] **Interfaces figées par écrit** : options de la CLI, réglages de VS Code, `convert()`, API de `core`, forme de la source gardée.
 - [ ] **Word sur Mac et sur le web** : le même essai, pour les faire entrer dans la garantie.
 
@@ -1542,4 +1543,4 @@ VS Code et le site.
       (publié le 2026-12-13). Diagrammes et textes des tableaux à grille :
       faits et publiés le 2026-12-13 (cli 0.17.0, extension 0.24.0). Colonnes ajoutées, supprimées ou déplacées, et tableaux
       à barres fusionnés par cellule : faits le 2026-12-13 (cli 0.18.0, extension 0.25.0). Reste, signalés : tableaux aux
-      cellules fusionnées, tableaux tracés avec des espaces (*simple*, *multiline*).
+      tableaux tracés avec des espaces (*simple*, *multiline*).

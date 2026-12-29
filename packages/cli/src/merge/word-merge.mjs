@@ -19,7 +19,7 @@ import { diagramFences, frontMatterOf, markdownBlocks } from './markdown-blocks.
 import { gridTables } from './grid-table.mjs';
 import { pipeSources } from './pipe-table.mjs';
 import { mergeTable, pipeTables, tableFences, tableOf, tableText } from './table-merge.mjs';
-import { CELL_SPAN } from '../word/word-table-cells.mjs';
+import { CELL_SPAN, CELL_TALL, CELL_WIDE } from '../word/word-table-cells.mjs';
 import { captionUnder, comparable, readingOf, renamed } from './reading.mjs';
 import { RICH, diff, mergeText, pairInPlace, pairTexts } from './text-merge.mjs';
 
@@ -330,7 +330,7 @@ export async function mergeWordEdits(original, edited, options = {}) {
   /** @type {Map<string, TableMerge>} */
   const tables = new Map();
   const tableToken = freshWord('MDNDXTABLE', [text, word.markdown]);
-  /** @type {Set<number>} Units with a grid table that cannot be taken apart (merged cells). */
+  /** @type {Set<number>} Units with a grid table that cannot be taken apart. */
   const irregular = new Set();
   const masked = units.map((unit, u) => {
     const own = text.slice(unit.start, unit.end);
@@ -469,16 +469,20 @@ export async function mergeWordEdits(original, edited, options = {}) {
     if (last >= 0 && last < units.length && next < b.length && unitOf[pairs[next]] === last) inside[last].push(j);
     else after.set(last, [...(after.get(last) ?? []), j]);
   }
-  /** How many cells cover several, in these blocks. @param {Reading} reading @param {number[]} blocks */
-  const spansIn = (reading, blocks) => blocks.reduce((n, j) => n + reading.cells[j].split(CELL_SPAN).length - 1, 0);
+  const spanMark = new RegExp(`${CELL_SPAN}${CELL_WIDE}*${CELL_TALL}*`, 'g');
+  /** The marks of the cells that cover several, in these blocks. @param {Reading} reading @param {number[]} blocks */
+  const spansIn = (reading, blocks) => blocks.flatMap((j) => reading.cells[j].match(spanMark) ?? []).join('');
   /** @type {Array<{ start: number, end: number, text: string }>} */
   const edits = [];
   units.forEach((unit, u) => {
     const is = inside[u];
-    if (is.length > 0 && spansIn(base, unit.base) !== spansIn(theirs, is)) {
-      warnings.push({ line: unit.line + 1, message: 'cells of this table were merged or split in Word: only their text is merged, their shape is the one of the Markdown' });
+    const own = [...masked[u].matchAll(new RegExp(`${tableToken}\\d+Z`, 'g'))].map((m) => m[0]);
+    const reshaped = is.length > 0 && spansIn(base, unit.base) !== spansIn(theirs, is);
+    // A grid table takes the shape it has in Word.
+    if (reshaped && own.length === 0) {
+      warnings.push({ line: unit.line + 1, message: 'cells of this table were merged or split in Word: only their text is merged, a table written with pipes has no merged cells' });
     }
-    const same = is.length === unit.base.length && is.every((j, i) => b[j] === a[unit.base[i]]);
+    const same = !(reshaped && own.length > 0) && is.length === unit.base.length && is.every((j, i) => b[j] === a[unit.base[i]]);
     if (unit.base.length === 0) return;
     if (is.length === 0) {
       const own = text.slice(unit.start, unit.end);
@@ -494,7 +498,6 @@ export async function mergeWordEdits(original, edited, options = {}) {
       return;
     }
     const [was, now] = [unit.base.map((j) => a[j]).join('\n\n'), is.map((j) => b[j]).join('\n\n')];
-    const own = [...masked[u].matchAll(new RegExp(`${tableToken}\\d+Z`, 'g'))].map((m) => m[0]);
     /**
      * The block with its tables merged, and what is around them, a caption: there, each table is one word.
      * @param {string} around The author's text. @param {string[]} names Its tables' words.
@@ -522,7 +525,7 @@ export async function mergeWordEdits(original, edited, options = {}) {
         edits.push({ start: unit.start, end: unit.end, text: unmasked(masked[u]) });
         warnings.push({ line: unit.line + 1, message });
       };
-      if (irregular.has(u)) return kept('a table with merged cells was changed in Word and is kept as it was');
+      if (irregular.has(u)) return kept('a table whose borders do not line up was changed in Word and is kept as it was');
       const sides = [unit.base.map((j) => renamed(base.cells[j], inBaseNames)), is.map((j) => renamed(theirs.cells[j], inTheirNames))].map((blocks) => {
         const whole = blocks.join('\n\n');
         return { whole, found: pipeTables(whole) };
@@ -530,7 +533,7 @@ export async function mergeWordEdits(original, edited, options = {}) {
       const results = sides.every((s) => s.found.length === own.length)
         ? own.map((name, i) => mergeTable(/** @type {TableMerge} */ (tables.get(name)), sides[0].found[i], sides[1].found[i], token))
         : [null];
-      if (results.includes(null)) return kept('a table whose header was deleted in Word, or all its columns replaced, is kept as it was');
+      if (results.includes(null)) return kept('a table whose header was deleted in Word, merged with a row under it, or all its columns replaced, is kept as it was');
       writeTables(masked[u], own, sides, results);
       return;
     }
@@ -567,7 +570,7 @@ export async function mergeWordEdits(original, edited, options = {}) {
     const written = added.map((j) => {
       // Moved, not new: the author's own text for it.
       const moved = units.findIndex((unit) => unit.base.length > 0 && unit.base.map((i) => a[i]).join('\n\n') === b[j]);
-      if (moved < 0 && spansIn(theirs, [j]) > 0) warnings.push({ message: `a table added in Word has merged cells, separate in the Markdown: ${excerpt(b[j])}` });
+      if (moved < 0 && spansIn(theirs, [j])) warnings.push({ message: `a table added in Word has merged cells, separate in the Markdown: ${excerpt(b[j])}` });
       const out = unmasked(moved >= 0 ? masked[moved] : b[j]).replace(/ ?\{#(?:fig|tbl):md2n-\d+\}/g, '');
       if (/\[(?:image|drawing)(?::[^\]]*)?\]/.test(out) && moved < 0) warnings.push({ message: `a picture or drawing added in Word is only named in the Markdown: ${excerpt(out)}` });
       return out;

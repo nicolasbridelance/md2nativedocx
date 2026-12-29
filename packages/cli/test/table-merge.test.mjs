@@ -41,12 +41,12 @@ function around_(xml, text, tag) {
   return [Math.max(xml.lastIndexOf(`<${tag}>`, at), xml.lastIndexOf(`<${tag} `, at)), xml.indexOf(`</${tag}>`, at) + tag.length + 3];
 }
 
-test('gridTables: taken apart and written back the same; merged cells said, code left alone', () => {
+test('gridTables: taken apart and written back the same; borders out of line said, code left alone', () => {
   const [grid] = gridTables(around(TABLE)).grids;
   assert.equal(grid.header, true);
   assert.equal(grid.rows[1].cells[0].text, 'Le premier cas, qui\nest le plus simple.\n\nSecond paragraphe.');
   assert.equal(writeGrid(grid, grid.rows.map((r, from) => ({ from, cells: r.cells.map((c) => c.text) }))).text, TABLE);
-  assert.deepEqual(gridTables('+---+---+\n| a | b |\n+---+---+\n| c     |\n+-------+'), { grids: [], irregular: true });
+  assert.deepEqual(gridTables('+---+---+\n| a | b |\n+---+---+\n| c   |\n+-------+'), { grids: [], irregular: true });
   assert.deepEqual(gridTables(`~~~\n${TABLE}\n~~~`), { grids: [], irregular: false });
   assert.equal(displayWidth('é中é'), 4);
 });
@@ -123,10 +123,11 @@ test('mergeWordEdits: what cannot be merged in a table is reported with its line
   assert.equal(unread.markdown, sequence);
   assert.deepEqual(unread.warnings.map((w) => w.line), [6]);
 
-  const spans = around('+-------+-------+\n| un    | deux  |\n+-------+-------+\n| trois quatre  |\n+---------------+');
-  const kept = await merged(spans, (xml) => xml.replace('deux', 'dix mille'));
-  assert.equal(kept.markdown, spans);
-  assert.match(kept.warnings[0].message, /merged cells/);
+  // The first line is two columns too long: Pandoc still reads a table, not the one drawn.
+  const crooked = around('+-------+-------+\n| un      | deux  |\n+-------+-------+\n| trois | quatre |\n+-------+-------+');
+  const kept = await merged(crooked, (xml) => xml.replace('quatre', 'dix mille'));
+  assert.equal(kept.markdown, crooked);
+  assert.match(kept.warnings[0].message, /borders do not line up/);
 
   // Moved by hand elsewhere and rewritten: taken for a new table, whose diagram has no place in a pipe table's row.
   const moved = await merged(around(TABLE), (xml) => {
@@ -219,9 +220,11 @@ test('mergeWordEdits: a table whose columns were all replaced is kept, and said'
   }
 });
 
-test('mergeWordEdits: cells merged in Word are said, even when no text changed', async () => {
+test('mergeWordEdits: cells merged in Word are said for a pipe table, and merged in a grid, even when no text changed', async () => {
   for (const table of [TABLE, PIPES]) {
-    const { warnings } = await merged(noted(table), inRows((cells, r) => (r === 2 ? [cells[0].replace(/<w:tcPr ?\/>|<w:tcPr>/, (t) => `<w:tcPr><w:gridSpan w:val="2"/>${t.endsWith('/>') ? '</w:tcPr>' : ''}`), ...cells.slice(2)] : cells)));
-    assert.ok(warnings.some((w) => w.line === 3 && /merged or split/.test(w.message)), JSON.stringify(warnings));
+    const { markdown, warnings } = await merged(noted(table), inRows((cells, r) => (r === 2 ? [cells[0].replace(/<w:tcPr ?\/>|<w:tcPr>/, (t) => `<w:tcPr><w:gridSpan w:val="2"/>${t.endsWith('/>') ? '</w:tcPr>' : ''}`), ...cells.slice(2)] : cells)));
+    const said = warnings.some((w) => w.line === 3 && /merged or split/.test(w.message));
+    assert.equal(said, table === PIPES, JSON.stringify(warnings));
+    if (table === TABLE) assert.match(markdown, /\n\| Autre ligne {43}\|\n\+-{55}\+\n/);
   }
 });
