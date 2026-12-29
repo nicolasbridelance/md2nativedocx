@@ -18,22 +18,29 @@ try {
   $word.DisplayAlerts = 0
   $word.AutomationSecurity = 3
   foreach ($path in [IO.File]::ReadAllLines($List)) {
-    $message = $null
-    $doc = $null
-    try {
-      # Not read-only, not in the recent files, no conversion asked.
-      $doc = $word.Documents.Open($path, $false, $false, $false)
-      $doc.TrackRevisions = $false
-      $end = $doc.Content.End - 1
-      $doc.Range($end, $end).InsertAfter('x')
-      [void]$doc.Range($end, $end + 1).Delete()
-      $doc.Saved = $false
-      # Word's own swap of files is sometimes refused for an instant (a virus scanner reading the new one).
-      for ($try = 1; ; $try++) {
-        try { $doc.Save(); break } catch { if ($try -ge 5) { throw }; Start-Sleep -Milliseconds (300 * $try) }
+    # Word swaps two files to save, which is refused while anything else (a virus scanner) reads one of them, and stays
+    # refused for that open document: each try is a new copy, opened anew. Not SaveAs2, which rewrites relative links.
+    for ($try = 1; $try -le 5; $try++) {
+      $message = $null
+      $doc = $null
+      $copy = "$path.$try.docx"
+      try {
+        [IO.File]::Copy($path, $copy, $true)
+        # Not read-only, not in the recent files, no conversion asked.
+        $doc = $word.Documents.Open($copy, $false, $false, $false)
+        $doc.TrackRevisions = $false
+        $end = $doc.Content.End - 1
+        $doc.Range($end, $end).InsertAfter('x')
+        [void]$doc.Range($end, $end + 1).Delete()
+        $doc.Saved = $false
+        $doc.Save()
+      } catch { $message = $_.Exception.Message }
+      if ($doc) { $doc.Close([ref]0) }
+      if (-not $message) {
+        try { [IO.File]::Copy($copy, $path, $true); break } catch { $message = $_.Exception.Message }
       }
-    } catch { $message = $_.Exception.Message }
-    if ($doc) { $doc.Close([ref]0) }
+      Start-Sleep -Milliseconds (300 * $try)
+    }
     [Console]::Out.WriteLine((@{ path = $path; error = $message } | ConvertTo-Json -Compress))
   }
 } finally {
