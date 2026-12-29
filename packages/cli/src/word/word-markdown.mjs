@@ -47,6 +47,7 @@
 
 import { bodyParagraphTexts } from './word-paragraphs.mjs';
 import { withTableOfContentsAsList, withoutTableOfContents, withoutTablesOfFigures } from './word-toc.mjs';
+import { withDroppedFormatting } from './word-emphasis.mjs';
 import { frontMatterFromPackage, withoutAbstractTitle } from './word-front-matter.mjs';
 import { withPageBreakMarkers, withPageBreaks } from './word-page-breaks.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
@@ -744,12 +745,18 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   let nestingPrefix = '';
   let listPrefix = '';
   let pagePrefix = '';
+  const textOf = (/** @type {string} */ name) => {
+    const data = given.find((part) => part.name === name)?.data;
+    return typeof data === 'string' ? data : '';
+  };
   // Tables of figures first: they are `TOC` fields too, and come back as `lof`/`lot`, not as a list of links.
   const figureLists = withoutTablesOfFigures(given);
   const abstract = withoutAbstractTitle(figureLists.parts, options.textLanguage);
   const parts = (options.merge ? withoutTableOfContents(abstract.parts) : withTableOfContentsAsList(abstract.parts)).map((p) => {
     if (p.name !== 'word/document.xml' || typeof p.data !== 'string') return p;
-    const placed = withDrawingPlaceholders(withoutSpareSelectors(p.data), report, diagramsOf.source, options.merge ? diagramsOf.describe : undefined, options.kept);
+    // For the merge too, or bold Word dropped from a heading would pass for bold someone took out.
+    const formatted = withDroppedFormatting(p.data, textOf('word/styles.xml'));
+    const placed = withDrawingPlaceholders(withoutSpareSelectors(formatted), report, diagramsOf.source, options.merge ? diagramsOf.describe : undefined, options.kept);
     diagrams = placed.diagrams;
     drawings = placed.drawings;
     const marked = withCalloutMarkers(options.pictures ? withoutSvgTwins(placed.xml) : placed.xml);
@@ -764,10 +771,6 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     }
     const code = withCodeMarkers(marked.xml);
     codePrefix = code.prefix;
-    const textOf = (/** @type {string} */ name) => {
-      const data = given.find((part) => part.name === name)?.data;
-      return typeof data === 'string' ? data : '';
-    };
     const styles = textOf('word/styles.xml');
     const lists = withListMarkers(code.xml, styles, textOf('word/numbering.xml'));
     listPrefix = lists.prefix;

@@ -10,6 +10,17 @@
 | a | b | 1 |
 | c | d | 20 |
 
+<!-- case: table-header-formatted -->
+| **Bold** *slanted* | Plain |
+|---|---|
+| a | b |
+
+<!-- case: table-left-empty-header -->
+|  | Right |
+|:---|---:|
+| **a** | 1 |
+| b | 20 |
+
 <!-- case: table-formatting -->
 | Item | Note |
 |---|---|

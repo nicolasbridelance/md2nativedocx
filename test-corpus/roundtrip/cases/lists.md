@@ -172,6 +172,11 @@ b. Second.
 
 2. Second.
 
+<!-- case: definition-list-formatted -->
+A **bold** term
+
+:   Its *definition*.
+
 <!-- case: definition-list -->
 Term
 

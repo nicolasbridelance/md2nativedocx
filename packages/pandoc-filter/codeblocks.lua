@@ -20,6 +20,12 @@
 -- Word, a paragraph style: it holds neither another quotation nor a list, code, a table or a drawing. `<n>` is how many
 -- list items the block is in. A quotation of plain paragraphs, which its style says well enough, gets no bookmark.
 --
+-- The third and fourth kinds, read back by word-emphasis.mjs (same rule), for what Word drops when it saves because the
+-- style already says it: bold in a bold heading, italic in an italic caption, a column aligned left.
+--
+--   _md2nEmph_<8 hexadecimal digits>_<b|i>    bold or italic text, where a style may be bold or italic
+--   _md2nLeft_<8 hexadecimal digits>          in the first cell of a column aligned left (`:---`)
+--
 -- One filter for every channel: md2nativedocx.lua runs it in the CLI (and so the VS Code extension and the MCP server),
 -- and the browser converter hands this very file to pandoc.wasm when it writes a .docx. After the diagrams are drawn.
 --
@@ -113,10 +119,112 @@ local function nested(blocks, depth, quoted, keep)
   return out
 end
 
+local EMPHASIS_ID_BASE = 600000
+local emphasis_count = 0
+
+-- The two ends of a bookmark named `_md2n<kind>_<digits><suffix>`.
+local function emphasis_ends(kind, text, suffix)
+  emphasis_count = emphasis_count + 1
+  local id = EMPHASIS_ID_BASE + emphasis_count
+  local digits = pandoc.utils.sha1(emphasis_count .. '\n' .. text):sub(1, 8)
+  return pandoc.RawInline('openxml', '<w:bookmarkStart w:id="' .. id .. '" w:name="_md2n' .. kind .. '_' .. digits .. suffix .. '"/>'),
+    pandoc.RawInline('openxml', '<w:bookmarkEnd w:id="' .. id .. '"/>')
+end
+
+local function emphasised(letter)
+  return function(inline)
+    local first, last = emphasis_ends('Emph', pandoc.utils.stringify(inline), '_' .. letter)
+    return { first, inline, last }
+  end
+end
+
+local EMPHASIS = { Strong = emphasised('b'), Emph = emphasised('i') }
+
+-- Marks the first cell of each column aligned left. A cell that starts with a list or a table has no line for it.
+local function mark_left_columns(tbl)
+  local row = tbl.head.rows[1] or (tbl.bodies[1] and tbl.bodies[1].body[1])
+  if not row then return end
+  local column = 1
+  for _, cell in ipairs(row.cells) do
+    local spec = tbl.colspecs[column]
+    if spec and spec[1] == 'AlignLeft' then
+      local contents = cell.contents
+      if #contents == 0 then contents = pandoc.Blocks({ pandoc.Plain({}) }) end
+      if contents[1].t == 'Plain' or contents[1].t == 'Para' then
+        local first, last = emphasis_ends('Left', tostring(column), '')
+        contents[1].content:insert(1, last)
+        contents[1].content:insert(1, first)
+        cell.contents = contents
+      end
+    end
+    column = column + cell.col_span
+  end
+end
+
+-- Where a style may be bold or italic: titles, captions, defined terms, a table's header row, quotations. Elsewhere
+-- text is of no style of its own, and Word keeps what is written.
+local TITLES = { 'title', 'subtitle', 'author', 'date' }
+local STYLED_DIVS = { ['Image Caption'] = true, ['Table Caption'] = true, ['Callout Title'] = true }
+local styled_places
+styled_places = {
+  traverse = 'topdown',
+  Header = function(header)
+    header.content = header.content:walk(EMPHASIS)
+    return header, false
+  end,
+  BlockQuote = function(quote)
+    quote.content = quote.content:walk(EMPHASIS)
+    return quote, false
+  end,
+  Div = function(div)
+    if not STYLED_DIVS[div.attributes['custom-style'] or ''] then return nil end
+    div.content = div.content:walk(EMPHASIS)
+    return div, false
+  end,
+  DefinitionList = function(list)
+    local items = list.content
+    for _, item in ipairs(items) do
+      item[1] = pandoc.Inlines(item[1]):walk(EMPHASIS)
+      for i, definition in ipairs(item[2]) do item[2][i] = pandoc.Blocks(definition):walk(styled_places) end
+    end
+    list.content = items
+    return list, false
+  end,
+  Figure = function(figure)
+    figure.caption.long = figure.caption.long:walk(EMPHASIS)
+    return figure
+  end,
+  Table = function(tbl)
+    tbl.caption.long = tbl.caption.long:walk(EMPHASIS)
+    local function each_cell(rows, filter)
+      for _, row in ipairs(rows) do
+        for _, cell in ipairs(row.cells) do cell.contents = cell.contents:walk(filter) end
+      end
+    end
+    each_cell(tbl.head.rows, EMPHASIS)
+    for _, body in ipairs(tbl.bodies) do
+      each_cell(body.head, styled_places)
+      each_cell(body.body, styled_places)
+    end
+    mark_left_columns(tbl)
+    return tbl, false
+  end,
+}
+
 return {
   {
     Pandoc = function(doc)
-      doc.blocks = nested(doc.blocks, 0, false, false)
+      doc.blocks = nested(doc.blocks, 0, false, false):walk(styled_places)
+      for _, key in ipairs(TITLES) do
+        local value = doc.meta[key]
+        if pandoc.utils.type(value) == 'Inlines' then doc.meta[key] = value:walk(EMPHASIS)
+        elseif pandoc.utils.type(value) == 'List' then
+          for i, one in ipairs(value) do
+            if pandoc.utils.type(one) == 'Inlines' then value[i] = one:walk(EMPHASIS) end
+          end
+          doc.meta[key] = value
+        end
+      end
       return doc
     end,
   },

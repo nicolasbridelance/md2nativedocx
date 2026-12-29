@@ -4,13 +4,13 @@ Written by `npm run test:roundtrip -- --write`; do not edit. What the columns me
 
 | Group | Same text | Same document, written another way | Changed |
 |---|---:|---:|---:|
-| added-by-md2nativedocx | 7 | 7 | 3 |
+| added-by-md2nativedocx | 8 | 7 | 3 |
 | code-math | 8 | 9 | 0 |
-| document | 15 | 0 | 4 |
-| headings | 5 | 1 | 2 |
+| document | 16 | 0 | 4 |
+| headings | 6 | 1 | 2 |
 | links-notes-pictures | 9 | 3 | 0 |
-| lists | 5 | 28 | 1 |
-| tables | 0 | 13 | 1 |
+| lists | 5 | 29 | 1 |
+| tables | 0 | 15 | 1 |
 | text | 27 | 12 | 2 |
 | documents | 0 | 2 | 1 |
 | site | 21 | 21 | 0 |
@@ -21,13 +21,13 @@ Written by `npm run test:roundtrip -- --write`; do not edit. What the columns me
 
 Each of these comes back as the same document, and CI fails if one no longer does.
 
-- **added-by-md2nativedocx**: callout-note, callout-all-github, callout-paragraphs-and-list, critic-insertion, critic-deletion, critic-substitution, critic-comment, critic-highlight-comment, figure-diagram-caption, table-caption-numbered, diagram-flowchart, diagram-between-paragraphs, diagram-plantuml, diagram-in-list
+- **added-by-md2nativedocx**: callout-note, callout-all-github, callout-paragraphs-and-list, critic-insertion, critic-deletion, critic-substitution, critic-comment, critic-highlight-comment, figure-diagram-caption, figure-diagram-caption-formatted, table-caption-numbered, diagram-flowchart, diagram-between-paragraphs, diagram-plantuml, diagram-in-list
 - **code-math**: code-block, code-block-language, code-block-empty-lines, code-block-unknown-language, code-block-indented, code-block-with-fence, code-block-special-characters, code-block-tabs, math-inline, math-display, math-fraction-sum, math-matrix, math-greek, math-fence, code-blocks-in-a-row, code-block-language-with-symbols, code-block-empty
-- **document**: title-block, title-block-several-authors, title-block-subtitle-abstract, title-with-colon, language, header-and-footer, abstract-several-paragraphs, abstract-title, right-to-left, direction, header-left-and-right, page-number, list-of-tables, list-of-figures, newpage
-- **headings**: levels-1-to-6, heading-with-formatting, heading-underlined-syntax, same-heading-twice, heading-with-accents, internal-link
+- **document**: title-block, title-block-several-authors, title-block-subtitle-abstract, title-block-formatted, title-with-colon, language, header-and-footer, abstract-several-paragraphs, abstract-title, right-to-left, direction, header-left-and-right, page-number, list-of-tables, list-of-figures, newpage
+- **headings**: levels-1-to-6, heading-with-formatting, heading-all-bold, heading-underlined-syntax, same-heading-twice, heading-with-accents, internal-link
 - **links-notes-pictures**: link, link-bare, link-email, link-title, link-formatted, link-reference, link-relative, footnote, footnote-named, footnote-inline, footnotes-several, footnote-paragraphs
-- **lists**: bullets, bullets-star, numbers, numbers-start, letters, numbers-parenthesis, nested-bullets, nested-three-levels, nested-mixed, loose-list, item-with-paragraphs, item-with-code, item-with-quote, item-with-table, tasks, two-lists, numbered-lists-restart, numbered-list-continues, letters-roman-parentheses, letters-nested, loose-numbers, loose-holding-tight, tight-holding-loose, nested-item-with-callout, definition-list, list-with-formatting, item-with-diagram, item-with-callout, nested-item-with-table, item-with-everything, item-starting-with-table, numbered-item-starting-with-diagram, definition-of-two-paragraphs
-- **tables**: table, table-alignment, table-formatting, table-empty-cells, table-pipe-in-cell, table-single-column, table-long-cells, table-caption, table-caption-formatted, table-caption-in-list, table-without-header, table-line-break-in-cell, two-tables
+- **lists**: bullets, bullets-star, numbers, numbers-start, letters, numbers-parenthesis, nested-bullets, nested-three-levels, nested-mixed, loose-list, item-with-paragraphs, item-with-code, item-with-quote, item-with-table, tasks, two-lists, numbered-lists-restart, numbered-list-continues, letters-roman-parentheses, letters-nested, loose-numbers, loose-holding-tight, tight-holding-loose, nested-item-with-callout, definition-list-formatted, definition-list, list-with-formatting, item-with-diagram, item-with-callout, nested-item-with-table, item-with-everything, item-starting-with-table, numbered-item-starting-with-diagram, definition-of-two-paragraphs
+- **tables**: table, table-alignment, table-header-formatted, table-left-empty-header, table-formatting, table-empty-cells, table-pipe-in-cell, table-single-column, table-long-cells, table-caption, table-caption-formatted, table-caption-in-list, table-without-header, table-line-break-in-cell, two-tables
 - **text**: paragraphs, wrapped-paragraph, bold, italic, bold-italic, bold-holding-italic, underscore-emphasis, strikethrough, inline-code, inline-code-special, underline, highlight, small-caps, hard-break-backslash, hard-break-spaces, special-characters, escaped-characters, snake-case-and-numbers, dashes-and-ellipsis, typed-dashes, non-breaking-space, french, chinese, arabic, russian, emoji, horizontal-rule, block-quote, block-quote-paragraphs, block-quote-nested, block-quote-with-list, block-quote-with-code, block-quote-with-table, block-quote-with-diagram, block-quote-three-levels, block-quote-in-item-of-quote, line-starting-like-a-list, superscript-letters, underline-and-formatting
 
 ## Outside the scope

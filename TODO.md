@@ -21,10 +21,13 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
 
 - [x] **Banc avec le vrai Word au milieu** (2026-12-29) : `npm run test:roundtrip:word`, deux cycles. Corrigés aussitôt : le titre
       d'un schéma en fin de document revenu en double à chaque cycle ; un SmartArt cru modifié pour ses fins de ligne Windows.
-- [ ] **Vider `test-corpus/roundtrip/expected-word.json`** : Word retire la mise en forme que le style donne déjà. Le gras dans un
-      titre, l'italique dans une légende de tableau, l'alignement `:---` (que Word n'écrit pas : c'est son défaut). Pistes : un signet
-      masqué, comme pour les blocs de code ; pour `:---`, le ranger dans « le même document », les deux se lisant pareil.
+- [x] **Vider `test-corpus/roundtrip/expected-word.json`** (2026-12-29) : Word retire la mise en forme que le style donne déjà. Un
+      signet masqué la garde (`codeblocks.lua`, `word-emphasis.mjs`), lu seulement là où le style la donne : un gras retiré dans Word
+      reste retiré. Aussi pour le titre du document, l'en-tête d'un tableau, un terme défini et une légende de figure, que le corpus ne
+      montrait pas. `:---` est gardé plutôt que rangé dans « le même document » : une page web peut centrer un en-tête sans alignement.
+      Un `.docx` écrit avant ces signets perd encore cette mise en forme une fois enregistré par Word.
 - [ ] **Retouches réelles dans le banc** : il tape puis efface une lettre ; ajouter un mot, une ligne de tableau, une boîte.
+      « Enregistrer sous » aussi : Word y change un lien relatif (`other.md`) en `file:///…`, que la lecture retire (vu le 2026-12-29).
 - [ ] **Un message pour chaque cas hors périmètre**, ou sa raison écrite, avec un test.
 - [ ] **`--check` dans la CLI** : dit si un `.docx` est conforme, sinon où il ne l'est pas ; puis dans le volet Word et VS Code.
 - [ ] **Fusion** : tableaux aux cellules fusionnées ; identité stable pour séquence, classes, états et ER.

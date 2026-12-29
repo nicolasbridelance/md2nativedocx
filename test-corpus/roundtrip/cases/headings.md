@@ -14,6 +14,11 @@
 <!-- case: heading-with-formatting -->
 ## The `config` file, *in short* and **bold**
 
+<!-- case: heading-all-bold -->
+# **All of it**
+
+#### Level 4, where the style is not **bold**
+
 <!-- case: heading-underlined-syntax -->
 Title
 =====

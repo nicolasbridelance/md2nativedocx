@@ -56,6 +56,16 @@ flowchart LR
 
 See @fig:process.
 
+<!-- case: figure-diagram-caption-formatted -->
+```mermaid
+flowchart LR
+  A[Start] --> B[End]
+```
+
+: The *whole* **process** {#fig:process}
+
+See @fig:process.
+
 <!-- case: table-caption-numbered -->
 | A | B |
 |---|---|

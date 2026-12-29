@@ -10,6 +10,9 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   typed after it in Word.
 - **Word to Markdown: a time line whose section name has a line break keeps its source** once saved by Word, instead of being read as
   changed. In Word, that line break is now one, not a space.
+- **Word to Markdown: bold in a heading, a title, a table's header or a defined term, italic in a caption and `:---` columns come
+  back** once the document was saved by Word, which drops them when its styles already say it. Bold taken out in Word stays
+  out. For documents exported from this version on.
 
 ## [0.41.0] — 2026-12-29
 

@@ -18,7 +18,7 @@ Le test d'aller-retour convertit et relit, sans que Word touche au fichier. Une 
 |---|---|---|
 | Déplace le repère de la source d'un schéma dans son paragraphe, quand on tape après lui en fin de document | Le titre du schéma revenait aussi en paragraphe, une fois de plus à chaque cycle | corrigé |
 | Écrit des fins de ligne Windows dans les textes d'un SmartArt | Le schéma passait pour modifié, et sa source était abandonnée | corrigé |
-| Retire une mise en forme que le style donne déjà | Perdus : le gras dans un titre, l'italique dans une légende, l'alignement à gauche écrit `:---` | à faire |
+| Retire une mise en forme que le style donne déjà | Perdus : le gras dans un titre, l'italique dans une légende, l'alignement à gauche écrit `:---` | corrigé (2026-12-29) |
 
 ## Décision
 

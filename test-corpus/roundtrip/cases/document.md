@@ -26,6 +26,14 @@ abstract: What it says.
 
 Text.
 
+<!-- case: title-block-formatted -->
+---
+title: The **final** *report*
+author: Ada **Lovelace**
+---
+
+Text.
+
 <!-- case: title-with-colon -->
 ---
 title: "The report: part two"
