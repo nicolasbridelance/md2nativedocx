@@ -17,6 +17,12 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-29: a diagram block left open
+
+npm: cli and `md2nativedocx` 0.33.1, mcp 0.15.13 (core 0.17.0, pandoc-filter 0.24.0 and pptx 0.14.4 unchanged); extension 0.40.1,
+Obsidian 0.1.14, plugin 0.33.1. A Mermaid block without its closing line, as an AI assistant's "Copy code" gives it, is closed and
+drawn, with a warning. The site also reads the HTML of an assistant's answer when it is pasted.
+
 ## Released 2026-12-28 (second): a more polished Word document
 
 npm: core 0.17.0, pandoc-filter 0.24.0, pptx 0.14.4, cli and `md2nativedocx` 0.33.0, mcp 0.15.12; extension 0.40.0, Obsidian

@@ -3880,36 +3880,65 @@ var init_quartoFences = __esm({
 });
 
 // packages/cli/src/unclosedFences.mjs
-function findUnclosedMermaidFenceLines(text2) {
+function closeMermaidFences(text2) {
   const lines5 = text2.split(/\r\n|\r|\n/);
-  const unclosed = [];
+  const closed = [];
+  let inserted = 0;
   for (let i = 0; i < lines5.length; i++) {
-    const trimmed2 = (lines5[i] ?? "").trim();
-    const mermaid = OPEN_MERMAID.exec(trimmed2);
-    const marker = mermaid?.[1] ?? ANY_FENCE3.exec(trimmed2)?.[1];
+    const opening = lines5[i] ?? "";
+    const mermaid = OPEN_MERMAID.exec(opening.trim());
+    const marker = mermaid?.[1] ?? ANY_FENCE3.exec(opening.trim())?.[1];
     if (!marker) continue;
     const close = new RegExp(`^${marker}\\s*$`);
     let j = i + 1;
     while (j < lines5.length && !close.test((lines5[j] ?? "").trim())) j++;
     if (j >= lines5.length) {
-      if (mermaid) unclosed.push(i + 1);
-      break;
+      if (!mermaid) break;
+      const indent = opening.length - opening.trimStart().length;
+      let at = i + 1;
+      while (at < lines5.length) {
+        const line2 = lines5[at] ?? "";
+        if (HEADING.test(line2) || ANY_FENCE3.test(line2.trim()) || at > i + 1 && (lines5[at - 1] ?? "").trim() === "" && isProse(line2, indent)) break;
+        at++;
+      }
+      let last = at;
+      while (last > i + 1 && (lines5[last - 1] ?? "").trim() === "") last--;
+      closed.push({ line: i + 1 - inserted, end: last - inserted });
+      const fence = `${opening.slice(0, indent)}${marker}`;
+      if (last < at) lines5[last] = fence;
+      else {
+        lines5.splice(last, 0, fence);
+        inserted++;
+      }
+      j = last;
     }
     i = j;
   }
-  return unclosed;
+  if (closed.length === 0) return { text: text2, closed };
+  const eol = /\r\n|\r|\n/.exec(text2)?.[0] ?? "\n";
+  const out = lines5.join(eol);
+  return { text: out.endsWith(eol) ? out : out + eol, closed };
 }
 function unclosedFenceDiagnostics(text2) {
-  return findUnclosedMermaidFenceLines(text2).map((line2) => ({
-    message: "the ```mermaid block is never closed, so Pandoc treats everything from there to the end of the file as plain code and no diagram is converted. Add a closing ``` line.",
+  return closeMermaidFences(text2).closed.map(({ line: line2, end }) => ({
+    message: `the \`\`\`mermaid block is never closed: read as if it ended after line ${end}. Add a closing \`\`\` line there.`,
     line: line2
   }));
 }
-var ANY_FENCE3, OPEN_MERMAID;
+var ANY_FENCE3, OPEN_MERMAID, HEADING, MARKDOWN_BLOCK, DIAGRAM_SIGNS, SENTENCE, isProse;
 var init_unclosedFences = __esm({
   "packages/cli/src/unclosedFences.mjs"() {
     ANY_FENCE3 = /^(`{3,}|~{3,})/;
     OPEN_MERMAID = /^(`{3,})\s*mermaid\s*$/i;
+    HEADING = /^#{1,6}\s/;
+    MARKDOWN_BLOCK = /^(?:[-*+] |\d+[.)] |> |\||(?:-{3,}|\*{3,})\s*$)/;
+    DIAGRAM_SIGNS = /--|==|->|<-|-[)x]|::|[[\]{}|]|^note (?:over|left|right)\b/i;
+    SENTENCE = new RegExp('^(?:\\p{Lu}\\S*(?:\\s+\\S+){3,}|\\p{Lo}.*)[.!?\u2026:\u3002\uFF01\uFF1F\uFF1A]["\xBB\u201D)]*$', "u");
+    isProse = (line2, indent) => {
+      const text2 = line2.trim();
+      if (line2.length - line2.trimStart().length > indent) return false;
+      return MARKDOWN_BLOCK.test(text2) || SENTENCE.test(text2) && !DIAGRAM_SIGNS.test(text2);
+    };
   }
 });
 
@@ -38489,7 +38518,7 @@ function translateRailroadToOoxml(diagram, options = {}) {
   if (layout2.title)
     parts2.push(text2(layout2.title, { color: "000000", bold: true, align: "left", noWrap: true }, RAILROAD_FONT_PT.title));
   for (const rule of layout2.rules) {
-    parts2.push(text2(rule.heading, { color: HEADING, bold: true, align: "left", noWrap: true }, RAILROAD_FONT_PT.heading));
+    parts2.push(text2(rule.heading, { color: HEADING2, bold: true, align: "left", noWrap: true }, RAILROAD_FONT_PT.heading));
     if (rule.path.length > 0)
       parts2.push(trackShape(nextId(), rule.path, emu, scaledLineWidthEmu(TRACK_EMU, s)));
     for (const b of rule.boxes)
@@ -38505,7 +38534,7 @@ function translateRailroadToOoxml(diagram, options = {}) {
   const name = diagram.title ?? diagram.accTitle ?? "Railroad diagram";
   return wrapDrawingCanvas(parts2.join("\n"), layout2.width, layout2.height, nextId(), name, options);
 }
-var TRACK, HEADING, STYLES, TRACK_EMU, KAPPA, fontArg;
+var TRACK, HEADING2, STYLES, TRACK_EMU, KAPPA, fontArg;
 var init_translator28 = __esm({
   "packages/core/dist/diagrams/railroad/translator.js"() {
     "use strict";
@@ -38513,7 +38542,7 @@ var init_translator28 = __esm({
     init_boxes();
     init_canvas();
     TRACK = "404040";
-    HEADING = "1F3864";
+    HEADING2 = "1F3864";
     STYLES = {
       terminal: { fill: "DEEBF7", line: "2F5597", color: "000000", prst: "roundRect", cornerAdj: 5e4 },
       nonterminal: { fill: "FFFFFF", line: "404040", color: "000000" },
@@ -50024,28 +50053,48 @@ function rewriteQuartoDiagramCells2(markdown) {
   }
   return changed ? lines5.join("") : markdown;
 }
-function findUnclosedMermaidFenceLines2(text2) {
+function closeMermaidFences2(text2) {
   const lines5 = text2.split(/\r\n|\r|\n/);
-  const unclosed = [];
+  const closed = [];
+  let inserted = 0;
   for (let i = 0; i < lines5.length; i++) {
-    const trimmed2 = (lines5[i] ?? "").trim();
-    const mermaid = OPEN_MERMAID2.exec(trimmed2);
-    const marker = mermaid?.[1] ?? ANY_FENCE32.exec(trimmed2)?.[1];
+    const opening = lines5[i] ?? "";
+    const mermaid = OPEN_MERMAID2.exec(opening.trim());
+    const marker = mermaid?.[1] ?? ANY_FENCE32.exec(opening.trim())?.[1];
     if (!marker) continue;
     const close = new RegExp(`^${marker}\\s*$`);
     let j = i + 1;
     while (j < lines5.length && !close.test((lines5[j] ?? "").trim())) j++;
     if (j >= lines5.length) {
-      if (mermaid) unclosed.push(i + 1);
-      break;
+      if (!mermaid) break;
+      const indent = opening.length - opening.trimStart().length;
+      let at = i + 1;
+      while (at < lines5.length) {
+        const line2 = lines5[at] ?? "";
+        if (HEADING3.test(line2) || ANY_FENCE32.test(line2.trim()) || at > i + 1 && (lines5[at - 1] ?? "").trim() === "" && isProse2(line2, indent)) break;
+        at++;
+      }
+      let last = at;
+      while (last > i + 1 && (lines5[last - 1] ?? "").trim() === "") last--;
+      closed.push({ line: i + 1 - inserted, end: last - inserted });
+      const fence = `${opening.slice(0, indent)}${marker}`;
+      if (last < at) lines5[last] = fence;
+      else {
+        lines5.splice(last, 0, fence);
+        inserted++;
+      }
+      j = last;
     }
     i = j;
   }
-  return unclosed;
+  if (closed.length === 0) return { text: text2, closed };
+  const eol = /\r\n|\r|\n/.exec(text2)?.[0] ?? "\n";
+  const out = lines5.join(eol);
+  return { text: out.endsWith(eol) ? out : out + eol, closed };
 }
 function unclosedFenceDiagnostics2(text2) {
-  return findUnclosedMermaidFenceLines2(text2).map((line2) => ({
-    message: "the ```mermaid block is never closed, so Pandoc treats everything from there to the end of the file as plain code and no diagram is converted. Add a closing ``` line.",
+  return closeMermaidFences2(text2).closed.map(({ line: line2, end }) => ({
+    message: `the \`\`\`mermaid block is never closed: read as if it ended after line ${end}. Add a closing \`\`\` line there.`,
     line: line2
   }));
 }
@@ -50123,8 +50172,8 @@ function pandocWarnings(warnings) {
 }
 function prepareMarkdown(input) {
   const repaired = repairDiagramInput(input);
-  const markdown = rewriteQuartoDiagramCells2(repaired.markdown);
-  return { markdown, warnings: [...repaired.notes, ...unclosedFenceWarnings(markdown)] };
+  const written = rewriteQuartoDiagramCells2(repaired.markdown);
+  return { markdown: closeMermaidFences2(written).text, warnings: [...repaired.notes, ...unclosedFenceWarnings(written)] };
 }
 function readRequest(assets, markdown, options) {
   return [
@@ -50409,7 +50458,7 @@ ${section.text}${close}
     }
   };
 }
-var ClipboardConversionError, ENTITY, PathBuilder, DEG2, ANGLE, PRESETS2, DRAWN_PRESETS, nameStartChar, nameChar, nameRegexp, regexName, isName, DANGEROUS_PROPERTY_NAMES, criticalProperties, defaultOptions, doubleQuote, singleQuote, CURRENCY, XML, COMMON_HTML, ENTITY_ACTION, SPECIAL_CHARS, LIMIT_TIER_EXTERNAL, LIMIT_TIER_BASE, LIMIT_TIER_ALL, NCR_LEVEL, XML10_ALLOWED_C0, EntityDecoder, defaultOnDangerousProperty, defaultOptions2, buildOptions, METADATA_SYMBOL, XmlNode, nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, nameStartCharAscii, nameCharAscii, regexesAscii, getRegexes, qName, DocTypeReader, skipWhitespace, SCRIPT_ZEROS, NOT_DIGIT, HIGH_MAP, LOW_MAX, LOW_MIN, TABLE_OFFSET, TABLE_SIZE, TABLE, CHAR_0, CHAR_9, CHAR_MINUS, MINUS_SET, anynum_default, hexRegex, binRegex, octRegex, numRegex, consider, eNotationRegx, Expression, ExpressionSet, MatcherView, Matcher, HTML_PATTERNS, html_default, XML_PATTERNS, xml_default, SVG_PATTERNS, svg_default, SQL_PATTERNS, sql_default, SHELL_PATTERNS, shell_default, REDOS_PATTERNS, redos_default, sep4, NOSQL_PATTERNS, nosql_default, LOG_PATTERNS, log_default, SQL_STRICT_EXTRA, SQL_STRICT_PATTERNS, sql_strict_default, NAMED, ENTITY_RE, VALID_CONTEXTS, OrderedObjParser, attrsRegx, parseXml, METADATA_SYMBOL2, XMLParser, ATTR_KEY, ATTR_PREFIX, parser, EMU_PER_UNIT, HEX6, HEX62, FONT_NAME, ALIGN, EMU_PER_PT4, VML_SPACE, ID_PREFIX2, DASH, ARROW5, ARROW_WIDTH, ARROW_LENGTH, NO_SPACING_STYLE, REFERENCE_THEME, ALIASES, PRESET, HEX63, PX_PER_UNIT, SCALE, EMU_PER_PT22, ID_PREFIX22, FONT_NAME2, DASH2, ARROW22, ARROW_SIZE, ARROW_MIN_WIDTH, ALIGN2, CELL_MARGINS, NARROW, WIDE, NOT_TEXT, HEADER_WEIGHT, DIAGRAM_LANGUAGES2, CELL_MARGINS_EMU, LIST_INDENT_EMU, TABLE_CSS, CAPTION_CSS, WORD_PAGE_BREAK, UUID_SOURCE2, UUID_RE2, LANGUAGE_TAG3, RTL_LANGUAGES2, RTL_SCRIPTS2, EXTENDED_PICTOGRAPHIC_RE2, GRAPHEME_SEGMENTER2, SECTPR_INNER2, SECTPR_ONLY_PARA2, SETTINGS_AFTER_UPDATE_FIELDS2, SMARTART_PLACEHOLDER_RE2, PLACEHOLDER_RE2, DELIMITERS2, FIRST_MARK2, mark2, ANY_MARK2, CONSTRUCT2, BLANK_LINE2, ANY_FENCE4, ANY_FENCE22, QUARTO_DIAGRAM_OPEN2, ANY_FENCE32, OPEN_MERMAID2, HEADER_FOOTER_KEYS2, PAGE_SIZES_TWIPS2, DEFAULT_PAGE_SIZE2, HEADING_ROOM_EMU3, LANDSCAPE_ROOM_EMU2, MAX_DRAWIO_FILE_BYTES, CRC_TABLE2, WORD_FILE_LIMITS2, MB3, PICTURE_LIMITS2, PIXELS, HEADER_LINE, ANY_FENCE42, MISTYPED_OPEN, MISTYPED_CLOSE, ATTR_PREFIX2, parser2, XML_DECL2, NS_A, NS_R, NS_P, REL_BASE2, EMPTY_TREE_HEAD, ROOT_RELS_XML, PRES_PROPS_XML, VIEW_PROPS_XML, TABLE_STYLES_XML, SLIDE_RELS_XML, SLIDE_MASTER_XML, SLIDE_MASTER_RELS_XML, SLIDE_LAYOUT_XML, SLIDE_LAYOUT_RELS_XML, FILL_LIST, THEME_XML, DOCX_TEXT_WIDTH_DEFAULT_EMU, ODT_DRAWING_EXTENT, CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, PAGE_BREAKS_FILTER, FENCE, DIV_OPEN, DIV_CLOSE, ATX, SETEXT, NOTE_DEFINITION, LINK_DEFINITION, TITLE_FIELDS, TITLE_TEMPLATE_NAME, TITLE_TEMPLATE, Generations, preview_default;
+var ClipboardConversionError, ENTITY, PathBuilder, DEG2, ANGLE, PRESETS2, DRAWN_PRESETS, nameStartChar, nameChar, nameRegexp, regexName, isName, DANGEROUS_PROPERTY_NAMES, criticalProperties, defaultOptions, doubleQuote, singleQuote, CURRENCY, XML, COMMON_HTML, ENTITY_ACTION, SPECIAL_CHARS, LIMIT_TIER_EXTERNAL, LIMIT_TIER_BASE, LIMIT_TIER_ALL, NCR_LEVEL, XML10_ALLOWED_C0, EntityDecoder, defaultOnDangerousProperty, defaultOptions2, buildOptions, METADATA_SYMBOL, XmlNode, nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, nameStartCharAscii, nameCharAscii, regexesAscii, getRegexes, qName, DocTypeReader, skipWhitespace, SCRIPT_ZEROS, NOT_DIGIT, HIGH_MAP, LOW_MAX, LOW_MIN, TABLE_OFFSET, TABLE_SIZE, TABLE, CHAR_0, CHAR_9, CHAR_MINUS, MINUS_SET, anynum_default, hexRegex, binRegex, octRegex, numRegex, consider, eNotationRegx, Expression, ExpressionSet, MatcherView, Matcher, HTML_PATTERNS, html_default, XML_PATTERNS, xml_default, SVG_PATTERNS, svg_default, SQL_PATTERNS, sql_default, SHELL_PATTERNS, shell_default, REDOS_PATTERNS, redos_default, sep4, NOSQL_PATTERNS, nosql_default, LOG_PATTERNS, log_default, SQL_STRICT_EXTRA, SQL_STRICT_PATTERNS, sql_strict_default, NAMED, ENTITY_RE, VALID_CONTEXTS, OrderedObjParser, attrsRegx, parseXml, METADATA_SYMBOL2, XMLParser, ATTR_KEY, ATTR_PREFIX, parser, EMU_PER_UNIT, HEX6, HEX62, FONT_NAME, ALIGN, EMU_PER_PT4, VML_SPACE, ID_PREFIX2, DASH, ARROW5, ARROW_WIDTH, ARROW_LENGTH, NO_SPACING_STYLE, REFERENCE_THEME, ALIASES, PRESET, HEX63, PX_PER_UNIT, SCALE, EMU_PER_PT22, ID_PREFIX22, FONT_NAME2, DASH2, ARROW22, ARROW_SIZE, ARROW_MIN_WIDTH, ALIGN2, CELL_MARGINS, NARROW, WIDE, NOT_TEXT, HEADER_WEIGHT, DIAGRAM_LANGUAGES2, CELL_MARGINS_EMU, LIST_INDENT_EMU, TABLE_CSS, CAPTION_CSS, WORD_PAGE_BREAK, UUID_SOURCE2, UUID_RE2, LANGUAGE_TAG3, RTL_LANGUAGES2, RTL_SCRIPTS2, EXTENDED_PICTOGRAPHIC_RE2, GRAPHEME_SEGMENTER2, SECTPR_INNER2, SECTPR_ONLY_PARA2, SETTINGS_AFTER_UPDATE_FIELDS2, SMARTART_PLACEHOLDER_RE2, PLACEHOLDER_RE2, DELIMITERS2, FIRST_MARK2, mark2, ANY_MARK2, CONSTRUCT2, BLANK_LINE2, ANY_FENCE4, ANY_FENCE22, QUARTO_DIAGRAM_OPEN2, ANY_FENCE32, OPEN_MERMAID2, HEADING3, MARKDOWN_BLOCK2, DIAGRAM_SIGNS2, SENTENCE2, isProse2, HEADER_FOOTER_KEYS2, PAGE_SIZES_TWIPS2, DEFAULT_PAGE_SIZE2, HEADING_ROOM_EMU3, LANDSCAPE_ROOM_EMU2, MAX_DRAWIO_FILE_BYTES, CRC_TABLE2, WORD_FILE_LIMITS2, MB3, PICTURE_LIMITS2, PIXELS, HEADER_LINE, ANY_FENCE42, MISTYPED_OPEN, MISTYPED_CLOSE, ATTR_PREFIX2, parser2, XML_DECL2, NS_A, NS_R, NS_P, REL_BASE2, EMPTY_TREE_HEAD, ROOT_RELS_XML, PRES_PROPS_XML, VIEW_PROPS_XML, TABLE_STYLES_XML, SLIDE_RELS_XML, SLIDE_MASTER_XML, SLIDE_MASTER_RELS_XML, SLIDE_LAYOUT_XML, SLIDE_LAYOUT_RELS_XML, FILL_LIST, THEME_XML, DOCX_TEXT_WIDTH_DEFAULT_EMU, ODT_DRAWING_EXTENT, CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, PAGE_BREAKS_FILTER, FENCE, DIV_OPEN, DIV_CLOSE, ATX, SETEXT, NOTE_DEFINITION, LINK_DEFINITION, TITLE_FIELDS, TITLE_TEMPLATE_NAME, TITLE_TEMPLATE, Generations, preview_default;
 var init_pdf_engine = __esm({
   "packages/cli/dist/pdf-engine.mjs"() {
     init_dist();
@@ -53753,6 +53802,15 @@ var init_pdf_engine = __esm({
     QUARTO_DIAGRAM_OPEN2 = /^( {0,3})(`{3,}|~{3,})[ \t]*\{(mermaid|plantuml|puml)((?:[ \t][^}]*)?)\}[ \t]*$/i;
     ANY_FENCE32 = /^(`{3,}|~{3,})/;
     OPEN_MERMAID2 = /^(`{3,})\s*mermaid\s*$/i;
+    HEADING3 = /^#{1,6}\s/;
+    MARKDOWN_BLOCK2 = /^(?:[-*+] |\d+[.)] |> |\||(?:-{3,}|\*{3,})\s*$)/;
+    DIAGRAM_SIGNS2 = /--|==|->|<-|-[)x]|::|[[\]{}|]|^note (?:over|left|right)\b/i;
+    SENTENCE2 = new RegExp('^(?:\\p{Lu}\\S*(?:\\s+\\S+){3,}|\\p{Lo}.*)[.!?\u2026:\u3002\uFF01\uFF1F\uFF1A]["\xBB\u201D)]*$', "u");
+    isProse2 = (line2, indent) => {
+      const text2 = line2.trim();
+      if (line2.length - line2.trimStart().length > indent) return false;
+      return MARKDOWN_BLOCK2.test(text2) || SENTENCE2.test(text2) && !DIAGRAM_SIGNS2.test(text2);
+    };
     HEADER_FOOTER_KEYS2 = Object.freeze(["headertext", "footertext", "page-numbering", "titlepage"]);
     PAGE_SIZES_TWIPS2 = {
       A3: { w: 16838, h: 23811 },
@@ -59120,7 +59178,7 @@ ${text2}
       }
       continue;
     }
-    const heading = HEADING2.exec(line2);
+    const heading = HEADING4.exec(line2);
     if (heading) {
       const cleaned = stripInlineMarkup(heading[1] ?? "");
       title = cleaned === "" ? void 0 : cleaned;
@@ -59134,12 +59192,12 @@ function isClosingFence(line2, fence) {
   const trimmed2 = line2.trim();
   return trimmed2.length >= fence.length && trimmed2 === ch.repeat(trimmed2.length);
 }
-var FENCE_OPEN2, HEADING2;
+var FENCE_OPEN2, HEADING4;
 var init_markdown_blocks = __esm({
   "packages/pptx/dist/markdown-blocks.js"() {
     "use strict";
     FENCE_OPEN2 = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
-    HEADING2 = /^ {0,3}#{1,6}[ \t]+(.*)$/;
+    HEADING4 = /^ {0,3}#{1,6}[ \t]+(.*)$/;
   }
 });
 
@@ -59478,7 +59536,7 @@ function runPandoc(bin, args, { cwd, env, timeoutMs }) {
 }
 function conversionDiagnostics(source, pandocStderr, options, setupWarnings = []) {
   const text2 = sourceText(source);
-  const fromDiagrams = diagramDiagnostics(pandocStderr, text2);
+  const fromDiagrams = diagramDiagnostics(pandocStderr, text2 === void 0 ? void 0 : closeMermaidFences(text2).text);
   const diagnostics = [
     ...setupWarnings.map((message) => ({ message })),
     ...text2 === void 0 ? [] : unclosedFenceDiagnostics(text2),
@@ -59496,7 +59554,7 @@ function sourceText(source) {
   }
 }
 function prepareMarkdown2(text2) {
-  return markCriticMarkup(rewriteQuartoDiagramCells(text2));
+  return markCriticMarkup(closeMermaidFences(rewriteQuartoDiagramCells(text2)).text);
 }
 function inputFile(source, work) {
   if (typeof source !== "string") {
@@ -59607,7 +59665,7 @@ async function convertToPdf(source, options) {
   const markdown = typeof source === "string" ? source : sourceText(source);
   if (markdown === void 0) throw new ConversionError(`the input cannot be read: ${source.path}`, { stage: "setup" });
   const context = { cwd, env, filterPath: resolveFilterPath(), title: pdfTitle2(source), lang };
-  const { document, diagnostics: found, notes, pandocStderr } = await convertPdf2(markdown, options, context);
+  const { document, diagnostics: found, notes, pandocStderr } = await convertPdf2(closeMermaidFences(markdown).text, options, context);
   const diagnostics = [...found, ...conversionDiagnostics(source, pandocStderr, options).diagnostics];
   return { document, diagnostics, warnings: diagnostics.map(formatDiagnostic), notes, pandocStderr };
 }
@@ -59616,13 +59674,14 @@ async function convertToDrawio(source) {
   if (markdown === void 0) throw new ConversionError(`the input cannot be read: ${source.path}`, { stage: "setup" });
   const { extractMermaidBlocks: extractMermaidBlocks2 } = await Promise.resolve().then(() => (init_dist2(), dist_exports));
   const { drawioDocument: drawioDocument2 } = await Promise.resolve().then(() => (init_drawioDocument(), drawioDocument_exports));
-  const blocks = extractMermaidBlocks2(markdown);
+  const closed = closeMermaidFences(markdown).text;
+  const blocks = extractMermaidBlocks2(closed);
   if (blocks.length === 0) {
     throw new ConversionError("no diagram in the Markdown: a .drawio file holds diagrams only (```mermaid or ```plantuml blocks)", { stage: "setup" });
   }
   const fallbackName = typeof source === "string" ? void 0 : basename5(source.path, extname5(source.path));
   const { document, problems } = drawioDocument2(blocks, { fallbackName });
-  const fences = findDiagramFences(markdown);
+  const fences = findDiagramFences(closed);
   const placed2 = problems.map(({ diagram, message }) => {
     const fence = fences.length === blocks.length ? fences[diagram - 1] : void 0;
     return { message, diagram, ...fence ? { language: fence.language, line: fence.line } : {} };
@@ -59996,7 +60055,7 @@ function markdownBlocks(markdown, from = 0) {
         // After a blank line: an indented line goes on with its list or note, another item with its list, a
         // caption with the table or the diagram above it.
         /^(?: {2,}|\t)\S?/.test(line2) && /^(?:\[\^| {0,3}(?:[-*+:~]|\(?[\w#@]+[.)])\s)/.test(last.text) || LIST_ITEM.test(line2) && LIST_ITEM.test(last.text) || CAPTION.test(line2) && !CAPTION.test(last.text) && /(?:^|\n) {0,3}(?:\||\+[-=]|`{3,}|~{3,}|-{3,}[ -]*$)[^\n]*$/.test(last.text)
-      ) : !(HEADING3.test(last.text) && !last.text.includes("\n")));
+      ) : !(HEADING5.test(last.text) && !last.text.includes("\n")));
       if (joined2 && last) {
         last.text = markdown.slice(last.start, end);
         last.end = end;
@@ -60052,7 +60111,7 @@ function diagramFences(text2) {
   }
   return out;
 }
-var FENCE2, DIV_OPEN2, DIV_CLOSE2, LIST_ITEM, CAPTION, HEADING3;
+var FENCE2, DIV_OPEN2, DIV_CLOSE2, LIST_ITEM, CAPTION, HEADING5;
 var init_markdown_blocks2 = __esm({
   "packages/cli/src/merge/markdown-blocks.mjs"() {
     FENCE2 = /^ {0,3}(`{3,}|~{3,})(.*)$/;
@@ -60060,7 +60119,7 @@ var init_markdown_blocks2 = __esm({
     DIV_CLOSE2 = /^ {0,3}:{3,}\s*$/;
     LIST_ITEM = /^ {0,3}(?:[-*+]|\(?(?:\d+|[a-zA-Z#@])[.)]|\(@[^)]*\))(?:\s|$)/;
     CAPTION = /^ {0,3}(?::\s|Table:\s)/;
-    HEADING3 = /^#{1,6}\s/;
+    HEADING5 = /^#{1,6}\s/;
   }
 });
 
