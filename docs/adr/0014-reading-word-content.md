@@ -152,6 +152,14 @@ aucun : même limite de taille, même liste fermée, mêmes bornes de temps, auc
 tableau dont la première ligne est l'en-tête ; une colonne trop étroite y montre `###`, et la valeur vient alors du texte
 brut du presse-papiers. PowerPoint donne des paragraphes, leur puce écrite en texte et leur niveau en classe.
 
+**Réponse d'un assistant IA, et toute page (2026-12-29, accord du mainteneur ; site seulement).** « Copier la réponse » de
+ChatGPT sans compte donne un texte brut sans titres, tableau ni clôtures, et un HTML complet. Le même lecteur prend donc aussi
+le HTML d'une page, quand il a un titre, un tableau ou un code Mermaid ou PlantUML **et** que le texte brut n'est pas déjà du
+Markdown. Mêmes contrôles, sans en changer aucun. Ce que la liste fermée gagne : la langue d'un bloc de code (un mot,
+validé) et le TeX d'une équation (l'annotation `application/x-tex` de son MathML), qui ne passe jamais par le HTML donné
+à Pandoc. Les boutons et ce qui est marqué `aria-hidden` sont laissés de côté. Le gras que ChatGPT ne met que dans ses
+classes CSS est perdu.
+
 Le collage ordinaire n'attend jamais : le site colle le texte brut puis le remplace (Ctrl+Z le remet) ; dans VS Code,
 Ctrl+V reste du texte brut et le Markdown se choisit.
 

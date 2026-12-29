@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pandocRunner } from '../src/docxToMarkdown.mjs';
-import { isOfficeHtml, markdownFromOfficeHtml, placedMarkdown } from '../src/word/word-clipboard.mjs';
+import { isOfficeHtml, isStructuredHtml, markdownFromOfficeHtml, placedMarkdown } from '../src/word/word-clipboard.mjs';
 import { cleanOfficeHtml } from '../src/word/word-html.mjs';
 import { WordContentTooLargeError } from '../src/word/word-markdown.mjs';
 
@@ -183,4 +183,47 @@ test('the Markdown fits between what is before and after the caret', () => {
   assert.equal(placedMarkdown('- a\n- b\n', 'Texte\n', '\nSuite'), '\n- a\n- b\n');
   assert.equal(placedMarkdown('- a\n- b\n', 'Texte\n\n', '\n\nSuite'), '- a\n- b');
   assert.equal(placedMarkdown('a[^1] \\[^1]\n\n[^1]: n\n', 'x[^2]\n\n', '\n\n[^2]: m\n'), 'a[^3] \\[^1]\n\n[^3]: n', "notes' numbers do not meet");
+});
+
+// What ChatGPT without an account put on the clipboard (2026-12-29, *Copy response*), its classes, styles and empty
+// comments taken out: the plain text has lost the headings, the table's rule and the fences.
+const ASSISTANT = readFileSync(new URL('./fixtures/assistant-clipboard.html', import.meta.url), 'utf8');
+const ASSISTANT_PLAIN = readFileSync(new URL('./fixtures/assistant-clipboard.txt', import.meta.url), 'utf8');
+
+test("a page's HTML is taken when its plain text has lost the structure, and only then", () => {
+  assert.equal(isStructuredHtml(ASSISTANT, ASSISTANT_PLAIN), true);
+  for (const plain of ['# Titre\n\nTexte', 'a\n\n```mermaid\ngraph TD\n```', '| a | b |\n|---|---|\n| 1 | 2 |', 'a | b\n---|---\n1 | 2']) assert.equal(isStructuredHtml(ASSISTANT, plain), false, plain);
+  assert.equal(isStructuredHtml('<p>Un <b>mot</b>.</p>', 'Un mot.'), false);
+  assert.equal(isStructuredHtml(word('<h1>a</h1>'), 'a'), false, "Word's has its own way");
+  assert.equal(isStructuredHtml('<meta name=Generator content="md2nativedocx"><h1>a</h1>', 'a'), false);
+});
+
+test("an assistant's answer reads as the Markdown it was", { skip }, async () => {
+  const { markdown, report, formatted } = await markdownFromOfficeHtml(pandocRunner('pandoc'), ASSISTANT, { plain: ASSISTANT_PLAIN });
+  const has = (/** @type {string} */ part) => assert.ok(markdown.includes(part), `missing:\n${part}\n\nin:\n${markdown}`);
+  has('# Comment calculer une moyenne ?\n');
+  has('est : $\\text{Moyenne} = \\frac{\\text{Somme des valeurs}}{\\text{Nombre de valeurs}}$.');
+  assert.match(markdown, /(?:\$\$|``` math\n)M = \\frac\{x_1\+x_2\+\\cdots\+x_n\}\{n\}(?:\$\$|\n```)/); // Pandoc 3.1.3, then 3.15
+  has('1.  Additionner les valeurs.\n    - Exemple : $10 + 12 + 14 = 36$.\n2.');
+  has('## Exemple en Python\n\n```python\nnotes = [10, 12, 14]\nmoyenne = sum(notes) / len(notes)\n\nprint(moyenne)  # 12.0\n```');
+  assert.match(markdown, /\| Opération +\| Résultat \|\n\|-+\|-+\|\n\| Somme +\| 36 /);
+  has('## Diagramme du calcul\n\n```mermaid\nflowchart TD\n    A["Notes : 10, 12, 14"] --> B');
+  has('[Wikipédia – Moyenne](https://fr.wikipedia.org/wiki/Moyenne).');
+  assert.equal(formatted, true);
+  assert.deepEqual(Object.values(report).filter(Boolean), []);
+});
+
+test("a page's HTML goes through the same allowlist", { skip }, async () => {
+  const page = async (/** @type {string} */ html) => (await markdownFromOfficeHtml(pandocRunner('pandoc'), html)).markdown.trim();
+  assert.equal(await page('<h2 onclick="x()">T</h2><script>alert(1)</script><button>Copy</button><p><a href="javascript:x()">lien</a></p>'), '## T\n\nlien');
+  assert.equal(await page('<div>une ligne</div><div>une autre</div>'), 'une ligne\n\nune autre');
+  assert.equal(await page('<pre><code class="hljs language-x&quot;><script>">a &lt;b&gt;</code></pre>'), '```\na <b>\n```');
+  assert.equal(await page('<p>x<span class="katex-html" aria-hidden="true">x</span></p>'), 'x');
+  assert.equal(await page('<p><math><annotation encoding="application/x-tex">a &lt; b</annotation></math></p>'), '$a < b$');
+});
+
+test("a page made to be slow is read in time", () => {
+  const started = Date.now();
+  for (const piece of ['<math><annotation ', '<div><pre>', '<span>\n', 'mermaid<pre><code class="language-']) cleanOfficeHtml(piece.repeat(20_000), { images: 0, drawings: 0, looseEnds: 0 });
+  assert.ok(Date.now() - started < 5_000, `${Date.now() - started} ms`);
 });

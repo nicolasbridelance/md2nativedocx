@@ -10,6 +10,9 @@
  * Excel gives a table, its first row the header; PowerPoint gives paragraphs whose bullet is typed as text and whose
  * level is a class, bold and italic in the style of a `span` (both measured on Office 16.0, 2026-12-19).
  *
+ * Any other page's HTML with headings, a table or a diagram's code goes the same way ({@link isStructuredHtml}): an AI
+ * assistant's answer first of all, whose plain text has lost them (measured on ChatGPT without an account, 2026-12-29).
+ *
  * Nothing of the source is copied through. The text is read token by token and **written again from an allowlist**:
  * the few tags below, with attributes this file writes itself (a link's `href` apart, checked later by `sanitize`).
  * Scripts, styles, frames, objects, comments and every other attribute have no way out, so the classes `md2n-…`
@@ -42,6 +45,27 @@ export function officeApp(html) {
 export function isOfficeHtml(html) {
   const app = officeApp(html);
   return app === 'excel' ? /<td\b[\s\S]*?<td\b/i.test(html) : app !== null;
+}
+
+/** A heading, a table's rule or a fence: what the plain text of a page has when it is the page's Markdown. */
+const IS_MARKDOWN = /^ {0,3}(?:#{1,6} |`{3}|~{3}|\|? *:?-{3,}:? *\|)/m;
+
+/**
+ * True when a page other than Office put on the clipboard HTML with headings, a table or a diagram's code, and a plain
+ * text that is not their Markdown. A page that gives its Markdown as plain text is left alone, and so is this project's
+ * own *Copy for Word*.
+ * @param {string} html @param {string} plain
+ */
+export function isStructuredHtml(html, plain) {
+  if (officeApp(html) !== null || /<meta\s+name=["']?Generator["']?\s+content=["']?md2nativedocx/i.test(html.slice(0, 20_000))) return false;
+  if (!/<(?:h[1-6]|table)[\s>]|\b(?:data-code-language=["']?|lang(?:uage)?-)(?:mermaid|plantuml)\b/i.test(html)) return false;
+  return !IS_MARKDOWN.test(plain);
+}
+
+/** The language a page gives its code, as a word safe in an attribute, or ''. @param {Record<string, string>} a */
+function codeLanguage(a) {
+  const name = a['data-code-language'] ?? a['data-language'] ?? /(?:^|\s)lang(?:uage)?-(\S+)/.exec(a.class ?? '')?.[1] ?? '';
+  return /^[A-Za-z][\w+#.-]{0,29}$/.test(name) ? name.toLowerCase() : '';
 }
 
 /**
@@ -78,6 +102,7 @@ function filledCells(plain) {
  *   that stands for each in `html`.
  * @property {string} calloutPrefix What starts the title of each callout table (see `word-callouts.mjs`).
  * @property {string[]} equations Word's equations (OMML), in the order of the spans `md2n-math` that call them.
+ * @property {Array<{ tex: string, display: boolean }>} formulas A page's equations, in the order of the spans `md2n-tex`.
  * @property {boolean} formatted Something in it plain text would lose: a heading, a list, a table, bold, a link…
  */
 
@@ -98,8 +123,11 @@ const INLINE = /** @type {Record<string, string>} */ ({
 /** Block elements kept as they are. */
 const BLOCKS = new Set(['ul', 'ol', 'li', 'blockquote', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th']);
 
+/** A block this file wrote. */
+const HAS_BLOCK = /<(?:p|pre|h[1-6]|ul|ol|table|blockquote|div|hr)\b/;
+
 /** A text with nothing to read in it. @param {string} html */
-const isBlank = (html) => !/md2n-(?:note|math)/.test(html) && !/[^\s\u00a0]/.test(html.replace(/&nbsp;|&#160;/g, ' ').replace(/<[^>]*>/g, ''));
+const isBlank = (html) => !/md2n-(?:note|math|tex)/.test(html) && !/[^\s\u00a0]/.test(html.replace(/&nbsp;|&#160;/g, ' ').replace(/<[^>]*>/g, ''));
 /** @param {string} s */
 const escapeText = (s) => s.replace(/&(?!(?:#\d{1,7}|#x[0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** Text without the blanks at its end. Not one expression: that takes the square of a long run of blanks. @param {string} s */
@@ -142,7 +170,7 @@ function tagEnd(html, from) {
  * HTML's tokens, in order. Conditional parts come as Word writes them: `<!--[if …]>…<![endif]-->` is one comment,
  * `<![if …]>` and `<![endif]>` are marks around content that is there.
  * @param {string} html
- * @returns {Generator<{ kind: 'text' | 'comment' | 'if' | 'endif' | 'close', text: string } | { kind: 'open', text: string, name: string, a: Record<string, string>, empty: boolean }>} `text`: the name in lower case.
+ * @returns {Generator<{ kind: 'text' | 'comment' | 'if' | 'endif' | 'close' | 'math', text: string } | { kind: 'open', text: string, name: string, a: Record<string, string>, empty: boolean }>} `text`: the name in lower case.
  */
 function* tokens(html) {
   let at = 0;
@@ -185,6 +213,7 @@ function* tokens(html) {
       const m = close.exec(html);
       if (!m) return; // never closed: everything after it is its content, as in a browser
       at = m.index + m[0].length;
+      if (lower === 'math') yield { kind: 'math', text: html.slice(lt, m.index) };
       continue;
     }
     yield { kind: 'open', text: lower, name: name[2], a: htmlAttributes(tag), empty: VOID.has(lower) || /\/>$/.test(tag) };
@@ -304,6 +333,8 @@ export function cleanOfficeHtml(source, report, plain = '') {
   const notes = new Map();
   /** @type {string[]} */
   const equations = [];
+  /** @type {CleanHtml['formulas']} */
+  const formulas = [];
   let formatted = false;
   /** Excel's cells with something in them, and which of them only say `###`, their column being too narrow. */
   let filled = 0;
@@ -312,7 +343,7 @@ export function cleanOfficeHtml(source, report, plain = '') {
 
   /**
    * An open element: what it wrote so far, and what it becomes once closed. `drop`: nothing inside is written.
-   * @typedef {{ tag: string, out: string, drop: boolean, close: (content: string, self: Frame) => string, marker?: string, code?: boolean, tail?: boolean, plain?: boolean, align?: string, paragraph?: boolean, headed?: boolean }} Frame
+   * @typedef {{ tag: string, out: string, drop: boolean, close: (content: string, self: Frame) => string, marker?: string, code?: boolean, language?: string, tail?: boolean, plain?: boolean, align?: string, paragraph?: boolean, headed?: boolean }} Frame
    */
   /** @type {Frame} */
   const root = { tag: '', out: '', drop: false, close: (c) => c };
@@ -376,6 +407,14 @@ export function cleanOfficeHtml(source, report, plain = '') {
       const content = self.code ? written : withoutEndBlanks(written);
       const inComment = stack.some((f) => f.tag === 'comment');
       if (inComment) return `${content} `;
+      if (self.code && app === null) {
+        formatted = true;
+        const language = self.language ?? '';
+        // The language, written above the code for the eye.
+        const around = /** @type {Frame} */ (top());
+        if (language && around.out.length < 1000 && around.out.replace(/<[^>]*>/g, '').trim().toLowerCase() === language) around.out = '';
+        return `<pre${language ? ` class="${language}"` : ''}><code>${content.replace(/<[^>]*>/g, '')}</code></pre>`;
+      }
       if (self.code) {
         formatted = true;
         return `<pre><code>${content.replace(/<[^>]*>/g, '').replace(/&nbsp;|\u00a0/g, ' ')}</code></pre>`;
@@ -442,11 +481,22 @@ export function cleanOfficeHtml(source, report, plain = '') {
     }
     if (token.kind === 'endif') continue;
 
+    if (token.kind === 'math') {
+      // A page's equation: its TeX, which KaTeX and MathJax leave in the MathML for whoever copies.
+      const tex = app === null && !top().drop ? /<annotation\b[^>]{0,100}\bapplication\/x-tex\b[^>]{0,100}>([^<]*)</.exec(token.text)?.[1] : undefined;
+      if (tex) {
+        write(`<span class="md2n-tex" formula="${formulas.length}"></span>`);
+        formulas.push({ tex: xmlText(tex).replace(/\u00a0|&nbsp;/g, ' ').trim(), display: /^<math\b[^>]*\bdisplay=["']?block/i.test(token.text) });
+        formatted = true;
+      } else if (app === null) placeholder('drawing', '');
+      continue;
+    }
+
     if (token.kind === 'text') {
       const frame = paragraph();
       if (frame?.tail) continue; // a table of contents' page number
       let text = token.text;
-      if (frame?.code) {
+      if (frame?.code && app !== null) {
         // Word breaks the HTML's lines at spaces, and indents them inside a table; the code's own spaces are elsewhere.
         if (afterBreak) text = text.replace(/^\n */, '');
         text = text.replace(/\n */g, ' ');
@@ -475,7 +525,9 @@ export function cleanOfficeHtml(source, report, plain = '') {
       continue;
     }
     if (stack.length > MAX_DEPTH) continue;
-    if (/display:\s*none|mso-hide:\s*(?:all|screen)/.test(style)) {
+    // A page's buttons, and what it draws a second time for the eye alone (KaTeX), are not its text.
+    const forTheEye = app === null && (tag === 'button' || a['aria-hidden'] === 'true');
+    if (forTheEye || /display:\s*none|mso-hide:\s*(?:all|screen)/.test(style)) {
       push(tag, through, { drop: true });
       continue;
     }
@@ -487,7 +539,7 @@ export function cleanOfficeHtml(source, report, plain = '') {
           formatted = true;
           return `<${tag}>${content}</${tag}>`;
         });
-      } else push(tag, paragraphEnd(a), { code: tag === 'pre' || cls === 'SourceCode', plain: cls === 'CalloutTitle' });
+      } else push(tag, paragraphEnd(a), { code: tag === 'pre' || cls === 'SourceCode', language: codeLanguage(a), plain: cls === 'CalloutTitle' });
       // A column's alignment is its paragraphs' in Word.
       const cell = stack[stack.length - 2];
       if (/^t[dh]$/.test(cell.tag)) cell.align ??= /text-align:\s*(right|center)/.exec(style)?.[1] ?? '';
@@ -544,7 +596,10 @@ export function cleanOfficeHtml(source, report, plain = '') {
         const isBold = /(?:^|;)\s*font-weight:\s*(?:bold|[6-9]00)/.test(style);
         const isItalic = /(?:^|;)\s*font-style:\s*italic/.test(style);
         push('span', (content) => (isBold ? bold : through)((isItalic ? italic : through)(content)));
-      } else push('span', through);
+      }
+      // ChatGPT's line break: a span holding nothing else.
+      else if (app === null && !paragraph()?.code) push('span', (content) => (content === '\n' ? '<br>' : content));
+      else push('span', through);
     } else if (tag === 'ins' || tag === 'del') {
       push(tag, around(`<span class="${tag === 'ins' ? 'insertion' : 'deletion'}">`, '</span>'));
     } else if (tag === 'div') {
@@ -553,8 +608,12 @@ export function cleanOfficeHtml(source, report, plain = '') {
       if (note) push('note', (content) => (notes.set(note, content), ''));
       else if (comment) push('comment', (content) => (comments.set(comment, content.trim()), ''));
       else if (app === 'powerpoint') push('div', paragraphEnd(a), { paragraph: true });
+      // A page's lines are often `div`s, with nothing else to part them.
+      else if (app === null) push('div', (content) => (isBlank(content) || HAS_BLOCK.test(content) ? content : `<p>${content}</p>`));
       else push('div', through);
     } else if (INLINE[tag]) {
+      const code = app === null && tag === 'code' ? paragraph() : undefined;
+      if (code?.code) code.language ||= codeLanguage(a);
       const name = INLINE[tag];
       const undone = (name === 'strong' && /(?:^|;)\s*font-weight:\s*normal/.test(style)) || (name === 'em' && /(?:^|;)\s*font-style:\s*normal/.test(style));
       push(tag, undone || paragraph()?.plain || paragraph()?.code ? through : around(`<${name}>`, `</${name}>`));
@@ -587,7 +646,13 @@ export function cleanOfficeHtml(source, report, plain = '') {
           return `<${name}${spans}${self.align ? ` align="${self.align}"` : ''}>${text}</${name}>`;
         }, { align });
       } else {
-        if (tag !== 'tbody' && tag !== 'thead' && tag !== 'tfoot') formatted = true;
+        const part = tag === 'tbody' || tag === 'thead' || tag === 'tfoot';
+        // Pandoc takes a first row of `th` for the header only outside a `tbody`, where ChatGPT puts it.
+        if (part && app === null) {
+          push(tag, through);
+          continue;
+        }
+        if (!part) formatted = true;
         const start = tag === 'ol' && /^\d{1,9}$/.test(a.start ?? '') ? ` start="${a.start}"` : '';
         push(tag, (content) => `<${tag}${start}>${content}</${tag}>`);
       }
@@ -606,5 +671,5 @@ export function cleanOfficeHtml(source, report, plain = '') {
   const body = root.out.replace(/\u0001(\d+)\u0001/g, (_, number) => inlineComment(number)).replace(/\u0002(\d+)\u0002/g, (_, cell) => valueOf(Number(cell)));
   /* eslint-enable no-control-regex */
   const noteTexts = [...notes].map(([name, content]) => `<div class="md2n-note-text" note="${name.replace(/\W/g, '')}">${content}</div>`).join('');
-  return { html: body + noteTexts, diagrams, calloutPrefix, equations, formatted };
+  return { html: body + noteTexts, diagrams, calloutPrefix, equations, formulas, formatted };
 }

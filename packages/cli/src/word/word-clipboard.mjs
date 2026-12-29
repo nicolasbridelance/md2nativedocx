@@ -20,7 +20,7 @@ import { withInlineMarks } from './word-inlines.mjs';
 import { docxFromParts, sanitize, withMermaidBlocks, withRawFences, WORD_CONTENT_LIMITS, WordContentRefusedError, WordContentTooLargeError } from './word-markdown.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
 
-export { isOfficeHtml, officeApp } from './word-html.mjs';
+export { isOfficeHtml, isStructuredHtml, officeApp } from './word-html.mjs';
 
 /** @typedef {{ t: string, c?: any }} Node */
 
@@ -134,7 +134,7 @@ async function mathOf(convert, equations) {
 /**
  * The Pandoc AST with each note's text where the note is called, and each equation in its place. A note's call whose
  * text was not copied is dropped; an equation Pandoc could not read is said to be there.
- * @param {unknown} node @param {Map<string, Node[]>} notes @param {Array<Node[] | null>} math @param {{ drawings: number }} report
+ * @param {unknown} node @param {Map<string, Node[]>} notes @param {{ word: Array<Node[] | null>, tex: Node[] }} math @param {{ drawings: number }} report
  * @returns {unknown}
  */
 function withNotes(node, notes, math, report) {
@@ -145,11 +145,12 @@ function withNotes(node, notes, math, report) {
         return text?.length ? [{ t: 'Note', c: text }] : [];
       }
       if (el?.t === 'Span' && el.c[0][1].includes('md2n-math')) {
-        const equation = math[Number(attribute(el, 'equation'))];
+        const equation = math.word[Number(attribute(el, 'equation'))];
         if (equation) return equation;
         report.drawings++;
         return [{ t: 'Str', c: '[equation]' }];
       }
+      if (el?.t === 'Span' && el.c[0][1].includes('md2n-tex')) return math.tex[Number(attribute(el, 'formula'))] ?? [];
       return [withNotes(el, notes, math, report)];
     });
   }
@@ -165,10 +166,10 @@ function withNotes(node, notes, math, report) {
  */
 
 /**
- * The clipboard HTML of Word, Excel or PowerPoint to Markdown.
+ * The clipboard HTML of Word, Excel or PowerPoint, or of a page with headings, tables or diagrams, to Markdown.
  *
  * @param {Convert} convert One Pandoc run: `pandoc.wasm` on the site, the sandboxed program in VS Code.
- * @param {string} html What the clipboard holds as `text/html`, {@link isOfficeHtml} being true.
+ * @param {string} html What the clipboard holds as `text/html`, {@link isOfficeHtml} or {@link isStructuredHtml} being true.
  * @param {{ plain?: string, limits?: { confirmAbove: number } }} [options] `plain`: the clipboard's plain text, if it has
  *   one; `limits`: for tests.
  * @returns {Promise<{ markdown: string, report: import('./word-markdown.mjs').WordMarkdownReport, formatted: boolean }>}
@@ -194,7 +195,10 @@ export async function markdownFromOfficeHtml(convert, html, { plain = '', limits
   }
   /** @type {Set<unknown>} */
   const created = new Set();
-  const math = await mathOf(convert, clean.equations);
+  const math = {
+    word: await mathOf(convert, clean.equations),
+    tex: clean.formulas.map(({ tex, display }) => ({ t: 'Math', c: [{ t: display ? 'DisplayMath' : 'InlineMath' }, tex] })),
+  };
   for (const [name, text] of notes) notes.set(name, /** @type {Node[]} */ (withNotes(text, new Map(), math, report)));
   let body = withNotes(withWordBlocks(blocks), notes, math, report);
   // The same order as in markdownFromWord(), for the same reasons.

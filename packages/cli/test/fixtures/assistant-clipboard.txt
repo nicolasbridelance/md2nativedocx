@@ -1,0 +1,48 @@
+Comment calculer une moyenne ?
+
+Pour calculer une moyenne, il faut additionner toutes les valeurs, puis diviser le résultat par le nombre de valeurs. C’est une méthode simple et utile pour résumer plusieurs nombres.
+
+La formule dans une phrase est : \text{Moyenne} = \frac{\text{Somme des valeurs}}{\text{Nombre de valeurs}}.
+
+La formule seule :
+
+M = \frac{x_1+x_2+\cdots+x_n}{n}
+
+Les étapes du calcul
+
+1. Additionner les valeurs.
+   - Exemple : 10 + 12 + 14 = 36.
+2. Compter le nombre de valeurs.
+   - Ici, il y a 3 nombres.
+3. Diviser la somme par le nombre de valeurs.
+   - 36 \div 3 = 12.
+
+La moyenne est donc 12.
+
+Exemple en Python
+
+python
+
+notes = [10, 12, 14]
+moyenne = sum(notes) / len(notes)
+
+print(moyenne)  # 12.0
+
+Tableau récapitulatif
+
+Opération | Résultat
+Somme | 36
+Nombre de valeurs | 3
+Moyenne | 12
+
+Diagramme du calcul
+
+mermaid
+
+flowchart TD
+    A["Notes : 10, 12, 14"] --> B["Additionner : 36"]
+    B --> C["Compter : 3 notes"]
+    C --> D["Diviser : 36 / 3"]
+    D --> E["Moyenne : 12"]
+
+Pour aller plus loin : Wikipédia – Moyenne (https://fr.wikipedia.org/wiki/Moyenne).

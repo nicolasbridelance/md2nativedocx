@@ -27,7 +27,7 @@ import { baseName, cleanFileName, documentTitle, outputFileName } from './file-n
 import { copyNote } from './copy-notes.mjs';
 import { deflatedZip } from './zip.mjs';
 import { pastedAt, replaceInEditor, staysPlain } from './word-paste.mjs';
-import { isOfficeHtml, officeApp, placedMarkdown } from '../../cli/src/word/word-clipboard.mjs';
+import { isOfficeHtml, isStructuredHtml, officeApp, placedMarkdown } from '../../cli/src/word/word-clipboard.mjs';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const editor = /** @type {HTMLTextAreaElement} */ ($('markdown'));
@@ -929,14 +929,14 @@ function saveDrawing(format) {
 
 for (const format of DRAWIO_TARGETS) $(`drawio-${format}`).addEventListener('click', () => convertDrawing(format));
 
-// --- Word, Excel or PowerPoint content pasted into the editor (ADR 0014 §D) ------------------------------------------------------
+// --- Word, Excel or PowerPoint content, or an AI assistant's answer, pasted into the editor (ADR 0014 §D) ------------------------------------------------------
 
 editor.addEventListener('paste', (event) => {
   const html = event.clipboardData?.getData('text/html') ?? '';
   const plain = event.clipboardData?.getData('text/plain') ?? '';
   // A slide, a shape or a chart copied whole: the browser would paste nothing, and say nothing.
   if (!html && !plain && event.clipboardData?.files[0]?.type.startsWith('image/')) return showWordNote('', t.pastePicture);
-  if (!isOfficeHtml(html)) return;
+  if (!isOfficeHtml(html) && !isStructuredHtml(html, plain)) return;
   const start = editor.selectionStart;
   const after = editor.value.length - editor.selectionEnd;
   // The browser's own paste goes on; what it wrote is known once it is done.
