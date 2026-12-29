@@ -1,0 +1,44 @@
+{
+ "added-by-md2nativedocx/callout-obsidian-title": {
+  "reason": "Written another way: Obsidian's `[!info]` comes back as the GitHub callout Word shows, its title and text kept."
+ },
+ "added-by-md2nativedocx/callout-quarto": {
+  "reason": "Written another way: a Quarto callout comes back in GitHub's form, its kind and text kept."
+ },
+ "added-by-md2nativedocx/citation": {
+  "reason": "Written another way: the citation and the bibliography are in the document as text, which is what Word shows and edits."
+ },
+ "document/html-comment": {
+  "toWord": "HTML comment(s) left out"
+ },
+ "document/html-inline": {
+  "toWord": "HTML tags left out, the document has no place for them (text between tags is kept): <kbd>"
+ },
+ "document/page-break": {
+  "reason": "Written another way: a page break typed as raw OpenXML comes back as `\\newpage`, which gives the same break."
+ },
+ "document/custom-style": {
+  "reason": "Written another way: Word's `Quote` style is a quotation, and comes back as one."
+ },
+ "headings/heading-custom-id": {
+  "reason": "Written another way: the heading takes the id GitHub gives it, and the links to it follow."
+ },
+ "headings/heading-unnumbered": {
+  "reason": "Nothing to lose: headings are not numbered here, so `{.unnumbered}` has no effect in the document."
+ },
+ "lists/example-list": {
+  "reason": "Written another way: `(@)` comes back as the number it had."
+ },
+ "tables/table-grid-several-lines": {
+  "toMarkdown": "table(s) with a list, a nested table or code in a cell, written as plain lines"
+ },
+ "text/superscript-subscript": {
+  "reason": "Written another way: `H~2~O` comes back as `H₂O`, since GitHub strikes `~2~` through."
+ },
+ "text/line-block": {
+  "reason": "Written another way: the lines of a line block come back as lines ended by `\\`."
+ },
+ "documents/medium-report": {
+  "toWord": "HTML tags left out, the document has no place for them (text between tags is kept): <strong>"
+ }
+}

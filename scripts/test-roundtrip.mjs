@@ -24,6 +24,10 @@
  * fails when a case differs from it, in either direction, so that a gain is recorded too. `--write` rewrites it and
  * `REPORT.md`, which shows what each `changed` case becomes.
  *
+ * `outside.json` says, for each `changed` case, what the person is told (ADR 0023 §E.2): the words of a message given on
+ * the way to Word (`toWord`) or back (`toMarkdown`), which the test looks for in what the conversion really says, or the
+ * `reason` there is none. The test also fails when a case of the scope is told that something was left out.
+ *
  * `--word` puts real Word in the middle (Windows with desktop Word; manual): each `.docx` is opened, touched and saved
  * again by Word (`word-resave.ps1`) before it is read, and the Markdown read starts the next cycle, two by default. Every
  * cycle is compared with the original text, and with the cycle before: once a text comes back as it was, every later
@@ -48,7 +52,8 @@ const pandocBin = process.env.MD2NATIVEDOCX_PANDOC_PATH || 'pandoc';
 
 /** `markdown`: the text to come back; `start`, `edits`: with real Word, the text converted first and what is done to it (`word-resave.ps1`). @typedef {{ id: string, markdown: string, start?: string, edits?: string[][] }} Case */
 /** One case in a worker: all the way, or only to the `.docx` it writes (`write`), or only back from one (`read`). @typedef {Case & { text?: string, write?: string, read?: string }} Job */
-/** @typedef {{ id: string, status: 'exact' | 'same' | 'changed', after: string, differences: string[] }} Result */
+/** @typedef {{ id: string, status: 'exact' | 'same' | 'changed', after: string, differences: string[], said: Said }} Result */
+/** What the conversion told the person, in each direction. @typedef {{ toWord: string[], toMarkdown: string[] }} Said */
 
 // --- One case, in a worker ------------------------------------------------------------------------------
 
@@ -133,19 +138,24 @@ function differencesOf(before, after) {
 
 if (!isMainThread) {
   const cli = (/** @type {string} */ file) => import(pathToFileURL(join(root, 'packages', 'cli', 'src', file)).href);
-  const [{ convert }, { docxToMarkdown }, { markCriticMarkup }] = await Promise.all(['convert.mjs', 'docxToMarkdown.mjs', 'criticMarkup.mjs'].map(cli));
+  const [{ convert }, { docxToMarkdown, reportLines }, { markCriticMarkup }] = await Promise.all(['convert.mjs', 'docxToMarkdown.mjs', 'criticMarkup.mjs'].map(cli));
   parentPort?.on('message', async (/** @type {Job} */ { id, markdown, text = markdown, write, read }) => {
     try {
-      const document = read ? readFileSync(read) : (await convert(text, { pandocBin })).document;
+      const converted = read ? undefined : await convert(text, { pandocBin });
+      const document = converted?.document ?? readFileSync(/** @type {string} */ (read));
       if (write) {
         writeFileSync(write, document);
         parentPort?.postMessage({ id });
         return;
       }
-      const { markdown: after } = await docxToMarkdown(document, { pandocBin });
+      const { markdown: after, report, warnings } = await docxToMarkdown(document, { pandocBin });
+      const said = {
+        toWord: converted ? [...converted.warnings, ...converted.notes.map(({ message }) => message)] : [],
+        toMarkdown: [...warnings, ...reportLines(report).warnings],
+      };
       const exact = after.trimEnd() === markdown.trimEnd();
       const differences = exact ? [] : differencesOf(treeOf(markdown, markCriticMarkup), treeOf(after, markCriticMarkup));
-      parentPort?.postMessage({ id, status: exact ? 'exact' : differences.length ? 'changed' : 'same', after, differences });
+      parentPort?.postMessage({ id, status: exact ? 'exact' : differences.length ? 'changed' : 'same', after, differences, said });
     } catch (err) {
       parentPort?.postMessage({ id, error: err instanceof Error ? err.message : String(err) });
     }
@@ -309,12 +319,41 @@ async function runWithWord(cases, cycles, dir) {
 // --- The declared scope and the report ------------------------------------------------------------------
 
 const expectedPath = join(corpus, 'expected.json');
+/** @type {Record<string, { reason?: string, toWord?: string, toMarkdown?: string }>} */
+const outside = JSON.parse(readFileSync(join(corpus, 'outside.json'), 'utf8'));
+/** What the filter says of raw markup left out, for a case whose document came back whole: a false alarm. */
+const LEFT_OUT = /left out/;
+
+/** What is wrong with what a case out of the scope, or in it, tells the person; `''` when nothing is. @param {Result} result */
+function toldWrongly({ id, status, said }) {
+  const entry = outside[id];
+  if (status !== 'changed') {
+    const alarm = [...said.toWord, ...said.toMarkdown].find((message) => LEFT_OUT.test(message));
+    if (entry) return 'in outside.json, but it is in the scope';
+    return alarm && !isDiagrams(id) ? `comes back the same, yet the person is told: ${alarm}` : '';
+  }
+  if (!entry) return 'out of the scope, with neither a message nor a reason in outside.json';
+  for (const way of /** @type {const} */ (['toWord', 'toMarkdown'])) {
+    const words = entry[way];
+    if (words !== undefined && !said[way].some((message) => message.includes(words))) return `${way}: ${JSON.stringify(words)} is not said, only: ${JSON.stringify(said[way])}`;
+  }
+  return entry.toWord || entry.toMarkdown || entry.reason?.trim() ? '' : 'no message and no reason in outside.json';
+}
+
 const isDiagrams = (/** @type {string} */ id) => /^(mermaid|plantuml)\//.test(id);
 
 /** In a fence longer than any in the text. @param {string} text */
 function shown(text) {
   const fence = '`'.repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map((m) => m[0].length + 1)));
   return `${fence}text\n${text.trimEnd()}\n${fence}`;
+}
+
+/** What `outside.json` says of a case, for the report. @param {string} id */
+function toldLine(id) {
+  const { toWord, toMarkdown, reason } = outside[id] ?? {};
+  if (toWord) return `Told on the way to Word: “${toWord}”.`;
+  if (toMarkdown) return `Told on the way back: “${toMarkdown}”.`;
+  return reason ?? '';
 }
 
 /** @param {Case[]} cases @param {Map<string, Result>} results */
@@ -351,13 +390,13 @@ ${kept.join('\n')}
 
 ## Outside the scope
 
-What each of the others becomes today.
+What each of the others becomes today, and what the person is told (\`outside.json\`).
 
-${constructs.filter((c) => of(c).status === 'changed').map((c) => `### ${c.id}\n\nWritten:\n\n${shown(c.markdown)}\n\nComes back as:\n\n${shown(of(c).after)}`).join('\n\n')}
+${constructs.filter((c) => of(c).status === 'changed').map((c) => `### ${c.id}\n\nWritten:\n\n${shown(c.markdown)}\n\nComes back as:\n\n${shown(of(c).after)}\n\n${toldLine(c.id)}`).join('\n\n')}
 
 ## Whole documents and diagrams that change
 
-${others.map((c) => `- \`${c.id}\`: ${of(c).differences.map(brief).join('; ')}`).join('\n') || 'None.'}
+${others.map((c) => `- \`${c.id}\`: ${of(c).differences.map(brief).join('; ')}. ${toldLine(c.id)}`).join('\n') || 'None.'}
 `;
 }
 
@@ -392,6 +431,10 @@ if (isMainThread) {
   if (withWord) process.exit();
   const count = (/** @type {string} */ status) => [...results.values()].filter((r) => r.status === status).length;
   console.log(`${cases.length} round trips: ${count('exact')} same text, ${count('same')} same document, ${count('changed')} changed`);
+  const told = cases.map((c) => [c.id, toldWrongly(/** @type {Result} */ (results.get(c.id)))]).filter(([, problem]) => problem);
+  for (const id of Object.keys(outside)) if (!all.some((c) => c.id === id)) told.push([id, 'in outside.json but not in the corpus']);
+  for (const [id, problem] of told) console.error(`\n${id}: ${problem}`);
+  if (told.length) process.exitCode = 1;
   if (write) {
     const statuses = Object.fromEntries(cases.map((c) => [c.id, /** @type {Result} */ (results.get(c.id)).status]));
     writeFileSync(expectedPath, `${JSON.stringify(statuses, null, 1)}\n`);

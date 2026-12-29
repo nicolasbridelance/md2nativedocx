@@ -32,24 +32,24 @@ ADR 0015).
   proportions of a table's columns, spaces and optional braces in an equation, the date the conversion gives to a
   tracked change, and `@startuml` / `@enduml` around a PlantUML block, which are optional. The code that decides is
   `comparable()` in `scripts/test-roundtrip.mjs`.
-- **Changed**: anything else, however small. It does not say whether the person is told.
+- **Changed**: anything else, however small. `outside.json` says what the person is told.
 
 `expected.json` records the result of each case with the Pandoc version CI pins. The first two are the scope: the test
 fails when a case leaves it, and also when one enters it, so that the record stays true.
 
-## Why the others change (sorted 2026-12-28)
+## What the others tell the person
 
-- **Nothing is lost, only written another way**: a callout in Obsidian's or Quarto's form comes back in GitHub's; `(@)`
-  as the number it has; a heading's own id, and the links to it, as the id GitHub gives it; `H~2~O` as `H₂O` (GitHub
-  strikes `~2~` through); a line block as lines ended by `\`; the `Quote` style as a quotation; a citation as its text,
-  the bibliography being in the document.
-- **Word has no place for it**: an HTML comment, which the author keeps out of the document; `<kbd>` and other HTML
-  tags, whose text stays (`documents/medium-report` has a `<strong>`); `{.unnumbered}`, without effect here.
-- **A real limit**: a list in a table cell comes back as lines split by `<br>`, without its bullets, and the person is
-  told. A page break written as a raw
-  OpenXML block comes back as `\newpage`, the way it is written in Markdown (`document/page-break`).
+`outside.json` answers for each case out of the scope (ADR 0023 §E.2), and `REPORT.md` shows the answer beside the case:
+
+- `toWord`: the words of a message given when the Markdown is converted. An HTML comment, `<kbd>` and other tags, raw TeX:
+  Word has no place for them.
+- `toMarkdown`: the words of a message given on the way back. A list in a table's cell comes back as lines split by `<br>`.
+- `reason`: why there is no message. Nothing is lost, it is only written another way.
+
+The test looks for these words in what the conversion really says. It fails when a case out of the scope has no entry, when
+its message is no longer given, and when a document that comes back the same is told that something was left out.
 
 ## Adding a case
 
 In a file of `cases/`, a line `<!-- case: its-name -->`, then the Markdown. Then `--write`, and read what changed in
-`REPORT.md` before committing it.
+`REPORT.md` before committing it. A case that changes needs its entry in `outside.json`.

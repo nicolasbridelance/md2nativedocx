@@ -31,7 +31,11 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
       Le second cycle passe par « Enregistrer sous », où Word rend absolu tout lien relatif : une empreinte du chemin, dans un signet
       masqué, le fait revenir (`word-links.mjs`). Un `.docx` écrit avant ce signet perd encore ces liens.
       Pas encore dans ces cas : une flèche ajoutée (Word refuse de l'attacher par automatisation), une image, un tableau fusionné.
-- [ ] **Un message pour chaque cas hors périmètre**, ou sa raison écrite, avec un test.
+- [x] **Un message pour chaque cas hors périmètre**, ou sa raison écrite, avec un test (2026-12-29) : `test-corpus/roundtrip/outside.json`,
+      4 messages et 10 raisons, que le banc compare à ce que la conversion dit vraiment. L'export nomme désormais les balises HTML et le
+      TeX brut laissés de côté, et compte les commentaires HTML (`pagebreaks.lua`), dans tous les canaux.
+- [ ] **Balises HTML courantes en vraie mise en forme** : `<sub>`, `<sup>`, `<u>`, `<b>`, `<strong>`, `<em>` ont un équivalent dans Word
+      et sont fréquentes dans les README. Elles sont aujourd'hui signalées, pas rendues.
 - [ ] **`--check` dans la CLI** : dit si un `.docx` est conforme, sinon où il ne l'est pas ; puis dans le volet Word et VS Code.
 - [ ] **Fusion** : tableaux aux cellules fusionnées ; identité stable pour séquence, classes, états et ER.
 - [ ] **Interfaces figées par écrit** : options de la CLI, réglages de VS Code, `convert()`, API de `core`, forme de la source gardée.

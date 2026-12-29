@@ -5,6 +5,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **What Word and LibreOffice have no place for is said**: HTML tags such as `<kbd>` or `<img>`, and raw TeX outside equations,
+  used to disappear without a word. The export now names them, and notes how many HTML comments stayed out of the document.
+
 ### Fixed
 - **Word to Markdown: a diagram's title no longer comes back twice** when the diagram ends the document and something was
   typed after it in Word.

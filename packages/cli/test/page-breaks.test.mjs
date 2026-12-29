@@ -59,3 +59,34 @@ test('\\newpage is a page break in Word and in LibreOffice, and comes back', asy
   assert.match(odt, /<text:p text:style-name="md2nPageBreak"\s*\/>/);
   assert.match(odt, /fo:break-before="page"/);
 });
+
+test('raw markup Word and LibreOffice have no place for is said, once per kind', async () => {
+  const markdown = [
+    'A <kbd>key</kbd>, <KBD>again</KBD>, H<sub>2</sub>O.<!-- one -->',
+    '<!-- two\nlines -->',
+    'Some \\vspace{1cm} space[^n].',
+    '\\begin{center}\nlost\n\\end{center}',
+    '```{=rtf}\nx\n```',
+    '[^n]: <u>In a note.</u>',
+  ].join('\n\n');
+  for (const format of /** @type {const} */ (['docx', 'odt'])) {
+    const { warnings, notes, document } = await convert(markdown, { format });
+    assert.deepEqual(warnings, [
+      'warning: HTML tags left out, the document has no place for them (text between tags is kept): <kbd>, <sub>, <u>',
+      'warning: raw TeX left out, only equations and \\newpage are read: \\vspace, \\begin{center}',
+      'warning: raw content for another format left out: rtf',
+    ]);
+    assert.deepEqual(notes.map(({ message }) => message), ['2 HTML comment(s) left out of the document']);
+    // An author's note to themselves never reaches the file.
+    const text = new AdmZip(Buffer.from(document)).readAsText(format === 'docx' ? 'word/document.xml' : 'content.xml');
+    assert.doesNotMatch(text, /two\nlines/);
+  }
+});
+
+test('nothing is said of raw markup that is read', async () => {
+  const markdown = '\\newpage\n\n| A |\n|---|\n| one<br>two |\n\n<div>In a div.</div>\n\n$x^2$\n\n> [!NOTE]\n> Kept.\n\n{++added++}\n\n```mermaid\nflowchart LR\n  A["a<br/>b"] --> B\n```\n\n`<kbd>` in code\n';
+  for (const format of /** @type {const} */ (['docx', 'odt'])) {
+    const { warnings, notes } = await convert(markdown, { format });
+    assert.deepEqual([...warnings, ...notes.map(({ message }) => message)].filter((message) => /left out/.test(message)), [], format);
+  }
+});

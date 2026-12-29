@@ -32,7 +32,7 @@ Each of these comes back as the same document, and CI fails if one no longer doe
 
 ## Outside the scope
 
-What each of the others becomes today.
+What each of the others becomes today, and what the person is told (`outside.json`).
 
 ### added-by-md2nativedocx/callout-obsidian-title
 
@@ -50,6 +50,8 @@ Comes back as:
 > The text.
 ```
 
+Written another way: Obsidian's `[!info]` comes back as the GitHub callout Word shows, its title and text kept.
+
 ### added-by-md2nativedocx/callout-quarto
 
 Written:
@@ -66,6 +68,8 @@ Comes back as:
 > [!TIP]
 > The text.
 ```
+
+Written another way: a Quarto callout comes back in GitHub's form, its kind and text kept.
 
 ### added-by-md2nativedocx/citation
 
@@ -94,6 +98,8 @@ As shown (Lovelace 1843).
 Lovelace, Ada. 1843. “Notes.” Preprint.
 ```
 
+Written another way: the citation and the bibliography are in the document as text, which is what Word shows and edits.
+
 ### document/html-comment
 
 Written:
@@ -114,6 +120,8 @@ Before.
 After.
 ```
 
+Told on the way to Word: “HTML comment(s) left out”.
+
 ### document/html-inline
 
 Written:
@@ -127,6 +135,8 @@ Comes back as:
 ```text
 A key to press.
 ```
+
+Told on the way to Word: “HTML tags left out, the document has no place for them (text between tags is kept): <kbd>”.
 
 ### document/page-break
 
@@ -152,6 +162,8 @@ Before.
 After.
 ```
 
+Written another way: a page break typed as raw OpenXML comes back as `\newpage`, which gives the same break.
+
 ### document/custom-style
 
 Written:
@@ -167,6 +179,8 @@ Comes back as:
 ```text
 > In a style of its own.
 ```
+
+Written another way: Word's `Quote` style is a quotation, and comes back as one.
 
 ### headings/heading-custom-id
 
@@ -186,6 +200,8 @@ Comes back as:
 See [the results](#results).
 ```
 
+Written another way: the heading takes the id GitHub gives it, and the links to it follow.
+
 ### headings/heading-unnumbered
 
 Written:
@@ -204,6 +220,8 @@ Comes back as:
 Text.
 ```
 
+Nothing to lose: headings are not numbered here, so `{.unnumbered}` has no effect in the document.
+
 ### lists/example-list
 
 Written:
@@ -221,6 +239,8 @@ Comes back as:
 
 (2) Second example.
 ```
+
+Written another way: `(@)` comes back as the number it had.
 
 ### tables/table-grid-several-lines
 
@@ -243,6 +263,8 @@ Comes back as:
 | one | first<br>second |
 ```
 
+Told on the way back: “table(s) with a list, a nested table or code in a cell, written as plain lines”.
+
 ### text/superscript-subscript
 
 Written:
@@ -256,6 +278,8 @@ Comes back as:
 ```text
 H₂O and x².
 ```
+
+Written another way: `H~2~O` comes back as `H₂O`, since GitHub strikes `~2~` through.
 
 ### text/line-block
 
@@ -273,6 +297,8 @@ Roses are red,\
   violets are blue.
 ```
 
+Written another way: the lines of a line block come back as lines ended by `\`.
+
 ## Whole documents and diagrams that change
 
-- `documents/medium-report`: `` block 6: {"t":"BulletList","c":[[{"t":"Plain","c":[{"t":"Str","c":"Les"},{"t":"Space"},{"t":"Str","c":"labels"},{"t":"Space"},{"t":"Str","c":"multi-lignes"},{"t… ``; `` block 8: {"t":"DefinitionList","c":[[[{"t":"Str","c":"Parseur"}],[[{"t":"Plain","c":[{"t":"Str","c":"Transforme"},{"t":"Space"},{"t":"Str","c":"le"},{"t":"Space… ``
+- `documents/medium-report`: `` block 6: {"t":"BulletList","c":[[{"t":"Plain","c":[{"t":"Str","c":"Les"},{"t":"Space"},{"t":"Str","c":"labels"},{"t":"Space"},{"t":"Str","c":"multi-lignes"},{"t… ``; `` block 8: {"t":"DefinitionList","c":[[[{"t":"Str","c":"Parseur"}],[[{"t":"Plain","c":[{"t":"Str","c":"Transforme"},{"t":"Space"},{"t":"Str","c":"le"},{"t":"Space… ``. Told on the way to Word: “HTML tags left out, the document has no place for them (text between tags is kept): <strong>”.

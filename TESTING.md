@@ -314,7 +314,8 @@ compares Pandoc's reading of both texts. Its corpus, what counts as the same doc
 [`test-corpus/roundtrip/README.md`](test-corpus/roundtrip/README.md); what comes back and what does not:
 [`REPORT.md`](test-corpus/roundtrip/REPORT.md). `-- --part text` takes some twenty seconds, `diagrams` about a minute.
 
-It fails when a case is no longer what `expected.json` records, better or worse. The record holds for the Pandoc
+It fails when a case is no longer what `expected.json` records, better or worse, and when a case that changes no longer gives the
+person the message `outside.json` expects. The record holds for the Pandoc
 version CI pins: another one may read or write a construct otherwise (`MD2NATIVEDOCX_PANDOC_PATH` names the one to use).
 
 `npm run test:roundtrip:word` (since 2026-12-29; Windows with desktop Word; manual, about six minutes, same `--part` and

@@ -100,6 +100,9 @@ if (!/<w:tblStyle w:val="CalloutNote"\s*\/>\s*<w:tblW w:type="pct" w:w="46\d\d"\
 // Citations: citeproc from `references:`, the bibliography file the document names not read (with a warning).
 if (!documentXml.includes('(Lamport 1986)') || !documentXml.includes('A Document Preparation System')) fail('citation not resolved');
 if (!result.warnings.some((w) => w.includes('not-read.bib'))) fail('no warning for the bibliography file not read');
+// Raw markup Word has no place for (pagebreaks.lua): said, a comment too, and nothing said of what is read.
+const raw = (await convert('A <kbd>key</kbd>.<!-- private -->\n\n\\newpage\n', { clipboardCopy: false })).warnings;
+if (raw.length !== 2 || !raw[0].endsWith(': <kbd>') || !raw[1].startsWith('1 HTML comment')) fail(`raw markup left out is not said: ${JSON.stringify(raw)}`);
 const workbookBytes = archive.bytes(/** @type {string} */ (names.find((n) => n.endsWith('.xlsx'))));
 if (!workbookBytes) fail('embedded workbook unreadable');
 const workbook = await openZip(/** @type {Uint8Array} */ (workbookBytes));
