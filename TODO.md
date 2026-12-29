@@ -30,7 +30,9 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
       lus que par Pandoc 3.15, et `w:ruby` seulement en `Base(ji)`. Tout est dit par `--check`.
 - [ ] **Étiquettes des figures et tableaux** (`#fig:p1`) : refaites au retour d'après les mots de la légende. Les garder dans le `.docx`, comme la
       source des diagrammes, sans qu'aucun texte du Markdown n'entre tel quel dans le XML.
-- [ ] **Fusion : identité stable** pour séquence, classes, états et ER.
+- [ ] **Fusion : identité stable** pour séquence, classes, états et ER : faite pour Mermaid le 2026-12-29 (`merge/element-edit.mjs`,
+      `merge/element-scan.mjs`). Reste : l'essai dans le vrai Word ; la même chose pour PlantUML (signalé par élément, pas reporté) ;
+      les éléments ajoutés dans Word (boîte, flèche), et une classe, un état ou une entité supprimés, signalés seulement.
 - [ ] **Interfaces figées par écrit** : options de la CLI, réglages de VS Code, `convert()`, API de `core`, forme de la source gardée.
 - [ ] **Word sur Mac et sur le web** : le même essai, pour les faire entrer dans la garantie.
 

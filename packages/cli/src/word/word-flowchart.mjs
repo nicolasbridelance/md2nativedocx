@@ -678,6 +678,23 @@ function flowchartSource(items, exact) {
   return { source: out.join('\n'), loose };
 }
 
+/** The pieces of a canvas in either form, or null. @param {string} block @param {ConnectorRules} rules */
+const canvasItems = (block, rules) => (block.includes('<wpc:wpc') ? drawingItems(block) : block.includes('<v:group') ? vmlItems(block, rules) : null);
+
+/**
+ * The shapes of a canvas by name, with what each says, for the diagrams whose shapes are named after the elements they
+ * draw (`merge/element-edit.mjs`); undefined when it is no canvas this reads.
+ * @param {string} block @param {ConnectorRules} rules
+ * @returns {import('../merge/element-edit.mjs').ShapeText[] | undefined}
+ */
+export function canvasShapes(block, rules) {
+  return canvasItems(block, rules)?.map(({ name, connector, text }) => ({
+    name,
+    line: connector,
+    text: text.map((t) => ('break' in t ? '\n' : t.text)).join('').split('\n').map((l) => l.trim()).join('\n').trim(),
+  }));
+}
+
 /**
  * The Mermaid source of a drawing block (a run's `w:drawing`, `w:pict` or `mc:AlternateContent`) when it is a canvas
  * of shapes and connectors that reads as a flowchart, else null.
@@ -689,7 +706,7 @@ function flowchartSource(items, exact) {
  * @returns {string | null}
  */
 export function mermaidFromCanvas(block, rules, report, options = {}) {
-  const items = block.includes('<wpc:wpc') ? drawingItems(block) : block.includes('<v:group') ? vmlItems(block, rules) : null;
+  const items = canvasItems(block, rules);
   const flowchart = items && flowchartSource(items, options.exact === true);
   if (!flowchart) return null;
   if (report) report.looseEnds += flowchart.loose;

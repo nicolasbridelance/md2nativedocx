@@ -112,8 +112,14 @@ test('mergeWordEdits: a footnote rewritten whole keeps its label', async () => {
   assert.equal(markdown, SOURCE.replace('Environ cinq pour cent.', 'Mesure faite deux fois.'));
 });
 
-test('mergeWordEdits: a diagram that cannot be read back is kept, and said to have changed', async () => {
-  const source = '# Échange\n\nAvant le diagramme.\n\n```mermaid\nsequenceDiagram\n  Alice->>Bob: Bonjour\n```\n\nAprès le diagramme.\n';
+test('mergeWordEdits: a text of a sequence diagram changed in Word is changed in its source', async () => {
+  const source = '# Échange\n\nAvant le diagramme.\n\n```mermaid\nsequenceDiagram\n  Alice->>Bob: Bonjour\n  Bob-->>Alice: Bonjour\n```\n\nAprès le diagramme.\n';
+  const second = (/** @type {string} */ xml) => xml.slice(0, xml.lastIndexOf('>Bonjour<')) + xml.slice(xml.lastIndexOf('>Bonjour<')).replace('Bonjour', 'Coucou');
+  assert.deepEqual(await mergeWordEdits(source, await edited(source, second)), { markdown: source.replace('Alice: Bonjour', 'Alice: Coucou'), applied: 1, warnings: [], notes: [] });
+});
+
+test('mergeWordEdits: a diagram whose change cannot be carried is kept, and said to have changed', async () => {
+  const source = '# Projet\n\nAvant le diagramme.\n\n```plantuml\n@startuml\nAlice -> Bob : Bonjour\n@enduml\n```\n\nAprès le diagramme.\n';
   const { markdown, warnings } = await mergeWordEdits(source, await edited(source, (xml) => xml.replaceAll('Bonjour', 'Coucou')));
   assert.equal(markdown, source);
   assert.deepEqual(warnings.map((w) => w.line), [5]);

@@ -104,6 +104,14 @@ retouché, ligne ou colonne ajoutée ou supprimée, cellules fusionnées ou scin
 Vérifié dans Word 16 (texte d'une cellule fusionnée, ligne insérée, cellules fusionnées en largeur et en hauteur). Gardés tels quels
 et signalés : une cellule fusionnée entre l'en-tête et le corps, des bordures qui ne s'alignent pas.
 
+## Fait : séquence, classes, états et ER (2026-12-29)
+
+Chaque forme porte le nom de l'élément qu'elle dessine (`Order: class`, `3: message`, `2: relation label` ;
+`packages/core/src/translator/shape-names.ts`), que Word garde. `element-edit.mjs` compare les deux dessins élément par élément et écrit
+chaque retouche à sa place (`element-scan.mjs`) : textes, membres de classe et attributs changés, ajoutés ou supprimés, message, relation,
+transition ou note supprimés. Après chaque modification, la source est relue par `core` : si autre chose a changé, elle est annulée et
+signalée. Mermaid seulement ; une flèche sans texte supprimée, invisible jusque-là, est maintenant vue. Pas encore essayé dans Word.
+
 ## Limites connues
 
 - Des cellules fusionnées dans Word dans un tableau à barres sont signalées : cette écriture n'en a pas, seul leur texte est repris.

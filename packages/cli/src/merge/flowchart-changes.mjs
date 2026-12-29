@@ -4,13 +4,14 @@
  * that a difference is something the person did.
  */
 
+import { elementChanges } from './element-edit.mjs';
 import { isFlowchart, plainLabel, scanFlowchart } from './flowchart-scan.mjs';
 
 /**
  * @typedef {import('./flowchart-scan.mjs').Scan} Scan
  * @typedef {import('./flowchart-scan.mjs').Node} Node
  * @typedef {import('./flowchart-scan.mjs').Edge} Edge
- * @typedef {Pick<import('../word/word-markdown.mjs').MergeDrawing, 'kind' | 'exact'>} Drawing
+ * @typedef {Pick<import('../word/word-markdown.mjs').MergeDrawing, 'kind' | 'exact' | 'shapes'>} Drawing
  */
 
 /**
@@ -191,6 +192,7 @@ export function describeChange(c, a, b) {
  * @param {Drawing} was @param {Drawing} is @returns {string[]}
  */
 export function drawingChanges(was, is) {
+  if (was.kind === is.kind && was.shapes && is.shapes) return elementChanges(was.shapes, is.shapes);
   if (was.kind === is.kind && was.exact === is.exact) return [];
   if (was.kind !== 'other' && is.kind !== 'other' && isFlowchart(was.exact) && isFlowchart(is.exact)) {
     const a = scanFlowchart(was.exact);

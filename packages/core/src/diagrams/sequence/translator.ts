@@ -81,9 +81,9 @@ export function translateSequenceToOoxml(ast: SequenceDiagram, options: CanvasOp
     });
   const box = (layer: string[], x: number, y: number, w: number, h: number, fill: string | undefined, stroke: string | undefined, name: string): void =>
     later((emu) => void layer.push(rect(nextId(), emu(x), emu(y), emu(w), emu(h), fill, stroke, name)));
-  const cross = (layer: string[], x: number, y: number, r: number): void => {
-    line(layer, x - r, y - r, x + r, y + r, { color: INK });
-    line(layer, x - r, y + r, x + r, y - r, { color: INK });
+  const cross = (layer: string[], x: number, y: number, r: number, of?: Drawn): void => {
+    line(layer, x - r, y - r, x + r, y + r, { color: INK, of });
+    line(layer, x - r, y + r, x + r, y - r, { color: INK, of });
   };
 
   if (ast.title) text(msgs, 0, 6, W, [ast.title], { bold: true, fontPx: FONT + 3, lineH: 18, of: [1, 'title'] });
@@ -120,10 +120,10 @@ export function translateSequenceToOoxml(ast: SequenceDiagram, options: CanvasOp
       line(msgs, m.x1, m.y, right, m.y, { dash, of });
       line(msgs, right, m.y, right, endY, { dash, of });
       line(msgs, right, endY, m.x2, endY, { dash, tail: headKind, tailSize: headSize, of });
-      if (m.head === 'cross') cross(msgs, m.x2 + 4, endY, 4);
+      if (m.head === 'cross') cross(msgs, m.x2 + 4, endY, 4, of);
     } else {
       line(msgs, m.x1, m.y, m.x2, m.y, { dash, tail: headKind, tailSize: headSize, head: m.both ? 'triangle' : 'none', headSize, of });
-      if (m.head === 'cross') cross(msgs, m.x2 - m.dir * 5, m.y, 4);
+      if (m.head === 'cross') cross(msgs, m.x2 - m.dir * 5, m.y, 4, of);
     }
     if (m.dotFrom) dot(cxFrom, m.y);
     if (m.dotTo) dot(cxTo, endY);

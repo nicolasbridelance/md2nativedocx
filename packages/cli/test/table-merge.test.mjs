@@ -117,10 +117,17 @@ test('mergeWordEdits: a captioned table keeps its label, its caption is edited',
   assert.deepEqual(warnings, []);
 });
 
-test('mergeWordEdits: what cannot be merged in a table is reported with its line, and the table kept', async () => {
+test('mergeWordEdits: a sequence diagram in a cell takes the text typed in Word', async () => {
   const sequence = around(TABLE.replace('flowchart TD                 ', 'sequenceDiagram              ').replace('  a[Lire] --> b{Bon ?}  ', '  A->>B: Bonjour        ').replace('  b -- oui --> c[Ranger]', '  B->>A: Merci          '));
-  const unread = await merged(sequence, (xml) => xml.replaceAll('Bonjour', 'Coucou'));
-  assert.equal(unread.markdown, sequence);
+  const { markdown, warnings } = await merged(sequence, (xml) => xml.replaceAll('Bonjour', 'Coucou'));
+  assert.deepEqual(warnings, []);
+  assert.equal(markdown, sequence.replace('Bonjour', 'Coucou '));
+});
+
+test('mergeWordEdits: what cannot be merged in a table is reported with its line, and the table kept', async () => {
+  const journey = around(TABLE.replace('flowchart TD                 ', 'journey                      ').replace('  a[Lire] --> b{Bon ?}  ', '  Bonjour: 5: Moi       ').replace('  b -- oui --> c[Ranger]', '  Merci: 3: Moi         '));
+  const unread = await merged(journey, (xml) => xml.replaceAll('Bonjour', 'Coucou'));
+  assert.equal(unread.markdown, journey);
   assert.deepEqual(unread.warnings.map((w) => w.line), [6]);
 
   // The first line is two columns too long: Pandoc still reads a table, not the one drawn.

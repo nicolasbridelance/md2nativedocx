@@ -15,6 +15,7 @@ import { pandocRunner, readDocx } from '../docxToMarkdown.mjs';
 import { drawingChanges } from './flowchart-changes.mjs';
 import { mergeDiagram } from './flowchart-edit.mjs';
 import { isFlowchart } from './flowchart-scan.mjs';
+import { saysTheSame } from './element-edit.mjs';
 import { diagramFences, frontMatterOf, markdownBlocks } from './markdown-blocks.mjs';
 import { gridTables } from './grid-table.mjs';
 import { pipeSources } from './pipe-table.mjs';
@@ -639,6 +640,7 @@ export async function mergeWordEdits(original, edited, options = {}) {
       const j = entry.key < 0 ? -1 : drawingPairs.indexOf(entry.key);
       if (j < 0 || !sameCount || entry.problems.length > 0) continue;
       const [now, wanted] = [result.drawings[j], theirs.drawings[j]];
+      if (now.shapes && wanted.shapes && saysTheSame(now.shapes, wanted.shapes)) continue;
       const left = drawingChanges(now, wanted);
       if (left.length === 0) continue;
       if (now.kind === wanted.kind && isFlowchart(now.exact)) {

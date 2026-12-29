@@ -1,0 +1,394 @@
+/**
+ * The changes made in Word to a sequence, class, state or ER drawing, carried into the author's Mermaid (ADR 0015).
+ *
+ * Its shapes say which element each one draws (`packages/core/src/translator/shape-names.ts`), so two states of one
+ * drawing are compared element by element, and a change is written where that element is in the source
+ * (`element-scan.mjs`). Each edit is then checked: the source, read again by the core, must say what Word says there and
+ * the same as before everywhere else. An edit that does not is undone and reported, like any change with no safe edit.
+ */
+
+import { elementTexts, elementType, scanElements } from './element-scan.mjs';
+import { diff } from './text-merge.mjs';
+
+/**
+ * A shape of a drawing: what it says, one paragraph a line, and whether it is a line rather than a box.
+ * @typedef {{ name: string, text: string, line: boolean }} ShapeText
+ * @typedef {{ start: number, end: number, text: string }} Edit
+ * @typedef {{ source: string, applied: number, problems: string[] }} Merged
+ */
+
+/**
+ * One change. `name`: the element's (`3: message`).
+ * @typedef {{ type: 'text', name: string, was: string, now: string } | { type: 'delete', name: string }
+ *   | { type: 'other', what: string }} Change
+ */
+
+const ROLES =
+  'title|participant|participant below|lifeline|message|message arrow|message number|block|block kind|participant group|class|annotation|attributes|' +
+  'methods|namespace|interface|interface line|relation|relation label|relation start|relation end|state|description|transition|transition label|entity|' +
+  'entity group|note|note line';
+/** A name this project gives, without the numbers added to make it unique in the document. */
+const NAME = new RegExp(`^(.+): (${ROLES})(?: \\d+)*$`);
+
+/** @param {string} name @returns {{ key: string, role: string } | null} */
+function nameOf(name) {
+  // A VML id spells a character it cannot hold `_x0020_`.
+  const m = NAME.exec(name.replace(/_x([0-9A-Fa-f]{4})_/g, (_, hex) => String.fromCharCode(Number.parseInt(hex, 16))).replace(/\s+/g, ' ').trim());
+  return m && { key: m[1], role: m[2] };
+}
+
+/** Whether a drawing's shapes say what they draw: one this project wrote, since the names exist. @param {ShapeText[] | undefined} shapes */
+export const isNamed = (shapes) => shapes !== undefined && shapes.some((s) => nameOf(s.name) !== null);
+
+const squashed = (/** @type {string} */ text) => text.replace(/\s+/g, ' ').trim();
+/** What an element says, from what its shape says: a guard's brackets and an annotation's quotes are drawn, not written. */
+const said = (/** @type {string} */ role, /** @type {string} */ text) =>
+  role === 'block' ? text.replace(/^\s*\[([\s\S]*)\]\s*$/, '$1') : role === 'annotation' ? text.replace(/^\s*«([\s\S]*)»\s*$/, '$1').trim() : text;
+
+/** The elements numbered in source order whose statement can be deleted, with the shapes of each. */
+const FAMILIES = Object.freeze({
+  message: { main: 'message arrow', others: ['message', 'message number'] },
+  relation: { main: 'relation', others: ['relation label', 'relation start', 'relation end'] },
+  transition: { main: 'transition', others: ['transition label'] },
+  note: { main: 'note', others: ['note line'] },
+});
+/** @param {string} role */
+const familyOf = (role) => Object.values(FAMILIES).find((f) => f.main === role || f.others.includes(role));
+/** Boxes whose text is a list, one member a line. */
+const LISTS = new Set(['attributes', 'methods', 'description']);
+
+/**
+ * A drawing's shapes by element: a text for each box, one for each line's segments.
+ * @param {ShapeText[]} shapes
+ */
+function byElement(shapes) {
+  /** @type {Map<string, { key: string, role: string, texts: string[] }>} */
+  const elements = new Map();
+  /** @type {string[]} */
+  const texts = [];
+  let lines = 0;
+  for (const shape of shapes) {
+    const name = nameOf(shape.name);
+    const own = name && `${name.key}: ${name.role}`;
+    if (name && own) {
+      const element = elements.get(own) ?? { ...name, texts: [] };
+      element.texts.push(said(name.role, shape.text));
+      elements.set(own, element);
+    } else if (shape.line) lines++;
+    else if (shape.text) texts.push(shape.text);
+  }
+  return { elements, texts, lines };
+}
+
+const quote = (/** @type {string} */ text) => `"${squashed(text).length > 60 ? `${squashed(text).slice(0, 57)}…` : squashed(text)}"`;
+
+/**
+ * An element in words, by what it says.
+ * @param {string} name @param {ReturnType<typeof byElement>} drawing
+ */
+function inWords(name, drawing) {
+  const element = drawing.elements.get(name);
+  const { key, role } = element ?? { key: '', role: '' };
+  const text = (/** @type {string} */ other) => drawing.elements.get(`${key}: ${other}`)?.texts[0] ?? '';
+  const numbered = (/** @type {string} */ what, /** @type {string} */ own) => (own ? `the ${what} ${quote(own)}` : `${what} number ${key}`);
+  switch (role) {
+    case 'message':
+    case 'message arrow':
+    case 'message number':
+      return `${role === 'message arrow' ? 'the arrow of ' : role === 'message number' ? 'the number of ' : ''}${numbered('message', text('message'))}`;
+    case 'relation':
+    case 'relation label':
+      return `${role === 'relation' ? 'the line of ' : ''}${numbered('relation', text('relation label'))}`;
+    case 'relation start':
+    case 'relation end':
+      return `the ${quote(element?.texts[0] ?? '')} at one end of ${numbered('relation', text('relation label'))}`;
+    case 'transition':
+    case 'transition label':
+      return `${role === 'transition' ? 'the arrow of ' : ''}${numbered('transition', text('transition label'))}`;
+    case 'note':
+    case 'note line':
+      return `${role === 'note line' ? 'the line of ' : ''}${numbered('note', text('note'))}`;
+    case 'attributes':
+    case 'methods':
+      return `the ${role} of ${quote(text('class') || text('entity') || key)}`;
+    case 'annotation':
+    case 'description':
+      return `the ${role} of ${quote(text('class') || text('state') || key)}`;
+    case 'block':
+    case 'block kind':
+      return `the condition ${quote(element?.texts[0] ?? '')}`;
+    case 'participant below':
+    case 'lifeline':
+      return `the ${role === 'lifeline' ? 'lifeline' : 'lower box'} of ${quote(text('participant'))}`;
+    case 'entity group':
+    case 'participant group':
+      return `the group ${quote(element?.texts[0] ?? '')}`;
+    default:
+      return `the ${role} ${quote(element?.texts[0] ?? '')}`;
+  }
+}
+
+/** @param {ReturnType<typeof byElement>} a The state before. @param {ReturnType<typeof byElement>} b @returns {Change[]} */
+function changesBetween(a, b) {
+  /** @type {Change[]} */
+  const changes = [];
+  const other = (/** @type {string} */ what) => changes.push({ type: 'other', what });
+  /** Elements already spoken for by another shape's change. @type {Set<string>} */
+  const settled = new Set();
+  for (const [name, { key, role, texts }] of a.elements) {
+    if (settled.has(name)) continue;
+    const now = b.elements.get(name);
+    if (role === 'participant') {
+      // Two heads, one name: changed at either, it is changed.
+      const below = `${key}: participant below`;
+      const heads = [...(now?.texts ?? []), ...(b.elements.get(below)?.texts ?? [])].filter((t) => t !== texts[0] && t.trim());
+      if (new Set(heads.map(squashed)).size > 1) other(`the two boxes of the participant ${quote(texts[0])} now read ${heads.map(quote).join(' and ')}`);
+      else if (heads.length > 0) changes.push({ type: 'text', name, was: texts[0], now: heads[0] });
+      if (now && b.elements.has(below) === a.elements.has(below)) settled.add(below);
+      if (now) continue;
+    }
+    if (!now) {
+      const family = familyOf(role);
+      const whole = family && [family.main, ...family.others].map((r) => `${key}: ${r}`);
+      if (whole && role === family.main && whole.every((n) => !b.elements.get(n)?.texts.some((t) => t.trim()) && !(n !== name && a.elements.has(n) && b.elements.has(n)))) {
+        for (const n of whole) settled.add(n);
+        changes.push({ type: 'delete', name });
+      } else if (family && role !== family.main && !a.elements.has(`${key}: ${family.main}`)) other(`${inWords(name, a)} is deleted`);
+      else if (family && role !== family.main && !b.elements.has(`${key}: ${family.main}`)) continue; // said with its line
+      else if (/^(?:message|relation (?:label|start|end)|transition label)$/.test(role)) changes.push({ type: 'text', name, was: texts[0], now: '' });
+      else other(`${inWords(name, a)} is deleted`);
+      continue;
+    }
+    if (now.texts.length < texts.length) other(`a part of ${inWords(name, a)} is deleted`);
+    for (const extra of now.texts.slice(texts.length)) other(extra.trim() ? `a box ${quote(extra)} is added` : `${inWords(name, a)} is there twice`);
+    const [was, is] = [texts[0], now.texts[0]];
+    if (was !== is) changes.push({ type: 'text', name, was, now: is });
+  }
+  // A line deleted whose texts stay was not a deletion: its own shape is said above. The rest is new.
+  for (const [name, element] of b.elements) if (!a.elements.has(name)) other(element.texts[0].trim() ? `a box ${quote(element.texts[0])} is added` : 'a line is added');
+  const left = [...a.texts];
+  for (const text of b.texts) {
+    const i = left.indexOf(text);
+    if (i >= 0) left.splice(i, 1);
+    else other(`a box ${quote(text)} is added`);
+  }
+  for (const text of left) other(`the box ${quote(text)} is deleted`);
+  if (b.lines > a.lines) other(b.lines - a.lines === 1 ? 'a line is added' : `${b.lines - a.lines} lines are added`);
+  if (b.lines < a.lines) other(a.lines - b.lines === 1 ? 'a line is deleted' : `${a.lines - b.lines} lines are deleted`);
+  return changes;
+}
+
+/** A change in words. @param {Change} c @param {ReturnType<typeof byElement>} a The state before. */
+function describe(c, a) {
+  if (c.type === 'other') return c.what;
+  if (c.type === 'delete') return `${inWords(c.name, a).replace(/^the (?:arrow|line) of /, '')} is deleted`;
+  if (LISTS.has(a.elements.get(c.name)?.role ?? '')) {
+    const [was, now] = [c.was, c.now].map((t) => t.split('\n').map(squashed).filter(Boolean));
+    const list = (/** @type {string[]} */ lines) => lines.slice(0, 5).map(quote).join(', ') + (lines.length > 5 ? '…' : '');
+    const [gone, come] = [was.filter((l) => !now.includes(l)), now.filter((l) => !was.includes(l))];
+    if (gone.length + come.length === 0) return `${inWords(c.name, a)} are in another order`;
+    return `${inWords(c.name, a)}: ${[gone.length > 0 ? `${list(gone)} is gone` : '', come.length > 0 ? `${list(come)} is new` : ''].filter(Boolean).join(', ')}`;
+  }
+  return c.now.trim() ? `${inWords(c.name, a)} now reads ${quote(c.now)}` : `the text of ${inWords(c.name, a)} is deleted`;
+}
+
+/**
+ * What changed between two states of a drawing whose shapes are named, in words.
+ * @param {ShapeText[]} was @param {ShapeText[]} is @returns {string[]}
+ */
+export function elementChanges(was, is) {
+  const [a, b] = [byElement(was), byElement(is)];
+  return changesBetween(a, b).map((c) => describe(c, a));
+}
+
+/**
+ * Whether the drawing made from a merged source says what the edited one does. Not byte by byte: a text retyped in
+ * Word is wrapped otherwise once drawn, a participant renamed on one head is on both, and what follows a deleted
+ * message is numbered again.
+ * @param {ShapeText[]} merged @param {ShapeText[]} wanted
+ */
+export function saysTheSame(merged, wanted) {
+  const [a, b] = [merged, wanted].map((shapes) => {
+    const drawing = byElement(shapes);
+    /** @type {Map<string, string[]>} */
+    const out = new Map();
+    /** @type {Map<string, string>} */
+    const renumbered = new Map();
+    for (const [family, { main, others }] of Object.entries(FAMILIES)) {
+      const keys = new Set([...drawing.elements.values()].filter((e) => e.role === main || others.includes(e.role)).map((e) => Number(e.key)));
+      [...keys].sort((x, y) => x - y).forEach((key, i) => renumbered.set(`${family} ${key}`, String(i + 1)));
+    }
+    for (const { key, role, texts } of drawing.elements.values()) {
+      if (role === 'message number') continue;
+      const family = Object.entries(FAMILIES).find(([, f]) => f.main === role || f.others.includes(role))?.[0];
+      const name = `${(family && renumbered.get(`${family} ${key}`)) ?? key}: ${role}`;
+      const own = texts.map((t) => (LISTS.has(role) ? t.split('\n').map(squashed).filter(Boolean).join('\n') : squashed(t)));
+      if (own.some(Boolean) || !/^(?:message|relation|transition)/.test(role) || role === main(role)) out.set(name, own);
+    }
+    return { out, texts: drawing.texts, lines: drawing.lines };
+  });
+  if (a.out.size !== b.out.size || a.lines !== b.lines || a.texts.join('\n') !== b.texts.join('\n')) return false;
+  for (const [name, texts] of a.out) {
+    const wantedTexts = b.out.get(name);
+    if (!wantedTexts || wantedTexts.length !== texts.length) return false;
+    if (/: participant(?: below)?$/.test(name)) {
+      const key = name.replace(/: participant(?: below)?$/, '');
+      const heads = [`${key}: participant`, `${key}: participant below`].flatMap((n) => b.out.get(n) ?? []);
+      if (!heads.includes(texts[0])) return false;
+    } else if (texts.join('\n') !== wantedTexts.join('\n')) return false;
+  }
+  return true;
+}
+/** @param {string} role */
+const main = (role) => familyOf(role)?.main;
+
+/** @param {string} source @param {Edit[]} edits */
+function edited(source, edits) {
+  let out = source;
+  for (const e of [...edits].sort((x, y) => y.start - x.start || y.end - x.end)) out = out.slice(0, e.start) + e.text + out.slice(e.end);
+  return out;
+}
+
+/** The edit taking a statement out, its line with it when nothing else is on it. @param {string} source @param {{ start: number, end: number }} s @returns {Edit} */
+function removal(source, s) {
+  let { start, end } = s;
+  while (start > 0 && /[ \t]/.test(source[start - 1])) start--;
+  while (end < source.length && /[ \t;]/.test(source[end])) end++;
+  if ((start > 0 && source[start - 1] !== '\n') || (end < source.length && source[end] !== '\n')) return { start: s.start, end, text: '' };
+  return end < source.length ? { start, end: end + 1, text: '' } : { start: Math.max(0, start - 1), end, text: '' };
+}
+
+/**
+ * The edits making a box's list say `now`: a line changed in place, added after the one before it, or taken out.
+ * @param {string} source @param {import('./element-scan.mjs').Lines} lines @param {string[]} was @param {string[]} now
+ * @returns {Edit[] | null}
+ */
+function listEdits(source, { items, write }, was, now) {
+  const hunks = diff(was, now);
+  if (!hunks || items.length !== was.length) return null;
+  /** @type {Edit[]} */
+  const edits = [];
+  for (const h of hunks) {
+    const paired = Math.min(h.aEnd - h.aStart, h.bEnd - h.bStart);
+    for (let i = 0; i < paired; i++) {
+      const item = items[h.aStart + i];
+      const text = write(now[h.bStart + i], item);
+      if (text === null) return null;
+      edits.push({ start: item.start, end: item.end, text });
+    }
+    for (let i = h.aStart + paired; i < h.aEnd; i++) edits.push(removal(source, items[i]));
+    /** @type {string[]} */
+    const added = [];
+    for (let i = h.bStart + paired; i < h.bEnd; i++) {
+      const text = write(now[i], undefined);
+      if (text === null) return null;
+      added.push(text);
+    }
+    if (added.length === 0) continue;
+    const after = h.aStart + paired - 1;
+    const near = items[Math.max(0, after)];
+    const lineStart = source.lastIndexOf('\n', near.start - 1) + 1;
+    // What starts the line of the member beside it: its indentation, or `Order : ` for a member outside a body.
+    const head = source.slice(lineStart, near.start);
+    if (after >= 0) edits.push({ start: near.end, end: near.end, text: added.map((l) => `\n${head}${l}`).join('') });
+    else edits.push({ start: lineStart, end: lineStart, text: added.map((l) => `${head}${l}\n`).join('') });
+  }
+  return edits;
+}
+
+/**
+ * What the source should say once a change is made, by element.
+ * @param {Map<string, string>} texts @param {Change} c @param {string} role
+ */
+function expected(texts, c, role) {
+  const out = new Map(texts);
+  if (c.type === 'text') {
+    if (c.now.trim()) out.set(c.name, c.now);
+    else out.delete(c.name);
+  }
+  if (c.type !== 'delete') return out;
+  const family = familyOf(role);
+  const gone = Number(c.name.slice(0, c.name.indexOf(':')));
+  for (const r of family ? [family.main, ...family.others] : []) {
+    let n = gone;
+    for (; [...out.keys()].some((name) => name.endsWith(`: ${r}`) && Number(name.slice(0, name.indexOf(':'))) > n); n++) {
+      const next = out.get(`${n + 1}: ${r}`);
+      if (next === undefined) out.delete(`${n}: ${r}`);
+      else out.set(`${n}: ${r}`, next);
+    }
+    out.delete(`${n}: ${r}`);
+  }
+  return out;
+}
+
+/** @param {Map<string, string>} a @param {Map<string, string>} b */
+const sameTexts = (a, b) => a.size === b.size && [...a].every(([name, text]) => squashed(b.get(name) ?? '') === squashed(text));
+
+/**
+ * The author's diagram with what was done to its drawing in Word, or null when it is not one of the four types.
+ * @param {string} source @param {ShapeText[]} was What it was drawn as. @param {ShapeText[]} is What it is now.
+ * @returns {Merged | null}
+ */
+export function mergeElements(source, was, is) {
+  const type = elementType(source);
+  if (!type) return null;
+  const [a, b] = [byElement(was), byElement(is)];
+  const changes = changesBetween(a, b);
+  const number = (/** @type {Change} */ c) => (c.type === 'delete' ? Number(c.name.slice(0, c.name.indexOf(':'))) : Infinity);
+  // What is deleted last, from the end: the numbers of what comes before stay right.
+  const ordered = [...changes.filter((c) => c.type === 'text'), ...changes.filter((c) => c.type === 'delete').sort((x, y) => number(y) - number(x))];
+  const problems = changes.filter((c) => c.type === 'other').map((c) => describe(c, a));
+  let out = source;
+  let applied = 0;
+  let texts = elementTexts(source, type);
+  for (const c of ordered) {
+    const next = c.type === 'other' ? null : attempt(out, texts, c, type, a.elements.get(c.name)?.role ?? '');
+    if (!next) {
+      problems.push(describe(c, a));
+      continue;
+    }
+    ({ source: out, texts } = next);
+    applied++;
+  }
+  return { source: out, applied, problems };
+}
+
+/**
+ * One change made in the source, or null when it cannot be, or would change something else.
+ * @param {string} source @param {Map<string, string>} texts What it says. @param {Exclude<Change, { type: 'other' }>} c
+ * @param {import('./element-scan.mjs').ElementType} type @param {string} role
+ * @returns {{ source: string, texts: Map<string, string> } | null}
+ */
+function attempt(source, texts, c, type, role) {
+  const scan = scanElements(source, type);
+  /** @type {Edit[] | null} */
+  let edits = null;
+  let wanted = c;
+  if (c.type === 'delete') {
+    const statement = scan.statements.get(c.name);
+    edits = statement ? [removal(source, statement)] : null;
+  } else {
+    const own = texts.get(c.name);
+    // What the drawing said is not what the source says: a text cut short, or a shape this does not understand.
+    if (own === undefined || squashed(own) !== squashed(c.was)) return null;
+    const list = scan.lines.get(c.name);
+    if (list) {
+      const [before, now] = [own, c.now].map((t) => t.split('\n').map(squashed).filter(Boolean));
+      wanted = { ...c, now: now.join('\n') };
+      edits = listEdits(source, list, before, now);
+    } else {
+      const place = scan.places.get(c.name);
+      // A line that ends where Word's text was wrapped for its width is no line break; one typed there is.
+      const wrapped = c.was.split('\n').length > own.split('\n').length;
+      const now = c.now.split('\n').map((l) => l.trim()).join(wrapped ? ' ' : '\n').trim();
+      if (squashed(now) === squashed(own) && now.split('\n').length === own.split('\n').length) return null;
+      wanted = { ...c, now };
+      const edit = now ? place?.write(now) : place?.drop;
+      edits = edit ? [edit] : null;
+    }
+  }
+  if (!edits) return null;
+  const after = edited(source, edits);
+  const read = elementTexts(after, type);
+  return sameTexts(expected(texts, wanted, role), read) ? { source: after, texts: read } : null;
+}

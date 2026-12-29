@@ -5,6 +5,7 @@
  */
 
 import { alignedTo, describeChange, drawingChanges, flowchartChanges, numberedEdges } from './flowchart-changes.mjs';
+import { mergeElements } from './element-edit.mjs';
 import { isFlowchart, plainLabel, scanFlowchart, styledId } from './flowchart-scan.mjs';
 import { mergeText } from './text-merge.mjs';
 
@@ -364,6 +365,11 @@ function editLabels(source, base, theirs, changes) {
  * @returns {Merged}
  */
 export function mergeDiagram(source, base, theirs) {
+  if (base.kind === theirs.kind && base.shapes && theirs.shapes) {
+    const merged = mergeElements(source, base.shapes, theirs.shapes);
+    if (merged) return merged;
+    return { source, applied: 0, problems: drawingChanges(base, theirs) };
+  }
   if (base.kind === theirs.kind && base.exact === theirs.exact) return { source, applied: 0, problems: [] };
   const kept = () => ({ source, applied: 0, problems: drawingChanges(base, theirs) });
   if (base.kind !== theirs.kind || base.kind === 'other' || isFlowchart(base.exact) !== isFlowchart(theirs.exact)) return kept();

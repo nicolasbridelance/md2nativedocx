@@ -165,7 +165,9 @@ export async function keptDiagramSources(flatOpc, draw, options = {}) {
       continue;
     }
     const fromDrawing = item.drawing.source;
-    sources.set(item.key, fromDrawing ?? item.source);
+    // What could be carried is, when the drawing has no reading of its own to fall back on.
+    sources.set(item.key, fromDrawing ?? merged.source);
+    if (fromDrawing === null) applied += merged.applied;
     notCarried.push({ drawing: item.index + 1, problems: merged.problems, fromDrawing: fromDrawing !== null });
   }
   return { sources, applied, setAside, notCarried };
