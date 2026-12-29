@@ -279,12 +279,16 @@ function isEmojiGrapheme(cluster) {
  * multi-code-point cluster is either already disambiguated (⚠️'s existing
  * U+FE0F) or a composed sequence (ZWJ combos, regional-indicator flag
  * pairs) where inserting U+FE0F elsewhere isn't a documented, tested fix
- * and risks breaking cluster recognition instead.
+ * and risks breaking cluster recognition instead. And, since 2026-12-29, only a
+ * character that is an emoji by itself (`Emoji_Presentation`: ✅, 🚀): `©`, `☐`,
+ * `✔` or a bare `⚠` are text until their author adds the selector, which would
+ * change what they wrote, and come back from Word as a character more
+ * (`withoutSpareSelectors` in word/word-inlines.mjs, the inverse: keep them in step).
  */
 const VARIATION_SELECTOR_16 = '\uFE0F';
 function ensureEmojiPresentation(cluster) {
   const codePoints = [...cluster];
-  if (codePoints.length !== 1 || !EXTENDED_PICTOGRAPHIC_RE.test(cluster)) return cluster;
+  if (codePoints.length !== 1 || !/\p{Emoji_Presentation}/u.test(cluster)) return cluster;
   return cluster + VARIATION_SELECTOR_16;
 }
 

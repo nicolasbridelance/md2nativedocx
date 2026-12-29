@@ -153,6 +153,7 @@
  "text/arabic": "exact",
  "text/russian": "exact",
  "text/emoji": "exact",
+ "text/symbols": "exact",
  "text/horizontal-rule": "same",
  "text/block-quote": "exact",
  "text/block-quote-paragraphs": "exact",

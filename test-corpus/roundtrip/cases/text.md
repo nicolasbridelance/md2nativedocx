@@ -87,6 +87,9 @@ L'été à Noël : « cœur », œuvre, ÇA et là, 25 °C.
 <!-- case: emoji -->
 Done ✅, warning ⚠️, family 👨‍👩‍👧.
 
+<!-- case: symbols -->
+© 2026, a brand™: ☐ to do, ✔ done, ⚠ careful, ⚠️ in colour.
+
 <!-- case: horizontal-rule -->
 Before.
 

@@ -516,6 +516,12 @@ test('forceEmojiColorFont: a bare single-codepoint pictograph with no variation 
   assert.ok(out.includes('🚀️'), '🚀 has no ambiguous presentation but gets one too (harmless, kept simple/uniform)');
 });
 
+test('forceEmojiColorFont: a character that is text until its author says otherwise gets no selector', () => {
+  const text = '© ® ☐ ✔ ⚠ ❤';
+  const out = forceEmojiColorFont(`<w:r><w:t xml:space="preserve">${text}</w:t></w:r>`);
+  assert.equal(out.replace(/<[^>]*>/g, ''), text);
+});
+
 test('forceEmojiColorFont: a regional-indicator flag pair is classified as emoji even though neither half is Extended_Pictographic alone', () => {
   const run = '<w:r><w:t xml:space="preserve">🇫🇷 drapeau</w:t></w:r>';
   const out = forceEmojiColorFont(run);
