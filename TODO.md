@@ -1178,8 +1178,9 @@ Un seul essai, par le connecteur : le menu Export de l'interface, ChatGPT, Gemin
         site). « Copy response » donne un texte brut sans repère Markdown et un HTML complet : le site lit ce HTML au collage
         (ADR 0014 §D). Reste :
     - [x] la même lecture dans VS Code (*Coller en Markdown*, après un collage ou par *Coller en tant que…*) et dans le volet
-          Word (zone de collage et bouton du ruban), le 2026-12-29. Reste à l'essayer dans le vrai Word, le bouton du ruban surtout :
-          le volet y lit le HTML par `navigator.clipboard.read()`, que le navigateur nettoie ;
+          Word (zone de collage et bouton du ruban), le 2026-12-29. Essayé le même jour dans le vrai Word
+          (Windows), par le bouton du ruban, avec les réponses de ChatGPT et de Gemini : tout y est. Corrigés à cette occasion :
+          le premier collage, refusé juste après « Autoriser », et la numérotation d'un second collage, qui continuait la première ;
     - [x] réponses de Claude et de Gemini, le 2026-12-29 (un essai chacun, par leur bouton de copie). Claude : son texte brut est
           du Markdown complet, rien à faire. Gemini, sans compte : du Markdown dont les sous-listes perdent leur retrait ; le HTML
           est lu à la place (équations `data-math` comprises) ;
