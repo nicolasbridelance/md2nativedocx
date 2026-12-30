@@ -68,7 +68,7 @@ if (!/<w:ins [^>]*w:author=/.test(documentXml) || !/<w:del [^>]*w:author=/.test(
 if (!names.includes('word/comments.xml') || !pkg.readText('word/comments.xml').includes('À revoir.')) fail('CriticMarkup: no Word comment');
 if (/\{\+\+|\{--|\{==|\{>>/.test(documentXml)) fail('CriticMarkup: a delimiter was left in the text');
 // Equations written in a code block (equations.lua), LaTeX that is no formula left as code.
-if ((documentXml.match(/<m:oMath>/g) ?? []).length !== 3 || !documentXml.includes('Kept as code')) fail('equations: the math block, the latex block and $…$ are not three Word equations');
+if ((documentXml.match(/<m:oMath>/g) ?? []).length !== 5 || !documentXml.includes('Kept as code')) fail('equations: the math block, the latex block, $…$, \\(…\\) and \\[…\\] are not five Word equations');
 if (result.warnings.some((w) => w.includes('TeX math'))) fail('equations: a warning for LaTeX kept as code');
 // Inline equations there and back: read in GitHub's form too, written `$…$` whatever this Pandoc's own form is.
 const formulas = 'Costs $`F_{1}`$ over $n$ orders.\n\n| Size |\n|------|\n| $`|x|`$ |\n';

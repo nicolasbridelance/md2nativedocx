@@ -33,6 +33,7 @@ import { basename, delimiter, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { postProcessDocx, injectSmartArtParts, injectChartParts, injectDiagramSourceParts } from './docxFiles.mjs';
 import { markCriticMarkup } from './criticMarkup.mjs';
+import { withDollarDelimiters } from './texDelimiters.mjs';
 import { rewriteQuartoDiagramCells } from './quartoFences.mjs';
 import { closeMermaidFences, unclosedFenceDiagnostics } from './unclosedFences.mjs';
 import { diagramDiagnostics, findDiagramFences, formatDiagnostic } from './diagramWarnings.mjs';
@@ -262,12 +263,12 @@ function sourceText(source) {
 
 /**
  * The Markdown as Pandoc should read it: Quarto diagram cells (```` ```{mermaid} ````) rewritten, CriticMarkup
- * delimiters marked for the filter, a ```mermaid fence left open closed. Only the last may add a line, and where a
+ * delimiters marked for the filter, `\(…\)` and `\[…\]` formulas between dollars, a ```mermaid fence left open closed. Only the last may add a line, and where a
  * blank one can give it its place it does not.
  * @param {string} text
  */
 function prepareMarkdown(text) {
-  return markCriticMarkup(closeMermaidFences(rewriteQuartoDiagramCells(text)).text);
+  return markCriticMarkup(withDollarDelimiters(closeMermaidFences(rewriteQuartoDiagramCells(text)).text));
 }
 
 /**

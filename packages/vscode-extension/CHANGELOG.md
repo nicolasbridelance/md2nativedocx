@@ -3,6 +3,12 @@
 All notable changes to `md2nativedocx` are documented here. Format inspired by
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- **Formulas written `\(…\)` and `\[…\]` become Word equations**, as AI assistants often write them. Until now the first came out as
+  text and the second lost its commands. Brackets that hold no formula, such as `\[note\]`, stay brackets.
+
 ## [0.42.0] — 2026-12-29
 
 ### Added

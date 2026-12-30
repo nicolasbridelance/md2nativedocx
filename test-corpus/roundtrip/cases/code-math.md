@@ -66,6 +66,26 @@ With $\alpha + \beta \leq \gamma$ and $\sqrt{x}$.
 E = mc^2
 ```
 
+<!-- case: math-latex-delimiters-inline -->
+With \(a^2 + b^2 = c^2\), where \(n\) is a count and \(f(x)\) a function.
+
+<!-- case: math-latex-delimiters-display -->
+The sum:
+
+\[
+\sum_{i=1}^{n} \frac{x_i}{n}
+\]
+
+<!-- case: math-latex-delimiters-in-quote -->
+- \(\alpha\) is an angle
+
+> \[ E = mc^2 \]
+
+<!-- case: brackets-kept-as-text -->
+\[note\] and \[a = b], \[ x \] a task, \(see below\).
+
+(a) first, [x_1 = y_2] last.
+
 <!-- case: code-blocks-in-a-row -->
 ```bash
 npm install

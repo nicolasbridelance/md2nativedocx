@@ -16,6 +16,7 @@ import { withCriticMarkup } from './word-critic.mjs';
 import { cleanOfficeHtml } from './word-html.mjs';
 import { withTightLists } from './word-lists.mjs';
 import { withDollarMath } from './word-math.mjs';
+import { withPlainBrackets } from '../texDelimiters.mjs';
 import { withInlineMarks } from './word-inlines.mjs';
 import { docxFromParts, sanitize, withMermaidBlocks, withRawFences, WORD_CONTENT_LIMITS, WordContentRefusedError, WordContentTooLargeError } from './word-markdown.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
@@ -207,7 +208,7 @@ export async function markdownFromOfficeHtml(convert, html, { plain = '', limits
   ast.blocks = withInlineMarks(withDollarMath(withTightLists(withRawFences(withSingleLineCells(body, report)))));
   ast.meta = {};
   const written = await convert({ from: 'json', to: 'gfm-raw_html', wrap: 'none' }, JSON.stringify(ast));
-  return { markdown: written.stdout.replace(/\r\n/g, '\n'), report, formatted: clean.formatted };
+  return { markdown: withPlainBrackets(written.stdout.replace(/\r\n/g, '\n')), report, formatted: clean.formatted };
 }
 
 /** A line that begins a block rather than a paragraph. */

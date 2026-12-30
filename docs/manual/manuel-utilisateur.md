@@ -243,6 +243,8 @@ Un bloc de code `math` (la syntaxe de GitHub) donne la même chose :
 
 Un bloc `latex` aussi, quand il ne contient qu'une formule : c'est ainsi que certains assistants IA les écrivent. Du LaTeX qui n'est pas une formule (un document, une définition, une liste, un commentaire) reste du code. Pour montrer la source d'une formule, utilisez un bloc `tex`, qui reste toujours du code.
 
+Les délimiteurs de LaTeX, `\(…\)` en ligne et `\[…\]` en bloc, que les assistants IA écrivent souvent, donnent aussi des équations : \(a^2 + b^2 = c^2\). Un texte simplement mis entre crochets ou parenthèses échappés, comme `\[note\]`, reste du texte. Au retour de Word, les équations sont écrites avec `$` ou dans un bloc `math`.
+
 Les équations doivent être éditables dans Word (objet équation natif), pas des images.
 
 ## 5. Code

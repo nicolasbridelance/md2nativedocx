@@ -58,6 +58,7 @@ import { withPageBreakMarkers, withPageBreaks } from './word-page-breaks.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
 import { withListMarkers, withMarkedLists, withTableCaptions, withTightLists } from './word-lists.mjs';
 import { withDollarMath } from './word-math.mjs';
+import { withPlainBrackets } from '../texDelimiters.mjs';
 import { plainText, withInlineMarks, withoutSpareSelectors } from './word-inlines.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
 import { withCalloutMarkers, withCallouts } from './word-callouts.mjs';
@@ -866,5 +867,5 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     { from: 'json', to: 'gfm-raw_html+yaml_metadata_block+fancy_lists+definition_lists', wrap: 'none', standalone: true },
     JSON.stringify(ast),
   );
-  return { markdown: written.stdout, report, ...(paragraphs ? { paragraphs } : {}), ...(options.merge ? { drawings } : {}) };
+  return { markdown: withPlainBrackets(written.stdout), report, ...(paragraphs ? { paragraphs } : {}), ...(options.merge ? { drawings } : {}) };
 }

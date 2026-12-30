@@ -27,6 +27,10 @@ Texte avec **gras**, une relecture : {++ ajout ++}, {-- retrait --}, {== ce pass
 E = \frac{a}{b}
 ```
 
+Avec \(\alpha\) :
+
+\[ \beta = \frac{c}{d} \]
+
 ```latex
 \begin{aligned} a &= b \\ c &= d \end{aligned}
 ```

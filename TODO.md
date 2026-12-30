@@ -643,13 +643,12 @@ ce que Word contient (hors périmètre, règles 1 et 7).
 
 ### LaTeX (question du mainteneur, 2026-12-30)
 
-Dans l'ordre proposé ; rien n'est commencé.
+Dans l'ordre proposé.
 
-- [ ] **Formules `\(…\)` et `\[…\]`** — à faire avant toute page sur LaTeX. Constaté le 2026-12-30 avec le CLI de `main` :
-  `$…$`, `$$…$$` et ` ```latex ` deviennent des équations Word, mais `\(a^2\)` sort en texte et `\[ \sum … \]` perd ses
-  commandes (avertissement « raw TeX left out »). C'est une notation courante des assistants IA. L'extension Pandoc
-  `tex_math_single_backslash` les lit, mais `\[texte\]` est aussi un crochet échappé, que notre retour Word → Markdown
-  peut écrire : ne convertir que ce qui est une formule, et passer `test:roundtrip`. Mêmes règles dans le CLI et le site.
+- [x] **Formules `\(…\)` et `\[…\]`** : fait le 2026-12-30 sur `main`, CLI et site (`packages/cli/src/texDelimiters.mjs`), pas
+  encore publié. Seul ce qui se lit comme une formule est converti ; `\[note\]` reste du texte, au retour de Word aussi.
+- [ ] **Équation en bloc dans une liste** : au retour de Word, elle sort de l'élément de liste (constaté le 2026-12-30, avec `$$…$$`
+  comme avec `\[…\]`). Courant dans les réponses d'IA, qui numérotent leurs étapes de calcul.
 - [ ] **Page « formules LaTeX vers Word »** (Markdown ou réponse d'IA → équations Word modifiables), une fois le point
   précédent publié. Mesurer d'abord la demande et ce qui répond déjà à ces requêtes.
 - [ ] **Sortie `.tex`** : à étudier. Pandoc écrit le texte ; la question est celle des diagrammes : TikZ modifiable (un

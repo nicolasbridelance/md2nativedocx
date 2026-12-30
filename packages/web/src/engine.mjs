@@ -34,6 +34,7 @@ import { injectDiagramSourcesIntoPackage } from '../../cli/src/diagramSourcePart
 import { newSourceId, sourceMark } from '../../cli/src/word/diagram-source.mjs';
 import { memoryPartsSource } from '../../cli/src/docxPackage.mjs';
 import { markCriticMarkup } from '../../cli/src/criticMarkup.mjs';
+import { withDollarDelimiters } from '../../cli/src/texDelimiters.mjs';
 import { rewriteQuartoDiagramCells } from '../../cli/src/quartoFences.mjs';
 import { closeMermaidFences, unclosedFenceWarnings } from '../../cli/src/unclosedFences.mjs';
 import { documentLanguageTag, isRightToLeftLanguage } from '../../cli/src/documentLanguage.mjs';
@@ -271,7 +272,7 @@ export function readRequest(assets, markdown, options) {
     // instead of an automatic layout Word on the web shrinks until words break. Same as the CLI's
     // TABLE_WIDTH_ARGS (packages/cli/src/convert.mjs): keep the two in step.
     { from: options.mark ? 'markdown+mark' : 'markdown', to: 'json', columns: 1, filters: [CRITIC_FILTER, EQUATIONS_FILTER, CROSSREFS_FILTER] },
-    markCriticMarkup(markdown),
+    markCriticMarkup(withDollarDelimiters(markdown)),
     { [CRITIC_FILTER]: assets.criticFilter, [EQUATIONS_FILTER]: assets.equationsFilter, [CROSSREFS_FILTER]: assets.crossrefsFilter },
   ];
 }

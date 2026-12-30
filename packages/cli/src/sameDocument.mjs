@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { markCriticMarkup } from './criticMarkup.mjs';
+import { withDollarDelimiters } from './texDelimiters.mjs';
 
 /** The filters that give their meaning to CriticMarkup, `math` blocks and captions. */
 const FILTERS = ['criticmarkup', 'equations', 'crossrefs'].map((name) => `${name}.lua`);
@@ -20,7 +21,7 @@ const FILTERS = ['criticmarkup', 'equations', 'crossrefs'].map((name) => `${name
  */
 export function treeOf(pandoc, markdown) {
   const files = Object.fromEntries(FILTERS.map((name) => [name, readFileSync(fileURLToPath(import.meta.resolve(`@md2nativedocx/pandoc-filter/${name}`)))]));
-  const { stdout } = pandoc({ from: 'markdown', to: 'json', columns: 1, filters: FILTERS }, markCriticMarkup(markdown), files);
+  const { stdout } = pandoc({ from: 'markdown', to: 'json', columns: 1, filters: FILTERS }, markCriticMarkup(withDollarDelimiters(markdown)), files);
   const { meta, blocks } = JSON.parse(stdout);
   return { meta: comparable(meta), blocks: comparable(blocks) };
 }
