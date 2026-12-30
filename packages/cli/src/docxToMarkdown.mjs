@@ -140,6 +140,7 @@ export async function readDocx(source, options) {
     const kept = options.merge ? undefined : await keptDiagramSources(flatOpc, drawWith(options), { allowLarge: true });
     const result = markdownFromWord(run, flatOpc, { allowLarge: true, merge: options.merge, pictures: options.pictures, kept: kept?.sources, whole: true, places: options.places });
     if (kept?.applied) result.report.keptChanges = kept.applied;
+    result.report.looseEnds += kept?.looseEnds ?? 0;
     return { ...result, warnings: [...(kept ? keptWarnings(kept) : []), ...(result.report.beyond ?? []).map(beyondLine)] };
   } catch (err) {
     if (err instanceof WordFileTooLargeError || err instanceof WordFileRefusedError) {

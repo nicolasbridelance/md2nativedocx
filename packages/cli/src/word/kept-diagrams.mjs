@@ -33,6 +33,7 @@ import { mergeDiagram } from '../merge/flowchart-edit.mjs';
  * @property {Map<string, string>} sources The source to write for a drawing, by its key (`markdownFromWord`'s `kept`);
  *   for a diagram a note stands for, by its id, and by `noteKey()` too when the note is as the engine writes it.
  * @property {number} applied Changes made in Word carried into the kept sources.
+ * @property {number} looseEnds Arrows and arrow labels Word left or drew attached to nothing: in no source.
  * @property {number} setAside Parts in this project's namespace not in the form it writes, or two with one id: their
  *   diagrams are read from the drawing.
  * @property {Array<{ drawing: number, problems: string[], fromDrawing: boolean }>} notCarried Drawings (counted from 1
@@ -92,7 +93,7 @@ export async function keptDiagramSources(flatOpc, draw, options = {}) {
   const sources = new Map();
   /** @type {KeptDiagrams['notCarried']} */
   const notCarried = [];
-  if (kept.size === 0) return { sources, applied: 0, setAside, notCarried };
+  if (kept.size === 0) return { sources, applied: 0, looseEnds: 0, setAside, notCarried };
   const theirs = drawingsOf(parts).flatMap((drawing, index) => {
     const id = drawing.kept?.slice(0, drawing.kept.indexOf(':'));
     const source = id === undefined ? undefined : kept.get(id);
@@ -152,12 +153,14 @@ export async function keptDiagramSources(flatOpc, draw, options = {}) {
   }
 
   let applied = 0;
+  let looseEnds = 0;
   for (const item of theirs) {
     const base = bases.get(item);
     if (!base) {
       sources.set(item.key, item.source);
       continue;
     }
+    looseEnds += Math.max(0, (item.drawing.looseEnds ?? 0) - (base.looseEnds ?? 0));
     const merged = mergeDiagram(item.source, base, item.drawing);
     if (merged.problems.length === 0) {
       sources.set(item.key, merged.source);
@@ -170,5 +173,5 @@ export async function keptDiagramSources(flatOpc, draw, options = {}) {
     if (fromDrawing === null) applied += merged.applied;
     notCarried.push({ drawing: item.index + 1, problems: merged.problems, fromDrawing: fromDrawing !== null });
   }
-  return { sources, applied, setAside, notCarried };
+  return { sources, applied, looseEnds, setAside, notCarried };
 }

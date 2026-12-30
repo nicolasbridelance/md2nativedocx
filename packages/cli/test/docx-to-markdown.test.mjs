@@ -198,6 +198,16 @@ test('docxToMarkdown: a kept text keeps what the drawing cannot say, and takes w
   assert.deepEqual(warnings, []);
 });
 
+test('docxToMarkdown: an arrow attached to nothing in Word is said, a kept text or not', async () => {
+  const markdown = '```mermaid\nflowchart LR\n  A[One] --> B{Two}\n  B --> C[Three]\n  B --> D[Four]\n  D --> B\n```\n';
+  for (const diagramSource of [true, false]) {
+    const docx = new Uint8Array((await convert(markdown, { diagramSource })).document);
+    assert.equal((await docxToMarkdown(docx)).report.looseEnds, 0);
+    const freed = await withPart(docx, 'word/document.xml', (xml) => xml.replace(/<a:stCxn\b[^>]*\/>/, ''));
+    assert.equal((await docxToMarkdown(freed)).report.looseEnds, 1);
+  }
+});
+
 test('docxToMarkdown: a change its kept text cannot take is said, and a part not in the expected form is set aside', async () => {
   const { document } = await convert('```plantuml\n@startuml\nAlice -> Bob : Hello\n@enduml\n```\n\n```mermaid\nflowchart LR\n  A[One] --> B[Two]\n```\n');
   const docx = new Uint8Array(document);

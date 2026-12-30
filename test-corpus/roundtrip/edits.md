@@ -448,3 +448,61 @@ erDiagram
     string name
   }
 ```
+
+<!-- edit: arrow-attached-to-nothing -->
+```mermaid
+flowchart LR
+  %% kept
+  A[Start] --> B{Ready?}
+  B -->|yes| C[Go]
+  B -->|no| D[Wait]
+  D --> B
+```
+<!-- do: ["arrow-add", "Go"] -->
+```mermaid
+flowchart LR
+  %% kept
+  A[Start] --> B{Ready?}
+  B -->|yes| C[Go]
+  B -->|no| D[Wait]
+  D --> B
+```
+<!-- said: attached to nothing in Word -->
+
+<!-- edit: picture-added -->
+First paragraph.
+
+Last paragraph.
+<!-- do: ["picture-after", "First", "packages/word-addin/assets/icons/ribbon/addin-24.png", "A logo"] -->
+First paragraph.
+
+![A logo](pictures/image-1.png)
+
+Last paragraph.
+
+<!-- edit: table-cells-merged -->
+| Name | Price |
+|------|-------|
+| One  | 1     |
+| Two  | 2     |
+<!-- do: ["cells-merge", "One", "Two"] -->
+| Name       | Price |
+|------------|-------|
+| One<br>Two | 1     |
+|            | 2     |
+<!-- said: 1 table with merged cells, written with each cell apart -->
+
+<!-- edit: merged-table-word-added -->
++-------+-------+
+| Name  | Price |
++=======+=======+
+| One   | 1     |
+|       +-------+
+|       | 2     |
++-------+-------+
+<!-- do: ["type-after", "One", " more"] -->
+| Name     | Price |
+|----------|-------|
+| One more | 1     |
+|          | 2     |
+<!-- said: 1 table with merged cells, written with each cell apart -->

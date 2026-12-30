@@ -86,6 +86,16 @@ function Edit-Document($doc, $edit) {
       for ($i = 0; $i -lt $rest.Count; $i++) { $cells[$i].Text = $rest[$i] }
     }
     'row-delete' { [void](Find-Text $doc $find).Rows.Item(1).Delete() }
+    # Two cells of one column made one.
+    'cells-merge' { (Find-Text $doc $find).Cells.Item(1).Merge((Find-Text $doc $rest[0]).Cells.Item(1)) }
+    # A picture of the repository in a paragraph of its own after the text's, with its alternative text.
+    'picture-after' {
+      $end = (Find-Text $doc $find).Paragraphs.Item(1).Range.End - 1
+      $doc.Range($end, $end).Select()
+      $doc.ActiveWindow.Selection.TypeParagraph()
+      $file = (Resolve-Path (Join-Path (Split-Path $PSScriptRoot) $rest[0])).Path
+      $doc.ActiveWindow.Selection.InlineShapes.AddPicture($file, $false, $true).AlternativeText = $rest[1]
+    }
     'box-text' { (Find-Box $doc $find).box.TextFrame.TextRange.Text = $rest[0] }
     'box-delete' { [void](Find-Box $doc $find).box.Delete() }
     # In a shape found by its name: words typed over others, a line typed under another, the shapes themselves deleted.
@@ -104,6 +114,9 @@ function Edit-Document($doc, $edit) {
       $box = (Find-Box $doc $find).canvas.CanvasItems.AddShape(1, 2, 2, 60, 24)
       $box.TextFrame.TextRange.Text = $rest[0]
     }
+    # An arrow drawn in the canvas, attached to nothing: Word refuses to attach one by automation in a canvas (tried with
+    # late and typed calls, every connection site), and a copied arrow loses what it was attached to.
+    'arrow-add' { [void](Find-Box $doc $find).canvas.CanvasItems.AddConnector(1, 5, 5, 40, 40) }
     'smartart-text' {
       foreach ($shape in $doc.InlineShapes) {
         if (-not $shape.HasSmartArt) { continue }

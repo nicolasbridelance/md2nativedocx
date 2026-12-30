@@ -39,12 +39,13 @@
  * cycle gives it again, the conversion being deterministic. `expected-word.json` lists the cases of the scope Word
  * is known to take out of it; the test fails when another one leaves, drifts, or when one of these no longer does. The
  * second cycle and the later ones use *Save As*, which writes some things otherwise (relative links).
- * Each case of `edits.md` is also edited by Word in the first cycle, and compared with the Markdown the edit should give.
+ * Each case of `edits.md` is also edited by Word in the first cycle, and compared with the Markdown the edit should give;
+ * what Markdown cannot take of it must be said (`said`).
  *
  * Pandoc: `MD2NATIVEDOCX_PANDOC_PATH` or the one on `PATH`. The expected statuses are those of the version CI pins.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -55,8 +56,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const corpus = join(root, 'test-corpus', 'roundtrip');
 const pandocBin = process.env.MD2NATIVEDOCX_PANDOC_PATH || 'pandoc';
 
-/** `markdown`: the text to come back; `start`, `edits`: with real Word, the text converted first and what is done to it (`word-resave.ps1`). @typedef {{ id: string, markdown: string, start?: string, edits?: string[][] }} Case */
-/** One case in a worker: all the way, or only to the `.docx` it writes (`write`), or only back from one (`read`). @typedef {Case & { text?: string, write?: string, read?: string, check?: boolean }} Job */
+/** `markdown`: the text to come back; `start`, `edits`, `said`: with real Word, the text converted first, what is done to it (`word-resave.ps1`), and words of what the person must be told. @typedef {{ id: string, markdown: string, start?: string, edits?: string[][], said?: string }} Case */
+/** One case in a worker: all the way, or only to the `.docx` it writes (`write`), or only back from one (`read`); `folder`: where its pictures are written and read. @typedef {Case & { text?: string, write?: string, read?: string, check?: boolean, folder?: string }} Job */
 /** @typedef {{ id: string, status: 'exact' | 'same' | 'changed', after: string, differences: string[], said: Said, found?: string[] }} Result */
 /** What the conversion told the person, in each direction. @typedef {{ toWord: string[], toMarkdown: string[] }} Said */
 
@@ -66,9 +67,9 @@ if (!isMainThread) {
   const cli = (/** @type {string} */ file) => import(pathToFileURL(join(root, 'packages', 'cli', 'src', file)).href);
   const [{ convert }, { docxToMarkdown, reportLines, pandocRunner }, { treeOf, differencesOf }, { checkDocx }] = await Promise.all(['convert.mjs', 'docxToMarkdown.mjs', 'sameDocument.mjs', 'checkDocx.mjs'].map(cli));
   const pandoc = pandocRunner(pandocBin);
-  parentPort?.on('message', async (/** @type {Job} */ { id, markdown, text = markdown, write, read, check }) => {
+  parentPort?.on('message', async (/** @type {Job} */ { id, markdown, text = markdown, write, read, check, folder }) => {
     try {
-      const converted = read ? undefined : await convert(text, { pandocBin });
+      const converted = read ? undefined : await convert(text, { pandocBin, cwd: folder });
       const document = converted?.document ?? readFileSync(/** @type {string} */ (read));
       if (write) {
         writeFileSync(write, document);
@@ -79,10 +80,12 @@ if (!isMainThread) {
         parentPort?.postMessage({ id, found: await checkDocx(new Uint8Array(document), { pandocBin }) });
         return;
       }
-      const { markdown: after, report, warnings } = await docxToMarkdown(document, { pandocBin });
+      const { markdown: after, report, warnings, images } = await docxToMarkdown(document, { pandocBin, imageFolder: folder && 'pictures' });
+      if (folder && images.length) mkdirSync(join(folder, 'pictures'), { recursive: true });
+      for (const { name, data } of images) writeFileSync(join(/** @type {string} */ (folder), 'pictures', name), data);
       const said = {
         toWord: converted ? [...converted.warnings, ...converted.notes.map(({ message }) => message)] : [],
-        toMarkdown: [...warnings, ...reportLines(report).warnings],
+        toMarkdown: [...warnings, ...reportLines(report, folder !== undefined).warnings],
       };
       const exact = after.trimEnd() === markdown.trimEnd();
       const differences = exact ? [] : differencesOf(treeOf(pandoc, markdown), treeOf(pandoc, after));
@@ -130,7 +133,7 @@ async function allCases() {
   return cases;
 }
 
-/** The cases of `edits.md`: a text, edits made in Word, the text they give. @returns {Case[]} */
+/** The cases of `edits.md`: a text, edits made in Word, the text they give, and after `said:` what the person is told. @returns {Case[]} */
 function editCases() {
   const [, ...parts] = readFileSync(join(corpus, 'edits.md'), 'utf8').replace(/\r\n/g, '\n').split(/^<!-- edit: ([a-z0-9-]+) -->\n/m);
   /** @type {Case[]} */
@@ -138,9 +141,9 @@ function editCases() {
   for (let i = 0; i < parts.length; i += 2) {
     const [start, ...rest] = parts[i + 1].split(/^<!-- do: (.*) -->\n/m);
     const edits = rest.filter((_, at) => at % 2 === 0).map((edit) => JSON.parse(edit));
-    const after = rest[rest.length - 1];
+    const [after, said] = rest[rest.length - 1].split(/^<!-- said: (.*) -->\n?/m);
     if (!edits.length || !after.trim()) throw new Error(`edits.md: ${parts[i]} has no edit, or no text after it`);
-    cases.push({ id: `edits/${parts[i]}`, start: `${start.trim()}\n`, edits, markdown: `${after.trim()}\n` });
+    cases.push({ id: `edits/${parts[i]}`, start: `${start.trim()}\n`, edits, markdown: `${after.trim()}\n`, said });
   }
   return cases;
 }
@@ -214,15 +217,24 @@ async function runWithWord(cases, cycles, dir) {
   const lost = new Set();
   /** @type {Set<string>} */
   const unread = new Set();
+  /** @type {Set<string>} */
+  const untold = new Set();
   for (let cycle = 1; cycle <= cycles; cycle++) {
-    const jobs = cases.map((c, i) => ({ ...c, text: texts.get(c.id), file: join(dir, `${cycle}-${i}.docx`) }));
+    const jobs = cases.map((c, i) => ({ ...c, text: texts.get(c.id), file: join(dir, `${cycle}-${i}.docx`), folder: c.edits && join(dir, `case-${i}`) }));
+    for (const { folder } of jobs) if (folder) mkdirSync(folder, { recursive: true });
     await runAll(jobs.map(({ file, ...job }) => ({ ...job, write: file })));
     const errors = await resaveInWord(jobs.map(({ file, edits }) => ({ file, edits: cycle === 1 ? edits : undefined })), cycle > 1, dir);
     for (const { id, file } of jobs) if (errors.has(file)) console.error(`\n${id}: Word: ${errors.get(file)}`);
     const results = await runAll(jobs.filter((job) => !errors.has(job.file)).map(({ file, ...job }) => ({ ...job, read: file })));
     let still = 0;
-    for (const { id, file } of jobs) {
+    for (const { id, file, edits, said } of jobs) {
       const result = results.get(id);
+      // An edit carried whole is told nothing; the others, exactly what the case says.
+      const told = result?.said.toMarkdown ?? [];
+      if (cycle === 1 && edits && result && (said === undefined ? told.length > 0 : told.length !== 1 || !told[0].includes(said))) {
+        untold.add(id);
+        console.error(`\n${id}: ${said === undefined ? 'nothing' : JSON.stringify(said)} is to be said, and is said: ${JSON.stringify(told)}`);
+      }
       const kept = result !== undefined && result.status !== 'changed';
       if (errors.has(file)) unread.add(id);
       const drifts = cycle > 1 && !unread.has(id) && result?.after !== texts.get(id);
@@ -240,6 +252,7 @@ async function runWithWord(cases, cycles, dir) {
   }
   const problems = [
     ['Lost or changed by Word', [...lost].filter((id) => !known.includes(id))],
+    ['Not told as they should be', [...untold]],
     ['Not saved by Word', [...unread]],
     ['Kept now, to take out of expected-word.json', known.filter((id) => texts.has(id) && !unread.has(id) && !lost.has(id))],
   ].filter(([, ids]) => ids.length);

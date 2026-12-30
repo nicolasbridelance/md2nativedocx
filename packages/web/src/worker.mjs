@@ -370,6 +370,7 @@ self.onmessage = (event) => {
  * @param {import('../../cli/src/word/kept-diagrams.mjs').KeptDiagrams} kept
  */
 function reportKept(report, kept) {
+  report.looseEnds += kept.looseEnds;
   Object.assign(report, {
     ...(kept.applied ? { keptChanges: kept.applied } : {}),
     ...(kept.notCarried.length ? { keptNotCarried: kept.notCarried.length } : {}),

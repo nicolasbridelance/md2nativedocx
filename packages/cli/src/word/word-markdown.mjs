@@ -427,7 +427,7 @@ function withDrawingPlaceholders(xml, report, diagramSource, describe, kept) {
     const text = alt ? `[drawing: ${alt.replace(/&#x?[0-9a-fA-F]+;/g, ' ')}]` : '[drawing]';
     const key = keyAt(m.index);
     const keptSource = key === undefined ? undefined : kept?.get(key);
-    // A kept source stands for the drawing: its own reading, and the loose ends it counts, are not needed.
+    // A kept source stands for the drawing: its own reading is not needed, and `keptDiagramSources()` counts its loose ends.
     const source = keptSource ?? diagramSource(block);
     if (keptSource !== undefined) report.keptSources = (report.keptSources ?? 0) + 1;
     let replacement = text;
@@ -491,6 +491,7 @@ function withoutTitleAbove(before, source) {
  *   its shapes, one paragraph a line.
  * @property {import('../merge/element-edit.mjs').ShapeText[]} [shapes] The shapes of a drawing without a source whose
  *   names say which element of the diagram each one draws.
+ * @property {number} [looseEnds] Arrows and arrow labels attached to nothing, which `exact` leaves out.
  * @property {string} [kept] The key of the source kept with it in the document (`<id>:<n>`, {@link withDrawingPlaceholders}).
  */
 
@@ -509,7 +510,7 @@ function drawingText(block) {
  * or chart part (`c:chart`'s `r:id`) is found through the main document's relationships, never outside the
  * package; a VML canvas's connectors are found in the settings part's connector rules.
  * @param {Array<{ name: string, data: string | Uint8Array }>} parts @param {WordMarkdownReport} report
- * @returns {{ source: (block: string) => string | null, describe: (block: string) => Pick<MergeDrawing, 'kind' | 'exact' | 'shapes'> }}
+ * @returns {{ source: (block: string) => string | null, describe: (block: string) => Pick<MergeDrawing, 'kind' | 'exact' | 'shapes' | 'looseEnds'> }}
  */
 function diagramSources(parts, report) {
   const settings = parts.find((p) => p.name === 'word/settings.xml')?.data;
@@ -545,13 +546,14 @@ function diagramSources(parts, report) {
     describe: (block) => {
       const smartArt = smartArtOf(block);
       const chart = chartOf(block);
+      const loose = { looseEnds: 0 };
       const read =
         smartArt !== undefined
           ? { kind: /** @type {const} */ ('smartart'), exact: mermaidFromSmartArt(smartArt) }
           : chart !== undefined
             ? { kind: /** @type {const} */ ('chart'), exact: mermaidFromChart(chart) }
-            : { kind: /** @type {const} */ ('shapes'), exact: mermaidFromCanvas(block, rules, undefined, { exact: true }) };
-      if (read.exact !== null) return { kind: read.kind, exact: read.exact };
+            : { kind: /** @type {const} */ ('shapes'), exact: mermaidFromCanvas(block, rules, loose, { exact: true }) };
+      if (read.exact !== null) return { kind: read.kind, exact: read.exact, ...loose };
       // Text of a SmartArt or chart this project cannot read is in its part, not in the block.
       const texts = [...(smartArt ?? chart ?? '').matchAll(/<(a:t|c:v)>([^<]*)<\/\1>/g)].map((m) => xmlText(m[2]));
       const shapes = smartArt === undefined && chart === undefined ? canvasShapes(block, rules) : undefined;
