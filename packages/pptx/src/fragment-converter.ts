@@ -22,7 +22,7 @@ import {
   tagOf,
 } from './xml-tree.js';
 
-/** Shape ids in the diagram are shifted by this much so they never collide with slide-level ids. */
+/** Shape ids in the diagram are shifted by this much, unless told otherwise, so they never collide with slide-level ids. */
 const DIAGRAM_ID_SHIFT = 10;
 
 /** Result of converting one diagram fragment. */
@@ -52,14 +52,16 @@ export interface ConvertedFragment {
  *
  * @param fragmentXml - The `<w:p>` XML string produced by a core translator.
  * @param placement - `scale` uniformly resizes the drawing (coordinates, line widths, insets, fonts) and
- *   `x`/`y` (EMU) then translate it so the diagram lands where wanted on the slide.
+ *   `x`/`y` (EMU) then translate it so the diagram lands where wanted on the slide. `idShift` is added to every
+ *   shape id, for a slide that already has shapes (default 10).
  */
 export function convertFragment(
   fragmentXml: string,
-  placement: { x: number; y: number; scale?: number },
+  placement: { x: number; y: number; scale?: number; idShift?: number },
 ): ConvertedFragment {
   const scale = placement.scale ?? 1;
   const offset = { x: placement.x, y: placement.y };
+  const idShift = placement.idShift ?? DIAGRAM_ID_SHIFT;
   const roots = parseFragment(fragmentXml);
   const root = roots[0];
   if (!root) throw new PptxConversionError('empty drawing fragment');
@@ -82,10 +84,10 @@ export function convertFragment(
     }
   }
 
-  let maxId = DIAGRAM_ID_SHIFT;
+  let maxId = idShift;
   const converted: string[] = [];
   for (const wsp of shapes) {
-    const shape = convertShape(wsp, offset, scale, warn);
+    const shape = convertShape(wsp, offset, scale, idShift, warn);
     maxId = Math.max(maxId, shape.id);
     converted.push(shape.xml);
   }
@@ -207,11 +209,12 @@ function convertShape(
   wsp: XNode,
   offset: { x: number; y: number },
   scale: number,
+  idShift: number,
   warn: (msg: string) => void,
 ): { xml: string; id: number } {
   const cNvPr = child(wsp, 'wps:cNvPr');
   const props = cNvPr ? attrsOf(cNvPr) : {};
-  const id = (Number.parseInt(props['id'] ?? '0', 10) || 0) + DIAGRAM_ID_SHIFT;
+  const id = (Number.parseInt(props['id'] ?? '0', 10) || 0) + idShift;
   const nameAttrs: Record<string, string> = { ...props, id: String(id) };
   const nvPr = serialize(cNvPr ?? { 'wps:cNvPr': [] }, { rename: 'p:cNvPr', attrs: nameAttrs });
 
@@ -230,7 +233,7 @@ function convertShape(
       .filter((k) => ['a:stCxn', 'a:endCxn'].includes(tagOf(k)))
       .map((k) => {
         const a = attrsOf(k);
-        const target = (Number.parseInt(a['id'] ?? '0', 10) || 0) + DIAGRAM_ID_SHIFT;
+        const target = (Number.parseInt(a['id'] ?? '0', 10) || 0) + idShift;
         return serialize(k, { attrs: { id: String(target) } });
       })
       .join('');

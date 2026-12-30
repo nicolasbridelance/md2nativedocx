@@ -35,7 +35,7 @@ const NOTES_ID = 3;
 const SOURCE_ID = 4;
 const NOTES_HEIGHT = 342900;
 /** Diagrams are enlarged to fill the slide, but never beyond this factor (tiny diagrams would look absurd). */
-const MAX_UPSCALE = 2.5;
+export const MAX_UPSCALE = 2.5;
 
 /** Area, in EMU, available to a diagram once the title band is accounted for. */
 export interface DiagramArea {

@@ -75,3 +75,39 @@ function isClosingFence(line: string, fence: string): boolean {
   const trimmed = line.trim();
   return trimmed.length >= fence.length && trimmed === ch.repeat(trimmed.length);
 }
+
+/**
+ * Whether a Markdown holds nothing but diagrams: apart from them, only headings, `---` rules, HTML comments and its
+ * front matter. Such a document is a deck of diagrams (ADR 0010); any other is laid out as slides (ADR 0019).
+ */
+export function holdsOnlyDiagrams(markdown: string): boolean {
+  const body = markdown.replace(/^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/, '');
+  const lines = body.split(/\r?\n/);
+  let inComment = false;
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i] ?? '';
+    const open = inComment ? null : FENCE_OPEN.exec(line);
+    if (open) {
+      const lang = (open[2] ?? '').toLowerCase().replace(/^\{\.?/, '').replace(/\}$/, '');
+      if (lang !== 'mermaid' && lang !== 'plantuml' && lang !== 'puml') return false;
+      i++;
+      while (i < lines.length && !isClosingFence(lines[i] ?? '', open[1] ?? '```')) i++;
+      continue;
+    }
+    // Comments may open and close on one line, or run over several.
+    for (;;) {
+      const at = line.indexOf(inComment ? '-->' : '<!--');
+      if (at === -1) break;
+      line = inComment ? line.slice(at + 3) : line.slice(0, at) + line.slice(at).replace('<!--', '\u0000');
+      if (!inComment) {
+        const [kept = '', rest = ''] = line.split('\u0000');
+        if (kept.trim() !== '' && !HEADING.test(kept)) return false;
+        line = rest;
+      }
+      inComment = !inComment;
+    }
+    if (inComment || line.trim() === '' || HEADING.test(line) || /^ {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}$/.test(line)) continue;
+    return false;
+  }
+  return true;
+}
