@@ -118,7 +118,7 @@ export const messages = {
   formatSuggested: 'PowerPoint is suggested because this text holds only diagrams. Choose Word for a document.',
   formatNote: {
     docx: '',
-    pptx: 'One slide per diagram, titled with the heading above it. The text around the diagrams is left out.',
+    pptx: 'The whole document: each ## heading starts a slide, long text goes on to the next one, diagrams become shapes. Text that holds only diagrams gives one slide per diagram.',
     odt: 'For LibreOffice Writer. Flowcharts are drawn as shapes; the other diagram types are not drawn yet.',
     drawio: 'One draw.io page per diagram, named after the heading above it. Flowcharts, class, state, ER and sequence diagrams are drawn; the other types become a note. The text around the diagrams is left out.',
     pdf: 'The document as the preview shows it, through your browser’s print window: choose “Save as PDF”. Diagrams stay sharp at any size.',
@@ -154,7 +154,7 @@ export const messages = {
   faqOpenQ: 'Is it open source, and can I use it at work?',
   faqOpenA: 'Yes to both. All the code is on GitHub, in the public domain (CC0): use it, change it and share it, for commercial work too, without asking or paying. There is no account, no watermark on your pages and no visit counter. The file carries the project’s signature, the same for everyone, which says nothing about you. The conversion runs on your own computer, on this site as in the VS Code extension and on the command line.',
   faqFormatsQ: 'Can I get PowerPoint or LibreOffice instead of Word?',
-  faqFormatsA: 'Yes. PowerPoint (.pptx) gives one slide per diagram, made of editable shapes. LibreOffice (.odt) draws flowcharts as native LibreOffice shapes; the other diagram types are not drawn there yet. draw.io (.drawio) gives one page per diagram, in draw.io’s own shapes.',
+  faqFormatsA: 'Yes. PowerPoint (.pptx) turns the whole document into slides, one per ## heading, its diagrams made of editable shapes. LibreOffice (.odt) draws flowcharts as native LibreOffice shapes; the other diagram types are not drawn there yet. draw.io (.drawio) gives one page per diagram, in draw.io’s own shapes.',
   faqDocumentQ: 'Does the rest of the document convert properly?',
   faqDocumentA: 'Yes, Pandoc converts it: headings as Word heading styles, tables, lists, footnotes, code, and LaTeX maths as Word equations. The VS Code extension and the command line also apply your company’s Word template and page setup.',
 
@@ -165,7 +165,7 @@ export const messages = {
   faqPlantUmlTypesQ: 'Which PlantUML diagrams are supported?',
   faqPlantUmlTypesA: 'Sequence, mind map, WBS, Gantt, EBNF, JSON, class, object, entity-relationship, state, activity, use case, component and deployment diagrams, drawn as Word shapes you can retype and move. The other PlantUML diagram types are not drawn yet. Mermaid diagrams can sit in the same document.',
   faqSlidesQ: 'What goes on each slide?',
-  faqSlidesA: 'One diagram per slide, titled with the Markdown heading just above it, its boxes and arrows as PowerPoint shapes. The text between the diagrams is left out: for a whole document, choose Word.',
+  faqSlidesA: 'The part of your document under one ## heading: its text, lists and tables, with its diagrams as PowerPoint shapes. What does not fit goes on to the next slide, never cut off. Text that holds only diagrams gives one diagram per slide, titled with the heading just above it.',
   faqOdtQ: 'Which diagrams are drawn in LibreOffice?',
   faqOdtA: 'Flowcharts, as native LibreOffice shapes whose connectors stay attached when a box moves. The other Mermaid diagram types are not drawn in .odt yet: each is left as a note. The rest of the document (headings, tables, lists, maths) converts as usual.',
   faqPdfQ: 'How do I get a PDF, and are the diagrams sharp?',

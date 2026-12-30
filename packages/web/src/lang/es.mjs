@@ -111,7 +111,7 @@ export const messages = {
   formatSuggested: 'Se propone PowerPoint porque este texto solo contiene diagramas. Elija Word para un documento.',
   formatNote: {
     docx: '',
-    pptx: 'Una diapositiva por diagrama, titulada con el encabezado que lo precede. El texto alrededor de los diagramas se omite.',
+    pptx: 'Todo el documento: cada encabezado ## empieza una diapositiva, un texto largo sigue en la siguiente y los diagramas se convierten en formas. Un texto con solo diagramas da una diapositiva por diagrama.',
     odt: 'Para LibreOffice Writer. Los diagramas de flujo se dibujan como formas; los demás tipos de diagramas aún no.',
     drawio: 'Una página de draw.io por diagrama, con el nombre del encabezado que lo precede. Se dibujan los diagramas de flujo, de clases, de estados, ER y de secuencia; los demás tipos se convierten en una nota. El texto alrededor de los diagramas se omite.',
     pdf: 'El documento tal como lo muestra la vista previa, desde la ventana de impresión del navegador: elija «Guardar como PDF». Los diagramas se ven nítidos a cualquier tamaño.',
@@ -147,7 +147,7 @@ export const messages = {
   faqOpenQ: '¿Es de código abierto? ¿Puedo usarlo en el trabajo?',
   faqOpenA: 'Sí a las dos preguntas. Todo el código está en GitHub, en el dominio público (CC0): úselo, modifíquelo y compártalo, también con fines comerciales, sin pedir permiso ni pagar. No hay cuenta, ni marca de agua en sus páginas, ni contador de visitas. El archivo lleva la firma del proyecto, la misma para todos, que no dice nada de usted. La conversión se hace en su propio ordenador, en este sitio igual que en la extensión de VS Code y en la línea de comandos.',
   faqFormatsQ: '¿Puedo obtener PowerPoint o LibreOffice en lugar de Word?',
-  faqFormatsA: 'Sí. PowerPoint (.pptx) da una diapositiva por diagrama, hecha de formas editables. LibreOffice (.odt) dibuja los diagramas de flujo como formas nativas de LibreOffice; los demás tipos de diagramas aún no se dibujan allí. draw.io (.drawio) da una página por diagrama, con las formas de draw.io.',
+  faqFormatsA: 'Sí. PowerPoint (.pptx) convierte todo el documento en diapositivas, una por encabezado ##, con los diagramas hechos de formas editables. LibreOffice (.odt) dibuja los diagramas de flujo como formas nativas de LibreOffice; los demás tipos de diagramas aún no se dibujan allí. draw.io (.drawio) da una página por diagrama, con las formas de draw.io.',
   faqDocumentQ: '¿Se convierte bien el resto del documento?',
   faqDocumentA: 'Sí, lo convierte Pandoc: títulos como estilos de título de Word, tablas, listas, notas al pie, código y fórmulas LaTeX como ecuaciones de Word. La extensión de VS Code y la línea de comandos aplican además la plantilla de Word y el diseño de página de su empresa.',
 
@@ -158,7 +158,7 @@ export const messages = {
   faqPlantUmlTypesQ: '¿Qué diagramas PlantUML se admiten?',
   faqPlantUmlTypesA: 'Diagramas de secuencia, mapas mentales, WBS, Gantt, EBNF, JSON, de clases, de objetos, de entidad-relación, de estados, de actividad, de casos de uso, de componentes y de despliegue, dibujados como formas de Word que puede reescribir y mover. Los demás tipos de diagramas PlantUML aún no se dibujan. Los diagramas Mermaid pueden estar en el mismo documento.',
   faqSlidesQ: '¿Qué va en cada diapositiva?',
-  faqSlidesA: 'Un diagrama por diapositiva, titulada con el encabezado Markdown justo encima, con sus cuadros y flechas como formas de PowerPoint. El texto entre los diagramas se omite: para un documento completo, elija Word.',
+  faqSlidesA: 'La parte de su documento que va bajo un encabezado ##: su texto, sus listas y sus tablas, con sus diagramas como formas de PowerPoint. Lo que no cabe sigue en la diapositiva siguiente, sin cortarse. Un texto con solo diagramas da un diagrama por diapositiva, titulada con el encabezado justo encima.',
   faqOdtQ: '¿Qué diagramas se dibujan en LibreOffice?',
   faqOdtA: 'Los diagramas de flujo, como formas nativas de LibreOffice cuyos conectores siguen unidos cuando se mueve un cuadro. Los demás tipos de diagramas Mermaid aún no se dibujan en .odt: cada uno queda como una nota. El resto del documento (títulos, tablas, listas, fórmulas) se convierte como de costumbre.',
   faqPdfQ: '¿Cómo obtengo un PDF y son nítidos los diagramas?',

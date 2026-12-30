@@ -124,6 +124,10 @@ export async function openZip(bytes) {
       entries.set(name, { method: METHOD_DEFLATE, crc: crc32(data), compressed: new Uint8Array(0), size: data.length, content: data });
       changed.add(name);
     },
+    remove(name) {
+      entries.delete(name);
+      changed.delete(name);
+    },
   };
 
   return {

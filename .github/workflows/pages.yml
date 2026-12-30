@@ -12,6 +12,7 @@ on:
       - 'packages/cli/src/**'
       - 'packages/cli/assets/reference.docx'
       - 'packages/cli/assets/reference.odt'
+      - 'packages/cli/assets/reference.pptx'
       - 'packages/cli/assets/md2nativedocx.opendocument'
       - 'packages/pptx/src/**'
       # The Lua filters the site hands to pandoc.wasm as they are (scripts/build.mjs copies them).
@@ -21,6 +22,9 @@ on:
       - 'packages/pandoc-filter/citations.lua'
       - 'packages/pandoc-filter/equations.lua'
       - 'packages/pandoc-filter/codeblocks.lua'
+      - 'packages/pandoc-filter/pagebreaks.lua'
+      - 'packages/pandoc-filter/deck.lua'
+      - 'packages/pandoc-filter/deck-media.lua'
       - 'packages/clipboard/src/**'
       # The Word add-in is built into /word/ of the same site (step below): its changes deploy too.
       - 'packages/word-addin/**'

@@ -114,7 +114,7 @@ export const messages = {
   formatSuggested: '此文本只包含图表，因此建议使用 PowerPoint。如需文档，请选择 Word。',
   formatNote: {
     docx: '',
-    pptx: '每个图表一张幻灯片，以其上方的标题作为幻灯片标题。图表周围的文字不会保留。',
+    pptx: '整个文档：每个 ## 标题开始一张幻灯片，较长的文字在下一张继续，图表变成形状。只包含图表的文本则每个图表一张幻灯片。',
     odt: '适用于 LibreOffice Writer。流程图绘制为形状；其他类型的图表暂不绘制。',
     drawio: '每个图表一页 draw.io 页面，以其上方的标题命名。流程图、类图、状态图、ER 图和时序图会被绘制；其他类型以注释代替。图表周围的文字不会保留。',
     pdf: '即预览所示的文档，经由浏览器的打印窗口：选择“另存为 PDF”。图表在任何尺寸下都保持清晰。',
@@ -150,7 +150,7 @@ export const messages = {
   faqOpenQ: '它是开源的吗？可以在工作中使用吗？',
   faqOpenA: '都可以。全部代码都在 GitHub 上，属于公有领域 (CC0)：您可以使用、修改和分享，包括商业用途，无需征得许可，也无需付费。没有账户，页面上没有水印，也没有访问统计。文件带有本项目的签名，所有人的都相同，不包含任何关于您的信息。转换在您自己的电脑上完成，本网站、VS Code 扩展和命令行都是如此。',
   faqFormatsQ: '可以生成 PowerPoint 或 LibreOffice，而不是 Word 吗？',
-  faqFormatsA: '可以。PowerPoint (.pptx) 为每个图表生成一张由可编辑形状组成的幻灯片。LibreOffice (.odt) 将流程图绘制为原生 LibreOffice 形状；其他类型的图表暂时还不会在其中绘制。draw.io (.drawio) 为每个图表生成一页，使用 draw.io 自带的形状。',
+  faqFormatsA: '可以。PowerPoint (.pptx) 将整个文档变成幻灯片，每个 ## 标题一张，图表由可编辑形状组成。LibreOffice (.odt) 将流程图绘制为原生 LibreOffice 形状；其他类型的图表暂时还不会在其中绘制。draw.io (.drawio) 为每个图表生成一页，使用 draw.io 自带的形状。',
   faqDocumentQ: '文档的其余部分能正确转换吗？',
   faqDocumentA: '能，由 Pandoc 转换：标题变为 Word 标题样式，还有表格、列表、脚注、代码，LaTeX 公式变为 Word 公式。VS Code 扩展和命令行还会应用您公司的 Word 模板和页面设置。',
 
@@ -161,7 +161,7 @@ export const messages = {
   faqPlantUmlTypesQ: '支持哪些 PlantUML 图表？',
   faqPlantUmlTypesA: '时序图、思维导图、WBS、甘特图、EBNF 语法图、JSON 数据图、类图、对象图、实体关系图、状态图、活动图、用例图、组件图和部署图，绘制为可改写、可移动的 Word 形状。其他 PlantUML 图表类型暂不绘制。Mermaid 图表可以放在同一个文档中。',
   faqSlidesQ: '每张幻灯片上有什么？',
-  faqSlidesA: '每张幻灯片一个图表，以其正上方的 Markdown 标题作为标题，方框和箭头都是 PowerPoint 形状。图表之间的文字不会保留：如需完整文档，请选择 Word。',
+  faqSlidesA: '文档中一个 ## 标题下的内容：文字、列表和表格，图表则是 PowerPoint 形状。放不下的内容在下一张幻灯片继续，不会被截断。只包含图表的文本则每张幻灯片一个图表，以其正上方的标题作为标题。',
   faqOdtQ: 'LibreOffice 中会绘制哪些图表？',
   faqOdtA: '流程图，绘制为原生 LibreOffice 形状，移动方框时连接符仍保持连接。其他类型的 Mermaid 图表暂时不会在 .odt 中绘制：每个都会留下一条说明。文档的其余部分（标题、表格、列表、公式）照常转换。',
   faqPdfQ: '如何得到 PDF，图表清晰吗？',

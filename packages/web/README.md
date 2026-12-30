@@ -81,8 +81,10 @@ The page also writes the CLI's two other formats, picked above the convert butto
 - **`.odt`** (ADR 0013): each diagram through `renderDiagramOdf()`, its styles handed to the CLI's
   `opendocument` template, and Pandoc writes the package with the CLI's `reference.odt`; nothing touches
   it afterwards. Flowcharts only, as in the CLI.
-- **`.pptx`** (ADR 0010): one slide per diagram, built by `@md2nativedocx/pptx`'s `exportPptxParts()`
-  (its Node-free half) and zipped by `src/zip.mjs`. No Pandoc.
+- **`.pptx`** (ADR 0019): the whole document as slides, by the CLI's own steps (`packages/cli/src/deck/buildDeck.mjs`):
+  `deck.lua` settles captions, references and citations, `slideLayout.mjs` lays the slides out, Pandoc writes them with
+  the CLI's `reference.pptx`, and the diagrams are put in as shapes. A Markdown of diagrams only takes the path of
+  ADR 0010 instead: one slide per diagram, built by `@md2nativedocx/pptx`'s `exportPptxParts()`, without Pandoc.
 
 With a `.docx` comes **Copy for Word** (`src/clipboard-document.mjs`): Pandoc writes the same AST as HTML,
 each diagram as the VML of its shapes (`@md2nativedocx/clipboard`, no SmartArt or charts, which pasted
@@ -108,7 +110,7 @@ document. `src/zip.mjs` never reads an archive from outside.
 
 Pictures: the page reads no disk and fetches nothing, so the person drops the pictures with the `.md`, alone, or with
 their folder (`src/pictures.mjs`). A Markdown path finds its picture by the file's name, then by the folders in common;
-of a folder, only the pictures the text names are read. They go in the `.docx`, the `.odt`, the preview and the PDF, under
+of a folder, only the pictures the text names are read. They go in the `.docx`, the `.odt`, the `.pptx`, the preview and the PDF, under
 the limits of the command line's PDF (`packages/cli/src/pictureCheck.mjs`: format read from the bytes, 20 MB each, 100 MB
 in all, 120 million pixels). Missing ones are named under the editor and marked in the preview; a picture dropped that the
 text names nowhere is written in it. The preview's HTML carries only their numbers: the page puts the pictures in.

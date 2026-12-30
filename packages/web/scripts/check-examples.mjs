@@ -35,6 +35,9 @@ const convert = createConverter(pandoc, {
   equationsFilter: readFileSync(here('../../pandoc-filter/equations.lua'), 'utf8'),
   pageBreaksFilter: readFileSync(here('../../pandoc-filter/pagebreaks.lua'), 'utf8'),
   codeFilter: readFileSync(here('../../pandoc-filter/codeblocks.lua'), 'utf8'),
+  referencePptx: readFileSync(here('../../cli/assets/reference.pptx')),
+  deckFilter: readFileSync(here('../../pandoc-filter/deck.lua'), 'utf8'),
+  deckMediaFilter: readFileSync(here('../../pandoc-filter/deck-media.lua'), 'utf8'),
 });
 
 /** The text a reader sees in each format's main XML parts, tags removed. */

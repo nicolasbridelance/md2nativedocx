@@ -111,7 +111,7 @@ export const messages = {
   formatSuggested: 'PowerPoint wird vorgeschlagen, weil dieser Text nur Diagramme enthält. Wählen Sie Word für ein Dokument.',
   formatNote: {
     docx: '',
-    pptx: 'Eine Folie pro Diagramm, betitelt mit der Überschrift darüber. Der Text zwischen den Diagrammen wird weggelassen.',
+    pptx: 'Das ganze Dokument: Jede ##-Überschrift beginnt eine Folie, langer Text geht auf der nächsten weiter, Diagramme werden zu Formen. Ein Text nur aus Diagrammen ergibt eine Folie pro Diagramm.',
     odt: 'Für LibreOffice Writer. Flussdiagramme werden als Formen gezeichnet; die anderen Diagrammtypen noch nicht.',
     drawio: 'Eine draw.io-Seite pro Diagramm, benannt nach der Überschrift darüber. Fluss-, Klassen-, Zustands-, ER- und Sequenzdiagramme werden gezeichnet; die anderen Typen werden zu einer Notiz. Der Text zwischen den Diagrammen wird weggelassen.',
     pdf: 'Das Dokument, wie die Vorschau es zeigt, über das Druckfenster des Browsers: „Als PDF speichern“ wählen. Diagramme bleiben in jeder Größe scharf.',
@@ -147,7 +147,7 @@ export const messages = {
   faqOpenQ: 'Ist es Open Source, und darf ich es bei der Arbeit nutzen?',
   faqOpenA: 'Ja, beides. Der gesamte Code liegt auf GitHub und ist gemeinfrei (CC0): Sie dürfen ihn nutzen, ändern und weitergeben, auch kommerziell, ohne zu fragen oder zu bezahlen. Es gibt kein Konto, kein Wasserzeichen auf Ihren Seiten und keinen Besucherzähler. Die Datei trägt die Signatur des Projekts, für alle dieselbe, die nichts über Sie verrät. Konvertiert wird auf Ihrem eigenen Computer, auf dieser Website ebenso wie in der VS-Code-Erweiterung und auf der Kommandozeile.',
   faqFormatsQ: 'Kann ich statt Word auch PowerPoint oder LibreOffice erhalten?',
-  faqFormatsA: 'Ja. PowerPoint (.pptx) ergibt eine Folie pro Diagramm aus bearbeitbaren Formen. LibreOffice (.odt) zeichnet Flussdiagramme als native LibreOffice-Formen; die anderen Diagrammtypen werden dort noch nicht gezeichnet. draw.io (.drawio) ergibt eine Seite pro Diagramm aus den Formen von draw.io.',
+  faqFormatsA: 'Ja. PowerPoint (.pptx) macht aus dem ganzen Dokument Folien, eine pro ##-Überschrift, mit Diagrammen aus bearbeitbaren Formen. LibreOffice (.odt) zeichnet Flussdiagramme als native LibreOffice-Formen; die anderen Diagrammtypen werden dort noch nicht gezeichnet. draw.io (.drawio) ergibt eine Seite pro Diagramm aus den Formen von draw.io.',
   faqDocumentQ: 'Wird der Rest des Dokuments richtig konvertiert?',
   faqDocumentA: 'Ja, Pandoc konvertiert ihn: Überschriften als Word-Überschriftenformatvorlagen, Tabellen, Listen, Fußnoten, Code und LaTeX-Formeln als Word-Formeln. Die VS-Code-Erweiterung und die Kommandozeile wenden außerdem die Word-Vorlage und das Seitenlayout Ihres Unternehmens an.',
 
@@ -158,7 +158,7 @@ export const messages = {
   faqPlantUmlTypesQ: 'Welche PlantUML-Diagramme werden unterstützt?',
   faqPlantUmlTypesA: 'Sequenz-, Mindmap-, WBS-, Gantt-, EBNF-, JSON-, Klassen-, Objekt-, ER-, Zustands-, Aktivitäts-, Anwendungsfall-, Komponenten- und Verteilungsdiagramme, gezeichnet als Word-Formen, die Sie neu beschriften und verschieben können. Die anderen PlantUML-Diagrammtypen werden noch nicht gezeichnet. Mermaid-Diagramme können im selben Dokument stehen.',
   faqSlidesQ: 'Was kommt auf jede Folie?',
-  faqSlidesA: 'Ein Diagramm pro Folie, betitelt mit der Markdown-Überschrift direkt darüber, seine Felder und Pfeile als PowerPoint-Formen. Der Text zwischen den Diagrammen wird weggelassen: Für ein ganzes Dokument wählen Sie Word.',
+  faqSlidesA: 'Der Teil Ihres Dokuments unter einer ##-Überschrift: Text, Listen und Tabellen, dazu die Diagramme als PowerPoint-Formen. Was nicht passt, geht auf der nächsten Folie weiter und wird nie abgeschnitten. Ein Text nur aus Diagrammen ergibt ein Diagramm pro Folie, betitelt mit der Überschrift direkt darüber.',
   faqOdtQ: 'Welche Diagramme werden in LibreOffice gezeichnet?',
   faqOdtA: 'Flussdiagramme, als native LibreOffice-Formen, deren Verbinder beim Verschieben eines Felds verbunden bleiben. Die anderen Mermaid-Diagrammtypen werden in .odt noch nicht gezeichnet: An ihrer Stelle steht jeweils ein Hinweis. Der Rest des Dokuments (Überschriften, Tabellen, Listen, Formeln) wird wie gewohnt konvertiert.',
   faqPdfQ: 'Wie erhalte ich ein PDF, und sind die Diagramme scharf?',

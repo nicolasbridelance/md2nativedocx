@@ -1,7 +1,7 @@
 // Smoke test of the browser converter's engine under Node, with the real pandoc.wasm: converts
 // test/fixtures/smoke.md and checks what Word needs (every diagram drawn, SmartArt and chart parts wired,
 // the archive readable), then the same Markdown as a .odt and as a .pptx. Needs Node 24+ with --experimental-wasm-exnref (pandoc.wasm uses WebAssembly
-// exception handling). Usage: node --experimental-wasm-exnref scripts/smoke.mjs [out.docx [out.odt [out.pptx [copy.html [out.drawio]]]]]
+// exception handling). Usage: node --experimental-wasm-exnref scripts/smoke.mjs [out.docx [out.odt [out.pptx [copy.html [out.drawio [whole.pptx]]]]]]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startPandoc } from '../src/pandoc-wasm.mjs';
@@ -42,6 +42,9 @@ const convert = createConverter(pandoc, {
   referenceOdt: readFileSync(here('../../cli/assets/reference.odt')),
   odtTemplate: readFileSync(here('../../cli/assets/md2nativedocx.opendocument'), 'utf8'),
   ...filters,
+  referencePptx: readFileSync(here('../../cli/assets/reference.pptx')),
+  deckFilter: readFileSync(here('../../pandoc-filter/deck.lua'), 'utf8'),
+  deckMediaFilter: readFileSync(here('../../pandoc-filter/deck-media.lua'), 'utf8'),
 });
 const markdown = readFileSync(here('../test/fixtures/smoke.md'), 'utf8');
 const steps = [];
@@ -189,11 +192,39 @@ const headedPaste = await convert(withHeader, { clipboardCopy: false, markSource
 if (!headedPaste.warnings.some((w) => w.includes('keeps its own header and footer'))) fail('header: no warning on a paste into a document');
 console.log('smoke: header, footer and title page ok');
 
-// .pptx: one slide per diagram, each slide's shapes present, the package complete.
-const deck = await convert(markdown, { format: 'pptx', title: 'Smoke' });
-console.log(`smoke: .pptx with ${deck.diagrams} slides, ${deck.document.length} bytes`);
+// .pptx (ADR 0019): the whole document as slides, its diagrams as shapes, no placeholder left, a picture given kept.
+const slidesOf = async (/** @type {Uint8Array} */ bytes) => {
+  const { pkg: deckPkg } = await openZip(bytes);
+  const slides = deckPkg.names().filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).map((n) => deckPkg.readText(n)).join('');
+  return { names: deckPkg.names(), slides, text: slides.replace(/<[^>]+>/g, ' '), rels: deckPkg.names().filter((n) => n.endsWith('.rels')).map((n) => deckPkg.readText(n)).join('') };
+};
+const dot = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+const t4 = performance.now();
+const wholeDeck = await convert(`${markdown}\n![Un point](img/le%20point.png)\n\n![Absente](absente.png)\n\n![Du web](https://example.com/x.png)\n`, {
+  format: 'pptx',
+  lang: 'fr-FR',
+  pictures: [{ path: 'le point.png', data: new Blob([dot], { type: 'image/png' }) }],
+});
+console.log(`smoke: .pptx of the whole document in ${Math.round(performance.now() - t4)} ms, ${wholeDeck.slides} slides, ${wholeDeck.document.length} bytes`);
+for (const warning of wholeDeck.warnings) console.log(`smoke: warning: ${warning}`);
+const onSlides = await slidesOf(wholeDeck.document);
+if (wholeDeck.diagrams !== 5) fail(`.pptx: expected 5 diagrams, got ${wholeDeck.diagrams}`);
+for (const text of ['Browser converter smoke test', 'Texte avec', 'deux', 'Une remarque.', 'Lamport 1986', 'Début', 'Alice', 'Racine', 'Animal', 'Absente', 'Du web']) if (!onSlides.text.includes(text)) fail(`.pptx: "${text}" is on no slide`);
+if (!onSlides.slides.includes('<a:tbl>')) fail('.pptx: no table');
+if (!onSlides.slides.includes('<p:cxnSp>')) fail('.pptx: no connector');
+if (/md2n-[0-9a-f]{8}-/.test(onSlides.slides + onSlides.rels)) fail('.pptx: a placeholder was left');
+if (onSlides.names.filter((n) => n.startsWith('ppt/media/')).length !== 1 || !onSlides.slides.includes('descr="le-point.png"')) fail(`.pptx: not one picture: ${onSlides.names.filter((n) => n.startsWith('ppt/media/')).join(', ')}`);
+if (/TargetMode="External"/.test(onSlides.rels)) fail('.pptx: external relationship');
+if (JSON.stringify(wholeDeck.missingPictures) !== '["absente.png"]') fail(`.pptx: missing pictures ${JSON.stringify(wholeDeck.missingPictures)}`);
+if (!wholeDeck.warnings.some((w) => w.includes('https://example.com/x.png')) || !wholeDeck.warnings.some((w) => w.includes('not-read.bib'))) fail('.pptx: a web picture or a bibliography left out without a word');
+if (process.argv[7]) writeFileSync(process.argv[7], wholeDeck.document);
+
+// A Markdown of diagrams only (ADR 0010): one slide per diagram.
+const diagramsOnly = [...markdown.matchAll(/^```(?:mermaid|plantuml)\r?\n[\s\S]*?^```(?=\r?$)/gm)].map(([block]) => block).join('\n\n');
+const deck = await convert(diagramsOnly, { format: 'pptx', title: 'Smoke' });
+console.log(`smoke: .pptx with ${deck.slides} slides, ${deck.document.length} bytes`);
 for (const warning of deck.warnings) console.log(`smoke: warning: ${warning}`);
-if (deck.diagrams !== 5) fail(`.pptx: expected 5 slides, got ${deck.diagrams}`);
+if (deck.diagrams !== 5 || deck.slides !== 5) fail(`.pptx: expected 5 slides, got ${deck.slides}`);
 const deckArchive = await openZip(deck.document);
 const deckNames = deckArchive.pkg.names();
 for (const part of ['[Content_Types].xml', 'ppt/presentation.xml', 'ppt/slides/slide5.xml']) if (!deckNames.includes(part)) fail(`.pptx: missing ${part}`);

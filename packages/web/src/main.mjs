@@ -203,7 +203,7 @@ function renderFormat() {
   note.textContent = [chosenFormat === null && format === 'pptx' ? t.formatSuggested : '', t.formatNote[format]].filter(Boolean).join(' ');
   note.hidden = !note.textContent;
   for (const [key, input] of Object.entries(options)) input.disabled = !OPTIONS_FOR[format].includes(key);
-  languageInput.disabled = format === 'pptx' || format === 'drawio';
+  languageInput.disabled = format === 'drawio';
 }
 
 for (const input of formatInputs) {
@@ -418,7 +418,7 @@ async function prepare(format) {
       diagramSource: options.diagramSource.checked,
       toc: options.toc.checked,
       pictures: pictures.map(({ path, data }) => ({ path, data })),
-      ...(format === 'pptx' || format === 'drawio' ? {} : { lang: documentLanguage() }),
+      ...(format === 'drawio' ? {} : { lang: documentLanguage() }),
     },
   });
   if (window.matchMedia('(max-width: 860px)').matches) result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

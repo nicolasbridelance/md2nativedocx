@@ -111,7 +111,7 @@ export const messages = {
   formatSuggested: 'PowerPoint est proposé, car ce texte ne contient que des diagrammes. Choisissez Word pour un document.',
   formatNote: {
     docx: '',
-    pptx: 'Une diapositive par diagramme, titrée par le titre qui le précède. Le texte autour des diagrammes n’est pas repris.',
+    pptx: 'Tout le document : chaque titre ## commence une diapositive, un texte long continue sur la suivante, les diagrammes deviennent des formes. Un texte fait seulement de diagrammes donne une diapositive par diagramme.',
     odt: 'Pour LibreOffice Writer. Les organigrammes sont dessinés en formes ; les autres types de diagrammes ne le sont pas encore.',
     drawio: 'Une page draw.io par diagramme, nommée d’après le titre qui le précède. Organigrammes, classes, états, ER et séquence sont dessinés ; les autres types deviennent une note. Le texte autour des diagrammes n’est pas repris.',
     pdf: 'Le document tel que l’aperçu le montre, par la fenêtre d’impression du navigateur : choisissez « Enregistrer au format PDF ». Les diagrammes restent nets à toute taille.',
@@ -147,7 +147,7 @@ export const messages = {
   faqOpenQ: 'Est-ce open source, et puis-je l’utiliser au travail ?',
   faqOpenA: 'Oui, deux fois. Tout le code est sur GitHub, dans le domaine public (CC0) : utilisez-le, modifiez-le et partagez-le, y compris pour un usage commercial, sans demander ni payer. Pas de compte, pas de filigrane sur vos pages, pas de compteur de visites. Le fichier porte la signature du projet, la même pour tous, qui ne dit rien de vous. La conversion se fait sur votre ordinateur, sur ce site comme dans l’extension VS Code et en ligne de commande.',
   faqFormatsQ: 'Puis-je obtenir du PowerPoint ou du LibreOffice plutôt que du Word ?',
-  faqFormatsA: 'Oui. PowerPoint (.pptx) donne une diapositive par diagramme, faite de formes modifiables. LibreOffice (.odt) dessine les organigrammes en formes LibreOffice natives ; les autres types de diagrammes n’y sont pas encore dessinés. draw.io (.drawio) donne une page par diagramme, dans les formes de draw.io.',
+  faqFormatsA: 'Oui. PowerPoint (.pptx) transforme tout le document en diapositives, une par titre ##, ses diagrammes faits de formes modifiables. LibreOffice (.odt) dessine les organigrammes en formes LibreOffice natives ; les autres types de diagrammes n’y sont pas encore dessinés. draw.io (.drawio) donne une page par diagramme, dans les formes de draw.io.',
   faqDocumentQ: 'Le reste du document est-il bien converti ?',
   faqDocumentA: 'Oui, par Pandoc : titres en styles de titre Word, tableaux, listes, notes de bas de page, code, et formules LaTeX en équations Word. L’extension VS Code et la ligne de commande appliquent aussi le modèle Word de votre entreprise et sa mise en page.',
 
@@ -158,7 +158,7 @@ export const messages = {
   faqPlantUmlTypesQ: 'Quels diagrammes PlantUML sont pris en charge ?',
   faqPlantUmlTypesA: 'Les diagrammes de séquence, cartes mentales, WBS, Gantt, EBNF, JSON, de classes, d’objets, entité-association, d’états, d’activité, de cas d’utilisation, de composants et de déploiement, dessinés en formes Word que l’on retape et déplace. Les autres types PlantUML ne sont pas encore dessinés. Des diagrammes Mermaid peuvent figurer dans le même document.',
   faqSlidesQ: 'Que contient chaque diapositive ?',
-  faqSlidesA: 'Un diagramme par diapositive, titrée par l’intertitre Markdown qui le précède, ses boîtes et flèches en formes PowerPoint. Le texte entre les diagrammes est laissé de côté : pour un document entier, choisissez Word.',
+  faqSlidesA: 'La partie de votre document placée sous un titre ## : son texte, ses listes et ses tableaux, avec ses diagrammes en formes PowerPoint. Ce qui ne tient pas continue sur la diapositive suivante, sans être coupé. Un texte fait seulement de diagrammes donne un diagramme par diapositive, titrée par l’intertitre qui le précède.',
   faqOdtQ: 'Quels diagrammes sont dessinés dans LibreOffice ?',
   faqOdtA: 'Les organigrammes (flowcharts), en formes LibreOffice natives dont les connecteurs restent attachés quand une boîte bouge. Les autres types de diagrammes Mermaid ne sont pas encore dessinés en .odt : chacun est remplacé par une note. Le reste du document (titres, tableaux, listes, formules) se convertit normalement.',
   faqPdfQ: 'Comment obtenir un PDF, et les diagrammes sont-ils nets ?',

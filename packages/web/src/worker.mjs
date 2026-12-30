@@ -158,7 +158,7 @@ async function startEngine() {
     return new Uint8Array(await r.arrayBuffer());
   };
   const text = (b) => new TextDecoder().decode(b);
-  const [bytes, referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter, codeFilter, pageBreaksFilter] = await Promise.all([
+  const [bytes, referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter, codeFilter, pageBreaksFilter, referencePptx, deckFilter, deckMediaFilter] = await Promise.all([
     loadWasm(),
     asset('reference.docx'),
     asset('reference.odt'),
@@ -170,6 +170,9 @@ async function startEngine() {
     asset('equations.lua').then(text),
     asset('codeblocks.lua').then(text),
     asset('pagebreaks.lua').then(text),
+    asset('reference.pptx'),
+    asset('deck.lua').then(text),
+    asset('deck-media.lua').then(text),
   ]);
   post({ type: 'engine', phase: 'compile' });
   let module;
@@ -182,7 +185,7 @@ async function startEngine() {
   post({ type: 'engine', phase: 'ready', ms: Math.round(performance.now() - t0), pandocVersion: PANDOC_RELEASE.version });
   // The converter, the live preview, and Pandoc itself for the add-in's way back, which needs no core.
   return {
-    convert: createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter, codeFilter, pageBreaksFilter }),
+    convert: createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter, codeFilter, pageBreaksFilter, referencePptx, deckFilter, deckMediaFilter }),
     preview: createPreviewer(pandoc, { calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter, pageBreaksFilter }),
     pandoc,
   };
@@ -245,7 +248,7 @@ self.onmessage = (event) => {
         const { convert } = await ensureEngine();
         const t0 = performance.now();
         const result = await convert(String(markdown), options ?? {}, (step, detail) => post({ type: 'progress', id, step, ...detail }));
-        post({ type: 'done', id, format: options?.format ?? 'docx', document: result.document, copy: result.copy, warnings: result.warnings, diagrams: result.diagrams, types: result.types, kinds: result.kinds, sources: result.sources, missingPictures: result.missingPictures, ms: Math.round(performance.now() - t0) }, [result.document.buffer]);
+        post({ type: 'done', id, format: options?.format ?? 'docx', document: result.document, copy: result.copy, warnings: result.warnings, diagrams: result.diagrams, slides: result.slides, types: result.types, kinds: result.kinds, sources: result.sources, missingPictures: result.missingPictures, ms: Math.round(performance.now() - t0) }, [result.document.buffer]);
       } catch (err) {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err) });
       }

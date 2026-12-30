@@ -97,11 +97,13 @@ copyFileSync(here('../src/preview.html'), `${dist}/preview.html`);
 copyFileSync(here('../src/preview.css'), `${dist}/preview.css`);
 copyFileSync(here('../../vscode-extension/icon.svg'), `${dist}/icon.svg`);
 copyFileSync(here('../../cli/assets/reference.docx'), `${dist}/reference.docx`);
+// The slides' (ADR 0019).
+copyFileSync(here('../../cli/assets/reference.pptx'), `${dist}/reference.pptx`);
 // The .odt pair, as the CLI hands it to Pandoc (ADR 0013).
 copyFileSync(here('../../cli/assets/reference.odt'), `${dist}/reference.odt`);
 copyFileSync(here('../../cli/assets/md2nativedocx.opendocument'), `${dist}/md2nativedocx.opendocument`);
 // The callout and cross-reference filters the CLI runs, run as is by pandoc.wasm (engine.mjs).
-for (const name of ['callouts.lua', 'crossrefs.lua', 'criticmarkup.lua', 'citations.lua', 'equations.lua', 'codeblocks.lua', 'pagebreaks.lua']) copyFileSync(here(`../../pandoc-filter/${name}`), `${dist}/${name}`);
+for (const name of ['callouts.lua', 'crossrefs.lua', 'criticmarkup.lua', 'citations.lua', 'equations.lua', 'codeblocks.lua', 'pagebreaks.lua', 'deck.lua', 'deck-media.lua']) copyFileSync(here(`../../pandoc-filter/${name}`), `${dist}/${name}`);
 // The link-preview image named by the page's og:image (assets/README.md says how it is made).
 copyFileSync(here('../assets/og-image.png'), `${dist}/og-image.png`);
 // Submitted to Google Search Console and Bing Webmaster Tools.

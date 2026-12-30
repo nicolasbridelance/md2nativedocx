@@ -1,6 +1,6 @@
 /**
  * The pictures the person drops on the page with a Markdown (or alone, or in a folder), for every format that shows
- * them: `.docx`, `.odt`, the preview and the PDF printed from it. A web page cannot read a disk, so only what the
+ * them: `.docx`, `.odt`, `.pptx`, the preview and the PDF printed from it. A web page cannot read a disk, so only what the
  * person hands over is there; nothing is ever fetched, and nothing leaves the tab.
  *
  * - A picture is taken under the same limits as the command line's PDF (`pictureCheck.mjs`, ADR 0022 §D).
@@ -186,13 +186,15 @@ function eachImage(node, visit) {
  * Puts the pictures at hand in a Pandoc AST, in place: each image found takes a name of this project's.
  * @param {{ blocks: unknown[] }} ast
  * @param {ReadonlyArray<{ path: string, data: Blob }>} pictures
- * @returns {Promise<{ resources: Record<string, Uint8Array>, missing: string[] }>} The files under those names, for
- *   Pandoc, and the images that name a file nobody gave.
+ * @returns {Promise<{ resources: Record<string, Uint8Array>, names: Record<string, string>, missing: string[] }>} The
+ *   files under those names, for Pandoc, the path the document gives each, and the images that name a file nobody gave.
  */
 export async function placePictures(ast, pictures) {
   const find = pictureFinder(pictures.map(({ path }) => path));
   /** @type {Map<string, Blob>} */
   const used = new Map();
+  /** @type {Record<string, string>} */
+  const names = {};
   /** @type {Set<string>} */
   const missing = new Set();
   eachImage(ast.blocks, (target) => {
@@ -200,13 +202,14 @@ export async function placePictures(ast, pictures) {
     if (picture) {
       const name = `md2n-picture-${pictures.indexOf(picture)}.${picture.data.type.replace('image/', '').replace('jpeg', 'jpg')}`;
       used.set(name, picture.data);
+      names[name] ??= target[0];
       target[0] = name;
     } else if (namesFile(target[0])) missing.add(target[0]);
   });
   /** @type {Record<string, Uint8Array>} */
   const resources = {};
   for (const [name, data] of used) resources[name] = new Uint8Array(await data.arrayBuffer());
-  return { resources, missing: [...missing] };
+  return { resources, names, missing: [...missing] };
 }
 
 /** What one unit of a Markdown image's size is, in CSS pixels, as Pandoc counts them for a `.docx`. */

@@ -18,8 +18,8 @@
  * With a `.docx` comes its "Copy for Word" form (clipboard-document.mjs): the same AST written by Pandoc
  * as HTML, diagrams as VML shapes, for pasting into a document the person already has.
  *
- * A `.pptx` is the CLI's deck (ADR 0010): one slide per diagram, built by `@md2nativedocx/pptx` from the
- * core's shapes, without Pandoc; this side only zips its parts.
+ * A `.pptx` is the CLI's: the whole document as slides Pandoc writes (ADR 0019, cli/src/deck/buildDeck.mjs), or, for a
+ * Markdown of diagrams only, one slide per diagram built by `@md2nativedocx/pptx` without Pandoc (ADR 0010).
  *
  * A `.drawio` file is a source too, for a `.docx` or a `.odt` (ADR 0017): its pages are drawn by the CLI's
  * drawioMarkdown.mjs as a document that holds only them, which then takes the same path.
@@ -44,14 +44,16 @@ import { cellDrawingWidth, diagramSourcesOf, replaceDiagramBlocks } from './diag
 import { drawioDocument } from '../../cli/src/drawioDocument.mjs';
 import { drawioMarkdown } from '../../cli/src/drawioMarkdown.mjs';
 import { streamInflater } from '../../cli/src/word/docx-file.mjs';
+import { buildDeck } from '../../cli/src/deck/buildDeck.mjs';
+import { checkedPictureType, PictureRefused } from '../../cli/src/pictureCheck.mjs';
 import { diagramTypeCounts } from './feedback-report.mjs';
-import { picturesForWord, placePictures } from './pictures.mjs';
+import { namesFile, picturesForWord, placePictures } from './pictures.mjs';
 import { repairDiagramInput } from './diagram-input.mjs';
 import { clipboardDocument } from './clipboard-document.mjs';
 import { openZip, storedZip, deflatedZip } from './zip.mjs';
 // The deck builder without its Node zip writer (packages/pptx/src/write-pptx.ts), built before the site.
 import { exportPptxParts, coreBridgeProvider } from '../../pptx/dist/export-pptx.js';
-import { extractMermaidBlocks } from '../../pptx/dist/markdown-blocks.js';
+import { extractMermaidBlocks, holdsOnlyDiagrams } from '../../pptx/dist/markdown-blocks.js';
 
 /**
  * The text width the core assumes for a `.docx` when no `drawingExtent` is given (6.5 in, the core's
@@ -126,14 +128,14 @@ function metaText(value) {
  *   add-in ties the two in the document. `diagramSource` then does not apply.
  * @property {boolean} [diagramSource] For a `.docx`: keep each diagram's text in the document (ADR 0018), in a custom XML
  *   part Word does not show, as the CLI does (default `true`).
- * @property {string} [lang] For a `.docx` or `.odt`: the document's language (a BCP 47 tag such as `fr-FR`)
+ * @property {string} [lang] For a `.docx`, `.odt` or `.pptx`: the document's language (a BCP 47 tag such as `fr-FR`)
  *   when the Markdown sets none in its metadata, for Word's spelling and grammar; otherwise the bundled
  *   reference document's, `en-US`. The page passes the browser's language or the one chosen in its options,
  *   the Word add-in Word's editing language for a new document.
  * @property {Record<string, Uint8Array>} [resources] Files the Markdown's images name, put in pandoc.wasm's
  *   file system for the write pass, under the names the Markdown uses (a name or a relative path, see
  *   wasi.mjs). Only what the caller chose to hand over: the Obsidian plugin reads them from the vault. A name taken by the converter's own files is refused.
- * @property {Array<{ path: string, data: Blob }>} [pictures] For a `.docx` or `.odt`: pictures the person gave, found by
+ * @property {Array<{ path: string, data: Blob }>} [pictures] For a `.docx`, `.odt` or `.pptx`: pictures the person gave, found by
  *   the Markdown's image paths (pictures.mjs). The site's; the result's `missingPictures` names those not given.
  * @property {boolean} [mark] Read `==text==` as highlighted text (Pandoc's `mark` extension), as Obsidian writes it.
  * @property {string} [destinationLang] For a `.docx` inserted into an existing document (the Word add-in's
@@ -148,7 +150,8 @@ function metaText(value) {
  * @typedef {object} ConvertResult
  * @property {Uint8Array} document The `.docx`, `.odt`, `.pptx` or `.drawio` file.
  * @property {string[]} warnings For the person converting: diagrams drawn approximately, images left out…
- * @property {number} diagrams How many diagram blocks the document had (slides, for a `.pptx`; pages, for a `.drawio`).
+ * @property {number} diagrams How many diagram blocks the document had (pages, for a `.drawio`).
+ * @property {number} [slides] For a `.pptx`: how many slides it has.
  * @property {Record<string, number>} types Those blocks per type (`detectDiagramType`), for the feedback report.
  * @property {DiagramKinds} [kinds] For a `.docx`: what those blocks became, for a summary such as the Word
  *   add-in's "3 diagrams (2 SmartArt, 1 Word chart)".
@@ -197,6 +200,9 @@ export const CODE_FILTER = 'codeblocks.lua';
 
 /** The page break filter, the CLI's `pagebreaks.lua`: `\newpage` as each format's own break. Run when writing. */
 export const PAGE_BREAKS_FILTER = 'pagebreaks.lua';
+
+/** The slide deck's reading filter, the CLI's `deck.lua`, which runs those above but the last two. */
+export const DECK_FILTER = 'deck.lua';
 
 /** Whether a list holds a quotation or a div, which may be a callout. @param {any} node @param {boolean} [inList] @returns {boolean} */
 function hasBlockInList(node, inList = false) {
@@ -313,11 +319,10 @@ export function readMarkdown(pandoc, assets, markdown, options, warnings) {
 /**
  * @param {PandocRunner} pandoc
  *   A started `pandoc.wasm` (pandoc-wasm.mjs).
- * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string, calloutsFilter: string, crossrefsFilter: string, criticFilter: string, citationsFilter: string, equationsFilter: string, codeFilter: string, pageBreaksFilter: string }} assets
- *   The CLI's bundled `reference.docx`, `reference.odt` and `md2nativedocx.opendocument` template (packages/cli/assets),
- *   and the callout, cross-reference, CriticMarkup and citation filters the CLI runs
- *   (`packages/pandoc-filter/callouts.lua`, `crossrefs.lua`, `criticmarkup.lua`, `citations.lua`),
- *   run here as is by pandoc.wasm.
+ * @param {{ referenceDocx: Uint8Array, referenceOdt: Uint8Array, odtTemplate: string, calloutsFilter: string, crossrefsFilter: string, criticFilter: string, citationsFilter: string, equationsFilter: string, codeFilter: string, pageBreaksFilter: string, referencePptx?: Uint8Array, deckFilter?: string, deckMediaFilter?: string }} assets
+ *   The CLI's bundled `reference.docx`, `reference.odt`, `reference.pptx` and `md2nativedocx.opendocument` template
+ *   (packages/cli/assets), and the filters the CLI runs (packages/pandoc-filter), run here as is by pandoc.wasm.
+ *   The last three only for a `.pptx`, which the Word add-in does not write.
  */
 export function createConverter(pandoc, assets) {
   /**
@@ -329,10 +334,10 @@ export function createConverter(pandoc, assets) {
   return async function convertMarkdown(input, options = {}, onProgress = () => {}) {
     if (typeof input !== 'string') return convertDrawio(input.drawio, options, onProgress);
     const { markdown, warnings } = prepareMarkdown(input);
-    if (options.format === 'pptx') {
+    if (options.format === 'pptx' && holdsOnlyDiagrams(markdown)) {
       const sources = extractMermaidBlocks(markdown).map((block) => block.text);
       const deck = await writePptx(markdown, options, sources.length, onProgress);
-      return { document: deck.document, diagrams: deck.diagrams, types: diagramTypeCounts(sources, detectDiagramType), warnings: [...warnings, ...deck.warnings] };
+      return { document: deck.document, diagrams: sources.length, slides: deck.slides, types: diagramTypeCounts(sources, detectDiagramType), warnings: [...warnings, ...deck.warnings] };
     }
 
     if (options.format === 'drawio') {
@@ -346,11 +351,14 @@ export function createConverter(pandoc, assets) {
     const found = {};
     /** @type {Record<string, Uint8Array>} */
     let given = {};
+    /** @type {Record<string, string>} */
+    let pictureNames = {};
     if (options.pictures) {
-      const { resources, missing } = await placePictures(ast, options.pictures);
+      const { resources, names, missing } = await placePictures(ast, options.pictures);
       options = { ...options, resources: { ...options.resources, ...resources } };
       found.missingPictures = missing;
       given = resources;
+      pictureNames = names;
     }
 
     const sources = diagramSourcesOf(ast);
@@ -362,6 +370,7 @@ export function createConverter(pandoc, assets) {
       done += 1;
       onProgress('diagrams', { done, total });
     };
+    if (options.format === 'pptx') return { ...(await writeDeck(ast, options, pictureNames, warnings, counted, onProgress)), ...found, types, warnings };
     if (options.format === 'odt') return { ...writeOdt(ast, options, warnings, counted, onProgress), ...found, types, warnings };
     if (options.clipboardCopy === false) return { ...(await writeDocx(ast, options, warnings, counted, onProgress)), ...found, types, warnings };
     const forCopy = structuredClone(ast);
@@ -541,9 +550,59 @@ export function createConverter(pandoc, assets) {
   }
 
   /**
-   * One slide per diagram, titled with the heading before it; the rest of the Markdown is left out, as in
-   * the CLI. Fails with the deck builder's message when there is no diagram to put on a slide.
+   * The whole document as slides (ADR 0019), by the CLI's own steps: what the filters settle, the layout, the slides
+   * Pandoc writes, the diagrams put in them.
+   * @param {any} ast
+   * @param {ConvertOptions} options
+   * @param {Record<string, string>} names The path the document gives each picture `placePictures()` renamed.
+   * @param {string[]} warnings
+   * @param {() => void} counted
+   * @param {ProgressListener} onProgress
    */
+  async function writeDeck(ast, options, names, warnings, counted, onProgress) {
+    if (!assets.referencePptx || !assets.deckFilter || !assets.deckMediaFilter) throw new Error('this converter was started without what a .pptx needs');
+    const settled = pandoc.convert({ from: 'json', to: 'json', filters: [DECK_FILTER] }, JSON.stringify(ast), {
+      [DECK_FILTER]: assets.deckFilter,
+      [CRITIC_FILTER]: assets.criticFilter,
+      [CALLOUTS_FILTER]: assets.calloutsFilter,
+      [EQUATIONS_FILTER]: assets.equationsFilter,
+      [CROSSREFS_FILTER]: assets.crossrefsFilter,
+      [CITATIONS_FILTER]: assets.citationsFilter,
+    });
+    if (!settled.stdout) throw new Error(settled.stderr.trim() || 'Pandoc could not read the document');
+    warnings.push(...pandocWarnings(settled.warnings));
+    const resources = options.resources ?? {};
+    const deck = await buildDeck(JSON.parse(settled.stdout), {
+      run: pandoc.convert,
+      open: openZip,
+      referenceDeck: assets.referencePptx,
+      mediaFilter: assets.deckMediaFilter,
+      picture(src) {
+        const data = Object.hasOwn(resources, src) ? resources[src] : undefined;
+        if (!data) {
+          // A file nobody gave is among `missingPictures`; anything else is an address, never fetched.
+          if (!options.pictures || !namesFile(src)) warnings.push(`image not included (no file or URL is read here): ${src.slice(0, 200)}`);
+          return null;
+        }
+        const name = names[src] ?? src;
+        try {
+          checkedPictureType(data);
+        } catch (err) {
+          if (!(err instanceof PictureRefused)) throw err;
+          warnings.push(`image not in the slides (${err.message}): ${name.slice(0, 200)}`);
+          return null;
+        }
+        return { data, name };
+      },
+      onDiagram: counted,
+      onWrite: () => onProgress('write'),
+    });
+    onProgress('finish');
+    warnings.push(...pandocWarnings(deck.written.warnings ?? []), ...deck.problems.map((p) => (p.diagram === undefined ? p.message : `diagram ${p.diagram}: ${p.message}`)));
+    return { document: deck.document, diagrams: deck.diagramCount, slides: deck.slideCount };
+  }
+
+  /** A Markdown of diagrams only (ADR 0010): one slide per diagram, titled with the heading before it. */
   async function writePptx(markdown, options, total, onProgress) {
     onProgress('read');
     let done = 0;
@@ -562,7 +621,7 @@ export function createConverter(pandoc, assets) {
     onProgress('write');
     const document = await deflatedZip(result.parts.map((part) => [part.name, part.content]));
     onProgress('finish');
-    return { document, diagrams: result.slideCount, warnings: result.warnings };
+    return { document, slides: result.slideCount, warnings: result.warnings };
   }
 
   /**
