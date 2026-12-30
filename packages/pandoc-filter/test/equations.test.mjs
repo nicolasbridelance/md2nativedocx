@@ -36,6 +36,19 @@ test('a math block is what $$ gives, an equation in Word', () => {
   assert.ok(xml.includes('&lt;'), 'text escaped by Pandoc');
 });
 
+test('a pair of HTML formatting tags is the formatting it names, whatever its attributes', () => {
+  assert.deepEqual(blocks('<b>a</b> <STRONG class="x">b *c*</STRONG> <i>d</i> <em>e</em>\n'), blocks('**a** **b *c*** *d* *e*\n'));
+  assert.deepEqual(blocks('H<sub>2</sub>O, 1<sup>st</sup>, <s>f</s>, <u>g</u>, <ins>h</ins>\n'), blocks('H~2~O, 1^st^, ~~f~~, [g]{.underline}, [h]{.underline}\n'));
+  assert.deepEqual(blocks('<b>a <i>b</i><br>c</b>\n'), blocks('**a *b*\\\nc**\n'));
+});
+
+test('a formatting tag without its pair stays raw, for pagebreaks.lua to say, and so does every other tag', () => {
+  const raw = (markdown) => [...JSON.stringify(blocks(markdown)).matchAll(/"RawInline","c":\["html","([^"]*)"\]/g)].map((m) => m[1]);
+  assert.deepEqual(raw('<b>never closed\n'), ['<b>']);
+  assert.deepEqual(raw('a</i> <b>x <i>y</b> z</i>\n'), ['</i>', '<i>', '</i>']);
+  assert.deepEqual(raw('<kbd>key</kbd> <big>c</big> `<b>d</b>`\n'), ['<kbd>', '</kbd>', '<big>', '</big>']);
+});
+
 test('<br> is a line break between words, and nothing else is', () => {
   assert.deepEqual(blocks('a<br>b<BR />c\n'), blocks('a\\\nb\\\nc\n'));
   const cell = JSON.stringify(blocks('| A |\n|---|\n| **x**<br/>y |\n'));

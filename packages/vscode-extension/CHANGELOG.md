@@ -3,6 +3,16 @@
 All notable changes to `md2nativedocx` are documented here. Format inspired by
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- **HTML formatting tags become real formatting**: `<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>` and their synonyms, common in READMEs,
+  were left out with a warning. They come back from Word as Markdown (`**bold**`). Other tags, such as `<kbd>`, are still named.
+
+### Fixed
+- **An arrow drawn or copied in Word and attached to nothing is said** when the document comes back to Markdown: it was left out without
+  a word when the diagram's source was kept in the document.
+
 ## [0.43.0] — 2026-12-30
 
 ### Added

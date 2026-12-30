@@ -289,8 +289,9 @@ Texte avec emojis : ✅ ❌ ⚠️ 🚀 ⭐.
 **Saut de page :** `\newpage` (ou `\pagebreak`) seul sur sa ligne commence une nouvelle page, dans Word, LibreOffice,
 le PDF et l'aperçu. GitHub n'a pas cette forme et la montre telle quelle.
 
-**HTML et TeX bruts :** Word et LibreOffice n'ont pas de place pour les balises HTML (`<kbd>`, `<sub>`, `<img>`…), sauf `<br>`
-entre deux mots, ni pour les commandes TeX hors des équations. Le texte entre les balises reste, les balises et les commandes
+**HTML et TeX bruts :** les balises de mise en forme `<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>` et leurs synonymes (`<strong>`, `<em>`,
+`<ins>`, `<del>`) deviennent cette mise en forme, et `<br>` entre deux mots un saut de ligne. Au retour de Word, elles s'écrivent en
+Markdown (`**gras**`). Word et LibreOffice n'ont pas de place pour les autres balises (`<kbd>`, `<img>`…), ni pour les commandes TeX hors des équations. Le texte entre les balises reste, les balises et les commandes
 sont laissées de côté, et l'export le dit. Un commentaire HTML n'arrive jamais dans le document ; une note le signale.
 
 ### Encadrés

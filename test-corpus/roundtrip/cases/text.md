@@ -185,3 +185,6 @@ second line**
 Term
 
 \: not its definition
+
+<!-- case: html-formatting-tags -->
+<b>Bold</b>, <em>slanted</em>, <u>underlined</u>, <s>struck</s>, 10<sup>th</sup> and x<sub>max</sub>.

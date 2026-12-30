@@ -20,8 +20,6 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
 
 - [ ] **Flèche ajoutée et attachée dans Word** : seul un essai à la souris peut le montrer, Word refuse de l'attacher par automatisation.
       La flèche attachée à rien, l'image et les tableaux fusionnés sont au banc depuis le 2026-12-30 (`edits.md`).
-- [ ] **Balises HTML courantes en vraie mise en forme** : `<sub>`, `<sup>`, `<u>`, `<b>`, `<strong>`, `<em>` ont un équivalent dans Word
-      et sont fréquentes dans les README. Elles sont aujourd'hui signalées, pas rendues.
 - [ ] **Au collage, dire aussi les champs et les cases à cocher** : le HTML de Word les marque autrement que le `.docx`.
 - [ ] **`--check` dans le volet et VS Code**.
 - [ ] **`--check` sur des documents Word réels : ce qui reste** après le passage du 2026-12-29 (440 documents publics, écrits par

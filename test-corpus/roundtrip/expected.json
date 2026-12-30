@@ -180,6 +180,7 @@
  "text/backslashes": "exact",
  "text/bold-across-line-break": "same",
  "text/paragraph-starting-with-a-colon": "exact",
+ "text/html-formatting-tags": "same",
  "documents/large-report": "same",
  "documents/medium-report": "changed",
  "documents/mixed-content": "same",

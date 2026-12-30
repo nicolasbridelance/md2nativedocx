@@ -11,7 +11,7 @@ Written by `npm run test:roundtrip -- --write`; do not edit. What the columns me
 | links-notes-pictures | 10 | 3 | 0 |
 | lists | 5 | 29 | 1 |
 | tables | 0 | 17 | 1 |
-| text | 31 | 13 | 2 |
+| text | 31 | 14 | 2 |
 | documents | 0 | 2 | 1 |
 | site | 21 | 21 | 0 |
 | mermaid | 0 | 122 | 0 |
@@ -28,7 +28,7 @@ Each of these comes back as the same document, and CI fails if one no longer doe
 - **links-notes-pictures**: link, link-bare, link-email, link-title, link-formatted, link-reference, link-relative, footnote, footnote-named, footnote-inline, footnotes-several, footnote-paragraphs, link-to-bookmark
 - **lists**: bullets, bullets-star, numbers, numbers-start, letters, numbers-parenthesis, nested-bullets, nested-three-levels, nested-mixed, loose-list, item-with-paragraphs, item-with-code, item-with-quote, item-with-table, tasks, two-lists, numbered-lists-restart, numbered-list-continues, letters-roman-parentheses, letters-nested, loose-numbers, loose-holding-tight, tight-holding-loose, nested-item-with-callout, definition-list-formatted, definition-list, list-with-formatting, item-with-diagram, item-with-callout, nested-item-with-table, item-with-everything, item-starting-with-table, numbered-item-starting-with-diagram, definition-of-two-paragraphs
 - **tables**: table, table-alignment, table-header-formatted, table-left-empty-header, table-formatting, table-empty-cells, table-pipe-in-cell, table-single-column, table-long-cells, table-caption, table-caption-formatted, table-caption-in-list, table-without-header, table-line-break-in-cell, two-tables, aligned-with-empty-cells, bold-line-break-and-equation
-- **text**: paragraphs, wrapped-paragraph, bold, italic, bold-italic, bold-holding-italic, underscore-emphasis, strikethrough, inline-code, inline-code-special, underline, highlight, small-caps, hard-break-backslash, hard-break-spaces, special-characters, escaped-characters, snake-case-and-numbers, dashes-and-ellipsis, typed-dashes, non-breaking-space, french, chinese, arabic, russian, emoji, symbols, horizontal-rule, block-quote, block-quote-paragraphs, block-quote-nested, block-quote-with-list, block-quote-with-code, block-quote-with-table, block-quote-with-diagram, block-quote-three-levels, block-quote-in-item-of-quote, line-starting-like-a-list, superscript-letters, underline-and-formatting, subscript-letters, backslashes, bold-across-line-break, paragraph-starting-with-a-colon
+- **text**: paragraphs, wrapped-paragraph, bold, italic, bold-italic, bold-holding-italic, underscore-emphasis, strikethrough, inline-code, inline-code-special, underline, highlight, small-caps, hard-break-backslash, hard-break-spaces, special-characters, escaped-characters, snake-case-and-numbers, dashes-and-ellipsis, typed-dashes, non-breaking-space, french, chinese, arabic, russian, emoji, symbols, horizontal-rule, block-quote, block-quote-paragraphs, block-quote-nested, block-quote-with-list, block-quote-with-code, block-quote-with-table, block-quote-with-diagram, block-quote-three-levels, block-quote-in-item-of-quote, line-starting-like-a-list, superscript-letters, underline-and-formatting, subscript-letters, backslashes, bold-across-line-break, paragraph-starting-with-a-colon, html-formatting-tags
 
 ## Outside the scope
 
@@ -327,4 +327,4 @@ Written another way: the lines of a line block come back as lines ended by `\`.
 
 ## Whole documents and diagrams that change
 
-- `documents/medium-report`: `` block 6: {"t":"BulletList","c":[[{"t":"Plain","c":[{"t":"Str","c":"Les"},{"t":"Space"},{"t":"Str","c":"labels"},{"t":"Space"},{"t":"Str","c":"multi-lignes"},{"t… ``; `` block 8: {"t":"DefinitionList","c":[[[{"t":"Str","c":"Parseur"}],[[{"t":"Plain","c":[{"t":"Str","c":"Transforme"},{"t":"Space"},{"t":"Str","c":"le"},{"t":"Space… ``. Told on the way to Word: “HTML tags left out, the document has no place for them (text between tags is kept): <strong>”.
+- `documents/medium-report`: `` block 8: {"t":"DefinitionList","c":[[[{"t":"Str","c":"Parseur"}],[[{"t":"Plain","c":[{"t":"Str","c":"Transforme"},{"t":"Space"},{"t":"Str","c":"le"},{"t":"Space… ``. Written another way: the definitions of a definition list come back with an empty line above each.

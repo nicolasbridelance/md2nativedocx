@@ -413,14 +413,13 @@ test('bonus finding: LaTeX math converts to native OOXML equations (m:oMath), no
   }
 });
 
-test('known limitation: raw HTML (img/br/strong/div) is silently dropped, not translated', () => {
+test('raw HTML: formatting tags and <br> are read, the others (img, div) are left out', () => {
   // Pandoc's docx writer has no OOXML representation for arbitrary raw HTML
   // (unlike its html/pdf writers): a RawBlock/RawInline tagged Format "html"
-  // is simply omitted from document.xml, with no warning on stderr. This is a
-  // Pandoc docx-writer limitation, not a choice made by this project (cahier
-  // des charges §2) — documented in test-corpus/corpus/README.md. This test
-  // pins today's behaviour so a Pandoc upgrade that starts emitting a
-  // fallback (or a warning) is caught deliberately instead of silently.
+  // is omitted from document.xml. equations.lua gives <br> and the formatting
+  // tags Pandoc's own elements, and pagebreaks.lua says what is left out
+  // (test-corpus/corpus/README.md). This test pins today's behaviour so a
+  // Pandoc upgrade that starts emitting a fallback is caught deliberately.
   const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-corpus-html-'));
   try {
     const md = [
@@ -438,10 +437,10 @@ test('known limitation: raw HTML (img/br/strong/div) is silently dropped, not tr
     const docx = convertTo(md, dir, 'html-drop');
     const xml = readDocumentXml(docx);
     assert.ok(!xml.includes('logo.png'), 'the <img> src leaked into the docx (translation exists now — update the docs/limitation)');
-    assert.ok(xml.includes('<w:br'), '<br/>, the one tag that is read, is a line break (equations.lua)');
-    // The surrounding text nodes still make it through as plain, unformatted text.
+    assert.ok(xml.includes('<w:br'), '<br/> is a line break (equations.lua)');
+    // The surrounding text nodes still make it through.
     assert.ok(xml.includes('Avant.'), 'plain paragraph text around the HTML must survive');
-    assert.ok(xml.includes('gras via HTML'), 'text inside an HTML tag must survive as plain text');
+    assert.match(xml, /<w:b\s*\/>(?:(?!<\/w:r>)[\s\S])*gras via HTML/, 'text inside <strong> is bold');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

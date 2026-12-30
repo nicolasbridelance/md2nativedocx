@@ -98,15 +98,11 @@ de CommonMark strict, mais la quasi-totalité vient de ces extensions volontaire
 tolérance de parsing plus permissive (ex. URL avec espace non échappé) — pas d'un manque de
 couverture.
 
-**Le vrai trou, trouvé en testant manuellement plutôt que via CommonMark** : le HTML brut
-(`<img>`, `<div>`, `<strong>` en HTML, etc. ; `<br>` est lu comme un saut de ligne depuis le 2026-12-27, `equations.lua`) est **silencieusement supprimé** dans le
-`.docx` — aucune erreur, aucun warning. Le writer docx de Pandoc n'a pas d'équivalent OOXML pour
-du HTML arbitraire (contrairement à ses writers html/pdf). C'est une limitation de Pandoc, pas un
-choix de scope de ce projet (cahier des charges §2) — mais elle mérite d'être connue car le HTML
-brut est courant dans les README GitHub (images centrées, badges, `<details>`). Verrouillé par le
-test `known limitation: raw HTML (img/br/strong/div) is silently dropped, not translated` dans
-`packages/cli/test/corpus.test.mjs`, pour qu'une évolution future (upgrade Pandoc, ajout d'un
-fallback) soit une décision explicite plutôt qu'un changement de comportement muet.
+**HTML brut** : le writer docx de Pandoc n'a pas d'équivalent OOXML pour du HTML arbitraire (contrairement à ses writers
+html/pdf) et le supprime sans rien dire. Depuis, `equations.lua` lit `<br>` (2026-12-27) et les balises de mise en forme
+(`<b>`, `<i>`, `<u>`, `<sub>`, `<sup>`, `<s>` et leurs synonymes, 2026-12-30), et `pagebreaks.lua` signale tout ce qui reste de
+côté (`<img>`, `<div align>`, `<details>`, `<kbd>`…), courant dans les README GitHub. Verrouillé par le test `raw HTML: formatting
+tags and <br> are read, the others (img, div) are left out` dans `packages/cli/test/corpus.test.mjs`.
 
 ## Formules mathématiques (LaTeX) — trouvaille positive, pas juste une limite
 
