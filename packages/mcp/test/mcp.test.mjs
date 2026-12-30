@@ -161,6 +161,27 @@ test('convert_document writes a .pdf under the same rules: sandboxed, under the 
   assert.equal(second.isError, true);
 });
 
+test('convert_document writes a .pptx under the same rules: the whole document as slides, no picture read', { skip: !hasPandoc }, async () => {
+  const root = await tmpRoot();
+  await writeFile(join(root, 'secret.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
+  const client = await connect({ root });
+  const markdown = '# T\n\n## One\n\nProse. ![x](secret.png)\n\n### Two\n\nMore.\n\n## Flow\n\n```mermaid\nflowchart TD\n A --> B\n```\n';
+  const call = async (outputPath, more = {}) => client.callTool({ name: 'convert_document', arguments: { markdown, outputPath, ...more } });
+  const slidesOf = async (res) => {
+    assert.notEqual(res.isError, true, res.content[0].text);
+    const info = JSON.parse(res.content[0].text);
+    const zip = new AdmZip(await readFile(info.outputPath));
+    return { info, names: zip.getEntries().map((e) => e.entryName), slides: zip.getEntries().filter((e) => /^ppt\/slides\/slide\d+\.xml$/.test(e.entryName)).map((e) => e.getData().toString('utf8')) };
+  };
+  const deck = await slidesOf(await call('out/d.pptx'));
+  assert.equal(deck.slides.length, 3);
+  assert.ok(deck.slides.join('').includes('Prose.') && deck.slides.join('').includes('<p:cxnSp>'));
+  assert.ok(!deck.names.some((n) => n.startsWith('ppt/media/')), deck.names.join('\n'));
+  assert.ok(deck.info.warnings.some((w) => w.includes('sandbox mode reads no image') && w.includes('secret.png')), deck.info.warnings.join('\n'));
+  assert.equal((await call('out/d.pptx')).isError, true, 'an existing file was replaced');
+  assert.ok((await slidesOf(await call('out/deeper.pptx', { slideLevel: 3 }))).slides.length > 3);
+});
+
 test('convert_document writes a .drawio without Pandoc: the diagrams, one page each, warnings placed', async () => {
   const root = await tmpRoot();
   const client = await connect({ root });
