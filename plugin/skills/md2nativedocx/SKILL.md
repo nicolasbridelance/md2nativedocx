@@ -94,7 +94,7 @@ node "<folder of this SKILL.md>/cli/bin/md2nativedocx.mjs" report.md -o report.d
 | Option | Use |
 |---|---|
 | `-o file.pdf` | PDF, diagrams as vector graphics; needs Chrome, Edge or Chromium installed; pictures of the disk are in it (PNG, JPEG, GIF, WebP, BMP); SVG and web images, table of contents, header and footer are left out, with a warning |
-| `-o file.odt` / `-o file.pptx` / `-o file.drawio` | LibreOffice document (flowcharts as shapes, most other types as a note) / one slide per diagram / one draw.io page per diagram (flowcharts, class, state, ER and sequence diagrams; other types: a note) |
+| `-o file.odt` / `-o file.pptx` / `-o file.drawio` | LibreOffice document (flowcharts as shapes, most other types as a note) / the document as slides, one per `##`, diagrams as editable shapes (`--diagrams-only`: one slide per diagram) / one draw.io page per diagram (flowcharts, class, state, ER and sequence diagrams; other types: a note) |
 | `--reference-doc template.docx` | the user's Word template: styles, page, headers |
 | `--toc` | a table of contents |
 | `--lang fr-FR` | document language when the front matter sets none |

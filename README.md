@@ -135,8 +135,9 @@ A document rarely goes out once. Someone reads it in Word, suggests changes, com
   print window; or `md2nativedocx report.md -o report.pdf`, printed by the Chrome, Edge or Chromium already
   installed. Selectable text, diagrams as vector graphics; no table of contents, header or footer yet, and images
   are left out, with a warning.
-- **PowerPoint (`.pptx`):** `md2nativedocx deck.md -o deck.pptx`, one 16:9 slide per diagram, every shape
-  editable ([`packages/pptx`](packages/pptx/README.md)).
+- **PowerPoint (`.pptx`):** `md2nativedocx deck.md -o deck.pptx`, from the CLI and the VS Code extension:
+  the whole document as slides, one per `##`, long sections and tables continued on the next, diagrams as editable shapes
+  beside or under their text. A Markdown of diagrams only, or `--diagrams-only`: one slide per diagram, without Pandoc.
 - **draw.io (`.drawio`):** `md2nativedocx doc.md -o doc.drawio`, the VS Code extension, the site or the MCP server: one draw.io page per diagram: draw.io's own
   shapes, connectors attached to them, subgraphs as containers that carry their contents. Flowcharts and the
   types drawn as flowcharts (PlantUML activity, use case and component diagrams, mind maps, agent flows),

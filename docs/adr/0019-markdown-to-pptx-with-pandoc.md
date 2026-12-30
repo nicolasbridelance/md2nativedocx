@@ -1,6 +1,7 @@
 # ADR 0019 — Markdown vers PowerPoint : Pandoc écrit le `.pptx`, le projet y place ses diagrammes
 
-- **Statut :** **Accepté** (mainteneur, 2026-12-30), avec l'extension de la règle 7 d'`AGENTS.md` au `.pptx`. Rien n'est codé.
+- **Statut :** **Accepté** (mainteneur, 2026-12-30), avec l'extension de la règle 7 d'`AGENTS.md` au `.pptx`. Codé le
+  2026-12-30 dans le CLI, `convert()` et VS Code ; le site, Obsidian et le serveur MCP restent à faire.
 - **Lié :** `AGENTS.md` règles 1, 3, 4, 5 et 7 ; ADR 0010 (traducteur `.pptx` actuel, une diapositive par diagramme) ;
   ADR 0012 (extraire avant d'abstraire, ne pas réécrire ce qui marche) ; ADR 0018 (texte des diagrammes gardé dans le
   document) ; `VISION.md` (étape 1, moteur) ; `TODO.md`, « Référencement naturel de Word et PowerPoint », requête `md pptx`.
@@ -79,7 +80,8 @@ Le `.docx` coule sur des pages ; une diapositive a une taille fixe. À traiter d
 - un diagramme trop grand pour sa zone est réduit, jusqu'à une taille de texte minimale (à fixer en vrai PowerPoint),
   puis signalé par un avertissement plutôt que réduit en dessous ;
 - un texte trop long pour sa zone : PowerPoint ajuste seul si le gabarit le demande (`a:normAutofit`) ; sinon,
-  avertissement. Pandoc ne découpe pas une diapositive trop pleine, et nous non plus ;
+  avertissement. Pandoc ne découpe pas une diapositive trop pleine ; le projet le fait avant lui (« Mise en page
+  retenue », ci-dessous, qui remplace l'avis initial de ne pas découper) ;
 - un diagramme et du texte sur la même diapositive : Pandoc choisit la disposition à deux zones ; on place dans la zone
   qu'il donne.
 
@@ -111,13 +113,34 @@ du document ne doit jamais faire remplacer autre chose qu'une image du projet).
    syntaxe nouvelle (celle de Pandoc, ci-dessus). Un document qui sort de ce cadre est accepté quand même : il est converti
    au mieux, et ce qui a été adapté est dit, jamais refusé pour sa forme.
 
-## À concevoir avant de coder : un document ordinaire sur des diapositives
+## Mise en page retenue (2026-12-30)
 
-Le mainteneur n'a pas d'attente arrêtée sur ce que doit donner un document Word ou Markdown ordinaire dans PowerPoint. Commencer
-donc par des essais : trois ou quatre documents réels (compte rendu, spécification, réponse d'IA) convertis par Pandoc seul
-avec `--slide-level=2`, montrés en images de vrai PowerPoint, puis une proposition pour chaque cas :
+Essais sur cinq documents (compte rendu, réponse d'IA, spécification, manuel, cas difficiles), rendus dans un vrai
+PowerPoint. Le mainteneur a délégué les choix à l'agent le même jour, sur les images montrées.
 
-- document sans aucun `##`, ou avec un seul niveau de titre ; texte entre le `#` et le premier `##` ; `###` et au-delà ;
-- long paragraphe, liste ou tableau trop grands pour une diapositive (Pandoc ne les découpe pas) ;
-- texte et diagramme sous le même `##` ; plusieurs diagrammes sous le même `##` ;
-- notes de bas de page, blocs de code, équations, encadrés, table des matières.
+- **Découpage.** `##` commence une diapositive ; un `#` seul est la diapositive de titre, plusieurs `#` sont des
+  diapositives de section ; un document sans `##` prend le niveau qu'il a ; `---` et `\newpage` commencent une diapositive.
+  Un `###` reste un intertitre en gras tant que sa section tient sur une diapositive, et en a une à lui sinon.
+- **Trop long : la suite, jamais de texte coupé ni caché.** Une liste passe à la suivante entre deux points, un paragraphe
+  entre deux phrases, un code entre deux lignes, un tableau entre deux rangées (selon leur hauteur réelle, en-tête
+  répété, parts égales). La taille du texte ne change pas d'une diapositive à l'autre. Le titre porte alors « (1/3) »
+  plutôt que « (suite) » : lisible dans toutes les langues.
+- **Ce qui annonce reste avec ce qui suit** : ligne terminée par deux-points, ligne tout en gras, titre d'encadré.
+- **Texte et diagramme (ou image)** : texte à côté d'un diagramme haut, au-dessus d'un diagramme large (rapport 1,9). Une
+  diapositive à lui seulement si son texte passerait sous 10 pt à côté du texte. Sous 7 pt même seul : avertissement.
+- **Le reste.** Notes de bas de page sur une diapositive finale (Pandoc) ; encadrés en texte, titre en gras ; légendes et
+  renvois numérotés ; révisions soulignées ou barrées ; HTML brut laissé de côté et signalé ; diagramme dans une cellule de
+  tableau laissé en code et signalé.
+
+**Comment.** Trois passes : `deck.lua` lit le Markdown en JSON de Pandoc, renvois, citations et révisions déjà réglés ;
+`packages/cli/src/deck/slideLayout.mjs` y place les diapositives ; Pandoc les écrit. La mise en page est en JavaScript, non
+dans le filtre Lua : elle a besoin de la taille des diagrammes, et le site pourra la reprendre telle quelle. La hauteur du
+texte est estimée (`textMeasure.mjs`), calée sur 76 paragraphes mesurés dans PowerPoint.
+
+**Deux particularités de Pandoc à connaître.** Le retrait d'une liste numérotée vient de `p:otherStyle` du masque : à 0, le
+numéro colle au texte. La légende d'une image doit être la description de l'image, pas un `Figure` : la 3.1.3 donnerait à
+ce dernier toute la diapositive, par-dessus le texte.
+
+**Images.** Celles du disque suivent les règles du PDF (ADR 0022 §D) : bitmaps seulement, jamais une adresse web ni un
+partage réseau, aucune sous `--sandbox`. Un nom d'image témoin est tiré au hasard à chaque conversion : aucun nom écrit dans
+le Markdown ne peut en désigner une.

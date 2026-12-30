@@ -258,14 +258,10 @@ Les visites d'entreprise de décembre sont donc sans doute sous-estimées : en t
 - [ ] **`mmd pptx` — première cible PowerPoint.** Sur la [page Mermaid vers PowerPoint](https://md2nativedocx.com/fr/mermaid-vers-powerpoint/),
   nommer les deux formats dans le titre. Fournir un fichier `.mmd` à ouvrir et le `.pptx` correspondant
   pour que le visiteur puisse déplacer une forme dans PowerPoint.
-- [ ] **`md pptx` — tout le Markdown vers PowerPoint** (décidé le 2026-12-15 : on couvre le cas général).
-  [ADR 0019](docs/adr/0019-markdown-to-pptx-with-pandoc.md), **accepté le 2026-12-30** (une diapositive par `##`, réglable).
-  Premier pas : les essais sur des documents ordinaires décrits à la fin de l'ADR, montrés au mainteneur. Ensuite : Pandoc écrit le
-  `.pptx` (titres, puces, tableaux, notes, colonnes, avec la convention de diapositives de Pandoc, aucune syntaxe à
-  inventer), chaque diagramme y entre comme image témoin puis est remplacé par les formes natives d'ADR 0010 ; la règle 7
-  gagne un paragraphe `.pptx`. Le chemin « une diapositive par diagramme » reste pour `.mmd`. Essai de validation : un
-  compte rendu Markdown dont on retrouve les intertitres, les puces et les diagrammes modifiables dans PowerPoint.
-  Ne le promettre sur le site qu'une fois livré.
+- [ ] **`md pptx` — tout le Markdown vers PowerPoint** ([ADR 0019](docs/adr/0019-markdown-to-pptx-with-pandoc.md)) : fait dans
+  le CLI, `convert()` et VS Code (2026-12-30). Reste, dans cet ordre : le site (`engine.mjs`, `writePptx` : reprendre
+  `packages/cli/src/deck/`, sans import de Node dans `slideLayout.mjs`), Obsidian, le serveur MCP. Ne le promettre sur le
+  site qu'une fois livré là.
 - [ ] **« editable mermaid diagram in word », « mermaid to word »** : absents de la première page de Google et de son
   Aperçu IA le 2026-12-30 (Chrome du mainteneur, connecté, France) ; l'IA y conseille une image, un module Word ou un
   outil de dessin. La page Mermaid → Word répond à la question dans son accroche et ses deux premières questions
@@ -662,8 +658,9 @@ Dans l'ordre proposé.
 
 Déjà noté ailleurs dans ce fichier, à traiter dans cet ordre proposé :
 
-1. **Tout le Markdown dans le `.pptx`** (ADR 0019, accepté le 2026-12-30 ; commencer par ses essais sur des documents ordinaires). C'est le manque principal :
-   aujourd'hui, seuls les diagrammes et leurs titres passent, le texte, les listes et les tableaux sont laissés de côté.
+1. **Tout le Markdown dans le `.pptx`** : fait dans le CLI et VS Code (ADR 0019) ; reste le site, Obsidian et le MCP. Petits
+   restes : un diagramme dans une cellule de tableau y reste en code ; le texte de remplacement d'une image est son nom de
+   fichier (Pandoc) ; un tableau court sous une ligne de texte laisse un blanc entre les deux (zones fixes du gabarit).
 2. **SmartArt et graphiques natifs** dans le `.pptx` (§3, point E).
 3. **« Copier » pour PowerPoint** depuis le site (« Autres idées » ci-dessous).
 4. **Modèle PowerPoint de l'entreprise** : nouveau, à cadrer avec ADR 0019 (Pandoc accepte un `--reference-doc` en `.pptx`).
