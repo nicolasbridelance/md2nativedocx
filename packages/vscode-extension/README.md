@@ -71,12 +71,14 @@ open the file or reveal it in the file browser.
 Hover the ```` ```mermaid ```` line: what the diagram becomes, what you will be able to do with it in Word,
 what is not kept, and a link to turn on a setting when one would change the result.
 
-**3. PowerPoint: one slide per diagram**
+**3. The whole document in PowerPoint**
 
 <img src="docs/demo-powerpoint.gif" width="720" alt="Clicking Export to PowerPoint at the top of the file, then the notification offering to open the deck in PowerPoint"/>
 
-**Export to PowerPoint** makes a deck with one slide per diagram, titled with the heading above it, every
-shape editable. Text outside the diagrams is not exported.
+**Export to PowerPoint** makes a deck of the whole document: one slide per `##` section, with its text, lists, tables,
+pictures and diagrams, every shape editable. A section too long for one slide goes on over the next ones, titled
+"(1/3)", "(2/3)"…, a table with its header repeated. A single `#` is the title slide. To keep only the diagrams, one per
+slide with their Mermaid source beside them, turn on `md2nativedocx.pptx.showSource`.
 
 **4. Just one diagram**
 

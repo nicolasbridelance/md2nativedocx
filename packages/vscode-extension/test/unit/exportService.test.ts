@@ -159,6 +159,19 @@ test('exportDocument in pptx format writes a deck and its .log, without Pandoc',
   }
 });
 
+test('exportDocument in pptx format keeps the text of an ordinary document (ADR 0019)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-pptx-text-test-'));
+  try {
+    const mdPath = join(dir, 'deck.md');
+    writeFileSync(mdPath, '# Deck\n\n## One\n\nSome words.\n\n## Two\n\n```mermaid\ngraph LR\n  C --> D\n```\n');
+    const result = await exportDocument(mdPath, '', { format: 'pptx', sandbox: true, lang: 'fr' });
+    assert.match(readFileSync(result.logPath, 'utf8'), /^Slides: 3$/m);
+    assert.match(execFileSync('unzip', ['-p', result.outputPath, 'ppt/slides/slide2.xml'], { encoding: 'utf8' }), /Some words/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('exportDocument in odt format writes a LibreOffice document with native shapes, and its .log', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-odt-export-test-'));
   try {

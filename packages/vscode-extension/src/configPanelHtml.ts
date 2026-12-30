@@ -533,7 +533,7 @@ export function buildConfigPanelHtml(state: ConfigState, describe: Describe, non
       extraClass: state.smartArtEnabled ? undefined : 'dimmed',
     }),
     toggleRow(ctx, t('Native Word charts'), 'nativeCharts.enabled', state.nativeChartsEnabled, false),
-    toggleRow(ctx, t('PowerPoint: Mermaid source beside each diagram'), 'pptx.showSource', state.pptxShowSource, false),
+    toggleRow(ctx, t('PowerPoint: diagrams only, with their Mermaid source'), 'pptx.showSource', state.pptxShowSource, false),
     toggleRow(ctx, t("Keep each diagram's text in the .docx"), 'diagramSource.enabled', state.diagramSourceEnabled, false),
   ].join('\n');
 

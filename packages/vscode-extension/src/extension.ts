@@ -304,23 +304,28 @@ async function resolveExportableUri(target: unknown, { drawio = false } = {}): P
   return null;
 }
 
-/** `md2nativedocx.pptx.showSource` — put each diagram's Mermaid source beside it on its slide. */
+/** `md2nativedocx.pptx.showSource` — a deck of the diagrams only, each with its Mermaid source beside it. */
 function pptxShowSourceSetting(): boolean {
   return vscode.workspace.getConfiguration('md2nativedocx').get<boolean>('pptx.showSource', false);
 }
 
 /**
- * Everything the CLI needs for one export in `format`. A PowerPoint deck or a draw.io file needs no Pandoc and none of the
- * Word-only settings (template, page layout, SmartArt, Word compatibility check), so none is resolved for it.
+ * The options of an export: its format's (below), and the date and time for its name unless the setting is off.
+ * `oneDiagram`: the export of a diagram block or file, not of a document.
  */
-/** The options of an export: its format's (below), and the date and time for its name unless the setting is off. */
-async function exportOptions(progress: vscode.Progress<{ message?: string }>, format: ExportFormat): Promise<RunCliOptions> {
-  const options = await formatOptions(progress, format);
+async function exportOptions(progress: vscode.Progress<{ message?: string }>, format: ExportFormat, oneDiagram: boolean): Promise<RunCliOptions> {
+  const options = await formatOptions(progress, format, oneDiagram);
   return timestampExportsSetting() ? { ...options, timestamp: new Date() } : options;
 }
 
-async function formatOptions(progress: vscode.Progress<{ message?: string }>, format: ExportFormat): Promise<RunCliOptions> {
-  if (format === 'pptx') return { format, pptxShowSource: pptxShowSourceSetting() };
+/** Everything the CLI needs for one export in `format`, and nothing it does not use. */
+async function formatOptions(progress: vscode.Progress<{ message?: string }>, format: ExportFormat, oneDiagram: boolean): Promise<RunCliOptions> {
+  // A document's slides go through Pandoc (ADR 0019); a deck of diagrams only does not (ADR 0010).
+  if (format === 'pptx') {
+    if (pptxShowSourceSetting()) return { format, pptxShowSource: true };
+    if (oneDiagram) return { format };
+    return { format, pandocBin: await resolvePandocBin(progress), sandbox: sandboxEnabledSetting(), lang: documentLanguageSetting() };
+  }
   if (format === 'drawio') return { format };
   // LibreOffice: Pandoc and the bundled reference.odt; the template, page layout, SmartArt, charts and the
   // Word compatibility check are Word features (ADR 0013).
@@ -419,7 +424,7 @@ async function handleExportDocument(
   await runExportFlow(
     async (progress) => {
       try {
-        return await exportOne(uri, { ...(await exportOptions(progress, format)), outputPath });
+        return await exportOne(uri, { ...(await exportOptions(progress, format, isDiagramFilePath(uri.fsPath))), outputPath });
       } finally {
         onEnded?.();
       }
@@ -443,7 +448,7 @@ async function handleExportMany(uris: vscode.Uri[], format: ExportFormat): Promi
       for (const [i, uri] of uris.entries()) {
         progress.report({ message: `${i + 1}/${uris.length} — ${basename(uri.fsPath)}` });
         try {
-          lastOutput = (await exportOne(uri, await exportOptions(progress, format))).outputPath;
+          lastOutput = (await exportOne(uri, await exportOptions(progress, format, isDiagramFilePath(uri.fsPath)))).outputPath;
         } catch (err) {
           const detail = err instanceof ExportFailedError ? err.details || err.message : err instanceof Error ? err.message : String(err);
           outputChannel.appendLine(`${uri.fsPath}: ${detail}`);
@@ -503,7 +508,7 @@ async function handleExportBlock(
   const format = formatArg ?? (await pickFormat());
   if (!format) return;
   await runExportFlow(
-    async (progress) => exportBlock(uri.fsPath, text, blockIndex as number, outputDirectorySetting(), { ...(await exportOptions(progress, format)), outputPath }),
+    async (progress) => exportBlock(uri.fsPath, text, blockIndex as number, outputDirectorySetting(), { ...(await exportOptions(progress, format, true)), outputPath }),
     format,
     // "Réessayer" on a Pandoc-missing toast must restart this exact command
     // with the same target URI + block index (missing_pandoc_bugfix.md §4).

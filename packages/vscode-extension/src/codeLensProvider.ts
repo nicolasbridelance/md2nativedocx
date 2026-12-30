@@ -3,7 +3,7 @@ import { parseMermaidBlocks, isDiagramFilePath, diagramFileSource } from './merm
 import { planFor, planSummary, settingToEnable } from './diagramPlan';
 
 /** CodeLenses (docs/specs/UX_REVIEW_2026-10.md §3.2): one line at the top of the file for the whole
- * document — Export to Word · Export to PDF · Export to PowerPoint (when there is a diagram) · Settings — and, above each
+ * document — Export to Word · Export to PDF · Export to PowerPoint · Settings — and, above each
  * ```mermaid block, "Export this diagram…" and "Copy for Word" for that diagram alone. The document actions are no longer
  * repeated above every block (they used to be, which made a lens placed on a block act on the whole
  * document). Each diagram's lens line starts with what it will become in Word (SmartArt, Word chart, Word
@@ -23,7 +23,7 @@ export class MermaidCodeLensProvider implements vscode.CodeLensProvider {
     const blocks = isDiagramFile ? [] : parseMermaidBlocks(document.getText());
     const top = new vscode.Range(0, 0, 0, 0);
 
-    // One line for the whole document, at the top. PowerPoint only when there is a diagram to put on a slide.
+    // One line for the whole document, at the top.
     const lenses: vscode.CodeLens[] = [
       new vscode.CodeLens(top, {
         title: `$(file) ${vscode.l10n.t('Export to Word')}`,
@@ -39,24 +39,18 @@ export class MermaidCodeLensProvider implements vscode.CodeLensProvider {
         arguments: [document.uri],
         tooltip: vscode.l10n.t('The whole document in the same styles, diagrams sharp at any zoom, ready to send or print. Pictures are left out for now.'),
       }),
-    ];
-    if (isDiagramFile || blocks.length > 0) {
-      lenses.push(
-        new vscode.CodeLens(top, {
-          title: `$(preview) ${vscode.l10n.t('Export to PowerPoint')}`,
-          command: 'md2nativedocx.exportDocumentPptx',
-          arguments: [document.uri],
-          tooltip: vscode.l10n.t('One slide per diagram, titled with the heading above it, with editable shapes. Text outside diagrams is not exported.'),
-        }),
-      );
-    }
-    lenses.push(
+      new vscode.CodeLens(top, {
+        title: `$(preview) ${vscode.l10n.t('Export to PowerPoint')}`,
+        command: 'md2nativedocx.exportDocumentPptx',
+        arguments: [document.uri],
+        tooltip: vscode.l10n.t('The whole document as slides: one per section, continued on the next when it is long, with the diagrams as editable shapes.'),
+      }),
       new vscode.CodeLens(top, {
         title: `$(gear) ${vscode.l10n.t('Settings')}`,
         command: 'md2nativedocx.openSettings',
         tooltip: vscode.l10n.t('Page layout, fonts, diagrams (SmartArt, charts), output folder'),
       }),
-    );
+    ];
 
     if (isDiagramFile) lenses.push(...planLenses(top, diagramFileSource(document.getText(), document.uri.fsPath)));
 

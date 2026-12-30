@@ -161,17 +161,18 @@ export interface LayoutOptions {
   landscapeDiagrams?: boolean;
 }
 
-/** Output format of an export: a Word document, a PowerPoint deck (one slide per diagram), an
+/** Output format of an export: a Word document, a PowerPoint deck (the document as slides, ADR 0019), an
  * OpenDocument text for LibreOffice (flowcharts as native shapes, ADR 0013), a PDF printed by the
  * browser already installed (ADR 0022), or a draw.io file (one page per diagram, ADR 0020). */
 export type ExportFormat = 'docx' | 'pptx' | 'odt' | 'pdf' | 'drawio';
 
 export interface RunCliOptions {
-  /** `docx` (default), `pptx`, `odt`, `pdf` or `drawio`. A deck or a draw.io file needs no Pandoc and ignores every Word-only option below;
+  /** `docx` (default), `pptx`, `odt`, `pdf` or `drawio`. A draw.io file needs no Pandoc and ignores every option below; a deck uses
+   * Pandoc (not when it holds diagrams only), `sandbox` and `lang`;
    * a `.odt` uses Pandoc and the table of contents, not the Word-only options; a `.pdf` uses Pandoc, SmartArt and,
    * of `layout`, the page size, orientation and margins. */
   format?: ExportFormat;
-  /** Mirrors `md2nativedocx.pptx.showSource`: put each diagram's Mermaid source beside it on its slide. */
+  /** Mirrors `md2nativedocx.pptx.showSource`: a deck of the diagrams only, each with its Mermaid source beside it. */
   pptxShowSource?: boolean;
   pandocBin?: string;
   /** Write the result here instead of the default location (the "Export as…" recovery after an
@@ -212,11 +213,10 @@ export interface RunCliOptions {
    * `false` needs forwarding; the CLI's own default already matches `true`). */
   emojiFont?: boolean;
   /** Mirrors `md2nativedocx.sandbox.enabled`: Pandoc reads no image, local file, URL or network share named in
-   * the Markdown (the CLI's `--sandbox`). Images are left out, each with a warning. For `.docx` and `.odt`; a
-   * `.pptx` deck reads no image anyway. */
+   * the Markdown (the CLI's `--sandbox`). Images are left out, each with a warning. */
   sandbox?: boolean;
   /** Mirrors `md2nativedocx.document.language`, or VS Code's language when it is empty: the document's
-   * language when the Markdown sets no `lang:` (the CLI's `MD2NATIVEDOCX_LANG`). For `.docx` and `.odt`. */
+   * language when the Markdown sets no `lang:` (the CLI's `MD2NATIVEDOCX_LANG`). */
   lang?: string;
   /** `dotnet` executable to run the Word-compatibility check with (ADR 0007
    * part D) — resolved by `dotnetProvisioner.ts`, mirroring `pandocBin`

@@ -87,7 +87,7 @@
   "command.copyBlockForWord.title": "复制此图表以粘贴到 Word",
   "command.copyBlockForWord.shortTitle": "复制到 Word",
   "command.openSettings.title": "设置",
-  "configuration.pptx.showSource.markdownDescription": "PowerPoint 导出：在每张幻灯片上的图表旁显示其 Mermaid 源代码面板。",
+  "configuration.pptx.showSource.markdownDescription": "PowerPoint 导出：仅导出图表，每张幻灯片一个，旁边的面板显示其 Mermaid 源代码。其余文本不包含在内。",
   "configuration.diagramSource.enabled.markdownDescription": "在 `.docx` 中保留每个图表的 Mermaid 或 PlantUML 文本（在 Word 中不可见），以便 Word 加载项、Word 转 Markdown 以及合并 Word 修改时按您编写的原样读回图表。若图表文本包含比图形更多的信息（例如 `%%` 注释），请关闭此项。仅适用于 `.docx`。",
   "command.enableSetting.title": "启用图表设置",
   "configuration.section.output": "输出",
