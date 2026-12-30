@@ -57,7 +57,7 @@ export const PAGES = [
     id: 'mermaid-to-word',
     path: { en: 'mermaid-to-word/', fr: 'fr/mermaid-vers-word/', de: 'de/mermaid-in-word/', es: 'es/mermaid-a-word/', ru: 'ru/mermaid-to-word/', zh: 'zh/mermaid-to-word/', ar: 'ar/mermaid-to-word/' },
     format: 'docx',
-    faq: ['One', 'Paste', 'Native', 'Types', 'Private', 'Open'],
+    faq: ['Edit', 'Ways', 'Paste', 'One', 'Types', 'Private', 'Open'],
   }),
   withText({
     id: 'plantuml-to-word',

@@ -259,6 +259,11 @@ Titres et descriptions changés le 2026-12-23 : **fenêtre de mesure de 28 jours
   gagne un paragraphe `.pptx`. Le chemin « une diapositive par diagramme » reste pour `.mmd`. Essai de validation : un
   compte rendu Markdown dont on retrouve les intertitres, les puces et les diagrammes modifiables dans PowerPoint.
   Ne le promettre sur le site qu'une fois livré.
+- [ ] **« editable mermaid diagram in word », « mermaid to word »** : absents de la première page de Google et de son
+  Aperçu IA le 2026-12-30 (Chrome du mainteneur, connecté, France) ; l'IA y conseille une image, un module Word ou un
+  outil de dessin. La page Mermaid → Word répond à la question dans son accroche et ses deux premières questions
+  depuis le 2026-12-30 ; titres et descriptions inchangés (fenêtre de mesure). À relire au relevé du 2027-01-05, puis
+  chercher des liens externes. Pour « mmd to docx native », l'Aperçu IA nous cite en premier.
 - [ ] **Distribution sans publicité.** Proposer à des mainteneurs de manuels Markdown un bouton
   « Télécharger ce guide en Word » lié au DOCX de leur version publiée. Viser dix manuels qui
   l’adoptent et documentent leur conversion. Proposer aussi le convertisseur au
@@ -628,6 +633,35 @@ ce que Word contient (hors périmètre, règles 1 et 7).
         après chaque geste (refusé si autre chose a changé), grande fenêtre Office à essayer (volet trop étroit).
       - Ordre : prototype jetable séquence + flowchart dans une page locale, puis Gantt, puis classes/ER/états, puis le
         reste (mindmap, kanban et pie se modifient souvent déjà dans Word, par SmartArt ou graphique).
+
+### LaTeX (question du mainteneur, 2026-12-30)
+
+Dans l'ordre proposé ; rien n'est commencé.
+
+- [ ] **Formules `\(…\)` et `\[…\]`** — à faire avant toute page sur LaTeX. Constaté le 2026-12-30 avec le CLI de `main` :
+  `$…$`, `$$…$$` et ` ```latex ` deviennent des équations Word, mais `\(a^2\)` sort en texte et `\[ \sum … \]` perd ses
+  commandes (avertissement « raw TeX left out »). C'est une notation courante des assistants IA. L'extension Pandoc
+  `tex_math_single_backslash` les lit, mais `\[texte\]` est aussi un crochet échappé, que notre retour Word → Markdown
+  peut écrire : ne convertir que ce qui est une formule, et passer `test:roundtrip`. Mêmes règles dans le CLI et le site.
+- [ ] **Page « formules LaTeX vers Word »** (Markdown ou réponse d'IA → équations Word modifiables), une fois le point
+  précédent publié. Mesurer d'abord la demande et ce qui répond déjà à ces requêtes.
+- [ ] **Sortie `.tex`** : à étudier. Pandoc écrit le texte ; la question est celle des diagrammes : TikZ modifiable (un
+  traducteur de plus, ADR à écrire) ou figure PDF/SVG. Vérifier d'abord qui le demande.
+- [ ] **Entrée `.tex`** : à étudier. Pandoc lit LaTeX, mais `\input`, `\include` et les images désignent des fichiers du
+  disque, et les macros peuvent faire exploser le texte : une ligne du tableau Sécurité d'AGENTS.md est nécessaire avant
+  tout code. TikZ ne serait pas converti. Vérifier la frontière avec la règle 1 (nous n'apporterions rien au-delà de
+  Pandoc si le document n'a pas de diagramme Mermaid ou PlantUML).
+
+### PowerPoint : que manque-t-il ? (question du mainteneur, 2026-12-30)
+
+Déjà noté ailleurs dans ce fichier, à traiter dans cet ordre proposé :
+
+1. **Tout le Markdown dans le `.pptx`** (ADR 0019, *proposé* : attend l'accord du mainteneur). C'est le manque principal :
+   aujourd'hui, seuls les diagrammes et leurs titres passent, le texte, les listes et les tableaux sont laissés de côté.
+2. **SmartArt et graphiques natifs** dans le `.pptx` (§3, point E).
+3. **« Copier » pour PowerPoint** depuis le site (« Autres idées » ci-dessous).
+4. **Modèle PowerPoint de l'entreprise** : nouveau, à cadrer avec ADR 0019 (Pandoc accepte un `--reference-doc` en `.pptx`).
+5. **Add-in PowerPoint** (« Autres idées » ci-dessous), après l'add-in Word.
 
 ### Autres idées
 
