@@ -23,6 +23,7 @@
 local is_odt = FORMAT == 'odt' or FORMAT == 'opendocument'
 -- HTML: "Copy for Word" (packages/web/src/clipboard-document.mjs), pasted by Word, which keeps a table's cell
 -- colours and borders from inline styles.
+local is_pptx = FORMAT == 'pptx'
 local is_html = FORMAT == 'html' or FORMAT == 'html5' or FORMAT == 'html4'
 local odf_styles = pandoc.List()
 
@@ -235,6 +236,11 @@ local function callout_blocks(family, keyword, title, body, lang)
     out:insert(pandoc.RawBlock('opendocument', CALLOUT_END_ODF))
     return out
   end
+  if is_pptx then
+    -- The slide layout (packages/cli/src/deck/slideLayout.mjs) keeps the title with the text under it.
+    out:insert(pandoc.Div(pandoc.Blocks({ pandoc.Para({ pandoc.Strong(title) }) }) .. body, pandoc.Attr('', { 'md2n-callout' })))
+    return out
+  end
   if is_html then
     out:insert(pandoc.RawBlock('html', callout_html_open(family)))
     out:insert(pandoc.Para({ pandoc.Strong(title) }))
@@ -279,7 +285,7 @@ end
 
 local callout_filter = {
   Pandoc = function(doc)
-    if FORMAT ~= 'docx' and not is_odt and not is_html then return nil end
+    if FORMAT ~= 'docx' and not is_odt and not is_html and not is_pptx then return nil end
     callout_count = 0
     local lang = document_language(doc.meta)
     doc = doc:walk({
@@ -294,7 +300,7 @@ local callout_filter = {
         return callout_blocks(family, keyword, title, body, lang)
       end,
     })
-    if not is_odt then doc = doc:walk({ Blocks = separate_callouts }) end
+    if not is_odt and not is_pptx then doc = doc:walk({ Blocks = separate_callouts }) end
     if #odf_styles > 0 then
       local styles = doc.meta['md2n-automatic-styles']
       local list = styles and pandoc.MetaList(styles) or pandoc.MetaList({})

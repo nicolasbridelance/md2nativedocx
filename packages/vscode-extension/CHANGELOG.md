@@ -3,11 +3,18 @@
 All notable changes to `md2nativedocx` are documented here. Format inspired by
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.43.0] — 2026-12-30
 
 ### Added
+- **Export to PowerPoint takes the whole document**, not only its diagrams: one slide per `##` section, with its text, lists, tables,
+  pictures and diagrams, every shape editable. A section too long for one slide goes on over the next ones, titled (1/2), (2/2). It is
+  offered for a document without diagrams too. A document that holds only diagrams still gives one slide per diagram, and so does the
+  setting `md2nativedocx.pptx.showSource`, with each diagram's source beside it.
 - **Formulas written `\(…\)` and `\[…\]` become Word equations**, as AI assistants often write them. Until now the first came out as
   text and the second lost its commands. Brackets that hold no formula, such as `\[note\]`, stay brackets.
+
+### Fixed
+- **The first export no longer says "Setting up Pandoc" while it converts**, once the download is over.
 
 ## [0.42.0] — 2026-12-29
 

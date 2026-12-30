@@ -17,6 +17,12 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-30: a whole Markdown document to PowerPoint
+
+npm: pandoc-filter 0.26.0, pptx 0.15.0, cli and `md2nativedocx` 0.35.0, mcp 0.16.0 (core stays 0.18.0); extension 0.43.0, Obsidian 0.1.16,
+plugin 0.35.0. A `.pptx` holds the whole document, one slide per `##` section (ADR 0019), from every converter; tried in real Obsidian,
+VS Code and PowerPoint. Formulas written `\(…\)` and `\[…\]` become equations. Left before 1.0.0: top of `TODO.md`.
+
 ## Released 2026-12-29 (third): Word's edits to four more diagram types come back
 
 npm: core 0.18.0, pandoc-filter 0.25.0, pptx 0.14.5, cli and `md2nativedocx` 0.34.0, mcp 0.15.15; extension 0.42.0, Obsidian 0.1.15,

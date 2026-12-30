@@ -2,7 +2,7 @@
   "name": "md2nativedocx",
   "displayName": "md2nativedocx — Markdown to Word with editable diagrams (+ PowerPoint)",
   "description": "%extension.description%",
-  "version": "0.42.0",
+  "version": "0.43.0",
   "publisher": "md2nativedocx",
   "private": true,
   "license": "CC0-1.0",
@@ -853,6 +853,6 @@
     "typescript": "^5.5.4"
   },
   "dependencies": {
-    "@md2nativedocx/cli": "0.34.0"
+    "@md2nativedocx/cli": "0.35.0"
   }
 }

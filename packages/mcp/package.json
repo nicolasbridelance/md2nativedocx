@@ -1,6 +1,6 @@
 {
   "name": "@md2nativedocx/mcp",
-  "version": "0.15.15",
+  "version": "0.16.0",
   "mcpName": "io.github.nicolasbridelance/md2nativedocx",
   "description": "Open-source MCP server that runs on your computer: an AI assistant turns its Markdown into a Word document (.docx) or a PDF, Mermaid and PlantUML diagrams as native, editable Word shapes, SmartArt and charts.",
   "keywords": [
@@ -46,7 +46,7 @@
     "test:ci": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml test/*.test.mjs"
   },
   "dependencies": {
-    "@md2nativedocx/cli": "0.34.0",
+    "@md2nativedocx/cli": "0.35.0",
     "@md2nativedocx/core": "0.18.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "zod": "^4.6.7"
