@@ -6,7 +6,7 @@
  * Which blocks, and the `@startuml` rule, are the Lua filter's `CodeBlock` handler: keep the two in step.
  */
 
-import { contentWidths } from './table-widths.mjs';
+import { contentWidths } from '../../cli/src/tableWidths.mjs';
 
 /** Code block languages that hold a diagram. */
 const DIAGRAM_LANGUAGES = new Set(['mermaid', 'plantuml', 'puml']);

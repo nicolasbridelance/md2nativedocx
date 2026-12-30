@@ -212,7 +212,7 @@ local TEXT_WIDTH = (tonumber(os.getenv('MD2NATIVEDOCX_TEXT_WIDTH_CX') or '') or 
 -- wraps a long cell next to a half empty column. Here a table with equal columns, or without widths, keeps its
 -- width (the text width by default), each column with the room its text needs, the longest ones sharing what is left. A table with uneven widths
 -- keeps them, except a column too narrow for its longest word, which Word would cut in the middle. A table holding a diagram, a picture, code or another table is left as it is. Widths are estimated for
--- the 11 pt body font. packages/web/src/table-widths.mjs computes the same: keep the two in step.
+-- the 11 pt body font. packages/cli/src/tableWidths.mjs computes the same: keep the two in step.
 local NARROW = "^[iljtfI.,;:'|!()%[%] ]$"
 
 local function char_twips(char, code)

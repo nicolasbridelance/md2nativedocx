@@ -11,8 +11,8 @@ const WIDE = /^[mwMW%@]$/;
 const NOT_TEXT = new Set(['CodeBlock', 'RawBlock', 'Table', 'Figure', 'Image']);
 const HEADER_WEIGHT = 1.08;
 
-/** @param {string} char @param {number} code */
-function charTwips(char, code) {
+/** The width of a character in the 11 pt body font, in twips. @param {string} char @param {number} code */
+export function charTwips(char, code) {
   if (code >= 0x2e80) return 220;
   if (NARROW.test(char)) return 76;
   if (WIDE.test(char)) return 200;
