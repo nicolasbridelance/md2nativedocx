@@ -679,7 +679,7 @@ function dotnetDownloadOverrideSetting(): { downloadUrl: string; sha512: string 
  * setup failing must never leave the user worse off than before it existed. */
 async function resolvePandocBin(progress: vscode.Progress<{ message?: string }>): Promise<string | undefined> {
   try {
-    return await ensurePandoc(extensionContext.globalStorageUri.fsPath, (event) => {
+    const pandocBin = await ensurePandoc(extensionContext.globalStorageUri.fsPath, (event) => {
       if (event.phase === 'downloading') {
         progress.report({
           message: vscode.l10n.t('Setting up Pandoc (one-time download): {0}%', Math.round(event.fraction * 100)),
@@ -690,6 +690,8 @@ async function resolvePandocBin(progress: vscode.Progress<{ message?: string }>)
     }, pandocDownloadOverrideSetting(), (reason) => {
       outputChannel.appendLine(`Automatic Pandoc setup failed, using the pandoc on PATH until VS Code restarts: ${reason}`);
     });
+    progress.report({ message: '' }); // the download is over: back to the bare "Export in progress"
+    return pandocBin;
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
     outputChannel.appendLine(`Automatic Pandoc setup failed, falling back to PATH: ${detail}`);
@@ -720,6 +722,7 @@ async function resolveWordCompatibilityCheck(
         progress.report({ message: vscode.l10n.t('Setting up .NET for the Word compatibility check (one-time download)…') });
       }
     }, dotnetDownloadOverrideSetting());
+    progress.report({ message: '' });
     return { dotnetBin, oxmlValidatorDll };
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);

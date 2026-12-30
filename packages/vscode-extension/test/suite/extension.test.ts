@@ -110,9 +110,9 @@ suite('md2nativedocx extension host', () => {
     assert.match(text, /SmartArt/);
   });
 
-  test('a Markdown document with no mermaid block: Word, PDF and Settings only (no deck to make)', async () => {
+  test('a Markdown document with no mermaid block: Word, PDF, PowerPoint and Settings', async () => {
     const lenses = await codeLensesFor(vscode.Uri.file(PLAIN_FIXTURE));
-    assert.deepEqual(lenses.map((l) => l.command?.command).sort(), ['md2nativedocx.exportDocument', 'md2nativedocx.exportDocumentPdf', 'md2nativedocx.openSettings']);
+    assert.deepEqual(lenses.map((l) => l.command?.command).sort(), ['md2nativedocx.exportDocument', 'md2nativedocx.exportDocumentPdf', 'md2nativedocx.exportDocumentPptx', 'md2nativedocx.openSettings']);
   });
 
   test('a .mmd file opens as the mermaid language, so it activates the extension on its own', async () => {
