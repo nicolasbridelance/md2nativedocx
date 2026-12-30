@@ -78,8 +78,19 @@ Operating instructions for any AI coding agent (Claude Code, Cursor, Codex, or s
    counted-decompression caps of ADR 0014 §B (built in the CLI, `packages/cli/src/word/docx-file.mjs`,
    2026-12-09, and used by VS Code through it and by the site, which inflates with `DecompressionStream`).
    Changing a value there, or adding an
-   override where ADR 0014 has none, is an escalation. The `.pptx` package is assembled by
-   `packages/pptx` itself under ADR 0010; the same "no `External`" rule applies there.
+   override where ADR 0014 has none, is an escalation.
+
+   **PowerPoint (`.pptx`).** A deck made only of diagrams is assembled by `packages/pptx` itself under ADR 0010.
+   On a `.pptx` Pandoc produced (ADR 0019, accepted 2026-12-30 with the maintainer's sign-off; not built yet), code
+   may only:
+   - rewrite `ppt/slides/slideN.xml`: the project's placeholder picture replaced by the diagram's shapes, namespace
+     declarations on the root, shape-id renumbering;
+   - remove that placeholder picture: its relationship, its part under `ppt/media/`, and its `[Content_Types].xml`
+     entry when no part uses it any more;
+   - add the parts of a native chart or SmartArt under `ppt/charts/`, `ppt/diagrams/` and `ppt/embeddings/`, with
+     their relationships and `[Content_Types].xml` entries.
+
+   The project adds no `External` relationship in either case (rule 3). Anything else is an escalation.
 
    **ODF (`.odt`, ADR 0013):** Pandoc writes the package and **no** operation is allowed on an `.odt`
    Pandoc produced. The only project files handed to Pandoc are the derived `opendocument` template

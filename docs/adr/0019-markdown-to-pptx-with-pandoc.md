@@ -1,7 +1,6 @@
 # ADR 0019 — Markdown vers PowerPoint : Pandoc écrit le `.pptx`, le projet y place ses diagrammes
 
-- **Statut :** **Proposé** (2026-12-15). Rien n'est codé ; l'accord du mainteneur est demandé sur les points de
-  « Questions au mainteneur », dont l'extension de la règle 7 d'`AGENTS.md` au `.pptx`.
+- **Statut :** **Accepté** (mainteneur, 2026-12-30), avec l'extension de la règle 7 d'`AGENTS.md` au `.pptx`. Rien n'est codé.
 - **Lié :** `AGENTS.md` règles 1, 3, 4, 5 et 7 ; ADR 0010 (traducteur `.pptx` actuel, une diapositive par diagramme) ;
   ADR 0012 (extraire avant d'abstraire, ne pas réécrire ce qui marche) ; ADR 0018 (texte des diagrammes gardé dans le
   document) ; `VISION.md` (étape 1, moteur) ; `TODO.md`, « Référencement naturel de Word et PowerPoint », requête `md pptx`.
@@ -40,7 +39,7 @@ Une image seule dans une diapositive, ou dans une colonne, est écrite par Pando
 **le nom du fichier image**. Les notes deviennent une partie `ppt/notesSlides/`. Autrement dit, Pandoc sait déjà où un
 diagramme doit aller ; il suffit de lui donner une image témoin et de la remplacer ensuite par nos formes.
 
-## Décision proposée
+## Décision
 
 1. **Pandoc écrit le `.pptx`** (`-t pptx`), avec un `reference.pptx` écrit par le projet (comme `reference.docx` depuis le
    2026-10-08 : sources sous `packages/cli/`, construit par un script, jamais un gabarit tiers). Titres, puces, tableaux,
@@ -65,7 +64,7 @@ diagramme doit aller ; il suffit de lui donner une image témoin et de la rempla
    Aucune relation `External` ajoutée par le projet, jamais (règle 3). Les liens hypertexte que Pandoc écrit à partir du
    Markdown gardent le même statut que dans le `.docx`. Le texte des diagrammes dans le `.pptx` (l'équivalent d'ADR 0018)
    n'est **pas** dans cette décision : ADR distinct le jour où l'aller-retour PowerPoint est voulu.
-5. **Les deux chemins restent.** Un `.mmd` (ou un Markdown fait seulement de diagrammes, si le mainteneur le veut ainsi)
+5. **Les deux chemins restent.** Un `.mmd` ou un Markdown fait seulement de diagrammes
    garde le chemin d'ADR 0010, une diapositive par diagramme, qui marche et que la page « Mermaid vers PowerPoint » promet.
    Un Markdown ordinaire prend le nouveau chemin. On ne réécrit pas l'assembleur d'ADR 0010 (ADR 0012).
 6. **Où.** `convert()` dans `packages/cli` (là où Pandoc est lancé, ADR 0012), donc le CLI, VS Code et le serveur MCP ; le
@@ -102,11 +101,23 @@ du document ne doit jamais faire remplacer autre chose qu'une image du projet).
   de ce chemin sans en dépendre.
 - **Impress (`.odp`)** : Pandoc n'a pas de writer `odp` ; hors de cette décision.
 
-## Questions au mainteneur
+## Décisions du mainteneur (2026-12-30)
 
-1. Accord sur le principe (Pandoc écrit le `.pptx`, le projet remplace des images témoins) et sur le paragraphe `.pptx`
-   de la règle 7 (point 4).
-2. Choix du chemin quand un Markdown ne contient que des diagrammes : une diapositive par diagramme (ADR 0010) ou le
-   nouveau chemin ?
-3. `--slide-level` : laisser la règle de Pandoc (le plus haut niveau suivi de contenu) ou fixer 2 par défaut, pour qu'un
-   compte rendu à un seul `#` donne une diapositive par `##` ?
+1. **Principe et règle 7 : oui**, par cohérence avec le `.docx`.
+2. **Markdown fait seulement de diagrammes : le chemin actuel est gardé**, une diapositive par diagramme (ADR 0010).
+3. **Une diapositive par `##` par défaut** (`--slide-level=2`), réglage que la personne peut changer.
+4. **Une convention à nous, documentée, et souple à l'entrée.** Il n'existe pas de standard « Markdown vers PowerPoint » : le
+   projet peut en proposer un. Il dit ce que devient chaque élément d'un document ordinaire sur une diapositive, sans
+   syntaxe nouvelle (celle de Pandoc, ci-dessus). Un document qui sort de ce cadre est accepté quand même : il est converti
+   au mieux, et ce qui a été adapté est dit, jamais refusé pour sa forme.
+
+## À concevoir avant de coder : un document ordinaire sur des diapositives
+
+Le mainteneur n'a pas d'attente arrêtée sur ce que doit donner un document Word ou Markdown ordinaire dans PowerPoint. Commencer
+donc par des essais : trois ou quatre documents réels (compte rendu, spécification, réponse d'IA) convertis par Pandoc seul
+avec `--slide-level=2`, montrés en images de vrai PowerPoint, puis une proposition pour chaque cas :
+
+- document sans aucun `##`, ou avec un seul niveau de titre ; texte entre le `#` et le premier `##` ; `###` et au-delà ;
+- long paragraphe, liste ou tableau trop grands pour une diapositive (Pandoc ne les découpe pas) ;
+- texte et diagramme sous le même `##` ; plusieurs diagrammes sous le même `##` ;
+- notes de bas de page, blocs de code, équations, encadrés, table des matières.
