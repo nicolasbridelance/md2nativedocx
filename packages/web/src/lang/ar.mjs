@@ -342,7 +342,7 @@ export const toolText = {
       { title: 'نقرة واحدة، من حيث أنت', text: '«Export to Word» أعلى كل ملف Markdown، وفي شريط الحالة، وفي قائمة النقر بزر الفأرة الأيمن في قائمة الملفات، لعدة ملفات معًا.' },
       { title: 'اعرف ما سيصبحه كل مخطط', text: 'فوق كل مخطط سطر يقول هل سيكون SmartArt أم مخطط Word أم أشكال Word، ولماذا. مرّر المؤشر فوقه للتفاصيل.' },
       { title: 'مظهر شركتك', text: 'قالب Word الخاص بك، وحجم الصفحة، والهوامش، والخطوط، وأرقام الصفحات، وجدول المحتويات: يخرج المستند جاهزًا للتسليم.' },
-      { title: 'PowerPoint، LibreOffice، مخطط واحد', text: 'عرض فيه شريحة لكل مخطط، أو ملف ‎.odt لـ LibreOffice، أو مخطط واحد؛ و«نسخ إلى Word» يضعه في الحافظة.' },
+      { title: 'PowerPoint، LibreOffice، مخطط واحد', text: 'المستند كله في شرائح، أو ملف ‎.odt لـ LibreOffice، أو مخطط واحد؛ و«نسخ إلى Word» يضعه في الحافظة.' },
     ],
     stepsTitle: 'ثبّتها',
     steps: [
@@ -436,7 +436,7 @@ export const toolText = {
     catalogText: 'npx @md2nativedocx/cli report.md، للسكربتات وخطافات Git وCI.',
     features: [
       { title: 'قالب شركتك', text: 'يأخذ ‎--reference-doc قالب Word الخاص بك، بأنماطه وصفحته ورؤوسه وتذييلاته؛ ويضيف ‎--toc جدول محتويات.' },
-      { title: 'Word، LibreOffice، PowerPoint', text: 'امتداد الملف الناتج يحدد الصيغة: ‎.docx، أو ‎.odt لـ LibreOffice، أو ‎.pptx بشريحة لكل مخطط.' },
+      { title: 'Word، LibreOffice، PowerPoint', text: 'امتداد الملف الناتج يحدد الصيغة: ‎.docx، أو ‎.odt لـ LibreOffice، أو ‎.pptx يضم المستند كله في شرائح.' },
       { title: 'مصمم لـ CI', text: 'رموز خروج يستطيع المسار اختبارها، وملف ‎.log بجانب المستند يسرد كل تحذير مع مخططه وسطره في نص Markdown.' },
       { title: 'آمن مع Markdown لم تكتبه', text: 'مع ‎--sandbox، لا يقرأ Pandoc أي صورة أو ملف أو عنوان ويب أو مشاركة شبكة يذكرها النص.' },
     ],
@@ -992,7 +992,7 @@ export const homeText = {
     pptx: {
       tab: 'PowerPoint',
       title: 'المخطط نفسه، شريحةً',
-      text: 'اختر ‎.pptx فيصبح كل مخطط شريحة مكوّنة من أشكال PowerPoint، عنوانها العنوان الفرعي الذي يسبقها.',
+      text: 'اختر ‎.pptx فيصبح كل قسم شريحة عنوانها عنوان القسم، ومخططه مكوّن من أشكال PowerPoint.',
       alt: 'برنامج PowerPoint مع شريحة «Online shop» المكوّنة من أشكال.',
       where: '، شريحة مصنوعة من الأشكال.',
     },

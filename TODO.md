@@ -258,10 +258,9 @@ Les visites d'entreprise de décembre sont donc sans doute sous-estimées : en t
 - [ ] **`mmd pptx` — première cible PowerPoint.** Sur la [page Mermaid vers PowerPoint](https://md2nativedocx.com/fr/mermaid-vers-powerpoint/),
   nommer les deux formats dans le titre. Fournir un fichier `.mmd` à ouvrir et le `.pptx` correspondant
   pour que le visiteur puisse déplacer une forme dans PowerPoint.
-- [ ] **`md pptx` — tout le Markdown vers PowerPoint** ([ADR 0019](docs/adr/0019-markdown-to-pptx-with-pandoc.md)) : fait dans
-  le CLI, `convert()`, VS Code, le site, Obsidian et le serveur MCP (2026-12-30). Reste : publier (CLI, VS Code, Obsidian, MCP),
-  puis mettre à jour les pages du site sur ces outils (`lang/*.mjs`, « une diapositive par diagramme ») et leurs GIF ; et une page
-  « Markdown vers PowerPoint » sur le site, après la fenêtre de mesure (2027-01-24).
+- [ ] **`md pptx` — tout le Markdown vers PowerPoint** ([ADR 0019](docs/adr/0019-markdown-to-pptx-with-pandoc.md)) : publié
+  partout le 2026-12-30 (CLI 0.35.0, VS Code 0.43.0). Reste : les captures du site et le GIF de VS Code, qui montrent encore une
+  diapositive par diagramme ; et une page « Markdown vers PowerPoint » sur le site, après la fenêtre de mesure (2027-01-24).
 - [ ] **Diapositives en arabe** : le writer `pptx` de Pandoc ne tient pas compte de `dir: rtl`, le texte reste aligné à gauche
   (site et CLI, constaté le 2026-12-30).
 - [ ] **« editable mermaid diagram in word », « mermaid to word »** : absents de la première page de Google et de son

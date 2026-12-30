@@ -343,7 +343,7 @@ export const toolText = {
       { title: '随处一键导出', text: '每个 Markdown 文件顶部、状态栏以及文件列表的右键菜单中都有“导出到 Word”，可一次导出多个文件。' },
       { title: '清楚每个图表会变成什么', text: '每个图表上方有一行说明它将成为 SmartArt、Word 图表还是 Word 形状，以及原因。将鼠标悬停其上可查看详情。' },
       { title: '贵公司的样式', text: '您的 Word 模板、页面大小、页边距、字体、页码和目录：导出的文档可直接交付。' },
-      { title: 'PowerPoint、LibreOffice、单个图表', text: '每个图表一张幻灯片的演示文稿、LibreOffice 的 .odt，或单个图表；“复制到 Word”将其放入剪贴板。' },
+      { title: 'PowerPoint、LibreOffice、单个图表', text: '整份文档转为幻灯片、LibreOffice 的 .odt，或单个图表；“复制到 Word”将其放入剪贴板。' },
     ],
     stepsTitle: '安装',
     steps: [
@@ -437,7 +437,7 @@ export const toolText = {
     catalogText: 'npx @md2nativedocx/cli report.md，适用于脚本、Git 钩子和 CI。',
     features: [
       { title: '贵公司的模板', text: '--reference-doc 使用您的 Word 模板，包括样式、页面设置、页眉和页脚；--toc 添加目录。' },
-      { title: 'Word、LibreOffice、PowerPoint', text: '输出文件的扩展名决定格式：.docx、用于 LibreOffice 的 .odt，或每个图表一张幻灯片的 .pptx。' },
+      { title: 'Word、LibreOffice、PowerPoint', text: '输出文件的扩展名决定格式：.docx、用于 LibreOffice 的 .odt，或把整份文档转为幻灯片的 .pptx。' },
       { title: '为 CI 而设计', text: '流水线可以检查的退出码，以及文档旁的 .log，其中列出每条警告及其所属图表和在 Markdown 中的行号。' },
       { title: '处理他人编写的 Markdown 也安全', text: '使用 --sandbox 时，Pandoc 不读取文本中提到的任何图片、文件、网址或网络共享。' },
     ],
@@ -983,7 +983,7 @@ export const homeText = {
     pptx: {
       tab: 'PowerPoint',
       title: '同一张图，变成幻灯片',
-      text: '选择 .pptx：每个图表都会成为一张由 PowerPoint 形状组成的幻灯片，标题取自其前面的小标题。',
+      text: '选择 .pptx：每个章节都会成为一张以其标题命名的幻灯片，其中的图表由 PowerPoint 形状组成。',
       alt: 'PowerPoint 中由形状组成的“Online shop”幻灯片。',
       where: '，由形状组成的幻灯片。',
     },

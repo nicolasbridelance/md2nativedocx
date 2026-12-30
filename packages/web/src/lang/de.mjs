@@ -340,7 +340,7 @@ export const toolText = {
       { title: 'Ein Klick, dort wo Sie sind', text: 'Nach Word exportieren oben in jeder Markdown-Datei, in der Statusleiste und im Kontextmenü der Dateiliste, mehrere Dateien auf einmal.' },
       { title: 'Wissen, was aus jedem Diagramm wird', text: 'Über jedem Diagramm sagt eine Zeile, ob es SmartArt, ein Word-Diagramm oder Word-Formen wird, und warum. Mit der Maus darauf zeigen für die Details.' },
       { title: 'Das Erscheinungsbild Ihres Unternehmens', text: 'Ihre Word-Vorlage, Seitenformat, Ränder, Schriften, Seitenzahlen und ein Inhaltsverzeichnis: Das Dokument ist bereit zur Weitergabe.' },
-      { title: 'PowerPoint, LibreOffice, ein einzelnes Diagramm', text: 'Eine Präsentation mit einer Folie pro Diagramm, eine .odt für LibreOffice oder ein einzelnes Diagramm; Für Word kopieren legt es in die Zwischenablage.' },
+      { title: 'PowerPoint, LibreOffice, ein einzelnes Diagramm', text: 'Das ganze Dokument als Folien, eine .odt für LibreOffice oder ein einzelnes Diagramm; Für Word kopieren legt es in die Zwischenablage.' },
     ],
     stepsTitle: 'Installieren',
     steps: [
@@ -434,7 +434,7 @@ export const toolText = {
     catalogText: 'npx @md2nativedocx/cli bericht.md, für Skripte, Git-Hooks und CI.',
     features: [
       { title: 'Die Vorlage Ihres Unternehmens', text: '--reference-doc übernimmt Ihre Word-Vorlage mit Formatvorlagen, Seite, Kopf- und Fußzeilen; --toc fügt ein Inhaltsverzeichnis hinzu.' },
-      { title: 'Word, LibreOffice, PowerPoint', text: 'Die Endung der Ausgabedatei bestimmt das Format: eine .docx, eine .odt für LibreOffice oder eine .pptx mit einer Folie pro Diagramm.' },
+      { title: 'Word, LibreOffice, PowerPoint', text: 'Die Endung der Ausgabedatei bestimmt das Format: eine .docx, eine .odt für LibreOffice oder eine .pptx mit dem ganzen Dokument als Folien.' },
       { title: 'Für die CI gemacht', text: 'Exit-Codes, die eine Pipeline prüfen kann, und ein .log neben dem Dokument, das jede Warnung mit ihrem Diagramm und ihrer Zeile im Markdown auflistet.' },
       { title: 'Sicher bei fremdem Markdown', text: 'Mit --sandbox liest Pandoc kein Bild, keine Datei, keine Webadresse und keine Netzwerkfreigabe, die im Text genannt werden.' },
     ],
@@ -980,7 +980,7 @@ export const homeText = {
     pptx: {
       tab: 'PowerPoint',
       title: 'Dasselbe Diagramm als Folie',
-      text: 'Wählen Sie .pptx: Jedes Diagramm wird eine Folie aus PowerPoint-Formen, betitelt mit der Zwischenüberschrift davor.',
+      text: 'Wählen Sie .pptx: Jeder Abschnitt wird eine Folie mit seiner Überschrift als Titel, das Diagramm darin aus PowerPoint-Formen.',
       alt: 'PowerPoint mit der Folie „Online shop“ aus Formen.',
       where: ', eine Folie aus Formen.',
     },

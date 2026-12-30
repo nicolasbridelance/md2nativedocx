@@ -340,7 +340,7 @@ export const toolText = {
       { title: 'Un clic, desde donde esté', text: 'Exportar a Word en la parte superior de cada archivo Markdown, en la barra de estado y en el menú contextual de la lista de archivos, varios archivos a la vez.' },
       { title: 'Sepa en qué se convierte cada diagrama', text: 'Encima de cada diagrama, una línea dice si será un SmartArt, un gráfico de Word o formas de Word, y por qué. Pase el ratón por encima para ver los detalles.' },
       { title: 'El aspecto de su empresa', text: 'Su plantilla de Word, tamaño de página, márgenes, fuentes, números de página y una tabla de contenido: el documento sale listo para entregar.' },
-      { title: 'PowerPoint, LibreOffice, un solo diagrama', text: 'Una presentación con una diapositiva por diagrama, un .odt para LibreOffice o un solo diagrama; Copiar para Word lo pone en el portapapeles.' },
+      { title: 'PowerPoint, LibreOffice, un solo diagrama', text: 'Todo el documento en diapositivas, un .odt para LibreOffice o un solo diagrama; Copiar para Word lo pone en el portapapeles.' },
     ],
     stepsTitle: 'Instálela',
     steps: [
@@ -434,7 +434,7 @@ export const toolText = {
     catalogText: 'npx @md2nativedocx/cli informe.md, para scripts, hooks de Git y CI.',
     features: [
       { title: 'La plantilla de su empresa', text: '--reference-doc toma su plantilla de Word, con sus estilos, su página, sus encabezados y pies de página; --toc añade un índice.' },
-      { title: 'Word, LibreOffice, PowerPoint', text: 'La extensión del archivo de salida elige el formato: un .docx, un .odt para LibreOffice o un .pptx con una diapositiva por diagrama.' },
+      { title: 'Word, LibreOffice, PowerPoint', text: 'La extensión del archivo de salida elige el formato: un .docx, un .odt para LibreOffice o un .pptx con todo el documento en diapositivas.' },
       { title: 'Pensada para la CI', text: 'Códigos de salida que una canalización puede comprobar, y un .log junto al documento que enumera cada advertencia con su diagrama y su línea en el Markdown.' },
       { title: 'Segura con un Markdown que no escribió usted', text: 'Con --sandbox, Pandoc no lee ninguna imagen, archivo, dirección web ni recurso compartido de red que cite el texto.' },
     ],
@@ -980,7 +980,7 @@ export const homeText = {
     pptx: {
       tab: 'PowerPoint',
       title: 'El mismo diagrama, en diapositiva',
-      text: 'Elija .pptx: cada diagrama se convierte en una diapositiva hecha de formas de PowerPoint, titulada con el subtítulo que la precede.',
+      text: 'Elija .pptx: cada sección se convierte en una diapositiva titulada con su encabezado, con su diagrama hecho de formas de PowerPoint.',
       alt: 'PowerPoint con la diapositiva «Online shop», hecha de formas.',
       where: ', una diapositiva hecha de formas.',
     },

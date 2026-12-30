@@ -348,7 +348,7 @@ export const toolText = {
       { title: 'One click, from where you are', text: 'Export to Word at the top of every Markdown file, in the status bar and in the file list’s right-click menu, several files at once.' },
       { title: 'Know what each diagram becomes', text: 'Above each diagram, a line says whether it will be SmartArt, a Word chart or Word shapes, and why. Hover it for the details.' },
       { title: 'Your company’s look', text: 'Your Word template, page size, margins, fonts, page numbers and a table of contents: the document comes out ready to hand over.' },
-      { title: 'PowerPoint, LibreOffice, one diagram', text: 'A deck with one slide per diagram, an .odt for LibreOffice, or a single diagram; Copy for Word puts it on the clipboard.' },
+      { title: 'PowerPoint, LibreOffice, one diagram', text: 'The whole document as slides, an .odt for LibreOffice, or a single diagram; Copy for Word puts it on the clipboard.' },
     ],
     stepsTitle: 'Install it',
     steps: [
@@ -442,7 +442,7 @@ export const toolText = {
     catalogText: 'npx @md2nativedocx/cli report.md, for scripts, Git hooks and CI.',
     features: [
       { title: 'Your company’s template', text: '--reference-doc takes your Word template, its styles, page, headers and footers; --toc adds a table of contents.' },
-      { title: 'Word, LibreOffice, PowerPoint', text: 'The output’s extension picks the format: a .docx, an .odt for LibreOffice, or a .pptx with one slide per diagram.' },
+      { title: 'Word, LibreOffice, PowerPoint', text: 'The output’s extension picks the format: a .docx, an .odt for LibreOffice, or a .pptx with the whole document as slides.' },
       { title: 'Made for CI', text: 'Exit codes a pipeline can test, and a .log next to the document that lists each warning with its diagram and its line in the Markdown.' },
       { title: 'Safe on Markdown you did not write', text: 'With --sandbox, Pandoc reads no image, file, web address or network share the text names.' },
     ],
@@ -990,7 +990,7 @@ export const homeText = {
     pptx: {
       tab: 'PowerPoint',
       title: 'The same diagram, as a slide',
-      text: 'Choose .pptx: each diagram becomes a slide made of PowerPoint shapes, titled by the heading before it.',
+      text: 'Choose .pptx: each section becomes a slide titled by its heading, its diagram made of PowerPoint shapes.',
       alt: 'PowerPoint showing the “Online shop” slide, made of shapes.',
       where: ', a slide made of shapes.',
     },
