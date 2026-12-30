@@ -1,7 +1,7 @@
 # ADR 0019 — Markdown vers PowerPoint : Pandoc écrit le `.pptx`, le projet y place ses diagrammes
 
 - **Statut :** **Accepté** (mainteneur, 2026-12-30), avec l'extension de la règle 7 d'`AGENTS.md` au `.pptx`. Codé le
-  2026-12-30 dans le CLI, `convert()` et VS Code ; le site, Obsidian et le serveur MCP restent à faire.
+  2026-12-30 dans le CLI, `convert()`, VS Code, le site, Obsidian et le serveur MCP.
 - **Lié :** `AGENTS.md` règles 1, 3, 4, 5 et 7 ; ADR 0010 (traducteur `.pptx` actuel, une diapositive par diagramme) ;
   ADR 0012 (extraire avant d'abstraire, ne pas réécrire ce qui marche) ; ADR 0018 (texte des diagrammes gardé dans le
   document) ; `VISION.md` (étape 1, moteur) ; `TODO.md`, « Référencement naturel de Word et PowerPoint », requête `md pptx`.
@@ -134,7 +134,8 @@ PowerPoint. Le mainteneur a délégué les choix à l'agent le même jour, sur l
 
 **Comment.** Trois passes : `deck.lua` lit le Markdown en JSON de Pandoc, renvois, citations et révisions déjà réglés ;
 `packages/cli/src/deck/slideLayout.mjs` y place les diapositives ; Pandoc les écrit. La mise en page est en JavaScript, non
-dans le filtre Lua : elle a besoin de la taille des diagrammes, et le site pourra la reprendre telle quelle. La hauteur du
+dans le filtre Lua : elle a besoin de la taille des diagrammes, et le site et Obsidian la reprennent telle quelle, avec
+le placement des diagrammes (`buildDeck.mjs`, sans import de Node). La hauteur du
 texte est estimée (`textMeasure.mjs`), calée sur 76 paragraphes mesurés dans PowerPoint.
 
 **Deux particularités de Pandoc à connaître.** Le retrait d'une liste numérotée vient de `p:otherStyle` du masque : à 0, le
