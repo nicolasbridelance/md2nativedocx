@@ -224,7 +224,13 @@ dates artificielles (#45). Mais le domaine n'existe que depuis le 2026-12-06 et 
 les pages de github.com passent devant, dont [la présentation de septembre chez Mermaid](https://github.com/orgs/mermaid-js/discussions/8224),
 écrite avant le site et qui ne le cite pas. Pour « word mermaid open source », le site ne disait « open source » dans aucun titre.
 
-Titres et descriptions changés le 2026-12-23 : **fenêtre de mesure de 28 jours à partir du 2026-12-24**, ne pas y toucher d'ici là.
+Titres et descriptions changés le 2026-12-23, puis le 2026-12-27 : **fenêtre de mesure de 28 jours, jusqu'au 2027-01-24**, ne pas
+y toucher d'ici là, sauf erreur (c'est pour pouvoir comparer, pas par crainte d'une sanction). La page Mermaid → Word a changé
+de contenu le 2026-12-30 : la comparer avant et après cette date.
+
+Relevé par le mainteneur le 2026-12-30 : jusqu'à la veille, le réseau de son entreprise bloquait le site, classé « newly
+registered » (domaine récent) ; depuis environ 24 h, il passe, et Google met md2nativedocx.com en premier pour « md2nativedocx ».
+Les visites d'entreprise de décembre sont donc sans doute sous-estimées : en tenir compte au relevé de janvier.
 
 - [ ] Relancer la [PR Mermaid #8829](https://github.com/mermaid-js/mermaid/pull/8829) (page des intégrations), sans réponse depuis le
   2026-12-05 : c'est le lien le plus pertinent à obtenir.
