@@ -5,7 +5,7 @@
  */
 
 export const messages = {
-  // Commands (palette) and the file menu. `format`: "Word (.docx)" or "OpenDocument (.odt)".
+  // Commands (palette) and the file menu. `format`: "Word (.docx)", "PowerPoint (.pptx)" or "OpenDocument (.odt)".
   commandExport: (format) => `Export current note to ${format}`,
   menuExport: (format) => `Export to ${format}`,
 

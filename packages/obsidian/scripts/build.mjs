@@ -26,7 +26,7 @@ const worker = await build({
   format: 'iife',
   write: false,
   define: buildInfoDefine(),
-  loader: { '.docx': 'binary', '.odt': 'binary', '.opendocument': 'text', '.lua': 'text' },
+  loader: { '.docx': 'binary', '.odt': 'binary', '.pptx': 'binary', '.opendocument': 'text', '.lua': 'text' },
 });
 const workerSource = worker.outputFiles[0].text;
 

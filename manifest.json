@@ -3,7 +3,7 @@
   "name": "md2nativedocx",
   "version": "0.1.15",
   "minAppVersion": "1.5.7",
-  "description": "Export notes to Word (.docx) and LibreOffice (.odt) with Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts.",
+  "description": "Export notes to Word (.docx), PowerPoint (.pptx) and LibreOffice (.odt) with Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts.",
   "author": "Nicolas Bar Bridelance",
   "authorUrl": "https://md2nativedocx.com",
   "isDesktopOnly": true

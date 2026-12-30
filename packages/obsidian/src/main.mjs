@@ -1,10 +1,10 @@
 /**
- * md2nativedocx for Obsidian: the current note to a Word (`.docx`) or LibreOffice (`.odt`) document whose Mermaid
+ * md2nativedocx for Obsidian: the current note to a Word (`.docx`), PowerPoint (`.pptx`) or LibreOffice (`.odt`) document whose Mermaid
  * and PlantUML diagrams are real shapes, SmartArt and charts, written into the vault next to the note.
  *
  * What the plugin may do is set by AGENTS.md (security table, Obsidian plugin row): it reads only through
  * Obsidian's vault API (obsidian-markdown.mjs), downloads the engine once from the project's site and checks it
- * (engine-loader.mjs), and writes only the `.docx` or `.odt` it was asked for, under a new name each time, never over a file.
+ * (engine-loader.mjs), and writes only the document it was asked for, under a new name each time, never over a file.
  * The conversion runs in a worker (worker.mjs) on Pandoc's in-memory file system, which holds only what the
  * plugin puts there.
  */
@@ -20,9 +20,11 @@ import { timestamped } from '../../web/src/file-name.mjs';
 // The worker bundle as text (scripts/build.mjs builds it first), started from a Blob URL.
 import { workerSource } from 'md2nativedocx:worker-source';
 
-/** @typedef {'docx' | 'odt'} Format */
+/** @typedef {'docx' | 'pptx' | 'odt'} Format */
+/** In the order of the commands and of the menu. @type {Format[]} */
+const FORMATS = ['docx', 'pptx', 'odt'];
 /** The same in every language: the formats' own names. */
-const FORMAT_NAMES = { docx: 'Word (.docx)', odt: 'OpenDocument (.odt)' };
+const FORMAT_NAMES = { docx: 'Word (.docx)', pptx: 'PowerPoint (.pptx)', odt: 'OpenDocument (.odt)' };
 
 /** @typedef {import('./lang/en.mjs').Messages} Messages */
 
@@ -212,7 +214,7 @@ export default class Md2NativeDocxPlugin extends Plugin {
     /** @type {Promise<EngineClient> | null} */
     this.engine = null;
 
-    for (const format of /** @type {Format[]} */ (['docx', 'odt'])) {
+    for (const format of FORMATS) {
       this.addCommand({
         id: `export-${format}`,
         name: t.commandExport(FORMAT_NAMES[format]),
@@ -227,7 +229,7 @@ export default class Md2NativeDocxPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on('file-menu', (menu, file) => {
         if (!(file instanceof TFile) || file.extension !== 'md') return;
-        for (const format of /** @type {Format[]} */ (['docx', 'odt'])) {
+        for (const format of FORMATS) {
           menu.addItem((item) =>
             item
               .setTitle(t.menuExport(FORMAT_NAMES[format]))
@@ -312,7 +314,7 @@ export default class Md2NativeDocxPlugin extends Plugin {
       try {
         result = await client.convert(
           prepared.markdown,
-          { format, mark: true, resources: prepared.resources, clipboardCopy: false, toc: this.settings.toc, smartArt: this.settings.smartArt, diagramSource: this.settings.diagramSource, lang: navigator.language },
+          { format, title: file.basename, mark: true, resources: prepared.resources, clipboardCopy: false, toc: this.settings.toc, smartArt: this.settings.smartArt, diagramSource: this.settings.diagramSource, lang: navigator.language },
           (progress) => {
             if (progress.step === 'diagrams' && progress.total) notice.setMessage(t.diagramProgress(progress.done, progress.total));
           },

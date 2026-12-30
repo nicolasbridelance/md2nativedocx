@@ -12,6 +12,7 @@ import { startPandoc } from '../../web/src/pandoc-wasm.mjs';
 import { createConverter } from '../../web/src/engine.mjs';
 // Bundled by esbuild (scripts/build.mjs): binary files as Uint8Array, the others as text.
 import referenceDocx from '../../cli/assets/reference.docx';
+import referencePptx from '../../cli/assets/reference.pptx';
 import referenceOdt from '../../cli/assets/reference.odt';
 import odtTemplate from '../../cli/assets/md2nativedocx.opendocument';
 import calloutsFilter from '../../pandoc-filter/callouts.lua';
@@ -21,6 +22,8 @@ import criticFilter from '../../pandoc-filter/criticmarkup.lua';
 import citationsFilter from '../../pandoc-filter/citations.lua';
 import equationsFilter from '../../pandoc-filter/equations.lua';
 import codeFilter from '../../pandoc-filter/codeblocks.lua';
+import deckFilter from '../../pandoc-filter/deck.lua';
+import deckMediaFilter from '../../pandoc-filter/deck-media.lua';
 
 /** @type {ReturnType<typeof createConverter> | null} */
 let convert = null;
@@ -35,7 +38,7 @@ self.onmessage = (event) => {
     queue = queue.then(async () => {
       try {
         const pandoc = await startPandoc(await WebAssembly.compile(message.wasm));
-        convert = createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter, codeFilter, pageBreaksFilter });
+        convert = createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter, codeFilter, pageBreaksFilter, referencePptx, deckFilter, deckMediaFilter });
         post({ type: 'ready' });
       } catch (err) {
         post({ type: 'start-failed', message: err instanceof Error ? err.message : String(err) });

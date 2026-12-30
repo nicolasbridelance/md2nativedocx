@@ -1,14 +1,17 @@
 # md2nativedocx for Obsidian
 
-Export a note to **Word (`.docx`)** or **LibreOffice (`.odt`)**. Mermaid and PlantUML diagrams become real
+Export a note to **Word (`.docx`)**, **PowerPoint (`.pptx`)** or **LibreOffice (`.odt`)**. Mermaid and PlantUML diagrams become real
 shapes, SmartArt graphics and charts that readers can edit in Word. They are not pictures.
 
 The conversion runs on your computer. Your notes are never sent anywhere.
 
 ## Use
 
-- Command palette: **Export current note to Word (.docx)** or **Export current note to OpenDocument (.odt)**.
+- Command palette: **Export current note to Word (.docx)**, **Export current note to PowerPoint (.pptx)** or **Export current note to OpenDocument (.odt)**.
 - Or right-click a note in the file explorer: **Export to Word (.docx)**.
+
+For PowerPoint, the whole note becomes slides: each `##` heading starts one, and what does not fit goes on to the next.
+Diagrams are editable shapes there, not SmartArt or charts. A note that holds only diagrams gives one slide per diagram.
 
 The document is written next to the note, under the note's name. You can choose another folder in the
 settings. If a document with that name already exists, the plugin asks whether to replace it or keep both.
@@ -31,7 +34,7 @@ Simplified Chinese, and English otherwise.
 | Callouts `> [!info] Title` | Coloured boxes with their title |
 | `==highlight==` | Highlighted text |
 | `[[Note]]`, `[[Note\|alias]]`, `[[Note#Heading]]` | The link's text, as Obsidian shows it |
-| `![[image.png]]`, `![[image.png\|300]]`, `![](image.png)` | The image, from the vault (PNG, JPEG, GIF, BMP, SVG) |
+| `![[image.png]]`, `![[image.png\|300]]`, `![](image.png)` | The image, from the vault (PNG, JPEG, GIF, BMP, SVG; no SVG in a `.pptx`) |
 | `![[Note]]`, `![[Note#Heading]]`, `![[Note#^block]]` on a line of its own | The note, section or block, in its place |
 | `%% comments %%`, block ids `^abc` | Left out |
 | Front matter (`title`, `author`, `lang`…) | The document's title block and properties; right to left for `lang: ar`, `he`, `fa` |
@@ -58,7 +61,7 @@ are read from the vault and converted in memory on your computer.
 
 - **Read**: the exported note, the notes it embeds, and the images it shows. Only through Obsidian's vault
   API: a path that leads outside the vault is not read, and the list after the export says so.
-- **Written**: the `.docx` or `.odt` you asked for, in the vault. An existing file is never replaced
+- **Written**: the `.docx`, `.pptx` or `.odt` you asked for, in the vault. An existing file is never replaced
   without asking.
 
 ## Licences

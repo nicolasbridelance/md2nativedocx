@@ -1,9 +1,9 @@
 // Smoke test of the plugin's conversion path under Node, with the real pandoc.wasm and no Obsidian: the note of
 // test/fixtures/vault goes through prepareNote() and the browser converter's engine, as the plugin's worker runs
-// it, to a .docx and a .odt, and what Obsidian's syntax became is checked in each. The vault is read here with
+// it, to a .docx, a .odt and a .pptx, and what Obsidian's syntax became is checked in each. The vault is read here with
 // node:fs by a stand-in for the plugin's VaultAccess (which uses Obsidian's vault API, never fs).
 // Needs packages/web/dist/pandoc/<version>/pandoc.wasm (npm run build:site -w packages/web) and Node 24+ with
-// --experimental-wasm-exnref. Usage: node --experimental-wasm-exnref scripts/smoke.mjs [out.docx [out.odt]]
+// --experimental-wasm-exnref. Usage: node --experimental-wasm-exnref scripts/smoke.mjs [out.docx [out.odt [out.pptx]]]
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -61,6 +61,9 @@ const convert = createConverter(pandoc, {
   equationsFilter: readFileSync(here('../../pandoc-filter/equations.lua'), 'utf8'),
   pageBreaksFilter: readFileSync(here('../../pandoc-filter/pagebreaks.lua'), 'utf8'),
   codeFilter: readFileSync(here('../../pandoc-filter/codeblocks.lua'), 'utf8'),
+  referencePptx: readFileSync(here('../../cli/assets/reference.pptx')),
+  deckFilter: readFileSync(here('../../pandoc-filter/deck.lua'), 'utf8'),
+  deckMediaFilter: readFileSync(here('../../pandoc-filter/deck-media.lua'), 'utf8'),
 });
 
 const notePath = 'notes/Projet.md';
@@ -92,5 +95,15 @@ if (!odtZip.pkg.names().some((n) => /^Pictures\/.+\.png$/.test(n))) fail('the em
 if (!content.includes('Point clé') || /\[\[|%%/.test(content.replace(/<[^>]+>/g, ''))) fail('.odt text wrong');
 console.log(`obsidian smoke: .odt ok (${odt.document.length} bytes)`);
 
+const pptx = await convert(prepared.markdown, { ...options, format: 'pptx' });
+for (const warning of pptx.warnings) console.log(`obsidian smoke: pptx warning: ${warning}`);
+const { pkg: deck } = await openZip(pptx.document);
+const slides = deck.names().filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).map((n) => deck.readText(n)).join('');
+if (deck.names().filter((n) => n.startsWith('ppt/media/')).length !== 1) fail('the embedded image is not alone in the .pptx');
+if (pptx.diagrams !== 1 || !slides.includes('<p:cxnSp>')) fail('the Mermaid diagram was not drawn on a slide');
+if (!slides.includes('Point clé') || /\[\[|%%|Note privée/.test(slides.replace(/<[^>]+>/g, ''))) fail('.pptx text wrong');
+console.log(`obsidian smoke: .pptx ok (${pptx.slides} slides, ${pptx.document.length} bytes)`);
+
 if (process.argv[2]) writeFileSync(process.argv[2], docx.document);
 if (process.argv[3]) writeFileSync(process.argv[3], odt.document);
+if (process.argv[4]) writeFileSync(process.argv[4], pptx.document);
