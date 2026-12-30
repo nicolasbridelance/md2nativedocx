@@ -63,7 +63,9 @@ Usage: md2nativedocx <input.md> -o <output.docx|.odt|.pdf|.pptx|.drawio> [option
 
 Options:
   -o, --output <file>   Output .docx, .odt, .pdf, .pptx, .drawio or (from a .docx) .md path (required)
-  --show-source         .pptx only: show each diagram's Mermaid source beside it
+  --slide-level <1-6>   .pptx only: heading level that starts a slide (default 2)
+  --diagrams-only       .pptx only: one slide per diagram, the text left out
+  --show-source         .pptx only: one slide per diagram, its source beside it
   --reference-doc <file>
                         Word template (.docx) whose styles, page and headers the export uses
                         (a .odt template for a .odt output). The export fails if it is missing.

@@ -5,7 +5,8 @@ via the [`@md2nativedocx/core`](https://www.npmjs.com/package/@md2nativedocx/cor
 filters that turn callouts into styled tables (`callouts.lua`), captions and `@fig:x` into Word fields
 and `lof` / `lot` into Word's tables of figures (`crossrefs.lua`), `[@key]` into formatted citations (`citations.lua`) and CriticMarkup into tracked changes
 and comments (`criticmarkup.lua`; its delimiters are first protected by the CLI), and keep each code block's language
-for the way back from Word and what each list item or quotation holds (`codeblocks.lua`). A
+for the way back from Word and what each list item or quotation holds (`codeblocks.lua`). `deck.lua` runs the same
+filters to read a Markdown document that becomes slides, and `deck-media.lua` hands their pictures to Pandoc. A
 dependency of [`@md2nativedocx/cli`](https://www.npmjs.com/package/@md2nativedocx/cli), not meant
 to be installed directly by most users.
 

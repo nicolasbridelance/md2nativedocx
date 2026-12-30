@@ -28,6 +28,7 @@ export function admZipPackage(zip) {
     names: () => zip.getEntries().map((entry) => entry.entryName),
     readText: (name) => readZipEntry(zip, name),
     write: (name, content) => setZipEntry(zip, name, typeof content === 'string' ? content : Buffer.from(content)),
+    remove: (name) => zip.deleteFile(name),
   };
 }
 

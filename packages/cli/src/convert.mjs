@@ -70,6 +70,8 @@ const DEFAULT_REFERENCE_DOC = fileURLToPath(new URL('../assets/reference.docx', 
 // The `.odt` pair (ADR 0013): the project's own reference.odt (A4, 2.54 cm margins, diagram markers) and
 // Pandoc's opendocument template plus the diagram-styles loop. See packages/cli/assets/README.md.
 const DEFAULT_REFERENCE_ODT = fileURLToPath(new URL('../assets/reference.odt', import.meta.url));
+/** The template of a deck of slides (ADR 0019). Found from here, not from `deck/`: a bundled CLI is one file beside `assets/`. */
+const REFERENCE_PPTX = fileURLToPath(new URL('../assets/reference.pptx', import.meta.url));
 const ODT_TEMPLATE = fileURLToPath(new URL('../assets/md2nativedocx.opendocument', import.meta.url));
 
 /**
@@ -449,6 +451,39 @@ async function convertToPdf(source, options) {
 }
 
 /**
+ * The `.pptx` path: a Markdown of diagrams only is a deck of diagrams (ADR 0010, no Pandoc); any other is laid out as
+ * slides that Pandoc writes (ADR 0019, `deck/markdownDeck.mjs`).
+ */
+async function convertToPptx(source, options) {
+  const text = sourceText(source);
+  if (text === undefined) throw new ConversionError(`the input cannot be read: ${source.path}`, { stage: 'setup' });
+  const markdown = closeMermaidFences(rewriteQuartoDiagramCells(text)).text;
+  const title = typeof source === 'string' ? undefined : basename(source.path);
+  const { exportPptx, holdsOnlyDiagrams, PptxConversionError } = await import('@md2nativedocx/pptx');
+  if (options.diagramsOnly || options.showSource || holdsOnlyDiagrams(markdown)) {
+    try {
+      const deck = await exportPptx(markdown, { ...(title ? { title } : {}), showSource: options.showSource === true });
+      const diagnostics = [...unclosedFenceDiagnostics(text).map(formatDiagnostic), ...deck.warnings].map((message) => ({ message }));
+      return { document: deck.buffer, slideCount: deck.slideCount, diagnostics, warnings: diagnostics.map((d) => d.message), notes: [], pandocStderr: '' };
+    } catch (err) {
+      if (err instanceof PptxConversionError) throw new ConversionError(err.message, { stage: 'setup', cause: err });
+      throw err;
+    }
+  }
+  const cwd = options.cwd ?? process.cwd();
+  const env = pandocEnvironment(options, { smartArtDir: null, chartDir: null, maxDrawingExtentEmu: null, landscape: null, citations: citationFiles(options, cwd) });
+  const { convertDeck } = await import('./deck/markdownDeck.mjs');
+  const deck = await convertDeck(prepareMarkdown(text), options, { cwd, env, filterPath: resolveFilterPath(), referenceDeck: REFERENCE_PPTX });
+  const fences = findDiagramFences(markdown);
+  const placed = deck.problems.map(({ message, diagram }) => {
+    const fence = diagram !== undefined && fences.length === deck.diagramCount ? fences[diagram - 1] : undefined;
+    return { message, ...(diagram !== undefined ? { diagram } : {}), ...(fence ? { language: fence.language, line: fence.line } : {}) };
+  });
+  const diagnostics = [...conversionDiagnostics(source, deck.pandocStderr, options).diagnostics, ...placed];
+  return { document: deck.document, slideCount: deck.slideCount, diagnostics, warnings: diagnostics.map(formatDiagnostic), notes: deck.notes, pandocStderr: deck.pandocStderr };
+}
+
+/**
  * The `.drawio` path (ADR 0020): one page per diagram, the text around them left out. No Pandoc and no file read but
  * the source, so nothing in the Markdown can name one.
  */
@@ -513,14 +548,15 @@ async function convertDrawioFile(path, format, options) {
  */
 export async function convert(source, options = {}) {
   const format = options.format ?? 'docx';
-  if (format !== 'docx' && format !== 'odt' && format !== 'pdf' && format !== 'drawio') {
-    throw new ConversionError(`unknown format ${JSON.stringify(format)}; expected "docx", "odt", "pdf" or "drawio"`, { stage: 'setup' });
+  if (format !== 'docx' && format !== 'odt' && format !== 'pdf' && format !== 'pptx' && format !== 'drawio') {
+    throw new ConversionError(`unknown format ${JSON.stringify(format)}; expected "docx", "odt", "pdf", "pptx" or "drawio"`, { stage: 'setup' });
   }
   if (typeof source !== 'string' && isDrawioPath(source.path)) return convertDrawioFile(source.path, format, options);
   if (format === 'drawio') return convertToDrawio(source);
   requestedLanguage(options); // before any work: a bad tag fails at setup, not after the reference document
   if (format === 'odt') return convertOdt(source, options);
   if (format === 'pdf') return convertToPdf(source, options);
+  if (format === 'pptx') return convertToPptx(source, options);
   const filterPath = resolveFilterPath();
   const cwd = options.cwd ?? process.cwd();
   const customReferenceDoc = options.referenceDoc;

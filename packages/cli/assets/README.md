@@ -66,3 +66,16 @@ node scripts/build-odt-assets.mjs
 
 Known Pandoc 3.1.3 limitation, not ours: a front-matter `abstract` is written as bare text outside
 any paragraph, which the ODF validator rejects (same with Pandoc's own reference document).
+
+# `reference.pptx`
+
+Passed to Pandoc via `--reference-doc` for a deck of slides (ADR 0019). Written by this project (CC0), never Pandoc's own,
+with the fonts and colours of `reference.docx`:
+
+```bash
+node scripts/build-reference-pptx.mjs
+```
+
+The seven layouts keep the names Pandoc looks for. Their zones and text sizes come from `src/deck/geometry.mjs`, which the
+slide layout measures against: change them there, rebuild, and commit both. `p:otherStyle` gives numbered items their
+indent (Pandoc reads it there).

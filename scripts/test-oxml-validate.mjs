@@ -287,6 +287,24 @@ function main() {
     } else {
       console.log(`✔ oxml-pptx-all: 0 schema errors (${availablePlainFixtures.size} slides)`);
     }
+
+    // The same diagrams among text, lists and tables, on slides Pandoc writes (ADR 0019).
+    const mixedMd = [...availablePlainFixtures]
+      .sort()
+      .map((name) => `## ${name}\n\nSome *text* before it:\n\n1. one\n2. two\n\n\`\`\`mermaid\n${readFixtureSource(visualFixturesDir, name)}\n\`\`\`\n\n| a | b |\n|---|---|\n| 1 | 2 |\n`)
+      .join('\n');
+    const mixedPath = join(workDir, 'oxml-pptx-document.pptx');
+    writeFileSync(join(workDir, 'oxml-pptx-document.md'), `# Deck\n\n${mixedMd}`);
+    execFileSync('node', [cli, join(workDir, 'oxml-pptx-document.md'), '-o', mixedPath], { stdio: 'pipe' });
+    const mixed = validate(mixedPath);
+    const mixedErrors = [...mixed.diagramErrors, ...mixed.pandocErrors, ...mixed.otherErrors];
+    if (mixedErrors.length > 0) {
+      failures++;
+      console.error(`✖ oxml-pptx-document: ${mixedErrors.length} schema error(s)`);
+      for (const e of mixedErrors.slice(0, 20)) console.error(`    ${e.Part} ${e.Path}: ${e.Description}`);
+    } else {
+      console.log('✔ oxml-pptx-document: 0 schema errors');
+    }
   } finally {
     if (failures === 0) rmSync(workDir, { recursive: true, force: true });
     else console.error(`(generated .docx files kept at ${workDir} for inspection)`);

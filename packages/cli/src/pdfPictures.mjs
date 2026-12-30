@@ -1,5 +1,5 @@
 /**
- * The pictures a Markdown names, for the PDF (ADR 0022 §D). The Markdown may come from someone else, so a file is
+ * The pictures a Markdown names, for the PDF (ADR 0022 §D) and for slides (ADR 0019). The Markdown may come from someone else, so a file is
  * read only when all of this holds:
  *
  * - it is on this machine: a web address is never fetched, and a network share is never contacted, directly or
@@ -83,7 +83,7 @@ function pathsOf(target) {
     }
   }
   // Two letters at least: `C:\` is a drive.
-  if (/^[a-z][a-z0-9+.-]+:/i.test(target)) throw new PictureRefused(/^data:/i.test(target) ? 'written inside the Markdown' : 'a web address, which is never fetched for a PDF');
+  if (/^[a-z][a-z0-9+.-]+:/i.test(target)) throw new PictureRefused(/^data:/i.test(target) ? 'written inside the Markdown' : 'a web address, which is never fetched');
   try {
     const decoded = decodeURIComponent(target);
     return decoded === target ? [target] : [target, decoded];
@@ -95,8 +95,9 @@ function pathsOf(target) {
 /**
  * Reads pictures for one document.
  * @param {string} folder What relative paths start from, as for the `.docx`.
+ * @param {string} [into] The document they go in, for the messages.
  */
-export function pictureReader(folder) {
+export function pictureReader(folder, into = 'the PDF') {
   // Where the folder really is, as the files found in it are told: it may be reached through a link (macOS's `/var`,
   // a junction to the share the person works on). The person is already in it: following its links contacts nothing new.
   const base = existsSync(folder) ? realpathSync(folder) : resolve(folder);
@@ -147,7 +148,7 @@ export function pictureReader(folder) {
       } catch (err) {
         if (!(err instanceof PictureRefused)) throw err;
         const shown = target.length > 200 ? `${target.slice(0, 200)}…` : target;
-        const reason = `image not in the PDF (${err.message}): ${shown}`;
+        const reason = `image not in ${into} (${err.message}): ${shown}`;
         if (!refused.includes(reason)) refused.push(reason);
         return undefined;
       }

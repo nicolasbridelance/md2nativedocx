@@ -27,6 +27,8 @@
   "files": [
     "md2nativedocx.lua",
     "callouts.lua",
+    "deck.lua",
+    "deck-media.lua",
     "crossrefs.lua",
     "pagebreaks.lua",
     "criticmarkup.lua",

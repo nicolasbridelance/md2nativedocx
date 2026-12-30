@@ -50,9 +50,17 @@ export interface ConvertOptions {
    * margins of `layout` apply; the PNG, JPEG, GIF, WebP and BMP pictures of the disk are in it unless {@link sandbox};
    * other images, the table of contents, headers and footers are left out, with a warning. A `drawio` (ADR 0020)
    * holds the diagrams only, one draw.io page each: no Pandoc, and no other option applies. Without a diagram,
-   * `convert()` rejects with a `ConversionError` (`stage: 'setup'`).
+   * `convert()` rejects with a `ConversionError` (`stage: 'setup'`). A `pptx` is the whole document as slides, its
+   * diagrams as editable shapes (ADR 0019); a Markdown of diagrams only gives one slide per diagram, without Pandoc
+   * (ADR 0010). `lang`, `sandbox`, `bibliography`, `csl` and the slide options below apply; pictures as for a `pdf`.
    */
-  format?: 'docx' | 'odt' | 'pdf' | 'drawio';
+  format?: 'docx' | 'odt' | 'pdf' | 'pptx' | 'drawio';
+  /** `pptx` only: the heading level that starts a slide, 1 to 6. Default: 2 (`##`), or the document's own when it has none. */
+  slideLevel?: number;
+  /** `pptx` only: one slide per diagram, the text left out. Needs no Pandoc. Default `false`. */
+  diagramsOnly?: boolean;
+  /** `pptx` only: one slide per diagram, its source in a panel beside it (implies {@link diagramsOnly}). */
+  showSource?: boolean;
   /** `pdf` only: the browser that prints. Default: the first of Edge, Chrome and Chromium found installed. */
   browserBin?: string;
   /** Pandoc's working directory, against which relative image paths resolve. Default: `process.cwd()`. */
@@ -139,6 +147,8 @@ export interface ConversionDiagnostic {
 
 /** A finished document. */
 export interface ConvertResult {
+  /** `pptx` only: how many slides the deck has. */
+  slideCount?: number;
   /** The `.docx` (or `.odt`, `.pdf` or `.drawio`) file's bytes. */
   document: Buffer;
   /**

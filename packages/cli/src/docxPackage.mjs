@@ -7,6 +7,7 @@
  * @property {() => string[]} names Every entry name in the archive.
  * @property {(name: string) => string} readText The entry as UTF-8 text; throws when it does not exist.
  * @property {(name: string, content: string | Uint8Array) => void} write Adds or replaces an entry.
+ * @property {(name: string) => void} [remove] Takes an entry out (a deck's placeholder pictures, ADR 0019).
  *
  * The SmartArt and chart parts the core rendered out of band (`RenderResult.parts`), looked up by the id
  * written in a `SMARTART_PLACEHOLDER:` / `CHART_PLACEHOLDER:` marker. Both shapes are the core's own part

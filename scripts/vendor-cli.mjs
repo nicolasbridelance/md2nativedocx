@@ -71,9 +71,9 @@ export async function vendorCli({ outDir, licensesDir }) {
   writeFileSync(join(outDir, 'package.json'), `${JSON.stringify({ name, version, private: true }, null, 2)}\n`);
 
   // md2nativedocx.lua loads the others from its own directory.
-  for (const file of ['md2nativedocx.lua', 'callouts.lua', 'crossrefs.lua', 'criticmarkup.lua', 'citations.lua', 'equations.lua', 'codeblocks.lua', 'pagebreaks.lua']) copyText(join(filterDir, file), join(filterOut, file));
+  for (const file of ['md2nativedocx.lua', 'callouts.lua', 'crossrefs.lua', 'criticmarkup.lua', 'citations.lua', 'equations.lua', 'codeblocks.lua', 'pagebreaks.lua', 'deck.lua', 'deck-media.lua']) copyText(join(filterDir, file), join(filterOut, file));
   mkdirSync(join(outDir, 'assets'), { recursive: true });
-  for (const file of ['reference.docx', 'reference.odt', 'md2nativedocx.opendocument']) copyFileSync(join(cliDir, 'assets', file), join(outDir, 'assets', file));
+  for (const file of ['reference.docx', 'reference.odt', 'reference.pptx', 'md2nativedocx.opendocument']) copyFileSync(join(cliDir, 'assets', file), join(outDir, 'assets', file));
 
   // The notices of the npm packages esbuild put into the two bundles (MIT, ISC and BSD ask for them to travel
   // with every copy), read from the bundles themselves, so a new dependency cannot ship without one.
@@ -99,8 +99,8 @@ function smokeTest(cli) {
   execFileSync(process.execPath, [cli, '--help']);
   const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-bundle-smoke-'));
   try {
-    writeFileSync(join(dir, 'smoke.md'), '```mermaid\nflowchart LR\n  A --> B\n```\n');
-    for (const output of ['smoke.docx', 'smoke.odt']) {
+    writeFileSync(join(dir, 'smoke.md'), 'Text, so that a deck goes through Pandoc too.\n\n```mermaid\nflowchart LR\n  A --> B\n```\n');
+    for (const output of ['smoke.docx', 'smoke.odt', 'smoke.pptx']) {
       execFileSync(process.execPath, [cli, join(dir, 'smoke.md'), '-o', join(dir, output)], { stdio: 'pipe' });
       if (!existsSync(join(dir, output))) throw new Error(`the bundled CLI ran without error but wrote no ${output}`);
     }

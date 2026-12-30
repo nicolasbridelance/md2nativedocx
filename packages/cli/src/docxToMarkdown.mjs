@@ -37,7 +37,8 @@ const MAX_PANDOC_OUTPUT = 1024 * 1024 * 1024;
  * @param {number} [timeoutMs] Longest run; `0` or none for no limit.
  * @param {{ cwd?: string, env?: NodeJS.ProcessEnv, sandbox?: boolean }} [how] For the PDF (`pdf.mjs`), whose
  *   Markdown may name a bibliography beside it: the folder to run in, its environment, and whether to sandbox.
- * @returns {(options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string }}
+ * @returns {(options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string, stderr: string, output?: Buffer }}
+ *   `output`: the file named by `output-file`, written in the temporary folder.
  */
 export function pandocRunner(pandocBin, timeoutMs, { cwd, env, sandbox = true } = {}) {
   return (options, stdin, files = {}) => {
@@ -53,6 +54,7 @@ export function pandocRunner(pandocBin, timeoutMs, { cwd, env, sandbox = true } 
       for (const [key, value] of Object.entries(options)) {
         if (key === 'input-files') inputs.push(.../** @type {string[]} */ (value).map((name) => join(dir, name)));
         else if (key === 'filters') args.push(.../** @type {string[]} */ (value).map((name) => `--lua-filter=${join(dir, name)}`));
+        else if (key === 'output-file' || key === 'reference-doc') args.push(`--${key === 'output-file' ? 'output' : key}=${join(dir, String(value))}`);
         else if (key === 'template') args.push(`--template=${join(dir, String(value))}`);
         else if (key === 'html-math-method') args.push(`--${/** @type {{ method: string }} */ (value).method}`);
         else if (value === true) args.push(`--${key}`);
@@ -78,7 +80,8 @@ export function pandocRunner(pandocBin, timeoutMs, { cwd, env, sandbox = true } 
         throw new ConversionError(`Pandoc failed (exit ${run.status ?? run.signal})`, { stage: 'pandoc', pandocStderr: run.stderr });
       }
       // Pandoc on Windows ends its text lines with CRLF, pandoc.wasm with LF, which the engine expects.
-      return { stdout: run.stdout.replace(/\r\n/g, '\n'), stderr: run.stderr };
+      const written = options['output-file'];
+      return { stdout: run.stdout.replace(/\r\n/g, '\n'), stderr: run.stderr, ...(written ? { output: readFileSync(join(dir, String(written))) } : {}) };
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

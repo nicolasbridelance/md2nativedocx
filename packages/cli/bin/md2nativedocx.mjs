@@ -84,8 +84,9 @@ A .pdf output is the document in the same styles, diagrams as vector graphics, p
 Chrome, Edge or Chromium already installed (MD2NATIVEDOCX_BROWSER gives the path of another).
 Images, the table of contents, headers and footers are not in it yet; a warning says so.
 
-A .pptx output is a slide deck: one slide per \`\`\`mermaid block, titled with the nearest
-preceding heading (text outside diagrams is not exported).
+A .pptx output is the document as slides, its diagrams as editable shapes: each ## starts one, a
+long section goes on over the next ones. A Markdown of diagrams only gives one slide per diagram
+and needs no Pandoc. Its own options: md2nativedocx -o x.pptx --help.
 
 A .drawio output is for draw.io (diagrams.net): one page per diagram, its shapes, containers and
 attached connectors editable there (flowcharts and the types drawn as flowcharts, for now).
@@ -110,7 +111,9 @@ line. Takes --lang, --bibliography, --csl and --sandbox, as given for the .docx.
 
 Options:
   -o, --output <file>   Output .docx, .odt, .pdf, .pptx, .drawio or (from a .docx) .md path (required)
-  --show-source         .pptx only: show each diagram's Mermaid source beside it
+  --slide-level <1-6>   .pptx only: heading level that starts a slide (default 2)
+  --diagrams-only       .pptx only: one slide per diagram, the text left out
+  --show-source         .pptx only: one slide per diagram, its source beside it
   --reference-doc <file>
                         Word template (.docx) whose styles, page and headers the export uses
                         (a .odt template for a .odt output). The export fails if it is missing.
