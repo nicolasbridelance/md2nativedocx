@@ -19,7 +19,7 @@
     "@md2nativedocx/core": "0.18.0"
   },
   "devDependencies": {
-    "adm-zip": "^0.6.1",
+    "adm-zip": "^0.6.3",
     "esbuild": "^0.28.2"
   }
 }

@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "@md2nativedocx/core": "0.18.0",
-    "adm-zip": "^0.6.1",
+    "adm-zip": "^0.6.3",
     "fast-xml-parser": "^5.12.1"
   },
   "devDependencies": {
