@@ -5,6 +5,14 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **Word's edits to a PlantUML sequence, class, object, state or entity-relationship diagram come back in its PlantUML**, as they do for
+  Mermaid: a text, a name, a class member or an attribute changed, a message, relation, transition or note deleted. What PlantUML cannot
+  take is still reported.
+
+### Fixed
+- **A note of several lines keeps them when it is edited in Word**: when the drawing had wrapped one of them, they came back as a single line.
+
 ## [0.44.2] — 2026-12-31
 
 ### Fixed

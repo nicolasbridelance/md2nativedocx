@@ -29,8 +29,9 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
 - [x] **Étiquettes des figures et tableaux** (`#fig:p1`) : gardées dans le `.docx` depuis le 2026-12-31, en hexadécimal dans le nom de signets
       masqués (`crossrefs.lua`, `word-crossrefs.mjs`) ; aucun texte du Markdown n’entre tel quel dans le XML.
 - [ ] **Fusion : identité stable** pour séquence, classes, états et ER : faite pour Mermaid le 2026-12-29 (`merge/element-edit.mjs`,
-      `merge/element-scan.mjs`), et essayée dans le vrai Word (`edits.md`). Reste : la même chose pour PlantUML (signalé par élément, pas reporté) ;
-      les éléments ajoutés dans Word (boîte, flèche), et une classe, un état ou une entité supprimés, signalés seulement.
+      `merge/element-scan.mjs`) et pour PlantUML le 2026-12-31 (`merge/plantuml-scan.mjs`), essayée dans le vrai Word (`edits.md`). Reste, signalés
+      seulement : les éléments ajoutés dans Word (boîte, flèche) ; une classe, un état ou une entité supprimés ; une flèche supprimée quand sa
+      ligne est la seule à nommer une boîte (il faudrait la déclarer à la place) ; un participant PlantUML `"Le site"` sans `as`.
 - [ ] **Interfaces figées par écrit** : options de la CLI, réglages de VS Code, `convert()`, API de `core`, forme de la source gardée.
 - [ ] **Word sur Mac et sur le web** : le même essai, pour les faire entrer dans la garantie.
 

@@ -458,7 +458,7 @@ Markdown (CLI, VS Code, site), un diagramme revient donc tel que vous l'avez éc
 ```` ```plantuml ```` compris, et non tel que le dessin permet de le relire. Les retouches faites dans Word y sont
 reportées quand le texte peut les prendre : une boîte renommée, ajoutée ou supprimée dans un flowchart ; un texte changé, un
 message, une relation, une transition ou une note supprimés, un membre de classe ou un attribut ajouté dans un diagramme de séquence,
-de classes, d'états ou entité-relation en Mermaid. Sinon un avertissement le dit, et le diagramme est relu depuis son dessin,
+de classes, d'états ou entité-relation, en Mermaid comme en PlantUML. Sinon un avertissement le dit, et le diagramme est relu depuis son dessin,
 ou écrit depuis son texte sans la retouche (une boîte ajoutée à un diagramme de séquence, par exemple). Pour un document dont le texte des diagrammes en dit plus que le dessin, désactivez-le : `--no-diagram-source`
 (ou `MD2NATIVEDOCX_DIAGRAM_SOURCE=0`), réglage `md2nativedocx.diagramSource.enabled` de VS Code, case « Texte des diagrammes gardé dans le
 fichier » du site, réglage « Garder le texte des diagrammes » d'Obsidian.

@@ -112,6 +112,23 @@ chaque retouche à sa place (`element-scan.mjs`) : textes, membres de classe et 
 transition ou note supprimés. Après chaque modification, la source est relue par `core` : si autre chose a changé, elle est annulée et
 signalée. Mermaid seulement ; une flèche sans texte supprimée, invisible jusque-là, est maintenant vue. Pas encore essayé dans Word.
 
+## Fait : les mêmes en PlantUML (2026-12-31)
+
+`parsePlantUml()`, ajouté à l'API publique de `core` avec l'accord du mainteneur, lit les quatre types dans le même modèle que Mermaid et dit
+de quelles lignes vient chaque élément (`origins`). `plantuml-scan.mjs` n'a donc qu'à trouver un texte dans sa ligne : pas de seconde
+lecture de la grammaire PlantUML, qui aurait pu s'écarter de celle de `core`. La vérification après chaque modification est la même.
+
+- Un texte que PlantUML exécuterait ou ouvrirait (`!include`, `%getenv()`, `<img:…>`, `[[…]]`) n'est jamais écrit : la retouche est signalée.
+- Un nom jamais déclaré est déclaré juste avant la ligne qui le cite, sans changer l'ordre des colonnes.
+- Signalés seulement : un nom entre guillemets qui est son propre identifiant (`"Le site" -> B`), les champs d'un bloc `json`, un message qui
+  ouvre ou ferme une activation, et ce qui l'est déjà en Mermaid.
+- Au passage, pour les deux langages : une note de plusieurs lignes dont une est repliée par le dessin garde ses lignes ; une suppression qui
+  déplacerait une colonne ou une note est signalée ; une flèche redessinée en plus de segments n'annule plus la retouche.
+
+Vérifié dans Word 16 (`edits.md`, cinq cas, deux enregistrements), et en changeant un à un les 506 textes des 69 diagrammes PlantUML du
+dépôt : 498 reportés, 8 signalés, aucun faux. De même pour les suppressions : 134 sur 209 reportées, aucune fausse ; les autres sont
+signalées, le plus souvent parce que la ligne est la seule à nommer une boîte, qui disparaîtrait avec elle.
+
 ## Limites connues
 
 - Des cellules fusionnées dans Word dans un tableau à barres sont signalées : cette écriture n'en a pas, seul leur texte est repris.
