@@ -165,6 +165,15 @@ test('every picture Pandoc is given is one the caller named, background included
   assert.doesNotMatch(JSON.stringify(ast), /http:/);
 });
 
+test('comments alone are not reported, and many badly closed ones are read in no time', () => {
+  const warned = (html) => lay([h(2, 'A'), p('a'), { t: 'RawBlock', c: ['html', html] }]).warnings.length;
+  assert.equal(warned('<!-- x --> <!-- y -->\n'), 0);
+  assert.equal(warned('<!-- x --> <b>kept</b> <!-- y -->'), 1);
+  const start = performance.now();
+  assert.equal(warned(`<!--${'--><!--'.repeat(5000)}x`), 1); // exponential with a regular expression (CodeQL js/redos)
+  assert.ok(performance.now() - start < 1000);
+});
+
 test('a rule or \\newpage starts a slide, notes stay with theirs, raw HTML is said', () => {
   const notes = { t: 'Div', c: [['', ['notes'], []], [p('dire bonjour')]] };
   const { slides, warnings } = lay([h(2, 'A'), p('a'), notes, { t: 'HorizontalRule' }, p('b'), { t: 'RawBlock', c: ['tex', '\\newpage'] }, p('c'), { t: 'RawBlock', c: ['html', '<hr>'] }, { t: 'RawBlock', c: ['html', '<!-- x -->'] }]);

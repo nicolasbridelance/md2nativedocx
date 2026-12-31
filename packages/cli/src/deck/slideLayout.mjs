@@ -56,6 +56,17 @@ const isList = (block) => block.t === 'BulletList' || block.t === 'OrderedList';
 /** @param {Node} block @param {string} name */
 const hasClass = (block, name) => block.t === 'Div' && block.c[0][1].includes(name);
 
+/** Whether raw HTML holds nothing but comments. Read forward once: an expression for it backtracks exponentially. @param {string} html */
+function onlyComments(html) {
+  let rest = html.trimStart();
+  while (rest.startsWith('<!--')) {
+    const end = rest.indexOf('-->', 4);
+    if (end === -1) return false;
+    rest = rest.slice(end + 3).trimStart();
+  }
+  return rest === '';
+}
+
 /**
  * One piece of the document, in reading order.
  * @typedef {{ kind: 'header', level: number, id: string, inlines: Node[] }
@@ -121,7 +132,7 @@ class Reader {
       case 'BulletList': case 'OrderedList': this.list(block); break;
       case 'RawBlock':
         if (/^(la)?tex$/.test(block.c[0]) && /^\s*\\(newpage|pagebreak)\s*$/.test(block.c[1])) this.pieces.push({ kind: 'break' });
-        else if (!/^\s*(<!--[\s\S]*-->\s*)*$/.test(block.c[1])) this.raw += 1;
+        else if (!onlyComments(block.c[1])) this.raw += 1;
         break;
       default: this.text(block);
     }
