@@ -19,11 +19,14 @@
  * Capped (hostile input): 300 classes, 600 relations, 100 members per class.
  */
 
-import type { ClassBox, ClassDiagram, ClassMember, ClassRelationType } from '../class-diagram/types.js';
+import type { ClassBox, ClassDiagram, ClassMember, ClassRelationType, ClassRelationship } from '../class-diagram/types.js';
+import { NamedOrigins, type Origins } from './source-lines.js';
 
 export interface PlantUmlClassParseResult {
   ast: ClassDiagram;
   warnings: string[];
+  /** The lines each element comes from. */
+  origins: Origins;
 }
 
 const MAX_CLASSES = 300;
@@ -117,6 +120,10 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
   const warnings: string[] = [];
   const warned = new Set<string>();
   const ast: ClassDiagram = { direction: 'TD', classes: [], relationships: [] };
+  const origins: Origins = new Map();
+  const named = new NamedOrigins(origins);
+  /** The line being read. */
+  let lineAt = 0;
   const warnOnce = (key: string, message: string): void => {
     if (warned.has(key)) return;
     warned.add(key);
@@ -124,10 +131,12 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
   };
 
   const find = (id: string): ClassBox | undefined => ast.classes.find((c) => c.id === id);
-  const ensure = (id: string, label?: string): ClassBox | undefined => {
+  const ensure = (id: string, label?: string, declared = false): ClassBox | undefined => {
+    const as = label !== undefined ? 'label' : declared ? 'declaration' : 'mention';
     const existing = find(id);
     if (existing) {
       if (label !== undefined) existing.label = label;
+      named.add(existing, lineAt, as);
       return existing;
     }
     if (ast.classes.length >= MAX_CLASSES) {
@@ -136,6 +145,7 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
     }
     const box: ClassBox = { id, label: label ?? id, attributes: [], methods: [] };
     ast.classes.push(box);
+    named.add(box, lineAt, as);
     return box;
   };
   const relate = (
@@ -148,7 +158,9 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
   ): void => {
     if (ast.relationships.length >= MAX_RELATIONS) return warnOnce('relations', `Class diagram limited to ${MAX_RELATIONS} relations; the rest were ignored.`);
     if (!ensure(from) || !ensure(to)) return;
-    ast.relationships.push({ from, to, type, markerEnd, ...(label ? { label } : {}), ...cardinalities });
+    const relation: ClassRelationship = { from, to, type, markerEnd, ...(label ? { label } : {}), ...cardinalities };
+    ast.relationships.push(relation);
+    origins.set(relation, { start: lineAt, end: lineAt });
   };
 
   /** Boxes declared as `object`, `map` or `json`: every line of theirs is a field, parentheses or not. */
@@ -166,6 +178,7 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
       line = line.slice(1).trim();
     }
     const member: ClassMember = visibility ? { visibility, text: line } : { text: line };
+    origins.set(member, { start: lineAt, end: lineAt });
     if (/\(/.test(line) && !objects.has(box)) box.methods.push(member);
     else box.attributes.push(member);
   };
@@ -176,7 +189,9 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
     const [, key = '', arrow, value = ''] = entry;
     if (box.attributes.length >= MAX_MEMBERS) return warnOnce('members', `Classes limited to ${MAX_MEMBERS} members each; the rest were ignored.`);
     // A `*->` entry is a link from its key: the key stays in the box, the value is the other box.
-    box.attributes.push({ text: plain(arrow || value === '' ? key : `${key} => ${value}`) });
+    const member: ClassMember = { text: plain(arrow || value === '' ? key : `${key} => ${value}`) };
+    box.attributes.push(member);
+    origins.set(member, { start: lineAt, end: lineAt });
     if (arrow && value !== '') relate(box.id, endOf(unquote(value)), 'composition', 'from', key);
   };
 
@@ -220,7 +235,8 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
   /** Names of notes (`note as N1`): a link to one (`N1 .. Foo`) is not a class relation. */
   const noteIds = new Set<string>();
 
-  for (const rawLine of source.split(/\r?\n/)) {
+  for (const [index, rawLine] of source.split(/\r?\n/).entries()) {
+    lineAt = index;
     let line = rawLine.trim().slice(0, MAX_LINE);
     if (inBlockComment) {
       if (line.includes("'/")) inBlockComment = false;
@@ -335,7 +351,7 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
         .replace(/#[^\s{]*/g, '')
         .trim();
       const isObject = kind === 'object' || kind === 'map' || kind === 'json';
-      const box = ensure(id, label === undefined ? undefined : plain(label));
+      const box = ensure(id, label === undefined ? undefined : plain(label), true);
       if (!box) continue;
       if (isObject) objects.add(box);
       if (kind === 'map') maps.add(box);
@@ -391,5 +407,5 @@ export function parsePlantUmlClass(source: string): PlantUmlClassParseResult {
   if (multi) warnings.push('A multi-line block (`note`, `legend`, `<style>`) was never closed; the rest was ignored.');
   if (json) warnings.push('A `json` block was never closed; its content is missing.');
   if (blocks.length > 0) warnings.push('One or more `{` blocks were never closed; closed automatically.');
-  return { ast, warnings };
+  return { ast, warnings, origins };
 }

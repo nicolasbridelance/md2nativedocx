@@ -289,6 +289,12 @@ export type {
 export { parseSequence } from './diagrams/sequence/parser.js';
 export { translateSequenceToOoxml } from './diagrams/sequence/translator.js';
 
+// PlantUML sequence, class, state and entity diagrams: the ASTs above, with the source lines each element comes from
+// (the merge of Word's edits, ADR 0015, 2026-12-31). One function for the four, told apart by `type`.
+export { parsePlantUml } from './diagrams/plantuml/parse-plantuml.js';
+export type { PlantUmlParseResult } from './diagrams/plantuml/parse-plantuml.js';
+export type { SourceLines } from './diagrams/plantuml/source-lines.js';
+
 // zenuml module (parser only — it produces the sequence AST, rendered by translateSequenceToOoxml).
 export { parseZenuml } from './diagrams/zenuml/parser.js';
 

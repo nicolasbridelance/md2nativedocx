@@ -13,11 +13,14 @@
  * Capped (hostile input): 300 entities, 600 relations, 100 attributes per entity.
  */
 
-import type { ErAttribute, ErCardinality, ErDiagram, ErEntity } from '../er-diagram/types.js';
+import type { ErAttribute, ErCardinality, ErDiagram, ErEntity, ErRelationship } from '../er-diagram/types.js';
+import { NamedOrigins, type Origins } from './source-lines.js';
 
 export interface PlantUmlErParseResult {
   ast: ErDiagram;
   warnings: string[];
+  /** The lines each element comes from. */
+  origins: Origins;
 }
 
 const MAX_ENTITIES = 300;
@@ -56,6 +59,10 @@ export function parsePlantUmlEr(source: string): PlantUmlErParseResult {
   const warnings: string[] = [];
   const warned = new Set<string>();
   const ast: ErDiagram = { entities: [], relationships: [] };
+  const origins: Origins = new Map();
+  const named = new NamedOrigins(origins);
+  /** The line being read. */
+  let lineAt = 0;
   const warnOnce = (key: string, message: string): void => {
     if (warned.has(key)) return;
     warned.add(key);
@@ -73,6 +80,7 @@ export function parsePlantUmlEr(source: string): PlantUmlErParseResult {
     const entity: ErEntity = { id, attributes: [] };
     ast.entities.push(entity);
     byId.set(id, entity);
+    named.add(entity, lineAt, 'mention');
     return entity;
   };
 
@@ -82,7 +90,8 @@ export function parsePlantUmlEr(source: string): PlantUmlErParseResult {
   let inBlockComment = false;
   let inSkinparam = false;
 
-  for (const rawLine of source.split(/\r?\n/)) {
+  for (const [index, rawLine] of source.split(/\r?\n/).entries()) {
+    lineAt = index;
     const line = rawLine.trim().slice(0, MAX_LINE);
     if (inBlockComment) {
       if (line.includes("'/")) inBlockComment = false;
@@ -115,6 +124,7 @@ export function parsePlantUmlEr(source: string): PlantUmlErParseResult {
         if (separator && open.attributes.length > 0) attribute.separatorBefore = true;
         separator = false;
         open.attributes.push(attribute);
+        origins.set(attribute, { start: index, end: index });
       }
       continue;
     }
@@ -132,6 +142,7 @@ export function parsePlantUmlEr(source: string): PlantUmlErParseResult {
       rest = rest.replace(/<<.*?>>/g, '').replace(/#[^\s{]*/g, '').trim();
       const entity = ensure(id);
       if (entity && label !== undefined) entity.label = shown(label);
+      if (entity) named.add(entity, index, label !== undefined ? 'label' : 'declaration');
       if (rest === '{') {
         open = entity ?? { id, attributes: [] };
         separator = false;
@@ -149,14 +160,16 @@ export function parsePlantUmlEr(source: string): PlantUmlErParseResult {
       const to = ensure(unquote(g.b as string));
       if (!from || !to) continue;
       const label = shown((g.label ?? '').trim().replace(/^[<>]\s*|\s*[<>]$/g, ''));
-      ast.relationships.push({
+      const relation: ErRelationship = {
         from: from.id,
         to: to.id,
         fromCardinality: CARDINALITY[g.l ?? '||'] as ErCardinality,
         toCardinality: CARDINALITY[g.r ?? '||'] as ErCardinality,
         identifying: !(g.shaft as string).startsWith('.'),
         ...(label ? { label } : {}),
-      });
+      };
+      ast.relationships.push(relation);
+      origins.set(relation, { start: index, end: index });
     } else if (/^left\s+to\s+right\s+direction$/i.test(line)) {
       ast.direction = 'LR';
     } else if (/^top\s+to\s+bottom\s+direction$/i.test(line)) {
@@ -186,5 +199,5 @@ export function parsePlantUmlEr(source: string): PlantUmlErParseResult {
 
   if (multi) warnings.push('A multi-line block (`note`, `legend`, `<style>`) was never closed; the rest was ignored.');
   if (open) warnings.push('An entity block was never closed; closed automatically.');
-  return { ast, warnings };
+  return { ast, warnings, origins };
 }

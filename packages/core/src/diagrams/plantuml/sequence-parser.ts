@@ -24,10 +24,13 @@ import { cleanText } from '../sequence/parser.js';
 import { parseHexColor } from '../../parser/css-style.js';
 import type { SequenceBlockKind, SequenceBox, SequenceDiagram, SequenceHead, SequenceItem, SequenceParticipant, SequenceParticipantKind } from '../sequence/types.js';
 import { participantKind } from '../sequence/participant-kind.js';
+import { NamedOrigins, type Origins } from './source-lines.js';
 
 export interface PlantUmlSequenceParseResult {
   ast: SequenceDiagram;
   warnings: string[];
+  /** The lines each element comes from. */
+  origins: Origins;
 }
 
 const MAX_PARTICIPANTS = 50;
@@ -81,6 +84,11 @@ const text = (raw: string): string => cleanText(raw.replace(/\\n/g, '<br/>'));
 export function parsePlantUmlSequence(source: string): PlantUmlSequenceParseResult {
   const warnings: string[] = [];
   const ast: SequenceDiagram = { participants: [], items: [] };
+  const origins: Origins = new Map();
+  const named = new NamedOrigins(origins);
+  /** The line being read, and the one that opened the multi-line block it closes. */
+  let lineAt = 0;
+  let blockAt: number | undefined;
   const warned = new Set<string>();
   // 'skipped' is a group past MAX_DEPTH: its `end` is consumed without an item.
   const stack: Array<'group' | 'box' | 'skipped'> = [];
@@ -92,7 +100,7 @@ export function parsePlantUmlSequence(source: string): PlantUmlSequenceParseResu
   /** Who called whom, for `return` and `--`: pushed when a message activates its receiver. */
   const calls: Array<{ caller: string; callee: string }> = [];
   /** An open multi-line block (`note ... end note`, `ref ... end ref`, `legend ... endlegend`, skinparam `{}`). */
-  let multi: { end: RegExp; lines: string[]; emit?: (body: string) => void } | undefined;
+  let multi: { start: number; end: RegExp; lines: string[]; emit?: (body: string) => void } | undefined;
   let inBlockComment = false;
   /** `autoactivate on`: a solid message activates its receiver, a dashed reply from the callee ends it. */
   let autoActivate = false;
@@ -105,12 +113,14 @@ export function parsePlantUmlSequence(source: string): PlantUmlSequenceParseResu
   const push = (item: SequenceItem): void => {
     if (ast.items.length >= MAX_ITEMS) return warnOnce('items', `Sequence diagram limited to ${MAX_ITEMS} items; the rest were ignored.`);
     ast.items.push(item);
+    origins.set(item, { start: blockAt ?? lineAt, end: lineAt });
   };
   const find = (id: string): SequenceParticipant | undefined => ast.participants.find((p) => p.id === id);
-  const declare = (id: string, label?: string, actor = false, kind?: SequenceParticipantKind): boolean => {
+  const declare = (id: string, label?: string, actor = false, kind?: SequenceParticipantKind, declared = false): boolean => {
     const existing = find(id);
     if (existing) {
       if (label !== undefined) existing.label = label;
+      if (label !== undefined || declared) named.add(existing, lineAt, label !== undefined ? 'label' : 'declaration');
       if (actor) existing.actor = true;
       if (kind !== undefined) existing.kind = kind;
       return true;
@@ -119,7 +129,9 @@ export function parsePlantUmlSequence(source: string): PlantUmlSequenceParseResu
       warnOnce('participants', `Sequence diagram limited to ${MAX_PARTICIPANTS} participants; the rest were ignored.`);
       return false;
     }
-    ast.participants.push({ id, label: label ?? id, actor, ...(kind ? { kind } : {}) });
+    const participant: SequenceParticipant = { id, label: label ?? id, actor, ...(kind ? { kind } : {}) };
+    ast.participants.push(participant);
+    named.add(participant, blockAt ?? lineAt, label !== undefined ? 'label' : declared ? 'declaration' : 'mention');
     openBox?.participants.push(id);
     return true;
   };
@@ -138,7 +150,7 @@ export function parsePlantUmlSequence(source: string): PlantUmlSequenceParseResu
     }
     // `"Long name" as Id`: the quoted side is the label. `Id as "Long name"` / `Id as Label`: the first is the id.
     const [id, label] = idAndLabel(m[1] as string, m[2]);
-    return declare(id, label === undefined ? undefined : text(label), kind.toLowerCase() === 'actor', participantKind(kind)) ? id : undefined;
+    return declare(id, label === undefined ? undefined : text(label), kind.toLowerCase() === 'actor', participantKind(kind), true) ? id : undefined;
   };
 
   const message = (from: string, to: string, msgText: string, dashed: boolean, head: SequenceHead, both: boolean, activate: boolean, deactivate: boolean): void => {
@@ -155,6 +167,11 @@ export function parsePlantUmlSequence(source: string): PlantUmlSequenceParseResu
   const noteOver = (actors: string[], body: string): void => {
     const known = actors.filter((a) => declare(a));
     if (known.length > 0) push({ type: 'note', placement: 'over', actors: known.slice(0, 2), text: text(body) });
+  };
+  const setTitle = (raw: string): void => {
+    ast.title = text(raw);
+    // The title is a string: the diagram itself stands for it.
+    origins.set(ast, { start: blockAt ?? lineAt, end: lineAt });
   };
   /** Over the whole diagram: resolved after parsing, once every participant is known. */
   const ACROSS = '\u0000across';
@@ -180,7 +197,8 @@ export function parsePlantUmlSequence(source: string): PlantUmlSequenceParseResu
     return true;
   };
 
-  for (const rawLine of source.split(/\r?\n/)) {
+  for (const [index, rawLine] of source.split(/\r?\n/).entries()) {
+    lineAt = index;
     let line = rawLine.trim().slice(0, MAX_LINE);
 
     if (inBlockComment) {
@@ -189,7 +207,9 @@ export function parsePlantUmlSequence(source: string): PlantUmlSequenceParseResu
     }
     if (multi) {
       if (multi.end.test(line)) {
+        blockAt = multi.start;
         multi.emit?.(multi.lines.join('\n'));
+        blockAt = undefined;
         multi = undefined;
       } else if (multi.lines.length < 50) {
         multi.lines.push(line);
@@ -237,20 +257,20 @@ export function parsePlantUmlSequence(source: string): PlantUmlSequenceParseResu
       warnOnce('preprocessor', 'PlantUML preprocessor lines (`!theme`, `!define`, variables...) are ignored.');
     } else if (/^skinparam\b/i.test(line)) {
       warnOnce('skinparam', '`skinparam` styling is ignored; the diagram uses the default look.');
-      if (line.endsWith('{')) multi = { end: /^\}$/, lines: [] };
+      if (line.endsWith('{')) multi = { start: index, end: /^\}$/, lines: [] };
     } else if (/^<style>/i.test(line)) {
       warnOnce('style', '`<style>` blocks are ignored; the diagram uses the default look.');
-      if (!/<\/style>\s*$/i.test(line)) multi = { end: /^<\/style>$/i, lines: [] };
+      if (!/<\/style>\s*$/i.test(line)) multi = { start: index, end: /^<\/style>$/i, lines: [] };
     } else if ((m = line.match(/^autoactivate\s+(on|off)$/i))) {
       autoActivate = (m[1] as string).toLowerCase() === 'on';
     } else if (/^(hide|show|scale|mainframe|header|footer|caption|newpage|ignore\s+newpage|left to right|top to bottom)\b/i.test(line)) {
       warnOnce('display', 'Page and display commands (`hide`, `header`, `footer`, `newpage`, ...) are ignored.');
     } else if (/^legend\b/i.test(line)) {
       warnOnce('legend', '`legend` blocks are ignored.');
-      multi = { end: /^end\s*legend$/i, lines: [] };
+      multi = { start: index, end: /^end\s*legend$/i, lines: [] };
     } else if ((m = line.match(/^title\s*:?\s*(.*)$/i))) {
-      if ((m[1] as string).trim() === '') multi = { end: /^end\s*title$/i, lines: [], emit: (b) => (ast.title = text(b)) };
-      else ast.title = text(m[1] as string);
+      if ((m[1] as string).trim() === '') multi = { start: index, end: /^end\s*title$/i, lines: [], emit: (b) => setTitle(b) };
+      else setTitle(m[1] as string);
     } else if ((m = line.match(/^autonumber\b\s*(.*)$/i))) {
       const arg = (m[1] as string).trim().toLowerCase();
       if (arg === 'stop') auto = undefined;
@@ -261,7 +281,16 @@ export function parsePlantUmlSequence(source: string): PlantUmlSequenceParseResu
       }
     } else if ((m = line.match(MULTILINE_PARTICIPANT))) {
       const id = declareFrom(m[1] as string, m[2] as string);
-      multi = { end: /^\]$/, lines: [], emit: (b) => id !== undefined && declare(id, text(multilineName(b))) };
+      multi = {
+        start: index,
+        end: /^\]$/,
+        lines: [],
+        emit: (b) => {
+          const label = text(multilineName(b));
+          if (id === undefined || !declare(id, label)) return;
+          origins.set(find(id) as SequenceParticipant, { start: index, end: lineAt });
+        },
+      };
     } else if ((m = line.match(PARTICIPANT_KINDS))) {
       declareFrom(m[1] as string, m[2] as string);
     } else if ((m = line.match(/^create\s+(.+)$/i))) {
@@ -288,6 +317,7 @@ export function parsePlantUmlSequence(source: string): PlantUmlSequenceParseResu
     } else if ((m = line.match(/^[hr]?note\s+(.+)$/i))) {
       const spec = (m[1] as string).replace(/\s+#\S+$/, '').trim();
       multi = {
+        start: index,
         end: /^end\s*[hr]?note$/i,
         lines: [],
         emit: (b) => {
@@ -298,7 +328,7 @@ export function parsePlantUmlSequence(source: string): PlantUmlSequenceParseResu
       noteOver((m[1] as string).split(',').map(unquote), `ref: ${(m[2] as string).trim()}`);
     } else if ((m = line.match(/^ref\s+over\s+(.+)$/i))) {
       const actors = (m[1] as string).split(',').map(unquote);
-      multi = { end: /^end\s*ref$/i, lines: [], emit: (b) => noteOver(actors, `ref: ${b}`) };
+      multi = { start: index, end: /^end\s*ref$/i, lines: [], emit: (b) => noteOver(actors, `ref: ${b}`) };
     } else if ((m = line.match(/^==+\s*(.*?)\s*==+$/))) {
       noteAcross(m[1] as string);
     } else if (/^\.\.\./.test(line) || /^\|\|\d*\|*$/.test(line)) {
@@ -308,8 +338,10 @@ export function parsePlantUmlSequence(source: string): PlantUmlSequenceParseResu
       const header = (m[1] as string).trim();
       const colour = /(?:^|\s)#(\w+)\s*$/.exec(header);
       const fill = colour ? parseHexColor(colour[1] as string) : null;
-      openBox = { label: text(unquote(colour ? header.slice(0, colour.index) : header)), ...(fill ? { color: fill } : {}), participants: [] };
-      (ast.boxes ??= []).push(openBox);
+      const box: SequenceBox = { label: text(unquote(colour ? header.slice(0, colour.index) : header)), ...(fill ? { color: fill } : {}), participants: [] };
+      openBox = box;
+      origins.set(box, { start: index, end: index });
+      (ast.boxes ??= []).push(box);
       stack.push('box');
     } else if (/^end\s*box$/i.test(line)) {
       if (stack[stack.length - 1] === 'box') {
@@ -399,7 +431,8 @@ export function parsePlantUmlSequence(source: string): PlantUmlSequenceParseResu
   ast.items = ast.items.flatMap((item): SequenceItem[] => {
     if (item.type !== 'note' || item.actors[0] !== ACROSS) return [item];
     if (first === undefined || last === undefined) return [];
-    return [{ ...item, actors: first === last ? [first] : [first, last] }];
+    item.actors = first === last ? [first] : [first, last];
+    return [item];
   });
-  return { ast, warnings };
+  return { ast, warnings, origins };
 }

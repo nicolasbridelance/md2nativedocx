@@ -17,11 +17,14 @@
  * Capped (hostile input): 300 states, 600 transitions, 20 description lines per state.
  */
 
-import type { StateDiagram, StateNode, StateNodeKind, StateNote, StateRegion } from '../state-diagram/types.js';
+import type { StateDiagram, StateNode, StateNodeKind, StateNote, StateRegion, StateTransition } from '../state-diagram/types.js';
+import { NamedOrigins, type Origins } from './source-lines.js';
 
 export interface PlantUmlStateParseResult {
   ast: StateDiagram;
   warnings: string[];
+  /** The lines each element comes from. */
+  origins: Origins;
 }
 
 const MAX_STATES = 300;
@@ -66,6 +69,10 @@ export function parsePlantUmlState(source: string): PlantUmlStateParseResult {
     warned.add(key);
     warnings.push(message);
   };
+  const origins: Origins = new Map();
+  const named = new NamedOrigins(origins);
+  /** The line being read. */
+  let lineAt = 0;
   const states = new Map<string, StateNode>();
   const transitions: StateDiagram['transitions'] = [];
   const regions: StateRegion[] = [];
@@ -97,6 +104,7 @@ export function parsePlantUmlState(source: string): PlantUmlStateParseResult {
     const parent = scope();
     const node: StateNode = { id, label: id, kind, ...(parent !== undefined ? { parent } : {}) };
     states.set(id, node);
+    named.add(node, lineAt, 'mention');
     return node;
   };
 
@@ -172,7 +180,8 @@ export function parsePlantUmlState(source: string): PlantUmlStateParseResult {
   const notes: StateNote[] = [];
   /** A `note … of X` block being read, up to `end note`. */
   let openNote: StateNote | undefined;
-  const addNote = (note: StateNote): void => {
+  let openNoteAt = 0;
+  const addNote = (note: StateNote, start: number): void => {
     if (notes.length >= MAX_NOTES) {
       warnOnce('notes', `State diagram limited to ${MAX_NOTES} notes; the rest were ignored.`);
       return;
@@ -182,6 +191,7 @@ export function parsePlantUmlState(source: string): PlantUmlStateParseResult {
       note.lines = note.lines.slice(0, MAX_NOTE_LINES);
     }
     notes.push(note);
+    origins.set(note, { start, end: lineAt });
   };
   /** A note's text as lines: PlantUML's `\n` breaks a line too. */
   const noteLines = (text: string): string[] =>
@@ -190,7 +200,8 @@ export function parsePlantUmlState(source: string): PlantUmlStateParseResult {
       .map((l) => l.trim())
       .filter((l) => l !== '');
 
-  for (const rawLine of source.split(/\r?\n/)) {
+  for (const [index, rawLine] of source.split(/\r?\n/).entries()) {
+    lineAt = index;
     const line = rawLine.trim().slice(0, MAX_LINE);
     if (inBlockComment) {
       if (line.includes("'/")) inBlockComment = false;
@@ -198,7 +209,7 @@ export function parsePlantUmlState(source: string): PlantUmlStateParseResult {
     }
     if (openNote) {
       if (/^end\s*note$/i.test(line)) {
-        addNote(openNote);
+        addNote(openNote, openNoteAt);
         openNote = undefined;
       } else if (openNote.lines.length <= MAX_NOTE_LINES) {
         openNote.lines.push(...noteLines(line));
@@ -253,8 +264,8 @@ export function parsePlantUmlState(source: string): PlantUmlStateParseResult {
       // A colour right after the state (`note left of A #pink`) is not drawn.
       const rest = (m[3] as string).replace(/^\s*#\S*/, '').trim();
       if (target === undefined) continue;
-      if (rest.startsWith(':')) addNote({ lines: noteLines(rest.slice(1)), for: target, side });
-      else if (rest === '') openNote = { lines: [], for: target, side };
+      if (rest.startsWith(':')) addNote({ lines: noteLines(rest.slice(1)), for: target, side }, index);
+      else if (rest === '') [openNote, openNoteAt] = [{ lines: [], for: target, side }, index];
       else warnings.push(`Unsupported part of a note ignored: ${line}`);
     } else if (/^[hr]?note\b/i.test(line)) {
       warnOnce('note', 'Floating notes and notes on links are not drawn in state diagrams.');
@@ -286,6 +297,7 @@ export function parsePlantUmlState(source: string): PlantUmlStateParseResult {
       if (!node) continue;
       if (kind !== 'normal') node.kind = kind;
       if (label !== undefined) node.label = oneLine(label);
+      named.add(node, index, label !== undefined ? 'label' : 'declaration');
       if (rest.startsWith(':')) {
         describe(node, rest.slice(1));
       } else if (rest.startsWith('{')) {
@@ -320,7 +332,9 @@ export function parsePlantUmlState(source: string): PlantUmlStateParseResult {
       const to = endpoint(m.groups.b as string, 'to');
       if (from === undefined || to === undefined) continue;
       const label = oneLine(m.groups.label ?? '');
-      transitions.push(label === '' ? { from, to } : { from, to, label });
+      const transition: StateTransition = label === '' ? { from, to } : { from, to, label };
+      transitions.push(transition);
+      origins.set(transition, { start: index, end: index });
     } else if ((m = line.match(new RegExp(String.raw`^(${NAME})\s*:\s*(.*)$`)))) {
       const node = state(unquote(m[1] as string));
       if (node) describe(node, m[2] as string);
@@ -331,7 +345,7 @@ export function parsePlantUmlState(source: string): PlantUmlStateParseResult {
 
   if (openNote) {
     warnings.push(`A note for "${openNote.for}" was never closed with \`end note\`; it is kept up to the end of the diagram.`);
-    addNote(openNote);
+    addNote(openNote, openNoteAt);
   }
   if (multi) warnings.push('A multi-line block (`note`, `legend`, `<style>`) was never closed; the rest was ignored.');
   if (blocks.length > 0) warnings.push('One or more `{` blocks were never closed; closed automatically.');
@@ -345,5 +359,6 @@ export function parsePlantUmlState(source: string): PlantUmlStateParseResult {
   return {
     ast: { direction, states: [...states.values()], transitions, ...(regions.length > 0 ? { regions } : {}), ...(notes.length > 0 ? { notes } : {}) },
     warnings,
+    origins,
   };
 }

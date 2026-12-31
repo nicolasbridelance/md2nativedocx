@@ -9,6 +9,7 @@ import { buildDrawioFile, renderDiagramDrawio } from '../../src/render-diagram-d
 import { renderDiagram } from '../../src/render-diagram.js';
 import { parsePlantUmlClass } from '../../src/diagrams/plantuml/class-parser.js';
 import { parsePlantUmlEr } from '../../src/diagrams/plantuml/er-parser.js';
+import { parsePlantUml } from '../../src/diagrams/plantuml/parse-plantuml.js';
 import { assertWellFormedXml } from '../well-formed-xml.js';
 
 /**
@@ -504,6 +505,23 @@ test('fuzz: PlantUML object and entity lines never throw, and hostile text never
       for (const parse of [parsePlantUmlClass, parsePlantUmlEr]) assert.doesNotThrow(() => parse(source));
       const { fragment } = renderDiagram(source);
       assert.ok(!fragment.includes('<w:evil'));
+    }),
+  );
+});
+
+test('fuzz: the source lines parsePlantUml gives are lines of the source, whatever it holds', async () => {
+  const line = fc.oneof(
+    hostileText,
+    hostileText.map((t) => `A -> B : ${t}`),
+    hostileText.map((t) => `class "${t}" as c {\n +${t}`),
+    hostileText.map((t) => `state s : ${t}`),
+    fc.constantFrom('note over A', 'note left of A', 'end note', 'participant P [', ']', 'title', 'end title', '[*] --> A', '}', 'entity e {', "/'", "'/", '== x =='),
+  );
+  await fc.assert(
+    fc.property(fc.constantFrom('A -> B', 'class c', '[*] --> A', 'entity e {\n}'), fc.array(line, { maxLength: 12 }), (first, lines) => {
+      const source = `@startuml\n${first}\n${lines.join('\n')}\n@enduml`;
+      const count = source.split(/\r?\n/).length;
+      for (const { start, end } of parsePlantUml(source)?.origins.values() ?? []) assert.ok(start >= 0 && start <= end && end < count);
     }),
   );
 });
