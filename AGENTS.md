@@ -305,6 +305,8 @@ before there's anyone to govern is wasted effort.
 ## Releases & versioning
 
 - What `1.0.0` guarantees, and what must be true before it ships: ADR 0023 (`mdocx`, 2026-12-29).
+- The interfaces it freezes, and which change takes which version number: `docs/interfaces.md`. `scripts/interfaces.test.mjs`
+  (in CI) fails when the code and that file disagree: change both together.
 - SemVer once `1.0.0` ships. Before that, breaking changes don't require a major bump — that's
   standard SemVer practice for pre-1.0 software, and this project will break its public API more
   than once before the architecture settles (see the naming/scope history already visible in

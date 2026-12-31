@@ -75,6 +75,9 @@ jobs:
       - name: One Pandoc version everywhere
         run: node --test scripts/pandoc-version.test.mjs
 
+      - name: Interfaces as written down (docs/interfaces.md)
+        run: node --test scripts/interfaces.test.mjs
+
       - name: The plugin for agents carries the current CLI
         # Between two releases the sources move ahead of the copy in plugin/, which stays the published version:
         # a difference only fails the build while that version is not on npm yet.

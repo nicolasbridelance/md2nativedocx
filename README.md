@@ -278,6 +278,7 @@ npm run test:oxml-validate  # schema validation via Microsoft's Open XML SDK (ne
 - `HANDOVER.md`: current state of the project, what shipped, what's verified, what's next.
 - `TODO.md` (French): the open backlog, nothing else.
 - `docs/coverage.md`: what each diagram type becomes in Word, and why.
+- `docs/interfaces.md`: the options, settings and functions one can build on, and what a version number promises about them.
 - `docs/manual/` (French): the user manual.
 - `docs/specs/cahier_des_charges.md` (French): the **what** and **why** (spec, phases, scope).
 - `docs/specs/01-v2-engine-spec.md`, `03-v3-human-editing-roundtrip-spec.md`, `04-roadmap-and-open-decisions.md`:

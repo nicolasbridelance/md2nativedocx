@@ -326,9 +326,9 @@ that Markdown is refused.
 ## Configuration
 
 Page layout, typography, table of contents, and other export options are set via environment
-variables (the same ones the VS Code extension's settings map to) — see
-[`docs/specs/export_customization_SPEC.md`](https://github.com/nicolasbridelance/md2nativedocx/blob/main/docs/specs/export_customization_SPEC.md)
-in the main repository for the full list.
+variables (the same ones the VS Code extension's settings map to). The full list, with values and defaults, is in
+[`docs/interfaces.md`](https://github.com/nicolasbridelance/md2nativedocx/blob/main/docs/interfaces.md#environment-variables),
+which also says what a version number promises about them.
 
 ### Document language
 
@@ -377,7 +377,7 @@ number in the document (1 for the first ```` ```mermaid ```` or ```` ```plantuml
 fence, left out when it cannot be found for certain. `notes` has the same shape and needs no fix (a
 flowchart SmartArt cannot take, drawn as shapes). It reads no environment variable: every setting
 is an option (types in `src/convert.d.mts`, mirroring the variables above). A failure is a
-`ConversionError` whose `stage` is `setup`, `pandoc` or `postprocess`. To render a single diagram without
+`ConversionError` whose `stage` is `setup`, `pandoc`, `postprocess`, `print` (PDF) or `write`. To render a single diagram without
 Pandoc, use `renderDiagram()` from `@md2nativedocx/core`.
 
 ## License

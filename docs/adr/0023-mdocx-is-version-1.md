@@ -63,7 +63,7 @@ document ouvert, par le même jugement (`packages/cli/src/word/conformance.mjs`)
 4. La fusion des retouches (ADR 0015) prend les tableaux aux cellules fusionnées, et l'identité stable des objets va au-delà
    des flowcharts : séquence, classes, états, ER.
 5. Ce que la 1.0.0 fige est écrit : les options de la CLI, les réglages de VS Code, `convert()`, l'API publique de `core` et la
-   forme de la source gardée dans le `.docx`.
+   forme de la source gardée dans le `.docx`. Écrit le 2026-12-31 : `docs/interfaces.md`.
 
 La garantie porte sur Word pour Windows. Word pour Mac et Word sur le web y entrent quand le même essai y a été fait ; d'ici là,
 on le dit.
