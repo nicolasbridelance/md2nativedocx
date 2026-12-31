@@ -10,14 +10,18 @@ on:
     - cron: '17 4 * * 1'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: read # gitleaks lists the commits of a pull request
+
 jobs:
   build-test:
     name: Typecheck, lint & test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -32,11 +36,11 @@ jobs:
         # Not apt: Ubuntu's pandoc moves under us (3.1.3 to 3.7.0.2 in Nov 2026). Same version as
         # pandocProvisioner.ts (what the extension downloads), packages/web (pandoc.wasm),
         # scripts/build-odt-assets.mjs and .devcontainer. AGENTS.md: keep versions in sync.
-        uses: r-lib/actions/setup-pandoc@v2
+        uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           pandoc-version: '3.15'
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         # Optional dependency: only used by scripts/oxml-validator/ (npm run
         # test:oxml-validate, AGENTS.md → "Diagnosing 'Word won't open the
         # file'"). Version kept in sync with .devcontainer/setup.sh's
@@ -65,8 +69,8 @@ jobs:
         run: npm run test:fuzz
 
       # The license-notice generator the extension and browser-converter builds use (scripts/third-party-licenses.mjs).
-      - name: Third-party license notices
-        run: node --test scripts/third-party-licenses.test.mjs
+      - name: Third-party license notices and SBOM
+        run: node --test scripts/third-party-licenses.test.mjs scripts/extension-sbom.test.mjs
 
       - name: One Pandoc version everywhere
         run: node --test scripts/pandoc-version.test.mjs
@@ -102,7 +106,7 @@ jobs:
 
       - name: Upload test & coverage reports
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-reports-${{ github.sha }}
           path: packages/*/reports/**
@@ -116,15 +120,15 @@ jobs:
     name: Tests with the oldest supported Pandoc (3.1.3)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
 
       - name: Install Pandoc 3.1.3
-        uses: r-lib/actions/setup-pandoc@v2
+        uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           pandoc-version: '3.1.3'
 
@@ -147,15 +151,15 @@ jobs:
       matrix:
         part: [text, diagrams]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
 
       - name: Install Pandoc (pinned, same as the other jobs)
-        uses: r-lib/actions/setup-pandoc@v2
+        uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           pandoc-version: '3.15'
 
@@ -188,19 +192,19 @@ jobs:
     name: Typecheck & test (Windows)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
 
       - name: Install Pandoc
-        uses: r-lib/actions/setup-pandoc@v2
+        uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           pandoc-version: '3.15'
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         # Needed to build scripts/oxml-validator/ during `npm run package`
         # below (packaging always bundles it, see bundle-oxml-validator.mjs).
         # Version kept in sync with build-test's own setup-dotnet step.
@@ -241,19 +245,19 @@ jobs:
     name: Typecheck & test (macOS)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
 
       - name: Install Pandoc
-        uses: r-lib/actions/setup-pandoc@v2
+        uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           pandoc-version: '3.15'
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         # Needed to build scripts/oxml-validator/ during `npm run package`
         # below (packaging always bundles it, see bundle-oxml-validator.mjs).
         # Version kept in sync with build-test's own setup-dotnet step.
@@ -283,9 +287,9 @@ jobs:
     name: Mermaid differential (official examples)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -308,8 +312,8 @@ jobs:
     name: npm audit (fail on high/critical)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -321,7 +325,7 @@ jobs:
           npm audit --json > reports/npm-audit.json || true
       - name: Upload audit report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-audit-${{ github.sha }}
           path: reports/npm-audit.json
@@ -344,7 +348,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Check Signed-off-by on every PR commit
@@ -365,10 +369,10 @@ jobs:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v3
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -387,7 +391,7 @@ jobs:
     outputs:
       run: ${{ steps.scope.outputs.run }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - id: scope
@@ -422,8 +426,8 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/release/') || needs.visual-scope.outputs.run == 'true'
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -434,7 +438,7 @@ jobs:
         # Not apt: Ubuntu's pandoc moves under us (3.1.3 to 3.7.0.2 in Nov 2026). Same version as
         # pandocProvisioner.ts (what the extension downloads), packages/web (pandoc.wasm),
         # scripts/build-odt-assets.mjs and .devcontainer. AGENTS.md: keep versions in sync.
-        uses: r-lib/actions/setup-pandoc@v2
+        uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           pandoc-version: '3.15'
       - name: Install LibreOffice headless
@@ -472,7 +476,7 @@ jobs:
       # Failing and new renders, and those that pass but differ from their baseline (a drift to review).
       - name: Upload failing renders
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-failures-${{ github.sha }}
           path: ${{ runner.temp }}/visual-failures

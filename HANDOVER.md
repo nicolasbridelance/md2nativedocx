@@ -449,13 +449,12 @@ How a release is run:
    `npm install --package-lock-only` from a clean lockfile. Wait for CI.
 3. npm: `.github/workflows/publish.yml` (`workflow_dispatch`, dry run first), trusted publishing
    (OIDC), no npm token anywhere.
-4. Extension, from a clean tree (the `.vsix` ships the local build): `npm run publish`, then
-   `npm run publish:ovsx`, in `packages/vscode-extension`.
-5. A GitHub Release on the `vscode-v*` tag, its notes being that version's `CHANGELOG.md` section plus
-   the install line, **with the published `.vsix` attached** (the site's extension page links
-   `releases/latest`): download it from Open VSX
-   (`https://open-vsx.org/api/md2nativedocx/md2nativedocx/X.Y.Z/file/md2nativedocx.md2nativedocx-X.Y.Z.vsix`),
-   then `gh release create vscode-vX.Y.Z md2nativedocx-X.Y.Z.vsix --verify-tag --notes-file …`.
+4. Extension: `git tag vscode-vX.Y.Z && git push origin vscode-vX.Y.Z`. `extension-release.yml` builds the
+   `.vsix` from the tag, attests it with its SBOM, and creates the GitHub release with the `.vsix`, the SBOM and
+   `md2nativedocx-skill.zip` (the site links both through `releases/latest`), its notes being the changelog's section.
+5. Publish that same file, never a local build, with the tokens of `.env`:
+   `gh release download vscode-vX.Y.Z -p '*.vsix'`, `gh attestation verify md2nativedocx-X.Y.Z.vsix --repo nicolasbridelance/md2nativedocx`,
+   then `npx vsce publish --packagePath md2nativedocx-X.Y.Z.vsix` and `npx ovsx@1.4.0 publish md2nativedocx-X.Y.Z.vsix`.
 
 ## Current priority: the Word add-in, until it is beyond reproach, then PowerPoint
 

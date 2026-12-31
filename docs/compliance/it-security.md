@@ -61,6 +61,7 @@ Mermaid's picture ([spike, 2026-12-11](../history/spike-dagre-fork-2026-12.md)).
 becomes obsolete. The other alerts are *unpopular package* (low download counts), the OOXML namespace URLs
 in core (*URL strings*, never fetched) and, for the MCP server, the shell, network and environment access of
 the official MCP SDK, which a server that runs Pandoc needs.
+| Release tampering | Extension package (`.vsix`) | Built by GitHub Actions from the release tag (after 0.44.1), with a provenance attestation and an attested SBOM (CycloneDX) listing what is bundled; check it with `gh attestation verify <file> --repo nicolasbridelance/md2nativedocx` |
 | Release tampering | npm packages | Published only by a GitHub Actions workflow with npm trusted publishing (short-lived OIDC credential, no stored token) and provenance attestation |
 | Secret leakage | Whole repository, public since its first commit | gitleaks on staged changes before each commit (local hook) and on every push and PR (CI) |
 | Untested input | The Mermaid parser, the most exposed boundary | Property-based tests (`fast-check`) on that boundary, not only examples |
@@ -95,10 +96,13 @@ Source: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml),
 | Secret scanning | gitleaks | Every push and PR | Yes |
 | Secret scanning before commit | gitleaks pre-commit hook on staged changes (`npm run hooks:install`) | Every commit on a machine where it is installed | Yes, the commit is stopped |
 | Static analysis (SAST) | CodeQL, JavaScript/TypeScript | Every push and PR, and weekly | Alerts in the *Security* tab |
+| Security practices, scored from outside | OpenSSF Scorecard | Every push to `main`, and weekly | Public score, alerts in the *Security* tab |
 | DCO sign-off | `git` | Every PR | Yes |
 | Visual regression (real rendering) | LibreOffice headless, pixel diff | Weekly, on release branches, and whenever a change touches the drawing code or the visual test setup | Yes when it runs |
 | Browser converter before deployment | Unit tests, then a smoke test with the real `pandoc.wasm` | Every push to `main` | Yes, nothing is deployed otherwise |
-| Dependency updates | Dependabot (npm, GitHub Actions) | Weekly | Opens a PR |
+| Known vulnerabilities in dependencies | Dependabot alerts and security updates | As advisories are published | Alerts the maintainer, opens a PR |
+| Secrets pushed to GitHub | GitHub secret scanning with push protection | Every push | Yes, the push is refused |
+| Dependency updates | Dependabot (npm, GitHub Actions pinned by commit) | Weekly | Opens a PR |
 
 The badges at the top of the [`README`](../../README.md) show the latest run on `main`.
 

@@ -1,0 +1,93 @@
+name: VS Code extension release
+
+# Builds the .vsix from the tagged source, attests where it comes from and what it contains (SBOM), and creates the
+# GitHub release. The Marketplace and Open VSX then receive this same file, by hand: their tokens stay out of
+# GitHub (HANDOVER.md, "How a release is run").
+#
+# Release: bump the versions, merge to main, wait for CI, then `git tag vscode-vX.Y.Z && git push origin vscode-vX.Y.Z`.
+# Run by hand, it builds and attests without releasing anything.
+on:
+  push:
+    tags:
+      - 'vscode-v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and attest the extension
+    runs-on: ubuntu-latest
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+    permissions:
+      contents: write # create the release and upload its assets
+      id-token: write # sign the attestations
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Read the version, and check the tag against it and main
+        run: |
+          version=$(node -p "require('./packages/vscode-extension/package.json').version")
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          [ "$GITHUB_REF_TYPE" = tag ] || exit 0
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+          [ "$GITHUB_REF_NAME" = "vscode-v$version" ] || { echo "::error::tag $GITHUB_REF_NAME but package.json says $version"; exit 1; }
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        # Builds the validator the package carries. Same version as ci.yml.
+        with:
+          dotnet-version: '10.0.200'
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: Package the extension, its SBOM and the skill
+        run: |
+          npm run package --workspace=md2nativedocx
+          mkdir release
+          mv packages/vscode-extension/md2nativedocx.vsix "release/md2nativedocx-$VERSION.vsix"
+          node scripts/extension-sbom.mjs packages/vscode-extension/dist/licenses "$VERSION" "release/md2nativedocx-$VERSION.cdx.json"
+          npm run build:skill-zip
+          mv md2nativedocx-skill.zip release/
+
+      - name: Attest where the files come from
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            release/*.vsix
+            release/*.zip
+
+      - name: Attest what the extension contains
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-path: release/*.vsix
+          sbom-path: release/md2nativedocx-${{ env.VERSION }}.cdx.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extension-${{ env.VERSION }}
+          path: release/
+
+      - name: Create the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            awk -v heading="## [$VERSION]" 'index($0, heading) == 1 { on = 1; next } /^## \[/ { on = 0 } on' packages/vscode-extension/CHANGELOG.md
+            echo
+            echo 'Install from the Marketplace or Open VSX, or download the .vsix below.'
+            echo
+            echo '`md2nativedocx-skill.zip` is the skill for Claude and ChatGPT: [how to add it](https://md2nativedocx.com/skill/).'
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" release/* --verify-tag --latest --title "VS Code extension $VERSION" --notes-file notes.md
