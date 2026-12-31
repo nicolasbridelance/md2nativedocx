@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseMermaid, renderDiagram } from '@md2nativedocx/core';
+import { renderDiagram } from '@md2nativedocx/core';
+import { parseMermaid } from '@md2nativedocx/core/internals';
 import { connectorRules, mermaidFromCanvas } from '../../cli/src/word/word-flowchart.mjs';
 
 /**

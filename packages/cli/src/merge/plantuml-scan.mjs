@@ -8,7 +8,7 @@
  * `<img:…>`, `[[…]]`), or that would end what it stands in, is not written, and the change is reported.
  */
 
-import { parsePlantUml } from '@md2nativedocx/core';
+import { parsePlantUml } from '@md2nativedocx/core/internals';
 import { textsOf } from './element-scan.mjs';
 
 /**

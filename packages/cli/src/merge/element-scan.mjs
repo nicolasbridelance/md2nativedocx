@@ -8,7 +8,7 @@
  * when it changed what it was meant to and nothing else.
  */
 
-import { parseClassDiagram, parseErDiagram, parseSequence, parseStateDiagram } from '@md2nativedocx/core';
+import { parseClassDiagram, parseErDiagram, parseSequence, parseStateDiagram } from '@md2nativedocx/core/internals';
 import { escapeMermaid } from '../word/mermaid-text.mjs';
 
 /**

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { layout, parseMermaid, renderDiagram, translateToOoxml } from '@md2nativedocx/core';
+import { renderDiagram } from '@md2nativedocx/core';
+import { layout, parseMermaid, translateToOoxml } from '@md2nativedocx/core/internals';
 import { PptxConversionError } from '../src/errors.js';
 import { convertFragment, fragmentTitle } from '../src/fragment-converter.js';
 

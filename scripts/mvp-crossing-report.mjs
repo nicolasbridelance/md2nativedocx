@@ -21,8 +21,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseMermaid } from '../packages/core/dist/index.js';
-import { layout } from '../packages/core/dist/index.js';
+import { layout, parseMermaid } from '../packages/core/dist/internals.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..');

@@ -113,8 +113,8 @@ function describe(name, symbol) {
   return `- \`${name}(${parameters.join(', ')})\``;
 }
 
-for (const [title, file, whole] of [['3. ', CONVERT, true], ['4. ', CORE, false]]) {
-  test(`the exports of section ${title}(${whole ? 'all of them' : 'those listed'})`, () => {
+for (const [title, file] of [['3. ', CONVERT], ['4. ', CORE]]) {
+  test(`the exports of section ${title}`, () => {
     const actual = exportsOf(file);
     const listed = section(title).split('\n').filter((l) => l.startsWith('- `'));
     const nameOf = (line) => /^- `(\w+)/.exec(line)[1];
@@ -122,7 +122,7 @@ for (const [title, file, whole] of [['3. ', CONVERT, true], ['4. ', CORE, false]
       assert.ok(actual.has(nameOf(line)), `${nameOf(line)} is not exported any more`);
       assert.equal(line, actual.get(nameOf(line))());
     }
-    if (whole) assert.deepEqual(sorted(listed.map(nameOf)), sorted(actual.keys()));
+    assert.deepEqual(sorted(listed.map(nameOf)), sorted(actual.keys()));
   });
 }
 

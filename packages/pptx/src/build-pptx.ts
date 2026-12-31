@@ -4,7 +4,7 @@
  * zips the parts in Node.
  */
 
-import { escapeXml } from '@md2nativedocx/core';
+import { escapeXml } from '@md2nativedocx/core/internals';
 import { type ConvertedFragment, convertFragment } from './fragment-converter.js';
 import {
   PRES_PROPS_XML,

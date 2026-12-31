@@ -4,7 +4,7 @@
  * ever carries `TargetMode="External"` (AGENTS.md rule #3).
  */
 
-import { escapeXml } from '@md2nativedocx/core';
+import { escapeXml } from '@md2nativedocx/core/internals';
 
 const XML_DECL = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const NS_A = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"';

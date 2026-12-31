@@ -32,8 +32,10 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
       `merge/element-scan.mjs`) et pour PlantUML le 2026-12-31 (`merge/plantuml-scan.mjs`), essayée dans le vrai Word (`edits.md`). Reste, signalés
       seulement : les éléments ajoutés dans Word (boîte, flèche) ; une classe, un état ou une entité supprimés ; une flèche supprimée quand sa
       ligne est la seule à nommer une boîte (il faudrait la déclarer à la place) ; un participant PlantUML `"Le site"` sans `as`.
-- [ ] **Interfaces figées par écrit** : faites le 2026-12-31 (`docs/interfaces.md`, comparé au code par `scripts/interfaces.test.mjs`, en CI).
-      Reste, avant la 1.0.0 : décider si ce que `core` exporte sans le garantir (analyseurs et traducteurs par type) sort de son entrée principale.
+- [x] **Interfaces figées par écrit** : faites le 2026-12-31 (`docs/interfaces.md`, comparé au code par `scripts/interfaces.test.mjs`, en CI).
+      L'entrée principale de `core` n'exporte plus que la liste garantie ; `@md2nativedocx/core/internals` porte ce dont nos paquets se servent,
+      sans garantie. **À la prochaine version** : `core` 0.19.0 publié en premier, rupture dite dans les notes (`renderDiagram()` remplace les
+      `parse…`/`translate…` par type).
 - [ ] **Word sur Mac et sur le web** : le même essai, pour les faire entrer dans la garantie.
 
 ## Ordre de travail (revu le 2026-12-25)

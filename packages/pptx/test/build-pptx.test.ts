@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import AdmZip from 'adm-zip';
 import { XMLValidator } from 'fast-xml-parser';
-import { layout, parseMermaid, translateToOoxml } from '@md2nativedocx/core';
+import { layout, parseMermaid, translateToOoxml } from '@md2nativedocx/core/internals';
 import { buildPptx } from '../src/write-pptx.js';
 import { SLIDE_HEIGHT, SLIDE_WIDTH } from '../src/package-parts.js';
 

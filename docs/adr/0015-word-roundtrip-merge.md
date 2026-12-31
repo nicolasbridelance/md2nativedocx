@@ -114,7 +114,7 @@ signalée. Mermaid seulement ; une flèche sans texte supprimée, invisible jusq
 
 ## Fait : les mêmes en PlantUML (2026-12-31)
 
-`parsePlantUml()`, ajouté à l'API publique de `core` avec l'accord du mainteneur, lit les quatre types dans le même modèle que Mermaid et dit
+`parsePlantUml()` (dans `@md2nativedocx/core/internals` depuis le 2026-12-31), lit les quatre types dans le même modèle que Mermaid et dit
 de quelles lignes vient chaque élément (`origins`). `plantuml-scan.mjs` n'a donc qu'à trouver un texte dans sa ligne : pas de seconde
 lecture de la grammaire PlantUML, qui aurait pu s'écarter de celle de `core`. La vérification après chaque modification est la même.
 

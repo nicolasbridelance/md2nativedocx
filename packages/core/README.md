@@ -43,8 +43,8 @@ await writeFile('review.drawio', buildDrawioFile([page]));
   will not read throws `DrawioRefusedError`.
 - A diagram that is too large throws `DiagramTooLargeError`; the limits are options.
 
-Exported but not listed in [`docs/interfaces.md`](https://github.com/nicolasbridelance/md2nativedocx/blob/main/docs/interfaces.md) (each
-type's parser, translator and syntax tree): they may change in any version.
+What this entry point exports is listed in [`docs/interfaces.md`](https://github.com/nicolasbridelance/md2nativedocx/blob/main/docs/interfaces.md), and frozen from
+`1.0.0` on. `@md2nativedocx/core/internals` serves the project's own packages: it may change in any version.
 
 Guide for developers, with examples: <https://md2nativedocx.com/developers/>.
 

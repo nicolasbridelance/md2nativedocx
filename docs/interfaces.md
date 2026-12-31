@@ -20,7 +20,7 @@ Before a major version removes something, a minor one says it is deprecated and 
 
 Not covered, and free to change in any version:
 
-- anything not listed here, the files inside the packages included (only their entry points can be imported);
+- anything not listed here, the files inside the packages included (only their entry points can be imported), and `@md2nativedocx/core/internals`;
 - the wording of messages, warnings, logs and help; how many warnings a document gets;
 - how a document looks: the bundled template, sizes, positions, colours, and which diagrams become SmartArt, charts or shapes;
 - the exact XML written, but for the kept diagram text below;
@@ -230,8 +230,8 @@ A `fragment` is one or more paragraphs to insert in the document, and refers to 
 describe (`SMARTART_PLACEHOLDER:<id>:dm`, `:lo`, `:qs`, `:cs`, `:dr`; `CHART_PLACEHOLDER:<id>`). `core` reads no file, runs no program and
 opens no connection.
 
-**The rest of what the package exports is not covered**: the parser and translator of each diagram type, their syntax trees
-(`parsePlantUml()` included), the SmartArt generators. They follow Mermaid's and PlantUML's syntax and this project's own needs.
+**`@md2nativedocx/core/internals` is not covered**: the few parsers and helpers this project's other packages import, which pin the exact
+version of `core`. It may change in any version, a patch included.
 
 ## 5. The diagram text kept in a `.docx`
 
