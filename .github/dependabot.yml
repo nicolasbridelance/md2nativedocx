@@ -18,6 +18,12 @@ updates:
       # VS Code; raising both is a product decision (drops older VS Code users).
       - dependency-name: "@types/vscode"
 
+  # Mermaid and jsdom of the differential test: never shipped, own lockfile.
+  - package-ecosystem: npm
+    directory: /tools/mermaid-differential
+    schedule:
+      interval: weekly
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
