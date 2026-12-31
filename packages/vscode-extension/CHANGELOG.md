@@ -5,8 +5,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.44.2] — 2026-12-31
+
 ### Fixed
-- **Export to PowerPoint no longer hangs on badly closed HTML comments**: a short crafted Markdown could keep it busy for hours.
+- **Export to PowerPoint no longer hangs on badly closed comments in a raw HTML block**: a short crafted Markdown could keep it busy for hours.
 
 ## [0.44.1] — 2026-12-31
 

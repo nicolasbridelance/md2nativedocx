@@ -1,6 +1,6 @@
 {
   "name": "@md2nativedocx/obsidian",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "private": true,
   "description": "md2nativedocx for Obsidian: export notes to Word (.docx), PowerPoint (.pptx) and LibreOffice (.odt) with Mermaid and PlantUML diagrams as editable shapes, SmartArt and charts, converted on the computer. Released through Obsidian's community plugins, not on npm.",
   "license": "CC0-1.0",

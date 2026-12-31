@@ -17,6 +17,11 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-31 (third): PowerPoint export no longer hangs
+
+npm: cli and `md2nativedocx` 0.36.2, mcp 0.16.3 (core 0.18.0, pandoc-filter 0.27.1, pptx 0.15.1 unchanged); extension 0.44.2, plugin 0.36.2,
+Obsidian 0.1.18. An exponential regular expression on badly closed HTML comments, found by CodeQL. First extension built and attested by `extension-release.yml`.
+
 ## Released 2026-12-31 (second): `adm-zip` 0.6.3, labels kept through Word
 
 npm: pandoc-filter 0.27.1, pptx 0.15.1, cli and `md2nativedocx` 0.36.1, mcp 0.16.2 (core stays 0.18.0); extension 0.44.1, plugin 0.36.1.

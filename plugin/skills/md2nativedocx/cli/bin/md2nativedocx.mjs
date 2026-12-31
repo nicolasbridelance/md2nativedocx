@@ -62001,6 +62001,15 @@ var init_textMeasure = __esm({
 });
 
 // packages/cli/src/deck/slideLayout.mjs
+function onlyComments(html) {
+  let rest = html.trimStart();
+  while (rest.startsWith("<!--")) {
+    const end = rest.indexOf("-->", 4);
+    if (end === -1) return false;
+    rest = rest.slice(end + 3).trimStart();
+  }
+  return rest === "";
+}
 function holdsDiagram(node3) {
   if (Array.isArray(node3)) return node3.some(holdsDiagram);
   if (node3 === null || typeof node3 !== "object") return false;
@@ -62213,7 +62222,7 @@ var init_slideLayout = __esm({
             break;
           case "RawBlock":
             if (/^(la)?tex$/.test(block2.c[0]) && /^\s*\\(newpage|pagebreak)\s*$/.test(block2.c[1])) this.pieces.push({ kind: "break" });
-            else if (!/^\s*(<!--[\s\S]*-->\s*)*$/.test(block2.c[1])) this.raw += 1;
+            else if (!onlyComments(block2.c[1])) this.raw += 1;
             break;
           default:
             this.text(block2);
