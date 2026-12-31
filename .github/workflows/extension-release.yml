@@ -47,6 +47,12 @@ jobs:
         with:
           dotnet-version: '10.0.200'
 
+      - name: Install Pandoc
+        # The bundle's own smoke test runs a conversion. Same version as ci.yml.
+        uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
+        with:
+          pandoc-version: '3.15'
+
       - run: npm ci
 
       - run: npm run build
@@ -61,11 +67,15 @@ jobs:
           mv md2nativedocx-skill.zip release/
 
       - name: Attest where the files come from
+        id: provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             release/*.vsix
             release/*.zip
+
+      # The proof itself, next to the files it covers: for whoever checks without GitHub's API.
+      - run: cp "${{ steps.provenance.outputs.bundle-path }}" "release/md2nativedocx-$VERSION.intoto.jsonl"
 
       - name: Attest what the extension contains
         uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0

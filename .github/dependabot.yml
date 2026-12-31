@@ -18,11 +18,13 @@ updates:
       # VS Code; raising both is a product decision (drops older VS Code users).
       - dependency-name: "@types/vscode"
 
-  # Mermaid and jsdom of the differential test: never shipped, own lockfile.
+  # Mermaid and jsdom of the differential test: never shipped, own lockfile. Their versions are raised on purpose
+  # (upstream-watch.yml says when): 0 keeps the security updates only.
   - package-ecosystem: npm
     directory: /tools/mermaid-differential
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
 
   - package-ecosystem: github-actions
     directory: /

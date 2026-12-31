@@ -78,3 +78,4 @@ packages/web/.cache/
 packages/word-addin/spike-output/
 packages/word-addin/icon-sheet/
 stats.html
+__pycache__/
