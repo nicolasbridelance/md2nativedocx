@@ -30,7 +30,7 @@ export function suggestedFormat(text) {
       const marker = /** @type {string} */ (open[1]);
       if (!DIAGRAM_LANGUAGES.has((open[2] ?? '').toLowerCase())) return 'docx'; // code to read: a document
       diagrams += 1;
-      const close = new RegExp(`^ {0,3}${marker[0] === '`' ? '`' : '~'}{${marker.length},}\s*$`);
+      const close = new RegExp(`^ {0,3}${marker[0] === '`' ? '`' : '~'}{${marker.length},}\\s*$`);
       while (i + 1 < lines.length && !close.test(/** @type {string} */ (lines[i + 1]))) i++;
       i++;
       continue;
