@@ -57,6 +57,8 @@
     "serialize-javascript": "^7.1.4",
     "diff": "^8.0.3",
     "adm-zip": "^0.6.3",
+    "glob": "^15.0.20",
+    "minimatch": "^11.0.31",
     "qs": "^6.16.0"
   }
 }
