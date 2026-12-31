@@ -34,8 +34,7 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
       ligne est la seule à nommer une boîte (il faudrait la déclarer à la place) ; un participant PlantUML `"Le site"` sans `as`.
 - [x] **Interfaces figées par écrit** : faites le 2026-12-31 (`docs/interfaces.md`, comparé au code par `scripts/interfaces.test.mjs`, en CI).
       L'entrée principale de `core` n'exporte plus que la liste garantie ; `@md2nativedocx/core/internals` porte ce dont nos paquets se servent,
-      sans garantie. **À la prochaine version** : `core` 0.19.0 publié en premier, rupture dite dans les notes (`renderDiagram()` remplace les
-      `parse…`/`translate…` par type).
+      sans garantie. Publié le 2026-12-31 (`core` 0.19.0).
 - [ ] **Word sur Mac et sur le web** : le même essai, pour les faire entrer dans la garantie.
 
 ## Ordre de travail (revu le 2026-12-25)
