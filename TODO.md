@@ -23,7 +23,7 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
 - [x] **`--check` dans le volet : vrais clics dans Word** : fait le 2026-12-31 (Word pour Windows, quatre documents : conforme, avec pertes,
       diagrammes et image SVG, vide) ; mêmes verdicts que la ligne de commande, document et presse-papiers intacts.
 - [ ] **`--check` sur des documents Word réels : ce qui reste** après le passage du 2026-12-29 (440 documents publics, écrits par
-      Word et d'autres logiciels, dont des fichiers piégés) : une matrice alignée à droite revient centrée ; une tâche à cocher suivie
+      Word et d'autres logiciels, dont des fichiers piégés) : une tâche à cocher suivie
       d'un second paragraphe se coupe en deux ; un commentaire dans un commentaire perd ses marques ; les caractères Wingdings ne sont
       lus que par Pandoc 3.15, et `w:ruby` seulement en `Base(ji)`. Tout est dit par `--check`.
 - [x] **Étiquettes des figures et tableaux** (`#fig:p1`) : gardées dans le `.docx` depuis le 2026-12-31, en hexadécimal dans le nom de signets

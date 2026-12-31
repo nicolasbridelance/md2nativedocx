@@ -57,7 +57,7 @@ import { frontMatterFromPackage, withoutAbstractTitle } from './word-front-matte
 import { withPageBreakMarkers, withPageBreaks } from './word-page-breaks.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
 import { withListMarkers, withMarkedLists, withTableCaptions, withTightLists } from './word-lists.mjs';
-import { withDollarMath } from './word-math.mjs';
+import { withDollarMath, withMatrixColumns, withMatrixMarkers } from './word-math.mjs';
 import { withPlainBrackets } from '../texDelimiters.mjs';
 import { plainText, withInlineMarks, withoutSpareSelectors } from './word-inlines.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
@@ -769,6 +769,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   let diagrams = new Map();
   let calloutPrefix = '';
   let codePrefix = '';
+  let matrixPrefix = '';
   let nestingPrefix = '';
   let listPrefix = '';
   let pagePrefix = '';
@@ -782,7 +783,9 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   const parts = (options.merge ? withoutTableOfContents(abstract.parts) : withTableOfContentsAsList(abstract.parts)).map((p) => {
     if (p.name !== 'word/document.xml' || typeof p.data !== 'string') return p;
     // For the merge too, or bold Word dropped from a heading would pass for bold someone took out.
-    const formatted = withDroppedFormatting(withoutDirectionWrappers(p.data), textOf('word/styles.xml'));
+    const matrices = withMatrixMarkers(p.data);
+    matrixPrefix = matrices.prefix;
+    const formatted = withDroppedFormatting(withoutDirectionWrappers(matrices.xml), textOf('word/styles.xml'));
     const placed = withDrawingPlaceholders(withoutSpareSelectors(formatted), report, diagramsOf.source, options.merge ? diagramsOf.describe : undefined, options.kept);
     diagrams = placed.diagrams;
     drawings = placed.drawings;
@@ -827,7 +830,7 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
   // CriticMarkup and callouts after `sanitize`, which drops raw inlines: their delimiters are raw Markdown. Callouts
   // before the cells are flattened, which would otherwise count each callout as a table of several lines.
   // The emoji selectors again: Word saves one in a run of its own, which Pandoc joins to the emoji.
-  const tree = JSON.parse(withoutSpareSelectors(read.stdout));
+  const tree = withMatrixColumns(JSON.parse(withoutSpareSelectors(read.stdout)), matrixPrefix);
   if (nestingPrefix) tree.blocks = withNesting(tree.blocks, nestingPrefix);
   withMarkedLists(tree.blocks, listPrefix);
   const clean = sanitize(codePrefix ? withCodeLanguages(tree, codePrefix) : tree, report, options.pictures ? pictureTargets(given, options.pictures) : () => null);

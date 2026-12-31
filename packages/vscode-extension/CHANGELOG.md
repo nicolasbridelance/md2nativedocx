@@ -5,6 +5,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+- **Equations come back from Word with their columns aligned**: `\begin{cases}` stays `cases`, and an `array` keeps its left and right
+  columns. Both came back as centred matrices, without a word.
+
 ## [0.45.0] — 2026-12-31
 
 ### Added

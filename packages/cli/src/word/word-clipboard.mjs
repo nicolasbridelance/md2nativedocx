@@ -15,7 +15,7 @@ import { withCallouts } from './word-callouts.mjs';
 import { withCriticMarkup } from './word-critic.mjs';
 import { cleanOfficeHtml } from './word-html.mjs';
 import { withTightLists } from './word-lists.mjs';
-import { withDollarMath } from './word-math.mjs';
+import { withDollarMath, withMatrixColumns, withMatrixMarkers } from './word-math.mjs';
 import { withPlainBrackets } from '../texDelimiters.mjs';
 import { withInlineMarks } from './word-inlines.mjs';
 import { docxFromParts, sanitize, withMermaidBlocks, withRawFences, WORD_CONTENT_LIMITS, WordContentRefusedError, WordContentTooLargeError } from './word-markdown.mjs';
@@ -99,10 +99,9 @@ const PACKAGE = 'application/vnd.openxmlformats-';
 
 /**
  * A document holding nothing but the equations, one a paragraph, for Pandoc's own reader of Word's equations.
- * @param {string[]} equations
+ * @param {string} paragraphs
  */
-function equationsDocx(equations) {
-  const paragraphs = equations.map((equation) => `<w:p>${equation}</w:p>`).join('');
+function equationsDocx(paragraphs) {
   const rels =
     `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" ` +
     `Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
@@ -122,8 +121,9 @@ function equationsDocx(equations) {
  */
 async function mathOf(convert, equations) {
   if (equations.length === 0) return [];
-  const run = await convert({ from: 'docx', to: 'json', 'input-files': ['input.docx'] }, '', { 'input.docx': equationsDocx(equations) });
-  const blocks = /** @type {Node[]} */ (run.stdout ? JSON.parse(run.stdout).blocks : []);
+  const { xml, prefix } = withMatrixMarkers(equations.map((equation) => `<w:p>${equation}</w:p>`).join(''));
+  const run = await convert({ from: 'docx', to: 'json', 'input-files': ['input.docx'] }, '', { 'input.docx': equationsDocx(xml) });
+  const blocks = /** @type {Node[]} */ (run.stdout ? withMatrixColumns(JSON.parse(run.stdout).blocks, prefix) : []);
   // One paragraph each: any other count would put an equation in another's place.
   if (blocks.length !== equations.length) return equations.map(() => null);
   return blocks.map((block) => {

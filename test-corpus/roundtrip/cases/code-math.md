@@ -58,6 +58,18 @@ $$\sum_{i=1}^{n} \frac{x_i}{n}$$
 <!-- case: math-matrix -->
 $$\begin{pmatrix} a & b \\ c & d \end{pmatrix}$$
 
+<!-- case: math-matrix-columns -->
+$$\left( \begin{array}{lcr} 1 & 20 & 300 \\ 400 & 50 & 6 \end{array} \right)$$
+
+<!-- case: math-array -->
+$$\begin{array}{rr} 1 & 20 \\ 300 & \begin{array}{l} a \\ bc \end{array} \end{array}$$
+
+<!-- case: math-cases -->
+$$|x| = \begin{cases} x & \text{if } x \geq 0 \\ -x & \text{otherwise} \end{cases}$$
+
+<!-- case: math-cases-inline -->
+With $f(n) = \begin{cases} n/2 & n \text{ even} \\ 3n+1 & n \text{ odd} \end{cases}$ for each step.
+
 <!-- case: math-greek -->
 With $\alpha + \beta \leq \gamma$ and $\sqrt{x}$.
 
