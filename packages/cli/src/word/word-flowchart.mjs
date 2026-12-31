@@ -688,9 +688,12 @@ const canvasItems = (block, rules) => (block.includes('<wpc:wpc') ? drawingItems
  * @returns {import('../merge/element-edit.mjs').ShapeText[] | undefined}
  */
 export function canvasShapes(block, rules) {
-  return canvasItems(block, rules)?.map(({ name, connector, text }) => ({
+  return canvasItems(block, rules)?.map(({ key, name, connector, box, text, stroked, from, to, start, end, dashed }) => ({
     name,
     line: connector,
+    id: key,
+    box,
+    ...(connector ? { from, to, start: start === 'arrow', end: end === 'arrow', dashed } : { framed: stroked }),
     text: text.map((t) => ('break' in t ? '\n' : t.text)).join('').split('\n').map((l) => l.trim()).join('\n').trim(),
   }));
 }

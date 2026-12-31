@@ -359,6 +359,72 @@ stateDiagram-v2
   note right of Idle : brief
 ```
 
+<!-- edit: state-box-added -->
+```mermaid
+stateDiagram-v2
+  %% kept
+  [*] --> Idle
+  Idle --> Busy : go
+  note right of Idle : short
+```
+<!-- do: ["box-add", "Busy", "On hold"] -->
+```mermaid
+stateDiagram-v2
+  %% kept
+  [*] --> Idle
+  Idle --> Busy : go
+  note right of Idle : short
+  state "On hold" as on_hold
+```
+
+<!-- edit: class-box-added -->
+```mermaid
+classDiagram
+  %% kept
+  class Order
+  Order --> Line : has
+```
+<!-- do: ["box-add", "Order", "Invoice"] -->
+```mermaid
+classDiagram
+  %% kept
+  class Order
+  Order --> Line : has
+  class invoice["Invoice"]
+```
+
+<!-- edit: er-box-added -->
+```mermaid
+erDiagram
+  %% kept
+  CUSTOMER ||--o{ ORDER : places
+```
+<!-- do: ["box-add", "CUSTOMER", "Invoice"] -->
+```mermaid
+erDiagram
+  %% kept
+  CUSTOMER ||--o{ ORDER : places
+  invoice["Invoice"]
+```
+
+<!-- edit: plantuml-state-box-added -->
+```plantuml
+@startuml
+[*] --> Idle
+Idle --> Busy : go
+note right of Idle : short
+@enduml
+```
+<!-- do: ["box-add", "Busy", "On hold"] -->
+```plantuml
+@startuml
+[*] --> Idle
+Idle --> Busy : go
+note right of Idle : short
+state "On hold" as on_hold
+@enduml
+```
+
 <!-- edit: state-transition-deleted -->
 ```mermaid
 stateDiagram-v2

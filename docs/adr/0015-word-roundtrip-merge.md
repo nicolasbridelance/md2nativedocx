@@ -112,6 +112,15 @@ chaque retouche à sa place (`element-scan.mjs`) : textes, membres de classe et 
 transition ou note supprimés. Après chaque modification, la source est relue par `core` : si autre chose a changé, elle est annulée et
 signalée. Mermaid seulement ; une flèche sans texte supprimée, invisible jusque-là, est maintenant vue. Pas encore essayé dans Word.
 
+## Fait : les boîtes et les flèches ajoutées (2026-12-31)
+
+`element-add.mjs`, pour les classes, les états et l'ER, en Mermaid et en PlantUML : une boîte encadrée devient une déclaration à la fin du
+diagramme, avec un identifiant tiré de son texte ; une flèche attachée aux deux bouts, une transition ou une relation. Ce projet n'attache
+aucune ligne de ces dessins : une ligne attachée vient donc de la personne et dit ce qu'elle relie. Le cadre d'une boîte est reconnu à ce
+qu'il contient, pas à son nom. Signalés seulement : tout ajout dans une séquence, une flèche dans un ER (pas de cardinalité à lire), entre
+états une ligne sans pointe ou à deux pointes, une ligne attachée à un seul bout ou au cadre d'un état composite.
+Boîte vérifiée dans Word 16 (`edits.md`, quatre cas) ; flèche vérifiée sur du XML seulement, Word refusant de l'attacher par automatisation.
+
 ## Fait : les mêmes en PlantUML (2026-12-31)
 
 `parsePlantUml()` (dans `@md2nativedocx/core/internals` depuis le 2026-12-31), lit les quatre types dans le même modèle que Mermaid et dit

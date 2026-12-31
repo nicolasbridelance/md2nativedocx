@@ -30,6 +30,19 @@ export const deleted = (...names) => (/** @type {string} */ xml) => names.reduce
 export const lineAfter = (name, after, line) => (/** @type {string} */ xml) =>
   onShape(xml, name, (shape) => shape.replace(new RegExp(`<w:p>(?:(?!</w:p>)[\\s\\S])*>${after.replace(/[+()*?[\]]/g, '\\$&')}<[\\s\\S]*?</w:p>`), (p) => p + p.replace(`>${after}<`, `>${line}<`)));
 
+/** A box drawn in Word. @param {number} id @param {string} text */
+export const boxAdded = (id, text) => (/** @type {string} */ xml) =>
+  xml.replace('</wpc:wpc>', `<wps:wsp><wps:cNvPr id="${id}" name="Rectangle ${id}"/><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="9" cy="9"/></a:xfrm><a:prstGeom prst="rect"/><a:ln><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></wps:spPr><wps:txbx><w:txbxContent><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp></wpc:wpc>`);
+/**
+ * An arrow drawn in Word and attached, to shapes named or by id.
+ * @param {string | number} from @param {string | number} to @param {{ head?: string, tail?: string, dashed?: boolean }} [how]
+ */
+export const arrowAdded = (from, to, { head = '', tail = 'triangle', dashed = false } = {}) => (/** @type {string} */ xml) => {
+  const idOf = (/** @type {string | number} */ end) => (typeof end === 'number' ? end : new RegExp(`<wps:cNvPr id="(\\d+)" name="${end}"`).exec(xml)?.[1]);
+  const ends = `${dashed ? '<a:prstDash val="dash"/>' : ''}${head ? `<a:headEnd type="${head}"/>` : ''}${tail ? `<a:tailEnd type="${tail}"/>` : ''}`;
+  return xml.replace('</wpc:wpc>', `<wps:wsp><wps:cNvPr id="950" name="Straight Arrow Connector 950"/><wps:cNvCnPr><a:stCxn id="${idOf(from)}" idx="2"/><a:endCxn id="${idOf(to)}" idx="0"/></wps:cNvCnPr><wps:spPr><a:ln>${ends}</a:ln></wps:spPr><wps:bodyPr/></wps:wsp></wpc:wpc>`);
+};
+
 /**
  * The source once merged; checked as `mergeWordEdits` does, by drawing it again.
  * @param {string} source @param {...(xml: string) => string} edits

@@ -435,8 +435,11 @@ export function plantUmlReader(source, language) {
   // As the Lua filter: the core tells PlantUML by its first line.
   const wrapped = language !== 'mermaid' && !/^\s*@start/.test(source);
   const parse = (/** @type {string} */ text) => parsePlantUml(wrapped ? `@startuml\n${text}\n@enduml` : text);
-  if (!parse(source)) return null;
+  const first = parse(source);
+  if (!first) return null;
   return {
+    type: first.type,
+    plantUml: true,
     texts: (text) => {
       const parsed = parse(text);
       return parsed ? textsOf(parsed) : new Map();

@@ -30,7 +30,8 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
       masqués (`crossrefs.lua`, `word-crossrefs.mjs`) ; aucun texte du Markdown n’entre tel quel dans le XML.
 - [ ] **Fusion : identité stable** pour séquence, classes, états et ER : faite pour Mermaid le 2026-12-29 (`merge/element-edit.mjs`,
       `merge/element-scan.mjs`) et pour PlantUML le 2026-12-31 (`merge/plantuml-scan.mjs`), essayée dans le vrai Word (`edits.md`). Reste, signalés
-      seulement : les éléments ajoutés dans Word (boîte, flèche) ; une classe, un état ou une entité supprimés ; une flèche supprimée quand sa
+      seulement : une boîte ou une flèche ajoutée à une séquence, une flèche ajoutée à un ER (pas de cardinalité dans le dessin) ou attachée à un
+      seul bout (les boîtes, et les flèches attachées aux deux bouts, sont reportées depuis le 2026-12-31 ; la flèche reste à essayer à la souris) ; une classe, un état ou une entité supprimés ; une flèche supprimée quand sa
       ligne est la seule à nommer une boîte (il faudrait la déclarer à la place) ; un participant PlantUML `"Le site"` sans `as`.
 - [x] **Interfaces figées par écrit** : faites le 2026-12-31 (`docs/interfaces.md`, comparé au code par `scripts/interfaces.test.mjs`, en CI).
       L'entrée principale de `core` n'exporte plus que la liste garantie ; `@md2nativedocx/core/internals` porte ce dont nos paquets se servent,

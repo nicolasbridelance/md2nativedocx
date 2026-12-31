@@ -7,6 +7,7 @@
 import { alignedTo, describeChange, drawingChanges, flowchartChanges, numberedEdges } from './flowchart-changes.mjs';
 import { mergeElements } from './element-edit.mjs';
 import { isFlowchart, plainLabel, scanFlowchart, styledId } from './flowchart-scan.mjs';
+import { newId } from './new-id.mjs';
 import { mergeText } from './text-merge.mjs';
 
 /**
@@ -44,18 +45,6 @@ function labelEdit(source, label, text) {
 function bracketsOf(open) {
   const m = /^([[({>]+[/\\-]?)([/\\-]?[\])}]+)$/.exec(open);
   return m ? [m[1], m[2]] : null;
-}
-
-/** An id for a box added in Word, from its text. @param {string} label @param {Set<string>} taken */
-function newId(label, taken) {
-  const words = plainLabel(label).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[a-z0-9]+/g) ?? [];
-  const base = words.slice(0, 3).join('_') || 'box';
-  // Never a word of Mermaid's by itself, nor an id like the ones the readers make up.
-  const safe = /^(?:end|style|class|click|graph|subgraph|flowchart|direction|default|call|href|[ox]|n\d+|\d.*)$/.test(base) ? `box_${base}` : base;
-  let id = safe;
-  for (let n = 2; taken.has(id); n++) id = `${safe}_${n}`;
-  taken.add(id);
-  return id;
 }
 
 /** The white space before a statement on its line. @param {string} source @param {Statement} s */
@@ -305,7 +294,7 @@ function editFlowchart(source, base, theirs, changes, ids) {
   for (const c of changes) {
     if (c.type !== 'addNode') continue;
     const { node } = c;
-    const id = newId(node.label, taken);
+    const id = newId(plainLabel(node.label), taken);
     added.set(node.id, id);
     const brackets = bracketsOf(node.open);
     lines.push(brackets ? `${id}${brackets[0]}"${node.label}"${brackets[1]}` : `${id}@{ shape: ${node.open}, label: "${node.label}" }`);

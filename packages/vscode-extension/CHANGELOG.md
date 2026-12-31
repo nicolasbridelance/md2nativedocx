@@ -5,6 +5,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Added
+- **A box added in Word to a class, state or entity-relationship diagram comes back in its Mermaid or PlantUML**, and so does an arrow
+  added to a class or state diagram, when it is attached at both ends. They were only reported.
+
 ### Fixed
 - **Equations come back from Word with their columns aligned**: `\begin{cases}` stays `cases`, and an `array` keeps its left and right
   columns. Both came back as centred matrices, without a word.
