@@ -8,6 +8,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ### Added
 - **HTML formatting tags become real formatting**: `<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>` and their synonyms, common in READMEs,
   were left out with a warning. They come back from Word as Markdown (`**bold**`). Other tags, such as `<kbd>`, are still named.
+- **Paste from Office as Markdown says which fields and form controls became plain text**, and where they are: a date, a page number, a
+  check box, a list to choose from. Opening the `.docx` already said so.
 
 ### Fixed
 - **An arrow drawn or copied in Word and attached to nothing is said** when the document comes back to Markdown: it was left out without

@@ -6,6 +6,8 @@
  * holds far more than its tags say (measured on Word 16.0, 2026-12-13): lists are paragraphs with `mso-list` in
  * their style and the bullet typed as text, footnotes and comments are anchors to blocks at the end, tracked
  * changes are `ins` and `del`, and shapes are VML inside a conditional comment, the connectors' ends in the head.
+ * A field's result is plain text, its instruction in conditional comments around it; a form control is a `w:Sdt`
+ * element, its kind an attribute (2026-12-31).
  *
  * Excel gives a table, its first row the header; PowerPoint gives paragraphs whose bullet is typed as text and whose
  * level is a class, bold and italic in the style of a `span` (both measured on Office 16.0, 2026-12-19).
@@ -21,7 +23,7 @@
  */
 
 import { attributes, xmlText } from './mermaid-text.mjs';
-import { addBeyond } from './word-beyond.mjs';
+import { addBeyond, unreadField } from './word-beyond.mjs';
 import { connectorRules, mermaidFromCanvas } from './word-flowchart.mjs';
 
 /**
@@ -315,6 +317,9 @@ function* tokens(html) {
   }
 }
 
+/** What a `w:Sdt` element is when it is a form control: a check box, a list or a date. A plain container has none of them. */
+const CONTROLS = ['checkbox', 'dropdown', 'combobox', 'calendar'];
+
 /** `_x0020_` back to the character it stands for: how Word writes a shape's name in HTML. @param {string} s */
 const shapeName = (s) => s.replace(/_x([0-9A-Fa-f]{4})_/g, (_, hex) => xmlText(`&#x${hex};`).replace(/["&<>]/g, ' '));
 
@@ -403,7 +408,7 @@ function itemNumber(marker) {
 /** The first text of what was written here, to say where something is. @param {string} html */
 function firstText(html) {
   // eslint-disable-next-line no-control-regex -- the marks of a comment and of a narrow cell, not text
-  const texts = html.replace(/([\u0001\u0002])\d+\1/g, '').split(/<\/(?:p|h[1-6]|li|t[dh])>|<br>/).map((part) => xmlText(part.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ')).trim());
+  const texts = html.replace(/([\u0001\u0002])\d+\1/g, '').split(/<\/(?:p|h[1-6]|li|t[dh])>|<br>/).map((part) => xmlText(part.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ')).replace(/\s+/g, ' ').trim());
   return texts.find(Boolean) ?? '';
 }
 
@@ -447,7 +452,8 @@ export function cleanOfficeHtml(source, report, plain = '') {
 
   /**
    * An open element: what it wrote so far, and what it becomes once closed. `drop`: nothing inside is written.
-   * @typedef {{ tag: string, out: string, drop: boolean, close: (content: string, self: Frame) => string, marker?: string, code?: boolean, language?: string, tail?: boolean, plain?: boolean, align?: string, paragraph?: boolean, headed?: boolean, merged?: boolean }} Frame
+   * `beyond`: what a paragraph holds that Markdown has no words for, said with its text once it is whole.
+   * @typedef {{ tag: string, out: string, drop: boolean, close: (content: string, self: Frame) => string, marker?: string, code?: boolean, language?: string, tail?: boolean, plain?: boolean, align?: string, paragraph?: boolean, headed?: boolean, merged?: boolean, beyond?: Array<{ kind: import('./word-beyond.mjs').BeyondKind, name?: string }> }} Frame
    */
   /** @type {Frame} */
   const root = { tag: '', out: '', drop: false, close: (c) => c };
@@ -462,10 +468,41 @@ export function cleanOfficeHtml(source, report, plain = '') {
   const pop = () => {
     const frame = /** @type {Frame} */ (stack.pop());
     if (frame.drop) return;
+    for (const { kind, name } of frame.beyond ?? []) addBeyond((report.beyond ??= []), kind, firstText(frame.out), name);
     write(frame.close(frame.out, frame));
   };
   /** @param {string} tag @param {Frame['close']} close @param {Partial<Frame>} [more] */
   const push = (tag, close, more = {}) => stack.push({ tag, out: '', drop: top().drop, close, ...more });
+  /**
+   * Says that Markdown has no words for something here. @param {import('./word-beyond.mjs').BeyondKind} kind
+   * @param {string} [name] @param {string} [content] Its own content, for what holds paragraphs instead of being in one.
+   */
+  const sayBeyond = (kind, name, content = '') => {
+    if (top().drop) return;
+    const frame = paragraph();
+    if (frame) (frame.beyond ??= []).push({ kind, name });
+    else addBeyond((report.beyond ??= []), kind, firstText(content), name);
+  };
+  /** The fields open here, each its instruction; empty once it is said. @type {string[]} */
+  const fields = [];
+  /** What Word writes around a field's result: where it begins, its instruction, where it ends. @param {string} marks */
+  const fieldMarks = (marks) => {
+    const say = (/** @type {string} */ instruction) => {
+      const unread = unreadField(xmlText(instruction.replace(/&nbsp;/g, ' ')));
+      if (unread) sayBeyond('field', unread.name);
+    };
+    for (const token of tokens(marks)) {
+      if (token.kind === 'text' && fields.length) fields[fields.length - 1] += token.text;
+      if (token.kind !== 'open') continue;
+      const mark = /mso-element:\s*field-(begin|separator|end)/.exec(token.a.style ?? '')?.[1];
+      if (mark === 'begin') fields.push('');
+      else if (mark === 'end') say(fields.pop() ?? '');
+      else if (mark === 'separator' && fields.length) {
+        say(fields[fields.length - 1]);
+        fields[fields.length - 1] = '';
+      }
+    }
+  };
   /** Content passed on as it is. @param {string} c */
   const through = (c) => c;
   /** An inline element around its text; around nothing but spaces, the spaces. @param {string} open @param {string} close */
@@ -596,6 +633,11 @@ export function cleanOfficeHtml(source, report, plain = '') {
         drawn = true;
         continue;
       }
+      const field = app === 'word' ? /^\[if\s+supportFields\s*\]>([\s\S]*)$/.exec(token.text) : null;
+      if (field) {
+        fieldMarks(field[1]);
+        continue;
+      }
       const vml = /^\[if\s[^\]!]{0,60}\bvml\b[^\]]{0,60}\]>([\s\S]*?)(?:<!\[endif\])?$/.exec(token.text);
       if (vml && /<v:(?!shapetype\b)/.test(vml[1])) {
         drawing(vml[1]);
@@ -695,7 +737,7 @@ export function cleanOfficeHtml(source, report, plain = '') {
         // In the note itself, the number that points back to the text.
         if (!stack.some((f) => f.tag === 'note')) {
           formatted = true;
-          if (/mso-endnote-id/.test(style) && !top().drop) addBeyond((report.beyond ??= []), 'endnote', firstText(paragraph()?.out ?? ''));
+          if (/mso-endnote-id/.test(style)) sayBeyond('endnote');
           write(`<span class="md2n-note" note="${note}"></span>`);
         }
         push('a', through, { drop: true });
@@ -801,6 +843,8 @@ export function cleanOfficeHtml(source, report, plain = '') {
         const start = tag === 'ol' && /^\d{1,9}$/.test(a.start ?? '') ? ` start="${a.start}"` : '';
         push(tag, (content) => `<${tag}${start}>${content}</${tag}>`);
       }
+    } else if (tag === 'w:sdt' && CONTROLS.some((control) => a[control] === 't')) {
+      push(tag, (content) => (sayBeyond('control', undefined, content), content));
     } else push(tag, through);
   }
   while (stack.length > 1) pop();

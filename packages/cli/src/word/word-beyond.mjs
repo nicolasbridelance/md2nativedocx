@@ -30,6 +30,17 @@ const PASSED = new Set(['w:drawing', 'w:pict', 'mc:AlternateContent', 'm:oMath',
 /** Fields the reader makes something of: links, captions and their references, tables of contents. */
 const FIELDS = new Set(['HYPERLINK', 'TOC', 'SEQ', 'REF', 'PAGEREF', 'NOTEREF']);
 
+/**
+ * A field from its instruction (`DATE \\@ "yyyy"`): its name, none for a calculation (`= A1+B1`); null for one the reader
+ * makes something of, or for no instruction.
+ * @param {string} instruction @returns {{ name?: string } | null}
+ */
+export function unreadField(instruction) {
+  const name = /^\s*([A-Za-z]+)/.exec(instruction)?.[1].toUpperCase();
+  if (name === undefined) return instruction.trim() ? {} : null;
+  return FIELDS.has(name) ? null : { name };
+}
+
 const CELL = /<w:(?:gridSpan\s+w:val="(?!1")|vMerge\b|hMerge\b)/;
 const CONTROL = /<(?:w14:checkbox|w:(?:dropDownList|comboBox|date))(?=[\s/>])/;
 
@@ -60,9 +71,8 @@ function foundIn(xml) {
   const tables = [];
   const say = (/** @type {BeyondKind} */ kind, /** @type {string | undefined} */ name = undefined) => found.push({ kind, name, at: open.length ? open[open.length - 1] : texts.length });
   const field = (/** @type {string} */ instruction) => {
-    const name = /^\s*([A-Za-z]+)/.exec(instruction)?.[1].toUpperCase();
-    // `= A1+B1`, a calculation, has no name.
-    if (name === undefined ? instruction.trim() : !FIELDS.has(name)) say('field', name);
+    const unread = unreadField(instruction);
+    if (unread) say('field', unread.name);
   };
   const tag = /<(\/?)([A-Za-z][\w.-]*:[\w.-]+)([^>]*?)(\/?)>/g;
   for (let m = tag.exec(xml); m; m = tag.exec(xml)) {

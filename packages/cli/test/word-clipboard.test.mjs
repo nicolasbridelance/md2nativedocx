@@ -70,6 +70,44 @@ test('merged cells and endnotes are said, with where they are; cells of one colu
   ]);
 });
 
+// What Word 16 put on the clipboard (2026-12-31) for one field or form control a line; the styles taken out.
+const FIELDS = readFileSync(new URL('./fixtures/word-fields-clipboard.html', import.meta.url), 'utf8');
+
+test('fields and form controls are said as from a .docx, those read and plain containers are not', { skip }, async () => {
+  const { markdown, report } = await markdownFromOfficeHtml(pandocRunner('pandoc'), FIELDS);
+  assert.match(markdown, /^Field 1 is 2026 end\.$/m);
+  assert.match(markdown, /^Control 8 is ☒$/m);
+  assert.doesNotMatch(markdown, /DATE|MERGEFIELD/, 'an instruction is never text');
+  const field = (/** @type {string} */ name, /** @type {string} */ place) => ({ kind: 'field', name, places: [place], count: 1 });
+  assert.deepEqual(report.beyond?.filter((b) => b.kind === 'field'), [
+    field('DATE', 'Field 1 is 2026 end.'),
+    field('PAGE', 'Field 2 is 1 end.'),
+    { kind: 'field', places: ['Field 4 is 3 end.'], count: 1 },
+    field('NUMPAGES', 'Field 5 is 1 end.'),
+    field('MERGEFIELD', 'Field 8 is «Client» end.'),
+    field('XE', 'Field 9 is end.'),
+    field('FORMCHECKBOX', 'Legacy is'),
+    field('FORMDROPDOWN', 'Legacy list is'),
+  ]);
+  assert.deepEqual(report.beyond?.filter((b) => b.kind === 'control'), [
+    { kind: 'control', places: ['Control 8 is ☒', 'Control 4 is Red', 'Control 6 is 2026-12-30', 'Control 3 is Red'], count: 4 },
+  ]);
+});
+
+test('a field inside another, one never closed, a control around paragraphs', { skip }, async () => {
+  const mark = (/** @type {string} */ inside) => `<!--[if supportFields]>${inside}<![endif]-->`;
+  const at = (/** @type {string} */ where) => `<span style='mso-element:field-${where}'></span>`;
+  const { markdown, report } = await read(
+    `<p class=MsoNormal>${mark(`${at('begin')} IF ${at('begin')} REF a ${at('separator')}`)}x${mark(`${at('end')} = 1 "b" ${at('separator')}`)}b${mark(at('end'))}</p>` +
+      `<w:Sdt Calendar="t"><p class=MsoNormal>Today</p></w:Sdt><p class=MsoNormal>${mark(`${at('end')}${at('begin')} HYPERLINK "u" `)}last</p>`,
+  );
+  assert.match(markdown, /last\s*$/);
+  assert.deepEqual(report.beyond, [
+    { kind: 'field', name: 'IF', places: ['xb'], count: 1 },
+    { kind: 'control', places: ['Today'], count: 1 },
+  ]);
+});
+
 test("an equation is read from Word's own, not from its picture", { skip }, async () => {
   const { markdown, report } = await read(
     '<p class=MsoNormal>Soit <!--[if gte msEquation 12]><m:oMath><m:sSup><m:e><i><span><m:r>x</m:r></span></i></m:e><m:sup><i><span><m:r>2</m:r></span></i></m:sup></m:sSup></m:oMath><![endif]-->' +
