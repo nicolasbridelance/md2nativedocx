@@ -506,3 +506,141 @@ Last paragraph.
 | One more | 1     |
 |          | 2     |
 <!-- said: 1 table with merged cells, written with each cell apart -->
+
+<!-- edit: plantuml-sequence-texts-changed -->
+```plantuml
+' kept
+actor "The client" as C
+participant Shop
+C -> Shop : hello
+alt paid
+  Shop -[#red]> C : hello
+else late
+  Shop --> C : sorry
+end
+== Later ==
+note right of Shop : short
+```
+<!-- do: ["shape-text", "2: message", "hello", "goodbye"] -->
+<!-- do: ["shape-text", "1.1: block", "late", "too late"] -->
+<!-- do: ["shape-text", "2: note", "short", "brief"] -->
+<!-- do: ["shape-text", "C: participant", "client", "buyer"] -->
+<!-- do: ["shape-text", "Shop: participant", "Shop", "Store"] -->
+```plantuml
+' kept
+actor "The buyer" as C
+participant "Store" as Shop
+C -> Shop : hello
+alt paid
+  Shop -[#red]> C : goodbye
+else too late
+  Shop --> C : sorry
+end
+== Later ==
+note right of Shop : brief
+```
+
+<!-- edit: plantuml-sequence-message-deleted -->
+```plantuml
+' kept
+actor "The client" as C
+participant Shop
+C -> Shop : hello
+alt paid
+  Shop -[#red]> C : hello
+else late
+  Shop --> C : sorry
+end
+== Later ==
+note right of Shop : short
+```
+<!-- do: ["shape-delete", "3: message", "3: message arrow"] -->
+```plantuml
+' kept
+actor "The client" as C
+participant Shop
+C -> Shop : hello
+alt paid
+  Shop -[#red]> C : hello
+else late
+end
+== Later ==
+note right of Shop : short
+```
+
+<!-- edit: plantuml-class-changed -->
+```plantuml
+' kept
+class Order {
+  +id : int
+  {static} +count : int
+}
+class Line
+Order "1" *-- "many" Line : has >
+Order --> Line : counts
+```
+<!-- do: ["shape-text", "1: relation label", "has", "holds"] -->
+<!-- do: ["shape-text", "1: relation end", "many", "all"] -->
+<!-- do: ["shape-line-after", "Order: attributes", "+id : int", "+date : Date"] -->
+<!-- do: ["shape-text", "Line: class", "Line", "Row"] -->
+```plantuml
+' kept
+class Order {
+  +id : int
+  +date : Date
+  {static} +count : int
+}
+class "Row" as Line
+Order "1" *-- "all" Line : holds >
+Order --> Line : counts
+```
+
+<!-- edit: plantuml-state-changed -->
+```plantuml
+[*] --> Idle
+Idle --> Busy : start
+Busy : works
+Busy --> Idle
+Busy --> [*]
+note right of Idle
+  line one
+  line two
+end note
+```
+<!-- do: ["shape-text", "2: transition label", "start", "begin"] -->
+<!-- do: ["shape-text", "Busy: description", "works", "sleeps"] -->
+<!-- do: ["shape-text", "1: note", "two", "2"] -->
+<!-- do: ["shape-delete", "3: transition"] -->
+```plantuml
+[*] --> Idle
+Idle --> Busy : begin
+Busy : sleeps
+Busy --> [*]
+note right of Idle
+  line one
+  line 2
+end note
+```
+
+<!-- edit: plantuml-entity-changed -->
+```plantuml
+entity "The user" as U {
+  * id : number <<generated>>
+  --
+  name : text
+}
+entity Card
+U ||--o{ Card : holds
+```
+<!-- do: ["shape-text", "U: attributes", "number", "uuid"] -->
+<!-- do: ["shape-text", "U: entity", "user", "client"] -->
+<!-- do: ["shape-text", "1: relation label", "holds", "owns"] -->
+```plantuml
+entity "The client" as U {
+  * id : uuid <<generated>>
+  --
+  name : text
+}
+entity Card
+U ||--o{ Card : owns
+```

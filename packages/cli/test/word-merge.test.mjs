@@ -118,12 +118,19 @@ test('mergeWordEdits: a text of a sequence diagram changed in Word is changed in
   assert.deepEqual(await mergeWordEdits(source, await edited(source, second)), { markdown: source.replace('Alice: Bonjour', 'Alice: Coucou'), applied: 1, warnings: [], notes: [] });
 });
 
+test('mergeWordEdits: a plantuml block without @startuml takes the edits made in Word', async () => {
+  const source = '# Échange\n\n- un point\n\n  ```plantuml\n  Alice -> Bob : Bonjour\n  note right : ici\n  ```\n\nAprès le diagramme.\n';
+  const result = await mergeWordEdits(source, await edited(source, (xml) => xml.replaceAll('>Bonjour<', '>Coucou<')));
+  assert.deepEqual(result, { markdown: source.replace('Bonjour', 'Coucou'), applied: 1, warnings: [], notes: [] });
+});
+
 test('mergeWordEdits: a diagram whose change cannot be carried is kept, and said to have changed', async () => {
-  const source = '# Projet\n\nAvant le diagramme.\n\n```plantuml\n@startuml\nAlice -> Bob : Bonjour\n@enduml\n```\n\nAprès le diagramme.\n';
-  const { markdown, warnings } = await mergeWordEdits(source, await edited(source, (xml) => xml.replaceAll('Bonjour', 'Coucou')));
+  const source = '# Projet\n\nAvant le diagramme.\n\n```plantuml\n@startuml\n"Le site" -> Bob : Bonjour\n@enduml\n```\n\nAprès le diagramme.\n';
+  // A quoted name is its own id in PlantUML: nothing else names it.
+  const { markdown, warnings } = await mergeWordEdits(source, await edited(source, (xml) => xml.replaceAll('>Le site<', '>La page<')));
   assert.equal(markdown, source);
   assert.deepEqual(warnings.map((w) => w.line), [5]);
-  assert.match(warnings[0].message, /"Bonjour".*"Coucou"/);
+  assert.match(warnings[0].message, /"Le site".*"La page"/);
 });
 
 test('mergeWordEdits: an image typed in Word is escaped text; one that gets out of a code block is reported, and not read', async () => {

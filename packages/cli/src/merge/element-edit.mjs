@@ -1,13 +1,15 @@
 /**
- * The changes made in Word to a sequence, class, state or ER drawing, carried into the author's Mermaid (ADR 0015).
+ * The changes made in Word to a sequence, class, state or ER drawing, carried into the author's Mermaid or PlantUML
+ * (ADR 0015).
  *
  * Its shapes say which element each one draws (`packages/core/src/translator/shape-names.ts`), so two states of one
  * drawing are compared element by element, and a change is written where that element is in the source
- * (`element-scan.mjs`). Each edit is then checked: the source, read again by the core, must say what Word says there and
+ * (`element-scan.mjs`, `plantuml-scan.mjs`). Each edit is then checked: the source, read again by the core, must say what Word says there and
  * the same as before everywhere else. An edit that does not is undone and reported, like any change with no safe edit.
  */
 
 import { elementTexts, elementType, scanElements } from './element-scan.mjs';
+import { plantUmlReader } from './plantuml-scan.mjs';
 import { diff } from './text-merge.mjs';
 
 /**
@@ -223,7 +225,8 @@ export function saysTheSame(merged, wanted) {
       const family = Object.entries(FAMILIES).find(([, f]) => f.main === role || f.others.includes(role))?.[0];
       const name = `${(family && renumbered.get(`${family} ${key}`)) ?? key}: ${role}`;
       const own = texts.map((t) => (LISTS.has(role) ? t.split('\n').map(squashed).filter(Boolean).join('\n') : squashed(t)));
-      if (own.some(Boolean) || !/^(?:message|relation|transition)/.test(role) || role === main(role)) out.set(name, own);
+      // An arrow is one line or several, as its way round the boxes needs: a longer text elsewhere may change that.
+      if (own.some(Boolean) || !/^(?:message|relation|transition)/.test(role) || role === main(role)) out.set(name, own.some(Boolean) ? own : ['']);
     }
     return { out, texts: drawing.texts, lines: drawing.lines };
   });
@@ -325,13 +328,26 @@ function expected(texts, c, role) {
 const sameTexts = (a, b) => a.size === b.size && [...a].every(([name, text]) => squashed(b.get(name) ?? '') === squashed(text));
 
 /**
+ * How a source of one of the four types is read, in its language.
+ * @typedef {{ texts: (source: string) => Map<string, string>, scan: (source: string) => import('./element-scan.mjs').ElementScan }} Reader
+ */
+
+/** @param {string} source @param {string} language The fence's. @returns {Reader | null} */
+function readerOf(source, language) {
+  const type = elementType(source);
+  if (type) return { texts: (s) => elementTexts(s, type), scan: (s) => scanElements(s, type) };
+  return plantUmlReader(source, language);
+}
+
+/**
  * The author's diagram with what was done to its drawing in Word, or null when it is not one of the four types.
  * @param {string} source @param {ShapeText[]} was What it was drawn as. @param {ShapeText[]} is What it is now.
+ * @param {string} language `mermaid`, `plantuml` or `puml`.
  * @returns {Merged | null}
  */
-export function mergeElements(source, was, is) {
-  const type = elementType(source);
-  if (!type) return null;
+export function mergeElements(source, was, is, language) {
+  const reader = readerOf(source, language);
+  if (!reader) return null;
   const [a, b] = [byElement(was), byElement(is)];
   const changes = changesBetween(a, b);
   const number = (/** @type {Change} */ c) => (c.type === 'delete' ? Number(c.name.slice(0, c.name.indexOf(':'))) : Infinity);
@@ -340,9 +356,9 @@ export function mergeElements(source, was, is) {
   const problems = changes.filter((c) => c.type === 'other').map((c) => describe(c, a));
   let out = source;
   let applied = 0;
-  let texts = elementTexts(source, type);
+  let texts = reader.texts(source);
   for (const c of ordered) {
-    const next = c.type === 'other' ? null : attempt(out, texts, c, type, a.elements.get(c.name)?.role ?? '');
+    const next = c.type === 'other' ? null : attempt(out, texts, c, reader, a.elements.get(c.name)?.role ?? '');
     if (!next) {
       problems.push(describe(c, a));
       continue;
@@ -354,13 +370,46 @@ export function mergeElements(source, was, is) {
 }
 
 /**
+ * A text retyped in Word, with the author's line breaks: a line of the drawing that ends where the text was wrapped for
+ * its width goes on with the next, one typed in Word is a new line.
+ * @param {string} own What the source says. @param {string} was The same as drawn. @param {string} now
+ */
+function unwrapped(own, was, now) {
+  const [written, drawn, typed] = [own, was, now].map((t) => t.split('\n').map((l) => l.trim()));
+  // The author's line each drawn one belongs to.
+  /** @type {number[]} */
+  const lineOf = [];
+  let taken = '';
+  for (const line of drawn) {
+    const at = lineOf.length === 0 ? 0 : lineOf[lineOf.length - 1];
+    const whole = lineOf.length > 0 && taken === squashed(written[at] ?? '');
+    lineOf.push(whole ? at + 1 : at);
+    taken = whole ? squashed(line) : squashed(`${taken} ${line}`);
+  }
+  const hunks = diff(drawn, typed);
+  // A word cut in two to fit: which line is whose cannot be told.
+  if (!hunks || lineOf[lineOf.length - 1] !== written.length - 1 || taken !== squashed(written[written.length - 1])) {
+    return typed.join(drawn.length > written.length ? ' ' : '\n').trim();
+  }
+  /** @type {Array<number | undefined>} */
+  const typedLineOf = [];
+  let from = 0;
+  for (const h of [...hunks, { aStart: drawn.length, aEnd: drawn.length, bStart: typed.length, bEnd: typed.length }]) {
+    for (; from < h.aStart; from++) typedLineOf.push(lineOf[from]);
+    for (let i = 0; i < h.bEnd - h.bStart; i++) typedLineOf.push(h.aStart + i < h.aEnd ? lineOf[h.aStart + i] : undefined);
+    from = h.aEnd;
+  }
+  return typed.reduce((out, line, i) => (i === 0 ? line : `${out}${typedLineOf[i] !== undefined && typedLineOf[i] === typedLineOf[i - 1] ? ' ' : '\n'}${line}`), '').trim();
+}
+
+/**
  * One change made in the source, or null when it cannot be, or would change something else.
  * @param {string} source @param {Map<string, string>} texts What it says. @param {Exclude<Change, { type: 'other' }>} c
- * @param {import('./element-scan.mjs').ElementType} type @param {string} role
+ * @param {Reader} reader @param {string} role
  * @returns {{ source: string, texts: Map<string, string> } | null}
  */
-function attempt(source, texts, c, type, role) {
-  const scan = scanElements(source, type);
+function attempt(source, texts, c, reader, role) {
+  const scan = reader.scan(source);
   /** @type {Edit[] | null} */
   let edits = null;
   let wanted = c;
@@ -378,9 +427,7 @@ function attempt(source, texts, c, type, role) {
       edits = listEdits(source, list, before, now);
     } else {
       const place = scan.places.get(c.name);
-      // A line that ends where Word's text was wrapped for its width is no line break; one typed there is.
-      const wrapped = c.was.split('\n').length > own.split('\n').length;
-      const now = c.now.split('\n').map((l) => l.trim()).join(wrapped ? ' ' : '\n').trim();
+      const now = unwrapped(own, c.was, c.now);
       if (squashed(now) === squashed(own) && now.split('\n').length === own.split('\n').length) return null;
       wanted = { ...c, now };
       const edit = now ? place?.write(now) : place?.drop;
@@ -389,6 +436,6 @@ function attempt(source, texts, c, type, role) {
   }
   if (!edits) return null;
   const after = edited(source, edits);
-  const read = elementTexts(after, type);
+  const read = reader.texts(after);
   return sameTexts(expected(texts, wanted, role), read) ? { source: after, texts: read } : null;
 }

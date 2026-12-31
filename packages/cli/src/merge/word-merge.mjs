@@ -408,7 +408,7 @@ export async function mergeWordEdits(original, edited, options = {}) {
     const indent = /^[ \t>]*/.exec(fence.close)?.[0] ?? '';
     const lines = fence.body.split('\n');
     const prefixed = indent !== '' && lines.every((l) => l === '' || l.startsWith(indent));
-    const merged = mergeDiagram(prefixed ? lines.map((l) => l.slice(indent.length)).join('\n') : fence.body, base.drawings[entry.key], theirs.drawings[j]);
+    const merged = mergeDiagram(prefixed ? lines.map((l) => l.slice(indent.length)).join('\n') : fence.body, base.drawings[entry.key], theirs.drawings[j], fence.language);
     const body = prefixed ? merged.source.split('\n').map((l) => (l === '' ? l : indent + l)).join('\n') : merged.source;
     entry.text = `${fence.open}${body}${fence.close}`;
     entry.problems = merged.problems;

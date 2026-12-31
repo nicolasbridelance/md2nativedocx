@@ -362,11 +362,12 @@ function editLabels(source, base, theirs, changes) {
  * The author's diagram with what was done to it in Word.
  * @param {string} source The author's source, without its fence or the fence's indentation.
  * @param {Drawing} base What it was drawn as. @param {Drawing} theirs What it is now.
+ * @param {string} [language] The fence's: `mermaid`, `plantuml` or `puml`.
  * @returns {Merged}
  */
-export function mergeDiagram(source, base, theirs) {
+export function mergeDiagram(source, base, theirs, language = 'mermaid') {
   if (base.kind === theirs.kind && base.shapes && theirs.shapes) {
-    const merged = mergeElements(source, base.shapes, theirs.shapes);
+    const merged = mergeElements(source, base.shapes, theirs.shapes, language);
     if (merged) return merged;
     return { source, applied: 0, problems: drawingChanges(base, theirs) };
   }

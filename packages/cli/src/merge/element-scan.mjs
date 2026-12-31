@@ -39,18 +39,36 @@ export function elementType(source) {
 }
 
 /**
- * What each element says, by shape name, as the core reads it; a line's is the two ends it joins. A participant's two
- * heads are one element.
- * @param {string} source @param {ElementType} type @returns {Map<string, string>}
+ * A diagram as the core reads it, Mermaid or PlantUML: one AST for a type, whatever the language.
+ * @typedef {{ type: 'sequence', ast: ReturnType<typeof parseSequence>['ast'] }
+ *   | { type: 'class', ast: ReturnType<typeof parseClassDiagram>['ast'] }
+ *   | { type: 'state', ast: ReturnType<typeof parseStateDiagram>['ast'] }
+ *   | { type: 'er', ast: ReturnType<typeof parseErDiagram>['ast'] }} Parsed
  */
+
+/** What each element of a Mermaid source says. @param {string} source @param {ElementType} type */
 export function elementTexts(source, type) {
+  if (type === 'sequence') return textsOf({ type, ast: parseSequence(source).ast });
+  if (type === 'class') return textsOf({ type, ast: parseClassDiagram(source).ast });
+  if (type === 'state') return textsOf({ type, ast: parseStateDiagram(source).ast });
+  return textsOf({ type, ast: parseErDiagram(source).ast });
+}
+
+/**
+ * What each element says, by shape name, as the core reads it; a line's is the two ends it joins. A participant's two
+ * heads are one element. What no shape says but an edit must not move is there too, under names no shape has: the order
+ * of the columns, the composite a state is in.
+ * @param {Parsed} parsed @returns {Map<string, string>}
+ */
+export function textsOf(parsed) {
   /** @type {Map<string, string>} */
   const texts = new Map();
   const put = (/** @type {string | number} */ key, /** @type {string} */ role, /** @type {string | undefined} */ text) => {
     if (text !== undefined && text !== '') texts.set(`${String(key).replace(/\s+/g, ' ').trim()}: ${role}`, text);
   };
-  if (type === 'sequence') {
-    const { ast } = parseSequence(source);
+  if (parsed.type === 'sequence') {
+    const { ast } = parsed;
+    texts.set('columns', ast.participants.map((p) => p.id).join('\n'));
     put(1, 'title', ast.title);
     for (const p of ast.participants) put(p.id, 'participant', p.label);
     (ast.boxes ?? []).filter((b) => b.participants.length > 0).forEach((b, i) => put(i + 1, 'participant group', b.label));
@@ -61,8 +79,10 @@ export function elementTexts(source, type) {
       if (item.type === 'message') {
         put(++messages, 'message arrow', `${item.from} ${item.to} ${item.head} ${item.dashed} ${item.activate} ${item.deactivate}`);
         put(messages, 'message', item.text);
-      } else if (item.type === 'note') put(++notes, 'note', item.text);
-      else if (item.type === 'blockStart') {
+      } else if (item.type === 'note') {
+        put(++notes, 'note', item.text);
+        put(notes, 'note line', `${item.placement} ${item.actors.join(' ')}`);
+      } else if (item.type === 'blockStart') {
         open.push({ index: ++blocks, dividers: 0 });
         put(blocks, 'block kind', item.kind);
         put(blocks, 'block', item.label);
@@ -71,8 +91,8 @@ export function elementTexts(source, type) {
         if (top) put(`${top.index}.${++top.dividers}`, 'block', item.label);
       } else if (item.type === 'blockEnd') open.pop();
     }
-  } else if (type === 'class') {
-    const { ast } = parseClassDiagram(source);
+  } else if (parsed.type === 'class') {
+    const { ast } = parsed;
     const members = (/** @type {typeof ast.classes[number]['methods']} */ list) => list.map((m) => `${m.visibility ?? ''}${m.text}`).join('\n');
     for (const c of ast.classes) {
       put(c.id, 'class', c.label);
@@ -89,16 +109,24 @@ export function elementTexts(source, type) {
       put(i + 1, 'relation start', r.fromCardinality);
       put(i + 1, 'relation end', r.toCardinality);
     });
-  } else if (type === 'state') {
-    const { ast } = parseStateDiagram(source);
-    for (const s of ast.states) if (s.kind === 'normal') put(s.id, 'state', s.label);
-    (ast.notes ?? []).forEach((n, i) => put(i + 1, 'note', n.lines.join('\n')));
+  } else if (parsed.type === 'state') {
+    const { ast } = parsed;
+    for (const s of ast.states) {
+      if (s.kind !== 'normal') continue;
+      put(s.id, 'state', s.label);
+      put(s.id, 'description', s.description?.join('\n'));
+      if (s.parent !== undefined) texts.set(`${s.id} is in`, s.parent);
+    }
+    (ast.notes ?? []).forEach((n, i) => {
+      put(i + 1, 'note', n.lines.join('\n'));
+      put(i + 1, 'note line', `${n.side} ${n.for}`);
+    });
     ast.transitions.forEach((t, i) => {
       put(i + 1, 'transition', `${t.from} ${t.to}`);
       put(i + 1, 'transition label', t.label);
     });
   } else {
-    const { ast } = parseErDiagram(source);
+    const { ast } = parsed;
     for (const e of ast.entities) {
       put(e.id, 'entity', e.label ?? e.id);
       put(e.id, 'attributes', e.attributes.map((a) => [a.keys.join(','), a.type, a.name].filter(Boolean).join(' ')).join('\n'));

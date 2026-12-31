@@ -209,16 +209,16 @@ test('docxToMarkdown: an arrow attached to nothing in Word is said, a kept text 
 });
 
 test('docxToMarkdown: a change its kept text cannot take is said, and a part not in the expected form is set aside', async () => {
-  const { document } = await convert('```plantuml\n@startuml\nAlice -> Bob : Hello\n@enduml\n```\n\n```mermaid\nflowchart LR\n  A[One] --> B[Two]\n```\n');
+  const { document } = await convert('```plantuml\n@startuml\n"Web site" -> Bob : Hello\n@enduml\n```\n\n```mermaid\nflowchart LR\n  A[One] --> B[Two]\n```\n');
   const docx = new Uint8Array(document);
   const entries = await readDocxEntries(docx, { inflate: zlibInflater });
   const items = [...entries.keys()].filter((n) => /^customXml\/item\d+\.xml$/.test(n));
   assert.equal(items.length, 2);
-  const changed = await withPart(docx, 'word/document.xml', (xml) => xml.replace('>Hello<', '>Good morning<'));
+  const changed = await withPart(docx, 'word/document.xml', (xml) => xml.replaceAll('>Web site<', '>Page<'));
   const one = await docxToMarkdown(changed);
-  assert.match(one.markdown, /Alice -> Bob : Hello\n/);
+  assert.match(one.markdown, /"Web site" -> Bob : Hello\n/);
   assert.equal(one.warnings.length, 1);
-  assert.match(one.warnings[0], /changed in Word in a way its kept text cannot take .*Good morning.*written without that change/);
+  assert.match(one.warnings[0], /changed in Word in a way its kept text cannot take .*Page.*written without that change/);
 
   // An id out of form: the part is dropped, with a warning, and its diagram read from the drawing.
   const flowchartItem = items.find((n) => new TextDecoder().decode(entries.get(n)).includes('flowchart'));
