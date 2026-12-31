@@ -26,8 +26,8 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
       Word et d'autres logiciels, dont des fichiers piégés) : une matrice alignée à droite revient centrée ; une tâche à cocher suivie
       d'un second paragraphe se coupe en deux ; un commentaire dans un commentaire perd ses marques ; les caractères Wingdings ne sont
       lus que par Pandoc 3.15, et `w:ruby` seulement en `Base(ji)`. Tout est dit par `--check`.
-- [ ] **Étiquettes des figures et tableaux** (`#fig:p1`) : refaites au retour d'après les mots de la légende. Les garder dans le `.docx`, comme la
-      source des diagrammes, sans qu'aucun texte du Markdown n'entre tel quel dans le XML.
+- [x] **Étiquettes des figures et tableaux** (`#fig:p1`) : gardées dans le `.docx` depuis le 2026-12-31, en hexadécimal dans le nom de signets
+      masqués (`crossrefs.lua`, `word-crossrefs.mjs`) ; aucun texte du Markdown n’entre tel quel dans le XML.
 - [ ] **Fusion : identité stable** pour séquence, classes, états et ER : faite pour Mermaid le 2026-12-29 (`merge/element-edit.mjs`,
       `merge/element-scan.mjs`), et essayée dans le vrai Word (`edits.md`). Reste : la même chose pour PlantUML (signalé par élément, pas reporté) ;
       les éléments ajoutés dans Word (boîte, flèche), et une classe, un état ou une entité supprimés, signalés seulement.

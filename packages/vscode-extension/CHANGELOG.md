@@ -5,6 +5,10 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Fixed
+- **Figure and table labels come back from Word as you wrote them**: `{#fig:p1}` stays `fig:p1`, and so do its references, instead of a
+  label made from the caption's words. A `.docx` made by an earlier version still gets one made from them.
+
 ## [0.44.0] — 2026-12-31
 
 ### Added

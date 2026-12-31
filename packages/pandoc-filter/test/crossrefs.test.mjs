@@ -63,8 +63,25 @@ test('a labelled figure and table get Word caption fields, in the document langu
 
 test('the caption number sits in the two hidden bookmarks the references point to', () => {
   const { xml } = convert(FIGURE_AND_TABLE);
-  assert.match(xml, /<w:bookmarkStart w:id="\d+" w:name="_Ref_md2n_1"\/><w:r>(?:<w:rPr><w:lang [^>]*\/><\/w:rPr>)?<w:t xml:space="preserve">Figure <\/w:t><\/w:r><w:bookmarkStart w:id="\d+" w:name="_Ref_md2n_1_n"\/>/);
-  assert.match(xml, /SEQ Figure[\s\S]*?<w:bookmarkEnd w:id="\d+"\/><w:bookmarkEnd w:id="\d+"\/>/);
+  assert.match(xml, /<w:bookmarkStart w:id="\d+" w:name="_Ref_md2n_1"\/><w:bookmarkStart w:id="\d+" w:name="_md2nName_1_0_[0-9a-f]+"\/><w:r>(?:<w:rPr><w:lang [^>]*\/><\/w:rPr>)?<w:t xml:space="preserve">Figure <\/w:t><\/w:r><w:bookmarkStart w:id="\d+" w:name="_Ref_md2n_1_n"\/>/);
+  assert.match(xml, /SEQ Figure[\s\S]*?(?:<w:bookmarkEnd w:id="\d+"\/>){3}/);
+});
+
+test('the label is kept as hexadecimal digits in the names of hidden bookmarks, 40 characters at most, or not at all', () => {
+  const named = (/** @type {string} */ id) => [...convert(`![Un chat](cat.png){#${id}}\n`).xml.matchAll(/w:name="(_md2nName_[^"]*)"/g)].map((m) => m[1]);
+  const text = (/** @type {string[]} */ names) => Buffer.from(names.map((n) => n.split('_')[4]).join(''), 'hex').toString('utf8');
+  assert.deepEqual(named('fig:chat'), ['_md2nName_1_0_6669673a63686174']);
+  assert.equal(text(named('Fig-a')), 'fig-a', 'the separator is kept, the capital means nothing');
+  const long = `fig:${'é'.repeat(40)}`;
+  assert.equal(text(named(long)), long);
+  assert.equal(named(long).length, 8);
+  for (const name of named(long)) assert.match(name, /^_md2nName_1_\d_[0-9a-f]+$/);
+  assert.ok(named(long).every((name) => name.length <= 40));
+  assert.deepEqual(named(`fig:${'a'.repeat(107)}`), [], 'more than ten parts');
+  const { xml } = convert(FIGURE_AND_TABLE);
+  const ids = [...xml.matchAll(/<w:bookmarkStart w:id="(\d+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.deepEqual([...xml.matchAll(/<w:bookmarkEnd w:id="(\d+)"/g)].map((m) => m[1]).sort(), ids.sort());
 });
 
 test('references: lower case in running text, capitalised with @Fig, number alone with [-@fig]', () => {

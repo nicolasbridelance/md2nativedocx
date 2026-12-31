@@ -10,9 +10,10 @@
  *
  * What Pandoc then gives of a `.docx` this project wrote: a caption opens with a hidden bookmark, `_Ref_md2n_N`, its
  * text "Figure 2 : …" (the word and the separator in the document's language), and each reference is a link to
- * that bookmark (`_Ref_md2n_N_n` for the number alone). The labels written in the Markdown are not in the
- * `.docx` (bookmark names are counters, so that no label from the Markdown ever enters Word's XML), so new
- * ones are made from the caption's first words, `fig:flux-validation`, or its number when it has none.
+ * that bookmark (`_Ref_md2n_N_n` for the number alone). The label written in the Markdown is in the names of other hidden
+ * bookmarks around the same words, as the hexadecimal digits of its bytes ({@link keptLabels}). Without them (a document
+ * made before 2026-12-31, a bookmark lost in another editor), one is made from the caption's first words,
+ * `fig:flux-validation`, or its number when it has none.
  *
  * A picture that comes back (`word-pictures.mjs`) takes its caption too: `![Caption](x.png){#fig:x width=5cm}`.
  *
@@ -26,6 +27,10 @@ import { lonePicture, pictureAttributes } from './word-pictures.mjs';
 
 const BOOKMARK = /^_Ref_md2n_(\d+)(_n)?$/;
 const LINK = /^#_Ref_md2n_(\d+)(_n)?$/;
+/** A label `{#…}` and `@…` both read whole: letters, digits and `_`, with single `:`, `.` or `-` between them. */
+const LABEL = /^(?:fig|tbl)[:-][\p{L}\p{N}_]+(?:[:.-][\p{L}\p{N}_]+)*$/u;
+/** `fig:x` and `fig-x` are one label for crossrefs.lua. */
+const labelKey = (/** @type {string} */ label) => `${label.slice(0, 3)}:${label.slice(4)}`;
 /** Words left out of a label: articles and prepositions of the languages crossrefs.lua writes, and digits. */
 const STOP_WORDS = new Set(
   'the of and for with from into on in to by a an le la les de des du un une et au aux par pour sur dans avec en der die das und von mit fur im el los las del y con para por'.split(' '),
@@ -80,10 +85,12 @@ function withReferencesAsLinks(xml) {
 
 /**
  * `document.xml` (or one section of it, `word-read-cache.mjs`) ready for Pandoc to keep the captions' bookmarks:
- * references as links, and a last paragraph linking to every caption.
- * @param {string} xml
+ * references as links, and a last paragraph linking to every caption. The bookmarks of the labels, which
+ * {@link keptLabels} reads, go: Pandoc knows bookmarks that start together by the name of the first, whichever Word wrote first.
+ * @param {string} document
  */
-export function withCaptionLinks(xml) {
+export function withCaptionLinks(document) {
+  const xml = withoutLabelBookmarks(document);
   const names = [...new Set([...xml.matchAll(/<w:bookmarkStart\b[^>]*\bw:name="(_Ref_md2n_\d+)"/g)].map((m) => m[1]))];
   const linked = withReferencesAsLinks(xml);
   const at = linked.lastIndexOf('</w:body>');
@@ -119,6 +126,55 @@ export function tableCaptionNumbers(xml) {
   return numbers;
 }
 
+/**
+ * The labels crossrefs.lua kept, by their caption's bookmark number: `_md2nName_<n>_<part>_<hexadecimal digits>`, in the
+ * paragraph of the caption (pasted from two documents, two captions may have had one number). The name of a bookmark is
+ * anyone's to write: only a label both `{#…}` and `@…` can hold is taken, and one label names one caption.
+ * @param {string} xml `document.xml`.
+ * @returns {Map<string, string>}
+ */
+export function keptLabels(xml) {
+  /** @type {Map<string, string>} */
+  const labels = new Map();
+  if (!xml.includes('_md2nName_')) return labels;
+  const taken = new Set();
+  for (const [paragraph] of xml.matchAll(/<w:p(?:\s[^>]*)?>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g)) {
+    const index = /\bw:name="_Ref_md2n_(\d+)"/.exec(paragraph)?.[1];
+    if (index === undefined || labels.has(index)) continue;
+    const parts = [...paragraph.matchAll(/\bw:name="_md2nName_(\d+)_(\d)_((?:[0-9a-f]{2}){1,11})"/g)].filter((m) => m[1] === index).sort((a, b) => Number(a[2]) - Number(b[2]));
+    // A part missing, or there twice: not the label that was written.
+    if (parts.length === 0 || parts.some((m, i) => Number(m[2]) !== i)) continue;
+    const label = utf8(parts.map((m) => m[3]).join(''));
+    if (label === null || !LABEL.test(label) || taken.has(labelKey(label))) continue;
+    taken.add(labelKey(label));
+    labels.set(index, label);
+  }
+  return labels;
+}
+
+/** @param {string} xml */
+function withoutLabelBookmarks(xml) {
+  /** @type {Set<string>} */
+  const own = new Set();
+  if (!xml.includes('_md2nName_')) return xml;
+  return xml.replace(/<w:bookmark(Start|End)\s[^>]*>/g, (tag, kind) => {
+    const id = /\sw:id="([^"]*)"/.exec(tag)?.[1] ?? '';
+    if (kind === 'End') return own.delete(id) ? '' : tag;
+    if (!/\sw:name="_md2nName_/.test(tag)) return tag;
+    own.add(id);
+    return '';
+  });
+}
+
+/** @param {string} hex @returns {string | null} `null` when the bytes are not UTF-8. */
+function utf8(hex) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(Uint8Array.from(hex.match(/../g) ?? [], (byte) => parseInt(byte, 16)));
+  } catch {
+    return null; // not a label: the caption's words make one
+  }
+}
+
 /** @param {Node | undefined} el */
 const isBlank = (el) => el?.t === 'Space' || el?.t === 'SoftBreak' || el?.t === 'LineBreak';
 /** @param {Node} el */
@@ -152,7 +208,7 @@ function plainText(inlines) {
 
 /**
  * A label for a caption: its first three meaningful words, ASCII, or the number when there are none.
- * @param {string} kind @param {Node[]} text @param {string} number @param {Set<string>} taken
+ * @param {string} kind @param {Node[]} text @param {string} number @param {Set<string>} taken As {@link labelKey} gives them.
  */
 function labelFor(kind, text, number, taken) {
   const words = plainText(text)
@@ -178,9 +234,10 @@ function labelFor(kind, text, number, taken) {
  * @param {boolean} [byIndex] Labels made from the caption's bookmark (`fig:md2n-3`), not from its words: the same
  *   in two readings of one document, its captions retouched or not (the merge, ADR 0015).
  * @param {ReadonlySet<string>} [overTables] {@link tableCaptionNumbers}.
+ * @param {ReadonlyMap<string, string>} [kept] {@link keptLabels}. Not used with `byIndex`.
  * @returns {unknown}
  */
-export function withCrossReferences(ast, created, render, byIndex = false, overTables = new Set()) {
+export function withCrossReferences(ast, created, render, byIndex = false, overTables = new Set(), kept = new Map()) {
   /** @type {Map<string, { label: string }>} */
   const targets = new Map();
   /** @type {Array<{ block: Node, label: string, text: Node[] }>} */
@@ -189,7 +246,16 @@ export function withCrossReferences(ast, created, render, byIndex = false, overT
   const tableCaptions = [];
   /** @type {Array<{ block: Node, picture: Node, label: string, text: Node[] }>} */
   const pictureCaptions = [];
-  const taken = new Set();
+  // Every kept label first: none made from a caption's words may be one of them.
+  const taken = new Set([...kept.values()].map(labelKey));
+  /** @param {'fig' | 'tbl'} kind @param {{ index: string, text: Node[] }} caption @param {Node[]} inlines The whole caption. */
+  const nameOf = (kind, { index, text }, inlines) => {
+    if (byIndex) return `${kind}:md2n-${index}`;
+    const label = kept.get(index);
+    // A caption moved in Word from a figure to a table, or the other way round, needs a label of its new kind.
+    if (label?.startsWith(kind)) return label;
+    return labelFor(kind, text, String(plainText(inlines).match(/\d+/)?.[0] ?? index), taken);
+  };
 
   // 1. Captions with a home: a paragraph right after a diagram block or a picture, a table's own caption.
   /** @param {unknown} n */
@@ -201,8 +267,7 @@ export function withCrossReferences(ast, created, render, byIndex = false, overT
         if ((el?.t === 'Para' || el?.t === 'Plain') && before && (created.has(before) || lonePicture(before))) {
           const caption = parseCaption(el.c);
           if (caption) {
-            const number = String(plainText(el.c).match(/\d+/)?.[0] ?? caption.index);
-            const label = byIndex ? `fig:md2n-${caption.index}` : labelFor('fig', caption.text, number, taken);
+            const label = nameOf('fig', caption, el.c);
             targets.set(caption.index, { label });
             const picture = lonePicture(before);
             if (picture) pictureCaptions.push({ block: before, picture, label, text: caption.text });
@@ -224,8 +289,7 @@ export function withCrossReferences(ast, created, render, byIndex = false, overT
             }
           }
           if (caption) {
-            const number = String(plainText(written.c).match(/\d+/)?.[0] ?? caption.index);
-            const label = byIndex ? `tbl:md2n-${caption.index}` : labelFor('tbl', caption.text, number, taken);
+            const label = nameOf('tbl', caption, written.c);
             targets.set(caption.index, { label });
             tableCaptions.push({ table: el, label, text: caption.text });
           }

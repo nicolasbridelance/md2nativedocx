@@ -40,8 +40,5 @@
  },
  "documents/medium-report": {
   "reason": "Written another way: the definitions of a definition list come back with an empty line above each."
- },
- "added-by-md2nativedocx/figure-label-of-its-own": {
-  "reason": "The label is not in the .docx (no label from the Markdown enters Word's XML): a new one is made from the caption's words, and every reference follows it."
  }
 }

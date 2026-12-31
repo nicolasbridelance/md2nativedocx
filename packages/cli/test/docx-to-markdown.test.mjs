@@ -355,12 +355,12 @@ test('docxToMarkdown: captions come back with their label, cited or not, whateve
   const { document } = await convert(source);
   const { markdown, warnings } = await docxToMarkdown(document);
   assert.deepEqual(warnings, []);
-  assert.match(markdown, /^```\{\.mermaid #fig:order-flow caption="Order flow"\}$/m);
+  assert.match(markdown, /^```\{\.mermaid #fig:flow caption="Order flow"\}$/m);
   assert.match(markdown, /^See @tbl:costs, @Tbl:costs and \[-@tbl:costs\]\.$/m);
   assert.match(markdown, /^: Costs \{#tbl:costs\}$/m);
-  assert.match(markdown, /^: Never cited \{#tbl:never-cited\}$/m);
+  assert.match(markdown, /^: Never cited \{#tbl:other\}$/m);
   assert.equal(markdown.match(/Costs|Never cited/g)?.length, 2, markdown);
-  assert.doesNotMatch(markdown, /md2n-keep|_Ref_md2n|Table \d/);
+  assert.doesNotMatch(markdown, /md2n-keep|_Ref_md2n|_md2nName|Table \d/);
 });
 
 test('docxToMarkdown: the table of contents Word has not filled yet leaves nothing, its title included', async () => {

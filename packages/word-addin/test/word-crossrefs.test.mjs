@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tableCaptionNumbers, withCaptionLinks, withCrossReferences, withoutCaptionLinks } from '../../cli/src/word/word-crossrefs.mjs';
+import { keptLabels, tableCaptionNumbers, withCaptionLinks, withCrossReferences, withoutCaptionLinks } from '../../cli/src/word/word-crossrefs.mjs';
 
 const str = (c) => ({ t: 'Str', c });
 const sp = { t: 'Space' };
@@ -63,6 +63,41 @@ test('labels: no meaningful word gives the number, a second identical caption a 
   const d = { t: 'CodeBlock', c: [['', ['mermaid'], []], 'y'] };
   withCrossReferences({ blocks: [c, { t: 'Para', c: caption(1, 'Figure', 1, str('Flux')) }, d, { t: 'Para', c: caption(2, 'Figure', 2, str('Flux')) }] }, new Set([c, d]), (x) => x.map(() => ''));
   assert.deepEqual([c.c[0][0], d.c[0][0]], ['fig:flux', 'fig:flux-2']);
+});
+
+/** A caption's paragraph with its label kept, in parts of 11 bytes. */
+const labelled = (/** @type {number} */ n, /** @type {string | Buffer} */ label, name = n) => {
+  const hex = Buffer.from(label).toString('hex').match(/.{1,22}/g) ?? [];
+  return `<w:p>${hex.map((h, i) => `<w:bookmarkStart w:id="${i}" w:name="_md2nName_${name}_${i}_${h}"/>`).join('')}<w:bookmarkStart w:id="99" w:name="_Ref_md2n_${n}"/></w:p>`;
+};
+
+test('keptLabels: the labels as written, long and accented ones included', () => {
+  const xml = labelled(1, 'fig:p1') + labelled(2, 'tbl-données_de.la-mesure:2026') + labelled(3, 'fig:流程');
+  assert.deepEqual([...keptLabels(xml)], [['1', 'fig:p1'], ['2', 'tbl-données_de.la-mesure:2026'], ['3', 'fig:流程']]);
+});
+
+test('withCaptionLinks: the bookmarks of the labels go, both ends, and no other', () => {
+  const start = (/** @type {number} */ id, /** @type {string} */ name) => `<w:bookmarkStart w:id="${id}" w:name="${name}"/>`;
+  const end = (/** @type {number} */ id) => `<w:bookmarkEnd w:id="${id}"/>`;
+  const xml = withCaptionLinks(bodyOf(`<w:p>${start(1, '_md2nName_1_0_6669673a61')}${start(2, '_Ref_md2n_1')}${end(1)}${end(2)}</w:p>`));
+  assert.ok(xml.includes(`<w:p>${start(2, '_Ref_md2n_1')}${end(2)}</w:p>`), xml);
+  assert.doesNotMatch(xml, /_md2nName/);
+});
+
+test('keptLabels: a name that could not be a label, or not whole, is left', () => {
+  for (const label of ['fig:a} <img src=x>', 'fig:a"b', 'fig:a b', 'fig:a\nb', 'fig:', 'fig:a--b', 'fig:a.', 'sec:a', '\ufefffig:a', Buffer.from([0x66, 0x69, 0x67, 0x3a, 0xff])]) {
+    assert.equal(keptLabels(labelled(1, label)).size, 0, String(label));
+  }
+  assert.equal(keptLabels(labelled(1, 'fig:a', 2)).size, 0, 'the label of another caption');
+  assert.equal(keptLabels(labelled(1, 'fig:a-long-label-indeed').replace('_1_1_', '_1_2_')).size, 0, 'a part missing');
+  assert.deepEqual([...keptLabels(labelled(1, 'fig:a') + labelled(2, 'fig-a'))], [['1', 'fig:a']], 'one label, one caption');
+});
+
+test('a kept label is used as it is, and one made from the words of a caption is never the same', () => {
+  const [a, b, c] = ['x', 'y', 'z'].map((source) => ({ t: 'CodeBlock', c: [['', ['mermaid'], []], source] }));
+  const ast = { blocks: [a, { t: 'Para', c: caption(1, 'Figure', 1, str('Flux')) }, b, { t: 'Para', c: caption(2, 'Figure', 2, str('Autre')) }, c, { t: 'Para', c: caption(3, 'Figure', 3, str('Autre')) }] };
+  withCrossReferences(ast, new Set([a, b, c]), (x) => x.map(() => ''), false, new Set(), new Map([['2', 'fig-flux'], ['3', 'tbl:data']]));
+  assert.deepEqual([a, b, c].map((block) => block.c[0][0]), ['fig:flux-2', 'fig-flux', 'fig:autre'], 'a label of the other kind is not used');
 });
 
 const run = (/** @type {string} */ inner) => `<w:r w:rsidR="00A1"><w:rPr><w:b/></w:rPr>${inner}</w:r>`;

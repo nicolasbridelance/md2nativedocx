@@ -70,6 +70,15 @@ flowchart LR
 
 See @fig:p1.
 
+<!-- case: table-label-of-its-own -->
+| A | B |
+|---|---|
+| 1 | 2 |
+
+: The results of the first measurement {#tbl-données_2026-first-measurement}
+
+See @tbl-données_2026-first-measurement.
+
 <!-- case: table-caption-numbered -->
 | A | B |
 |---|---|

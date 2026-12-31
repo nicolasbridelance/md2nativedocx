@@ -36,8 +36,16 @@
 -- Security (AGENTS.md rule 2): document text (captions, labels) goes through Pandoc's writer, except in the
 -- cached lists of figures and tables, where each caption is reduced to plain text and escaped before it enters
 -- the XML. The other raw XML here is fixed text, numbers, bookmark names built from a counter, and labels from the
--- constant table below, escaped all the same. A label (`fig:cat`) never enters the XML; it is only a key. Rule 3: the
--- references are fields to a bookmark or a sequence inside the document, never a link out of it.
+-- constant table below, escaped all the same. A label (`fig:cat`) enters the XML only as the hexadecimal digits of its
+-- bytes (below). Rule 3: the references are fields to a bookmark or a sequence inside the document, never a link out of it.
+--
+-- The label itself is kept in a .docx, for the way back to Markdown, in the name of more hidden bookmarks around the
+-- caption's word and number. Read by packages/cli/src/word/word-crossrefs.mjs (keep the two in step):
+--
+--   _md2nName_<n>_<part>_<hexadecimal digits>
+--
+-- `<n>` is the caption's number in `_Ref_md2n_<n>`, `<part>` counts from 0: a bookmark's name holds 40 characters at
+-- most, so a label longer than 11 bytes takes several. One longer than ten parts is not kept.
 
 local DIAGRAM_LANGUAGES = { mermaid = true, plantuml = true, puml = true }
 local FIGURE_CLASS = 'md2n-figure'
@@ -148,9 +156,15 @@ local is_odt = FORMAT == 'odt' or FORMAT == 'opendocument'
 
 -- Pandoc's own bookmark ids are small counters; these start far above them.
 local BOOKMARK_ID_BASE = 900000
+-- Those of the kept labels, ten a caption: apart from these and from codeblocks.lua's (600000 to 800000 and up).
+local LABEL_ID_BASE = 500000
+local LABEL_PART_BYTES = 11
+local LABEL_PARTS_MAX = 10
+-- The captions whose labels have a place in that range of ids, and in 40 characters.
+local LABEL_CAPTIONS_MAX = 9999
 
 local words
-local targets -- key → { kind, number, index, text }
+local targets -- key → { kind, number, index, id, text }
 local counters
 local target_count
 local missing -- labels already reported as missing
@@ -198,7 +212,8 @@ local function collect(doc)
   doc:walk({
     traverse = 'topdown',
     Block = function(block)
-      local kind, key = parse_label(block_label(block))
+      local id = block_label(block)
+      local kind, key = parse_label(id)
       if not kind then return nil end
       if (kind == 'tbl') ~= (block.t == 'Table') then
         warn('label ' .. key .. ' is on a ' .. (block.t == 'Table' and 'table' or 'figure') .. ': ignored')
@@ -210,7 +225,7 @@ local function collect(doc)
       end
       counters[kind] = counters[kind] + 1
       target_count = target_count + 1
-      targets[key] = { kind = kind, number = counters[kind], index = target_count }
+      targets[key] = { kind = kind, number = counters[kind], index = target_count, id = kind .. id:sub(4) }
     end,
   })
 end
@@ -237,6 +252,21 @@ local function bookmark_name(target, number_only)
   return '_Ref_md2n_' .. target.index .. (number_only and '_n' or '')
 end
 
+-- The two ends of the bookmarks that keep a caption's label, empty when it is too long.
+local function label_bookmarks(target)
+  local id = target.id
+  local parts = math.ceil(#id / LABEL_PART_BYTES)
+  if parts > LABEL_PARTS_MAX or target.index > LABEL_CAPTIONS_MAX then return '', '' end
+  local starts, ends = {}, {}
+  for part = 0, parts - 1 do
+    local digits = id:sub(part * LABEL_PART_BYTES + 1, (part + 1) * LABEL_PART_BYTES):gsub('.', function(c) return string.format('%02x', c:byte()) end)
+    local bookmark_id = LABEL_ID_BASE + LABEL_PARTS_MAX * target.index + part
+    starts[#starts + 1] = '<w:bookmarkStart w:id="' .. bookmark_id .. '" w:name="_md2nName_' .. target.index .. '_' .. part .. '_' .. digits .. '"/>'
+    ends[#ends + 1] = '<w:bookmarkEnd w:id="' .. bookmark_id .. '"/>'
+  end
+  return table.concat(starts), table.concat(ends)
+end
+
 local function odf_ref_name(target)
   return 'md2nRef' .. target.index
 end
@@ -248,14 +278,16 @@ local function caption_prefix(target)
   if is_docx and not plain then
     local full, digits = bookmark_name(target, false), bookmark_name(target, true)
     local full_id, digits_id = BOOKMARK_ID_BASE + 2 * target.index, BOOKMARK_ID_BASE + 2 * target.index + 1
+    local label_starts, label_ends = label_bookmarks(target)
     -- The word as text, not raw XML, so that Pandoc's plain-text forms of the caption (a table's `w:tblCaption`,
     -- read by accessibility tools) keep it.
     return pandoc.Inlines({
-      raw('<w:bookmarkStart w:id="' .. full_id .. '" w:name="' .. full .. '"/>'),
+      -- `_Ref_md2n_` first: Pandoc knows bookmarks that start together by the name of the first.
+      raw('<w:bookmarkStart w:id="' .. full_id .. '" w:name="' .. full .. '"/>' .. label_starts),
       pandoc.Str(label .. ' '),
       raw('<w:bookmarkStart w:id="' .. digits_id .. '" w:name="' .. digits .. '"/>' ..
         docx_field('SEQ ' .. label .. ' \\* ARABIC', number) ..
-        '<w:bookmarkEnd w:id="' .. digits_id .. '"/><w:bookmarkEnd w:id="' .. full_id .. '"/>'),
+        '<w:bookmarkEnd w:id="' .. digits_id .. '"/>' .. label_ends .. '<w:bookmarkEnd w:id="' .. full_id .. '"/>'),
       pandoc.Str(words.sep),
     })
   end

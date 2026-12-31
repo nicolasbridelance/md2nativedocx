@@ -64,7 +64,7 @@ import { withCriticMarkup } from './word-critic.mjs';
 import { withCalloutMarkers, withCallouts } from './word-callouts.mjs';
 import { withCodeLanguages, withCodeMarkers } from './word-code.mjs';
 import { withNesting, withNestingMarkers } from './word-nesting.mjs';
-import { tableCaptionNumbers, withCaptionLinks, withCrossReferences, withoutCaptionLinks } from './word-crossrefs.mjs';
+import { keptLabels, tableCaptionNumbers, withCaptionLinks, withCrossReferences, withoutCaptionLinks } from './word-crossrefs.mjs';
 import { pictureTargets, withoutSvgTwins, withPictureCaptions } from './word-pictures.mjs';
 import { mermaidFromSmartArt } from './word-smartart.mjs';
 import { mermaidFromChart } from './word-chart.mjs';
@@ -841,7 +841,8 @@ export function markdownFromWord(convert, flatOpc, options = {}) {
     const md = convert({ from: 'json', to: 'gfm-raw_html', wrap: 'none' }, JSON.stringify(doc)).stdout;
     return md.replace(/\r\n/g, '\n').trimEnd().split('\n\n');
   };
-  const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, typeof main?.data === 'string' ? tableCaptionNumbers(main.data) : undefined);
+  const mainXml = typeof main?.data === 'string' ? main.data : '';
+  const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, tableCaptionNumbers(mainXml), keptLabels(mainXml));
   // Lists made tight last: the pass copies the AST, and the fences above find their blocks by identity.
   const ast = /** @type {{ meta: Record<string, unknown>, blocks: unknown[] }} */ (
     withInlineMarks(withDollarMath(withTightLists(withRawFences(withSingleLineCells(withTableCaptions(withPageBreaks(numbered, pagePrefix), listPrefix), report, options.merge)))))
