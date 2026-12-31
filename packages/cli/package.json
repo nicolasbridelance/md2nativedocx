@@ -72,7 +72,7 @@
     "@md2nativedocx/core": "0.19.0",
     "@md2nativedocx/pandoc-filter": "0.27.2",
     "@md2nativedocx/pptx": "0.15.2",
-    "adm-zip": "^0.6.3"
+    "adm-zip": "^0.7.2"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
