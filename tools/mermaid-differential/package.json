@@ -9,7 +9,7 @@
     "report": "node differential.mjs --report"
   },
   "dependencies": {
-    "jsdom": "29.1.1",
+    "jsdom": "31.3.0",
     "mermaid": "12.3.0"
   }
 }
