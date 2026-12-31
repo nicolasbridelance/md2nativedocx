@@ -6,7 +6,8 @@ import AdmZip from 'adm-zip';
 import { convert, docxToMarkdown } from '@md2nativedocx/cli';
 import { checkDocx } from '../src/checkDocx.mjs';
 import { pandocRunner } from '../src/docxToMarkdown.mjs';
-import { differencesOf, treeOf } from '../src/sameDocument.mjs';
+import { treeReader } from '../src/markdownTree.mjs';
+import { differencesOf } from '../src/sameDocument.mjs';
 import { withAnchors } from '../src/word/word-anchors.mjs';
 import { withDollarMath } from '../src/word/word-math.mjs';
 import { withSingleLineCells } from '../src/word/word-table-cells.mjs';
@@ -79,8 +80,8 @@ test('the zero-width space Pandoc puts after an equation is not text', () => {
 });
 
 test('the same document: what is set aside, and what is not', () => {
-  const pandoc = pandocRunner(pandocBin);
-  const same = (a, b) => differencesOf(treeOf(pandoc, a), treeOf(pandoc, b)).length === 0;
+  const tree = treeReader(pandocRunner(pandocBin));
+  const same = (a, b) => differencesOf(tree(a), tree(b)).length === 0;
   assert.ok(same('L\'Avare "a"...', 'L’Avare “a”…'));
   assert.ok(same('**a\\\nb**', '**a**\\\n**b**'));
   assert.ok(same('- a\n\n&nbsp;\n\n1. b', '- a\n\n1. b'));

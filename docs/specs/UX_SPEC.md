@@ -387,6 +387,10 @@ le curseur (D11) : le pendant de l'aperçu Markdown de VS Code, dans l'autre sen
      et du clic droit prend la sélection) et « Enregistrer en .md… », la même commande que dans le menu
      Fichier .md du ruban (décidés le 2026-12-06). « Enregistrer » reste visible quand le document est trop
      grand pour le direct : c'est justement ce que l'indication propose alors.
+     Sous le Markdown, un lien « Vérifier ce que Markdown garde » (2026-12-31, ADR 0023) : la carte dit si tout le contenu et
+     la structure du document reviendraient de Markdown, et sinon ses notes, ouvertes, disent quoi et où. Un lien et non un
+     troisième bouton : c'est une question, rien n'est écrit. Les images n'y comptent pas (Markdown les montre), mais une note
+     dit que le volet n'écrit pas leurs fichiers.
 
   Les deux zones se distinguent d'un coup d'œil, à la manière des volets de Word (décision du 2026-12-06) :
   un filet les sépare, leur titre a un cran de plus que le texte (Fluent « Subtitle 2 » : 16 px, semi-gras,
@@ -470,6 +474,7 @@ la confirmation** :
 | Copier en Markdown (lot 2) | Copie… | Copié |
 | Couper en Markdown (lot 2) | (comme Copier) | Coupé |
 | Enregistrer en .md (lot 2) | Enregistrement… | Enregistré |
+| Vérifier ce que Markdown garde | Vérification… | (le verdict, en une phrase) |
 
 À corriger dans le volet actuel : « Conversion… » puis « Insertion dans le document… » cassent la
 règle. Ils deviennent « Collage… ».

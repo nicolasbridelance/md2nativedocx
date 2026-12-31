@@ -79,6 +79,8 @@
   "command.pasteWordAsMarkdown.title": "将 Office 内容粘贴为 Markdown",
   "command.mergeWordEdits.title": "将 Word 中的修改合并到原始 Markdown",
   "command.mergeWordEdits.shortTitle": "合并到 Markdown",
+  "command.checkWordDocument.title": "检查 Markdown 能保留 Word 文档的哪些内容",
+  "command.checkWordDocument.shortTitle": "检查 Markdown 兼容性",
   "command.exportBlockDocx.title": "将此图表导出为 Word",
   "command.exportBlockPdf.title": "将此图表导出为 PDF",
   "command.exportBlockPptx.title": "将此图表导出为 PowerPoint",

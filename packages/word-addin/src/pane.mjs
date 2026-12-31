@@ -51,7 +51,7 @@ import { withDestinationStyles } from './destination-styles.mjs';
 import { documentLanguage } from './destination-language.mjs';
 import { drawingExtentFromPageSetup, drawingExtentInCell } from './page-extent.mjs';
 import { ICON_STYLES, SMARTART_STYLES, THEMES, DEFAULTS, loadSettings, saveSettings } from './settings.mjs';
-import { markdownFileName, savedLine, summary, textFor, wayBackNotes } from './pane-text.mjs';
+import { checkResult, markdownFileName, savedLine, summary, textFor, wayBackNotes } from './pane-text.mjs';
 import { lineOfParagraph, mapParagraphs, paragraphOfLine } from './live-map.mjs';
 import { exactLine, lineDelta, literalLines, splicedLine } from './live-edit.mjs';
 import { feedbackIssueUrl } from '../../web/src/feedback-report.mjs';
@@ -156,7 +156,7 @@ worker.onmessage = (event) => {
     pending.clear();
   } else if (m.type === 'progress') {
     if (m.step === 'diagrams' && m.total && waiting) showCard('busy', t.progress(t.verbs[waiting].busy, m.done, m.total), { progress: m.done / m.total });
-  } else if (m.type === 'done' || m.type === 'markdown' || m.type === 'diagram' || m.type === 'diagram-source' || m.type === 'failed') {
+  } else if (m.type === 'done' || m.type === 'markdown' || m.type === 'diagram' || m.type === 'diagram-source' || m.type === 'word-check' || m.type === 'failed') {
     const job = pending.get(m.id);
     if (!job) return;
     pending.delete(m.id);
@@ -446,10 +446,11 @@ function showCard(state, text, extra = {}) {
   if (shown === 'diagram' && state !== 'idle') $('card').scrollIntoView({ block: 'nearest' });
 }
 
-/** @param {string[]} notes */
-function showNotes(notes) {
+/** @param {string[]} notes @param {boolean} [open] Shown at once: they are what the person asked for. */
+function showNotes(notes, open = false) {
   $('notes-list').replaceChildren(...notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
   $('notes-summary').textContent = t.notes(notes.length);
+  /** @type {HTMLDetailsElement} */ ($('notes')).open = open;
   $('notes').hidden = notes.length === 0;
 }
 
@@ -519,8 +520,8 @@ const mib = (n) => Math.round(n / (1024 * 1024));
  * @param {RefusalError} error
  */
 function showRefusal(error) {
-  // Save as .md reads the whole document, Copy and Cut the selection: each card names what it read.
-  const whole = wayBack === 'save';
+  // Save as .md and the check read the whole document, Copy and Cut the selection: each card names what it read.
+  const whole = wayBack === 'save' || wayBack === 'check';
   if (error.refusal === 'size' && error.canOverride) {
     return showCard('info', (whole ? t.docTooLarge : t.tooLarge)(mib(error.size)), { actions: [{ label: t.convertAnyway, run: () => void runWayBack(true) }] });
   }
@@ -565,7 +566,7 @@ function feedbackFacts(action, facts) {
     ...facts,
     surface: /** @type {const} */ ('word-addin'),
     action,
-    format: action === 'copy' || action === 'cut' || action === 'save' ? /** @type {const} */ ('md') : /** @type {const} */ ('docx'),
+    format: action === 'copy' || action === 'cut' || action === 'save' || action === 'check' ? /** @type {const} */ ('md') : /** @type {const} */ ('docx'),
     versions: { ...BUILD_INFO, pandoc: engine.version ?? 'not ready' },
     environment: `Word ${diag?.version ?? '?'} (${diag?.platform ?? '?'}), add-in ${ADDIN_VERSION}, ${navigator.userAgent}`,
   };
@@ -601,7 +602,7 @@ let diagrams = null;
 function setBusy(value) {
   busy = value;
   // Every way to start another action, so none looks clickable while it would do nothing.
-  for (const id of ['entry', 'file-input', 'live-copy', 'live-save', 'diagram-edit', 'remove-sources']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
+  for (const id of ['entry', 'file-input', 'live-copy', 'live-save', 'live-check', 'diagram-edit', 'remove-sources']) /** @type {HTMLButtonElement} */ ($(id)).disabled = value;
   for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('input[name="file-mode"]'))) input.disabled = value;
   diagrams?.refreshButton();
   if (value) return;
@@ -767,12 +768,12 @@ function pointToEntry() {
 /**
  * The last Word → Markdown command: Copy as Markdown, Cut as Markdown, or Save as .md from the ".md file"
  * menu. Its card's buttons ("Convert anyway", the click Word asks for) run it again.
- * @type {'copy' | 'cut' | 'save'}
+ * @type {'copy' | 'cut' | 'save' | 'check'}
  */
 let wayBack = 'copy';
 
 /** "Convert anyway" above the size asked about, and the card's button when the clipboard needs a click. */
-const runWayBack = (allowLarge = false) => (wayBack === 'save' ? saveAsMarkdown(allowLarge) : copyAsMarkdown(allowLarge));
+const runWayBack = (allowLarge = false) => (wayBack === 'save' ? saveAsMarkdown(allowLarge) : wayBack === 'check' ? checkDocument(allowLarge) : copyAsMarkdown(allowLarge));
 
 /**
  * Copy (or Cut) as Markdown (UX_SPEC §2.13, lot 2 brought forward; ADR 0014): the selection taken now,
@@ -873,6 +874,37 @@ async function saveAsMarkdown(allowLarge = false) {
     await writeMarkdownFile(result.markdown, name);
   } catch (err) {
     showFailure(err, 'save', () => void saveAsMarkdown(allowLarge));
+  } finally {
+    waiting = null;
+    setBusy(false);
+  }
+}
+
+/**
+ * Says whether Markdown keeps all of the document (ADR 0023 §C), as the command line's `--check` does of a file, and
+ * otherwise what it does not and where. Nothing is written.
+ * @param {boolean} [allowLarge] The person chose "Convert anyway" above the size asked about.
+ */
+async function checkDocument(allowLarge = false) {
+  if (busy) return;
+  placeResult('to-md');
+  setBusy(true);
+  waiting = 'check';
+  $('notes').hidden = true;
+  showFeedback(null);
+  showCard('busy', t.verbs.check.busy);
+  try {
+    const flatOpc = await documentOoxml();
+    const check = await ask({ type: 'check-word', flatOpc, allowLarge, sourceParts: await sourcePartsXml(), textLanguage: documentLanguage(flatOpc) });
+    if (check.empty) {
+      showCard('info', t.live.empty);
+      return;
+    }
+    const { kept, message, notes } = checkResult(t, check);
+    showCard(kept ? 'ok' : 'info', message);
+    showNotes(notes, true);
+  } catch (err) {
+    showFailure(err, 'check', () => void checkDocument(allowLarge));
   } finally {
     waiting = null;
     setBusy(false);
@@ -1091,7 +1123,7 @@ function placeResult(where) {
 
 /**
  * Sets the last Word → Markdown command, for the card's buttons that run it again.
- * @param {'copy' | 'cut' | 'save'} mode
+ * @param {'copy' | 'cut' | 'save' | 'check'} mode
  */
 function setWayBack(mode) {
   wayBack = mode;
@@ -1598,6 +1630,8 @@ function followDocument() {
   // Save as .md, as the ribbon's: the click is the gesture the save dialog needs.
   $('live-save-label').textContent = t.verbs.save.button;
   $('live-save').addEventListener('click', () => { setWayBack('save'); void saveAsMarkdown(); });
+  $('live-check').textContent = t.verbs.check.button;
+  $('live-check').addEventListener('click', () => { setWayBack('check'); unpinLive(); void checkDocument(); });
   $('live-text').addEventListener('click', (event) => void goToLine(event));
 }
 

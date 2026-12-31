@@ -12,6 +12,8 @@
  * For the add-in's diagram editor: `{ type: 'draw-diagram', id, source, options }`, answered by `diagram` (its preview,
  * `html`, or why it is not drawn, `error`), and `{ type: 'read-diagram', id, flatOpc, kept }`, answered by
  * `diagram-source` (word-diagram.mjs).
+ * `{ type: 'check-word', id, flatOpc, allowLarge, sourceParts, textLanguage }`, answered by `word-check`: whether Markdown
+ * gives back all of the document (word-check.mjs, ADR 0023).
  * `{ type: 'clipboard-to-markdown', id, html, plain }` for what Word, Excel or PowerPoint put on the clipboard (word-clipboard.mjs, ADR 0014 §D).
  * `{ type: 'preview', id, mode, markdown, options, known }` for the live preview (live-preview.mjs), answered by `preview`
  * or `preview-failed`: drawn once the engine runs, never a reason to start it.
@@ -24,12 +26,13 @@
 import { startPandoc } from './pandoc-wasm.mjs';
 import { createConverter } from './engine.mjs';
 import { createPreviewer } from './preview-engine.mjs';
+import { checkWord } from './word-check.mjs';
 import { keptDrawer, readDiagram, rememberingDrawer } from './word-diagram.mjs';
 import { markdownFromWord, WordContentRefusedError, WordContentTooLargeError } from '../../cli/src/word/word-markdown.mjs';
 import { markdownFromOfficeHtml } from '../../cli/src/word/word-clipboard.mjs';
 import { flatOpcFromDocx, streamInflater, WordFileRefusedError, WordFileTooLargeError } from '../../cli/src/word/docx-file.mjs';
 import { namedPictures } from '../../cli/src/word/word-pictures.mjs';
-import { keptDiagramSources } from '../../cli/src/word/kept-diagrams.mjs';
+import { keptDiagramSources, reportKept } from '../../cli/src/word/kept-diagrams.mjs';
 import { assertDrawioFileSize } from '../../cli/src/drawioMarkdown.mjs';
 import { pictureAddresses } from './pictures.mjs';
 import { PANDOC_RELEASE } from './pandoc-release.mjs';
@@ -144,7 +147,7 @@ async function loadWasm() {
   return bytes;
 }
 
-/** @type {Promise<{ convert: ReturnType<typeof createConverter>, preview: ReturnType<typeof createPreviewer>, pandoc: Awaited<ReturnType<typeof startPandoc>> }> | null} */
+/** @type {Promise<{ convert: ReturnType<typeof createConverter>, preview: ReturnType<typeof createPreviewer>, pandoc: Awaited<ReturnType<typeof startPandoc>>, filters: Record<string, string> }> | null} */
 let converter = null;
 
 async function startEngine() {
@@ -188,6 +191,7 @@ async function startEngine() {
     convert: createConverter(pandoc, { referenceDocx, referenceOdt, odtTemplate, calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter, codeFilter, pageBreaksFilter, referencePptx, deckFilter, deckMediaFilter }),
     preview: createPreviewer(pandoc, { calloutsFilter, crossrefsFilter, criticFilter, citationsFilter, equationsFilter, pageBreaksFilter }),
     pandoc,
+    filters: { 'criticmarkup.lua': criticFilter, 'equations.lua': equationsFilter, 'crossrefs.lua': crossrefsFilter },
   };
 }
 
@@ -299,6 +303,15 @@ self.onmessage = (event) => {
         post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusalOf(err) });
       }
     });
+  } else if (message?.type === 'check-word') {
+    const { id, flatOpc, allowLarge, sourceParts, textLanguage } = message;
+    queue = queue.then(async () => {
+      try {
+        post({ type: 'word-check', id, ...(await checkWord(await ensureEngine(), String(flatOpc), { allowLarge: allowLarge === true, sourceParts, textLanguage })) });
+      } catch (err) {
+        post({ type: 'failed', id, message: err instanceof Error ? err.message : String(err), ...refusalOf(err) });
+      }
+    });
   } else if (message?.type === 'draw-diagram') {
     const { id, source, options } = message;
     queue = queue.then(async () => {
@@ -363,20 +376,6 @@ self.onmessage = (event) => {
     });
   }
 };
-
-/**
- * Adds to a way back's report what became of the diagram texts the document keeps (ADR 0018).
- * @param {import('../../cli/src/word/word-markdown.mjs').WordMarkdownReport} report
- * @param {import('../../cli/src/word/kept-diagrams.mjs').KeptDiagrams} kept
- */
-function reportKept(report, kept) {
-  report.looseEnds += kept.looseEnds;
-  Object.assign(report, {
-    ...(kept.applied ? { keptChanges: kept.applied } : {}),
-    ...(kept.notCarried.length ? { keptNotCarried: kept.notCarried.length } : {}),
-    ...(kept.setAside ? { keptSetAside: kept.setAside } : {}),
-  });
-}
 
 /**
  * What the page needs to say why ADR 0014 refused something and, for a size the person may accept, to offer

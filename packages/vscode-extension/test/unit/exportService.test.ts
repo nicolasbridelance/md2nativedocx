@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { BrowserMissingError, originalMarkdownFor, resolveOutputPath, resolveBlockForCursor, exportDiagramFile, exportDocument, exportBlock } from '../../src/exportService';
+import { BrowserMissingError, checkWordDocument, originalMarkdownFor, resolveOutputPath, resolveBlockForCursor, exportDiagramFile, exportDocument, exportBlock } from '../../src/exportService';
 
 test('resolveOutputPath defaults to the source file\'s own directory (zero-config)', () => {
   const out = resolveOutputPath('/home/user/reports/rapport.md', 'rapport', '');
@@ -324,4 +324,13 @@ test('originalMarkdownFor: the Markdown of the same name, or the start of a time
   assert.equal(originalMarkdownFor('/d/notes de mars 2026-12-12 21-19.docx', files), 'notes de mars.md');
   assert.equal(originalMarkdownFor('/d/plan.docx', files), 'plan.qmd');
   assert.equal(originalMarkdownFor('/d/notebook.docx', files), undefined);
+});
+
+test('checkWordDocument: nothing for a document Markdown keeps whole, a line a thing otherwise, an error for no document', async () => {
+  const fixtures = join(process.cwd(), '..', 'cli', 'test', 'fixtures');
+  assert.deepEqual(await checkWordDocument(join(fixtures, 'word-plain.docx')), []);
+  const found = await checkWordDocument(join(fixtures, 'word-beyond.docx'));
+  assert.equal(found.length, 5);
+  assert.ok(found.includes('1 form control (check box, list or date), written as the text it shows now: “Safety shoes worn: ☐”'), found.join('\n'));
+  await assert.rejects(checkWordDocument(join(fixtures, 'word-clipboard.html')));
 });

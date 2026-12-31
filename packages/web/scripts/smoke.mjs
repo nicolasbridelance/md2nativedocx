@@ -8,6 +8,7 @@ import { startPandoc } from '../src/pandoc-wasm.mjs';
 import { PANDOC_RELEASE } from '../src/pandoc-release.mjs';
 import { createConverter } from '../src/engine.mjs';
 import { createPreviewer } from '../src/preview-engine.mjs';
+import { checkWord } from '../src/word-check.mjs';
 import { keptDrawer, readDiagram, rememberingDrawer } from '../src/word-diagram.mjs';
 import { pictureAddresses } from '../src/pictures.mjs';
 import { openZip } from '../src/zip.mjs';
@@ -392,6 +393,17 @@ for (const reading of ['first', 'next']) {
   console.log(`smoke: ${reading} live reading in ${Math.round(performance.now() - started)} ms`);
   if (live.markdown !== keptBack.markdown || live.report.keptSources !== 2) fail(`live Markdown, ${reading} reading:\n${live.markdown}`);
 }
+// The add-in's check of the open document (ADR 0023): what `--check` says of the same files (packages/cli/test/check-docx.test.mjs).
+const engine = { convert, pandoc, filters: { 'criticmarkup.lua': filters.criticFilter, 'equations.lua': filters.equationsFilter, 'crossrefs.lua': filters.crossrefsFilter } };
+const wordFile = (/** @type {string} */ name) => flatOpcFromDocx(readFileSync(here(`../../cli/test/fixtures/${name}.docx`)), { inflate: streamInflater });
+for (const [name, content, options] of /** @type {const} */ ([['a document of this project', withoutParts, liveParts], ['a document of Word', await wordFile('word-plain'), {}]])) {
+  const started = performance.now();
+  const check = await checkWord(engine, content, options);
+  console.log(`smoke: ${name} checked in ${Math.round(performance.now() - started)} ms`);
+  if (check.empty || check.differs || check.authorsLost || check.lost.beyond?.length || check.lost.drawings || check.lost.images) fail(`${name} does not conform: ${JSON.stringify(check)}`);
+}
+const beyond = await checkWord(engine, await wordFile('word-beyond'));
+if (beyond.lost.beyond?.map((b) => b.kind).sort().join() !== 'control,endnote,field,merged' || beyond.lost.drawings !== 1 || beyond.differs) fail(`the check of word-beyond.docx: ${JSON.stringify(beyond)}`);
 const alone = previewer.diagram(FLOW);
 if (alone.error || !alone.html.includes('<svg')) fail(`diagram preview: ${alone.error}`);
 if (!previewer.diagram('not a diagram').empty || alone.empty) fail('diagram preview: a source the core cannot draw not told from one it can');

@@ -466,8 +466,9 @@ fichier » du site, réglage « Garder le texte des diagrammes » d'Obsidian.
 **Savoir avant de convertir :** `md2nativedocx rapport.docx --check` dit si Markdown peut rendre tout le contenu et la structure du
 document, et sinon ce qu'il ne peut pas, et où : cellules fusionnées, case à cocher, note de fin, champ de date, zone de texte…
 La mise en forme (polices, couleurs, marges) ne compte pas : elle appartient au modèle Word. Rien n'est écrit. Code de sortie : 0 si
-le document est conforme, 1 sinon, 2 s'il n'a pas pu être vérifié. Le site, VS Code et le volet Word le disent aussi, une fois la
-conversion faite.
+le document est conforme, 1 sinon, 2 s'il n'a pas pu être vérifié. Dans VS Code : clic droit sur le `.docx`,
+**Vérifier ce que Markdown garde d'un document Word**. Dans Word : le lien **Vérifier ce que Markdown garde**, en bas du volet, pour le
+document ouvert. Le site le dit aussi, une fois la conversion faite.
 
 Un document qui fait plus de 50 Mo une fois décompressé demande `--allow-large-input` ; au-delà de 200 Mo, il est refusé.
 

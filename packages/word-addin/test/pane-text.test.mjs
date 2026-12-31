@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PANE_TEXTS, markdownFileName, savedLine, summary, textFor, wayBackNotes } from '../src/pane-text.mjs';
+import { PANE_TEXTS, checkResult, markdownFileName, savedLine, summary, textFor, wayBackNotes } from '../src/pane-text.mjs';
 
 /** A value's shape: its keys, and theirs for nested objects, functions and arrays (with their length) as such. */
 const shape = (value) =>
@@ -40,6 +40,22 @@ test('summary: each language’s own punctuation and plurals', () => {
   assert.equal(ru.notes(12), '12 примечаний');
   assert.equal(summary(textFor('de-DE'), 'open', { ...none, chart: 2 }, 2), 'In einem neuen Dokument geöffnet: 2 Diagramme (2 Word-Diagramme).');
   assert.equal(summary(textFor('es-ES'), 'insert', { ...none, shapes: 1, code: 1 }, 2), 'Insertado: 2 diagramas (1 como formas, 1 dejado como código).');
+});
+
+test('the check of a document: a verdict, one note per point, pictures told apart', () => {
+  const lost = { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0, revisions: 0, comments: 0 };
+  const nothing = { empty: false, lost, differs: null, authorsLost: 0, pictures: 0 };
+  for (const t of Object.values(PANE_TEXTS)) {
+    assert.deepEqual(checkResult(t, nothing), { kept: true, message: t.check.kept, notes: [] }, t.lang);
+    assert.deepEqual(checkResult(t, { ...nothing, pictures: 2 }), { kept: true, message: t.check.kept, notes: [t.check.pictures(2)] }, t.lang);
+    const some = checkResult(t, { ...nothing, lost: { ...lost, beyond: [{ kind: 'control', places: ['Done ☐'], count: 1 }] }, differs: { before: 'a'.repeat(500), after: '' }, authorsLost: 2 });
+    assert.equal(some.kept, false, t.lang);
+    assert.match(some.message, /3/, t.lang);
+    assert.equal(some.notes.length, 3, t.lang);
+    assert.match(some.notes[0], /Done ☐/, t.lang);
+    assert.ok(some.notes[1].includes(`${'a'.repeat(160)}…`) && some.notes[1].includes(t.check.nothing) && !some.notes[1].includes('a'.repeat(161)), t.lang);
+    assert.match(some.notes[2], /2/, t.lang);
+  }
 });
 
 test('copy as Markdown: "Copied." alone, then one note per kind of thing not kept as it was', () => {

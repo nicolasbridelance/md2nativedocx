@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import AdmZip from 'adm-zip';
 import { convert, docxToMarkdown } from '@md2nativedocx/cli';
 import { checkDocx } from '../src/checkDocx.mjs';
+import { roundTrip } from '../src/word/conformance.mjs';
 import { beyondLine, beyondMarkdown } from '../src/word/word-beyond.mjs';
 
 const path = (/** @type {string} */ name) => fileURLToPath(new URL(name, import.meta.url));
@@ -82,4 +83,13 @@ test('the command line: 0 it conforms, 1 it does not, 2 it could not be checked'
   assert.equal(bad.status, 1, bad.stderr);
   assert.match(bad.stdout, /^word-beyond\.docx: 5 thing\(s\)[^\n]*\n- 1 endnote/);
   for (const args of [['missing.docx', '--check'], ['word-clipboard.html', '--check'], ['--check'], ['word-plain.docx', '--check', '--toc']]) assert.equal(run(...args).status, 2, args.join(' '));
+});
+
+test('where the text parts: the lines that differ, a blank line shown as one', async () => {
+  const parts = async (/** @type {string} */ before, /** @type {string} */ after) =>
+    (await roundTrip({ markdown: before, flatOpc: '', hasRevisions: false }, { again: async () => ({ markdown: after, flatOpc: '' }), tree: (text) => ({ meta: {}, blocks: [text] }) })).differs;
+  assert.deepEqual(await parts('a\n\nb\n\nc\n', 'a\n\nB\n\nc\n'), { before: 'b', after: 'B' });
+  assert.deepEqual(await parts('a\n\nb\n', 'a\n'), { before: 'b', after: '' });
+  assert.deepEqual(await parts('```\nint a;\n\n```\n', '```\nint a;\n```\n'), { before: 'int a; / ¶ / ```', after: 'int a; / ```' });
+  assert.equal(await parts('a\n', 'a\n'), null);
 });

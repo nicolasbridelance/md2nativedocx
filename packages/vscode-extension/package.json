@@ -197,6 +197,12 @@
         "category": "md2nativedocx"
       },
       {
+        "command": "md2nativedocx.checkWordDocument",
+        "title": "%command.checkWordDocument.title%",
+        "shortTitle": "%command.checkWordDocument.shortTitle%",
+        "category": "md2nativedocx"
+      },
+      {
         "command": "md2nativedocx.enableSetting",
         "title": "%command.enableSetting.title%",
         "category": "md2nativedocx"
@@ -351,6 +357,11 @@
         },
         {
           "command": "md2nativedocx.mergeWordEdits",
+          "when": "resourceExtname == .docx",
+          "group": "7_modification"
+        },
+        {
+          "command": "md2nativedocx.checkWordDocument",
           "when": "resourceExtname == .docx",
           "group": "7_modification"
         },

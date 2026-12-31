@@ -546,13 +546,33 @@ export function originalMarkdownFor(docxPath: string, siblings: readonly string[
     .sort((a, b) => stem(b).length - stem(a).length)[0];
 }
 
-/** One run of the CLI on a `.docx`, a Markdown on its standard output included. */
-function runWordCli(args: string[], cwd: string, env: NodeJS.ProcessEnv, output: string): Promise<{ stdout: string; stderr: string }> {
+/**
+ * Whether Markdown gives back all of a `.docx`, by the real CLI (`--check`, ADR 0023 §C): what it does not, one line
+ * each, none when it does. Nothing is written.
+ */
+export async function checkWordDocument(sourcePath: string, options: { pandocBin?: string; allowLarge?: boolean } = {}): Promise<string[]> {
+  const env: NodeJS.ProcessEnv = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
+  if (options.pandocBin) env.MD2NATIVEDOCX_PANDOC_BIN = options.pandocBin;
+  const args = [resolveCliBin(), sourcePath, '--check', ...(options.allowLarge ? ['--allow-large-input'] : [])];
+  // Exit code 1 is an answer; so is Node's for a crash, which has no such first line.
+  const { stdout } = await runWordCli(args, dirname(sourcePath), env, sourcePath, (code, out) => code === 1 && out.startsWith(`${basename(sourcePath)}: `));
+  return stdout.split(/\r?\n/).slice(1).filter((line) => line.startsWith('- ')).map((line) => line.slice(2));
+}
+
+/** One run of the CLI on a `.docx`, a Markdown on its standard output included; `answers`: an exit code that is no failure. */
+function runWordCli(
+  args: string[],
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+  output: string,
+  answers: (code: unknown, stdout: string) => boolean = () => false,
+): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     execFile(process.execPath, args, { cwd, encoding: 'utf8', env, maxBuffer: 256 * 1024 * 1024 }, (err, stdoutRaw, stderrRaw) => {
       const text = String(stderrRaw ?? '');
-      if (!err) {
-        resolve({ stdout: String(stdoutRaw ?? ''), stderr: text });
+      const stdout = String(stdoutRaw ?? '');
+      if (!err || answers(err.code, stdout)) {
+        resolve({ stdout, stderr: text });
         return;
       }
       if (text.includes('--allow-large-input')) {

@@ -153,6 +153,10 @@ that was left alone in Word stays as you wrote it, Mermaid sources included. Wha
 listed with its line (**View details**). If you know a document will come back, turn off
 `md2nativedocx.smartArt.enabled` before exporting it: a flowchart drawn as shapes keeps its ids, where SmartArt only has its texts.
 
+To know beforehand, choose **Check What Markdown Keeps of a Word Document**: it says whether Markdown can give back
+all of its content and structure, and otherwise what it cannot, and where (merged cells, a check box, a date field…).
+Fonts, colours and margins do not count: they belong to Word. Nothing is written.
+
 For a passage only, copy it in Word and choose **Paste from Office as Markdown** in your `.md` (right-click →
 *md2nativedocx*, the Command Palette, or the button VS Code shows after a paste): headings, lists, tables, notes,
 equations, tracked changes and flowcharts drawn as shapes come as Markdown. Ctrl+V keeps pasting plain text. To have

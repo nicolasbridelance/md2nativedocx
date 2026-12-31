@@ -65,8 +65,8 @@ const pandocBin = process.env.MD2NATIVEDOCX_PANDOC_PATH || 'pandoc';
 
 if (!isMainThread) {
   const cli = (/** @type {string} */ file) => import(pathToFileURL(join(root, 'packages', 'cli', 'src', file)).href);
-  const [{ convert }, { docxToMarkdown, reportLines, pandocRunner }, { treeOf, differencesOf }, { checkDocx }] = await Promise.all(['convert.mjs', 'docxToMarkdown.mjs', 'sameDocument.mjs', 'checkDocx.mjs'].map(cli));
-  const pandoc = pandocRunner(pandocBin);
+  const [{ convert }, { docxToMarkdown, reportLines, pandocRunner }, { differencesOf }, { treeReader }, { checkDocx }] = await Promise.all(['convert.mjs', 'docxToMarkdown.mjs', 'sameDocument.mjs', 'markdownTree.mjs', 'checkDocx.mjs'].map(cli));
+  const tree = treeReader(pandocRunner(pandocBin));
   parentPort?.on('message', async (/** @type {Job} */ { id, markdown, text = markdown, write, read, check, folder }) => {
     try {
       const converted = read ? undefined : await convert(text, { pandocBin, cwd: folder });
@@ -88,7 +88,7 @@ if (!isMainThread) {
         toMarkdown: [...warnings, ...reportLines(report, folder !== undefined).warnings],
       };
       const exact = after.trimEnd() === markdown.trimEnd();
-      const differences = exact ? [] : differencesOf(treeOf(pandoc, markdown), treeOf(pandoc, after));
+      const differences = exact ? [] : differencesOf(tree(markdown), tree(after));
       parentPort?.postMessage({ id, status: exact ? 'exact' : differences.length ? 'changed' : 'same', after, differences, said });
     } catch (err) {
       parentPort?.postMessage({ id, error: err instanceof Error ? err.message : String(err) });

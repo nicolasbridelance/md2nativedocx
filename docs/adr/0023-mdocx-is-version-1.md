@@ -45,7 +45,8 @@ toujours, il n'est simplement plus conforme, et la personne sait où.
 
 Une commande de la CLI, `--check`, dit si un `.docx` est conforme et sinon liste les passages qui ne le sont pas. Conforme
 veut dire : le lecteur n'a rien rencontré qu'il ne connaisse, rien laissé de côté, et le Markdown obtenu, converti puis relu,
-se redonne lui-même. Elle ne modifie rien. Le volet Word et VS Code pourront l'appeler ensuite.
+se redonne lui-même. Elle ne modifie rien. Depuis le 2026-12-31, VS Code l'appelle, et le volet Word dit la même chose du
+document ouvert, par le même jugement (`packages/cli/src/word/conformance.mjs`).
 
 ### D. La preuve
 

@@ -1,27 +1,28 @@
 /**
  * Whether two Markdown texts are the same document (ADR 0023 §A): the one definition, for the round-trip test
- * (`scripts/test-roundtrip.mjs`) and for `--check`. Two texts are the same document when Pandoc reads one tree from both,
+ * (`scripts/test-roundtrip.mjs`) and for the check of a Word document, by `--check` and in the Word add-in: nothing here
+ * needs Node. Two texts are the same document when Pandoc reads one tree from both,
  * by the reader and the filters the conversion uses, once {@link comparable} has set aside what makes no difference.
  */
 
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { markCriticMarkup } from './criticMarkup.mjs';
 import { withDollarDelimiters } from './texDelimiters.mjs';
 
 /** The filters that give their meaning to CriticMarkup, `math` blocks and captions. */
-const FILTERS = ['criticmarkup', 'equations', 'crossrefs'].map((name) => `${name}.lua`);
+export const TREE_FILTERS = ['criticmarkup', 'equations', 'crossrefs'].map((name) => `${name}.lua`);
 
 /** @typedef {{ meta: Record<string, any>, blocks: any[] }} Tree */
 
 /**
  * Pandoc's tree of a Markdown text, read as `convert()` reads it.
- * @param {ReturnType<typeof import('./docxToMarkdown.mjs').pandocRunner>} pandoc @param {string} markdown
+ * @param {(options: Record<string, unknown>, stdin: string, files?: Record<string, Uint8Array | string>) => { stdout: string }} pandoc
+ *   The installed one or `pandoc.wasm`.
+ * @param {Record<string, string>} files The text of each of {@link TREE_FILTERS}, by name.
+ * @param {string} markdown
  * @returns {Tree}
  */
-export function treeOf(pandoc, markdown) {
-  const files = Object.fromEntries(FILTERS.map((name) => [name, readFileSync(fileURLToPath(import.meta.resolve(`@md2nativedocx/pandoc-filter/${name}`)))]));
-  const { stdout } = pandoc({ from: 'markdown', to: 'json', columns: 1, filters: FILTERS }, markCriticMarkup(withDollarDelimiters(markdown)), files);
+export function treeOf(pandoc, files, markdown) {
+  const { stdout } = pandoc({ from: 'markdown', to: 'json', columns: 1, filters: TREE_FILTERS }, markCriticMarkup(withDollarDelimiters(markdown)), files);
   const { meta, blocks } = JSON.parse(stdout);
   return { meta: comparable(meta), blocks: comparable(blocks) };
 }

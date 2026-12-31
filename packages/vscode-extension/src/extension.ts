@@ -19,6 +19,7 @@ import {
   BlockNotFoundError,
   ExportFailedError,
   WordFileTooLargeError,
+  checkWordDocument,
   mergeWordEdits,
   originalMarkdownFor,
   imageFolderFor,
@@ -90,6 +91,7 @@ export function activate(context: vscode.ExtensionContext): void {
     ),
     vscode.commands.registerCommand('md2nativedocx.copyDocumentForWord', () => WordPreview.copyDocument()),
     vscode.commands.registerCommand('md2nativedocx.wordToMarkdown', (uri?: vscode.Uri) => handleWordToMarkdown(uri)),
+    vscode.commands.registerCommand('md2nativedocx.checkWordDocument', (uri?: vscode.Uri) => handleCheckWordDocument(uri)),
     vscode.commands.registerCommand('md2nativedocx.mergeWordEdits', (uri?: vscode.Uri) => handleMergeWordEdits(uri)),
     vscode.commands.registerCommand('md2nativedocx.showPreview', (uri?: vscode.Uri) => handleShowPreview(uri)),
     vscode.commands.registerCommand('md2nativedocx.openSettings', () =>
@@ -842,6 +844,40 @@ async function reportChangedContent(count: number): Promise<void> {
     vscode.l10n.t('Converted to Markdown, with {0} warning(s): some content could not be kept as it was.', count),
     viewDetails,
   );
+  if (choice === viewDetails) outputChannel.show();
+}
+
+/**
+ * "Check What Markdown Keeps of a Word Document" (ADR 0023 §C): the CLI's `--check`. The answer is a message, its lines
+ * in the log; nothing is written.
+ */
+async function handleCheckWordDocument(uriArg?: vscode.Uri, allowLarge = false): Promise<void> {
+  const target = uriArg ?? (await pickWordDocument());
+  if (!target) return;
+  const name = basename(target.fsPath);
+  const outcome = await vscode.window.withProgress<{ ok: true; found: string[] } | { ok: false; error: unknown }>(
+    { location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Checking {0}…', name), cancellable: false },
+    async (progress) => {
+      try {
+        const pandocBin = await resolvePandocBin(progress);
+        return { ok: true, found: await checkWordDocument(target.fsPath, { pandocBin, allowLarge }) };
+      } catch (error) {
+        return { ok: false, error };
+      }
+    },
+  );
+  if (!outcome.ok) {
+    await handleWordError(outcome.error, target, (large) => handleCheckWordDocument(target, large || allowLarge));
+    return;
+  }
+  const { found } = outcome;
+  if (found.length === 0) {
+    void vscode.window.showInformationMessage(vscode.l10n.t('Markdown keeps all the content and structure of {0}.', name));
+    return;
+  }
+  for (const line of found) outputChannel.appendLine(`${name}: ${line}`);
+  const viewDetails = vscode.l10n.t('View details');
+  const choice = await vscode.window.showWarningMessage(vscode.l10n.t('Markdown does not keep all of {0}: {1} point(s).', name, found.length), viewDetails);
   if (choice === viewDetails) outputChannel.show();
 }
 

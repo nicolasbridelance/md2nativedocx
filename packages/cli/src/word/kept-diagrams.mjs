@@ -175,3 +175,17 @@ export async function keptDiagramSources(flatOpc, draw, options = {}) {
   }
   return { sources, applied, looseEnds, setAside, notCarried };
 }
+
+/**
+ * Adds to a way back's report what became of the diagram texts the document keeps (ADR 0018).
+ * @param {import('./word-markdown.mjs').WordMarkdownReport} report
+ * @param {KeptDiagrams} kept
+ */
+export function reportKept(report, kept) {
+  report.looseEnds += kept.looseEnds;
+  Object.assign(report, {
+    ...(kept.applied ? { keptChanges: kept.applied } : {}),
+    ...(kept.notCarried.length ? { keptNotCarried: kept.notCarried.length } : {}),
+    ...(kept.setAside ? { keptSetAside: kept.setAside } : {}),
+  });
+}

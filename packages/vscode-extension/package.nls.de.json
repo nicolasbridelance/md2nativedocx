@@ -79,6 +79,8 @@
   "command.pasteWordAsMarkdown.title": "Aus Office als Markdown einfügen",
   "command.mergeWordEdits.title": "Word-Änderungen in das ursprüngliche Markdown übernehmen",
   "command.mergeWordEdits.shortTitle": "In Markdown übernehmen",
+  "command.checkWordDocument.title": "Prüfen, was Markdown von einem Word-Dokument behält",
+  "command.checkWordDocument.shortTitle": "Für Markdown prüfen",
   "command.exportBlockDocx.title": "Dieses Diagramm nach Word exportieren",
   "command.exportBlockPdf.title": "Dieses Diagramm als PDF exportieren",
   "command.exportBlockPptx.title": "Dieses Diagramm nach PowerPoint exportieren",

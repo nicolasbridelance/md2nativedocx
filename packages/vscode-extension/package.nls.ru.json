@@ -79,6 +79,8 @@
   "command.pasteWordAsMarkdown.title": "Вставить из Office как Markdown",
   "command.mergeWordEdits.title": "Перенести правки из Word в исходный Markdown",
   "command.mergeWordEdits.shortTitle": "Перенести в Markdown",
+  "command.checkWordDocument.title": "Проверить, что Markdown сохранит из документа Word",
+  "command.checkWordDocument.shortTitle": "Проверить для Markdown",
   "command.exportBlockDocx.title": "Экспортировать эту диаграмму в Word",
   "command.exportBlockPdf.title": "Экспортировать эту диаграмму в PDF",
   "command.exportBlockPptx.title": "Экспортировать эту диаграмму в PowerPoint",

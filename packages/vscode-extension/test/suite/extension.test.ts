@@ -212,6 +212,8 @@ suite('md2nativedocx extension host', () => {
     assert.equal(back?.when, 'resourceExtname == .docx');
     const merge = contributes.menus?.['explorer/context']?.find((e) => e.command === 'md2nativedocx.mergeWordEdits');
     assert.equal(merge?.when, 'resourceExtname == .docx');
+    const check = contributes.menus?.['explorer/context']?.find((e) => e.command === 'md2nativedocx.checkWordDocument');
+    assert.equal(check?.when, 'resourceExtname == .docx');
   });
 
   test('exportDocumentPptx command writes a real deck for a Markdown file with a diagram', async () => {

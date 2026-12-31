@@ -5,8 +5,8 @@
  * It conforms when
  * - the reader met nothing it does not know, or only changes (`word/word-beyond.mjs`);
  * - it left nothing out (its own report);
- * - the Markdown it gives, converted to Word and read again, gives the same document (`sameDocument.mjs`), and the same people as authors of the tracked
- *   changes and comments, whose names CriticMarkup has no place for.
+ * - the Markdown it gives, converted to Word and read again, gives the same document, and the same people as authors of the tracked
+ *   changes and comments (`word/conformance.mjs`, which the Word add-in's pane uses too).
  *
  * Security: the Markdown comes from a document that is not trusted, so it is converted again with Pandoc's sandbox; the
  * pictures are left out of that second pass, named in their place.
@@ -17,48 +17,15 @@ import { basename, extname } from 'node:path';
 import { convert, ConversionError } from './convert.mjs';
 import { CliError, resolveSafePath } from './cliSupport.mjs';
 import { pandocRunner, readDocx, reportLines } from './docxToMarkdown.mjs';
-import { differencesOf, treeOf } from './sameDocument.mjs';
+import { treeReader } from './markdownTree.mjs';
 import { pictureFolder } from './pictureFolder.mjs';
 import { flatOpcFromDocx } from './word/docx-file.mjs';
 import { zlibInflater } from './word/docx-file-node.mjs';
+import { roundTrip } from './word/conformance.mjs';
 import { withPlaces } from './word/word-beyond.mjs';
 
-const MAX_LINES_SHOWN = 5;
-
-/** The people named in tracked changes and comments. @param {Uint8Array} bytes @returns {Promise<Set<string>>} */
-async function authorsOf(bytes) {
-  // Read once already under the caller's limits: the size was accepted then.
-  const flat = await flatOpcFromDocx(bytes, { inflate: zlibInflater, allowLarge: true });
-  return new Set([...flat.matchAll(/<w:(?:ins|del|moveFrom|moveTo|comment)\s[^>]*?\bw:author="([^"]*)"/g)].map((m) => m[1]));
-}
-
-/**
- * A line as compared to say where two texts part: its quotation marks, dashes and dots typed one way, and without the marks
- * of bold and italic, which may stop at a line break and start again.
- * @param {string} line
- */
-const typed = (line) => line.replace(/\*|~~/g, '').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...').replace(/—/g, '---').replace(/–/g, '--').trimEnd();
-
-/**
- * Where two texts that are not the same document part, for a person.
- * @param {string} before @param {string} after @param {(line: string) => string} [as] How a line is compared.
- * @returns {string}
- */
-function whereTheyPart(before, after, as = typed) {
-  const [a, b] = [before, after].map((text) => text.trimEnd().split('\n'));
-  const same = (/** @type {number} */ i, /** @type {number} */ j) => as(a[i]) === as(b[j]);
-  let start = 0;
-  while (start < a.length && start < b.length && same(start, start)) start++;
-  let end = 0;
-  while (end < a.length - start && end < b.length - start && same(a.length - 1 - end, b.length - 1 - end)) end++;
-  // Only what `typed` sets aside differs: said as it is.
-  if (as === typed && start === a.length && start === b.length) return whereTheyPart(before, after, (line) => line);
-  const shown = (/** @type {string[]} */ lines) => {
-    const some = lines.filter((line) => line.trim());
-    return some.length ? some.slice(0, MAX_LINES_SHOWN).join(' / ') + (some.length > MAX_LINES_SHOWN ? ' …' : '') : 'nothing';
-  };
-  return `text that does not come back the same after a round trip: “${shown(a.slice(start, a.length - end))}” becomes “${shown(b.slice(start, b.length - end))}”`;
-}
+/** A document's content as flat OPC. @param {Uint8Array} bytes Read once already under the caller's limits: the size was accepted then. */
+const contentOf = (bytes) => flatOpcFromDocx(bytes, { inflate: zlibInflater, allowLarge: true });
 
 /**
  * What the reader's own report counts as left out, with the places it can tell.
@@ -88,18 +55,18 @@ export async function checkDocx(bytes, options = {}) {
   const found = [...read.warnings, ...lostByReading(read)];
   // Without its pictures, which the sandbox would leave out: each is `[image: …]` in both texts.
   const { markdown } = folder.images.length ? await readDocx(bytes, options) : read;
-  const again = await convert(markdown, { pandocBin, timeoutMs, sandbox: true });
-  const written = new Uint8Array(again.document);
-  const back = (await readDocx(written, { pandocBin, timeoutMs })).markdown;
-  if (back !== markdown) {
-    const pandoc = pandocRunner(pandocBin ?? 'pandoc', timeoutMs);
-    if (differencesOf(treeOf(pandoc, markdown), treeOf(pandoc, back)).length) found.push(whereTheyPart(markdown, back));
-  }
-  if (read.report.revisions || read.report.comments) {
-    const kept = await authorsOf(written);
-    const lost = [...(await authorsOf(bytes))].filter((author) => !kept.has(author));
-    if (lost.length) found.push(`tracked changes and comments of ${lost.length} other author(s): their text is kept, not the names`);
-  }
+  const { differs, authorsLost } = await roundTrip(
+    { markdown, flatOpc: await contentOf(bytes), hasRevisions: read.report.revisions + read.report.comments > 0 },
+    {
+      again: async (text) => {
+        const written = new Uint8Array((await convert(text, { pandocBin, timeoutMs, sandbox: true })).document);
+        return { markdown: (await readDocx(written, { pandocBin, timeoutMs })).markdown, flatOpc: await contentOf(written) };
+      },
+      tree: treeReader(pandocRunner(pandocBin ?? 'pandoc', timeoutMs)),
+    },
+  );
+  if (differs) found.push(`text that does not come back the same after a round trip: “${differs.before || 'nothing'}” becomes “${differs.after || 'nothing'}”`);
+  if (authorsLost) found.push(`tracked changes and comments of ${authorsLost} other author(s): their text is kept, not the names`);
   return found;
 }
 

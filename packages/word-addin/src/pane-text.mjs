@@ -8,13 +8,13 @@
 
 /**
  * @typedef {{ shapes: number, smartart: number, chart: number, code: number }} DiagramKinds
- * @typedef {'paste' | 'open' | 'insert' | 'copy' | 'cut' | 'save' | 'update'} Action
+ * @typedef {'paste' | 'open' | 'insert' | 'copy' | 'cut' | 'save' | 'update' | 'check'} Action
  */
 
-import { WAY_BACK_NOTES } from '../../web/src/way-back-notes.mjs';
+import { WAY_BACK_NOTES, wayBackNotes } from '../../web/src/way-back-notes.mjs';
 import { outputFileName } from '../../web/src/file-name.mjs';
 
-export { wayBackNotes } from '../../web/src/way-back-notes.mjs';
+export { wayBackNotes };
 
 const fr = {
   lang: 'fr',
@@ -32,6 +32,7 @@ const fr = {
     cut: { button: 'Couper en Markdown', busy: 'Copie…', done: 'Coupé' },
     save: { button: 'Enregistrer en .md…', busy: 'Enregistrement…', done: 'Enregistré' },
     update: { button: 'Mettre à jour', busy: 'Mise à jour…', done: 'Mis à jour' },
+    check: { button: 'Vérifier ce que Markdown garde', busy: 'Vérification…', done: 'Vérifié' },
   },
   progress: (busy, done, total) => `${busy} diagramme ${done} sur ${total}`,
   diagrams: (n) => (n === 1 ? '1 diagramme' : `${n} diagrammes`),
@@ -73,7 +74,7 @@ const fr = {
   engineIntegrity: 'Le moteur téléchargé n’est pas celui attendu ; il n’a pas été lancé.',
   engineUnsupported: 'Cette version de Word ne peut pas faire tourner le moteur de conversion.',
   openFailed: 'Word n’a pas pu ouvrir de nouveau document. Le document en cours n’a pas été modifié.',
-  failed: (verb, cause) => `${verb === 'paste' ? 'Le collage' : verb === 'open' ? 'L’ouverture' : verb === 'copy' ? 'La copie' : verb === 'save' ? 'L’enregistrement' : verb === 'cut' ? 'La coupe' : verb === 'update' ? 'La mise à jour' : 'L’insertion'} a échoué : ${cause}`,
+  failed: (verb, cause) => `${verb === 'paste' ? 'Le collage' : verb === 'open' ? 'L’ouverture' : verb === 'copy' ? 'La copie' : verb === 'save' ? 'L’enregistrement' : verb === 'cut' ? 'La coupe' : verb === 'update' ? 'La mise à jour' : verb === 'check' ? 'La vérification' : 'L’insertion'} a échoué : ${cause}`,
   retry: 'Réessayer',
   copyDetails: 'Copier les détails techniques',
   detailsCopied: 'Détails copiés.',
@@ -108,6 +109,15 @@ const fr = {
     tooLarge: 'Document trop grand pour le Markdown en direct : utilisez Enregistrer en .md.',
     unavailable: 'Le Markdown du document ne peut pas être montré pour l’instant.',
     readOnly: 'Lecture seule : modifiez le document dans Word, ce Markdown suit. Un clic sur une ligne y mène.',
+  },
+  // What Markdown keeps of the document (ADR 0023): the verdict, then a note for each point beside those of the way back.
+  check: {
+    kept: 'Markdown garde tout le contenu et la structure de ce document. Les polices, les couleurs et les marges appartiennent à Word.',
+    lost: (n) => (n === 1 ? 'Markdown ne garde pas tout de ce document : 1 point, ci-dessous.' : `Markdown ne garde pas tout de ce document : ${n} points, ci-dessous.`),
+    differs: (before, after) => `Du texte ne revient pas pareil après un aller-retour : « ${before} » devient « ${after} ».`,
+    nothing: 'rien',
+    authors: (n) => (n === 1 ? 'Le nom d’un auteur de modifications suivies ou de commentaires n’est pas gardé ; leur texte l’est.' : `Les noms de ${n} auteurs de modifications suivies ou de commentaires ne sont pas gardés ; leur texte l’est.`),
+    pictures: (n) => (n === 1 ? '1 image : Markdown la montre depuis un fichier à côté de lui, que ce volet n’écrit pas. Ouvrez le document sur le site ou dans VS Code pour l’obtenir.' : `${n} images : Markdown les montre depuis des fichiers à côté de lui, que ce volet n’écrit pas. Ouvrez le document sur le site ou dans VS Code pour les obtenir.`),
   },
   untitled: 'Document',
   wayBack: WAY_BACK_NOTES.fr,
@@ -196,6 +206,7 @@ const en = {
     cut: { button: 'Cut as Markdown', busy: 'Copying…', done: 'Cut' },
     save: { button: 'Save as .md…', busy: 'Saving…', done: 'Saved' },
     update: { button: 'Update', busy: 'Updating…', done: 'Updated' },
+    check: { button: 'Check what Markdown keeps', busy: 'Checking…', done: 'Checked' },
   },
   progress: (busy, done, total) => `${busy} diagram ${done} of ${total}`,
   diagrams: (n) => (n === 1 ? '1 diagram' : `${n} diagrams`),
@@ -231,7 +242,7 @@ const en = {
   engineIntegrity: 'The downloaded engine is not the expected one; it was not run.',
   engineUnsupported: 'This version of Word cannot run the conversion engine.',
   openFailed: 'Word could not open a new document. The current document was not changed.',
-  failed: (verb, cause) => `${verb === 'paste' ? 'Pasting' : verb === 'open' ? 'Opening' : verb === 'copy' ? 'Copying' : verb === 'save' ? 'Saving' : verb === 'cut' ? 'Cutting' : verb === 'update' ? 'Updating' : 'Inserting'} failed: ${cause}`,
+  failed: (verb, cause) => `${verb === 'paste' ? 'Pasting' : verb === 'open' ? 'Opening' : verb === 'copy' ? 'Copying' : verb === 'save' ? 'Saving' : verb === 'cut' ? 'Cutting' : verb === 'update' ? 'Updating' : verb === 'check' ? 'Checking' : 'Inserting'} failed: ${cause}`,
   retry: 'Try again',
   copyDetails: 'Copy technical details',
   detailsCopied: 'Details copied.',
@@ -263,6 +274,14 @@ const en = {
     tooLarge: 'Document too large for live Markdown: use Save as .md.',
     unavailable: 'The document’s Markdown cannot be shown for now.',
     readOnly: 'Read-only: edit the document in Word, this Markdown follows. Click a line to go there.',
+  },
+  check: {
+    kept: 'Markdown keeps all of this document’s content and structure. Fonts, colours and margins belong to Word.',
+    lost: (n) => (n === 1 ? 'Markdown does not keep all of this document: 1 point, below.' : `Markdown does not keep all of this document: ${n} points, below.`),
+    differs: (before, after) => `Some text does not come back the same after a round trip: “${before}” becomes “${after}”.`,
+    nothing: 'nothing',
+    authors: (n) => (n === 1 ? 'The name of 1 author of tracked changes or comments is not kept; their text is.' : `The names of ${n} authors of tracked changes or comments are not kept; their text is.`),
+    pictures: (n) => (n === 1 ? '1 picture: Markdown shows it from a file beside it, which this pane does not write. Open the document on the site or in VS Code to get it.' : `${n} pictures: Markdown shows them from files beside it, which this pane does not write. Open the document on the site or in VS Code to get them.`),
   },
   untitled: 'Document',
   wayBack: WAY_BACK_NOTES.en,
@@ -346,6 +365,7 @@ const de = {
     cut: { button: 'Als Markdown ausschneiden', busy: 'Wird kopiert…', done: 'Ausgeschnitten' },
     save: { button: 'Als .md speichern…', busy: 'Wird gespeichert…', done: 'Gespeichert' },
     update: { button: 'Aktualisieren', busy: 'Wird aktualisiert…', done: 'Aktualisiert' },
+    check: { button: 'Prüfen, was Markdown behält', busy: 'Wird geprüft…', done: 'Geprüft' },
   },
   progress: (busy, done, total) => `${busy} Diagramm ${done} von ${total}`,
   diagrams: (n) => (n === 1 ? '1 Diagramm' : `${n} Diagramme`),
@@ -381,7 +401,7 @@ const de = {
   engineIntegrity: 'Die heruntergeladene Engine ist nicht die erwartete; sie wurde nicht ausgeführt.',
   engineUnsupported: 'Diese Word-Version kann die Konvertierungs-Engine nicht ausführen.',
   openFailed: 'Word konnte kein neues Dokument öffnen. Das aktuelle Dokument wurde nicht geändert.',
-  failed: (verb, cause) => `${verb === 'open' ? 'Öffnen' : verb === 'copy' ? 'Kopieren' : verb === 'save' ? 'Speichern' : verb === 'cut' ? 'Ausschneiden' : verb === 'update' ? 'Aktualisieren' : 'Einfügen'} fehlgeschlagen: ${cause}`,
+  failed: (verb, cause) => `${verb === 'open' ? 'Öffnen' : verb === 'copy' ? 'Kopieren' : verb === 'save' ? 'Speichern' : verb === 'cut' ? 'Ausschneiden' : verb === 'update' ? 'Aktualisieren' : verb === 'check' ? 'Prüfen' : 'Einfügen'} fehlgeschlagen: ${cause}`,
   retry: 'Erneut versuchen',
   copyDetails: 'Technische Details kopieren',
   detailsCopied: 'Details kopiert.',
@@ -413,6 +433,14 @@ const de = {
     tooLarge: 'Dokument zu groß für Markdown live: Verwenden Sie „Als .md speichern“.',
     unavailable: 'Das Markdown des Dokuments kann gerade nicht angezeigt werden.',
     readOnly: 'Schreibgeschützt: Bearbeiten Sie das Dokument in Word, dieses Markdown folgt. Ein Klick auf eine Zeile führt dorthin.',
+  },
+  check: {
+    kept: 'Markdown behält den gesamten Inhalt und die Struktur dieses Dokuments. Schriftarten, Farben und Ränder gehören zu Word.',
+    lost: (n) => (n === 1 ? 'Markdown behält nicht alles aus diesem Dokument: 1 Punkt, siehe unten.' : `Markdown behält nicht alles aus diesem Dokument: ${n} Punkte, siehe unten.`),
+    differs: (before, after) => `Ein Teil des Textes kommt nach Hin- und Rückweg nicht gleich zurück: Aus „${before}“ wird „${after}“.`,
+    nothing: 'nichts',
+    authors: (n) => (n === 1 ? 'Der Name eines Autors von Überarbeitungen oder Kommentaren bleibt nicht erhalten, ihr Text schon.' : `Die Namen von ${n} Autoren von Überarbeitungen oder Kommentaren bleiben nicht erhalten, ihr Text schon.`),
+    pictures: (n) => (n === 1 ? '1 Bild: Markdown zeigt es aus einer Datei daneben, die dieser Aufgabenbereich nicht schreibt. Öffnen Sie das Dokument auf der Website oder in VS Code, um es zu erhalten.' : `${n} Bilder: Markdown zeigt sie aus Dateien daneben, die dieser Aufgabenbereich nicht schreibt. Öffnen Sie das Dokument auf der Website oder in VS Code, um sie zu erhalten.`),
   },
   untitled: 'Dokument',
   wayBack: WAY_BACK_NOTES.de,
@@ -496,6 +524,7 @@ const es = {
     cut: { button: 'Cortar como Markdown', busy: 'Copiando…', done: 'Cortado' },
     save: { button: 'Guardar como .md…', busy: 'Guardando…', done: 'Guardado' },
     update: { button: 'Actualizar', busy: 'Actualizando…', done: 'Actualizado' },
+    check: { button: 'Comprobar qué conserva Markdown', busy: 'Comprobando…', done: 'Comprobado' },
   },
   progress: (busy, done, total) => `${busy} diagrama ${done} de ${total}`,
   diagrams: (n) => (n === 1 ? '1 diagrama' : `${n} diagramas`),
@@ -531,7 +560,7 @@ const es = {
   engineIntegrity: 'El motor descargado no es el esperado; no se ejecutó.',
   engineUnsupported: 'Esta versión de Word no puede ejecutar el motor de conversión.',
   openFailed: 'Word no pudo abrir un documento nuevo. El documento actual no se modificó.',
-  failed: (verb, cause) => `No se pudo ${verb === 'paste' ? 'pegar' : verb === 'open' ? 'abrir' : verb === 'copy' ? 'copiar' : verb === 'save' ? 'guardar' : verb === 'cut' ? 'cortar' : verb === 'update' ? 'actualizar' : 'insertar'}: ${cause}`,
+  failed: (verb, cause) => `No se pudo ${verb === 'paste' ? 'pegar' : verb === 'open' ? 'abrir' : verb === 'copy' ? 'copiar' : verb === 'save' ? 'guardar' : verb === 'cut' ? 'cortar' : verb === 'update' ? 'actualizar' : verb === 'check' ? 'comprobar' : 'insertar'}: ${cause}`,
   retry: 'Reintentar',
   copyDetails: 'Copiar los detalles técnicos',
   detailsCopied: 'Detalles copiados.',
@@ -563,6 +592,14 @@ const es = {
     tooLarge: 'Documento demasiado grande para el Markdown en directo: use Guardar como .md.',
     unavailable: 'Ahora no se puede mostrar el Markdown del documento.',
     readOnly: 'Solo lectura: edite el documento en Word, este Markdown lo sigue. Un clic en una línea lleva a ella.',
+  },
+  check: {
+    kept: 'Markdown conserva todo el contenido y la estructura de este documento. Las fuentes, los colores y los márgenes pertenecen a Word.',
+    lost: (n) => (n === 1 ? 'Markdown no conserva todo este documento: 1 punto, abajo.' : `Markdown no conserva todo este documento: ${n} puntos, abajo.`),
+    differs: (before, after) => `Parte del texto no vuelve igual después de una ida y vuelta: «${before}» pasa a ser «${after}».`,
+    nothing: 'nada',
+    authors: (n) => (n === 1 ? 'No se conserva el nombre de 1 autor de cambios controlados o comentarios; su texto sí.' : `No se conservan los nombres de ${n} autores de cambios controlados o comentarios; su texto sí.`),
+    pictures: (n) => (n === 1 ? '1 imagen: Markdown la muestra desde un archivo a su lado, que este panel no escribe. Abra el documento en el sitio o en VS Code para obtenerla.' : `${n} imágenes: Markdown las muestra desde archivos a su lado, que este panel no escribe. Abra el documento en el sitio o en VS Code para obtenerlas.`),
   },
   untitled: 'Documento',
   wayBack: WAY_BACK_NOTES.es,
@@ -660,6 +697,7 @@ const ru = {
     cut: { button: 'Вырезать как Markdown', busy: 'Копирование…', done: 'Вырезано' },
     save: { button: 'Сохранить как .md…', busy: 'Сохранение…', done: 'Сохранено' },
     update: { button: 'Обновить', busy: 'Обновление…', done: 'Обновлено' },
+    check: { button: 'Проверить, что сохранит Markdown', busy: 'Проверка…', done: 'Проверено' },
   },
   progress: (busy, done, total) => `${busy} диаграмма ${done} из ${total}`,
   diagrams: (n) => `${n} ${russianPlural(n, ['диаграмма', 'диаграммы', 'диаграмм'])}`,
@@ -696,7 +734,7 @@ const ru = {
   engineIntegrity: 'Загруженный движок не совпадает с ожидаемым; он не был запущен.',
   engineUnsupported: 'Эта версия Word не может запустить движок преобразования.',
   openFailed: 'Word не смог открыть новый документ. Текущий документ не изменён.',
-  failed: (verb, cause) => `Не удалось ${verb === 'open' ? 'открыть' : verb === 'copy' ? 'скопировать' : verb === 'save' ? 'сохранить' : verb === 'cut' ? 'вырезать' : verb === 'update' ? 'обновить' : 'вставить'}: ${cause}`,
+  failed: (verb, cause) => `Не удалось ${verb === 'open' ? 'открыть' : verb === 'copy' ? 'скопировать' : verb === 'save' ? 'сохранить' : verb === 'cut' ? 'вырезать' : verb === 'update' ? 'обновить' : verb === 'check' ? 'проверить' : 'вставить'}: ${cause}`,
   retry: 'Повторить',
   copyDetails: 'Копировать технические сведения',
   detailsCopied: 'Сведения скопированы.',
@@ -728,6 +766,14 @@ const ru = {
     tooLarge: 'Документ слишком большой для Markdown в реальном времени: используйте «Сохранить как .md».',
     unavailable: 'Markdown документа сейчас показать нельзя.',
     readOnly: 'Только для чтения: редактируйте документ в Word, этот Markdown следует за ним. Щелчок по строке переводит к ней.',
+  },
+  check: {
+    kept: 'Markdown сохраняет всё содержимое и структуру этого документа. Шрифты, цвета и поля относятся к Word.',
+    lost: (n) => `Markdown сохраняет не всё из этого документа: ${n} ${russianPlural(n, ['пункт', 'пункта', 'пунктов'])} ниже.`,
+    differs: (before, after) => `Часть текста после преобразования туда и обратно возвращается иначе: «${before}» превращается в «${after}».`,
+    nothing: 'ничего',
+    authors: (n) => `Имена авторов исправлений и примечаний не сохраняются (${n}), а их текст сохраняется.`,
+    pictures: (n) => `Рисунки (${n}): Markdown показывает их из файлов рядом с собой, а эта панель их не записывает. Чтобы получить их, откройте документ на сайте или в VS Code.`,
   },
   untitled: 'Документ',
   // "label: count", as for the diagram kinds.
@@ -812,6 +858,7 @@ const zh = {
     cut: { button: '剪切为 Markdown', busy: '正在复制…', done: '已剪切' },
     save: { button: '另存为 .md…', busy: '正在保存…', done: '已保存' },
     update: { button: '更新', busy: '正在更新…', done: '已更新' },
+    check: { button: '检查 Markdown 能保留什么', busy: '正在检查…', done: '已检查' },
   },
   progress: (busy, done, total) => `${busy} 图表 ${done} / ${total}`,
   diagrams: (n) => `${n} 个图表`,
@@ -847,7 +894,7 @@ const zh = {
   engineIntegrity: '下载的引擎与预期不符，未运行。',
   engineUnsupported: '此版本的 Word 无法运行转换引擎。',
   openFailed: 'Word 无法打开新文档。当前文档未被修改。',
-  failed: (verb, cause) => `${verb === 'paste' ? '粘贴' : verb === 'open' ? '打开' : verb === 'copy' ? '复制' : verb === 'save' ? '保存' : verb === 'cut' ? '剪切' : verb === 'update' ? '更新' : '插入'}失败：${cause}`,
+  failed: (verb, cause) => `${verb === 'paste' ? '粘贴' : verb === 'open' ? '打开' : verb === 'copy' ? '复制' : verb === 'save' ? '保存' : verb === 'cut' ? '剪切' : verb === 'update' ? '更新' : verb === 'check' ? '检查' : '插入'}失败：${cause}`,
   retry: '重试',
   copyDetails: '复制技术详细信息',
   detailsCopied: '已复制详细信息。',
@@ -879,6 +926,14 @@ const zh = {
     tooLarge: '文档太大，无法实时显示 Markdown：请使用“另存为 .md”。',
     unavailable: '暂时无法显示文档的 Markdown。',
     readOnly: '只读：请在 Word 中编辑文档，此 Markdown 随之更新。单击某一行即可跳转到该处。',
+  },
+  check: {
+    kept: 'Markdown 保留了此文档的全部内容和结构。字体、颜色和页边距属于 Word。',
+    lost: (n) => `Markdown 无法保留此文档的全部内容：共 ${n} 处，见下方。`,
+    differs: (before, after) => `部分文本在往返转换后有所不同：“${before}”变为“${after}”。`,
+    nothing: '无',
+    authors: (n) => `${n} 位修订或批注作者的姓名不会保留；其文本会保留。`,
+    pictures: (n) => `${n} 张图片：Markdown 从旁边的文件显示图片，而此窗格不会写入这些文件。请在网站或 VS Code 中打开文档以获取图片。`,
   },
   untitled: '文档',
   wayBack: WAY_BACK_NOTES.zh,
@@ -990,6 +1045,33 @@ export function summary(t, action, kinds, diagrams) {
  */
 export function savedLine(t, name, downloaded) {
   return `${downloaded ? t.downloaded : t.verbs.save.done}${t.colon}${name}${t.stop}`;
+}
+
+/** The longest excerpt of a text shown in a note of the check. */
+const MAX_EXCERPT = 160;
+
+/**
+ * What the check of a document says (word-check.mjs): the verdict, and one note for each thing Markdown does not keep.
+ * Pictures count for nothing: Markdown can show them, only this pane does not write their files, which a note says.
+ * @param {PaneText} t
+ * @param {import('../../web/src/word-check.mjs').WordCheck} check
+ * @returns {{ kept: boolean, message: string, notes: string[] }}
+ */
+export function checkResult(t, { lost, differs, authorsLost, pictures }) {
+  const excerpt = (/** @type {string} */ text) => {
+    const letters = [...text];
+    return letters.length > MAX_EXCERPT ? `${letters.slice(0, MAX_EXCERPT).join('').trimEnd()}…` : text || t.check.nothing;
+  };
+  const points = [
+    ...wayBackNotes(t, lost),
+    ...(differs ? [t.check.differs(excerpt(differs.before), excerpt(differs.after))] : []),
+    ...(authorsLost ? [t.check.authors(authorsLost)] : []),
+  ];
+  return {
+    kept: points.length === 0,
+    message: points.length ? t.check.lost(points.length) : t.check.kept,
+    notes: [...points, ...(pictures ? [t.check.pictures(pictures)] : [])],
+  };
 }
 
 /**
