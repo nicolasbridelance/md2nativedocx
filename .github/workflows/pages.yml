@@ -49,9 +49,9 @@ jobs:
     outputs:
       changed: ${{ steps.changed.outputs.changed }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # 24: pandoc.wasm uses WebAssembly exception handling (exnref), behind a flag in Node 24 and
           # missing from older versions. Browsers that run the page ship it by default.
@@ -91,11 +91,12 @@ jobs:
         id: changed
         run: node packages/web/scripts/changed-pages.mjs
 
-      - uses: actions/configure-pages@v6
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: packages/web/dist
+          include-hidden-files: true # .well-known/security.txt
 
   deploy:
     name: Deploy
@@ -109,7 +110,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
       # Tells IndexNow search engines (Bing and the others sharing it) that the pages changed, so they
       # recrawl them within days instead of whenever they next pass. The list is the changed pages'. The key file is the one build.mjs

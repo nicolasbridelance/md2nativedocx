@@ -110,6 +110,16 @@ copyFileSync(here('../assets/og-image.png'), `${dist}/og-image.png`);
 writeFileSync(`${dist}/sitemap.xml`, renderSitemap(SITE_URL));
 // The site owns the root of its host, so its robots.txt counts: everything may be crawled, here is the map.
 writeFileSync(`${dist}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`);
+// Where to report a vulnerability (RFC 9116). It must carry an expiry date: a year from this build.
+mkdirSync(`${dist}/.well-known`, { recursive: true });
+writeFileSync(`${dist}/.well-known/security.txt`, [
+  'Contact: https://github.com/nicolasbridelance/md2nativedocx/security/advisories/new',
+  `Expires: ${new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString()}`,
+  'Preferred-Languages: en, fr',
+  `Canonical: ${SITE_URL}.well-known/security.txt`,
+  'Policy: https://github.com/nicolasbridelance/md2nativedocx/blob/main/SECURITY.md',
+  '',
+].join('\n'));
 // What the site is and where to go, in plain Markdown for AI assistants (llmstxt.org).
 copyFileSync(here('../src/llms.txt'), `${dist}/llms.txt`);
 // IndexNow (Bing, Yandex, Seznam, Naver…): the site proves it owns its URLs by serving this key, and the
