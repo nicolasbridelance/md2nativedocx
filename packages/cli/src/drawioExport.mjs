@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { CliError, assertDrawioOutput, assertNotSameFile, resolveSafePath } from './cliSupport.mjs';
 import { ConversionError } from './convert.mjs';
-import { writeOutputSafely } from './writeOutputSafely.mjs';
+import { writeLogBeside, writeOutputSafely } from './writeOutputSafely.mjs';
 import { diagramFileLanguage, markdownOfFile } from './inputFiles.mjs';
 
 const USAGE = `Usage: md2nativedocx <input.md|input.mmd|input.puml> -o <output.drawio>
@@ -121,5 +121,5 @@ function writeDrawioLog(input, output, warnings, pageCount) {
     `Pages: ${pageCount}`,
     '',
   ];
-  writeOutputSafely(logPath, lines.join('\n'));
+  writeLogBeside(logPath, lines.join('\n'), output);
 }

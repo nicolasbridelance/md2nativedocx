@@ -67,3 +67,23 @@ export function writeOutputSafely(target, data) {
     throw writeError(`could not write ${name}: ${err instanceof Error ? err.message : String(err)}`, err);
   }
 }
+
+/**
+ * Write the export log, once the document itself is written: a log that cannot be is said on stderr, never turned into a
+ * failed export (exit 0, the document is usable; the warning count is then only on the console).
+ *
+ * @param {string} logPath
+ * @param {string} text
+ * @param {string} output The document it is about.
+ * @returns {string | null} The log's name, or null when it could not be written.
+ */
+export function writeLogBeside(logPath, text, output) {
+  try {
+    writeOutputSafely(logPath, text);
+    return basename(logPath);
+  } catch (err) {
+    if (!(err instanceof ConversionError)) throw err;
+    process.stderr.write(`md2nativedocx: the export log could not be written (${err.message}); ${basename(output)} was written.\n`);
+    return null;
+  }
+}

@@ -5,7 +5,7 @@
 
 /** Page and typography of the bundled reference document. Ignored under {@link ConvertOptions.referenceDoc}. */
 export interface LayoutOptions {
-  /** `A3`, `A4` (default), `Letter`, `Legal`… An unknown value falls back to A4. */
+  /** `A3`, `A4` (default), `Letter` or `Legal`. An unknown value falls back to A4. */
   pageSize?: string;
   /** `portrait` (default) or `landscape`. */
   orientation?: string;
@@ -222,7 +222,7 @@ export interface WordMarkdownReport {
  * document type or entity declaration.
  *
  * @param source The `.docx` bytes, or `{ path }` of the file.
- * @throws {ConversionError} `stage: 'setup'` when the file is refused or too large, `pandoc` when Pandoc fails.
+ * @throws {ConversionError} `stage: 'setup'` when the file cannot be read, is refused or is too large, `pandoc` when Pandoc fails.
  */
 export declare function docxToMarkdown(
   source: Uint8Array | { path: string },

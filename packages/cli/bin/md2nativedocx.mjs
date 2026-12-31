@@ -28,7 +28,7 @@ import { CliError, assertDrawioOutput, assertNotSameFile, cliVersion, resolveSaf
 import { ConversionError, convert } from '../src/convert.mjs';
 import { documentLanguageTag } from '../src/documentLanguage.mjs';
 import { placedMessage } from '../src/diagramWarnings.mjs';
-import { writeOutputSafely } from '../src/writeOutputSafely.mjs';
+import { writeLogBeside, writeOutputSafely } from '../src/writeOutputSafely.mjs';
 import { formatWordCompatibility, runWordCompatibilityCheck } from '../src/wordCheck.mjs';
 import { hasLayoutOptions, readConvertOptionsFromEnv } from '../src/envOptions.mjs';
 
@@ -343,15 +343,7 @@ async function main() {
   // never in the `Warnings: N` count, so whoever fixes every warning does not touch a correct diagram.
   const notes = result.notes.map(placedMessage);
   const wordCompatibility = format === 'docx' ? runWordCompatibilityCheck(output) : null;
-  // The document is already written: a log that cannot be written is reported, not turned into a
-  // failed export (exit 0, the document is usable; the warning count is then only on the console).
-  let logName = null;
-  try {
-    logName = basename(writeExportLog({ input, output, warnings, notes, rawStderr: result.pandocStderr, wordCompatibility }));
-  } catch (err) {
-    if (!(err instanceof ConversionError)) throw err;
-    process.stderr.write(`md2nativedocx: the export log could not be written (${err.message}); ${basename(output)} was written.\n`);
-  }
+  const logName = writeExportLog({ input, output, warnings, notes, rawStderr: result.pandocStderr, wordCompatibility });
   if (warnings.length > 0) {
     process.stdout.write(`Warnings: ${warnings.length}${logName ? ` (see ${logName})` : ''}\n`);
     for (const warning of warnings) process.stderr.write(`${warning}\n`);
@@ -364,7 +356,7 @@ async function main() {
  * extension) so a click-right export (no VS Code Problems panel in view) has
  * somewhere durable to point to — spec §10, "surface warnings". Written on
  * every successful export, not just when there are warnings, for a
- * consistent, discoverable location. */
+ * consistent, discoverable location. Returns its name, or null when it could not be written. */
 function writeExportLog({ input, output, warnings, notes, rawStderr, wordCompatibility }) {
   const logPath = ['.docx', '.odt', '.pdf'].includes(extname(output).toLowerCase())
     ? output.slice(0, -extname(output).length) + '.log'
@@ -389,8 +381,7 @@ function writeExportLog({ input, output, warnings, notes, rawStderr, wordCompati
   if (rawStderr && rawStderr.trim().length > 0) {
     lines.push('--- Raw Pandoc/tool output ---', rawStderr.trimEnd(), '');
   }
-  writeOutputSafely(logPath, lines.join('\n'));
-  return logPath;
+  return writeLogBeside(logPath, lines.join('\n'), output);
 }
 
 main().catch((err) => {

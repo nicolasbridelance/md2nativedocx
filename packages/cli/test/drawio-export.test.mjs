@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -115,4 +115,18 @@ test('exportDrawio: an oversized diagram becomes a note page with a warning, the
   assert.match(result.warnings[0], /^diagram 1 \(Big\): /);
   assert.match(result.document, /This diagram was not converted/);
   assert.match(result.document, /<diagram id="page-2" name="Small"><mxGraphModel><root><mxCell id="0"\/><mxCell id="1" parent="0"\/><mxCell id="n1"/);
+});
+
+test('keeps the .drawio and exits 0 when only the log cannot be written, as for a .docx', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-log-'));
+  try {
+    writeFileSync(join(dir, 'd.md'), '```mermaid\ngraph TD\n A --> B\n```\n');
+    mkdirSync(join(dir, 'd.log'));
+    const r = spawnSync('node', [cli, 'd.md', '-o', 'd.drawio'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, /export log could not be written/);
+    assert.ok(existsSync(join(dir, 'd.drawio')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

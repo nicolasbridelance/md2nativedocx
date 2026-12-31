@@ -9,7 +9,7 @@ import { basename, extname } from 'node:path';
 import { CliError, assertDrawioOutput, assertNotSameFile, resolveSafePath } from './cliSupport.mjs';
 import { ConversionError, convert, pandocMissingMessage } from './convert.mjs';
 import { readConvertOptionsFromEnv } from './envOptions.mjs';
-import { writeOutputSafely } from './writeOutputSafely.mjs';
+import { writeLogBeside, writeOutputSafely } from './writeOutputSafely.mjs';
 
 const USAGE = `Usage: md2nativedocx <input.md> -o <output.pptx> [options]
 
@@ -126,5 +126,5 @@ function writePptxLog(input, output, warnings, slideCount) {
     `Slides: ${slideCount}`,
     '',
   ];
-  writeOutputSafely(logPath, lines.join('\n'));
+  writeLogBeside(logPath, lines.join('\n'), output);
 }

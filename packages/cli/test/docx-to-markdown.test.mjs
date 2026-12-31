@@ -440,3 +440,12 @@ test('docxToMarkdown: imageFolder names the pictures and gives their bytes; a li
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('docxToMarkdown: a file that is not there is a ConversionError, the system\'s error as its cause', async () => {
+  await assert.rejects(docxToMarkdown({ path: join(tmpdir(), 'md2nativedocx-nope.docx') }), (/** @type {any} */ err) => {
+    assert.equal(err.name, 'ConversionError');
+    assert.equal(err.stage, 'setup');
+    assert.equal(err.cause.code, 'ENOENT');
+    return true;
+  });
+});

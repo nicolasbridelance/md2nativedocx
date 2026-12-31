@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -160,4 +160,18 @@ test('writes an export log next to the deck, same header as the .docx log', () =
     assert.match(log, /^Warnings: 0$/m);
     assert.match(log, /^Slides: 1$/m);
   });
+});
+
+test('keeps the .pptx and exits 0 when only the log cannot be written, as for a .docx', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md2nativedocx-log-'));
+  try {
+    writeFileSync(join(dir, 'd.md'), '```mermaid\ngraph TD\n A --> B\n```\n');
+    mkdirSync(join(dir, 'd.log'));
+    const r = spawnSync('node', [cli, 'd.md', '-o', 'd.pptx', '--diagrams-only'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, /export log could not be written/);
+    assert.ok(existsSync(join(dir, 'd.pptx')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

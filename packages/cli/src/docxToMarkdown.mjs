@@ -121,6 +121,15 @@ export async function docxToMarkdown(source, options = {}) {
   return { ...result, images: folder?.images ?? [] };
 }
 
+/** @param {string} path @throws {ConversionError} `stage: 'setup'`, the system's error as its `cause`. */
+function readInput(path) {
+  try {
+    return readFileSync(path);
+  } catch (err) {
+    throw new ConversionError(`the input cannot be read: ${path}`, { stage: 'setup', cause: err });
+  }
+}
+
 /**
  * {@link docxToMarkdown}, or with `merge` the reading the merge of Word's edits compares (`markdownFromWord`'s
  * option of that name), its drawings in `drawings`.
@@ -130,7 +139,7 @@ export async function docxToMarkdown(source, options = {}) {
  * @returns {Promise<{ markdown: string, report: WordMarkdownReport, warnings: string[], drawings?: import('./word/word-markdown.mjs').MergeDrawing[] }>}
  */
 export async function readDocx(source, options) {
-  const bytes = 'path' in source ? readFileSync(source.path) : source;
+  const bytes = 'path' in source ? readInput(source.path) : source;
   try {
     const flatOpc = await flatOpcFromDocx(bytes, { inflate: zlibInflater, allowLarge: options.allowLarge });
     const run = pandocRunner(options.pandocBin ?? 'pandoc', options.timeoutMs);
@@ -269,7 +278,7 @@ export async function runDocxToMarkdownCli(argv, cwd, envOptions) {
   try {
     result = await readDocx({ path: input }, { ...envOptions, allowLarge, pictures: folder?.store });
   } catch (err) {
-    if (/** @type {{ code?: string }} */ (err)?.code === 'ENOENT') {
+    if (/** @type {{ cause?: { code?: string } }} */ (err)?.cause?.code === 'ENOENT') {
       process.stderr.write(`Input file not found: ${basename(input)}\n`);
       return 1;
     }

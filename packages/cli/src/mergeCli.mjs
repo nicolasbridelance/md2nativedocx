@@ -72,7 +72,8 @@ export async function runMergeCli(argv, cwd, envOptions) {
       process.stderr.write(`${err.message}\n`);
       return err.exitCode;
     }
-    const missing = /** @type {{ code?: string, path?: string }} */ (err);
+    // The original's error as the system gives it, the .docx's as the cause of a ConversionError.
+    const missing = /** @type {{ code?: string, path?: string }} */ (err instanceof ConversionError ? err.cause : err);
     if (missing?.code === 'ENOENT' && missing.path) {
       process.stderr.write(`Input file not found: ${basename(missing.path)}\n`);
       return 1;
