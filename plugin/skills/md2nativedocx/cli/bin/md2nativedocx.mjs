@@ -5072,6 +5072,11 @@ var init_mermaid_text = __esm({
 });
 
 // packages/cli/src/word/word-beyond.mjs
+function unreadField(instruction) {
+  const name = /^\s*([A-Za-z]+)/.exec(instruction)?.[1].toUpperCase();
+  if (name === void 0) return instruction.trim() ? {} : null;
+  return FIELDS.has(name) ? null : { name };
+}
 function shortened(text2) {
   const line2 = text2.replace(/\s+/g, " ").trim();
   const letters = [...line2];
@@ -5085,8 +5090,8 @@ function foundIn(xml) {
   const tables = [];
   const say = (kind, name = void 0) => found.push({ kind, name, at: open2.length ? open2[open2.length - 1] : texts.length });
   const field = (instruction) => {
-    const name = /^\s*([A-Za-z]+)/.exec(instruction)?.[1].toUpperCase();
-    if (name === void 0 ? instruction.trim() : !FIELDS.has(name)) say("field", name);
+    const unread = unreadField(instruction);
+    if (unread) say("field", unread.name);
   };
   const tag = /<(\/?)([A-Za-z][\w.-]*:[\w.-]+)([^>]*?)(\/?)>/g;
   for (let m = tag.exec(xml); m; m = tag.exec(xml)) {
@@ -46778,7 +46783,7 @@ function partsFromFlatOpc(flatOpc, { allowLarge = false, limits = WORD_CONTENT_L
     if (contentType === "") throw new WordContentRefusedError(`the part ${rawName} has no content type`);
     const name = rawName.slice(1);
     const body2 = m[2];
-    const xml = /^\s*<pkg:xmlData>([\s\S]*)<\/pkg:xmlData>\s*$/.exec(body2);
+    const xml = /^\s*<pkg:xmlData(?:\s[^<>]*)?>([\s\S]*)<\/pkg:xmlData>\s*$/.exec(body2);
     const binary = /^\s*<pkg:binaryData>([\s\S]*)<\/pkg:binaryData>\s*$/.exec(body2);
     if (xml) parts2.push({ name, contentType, data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 ${xml[1].replace(/\r\n?/g, "\n")}` });
@@ -46978,6 +46983,7 @@ function diagramSources(parts2, report) {
     describe: (block2) => {
       const smartArt = smartArtOf(block2);
       const chart = chartOf(block2);
+      const loose = { looseEnds: 0 };
       const read = smartArt !== void 0 ? { kind: (
         /** @type {const} */
         "smartart"
@@ -46987,8 +46993,8 @@ function diagramSources(parts2, report) {
       ), exact: mermaidFromChart(chart) } : { kind: (
         /** @type {const} */
         "shapes"
-      ), exact: mermaidFromCanvas(block2, rules, void 0, { exact: true }) };
-      if (read.exact !== null) return { kind: read.kind, exact: read.exact };
+      ), exact: mermaidFromCanvas(block2, rules, loose, { exact: true }) };
+      if (read.exact !== null) return { kind: read.kind, exact: read.exact, ...loose };
       const texts = [...(smartArt ?? chart ?? "").matchAll(/<(a:t|c:v)>([^<]*)<\/\1>/g)].map((m) => xmlText(m[2]));
       const shapes2 = smartArt === void 0 && chart === void 0 ? canvasShapes(block2, rules) : void 0;
       return { kind: "other", exact: texts.length ? texts.join("\n") : drawingText(block2), ...isNamed(shapes2) ? { shapes: shapes2 } : {} };
@@ -48047,7 +48053,7 @@ async function keptDiagramSources(flatOpc, draw, options = {}) {
   const { kept, setAside } = keptParts([...inPackage, ...given]);
   const sources = /* @__PURE__ */ new Map();
   const notCarried = [];
-  if (kept.size === 0) return { sources, applied: 0, setAside, notCarried };
+  if (kept.size === 0) return { sources, applied: 0, looseEnds: 0, setAside, notCarried };
   const theirs = drawingsOf(parts2).flatMap((drawing, index) => {
     const id = drawing.kept?.slice(0, drawing.kept.indexOf(":"));
     const source = id === void 0 ? void 0 : kept.get(id);
@@ -48095,12 +48101,14 @@ async function keptDiagramSources(flatOpc, draw, options = {}) {
     }
   }
   let applied = 0;
+  let looseEnds = 0;
   for (const item of theirs) {
     const base = bases.get(item);
     if (!base) {
       sources.set(item.key, item.source);
       continue;
     }
+    looseEnds += Math.max(0, (item.drawing.looseEnds ?? 0) - (base.looseEnds ?? 0));
     const merged = mergeDiagram(item.source, base, item.drawing);
     if (merged.problems.length === 0) {
       sources.set(item.key, merged.source);
@@ -48112,7 +48120,7 @@ async function keptDiagramSources(flatOpc, draw, options = {}) {
     if (fromDrawing === null) applied += merged.applied;
     notCarried.push({ drawing: item.index + 1, problems: merged.problems, fromDrawing: fromDrawing !== null });
   }
-  return { sources, applied, setAside, notCarried };
+  return { sources, applied, looseEnds, setAside, notCarried };
 }
 var ITEM;
 var init_kept_diagrams = __esm({
@@ -48203,6 +48211,7 @@ async function readDocx(source, options) {
     const kept = options.merge ? void 0 : await keptDiagramSources(flatOpc, drawWith(options), { allowLarge: true });
     const result = markdownFromWord(run, flatOpc, { allowLarge: true, merge: options.merge, pictures: options.pictures, kept: kept?.sources, whole: true, places: options.places });
     if (kept?.applied) result.report.keptChanges = kept.applied;
+    result.report.looseEnds += kept?.looseEnds ?? 0;
     return { ...result, warnings: [...kept ? keptWarnings(kept) : [], ...(result.report.beyond ?? []).map(beyondLine)] };
   } catch (err) {
     if (err instanceof WordFileTooLargeError || err instanceof WordFileRefusedError) {
@@ -63009,11 +63018,8 @@ before it. Text outside diagrams is not exported.
 });
 
 // packages/cli/src/sameDocument.mjs
-import { readFileSync as readFileSync12 } from "node:fs";
-import { fileURLToPath as fileURLToPath3 } from "node:url";
-function treeOf(pandoc, markdown) {
-  const files = Object.fromEntries(FILTERS3.map((name) => [name, readFileSync12(fileURLToPath3(__md2nativedocxResolve(`@md2nativedocx/pandoc-filter/${name}`)))]));
-  const { stdout } = pandoc({ from: "markdown", to: "json", columns: 1, filters: FILTERS3 }, markCriticMarkup(withDollarDelimiters(markdown)), files);
+function treeOf(pandoc, files, markdown) {
+  const { stdout } = pandoc({ from: "markdown", to: "json", columns: 1, filters: TREE_FILTERS }, markCriticMarkup(withDollarDelimiters(markdown)), files);
   const { meta, blocks } = JSON.parse(stdout);
   return { meta: comparable(meta), blocks: comparable(blocks) };
 }
@@ -63079,16 +63085,64 @@ function differencesOf(before2, after) {
   else out.push(`blocks from ${start + 1}: ${left.join(" ")} \u2192 ${right.join(" ")}`);
   return out;
 }
-var FILTERS3, equation, REVISIONS, isEmptyParagraph, FORMATTING3;
+var TREE_FILTERS, equation, REVISIONS, isEmptyParagraph, FORMATTING3;
 var init_sameDocument = __esm({
   "packages/cli/src/sameDocument.mjs"() {
     init_criticMarkup();
     init_texDelimiters();
-    FILTERS3 = ["criticmarkup", "equations", "crossrefs"].map((name) => `${name}.lua`);
+    TREE_FILTERS = ["criticmarkup", "equations", "crossrefs"].map((name) => `${name}.lua`);
     equation = (tex) => tex.replace(/(?<!\\)\{\s*(\w)\s*\}/g, " $1 ").replace(/(\\[A-Za-z]+)\s+(?=[A-Za-z])/g, "$1\0").replace(/\s+/g, "").replace(/\0/g, " ");
     REVISIONS = /* @__PURE__ */ new Set(["insertion", "deletion", "comment-start"]);
     isEmptyParagraph = (node3) => (node3?.t === "Para" || node3?.t === "Plain") && node3.c.every((i) => i.t === "Space" || i.t === "Str" && /^\u00a0*$/.test(i.c));
     FORMATTING3 = /* @__PURE__ */ new Set(["Strong", "Emph", "Strikeout"]);
+  }
+});
+
+// packages/cli/src/markdownTree.mjs
+import { readFileSync as readFileSync12 } from "node:fs";
+import { fileURLToPath as fileURLToPath3 } from "node:url";
+function treeReader(pandoc) {
+  const files = Object.fromEntries(TREE_FILTERS.map((name) => [name, readFileSync12(fileURLToPath3(__md2nativedocxResolve(`@md2nativedocx/pandoc-filter/${name}`)), "utf8")]));
+  return (markdown) => treeOf(pandoc, files, markdown);
+}
+var init_markdownTree = __esm({
+  "packages/cli/src/markdownTree.mjs"() {
+    init_sameDocument();
+  }
+});
+
+// packages/cli/src/word/conformance.mjs
+function authorsOf(flatOpc) {
+  return new Set([...flatOpc.matchAll(/<w:(?:ins|del|moveFrom|moveTo|comment)\s[^>]*?\bw:author="([^"]*)"/g)].map((m) => m[1]));
+}
+function whereTheyPart(before2, after, as = typed) {
+  const [a, b] = [before2, after].map((text2) => text2.trimEnd().split("\n"));
+  const same = (i, j) => as(a[i]) === as(b[j]);
+  let start = 0;
+  while (start < a.length && start < b.length && same(start, start)) start++;
+  let end = 0;
+  while (end < a.length - start && end < b.length - start && same(a.length - 1 - end, b.length - 1 - end)) end++;
+  if (as === typed && start === a.length && start === b.length) return whereTheyPart(before2, after, (line2) => line2);
+  const parted = (around) => [a, b].map((lines5) => lines5.slice(Math.max(0, start - around), lines5.length - Math.max(0, end - around)));
+  const blank = parted(0).flat().every((line2) => !line2.trim());
+  const [left, right] = parted(blank ? 1 : 0).map((lines5) => {
+    const some = blank ? lines5.map((line2) => line2.trim() || "\xB6") : lines5.filter((line2) => line2.trim());
+    return some.slice(0, MAX_LINES_SHOWN).join(" / ") + (some.length > MAX_LINES_SHOWN ? " \u2026" : "");
+  });
+  return { before: left, after: right };
+}
+async function roundTrip({ markdown, flatOpc, hasRevisions }, { again, tree }) {
+  const back = await again(markdown);
+  const differs = back.markdown !== markdown && differencesOf(tree(markdown), tree(back.markdown)).length > 0 ? whereTheyPart(markdown, back.markdown) : null;
+  const kept = hasRevisions ? authorsOf(back.flatOpc) : /* @__PURE__ */ new Set();
+  return { differs, authorsLost: hasRevisions ? [...authorsOf(flatOpc)].filter((author) => !kept.has(author)).length : 0 };
+}
+var MAX_LINES_SHOWN, typed;
+var init_conformance = __esm({
+  "packages/cli/src/word/conformance.mjs"() {
+    init_sameDocument();
+    MAX_LINES_SHOWN = 5;
+    typed = (line2) => line2.replace(/\*|~~/g, "").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, "...").replace(/—/g, "---").replace(/–/g, "--").trimEnd();
   }
 });
 
@@ -63100,24 +63154,6 @@ __export(checkDocx_exports, {
 });
 import { readFileSync as readFileSync13 } from "node:fs";
 import { basename as basename8, extname as extname8 } from "node:path";
-async function authorsOf(bytes) {
-  const flat = await flatOpcFromDocx(bytes, { inflate: zlibInflater, allowLarge: true });
-  return new Set([...flat.matchAll(/<w:(?:ins|del|moveFrom|moveTo|comment)\s[^>]*?\bw:author="([^"]*)"/g)].map((m) => m[1]));
-}
-function whereTheyPart(before2, after, as = typed) {
-  const [a, b] = [before2, after].map((text2) => text2.trimEnd().split("\n"));
-  const same = (i, j) => as(a[i]) === as(b[j]);
-  let start = 0;
-  while (start < a.length && start < b.length && same(start, start)) start++;
-  let end = 0;
-  while (end < a.length - start && end < b.length - start && same(a.length - 1 - end, b.length - 1 - end)) end++;
-  if (as === typed && start === a.length && start === b.length) return whereTheyPart(before2, after, (line2) => line2);
-  const shown2 = (lines5) => {
-    const some = lines5.filter((line2) => line2.trim());
-    return some.length ? some.slice(0, MAX_LINES_SHOWN).join(" / ") + (some.length > MAX_LINES_SHOWN ? " \u2026" : "") : "nothing";
-  };
-  return `text that does not come back the same after a round trip: \u201C${shown2(a.slice(start, a.length - end))}\u201D becomes \u201C${shown2(b.slice(start, b.length - end))}\u201D`;
-}
 function lostByReading({ markdown, report }) {
   const linesWith = (word) => markdown.split("\n").filter((line2) => line2.includes(`[${word}`)).map((line2) => line2.replace(/\\([[\]])/g, "$1"));
   const places = { ...report.places, drawings: linesWith("drawing"), images: linesWith("image") };
@@ -63137,18 +63173,18 @@ async function checkDocx(bytes, options = {}) {
   const read = await readDocx(bytes, { ...options, pictures: folder.store, places: true });
   const found = [...read.warnings, ...lostByReading(read)];
   const { markdown } = folder.images.length ? await readDocx(bytes, options) : read;
-  const again = await convert(markdown, { pandocBin, timeoutMs, sandbox: true });
-  const written = new Uint8Array(again.document);
-  const back = (await readDocx(written, { pandocBin, timeoutMs })).markdown;
-  if (back !== markdown) {
-    const pandoc = pandocRunner(pandocBin ?? "pandoc", timeoutMs);
-    if (differencesOf(treeOf(pandoc, markdown), treeOf(pandoc, back)).length) found.push(whereTheyPart(markdown, back));
-  }
-  if (read.report.revisions || read.report.comments) {
-    const kept = await authorsOf(written);
-    const lost = [...await authorsOf(bytes)].filter((author) => !kept.has(author));
-    if (lost.length) found.push(`tracked changes and comments of ${lost.length} other author(s): their text is kept, not the names`);
-  }
+  const { differs, authorsLost } = await roundTrip(
+    { markdown, flatOpc: await contentOf(bytes), hasRevisions: read.report.revisions + read.report.comments > 0 },
+    {
+      again: async (text2) => {
+        const written = new Uint8Array((await convert(text2, { pandocBin, timeoutMs, sandbox: true })).document);
+        return { markdown: (await readDocx(written, { pandocBin, timeoutMs })).markdown, flatOpc: await contentOf(written) };
+      },
+      tree: treeReader(pandocRunner(pandocBin ?? "pandoc", timeoutMs))
+    }
+  );
+  if (differs) found.push(`text that does not come back the same after a round trip: \u201C${differs.before || "nothing"}\u201D becomes \u201C${differs.after || "nothing"}\u201D`);
+  if (authorsLost) found.push(`tracked changes and comments of ${authorsLost} other author(s): their text is kept, not the names`);
   return found;
 }
 async function runCheckCli(argv, cwd, envOptions) {
@@ -63183,19 +63219,19 @@ ${err.pandocStderr ?? ""}`);
     return 2;
   }
 }
-var MAX_LINES_SHOWN, typed, USAGE3;
+var contentOf, USAGE3;
 var init_checkDocx = __esm({
   "packages/cli/src/checkDocx.mjs"() {
     init_convert();
     init_cliSupport();
     init_docxToMarkdown();
-    init_sameDocument();
+    init_markdownTree();
     init_pictureFolder();
     init_docx_file();
     init_docx_file_node();
+    init_conformance();
     init_word_beyond();
-    MAX_LINES_SHOWN = 5;
-    typed = (line2) => line2.replace(/\*|~~/g, "").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, "...").replace(/—/g, "---").replace(/–/g, "--").trimEnd();
+    contentOf = (bytes) => flatOpcFromDocx(bytes, { inflate: zlibInflater, allowLarge: true });
     USAGE3 = "Usage: md2nativedocx <input.docx> --check [--allow-large-input]";
   }
 });

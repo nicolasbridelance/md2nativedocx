@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.44.0] — 2026-12-31
+
 ### Added
 - **HTML formatting tags become real formatting**: `<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>` and their synonyms, common in READMEs,
   were left out with a warning. They come back from Word as Markdown (`**bold**`). Other tags, such as `<kbd>`, are still named.

@@ -17,6 +17,12 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-31: check what Markdown keeps of a Word document
+
+npm: pandoc-filter 0.27.0, cli and `md2nativedocx` 0.36.0, mcp 0.16.1 (core stays 0.18.0, pptx 0.15.0); extension 0.44.0, Obsidian
+0.1.17, plugin 0.36.0. `--check` is in the Word pane and in VS Code too; HTML formatting tags become formatting; a paste from Word says
+the fields and form controls it turns into text. Left: real clicks on the pane's check in Word. Next: top of `TODO.md`.
+
 ## Released 2026-12-30: a whole Markdown document to PowerPoint
 
 npm: pandoc-filter 0.26.0, pptx 0.15.0, cli and `md2nativedocx` 0.35.0, mcp 0.16.0 (core stays 0.18.0); extension 0.43.0, Obsidian 0.1.16,

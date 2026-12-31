@@ -1,9 +1,13 @@
 -- equations.lua — Pandoc Lua filter for what GitHub and AI assistants write that Pandoc's Markdown does not read as
--- meant: equations written GitHub's way or in a fenced code block, and `<br>`.
+-- meant: equations written GitHub's way or in a fenced code block, `<br>`, and the HTML tags of plain formatting.
 --
 -- `<br>` is the only way to break a line in a cell of a Markdown table. Pandoc keeps it as raw HTML, which its Word,
 -- LibreOffice and PowerPoint writers drop, gluing the words on each side: it becomes Pandoc's own line break. A
 -- paragraph of nothing but `<br>` is left as it is: there are no words to separate.
+--
+-- `<b>`, `<i>`, `<u>`, `<sub>`, `<sup>`, `<s>` and their synonyms are formatting Word has, dropped the same way: a pair
+-- of them becomes Pandoc's own element, whatever its attributes, which are not read. A tag without its pair in the same
+-- stretch of text stays raw, and pagebreaks.lua says it is left out, as it does of every other tag.
 --
 -- GitHub also takes an inline formula between `$` and backticks. Pandoc's Markdown reads it as an equation whose TeX
 -- includes the backticks, which Word would show as quotes: they are taken off.
@@ -61,15 +65,59 @@ local function is_br(inline)
   return inline.t == 'RawInline' and inline.format == 'html' and inline.text:lower():match('^<br%s*/?>$') ~= nil
 end
 
+local FORMATTING = {
+  b = pandoc.Strong, strong = pandoc.Strong, i = pandoc.Emph, em = pandoc.Emph, u = pandoc.Underline, ins = pandoc.Underline,
+  sub = pandoc.Subscript, sup = pandoc.Superscript, s = pandoc.Strikeout, strike = pandoc.Strikeout, del = pandoc.Strikeout,
+}
+
+-- The name of the formatting tag this inline is, and whether it is the closing one; nil for anything else.
+local function formatting_tag(inline)
+  if inline.t ~= 'RawInline' or inline.format ~= 'html' then return nil end
+  local slash, name = inline.text:match('^<(/?)(%a+)%f[%s>][^>]*>$')
+  name = name and name:lower()
+  if not FORMATTING[name] then return nil end
+  return name, slash == '/'
+end
+
+-- The inlines with each pair of formatting tags made the element it stands for; nil when there is none.
+local function with_formatting(inlines)
+  local out, open, found = pandoc.Inlines({}), {}, false
+  for _, inline in ipairs(inlines) do
+    out:insert(inline)
+    local name, closing = formatting_tag(inline)
+    if name and not closing then
+      open[#open + 1] = { name = name, at = #out }
+    elseif name then
+      local pair = #open
+      while pair > 0 and open[pair].name ~= name do pair = pair - 1 end
+      if pair > 0 then
+        local at, content = open[pair].at, pandoc.Inlines({})
+        for i = at + 1, #out - 1 do content:insert(out[i]) end
+        for _ = at, #out do out:remove() end
+        out:insert(FORMATTING[name](content))
+        -- What was opened inside and not closed there is in the content, as it was.
+        for i = #open, pair, -1 do open[i] = nil end
+        found = true
+      end
+    end
+  end
+  return found and out or nil
+end
+
+local function with_line_breaks(inlines)
+  local breaks, words = false, false
+  for _, inline in ipairs(inlines) do
+    if is_br(inline) then breaks = true
+    elseif inline.t ~= 'Space' and inline.t ~= 'SoftBreak' then words = true end
+  end
+  if not (breaks and words) then return nil end
+  return inlines:map(function(inline) return is_br(inline) and pandoc.LineBreak() or inline end)
+end
+
 local equation_filter = {
   Inlines = function(inlines)
-    local breaks, words = false, false
-    for _, inline in ipairs(inlines) do
-      if is_br(inline) then breaks = true
-      elseif inline.t ~= 'Space' and inline.t ~= 'SoftBreak' then words = true end
-    end
-    if not (breaks and words) then return nil end
-    return inlines:map(function(inline) return is_br(inline) and pandoc.LineBreak() or inline end)
+    local broken = with_line_breaks(inlines)
+    return with_formatting(broken or inlines) or broken
   end,
   Math = function(math)
     local tex = math.mathtype == 'InlineMath' and math.text:match('^`([^`]*%S[^`]*)`$')
