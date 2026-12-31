@@ -17,6 +17,11 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-31 (second): `adm-zip` 0.6.3, labels kept through Word
+
+npm: pandoc-filter 0.27.1, pptx 0.15.1, cli and `md2nativedocx` 0.36.1, mcp 0.16.2 (core stays 0.18.0); extension 0.44.1, plugin 0.36.1.
+`npm audit` did not report the three `adm-zip` advisories (no npm version range in them): a scanner such as TuxCare did.
+
 ## Released 2026-12-31: check what Markdown keeps of a Word document
 
 npm: pandoc-filter 0.27.0, cli and `md2nativedocx` 0.36.0, mcp 0.16.1 (core stays 0.18.0, pptx 0.15.0); extension 0.44.0, Obsidian

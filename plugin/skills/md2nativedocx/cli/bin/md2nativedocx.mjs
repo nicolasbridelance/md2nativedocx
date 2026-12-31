@@ -388,6 +388,10 @@ var require_errors = __commonJS({
       NO_ZIP: "No zip file was loaded",
       NO_ENTRY: "Entry doesn't exist",
       DUPLICATE_ENTRY: "Duplicate entry name {0}",
+      AMBIGUOUS_DIRECTORY: "Ambiguous archive, its central directory can be read in different ways",
+      OVERLAPPING_ENTRIES: "Entry {0} overlaps other data in the archive, possible zip bomb",
+      MAX_SIZE_EXCEEDED: "Unpacked files are larger than the allowed {0} bytes",
+      INVALID_MAX_SIZE: "Option maxSize has to be a number of bytes",
       DIRECTORY_CONTENT_ERROR: "A directory cannot have content",
       FILE_NOT_FOUND: 'File not found: "{0}"',
       NOT_IMPLEMENTED: "Not implemented",
@@ -403,10 +407,11 @@ var require_errors = __commonJS({
     };
     function E(message) {
       return function(...args) {
+        let text2 = message;
         if (args.length) {
-          message = message.replace(/\{(\d)\}/g, (_, n2) => args[n2] || "");
+          text2 = text2.replace(/\{(\d)\}/g, (_, n2) => args[n2] || "");
         }
-        return new Error("ADM-ZIP: " + message);
+        return new Error("ADM-ZIP: " + text2);
       };
     }
     for (const msg of Object.keys(errors)) {
@@ -447,30 +452,48 @@ var require_utils = __commonJS({
     Utils.prototype.makeDir = function(folder) {
       const self2 = this;
       function mkdirSync2(fpath) {
-        let resolvedPath = fpath.split(self2.sep)[0];
-        fpath.split(self2.sep).forEach(function(name) {
-          if (!name || name.substr(-1, 1) === ":") return;
-          resolvedPath += self2.sep + name;
-          var stat;
+        const isWinPath = self2.sep === "\\";
+        const { root } = (isWinPath ? pth.win32 : pth).parse(fpath);
+        let resolvedPath = root;
+        for (const name of fpath.slice(root.length).split(isWinPath ? /[\\/]/ : self2.sep)) {
+          if (!name) continue;
+          if (resolvedPath !== root) resolvedPath += self2.sep;
+          resolvedPath += name;
+          let stat;
           try {
             stat = self2.fs.statSync(resolvedPath);
           } catch (e) {
-            if (e.message && e.message.startsWith("ENOENT")) {
+            if (e.code === "ENOENT" || e.message && e.message.startsWith("ENOENT")) {
               self2.fs.mkdirSync(resolvedPath);
             } else {
               throw e;
             }
           }
           if (stat && stat.isFile()) throw Errors.FILE_IN_THE_WAY(`"${resolvedPath}"`);
-        });
+        }
       }
       mkdirSync2(folder);
     };
+    var MAX_WRITE = 1073741824;
+    Utils.prototype.writeContent = function(fd, content2) {
+      let written = 0;
+      while (written < content2.length) {
+        written += this.fs.writeSync(fd, content2, written, Math.min(content2.length - written, MAX_WRITE), written);
+      }
+    };
+    Utils.prototype.writeContentAsync = function(fd, content2, callback) {
+      const write = (written) => {
+        if (!(written < content2.length)) return callback();
+        this.fs.write(fd, content2, written, Math.min(content2.length - written, MAX_WRITE), written, (err, count) => err ? callback(err) : write(written + count));
+      };
+      write(0);
+    };
     Utils.prototype.writeFileTo = function(path, content2, overwrite, attr2) {
       const self2 = this;
+      var stat;
       if (self2.fs.existsSync(path)) {
         if (!overwrite) return false;
-        var stat = self2.fs.statSync(path);
+        stat = self2.fs.statSync(path);
         if (stat.isDirectory()) {
           return false;
         }
@@ -483,17 +506,16 @@ var require_utils = __commonJS({
       try {
         fd = self2.fs.openSync(path, "w", 438);
       } catch (e) {
-        self2.fs.chmodSync(path, 438);
+        if (!stat) throw e;
+        self2.fs.chmodSync(path, stat.mode & 511 | 128);
         fd = self2.fs.openSync(path, "w", 438);
       }
-      if (fd) {
-        try {
-          self2.fs.writeSync(fd, content2, 0, content2.length, 0);
-        } finally {
-          self2.fs.closeSync(fd);
-        }
+      try {
+        self2.writeContent(fd, content2);
+      } finally {
+        self2.fs.closeSync(fd);
       }
-      self2.fs.chmodSync(path, attr2 || 438);
+      if (attr2) self2.fs.chmodSync(path, attr2);
       return true;
     };
     Utils.prototype.writeFileToAsync = function(path, content2, overwrite, attr2, callback) {
@@ -518,10 +540,11 @@ var require_utils = __commonJS({
               }
             }
             const writeToFd = function(fd) {
-              self2.fs.write(fd, content2, 0, content2.length, 0, function(writeErr) {
+              self2.writeContentAsync(fd, content2, function(writeErr) {
                 self2.fs.close(fd, function() {
                   if (writeErr) return callback(false);
-                  self2.fs.chmod(path, attr2 || 438, function() {
+                  if (!attr2) return callback(true);
+                  self2.fs.chmod(path, attr2, function() {
                     callback(true);
                   });
                 });
@@ -529,31 +552,62 @@ var require_utils = __commonJS({
             };
             self2.fs.open(path, "w", 438, function(err2, fd) {
               if (err2) {
-                self2.fs.chmod(path, 438, function() {
+                if (!exist || !stat) return callback(false);
+                self2.fs.chmod(path, stat.mode & 511 | 128, function() {
                   self2.fs.open(path, "w", 438, function(retryErr, fd2) {
-                    if (retryErr || !fd2) return callback(false);
+                    if (retryErr) return callback(false);
                     writeToFd(fd2);
                   });
                 });
-              } else if (fd) {
-                writeToFd(fd);
               } else {
-                callback(false);
+                writeToFd(fd);
               }
             });
           });
         });
       });
     };
+    Utils.prototype.nativeRealpath = function(path) {
+      const { realpathSync: realpathSync3 } = this.fs;
+      if (!Utils.isWin || !realpathSync3 || typeof realpathSync3.native !== "function") return null;
+      try {
+        return realpathSync3.native(path);
+      } catch (e) {
+        return null;
+      }
+    };
+    Utils.prototype.leavesFolder = function(root, folder) {
+      const isInside = (parent, child3) => {
+        parent = parent.toLowerCase();
+        child3 = child3.toLowerCase();
+        return child3 === parent || child3.startsWith(parent.endsWith(pth.sep) ? parent : parent + pth.sep);
+      };
+      const rootReal = this.nativeRealpath(root);
+      const folderReal = rootReal && this.nativeRealpath(folder);
+      if (!folderReal || isInside(rootReal, folderReal)) return false;
+      let current = pth.resolve(root);
+      let parentReal = rootReal;
+      for (const part of pth.relative(current, pth.resolve(folder)).split(pth.sep)) {
+        current = pth.join(current, part);
+        const real = this.nativeRealpath(current);
+        if (!real) continue;
+        if (!isInside(rootReal, real) && !isInside(parentReal, real) && pth.parse(real).root !== real) return true;
+        parentReal = real;
+      }
+      return false;
+    };
     Utils.prototype.assertPathSafe = function(root, target) {
       const self2 = this;
-      if (typeof self2.fs.lstatSync !== "function") return;
+      if (target.includes("\0")) throw Errors.INVALID_FILENAME();
       const resolvedRoot = pth.resolve(root);
       const resolvedTarget = pth.resolve(target);
       if (resolvedTarget === resolvedRoot) return;
       const rel = pth.relative(resolvedRoot, resolvedTarget);
       if (!rel || rel === ".." || rel.startsWith(".." + pth.sep) || pth.isAbsolute(rel)) return;
+      if (Utils.isWin && rel.includes(":")) throw Errors.INVALID_FILENAME();
+      if (typeof self2.fs.lstatSync !== "function") return;
       let cur = resolvedRoot;
+      let folder = resolvedRoot;
       for (const part of rel.split(pth.sep)) {
         if (!part || part === ".") continue;
         cur = pth.join(cur, part);
@@ -564,12 +618,15 @@ var require_utils = __commonJS({
           break;
         }
         if (stat.isSymbolicLink()) throw Errors.FILE_IN_THE_WAY(`"${cur}"`);
+        if (stat.isDirectory()) folder = cur;
       }
+      if (folder !== resolvedRoot && self2.leavesFolder(resolvedRoot, folder)) throw Errors.FILE_IN_THE_WAY(`"${folder}"`);
     };
     Utils.prototype.findFiles = function(path) {
       const self2 = this;
       const canLstat = typeof self2.fs.lstatSync === "function";
-      const rootReal = self2.fs.realpathSync(path);
+      const root = path;
+      const rootReal = self2.fs.realpathSync(root);
       function escapesRoot(p) {
         if (!canLstat) return false;
         if (!self2.fs.lstatSync(p).isSymbolicLink()) return false;
@@ -591,11 +648,12 @@ var require_utils = __commonJS({
           const path2 = pth.join(dir, file);
           if (escapesRoot(path2)) return;
           const stat = self2.fs.statSync(path2);
+          if (stat.isDirectory() && self2.leavesFolder(root, path2)) return;
           if (!pattern || pattern.test(path2)) {
             files.push(pth.normalize(path2) + (stat.isDirectory() ? self2.sep : ""));
           }
           if (stat.isDirectory() && recursive) {
-            const realDir = self2.fs.realpathSync(path2);
+            const realDir = self2.nativeRealpath(path2) || self2.fs.realpathSync(path2);
             if (!visited.has(realDir)) {
               visited.add(realDir);
               files = files.concat(findSync(path2, pattern, recursive, visited));
@@ -604,10 +662,11 @@ var require_utils = __commonJS({
         });
         return files;
       }
-      return findSync(path, void 0, true, /* @__PURE__ */ new Set([rootReal]));
+      return findSync(root, void 0, true, /* @__PURE__ */ new Set([self2.nativeRealpath(root) || rootReal]));
     };
     Utils.prototype.findFilesAsync = function(dir, cb) {
       const self2 = this;
+      const root = dir;
       const results = [];
       let finished = false;
       const finish = function(err) {
@@ -643,7 +702,7 @@ var require_utils = __commonJS({
               }
               self2.fs.stat(file, function(err3, stat) {
                 if (err3) return done(err3);
-                if (!stat) {
+                if (!stat || stat.isDirectory() && self2.leavesFolder(root, file)) {
                   if (!--pending) done();
                   return;
                 }
@@ -654,6 +713,7 @@ var require_utils = __commonJS({
                 }
                 self2.fs.realpath(file, function(err4, realDir) {
                   if (err4) return done(err4);
+                  realDir = self2.nativeRealpath(file) || realDir;
                   if (visited.has(realDir)) {
                     if (!--pending) done();
                     return;
@@ -672,7 +732,7 @@ var require_utils = __commonJS({
       self2.fs.realpath(dir, function(err, realDir) {
         if (err) return finish(err);
         rootReal = realDir;
-        walk(dir, /* @__PURE__ */ new Set([realDir]), finish);
+        walk(dir, /* @__PURE__ */ new Set([self2.nativeRealpath(dir) || realDir]), finish);
       });
     };
     Utils.prototype.getAttributes = function() {
@@ -701,14 +761,24 @@ var require_utils = __commonJS({
           return "UNSUPPORTED (" + method + ")";
       }
     };
+    function resolveName(path) {
+      const parts2 = [];
+      const elements = path.split(/[\\/]/);
+      for (const element of elements) {
+        if (element === "..") parts2.pop();
+        else if (element && element !== ".") parts2.push(element);
+      }
+      const isFolder = parts2.length && elements[elements.length - 1] === "";
+      return "/" + parts2.join("/") + (isFolder ? "/" : "");
+    }
     Utils.canonical = function(path) {
       if (!path) return "";
-      const safeSuffix = pth.posix.normalize("/" + path.split("\\").join("/"));
+      const safeSuffix = resolveName(path);
       return pth.join(".", safeSuffix);
     };
     Utils.zipnamefix = function(path) {
       if (!path) return "";
-      const safeSuffix = pth.posix.normalize("/" + path.split("\\").join("/"));
+      const safeSuffix = resolveName(path);
       return pth.posix.join(".", safeSuffix);
     };
     Utils.findLast = function(arr, callback) {
@@ -737,6 +807,8 @@ var require_utils = __commonJS({
         return input;
       } else if (input instanceof Uint8Array) {
         return Buffer.from(input);
+      } else if (input instanceof ArrayBuffer) {
+        return Buffer.from(new Uint8Array(input));
       } else {
         return typeof input === "string" ? encoder2(input) : Buffer.alloc(0);
       }
@@ -766,7 +838,7 @@ var require_utils = __commonJS({
         date = (val2.getFullYear() - 1980 & 127) << 9 | val2.getMonth() + 1 << 5 | val2.getDate();
         time = val2.getHours() << 11 | val2.getMinutes() << 5 | val2.getSeconds() >> 1;
       }
-      return date << 16 | time;
+      return (date << 16 | time) >>> 0;
     };
     Utils.isWin = isWin;
     Utils.crcTable = crcTable;
@@ -845,10 +917,20 @@ var require_fattr = __commonJS({
 // node_modules/adm-zip/util/decoder.js
 var require_decoder = __commonJS({
   "node_modules/adm-zip/util/decoder.js"(exports2, module) {
+    var CP437 = "\xC7\xFC\xE9\xE2\xE4\xE0\xE5\xE7\xEA\xEB\xE8\xEF\xEE\xEC\xC4\xC5\xC9\xE6\xC6\xF4\xF6\xF2\xFB\xF9\xFF\xD6\xDC\xA2\xA3\xA5\u20A7\u0192\xE1\xED\xF3\xFA\xF1\xD1\xAA\xBA\xBF\u2310\xAC\xBD\xBC\xA1\xAB\xBB\u2591\u2592\u2593\u2502\u2524\u2561\u2562\u2556\u2555\u2563\u2551\u2557\u255D\u255C\u255B\u2510\u2514\u2534\u252C\u251C\u2500\u253C\u255E\u255F\u255A\u2554\u2569\u2566\u2560\u2550\u256C\u2567\u2568\u2564\u2565\u2559\u2558\u2552\u2553\u256B\u256A\u2518\u250C\u2588\u2584\u258C\u2590\u2580\u03B1\xDF\u0393\u03C0\u03A3\u03C3\xB5\u03C4\u03A6\u0398\u03A9\u03B4\u221E\u03C6\u03B5\u2229\u2261\xB1\u2265\u2264\u2320\u2321\xF7\u2248\xB0\u2219\xB7\u221A\u207F\xB2\u25A0\xA0";
     module.exports = {
       efs: true,
       encode: (data) => Buffer.from(data, "utf8"),
-      decode: (data) => data.toString("utf8")
+      decode: (data) => data.toString("utf8"),
+      isUTF8: (data) => {
+        const text2 = data.toString("utf8");
+        return !text2.includes("\uFFFD") || Buffer.from(text2, "utf8").equals(data);
+      },
+      decodeCP437: (data) => {
+        let text2 = "";
+        for (const byte of data) text2 += byte < 128 ? String.fromCharCode(byte) : CP437[byte - 128];
+        return text2;
+      }
     };
   }
 });
@@ -877,9 +959,16 @@ var require_entryHeader = __commonJS({
         extraLen: 0
       };
       const uint32 = (val2) => Math.max(0, val2) >>> 0;
+      const uint53 = (val2) => Math.min(Math.max(0, Math.trunc(val2) || 0), Number.MAX_SAFE_INTEGER);
       const uint16 = (val2) => Math.max(0, val2) & 65535;
       const uint8 = (val2) => Math.max(0, val2) & 255;
       _time = Utils.fromDate2DOS(/* @__PURE__ */ new Date());
+      const needsDescriptor = () => (_flags & Constants.FLG_ENC) !== 0 && (_flags & Constants.FLG_DESC) !== 0;
+      const flagsToWrite = () => needsDescriptor() ? _flags : _flags & ~Constants.FLG_DESC;
+      const isLarge = (val2) => val2 >= Constants.EF_ZIP64_OR_32;
+      const hasLargeSize = () => isLarge(_size) || isLarge(_compressedSize);
+      const to32Bits = (val2) => isLarge(val2) ? Constants.EF_ZIP64_OR_32 : val2;
+      const versionToWrite = () => hasLargeSize() || isLarge(_offset) ? Math.max(_version, 45) : _version;
       return {
         get made() {
           return _verMade;
@@ -959,13 +1048,13 @@ var require_entryHeader = __commonJS({
           return _compressedSize;
         },
         set compressedSize(val2) {
-          _compressedSize = uint32(val2);
+          _compressedSize = uint53(val2);
         },
         get size() {
           return _size;
         },
         set size(val2) {
-          _size = uint32(val2);
+          _size = uint53(val2);
         },
         get fileNameLength() {
           return _fnameLen;
@@ -1017,7 +1106,14 @@ var require_entryHeader = __commonJS({
           return _offset;
         },
         set offset(val2) {
-          _offset = uint32(val2);
+          _offset = uint53(val2);
+        },
+        // values for the zip64 extra field, in the order the format requires
+        get zip64Values() {
+          return [_size, _compressedSize, _offset].filter(isLarge);
+        },
+        get zip64LocalValues() {
+          return hasLargeSize() ? [_size, _compressedSize] : [];
         },
         get encrypted() {
           return (_flags & Constants.FLG_ENC) === Constants.FLG_ENC;
@@ -1076,35 +1172,51 @@ var require_entryHeader = __commonJS({
         localHeaderToBinary: function() {
           var data = Buffer.alloc(Constants.LOCHDR);
           data.writeUInt32LE(Constants.LOCSIG, 0);
-          data.writeUInt16LE(_version, Constants.LOCVER);
-          data.writeUInt16LE(_flags & ~Constants.FLG_DESC, Constants.LOCFLG);
+          data.writeUInt16LE(versionToWrite(), Constants.LOCVER);
+          data.writeUInt16LE(flagsToWrite(), Constants.LOCFLG);
           data.writeUInt16LE(_method, Constants.LOCHOW);
           data.writeUInt32LE(_time, Constants.LOCTIM);
           data.writeUInt32LE(_crc, Constants.LOCCRC);
-          data.writeUInt32LE(_compressedSize, Constants.LOCSIZ);
-          data.writeUInt32LE(_size, Constants.LOCLEN);
+          data.writeUInt32LE(hasLargeSize() ? Constants.EF_ZIP64_OR_32 : _compressedSize, Constants.LOCSIZ);
+          data.writeUInt32LE(hasLargeSize() ? Constants.EF_ZIP64_OR_32 : _size, Constants.LOCLEN);
           data.writeUInt16LE(_fnameLen, Constants.LOCNAM);
           data.writeUInt16LE(_localHeader.extraLen, Constants.LOCEXT);
+          return data;
+        },
+        // follows the compressed data, empty for entries that don't need it
+        dataDescriptorToBinary: function() {
+          if (!needsDescriptor()) return Buffer.alloc(0);
+          const isZip64 = hasLargeSize();
+          const data = Buffer.alloc(Constants.EXTHDR + (isZip64 ? 8 : 0));
+          data.writeUInt32LE(Constants.EXTSIG, 0);
+          data.writeUInt32LE(_crc, Constants.EXTCRC);
+          if (isZip64) {
+            Utils.writeBigUInt64LE(data, _compressedSize, Constants.EXTSIZ);
+            Utils.writeBigUInt64LE(data, _size, Constants.EXTSIZ + 8);
+            return data;
+          }
+          data.writeUInt32LE(_compressedSize, Constants.EXTSIZ);
+          data.writeUInt32LE(_size, Constants.EXTLEN);
           return data;
         },
         centralHeaderToBinary: function() {
           var data = Buffer.alloc(Constants.CENHDR + _fnameLen + _extraLen + _comLen);
           data.writeUInt32LE(Constants.CENSIG, 0);
           data.writeUInt16LE(_verMade, Constants.CENVEM);
-          data.writeUInt16LE(_version, Constants.CENVER);
-          data.writeUInt16LE(_flags & ~Constants.FLG_DESC, Constants.CENFLG);
+          data.writeUInt16LE(versionToWrite(), Constants.CENVER);
+          data.writeUInt16LE(flagsToWrite(), Constants.CENFLG);
           data.writeUInt16LE(_method, Constants.CENHOW);
           data.writeUInt32LE(_time, Constants.CENTIM);
           data.writeUInt32LE(_crc, Constants.CENCRC);
-          data.writeUInt32LE(_compressedSize, Constants.CENSIZ);
-          data.writeUInt32LE(_size, Constants.CENLEN);
+          data.writeUInt32LE(to32Bits(_compressedSize), Constants.CENSIZ);
+          data.writeUInt32LE(to32Bits(_size), Constants.CENLEN);
           data.writeUInt16LE(_fnameLen, Constants.CENNAM);
           data.writeUInt16LE(_extraLen, Constants.CENEXT);
           data.writeUInt16LE(_comLen, Constants.CENCOM);
           data.writeUInt16LE(_diskStart, Constants.CENDSK);
           data.writeUInt16LE(_inattr, Constants.CENATT);
           data.writeUInt32LE(_attr, Constants.CENATX);
-          data.writeUInt32LE(_offset, Constants.CENOFF);
+          data.writeUInt32LE(to32Bits(_offset), Constants.CENOFF);
           return data;
         },
         toJSON: function() {
@@ -1306,18 +1418,19 @@ var require_deflater = __commonJS({
 // node_modules/adm-zip/methods/inflater.js
 var require_inflater = __commonJS({
   "node_modules/adm-zip/methods/inflater.js"(exports2, module) {
-    var version = +(process?.versions?.node ?? "").split(".")[0] || 0;
+    var { kMaxLength } = __require("buffer");
     var Errors = require_errors();
     module.exports = function(inbuf, expectedLength) {
       var zlib = __require("zlib");
-      const maxOutputLength = expectedLength > 0 ? expectedLength : 1;
-      const option = version >= 15 ? { maxOutputLength } : {};
+      const maxOutputLength = Math.min(expectedLength > 0 ? expectedLength : 1, kMaxLength);
       return {
         inflate: function() {
-          return zlib.inflateRawSync(inbuf, option);
+          const data = zlib.inflateRawSync(inbuf, { maxOutputLength });
+          if (data.length > maxOutputLength) throw Errors.MAX_OUTPUT_EXCEEDED();
+          return data;
         },
         inflateAsync: function(callback) {
-          var tmp = zlib.createInflateRaw(option), parts2 = [], total = 0, done = false;
+          var tmp = zlib.createInflateRaw(), parts2 = [], total = 0, done = false;
           const fail = function(err) {
             if (done) return;
             done = true;
@@ -1487,10 +1600,17 @@ var require_zipEntry = __commonJS({
     var Constants = Utils.Constants;
     var Methods = require_methods();
     module.exports = function(options, input) {
-      var _centralHeader = new Headers.EntryHeader(), _entryName = Buffer.alloc(0), _comment = Buffer.alloc(0), _isDirectory = false, uncompressedData = null, _extra = Buffer.alloc(0), _extralocal = Buffer.alloc(0), _efs = true;
+      var _centralHeader = new Headers.EntryHeader(), _entryName = Buffer.alloc(0), _comment = Buffer.alloc(0), _isDirectory = false, uncompressedData = null, _extra = Buffer.alloc(0), _extralocal = Buffer.alloc(0), _efs = true, isDosName = false, isDosComment = false;
       const opts = options;
       const decoder = typeof opts.decoder === "object" ? opts.decoder : Utils.decoder;
       _efs = decoder.hasOwnProperty("efs") ? decoder.efs : false;
+      function isDosText(value) {
+        return decoder === Utils.decoder && value instanceof Uint8Array && !_centralHeader.flags_efs && !decoder.isUTF8(value);
+      }
+      function decodeText2(data, isDos) {
+        return isDos ? decoder.decodeCP437(data) : decoder.decode(data);
+      }
+      const badCRC = () => Utils.Errors.BAD_CRC(`"${decodeText2(_entryName, isDosName)}"`);
       function getCompressedDataFromZip() {
         if (!input || !(input instanceof Uint8Array)) {
           return Buffer.alloc(0);
@@ -1507,6 +1627,14 @@ var require_zipEntry = __commonJS({
         const expectedCrc = _centralHeader.flags_desc || _centralHeader.localHeader.flags_desc ? _centralHeader.crc : _centralHeader.localHeader.crc;
         return Utils.crc32(data) === expectedCrc;
       }
+      function getDecryptedData(pass) {
+        const data = getCompressedDataFromZip();
+        if (!data.length || !_centralHeader.encrypted) return data;
+        if ("string" !== typeof pass && !Buffer.isBuffer(pass)) {
+          throw Utils.Errors.INVALID_PASS_PARAM();
+        }
+        return Methods.ZipCrypto.decrypt(data, _centralHeader, pass);
+      }
       function decompress(async, callback, pass) {
         if (typeof callback === "undefined" && typeof async === "string") {
           pass = async;
@@ -1520,17 +1648,7 @@ var require_zipEntry = __commonJS({
         }
         var compressedData;
         try {
-          compressedData = getCompressedDataFromZip();
-          if (compressedData.length === 0) {
-            if (async && callback) callback(compressedData);
-            return compressedData;
-          }
-          if (_centralHeader.encrypted) {
-            if ("string" !== typeof pass && !Buffer.isBuffer(pass)) {
-              throw Utils.Errors.INVALID_PASS_PARAM();
-            }
-            compressedData = Methods.ZipCrypto.decrypt(compressedData, _centralHeader, pass);
-          }
+          compressedData = getDecryptedData(pass);
         } catch (err) {
           if (async && callback) {
             callback(Buffer.alloc(0), err);
@@ -1538,14 +1656,21 @@ var require_zipEntry = __commonJS({
           }
           throw err;
         }
+        if (compressedData.length === 0) {
+          if (async && callback) callback(compressedData);
+          return compressedData;
+        }
         var data;
         switch (_centralHeader.method) {
           case Utils.Constants.STORED:
             data = Buffer.alloc(compressedData.length);
             compressedData.copy(data);
             if (!crc32OK(data)) {
-              if (async && callback) callback(data, Utils.Errors.BAD_CRC());
-              throw Utils.Errors.BAD_CRC();
+              if (async && callback) {
+                callback(data, badCRC());
+                return data;
+              }
+              throw badCRC();
             } else {
               if (async && callback) callback(data);
               return data;
@@ -1555,7 +1680,7 @@ var require_zipEntry = __commonJS({
             if (!async) {
               data = inflater.inflate();
               if (!crc32OK(data)) {
-                throw Utils.Errors.BAD_CRC(`"${decoder.decode(_entryName)}"`);
+                throw badCRC();
               }
               return data;
             } else {
@@ -1564,7 +1689,7 @@ var require_zipEntry = __commonJS({
                 if (err) {
                   callback(Buffer.alloc(0), err);
                 } else if (!crc32OK(result)) {
-                  callback(result, Utils.Errors.BAD_CRC());
+                  callback(result, badCRC());
                 } else {
                   callback(result);
                 }
@@ -1572,14 +1697,18 @@ var require_zipEntry = __commonJS({
             }
             break;
           default:
-            if (async && callback) callback(Buffer.alloc(0), Utils.Errors.UNKNOWN_METHOD());
+            if (async && callback) {
+              callback(Buffer.alloc(0), Utils.Errors.UNKNOWN_METHOD());
+              return Buffer.alloc(0);
+            }
             throw Utils.Errors.UNKNOWN_METHOD();
         }
       }
       function compress3(async, callback) {
-        if ((!uncompressedData || !uncompressedData.length) && Buffer.isBuffer(input)) {
-          if (async && callback) callback(getCompressedDataFromZip());
-          return getCompressedDataFromZip();
+        if ((!uncompressedData || !uncompressedData.length) && !_centralHeader.changed && Buffer.isBuffer(input)) {
+          const zipData = getCompressedDataFromZip();
+          if (async && callback) callback(zipData);
+          return zipData;
         }
         if (uncompressedData.length && !_isDirectory) {
           var compressedData;
@@ -1637,46 +1766,52 @@ var require_zipEntry = __commonJS({
         }
       }
       function parseZip64ExtendedInformation(data) {
-        var size3, compressedSize, offset, diskNumStart;
-        if (data.length >= Constants.EF_ZIP64_SCOMP) {
-          size3 = readUInt64LE(data, Constants.EF_ZIP64_SUNCOMP);
-          if (_centralHeader.size === Constants.EF_ZIP64_OR_32) {
-            _centralHeader.size = size3;
-          }
+        let position = 0;
+        for (const field of ["size", "compressedSize", "offset"]) {
+          if (_centralHeader[field] !== Constants.EF_ZIP64_OR_32) continue;
+          _centralHeader[field] = readUInt64LE(data, position);
+          position += 8;
         }
-        if (data.length >= Constants.EF_ZIP64_RHO) {
-          compressedSize = readUInt64LE(data, Constants.EF_ZIP64_SCOMP);
-          if (_centralHeader.compressedSize === Constants.EF_ZIP64_OR_32) {
-            _centralHeader.compressedSize = compressedSize;
-          }
+        if (_centralHeader.diskNumStart === Constants.EF_ZIP64_OR_16 && data.length >= position + 4) {
+          _centralHeader.diskNumStart = data.readUInt32LE(position);
         }
-        if (data.length >= Constants.EF_ZIP64_DSN) {
-          offset = readUInt64LE(data, Constants.EF_ZIP64_RHO);
-          if (_centralHeader.offset === Constants.EF_ZIP64_OR_32) {
-            _centralHeader.offset = offset;
-          }
+      }
+      function updateZip64(extra, values) {
+        if (!extra.length && !values.length) return extra;
+        const parts2 = [];
+        if (values.length) {
+          const field = Buffer.alloc(4 + values.length * 8);
+          field.writeUInt16LE(Constants.ID_ZIP64, 0);
+          field.writeUInt16LE(values.length * 8, 2);
+          values.forEach((value, i) => Utils.writeBigUInt64LE(field, value, 4 + i * 8));
+          parts2.push(field);
         }
-        if (data.length >= Constants.EF_ZIP64_DSN + 4) {
-          diskNumStart = data.readUInt32LE(Constants.EF_ZIP64_DSN);
-          if (_centralHeader.diskNumStart === Constants.EF_ZIP64_OR_16) {
-            _centralHeader.diskNumStart = diskNumStart;
-          }
+        let offset = 0;
+        while (offset + 4 <= extra.length) {
+          const end = offset + 4 + extra.readUInt16LE(offset + 2);
+          if (extra.readUInt16LE(offset) !== Constants.ID_ZIP64) parts2.push(extra.slice(offset, end));
+          offset = end;
         }
+        parts2.push(extra.slice(offset));
+        return Buffer.concat(parts2);
       }
       return {
         get entryName() {
-          return decoder.decode(_entryName);
+          return decodeText2(_entryName, isDosName);
         },
         get rawEntryName() {
           return _entryName;
         },
         set entryName(val2) {
           _entryName = Utils.toBuffer(val2, decoder.encode);
+          isDosName = isDosText(val2);
+          if (typeof val2 === "string" && isDosComment) this.comment = this.comment;
           var lastChar = _entryName[_entryName.length - 1];
           _isDirectory = lastChar === 47 || lastChar === 92;
           _centralHeader.fileNameLength = _entryName.length;
         },
         get efs() {
+          if (isDosName || isDosComment) return false;
           if (typeof _efs === "function") {
             return _efs(this.entryName);
           } else {
@@ -1692,15 +1827,18 @@ var require_zipEntry = __commonJS({
           parseExtra(val2);
         },
         get comment() {
-          return decoder.decode(_comment);
+          return decodeText2(_comment, isDosComment);
         },
         set comment(val2) {
-          _comment = Utils.toBuffer(val2, decoder.encode);
+          const comment = Utils.toBuffer(val2, decoder.encode);
+          if (comment.length > 65535) throw Utils.Errors.COMMENT_TOO_LONG();
+          _comment = comment;
+          isDosComment = isDosText(val2);
+          if (typeof val2 === "string" && isDosName) this.entryName = this.entryName;
           _centralHeader.commentLength = _comment.length;
-          if (_comment.length > 65535) throw Utils.Errors.COMMENT_TOO_LONG();
         },
         get name() {
-          const n2 = decoder.decode(_entryName);
+          const n2 = this.entryName;
           return _isDirectory ? n2.replace(/[/\\]$/, "").split("/").pop() : n2.split("/").pop();
         },
         get isDirectory() {
@@ -1714,13 +1852,20 @@ var require_zipEntry = __commonJS({
         },
         setData: function(value) {
           uncompressedData = Utils.toBuffer(value, Utils.decoder.encode);
+          if (!_isDirectory) _centralHeader.flags &= ~Utils.Constants.FLG_ENC;
           if (!_isDirectory && uncompressedData.length) {
             _centralHeader.size = uncompressedData.length;
             _centralHeader.method = Utils.Constants.DEFLATED;
-            _centralHeader.crc = Utils.crc32(value);
+            _centralHeader.crc = Utils.crc32(uncompressedData);
             _centralHeader.changed = true;
           } else {
             _centralHeader.method = Utils.Constants.STORED;
+            if (!_isDirectory) {
+              _centralHeader.size = 0;
+              _centralHeader.compressedSize = 0;
+              _centralHeader.crc = 0;
+              _centralHeader.changed = true;
+            }
           }
         },
         getData: function(pass) {
@@ -1751,6 +1896,7 @@ var require_zipEntry = __commonJS({
         },
         packCentralHeader: function() {
           _centralHeader.flags_efs = this.efs;
+          _extra = updateZip64(_extra, _centralHeader.zip64Values);
           _centralHeader.extraLength = _extra.length;
           var header = _centralHeader.centralHeaderToBinary();
           var addpos = Utils.Constants.CENHDR;
@@ -1764,6 +1910,7 @@ var require_zipEntry = __commonJS({
         packLocalHeader: function() {
           let addpos = 0;
           _centralHeader.flags_efs = this.efs;
+          _extralocal = updateZip64(_extralocal, _centralHeader.zip64LocalValues);
           _centralHeader.extraLocalLength = _extralocal.length;
           const localHeaderBuf = _centralHeader.localHeaderToBinary();
           const localHeader = Buffer.alloc(localHeaderBuf.length + _entryName.length + _centralHeader.extraLocalLength);
@@ -1772,7 +1919,6 @@ var require_zipEntry = __commonJS({
           _entryName.copy(localHeader, addpos);
           addpos += _entryName.length;
           _extralocal.copy(localHeader, addpos);
-          addpos += _extralocal.length;
           return localHeader;
         },
         toJSON: function() {
@@ -1805,45 +1951,120 @@ var require_zipFile = __commonJS({
     var Utils = require_util();
     module.exports = function(inBuffer, options) {
       var entryList = [], entryTable = /* @__PURE__ */ Object.create(null), _comment = Buffer.alloc(0), mainHeader = new Headers.MainHeader(), loadedEntries = false;
-      var password = null;
-      const temporary = /* @__PURE__ */ new Set();
+      const implicitFolders = /* @__PURE__ */ new Map();
+      const deletedFolders = /* @__PURE__ */ new Set();
+      let entryNames = [];
+      let entryNamesSorted = false;
+      let addedNames = [];
+      const unusualNames = /* @__PURE__ */ new Map();
+      let directoryEnd = 0;
+      let ambiguous = false;
+      let isUntrusted = Boolean(inBuffer);
       const opts = options;
-      const { noSort, decoder } = opts;
+      const { noSort, decoder, maxSize } = opts;
       if (inBuffer) {
         readMainHeader(opts.readEntries);
       } else {
         loadedEntries = true;
       }
-      function makeTemporaryFolders() {
-        const foldersList = /* @__PURE__ */ new Set();
-        for (const elem of Object.keys(entryTable)) {
-          const elements = elem.split("/");
-          elements.pop();
-          if (!elements.length) continue;
-          for (let i = 0; i < elements.length; i++) {
-            const sub3 = elements.slice(0, i + 1).join("/") + "/";
-            foldersList.add(sub3);
-          }
+      function findNameAfter(name) {
+        let low = 0;
+        let high = entryNames.length;
+        while (low < high) {
+          const mid = low + high >>> 1;
+          if (entryNames[mid] <= name) low = mid + 1;
+          else high = mid;
         }
-        for (const elem of foldersList) {
-          if (!(elem in entryTable)) {
-            const tempfolder = new ZipEntry(opts);
-            tempfolder.entryName = elem;
-            tempfolder.attr = 16;
-            tempfolder.temporary = true;
-            entryList.push(tempfolder);
-            entryTable[tempfolder.entryName] = tempfolder;
-            temporary.add(tempfolder);
+        return low;
+      }
+      function sortNames() {
+        if (addedNames.length > 100) {
+          entryNames = entryNames.concat(addedNames);
+          entryNamesSorted = false;
+          addedNames = [];
+        }
+        if (!entryNamesSorted) {
+          entryNames.sort();
+          entryNamesSorted = true;
+        }
+        for (const name of addedNames) entryNames.splice(findNameAfter(name), 0, name);
+        addedNames = [];
+      }
+      function findInFolder(folder) {
+        sortNames();
+        return findNameAfter(folder);
+      }
+      function getImplicitFolder(name) {
+        if (typeof name !== "string" || !name.endsWith("/") || deletedFolders.has(name)) return null;
+        const index = findInFolder(name);
+        if (index === entryNames.length || !entryNames[index].startsWith(name)) return null;
+        let folder = implicitFolders.get(name);
+        if (!folder) {
+          folder = new ZipEntry(opts);
+          folder.entryName = name;
+          folder.attr = 16;
+          folder.temporary = true;
+          implicitFolders.set(name, folder);
+        }
+        return folder;
+      }
+      function countImplicitFolders(parent) {
+        let count = 0;
+        let previous = parent;
+        for (let i = findInFolder(parent); i < entryNames.length && entryNames[i].startsWith(parent); i++) {
+          const name = entryNames[i];
+          let pos = 0;
+          while (pos < previous.length && name[pos] === previous[pos]) pos++;
+          while ((pos = name.indexOf("/", pos)) !== -1) {
+            count++;
+            pos++;
+          }
+          if (name.endsWith("/")) count--;
+          previous = name;
+        }
+        return count;
+      }
+      function hasSignature(position, signature) {
+        return position >= 0 && position + 4 <= inBuffer.length && inBuffer.readUInt32LE(position) === signature;
+      }
+      function hasAmbiguousStart() {
+        const { diskEntries, totalEntries, size: size3, offset } = mainHeader;
+        if (ambiguous || diskEntries !== totalEntries) return true;
+        if (diskEntries > 0 && size3 === 0) return true;
+        const start = directoryEnd - size3;
+        const { CENSIG } = Utils.Constants;
+        return start !== offset && hasSignature(start, CENSIG) && (diskEntries === 0 || hasSignature(offset, CENSIG));
+      }
+      function hasAmbiguousEnd(end) {
+        return end > directoryEnd || end < directoryEnd && hasSignature(end, Utils.Constants.CENSIG);
+      }
+      function rejectOverlaps(directoryStop) {
+        const { LOCSIG, LOCHDR, LOCNAM, LOCEXT } = Utils.Constants;
+        const ranges = [{ start: mainHeader.offset, stop: directoryStop, entry: null }];
+        for (const entry of entryList) {
+          const start = entry.header.offset;
+          if (start + LOCHDR > inBuffer.length || !hasSignature(start, LOCSIG)) continue;
+          const nameAndExtra = inBuffer.readUInt16LE(start + LOCNAM) + inBuffer.readUInt16LE(start + LOCEXT);
+          ranges.push({ start, stop: start + LOCHDR + nameAndExtra + entry.header.compressedSize, entry });
+        }
+        ranges.sort((a, b) => a.start - b.start);
+        for (let i = 1; i < ranges.length; i++) {
+          if (ranges[i].start < ranges[i - 1].stop) {
+            const entry = ranges[i].entry || ranges[i - 1].entry;
+            throw Utils.Errors.OVERLAPPING_ENTRIES(`"${entry.entryName}"`);
           }
         }
       }
       function readEntries() {
-        loadedEntries = true;
         entryTable = /* @__PURE__ */ Object.create(null);
         if (mainHeader.diskEntries > (inBuffer.length - mainHeader.offset) / Utils.Constants.CENHDR) {
           throw Utils.Errors.DISK_ENTRY_TOO_LARGE();
         }
+        if (hasAmbiguousStart()) throw Utils.Errors.AMBIGUOUS_DIRECTORY();
         entryList = new Array(mainHeader.diskEntries);
+        const files = /* @__PURE__ */ new Set();
+        let unpackedSize = 0;
+        unusualNames.clear();
         var index = mainHeader.offset;
         for (var i = 0; i < entryList.length; i++) {
           var tmp = index, entry = new ZipEntry(opts, inBuffer);
@@ -1853,43 +2074,79 @@ var require_zipFile = __commonJS({
             entry.extra = inBuffer.slice(tmp, tmp += entry.header.extraLength);
           }
           if (entry.header.commentLength) entry.comment = inBuffer.slice(tmp, tmp + entry.header.commentLength);
+          if (isUntrusted) {
+            const { size: size3, compressedSize, method } = entry.header;
+            unpackedSize += method === Utils.Constants.STORED ? Math.max(size3, compressedSize) : size3;
+            if (unpackedSize > maxSize) throw Utils.Errors.MAX_SIZE_EXCEEDED(String(maxSize));
+          }
           index += entry.header.centralHeaderSize;
-          if (entry.entryName in entryTable) {
-            throw Utils.Errors.DUPLICATE_ENTRY(`"${entry.entryName}"`);
+          const name = entry.entryName;
+          const resolved = entry.isDirectory ? name : Utils.zipnamefix(name);
+          if (name in entryTable || files.has(resolved)) {
+            throw Utils.Errors.DUPLICATE_ENTRY(`"${name}"`);
+          }
+          if (!entry.isDirectory) {
+            files.add(resolved);
+            if (resolved !== name) unusualNames.set(resolved, name);
           }
           entryList[i] = entry;
-          entryTable[entry.entryName] = entry;
+          entryTable[name] = entry;
         }
-        temporary.clear();
-        makeTemporaryFolders();
+        if (hasAmbiguousEnd(index)) throw Utils.Errors.AMBIGUOUS_DIRECTORY();
+        if (isUntrusted) rejectOverlaps(index);
+        isUntrusted = false;
+        implicitFolders.clear();
+        deletedFolders.clear();
+        entryNames = Object.keys(entryTable);
+        entryNamesSorted = false;
+        addedNames = [];
+        loadedEntries = true;
       }
       function readMainHeader(readNow) {
-        var i = inBuffer.length - Utils.Constants.ENDHDR, max = Math.max(0, i - 65535), n2 = max, endStart = inBuffer.length, endOffset = -1, commentEnd = 0;
+        const { ENDHDR, ENDSIG, ENDCOM, ENDSUB, ENDTOT, ENDSIZ, ENDOFF, END64HDR, END64SIG, END64OFF, ZIP64HDR, ZIP64SIG, ZIP64SIZE, ZIP64LEAD } = Utils.Constants;
         const trailingSpace = typeof opts.trailingSpace === "boolean" ? opts.trailingSpace : false;
-        if (trailingSpace) max = 0;
-        for (i; i >= n2; i--) {
-          if (inBuffer[i] !== 80) continue;
-          if (inBuffer.readUInt32LE(i) === Utils.Constants.ENDSIG) {
-            endOffset = i;
-            commentEnd = i;
-            endStart = i + Utils.Constants.ENDHDR;
-            n2 = i - Utils.Constants.END64HDR;
-            continue;
+        const searchStart = trailingSpace ? 0 : Math.max(0, inBuffer.length - ENDHDR - 65535);
+        const searched = inBuffer.slice(searchStart);
+        const findBefore = (signature, position) => {
+          if (position < searchStart) return -1;
+          const bytes = Buffer.alloc(4);
+          bytes.writeUInt32LE(signature, 0);
+          const index = searched.lastIndexOf(bytes, position - searchStart);
+          return index === -1 ? -1 : searchStart + index;
+        };
+        const commentEnd = findBefore(ENDSIG, inBuffer.length - ENDHDR);
+        if (commentEnd === -1) throw Utils.Errors.INVALID_FORMAT();
+        let endOffset = commentEnd;
+        let endStart = commentEnd + ENDHDR;
+        const reachesEnd = (position) => position + ENDHDR + inBuffer.readUInt16LE(position + ENDCOM) === inBuffer.length;
+        if (!reachesEnd(commentEnd)) {
+          let earlier = commentEnd;
+          while (!ambiguous && (earlier = findBefore(ENDSIG, earlier - 1)) !== -1) ambiguous = reachesEnd(earlier);
+        }
+        const locator = commentEnd - END64HDR;
+        if (hasSignature(locator, END64SIG)) {
+          const position = Utils.readBigUInt64LE(inBuffer, locator + END64OFF);
+          let record = findBefore(ZIP64SIG, locator - ZIP64HDR);
+          if (position <= locator - ZIP64HDR && hasSignature(position, ZIP64SIG)) {
+            if (record !== -1 && record !== position) ambiguous = true;
+            record = position;
           }
-          if (inBuffer.readUInt32LE(i) === Utils.Constants.END64SIG) {
-            n2 = max;
-            continue;
-          }
-          if (inBuffer.readUInt32LE(i) === Utils.Constants.ZIP64SIG) {
-            endOffset = i;
-            endStart = i + Utils.readBigUInt64LE(inBuffer, i + Utils.Constants.ZIP64SIZE) + Utils.Constants.ZIP64LEAD;
-            break;
+          if (record !== -1) {
+            endOffset = record;
+            endStart = record + Utils.readBigUInt64LE(inBuffer, record + ZIP64SIZE) + ZIP64LEAD;
           }
         }
-        if (endOffset == -1) throw Utils.Errors.INVALID_FORMAT();
+        directoryEnd = endOffset;
         mainHeader.loadFromBinary(inBuffer.slice(endOffset, endStart));
         if (mainHeader.commentLength) {
-          _comment = inBuffer.slice(commentEnd + Utils.Constants.ENDHDR);
+          _comment = inBuffer.slice(commentEnd + ENDHDR);
+        }
+        if (endOffset !== commentEnd) {
+          const differs = (value, limit, value64) => value !== limit && value !== value64;
+          const { EF_ZIP64_OR_16, EF_ZIP64_OR_32 } = Utils.Constants;
+          if (differs(inBuffer.readUInt16LE(commentEnd + ENDSUB), EF_ZIP64_OR_16, mainHeader.diskEntries) || differs(inBuffer.readUInt16LE(commentEnd + ENDTOT), EF_ZIP64_OR_16, mainHeader.totalEntries) || differs(inBuffer.readUInt32LE(commentEnd + ENDSIZ), EF_ZIP64_OR_32, mainHeader.size) || differs(inBuffer.readUInt32LE(commentEnd + ENDOFF), EF_ZIP64_OR_32, mainHeader.offset)) {
+            ambiguous = true;
+          }
         }
         if (readNow) readEntries();
       }
@@ -1907,7 +2164,7 @@ var require_zipFile = __commonJS({
           if (!loadedEntries) {
             readEntries();
           }
-          return entryList.filter((e) => !temporary.has(e));
+          return entryList.slice();
         },
         /**
          * Archive comment
@@ -1917,7 +2174,9 @@ var require_zipFile = __commonJS({
           return decoder.decode(_comment);
         },
         set comment(val2) {
-          _comment = Utils.toBuffer(val2, decoder.encode);
+          const comment = Utils.toBuffer(val2, decoder.encode);
+          if (comment.length > 65535) throw Utils.Errors.COMMENT_TOO_LONG();
+          _comment = comment;
           mainHeader.commentLength = _comment.length;
         },
         getEntryCount: function() {
@@ -1933,13 +2192,14 @@ var require_zipFile = __commonJS({
          * Returns a reference to the entry with the given name or null if entry is inexistent
          *
          * @param entryName
+         * @param {boolean} [implicit] - also find folders that only exist in the names of other entries
          * @return ZipEntry
          */
-        getEntry: function(entryName) {
+        getEntry: function(entryName, implicit = true) {
           if (!loadedEntries) {
             readEntries();
           }
-          return entryTable[entryName] || null;
+          return entryTable[entryName] || (implicit ? getImplicitFolder(entryName) : null);
         },
         /**
          * Adds the given entry to the entry list
@@ -1950,8 +2210,15 @@ var require_zipFile = __commonJS({
           if (!loadedEntries) {
             readEntries();
           }
+          if (unusualNames.has(entry.entryName)) this.deleteEntry(unusualNames.get(entry.entryName));
+          const name = entry.entryName;
+          addedNames.push(name);
+          implicitFolders.delete(name);
+          for (let pos = name.indexOf("/"); pos !== -1 && deletedFolders.size > 0; pos = name.indexOf("/", pos + 1)) {
+            deletedFolders.delete(name.slice(0, pos + 1));
+          }
           entryList.push(entry);
-          entryTable[entry.entryName] = entry;
+          entryTable[name] = entry;
           mainHeader.totalEntries = entryList.length;
         },
         /**
@@ -1959,15 +2226,28 @@ var require_zipFile = __commonJS({
          *
          * If the entry is a directory, then all nested files and directories will be removed
          * @param entryName
+         * @param {boolean} [withsubfolders] - if false, the content of a directory is kept
          * @returns {void}
          */
         deleteFile: function(entryName, withsubfolders = true) {
           if (!loadedEntries) {
             readEntries();
           }
-          const entry = entryTable[entryName];
-          const list = this.getEntryChildren(entry, withsubfolders).map((child3) => child3.entryName);
-          list.forEach(this.deleteEntry);
+          const entry = this.getEntry(entryName);
+          if (!entry) return;
+          if (!entry.isDirectory || !withsubfolders) return this.deleteEntry(entryName);
+          entryList = entryList.filter((child3) => {
+            const name = child3.entryName;
+            if (!name.startsWith(entryName)) return true;
+            delete entryTable[name];
+            return false;
+          });
+          sortNames();
+          entryNames = entryNames.filter((name) => !name.startsWith(entryName));
+          for (const name of implicitFolders.keys()) {
+            if (name.startsWith(entryName)) implicitFolders.delete(name);
+          }
+          mainHeader.totalEntries = entryList.length;
         },
         /**
          * Removes the entry with the given name from the entry list.
@@ -1979,11 +2259,13 @@ var require_zipFile = __commonJS({
           if (!loadedEntries) {
             readEntries();
           }
+          if (entryName.endsWith("/")) deletedFolders.add(entryName);
           const entry = entryTable[entryName];
           const index = entryList.indexOf(entry);
           if (index >= 0) {
             entryList.splice(index, 1);
             delete entryTable[entryName];
+            entryNames.splice(findInFolder(entryName) - 1, 1);
             mainHeader.totalEntries = entryList.length;
           }
         },
@@ -1991,6 +2273,7 @@ var require_zipFile = __commonJS({
          *  Iterates and returns all nested files and directories of the given entry
          *
          * @param entry
+         * @param {boolean} [subfolders] - if false, only the entry itself is returned
          * @return Array
          */
         getEntryChildren: function(entry, subfolders = true) {
@@ -2022,7 +2305,7 @@ var require_zipFile = __commonJS({
         getChildCount: function(entry) {
           if (entry && entry.isDirectory) {
             const list = this.getEntryChildren(entry);
-            return list.includes(entry) ? list.length - 1 : list.length;
+            return (list.includes(entry) ? list.length - 1 : list.length) + countImplicitFolders(entry.entryName);
           }
           return 0;
         },
@@ -2047,19 +2330,21 @@ var require_zipFile = __commonJS({
             const compressedData = entry.getCompressedData();
             entry.header.offset = dindex;
             const localHeader = entry.packLocalHeader();
-            const dataLength = localHeader.length + compressedData.length;
+            const dataDescriptor = entry.header.dataDescriptorToBinary();
+            const dataLength = localHeader.length + compressedData.length + dataDescriptor.length;
             dindex += dataLength;
             dataBlock.push(localHeader);
             dataBlock.push(compressedData);
+            dataBlock.push(dataDescriptor);
             const centralHeader = entry.packCentralHeader();
             headerBlocks.push(centralHeader);
             mainHeader.size += centralHeader.length;
             totalSize += dataLength + centralHeader.length;
             totalEntries++;
           }
-          totalSize += mainHeader.mainHeaderSize;
           mainHeader.offset = dindex;
           mainHeader.totalEntries = totalEntries;
+          totalSize += mainHeader.mainHeaderSize;
           dindex = 0;
           const outBuffer = Buffer.alloc(totalSize);
           for (const content2 of dataBlock) {
@@ -2076,6 +2361,7 @@ var require_zipFile = __commonJS({
           }
           mh.copy(outBuffer, dindex);
           inBuffer = outBuffer;
+          directoryEnd = mainHeader.offset + mainHeader.size;
           loadedEntries = false;
           return outBuffer;
         },
@@ -2092,54 +2378,333 @@ var require_zipFile = __commonJS({
             let totalEntries = 0;
             mainHeader.size = 0;
             mainHeader.offset = 0;
-            const compress2Buffer = function(entryLists) {
-              if (entryLists.length > 0) {
-                const entry = entryLists.shift();
-                const name = entry.entryName + entry.extra.toString();
-                if (onItemStart) onItemStart(name);
-                entry.getCompressedDataAsync(function(compressedData) {
-                  if (onItemEnd) onItemEnd(name);
-                  entry.header.offset = dindex;
-                  const localHeader = entry.packLocalHeader();
-                  const dataLength = localHeader.length + compressedData.length;
-                  dindex += dataLength;
-                  dataBlock.push(localHeader);
-                  dataBlock.push(compressedData);
-                  const centalHeader = entry.packCentralHeader();
-                  centralHeaders.push(centalHeader);
-                  mainHeader.size += centalHeader.length;
-                  totalSize += dataLength + centalHeader.length;
-                  totalEntries++;
-                  compress2Buffer(entryLists);
-                });
-              } else {
-                totalSize += mainHeader.mainHeaderSize;
-                mainHeader.offset = dindex;
-                mainHeader.totalEntries = totalEntries;
-                dindex = 0;
-                const outBuffer = Buffer.alloc(totalSize);
-                dataBlock.forEach(function(content2) {
-                  content2.copy(outBuffer, dindex);
-                  dindex += content2.length;
-                });
-                centralHeaders.forEach(function(content2) {
-                  content2.copy(outBuffer, dindex);
-                  dindex += content2.length;
-                });
-                const mh = mainHeader.toBinary();
-                if (_comment) {
-                  _comment.copy(mh, mh.length - _comment.length);
-                }
-                mh.copy(outBuffer, dindex);
-                inBuffer = outBuffer;
-                loadedEntries = false;
-                onSuccess(outBuffer);
-              }
+            const entries = this.entries;
+            let index = 0;
+            let entry = null;
+            let name = "";
+            let compressedData = null;
+            const addEntry = function() {
+              if (onItemEnd) onItemEnd(name);
+              entry.header.offset = dindex;
+              const localHeader = entry.packLocalHeader();
+              const dataDescriptor = entry.header.dataDescriptorToBinary();
+              const dataLength = localHeader.length + compressedData.length + dataDescriptor.length;
+              dindex += dataLength;
+              dataBlock.push(localHeader);
+              dataBlock.push(compressedData);
+              dataBlock.push(dataDescriptor);
+              const centalHeader = entry.packCentralHeader();
+              centralHeaders.push(centalHeader);
+              mainHeader.size += centalHeader.length;
+              totalSize += dataLength + centalHeader.length;
+              totalEntries++;
             };
-            compress2Buffer(Array.from(this.entries));
+            const finish = function() {
+              mainHeader.offset = dindex;
+              mainHeader.totalEntries = totalEntries;
+              totalSize += mainHeader.mainHeaderSize;
+              dindex = 0;
+              const outBuffer = Buffer.alloc(totalSize);
+              dataBlock.forEach(function(content2) {
+                content2.copy(outBuffer, dindex);
+                dindex += content2.length;
+              });
+              centralHeaders.forEach(function(content2) {
+                content2.copy(outBuffer, dindex);
+                dindex += content2.length;
+              });
+              const mh = mainHeader.toBinary();
+              if (_comment) {
+                _comment.copy(mh, mh.length - _comment.length);
+              }
+              mh.copy(outBuffer, dindex);
+              inBuffer = outBuffer;
+              directoryEnd = mainHeader.offset + mainHeader.size;
+              loadedEntries = false;
+              onSuccess(outBuffer);
+            };
+            const processEntries = function() {
+              while (index < entries.length) {
+                entry = entries[index++];
+                name = entry.entryName + entry.extra.toString();
+                compressedData = null;
+                if (onItemStart) onItemStart(name);
+                let waiting = false;
+                entry.getCompressedDataAsync(function(data) {
+                  compressedData = data;
+                  if (!waiting) return;
+                  try {
+                    addEntry();
+                    processEntries();
+                  } catch (e) {
+                    onFail(e);
+                  }
+                });
+                if (!compressedData) {
+                  waiting = true;
+                  return;
+                }
+                addEntry();
+              }
+              finish();
+            };
+            processEntries();
           } catch (e) {
             onFail(e);
           }
+        }
+      };
+    };
+  }
+});
+
+// node_modules/adm-zip/util/extractor.js
+var require_extractor = __commonJS({
+  "node_modules/adm-zip/util/extractor.js"(exports2, module) {
+    var nodeFs = __require("fs");
+    var pth = __require("path");
+    var Errors = require_errors();
+    var isWin = process.platform === "win32";
+    var isLinux = process.platform === "linux" || process.platform === "android";
+    var { O_RDONLY, O_WRONLY, O_CREAT, O_EXCL } = nodeFs.constants;
+    var O_DIRECTORY = nodeFs.constants.O_DIRECTORY || 0;
+    var O_NOFOLLOW = nodeFs.constants.O_NOFOLLOW || 0;
+    var O_NONBLOCK = nodeFs.constants.O_NONBLOCK || 0;
+    var O_PATH = 2097152;
+    module.exports = function(filetools) {
+      const fs = filetools.fs;
+      let canPin;
+      const inTheWay = (path) => Errors.FILE_IN_THE_WAY(`"${path}"`);
+      const fdPath = (fd) => "/proc/self/fd/" + fd;
+      function withRealPath(err, used, real) {
+        if (used !== real && typeof err.path === "string" && err.path.startsWith(used)) {
+          err.message = err.message.replace(err.path, () => real + err.path.slice(used.length));
+          err.path = real + err.path.slice(used.length);
+        }
+        return err;
+      }
+      function checkPinning(folder) {
+        if (!isLinux) return false;
+        let fd;
+        try {
+          fd = fs.openSync(folder, O_PATH | O_DIRECTORY);
+          const opened = fs.fstatSync(fd);
+          const pinned = fs.statSync(fdPath(fd) + "/.");
+          return opened.ino === pinned.ino && opened.dev === pinned.dev;
+        } catch (err) {
+          if (err.code === "EMFILE" || err.code === "ENFILE") throw err;
+          return false;
+        } finally {
+          if (fd !== void 0) fs.closeSync(fd);
+        }
+      }
+      function openFolder(root, folder, create) {
+        root = pth.resolve(root);
+        folder = pth.resolve(folder);
+        filetools.assertPathSafe(root, folder);
+        const relative4 = pth.relative(root, folder);
+        const parts2 = relative4 ? relative4.split(pth.sep) : [];
+        if (parts2[0] === ".." || pth.isAbsolute(relative4)) throw Errors.INVALID_FILENAME();
+        if (create && !fs.existsSync(root)) filetools.makeDir(root);
+        if (canPin === void 0) canPin = checkPinning(fs === nodeFs ? "/" : root);
+        if (!canPin) {
+          if (create) {
+            filetools.makeDir(folder);
+            filetools.assertPathSafe(root, folder);
+          }
+          return { path: folder, real: folder, close: () => {
+          } };
+        }
+        let fd = fs.openSync(root, O_PATH | O_DIRECTORY);
+        let real = root;
+        for (const part of parts2) {
+          const parent = fd;
+          const child3 = fdPath(parent) + "/" + part;
+          const openChild = () => fs.openSync(child3, O_PATH | O_DIRECTORY | O_NOFOLLOW);
+          real = pth.join(real, part);
+          try {
+            try {
+              fd = openChild();
+            } catch (err) {
+              if (err.code !== "ENOENT" || !create) throw err;
+              try {
+                fs.mkdirSync(child3);
+              } catch (e) {
+                if (e.code !== "EEXIST") throw e;
+              }
+              fd = openChild();
+            }
+          } catch (err) {
+            if (err.code === "ENOTDIR" || err.code === "ELOOP") throw inTheWay(real);
+            throw withRealPath(err, child3, real);
+          } finally {
+            fs.closeSync(parent);
+          }
+        }
+        return { path: fdPath(fd), real: folder, close: () => fs.closeSync(fd) };
+      }
+      function lstat(path) {
+        try {
+          return fs.lstatSync ? fs.lstatSync(path) : fs.statSync(path);
+        } catch (err) {
+          if (err.code === "ENOENT") return null;
+          throw err;
+        }
+      }
+      function makeWritable(path, stat, real) {
+        const mode = stat.mode & 511 | 128;
+        if (isWin) return fs.chmodSync(path, mode);
+        let fd;
+        try {
+          fd = fs.openSync(path, (canPin ? O_PATH : O_RDONLY) | O_NOFOLLOW | O_NONBLOCK);
+        } catch (err) {
+          if (canPin || err.code !== "EACCES") throw err;
+          return fs.chmodSync(path, mode);
+        }
+        try {
+          const opened = fs.fstatSync(fd);
+          if (!opened.isFile() || opened.nlink > 1) throw inTheWay(real);
+          if (canPin) fs.chmodSync(fdPath(fd), mode);
+          else fs.fchmodSync(fd, mode);
+        } finally {
+          fs.closeSync(fd);
+        }
+      }
+      function openFile(root, file, overwrite) {
+        root = pth.resolve(root);
+        file = pth.resolve(file);
+        if (file === root) return null;
+        const folder = openFolder(root, pth.dirname(file), true);
+        let fd;
+        try {
+          const path = pth.join(folder.path, pth.basename(file));
+          let stat = lstat(path);
+          let mode;
+          if (stat) {
+            if (stat.isSymbolicLink()) throw inTheWay(file);
+            if (stat.isDirectory() || !overwrite) return null;
+            if (!stat.isFile()) throw inTheWay(file);
+            if (stat.nlink > 1) {
+              fs.unlinkSync(path);
+              mode = stat.mode & 511;
+              stat = null;
+            }
+          }
+          const flags = O_WRONLY | O_NOFOLLOW | O_NONBLOCK | (stat ? 0 : O_CREAT | O_EXCL);
+          try {
+            fd = fs.openSync(path, flags, 438);
+          } catch (err) {
+            if (!stat || err.code !== "EACCES" && err.code !== "EPERM") throw err;
+            makeWritable(path, stat, file);
+            fd = fs.openSync(path, flags, 438);
+          }
+          if (stat) {
+            const opened = fs.fstatSync(fd);
+            if (!opened.isFile() || opened.nlink > 1) throw inTheWay(file);
+          }
+          if (!canPin) {
+            filetools.assertPathSafe(root, file);
+            if (!isWin && fs === nodeFs && fs.lstatSync(file).ino !== fs.fstatSync(fd).ino) throw inTheWay(file);
+          }
+          if (stat) fs.ftruncateSync(fd, 0);
+          if (mode !== void 0) fs.fchmodSync(fd, mode);
+          return fd;
+        } catch (err) {
+          if (fd !== void 0) fs.closeSync(fd);
+          throw withRealPath(err, folder.path, folder.real);
+        } finally {
+          folder.close();
+        }
+      }
+      function setTime(fd, time) {
+        if (!time) return;
+        try {
+          fs.futimesSync(fd, time, time);
+        } catch (err) {
+        }
+      }
+      return {
+        /**
+         * Creates a folder at or below root
+         * @param {string} root
+         * @param {string} path
+         * @param {Date} [time]
+         */
+        makeFolder: function(root, path, time) {
+          const folder = openFolder(root, path, true);
+          try {
+            if (time) fs.utimesSync(folder.path, time, time);
+          } catch (err) {
+          } finally {
+            folder.close();
+          }
+        },
+        /**
+         * Changes the permissions of a folder below root
+         * @param {string} root
+         * @param {string} path
+         * @param {number} mode
+         */
+        setFolderMode: function(root, path, mode) {
+          const folder = openFolder(root, path, false);
+          try {
+            fs.chmodSync(folder.path, mode);
+          } catch (err) {
+            throw withRealPath(err, folder.path, folder.real);
+          } finally {
+            folder.close();
+          }
+        },
+        /**
+         * Writes a file below root, creating missing folders
+         * @param {string} root
+         * @param {string} path
+         * @param {Buffer} content
+         * @param {boolean} overwrite
+         * @param {number} [mode] - permissions, the default is what the umask allows
+         * @param {Date} [time]
+         * @returns {boolean} false if an existing file or folder was kept
+         */
+        writeFile: function(root, path, content2, overwrite, mode, time) {
+          const fd = openFile(root, path, overwrite);
+          if (fd === null) return false;
+          try {
+            filetools.writeContent(fd, content2);
+            if (mode) fs.fchmodSync(fd, mode);
+            setTime(fd, time);
+          } finally {
+            fs.closeSync(fd);
+          }
+          return true;
+        },
+        /**
+         * Same as writeFile, but the content is written asynchronously
+         * @param {string} root
+         * @param {string} path
+         * @param {Buffer} content
+         * @param {boolean} overwrite
+         * @param {number} [mode] - permissions, the default is what the umask allows
+         * @param {Date} [time]
+         * @param {function(boolean)} callback - false if the file was not written
+         */
+        writeFileAsync: function(root, path, content2, overwrite, mode, time, callback) {
+          let fd;
+          try {
+            fd = openFile(root, path, overwrite);
+          } catch (err) {
+            return callback(false);
+          }
+          if (fd === null) return callback(false);
+          const finish = (success) => fs.close(fd, () => callback(success));
+          filetools.writeContentAsync(fd, content2, (err) => {
+            if (err) return finish(false);
+            try {
+              if (mode) fs.fchmodSync(fd, mode);
+            } catch (err2) {
+            }
+            setTime(fd, time);
+            finish(true);
+          });
         }
       };
     };
@@ -2153,6 +2718,7 @@ var require_adm_zip = __commonJS({
     var pth = __require("path");
     var ZipEntry = require_zipEntry();
     var ZipFile = require_zipFile();
+    var Extractor = require_extractor();
     var get_Bool = (...val2) => Utils.findLast(val2, (c) => typeof c === "boolean");
     var get_Str = (...val2) => Utils.findLast(val2, (c) => typeof c === "string");
     var get_Fun = (...val2) => Utils.findLast(val2, (c) => typeof c === "function");
@@ -2164,27 +2730,34 @@ var require_adm_zip = __commonJS({
       // default method is none
       method: Utils.Constants.NONE,
       // file system
-      fs: null
+      fs: null,
+      // refuse to read archives whose files are larger than this when unpacked, in bytes
+      maxSize: Infinity
     };
     module.exports = function(input, options) {
       let inBuffer = null;
       const opts = Object.assign(/* @__PURE__ */ Object.create(null), defaultOptions5);
       if (input && "object" === typeof input) {
-        if (!(input instanceof Uint8Array)) {
+        if (!(input instanceof Uint8Array || input instanceof ArrayBuffer)) {
           Object.assign(opts, input);
           input = opts.input ? opts.input : void 0;
           if (opts.input) delete opts.input;
         }
-        if (Buffer.isBuffer(input)) {
-          inBuffer = input;
+        if (input instanceof ArrayBuffer) input = Buffer.from(input);
+        if (Buffer.isBuffer(input) || input instanceof Uint8Array) {
+          inBuffer = Buffer.isBuffer(input) ? input : Buffer.from(input.buffer, input.byteOffset, input.byteLength);
           opts.method = Utils.Constants.BUFFER;
           input = void 0;
         }
       }
       Object.assign(opts, options);
+      if (opts.maxSize === void 0 || opts.maxSize === null) opts.maxSize = Infinity;
+      if (typeof opts.maxSize !== "number" || !(opts.maxSize >= 0)) throw Utils.Errors.INVALID_MAX_SIZE();
       const filetools = new Utils(opts);
-      const applyDirAttributes = (dirEntries) => {
-        dirEntries.filter((d) => d.attr).sort((a, b) => b.path.length - a.path.length).forEach((d) => filetools.fs.chmodSync(d.path, d.attr));
+      const extractor = new Extractor(filetools);
+      const applyDirAttributes = (dirEntries, targetPath) => {
+        const root = pth.resolve(targetPath);
+        dirEntries.filter((d) => d.attr && pth.resolve(d.path) !== root).sort((a, b) => b.path.length - a.path.length).forEach((d) => extractor.setFolderMode(root, d.path, d.attr));
       };
       if (typeof opts.decoder !== "object" || typeof opts.decoder.encode !== "function" || typeof opts.decoder.decode !== "function") {
         opts.decoder = Utils.decoder;
@@ -2219,6 +2792,7 @@ var require_adm_zip = __commonJS({
         if (filterfn instanceof RegExp) {
           return /* @__PURE__ */ (function(rx) {
             return function(filename) {
+              rx.lastIndex = 0;
               return rx.test(filename);
             };
           })(filterfn);
@@ -2446,8 +3020,8 @@ var require_adm_zip = __commonJS({
                 self2.addFile(zipPath, data, comment, stats);
                 return setImmediate(callback, void 0, true);
               });
-            } else if (stats.isDirectory()) {
-              zipPath += filetools.sep;
+            } else {
+              if (stats.isDirectory()) zipPath += filetools.sep;
               self2.addFile(zipPath, Buffer.alloc(0), comment, stats);
               return setImmediate(callback, void 0, true);
             }
@@ -2492,23 +3066,27 @@ var require_adm_zip = __commonJS({
           zipPath = zipPath ? fixPath(zipPath) : "";
           localPath = pth.normalize(localPath);
           var self2 = this;
-          filetools.fs.open(localPath, "r", function(err) {
+          filetools.fs.stat(localPath, function(err) {
             if (err && err.code === "ENOENT") {
               callback(void 0, Utils.Errors.FILE_NOT_FOUND(localPath));
             } else if (err) {
               callback(void 0, err);
             } else {
-              var items = filetools.findFiles(localPath);
+              var items;
+              try {
+                items = filetools.findFiles(localPath);
+              } catch (er) {
+                return callback(void 0, er);
+              }
               var i = -1;
               var next = function() {
                 i += 1;
                 if (i < items.length) {
                   var filepath = items[i];
                   var p = relativePath2(localPath, filepath).split("\\").join("/");
-                  p = p.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "");
                   if (filter(p)) {
                     filetools.fs.stat(filepath, function(er0, stats) {
-                      if (er0) callback(void 0, er0);
+                      if (er0) return callback(void 0, er0);
                       if (stats.isFile()) {
                         filetools.fs.readFile(filepath, function(er1, data) {
                           if (er1) {
@@ -2519,7 +3097,7 @@ var require_adm_zip = __commonJS({
                           }
                         });
                       } else {
-                        self2.addFile(zipPath + p + "/", Buffer.alloc(0), "", stats);
+                        self2.addFile(zipPath + p + (stats.isDirectory() ? "/" : ""), Buffer.alloc(0), "", stats);
                         next();
                       }
                     });
@@ -2552,17 +3130,7 @@ var require_adm_zip = __commonJS({
           options2 = typeof options2 === "object" ? options2 : { localPath: options2 };
           const localPath = pth.resolve(options2.localPath);
           let { zipPath, filter, namefix } = options2;
-          if (filter instanceof RegExp) {
-            filter = /* @__PURE__ */ (function(rx) {
-              return function(filename) {
-                return rx.test(filename);
-              };
-            })(filter);
-          } else if ("function" !== typeof filter) {
-            filter = function() {
-              return true;
-            };
-          }
+          filter = filenameFilter(filter);
           zipPath = zipPath ? fixPath(zipPath) : "";
           if (namefix === "latin1") {
             namefix = (str2) => str2.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "");
@@ -2570,7 +3138,7 @@ var require_adm_zip = __commonJS({
           if (typeof namefix !== "function") namefix = (str2) => str2;
           const relPathFix = (entry) => pth.join(zipPath, namefix(relativePath2(localPath, entry)));
           const fileNameFix = (entry) => pth.win32.basename(pth.win32.normalize(namefix(entry)));
-          filetools.fs.open(localPath, "r", function(err) {
+          filetools.fs.stat(localPath, function(err) {
             if (err && err.code === "ENOENT") {
               callback(Utils.Errors.FILE_NOT_FOUND(localPath), false);
             } else if (err) {
@@ -2628,7 +3196,7 @@ var require_adm_zip = __commonJS({
          */
         addFile: function(entryName, content2, comment, attr2) {
           entryName = zipnamefix(entryName);
-          let entry = getEntry(entryName);
+          let entry = _zip.getEntry(entryName, false);
           const update = entry != null;
           if (!update) {
             entry = new ZipEntry(opts);
@@ -2715,7 +3283,7 @@ var require_adm_zip = __commonJS({
               var childName = sanitize2(targetPath, name);
               filetools.assertPathSafe(targetPath, childName);
               const fileAttr2 = keepOriginalPermission ? child3.header.fileAttr : void 0;
-              filetools.writeFileTo(childName, content3, overwrite, fileAttr2);
+              extractor.writeFile(targetPath, childName, content3, overwrite, fileAttr2);
             });
             return true;
           }
@@ -2725,8 +3293,8 @@ var require_adm_zip = __commonJS({
           if (filetools.fs.existsSync(target) && !overwrite) {
             throw Utils.Errors.CANT_OVERRIDE();
           }
-          const fileAttr = keepOriginalPermission ? entry.header.fileAttr : void 0;
-          filetools.writeFileTo(target, content2, overwrite, fileAttr);
+          const fileAttr = keepOriginalPermission ? item.header.fileAttr : void 0;
+          extractor.writeFile(targetPath, target, content2, overwrite, fileAttr);
           return true;
         },
         /**
@@ -2772,7 +3340,7 @@ var require_adm_zip = __commonJS({
             var entryName = sanitize2(targetPath, canonical(entry.entryName));
             filetools.assertPathSafe(targetPath, entryName);
             if (entry.isDirectory) {
-              filetools.makeDir(entryName);
+              extractor.makeFolder(targetPath, entryName);
               if (keepOriginalPermission) dirEntries.push({ path: entryName, attr: entry.header.fileAttr });
               return;
             }
@@ -2781,13 +3349,9 @@ var require_adm_zip = __commonJS({
               throw Utils.Errors.CANT_EXTRACT_FILE();
             }
             const fileAttr = keepOriginalPermission ? entry.header.fileAttr : void 0;
-            filetools.writeFileTo(entryName, content2, overwrite, fileAttr);
-            try {
-              filetools.fs.utimesSync(entryName, entry.header.time, entry.header.time);
-            } catch (err) {
-            }
+            extractor.writeFile(targetPath, entryName, content2, overwrite, fileAttr, entry.header.time);
           });
-          applyDirAttributes(dirEntries);
+          applyDirAttributes(dirEntries, targetPath);
         },
         /**
          * Asynchronous extractAllTo
@@ -2836,21 +3400,16 @@ var require_adm_zip = __commonJS({
             const dirAttr = keepOriginalPermission ? entry.header.fileAttr : void 0;
             try {
               filetools.assertPathSafe(targetPath, dirPath);
-              filetools.makeDir(dirPath);
+              extractor.makeFolder(targetPath, dirPath, entry.header.time);
             } catch (er) {
-              callback(getError("Unable to create folder", dirPath));
-              continue;
+              return callback(getError("Unable to create folder", dirPath));
             }
             if (dirAttr) deferredDirAttr.push({ path: dirPath, attr: dirAttr });
-            try {
-              filetools.fs.utimesSync(dirPath, entry.header.time, entry.header.time);
-            } catch (er) {
-            }
           }
           const done = (err) => {
             if (!err) {
               try {
-                applyDirAttributes(deferredDirAttr);
+                applyDirAttributes(deferredDirAttr, targetPath);
               } catch (er) {
                 return callback(getError("Unable to set folder permissions", er.path || ""));
               }
@@ -2876,13 +3435,8 @@ var require_adm_zip = __commonJS({
                     next(Utils.Errors.CANT_EXTRACT_FILE());
                   } else {
                     const fileAttr = keepOriginalPermission ? entry.header.fileAttr : void 0;
-                    filetools.writeFileToAsync(filePath, content2, overwrite, fileAttr, function(succ) {
-                      if (!succ) {
-                        return next(getError("Unable to write file", filePath));
-                      }
-                      filetools.fs.utimes(filePath, entry.header.time, entry.header.time, function() {
-                        next();
-                      });
+                    extractor.writeFileAsync(targetPath, filePath, content2, overwrite, fileAttr, entry.header.time, function(succ) {
+                      next(succ ? void 0 : getError("Unable to write file", filePath));
                     });
                   }
                 });
@@ -45477,7 +46031,8 @@ function withReferencesAsLinks(xml) {
   }
   return out + xml.slice(copied);
 }
-function withCaptionLinks(xml) {
+function withCaptionLinks(document) {
+  const xml = withoutLabelBookmarks(document);
   const names = [...new Set([...xml.matchAll(/<w:bookmarkStart\b[^>]*\bw:name="(_Ref_md2n_\d+)"/g)].map((m) => m[1]))];
   const linked = withReferencesAsLinks(xml);
   const at2 = linked.lastIndexOf("</w:body>");
@@ -45499,6 +46054,40 @@ function tableCaptionNumbers(xml) {
     if (number) numbers.add(number);
   }
   return numbers;
+}
+function keptLabels(xml) {
+  const labels = /* @__PURE__ */ new Map();
+  if (!xml.includes("_md2nName_")) return labels;
+  const taken = /* @__PURE__ */ new Set();
+  for (const [paragraph] of xml.matchAll(/<w:p(?:\s[^>]*)?>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g)) {
+    const index = /\bw:name="_Ref_md2n_(\d+)"/.exec(paragraph)?.[1];
+    if (index === void 0 || labels.has(index)) continue;
+    const parts2 = [...paragraph.matchAll(/\bw:name="_md2nName_(\d+)_(\d)_((?:[0-9a-f]{2}){1,11})"/g)].filter((m) => m[1] === index).sort((a, b) => Number(a[2]) - Number(b[2]));
+    if (parts2.length === 0 || parts2.some((m, i) => Number(m[2]) !== i)) continue;
+    const label = utf8(parts2.map((m) => m[3]).join(""));
+    if (label === null || !LABEL.test(label) || taken.has(labelKey(label))) continue;
+    taken.add(labelKey(label));
+    labels.set(index, label);
+  }
+  return labels;
+}
+function withoutLabelBookmarks(xml) {
+  const own = /* @__PURE__ */ new Set();
+  if (!xml.includes("_md2nName_")) return xml;
+  return xml.replace(/<w:bookmark(Start|End)\s[^>]*>/g, (tag, kind) => {
+    const id = /\sw:id="([^"]*)"/.exec(tag)?.[1] ?? "";
+    if (kind === "End") return own.delete(id) ? "" : tag;
+    if (!/\sw:name="_md2nName_/.test(tag)) return tag;
+    own.add(id);
+    return "";
+  });
+}
+function utf8(hex2) {
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(Uint8Array.from(hex2.match(/../g) ?? [], (byte) => parseInt(byte, 16)));
+  } catch {
+    return null;
+  }
 }
 function parseCaption(inlines) {
   const first2 = inlines[0];
@@ -45523,12 +46112,18 @@ function labelFor(kind, text2, number, taken) {
   taken.add(label);
   return label;
 }
-function withCrossReferences(ast, created, render, byIndex = false, overTables = /* @__PURE__ */ new Set()) {
+function withCrossReferences(ast, created, render, byIndex = false, overTables = /* @__PURE__ */ new Set(), kept = /* @__PURE__ */ new Map()) {
   const targets = /* @__PURE__ */ new Map();
   const diagramCaptions = [];
   const tableCaptions = [];
   const pictureCaptions = [];
-  const taken = /* @__PURE__ */ new Set();
+  const taken = new Set([...kept.values()].map(labelKey));
+  const nameOf3 = (kind, { index, text: text2 }, inlines) => {
+    if (byIndex) return `${kind}:md2n-${index}`;
+    const label = kept.get(index);
+    if (label?.startsWith(kind)) return label;
+    return labelFor(kind, text2, String(plainText4(inlines).match(/\d+/)?.[0] ?? index), taken);
+  };
   const findCaptions = (n2) => {
     if (Array.isArray(n2)) {
       n2.forEach((item, i) => {
@@ -45543,8 +46138,7 @@ function withCrossReferences(ast, created, render, byIndex = false, overTables =
         if ((el?.t === "Para" || el?.t === "Plain") && before2 && (created.has(before2) || lonePicture(before2))) {
           const caption = parseCaption(el.c);
           if (caption) {
-            const number = String(plainText4(el.c).match(/\d+/)?.[0] ?? caption.index);
-            const label = byIndex ? `fig:md2n-${caption.index}` : labelFor("fig", caption.text, number, taken);
+            const label = nameOf3("fig", caption, el.c);
             targets.set(caption.index, { label });
             const picture = lonePicture(before2);
             if (picture) pictureCaptions.push({ block: before2, picture, label, text: caption.text });
@@ -45566,8 +46160,7 @@ function withCrossReferences(ast, created, render, byIndex = false, overTables =
             }
           }
           if (caption) {
-            const number = String(plainText4(written.c).match(/\d+/)?.[0] ?? caption.index);
-            const label = byIndex ? `tbl:md2n-${caption.index}` : labelFor("tbl", caption.text, number, taken);
+            const label = nameOf3("tbl", caption, written.c);
             targets.set(caption.index, { label });
             tableCaptions.push({ table: el, label, text: caption.text });
           }
@@ -45639,12 +46232,14 @@ function withCrossReferences(ast, created, render, byIndex = false, overTables =
   };
   return placeTables(out);
 }
-var BOOKMARK2, LINK3, STOP_WORDS, KEEP, RUN, EMPTY_ELEMENTS, isBlank4, isAnchor2, raw2;
+var BOOKMARK2, LINK3, LABEL, labelKey, STOP_WORDS, KEEP, RUN, EMPTY_ELEMENTS, isBlank4, isAnchor2, raw2;
 var init_word_crossrefs = __esm({
   "packages/cli/src/word/word-crossrefs.mjs"() {
     init_word_pictures();
     BOOKMARK2 = /^_Ref_md2n_(\d+)(_n)?$/;
     LINK3 = /^#_Ref_md2n_(\d+)(_n)?$/;
+    LABEL = /^(?:fig|tbl)[:-][\p{L}\p{N}_]+(?:[:.-][\p{L}\p{N}_]+)*$/u;
+    labelKey = (label) => `${label.slice(0, 3)}:${label.slice(4)}`;
     STOP_WORDS = new Set(
       "the of and for with from into on in to by a an le la les de des du un une et au aux par pour sur dans avec en der die das und von mit fur im el los las del y con para por".split(" ")
     );
@@ -47227,7 +47822,8 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
     const md = convert3({ from: "json", to: "gfm-raw_html", wrap: "none" }, JSON.stringify(doc)).stdout;
     return md.replace(/\r\n/g, "\n").trimEnd().split("\n\n");
   };
-  const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, typeof main3?.data === "string" ? tableCaptionNumbers(main3.data) : void 0);
+  const mainXml = typeof main3?.data === "string" ? main3.data : "";
+  const numbered = withCrossReferences(withDiagrams, created, renderCaptions, options.merge, tableCaptionNumbers(mainXml), keptLabels(mainXml));
   const ast = (
     /** @type {{ meta: Record<string, unknown>, blocks: unknown[] }} */
     withInlineMarks(withDollarMath(withTightLists(withRawFences(withSingleLineCells(withTableCaptions(withPageBreaks(numbered, pagePrefix), listPrefix), report, options.merge)))))

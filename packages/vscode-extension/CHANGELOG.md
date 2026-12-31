@@ -5,9 +5,12 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.44.1] — 2026-12-31
+
 ### Fixed
 - **Figure and table labels come back from Word as you wrote them**: `{#fig:p1}` stays `fig:p1`, and so do its references, instead of a
   label made from the caption's words. A `.docx` made by an earlier version still gets one made from them.
+- **`adm-zip` 0.6.3**: the zip library the extension carries is updated past CVE-2026-162149, CVE-2026-144590 and CVE-2026-116137.
 
 ## [0.44.0] — 2026-12-31
 
