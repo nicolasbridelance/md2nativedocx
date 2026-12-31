@@ -55,6 +55,13 @@ test('above the first limit, content is read only when the person chose to; abov
   );
 });
 
+test('an SVG picture, which Word marks with what its file declared, is a part like another', () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>';
+  const part = `<pkg:part pkg:name="/word/media/image2.svg" pkg:contentType="image/svg+xml" pkg:compression="store"><pkg:xmlData pkg:originalXmlStandalone="no">${svg}</pkg:xmlData></pkg:part>`;
+  const parts = partsFromFlatOpc(flat('').replace('</pkg:package>', `${part}</pkg:package>`));
+  assert.ok(String(parts.find((p) => p.name === 'word/media/image2.svg')?.data).endsWith(svg));
+});
+
 test('a part name that leaves the package is refused', () => {
   for (const name of ['/../evil.xml', '/word/../../x', '/a\\b', 'word/document.xml', '//x']) {
     const evil = flat('').replace('/word/document.xml', name);

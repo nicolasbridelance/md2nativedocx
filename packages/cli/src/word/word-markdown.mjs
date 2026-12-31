@@ -191,7 +191,8 @@ export function partsFromFlatOpc(flatOpc, { allowLarge = false, limits = WORD_CO
     if (contentType === '') throw new WordContentRefusedError(`the part ${rawName} has no content type`);
     const name = rawName.slice(1);
     const body = m[2];
-    const xml = /^\s*<pkg:xmlData>([\s\S]*)<\/pkg:xmlData>\s*$/.exec(body);
+    // Word says there what an XML file it did not write (an SVG picture) declared: `pkg:originalXmlStandalone="no"`.
+    const xml = /^\s*<pkg:xmlData(?:\s[^<>]*)?>([\s\S]*)<\/pkg:xmlData>\s*$/.exec(body);
     const binary = /^\s*<pkg:binaryData>([\s\S]*)<\/pkg:binaryData>\s*$/.exec(body);
     // Word ends the lines of some parts as Windows does (a SmartArt's texts): to XML that is a line feed (§2.11).
     if (xml) parts.push({ name, contentType, data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n${xml[1].replace(/\r\n?/g, '\n')}` });
