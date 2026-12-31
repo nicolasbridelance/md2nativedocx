@@ -1,6 +1,6 @@
 {
   "name": "@md2nativedocx/cli",
-  "version": "0.36.2",
+  "version": "0.37.0",
   "description": "Open-source Markdown to Word (.docx) converter, and back; also PDF, PowerPoint, LibreOffice and draw.io. Mermaid and PlantUML diagrams become native, editable shapes, SmartArt and charts. Runs on your computer: no account, no upload.",
   "license": "CC0-1.0",
   "repository": {
@@ -69,9 +69,9 @@
     "test:ci": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml test/*.test.mjs"
   },
   "dependencies": {
-    "@md2nativedocx/core": "0.18.0",
-    "@md2nativedocx/pandoc-filter": "0.27.1",
-    "@md2nativedocx/pptx": "0.15.1",
+    "@md2nativedocx/core": "0.19.0",
+    "@md2nativedocx/pandoc-filter": "0.27.2",
+    "@md2nativedocx/pptx": "0.15.2",
     "adm-zip": "^0.6.3"
   },
   "devDependencies": {

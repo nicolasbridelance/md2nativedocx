@@ -17,6 +17,12 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2026-12-31 (fourth): Word's edits carried into PlantUML, `core` reduced to what it guarantees
+
+npm: core 0.19.0, pandoc-filter 0.27.2, pptx 0.15.2, cli and `md2nativedocx` 0.37.0, mcp 0.16.4; extension 0.45.0, plugin 0.37.0. Obsidian stays
+0.1.18 (nothing changes for its users). **Breaking in core:** the main entry exports only the list of `docs/interfaces.md`; `renderDiagram()`
+replaces the `parse…`/`translate…` functions of each type, which moved to `@md2nativedocx/core/internals`, without guarantee.
+
 ## Released 2026-12-31 (third): PowerPoint export no longer hangs
 
 npm: cli and `md2nativedocx` 0.36.2, mcp 0.16.3 (core 0.18.0, pandoc-filter 0.27.1, pptx 0.15.1 unchanged); extension 0.44.2, plugin 0.36.2,

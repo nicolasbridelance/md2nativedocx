@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.45.0] — 2026-12-31
+
 ### Added
 - **Word's edits to a PlantUML sequence, class, object, state or entity-relationship diagram come back in its PlantUML**, as they do for
   Mermaid: a text, a name, a class member or an attribute changed, a message, relation, transition or note deleted. What PlantUML cannot

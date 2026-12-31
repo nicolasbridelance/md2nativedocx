@@ -46,6 +46,9 @@ await writeFile('review.drawio', buildDrawioFile([page]));
 What this entry point exports is listed in [`docs/interfaces.md`](https://github.com/nicolasbridelance/md2nativedocx/blob/main/docs/interfaces.md), and frozen from
 `1.0.0` on. `@md2nativedocx/core/internals` serves the project's own packages: it may change in any version.
 
+**Upgrading from 0.18:** the `parse…` and `translate…` functions of each diagram type left the main entry in 0.19.0. Call
+`renderDiagram()` instead; it finds the type and returns the finished drawing.
+
 Guide for developers, with examples: <https://md2nativedocx.com/developers/>.
 
 Full project, architecture, and license details: <https://github.com/nicolasbridelance/md2nativedocx>

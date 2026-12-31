@@ -7718,6 +7718,1119 @@ import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { join as join2 } from "node:path";
 
+// packages/core/dist/parser/metadata-statements.js
+var ACCESSIBILITY = /^(?:accTitle|accDescr|accDescription)\s*[:{]/;
+function isAccessibilityStatement(line2) {
+  return ACCESSIBILITY.test(line2);
+}
+function blankDirectives(text2) {
+  let out = "";
+  let at = 0;
+  for (; ; ) {
+    const open = text2.indexOf("%%{", at);
+    if (open === -1)
+      return out + text2.slice(at);
+    const close = text2.indexOf("}%%", open + 3);
+    const end = close === -1 ? text2.length : close + 3;
+    out += text2.slice(at, open) + text2.slice(open, end).replace(/[^\r\n]/g, "");
+    at = end;
+  }
+}
+function accessibilityText(statements2) {
+  const text2 = {};
+  for (const { lines: lines3 } of statements2) {
+    const first = (lines3[0] ?? "").trim();
+    const m = /^(accTitle|accDescr|accDescription)\s*([:{])(.*)$/.exec(first);
+    if (!m)
+      continue;
+    let value;
+    if (m[2] === ":") {
+      value = (m[3] ?? "").replace(/%%.*$/, "").trim();
+    } else {
+      const body = [m[3] ?? "", ...lines3.slice(1)].join("\n");
+      const close = body.indexOf("}");
+      value = (close === -1 ? body : body.slice(0, close)).split("\n").map((l) => l.trim()).filter((l) => l !== "").join("\n");
+    }
+    if (value === "")
+      continue;
+    if (m[1] === "accTitle")
+      text2.title ??= value;
+    else
+      text2.description ??= value;
+  }
+  return text2;
+}
+function splitAccessibilityStatements(text2) {
+  const lines3 = text2.split("\n");
+  const statements2 = [];
+  for (let i = 0; i < lines3.length; i++) {
+    const line2 = (lines3[i] ?? "").trim();
+    if (!isAccessibilityStatement(line2))
+      continue;
+    const statement = { start: i, lines: [lines3[i] ?? ""] };
+    lines3[i] = "";
+    if (/^accDescr\s*\{/.test(line2) && !line2.includes("}")) {
+      while (i + 1 < lines3.length) {
+        statement.lines.push(lines3[++i] ?? "");
+        const closes = (lines3[i] ?? "").includes("}");
+        lines3[i] = "";
+        if (closes)
+          break;
+      }
+    }
+    statements2.push(statement);
+  }
+  return { rest: lines3, statements: statements2 };
+}
+
+// packages/core/dist/diagrams/plantuml/activity-parser.js
+var MAX_NODES = 400;
+var MAX_EDGES = 800;
+var MAX_DEPTH = 30;
+var MAX_ACTION_LINES = 60;
+var MAX_LINE = 2e3;
+var STEREOTYPE_SHAPES = /* @__PURE__ */ new Map([
+  ["input", "parallelogram"],
+  ["output", "parallelogramAlt"],
+  ["procedure", "subroutine"],
+  ["load", "trapezoid"],
+  ["save", "trapezoidAlt"],
+  ["continuous", "stadium"],
+  ["task", "rect"],
+  ["object", "rect"],
+  ["objectsignal", "asymmetric"],
+  ["acceptevent", "asymmetric"],
+  ["sendsignal", "asymmetric"],
+  ["trigger", "rect"],
+  ["timeevent", "hourglass"]
+]);
+var ENDING_SHAPES = /* @__PURE__ */ new Map([
+  ["|", "subroutine"],
+  ["<", "asymmetric"],
+  [">", "asymmetric"],
+  ["/", "parallelogram"],
+  ["]", "rect"],
+  ["}", "rect"]
+]);
+function endsAction(line2) {
+  const body = line2.replace(/\s*<<[^>]*>>\s*$/, "").trimEnd();
+  const last = body.charAt(body.length - 1);
+  if (last === ";")
+    return true;
+  if (!"|<>/]}".includes(last) || last === "")
+    return false;
+  if (body.charAt(body.length - 2) === last)
+    return false;
+  const opener = { ">": "<", "]": "[", "}": "{" }[last];
+  return opener === void 0 || !body.slice(0, -1).includes(opener);
+}
+function creoleRuns(raw) {
+  const lines3 = raw.replace(/\\n/g, "\n").replace(/<br\s*\/?>/gi, "\n").split("\n").map((l) => l.replace(/\\t/g, " ").replace(/\[\[([^\]]*)\]\]/g, (_, inner) => inner.includes(" ") ? inner.slice(inner.indexOf(" ") + 1) : inner).replace(/<img:[^>]*>/gi, "").replace(/<&[\w-]+>/g, "").replace(/<U\+([0-9A-F]{4,6})>/gi, (_, hex) => String.fromCodePoint(Math.min(parseInt(hex, 16), 1114111))).replace(/<\/?(?:b|i|u|s|color|size|font|back|strike|w|plain)\b[^>]*>/gi, "").replace(/""|__|~~|\^\^/g, "").replace(/--([^-\s][^-]*?)--/g, "$1").trim()).filter((l, i, all) => l !== "" || i > 0 && i < all.length - 1);
+  const runs = [];
+  lines3.forEach((line2, i) => {
+    if (i > 0)
+      runs.push({ break: true });
+    if (/^(?:-{3,}|={3,}|\.{3,})$/.test(line2))
+      return;
+    for (const part of line2.split(/(\*\*[^*]+\*\*|\/\/[^/]+\/\/)/)) {
+      if (part === "")
+        continue;
+      const run = part.startsWith("**") && part.endsWith("**") && part.length > 4 ? { text: part.slice(2, -2), bold: true } : part.startsWith("//") && part.endsWith("//") && part.length > 4 ? { text: part.slice(2, -2), italic: true } : { text: part };
+      runs.push(run);
+    }
+  });
+  const text2 = runs.map((r) => "break" in r ? " " : r.text).join("").replace(/\s+/g, " ").trim();
+  return { text: text2, runs };
+}
+function parsePlantUmlActivity(source) {
+  const warnings = [];
+  const warned = /* @__PURE__ */ new Set();
+  const warnOnce = (key, message) => {
+    if (warned.has(key))
+      return;
+    warned.add(key);
+    warnings.push(message);
+  };
+  const nodes = [];
+  const edges = [];
+  const subgraphs = [];
+  let counter = 0;
+  const groupStack = [];
+  let lane;
+  const lanes = /* @__PURE__ */ new Map();
+  const subgraphById = /* @__PURE__ */ new Map();
+  const newSubgraph = (title, parent) => {
+    const id = `__sg_${subgraphs.length}`;
+    const sg = { id, title, nodeIds: [], subgraphIds: [] };
+    subgraphs.push(sg);
+    subgraphById.set(id, sg);
+    if (parent)
+      subgraphById.get(parent)?.subgraphIds.push(id);
+    return id;
+  };
+  const container = () => groupStack[groupStack.length - 1] ?? lane;
+  const addNode = (label, shape2, runs) => {
+    if (nodes.length >= MAX_NODES) {
+      warnOnce("nodes", `Activity diagram limited to ${MAX_NODES} elements; the rest were ignored.`);
+      return void 0;
+    }
+    const id = `__a${counter++}`;
+    nodes.push({ id, label, labelRuns: runs ?? (label === "" ? [] : [{ text: label }]), shape: shape2 });
+    const sg = container();
+    if (sg)
+      subgraphById.get(sg)?.nodeIds.push(id);
+    return id;
+  };
+  const addEdge = (from, to, label, type = "arrow") => {
+    if (edges.length >= MAX_EDGES)
+      return warnOnce("edges", `Activity diagram limited to ${MAX_EDGES} arrows; the rest were ignored.`);
+    const clean2 = label ? creoleRuns(label) : void 0;
+    edges.push(clean2 && clean2.text !== "" ? { from, to, type, label: clean2.text, labelRuns: clean2.runs } : { from, to, type, label: null, labelRuns: null });
+  };
+  let tails = [];
+  let nextLabel;
+  let nextHidden = false;
+  const blocks = [];
+  const labels = /* @__PURE__ */ new Map();
+  let pendingLabels = [];
+  const gotos = [];
+  const connect = (id) => {
+    if (id === void 0)
+      return;
+    for (const t of tails)
+      addEdge(t.id, id, nextLabel ?? t.label, nextHidden ? "invisible" : "arrow");
+    tails = [{ id }];
+    nextLabel = void 0;
+    nextHidden = false;
+    for (const name of pendingLabels)
+      labels.set(name, id);
+    pendingLabels = [];
+    for (let i = blocks.length - 1; i >= 0; i--) {
+      const b = blocks[i];
+      if (b?.kind === "repeat" && b.start === void 0)
+        b.start = id;
+      else
+        break;
+    }
+  };
+  const step = (label, shape2, runs) => connect(addNode(label, shape2, runs));
+  const marker = () => {
+    const id = addNode("", "ellipse");
+    const node3 = nodes.find((n) => n.id === id);
+    if (node3) {
+      node3.fill = "000000";
+      node3.stroke = "000000";
+    }
+    connect(id);
+  };
+  const labelled = (list, label) => list.map((t) => label ? { id: t.id, label } : t);
+  const open = (block2) => {
+    if (blocks.length >= MAX_DEPTH) {
+      warnOnce("depth", `Activity blocks nested deeper than ${MAX_DEPTH} levels were ignored.`);
+      return false;
+    }
+    blocks.push(block2);
+    return true;
+  };
+  const top = (kind) => {
+    for (let i = blocks.length - 1; i >= 0; i--)
+      if (blocks[i]?.kind === kind)
+        return blocks[i];
+    return void 0;
+  };
+  const closeTo = (kind) => {
+    const b = blocks[blocks.length - 1];
+    if (b?.kind === kind)
+      return blocks.pop();
+    warnings.push(`\`end\` of a ${kind} without a matching opening ignored.`);
+    return void 0;
+  };
+  const diamond2 = (text2) => {
+    const { text: plain2, runs } = creoleRuns(text2);
+    const id = addNode(plain2, "diamond", runs);
+    connect(id);
+    return id;
+  };
+  let action;
+  let arrowText;
+  let multi;
+  let inBlockComment = false;
+  const finishAction = (body) => {
+    let text2 = body;
+    let shape2 = "roundRect";
+    const stereo = /<<\s*([#\w]+)\s*>>\s*$/.exec(text2);
+    if (stereo) {
+      const word = stereo[1].toLowerCase();
+      if (!word.startsWith("#")) {
+        const mapped = STEREOTYPE_SHAPES.get(word);
+        if (mapped)
+          shape2 = mapped;
+        else
+          warnOnce("stereo", `Action stereotypes like \`<<${stereo[1]}>>\` are drawn as plain actions.`);
+      }
+      text2 = text2.slice(0, stereo.index).trim();
+    }
+    const ending = text2.charAt(text2.length - 1);
+    if (ending === ";") {
+      text2 = text2.slice(0, -1);
+    } else if (ENDING_SHAPES.has(ending) && endsAction(text2)) {
+      if (shape2 === "roundRect")
+        shape2 = ENDING_SHAPES.get(ending);
+      text2 = text2.slice(0, -1);
+    }
+    const { text: plain2, runs } = creoleRuns(text2);
+    step(plain2, shape2, runs);
+  };
+  for (const rawLine of source.split(/\r?\n/)) {
+    const line2 = rawLine.trim().slice(0, MAX_LINE);
+    if (inBlockComment) {
+      if (line2.includes("'/"))
+        inBlockComment = false;
+      continue;
+    }
+    if (multi) {
+      if (multi.test(line2))
+        multi = void 0;
+      continue;
+    }
+    if (action) {
+      if (action.lines.length < MAX_ACTION_LINES)
+        action.lines.push(rawLine.replace(/^\s+/, ""));
+      if (endsAction(line2)) {
+        finishAction(action.lines.join("\n").trim());
+        action = void 0;
+      }
+      continue;
+    }
+    if (arrowText) {
+      arrowText.push(line2);
+      if (line2.endsWith(";")) {
+        nextLabel = arrowText.join("\n").replace(/;$/, "");
+        arrowText = void 0;
+      }
+      continue;
+    }
+    if (line2.length === 0 || line2.startsWith("'"))
+      continue;
+    if (line2.startsWith("/'")) {
+      if (!line2.includes("'/", 2))
+        inBlockComment = true;
+      continue;
+    }
+    let m;
+    const ctl = controlTokens(line2);
+    const words = ctl?.filter((t) => "w" in t).map((t) => t.w).join(" ") ?? "";
+    if (/^@(start|end)uml\b/i.test(line2)) {
+      continue;
+    } else if (actionBody(line2) !== void 0) {
+      if (line2.startsWith("#"))
+        warnOnce("color", "Colours on actions and swimlanes are ignored.");
+      const body = actionBody(line2);
+      if (/^\([^()]*\)$/.test(body.trim()))
+        step(body.trim().slice(1, -1), "ellipse");
+      else if (endsAction(body))
+        finishAction(body.trim());
+      else
+        action = { lines: [body] };
+    } else if (arrowOf(line2) !== void 0) {
+      const { style: style3, text: text2 } = arrowOf(line2);
+      if (/hidden/i.test(style3))
+        nextHidden = true;
+      else if (style3 !== "")
+        warnOnce("arrowstyle", "Arrow colours and styles (`-[#red,dashed]->`) are ignored.");
+      if (text2 === "" || text2 === ";")
+        continue;
+      if (text2.endsWith(";"))
+        nextLabel = text2.slice(0, -1);
+      else
+        arrowText = [text2];
+    } else if (/^start$/i.test(line2)) {
+      marker();
+    } else if (/^stop$/i.test(line2)) {
+      marker();
+      tails = [];
+    } else if (/^end$/i.test(line2)) {
+      step("", "crossedCircle");
+      tails = [];
+    } else if (/^(?:kill|detach)$/i.test(line2)) {
+      tails = [];
+    } else if (/^\([^()]*\)$/.test(line2)) {
+      step(line2.slice(1, -1), "ellipse");
+    } else if (ctl && /^(?:elseif|else if)$/.test(words.replace(/ then$/, "")) && parenCount(ctl) >= 1 && words.endsWith("then")) {
+      const b = top("if");
+      if (!b || b.kind !== "if") {
+        warnings.push(`\`elseif\` outside an \`if\` ignored: ${line2}`);
+        continue;
+      }
+      b.ends.push(...tails);
+      const lead = "p" in ctl[0] ? ctl[0].p : void 0;
+      const parens = ctl.filter((t) => "p" in t).map((t) => t.p);
+      const cond = lead !== void 0 ? parens[1] : parens[0];
+      const yes = lead !== void 0 ? parens[2] : parens[1];
+      if (cond === void 0)
+        continue;
+      tails = b.pending.map((t) => ({ id: t.id, ...lead ? { label: lead } : {} }));
+      const d = diamond2(cond);
+      if (!d)
+        continue;
+      b.diamond = d;
+      tails = [{ id: d, ...yes ? { label: yes } : {} }];
+      b.pending = [{ id: d }];
+    } else if (ctl && /^if( is| equals)? then$/.test(words) && "w" in ctl[0]) {
+      const parens = ctl.filter((t) => "p" in t).map((t) => t.p);
+      const d = diamond2(parens[0] ?? "");
+      if (!d)
+        continue;
+      const yes = words === "if then" ? parens[1] : parens[2] ?? parens[1];
+      if (!open({ kind: "if", diamond: d, pending: [{ id: d }], ends: [], hasElse: false }))
+        continue;
+      tails = [{ id: d, ...yes ? { label: yes } : {} }];
+    } else if (ctl && words === "else" && "w" in ctl[0]) {
+      const b = top("if");
+      if (!b || b.kind !== "if") {
+        warnings.push(`\`else\` outside an \`if\` ignored: ${line2}`);
+        continue;
+      }
+      b.ends.push(...tails);
+      b.hasElse = true;
+      tails = labelled(b.pending, ctl.find((t) => "p" in t)?.p);
+    } else if (/^end\s?if$/i.test(line2)) {
+      const b = closeTo("if");
+      if (!b || b.kind !== "if")
+        continue;
+      tails = [...b.ends, ...tails, ...b.hasElse ? [] : b.pending];
+    } else if (ctl && (words === "switch" || words === "case") && parenCount(ctl) === 1) {
+      const text2 = ctl.find((t) => "p" in t).p;
+      if (words === "switch") {
+        const d = diamond2(text2);
+        if (!d)
+          continue;
+        if (!open({ kind: "switch", diamond: d, ends: [], started: false }))
+          continue;
+        tails = [];
+      } else {
+        const b = top("switch");
+        if (!b || b.kind !== "switch") {
+          warnings.push(`\`case\` outside a \`switch\` ignored: ${line2}`);
+          continue;
+        }
+        b.ends.push(...tails);
+        tails = [{ id: b.diamond, label: text2.trim() }];
+      }
+    } else if (/^end\s?switch$/i.test(line2)) {
+      const b = closeTo("switch");
+      if (!b || b.kind !== "switch")
+        continue;
+      tails = [...b.ends, ...tails];
+    } else if (ctl && /^while( is)?$/.test(words)) {
+      const parens = ctl.filter((t) => "p" in t).map((t) => t.p);
+      const d = diamond2(parens[0] ?? "");
+      if (!d)
+        continue;
+      if (!open({ kind: "while", diamond: d, breaks: [] }))
+        continue;
+      tails = [{ id: d, ...parens[1] ? { label: parens[1] } : {} }];
+    } else if (ctl && (words === "endwhile" || words === "end while")) {
+      const b = closeTo("while");
+      if (!b || b.kind !== "while")
+        continue;
+      let back;
+      if (b.backward !== void 0) {
+        const { text: text2, runs } = creoleRuns(b.backward);
+        back = addNode(text2, "roundRect", runs);
+      }
+      for (const t of tails)
+        addEdge(t.id, back ?? b.diamond, nextLabel ?? t.label);
+      if (back)
+        addEdge(back, b.diamond);
+      nextLabel = void 0;
+      const no = ctl.find((t) => "p" in t)?.p;
+      tails = [{ id: b.diamond, ...no ? { label: no } : {} }, ...b.breaks];
+    } else if (ctl && /^(?:repeat while|repeatwhile)( is)?( not)?$/.test(words)) {
+      const b = closeTo("repeat");
+      if (!b || b.kind !== "repeat")
+        continue;
+      const parens = ctl.filter((t) => "p" in t).map((t) => t.p);
+      const d = diamond2(parens[0] ?? "");
+      if (!d)
+        continue;
+      const isLabel = / is/.test(words) ? parens[1] : void 0;
+      const notLabel = / not/.test(words) ? parens[/ is/.test(words) ? 2 : 1] : void 0;
+      let from = d;
+      let label = isLabel;
+      if (b.backward !== void 0) {
+        const { text: text2, runs } = creoleRuns(b.backward);
+        const back = addNode(text2, "roundRect", runs);
+        if (back) {
+          addEdge(d, back, label);
+          from = back;
+          label = void 0;
+        }
+      }
+      if (b.start)
+        addEdge(from, b.start, label);
+      tails = [{ id: d, ...notLabel ? { label: notLabel } : {} }, ...b.breaks];
+    } else if (/^repeat\b/i.test(line2)) {
+      if (!open({ kind: "repeat", startTails: tails, breaks: [] }))
+        continue;
+      const rest = line2.slice("repeat".length).trim();
+      if (rest.startsWith(":")) {
+        const { text: text2, runs } = creoleRuns(rest.slice(1).replace(/;$/, ""));
+        step(text2, "roundRect", runs);
+      }
+    } else if (/^backward\s*:/i.test(line2)) {
+      const loop = [...blocks].reverse().find((b) => b.kind === "repeat" || b.kind === "while");
+      const text2 = line2.slice(line2.indexOf(":") + 1).replace(/;$/, "");
+      if (loop && (loop.kind === "repeat" || loop.kind === "while"))
+        loop.backward = text2;
+      else
+        warnings.push(`\`backward\` outside a loop ignored: ${line2}`);
+    } else if (/^break$/i.test(line2)) {
+      const loop = [...blocks].reverse().find((b) => b.kind === "repeat" || b.kind === "while");
+      if (loop && (loop.kind === "repeat" || loop.kind === "while"))
+        loop.breaks.push(...tails);
+      else
+        warnings.push("`break` outside a loop ignored.");
+      tails = [];
+    } else if (/^(?:fork|split)$/i.test(line2)) {
+      warnOnce("fork", "Fork and split bars are not drawn; their branches are side by side.");
+      if (!open({ kind: "fork", origin: tails, ends: [] }))
+        continue;
+    } else if (/^(?:fork|split)\s+again$/i.test(line2)) {
+      const b = top("fork");
+      if (!b || b.kind !== "fork") {
+        warnings.push(`\`${line2}\` outside a fork ignored.`);
+        continue;
+      }
+      b.ends.push(...tails);
+      tails = b.origin;
+    } else if (/^end\s?(?:fork|split|merge)\b/i.test(line2)) {
+      const b = closeTo("fork");
+      if (!b || b.kind !== "fork")
+        continue;
+      tails = [...b.ends, ...tails];
+    } else if (m = line2.match(/^label\s+(\S+)$/i)) {
+      pendingLabels.push(m[1]);
+    } else if (m = line2.match(/^goto\s+(\S+)$/i)) {
+      gotos.push({ from: tails, target: m[1] });
+      tails = [];
+    } else if (line2.startsWith("|") && swimlaneOf(line2) !== void 0) {
+      const { name, title } = swimlaneOf(line2);
+      if (!lanes.has(name))
+        lanes.set(name, newSubgraph(creoleRuns(title).text));
+      lane = lanes.get(name);
+    } else if ((m = line2.match(/^(partition|group|package|rectangle|card)\s/i)) && line2.endsWith("{")) {
+      const raw = line2.slice(m[1].length, -1).trim().replace(/^#\S+\s+/, "");
+      const title = creoleRuns(unquote(raw)).text;
+      if (open({ kind: "group", subgraph: newSubgraph(title, container()) }))
+        groupStack.push(subgraphs[subgraphs.length - 1]?.id);
+    } else if (line2 === "}") {
+      const b = blocks[blocks.length - 1];
+      if (b?.kind === "group") {
+        blocks.pop();
+        groupStack.pop();
+      } else {
+        warnings.push("`}` without an open group ignored.");
+      }
+    } else if (/^note\b/i.test(line2) || /^floating\s+note\b/i.test(line2)) {
+      warnOnce("note", "Notes are not drawn in activity diagrams.");
+      if (!/(?<!:):(?!:)/.test(line2))
+        multi = /^end\s*note$/i;
+    } else if (/^!include/i.test(line2)) {
+      warnOnce("include", "`!include` is not followed (it would read a file or a URL); its content is missing.");
+    } else if (/^!/.test(line2)) {
+      warnOnce("preprocessor", "PlantUML preprocessor lines (`!pragma`, `!theme`, variables...) are ignored.");
+    } else if (/^skinparam\b/i.test(line2)) {
+      warnOnce("skinparam", "`skinparam` styling is ignored; the diagram uses the default look.");
+      if (line2.endsWith("{"))
+        multi = /^\}$/;
+    } else if (/^<style>/i.test(line2)) {
+      warnOnce("style", "`<style>` blocks are ignored; the diagram uses the default look.");
+      if (!/<\/style>\s*$/i.test(line2))
+        multi = /^<\/style>$/i;
+    } else if (/^(?:title|caption|header|footer|legend|scale|hide|show|left to right direction|top to bottom direction|link|mainframe)\b/i.test(line2)) {
+      warnOnce("display", "Display commands (`title`, `header`, `scale`, ...) are ignored.");
+      if (/^legend\b/i.test(line2))
+        multi = /^end\s*legend$/i;
+    } else if (m = line2.match(/^-(?![->\s])(.+)$/)) {
+      nextLabel = m[1].replace(/<<[^>]*>>\s*$/, "").replace(/;$/, "");
+    } else if (m = line2.match(/^(?:[-*]+)\s+(.+)$/)) {
+      const { text: text2, runs } = creoleRuns(m[1]);
+      step(text2, "roundRect", runs);
+    } else {
+      warnings.push(`Unsupported line ignored: ${line2}`);
+    }
+  }
+  if (action)
+    warnings.push("An action was never closed with `;`; its text was dropped.");
+  if (multi)
+    warnings.push("A multi-line block (`note`, `legend`, `<style>`) was never closed; the rest was ignored.");
+  if (blocks.some((b) => b.kind !== "group"))
+    warnings.push("One or more blocks (`if`, `while`, `repeat`, `fork`...) were never closed.");
+  for (const g of gotos) {
+    const target = labels.get(g.target);
+    if (target === void 0) {
+      warnings.push(`\`goto ${g.target}\` has no matching \`label\`; ignored.`);
+      continue;
+    }
+    for (const t of g.from)
+      addEdge(t.id, target, t.label);
+  }
+  const used = subgraphs.filter((sg) => sg.nodeIds.length > 0 || sg.subgraphIds.length > 0);
+  const usedIds = new Set(used.map((sg) => sg.id));
+  for (const sg of used)
+    sg.subgraphIds = sg.subgraphIds.filter((id) => usedIds.has(id));
+  return { ast: { direction: "TD", nodes, edges, subgraphs: used }, warnings };
+}
+function controlTokens(line2) {
+  const out = [];
+  let i = 0;
+  while (i < line2.length) {
+    const c = line2.charAt(i);
+    if (c === " " || c === "	") {
+      i++;
+    } else if (c === "(") {
+      let depth = 1;
+      let j = i + 1;
+      for (; j < line2.length && depth > 0; j++) {
+        if (line2.charAt(j) === "(")
+          depth++;
+        else if (line2.charAt(j) === ")")
+          depth--;
+      }
+      if (depth !== 0)
+        return void 0;
+      out.push({ p: line2.slice(i + 1, j - 1).trim() });
+      i = j;
+    } else if (/[A-Za-z]/.test(c)) {
+      let j = i;
+      while (j < line2.length && /[A-Za-z]/.test(line2.charAt(j)))
+        j++;
+      out.push({ w: line2.slice(i, j).toLowerCase() });
+      i = j;
+    } else if (c === ";" && i === line2.length - 1) {
+      i++;
+    } else {
+      return void 0;
+    }
+  }
+  return out;
+}
+var parenCount = (toks) => toks.filter((t) => "p" in t).length;
+function actionBody(line2) {
+  if (line2.startsWith(":"))
+    return line2.slice(1);
+  if (!line2.startsWith("#"))
+    return void 0;
+  const colon = line2.indexOf(":");
+  if (colon < 2 || /\s/.test(line2.slice(0, colon)))
+    return void 0;
+  return line2.slice(colon + 1);
+}
+function arrowOf(line2) {
+  let i = 0;
+  while (line2.charAt(i) === "-")
+    i++;
+  if (i === 0)
+    return void 0;
+  let style3 = "";
+  if (line2.charAt(i) === "[") {
+    const close = line2.indexOf("]", i);
+    if (close === -1)
+      return void 0;
+    style3 = line2.slice(i, close + 1);
+    i = close + 1;
+  }
+  while (line2.charAt(i) === "-")
+    i++;
+  if (line2.charAt(i) !== ">")
+    return void 0;
+  return { style: style3, text: line2.slice(i + 1).trim() };
+}
+function swimlaneOf(line2) {
+  const parts2 = line2.split("|");
+  let k = 1;
+  if ((parts2[k] ?? "").startsWith("#") && parts2.length > 3)
+    k++;
+  const name = (parts2[k] ?? "").trim();
+  if (name === "" || parts2.length < k + 2)
+    return void 0;
+  const title = parts2.slice(k + 1).join("|").trim() || name;
+  return { name, title };
+}
+var unquote = (s) => s.trim().replace(/^"(.*)"$/, "$1");
+
+// packages/core/dist/diagrams/plantuml/activity-legacy-parser.js
+var MAX_NODES2 = 400;
+var MAX_EDGES2 = 800;
+var MAX_DEPTH2 = 30;
+var MAX_TEXT_LINES = 60;
+var MAX_LINE2 = 2e3;
+var LEGACY_LINE = /^\(\*(?:top)?\)\s*[-.]|[-.]>\s*(?:\[[^\]]*\]\s*)?\(\*\)\s*$|^={2,}[^=]+={2,}\s*[-.]+>|[-.]>\s*(?:\[[^\]]*\]\s*)?={2,}[^=]+={2,}\s*$/i;
+function usesLegacyActivitySyntax(lines3) {
+  return lines3.some((l) => LEGACY_LINE.test(l));
+}
+function parsePlantUmlActivityEitherSyntax(source) {
+  return usesLegacyActivitySyntax(source.split(/\r?\n/).map((l) => l.trim())) ? parsePlantUmlLegacyActivity(source) : parsePlantUmlActivity(source);
+}
+var ARROW = /^(-+|\.+)(?:(?:(left|right|up|down|le|ri|do|l|r|u|d)|\[([^\]]*)\])(-*|\.*))?>\s*(?:\[([^\]]*)\])?\s*/i;
+var BAR = /^={2,}([^=]+)={2,}/;
+var WORD = /^[\p{L}\p{N}_]+/u;
+function parsePlantUmlLegacyActivity(source) {
+  const warnings = [];
+  const warned = /* @__PURE__ */ new Set();
+  const warnOnce = (key, message) => {
+    if (warned.has(key))
+      return;
+    warned.add(key);
+    warnings.push(message);
+  };
+  const nodes = [];
+  const edges = [];
+  const subgraphs = [];
+  const partitions = /* @__PURE__ */ new Map();
+  const partitionStack = [];
+  const names = /* @__PURE__ */ new Map();
+  let direction = "TD";
+  let hasBar = false;
+  const addNode = (label, shape2, runs = label === "" ? [] : [{ text: label }]) => {
+    if (nodes.length >= MAX_NODES2) {
+      warnOnce("nodes", `Activity diagram limited to ${MAX_NODES2} elements; the rest were ignored.`);
+      return void 0;
+    }
+    const id = `__l${nodes.length}`;
+    nodes.push({ id, label, labelRuns: runs, shape: shape2 });
+    partitionStack[partitionStack.length - 1]?.nodeIds.push(id);
+    return id;
+  };
+  const filled = (id) => {
+    const node3 = id === void 0 ? void 0 : nodes.find((n) => n.id === id);
+    if (node3)
+      [node3.fill, node3.stroke] = ["000000", "000000"];
+    return id;
+  };
+  const resolve = (end, asSource) => {
+    if (end.kind === "circle") {
+      const key = asSource || end.top ? "(*start)" : "(*end)";
+      let id2 = names.get(key);
+      if (id2 === void 0 && (id2 = filled(addNode("", "ellipse"))) !== void 0)
+        names.set(key, id2);
+      return id2;
+    }
+    if (end.kind === "bar") {
+      const key = `===${end.name}`;
+      let id2 = names.get(key);
+      if (id2 === void 0 && (id2 = filled(addNode("", "bar"))) !== void 0)
+        names.set(key, id2);
+      hasBar = true;
+      return id2;
+    }
+    if (end.kind === "if") {
+      const { text: text3, runs: runs2 } = creoleRuns(end.test);
+      return addNode(text3, "diamond", runs2);
+    }
+    const known = (end.quoted ? void 0 : names.get(`as ${end.text}`)) ?? names.get(`"${end.text}`);
+    if (known !== void 0) {
+      if (end.alias !== void 0)
+        names.set(`as ${end.alias}`, known);
+      return known;
+    }
+    if (/<img:/i.test(end.text))
+      warnOnce("images", "Images (`<img:...>`) are never fetched; they are left out.");
+    const { text: text2, runs } = creoleRuns(end.text);
+    const id = addNode(text2, "roundRect", runs);
+    if (id !== void 0) {
+      names.set(`"${end.text}`, id);
+      if (end.alias !== void 0)
+        names.set(`as ${end.alias}`, id);
+    }
+    return id;
+  };
+  const addEdge = (from, to, label, type) => {
+    if (edges.length >= MAX_EDGES2)
+      return warnOnce("edges", `Activity diagram limited to ${MAX_EDGES2} arrows; the rest were ignored.`);
+    const clean2 = label === void 0 ? void 0 : creoleRuns(label);
+    edges.push(clean2 && clean2.text !== "" ? { from, to, type, label: clean2.text, labelRuns: clean2.runs } : { from, to, type, label: null, labelRuns: null });
+  };
+  const ifs = [];
+  let last;
+  const trailer = (rest) => {
+    let r = rest.trim();
+    if (/<<[^>]*>>/.test(r)) {
+      warnOnce("stereotype", "Stereotypes (`<<name>>`) are ignored.");
+      r = r.replace(/<<[^>]*>>/g, "").trim();
+    }
+    const alias = /(?:^|\s)as\s+([\p{L}\p{N}_.]+)\s*$/iu.exec(r);
+    if (alias)
+      r = r.slice(0, alias.index).trim();
+    if (/(?:^|\s)#[\w]+$/.test(r)) {
+      warnOnce("colour", "Colours on actions and partitions are ignored.");
+      r = r.replace(/\s*#[\w]+$/, "").trim();
+    }
+    return { ...alias ? { alias: alias[1] } : {}, rest: r };
+  };
+  const readEnd = (text2, asSource) => {
+    let m;
+    if (m = /^\(\*(top)?\)/i.exec(text2))
+      return { end: { kind: "circle", top: m[1] !== void 0 }, rest: text2.slice(m[0].length) };
+    if (m = BAR.exec(text2))
+      return { end: { kind: "bar", name: m[1].trim() }, rest: text2.slice(m[0].length) };
+    if (!asSource && (m = /^if\s+(?:"([^"]*)"|(.*?))\s+then\b/i.exec(text2)))
+      return { end: { kind: "if", test: m[1] ?? m[2] ?? "" }, rest: text2.slice(m[0].length) };
+    if (text2.startsWith('"')) {
+      const close = text2.indexOf('"', 1);
+      if (close < 0)
+        return asSource ? void 0 : { open: text2.slice(1) };
+      const after = text2.slice(close + 1);
+      const own = asSource ? /^\s*(?:<<[^>]*>>\s*)?(?:as\s+[\p{L}\p{N}_.]+)?/iu.exec(after)?.[0] ?? "" : after;
+      const { alias: alias2, rest: rest2 } = trailer(own);
+      if (!asSource && rest2 !== "")
+        warnings.push(`Text after an action ignored: ${rest2}`);
+      return { end: { kind: "action", text: text2.slice(1, close), quoted: true, ...alias2 ? { alias: alias2 } : {} }, rest: after.slice(own.length) };
+    }
+    if (asSource) {
+      if (!(m = WORD.exec(text2)))
+        return void 0;
+      return { end: { kind: "action", text: m[0], quoted: false }, rest: text2.slice(m[0].length) };
+    }
+    const { alias, rest } = trailer(text2);
+    return rest === "" ? void 0 : { end: { kind: "action", text: rest, quoted: false, ...alias ? { alias } : {} }, rest: "" };
+  };
+  const connect = (from, to, label, type) => {
+    const source2 = from ?? last ?? resolve({ kind: "circle", top: false }, true);
+    const target = resolve(to, false);
+    if (source2 === void 0 || target === void 0)
+      return;
+    addEdge(source2, target, label, type);
+    if (to.kind === "if")
+      openIf(target);
+    else
+      last = target;
+  };
+  const openIf = (diamond2) => {
+    if (ifs.length >= MAX_DEPTH2)
+      return warnOnce("depth", `\`if\` blocks nested deeper than ${MAX_DEPTH2} levels were ignored.`);
+    ifs.push(diamond2);
+    last = diamond2;
+  };
+  let pending;
+  let multi;
+  let inBlockComment = false;
+  for (const rawLine of source.split(/\r?\n/)) {
+    const line2 = rawLine.trim().slice(0, MAX_LINE2);
+    if (inBlockComment) {
+      if (line2.includes("'/"))
+        inBlockComment = false;
+      continue;
+    }
+    if (multi) {
+      if (multi.test(line2))
+        multi = void 0;
+      continue;
+    }
+    if (pending) {
+      const close = line2.indexOf('"');
+      if (close < 0) {
+        if (pending.lines.length < MAX_TEXT_LINES)
+          pending.lines.push(line2);
+        else
+          warnOnce("long", `An action's text is limited to ${MAX_TEXT_LINES} lines; the rest was cut.`);
+        continue;
+      }
+      if (pending.lines.length < MAX_TEXT_LINES)
+        pending.lines.push(line2.slice(0, close));
+      const { alias, rest } = trailer(line2.slice(close + 1));
+      if (rest !== "")
+        warnings.push(`Text after an action ignored: ${rest}`);
+      const { from, label, type, lines: lines3 } = pending;
+      pending = void 0;
+      connect(from, { kind: "action", text: lines3.join("\n"), quoted: true, ...alias ? { alias } : {} }, label, type);
+      continue;
+    }
+    if (line2.length === 0 || line2.startsWith("'") || /^@(start|end)uml\b/i.test(line2))
+      continue;
+    if (line2.startsWith("/'")) {
+      if (!line2.includes("'/", 2))
+        inBlockComment = true;
+      continue;
+    }
+    let m;
+    if (m = /^if\s+(?:"([^"]*)"|(.*?))\s+then$/i.exec(line2)) {
+      const { text: text2, runs } = creoleRuns(m[1] ?? m[2] ?? "");
+      const diamond2 = addNode(text2, "diamond", runs);
+      if (diamond2 === void 0)
+        continue;
+      const from = last ?? resolve({ kind: "circle", top: false }, true);
+      if (from !== void 0)
+        addEdge(from, diamond2, void 0, "arrow");
+      openIf(diamond2);
+    } else if (/^else$/i.test(line2)) {
+      const diamond2 = ifs[ifs.length - 1];
+      if (diamond2 === void 0)
+        warnings.push("`else` without an `if` ignored.");
+      else
+        last = diamond2;
+    } else if (/^end\s*if$/i.test(line2)) {
+      if (ifs.pop() === void 0)
+        warnings.push("`endif` without an `if` ignored.");
+    } else if (m = /^partition\s+(?:"([^"]*)"|([^{#]+?))\s*(#\w+)?\s*\{$/i.exec(line2)) {
+      const title = creoleRuns((m[1] ?? m[2] ?? "").trim()).text;
+      if (m[3] !== void 0)
+        warnOnce("colour", "Colours on actions and partitions are ignored.");
+      if (partitionStack.length >= MAX_DEPTH2) {
+        warnOnce("depth", `Partitions nested deeper than ${MAX_DEPTH2} levels were ignored.`);
+        continue;
+      }
+      let sg = partitions.get(title);
+      if (!sg) {
+        sg = { id: `__lsg${subgraphs.length}`, title, nodeIds: [], subgraphIds: [] };
+        subgraphs.push(sg);
+        partitions.set(title, sg);
+        const parent = partitionStack[partitionStack.length - 1];
+        if (parent && !parent.subgraphIds.includes(sg.id))
+          parent.subgraphIds.push(sg.id);
+      }
+      partitionStack.push(sg);
+    } else if (line2 === "}" || /^end\s*partition$/i.test(line2)) {
+      if (partitionStack.pop() === void 0)
+        warnings.push("`}` without an open partition ignored.");
+    } else if (m = /^(top to bottom|left to right)\s+direction$/i.exec(line2)) {
+      direction = m[1].toLowerCase() === "left to right" ? "LR" : "TD";
+    } else if (/^note\b/i.test(line2)) {
+      warnOnce("note", "Notes are not drawn in activity diagrams.");
+      if (!/(?<!:):(?!:)/.test(line2) && !/^note\s+"/i.test(line2))
+        multi = /^end\s*note$/i;
+    } else if (/^!include/i.test(line2)) {
+      warnOnce("include", "`!include` is not followed (it would read a file or a URL); its content is missing.");
+    } else if (/^!/.test(line2)) {
+      warnOnce("preprocessor", "PlantUML preprocessor lines (`!pragma`, `!theme`, variables...) are ignored.");
+    } else if (/^skinparam\b/i.test(line2)) {
+      warnOnce("skinparam", "`skinparam` styling is ignored; the diagram uses the default look.");
+      if (line2.endsWith("{"))
+        multi = /^\}$/;
+    } else if (/^<style>/i.test(line2)) {
+      warnOnce("style", "`<style>` blocks are ignored; the diagram uses the default look.");
+      if (!/<\/style>\s*$/i.test(line2))
+        multi = /^<\/style>$/i;
+    } else if (/^(?:(?:left|right|center)\s+)?(?:title|header|footer|legend)\b|^(?:caption|scale|hide|show|mainframe)\b/i.test(line2)) {
+      warnOnce("display", "Display commands (`title`, `header`, `scale`, ...) are ignored.");
+      const block2 = /^(?:(?:left|right|center)\s+)?(title|header|footer|legend)(?:\s+(?:left|right|center|top|bottom))*$/i.exec(line2)?.[1]?.toLowerCase();
+      if (block2 !== void 0)
+        multi = new RegExp(`^end\\s*${block2}$`, "i");
+    } else {
+      readArrowLine(line2);
+    }
+  }
+  function readArrowLine(line2) {
+    let from;
+    let rest = line2;
+    if (!ARROW.test(rest)) {
+      const source2 = readEnd(rest, true);
+      if (!source2 || "open" in source2 || !ARROW.test(source2.rest.trimStart())) {
+        warnings.push(`Unsupported line ignored: ${line2}`);
+        return;
+      }
+      from = resolve(source2.end, true);
+      if (from === void 0)
+        return;
+      rest = source2.rest.trimStart();
+    }
+    const arrow2 = ARROW.exec(rest);
+    const [whole, shaft = "", , style3, , label] = arrow2;
+    let type = shaft.startsWith(".") ? "dotted" : "arrow";
+    if (style3 !== void 0) {
+      if (/hidden/i.test(style3))
+        type = "invisible";
+      else if (/dotted|dashed/i.test(style3))
+        type = "dotted";
+      if (/#|bold|plain/i.test(style3.replace(/hidden|dotted|dashed/gi, "")))
+        warnOnce("arrowstyle", "Arrow colours and thickness (`-[#red]->`) are ignored.");
+    }
+    const target = readEnd(rest.slice(whole.length), false);
+    if (target === void 0) {
+      warnings.push(`Arrow without a target ignored: ${line2}`);
+      return;
+    }
+    if ("open" in target) {
+      pending = { from, label, type, lines: [target.open] };
+      return;
+    }
+    if (target.rest.trim() !== "" && target.end.kind !== "action")
+      warnings.push(`Text after an arrow's target ignored: ${target.rest.trim()}`);
+    connect(from, target.end, label, type);
+  }
+  if (pending) {
+    warnings.push("An action's text (`\"...`) was never closed; closed automatically.");
+    const { from, label, type, lines: lines3 } = pending;
+    connect(from, { kind: "action", text: lines3.join("\n"), quoted: true }, label, type);
+  }
+  if (multi)
+    warnings.push("A multi-line block (`note`, `legend`, `<style>`) was never closed; the rest was ignored.");
+  if (ifs.length > 0)
+    warnings.push("One or more `if` blocks were never closed with `endif`.");
+  if (partitionStack.length > 0)
+    warnings.push("A partition was never closed with `}`.");
+  const used = subgraphs.filter((sg) => sg.nodeIds.length > 0 || sg.subgraphIds.length > 0);
+  const usedIds = new Set(used.map((sg) => sg.id));
+  for (const sg of used)
+    sg.subgraphIds = sg.subgraphIds.filter((id) => usedIds.has(id));
+  return {
+    ast: { direction, nodes, edges, subgraphs: used },
+    warnings,
+    ...hasBar ? { shapesReason: "a SmartArt cannot draw a synchronisation bar" } : {}
+  };
+}
+
+// packages/core/dist/parser/diagram-type.js
+var FLOWCHART = { type: "flowchart", label: "Flowchart" };
+var UNKNOWN = { type: "unknown", label: "Unknown" };
+var NON_FLOWCHART_HEADERS = [
+  { type: "sequence", label: "Sequence diagram", pattern: /^sequenceDiagram\b/i },
+  { type: "class", label: "Class diagram", pattern: /^classDiagram\b/i },
+  { type: "state", label: "State diagram", pattern: /^stateDiagram(?:-v2)?\b/i },
+  { type: "er", label: "Entity Relationship diagram", pattern: /^erDiagram\b/i },
+  { type: "journey", label: "User Journey diagram", pattern: /^journey\b/i },
+  { type: "gantt", label: "Gantt chart", pattern: /^gantt\b/i },
+  { type: "pie", label: "Pie chart", pattern: /^pie\b/i },
+  { type: "quadrant", label: "Quadrant chart", pattern: /^quadrantChart\b/i },
+  { type: "requirement", label: "Requirement diagram", pattern: /^requirementDiagram\b/i },
+  { type: "gitGraph", label: "GitGraph", pattern: /^gitGraph\b/i },
+  { type: "c4", label: "C4 diagram", pattern: /^C4(?:Context|Container|Component|Dynamic|Deployment)\b/i },
+  { type: "mindmap", label: "Mindmap", pattern: /^mindmap\b/i },
+  { type: "timeline", label: "Timeline", pattern: /^timeline\b/i },
+  { type: "zenuml", label: "ZenUML", pattern: /^zenuml\b/i },
+  { type: "sankey", label: "Sankey diagram", pattern: /^sankey(?:-beta)?(?![\w-])/i },
+  { type: "xychart", label: "XY chart", pattern: /^xychart(?:-beta)?(?![\w-])/i },
+  { type: "block", label: "Block diagram", pattern: /^block(?:-beta)?(?![\w-])/i },
+  { type: "packet", label: "Packet diagram", pattern: /^packet(?:-beta)?(?![\w-])/i },
+  { type: "kanban", label: "Kanban board", pattern: /^kanban\b/i },
+  { type: "architecture", label: "Architecture diagram", pattern: /^architecture(?:-beta)?(?![\w-])/i },
+  { type: "radar", label: "Radar chart", pattern: /^radar(?:-beta)?(?![\w-])/i },
+  { type: "eventModeling", label: "Event Modeling diagram", pattern: /^eventmodeling\b/i },
+  { type: "treemap", label: "Treemap", pattern: /^treemap(?:-beta)?(?![\w-])/i },
+  { type: "venn", label: "Venn diagram", pattern: /^venn(?:-beta)?(?![\w-])/i },
+  { type: "ishikawa", label: "Ishikawa diagram", pattern: /^ishikawa(?:-beta)?(?![\w-])/i },
+  { type: "wardley", label: "Wardley map", pattern: /^wardley(?:-beta)?(?![\w-])/i },
+  { type: "cynefin", label: "Cynefin framework", pattern: /^cynefin(?:-beta)?(?![\w-])/i },
+  { type: "treeView", label: "TreeView", pattern: /^treeView(?:-beta)?(?![\w-])/i },
+  { type: "agentflow", label: "Agentflow diagram", pattern: /^agentflow(?:-beta)?(?![\w-])/i },
+  { type: "usecase", label: "Use case diagram", pattern: /^usecase(?:-beta)?(?![\w-])/i },
+  { type: "railroad", label: "Railroad diagram", pattern: /^railroad(?:-(?:ebnf|abnf|peg))?(?:-beta)?(?![\w-])/i },
+  // A Mermaid type not drawn yet goes here as `mermaidUnsupported`: a note instead of a garbled flowchart.
+  { type: "mermaidUnsupported", label: "JSON diagram", pattern: /^json(?:-beta)?(?![\w-])/i },
+  { type: "mermaidUnsupported", label: "YAML diagram", pattern: /^yaml(?:-beta)?(?![\w-])/i },
+  { type: "mermaidUnsupported", label: "c4-beta diagram", pattern: /^c4-beta(?![\w-])/i }
+];
+function detectDiagramType(text2) {
+  let inFrontmatter = false;
+  for (const rawLine of splitAccessibilityStatements(blankDirectives(text2)).rest) {
+    const line2 = rawLine.trim();
+    if (line2.length === 0 || line2.startsWith("%%"))
+      continue;
+    if (/^@start\w+/i.test(line2))
+      return detectPlantUmlType(line2, text2);
+    if (line2 === "---") {
+      inFrontmatter = !inFrontmatter;
+      continue;
+    }
+    if (inFrontmatter)
+      continue;
+    if (/^(?:(?:graph|flowchart)\b|swimlane(?:-beta)?(?![\w-]))/i.test(line2))
+      return FLOWCHART;
+    for (const candidate of NON_FLOWCHART_HEADERS) {
+      if (candidate.pattern.test(line2))
+        return { type: candidate.type, label: candidate.label };
+    }
+    return UNKNOWN;
+  }
+  return UNKNOWN;
+}
+var DESCRIPTION = /^(?:component|usecase|artifact|node|portin|portout|label)\s|^\[(?!\*\]|H\*?\])[^\]\-<>]+\](?:\s*$|\s*as\s|\s*[-.=<*o#+{^])|^\([^)]+\)\/?(?:\s*$|\s*as\s|\s*[-.<])|^:[^:;]+:\/?(?:\s*$|\s+as\s|\s*[-.=<*o^])/i;
+var DESCRIPTION_TARGET = /^[^:'\-*([][^:]*[-.]>?\s*(?:\([^()*]+\)|\[(?!H\*?\])[^[\]*\-<>]+\])\s*(?::.*)?$/;
+var ACTIVITY = /^(?:start|stop|endif|endwhile|fork|end fork|detach|kill)$|^:.*[;|<>\]}/]$|^if\s*\(|^while\s*\(|^repeat\b|^\|[^|]+\|/i;
+var CROWS_FOOT = /(?:\|o|\|\||\}o|\}\|)[-.][-.a-z]*(?:\[[^\]]*\][-.]*)?(?:o\||\|\||o\{|\|\{)/i;
+var ENTITY_BLOCK = /^entity\s[^{]*\{/i;
+var PLANTUML_KINDS = [
+  { kind: "activity", pattern: ACTIVITY },
+  // Before class: a state transition may carry a direction hint (`[*] -up-> First`) that class diagrams share.
+  { kind: "state", pattern: /^state\s+\S|\[\*\]/i },
+  // A declaration, or a relation only class diagrams have (`<|--`, `*--`, `o--`, `..|>`...).
+  {
+    kind: "class",
+    pattern: /^[-#~+]?(?:abstract\s+class|abstract|class|interface|enum|annotation|struct|exception|protocol|metaclass|record|dataclass)\s+\S|^(?:\(\)|<>)\s+\S|(?:<\||\|>)[-.]|[-.](?:<\||\|>)|\s[*o#x}+^][-.]{2}|[-.]{2}[*o#x{+^]\s|\s-(?:left|right|up|down)-+>/i
+  },
+  { kind: "use case", pattern: /^usecase\s+\S|^\([^)]+\)/i },
+  { kind: "object", pattern: /^(?:object|map|json)\s+\S/i },
+  { kind: "component", pattern: /^(?:component|node|artifact|cloud|frame|folder|package|card|file|storage|rectangle|interface)\s+\S|^\[[^\]-]+\]/i }
+];
+function detectPlantUmlType(header, text2) {
+  const start = /^@start(\w+)/i.exec(header)?.[1]?.toLowerCase() ?? "";
+  if (start === "mindmap")
+    return { type: "plantumlOutline", label: "PlantUML mind map" };
+  if (start === "wbs")
+    return { type: "plantumlOutline", label: "PlantUML work breakdown structure" };
+  if (start === "gantt")
+    return { type: "plantumlGantt", label: "PlantUML Gantt diagram" };
+  if (start === "ebnf")
+    return { type: "plantumlEbnf", label: "PlantUML EBNF diagram" };
+  if (start === "json")
+    return { type: "plantumlJson", label: "PlantUML JSON diagram" };
+  if (start !== "uml")
+    return { type: "plantuml", label: `PlantUML ${start}` };
+  let sequenceLike = false;
+  const lines3 = text2.split(/\r?\n/).map((l) => l.trim());
+  if (lines3.some((l) => CROWS_FOOT.test(l) || ENTITY_BLOCK.test(l)) && !lines3.some((l) => /^(?:abstract\s+class|abstract|class|interface|enum)\s+\S/i.test(l))) {
+    return { type: "plantumlEr", label: "PlantUML entity diagram" };
+  }
+  if (usesLegacyActivitySyntax(lines3))
+    return { type: "plantumlActivity", label: "PlantUML activity diagram (old syntax)" };
+  if (lines3.some((l) => !DESCRIPTION.test(l) && (ACTIVITY.test(l) || /^:\S/.test(l))))
+    return { type: "plantumlActivity", label: "PlantUML activity diagram" };
+  if (lines3.some((l) => DESCRIPTION.test(l) || DESCRIPTION_TARGET.test(l))) {
+    const useCase = lines3.some((l) => /^(?:usecase\s|\([^)]+\)|:[^:;]+:)/i.test(l) || /(?:-|\.)>?\s*\([^)]+\)/.test(l));
+    return { type: "plantumlDescription", label: useCase ? "PlantUML use case diagram" : "PlantUML component diagram" };
+  }
+  let listOnly = true;
+  let inStyle = false;
+  for (const line2 of lines3) {
+    if (line2.length === 0 || line2.startsWith("'") || line2.startsWith("@"))
+      continue;
+    if (/^<style>/i.test(line2))
+      inStyle = !/<\/style>\s*$/i.test(line2);
+    if (inStyle || /^<\/?style>/i.test(line2)) {
+      if (/^<\/style>/i.test(line2))
+        inStyle = false;
+      continue;
+    }
+    if (!/^[-*]{1,3}\s+\S/.test(line2))
+      listOnly = false;
+    if (/^(?:package|namespace|together)\b/i.test(line2) || /^(?:frame|folder|rectangle|node|cloud)\b.*\{$/i.test(line2))
+      continue;
+    for (const { kind, pattern } of PLANTUML_KINDS) {
+      if (!pattern.test(kind === "class" ? line2.replace(/(?<!:):(?!:).*$/, "") : line2))
+        continue;
+      if (kind === "class")
+        return { type: "plantumlClass", label: "PlantUML class diagram" };
+      if (kind === "state")
+        return { type: "plantumlState", label: "PlantUML state diagram" };
+      if (kind === "activity")
+        return { type: "plantumlActivity", label: "PlantUML activity diagram" };
+      if (kind === "object")
+        return { type: "plantumlClass", label: "PlantUML object diagram" };
+      return { type: "plantumlDescription", label: `PlantUML ${kind} diagram` };
+    }
+    if (/^(?:participant|actor|boundary|control|entity|database|collections|queue)\s/i.test(line2) || /-+>|<-+/.test(line2))
+      sequenceLike = true;
+  }
+  if (lines3.some((l) => /^left to right direction$/i.test(l)))
+    return { type: "plantumlDescription", label: "PlantUML component diagram" };
+  if (sequenceLike)
+    return { type: "plantumlSequence", label: "PlantUML sequence diagram" };
+  if (listOnly && lines3.some((l) => /^[-*]{1,3}\s+\S/.test(l)))
+    return { type: "plantumlActivity", label: "PlantUML activity diagram" };
+  return { type: "plantuml", label: "PlantUML" };
+}
+
 // packages/core/dist/parser/normalize-statements.js
 function stripBom(text2) {
   return text2.charCodeAt(0) === 65279 ? text2.slice(1) : text2;
@@ -9363,1119 +10476,6 @@ function splitTopLevelAmpersand(segment) {
   }
   parts2.push(current);
   return parts2.map((p) => p.trim()).filter((p) => p.length > 0);
-}
-
-// packages/core/dist/parser/metadata-statements.js
-var ACCESSIBILITY = /^(?:accTitle|accDescr|accDescription)\s*[:{]/;
-function isAccessibilityStatement(line2) {
-  return ACCESSIBILITY.test(line2);
-}
-function blankDirectives(text2) {
-  let out = "";
-  let at = 0;
-  for (; ; ) {
-    const open = text2.indexOf("%%{", at);
-    if (open === -1)
-      return out + text2.slice(at);
-    const close = text2.indexOf("}%%", open + 3);
-    const end = close === -1 ? text2.length : close + 3;
-    out += text2.slice(at, open) + text2.slice(open, end).replace(/[^\r\n]/g, "");
-    at = end;
-  }
-}
-function accessibilityText(statements2) {
-  const text2 = {};
-  for (const { lines: lines3 } of statements2) {
-    const first = (lines3[0] ?? "").trim();
-    const m = /^(accTitle|accDescr|accDescription)\s*([:{])(.*)$/.exec(first);
-    if (!m)
-      continue;
-    let value;
-    if (m[2] === ":") {
-      value = (m[3] ?? "").replace(/%%.*$/, "").trim();
-    } else {
-      const body = [m[3] ?? "", ...lines3.slice(1)].join("\n");
-      const close = body.indexOf("}");
-      value = (close === -1 ? body : body.slice(0, close)).split("\n").map((l) => l.trim()).filter((l) => l !== "").join("\n");
-    }
-    if (value === "")
-      continue;
-    if (m[1] === "accTitle")
-      text2.title ??= value;
-    else
-      text2.description ??= value;
-  }
-  return text2;
-}
-function splitAccessibilityStatements(text2) {
-  const lines3 = text2.split("\n");
-  const statements2 = [];
-  for (let i = 0; i < lines3.length; i++) {
-    const line2 = (lines3[i] ?? "").trim();
-    if (!isAccessibilityStatement(line2))
-      continue;
-    const statement = { start: i, lines: [lines3[i] ?? ""] };
-    lines3[i] = "";
-    if (/^accDescr\s*\{/.test(line2) && !line2.includes("}")) {
-      while (i + 1 < lines3.length) {
-        statement.lines.push(lines3[++i] ?? "");
-        const closes = (lines3[i] ?? "").includes("}");
-        lines3[i] = "";
-        if (closes)
-          break;
-      }
-    }
-    statements2.push(statement);
-  }
-  return { rest: lines3, statements: statements2 };
-}
-
-// packages/core/dist/diagrams/plantuml/activity-parser.js
-var MAX_NODES = 400;
-var MAX_EDGES = 800;
-var MAX_DEPTH = 30;
-var MAX_ACTION_LINES = 60;
-var MAX_LINE = 2e3;
-var STEREOTYPE_SHAPES = /* @__PURE__ */ new Map([
-  ["input", "parallelogram"],
-  ["output", "parallelogramAlt"],
-  ["procedure", "subroutine"],
-  ["load", "trapezoid"],
-  ["save", "trapezoidAlt"],
-  ["continuous", "stadium"],
-  ["task", "rect"],
-  ["object", "rect"],
-  ["objectsignal", "asymmetric"],
-  ["acceptevent", "asymmetric"],
-  ["sendsignal", "asymmetric"],
-  ["trigger", "rect"],
-  ["timeevent", "hourglass"]
-]);
-var ENDING_SHAPES = /* @__PURE__ */ new Map([
-  ["|", "subroutine"],
-  ["<", "asymmetric"],
-  [">", "asymmetric"],
-  ["/", "parallelogram"],
-  ["]", "rect"],
-  ["}", "rect"]
-]);
-function endsAction(line2) {
-  const body = line2.replace(/\s*<<[^>]*>>\s*$/, "").trimEnd();
-  const last = body.charAt(body.length - 1);
-  if (last === ";")
-    return true;
-  if (!"|<>/]}".includes(last) || last === "")
-    return false;
-  if (body.charAt(body.length - 2) === last)
-    return false;
-  const opener = { ">": "<", "]": "[", "}": "{" }[last];
-  return opener === void 0 || !body.slice(0, -1).includes(opener);
-}
-function creoleRuns(raw) {
-  const lines3 = raw.replace(/\\n/g, "\n").replace(/<br\s*\/?>/gi, "\n").split("\n").map((l) => l.replace(/\\t/g, " ").replace(/\[\[([^\]]*)\]\]/g, (_, inner) => inner.includes(" ") ? inner.slice(inner.indexOf(" ") + 1) : inner).replace(/<img:[^>]*>/gi, "").replace(/<&[\w-]+>/g, "").replace(/<U\+([0-9A-F]{4,6})>/gi, (_, hex) => String.fromCodePoint(Math.min(parseInt(hex, 16), 1114111))).replace(/<\/?(?:b|i|u|s|color|size|font|back|strike|w|plain)\b[^>]*>/gi, "").replace(/""|__|~~|\^\^/g, "").replace(/--([^-\s][^-]*?)--/g, "$1").trim()).filter((l, i, all) => l !== "" || i > 0 && i < all.length - 1);
-  const runs = [];
-  lines3.forEach((line2, i) => {
-    if (i > 0)
-      runs.push({ break: true });
-    if (/^(?:-{3,}|={3,}|\.{3,})$/.test(line2))
-      return;
-    for (const part of line2.split(/(\*\*[^*]+\*\*|\/\/[^/]+\/\/)/)) {
-      if (part === "")
-        continue;
-      const run = part.startsWith("**") && part.endsWith("**") && part.length > 4 ? { text: part.slice(2, -2), bold: true } : part.startsWith("//") && part.endsWith("//") && part.length > 4 ? { text: part.slice(2, -2), italic: true } : { text: part };
-      runs.push(run);
-    }
-  });
-  const text2 = runs.map((r) => "break" in r ? " " : r.text).join("").replace(/\s+/g, " ").trim();
-  return { text: text2, runs };
-}
-function parsePlantUmlActivity(source) {
-  const warnings = [];
-  const warned = /* @__PURE__ */ new Set();
-  const warnOnce = (key, message) => {
-    if (warned.has(key))
-      return;
-    warned.add(key);
-    warnings.push(message);
-  };
-  const nodes = [];
-  const edges = [];
-  const subgraphs = [];
-  let counter = 0;
-  const groupStack = [];
-  let lane;
-  const lanes = /* @__PURE__ */ new Map();
-  const subgraphById = /* @__PURE__ */ new Map();
-  const newSubgraph = (title, parent) => {
-    const id = `__sg_${subgraphs.length}`;
-    const sg = { id, title, nodeIds: [], subgraphIds: [] };
-    subgraphs.push(sg);
-    subgraphById.set(id, sg);
-    if (parent)
-      subgraphById.get(parent)?.subgraphIds.push(id);
-    return id;
-  };
-  const container = () => groupStack[groupStack.length - 1] ?? lane;
-  const addNode = (label, shape2, runs) => {
-    if (nodes.length >= MAX_NODES) {
-      warnOnce("nodes", `Activity diagram limited to ${MAX_NODES} elements; the rest were ignored.`);
-      return void 0;
-    }
-    const id = `__a${counter++}`;
-    nodes.push({ id, label, labelRuns: runs ?? (label === "" ? [] : [{ text: label }]), shape: shape2 });
-    const sg = container();
-    if (sg)
-      subgraphById.get(sg)?.nodeIds.push(id);
-    return id;
-  };
-  const addEdge = (from, to, label, type = "arrow") => {
-    if (edges.length >= MAX_EDGES)
-      return warnOnce("edges", `Activity diagram limited to ${MAX_EDGES} arrows; the rest were ignored.`);
-    const clean2 = label ? creoleRuns(label) : void 0;
-    edges.push(clean2 && clean2.text !== "" ? { from, to, type, label: clean2.text, labelRuns: clean2.runs } : { from, to, type, label: null, labelRuns: null });
-  };
-  let tails = [];
-  let nextLabel;
-  let nextHidden = false;
-  const blocks = [];
-  const labels = /* @__PURE__ */ new Map();
-  let pendingLabels = [];
-  const gotos = [];
-  const connect = (id) => {
-    if (id === void 0)
-      return;
-    for (const t of tails)
-      addEdge(t.id, id, nextLabel ?? t.label, nextHidden ? "invisible" : "arrow");
-    tails = [{ id }];
-    nextLabel = void 0;
-    nextHidden = false;
-    for (const name of pendingLabels)
-      labels.set(name, id);
-    pendingLabels = [];
-    for (let i = blocks.length - 1; i >= 0; i--) {
-      const b = blocks[i];
-      if (b?.kind === "repeat" && b.start === void 0)
-        b.start = id;
-      else
-        break;
-    }
-  };
-  const step = (label, shape2, runs) => connect(addNode(label, shape2, runs));
-  const marker = () => {
-    const id = addNode("", "ellipse");
-    const node3 = nodes.find((n) => n.id === id);
-    if (node3) {
-      node3.fill = "000000";
-      node3.stroke = "000000";
-    }
-    connect(id);
-  };
-  const labelled = (list, label) => list.map((t) => label ? { id: t.id, label } : t);
-  const open = (block2) => {
-    if (blocks.length >= MAX_DEPTH) {
-      warnOnce("depth", `Activity blocks nested deeper than ${MAX_DEPTH} levels were ignored.`);
-      return false;
-    }
-    blocks.push(block2);
-    return true;
-  };
-  const top = (kind) => {
-    for (let i = blocks.length - 1; i >= 0; i--)
-      if (blocks[i]?.kind === kind)
-        return blocks[i];
-    return void 0;
-  };
-  const closeTo = (kind) => {
-    const b = blocks[blocks.length - 1];
-    if (b?.kind === kind)
-      return blocks.pop();
-    warnings.push(`\`end\` of a ${kind} without a matching opening ignored.`);
-    return void 0;
-  };
-  const diamond2 = (text2) => {
-    const { text: plain2, runs } = creoleRuns(text2);
-    const id = addNode(plain2, "diamond", runs);
-    connect(id);
-    return id;
-  };
-  let action;
-  let arrowText;
-  let multi;
-  let inBlockComment = false;
-  const finishAction = (body) => {
-    let text2 = body;
-    let shape2 = "roundRect";
-    const stereo = /<<\s*([#\w]+)\s*>>\s*$/.exec(text2);
-    if (stereo) {
-      const word = stereo[1].toLowerCase();
-      if (!word.startsWith("#")) {
-        const mapped = STEREOTYPE_SHAPES.get(word);
-        if (mapped)
-          shape2 = mapped;
-        else
-          warnOnce("stereo", `Action stereotypes like \`<<${stereo[1]}>>\` are drawn as plain actions.`);
-      }
-      text2 = text2.slice(0, stereo.index).trim();
-    }
-    const ending = text2.charAt(text2.length - 1);
-    if (ending === ";") {
-      text2 = text2.slice(0, -1);
-    } else if (ENDING_SHAPES.has(ending) && endsAction(text2)) {
-      if (shape2 === "roundRect")
-        shape2 = ENDING_SHAPES.get(ending);
-      text2 = text2.slice(0, -1);
-    }
-    const { text: plain2, runs } = creoleRuns(text2);
-    step(plain2, shape2, runs);
-  };
-  for (const rawLine of source.split(/\r?\n/)) {
-    const line2 = rawLine.trim().slice(0, MAX_LINE);
-    if (inBlockComment) {
-      if (line2.includes("'/"))
-        inBlockComment = false;
-      continue;
-    }
-    if (multi) {
-      if (multi.test(line2))
-        multi = void 0;
-      continue;
-    }
-    if (action) {
-      if (action.lines.length < MAX_ACTION_LINES)
-        action.lines.push(rawLine.replace(/^\s+/, ""));
-      if (endsAction(line2)) {
-        finishAction(action.lines.join("\n").trim());
-        action = void 0;
-      }
-      continue;
-    }
-    if (arrowText) {
-      arrowText.push(line2);
-      if (line2.endsWith(";")) {
-        nextLabel = arrowText.join("\n").replace(/;$/, "");
-        arrowText = void 0;
-      }
-      continue;
-    }
-    if (line2.length === 0 || line2.startsWith("'"))
-      continue;
-    if (line2.startsWith("/'")) {
-      if (!line2.includes("'/", 2))
-        inBlockComment = true;
-      continue;
-    }
-    let m;
-    const ctl = controlTokens(line2);
-    const words = ctl?.filter((t) => "w" in t).map((t) => t.w).join(" ") ?? "";
-    if (/^@(start|end)uml\b/i.test(line2)) {
-      continue;
-    } else if (actionBody(line2) !== void 0) {
-      if (line2.startsWith("#"))
-        warnOnce("color", "Colours on actions and swimlanes are ignored.");
-      const body = actionBody(line2);
-      if (/^\([^()]*\)$/.test(body.trim()))
-        step(body.trim().slice(1, -1), "ellipse");
-      else if (endsAction(body))
-        finishAction(body.trim());
-      else
-        action = { lines: [body] };
-    } else if (arrowOf(line2) !== void 0) {
-      const { style: style3, text: text2 } = arrowOf(line2);
-      if (/hidden/i.test(style3))
-        nextHidden = true;
-      else if (style3 !== "")
-        warnOnce("arrowstyle", "Arrow colours and styles (`-[#red,dashed]->`) are ignored.");
-      if (text2 === "" || text2 === ";")
-        continue;
-      if (text2.endsWith(";"))
-        nextLabel = text2.slice(0, -1);
-      else
-        arrowText = [text2];
-    } else if (/^start$/i.test(line2)) {
-      marker();
-    } else if (/^stop$/i.test(line2)) {
-      marker();
-      tails = [];
-    } else if (/^end$/i.test(line2)) {
-      step("", "crossedCircle");
-      tails = [];
-    } else if (/^(?:kill|detach)$/i.test(line2)) {
-      tails = [];
-    } else if (/^\([^()]*\)$/.test(line2)) {
-      step(line2.slice(1, -1), "ellipse");
-    } else if (ctl && /^(?:elseif|else if)$/.test(words.replace(/ then$/, "")) && parenCount(ctl) >= 1 && words.endsWith("then")) {
-      const b = top("if");
-      if (!b || b.kind !== "if") {
-        warnings.push(`\`elseif\` outside an \`if\` ignored: ${line2}`);
-        continue;
-      }
-      b.ends.push(...tails);
-      const lead = "p" in ctl[0] ? ctl[0].p : void 0;
-      const parens = ctl.filter((t) => "p" in t).map((t) => t.p);
-      const cond = lead !== void 0 ? parens[1] : parens[0];
-      const yes = lead !== void 0 ? parens[2] : parens[1];
-      if (cond === void 0)
-        continue;
-      tails = b.pending.map((t) => ({ id: t.id, ...lead ? { label: lead } : {} }));
-      const d = diamond2(cond);
-      if (!d)
-        continue;
-      b.diamond = d;
-      tails = [{ id: d, ...yes ? { label: yes } : {} }];
-      b.pending = [{ id: d }];
-    } else if (ctl && /^if( is| equals)? then$/.test(words) && "w" in ctl[0]) {
-      const parens = ctl.filter((t) => "p" in t).map((t) => t.p);
-      const d = diamond2(parens[0] ?? "");
-      if (!d)
-        continue;
-      const yes = words === "if then" ? parens[1] : parens[2] ?? parens[1];
-      if (!open({ kind: "if", diamond: d, pending: [{ id: d }], ends: [], hasElse: false }))
-        continue;
-      tails = [{ id: d, ...yes ? { label: yes } : {} }];
-    } else if (ctl && words === "else" && "w" in ctl[0]) {
-      const b = top("if");
-      if (!b || b.kind !== "if") {
-        warnings.push(`\`else\` outside an \`if\` ignored: ${line2}`);
-        continue;
-      }
-      b.ends.push(...tails);
-      b.hasElse = true;
-      tails = labelled(b.pending, ctl.find((t) => "p" in t)?.p);
-    } else if (/^end\s?if$/i.test(line2)) {
-      const b = closeTo("if");
-      if (!b || b.kind !== "if")
-        continue;
-      tails = [...b.ends, ...tails, ...b.hasElse ? [] : b.pending];
-    } else if (ctl && (words === "switch" || words === "case") && parenCount(ctl) === 1) {
-      const text2 = ctl.find((t) => "p" in t).p;
-      if (words === "switch") {
-        const d = diamond2(text2);
-        if (!d)
-          continue;
-        if (!open({ kind: "switch", diamond: d, ends: [], started: false }))
-          continue;
-        tails = [];
-      } else {
-        const b = top("switch");
-        if (!b || b.kind !== "switch") {
-          warnings.push(`\`case\` outside a \`switch\` ignored: ${line2}`);
-          continue;
-        }
-        b.ends.push(...tails);
-        tails = [{ id: b.diamond, label: text2.trim() }];
-      }
-    } else if (/^end\s?switch$/i.test(line2)) {
-      const b = closeTo("switch");
-      if (!b || b.kind !== "switch")
-        continue;
-      tails = [...b.ends, ...tails];
-    } else if (ctl && /^while( is)?$/.test(words)) {
-      const parens = ctl.filter((t) => "p" in t).map((t) => t.p);
-      const d = diamond2(parens[0] ?? "");
-      if (!d)
-        continue;
-      if (!open({ kind: "while", diamond: d, breaks: [] }))
-        continue;
-      tails = [{ id: d, ...parens[1] ? { label: parens[1] } : {} }];
-    } else if (ctl && (words === "endwhile" || words === "end while")) {
-      const b = closeTo("while");
-      if (!b || b.kind !== "while")
-        continue;
-      let back;
-      if (b.backward !== void 0) {
-        const { text: text2, runs } = creoleRuns(b.backward);
-        back = addNode(text2, "roundRect", runs);
-      }
-      for (const t of tails)
-        addEdge(t.id, back ?? b.diamond, nextLabel ?? t.label);
-      if (back)
-        addEdge(back, b.diamond);
-      nextLabel = void 0;
-      const no = ctl.find((t) => "p" in t)?.p;
-      tails = [{ id: b.diamond, ...no ? { label: no } : {} }, ...b.breaks];
-    } else if (ctl && /^(?:repeat while|repeatwhile)( is)?( not)?$/.test(words)) {
-      const b = closeTo("repeat");
-      if (!b || b.kind !== "repeat")
-        continue;
-      const parens = ctl.filter((t) => "p" in t).map((t) => t.p);
-      const d = diamond2(parens[0] ?? "");
-      if (!d)
-        continue;
-      const isLabel = / is/.test(words) ? parens[1] : void 0;
-      const notLabel = / not/.test(words) ? parens[/ is/.test(words) ? 2 : 1] : void 0;
-      let from = d;
-      let label = isLabel;
-      if (b.backward !== void 0) {
-        const { text: text2, runs } = creoleRuns(b.backward);
-        const back = addNode(text2, "roundRect", runs);
-        if (back) {
-          addEdge(d, back, label);
-          from = back;
-          label = void 0;
-        }
-      }
-      if (b.start)
-        addEdge(from, b.start, label);
-      tails = [{ id: d, ...notLabel ? { label: notLabel } : {} }, ...b.breaks];
-    } else if (/^repeat\b/i.test(line2)) {
-      if (!open({ kind: "repeat", startTails: tails, breaks: [] }))
-        continue;
-      const rest = line2.slice("repeat".length).trim();
-      if (rest.startsWith(":")) {
-        const { text: text2, runs } = creoleRuns(rest.slice(1).replace(/;$/, ""));
-        step(text2, "roundRect", runs);
-      }
-    } else if (/^backward\s*:/i.test(line2)) {
-      const loop = [...blocks].reverse().find((b) => b.kind === "repeat" || b.kind === "while");
-      const text2 = line2.slice(line2.indexOf(":") + 1).replace(/;$/, "");
-      if (loop && (loop.kind === "repeat" || loop.kind === "while"))
-        loop.backward = text2;
-      else
-        warnings.push(`\`backward\` outside a loop ignored: ${line2}`);
-    } else if (/^break$/i.test(line2)) {
-      const loop = [...blocks].reverse().find((b) => b.kind === "repeat" || b.kind === "while");
-      if (loop && (loop.kind === "repeat" || loop.kind === "while"))
-        loop.breaks.push(...tails);
-      else
-        warnings.push("`break` outside a loop ignored.");
-      tails = [];
-    } else if (/^(?:fork|split)$/i.test(line2)) {
-      warnOnce("fork", "Fork and split bars are not drawn; their branches are side by side.");
-      if (!open({ kind: "fork", origin: tails, ends: [] }))
-        continue;
-    } else if (/^(?:fork|split)\s+again$/i.test(line2)) {
-      const b = top("fork");
-      if (!b || b.kind !== "fork") {
-        warnings.push(`\`${line2}\` outside a fork ignored.`);
-        continue;
-      }
-      b.ends.push(...tails);
-      tails = b.origin;
-    } else if (/^end\s?(?:fork|split|merge)\b/i.test(line2)) {
-      const b = closeTo("fork");
-      if (!b || b.kind !== "fork")
-        continue;
-      tails = [...b.ends, ...tails];
-    } else if (m = line2.match(/^label\s+(\S+)$/i)) {
-      pendingLabels.push(m[1]);
-    } else if (m = line2.match(/^goto\s+(\S+)$/i)) {
-      gotos.push({ from: tails, target: m[1] });
-      tails = [];
-    } else if (line2.startsWith("|") && swimlaneOf(line2) !== void 0) {
-      const { name, title } = swimlaneOf(line2);
-      if (!lanes.has(name))
-        lanes.set(name, newSubgraph(creoleRuns(title).text));
-      lane = lanes.get(name);
-    } else if ((m = line2.match(/^(partition|group|package|rectangle|card)\s/i)) && line2.endsWith("{")) {
-      const raw = line2.slice(m[1].length, -1).trim().replace(/^#\S+\s+/, "");
-      const title = creoleRuns(unquote(raw)).text;
-      if (open({ kind: "group", subgraph: newSubgraph(title, container()) }))
-        groupStack.push(subgraphs[subgraphs.length - 1]?.id);
-    } else if (line2 === "}") {
-      const b = blocks[blocks.length - 1];
-      if (b?.kind === "group") {
-        blocks.pop();
-        groupStack.pop();
-      } else {
-        warnings.push("`}` without an open group ignored.");
-      }
-    } else if (/^note\b/i.test(line2) || /^floating\s+note\b/i.test(line2)) {
-      warnOnce("note", "Notes are not drawn in activity diagrams.");
-      if (!/(?<!:):(?!:)/.test(line2))
-        multi = /^end\s*note$/i;
-    } else if (/^!include/i.test(line2)) {
-      warnOnce("include", "`!include` is not followed (it would read a file or a URL); its content is missing.");
-    } else if (/^!/.test(line2)) {
-      warnOnce("preprocessor", "PlantUML preprocessor lines (`!pragma`, `!theme`, variables...) are ignored.");
-    } else if (/^skinparam\b/i.test(line2)) {
-      warnOnce("skinparam", "`skinparam` styling is ignored; the diagram uses the default look.");
-      if (line2.endsWith("{"))
-        multi = /^\}$/;
-    } else if (/^<style>/i.test(line2)) {
-      warnOnce("style", "`<style>` blocks are ignored; the diagram uses the default look.");
-      if (!/<\/style>\s*$/i.test(line2))
-        multi = /^<\/style>$/i;
-    } else if (/^(?:title|caption|header|footer|legend|scale|hide|show|left to right direction|top to bottom direction|link|mainframe)\b/i.test(line2)) {
-      warnOnce("display", "Display commands (`title`, `header`, `scale`, ...) are ignored.");
-      if (/^legend\b/i.test(line2))
-        multi = /^end\s*legend$/i;
-    } else if (m = line2.match(/^-(?![->\s])(.+)$/)) {
-      nextLabel = m[1].replace(/<<[^>]*>>\s*$/, "").replace(/;$/, "");
-    } else if (m = line2.match(/^(?:[-*]+)\s+(.+)$/)) {
-      const { text: text2, runs } = creoleRuns(m[1]);
-      step(text2, "roundRect", runs);
-    } else {
-      warnings.push(`Unsupported line ignored: ${line2}`);
-    }
-  }
-  if (action)
-    warnings.push("An action was never closed with `;`; its text was dropped.");
-  if (multi)
-    warnings.push("A multi-line block (`note`, `legend`, `<style>`) was never closed; the rest was ignored.");
-  if (blocks.some((b) => b.kind !== "group"))
-    warnings.push("One or more blocks (`if`, `while`, `repeat`, `fork`...) were never closed.");
-  for (const g of gotos) {
-    const target = labels.get(g.target);
-    if (target === void 0) {
-      warnings.push(`\`goto ${g.target}\` has no matching \`label\`; ignored.`);
-      continue;
-    }
-    for (const t of g.from)
-      addEdge(t.id, target, t.label);
-  }
-  const used = subgraphs.filter((sg) => sg.nodeIds.length > 0 || sg.subgraphIds.length > 0);
-  const usedIds = new Set(used.map((sg) => sg.id));
-  for (const sg of used)
-    sg.subgraphIds = sg.subgraphIds.filter((id) => usedIds.has(id));
-  return { ast: { direction: "TD", nodes, edges, subgraphs: used }, warnings };
-}
-function controlTokens(line2) {
-  const out = [];
-  let i = 0;
-  while (i < line2.length) {
-    const c = line2.charAt(i);
-    if (c === " " || c === "	") {
-      i++;
-    } else if (c === "(") {
-      let depth = 1;
-      let j = i + 1;
-      for (; j < line2.length && depth > 0; j++) {
-        if (line2.charAt(j) === "(")
-          depth++;
-        else if (line2.charAt(j) === ")")
-          depth--;
-      }
-      if (depth !== 0)
-        return void 0;
-      out.push({ p: line2.slice(i + 1, j - 1).trim() });
-      i = j;
-    } else if (/[A-Za-z]/.test(c)) {
-      let j = i;
-      while (j < line2.length && /[A-Za-z]/.test(line2.charAt(j)))
-        j++;
-      out.push({ w: line2.slice(i, j).toLowerCase() });
-      i = j;
-    } else if (c === ";" && i === line2.length - 1) {
-      i++;
-    } else {
-      return void 0;
-    }
-  }
-  return out;
-}
-var parenCount = (toks) => toks.filter((t) => "p" in t).length;
-function actionBody(line2) {
-  if (line2.startsWith(":"))
-    return line2.slice(1);
-  if (!line2.startsWith("#"))
-    return void 0;
-  const colon = line2.indexOf(":");
-  if (colon < 2 || /\s/.test(line2.slice(0, colon)))
-    return void 0;
-  return line2.slice(colon + 1);
-}
-function arrowOf(line2) {
-  let i = 0;
-  while (line2.charAt(i) === "-")
-    i++;
-  if (i === 0)
-    return void 0;
-  let style3 = "";
-  if (line2.charAt(i) === "[") {
-    const close = line2.indexOf("]", i);
-    if (close === -1)
-      return void 0;
-    style3 = line2.slice(i, close + 1);
-    i = close + 1;
-  }
-  while (line2.charAt(i) === "-")
-    i++;
-  if (line2.charAt(i) !== ">")
-    return void 0;
-  return { style: style3, text: line2.slice(i + 1).trim() };
-}
-function swimlaneOf(line2) {
-  const parts2 = line2.split("|");
-  let k = 1;
-  if ((parts2[k] ?? "").startsWith("#") && parts2.length > 3)
-    k++;
-  const name = (parts2[k] ?? "").trim();
-  if (name === "" || parts2.length < k + 2)
-    return void 0;
-  const title = parts2.slice(k + 1).join("|").trim() || name;
-  return { name, title };
-}
-var unquote = (s) => s.trim().replace(/^"(.*)"$/, "$1");
-
-// packages/core/dist/diagrams/plantuml/activity-legacy-parser.js
-var MAX_NODES2 = 400;
-var MAX_EDGES2 = 800;
-var MAX_DEPTH2 = 30;
-var MAX_TEXT_LINES = 60;
-var MAX_LINE2 = 2e3;
-var LEGACY_LINE = /^\(\*(?:top)?\)\s*[-.]|[-.]>\s*(?:\[[^\]]*\]\s*)?\(\*\)\s*$|^={2,}[^=]+={2,}\s*[-.]+>|[-.]>\s*(?:\[[^\]]*\]\s*)?={2,}[^=]+={2,}\s*$/i;
-function usesLegacyActivitySyntax(lines3) {
-  return lines3.some((l) => LEGACY_LINE.test(l));
-}
-function parsePlantUmlActivityEitherSyntax(source) {
-  return usesLegacyActivitySyntax(source.split(/\r?\n/).map((l) => l.trim())) ? parsePlantUmlLegacyActivity(source) : parsePlantUmlActivity(source);
-}
-var ARROW = /^(-+|\.+)(?:(?:(left|right|up|down|le|ri|do|l|r|u|d)|\[([^\]]*)\])(-*|\.*))?>\s*(?:\[([^\]]*)\])?\s*/i;
-var BAR = /^={2,}([^=]+)={2,}/;
-var WORD = /^[\p{L}\p{N}_]+/u;
-function parsePlantUmlLegacyActivity(source) {
-  const warnings = [];
-  const warned = /* @__PURE__ */ new Set();
-  const warnOnce = (key, message) => {
-    if (warned.has(key))
-      return;
-    warned.add(key);
-    warnings.push(message);
-  };
-  const nodes = [];
-  const edges = [];
-  const subgraphs = [];
-  const partitions = /* @__PURE__ */ new Map();
-  const partitionStack = [];
-  const names = /* @__PURE__ */ new Map();
-  let direction = "TD";
-  let hasBar = false;
-  const addNode = (label, shape2, runs = label === "" ? [] : [{ text: label }]) => {
-    if (nodes.length >= MAX_NODES2) {
-      warnOnce("nodes", `Activity diagram limited to ${MAX_NODES2} elements; the rest were ignored.`);
-      return void 0;
-    }
-    const id = `__l${nodes.length}`;
-    nodes.push({ id, label, labelRuns: runs, shape: shape2 });
-    partitionStack[partitionStack.length - 1]?.nodeIds.push(id);
-    return id;
-  };
-  const filled = (id) => {
-    const node3 = id === void 0 ? void 0 : nodes.find((n) => n.id === id);
-    if (node3)
-      [node3.fill, node3.stroke] = ["000000", "000000"];
-    return id;
-  };
-  const resolve = (end, asSource) => {
-    if (end.kind === "circle") {
-      const key = asSource || end.top ? "(*start)" : "(*end)";
-      let id2 = names.get(key);
-      if (id2 === void 0 && (id2 = filled(addNode("", "ellipse"))) !== void 0)
-        names.set(key, id2);
-      return id2;
-    }
-    if (end.kind === "bar") {
-      const key = `===${end.name}`;
-      let id2 = names.get(key);
-      if (id2 === void 0 && (id2 = filled(addNode("", "bar"))) !== void 0)
-        names.set(key, id2);
-      hasBar = true;
-      return id2;
-    }
-    if (end.kind === "if") {
-      const { text: text3, runs: runs2 } = creoleRuns(end.test);
-      return addNode(text3, "diamond", runs2);
-    }
-    const known = (end.quoted ? void 0 : names.get(`as ${end.text}`)) ?? names.get(`"${end.text}`);
-    if (known !== void 0) {
-      if (end.alias !== void 0)
-        names.set(`as ${end.alias}`, known);
-      return known;
-    }
-    if (/<img:/i.test(end.text))
-      warnOnce("images", "Images (`<img:...>`) are never fetched; they are left out.");
-    const { text: text2, runs } = creoleRuns(end.text);
-    const id = addNode(text2, "roundRect", runs);
-    if (id !== void 0) {
-      names.set(`"${end.text}`, id);
-      if (end.alias !== void 0)
-        names.set(`as ${end.alias}`, id);
-    }
-    return id;
-  };
-  const addEdge = (from, to, label, type) => {
-    if (edges.length >= MAX_EDGES2)
-      return warnOnce("edges", `Activity diagram limited to ${MAX_EDGES2} arrows; the rest were ignored.`);
-    const clean2 = label === void 0 ? void 0 : creoleRuns(label);
-    edges.push(clean2 && clean2.text !== "" ? { from, to, type, label: clean2.text, labelRuns: clean2.runs } : { from, to, type, label: null, labelRuns: null });
-  };
-  const ifs = [];
-  let last;
-  const trailer = (rest) => {
-    let r = rest.trim();
-    if (/<<[^>]*>>/.test(r)) {
-      warnOnce("stereotype", "Stereotypes (`<<name>>`) are ignored.");
-      r = r.replace(/<<[^>]*>>/g, "").trim();
-    }
-    const alias = /(?:^|\s)as\s+([\p{L}\p{N}_.]+)\s*$/iu.exec(r);
-    if (alias)
-      r = r.slice(0, alias.index).trim();
-    if (/(?:^|\s)#[\w]+$/.test(r)) {
-      warnOnce("colour", "Colours on actions and partitions are ignored.");
-      r = r.replace(/\s*#[\w]+$/, "").trim();
-    }
-    return { ...alias ? { alias: alias[1] } : {}, rest: r };
-  };
-  const readEnd = (text2, asSource) => {
-    let m;
-    if (m = /^\(\*(top)?\)/i.exec(text2))
-      return { end: { kind: "circle", top: m[1] !== void 0 }, rest: text2.slice(m[0].length) };
-    if (m = BAR.exec(text2))
-      return { end: { kind: "bar", name: m[1].trim() }, rest: text2.slice(m[0].length) };
-    if (!asSource && (m = /^if\s+(?:"([^"]*)"|(.*?))\s+then\b/i.exec(text2)))
-      return { end: { kind: "if", test: m[1] ?? m[2] ?? "" }, rest: text2.slice(m[0].length) };
-    if (text2.startsWith('"')) {
-      const close = text2.indexOf('"', 1);
-      if (close < 0)
-        return asSource ? void 0 : { open: text2.slice(1) };
-      const after = text2.slice(close + 1);
-      const own = asSource ? /^\s*(?:<<[^>]*>>\s*)?(?:as\s+[\p{L}\p{N}_.]+)?/iu.exec(after)?.[0] ?? "" : after;
-      const { alias: alias2, rest: rest2 } = trailer(own);
-      if (!asSource && rest2 !== "")
-        warnings.push(`Text after an action ignored: ${rest2}`);
-      return { end: { kind: "action", text: text2.slice(1, close), quoted: true, ...alias2 ? { alias: alias2 } : {} }, rest: after.slice(own.length) };
-    }
-    if (asSource) {
-      if (!(m = WORD.exec(text2)))
-        return void 0;
-      return { end: { kind: "action", text: m[0], quoted: false }, rest: text2.slice(m[0].length) };
-    }
-    const { alias, rest } = trailer(text2);
-    return rest === "" ? void 0 : { end: { kind: "action", text: rest, quoted: false, ...alias ? { alias } : {} }, rest: "" };
-  };
-  const connect = (from, to, label, type) => {
-    const source2 = from ?? last ?? resolve({ kind: "circle", top: false }, true);
-    const target = resolve(to, false);
-    if (source2 === void 0 || target === void 0)
-      return;
-    addEdge(source2, target, label, type);
-    if (to.kind === "if")
-      openIf(target);
-    else
-      last = target;
-  };
-  const openIf = (diamond2) => {
-    if (ifs.length >= MAX_DEPTH2)
-      return warnOnce("depth", `\`if\` blocks nested deeper than ${MAX_DEPTH2} levels were ignored.`);
-    ifs.push(diamond2);
-    last = diamond2;
-  };
-  let pending;
-  let multi;
-  let inBlockComment = false;
-  for (const rawLine of source.split(/\r?\n/)) {
-    const line2 = rawLine.trim().slice(0, MAX_LINE2);
-    if (inBlockComment) {
-      if (line2.includes("'/"))
-        inBlockComment = false;
-      continue;
-    }
-    if (multi) {
-      if (multi.test(line2))
-        multi = void 0;
-      continue;
-    }
-    if (pending) {
-      const close = line2.indexOf('"');
-      if (close < 0) {
-        if (pending.lines.length < MAX_TEXT_LINES)
-          pending.lines.push(line2);
-        else
-          warnOnce("long", `An action's text is limited to ${MAX_TEXT_LINES} lines; the rest was cut.`);
-        continue;
-      }
-      if (pending.lines.length < MAX_TEXT_LINES)
-        pending.lines.push(line2.slice(0, close));
-      const { alias, rest } = trailer(line2.slice(close + 1));
-      if (rest !== "")
-        warnings.push(`Text after an action ignored: ${rest}`);
-      const { from, label, type, lines: lines3 } = pending;
-      pending = void 0;
-      connect(from, { kind: "action", text: lines3.join("\n"), quoted: true, ...alias ? { alias } : {} }, label, type);
-      continue;
-    }
-    if (line2.length === 0 || line2.startsWith("'") || /^@(start|end)uml\b/i.test(line2))
-      continue;
-    if (line2.startsWith("/'")) {
-      if (!line2.includes("'/", 2))
-        inBlockComment = true;
-      continue;
-    }
-    let m;
-    if (m = /^if\s+(?:"([^"]*)"|(.*?))\s+then$/i.exec(line2)) {
-      const { text: text2, runs } = creoleRuns(m[1] ?? m[2] ?? "");
-      const diamond2 = addNode(text2, "diamond", runs);
-      if (diamond2 === void 0)
-        continue;
-      const from = last ?? resolve({ kind: "circle", top: false }, true);
-      if (from !== void 0)
-        addEdge(from, diamond2, void 0, "arrow");
-      openIf(diamond2);
-    } else if (/^else$/i.test(line2)) {
-      const diamond2 = ifs[ifs.length - 1];
-      if (diamond2 === void 0)
-        warnings.push("`else` without an `if` ignored.");
-      else
-        last = diamond2;
-    } else if (/^end\s*if$/i.test(line2)) {
-      if (ifs.pop() === void 0)
-        warnings.push("`endif` without an `if` ignored.");
-    } else if (m = /^partition\s+(?:"([^"]*)"|([^{#]+?))\s*(#\w+)?\s*\{$/i.exec(line2)) {
-      const title = creoleRuns((m[1] ?? m[2] ?? "").trim()).text;
-      if (m[3] !== void 0)
-        warnOnce("colour", "Colours on actions and partitions are ignored.");
-      if (partitionStack.length >= MAX_DEPTH2) {
-        warnOnce("depth", `Partitions nested deeper than ${MAX_DEPTH2} levels were ignored.`);
-        continue;
-      }
-      let sg = partitions.get(title);
-      if (!sg) {
-        sg = { id: `__lsg${subgraphs.length}`, title, nodeIds: [], subgraphIds: [] };
-        subgraphs.push(sg);
-        partitions.set(title, sg);
-        const parent = partitionStack[partitionStack.length - 1];
-        if (parent && !parent.subgraphIds.includes(sg.id))
-          parent.subgraphIds.push(sg.id);
-      }
-      partitionStack.push(sg);
-    } else if (line2 === "}" || /^end\s*partition$/i.test(line2)) {
-      if (partitionStack.pop() === void 0)
-        warnings.push("`}` without an open partition ignored.");
-    } else if (m = /^(top to bottom|left to right)\s+direction$/i.exec(line2)) {
-      direction = m[1].toLowerCase() === "left to right" ? "LR" : "TD";
-    } else if (/^note\b/i.test(line2)) {
-      warnOnce("note", "Notes are not drawn in activity diagrams.");
-      if (!/(?<!:):(?!:)/.test(line2) && !/^note\s+"/i.test(line2))
-        multi = /^end\s*note$/i;
-    } else if (/^!include/i.test(line2)) {
-      warnOnce("include", "`!include` is not followed (it would read a file or a URL); its content is missing.");
-    } else if (/^!/.test(line2)) {
-      warnOnce("preprocessor", "PlantUML preprocessor lines (`!pragma`, `!theme`, variables...) are ignored.");
-    } else if (/^skinparam\b/i.test(line2)) {
-      warnOnce("skinparam", "`skinparam` styling is ignored; the diagram uses the default look.");
-      if (line2.endsWith("{"))
-        multi = /^\}$/;
-    } else if (/^<style>/i.test(line2)) {
-      warnOnce("style", "`<style>` blocks are ignored; the diagram uses the default look.");
-      if (!/<\/style>\s*$/i.test(line2))
-        multi = /^<\/style>$/i;
-    } else if (/^(?:(?:left|right|center)\s+)?(?:title|header|footer|legend)\b|^(?:caption|scale|hide|show|mainframe)\b/i.test(line2)) {
-      warnOnce("display", "Display commands (`title`, `header`, `scale`, ...) are ignored.");
-      const block2 = /^(?:(?:left|right|center)\s+)?(title|header|footer|legend)(?:\s+(?:left|right|center|top|bottom))*$/i.exec(line2)?.[1]?.toLowerCase();
-      if (block2 !== void 0)
-        multi = new RegExp(`^end\\s*${block2}$`, "i");
-    } else {
-      readArrowLine(line2);
-    }
-  }
-  function readArrowLine(line2) {
-    let from;
-    let rest = line2;
-    if (!ARROW.test(rest)) {
-      const source2 = readEnd(rest, true);
-      if (!source2 || "open" in source2 || !ARROW.test(source2.rest.trimStart())) {
-        warnings.push(`Unsupported line ignored: ${line2}`);
-        return;
-      }
-      from = resolve(source2.end, true);
-      if (from === void 0)
-        return;
-      rest = source2.rest.trimStart();
-    }
-    const arrow2 = ARROW.exec(rest);
-    const [whole, shaft = "", , style3, , label] = arrow2;
-    let type = shaft.startsWith(".") ? "dotted" : "arrow";
-    if (style3 !== void 0) {
-      if (/hidden/i.test(style3))
-        type = "invisible";
-      else if (/dotted|dashed/i.test(style3))
-        type = "dotted";
-      if (/#|bold|plain/i.test(style3.replace(/hidden|dotted|dashed/gi, "")))
-        warnOnce("arrowstyle", "Arrow colours and thickness (`-[#red]->`) are ignored.");
-    }
-    const target = readEnd(rest.slice(whole.length), false);
-    if (target === void 0) {
-      warnings.push(`Arrow without a target ignored: ${line2}`);
-      return;
-    }
-    if ("open" in target) {
-      pending = { from, label, type, lines: [target.open] };
-      return;
-    }
-    if (target.rest.trim() !== "" && target.end.kind !== "action")
-      warnings.push(`Text after an arrow's target ignored: ${target.rest.trim()}`);
-    connect(from, target.end, label, type);
-  }
-  if (pending) {
-    warnings.push("An action's text (`\"...`) was never closed; closed automatically.");
-    const { from, label, type, lines: lines3 } = pending;
-    connect(from, { kind: "action", text: lines3.join("\n"), quoted: true }, label, type);
-  }
-  if (multi)
-    warnings.push("A multi-line block (`note`, `legend`, `<style>`) was never closed; the rest was ignored.");
-  if (ifs.length > 0)
-    warnings.push("One or more `if` blocks were never closed with `endif`.");
-  if (partitionStack.length > 0)
-    warnings.push("A partition was never closed with `}`.");
-  const used = subgraphs.filter((sg) => sg.nodeIds.length > 0 || sg.subgraphIds.length > 0);
-  const usedIds = new Set(used.map((sg) => sg.id));
-  for (const sg of used)
-    sg.subgraphIds = sg.subgraphIds.filter((id) => usedIds.has(id));
-  return {
-    ast: { direction, nodes, edges, subgraphs: used },
-    warnings,
-    ...hasBar ? { shapesReason: "a SmartArt cannot draw a synchronisation bar" } : {}
-  };
-}
-
-// packages/core/dist/parser/diagram-type.js
-var FLOWCHART = { type: "flowchart", label: "Flowchart" };
-var UNKNOWN = { type: "unknown", label: "Unknown" };
-var NON_FLOWCHART_HEADERS = [
-  { type: "sequence", label: "Sequence diagram", pattern: /^sequenceDiagram\b/i },
-  { type: "class", label: "Class diagram", pattern: /^classDiagram\b/i },
-  { type: "state", label: "State diagram", pattern: /^stateDiagram(?:-v2)?\b/i },
-  { type: "er", label: "Entity Relationship diagram", pattern: /^erDiagram\b/i },
-  { type: "journey", label: "User Journey diagram", pattern: /^journey\b/i },
-  { type: "gantt", label: "Gantt chart", pattern: /^gantt\b/i },
-  { type: "pie", label: "Pie chart", pattern: /^pie\b/i },
-  { type: "quadrant", label: "Quadrant chart", pattern: /^quadrantChart\b/i },
-  { type: "requirement", label: "Requirement diagram", pattern: /^requirementDiagram\b/i },
-  { type: "gitGraph", label: "GitGraph", pattern: /^gitGraph\b/i },
-  { type: "c4", label: "C4 diagram", pattern: /^C4(?:Context|Container|Component|Dynamic|Deployment)\b/i },
-  { type: "mindmap", label: "Mindmap", pattern: /^mindmap\b/i },
-  { type: "timeline", label: "Timeline", pattern: /^timeline\b/i },
-  { type: "zenuml", label: "ZenUML", pattern: /^zenuml\b/i },
-  { type: "sankey", label: "Sankey diagram", pattern: /^sankey(?:-beta)?(?![\w-])/i },
-  { type: "xychart", label: "XY chart", pattern: /^xychart(?:-beta)?(?![\w-])/i },
-  { type: "block", label: "Block diagram", pattern: /^block(?:-beta)?(?![\w-])/i },
-  { type: "packet", label: "Packet diagram", pattern: /^packet(?:-beta)?(?![\w-])/i },
-  { type: "kanban", label: "Kanban board", pattern: /^kanban\b/i },
-  { type: "architecture", label: "Architecture diagram", pattern: /^architecture(?:-beta)?(?![\w-])/i },
-  { type: "radar", label: "Radar chart", pattern: /^radar(?:-beta)?(?![\w-])/i },
-  { type: "eventModeling", label: "Event Modeling diagram", pattern: /^eventmodeling\b/i },
-  { type: "treemap", label: "Treemap", pattern: /^treemap(?:-beta)?(?![\w-])/i },
-  { type: "venn", label: "Venn diagram", pattern: /^venn(?:-beta)?(?![\w-])/i },
-  { type: "ishikawa", label: "Ishikawa diagram", pattern: /^ishikawa(?:-beta)?(?![\w-])/i },
-  { type: "wardley", label: "Wardley map", pattern: /^wardley(?:-beta)?(?![\w-])/i },
-  { type: "cynefin", label: "Cynefin framework", pattern: /^cynefin(?:-beta)?(?![\w-])/i },
-  { type: "treeView", label: "TreeView", pattern: /^treeView(?:-beta)?(?![\w-])/i },
-  { type: "agentflow", label: "Agentflow diagram", pattern: /^agentflow(?:-beta)?(?![\w-])/i },
-  { type: "usecase", label: "Use case diagram", pattern: /^usecase(?:-beta)?(?![\w-])/i },
-  { type: "railroad", label: "Railroad diagram", pattern: /^railroad(?:-(?:ebnf|abnf|peg))?(?:-beta)?(?![\w-])/i },
-  // A Mermaid type not drawn yet goes here as `mermaidUnsupported`: a note instead of a garbled flowchart.
-  { type: "mermaidUnsupported", label: "JSON diagram", pattern: /^json(?:-beta)?(?![\w-])/i },
-  { type: "mermaidUnsupported", label: "YAML diagram", pattern: /^yaml(?:-beta)?(?![\w-])/i },
-  { type: "mermaidUnsupported", label: "c4-beta diagram", pattern: /^c4-beta(?![\w-])/i }
-];
-function detectDiagramType(text2) {
-  let inFrontmatter = false;
-  for (const rawLine of splitAccessibilityStatements(blankDirectives(text2)).rest) {
-    const line2 = rawLine.trim();
-    if (line2.length === 0 || line2.startsWith("%%"))
-      continue;
-    if (/^@start\w+/i.test(line2))
-      return detectPlantUmlType(line2, text2);
-    if (line2 === "---") {
-      inFrontmatter = !inFrontmatter;
-      continue;
-    }
-    if (inFrontmatter)
-      continue;
-    if (/^(?:(?:graph|flowchart)\b|swimlane(?:-beta)?(?![\w-]))/i.test(line2))
-      return FLOWCHART;
-    for (const candidate of NON_FLOWCHART_HEADERS) {
-      if (candidate.pattern.test(line2))
-        return { type: candidate.type, label: candidate.label };
-    }
-    return UNKNOWN;
-  }
-  return UNKNOWN;
-}
-var DESCRIPTION = /^(?:component|usecase|artifact|node|portin|portout|label)\s|^\[(?!\*\]|H\*?\])[^\]\-<>]+\](?:\s*$|\s*as\s|\s*[-.=<*o#+{^])|^\([^)]+\)\/?(?:\s*$|\s*as\s|\s*[-.<])|^:[^:;]+:\/?(?:\s*$|\s+as\s|\s*[-.=<*o^])/i;
-var DESCRIPTION_TARGET = /^[^:'\-*([][^:]*[-.]>?\s*(?:\([^()*]+\)|\[(?!H\*?\])[^[\]*\-<>]+\])\s*(?::.*)?$/;
-var ACTIVITY = /^(?:start|stop|endif|endwhile|fork|end fork|detach|kill)$|^:.*[;|<>\]}/]$|^if\s*\(|^while\s*\(|^repeat\b|^\|[^|]+\|/i;
-var CROWS_FOOT = /(?:\|o|\|\||\}o|\}\|)[-.][-.a-z]*(?:\[[^\]]*\][-.]*)?(?:o\||\|\||o\{|\|\{)/i;
-var ENTITY_BLOCK = /^entity\s[^{]*\{/i;
-var PLANTUML_KINDS = [
-  { kind: "activity", pattern: ACTIVITY },
-  // Before class: a state transition may carry a direction hint (`[*] -up-> First`) that class diagrams share.
-  { kind: "state", pattern: /^state\s+\S|\[\*\]/i },
-  // A declaration, or a relation only class diagrams have (`<|--`, `*--`, `o--`, `..|>`...).
-  {
-    kind: "class",
-    pattern: /^[-#~+]?(?:abstract\s+class|abstract|class|interface|enum|annotation|struct|exception|protocol|metaclass|record|dataclass)\s+\S|^(?:\(\)|<>)\s+\S|(?:<\||\|>)[-.]|[-.](?:<\||\|>)|\s[*o#x}+^][-.]{2}|[-.]{2}[*o#x{+^]\s|\s-(?:left|right|up|down)-+>/i
-  },
-  { kind: "use case", pattern: /^usecase\s+\S|^\([^)]+\)/i },
-  { kind: "object", pattern: /^(?:object|map|json)\s+\S/i },
-  { kind: "component", pattern: /^(?:component|node|artifact|cloud|frame|folder|package|card|file|storage|rectangle|interface)\s+\S|^\[[^\]-]+\]/i }
-];
-function detectPlantUmlType(header, text2) {
-  const start = /^@start(\w+)/i.exec(header)?.[1]?.toLowerCase() ?? "";
-  if (start === "mindmap")
-    return { type: "plantumlOutline", label: "PlantUML mind map" };
-  if (start === "wbs")
-    return { type: "plantumlOutline", label: "PlantUML work breakdown structure" };
-  if (start === "gantt")
-    return { type: "plantumlGantt", label: "PlantUML Gantt diagram" };
-  if (start === "ebnf")
-    return { type: "plantumlEbnf", label: "PlantUML EBNF diagram" };
-  if (start === "json")
-    return { type: "plantumlJson", label: "PlantUML JSON diagram" };
-  if (start !== "uml")
-    return { type: "plantuml", label: `PlantUML ${start}` };
-  let sequenceLike = false;
-  const lines3 = text2.split(/\r?\n/).map((l) => l.trim());
-  if (lines3.some((l) => CROWS_FOOT.test(l) || ENTITY_BLOCK.test(l)) && !lines3.some((l) => /^(?:abstract\s+class|abstract|class|interface|enum)\s+\S/i.test(l))) {
-    return { type: "plantumlEr", label: "PlantUML entity diagram" };
-  }
-  if (usesLegacyActivitySyntax(lines3))
-    return { type: "plantumlActivity", label: "PlantUML activity diagram (old syntax)" };
-  if (lines3.some((l) => !DESCRIPTION.test(l) && (ACTIVITY.test(l) || /^:\S/.test(l))))
-    return { type: "plantumlActivity", label: "PlantUML activity diagram" };
-  if (lines3.some((l) => DESCRIPTION.test(l) || DESCRIPTION_TARGET.test(l))) {
-    const useCase = lines3.some((l) => /^(?:usecase\s|\([^)]+\)|:[^:;]+:)/i.test(l) || /(?:-|\.)>?\s*\([^)]+\)/.test(l));
-    return { type: "plantumlDescription", label: useCase ? "PlantUML use case diagram" : "PlantUML component diagram" };
-  }
-  let listOnly = true;
-  let inStyle = false;
-  for (const line2 of lines3) {
-    if (line2.length === 0 || line2.startsWith("'") || line2.startsWith("@"))
-      continue;
-    if (/^<style>/i.test(line2))
-      inStyle = !/<\/style>\s*$/i.test(line2);
-    if (inStyle || /^<\/?style>/i.test(line2)) {
-      if (/^<\/style>/i.test(line2))
-        inStyle = false;
-      continue;
-    }
-    if (!/^[-*]{1,3}\s+\S/.test(line2))
-      listOnly = false;
-    if (/^(?:package|namespace|together)\b/i.test(line2) || /^(?:frame|folder|rectangle|node|cloud)\b.*\{$/i.test(line2))
-      continue;
-    for (const { kind, pattern } of PLANTUML_KINDS) {
-      if (!pattern.test(kind === "class" ? line2.replace(/(?<!:):(?!:).*$/, "") : line2))
-        continue;
-      if (kind === "class")
-        return { type: "plantumlClass", label: "PlantUML class diagram" };
-      if (kind === "state")
-        return { type: "plantumlState", label: "PlantUML state diagram" };
-      if (kind === "activity")
-        return { type: "plantumlActivity", label: "PlantUML activity diagram" };
-      if (kind === "object")
-        return { type: "plantumlClass", label: "PlantUML object diagram" };
-      return { type: "plantumlDescription", label: `PlantUML ${kind} diagram` };
-    }
-    if (/^(?:participant|actor|boundary|control|entity|database|collections|queue)\s/i.test(line2) || /-+>|<-+/.test(line2))
-      sequenceLike = true;
-  }
-  if (lines3.some((l) => /^left to right direction$/i.test(l)))
-    return { type: "plantumlDescription", label: "PlantUML component diagram" };
-  if (sequenceLike)
-    return { type: "plantumlSequence", label: "PlantUML sequence diagram" };
-  if (listOnly && lines3.some((l) => /^[-*]{1,3}\s+\S/.test(l)))
-    return { type: "plantumlActivity", label: "PlantUML activity diagram" };
-  return { type: "plantuml", label: "PlantUML" };
 }
 
 // packages/core/dist/layout/layout.js
@@ -12623,31 +12623,1826 @@ function computeBoundingBox(layout2) {
   return { width: maxX - minX, height: maxY - minY };
 }
 
-// packages/core/dist/translator/unsupported-diagram-note.js
-function buildUnsupportedDiagramTypeNoteXml(info) {
-  const message = escapeXml(`${info.label} diagrams are not yet supported by md2nativedocx \u2014 this diagram was not converted.`);
-  return buildNoteParagraph(message);
+// packages/core/dist/smartart/classify.js
+var MAX_TREE_DEPTH = 10;
+function eligible(layout2) {
+  return { eligible: true, layout: layout2 };
 }
-function buildDiagramTooLargeNoteXml(error) {
-  const message = escapeXml(`This diagram was not converted: ${error.message}.`);
-  return buildNoteParagraph(message);
+function ineligible(reason, at = []) {
+  return { eligible: false, reason, at };
 }
-function buildNoteParagraph(escapedMessage) {
+function classifyTopology(flowchart2) {
+  if (flowchart2.subgraphs.length > 0) {
+    return ineligible("subgraph", flowchart2.subgraphs.map((s) => s.id));
+  }
+  for (const edge4 of flowchart2.edges) {
+    if (edge4.from === edge4.to) {
+      return ineligible("self-loop", [edge4.from]);
+    }
+  }
+  const nodeIds = flowchart2.nodes.map((n) => n.id);
+  if (nodeIds.length === 0) {
+    return ineligible("irregular-topology");
+  }
+  const inDegree = /* @__PURE__ */ new Map();
+  const outDegree = /* @__PURE__ */ new Map();
+  const predecessors = /* @__PURE__ */ new Map();
+  for (const id of nodeIds) {
+    inDegree.set(id, 0);
+    outDegree.set(id, 0);
+    predecessors.set(id, []);
+  }
+  for (const edge4 of flowchart2.edges) {
+    outDegree.set(edge4.from, (outDegree.get(edge4.from) ?? 0) + 1);
+    inDegree.set(edge4.to, (inDegree.get(edge4.to) ?? 0) + 1);
+    predecessors.get(edge4.to)?.push(edge4.from);
+  }
+  if (!isConnected(nodeIds, flowchart2.edges)) {
+    return ineligible("disconnected");
+  }
+  const mergedNode = nodeIds.find((id) => (inDegree.get(id) ?? 0) >= 2);
+  if (mergedNode !== void 0) {
+    return ineligible("merge-after-branch", predecessors.get(mergedNode) ?? []);
+  }
+  const roots = nodeIds.filter((id) => (inDegree.get(id) ?? 0) === 0);
+  if (roots.length === 1) {
+    const isChain = nodeIds.every((id) => (outDegree.get(id) ?? 0) <= 1);
+    if (isChain) {
+      return eligible("chain");
+    }
+    const depth = treeDepth(roots[0], flowchart2.edges);
+    if (depth > MAX_TREE_DEPTH) {
+      return ineligible("tree-too-deep", [roots[0]]);
+    }
+    return eligible("tree");
+  }
+  if (roots.length === 0) {
+    const isCycle = nodeIds.every((id) => (outDegree.get(id) ?? 0) === 1);
+    if (isCycle) {
+      return eligible("cycle");
+    }
+    return ineligible("irregular-topology");
+  }
+  return ineligible("irregular-topology");
+}
+function isConnected(nodeIds, edges) {
+  if (nodeIds.length <= 1)
+    return true;
+  const adjacency = /* @__PURE__ */ new Map();
+  for (const id of nodeIds)
+    adjacency.set(id, []);
+  for (const edge4 of edges) {
+    adjacency.get(edge4.from)?.push(edge4.to);
+    adjacency.get(edge4.to)?.push(edge4.from);
+  }
+  const visited = /* @__PURE__ */ new Set([nodeIds[0]]);
+  const queue = [nodeIds[0]];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    for (const neighbor of adjacency.get(current) ?? []) {
+      if (!visited.has(neighbor)) {
+        visited.add(neighbor);
+        queue.push(neighbor);
+      }
+    }
+  }
+  return visited.size === nodeIds.length;
+}
+function flowchartTreeDepth(flowchart2) {
+  const targets = new Set(flowchart2.edges.map((e) => e.to));
+  const roots = flowchart2.nodes.filter((n) => !targets.has(n.id));
+  return roots.length === 1 ? treeDepth(roots[0].id, flowchart2.edges) : 0;
+}
+function treeDepth(rootId, edges) {
+  const children = /* @__PURE__ */ new Map();
+  for (const edge4 of edges) {
+    if (!children.has(edge4.from))
+      children.set(edge4.from, []);
+    children.get(edge4.from).push(edge4.to);
+  }
+  let maxDepth = 1;
+  const queue = [{ id: rootId, depth: 1 }];
+  while (queue.length > 0) {
+    const { id, depth } = queue.shift();
+    maxDepth = Math.max(maxDepth, depth);
+    for (const childId of children.get(id) ?? []) {
+      queue.push({ id: childId, depth: depth + 1 });
+    }
+  }
+  return maxDepth;
+}
+
+// packages/core/dist/smartart/styles.js
+var STYLE_PROFILES = {
+  simple: { palette: "single", lnIdx: 0, fillIdx: 1, effectIdx: 0, lineW: 12700 },
+  subtle: { palette: "single", lnIdx: 2, fillIdx: 1, effectIdx: 0, lineW: 19050 },
+  moderate: { palette: "single", lnIdx: 2, fillIdx: 2, effectIdx: 1, lineW: 19050 },
+  "intense-accent": { palette: "single", lnIdx: 2, fillIdx: 3, effectIdx: 2, lineW: 25400 },
+  colorful: { palette: "colorful", lnIdx: 2, fillIdx: 1, effectIdx: 0, lineW: 19050 },
+  "colorful-moderate": { palette: "colorful", lnIdx: 2, fillIdx: 2, effectIdx: 1, lineW: 19050 },
+  intense: { palette: "colorful", lnIdx: 2, fillIdx: 3, effectIdx: 2, lineW: 25400 }
+};
+var DEFAULT_SMARTART_STYLE = "subtle";
+var SMARTART_STYLES = Object.keys(STYLE_PROFILES);
+function profileOf(style3) {
+  return STYLE_PROFILES[style3];
+}
+var DGM_NS = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+var A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
+var ACCENT_CYCLE = ["accent2", "accent3", "accent4", "accent5", "accent6"];
+var CHILD_ACCENT_CYCLE = ["accent3", "accent4", "accent5", "accent6", "accent2"];
+function accentOf(style3, label, index) {
+  if (label === "parChTrans1D2")
+    return accentOf(style3, "node1", 0);
+  if (profileOf(style3).palette === "single")
+    return "accent1";
+  const cycle = label === "node2" ? CHILD_ACCENT_CYCLE : ACCENT_CYCLE;
+  return cycle[index % cycle.length];
+}
+function accentList(style3, label) {
+  const n = profileOf(style3).palette === "single" ? 1 : (label === "node2" ? CHILD_ACCENT_CYCLE : ACCENT_CYCLE).length;
+  return Array.from({ length: n }, (_, i) => accentOf(style3, label, i));
+}
+var clr = (accent, tintPercent) => tintPercent === void 0 ? `<a:schemeClr val="${accent}"/>` : `<a:schemeClr val="${accent}"><a:tint val="${tintPercent * 1e3}"/></a:schemeClr>`;
+function connColorsDef(style3) {
+  const accent = accentOf(style3, "parChTrans1D2", 0);
+  return `<dgm:styleLbl name="parChTrans1D2"><dgm:fillClrLst meth="repeat">${clr(accent)}</dgm:fillClrLst><dgm:linClrLst meth="repeat"><a:schemeClr val="${accent}"><a:shade val="60000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst meth="repeat"><a:schemeClr val="tx1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl>`;
+}
+var CONN_STYLE_DEF = '<dgm:styleLbl name="parChTrans1D2"><dgm:style><a:lnRef idx="2"><a:scrgbClr r="0" g="0" b="0"/></a:lnRef><a:fillRef idx="0"><a:scrgbClr r="0" g="0" b="0"/></a:fillRef><a:effectRef idx="0"><a:scrgbClr r="0" g="0" b="0"/></a:effectRef><a:fontRef idx="minor"/></dgm:style></dgm:styleLbl>';
+var CARD_COLORS_DEF = '<dgm:styleLbl name="card"><dgm:fillClrLst meth="repeat"><a:schemeClr val="lt1"><a:lumMod val="95000"/></a:schemeClr></dgm:fillClrLst><dgm:linClrLst meth="repeat"><a:schemeClr val="tx1"><a:lumMod val="25000"/><a:lumOff val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst meth="repeat"><a:schemeClr val="tx1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl>';
+var CARD_STYLE_DEF = '<dgm:styleLbl name="card"><dgm:style><a:lnRef idx="1"><a:scrgbClr r="0" g="0" b="0"/></a:lnRef><a:fillRef idx="1"><a:scrgbClr r="0" g="0" b="0"/></a:fillRef><a:effectRef idx="0"><a:scrgbClr r="0" g="0" b="0"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="tx1"/></a:fontRef></dgm:style></dgm:styleLbl>';
+function buildColorsXml(style3, uniqueId, labels) {
+  const defs = labels.map((label) => {
+    if (label === "parChTrans1D2")
+      return connColorsDef(style3);
+    if (label === "card")
+      return CARD_COLORS_DEF;
+    const isTrans = label === "sibTrans2D1";
+    const accents = accentList(style3, label);
+    const fill = accents.map((a) => clr(a, isTrans ? 60 : void 0)).join("");
+    return `<dgm:styleLbl name="${label}"><dgm:fillClrLst meth="repeat">${fill}</dgm:fillClrLst><dgm:linClrLst meth="repeat"><a:schemeClr val="lt1"/></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst meth="repeat"><a:schemeClr val="${isTrans ? "tx1" : "lt1"}"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl>`;
+  }).join("");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:colorsDef xmlns:dgm="${DGM_NS}" xmlns:a="${A_NS}" uniqueId="${uniqueId}" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="${profileOf(style3).palette === "single" ? "accent1" : "colorful"}" pri="10100"/></dgm:catLst>` + defs + "</dgm:colorsDef>";
+}
+function buildStyleXml(style3, uniqueId, labels) {
+  const { lnIdx, fillIdx, effectIdx } = profileOf(style3);
+  const defs = labels.map((label) => {
+    if (label === "parChTrans1D2")
+      return CONN_STYLE_DEF;
+    if (label === "card")
+      return CARD_STYLE_DEF;
+    const isTrans = label === "sibTrans2D1";
+    const ln = isTrans ? 0 : lnIdx;
+    const fill = isTrans ? 1 : fillIdx;
+    const effect = isTrans ? 0 : effectIdx;
+    return `<dgm:styleLbl name="${label}"><dgm:style><a:lnRef idx="${ln}"><a:scrgbClr r="0" g="0" b="0"/></a:lnRef><a:fillRef idx="${fill}"><a:scrgbClr r="0" g="0" b="0"/></a:fillRef><a:effectRef idx="${effect}"><a:scrgbClr r="0" g="0" b="0"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="${isTrans ? "tx1" : "lt1"}"/></a:fontRef></dgm:style></dgm:styleLbl>`;
+  }).join("");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:styleDef xmlns:dgm="${DGM_NS}" xmlns:a="${A_NS}" uniqueId="${uniqueId}" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="simple" pri="10100"/></dgm:catLst>` + defs + "</dgm:styleDef>";
+}
+
+// packages/core/dist/smartart/text.js
+function boxText(node3, edgeLabel2) {
+  const runs = node3.labelRuns.length > 0 ? node3.labelRuns : [{ text: node3.label }];
+  if (!edgeLabel2)
+    return runs;
+  const [first, ...rest] = runs;
+  if (first && !("break" in first) && !first.bold && !first.italic)
+    return [{ text: `${edgeLabel2} : ${first.text}` }, ...rest];
+  return [{ text: `${edgeLabel2} : ` }, ...runs];
+}
+function textLines(text2) {
+  const lines3 = [""];
+  for (const token of text2) {
+    if ("break" in token)
+      lines3.push("");
+    else {
+      const [first = "", ...rest] = token.text.split("\n");
+      lines3[lines3.length - 1] += first;
+      lines3.push(...rest);
+    }
+  }
+  return lines3;
+}
+function textColorOnFill(fill) {
+  const valid = validateHexColor(fill, "");
+  if (!valid)
+    return "lt1";
+  const n = Number.parseInt(valid, 16);
+  const luma = 0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255);
+  return luma > 160 ? "dk1" : "lt1";
+}
+function paragraphRunsXml(text2, rPrAttrs = "", color) {
+  const fill = color ? `<a:solidFill><a:schemeClr val="${color}"/></a:solidFill>` : "";
+  const rPr = (style3) => fill ? `<a:rPr lang="en-US"${rPrAttrs}${style3}>${fill}</a:rPr>` : `<a:rPr lang="en-US"${rPrAttrs}${style3}/>`;
+  return text2.map((token) => {
+    if ("break" in token)
+      return `<a:br>${rPr("")}</a:br>`;
+    const style3 = `${token.bold ? ' b="1"' : ""}${token.italic ? ' i="1"' : ""}`;
+    return token.text.split("\n").map((line2) => line2 === "" ? "" : `<a:r>${rPr(style3)}<a:t>${escapeXml(line2)}</a:t></a:r>`).join(`<a:br>${rPr("")}</a:br>`);
+  }).join("");
+}
+function pointTextXml(text2, fill) {
+  const color = validateHexColor(fill, "") ? textColorOnFill(fill) : void 0;
+  return `<dgm:t><a:bodyPr/><a:lstStyle/><a:p>${paragraphRunsXml(text2, "", color)}</a:p></dgm:t>`;
+}
+
+// packages/core/dist/smartart/drawing.js
+var DRAWING_FRAME = { cx: 5486400, cy: 3200400 };
+var CYCLE_FRAME = { cx: 5486400, cy: 4206240 };
+function cycleBoxWidth(n, frame2 = CYCLE_FRAME) {
+  let w = 0.3 * frame2.cx;
+  const radius = (width) => (frame2.cy - width) / 2;
+  while (w > 0.08 * frame2.cx && 1.7 * w > 2 * radius(w) * Math.sin(Math.PI / Math.max(3, n)))
+    w *= 0.97;
+  return w;
+}
+var DRAWING_REL_TOKEN = "SMARTART_DRAWING_REL";
+var DRAWING_EXT_LST_XML = `<dgm:extLst><a:ext uri="http://schemas.microsoft.com/office/drawing/2008/diagram"><dsp:dataModelExt xmlns:dsp="http://schemas.microsoft.com/office/drawing/2008/diagram" relId="${DRAWING_REL_TOKEN}" minVer="http://schemas.openxmlformats.org/drawingml/2006/diagram"/></a:ext></dgm:extLst>`;
+var EMU_PER_PT = 12700;
+function moderateGradient(accent) {
+  return `<a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0"><a:schemeClr val="${accent}"><a:tint val="90000"/><a:satMod val="105000"/></a:schemeClr></a:gs><a:gs pos="100000"><a:schemeClr val="${accent}"><a:tint val="65000"/><a:satMod val="140000"/></a:schemeClr></a:gs></a:gsLst><a:lin ang="16200000" scaled="0"/></a:gradFill>`;
+}
+function intenseGradient(accent) {
+  return `<a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0"><a:schemeClr val="${accent}"><a:tint val="100000"/><a:shade val="100000"/><a:satMod val="130000"/></a:schemeClr></a:gs><a:gs pos="100000"><a:schemeClr val="${accent}"><a:tint val="50000"/><a:shade val="100000"/><a:satMod val="350000"/></a:schemeClr></a:gs></a:gsLst><a:lin ang="16200000" scaled="0"/></a:gradFill>`;
+}
+var LIGHT_SHADOW = '<a:effectLst><a:outerShdw blurRad="40000" dist="20000" dir="5400000" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="38000"/></a:srgbClr></a:outerShdw></a:effectLst>';
+var SHADOW = '<a:effectLst><a:outerShdw blurRad="40000" dist="23000" dir="5400000" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="35000"/></a:srgbClr></a:outerShdw></a:effectLst>';
+function fillXml(shape2, style3) {
+  const fill = validateHexColor(shape2.fill, "");
+  if (fill)
+    return `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>`;
+  const accent = shape2.accent ?? "accent1";
+  if (shape2.tintPercent === void 0 && shape2.line === void 0 && (shape2.prst === "roundRect" || shape2.prst === "ellipse" || shape2.prst === "homePlate")) {
+    const { fillIdx } = profileOf(style3);
+    if (fillIdx === 3)
+      return intenseGradient(accent);
+    if (fillIdx === 2)
+      return moderateGradient(accent);
+  }
+  const tint2 = shape2.tintPercent === void 0 ? "" : `<a:tint val="${shape2.tintPercent * 1e3}"/>`;
+  return `<a:solidFill><a:schemeClr val="${accent}">${tint2}</a:schemeClr></a:solidFill>`;
+}
+function shapeXml(shape2, style3) {
+  const isConn = shape2.prst === "connector";
+  const isArrow = shape2.prst !== "roundRect" && shape2.prst !== "ellipse" && shape2.prst !== "homePlate";
+  const fill = validateHexColor(shape2.fill, "");
+  const profile = profileOf(style3);
+  const lineWidth = profile.lineW;
+  const line2 = isConn ? `<a:ln w="19050" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="${shape2.accent ?? "accent1"}"><a:shade val="60000"/></a:schemeClr></a:solidFill><a:prstDash val="solid"/></a:ln>` : isArrow ? "<a:ln><a:noFill/></a:ln>" : validateHexColor(shape2.line, "") ? `<a:ln w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="${validateHexColor(shape2.line, "")}"/></a:solidFill><a:prstDash val="solid"/></a:ln>` : `<a:ln w="${lineWidth}" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="lt1"/></a:solidFill><a:prstDash val="solid"/></a:ln>`;
+  const effects = isArrow || shape2.line !== void 0 ? "<a:effectLst/>" : profile.effectIdx === 2 ? SHADOW : profile.effectIdx === 1 ? LIGHT_SHADOW : "<a:effectLst/>";
+  const colour2 = textColorOnFill(fill || void 0);
+  const lnIdx = isConn ? 2 : isArrow ? 0 : profile.lnIdx;
+  const fillIdx = isConn ? 0 : isArrow ? 1 : profile.fillIdx;
+  const effectIdx = isArrow ? 0 : profile.effectIdx;
+  const styleXml = `<dsp:style><a:lnRef idx="${lnIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:lnRef><a:fillRef idx="${fillIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:fillRef><a:effectRef idx="${effectIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="${colour2}"/></a:fontRef></dsp:style>`;
+  const sz = shape2.fontSize ?? 1800;
+  const inset = Math.max(0, Math.round(sz / 100 * EMU_PER_PT * 0.15));
+  const textBody = isArrow ? '<dsp:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></dsp:txBody>' : `<dsp:txBody><a:bodyPr spcFirstLastPara="0" vert="horz" wrap="square" lIns="${inset}" tIns="${inset}" rIns="${inset}" bIns="${inset}" numCol="1" spcCol="1270" anchor="ctr" anchorCtr="0"><a:noAutofit/></a:bodyPr><a:lstStyle/><a:p><a:pPr marL="0" lvl="0" indent="0" algn="ctr"><a:lnSpc><a:spcPct val="90000"/></a:lnSpc><a:spcBef><a:spcPct val="0"/></a:spcBef><a:spcAft><a:spcPct val="35000"/></a:spcAft><a:buNone/></a:pPr>${paragraphRunsXml(shape2.text ?? [], ` sz="${sz}" kern="1200"`)}</a:p></dsp:txBody>`;
+  const rect4 = `<a:off x="${shape2.x}" y="${shape2.y}"/><a:ext cx="${shape2.cx}" cy="${shape2.cy}"/>`;
+  const geometry4 = isConn ? `<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="0" b="0"/><a:pathLst><a:path>${(shape2.path ?? []).map(([px2, py], i) => `<a:${i === 0 ? "moveTo" : "lnTo"}><a:pt x="${Math.round(px2)}" y="${Math.round(py)}"/></a:${i === 0 ? "moveTo" : "lnTo"}>`).join("")}</a:path></a:pathLst></a:custGeom>` : `<a:prstGeom prst="${shape2.geom ?? shape2.prst}"><a:avLst/></a:prstGeom>`;
+  const rot = shape2.rotation ? ` rot="${Math.round(shape2.rotation * 6e4)}"` : "";
+  return `<dsp:sp modelId="${escapeXml(shape2.modelId)}"><dsp:nvSpPr><dsp:cNvPr id="0" name=""/><dsp:cNvSpPr/></dsp:nvSpPr><dsp:spPr><a:xfrm${rot}>${rect4}</a:xfrm>${geometry4}${isConn ? "<a:noFill/>" : fillXml(shape2, style3)}${line2}${effects}</dsp:spPr>${styleXml}${textBody}<dsp:txXfrm>${rect4}</dsp:txXfrm></dsp:sp>`;
+}
+function scaleShape(shape2, scale3) {
+  const s = (v) => Math.round(v * scale3);
+  return {
+    ...shape2,
+    x: s(shape2.x),
+    y: s(shape2.y),
+    cx: s(shape2.cx),
+    cy: s(shape2.cy),
+    ...shape2.path ? { path: shape2.path.map(([px2, py]) => [px2 * scale3, py * scale3]) } : {},
+    // Word reads `sz` in whole hundredths of a point.
+    ...shape2.fontSize !== void 0 || shape2.text ? { fontSize: s(shape2.fontSize ?? 1800) } : {}
+  };
+}
+function buildDiagramDrawingXml(shapes2, style3 = "simple", scale3 = 1) {
+  const drawn = scale3 === 1 ? shapes2 : shapes2.map((shape2) => scaleShape(shape2, scale3));
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dsp:drawing xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" xmlns:dsp="http://schemas.microsoft.com/office/drawing/2008/diagram" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><dsp:spTree><dsp:nvGrpSpPr><dsp:cNvPr id="0" name=""/><dsp:cNvGrpSpPr/></dsp:nvGrpSpPr><dsp:grpSpPr/>' + drawn.map((shape2) => shapeXml(shape2, style3)).join("") + "</dsp:spTree></dsp:drawing>";
+}
+function textFits(labels, cx, cy, size2) {
+  const widthPt = cx / EMU_PER_PT;
+  const heightPt = cy / EMU_PER_PT;
+  const lineSets = labels.map(textLines);
+  const words = lineSets.flatMap((lines4) => lines4.flatMap((l) => l.split(/\s+/)));
+  const longestWord = Math.max(1, ...words.map((w) => w.length));
+  const maxLines = Math.max(3, ...lineSets.map((lines4) => lines4.length));
+  const usable = widthPt - 2 * size2 * 0.3;
+  const perLine = Math.max(1, Math.floor(usable / (size2 * 0.55)));
+  const lines3 = Math.max(1, ...lineSets.map((ls) => ls.reduce((sum, l) => sum + Math.max(1, Math.ceil(l.length / perLine)), 0)));
+  return longestWord <= perLine && lines3 <= maxLines && lines3 * size2 * 1.1 <= heightPt;
+}
+function fitFontSize(labels, cx, cy, minPt = 10) {
+  for (let size2 = 24; size2 > minPt; size2 -= 1) {
+    if (textFits(labels, cx, cy, size2))
+      return size2 * 100;
+  }
+  return minPt * 100;
+}
+var SHAPED_TEXT_SHARE = 0.65;
+var HALF_TEXT_PRESETS = /* @__PURE__ */ new Set(["diamond", "flowChartExtract", "flowChartMerge", "flowChartCollate"]);
+function fitNodeFont(nodes, cx, cy, minPt = 10) {
+  const plain2 = nodes.filter((n) => !n.geom).map((n) => n.text);
+  const half = nodes.filter((n) => n.geom && HALF_TEXT_PRESETS.has(n.geom)).map((n) => n.text);
+  const shaped = nodes.filter((n) => n.geom && !HALF_TEXT_PRESETS.has(n.geom)).map((n) => n.text);
+  return Math.min(plain2.length > 0 ? fitFontSize(plain2, cx, cy, minPt) : 2400, shaped.length > 0 ? fitFontSize(shaped, cx * SHAPED_TEXT_SHARE, cy * SHAPED_TEXT_SHARE, minPt) : 2400, half.length > 0 ? fitFontSize(half, cx * 0.5, cy * 0.5, minPt) : 2400);
+}
+function chainBoxSize(direction, n, aspect = 0.6) {
+  const { cx: FW, cy: FH } = DRAWING_FRAME;
+  if (direction === "LR" || direction === "RL") {
+    const bw = Math.min(FW / (n + 0.4 * (n - 1)), FH / aspect);
+    return { bw, bh: aspect * bw, gap: 0.4 * bw };
+  }
+  const bh = Math.min(FH / (n + 0.45 * (n - 1)), aspect * FW);
+  return { bw: bh / aspect, bh, gap: 0.45 * bh };
+}
+function chainShapes(direction, nodes, transIds, style3 = "simple", aspect = 0.6) {
+  const n = nodes.length;
+  const horizontal2 = direction === "LR" || direction === "RL";
+  const { cx: FW, cy: FH } = DRAWING_FRAME;
+  const { bw, bh, gap } = chainBoxSize(direction, n, aspect);
+  const total = n * (horizontal2 ? bw : bh) + (n - 1) * gap;
+  const start = ((horizontal2 ? FW : FH) - total) / 2;
+  const reverse = direction === "RL" || direction === "BT";
+  const font = fitNodeFont(nodes, bw, bh);
+  const shapes2 = [];
+  const along = (k) => start + k * ((horizontal2 ? bw : bh) + gap);
+  const arrowPrst = { LR: "rightArrow", RL: "leftArrow", TD: "downArrow", BT: "upArrow" }[direction];
+  nodes.forEach((node3, i) => {
+    const k = reverse ? n - 1 - i : i;
+    const pos = along(k);
+    shapes2.push({
+      modelId: node3.id,
+      x: Math.round(horizontal2 ? pos : (FW - bw) / 2),
+      y: Math.round(horizontal2 ? (FH - bh) / 2 : pos),
+      cx: Math.round(bw),
+      cy: Math.round(bh),
+      prst: "roundRect",
+      text: node3.text,
+      ...node3.geom ? { geom: node3.geom } : {},
+      fontSize: font,
+      accent: accentOf(style3, "node1", i),
+      ...node3.fill ? { fill: node3.fill } : {}
+    });
+    const trans = transIds[i];
+    if (trans !== void 0) {
+      const kt = reverse ? n - 2 - i : i;
+      const base = along(kt) + (horizontal2 ? bw : bh) + gap * 0.25;
+      const len = gap * 0.53;
+      const thick = Math.min(horizontal2 ? bh : bw, gap * 1.05) * 0.62;
+      shapes2.push({
+        modelId: trans,
+        x: Math.round(horizontal2 ? base : (FW - thick) / 2),
+        y: Math.round(horizontal2 ? (FH - thick) / 2 : base),
+        cx: Math.round(horizontal2 ? len : thick),
+        cy: Math.round(horizontal2 ? thick : len),
+        prst: arrowPrst,
+        accent: accentOf(style3, "sibTrans2D1", i),
+        tintPercent: 60
+      });
+    }
+  });
+  return shapes2;
+}
+function treeShapes(direction, root, children, style3 = "simple") {
+  const { cx: FW, cy: FH } = DRAWING_FRAME;
+  const n = children.length;
+  const horizontalFlow = direction === "LR" || direction === "RL";
+  const along = horizontalFlow ? FH : FW;
+  const cell = along / (n + 0.1 * (n - 1));
+  const gap = 0.1 * cell;
+  const rootRect = horizontalFlow ? { x: direction === "LR" ? 0 : 0.65 * FW, y: 0, cx: 0.35 * FW, cy: FH } : { x: 0, y: direction === "TD" ? 0 : 0.65 * FH, cx: FW, cy: 0.35 * FH };
+  const areaStart = horizontalFlow ? direction === "LR" ? 0.45 * FW : 0 : direction === "TD" ? 0.45 * FH : 0;
+  const areaSize = horizontalFlow ? 0.55 * FW : 0.55 * FH;
+  const shapes2 = [];
+  const rootFont = fitNodeFont([root], rootRect.cx, rootRect.cy);
+  shapes2.push({
+    modelId: root.id,
+    x: Math.round(rootRect.x),
+    y: Math.round(rootRect.y),
+    cx: Math.round(rootRect.cx),
+    cy: Math.round(rootRect.cy),
+    prst: "roundRect",
+    text: root.text,
+    ...root.geom ? { geom: root.geom } : {},
+    fontSize: rootFont,
+    accent: accentOf(style3, "node1", 0),
+    ...root.fill ? { fill: root.fill } : {}
+  });
+  const boxW = horizontalFlow ? areaSize : cell;
+  const boxH = horizontalFlow ? cell : areaSize;
+  const font = fitNodeFont(children, boxW, boxH);
+  children.forEach((child, i) => {
+    const pos = i * (cell + gap);
+    shapes2.push({
+      modelId: child.id,
+      x: Math.round(horizontalFlow ? areaStart : pos),
+      y: Math.round(horizontalFlow ? pos : areaStart),
+      cx: Math.round(boxW),
+      cy: Math.round(boxH),
+      prst: "roundRect",
+      text: child.text,
+      ...child.geom ? { geom: child.geom } : {},
+      fontSize: font,
+      accent: accentOf(style3, "node2", i),
+      ...child.fill ? { fill: child.fill } : {}
+    });
+    if (child.connId !== void 0) {
+      const rootEdge = { TD: rootRect.y + rootRect.cy, BT: rootRect.y, LR: rootRect.x + rootRect.cx, RL: rootRect.x }[direction];
+      const childEdge = { TD: areaStart, BT: areaStart + areaSize, LR: areaStart, RL: areaStart + areaSize }[direction];
+      const rootMid = horizontalFlow ? rootRect.y + rootRect.cy / 2 : rootRect.x + rootRect.cx / 2;
+      const childMid = pos + cell / 2;
+      const mainA = Math.min(rootEdge, childEdge);
+      const mainLen = Math.abs(childEdge - rootEdge);
+      const crossA = Math.min(rootMid, childMid);
+      const crossLen = Math.abs(childMid - rootMid);
+      const fromRoot = rootEdge <= childEdge ? 0 : mainLen;
+      const toChild = mainLen - fromRoot;
+      const rc = rootMid - crossA;
+      const cc = childMid - crossA;
+      const mid = mainLen / 2;
+      const along2xy = (m, c) => horizontalFlow ? [m, c] : [c, m];
+      shapes2.push({
+        modelId: child.connId,
+        x: Math.round(horizontalFlow ? mainA : crossA),
+        y: Math.round(horizontalFlow ? crossA : mainA),
+        cx: Math.round(horizontalFlow ? mainLen : crossLen),
+        cy: Math.round(horizontalFlow ? crossLen : mainLen),
+        prst: "connector",
+        path: [along2xy(fromRoot, rc), along2xy(mid, rc), along2xy(mid, cc), along2xy(toChild, cc)],
+        accent: accentOf(style3, "parChTrans1D2", 0)
+      });
+    }
+  });
+  return shapes2;
+}
+var DEEP_SIBLING_GAP = 0.3;
+var DEEP_LEVEL_GAP = 0.4;
+var DEEP_MAX_FRAME_CY = 4572e3;
+var DEEP_COLUMN_INDENT = 0.6;
+var DEEP_COMPACT_BELOW = 822960;
+var DEEP_MIN_FONT_PT = 8;
+function isColumnParent(n, root) {
+  return n !== root && n.children.length > 0 && n.children.every((c) => c.children.length === 0);
+}
+function deepSpan(n, root, compact) {
+  if (n.children.length === 0)
+    return 1;
+  if (compact && isColumnParent(n, root))
+    return 1 + DEEP_COLUMN_INDENT;
+  return Math.max(1, n.children.reduce((s, c) => s + deepSpan(c, root, compact), 0) + DEEP_SIBLING_GAP * (n.children.length - 1));
+}
+function deepTreeIsCompact(root, direction) {
+  if (direction !== "TD")
+    return false;
+  const normal = deepSpan(root, root, false);
+  return DRAWING_FRAME.cx / normal < DEEP_COMPACT_BELOW && deepSpan(root, root, true) < normal;
+}
+function deepTreeShapes(root, style3 = "simple", direction = "TD", compact = false) {
+  const FW = DRAWING_FRAME.cx;
+  const horizontal2 = direction === "LR" || direction === "RL";
+  const reversed = direction === "BT" || direction === "RL";
+  const columns = compact && direction === "TD";
+  const isColumn = (n) => columns && isColumnParent(n, root);
+  const span = (n) => deepSpan(n, root, columns);
+  const totalSpan = span(root);
+  const lastRow = (n, row) => isColumn(n) ? row + n.children.length : Math.max(row, ...n.children.map((c) => lastRow(c, row + 1)));
+  const rows = lastRow(root, 0) + 1;
+  const levels = rows + DEEP_LEVEL_GAP * (rows - 1);
+  let boxCross;
+  let boxFlow;
+  if (horizontal2) {
+    boxFlow = Math.min(FW / levels, 0.28 * FW);
+    boxCross = Math.min(0.6 * boxFlow, 822960, DEEP_MAX_FRAME_CY / totalSpan);
+  } else {
+    boxCross = Math.min(FW / totalSpan, 0.28 * FW);
+    boxFlow = Math.min(0.7 * boxCross, 822960, DEEP_MAX_FRAME_CY / levels);
+  }
+  const crossTotal = horizontal2 ? totalSpan * boxCross : FW;
+  const flowTotal = boxFlow * levels;
+  const frame2 = horizontal2 ? { cx: Math.round(flowTotal), cy: Math.round(crossTotal) } : { cx: FW, cy: Math.round(flowTotal) };
+  const originCross = (crossTotal - totalSpan * boxCross) / 2;
+  const boxW = horizontal2 ? boxFlow : boxCross;
+  const boxH = horizontal2 ? boxCross : boxFlow;
+  const toRect = (c, f, cs, fs) => {
+    const flow = reversed ? flowTotal - f - fs : f;
+    return horizontal2 ? { x: flow, y: c, cx: fs, cy: cs } : { x: c, y: flow, cx: cs, cy: fs };
+  };
+  const all = [];
+  const collect = (n) => {
+    all.push(n);
+    n.children.forEach(collect);
+  };
+  collect(root);
+  const font = fitNodeFont(all, boxW, boxH, DEEP_MIN_FONT_PT);
+  const centreOf2 = /* @__PURE__ */ new Map();
+  const centre2 = (n, start) => {
+    if (n.children.length === 0 || isColumn(n)) {
+      centreOf2.set(n, start + 0.5);
+      return;
+    }
+    let childStart = start;
+    for (const child of n.children) {
+      centre2(child, childStart);
+      childStart += span(child) + DEEP_SIBLING_GAP;
+    }
+    centreOf2.set(n, (centreOf2.get(n.children[0]) + centreOf2.get(n.children[n.children.length - 1])) / 2);
+  };
+  centre2(root, 0);
+  const shapes2 = [];
+  let nonRootCount = 0;
+  const emit = (n, level, parent) => {
+    const c = originCross + (centreOf2.get(n) - 0.5) * boxCross;
+    const f = level * boxFlow * (1 + DEEP_LEVEL_GAP);
+    const r = toRect(c, f, boxCross, boxFlow);
+    shapes2.push({
+      modelId: n.id,
+      x: Math.round(r.x),
+      y: Math.round(r.y),
+      cx: Math.round(r.cx),
+      cy: Math.round(r.cy),
+      prst: "roundRect",
+      text: n.text,
+      ...n.geom ? { geom: n.geom } : {},
+      fontSize: font,
+      accent: accentOf(style3, level === 0 ? "node1" : "node2", level === 0 ? 0 : nonRootCount++),
+      ...n.fill ? { fill: n.fill } : {}
+    });
+    const midCross = c + boxCross / 2;
+    if (parent && n.connId !== void 0) {
+      const gap = f - parent.flowEnd;
+      const low = Math.min(parent.midCross, midCross);
+      const box3 = toRect(low, parent.flowEnd, Math.abs(midCross - parent.midCross), gap);
+      const point = (dc, df) => {
+        const flow = reversed ? gap - df : df;
+        return horizontal2 ? [flow, dc] : [dc, flow];
+      };
+      shapes2.push({
+        modelId: n.connId,
+        x: Math.round(box3.x),
+        y: Math.round(box3.y),
+        cx: Math.round(box3.cx),
+        cy: Math.round(box3.cy),
+        prst: "connector",
+        path: [
+          point(parent.midCross - low, 0),
+          point(parent.midCross - low, gap / 2),
+          point(midCross - low, gap / 2),
+          point(midCross - low, gap)
+        ],
+        accent: accentOf(style3, "parChTrans1D2", 0)
+      });
+    }
+    if (isColumn(n)) {
+      const leafCross = c + DEEP_COLUMN_INDENT * boxCross;
+      n.children.forEach((leaf, k) => {
+        const lf = (level + 1 + k) * boxFlow * (1 + DEEP_LEVEL_GAP);
+        const lr = toRect(leafCross, lf, boxCross, boxFlow);
+        shapes2.push({
+          modelId: leaf.id,
+          x: Math.round(lr.x),
+          y: Math.round(lr.y),
+          cx: Math.round(lr.cx),
+          cy: Math.round(lr.cy),
+          prst: "roundRect",
+          text: leaf.text,
+          ...leaf.geom ? { geom: leaf.geom } : {},
+          fontSize: font,
+          accent: accentOf(style3, "node2", nonRootCount++),
+          ...leaf.fill ? { fill: leaf.fill } : {}
+        });
+        if (leaf.connId === void 0)
+          return;
+        const drop = lf + boxFlow / 2 - (f + boxFlow);
+        const stub = leafCross - midCross;
+        const box3 = toRect(midCross, f + boxFlow, stub, drop);
+        shapes2.push({
+          modelId: leaf.connId,
+          x: Math.round(box3.x),
+          y: Math.round(box3.y),
+          cx: Math.round(box3.cx),
+          cy: Math.round(box3.cy),
+          prst: "connector",
+          path: [
+            [0, 0],
+            [0, drop],
+            [stub, drop]
+          ],
+          accent: accentOf(style3, "parChTrans1D2", 0)
+        });
+      });
+      return;
+    }
+    for (const child of n.children)
+      emit(child, level + 1, { midCross, flowEnd: f + boxFlow });
+  };
+  emit(root, 0, void 0);
+  return { shapes: shapes2, frame: frame2 };
+}
+function cycleShapes(nodes, transIds, style3 = "simple") {
+  const frame2 = CYCLE_FRAME;
+  const n = nodes.length;
+  const w = cycleBoxWidth(n, frame2);
+  const h = 0.6 * w;
+  const radius = (frame2.cy - h) / 2;
+  const font = fitNodeFont(nodes, w, h);
+  const point = (angle, r) => ({ x: frame2.cx / 2 + r * Math.sin(angle), y: frame2.cy / 2 - r * Math.cos(angle) });
+  const shapes2 = [];
+  nodes.forEach((node3, i) => {
+    const centre2 = point(2 * Math.PI * i / n, radius);
+    shapes2.push({
+      modelId: node3.id,
+      x: Math.round(centre2.x - w / 2),
+      y: Math.round(centre2.y - h / 2),
+      cx: Math.round(w),
+      cy: Math.round(h),
+      prst: "roundRect",
+      text: node3.text,
+      ...node3.geom ? { geom: node3.geom } : {},
+      fontSize: font,
+      accent: accentOf(style3, "node1", i),
+      ...node3.fill ? { fill: node3.fill } : {}
+    });
+    const trans = transIds[i];
+    if (trans !== void 0) {
+      const mid = 2 * Math.PI * (i + 0.5) / n;
+      const c = point(mid, radius);
+      const gap = 2 * radius * Math.sin(Math.PI / n) - w;
+      const len = Math.max(0.1 * w, 0.5 * gap);
+      const thick = 0.8 * len;
+      shapes2.push({
+        modelId: trans,
+        x: Math.round(c.x - len / 2),
+        y: Math.round(c.y - thick / 2),
+        cx: Math.round(len),
+        cy: Math.round(thick),
+        prst: "rightArrow",
+        rotation: mid * 180 / Math.PI,
+        accent: accentOf(style3, "sibTrans2D1", i),
+        tintPercent: 60
+      });
+    }
+  });
+  return shapes2;
+}
+
+// packages/core/dist/smartart/node-shape.js
+var LAYOUT_SHAPES = /* @__PURE__ */ new Set(["rect", "roundRect", "stadium"]);
+function nodeGeom(node3) {
+  return LAYOUT_SHAPES.has(node3.shape) ? void 0 : PRST_BY_SHAPE[node3.shape];
+}
+function presSpPrXml(geom) {
+  return geom ? `<dgm:spPr><a:prstGeom prst="${geom}"><a:avLst/></a:prstGeom></dgm:spPr>` : "<dgm:spPr/>";
+}
+
+// packages/core/dist/smartart/chain.js
+var DGM_NS2 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+var A_NS2 = "http://schemas.openxmlformats.org/drawingml/2006/main";
+var CHAIN_LAYOUT_URN = "urn:md2nativedocx/smartart-layout/chain1";
+var CHAIN_LAYOUT_TD_URN = "urn:md2nativedocx/smartart-layout/chain1-td";
+var CHAIN_LAYOUT_BT_URN = "urn:md2nativedocx/smartart-layout/chain1-bt";
+var CHAIN_LAYOUT_RL_URN = "urn:md2nativedocx/smartart-layout/chain1-rl";
+var CHAIN_LAYOUT_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:layoutDef xmlns:dgm="${DGM_NS2}" xmlns:a="${A_NS2}" uniqueId="${CHAIN_LAYOUT_URN}"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="list" pri="1"/></dgm:catLst><dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData><dgm:layoutNode name="root"><dgm:alg type="lin"/><dgm:shape/><dgm:constrLst><dgm:constr op="equ" type="primFontSz" for="des" ptType="node" val="20"/><dgm:constr type="w" for="ch" forName="Main" refType="w"/><dgm:constr op="equ" type="h" for="ch" forName="Main"/><dgm:constr op="equ" type="w" for="ch" forName="sibTrans" refType="w" refFor="ch" refForName="Main" fact="0.4"/><dgm:constr op="equ" type="h" for="ch" forName="sibTrans"/></dgm:constrLst><dgm:forEach name="nodesForEach" axis="ch" ptType="node"><dgm:layoutNode name="Main" styleLbl="node1"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node" st="1" cnt="0"/><dgm:constrLst><dgm:constr type="h" refType="w" fact="0.6"/><dgm:constr type="lMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.15"/></dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode><dgm:forEach name="sibTransForEach" axis="followSib" ptType="sibTrans" cnt="1"><dgm:layoutNode name="sibTrans" styleLbl="sibTrans2D1"><dgm:alg type="conn"><dgm:param type="begPts" val="auto"/><dgm:param type="endPts" val="auto"/></dgm:alg><dgm:shape xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" type="conn" r:blip=""/><dgm:presOf axis="self"/><dgm:constrLst><dgm:constr type="h" refType="w" fact="0.62"/><dgm:constr type="connDist"/><dgm:constr type="begPad" refType="connDist" fact="0.25"/><dgm:constr type="endPad" refType="connDist" fact="0.22"/></dgm:constrLst></dgm:layoutNode></dgm:forEach></dgm:forEach></dgm:layoutNode></dgm:layoutDef>`;
+var CHAIN_LAYOUT_XML_TD = CHAIN_LAYOUT_XML.replace(`uniqueId="${CHAIN_LAYOUT_URN}"`, `uniqueId="${CHAIN_LAYOUT_TD_URN}"`).replace('<dgm:alg type="lin"/>', '<dgm:alg type="lin"><dgm:param type="linDir" val="fromT"/></dgm:alg>');
+var CHAIN_LAYOUT_XML_BT = CHAIN_LAYOUT_XML_TD.replace(`uniqueId="${CHAIN_LAYOUT_TD_URN}"`, `uniqueId="${CHAIN_LAYOUT_BT_URN}"`).replace('val="fromT"', 'val="fromB"');
+var CHAIN_LAYOUT_XML_RL = CHAIN_LAYOUT_XML.replace(`uniqueId="${CHAIN_LAYOUT_URN}"`, `uniqueId="${CHAIN_LAYOUT_RL_URN}"`).replace('<dgm:alg type="lin"/>', '<dgm:alg type="lin"><dgm:param type="linDir" val="fromR"/></dgm:alg>');
+var CHAIN_COLORS_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:colorsDef xmlns:dgm="${DGM_NS2}" xmlns:a="${A_NS2}" uniqueId="urn:md2nativedocx/smartart-colors/chain1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="mainScheme" pri="1"/></dgm:catLst><dgm:styleLbl name="node0"><dgm:fillClrLst><a:schemeClr val="accent1"/></dgm:fillClrLst><dgm:linClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl><dgm:styleLbl name="node1"><dgm:fillClrLst><a:schemeClr val="accent1"/></dgm:fillClrLst><dgm:linClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl><dgm:styleLbl name="sibTrans2D1"><dgm:fillClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:fillClrLst><dgm:linClrLst/><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst/><dgm:txEffectClrLst/></dgm:styleLbl></dgm:colorsDef>`;
+var CHAIN_STYLE_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:styleDef xmlns:dgm="${DGM_NS2}" xmlns:a="${A_NS2}" uniqueId="urn:md2nativedocx/smartart-quickstyle/chain1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="simple" pri="1"/></dgm:catLst><dgm:styleLbl name="node0"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dgm:style></dgm:styleLbl><dgm:styleLbl name="node1"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dgm:style></dgm:styleLbl><dgm:styleLbl name="sibTrans2D1"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="tx1"/></a:fontRef></dgm:style></dgm:styleLbl></dgm:styleDef>`;
+function orderedChainNodes(flowchart2) {
+  const byId = new Map(flowchart2.nodes.map((n) => [n.id, n]));
+  const nextId = new Map(flowchart2.edges.map((e) => [e.from, e.to]));
+  const hasIncoming = new Set(flowchart2.edges.map((e) => e.to));
+  const startNode = flowchart2.nodes.find((n) => !hasIncoming.has(n.id));
+  if (!startNode) {
+    throw new Error("orderedChainNodes: no node with in-degree 0 -- flowchart is not a valid chain");
+  }
+  const ordered = [];
+  let currentId = startNode.id;
+  while (currentId !== void 0) {
+    const node3 = byId.get(currentId);
+    if (!node3)
+      break;
+    ordered.push(node3);
+    currentId = nextId.get(currentId);
+  }
+  return ordered;
+}
+function incomingLabelByNodeId(flowchart2) {
+  const labels = /* @__PURE__ */ new Map();
+  for (const edge4 of flowchart2.edges) {
+    if (edge4.label)
+      labels.set(edge4.to, edge4.label);
+  }
+  return labels;
+}
+function buildChainDataXml(flowchart2, nodes, layoutUrn, withDrawing, style3, aspect, drawingScale = 1) {
+  const docId = "0";
+  const nodeIds = nodes.map((_, i) => String(i + 1));
+  const incomingLabel = incomingLabelByNodeId(flowchart2);
+  let nextModelId = nodes.length + 1;
+  const newModelId = () => String(nextModelId++);
+  const pRootId = newModelId();
+  const pMainIds = new Map(nodeIds.map((id) => [id, newModelId()]));
+  const sibTransIds = nodeIds.slice(0, -1).map(() => newModelId());
+  const parTransIds = sibTransIds.map(() => newModelId());
+  const pSibTransIds = sibTransIds.map(() => newModelId());
+  const contentPts = nodes.map((node3, i) => {
+    const label = incomingLabel.get(node3.id);
+    const text2 = boxText(node3, label);
+    const fill = validateHexColor(node3.fill, "");
+    const spPr = fill ? `<dgm:spPr><a:solidFill><a:srgbClr val="${fill}"/></a:solidFill></dgm:spPr>` : "<dgm:spPr/>";
+    const nodePt = `<dgm:pt modelId="${nodeIds[i]}"><dgm:prSet phldrT="[Texte]"/>${spPr}${pointTextXml(text2, fill)}</dgm:pt>`;
+    const parTransId = parTransIds[i];
+    const sibTransId = sibTransIds[i];
+    const transPts = parTransId && sibTransId ? `<dgm:pt modelId="${parTransId}" type="parTrans"><dgm:prSet/></dgm:pt><dgm:pt modelId="${sibTransId}" type="sibTrans"><dgm:prSet/></dgm:pt>` : "";
+    return nodePt + transPts;
+  }).join("");
+  const presPts = `<dgm:pt modelId="${pRootId}" type="pres"><dgm:prSet presAssocID="${docId}" presName="root" presStyleCnt="0"/><dgm:spPr/></dgm:pt>` + nodeIds.map((id, i) => `<dgm:pt modelId="${pMainIds.get(id)}" type="pres"><dgm:prSet presAssocID="${id}" presName="Main" presStyleLbl="node1" presStyleIdx="${i}" presStyleCnt="${nodeIds.length}"/>${presSpPrXml(nodeGeom(nodes[i]))}</dgm:pt>`).join("") + sibTransIds.map((id, i) => `<dgm:pt modelId="${pSibTransIds[i]}" type="pres"><dgm:prSet presAssocID="${id}" presName="sibTrans" presStyleLbl="sibTrans2D1" presStyleIdx="${i}" presStyleCnt="${sibTransIds.length}"/><dgm:spPr/></dgm:pt>`).join("");
+  const parOfCxns = nodeIds.map((id, i) => {
+    const sibTransId = sibTransIds[i];
+    const transAttrs = sibTransId ? ` parTransId="${parTransIds[i]}" sibTransId="${sibTransId}"` : "";
+    return `<dgm:cxn modelId="${newModelId()}" type="parOf" srcId="${docId}" destId="${id}" srcOrd="${i}" destOrd="0"${transAttrs}/>`;
+  }).join("");
+  const presOfCxns = `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${docId}" destId="${pRootId}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>` + nodeIds.map((id) => `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${id}" destId="${pMainIds.get(id)}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>`).join("") + sibTransIds.map((id, i) => `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${id}" destId="${pSibTransIds[i]}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>`).join("");
+  let presParOfOrd = 0;
+  const presParOfCxns = nodeIds.map((id, i) => {
+    const main = `<dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pRootId}" destId="${pMainIds.get(id)}" srcOrd="${presParOfOrd++}" destOrd="0" presId="${layoutUrn}"/>`;
+    const transition = i < sibTransIds.length ? `<dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pRootId}" destId="${pSibTransIds[i]}" srcOrd="${presParOfOrd++}" destOrd="0" presId="${layoutUrn}"/>` : "";
+    return main + transition;
+  }).join("");
+  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS2}" xmlns:a="${A_NS2}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="list" qsTypeId="urn:md2nativedocx/smartart-quickstyle/chain1" qsCatId="simple" csTypeId="urn:md2nativedocx/smartart-colors/chain1" csCatId="accent1"/></dgm:pt>` + contentPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOfCxns}${presOfCxns}${presParOfCxns}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
+  if (!withDrawing)
+    return { xml };
+  const drawingXml = buildDiagramDrawingXml(chainShapes(flowchart2.direction, nodes.map((node3, i) => {
+    const label = incomingLabel.get(node3.id);
+    const fill = validateHexColor(node3.fill, "");
+    return {
+      id: pMainIds.get(nodeIds[i]),
+      text: boxText(node3, label),
+      ...nodeGeom(node3) ? { geom: nodeGeom(node3) } : {},
+      ...fill ? { fill } : {}
+    };
+  }), pSibTransIds, style3, aspect), style3, drawingScale);
+  return { xml, drawingXml };
+}
+var CHAIN_BOX_ASPECT = 0.6;
+function chainBoxAspect(flowchart2, nodes) {
+  const incoming = incomingLabelByNodeId(flowchart2);
+  const lines3 = Math.max(1, ...nodes.map((n) => textLines(boxText(n, incoming.get(n.id))).length));
+  return lines3 < 3 ? CHAIN_BOX_ASPECT : Math.min(1.6, Math.round(lines3 * 3) / 10);
+}
+function tallChainLayout(base, aspect) {
+  const layoutUrn = `${base.layoutUrn}-h${Math.round(aspect * 100)}`;
+  const layoutXml = base.layoutXml.replace(`uniqueId="${base.layoutUrn}"`, `uniqueId="${layoutUrn}"`).replace(`<dgm:constr type="h" refType="w" fact="${CHAIN_BOX_ASPECT}"/>`, `<dgm:constr type="h" refType="w" fact="${aspect}"/>`);
+  return { layoutXml, layoutUrn };
+}
+var CHAIN_LAYOUT_BY_DIRECTION = {
+  LR: { layoutXml: CHAIN_LAYOUT_XML, layoutUrn: CHAIN_LAYOUT_URN },
+  TD: { layoutXml: CHAIN_LAYOUT_XML_TD, layoutUrn: CHAIN_LAYOUT_TD_URN },
+  BT: { layoutXml: CHAIN_LAYOUT_XML_BT, layoutUrn: CHAIN_LAYOUT_BT_URN },
+  RL: { layoutXml: CHAIN_LAYOUT_XML_RL, layoutUrn: CHAIN_LAYOUT_RL_URN }
+};
+function generateChain(flowchart2, options2 = {}) {
+  const style3 = options2.style ?? "simple";
+  const nodes = orderedChainNodes(flowchart2);
+  const aspect = chainBoxAspect(flowchart2, nodes);
+  const base = CHAIN_LAYOUT_BY_DIRECTION[flowchart2.direction];
+  const { layoutXml, layoutUrn } = aspect === CHAIN_BOX_ASPECT ? base : tallChainLayout(base, aspect);
+  const data = buildChainDataXml(flowchart2, nodes, layoutUrn, options2.drawing === true, style3, aspect, options2.drawingScale);
+  return {
+    dataXml: data.xml,
+    layoutXml,
+    colorsXml: style3 === "simple" ? CHAIN_COLORS_XML : buildColorsXml(style3, "urn:md2nativedocx/smartart-colors/chain1", ["node0", "node1", "sibTrans2D1"]),
+    styleXml: style3 === "simple" ? CHAIN_STYLE_XML : buildStyleXml(style3, "urn:md2nativedocx/smartart-quickstyle/chain1", ["node0", "node1", "sibTrans2D1"]),
+    ...data.drawingXml !== void 0 ? { drawingXml: data.drawingXml } : {}
+  };
+}
+
+// packages/core/dist/smartart/tree.js
+var DGM_NS3 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+var A_NS3 = "http://schemas.openxmlformats.org/drawingml/2006/main";
+var TREE_LAYOUT_URN = "urn:md2nativedocx/smartart-layout/tree1";
+var TREE_LAYOUT_LR_URN = "urn:md2nativedocx/smartart-layout/tree1-lr";
+var TREE_LAYOUT_BT_URN = "urn:md2nativedocx/smartart-layout/tree1-bt";
+var TREE_LAYOUT_RL_URN = "urn:md2nativedocx/smartart-layout/tree1-rl";
+var TREE_LAYOUT_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:layoutDef xmlns:dgm="${DGM_NS3}" xmlns:a="${A_NS3}" uniqueId="${TREE_LAYOUT_URN}"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="hierarchy" pri="1"/></dgm:catLst><dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData><dgm:layoutNode name="root"><dgm:alg type="composite"/><dgm:shape/><dgm:constrLst><dgm:constr op="equ" type="primFontSz" for="des" ptType="node" val="20"/><dgm:constr type="w" for="ch" forName="level1" refType="w"/><dgm:constr type="h" for="ch" forName="level1" refType="h"/><dgm:constr type="t" for="ch" forName="level1" val="0"/><dgm:constr type="l" for="ch" forName="level1" val="0"/></dgm:constrLst><dgm:forEach name="rootForEach" axis="ch" ptType="node" st="1" cnt="1"><dgm:layoutNode name="level1"><dgm:alg type="composite"/><dgm:shape/><dgm:constrLst><dgm:constr type="w" for="ch" forName="level1Main" refType="w"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h" fact="0.35"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h" fact="0.55"/><dgm:constr type="t" for="ch" forName="level1Children" refType="h" fact="0.45"/><dgm:constr type="l" for="ch" forName="level1Children" val="0"/></dgm:constrLst><dgm:layoutNode name="level1Main" styleLbl="node1"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node" st="1" cnt="0"/><dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.15"/></dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode><dgm:layoutNode name="level1Children"><dgm:alg type="lin"/><dgm:shape/><dgm:constrLst><dgm:constr type="w" for="ch" forName="level2composite" refType="w"/><dgm:constr type="h" for="ch" forName="level2composite" refType="h"/><dgm:constr op="equ" type="sp" refType="w" refFor="ch" refForName="level2composite" fact="0.1"/></dgm:constrLst><dgm:forEach name="level2ForEach" axis="ch"><dgm:forEach name="level2ConnForEach" axis="self" ptType="parTrans" cnt="1"><dgm:layoutNode name="level2Conn" styleLbl="parChTrans1D2"><dgm:alg type="conn"><dgm:param type="dim" val="1D"/><dgm:param type="endSty" val="noArr"/><dgm:param type="connRout" val="bend"/><dgm:param type="begPts" val="bCtr"/><dgm:param type="endPts" val="tCtr"/></dgm:alg><dgm:shape xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" type="conn" r:blip=""/><dgm:presOf axis="self"/><dgm:constrLst><dgm:constr type="w" val="1"/><dgm:constr type="h" val="1"/><dgm:constr type="begPad"/><dgm:constr type="endPad"/></dgm:constrLst></dgm:layoutNode></dgm:forEach><dgm:forEach name="level2NodeForEach" axis="self" ptType="node"><dgm:layoutNode name="level2composite"><dgm:alg type="composite"/><dgm:shape/><dgm:layoutNode name="level2Main" styleLbl="node2"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node" st="1" cnt="0"/><dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.15"/></dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:forEach></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutDef>`;
+var TREE_CONN_PTS = /<dgm:param type="begPts" val="\w+"\/><dgm:param type="endPts" val="\w+"\/>/;
+function withConnPts(layoutXml, beg, end) {
+  return layoutXml.replace(TREE_CONN_PTS, `<dgm:param type="begPts" val="${beg}"/><dgm:param type="endPts" val="${end}"/>`);
+}
+var TREE_LAYOUT_XML_LR = withConnPts(TREE_LAYOUT_XML, "rCtr", "lCtr").replace(`uniqueId="${TREE_LAYOUT_URN}"`, `uniqueId="${TREE_LAYOUT_LR_URN}"`).replace('<dgm:constr type="w" for="ch" forName="level1Main" refType="w"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h" fact="0.35"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h" fact="0.55"/><dgm:constr type="t" for="ch" forName="level1Children" refType="h" fact="0.45"/><dgm:constr type="l" for="ch" forName="level1Children" val="0"/>', '<dgm:constr type="w" for="ch" forName="level1Main" refType="w" fact="0.35"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w" fact="0.55"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h"/><dgm:constr type="t" for="ch" forName="level1Children" val="0"/><dgm:constr type="l" for="ch" forName="level1Children" refType="w" fact="0.45"/>').replace('<dgm:layoutNode name="level1Children"><dgm:alg type="lin"/><dgm:shape/>', '<dgm:layoutNode name="level1Children"><dgm:alg type="lin"><dgm:param type="linDir" val="fromT"/></dgm:alg><dgm:shape/>');
+var TREE_LAYOUT_XML_BT = withConnPts(TREE_LAYOUT_XML, "tCtr", "bCtr").replace(`uniqueId="${TREE_LAYOUT_URN}"`, `uniqueId="${TREE_LAYOUT_BT_URN}"`).replace('<dgm:constr type="w" for="ch" forName="level1Main" refType="w"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h" fact="0.35"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h" fact="0.55"/><dgm:constr type="t" for="ch" forName="level1Children" refType="h" fact="0.45"/><dgm:constr type="l" for="ch" forName="level1Children" val="0"/>', '<dgm:constr type="w" for="ch" forName="level1Main" refType="w"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h" fact="0.35"/><dgm:constr type="t" for="ch" forName="level1Main" refType="h" fact="0.65"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h" fact="0.55"/><dgm:constr type="t" for="ch" forName="level1Children" val="0"/><dgm:constr type="l" for="ch" forName="level1Children" val="0"/>');
+var TREE_LAYOUT_XML_RL = withConnPts(TREE_LAYOUT_XML_LR, "lCtr", "rCtr").replace(`uniqueId="${TREE_LAYOUT_LR_URN}"`, `uniqueId="${TREE_LAYOUT_RL_URN}"`).replace('<dgm:constr type="w" for="ch" forName="level1Main" refType="w" fact="0.35"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w" fact="0.55"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h"/><dgm:constr type="t" for="ch" forName="level1Children" val="0"/><dgm:constr type="l" for="ch" forName="level1Children" refType="w" fact="0.45"/>', '<dgm:constr type="w" for="ch" forName="level1Main" refType="w" fact="0.35"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" refType="w" fact="0.65"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w" fact="0.55"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h"/><dgm:constr type="t" for="ch" forName="level1Children" val="0"/><dgm:constr type="l" for="ch" forName="level1Children" val="0"/>');
+var TREE_COLORS_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:colorsDef xmlns:dgm="${DGM_NS3}" xmlns:a="${A_NS3}" uniqueId="urn:md2nativedocx/smartart-colors/tree1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="mainScheme" pri="1"/></dgm:catLst><dgm:styleLbl name="node1"><dgm:fillClrLst><a:schemeClr val="accent1"/></dgm:fillClrLst><dgm:linClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl><dgm:styleLbl name="node2"><dgm:fillClrLst><a:schemeClr val="accent1"/></dgm:fillClrLst><dgm:linClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl>` + connColorsDef("simple") + "</dgm:colorsDef>";
+var TREE_STYLE_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:styleDef xmlns:dgm="${DGM_NS3}" xmlns:a="${A_NS3}" uniqueId="urn:md2nativedocx/smartart-quickstyle/tree1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="simple" pri="1"/></dgm:catLst><dgm:styleLbl name="node1"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dgm:style></dgm:styleLbl><dgm:styleLbl name="node2"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dgm:style></dgm:styleLbl>` + CONN_STYLE_DEF + "</dgm:styleDef>";
+function rootAndChildren(flowchart2) {
+  const hasIncoming = new Set(flowchart2.edges.map((e) => e.to));
+  const root = flowchart2.nodes.find((n) => !hasIncoming.has(n.id));
+  if (!root) {
+    throw new Error("rootAndChildren: no node with in-degree 0 -- flowchart is not a valid tree");
+  }
+  const byId = new Map(flowchart2.nodes.map((n) => [n.id, n]));
+  const childIds = flowchart2.edges.filter((e) => e.from === root.id).map((e) => e.to);
+  const children = childIds.map((id) => {
+    const node3 = byId.get(id);
+    if (!node3)
+      throw new Error(`rootAndChildren: edge references unknown node "${id}"`);
+    return node3;
+  });
+  return { root, children };
+}
+function incomingLabelByNodeId2(flowchart2) {
+  const labels = /* @__PURE__ */ new Map();
+  for (const edge4 of flowchart2.edges) {
+    if (edge4.label)
+      labels.set(edge4.to, edge4.label);
+  }
+  return labels;
+}
+function spPrFor(fill) {
+  const validated = validateHexColor(fill, "");
+  return validated ? `<dgm:spPr><a:solidFill><a:srgbClr val="${validated}"/></a:solidFill></dgm:spPr>` : "<dgm:spPr/>";
+}
+function buildTreeDataXml(flowchart2, root, children, layoutUrn, withDrawing, style3, drawingScale = 1) {
+  const docId = "0";
+  const rootId = "1";
+  const childIds = children.map((_, i) => String(i + 2));
+  const incomingLabel = incomingLabelByNodeId2(flowchart2);
+  let nextModelId = children.length + 2;
+  const newModelId = () => String(nextModelId++);
+  const pRootId = newModelId();
+  const pLevel1Id = newModelId();
+  const pLevel1MainId = newModelId();
+  const pLevel1ChildrenId = newModelId();
+  const pLevel2CompositeIds = new Map(childIds.map((id) => [id, newModelId()]));
+  const pLevel2MainIds = new Map(childIds.map((id) => [id, newModelId()]));
+  const parOfIds = [newModelId(), ...childIds.map(() => newModelId())];
+  const parTransIds = parOfIds.map(() => newModelId());
+  const sibTransIds = parOfIds.map(() => newModelId());
+  const pConnIds = new Map(childIds.map((id) => [id, newModelId()]));
+  const rootPt = `<dgm:pt modelId="${rootId}"><dgm:prSet phldrT="[Texte]"/>${spPrFor(root.fill)}${pointTextXml(boxText(root), root.fill)}</dgm:pt>`;
+  const childPts = children.map((node3, i) => {
+    const label = incomingLabel.get(node3.id);
+    return `<dgm:pt modelId="${childIds[i]}"><dgm:prSet phldrT="[Texte]"/>${spPrFor(node3.fill)}${pointTextXml(boxText(node3, label), node3.fill)}</dgm:pt>`;
+  }).join("");
+  const transPts = parOfIds.map((cxnId, i) => `<dgm:pt modelId="${parTransIds[i]}" type="parTrans" cxnId="${cxnId}"><dgm:prSet/><dgm:spPr/></dgm:pt><dgm:pt modelId="${sibTransIds[i]}" type="sibTrans" cxnId="${cxnId}"><dgm:prSet/><dgm:spPr/></dgm:pt>`).join("");
+  const presPts = `<dgm:pt modelId="${pRootId}" type="pres"><dgm:prSet presAssocID="${docId}" presName="root" presStyleCnt="0"/><dgm:spPr/></dgm:pt><dgm:pt modelId="${pLevel1Id}" type="pres"><dgm:prSet presAssocID="${rootId}" presName="level1" presStyleCnt="0"/><dgm:spPr/></dgm:pt><dgm:pt modelId="${pLevel1MainId}" type="pres"><dgm:prSet presAssocID="${rootId}" presName="level1Main" presStyleLbl="node1" presStyleIdx="0" presStyleCnt="1"/>${presSpPrXml(nodeGeom(root))}</dgm:pt><dgm:pt modelId="${pLevel1ChildrenId}" type="pres"><dgm:prSet presAssocID="${rootId}" presName="level1Children" presStyleCnt="0"/><dgm:spPr/></dgm:pt>` + childIds.map((id, i) => `<dgm:pt modelId="${pConnIds.get(id)}" type="pres"><dgm:prSet presAssocID="${parTransIds[i + 1]}" presName="level2Conn" presStyleLbl="parChTrans1D2" presStyleIdx="${i}" presStyleCnt="${childIds.length}"/><dgm:spPr/></dgm:pt><dgm:pt modelId="${pLevel2CompositeIds.get(id)}" type="pres"><dgm:prSet presAssocID="${id}" presName="level2composite" presStyleCnt="0"/><dgm:spPr/></dgm:pt><dgm:pt modelId="${pLevel2MainIds.get(id)}" type="pres"><dgm:prSet presAssocID="${id}" presName="level2Main" presStyleLbl="node2" presStyleIdx="${i}" presStyleCnt="${childIds.length}"/>${presSpPrXml(nodeGeom(children[i]))}</dgm:pt>`).join("");
+  const parOfCxns = `<dgm:cxn modelId="${parOfIds[0]}" type="parOf" srcId="${docId}" destId="${rootId}" srcOrd="0" destOrd="0" parTransId="${parTransIds[0]}" sibTransId="${sibTransIds[0]}"/>` + childIds.map((id, i) => `<dgm:cxn modelId="${parOfIds[i + 1]}" type="parOf" srcId="${rootId}" destId="${id}" srcOrd="${i}" destOrd="0" parTransId="${parTransIds[i + 1]}" sibTransId="${sibTransIds[i + 1]}"/>`).join("");
+  const presOfCxns = `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${docId}" destId="${pRootId}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/><dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${rootId}" destId="${pLevel1MainId}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>` + childIds.map((id) => `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${id}" destId="${pLevel2MainIds.get(id)}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>`).join("") + childIds.map((id, i) => `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${parTransIds[i + 1]}" destId="${pConnIds.get(id)}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>`).join("");
+  const presParOfCxns = `<dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pRootId}" destId="${pLevel1Id}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/><dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pLevel1Id}" destId="${pLevel1MainId}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/><dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pLevel1Id}" destId="${pLevel1ChildrenId}" srcOrd="1" destOrd="0" presId="${layoutUrn}"/>` + childIds.map((id, i) => `<dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pLevel1ChildrenId}" destId="${pConnIds.get(id)}" srcOrd="${2 * i}" destOrd="0" presId="${layoutUrn}"/><dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pLevel1ChildrenId}" destId="${pLevel2CompositeIds.get(id)}" srcOrd="${2 * i + 1}" destOrd="0" presId="${layoutUrn}"/><dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pLevel2CompositeIds.get(id)}" destId="${pLevel2MainIds.get(id)}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>`).join("");
+  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS3}" xmlns:a="${A_NS3}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="hierarchy" qsTypeId="urn:md2nativedocx/smartart-quickstyle/tree1" qsCatId="simple" csTypeId="urn:md2nativedocx/smartart-colors/tree1" csCatId="accent1"/></dgm:pt>` + rootPt + childPts + transPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOfCxns}${presOfCxns}${presParOfCxns}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
+  if (!withDrawing)
+    return { xml };
+  const rootFill = validateHexColor(root.fill, "");
+  const drawingXml = buildDiagramDrawingXml(treeShapes(flowchart2.direction, { id: pLevel1MainId, text: boxText(root), ...rootFill ? { fill: rootFill } : {}, ...nodeGeom(root) ? { geom: nodeGeom(root) } : {} }, children.map((node3, i) => {
+    const label = incomingLabel.get(node3.id);
+    const fill = validateHexColor(node3.fill, "");
+    return {
+      id: pLevel2MainIds.get(childIds[i]),
+      connId: pConnIds.get(childIds[i]),
+      text: boxText(node3, label),
+      ...nodeGeom(node3) ? { geom: nodeGeom(node3) } : {},
+      ...fill ? { fill } : {}
+    };
+  }), style3), style3, drawingScale);
+  return { xml, drawingXml };
+}
+var TREE_LAYOUT_BY_DIRECTION = {
+  TD: { layoutXml: TREE_LAYOUT_XML, layoutUrn: TREE_LAYOUT_URN },
+  LR: { layoutXml: TREE_LAYOUT_XML_LR, layoutUrn: TREE_LAYOUT_LR_URN },
+  BT: { layoutXml: TREE_LAYOUT_XML_BT, layoutUrn: TREE_LAYOUT_BT_URN },
+  RL: { layoutXml: TREE_LAYOUT_XML_RL, layoutUrn: TREE_LAYOUT_RL_URN }
+};
+function generateTree(flowchart2, options2 = {}) {
+  const style3 = options2.style ?? "simple";
+  const { root, children } = rootAndChildren(flowchart2);
+  const { layoutXml, layoutUrn } = TREE_LAYOUT_BY_DIRECTION[flowchart2.direction];
+  const data = buildTreeDataXml(flowchart2, root, children, layoutUrn, options2.drawing === true, style3, options2.drawingScale);
+  return {
+    dataXml: data.xml,
+    layoutXml,
+    colorsXml: style3 === "simple" ? TREE_COLORS_XML : buildColorsXml(style3, "urn:md2nativedocx/smartart-colors/tree1", ["node1", "node2", "parChTrans1D2"]),
+    styleXml: style3 === "simple" ? TREE_STYLE_XML : buildStyleXml(style3, "urn:md2nativedocx/smartart-quickstyle/tree1", ["node1", "node2", "parChTrans1D2"]),
+    ...data.drawingXml !== void 0 ? { drawingXml: data.drawingXml } : {}
+  };
+}
+
+// packages/core/dist/smartart/tree-deep.js
+var DGM_NS4 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+var A_NS4 = "http://schemas.openxmlformats.org/drawingml/2006/main";
+var R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+var TREE_DEEP_LAYOUT_URN = "urn:md2nativedocx/smartart-layout/tree-deep1";
+var SHAPE = `<dgm:shape xmlns:r="${R_NS}" r:blip=""><dgm:adjLst/></dgm:shape>`;
+var BOX_MARGINS = '<dgm:constr type="primFontSz" val="65"/>' + ["t", "b", "l", "r"].map((s) => `<dgm:constr type="${s}Marg" refType="primFontSz" fact="0.3"/>`).join("");
+var BOX_RULE = '<dgm:ruleLst><dgm:rule type="primFontSz" val="5" fact="NaN" max="NaN"/></dgm:ruleLst>';
+var HIER_VARS = '<dgm:varLst><dgm:chPref val="1"/><dgm:animOne val="branch"/><dgm:animLvl val="lvl"/></dgm:varLst>';
+function boxNode(name, styleLbl) {
+  return `<dgm:layoutNode name="${name}" styleLbl="${styleLbl}"><dgm:alg type="tx"/><dgm:shape xmlns:r="${R_NS}" type="roundRect" r:blip=""><dgm:adjLst><dgm:adj idx="1" val="0.1"/></dgm:adjLst></dgm:shape><dgm:presOf axis="self"/><dgm:constrLst>${BOX_MARGINS}</dgm:constrLst>${BOX_RULE}</dgm:layoutNode>`;
+}
+var TREE_DEEP_LAYOUT_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:layoutDef xmlns:dgm="${DGM_NS4}" xmlns:a="${A_NS4}" uniqueId="${TREE_DEEP_LAYOUT_URN}"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="hierarchy" pri="1"/></dgm:catLst><dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData><dgm:layoutNode name="treeComposite"><dgm:varLst><dgm:chPref val="1"/><dgm:animOne val="branch"/><dgm:animLvl val="lvl"/><dgm:resizeHandles val="exact"/></dgm:varLst><dgm:alg type="composite"><dgm:param type="vertAlign" val="mid"/><dgm:param type="horzAlign" val="ctr"/></dgm:alg>${SHAPE}<dgm:presOf/><dgm:constrLst><dgm:constr type="l" for="ch" forName="treeFlow"/><dgm:constr type="t" for="ch" forName="treeFlow"/><dgm:constr type="r" for="ch" forName="treeFlow" refType="w"/><dgm:constr type="b" for="ch" forName="treeFlow" refType="h"/><dgm:constr type="w" for="des" forName="level1Main" refType="w"/><dgm:constr type="h" for="des" forName="level1Main" refType="w" refFor="des" refForName="level1Main" fact="0.6"/><dgm:constr type="w" for="des" forName="level2Main" refType="w" refFor="des" refForName="level1Main" op="equ"/><dgm:constr type="h" for="des" forName="level2Main" refType="h" refFor="des" refForName="level1Main" op="equ"/><dgm:constr type="sp" for="des" refType="h" refFor="des" refForName="level1Main" op="equ" fact="0.4"/><dgm:constr type="sibSp" for="des" forName="level1Children" refType="w" refFor="des" refForName="level1Main" op="equ" fact="0.3"/><dgm:constr type="sibSp" for="des" forName="levelNChildren" refType="sibSp" refFor="des" refForName="level1Children" op="equ"/></dgm:constrLst><dgm:ruleLst/><dgm:layoutNode name="treeFlow"><dgm:alg type="lin"><dgm:param type="linDir" val="fromT"/><dgm:param type="nodeVertAlign" val="t"/><dgm:param type="vertAlign" val="t"/><dgm:param type="nodeHorzAlign" val="ctr"/></dgm:alg>${SHAPE}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/><dgm:layoutNode name="treeTop">${HIER_VARS}<dgm:alg type="hierChild"><dgm:param type="linDir" val="fromL"/><dgm:param type="vertAlign" val="t"/></dgm:alg>${SHAPE}<dgm:presOf/><dgm:constrLst><dgm:constr type="primFontSz" for="des" ptType="node" op="equ"/></dgm:constrLst><dgm:ruleLst/><dgm:forEach name="rootForEach" axis="ch" ptType="node" st="1" cnt="1"><dgm:layoutNode name="level1Root"><dgm:alg type="hierRoot"/>${SHAPE}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/>` + boxNode("level1Main", "node1") + `<dgm:layoutNode name="level1Children"><dgm:alg type="hierChild"><dgm:param type="linDir" val="fromL"/></dgm:alg>${SHAPE}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/><dgm:forEach name="repeat" axis="ch"><dgm:forEach name="connForEach" axis="self" ptType="parTrans" cnt="1"><dgm:layoutNode name="levelNConn" styleLbl="parChTrans1D2"><dgm:alg type="conn"><dgm:param type="dim" val="1D"/><dgm:param type="endSty" val="noArr"/><dgm:param type="connRout" val="bend"/><dgm:param type="begPts" val="bCtr"/><dgm:param type="endPts" val="tCtr"/></dgm:alg><dgm:shape xmlns:r="${R_NS}" type="conn" r:blip=""><dgm:adjLst/></dgm:shape><dgm:presOf axis="self"/><dgm:constrLst><dgm:constr type="w" val="1"/><dgm:constr type="h" val="1"/><dgm:constr type="begPad"/><dgm:constr type="endPad"/></dgm:constrLst><dgm:ruleLst/></dgm:layoutNode></dgm:forEach><dgm:forEach name="nodeForEach" axis="self" ptType="node"><dgm:layoutNode name="levelNRoot"><dgm:alg type="hierRoot"/>${SHAPE}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/>` + boxNode("level2Main", "node2") + `<dgm:layoutNode name="levelNChildren"><dgm:alg type="hierChild"><dgm:param type="linDir" val="fromL"/></dgm:alg>${SHAPE}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/><dgm:forEach name="repeatAgain" ref="repeat"/></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:forEach></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutNode></dgm:layoutNode></dgm:layoutDef>`;
+var DEEP_DIRECTION = {
+  LR: { suffix: "-lr", hierAlign: "lCtrCh", linDir: "fromT", chAlign: "l", beg: "rCtr", end: "lCtr" },
+  BT: { suffix: "-bt", hierAlign: "bCtrCh", linDir: "fromL", chAlign: "b", beg: "tCtr", end: "bCtr" },
+  RL: { suffix: "-rl", hierAlign: "rCtrCh", linDir: "fromT", chAlign: "r", beg: "lCtr", end: "rCtr" }
+};
+function deepTreeLayout(direction) {
+  if (direction === "TD")
+    return { layoutXml: TREE_DEEP_LAYOUT_XML, layoutUrn: TREE_DEEP_LAYOUT_URN };
+  const d = DEEP_DIRECTION[direction];
+  const layoutUrn = TREE_DEEP_LAYOUT_URN + d.suffix;
+  const horizontal2 = direction !== "BT";
+  const childRow = `<dgm:alg type="hierChild"><dgm:param type="linDir" val="${d.linDir}"/><dgm:param type="chAlign" val="${d.chAlign}"/></dgm:alg>`;
+  const layoutXml = TREE_DEEP_LAYOUT_XML.replace(`uniqueId="${TREE_DEEP_LAYOUT_URN}"`, `uniqueId="${layoutUrn}"`).split('<dgm:alg type="hierRoot"/>').join(`<dgm:alg type="hierRoot"><dgm:param type="hierAlign" val="${d.hierAlign}"/></dgm:alg>`).split('<dgm:alg type="hierChild"><dgm:param type="linDir" val="fromL"/></dgm:alg>').join(childRow).replace('<dgm:alg type="hierChild"><dgm:param type="linDir" val="fromL"/><dgm:param type="vertAlign" val="t"/></dgm:alg>', childRow).replace('<dgm:param type="begPts" val="bCtr"/><dgm:param type="endPts" val="tCtr"/>', `<dgm:param type="begPts" val="${d.beg}"/><dgm:param type="endPts" val="${d.end}"/>`).replace('<dgm:constr type="sp" for="des" refType="h" refFor="des" refForName="level1Main" op="equ" fact="0.4"/>', horizontal2 ? '<dgm:constr type="sp" for="des" refType="w" refFor="des" refForName="level1Main" op="equ" fact="0.4"/>' : '<dgm:constr type="sp" for="des" refType="h" refFor="des" refForName="level1Main" op="equ" fact="0.4"/>');
+  return { layoutXml, layoutUrn };
+}
+var TREE_DEEP_COMPACT_LAYOUT_URN = `${TREE_DEEP_LAYOUT_URN}-compact`;
+var ALL_CHILDREN_LEAVES = 'axis="des" func="maxDepth" op="lte" val="1"';
+var CONN_PARAMS = '<dgm:param type="dim" val="1D"/><dgm:param type="endSty" val="noArr"/><dgm:param type="connRout" val="bend"/>';
+var TREE_DEEP_COMPACT_LAYOUT_XML = TREE_DEEP_LAYOUT_XML.replace(`uniqueId="${TREE_DEEP_LAYOUT_URN}"`, `uniqueId="${TREE_DEEP_COMPACT_LAYOUT_URN}"`).replace(`<dgm:layoutNode name="levelNRoot"><dgm:alg type="hierRoot"/>${SHAPE}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/>`, `<dgm:layoutNode name="levelNRoot"><dgm:choose name="rootChoose"><dgm:if name="rootOfColumn" ${ALL_CHILDREN_LEAVES}><dgm:alg type="hierRoot"><dgm:param type="hierAlign" val="tL"/></dgm:alg><dgm:constrLst><dgm:constr type="alignOff" val="${DEEP_COLUMN_INDENT}"/></dgm:constrLst></dgm:if><dgm:else name="rootOfRow"><dgm:alg type="hierRoot"/></dgm:else></dgm:choose>${SHAPE}<dgm:presOf/><dgm:ruleLst/>`).replace('<dgm:layoutNode name="levelNChildren"><dgm:alg type="hierChild"><dgm:param type="linDir" val="fromL"/></dgm:alg>', `<dgm:layoutNode name="levelNChildren"><dgm:choose name="childrenChoose"><dgm:if name="childrenColumn" ${ALL_CHILDREN_LEAVES}><dgm:alg type="hierChild"><dgm:param type="chAlign" val="l"/><dgm:param type="linDir" val="fromT"/></dgm:alg></dgm:if><dgm:else name="childrenRow"><dgm:alg type="hierChild"><dgm:param type="linDir" val="fromL"/></dgm:alg></dgm:else></dgm:choose>`).replace(`<dgm:alg type="conn">${CONN_PARAMS}<dgm:param type="begPts" val="bCtr"/><dgm:param type="endPts" val="tCtr"/></dgm:alg>`, `<dgm:choose name="connChoose"><dgm:if name="connIntoColumn" axis="par des" func="maxDepth" op="lte" val="1"><dgm:alg type="conn">${CONN_PARAMS}<dgm:param type="begPts" val="bCtr"/><dgm:param type="endPts" val="midL"/></dgm:alg></dgm:if><dgm:else name="connIntoRow"><dgm:alg type="conn">${CONN_PARAMS}<dgm:param type="begPts" val="bCtr"/><dgm:param type="endPts" val="tCtr"/></dgm:alg></dgm:else></dgm:choose>`);
+function spPrFor2(fill) {
+  const validated = validateHexColor(fill, "");
+  return validated ? `<dgm:spPr><a:solidFill><a:srgbClr val="${validated}"/></a:solidFill></dgm:spPr>` : "<dgm:spPr/>";
+}
+function generateDeepTree(flowchart2, options2 = {}) {
+  const style3 = options2.style ?? "simple";
+  const hasIncoming = new Set(flowchart2.edges.map((e) => e.to));
+  const rootNode = flowchart2.nodes.find((n) => !hasIncoming.has(n.id));
+  if (!rootNode)
+    throw new Error("generateDeepTree: no node with in-degree 0 -- flowchart is not a valid tree");
+  const byId = new Map(flowchart2.nodes.map((n) => [n.id, n]));
+  const incomingLabel = /* @__PURE__ */ new Map();
+  for (const edge4 of flowchart2.edges)
+    if (edge4.label)
+      incomingLabel.set(edge4.to, edge4.label);
+  let next = 0;
+  const newId = () => String(next++);
+  const docId = newId();
+  const seen = /* @__PURE__ */ new Set();
+  const build = (n) => {
+    seen.add(n.id);
+    const label = incomingLabel.get(n.id);
+    const childNodes = flowchart2.edges.filter((e) => e.from === n.id).map((e) => byId.get(e.to)).filter((c) => c !== void 0 && !seen.has(c.id));
+    const pt2 = newId();
+    const model = {
+      id: "",
+      // box presentation point, assigned in the second pass
+      text: boxText(n, label),
+      ...nodeGeom(n) ? { geom: nodeGeom(n) } : {},
+      ...n.fill ? { fill: n.fill } : {},
+      pt: pt2,
+      pRoot: "",
+      pChildren: "",
+      parOf: "",
+      parTrans: "",
+      sibTrans: "",
+      children: childNodes.map(build)
+    };
+    return model;
+  };
+  const root = build(rootNode);
+  const compact = deepTreeIsCompact(root, flowchart2.direction);
+  const { layoutXml, layoutUrn } = compact ? { layoutXml: TREE_DEEP_COMPACT_LAYOUT_XML, layoutUrn: TREE_DEEP_COMPACT_LAYOUT_URN } : deepTreeLayout(flowchart2.direction);
+  const preorder = [];
+  const visit = (n) => {
+    preorder.push(n);
+    n.children.forEach(visit);
+  };
+  visit(root);
+  const pDocComposite = newId();
+  const pDocFlow = newId();
+  const pDocTop = newId();
+  for (const n of preorder) {
+    n.parOf = newId();
+    n.parTrans = newId();
+    n.sibTrans = newId();
+    n.pRoot = newId();
+    n.id = newId();
+    n.pChildren = newId();
+    if (n !== root)
+      n.connId = newId();
+  }
+  const nonRootCount = preorder.length - 1;
+  const contentPts = preorder.map((n) => `<dgm:pt modelId="${n.pt}"><dgm:prSet phldrT="[Texte]"/>${spPrFor2(n.fill)}${pointTextXml(n.text, n.fill)}</dgm:pt><dgm:pt modelId="${n.parTrans}" type="parTrans" cxnId="${n.parOf}"><dgm:prSet/><dgm:spPr/></dgm:pt><dgm:pt modelId="${n.sibTrans}" type="sibTrans" cxnId="${n.parOf}"><dgm:prSet/><dgm:spPr/></dgm:pt>`).join("");
+  let styleIdx = 0;
+  const presPts = `<dgm:pt modelId="${pDocComposite}" type="pres"><dgm:prSet presAssocID="${docId}" presName="treeComposite" presStyleCnt="0"/><dgm:spPr/></dgm:pt><dgm:pt modelId="${pDocFlow}" type="pres"><dgm:prSet presAssocID="${docId}" presName="treeFlow" presStyleCnt="0"/><dgm:spPr/></dgm:pt><dgm:pt modelId="${pDocTop}" type="pres"><dgm:prSet presAssocID="${docId}" presName="treeTop" presStyleCnt="0"/><dgm:spPr/></dgm:pt>` + preorder.map((n) => {
+    const isRoot = n === root;
+    const idx = isRoot ? 0 : styleIdx++;
+    const conn = isRoot ? "" : `<dgm:pt modelId="${n.connId}" type="pres"><dgm:prSet presAssocID="${n.parTrans}" presName="levelNConn" presStyleLbl="parChTrans1D2" presStyleIdx="${idx}" presStyleCnt="${nonRootCount}"/><dgm:spPr/></dgm:pt>`;
+    return conn + `<dgm:pt modelId="${n.pRoot}" type="pres"><dgm:prSet presAssocID="${n.pt}" presName="${isRoot ? "level1Root" : "levelNRoot"}" presStyleCnt="0"/><dgm:spPr/></dgm:pt><dgm:pt modelId="${n.id}" type="pres"><dgm:prSet presAssocID="${n.pt}" presName="${isRoot ? "level1Main" : "level2Main"}" presStyleLbl="${isRoot ? "node1" : "node2"}" presStyleIdx="${idx}" presStyleCnt="${isRoot ? 1 : nonRootCount}"/>${presSpPrXml(n.geom)}</dgm:pt><dgm:pt modelId="${n.pChildren}" type="pres"><dgm:prSet presAssocID="${n.pt}" presName="${isRoot ? "level1Children" : "levelNChildren"}" presStyleCnt="0"/><dgm:spPr/></dgm:pt>`;
+  }).join("");
+  const parOfCxns = [`<dgm:cxn modelId="${root.parOf}" type="parOf" srcId="${docId}" destId="${root.pt}" srcOrd="0" destOrd="0" parTransId="${root.parTrans}" sibTransId="${root.sibTrans}"/>`];
+  for (const n of preorder)
+    n.children.forEach((c, i) => parOfCxns.push(`<dgm:cxn modelId="${c.parOf}" type="parOf" srcId="${n.pt}" destId="${c.pt}" srcOrd="${i}" destOrd="0" parTransId="${c.parTrans}" sibTransId="${c.sibTrans}"/>`));
+  const cxn = (type, src, dest, srcOrd) => `<dgm:cxn modelId="${newId()}" type="${type}" srcId="${src}" destId="${dest}" srcOrd="${srcOrd}" destOrd="0" presId="${layoutUrn}"/>`;
+  const presOfCxns = [cxn("presOf", docId, pDocComposite, 0)];
+  const presParOfCxns = [cxn("presParOf", pDocComposite, pDocFlow, 0), cxn("presParOf", pDocFlow, pDocTop, 0), cxn("presParOf", pDocTop, root.pRoot, 0)];
+  for (const n of preorder) {
+    presOfCxns.push(cxn("presOf", n.pt, n.id, 0));
+    if (n !== root)
+      presOfCxns.push(cxn("presOf", n.parTrans, n.connId, 0));
+    presParOfCxns.push(cxn("presParOf", n.pRoot, n.id, 0), cxn("presParOf", n.pRoot, n.pChildren, 1));
+    n.children.forEach((c, i) => {
+      presParOfCxns.push(cxn("presParOf", n.pChildren, c.connId, 2 * i), cxn("presParOf", n.pChildren, c.pRoot, 2 * i + 1));
+    });
+  }
+  const withDrawing = options2.drawing === true;
+  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS4}" xmlns:a="${A_NS4}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="hierarchy" qsTypeId="urn:md2nativedocx/smartart-quickstyle/tree1" qsCatId="simple" csTypeId="urn:md2nativedocx/smartart-colors/tree1" csCatId="accent1"/></dgm:pt>` + contentPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOfCxns.join("")}${presOfCxns.join("")}${presParOfCxns.join("")}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
+  const { shapes: shapes2, frame: frame2 } = deepTreeShapes(root, style3, flowchart2.direction, compact);
+  return {
+    dataXml: xml,
+    layoutXml,
+    colorsXml: style3 === "simple" ? TREE_COLORS_XML : buildColorsXml(style3, "urn:md2nativedocx/smartart-colors/tree1", ["node1", "node2", "parChTrans1D2"]),
+    styleXml: style3 === "simple" ? TREE_STYLE_XML : buildStyleXml(style3, "urn:md2nativedocx/smartart-quickstyle/tree1", ["node1", "node2", "parChTrans1D2"]),
+    ...withDrawing ? { drawingXml: buildDiagramDrawingXml(shapes2, style3, options2.drawingScale) } : {},
+    frame: frame2
+  };
+}
+
+// packages/core/dist/smartart/cycle.js
+var DGM_NS5 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+var A_NS5 = "http://schemas.openxmlformats.org/drawingml/2006/main";
+var CYCLE_LAYOUT_URN = "urn:md2nativedocx/smartart-layout/cycle1";
+function cycleLayoutUrn(n) {
+  return `${CYCLE_LAYOUT_URN}-n${n}`;
+}
+function cycleLayoutXml(n) {
+  const widthFact = (cycleBoxWidth(n) / CYCLE_FRAME.cx).toFixed(4);
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:layoutDef xmlns:dgm="${DGM_NS5}" xmlns:a="${A_NS5}" uniqueId="${cycleLayoutUrn(n)}"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="cycle" pri="1"/></dgm:catLst><dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData><dgm:layoutNode name="root"><dgm:alg type="cycle"><dgm:param type="stAng" val="0"/></dgm:alg><dgm:shape/><dgm:constrLst><dgm:constr op="equ" type="primFontSz" for="des" ptType="node" val="20"/><dgm:constr type="w" for="ch" forName="Main" refType="w" fact="${widthFact}"/><dgm:constr op="equ" type="h" for="ch" forName="Main"/><dgm:constr op="equ" type="w" for="ch" forName="sibTrans" refType="w" refFor="ch" refForName="Main" fact="0.4"/><dgm:constr op="equ" type="h" for="ch" forName="sibTrans"/></dgm:constrLst><dgm:forEach name="nodesForEach" axis="ch" ptType="node"><dgm:layoutNode name="Main" styleLbl="node1"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node" st="1" cnt="0"/><dgm:constrLst><dgm:constr type="h" refType="w" fact="0.6"/><dgm:constr type="lMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.15"/></dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode><dgm:forEach name="sibTransForEach" axis="followSib" ptType="sibTrans" hideLastTrans="0" cnt="1"><dgm:layoutNode name="sibTrans" styleLbl="sibTrans2D1"><dgm:alg type="conn"><dgm:param type="begPts" val="auto"/><dgm:param type="endPts" val="auto"/></dgm:alg><dgm:shape xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" type="conn" r:blip=""/><dgm:presOf axis="self"/><dgm:constrLst><dgm:constr type="h" refType="w" fact="0.62"/><dgm:constr type="connDist"/><dgm:constr type="begPad" refType="connDist" fact="0.25"/><dgm:constr type="endPad" refType="connDist" fact="0.22"/></dgm:constrLst></dgm:layoutNode></dgm:forEach></dgm:forEach></dgm:layoutNode></dgm:layoutDef>`;
+}
+var CYCLE_LAYOUT_XML = cycleLayoutXml(4);
+var CYCLE_COLORS_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:colorsDef xmlns:dgm="${DGM_NS5}" xmlns:a="${A_NS5}" uniqueId="urn:md2nativedocx/smartart-colors/cycle1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="mainScheme" pri="1"/></dgm:catLst><dgm:styleLbl name="node1"><dgm:fillClrLst><a:schemeClr val="accent1"/></dgm:fillClrLst><dgm:linClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl><dgm:styleLbl name="sibTrans2D1"><dgm:fillClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:fillClrLst><dgm:linClrLst/><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst/><dgm:txEffectClrLst/></dgm:styleLbl></dgm:colorsDef>`;
+var CYCLE_STYLE_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:styleDef xmlns:dgm="${DGM_NS5}" xmlns:a="${A_NS5}" uniqueId="urn:md2nativedocx/smartart-quickstyle/cycle1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="simple" pri="1"/></dgm:catLst><dgm:styleLbl name="node1"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dgm:style></dgm:styleLbl><dgm:styleLbl name="sibTrans2D1"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="tx1"/></a:fontRef></dgm:style></dgm:styleLbl></dgm:styleDef>`;
+function orderedCycleNodes(flowchart2) {
+  const byId = new Map(flowchart2.nodes.map((n) => [n.id, n]));
+  const nextId = new Map(flowchart2.edges.map((e) => [e.from, e.to]));
+  const startNode = flowchart2.nodes[0];
+  if (!startNode) {
+    throw new Error("orderedCycleNodes: flowchart has no nodes -- not a valid cycle");
+  }
+  const ordered = [];
+  let currentId = startNode.id;
+  while (currentId !== void 0) {
+    const node3 = byId.get(currentId);
+    if (!node3)
+      break;
+    ordered.push(node3);
+    const next = nextId.get(currentId);
+    currentId = next === startNode.id ? void 0 : next;
+  }
+  return ordered;
+}
+function incomingLabelByNodeId3(flowchart2) {
+  const labels = /* @__PURE__ */ new Map();
+  for (const edge4 of flowchart2.edges) {
+    if (edge4.label)
+      labels.set(edge4.to, edge4.label);
+  }
+  return labels;
+}
+function buildCycleDataXml(flowchart2, nodes, withDrawing, style3, drawingScale = 1) {
+  const docId = "0";
+  const layoutUrn = cycleLayoutUrn(nodes.length);
+  const nodeIds = nodes.map((_, i) => String(i + 1));
+  const incomingLabel = incomingLabelByNodeId3(flowchart2);
+  let nextModelId = nodes.length + 1;
+  const newModelId = () => String(nextModelId++);
+  const pRootId = newModelId();
+  const pMainIds = new Map(nodeIds.map((id) => [id, newModelId()]));
+  const sibTransIds = nodeIds.map(() => newModelId());
+  const parTransIds = nodeIds.map(() => newModelId());
+  const pSibTransIds = nodeIds.map(() => newModelId());
+  const contentPts = nodes.map((node3, i) => {
+    const label = incomingLabel.get(node3.id);
+    const text2 = boxText(node3, label);
+    const fill = validateHexColor(node3.fill, "");
+    const spPr = fill ? `<dgm:spPr><a:solidFill><a:srgbClr val="${fill}"/></a:solidFill></dgm:spPr>` : "<dgm:spPr/>";
+    return `<dgm:pt modelId="${nodeIds[i]}"><dgm:prSet phldrT="[Texte]"/>${spPr}${pointTextXml(text2, fill)}</dgm:pt><dgm:pt modelId="${parTransIds[i]}" type="parTrans"><dgm:prSet/></dgm:pt><dgm:pt modelId="${sibTransIds[i]}" type="sibTrans"><dgm:prSet/></dgm:pt>`;
+  }).join("");
+  const presPts = `<dgm:pt modelId="${pRootId}" type="pres"><dgm:prSet presAssocID="${docId}" presName="root" presStyleCnt="0"/><dgm:spPr/></dgm:pt>` + nodeIds.map((id, i) => `<dgm:pt modelId="${pMainIds.get(id)}" type="pres"><dgm:prSet presAssocID="${id}" presName="Main" presStyleLbl="node1" presStyleIdx="${i}" presStyleCnt="${nodeIds.length}"/>${presSpPrXml(nodeGeom(nodes[i]))}</dgm:pt>`).join("") + sibTransIds.map((id, i) => `<dgm:pt modelId="${pSibTransIds[i]}" type="pres"><dgm:prSet presAssocID="${id}" presName="sibTrans" presStyleLbl="sibTrans2D1" presStyleIdx="${i}" presStyleCnt="${sibTransIds.length}"/><dgm:spPr/></dgm:pt>`).join("");
+  const parOfCxns = nodeIds.map((id, i) => `<dgm:cxn modelId="${newModelId()}" type="parOf" srcId="${docId}" destId="${id}" srcOrd="${i}" destOrd="0" parTransId="${parTransIds[i]}" sibTransId="${sibTransIds[i]}"/>`).join("");
+  const presOfCxns = `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${docId}" destId="${pRootId}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>` + nodeIds.map((id) => `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${id}" destId="${pMainIds.get(id)}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>`).join("") + sibTransIds.map((id, i) => `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${id}" destId="${pSibTransIds[i]}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>`).join("");
+  const presParOfCxns = nodeIds.map((id, i) => `<dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pRootId}" destId="${pMainIds.get(id)}" srcOrd="${2 * i}" destOrd="0" presId="${layoutUrn}"/><dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pRootId}" destId="${pSibTransIds[i]}" srcOrd="${2 * i + 1}" destOrd="0" presId="${layoutUrn}"/>`).join("");
+  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS5}" xmlns:a="${A_NS5}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="cycle" qsTypeId="urn:md2nativedocx/smartart-quickstyle/cycle1" qsCatId="simple" csTypeId="urn:md2nativedocx/smartart-colors/cycle1" csCatId="accent1"/></dgm:pt>` + contentPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOfCxns}${presOfCxns}${presParOfCxns}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
+  if (!withDrawing)
+    return { xml };
+  const drawingXml = buildDiagramDrawingXml(cycleShapes(nodes.map((node3, i) => {
+    const label = incomingLabel.get(node3.id);
+    const fill = validateHexColor(node3.fill, "");
+    return {
+      id: pMainIds.get(nodeIds[i]),
+      text: boxText(node3, label),
+      ...nodeGeom(node3) ? { geom: nodeGeom(node3) } : {},
+      ...fill ? { fill } : {}
+    };
+  }), pSibTransIds, style3), style3, drawingScale);
+  return { xml, drawingXml };
+}
+function generateCycle(flowchart2, options2 = {}) {
+  const style3 = options2.style ?? "simple";
+  const nodes = orderedCycleNodes(flowchart2);
+  const data = buildCycleDataXml(flowchart2, nodes, options2.drawing === true, style3, options2.drawingScale);
+  return {
+    dataXml: data.xml,
+    layoutXml: cycleLayoutXml(nodes.length),
+    frame: CYCLE_FRAME,
+    colorsXml: style3 === "simple" ? CYCLE_COLORS_XML : buildColorsXml(style3, "urn:md2nativedocx/smartart-colors/cycle1", ["node1", "sibTrans2D1"]),
+    styleXml: style3 === "simple" ? CYCLE_STYLE_XML : buildStyleXml(style3, "urn:md2nativedocx/smartart-quickstyle/cycle1", ["node1", "sibTrans2D1"]),
+    ...data.drawingXml !== void 0 ? { drawingXml: data.drawingXml } : {}
+  };
+}
+
+// packages/core/dist/smartart/dispatch.js
+function generateSmartArt(flowchart2, options2 = {}) {
+  const classification = classifyTopology(flowchart2);
+  if (!classification.eligible)
+    return null;
+  switch (classification.layout) {
+    case "chain":
+      return { layout: "chain", ...generateChain(flowchart2, options2) };
+    case "tree":
+      return {
+        layout: "tree",
+        ...flowchartTreeDepth(flowchart2) > 2 ? generateDeepTree(flowchart2, options2) : generateTree(flowchart2, options2)
+      };
+    case "cycle":
+      return { layout: "cycle", ...generateCycle(flowchart2, options2) };
+  }
+}
+
+// packages/core/dist/smartart/embed.js
+var WP_NS = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
+var A_NS6 = "http://schemas.openxmlformats.org/drawingml/2006/main";
+var R_NS2 = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+var DGM_NS6 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+var DIAGRAM_GRAPHIC_URI = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+var DEFAULT_WIDTH_EMU = 5486400;
+var DEFAULT_HEIGHT_EMU = 3200400;
+function buildSmartArtDrawingXml(relIds, options2 = {}) {
+  const cx = options2.widthEmu ?? DEFAULT_WIDTH_EMU;
+  const cy = options2.heightEmu ?? DEFAULT_HEIGHT_EMU;
+  const name = options2.name ?? "SmartArt Diagram";
   return [
     '<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">',
-    "  <w:pPr>",
-    '    <w:spacing w:before="0" w:after="120"/>',
-    "  </w:pPr>",
     "  <w:r>",
-    "    <w:rPr>",
-    "      <w:i/>",
-    '      <w:color w:val="808080"/>',
-    '      <w:sz w:val="18"/>',
-    "    </w:rPr>",
-    `    <w:t xml:space="preserve">${escapedMessage}</w:t>`,
+    "    <w:drawing>",
+    `      <wp:inline xmlns:wp="${WP_NS}" distT="0" distB="0" distL="0" distR="0">`,
+    `        <wp:extent cx="${cx}" cy="${cy}"/>`,
+    '        <wp:effectExtent l="0" t="0" r="0" b="0"/>',
+    `        <wp:docPr id="1" name="${name}"/>`,
+    "        <wp:cNvGraphicFramePr/>",
+    `        <a:graphic xmlns:a="${A_NS6}">`,
+    `          <a:graphicData uri="${DIAGRAM_GRAPHIC_URI}">`,
+    `            <dgm:relIds xmlns:dgm="${DGM_NS6}" xmlns:r="${R_NS2}" r:dm="${relIds.dm}" r:lo="${relIds.lo}" r:qs="${relIds.qs}" r:cs="${relIds.cs}"/>`,
+    "          </a:graphicData>",
+    "        </a:graphic>",
+    "      </wp:inline>",
+    "    </w:drawing>",
     "  </w:r>",
     "</w:p>"
   ].join("\n");
+}
+function smartArtFallbackMessage(classification) {
+  const { reason, at } = classification;
+  switch (reason) {
+    case "merge-after-branch":
+      return `Native shapes used (merge detected between ${formatAt(at)} \u2014 not supported by SmartArt export).`;
+    case "subgraph":
+      return "Native shapes used (subgraph detected \u2014 not supported by SmartArt export).";
+    case "self-loop":
+      return `Native shapes used (self-loop detected at ${formatAt(at)} \u2014 not supported by SmartArt export).`;
+    case "disconnected":
+      return "Native shapes used (diagram has multiple disconnected parts \u2014 not supported by SmartArt export).";
+    case "tree-too-deep":
+      return `Native shapes used (hierarchy under ${formatAt(at)} is deeper than SmartArt export supports (at most 10 levels)).`;
+    case "irregular-topology":
+      return "Native shapes used (diagram shape not recognized by SmartArt export).";
+  }
+}
+function formatAt(at) {
+  const quoted = at.map((id) => `"${id}"`);
+  if (quoted.length === 0)
+    return "";
+  if (quoted.length === 1)
+    return quoted[0];
+  return `${quoted.slice(0, -1).join(", ")} and ${quoted[quoted.length - 1]}`;
+}
+
+// packages/core/dist/diagrams/tree-view/implicit-root.js
+var IMPLICIT_ROOT_LABEL = "/";
+function withImplicitRoot(diagram) {
+  const root = { label: IMPLICIT_ROOT_LABEL, isDirectory: true, highlighted: false, depth: 0, parent: -1 };
+  return [root, ...diagram.nodes.map((n) => ({ ...n, depth: n.depth + 1, parent: n.parent + 1 }))];
+}
+
+// packages/core/dist/smartart/from-tree.js
+function node(id, label, fill, labelRuns = [{ text: label }]) {
+  return { id, label, labelRuns, shape: "roundRect", ...fill ? { fill } : {} };
+}
+function edge(from, to) {
+  return { from, to, type: "line", label: null, labelRuns: null };
+}
+function mindmapToFlowchart(chart) {
+  if (!chart.root)
+    return null;
+  const nodes = [];
+  const edges = [];
+  const walk = (n, parent) => {
+    const id = `m${nodes.length}`;
+    nodes.push(node(id, n.label, void 0, n.labelRuns));
+    if (parent !== void 0)
+      edges.push(edge(parent, id));
+    for (const child of n.children)
+      walk(child, id);
+  };
+  walk(chart.root, void 0);
+  return { direction: "LR", nodes, edges, subgraphs: [] };
+}
+function treeViewToFlowchart(diagram) {
+  if (diagram.nodes.length === 0)
+    return null;
+  const rows = withImplicitRoot(diagram);
+  const nodes = rows.map((n, i) => {
+    const runs = [{ text: n.label, ...n.isDirectory ? { bold: true } : {} }];
+    if (n.description)
+      runs.push({ text: ` \u2014 ${n.description}`, italic: true });
+    const label = n.description ? `${n.label} \u2014 ${n.description}` : n.label;
+    return node(`t${i}`, label, n.highlighted ? "FFF2CC" : void 0, runs);
+  });
+  const edges = rows.flatMap((n, i) => n.parent >= 0 ? [edge(`t${n.parent}`, `t${i}`)] : []);
+  return { direction: "TD", nodes, edges, subgraphs: [] };
+}
+function treeSmartArt(flowchart2, options2) {
+  if (!flowchart2 || flowchart2.nodes.length < 2)
+    return null;
+  const depth = flowchartTreeDepth(flowchart2);
+  if (depth < 2 || depth > MAX_TREE_DEPTH)
+    return null;
+  return { layout: "tree", ...depth > 2 ? generateDeepTree(flowchart2, options2) : generateTree(flowchart2, options2) };
+}
+function generateMindmapSmartArt(chart, options2 = {}) {
+  return treeSmartArt(mindmapToFlowchart(chart), options2);
+}
+function generateTreeViewSmartArt(diagram, options2 = {}) {
+  return treeSmartArt(treeViewToFlowchart(diagram), options2);
+}
+
+// packages/core/dist/smartart/timeline.js
+var DGM_NS7 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+var A_NS7 = "http://schemas.openxmlformats.org/drawingml/2006/main";
+var TIMELINE_LAYOUT_URN_PREFIX = "urn:md2nativedocx/smartart-layout/timeline1";
+var COLORS_URN = "urn:md2nativedocx/smartart-colors/timeline1";
+var STYLE_URN = "urn:md2nativedocx/smartart-quickstyle/timeline1";
+var LABELS = ["node1", "sibTrans2D1"];
+var FRAME_CX = 5486400;
+var AXIS_H = 0.08;
+var DOT = 0.12;
+var BOX_H = 0.4;
+var EMU_PER_PT2 = 12700;
+function overhang(n) {
+  return n >= 3 ? 1.8 : 1;
+}
+function bandFraction(n) {
+  return 1 / (1 + (overhang(n) - 1) / n);
+}
+function periodText(label, events) {
+  const tokens = [];
+  label.split("\n").forEach((line2, i) => {
+    if (i > 0)
+      tokens.push({ break: true });
+    tokens.push({ text: line2, bold: true });
+  });
+  for (const event of events) {
+    for (const line2 of event.split("\n"))
+      tokens.push({ break: true }, { text: line2 });
+  }
+  return tokens;
+}
+function frameHeight(lines3) {
+  const boxPt = lines3 * 14 * 1.25 + 16;
+  return Math.round(Math.min(3.5 * 914400, Math.max(1.25 * 914400, boxPt / BOX_H * EMU_PER_PT2)));
+}
+function timelineLayoutXml(n) {
+  const band = bandFraction(n);
+  const inset = (1 - band) / 2;
+  const box3 = overhang(n);
+  const boxConstr = (top) => `<dgm:constrLst><dgm:constr type="w" for="ch" forName="dot" refType="h" fact="${DOT}"/><dgm:constr type="h" for="ch" forName="dot" refType="h" fact="${DOT}"/><dgm:constr type="ctrX" for="ch" forName="dot" refType="w" fact="0.5"/><dgm:constr type="ctrY" for="ch" forName="dot" refType="h" fact="0.5"/><dgm:constr type="w" for="ch" forName="text" refType="w" fact="${box3}"/><dgm:constr type="h" for="ch" forName="text" refType="h" fact="${BOX_H}"/><dgm:constr type="ctrX" for="ch" forName="text" refType="w" fact="0.5"/>` + (top ? '<dgm:constr type="t" for="ch" forName="text" val="0"/>' : `<dgm:constr type="t" for="ch" forName="text" refType="h" fact="${(1 - BOX_H).toFixed(2)}"/>`) + "</dgm:constrLst>";
+  const margins = '<dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.1"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.1"/></dgm:constrLst>';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:layoutDef xmlns:dgm="${DGM_NS7}" xmlns:a="${A_NS7}" uniqueId="${TIMELINE_LAYOUT_URN_PREFIX}-n${n}"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="process" pri="1"/></dgm:catLst><dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData><dgm:layoutNode name="root"><dgm:alg type="composite"/><dgm:shape/><dgm:constrLst><dgm:constr op="equ" type="primFontSz" for="des" ptType="node" val="16"/><dgm:constr type="l" for="ch" forName="axis" val="0"/><dgm:constr type="w" for="ch" forName="axis" refType="w"/><dgm:constr type="h" for="ch" forName="axis" refType="h" fact="${AXIS_H}"/><dgm:constr type="ctrY" for="ch" forName="axis" refType="h" fact="0.5"/><dgm:constr type="l" for="ch" forName="periods" refType="w" fact="${inset.toFixed(4)}"/><dgm:constr type="w" for="ch" forName="periods" refType="w" fact="${band.toFixed(4)}"/><dgm:constr type="t" for="ch" forName="periods" val="0"/><dgm:constr type="h" for="ch" forName="periods" refType="h"/></dgm:constrLst><dgm:layoutNode name="axis" styleLbl="sibTrans2D1"><dgm:alg type="sp"/><dgm:shape type="rightArrow"><dgm:adjLst/></dgm:shape><dgm:presOf/></dgm:layoutNode><dgm:layoutNode name="periods"><dgm:alg type="lin"/><dgm:shape/><dgm:constrLst><dgm:constr type="w" for="ch" forName="period" refType="w"/><dgm:constr type="h" for="ch" forName="period" refType="h"/><dgm:constr op="equ" type="sp" val="0"/></dgm:constrLst><dgm:forEach name="periodForEach" axis="ch" ptType="node"><dgm:layoutNode name="period"><dgm:alg type="composite"/><dgm:shape/><dgm:choose name="side"><dgm:if name="above" axis="self" func="posOdd" op="equ" val="1">${boxConstr(true)}</dgm:if><dgm:else name="below">${boxConstr(false)}</dgm:else></dgm:choose><dgm:layoutNode name="dot" styleLbl="node1"><dgm:alg type="sp"/><dgm:shape type="ellipse"/><dgm:presOf/></dgm:layoutNode><dgm:layoutNode name="text" styleLbl="node1"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node"/>` + margins + '<dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutNode></dgm:layoutDef>';
+}
+function geometry(texts) {
+  const n = texts.length;
+  const cy = frameHeight(Math.max(...texts.map((t) => textLines(t).length)));
+  const band = bandFraction(n) * FRAME_CX;
+  const slot = band / n;
+  const inset = (FRAME_CX - band) / 2;
+  return {
+    frame: { cx: FRAME_CX, cy },
+    centres: texts.map((_, i) => inset + slot * (i + 0.5)),
+    boxW: overhang(n) * slot,
+    boxH: BOX_H * cy,
+    dot: DOT * cy
+  };
+}
+function timelineTextFits(chart) {
+  if (chart.periods.length < 2)
+    return false;
+  const texts = chart.periods.map((p) => periodText(p.label, p.events));
+  const g = geometry(texts);
+  return textFits(texts, g.boxW, g.boxH, 10);
+}
+function generateTimeline(chart, options2 = {}) {
+  const style3 = options2.style ?? "simple";
+  const n = chart.periods.length;
+  const texts = chart.periods.map((p) => periodText(p.label, p.events));
+  const layoutUrn = `${TIMELINE_LAYOUT_URN_PREFIX}-n${n}`;
+  let next = 0;
+  const newId = () => String(next++);
+  const docId = newId();
+  const nodeIds = texts.map(() => newId());
+  const parOfIds = texts.map(() => newId());
+  const parTransIds = texts.map(() => newId());
+  const sibTransIds = texts.map(() => newId());
+  const pRoot = newId();
+  const pAxis = newId();
+  const pPeriods = newId();
+  const pPeriod = texts.map(() => newId());
+  const pDot = texts.map(() => newId());
+  const pText = texts.map(() => newId());
+  const contentPts = texts.map((text2, i) => `<dgm:pt modelId="${nodeIds[i]}"><dgm:prSet phldrT="[Texte]"/><dgm:spPr/>${pointTextXml(text2)}</dgm:pt><dgm:pt modelId="${parTransIds[i]}" type="parTrans" cxnId="${parOfIds[i]}"><dgm:prSet/><dgm:spPr/></dgm:pt><dgm:pt modelId="${sibTransIds[i]}" type="sibTrans" cxnId="${parOfIds[i]}"><dgm:prSet/><dgm:spPr/></dgm:pt>`).join("");
+  const pres = (id, assoc, name, extra = "") => `<dgm:pt modelId="${id}" type="pres"><dgm:prSet presAssocID="${assoc}" presName="${name}"${extra}/><dgm:spPr/></dgm:pt>`;
+  const presPts = pres(pRoot, docId, "root", ' presStyleCnt="0"') + pres(pAxis, docId, "axis", ' presStyleLbl="sibTrans2D1" presStyleIdx="0" presStyleCnt="1"') + pres(pPeriods, docId, "periods", ' presStyleCnt="0"') + texts.map((_, i) => pres(pPeriod[i], nodeIds[i], "period", ' presStyleCnt="0"') + pres(pDot[i], nodeIds[i], "dot", ` presStyleLbl="node1" presStyleIdx="${i}" presStyleCnt="${n}"`) + pres(pText[i], nodeIds[i], "text", ` presStyleLbl="node1" presStyleIdx="${i}" presStyleCnt="${n}"`)).join("");
+  const cxn = (type, src, dest, srcOrd, extra = "") => `<dgm:cxn modelId="${newId()}" type="${type}" srcId="${src}" destId="${dest}" srcOrd="${srcOrd}" destOrd="0"${extra}/>`;
+  const parOf = texts.map((_, i) => `<dgm:cxn modelId="${parOfIds[i]}" type="parOf" srcId="${docId}" destId="${nodeIds[i]}" srcOrd="${i}" destOrd="0" parTransId="${parTransIds[i]}" sibTransId="${sibTransIds[i]}"/>`).join("");
+  const presId = ` presId="${layoutUrn}"`;
+  const presOf = cxn("presOf", docId, pRoot, 0, presId) + texts.map((_, i) => cxn("presOf", nodeIds[i], pText[i], 0, presId)).join("");
+  const presParOf = cxn("presParOf", pRoot, pAxis, 0, presId) + cxn("presParOf", pRoot, pPeriods, 1, presId) + texts.map((_, i) => cxn("presParOf", pPeriods, pPeriod[i], i, presId) + cxn("presParOf", pPeriod[i], pDot[i], 0, presId) + cxn("presParOf", pPeriod[i], pText[i], 1, presId)).join("");
+  const withDrawing = options2.drawing === true;
+  const dataXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS7}" xmlns:a="${A_NS7}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="process" qsTypeId="${STYLE_URN}" qsCatId="simple" csTypeId="${COLORS_URN}" csCatId="accent1"/><dgm:spPr/></dgm:pt>` + contentPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOf}${presOf}${presParOf}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
+  const g = geometry(texts);
+  const out = {
+    dataXml,
+    layoutXml: timelineLayoutXml(n),
+    colorsXml: buildColorsXml(style3, COLORS_URN, LABELS),
+    styleXml: buildStyleXml(style3, STYLE_URN, LABELS),
+    frame: g.frame
+  };
+  if (withDrawing)
+    out.drawingXml = buildDiagramDrawingXml(timelineShapes(g, texts, { axis: pAxis, dot: pDot, text: pText }, style3), style3, options2.drawingScale);
+  return out;
+}
+function timelineShapes(g, texts, ids, style3) {
+  const { cx: W, cy: H } = g.frame;
+  const font = fitFontSize(texts, g.boxW, g.boxH, 10);
+  const shapes2 = [
+    {
+      modelId: ids.axis,
+      x: 0,
+      y: Math.round((0.5 - AXIS_H / 2) * H),
+      cx: W,
+      cy: Math.round(AXIS_H * H),
+      prst: "rightArrow",
+      accent: accentOf(style3, "sibTrans2D1", 0),
+      tintPercent: 60
+    }
+  ];
+  texts.forEach((text2, i) => {
+    const c = g.centres[i];
+    const accent = accentOf(style3, "node1", i);
+    shapes2.push({
+      modelId: ids.dot[i],
+      x: Math.round(c - g.dot / 2),
+      y: Math.round(H / 2 - g.dot / 2),
+      cx: Math.round(g.dot),
+      cy: Math.round(g.dot),
+      prst: "ellipse",
+      accent
+    });
+    shapes2.push({
+      modelId: ids.text[i],
+      x: Math.round(c - g.boxW / 2),
+      y: i % 2 === 0 ? 0 : Math.round(H - g.boxH),
+      cx: Math.round(g.boxW),
+      cy: Math.round(g.boxH),
+      prst: "roundRect",
+      text: text2,
+      fontSize: font,
+      accent
+    });
+  });
+  return shapes2;
+}
+
+// packages/core/dist/smartart/timeline-grouped.js
+var DGM_NS8 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+var A_NS8 = "http://schemas.openxmlformats.org/drawingml/2006/main";
+var GROUPED_TIMELINE_LAYOUT_URN = "urn:md2nativedocx/smartart-layout/timeline1-grouped";
+var COLORS_URN2 = "urn:md2nativedocx/smartart-colors/timeline1-grouped";
+var STYLE_URN2 = "urn:md2nativedocx/smartart-quickstyle/timeline1-grouped";
+var LABELS2 = ["node1", "card"];
+var BAR_H = 0.16;
+var CARD_W = 0.94;
+var CARD_FILL = "F2F2F2";
+var CARD_LINE = "BFBFBF";
+function sectionWeights(counts) {
+  const slots = counts.map((n) => Math.max(1, n));
+  const total = slots.reduce((a, b) => a + b, 0);
+  return slots.map((n) => n / total);
+}
+function groupedTimelineLayoutXml(counts) {
+  const weights = sectionWeights(counts);
+  const margins = '<dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.1"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.1"/></dgm:constrLst>';
+  const cardConstr = (k, top) => `<dgm:constrLst><dgm:constr type="w" for="ch" forName="card${k}" refType="w" fact="${CARD_W}"/><dgm:constr type="h" for="ch" forName="card${k}" refType="h" fact="${BOX_H}"/><dgm:constr type="ctrX" for="ch" forName="card${k}" refType="w" fact="0.5"/>` + (top ? `<dgm:constr type="t" for="ch" forName="card${k}" val="0"/>` : `<dgm:constr type="t" for="ch" forName="card${k}" refType="h" fact="${(1 - BOX_H).toFixed(2)}"/>`) + "</dgm:constrLst>";
+  const section = (k, st, cnt) => `<dgm:forEach name="sectionForEach${k}" axis="ch" ptType="node" st="${st}"${cnt > 0 ? ` cnt="${cnt}"` : ""}><dgm:layoutNode name="section${k}"><dgm:alg type="composite"/><dgm:shape/><dgm:constrLst><dgm:constr type="l" for="ch" forName="bar${k}" val="0"/><dgm:constr type="w" for="ch" forName="bar${k}" refType="w"/><dgm:constr type="h" for="ch" forName="bar${k}" refType="h" fact="${BAR_H}"/><dgm:constr type="ctrY" for="ch" forName="bar${k}" refType="h" fact="0.5"/><dgm:constr type="l" for="ch" forName="steps${k}" val="0"/><dgm:constr type="t" for="ch" forName="steps${k}" val="0"/><dgm:constr type="w" for="ch" forName="steps${k}" refType="w"/><dgm:constr type="h" for="ch" forName="steps${k}" refType="h"/></dgm:constrLst><dgm:layoutNode name="bar${k}" styleLbl="node1"><dgm:alg type="tx"/><dgm:shape type="homePlate"/><dgm:presOf axis="self" ptType="node"/>` + margins + `<dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode><dgm:layoutNode name="steps${k}"><dgm:alg type="lin"/><dgm:shape/><dgm:constrLst><dgm:constr type="w" for="ch" forName="step${k}" refType="w"/><dgm:constr type="h" for="ch" forName="step${k}" refType="h"/><dgm:constr op="equ" type="sp" val="0"/></dgm:constrLst><dgm:forEach name="stepForEach${k}" axis="ch" ptType="node"><dgm:layoutNode name="step${k}"><dgm:alg type="composite"/><dgm:shape/><dgm:choose name="side${k}"><dgm:if name="above${k}" axis="self" func="posOdd" op="equ" val="1">${cardConstr(k, true)}</dgm:if><dgm:else name="below${k}">${cardConstr(k, false)}</dgm:else></dgm:choose><dgm:layoutNode name="card${k}" styleLbl="card"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node"/>` + margins + '<dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutNode></dgm:forEach>';
+  const widths = weights.map((w, i) => `<dgm:constr type="w" for="ch" forName="section${i}" refType="w" fact="${w.toFixed(4)}"/><dgm:constr type="h" for="ch" forName="section${i}" refType="h"/>`).join("") + `<dgm:constr type="w" for="ch" forName="sectionX" refType="w" fact="${(1 / weights.length).toFixed(4)}"/><dgm:constr type="h" for="ch" forName="sectionX" refType="h"/>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:layoutDef xmlns:dgm="${DGM_NS8}" xmlns:a="${A_NS8}" uniqueId="${groupedTimelineLayoutUrn(counts)}"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="process" pri="1"/></dgm:catLst><dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData><dgm:layoutNode name="root"><dgm:alg type="lin"/><dgm:shape/><dgm:constrLst><dgm:constr op="equ" type="primFontSz" for="des" ptType="node" val="16"/>` + widths + '<dgm:constr op="equ" type="sp" val="0"/></dgm:constrLst>' + counts.map((_, i) => section(String(i), i + 1, 1)).join("") + section("X", counts.length + 1, 0) + "</dgm:layoutNode></dgm:layoutDef>";
+}
+function groupedTimelineLayoutUrn(counts) {
+  return `${GROUPED_TIMELINE_LAYOUT_URN}-${counts.join("-")}`;
+}
+function geometry2(groups) {
+  const lines3 = Math.max(1, ...groups.flatMap((g) => g.steps.map((s) => textLines(s).length)));
+  const cy = frameHeight(lines3);
+  const sectionW = sectionWeights(groups.map((g) => g.steps.length)).map((w) => w * FRAME_CX);
+  const sectionX = sectionW.map((_, i) => sectionW.slice(0, i).reduce((a, b) => a + b, 0));
+  return {
+    frame: { cx: FRAME_CX, cy },
+    sectionW,
+    sectionX,
+    slotW: groups.map((g, i) => sectionW[i] / Math.max(1, g.steps.length)),
+    boxH: BOX_H * cy,
+    barH: BAR_H * cy
+  };
+}
+function groupedTimelineTextFits(groups) {
+  if (groups.length === 0 || groups.every((g2) => g2.steps.length === 0))
+    return false;
+  const g = geometry2(groups);
+  return groups.every((group2, i) => textFits([[{ text: group2.label }]], g.sectionW[i], g.barH, 10) && (group2.steps.length === 0 || textFits(group2.steps, CARD_W * g.slotW[i], g.boxH, 10)));
+}
+function generateGroupedTimeline(groups, options2 = {}) {
+  const style3 = options2.style ?? "simple";
+  const counts = groups.map((gr) => gr.steps.length);
+  const layoutUrn = groupedTimelineLayoutUrn(counts);
+  const stepCount = groups.reduce((sum, g2) => sum + g2.steps.length, 0);
+  let next = 0;
+  const newId = () => String(next++);
+  const docId = newId();
+  const sec = groups.map((g2) => ({
+    id: newId(),
+    parOf: newId(),
+    parTrans: newId(),
+    sibTrans: newId(),
+    pSection: "",
+    pBar: "",
+    pSteps: "",
+    steps: g2.steps.map((text2) => ({ text: text2, id: newId(), parOf: newId(), parTrans: newId(), sibTrans: newId(), pStep: "", pCard: "" }))
+  }));
+  const pRoot = newId();
+  for (const s of sec) {
+    s.pSection = newId();
+    s.pBar = newId();
+    s.pSteps = newId();
+    for (const st of s.steps) {
+      st.pStep = newId();
+      st.pCard = newId();
+    }
+  }
+  const transPts = (parOf2, parTrans, sibTrans) => `<dgm:pt modelId="${parTrans}" type="parTrans" cxnId="${parOf2}"><dgm:prSet/><dgm:spPr/></dgm:pt><dgm:pt modelId="${sibTrans}" type="sibTrans" cxnId="${parOf2}"><dgm:prSet/><dgm:spPr/></dgm:pt>`;
+  const contentPts = sec.map((s, i) => `<dgm:pt modelId="${s.id}"><dgm:prSet phldrT="[Texte]"/><dgm:spPr/>${pointTextXml([{ text: groups[i].label }])}</dgm:pt>` + transPts(s.parOf, s.parTrans, s.sibTrans) + s.steps.map((st) => `<dgm:pt modelId="${st.id}"><dgm:prSet phldrT="[Texte]"/><dgm:spPr/>${pointTextXml(st.text)}</dgm:pt>` + transPts(st.parOf, st.parTrans, st.sibTrans)).join("")).join("");
+  const pres = (id, assoc, name, extra = "") => `<dgm:pt modelId="${id}" type="pres"><dgm:prSet presAssocID="${assoc}" presName="${name}"${extra}/><dgm:spPr/></dgm:pt>`;
+  let cardIdx = 0;
+  const presPts = pres(pRoot, docId, "root", ' presStyleCnt="0"') + sec.map((s, i) => pres(s.pSection, s.id, `section${i}`, ' presStyleCnt="0"') + pres(s.pBar, s.id, `bar${i}`, ` presStyleLbl="node1" presStyleIdx="${i}" presStyleCnt="${sec.length}"`) + pres(s.pSteps, s.id, `steps${i}`, ' presStyleCnt="0"') + s.steps.map((st) => pres(st.pStep, st.id, `step${i}`, ' presStyleCnt="0"') + pres(st.pCard, st.id, `card${i}`, ` presStyleLbl="card" presStyleIdx="${cardIdx++}" presStyleCnt="${stepCount}"`)).join("")).join("");
+  const presId = ` presId="${layoutUrn}"`;
+  const cxn = (type, src, dest, srcOrd, extra = "") => `<dgm:cxn modelId="${newId()}" type="${type}" srcId="${src}" destId="${dest}" srcOrd="${srcOrd}" destOrd="0"${extra}/>`;
+  const parOf = (id, src, dest, ord, parTrans, sibTrans) => `<dgm:cxn modelId="${id}" type="parOf" srcId="${src}" destId="${dest}" srcOrd="${ord}" destOrd="0" parTransId="${parTrans}" sibTransId="${sibTrans}"/>`;
+  const parOfCxns = sec.map((s, i) => parOf(s.parOf, docId, s.id, i, s.parTrans, s.sibTrans) + s.steps.map((st, j) => parOf(st.parOf, s.id, st.id, j, st.parTrans, st.sibTrans)).join("")).join("");
+  const presOfCxns = cxn("presOf", docId, pRoot, 0, presId) + sec.map((s) => cxn("presOf", s.id, s.pBar, 0, presId) + s.steps.map((st) => cxn("presOf", st.id, st.pCard, 0, presId)).join("")).join("");
+  const presParOfCxns = sec.map((s, i) => cxn("presParOf", pRoot, s.pSection, i, presId) + cxn("presParOf", s.pSection, s.pBar, 0, presId) + cxn("presParOf", s.pSection, s.pSteps, 1, presId) + s.steps.map((st, j) => cxn("presParOf", s.pSteps, st.pStep, j, presId) + cxn("presParOf", st.pStep, st.pCard, 0, presId)).join("")).join("");
+  const withDrawing = options2.drawing === true;
+  const dataXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS8}" xmlns:a="${A_NS8}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="process" qsTypeId="${STYLE_URN2}" qsCatId="simple" csTypeId="${COLORS_URN2}" csCatId="accent1"/><dgm:spPr/></dgm:pt>` + contentPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOfCxns}${presOfCxns}${presParOfCxns}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
+  const g = geometry2(groups);
+  const out = {
+    dataXml,
+    layoutXml: groupedTimelineLayoutXml(counts),
+    colorsXml: buildColorsXml(style3, COLORS_URN2, LABELS2),
+    styleXml: buildStyleXml(style3, STYLE_URN2, LABELS2),
+    frame: g.frame
+  };
+  if (!withDrawing)
+    return out;
+  const H = g.frame.cy;
+  const barFont = Math.min(...groups.map((gr, i) => fitFontSize([[{ text: gr.label }]], g.sectionW[i], g.barH, 10)));
+  const font = Math.min(barFont, ...groups.map((gr, i) => gr.steps.length > 0 ? fitFontSize(gr.steps, CARD_W * g.slotW[i], g.boxH, 10) : 2400));
+  const shapes2 = [];
+  sec.forEach((s, i) => {
+    const x0 = g.sectionX[i];
+    shapes2.push({
+      modelId: s.pBar,
+      x: Math.round(x0),
+      y: Math.round((H - g.barH) / 2),
+      cx: Math.round(g.sectionW[i]),
+      cy: Math.round(g.barH),
+      prst: "homePlate",
+      text: [{ text: groups[i].label }],
+      fontSize: font,
+      accent: accentOf(style3, "node1", i)
+    });
+    const slot = g.slotW[i];
+    s.steps.forEach((st, j) => {
+      const w = CARD_W * slot;
+      shapes2.push({
+        modelId: st.pCard,
+        x: Math.round(x0 + slot * (j + 0.5) - w / 2),
+        y: j % 2 === 0 ? 0 : Math.round(H - g.boxH),
+        cx: Math.round(w),
+        cy: Math.round(g.boxH),
+        prst: "roundRect",
+        text: st.text,
+        fontSize: font,
+        fill: CARD_FILL,
+        line: CARD_LINE
+      });
+    });
+  });
+  out.drawingXml = buildDiagramDrawingXml(shapes2, style3, options2.drawingScale);
+  return out;
+}
+
+// packages/core/dist/smartart/from-timeline.js
+function group(sections, items, text2) {
+  const groups = [];
+  const loose = items.filter((it) => it.sectionIndex < 0);
+  if (loose.length > 0)
+    groups.push({ label: "", steps: loose.map(text2) });
+  sections.forEach((label, i) => groups.push({ label, steps: items.filter((it) => it.sectionIndex === i).map(text2) }));
+  return groups;
+}
+function timelineGroups(chart) {
+  return chart.sections.length > 0 ? group(chart.sections, chart.periods, (p) => periodText(p.label, p.events)) : null;
+}
+function journeyTaskText(label, score, actors) {
+  const stars = Math.max(0, Math.min(5, Math.round(score)));
+  return periodText(label, ["\u2605".repeat(stars) + "\u2606".repeat(5 - stars), ...actors.length > 0 ? [actors.join(", ")] : []]);
+}
+function journeyGroups(chart) {
+  return group(chart.sections, chart.tasks, (t) => journeyTaskText(t.label, t.score, t.actors));
+}
+function timelineFitsSmartArt(chart) {
+  const groups = timelineGroups(chart);
+  return groups ? groupedTimelineTextFits(groups) : timelineTextFits(chart);
+}
+function generateTimelineSmartArt(chart, options2 = {}) {
+  if (!timelineFitsSmartArt(chart))
+    return null;
+  const groups = timelineGroups(chart);
+  return { layout: "timeline", ...groups ? generateGroupedTimeline(groups, options2) : generateTimeline(chart, options2) };
+}
+function journeyFitsSmartArt(chart) {
+  return groupedTimelineTextFits(journeyGroups(chart));
+}
+function generateJourneySmartArt(chart, options2 = {}) {
+  return journeyFitsSmartArt(chart) ? { layout: "timeline", ...generateGroupedTimeline(journeyGroups(chart), options2) } : null;
+}
+
+// packages/core/dist/smartart/kanban.js
+var DGM_NS9 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+var A_NS9 = "http://schemas.openxmlformats.org/drawingml/2006/main";
+var KANBAN_LAYOUT_URN_PREFIX = "urn:md2nativedocx/smartart-layout/kanban1";
+var COLORS_URN3 = "urn:md2nativedocx/smartart-colors/kanban1";
+var STYLE_URN3 = "urn:md2nativedocx/smartart-quickstyle/kanban1";
+var LABELS3 = ["node1", "card"];
+var FRAME_CX2 = 5486400;
+var EMU_PER_PT3 = 12700;
+var HEADER_PT = 28;
+var GAP_PT = 6;
+var COLUMN_GAP = 0.03;
+var CARD_FILL2 = "F2F2F2";
+var CARD_LINE2 = "BFBFBF";
+function kanbanCardText(card2) {
+  const tokens = [];
+  card2.title.split("\n").forEach((line2, i) => {
+    if (i > 0)
+      tokens.push({ break: true });
+    tokens.push({ text: line2, bold: true });
+  });
+  const meta = [card2.ticket, card2.assigned, card2.priority].filter((m) => !!m);
+  if (meta.length > 0)
+    tokens.push({ break: true }, { text: meta.join(" \xB7 ") });
+  return tokens;
+}
+function geometry3(board) {
+  const n = board.columns.length;
+  const maxCards = Math.max(1, ...board.columns.map((c) => c.cards.length));
+  const maxLines = Math.max(1, ...board.columns.flatMap((c) => c.cards.map((card2) => textLines(kanbanCardText(card2)).length)));
+  const cardPt = maxLines * 12 * 1.25 + 10;
+  const cyPt = HEADER_PT + GAP_PT + maxCards * (cardPt + GAP_PT);
+  const columnStep = FRAME_CX2 / n;
+  return {
+    frame: { cx: FRAME_CX2, cy: Math.round(cyPt * EMU_PER_PT3) },
+    columnW: columnStep * (1 - COLUMN_GAP),
+    columnStep,
+    headerH: HEADER_PT * EMU_PER_PT3,
+    cardH: cardPt * EMU_PER_PT3,
+    gap: GAP_PT * EMU_PER_PT3,
+    maxCards,
+    maxLines
+  };
+}
+function kanbanFitsSmartArt(board) {
+  if (board.columns.length === 0 || board.columns.every((c) => c.cards.length === 0))
+    return false;
+  const g = geometry3(board);
+  return board.columns.every((c) => textFits([[{ text: c.title }]], g.columnW, g.headerH, 10) && (c.cards.length === 0 || textFits(c.cards.map(kanbanCardText), g.columnW, g.cardH, 10)));
+}
+function kanbanLayoutXml(g) {
+  const H = g.frame.cy;
+  const cardsTop = (g.headerH + g.gap) / H;
+  const cardsArea = H - g.headerH - g.gap;
+  const margins = '<dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.1"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.1"/></dgm:constrLst>';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:layoutDef xmlns:dgm="${DGM_NS9}" xmlns:a="${A_NS9}" uniqueId="${kanbanLayoutUrn(g)}"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="list" pri="1"/></dgm:catLst><dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData><dgm:layoutNode name="root"><dgm:alg type="lin"/><dgm:shape/><dgm:constrLst><dgm:constr op="equ" type="primFontSz" for="des" ptType="node" val="14"/><dgm:constr type="w" for="ch" forName="column" refType="w"/><dgm:constr type="h" for="ch" forName="column" refType="h"/><dgm:constr op="equ" type="sp" refType="w" refFor="ch" refForName="column" fact="${(COLUMN_GAP / (1 - COLUMN_GAP)).toFixed(4)}"/></dgm:constrLst><dgm:forEach name="columnForEach" axis="ch" ptType="node"><dgm:layoutNode name="column"><dgm:alg type="composite"/><dgm:shape/><dgm:constrLst><dgm:constr type="l" for="ch" forName="header" val="0"/><dgm:constr type="t" for="ch" forName="header" val="0"/><dgm:constr type="w" for="ch" forName="header" refType="w"/><dgm:constr type="h" for="ch" forName="header" refType="h" fact="${(g.headerH / H).toFixed(4)}"/><dgm:constr type="l" for="ch" forName="cards" val="0"/><dgm:constr type="t" for="ch" forName="cards" refType="h" fact="${cardsTop.toFixed(4)}"/><dgm:constr type="w" for="ch" forName="cards" refType="w"/><dgm:constr type="h" for="ch" forName="cards" refType="h" fact="${(cardsArea / H).toFixed(4)}"/></dgm:constrLst><dgm:layoutNode name="header" styleLbl="node1"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node"/>` + margins + `<dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode><dgm:layoutNode name="cards"><dgm:alg type="lin"><dgm:param type="linDir" val="fromT"/><dgm:param type="nodeVertAlign" val="t"/></dgm:alg><dgm:shape/><dgm:constrLst><dgm:constr type="w" for="ch" forName="card" refType="w"/><dgm:constr type="h" for="ch" forName="card" refType="h" fact="${(g.cardH / cardsArea).toFixed(4)}"/><dgm:constr op="equ" type="sp" refType="h" fact="${(g.gap / cardsArea).toFixed(4)}"/></dgm:constrLst><dgm:forEach name="cardForEach" axis="ch" ptType="node"><dgm:layoutNode name="card" styleLbl="card"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node"/>` + margins + '<dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutDef>';
+}
+function kanbanLayoutUrn(g) {
+  return `${KANBAN_LAYOUT_URN_PREFIX}-${g.maxCards}x${g.maxLines}`;
+}
+function generateKanban(board, options2 = {}) {
+  const style3 = options2.style ?? "simple";
+  const g = geometry3(board);
+  const layoutUrn = kanbanLayoutUrn(g);
+  const cardCount = board.columns.reduce((sum, c) => sum + c.cards.length, 0);
+  let next = 0;
+  const newId = () => String(next++);
+  const docId = newId();
+  const cols = board.columns.map((c) => ({
+    title: c.title,
+    id: newId(),
+    parOf: newId(),
+    parTrans: newId(),
+    sibTrans: newId(),
+    cards: c.cards.map((card2) => ({ text: kanbanCardText(card2), id: newId(), parOf: newId(), parTrans: newId(), sibTrans: newId(), pCard: "" })),
+    pColumn: "",
+    pHeader: "",
+    pCards: ""
+  }));
+  const pRoot = newId();
+  for (const c of cols) {
+    c.pColumn = newId();
+    c.pHeader = newId();
+    c.pCards = newId();
+    for (const card2 of c.cards)
+      card2.pCard = newId();
+  }
+  const transPts = (parOf2, parTrans, sibTrans) => `<dgm:pt modelId="${parTrans}" type="parTrans" cxnId="${parOf2}"><dgm:prSet/><dgm:spPr/></dgm:pt><dgm:pt modelId="${sibTrans}" type="sibTrans" cxnId="${parOf2}"><dgm:prSet/><dgm:spPr/></dgm:pt>`;
+  const contentPts = cols.map((c) => `<dgm:pt modelId="${c.id}"><dgm:prSet phldrT="[Texte]"/><dgm:spPr/>${pointTextXml([{ text: c.title }])}</dgm:pt>` + transPts(c.parOf, c.parTrans, c.sibTrans) + c.cards.map((card2) => `<dgm:pt modelId="${card2.id}"><dgm:prSet phldrT="[Texte]"/><dgm:spPr/>${pointTextXml(card2.text)}</dgm:pt>` + transPts(card2.parOf, card2.parTrans, card2.sibTrans)).join("")).join("");
+  const pres = (id, assoc, name, extra = "") => `<dgm:pt modelId="${id}" type="pres"><dgm:prSet presAssocID="${assoc}" presName="${name}"${extra}/><dgm:spPr/></dgm:pt>`;
+  let cardIdx = 0;
+  const presPts = pres(pRoot, docId, "root", ' presStyleCnt="0"') + cols.map((c, i) => pres(c.pColumn, c.id, "column", ' presStyleCnt="0"') + pres(c.pHeader, c.id, "header", ` presStyleLbl="node1" presStyleIdx="${i}" presStyleCnt="${cols.length}"`) + pres(c.pCards, c.id, "cards", ' presStyleCnt="0"') + c.cards.map((card2) => pres(card2.pCard, card2.id, "card", ` presStyleLbl="card" presStyleIdx="${cardIdx++}" presStyleCnt="${cardCount}"`)).join("")).join("");
+  const presId = ` presId="${layoutUrn}"`;
+  const cxn = (type, src, dest, srcOrd) => `<dgm:cxn modelId="${newId()}" type="${type}" srcId="${src}" destId="${dest}" srcOrd="${srcOrd}" destOrd="0"${presId}/>`;
+  const parOf = (id, src, dest, ord, parTrans, sibTrans) => `<dgm:cxn modelId="${id}" type="parOf" srcId="${src}" destId="${dest}" srcOrd="${ord}" destOrd="0" parTransId="${parTrans}" sibTransId="${sibTrans}"/>`;
+  const parOfCxns = cols.map((c, i) => parOf(c.parOf, docId, c.id, i, c.parTrans, c.sibTrans) + c.cards.map((card2, j) => parOf(card2.parOf, c.id, card2.id, j, card2.parTrans, card2.sibTrans)).join("")).join("");
+  const presOfCxns = cxn("presOf", docId, pRoot, 0) + cols.map((c) => cxn("presOf", c.id, c.pHeader, 0) + c.cards.map((card2) => cxn("presOf", card2.id, card2.pCard, 0)).join("")).join("");
+  const presParOfCxns = cols.map((c, i) => cxn("presParOf", pRoot, c.pColumn, i) + cxn("presParOf", c.pColumn, c.pHeader, 0) + cxn("presParOf", c.pColumn, c.pCards, 1) + c.cards.map((card2, j) => cxn("presParOf", c.pCards, card2.pCard, j)).join("")).join("");
+  const withDrawing = options2.drawing === true;
+  const dataXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS9}" xmlns:a="${A_NS9}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="list" qsTypeId="${STYLE_URN3}" qsCatId="simple" csTypeId="${COLORS_URN3}" csCatId="accent1"/><dgm:spPr/></dgm:pt>` + contentPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOfCxns}${presOfCxns}${presParOfCxns}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
+  const out = {
+    dataXml,
+    layoutXml: kanbanLayoutXml(g),
+    colorsXml: buildColorsXml(style3, COLORS_URN3, LABELS3),
+    styleXml: buildStyleXml(style3, STYLE_URN3, LABELS3),
+    frame: g.frame
+  };
+  if (!withDrawing)
+    return out;
+  const allCards = cols.flatMap((c) => c.cards.map((card2) => card2.text));
+  const font = Math.min(fitFontSize(cols.map((c) => [{ text: c.title }]), g.columnW, g.headerH, 10), allCards.length > 0 ? fitFontSize(allCards, g.columnW, g.cardH, 10) : 2400, 1400);
+  const shapes2 = [];
+  cols.forEach((c, i) => {
+    const x = Math.round(i * g.columnStep + (g.columnStep - g.columnW) / 2);
+    shapes2.push({
+      modelId: c.pHeader,
+      x,
+      y: 0,
+      cx: Math.round(g.columnW),
+      cy: Math.round(g.headerH),
+      prst: "roundRect",
+      text: [{ text: c.title }],
+      fontSize: font,
+      accent: accentOf(style3, "node1", i)
+    });
+    c.cards.forEach((card2, j) => {
+      shapes2.push({
+        modelId: card2.pCard,
+        x,
+        y: Math.round(g.headerH + g.gap + j * (g.cardH + g.gap)),
+        cx: Math.round(g.columnW),
+        cy: Math.round(g.cardH),
+        prst: "roundRect",
+        text: card2.text,
+        fontSize: font,
+        fill: CARD_FILL2,
+        line: CARD_LINE2
+      });
+    });
+  });
+  out.drawingXml = buildDiagramDrawingXml(shapes2, style3, options2.drawingScale);
+  return out;
+}
+function generateKanbanSmartArt(board, options2 = {}) {
+  return kanbanFitsSmartArt(board) ? { layout: "list", ...generateKanban(board, options2) } : null;
+}
+
+// packages/core/dist/smartart/from-graph.js
+function node2(id, labelRuns) {
+  const label = labelRuns.map((t) => "break" in t ? " " : t.text).join("");
+  return { id, label, labelRuns, shape: "roundRect" };
+}
+function edge2(from, to, label) {
+  return { from, to, type: "arrow", label: label ?? null, labelRuns: label ? [{ text: label }] : null };
+}
+function lines(title, rest) {
+  const tokens = [{ text: title, bold: true }];
+  for (const line2 of rest)
+    tokens.push({ break: true }, { text: line2 });
+  return tokens;
+}
+function gitGraphToFlowchart(diagram) {
+  if (diagram.branches.length !== 1 || diagram.commits.length < 2)
+    return null;
+  if (diagram.commits.some((c) => c.cherryPickFrom !== void 0 || c.parents.length > 1))
+    return null;
+  const commits = [...diagram.commits].sort((a, b) => a.seq - b.seq);
+  const nodes = commits.map((c, i) => node2(`c${i}`, lines(c.id, c.tags ?? [])));
+  const edges = nodes.slice(1).map((n, i) => edge2(`c${i}`, n.id));
+  const direction = diagram.orientation === "TB" ? "TD" : diagram.orientation;
+  return { direction, nodes, edges, subgraphs: [] };
+}
+function stateDiagramToFlowchart(diagram) {
+  if (diagram.states.some((s) => s.kind === "choice" || s.kind === "fork" || s.kind === "join" || s.parent !== void 0))
+    return null;
+  if ((diagram.notes?.length ?? 0) > 0)
+    return null;
+  const normal = diagram.states.filter((s) => s.kind === "normal");
+  const ids = new Set(normal.map((s) => s.id));
+  const nodes = normal.map((s) => ({
+    ...node2(s.id, [{ text: s.label }]),
+    ...s.fill !== void 0 ? { fill: s.fill } : {},
+    ...s.stroke !== void 0 ? { stroke: s.stroke } : {},
+    ...s.textColor !== void 0 ? { textColor: s.textColor } : {}
+  }));
+  const edges = diagram.transitions.filter((t) => ids.has(t.from) && ids.has(t.to)).map((t) => edge2(t.from, t.to, t.label));
+  return { direction: diagram.direction, nodes, edges, subgraphs: [] };
+}
+function member(m) {
+  return `${m.visibility ?? ""}${m.text}`;
+}
+function classDiagramToFlowchart(diagram) {
+  if (diagram.relationships.length === 0 || diagram.relationships.some((r) => r.type !== "inheritance" || r.markerEnd === "both"))
+    return null;
+  if (diagram.classes.some((c) => c.namespace !== void 0) || (diagram.notes?.length ?? 0) > 0)
+    return null;
+  const nodes = diagram.classes.map((c) => {
+    const tokens = lines(c.label, [...c.attributes, ...c.methods].map(member));
+    const annotation = c.annotations?.[0];
+    const box3 = node2(c.id, annotation === void 0 ? tokens : [{ text: `\xAB${annotation}\xBB` }, { break: true }, ...tokens]);
+    return {
+      ...box3,
+      ...c.fill !== void 0 ? { fill: c.fill } : {},
+      ...c.stroke !== void 0 ? { stroke: c.stroke } : {},
+      ...c.textColor !== void 0 ? { textColor: c.textColor } : {}
+    };
+  });
+  const edges = diagram.relationships.map((r) => r.markerEnd === "to" ? edge2(r.to, r.from, r.label) : edge2(r.from, r.to, r.label));
+  return { direction: diagram.direction, nodes, edges, subgraphs: [] };
+}
+function layoutOf(flowchart2, allowed) {
+  if (!flowchart2 || flowchart2.nodes.length < 2)
+    return null;
+  const c = classifyTopology(flowchart2);
+  return c.eligible && allowed.includes(c.layout) ? c.layout : null;
+}
+var GIT_LAYOUTS = ["chain"];
+var STATE_LAYOUTS = ["chain", "cycle"];
+var CLASS_LAYOUTS = ["chain", "tree"];
+function gitGraphSmartArtLayout(diagram) {
+  return layoutOf(gitGraphToFlowchart(diagram), GIT_LAYOUTS);
+}
+function stateDiagramSmartArtLayout(diagram) {
+  return layoutOf(stateDiagramToFlowchart(diagram), STATE_LAYOUTS);
+}
+function classDiagramSmartArtLayout(diagram) {
+  return layoutOf(classDiagramToFlowchart(diagram), CLASS_LAYOUTS) ? "tree" : null;
+}
+function generateGitGraphSmartArt(diagram, options2 = {}) {
+  const flowchart2 = gitGraphToFlowchart(diagram);
+  return flowchart2 && layoutOf(flowchart2, GIT_LAYOUTS) ? generateSmartArt(flowchart2, options2) : null;
+}
+function generateStateDiagramSmartArt(diagram, options2 = {}) {
+  const flowchart2 = stateDiagramToFlowchart(diagram);
+  return flowchart2 && layoutOf(flowchart2, STATE_LAYOUTS) ? generateSmartArt(flowchart2, options2) : null;
+}
+function generateClassDiagramSmartArt(diagram, options2 = {}) {
+  const flowchart2 = classDiagramToFlowchart(diagram);
+  return flowchart2 && layoutOf(flowchart2, CLASS_LAYOUTS) ? treeSmartArt(flowchart2, options2) : null;
 }
 
 // packages/core/dist/diagrams/quadrant/parser.js
@@ -14890,17 +16685,17 @@ var CHOICE_SIZE = 34;
 var FORK_LENGTH = 50;
 var FORK_THICKNESS = 8;
 var SELF_LOOP_W = 22;
-function lines(label) {
+function lines2(label) {
   return label.split("\n");
 }
 function labelWidth(label, fontPx, metrics) {
-  return Math.max(...lines(label).map((l) => textWidth(l, fontPx, metrics)));
+  return Math.max(...lines2(label).map((l) => textWidth(l, fontPx, metrics)));
 }
 function transitionLabelHeight(label) {
-  return LABEL_H + (lines(label).length - 1) * LABEL_LINE_H;
+  return LABEL_H + (lines2(label).length - 1) * LABEL_LINE_H;
 }
 function extraLabelHeight(label) {
-  return (lines(label).length - 1) * LABEL_LINE_H_STATE;
+  return (lines2(label).length - 1) * LABEL_LINE_H_STATE;
 }
 var LABEL_LINE_H_STATE = 15;
 var RANKDIR2 = {
@@ -15354,7 +17149,7 @@ function nodeShapes(nextId, names, node3, size2, x, y, s) {
       if (description.length === 0) {
         return [
           rect(nextId(), bx, by, w, h, look.fill, look.line, node3.label, true),
-          names.name(textBoxLines(nextId(), bx, by, w, h, lines(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
+          names.name(textBoxLines(nextId(), bx, by, w, h, lines2(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
             align: "ctr",
             color: look.text,
             bold: look.bold ?? false,
@@ -15365,7 +17160,7 @@ function nodeShapes(nextId, names, node3, size2, x, y, s) {
       const titleH = scalePt(NORMAL_H + extraLabelHeight(node3.label), s);
       return [
         rect(nextId(), bx, by, w, h, look.fill, look.line, node3.label, true),
-        names.name(textBoxLines(nextId(), bx, by, w, titleH, lines(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
+        names.name(textBoxLines(nextId(), bx, by, w, titleH, lines2(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
           align: "ctr",
           color: look.text,
           bold: look.bold ?? true,
@@ -15400,7 +17195,7 @@ function compositeShapes(nextId, names, node3, f, dx, dy, s) {
   return [
     rect(nextId(), x, y, w, h, look.fill, look.line, node3.label, true, COMPOSITE_RADIUS / Math.max(1, Math.min(f.width, f.height)) * 1e5),
     rect(nextId(), x + inset, y + titleH, w - 2 * inset, h - titleH - inset, "FFFFFF", look.line, `${node3.label} content`),
-    names.name(textBoxLines(nextId(), x, y, w, titleH, lines(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
+    names.name(textBoxLines(nextId(), x, y, w, titleH, lines2(node3.label), scaledFontSizeHalfPt(LABEL_SIZE_HALFPT2, s), {
       align: "ctr",
       color: look.text,
       bold: look.bold ?? true,
@@ -15468,7 +17263,7 @@ function translateStateDiagramToOoxml(chart, options2 = {}) {
       parts2.push(named(connector(nextId(), scalePt(a.x + dx, s), scalePt(a.y + dy, s), scalePt(b.x + dx, s), scalePt(b.y + dy, s), LINE_COLOR2, lineWidth, "solid", "none", MARKER_SIZE, last ? "triangle" : "none", MARKER_SIZE)));
     }
     if (t.label && at) {
-      parts2.push(names.name(textBoxLines(nextId(), scalePt(at.x + dx, s), scalePt(at.y + dy, s), scalePt(at.width, s), scalePt(at.height, s), lines(t.label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
+      parts2.push(names.name(textBoxLines(nextId(), scalePt(at.x + dx, s), scalePt(at.y + dy, s), scalePt(at.width, s), scalePt(at.height, s), lines2(t.label), scaledFontSizeHalfPt(EDGE_LABEL_SIZE_HALFPT, s), {
         align: at.align
       }), transitionIndex + 1, "transition label"));
     }
@@ -18809,3151 +20604,6 @@ function translateGanttToOoxml(chart, options2 = {}) {
   return wrapDrawingCanvas(content, canvasW, canvasH, docPrId, chart.title ?? "Gantt chart", options2);
 }
 
-// packages/core/dist/diagrams/c4/parser.js
-var ELEMENT_KIND = {
-  Person: { category: "person", external: false },
-  Person_Ext: { category: "person", external: true },
-  System: { category: "system", external: false },
-  System_Ext: { category: "system", external: true },
-  SystemDb: { category: "system", external: false, variant: "db" },
-  SystemDb_Ext: { category: "system", external: true, variant: "db" },
-  SystemQueue: { category: "system", external: false, variant: "queue" },
-  SystemQueue_Ext: { category: "system", external: true, variant: "queue" },
-  Container: { category: "container", external: false },
-  Container_Ext: { category: "container", external: true },
-  ContainerDb: { category: "container", external: false, variant: "db" },
-  ContainerDb_Ext: { category: "container", external: true, variant: "db" },
-  ContainerQueue: { category: "container", external: false, variant: "queue" },
-  ContainerQueue_Ext: { category: "container", external: true, variant: "queue" },
-  Component: { category: "component", external: false },
-  Component_Ext: { category: "component", external: true },
-  ComponentDb: { category: "component", external: false, variant: "db" },
-  ComponentDb_Ext: { category: "component", external: true, variant: "db" },
-  ComponentQueue: { category: "component", external: false, variant: "queue" },
-  ComponentQueue_Ext: { category: "component", external: true, variant: "queue" }
-};
-var ELEMENT_POSITIONALS = {
-  person: ["descr", "sprite", "tags", "link"],
-  system: ["descr", "sprite", "tags", "link"],
-  container: ["techn", "descr", "sprite", "tags", "link"],
-  component: ["techn", "descr", "sprite", "tags", "link"]
-};
-var BOUNDARY_TYPE = {
-  Boundary: null,
-  Enterprise_Boundary: "ENTERPRISE",
-  System_Boundary: "SYSTEM",
-  Container_Boundary: "CONTAINER"
-};
-var DEPLOYMENT_CALLS = /* @__PURE__ */ new Set(["Deployment_Node", "Node", "Node_L", "Node_R"]);
-var TAG_CALLS = /* @__PURE__ */ new Set(["AddElementTag", "AddRelTag"]);
-var REL_CALLS = /* @__PURE__ */ new Set([
-  "Rel",
-  "BiRel",
-  "Rel_Back",
-  "Rel_U",
-  "Rel_Up",
-  "Rel_D",
-  "Rel_Down",
-  "Rel_L",
-  "Rel_Left",
-  "Rel_R",
-  "Rel_Right",
-  "RelIndex"
-]);
-var LEVELS = {
-  c4context: "context",
-  c4container: "container",
-  c4component: "component",
-  c4dynamic: "dynamic",
-  c4deployment: "deployment"
-};
-var ELEMENT_STYLE_POSITIONALS = ["bgColor", "fontColor", "borderColor", "shadowing", "shape", "sprite", "techn", "legendText", "legendSprite"];
-var REL_STYLE_POSITIONALS = ["textColor", "lineColor", "offsetX", "offsetY"];
-var LAYOUT_POSITIONALS = ["c4ShapeInRow", "c4BoundaryInRow"];
-var MAX_PER_ROW = 50;
-var CALL_LINE = /^([A-Za-z_][A-Za-z0-9_]*)\s*\((.*)\)\s*(\{)?\s*$/;
-function stripQuotes4(value) {
-  const trimmed = value.trim();
-  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"'))
-    return trimmed.slice(1, -1);
-  return trimmed;
-}
-function displayText2(value) {
-  return value.replace(/<br\s*\/?>/gi, "\n").split("\n").map((line2) => line2.trim()).join("\n");
-}
-function splitArgs(argsStr) {
-  if (argsStr.trim().length === 0)
-    return [];
-  const args = [];
-  let current = "";
-  let inQuotes = false;
-  for (const ch of argsStr) {
-    if (ch === '"') {
-      inQuotes = !inQuotes;
-      current += ch;
-      continue;
-    }
-    if (ch === "," && !inQuotes) {
-      args.push(current.trim());
-      current = "";
-      continue;
-    }
-    current += ch;
-  }
-  args.push(current.trim());
-  return args;
-}
-function parseCall(line2) {
-  const match = line2.match(CALL_LINE);
-  if (!match)
-    return null;
-  return { name: match[1], args: splitArgs(match[2]), opensBlock: match[3] === "{" };
-}
-function resolveNamedAndPositional(args, positionals) {
-  const values = {};
-  let posIndex = 0;
-  for (const arg of args) {
-    const named = arg.match(/^\$([A-Za-z0-9]+)\s*=\s*(.+)$/);
-    if (named) {
-      values[named[1]] = stripQuotes4(named[2]);
-      continue;
-    }
-    const name = positionals[posIndex];
-    posIndex++;
-    if (name)
-      values[name] = stripQuotes4(arg);
-  }
-  return values;
-}
-function readInteger(value) {
-  if (value === void 0)
-    return void 0;
-  const match = value.trim().match(/^[+-]?\d+/);
-  if (!match)
-    return void 0;
-  const n = Number(match[0]);
-  return Number.isSafeInteger(n) ? n : void 0;
-}
-var parseC4Diagram = withEntities(parseC4DiagramSource);
-function parseC4DiagramSource(text2) {
-  const warnings = [];
-  const elements = /* @__PURE__ */ new Map();
-  const boundaries = /* @__PURE__ */ new Map();
-  const relationships = [];
-  const writtenEnds = [];
-  const layout2 = {};
-  let title;
-  let level;
-  const stack = [];
-  let warnedTags = false;
-  const currentParent = () => {
-    for (let i = stack.length - 1; i >= 0; i--)
-      if (stack[i] !== null)
-        return stack[i];
-    return void 0;
-  };
-  function color(value, what, line2) {
-    if (value === void 0 || value.length === 0)
-      return void 0;
-    const hex = parseHexColor(value);
-    if (hex === null)
-      warnings.push(`${what} "${value}" is not a colour this converter reads (a #hex value or a CSS colour name), ignored: ${line2}`);
-    return hex ?? void 0;
-  }
-  function applyElementStyle(call, line2) {
-    const target = stripQuotes4(call.args[0] ?? "");
-    const values = resolveNamedAndPositional(call.args.slice(1), ELEMENT_STYLE_POSITIONALS);
-    const owner = elements.get(target) ?? boundaries.get(target);
-    if (!owner) {
-      warnings.push(`UpdateElementStyle names "${target}", which is not declared above it, ignored: ${line2}`);
-      return;
-    }
-    const patch = {};
-    const fill = color(values.bgColor, "$bgColor", line2);
-    const text3 = color(values.fontColor, "$fontColor", line2);
-    const border = color(values.borderColor, "$borderColor", line2);
-    if (fill)
-      patch.fill = fill;
-    if (text3)
-      patch.text = text3;
-    if (border)
-      patch.line = border;
-    if (Object.keys(patch).length > 0)
-      owner.style = { ...owner.style, ...patch };
-    const notApplied = Object.keys(values).filter((key) => !["bgColor", "fontColor", "borderColor"].includes(key));
-    if (notApplied.length > 0)
-      warnings.push(`UpdateElementStyle ${notApplied.map((k) => `$${k}`).join(", ")} not applied: ${line2}`);
-  }
-  function applyRelStyle(call, line2) {
-    const from = stripQuotes4(call.args[0] ?? "");
-    const to = stripQuotes4(call.args[1] ?? "");
-    const values = resolveNamedAndPositional(call.args.slice(2), REL_STYLE_POSITIONALS);
-    const index = writtenEnds.findIndex((ends) => ends.from === from && ends.to === to);
-    if (index < 0) {
-      warnings.push(`UpdateRelStyle names a relationship ${from} -> ${to} that is not declared above it, ignored: ${line2}`);
-      return;
-    }
-    const rel = relationships[index];
-    const patch = {};
-    const text3 = color(values.textColor, "$textColor", line2);
-    const lineColor = color(values.lineColor, "$lineColor", line2);
-    const offsetX = readInteger(values.offsetX);
-    const offsetY = readInteger(values.offsetY);
-    if (text3)
-      patch.text = text3;
-    if (lineColor)
-      patch.line = lineColor;
-    if (offsetX !== void 0)
-      patch.offsetX = offsetX;
-    if (offsetY !== void 0)
-      patch.offsetY = offsetY;
-    if (Object.keys(patch).length > 0)
-      rel.style = { ...rel.style, ...patch };
-  }
-  function applyLayoutConfig(call) {
-    const values = resolveNamedAndPositional(call.args, LAYOUT_POSITIONALS);
-    const shapes2 = readInteger(values.c4ShapeInRow);
-    const frames = readInteger(values.c4BoundaryInRow);
-    if (shapes2 !== void 0 && shapes2 >= 1)
-      layout2.shapesPerRow = Math.min(shapes2, MAX_PER_ROW);
-    if (frames !== void 0 && frames >= 1)
-      layout2.boundariesPerRow = Math.min(frames, MAX_PER_ROW);
-  }
-  function addBoundary(call, line2, kind, fixedType) {
-    const alias = stripQuotes4(call.args[0] ?? "");
-    if (alias.length === 0) {
-      warnings.push(`Unsupported line ignored (could not read a ${call.name} id): ${line2}`);
-      return;
-    }
-    const label = call.args[1] !== void 0 ? displayText2(stripQuotes4(call.args[1])) : "";
-    let type;
-    let description;
-    if (kind === "deployment") {
-      const values = resolveNamedAndPositional(call.args.slice(2), ["type", "descr", "sprite", "tags", "link"]);
-      type = values.type ?? "node";
-      description = values.descr;
-    } else if (fixedType !== null) {
-      type = fixedType;
-    } else {
-      const values = resolveNamedAndPositional(call.args.slice(2), ["type", "tags", "link"]);
-      type = values.type ?? "system";
-    }
-    const parent = currentParent();
-    boundaries.set(alias, {
-      id: alias,
-      label,
-      kind,
-      type: displayText2(type),
-      ...description ? { description: displayText2(description) } : {},
-      ...parent !== void 0 ? { parent } : {}
-    });
-    if (call.opensBlock)
-      stack.push(alias);
-  }
-  for (const rawLine of text2.split(/\r?\n/)) {
-    const line2 = rawLine.trim();
-    if (line2.length === 0 || line2.startsWith("%%"))
-      continue;
-    const header = line2.match(/^(C4(?:Context|Container|Component|Dynamic|Deployment))\b/i);
-    if (header) {
-      level = LEVELS[header[1].toLowerCase()];
-      continue;
-    }
-    if (line2 === "}") {
-      if (stack.length > 0)
-        stack.pop();
-      else
-        warnings.push(`Unexpected "}" without a matching block opener: ${line2}`);
-      continue;
-    }
-    const titleMatch = line2.match(/^title\s+(.+)$/i);
-    if (titleMatch) {
-      title = titleMatch[1].trim();
-      continue;
-    }
-    const call = parseCall(line2);
-    if (!call) {
-      warnings.push(`Unsupported line ignored: ${line2}`);
-      continue;
-    }
-    if (call.name === "UpdateElementStyle") {
-      applyElementStyle(call, line2);
-      continue;
-    }
-    if (call.name === "UpdateRelStyle") {
-      applyRelStyle(call, line2);
-      continue;
-    }
-    if (call.name === "UpdateLayoutConfig") {
-      applyLayoutConfig(call);
-      continue;
-    }
-    if (TAG_CALLS.has(call.name)) {
-      if (!warnedTags) {
-        warnedTags = true;
-        warnings.push("AddElementTag/AddRelTag come from C4-PlantUML and are not part of Mermaid's C4 syntax; ignored.");
-      }
-      continue;
-    }
-    if (call.name in BOUNDARY_TYPE) {
-      addBoundary(call, line2, "boundary", BOUNDARY_TYPE[call.name]);
-      continue;
-    }
-    if (DEPLOYMENT_CALLS.has(call.name)) {
-      addBoundary(call, line2, "deployment", null);
-      continue;
-    }
-    const kind = ELEMENT_KIND[call.name];
-    if (kind) {
-      const alias = stripQuotes4(call.args[0] ?? "");
-      if (alias.length === 0) {
-        warnings.push(`Unsupported line ignored (could not read a ${call.name} id): ${line2}`);
-        continue;
-      }
-      const label = call.args[1] !== void 0 ? displayText2(stripQuotes4(call.args[1])) : alias;
-      const values = resolveNamedAndPositional(call.args.slice(2), ELEMENT_POSITIONALS[kind.category]);
-      const parent = currentParent();
-      elements.set(alias, {
-        id: alias,
-        category: kind.category,
-        external: kind.external,
-        ...kind.variant ? { variant: kind.variant } : {},
-        label,
-        ...values.techn ? { techn: displayText2(values.techn) } : {},
-        ...values.descr ? { description: displayText2(values.descr) } : {},
-        ...parent !== void 0 ? { parent } : {}
-      });
-      if (call.opensBlock) {
-        warnings.push(`A ${call.name} cannot hold other elements; what its "{" block declares belongs to the frame around it: ${line2}`);
-        stack.push(null);
-      }
-      continue;
-    }
-    if (REL_CALLS.has(call.name)) {
-      const args = call.name === "RelIndex" ? call.args.slice(1) : call.args;
-      const rawFrom = stripQuotes4(args[0] ?? "");
-      const rawTo = stripQuotes4(args[1] ?? "");
-      if (rawFrom.length === 0 || rawTo.length === 0) {
-        warnings.push(`Unsupported line ignored (could not read relationship endpoints): ${line2}`);
-        continue;
-      }
-      const values = resolveNamedAndPositional(args.slice(2), ["label", "techn", "descr", "sprite", "tags", "link"]);
-      if (values.label === void 0) {
-        warnings.push(`A relationship needs a label (Mermaid does not draw one without), ignored: ${line2}`);
-        continue;
-      }
-      const [from, to] = call.name === "Rel_Back" ? [rawTo, rawFrom] : [rawFrom, rawTo];
-      const rel = {
-        from,
-        to,
-        label: displayText2(values.label),
-        ...values.techn ? { techn: displayText2(values.techn) } : {},
-        bidirectional: call.name === "BiRel"
-      };
-      const existing = writtenEnds.findIndex((ends) => ends.from === rawFrom && ends.to === rawTo);
-      if (existing >= 0) {
-        const style3 = relationships[existing].style;
-        relationships[existing] = { ...rel, ...style3 ? { style: style3 } : {} };
-      } else {
-        relationships.push(rel);
-        writtenEnds.push({ from: rawFrom, to: rawTo });
-      }
-      continue;
-    }
-    warnings.push(`Unsupported line ignored: ${line2}`);
-  }
-  for (const rel of relationships) {
-    for (const id of [rel.from, rel.to]) {
-      if (!elements.has(id) && !boundaries.has(id))
-        elements.set(id, { id, category: "system", external: false, label: id });
-    }
-  }
-  return {
-    ast: {
-      ...title ? { title } : {},
-      ...level ? { level } : {},
-      elements: [...elements.values()],
-      ...boundaries.size > 0 ? { boundaries: [...boundaries.values()] } : {},
-      relationships,
-      ...layout2.shapesPerRow !== void 0 || layout2.boundariesPerRow !== void 0 ? { layout: layout2 } : {}
-    },
-    warnings
-  };
-}
-
-// packages/core/dist/diagrams/c4/translator.js
-var PALETTE = {
-  person: { internal: ["08427B", "073B6F"], external: ["686868", "8A8A8A"] },
-  system: { internal: ["1168BD", "3C7FC0"], external: ["999999", "8A8A8A"] },
-  container: { internal: ["438DD5", "3C7FC0"], external: ["B3B3B3", "A6A6A6"] },
-  component: { internal: ["85BBF0", "78A8D8"], external: ["CCCCCC", "BFBFBF"] }
-};
-var STEREOTYPE = {
-  person: "Person",
-  system: "Software System",
-  container: "Container",
-  component: "Component"
-};
-var ELEMENT_TEXT = "FFFFFF";
-var FRAME_COLOR2 = "444444";
-var REL_COLOR = "444444";
-var NAME_PT = 10.5;
-var STEREO_PT = 8;
-var DESCR_PT = 8.5;
-var FRAME_LABEL_PT = 12;
-var FRAME_TYPE_PT = 10.5;
-var FRAME_DESCR_PT = 9;
-var REL_PT = 9;
-var TITLE_PT = 14;
-var pxOf2 = (pt2) => pt2 * 4 / 3;
-var lineH2 = (pt2) => Math.ceil(pxOf2(pt2) * 1.3);
-var halfPt2 = (pt2) => Math.round(pt2 * 2);
-var ELEMENT_W = 216;
-var ELEMENT_PAD_X = 16;
-var ELEMENT_PAD_Y = 10;
-var ELEMENT_MIN_H = 60;
-var SECTION_GAP = 3;
-var CORNER = 12;
-var DB_CAP = 10;
-var QUEUE_CAP = 8;
-var GAP_X = 40;
-var GAP_Y = 56;
-var FRAME_PAD = 20;
-var FRAME_HEADER_GAP = 12;
-var CANVAS_PAD2 = 24;
-var DEFAULT_SHAPES_PER_ROW = 4;
-var DEFAULT_BOUNDARIES_PER_ROW = 2;
-function stereotype(el) {
-  return el.techn ? `[${STEREOTYPE[el.category]}: ${el.techn}]` : `[${STEREOTYPE[el.category]}]`;
-}
-var asWritten = (pt2) => pt2;
-function wrapped(text2, pt2, widthPx, fit, style3 = {}) {
-  return wrapText(text2, pxOf2(fit(pt2)), widthPx).map((line2) => ({ text: line2, pt: pt2, ...style3 }));
-}
-var textHeight = (lines3, fit) => lines3.reduce((sum, l) => sum + lineH2(fit(l.pt)), 0);
-var textWidth2 = (lines3, fit) => Math.max(0, ...lines3.map((l) => estimateTextWidth(l.text, pxOf2(fit(l.pt))) * (l.bold ? 1.08 : 1)));
-function personHead(w) {
-  const r = Math.min(Math.max(w * 0.23, 16), 56);
-  return { r, overlap: r * 0.27 };
-}
-function measureElement(el, fit) {
-  const sections = [el.label, stereotype(el), el.description ?? ""];
-  const longestWord = Math.max(0, ...sections.flatMap((s, i) => s.split(/\s+/).map((word) => estimateTextWidth(word, pxOf2(fit([NAME_PT, STEREO_PT, DESCR_PT][i]))) * (i === 0 ? 1.08 : 1))));
-  const w = Math.max(ELEMENT_W, Math.ceil(longestWord) + 2 * ELEMENT_PAD_X);
-  const wrapW = w - 2 * ELEMENT_PAD_X;
-  const lines3 = [
-    ...wrapped(el.label, NAME_PT, wrapW, fit, { bold: true }),
-    ...wrapped(stereotype(el), STEREO_PT, wrapW, fit),
-    ...el.description ? wrapped(el.description, DESCR_PT, wrapW, fit) : []
-  ];
-  const sectionsShown = el.description ? 3 : 2;
-  const textH = textHeight(lines3, fit) + (sectionsShown - 1) * SECTION_GAP;
-  const bodyH = Math.max(ELEMENT_MIN_H, textH + 2 * ELEMENT_PAD_Y);
-  let bodyTop = 0;
-  let bodyBottom = 0;
-  if (el.category === "person") {
-    const { r, overlap: overlap2 } = personHead(w);
-    bodyTop = 2 * r - overlap2;
-  } else if (el.variant === "db") {
-    bodyTop = 2 * DB_CAP;
-    bodyBottom = DB_CAP;
-  }
-  return { element: el, lines: lines3, bodyTop, bodyBottom, x: 0, y: 0, w, h: bodyTop + bodyH + bodyBottom };
-}
-function placeRows(items, perRow, x0, y0) {
-  let y = y0;
-  let maxW = 0;
-  for (let start = 0; start < items.length; start += perRow) {
-    const row = items.slice(start, start + perRow);
-    let x = x0;
-    let rowH = 0;
-    for (const item of row) {
-      item.x = x;
-      item.y = y;
-      x += item.w + GAP_X;
-      rowH = Math.max(rowH, item.h);
-    }
-    maxW = Math.max(maxW, x - GAP_X - x0);
-    y += rowH + GAP_Y;
-  }
-  return { w: maxW, h: items.length > 0 ? y - GAP_Y - y0 : 0 };
-}
-function shiftBlock(block2, dx, dy) {
-  block2.x += dx;
-  block2.y += dy;
-  for (const el of block2.elements) {
-    el.x += dx;
-    el.y += dy;
-  }
-  for (const child of block2.children)
-    shiftBlock(child, dx, dy);
-}
-function layoutBlock(block2, shapesPerRow, boundariesPerRow, fit) {
-  for (const child of block2.children)
-    layoutBlock(child, shapesPerRow, boundariesPerRow, fit);
-  const framed = block2.boundary !== void 0;
-  const pad = framed ? FRAME_PAD : 0;
-  const headerH = framed ? textHeight(block2.header, fit) + FRAME_HEADER_GAP : 0;
-  const top = pad + headerH;
-  const elementsExtent = placeRows(block2.elements, shapesPerRow, pad, top);
-  const childTop = top + elementsExtent.h + (elementsExtent.h > 0 && block2.children.length > 0 ? GAP_Y : 0);
-  const origins = block2.children.map((c) => ({ x: c.x, y: c.y }));
-  const childExtent = placeRows(block2.children, boundariesPerRow, pad, childTop);
-  block2.children.forEach((child, i) => {
-    const target = { x: child.x, y: child.y };
-    child.x = origins[i].x;
-    child.y = origins[i].y;
-    shiftBlock(child, target.x - child.x, target.y - child.y);
-  });
-  const contentW = Math.max(elementsExtent.w, childExtent.w);
-  const contentBottom = childExtent.h > 0 ? childTop + childExtent.h : top + elementsExtent.h;
-  block2.w = Math.max(contentW, framed ? textWidth2(block2.header, fit) + 16 : 0, framed ? 120 : 0) + 2 * pad;
-  block2.h = Math.max(contentBottom + pad, framed ? top + 24 : 0);
-  const slack = block2.w - 2 * pad - contentW;
-  if (slack > 0 && framed) {
-    for (const el of block2.elements)
-      el.x += slack / 2;
-    for (const child of block2.children)
-      shiftBlock(child, slack / 2, 0);
-  }
-}
-function frameHeader(b) {
-  const lines3 = [];
-  if (b.label)
-    lines3.push(...b.label.split("\n").map((text2) => ({ text: text2, pt: FRAME_LABEL_PT, bold: true })));
-  if (b.type)
-    lines3.push(...`[${b.type}]`.split("\n").map((text2) => ({ text: text2, pt: FRAME_TYPE_PT })));
-  if (b.description)
-    lines3.push(...b.description.split("\n").map((text2) => ({ text: text2, pt: FRAME_DESCR_PT })));
-  return lines3;
-}
-function layoutDiagram(chart, fit) {
-  const root = { header: [], elements: [], children: [], x: 0, y: 0, w: 0, h: 0 };
-  const byId = /* @__PURE__ */ new Map();
-  for (const b of chart.boundaries ?? [])
-    byId.set(b.id, { boundary: b, header: frameHeader(b), elements: [], children: [], x: 0, y: 0, w: 0, h: 0 });
-  const parentOf = (parent, self2) => {
-    if (parent === void 0 || parent === self2)
-      return root;
-    const seen = new Set(self2 ? [self2] : []);
-    let cursor = parent;
-    while (cursor !== void 0) {
-      if (seen.has(cursor))
-        return root;
-      seen.add(cursor);
-      cursor = byId.get(cursor)?.boundary?.parent;
-    }
-    return byId.get(parent) ?? root;
-  };
-  for (const block2 of byId.values())
-    parentOf(block2.boundary.parent, block2.boundary.id).children.push(block2);
-  const elementsById = /* @__PURE__ */ new Map();
-  for (const el of chart.elements) {
-    const layout2 = measureElement(el, fit);
-    elementsById.set(el.id, layout2);
-    parentOf(el.parent).elements.push(layout2);
-  }
-  layoutBlock(root, chart.layout?.shapesPerRow ?? DEFAULT_SHAPES_PER_ROW, chart.layout?.boundariesPerRow ?? DEFAULT_BOUNDARIES_PER_ROW, fit);
-  const titleH = chart.title ? lineH2(fit(TITLE_PT)) + 12 : 0;
-  const canvasW = Math.max(root.w, chart.title ? estimateTextWidth(chart.title, pxOf2(fit(TITLE_PT))) * 1.08 : 0) + 2 * CANVAS_PAD2;
-  const canvasH = root.h + 2 * CANVAS_PAD2 + titleH;
-  shiftBlock(root, CANVAS_PAD2 + (canvasW - 2 * CANVAS_PAD2 - root.w) / 2, CANVAS_PAD2 + titleH);
-  return { root, byId, elementsById, canvasW, canvasH };
-}
-function shapeWithText(id, name, box3, geometry4, fill, line2, paragraphs, inset, anchor) {
-  const fillXml2 = fill ? `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>` : "<a:noFill/>";
-  const lnXml = `<a:ln w="${line2.emu}"><a:solidFill><a:srgbClr val="${line2.color}"/></a:solidFill>${line2.dashed ? '<a:prstDash val="dash"/>' : ""}</a:ln>`;
-  const body = paragraphs.map((p) => `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr>${p.bold ? "<w:b/>" : ""}${p.italic ? "<w:i/>" : ""}<w:color w:val="${p.color}"/><w:sz w:val="${p.sizeHalfPt}"/></w:rPr><w:t xml:space="preserve">${escapeXml(p.text)}</w:t></w:r></w:p>`).join("");
-  return [
-    "<wps:wsp>",
-    `  <wps:cNvPr id="${id}" name="${escapeXml(name)}"/>`,
-    "  <wps:cNvSpPr/>",
-    "  <wps:spPr>",
-    `    <a:xfrm><a:off x="${box3.x}" y="${box3.y}"/><a:ext cx="${Math.max(1, box3.w)}" cy="${Math.max(1, box3.h)}"/></a:xfrm>`,
-    `    ${geometry4}`,
-    `    ${fillXml2}`,
-    `    ${lnXml}`,
-    "  </wps:spPr>",
-    ...paragraphs.length > 0 ? ["  <wps:txbx>", `    <w:txbxContent>${body}</w:txbxContent>`, "  </wps:txbx>"] : [],
-    `  <wps:bodyPr wrap="square" lIns="${inset.lr}" tIns="${inset.t}" rIns="${inset.lr}" bIns="${inset.b}" anchor="${anchor}"/>`,
-    "</wps:wsp>"
-  ].join("\n");
-}
-var roundRectPreset = (w, h, radius) => `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${Math.round(Math.min(radius, Math.min(w, h) / 2) / Math.min(w, h) * 1e5)}"/></a:avLst></a:prstGeom>`;
-function elementGeometry(el) {
-  const { w, h } = el;
-  if (el.element.category === "person") {
-    const { r, overlap: overlap2 } = personHead(w);
-    const bodyTop = 2 * r - overlap2;
-    const bodyH = h - bodyTop;
-    const bodyR = Math.min(w * 0.177, bodyH * 0.45);
-    return customGeometry(w, h, [
-      ["norm", roundedRectPath(0, bodyTop, w, bodyH, bodyR)],
-      ["norm", circlePath(w / 2, r, r)]
-    ]);
-  }
-  if (el.element.variant === "db") {
-    return `<a:prstGeom prst="can"><a:avLst><a:gd name="adj" fmla="val ${Math.round(2 * DB_CAP / Math.min(w, h) * 1e5)}"/></a:avLst></a:prstGeom>`;
-  }
-  if (el.element.variant === "queue")
-    return horizontalCylinderGeometry(w, h, QUEUE_CAP);
-  return roundRectPreset(w, h, CORNER);
-}
-function translateC4DiagramToOoxml(chart, options2 = {}) {
-  if (chart.elements.length === 0 && (chart.boundaries ?? []).length === 0)
-    return noteParagraph("This C4 diagram has no content to render.");
-  let laid = layoutDiagram(chart, asWritten);
-  let s = scaledExtent(laid.canvasW, laid.canvasH, options2).scale;
-  for (let pass = 0; pass < 3 && s < 1; pass++) {
-    const scale3 = s;
-    laid = layoutDiagram(chart, (pt2) => Math.max(pt2, scaledFontSizeHalfPt(halfPt2(pt2), scale3) / 2 / scale3));
-    const next = scaledExtent(laid.canvasW, laid.canvasH, options2).scale;
-    if (next === s)
-      break;
-    s = next;
-  }
-  const { root, byId, elementsById, canvasW, canvasH } = laid;
-  const S = (px2) => scalePt(px2, s);
-  const sz = (pt2) => scaledFontSizeHalfPt(halfPt2(pt2), s);
-  const nextId = createIdAllocator();
-  const parts2 = [];
-  if (chart.title) {
-    parts2.push(textBoxLines(nextId(), 0, S(CANVAS_PAD2 / 2), S(canvasW), S(lineH2(TITLE_PT)), [chart.title], sz(TITLE_PT), { bold: true, align: "ctr" }));
-  }
-  const drawFrame = (block2) => {
-    const b = block2.boundary;
-    const color = b.style?.text ?? FRAME_COLOR2;
-    parts2.push(shapeWithText(nextId(), b.label || b.id, { x: S(block2.x), y: S(block2.y), w: S(block2.w), h: S(block2.h) }, roundRectPreset(block2.w, block2.h, 3), b.style?.fill, { color: b.style?.line ?? FRAME_COLOR2, emu: scaledLineWidthEmu(9525, s), dashed: b.kind === "boundary" }, block2.header.map((l) => ({ text: l.text, sizeHalfPt: sz(l.pt), bold: l.bold, color })), { t: S(FRAME_PAD / 2), b: 0, lr: S(8) }, "t"));
-    for (const child of block2.children)
-      drawFrame(child);
-  };
-  for (const child of root.children)
-    drawFrame(child);
-  for (const el of elementsById.values()) {
-    const e = el.element;
-    const [defFill, defLine] = PALETTE[e.category][e.external ? "external" : "internal"];
-    const color = e.style?.text ?? ELEMENT_TEXT;
-    const paragraphs = el.lines.map((l) => ({ text: l.text, sizeHalfPt: sz(l.pt), bold: l.bold, color }));
-    parts2.push(shapeWithText(
-      nextId(),
-      e.label.split("\n")[0] || e.id,
-      { x: S(el.x), y: S(el.y), w: S(el.w), h: S(el.h) },
-      elementGeometry(el),
-      e.style?.fill ?? defFill,
-      { color: e.style?.line ?? defLine, emu: scaledLineWidthEmu(19050, s) },
-      paragraphs,
-      // Word centres the text in the body: the insets keep it off a head or a cylinder's ends.
-      { t: S(el.bodyTop), b: S(el.bodyBottom), lr: S(ELEMENT_PAD_X / 2) },
-      "ctr"
-    ));
-  }
-  const boxOf = (id) => elementsById.get(id) ?? byId.get(id);
-  const pairGroups = /* @__PURE__ */ new Map();
-  chart.relationships.forEach((rel, i) => {
-    const key = [rel.from, rel.to].sort().join("|");
-    pairGroups.set(key, [...pairGroups.get(key) ?? [], i]);
-  });
-  const labels = [];
-  chart.relationships.forEach((rel, relIndex) => {
-    const a = boxOf(rel.from);
-    const b = boxOf(rel.to);
-    if (!a || !b || a === b)
-      return;
-    const ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
-    const cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
-    const group2 = pairGroups.get([rel.from, rel.to].sort().join("|"));
-    const [first, second] = [rel.from, rel.to].sort();
-    const posA = first === rel.from ? ca : cb;
-    const posB = second === rel.to ? cb : ca;
-    const { ux, uy } = perpendicularUnit(posA, posB);
-    const amount = parallelEdgeOffset(group2.indexOf(relIndex), group2.length);
-    const p1 = shiftPoint(edgePoint(ca.x, ca.y, a.w / 2, a.h / 2, cb.x, cb.y), ux, uy, amount);
-    const p2 = shiftPoint(edgePoint(cb.x, cb.y, b.w / 2, b.h / 2, ca.x, ca.y), ux, uy, amount);
-    const lineColor = rel.style?.line ?? REL_COLOR;
-    parts2.push(connector(nextId(), S(p1.x), S(p1.y), S(p2.x), S(p2.y), lineColor, scaledLineWidthEmu(9525, s), "solid", rel.bidirectional ? "triangle" : "none", "sm", "triangle", "sm"));
-    const label = chart.level === "dynamic" ? `${relIndex + 1}: ${rel.label}` : rel.label;
-    const textColor = rel.style?.text ?? REL_COLOR;
-    const midX = (p1.x + p2.x) / 2 + (rel.style?.offsetX ?? 0);
-    const midY = (p1.y + p2.y) / 2 + (rel.style?.offsetY ?? 0);
-    const rows = [
-      ...label ? label.split("\n").map((text2) => ({ text: text2, italic: false })) : [],
-      ...rel.techn ? `[${rel.techn}]`.split("\n").map((text2) => ({ text: text2, italic: true })) : []
-    ];
-    if (rows.length === 0)
-      return;
-    const rowH = lineH2(REL_PT);
-    const top = midY - rowH / 2;
-    rows.forEach((row, i) => {
-      const w = estimateTextWidth(row.text, pxOf2(REL_PT)) + 12;
-      labels.push(textBoxLines(nextId(), S(midX - w / 2), S(top + i * rowH), S(w), S(rowH), [row.text], sz(REL_PT), { align: "ctr", italic: row.italic, color: textColor }));
-    });
-  });
-  parts2.push(...labels);
-  const docPrId = nextId();
-  return wrapDrawingCanvas(parts2.join("\n"), canvasW, canvasH, docPrId, chart.title ?? "C4 diagram", options2);
-}
-
-// packages/core/dist/diagrams/git-graph/parser.js
-var MAIN_BRANCH_NAME = "main";
-var HEADER_RE = /^gitGraph\b/i;
-var ORIENTATION_RE = /^(LR|TB|BT)$/i;
-var TITLE_RE = /^title\s+(.+)$/i;
-var COMMIT_RE = /^commit\b(.*)$/i;
-var BRANCH_QUOTED_RE = /^branch\s+"([^"]*)"(.*)$/i;
-var BRANCH_BARE_RE = /^branch\s+(\S+)(.*)$/i;
-var BRANCH_ORDER_RE = /^order:\s*(\d+)$/i;
-var CHECKOUT_RE = /^(?:checkout|switch)\s+(?:"([^"]*)"|(\S+))$/i;
-var MERGE_RE = /^merge\s+(?:"([^"]*)"|(\S+))(.*)$/i;
-var CHERRY_PICK_RE = /^cherry-pick\b(.*)$/i;
-var ATTR_RE = /(\w+)\s*:\s*(?:"([^"]*)"|(\S+))/g;
-function parseAttrs(rest) {
-  const values = {};
-  const tags = [];
-  for (const match of rest.matchAll(ATTR_RE)) {
-    const key = match[1].toLowerCase();
-    const value = match[2] !== void 0 ? match[2] : match[3] ?? "";
-    values[key] = value;
-    if (key === "tag")
-      tags.push(value);
-  }
-  return { values, tags };
-}
-function tagFields(tags) {
-  return tags.length > 0 ? { tag: tags[0], tags } : {};
-}
-function normalizeCommitType(raw) {
-  if (!raw)
-    return void 0;
-  const upper = raw.toUpperCase();
-  return upper === "NORMAL" || upper === "REVERSE" || upper === "HIGHLIGHT" ? upper : void 0;
-}
-var parseGitGraphDiagram = withEntities(parseGitGraphDiagramSource);
-function parseGitGraphDiagramSource(text2) {
-  const warnings = [];
-  let orientation = "LR";
-  let title;
-  const branches = /* @__PURE__ */ new Map();
-  const commits = [];
-  const commitsById = /* @__PURE__ */ new Map();
-  let currentBranch = MAIN_BRANCH_NAME;
-  let seq = 0;
-  let autoCommitCounter = 0;
-  let autoCherryCounter = 0;
-  let creationCount = 0;
-  function createBranch(name, order) {
-    const source = branches.get(currentBranch);
-    const state = {
-      name,
-      colorIndex: creationCount % 8,
-      originSeq: source?.head ? commitsById.get(source.head).seq : source?.originSeq ?? 0,
-      head: source?.head,
-      hasOrder: order.hasOrder,
-      order: order.order,
-      appearanceIndex: creationCount
-    };
-    creationCount++;
-    branches.set(name, state);
-    return state;
-  }
-  createBranch(MAIN_BRANCH_NAME, { hasOrder: false });
-  function uniqueId(requested, autoPrefix) {
-    if (requested === void 0)
-      return `${autoPrefix}-${++autoCommitCounter}`;
-    if (!commitsById.has(requested))
-      return requested;
-    warnings.push(`Duplicate commit id "${requested}" \u2014 auto-renamed to disambiguate.`);
-    return `${requested}-${++autoCommitCounter}`;
-  }
-  function pushCommit(commit) {
-    commits.push(commit);
-    commitsById.set(commit.id, commit);
-    branches.get(commit.branch).head = commit.id;
-  }
-  for (const rawLine of text2.split(/\r?\n/)) {
-    const line2 = rawLine.trim();
-    if (line2.length === 0 || line2.startsWith("%%"))
-      continue;
-    if (HEADER_RE.test(line2)) {
-      const rest2 = line2.slice(line2.match(HEADER_RE)[0].length).trim().replace(/:$/, "").trim();
-      const orientationMatch = rest2.match(ORIENTATION_RE);
-      if (orientationMatch)
-        orientation = orientationMatch[1].toUpperCase();
-      continue;
-    }
-    const titleMatch = line2.match(TITLE_RE);
-    if (titleMatch) {
-      title = titleMatch[1].trim();
-      continue;
-    }
-    const commitMatch = line2.match(COMMIT_RE);
-    if (commitMatch) {
-      const { values: attrs, tags } = parseAttrs(commitMatch[1] ?? "");
-      const branchState = branches.get(currentBranch);
-      const id = uniqueId(attrs.id, "commit");
-      pushCommit({
-        id,
-        ...attrs.id !== void 0 ? { customId: true } : {},
-        branch: currentBranch,
-        parents: branchState.head ? [branchState.head] : [],
-        type: normalizeCommitType(attrs.type) ?? "NORMAL",
-        seq: seq++,
-        ...tagFields(tags)
-      });
-      continue;
-    }
-    const branchMatch = line2.match(BRANCH_QUOTED_RE) ?? line2.match(BRANCH_BARE_RE);
-    if (branchMatch) {
-      const name = branchMatch[1];
-      const orderMatch = branchMatch[2].trim().match(BRANCH_ORDER_RE);
-      if (branches.has(name)) {
-        warnings.push(`Branch "${name}" already exists \u2014 "branch" statement ignored, still switching to it: ${line2}`);
-        currentBranch = name;
-        continue;
-      }
-      createBranch(name, { hasOrder: orderMatch !== null, order: orderMatch ? Number(orderMatch[1]) : void 0 });
-      currentBranch = name;
-      continue;
-    }
-    const checkoutMatch = line2.match(CHECKOUT_RE);
-    if (checkoutMatch) {
-      const name = checkoutMatch[1] ?? checkoutMatch[2];
-      if (!branches.has(name)) {
-        warnings.push(`Unknown branch "${name}" \u2014 checkout/switch ignored: ${line2}`);
-        continue;
-      }
-      currentBranch = name;
-      continue;
-    }
-    const mergeMatch = line2.match(MERGE_RE);
-    if (mergeMatch) {
-      const sourceName = mergeMatch[1] ?? mergeMatch[2];
-      if (!branches.has(sourceName)) {
-        warnings.push(`Merge ignored (unknown branch "${sourceName}"): ${line2}`);
-        continue;
-      }
-      if (sourceName === currentBranch) {
-        warnings.push(`Merge ignored (cannot merge a branch with itself): ${line2}`);
-        continue;
-      }
-      const { values: attrs, tags } = parseAttrs(mergeMatch[3] ?? "");
-      const targetState = branches.get(currentBranch);
-      const sourceState = branches.get(sourceName);
-      const parents = [targetState.head, sourceState.head].filter((p) => p !== void 0);
-      const id = uniqueId(attrs.id, "merge");
-      pushCommit({
-        id,
-        ...attrs.id !== void 0 ? { customId: true } : {},
-        branch: currentBranch,
-        parents,
-        type: normalizeCommitType(attrs.type) ?? "MERGE",
-        seq: seq++,
-        ...tagFields(tags)
-      });
-      continue;
-    }
-    const cherryMatch = line2.match(CHERRY_PICK_RE);
-    if (cherryMatch) {
-      const { values: attrs, tags } = parseAttrs(cherryMatch[1] ?? "");
-      const sourceId = attrs.id;
-      if (!sourceId || !commitsById.has(sourceId)) {
-        warnings.push(`Cherry-pick ignored (unknown source commit id): ${line2}`);
-        continue;
-      }
-      const branchState = branches.get(currentBranch);
-      const parent = attrs.parent;
-      const isMerge = commitsById.get(sourceId).parents.length > 1;
-      const ownTag = `cherry-pick:${sourceId}${isMerge && parent !== void 0 ? `|parent:${parent}` : ""}`;
-      pushCommit({
-        id: `${sourceId}-cherry-pick-${++autoCherryCounter}`,
-        branch: currentBranch,
-        parents: branchState.head ? [branchState.head] : [],
-        type: "NORMAL",
-        seq: seq++,
-        cherryPickFrom: sourceId,
-        ...parent !== void 0 ? { cherryPickParent: parent } : {},
-        ...tagFields(tags.length > 0 ? tags.filter((t) => t !== "") : [ownTag])
-      });
-      continue;
-    }
-    warnings.push(`Unsupported line ignored: ${line2}`);
-  }
-  const all = [...branches.values()];
-  const main = all.find((b) => b.name === MAIN_BRANCH_NAME);
-  const rest = all.filter((b) => b.name !== MAIN_BRANCH_NAME);
-  const withoutOrder = rest.filter((b) => !b.hasOrder).sort((a, b) => a.appearanceIndex - b.appearanceIndex);
-  const withOrder = rest.filter((b) => b.hasOrder).sort((a, b) => a.order - b.order || a.appearanceIndex - b.appearanceIndex);
-  const orderedBranches = [main, ...withoutOrder, ...withOrder].map((b) => ({
-    name: b.name,
-    colorIndex: b.colorIndex,
-    originSeq: b.originSeq
-  }));
-  return {
-    ast: {
-      ...title ? { title } : {},
-      orientation,
-      mainBranchName: MAIN_BRANCH_NAME,
-      branches: orderedBranches,
-      commits
-    },
-    warnings
-  };
-}
-
-// packages/core/dist/diagrams/git-graph/translator.js
-var PALETTE2 = ["4472C4", "ED7D31", "70AD47", "FFC000", "5B9BD5", "9E480E", "264478", "7030A0"];
-var NODE_R = 8;
-var LANE_GAP = 64;
-var MIN_COMMIT_GAP = 60;
-var MARGIN = 30;
-var CROSS_PAD = 40;
-var LABEL_GAP2 = 6;
-var TITLE_H3 = 34;
-var TITLE_SIZE_HALFPT4 = 28;
-var ID_LABEL_SIZE_HALFPT = 15;
-var TAG_LABEL_SIZE_HALFPT = 14;
-var BRANCH_LABEL_SIZE_HALFPT = 19;
-var LINE_COLOR5 = "404040";
-var TAG_FILL = "FFF2CC";
-var TAG_LINE = "BF8F00";
-var TAG_TEXT_COLOR = "7F6000";
-var CHERRY_LINE_COLOR = "808080";
-function branchColor(branch) {
-  return PALETTE2[branch.colorIndex % PALETTE2.length];
-}
-function idLabelText(c) {
-  if (c.cherryPickFrom)
-    return void 0;
-  if (c.parents.length > 1 && !c.customId)
-    return void 0;
-  return c.id;
-}
-var TAG_H = 16;
-var TAG_STACK_GAP = 2;
-function tagWidth(tag) {
-  return estimateTextWidth(tag, pxFromHalfPt(TAG_LABEL_SIZE_HALFPT)) + 14;
-}
-function commitShapes(nextId, type, cxPx, cyPx, colorHex, s) {
-  const cx = scalePt(cxPx, s);
-  const cy = scalePt(cyPx, s);
-  const r = scalePt(NODE_R, s);
-  const parts2 = [];
-  if (type === "HIGHLIGHT") {
-    const half = scalePt(NODE_R * 1.15, s);
-    parts2.push(rect(nextId(), cx - half, cy - half, half * 2, half * 2, colorHex, LINE_COLOR5, "Commit", true));
-    return parts2;
-  }
-  if (type === "MERGE") {
-    parts2.push(ellipse(nextId(), cx - r, cy - r, r * 2, r * 2, colorHex, LINE_COLOR5));
-    const innerR = Math.max(1, Math.round(r * 0.5));
-    parts2.push(ellipse(nextId(), cx - innerR, cy - innerR, innerR * 2, innerR * 2, "FFFFFF", colorHex));
-    return parts2;
-  }
-  parts2.push(ellipse(nextId(), cx - r, cy - r, r * 2, r * 2, colorHex, LINE_COLOR5));
-  if (type === "REVERSE") {
-    const k = Math.max(1, Math.round(r * 0.55));
-    const w = scaledLineWidthEmu(6350, s);
-    parts2.push(connector(nextId(), cx - k, cy - k, cx + k, cy + k, "FFFFFF", w, "solid", "none", "sm", "none", "sm"));
-    parts2.push(connector(nextId(), cx - k, cy + k, cx + k, cy - k, "FFFFFF", w, "solid", "none", "sm", "none", "sm"));
-  }
-  return parts2;
-}
-function translateGitGraphToOoxml(chart, options2 = {}) {
-  if (chart.commits.length === 0) {
-    return [
-      '<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">',
-      '  <w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr>',
-      "  <w:r>",
-      '    <w:rPr><w:i/><w:color w:val="808080"/><w:sz w:val="18"/></w:rPr>',
-      '    <w:t xml:space="preserve">This gitGraph diagram has no commits to render.</w:t>',
-      "  </w:r>",
-      "</w:p>"
-    ].join("\n");
-  }
-  const orientation = chart.orientation;
-  const laneIndexByBranch = new Map(chart.branches.map((b, i) => [b.name, i]));
-  const colorByBranch = new Map(chart.branches.map((b) => [b.name, branchColor(b)]));
-  const maxSeq = chart.commits[chart.commits.length - 1].seq;
-  const longestIdLabel = chart.commits.reduce((max, c) => {
-    const label = idLabelText(c);
-    return label === void 0 ? max : Math.max(max, estimateTextWidth(label, pxFromHalfPt(ID_LABEL_SIZE_HALFPT)));
-  }, 0);
-  const commitGap = Math.max(MIN_COMMIT_GAP, longestIdLabel + 24);
-  const longestBranchLabel = chart.branches.reduce((max, b) => Math.max(max, estimateTextWidth(b.name, pxFromHalfPt(BRANCH_LABEL_SIZE_HALFPT))), 0);
-  const branchLabelRoom = Math.max(50, longestBranchLabel + 20);
-  const hasTitle = Boolean(chart.title);
-  const topPad = hasTitle ? TITLE_H3 : 0;
-  const mainStart = MARGIN + branchLabelRoom;
-  const tagsRoom = chart.commits.reduce((max, c) => {
-    const tags = c.tags ?? [];
-    if (tags.length === 0)
-      return max;
-    const extent = orientation === "LR" ? tags.length * TAG_H + (tags.length - 1) * TAG_STACK_GAP : tags.reduce((sum, t) => sum + tagWidth(t), 0) + (tags.length - 1) * TAG_STACK_GAP;
-    return Math.max(max, NODE_R + LABEL_GAP2 + extent + 4);
-  }, 0);
-  const crossStart = Math.max(CROSS_PAD, tagsRoom);
-  function mainAxisPx(seq) {
-    return orientation === "BT" ? mainStart + (maxSeq - seq) * commitGap : mainStart + seq * commitGap;
-  }
-  function place2(seq, laneIdx) {
-    const main = mainAxisPx(seq);
-    const cross = crossStart + laneIdx * LANE_GAP;
-    return orientation === "LR" ? { x: main, y: cross + topPad } : { x: cross, y: main + topPad };
-  }
-  const numLanes = chart.branches.length;
-  const crossExtent = crossStart * 2 + Math.max(0, numLanes - 1) * LANE_GAP;
-  const mainExtent = mainStart + (maxSeq + 1) * commitGap + branchLabelRoom + MARGIN;
-  const canvasW = orientation === "LR" ? mainExtent : crossExtent;
-  const canvasH = topPad + (orientation === "LR" ? crossExtent : mainExtent);
-  const { scale: s } = scaledExtent(canvasW, canvasH, options2);
-  const nextId = createIdAllocator();
-  const parts2 = [];
-  if (chart.title) {
-    parts2.push(textBoxLines(nextId(), 0, 0, scalePt(canvasW, s), scalePt(TITLE_H3, s), [chart.title], scaledFontSizeHalfPt(TITLE_SIZE_HALFPT4, s), {
-      bold: true,
-      align: "ctr"
-    }));
-  }
-  const posByCommitId = /* @__PURE__ */ new Map();
-  for (const c of chart.commits) {
-    posByCommitId.set(c.id, place2(c.seq, laneIndexByBranch.get(c.branch) ?? 0));
-  }
-  const commitsById = new Map(chart.commits.map((c) => [c.id, c]));
-  for (const c of chart.commits) {
-    const to = posByCommitId.get(c.id);
-    for (const parentId of c.parents) {
-      const parent = commitsById.get(parentId);
-      const from = posByCommitId.get(parentId);
-      if (!parent || !from)
-        continue;
-      parts2.push(connector(nextId(), scalePt(from.x, s), scalePt(from.y, s), scalePt(to.x, s), scalePt(to.y, s), colorByBranch.get(parent.branch) ?? LINE_COLOR5, scaledLineWidthEmu(19050, s), "solid", "none", "sm", "none", "sm"));
-    }
-    if (c.cherryPickFrom) {
-      const from = posByCommitId.get(c.cherryPickFrom);
-      if (from) {
-        parts2.push(connector(nextId(), scalePt(from.x, s), scalePt(from.y, s), scalePt(to.x, s), scalePt(to.y, s), CHERRY_LINE_COLOR, scaledLineWidthEmu(9525, s), "dash", "none", "sm", "none", "sm"));
-      }
-    }
-  }
-  for (const c of chart.commits) {
-    const p = posByCommitId.get(c.id);
-    const color = colorByBranch.get(c.branch) ?? PALETTE2[0];
-    parts2.push(...commitShapes(nextId, c.type, p.x, p.y, color, s));
-    const label = idLabelText(c);
-    if (label !== void 0) {
-      const labelW = estimateTextWidth(label, pxFromHalfPt(ID_LABEL_SIZE_HALFPT)) + 8;
-      const lr = orientation === "LR";
-      parts2.push(textBoxLines(nextId(), scalePt(lr ? p.x - labelW / 2 : p.x + NODE_R + LABEL_GAP2, s), scalePt(lr ? p.y + NODE_R + LABEL_GAP2 : p.y - 8, s), scalePt(labelW, s), scalePt(16, s), [label], scaledFontSizeHalfPt(ID_LABEL_SIZE_HALFPT, s), { align: lr ? "ctr" : "l", color: LINE_COLOR5 }));
-    }
-    let offset = NODE_R + LABEL_GAP2;
-    for (const tag of c.tags ?? []) {
-      const tagW = tagWidth(tag);
-      const tx = orientation === "LR" ? p.x - tagW / 2 : p.x - offset - tagW;
-      const ty = orientation === "LR" ? p.y - offset - TAG_H : p.y - TAG_H / 2;
-      offset += (orientation === "LR" ? TAG_H : tagW) + TAG_STACK_GAP;
-      parts2.push(rect(nextId(), scalePt(tx, s), scalePt(ty, s), scalePt(tagW, s), scalePt(TAG_H, s), TAG_FILL, TAG_LINE, `Tag ${tag}`, true));
-      parts2.push(textBoxLines(nextId(), scalePt(tx, s), scalePt(ty, s), scalePt(tagW, s), scalePt(TAG_H, s), [tag], scaledFontSizeHalfPt(TAG_LABEL_SIZE_HALFPT, s), {
-        align: "ctr",
-        color: TAG_TEXT_COLOR
-      }));
-    }
-  }
-  for (const b of chart.branches) {
-    const laneIdx = laneIndexByBranch.get(b.name);
-    const labelSeq = maxSeq + 1;
-    const p = place2(labelSeq, laneIdx);
-    const color = colorByBranch.get(b.name);
-    const labelW = estimateTextWidth(b.name, pxFromHalfPt(BRANCH_LABEL_SIZE_HALFPT)) + 8;
-    parts2.push(textBoxLines(nextId(), scalePt(p.x - labelW / 2, s), scalePt(p.y - 8, s), scalePt(labelW, s), scalePt(18, s), [b.name], scaledFontSizeHalfPt(BRANCH_LABEL_SIZE_HALFPT, s), {
-      align: "ctr",
-      bold: true,
-      color
-    }));
-  }
-  const content = parts2.join("\n");
-  const docPrId = nextId();
-  return wrapDrawingCanvas(content, canvasW, canvasH, docPrId, chart.title ?? "GitGraph diagram", options2);
-}
-
-// packages/core/dist/diagrams/cynefin/parser.js
-var DOMAINS = ["complex", "complicated", "clear", "chaotic", "confusion"];
-var DOMAIN_SET = new Set(DOMAINS);
-var TITLE_RE2 = /^title\s+(.+)$/i;
-var ITEM_RE = /^"([^"]*)"$/;
-var TRANSITION_RE = /^(\S+)\s*-->\s*(\S+)(.*)$/;
-var TRANSITION_LABEL_RE = /^:\s*(?:"([^"]*)"|(\S+))$/;
-function emptyItems() {
-  return { complex: [], complicated: [], clear: [], chaotic: [], confusion: [] };
-}
-var parseCynefinDiagram = withEntities(parseCynefinDiagramSource);
-function parseCynefinDiagramSource(text2) {
-  const warnings = [];
-  let title;
-  const items = emptyItems();
-  const transitions = [];
-  let currentDomain;
-  let warnedAccessibility = false;
-  for (const rawLine of text2.split(/\r?\n/)) {
-    const line2 = rawLine.trim();
-    if (line2.length === 0 || line2.startsWith("%%"))
-      continue;
-    if (/^cynefin(?:-beta)?(?![\w-])/i.test(line2))
-      continue;
-    if (DOMAIN_SET.has(line2.toLowerCase())) {
-      currentDomain = line2.toLowerCase();
-      continue;
-    }
-    const titleMatch = line2.match(TITLE_RE2);
-    if (titleMatch) {
-      title = titleMatch[1].trim();
-      continue;
-    }
-    if (/^(?:accTitle|accDescr)\b/i.test(line2)) {
-      if (!warnedAccessibility) {
-        warnedAccessibility = true;
-        warnings.push("accTitle/accDescr are ignored by this parser: renderDiagram() makes them the drawing's alternative text.");
-      }
-      continue;
-    }
-    const itemMatch = line2.match(ITEM_RE);
-    if (itemMatch) {
-      if (!currentDomain) {
-        warnings.push(`Item ignored (no preceding domain block): ${line2}`);
-        continue;
-      }
-      items[currentDomain].push(itemMatch[1]);
-      continue;
-    }
-    const transitionMatch = line2.match(TRANSITION_RE);
-    if (transitionMatch) {
-      const from = transitionMatch[1].toLowerCase();
-      const to = transitionMatch[2].toLowerCase();
-      if (!DOMAIN_SET.has(from) || !DOMAIN_SET.has(to)) {
-        warnings.push(`Transition ignored (unrecognized domain name \u2014 only complex/complicated/clear/chaotic/confusion are valid): ${line2}`);
-        continue;
-      }
-      if (from === to)
-        continue;
-      const rest = (transitionMatch[3] ?? "").trim();
-      let label;
-      if (rest.length > 0) {
-        const labelMatch = rest.match(TRANSITION_LABEL_RE);
-        if (labelMatch) {
-          label = labelMatch[1] !== void 0 ? labelMatch[1] : labelMatch[2];
-        } else {
-          warnings.push(`Unrecognized trailing text on transition ignored: ${line2}`);
-        }
-      }
-      transitions.push({ from, to, ...label ? { label } : {} });
-      continue;
-    }
-    warnings.push(`Unsupported line ignored: ${line2}`);
-  }
-  return {
-    ast: { ...title ? { title } : {}, items, transitions },
-    warnings
-  };
-}
-
-// packages/core/dist/diagrams/cynefin/translator.js
-var GRID_SIZE2 = 480;
-var ITEM_SIZE_HALFPT = 13;
-var TRANSITION_LABEL_SIZE_HALFPT = 14;
-var MARGIN2 = 30;
-var MARGIN_BOTTOM2 = 20;
-var TITLE_H4 = 34;
-var NO_TITLE_TOP_MARGIN2 = 16;
-var CONFUSION_R = 68;
-var ARROW_REACH = 18;
-var LABEL_H3 = 18;
-var GRID_BORDER3 = "BFBFBF";
-var ARROW_COLOR = "595959";
-var DOMAIN_FILL = {
-  complex: "FFF2CC",
-  complicated: "D9E2F3",
-  clear: "E2EFDA",
-  chaotic: "F8CBAD",
-  confusion: "D9D9D9"
-};
-var DOMAIN_LABEL = {
-  complex: "Complex",
-  complicated: "Complicated",
-  clear: "Clear",
-  chaotic: "Chaotic",
-  confusion: "Confusion"
-};
-var DOMAIN_SUBTITLE = {
-  complex: "Probe \u2192 Sense \u2192 Respond \u2014 emergent practices",
-  complicated: "Sense \u2192 Analyse \u2192 Respond \u2014 good practices",
-  clear: "Sense \u2192 Categorise \u2192 Respond \u2014 best practices",
-  chaotic: "Act \u2192 Sense \u2192 Respond \u2014 novel practices",
-  confusion: "Move items to a known domain"
-};
-function regionsFor(gridX0, gridY0) {
-  const half = GRID_SIZE2 / 2;
-  const box3 = (x, y) => ({ cx: x + half / 2, cy: y + half / 2, box: { x, y, w: half, h: half } });
-  return {
-    complex: box3(gridX0, gridY0),
-    complicated: box3(gridX0 + half, gridY0),
-    chaotic: box3(gridX0, gridY0 + half),
-    clear: box3(gridX0 + half, gridY0 + half),
-    confusion: { cx: gridX0 + half, cy: gridY0 + half }
-  };
-}
-function itemBadge(nextId, text2, x, y, s) {
-  const w = estimateTextWidth(text2, pxFromHalfPt(ITEM_SIZE_HALFPT)) + 12;
-  const h = 16;
-  return {
-    xml: [
-      rect(nextId(), scalePt(x, s), scalePt(y, s), scalePt(w, s), scalePt(h, s), "FFFFFF", GRID_BORDER3, `Item ${text2}`, true),
-      textBoxLines(nextId(), scalePt(x, s), scalePt(y, s), scalePt(w, s), scalePt(h, s), [text2], scaledFontSizeHalfPt(ITEM_SIZE_HALFPT, s), { align: "ctr", color: "404040" })
-    ],
-    height: h
-  };
-}
-var SIDE = {
-  complex: { x: -1, y: -1 },
-  complicated: { x: 1, y: -1 },
-  chaotic: { x: -1, y: 1 },
-  clear: { x: 1, y: 1 },
-  confusion: { x: 0, y: 0 }
-};
-function placeTransitions(transitions, centre2) {
-  const { cx, cy } = centre2;
-  const laneOf = (t) => {
-    const from = SIDE[t.from];
-    const to = SIDE[t.to];
-    if (from.x * to.x === -1 && from.y === to.y)
-      return `row${from.y}`;
-    if (from.y * to.y === -1 && from.x === to.x)
-      return `column${from.x}`;
-    const corner = t.from === "confusion" ? to : from;
-    return `diagonal${corner.x * corner.y}`;
-  };
-  const lanes = /* @__PURE__ */ new Map();
-  for (const t of transitions)
-    lanes.set(laneOf(t), (lanes.get(laneOf(t)) ?? 0) + 1);
-  const taken = /* @__PURE__ */ new Map();
-  return transitions.map((t) => {
-    const lane = laneOf(t);
-    const count = lanes.get(lane) ?? 1;
-    const index = taken.get(lane) ?? 0;
-    taken.set(lane, index + 1);
-    const from = SIDE[t.from];
-    const to = SIDE[t.to];
-    const w = t.label ? estimateTextWidth(t.label, pxFromHalfPt(TRANSITION_LABEL_SIZE_HALFPT)) + 12 : 0;
-    const beside = (x, side, y) => t.label ? { label: { text: t.label, w, x: Math.max(0, Math.min(side < 0 ? x - w : x, cx * 2 - w)), y } } : {};
-    if (lane.startsWith("row")) {
-      const y = (from.y < 0 ? cy - CONFUSION_R - 24 : cy + GRID_SIZE2 / 2 - 14) - index * 30;
-      return { p1: { x: cx + from.x * ARROW_REACH, y }, p2: { x: cx + to.x * ARROW_REACH, y }, ...beside(cx - w / 2, 1, y - LABEL_H3 - 1) };
-    }
-    if (lane.startsWith("column")) {
-      const x = cx + from.x * (CONFUSION_R + 20 + index * 14);
-      const labelX = cx + from.x * (CONFUSION_R + 24 + (count - 1) * 14);
-      return { p1: { x, y: cy + from.y * ARROW_REACH }, p2: { x, y: cy + to.y * ARROW_REACH }, ...beside(labelX, from.x, cy - LABEL_H3 - 2 - index * LABEL_H3) };
-    }
-    const corner = t.from === "confusion" ? to : from;
-    const offset = parallelEdgeOffset(index, count, 24);
-    const { ux, uy } = perpendicularUnit({ x: -1, y: -corner.x * corner.y }, { x: 1, y: corner.x * corner.y });
-    const at = (side, distance) => shiftPoint({ x: cx + side.x * distance * Math.SQRT1_2, y: cy + side.y * distance * Math.SQRT1_2 }, ux, uy, offset);
-    const circleEdge = Math.sqrt(Math.max(0, CONFUSION_R ** 2 - offset ** 2));
-    const outer = CONFUSION_R + 30;
-    const p1 = t.from === "confusion" ? at(to, circleEdge) : at(from, outer);
-    const p2 = t.to === "confusion" ? at(from, circleEdge) : at(to, outer);
-    const end = t.from === "confusion" ? p2 : p1;
-    return { p1, p2, ...beside(end.x + corner.x * 2, corner.x, end.y - LABEL_H3 / 2) };
-  });
-}
-function translateCynefinToOoxml(chart, options2 = {}) {
-  const nextId = createIdAllocator();
-  const hasTitle = Boolean(chart.title);
-  const topMargin = hasTitle ? TITLE_H4 : NO_TITLE_TOP_MARGIN2;
-  const canvasW = MARGIN2 * 2 + GRID_SIZE2;
-  const canvasH = topMargin + GRID_SIZE2 + MARGIN_BOTTOM2;
-  const { scale: s } = scaledExtent(canvasW, canvasH, options2);
-  const gridX0 = MARGIN2;
-  const gridY0 = topMargin;
-  const regions = regionsFor(gridX0, gridY0);
-  const parts2 = [];
-  if (chart.title) {
-    parts2.push(textBoxLines(nextId(), 0, 0, scalePt(canvasW, s), scalePt(TITLE_H4, s), [chart.title], scaledFontSizeHalfPt(28, s), { bold: true, align: "ctr" }));
-  }
-  for (const domain of ["complex", "complicated", "chaotic", "clear"]) {
-    const { box: box3 } = regions[domain];
-    if (!box3)
-      continue;
-    const top = box3.y + (domain === "clear" ? CONFUSION_R : 0);
-    parts2.push(rect(nextId(), scalePt(box3.x, s), scalePt(box3.y, s), scalePt(box3.w, s), scalePt(box3.h, s), DOMAIN_FILL[domain], GRID_BORDER3, DOMAIN_LABEL[domain]));
-    parts2.push(textBoxLines(nextId(), scalePt(box3.x + 6, s), scalePt(top + 4, s), scalePt(box3.w - 12, s), scalePt(20, s), [DOMAIN_LABEL[domain]], scaledFontSizeHalfPt(20, s), {
-      bold: true,
-      color: "404040"
-    }));
-    parts2.push(textBoxLines(nextId(), scalePt(box3.x + 6, s), scalePt(top + 24, s), scalePt(box3.w - 12, s), scalePt(16, s), [DOMAIN_SUBTITLE[domain]], scaledFontSizeHalfPt(12, s), {
-      color: "808080"
-    }));
-    let itemY = top + 46;
-    for (const item of chart.items[domain]) {
-      const badge = itemBadge(nextId, item, box3.x + 6, itemY, s);
-      parts2.push(...badge.xml);
-      itemY += badge.height + 4;
-    }
-  }
-  const placed = placeTransitions(chart.transitions, regions.confusion);
-  for (const { p1, p2, label } of placed) {
-    parts2.push(connector(nextId(), scalePt(p1.x, s), scalePt(p1.y, s), scalePt(p2.x, s), scalePt(p2.y, s), ARROW_COLOR, scaledLineWidthEmu(12700, s), "solid", "none", "sm", "triangle", "sm"));
-    if (label) {
-      parts2.push(textBoxLines(nextId(), scalePt(label.x, s), scalePt(label.y, s), scalePt(label.w, s), scalePt(LABEL_H3, s), [label.text], scaledFontSizeHalfPt(TRANSITION_LABEL_SIZE_HALFPT, s), {
-        align: "ctr",
-        color: ARROW_COLOR
-      }));
-    }
-  }
-  const confusion = regions.confusion;
-  parts2.push(ellipse(nextId(), scalePt(confusion.cx - CONFUSION_R, s), scalePt(confusion.cy - CONFUSION_R, s), scalePt(CONFUSION_R * 2, s), scalePt(CONFUSION_R * 2, s), DOMAIN_FILL.confusion, GRID_BORDER3));
-  parts2.push(textBoxLines(nextId(), scalePt(confusion.cx - CONFUSION_R + 4, s), scalePt(confusion.cy - CONFUSION_R + 4, s), scalePt(CONFUSION_R * 2 - 8, s), scalePt(16, s), [DOMAIN_LABEL.confusion], scaledFontSizeHalfPt(16, s), {
-    bold: true,
-    align: "ctr",
-    color: "404040"
-  }));
-  const confusionItems = chart.items.confusion;
-  const shown2 = confusionItems.slice(0, 3);
-  const overflow = confusionItems.length - shown2.length;
-  let confusionItemY = confusion.cy - CONFUSION_R + 22;
-  for (const item of shown2) {
-    const badge = itemBadge(nextId, item, confusion.cx - CONFUSION_R + 8, confusionItemY, s);
-    parts2.push(...badge.xml);
-    confusionItemY += badge.height + 3;
-  }
-  if (overflow > 0) {
-    const badge = itemBadge(nextId, `+${overflow} more`, confusion.cx - CONFUSION_R + 8, confusionItemY, s);
-    parts2.push(...badge.xml);
-  }
-  const content = parts2.join("\n");
-  const docPrId = nextId();
-  return wrapDrawingCanvas(content, canvasW, canvasH, docPrId, chart.title ?? "Cynefin framework", options2);
-}
-
-// packages/core/dist/smartart/classify.js
-var MAX_TREE_DEPTH = 10;
-function eligible(layout2) {
-  return { eligible: true, layout: layout2 };
-}
-function ineligible(reason, at = []) {
-  return { eligible: false, reason, at };
-}
-function classifyTopology(flowchart2) {
-  if (flowchart2.subgraphs.length > 0) {
-    return ineligible("subgraph", flowchart2.subgraphs.map((s) => s.id));
-  }
-  for (const edge4 of flowchart2.edges) {
-    if (edge4.from === edge4.to) {
-      return ineligible("self-loop", [edge4.from]);
-    }
-  }
-  const nodeIds = flowchart2.nodes.map((n) => n.id);
-  if (nodeIds.length === 0) {
-    return ineligible("irregular-topology");
-  }
-  const inDegree = /* @__PURE__ */ new Map();
-  const outDegree = /* @__PURE__ */ new Map();
-  const predecessors = /* @__PURE__ */ new Map();
-  for (const id of nodeIds) {
-    inDegree.set(id, 0);
-    outDegree.set(id, 0);
-    predecessors.set(id, []);
-  }
-  for (const edge4 of flowchart2.edges) {
-    outDegree.set(edge4.from, (outDegree.get(edge4.from) ?? 0) + 1);
-    inDegree.set(edge4.to, (inDegree.get(edge4.to) ?? 0) + 1);
-    predecessors.get(edge4.to)?.push(edge4.from);
-  }
-  if (!isConnected(nodeIds, flowchart2.edges)) {
-    return ineligible("disconnected");
-  }
-  const mergedNode = nodeIds.find((id) => (inDegree.get(id) ?? 0) >= 2);
-  if (mergedNode !== void 0) {
-    return ineligible("merge-after-branch", predecessors.get(mergedNode) ?? []);
-  }
-  const roots = nodeIds.filter((id) => (inDegree.get(id) ?? 0) === 0);
-  if (roots.length === 1) {
-    const isChain = nodeIds.every((id) => (outDegree.get(id) ?? 0) <= 1);
-    if (isChain) {
-      return eligible("chain");
-    }
-    const depth = treeDepth(roots[0], flowchart2.edges);
-    if (depth > MAX_TREE_DEPTH) {
-      return ineligible("tree-too-deep", [roots[0]]);
-    }
-    return eligible("tree");
-  }
-  if (roots.length === 0) {
-    const isCycle = nodeIds.every((id) => (outDegree.get(id) ?? 0) === 1);
-    if (isCycle) {
-      return eligible("cycle");
-    }
-    return ineligible("irregular-topology");
-  }
-  return ineligible("irregular-topology");
-}
-function isConnected(nodeIds, edges) {
-  if (nodeIds.length <= 1)
-    return true;
-  const adjacency = /* @__PURE__ */ new Map();
-  for (const id of nodeIds)
-    adjacency.set(id, []);
-  for (const edge4 of edges) {
-    adjacency.get(edge4.from)?.push(edge4.to);
-    adjacency.get(edge4.to)?.push(edge4.from);
-  }
-  const visited = /* @__PURE__ */ new Set([nodeIds[0]]);
-  const queue = [nodeIds[0]];
-  while (queue.length > 0) {
-    const current = queue.shift();
-    for (const neighbor of adjacency.get(current) ?? []) {
-      if (!visited.has(neighbor)) {
-        visited.add(neighbor);
-        queue.push(neighbor);
-      }
-    }
-  }
-  return visited.size === nodeIds.length;
-}
-function flowchartTreeDepth(flowchart2) {
-  const targets = new Set(flowchart2.edges.map((e) => e.to));
-  const roots = flowchart2.nodes.filter((n) => !targets.has(n.id));
-  return roots.length === 1 ? treeDepth(roots[0].id, flowchart2.edges) : 0;
-}
-function treeDepth(rootId, edges) {
-  const children = /* @__PURE__ */ new Map();
-  for (const edge4 of edges) {
-    if (!children.has(edge4.from))
-      children.set(edge4.from, []);
-    children.get(edge4.from).push(edge4.to);
-  }
-  let maxDepth = 1;
-  const queue = [{ id: rootId, depth: 1 }];
-  while (queue.length > 0) {
-    const { id, depth } = queue.shift();
-    maxDepth = Math.max(maxDepth, depth);
-    for (const childId of children.get(id) ?? []) {
-      queue.push({ id: childId, depth: depth + 1 });
-    }
-  }
-  return maxDepth;
-}
-
-// packages/core/dist/smartart/styles.js
-var STYLE_PROFILES = {
-  simple: { palette: "single", lnIdx: 0, fillIdx: 1, effectIdx: 0, lineW: 12700 },
-  subtle: { palette: "single", lnIdx: 2, fillIdx: 1, effectIdx: 0, lineW: 19050 },
-  moderate: { palette: "single", lnIdx: 2, fillIdx: 2, effectIdx: 1, lineW: 19050 },
-  "intense-accent": { palette: "single", lnIdx: 2, fillIdx: 3, effectIdx: 2, lineW: 25400 },
-  colorful: { palette: "colorful", lnIdx: 2, fillIdx: 1, effectIdx: 0, lineW: 19050 },
-  "colorful-moderate": { palette: "colorful", lnIdx: 2, fillIdx: 2, effectIdx: 1, lineW: 19050 },
-  intense: { palette: "colorful", lnIdx: 2, fillIdx: 3, effectIdx: 2, lineW: 25400 }
-};
-var DEFAULT_SMARTART_STYLE = "subtle";
-var SMARTART_STYLES = Object.keys(STYLE_PROFILES);
-function profileOf(style3) {
-  return STYLE_PROFILES[style3];
-}
-var DGM_NS = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-var A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
-var ACCENT_CYCLE = ["accent2", "accent3", "accent4", "accent5", "accent6"];
-var CHILD_ACCENT_CYCLE = ["accent3", "accent4", "accent5", "accent6", "accent2"];
-function accentOf(style3, label, index) {
-  if (label === "parChTrans1D2")
-    return accentOf(style3, "node1", 0);
-  if (profileOf(style3).palette === "single")
-    return "accent1";
-  const cycle = label === "node2" ? CHILD_ACCENT_CYCLE : ACCENT_CYCLE;
-  return cycle[index % cycle.length];
-}
-function accentList(style3, label) {
-  const n = profileOf(style3).palette === "single" ? 1 : (label === "node2" ? CHILD_ACCENT_CYCLE : ACCENT_CYCLE).length;
-  return Array.from({ length: n }, (_, i) => accentOf(style3, label, i));
-}
-var clr = (accent, tintPercent) => tintPercent === void 0 ? `<a:schemeClr val="${accent}"/>` : `<a:schemeClr val="${accent}"><a:tint val="${tintPercent * 1e3}"/></a:schemeClr>`;
-function connColorsDef(style3) {
-  const accent = accentOf(style3, "parChTrans1D2", 0);
-  return `<dgm:styleLbl name="parChTrans1D2"><dgm:fillClrLst meth="repeat">${clr(accent)}</dgm:fillClrLst><dgm:linClrLst meth="repeat"><a:schemeClr val="${accent}"><a:shade val="60000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst meth="repeat"><a:schemeClr val="tx1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl>`;
-}
-var CONN_STYLE_DEF = '<dgm:styleLbl name="parChTrans1D2"><dgm:style><a:lnRef idx="2"><a:scrgbClr r="0" g="0" b="0"/></a:lnRef><a:fillRef idx="0"><a:scrgbClr r="0" g="0" b="0"/></a:fillRef><a:effectRef idx="0"><a:scrgbClr r="0" g="0" b="0"/></a:effectRef><a:fontRef idx="minor"/></dgm:style></dgm:styleLbl>';
-var CARD_COLORS_DEF = '<dgm:styleLbl name="card"><dgm:fillClrLst meth="repeat"><a:schemeClr val="lt1"><a:lumMod val="95000"/></a:schemeClr></dgm:fillClrLst><dgm:linClrLst meth="repeat"><a:schemeClr val="tx1"><a:lumMod val="25000"/><a:lumOff val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst meth="repeat"><a:schemeClr val="tx1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl>';
-var CARD_STYLE_DEF = '<dgm:styleLbl name="card"><dgm:style><a:lnRef idx="1"><a:scrgbClr r="0" g="0" b="0"/></a:lnRef><a:fillRef idx="1"><a:scrgbClr r="0" g="0" b="0"/></a:fillRef><a:effectRef idx="0"><a:scrgbClr r="0" g="0" b="0"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="tx1"/></a:fontRef></dgm:style></dgm:styleLbl>';
-function buildColorsXml(style3, uniqueId, labels) {
-  const defs = labels.map((label) => {
-    if (label === "parChTrans1D2")
-      return connColorsDef(style3);
-    if (label === "card")
-      return CARD_COLORS_DEF;
-    const isTrans = label === "sibTrans2D1";
-    const accents = accentList(style3, label);
-    const fill = accents.map((a) => clr(a, isTrans ? 60 : void 0)).join("");
-    return `<dgm:styleLbl name="${label}"><dgm:fillClrLst meth="repeat">${fill}</dgm:fillClrLst><dgm:linClrLst meth="repeat"><a:schemeClr val="lt1"/></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst meth="repeat"><a:schemeClr val="${isTrans ? "tx1" : "lt1"}"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl>`;
-  }).join("");
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:colorsDef xmlns:dgm="${DGM_NS}" xmlns:a="${A_NS}" uniqueId="${uniqueId}" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="${profileOf(style3).palette === "single" ? "accent1" : "colorful"}" pri="10100"/></dgm:catLst>` + defs + "</dgm:colorsDef>";
-}
-function buildStyleXml(style3, uniqueId, labels) {
-  const { lnIdx, fillIdx, effectIdx } = profileOf(style3);
-  const defs = labels.map((label) => {
-    if (label === "parChTrans1D2")
-      return CONN_STYLE_DEF;
-    if (label === "card")
-      return CARD_STYLE_DEF;
-    const isTrans = label === "sibTrans2D1";
-    const ln = isTrans ? 0 : lnIdx;
-    const fill = isTrans ? 1 : fillIdx;
-    const effect = isTrans ? 0 : effectIdx;
-    return `<dgm:styleLbl name="${label}"><dgm:style><a:lnRef idx="${ln}"><a:scrgbClr r="0" g="0" b="0"/></a:lnRef><a:fillRef idx="${fill}"><a:scrgbClr r="0" g="0" b="0"/></a:fillRef><a:effectRef idx="${effect}"><a:scrgbClr r="0" g="0" b="0"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="${isTrans ? "tx1" : "lt1"}"/></a:fontRef></dgm:style></dgm:styleLbl>`;
-  }).join("");
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:styleDef xmlns:dgm="${DGM_NS}" xmlns:a="${A_NS}" uniqueId="${uniqueId}" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="simple" pri="10100"/></dgm:catLst>` + defs + "</dgm:styleDef>";
-}
-
-// packages/core/dist/smartart/text.js
-function boxText(node3, edgeLabel2) {
-  const runs = node3.labelRuns.length > 0 ? node3.labelRuns : [{ text: node3.label }];
-  if (!edgeLabel2)
-    return runs;
-  const [first, ...rest] = runs;
-  if (first && !("break" in first) && !first.bold && !first.italic)
-    return [{ text: `${edgeLabel2} : ${first.text}` }, ...rest];
-  return [{ text: `${edgeLabel2} : ` }, ...runs];
-}
-function textLines(text2) {
-  const lines3 = [""];
-  for (const token of text2) {
-    if ("break" in token)
-      lines3.push("");
-    else {
-      const [first = "", ...rest] = token.text.split("\n");
-      lines3[lines3.length - 1] += first;
-      lines3.push(...rest);
-    }
-  }
-  return lines3;
-}
-function textColorOnFill(fill) {
-  const valid = validateHexColor(fill, "");
-  if (!valid)
-    return "lt1";
-  const n = Number.parseInt(valid, 16);
-  const luma = 0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255);
-  return luma > 160 ? "dk1" : "lt1";
-}
-function paragraphRunsXml(text2, rPrAttrs = "", color) {
-  const fill = color ? `<a:solidFill><a:schemeClr val="${color}"/></a:solidFill>` : "";
-  const rPr = (style3) => fill ? `<a:rPr lang="en-US"${rPrAttrs}${style3}>${fill}</a:rPr>` : `<a:rPr lang="en-US"${rPrAttrs}${style3}/>`;
-  return text2.map((token) => {
-    if ("break" in token)
-      return `<a:br>${rPr("")}</a:br>`;
-    const style3 = `${token.bold ? ' b="1"' : ""}${token.italic ? ' i="1"' : ""}`;
-    return token.text.split("\n").map((line2) => line2 === "" ? "" : `<a:r>${rPr(style3)}<a:t>${escapeXml(line2)}</a:t></a:r>`).join(`<a:br>${rPr("")}</a:br>`);
-  }).join("");
-}
-function pointTextXml(text2, fill) {
-  const color = validateHexColor(fill, "") ? textColorOnFill(fill) : void 0;
-  return `<dgm:t><a:bodyPr/><a:lstStyle/><a:p>${paragraphRunsXml(text2, "", color)}</a:p></dgm:t>`;
-}
-
-// packages/core/dist/smartart/drawing.js
-var DRAWING_FRAME = { cx: 5486400, cy: 3200400 };
-var CYCLE_FRAME = { cx: 5486400, cy: 4206240 };
-function cycleBoxWidth(n, frame2 = CYCLE_FRAME) {
-  let w = 0.3 * frame2.cx;
-  const radius = (width) => (frame2.cy - width) / 2;
-  while (w > 0.08 * frame2.cx && 1.7 * w > 2 * radius(w) * Math.sin(Math.PI / Math.max(3, n)))
-    w *= 0.97;
-  return w;
-}
-var DRAWING_REL_TOKEN = "SMARTART_DRAWING_REL";
-var DRAWING_EXT_LST_XML = `<dgm:extLst><a:ext uri="http://schemas.microsoft.com/office/drawing/2008/diagram"><dsp:dataModelExt xmlns:dsp="http://schemas.microsoft.com/office/drawing/2008/diagram" relId="${DRAWING_REL_TOKEN}" minVer="http://schemas.openxmlformats.org/drawingml/2006/diagram"/></a:ext></dgm:extLst>`;
-var EMU_PER_PT = 12700;
-function moderateGradient(accent) {
-  return `<a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0"><a:schemeClr val="${accent}"><a:tint val="90000"/><a:satMod val="105000"/></a:schemeClr></a:gs><a:gs pos="100000"><a:schemeClr val="${accent}"><a:tint val="65000"/><a:satMod val="140000"/></a:schemeClr></a:gs></a:gsLst><a:lin ang="16200000" scaled="0"/></a:gradFill>`;
-}
-function intenseGradient(accent) {
-  return `<a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0"><a:schemeClr val="${accent}"><a:tint val="100000"/><a:shade val="100000"/><a:satMod val="130000"/></a:schemeClr></a:gs><a:gs pos="100000"><a:schemeClr val="${accent}"><a:tint val="50000"/><a:shade val="100000"/><a:satMod val="350000"/></a:schemeClr></a:gs></a:gsLst><a:lin ang="16200000" scaled="0"/></a:gradFill>`;
-}
-var LIGHT_SHADOW = '<a:effectLst><a:outerShdw blurRad="40000" dist="20000" dir="5400000" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="38000"/></a:srgbClr></a:outerShdw></a:effectLst>';
-var SHADOW = '<a:effectLst><a:outerShdw blurRad="40000" dist="23000" dir="5400000" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="35000"/></a:srgbClr></a:outerShdw></a:effectLst>';
-function fillXml(shape2, style3) {
-  const fill = validateHexColor(shape2.fill, "");
-  if (fill)
-    return `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>`;
-  const accent = shape2.accent ?? "accent1";
-  if (shape2.tintPercent === void 0 && shape2.line === void 0 && (shape2.prst === "roundRect" || shape2.prst === "ellipse" || shape2.prst === "homePlate")) {
-    const { fillIdx } = profileOf(style3);
-    if (fillIdx === 3)
-      return intenseGradient(accent);
-    if (fillIdx === 2)
-      return moderateGradient(accent);
-  }
-  const tint2 = shape2.tintPercent === void 0 ? "" : `<a:tint val="${shape2.tintPercent * 1e3}"/>`;
-  return `<a:solidFill><a:schemeClr val="${accent}">${tint2}</a:schemeClr></a:solidFill>`;
-}
-function shapeXml(shape2, style3) {
-  const isConn = shape2.prst === "connector";
-  const isArrow = shape2.prst !== "roundRect" && shape2.prst !== "ellipse" && shape2.prst !== "homePlate";
-  const fill = validateHexColor(shape2.fill, "");
-  const profile = profileOf(style3);
-  const lineWidth = profile.lineW;
-  const line2 = isConn ? `<a:ln w="19050" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="${shape2.accent ?? "accent1"}"><a:shade val="60000"/></a:schemeClr></a:solidFill><a:prstDash val="solid"/></a:ln>` : isArrow ? "<a:ln><a:noFill/></a:ln>" : validateHexColor(shape2.line, "") ? `<a:ln w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="${validateHexColor(shape2.line, "")}"/></a:solidFill><a:prstDash val="solid"/></a:ln>` : `<a:ln w="${lineWidth}" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="lt1"/></a:solidFill><a:prstDash val="solid"/></a:ln>`;
-  const effects = isArrow || shape2.line !== void 0 ? "<a:effectLst/>" : profile.effectIdx === 2 ? SHADOW : profile.effectIdx === 1 ? LIGHT_SHADOW : "<a:effectLst/>";
-  const colour2 = textColorOnFill(fill || void 0);
-  const lnIdx = isConn ? 2 : isArrow ? 0 : profile.lnIdx;
-  const fillIdx = isConn ? 0 : isArrow ? 1 : profile.fillIdx;
-  const effectIdx = isArrow ? 0 : profile.effectIdx;
-  const styleXml = `<dsp:style><a:lnRef idx="${lnIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:lnRef><a:fillRef idx="${fillIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:fillRef><a:effectRef idx="${effectIdx}"><a:scrgbClr r="0" g="0" b="0"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="${colour2}"/></a:fontRef></dsp:style>`;
-  const sz = shape2.fontSize ?? 1800;
-  const inset = Math.max(0, Math.round(sz / 100 * EMU_PER_PT * 0.15));
-  const textBody = isArrow ? '<dsp:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></dsp:txBody>' : `<dsp:txBody><a:bodyPr spcFirstLastPara="0" vert="horz" wrap="square" lIns="${inset}" tIns="${inset}" rIns="${inset}" bIns="${inset}" numCol="1" spcCol="1270" anchor="ctr" anchorCtr="0"><a:noAutofit/></a:bodyPr><a:lstStyle/><a:p><a:pPr marL="0" lvl="0" indent="0" algn="ctr"><a:lnSpc><a:spcPct val="90000"/></a:lnSpc><a:spcBef><a:spcPct val="0"/></a:spcBef><a:spcAft><a:spcPct val="35000"/></a:spcAft><a:buNone/></a:pPr>${paragraphRunsXml(shape2.text ?? [], ` sz="${sz}" kern="1200"`)}</a:p></dsp:txBody>`;
-  const rect4 = `<a:off x="${shape2.x}" y="${shape2.y}"/><a:ext cx="${shape2.cx}" cy="${shape2.cy}"/>`;
-  const geometry4 = isConn ? `<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="0" b="0"/><a:pathLst><a:path>${(shape2.path ?? []).map(([px2, py], i) => `<a:${i === 0 ? "moveTo" : "lnTo"}><a:pt x="${Math.round(px2)}" y="${Math.round(py)}"/></a:${i === 0 ? "moveTo" : "lnTo"}>`).join("")}</a:path></a:pathLst></a:custGeom>` : `<a:prstGeom prst="${shape2.geom ?? shape2.prst}"><a:avLst/></a:prstGeom>`;
-  const rot = shape2.rotation ? ` rot="${Math.round(shape2.rotation * 6e4)}"` : "";
-  return `<dsp:sp modelId="${escapeXml(shape2.modelId)}"><dsp:nvSpPr><dsp:cNvPr id="0" name=""/><dsp:cNvSpPr/></dsp:nvSpPr><dsp:spPr><a:xfrm${rot}>${rect4}</a:xfrm>${geometry4}${isConn ? "<a:noFill/>" : fillXml(shape2, style3)}${line2}${effects}</dsp:spPr>${styleXml}${textBody}<dsp:txXfrm>${rect4}</dsp:txXfrm></dsp:sp>`;
-}
-function scaleShape(shape2, scale3) {
-  const s = (v) => Math.round(v * scale3);
-  return {
-    ...shape2,
-    x: s(shape2.x),
-    y: s(shape2.y),
-    cx: s(shape2.cx),
-    cy: s(shape2.cy),
-    ...shape2.path ? { path: shape2.path.map(([px2, py]) => [px2 * scale3, py * scale3]) } : {},
-    // Word reads `sz` in whole hundredths of a point.
-    ...shape2.fontSize !== void 0 || shape2.text ? { fontSize: s(shape2.fontSize ?? 1800) } : {}
-  };
-}
-function buildDiagramDrawingXml(shapes2, style3 = "simple", scale3 = 1) {
-  const drawn = scale3 === 1 ? shapes2 : shapes2.map((shape2) => scaleShape(shape2, scale3));
-  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dsp:drawing xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" xmlns:dsp="http://schemas.microsoft.com/office/drawing/2008/diagram" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><dsp:spTree><dsp:nvGrpSpPr><dsp:cNvPr id="0" name=""/><dsp:cNvGrpSpPr/></dsp:nvGrpSpPr><dsp:grpSpPr/>' + drawn.map((shape2) => shapeXml(shape2, style3)).join("") + "</dsp:spTree></dsp:drawing>";
-}
-function textFits(labels, cx, cy, size2) {
-  const widthPt = cx / EMU_PER_PT;
-  const heightPt = cy / EMU_PER_PT;
-  const lineSets = labels.map(textLines);
-  const words = lineSets.flatMap((lines4) => lines4.flatMap((l) => l.split(/\s+/)));
-  const longestWord = Math.max(1, ...words.map((w) => w.length));
-  const maxLines = Math.max(3, ...lineSets.map((lines4) => lines4.length));
-  const usable = widthPt - 2 * size2 * 0.3;
-  const perLine = Math.max(1, Math.floor(usable / (size2 * 0.55)));
-  const lines3 = Math.max(1, ...lineSets.map((ls) => ls.reduce((sum, l) => sum + Math.max(1, Math.ceil(l.length / perLine)), 0)));
-  return longestWord <= perLine && lines3 <= maxLines && lines3 * size2 * 1.1 <= heightPt;
-}
-function fitFontSize(labels, cx, cy, minPt = 10) {
-  for (let size2 = 24; size2 > minPt; size2 -= 1) {
-    if (textFits(labels, cx, cy, size2))
-      return size2 * 100;
-  }
-  return minPt * 100;
-}
-var SHAPED_TEXT_SHARE = 0.65;
-var HALF_TEXT_PRESETS = /* @__PURE__ */ new Set(["diamond", "flowChartExtract", "flowChartMerge", "flowChartCollate"]);
-function fitNodeFont(nodes, cx, cy, minPt = 10) {
-  const plain2 = nodes.filter((n) => !n.geom).map((n) => n.text);
-  const half = nodes.filter((n) => n.geom && HALF_TEXT_PRESETS.has(n.geom)).map((n) => n.text);
-  const shaped = nodes.filter((n) => n.geom && !HALF_TEXT_PRESETS.has(n.geom)).map((n) => n.text);
-  return Math.min(plain2.length > 0 ? fitFontSize(plain2, cx, cy, minPt) : 2400, shaped.length > 0 ? fitFontSize(shaped, cx * SHAPED_TEXT_SHARE, cy * SHAPED_TEXT_SHARE, minPt) : 2400, half.length > 0 ? fitFontSize(half, cx * 0.5, cy * 0.5, minPt) : 2400);
-}
-function chainBoxSize(direction, n, aspect = 0.6) {
-  const { cx: FW, cy: FH } = DRAWING_FRAME;
-  if (direction === "LR" || direction === "RL") {
-    const bw = Math.min(FW / (n + 0.4 * (n - 1)), FH / aspect);
-    return { bw, bh: aspect * bw, gap: 0.4 * bw };
-  }
-  const bh = Math.min(FH / (n + 0.45 * (n - 1)), aspect * FW);
-  return { bw: bh / aspect, bh, gap: 0.45 * bh };
-}
-function chainShapes(direction, nodes, transIds, style3 = "simple", aspect = 0.6) {
-  const n = nodes.length;
-  const horizontal2 = direction === "LR" || direction === "RL";
-  const { cx: FW, cy: FH } = DRAWING_FRAME;
-  const { bw, bh, gap } = chainBoxSize(direction, n, aspect);
-  const total = n * (horizontal2 ? bw : bh) + (n - 1) * gap;
-  const start = ((horizontal2 ? FW : FH) - total) / 2;
-  const reverse = direction === "RL" || direction === "BT";
-  const font = fitNodeFont(nodes, bw, bh);
-  const shapes2 = [];
-  const along = (k) => start + k * ((horizontal2 ? bw : bh) + gap);
-  const arrowPrst = { LR: "rightArrow", RL: "leftArrow", TD: "downArrow", BT: "upArrow" }[direction];
-  nodes.forEach((node3, i) => {
-    const k = reverse ? n - 1 - i : i;
-    const pos = along(k);
-    shapes2.push({
-      modelId: node3.id,
-      x: Math.round(horizontal2 ? pos : (FW - bw) / 2),
-      y: Math.round(horizontal2 ? (FH - bh) / 2 : pos),
-      cx: Math.round(bw),
-      cy: Math.round(bh),
-      prst: "roundRect",
-      text: node3.text,
-      ...node3.geom ? { geom: node3.geom } : {},
-      fontSize: font,
-      accent: accentOf(style3, "node1", i),
-      ...node3.fill ? { fill: node3.fill } : {}
-    });
-    const trans = transIds[i];
-    if (trans !== void 0) {
-      const kt = reverse ? n - 2 - i : i;
-      const base = along(kt) + (horizontal2 ? bw : bh) + gap * 0.25;
-      const len = gap * 0.53;
-      const thick = Math.min(horizontal2 ? bh : bw, gap * 1.05) * 0.62;
-      shapes2.push({
-        modelId: trans,
-        x: Math.round(horizontal2 ? base : (FW - thick) / 2),
-        y: Math.round(horizontal2 ? (FH - thick) / 2 : base),
-        cx: Math.round(horizontal2 ? len : thick),
-        cy: Math.round(horizontal2 ? thick : len),
-        prst: arrowPrst,
-        accent: accentOf(style3, "sibTrans2D1", i),
-        tintPercent: 60
-      });
-    }
-  });
-  return shapes2;
-}
-function treeShapes(direction, root, children, style3 = "simple") {
-  const { cx: FW, cy: FH } = DRAWING_FRAME;
-  const n = children.length;
-  const horizontalFlow = direction === "LR" || direction === "RL";
-  const along = horizontalFlow ? FH : FW;
-  const cell = along / (n + 0.1 * (n - 1));
-  const gap = 0.1 * cell;
-  const rootRect = horizontalFlow ? { x: direction === "LR" ? 0 : 0.65 * FW, y: 0, cx: 0.35 * FW, cy: FH } : { x: 0, y: direction === "TD" ? 0 : 0.65 * FH, cx: FW, cy: 0.35 * FH };
-  const areaStart = horizontalFlow ? direction === "LR" ? 0.45 * FW : 0 : direction === "TD" ? 0.45 * FH : 0;
-  const areaSize = horizontalFlow ? 0.55 * FW : 0.55 * FH;
-  const shapes2 = [];
-  const rootFont = fitNodeFont([root], rootRect.cx, rootRect.cy);
-  shapes2.push({
-    modelId: root.id,
-    x: Math.round(rootRect.x),
-    y: Math.round(rootRect.y),
-    cx: Math.round(rootRect.cx),
-    cy: Math.round(rootRect.cy),
-    prst: "roundRect",
-    text: root.text,
-    ...root.geom ? { geom: root.geom } : {},
-    fontSize: rootFont,
-    accent: accentOf(style3, "node1", 0),
-    ...root.fill ? { fill: root.fill } : {}
-  });
-  const boxW = horizontalFlow ? areaSize : cell;
-  const boxH = horizontalFlow ? cell : areaSize;
-  const font = fitNodeFont(children, boxW, boxH);
-  children.forEach((child, i) => {
-    const pos = i * (cell + gap);
-    shapes2.push({
-      modelId: child.id,
-      x: Math.round(horizontalFlow ? areaStart : pos),
-      y: Math.round(horizontalFlow ? pos : areaStart),
-      cx: Math.round(boxW),
-      cy: Math.round(boxH),
-      prst: "roundRect",
-      text: child.text,
-      ...child.geom ? { geom: child.geom } : {},
-      fontSize: font,
-      accent: accentOf(style3, "node2", i),
-      ...child.fill ? { fill: child.fill } : {}
-    });
-    if (child.connId !== void 0) {
-      const rootEdge = { TD: rootRect.y + rootRect.cy, BT: rootRect.y, LR: rootRect.x + rootRect.cx, RL: rootRect.x }[direction];
-      const childEdge = { TD: areaStart, BT: areaStart + areaSize, LR: areaStart, RL: areaStart + areaSize }[direction];
-      const rootMid = horizontalFlow ? rootRect.y + rootRect.cy / 2 : rootRect.x + rootRect.cx / 2;
-      const childMid = pos + cell / 2;
-      const mainA = Math.min(rootEdge, childEdge);
-      const mainLen = Math.abs(childEdge - rootEdge);
-      const crossA = Math.min(rootMid, childMid);
-      const crossLen = Math.abs(childMid - rootMid);
-      const fromRoot = rootEdge <= childEdge ? 0 : mainLen;
-      const toChild = mainLen - fromRoot;
-      const rc = rootMid - crossA;
-      const cc = childMid - crossA;
-      const mid = mainLen / 2;
-      const along2xy = (m, c) => horizontalFlow ? [m, c] : [c, m];
-      shapes2.push({
-        modelId: child.connId,
-        x: Math.round(horizontalFlow ? mainA : crossA),
-        y: Math.round(horizontalFlow ? crossA : mainA),
-        cx: Math.round(horizontalFlow ? mainLen : crossLen),
-        cy: Math.round(horizontalFlow ? crossLen : mainLen),
-        prst: "connector",
-        path: [along2xy(fromRoot, rc), along2xy(mid, rc), along2xy(mid, cc), along2xy(toChild, cc)],
-        accent: accentOf(style3, "parChTrans1D2", 0)
-      });
-    }
-  });
-  return shapes2;
-}
-var DEEP_SIBLING_GAP = 0.3;
-var DEEP_LEVEL_GAP = 0.4;
-var DEEP_MAX_FRAME_CY = 4572e3;
-var DEEP_COLUMN_INDENT = 0.6;
-var DEEP_COMPACT_BELOW = 822960;
-var DEEP_MIN_FONT_PT = 8;
-function isColumnParent(n, root) {
-  return n !== root && n.children.length > 0 && n.children.every((c) => c.children.length === 0);
-}
-function deepSpan(n, root, compact) {
-  if (n.children.length === 0)
-    return 1;
-  if (compact && isColumnParent(n, root))
-    return 1 + DEEP_COLUMN_INDENT;
-  return Math.max(1, n.children.reduce((s, c) => s + deepSpan(c, root, compact), 0) + DEEP_SIBLING_GAP * (n.children.length - 1));
-}
-function deepTreeIsCompact(root, direction) {
-  if (direction !== "TD")
-    return false;
-  const normal = deepSpan(root, root, false);
-  return DRAWING_FRAME.cx / normal < DEEP_COMPACT_BELOW && deepSpan(root, root, true) < normal;
-}
-function deepTreeShapes(root, style3 = "simple", direction = "TD", compact = false) {
-  const FW = DRAWING_FRAME.cx;
-  const horizontal2 = direction === "LR" || direction === "RL";
-  const reversed = direction === "BT" || direction === "RL";
-  const columns = compact && direction === "TD";
-  const isColumn = (n) => columns && isColumnParent(n, root);
-  const span = (n) => deepSpan(n, root, columns);
-  const totalSpan = span(root);
-  const lastRow = (n, row) => isColumn(n) ? row + n.children.length : Math.max(row, ...n.children.map((c) => lastRow(c, row + 1)));
-  const rows = lastRow(root, 0) + 1;
-  const levels = rows + DEEP_LEVEL_GAP * (rows - 1);
-  let boxCross;
-  let boxFlow;
-  if (horizontal2) {
-    boxFlow = Math.min(FW / levels, 0.28 * FW);
-    boxCross = Math.min(0.6 * boxFlow, 822960, DEEP_MAX_FRAME_CY / totalSpan);
-  } else {
-    boxCross = Math.min(FW / totalSpan, 0.28 * FW);
-    boxFlow = Math.min(0.7 * boxCross, 822960, DEEP_MAX_FRAME_CY / levels);
-  }
-  const crossTotal = horizontal2 ? totalSpan * boxCross : FW;
-  const flowTotal = boxFlow * levels;
-  const frame2 = horizontal2 ? { cx: Math.round(flowTotal), cy: Math.round(crossTotal) } : { cx: FW, cy: Math.round(flowTotal) };
-  const originCross = (crossTotal - totalSpan * boxCross) / 2;
-  const boxW = horizontal2 ? boxFlow : boxCross;
-  const boxH = horizontal2 ? boxCross : boxFlow;
-  const toRect = (c, f, cs, fs) => {
-    const flow = reversed ? flowTotal - f - fs : f;
-    return horizontal2 ? { x: flow, y: c, cx: fs, cy: cs } : { x: c, y: flow, cx: cs, cy: fs };
-  };
-  const all = [];
-  const collect = (n) => {
-    all.push(n);
-    n.children.forEach(collect);
-  };
-  collect(root);
-  const font = fitNodeFont(all, boxW, boxH, DEEP_MIN_FONT_PT);
-  const centreOf2 = /* @__PURE__ */ new Map();
-  const centre2 = (n, start) => {
-    if (n.children.length === 0 || isColumn(n)) {
-      centreOf2.set(n, start + 0.5);
-      return;
-    }
-    let childStart = start;
-    for (const child of n.children) {
-      centre2(child, childStart);
-      childStart += span(child) + DEEP_SIBLING_GAP;
-    }
-    centreOf2.set(n, (centreOf2.get(n.children[0]) + centreOf2.get(n.children[n.children.length - 1])) / 2);
-  };
-  centre2(root, 0);
-  const shapes2 = [];
-  let nonRootCount = 0;
-  const emit = (n, level, parent) => {
-    const c = originCross + (centreOf2.get(n) - 0.5) * boxCross;
-    const f = level * boxFlow * (1 + DEEP_LEVEL_GAP);
-    const r = toRect(c, f, boxCross, boxFlow);
-    shapes2.push({
-      modelId: n.id,
-      x: Math.round(r.x),
-      y: Math.round(r.y),
-      cx: Math.round(r.cx),
-      cy: Math.round(r.cy),
-      prst: "roundRect",
-      text: n.text,
-      ...n.geom ? { geom: n.geom } : {},
-      fontSize: font,
-      accent: accentOf(style3, level === 0 ? "node1" : "node2", level === 0 ? 0 : nonRootCount++),
-      ...n.fill ? { fill: n.fill } : {}
-    });
-    const midCross = c + boxCross / 2;
-    if (parent && n.connId !== void 0) {
-      const gap = f - parent.flowEnd;
-      const low = Math.min(parent.midCross, midCross);
-      const box3 = toRect(low, parent.flowEnd, Math.abs(midCross - parent.midCross), gap);
-      const point = (dc, df) => {
-        const flow = reversed ? gap - df : df;
-        return horizontal2 ? [flow, dc] : [dc, flow];
-      };
-      shapes2.push({
-        modelId: n.connId,
-        x: Math.round(box3.x),
-        y: Math.round(box3.y),
-        cx: Math.round(box3.cx),
-        cy: Math.round(box3.cy),
-        prst: "connector",
-        path: [
-          point(parent.midCross - low, 0),
-          point(parent.midCross - low, gap / 2),
-          point(midCross - low, gap / 2),
-          point(midCross - low, gap)
-        ],
-        accent: accentOf(style3, "parChTrans1D2", 0)
-      });
-    }
-    if (isColumn(n)) {
-      const leafCross = c + DEEP_COLUMN_INDENT * boxCross;
-      n.children.forEach((leaf, k) => {
-        const lf = (level + 1 + k) * boxFlow * (1 + DEEP_LEVEL_GAP);
-        const lr = toRect(leafCross, lf, boxCross, boxFlow);
-        shapes2.push({
-          modelId: leaf.id,
-          x: Math.round(lr.x),
-          y: Math.round(lr.y),
-          cx: Math.round(lr.cx),
-          cy: Math.round(lr.cy),
-          prst: "roundRect",
-          text: leaf.text,
-          ...leaf.geom ? { geom: leaf.geom } : {},
-          fontSize: font,
-          accent: accentOf(style3, "node2", nonRootCount++),
-          ...leaf.fill ? { fill: leaf.fill } : {}
-        });
-        if (leaf.connId === void 0)
-          return;
-        const drop = lf + boxFlow / 2 - (f + boxFlow);
-        const stub = leafCross - midCross;
-        const box3 = toRect(midCross, f + boxFlow, stub, drop);
-        shapes2.push({
-          modelId: leaf.connId,
-          x: Math.round(box3.x),
-          y: Math.round(box3.y),
-          cx: Math.round(box3.cx),
-          cy: Math.round(box3.cy),
-          prst: "connector",
-          path: [
-            [0, 0],
-            [0, drop],
-            [stub, drop]
-          ],
-          accent: accentOf(style3, "parChTrans1D2", 0)
-        });
-      });
-      return;
-    }
-    for (const child of n.children)
-      emit(child, level + 1, { midCross, flowEnd: f + boxFlow });
-  };
-  emit(root, 0, void 0);
-  return { shapes: shapes2, frame: frame2 };
-}
-function cycleShapes(nodes, transIds, style3 = "simple") {
-  const frame2 = CYCLE_FRAME;
-  const n = nodes.length;
-  const w = cycleBoxWidth(n, frame2);
-  const h = 0.6 * w;
-  const radius = (frame2.cy - h) / 2;
-  const font = fitNodeFont(nodes, w, h);
-  const point = (angle, r) => ({ x: frame2.cx / 2 + r * Math.sin(angle), y: frame2.cy / 2 - r * Math.cos(angle) });
-  const shapes2 = [];
-  nodes.forEach((node3, i) => {
-    const centre2 = point(2 * Math.PI * i / n, radius);
-    shapes2.push({
-      modelId: node3.id,
-      x: Math.round(centre2.x - w / 2),
-      y: Math.round(centre2.y - h / 2),
-      cx: Math.round(w),
-      cy: Math.round(h),
-      prst: "roundRect",
-      text: node3.text,
-      ...node3.geom ? { geom: node3.geom } : {},
-      fontSize: font,
-      accent: accentOf(style3, "node1", i),
-      ...node3.fill ? { fill: node3.fill } : {}
-    });
-    const trans = transIds[i];
-    if (trans !== void 0) {
-      const mid = 2 * Math.PI * (i + 0.5) / n;
-      const c = point(mid, radius);
-      const gap = 2 * radius * Math.sin(Math.PI / n) - w;
-      const len = Math.max(0.1 * w, 0.5 * gap);
-      const thick = 0.8 * len;
-      shapes2.push({
-        modelId: trans,
-        x: Math.round(c.x - len / 2),
-        y: Math.round(c.y - thick / 2),
-        cx: Math.round(len),
-        cy: Math.round(thick),
-        prst: "rightArrow",
-        rotation: mid * 180 / Math.PI,
-        accent: accentOf(style3, "sibTrans2D1", i),
-        tintPercent: 60
-      });
-    }
-  });
-  return shapes2;
-}
-
-// packages/core/dist/smartart/node-shape.js
-var LAYOUT_SHAPES = /* @__PURE__ */ new Set(["rect", "roundRect", "stadium"]);
-function nodeGeom(node3) {
-  return LAYOUT_SHAPES.has(node3.shape) ? void 0 : PRST_BY_SHAPE[node3.shape];
-}
-function presSpPrXml(geom) {
-  return geom ? `<dgm:spPr><a:prstGeom prst="${geom}"><a:avLst/></a:prstGeom></dgm:spPr>` : "<dgm:spPr/>";
-}
-
-// packages/core/dist/smartart/chain.js
-var DGM_NS2 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-var A_NS2 = "http://schemas.openxmlformats.org/drawingml/2006/main";
-var CHAIN_LAYOUT_URN = "urn:md2nativedocx/smartart-layout/chain1";
-var CHAIN_LAYOUT_TD_URN = "urn:md2nativedocx/smartart-layout/chain1-td";
-var CHAIN_LAYOUT_BT_URN = "urn:md2nativedocx/smartart-layout/chain1-bt";
-var CHAIN_LAYOUT_RL_URN = "urn:md2nativedocx/smartart-layout/chain1-rl";
-var CHAIN_LAYOUT_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:layoutDef xmlns:dgm="${DGM_NS2}" xmlns:a="${A_NS2}" uniqueId="${CHAIN_LAYOUT_URN}"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="list" pri="1"/></dgm:catLst><dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData><dgm:layoutNode name="root"><dgm:alg type="lin"/><dgm:shape/><dgm:constrLst><dgm:constr op="equ" type="primFontSz" for="des" ptType="node" val="20"/><dgm:constr type="w" for="ch" forName="Main" refType="w"/><dgm:constr op="equ" type="h" for="ch" forName="Main"/><dgm:constr op="equ" type="w" for="ch" forName="sibTrans" refType="w" refFor="ch" refForName="Main" fact="0.4"/><dgm:constr op="equ" type="h" for="ch" forName="sibTrans"/></dgm:constrLst><dgm:forEach name="nodesForEach" axis="ch" ptType="node"><dgm:layoutNode name="Main" styleLbl="node1"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node" st="1" cnt="0"/><dgm:constrLst><dgm:constr type="h" refType="w" fact="0.6"/><dgm:constr type="lMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.15"/></dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode><dgm:forEach name="sibTransForEach" axis="followSib" ptType="sibTrans" cnt="1"><dgm:layoutNode name="sibTrans" styleLbl="sibTrans2D1"><dgm:alg type="conn"><dgm:param type="begPts" val="auto"/><dgm:param type="endPts" val="auto"/></dgm:alg><dgm:shape xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" type="conn" r:blip=""/><dgm:presOf axis="self"/><dgm:constrLst><dgm:constr type="h" refType="w" fact="0.62"/><dgm:constr type="connDist"/><dgm:constr type="begPad" refType="connDist" fact="0.25"/><dgm:constr type="endPad" refType="connDist" fact="0.22"/></dgm:constrLst></dgm:layoutNode></dgm:forEach></dgm:forEach></dgm:layoutNode></dgm:layoutDef>`;
-var CHAIN_LAYOUT_XML_TD = CHAIN_LAYOUT_XML.replace(`uniqueId="${CHAIN_LAYOUT_URN}"`, `uniqueId="${CHAIN_LAYOUT_TD_URN}"`).replace('<dgm:alg type="lin"/>', '<dgm:alg type="lin"><dgm:param type="linDir" val="fromT"/></dgm:alg>');
-var CHAIN_LAYOUT_XML_BT = CHAIN_LAYOUT_XML_TD.replace(`uniqueId="${CHAIN_LAYOUT_TD_URN}"`, `uniqueId="${CHAIN_LAYOUT_BT_URN}"`).replace('val="fromT"', 'val="fromB"');
-var CHAIN_LAYOUT_XML_RL = CHAIN_LAYOUT_XML.replace(`uniqueId="${CHAIN_LAYOUT_URN}"`, `uniqueId="${CHAIN_LAYOUT_RL_URN}"`).replace('<dgm:alg type="lin"/>', '<dgm:alg type="lin"><dgm:param type="linDir" val="fromR"/></dgm:alg>');
-var CHAIN_COLORS_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:colorsDef xmlns:dgm="${DGM_NS2}" xmlns:a="${A_NS2}" uniqueId="urn:md2nativedocx/smartart-colors/chain1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="mainScheme" pri="1"/></dgm:catLst><dgm:styleLbl name="node0"><dgm:fillClrLst><a:schemeClr val="accent1"/></dgm:fillClrLst><dgm:linClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl><dgm:styleLbl name="node1"><dgm:fillClrLst><a:schemeClr val="accent1"/></dgm:fillClrLst><dgm:linClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl><dgm:styleLbl name="sibTrans2D1"><dgm:fillClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:fillClrLst><dgm:linClrLst/><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst/><dgm:txEffectClrLst/></dgm:styleLbl></dgm:colorsDef>`;
-var CHAIN_STYLE_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:styleDef xmlns:dgm="${DGM_NS2}" xmlns:a="${A_NS2}" uniqueId="urn:md2nativedocx/smartart-quickstyle/chain1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="simple" pri="1"/></dgm:catLst><dgm:styleLbl name="node0"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dgm:style></dgm:styleLbl><dgm:styleLbl name="node1"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dgm:style></dgm:styleLbl><dgm:styleLbl name="sibTrans2D1"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="tx1"/></a:fontRef></dgm:style></dgm:styleLbl></dgm:styleDef>`;
-function orderedChainNodes(flowchart2) {
-  const byId = new Map(flowchart2.nodes.map((n) => [n.id, n]));
-  const nextId = new Map(flowchart2.edges.map((e) => [e.from, e.to]));
-  const hasIncoming = new Set(flowchart2.edges.map((e) => e.to));
-  const startNode = flowchart2.nodes.find((n) => !hasIncoming.has(n.id));
-  if (!startNode) {
-    throw new Error("orderedChainNodes: no node with in-degree 0 -- flowchart is not a valid chain");
-  }
-  const ordered = [];
-  let currentId = startNode.id;
-  while (currentId !== void 0) {
-    const node3 = byId.get(currentId);
-    if (!node3)
-      break;
-    ordered.push(node3);
-    currentId = nextId.get(currentId);
-  }
-  return ordered;
-}
-function incomingLabelByNodeId(flowchart2) {
-  const labels = /* @__PURE__ */ new Map();
-  for (const edge4 of flowchart2.edges) {
-    if (edge4.label)
-      labels.set(edge4.to, edge4.label);
-  }
-  return labels;
-}
-function buildChainDataXml(flowchart2, nodes, layoutUrn, withDrawing, style3, aspect, drawingScale = 1) {
-  const docId = "0";
-  const nodeIds = nodes.map((_, i) => String(i + 1));
-  const incomingLabel = incomingLabelByNodeId(flowchart2);
-  let nextModelId = nodes.length + 1;
-  const newModelId = () => String(nextModelId++);
-  const pRootId = newModelId();
-  const pMainIds = new Map(nodeIds.map((id) => [id, newModelId()]));
-  const sibTransIds = nodeIds.slice(0, -1).map(() => newModelId());
-  const parTransIds = sibTransIds.map(() => newModelId());
-  const pSibTransIds = sibTransIds.map(() => newModelId());
-  const contentPts = nodes.map((node3, i) => {
-    const label = incomingLabel.get(node3.id);
-    const text2 = boxText(node3, label);
-    const fill = validateHexColor(node3.fill, "");
-    const spPr = fill ? `<dgm:spPr><a:solidFill><a:srgbClr val="${fill}"/></a:solidFill></dgm:spPr>` : "<dgm:spPr/>";
-    const nodePt = `<dgm:pt modelId="${nodeIds[i]}"><dgm:prSet phldrT="[Texte]"/>${spPr}${pointTextXml(text2, fill)}</dgm:pt>`;
-    const parTransId = parTransIds[i];
-    const sibTransId = sibTransIds[i];
-    const transPts = parTransId && sibTransId ? `<dgm:pt modelId="${parTransId}" type="parTrans"><dgm:prSet/></dgm:pt><dgm:pt modelId="${sibTransId}" type="sibTrans"><dgm:prSet/></dgm:pt>` : "";
-    return nodePt + transPts;
-  }).join("");
-  const presPts = `<dgm:pt modelId="${pRootId}" type="pres"><dgm:prSet presAssocID="${docId}" presName="root" presStyleCnt="0"/><dgm:spPr/></dgm:pt>` + nodeIds.map((id, i) => `<dgm:pt modelId="${pMainIds.get(id)}" type="pres"><dgm:prSet presAssocID="${id}" presName="Main" presStyleLbl="node1" presStyleIdx="${i}" presStyleCnt="${nodeIds.length}"/>${presSpPrXml(nodeGeom(nodes[i]))}</dgm:pt>`).join("") + sibTransIds.map((id, i) => `<dgm:pt modelId="${pSibTransIds[i]}" type="pres"><dgm:prSet presAssocID="${id}" presName="sibTrans" presStyleLbl="sibTrans2D1" presStyleIdx="${i}" presStyleCnt="${sibTransIds.length}"/><dgm:spPr/></dgm:pt>`).join("");
-  const parOfCxns = nodeIds.map((id, i) => {
-    const sibTransId = sibTransIds[i];
-    const transAttrs = sibTransId ? ` parTransId="${parTransIds[i]}" sibTransId="${sibTransId}"` : "";
-    return `<dgm:cxn modelId="${newModelId()}" type="parOf" srcId="${docId}" destId="${id}" srcOrd="${i}" destOrd="0"${transAttrs}/>`;
-  }).join("");
-  const presOfCxns = `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${docId}" destId="${pRootId}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>` + nodeIds.map((id) => `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${id}" destId="${pMainIds.get(id)}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>`).join("") + sibTransIds.map((id, i) => `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${id}" destId="${pSibTransIds[i]}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>`).join("");
-  let presParOfOrd = 0;
-  const presParOfCxns = nodeIds.map((id, i) => {
-    const main = `<dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pRootId}" destId="${pMainIds.get(id)}" srcOrd="${presParOfOrd++}" destOrd="0" presId="${layoutUrn}"/>`;
-    const transition = i < sibTransIds.length ? `<dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pRootId}" destId="${pSibTransIds[i]}" srcOrd="${presParOfOrd++}" destOrd="0" presId="${layoutUrn}"/>` : "";
-    return main + transition;
-  }).join("");
-  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS2}" xmlns:a="${A_NS2}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="list" qsTypeId="urn:md2nativedocx/smartart-quickstyle/chain1" qsCatId="simple" csTypeId="urn:md2nativedocx/smartart-colors/chain1" csCatId="accent1"/></dgm:pt>` + contentPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOfCxns}${presOfCxns}${presParOfCxns}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
-  if (!withDrawing)
-    return { xml };
-  const drawingXml = buildDiagramDrawingXml(chainShapes(flowchart2.direction, nodes.map((node3, i) => {
-    const label = incomingLabel.get(node3.id);
-    const fill = validateHexColor(node3.fill, "");
-    return {
-      id: pMainIds.get(nodeIds[i]),
-      text: boxText(node3, label),
-      ...nodeGeom(node3) ? { geom: nodeGeom(node3) } : {},
-      ...fill ? { fill } : {}
-    };
-  }), pSibTransIds, style3, aspect), style3, drawingScale);
-  return { xml, drawingXml };
-}
-var CHAIN_BOX_ASPECT = 0.6;
-function chainBoxAspect(flowchart2, nodes) {
-  const incoming = incomingLabelByNodeId(flowchart2);
-  const lines3 = Math.max(1, ...nodes.map((n) => textLines(boxText(n, incoming.get(n.id))).length));
-  return lines3 < 3 ? CHAIN_BOX_ASPECT : Math.min(1.6, Math.round(lines3 * 3) / 10);
-}
-function tallChainLayout(base, aspect) {
-  const layoutUrn = `${base.layoutUrn}-h${Math.round(aspect * 100)}`;
-  const layoutXml = base.layoutXml.replace(`uniqueId="${base.layoutUrn}"`, `uniqueId="${layoutUrn}"`).replace(`<dgm:constr type="h" refType="w" fact="${CHAIN_BOX_ASPECT}"/>`, `<dgm:constr type="h" refType="w" fact="${aspect}"/>`);
-  return { layoutXml, layoutUrn };
-}
-var CHAIN_LAYOUT_BY_DIRECTION = {
-  LR: { layoutXml: CHAIN_LAYOUT_XML, layoutUrn: CHAIN_LAYOUT_URN },
-  TD: { layoutXml: CHAIN_LAYOUT_XML_TD, layoutUrn: CHAIN_LAYOUT_TD_URN },
-  BT: { layoutXml: CHAIN_LAYOUT_XML_BT, layoutUrn: CHAIN_LAYOUT_BT_URN },
-  RL: { layoutXml: CHAIN_LAYOUT_XML_RL, layoutUrn: CHAIN_LAYOUT_RL_URN }
-};
-function generateChain(flowchart2, options2 = {}) {
-  const style3 = options2.style ?? "simple";
-  const nodes = orderedChainNodes(flowchart2);
-  const aspect = chainBoxAspect(flowchart2, nodes);
-  const base = CHAIN_LAYOUT_BY_DIRECTION[flowchart2.direction];
-  const { layoutXml, layoutUrn } = aspect === CHAIN_BOX_ASPECT ? base : tallChainLayout(base, aspect);
-  const data = buildChainDataXml(flowchart2, nodes, layoutUrn, options2.drawing === true, style3, aspect, options2.drawingScale);
-  return {
-    dataXml: data.xml,
-    layoutXml,
-    colorsXml: style3 === "simple" ? CHAIN_COLORS_XML : buildColorsXml(style3, "urn:md2nativedocx/smartart-colors/chain1", ["node0", "node1", "sibTrans2D1"]),
-    styleXml: style3 === "simple" ? CHAIN_STYLE_XML : buildStyleXml(style3, "urn:md2nativedocx/smartart-quickstyle/chain1", ["node0", "node1", "sibTrans2D1"]),
-    ...data.drawingXml !== void 0 ? { drawingXml: data.drawingXml } : {}
-  };
-}
-
-// packages/core/dist/smartart/tree.js
-var DGM_NS3 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-var A_NS3 = "http://schemas.openxmlformats.org/drawingml/2006/main";
-var TREE_LAYOUT_URN = "urn:md2nativedocx/smartart-layout/tree1";
-var TREE_LAYOUT_LR_URN = "urn:md2nativedocx/smartart-layout/tree1-lr";
-var TREE_LAYOUT_BT_URN = "urn:md2nativedocx/smartart-layout/tree1-bt";
-var TREE_LAYOUT_RL_URN = "urn:md2nativedocx/smartart-layout/tree1-rl";
-var TREE_LAYOUT_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:layoutDef xmlns:dgm="${DGM_NS3}" xmlns:a="${A_NS3}" uniqueId="${TREE_LAYOUT_URN}"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="hierarchy" pri="1"/></dgm:catLst><dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData><dgm:layoutNode name="root"><dgm:alg type="composite"/><dgm:shape/><dgm:constrLst><dgm:constr op="equ" type="primFontSz" for="des" ptType="node" val="20"/><dgm:constr type="w" for="ch" forName="level1" refType="w"/><dgm:constr type="h" for="ch" forName="level1" refType="h"/><dgm:constr type="t" for="ch" forName="level1" val="0"/><dgm:constr type="l" for="ch" forName="level1" val="0"/></dgm:constrLst><dgm:forEach name="rootForEach" axis="ch" ptType="node" st="1" cnt="1"><dgm:layoutNode name="level1"><dgm:alg type="composite"/><dgm:shape/><dgm:constrLst><dgm:constr type="w" for="ch" forName="level1Main" refType="w"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h" fact="0.35"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h" fact="0.55"/><dgm:constr type="t" for="ch" forName="level1Children" refType="h" fact="0.45"/><dgm:constr type="l" for="ch" forName="level1Children" val="0"/></dgm:constrLst><dgm:layoutNode name="level1Main" styleLbl="node1"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node" st="1" cnt="0"/><dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.15"/></dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode><dgm:layoutNode name="level1Children"><dgm:alg type="lin"/><dgm:shape/><dgm:constrLst><dgm:constr type="w" for="ch" forName="level2composite" refType="w"/><dgm:constr type="h" for="ch" forName="level2composite" refType="h"/><dgm:constr op="equ" type="sp" refType="w" refFor="ch" refForName="level2composite" fact="0.1"/></dgm:constrLst><dgm:forEach name="level2ForEach" axis="ch"><dgm:forEach name="level2ConnForEach" axis="self" ptType="parTrans" cnt="1"><dgm:layoutNode name="level2Conn" styleLbl="parChTrans1D2"><dgm:alg type="conn"><dgm:param type="dim" val="1D"/><dgm:param type="endSty" val="noArr"/><dgm:param type="connRout" val="bend"/><dgm:param type="begPts" val="bCtr"/><dgm:param type="endPts" val="tCtr"/></dgm:alg><dgm:shape xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" type="conn" r:blip=""/><dgm:presOf axis="self"/><dgm:constrLst><dgm:constr type="w" val="1"/><dgm:constr type="h" val="1"/><dgm:constr type="begPad"/><dgm:constr type="endPad"/></dgm:constrLst></dgm:layoutNode></dgm:forEach><dgm:forEach name="level2NodeForEach" axis="self" ptType="node"><dgm:layoutNode name="level2composite"><dgm:alg type="composite"/><dgm:shape/><dgm:layoutNode name="level2Main" styleLbl="node2"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node" st="1" cnt="0"/><dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.15"/></dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:forEach></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutDef>`;
-var TREE_CONN_PTS = /<dgm:param type="begPts" val="\w+"\/><dgm:param type="endPts" val="\w+"\/>/;
-function withConnPts(layoutXml, beg, end) {
-  return layoutXml.replace(TREE_CONN_PTS, `<dgm:param type="begPts" val="${beg}"/><dgm:param type="endPts" val="${end}"/>`);
-}
-var TREE_LAYOUT_XML_LR = withConnPts(TREE_LAYOUT_XML, "rCtr", "lCtr").replace(`uniqueId="${TREE_LAYOUT_URN}"`, `uniqueId="${TREE_LAYOUT_LR_URN}"`).replace('<dgm:constr type="w" for="ch" forName="level1Main" refType="w"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h" fact="0.35"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h" fact="0.55"/><dgm:constr type="t" for="ch" forName="level1Children" refType="h" fact="0.45"/><dgm:constr type="l" for="ch" forName="level1Children" val="0"/>', '<dgm:constr type="w" for="ch" forName="level1Main" refType="w" fact="0.35"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w" fact="0.55"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h"/><dgm:constr type="t" for="ch" forName="level1Children" val="0"/><dgm:constr type="l" for="ch" forName="level1Children" refType="w" fact="0.45"/>').replace('<dgm:layoutNode name="level1Children"><dgm:alg type="lin"/><dgm:shape/>', '<dgm:layoutNode name="level1Children"><dgm:alg type="lin"><dgm:param type="linDir" val="fromT"/></dgm:alg><dgm:shape/>');
-var TREE_LAYOUT_XML_BT = withConnPts(TREE_LAYOUT_XML, "tCtr", "bCtr").replace(`uniqueId="${TREE_LAYOUT_URN}"`, `uniqueId="${TREE_LAYOUT_BT_URN}"`).replace('<dgm:constr type="w" for="ch" forName="level1Main" refType="w"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h" fact="0.35"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h" fact="0.55"/><dgm:constr type="t" for="ch" forName="level1Children" refType="h" fact="0.45"/><dgm:constr type="l" for="ch" forName="level1Children" val="0"/>', '<dgm:constr type="w" for="ch" forName="level1Main" refType="w"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h" fact="0.35"/><dgm:constr type="t" for="ch" forName="level1Main" refType="h" fact="0.65"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h" fact="0.55"/><dgm:constr type="t" for="ch" forName="level1Children" val="0"/><dgm:constr type="l" for="ch" forName="level1Children" val="0"/>');
-var TREE_LAYOUT_XML_RL = withConnPts(TREE_LAYOUT_XML_LR, "lCtr", "rCtr").replace(`uniqueId="${TREE_LAYOUT_LR_URN}"`, `uniqueId="${TREE_LAYOUT_RL_URN}"`).replace('<dgm:constr type="w" for="ch" forName="level1Main" refType="w" fact="0.35"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" val="0"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w" fact="0.55"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h"/><dgm:constr type="t" for="ch" forName="level1Children" val="0"/><dgm:constr type="l" for="ch" forName="level1Children" refType="w" fact="0.45"/>', '<dgm:constr type="w" for="ch" forName="level1Main" refType="w" fact="0.35"/><dgm:constr type="h" for="ch" forName="level1Main" refType="h"/><dgm:constr type="t" for="ch" forName="level1Main" val="0"/><dgm:constr type="l" for="ch" forName="level1Main" refType="w" fact="0.65"/><dgm:constr type="w" for="ch" forName="level1Children" refType="w" fact="0.55"/><dgm:constr type="h" for="ch" forName="level1Children" refType="h"/><dgm:constr type="t" for="ch" forName="level1Children" val="0"/><dgm:constr type="l" for="ch" forName="level1Children" val="0"/>');
-var TREE_COLORS_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:colorsDef xmlns:dgm="${DGM_NS3}" xmlns:a="${A_NS3}" uniqueId="urn:md2nativedocx/smartart-colors/tree1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="mainScheme" pri="1"/></dgm:catLst><dgm:styleLbl name="node1"><dgm:fillClrLst><a:schemeClr val="accent1"/></dgm:fillClrLst><dgm:linClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl><dgm:styleLbl name="node2"><dgm:fillClrLst><a:schemeClr val="accent1"/></dgm:fillClrLst><dgm:linClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl>` + connColorsDef("simple") + "</dgm:colorsDef>";
-var TREE_STYLE_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:styleDef xmlns:dgm="${DGM_NS3}" xmlns:a="${A_NS3}" uniqueId="urn:md2nativedocx/smartart-quickstyle/tree1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="simple" pri="1"/></dgm:catLst><dgm:styleLbl name="node1"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dgm:style></dgm:styleLbl><dgm:styleLbl name="node2"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dgm:style></dgm:styleLbl>` + CONN_STYLE_DEF + "</dgm:styleDef>";
-function rootAndChildren(flowchart2) {
-  const hasIncoming = new Set(flowchart2.edges.map((e) => e.to));
-  const root = flowchart2.nodes.find((n) => !hasIncoming.has(n.id));
-  if (!root) {
-    throw new Error("rootAndChildren: no node with in-degree 0 -- flowchart is not a valid tree");
-  }
-  const byId = new Map(flowchart2.nodes.map((n) => [n.id, n]));
-  const childIds = flowchart2.edges.filter((e) => e.from === root.id).map((e) => e.to);
-  const children = childIds.map((id) => {
-    const node3 = byId.get(id);
-    if (!node3)
-      throw new Error(`rootAndChildren: edge references unknown node "${id}"`);
-    return node3;
-  });
-  return { root, children };
-}
-function incomingLabelByNodeId2(flowchart2) {
-  const labels = /* @__PURE__ */ new Map();
-  for (const edge4 of flowchart2.edges) {
-    if (edge4.label)
-      labels.set(edge4.to, edge4.label);
-  }
-  return labels;
-}
-function spPrFor(fill) {
-  const validated = validateHexColor(fill, "");
-  return validated ? `<dgm:spPr><a:solidFill><a:srgbClr val="${validated}"/></a:solidFill></dgm:spPr>` : "<dgm:spPr/>";
-}
-function buildTreeDataXml(flowchart2, root, children, layoutUrn, withDrawing, style3, drawingScale = 1) {
-  const docId = "0";
-  const rootId = "1";
-  const childIds = children.map((_, i) => String(i + 2));
-  const incomingLabel = incomingLabelByNodeId2(flowchart2);
-  let nextModelId = children.length + 2;
-  const newModelId = () => String(nextModelId++);
-  const pRootId = newModelId();
-  const pLevel1Id = newModelId();
-  const pLevel1MainId = newModelId();
-  const pLevel1ChildrenId = newModelId();
-  const pLevel2CompositeIds = new Map(childIds.map((id) => [id, newModelId()]));
-  const pLevel2MainIds = new Map(childIds.map((id) => [id, newModelId()]));
-  const parOfIds = [newModelId(), ...childIds.map(() => newModelId())];
-  const parTransIds = parOfIds.map(() => newModelId());
-  const sibTransIds = parOfIds.map(() => newModelId());
-  const pConnIds = new Map(childIds.map((id) => [id, newModelId()]));
-  const rootPt = `<dgm:pt modelId="${rootId}"><dgm:prSet phldrT="[Texte]"/>${spPrFor(root.fill)}${pointTextXml(boxText(root), root.fill)}</dgm:pt>`;
-  const childPts = children.map((node3, i) => {
-    const label = incomingLabel.get(node3.id);
-    return `<dgm:pt modelId="${childIds[i]}"><dgm:prSet phldrT="[Texte]"/>${spPrFor(node3.fill)}${pointTextXml(boxText(node3, label), node3.fill)}</dgm:pt>`;
-  }).join("");
-  const transPts = parOfIds.map((cxnId, i) => `<dgm:pt modelId="${parTransIds[i]}" type="parTrans" cxnId="${cxnId}"><dgm:prSet/><dgm:spPr/></dgm:pt><dgm:pt modelId="${sibTransIds[i]}" type="sibTrans" cxnId="${cxnId}"><dgm:prSet/><dgm:spPr/></dgm:pt>`).join("");
-  const presPts = `<dgm:pt modelId="${pRootId}" type="pres"><dgm:prSet presAssocID="${docId}" presName="root" presStyleCnt="0"/><dgm:spPr/></dgm:pt><dgm:pt modelId="${pLevel1Id}" type="pres"><dgm:prSet presAssocID="${rootId}" presName="level1" presStyleCnt="0"/><dgm:spPr/></dgm:pt><dgm:pt modelId="${pLevel1MainId}" type="pres"><dgm:prSet presAssocID="${rootId}" presName="level1Main" presStyleLbl="node1" presStyleIdx="0" presStyleCnt="1"/>${presSpPrXml(nodeGeom(root))}</dgm:pt><dgm:pt modelId="${pLevel1ChildrenId}" type="pres"><dgm:prSet presAssocID="${rootId}" presName="level1Children" presStyleCnt="0"/><dgm:spPr/></dgm:pt>` + childIds.map((id, i) => `<dgm:pt modelId="${pConnIds.get(id)}" type="pres"><dgm:prSet presAssocID="${parTransIds[i + 1]}" presName="level2Conn" presStyleLbl="parChTrans1D2" presStyleIdx="${i}" presStyleCnt="${childIds.length}"/><dgm:spPr/></dgm:pt><dgm:pt modelId="${pLevel2CompositeIds.get(id)}" type="pres"><dgm:prSet presAssocID="${id}" presName="level2composite" presStyleCnt="0"/><dgm:spPr/></dgm:pt><dgm:pt modelId="${pLevel2MainIds.get(id)}" type="pres"><dgm:prSet presAssocID="${id}" presName="level2Main" presStyleLbl="node2" presStyleIdx="${i}" presStyleCnt="${childIds.length}"/>${presSpPrXml(nodeGeom(children[i]))}</dgm:pt>`).join("");
-  const parOfCxns = `<dgm:cxn modelId="${parOfIds[0]}" type="parOf" srcId="${docId}" destId="${rootId}" srcOrd="0" destOrd="0" parTransId="${parTransIds[0]}" sibTransId="${sibTransIds[0]}"/>` + childIds.map((id, i) => `<dgm:cxn modelId="${parOfIds[i + 1]}" type="parOf" srcId="${rootId}" destId="${id}" srcOrd="${i}" destOrd="0" parTransId="${parTransIds[i + 1]}" sibTransId="${sibTransIds[i + 1]}"/>`).join("");
-  const presOfCxns = `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${docId}" destId="${pRootId}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/><dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${rootId}" destId="${pLevel1MainId}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>` + childIds.map((id) => `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${id}" destId="${pLevel2MainIds.get(id)}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>`).join("") + childIds.map((id, i) => `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${parTransIds[i + 1]}" destId="${pConnIds.get(id)}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>`).join("");
-  const presParOfCxns = `<dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pRootId}" destId="${pLevel1Id}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/><dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pLevel1Id}" destId="${pLevel1MainId}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/><dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pLevel1Id}" destId="${pLevel1ChildrenId}" srcOrd="1" destOrd="0" presId="${layoutUrn}"/>` + childIds.map((id, i) => `<dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pLevel1ChildrenId}" destId="${pConnIds.get(id)}" srcOrd="${2 * i}" destOrd="0" presId="${layoutUrn}"/><dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pLevel1ChildrenId}" destId="${pLevel2CompositeIds.get(id)}" srcOrd="${2 * i + 1}" destOrd="0" presId="${layoutUrn}"/><dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pLevel2CompositeIds.get(id)}" destId="${pLevel2MainIds.get(id)}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>`).join("");
-  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS3}" xmlns:a="${A_NS3}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="hierarchy" qsTypeId="urn:md2nativedocx/smartart-quickstyle/tree1" qsCatId="simple" csTypeId="urn:md2nativedocx/smartart-colors/tree1" csCatId="accent1"/></dgm:pt>` + rootPt + childPts + transPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOfCxns}${presOfCxns}${presParOfCxns}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
-  if (!withDrawing)
-    return { xml };
-  const rootFill = validateHexColor(root.fill, "");
-  const drawingXml = buildDiagramDrawingXml(treeShapes(flowchart2.direction, { id: pLevel1MainId, text: boxText(root), ...rootFill ? { fill: rootFill } : {}, ...nodeGeom(root) ? { geom: nodeGeom(root) } : {} }, children.map((node3, i) => {
-    const label = incomingLabel.get(node3.id);
-    const fill = validateHexColor(node3.fill, "");
-    return {
-      id: pLevel2MainIds.get(childIds[i]),
-      connId: pConnIds.get(childIds[i]),
-      text: boxText(node3, label),
-      ...nodeGeom(node3) ? { geom: nodeGeom(node3) } : {},
-      ...fill ? { fill } : {}
-    };
-  }), style3), style3, drawingScale);
-  return { xml, drawingXml };
-}
-var TREE_LAYOUT_BY_DIRECTION = {
-  TD: { layoutXml: TREE_LAYOUT_XML, layoutUrn: TREE_LAYOUT_URN },
-  LR: { layoutXml: TREE_LAYOUT_XML_LR, layoutUrn: TREE_LAYOUT_LR_URN },
-  BT: { layoutXml: TREE_LAYOUT_XML_BT, layoutUrn: TREE_LAYOUT_BT_URN },
-  RL: { layoutXml: TREE_LAYOUT_XML_RL, layoutUrn: TREE_LAYOUT_RL_URN }
-};
-function generateTree(flowchart2, options2 = {}) {
-  const style3 = options2.style ?? "simple";
-  const { root, children } = rootAndChildren(flowchart2);
-  const { layoutXml, layoutUrn } = TREE_LAYOUT_BY_DIRECTION[flowchart2.direction];
-  const data = buildTreeDataXml(flowchart2, root, children, layoutUrn, options2.drawing === true, style3, options2.drawingScale);
-  return {
-    dataXml: data.xml,
-    layoutXml,
-    colorsXml: style3 === "simple" ? TREE_COLORS_XML : buildColorsXml(style3, "urn:md2nativedocx/smartart-colors/tree1", ["node1", "node2", "parChTrans1D2"]),
-    styleXml: style3 === "simple" ? TREE_STYLE_XML : buildStyleXml(style3, "urn:md2nativedocx/smartart-quickstyle/tree1", ["node1", "node2", "parChTrans1D2"]),
-    ...data.drawingXml !== void 0 ? { drawingXml: data.drawingXml } : {}
-  };
-}
-
-// packages/core/dist/smartart/tree-deep.js
-var DGM_NS4 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-var A_NS4 = "http://schemas.openxmlformats.org/drawingml/2006/main";
-var R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-var TREE_DEEP_LAYOUT_URN = "urn:md2nativedocx/smartart-layout/tree-deep1";
-var SHAPE = `<dgm:shape xmlns:r="${R_NS}" r:blip=""><dgm:adjLst/></dgm:shape>`;
-var BOX_MARGINS = '<dgm:constr type="primFontSz" val="65"/>' + ["t", "b", "l", "r"].map((s) => `<dgm:constr type="${s}Marg" refType="primFontSz" fact="0.3"/>`).join("");
-var BOX_RULE = '<dgm:ruleLst><dgm:rule type="primFontSz" val="5" fact="NaN" max="NaN"/></dgm:ruleLst>';
-var HIER_VARS = '<dgm:varLst><dgm:chPref val="1"/><dgm:animOne val="branch"/><dgm:animLvl val="lvl"/></dgm:varLst>';
-function boxNode(name, styleLbl) {
-  return `<dgm:layoutNode name="${name}" styleLbl="${styleLbl}"><dgm:alg type="tx"/><dgm:shape xmlns:r="${R_NS}" type="roundRect" r:blip=""><dgm:adjLst><dgm:adj idx="1" val="0.1"/></dgm:adjLst></dgm:shape><dgm:presOf axis="self"/><dgm:constrLst>${BOX_MARGINS}</dgm:constrLst>${BOX_RULE}</dgm:layoutNode>`;
-}
-var TREE_DEEP_LAYOUT_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:layoutDef xmlns:dgm="${DGM_NS4}" xmlns:a="${A_NS4}" uniqueId="${TREE_DEEP_LAYOUT_URN}"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="hierarchy" pri="1"/></dgm:catLst><dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData><dgm:layoutNode name="treeComposite"><dgm:varLst><dgm:chPref val="1"/><dgm:animOne val="branch"/><dgm:animLvl val="lvl"/><dgm:resizeHandles val="exact"/></dgm:varLst><dgm:alg type="composite"><dgm:param type="vertAlign" val="mid"/><dgm:param type="horzAlign" val="ctr"/></dgm:alg>${SHAPE}<dgm:presOf/><dgm:constrLst><dgm:constr type="l" for="ch" forName="treeFlow"/><dgm:constr type="t" for="ch" forName="treeFlow"/><dgm:constr type="r" for="ch" forName="treeFlow" refType="w"/><dgm:constr type="b" for="ch" forName="treeFlow" refType="h"/><dgm:constr type="w" for="des" forName="level1Main" refType="w"/><dgm:constr type="h" for="des" forName="level1Main" refType="w" refFor="des" refForName="level1Main" fact="0.6"/><dgm:constr type="w" for="des" forName="level2Main" refType="w" refFor="des" refForName="level1Main" op="equ"/><dgm:constr type="h" for="des" forName="level2Main" refType="h" refFor="des" refForName="level1Main" op="equ"/><dgm:constr type="sp" for="des" refType="h" refFor="des" refForName="level1Main" op="equ" fact="0.4"/><dgm:constr type="sibSp" for="des" forName="level1Children" refType="w" refFor="des" refForName="level1Main" op="equ" fact="0.3"/><dgm:constr type="sibSp" for="des" forName="levelNChildren" refType="sibSp" refFor="des" refForName="level1Children" op="equ"/></dgm:constrLst><dgm:ruleLst/><dgm:layoutNode name="treeFlow"><dgm:alg type="lin"><dgm:param type="linDir" val="fromT"/><dgm:param type="nodeVertAlign" val="t"/><dgm:param type="vertAlign" val="t"/><dgm:param type="nodeHorzAlign" val="ctr"/></dgm:alg>${SHAPE}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/><dgm:layoutNode name="treeTop">${HIER_VARS}<dgm:alg type="hierChild"><dgm:param type="linDir" val="fromL"/><dgm:param type="vertAlign" val="t"/></dgm:alg>${SHAPE}<dgm:presOf/><dgm:constrLst><dgm:constr type="primFontSz" for="des" ptType="node" op="equ"/></dgm:constrLst><dgm:ruleLst/><dgm:forEach name="rootForEach" axis="ch" ptType="node" st="1" cnt="1"><dgm:layoutNode name="level1Root"><dgm:alg type="hierRoot"/>${SHAPE}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/>` + boxNode("level1Main", "node1") + `<dgm:layoutNode name="level1Children"><dgm:alg type="hierChild"><dgm:param type="linDir" val="fromL"/></dgm:alg>${SHAPE}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/><dgm:forEach name="repeat" axis="ch"><dgm:forEach name="connForEach" axis="self" ptType="parTrans" cnt="1"><dgm:layoutNode name="levelNConn" styleLbl="parChTrans1D2"><dgm:alg type="conn"><dgm:param type="dim" val="1D"/><dgm:param type="endSty" val="noArr"/><dgm:param type="connRout" val="bend"/><dgm:param type="begPts" val="bCtr"/><dgm:param type="endPts" val="tCtr"/></dgm:alg><dgm:shape xmlns:r="${R_NS}" type="conn" r:blip=""><dgm:adjLst/></dgm:shape><dgm:presOf axis="self"/><dgm:constrLst><dgm:constr type="w" val="1"/><dgm:constr type="h" val="1"/><dgm:constr type="begPad"/><dgm:constr type="endPad"/></dgm:constrLst><dgm:ruleLst/></dgm:layoutNode></dgm:forEach><dgm:forEach name="nodeForEach" axis="self" ptType="node"><dgm:layoutNode name="levelNRoot"><dgm:alg type="hierRoot"/>${SHAPE}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/>` + boxNode("level2Main", "node2") + `<dgm:layoutNode name="levelNChildren"><dgm:alg type="hierChild"><dgm:param type="linDir" val="fromL"/></dgm:alg>${SHAPE}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/><dgm:forEach name="repeatAgain" ref="repeat"/></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:forEach></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutNode></dgm:layoutNode></dgm:layoutDef>`;
-var DEEP_DIRECTION = {
-  LR: { suffix: "-lr", hierAlign: "lCtrCh", linDir: "fromT", chAlign: "l", beg: "rCtr", end: "lCtr" },
-  BT: { suffix: "-bt", hierAlign: "bCtrCh", linDir: "fromL", chAlign: "b", beg: "tCtr", end: "bCtr" },
-  RL: { suffix: "-rl", hierAlign: "rCtrCh", linDir: "fromT", chAlign: "r", beg: "lCtr", end: "rCtr" }
-};
-function deepTreeLayout(direction) {
-  if (direction === "TD")
-    return { layoutXml: TREE_DEEP_LAYOUT_XML, layoutUrn: TREE_DEEP_LAYOUT_URN };
-  const d = DEEP_DIRECTION[direction];
-  const layoutUrn = TREE_DEEP_LAYOUT_URN + d.suffix;
-  const horizontal2 = direction !== "BT";
-  const childRow = `<dgm:alg type="hierChild"><dgm:param type="linDir" val="${d.linDir}"/><dgm:param type="chAlign" val="${d.chAlign}"/></dgm:alg>`;
-  const layoutXml = TREE_DEEP_LAYOUT_XML.replace(`uniqueId="${TREE_DEEP_LAYOUT_URN}"`, `uniqueId="${layoutUrn}"`).split('<dgm:alg type="hierRoot"/>').join(`<dgm:alg type="hierRoot"><dgm:param type="hierAlign" val="${d.hierAlign}"/></dgm:alg>`).split('<dgm:alg type="hierChild"><dgm:param type="linDir" val="fromL"/></dgm:alg>').join(childRow).replace('<dgm:alg type="hierChild"><dgm:param type="linDir" val="fromL"/><dgm:param type="vertAlign" val="t"/></dgm:alg>', childRow).replace('<dgm:param type="begPts" val="bCtr"/><dgm:param type="endPts" val="tCtr"/>', `<dgm:param type="begPts" val="${d.beg}"/><dgm:param type="endPts" val="${d.end}"/>`).replace('<dgm:constr type="sp" for="des" refType="h" refFor="des" refForName="level1Main" op="equ" fact="0.4"/>', horizontal2 ? '<dgm:constr type="sp" for="des" refType="w" refFor="des" refForName="level1Main" op="equ" fact="0.4"/>' : '<dgm:constr type="sp" for="des" refType="h" refFor="des" refForName="level1Main" op="equ" fact="0.4"/>');
-  return { layoutXml, layoutUrn };
-}
-var TREE_DEEP_COMPACT_LAYOUT_URN = `${TREE_DEEP_LAYOUT_URN}-compact`;
-var ALL_CHILDREN_LEAVES = 'axis="des" func="maxDepth" op="lte" val="1"';
-var CONN_PARAMS = '<dgm:param type="dim" val="1D"/><dgm:param type="endSty" val="noArr"/><dgm:param type="connRout" val="bend"/>';
-var TREE_DEEP_COMPACT_LAYOUT_XML = TREE_DEEP_LAYOUT_XML.replace(`uniqueId="${TREE_DEEP_LAYOUT_URN}"`, `uniqueId="${TREE_DEEP_COMPACT_LAYOUT_URN}"`).replace(`<dgm:layoutNode name="levelNRoot"><dgm:alg type="hierRoot"/>${SHAPE}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/>`, `<dgm:layoutNode name="levelNRoot"><dgm:choose name="rootChoose"><dgm:if name="rootOfColumn" ${ALL_CHILDREN_LEAVES}><dgm:alg type="hierRoot"><dgm:param type="hierAlign" val="tL"/></dgm:alg><dgm:constrLst><dgm:constr type="alignOff" val="${DEEP_COLUMN_INDENT}"/></dgm:constrLst></dgm:if><dgm:else name="rootOfRow"><dgm:alg type="hierRoot"/></dgm:else></dgm:choose>${SHAPE}<dgm:presOf/><dgm:ruleLst/>`).replace('<dgm:layoutNode name="levelNChildren"><dgm:alg type="hierChild"><dgm:param type="linDir" val="fromL"/></dgm:alg>', `<dgm:layoutNode name="levelNChildren"><dgm:choose name="childrenChoose"><dgm:if name="childrenColumn" ${ALL_CHILDREN_LEAVES}><dgm:alg type="hierChild"><dgm:param type="chAlign" val="l"/><dgm:param type="linDir" val="fromT"/></dgm:alg></dgm:if><dgm:else name="childrenRow"><dgm:alg type="hierChild"><dgm:param type="linDir" val="fromL"/></dgm:alg></dgm:else></dgm:choose>`).replace(`<dgm:alg type="conn">${CONN_PARAMS}<dgm:param type="begPts" val="bCtr"/><dgm:param type="endPts" val="tCtr"/></dgm:alg>`, `<dgm:choose name="connChoose"><dgm:if name="connIntoColumn" axis="par des" func="maxDepth" op="lte" val="1"><dgm:alg type="conn">${CONN_PARAMS}<dgm:param type="begPts" val="bCtr"/><dgm:param type="endPts" val="midL"/></dgm:alg></dgm:if><dgm:else name="connIntoRow"><dgm:alg type="conn">${CONN_PARAMS}<dgm:param type="begPts" val="bCtr"/><dgm:param type="endPts" val="tCtr"/></dgm:alg></dgm:else></dgm:choose>`);
-function spPrFor2(fill) {
-  const validated = validateHexColor(fill, "");
-  return validated ? `<dgm:spPr><a:solidFill><a:srgbClr val="${validated}"/></a:solidFill></dgm:spPr>` : "<dgm:spPr/>";
-}
-function generateDeepTree(flowchart2, options2 = {}) {
-  const style3 = options2.style ?? "simple";
-  const hasIncoming = new Set(flowchart2.edges.map((e) => e.to));
-  const rootNode = flowchart2.nodes.find((n) => !hasIncoming.has(n.id));
-  if (!rootNode)
-    throw new Error("generateDeepTree: no node with in-degree 0 -- flowchart is not a valid tree");
-  const byId = new Map(flowchart2.nodes.map((n) => [n.id, n]));
-  const incomingLabel = /* @__PURE__ */ new Map();
-  for (const edge4 of flowchart2.edges)
-    if (edge4.label)
-      incomingLabel.set(edge4.to, edge4.label);
-  let next = 0;
-  const newId = () => String(next++);
-  const docId = newId();
-  const seen = /* @__PURE__ */ new Set();
-  const build = (n) => {
-    seen.add(n.id);
-    const label = incomingLabel.get(n.id);
-    const childNodes = flowchart2.edges.filter((e) => e.from === n.id).map((e) => byId.get(e.to)).filter((c) => c !== void 0 && !seen.has(c.id));
-    const pt2 = newId();
-    const model = {
-      id: "",
-      // box presentation point, assigned in the second pass
-      text: boxText(n, label),
-      ...nodeGeom(n) ? { geom: nodeGeom(n) } : {},
-      ...n.fill ? { fill: n.fill } : {},
-      pt: pt2,
-      pRoot: "",
-      pChildren: "",
-      parOf: "",
-      parTrans: "",
-      sibTrans: "",
-      children: childNodes.map(build)
-    };
-    return model;
-  };
-  const root = build(rootNode);
-  const compact = deepTreeIsCompact(root, flowchart2.direction);
-  const { layoutXml, layoutUrn } = compact ? { layoutXml: TREE_DEEP_COMPACT_LAYOUT_XML, layoutUrn: TREE_DEEP_COMPACT_LAYOUT_URN } : deepTreeLayout(flowchart2.direction);
-  const preorder = [];
-  const visit = (n) => {
-    preorder.push(n);
-    n.children.forEach(visit);
-  };
-  visit(root);
-  const pDocComposite = newId();
-  const pDocFlow = newId();
-  const pDocTop = newId();
-  for (const n of preorder) {
-    n.parOf = newId();
-    n.parTrans = newId();
-    n.sibTrans = newId();
-    n.pRoot = newId();
-    n.id = newId();
-    n.pChildren = newId();
-    if (n !== root)
-      n.connId = newId();
-  }
-  const nonRootCount = preorder.length - 1;
-  const contentPts = preorder.map((n) => `<dgm:pt modelId="${n.pt}"><dgm:prSet phldrT="[Texte]"/>${spPrFor2(n.fill)}${pointTextXml(n.text, n.fill)}</dgm:pt><dgm:pt modelId="${n.parTrans}" type="parTrans" cxnId="${n.parOf}"><dgm:prSet/><dgm:spPr/></dgm:pt><dgm:pt modelId="${n.sibTrans}" type="sibTrans" cxnId="${n.parOf}"><dgm:prSet/><dgm:spPr/></dgm:pt>`).join("");
-  let styleIdx = 0;
-  const presPts = `<dgm:pt modelId="${pDocComposite}" type="pres"><dgm:prSet presAssocID="${docId}" presName="treeComposite" presStyleCnt="0"/><dgm:spPr/></dgm:pt><dgm:pt modelId="${pDocFlow}" type="pres"><dgm:prSet presAssocID="${docId}" presName="treeFlow" presStyleCnt="0"/><dgm:spPr/></dgm:pt><dgm:pt modelId="${pDocTop}" type="pres"><dgm:prSet presAssocID="${docId}" presName="treeTop" presStyleCnt="0"/><dgm:spPr/></dgm:pt>` + preorder.map((n) => {
-    const isRoot = n === root;
-    const idx = isRoot ? 0 : styleIdx++;
-    const conn = isRoot ? "" : `<dgm:pt modelId="${n.connId}" type="pres"><dgm:prSet presAssocID="${n.parTrans}" presName="levelNConn" presStyleLbl="parChTrans1D2" presStyleIdx="${idx}" presStyleCnt="${nonRootCount}"/><dgm:spPr/></dgm:pt>`;
-    return conn + `<dgm:pt modelId="${n.pRoot}" type="pres"><dgm:prSet presAssocID="${n.pt}" presName="${isRoot ? "level1Root" : "levelNRoot"}" presStyleCnt="0"/><dgm:spPr/></dgm:pt><dgm:pt modelId="${n.id}" type="pres"><dgm:prSet presAssocID="${n.pt}" presName="${isRoot ? "level1Main" : "level2Main"}" presStyleLbl="${isRoot ? "node1" : "node2"}" presStyleIdx="${idx}" presStyleCnt="${isRoot ? 1 : nonRootCount}"/>${presSpPrXml(n.geom)}</dgm:pt><dgm:pt modelId="${n.pChildren}" type="pres"><dgm:prSet presAssocID="${n.pt}" presName="${isRoot ? "level1Children" : "levelNChildren"}" presStyleCnt="0"/><dgm:spPr/></dgm:pt>`;
-  }).join("");
-  const parOfCxns = [`<dgm:cxn modelId="${root.parOf}" type="parOf" srcId="${docId}" destId="${root.pt}" srcOrd="0" destOrd="0" parTransId="${root.parTrans}" sibTransId="${root.sibTrans}"/>`];
-  for (const n of preorder)
-    n.children.forEach((c, i) => parOfCxns.push(`<dgm:cxn modelId="${c.parOf}" type="parOf" srcId="${n.pt}" destId="${c.pt}" srcOrd="${i}" destOrd="0" parTransId="${c.parTrans}" sibTransId="${c.sibTrans}"/>`));
-  const cxn = (type, src, dest, srcOrd) => `<dgm:cxn modelId="${newId()}" type="${type}" srcId="${src}" destId="${dest}" srcOrd="${srcOrd}" destOrd="0" presId="${layoutUrn}"/>`;
-  const presOfCxns = [cxn("presOf", docId, pDocComposite, 0)];
-  const presParOfCxns = [cxn("presParOf", pDocComposite, pDocFlow, 0), cxn("presParOf", pDocFlow, pDocTop, 0), cxn("presParOf", pDocTop, root.pRoot, 0)];
-  for (const n of preorder) {
-    presOfCxns.push(cxn("presOf", n.pt, n.id, 0));
-    if (n !== root)
-      presOfCxns.push(cxn("presOf", n.parTrans, n.connId, 0));
-    presParOfCxns.push(cxn("presParOf", n.pRoot, n.id, 0), cxn("presParOf", n.pRoot, n.pChildren, 1));
-    n.children.forEach((c, i) => {
-      presParOfCxns.push(cxn("presParOf", n.pChildren, c.connId, 2 * i), cxn("presParOf", n.pChildren, c.pRoot, 2 * i + 1));
-    });
-  }
-  const withDrawing = options2.drawing === true;
-  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS4}" xmlns:a="${A_NS4}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="hierarchy" qsTypeId="urn:md2nativedocx/smartart-quickstyle/tree1" qsCatId="simple" csTypeId="urn:md2nativedocx/smartart-colors/tree1" csCatId="accent1"/></dgm:pt>` + contentPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOfCxns.join("")}${presOfCxns.join("")}${presParOfCxns.join("")}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
-  const { shapes: shapes2, frame: frame2 } = deepTreeShapes(root, style3, flowchart2.direction, compact);
-  return {
-    dataXml: xml,
-    layoutXml,
-    colorsXml: style3 === "simple" ? TREE_COLORS_XML : buildColorsXml(style3, "urn:md2nativedocx/smartart-colors/tree1", ["node1", "node2", "parChTrans1D2"]),
-    styleXml: style3 === "simple" ? TREE_STYLE_XML : buildStyleXml(style3, "urn:md2nativedocx/smartart-quickstyle/tree1", ["node1", "node2", "parChTrans1D2"]),
-    ...withDrawing ? { drawingXml: buildDiagramDrawingXml(shapes2, style3, options2.drawingScale) } : {},
-    frame: frame2
-  };
-}
-
-// packages/core/dist/smartart/cycle.js
-var DGM_NS5 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-var A_NS5 = "http://schemas.openxmlformats.org/drawingml/2006/main";
-var CYCLE_LAYOUT_URN = "urn:md2nativedocx/smartart-layout/cycle1";
-function cycleLayoutUrn(n) {
-  return `${CYCLE_LAYOUT_URN}-n${n}`;
-}
-function cycleLayoutXml(n) {
-  const widthFact = (cycleBoxWidth(n) / CYCLE_FRAME.cx).toFixed(4);
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:layoutDef xmlns:dgm="${DGM_NS5}" xmlns:a="${A_NS5}" uniqueId="${cycleLayoutUrn(n)}"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="cycle" pri="1"/></dgm:catLst><dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData><dgm:layoutNode name="root"><dgm:alg type="cycle"><dgm:param type="stAng" val="0"/></dgm:alg><dgm:shape/><dgm:constrLst><dgm:constr op="equ" type="primFontSz" for="des" ptType="node" val="20"/><dgm:constr type="w" for="ch" forName="Main" refType="w" fact="${widthFact}"/><dgm:constr op="equ" type="h" for="ch" forName="Main"/><dgm:constr op="equ" type="w" for="ch" forName="sibTrans" refType="w" refFor="ch" refForName="Main" fact="0.4"/><dgm:constr op="equ" type="h" for="ch" forName="sibTrans"/></dgm:constrLst><dgm:forEach name="nodesForEach" axis="ch" ptType="node"><dgm:layoutNode name="Main" styleLbl="node1"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node" st="1" cnt="0"/><dgm:constrLst><dgm:constr type="h" refType="w" fact="0.6"/><dgm:constr type="lMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.15"/></dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode><dgm:forEach name="sibTransForEach" axis="followSib" ptType="sibTrans" hideLastTrans="0" cnt="1"><dgm:layoutNode name="sibTrans" styleLbl="sibTrans2D1"><dgm:alg type="conn"><dgm:param type="begPts" val="auto"/><dgm:param type="endPts" val="auto"/></dgm:alg><dgm:shape xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" type="conn" r:blip=""/><dgm:presOf axis="self"/><dgm:constrLst><dgm:constr type="h" refType="w" fact="0.62"/><dgm:constr type="connDist"/><dgm:constr type="begPad" refType="connDist" fact="0.25"/><dgm:constr type="endPad" refType="connDist" fact="0.22"/></dgm:constrLst></dgm:layoutNode></dgm:forEach></dgm:forEach></dgm:layoutNode></dgm:layoutDef>`;
-}
-var CYCLE_LAYOUT_XML = cycleLayoutXml(4);
-var CYCLE_COLORS_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:colorsDef xmlns:dgm="${DGM_NS5}" xmlns:a="${A_NS5}" uniqueId="urn:md2nativedocx/smartart-colors/cycle1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="mainScheme" pri="1"/></dgm:catLst><dgm:styleLbl name="node1"><dgm:fillClrLst><a:schemeClr val="accent1"/></dgm:fillClrLst><dgm:linClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:linClrLst><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst><a:schemeClr val="bg1"/></dgm:txFillClrLst><dgm:txEffectClrLst/></dgm:styleLbl><dgm:styleLbl name="sibTrans2D1"><dgm:fillClrLst><a:schemeClr val="accent1"><a:shade val="75000"/></a:schemeClr></dgm:fillClrLst><dgm:linClrLst/><dgm:effectClrLst/><dgm:txLinClrLst/><dgm:txFillClrLst/><dgm:txEffectClrLst/></dgm:styleLbl></dgm:colorsDef>`;
-var CYCLE_STYLE_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:styleDef xmlns:dgm="${DGM_NS5}" xmlns:a="${A_NS5}" uniqueId="urn:md2nativedocx/smartart-quickstyle/cycle1" minVer="12.0"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="simple" pri="1"/></dgm:catLst><dgm:styleLbl name="node1"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dgm:style></dgm:styleLbl><dgm:styleLbl name="sibTrans2D1"><dgm:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="tx1"/></a:fontRef></dgm:style></dgm:styleLbl></dgm:styleDef>`;
-function orderedCycleNodes(flowchart2) {
-  const byId = new Map(flowchart2.nodes.map((n) => [n.id, n]));
-  const nextId = new Map(flowchart2.edges.map((e) => [e.from, e.to]));
-  const startNode = flowchart2.nodes[0];
-  if (!startNode) {
-    throw new Error("orderedCycleNodes: flowchart has no nodes -- not a valid cycle");
-  }
-  const ordered = [];
-  let currentId = startNode.id;
-  while (currentId !== void 0) {
-    const node3 = byId.get(currentId);
-    if (!node3)
-      break;
-    ordered.push(node3);
-    const next = nextId.get(currentId);
-    currentId = next === startNode.id ? void 0 : next;
-  }
-  return ordered;
-}
-function incomingLabelByNodeId3(flowchart2) {
-  const labels = /* @__PURE__ */ new Map();
-  for (const edge4 of flowchart2.edges) {
-    if (edge4.label)
-      labels.set(edge4.to, edge4.label);
-  }
-  return labels;
-}
-function buildCycleDataXml(flowchart2, nodes, withDrawing, style3, drawingScale = 1) {
-  const docId = "0";
-  const layoutUrn = cycleLayoutUrn(nodes.length);
-  const nodeIds = nodes.map((_, i) => String(i + 1));
-  const incomingLabel = incomingLabelByNodeId3(flowchart2);
-  let nextModelId = nodes.length + 1;
-  const newModelId = () => String(nextModelId++);
-  const pRootId = newModelId();
-  const pMainIds = new Map(nodeIds.map((id) => [id, newModelId()]));
-  const sibTransIds = nodeIds.map(() => newModelId());
-  const parTransIds = nodeIds.map(() => newModelId());
-  const pSibTransIds = nodeIds.map(() => newModelId());
-  const contentPts = nodes.map((node3, i) => {
-    const label = incomingLabel.get(node3.id);
-    const text2 = boxText(node3, label);
-    const fill = validateHexColor(node3.fill, "");
-    const spPr = fill ? `<dgm:spPr><a:solidFill><a:srgbClr val="${fill}"/></a:solidFill></dgm:spPr>` : "<dgm:spPr/>";
-    return `<dgm:pt modelId="${nodeIds[i]}"><dgm:prSet phldrT="[Texte]"/>${spPr}${pointTextXml(text2, fill)}</dgm:pt><dgm:pt modelId="${parTransIds[i]}" type="parTrans"><dgm:prSet/></dgm:pt><dgm:pt modelId="${sibTransIds[i]}" type="sibTrans"><dgm:prSet/></dgm:pt>`;
-  }).join("");
-  const presPts = `<dgm:pt modelId="${pRootId}" type="pres"><dgm:prSet presAssocID="${docId}" presName="root" presStyleCnt="0"/><dgm:spPr/></dgm:pt>` + nodeIds.map((id, i) => `<dgm:pt modelId="${pMainIds.get(id)}" type="pres"><dgm:prSet presAssocID="${id}" presName="Main" presStyleLbl="node1" presStyleIdx="${i}" presStyleCnt="${nodeIds.length}"/>${presSpPrXml(nodeGeom(nodes[i]))}</dgm:pt>`).join("") + sibTransIds.map((id, i) => `<dgm:pt modelId="${pSibTransIds[i]}" type="pres"><dgm:prSet presAssocID="${id}" presName="sibTrans" presStyleLbl="sibTrans2D1" presStyleIdx="${i}" presStyleCnt="${sibTransIds.length}"/><dgm:spPr/></dgm:pt>`).join("");
-  const parOfCxns = nodeIds.map((id, i) => `<dgm:cxn modelId="${newModelId()}" type="parOf" srcId="${docId}" destId="${id}" srcOrd="${i}" destOrd="0" parTransId="${parTransIds[i]}" sibTransId="${sibTransIds[i]}"/>`).join("");
-  const presOfCxns = `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${docId}" destId="${pRootId}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>` + nodeIds.map((id) => `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${id}" destId="${pMainIds.get(id)}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>`).join("") + sibTransIds.map((id, i) => `<dgm:cxn modelId="${newModelId()}" type="presOf" srcId="${id}" destId="${pSibTransIds[i]}" srcOrd="0" destOrd="0" presId="${layoutUrn}"/>`).join("");
-  const presParOfCxns = nodeIds.map((id, i) => `<dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pRootId}" destId="${pMainIds.get(id)}" srcOrd="${2 * i}" destOrd="0" presId="${layoutUrn}"/><dgm:cxn modelId="${newModelId()}" type="presParOf" srcId="${pRootId}" destId="${pSibTransIds[i]}" srcOrd="${2 * i + 1}" destOrd="0" presId="${layoutUrn}"/>`).join("");
-  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS5}" xmlns:a="${A_NS5}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="cycle" qsTypeId="urn:md2nativedocx/smartart-quickstyle/cycle1" qsCatId="simple" csTypeId="urn:md2nativedocx/smartart-colors/cycle1" csCatId="accent1"/></dgm:pt>` + contentPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOfCxns}${presOfCxns}${presParOfCxns}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
-  if (!withDrawing)
-    return { xml };
-  const drawingXml = buildDiagramDrawingXml(cycleShapes(nodes.map((node3, i) => {
-    const label = incomingLabel.get(node3.id);
-    const fill = validateHexColor(node3.fill, "");
-    return {
-      id: pMainIds.get(nodeIds[i]),
-      text: boxText(node3, label),
-      ...nodeGeom(node3) ? { geom: nodeGeom(node3) } : {},
-      ...fill ? { fill } : {}
-    };
-  }), pSibTransIds, style3), style3, drawingScale);
-  return { xml, drawingXml };
-}
-function generateCycle(flowchart2, options2 = {}) {
-  const style3 = options2.style ?? "simple";
-  const nodes = orderedCycleNodes(flowchart2);
-  const data = buildCycleDataXml(flowchart2, nodes, options2.drawing === true, style3, options2.drawingScale);
-  return {
-    dataXml: data.xml,
-    layoutXml: cycleLayoutXml(nodes.length),
-    frame: CYCLE_FRAME,
-    colorsXml: style3 === "simple" ? CYCLE_COLORS_XML : buildColorsXml(style3, "urn:md2nativedocx/smartart-colors/cycle1", ["node1", "sibTrans2D1"]),
-    styleXml: style3 === "simple" ? CYCLE_STYLE_XML : buildStyleXml(style3, "urn:md2nativedocx/smartart-quickstyle/cycle1", ["node1", "sibTrans2D1"]),
-    ...data.drawingXml !== void 0 ? { drawingXml: data.drawingXml } : {}
-  };
-}
-
-// packages/core/dist/smartart/dispatch.js
-function generateSmartArt(flowchart2, options2 = {}) {
-  const classification = classifyTopology(flowchart2);
-  if (!classification.eligible)
-    return null;
-  switch (classification.layout) {
-    case "chain":
-      return { layout: "chain", ...generateChain(flowchart2, options2) };
-    case "tree":
-      return {
-        layout: "tree",
-        ...flowchartTreeDepth(flowchart2) > 2 ? generateDeepTree(flowchart2, options2) : generateTree(flowchart2, options2)
-      };
-    case "cycle":
-      return { layout: "cycle", ...generateCycle(flowchart2, options2) };
-  }
-}
-
-// packages/core/dist/smartart/embed.js
-var WP_NS = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
-var A_NS6 = "http://schemas.openxmlformats.org/drawingml/2006/main";
-var R_NS2 = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-var DGM_NS6 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-var DIAGRAM_GRAPHIC_URI = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-var DEFAULT_WIDTH_EMU = 5486400;
-var DEFAULT_HEIGHT_EMU = 3200400;
-function buildSmartArtDrawingXml(relIds, options2 = {}) {
-  const cx = options2.widthEmu ?? DEFAULT_WIDTH_EMU;
-  const cy = options2.heightEmu ?? DEFAULT_HEIGHT_EMU;
-  const name = options2.name ?? "SmartArt Diagram";
-  return [
-    '<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">',
-    "  <w:r>",
-    "    <w:drawing>",
-    `      <wp:inline xmlns:wp="${WP_NS}" distT="0" distB="0" distL="0" distR="0">`,
-    `        <wp:extent cx="${cx}" cy="${cy}"/>`,
-    '        <wp:effectExtent l="0" t="0" r="0" b="0"/>',
-    `        <wp:docPr id="1" name="${name}"/>`,
-    "        <wp:cNvGraphicFramePr/>",
-    `        <a:graphic xmlns:a="${A_NS6}">`,
-    `          <a:graphicData uri="${DIAGRAM_GRAPHIC_URI}">`,
-    `            <dgm:relIds xmlns:dgm="${DGM_NS6}" xmlns:r="${R_NS2}" r:dm="${relIds.dm}" r:lo="${relIds.lo}" r:qs="${relIds.qs}" r:cs="${relIds.cs}"/>`,
-    "          </a:graphicData>",
-    "        </a:graphic>",
-    "      </wp:inline>",
-    "    </w:drawing>",
-    "  </w:r>",
-    "</w:p>"
-  ].join("\n");
-}
-function smartArtFallbackMessage(classification) {
-  const { reason, at } = classification;
-  switch (reason) {
-    case "merge-after-branch":
-      return `Native shapes used (merge detected between ${formatAt(at)} \u2014 not supported by SmartArt export).`;
-    case "subgraph":
-      return "Native shapes used (subgraph detected \u2014 not supported by SmartArt export).";
-    case "self-loop":
-      return `Native shapes used (self-loop detected at ${formatAt(at)} \u2014 not supported by SmartArt export).`;
-    case "disconnected":
-      return "Native shapes used (diagram has multiple disconnected parts \u2014 not supported by SmartArt export).";
-    case "tree-too-deep":
-      return `Native shapes used (hierarchy under ${formatAt(at)} is deeper than SmartArt export supports (at most 10 levels)).`;
-    case "irregular-topology":
-      return "Native shapes used (diagram shape not recognized by SmartArt export).";
-  }
-}
-function formatAt(at) {
-  const quoted = at.map((id) => `"${id}"`);
-  if (quoted.length === 0)
-    return "";
-  if (quoted.length === 1)
-    return quoted[0];
-  return `${quoted.slice(0, -1).join(", ")} and ${quoted[quoted.length - 1]}`;
-}
-
-// packages/core/dist/diagrams/tree-view/implicit-root.js
-var IMPLICIT_ROOT_LABEL = "/";
-function withImplicitRoot(diagram) {
-  const root = { label: IMPLICIT_ROOT_LABEL, isDirectory: true, highlighted: false, depth: 0, parent: -1 };
-  return [root, ...diagram.nodes.map((n) => ({ ...n, depth: n.depth + 1, parent: n.parent + 1 }))];
-}
-
-// packages/core/dist/smartart/from-tree.js
-function node(id, label, fill, labelRuns = [{ text: label }]) {
-  return { id, label, labelRuns, shape: "roundRect", ...fill ? { fill } : {} };
-}
-function edge(from, to) {
-  return { from, to, type: "line", label: null, labelRuns: null };
-}
-function mindmapToFlowchart(chart) {
-  if (!chart.root)
-    return null;
-  const nodes = [];
-  const edges = [];
-  const walk = (n, parent) => {
-    const id = `m${nodes.length}`;
-    nodes.push(node(id, n.label, void 0, n.labelRuns));
-    if (parent !== void 0)
-      edges.push(edge(parent, id));
-    for (const child of n.children)
-      walk(child, id);
-  };
-  walk(chart.root, void 0);
-  return { direction: "LR", nodes, edges, subgraphs: [] };
-}
-function treeViewToFlowchart(diagram) {
-  if (diagram.nodes.length === 0)
-    return null;
-  const rows = withImplicitRoot(diagram);
-  const nodes = rows.map((n, i) => {
-    const runs = [{ text: n.label, ...n.isDirectory ? { bold: true } : {} }];
-    if (n.description)
-      runs.push({ text: ` \u2014 ${n.description}`, italic: true });
-    const label = n.description ? `${n.label} \u2014 ${n.description}` : n.label;
-    return node(`t${i}`, label, n.highlighted ? "FFF2CC" : void 0, runs);
-  });
-  const edges = rows.flatMap((n, i) => n.parent >= 0 ? [edge(`t${n.parent}`, `t${i}`)] : []);
-  return { direction: "TD", nodes, edges, subgraphs: [] };
-}
-function treeSmartArt(flowchart2, options2) {
-  if (!flowchart2 || flowchart2.nodes.length < 2)
-    return null;
-  const depth = flowchartTreeDepth(flowchart2);
-  if (depth < 2 || depth > MAX_TREE_DEPTH)
-    return null;
-  return { layout: "tree", ...depth > 2 ? generateDeepTree(flowchart2, options2) : generateTree(flowchart2, options2) };
-}
-function generateMindmapSmartArt(chart, options2 = {}) {
-  return treeSmartArt(mindmapToFlowchart(chart), options2);
-}
-function generateTreeViewSmartArt(diagram, options2 = {}) {
-  return treeSmartArt(treeViewToFlowchart(diagram), options2);
-}
-
-// packages/core/dist/smartart/timeline.js
-var DGM_NS7 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-var A_NS7 = "http://schemas.openxmlformats.org/drawingml/2006/main";
-var TIMELINE_LAYOUT_URN_PREFIX = "urn:md2nativedocx/smartart-layout/timeline1";
-var COLORS_URN = "urn:md2nativedocx/smartart-colors/timeline1";
-var STYLE_URN = "urn:md2nativedocx/smartart-quickstyle/timeline1";
-var LABELS = ["node1", "sibTrans2D1"];
-var FRAME_CX = 5486400;
-var AXIS_H = 0.08;
-var DOT = 0.12;
-var BOX_H = 0.4;
-var EMU_PER_PT2 = 12700;
-function overhang(n) {
-  return n >= 3 ? 1.8 : 1;
-}
-function bandFraction(n) {
-  return 1 / (1 + (overhang(n) - 1) / n);
-}
-function periodText(label, events) {
-  const tokens = [];
-  label.split("\n").forEach((line2, i) => {
-    if (i > 0)
-      tokens.push({ break: true });
-    tokens.push({ text: line2, bold: true });
-  });
-  for (const event of events) {
-    for (const line2 of event.split("\n"))
-      tokens.push({ break: true }, { text: line2 });
-  }
-  return tokens;
-}
-function frameHeight(lines3) {
-  const boxPt = lines3 * 14 * 1.25 + 16;
-  return Math.round(Math.min(3.5 * 914400, Math.max(1.25 * 914400, boxPt / BOX_H * EMU_PER_PT2)));
-}
-function timelineLayoutXml(n) {
-  const band = bandFraction(n);
-  const inset = (1 - band) / 2;
-  const box3 = overhang(n);
-  const boxConstr = (top) => `<dgm:constrLst><dgm:constr type="w" for="ch" forName="dot" refType="h" fact="${DOT}"/><dgm:constr type="h" for="ch" forName="dot" refType="h" fact="${DOT}"/><dgm:constr type="ctrX" for="ch" forName="dot" refType="w" fact="0.5"/><dgm:constr type="ctrY" for="ch" forName="dot" refType="h" fact="0.5"/><dgm:constr type="w" for="ch" forName="text" refType="w" fact="${box3}"/><dgm:constr type="h" for="ch" forName="text" refType="h" fact="${BOX_H}"/><dgm:constr type="ctrX" for="ch" forName="text" refType="w" fact="0.5"/>` + (top ? '<dgm:constr type="t" for="ch" forName="text" val="0"/>' : `<dgm:constr type="t" for="ch" forName="text" refType="h" fact="${(1 - BOX_H).toFixed(2)}"/>`) + "</dgm:constrLst>";
-  const margins = '<dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.1"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.1"/></dgm:constrLst>';
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:layoutDef xmlns:dgm="${DGM_NS7}" xmlns:a="${A_NS7}" uniqueId="${TIMELINE_LAYOUT_URN_PREFIX}-n${n}"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="process" pri="1"/></dgm:catLst><dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData><dgm:layoutNode name="root"><dgm:alg type="composite"/><dgm:shape/><dgm:constrLst><dgm:constr op="equ" type="primFontSz" for="des" ptType="node" val="16"/><dgm:constr type="l" for="ch" forName="axis" val="0"/><dgm:constr type="w" for="ch" forName="axis" refType="w"/><dgm:constr type="h" for="ch" forName="axis" refType="h" fact="${AXIS_H}"/><dgm:constr type="ctrY" for="ch" forName="axis" refType="h" fact="0.5"/><dgm:constr type="l" for="ch" forName="periods" refType="w" fact="${inset.toFixed(4)}"/><dgm:constr type="w" for="ch" forName="periods" refType="w" fact="${band.toFixed(4)}"/><dgm:constr type="t" for="ch" forName="periods" val="0"/><dgm:constr type="h" for="ch" forName="periods" refType="h"/></dgm:constrLst><dgm:layoutNode name="axis" styleLbl="sibTrans2D1"><dgm:alg type="sp"/><dgm:shape type="rightArrow"><dgm:adjLst/></dgm:shape><dgm:presOf/></dgm:layoutNode><dgm:layoutNode name="periods"><dgm:alg type="lin"/><dgm:shape/><dgm:constrLst><dgm:constr type="w" for="ch" forName="period" refType="w"/><dgm:constr type="h" for="ch" forName="period" refType="h"/><dgm:constr op="equ" type="sp" val="0"/></dgm:constrLst><dgm:forEach name="periodForEach" axis="ch" ptType="node"><dgm:layoutNode name="period"><dgm:alg type="composite"/><dgm:shape/><dgm:choose name="side"><dgm:if name="above" axis="self" func="posOdd" op="equ" val="1">${boxConstr(true)}</dgm:if><dgm:else name="below">${boxConstr(false)}</dgm:else></dgm:choose><dgm:layoutNode name="dot" styleLbl="node1"><dgm:alg type="sp"/><dgm:shape type="ellipse"/><dgm:presOf/></dgm:layoutNode><dgm:layoutNode name="text" styleLbl="node1"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node"/>` + margins + '<dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutNode></dgm:layoutDef>';
-}
-function geometry(texts) {
-  const n = texts.length;
-  const cy = frameHeight(Math.max(...texts.map((t) => textLines(t).length)));
-  const band = bandFraction(n) * FRAME_CX;
-  const slot = band / n;
-  const inset = (FRAME_CX - band) / 2;
-  return {
-    frame: { cx: FRAME_CX, cy },
-    centres: texts.map((_, i) => inset + slot * (i + 0.5)),
-    boxW: overhang(n) * slot,
-    boxH: BOX_H * cy,
-    dot: DOT * cy
-  };
-}
-function timelineTextFits(chart) {
-  if (chart.periods.length < 2)
-    return false;
-  const texts = chart.periods.map((p) => periodText(p.label, p.events));
-  const g = geometry(texts);
-  return textFits(texts, g.boxW, g.boxH, 10);
-}
-function generateTimeline(chart, options2 = {}) {
-  const style3 = options2.style ?? "simple";
-  const n = chart.periods.length;
-  const texts = chart.periods.map((p) => periodText(p.label, p.events));
-  const layoutUrn = `${TIMELINE_LAYOUT_URN_PREFIX}-n${n}`;
-  let next = 0;
-  const newId = () => String(next++);
-  const docId = newId();
-  const nodeIds = texts.map(() => newId());
-  const parOfIds = texts.map(() => newId());
-  const parTransIds = texts.map(() => newId());
-  const sibTransIds = texts.map(() => newId());
-  const pRoot = newId();
-  const pAxis = newId();
-  const pPeriods = newId();
-  const pPeriod = texts.map(() => newId());
-  const pDot = texts.map(() => newId());
-  const pText = texts.map(() => newId());
-  const contentPts = texts.map((text2, i) => `<dgm:pt modelId="${nodeIds[i]}"><dgm:prSet phldrT="[Texte]"/><dgm:spPr/>${pointTextXml(text2)}</dgm:pt><dgm:pt modelId="${parTransIds[i]}" type="parTrans" cxnId="${parOfIds[i]}"><dgm:prSet/><dgm:spPr/></dgm:pt><dgm:pt modelId="${sibTransIds[i]}" type="sibTrans" cxnId="${parOfIds[i]}"><dgm:prSet/><dgm:spPr/></dgm:pt>`).join("");
-  const pres = (id, assoc, name, extra = "") => `<dgm:pt modelId="${id}" type="pres"><dgm:prSet presAssocID="${assoc}" presName="${name}"${extra}/><dgm:spPr/></dgm:pt>`;
-  const presPts = pres(pRoot, docId, "root", ' presStyleCnt="0"') + pres(pAxis, docId, "axis", ' presStyleLbl="sibTrans2D1" presStyleIdx="0" presStyleCnt="1"') + pres(pPeriods, docId, "periods", ' presStyleCnt="0"') + texts.map((_, i) => pres(pPeriod[i], nodeIds[i], "period", ' presStyleCnt="0"') + pres(pDot[i], nodeIds[i], "dot", ` presStyleLbl="node1" presStyleIdx="${i}" presStyleCnt="${n}"`) + pres(pText[i], nodeIds[i], "text", ` presStyleLbl="node1" presStyleIdx="${i}" presStyleCnt="${n}"`)).join("");
-  const cxn = (type, src, dest, srcOrd, extra = "") => `<dgm:cxn modelId="${newId()}" type="${type}" srcId="${src}" destId="${dest}" srcOrd="${srcOrd}" destOrd="0"${extra}/>`;
-  const parOf = texts.map((_, i) => `<dgm:cxn modelId="${parOfIds[i]}" type="parOf" srcId="${docId}" destId="${nodeIds[i]}" srcOrd="${i}" destOrd="0" parTransId="${parTransIds[i]}" sibTransId="${sibTransIds[i]}"/>`).join("");
-  const presId = ` presId="${layoutUrn}"`;
-  const presOf = cxn("presOf", docId, pRoot, 0, presId) + texts.map((_, i) => cxn("presOf", nodeIds[i], pText[i], 0, presId)).join("");
-  const presParOf = cxn("presParOf", pRoot, pAxis, 0, presId) + cxn("presParOf", pRoot, pPeriods, 1, presId) + texts.map((_, i) => cxn("presParOf", pPeriods, pPeriod[i], i, presId) + cxn("presParOf", pPeriod[i], pDot[i], 0, presId) + cxn("presParOf", pPeriod[i], pText[i], 1, presId)).join("");
-  const withDrawing = options2.drawing === true;
-  const dataXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS7}" xmlns:a="${A_NS7}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="process" qsTypeId="${STYLE_URN}" qsCatId="simple" csTypeId="${COLORS_URN}" csCatId="accent1"/><dgm:spPr/></dgm:pt>` + contentPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOf}${presOf}${presParOf}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
-  const g = geometry(texts);
-  const out = {
-    dataXml,
-    layoutXml: timelineLayoutXml(n),
-    colorsXml: buildColorsXml(style3, COLORS_URN, LABELS),
-    styleXml: buildStyleXml(style3, STYLE_URN, LABELS),
-    frame: g.frame
-  };
-  if (withDrawing)
-    out.drawingXml = buildDiagramDrawingXml(timelineShapes(g, texts, { axis: pAxis, dot: pDot, text: pText }, style3), style3, options2.drawingScale);
-  return out;
-}
-function timelineShapes(g, texts, ids, style3) {
-  const { cx: W, cy: H } = g.frame;
-  const font = fitFontSize(texts, g.boxW, g.boxH, 10);
-  const shapes2 = [
-    {
-      modelId: ids.axis,
-      x: 0,
-      y: Math.round((0.5 - AXIS_H / 2) * H),
-      cx: W,
-      cy: Math.round(AXIS_H * H),
-      prst: "rightArrow",
-      accent: accentOf(style3, "sibTrans2D1", 0),
-      tintPercent: 60
-    }
-  ];
-  texts.forEach((text2, i) => {
-    const c = g.centres[i];
-    const accent = accentOf(style3, "node1", i);
-    shapes2.push({
-      modelId: ids.dot[i],
-      x: Math.round(c - g.dot / 2),
-      y: Math.round(H / 2 - g.dot / 2),
-      cx: Math.round(g.dot),
-      cy: Math.round(g.dot),
-      prst: "ellipse",
-      accent
-    });
-    shapes2.push({
-      modelId: ids.text[i],
-      x: Math.round(c - g.boxW / 2),
-      y: i % 2 === 0 ? 0 : Math.round(H - g.boxH),
-      cx: Math.round(g.boxW),
-      cy: Math.round(g.boxH),
-      prst: "roundRect",
-      text: text2,
-      fontSize: font,
-      accent
-    });
-  });
-  return shapes2;
-}
-
-// packages/core/dist/smartart/timeline-grouped.js
-var DGM_NS8 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-var A_NS8 = "http://schemas.openxmlformats.org/drawingml/2006/main";
-var GROUPED_TIMELINE_LAYOUT_URN = "urn:md2nativedocx/smartart-layout/timeline1-grouped";
-var COLORS_URN2 = "urn:md2nativedocx/smartart-colors/timeline1-grouped";
-var STYLE_URN2 = "urn:md2nativedocx/smartart-quickstyle/timeline1-grouped";
-var LABELS2 = ["node1", "card"];
-var BAR_H = 0.16;
-var CARD_W = 0.94;
-var CARD_FILL = "F2F2F2";
-var CARD_LINE = "BFBFBF";
-function sectionWeights(counts) {
-  const slots = counts.map((n) => Math.max(1, n));
-  const total = slots.reduce((a, b) => a + b, 0);
-  return slots.map((n) => n / total);
-}
-function groupedTimelineLayoutXml(counts) {
-  const weights = sectionWeights(counts);
-  const margins = '<dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.1"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.1"/></dgm:constrLst>';
-  const cardConstr = (k, top) => `<dgm:constrLst><dgm:constr type="w" for="ch" forName="card${k}" refType="w" fact="${CARD_W}"/><dgm:constr type="h" for="ch" forName="card${k}" refType="h" fact="${BOX_H}"/><dgm:constr type="ctrX" for="ch" forName="card${k}" refType="w" fact="0.5"/>` + (top ? `<dgm:constr type="t" for="ch" forName="card${k}" val="0"/>` : `<dgm:constr type="t" for="ch" forName="card${k}" refType="h" fact="${(1 - BOX_H).toFixed(2)}"/>`) + "</dgm:constrLst>";
-  const section = (k, st, cnt) => `<dgm:forEach name="sectionForEach${k}" axis="ch" ptType="node" st="${st}"${cnt > 0 ? ` cnt="${cnt}"` : ""}><dgm:layoutNode name="section${k}"><dgm:alg type="composite"/><dgm:shape/><dgm:constrLst><dgm:constr type="l" for="ch" forName="bar${k}" val="0"/><dgm:constr type="w" for="ch" forName="bar${k}" refType="w"/><dgm:constr type="h" for="ch" forName="bar${k}" refType="h" fact="${BAR_H}"/><dgm:constr type="ctrY" for="ch" forName="bar${k}" refType="h" fact="0.5"/><dgm:constr type="l" for="ch" forName="steps${k}" val="0"/><dgm:constr type="t" for="ch" forName="steps${k}" val="0"/><dgm:constr type="w" for="ch" forName="steps${k}" refType="w"/><dgm:constr type="h" for="ch" forName="steps${k}" refType="h"/></dgm:constrLst><dgm:layoutNode name="bar${k}" styleLbl="node1"><dgm:alg type="tx"/><dgm:shape type="homePlate"/><dgm:presOf axis="self" ptType="node"/>` + margins + `<dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode><dgm:layoutNode name="steps${k}"><dgm:alg type="lin"/><dgm:shape/><dgm:constrLst><dgm:constr type="w" for="ch" forName="step${k}" refType="w"/><dgm:constr type="h" for="ch" forName="step${k}" refType="h"/><dgm:constr op="equ" type="sp" val="0"/></dgm:constrLst><dgm:forEach name="stepForEach${k}" axis="ch" ptType="node"><dgm:layoutNode name="step${k}"><dgm:alg type="composite"/><dgm:shape/><dgm:choose name="side${k}"><dgm:if name="above${k}" axis="self" func="posOdd" op="equ" val="1">${cardConstr(k, true)}</dgm:if><dgm:else name="below${k}">${cardConstr(k, false)}</dgm:else></dgm:choose><dgm:layoutNode name="card${k}" styleLbl="card"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node"/>` + margins + '<dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutNode></dgm:forEach>';
-  const widths = weights.map((w, i) => `<dgm:constr type="w" for="ch" forName="section${i}" refType="w" fact="${w.toFixed(4)}"/><dgm:constr type="h" for="ch" forName="section${i}" refType="h"/>`).join("") + `<dgm:constr type="w" for="ch" forName="sectionX" refType="w" fact="${(1 / weights.length).toFixed(4)}"/><dgm:constr type="h" for="ch" forName="sectionX" refType="h"/>`;
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:layoutDef xmlns:dgm="${DGM_NS8}" xmlns:a="${A_NS8}" uniqueId="${groupedTimelineLayoutUrn(counts)}"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="process" pri="1"/></dgm:catLst><dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData><dgm:layoutNode name="root"><dgm:alg type="lin"/><dgm:shape/><dgm:constrLst><dgm:constr op="equ" type="primFontSz" for="des" ptType="node" val="16"/>` + widths + '<dgm:constr op="equ" type="sp" val="0"/></dgm:constrLst>' + counts.map((_, i) => section(String(i), i + 1, 1)).join("") + section("X", counts.length + 1, 0) + "</dgm:layoutNode></dgm:layoutDef>";
-}
-function groupedTimelineLayoutUrn(counts) {
-  return `${GROUPED_TIMELINE_LAYOUT_URN}-${counts.join("-")}`;
-}
-function geometry2(groups) {
-  const lines3 = Math.max(1, ...groups.flatMap((g) => g.steps.map((s) => textLines(s).length)));
-  const cy = frameHeight(lines3);
-  const sectionW = sectionWeights(groups.map((g) => g.steps.length)).map((w) => w * FRAME_CX);
-  const sectionX = sectionW.map((_, i) => sectionW.slice(0, i).reduce((a, b) => a + b, 0));
-  return {
-    frame: { cx: FRAME_CX, cy },
-    sectionW,
-    sectionX,
-    slotW: groups.map((g, i) => sectionW[i] / Math.max(1, g.steps.length)),
-    boxH: BOX_H * cy,
-    barH: BAR_H * cy
-  };
-}
-function groupedTimelineTextFits(groups) {
-  if (groups.length === 0 || groups.every((g2) => g2.steps.length === 0))
-    return false;
-  const g = geometry2(groups);
-  return groups.every((group2, i) => textFits([[{ text: group2.label }]], g.sectionW[i], g.barH, 10) && (group2.steps.length === 0 || textFits(group2.steps, CARD_W * g.slotW[i], g.boxH, 10)));
-}
-function generateGroupedTimeline(groups, options2 = {}) {
-  const style3 = options2.style ?? "simple";
-  const counts = groups.map((gr) => gr.steps.length);
-  const layoutUrn = groupedTimelineLayoutUrn(counts);
-  const stepCount = groups.reduce((sum, g2) => sum + g2.steps.length, 0);
-  let next = 0;
-  const newId = () => String(next++);
-  const docId = newId();
-  const sec = groups.map((g2) => ({
-    id: newId(),
-    parOf: newId(),
-    parTrans: newId(),
-    sibTrans: newId(),
-    pSection: "",
-    pBar: "",
-    pSteps: "",
-    steps: g2.steps.map((text2) => ({ text: text2, id: newId(), parOf: newId(), parTrans: newId(), sibTrans: newId(), pStep: "", pCard: "" }))
-  }));
-  const pRoot = newId();
-  for (const s of sec) {
-    s.pSection = newId();
-    s.pBar = newId();
-    s.pSteps = newId();
-    for (const st of s.steps) {
-      st.pStep = newId();
-      st.pCard = newId();
-    }
-  }
-  const transPts = (parOf2, parTrans, sibTrans) => `<dgm:pt modelId="${parTrans}" type="parTrans" cxnId="${parOf2}"><dgm:prSet/><dgm:spPr/></dgm:pt><dgm:pt modelId="${sibTrans}" type="sibTrans" cxnId="${parOf2}"><dgm:prSet/><dgm:spPr/></dgm:pt>`;
-  const contentPts = sec.map((s, i) => `<dgm:pt modelId="${s.id}"><dgm:prSet phldrT="[Texte]"/><dgm:spPr/>${pointTextXml([{ text: groups[i].label }])}</dgm:pt>` + transPts(s.parOf, s.parTrans, s.sibTrans) + s.steps.map((st) => `<dgm:pt modelId="${st.id}"><dgm:prSet phldrT="[Texte]"/><dgm:spPr/>${pointTextXml(st.text)}</dgm:pt>` + transPts(st.parOf, st.parTrans, st.sibTrans)).join("")).join("");
-  const pres = (id, assoc, name, extra = "") => `<dgm:pt modelId="${id}" type="pres"><dgm:prSet presAssocID="${assoc}" presName="${name}"${extra}/><dgm:spPr/></dgm:pt>`;
-  let cardIdx = 0;
-  const presPts = pres(pRoot, docId, "root", ' presStyleCnt="0"') + sec.map((s, i) => pres(s.pSection, s.id, `section${i}`, ' presStyleCnt="0"') + pres(s.pBar, s.id, `bar${i}`, ` presStyleLbl="node1" presStyleIdx="${i}" presStyleCnt="${sec.length}"`) + pres(s.pSteps, s.id, `steps${i}`, ' presStyleCnt="0"') + s.steps.map((st) => pres(st.pStep, st.id, `step${i}`, ' presStyleCnt="0"') + pres(st.pCard, st.id, `card${i}`, ` presStyleLbl="card" presStyleIdx="${cardIdx++}" presStyleCnt="${stepCount}"`)).join("")).join("");
-  const presId = ` presId="${layoutUrn}"`;
-  const cxn = (type, src, dest, srcOrd, extra = "") => `<dgm:cxn modelId="${newId()}" type="${type}" srcId="${src}" destId="${dest}" srcOrd="${srcOrd}" destOrd="0"${extra}/>`;
-  const parOf = (id, src, dest, ord, parTrans, sibTrans) => `<dgm:cxn modelId="${id}" type="parOf" srcId="${src}" destId="${dest}" srcOrd="${ord}" destOrd="0" parTransId="${parTrans}" sibTransId="${sibTrans}"/>`;
-  const parOfCxns = sec.map((s, i) => parOf(s.parOf, docId, s.id, i, s.parTrans, s.sibTrans) + s.steps.map((st, j) => parOf(st.parOf, s.id, st.id, j, st.parTrans, st.sibTrans)).join("")).join("");
-  const presOfCxns = cxn("presOf", docId, pRoot, 0, presId) + sec.map((s) => cxn("presOf", s.id, s.pBar, 0, presId) + s.steps.map((st) => cxn("presOf", st.id, st.pCard, 0, presId)).join("")).join("");
-  const presParOfCxns = sec.map((s, i) => cxn("presParOf", pRoot, s.pSection, i, presId) + cxn("presParOf", s.pSection, s.pBar, 0, presId) + cxn("presParOf", s.pSection, s.pSteps, 1, presId) + s.steps.map((st, j) => cxn("presParOf", s.pSteps, st.pStep, j, presId) + cxn("presParOf", st.pStep, st.pCard, 0, presId)).join("")).join("");
-  const withDrawing = options2.drawing === true;
-  const dataXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS8}" xmlns:a="${A_NS8}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="process" qsTypeId="${STYLE_URN2}" qsCatId="simple" csTypeId="${COLORS_URN2}" csCatId="accent1"/><dgm:spPr/></dgm:pt>` + contentPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOfCxns}${presOfCxns}${presParOfCxns}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
-  const g = geometry2(groups);
-  const out = {
-    dataXml,
-    layoutXml: groupedTimelineLayoutXml(counts),
-    colorsXml: buildColorsXml(style3, COLORS_URN2, LABELS2),
-    styleXml: buildStyleXml(style3, STYLE_URN2, LABELS2),
-    frame: g.frame
-  };
-  if (!withDrawing)
-    return out;
-  const H = g.frame.cy;
-  const barFont = Math.min(...groups.map((gr, i) => fitFontSize([[{ text: gr.label }]], g.sectionW[i], g.barH, 10)));
-  const font = Math.min(barFont, ...groups.map((gr, i) => gr.steps.length > 0 ? fitFontSize(gr.steps, CARD_W * g.slotW[i], g.boxH, 10) : 2400));
-  const shapes2 = [];
-  sec.forEach((s, i) => {
-    const x0 = g.sectionX[i];
-    shapes2.push({
-      modelId: s.pBar,
-      x: Math.round(x0),
-      y: Math.round((H - g.barH) / 2),
-      cx: Math.round(g.sectionW[i]),
-      cy: Math.round(g.barH),
-      prst: "homePlate",
-      text: [{ text: groups[i].label }],
-      fontSize: font,
-      accent: accentOf(style3, "node1", i)
-    });
-    const slot = g.slotW[i];
-    s.steps.forEach((st, j) => {
-      const w = CARD_W * slot;
-      shapes2.push({
-        modelId: st.pCard,
-        x: Math.round(x0 + slot * (j + 0.5) - w / 2),
-        y: j % 2 === 0 ? 0 : Math.round(H - g.boxH),
-        cx: Math.round(w),
-        cy: Math.round(g.boxH),
-        prst: "roundRect",
-        text: st.text,
-        fontSize: font,
-        fill: CARD_FILL,
-        line: CARD_LINE
-      });
-    });
-  });
-  out.drawingXml = buildDiagramDrawingXml(shapes2, style3, options2.drawingScale);
-  return out;
-}
-
-// packages/core/dist/smartart/from-timeline.js
-function group(sections, items, text2) {
-  const groups = [];
-  const loose = items.filter((it) => it.sectionIndex < 0);
-  if (loose.length > 0)
-    groups.push({ label: "", steps: loose.map(text2) });
-  sections.forEach((label, i) => groups.push({ label, steps: items.filter((it) => it.sectionIndex === i).map(text2) }));
-  return groups;
-}
-function timelineGroups(chart) {
-  return chart.sections.length > 0 ? group(chart.sections, chart.periods, (p) => periodText(p.label, p.events)) : null;
-}
-function journeyTaskText(label, score, actors) {
-  const stars = Math.max(0, Math.min(5, Math.round(score)));
-  return periodText(label, ["\u2605".repeat(stars) + "\u2606".repeat(5 - stars), ...actors.length > 0 ? [actors.join(", ")] : []]);
-}
-function journeyGroups(chart) {
-  return group(chart.sections, chart.tasks, (t) => journeyTaskText(t.label, t.score, t.actors));
-}
-function timelineFitsSmartArt(chart) {
-  const groups = timelineGroups(chart);
-  return groups ? groupedTimelineTextFits(groups) : timelineTextFits(chart);
-}
-function generateTimelineSmartArt(chart, options2 = {}) {
-  if (!timelineFitsSmartArt(chart))
-    return null;
-  const groups = timelineGroups(chart);
-  return { layout: "timeline", ...groups ? generateGroupedTimeline(groups, options2) : generateTimeline(chart, options2) };
-}
-function journeyFitsSmartArt(chart) {
-  return groupedTimelineTextFits(journeyGroups(chart));
-}
-function generateJourneySmartArt(chart, options2 = {}) {
-  return journeyFitsSmartArt(chart) ? { layout: "timeline", ...generateGroupedTimeline(journeyGroups(chart), options2) } : null;
-}
-
-// packages/core/dist/smartart/kanban.js
-var DGM_NS9 = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-var A_NS9 = "http://schemas.openxmlformats.org/drawingml/2006/main";
-var KANBAN_LAYOUT_URN_PREFIX = "urn:md2nativedocx/smartart-layout/kanban1";
-var COLORS_URN3 = "urn:md2nativedocx/smartart-colors/kanban1";
-var STYLE_URN3 = "urn:md2nativedocx/smartart-quickstyle/kanban1";
-var LABELS3 = ["node1", "card"];
-var FRAME_CX2 = 5486400;
-var EMU_PER_PT3 = 12700;
-var HEADER_PT = 28;
-var GAP_PT = 6;
-var COLUMN_GAP = 0.03;
-var CARD_FILL2 = "F2F2F2";
-var CARD_LINE2 = "BFBFBF";
-function kanbanCardText(card2) {
-  const tokens = [];
-  card2.title.split("\n").forEach((line2, i) => {
-    if (i > 0)
-      tokens.push({ break: true });
-    tokens.push({ text: line2, bold: true });
-  });
-  const meta = [card2.ticket, card2.assigned, card2.priority].filter((m) => !!m);
-  if (meta.length > 0)
-    tokens.push({ break: true }, { text: meta.join(" \xB7 ") });
-  return tokens;
-}
-function geometry3(board) {
-  const n = board.columns.length;
-  const maxCards = Math.max(1, ...board.columns.map((c) => c.cards.length));
-  const maxLines = Math.max(1, ...board.columns.flatMap((c) => c.cards.map((card2) => textLines(kanbanCardText(card2)).length)));
-  const cardPt = maxLines * 12 * 1.25 + 10;
-  const cyPt = HEADER_PT + GAP_PT + maxCards * (cardPt + GAP_PT);
-  const columnStep = FRAME_CX2 / n;
-  return {
-    frame: { cx: FRAME_CX2, cy: Math.round(cyPt * EMU_PER_PT3) },
-    columnW: columnStep * (1 - COLUMN_GAP),
-    columnStep,
-    headerH: HEADER_PT * EMU_PER_PT3,
-    cardH: cardPt * EMU_PER_PT3,
-    gap: GAP_PT * EMU_PER_PT3,
-    maxCards,
-    maxLines
-  };
-}
-function kanbanFitsSmartArt(board) {
-  if (board.columns.length === 0 || board.columns.every((c) => c.cards.length === 0))
-    return false;
-  const g = geometry3(board);
-  return board.columns.every((c) => textFits([[{ text: c.title }]], g.columnW, g.headerH, 10) && (c.cards.length === 0 || textFits(c.cards.map(kanbanCardText), g.columnW, g.cardH, 10)));
-}
-function kanbanLayoutXml(g) {
-  const H = g.frame.cy;
-  const cardsTop = (g.headerH + g.gap) / H;
-  const cardsArea = H - g.headerH - g.gap;
-  const margins = '<dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.15"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.1"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.1"/></dgm:constrLst>';
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:layoutDef xmlns:dgm="${DGM_NS9}" xmlns:a="${A_NS9}" uniqueId="${kanbanLayoutUrn(g)}"><dgm:title val=""/><dgm:desc val=""/><dgm:catLst><dgm:cat type="list" pri="1"/></dgm:catLst><dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData><dgm:layoutNode name="root"><dgm:alg type="lin"/><dgm:shape/><dgm:constrLst><dgm:constr op="equ" type="primFontSz" for="des" ptType="node" val="14"/><dgm:constr type="w" for="ch" forName="column" refType="w"/><dgm:constr type="h" for="ch" forName="column" refType="h"/><dgm:constr op="equ" type="sp" refType="w" refFor="ch" refForName="column" fact="${(COLUMN_GAP / (1 - COLUMN_GAP)).toFixed(4)}"/></dgm:constrLst><dgm:forEach name="columnForEach" axis="ch" ptType="node"><dgm:layoutNode name="column"><dgm:alg type="composite"/><dgm:shape/><dgm:constrLst><dgm:constr type="l" for="ch" forName="header" val="0"/><dgm:constr type="t" for="ch" forName="header" val="0"/><dgm:constr type="w" for="ch" forName="header" refType="w"/><dgm:constr type="h" for="ch" forName="header" refType="h" fact="${(g.headerH / H).toFixed(4)}"/><dgm:constr type="l" for="ch" forName="cards" val="0"/><dgm:constr type="t" for="ch" forName="cards" refType="h" fact="${cardsTop.toFixed(4)}"/><dgm:constr type="w" for="ch" forName="cards" refType="w"/><dgm:constr type="h" for="ch" forName="cards" refType="h" fact="${(cardsArea / H).toFixed(4)}"/></dgm:constrLst><dgm:layoutNode name="header" styleLbl="node1"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node"/>` + margins + `<dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode><dgm:layoutNode name="cards"><dgm:alg type="lin"><dgm:param type="linDir" val="fromT"/><dgm:param type="nodeVertAlign" val="t"/></dgm:alg><dgm:shape/><dgm:constrLst><dgm:constr type="w" for="ch" forName="card" refType="w"/><dgm:constr type="h" for="ch" forName="card" refType="h" fact="${(g.cardH / cardsArea).toFixed(4)}"/><dgm:constr op="equ" type="sp" refType="h" fact="${(g.gap / cardsArea).toFixed(4)}"/></dgm:constrLst><dgm:forEach name="cardForEach" axis="ch" ptType="node"><dgm:layoutNode name="card" styleLbl="card"><dgm:alg type="tx"/><dgm:shape type="roundRect"/><dgm:presOf axis="self" ptType="node"/>` + margins + '<dgm:ruleLst><dgm:rule type="primFontSz" val="5"/></dgm:ruleLst></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutDef>';
-}
-function kanbanLayoutUrn(g) {
-  return `${KANBAN_LAYOUT_URN_PREFIX}-${g.maxCards}x${g.maxLines}`;
-}
-function generateKanban(board, options2 = {}) {
-  const style3 = options2.style ?? "simple";
-  const g = geometry3(board);
-  const layoutUrn = kanbanLayoutUrn(g);
-  const cardCount = board.columns.reduce((sum, c) => sum + c.cards.length, 0);
-  let next = 0;
-  const newId = () => String(next++);
-  const docId = newId();
-  const cols = board.columns.map((c) => ({
-    title: c.title,
-    id: newId(),
-    parOf: newId(),
-    parTrans: newId(),
-    sibTrans: newId(),
-    cards: c.cards.map((card2) => ({ text: kanbanCardText(card2), id: newId(), parOf: newId(), parTrans: newId(), sibTrans: newId(), pCard: "" })),
-    pColumn: "",
-    pHeader: "",
-    pCards: ""
-  }));
-  const pRoot = newId();
-  for (const c of cols) {
-    c.pColumn = newId();
-    c.pHeader = newId();
-    c.pCards = newId();
-    for (const card2 of c.cards)
-      card2.pCard = newId();
-  }
-  const transPts = (parOf2, parTrans, sibTrans) => `<dgm:pt modelId="${parTrans}" type="parTrans" cxnId="${parOf2}"><dgm:prSet/><dgm:spPr/></dgm:pt><dgm:pt modelId="${sibTrans}" type="sibTrans" cxnId="${parOf2}"><dgm:prSet/><dgm:spPr/></dgm:pt>`;
-  const contentPts = cols.map((c) => `<dgm:pt modelId="${c.id}"><dgm:prSet phldrT="[Texte]"/><dgm:spPr/>${pointTextXml([{ text: c.title }])}</dgm:pt>` + transPts(c.parOf, c.parTrans, c.sibTrans) + c.cards.map((card2) => `<dgm:pt modelId="${card2.id}"><dgm:prSet phldrT="[Texte]"/><dgm:spPr/>${pointTextXml(card2.text)}</dgm:pt>` + transPts(card2.parOf, card2.parTrans, card2.sibTrans)).join("")).join("");
-  const pres = (id, assoc, name, extra = "") => `<dgm:pt modelId="${id}" type="pres"><dgm:prSet presAssocID="${assoc}" presName="${name}"${extra}/><dgm:spPr/></dgm:pt>`;
-  let cardIdx = 0;
-  const presPts = pres(pRoot, docId, "root", ' presStyleCnt="0"') + cols.map((c, i) => pres(c.pColumn, c.id, "column", ' presStyleCnt="0"') + pres(c.pHeader, c.id, "header", ` presStyleLbl="node1" presStyleIdx="${i}" presStyleCnt="${cols.length}"`) + pres(c.pCards, c.id, "cards", ' presStyleCnt="0"') + c.cards.map((card2) => pres(card2.pCard, card2.id, "card", ` presStyleLbl="card" presStyleIdx="${cardIdx++}" presStyleCnt="${cardCount}"`)).join("")).join("");
-  const presId = ` presId="${layoutUrn}"`;
-  const cxn = (type, src, dest, srcOrd) => `<dgm:cxn modelId="${newId()}" type="${type}" srcId="${src}" destId="${dest}" srcOrd="${srcOrd}" destOrd="0"${presId}/>`;
-  const parOf = (id, src, dest, ord, parTrans, sibTrans) => `<dgm:cxn modelId="${id}" type="parOf" srcId="${src}" destId="${dest}" srcOrd="${ord}" destOrd="0" parTransId="${parTrans}" sibTransId="${sibTrans}"/>`;
-  const parOfCxns = cols.map((c, i) => parOf(c.parOf, docId, c.id, i, c.parTrans, c.sibTrans) + c.cards.map((card2, j) => parOf(card2.parOf, c.id, card2.id, j, card2.parTrans, card2.sibTrans)).join("")).join("");
-  const presOfCxns = cxn("presOf", docId, pRoot, 0) + cols.map((c) => cxn("presOf", c.id, c.pHeader, 0) + c.cards.map((card2) => cxn("presOf", card2.id, card2.pCard, 0)).join("")).join("");
-  const presParOfCxns = cols.map((c, i) => cxn("presParOf", pRoot, c.pColumn, i) + cxn("presParOf", c.pColumn, c.pHeader, 0) + cxn("presParOf", c.pColumn, c.pCards, 1) + c.cards.map((card2, j) => cxn("presParOf", c.pCards, card2.pCard, j)).join("")).join("");
-  const withDrawing = options2.drawing === true;
-  const dataXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="${DGM_NS9}" xmlns:a="${A_NS9}"><dgm:ptLst><dgm:pt modelId="${docId}" type="doc"><dgm:prSet loTypeId="${layoutUrn}" loCatId="list" qsTypeId="${STYLE_URN3}" qsCatId="simple" csTypeId="${COLORS_URN3}" csCatId="accent1"/><dgm:spPr/></dgm:pt>` + contentPts + presPts + `</dgm:ptLst><dgm:cxnLst>${parOfCxns}${presOfCxns}${presParOfCxns}</dgm:cxnLst><dgm:bg/><dgm:whole/>${withDrawing ? DRAWING_EXT_LST_XML : ""}</dgm:dataModel>`;
-  const out = {
-    dataXml,
-    layoutXml: kanbanLayoutXml(g),
-    colorsXml: buildColorsXml(style3, COLORS_URN3, LABELS3),
-    styleXml: buildStyleXml(style3, STYLE_URN3, LABELS3),
-    frame: g.frame
-  };
-  if (!withDrawing)
-    return out;
-  const allCards = cols.flatMap((c) => c.cards.map((card2) => card2.text));
-  const font = Math.min(fitFontSize(cols.map((c) => [{ text: c.title }]), g.columnW, g.headerH, 10), allCards.length > 0 ? fitFontSize(allCards, g.columnW, g.cardH, 10) : 2400, 1400);
-  const shapes2 = [];
-  cols.forEach((c, i) => {
-    const x = Math.round(i * g.columnStep + (g.columnStep - g.columnW) / 2);
-    shapes2.push({
-      modelId: c.pHeader,
-      x,
-      y: 0,
-      cx: Math.round(g.columnW),
-      cy: Math.round(g.headerH),
-      prst: "roundRect",
-      text: [{ text: c.title }],
-      fontSize: font,
-      accent: accentOf(style3, "node1", i)
-    });
-    c.cards.forEach((card2, j) => {
-      shapes2.push({
-        modelId: card2.pCard,
-        x,
-        y: Math.round(g.headerH + g.gap + j * (g.cardH + g.gap)),
-        cx: Math.round(g.columnW),
-        cy: Math.round(g.cardH),
-        prst: "roundRect",
-        text: card2.text,
-        fontSize: font,
-        fill: CARD_FILL2,
-        line: CARD_LINE2
-      });
-    });
-  });
-  out.drawingXml = buildDiagramDrawingXml(shapes2, style3, options2.drawingScale);
-  return out;
-}
-function generateKanbanSmartArt(board, options2 = {}) {
-  return kanbanFitsSmartArt(board) ? { layout: "list", ...generateKanban(board, options2) } : null;
-}
-
-// packages/core/dist/smartart/from-graph.js
-function node2(id, labelRuns) {
-  const label = labelRuns.map((t) => "break" in t ? " " : t.text).join("");
-  return { id, label, labelRuns, shape: "roundRect" };
-}
-function edge2(from, to, label) {
-  return { from, to, type: "arrow", label: label ?? null, labelRuns: label ? [{ text: label }] : null };
-}
-function lines2(title, rest) {
-  const tokens = [{ text: title, bold: true }];
-  for (const line2 of rest)
-    tokens.push({ break: true }, { text: line2 });
-  return tokens;
-}
-function gitGraphToFlowchart(diagram) {
-  if (diagram.branches.length !== 1 || diagram.commits.length < 2)
-    return null;
-  if (diagram.commits.some((c) => c.cherryPickFrom !== void 0 || c.parents.length > 1))
-    return null;
-  const commits = [...diagram.commits].sort((a, b) => a.seq - b.seq);
-  const nodes = commits.map((c, i) => node2(`c${i}`, lines2(c.id, c.tags ?? [])));
-  const edges = nodes.slice(1).map((n, i) => edge2(`c${i}`, n.id));
-  const direction = diagram.orientation === "TB" ? "TD" : diagram.orientation;
-  return { direction, nodes, edges, subgraphs: [] };
-}
-function stateDiagramToFlowchart(diagram) {
-  if (diagram.states.some((s) => s.kind === "choice" || s.kind === "fork" || s.kind === "join" || s.parent !== void 0))
-    return null;
-  if ((diagram.notes?.length ?? 0) > 0)
-    return null;
-  const normal = diagram.states.filter((s) => s.kind === "normal");
-  const ids = new Set(normal.map((s) => s.id));
-  const nodes = normal.map((s) => ({
-    ...node2(s.id, [{ text: s.label }]),
-    ...s.fill !== void 0 ? { fill: s.fill } : {},
-    ...s.stroke !== void 0 ? { stroke: s.stroke } : {},
-    ...s.textColor !== void 0 ? { textColor: s.textColor } : {}
-  }));
-  const edges = diagram.transitions.filter((t) => ids.has(t.from) && ids.has(t.to)).map((t) => edge2(t.from, t.to, t.label));
-  return { direction: diagram.direction, nodes, edges, subgraphs: [] };
-}
-function member(m) {
-  return `${m.visibility ?? ""}${m.text}`;
-}
-function classDiagramToFlowchart(diagram) {
-  if (diagram.relationships.length === 0 || diagram.relationships.some((r) => r.type !== "inheritance" || r.markerEnd === "both"))
-    return null;
-  if (diagram.classes.some((c) => c.namespace !== void 0) || (diagram.notes?.length ?? 0) > 0)
-    return null;
-  const nodes = diagram.classes.map((c) => {
-    const tokens = lines2(c.label, [...c.attributes, ...c.methods].map(member));
-    const annotation = c.annotations?.[0];
-    const box3 = node2(c.id, annotation === void 0 ? tokens : [{ text: `\xAB${annotation}\xBB` }, { break: true }, ...tokens]);
-    return {
-      ...box3,
-      ...c.fill !== void 0 ? { fill: c.fill } : {},
-      ...c.stroke !== void 0 ? { stroke: c.stroke } : {},
-      ...c.textColor !== void 0 ? { textColor: c.textColor } : {}
-    };
-  });
-  const edges = diagram.relationships.map((r) => r.markerEnd === "to" ? edge2(r.to, r.from, r.label) : edge2(r.from, r.to, r.label));
-  return { direction: diagram.direction, nodes, edges, subgraphs: [] };
-}
-function layoutOf(flowchart2, allowed) {
-  if (!flowchart2 || flowchart2.nodes.length < 2)
-    return null;
-  const c = classifyTopology(flowchart2);
-  return c.eligible && allowed.includes(c.layout) ? c.layout : null;
-}
-var GIT_LAYOUTS = ["chain"];
-var STATE_LAYOUTS = ["chain", "cycle"];
-var CLASS_LAYOUTS = ["chain", "tree"];
-function gitGraphSmartArtLayout(diagram) {
-  return layoutOf(gitGraphToFlowchart(diagram), GIT_LAYOUTS);
-}
-function stateDiagramSmartArtLayout(diagram) {
-  return layoutOf(stateDiagramToFlowchart(diagram), STATE_LAYOUTS);
-}
-function classDiagramSmartArtLayout(diagram) {
-  return layoutOf(classDiagramToFlowchart(diagram), CLASS_LAYOUTS) ? "tree" : null;
-}
-function generateGitGraphSmartArt(diagram, options2 = {}) {
-  const flowchart2 = gitGraphToFlowchart(diagram);
-  return flowchart2 && layoutOf(flowchart2, GIT_LAYOUTS) ? generateSmartArt(flowchart2, options2) : null;
-}
-function generateStateDiagramSmartArt(diagram, options2 = {}) {
-  const flowchart2 = stateDiagramToFlowchart(diagram);
-  return flowchart2 && layoutOf(flowchart2, STATE_LAYOUTS) ? generateSmartArt(flowchart2, options2) : null;
-}
-function generateClassDiagramSmartArt(diagram, options2 = {}) {
-  const flowchart2 = classDiagramToFlowchart(diagram);
-  return flowchart2 && layoutOf(flowchart2, CLASS_LAYOUTS) ? treeSmartArt(flowchart2, options2) : null;
-}
-
 // packages/core/dist/diagrams/plantuml/gantt-parser.js
 var MAX_TASKS = 400;
 var MAX_LINE3 = 2e3;
@@ -23545,7 +22195,7 @@ function valueCell(value) {
   const shown2 = SCALARS[value.type];
   return shown2 !== void 0 ? { lines: [shown2], bold: false, italic: false } : cellText(value.text);
 }
-var textWidth3 = (cell, bold) => Math.max(0, ...cell.lines.map((l) => estimateTextWidth(l, TEXT_PX))) * (bold || cell.bold ? 1.08 : 1);
+var textWidth2 = (cell, bold) => Math.max(0, ...cell.lines.map((l) => estimateTextWidth(l, TEXT_PX))) * (bold || cell.bold ? 1.08 : 1);
 function buildTable(value, path, highlighted) {
   const table = { rows: [], keyed: value.kind === "object", keyW: 0, w: 0, h: 0, band: 0, x: 0, y: 0 };
   const entries = value.kind === "object" ? value.entries.map((e) => ({ key: e.key, value: e.value, path: [...path, e.key] })) : value.kind === "array" ? value.items.map((item, i) => ({ value: item, path: [...path, String(i)] })) : [{ value, path }];
@@ -23565,8 +22215,8 @@ function buildTable(value, path, highlighted) {
     row.h = lines3 * LINE_H + ROW_PAD * 2;
     y += row.h;
     if (row.key)
-      table.keyW = Math.max(table.keyW, Math.ceil(textWidth3(row.key, true)) + CELL_PAD * 2);
-    valueW = Math.max(valueW, nested ? DOT_CELL : Math.ceil(textWidth3(row.value, false)) + CELL_PAD * 2);
+      table.keyW = Math.max(table.keyW, Math.ceil(textWidth2(row.key, true)) + CELL_PAD * 2);
+    valueW = Math.max(valueW, nested ? DOT_CELL : Math.ceil(textWidth2(row.value, false)) + CELL_PAD * 2);
     table.rows.push(row);
   }
   if (table.rows.length === 0) {
@@ -23684,6 +22334,1329 @@ function translateJsonToOoxml(diagram, options2 = {}) {
   };
   draw(layout2.root);
   return wrapDrawingCanvas([...tables, ...arrows].join("\n"), layout2.width, layout2.height, nextId(), "JSON data", options2);
+}
+
+// packages/core/dist/diagrams/c4/parser.js
+var ELEMENT_KIND = {
+  Person: { category: "person", external: false },
+  Person_Ext: { category: "person", external: true },
+  System: { category: "system", external: false },
+  System_Ext: { category: "system", external: true },
+  SystemDb: { category: "system", external: false, variant: "db" },
+  SystemDb_Ext: { category: "system", external: true, variant: "db" },
+  SystemQueue: { category: "system", external: false, variant: "queue" },
+  SystemQueue_Ext: { category: "system", external: true, variant: "queue" },
+  Container: { category: "container", external: false },
+  Container_Ext: { category: "container", external: true },
+  ContainerDb: { category: "container", external: false, variant: "db" },
+  ContainerDb_Ext: { category: "container", external: true, variant: "db" },
+  ContainerQueue: { category: "container", external: false, variant: "queue" },
+  ContainerQueue_Ext: { category: "container", external: true, variant: "queue" },
+  Component: { category: "component", external: false },
+  Component_Ext: { category: "component", external: true },
+  ComponentDb: { category: "component", external: false, variant: "db" },
+  ComponentDb_Ext: { category: "component", external: true, variant: "db" },
+  ComponentQueue: { category: "component", external: false, variant: "queue" },
+  ComponentQueue_Ext: { category: "component", external: true, variant: "queue" }
+};
+var ELEMENT_POSITIONALS = {
+  person: ["descr", "sprite", "tags", "link"],
+  system: ["descr", "sprite", "tags", "link"],
+  container: ["techn", "descr", "sprite", "tags", "link"],
+  component: ["techn", "descr", "sprite", "tags", "link"]
+};
+var BOUNDARY_TYPE = {
+  Boundary: null,
+  Enterprise_Boundary: "ENTERPRISE",
+  System_Boundary: "SYSTEM",
+  Container_Boundary: "CONTAINER"
+};
+var DEPLOYMENT_CALLS = /* @__PURE__ */ new Set(["Deployment_Node", "Node", "Node_L", "Node_R"]);
+var TAG_CALLS = /* @__PURE__ */ new Set(["AddElementTag", "AddRelTag"]);
+var REL_CALLS = /* @__PURE__ */ new Set([
+  "Rel",
+  "BiRel",
+  "Rel_Back",
+  "Rel_U",
+  "Rel_Up",
+  "Rel_D",
+  "Rel_Down",
+  "Rel_L",
+  "Rel_Left",
+  "Rel_R",
+  "Rel_Right",
+  "RelIndex"
+]);
+var LEVELS = {
+  c4context: "context",
+  c4container: "container",
+  c4component: "component",
+  c4dynamic: "dynamic",
+  c4deployment: "deployment"
+};
+var ELEMENT_STYLE_POSITIONALS = ["bgColor", "fontColor", "borderColor", "shadowing", "shape", "sprite", "techn", "legendText", "legendSprite"];
+var REL_STYLE_POSITIONALS = ["textColor", "lineColor", "offsetX", "offsetY"];
+var LAYOUT_POSITIONALS = ["c4ShapeInRow", "c4BoundaryInRow"];
+var MAX_PER_ROW = 50;
+var CALL_LINE = /^([A-Za-z_][A-Za-z0-9_]*)\s*\((.*)\)\s*(\{)?\s*$/;
+function stripQuotes4(value) {
+  const trimmed = value.trim();
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"'))
+    return trimmed.slice(1, -1);
+  return trimmed;
+}
+function displayText2(value) {
+  return value.replace(/<br\s*\/?>/gi, "\n").split("\n").map((line2) => line2.trim()).join("\n");
+}
+function splitArgs(argsStr) {
+  if (argsStr.trim().length === 0)
+    return [];
+  const args = [];
+  let current = "";
+  let inQuotes = false;
+  for (const ch of argsStr) {
+    if (ch === '"') {
+      inQuotes = !inQuotes;
+      current += ch;
+      continue;
+    }
+    if (ch === "," && !inQuotes) {
+      args.push(current.trim());
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  args.push(current.trim());
+  return args;
+}
+function parseCall(line2) {
+  const match = line2.match(CALL_LINE);
+  if (!match)
+    return null;
+  return { name: match[1], args: splitArgs(match[2]), opensBlock: match[3] === "{" };
+}
+function resolveNamedAndPositional(args, positionals) {
+  const values = {};
+  let posIndex = 0;
+  for (const arg of args) {
+    const named = arg.match(/^\$([A-Za-z0-9]+)\s*=\s*(.+)$/);
+    if (named) {
+      values[named[1]] = stripQuotes4(named[2]);
+      continue;
+    }
+    const name = positionals[posIndex];
+    posIndex++;
+    if (name)
+      values[name] = stripQuotes4(arg);
+  }
+  return values;
+}
+function readInteger(value) {
+  if (value === void 0)
+    return void 0;
+  const match = value.trim().match(/^[+-]?\d+/);
+  if (!match)
+    return void 0;
+  const n = Number(match[0]);
+  return Number.isSafeInteger(n) ? n : void 0;
+}
+var parseC4Diagram = withEntities(parseC4DiagramSource);
+function parseC4DiagramSource(text2) {
+  const warnings = [];
+  const elements = /* @__PURE__ */ new Map();
+  const boundaries = /* @__PURE__ */ new Map();
+  const relationships = [];
+  const writtenEnds = [];
+  const layout2 = {};
+  let title;
+  let level;
+  const stack = [];
+  let warnedTags = false;
+  const currentParent = () => {
+    for (let i = stack.length - 1; i >= 0; i--)
+      if (stack[i] !== null)
+        return stack[i];
+    return void 0;
+  };
+  function color(value, what, line2) {
+    if (value === void 0 || value.length === 0)
+      return void 0;
+    const hex = parseHexColor(value);
+    if (hex === null)
+      warnings.push(`${what} "${value}" is not a colour this converter reads (a #hex value or a CSS colour name), ignored: ${line2}`);
+    return hex ?? void 0;
+  }
+  function applyElementStyle(call, line2) {
+    const target = stripQuotes4(call.args[0] ?? "");
+    const values = resolveNamedAndPositional(call.args.slice(1), ELEMENT_STYLE_POSITIONALS);
+    const owner = elements.get(target) ?? boundaries.get(target);
+    if (!owner) {
+      warnings.push(`UpdateElementStyle names "${target}", which is not declared above it, ignored: ${line2}`);
+      return;
+    }
+    const patch = {};
+    const fill = color(values.bgColor, "$bgColor", line2);
+    const text3 = color(values.fontColor, "$fontColor", line2);
+    const border = color(values.borderColor, "$borderColor", line2);
+    if (fill)
+      patch.fill = fill;
+    if (text3)
+      patch.text = text3;
+    if (border)
+      patch.line = border;
+    if (Object.keys(patch).length > 0)
+      owner.style = { ...owner.style, ...patch };
+    const notApplied = Object.keys(values).filter((key) => !["bgColor", "fontColor", "borderColor"].includes(key));
+    if (notApplied.length > 0)
+      warnings.push(`UpdateElementStyle ${notApplied.map((k) => `$${k}`).join(", ")} not applied: ${line2}`);
+  }
+  function applyRelStyle(call, line2) {
+    const from = stripQuotes4(call.args[0] ?? "");
+    const to = stripQuotes4(call.args[1] ?? "");
+    const values = resolveNamedAndPositional(call.args.slice(2), REL_STYLE_POSITIONALS);
+    const index = writtenEnds.findIndex((ends) => ends.from === from && ends.to === to);
+    if (index < 0) {
+      warnings.push(`UpdateRelStyle names a relationship ${from} -> ${to} that is not declared above it, ignored: ${line2}`);
+      return;
+    }
+    const rel = relationships[index];
+    const patch = {};
+    const text3 = color(values.textColor, "$textColor", line2);
+    const lineColor = color(values.lineColor, "$lineColor", line2);
+    const offsetX = readInteger(values.offsetX);
+    const offsetY = readInteger(values.offsetY);
+    if (text3)
+      patch.text = text3;
+    if (lineColor)
+      patch.line = lineColor;
+    if (offsetX !== void 0)
+      patch.offsetX = offsetX;
+    if (offsetY !== void 0)
+      patch.offsetY = offsetY;
+    if (Object.keys(patch).length > 0)
+      rel.style = { ...rel.style, ...patch };
+  }
+  function applyLayoutConfig(call) {
+    const values = resolveNamedAndPositional(call.args, LAYOUT_POSITIONALS);
+    const shapes2 = readInteger(values.c4ShapeInRow);
+    const frames = readInteger(values.c4BoundaryInRow);
+    if (shapes2 !== void 0 && shapes2 >= 1)
+      layout2.shapesPerRow = Math.min(shapes2, MAX_PER_ROW);
+    if (frames !== void 0 && frames >= 1)
+      layout2.boundariesPerRow = Math.min(frames, MAX_PER_ROW);
+  }
+  function addBoundary(call, line2, kind, fixedType) {
+    const alias = stripQuotes4(call.args[0] ?? "");
+    if (alias.length === 0) {
+      warnings.push(`Unsupported line ignored (could not read a ${call.name} id): ${line2}`);
+      return;
+    }
+    const label = call.args[1] !== void 0 ? displayText2(stripQuotes4(call.args[1])) : "";
+    let type;
+    let description;
+    if (kind === "deployment") {
+      const values = resolveNamedAndPositional(call.args.slice(2), ["type", "descr", "sprite", "tags", "link"]);
+      type = values.type ?? "node";
+      description = values.descr;
+    } else if (fixedType !== null) {
+      type = fixedType;
+    } else {
+      const values = resolveNamedAndPositional(call.args.slice(2), ["type", "tags", "link"]);
+      type = values.type ?? "system";
+    }
+    const parent = currentParent();
+    boundaries.set(alias, {
+      id: alias,
+      label,
+      kind,
+      type: displayText2(type),
+      ...description ? { description: displayText2(description) } : {},
+      ...parent !== void 0 ? { parent } : {}
+    });
+    if (call.opensBlock)
+      stack.push(alias);
+  }
+  for (const rawLine of text2.split(/\r?\n/)) {
+    const line2 = rawLine.trim();
+    if (line2.length === 0 || line2.startsWith("%%"))
+      continue;
+    const header = line2.match(/^(C4(?:Context|Container|Component|Dynamic|Deployment))\b/i);
+    if (header) {
+      level = LEVELS[header[1].toLowerCase()];
+      continue;
+    }
+    if (line2 === "}") {
+      if (stack.length > 0)
+        stack.pop();
+      else
+        warnings.push(`Unexpected "}" without a matching block opener: ${line2}`);
+      continue;
+    }
+    const titleMatch = line2.match(/^title\s+(.+)$/i);
+    if (titleMatch) {
+      title = titleMatch[1].trim();
+      continue;
+    }
+    const call = parseCall(line2);
+    if (!call) {
+      warnings.push(`Unsupported line ignored: ${line2}`);
+      continue;
+    }
+    if (call.name === "UpdateElementStyle") {
+      applyElementStyle(call, line2);
+      continue;
+    }
+    if (call.name === "UpdateRelStyle") {
+      applyRelStyle(call, line2);
+      continue;
+    }
+    if (call.name === "UpdateLayoutConfig") {
+      applyLayoutConfig(call);
+      continue;
+    }
+    if (TAG_CALLS.has(call.name)) {
+      if (!warnedTags) {
+        warnedTags = true;
+        warnings.push("AddElementTag/AddRelTag come from C4-PlantUML and are not part of Mermaid's C4 syntax; ignored.");
+      }
+      continue;
+    }
+    if (call.name in BOUNDARY_TYPE) {
+      addBoundary(call, line2, "boundary", BOUNDARY_TYPE[call.name]);
+      continue;
+    }
+    if (DEPLOYMENT_CALLS.has(call.name)) {
+      addBoundary(call, line2, "deployment", null);
+      continue;
+    }
+    const kind = ELEMENT_KIND[call.name];
+    if (kind) {
+      const alias = stripQuotes4(call.args[0] ?? "");
+      if (alias.length === 0) {
+        warnings.push(`Unsupported line ignored (could not read a ${call.name} id): ${line2}`);
+        continue;
+      }
+      const label = call.args[1] !== void 0 ? displayText2(stripQuotes4(call.args[1])) : alias;
+      const values = resolveNamedAndPositional(call.args.slice(2), ELEMENT_POSITIONALS[kind.category]);
+      const parent = currentParent();
+      elements.set(alias, {
+        id: alias,
+        category: kind.category,
+        external: kind.external,
+        ...kind.variant ? { variant: kind.variant } : {},
+        label,
+        ...values.techn ? { techn: displayText2(values.techn) } : {},
+        ...values.descr ? { description: displayText2(values.descr) } : {},
+        ...parent !== void 0 ? { parent } : {}
+      });
+      if (call.opensBlock) {
+        warnings.push(`A ${call.name} cannot hold other elements; what its "{" block declares belongs to the frame around it: ${line2}`);
+        stack.push(null);
+      }
+      continue;
+    }
+    if (REL_CALLS.has(call.name)) {
+      const args = call.name === "RelIndex" ? call.args.slice(1) : call.args;
+      const rawFrom = stripQuotes4(args[0] ?? "");
+      const rawTo = stripQuotes4(args[1] ?? "");
+      if (rawFrom.length === 0 || rawTo.length === 0) {
+        warnings.push(`Unsupported line ignored (could not read relationship endpoints): ${line2}`);
+        continue;
+      }
+      const values = resolveNamedAndPositional(args.slice(2), ["label", "techn", "descr", "sprite", "tags", "link"]);
+      if (values.label === void 0) {
+        warnings.push(`A relationship needs a label (Mermaid does not draw one without), ignored: ${line2}`);
+        continue;
+      }
+      const [from, to] = call.name === "Rel_Back" ? [rawTo, rawFrom] : [rawFrom, rawTo];
+      const rel = {
+        from,
+        to,
+        label: displayText2(values.label),
+        ...values.techn ? { techn: displayText2(values.techn) } : {},
+        bidirectional: call.name === "BiRel"
+      };
+      const existing = writtenEnds.findIndex((ends) => ends.from === rawFrom && ends.to === rawTo);
+      if (existing >= 0) {
+        const style3 = relationships[existing].style;
+        relationships[existing] = { ...rel, ...style3 ? { style: style3 } : {} };
+      } else {
+        relationships.push(rel);
+        writtenEnds.push({ from: rawFrom, to: rawTo });
+      }
+      continue;
+    }
+    warnings.push(`Unsupported line ignored: ${line2}`);
+  }
+  for (const rel of relationships) {
+    for (const id of [rel.from, rel.to]) {
+      if (!elements.has(id) && !boundaries.has(id))
+        elements.set(id, { id, category: "system", external: false, label: id });
+    }
+  }
+  return {
+    ast: {
+      ...title ? { title } : {},
+      ...level ? { level } : {},
+      elements: [...elements.values()],
+      ...boundaries.size > 0 ? { boundaries: [...boundaries.values()] } : {},
+      relationships,
+      ...layout2.shapesPerRow !== void 0 || layout2.boundariesPerRow !== void 0 ? { layout: layout2 } : {}
+    },
+    warnings
+  };
+}
+
+// packages/core/dist/diagrams/c4/translator.js
+var PALETTE = {
+  person: { internal: ["08427B", "073B6F"], external: ["686868", "8A8A8A"] },
+  system: { internal: ["1168BD", "3C7FC0"], external: ["999999", "8A8A8A"] },
+  container: { internal: ["438DD5", "3C7FC0"], external: ["B3B3B3", "A6A6A6"] },
+  component: { internal: ["85BBF0", "78A8D8"], external: ["CCCCCC", "BFBFBF"] }
+};
+var STEREOTYPE = {
+  person: "Person",
+  system: "Software System",
+  container: "Container",
+  component: "Component"
+};
+var ELEMENT_TEXT = "FFFFFF";
+var FRAME_COLOR2 = "444444";
+var REL_COLOR = "444444";
+var NAME_PT = 10.5;
+var STEREO_PT = 8;
+var DESCR_PT = 8.5;
+var FRAME_LABEL_PT = 12;
+var FRAME_TYPE_PT = 10.5;
+var FRAME_DESCR_PT = 9;
+var REL_PT = 9;
+var TITLE_PT = 14;
+var pxOf2 = (pt2) => pt2 * 4 / 3;
+var lineH2 = (pt2) => Math.ceil(pxOf2(pt2) * 1.3);
+var halfPt2 = (pt2) => Math.round(pt2 * 2);
+var ELEMENT_W = 216;
+var ELEMENT_PAD_X = 16;
+var ELEMENT_PAD_Y = 10;
+var ELEMENT_MIN_H = 60;
+var SECTION_GAP = 3;
+var CORNER = 12;
+var DB_CAP = 10;
+var QUEUE_CAP = 8;
+var GAP_X = 40;
+var GAP_Y = 56;
+var FRAME_PAD = 20;
+var FRAME_HEADER_GAP = 12;
+var CANVAS_PAD2 = 24;
+var DEFAULT_SHAPES_PER_ROW = 4;
+var DEFAULT_BOUNDARIES_PER_ROW = 2;
+function stereotype(el) {
+  return el.techn ? `[${STEREOTYPE[el.category]}: ${el.techn}]` : `[${STEREOTYPE[el.category]}]`;
+}
+var asWritten = (pt2) => pt2;
+function wrapped(text2, pt2, widthPx, fit, style3 = {}) {
+  return wrapText(text2, pxOf2(fit(pt2)), widthPx).map((line2) => ({ text: line2, pt: pt2, ...style3 }));
+}
+var textHeight = (lines3, fit) => lines3.reduce((sum, l) => sum + lineH2(fit(l.pt)), 0);
+var textWidth3 = (lines3, fit) => Math.max(0, ...lines3.map((l) => estimateTextWidth(l.text, pxOf2(fit(l.pt))) * (l.bold ? 1.08 : 1)));
+function personHead(w) {
+  const r = Math.min(Math.max(w * 0.23, 16), 56);
+  return { r, overlap: r * 0.27 };
+}
+function measureElement(el, fit) {
+  const sections = [el.label, stereotype(el), el.description ?? ""];
+  const longestWord = Math.max(0, ...sections.flatMap((s, i) => s.split(/\s+/).map((word) => estimateTextWidth(word, pxOf2(fit([NAME_PT, STEREO_PT, DESCR_PT][i]))) * (i === 0 ? 1.08 : 1))));
+  const w = Math.max(ELEMENT_W, Math.ceil(longestWord) + 2 * ELEMENT_PAD_X);
+  const wrapW = w - 2 * ELEMENT_PAD_X;
+  const lines3 = [
+    ...wrapped(el.label, NAME_PT, wrapW, fit, { bold: true }),
+    ...wrapped(stereotype(el), STEREO_PT, wrapW, fit),
+    ...el.description ? wrapped(el.description, DESCR_PT, wrapW, fit) : []
+  ];
+  const sectionsShown = el.description ? 3 : 2;
+  const textH = textHeight(lines3, fit) + (sectionsShown - 1) * SECTION_GAP;
+  const bodyH = Math.max(ELEMENT_MIN_H, textH + 2 * ELEMENT_PAD_Y);
+  let bodyTop = 0;
+  let bodyBottom = 0;
+  if (el.category === "person") {
+    const { r, overlap: overlap2 } = personHead(w);
+    bodyTop = 2 * r - overlap2;
+  } else if (el.variant === "db") {
+    bodyTop = 2 * DB_CAP;
+    bodyBottom = DB_CAP;
+  }
+  return { element: el, lines: lines3, bodyTop, bodyBottom, x: 0, y: 0, w, h: bodyTop + bodyH + bodyBottom };
+}
+function placeRows(items, perRow, x0, y0) {
+  let y = y0;
+  let maxW = 0;
+  for (let start = 0; start < items.length; start += perRow) {
+    const row = items.slice(start, start + perRow);
+    let x = x0;
+    let rowH = 0;
+    for (const item of row) {
+      item.x = x;
+      item.y = y;
+      x += item.w + GAP_X;
+      rowH = Math.max(rowH, item.h);
+    }
+    maxW = Math.max(maxW, x - GAP_X - x0);
+    y += rowH + GAP_Y;
+  }
+  return { w: maxW, h: items.length > 0 ? y - GAP_Y - y0 : 0 };
+}
+function shiftBlock(block2, dx, dy) {
+  block2.x += dx;
+  block2.y += dy;
+  for (const el of block2.elements) {
+    el.x += dx;
+    el.y += dy;
+  }
+  for (const child of block2.children)
+    shiftBlock(child, dx, dy);
+}
+function layoutBlock(block2, shapesPerRow, boundariesPerRow, fit) {
+  for (const child of block2.children)
+    layoutBlock(child, shapesPerRow, boundariesPerRow, fit);
+  const framed = block2.boundary !== void 0;
+  const pad = framed ? FRAME_PAD : 0;
+  const headerH = framed ? textHeight(block2.header, fit) + FRAME_HEADER_GAP : 0;
+  const top = pad + headerH;
+  const elementsExtent = placeRows(block2.elements, shapesPerRow, pad, top);
+  const childTop = top + elementsExtent.h + (elementsExtent.h > 0 && block2.children.length > 0 ? GAP_Y : 0);
+  const origins = block2.children.map((c) => ({ x: c.x, y: c.y }));
+  const childExtent = placeRows(block2.children, boundariesPerRow, pad, childTop);
+  block2.children.forEach((child, i) => {
+    const target = { x: child.x, y: child.y };
+    child.x = origins[i].x;
+    child.y = origins[i].y;
+    shiftBlock(child, target.x - child.x, target.y - child.y);
+  });
+  const contentW = Math.max(elementsExtent.w, childExtent.w);
+  const contentBottom = childExtent.h > 0 ? childTop + childExtent.h : top + elementsExtent.h;
+  block2.w = Math.max(contentW, framed ? textWidth3(block2.header, fit) + 16 : 0, framed ? 120 : 0) + 2 * pad;
+  block2.h = Math.max(contentBottom + pad, framed ? top + 24 : 0);
+  const slack = block2.w - 2 * pad - contentW;
+  if (slack > 0 && framed) {
+    for (const el of block2.elements)
+      el.x += slack / 2;
+    for (const child of block2.children)
+      shiftBlock(child, slack / 2, 0);
+  }
+}
+function frameHeader(b) {
+  const lines3 = [];
+  if (b.label)
+    lines3.push(...b.label.split("\n").map((text2) => ({ text: text2, pt: FRAME_LABEL_PT, bold: true })));
+  if (b.type)
+    lines3.push(...`[${b.type}]`.split("\n").map((text2) => ({ text: text2, pt: FRAME_TYPE_PT })));
+  if (b.description)
+    lines3.push(...b.description.split("\n").map((text2) => ({ text: text2, pt: FRAME_DESCR_PT })));
+  return lines3;
+}
+function layoutDiagram(chart, fit) {
+  const root = { header: [], elements: [], children: [], x: 0, y: 0, w: 0, h: 0 };
+  const byId = /* @__PURE__ */ new Map();
+  for (const b of chart.boundaries ?? [])
+    byId.set(b.id, { boundary: b, header: frameHeader(b), elements: [], children: [], x: 0, y: 0, w: 0, h: 0 });
+  const parentOf = (parent, self2) => {
+    if (parent === void 0 || parent === self2)
+      return root;
+    const seen = new Set(self2 ? [self2] : []);
+    let cursor = parent;
+    while (cursor !== void 0) {
+      if (seen.has(cursor))
+        return root;
+      seen.add(cursor);
+      cursor = byId.get(cursor)?.boundary?.parent;
+    }
+    return byId.get(parent) ?? root;
+  };
+  for (const block2 of byId.values())
+    parentOf(block2.boundary.parent, block2.boundary.id).children.push(block2);
+  const elementsById = /* @__PURE__ */ new Map();
+  for (const el of chart.elements) {
+    const layout2 = measureElement(el, fit);
+    elementsById.set(el.id, layout2);
+    parentOf(el.parent).elements.push(layout2);
+  }
+  layoutBlock(root, chart.layout?.shapesPerRow ?? DEFAULT_SHAPES_PER_ROW, chart.layout?.boundariesPerRow ?? DEFAULT_BOUNDARIES_PER_ROW, fit);
+  const titleH = chart.title ? lineH2(fit(TITLE_PT)) + 12 : 0;
+  const canvasW = Math.max(root.w, chart.title ? estimateTextWidth(chart.title, pxOf2(fit(TITLE_PT))) * 1.08 : 0) + 2 * CANVAS_PAD2;
+  const canvasH = root.h + 2 * CANVAS_PAD2 + titleH;
+  shiftBlock(root, CANVAS_PAD2 + (canvasW - 2 * CANVAS_PAD2 - root.w) / 2, CANVAS_PAD2 + titleH);
+  return { root, byId, elementsById, canvasW, canvasH };
+}
+function shapeWithText(id, name, box3, geometry4, fill, line2, paragraphs, inset, anchor) {
+  const fillXml2 = fill ? `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>` : "<a:noFill/>";
+  const lnXml = `<a:ln w="${line2.emu}"><a:solidFill><a:srgbClr val="${line2.color}"/></a:solidFill>${line2.dashed ? '<a:prstDash val="dash"/>' : ""}</a:ln>`;
+  const body = paragraphs.map((p) => `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr>${p.bold ? "<w:b/>" : ""}${p.italic ? "<w:i/>" : ""}<w:color w:val="${p.color}"/><w:sz w:val="${p.sizeHalfPt}"/></w:rPr><w:t xml:space="preserve">${escapeXml(p.text)}</w:t></w:r></w:p>`).join("");
+  return [
+    "<wps:wsp>",
+    `  <wps:cNvPr id="${id}" name="${escapeXml(name)}"/>`,
+    "  <wps:cNvSpPr/>",
+    "  <wps:spPr>",
+    `    <a:xfrm><a:off x="${box3.x}" y="${box3.y}"/><a:ext cx="${Math.max(1, box3.w)}" cy="${Math.max(1, box3.h)}"/></a:xfrm>`,
+    `    ${geometry4}`,
+    `    ${fillXml2}`,
+    `    ${lnXml}`,
+    "  </wps:spPr>",
+    ...paragraphs.length > 0 ? ["  <wps:txbx>", `    <w:txbxContent>${body}</w:txbxContent>`, "  </wps:txbx>"] : [],
+    `  <wps:bodyPr wrap="square" lIns="${inset.lr}" tIns="${inset.t}" rIns="${inset.lr}" bIns="${inset.b}" anchor="${anchor}"/>`,
+    "</wps:wsp>"
+  ].join("\n");
+}
+var roundRectPreset = (w, h, radius) => `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${Math.round(Math.min(radius, Math.min(w, h) / 2) / Math.min(w, h) * 1e5)}"/></a:avLst></a:prstGeom>`;
+function elementGeometry(el) {
+  const { w, h } = el;
+  if (el.element.category === "person") {
+    const { r, overlap: overlap2 } = personHead(w);
+    const bodyTop = 2 * r - overlap2;
+    const bodyH = h - bodyTop;
+    const bodyR = Math.min(w * 0.177, bodyH * 0.45);
+    return customGeometry(w, h, [
+      ["norm", roundedRectPath(0, bodyTop, w, bodyH, bodyR)],
+      ["norm", circlePath(w / 2, r, r)]
+    ]);
+  }
+  if (el.element.variant === "db") {
+    return `<a:prstGeom prst="can"><a:avLst><a:gd name="adj" fmla="val ${Math.round(2 * DB_CAP / Math.min(w, h) * 1e5)}"/></a:avLst></a:prstGeom>`;
+  }
+  if (el.element.variant === "queue")
+    return horizontalCylinderGeometry(w, h, QUEUE_CAP);
+  return roundRectPreset(w, h, CORNER);
+}
+function translateC4DiagramToOoxml(chart, options2 = {}) {
+  if (chart.elements.length === 0 && (chart.boundaries ?? []).length === 0)
+    return noteParagraph("This C4 diagram has no content to render.");
+  let laid = layoutDiagram(chart, asWritten);
+  let s = scaledExtent(laid.canvasW, laid.canvasH, options2).scale;
+  for (let pass = 0; pass < 3 && s < 1; pass++) {
+    const scale3 = s;
+    laid = layoutDiagram(chart, (pt2) => Math.max(pt2, scaledFontSizeHalfPt(halfPt2(pt2), scale3) / 2 / scale3));
+    const next = scaledExtent(laid.canvasW, laid.canvasH, options2).scale;
+    if (next === s)
+      break;
+    s = next;
+  }
+  const { root, byId, elementsById, canvasW, canvasH } = laid;
+  const S = (px2) => scalePt(px2, s);
+  const sz = (pt2) => scaledFontSizeHalfPt(halfPt2(pt2), s);
+  const nextId = createIdAllocator();
+  const parts2 = [];
+  if (chart.title) {
+    parts2.push(textBoxLines(nextId(), 0, S(CANVAS_PAD2 / 2), S(canvasW), S(lineH2(TITLE_PT)), [chart.title], sz(TITLE_PT), { bold: true, align: "ctr" }));
+  }
+  const drawFrame = (block2) => {
+    const b = block2.boundary;
+    const color = b.style?.text ?? FRAME_COLOR2;
+    parts2.push(shapeWithText(nextId(), b.label || b.id, { x: S(block2.x), y: S(block2.y), w: S(block2.w), h: S(block2.h) }, roundRectPreset(block2.w, block2.h, 3), b.style?.fill, { color: b.style?.line ?? FRAME_COLOR2, emu: scaledLineWidthEmu(9525, s), dashed: b.kind === "boundary" }, block2.header.map((l) => ({ text: l.text, sizeHalfPt: sz(l.pt), bold: l.bold, color })), { t: S(FRAME_PAD / 2), b: 0, lr: S(8) }, "t"));
+    for (const child of block2.children)
+      drawFrame(child);
+  };
+  for (const child of root.children)
+    drawFrame(child);
+  for (const el of elementsById.values()) {
+    const e = el.element;
+    const [defFill, defLine] = PALETTE[e.category][e.external ? "external" : "internal"];
+    const color = e.style?.text ?? ELEMENT_TEXT;
+    const paragraphs = el.lines.map((l) => ({ text: l.text, sizeHalfPt: sz(l.pt), bold: l.bold, color }));
+    parts2.push(shapeWithText(
+      nextId(),
+      e.label.split("\n")[0] || e.id,
+      { x: S(el.x), y: S(el.y), w: S(el.w), h: S(el.h) },
+      elementGeometry(el),
+      e.style?.fill ?? defFill,
+      { color: e.style?.line ?? defLine, emu: scaledLineWidthEmu(19050, s) },
+      paragraphs,
+      // Word centres the text in the body: the insets keep it off a head or a cylinder's ends.
+      { t: S(el.bodyTop), b: S(el.bodyBottom), lr: S(ELEMENT_PAD_X / 2) },
+      "ctr"
+    ));
+  }
+  const boxOf = (id) => elementsById.get(id) ?? byId.get(id);
+  const pairGroups = /* @__PURE__ */ new Map();
+  chart.relationships.forEach((rel, i) => {
+    const key = [rel.from, rel.to].sort().join("|");
+    pairGroups.set(key, [...pairGroups.get(key) ?? [], i]);
+  });
+  const labels = [];
+  chart.relationships.forEach((rel, relIndex) => {
+    const a = boxOf(rel.from);
+    const b = boxOf(rel.to);
+    if (!a || !b || a === b)
+      return;
+    const ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
+    const cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+    const group2 = pairGroups.get([rel.from, rel.to].sort().join("|"));
+    const [first, second] = [rel.from, rel.to].sort();
+    const posA = first === rel.from ? ca : cb;
+    const posB = second === rel.to ? cb : ca;
+    const { ux, uy } = perpendicularUnit(posA, posB);
+    const amount = parallelEdgeOffset(group2.indexOf(relIndex), group2.length);
+    const p1 = shiftPoint(edgePoint(ca.x, ca.y, a.w / 2, a.h / 2, cb.x, cb.y), ux, uy, amount);
+    const p2 = shiftPoint(edgePoint(cb.x, cb.y, b.w / 2, b.h / 2, ca.x, ca.y), ux, uy, amount);
+    const lineColor = rel.style?.line ?? REL_COLOR;
+    parts2.push(connector(nextId(), S(p1.x), S(p1.y), S(p2.x), S(p2.y), lineColor, scaledLineWidthEmu(9525, s), "solid", rel.bidirectional ? "triangle" : "none", "sm", "triangle", "sm"));
+    const label = chart.level === "dynamic" ? `${relIndex + 1}: ${rel.label}` : rel.label;
+    const textColor = rel.style?.text ?? REL_COLOR;
+    const midX = (p1.x + p2.x) / 2 + (rel.style?.offsetX ?? 0);
+    const midY = (p1.y + p2.y) / 2 + (rel.style?.offsetY ?? 0);
+    const rows = [
+      ...label ? label.split("\n").map((text2) => ({ text: text2, italic: false })) : [],
+      ...rel.techn ? `[${rel.techn}]`.split("\n").map((text2) => ({ text: text2, italic: true })) : []
+    ];
+    if (rows.length === 0)
+      return;
+    const rowH = lineH2(REL_PT);
+    const top = midY - rowH / 2;
+    rows.forEach((row, i) => {
+      const w = estimateTextWidth(row.text, pxOf2(REL_PT)) + 12;
+      labels.push(textBoxLines(nextId(), S(midX - w / 2), S(top + i * rowH), S(w), S(rowH), [row.text], sz(REL_PT), { align: "ctr", italic: row.italic, color: textColor }));
+    });
+  });
+  parts2.push(...labels);
+  const docPrId = nextId();
+  return wrapDrawingCanvas(parts2.join("\n"), canvasW, canvasH, docPrId, chart.title ?? "C4 diagram", options2);
+}
+
+// packages/core/dist/diagrams/git-graph/parser.js
+var MAIN_BRANCH_NAME = "main";
+var HEADER_RE = /^gitGraph\b/i;
+var ORIENTATION_RE = /^(LR|TB|BT)$/i;
+var TITLE_RE = /^title\s+(.+)$/i;
+var COMMIT_RE = /^commit\b(.*)$/i;
+var BRANCH_QUOTED_RE = /^branch\s+"([^"]*)"(.*)$/i;
+var BRANCH_BARE_RE = /^branch\s+(\S+)(.*)$/i;
+var BRANCH_ORDER_RE = /^order:\s*(\d+)$/i;
+var CHECKOUT_RE = /^(?:checkout|switch)\s+(?:"([^"]*)"|(\S+))$/i;
+var MERGE_RE = /^merge\s+(?:"([^"]*)"|(\S+))(.*)$/i;
+var CHERRY_PICK_RE = /^cherry-pick\b(.*)$/i;
+var ATTR_RE = /(\w+)\s*:\s*(?:"([^"]*)"|(\S+))/g;
+function parseAttrs(rest) {
+  const values = {};
+  const tags = [];
+  for (const match of rest.matchAll(ATTR_RE)) {
+    const key = match[1].toLowerCase();
+    const value = match[2] !== void 0 ? match[2] : match[3] ?? "";
+    values[key] = value;
+    if (key === "tag")
+      tags.push(value);
+  }
+  return { values, tags };
+}
+function tagFields(tags) {
+  return tags.length > 0 ? { tag: tags[0], tags } : {};
+}
+function normalizeCommitType(raw) {
+  if (!raw)
+    return void 0;
+  const upper = raw.toUpperCase();
+  return upper === "NORMAL" || upper === "REVERSE" || upper === "HIGHLIGHT" ? upper : void 0;
+}
+var parseGitGraphDiagram = withEntities(parseGitGraphDiagramSource);
+function parseGitGraphDiagramSource(text2) {
+  const warnings = [];
+  let orientation = "LR";
+  let title;
+  const branches = /* @__PURE__ */ new Map();
+  const commits = [];
+  const commitsById = /* @__PURE__ */ new Map();
+  let currentBranch = MAIN_BRANCH_NAME;
+  let seq = 0;
+  let autoCommitCounter = 0;
+  let autoCherryCounter = 0;
+  let creationCount = 0;
+  function createBranch(name, order) {
+    const source = branches.get(currentBranch);
+    const state = {
+      name,
+      colorIndex: creationCount % 8,
+      originSeq: source?.head ? commitsById.get(source.head).seq : source?.originSeq ?? 0,
+      head: source?.head,
+      hasOrder: order.hasOrder,
+      order: order.order,
+      appearanceIndex: creationCount
+    };
+    creationCount++;
+    branches.set(name, state);
+    return state;
+  }
+  createBranch(MAIN_BRANCH_NAME, { hasOrder: false });
+  function uniqueId(requested, autoPrefix) {
+    if (requested === void 0)
+      return `${autoPrefix}-${++autoCommitCounter}`;
+    if (!commitsById.has(requested))
+      return requested;
+    warnings.push(`Duplicate commit id "${requested}" \u2014 auto-renamed to disambiguate.`);
+    return `${requested}-${++autoCommitCounter}`;
+  }
+  function pushCommit(commit) {
+    commits.push(commit);
+    commitsById.set(commit.id, commit);
+    branches.get(commit.branch).head = commit.id;
+  }
+  for (const rawLine of text2.split(/\r?\n/)) {
+    const line2 = rawLine.trim();
+    if (line2.length === 0 || line2.startsWith("%%"))
+      continue;
+    if (HEADER_RE.test(line2)) {
+      const rest2 = line2.slice(line2.match(HEADER_RE)[0].length).trim().replace(/:$/, "").trim();
+      const orientationMatch = rest2.match(ORIENTATION_RE);
+      if (orientationMatch)
+        orientation = orientationMatch[1].toUpperCase();
+      continue;
+    }
+    const titleMatch = line2.match(TITLE_RE);
+    if (titleMatch) {
+      title = titleMatch[1].trim();
+      continue;
+    }
+    const commitMatch = line2.match(COMMIT_RE);
+    if (commitMatch) {
+      const { values: attrs, tags } = parseAttrs(commitMatch[1] ?? "");
+      const branchState = branches.get(currentBranch);
+      const id = uniqueId(attrs.id, "commit");
+      pushCommit({
+        id,
+        ...attrs.id !== void 0 ? { customId: true } : {},
+        branch: currentBranch,
+        parents: branchState.head ? [branchState.head] : [],
+        type: normalizeCommitType(attrs.type) ?? "NORMAL",
+        seq: seq++,
+        ...tagFields(tags)
+      });
+      continue;
+    }
+    const branchMatch = line2.match(BRANCH_QUOTED_RE) ?? line2.match(BRANCH_BARE_RE);
+    if (branchMatch) {
+      const name = branchMatch[1];
+      const orderMatch = branchMatch[2].trim().match(BRANCH_ORDER_RE);
+      if (branches.has(name)) {
+        warnings.push(`Branch "${name}" already exists \u2014 "branch" statement ignored, still switching to it: ${line2}`);
+        currentBranch = name;
+        continue;
+      }
+      createBranch(name, { hasOrder: orderMatch !== null, order: orderMatch ? Number(orderMatch[1]) : void 0 });
+      currentBranch = name;
+      continue;
+    }
+    const checkoutMatch = line2.match(CHECKOUT_RE);
+    if (checkoutMatch) {
+      const name = checkoutMatch[1] ?? checkoutMatch[2];
+      if (!branches.has(name)) {
+        warnings.push(`Unknown branch "${name}" \u2014 checkout/switch ignored: ${line2}`);
+        continue;
+      }
+      currentBranch = name;
+      continue;
+    }
+    const mergeMatch = line2.match(MERGE_RE);
+    if (mergeMatch) {
+      const sourceName = mergeMatch[1] ?? mergeMatch[2];
+      if (!branches.has(sourceName)) {
+        warnings.push(`Merge ignored (unknown branch "${sourceName}"): ${line2}`);
+        continue;
+      }
+      if (sourceName === currentBranch) {
+        warnings.push(`Merge ignored (cannot merge a branch with itself): ${line2}`);
+        continue;
+      }
+      const { values: attrs, tags } = parseAttrs(mergeMatch[3] ?? "");
+      const targetState = branches.get(currentBranch);
+      const sourceState = branches.get(sourceName);
+      const parents = [targetState.head, sourceState.head].filter((p) => p !== void 0);
+      const id = uniqueId(attrs.id, "merge");
+      pushCommit({
+        id,
+        ...attrs.id !== void 0 ? { customId: true } : {},
+        branch: currentBranch,
+        parents,
+        type: normalizeCommitType(attrs.type) ?? "MERGE",
+        seq: seq++,
+        ...tagFields(tags)
+      });
+      continue;
+    }
+    const cherryMatch = line2.match(CHERRY_PICK_RE);
+    if (cherryMatch) {
+      const { values: attrs, tags } = parseAttrs(cherryMatch[1] ?? "");
+      const sourceId = attrs.id;
+      if (!sourceId || !commitsById.has(sourceId)) {
+        warnings.push(`Cherry-pick ignored (unknown source commit id): ${line2}`);
+        continue;
+      }
+      const branchState = branches.get(currentBranch);
+      const parent = attrs.parent;
+      const isMerge = commitsById.get(sourceId).parents.length > 1;
+      const ownTag = `cherry-pick:${sourceId}${isMerge && parent !== void 0 ? `|parent:${parent}` : ""}`;
+      pushCommit({
+        id: `${sourceId}-cherry-pick-${++autoCherryCounter}`,
+        branch: currentBranch,
+        parents: branchState.head ? [branchState.head] : [],
+        type: "NORMAL",
+        seq: seq++,
+        cherryPickFrom: sourceId,
+        ...parent !== void 0 ? { cherryPickParent: parent } : {},
+        ...tagFields(tags.length > 0 ? tags.filter((t) => t !== "") : [ownTag])
+      });
+      continue;
+    }
+    warnings.push(`Unsupported line ignored: ${line2}`);
+  }
+  const all = [...branches.values()];
+  const main = all.find((b) => b.name === MAIN_BRANCH_NAME);
+  const rest = all.filter((b) => b.name !== MAIN_BRANCH_NAME);
+  const withoutOrder = rest.filter((b) => !b.hasOrder).sort((a, b) => a.appearanceIndex - b.appearanceIndex);
+  const withOrder = rest.filter((b) => b.hasOrder).sort((a, b) => a.order - b.order || a.appearanceIndex - b.appearanceIndex);
+  const orderedBranches = [main, ...withoutOrder, ...withOrder].map((b) => ({
+    name: b.name,
+    colorIndex: b.colorIndex,
+    originSeq: b.originSeq
+  }));
+  return {
+    ast: {
+      ...title ? { title } : {},
+      orientation,
+      mainBranchName: MAIN_BRANCH_NAME,
+      branches: orderedBranches,
+      commits
+    },
+    warnings
+  };
+}
+
+// packages/core/dist/diagrams/git-graph/translator.js
+var PALETTE2 = ["4472C4", "ED7D31", "70AD47", "FFC000", "5B9BD5", "9E480E", "264478", "7030A0"];
+var NODE_R = 8;
+var LANE_GAP = 64;
+var MIN_COMMIT_GAP = 60;
+var MARGIN = 30;
+var CROSS_PAD = 40;
+var LABEL_GAP2 = 6;
+var TITLE_H3 = 34;
+var TITLE_SIZE_HALFPT4 = 28;
+var ID_LABEL_SIZE_HALFPT = 15;
+var TAG_LABEL_SIZE_HALFPT = 14;
+var BRANCH_LABEL_SIZE_HALFPT = 19;
+var LINE_COLOR5 = "404040";
+var TAG_FILL = "FFF2CC";
+var TAG_LINE = "BF8F00";
+var TAG_TEXT_COLOR = "7F6000";
+var CHERRY_LINE_COLOR = "808080";
+function branchColor(branch) {
+  return PALETTE2[branch.colorIndex % PALETTE2.length];
+}
+function idLabelText(c) {
+  if (c.cherryPickFrom)
+    return void 0;
+  if (c.parents.length > 1 && !c.customId)
+    return void 0;
+  return c.id;
+}
+var TAG_H = 16;
+var TAG_STACK_GAP = 2;
+function tagWidth(tag) {
+  return estimateTextWidth(tag, pxFromHalfPt(TAG_LABEL_SIZE_HALFPT)) + 14;
+}
+function commitShapes(nextId, type, cxPx, cyPx, colorHex, s) {
+  const cx = scalePt(cxPx, s);
+  const cy = scalePt(cyPx, s);
+  const r = scalePt(NODE_R, s);
+  const parts2 = [];
+  if (type === "HIGHLIGHT") {
+    const half = scalePt(NODE_R * 1.15, s);
+    parts2.push(rect(nextId(), cx - half, cy - half, half * 2, half * 2, colorHex, LINE_COLOR5, "Commit", true));
+    return parts2;
+  }
+  if (type === "MERGE") {
+    parts2.push(ellipse(nextId(), cx - r, cy - r, r * 2, r * 2, colorHex, LINE_COLOR5));
+    const innerR = Math.max(1, Math.round(r * 0.5));
+    parts2.push(ellipse(nextId(), cx - innerR, cy - innerR, innerR * 2, innerR * 2, "FFFFFF", colorHex));
+    return parts2;
+  }
+  parts2.push(ellipse(nextId(), cx - r, cy - r, r * 2, r * 2, colorHex, LINE_COLOR5));
+  if (type === "REVERSE") {
+    const k = Math.max(1, Math.round(r * 0.55));
+    const w = scaledLineWidthEmu(6350, s);
+    parts2.push(connector(nextId(), cx - k, cy - k, cx + k, cy + k, "FFFFFF", w, "solid", "none", "sm", "none", "sm"));
+    parts2.push(connector(nextId(), cx - k, cy + k, cx + k, cy - k, "FFFFFF", w, "solid", "none", "sm", "none", "sm"));
+  }
+  return parts2;
+}
+function translateGitGraphToOoxml(chart, options2 = {}) {
+  if (chart.commits.length === 0) {
+    return [
+      '<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">',
+      '  <w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr>',
+      "  <w:r>",
+      '    <w:rPr><w:i/><w:color w:val="808080"/><w:sz w:val="18"/></w:rPr>',
+      '    <w:t xml:space="preserve">This gitGraph diagram has no commits to render.</w:t>',
+      "  </w:r>",
+      "</w:p>"
+    ].join("\n");
+  }
+  const orientation = chart.orientation;
+  const laneIndexByBranch = new Map(chart.branches.map((b, i) => [b.name, i]));
+  const colorByBranch = new Map(chart.branches.map((b) => [b.name, branchColor(b)]));
+  const maxSeq = chart.commits[chart.commits.length - 1].seq;
+  const longestIdLabel = chart.commits.reduce((max, c) => {
+    const label = idLabelText(c);
+    return label === void 0 ? max : Math.max(max, estimateTextWidth(label, pxFromHalfPt(ID_LABEL_SIZE_HALFPT)));
+  }, 0);
+  const commitGap = Math.max(MIN_COMMIT_GAP, longestIdLabel + 24);
+  const longestBranchLabel = chart.branches.reduce((max, b) => Math.max(max, estimateTextWidth(b.name, pxFromHalfPt(BRANCH_LABEL_SIZE_HALFPT))), 0);
+  const branchLabelRoom = Math.max(50, longestBranchLabel + 20);
+  const hasTitle = Boolean(chart.title);
+  const topPad = hasTitle ? TITLE_H3 : 0;
+  const mainStart = MARGIN + branchLabelRoom;
+  const tagsRoom = chart.commits.reduce((max, c) => {
+    const tags = c.tags ?? [];
+    if (tags.length === 0)
+      return max;
+    const extent = orientation === "LR" ? tags.length * TAG_H + (tags.length - 1) * TAG_STACK_GAP : tags.reduce((sum, t) => sum + tagWidth(t), 0) + (tags.length - 1) * TAG_STACK_GAP;
+    return Math.max(max, NODE_R + LABEL_GAP2 + extent + 4);
+  }, 0);
+  const crossStart = Math.max(CROSS_PAD, tagsRoom);
+  function mainAxisPx(seq) {
+    return orientation === "BT" ? mainStart + (maxSeq - seq) * commitGap : mainStart + seq * commitGap;
+  }
+  function place2(seq, laneIdx) {
+    const main = mainAxisPx(seq);
+    const cross = crossStart + laneIdx * LANE_GAP;
+    return orientation === "LR" ? { x: main, y: cross + topPad } : { x: cross, y: main + topPad };
+  }
+  const numLanes = chart.branches.length;
+  const crossExtent = crossStart * 2 + Math.max(0, numLanes - 1) * LANE_GAP;
+  const mainExtent = mainStart + (maxSeq + 1) * commitGap + branchLabelRoom + MARGIN;
+  const canvasW = orientation === "LR" ? mainExtent : crossExtent;
+  const canvasH = topPad + (orientation === "LR" ? crossExtent : mainExtent);
+  const { scale: s } = scaledExtent(canvasW, canvasH, options2);
+  const nextId = createIdAllocator();
+  const parts2 = [];
+  if (chart.title) {
+    parts2.push(textBoxLines(nextId(), 0, 0, scalePt(canvasW, s), scalePt(TITLE_H3, s), [chart.title], scaledFontSizeHalfPt(TITLE_SIZE_HALFPT4, s), {
+      bold: true,
+      align: "ctr"
+    }));
+  }
+  const posByCommitId = /* @__PURE__ */ new Map();
+  for (const c of chart.commits) {
+    posByCommitId.set(c.id, place2(c.seq, laneIndexByBranch.get(c.branch) ?? 0));
+  }
+  const commitsById = new Map(chart.commits.map((c) => [c.id, c]));
+  for (const c of chart.commits) {
+    const to = posByCommitId.get(c.id);
+    for (const parentId of c.parents) {
+      const parent = commitsById.get(parentId);
+      const from = posByCommitId.get(parentId);
+      if (!parent || !from)
+        continue;
+      parts2.push(connector(nextId(), scalePt(from.x, s), scalePt(from.y, s), scalePt(to.x, s), scalePt(to.y, s), colorByBranch.get(parent.branch) ?? LINE_COLOR5, scaledLineWidthEmu(19050, s), "solid", "none", "sm", "none", "sm"));
+    }
+    if (c.cherryPickFrom) {
+      const from = posByCommitId.get(c.cherryPickFrom);
+      if (from) {
+        parts2.push(connector(nextId(), scalePt(from.x, s), scalePt(from.y, s), scalePt(to.x, s), scalePt(to.y, s), CHERRY_LINE_COLOR, scaledLineWidthEmu(9525, s), "dash", "none", "sm", "none", "sm"));
+      }
+    }
+  }
+  for (const c of chart.commits) {
+    const p = posByCommitId.get(c.id);
+    const color = colorByBranch.get(c.branch) ?? PALETTE2[0];
+    parts2.push(...commitShapes(nextId, c.type, p.x, p.y, color, s));
+    const label = idLabelText(c);
+    if (label !== void 0) {
+      const labelW = estimateTextWidth(label, pxFromHalfPt(ID_LABEL_SIZE_HALFPT)) + 8;
+      const lr = orientation === "LR";
+      parts2.push(textBoxLines(nextId(), scalePt(lr ? p.x - labelW / 2 : p.x + NODE_R + LABEL_GAP2, s), scalePt(lr ? p.y + NODE_R + LABEL_GAP2 : p.y - 8, s), scalePt(labelW, s), scalePt(16, s), [label], scaledFontSizeHalfPt(ID_LABEL_SIZE_HALFPT, s), { align: lr ? "ctr" : "l", color: LINE_COLOR5 }));
+    }
+    let offset = NODE_R + LABEL_GAP2;
+    for (const tag of c.tags ?? []) {
+      const tagW = tagWidth(tag);
+      const tx = orientation === "LR" ? p.x - tagW / 2 : p.x - offset - tagW;
+      const ty = orientation === "LR" ? p.y - offset - TAG_H : p.y - TAG_H / 2;
+      offset += (orientation === "LR" ? TAG_H : tagW) + TAG_STACK_GAP;
+      parts2.push(rect(nextId(), scalePt(tx, s), scalePt(ty, s), scalePt(tagW, s), scalePt(TAG_H, s), TAG_FILL, TAG_LINE, `Tag ${tag}`, true));
+      parts2.push(textBoxLines(nextId(), scalePt(tx, s), scalePt(ty, s), scalePt(tagW, s), scalePt(TAG_H, s), [tag], scaledFontSizeHalfPt(TAG_LABEL_SIZE_HALFPT, s), {
+        align: "ctr",
+        color: TAG_TEXT_COLOR
+      }));
+    }
+  }
+  for (const b of chart.branches) {
+    const laneIdx = laneIndexByBranch.get(b.name);
+    const labelSeq = maxSeq + 1;
+    const p = place2(labelSeq, laneIdx);
+    const color = colorByBranch.get(b.name);
+    const labelW = estimateTextWidth(b.name, pxFromHalfPt(BRANCH_LABEL_SIZE_HALFPT)) + 8;
+    parts2.push(textBoxLines(nextId(), scalePt(p.x - labelW / 2, s), scalePt(p.y - 8, s), scalePt(labelW, s), scalePt(18, s), [b.name], scaledFontSizeHalfPt(BRANCH_LABEL_SIZE_HALFPT, s), {
+      align: "ctr",
+      bold: true,
+      color
+    }));
+  }
+  const content = parts2.join("\n");
+  const docPrId = nextId();
+  return wrapDrawingCanvas(content, canvasW, canvasH, docPrId, chart.title ?? "GitGraph diagram", options2);
+}
+
+// packages/core/dist/diagrams/cynefin/parser.js
+var DOMAINS = ["complex", "complicated", "clear", "chaotic", "confusion"];
+var DOMAIN_SET = new Set(DOMAINS);
+var TITLE_RE2 = /^title\s+(.+)$/i;
+var ITEM_RE = /^"([^"]*)"$/;
+var TRANSITION_RE = /^(\S+)\s*-->\s*(\S+)(.*)$/;
+var TRANSITION_LABEL_RE = /^:\s*(?:"([^"]*)"|(\S+))$/;
+function emptyItems() {
+  return { complex: [], complicated: [], clear: [], chaotic: [], confusion: [] };
+}
+var parseCynefinDiagram = withEntities(parseCynefinDiagramSource);
+function parseCynefinDiagramSource(text2) {
+  const warnings = [];
+  let title;
+  const items = emptyItems();
+  const transitions = [];
+  let currentDomain;
+  let warnedAccessibility = false;
+  for (const rawLine of text2.split(/\r?\n/)) {
+    const line2 = rawLine.trim();
+    if (line2.length === 0 || line2.startsWith("%%"))
+      continue;
+    if (/^cynefin(?:-beta)?(?![\w-])/i.test(line2))
+      continue;
+    if (DOMAIN_SET.has(line2.toLowerCase())) {
+      currentDomain = line2.toLowerCase();
+      continue;
+    }
+    const titleMatch = line2.match(TITLE_RE2);
+    if (titleMatch) {
+      title = titleMatch[1].trim();
+      continue;
+    }
+    if (/^(?:accTitle|accDescr)\b/i.test(line2)) {
+      if (!warnedAccessibility) {
+        warnedAccessibility = true;
+        warnings.push("accTitle/accDescr are ignored by this parser: renderDiagram() makes them the drawing's alternative text.");
+      }
+      continue;
+    }
+    const itemMatch = line2.match(ITEM_RE);
+    if (itemMatch) {
+      if (!currentDomain) {
+        warnings.push(`Item ignored (no preceding domain block): ${line2}`);
+        continue;
+      }
+      items[currentDomain].push(itemMatch[1]);
+      continue;
+    }
+    const transitionMatch = line2.match(TRANSITION_RE);
+    if (transitionMatch) {
+      const from = transitionMatch[1].toLowerCase();
+      const to = transitionMatch[2].toLowerCase();
+      if (!DOMAIN_SET.has(from) || !DOMAIN_SET.has(to)) {
+        warnings.push(`Transition ignored (unrecognized domain name \u2014 only complex/complicated/clear/chaotic/confusion are valid): ${line2}`);
+        continue;
+      }
+      if (from === to)
+        continue;
+      const rest = (transitionMatch[3] ?? "").trim();
+      let label;
+      if (rest.length > 0) {
+        const labelMatch = rest.match(TRANSITION_LABEL_RE);
+        if (labelMatch) {
+          label = labelMatch[1] !== void 0 ? labelMatch[1] : labelMatch[2];
+        } else {
+          warnings.push(`Unrecognized trailing text on transition ignored: ${line2}`);
+        }
+      }
+      transitions.push({ from, to, ...label ? { label } : {} });
+      continue;
+    }
+    warnings.push(`Unsupported line ignored: ${line2}`);
+  }
+  return {
+    ast: { ...title ? { title } : {}, items, transitions },
+    warnings
+  };
+}
+
+// packages/core/dist/diagrams/cynefin/translator.js
+var GRID_SIZE2 = 480;
+var ITEM_SIZE_HALFPT = 13;
+var TRANSITION_LABEL_SIZE_HALFPT = 14;
+var MARGIN2 = 30;
+var MARGIN_BOTTOM2 = 20;
+var TITLE_H4 = 34;
+var NO_TITLE_TOP_MARGIN2 = 16;
+var CONFUSION_R = 68;
+var ARROW_REACH = 18;
+var LABEL_H3 = 18;
+var GRID_BORDER3 = "BFBFBF";
+var ARROW_COLOR = "595959";
+var DOMAIN_FILL = {
+  complex: "FFF2CC",
+  complicated: "D9E2F3",
+  clear: "E2EFDA",
+  chaotic: "F8CBAD",
+  confusion: "D9D9D9"
+};
+var DOMAIN_LABEL = {
+  complex: "Complex",
+  complicated: "Complicated",
+  clear: "Clear",
+  chaotic: "Chaotic",
+  confusion: "Confusion"
+};
+var DOMAIN_SUBTITLE = {
+  complex: "Probe \u2192 Sense \u2192 Respond \u2014 emergent practices",
+  complicated: "Sense \u2192 Analyse \u2192 Respond \u2014 good practices",
+  clear: "Sense \u2192 Categorise \u2192 Respond \u2014 best practices",
+  chaotic: "Act \u2192 Sense \u2192 Respond \u2014 novel practices",
+  confusion: "Move items to a known domain"
+};
+function regionsFor(gridX0, gridY0) {
+  const half = GRID_SIZE2 / 2;
+  const box3 = (x, y) => ({ cx: x + half / 2, cy: y + half / 2, box: { x, y, w: half, h: half } });
+  return {
+    complex: box3(gridX0, gridY0),
+    complicated: box3(gridX0 + half, gridY0),
+    chaotic: box3(gridX0, gridY0 + half),
+    clear: box3(gridX0 + half, gridY0 + half),
+    confusion: { cx: gridX0 + half, cy: gridY0 + half }
+  };
+}
+function itemBadge(nextId, text2, x, y, s) {
+  const w = estimateTextWidth(text2, pxFromHalfPt(ITEM_SIZE_HALFPT)) + 12;
+  const h = 16;
+  return {
+    xml: [
+      rect(nextId(), scalePt(x, s), scalePt(y, s), scalePt(w, s), scalePt(h, s), "FFFFFF", GRID_BORDER3, `Item ${text2}`, true),
+      textBoxLines(nextId(), scalePt(x, s), scalePt(y, s), scalePt(w, s), scalePt(h, s), [text2], scaledFontSizeHalfPt(ITEM_SIZE_HALFPT, s), { align: "ctr", color: "404040" })
+    ],
+    height: h
+  };
+}
+var SIDE = {
+  complex: { x: -1, y: -1 },
+  complicated: { x: 1, y: -1 },
+  chaotic: { x: -1, y: 1 },
+  clear: { x: 1, y: 1 },
+  confusion: { x: 0, y: 0 }
+};
+function placeTransitions(transitions, centre2) {
+  const { cx, cy } = centre2;
+  const laneOf = (t) => {
+    const from = SIDE[t.from];
+    const to = SIDE[t.to];
+    if (from.x * to.x === -1 && from.y === to.y)
+      return `row${from.y}`;
+    if (from.y * to.y === -1 && from.x === to.x)
+      return `column${from.x}`;
+    const corner = t.from === "confusion" ? to : from;
+    return `diagonal${corner.x * corner.y}`;
+  };
+  const lanes = /* @__PURE__ */ new Map();
+  for (const t of transitions)
+    lanes.set(laneOf(t), (lanes.get(laneOf(t)) ?? 0) + 1);
+  const taken = /* @__PURE__ */ new Map();
+  return transitions.map((t) => {
+    const lane = laneOf(t);
+    const count = lanes.get(lane) ?? 1;
+    const index = taken.get(lane) ?? 0;
+    taken.set(lane, index + 1);
+    const from = SIDE[t.from];
+    const to = SIDE[t.to];
+    const w = t.label ? estimateTextWidth(t.label, pxFromHalfPt(TRANSITION_LABEL_SIZE_HALFPT)) + 12 : 0;
+    const beside = (x, side, y) => t.label ? { label: { text: t.label, w, x: Math.max(0, Math.min(side < 0 ? x - w : x, cx * 2 - w)), y } } : {};
+    if (lane.startsWith("row")) {
+      const y = (from.y < 0 ? cy - CONFUSION_R - 24 : cy + GRID_SIZE2 / 2 - 14) - index * 30;
+      return { p1: { x: cx + from.x * ARROW_REACH, y }, p2: { x: cx + to.x * ARROW_REACH, y }, ...beside(cx - w / 2, 1, y - LABEL_H3 - 1) };
+    }
+    if (lane.startsWith("column")) {
+      const x = cx + from.x * (CONFUSION_R + 20 + index * 14);
+      const labelX = cx + from.x * (CONFUSION_R + 24 + (count - 1) * 14);
+      return { p1: { x, y: cy + from.y * ARROW_REACH }, p2: { x, y: cy + to.y * ARROW_REACH }, ...beside(labelX, from.x, cy - LABEL_H3 - 2 - index * LABEL_H3) };
+    }
+    const corner = t.from === "confusion" ? to : from;
+    const offset = parallelEdgeOffset(index, count, 24);
+    const { ux, uy } = perpendicularUnit({ x: -1, y: -corner.x * corner.y }, { x: 1, y: corner.x * corner.y });
+    const at = (side, distance) => shiftPoint({ x: cx + side.x * distance * Math.SQRT1_2, y: cy + side.y * distance * Math.SQRT1_2 }, ux, uy, offset);
+    const circleEdge = Math.sqrt(Math.max(0, CONFUSION_R ** 2 - offset ** 2));
+    const outer = CONFUSION_R + 30;
+    const p1 = t.from === "confusion" ? at(to, circleEdge) : at(from, outer);
+    const p2 = t.to === "confusion" ? at(from, circleEdge) : at(to, outer);
+    const end = t.from === "confusion" ? p2 : p1;
+    return { p1, p2, ...beside(end.x + corner.x * 2, corner.x, end.y - LABEL_H3 / 2) };
+  });
+}
+function translateCynefinToOoxml(chart, options2 = {}) {
+  const nextId = createIdAllocator();
+  const hasTitle = Boolean(chart.title);
+  const topMargin = hasTitle ? TITLE_H4 : NO_TITLE_TOP_MARGIN2;
+  const canvasW = MARGIN2 * 2 + GRID_SIZE2;
+  const canvasH = topMargin + GRID_SIZE2 + MARGIN_BOTTOM2;
+  const { scale: s } = scaledExtent(canvasW, canvasH, options2);
+  const gridX0 = MARGIN2;
+  const gridY0 = topMargin;
+  const regions = regionsFor(gridX0, gridY0);
+  const parts2 = [];
+  if (chart.title) {
+    parts2.push(textBoxLines(nextId(), 0, 0, scalePt(canvasW, s), scalePt(TITLE_H4, s), [chart.title], scaledFontSizeHalfPt(28, s), { bold: true, align: "ctr" }));
+  }
+  for (const domain of ["complex", "complicated", "chaotic", "clear"]) {
+    const { box: box3 } = regions[domain];
+    if (!box3)
+      continue;
+    const top = box3.y + (domain === "clear" ? CONFUSION_R : 0);
+    parts2.push(rect(nextId(), scalePt(box3.x, s), scalePt(box3.y, s), scalePt(box3.w, s), scalePt(box3.h, s), DOMAIN_FILL[domain], GRID_BORDER3, DOMAIN_LABEL[domain]));
+    parts2.push(textBoxLines(nextId(), scalePt(box3.x + 6, s), scalePt(top + 4, s), scalePt(box3.w - 12, s), scalePt(20, s), [DOMAIN_LABEL[domain]], scaledFontSizeHalfPt(20, s), {
+      bold: true,
+      color: "404040"
+    }));
+    parts2.push(textBoxLines(nextId(), scalePt(box3.x + 6, s), scalePt(top + 24, s), scalePt(box3.w - 12, s), scalePt(16, s), [DOMAIN_SUBTITLE[domain]], scaledFontSizeHalfPt(12, s), {
+      color: "808080"
+    }));
+    let itemY = top + 46;
+    for (const item of chart.items[domain]) {
+      const badge = itemBadge(nextId, item, box3.x + 6, itemY, s);
+      parts2.push(...badge.xml);
+      itemY += badge.height + 4;
+    }
+  }
+  const placed = placeTransitions(chart.transitions, regions.confusion);
+  for (const { p1, p2, label } of placed) {
+    parts2.push(connector(nextId(), scalePt(p1.x, s), scalePt(p1.y, s), scalePt(p2.x, s), scalePt(p2.y, s), ARROW_COLOR, scaledLineWidthEmu(12700, s), "solid", "none", "sm", "triangle", "sm"));
+    if (label) {
+      parts2.push(textBoxLines(nextId(), scalePt(label.x, s), scalePt(label.y, s), scalePt(label.w, s), scalePt(LABEL_H3, s), [label.text], scaledFontSizeHalfPt(TRANSITION_LABEL_SIZE_HALFPT, s), {
+        align: "ctr",
+        color: ARROW_COLOR
+      }));
+    }
+  }
+  const confusion = regions.confusion;
+  parts2.push(ellipse(nextId(), scalePt(confusion.cx - CONFUSION_R, s), scalePt(confusion.cy - CONFUSION_R, s), scalePt(CONFUSION_R * 2, s), scalePt(CONFUSION_R * 2, s), DOMAIN_FILL.confusion, GRID_BORDER3));
+  parts2.push(textBoxLines(nextId(), scalePt(confusion.cx - CONFUSION_R + 4, s), scalePt(confusion.cy - CONFUSION_R + 4, s), scalePt(CONFUSION_R * 2 - 8, s), scalePt(16, s), [DOMAIN_LABEL.confusion], scaledFontSizeHalfPt(16, s), {
+    bold: true,
+    align: "ctr",
+    color: "404040"
+  }));
+  const confusionItems = chart.items.confusion;
+  const shown2 = confusionItems.slice(0, 3);
+  const overflow = confusionItems.length - shown2.length;
+  let confusionItemY = confusion.cy - CONFUSION_R + 22;
+  for (const item of shown2) {
+    const badge = itemBadge(nextId, item, confusion.cx - CONFUSION_R + 8, confusionItemY, s);
+    parts2.push(...badge.xml);
+    confusionItemY += badge.height + 3;
+  }
+  if (overflow > 0) {
+    const badge = itemBadge(nextId, `+${overflow} more`, confusion.cx - CONFUSION_R + 8, confusionItemY, s);
+    parts2.push(...badge.xml);
+  }
+  const content = parts2.join("\n");
+  const docPrId = nextId();
+  return wrapDrawingCanvas(content, canvasW, canvasH, docPrId, chart.title ?? "Cynefin framework", options2);
 }
 
 // packages/core/dist/diagrams/pie/parser.js
@@ -28184,6 +28157,24 @@ function sequenceStatements(text2) {
   return statements2;
 }
 
+// packages/core/dist/diagrams/plantuml/source-lines.js
+var NamedOrigins = class {
+  origins;
+  rank = /* @__PURE__ */ new Map();
+  constructor(origins) {
+    this.origins = origins;
+  }
+  /** `element` is named on `line`: as a mention, by a declaration, or by one that gives its label. The last label counts. */
+  add(element, line2, as) {
+    const rank = as === "label" ? 2 : as === "declaration" ? 1 : 0;
+    const known = this.rank.get(element) ?? -1;
+    if (rank < known || rank === known && rank < 2)
+      return;
+    this.rank.set(element, rank);
+    this.origins.set(element, { start: line2, end: line2 });
+  }
+};
+
 // packages/core/dist/diagrams/plantuml/sequence-parser.js
 var MAX_PARTICIPANTS2 = 50;
 var MAX_ITEMS3 = 500;
@@ -28215,6 +28206,10 @@ var text = (raw) => cleanText2(raw.replace(/\\n/g, "<br/>"));
 function parsePlantUmlSequence(source) {
   const warnings = [];
   const ast = { participants: [], items: [] };
+  const origins = /* @__PURE__ */ new Map();
+  const named = new NamedOrigins(origins);
+  let lineAt = 0;
+  let blockAt;
   const warned = /* @__PURE__ */ new Set();
   const stack = [];
   let openBox;
@@ -28235,13 +28230,16 @@ function parsePlantUmlSequence(source) {
     if (ast.items.length >= MAX_ITEMS3)
       return warnOnce("items", `Sequence diagram limited to ${MAX_ITEMS3} items; the rest were ignored.`);
     ast.items.push(item);
+    origins.set(item, { start: blockAt ?? lineAt, end: lineAt });
   };
   const find = (id) => ast.participants.find((p) => p.id === id);
-  const declare = (id, label, actor = false, kind) => {
+  const declare = (id, label, actor = false, kind, declared = false) => {
     const existing = find(id);
     if (existing) {
       if (label !== void 0)
         existing.label = label;
+      if (label !== void 0 || declared)
+        named.add(existing, lineAt, label !== void 0 ? "label" : "declaration");
       if (actor)
         existing.actor = true;
       if (kind !== void 0)
@@ -28252,7 +28250,9 @@ function parsePlantUmlSequence(source) {
       warnOnce("participants", `Sequence diagram limited to ${MAX_PARTICIPANTS2} participants; the rest were ignored.`);
       return false;
     }
-    ast.participants.push({ id, label: label ?? id, actor, ...kind ? { kind } : {} });
+    const participant = { id, label: label ?? id, actor, ...kind ? { kind } : {} };
+    ast.participants.push(participant);
+    named.add(participant, blockAt ?? lineAt, label !== void 0 ? "label" : declared ? "declaration" : "mention");
     openBox?.participants.push(id);
     return true;
   };
@@ -28264,7 +28264,7 @@ function parsePlantUmlSequence(source) {
       return void 0;
     }
     const [id, label] = idAndLabel(m[1], m[2]);
-    return declare(id, label === void 0 ? void 0 : text(label), kind.toLowerCase() === "actor", participantKind(kind)) ? id : void 0;
+    return declare(id, label === void 0 ? void 0 : text(label), kind.toLowerCase() === "actor", participantKind(kind), true) ? id : void 0;
   };
   const message = (from, to, msgText, dashed, head, both, activate, deactivate) => {
     if (!declare(from) || !declare(to))
@@ -28281,6 +28281,10 @@ function parsePlantUmlSequence(source) {
     const known = actors.filter((a) => declare(a));
     if (known.length > 0)
       push({ type: "note", placement: "over", actors: known.slice(0, 2), text: text(body) });
+  };
+  const setTitle = (raw) => {
+    ast.title = text(raw);
+    origins.set(ast, { start: blockAt ?? lineAt, end: lineAt });
   };
   const ACROSS = "\0across";
   const noteAcross = (body) => push({ type: "note", placement: "over", actors: [ACROSS], text: text(body) });
@@ -28303,7 +28307,8 @@ function parsePlantUmlSequence(source) {
     }
     return true;
   };
-  for (const rawLine of source.split(/\r?\n/)) {
+  for (const [index, rawLine] of source.split(/\r?\n/).entries()) {
+    lineAt = index;
     let line2 = rawLine.trim().slice(0, MAX_LINE4);
     if (inBlockComment) {
       if (line2.includes("'/"))
@@ -28312,7 +28317,9 @@ function parsePlantUmlSequence(source) {
     }
     if (multi) {
       if (multi.end.test(line2)) {
+        blockAt = multi.start;
         multi.emit?.(multi.lines.join("\n"));
+        blockAt = void 0;
         multi = void 0;
       } else if (multi.lines.length < 50) {
         multi.lines.push(line2);
@@ -28359,23 +28366,23 @@ function parsePlantUmlSequence(source) {
     } else if (/^skinparam\b/i.test(line2)) {
       warnOnce("skinparam", "`skinparam` styling is ignored; the diagram uses the default look.");
       if (line2.endsWith("{"))
-        multi = { end: /^\}$/, lines: [] };
+        multi = { start: index, end: /^\}$/, lines: [] };
     } else if (/^<style>/i.test(line2)) {
       warnOnce("style", "`<style>` blocks are ignored; the diagram uses the default look.");
       if (!/<\/style>\s*$/i.test(line2))
-        multi = { end: /^<\/style>$/i, lines: [] };
+        multi = { start: index, end: /^<\/style>$/i, lines: [] };
     } else if (m = line2.match(/^autoactivate\s+(on|off)$/i)) {
       autoActivate = m[1].toLowerCase() === "on";
     } else if (/^(hide|show|scale|mainframe|header|footer|caption|newpage|ignore\s+newpage|left to right|top to bottom)\b/i.test(line2)) {
       warnOnce("display", "Page and display commands (`hide`, `header`, `footer`, `newpage`, ...) are ignored.");
     } else if (/^legend\b/i.test(line2)) {
       warnOnce("legend", "`legend` blocks are ignored.");
-      multi = { end: /^end\s*legend$/i, lines: [] };
+      multi = { start: index, end: /^end\s*legend$/i, lines: [] };
     } else if (m = line2.match(/^title\s*:?\s*(.*)$/i)) {
       if (m[1].trim() === "")
-        multi = { end: /^end\s*title$/i, lines: [], emit: (b) => ast.title = text(b) };
+        multi = { start: index, end: /^end\s*title$/i, lines: [], emit: (b) => setTitle(b) };
       else
-        ast.title = text(m[1]);
+        setTitle(m[1]);
     } else if (m = line2.match(/^autonumber\b\s*(.*)$/i)) {
       const arg = m[1].trim().toLowerCase();
       if (arg === "stop")
@@ -28388,7 +28395,17 @@ function parsePlantUmlSequence(source) {
       }
     } else if (m = line2.match(MULTILINE_PARTICIPANT)) {
       const id = declareFrom(m[1], m[2]);
-      multi = { end: /^\]$/, lines: [], emit: (b) => id !== void 0 && declare(id, text(multilineName(b))) };
+      multi = {
+        start: index,
+        end: /^\]$/,
+        lines: [],
+        emit: (b) => {
+          const label = text(multilineName(b));
+          if (id === void 0 || !declare(id, label))
+            return;
+          origins.set(find(id), { start: index, end: lineAt });
+        }
+      };
     } else if (m = line2.match(PARTICIPANT_KINDS)) {
       declareFrom(m[1], m[2]);
     } else if (m = line2.match(/^create\s+(.+)$/i)) {
@@ -28424,6 +28441,7 @@ function parsePlantUmlSequence(source) {
     } else if (m = line2.match(/^[hr]?note\s+(.+)$/i)) {
       const spec = m[1].replace(/\s+#\S+$/, "").trim();
       multi = {
+        start: index,
         end: /^end\s*[hr]?note$/i,
         lines: [],
         emit: (b) => {
@@ -28435,7 +28453,7 @@ function parsePlantUmlSequence(source) {
       noteOver(m[1].split(",").map(unquote6), `ref: ${m[2].trim()}`);
     } else if (m = line2.match(/^ref\s+over\s+(.+)$/i)) {
       const actors = m[1].split(",").map(unquote6);
-      multi = { end: /^end\s*ref$/i, lines: [], emit: (b) => noteOver(actors, `ref: ${b}`) };
+      multi = { start: index, end: /^end\s*ref$/i, lines: [], emit: (b) => noteOver(actors, `ref: ${b}`) };
     } else if (m = line2.match(/^==+\s*(.*?)\s*==+$/)) {
       noteAcross(m[1]);
     } else if (/^\.\.\./.test(line2) || /^\|\|\d*\|*$/.test(line2)) {
@@ -28443,8 +28461,10 @@ function parsePlantUmlSequence(source) {
       const header = m[1].trim();
       const colour2 = /(?:^|\s)#(\w+)\s*$/.exec(header);
       const fill = colour2 ? parseHexColor(colour2[1]) : null;
-      openBox = { label: text(unquote6(colour2 ? header.slice(0, colour2.index) : header)), ...fill ? { color: fill } : {}, participants: [] };
-      (ast.boxes ??= []).push(openBox);
+      const box3 = { label: text(unquote6(colour2 ? header.slice(0, colour2.index) : header)), ...fill ? { color: fill } : {}, participants: [] };
+      openBox = box3;
+      origins.set(box3, { start: index, end: index });
+      (ast.boxes ??= []).push(box3);
       stack.push("box");
     } else if (/^end\s*box$/i.test(line2)) {
       if (stack[stack.length - 1] === "box") {
@@ -28536,9 +28556,10 @@ function parsePlantUmlSequence(source) {
       return [item];
     if (first === void 0 || last === void 0)
       return [];
-    return [{ ...item, actors: first === last ? [first] : [first, last] }];
+    item.actors = first === last ? [first] : [first, last];
+    return [item];
   });
-  return { ast, warnings };
+  return { ast, warnings, origins };
 }
 
 // packages/core/dist/diagrams/plantuml/class-parser.js
@@ -28619,6 +28640,9 @@ function parsePlantUmlClass(source) {
   const warnings = [];
   const warned = /* @__PURE__ */ new Set();
   const ast = { direction: "TD", classes: [], relationships: [] };
+  const origins = /* @__PURE__ */ new Map();
+  const named = new NamedOrigins(origins);
+  let lineAt = 0;
   const warnOnce = (key, message) => {
     if (warned.has(key))
       return;
@@ -28626,11 +28650,13 @@ function parsePlantUmlClass(source) {
     warnings.push(message);
   };
   const find = (id) => ast.classes.find((c) => c.id === id);
-  const ensure = (id, label) => {
+  const ensure = (id, label, declared = false) => {
+    const as = label !== void 0 ? "label" : declared ? "declaration" : "mention";
     const existing = find(id);
     if (existing) {
       if (label !== void 0)
         existing.label = label;
+      named.add(existing, lineAt, as);
       return existing;
     }
     if (ast.classes.length >= MAX_CLASSES) {
@@ -28639,6 +28665,7 @@ function parsePlantUmlClass(source) {
     }
     const box3 = { id, label: label ?? id, attributes: [], methods: [] };
     ast.classes.push(box3);
+    named.add(box3, lineAt, as);
     return box3;
   };
   const relate = (from, to, type, markerEnd, label, cardinalities = {}) => {
@@ -28646,7 +28673,9 @@ function parsePlantUmlClass(source) {
       return warnOnce("relations", `Class diagram limited to ${MAX_RELATIONS} relations; the rest were ignored.`);
     if (!ensure(from) || !ensure(to))
       return;
-    ast.relationships.push({ from, to, type, markerEnd, ...label ? { label } : {}, ...cardinalities });
+    const relation = { from, to, type, markerEnd, ...label ? { label } : {}, ...cardinalities };
+    ast.relationships.push(relation);
+    origins.set(relation, { start: lineAt, end: lineAt });
   };
   const objects = /* @__PURE__ */ new Set();
   const maps = /* @__PURE__ */ new Set();
@@ -28663,6 +28692,7 @@ function parsePlantUmlClass(source) {
       line2 = line2.slice(1).trim();
     }
     const member2 = visibility ? { visibility, text: line2 } : { text: line2 };
+    origins.set(member2, { start: lineAt, end: lineAt });
     if (/\(/.test(line2) && !objects.has(box3))
       box3.methods.push(member2);
     else
@@ -28675,7 +28705,9 @@ function parsePlantUmlClass(source) {
     const [, key = "", arrow2, value = ""] = entry;
     if (box3.attributes.length >= MAX_MEMBERS)
       return warnOnce("members", `Classes limited to ${MAX_MEMBERS} members each; the rest were ignored.`);
-    box3.attributes.push({ text: plain(arrow2 || value === "" ? key : `${key} => ${value}`) });
+    const member2 = { text: plain(arrow2 || value === "" ? key : `${key} => ${value}`) };
+    box3.attributes.push(member2);
+    origins.set(member2, { start: lineAt, end: lineAt });
     if (arrow2 && value !== "")
       relate(box3.id, endOf(unquote7(value)), "composition", "from", key);
   };
@@ -28712,7 +28744,8 @@ function parsePlantUmlClass(source) {
   let multi;
   let inBlockComment = false;
   const noteIds = /* @__PURE__ */ new Set();
-  for (const rawLine of source.split(/\r?\n/)) {
+  for (const [index, rawLine] of source.split(/\r?\n/).entries()) {
+    lineAt = index;
     let line2 = rawLine.trim().slice(0, MAX_LINE5);
     if (inBlockComment) {
       if (line2.includes("'/"))
@@ -28792,9 +28825,9 @@ function parsePlantUmlClass(source) {
       multi = /^end\s*legend$/i;
     } else if (/^[hr]?note\b/i.test(line2)) {
       warnOnce("note", "Notes are not drawn in class diagrams.");
-      const named = /\bas\s+(\S+)$/i.exec(line2);
-      if (named)
-        noteIds.add(named[1]);
+      const named2 = /\bas\s+(\S+)$/i.exec(line2);
+      if (named2)
+        noteIds.add(named2[1]);
       if (!/(?<!:):(?!:)/.test(line2) && !/^[hr]?note\s+"[^"]*"/i.test(line2))
         multi = /^end\s*[hr]?note$/i;
     } else if (m = line2.match(/^(package|namespace|together|frame|folder|node|rectangle|cloud|database)\b.*\{$/i)) {
@@ -28821,7 +28854,7 @@ function parsePlantUmlClass(source) {
       const stereotypes = [...rest.matchAll(/<<(.*?)>>/g)].map((s) => s[1].replace(/^\s*\([^)]*\)\s*/, "").trim()).filter((s) => s.length > 0);
       rest = rest.replace(/<<.*?>>/g, "").replace(/(?:^|\s)\$[\w.]+/g, " ").replace(/##\[[^\]]*\][^\s{]*/g, "").replace(/#[^\s{]*/g, "").trim();
       const isObject = kind === "object" || kind === "map" || kind === "json";
-      const box3 = ensure(id, label === void 0 ? void 0 : plain(label));
+      const box3 = ensure(id, label === void 0 ? void 0 : plain(label), true);
       if (!box3)
         continue;
       if (isObject)
@@ -28894,7 +28927,7 @@ function parsePlantUmlClass(source) {
     warnings.push("A `json` block was never closed; its content is missing.");
   if (blocks.length > 0)
     warnings.push("One or more `{` blocks were never closed; closed automatically.");
-  return { ast, warnings };
+  return { ast, warnings, origins };
 }
 
 // packages/core/dist/diagrams/plantuml/er-parser.js
@@ -28920,6 +28953,9 @@ function parsePlantUmlEr(source) {
   const warnings = [];
   const warned = /* @__PURE__ */ new Set();
   const ast = { entities: [], relationships: [] };
+  const origins = /* @__PURE__ */ new Map();
+  const named = new NamedOrigins(origins);
+  let lineAt = 0;
   const warnOnce = (key, message) => {
     if (warned.has(key))
       return;
@@ -28938,6 +28974,7 @@ function parsePlantUmlEr(source) {
     const entity = { id, attributes: [] };
     ast.entities.push(entity);
     byId.set(id, entity);
+    named.add(entity, lineAt, "mention");
     return entity;
   };
   let open;
@@ -28945,7 +28982,8 @@ function parsePlantUmlEr(source) {
   let multi;
   let inBlockComment = false;
   let inSkinparam = false;
-  for (const rawLine of source.split(/\r?\n/)) {
+  for (const [index, rawLine] of source.split(/\r?\n/).entries()) {
+    lineAt = index;
     const line2 = rawLine.trim().slice(0, MAX_LINE6);
     if (inBlockComment) {
       if (line2.includes("'/"))
@@ -28984,6 +29022,7 @@ function parsePlantUmlEr(source) {
           attribute2.separatorBefore = true;
         separator = false;
         open.attributes.push(attribute2);
+        origins.set(attribute2, { start: index, end: index });
       }
       continue;
     }
@@ -29001,6 +29040,8 @@ function parsePlantUmlEr(source) {
       const entity = ensure(id);
       if (entity && label !== void 0)
         entity.label = shown(label);
+      if (entity)
+        named.add(entity, index, label !== void 0 ? "label" : "declaration");
       if (rest === "{") {
         open = entity ?? { id, attributes: [] };
         separator = false;
@@ -29020,14 +29061,16 @@ function parsePlantUmlEr(source) {
       if (!from || !to)
         continue;
       const label = shown((g.label ?? "").trim().replace(/^[<>]\s*|\s*[<>]$/g, ""));
-      ast.relationships.push({
+      const relation = {
         from: from.id,
         to: to.id,
         fromCardinality: CARDINALITY[g.l ?? "||"],
         toCardinality: CARDINALITY[g.r ?? "||"],
         identifying: !g.shaft.startsWith("."),
         ...label ? { label } : {}
-      });
+      };
+      ast.relationships.push(relation);
+      origins.set(relation, { start: index, end: index });
     } else if (/^left\s+to\s+right\s+direction$/i.test(line2)) {
       ast.direction = "LR";
     } else if (/^top\s+to\s+bottom\s+direction$/i.test(line2)) {
@@ -29060,7 +29103,7 @@ function parsePlantUmlEr(source) {
     warnings.push("A multi-line block (`note`, `legend`, `<style>`) was never closed; the rest was ignored.");
   if (open)
     warnings.push("An entity block was never closed; closed automatically.");
-  return { ast, warnings };
+  return { ast, warnings, origins };
 }
 
 // packages/core/dist/diagrams/plantuml/outline-parser.js
@@ -29289,6 +29332,9 @@ function parsePlantUmlState(source) {
     warned.add(key);
     warnings.push(message);
   };
+  const origins = /* @__PURE__ */ new Map();
+  const named = new NamedOrigins(origins);
+  let lineAt = 0;
   const states = /* @__PURE__ */ new Map();
   const transitions = [];
   const regions = [];
@@ -29314,6 +29360,7 @@ function parsePlantUmlState(source) {
     const parent = scope();
     const node3 = { id, label: id, kind, ...parent !== void 0 ? { parent } : {} };
     states.set(id, node3);
+    named.add(node3, lineAt, "mention");
     return node3;
   };
   const compositeBlock = () => {
@@ -29384,7 +29431,8 @@ function parsePlantUmlState(source) {
   let inBlockComment = false;
   const notes = [];
   let openNote;
-  const addNote2 = (note3) => {
+  let openNoteAt = 0;
+  const addNote2 = (note3, start) => {
     if (notes.length >= MAX_NOTES2) {
       warnOnce("notes", `State diagram limited to ${MAX_NOTES2} notes; the rest were ignored.`);
       return;
@@ -29394,9 +29442,11 @@ function parsePlantUmlState(source) {
       note3.lines = note3.lines.slice(0, MAX_NOTE_LINES);
     }
     notes.push(note3);
+    origins.set(note3, { start, end: lineAt });
   };
   const noteLines2 = (text2) => text2.split(/\\n/).map((l) => l.trim()).filter((l) => l !== "");
-  for (const rawLine of source.split(/\r?\n/)) {
+  for (const [index, rawLine] of source.split(/\r?\n/).entries()) {
+    lineAt = index;
     const line2 = rawLine.trim().slice(0, MAX_LINE8);
     if (inBlockComment) {
       if (line2.includes("'/"))
@@ -29405,7 +29455,7 @@ function parsePlantUmlState(source) {
     }
     if (openNote) {
       if (/^end\s*note$/i.test(line2)) {
-        addNote2(openNote);
+        addNote2(openNote, openNoteAt);
         openNote = void 0;
       } else if (openNote.lines.length <= MAX_NOTE_LINES) {
         openNote.lines.push(...noteLines2(line2));
@@ -29469,9 +29519,9 @@ function parsePlantUmlState(source) {
       if (target === void 0)
         continue;
       if (rest.startsWith(":"))
-        addNote2({ lines: noteLines2(rest.slice(1)), for: target, side });
+        addNote2({ lines: noteLines2(rest.slice(1)), for: target, side }, index);
       else if (rest === "")
-        openNote = { lines: [], for: target, side };
+        [openNote, openNoteAt] = [{ lines: [], for: target, side }, index];
       else
         warnings.push(`Unsupported part of a note ignored: ${line2}`);
     } else if (/^[hr]?note\b/i.test(line2)) {
@@ -29510,6 +29560,7 @@ function parsePlantUmlState(source) {
         node3.kind = kind;
       if (label !== void 0)
         node3.label = oneLine2(label);
+      named.add(node3, index, label !== void 0 ? "label" : "declaration");
       if (rest.startsWith(":")) {
         describe(node3, rest.slice(1));
       } else if (rest.startsWith("{")) {
@@ -29549,7 +29600,9 @@ function parsePlantUmlState(source) {
       if (from === void 0 || to === void 0)
         continue;
       const label = oneLine2(m.groups.label ?? "");
-      transitions.push(label === "" ? { from, to } : { from, to, label });
+      const transition = label === "" ? { from, to } : { from, to, label };
+      transitions.push(transition);
+      origins.set(transition, { start: index, end: index });
     } else if (m = line2.match(new RegExp(String.raw`^(${NAME5})\s*:\s*(.*)$`))) {
       const node3 = state(unquote9(m[1]));
       if (node3)
@@ -29560,7 +29613,7 @@ function parsePlantUmlState(source) {
   }
   if (openNote) {
     warnings.push(`A note for "${openNote.for}" was never closed with \`end note\`; it is kept up to the end of the diagram.`);
-    addNote2(openNote);
+    addNote2(openNote, openNoteAt);
   }
   if (multi)
     warnings.push("A multi-line block (`note`, `legend`, `<style>`) was never closed; the rest was ignored.");
@@ -29575,7 +29628,8 @@ function parsePlantUmlState(source) {
   }
   return {
     ast: { direction, states: [...states.values()], transitions, ...regions.length > 0 ? { regions } : {}, ...notes.length > 0 ? { notes } : {} },
-    warnings
+    warnings,
+    origins
   };
 }
 
@@ -30057,6 +30111,33 @@ function toAst(direction, elements, frames, links, warnOnce) {
     edges.push(text2 === "" ? { from, to, type, label: null, labelRuns: null } : { from, to, type, label: text2, labelRuns: runs });
   }
   return { direction, nodes, edges, subgraphs };
+}
+
+// packages/core/dist/translator/unsupported-diagram-note.js
+function buildUnsupportedDiagramTypeNoteXml(info) {
+  const message = escapeXml(`${info.label} diagrams are not yet supported by md2nativedocx \u2014 this diagram was not converted.`);
+  return buildNoteParagraph(message);
+}
+function buildDiagramTooLargeNoteXml(error) {
+  const message = escapeXml(`This diagram was not converted: ${error.message}.`);
+  return buildNoteParagraph(message);
+}
+function buildNoteParagraph(escapedMessage) {
+  return [
+    '<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">',
+    "  <w:pPr>",
+    '    <w:spacing w:before="0" w:after="120"/>',
+    "  </w:pPr>",
+    "  <w:r>",
+    "    <w:rPr>",
+    "      <w:i/>",
+    '      <w:color w:val="808080"/>',
+    '      <w:sz w:val="18"/>',
+    "    </w:rPr>",
+    `    <w:t xml:space="preserve">${escapedMessage}</w:t>`,
+    "  </w:r>",
+    "</w:p>"
+  ].join("\n");
 }
 
 // packages/core/dist/diagrams/flowchart-source.js
@@ -32906,8 +32987,8 @@ function stateCell(node3) {
       const box3 = ["rounded=1", "whiteSpace=wrap", "html=1"];
       const description = node3.description ?? [];
       if (description.length === 0)
-        return { html: linesHtml(lines(node3.label)), style: style3(...box3, ...lookKeys(node3, false)) };
-      const name = node3.bold ?? true ? `<b>${linesHtml(lines(node3.label))}</b>` : linesHtml(lines(node3.label));
+        return { html: linesHtml(lines2(node3.label)), style: style3(...box3, ...lookKeys(node3, false)) };
+      const name = node3.bold ?? true ? `<b>${linesHtml(lines2(node3.label))}</b>` : linesHtml(lines2(node3.label));
       return { html: `${name}<br>${linesHtml(description)}`, style: style3(...box3, ...lookKeys({ ...node3, bold: false }, false)) };
     }
   }
@@ -32988,7 +33069,7 @@ function translateStateDiagramToDrawio(chart, limits = {}) {
     if (!frame2)
       continue;
     const [parent, box3] = place2(frame2, holders(node3.id)[0]);
-    const { html, style: style3 } = nesting.isComposite(node3.id) ? { html: linesHtml(lines(node3.label)), style: compositeStyle(node3) } : stateCell(node3);
+    const { html, style: style3 } = nesting.isComposite(node3.id) ? { html: linesHtml(lines2(node3.label)), style: compositeStyle(node3) } : stateCell(node3);
     cells.push(vertex(cellIds.get(node3.id), parent, html, style3, box3));
   }
   placed.dividers.forEach((d, i) => {
@@ -33004,7 +33085,7 @@ function translateStateDiagramToDrawio(chart, limits = {}) {
     const container = holders(t.to).find((id) => around.has(id));
     const from = frames.get(t.from);
     const spot = labelSpot(route, from);
-    cells.push(edge3(`t${i + 1}`, parentOf(container), t.label ? linesHtml(lines(t.label)) : "", transitionStyle(route, from, frames.get(t.to)), cellIds.get(t.from), cellIds.get(t.to), route.path.slice(1, -1).map((p) => relative(p, container)), spot?.at, spot?.offset));
+    cells.push(edge3(`t${i + 1}`, parentOf(container), t.label ? linesHtml(lines2(t.label)) : "", transitionStyle(route, from, frames.get(t.to)), cellIds.get(t.from), cellIds.get(t.to), route.path.slice(1, -1).map((p) => relative(p, container)), spot?.at, spot?.offset));
   }
   for (const [i, frame2] of placed.notes) {
     const note3 = chart.notes[i];
