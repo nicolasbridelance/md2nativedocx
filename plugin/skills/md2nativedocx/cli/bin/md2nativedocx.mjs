@@ -476,15 +476,15 @@ var require_utils = __commonJS({
     };
     var MAX_WRITE = 1073741824;
     Utils.prototype.writeContent = function(fd, content2) {
-      let written = 0;
-      while (written < content2.length) {
-        written += this.fs.writeSync(fd, content2, written, Math.min(content2.length - written, MAX_WRITE), written);
+      let written2 = 0;
+      while (written2 < content2.length) {
+        written2 += this.fs.writeSync(fd, content2, written2, Math.min(content2.length - written2, MAX_WRITE), written2);
       }
     };
     Utils.prototype.writeContentAsync = function(fd, content2, callback) {
-      const write = (written) => {
-        if (!(written < content2.length)) return callback();
-        this.fs.write(fd, content2, written, Math.min(content2.length - written, MAX_WRITE), written, (err, count) => err ? callback(err) : write(written + count));
+      const write = (written2) => {
+        if (!(written2 < content2.length)) return callback();
+        this.fs.write(fd, content2, written2, Math.min(content2.length - written2, MAX_WRITE), written2, (err, count) => err ? callback(err) : write(written2 + count));
       };
       write(0);
     };
@@ -1399,12 +1399,12 @@ var require_deflater = __commonJS({
             total += data.length;
           });
           tmp.on("end", function() {
-            var buf = Buffer.alloc(total), written = 0;
+            var buf = Buffer.alloc(total), written2 = 0;
             buf.fill(0);
             for (var i = 0; i < parts2.length; i++) {
               var part = parts2[i];
-              part.copy(buf, written);
-              written += part.length;
+              part.copy(buf, written2);
+              written2 += part.length;
             }
             callback && callback(buf);
           });
@@ -1451,12 +1451,12 @@ var require_inflater = __commonJS({
           tmp.on("end", function() {
             if (done) return;
             done = true;
-            var buf = Buffer.alloc(total), written = 0;
+            var buf = Buffer.alloc(total), written2 = 0;
             buf.fill(0);
             for (var i = 0; i < parts2.length; i++) {
               var part = parts2[i];
-              part.copy(buf, written);
-              written += part.length;
+              part.copy(buf, written2);
+              written2 += part.length;
             }
             callback && callback(buf);
           });
@@ -3821,6 +3821,16 @@ function patchSettings(settingsXml, { toc } = {}) {
 function withoutProofState(settingsXml) {
   return settingsXml.replace(/<w:proofState\b[^>]*?(?:\/>|>\s*<\/w:proofState>)/g, "");
 }
+function withCurrentWordMode(settingsXml) {
+  if (/w:name="compatibilityMode"/.test(settingsXml)) return settingsXml;
+  const setting = '<w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15" />';
+  if (settingsXml.includes("</w:compat>")) return settingsXml.replace("</w:compat>", () => `${setting}</w:compat>`);
+  const element = `<w:compat>${setting}</w:compat>`;
+  if (/<w:compat\s*\/>/.test(settingsXml)) return settingsXml.replace(/<w:compat\s*\/>/, () => element);
+  const next = SETTINGS_AFTER_COMPAT.exec(settingsXml);
+  if (next) return settingsXml.slice(0, next.index) + element + settingsXml.slice(next.index);
+  return settingsXml.replace(/<\/w:settings>/, () => `${element}</w:settings>`);
+}
 function hasTableOfFigures(documentXml) {
   return /<w:instrText[^>]*>\s*TOC\b[^<]*\\c\s/.test(documentXml);
 }
@@ -3836,7 +3846,9 @@ function postProcessPackage(pkg, { toc = false, emojiFont = true } = {}) {
     changed = true;
   }
   const originalSettings = pkg.readText("word/settings.xml");
-  const patchedSettings = patchSettings(withoutProofState(originalSettings), { toc: toc || hasTableOfFigures(patchedDocument) });
+  const patchedSettings = patchSettings(withCurrentWordMode(withoutProofState(originalSettings)), {
+    toc: toc || hasTableOfFigures(patchedDocument)
+  });
   if (patchedSettings !== originalSettings) {
     pkg.write("word/settings.xml", patchedSettings);
     changed = true;
@@ -3945,7 +3957,7 @@ function injectSmartArtIntoPackage(pkg, parts2, where = "the rendered parts") {
   }
   return true;
 }
-var EXTENDED_NS, IGNORABLE, ID_DEFINING_ELEMENTS, ID_REFERENCING_ELEMENTS, EXTENDED_PICTOGRAPHIC_RE, REGIONAL_INDICATOR_CLUSTER_RE, REGIONAL_INDICATOR_ANYWHERE_RE, EMOJI_FONT, GRAPHEME_SEGMENTER, VARIATION_SELECTOR_16, EMOJI_RUN_RE, TITLE_BLOCK_STYLES, TITLE_PAGE_BREAK, SECTPR_INNER, SECTPR_ONLY_PARA, BOOKMARK_GAP, BEFORE_PAGE_SIZE, HEADER_FOOTER_REFERENCE, AFTER_TITLE_PAGE, SETTINGS_AFTER_UPDATE_FIELDS, SMARTART_PLACEHOLDER_RE, SMARTART_RELTYPE, SMARTART_CONTENTTYPE, SMARTART_PART_STEM, SMARTART_SOURCE_FIELD, SMARTART_DRAWING_RELTYPE, SMARTART_DRAWING_CONTENTTYPE;
+var EXTENDED_NS, IGNORABLE, ID_DEFINING_ELEMENTS, ID_REFERENCING_ELEMENTS, EXTENDED_PICTOGRAPHIC_RE, REGIONAL_INDICATOR_CLUSTER_RE, REGIONAL_INDICATOR_ANYWHERE_RE, EMOJI_FONT, GRAPHEME_SEGMENTER, VARIATION_SELECTOR_16, EMOJI_RUN_RE, TITLE_BLOCK_STYLES, TITLE_PAGE_BREAK, SECTPR_INNER, SECTPR_ONLY_PARA, BOOKMARK_GAP, BEFORE_PAGE_SIZE, HEADER_FOOTER_REFERENCE, AFTER_TITLE_PAGE, SETTINGS_AFTER_COMPAT, SETTINGS_AFTER_UPDATE_FIELDS, SMARTART_PLACEHOLDER_RE, SMARTART_RELTYPE, SMARTART_CONTENTTYPE, SMARTART_PART_STEM, SMARTART_SOURCE_FIELD, SMARTART_DRAWING_RELTYPE, SMARTART_DRAWING_CONTENTTYPE;
 var init_postprocess = __esm({
   "packages/cli/src/postprocess.mjs"() {
     init_placeholderIds();
@@ -3975,6 +3987,9 @@ var init_postprocess = __esm({
     BEFORE_PAGE_SIZE = /<w:(footnotePr|endnotePr)\b[^>]*\/>|<w:(footnotePr|endnotePr)\b[^>]*>[\s\S]*?<\/w:\2>|<w:type\b[^>]*\/>/g;
     HEADER_FOOTER_REFERENCE = /<w:(?:header|footer)Reference\b[^>]*\/>/g;
     AFTER_TITLE_PAGE = /<w:(?:textDirection|bidi|rtlGutter|docGrid|printerSettings|sectPrChange)\b/;
+    SETTINGS_AFTER_COMPAT = new RegExp(
+      "<(?:w:(?:docVars|rsids|attachedSchema|themeFontLang|clrSchemeMapping|doNotIncludeSubdocsInStats|doNotAutoCompressPictures|forceUpgrade|captions|readModeInkLockDown|smartTagType|shapeDefaults|doNotEmbedSmartTags|decimalSymbol|listSeparator)|m:mathPr|sl:schemaLibrary)[\\s/>]"
+    );
     SETTINGS_AFTER_UPDATE_FIELDS = new RegExp(
       "<(?:w:(?:hdrShapeDefaults|footnotePr|endnotePr|compat|docVars|rsids|attachedSchema|themeFontLang|clrSchemeMapping|doNotIncludeSubdocsInStats|doNotAutoCompressPictures|forceUpgrade|captions|readModeInkLockDown|smartTagType|shapeDefaults|doNotEmbedSmartTags|decimalSymbol|listSeparator)|m:mathPr|sl:schemaLibrary)[\\s/>]"
     );
@@ -4354,18 +4369,18 @@ var init_docxFiles = __esm({
 function markConstructs(text2) {
   let out = "";
   let from = 0;
-  CONSTRUCT.lastIndex = 0;
-  for (let m = CONSTRUCT.exec(text2); m !== null; m = CONSTRUCT.exec(text2)) {
+  const construct = new RegExp(CONSTRUCT);
+  for (let m = construct.exec(text2); m !== null; m = construct.exec(text2)) {
     if (BLANK_LINE.test(m[0])) {
-      CONSTRUCT.lastIndex = m.index + 1;
+      construct.lastIndex = m.index + 1;
       continue;
     }
     let marked;
-    if (m[1] !== void 0) marked = `${mark("{++")}${m[1]}${mark("++}")}`;
-    else if (m[2] !== void 0) marked = `${mark("{--")}${m[2]}${mark("--}")}`;
+    if (m[1] !== void 0) marked = `${mark("{++")}${markConstructs(m[1])}${mark("++}")}`;
+    else if (m[2] !== void 0) marked = `${mark("{--")}${markConstructs(m[2])}${mark("--}")}`;
     else if (m[3] !== void 0) marked = `${mark("{~~")}${m[3]}${mark("~>")}${m[4]}${mark("~~}")}`;
     else if (m[5] !== void 0) marked = `${mark("{>>")}${m[5]}${mark("<<}")}`;
-    else marked = `${mark("{==")}${m[6]}${mark("==}")}`;
+    else marked = `${mark("{==")}${markConstructs(m[6])}${mark("==}")}`;
     out += text2.slice(from, m.index) + marked;
     from = m.index + m[0].length;
   }
@@ -4773,8 +4788,8 @@ function headerFooterParts(plan, textWidthTwips) {
   const parts2 = [];
   const part = (kind, body2) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:${kind === "header" ? "hdr" : "ftr"} ${W_NS}>${body2}</w:${kind === "header" ? "hdr" : "ftr"}>`;
   if (plan.header) {
-    const { left, middle, right } = plan.header;
-    const runs = { left: textRun(left, plan.rtl), middle: textRun(middle, plan.rtl), right: textRun(right, plan.rtl) };
+    const { left, middle: middle2, right } = plan.header;
+    const runs = { left: textRun(left, plan.rtl), middle: textRun(middle2, plan.rtl), right: textRun(right, plan.rtl) };
     parts2.push({ name: "word/header1.xml", kind: "header", type: "default", xml: part("header", lineParagraph("Header", runs, textWidthTwips, plan.rtl)) });
   }
   if (plan.footer || plan.number) {
@@ -5853,18 +5868,18 @@ function protectEntities(text2, options, found) {
   let readHtml = false;
   const byWritten = /* @__PURE__ */ new Map();
   let next = 57344;
-  const hold = (written, decoded2) => {
-    if (decoded2 === written)
-      return written;
-    let placeholder = byWritten.get(written);
+  const hold = (written2, decoded2) => {
+    if (decoded2 === written2)
+      return written2;
+    let placeholder = byWritten.get(written2);
     if (placeholder === void 0) {
       while (next <= 63743 && text2.includes(String.fromCharCode(next)))
         next++;
       if (next > 63743)
-        return written;
+        return written2;
       placeholder = String.fromCharCode(next++);
-      byWritten.set(written, placeholder);
-      found.set(placeholder, { written, decoded: decoded2 });
+      byWritten.set(written2, placeholder);
+      found.set(placeholder, { written: written2, decoded: decoded2 });
     }
     return placeholder;
   };
@@ -21477,6 +21492,61 @@ var init_internals = __esm({
   }
 });
 
+// packages/cli/src/merge/element-add.mjs
+function endAt(id, shapes2, nameOf3, boxes) {
+  const met = id ? shapes2.filter((s) => s.id === id) : [];
+  if (met.length !== 1) return null;
+  if (boxes.includes(met[0])) return { box: (
+    /** @type {string} */
+    id
+  ) };
+  const name = nameOf3(met[0].name);
+  if (name) return IN_BOX.has(name.role) ? { key: name.key } : null;
+  const frame2 = met[0].box;
+  const keys = new Set(shapes2.flatMap((s) => {
+    const inside = nameOf3(s.name);
+    return inside && IN_BOX.has(inside.role) && frame2 && s.box && holds(frame2, s.box) ? [inside.key] : [];
+  }));
+  return keys.size === 1 ? { key: [...keys][0] } : null;
+}
+function attachedLines(shapes2, nameOf3, boxes) {
+  return shapes2.flatMap((shape2) => {
+    if (!shape2.line || nameOf3(shape2.name)) return [];
+    const [from, to] = [endAt(shape2.from, shapes2, nameOf3, boxes), endAt(shape2.to, shapes2, nameOf3, boxes)];
+    if (!from || !to) return [];
+    return [{ shape: shape2, from, to, start: shape2.start === true, end: shape2.end === true, dashed: shape2.dashed === true }];
+  });
+}
+function arrowStatement(type, from, to, { start, end, dashed }) {
+  if (type === "er" || !PLAIN_ID.test(from) || !PLAIN_ID.test(to)) return null;
+  const [a, b] = start && !end ? [to, from] : [from, to];
+  if (type === "state") return start === end ? null : `${a} --> ${b}`;
+  const body2 = dashed ? ".." : "--";
+  return `${a} ${start && end ? "<" : ""}${body2}${start || end ? ">" : ""} ${b}`;
+}
+function appended(source, statement) {
+  const lines5 = source.trimEnd().split("\n");
+  const close = /^\s*@end/.test(lines5[lines5.length - 1]) ? lines5.pop() : void 0;
+  const top = lines5.slice(1).find((l) => l.trim() && !/^\s*(?:%%|'|@start|---)/.test(l));
+  const indent = /^[ \t]*/.exec(top ?? (close === void 0 ? "  " : ""))?.[0] ?? "";
+  const tail = source.slice(source.trimEnd().length);
+  return [...lines5, indent + statement, ...close === void 0 ? [] : [close]].join("\n") + tail;
+}
+var BOX_ROLE, IN_BOX, PLAIN_ID, holds, boxStatement, bareStatement;
+var init_element_add = __esm({
+  "packages/cli/src/merge/element-add.mjs"() {
+    BOX_ROLE = Object.freeze({ class: "class", state: "state", er: "entity" });
+    IN_BOX = /* @__PURE__ */ new Set(["class", "annotation", "attributes", "methods", "state", "description", "entity"]);
+    PLAIN_ID = /^[\p{L}_][\p{L}\p{N}_]*$/u;
+    holds = (outer, inner) => {
+      const [x, y] = [inner.x + inner.w / 2 - outer.x, inner.y + inner.h / 2 - outer.y];
+      return x >= 0 && y >= 0 && x <= outer.w && y <= outer.h;
+    };
+    boxStatement = (type, id, plantUml) => type === "state" ? `state "${id}" as ${id}` : type === "er" && !plantUml ? id : `${BOX_ROLE[type]} ${id}`;
+    bareStatement = (type, id, plantUml) => type === "sequence" ? `participant ${id}` : type === "state" ? `state ${id}` : boxStatement(type, id, plantUml);
+  }
+});
+
 // packages/cli/src/merge/element-scan.mjs
 function elementType(source) {
   const body2 = source.replace(/^\s*---[ \t]*\n[\s\S]*?\n[ \t]*---[ \t]*(?=\n)/, "");
@@ -21531,7 +21601,10 @@ function textsOf(parsed2) {
       put(c.id, "methods", members(c.methods));
     }
     for (const n2 of ast.namespaces ?? []) put(n2.id, "namespace", n2.label);
-    (ast.notes ?? []).forEach((n2, i) => put(i + 1, "note", n2.text));
+    (ast.notes ?? []).forEach((n2, i) => {
+      put(i + 1, "note", n2.text);
+      put(i + 1, "note line", n2.for);
+    });
     (ast.interfaces ?? []).forEach((n2, i) => put(i + 1, "interface", n2.label));
     ast.relationships.forEach((r, i) => {
       put(i + 1, "relation", `${r.from} ${r.type} ${r.markerEnd} ${r.to}`);
@@ -21541,18 +21614,21 @@ function textsOf(parsed2) {
     });
   } else if (parsed2.type === "state") {
     const { ast } = parsed2;
+    const regions = new Map((ast.regions ?? []).map((r, i, all) => [r.id, `${r.parent}/${all.slice(0, i + 1).filter((o) => o.parent === r.parent).length}`]));
+    const block2 = (id) => id === void 0 ? "" : regions.get(id) ?? id;
+    const pseudo = new Map(ast.states.filter((s) => s.kind === "start" || s.kind === "end").map((s) => [s.id, `[*]${s.kind}:${block2(s.parent)}`]));
     for (const s of ast.states) {
       if (s.kind !== "normal") continue;
       put(s.id, "state", s.label);
       put(s.id, "description", s.description?.join("\n"));
-      if (s.parent !== void 0) texts.set(`${s.id} is in`, s.parent);
+      if (s.parent !== void 0) texts.set(`${s.id} is in`, block2(s.parent));
     }
     (ast.notes ?? []).forEach((n2, i) => {
       put(i + 1, "note", n2.lines.join("\n"));
       put(i + 1, "note line", `${n2.side} ${n2.for}`);
     });
     ast.transitions.forEach((t, i) => {
-      put(i + 1, "transition", `${t.from} ${t.to}`);
+      put(i + 1, "transition", `${pseudo.get(t.from) ?? t.from} ${pseudo.get(t.to) ?? t.to}`);
       put(i + 1, "transition label", t.label);
     });
   } else {
@@ -21568,6 +21644,25 @@ function textsOf(parsed2) {
     });
   }
   return texts;
+}
+function boxesOf(scan, role) {
+  const own = (id, part) => {
+    const name = `${id.replace(/\s+/g, " ").trim()}: ${role}`;
+    scan.boxes.set(name, [...scan.boxes.get(name) ?? [], part]);
+  };
+  const listed = (s) => {
+    const m = /^(\w+\s+"?)([^\s",]+(?:\s*,\s*[^\s",]+)*)(?="?\s)/.exec(s.text);
+    if (!m) return;
+    const names = m[2].split(",");
+    let from = s.start + m[1].length;
+    names.forEach((name, i) => {
+      const end = from + name.length;
+      if (names.length === 1) own(name, { start: s.start, end: s.end });
+      else own(name, i < names.length - 1 ? { start: from, end: end + 1, text: "" } : { start: from - 1, end, text: "" });
+      from = end + 1;
+    });
+  };
+  return { own: (id, start, end) => own(id, { start, end }), listed };
 }
 function statementsOf(source, { brackets, quotes, comments }) {
   const found = [];
@@ -21611,7 +21706,7 @@ function statementsOf(source, { brackets, quotes, comments }) {
   }
   return found;
 }
-function appended(source, indent, line2) {
+function appended2(source, indent, line2) {
   const at2 = source.trimEnd().length;
   return { start: at2, end: at2, text: `
 ${indent}${line2}` };
@@ -21628,9 +21723,11 @@ function afterColon(s, from = 0) {
   return { start: s.start + colon + 1 + lead, end: s.end };
 }
 function scanSequence(source) {
-  const scan = { places: /* @__PURE__ */ new Map(), lines: /* @__PURE__ */ new Map(), statements: /* @__PURE__ */ new Map() };
+  const scan = { places: /* @__PURE__ */ new Map(), lines: /* @__PURE__ */ new Map(), statements: /* @__PURE__ */ new Map(), boxes: /* @__PURE__ */ new Map() };
   const seen = /* @__PURE__ */ new Set();
   const stack = [];
+  const items = [];
+  scan.items = items;
   const dividers = /* @__PURE__ */ new Map();
   let [messages, notes, blocks, boxes] = [0, 0, 0, 0];
   let boxLabel;
@@ -21682,14 +21779,18 @@ ${indent}` };
     if (m = /^(?:participant|actor)\s+(.+)$/.exec(text2)) declare(s, m[1]);
     else if (m = /^(create|destroy)\s+(?:(?:participant|actor)\s+)?(.+)$/.exec(text2)) {
       afterLife = true;
+      items.push(s);
       if (m[1] === "create") declare(s, m[2]);
     } else if (m = /^title\s*:?\s*(.*)$/.exec(text2)) {
       const start = s.end - m[1].length;
       scan.places.set("1: title", at({ start, end: s.end }, bare));
     } else if (/^(?:accTitle|accDescr|autonumber|links?|properties|details)\b/.test(text2)) continue;
-    else if (m = /^(?:activate|deactivate)\s+(.+)$/.exec(text2)) mention(s, [m[1].trim()]);
-    else if (m = /^note\s+(?:left of|right of|over)\s+([^:]+):/i.exec(text2)) {
+    else if (m = /^(?:activate|deactivate)\s+(.+)$/.exec(text2)) {
+      items.push(s);
+      mention(s, [m[1].trim()]);
+    } else if (m = /^note\s+(?:left of|right of|over)\s+([^:]+):/i.exec(text2)) {
       mention(s, m[1].split(",").map((a) => a.trim()).filter(Boolean));
+      items.push(s);
       const name = `${++notes}: note`;
       scan.places.set(name, at(
         /** @type {Span} */
@@ -21704,11 +21805,15 @@ ${indent}` };
       boxLabel = void 0;
       if (title) boxLabel = { write: (t) => boxTitle(source, s, title, t) };
     } else if (text2 === "end") {
-      if (stack.pop() === "box") inEmptyBox = false;
+      const closed = stack.pop();
+      if (closed === "box") inEmptyBox = false;
+      else if (closed !== void 0) items.push(s);
     } else if ((m = /^(loop|alt|opt|par|critical|break|rect)\b\s*(.*)$/.exec(text2)) && !ARROW6.test(head)) {
       stack.push(++blocks);
+      items.push(s);
       if (m[2]) scan.places.set(`${blocks}: block`, at({ start: s.end - m[2].length, end: s.end }, bare));
     } else if ((m = /^(?:else|and|option)\b\s*(.*)$/.exec(text2)) && typeof stack[stack.length - 1] === "number") {
+      items.push(s);
       const index = (
         /** @type {number} */
         stack[stack.length - 1]
@@ -21723,11 +21828,12 @@ ${indent}` };
       if (!from || !to) continue;
       mention(s, [from, to]);
       messages++;
-      const said2 = (
+      items.push(s);
+      const said3 = (
         /** @type {Span} */
         afterColon(s)
       );
-      scan.places.set(`${messages}: message`, at(said2, bare, { ...said2, text: "" }));
+      scan.places.set(`${messages}: message`, at(said3, bare, { ...said3, text: "" }));
       if (!life && !/^[+-]/.test(right.replace(/^\(\)\s*/, ""))) scan.statements.set(`${messages}: message arrow`, s);
     }
   }
@@ -21742,7 +21848,8 @@ end`).ast.boxes?.[0];
   return { start: s.end - title.length + start, end: s.end, text: bare(text2) };
 }
 function scanClass(source) {
-  const scan = { places: /* @__PURE__ */ new Map(), lines: /* @__PURE__ */ new Map(), statements: /* @__PURE__ */ new Map() };
+  const scan = { places: /* @__PURE__ */ new Map(), lines: /* @__PURE__ */ new Map(), statements: /* @__PURE__ */ new Map(), boxes: /* @__PURE__ */ new Map() };
+  const { own, listed } = boxesOf(scan, "class");
   const statements2 = statementsOf(source, { brackets: true, quotes: true, comments: true });
   const first2 = statements2.find((s) => !/^classDiagram\b/.test(s.text));
   const indent = first2 ? indentAt(source, first2.start) : "  ";
@@ -21752,7 +21859,7 @@ function scanClass(source) {
     scan.places.set(`${c.id.replace(/\s+/g, " ")}: class`, {
       write: (text2) => {
         const spelt = quotedText(text2, false);
-        return spelt === null ? null : appended(source, indent, `class ${id}["${spelt}"]`);
+        return spelt === null ? null : appended2(source, indent, `class ${id}["${spelt}"]`);
       }
     });
   }
@@ -21767,9 +21874,13 @@ function scanClass(source) {
   for (const s of statements2) {
     const { text: text2 } = s;
     const top = stack[stack.length - 1];
-    if (/^classDiagram\b/i.test(text2) || /^(?:click|link|callback|direction)\s/i.test(text2) && !(top && "id" in top)) continue;
+    if (/^classDiagram\b/i.test(text2) || /^(?:click|link|callback|direction)\s/i.test(text2) && !(top && "id" in top)) {
+      if (/^(?:click|link|callback)\s/i.test(text2)) listed(s);
+      continue;
+    }
     if (text2 === "}") {
       stack.pop();
+      if (top && "id" in top) own(top.id, top.start, s.end);
       continue;
     }
     if (top && "id" in top) {
@@ -21792,7 +21903,8 @@ function scanClass(source) {
         const span = spanIn(s, m[4], afterId);
         scan.places.set(`${id}: annotation`, at({ start: span.start + 2, end: span.end - 2 }, annotationSource));
       }
-      if (m[5]) stack.push({ id });
+      if (m[5]) stack.push({ id, start: s.start });
+      else own(id, s.start, s.end);
       continue;
     }
     if (m = /^namespace\s+([\w.$-]+)\s*(?:\[\s*"([^"]*)"\s*\])?\s*\{$/i.exec(text2)) {
@@ -21815,6 +21927,10 @@ function scanClass(source) {
       scan.statements.set(name, s);
       continue;
     }
+    if (/^(?:style|cssClass)\s/i.test(text2)) {
+      listed(s);
+      continue;
+    }
     let colon = -1;
     for (let i = 0, quoted4 = false; i < text2.length && colon < 0; i++) {
       if (text2[i] === '"') quoted4 = !quoted4;
@@ -21822,11 +21938,11 @@ function scanClass(source) {
     }
     const head = (colon < 0 ? text2 : text2.slice(0, colon)).replace(/"[^"]*"|`[^`]*`/g, (q) => "q".repeat(q.length));
     const line2 = RELATION3.exec(head.slice(1));
-    if (line2 && !/^(?:style|classDef|cssClass)\s/i.test(text2)) {
+    if (line2 && !/^classDef\s/i.test(text2)) {
       relations++;
       scan.statements.set(`${relations}: relation`, s);
-      const said2 = colon < 0 ? null : afterColon(s, colon);
-      if (said2) scan.places.set(`${relations}: relation label`, at(said2, bare, { start: s.start + colon - (/\s*$/.exec(text2.slice(0, colon))?.[0].length ?? 0), end: s.end, text: "" }));
+      const said3 = colon < 0 ? null : afterColon(s, colon);
+      if (said3) scan.places.set(`${relations}: relation label`, at(said3, bare, { start: s.start + colon - (/\s*$/.exec(text2.slice(0, colon))?.[0].length ?? 0), end: s.end, text: "" }));
       for (const q of (colon < 0 ? text2 : text2.slice(0, colon)).matchAll(/\s*"([^"]*)"/g)) {
         const role = q.index < line2.index + 1 ? "relation start" : "relation end";
         const end = s.start + q.index + q[0].length;
@@ -21842,10 +21958,14 @@ function scanClass(source) {
     }
     if (m = new RegExp(`^<<([^>]*)>>\\s*(${CLASS_ID})$`).exec(text2)) {
       const name = `${unticked(m[2])}: annotation`;
+      own(unticked(m[2]), s.start, s.end);
       if (!scan.places.has(name)) scan.places.set(name, at({ start: s.start + 2, end: s.start + 2 + m[1].length }, annotationSource));
       continue;
     }
-    if (m = new RegExp(`^(${CLASS_ID})\\s*:\\s*(.+)$`).exec(text2)) member2(unticked(m[1]), { start: s.end - m[2].length, end: s.end }, m[2]);
+    if (m = new RegExp(`^(${CLASS_ID})\\s*:\\s*(.+)$`).exec(text2)) {
+      member2(unticked(m[1]), { start: s.end - m[2].length, end: s.end }, m[2]);
+      own(unticked(m[1]), s.start, s.end);
+    } else if (m = new RegExp(`^(${CLASS_ID}):::[\\w,-]+$`).exec(text2)) own(unticked(m[1]), s.start, s.end);
   }
   return scan;
 }
@@ -21855,12 +21975,14 @@ function memberSource(line2) {
   return escapeMermaid(paired.trim(), ";").replace(/%%/g, "#37;#37;");
 }
 function scanState(source) {
-  const scan = { places: /* @__PURE__ */ new Map(), lines: /* @__PURE__ */ new Map(), statements: /* @__PURE__ */ new Map() };
+  const scan = { places: /* @__PURE__ */ new Map(), lines: /* @__PURE__ */ new Map(), statements: /* @__PURE__ */ new Map(), boxes: /* @__PURE__ */ new Map() };
+  const { own, listed } = boxesOf(scan, "state");
+  const stack = [];
   const statements2 = statementsOf(source, { brackets: true, quotes: true, comments: true });
   const first2 = statements2.find((s) => !/^stateDiagram\b/.test(s.text));
   const indent = first2 ? indentAt(source, first2.start) : "  ";
   for (const s of parseStateDiagram(source).ast.states) {
-    if (s.kind === "normal") scan.places.set(`${s.id}: state`, { write: (text2) => appended(source, indent, `${s.id} : ${bare(text2)}`) });
+    if (s.kind === "normal") scan.places.set(`${s.id}: state`, { write: (text2) => appended2(source, indent, `${s.id} : ${bare(text2)}`) });
   }
   let [transitions, notes] = [0, 0];
   let open2;
@@ -21895,7 +22017,16 @@ ${pad}`)));
       }
       continue;
     }
+    if (/^(?:class|style|click)\s/i.test(text2)) listed(s);
     if (/^(?:stateDiagram|classDef|class|style|direction|accTitle|accDescr)\b/i.test(text2)) continue;
+    if (text2 === "}") {
+      const closed = stack.pop();
+      if (closed) own(closed.id, closed.start, s.end);
+      continue;
+    }
+    const named = /^state\s+(?:"[^"]*"\s+as\s+)?([^\s:{"]+)(?::::[\w-]+)?\s*(\{)?$/i.exec(text2);
+    if (named?.[2]) stack.push({ id: named[1], start: s.start });
+    else if (named) own(named[1], s.start, s.end);
     if (m = /^state\s+"([^"]*)"\s+as\s+(\S+?)\s*\{?\s*$/i.exec(text2)) {
       const start = s.start + text2.indexOf('"') + 1;
       scan.places.set(`${m[2]}: state`, at({ start, end: start + m[1].length }, (t) => quotedText(t, true)));
@@ -21911,19 +22042,21 @@ ${pad}`)));
       const colon = /(?<!:):(?!:)/.exec(text2.slice(arrow2));
       if (!colon) continue;
       const from = arrow2 + colon.index;
-      const said2 = (
+      const said3 = (
         /** @type {Span} */
         afterColon(s, from)
       );
-      scan.places.set(`${transitions}: transition label`, at(said2, bare, { start: s.start + from - (/\s*$/.exec(text2.slice(0, from))?.[0].length ?? 0), end: s.end, text: "" }));
+      scan.places.set(`${transitions}: transition label`, at(said3, bare, { start: s.start + from - (/\s*$/.exec(text2.slice(0, from))?.[0].length ?? 0), end: s.end, text: "" }));
     } else if (m = /^([^\s:]+)(?::::[\w-]+)?\s*:(?!:)\s*(.+)$/.exec(text2)) {
       scan.places.set(`${m[1]}: state`, at({ start: s.end - m[2].length, end: s.end }, bare));
-    }
+      own(m[1], s.start, s.end);
+    } else if (m = /^([^\s:{}]+)(?::::[\w-]+)?$/.exec(text2)) own(m[1], s.start, s.end);
   }
   return scan;
 }
 function scanEr(source) {
-  const scan = { places: /* @__PURE__ */ new Map(), lines: /* @__PURE__ */ new Map(), statements: /* @__PURE__ */ new Map() };
+  const scan = { places: /* @__PURE__ */ new Map(), lines: /* @__PURE__ */ new Map(), statements: /* @__PURE__ */ new Map(), boxes: /* @__PURE__ */ new Map() };
+  const { own, listed } = boxesOf(scan, "entity");
   const statements2 = statementsOf(source, { brackets: false, quotes: true, comments: true });
   const first2 = statements2.find((s) => !/^erDiagram\b/.test(s.text));
   const indent = first2 ? indentAt(source, first2.start) : "  ";
@@ -21934,16 +22067,18 @@ function scanEr(source) {
     scan.places.set(`${e.id.replace(/\s+/g, " ")}: entity`, {
       write: (text2) => {
         const spelt = inQuotes(text2);
-        return spelt === null ? null : appended(source, indent, `${name}[${spelt}]`);
+        return spelt === null ? null : appended2(source, indent, `${name}[${spelt}]`);
       }
     });
   }
   let relations = 0;
   let owner = "";
+  let ownerStart = 0;
   for (const s of statements2) {
     const { text: text2 } = s;
     let m;
     if (owner) {
+      if (text2.replace(/"[^"]*"/g, "").includes("}")) own(owner, ownerStart, s.end);
       if (/^\}/.test(text2)) owner = "";
       else {
         const name = `${owner}: attributes`;
@@ -21954,6 +22089,7 @@ function scanEr(source) {
       }
       continue;
     }
+    if (/^(?:class|style)\s/i.test(text2)) listed(s);
     if (/^(?:erDiagram|direction|classDef|class|style)\b/i.test(text2)) continue;
     if (m = /^subgraph\s+(.+)$/i.exec(text2)) {
       const title = /^(\S+|"[^"]+")\s*\[\s*("[^"]*"|[^\]"]*)\s*\]$/.exec(m[1]);
@@ -21970,12 +22106,12 @@ function scanEr(source) {
       scan.statements.set(`${relations}: relation`, s);
       const colon = /:(?!:)(?<!::)/.exec(text2.replace(/"[^"]*"/g, (q) => "q".repeat(q.length)));
       if (colon) {
-        const said2 = (
+        const said3 = (
           /** @type {Span} */
           afterColon(s, colon.index)
         );
-        const spell = (t) => /^[A-Za-z_][\w-]*$/.test(t) && source[said2.start] !== '"' ? t : quotedText(t, false) === null ? null : `"${quotedText(t, false)}"`;
-        scan.places.set(`${relations}: relation label`, at(said2, spell, { ...said2, text: '""' }));
+        const spell = (t) => /^[A-Za-z_][\w-]*$/.test(t) && source[said3.start] !== '"' ? t : quotedText(t, false) === null ? null : `"${quotedText(t, false)}"`;
+        scan.places.set(`${relations}: relation label`, at(said3, spell, { ...said3, text: '""' }));
       }
       const last = new RegExp(`(${ER_NAME})\\[([^\\]]*)\\](?::::[\\w,-]+)?\\s*$`, "u").exec(colon ? text2.slice(0, colon.index) : text2);
       if (last) refs.push({ m: last, from: last.index });
@@ -21986,7 +22122,8 @@ function scanEr(source) {
     for (const ref of refs) {
       if (ref.m[2] !== void 0) scan.places.set(`${idOf3(ref.m[1])}: entity`, at(spanIn(s, ref.m[2], ref.from + ref.m[1].length + 1), inQuotes));
     }
-    if (rest.startsWith("{") && rest === "{") owner = idOf3(entity[1]);
+    if (rest === "{") [owner, ownerStart] = [idOf3(entity[1]), s.start];
+    else if (rest === "" || rest.startsWith("{")) own(idOf3(entity[1]), s.start, s.end);
   }
   return scan;
 }
@@ -22028,6 +22165,21 @@ var init_element_scan = __esm({
   }
 });
 
+// packages/cli/src/merge/new-id.mjs
+function newId(text2, taken) {
+  const words2 = text2.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  const base = words2.slice(0, 3).join("_") || "box";
+  const safe = /^(?:end|style|class|click|graph|subgraph|flowchart|direction|default|call|href|state|note|entity|namespace|title|[ox]|n\d+|\d.*)$/.test(base) ? `box_${base}` : base;
+  let id = safe;
+  for (let n2 = 2; taken.has(id); n2++) id = `${safe}_${n2}`;
+  taken.add(id);
+  return id;
+}
+var init_new_id = __esm({
+  "packages/cli/src/merge/new-id.mjs"() {
+  }
+});
+
 // packages/cli/src/merge/plantuml-scan.mjs
 function placeAt({ source }, span, spell, drop) {
   const was = source.slice(span.start, span.end);
@@ -22051,8 +22203,8 @@ function blockText(read, lines5, spell) {
   const { start } = first2;
   const pad = read.source.slice(read.source.lastIndexOf("\n", start - 1) + 1, start);
   return placeAt(read, { start, end: read.line(lines5.end - 1).end }, (text2) => {
-    const written = text2.split("\n").map((l) => LINE_START.test(l) ? null : spell(l));
-    return written.includes(null) ? null : written.join(`
+    const written2 = text2.split("\n").map((l) => LINE_START.test(l) ? null : spell(l));
+    return written2.includes(null) ? null : written2.join(`
 ${pad}`);
   });
 }
@@ -22075,12 +22227,12 @@ function declaredLabel(read, s, m, type) {
     return spelt === null ? null : `"${spelt}"`;
   };
   if (second === void 0) {
-    if (!PLAIN_ID.test(first2)) return null;
+    if (!PLAIN_ID2.test(first2)) return null;
     return placeAt(read, at2("first"), (text2) => withQuotes(text2) === null ? null : `${withQuotes(text2)} as ${first2}`);
   }
   const labelFirst = quoted(first2) === quoted(second) ? quoted(first2) ? type === "class" || type === "state" : type === "er" : quoted(first2);
   const label = labelFirst ? first2 : second;
-  return placeAt(read, at2(labelFirst ? "first" : "second"), (text2) => !quoted(label) && PLAIN_ID.test(text2) ? text2 : withQuotes(text2));
+  return placeAt(read, at2(labelFirst ? "first" : "second"), (text2) => !quoted(label) && PLAIN_ID2.test(text2) ? text2 : withQuotes(text2));
 }
 function scanNamed(read, type, elements, role, scan) {
   const name = NAME6[type];
@@ -22105,7 +22257,7 @@ function scanNamed(read, type, elements, role, scan) {
       if (at2.end > at2.start) namedInBlock(read, at2, key, scan);
       return;
     }
-    if (!PLAIN_ID.test(e.id)) return;
+    if (!PLAIN_ID2.test(e.id)) return;
     const before2 = elements.slice(0, i).filter((o) => {
       const other = lineOf2(o);
       return other && other.start === at2.start && !other.own;
@@ -22122,12 +22274,33 @@ function scanNamed(read, type, elements, role, scan) {
       placeAt(read, { start, end: start }, (text2) => {
         const spelt = spell(text2);
         if (spelt === null) return null;
-        const names = [...before2.map((o) => PLAIN_ID.test(o.id) ? o.id : `"${o.id}"`), `"${spelt}" as ${e.id}`];
+        const names = [...before2.map((o) => PLAIN_ID2.test(o.id) ? o.id : `"${o.id}"`), `"${spelt}" as ${e.id}`];
         return names.map((n2) => `${keyword} ${n2}
 ${pad}`).join("");
       })
     );
   });
+}
+function scanBoxes(read, type, elements, role, scan, count) {
+  const ids = new Set(elements.map((e) => e.id));
+  const name = NAME6[type];
+  const declaration = new RegExp(`^[-#~+]?(?:${KIND[type]})\\s+(${name})(?:\\s+as\\s+(${name}))?`, "i");
+  const spoken = new RegExp(`^(${name})\\s*:(?!:)`);
+  const unquoted2 = (n2) => n2?.replace(/^"(.*)"$/, "$1") ?? "";
+  const braces = (text2) => {
+    const bare2 = text2.replace(/"[^"]*"/g, "");
+    return bare2.split("{").length - bare2.split("}").length;
+  };
+  for (let i = 0; i < count; i++) {
+    const s = read.line(i);
+    const m = declaration.exec(s.text);
+    const id = (m ? [m[2], m[1]] : [spoken.exec(s.text)?.[1]]).map(unquoted2).find((n2) => ids.has(n2));
+    if (id === void 0) continue;
+    let last = i;
+    for (let depth = m ? braces(s.text) : 0; depth > 0 && last + 1 < count; ) depth += braces(read.line(++last).text);
+    const key = `${id.replace(/\s+/g, " ").trim()}: ${role}`;
+    scan.boxes.set(key, [...scan.boxes.get(key) ?? [], { start: s.start, end: read.line(last).end }]);
+  }
 }
 function namedInBlock(read, lines5, key, scan) {
   const items = [];
@@ -22158,11 +22331,15 @@ function scanSequence2(read, ast, scan) {
       read.origin(b).start
     );
     const m = /^box\s+(?:"([^"]*)"|(.*?))\s*(?:(?<=\s|")#\w+)?$/i.exec(s.text);
-    const said2 = m?.[1] ?? m?.[2];
-    if (!said2) return;
-    const from = s.text.indexOf(said2, 3);
+    const said3 = m?.[1] ?? m?.[2];
+    if (!said3) return;
+    const from = s.text.indexOf(said3, 3);
     const spell = between(inSequence);
-    put(`${i + 1}: participant group`, placeAt(read, spanOf(s, from, from + said2.length), (t) => m?.[1] !== void 0 || spell(t) === null ? spell(t) : `"${spell(t)}"`));
+    put(`${i + 1}: participant group`, placeAt(read, spanOf(s, from, from + said3.length), (t) => m?.[1] !== void 0 || spell(t) === null ? spell(t) : `"${spell(t)}"`));
+  });
+  scan.items = ast.items.map((item) => {
+    const lines5 = read.origin(item);
+    return lines5 && { start: read.line(lines5.start).start, end: read.line(lines5.end).end };
   });
   let [messages, notes, blocks] = [0, 0, 0];
   const open2 = [];
@@ -22274,11 +22451,11 @@ function scanClass2(read, ast, scan) {
     const head = s.text.slice(0, colon < 0 ? void 0 : colon).replace(/#\S+\s*$/, "").trimEnd();
     const cards = [...head.matchAll(/"([^"]*)"/g)].filter((q) => q.index > 0 && q.index + q[0].length < head.length);
     for (
-      const [card2, role, said2] of
+      const [card2, role, said3] of
       /** @type {const} */
       [[cards[0], "relation start", r.fromCardinality], [cards[cards.length - 1], "relation end", r.toCardinality]]
     ) {
-      if (said2 === void 0 || card2?.[1].trim() !== said2) continue;
+      if (said3 === void 0 || card2?.[1].trim() !== said3) continue;
       const to = card2.index + card2[0].length;
       const whole = spanOf(s, s.text.slice(0, card2.index).trimEnd().length, to);
       scan.places.set(`${i + 1}: ${role}`, placeAt(read, spanOf(s, card2.index + 1, to - 1), between(inLine), { ...whole, text: "" }));
@@ -22363,23 +22540,30 @@ function plantUmlReader(source, language) {
   const parse3 = (text2) => parsePlantUml(wrapped4 ? `@startuml
 ${text2}
 @enduml` : text2);
-  if (!parse3(source)) return null;
+  const first2 = parse3(source);
+  if (!first2) return null;
   return {
+    type: first2.type,
+    plantUml: true,
     texts: (text2) => {
       const parsed2 = parse3(text2);
       return parsed2 ? textsOf(parsed2) : /* @__PURE__ */ new Map();
     },
+    sequence: (text2) => {
+      const parsed2 = parse3(text2);
+      return parsed2?.type === "sequence" ? parsed2.ast : null;
+    },
     scan: (text2) => {
-      const scan = { places: /* @__PURE__ */ new Map(), lines: /* @__PURE__ */ new Map(), statements: /* @__PURE__ */ new Map() };
+      const scan = { places: /* @__PURE__ */ new Map(), lines: /* @__PURE__ */ new Map(), statements: /* @__PURE__ */ new Map(), boxes: /* @__PURE__ */ new Map() };
       const parsed2 = parse3(text2);
       if (!parsed2) return scan;
       const lines5 = [];
       let from = 0;
       for (const raw3 of text2.split("\n")) {
         const { lead } = margins(raw3);
-        const said2 = raw3.trim();
-        const start = from + (said2 ? lead : 0);
-        lines5.push({ start, end: start + said2.length, text: said2.length > MAX_LINE7 ? "" : said2 });
+        const said3 = raw3.trim();
+        const start = from + (said3 ? lead : 0);
+        lines5.push({ start, end: start + said3.length, text: said3.length > MAX_LINE7 ? "" : said3 });
         from += raw3.length + 1;
       }
       const shift = wrapped4 ? 1 : 0;
@@ -22392,14 +22576,21 @@ ${text2}
         }
       };
       if (parsed2.type === "sequence") scanSequence2(read, parsed2.ast, scan);
-      else if (parsed2.type === "class") scanClass2(read, parsed2.ast, scan);
-      else if (parsed2.type === "state") scanState2(read, parsed2.ast, scan, lines5.length);
-      else scanEr2(read, parsed2.ast, scan);
+      else if (parsed2.type === "class") {
+        scanClass2(read, parsed2.ast, scan);
+        scanBoxes(read, "class", parsed2.ast.classes, "class", scan, lines5.length);
+      } else if (parsed2.type === "state") {
+        scanState2(read, parsed2.ast, scan, lines5.length);
+        scanBoxes(read, "state", parsed2.ast.states, "state", scan, lines5.length);
+      } else {
+        scanEr2(read, parsed2.ast, scan);
+        scanBoxes(read, "er", parsed2.ast.entities, "entity", scan, lines5.length);
+      }
       return scan;
     }
   };
 }
-var KIND, MAX_LINE7, NAME6, PLAIN_ID, quoted, ACTIVE, LINE_START, inLine, inSequence, between, spanOf, colonIn, margins, shownMember, MODIFIERS;
+var KIND, MAX_LINE7, NAME6, PLAIN_ID2, quoted, ACTIVE, LINE_START, inLine, inSequence, between, spanOf, colonIn, margins, shownMember, MODIFIERS;
 var init_plantuml_scan = __esm({
   "packages/cli/src/merge/plantuml-scan.mjs"() {
     init_internals();
@@ -22417,7 +22608,7 @@ var init_plantuml_scan = __esm({
       state: '"[^"]+"|[\\w.$\xC0-\uFFFF]+',
       er: '"[^"]+"|[\\w.$\xC0-\uFFFF]+'
     });
-    PLAIN_ID = /^[\p{L}\p{N}_.$]+$/u;
+    PLAIN_ID2 = /^[\p{L}\p{N}_.$]+$/u;
     quoted = (name) => name.startsWith('"');
     ACTIVE = /%\w+\s*\(|<img\b[^>]*|\[\[[^\]]*/gi;
     LINE_START = /^\s*(?:[@!']|\/'|```|~~~|end\b)/i;
@@ -22432,6 +22623,155 @@ var init_plantuml_scan = __esm({
     margins = (text2) => ({ lead: text2.length - text2.trimStart().length, trail: text2.length - text2.trimEnd().length });
     shownMember = (raw3) => raw3.replace(MODIFIERS, "").replace(/\*\*/g, "").replace(/\s+/g, "");
     MODIFIERS = /\{(?:static|classifier|abstract|field|method)\}\s*/gi;
+  }
+});
+
+// packages/cli/src/merge/sequence-add.mjs
+function sequenceAdditions(shapes2, nameOf3, boxes) {
+  const columns = [];
+  const arrows = [];
+  for (const { name, box: box3 } of shapes2) {
+    const own2 = nameOf3(name);
+    if (!own2 || !box3) continue;
+    if (own2.role === "lifeline") columns.push({ end: { key: own2.key }, x: middle(box3).x, top: box3.y });
+    else if (own2.role === "message arrow") arrows.push(box3.y);
+  }
+  if (columns.length === 0) return null;
+  const added = { messages: [], participants: [], boxes: /* @__PURE__ */ new Set(), lines: 0 };
+  const own = shapes2.filter((s) => s.line && s.box && !nameOf3(s.name));
+  const top = Math.min(...columns.map((c) => c.top));
+  const last = Math.max(...columns.map((c) => c.x));
+  const gapOf = () => {
+    const xs = columns.map((c) => c.x).sort((a, b) => a - b);
+    return Math.min(...xs.slice(1).map((x, i) => x - xs[i]));
+  };
+  const heads = boxes.filter((b) => b.id !== void 0 && b.framed && b.box && middle(b.box).y < top && b.box.x > last);
+  for (const head of heads.sort((a, b) => (
+    /** @type {Box} */
+    a.box.x - /** @type {Box} */
+    b.box.x
+  ))) {
+    const { x } = middle(
+      /** @type {Box} */
+      head.box
+    );
+    const { w } = (
+      /** @type {Box} */
+      head.box
+    );
+    const id = (
+      /** @type {string} */
+      head.id
+    );
+    added.participants.push({ id, text: head.text });
+    added.boxes.add(head);
+    columns.push({ end: { box: id }, x, top });
+    const life = own.find(({ box: box3, start, end }) => box3 && !start && !end && box3.h > 4 * box3.w && Math.abs(middle(box3).x - x) < w / 4);
+    if (life) added.lines++;
+  }
+  const gap = gapOf();
+  if (!(gap > 0) || !Number.isFinite(gap)) return added;
+  const columnAt = (x) => columns.find((c) => Math.abs(c.x - x) <= gap * REACH);
+  const found = [];
+  for (const { box: box3, start, end, dashed, leftwards } of own) {
+    if (!box3 || !start && !end || leftwards === void 0) continue;
+    const [left, right] = [columnAt(box3.x), columnAt(box3.x + box3.w)];
+    if (!left || !right || left === right || box3.y <= Math.max(left.top, right.top)) continue;
+    const rightwards = start && end ? true : leftwards !== end;
+    const [from, to] = rightwards ? [left.end, right.end] : [right.end, left.end];
+    found.push({ from, to, both: start === true && end === true, dashed: dashed === true, text: "", top: box3.y, bottom: box3.y + box3.h });
+    const message = found[found.length - 1];
+    const span = { left: box3.x, right: box3.x + box3.w };
+    const texts = boxes.filter((b) => {
+      if (!b.box || added.boxes.has(b)) return false;
+      const { x, y } = middle(b.box);
+      const height = message.top - y;
+      return x > span.left && x < span.right && height > -gap * REACH && height < gap * ABOVE && !arrows.some((a) => a > y && a < message.top);
+    });
+    if (texts.length === 1) {
+      message.text = texts[0].text;
+      added.boxes.add(texts[0]);
+    }
+    added.lines++;
+  }
+  added.messages = found.sort((a, b) => a.top - b.top);
+  return added;
+}
+function heightsOf(items, shapes2, nameOf3) {
+  const placed2 = /* @__PURE__ */ new Map();
+  for (const { name, box: box3 } of shapes2) {
+    const own = nameOf3(name);
+    const key = own && `${own.key}: ${own.role}`;
+    if (key && box3 && !placed2.has(key)) placed2.set(key, box3);
+  }
+  const topOf = (name) => placed2.get(name)?.y;
+  let [messages, notes, blocks] = [0, 0, 0];
+  const open2 = [];
+  return items.map((item) => {
+    if (item.type === "message") return topOf(`${++messages}: message arrow`);
+    if (item.type === "note") return topOf(`${++notes}: note`);
+    if (item.type === "blockStart") {
+      open2.push({ index: ++blocks, dividers: 0 });
+      return topOf(`${blocks}: block kind`);
+    }
+    const block2 = open2[open2.length - 1];
+    if (item.type === "blockElse") return block2 && topOf(`${block2.index}.${++block2.dividers}: block`);
+    if (item.type !== "blockEnd") return void 0;
+    open2.pop();
+    const tag = block2 && placed2.get(`${block2.index}: block kind`);
+    const near = (a, b) => tag !== void 0 && Math.abs(a - b) < tag.h / 4;
+    const frames = tag ? shapes2.filter((s) => !s.line && !s.text && s.box && near(s.box.x, tag.x) && near(s.box.y, tag.y) && s.box.h > tag.h) : [];
+    return frames.length === 1 && frames[0].box ? frames[0].box.y + frames[0].box.h : void 0;
+  });
+}
+function slotOf(heights, { top, bottom }) {
+  const at2 = heights.map((y) => y !== void 0 && y < top).lastIndexOf(true);
+  const below = heights.slice(at2 + 1);
+  if (below.length > 0 && below[0] === void 0) return null;
+  return [...heights.slice(0, at2 + 1).map((y) => y === void 0 || y < top), ...below.map((y) => y === void 0 || y > bottom)].every(Boolean) ? at2 : null;
+}
+function messageStatement(from, to, { both, dashed }, text2, plantUml) {
+  const body2 = dashed ? "--" : "-";
+  const arrow2 = plantUml ? `${both ? "<" : ""}${body2}>` : `${both ? "<<" : ""}${body2}>>`;
+  const [a, b] = [written(from, plantUml), written(to, plantUml)];
+  return plantUml ? `${a} ${arrow2} ${b}${text2 && ` : ${text2}`}` : `${a}${arrow2}${b}:${text2 && ` ${text2}`}`;
+}
+function insertedAfter(source, items, at2, statement, opens = false, declared = []) {
+  const beside = items[Math.max(at2, 0)];
+  if (!beside) return null;
+  const lineStartOf = (from) => source.lastIndexOf("\n", from - 1) + 1;
+  const lineStart = lineStartOf(beside.start);
+  const model = opens && items[at2 + 1] || beside;
+  const indent = /^[ \t]*/.exec(source.slice(lineStartOf(model.start)))?.[0] ?? "";
+  if (at2 < 0) return `${source.slice(0, lineStart)}${indent}${statement}
+${source.slice(lineStart)}`;
+  let { end } = beside;
+  for (; ; ) {
+    const line2 = /^\n[ \t]*participant[ \t]([^\n]*)/.exec(source.slice(end));
+    if (!line2 || !declared.some((id) => line2[1].split(/\s+/).includes(id))) break;
+    end += line2[0].length;
+  }
+  return `${source.slice(0, end)}
+${indent}${statement}${source.slice(end)}`;
+}
+function isOneMessageMore(before2, after, at2, { from, to, both, dashed }) {
+  const item = after.items[at2 + 1];
+  if (item?.type !== "message" || item.from !== from || item.to !== to || item.both !== both || item.dashed !== dashed || item.head !== "arrow") return false;
+  if (item.activate || item.deactivate) return false;
+  return said({ ...after, items: after.items.filter((_, i) => i !== at2 + 1) }) === said(before2);
+}
+function isOneParticipantMore(before2, after, id) {
+  const last = after.participants[after.participants.length - 1];
+  return last?.id === id && !last.actor && last.kind === void 0 && said({ ...after, participants: after.participants.slice(0, -1) }) === said(before2);
+}
+var REACH, ABOVE, middle, written, said;
+var init_sequence_add = __esm({
+  "packages/cli/src/merge/sequence-add.mjs"() {
+    REACH = 0.15;
+    ABOVE = 0.4;
+    middle = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+    written = (id, plantUml) => plantUml && !/^[\p{L}\p{N}_.]+$/u.test(id) ? `"${id}"` : id;
+    said = (ast) => JSON.stringify([ast.title, ast.participants, ast.boxes, ast.items.map((item) => ({ ...item, number: void 0 }))]);
   }
 });
 
@@ -22655,21 +22995,38 @@ function nameOf(name) {
   const m = NAME7.exec(name.replace(/_x([0-9A-Fa-f]{4})_/g, (_, hex2) => String.fromCharCode(Number.parseInt(hex2, 16))).replace(/\s+/g, " ").trim());
   return m && { key: m[1], role: m[2] };
 }
+function framesOf(shapes2) {
+  const outlined = shapes2.filter((s) => s.framed && s.box && !nameOf(s.name));
+  const names = /* @__PURE__ */ new Map();
+  for (const shape2 of shapes2) {
+    const name = nameOf(shape2.name);
+    const { box: box3 } = shape2;
+    if (!name || !BOX_ROLES.has(name.role) || !box3) continue;
+    const area = (s) => s.box ? s.box.w * s.box.h : Infinity;
+    const around = outlined.filter((s) => s.box && holds(s.box, box3)).sort((x, y) => area(x) - area(y));
+    if (around.length > 0) names.set(name.key, plainName(around[0].name));
+  }
+  const counts = /* @__PURE__ */ new Map();
+  for (const s of outlined) counts.set(plainName(s.name), (counts.get(plainName(s.name)) ?? 0) + 1);
+  return { names, counts };
+}
 function byElement(shapes2) {
   const elements = /* @__PURE__ */ new Map();
-  const texts = [];
+  const boxes = [];
   let lines5 = 0;
   for (const shape2 of shapes2) {
     const name = nameOf(shape2.name);
     const own = name && `${name.key}: ${name.role}`;
     if (name && own) {
       const element = elements.get(own) ?? { ...name, texts: [] };
-      element.texts.push(said(name.role, shape2.text));
+      element.texts.push(said2(name.role, shape2.text));
       elements.set(own, element);
     } else if (shape2.line) lines5++;
-    else if (shape2.text) texts.push(shape2.text);
+    else if (shape2.text) boxes.push(shape2);
   }
-  return { elements, texts, lines: lines5 };
+  const sequence2 = sequenceAdditions(shapes2, nameOf, boxes);
+  const loose = boxes.filter((b) => !sequence2?.boxes.has(b));
+  return { elements, boxes: loose, texts: loose.map((b) => b.text), lines: lines5 - (sequence2?.lines ?? 0), frames: framesOf(shapes2), attached: attachedLines(shapes2, nameOf, boxes), sequence: sequence2 };
 }
 function inWords(name, drawing) {
   const element = drawing.elements.get(name);
@@ -22712,12 +23069,27 @@ function inWords(name, drawing) {
       return `the ${role} ${quote(element?.texts[0] ?? "")}`;
   }
 }
+function boxesGone(a, b) {
+  const left = new Set([...b.elements.values()].filter((e) => IN_BOX.has(e.role)).map((e) => e.key));
+  const keys = [...a.elements.values()].filter((e) => BOX_ROLES.has(e.role) && !left.has(e.key)).map((e) => e.key);
+  const frame2 = (key) => a.frames.names.get(key);
+  return new Set(keys.filter((key) => {
+    const name = frame2(key);
+    if (name === void 0) return false;
+    return (a.frames.counts.get(name) ?? 0) - (b.frames.counts.get(name) ?? 0) >= keys.filter((k) => frame2(k) === name).length;
+  }));
+}
 function changesBetween(a, b) {
   const changes = [];
   const other = (what) => changes.push({ type: "other", what });
   const settled = /* @__PURE__ */ new Set();
+  const boxes = boxesGone(a, b);
   for (const [name, { key, role, texts }] of a.elements) {
     if (settled.has(name)) continue;
+    if (IN_BOX.has(role) && boxes.has(key)) {
+      if (BOX_ROLES.has(role)) changes.push({ type: "deleteBox", name });
+      continue;
+    }
     const now = b.elements.get(name);
     if (role === "participant") {
       const below = `${key}: participant below`;
@@ -22746,18 +23118,34 @@ function changesBetween(a, b) {
   }
   for (const [name, element] of b.elements) if (!a.elements.has(name)) other(element.texts[0].trim() ? `a box ${quote(element.texts[0])} is added` : "a line is added");
   const left = [...a.texts];
-  for (const text2 of b.texts) {
+  for (const { id, text: text2, framed } of b.boxes) {
     const i = left.indexOf(text2);
     if (i >= 0) left.splice(i, 1);
+    else if (id !== void 0 && framed) changes.push({ type: "addBox", id, text: text2 });
     else other(`a box ${quote(text2)} is added`);
   }
   for (const text2 of left) other(`the box ${quote(text2)} is deleted`);
-  if (b.lines > a.lines) other(b.lines - a.lines === 1 ? "a line is added" : `${b.lines - a.lines} lines are added`);
-  if (b.lines < a.lines) other(a.lines - b.lines === 1 ? "a line is deleted" : `${a.lines - b.lines} lines are deleted`);
+  for (const { id, text: text2 } of b.sequence?.participants ?? []) changes.push({ type: "addParticipant", id, text: text2 });
+  for (const message of b.sequence?.messages ?? []) changes.push({ type: "addMessage", message });
+  for (const { shape: _, ...line2 } of b.attached) changes.push({ type: "addLine", line: line2 });
+  const more = b.lines - b.attached.length - a.lines;
+  if (more > 0) other(more === 1 ? "a line is added" : `${more} lines are added`);
+  if (more < 0) other(more === -1 ? "a line is deleted" : `${-more} lines are deleted`);
   return changes;
 }
-function describe(c, a) {
+function describe(c, a, b) {
   if (c.type === "other") return c.what;
+  if (c.type === "addBox") return `a box ${quote(c.text)} is added`;
+  if (c.type === "addParticipant") return `a participant ${quote(c.text)} is added`;
+  if (c.type === "addMessage") {
+    const [from, to] = [c.message.from, c.message.to].map((end) => "box" in end ? b.sequence?.participants.find((p) => p.id === end.box)?.text ?? "" : a.elements.get(`${end.key}: participant`)?.texts[0] ?? end.key);
+    return `a message ${c.message.text ? `${quote(c.message.text)} ` : ""}from ${quote(from)} to ${quote(to)} is added`;
+  }
+  if (c.type === "addLine") {
+    const [from, to] = [c.line.from, c.line.to].map((end) => "box" in end ? b.boxes.find((s) => s.id === end.box)?.text ?? "" : Object.values(BOX_ROLE).map((r) => a.elements.get(`${end.key}: ${r}`)?.texts[0]).find(Boolean) ?? end.key);
+    return `a line between ${quote(from)} and ${quote(to)} is added`;
+  }
+  if (c.type === "deleteBox") return `${inWords(c.name, a)} is deleted`;
   if (c.type === "delete") return `${inWords(c.name, a).replace(/^the (?:arrow|line) of /, "")} is deleted`;
   if (LISTS.has(a.elements.get(c.name)?.role ?? "")) {
     const [was, now] = [c.was, c.now].map((t) => t.split("\n").map(squashed).filter(Boolean));
@@ -22770,11 +23158,12 @@ function describe(c, a) {
 }
 function elementChanges(was, is) {
   const [a, b] = [byElement(was), byElement(is)];
-  return changesBetween(a, b).map((c) => describe(c, a));
+  return changesBetween(a, b).map((c) => describe(c, a, b));
 }
 function saysTheSame(merged, wanted) {
   const [a, b] = [merged, wanted].map((shapes2) => {
     const drawing = byElement(shapes2);
+    numberAdditions(drawing, shapes2);
     const out = /* @__PURE__ */ new Map();
     const renumbered2 = /* @__PURE__ */ new Map();
     for (const [family, { main: main3, others }] of Object.entries(FAMILIES)) {
@@ -22788,8 +23177,24 @@ function saysTheSame(merged, wanted) {
       const own = texts.map((t) => LISTS.has(role) ? t.split("\n").map(squashed).filter(Boolean).join("\n") : squashed(t));
       if (own.some(Boolean) || !/^(?:message|relation|transition)/.test(role) || role === main(role)) out.set(name, own.some(Boolean) ? own : [""]);
     }
-    return { out, texts: drawing.texts, lines: drawing.lines };
+    return { out, heads: drawing.sequence?.participants.map((p) => squashed(p.text)) ?? [], texts: drawing.texts.map(squashed), lines: drawing.lines, attached: drawing.attached.length };
   });
+  const isNew = (name, role) => role.test(name) && !b.out.has(name);
+  b.texts = b.texts.filter((text2) => {
+    const at2 = a.texts.indexOf(text2);
+    if (at2 >= 0) return a.texts.splice(at2, 1).length === 0;
+    const drawn = [...a.out].find(([name, texts]) => isNew(name, /: (?:class|state|entity)$/) && texts.join(" ") === text2);
+    return !drawn || !a.out.delete(drawn[0]);
+  });
+  for (const text2 of b.heads) {
+    const drawn = [...a.out].find(([name, texts]) => isNew(name, /: participant$/) && texts.join(" ") === text2);
+    if (!drawn) return false;
+    for (const role of ["participant", "participant below", "lifeline"]) a.out.delete(drawn[0].replace(/participant$/, role));
+  }
+  for (const name of [...a.out.keys()].filter((n2) => isNew(n2, /: (?:transition|relation)$/)).slice(0, b.attached)) {
+    a.out.delete(name);
+    b.lines--;
+  }
   if (a.out.size !== b.out.size || a.lines !== b.lines || a.texts.join("\n") !== b.texts.join("\n")) return false;
   for (const [name, texts] of a.out) {
     const wantedTexts = b.out.get(name);
@@ -22801,6 +23206,17 @@ function saysTheSame(merged, wanted) {
     } else if (texts.join("\n") !== wantedTexts.join("\n")) return false;
   }
   return true;
+}
+function numberAdditions({ elements, sequence: sequence2 }, shapes2) {
+  const arrows = shapes2.flatMap((s) => {
+    const name = nameOf(s.name);
+    return name?.role === "message arrow" && s.box ? [{ key: Number(name.key), y: s.box.y }] : [];
+  });
+  sequence2?.messages.forEach((message, i) => {
+    const key = String(Math.max(0, ...arrows.filter((a) => a.y < message.top).map((a) => a.key)) + (i + 1) / (sequence2.messages.length + 1));
+    elements.set(`${key}: message arrow`, { key, role: "message arrow", texts: [""] });
+    if (message.text) elements.set(`${key}: message`, { key, role: "message", texts: [message.text] });
+  });
 }
 function edited(source, edits) {
   let out = source;
@@ -22851,6 +23267,10 @@ function expected(texts, c, role) {
     if (c.now.trim()) out.set(c.name, c.now);
     else out.delete(c.name);
   }
+  if (c.type === "deleteBox") {
+    const key = c.name.slice(0, c.name.lastIndexOf(": "));
+    for (const name of texts.keys()) if (name === `${key} is in` || name.startsWith(`${key}: `) && IN_BOX.has(name.slice(key.length + 2))) out.delete(name);
+  }
   if (c.type !== "delete") return out;
   const family = familyOf(role);
   const gone = Number(c.name.slice(0, c.name.indexOf(":")));
@@ -22867,7 +23287,7 @@ function expected(texts, c, role) {
 }
 function readerOf(source, language) {
   const type = elementType(source);
-  if (type) return { texts: (s) => elementTexts(s, type), scan: (s) => scanElements(s, type) };
+  if (type) return { type, plantUml: false, texts: (s) => elementTexts(s, type), scan: (s) => scanElements(s, type), sequence: (s) => type === "sequence" ? parseSequence(s).ast : null };
   return plantUmlReader(source, language);
 }
 function mergeElements(source, was, is, language) {
@@ -22877,34 +23297,142 @@ function mergeElements(source, was, is, language) {
   const changes = changesBetween(a, b);
   const number = (c) => c.type === "delete" ? Number(c.name.slice(0, c.name.indexOf(":"))) : Infinity;
   const ordered = [...changes.filter((c) => c.type === "text"), ...changes.filter((c) => c.type === "delete").sort((x, y) => number(y) - number(x))];
-  const problems = changes.filter((c) => c.type === "other").map((c) => describe(c, a));
+  const problems = changes.filter((c) => c.type === "other").map((c) => describe(c, a, b));
   let out = source;
   let applied = 0;
   let texts = reader.texts(source);
+  const gone = /* @__PURE__ */ new Set();
   for (const c of ordered) {
-    const next = c.type === "other" ? null : attempt(out, texts, c, reader, a.elements.get(c.name)?.role ?? "");
+    const next = c.type !== "text" && c.type !== "delete" ? null : attempt(out, texts, c, reader, a.elements.get(c.name)?.role ?? "");
     if (!next) {
-      problems.push(describe(c, a));
+      problems.push(describe(c, a, b));
       continue;
     }
     ({ source: out, texts } = next);
     applied++;
+    if (c.type === "delete") gone.add(c.name);
+  }
+  let waiting = changes.flatMap((c) => c.type === "deleteBox" ? [c] : []);
+  for (let before2 = Infinity; waiting.length > 0 && waiting.length < before2; ) {
+    before2 = waiting.length;
+    waiting = waiting.filter((c) => {
+      const next = stillTied(c.name, texts) ? null : attempt(out, texts, c, reader, "");
+      if (next) {
+        ({ source: out, texts } = next);
+        applied++;
+      }
+      return !next;
+    });
+  }
+  for (const c of waiting) problems.push(`${describe(c, a, b)}${stillTied(c.name, texts)}`);
+  const ids = /* @__PURE__ */ new Map();
+  for (const kind of ["addBox", "addLine"]) {
+    for (const c of changes) {
+      if (c.type !== kind) continue;
+      const next = c.type === "addBox" ? addedBox(out, texts, c, reader, ids) : c.type === "addLine" ? addedLine(out, texts, c.line, reader, ids) : null;
+      if (!next) {
+        problems.push(describe(c, a, b));
+        continue;
+      }
+      ({ source: out, texts } = next);
+      applied++;
+    }
+  }
+  const messages = changes.filter((c) => c.type === "addMessage").reverse();
+  if (messages.length > 0 || changes.some((c) => c.type === "addParticipant")) {
+    const heights = heightsLeft(reader.sequence(source)?.items ?? [], is, gone);
+    for (const c of [...changes.filter((d) => d.type === "addParticipant"), ...messages]) {
+      const next = c.type === "addParticipant" ? addedParticipant(out, c, reader, ids) : addedMessage(out, c.message, heights, reader, ids);
+      if (next === null) problems.push(describe(c, a, b));
+      else {
+        out = next;
+        applied++;
+      }
+    }
   }
   return { source: out, applied, problems };
 }
+function stillTied(name, texts) {
+  const key = name.slice(0, name.lastIndexOf(": "));
+  const ties = [...texts].filter(([other, text2]) => /^\d+: (?:relation|transition|note line)$/.test(other) && (text2 === key || text2.split(" ").includes(key)));
+  const inside = [...texts].filter(([other, text2]) => other.endsWith(" is in") && text2.replace(/\/\d+$/, "") === key);
+  if (ties.length > 0) return ", but not the arrows or notes tied to it";
+  return inside.length > 0 ? ", but not all the states inside it" : "";
+}
+function heightsLeft(items, shapes2, gone) {
+  let [messages, notes] = [0, 0];
+  const kept = items.map((item) => !gone.has(item.type === "message" ? `${++messages}: message arrow` : item.type === "note" ? `${++notes}: note` : ""));
+  return heightsOf(items, shapes2, nameOf).filter((_, i) => kept[i]);
+}
+function addedParticipant(source, { id: shape2, text: text2 }, reader, ids) {
+  const before2 = reader.sequence(source);
+  if (!before2) return null;
+  const id = newId(text2, new Set(source.match(/[\p{L}\p{N}_]+/gu) ?? []));
+  const statement = `participant ${id}`;
+  const { items = [] } = reader.scan(source);
+  const last = before2.participants[before2.participants.length - 1]?.id ?? "";
+  const met = before2.items.findIndex((i) => ("actors" in i ? i.actors : "actor" in i ? [i.actor] : "from" in i ? [i.from, i.to] : []).includes(last));
+  for (const at2 of before2.items.length === 0 ? [null] : [-1, met]) {
+    const declared = at2 === null ? appended(source, statement) : insertedAfter(source, items, at2, statement);
+    const read = declared === null ? null : reader.sequence(declared);
+    if (declared === null || !read || !isOneParticipantMore(before2, read, id)) continue;
+    const done = saying(declared, `${id}: participant`, id, text2, reader);
+    if (done !== null) ids.set(shape2, id);
+    return done;
+  }
+  return null;
+}
+function addedMessage(source, message, heights, reader, ids) {
+  const before2 = reader.sequence(source);
+  const at2 = slotOf(heights, message);
+  if (!before2 || at2 === null) return null;
+  const [from, to] = [message.from, message.to].map((end) => "box" in end ? ids.get(end.box) : before2.participants.find((p) => squashed(p.id) === end.key)?.id);
+  if (from === void 0 || to === void 0) return null;
+  const { items = [] } = reader.scan(source);
+  const statement = messageStatement(from, to, message, message.text && "x", reader.plantUml);
+  const typeAt = (i) => before2.items[i]?.type ?? "";
+  const opens = /^block(?:Start|Else)$/.test(typeAt(at2)) && !/^block(?:End|Else)$/.test(typeAt(at2 + 1));
+  const after = before2.items.length === 0 ? appended(source, statement) : insertedAfter(source, items, at2, statement, opens, [...ids.values()]);
+  const read = after === null ? null : reader.sequence(after);
+  if (after === null || !read || !isOneMessageMore(before2, read, at2, { from, to, both: message.both, dashed: message.dashed })) return null;
+  return saying(after, `${read.items.slice(0, at2 + 2).filter((i) => i.type === "message").length}: message`, message.text && "x", message.text, reader);
+}
+function addedBox(source, texts, { id: shape2, text: text2 }, reader, ids) {
+  if (reader.type === "sequence") return null;
+  const id = newId(text2, new Set(source.match(/[\p{L}\p{N}_]+/gu) ?? []));
+  const name = `${id}: ${BOX_ROLE[reader.type]}`;
+  const declared = appended(source, boxStatement(reader.type, id, reader.plantUml));
+  const read = reader.texts(declared);
+  if (!sameTexts(new Map([...texts, [name, id]]), read)) return null;
+  const done = text2 === id ? { source: declared, texts: read } : attempt(declared, read, { type: "text", name, was: id, now: text2 }, reader, BOX_ROLE[reader.type]);
+  if (done) ids.set(shape2, id);
+  return done;
+}
+function addedLine(source, texts, line2, reader, ids) {
+  if (reader.type === "sequence") return null;
+  const [from, to] = [line2.from, line2.to].map((end) => "box" in end ? ids.get(end.box) : end.key);
+  const statement = from !== void 0 && to !== void 0 ? arrowStatement(reader.type, from, to, line2) : null;
+  if (!statement) return null;
+  const after = appended(source, statement);
+  const read = reader.texts(after);
+  const come = [...read].filter(([name]) => !texts.has(name));
+  if (come.length !== 1 || !/: (?:transition|relation)$/.test(come[0][0]) || !sameTexts(new Map([...texts, come[0]]), read)) return null;
+  const ends = come[0][1].split(" ");
+  return [ends[0], ends[ends.length - 1]].sort().join(" ") === [from, to].sort().join(" ") ? { source: after, texts: read } : null;
+}
 function unwrapped(own, was, now) {
-  const [written, drawn, typed2] = [own, was, now].map((t) => t.split("\n").map((l) => l.trim()));
+  const [written2, drawn, typed2] = [own, was, now].map((t) => t.split("\n").map((l) => l.trim()));
   const lineOf2 = [];
   let taken = "";
   for (const line2 of drawn) {
     const at2 = lineOf2.length === 0 ? 0 : lineOf2[lineOf2.length - 1];
-    const whole = lineOf2.length > 0 && taken === squashed(written[at2] ?? "");
+    const whole = lineOf2.length > 0 && taken === squashed(written2[at2] ?? "");
     lineOf2.push(whole ? at2 + 1 : at2);
     taken = whole ? squashed(line2) : squashed(`${taken} ${line2}`);
   }
   const hunks = diff(drawn, typed2);
-  if (!hunks || lineOf2[lineOf2.length - 1] !== written.length - 1 || taken !== squashed(written[written.length - 1])) {
-    return typed2.join(drawn.length > written.length ? " " : "\n").trim();
+  if (!hunks || lineOf2[lineOf2.length - 1] !== written2.length - 1 || taken !== squashed(written2[written2.length - 1])) {
+    return typed2.join(drawn.length > written2.length ? " " : "\n").trim();
   }
   const typedLineOf = [];
   let from = 0;
@@ -22921,7 +23449,11 @@ function attempt(source, texts, c, reader, role) {
   let wanted = c;
   if (c.type === "delete") {
     const statement = scan.statements.get(c.name);
-    edits = statement ? [removal(source, statement)] : null;
+    return statement ? withoutStatement(source, texts, c, statement, reader, role) : null;
+  } else if (c.type === "deleteBox") {
+    const parts2 = scan.boxes.get(c.name) ?? [];
+    const outer = parts2.filter((p) => !parts2.some((o) => o !== p && o.start <= p.start && o.end >= p.end));
+    edits = outer.length > 0 ? outer.map((p) => "text" in p ? p : removal(source, p)) : null;
   } else {
     const own = texts.get(c.name);
     if (own === void 0 || squashed(own) !== squashed(c.was)) return null;
@@ -22944,17 +23476,43 @@ function attempt(source, texts, c, reader, role) {
   const read = reader.texts(after);
   return sameTexts(expected(texts, wanted, role), read) ? { source: after, texts: read } : null;
 }
-var ROLES, NAME7, isNamed, squashed, said, FAMILIES, familyOf, LISTS, quote, main, sameTexts;
+function withoutStatement(source, texts, c, statement, reader, role) {
+  const wanted = expected(texts, c, role);
+  const boxRole = reader.type === "sequence" ? "participant" : BOX_ROLE[reader.type];
+  const number = c.name.slice(0, c.name.indexOf(":"));
+  const words2 = [texts.get(c.name), texts.get(`${number}: note line`)].flatMap((t) => t?.split(" ") ?? []);
+  const isId = (id) => PLAIN_ID.test(reader.type === "er" && !reader.plantUml ? id.replace(/-/g, "_") : id);
+  const named = [...new Set(words2)].filter((id) => isId(id) && texts.has(`${id}: ${boxRole}`)).slice(0, 2);
+  const indent = /^[ \t]*/.exec(source.slice(source.lastIndexOf("\n", statement.start - 1) + 1))?.[0] ?? "";
+  for (const ids of [[], ...named.map((id) => [id]), ...named.length === 2 ? [named] : []]) {
+    const edit = ids.length === 0 ? removal(source, statement) : { ...statement, text: ids.map((id) => bareStatement(reader.type, id, reader.plantUml)).join(`
+${indent}`) };
+    let out = edited(source, [edit]);
+    for (const id of ids) {
+      const name = `${id}: ${boxRole}`;
+      const [now, own] = [out === null ? void 0 : reader.texts(out).get(name), wanted.get(name)];
+      if (out !== null && now !== void 0 && own !== void 0) out = saying(out, name, now, own, reader);
+    }
+    const read = out === null ? null : reader.texts(out);
+    if (out !== null && read && sameTexts(wanted, read)) return { source: out, texts: read };
+  }
+  return null;
+}
+var ROLES, NAME7, isNamed, squashed, said2, FAMILIES, familyOf, LISTS, BOX_ROLES, plainName, quote, main, sameTexts, saying;
 var init_element_edit = __esm({
   "packages/cli/src/merge/element-edit.mjs"() {
+    init_internals();
+    init_element_add();
     init_element_scan();
+    init_new_id();
     init_plantuml_scan();
+    init_sequence_add();
     init_text_merge();
     ROLES = "title|participant|participant below|lifeline|message|message arrow|message number|block|block kind|participant group|class|annotation|attributes|methods|namespace|interface|interface line|relation|relation label|relation start|relation end|state|description|transition|transition label|entity|entity group|note|note line";
     NAME7 = new RegExp(`^(.+): (${ROLES})(?: \\d+)*$`);
     isNamed = (shapes2) => shapes2 !== void 0 && shapes2.some((s) => nameOf(s.name) !== null);
     squashed = (text2) => text2.replace(/\s+/g, " ").trim();
-    said = (role, text2) => role === "block" ? text2.replace(/^\s*\[([\s\S]*)\]\s*$/, "$1") : role === "annotation" ? text2.replace(/^\s*«([\s\S]*)»\s*$/, "$1").trim() : text2;
+    said2 = (role, text2) => role === "block" ? text2.replace(/^\s*\[([\s\S]*)\]\s*$/, "$1") : role === "annotation" ? text2.replace(/^\s*«([\s\S]*)»\s*$/, "$1").trim() : text2;
     FAMILIES = Object.freeze({
       message: { main: "message arrow", others: ["message", "message number"] },
       relation: { main: "relation", others: ["relation label", "relation start", "relation end"] },
@@ -22963,9 +23521,12 @@ var init_element_edit = __esm({
     });
     familyOf = (role) => Object.values(FAMILIES).find((f) => f.main === role || f.others.includes(role));
     LISTS = /* @__PURE__ */ new Set(["attributes", "methods", "description"]);
+    BOX_ROLES = new Set(Object.values(BOX_ROLE));
+    plainName = (name) => squashed(name.replace(/_x([0-9A-Fa-f]{4})_/g, (_, hex2) => String.fromCharCode(Number.parseInt(hex2, 16)))).replace(/(?: \d+)+$/, "");
     quote = (text2) => `"${squashed(text2).length > 60 ? `${squashed(text2).slice(0, 57)}\u2026` : squashed(text2)}"`;
     main = (role) => familyOf(role)?.main;
     sameTexts = (a, b) => a.size === b.size && [...a].every(([name, text2]) => squashed(b.get(name) ?? "") === squashed(text2));
+    saying = (source, name, was, now, reader) => now === was ? source : attempt(source, reader.texts(source), { type: "text", name, was, now }, reader, "")?.source ?? null;
   }
 });
 
@@ -22985,7 +23546,7 @@ function withAnchors(blocks) {
     else if (isAnchor(node3)) names.add(node3.c[0][0]);
   });
   if (!linked.size) return blocks;
-  const written = (name) => {
+  const written2 = (name) => {
     if (!name.startsWith("_") || name.includes("_md2n") || WORD_NAME.test(name)) return name;
     const short = name.slice(1);
     return short === "" || names.has(short) || linked.has(short) ? name : short;
@@ -22993,8 +23554,8 @@ function withAnchors(blocks) {
   const walk = (node3) => {
     if (Array.isArray(node3)) return node3.map(walk);
     if (!node3 || typeof node3 !== "object") return node3;
-    if (isAnchor(node3) && linked.has(node3.c[0][0]) && PLAIN_NAME.test(node3.c[0][0])) return { t: "RawInline", c: ["gfm", `[]{#${written(node3.c[0][0])}}`] };
-    if (node3.t === "Link" && node3.c[2][0].startsWith("#")) return { t: "Link", c: [node3.c[0], walk(node3.c[1]), [`#${written(node3.c[2][0].slice(1))}`, node3.c[2][1]]] };
+    if (isAnchor(node3) && linked.has(node3.c[0][0]) && PLAIN_NAME.test(node3.c[0][0])) return { t: "RawInline", c: ["gfm", `[]{#${written2(node3.c[0][0])}}`] };
+    if (node3.t === "Link" && node3.c[2][0].startsWith("#")) return { t: "Link", c: [node3.c[0], walk(node3.c[1]), [`#${written2(node3.c[2][0].slice(1))}`, node3.c[2][1]]] };
     return Object.fromEntries(Object.entries(node3).map(([key, value]) => [key, walk(value)]));
   };
   return walk(blocks);
@@ -23380,10 +23941,10 @@ function withDroppedFormatting(xml, styles) {
       if (table?.left.has(table.column)) alignLeft();
     } else if (!closing && !empty && open2.size) {
       const properties = runProperties(xml.slice(end, xml.indexOf("</w:r>", end)));
-      const said2 = emphasisOf(properties);
+      const said3 = emphasisOf(properties);
       const table = tables[tables.length - 1];
       const dropped = [...new Set(open2.values())].filter(
-        (kind) => said2[kind] === void 0 && (style3.paragraph(paragraphStyle, kind) || table?.rows === 1 && style3.firstRow(table.style, kind))
+        (kind) => said3[kind] === void 0 && (style3.paragraph(paragraphStyle, kind) || table?.rows === 1 && style3.firstRow(table.style, kind))
       );
       if (!dropped.length) continue;
       const added = dropped.map((kind) => `<w:${kind}/>`).join("");
@@ -23558,9 +24119,9 @@ function slotsOf(xml) {
   if (lines5.every((line3) => line3 !== null && !line3.trim()) && !/<w:tbl>/.test(xml)) return void 0;
   const line2 = lines5[0];
   if (lines5.length !== 1 || line2 === null || /<w:tbl>/.test(xml)) return null;
-  const [left, middle, right, ...more] = line2.split(new RegExp(`[${MIDDLE}${RIGHT}]`)).map((s) => s.replace(/\s+/g, " ").trim());
-  if (middle === void 0) return /<w:jc\s+w:val="center"\s*\/>/.test(paragraphs[0]) ? { left: "", middle: left, right: "" } : null;
-  return right !== void 0 && more.length === 0 && line2.indexOf(MIDDLE) < line2.indexOf(RIGHT) ? { left, middle, right } : null;
+  const [left, middle2, right, ...more] = line2.split(new RegExp(`[${MIDDLE}${RIGHT}]`)).map((s) => s.replace(/\s+/g, " ").trim());
+  if (middle2 === void 0) return /<w:jc\s+w:val="center"\s*\/>/.test(paragraphs[0]) ? { left: "", middle: left, right: "" } : null;
+  return right !== void 0 && more.length === 0 && line2.indexOf(MIDDLE) < line2.indexOf(RIGHT) ? { left, middle: middle2, right } : null;
 }
 function withoutNumber(slots) {
   const forms = [
@@ -23574,10 +24135,10 @@ function withoutNumber(slots) {
   }
   return { slots };
 }
-function valuesOf({ left, middle, right }) {
-  if ([left, middle, right].some(hasField)) return null;
-  if (!left && !right) return middle ? [middle] : void 0;
-  return middle ? null : [left, right];
+function valuesOf({ left, middle: middle2, right }) {
+  if ([left, middle2, right].some(hasField)) return null;
+  if (!left && !right) return middle2 ? [middle2] : void 0;
+  return middle2 ? null : [left, right];
 }
 function lineShown(parts2, document, kind) {
   const targets = /* @__PURE__ */ new Map();
@@ -23736,7 +24297,7 @@ function withNestingMarkers(xml, styles) {
   const paragraph = (text2, properties = "") => `<w:p>${properties}<w:r><w:t>${prefix}${text2}Z</w:t></w:r></w:p>`;
   const freed = (part, depth) => part.replace(/<w:ind\b[^>]*\/>/g, (indent) => depth > 0 && /\sw:(?:left|start)="(\d+)"/.exec(indent)?.[1] === String(depth * INDENT) ? "" : indent);
   let next = 0;
-  const written = (from, to, depth) => {
+  const written2 = (from, to, depth) => {
     let out = "";
     let moved = "";
     let inList = false;
@@ -23744,7 +24305,7 @@ function withNestingMarkers(xml, styles) {
       const range = ranges[next]?.first === i && ranges[next].last <= to ? ranges[next] : void 0;
       if (range) {
         next++;
-        const content2 = freed(written(range.first, range.last, range.depth), range.depth);
+        const content2 = freed(written2(range.first, range.last, range.depth), range.depth);
         const place2 = inList && range.depth > depth;
         const apart = paragraph(`o${range.kind}${range.id}`) + content2 + paragraph(`c${range.kind}${range.id}`);
         if (place2) {
@@ -23770,7 +24331,7 @@ function withNestingMarkers(xml, styles) {
     }
     return out + moved;
   };
-  return { xml: xml.slice(0, start) + written(0, siblings.length - 1, 0) + xml.slice(end), prefix };
+  return { xml: xml.slice(0, start) + written2(0, siblings.length - 1, 0) + xml.slice(end), prefix };
 }
 function withNesting(blocks, prefix) {
   const marker = new RegExp(`^${prefix}([ocp])([bq])([0-9a-f]{8})Z$`);
@@ -24072,19 +24633,19 @@ function tableRows(table) {
   ].map((row) => row[1]);
 }
 function withColumnAlignments(table) {
-  const said2 = table.c[2].map(() => /* @__PURE__ */ new Set());
-  const taken = said2.map(() => 0);
+  const said3 = table.c[2].map(() => /* @__PURE__ */ new Set());
+  const taken = said3.map(() => 0);
   for (const cells of tableRows(table)) {
     let column = 0;
     for (const cell of cells) {
       while (taken[column] > 0) column++;
-      if (cell[3] === 1 && cell[4].length) said2[column]?.add(cell[1].t);
+      if (cell[3] === 1 && cell[4].length) said3[column]?.add(cell[1].t);
       for (let i = 0; i < cell[3]; i++) taken[column++] = cell[2];
     }
     for (let i = 0; i < taken.length; i++) taken[i] = Math.max(0, taken[i] - 1);
   }
   table.c[2].forEach((column, i) => {
-    if (said2[i].size < 2) column[0] = { t: [...said2[i]][0] ?? "AlignDefault" };
+    if (said3[i].size < 2) column[0] = { t: [...said3[i]][0] ?? "AlignDefault" };
   });
 }
 function withInlineEquations(node3) {
@@ -24184,6 +24745,43 @@ function withListMarkers(xml, styles, numbering) {
   });
   return found ? { xml: out, prefix } : { xml, prefix: "" };
 }
+function withTasksInOneList(parts2) {
+  const numbering = parts2.find((p) => p.name === "word/numbering.xml")?.data;
+  if (typeof numbering !== "string") return parts2;
+  const abstract = /* @__PURE__ */ new Map();
+  for (const m of numbering.matchAll(/<w:abstractNum\b[^>]*\bw:abstractNumId="(\d+)"[^>]*>(?:(?!<\/w:abstractNum>)[\s\S])*/g)) {
+    const boxes = new Map([...m[0].matchAll(TASK_BULLET)].map((level) => (
+      /** @type {const} */
+      [level[1], level[2]]
+    )));
+    if (boxes.size) abstract.set(m[1], boxes);
+  }
+  if (abstract.size === 0) return parts2;
+  const tasks = /* @__PURE__ */ new Map();
+  let last = 0;
+  for (const m of numbering.matchAll(/<w:num\b[^>]*\bw:numId="(\d+)"[^>]*>\s*<w:abstractNumId\s+w:val="(\d+)"/g)) {
+    const boxes = abstract.get(m[2]);
+    if (boxes) tasks.set(m[1], boxes);
+    last = Math.max(last, Number(m[1]));
+  }
+  const ids = [...numbering.matchAll(/\bw:abstractNumId="(\d+)"/g)].map((m) => Number(m[1]));
+  const [list, bullets] = [last + 1, Math.max(...ids) + 1];
+  const levels = Array.from({ length: 9 }, (_, i) => `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="\u2022"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`).join("");
+  const withList = numbering.replace(/<w:abstractNum\b/, `<w:abstractNum w:abstractNumId="${bullets}"><w:multiLevelType w:val="multilevel"/>${levels}</w:abstractNum>$&`).replace("</w:numbering>", `<w:num w:numId="${list}"><w:abstractNumId w:val="${bullets}"/></w:num></w:numbering>`);
+  return parts2.map((p) => {
+    if (typeof p.data !== "string") return p;
+    if (p.name === "word/numbering.xml") return { ...p, data: withList };
+    if (p.name !== "word/document.xml") return p;
+    const data = p.data.replace(/<w:pPr\b(?:<w:pPrChange\b[\s\S]*?<\/w:pPrChange>|(?!<\/w:pPr>)[\s\S])*<\/w:pPr>/g, (properties) => {
+      const own = properties.replace(/<w:pPrChange\b[\s\S]*/, "");
+      const id = /<w:numId\s+w:val="(\d+)"/.exec(own)?.[1] ?? "";
+      const box3 = tasks.get(id)?.get(/<w:ilvl\s+w:val="(\d+)"/.exec(own)?.[1] ?? "0");
+      if (!box3) return properties;
+      return `${properties.replace(/(<w:numId\s+w:val=")\d+/, `$1${list}`)}<w:r><w:t xml:space="preserve">${box3} </w:t></w:r>`;
+    });
+    return { ...p, data };
+  });
+}
 function unmarked(inlines, length) {
   const rest = inlines[0].c.slice(length);
   return rest ? [{ t: "Str", c: rest }, ...inlines.slice(1)] : inlines.slice(1);
@@ -24274,17 +24872,107 @@ function withTightLists(node3) {
   for (const [key, value] of Object.entries(el)) out[key] = withTightLists(value);
   return out;
 }
-var CAPTIONED_TABLE, PANDOC_NUMBERING, markOf;
+var CAPTIONED_TABLE, PANDOC_NUMBERING, TASK_BULLET, markOf;
 var init_word_lists = __esm({
   "packages/cli/src/word/word-lists.mjs"() {
     init_word_paragraphs();
     CAPTIONED_TABLE = /<\/w:p>\s*(?:<w:bookmark[^>]*>\s*)*<w:tbl>(?:(?!<\/w:tblPr>)[\s\S])*<w:tblCaption\s/y;
     PANDOC_NUMBERING = /^0*A99(?:[5-8][0-3]|[34]3)\d+$/i;
+    TASK_BULLET = /<w:lvl\b[^>]*\bw:ilvl="(\d+)"[^>]*>(?:(?!<\/w:lvl>)[\s\S])*?<w:lvlText\s+w:val="([☐☒])"/g;
     markOf = (inlines, prefix, letters) => prefix && inlines?.[0]?.t === "Str" ? new RegExp(`^${prefix}([${letters}]+)Z`).exec(inlines[0].c) : null;
   }
 });
 
 // packages/cli/src/word/word-math.mjs
+function columnsOf(properties) {
+  let columns = "";
+  for (const column of properties.split("<m:mcPr>").slice(1)) {
+    const side = /<m:mcJc\s+m:val="(left|right)"/.exec(column)?.[1];
+    const count = Number(/<m:count\s+m:val="(\d{1,3})"/.exec(column)?.[1] ?? 1);
+    columns += (side === "left" ? "l" : side === "right" ? "r" : "c").repeat(count);
+    if (columns.length > MAX_COLUMNS) return "";
+  }
+  return columns;
+}
+function withMatrixMarkers(xml) {
+  let prefix = "MDNDXCOLS";
+  while (xml.includes(prefix)) prefix += "X";
+  let out = "";
+  let at2 = 0;
+  for (let from = xml.indexOf("<m:mPr>"); from >= 0; ) {
+    const next = xml.indexOf("<m:mPr>", from + 1);
+    const matrix = xml.slice(from, next < 0 ? void 0 : next);
+    const start = from;
+    from = next;
+    const end = matrix.indexOf("</m:mPr>");
+    const columns = end < 0 ? "" : columnsOf(matrix.slice(0, end));
+    if (!/[lr]/.test(columns)) continue;
+    const cell = /^<\/m:mPr>\s*<m:mr>\s*<m:e(\/?)>/.exec(matrix.slice(end));
+    if (!cell) continue;
+    const place2 = start + end + cell[0].length;
+    const run = `<m:r><m:rPr><m:nor/></m:rPr><m:t>${prefix}${columns}Z</m:t></m:r>`;
+    out += cell[1] ? `${xml.slice(at2, place2 - 2)}>${run}</m:e>` : xml.slice(at2, place2) + run;
+    at2 = place2;
+  }
+  return at2 === 0 ? { xml, prefix: "" } : { xml: out + xml.slice(at2), prefix };
+}
+function withColumns(tex, prefix) {
+  const marker = new RegExp(`^\\s*\\\\text\\{${prefix}([lcr]+)Z\\} ?`);
+  const edits = [];
+  const open2 = [];
+  for (const m of tex.matchAll(/\\(begin|end)\{([pbBvV]?)matrix\}/g)) {
+    const after = m.index + m[0].length;
+    if (m[1] === "begin") {
+      const found = marker.exec(tex.slice(after, after + prefix.length + MAX_COLUMNS + 40));
+      open2.push({ at: m.index, length: m[0].length, kind: m[2], columns: found?.[1], marked: found?.[0].length ?? 0 });
+      continue;
+    }
+    const start = open2.pop();
+    if (!start?.columns) continue;
+    const { columns } = start;
+    const first2 = start.at + start.length + start.marked;
+    const brace2 = /\\left\\\{\s*$/.exec(tex.slice(Math.max(0, start.at - 20), start.at));
+    const closed = /^\s*\\right\./.exec(tex.slice(after, after + 20));
+    if (start.kind === "" && brace2 && closed && /^ll?$/.test(columns)) {
+      const from = start.at - brace2[0].length;
+      edits.push({ at: from, length: first2 - from, text: "\\begin{cases}\n" });
+      edits.push({ at: m.index, length: m[0].length + closed[0].length, text: "\\end{cases}" });
+      continue;
+    }
+    const [left, right] = BRACKETS[start.kind] ?? [];
+    edits.push({ at: start.at, length: first2 - start.at, text: `${left ? `\\left${left} ` : ""}\\begin{array}{${columns}}
+` });
+    edits.push({ at: m.index, length: m[0].length, text: `\\end{array}${right ? ` \\right${right}` : ""}` });
+  }
+  let out = "";
+  let at2 = 0;
+  for (const edit of edits.sort((a, b) => a.at - b.at)) {
+    out += tex.slice(at2, edit.at) + edit.text;
+    at2 = edit.at + edit.length;
+  }
+  return (out + tex.slice(at2)).replace(new RegExp(`\\\\text\\{${prefix}[lcr]+Z\\}|${prefix}[lcr]+Z`, "g"), "");
+}
+function withMatrixColumns(node3, prefix) {
+  if (!prefix || !node3 || typeof node3 !== "object") return node3;
+  if (Array.isArray(node3)) return (
+    /** @type {T} */
+    /** @type {unknown} */
+    node3.map((item) => withMatrixColumns(item, prefix))
+  );
+  const { t, c } = (
+    /** @type {Node} */
+    node3
+  );
+  if (t === "Math") return (
+    /** @type {T} */
+    /** @type {unknown} */
+    { t, c: [c[0], withColumns(c[1], prefix)] }
+  );
+  return (
+    /** @type {T} */
+    Object.fromEntries(Object.entries(node3).map(([key, value]) => [key, withMatrixColumns(value, prefix)]))
+  );
+}
 function dollarMath(tex, inTable) {
   let text2 = tex.replace(/\s+/g, " ").trim();
   if (!text2 || text2.includes("$")) return null;
@@ -24313,9 +25001,11 @@ function withDollarMath(node3, inTable = false) {
     Object.fromEntries(Object.entries(node3).map(([key, value]) => [key, withDollarMath(value, inside)]))
   );
 }
-var isSpacer;
+var MAX_COLUMNS, BRACKETS, isSpacer;
 var init_word_math = __esm({
   "packages/cli/src/word/word-math.mjs"() {
+    MAX_COLUMNS = 64;
+    BRACKETS = { p: ["(", ")"], b: ["[", "]"], B: ["\\{", "\\}"], v: ["|", "|"], V: ["\\|", "\\|"] };
     isSpacer = (item, before2) => item?.t === "Str" && item.c === "\u200B" && before2?.t === "Math";
   }
 });
@@ -24340,27 +25030,29 @@ function withoutPassages(node3) {
     Object.fromEntries(Object.entries(node3).map(([key, value]) => [key, withoutPassages(value)]))
   );
 }
-function criticInlines(inlines, report) {
+function criticInlines(nodes, report, lifted) {
+  const inlines = nodes.flatMap(separateEnds);
   const out = [];
   for (let i = 0; i < inlines.length; i++) {
     const el = inlines[i];
     if (!isCritic(el)) {
       out.push(
         /** @type {Node} */
-        withCriticMarkup(el, report)
+        withCriticMarkup(el, report, lifted)
       );
       continue;
     }
+    const inside = [];
     const content2 = (
       /** @type {Node[]} */
-      withCriticMarkup(el.c[1], report)
+      withCriticMarkup(el.c[1], report, lifted ?? (isSpan(el, "mark") ? inside : void 0))
     );
     const replaced = isSpan(el, "deletion") && isSpan(inlines[i + 1], "insertion") || isSpan(el, "insertion") && isSpan(inlines[i + 1], "deletion");
     if (replaced) {
       report.revisions++;
       const other = (
         /** @type {Node[]} */
-        withCriticMarkup(inlines[i + 1].c[1], report)
+        withCriticMarkup(inlines[i + 1].c[1], report, lifted)
       );
       const [removed, added] = isSpan(el, "deletion") ? [content2, other] : [other, content2];
       out.push(...wrapped("{~~ ", [...removed, delimiter(" ~> "), ...added], " ~~}"));
@@ -24374,36 +25066,44 @@ function criticInlines(inlines, report) {
     } else if (isSpan(el, "comment-start")) {
       report.comments++;
       const id = commentId(el);
-      const end = id === void 0 ? -1 : inlines.findIndex((other, j) => j > i && isSpan(other, "comment-end") && commentId(other) === id);
       const comment = wrapped("{>> ", content2, " <<}");
-      const commented = end > i ? criticInlines(inlines.slice(i + 1, end), report) : [];
-      if (commented.some((n2) => !isBlank2(n2))) {
-        out.push(...wrapped("{== ", withoutPassages(commented), " ==}"), ...comment);
-        i = end;
-      } else {
-        out.push(...comment);
-        if (end > i) i = end;
+      if (lifted) {
+        lifted.push({ id, comment });
+        continue;
       }
+      const end = id === void 0 ? -1 : inlines.findIndex((other, j) => j > i && isSpan(other, "comment-end") && commentId(other) === id);
+      const comments = [{ id, comment }];
+      const commented = end > i ? criticInlines(inlines.slice(i + 1, end), report, comments) : [];
+      const endOf2 = (one) => {
+        const at2 = inlines.findIndex((other) => isSpan(other, "comment-end") && commentId(other) === one.id);
+        return at2 < 0 ? inlines.length : at2;
+      };
+      const written2 = comments.sort((a, b) => endOf2(a) - endOf2(b)).flatMap((one) => one.comment);
+      let last = commented.length;
+      while (last > 0 && isBlank2(commented[last - 1])) last--;
+      if (last > 0) out.push(...wrapped("{== ", withoutPassages(commented.slice(0, last)), " ==}"), ...written2, ...commented.slice(last));
+      else out.push(...written2);
+      if (end > i) i = end;
     } else if (isSpan(el, "mark")) {
-      out.push(...wrapped("{== ", withoutPassages(content2), " ==}"));
+      out.push(...wrapped("{== ", withoutPassages(content2), " ==}"), ...inside.flatMap((one) => one.comment));
     }
   }
   return out;
 }
-function withCriticMarkup(node3, report) {
+function withCriticMarkup(node3, report, lifted) {
   if (Array.isArray(node3)) {
-    if (node3.some(isCritic)) return criticInlines(node3, report);
-    return node3.map((item) => withCriticMarkup(item, report));
+    if (node3.some(isCritic)) return criticInlines(node3, report, lifted);
+    return node3.map((item) => withCriticMarkup(item, report, lifted));
   }
   if (!node3 || typeof node3 !== "object") return node3;
   const el = (
     /** @type {Record<string, unknown>} */
     node3
   );
-  for (const key of Object.keys(el)) el[key] = withCriticMarkup(el[key], report);
+  for (const key of Object.keys(el)) el[key] = withCriticMarkup(el[key], report, lifted);
   return el;
 }
-var delimiter, isSpan, CRITIC_CLASSES, isCritic, commentId, isBlank2, PASSAGE;
+var delimiter, isSpan, CRITIC_CLASSES, isCritic, commentId, isBlank2, PASSAGE, separateEnds;
 var init_word_critic = __esm({
   "packages/cli/src/word/word-critic.mjs"() {
     delimiter = (text2) => ({ t: "RawInline", c: ["gfm", text2] });
@@ -24413,6 +25113,7 @@ var init_word_critic = __esm({
     commentId = (el) => el.c[0][2].find(([key]) => key === "comment-id" || key === "id")?.[1];
     isBlank2 = (el) => el?.t === "Space" || el?.t === "SoftBreak";
     PASSAGE = /* @__PURE__ */ new Set(["{== ", " ==}"]);
+    separateEnds = (el) => isSpan(el, "comment-end") ? [{ t: "Span", c: [el.c[0], []] }, ...el.c[1].flatMap(separateEnds)] : [el];
   }
 });
 
@@ -24726,18 +25427,18 @@ function withCrossReferences(ast, created, render, byIndex = false, overTables =
         }
         if (el?.t === "Table") {
           const blocks = el.c[1][1];
-          let written = blocks.length === 1 && (blocks[0].t === "Para" || blocks[0].t === "Plain") ? blocks[0] : null;
-          let caption = written ? parseCaption(written.c) : null;
+          let written2 = blocks.length === 1 && (blocks[0].t === "Para" || blocks[0].t === "Plain") ? blocks[0] : null;
+          let caption = written2 ? parseCaption(written2.c) : null;
           if (!caption && (before2?.t === "Para" || before2?.t === "Plain")) {
             const above = parseCaption(before2.c);
             if (above && overTables.has(above.index)) {
               caption = above;
-              written = before2;
+              written2 = before2;
               before2.remove = true;
             }
           }
           if (caption) {
-            const label = nameOf3("tbl", caption, written.c);
+            const label = nameOf3("tbl", caption, written2.c);
             targets.set(caption.index, { label });
             tableCaptions.push({ table: el, label, text: caption.text });
           }
@@ -25415,6 +26116,10 @@ function pathEnds(corners, box3, pathW, pathH) {
   const place2 = (p) => ({ x: box3.x + p[0] * box3.w / pathW, y: box3.y + p[1] * box3.h / pathH });
   return [place2(corners[0]), place2(corners[corners.length - 1])];
 }
+function goesLeft(flipped, turn) {
+  const t = Math.round((turn % 360 + 360) % 360);
+  return t === 0 ? flipped : t === 180 ? !flipped : void 0;
+}
 function styleOf(style3) {
   return new Map((style3 ?? "").split(";").map((s) => s.split(":").map((v) => v.trim())).filter((p) => p.length === 2).map((p) => [p[0], p[1]]));
 }
@@ -25436,10 +26141,12 @@ function vmlItems(block2, rules) {
     const connector3 = "o:connectortype" in a;
     if (kind === "line" && !connector3) return null;
     let box3;
+    let leftwards = goesLeft((style3.get("flip") ?? "").includes("x"), vmlTurn(style3.get("rotation")));
     if (kind === "line") {
       const [x1, y1] = (a.from ?? "0,0").split(",").map((v) => Number(v) || 0);
       const [x2, y2] = (a.to ?? "0,0").split(",").map((v) => Number(v) || 0);
       box3 = { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) };
+      leftwards = x1 > x2;
     } else {
       const n2 = (k) => Number.parseFloat(style3.get(k) ?? "0") || 0;
       box3 = { x: n2("left"), y: n2("top"), w: n2("width"), h: n2("height") };
@@ -25470,7 +26177,8 @@ function vmlItems(block2, rules) {
       weight: points(a.strokeweight) ?? 0.75,
       dashed: !!stroke.dashstyle && stroke.dashstyle !== "solid",
       start: endOf(stroke.startarrow),
-      end: endOf(stroke.endarrow)
+      end: endOf(stroke.endarrow),
+      ...connector3 ? { leftwards } : {}
     });
   }
   const byName = /* @__PURE__ */ new Map();
@@ -25532,7 +26240,7 @@ function drawingItems(block2) {
       dashed: /<a:prstDash val="(?!solid")/.test(lnBody),
       start: endOf(/<a:headEnd\b[^>]*\btype="(\w+)"/.exec(lnBody)?.[1]),
       end: endOf(/<a:tailEnd\b[^>]*\btype="(\w+)"/.exec(lnBody)?.[1]),
-      ...connector3 ? { from: /<a:stCxn id="(\d+)"/.exec(xml)?.[1], to: /<a:endCxn id="(\d+)"/.exec(xml)?.[1] } : {}
+      ...connector3 ? { from: /<a:stCxn id="(\d+)"/.exec(xml)?.[1], to: /<a:endCxn id="(\d+)"/.exec(xml)?.[1], leftwards: goesLeft(/\bflipH="(?:1|true)"/.test(xfrm?.[1] ?? ""), Number(/\brot="(-?\d+)"/.exec(xfrm?.[1] ?? "")?.[1] ?? 0) / 6e4) } : {}
     });
   }
   return items;
@@ -25718,24 +26426,28 @@ function flowchartSource2(items, exact) {
   return { source: out.join("\n"), loose };
 }
 function canvasShapes(block2, rules) {
-  return canvasItems(block2, rules)?.map(({ name, connector: connector3, text: text2 }) => ({
+  return canvasItems(block2, rules)?.map(({ key, name, connector: connector3, box: box3, text: text2, stroked, from, to, start, end, dashed, leftwards }) => ({
     name,
     line: connector3,
+    id: key,
+    box: box3,
+    ...connector3 ? { from, to, start: start === "arrow", end: end === "arrow", dashed, leftwards } : { framed: stroked },
     text: text2.map((t) => "break" in t ? "\n" : t.text).join("").split("\n").map((l) => l.trim()).join("\n").trim()
   }));
 }
 function mermaidFromCanvas(block2, rules, report, options = {}) {
   const items = canvasItems(block2, rules);
-  const flowchart2 = items && flowchartSource2(items, options.exact === true);
+  const flowchart2 = items && !drawsElements(items) && flowchartSource2(items, options.exact === true);
   if (!flowchart2) return null;
   if (report) report.looseEnds += flowchart2.loose;
   return flowchart2.source;
 }
-var MAX_ITEMS3, PRST_BY_SPT, PRST_BY_VML_TAG, SAME_SHAPE, END_BY_TYPE, RESERVED_IDS2, hasText2, plain2, contains, centre, baseName, labelledEdge, canvasItems;
+var MAX_ITEMS3, PRST_BY_SPT, PRST_BY_VML_TAG, SAME_SHAPE, END_BY_TYPE, RESERVED_IDS2, hasText2, plain2, vmlTurn, contains, centre, baseName, labelledEdge, canvasItems, drawsElements;
 var init_word_flowchart = __esm({
   "packages/cli/src/word/word-flowchart.mjs"() {
     init_mermaid_text();
     init_mermaid_flowchart();
+    init_element_edit();
     MAX_ITEMS3 = 2e3;
     PRST_BY_SPT = Object.freeze({
       1: "rect",
@@ -25824,11 +26536,13 @@ var init_word_flowchart = __esm({
     ]);
     hasText2 = (tokens2) => tokens2.some((t) => !("break" in t) && t.text.trim());
     plain2 = (tokens2) => tokens2.map((t) => "break" in t ? "\n" : t.text).join("").trim();
+    vmlTurn = (value) => (Number.parseFloat(value ?? "0") || 0) / (/fd?$/.test(value ?? "") ? 65536 : 1);
     contains = (outer, inner) => inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h && inner.w * inner.h < outer.w * outer.h;
     centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
     baseName = (it) => /^(.*?)(?: \d+)?$/.exec(it.name.trim())?.[1] ?? "";
     labelledEdge = (it) => /^(.+--.+) label$/.exec(baseName(it))?.[1];
     canvasItems = (block2, rules) => block2.includes("<wpc:wpc") ? drawingItems(block2) : block2.includes("<v:group") ? vmlItems(block2, rules) : null;
+    drawsElements = (items) => isNamed(items) && !items.some((it) => it.connector && /^.+--.+$/.test(baseName(it)));
   }
 });
 
@@ -26016,12 +26730,12 @@ function withNotesAsDiagrams(xml, kept, marker) {
     const run = `<w:r><w:t>${marker(source, text2)}</w:t></w:r>`;
     const control = xml.slice(start, end);
     let first2 = true;
-    const written = plain3 && kept.has(noteKey(id, text2)) ? control.replace(/<w:r(?=[\s>])[^>]*>[\s\S]*?<\/w:r>/g, () => {
+    const written2 = plain3 && kept.has(noteKey(id, text2)) ? control.replace(/<w:r(?=[\s>])[^>]*>[\s\S]*?<\/w:r>/g, () => {
       const here = first2 ? run : "";
       first2 = false;
       return here;
     }) : control.replace(/<\/w:p>(?![\s\S]*<\/w:p>)/, () => `${run}</w:p>`);
-    out += xml.slice(at2, start) + written;
+    out += xml.slice(at2, start) + written2;
     at2 = end;
   }
   return out + xml.slice(at2);
@@ -26116,8 +26830,8 @@ function withoutTitleAbove(before2, source) {
   const paragraph = before2.slice(start, control);
   if (!/<\/w:p>\s*$/.test(paragraph) || !/<w:keepNext\s*\/>/.test(paragraph) || !/<w:b\s*\/>/.test(paragraph)) return before2;
   const text2 = [...paragraph.matchAll(/<w:t\b[^>]*>([^<]*)<\/w:t>/g)].map((t) => xmlText(t[1])).join("").trim();
-  const said2 = source.split("\n").some((line2) => /^\s*title\b/.test(line2) && line2.trim().replace(/^title\s*:?\s*/, "").replace(/^(["'])(.*)\1$/, "$2") === text2);
-  return text2 && said2 ? before2.slice(0, start) + before2.slice(control) : before2;
+  const said3 = source.split("\n").some((line2) => /^\s*title\b/.test(line2) && line2.trim().replace(/^title\s*:?\s*/, "").replace(/^(["'])(.*)\1$/, "$2") === text2);
+  return text2 && said3 ? before2.slice(0, start) + before2.slice(control) : before2;
 }
 function drawingText(block2) {
   const own = block2.includes("<w:drawing") ? block2.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, "") : block2;
@@ -26334,8 +27048,9 @@ function drawingsOf(parts2) {
 }
 function markdownFromWord(convert3, flatOpc, options = {}) {
   const report = { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0, revisions: 0, comments: 0, ...options.places ? { places: { unsafeLinks: [], tablesFlattened: [] } } : {} };
-  const given = withRelativeLinksIn(partsFromFlatOpc(flatOpc, options));
-  const main3 = given.find((p) => p.name === "word/document.xml");
+  const received = withRelativeLinksIn(partsFromFlatOpc(flatOpc, options));
+  const given = withTasksInOneList(received);
+  const main3 = received.find((p) => p.name === "word/document.xml");
   const beyond = options.merge ? [] : beyondMarkdown(given);
   if (beyond.length) report.beyond = beyond;
   const paragraphs = options.paragraphs && typeof main3?.data === "string" ? bodyParagraphTexts(main3.data) : void 0;
@@ -26344,6 +27059,7 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   let diagrams = /* @__PURE__ */ new Map();
   let calloutPrefix = "";
   let codePrefix = "";
+  let matrixPrefix = "";
   let nestingPrefix = "";
   let listPrefix = "";
   let pagePrefix = "";
@@ -26355,7 +27071,9 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   const abstract = withoutAbstractTitle(figureLists.parts, options.textLanguage);
   const parts2 = (options.merge ? withoutTableOfContents(abstract.parts) : withTableOfContentsAsList(abstract.parts)).map((p) => {
     if (p.name !== "word/document.xml" || typeof p.data !== "string") return p;
-    const formatted = withDroppedFormatting(withoutDirectionWrappers(p.data), textOf("word/styles.xml"));
+    const matrices = withMatrixMarkers(p.data);
+    matrixPrefix = matrices.prefix;
+    const formatted = withDroppedFormatting(withoutDirectionWrappers(matrices.xml), textOf("word/styles.xml"));
     const placed2 = withDrawingPlaceholders(withoutSpareSelectors(formatted), report, diagramsOf.source, options.merge ? diagramsOf.describe : void 0, options.kept);
     diagrams = placed2.diagrams;
     drawings = placed2.drawings;
@@ -26387,7 +27105,7 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   const read = { stdout: options.cache ? readInSections(readDocx2, parts2, options.cache) : readDocx2(parts2) };
   if (!read.stdout) throw new WordContentRefusedError(`Pandoc could not read it (${failure || "no detail"})`);
   const created = /* @__PURE__ */ new Set();
-  const tree = JSON.parse(withoutSpareSelectors(read.stdout));
+  const tree = withMatrixColumns(JSON.parse(withoutSpareSelectors(read.stdout)), matrixPrefix);
   if (nestingPrefix) tree.blocks = withNesting(tree.blocks, nestingPrefix);
   withMarkedLists(tree.blocks, listPrefix);
   const clean2 = sanitize(codePrefix ? withCodeLanguages(tree, codePrefix) : tree, report, options.pictures ? pictureTargets(given, options.pictures) : () => null);
@@ -26422,11 +27140,11 @@ function markdownFromWord(convert3, flatOpc, options = {}) {
   }
   const rank = (key) => FRONT_MATTER_ORDER.indexOf(key) + 1 || FRONT_MATTER_ORDER.length + 1;
   ast.meta = Object.fromEntries(Object.entries(ast.meta).sort(([a], [b]) => rank(a) - rank(b)));
-  const written = convert3(
+  const written2 = convert3(
     { from: "json", to: "gfm-raw_html+yaml_metadata_block+fancy_lists+definition_lists", wrap: "none", standalone: true },
     JSON.stringify(ast)
   );
-  return { markdown: withPlainBrackets(written.stdout), report, ...paragraphs ? { paragraphs } : {}, ...options.merge ? { drawings } : {} };
+  return { markdown: withPlainBrackets(written2.stdout), report, ...paragraphs ? { paragraphs } : {}, ...options.merge ? { drawings } : {} };
 }
 var WORD_CONTENT_LIMITS, SAFE_SCHEMES, BODY_METADATA, FRONT_MATTER_ORDER, WordContentTooLargeError, WordContentRefusedError, ENTITIES4, attr, noteKey, withoutDirectionWrappers;
 var init_word_markdown = __esm({
@@ -26911,15 +27629,6 @@ function bracketsOf(open2) {
   const m = /^([[({>]+[/\\-]?)([/\\-]?[\])}]+)$/.exec(open2);
   return m ? [m[1], m[2]] : null;
 }
-function newId(label, taken) {
-  const words2 = plainLabel(label).normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase().match(/[a-z0-9]+/g) ?? [];
-  const base = words2.slice(0, 3).join("_") || "box";
-  const safe = /^(?:end|style|class|click|graph|subgraph|flowchart|direction|default|call|href|[ox]|n\d+|\d.*)$/.test(base) ? `box_${base}` : base;
-  let id = safe;
-  for (let n2 = 2; taken.has(id); n2++) id = `${safe}_${n2}`;
-  taken.add(id);
-  return id;
-}
 function removal2(source, s) {
   let { start, end } = s;
   while (start > 0 && /[ \t]/.test(source[start - 1])) start--;
@@ -27125,7 +27834,7 @@ ${found.nth}`);
   for (const c of changes) {
     if (c.type !== "addNode") continue;
     const { node: node3 } = c;
-    const id = newId(node3.label, taken);
+    const id = newId(plainLabel(node3.label), taken);
     added.set(node3.id, id);
     const brackets = bracketsOf(node3.open);
     lines5.push(brackets ? `${id}${brackets[0]}"${node3.label}"${brackets[1]}` : `${id}@{ shape: ${node3.open}, label: "${node3.label}" }`);
@@ -27195,6 +27904,7 @@ var init_flowchart_edit = __esm({
     init_flowchart_changes();
     init_element_edit();
     init_flowchart_scan();
+    init_new_id();
     init_text_merge();
     PLAIN = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ,.'’?!€+/_-]*$/u;
     indentOf = (source, s) => /[ \t]*$/.exec(source.slice(0, s.start))?.[0] ?? "";
@@ -27268,8 +27978,8 @@ async function keptDiagramSources(flatOpc, draw, options = {}) {
     try {
       const drawn = partsFromFlatOpc(await draw(diagramFence(source), { smartArt: false, nativeCharts: false }), { allowLarge: true });
       const xml = String(drawn.find((part) => part.name === "word/document.xml")?.data ?? "");
-      const written = [...xml.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((t) => xmlText(t[1])).join("").trim();
-      if (written === text2) sources.set(noteKey(id, text2), source);
+      const written2 = [...xml.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((t) => xmlText(t[1])).join("").trim();
+      if (written2 === text2) sources.set(noteKey(id, text2), source);
     } catch {
     }
   }
@@ -27363,8 +28073,8 @@ function pandocRunner(pandocBin, timeoutMs, { cwd, env, sandbox = true } = {}) {
       if (run.status !== 0) {
         throw new ConversionError(`Pandoc failed (exit ${run.status ?? run.signal})`, { stage: "pandoc", pandocStderr: run.stderr });
       }
-      const written = options["output-file"];
-      return { stdout: run.stdout.replace(/\r\n/g, "\n"), stderr: run.stderr, ...written ? { output: readFileSync4(join5(dir, String(written))) } : {} };
+      const written2 = options["output-file"];
+      return { stdout: run.stdout.replace(/\r\n/g, "\n"), stderr: run.stderr, ...written2 ? { output: readFileSync4(join5(dir, String(written2))) } : {} };
     } finally {
       rmSync3(dir, { recursive: true, force: true });
     }
@@ -32287,15 +32997,15 @@ function loopRooms(chart, sideOf, metrics) {
 }
 function loopPath(f, side, index, count) {
   const slice = (side === "right" ? f.height : f.width) / count;
-  const middle = (side === "right" ? f.y : f.x) + slice * (index + 0.5);
+  const middle2 = (side === "right" ? f.y : f.x) + slice * (index + 0.5);
   const half = Math.min(SELF_LOOP_HALF, slice * 0.3);
   const border = side === "right" ? f.x + f.width : f.y + f.height;
   const outer = border + SELF_LOOP_REACH;
   const points2 = [
-    [border, middle - half],
-    [outer, middle - half],
-    [outer, middle + half],
-    [border, middle + half]
+    [border, middle2 - half],
+    [outer, middle2 - half],
+    [outer, middle2 + half],
+    [border, middle2 + half]
   ];
   return points2.map(([out, along]) => side === "right" ? { x: out, y: along } : { x: along, y: out });
 }
@@ -32984,7 +33694,7 @@ function boxShapes(nextId, content2, size3, x, y, s) {
   const bodyH = scalePt(size3.bodyH, s);
   const totalH = titleH + bodyH;
   const borderW = scaledLineWidthEmu(9525, s);
-  const plainName = visualLines(content2.name).join(" ");
+  const plainName2 = visualLines(content2.name).join(" ");
   const { style: style3 } = content2;
   const styledFill = style3.fill === void 0 ? void 0 : validateHexColor(style3.fill, "FFFFFF");
   const bodyFill = styledFill ?? "FFFFFF";
@@ -32992,8 +33702,8 @@ function boxShapes(nextId, content2, size3, x, y, s) {
   const line2 = validateHexColor(style3.stroke, LINE_COLOR4);
   const textOn = (fill) => validateHexColor(style3.textColor, textColorFor(fill));
   const emphasis = { ...style3.bold ? { bold: true } : {}, ...style3.italic ? { italic: true } : {} };
-  parts2.push(rect(nextId(), bx, by, w, totalH, bodyFill, line2, plainName));
-  parts2.push(rect(nextId(), bx, by, w, titleH, titleFill, void 0, `${plainName} title`));
+  parts2.push(rect(nextId(), bx, by, w, totalH, bodyFill, line2, plainName2));
+  parts2.push(rect(nextId(), bx, by, w, titleH, titleFill, void 0, `${plainName2} title`));
   if (bodyH > 0)
     parts2.push(rect(nextId(), bx, by + titleH - Math.round(borderW / 2), w, borderW, line2, void 0, "Divider"));
   const rowH = scalePt(ROW_H3, s);
@@ -40995,7 +41705,7 @@ function parseBlockSource(text2) {
     }
     const cols = line2.match(/^columns\s+(\d+|auto)\s*$/i);
     if (cols) {
-      const n2 = (cols[1] ?? "").toLowerCase() === "auto" ? void 0 : Math.min(MAX_COLUMNS, Math.max(1, Number(cols[1])));
+      const n2 = (cols[1] ?? "").toLowerCase() === "auto" ? void 0 : Math.min(MAX_COLUMNS2, Math.max(1, Number(cols[1])));
       if (n2 !== void 0)
         current().columns = n2;
       continue;
@@ -41117,7 +41827,7 @@ function parseBlockSource(text2) {
     warnings.push("Unclosed block group; closed automatically.");
   return { ast: { root, links }, warnings };
 }
-var MAX_BLOCKS, MAX_LINKS2, MAX_DEPTH12, MAX_COLUMNS, MAX_SPAN, SHAPES2, ARROW_DIRECTIONS, ARROW_PAIRS, ID_CHAR2, LINK_OPERATOR, LINK3, LABELLED_LINK, parseBlock;
+var MAX_BLOCKS, MAX_LINKS2, MAX_DEPTH12, MAX_COLUMNS2, MAX_SPAN, SHAPES2, ARROW_DIRECTIONS, ARROW_PAIRS, ID_CHAR2, LINK_OPERATOR, LINK3, LABELLED_LINK, parseBlock;
 var init_parser27 = __esm({
   "packages/core/dist/diagrams/block/parser.js"() {
     "use strict";
@@ -41127,7 +41837,7 @@ var init_parser27 = __esm({
     MAX_BLOCKS = 500;
     MAX_LINKS2 = 200;
     MAX_DEPTH12 = 8;
-    MAX_COLUMNS = 24;
+    MAX_COLUMNS2 = 24;
     MAX_SPAN = 24;
     SHAPES2 = [
       { open: "(((", close: [{ text: ")))", shape: "doubleCircle" }] },
@@ -41192,12 +41902,12 @@ function blockArrowPreset(directions) {
       return { prst: "rect" };
   }
 }
-function columnsOf(group2) {
+function columnsOf2(group2) {
   const total = group2.children.reduce((n2, c) => n2 + c.span, 0);
   return Math.max(1, Math.min(24, group2.columns ?? total));
 }
 function layoutGroup(group2, innerW, ox, oy, out) {
-  const cols = columnsOf(group2);
+  const cols = columnsOf2(group2);
   const cw = (innerW - (cols - 1) * GAP2) / cols;
   const rows = [];
   let col2 = 0;
@@ -41262,7 +41972,7 @@ function translateBlockToOoxml(diagram, options = {}) {
   const root = diagram.root;
   if (!root.children.some((c) => c.kind !== "space"))
     return noteParagraph("A block diagram needs at least one block to render.");
-  const cols = columnsOf(root);
+  const cols = columnsOf2(root);
   const cellW = Math.ceil(neededCellWidth(root));
   const innerW = cols * cellW + (cols - 1) * GAP2;
   const placed2 = [];
@@ -48308,7 +49018,7 @@ function meets(port2, p) {
   return void 0;
 }
 function orthogonalThrough(a, b, bends) {
-  const middle = (port2, side) => ({
+  const middle2 = (port2, side) => ({
     x: port2.box.x + (side === GLUE.left ? 0 : side === GLUE.right ? port2.box.width : port2.box.width / 2),
     y: port2.box.y + (side === GLUE.top ? 0 : side === GLUE.bottom ? port2.box.height : port2.box.height / 2)
   });
@@ -48324,7 +49034,7 @@ function orthogonalThrough(a, b, bends) {
     vertical = met.vertical;
   } else {
     const side = first2.x > a.box.x ? GLUE.right : GLUE.left;
-    start = middle(a, side);
+    start = middle2(a, side);
     vertical = false;
   }
   const points2 = [start];
@@ -48348,9 +49058,9 @@ function orthogonalThrough(a, b, bends) {
     if (straightOn !== void 0)
       points2.push(straightOn.point);
     else if (vertical)
-      goTo(middle(b, last.x < b.box.x ? GLUE.left : GLUE.right), true);
+      goTo(middle2(b, last.x < b.box.x ? GLUE.left : GLUE.right), true);
     else
-      goTo(middle(b, last.y < b.box.y ? GLUE.top : GLUE.bottom), false);
+      goTo(middle2(b, last.y < b.box.y ? GLUE.top : GLUE.bottom), false);
   }
   return onOutlines(simplified(points2), a, b);
 }
@@ -48474,8 +49184,8 @@ function heldTo(area, size3, style3) {
   return { x, y, ...size3 };
 }
 function turnedWith(box3, centre3, rotation) {
-  const middle = rotate({ x: box3.x + box3.width / 2, y: box3.y + box3.height / 2 }, centre3, rotation);
-  return { ...box3, x: middle.x - box3.width / 2, y: middle.y - box3.height / 2 };
+  const middle2 = rotate({ x: box3.x + box3.width / 2, y: box3.y + box3.height / 2 }, centre3, rotation);
+  return { ...box3, x: middle2.x - box3.width / 2, y: middle2.y - box3.height / 2 };
 }
 function labelBeside2(shape2, { across: across2, updown }) {
   const { box: box3, label, text: text2, inset } = shape2;
@@ -48580,9 +49290,9 @@ function attach(end, next, shape2) {
   const at2 = local(end);
   const from = local(next);
   const middles = [{ x: box3.width / 2, y: 0 }, { x: 0, y: box3.height / 2 }, { x: box3.width / 2, y: box3.height }, { x: box3.width, y: box3.height / 2 }];
-  const middle = middles.findIndex((m) => Math.hypot(m.x - at2.x, m.y - at2.y) <= MIDDLE_PX);
-  if (middle >= 0)
-    return { shape: shape2, side: middle, site: void 0 };
+  const middle2 = middles.findIndex((m) => Math.hypot(m.x - at2.x, m.y - at2.y) <= MIDDLE_PX);
+  if (middle2 >= 0)
+    return { shape: shape2, side: middle2, site: void 0 };
   const away = [Math.abs(at2.y), Math.abs(at2.x), Math.abs(box3.height - at2.y), Math.abs(box3.width - at2.x)];
   const outwards = [at2.y - from.y, at2.x - from.x, from.y - at2.y, from.x - at2.x];
   const nearest = Math.min(...away) + SAME_SITE_PX;
@@ -50937,9 +51647,9 @@ function getOriginalIndex(index, crlfPositions) {
   let low = 0;
   let high = crlfPositions.length;
   while (low < high) {
-    const middle = Math.floor((low + high) / 2);
-    if (crlfPositions[middle] < index) low = middle + 1;
-    else high = middle;
+    const middle2 = Math.floor((low + high) / 2);
+    if (crlfPositions[middle2] < index) low = middle2 + 1;
+    else high = middle2;
   }
   return index + low;
 }
@@ -52596,9 +53306,9 @@ function clipboardRequest(ast, keepImage) {
     // MathML: Word pastes it as equations it can edit. No line wrapping: the space after a
     // picture must be one (withWordStyles).
     request: [{ from: "json", to: "html", wrap: "none", "html-math-method": { method: "mathml" } }, JSON.stringify(ast)],
-    finish(written) {
-      if (!written.stdout && written.stderr) throw new Error(written.stderr.trim());
-      return { html: clipboardHtml(withWordStyles(written.stdout), rules, { css: TABLE_CSS + CAPTION_CSS }), warnings };
+    finish(written2) {
+      if (!written2.stdout && written2.stderr) throw new Error(written2.stderr.trim());
+      return { html: clipboardHtml(withWordStyles(written2.stdout), rules, { css: TABLE_CSS + CAPTION_CSS }), warnings };
     }
   };
 }
@@ -52626,18 +53336,18 @@ function isRightToLeftLanguage2(value) {
 function markConstructs2(text2) {
   let out = "";
   let from = 0;
-  CONSTRUCT2.lastIndex = 0;
-  for (let m = CONSTRUCT2.exec(text2); m !== null; m = CONSTRUCT2.exec(text2)) {
+  const construct = new RegExp(CONSTRUCT2);
+  for (let m = construct.exec(text2); m !== null; m = construct.exec(text2)) {
     if (BLANK_LINE2.test(m[0])) {
-      CONSTRUCT2.lastIndex = m.index + 1;
+      construct.lastIndex = m.index + 1;
       continue;
     }
     let marked;
-    if (m[1] !== void 0) marked = `${mark2("{++")}${m[1]}${mark2("++}")}`;
-    else if (m[2] !== void 0) marked = `${mark2("{--")}${m[2]}${mark2("--}")}`;
+    if (m[1] !== void 0) marked = `${mark2("{++")}${markConstructs2(m[1])}${mark2("++}")}`;
+    else if (m[2] !== void 0) marked = `${mark2("{--")}${markConstructs2(m[2])}${mark2("--}")}`;
     else if (m[3] !== void 0) marked = `${mark2("{~~")}${m[3]}${mark2("~>")}${m[4]}${mark2("~~}")}`;
     else if (m[5] !== void 0) marked = `${mark2("{>>")}${m[5]}${mark2("<<}")}`;
-    else marked = `${mark2("{==")}${m[6]}${mark2("==}")}`;
+    else marked = `${mark2("{==")}${markConstructs2(m[6])}${mark2("==}")}`;
     out += text2.slice(from, m.index) + marked;
     from = m.index + m[0].length;
   }
@@ -52917,8 +53627,8 @@ function pandocWarnings(warnings) {
 }
 function prepareMarkdown(input) {
   const repaired = repairDiagramInput(input);
-  const written = rewriteQuartoDiagramCells2(repaired.markdown);
-  return { markdown: closeMermaidFences2(written).text, warnings: [...repaired.notes, ...unclosedFenceWarnings(written)] };
+  const written2 = rewriteQuartoDiagramCells2(repaired.markdown);
+  return { markdown: closeMermaidFences2(written2).text, warnings: [...repaired.notes, ...unclosedFenceWarnings(written2)] };
 }
 function readRequest(assets, markdown, options) {
   return [
@@ -53035,7 +53745,7 @@ function digest(text2) {
   return `${a.toString(36)}${b.toString(36)}${text2.length.toString(36)}`;
 }
 function createPreviewer(pandoc, assets) {
-  const written = new Generations();
+  const written2 = new Generations();
   const titles = new Generations();
   const drawings = new Generations();
   let serial = 0;
@@ -53121,10 +53831,10 @@ ${split.frontMatter}`) } : void 0;
     if (html === void 0) {
       const ast = await read(frontMatter, options);
       const meta = titleMeta(ast.meta);
-      const written2 = Object.keys(meta).some((field) => field !== "lang" && field !== "abstract-title") ? (await writeHtml({ ...ast, meta, blocks: [] }, { standalone: true, template: TITLE_TEMPLATE_NAME }, { [TITLE_TEMPLATE_NAME]: TITLE_TEMPLATE })).trim() : "";
+      const written22 = Object.keys(meta).some((field) => field !== "lang" && field !== "abstract-title") ? (await writeHtml({ ...ast, meta, blocks: [] }, { standalone: true, template: TITLE_TEMPLATE_NAME }, { [TITLE_TEMPLATE_NAME]: TITLE_TEMPLATE })).trim() : "";
       const dir = documentDirection(ast.meta);
-      html = written2 ? `<div class="md2n-section md2n-title-block" data-line="${title.line}" data-key="${title.key}"${dir ? ` dir="${dir}"` : ""}>
-${written2}
+      html = written22 ? `<div class="md2n-section md2n-title-block" data-line="${title.line}" data-key="${title.key}"${dir ? ` dir="${dir}"` : ""}>
+${written22}
 </div>
 ` : "";
       titles.set(title.key, html);
@@ -53173,7 +53883,7 @@ ${section.text}${close}
           out.push({ key: section.key, line: section.line });
           continue;
         }
-        let html = written.get(section.key);
+        let html = written2.get(section.key);
         if (html === void 0) {
           const ast = await read(section.alone, options);
           ast.meta["suppress-bibliography"] = { t: "MetaBool", c: true };
@@ -53181,11 +53891,11 @@ ${section.text}${close}
           const attributes2 = [["data-line", String(section.line)], ["data-key", section.key], ...directionAttributes(ast.meta)];
           ast.blocks = [{ t: "Div", c: [["", ["md2n-section"], attributes2], ast.blocks] }];
           html = await writeHtml(ast);
-          written.set(section.key, html);
+          written2.set(section.key, html);
         }
         out.push({ key: section.key, line: section.line, html });
       }
-      written.turn();
+      written2.turn();
       titles.turn();
       drawings.turn();
       return out;
@@ -53203,7 +53913,7 @@ ${section.text}${close}
     }
   };
 }
-var ClipboardConversionError, ENTITY2, PathBuilder, DEG2, ANGLE, PRESETS2, DRAWN_PRESETS, nameStartChar, nameChar, nameRegexp, regexName, isName, DANGEROUS_PROPERTY_NAMES, criticalProperties, defaultOptions, doubleQuote, singleQuote, CURRENCY, XML, COMMON_HTML, ENTITY_ACTION, SPECIAL_CHARS, LIMIT_TIER_EXTERNAL, LIMIT_TIER_BASE, LIMIT_TIER_ALL, NCR_LEVEL, XML10_ALLOWED_C0, EntityDecoder, defaultOnDangerousProperty, defaultOptions2, buildOptions, METADATA_SYMBOL, XmlNode, nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, nameStartCharAscii, nameCharAscii, regexesAscii, getRegexes, qName, DocTypeReader, skipWhitespace, SCRIPT_ZEROS, NOT_DIGIT, HIGH_MAP, LOW_MAX, LOW_MIN, TABLE_OFFSET, TABLE_SIZE, TABLE, CHAR_0, CHAR_9, CHAR_MINUS, MINUS_SET, anynum_default, hexRegex, binRegex, octRegex, numRegex, consider, eNotationRegx, Expression, ExpressionSet, MatcherView, Matcher, HTML_PATTERNS, html_default, XML_PATTERNS, xml_default, SVG_PATTERNS, svg_default, SQL_PATTERNS, sql_default, SHELL_PATTERNS, shell_default, REDOS_PATTERNS, redos_default, sep4, NOSQL_PATTERNS, nosql_default, LOG_PATTERNS, log_default, SQL_STRICT_EXTRA, SQL_STRICT_PATTERNS, sql_strict_default, NAMED, ENTITY_RE, VALID_CONTEXTS, OrderedObjParser, attrsRegx, parseXml, METADATA_SYMBOL2, XMLParser, ATTR_KEY, ATTR_PREFIX, parser, EMU_PER_UNIT, HEX6, HEX62, FONT_NAME, ALIGN, EMU_PER_PT4, VML_SPACE, ID_PREFIX2, DASH, ARROW5, ARROW_WIDTH, ARROW_LENGTH, NO_SPACING_STYLE, REFERENCE_THEME, ALIASES, PRESET, HEX63, PX_PER_UNIT, SCALE, EMU_PER_PT22, ID_PREFIX22, FONT_NAME2, DASH2, ARROW22, ARROW_SIZE, ARROW_MIN_WIDTH, ALIGN2, CELL_MARGINS, NARROW, WIDE, NOT_TEXT, HEADER_WEIGHT, DIAGRAM_LANGUAGES2, CELL_MARGINS_EMU, LIST_INDENT_EMU, TABLE_CSS, CAPTION_CSS, WORD_PAGE_BREAK, UUID_SOURCE2, UUID_RE2, LANGUAGE_TAG3, RTL_LANGUAGES2, RTL_SCRIPTS2, EXTENDED_PICTOGRAPHIC_RE2, GRAPHEME_SEGMENTER2, SECTPR_INNER2, SECTPR_ONLY_PARA2, SETTINGS_AFTER_UPDATE_FIELDS2, SMARTART_PLACEHOLDER_RE2, PLACEHOLDER_RE2, DELIMITERS2, FIRST_MARK2, mark2, ANY_MARK2, CONSTRUCT2, BLANK_LINE2, ANY_FENCE4, FENCE2, BLANK2, LIST_ITEM2, COMMAND2, MARKUP2, ANY_FENCE22, QUARTO_DIAGRAM_OPEN2, ANY_FENCE32, OPEN_MERMAID2, HEADING3, MARKDOWN_BLOCK2, DIAGRAM_SIGNS2, SENTENCE2, isProse2, HEADER_FOOTER_KEYS2, PAGE_SIZES_TWIPS2, DEFAULT_PAGE_SIZE2, HEADING_ROOM_EMU3, LANDSCAPE_ROOM_EMU2, MAX_DRAWIO_FILE_BYTES, CRC_TABLE2, WORD_FILE_LIMITS2, ATTR_PREFIX2, parser2, XML_DECL2, NS_A, NS_R, NS_P, REL_BASE2, EMPTY_TREE_HEAD, ROOT_RELS_XML, PRES_PROPS_XML, VIEW_PROPS_XML, TABLE_STYLES_XML, SLIDE_RELS_XML, SLIDE_MASTER_XML, SLIDE_MASTER_RELS_XML, SLIDE_LAYOUT_XML, SLIDE_LAYOUT_RELS_XML, FILL_LIST, THEME_XML, MB3, PICTURE_LIMITS2, EMU_PER_PT32, SLIDE, LEFT, WIDTH, TOP3, BOTTOM, GAP3, SIDE_TEXT, BAND, ZONES, INSETS, textWidth7, textHeight2, BODY_WIDTH, CAPACITY, TITLE_WIDTH, PIXELS, HEADER_LINE, ANY_FENCE42, MISTYPED_OPEN, MISTYPED_CLOSE, DOCX_TEXT_WIDTH_DEFAULT_EMU, ODT_DRAWING_EXTENT, CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, PAGE_BREAKS_FILTER, FENCE22, DIV_OPEN, DIV_CLOSE, ATX, SETEXT, NOTE_DEFINITION, LINK_DEFINITION, TITLE_FIELDS, TITLE_TEMPLATE_NAME, TITLE_TEMPLATE, Generations, preview_default;
+var ClipboardConversionError, ENTITY2, PathBuilder, DEG2, ANGLE, PRESETS2, DRAWN_PRESETS, nameStartChar, nameChar, nameRegexp, regexName, isName, DANGEROUS_PROPERTY_NAMES, criticalProperties, defaultOptions, doubleQuote, singleQuote, CURRENCY, XML, COMMON_HTML, ENTITY_ACTION, SPECIAL_CHARS, LIMIT_TIER_EXTERNAL, LIMIT_TIER_BASE, LIMIT_TIER_ALL, NCR_LEVEL, XML10_ALLOWED_C0, EntityDecoder, defaultOnDangerousProperty, defaultOptions2, buildOptions, METADATA_SYMBOL, XmlNode, nameStartChar10, nameChar10, nameStartChar11, nameChar11, XML_WS, buildRegexes, regexes10, regexes11, nameStartCharAscii, nameCharAscii, regexesAscii, getRegexes, qName, DocTypeReader, skipWhitespace, SCRIPT_ZEROS, NOT_DIGIT, HIGH_MAP, LOW_MAX, LOW_MIN, TABLE_OFFSET, TABLE_SIZE, TABLE, CHAR_0, CHAR_9, CHAR_MINUS, MINUS_SET, anynum_default, hexRegex, binRegex, octRegex, numRegex, consider, eNotationRegx, Expression, ExpressionSet, MatcherView, Matcher, HTML_PATTERNS, html_default, XML_PATTERNS, xml_default, SVG_PATTERNS, svg_default, SQL_PATTERNS, sql_default, SHELL_PATTERNS, shell_default, REDOS_PATTERNS, redos_default, sep4, NOSQL_PATTERNS, nosql_default, LOG_PATTERNS, log_default, SQL_STRICT_EXTRA, SQL_STRICT_PATTERNS, sql_strict_default, NAMED, ENTITY_RE, VALID_CONTEXTS, OrderedObjParser, attrsRegx, parseXml, METADATA_SYMBOL2, XMLParser, ATTR_KEY, ATTR_PREFIX, parser, EMU_PER_UNIT, HEX6, HEX62, FONT_NAME, ALIGN, EMU_PER_PT4, VML_SPACE, ID_PREFIX2, DASH, ARROW5, ARROW_WIDTH, ARROW_LENGTH, NO_SPACING_STYLE, REFERENCE_THEME, ALIASES, PRESET, HEX63, PX_PER_UNIT, SCALE, EMU_PER_PT22, ID_PREFIX22, FONT_NAME2, DASH2, ARROW22, ARROW_SIZE, ARROW_MIN_WIDTH, ALIGN2, CELL_MARGINS, NARROW, WIDE, NOT_TEXT, HEADER_WEIGHT, DIAGRAM_LANGUAGES2, CELL_MARGINS_EMU, LIST_INDENT_EMU, TABLE_CSS, CAPTION_CSS, WORD_PAGE_BREAK, UUID_SOURCE2, UUID_RE2, LANGUAGE_TAG3, RTL_LANGUAGES2, RTL_SCRIPTS2, EXTENDED_PICTOGRAPHIC_RE2, GRAPHEME_SEGMENTER2, SECTPR_INNER2, SECTPR_ONLY_PARA2, SETTINGS_AFTER_COMPAT2, SETTINGS_AFTER_UPDATE_FIELDS2, SMARTART_PLACEHOLDER_RE2, PLACEHOLDER_RE2, DELIMITERS2, FIRST_MARK2, mark2, ANY_MARK2, CONSTRUCT2, BLANK_LINE2, ANY_FENCE4, FENCE2, BLANK2, LIST_ITEM2, COMMAND2, MARKUP2, ANY_FENCE22, QUARTO_DIAGRAM_OPEN2, ANY_FENCE32, OPEN_MERMAID2, HEADING3, MARKDOWN_BLOCK2, DIAGRAM_SIGNS2, SENTENCE2, isProse2, HEADER_FOOTER_KEYS2, PAGE_SIZES_TWIPS2, DEFAULT_PAGE_SIZE2, HEADING_ROOM_EMU3, LANDSCAPE_ROOM_EMU2, MAX_DRAWIO_FILE_BYTES, CRC_TABLE2, WORD_FILE_LIMITS2, ATTR_PREFIX2, parser2, XML_DECL2, NS_A, NS_R, NS_P, REL_BASE2, EMPTY_TREE_HEAD, ROOT_RELS_XML, PRES_PROPS_XML, VIEW_PROPS_XML, TABLE_STYLES_XML, SLIDE_RELS_XML, SLIDE_MASTER_XML, SLIDE_MASTER_RELS_XML, SLIDE_LAYOUT_XML, SLIDE_LAYOUT_RELS_XML, FILL_LIST, THEME_XML, MB3, PICTURE_LIMITS2, EMU_PER_PT32, SLIDE, LEFT, WIDTH, TOP3, BOTTOM, GAP3, SIDE_TEXT, BAND, ZONES, INSETS, textWidth7, textHeight2, BODY_WIDTH, CAPACITY, TITLE_WIDTH, PIXELS, HEADER_LINE, ANY_FENCE42, MISTYPED_OPEN, MISTYPED_CLOSE, DOCX_TEXT_WIDTH_DEFAULT_EMU, ODT_DRAWING_EXTENT, CALLOUTS_FILTER, CROSSREFS_FILTER, CRITIC_FILTER, CITATIONS_FILTER, EQUATIONS_FILTER, PAGE_BREAKS_FILTER, FENCE22, DIV_OPEN, DIV_CLOSE, ATX, SETEXT, NOTE_DEFINITION, LINK_DEFINITION, TITLE_FIELDS, TITLE_TEMPLATE_NAME, TITLE_TEMPLATE, Generations, preview_default;
 var init_pdf_engine = __esm({
   "packages/cli/dist/pdf-engine.mjs"() {
     init_dist();
@@ -56532,6 +57242,9 @@ var init_pdf_engine = __esm({
     GRAPHEME_SEGMENTER2 = new Intl.Segmenter("en", { granularity: "grapheme" });
     SECTPR_INNER2 = "(?:<w:[A-Za-z]+(?:\\s[^>]*)?\\/>)*";
     SECTPR_ONLY_PARA2 = `<w:p><w:pPr><w:sectPr>(${SECTPR_INNER2})<\\/w:sectPr><\\/w:pPr><\\/w:p>`;
+    SETTINGS_AFTER_COMPAT2 = new RegExp(
+      "<(?:w:(?:docVars|rsids|attachedSchema|themeFontLang|clrSchemeMapping|doNotIncludeSubdocsInStats|doNotAutoCompressPictures|forceUpgrade|captions|readModeInkLockDown|smartTagType|shapeDefaults|doNotEmbedSmartTags|decimalSymbol|listSeparator)|m:mathPr|sl:schemaLibrary)[\\s/>]"
+    );
     SETTINGS_AFTER_UPDATE_FIELDS2 = new RegExp(
       "<(?:w:(?:hdrShapeDefaults|footnotePr|endnotePr|compat|docVars|rsids|attachedSchema|themeFontLang|clrSchemeMapping|doNotIncludeSubdocsInStats|doNotAutoCompressPictures|forceUpgrade|captions|readModeInkLockDown|smartTagType|shapeDefaults|doNotEmbedSmartTags|decimalSymbol|listSeparator)|m:mathPr|sl:schemaLibrary)[\\s/>]"
     );
@@ -60690,9 +61403,9 @@ function getOriginalIndex2(index, crlfPositions) {
   let low = 0;
   let high = crlfPositions.length;
   while (low < high) {
-    const middle = Math.floor((low + high) / 2);
-    if (crlfPositions[middle] < index) low = middle + 1;
-    else high = middle;
+    const middle2 = Math.floor((low + high) / 2);
+    if (crlfPositions[middle2] < index) low = middle2 + 1;
+    else high = middle2;
   }
   return index + low;
 }
@@ -63187,21 +63900,21 @@ async function buildDeck(ast, { run, open: open2, referenceDeck, mediaFilter, pi
     );
     media[name] = placeholderPng(width, height);
   }
-  const written = run(
+  const written2 = run(
     { from: "json", to: "pptx", "slide-level": 2, "output-file": "deck.pptx", "reference-doc": "reference.pptx", filters: [MEDIA_FILTER] },
     JSON.stringify(onlyPictures(slides, (src) => Object.hasOwn(media, src))),
     { "reference.pptx": referenceDeck, [MEDIA_FILTER]: mediaFilter, ...Object.fromEntries(Object.entries(media).map(([name, data]) => [diskName(name), data])) }
   );
-  if (!written.output || written.output.length === 0) throw new DeckBuildError(written.stderr.trim() || "Pandoc wrote no slides", written.stderr);
-  const deck = await open2(written.output);
+  if (!written2.output || written2.output.length === 0) throw new DeckBuildError(written2.stderr.trim() || "Pandoc wrote no slides", written2.stderr);
+  const deck = await open2(written2.output);
   const placed2 = placeDiagrams(
     /** @type {any} */
     deck.pkg,
     kept
   );
-  if (placed2.missing.length > 0) throw new DeckBuildError("a diagram did not reach its slide", written.stderr);
+  if (placed2.missing.length > 0) throw new DeckBuildError("a diagram did not reach its slide", written2.stderr);
   problems.push(...placed2.warnings.map((message) => ({ message })));
-  return { document: await deck.toBytes(), slideCount: placed2.slideCount, diagramCount: diagrams.count(), problems, written };
+  return { document: await deck.toBytes(), slideCount: placed2.slideCount, diagramCount: diagrams.count(), problems, written: written2 };
 }
 var MEDIA_FILTER, ascii, diskName, DeckBuildError;
 var init_buildDeck = __esm({
@@ -64309,8 +65022,8 @@ async function checkDocx(bytes, options = {}) {
     { markdown, flatOpc: await contentOf(bytes), hasRevisions: read.report.revisions + read.report.comments > 0 },
     {
       again: async (text2) => {
-        const written = new Uint8Array((await convert(text2, { pandocBin, timeoutMs, sandbox: true })).document);
-        return { markdown: (await readDocx(written, { pandocBin, timeoutMs })).markdown, flatOpc: await contentOf(written) };
+        const written2 = new Uint8Array((await convert(text2, { pandocBin, timeoutMs, sandbox: true })).document);
+        return { markdown: (await readDocx(written2, { pandocBin, timeoutMs })).markdown, flatOpc: await contentOf(written2) };
       },
       tree: treeReader(pandocRunner(pandocBin ?? "pandoc", timeoutMs))
     }
@@ -64458,7 +65171,7 @@ var init_markdown_blocks2 = __esm({
 });
 
 // packages/cli/src/merge/span-table.mjs
-function columnsOf2(line2) {
+function columnsOf3(line2) {
   const out = [];
   for (const c of line2) {
     if (ZERO_WIDTH.test(c) && out.length > 0) {
@@ -64483,7 +65196,7 @@ function boxAt(canvas, top, left) {
   return null;
 }
 function parseSpans(lines5) {
-  const canvas = lines5.map(columnsOf2);
+  const canvas = lines5.map(columnsOf3);
   const [height, width] = [canvas.length - 1, canvas[0].length - 1];
   if (lines5[0].includes("=") || lines5.some((l) => l.includes("	")) || canvas.some((l) => l.length !== width + 1)) return null;
   const boxes = [];
@@ -64601,7 +65314,7 @@ function writeSpans(grid, rows, columns, spans2) {
     }
     for (const x of [left, right]) for (let y = top + 1; y < bottom; y++) if (canvas[y][x] === " ") canvas[y][x] = "|";
     for (const y of [top, bottom]) for (const x of [left, right]) canvas[y][x] = "+";
-    text2.split("\n").forEach((line2, l) => columnsOf2(line2).forEach((c, i) => canvas[top + 1 + l][left + 1 + margin + i] = c));
+    text2.split("\n").forEach((line2, l) => columnsOf3(line2).forEach((c, i) => canvas[top + 1 + l][left + 1 + margin + i] = c));
   }
   const ownYs = [0, ...grid.rows.map((r) => r.line + r.height)];
   const ownXs = [0];
@@ -64610,7 +65323,7 @@ function writeSpans(grid, rows, columns, spans2) {
   ys.forEach((y, r) => {
     const from = sameShape ? r : r === header && header > 0 === ownRule > 0 ? ownRule : -1;
     if (from < 0) return;
-    const own = columnsOf2(grid.lines[ownYs[from]]);
+    const own = columnsOf3(grid.lines[ownYs[from]]);
     columns.forEach((column, c) => {
       if (column < 0) return;
       const [start, end] = [xs[c] + 1, xs[c + 1] - 1];
@@ -65409,15 +66122,15 @@ ${b2.text}
       if (!out.includes(name)) continue;
       const named = base.drawings[key]?.placeholder.replace(/\|/g, "\\|");
       if (named) out = out.replace(/^[ \t>]*\|.*$/gm, (row) => row.replaceAll(`\`${name}\``, () => named));
-      let written = own;
+      let written2 = own;
       if (fence.caption !== void 0) {
         out = out.replace(new RegExp(`${name}\\n\\n: ([^\\n]*)`), (_, line2) => {
           const caption = line2.replace(/\s*\{#[^}]*\}\s*$/, "");
-          if (caption !== fence.caption) written = written.replace(/\bcaption="(?:\\.|[^"\\])*"/, () => `caption="${caption.replace(/[\\"]/g, "\\$&")}"`);
+          if (caption !== fence.caption) written2 = written2.replace(/\bcaption="(?:\\.|[^"\\])*"/, () => `caption="${caption.replace(/[\\"]/g, "\\$&")}"`);
           return name;
         });
       }
-      out = out.replaceAll(name, () => written);
+      out = out.replaceAll(name, () => written2);
     }
     return out.replace(new RegExp(`(\\n[^\\n]*\\S[^\\n]*)?${token}NEW(\\d+)Z`, "g"), (_, before2 = "", i) => {
       const { source: mermaid, placeholder } = theirs.drawings[Number(i)];
@@ -65540,7 +66253,7 @@ ${mermaid}
     warnings.push({ message: `changed in Word, but written by the conversion, not in the Markdown: "${excerpt(a[j])}"` });
   });
   for (const [u2, added] of after) {
-    const written = added.map((j) => {
+    const written2 = added.map((j) => {
       const moved = units.findIndex((unit) => unit.base.length > 0 && unit.base.map((i) => a[i]).join("\n\n") === b[j]);
       if (moved < 0 && spansIn(theirs, [j])) warnings.push({ message: `a table added in Word has merged cells, separate in the Markdown: ${excerpt(b[j])}` });
       const out = unmasked(moved >= 0 ? masked[moved] : b[j]).replace(/ ?\{#(?:fig|tbl):md2n-\d+\}/g, "");
@@ -65549,7 +66262,7 @@ ${mermaid}
     });
     applied += added.length;
     const at3 = u2 < 0 ? units[0]?.start ?? text2.length : u2 < units.length ? units[u2].end : units[units.length - 1].end;
-    const joined3 = written.join("\n\n");
+    const joined3 = written2.join("\n\n");
     edits.push({ start: at3, end: at3, text: u2 < 0 ? `${joined3}
 
 ` : `
@@ -65622,10 +66335,10 @@ ${closing.join("\n\n")}
         continue;
       }
       const holder = [...tables.values()].find((t) => t.rows.some((r) => r.cells.some((c) => c.includes(name))));
-      const written = () => holder ? tableText(holder, unmasked).text : entry.text;
-      const merged = written();
+      const written2 = () => holder ? tableText(holder, unmasked).text : entry.text;
+      const merged = written2();
       entry.text = entry.fence.open + entry.fence.body + entry.fence.close;
-      markdown = markdown.replace(merged, written);
+      markdown = markdown.replace(merged, written2);
       entry.problems = drawingChanges(base.drawings[entry.key], wanted);
     }
     const [titled, wantedTitle] = [frontEntries(result.front), frontEntries(theirs.front)];

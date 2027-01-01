@@ -5,6 +5,8 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+## [0.46.0] — 2027-01-01
+
 ### Changed
 - **Documents open in the current version of Word, no longer in Compatibility Mode**: an arrow you draw on a diagram attaches to its
   boxes, and comes back in the Mermaid or PlantUML, without converting the document first. Tables now line up with the text margins,

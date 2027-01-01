@@ -17,6 +17,11 @@ date; `git log` has anything newer. Earlier handovers live in this file's git hi
   support pages. Feedback without tracking: a prefilled GitHub issue the person sends or not.
 - **Word add-in (`packages/word-addin`, not published):** the current priority, see below.
 
+## Released 2027-01-01: documents open in the current Word
+
+npm: cli and `md2nativedocx` 0.38.0, pandoc-filter 0.27.3, mcp 0.16.5 (core 0.19.0, pptx 0.15.2 unchanged); extension 0.46.0, plugin
+0.38.0, Obsidian 0.1.19. Every `.docx` now says `compatibilityMode` 15; boxes, messages and deletions made in Word reach the source.
+
 ## Released 2026-12-31 (fourth): Word's edits carried into PlantUML, `core` reduced to what it guarantees
 
 npm: core 0.19.0, pandoc-filter 0.27.2, pptx 0.15.2, cli and `md2nativedocx` 0.37.0, mcp 0.16.4; extension 0.45.0, plugin 0.37.0. Obsidian stays
