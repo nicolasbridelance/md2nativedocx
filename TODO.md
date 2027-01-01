@@ -18,8 +18,13 @@
 
 La 1.0.0 sort quand un document du périmètre revient le même après être passé par Word, et que c'est prouvé. Dans l'ordre :
 
-- [ ] **Flèche ajoutée et attachée dans Word** : seul un essai à la souris peut le montrer, Word refuse de l'attacher par automatisation.
+- [x] **Flèche ajoutée et attachée dans Word** : essayée à la souris dans le vrai Word le 2027-01-01 (classes et états), document converti au mode
+      actuel de Word. Elle faisait lire le diagramme comme un flowchart et rien n'était reporté : corrigé (`mermaidFromCanvas`), elle arrive dans la source.
       La flèche attachée à rien, l'image et les tableaux fusionnés sont au banc depuis le 2026-12-30 (`edits.md`).
+- [ ] **Mode de compatibilité (R4.2), à rouvrir : décision du mainteneur.** Un `.docx` du CLI s'ouvre en mode 12 : une flèche tracée sur un diagramme y est posée
+      par-dessus la zone de dessin, sans attache possible (essayé à la souris le 2027-01-01, par Insertion et par Format de forme), et la fusion n'en dit que
+      `[drawing]`. Il faut d'abord Fichier > Informations > Convertir. Le mode 15 avait été écarté le 2026-11-19 pour des tableaux sans largeur fixe ; ils en ont
+      reçu depuis : remesurer (manuel, `all-types-mega`, `markdown-features`), puis décider.
 - [x] **`--check` dans le volet : vrais clics dans Word** : fait le 2026-12-31 (Word pour Windows, quatre documents : conforme, avec pertes,
       diagrammes et image SVG, vide) ; mêmes verdicts que la ligne de commande, document et presse-papiers intacts.
 - [ ] **`--check` sur des documents Word réels : ce qui reste** après le passage du 2026-12-29 (440 documents publics, écrits par
@@ -32,7 +37,7 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
       `merge/element-scan.mjs`) et pour PlantUML le 2026-12-31 (`merge/plantuml-scan.mjs`), essayée dans le vrai Word (`edits.md`). Les messages et
       participants dessinés dans une séquence sont reportés depuis le 2027-01-01 (`merge/sequence-add.mjs`). Reste, signalés
       seulement : une flèche voisine d’une activation, un participant ajouté entre deux autres, une flèche ajoutée à un ER (pas de cardinalité dans le dessin) ou attachée à un
-      seul bout (les boîtes, et les flèches attachées aux deux bouts, sont reportées depuis le 2026-12-31 ; la flèche reste à essayer à la souris) ; un participant
+      seul bout (les boîtes, et les flèches attachées aux deux bouts, sont reportées depuis le 2026-12-31) ; un participant
       supprimé ; la dernière classe d'un espace de noms ou le dernier état d'une région (les autres boîtes supprimées sont reportées depuis le 2027-01-01) ; un participant PlantUML `"Le site"` sans `as`.
 - [x] **Interfaces figées par écrit** : faites le 2026-12-31 (`docs/interfaces.md`, comparé au code par `scripts/interfaces.test.mjs`, en CI).
       L'entrée principale de `core` n'exporte plus que la liste garantie ; `@md2nativedocx/core/internals` porte ce dont nos paquets se servent,

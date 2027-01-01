@@ -4,12 +4,14 @@ import assert from 'node:assert/strict';
 import { renderDiagram } from '@md2nativedocx/core';
 import { saysTheSame } from '../src/merge/element-edit.mjs';
 import { mergeDiagram } from '../src/merge/flowchart-edit.mjs';
-import { canvasShapes } from '../src/word/word-flowchart.mjs';
+import { drawingsOf } from '../src/word/word-markdown.mjs';
 
-/** A diagram as drawn in Word, its XML edited. @param {string} source @param {(xml: string) => string} [edit] */
+/** A diagram as drawn in Word, its XML edited, read as the merge reads a document's drawings. @param {string} source @param {(xml: string) => string} [edit] */
 export const drawn = (source, edit = (xml) => xml) => {
   const xml = edit(renderDiagram(source, { smartArt: false }).fragment);
-  return { kind: /** @type {const} */ ('other'), exact: xml.replace(/<[^>]*>/g, ''), shapes: canvasShapes(xml, new Map()) };
+  const drawings = drawingsOf([{ name: 'word/document.xml', data: `<w:document><w:body>${xml}</w:body></w:document>` }]);
+  assert.equal(drawings.length, 1);
+  return drawings[0];
 };
 /** The shape with a name. @param {string} xml @param {string} name @param {(shape: string) => string} edit */
 export const onShape = (xml, name, edit) => {

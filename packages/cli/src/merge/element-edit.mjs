@@ -48,7 +48,7 @@ function nameOf(name) {
   return m && { key: m[1], role: m[2] };
 }
 
-/** Whether a drawing's shapes say what they draw: one this project wrote, since the names exist. @param {ShapeText[] | undefined} shapes */
+/** Whether a drawing's shapes say what they draw: one this project wrote, since the names exist. @param {ReadonlyArray<{ name: string }> | undefined} shapes */
 export const isNamed = (shapes) => shapes !== undefined && shapes.some((s) => nameOf(s.name) !== null);
 
 const squashed = (/** @type {string} */ text) => text.replace(/\s+/g, ' ').trim();

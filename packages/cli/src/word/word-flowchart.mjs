@@ -38,6 +38,7 @@
 
 import { attributes, elementEnd, xmlText } from './mermaid-text.mjs';
 import { flowchartNode, flowLabel } from './mermaid-flowchart.mjs';
+import { isNamed } from '../merge/element-edit.mjs';
 
 /**
  * @typedef {import('./mermaid-flowchart.mjs').Token} Token
@@ -715,6 +716,14 @@ export function canvasShapes(block, rules) {
 }
 
 /**
+ * Whether a canvas draws a class, state, ER or sequence diagram of this project, by its shapes' names. None of their own
+ * lines is attached, so one that is was drawn in Word, and does not make the drawing a flowchart. The lines of a flowchart
+ * are named `A--B`: one whose subgraph has such a name is still a flowchart.
+ * @param {Item[]} items
+ */
+const drawsElements = (items) => isNamed(items) && !items.some((it) => it.connector && /^.+--.+$/.test(baseName(it)));
+
+/**
  * The Mermaid source of a drawing block (a run's `w:drawing`, `w:pict` or `mc:AlternateContent`) when it is a canvas
  * of shapes and connectors that reads as a flowchart, else null.
  * @param {string} block The drawing's XML.
@@ -726,7 +735,7 @@ export function canvasShapes(block, rules) {
  */
 export function mermaidFromCanvas(block, rules, report, options = {}) {
   const items = canvasItems(block, rules);
-  const flowchart = items && flowchartSource(items, options.exact === true);
+  const flowchart = items && !drawsElements(items) && flowchartSource(items, options.exact === true);
   if (!flowchart) return null;
   if (report) report.looseEnds += flowchart.loose;
   return flowchart.source;
