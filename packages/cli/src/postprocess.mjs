@@ -595,6 +595,34 @@ export function withoutProofState(settingsXml) {
 }
 
 /**
+ * Say that the document is written for the current version of Word (`compatibilityMode` 15). Pandoc writes no
+ * `w:compat`, so Word opens its output as a Word 2007 document ("Compatibility Mode"): the diagrams are native
+ * shapes, but an arrow drawn on one cannot be attached to its boxes, and the accessibility checker does not run.
+ * A mode already written is left as it is.
+ *
+ * @param {string} settingsXml
+ * @returns {string}
+ */
+export function withCurrentWordMode(settingsXml) {
+  if (/w:name="compatibilityMode"/.test(settingsXml)) return settingsXml;
+  const setting = '<w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15" />';
+  // `w:compatSetting` is the last of `CT_Compat`'s children.
+  if (settingsXml.includes('</w:compat>')) return settingsXml.replace('</w:compat>', () => `${setting}</w:compat>`);
+  const element = `<w:compat>${setting}</w:compat>`;
+  if (/<w:compat\s*\/>/.test(settingsXml)) return settingsXml.replace(/<w:compat\s*\/>/, () => element);
+  const next = SETTINGS_AFTER_COMPAT.exec(settingsXml);
+  if (next) return settingsXml.slice(0, next.index) + element + settingsXml.slice(next.index);
+  return settingsXml.replace(/<\/w:settings>/, () => `${element}</w:settings>`);
+}
+
+/** The `CT_Settings` children that come after `w:compat`, in schema order. */
+const SETTINGS_AFTER_COMPAT = new RegExp(
+  '<(?:w:(?:docVars|rsids|attachedSchema|themeFontLang|clrSchemeMapping|doNotIncludeSubdocsInStats|' +
+    'doNotAutoCompressPictures|forceUpgrade|captions|readModeInkLockDown|smartTagType|shapeDefaults|' +
+    'doNotEmbedSmartTags|decimalSymbol|listSeparator)|m:mathPr|sl:schemaLibrary)[\\s/>]',
+);
+
+/**
  * Whether the document holds a table of figures, as `crossrefs.lua` writes one for `lof`/`lot` (ADR 0021): a
  * `TOC` field with a `\c` switch. Its cached list has no page numbers (only Word knows them): like a table of
  * contents, it asks for `w:updateFields`, so that Word offers to fill them in on opening.
@@ -624,7 +652,7 @@ const SETTINGS_AFTER_UPDATE_FIELDS = new RegExp(
  * over the reference document's, unlike `sectPr`/`theme1.xml`/`styles.xml`.
  * A table of figures (`lof`/`lot`, {@link hasTableOfFigures}) asks for the same flag.
  * Always removes Pandoc's `w:proofState` from `word/settings.xml`, so Word checks spelling and grammar
- * ({@link withoutProofState}).
+ * ({@link withoutProofState}), and says the document is written for the current Word ({@link withCurrentWordMode}).
  * When `emojiFont` is true (default — spec §1.15/§2.5, "Lot 2"), also forces
  * the emoji color font onto any run containing a pictographic character.
  *
@@ -647,7 +675,9 @@ export function postProcessPackage(pkg, { toc = false, emojiFont = true } = {}) 
   }
 
   const originalSettings = pkg.readText('word/settings.xml');
-  const patchedSettings = patchSettings(withoutProofState(originalSettings), { toc: toc || hasTableOfFigures(patchedDocument) });
+  const patchedSettings = patchSettings(withCurrentWordMode(withoutProofState(originalSettings)), {
+    toc: toc || hasTableOfFigures(patchedDocument),
+  });
   if (patchedSettings !== originalSettings) {
     pkg.write('word/settings.xml', patchedSettings);
     changed = true;

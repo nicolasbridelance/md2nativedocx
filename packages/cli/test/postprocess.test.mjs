@@ -16,6 +16,7 @@ import {
   collapseLeadingSectionBreak,
   shareHeaderFooterReferences,
   withoutProofState,
+  withCurrentWordMode,
 } from '../src/postprocess.mjs';
 import { injectSmartArtParts, postProcessDocx, resolvePartDir } from '../src/docxFiles.mjs';
 
@@ -429,10 +430,10 @@ test('repositionTocAfterTitle: leaves the TOC at the top (not dropped) when ther
 test('postProcessDocx: without toc, a settings.xml with nothing to remove is left untouched', () => {
   withTempFiles((dir) => {
     const docx = join(dir, 'doc.docx');
-    buildMinimalDocx(docx, `<w:document><w:body>${HEADING1}</w:body></w:document>`, MINIMAL_SETTINGS);
+    buildMinimalDocx(docx, `<w:document><w:body>${HEADING1}</w:body></w:document>`, withCurrentWordMode(MINIMAL_SETTINGS));
     postProcessDocx(docx);
     const settings = execFileSync('unzip', ['-p', docx, 'word/settings.xml'], { encoding: 'utf8' });
-    assert.equal(settings, MINIMAL_SETTINGS);
+    assert.equal(settings, withCurrentWordMode(MINIMAL_SETTINGS));
   });
 });
 
@@ -461,6 +462,18 @@ test("postProcessDocx: Pandoc's w:proofState goes, so Word checks spelling and g
     assert.doesNotMatch(settings, /proofState/);
     assert.match(settings, /<w:zoom w:percent="100" \/><w:defaultTabStop w:val="720" \/>/, 'the other settings stay, in order');
   });
+});
+
+test('withCurrentWordMode: w:compat goes where CT_Settings puts it, once, and a mode already written stays', () => {
+  const mode = /<w:compatSetting w:name="compatibilityMode" w:uri="http:\/\/schemas\.microsoft\.com\/office\/word" w:val="15" \/>/;
+  const pandoc = '<w:settings><w:characterSpacingControl w:val="doNotCompress" /><w:rsids></w:rsids></w:settings>';
+  const patched = withCurrentWordMode(pandoc);
+  assert.match(patched, /doNotCompress" \/><w:compat><w:compatSetting [^>]*\/><\/w:compat><w:rsids>/);
+  assert.match(patched, mode);
+  assert.equal(withCurrentWordMode(patched), patched);
+  assert.match(withCurrentWordMode('<w:settings></w:settings>'), /<w:compat>.*<\/w:compat><\/w:settings>/);
+  assert.match(withCurrentWordMode('<w:settings><w:compat><w:useFELayout/></w:compat></w:settings>'), /<w:useFELayout\/><w:compatSetting /);
+  assert.match(withCurrentWordMode('<w:settings><w:compat/></w:settings>'), mode);
 });
 
 // --- withoutProofState ---

@@ -19,12 +19,15 @@
 La 1.0.0 sort quand un document du périmètre revient le même après être passé par Word, et que c'est prouvé. Dans l'ordre :
 
 - [x] **Flèche ajoutée et attachée dans Word** : essayée à la souris dans le vrai Word le 2027-01-01 (classes et états), document converti au mode
-      actuel de Word. Elle faisait lire le diagramme comme un flowchart et rien n'était reporté : corrigé (`mermaidFromCanvas`), elle arrive dans la source.
+      actuel de Word (le CLI l'écrit depuis). Elle faisait lire le diagramme comme un flowchart et rien n'était reporté : corrigé (`mermaidFromCanvas`), elle arrive dans la source.
       La flèche attachée à rien, l'image et les tableaux fusionnés sont au banc depuis le 2026-12-30 (`edits.md`).
-- [ ] **Mode de compatibilité (R4.2), à rouvrir : décision du mainteneur.** Un `.docx` du CLI s'ouvre en mode 12 : une flèche tracée sur un diagramme y est posée
-      par-dessus la zone de dessin, sans attache possible (essayé à la souris le 2027-01-01, par Insertion et par Format de forme), et la fusion n'en dit que
-      `[drawing]`. Il faut d'abord Fichier > Informations > Convertir. Le mode 15 avait été écarté le 2026-11-19 pour des tableaux sans largeur fixe ; ils en ont
-      reçu depuis : remesurer (manuel, `all-types-mega`, `markdown-features`), puis décider.
+- [x] **Mode de compatibilité (R4.2) : mode actuel de Word (15), décision du mainteneur le 2027-01-01.** Un `.docx` du CLI s'ouvrait
+      en mode 12, où une flèche tracée sur un diagramme ne s'attachait pas. Remesuré avec Pandoc 3.15 : même nombre de pages (manuel,
+      `all-types-mega`, `markdown-features`, `combined-settings-demo`), tableaux alignés sur les marges, en-têtes et titres mieux gardés
+      avec leur suite. `postProcessPackage` écrit `w:compat` ; `wordWrap` retiré du style de code, que le mode 15 suivait en coupant les
+      lignes au milieu des mots.
+- [ ] **`test:word-overflow` : un libellé chinois déborde dans trois formes** (préréglages 9, 77 et 84), vu le 2027-01-01, à
+      l'identique en mode 12 et en mode 15 ; commit d'origine à retrouver.
 - [x] **`--check` dans le volet : vrais clics dans Word** : fait le 2026-12-31 (Word pour Windows, quatre documents : conforme, avec pertes,
       diagrammes et image SVG, vide) ; mêmes verdicts que la ligne de commande, document et presse-papiers intacts.
 - [ ] **`--check` sur des documents Word réels : ce qui reste** après le passage du 2026-12-29 (440 documents publics, écrits par

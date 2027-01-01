@@ -5,6 +5,11 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 
 ## [Unreleased]
 
+### Changed
+- **Documents open in the current version of Word, no longer in Compatibility Mode**: an arrow you draw on a diagram attaches to its
+  boxes, and comes back in the Mermaid or PlantUML, without converting the document first. Tables now line up with the text margins,
+  and some cells take one line more.
+
 ### Added
 - **A box added in Word to a class, state or entity-relationship diagram comes back in its Mermaid or PlantUML**, and so does an arrow
   added to a class or state diagram, when it is attached at both ends. They were only reported.
