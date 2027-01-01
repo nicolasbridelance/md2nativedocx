@@ -117,9 +117,21 @@ signalée. Mermaid seulement ; une flèche sans texte supprimée, invisible jusq
 `element-add.mjs`, pour les classes, les états et l'ER, en Mermaid et en PlantUML : une boîte encadrée devient une déclaration à la fin du
 diagramme, avec un identifiant tiré de son texte ; une flèche attachée aux deux bouts, une transition ou une relation. Ce projet n'attache
 aucune ligne de ces dessins : une ligne attachée vient donc de la personne et dit ce qu'elle relie. Le cadre d'une boîte est reconnu à ce
-qu'il contient, pas à son nom. Signalés seulement : tout ajout dans une séquence, une flèche dans un ER (pas de cardinalité à lire), entre
+qu'il contient, pas à son nom. Signalés seulement : une flèche dans un ER (pas de cardinalité à lire), entre
 états une ligne sans pointe ou à deux pointes, une ligne attachée à un seul bout ou au cadre d'un état composite.
 Boîte vérifiée dans Word 16 (`edits.md`, quatre cas) ; flèche vérifiée sur du XML seulement, Word refusant de l'attacher par automatisation.
+
+## Fait : les messages et les participants ajoutés à une séquence (2027-01-01)
+
+`sequence-add.mjs`. Word n'attache rien à une ligne de vie : une flèche dit ce qu'elle relie par sa place. Toutes nos flèches de séquence
+sont nommées et nos autres lignes n'ont pas de pointe ; une flèche à pointe sans nom vient donc de la personne. Ses bouts doivent tomber sur
+deux lignes de vie, et sa hauteur entre deux éléments voisins de la source (message, note, ouverture, séparateur ou fin de bloc) ; le texte
+posé juste au-dessus est le sien. Une boîte encadrée à droite des têtes est un participant, déclaré avant ce qui le cite. Chaque ajout est
+gardé si la source relue est l'ancienne plus ce seul élément, à cette place.
+Signalés seulement : un bout loin d'une ligne de vie, une flèche sans pointe, une place voisine d'une activation, d'un `create` ou d'un
+`destroy` (aucune forme ne la situe), un participant entre deux autres.
+Vérifié dans Word 16 (`edits.md`, trois cas) et en insérant une flèche dans chaque intervalle des diagrammes de séquence du dépôt et des
+exemples officiels : 610 essais, 481 reportés, 129 signalés, aucun faux.
 
 ## Fait : les mêmes en PlantUML (2026-12-31)
 

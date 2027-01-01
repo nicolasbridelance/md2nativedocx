@@ -710,3 +710,65 @@ entity "The client" as U {
 entity Card
 U ||--o{ Card : owns
 ```
+
+<!-- edit: sequence-message-drawn -->
+```mermaid
+sequenceDiagram
+  %% kept
+  participant A as Ann
+  participant B as Bob
+  A->>B: one
+  alt yes
+    B-->>A: two
+  end
+```
+<!-- do: ["arrow-draw", "one", 153.8, 120, 48.8, 120] -->
+```mermaid
+sequenceDiagram
+  %% kept
+  participant A as Ann
+  participant B as Bob
+  A->>B: one
+  alt yes
+    B-->>A: two
+    B->>A:
+  end
+```
+
+<!-- edit: plantuml-sequence-message-drawn -->
+```plantuml
+' kept
+participant "Ann" as A
+participant "Bob" as B
+participant "Cy" as C
+A -> B : one
+B --> A : two
+```
+<!-- do: ["arrow-draw", "one", 48.8, 86, 258.8, 86, "ask Cy"] -->
+```plantuml
+' kept
+participant "Ann" as A
+participant "Bob" as B
+participant "Cy" as C
+A -> B : one
+A -> C : ask Cy
+B --> A : two
+```
+
+<!-- edit: sequence-participant-drawn -->
+```mermaid
+sequenceDiagram
+  A->>B: one
+  B-->>A: two
+  Note right of B: a note
+```
+<!-- do: ["box-draw", "one", "Bank", 205, 8, 50, 24] -->
+<!-- do: ["arrow-draw", "one", 153.8, 86, 230, 86, "pay"] -->
+```mermaid
+sequenceDiagram
+  A->>B: one
+  participant bank as Bank
+  B->>bank: pay
+  B-->>A: two
+  Note right of B: a note
+```

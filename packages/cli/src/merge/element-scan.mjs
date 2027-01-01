@@ -26,6 +26,7 @@ import { escapeMermaid } from '../word/mermaid-text.mjs';
  * @property {Map<string, Lines>} lines By shape name.
  * @property {Map<string, Span>} statements The statement of each message, relation, transition and note, by the name of
  *   its main shape.
+ * @property {Array<Span | undefined>} [items] The statement of each item of a sequence, in the order the core gives them.
  */
 
 /** Which of the four types a source is, or null. @param {string} source @returns {ElementType | null} */
@@ -244,6 +245,9 @@ function scanSequence(source) {
   const seen = new Set();
   /** @type {Array<'box' | number>} */
   const stack = [];
+  /** @type {Array<Span | undefined>} */
+  const items = [];
+  scan.items = items;
   /** @type {Map<number, number>} */
   const dividers = new Map();
   let [messages, notes, blocks, boxes] = [0, 0, 0, 0];
@@ -297,14 +301,18 @@ function scanSequence(source) {
     if ((m = /^(?:participant|actor)\s+(.+)$/.exec(text))) declare(s, m[1]);
     else if ((m = /^(create|destroy)\s+(?:(?:participant|actor)\s+)?(.+)$/.exec(text))) {
       afterLife = true;
+      items.push(s);
       if (m[1] === 'create') declare(s, m[2]);
     } else if ((m = /^title\s*:?\s*(.*)$/.exec(text))) {
       const start = s.end - m[1].length;
       scan.places.set('1: title', at({ start, end: s.end }, bare));
     } else if (/^(?:accTitle|accDescr|autonumber|links?|properties|details)\b/.test(text)) continue;
-    else if ((m = /^(?:activate|deactivate)\s+(.+)$/.exec(text))) mention(s, [m[1].trim()]);
-    else if ((m = /^note\s+(?:left of|right of|over)\s+([^:]+):/i.exec(text))) {
+    else if ((m = /^(?:activate|deactivate)\s+(.+)$/.exec(text))) {
+      items.push(s);
+      mention(s, [m[1].trim()]);
+    } else if ((m = /^note\s+(?:left of|right of|over)\s+([^:]+):/i.exec(text))) {
       mention(s, m[1].split(',').map((a) => a.trim()).filter(Boolean));
+      items.push(s);
       const name = `${++notes}: note`;
       scan.places.set(name, at(/** @type {Span} */ (afterColon(s)), bare));
       scan.statements.set(name, s);
@@ -316,11 +324,15 @@ function scanSequence(source) {
       // `box Purple Alice & John`: whether the first word is a colour is the core's to say, so the title is found by its text.
       if (title) boxLabel = { write: (t) => boxTitle(source, s, title, t) };
     } else if (text === 'end') {
-      if (stack.pop() === 'box') inEmptyBox = false;
+      const closed = stack.pop();
+      if (closed === 'box') inEmptyBox = false;
+      else if (closed !== undefined) items.push(s);
     } else if ((m = /^(loop|alt|opt|par|critical|break|rect)\b\s*(.*)$/.exec(text)) && !ARROW.test(head)) {
       stack.push(++blocks);
+      items.push(s);
       if (m[2]) scan.places.set(`${blocks}: block`, at({ start: s.end - m[2].length, end: s.end }, bare));
     } else if ((m = /^(?:else|and|option)\b\s*(.*)$/.exec(text)) && typeof stack[stack.length - 1] === 'number') {
+      items.push(s);
       const index = /** @type {number} */ (stack[stack.length - 1]);
       const n = (dividers.get(index) ?? 0) + 1;
       dividers.set(index, n);
@@ -332,6 +344,7 @@ function scanSequence(source) {
       if (!from || !to) continue;
       mention(s, [from, to]);
       messages++;
+      items.push(s);
       const said = /** @type {Span} */ (afterColon(s));
       scan.places.set(`${messages}: message`, at(said, bare, { ...said, text: '' }));
       // One that starts or ends an activation, or gives birth or death, carries more than itself.

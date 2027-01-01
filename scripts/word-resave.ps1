@@ -117,6 +117,22 @@ function Edit-Document($doc, $edit) {
     # An arrow drawn in the canvas, attached to nothing: Word refuses to attach one by automation in a canvas (tried with
     # late and typed calls, every connection site), and a copied arrow loses what it was attached to.
     'arrow-add' { [void](Find-Box $doc $find).canvas.CanvasItems.AddConnector(1, 5, 5, 40, 40) }
+    # In the canvas of the box with this text, in points from its corner: an arrow from one point to another, with a text above
+    # it when there is one; a rectangle with a text.
+    'arrow-draw' {
+      $items = (Find-Box $doc $find).canvas.CanvasItems
+      $x1, $y1, $x2, $y2 = $rest[0..3]
+      $items.AddConnector(1, $x1, $y1, $x2, $y2).Line.EndArrowheadStyle = 2
+      if ($rest.Count -gt 4) {
+        $text = $items.AddTextbox(1, [Math]::Min($x1, $x2) + 10, $y1 - 17, [Math]::Abs($x2 - $x1) - 20, 16)
+        $text.Line.Visible = 0
+        $text.TextFrame.TextRange.Text = $rest[4]
+      }
+    }
+    'box-draw' {
+      $box = (Find-Box $doc $find).canvas.CanvasItems.AddShape(1, $rest[1], $rest[2], $rest[3], $rest[4])
+      $box.TextFrame.TextRange.Text = $rest[0]
+    }
     'smartart-text' {
       foreach ($shape in $doc.InlineShapes) {
         if (-not $shape.HasSmartArt) { continue }

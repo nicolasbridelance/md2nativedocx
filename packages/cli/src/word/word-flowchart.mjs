@@ -46,7 +46,7 @@ import { flowchartNode, flowLabel } from './mermaid-flowchart.mjs';
  * @typedef {{
  *   key: string, name: string, connector: boolean, box: Box, text: Token[], stroked: boolean,
  *   prst?: string, flipH?: boolean, fill?: string, stroke?: string, weight: number, dashed: boolean,
- *   start: End, end: End, from?: string, to?: string, ends?: [Point, Point],
+ *   start: End, end: End, from?: string, to?: string, ends?: [Point, Point], leftwards?: boolean,
  * }} Item
  * @typedef {{ x: number, y: number }} Point
  * @typedef {Map<string, Array<{ start: string, end: string }>>} ConnectorRules
@@ -315,6 +315,19 @@ function pathEnds(corners, box, pathW, pathH) {
   return [place(corners[0]), place(corners[corners.length - 1])];
 }
 
+/**
+ * Whether a straight line goes from right to left; undefined when it is turned by anything but a half-turn, which Word
+ * writes for some of the lines drawn towards the left.
+ * @param {boolean} flipped @param {number} turn In degrees.
+ */
+function goesLeft(flipped, turn) {
+  const t = Math.round(((turn % 360) + 360) % 360);
+  return t === 0 ? flipped : t === 180 ? !flipped : undefined;
+}
+
+/** A VML `rotation`, in degrees or in 65536ths of one (`11796480f`). @param {string | undefined} value */
+const vmlTurn = (value) => (Number.parseFloat(value ?? '0') || 0) / (/fd?$/.test(value ?? '') ? 65536 : 1);
+
 /** A VML element's `style` as a map. @param {string | undefined} style */
 function styleOf(style) {
   return new Map((style ?? '').split(';').map((s) => s.split(':').map((v) => v.trim())).filter((p) => p.length === 2).map((p) => [p[0], p[1]]));
@@ -345,10 +358,12 @@ function vmlItems(block, rules) {
     if (kind === 'line' && !connector) return null;
     /** @type {Box} */
     let box;
+    let leftwards = goesLeft((style.get('flip') ?? '').includes('x'), vmlTurn(style.get('rotation')));
     if (kind === 'line') {
       const [x1, y1] = (a.from ?? '0,0').split(',').map((v) => Number(v) || 0);
       const [x2, y2] = (a.to ?? '0,0').split(',').map((v) => Number(v) || 0);
       box = { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) };
+      leftwards = x1 > x2;
     } else {
       const n = (/** @type {string} */ k) => Number.parseFloat(style.get(k) ?? '0') || 0;
       box = { x: n('left'), y: n('top'), w: n('width'), h: n('height') };
@@ -377,6 +392,7 @@ function vmlItems(block, rules) {
       dashed: !!stroke.dashstyle && stroke.dashstyle !== 'solid',
       start: endOf(stroke.startarrow),
       end: endOf(stroke.endarrow),
+      ...(connector ? { leftwards } : {}),
     });
   }
   // A connector's ends, from the rules: by name. A name no shape of this canvas has is a deleted shape, so a free
@@ -445,7 +461,7 @@ function drawingItems(block) {
       start: endOf(/<a:headEnd\b[^>]*\btype="(\w+)"/.exec(lnBody)?.[1]),
       end: endOf(/<a:tailEnd\b[^>]*\btype="(\w+)"/.exec(lnBody)?.[1]),
       ...(connector
-        ? { from: /<a:stCxn id="(\d+)"/.exec(xml)?.[1], to: /<a:endCxn id="(\d+)"/.exec(xml)?.[1] }
+        ? { from: /<a:stCxn id="(\d+)"/.exec(xml)?.[1], to: /<a:endCxn id="(\d+)"/.exec(xml)?.[1], leftwards: goesLeft(/\bflipH="(?:1|true)"/.test(xfrm?.[1] ?? ''), Number(/\brot="(-?\d+)"/.exec(xfrm?.[1] ?? '')?.[1] ?? 0) / 60000) }
         : {}),
     });
   }
@@ -688,12 +704,12 @@ const canvasItems = (block, rules) => (block.includes('<wpc:wpc') ? drawingItems
  * @returns {import('../merge/element-edit.mjs').ShapeText[] | undefined}
  */
 export function canvasShapes(block, rules) {
-  return canvasItems(block, rules)?.map(({ key, name, connector, box, text, stroked, from, to, start, end, dashed }) => ({
+  return canvasItems(block, rules)?.map(({ key, name, connector, box, text, stroked, from, to, start, end, dashed, leftwards }) => ({
     name,
     line: connector,
     id: key,
     box,
-    ...(connector ? { from, to, start: start === 'arrow', end: end === 'arrow', dashed } : { framed: stroked }),
+    ...(connector ? { from, to, start: start === 'arrow', end: end === 'arrow', dashed, leftwards } : { framed: stroked }),
     text: text.map((t) => ('break' in t ? '\n' : t.text)).join('').split('\n').map((l) => l.trim()).join('\n').trim(),
   }));
 }

@@ -298,7 +298,8 @@ paragraph is edited in place, so its line breaks and citations stay. A flowchart
 Mermaid: a box or an arrow renamed, recoloured, added or deleted. In a sequence, class, state or
 entity-relationship diagram, Mermaid or PlantUML: a text changed, a message, relation, transition or note deleted, a class member or an
 attribute changed, added or deleted. A box added in Word to a class, state or entity-relationship diagram is declared at the end of
-it, and so is an arrow attached at both ends in a class or state diagram. Tracked changes and comments arrive as
+it, and so is an arrow attached at both ends in a class or state diagram. In a sequence diagram, an arrow drawn from one lifeline to
+another becomes a message, at its height, with the text just above it, and a box drawn to the right of the participants a participant. Tracked changes and comments arrive as
 CriticMarkup.
 
 `notes.md` is never written to: compare `merged.md` with it. The merged file is converted again and compared with
@@ -306,8 +307,10 @@ the Word document, and what differs is listed, with its line when it is known. N
 warning:
 
 - an edit on something the conversion wrote (a formatted citation, the bibliography);
-- a participant, class, state or entity deleted from its diagram; a box or an arrow added to a sequence diagram, an arrow added to an
-  entity-relationship diagram (its cardinalities are not in the drawing), or an arrow not attached at both ends;
+- a participant, class, state or entity deleted from its diagram; an arrow added to an
+  entity-relationship diagram (its cardinalities are not in the drawing), or one not attached at both ends in a class or state diagram;
+- in a sequence diagram, an arrow that does not go from one lifeline to another or is right after an `activate`, `deactivate`, `create`
+  or `destroy` line, and a participant added between two others;
 - a PlantUML name in quotes that is its own id (`"Web site" -> B`): `participant "Web site" as W` can be renamed in Word;
 - an edit in a diagram that cannot be read back from Word (C4…);
 - cells merged in Word in a table written with pipes (a grid table takes them), or an edit that does not fit in a table drawn with

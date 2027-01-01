@@ -30,9 +30,9 @@ export const deleted = (...names) => (/** @type {string} */ xml) => names.reduce
 export const lineAfter = (name, after, line) => (/** @type {string} */ xml) =>
   onShape(xml, name, (shape) => shape.replace(new RegExp(`<w:p>(?:(?!</w:p>)[\\s\\S])*>${after.replace(/[+()*?[\]]/g, '\\$&')}<[\\s\\S]*?</w:p>`), (p) => p + p.replace(`>${after}<`, `>${line}<`)));
 
-/** A box drawn in Word. @param {number} id @param {string} text */
-export const boxAdded = (id, text) => (/** @type {string} */ xml) =>
-  xml.replace('</wpc:wpc>', `<wps:wsp><wps:cNvPr id="${id}" name="Rectangle ${id}"/><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="9" cy="9"/></a:xfrm><a:prstGeom prst="rect"/><a:ln><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></wps:spPr><wps:txbx><w:txbxContent><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp></wpc:wpc>`);
+/** A box drawn in Word. @param {number} id @param {string} text @param {{ x: number, y: number, w: number, h: number }} [at] */
+export const boxAdded = (id, text, { x, y, w, h } = { x: 0, y: 0, w: 9, h: 9 }) => (/** @type {string} */ xml) =>
+  xml.replace('</wpc:wpc>', `<wps:wsp><wps:cNvPr id="${id}" name="Rectangle ${id}"/><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"/><a:ln><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></wps:spPr><wps:txbx><w:txbxContent><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp></wpc:wpc>`);
 /**
  * An arrow drawn in Word and attached, to shapes named or by id.
  * @param {string | number} from @param {string | number} to @param {{ head?: string, tail?: string, dashed?: boolean }} [how]
@@ -41,6 +41,34 @@ export const arrowAdded = (from, to, { head = '', tail = 'triangle', dashed = fa
   const idOf = (/** @type {string | number} */ end) => (typeof end === 'number' ? end : new RegExp(`<wps:cNvPr id="(\\d+)" name="${end}"`).exec(xml)?.[1]);
   const ends = `${dashed ? '<a:prstDash val="dash"/>' : ''}${head ? `<a:headEnd type="${head}"/>` : ''}${tail ? `<a:tailEnd type="${tail}"/>` : ''}`;
   return xml.replace('</wpc:wpc>', `<wps:wsp><wps:cNvPr id="950" name="Straight Arrow Connector 950"/><wps:cNvCnPr><a:stCxn id="${idOf(from)}" idx="2"/><a:endCxn id="${idOf(to)}" idx="0"/></wps:cNvCnPr><wps:spPr><a:ln>${ends}</a:ln></wps:spPr><wps:bodyPr/></wps:wsp></wpc:wpc>`);
+};
+
+/** The frame of a shape named, or given by its id. @param {string} xml @param {string | number} shape */
+const frameOf = (xml, shape) => {
+  const own = (xml.match(/<wps:wsp>[\s\S]*?<\/wps:wsp>/g) ?? []).find((s) => s.includes(typeof shape === 'number' ? `<wps:cNvPr id="${shape}"` : `name="${shape}"`));
+  const m = /<a:off x="(-?\d+)" y="(-?\d+)"\/>\s*<a:ext cx="(\d+)" cy="(\d+)"/.exec(own ?? '');
+  assert.ok(m, `no shape ${shape}`);
+  const [x, y, w, h] = m.slice(1).map(Number);
+  return { x, y, w, h };
+};
+/**
+ * A line drawn in Word and attached to nothing, from the middle of a shape to that of another, `part` of the way down
+ * between two others (the bottom of `above`, the top of `below`).
+ * @param {{ from: string | number, to: string | number, above: string, below: string, part?: number, head?: string, tail?: string, dashed?: boolean,
+ *   turned?: boolean, short?: number, slant?: number, id?: number }} how `turned`: written by a half-turn; `short`: how much of it is missing.
+ */
+export const lineDrawn = ({ from, to, above, below, part = 0.5, head = '', tail = 'triangle', dashed = false, turned = false, short = 0, slant = 0, id = 950 }) => (/** @type {string} */ xml) => {
+  const [a, b] = [from, to].map((s) => frameOf(xml, s)).map((f) => f.x + f.w / 2);
+  const [up, down] = [frameOf(xml, above), frameOf(xml, below)];
+  const y = Math.round(up.y + up.h + (down.y - up.y - up.h) * part - slant / 2);
+  const turn = turned ? ` rot="10800000"${a > b ? '' : ' flipH="1"'}` : a > b ? ' flipH="1"' : '';
+  const ends = `${dashed ? '<a:prstDash val="dash"/>' : ''}${head ? `<a:headEnd type="${head}"/>` : ''}${tail ? `<a:tailEnd type="${tail}"/>` : ''}`;
+  return xml.replace('</wpc:wpc>', `<wps:wsp><wps:cNvPr id="${id}" name="Straight Arrow Connector ${id}"/><wps:cNvCnPr/><wps:spPr><a:xfrm${turn}><a:off x="${Math.round(Math.min(a, b))}" y="${y}"/><a:ext cx="${Math.round(Math.abs(b - a) * (1 - short))}" cy="${slant}"/></a:xfrm><a:prstGeom prst="straightConnector1"/><a:ln>${ends}</a:ln></wps:spPr><wps:bodyPr/></wps:wsp></wpc:wpc>`);
+};
+/** A text box without a frame, drawn just above the last line drawn. @param {string} text */
+export const textDrawn = (text) => (/** @type {string} */ xml) => {
+  const { x, y, w } = frameOf(xml, 950);
+  return boxAdded(960, text, { x: x + Math.round(w / 4), y: y - 130000, w: Math.round(w / 2), h: 120000 })(xml).replace(/<a:ln><a:solidFill><a:srgbClr val="000000"\/><\/a:solidFill><\/a:ln>(?=(?:(?!<wps:wsp>)[\s\S])*$)/, '<a:ln><a:noFill/></a:ln>');
 };
 
 /**

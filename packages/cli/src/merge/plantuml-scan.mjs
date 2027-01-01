@@ -220,6 +220,10 @@ function scanSequence(read, ast, scan) {
       const spell = between(inSequence);
       put(`${i + 1}: participant group`, placeAt(read, spanOf(s, from, from + said.length), (t) => (m?.[1] !== undefined || spell(t) === null ? spell(t) : `"${spell(t)}"`)));
     });
+  scan.items = ast.items.map((item) => {
+    const lines = read.origin(item);
+    return lines && { start: read.line(lines.start).start, end: read.line(lines.end).end };
+  });
   let [messages, notes, blocks] = [0, 0, 0];
   /** @type {Array<{ index: number, dividers: number }>} */
   const open = [];
@@ -443,6 +447,10 @@ export function plantUmlReader(source, language) {
     texts: (text) => {
       const parsed = parse(text);
       return parsed ? textsOf(parsed) : new Map();
+    },
+    sequence: (text) => {
+      const parsed = parse(text);
+      return parsed?.type === 'sequence' ? parsed.ast : null;
     },
     scan: (text) => {
       /** @type {ElementScan} */

@@ -8,18 +8,20 @@
  * the same as before everywhere else. An edit that does not is undone and reported, like any change with no safe edit.
  */
 
+import { parseSequence } from '@md2nativedocx/core/internals';
 import { BOX_ROLE, appended, arrowStatement, attachedLines, boxStatement } from './element-add.mjs';
 import { elementTexts, elementType, scanElements } from './element-scan.mjs';
 import { newId } from './new-id.mjs';
 import { plantUmlReader } from './plantuml-scan.mjs';
+import { heightsOf, insertedAfter, isOneMessageMore, isOneParticipantMore, messageStatement, sequenceAdditions, slotOf } from './sequence-add.mjs';
 import { diff } from './text-merge.mjs';
 
 /**
  * A shape of a drawing: what it says, one paragraph a line, and whether it is a line rather than a box.
  * `framed`: a box with an outline. For a line, `from` and `to` are the ids of the shapes it is attached to, `start` and
- * `end` whether it has an arrowhead there.
+ * `end` whether it has an arrowhead there, `leftwards` whether it starts at its right (undefined: turned some other way).
  * @typedef {{ name: string, text: string, line: boolean, id?: string, framed?: boolean, from?: string, to?: string,
- *   box?: { x: number, y: number, w: number, h: number }, start?: boolean, end?: boolean, dashed?: boolean }} ShapeText
+ *   box?: { x: number, y: number, w: number, h: number }, start?: boolean, end?: boolean, dashed?: boolean, leftwards?: boolean }} ShapeText
  * @typedef {{ start: number, end: number, text: string }} Edit
  * @typedef {{ source: string, applied: number, problems: string[] }} Merged
  */
@@ -27,6 +29,7 @@ import { diff } from './text-merge.mjs';
 /**
  * One change. `name`: the element's (`3: message`).
  * @typedef {{ type: 'text', name: string, was: string, now: string } | { type: 'delete', name: string }
+ *   | { type: 'addMessage', message: import('./sequence-add.mjs').AddedMessage } | { type: 'addParticipant', id: string, text: string }
  *   | { type: 'addBox', id: string, text: string } | { type: 'addLine', line: import('./element-add.mjs').AddedLine }
  *   | { type: 'other', what: string }} Change
  */
@@ -85,7 +88,9 @@ function byElement(shapes) {
     } else if (shape.line) lines++;
     else if (shape.text) boxes.push(shape);
   }
-  return { elements, boxes, texts: boxes.map((b) => b.text), lines, attached: attachedLines(shapes, nameOf, boxes) };
+  const sequence = sequenceAdditions(shapes, nameOf, boxes);
+  const loose = boxes.filter((b) => !sequence?.boxes.has(b));
+  return { elements, boxes: loose, texts: loose.map((b) => b.text), lines: lines - (sequence?.lines ?? 0), attached: attachedLines(shapes, nameOf, boxes), sequence };
 }
 
 const quote = (/** @type {string} */ text) => `"${squashed(text).length > 60 ? `${squashed(text).slice(0, 57)}…` : squashed(text)}"`;
@@ -182,6 +187,8 @@ function changesBetween(a, b) {
     else other(`a box ${quote(text)} is added`);
   }
   for (const text of left) other(`the box ${quote(text)} is deleted`);
+  for (const { id, text } of b.sequence?.participants ?? []) changes.push({ type: 'addParticipant', id, text });
+  for (const message of b.sequence?.messages ?? []) changes.push({ type: 'addMessage', message });
   for (const { shape: _, ...line } of b.attached) changes.push({ type: 'addLine', line });
   const more = b.lines - b.attached.length - a.lines;
   if (more > 0) other(more === 1 ? 'a line is added' : `${more} lines are added`);
@@ -196,6 +203,12 @@ function changesBetween(a, b) {
 function describe(c, a, b) {
   if (c.type === 'other') return c.what;
   if (c.type === 'addBox') return `a box ${quote(c.text)} is added`;
+  if (c.type === 'addParticipant') return `a participant ${quote(c.text)} is added`;
+  if (c.type === 'addMessage') {
+    const [from, to] = [c.message.from, c.message.to].map((end) =>
+      'box' in end ? b.sequence?.participants.find((p) => p.id === end.box)?.text ?? '' : a.elements.get(`${end.key}: participant`)?.texts[0] ?? end.key);
+    return `a message ${c.message.text ? `${quote(c.message.text)} ` : ''}from ${quote(from)} to ${quote(to)} is added`;
+  }
   if (c.type === 'addLine') {
     const [from, to] = [c.line.from, c.line.to].map((end) =>
       'box' in end ? b.boxes.find((s) => s.id === end.box)?.text ?? '' : Object.values(BOX_ROLE).map((r) => a.elements.get(`${end.key}: ${r}`)?.texts[0]).find(Boolean) ?? end.key);
@@ -230,6 +243,7 @@ export function elementChanges(was, is) {
 export function saysTheSame(merged, wanted) {
   const [a, b] = [merged, wanted].map((shapes) => {
     const drawing = byElement(shapes);
+    numberAdditions(drawing, shapes);
     /** @type {Map<string, string[]>} */
     const out = new Map();
     /** @type {Map<string, string>} */
@@ -246,7 +260,7 @@ export function saysTheSame(merged, wanted) {
       // An arrow is one line or several, as its way round the boxes needs: a longer text elsewhere may change that.
       if (own.some(Boolean) || !/^(?:message|relation|transition)/.test(role) || role === main(role)) out.set(name, own.some(Boolean) ? own : ['']);
     }
-    return { out, texts: drawing.texts.map(squashed), lines: drawing.lines, attached: drawing.attached.length };
+    return { out, heads: drawing.sequence?.participants.map((p) => squashed(p.text)) ?? [], texts: drawing.texts.map(squashed), lines: drawing.lines, attached: drawing.attached.length };
   });
   // A box or an arrow added in Word has no name there; the one drawn from the source has.
   const isNew = (/** @type {string} */ name, /** @type {RegExp} */ role) => role.test(name) && !b.out.has(name);
@@ -256,6 +270,11 @@ export function saysTheSame(merged, wanted) {
     const drawn = [...a.out].find(([name, texts]) => isNew(name, /: (?:class|state|entity)$/) && texts.join(' ') === text);
     return !drawn || !a.out.delete(drawn[0]);
   });
+  for (const text of b.heads) {
+    const drawn = [...a.out].find(([name, texts]) => isNew(name, /: participant$/) && texts.join(' ') === text);
+    if (!drawn) return false;
+    for (const role of ['participant', 'participant below', 'lifeline']) a.out.delete(drawn[0].replace(/participant$/, role));
+  }
   for (const name of [...a.out.keys()].filter((n) => isNew(n, /: (?:transition|relation)$/)).slice(0, b.attached)) {
     a.out.delete(name);
     b.lines--;
@@ -272,6 +291,22 @@ export function saysTheSame(merged, wanted) {
   }
   return true;
 }
+/**
+ * The messages added to a sequence drawing, as elements numbered between those they are between.
+ * @param {ReturnType<typeof byElement>} drawing @param {ShapeText[]} shapes
+ */
+function numberAdditions({ elements, sequence }, shapes) {
+  const arrows = shapes.flatMap((s) => {
+    const name = nameOf(s.name);
+    return name?.role === 'message arrow' && s.box ? [{ key: Number(name.key), y: s.box.y }] : [];
+  });
+  sequence?.messages.forEach((message, i) => {
+    const key = String(Math.max(0, ...arrows.filter((a) => a.y < message.top).map((a) => a.key)) + (i + 1) / (sequence.messages.length + 1));
+    elements.set(`${key}: message arrow`, { key, role: 'message arrow', texts: [''] });
+    if (message.text) elements.set(`${key}: message`, { key, role: 'message', texts: [message.text] });
+  });
+}
+
 /** @param {string} role */
 const main = (role) => familyOf(role)?.main;
 
@@ -359,13 +394,14 @@ const sameTexts = (a, b) => a.size === b.size && [...a].every(([name, text]) => 
 
 /**
  * How a source of one of the four types is read, in its language.
- * @typedef {{ type: import('./element-scan.mjs').ElementType, plantUml: boolean, texts: (source: string) => Map<string, string>, scan: (source: string) => import('./element-scan.mjs').ElementScan }} Reader
+ * @typedef {{ type: import('./element-scan.mjs').ElementType, plantUml: boolean, texts: (source: string) => Map<string, string>, scan: (source: string) => import('./element-scan.mjs').ElementScan,
+ *   sequence: (source: string) => ReturnType<typeof parseSequence>['ast'] | null }} Reader `sequence`: the whole of a sequence, null for another type.
  */
 
 /** @param {string} source @param {string} language The fence's. @returns {Reader | null} */
 function readerOf(source, language) {
   const type = elementType(source);
-  if (type) return { type, plantUml: false, texts: (s) => elementTexts(s, type), scan: (s) => scanElements(s, type) };
+  if (type) return { type, plantUml: false, texts: (s) => elementTexts(s, type), scan: (s) => scanElements(s, type), sequence: (s) => (type === 'sequence' ? parseSequence(s).ast : null) };
   return plantUmlReader(source, language);
 }
 
@@ -387,6 +423,8 @@ export function mergeElements(source, was, is, language) {
   let out = source;
   let applied = 0;
   let texts = reader.texts(source);
+  /** The elements deleted from the source. @type {Set<string>} */
+  const gone = new Set();
   for (const c of ordered) {
     const next = c.type !== 'text' && c.type !== 'delete' ? null : attempt(out, texts, c, reader, a.elements.get(c.name)?.role ?? '');
     if (!next) {
@@ -395,6 +433,7 @@ export function mergeElements(source, was, is, language) {
     }
     ({ source: out, texts } = next);
     applied++;
+    if (c.type === 'delete') gone.add(c.name);
   }
   // What is added, at the end: the boxes, then the arrows, which may join them.
   /** The ids of the boxes added, by their shape's. @type {Map<string, string>} */
@@ -411,8 +450,89 @@ export function mergeElements(source, was, is, language) {
       applied++;
     }
   }
+  // In a sequence, where the drawing puts it: the participants, then the messages, the last first, so that the place of
+  // the others stays right.
+  const messages = changes.filter((c) => c.type === 'addMessage').reverse();
+  if (messages.length > 0 || changes.some((c) => c.type === 'addParticipant')) {
+    const heights = heightsLeft(reader.sequence(source)?.items ?? [], is, gone);
+    for (const c of [...changes.filter((d) => d.type === 'addParticipant'), ...messages]) {
+      const next = c.type === 'addParticipant' ? addedParticipant(out, c, reader, ids) : addedMessage(out, c.message, heights, reader, ids);
+      if (next === null) problems.push(describe(c, a, b));
+      else {
+        out = next;
+        applied++;
+      }
+    }
+  }
   return { source: out, applied, problems };
 }
+
+/**
+ * Where the items of a sequence still in the source are in the drawing.
+ * @param {ReturnType<typeof parseSequence>['ast']['items']} items As the author wrote them. @param {ShapeText[]} shapes
+ * @param {Set<string>} gone The messages and notes deleted since.
+ */
+function heightsLeft(items, shapes, gone) {
+  let [messages, notes] = [0, 0];
+  const kept = items.map((item) => !gone.has(item.type === 'message' ? `${++messages}: message arrow` : item.type === 'note' ? `${++notes}: note` : ''));
+  return heightsOf(items, shapes, nameOf).filter((_, i) => kept[i]);
+}
+
+/**
+ * The source with a participant added as the last column, declared before anything names it: ahead of the first item, or
+ * once all the others are known when the author leaves them undeclared.
+ * @param {string} source @param {{ id: string, text: string }} box @param {Reader} reader @param {Map<string, string>} ids
+ * @returns {string | null}
+ */
+function addedParticipant(source, { id: shape, text }, reader, ids) {
+  const before = reader.sequence(source);
+  if (!before) return null;
+  const id = newId(text, new Set(source.match(/[\p{L}\p{N}_]+/gu) ?? []));
+  const statement = `participant ${id}`;
+  const { items = [] } = reader.scan(source);
+  const last = before.participants[before.participants.length - 1]?.id ?? '';
+  const met = before.items.findIndex((i) => ('actors' in i ? i.actors : 'actor' in i ? [i.actor] : 'from' in i ? [i.from, i.to] : []).includes(last));
+  for (const at of before.items.length === 0 ? [null] : [-1, met]) {
+    const declared = at === null ? appended(source, statement) : insertedAfter(source, items, at, statement);
+    const read = declared === null ? null : reader.sequence(declared);
+    if (declared === null || !read || !isOneParticipantMore(before, read, id)) continue;
+    const done = saying(declared, `${id}: participant`, id, text, reader);
+    if (done !== null) ids.set(shape, id);
+    return done;
+  }
+  return null;
+}
+
+/**
+ * The source with a message added where the drawing has it.
+ * @param {string} source @param {import('./sequence-add.mjs').AddedMessage} message
+ * @param {Array<number | undefined>} heights Where the drawing has the items of the source, those added since left out.
+ * @param {Reader} reader @param {Map<string, string>} ids The ids given to the participants added, by shape.
+ * @returns {string | null}
+ */
+function addedMessage(source, message, heights, reader, ids) {
+  const before = reader.sequence(source);
+  const at = slotOf(heights, message);
+  if (!before || at === null) return null;
+  const [from, to] = [message.from, message.to].map((end) => ('box' in end ? ids.get(end.box) : before.participants.find((p) => squashed(p.id) === end.key)?.id));
+  if (from === undefined || to === undefined) return null;
+  const { items = [] } = reader.scan(source);
+  const statement = messageStatement(from, to, message, message.text && 'x', reader.plantUml);
+  const typeAt = (/** @type {number} */ i) => before.items[i]?.type ?? '';
+  const opens = /^block(?:Start|Else)$/.test(typeAt(at)) && !/^block(?:End|Else)$/.test(typeAt(at + 1));
+  const after = before.items.length === 0 ? appended(source, statement) : insertedAfter(source, items, at, statement, opens, [...ids.values()]);
+  const read = after === null ? null : reader.sequence(after);
+  if (after === null || !read || !isOneMessageMore(before, read, at, { from, to, both: message.both, dashed: message.dashed })) return null;
+  return saying(after, `${read.items.slice(0, at + 2).filter((i) => i.type === 'message').length}: message`, message.text && 'x', message.text, reader);
+}
+
+/**
+ * A source whose new element says what Word does, spelt as any other text is.
+ * @param {string} source @param {string} name @param {string} was @param {string} now @param {Reader} reader
+ * @returns {string | null}
+ */
+const saying = (source, name, was, now, reader) =>
+  now === was ? source : attempt(source, reader.texts(source), { type: 'text', name, was, now }, reader, '')?.source ?? null;
 
 /**
  * The source with a box added: declared by its id alone, then given its text as any other box is.

@@ -4,8 +4,8 @@
  *
  * This project attaches no line of these drawings to anything (`packages/core/src/diagrams`), so a line attached at both
  * ends was drawn by the person, and says what it joins. Everything else added stays a change that is only reported: a
- * line attached to nothing or at one end, a relation of an ER diagram (the drawing gives no cardinality), anything in a
- * sequence diagram (Word attaches nothing to a lifeline, and the place of a message is its meaning).
+ * line attached to nothing or at one end, a relation of an ER diagram (the drawing gives no cardinality). What is added to a
+ * sequence diagram is read otherwise (`sequence-add.mjs`).
  */
 
 /**
