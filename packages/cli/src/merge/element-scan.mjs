@@ -26,6 +26,8 @@ import { escapeMermaid } from '../word/mermaid-text.mjs';
  * @property {Map<string, Lines>} lines By shape name.
  * @property {Map<string, Span>} statements The statement of each message, relation, transition and note, by the name of
  *   its main shape.
+ * @property {Map<string, Array<Span | Edit>>} boxes What speaks of one class, state or entity alone, by the name of its main
+ *   shape: the statements to take out with it, and its name in a list (`class A,B hot`) as the edit that takes it out.
  * @property {Array<Span | undefined>} [items] The statement of each item of a sequence, in the order the core gives them.
  */
 
@@ -102,7 +104,10 @@ export function textsOf(parsed) {
       put(c.id, 'methods', members(c.methods));
     }
     for (const n of ast.namespaces ?? []) put(n.id, 'namespace', n.label);
-    (ast.notes ?? []).forEach((n, i) => put(i + 1, 'note', n.text));
+    (ast.notes ?? []).forEach((n, i) => {
+      put(i + 1, 'note', n.text);
+      put(i + 1, 'note line', n.for);
+    });
     (ast.interfaces ?? []).forEach((n, i) => put(i + 1, 'interface', n.label));
     ast.relationships.forEach((r, i) => {
       put(i + 1, 'relation', `${r.from} ${r.type} ${r.markerEnd} ${r.to}`);
@@ -112,18 +117,23 @@ export function textsOf(parsed) {
     });
   } else if (parsed.type === 'state') {
     const { ast } = parsed;
+    // The core numbers the `[*]` and the regions over the whole diagram: here they are known by the block they are in, so
+    // that one taken out does not rename the others.
+    const regions = new Map((ast.regions ?? []).map((r, i, all) => [r.id, `${r.parent}/${all.slice(0, i + 1).filter((o) => o.parent === r.parent).length}`]));
+    const block = (/** @type {string | undefined} */ id) => (id === undefined ? '' : regions.get(id) ?? id);
+    const pseudo = new Map(ast.states.filter((s) => s.kind === 'start' || s.kind === 'end').map((s) => [s.id, `[*]${s.kind}:${block(s.parent)}`]));
     for (const s of ast.states) {
       if (s.kind !== 'normal') continue;
       put(s.id, 'state', s.label);
       put(s.id, 'description', s.description?.join('\n'));
-      if (s.parent !== undefined) texts.set(`${s.id} is in`, s.parent);
+      if (s.parent !== undefined) texts.set(`${s.id} is in`, block(s.parent));
     }
     (ast.notes ?? []).forEach((n, i) => {
       put(i + 1, 'note', n.lines.join('\n'));
       put(i + 1, 'note line', `${n.side} ${n.for}`);
     });
     ast.transitions.forEach((t, i) => {
-      put(i + 1, 'transition', `${t.from} ${t.to}`);
+      put(i + 1, 'transition', `${pseudo.get(t.from) ?? t.from} ${pseudo.get(t.to) ?? t.to}`);
       put(i + 1, 'transition label', t.label);
     });
   } else {
@@ -139,6 +149,32 @@ export function textsOf(parsed) {
     });
   }
   return texts;
+}
+
+/**
+ * Collects what speaks of one box alone.
+ * @param {ElementScan} scan @param {string} role
+ */
+function boxesOf(scan, role) {
+  const own = (/** @type {string} */ id, /** @type {Span | Edit} */ part) => {
+    const name = `${id.replace(/\s+/g, ' ').trim()}: ${role}`;
+    scan.boxes.set(name, [...(scan.boxes.get(name) ?? []), part]);
+  };
+  /** A statement whose second word is a list of names: whole when it is of one, else the name alone. @param {Statement} s */
+  const listed = (s) => {
+    const m = /^(\w+\s+"?)([^\s",]+(?:\s*,\s*[^\s",]+)*)(?="?\s)/.exec(s.text);
+    if (!m) return;
+    const names = m[2].split(',');
+    let from = s.start + m[1].length;
+    names.forEach((name, i) => {
+      const end = from + name.length;
+      // With the comma after it, or before it for the last.
+      if (names.length === 1) own(name, { start: s.start, end: s.end });
+      else own(name, i < names.length - 1 ? { start: from, end: end + 1, text: '' } : { start: from - 1, end, text: '' });
+      from = end + 1;
+    });
+  };
+  return { own: (/** @type {string} */ id, /** @type {number} */ start, /** @type {number} */ end) => own(id, { start, end }), listed };
 }
 
 /** An entity Mermaid decodes: its `;` ends nothing. */
@@ -240,7 +276,7 @@ function afterColon(s, from = 0) {
 /** @param {string} source @returns {ElementScan} */
 function scanSequence(source) {
   /** @type {ElementScan} */
-  const scan = { places: new Map(), lines: new Map(), statements: new Map() };
+  const scan = { places: new Map(), lines: new Map(), statements: new Map(), boxes: new Map() };
   /** Participants already in the drawing at each statement. @type {Set<string>} */
   const seen = new Set();
   /** @type {Array<'box' | number>} */
@@ -369,7 +405,8 @@ const RELATION = /(?:<\||\|>|\*|o|<|>|\(\))?(?:--|\.\.)(?:<\||\|>|\*|o|<|>|\(\))
 /** @param {string} source @returns {ElementScan} */
 function scanClass(source) {
   /** @type {ElementScan} */
-  const scan = { places: new Map(), lines: new Map(), statements: new Map() };
+  const scan = { places: new Map(), lines: new Map(), statements: new Map(), boxes: new Map() };
+  const { own, listed } = boxesOf(scan, 'class');
   const statements = statementsOf(source, { brackets: true, quotes: true, comments: true });
   const first = statements.find((s) => !/^classDiagram\b/.test(s.text));
   const indent = first ? indentAt(source, first.start) : '  ';
@@ -390,15 +427,19 @@ function scanClass(source) {
     list.items.push(span);
     scan.lines.set(name, list);
   };
-  /** @type {Array<{ id: string } | { namespace: string }>} */
+  /** @type {Array<{ id: string, start: number } | { namespace: string }>} */
   const stack = [];
   let [relations, notes, interfaces] = [0, 0, 0];
   for (const s of statements) {
     const { text } = s;
     const top = stack[stack.length - 1];
-    if (/^classDiagram\b/i.test(text) || (/^(?:click|link|callback|direction)\s/i.test(text) && !(top && 'id' in top))) continue;
+    if (/^classDiagram\b/i.test(text) || (/^(?:click|link|callback|direction)\s/i.test(text) && !(top && 'id' in top))) {
+      if (/^(?:click|link|callback)\s/i.test(text)) listed(s);
+      continue;
+    }
     if (text === '}') {
       stack.pop();
+      if (top && 'id' in top) own(top.id, top.start, s.end);
       continue;
     }
     if (top && 'id' in top) {
@@ -421,7 +462,8 @@ function scanClass(source) {
         const span = spanIn(s, m[4], afterId);
         scan.places.set(`${id}: annotation`, at({ start: span.start + 2, end: span.end - 2 }, annotationSource));
       }
-      if (m[5]) stack.push({ id });
+      if (m[5]) stack.push({ id, start: s.start });
+      else own(id, s.start, s.end);
       continue;
     }
     if ((m = /^namespace\s+([\w.$-]+)\s*(?:\[\s*"([^"]*)"\s*\])?\s*\{$/i.exec(text))) {
@@ -444,6 +486,10 @@ function scanClass(source) {
       scan.statements.set(name, s);
       continue;
     }
+    if (/^(?:style|cssClass)\s/i.test(text)) {
+      listed(s);
+      continue;
+    }
     // A relation: its ends and what stands before the first `:` outside quotes.
     let colon = -1;
     for (let i = 0, quoted = false; i < text.length && colon < 0; i++) {
@@ -452,7 +498,7 @@ function scanClass(source) {
     }
     const head = (colon < 0 ? text : text.slice(0, colon)).replace(/"[^"]*"|`[^`]*`/g, (q) => 'q'.repeat(q.length));
     const line = RELATION.exec(head.slice(1));
-    if (line && !/^(?:style|classDef|cssClass)\s/i.test(text)) {
+    if (line && !/^classDef\s/i.test(text)) {
       relations++;
       scan.statements.set(`${relations}: relation`, s);
       const said = colon < 0 ? null : afterColon(s, colon);
@@ -472,10 +518,14 @@ function scanClass(source) {
     }
     if ((m = new RegExp(`^<<([^>]*)>>\\s*(${CLASS_ID})$`).exec(text))) {
       const name = `${unticked(m[2])}: annotation`;
+      own(unticked(m[2]), s.start, s.end);
       if (!scan.places.has(name)) scan.places.set(name, at({ start: s.start + 2, end: s.start + 2 + m[1].length }, annotationSource));
       continue;
     }
-    if ((m = new RegExp(`^(${CLASS_ID})\\s*:\\s*(.+)$`).exec(text))) member(unticked(m[1]), { start: s.end - m[2].length, end: s.end }, m[2]);
+    if ((m = new RegExp(`^(${CLASS_ID})\\s*:\\s*(.+)$`).exec(text))) {
+      member(unticked(m[1]), { start: s.end - m[2].length, end: s.end }, m[2]);
+      own(unticked(m[1]), s.start, s.end);
+    } else if ((m = new RegExp(`^(${CLASS_ID}):::[\\w,-]+$`).exec(text))) own(unticked(m[1]), s.start, s.end);
   }
   return scan;
 }
@@ -495,7 +545,10 @@ function memberSource(line) {
 /** @param {string} source @returns {ElementScan} */
 function scanState(source) {
   /** @type {ElementScan} */
-  const scan = { places: new Map(), lines: new Map(), statements: new Map() };
+  const scan = { places: new Map(), lines: new Map(), statements: new Map(), boxes: new Map() };
+  const { own, listed } = boxesOf(scan, 'state');
+  /** The composite states open, each with where its statement starts. @type {Array<{ id: string, start: number }>} */
+  const stack = [];
   const statements = statementsOf(source, { brackets: true, quotes: true, comments: true });
   const first = statements.find((s) => !/^stateDiagram\b/.test(s.text));
   const indent = first ? indentAt(source, first.start) : '  ';
@@ -531,7 +584,16 @@ function scanState(source) {
       }
       continue;
     }
+    if (/^(?:class|style|click)\s/i.test(text)) listed(s);
     if (/^(?:stateDiagram|classDef|class|style|direction|accTitle|accDescr)\b/i.test(text)) continue;
+    if (text === '}') {
+      const closed = stack.pop();
+      if (closed) own(closed.id, closed.start, s.end);
+      continue;
+    }
+    const named = /^state\s+(?:"[^"]*"\s+as\s+)?([^\s:{"]+)(?::::[\w-]+)?\s*(\{)?$/i.exec(text);
+    if (named?.[2]) stack.push({ id: named[1], start: s.start });
+    else if (named) own(named[1], s.start, s.end);
     if ((m = /^state\s+"([^"]*)"\s+as\s+(\S+?)\s*\{?\s*$/i.exec(text))) {
       const start = s.start + text.indexOf('"') + 1;
       scan.places.set(`${m[2]}: state`, at({ start, end: start + m[1].length }, (t) => quotedText(t, true)));
@@ -552,7 +614,8 @@ function scanState(source) {
       scan.places.set(`${transitions}: transition label`, at(said, bare, { start: s.start + from - (/\s*$/.exec(text.slice(0, from))?.[0].length ?? 0), end: s.end, text: '' }));
     } else if ((m = /^([^\s:]+)(?::::[\w-]+)?\s*:(?!:)\s*(.+)$/.exec(text))) {
       scan.places.set(`${m[1]}: state`, at({ start: s.end - m[2].length, end: s.end }, bare));
-    }
+      own(m[1], s.start, s.end);
+    } else if ((m = /^([^\s:{}]+)(?::::[\w-]+)?$/.exec(text))) own(m[1], s.start, s.end);
   }
   return scan;
 }
@@ -562,7 +625,8 @@ const ER_NAME = '(?:"[^"]+"|[\\p{L}\\p{N}_][\\p{L}\\p{N}_-]*)';
 /** @param {string} source @returns {ElementScan} */
 function scanEr(source) {
   /** @type {ElementScan} */
-  const scan = { places: new Map(), lines: new Map(), statements: new Map() };
+  const scan = { places: new Map(), lines: new Map(), statements: new Map(), boxes: new Map() };
+  const { own, listed } = boxesOf(scan, 'entity');
   const statements = statementsOf(source, { brackets: false, quotes: true, comments: true });
   const first = statements.find((s) => !/^erDiagram\b/.test(s.text));
   const indent = first ? indentAt(source, first.start) : '  ';
@@ -580,10 +644,13 @@ function scanEr(source) {
   let relations = 0;
   /** The entity whose attributes are being read. */
   let owner = '';
+  /** Where its statement starts. */
+  let ownerStart = 0;
   for (const s of statements) {
     const { text } = s;
     let m;
     if (owner) {
+      if (text.replace(/"[^"]*"/g, '').includes('}')) own(owner, ownerStart, s.end);
       if (/^\}/.test(text)) owner = '';
       else {
         const name = `${owner}: attributes`;
@@ -594,6 +661,7 @@ function scanEr(source) {
       }
       continue;
     }
+    if (/^(?:class|style)\s/i.test(text)) listed(s);
     if (/^(?:erDiagram|direction|classDef|class|style)\b/i.test(text)) continue;
     if ((m = /^subgraph\s+(.+)$/i.exec(text))) {
       const title = /^(\S+|"[^"]+")\s*\[\s*("[^"]*"|[^\]"]*)\s*\]$/.exec(m[1]);
@@ -624,7 +692,8 @@ function scanEr(source) {
     for (const ref of refs) {
       if (ref.m[2] !== undefined) scan.places.set(`${idOf(ref.m[1])}: entity`, at(spanIn(s, ref.m[2], ref.from + ref.m[1].length + 1), inQuotes));
     }
-    if (rest.startsWith('{') && rest === '{') owner = idOf(entity[1]);
+    if (rest === '{') [owner, ownerStart] = [idOf(entity[1]), s.start];
+    else if (rest === '' || rest.startsWith('{')) own(idOf(entity[1]), s.start, s.end);
   }
   return scan;
 }

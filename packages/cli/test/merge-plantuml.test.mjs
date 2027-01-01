@@ -130,12 +130,12 @@ test('PlantUML sequence: what is deleted goes with its line, unless the line say
   carries(SEQUENCE, SEQUENCE.replace(/note over[\s\S]*?end note\n/, ''), deleted('2: note'));
   reports(SEQUENCE, /the message "check: twice" is deleted/, deleted('2: message', '2: message arrow'));
   reports(SEQUENCE, /the message "send" is deleted/, deleted('6: message', '6: message arrow'));
-  // `Log` is only named there.
-  reports(SEQUENCE, /the message "written" is deleted/, deleted('7: message', '7: message arrow'));
+  // `Log` is only named there: it is declared in its place.
+  carries(SEQUENCE, SEQUENCE.replace('M -> Log : written', 'participant Log'), deleted('7: message', '7: message arrow'));
   // The note hangs on the message before it: with that one gone it would move.
   reports('@startuml\nA -> B : x\nA -> C : y\nB -> C : z\nnote right : here\nC -> A : w\n@enduml'.replace('B -> C : z', 'C -> B : z'), /the message "z" is deleted/, deleted('3: message', '3: message arrow'));
   // Without it, C would come before B.
-  reports('@startuml\nA -> B : x\nA -> C : y\nC -> B : z\n@enduml', /the message "x" is deleted/, deleted('1: message', '1: message arrow'));
+  carries('@startuml\nA -> B : x\nA -> C : y\nC -> B : z\n@enduml', '@startuml\nparticipant A\nparticipant B\nA -> C : y\nC -> B : z\n@enduml', deleted('1: message', '1: message arrow'));
 });
 
 test('PlantUML class: name, stereotype, members and relations', () => {
@@ -156,8 +156,9 @@ test('PlantUML class: name, stereotype, members and relations', () => {
   // The `:` of a qualifier or of a style is not the label's.
   const styled = '@startuml\nclass A\nShop [id: long] --> "one" Customer\nA -[#red]-> B #line:red;text:red : coloured\n@enduml';
   carries(styled, styled.replace('"one"', '"many"').replace('coloured', 'plain'), retyped('1: relation end', 'one', 'many'), retyped('2: relation label', 'coloured', 'plain'));
-  // `Product` is only named by that relation; a field without its parentheses would be no method.
-  reports(CLASS, /relation number 3 is deleted/, deleted('3: relation'));
+  // `Product` is only named by that relation: it is declared there.
+  carries(CLASS, CLASS.replace('Line --> Product', 'class Product'), deleted('3: relation'));
+  // A field without its parentheses would be no method.
   reports(CLASS, /the methods of "The order"/, retyped('Order: methods', '+total() : Money', '+total'));
   // One line, two relations.
   reports('@startuml\nclass A\nclass B\nclass C extends A, B\n@enduml', /relation number 1 is deleted/, deleted('1: relation'));
@@ -175,7 +176,8 @@ test('PlantUML state: names, descriptions, transitions and notes', () => {
   carries(STATE, STATE.replace('L --> Idle\n', ''), deleted('3: transition'));
   carries(STATE, STATE.replace('line two', 'line 2'), retyped('1: note', 'line two', 'line 2'));
   carries(STATE, STATE.replace(': brief', ': shorter'), retyped('2: note', 'brief', 'shorter'));
-  reports(STATE, /the transition "in" is deleted/, deleted('5: transition', '5: transition label'));
+  // Both are only named there, and inside that composite.
+  carries(STATE, STATE.replace('x --> y : in', 'state x\n  state y'), deleted('5: transition', '5: transition label'));
 });
 
 test('PlantUML ER: names, attributes and relations', () => {
@@ -185,7 +187,7 @@ test('PlantUML ER: names, attributes and relations', () => {
   carries(ER, ER.replace('id : number', 'key : uuid'), retyped('U: attributes', '* id : number «generated»', '* key : uuid «generated»'));
   carries(ER, ER.replace('name : text\n', 'name : text\n  born : date\n'), lineAfter('U: attributes', 'name : text', 'born : date'));
   carries(ER, ER.replace(': holds', ': has'), retyped('1: relation label', 'holds', 'has'));
-  reports(ER, /relation number 2 is deleted/, deleted('2: relation'));
+  carries(ER, ER.replace('Card }|..|| Bank', 'entity Bank'), deleted('2: relation'));
 });
 
 test('a plantuml fence may leave out @startuml', () => {

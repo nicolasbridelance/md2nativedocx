@@ -32,8 +32,8 @@ La 1.0.0 sort quand un document du périmètre revient le même après être pas
       `merge/element-scan.mjs`) et pour PlantUML le 2026-12-31 (`merge/plantuml-scan.mjs`), essayée dans le vrai Word (`edits.md`). Les messages et
       participants dessinés dans une séquence sont reportés depuis le 2027-01-01 (`merge/sequence-add.mjs`). Reste, signalés
       seulement : une flèche voisine d’une activation, un participant ajouté entre deux autres, une flèche ajoutée à un ER (pas de cardinalité dans le dessin) ou attachée à un
-      seul bout (les boîtes, et les flèches attachées aux deux bouts, sont reportées depuis le 2026-12-31 ; la flèche reste à essayer à la souris) ; une classe, un état ou une entité supprimés ; une flèche supprimée quand sa
-      ligne est la seule à nommer une boîte (il faudrait la déclarer à la place) ; un participant PlantUML `"Le site"` sans `as`.
+      seul bout (les boîtes, et les flèches attachées aux deux bouts, sont reportées depuis le 2026-12-31 ; la flèche reste à essayer à la souris) ; un participant
+      supprimé ; la dernière classe d'un espace de noms ou le dernier état d'une région (les autres boîtes supprimées sont reportées depuis le 2027-01-01) ; un participant PlantUML `"Le site"` sans `as`.
 - [x] **Interfaces figées par écrit** : faites le 2026-12-31 (`docs/interfaces.md`, comparé au code par `scripts/interfaces.test.mjs`, en CI).
       L'entrée principale de `core` n'exporte plus que la liste garantie ; `@md2nativedocx/core/internals` porte ce dont nos paquets se servent,
       sans garantie. Publié le 2026-12-31 (`core` 0.19.0).

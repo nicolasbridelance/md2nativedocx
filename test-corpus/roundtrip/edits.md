@@ -772,3 +772,78 @@ sequenceDiagram
   B-->>A: two
   Note right of B: a note
 ```
+
+<!-- edit: class-box-deleted -->
+```mermaid
+classDiagram
+  %% kept
+  class Order {
+    +id: int
+  }
+  class Line
+  Line : +qty
+  Order --> Line : has
+  Line --> Product
+```
+<!-- do: ["shape-delete", "Line: class", "Line: attributes", "Line title", "Line", "1: relation", "1: relation label", "2: relation"] -->
+```mermaid
+classDiagram
+  %% kept
+  class Order {
+    +id: int
+  }
+  class Product
+```
+
+<!-- edit: state-box-deleted -->
+```mermaid
+stateDiagram-v2
+  %% kept
+  [*] --> Idle
+  Idle --> Busy : go
+  Busy --> Done
+  Busy : Working
+  note right of Idle : short
+```
+<!-- do: ["shape-delete", "Busy: state", "Working", "2: transition", "2: transition label", "3: transition"] -->
+```mermaid
+stateDiagram-v2
+  %% kept
+  [*] --> Idle
+  state Done
+  note right of Idle : short
+```
+
+<!-- edit: er-box-deleted -->
+```mermaid
+erDiagram
+  %% kept
+  CUSTOMER ||--o{ ORDER : places
+  ORDER {
+    string id
+  }
+  CUSTOMER ||--|| CARD : pays
+```
+<!-- do: ["shape-delete", "ORDER: entity", "ORDER: attributes", "ORDER title", "ORDER", "1: relation", "1: relation label"] -->
+```mermaid
+erDiagram
+  %% kept
+  CUSTOMER ||--|| CARD : pays
+```
+
+<!-- edit: plantuml-class-box-deleted -->
+```plantuml
+@startuml
+class Order {
+  +id : int
+}
+class Line
+Order --> Line : has
+@enduml
+```
+<!-- do: ["shape-delete", "Order: class", "Order: attributes", "Order title", "Order", "1: relation", "1: relation label"] -->
+```plantuml
+@startuml
+class Line
+@enduml
+```

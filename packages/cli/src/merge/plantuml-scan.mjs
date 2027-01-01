@@ -185,6 +185,33 @@ function scanNamed(read, type, elements, role, scan) {
   });
 }
 
+/**
+ * What speaks of one class, state or entity alone: where it is declared, its body with it, and its `Name : text` lines.
+ * @param {Read} read @param {Exclude<Parsed['type'], 'sequence'>} type @param {Array<{ id: string }>} elements @param {string} role
+ * @param {ElementScan} scan @param {number} count How many lines there are.
+ */
+function scanBoxes(read, type, elements, role, scan, count) {
+  const ids = new Set(elements.map((e) => e.id));
+  const name = NAME[type];
+  const declaration = new RegExp(`^[-#~+]?(?:${KIND[type]})\\s+(${name})(?:\\s+as\\s+(${name}))?`, 'i');
+  const spoken = new RegExp(`^(${name})\\s*:(?!:)`);
+  const unquoted = (/** @type {string | undefined} */ n) => n?.replace(/^"(.*)"$/, '$1') ?? '';
+  const braces = (/** @type {string} */ text) => {
+    const bare = text.replace(/"[^"]*"/g, '');
+    return bare.split('{').length - bare.split('}').length;
+  };
+  for (let i = 0; i < count; i++) {
+    const s = read.line(i);
+    const m = declaration.exec(s.text);
+    const id = (m ? [m[2], m[1]] : [spoken.exec(s.text)?.[1]]).map(unquoted).find((n) => ids.has(n));
+    if (id === undefined) continue;
+    let last = i;
+    for (let depth = m ? braces(s.text) : 0; depth > 0 && last + 1 < count; ) depth += braces(read.line(++last).text);
+    const key = `${id.replace(/\s+/g, ' ').trim()}: ${role}`;
+    scan.boxes.set(key, [...(scan.boxes.get(key) ?? []), { start: s.start, end: read.line(last).end }]);
+  }
+}
+
 /** A participant whose name takes several lines, between `[` and `]`. @param {Read} read @param {{ start: number, end: number }} lines @param {string} key @param {ElementScan} scan */
 function namedInBlock(read, lines, key, scan) {
   /** @type {Span[]} */
@@ -454,7 +481,7 @@ export function plantUmlReader(source, language) {
     },
     scan: (text) => {
       /** @type {ElementScan} */
-      const scan = { places: new Map(), lines: new Map(), statements: new Map() };
+      const scan = { places: new Map(), lines: new Map(), statements: new Map(), boxes: new Map() };
       const parsed = parse(text);
       if (!parsed) return scan;
       /** @type {Statement[]} */
@@ -478,9 +505,16 @@ export function plantUmlReader(source, language) {
         },
       };
       if (parsed.type === 'sequence') scanSequence(read, parsed.ast, scan);
-      else if (parsed.type === 'class') scanClass(read, parsed.ast, scan);
-      else if (parsed.type === 'state') scanState(read, parsed.ast, scan, lines.length);
-      else scanEr(read, parsed.ast, scan);
+      else if (parsed.type === 'class') {
+        scanClass(read, parsed.ast, scan);
+        scanBoxes(read, 'class', parsed.ast.classes, 'class', scan, lines.length);
+      } else if (parsed.type === 'state') {
+        scanState(read, parsed.ast, scan, lines.length);
+        scanBoxes(read, 'state', parsed.ast.states, 'state', scan, lines.length);
+      } else {
+        scanEr(read, parsed.ast, scan);
+        scanBoxes(read, 'er', parsed.ast.entities, 'entity', scan, lines.length);
+      }
       return scan;
     },
   };

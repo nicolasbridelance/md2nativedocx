@@ -18,12 +18,12 @@
 /** The role of a type's boxes. @type {Readonly<Record<BoxType, string>>} */
 export const BOX_ROLE = Object.freeze({ class: 'class', state: 'state', er: 'entity' });
 /** The roles whose shapes are inside a box, or the box. */
-const IN_BOX = new Set(['class', 'annotation', 'attributes', 'methods', 'state', 'description', 'entity']);
+export const IN_BOX = new Set(['class', 'annotation', 'attributes', 'methods', 'state', 'description', 'entity']);
 /** An id written as it is in the four syntaxes. */
-const PLAIN_ID = /^[\p{L}_][\p{L}\p{N}_]*$/u;
+export const PLAIN_ID = /^[\p{L}_][\p{L}\p{N}_]*$/u;
 
 /** Whether the middle of a shape is inside another. @param {NonNullable<ShapeText['box']>} outer @param {NonNullable<ShapeText['box']>} inner */
-const holds = (outer, inner) => {
+export const holds = (outer, inner) => {
   const [x, y] = [inner.x + inner.w / 2 - outer.x, inner.y + inner.h / 2 - outer.y];
   return x >= 0 && y >= 0 && x <= outer.w && y <= outer.h;
 };
@@ -71,6 +71,13 @@ export function attachedLines(shapes, nameOf, boxes) {
  * @param {BoxType} type @param {string} id @param {boolean} plantUml
  */
 export const boxStatement = (type, id, plantUml) => (type === 'state' ? `state "${id}" as ${id}` : type === 'er' && !plantUml ? id : `${BOX_ROLE[type]} ${id}`);
+
+/**
+ * The statement naming a box that what is left of the source must still show, and nothing else of it: what it says may be
+ * written elsewhere.
+ * @param {BoxType | 'sequence'} type @param {string} id @param {boolean} plantUml
+ */
+export const bareStatement = (type, id, plantUml) => (type === 'sequence' ? `participant ${id}` : type === 'state' ? `state ${id}` : boxStatement(type, id, plantUml));
 
 /**
  * The statement of an arrow, or null when the syntax has none that says the same.

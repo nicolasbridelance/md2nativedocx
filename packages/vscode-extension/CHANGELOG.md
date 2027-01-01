@@ -10,6 +10,9 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
   added to a class or state diagram, when it is attached at both ends. They were only reported.
 - **A message drawn in Word in a sequence diagram comes back in its Mermaid or PlantUML**: an arrow from one lifeline to another, at its
   height among the others, with the text just above it. So does a participant added to the right of the others.
+- **A class, a state or an entity deleted in Word leaves its Mermaid or PlantUML too**, with its members and its style, once its arrows
+  and notes are deleted as well. An arrow deleted when its line was the only one to name a box leaves that box declared in its place.
+  Both were only reported.
 
 ### Fixed
 - **Equations come back from Word with their columns aligned**: `\begin{cases}` stays `cases`, and an `array` keeps its left and right

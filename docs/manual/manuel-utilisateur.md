@@ -479,7 +479,7 @@ le `.docx`, « Fusionner les retouches de Word dans le Markdown d'origine », qu
 que personne n'a touché dans Word garde votre texte au caractère près, sources Mermaid comprises ; une boîte
 renommée, recolorée, ajoutée ou supprimée devient la plus petite modification de votre Mermaid. `rapport.md` n'est
 jamais modifié. Ce qui ne peut pas être reporté est signalé avec sa ligne : une retouche sur une citation mise en
-forme, une boîte ou une flèche ajoutée dans un diagramme de séquence, de classes, d'états ou entité-relation, des cellules fusionnées dans un tableau écrit avec des barres (`| a | b |`), une boîte déplacée d'un sous-graphe à un autre.
+forme, un participant supprimé d'un diagramme de séquence, une classe, un état ou une entité supprimés sans leurs flèches et leurs notes, une flèche ajoutée dans un diagramme entité-relation, des cellules fusionnées dans un tableau écrit avec des barres (`| a | b |`), une boîte déplacée d'un sous-graphe à un autre.
 Si vous savez que le document reviendra, convertissez-le avec `--no-smartart` (dans VS Code, réglage
 `md2nativedocx.smartArt.enabled` désactivé) : en formes, un flowchart garde ses identifiants, alors
 qu'un SmartArt n'a que ses textes (une boîte renommée à côté d'une boîte ajoutée peut y être prise pour l'autre). Gardez le SmartArt pour les cartes mentales et les frises : leurs textes renommés en

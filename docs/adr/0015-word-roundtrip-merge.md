@@ -133,6 +133,19 @@ Signalés seulement : un bout loin d'une ligne de vie, une flèche sans pointe, 
 Vérifié dans Word 16 (`edits.md`, trois cas) et en insérant une flèche dans chaque intervalle des diagrammes de séquence du dépôt et des
 exemples officiels : 610 essais, 481 reportés, 129 signalés, aucun faux.
 
+## Fait : les classes, les états et les entités supprimés (2027-01-01)
+
+Une boîte est supprimée quand plus aucun de ses textes ni son cadre ne sont dessinés ; un cadre resté vide est un texte effacé. Partent avec
+elle sa déclaration, son corps et les lignes qui ne parlent que d'elle (`Line : +qty`, `style Line`, son nom dans `class A,Line hot`) ; un
+état composite, une fois ceux qu'il contient supprimés. Ses flèches et ses notes doivent l'être aussi dans Word : s'il en reste une, la
+boîte est gardée et la raison est dite, car rien n'attache une ligne de ces dessins et on ne choisit pas à la place de la personne.
+Une flèche, un message ou une note supprimés dont la ligne était seule à nommer une boîte, ou à lui donner sa place, laissent la déclaration
+de cette boîte (`class Product`).
+Signalés seulement : un participant de séquence supprimé, une ligne qui dit plus (`class B extends A`). Un espace de noms vidé, ou une région d'état
+vidée, n'est plus dessiné comme dans Word, et un diagramme sans plus aucune boîte n'est plus dessiné du tout : celui de l'auteur est alors gardé et c'est dit.
+Vérifié dans Word 16 (`edits.md`, quatre cas) et en supprimant avec ses liens chaque boîte des diagrammes de classes, d'états et ER du dépôt
+(huit au plus par diagramme) : tout ce qui est reporté redonne le dessin de Word, sauf ces trois derniers cas.
+
 ## Fait : les mêmes en PlantUML (2026-12-31)
 
 `parsePlantUml()` (dans `@md2nativedocx/core/internals` depuis le 2026-12-31), lit les quatre types dans le même modèle que Mermaid et dit

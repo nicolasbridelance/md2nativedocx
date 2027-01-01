@@ -9,7 +9,7 @@
  */
 
 import { parseSequence } from '@md2nativedocx/core/internals';
-import { BOX_ROLE, appended, arrowStatement, attachedLines, boxStatement } from './element-add.mjs';
+import { BOX_ROLE, IN_BOX, PLAIN_ID, appended, arrowStatement, attachedLines, bareStatement, boxStatement, holds } from './element-add.mjs';
 import { elementTexts, elementType, scanElements } from './element-scan.mjs';
 import { newId } from './new-id.mjs';
 import { plantUmlReader } from './plantuml-scan.mjs';
@@ -28,7 +28,7 @@ import { diff } from './text-merge.mjs';
 
 /**
  * One change. `name`: the element's (`3: message`).
- * @typedef {{ type: 'text', name: string, was: string, now: string } | { type: 'delete', name: string }
+ * @typedef {{ type: 'text', name: string, was: string, now: string } | { type: 'delete', name: string } | { type: 'deleteBox', name: string }
  *   | { type: 'addMessage', message: import('./sequence-add.mjs').AddedMessage } | { type: 'addParticipant', id: string, text: string }
  *   | { type: 'addBox', id: string, text: string } | { type: 'addLine', line: import('./element-add.mjs').AddedLine }
  *   | { type: 'other', what: string }} Change
@@ -68,6 +68,35 @@ const familyOf = (role) => Object.values(FAMILIES).find((f) => f.main === role |
 /** Boxes whose text is a list, one member a line. */
 const LISTS = new Set(['attributes', 'methods', 'description']);
 
+/** The roles a class, a state and an entity are known by. @type {ReadonlySet<string>} */
+const BOX_ROLES = new Set(Object.values(BOX_ROLE));
+
+/** The name of a shape without the number the CLI adds to a repeated one. @param {string} name */
+const plainName = (name) => squashed(name.replace(/_x([0-9A-Fa-f]{4})_/g, (_, hex) => String.fromCharCode(Number.parseInt(hex, 16)))).replace(/(?: \d+)+$/, '');
+
+/**
+ * The frame of each class, state and entity: the smallest outlined box around its text. It is known by its shape's name,
+ * which several may share (two boxes that say the same): hence how many outlined boxes have each name.
+ * @param {ShapeText[]} shapes
+ */
+function framesOf(shapes) {
+  const outlined = shapes.filter((s) => s.framed && s.box && !nameOf(s.name));
+  /** @type {Map<string, string>} */
+  const names = new Map();
+  for (const shape of shapes) {
+    const name = nameOf(shape.name);
+    const { box } = shape;
+    if (!name || !BOX_ROLES.has(name.role) || !box) continue;
+    const area = (/** @type {ShapeText} */ s) => (s.box ? s.box.w * s.box.h : Infinity);
+    const around = outlined.filter((s) => s.box && holds(s.box, box)).sort((x, y) => area(x) - area(y));
+    if (around.length > 0) names.set(name.key, plainName(around[0].name));
+  }
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const s of outlined) counts.set(plainName(s.name), (counts.get(plainName(s.name)) ?? 0) + 1);
+  return { names, counts };
+}
+
 /**
  * A drawing's shapes by element: a text for each box, one for each line's segments.
  * @param {ShapeText[]} shapes
@@ -90,7 +119,7 @@ function byElement(shapes) {
   }
   const sequence = sequenceAdditions(shapes, nameOf, boxes);
   const loose = boxes.filter((b) => !sequence?.boxes.has(b));
-  return { elements, boxes: loose, texts: loose.map((b) => b.text), lines: lines - (sequence?.lines ?? 0), attached: attachedLines(shapes, nameOf, boxes), sequence };
+  return { elements, boxes: loose, texts: loose.map((b) => b.text), lines: lines - (sequence?.lines ?? 0), frames: framesOf(shapes), attached: attachedLines(shapes, nameOf, boxes), sequence };
 }
 
 const quote = (/** @type {string} */ text) => `"${squashed(text).length > 60 ? `${squashed(text).slice(0, 57)}…` : squashed(text)}"`;
@@ -141,6 +170,22 @@ function inWords(name, drawing) {
   }
 }
 
+/**
+ * The keys of the classes, states and entities taken out whole: nothing of their text is left, nor their frame. A frame
+ * left empty is a text deleted, not a box.
+ * @param {ReturnType<typeof byElement>} a The state before. @param {ReturnType<typeof byElement>} b @returns {Set<string>}
+ */
+function boxesGone(a, b) {
+  const left = new Set([...b.elements.values()].filter((e) => IN_BOX.has(e.role)).map((e) => e.key));
+  const keys = [...a.elements.values()].filter((e) => BOX_ROLES.has(e.role) && !left.has(e.key)).map((e) => e.key);
+  const frame = (/** @type {string} */ key) => a.frames.names.get(key);
+  return new Set(keys.filter((key) => {
+    const name = frame(key);
+    if (name === undefined) return false;
+    return (a.frames.counts.get(name) ?? 0) - (b.frames.counts.get(name) ?? 0) >= keys.filter((k) => frame(k) === name).length;
+  }));
+}
+
 /** @param {ReturnType<typeof byElement>} a The state before. @param {ReturnType<typeof byElement>} b @returns {Change[]} */
 function changesBetween(a, b) {
   /** @type {Change[]} */
@@ -148,8 +193,13 @@ function changesBetween(a, b) {
   const other = (/** @type {string} */ what) => changes.push({ type: 'other', what });
   /** Elements already spoken for by another shape's change. @type {Set<string>} */
   const settled = new Set();
+  const boxes = boxesGone(a, b);
   for (const [name, { key, role, texts }] of a.elements) {
     if (settled.has(name)) continue;
+    if (IN_BOX.has(role) && boxes.has(key)) {
+      if (BOX_ROLES.has(role)) changes.push({ type: 'deleteBox', name });
+      continue;
+    }
     const now = b.elements.get(name);
     if (role === 'participant') {
       // Two heads, one name: changed at either, it is changed.
@@ -214,6 +264,7 @@ function describe(c, a, b) {
       'box' in end ? b.boxes.find((s) => s.id === end.box)?.text ?? '' : Object.values(BOX_ROLE).map((r) => a.elements.get(`${end.key}: ${r}`)?.texts[0]).find(Boolean) ?? end.key);
     return `a line between ${quote(from)} and ${quote(to)} is added`;
   }
+  if (c.type === 'deleteBox') return `${inWords(c.name, a)} is deleted`;
   if (c.type === 'delete') return `${inWords(c.name, a).replace(/^the (?:arrow|line) of /, '')} is deleted`;
   if (LISTS.has(a.elements.get(c.name)?.role ?? '')) {
     const [was, now] = [c.was, c.now].map((t) => t.split('\n').map(squashed).filter(Boolean));
@@ -374,6 +425,10 @@ function expected(texts, c, role) {
     if (c.now.trim()) out.set(c.name, c.now);
     else out.delete(c.name);
   }
+  if (c.type === 'deleteBox') {
+    const key = c.name.slice(0, c.name.lastIndexOf(': '));
+    for (const name of texts.keys()) if (name === `${key} is in` || (name.startsWith(`${key}: `) && IN_BOX.has(name.slice(key.length + 2)))) out.delete(name);
+  }
   if (c.type !== 'delete') return out;
   const family = familyOf(role);
   const gone = Number(c.name.slice(0, c.name.indexOf(':')));
@@ -435,6 +490,20 @@ export function mergeElements(source, was, is, language) {
     applied++;
     if (c.type === 'delete') gone.add(c.name);
   }
+  // The boxes, once their arrows are: a composite state waits for those inside it.
+  let waiting = changes.flatMap((c) => (c.type === 'deleteBox' ? [c] : []));
+  for (let before = Infinity; waiting.length > 0 && waiting.length < before; ) {
+    before = waiting.length;
+    waiting = waiting.filter((c) => {
+      const next = stillTied(c.name, texts) ? null : attempt(out, texts, c, reader, '');
+      if (next) {
+        ({ source: out, texts } = next);
+        applied++;
+      }
+      return !next;
+    });
+  }
+  for (const c of waiting) problems.push(`${describe(c, a, b)}${stillTied(c.name, texts)}`);
   // What is added, at the end: the boxes, then the arrows, which may join them.
   /** The ids of the boxes added, by their shape's. @type {Map<string, string>} */
   const ids = new Map();
@@ -465,6 +534,18 @@ export function mergeElements(source, was, is, language) {
     }
   }
   return { source: out, applied, problems };
+}
+
+/**
+ * What keeps a box in the source, in words: what is still drawn that names it, or nothing to say.
+ * @param {string} name @param {Map<string, string>} texts What the source says.
+ */
+function stillTied(name, texts) {
+  const key = name.slice(0, name.lastIndexOf(': '));
+  const ties = [...texts].filter(([other, text]) => /^\d+: (?:relation|transition|note line)$/.test(other) && (text === key || text.split(' ').includes(key)));
+  const inside = [...texts].filter(([other, text]) => other.endsWith(' is in') && text.replace(/\/\d+$/, '') === key);
+  if (ties.length > 0) return ', but not the arrows or notes tied to it';
+  return inside.length > 0 ? ', but not all the states inside it' : '';
 }
 
 /**
@@ -607,7 +688,7 @@ function unwrapped(own, was, now) {
 
 /**
  * One change made in the source, or null when it cannot be, or would change something else.
- * @param {string} source @param {Map<string, string>} texts What it says. @param {Extract<Change, { type: 'text' | 'delete' }>} c
+ * @param {string} source @param {Map<string, string>} texts What it says. @param {Extract<Change, { type: 'text' | 'delete' | 'deleteBox' }>} c
  * @param {Reader} reader @param {string} role
  * @returns {{ source: string, texts: Map<string, string> } | null}
  */
@@ -618,7 +699,12 @@ function attempt(source, texts, c, reader, role) {
   let wanted = c;
   if (c.type === 'delete') {
     const statement = scan.statements.get(c.name);
-    edits = statement ? [removal(source, statement)] : null;
+    return statement ? withoutStatement(source, texts, c, statement, reader, role) : null;
+  } else if (c.type === 'deleteBox') {
+    const parts = scan.boxes.get(c.name) ?? [];
+    // A line inside a body already taken out goes with it.
+    const outer = parts.filter((p) => !parts.some((o) => o !== p && o.start <= p.start && o.end >= p.end));
+    edits = outer.length > 0 ? outer.map((p) => ('text' in p ? p : removal(source, p))) : null;
   } else {
     const own = texts.get(c.name);
     // What the drawing said is not what the source says: a text cut short, or a shape this does not understand.
@@ -641,4 +727,36 @@ function attempt(source, texts, c, reader, role) {
   const after = edited(source, edits);
   const read = reader.texts(after);
   return sameTexts(expected(texts, wanted, role), read) ? { source: after, texts: read } : null;
+}
+
+/**
+ * The source without the statement of a message, relation, transition or note. When that statement is what made a box
+ * appear, or come where it does, the box is named in its place.
+ * @param {string} source @param {Map<string, string>} texts @param {Extract<Change, { type: 'delete' }>} c
+ * @param {{ start: number, end: number }} statement @param {Reader} reader @param {string} role
+ * @returns {{ source: string, texts: Map<string, string> } | null}
+ */
+function withoutStatement(source, texts, c, statement, reader, role) {
+  const wanted = expected(texts, c, role);
+  const boxRole = reader.type === 'sequence' ? 'participant' : BOX_ROLE[reader.type];
+  const number = c.name.slice(0, c.name.indexOf(':'));
+  const words = [texts.get(c.name), texts.get(`${number}: note line`)].flatMap((t) => t?.split(' ') ?? []);
+  // `LINE-ITEM` is a name in a Mermaid ER diagram alone.
+  const isId = (/** @type {string} */ id) => PLAIN_ID.test(reader.type === 'er' && !reader.plantUml ? id.replace(/-/g, '_') : id);
+  const named = [...new Set(words)].filter((id) => isId(id) && texts.has(`${id}: ${boxRole}`)).slice(0, 2);
+  const indent = /^[ \t]*/.exec(source.slice(source.lastIndexOf('\n', statement.start - 1) + 1))?.[0] ?? '';
+  for (const ids of [[], ...named.map((id) => [id]), ...(named.length === 2 ? [named] : [])]) {
+    const edit = ids.length === 0 ? removal(source, statement) : { ...statement, text: ids.map((id) => bareStatement(reader.type, id, reader.plantUml)).join(`\n${indent}`) };
+    /** @type {string | null} */
+    let out = edited(source, [edit]);
+    for (const id of ids) {
+      // What it says may have been written there too: `p[Person] ||--|| CUSTOMER : is`.
+      const name = `${id}: ${boxRole}`;
+      const [now, own] = [out === null ? undefined : reader.texts(out).get(name), wanted.get(name)];
+      if (out !== null && now !== undefined && own !== undefined) out = saying(out, name, now, own, reader);
+    }
+    const read = out === null ? null : reader.texts(out);
+    if (out !== null && read && sameTexts(wanted, read)) return { source: out, texts: read };
+  }
+  return null;
 }

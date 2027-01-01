@@ -120,9 +120,9 @@ test('class: name, members, relations and notes', () => {
   carries(CLASS, CLASS.replace('Read me', 'Read #quot;this#quot;'), retyped('1: note', 'Read me', 'Read "this"'));
 });
 
-test('class: a change that would make another class appear, vanish or move is reported', () => {
-  // `Product` is only named by that relation.
-  reports(CLASS, /relation number 2 is deleted/, deleted('2: relation'));
+test('class: a change never makes another class appear, vanish or move', () => {
+  // `Product` is only named by that relation: it is declared there.
+  carries(CLASS, CLASS.replace('Line --> Product', 'class Product'), deleted('2: relation'));
   reports(CLASS, /the methods of "The order"/, retyped('Order: methods', '+total() Money', '+total'));
   reports(CLASS, /the class "Line" is deleted/, deleted('Line: class'));
 });

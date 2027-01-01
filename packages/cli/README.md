@@ -297,7 +297,8 @@ instead of writing a new one. Whatever was left alone in Word keeps your text to
 paragraph is edited in place, so its line breaks and citations stay. A flowchart gets the smallest edit of its
 Mermaid: a box or an arrow renamed, recoloured, added or deleted. In a sequence, class, state or
 entity-relationship diagram, Mermaid or PlantUML: a text changed, a message, relation, transition or note deleted, a class member or an
-attribute changed, added or deleted. A box added in Word to a class, state or entity-relationship diagram is declared at the end of
+attribute changed, added or deleted, and a class, state or entity deleted with its arrows and notes (a composite state, with the
+states inside it). A box added in Word to a class, state or entity-relationship diagram is declared at the end of
 it, and so is an arrow attached at both ends in a class or state diagram. In a sequence diagram, an arrow drawn from one lifeline to
 another becomes a message, at its height, with the text just above it, and a box drawn to the right of the participants a participant. Tracked changes and comments arrive as
 CriticMarkup.
@@ -307,7 +308,8 @@ the Word document, and what differs is listed, with its line when it is known. N
 warning:
 
 - an edit on something the conversion wrote (a formatted citation, the bibliography);
-- a participant, class, state or entity deleted from its diagram; an arrow added to an
+- a participant deleted from a sequence diagram; a class, state or entity deleted while an arrow or a note tied to it is
+  still drawn; an arrow added to an
   entity-relationship diagram (its cardinalities are not in the drawing), or one not attached at both ends in a class or state diagram;
 - in a sequence diagram, an arrow that does not go from one lifeline to another or is right after an `activate`, `deactivate`, `create`
   or `destroy` line, and a participant added between two others;
