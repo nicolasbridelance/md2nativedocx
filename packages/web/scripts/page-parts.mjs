@@ -308,13 +308,13 @@ export function homeShowcase(lang, root, escape) {
     const action = 'try' in f.action
       ? `<a class="try" href="#convert" data-try="${f.action.try}" aria-controls="convert" aria-describedby="${titleId}">${escape(h.tryIt)}</a>`
       : `<a class="try" href="#convert" data-open="docx" aria-controls="convert" aria-describedby="${titleId}">${escape(h.openDocx)}</a>`;
-    return `      <article class="feature" id="feature-${f.id}" aria-labelledby="${titleId}">
+    return `      <section class="feature" id="feature-${f.id}" aria-labelledby="${titleId}">
         ${frame(f, { alt: text.alt, where: text.where, app: h.apps[f.app] }, { lang, root, escape, stampLabel: f.stamp ? h.stamp : undefined, stampId: f.id })}
         <div class="feature-caption">
           <div><h3 id="${titleId}">${escape(text.title)}</h3><p>${escape(text.text)}</p></div>
           <p class="feature-action">${action}</p>
         </div>
-      </article>`;
+      </section>`;
   }).join('\n');
 
   return `    <section class="band showcase" aria-labelledby="get-title">
