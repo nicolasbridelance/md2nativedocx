@@ -134,13 +134,18 @@ local function span(content, class)
   return pandoc.Span(content, pandoc.Attr('', { class }, { author = author, date = date }))
 end
 
-local function comment(content, commented)
-  comment_count = comment_count + 1
-  local id = tostring(comment_count)
-  local out = pandoc.List({ pandoc.Span(content, pandoc.Attr('', { 'comment-start' }, { id = id, author = author, date = date })) })
-  out:extend(commented)
-  out:insert(pandoc.Span({}, pandoc.Attr('', { 'comment-end' }, { id = id })))
-  return out
+-- The inlines `commented` with each of `contents` as a comment on them, in order.
+local function comments_on(contents, commented)
+  local starts, ends = pandoc.List(), pandoc.List()
+  for _, content in ipairs(contents) do
+    comment_count = comment_count + 1
+    local id = tostring(comment_count)
+    starts:insert(pandoc.Span(content, pandoc.Attr('', { 'comment-start' }, { id = id, author = author, date = date })))
+    ends:insert(pandoc.Span({}, pandoc.Attr('', { 'comment-end' }, { id = id })))
+  end
+  starts:extend(commented)
+  starts:extend(ends)
+  return starts
 end
 
 -- Items `from`..`to` as inlines, constructs turned into spans; an unmatched mark is its delimiter again.
@@ -165,15 +170,19 @@ build = function(items, from, to)
     elseif k == DEL_OPEN and close then
       out:insert(span(trimmed(build(items, i + 1, close - 1)), 'deletion'))
     elseif k == COMMENT_OPEN and close then
-      out:extend(comment(trimmed(build(items, i + 1, close - 1)), {}))
+      out:extend(comments_on({ trimmed(build(items, i + 1, close - 1)) }, {}))
     elseif k == HIGHLIGHT_OPEN and close then
       local highlighted = trimmed(build(items, i + 1, close - 1))
-      -- `{== text ==}{>> comment <<}`: the comment is on the highlighted text.
-      local next_item = items[close + 1]
-      local comment_close = next_item and next_item.mark == COMMENT_OPEN and find_mark(items, COMMENT_CLOSE, close + 2)
-      if comment_close and comment_close <= to then
-        out:extend(comment(trimmed(build(items, close + 2, comment_close - 1)), highlighted))
+      -- `{== text ==}{>> one <<}{>> two <<}`: every comment that follows is on the highlighted text.
+      local comments = pandoc.List()
+      while items[close + 1] and items[close + 1].mark == COMMENT_OPEN do
+        local comment_close = find_mark(items, COMMENT_CLOSE, close + 2)
+        if not comment_close or comment_close > to then break end
+        comments:insert(trimmed(build(items, close + 2, comment_close - 1)))
         close = comment_close
+      end
+      if #comments > 0 then
+        out:extend(comments_on(comments, highlighted))
       else
         out:insert(pandoc.Span(highlighted, pandoc.Attr('', { 'mark' })))
       end

@@ -56,7 +56,7 @@ import { withRelativeLinksIn } from './word-links.mjs';
 import { frontMatterFromPackage, withoutAbstractTitle } from './word-front-matter.mjs';
 import { withPageBreakMarkers, withPageBreaks } from './word-page-breaks.mjs';
 import { withSingleLineCells } from './word-table-cells.mjs';
-import { withListMarkers, withMarkedLists, withTableCaptions, withTightLists } from './word-lists.mjs';
+import { withListMarkers, withMarkedLists, withTableCaptions, withTasksInOneList, withTightLists } from './word-lists.mjs';
 import { withDollarMath, withMatrixColumns, withMatrixMarkers } from './word-math.mjs';
 import { withPlainBrackets } from '../texDelimiters.mjs';
 import { plainText, withInlineMarks, withoutSpareSelectors } from './word-inlines.mjs';
@@ -756,8 +756,9 @@ export function drawingsOf(parts) {
 export function markdownFromWord(convert, flatOpc, options = {}) {
   /** @type {WordMarkdownReport} */
   const report = { unsafeLinks: 0, images: 0, drawings: 0, looseEnds: 0, tablesFlattened: 0, revisions: 0, comments: 0, ...(options.places ? { places: { unsafeLinks: [], tablesFlattened: [] } } : {}) };
-  const given = withRelativeLinksIn(partsFromFlatOpc(flatOpc, options));
-  const main = given.find((p) => p.name === 'word/document.xml');
+  const received = withRelativeLinksIn(partsFromFlatOpc(flatOpc, options));
+  const given = withTasksInOneList(received);
+  const main = received.find((p) => p.name === 'word/document.xml');
   // Not for the merge, which leaves alone what Markdown cannot say.
   const beyond = options.merge ? [] : beyondMarkdown(given);
   if (beyond.length) report.beyond = beyond;

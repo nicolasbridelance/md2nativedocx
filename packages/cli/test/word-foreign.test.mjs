@@ -9,6 +9,8 @@ import { pandocRunner } from '../src/docxToMarkdown.mjs';
 import { treeReader } from '../src/markdownTree.mjs';
 import { differencesOf } from '../src/sameDocument.mjs';
 import { withAnchors } from '../src/word/word-anchors.mjs';
+import { withCriticMarkup } from '../src/word/word-critic.mjs';
+import { withTasksInOneList } from '../src/word/word-lists.mjs';
 import { withDollarMath } from '../src/word/word-math.mjs';
 import { withSingleLineCells } from '../src/word/word-table-cells.mjs';
 
@@ -102,4 +104,34 @@ test('--check says nothing of straight quotation marks', async () => {
   const run = spawnSync(pandocBin, ['-f', 'markdown-smart', '-t', 'docx', '-o', '-'], { input: 'He said "no", it\'s late...\n', maxBuffer: 1 << 26 });
   assert.equal(run.status, 0, String(run.stderr));
   assert.deepEqual(await checkDocx(new Uint8Array(run.stdout)), []);
+});
+
+test('a comment inside a commented passage follows it, whatever way Pandoc gives their ends', () => {
+  const span = (cls, id, ...content) => ({ t: 'Span', c: [['', [cls], [['comment-id', id]]], content] });
+  const text = (nodes) => nodes.map((n) => (typeof n.c === 'string' ? n.c : n.c[1])).join('');
+  const starts = [span('comment-start', '1', str('one')), str('a'), span('comment-start', '2', str('two')), str('b')];
+  // In the order of their ends, Word's own.
+  for (const [ends, order] of [
+    [[span('comment-end', '1', span('comment-end', '2')), str('c')], '{>> one <<}{>> two <<}'],
+    [[span('comment-end', '2', span('comment-end', '1')), str('c')], '{>> two <<}{>> one <<}'],
+    [[span('comment-end', '2'), span('comment-end', '1'), str('c')], '{>> two <<}{>> one <<}'],
+  ]) {
+    const report = { revisions: 0, comments: 0 };
+    assert.equal(text(withCriticMarkup(structuredClone([...starts, ...ends]), report)), `{== ab ==}${order}c`);
+    assert.equal(report.comments, 2);
+  }
+  const spaced = [span('comment-start', '1', str('one')), str('a'), { t: 'Space', c: ' ' }, span('comment-end', '1'), str('b')];
+  assert.equal(text(withCriticMarkup(spaced, { revisions: 0, comments: 0 })), '{== a ==}{>> one <<} b');
+  assert.equal(text(withCriticMarkup([span('mark', '', str('a'), span('comment-start', '2', str('two')), str('b'))], { revisions: 0, comments: 0 })), '{== ab ==}{>> two <<}');
+});
+
+test('tasks whose box is the bullet share one list, and properties a tracked change replaced are not read', () => {
+  const level = (box) => `<w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/><w:lvlText w:val="${box}"/></w:lvl>`;
+  const numbering = `<w:numbering><w:abstractNum w:abstractNumId="4">${level('☐')}</w:abstractNum><w:abstractNum w:abstractNumId="5">${level('•')}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="4"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="5"/></w:num></w:numbering>`;
+  const num = (id) => `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${id}"/></w:numPr>`;
+  const changed = (now, before) => `<w:p><w:pPr>${now}<w:pPrChange w:id="9"><w:pPr>${before}</w:pPr></w:pPrChange></w:pPr><w:r/></w:p>`;
+  const read = (data) => withTasksInOneList([{ name: 'word/numbering.xml', data: numbering }, { name: 'word/document.xml', data }])[1].data;
+  const box = '<w:r><w:t xml:space="preserve">☐ </w:t></w:r>';
+  assert.equal(read(changed(num(1), num(2))), changed(num(3), num(2)).replace('<w:r/>', `${box}<w:r/>`));
+  for (const same of [changed(num(2), num(1)), changed('', num(1))]) assert.equal(read(same), same);
 });

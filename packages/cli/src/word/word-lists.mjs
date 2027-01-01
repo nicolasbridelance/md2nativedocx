@@ -83,6 +83,56 @@ export function withListMarkers(xml, styles, numbering) {
   return found ? { xml: out, prefix } : { xml, prefix: '' };
 }
 
+/** Pandoc's lists whose bullet is a task's box: `☐` to do, `☒` done. */
+const TASK_BULLET = /<w:lvl\b[^>]*\bw:ilvl="(\d+)"[^>]*>(?:(?!<\/w:lvl>)[\s\S])*?<w:lvlText\s+w:val="([☐☒])"/g;
+
+/**
+ * The parts with each task whose box is its list's bullet written as `☐ text` in one ordinary list. Pandoc 3.15
+ * writes each task of a list with a numbering of its own; its reader then ends the list at each one that is
+ * followed by a second paragraph, which became an item, and 3.1.3 drops the boxes.
+ * @template {{ name: string, data: string | Uint8Array }} P
+ * @param {P[]} parts @returns {P[]} The same parts when there is no such task.
+ */
+export function withTasksInOneList(parts) {
+  const numbering = parts.find((p) => p.name === 'word/numbering.xml')?.data;
+  if (typeof numbering !== 'string') return parts;
+  /** @type {Map<string, Map<string, string>>} The box of each level, by `w:abstractNumId`. */
+  const abstract = new Map();
+  for (const m of numbering.matchAll(/<w:abstractNum\b[^>]*\bw:abstractNumId="(\d+)"[^>]*>(?:(?!<\/w:abstractNum>)[\s\S])*/g)) {
+    const boxes = new Map([...m[0].matchAll(TASK_BULLET)].map((level) => /** @type {const} */ ([level[1], level[2]])));
+    if (boxes.size) abstract.set(m[1], boxes);
+  }
+  if (abstract.size === 0) return parts;
+  /** @type {Map<string, Map<string, string>>} The same, by `w:numId`. */
+  const tasks = new Map();
+  let last = 0;
+  for (const m of numbering.matchAll(/<w:num\b[^>]*\bw:numId="(\d+)"[^>]*>\s*<w:abstractNumId\s+w:val="(\d+)"/g)) {
+    const boxes = abstract.get(m[2]);
+    if (boxes) tasks.set(m[1], boxes);
+    last = Math.max(last, Number(m[1]));
+  }
+  const ids = [...numbering.matchAll(/\bw:abstractNumId="(\d+)"/g)].map((m) => Number(m[1]));
+  const [list, bullets] = [last + 1, Math.max(...ids) + 1];
+  const levels = Array.from({ length: 9 }, (_, i) => `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`).join('');
+  const withList = numbering
+    .replace(/<w:abstractNum\b/, `<w:abstractNum w:abstractNumId="${bullets}"><w:multiLevelType w:val="multilevel"/>${levels}</w:abstractNum>$&`)
+    .replace('</w:numbering>', `<w:num w:numId="${list}"><w:abstractNumId w:val="${bullets}"/></w:num></w:numbering>`);
+  return parts.map((p) => {
+    if (typeof p.data !== 'string') return p;
+    if (p.name === 'word/numbering.xml') return { ...p, data: withList };
+    if (p.name !== 'word/document.xml') return p;
+    const data = p.data.replace(/<w:pPr\b(?:<w:pPrChange\b[\s\S]*?<\/w:pPrChange>|(?!<\/w:pPr>)[\s\S])*<\/w:pPr>/g, (properties) => {
+      // The properties a tracked change replaced are not the paragraph's.
+      const own = properties.replace(/<w:pPrChange\b[\s\S]*/, '');
+      const id = /<w:numId\s+w:val="(\d+)"/.exec(own)?.[1] ?? '';
+      const box = tasks.get(id)?.get(/<w:ilvl\s+w:val="(\d+)"/.exec(own)?.[1] ?? '0');
+      if (!box) return properties;
+      return `${properties.replace(/(<w:numId\s+w:val=")\d+/, `$1${list}`)}<w:r><w:t xml:space="preserve">${box} </w:t></w:r>`;
+    });
+    return { ...p, data };
+  });
+}
+
 /** The mark that opens these inlines. @param {Node[] | undefined} inlines @param {string} prefix @param {string} letters */
 const markOf = (inlines, prefix, letters) => (prefix && inlines?.[0]?.t === 'Str' ? new RegExp(`^${prefix}([${letters}]+)Z`).exec(inlines[0].c) : null);
 

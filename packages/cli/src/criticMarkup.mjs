@@ -27,18 +27,18 @@ const ANY_FENCE = /^ {0,3}(`{3,}|~{3,})/;
 function markConstructs(text) {
   let out = '';
   let from = 0;
-  CONSTRUCT.lastIndex = 0;
-  for (let m = CONSTRUCT.exec(text); m !== null; m = CONSTRUCT.exec(text)) {
+  const construct = new RegExp(CONSTRUCT); // its own position: the content of a construct may hold others
+  for (let m = construct.exec(text); m !== null; m = construct.exec(text)) {
     if (BLANK_LINE.test(m[0])) {
-      CONSTRUCT.lastIndex = m.index + 1; // not a construct; one starting later inside it still may be
+      construct.lastIndex = m.index + 1; // not a construct; one starting later inside it still may be
       continue;
     }
     let marked;
-    if (m[1] !== undefined) marked = `${mark('{++')}${m[1]}${mark('++}')}`;
-    else if (m[2] !== undefined) marked = `${mark('{--')}${m[2]}${mark('--}')}`;
+    if (m[1] !== undefined) marked = `${mark('{++')}${markConstructs(m[1])}${mark('++}')}`;
+    else if (m[2] !== undefined) marked = `${mark('{--')}${markConstructs(m[2])}${mark('--}')}`;
     else if (m[3] !== undefined) marked = `${mark('{~~')}${m[3]}${mark('~>')}${m[4]}${mark('~~}')}`;
     else if (m[5] !== undefined) marked = `${mark('{>>')}${m[5]}${mark('<<}')}`;
-    else marked = `${mark('{==')}${m[6]}${mark('==}')}`;
+    else marked = `${mark('{==')}${markConstructs(m[6])}${mark('==}')}`;
     out += text.slice(from, m.index) + marked;
     from = m.index + m[0].length;
   }

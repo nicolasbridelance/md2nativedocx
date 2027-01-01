@@ -17,6 +17,11 @@ test('the delimiters of each complete construct become private-use marks', () =>
   assert.equal(markCriticMarkup('{++ a\n\nb ++}'), '{++ a\n\nb ++}');
 });
 
+test('a change inside a commented passage or another change is marked too', () => {
+  assert.equal(markCriticMarkup('{== a {++ b ++} ==}{>> c <<}'), `${mark(9)} a ${mark(0)} b ${mark(1)} ${mark(10)}${mark(7)} c ${mark(8)}`);
+  assert.equal(markCriticMarkup('{-- a {>> c <<} --} {++ d ++}'), `${mark(2)} a ${mark(7)} c ${mark(8)} ${mark(3)} ${mark(0)} d ${mark(1)}`);
+});
+
 test('unclosed constructs, fenced code, and text already holding a mark are left alone', () => {
   for (const text of [
     'no markup',

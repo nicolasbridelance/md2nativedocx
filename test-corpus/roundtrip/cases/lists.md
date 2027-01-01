@@ -84,6 +84,19 @@ b. second
 - [ ] to do
 - [x] done
 
+<!-- case: tasks-with-paragraphs -->
+- [ ] to do
+
+  its second paragraph
+
+- [x] done
+
+  another one
+
+- [ ] last
+
+  - [x] nested
+
 <!-- case: two-lists -->
 - a
 - b

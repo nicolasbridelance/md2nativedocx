@@ -410,6 +410,7 @@ le volet Révisions les liste, Accepter et Refuser marchent comme sur une modifi
 | `{-- texte supprimé --}` | une suppression suivie |
 | `{~~ avant ~> après ~~}` | une suppression puis une insertion |
 | `{== passage ==}{>> remarque <<}` | un commentaire sur « passage » |
+| `{== passage ==}{>> une <<}{>> deux <<}` | deux commentaires sur « passage » |
 | `{>> remarque <<}` | un commentaire à cet endroit |
 | `{== passage ==}` | un surlignage jaune |
 

@@ -14,6 +14,11 @@ All notable changes to `md2nativedocx` are documented here. Format inspired by
 ### Fixed
 - **Equations come back from Word with their columns aligned**: `\begin{cases}` stays `cases`, and an `array` keeps its left and right
   columns. Both came back as centred matrices, without a word.
+- **A task with a second paragraph comes back from Word as one task**: from the second task of a list on, the paragraph became an item of
+  its own.
+- **Several comments on the same words**, a reply for instance, come back as `{== words ==}{>> one <<}{>> two <<}`, and that Markdown puts
+  both on these words in Word. A comment on words that end with a space stays on them, and a change tracked inside a commented passage
+  is a change again.
 
 ## [0.45.0] — 2026-12-31
 

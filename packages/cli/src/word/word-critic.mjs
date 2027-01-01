@@ -10,6 +10,9 @@
  *   (in either order) `{~~ old ~> new ~~}`;
  * - a comment whose end is in the same run of text becomes `{== commented ==}{>> comment <<}`, any other one
  *   `{>> comment <<}` where it starts (CriticMarkup cannot span paragraphs or formatting);
+ * - a comment that starts inside a commented or highlighted passage (a reply in Word, two reviewers on the same words)
+ *   follows that passage, `{== text ==}{>> one <<}{>> two <<}`: passages do not nest, so its own bounds are not kept.
+ *   They come in the order of their ends, the one Word shows them in: it may save their starts in another;
  * - a highlight (`mark`) becomes `{== text ==}`, unless the same marks are already around it: they do not nest;
  * - the paragraph marks go: the paragraphs themselves are there.
  * Spaces at either end of a revision move outside it, since the way to Word trims them inside. The
@@ -18,6 +21,7 @@
  */
 
 /** @typedef {{ t: string, c?: any }} Node */
+/** @typedef {{ id: string | undefined, comment: Node[] }} Lifted A comment taken out of the passage it starts in. */
 
 /** @param {string} text @returns {Node} */
 const delimiter = (text) => ({ t: 'RawInline', c: ['gfm', text] });
@@ -60,24 +64,35 @@ function withoutPassages(node) {
 }
 
 /**
- * One inline list with its revision, comment and highlight spans written as CriticMarkup.
- * @param {Node[]} inlines @param {{ revisions: number, comments: number }} report @returns {Node[]}
+ * A comment's end with the ends side by side with it, which Pandoc puts inside it.
+ * @param {Node} el @returns {Node[]}
  */
-function criticInlines(inlines, report) {
+const separateEnds = (el) => (isSpan(el, 'comment-end') ? [{ t: 'Span', c: [el.c[0], []] }, ...el.c[1].flatMap(separateEnds)] : [el]);
+
+/**
+ * One inline list with its revision, comment and highlight spans written as CriticMarkup.
+ * @param {Node[]} nodes @param {{ revisions: number, comments: number }} report
+ * @param {Lifted[]} [lifted] Inside a passage: where its comments go, to be written after it.
+ * @returns {Node[]}
+ */
+function criticInlines(nodes, report, lifted) {
+  const inlines = nodes.flatMap(separateEnds);
   /** @type {Node[]} */
   const out = [];
   for (let i = 0; i < inlines.length; i++) {
     const el = inlines[i];
     if (!isCritic(el)) {
-      out.push(/** @type {Node} */ (withCriticMarkup(el, report)));
+      out.push(/** @type {Node} */ (withCriticMarkup(el, report, lifted)));
       continue;
     }
-    const content = /** @type {Node[]} */ (withCriticMarkup(el.c[1], report));
+    /** @type {Lifted[]} The comments inside a highlight, unless a passage around it takes them. */
+    const inside = [];
+    const content = /** @type {Node[]} */ (withCriticMarkup(el.c[1], report, lifted ?? (isSpan(el, 'mark') ? inside : undefined)));
     // A replacement: Word writes the insertion first when the new text was typed over a selection.
     const replaced = (isSpan(el, 'deletion') && isSpan(inlines[i + 1], 'insertion')) || (isSpan(el, 'insertion') && isSpan(inlines[i + 1], 'deletion'));
     if (replaced) {
       report.revisions++;
-      const other = /** @type {Node[]} */ (withCriticMarkup(inlines[i + 1].c[1], report));
+      const other = /** @type {Node[]} */ (withCriticMarkup(inlines[i + 1].c[1], report, lifted));
       const [removed, added] = isSpan(el, 'deletion') ? [content, other] : [other, content];
       out.push(...wrapped('{~~ ', [...removed, delimiter(' ~> '), ...added], ' ~~}'));
       i++;
@@ -90,18 +105,28 @@ function criticInlines(inlines, report) {
     } else if (isSpan(el, 'comment-start')) {
       report.comments++;
       const id = commentId(el);
-      const end = id === undefined ? -1 : inlines.findIndex((other, j) => j > i && isSpan(other, 'comment-end') && commentId(other) === id);
       const comment = wrapped('{>> ', content, ' <<}');
-      const commented = end > i ? criticInlines(inlines.slice(i + 1, end), report) : [];
-      if (commented.some((n) => !isBlank(n))) {
-        out.push(...wrapped('{== ', withoutPassages(commented), ' ==}'), ...comment);
-        i = end;
-      } else {
-        out.push(...comment);
-        if (end > i) i = end;
+      if (lifted) {
+        lifted.push({ id, comment });
+        continue;
       }
+      const end = id === undefined ? -1 : inlines.findIndex((other, j) => j > i && isSpan(other, 'comment-end') && commentId(other) === id);
+      /** @type {Lifted[]} */
+      const comments = [{ id, comment }];
+      const commented = end > i ? criticInlines(inlines.slice(i + 1, end), report, comments) : [];
+      const endOf = (/** @type {Lifted} */ one) => {
+        const at = inlines.findIndex((other) => isSpan(other, 'comment-end') && commentId(other) === one.id);
+        return at < 0 ? inlines.length : at;
+      };
+      const written = comments.sort((a, b) => endOf(a) - endOf(b)).flatMap((one) => one.comment);
+      // The spaces that end the passage go after its comments, which are on it only when they touch it.
+      let last = commented.length;
+      while (last > 0 && isBlank(commented[last - 1])) last--;
+      if (last > 0) out.push(...wrapped('{== ', withoutPassages(commented.slice(0, last)), ' ==}'), ...written, ...commented.slice(last));
+      else out.push(...written);
+      if (end > i) i = end;
     } else if (isSpan(el, 'mark')) {
-      out.push(...wrapped('{== ', withoutPassages(content), ' ==}'));
+      out.push(...wrapped('{== ', withoutPassages(content), ' ==}'), ...inside.flatMap((one) => one.comment));
     }
     // A comment's end met here belongs to a comment started elsewhere; paragraph marks carry no text.
   }
@@ -110,15 +135,16 @@ function criticInlines(inlines, report) {
 
 /**
  * The Pandoc AST with every revision, comment and highlight span written as CriticMarkup, counted in `report`.
- * @param {unknown} node @param {{ revisions: number, comments: number }} report @returns {unknown}
+ * @param {unknown} node @param {{ revisions: number, comments: number }} report
+ * @param {Lifted[]} [lifted] See {@link criticInlines}. @returns {unknown}
  */
-export function withCriticMarkup(node, report) {
+export function withCriticMarkup(node, report, lifted) {
   if (Array.isArray(node)) {
-    if (node.some(isCritic)) return criticInlines(node, report);
-    return node.map((item) => withCriticMarkup(item, report));
+    if (node.some(isCritic)) return criticInlines(node, report, lifted);
+    return node.map((item) => withCriticMarkup(item, report, lifted));
   }
   if (!node || typeof node !== 'object') return node;
   const el = /** @type {Record<string, unknown>} */ (node);
-  for (const key of Object.keys(el)) el[key] = withCriticMarkup(el[key], report);
+  for (const key of Object.keys(el)) el[key] = withCriticMarkup(el[key], report, lifted);
   return el;
 }

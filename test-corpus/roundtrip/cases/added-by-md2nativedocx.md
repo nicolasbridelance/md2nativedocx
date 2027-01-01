@@ -43,6 +43,12 @@ A sentence with {~~an old~>a new~~} word.
 <!-- case: critic-comment -->
 A sentence{>>to check<<} with a comment.
 
+<!-- case: critic-two-comments-on-a-passage -->
+A {==commented passage==}{>>to check<<}{>>checked<<} here.
+
+<!-- case: critic-change-in-a-commented-passage -->
+A {==passage {++added++} and {--removed--} text==}{>>to check<<} here.
+
 <!-- case: critic-highlight-comment -->
 A {==commented passage==}{>>to check<<} here.
 
